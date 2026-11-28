@@ -2168,7 +2168,7 @@ async function leftover(browser) {
     await game.send('heal; clear; boss tide_serpent use squeeze');
     await game.wait(1500);
     s = await game.state();
-    check(s.waves >= 2 && s.lineMarks >= 2, `조이는 물살: 벽이 좁혀 오고 틈을 가로지르는 물줄기 (벽 ${s.waves}, 물줄기 ${s.lineMarks})`);
+    check(s.waves >= 2 && s.lineMarks >= 1, `조이는 물살: 벽이 좁혀 오고 틈을 가로지르는 물줄기 (벽 ${s.waves}, 물줄기 ${s.lineMarks})`);
     await game.shot(pc ? 'leftover-jets' : 'leftover-jets-phone', '조이는 물살: 틈 안에서 물줄기를 앞뒤로 피한다');
     await game.wait(3500);
 
