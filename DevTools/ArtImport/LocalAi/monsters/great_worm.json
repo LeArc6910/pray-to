@@ -1,0 +1,57 @@
+{
+ "name": "The great sand worm",
+ "class": "GreatWorm",
+ "draft": "m_great_worm_1",
+ "back_seed": null,
+ "size": [
+  30,
+  24
+ ],
+ "sprite": {
+  "colors": 24
+ },
+ "side": {
+  "H": [
+   [
+    [
+     13,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     9
+    ],
+    [
+     13,
+     9
+    ]
+   ]
+  ]
+ },
+ "back": {
+  "H": [
+   [
+    [
+     13,
+     0
+    ],
+    [
+     30,
+     0
+    ],
+    [
+     30,
+     9
+    ],
+    [
+     13,
+     9
+    ]
+   ]
+  ]
+ }
+}

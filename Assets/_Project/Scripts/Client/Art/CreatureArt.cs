@@ -872,7 +872,9 @@ namespace Game.Client
                 "crystal_hatchling" => Spiderling,
                 _ => Slime,
             };
-            var image = PixelImage.FromRows(colors, frames[frame % frames.Length]);
+            // The big kinds redrawn from the local image models' pictures (MonsterPictureArt, 2026-11-29).
+            var picture = MonsterPictureArt.Draw(id, frame, view, pose);
+            var image = picture ?? PixelImage.FromRows(colors, frames[frame % frames.Length]);
             image = pose switch
             {
                 // Crouched: two rows shorter and two wider (one each for the small ones). Striking: a row taller, a
@@ -883,7 +885,7 @@ namespace Game.Client
                 MonsterPose.Hurt => Reshaped(image, -PoseStep(image), PoseStep(image)),
                 _ => image,
             };
-            return image.Outlined(ramp.Outline);
+            return image.Outlined(picture != null ? MonsterPictureArt.Outline(id) : ramp.Outline);
         }
 
         static readonly Rgba AngryEye = Rgba.Hex("#FF4A3A");

@@ -2395,3 +2395,13 @@ DevTools/Local/setup.sh --commit
 - 설치물은 16px로 줄이면 뭉개져 지금 코드 그림이 낫다(바꾸지 않기를 권함). 생물군계 소품도 고르게 다듬어져 있어 손대지 않았다
 - **사람이 할 것**: 로컬 세션의 고르기 페이지(`art-review`, 포트 8766)에서 22세트를 고른다. 고르면 21명 초상화(표정 여섯)·마을 도트·몬스터 아홉을 만들어 넣는다(초상화와 마을 도트는 그림을 읽는 코드도 바꿔야 한다)
 - (클라우드 웹 점검) 마을에서 사람들이 겹치지 않는지: 새벽 마을·왕도 장면 사진(`sweep.js --only towns` 같은 마을 구역)
+
+### 2026-11-29 04:50 큰 몬스터 아홉을 로컬 AI 그림으로 (로컬 세션, 사람 요청으로 코드까지)
+
+- 사람 요청(2026-11-29): 시안에서 고른 아홉(균사 어미·갓 거인·눈 거인·큰 모래 지렁이·신전 수호 석상·정동 골렘·잿불 대장장이·공허의 문지기·용암 투석꾼)을 게임 그림으로. 몸짓·공격·크기·판정은 그대로. 이 일만 `.cs` 수정 허락
+- **한 일**: 고른 시안을 옆모습으로, 여러 각도 LoRA로 뒷모습을 그려(지렁이만 옆모습 재사용) 옛 그림 폭에 맞춘 행과 부위 지도로 옮겼다(`Art/MonsterPictureArt.cs`와 마리마다 `MonsterPictureArt.<이름>.cs`, 도구 `DevTools/ArtImport/LocalAi/monster_make.py`). 둘째 프레임·전조·공격·피격은 부위(머리·팔·다리·눈·빛)가 움직이고, 웅크리기·늘이기·잠든 모습·정예 테는 옛 코드 그대로. 자세한 것은 `Docs/NpcArtDrafts.md` 몬스터 아홉 넣기
+- 크기: 폭은 아홉 모두 옛 그림과 같다(`ArtPreview --only sizes`의 report: 30·52·32·32·48·52·30·50·52). 키는 세로로 긴 그림이 커졌다(예: 석상 48→66, 투석꾼 30→40, 균사 어미 42→49), 문지기는 58→46
+- GPU: `gpu-lock.json`(monster-art, 포트 8196) 04:23~04:32, ComfyUI 끄고 잠금 지움
+- 확인: Unity 쪽 컴파일(일반·WebGL, dotnet) 경고·오류 0. Unity 배치 모드(이 작업 폴더) PlayMode 5개 중 `MonstersWarnAndStrikeFromTheSheet`·`MonsterWarningsFillAsShapesAndLeavePools` 통과, 실패 셋(`ElitesWearTheirNamesAndWarnOfTheirBigAttack`·`EveryKindHasItsOwnAttacks`·`TheCaveWardenWakesAndWindsUp`)은 03:55 보고와 같은 것(아홉 마리가 나오지 않는 시험). `EveryKindHasItsOwnAttacks`는 한 번 "The stalker's cut is shown"에서 멈췄다가 다시 돌리니 03:55와 같은 줄에서 멈췄다(흔들림)
+- (클라우드 웹 점검) 몬스터 구역: `sweep.js --only` b1monsters(균사 어미·갓 거인)·b2monsters(눈 거인·지렁이·석상)·b3monsters(정동 골렘)·b4monsters(대장장이·문지기·투석꾼) 장면 사진에서 새 그림, 체력 막대 자리, 잠든 석상·골렘·대장장이·문지기
+- 남은 것: 옛 글자 그림(`CreatureArt.*`의 `MyceliumMother(…)` 등 아홉)은 그대로 두었다(쓰이지 않음, 지워도 된다)
