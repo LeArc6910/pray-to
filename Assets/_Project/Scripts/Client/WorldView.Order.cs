@@ -77,7 +77,8 @@ namespace Game.Client
                     if (!_targets.TryGetValue(hazard.Id, out var target))
                     {
                         target = Renderer(_root.transform, "Target", null, Color.white);
-                        target.sortingOrder = DarkOrder + 14;
+                        // Over the blasts' flashes (19000): a fire landing at the feet hid it (R4a web check, 2026-11-28).
+                        target.sortingOrder = 19001;
                         _targets[hazard.Id] = target;
                     }
                     int frame = Mathf.FloorToInt(Time.time * 8) % ForceArt.Frames;

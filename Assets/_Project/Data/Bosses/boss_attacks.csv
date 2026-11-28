@@ -1,6 +1,6 @@
 boss,id,name,phases,shape,target,telegraph,damage,radius,length,angle,width,count,spread,speed,cooldown,weight,summon,warn,pool,follow,boost,pull
 cave_warden,slam,내려찍기,,circle,nearest,1.0,184,2.0,,,,1,,,1.0,30,,,,,2:repeat=1;3:repeat=2
-cave_warden,sweep,휩쓸기,,cone,nearest,0.9,161,,3.5,100,,,,,0.8,25,,,,,3:repeat=1
+cave_warden,sweep,휩쓸기,,cone,nearest,0.9,161,,3.5,100,,,,,0.8,25,,none,,,3:repeat=1
 cave_warden,rock_burst,돌 파편,,burst,self,0.6,51,0.3,,,,10,,7,1.0,20,,,,,2:count=14;3:count=18 repeat=1
 cave_warden,quake,바위 솟기,2|3,circle,nearest,1.1,166,1.4,,,,1,,,1.0,20,,,pillar:14,,3:count=2 spread=2.5
 cave_warden,charge,돌진,2|3,charge,farthest,1.0,184,,10,,2.4,,,16,1.2,20,,,,,3:count=2
@@ -9,7 +9,7 @@ cave_warden,call_slimes,슬라임 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,s
 cave_warden,shockwave,충격파,2|3,ring,self,1.2,209,2.2,6,,,,,,1.0,18,,,,,
 cave_warden,rock_trail,바위 줄기,,trail,nearest,0.8,161,1.1,8,,,5,,8,0.9,18,,,pillar:12,,3:count=7 length=10
 cave_warden,core_burst,핵 폭주,3,cover,self,1.6,146,,,,,,,,1.1,16,,strong,,,
-crystal_queen,bite,물어뜯기,,cone,nearest,0.7,290,,3.2,90,,,,,0.7,30,,,,,3:repeat=1
+crystal_queen,bite,물어뜯기,,cone,nearest,0.7,290,,3.2,90,,,,,0.7,30,,none,,,3:repeat=1
 crystal_queen,shard_ring,수정 가시,1|2,burst,self,0.6,81,0.3,,,,12,,8,0.9,20,,,,,2:count=16
 crystal_queen,pounce,덮치기,1|2,charge,farthest,0.9,290,,12,,2.4,,,18,1.1,20,,,,,2:count=2
 crystal_queen,web_quake,수정 꽂기,,circle,nearest,1.0,254,1.2,,,,1,3,,1.0,20,,,crystal:10,,2:count=2;3:count=3
@@ -19,7 +19,7 @@ crystal_queen,crystal_cross,수정 십자,2|3,cross,nearest,1.0,254,,9,0,1.2,,,,
 crystal_queen,venom_share,왕관의 빛,2|3,beam,nearest,1.0,290,,14,40,1.2,1,,,1.0,16,,,,,3:count=2
 crystal_queen,shard_hail,왕관의 별자리,3,order,nearest,1.6,231,3,,,,6,0.35,,1.1,16,,strong,,,
 lava_titan,slam,내려찍기,,circle,nearest,0.9,423,2.2,,,,1,,,0.9,30,,,lava:5:2,,3:repeat=1
-lava_titan,fire_wave,불꽃 휩쓸기,,cone,nearest,0.8,367,,3.8,110,,,,,0.8,25,,,,,3:repeat=1
+lava_titan,fire_wave,불꽃 휩쓸기,,cone,nearest,0.8,367,,3.8,110,,,,,0.8,25,,none,,,3:repeat=1
 lava_titan,meteor,유성 낙하,2|3,circle,random,1.2,541,1.6,,,,5,5,,1.0,25,,,rock:10,,
 lava_titan,magma_ring,용암 고리,1|2,burst,self,0.5,118,0.3,,,,14,,8,0.9,20,,,,,2:count=20
 lava_titan,charge,돌진,1|2,charge,farthest,1.0,423,,12,,2.6,,,16,1.2,20,,,lava:3,,2:count=2
@@ -27,7 +27,7 @@ lava_titan,eruption,분출구,2|3,vent,self,0.8,388,1.6,,,,3,1.5,,1.0,20,,,,,3:s
 lava_titan,lava_trail,용암 줄기,,trail,farthest,0.8,367,1.3,10,,,6,,9,0.9,20,,,lava:6,,3:count=8 length=12 linger=8
 lava_titan,lava_cross,용암 십자,2|3,cross,self,1.1,412,,9,0,1.6,,,,1.0,16,,,crack:8,,
 lava_titan,fire_rain,화산 폭발,3,refuge,self,1.4,337,1.5,,,,,,,1.1,16,,strong,,,
-void_lord,grasp,공허의 손아귀,,cone,nearest,0.8,536,,3.8,110,,,,,0.8,25,,,,,3:repeat=1 pull=-2.4 radius=4.5,1.8
+void_lord,grasp,공허의 손아귀,,cone,nearest,0.8,536,,3.8,110,,,,,0.8,25,,none,,,3:repeat=1 pull=-2.4 radius=4.5,1.8
 void_lord,star_fall,별똥별,2|3,circle,random,1.2,720,1.8,,,,8,5,,1.0,25,,,,,2:bend=1.5;3:count=10 bend=1.5
 void_lord,beam,공허 광선,1|2,beam,nearest,0.9,563,,13,,1.6,1,,,1.0,20,,,,,2:repeat=1,
 void_lord,void_ring,공허 고리,1|2,burst,self,0.6,162,0.3,,,,20,,9.5,0.9,20,,,,,2:count=26 back=0.7
@@ -36,7 +36,7 @@ void_lord,gravity_share,중력 붕괴,2|3,share,random,1.4,943,2.0,,,,,,,1.0,15,
 void_lord,event_horizon,사건의 지평선,3,ring,self,1.3,762,3,9,,,,,,1.0,15,,,,,,-2.4
 void_lord,black_holes,검은 구멍,3,circle,each,1.4,462,1.6,,,,3,2.6,,1.1,16,,strong,,,,1.5
 void_lord,rewind,되감기,2|3,rewind,self,1.2,,,,,,,5,,1.0,16,,,,,3:spread=8,
-tide_serpent,tail_sweep,꼬리 휩쓸기,,cone,nearest,0.6,409,,3.6,120,,,,,0.8,25,,,,whirlpool:0.5,2:repeat=1;3:repeat=1
+tide_serpent,tail_sweep,꼬리 휩쓸기,,cone,nearest,0.6,409,,3.6,120,,,,,0.8,25,,none,,whirlpool:0.5,2:repeat=1;3:repeat=1
 tide_serpent,water_jet,물줄기,,line,nearest,0.7,409,,12,,1.4,,,,1.0,20,,,,,3:repeat=2
 tide_serpent,bubble_burst,물방울,1|2,circle,each,0.8,409,0.8,,,,3,2.6,,0.9,20,,,water:4,,2:count=4
 tide_serpent,tidal_trail,밀물,,trail,farthest,0.7,354,1.2,9,,,5,,9,0.9,18,,,,,3:count=7 length=11
@@ -46,7 +46,7 @@ tide_serpent,wave,파도,2|3,wave,nearest,1.0,409,,,,1.5,1,,6,1.0,20,,,,,3:count
 tide_serpent,squeeze,조이는 물살,3,close,self,1.0,409,1.2,,,1.5,1,,4,1.1,16,,,,,
 tide_serpent,call_crabs,게 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,lake_crab,,,,
 tide_serpent,tsunami,해일,3,half,nearest,1.6,326,,,,,,,,1.1,16,,strong,,,
-antlion,bite,물어뜯기,,cone,nearest,0.6,250,,3.2,90,,,,,0.8,25,,,,,3:repeat=1
+antlion,bite,물어뜯기,,cone,nearest,0.6,250,,3.2,90,,,,,0.8,25,,none,,,3:repeat=1
 antlion,sand_jet,모래 분사,,line,nearest,0.7,250,,10,,1.4,,,,1.0,20,,,,,3:repeat=1
 antlion,pit,개미지옥,,circle,farthest,0.9,277,2.2,,,,1,,,1.0,20,,,pit:6,,2:linger=10;3:count=2 spread=2.5 linger=10
 antlion,sand_trail,모래 물결,,trail,nearest,0.6,244,1.1,8,,,5,,8,0.9,18,,,,,3:count=7 length=10

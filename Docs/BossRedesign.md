@@ -481,6 +481,8 @@
 - 숫자의 한계: 몸 픽셀이 생기고 없어진 몫만 잰다. 방향(어디로 오나)·소리·불빛·속도감은 재지 않는다. 그래서 최종 판단은 사람이 손으로 본다
 - 바꿀 때 할 일: `boss_attacks.csv`의 `warn`을 `none`으로(시트 한 칸), 약한 보스는 그림 파일의 전조 자세를 키운다(Fable). 시험 `VeinEaterTests`처럼 "표시 없음" 공격의 몫이 `빠른`(35~45%)을 넘지 않게
 
+**진행**(2026-11-28, `Docs/BossLeftovers.md` 3): 전조를 키운 뒤(위 표의 키운 뒤 숫자) 수호자 휩쓸기·개미귀신·여왕 물어뜯기·물살 뱀 꼬리·용암 거인 불꽃 휩쓸기·공허 손아귀의 바닥 표시를 뺐다. 시구레·수호자 내려찍기·발두인 둘(무거운 몫)·망령 손길·모르그(봇이 어려워짐, 난이도 답 기다림)는 남겼다
+
 ## 출처 (2026-11-28 웹 조사)
 
 - 하데스: [Prima Games — The Furies](https://primagames.com/gaming/hades-boss-guide-furies-megaera-alecto-and-tisiphone), [GameSkinny — Theseus and the Minotaur](https://www.gameskinny.com/fppcw/how-to-beat-theseus-and-the-minotaur-in-hades), [Game Developer — Boss fights will never be the same](https://gamedeveloper.com/design/boss-fights-will-never-be-the-same), [Fextralife Hades wiki — Bosses](https://hades.wiki.fextralife.com/bosses)

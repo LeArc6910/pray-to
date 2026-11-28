@@ -1976,7 +1976,7 @@ async function order(browser) {
     }
     await game.send(pc ? 'heal; clear; boss crystal_queen hurt 0.33' : 'heal; clear; boss crystal_queen hurt 0.69');
     await game.until(t => t.bossPhase === 3, 4000);
-    s = (await game.until(t => t.interlude && t.eggsShown >= 5, 4000)) || await game.state();
+    s = (await game.until(t => t.interlude && t.eggsShown >= 5 && has(t.interludeShown, '알'), 4000)) || await game.state();
     check(s.interlude && s.eggs === 5 && s.eggsShown === 5 && has(s.interludeShown, '알'),
       `알 막간: 알 다섯, 보스 막대 밑 안내 (막간 ${s.interlude}, 알 ${s.eggs}, 그림 ${s.eggsShown}, "${s.interludeShown}")`);
     await game.shot(pc ? 'order-eggs' : 'order-eggs-phone', '알 막간: 12초 안에 알 다섯을 깬다');

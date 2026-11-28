@@ -273,7 +273,9 @@ namespace Game.Client
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit);
-                sprite.color = Color.white;
+                // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone
+                // the lit crystal's glow hid its own circle).
+                sprite.color = lit > 0 ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
             }
             foreach (int id in _propSprites.Keys.Where(id => !_propsSeen.Contains(id)).ToList())
             {

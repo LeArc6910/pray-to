@@ -62,7 +62,12 @@ namespace Game.Core.Tests
             foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "vein_eater" && b.Id != "shrine_samurai" && b.Id != "black_knight" && b.Id != "silk_mother"))
             {
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
-                Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong), boss.Id);
+                Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong || a.Warning == AttackWarning.Hidden), boss.Id);
+                // A plain blow read off the wind-up alone (2026-11-28, Docs/BossRedesign.md 9): at most one, a quick
+                // cone straight from the boss.
+                var unmarked = boss.Attacks.Where(a => a.Warning == AttackWarning.Hidden).ToList();
+                Assert.That(unmarked.Count, Is.LessThanOrEqualTo(1), boss.Id);
+                Assert.IsTrue(unmarked.All(a => a.Shape == AttackShape.Cone && DamageBands.KindOf(a) == HitKind.Quick), boss.Id);
             }
             var wrong = Bosses.Parse(Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10\n", Header + "dummy,a,공격,,circle,nearest,1,30,2,,,,1,,,1,1,,loud\n");
             Assert.IsFalse(wrong.Success);

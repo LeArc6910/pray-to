@@ -19,6 +19,7 @@ namespace CoreSandbox
     // add --players <n> and --reaction <seconds> to --boss, as well as --gear and --no-dodge
     // add --no-roll to --fight or --boss for bots that do not use the dodge roll (as before it was made), or
     // --roll-miss <0..1> for bots that fumble that share of their rolls
+    // --tell-delay <seconds> for bots that walk out of a blow with no floor mark (warn none) that much later
     // add --classes <class,class> to --fight or --boss to give the bots classes; they use every skill when it is ready
     // dotnet run -- --farm [minutes] [crop]          a plot of soil kept by a sprinkler and a harvester: harvest an hour
     // dotnet run -- --rift [tiers] [seed]             bots open void rifts tier after tier (--players, --gear, --classes)
@@ -158,6 +159,14 @@ namespace CoreSandbox
             {
                 RollBot.Miss = float.Parse(args[missFlag + 1], System.Globalization.CultureInfo.InvariantCulture);
                 args = args.Where((_, i) => i != missFlag && i != missFlag + 1).ToArray();
+            }
+
+            int tellFlag = Array.IndexOf(args, "--tell-delay");
+            if (tellFlag >= 0)
+            {
+                float tell = float.Parse(args[tellFlag + 1], System.Globalization.CultureInfo.InvariantCulture);
+                BossSim.TellDelayTicks = tell > 0 ? World.Ticks(tell) : 0;
+                args = args.Where((_, i) => i != tellFlag && i != tellFlag + 1).ToArray();
             }
 
             var data = LoadLoot();

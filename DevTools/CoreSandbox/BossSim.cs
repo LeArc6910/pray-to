@@ -169,6 +169,17 @@ namespace CoreSandbox
         }
 
         // Where to step to get out of every noticed telegraph and the path of nearby projectiles.
+        // How much later than the floor's marks the bot reads a blow off the boss's body alone (--tell-delay, 2026-11-28,
+        // Docs/BossRedesign.md 9: a person needs a moment more for a wind-up than for a red mark).
+        public static int TellDelayTicks;
+
+        static bool Unmarked(World world, Hazard hazard)
+        {
+            var boss = world.FindBoss(hazard.Source);
+            return boss != null && hazard.Cause > 0 && hazard.Cause <= boss.Definition.Attacks.Count
+                && boss.Definition.Attacks[hazard.Cause - 1].Warning == AttackWarning.Hidden;
+        }
+
         internal static Vec2 Escape(World world, Player player, int reactionTicks)
         {
             var away = Vec2.Zero;
@@ -179,7 +190,8 @@ namespace CoreSandbox
             float widest = -1;
             foreach (var hazard in world.Hazards)
             {
-                if (world.Tick - hazard.StartTick < reactionTicks) continue;
+                // A blow with no mark on the floor (warn none) is read off the boss's body, later (--tell-delay).
+                if (world.Tick - hazard.StartTick < reactionTicks + (TellDelayTicks > 0 && Unmarked(world, hazard) ? TellDelayTicks : 0)) continue;
                 // A cloud that only fills monsters and the mark of where one will come out harm no one.
                 if (hazard.Shape == HazardShape.Balm || hazard.Damage == 0 && hazard.Mark == (byte)MonsterAttackShape.Blink + 1) continue;
                 // A boss's ground (R2): water and cooled rock harm no one; a blast that spares rock is no danger on it,
