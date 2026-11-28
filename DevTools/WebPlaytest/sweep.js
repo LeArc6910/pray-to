@@ -1217,7 +1217,7 @@ async function warden(browser) {
   // [attack, name, telegraph seconds, strong]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 1.0, false],
-    ['sweep', '휩쓸기(한 주먹을 뒤로 젖힘)', 0.9, false],
+    ['sweep', '휩쓸기(한 주먹을 뒤로 크게 젖힘, 바닥 표시 없음)', 0.9, false],
     ['rock_burst', '돌 파편(팔로 핵을 감쌈)', 0.6, false],
     ['quake', '바위 솟기(한 발을 높이 듦, 발밑에 기둥)', 1.1, false],
     ['charge', '돌진(머리를 낮춤)', 1.0, false],
@@ -1232,7 +1232,7 @@ async function warden(browser) {
     await game.send(`heal; boss cave_warden use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
-    if (attack !== 'rock_burst') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
+    if (attack !== 'rock_burst' && attack !== 'sweep') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`warden-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
