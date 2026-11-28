@@ -676,7 +676,7 @@ namespace Game.Client
         // Both fists overhead, leaning back onto the back foot, the core brightening.
         static readonly Pose RaiseTop = P(33, -2, 0.55f, lean: -4, stretch: 0.08f, stepA: 2, stepB: -2, glow: 1.3f);
         // One fist drawn far back and up, the other across the chest; the body turned away.
-        static readonly Pose WindBack = P(lean: -4, stretch: 0.03f, stepA: -2, stepB: 2, glow: 1.15f).A(10, -11, -0.4f).B(2, 4, 0.2f);
+        static readonly Pose WindBack = P(lean: -7, stretch: 0.06f, stepA: -4, stepB: 3, glow: 1.25f).A(18, -20, -0.9f).B(7, 9, 0.5f);
         // The arms folded over the core, crouched round it, the core blazing through them.
         static readonly Pose Hunched = P(8, 5, 1.05f, lean: 2, stretch: -0.12f, drop: 2, glow: 1.7f);
         // A foot lifted high, the arms out for balance.
@@ -968,7 +968,8 @@ namespace Game.Client
                 case WardenPose.Wind:
                     return Keys(t,
                         (0, Rest),
-                        (0.45f, P(lean: -2, stretch: 0.01f, stepA: -1, stepB: 1, glow: 1.05f).A(5, -7, -0.2f).B(1, 2, 0.1f)),
+                        (0.4f, P(lean: -3, stretch: 0.02f, stepA: -2, stepB: 1, glow: 1.1f).A(8, -10, -0.4f).B(3, 4, 0.2f)),
+                        (0.8f, WindBack),
                         (1, WindBack));
                 case WardenPose.Hunch:
                     return Keys(t,

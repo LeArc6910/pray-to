@@ -653,6 +653,9 @@ namespace Game.Client
             public float? SmearFrom, SmearTo;
             // A swing across the front, seen from the side: the hammer foreshortened toward the viewer.
             public float Foreshorten;
+            // The sweep's wind-up seen from the front or behind: the hammer held out to the side at its full length, where
+            // drawn back behind him it would be hidden by his body (0 to 1; Docs/BossRedesign.md 9).
+            public float Aside;
         }
 
         // ---- The frames (2026-11-13, the person: "more frames, so the motion is natural; check every frame's body, the
@@ -745,10 +748,10 @@ namespace Game.Client
         const float RestAngle = -150;
 
         static Pose P(float raise, float reach, float angle, float lean = 0, float stretch = 0, float together = 0.6f, float stepA = 0, float stepB = 0,
-            float drop = 0, float shove = 0, float lift = 0, float liftA = 0, float liftB = 0, float fore = 1) => new Pose
+            float drop = 0, float shove = 0, float lift = 0, float liftA = 0, float liftB = 0, float fore = 1, float aside = 0) => new Pose
         {
             Raise = raise, Reach = reach, Angle = angle, Lean = lean, Stretch = stretch, Together = together, StepA = stepA, StepB = stepB,
-            Drop = drop, Shove = shove, Lift = lift, LiftA = liftA, LiftB = liftB, Foreshorten = fore,
+            Drop = drop, Shove = shove, Lift = lift, LiftA = liftA, LiftB = liftB, Foreshorten = fore, Aside = aside,
         };
 
         static readonly Pose Rest = P(0, -2, RestAngle);
@@ -761,7 +764,7 @@ namespace Game.Client
                 Raise = L(a.Raise, b.Raise), Reach = L(a.Reach, b.Reach), Together = L(a.Together, b.Together), StepA = L(a.StepA, b.StepA),
                 LiftA = L(a.LiftA, b.LiftA), StepB = L(a.StepB, b.StepB), LiftB = L(a.LiftB, b.LiftB), Lean = L(a.Lean, b.Lean),
                 Stretch = L(a.Stretch, b.Stretch), Lift = L(a.Lift, b.Lift), Shove = L(a.Shove, b.Shove), Drop = L(a.Drop, b.Drop),
-                Angle = L(a.Angle, b.Angle), Foreshorten = L(a.Foreshorten, b.Foreshorten),
+                Angle = L(a.Angle, b.Angle), Foreshorten = L(a.Foreshorten, b.Foreshorten), Aside = L(a.Aside, b.Aside),
             };
         }
 
@@ -816,7 +819,8 @@ namespace Game.Client
         }
 
         static readonly Pose RaiseTop = P(26, -5, -226, lean: -5, stretch: 0.08f, together: 0.95f, stepA: 3, stepB: -3);
-        static readonly Pose WindBack = P(4, -11, -174, lean: -4, stretch: -0.06f, together: 0.75f, stepA: 2, stepB: -4);
+        // The hammer drawn far back and a little up, the arms reaching behind, crouched low and wide over the back foot.
+        static readonly Pose WindBack = P(9, -15, -200, lean: -6, stretch: -0.2f, together: 0.8f, stepA: 5, stepB: -6, drop: 4, aside: 1);
         static readonly Pose Braced = P(0, -4, -162, lean: 9, stretch: -0.14f, stepA: 4, stepB: -4, drop: 1);
         static readonly Pose Crouched = P(8, 1, -250, lean: 3, stretch: -0.2f, together: 0.95f, stepA: 3, stepB: -3, drop: 2);
         // Back at rest after a blow: the same as Rest, the hammer having come one full way round.
@@ -846,8 +850,8 @@ namespace Game.Client
         // Across the front at the waist: out of the wind-up behind, a flat smear past the viewer (the hammer pointing at
         // the viewer, shortened), out ahead, on a little, and dragged back round to rest.
         static readonly (Pose[] Frames, Stage[] Stages) Sweep = Expand(WindBack,
-            (Stage.Swing, 2, P(1, 4, -90, lean: 3, together: 0.8f, stepA: 4, stepB: -3, shove: 2, fore: 0.45f)),
-            (Stage.Swing, 1, P(1, 11, -30, lean: 6, stretch: -0.05f, together: 0.8f, stepA: 5, stepB: -3, shove: 4, fore: 0.85f)),
+            (Stage.Swing, 2, P(1, 4, -90, lean: 3, stretch: -0.1f, together: 0.8f, stepA: 4, stepB: -3, shove: 2, drop: 2, fore: 0.45f)),
+            (Stage.Swing, 1, P(1, 11, -30, lean: 6, stretch: -0.08f, together: 0.8f, stepA: 5, stepB: -3, shove: 4, drop: 1, fore: 0.85f)),
             (Stage.Strike, 1, P(1, 13, 4, lean: 7, stretch: -0.07f, together: 0.8f, stepA: 5, stepB: -3, shove: 5)),
             (Stage.Rebound, 1, P(0, 12, -6, lean: 6, stretch: -0.06f, together: 0.8f, stepA: 5, stepB: -3, shove: 5)),
             (Stage.Held, 1, P(0, 10, -16, lean: 5, stretch: -0.04f, together: 0.75f, stepA: 4, stepB: -3, shove: 4)),
@@ -946,7 +950,8 @@ namespace Game.Client
                     // Drawn further back and low, the arms reaching behind, the body coiling away.
                     return Keys(t,
                         (0, Rest),
-                        (0.45f, P(2, -6, -162, lean: -2, stretch: -0.03f, together: 0.7f, stepA: 1, stepB: -3)),
+                        (0.4f, P(4, -7, -172, lean: -2, stretch: -0.06f, together: 0.7f, stepA: 2, stepB: -3, drop: 1, aside: 0.5f)),
+                        (0.8f, WindBack),
                         (1, WindBack));
                 case KnightPose.Brace:
                     return Keys(t,
@@ -1271,14 +1276,23 @@ namespace Game.Client
             var way = Way(view, p.Angle);
             var (hx, hy) = Place(hands.X, hands.Y);
             bool behind = HammerBehind(view, p.Angle);
+            if (p.Aside > 0 && (view == BossView.Front || view == BossView.Back))
+            {
+                // Out to the side it is drawn back to, up a little, the grip carried that way with it.
+                float outward = way.X <= 0 ? -1 : 1;
+                way = (way.X + (outward - way.X) * p.Aside, way.Y + (0.42f - way.Y) * p.Aside);
+                hx += outward * 8 * p.Aside;
+            }
             float seen = (float)System.Math.Sqrt(way.X * way.X + way.Y * way.Y);
-            float reach = HaftLength * p.Foreshorten * System.Math.Max(0.3f, seen);
+            // Held out to the side his hands are at the haft's end: all of it shows.
+            float fore = p.Foreshorten * (view == BossView.Front || view == BossView.Back ? 1 + 0.3f * p.Aside : 1);
+            float reach = HaftLength * fore * System.Math.Max(0.3f, seen);
             joints.HandX = hx;
             joints.HandY = hy;
             joints.HeadX = hx + way.X / System.Math.Max(1e-3f, seen) * reach;
             joints.HeadY = hy - way.Y / System.Math.Max(1e-3f, seen) * reach;
             bool hot = phase >= 3;
-            if (behind) Hammer(image, hx, hy, way.X, way.Y, p.Foreshorten, hot);
+            if (behind) Hammer(image, hx, hy, way.X, way.Y, fore, hot);
             for (int y = 0; y < tall; y++)
             {
                 int row = ground - (tall - 1 - y);
@@ -1313,7 +1327,7 @@ namespace Game.Client
                     Smear(image, hx, hy, start, start + sweep, HaftLength * 0.8f, 1);
                 }
             }
-            if (!behind) Hammer(image, hx, hy, way.X, way.Y, p.Foreshorten, hot);
+            if (!behind) Hammer(image, hx, hy, way.X, way.Y, fore, hot);
             return image;
         }
     }

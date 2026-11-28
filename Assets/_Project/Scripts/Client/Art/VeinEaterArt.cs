@@ -433,6 +433,37 @@ namespace Game.Client
             pieces.Sort((p, q) => p.Average(c => c.X).CompareTo(q.Average(c => c.X)));
             for (int i = 0; i < pieces.Count; i++)
                 foreach (var (x, y) in pieces[i]) parts[x, y] = i == 0 ? Part.ArmA : Part.ArmB;
+            // A drill is bands of metal with dark grooves between them: the bands near the biggest one and the grooves
+            // between them go with it, or an arm raised high would leave half its drill behind on the body
+            // (2026-11-28, the claw's bigger wind-up).
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                var part = i == 0 ? Part.ArmA : Part.ArmB;
+                int x0 = pieces[i].Min(c => c.X), x1 = pieces[i].Max(c => c.X), y0 = pieces[i].Min(c => c.Y), y1 = pieces[i].Max(c => c.Y);
+                for (int round = 0; round < 6; round++)
+                    for (int y = System.Math.Max(0, y0 - 3); y <= System.Math.Min(h - 1, y1 + 3); y++)
+                        for (int x = System.Math.Max(0, x0 - 3); x <= System.Math.Min(w - 1, x1 + 3); x++)
+                        {
+                            if (!arm[x, y] || parts[x, y] != Part.Body) continue;
+                            parts[x, y] = part;
+                            x0 = System.Math.Min(x0, x);
+                            x1 = System.Math.Max(x1, x);
+                            y0 = System.Math.Min(y0, y);
+                            y1 = System.Math.Max(y1, y);
+                        }
+                for (int y = y0; y <= y1; y++)
+                {
+                    int first = -1, last = -1;
+                    for (int x = x0; x <= x1; x++)
+                        if (parts[x, y] == part)
+                        {
+                            if (first < 0) first = x;
+                            last = x;
+                        }
+                    for (int x = first; first >= 0 && x <= last; x++)
+                        if (parts[x, y] == Part.Body) parts[x, y] = part;
+                }
+            }
             PartMaps[view] = parts;
             return parts;
         }
@@ -535,7 +566,7 @@ namespace Game.Client
         }
 
         // The wind-ups' last poses, which the blows start from.
-        static readonly VPose Reared = V(13, -5, spread: 2, lean: -5, stretch: 0.1f, stepA: -1);
+        static readonly VPose Reared = V(14, -8, spread: 10, lean: -7, stretch: -0.28f, stepA: -2);
         static readonly VPose Lifted = V(11, -1, lean: -3, stretch: 0.06f, rock: 1);
         static readonly VPose Slammed = V(15, 0, spread: 3, lean: -2, stretch: 0.12f);
         static readonly VPose Sunk = V(sink: 39, raise: 2, reach: 3, mound: 18, moundHeight: 7);
@@ -640,7 +671,7 @@ namespace Game.Client
                         stretch: -0.03f * (1 - System.Math.Abs(c)), stepA: 2 * s, stepB: -2 * s, liftA: 2 * System.Math.Max(0, c), liftB: 2 * System.Math.Max(0, -c));
                 case VeinPose.Rear:
                     // The drills drawn up and back over its shoulders, rearing up onto the back foot.
-                    return Keys(t, (0, Rest), (0.45f, V(6, -2, spread: 1, lean: -2, stretch: 0.05f, stepA: -0.5f)), (1, Reared));
+                    return Keys(t, (0, Rest), (0.4f, V(4, -3, spread: 4, lean: -3, stretch: -0.07f, stepA: -1)), (0.8f, Reared), (1, Reared));
                 case VeinPose.Lift:
                     // Scooping down for the rock, then up with it overhead.
                     return Keys(t, (0, Rest), (0.35f, V(-3, 4, lean: 3, stretch: -0.12f, stepA: 1)), (0.55f, V(3, 3, lean: 1, stretch: -0.06f, stepA: 1, rock: 1)),
@@ -774,6 +805,43 @@ namespace Game.Client
             // An arm moved far is joined back to the body by its forearm: its shape laid dark along the way.
             void Reach(Part part, int dx, int dy)
             {
+                // Raised high (the claw's wind-up), the copies would thin to streaks: a whole forearm instead, from the
+                // shoulder to the drill.
+                if (System.Math.Abs(dx) + System.Math.Abs(dy) > 9)
+                {
+                    int top = h, left = w, right = -1;
+                    for (int y = 0; y < h && top == h; y++)
+                        for (int x = 0; x < w; x++)
+                            if (parts[x, y] == part) top = y;
+                    for (int y = top; y < System.Math.Min(h, top + 4); y++)
+                        for (int x = 0; x < w; x++)
+                            if (parts[x, y] == part)
+                            {
+                                left = System.Math.Min(left, x);
+                                right = System.Math.Max(right, x);
+                            }
+                    float mid = (left + right) / 2f, half = System.Math.Max(2, System.Math.Min(3.2f, (right - left) / 2f));
+                    // From the shoulder (above where the drill hangs, toward the body) to the top of the drill where it is now.
+                    float fromX = mid + (mid < w / 2f ? 2 : -2), fromY = top - 5, toX = mid + dx, toY = top + 2 + dy;
+                    int length = (int)System.Math.Max(2, System.Math.Max(System.Math.Abs(toX - fromX), System.Math.Abs(toY - fromY)) * 2);
+                    for (int pass = 0; pass < 2; pass++)
+                        for (int i = 0; i <= length; i++)
+                        {
+                            float u = i / (float)length;
+                            float cx = fromX + (toX - fromX) * u, cy = fromY + (toY - fromY) * u;
+                            float r = half + (pass == 0 ? 1 : 0);
+                            for (int oy = -(int)r - 1; oy <= r + 1; oy++)
+                                for (int ox = -(int)r - 1; ox <= r + 1; ox++)
+                                {
+                                    if (ox * ox + oy * oy > r * r + 0.5f) continue;
+                                    int px = (int)System.Math.Round(cx + ox) + Margin, py = (int)System.Math.Round(cy + oy) + Headroom;
+                                    if (!canvas.Inside(px, py)) continue;
+                                    // Lit along the top, in shade underneath.
+                                    canvas[px, py] = pass == 0 ? Limb.Scale(0.4f) : oy < -r * 0.4f ? Limb.Scale(1.25f) : oy > r * 0.5f ? Limb.Scale(0.7f) : Limb;
+                                }
+                        }
+                    return;
+                }
                 int steps = System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)) / 3;
                 for (int i = 1; i <= steps; i++)
                 {

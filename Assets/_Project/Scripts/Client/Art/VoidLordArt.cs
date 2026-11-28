@@ -189,16 +189,16 @@ namespace Game.Client
 
         struct Pose
         {
-            public float Lift, Lean, ArmUp, ArmAhead, ArmOut, OffUp, OffAhead, OffOut, Spread, Fray, Orb, Glow, Fade, Sink, Shake, Squash, Frost;
+            public float Lift, Lean, ArmUp, ArmAhead, ArmOut, OffUp, OffAhead, OffOut, Spread, Fray, Orb, Glow, Fade, Sink, Shake, Squash, Frost, Claw, Rake;
         }
 
         static Pose P(float lift = 0, float lean = 0, float armUp = 0, float armAhead = 0, float armOut = 0, float offUp = 0, float offAhead = 0,
             float offOut = 0, float spread = 0, float fray = 0, float orb = 1, float glow = 0.3f, float fade = 0, float sink = 0, float shake = 0,
-            float squash = 0, float frost = 0) =>
+            float squash = 0, float frost = 0, float claw = 0, float rake = 0) =>
             new Pose
             {
                 Lift = lift, Lean = lean, ArmUp = armUp, ArmAhead = armAhead, ArmOut = armOut, OffUp = offUp, OffAhead = offAhead, OffOut = offOut,
-                Spread = spread, Fray = fray, Orb = orb, Glow = glow, Fade = fade, Sink = sink, Shake = shake, Squash = squash, Frost = frost,
+                Spread = spread, Fray = fray, Orb = orb, Glow = glow, Fade = fade, Sink = sink, Shake = shake, Squash = squash, Frost = frost, Claw = claw, Rake = rake,
             };
 
         static readonly Pose Rest = P();
@@ -208,7 +208,7 @@ namespace Game.Client
             float L(float x, float y) => x + (y - x) * u;
             return P(L(a.Lift, b.Lift), L(a.Lean, b.Lean), L(a.ArmUp, b.ArmUp), L(a.ArmAhead, b.ArmAhead), L(a.ArmOut, b.ArmOut), L(a.OffUp, b.OffUp),
                 L(a.OffAhead, b.OffAhead), L(a.OffOut, b.OffOut), L(a.Spread, b.Spread), L(a.Fray, b.Fray), L(a.Orb, b.Orb), L(a.Glow, b.Glow),
-                L(a.Fade, b.Fade), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Squash, b.Squash), L(a.Frost, b.Frost));
+                L(a.Fade, b.Fade), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Squash, b.Squash), L(a.Frost, b.Frost), L(a.Claw, b.Claw), L(a.Rake, b.Rake));
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -270,8 +270,10 @@ namespace Game.Client
 
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
-        // Leaning back, the empty hand drawn back and up behind him.
-        static readonly Pose Reached = P(lean: -2, armUp: 1, offUp: 4, offAhead: -4, offOut: 1, fray: 0.3f, glow: 0.6f);
+        // Drawn up tall and leaning back, his cape flaring, the empty hand lifted: and over his shoulder a great hand of
+        // the void risen behind him, its claws spread to come down (the tell of the grasp, read without a mark on the
+        // floor: Docs/BossRedesign.md 9).
+        static readonly Pose Reached = P(lift: 4, lean: -4, armUp: 1, offUp: 4, offAhead: -3, offOut: 2, spread: 0.18f, fray: 0.5f, glow: 0.8f, squash: 0.05f, claw: 1);
         // The orb held out ahead, swelling, frost drawn into it.
         static readonly Pose Gathered = P(lean: -1, armUp: 1, armAhead: 5, orb: 2.1f, glow: 0.9f, frost: 1);
         // Risen higher, both arms raised as high as they go, the orb up with them.
@@ -288,11 +290,11 @@ namespace Game.Client
 
         // The empty hand raked ahead and shut.
         static readonly (Pose[] Frames, Stage[] Stages) GraspBlow = Expand(Reached,
-            (Stage.Swing, 2, P(lean: 3, offUp: 1, offAhead: 8, glow: 0.8f)),
-            (Stage.Strike, 1, P(lean: 4, offAhead: 10, glow: 1, fray: 0.4f)),
-            (Stage.Rebound, 1, P(lean: 3, offAhead: 9, glow: 0.8f)),
-            (Stage.Held, 2, P(lean: 3, offAhead: 8, glow: 0.6f)),
-            (Stage.Pull, 2, P(lean: 1, offAhead: 3)),
+            (Stage.Swing, 3, P(lean: 3, offUp: 1, offAhead: 8, glow: 0.8f, claw: 1, rake: 0.8f)),
+            (Stage.Strike, 1, P(lean: 4, offAhead: 10, glow: 1, fray: 0.4f, claw: 1, rake: 1)),
+            (Stage.Rebound, 1, P(lean: 3, offAhead: 9, glow: 0.8f, claw: 0.95f, rake: 0.95f)),
+            (Stage.Held, 2, P(lean: 3, offAhead: 8, glow: 0.6f, claw: 0.8f, rake: 1)),
+            (Stage.Pull, 2, P(lean: 1, offAhead: 3, claw: 0.3f, rake: 1)),
             (Stage.Recover, 6, Rest));
 
         // The orb let loose: a flash out of it and the recoil throwing him back.
@@ -407,7 +409,7 @@ namespace Game.Client
         {
             VoidLordPose.Idle => 12,
             VoidLordPose.Walk => 8,
-            VoidLordPose.Reach => 12,
+            VoidLordPose.Reach => 18,
             VoidLordPose.Gather => 12,
             VoidLordPose.Exalt => 14,
             VoidLordPose.Spread => 12,
@@ -462,7 +464,7 @@ namespace Game.Client
                     // Gliding: leaning into it, the hem streaming behind.
                     return P(lift: 1 + 0.8f * s, lean: 2, armUp: 0.5f * c, fray: 0.4f);
                 case VoidLordPose.Reach:
-                    return Keys(t, (0, Rest), (0.45f, P(lean: -1, offUp: 2, offAhead: -2, glow: 0.5f)), (1, Reached));
+                    return Keys(t, (0, Rest), (0.4f, P(lift: 2, lean: -2, offUp: 2, offAhead: -2, offOut: 1, spread: 0.08f, fray: 0.3f, glow: 0.5f, claw: 0.55f)), (0.75f, Reached), (1, Reached));
                 case VoidLordPose.Gather:
                     return Keys(t, (0, Rest), (0.45f, P(armAhead: 3, armUp: 1, orb: 1.5f, glow: 0.6f, frost: 0.6f)), (1, Gathered));
                 case VoidLordPose.Exalt:
@@ -594,6 +596,67 @@ namespace Game.Client
             float starTurn = frame * (phase >= 3 ? 0.5f : 0.3f);
             float glow = System.Math.Max(0, System.Math.Min(1, p.Glow + (phase >= 3 ? 0.25f : phase >= 2 ? 0.12f : 0)));
 
+
+            // The great hand of the void: a wrist out of nothing behind his back, a palm and four hooked claws. Risen
+            // over his shoulder with the claws spread (Rake 0, behind him), or thrown down ahead and shut (Rake 1, over him).
+            void Claw()
+            {
+                if (p.Claw < 0.05f) return;
+                float endOn = 1 - System.Math.Abs(ax);
+                float offSide = data.HasOff ? data.OffSide : -1;
+                float size = 0.45f + 0.55f * p.Claw;
+                var back = LeanAt(data.Top + height * 0.3f);
+                float fromX = data.MiddleX + back.X - ax * 5 + endOn * offSide * 7, fromY = data.Top + height * 0.34f + back.Y;
+                float upX = data.MiddleX + back.X - ax * 13 + endOn * offSide * 15, upY = data.Top - 6 * p.Claw + height * 0.3f * (1 - p.Claw);
+                float downX = data.MiddleX + ax * 17 + endOn * offSide * 4, downY = data.Top + height * 0.5f + ay * 16;
+                float hx = upX + (downX - upX) * p.Rake, hy = upY + (downY - upY) * p.Rake;
+                // The claws point up and ahead while it is raised, ahead and down as it rakes.
+                double aim = System.Math.Atan2(-1 + 1.5f * p.Rake + ay * p.Rake, ax * (0.5f + 0.5f * p.Rake) - endOn * offSide * 0.15f);
+                var tip = phase >= 3 ? Rage : VoidLight;
+                void Dot(float x, float y, float r, Rgba c)
+                {
+                    for (int oy = -R(r) - 1; oy <= R(r) + 1; oy++)
+                        for (int ox = -R(r) - 1; ox <= R(r) + 1; ox++)
+                            if (ox * ox + oy * oy <= r * r + 0.3f) Put(x + ox, y + oy, c);
+                }
+                // Outline first, then the dark of it, then the lit edges.
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    float grow = pass == 0 ? 1 : 0;
+                    // The wrist: wisps near the body, whole toward the palm.
+                    float span = Distance(fromX, fromY, hx, hy);
+                    for (float d = 0; d <= span; d += 0.5f)
+                    {
+                        float u = d / System.Math.Max(1, span);
+                        float x = fromX + (hx - fromX) * u, y = fromY + (hy - fromY) * u;
+                        if (u < 0.45f && PixelNoise.Value(R(x), R(y) + frame / 2, 97) > 0.35f + u) continue;
+                        if (pass < 2) Dot(x, y, (1.2f + 1.6f * u) * size + grow, pass == 0 ? VoidDeep : VoidMain);
+                        else if (u > 0.3f) Put(x + 1, y + (1.2f + 1.6f * u) * size - 1, VoidDark);
+                    }
+                    if (pass < 2) Dot(hx, hy, 4.2f * size + grow, pass == 0 ? VoidDeep : VoidMain);
+                    else Dot(hx + 0.5f, hy + 0.5f, 2.2f * size, VoidDark);
+                    for (int finger = 0; finger < 4; finger++)
+                    {
+                        // Spread wide while raised, closing as it rakes; each hooked in toward the middle.
+                        float fan = (finger - 1.5f) * (0.62f - 0.3f * p.Rake);
+                        double a = aim + fan;
+                        float x = hx + (float)System.Math.Cos(a) * 3.2f * size, y = hy + (float)System.Math.Sin(a) * 3.2f * size;
+                        float reach = (finger == 0 || finger == 3 ? 10 : 13) * size;
+                        for (float d = 0; d <= reach; d += 0.5f)
+                        {
+                            float u = d / reach;
+                            double bend = a - fan * 1.5f * u * u + (ax > 0.3f ? 1 : 0) * 0.9f * u * u;
+                            x += (float)System.Math.Cos(bend) * 0.5f;
+                            y += (float)System.Math.Sin(bend) * 0.5f;
+                            float r = (1.7f - 1.1f * u) * size;
+                            if (pass < 2) Dot(x, y, r + grow * 0.8f, pass == 0 ? VoidDeep : u > 0.72f ? tip : VoidMain);
+                            else if (u < 0.7f && r > 1) Put(x + 1, y + 1, VoidDark);
+                        }
+                    }
+                }
+            }
+
+            if (p.Rake < 0.5f) Claw();
             if (data.OrbBehind) Orb(canvas, orbX, orbY, orbR, p, frame, phase, Put);
             Stars(false);
 
@@ -706,6 +769,7 @@ namespace Game.Client
                         }
                     }
 
+            if (p.Rake >= 0.5f) Claw();
             if (!data.OrbBehind) Orb(canvas, orbX, orbY, orbR, p, frame, phase, Put);
             Stars(true);
 

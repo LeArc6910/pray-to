@@ -282,7 +282,7 @@ namespace Game.Client
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
         // The clawed hand drawn up and back, crackling, the body leant back over its tail.
-        static readonly Pose Clutched = P(-4, 2, 0.02f, -115, 25, 10, spark: 0.8f, glow: 0.6f, writhe: 1.5f);
+        static readonly Pose Clutched = P(-8, 7, 0.08f, -140, 80, 40, spark: 0.9f, glow: 0.7f, writhe: 3);
         // Both arms raised to the dark, risen, the crown sparking.
         static readonly Pose Beckoned = P(-1, 6, 0.05f, 165, 150, 0, 2, spark: 0.9f, crownSpark: 0.8f, glow: 0.9f, writhe: 2);
         // The arm drawn back with a spear of lightning forming in the hand.
@@ -301,7 +301,7 @@ namespace Game.Client
 
         // Out of the clutch: the claws raked down through the wedge ahead, the body following, low.
         static readonly (Pose[] Frames, Stage[] Stages) RakeBlow = Expand(Clutched,
-            (Stage.Swing, 3, P(6, 0, 0, 20, 30, 5, spark: 1, glow: 0.8f)),
+            (Stage.Swing, 4, P(6, 0, 0, 20, 30, 5, spark: 1, glow: 0.8f)),
             (Stage.Strike, 1, P(10, -2, -0.04f, 75, 20, 0, spark: 1, glow: 0.9f)),
             (Stage.Rebound, 1, P(9, -2, -0.03f, 70, 18, 0, spark: 0.6f, glow: 0.7f)),
             (Stage.Held, 3, P(9, -2, -0.03f, 68, 16, 0, spark: 0.3f, glow: 0.5f)),
@@ -444,7 +444,7 @@ namespace Game.Client
         {
             CrownWraithPose.Idle => 8,
             CrownWraithPose.Walk => 8,
-            CrownWraithPose.Clutch => 10,
+            CrownWraithPose.Clutch => 14,
             CrownWraithPose.Beckon => 22,
             CrownWraithPose.Draw => 12,
             CrownWraithPose.Hunch => 10,
@@ -501,7 +501,7 @@ namespace Game.Client
                     // Drifting: leant into the way it goes, the arms trailing, the tail streaming.
                     return P(3 + 0.5f * c, 1.5f + s, -0.01f, -12 + 4 * s, 6, 5, 0.3f, glow: 0.35f, writhe: 2.6f);
                 case CrownWraithPose.Clutch:
-                    return Keys(t, (0, Rest), (0.45f, P(-2, 1, 0, -60, 15, 5, spark: 0.4f, glow: 0.45f)), (1, Clutched));
+                    return Keys(t, (0, Rest), (0.4f, P(-3, 3, 0.03f, -70, 35, 15, spark: 0.4f, glow: 0.45f, writhe: 2)), (0.8f, Clutched), (1, Clutched));
                 case CrownWraithPose.Beckon:
                     return Keys(t, (0, Rest), (0.4f, P(-1, 3, 0.02f, 90, 80, 0, 1, spark: 0.4f, crownSpark: 0.4f, glow: 0.6f)), (1, Beckoned));
                 case CrownWraithPose.Draw:

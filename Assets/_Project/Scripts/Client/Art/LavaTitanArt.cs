@@ -313,7 +313,7 @@ namespace Game.Client
         // Both fists heaved up overhead, leaning back, the hands and seams kindling.
         static readonly Pose Heaved = P(165, 15, 165, 15, -10, 0.04f, heat: 0.8f, core: 0.6f, fist: 0.8f, flame: 0.7f, glow: 0.9f);
         // One arm drawn back and out with its hand ablaze, the other forward.
-        static readonly Pose Wound = P(-35, 55, 25, 10, -6, heat: 0.7f, core: 0.5f, fist: 1, flame: 0.7f, glow: 0.7f);
+        static readonly Pose Wound = P(215, 50, 55, 45, -24, -0.07f, legA: 6, dip: -8, heat: 0.75f, core: 0.5f, fist: 1, flame: 1, glow: 0.8f);
         // Both arms raised in a V, leaning back, the heart blazing, trembling.
         static readonly Pose Called = P(150, 40, 150, 40, -14, 0.05f, heat: 0.9f, core: 1, fist: 0.6f, flame: 1.1f, glow: 1, shake: 0.3f);
         // Hunched over its swelling heart, the arms hugged round it, shaking.
@@ -341,6 +341,7 @@ namespace Game.Client
 
         // The burning arm swept across ahead.
         static readonly (Pose[] Frames, Stage[] Stages) SweepBlow = Expand(Wound,
+            (Stage.Swing, 2, P(150, 45, 40, 30, -8, -0.03f, legA: 2, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.9f, glow: 0.8f)),
             (Stage.Swing, 2, P(60, 40, 20, 10, 6, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.8f, glow: 0.8f)),
             (Stage.Strike, 1, P(95, -15, 10, 15, 12, -0.03f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.9f, glow: 1)),
             (Stage.Rebound, 1, P(90, -25, 10, 15, 11, -0.02f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.8f)),
@@ -473,7 +474,7 @@ namespace Game.Client
             LavaTitanPose.Walk => 8,
             LavaTitanPose.Rush => 6,
             LavaTitanPose.Heave => 12,
-            LavaTitanPose.Wind => 12,
+            LavaTitanPose.Wind => 18,
             LavaTitanPose.Call => 14,
             LavaTitanPose.Swell => 12,
             LavaTitanPose.Kneel => 12,
@@ -543,7 +544,7 @@ namespace Game.Client
                 case LavaTitanPose.Heave:
                     return Keys(t, (0, Rest), (0.45f, P(90, 10, 90, 10, -2, 0.01f, heat: 0.6f, fist: 0.4f, glow: 0.6f)), (1, Heaved));
                 case LavaTitanPose.Wind:
-                    return Keys(t, (0, Rest), (0.45f, P(-10, 30, 15, 6, -2, heat: 0.6f, fist: 0.5f, glow: 0.5f)), (1, Wound));
+                    return Keys(t, (0, Rest), (0.4f, P(110, 45, 35, 0, -12, -0.03f, legA: 2, heat: 0.6f, fist: 0.5f, flame: 0.7f, glow: 0.5f)), (0.8f, Wound), (1, Wound));
                 case LavaTitanPose.Call:
                     return Keys(t, (0, Rest), (0.4f, P(80, 25, 80, 25, -5, 0.02f, heat: 0.7f, core: 0.6f, flame: 0.8f, glow: 0.7f)), (1, Called));
                 case LavaTitanPose.Swell:

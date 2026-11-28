@@ -77,6 +77,8 @@ namespace Game.Client
             public float HeadX, HeadY;
             public float MiddleX, HalfWidth;
             public float[] NeckMiddle;
+            // The tail's colours, taken from the coils of the picture: its outline, scales, lit back and pale belly.
+            public Rgba TailDark, TailMain, TailLight, TailBelly;
         }
 
         static readonly Dictionary<BossView, ViewData> Views = new Dictionary<BossView, ViewData>();
@@ -133,6 +135,18 @@ namespace Game.Client
                 }
                 data.NeckMiddle[y] = neckCount > 0 ? neckSum / neckCount : 32;
             }
+            var shades = new List<Rgba>();
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                    if (data.Parts[x, y] == Part.Coils) shades.Add(data.Image[x, y]);
+            shades.Sort((a, b) => (a.R + a.G + a.B).CompareTo(b.R + b.G + b.B));
+            if (shades.Count > 0)
+            {
+                data.TailDark = shades[shades.Count / 20];
+                data.TailMain = shades[shades.Count * 55 / 100];
+                data.TailLight = shades[shades.Count * 80 / 100];
+                data.TailBelly = shades[shades.Count * 97 / 100];
+            }
             data.HeadX = heads > 0 ? headX / heads : 32;
             data.HeadY = heads > 0 ? headY / heads : 16;
             data.Joint = top;
@@ -158,15 +172,15 @@ namespace Game.Client
 
         struct Pose
         {
-            public float HeadAhead, HeadUp, Flare, Throat, Swell, Squash, Writhe, Sink, Shake, Glow, Spray;
+            public float HeadAhead, HeadUp, Flare, Throat, Swell, Squash, Writhe, Sink, Shake, Glow, Spray, Tail, Swing;
         }
 
         static Pose P(float headAhead = 0, float headUp = 0, float flare = 0, float throat = 0, float swell = 0, float squash = 0,
-            float writhe = 0, float sink = 0, float shake = 0, float glow = 0.25f, float spray = 0) =>
+            float writhe = 0, float sink = 0, float shake = 0, float glow = 0.25f, float spray = 0, float tail = 0, float swing = 0) =>
             new Pose
             {
                 HeadAhead = headAhead, HeadUp = headUp, Flare = flare, Throat = throat, Swell = swell, Squash = squash,
-                Writhe = writhe, Sink = sink, Shake = shake, Glow = glow, Spray = spray,
+                Writhe = writhe, Sink = sink, Shake = shake, Glow = glow, Spray = spray, Tail = tail, Swing = swing,
             };
 
         static readonly Pose Rest = P();
@@ -175,7 +189,8 @@ namespace Game.Client
         {
             float L(float x, float y) => x + (y - x) * u;
             return P(L(a.HeadAhead, b.HeadAhead), L(a.HeadUp, b.HeadUp), L(a.Flare, b.Flare), L(a.Throat, b.Throat), L(a.Swell, b.Swell),
-                L(a.Squash, b.Squash), L(a.Writhe, b.Writhe), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Glow, b.Glow), L(a.Spray, b.Spray));
+                L(a.Squash, b.Squash), L(a.Writhe, b.Writhe), L(a.Sink, b.Sink), L(a.Shake, b.Shake), L(a.Glow, b.Glow), L(a.Spray, b.Spray),
+                L(a.Tail, b.Tail), L(a.Swing, b.Swing));
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -237,8 +252,10 @@ namespace Game.Client
 
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
-        // The head drawn back and low behind its coils, the coils wound tight and swaying one way.
-        static readonly Pose Coiled = P(-6, -3, 1, squash: -0.08f, writhe: 2.5f, glow: 0.5f);
+        // The tail reared out of the water behind it as tall as the head stood, hooked over to come down (the tell of
+        // the sweep, read without a mark on the floor: Docs/BossRedesign.md 9); the head ducked low and back behind
+        // its coils, the coils wound tight, flat and wide.
+        static readonly Pose Coiled = P(-8, -10, 1, swell: 0.07f, squash: -0.2f, writhe: 3.5f, glow: 0.6f, tail: 1);
         // Reared back with the head high, the frills up, the throat swelling with water.
         static readonly Pose Drawn = P(-6, 7, 2, 3, squash: 0.05f, glow: 0.9f);
         // Swollen all over, the head pulled in, the frills half up.
@@ -255,13 +272,27 @@ namespace Game.Client
         static readonly Pose Risen = P(-2, 19, 4, 2.5f, squash: 0.14f, shake: 0.4f, glow: 1);
         static readonly Pose RoarTop = P(-3, 10, 5, 1, squash: 0.06f, shake: 0.6f, glow: 1);
 
+        // Partway from the coil into the lash, the tail so far up and so far round.
+        static Pose Swung(float along, float tail, float swing)
+        {
+            var pose = Lerp(Coiled, P(6, -3, 1, squash: 0.02f, writhe: -2, glow: 0.5f), along);
+            pose.Tail = tail;
+            pose.Swing = swing;
+            return pose;
+        }
+
         // Out of the coil: the head and the body lashed across ahead, low, the water thrown off it.
         static readonly (Pose[] Frames, Stage[] Stages) LashBlow = Expand(Coiled,
-            (Stage.Swing, 3, P(6, -3, 1, squash: 0.02f, writhe: -2, glow: 0.5f)),
-            (Stage.Strike, 1, P(10, -5, 2, squash: -0.04f, writhe: -3.5f, glow: 0.6f, spray: 0.7f)),
-            (Stage.Rebound, 1, P(9, -5, 1, squash: -0.03f, writhe: -2.5f, glow: 0.5f)),
-            (Stage.Held, 3, P(9, -5, 1, squash: -0.03f, writhe: -2, glow: 0.4f)),
-            (Stage.Pull, 2, P(4, -2, 0, writhe: -1)),
+            // The tail comes down in even steps (a tall thing falling all at once reads as a cut), then round.
+            (Stage.Swing, 1, Swung(0.15f, 0.92f, 0.12f)),
+            (Stage.Swing, 1, Swung(0.35f, 0.84f, 0.18f)),
+            (Stage.Swing, 1, Swung(0.55f, 0.76f, 0.25f)),
+            (Stage.Swing, 1, Swung(0.75f, 0.66f, 0.33f)),
+            (Stage.Swing, 1, Swung(1, 0.5f, 0.8f)),
+            (Stage.Strike, 1, P(10, -5, 2, squash: -0.04f, writhe: -3.5f, glow: 0.6f, spray: 0.7f, tail: 0.5f, swing: 1)),
+            (Stage.Rebound, 1, P(9, -5, 1, squash: -0.03f, writhe: -2.5f, glow: 0.5f, tail: 0.48f, swing: 0.95f)),
+            (Stage.Held, 3, P(9, -5, 1, squash: -0.03f, writhe: -2, glow: 0.4f, tail: 0.46f, swing: 1)),
+            (Stage.Pull, 2, P(4, -2, 0, writhe: -1, tail: 0.25f, swing: 1)),
             (Stage.Recover, 6, Rest));
 
         // The head thrust out and down: a jet of water out of its jaws, the throat emptying.
@@ -386,7 +417,7 @@ namespace Game.Client
         {
             SerpentPose.Idle => 8,
             SerpentPose.Walk => 8,
-            SerpentPose.Coil => 12,
+            SerpentPose.Coil => 18,
             SerpentPose.Draw => 12,
             SerpentPose.Puff => 12,
             SerpentPose.Dive => 12,
@@ -443,7 +474,8 @@ namespace Game.Client
                     // Slithering: the coils rippling, the head carried ahead and bobbing.
                     return P(2 + 0.6f * c, 0.8f * s, 0.5f, squash: -0.02f, writhe: 2.2f * s);
                 case SerpentPose.Coil:
-                    return Keys(t, (0, Rest), (0.45f, P(-3, -1, 1, squash: -0.04f, writhe: 1.5f, glow: 0.4f)), (1, Coiled));
+                    // The tail is up by two thirds of the warning and held there, quivering.
+                    return Keys(t, (0, Rest), (0.35f, P(-4, -4, 1, swell: 0.03f, squash: -0.07f, writhe: 2, glow: 0.4f, tail: 0.5f)), (0.7f, Coiled), (1, Coiled));
                 case SerpentPose.Draw:
                     return Keys(t, (0, Rest), (0.45f, P(-3, 4, 1, 1.5f, squash: 0.02f, glow: 0.6f)), (1, Drawn));
                 case SerpentPose.Puff:
@@ -485,6 +517,7 @@ namespace Game.Client
         static readonly Rgba EyeLit = new Rgba(168, 240, 255);
         static readonly Rgba EyeHot = new Rgba(240, 255, 255);
         // In the last phase its eyes and the tips of its frills burn a stormy violet.
+        static readonly Rgba Outline = new Rgba(10, 20, 31);
         static readonly Rgba Storm = new Rgba(200, 120, 255);
 
         // One frame. Faces right; WorldView flips it for the left.
@@ -524,7 +557,9 @@ namespace Game.Client
             int ground = Headroom + Ground;
             // How far up the neck a row is: 0 where it leaves the coils, 1 at the head.
             float Bend(float y) => Smooth((data.Base - y) / System.Math.Max(1, data.Base - data.Joint));
-            float hx = p.HeadAhead * ax, hy = p.HeadAhead * ay - p.HeadUp;
+            // Seen from behind a ducked head would go down into the coils and be lost: it ducks less far.
+            float duck = p.HeadUp < 0 && data.AheadY < 0 ? 0.35f : 1;
+            float hx = p.HeadAhead * ax, hy = p.HeadAhead * ay - p.HeadUp * duck;
             float cx = data.MiddleX, cy = (data.Base + Ground) / 2f;
             // Writhing: the coils' rows swaying side to side, the sway running along them with the frame.
             float Sway(int y) => p.Writhe * (float)System.Math.Sin(y * 0.45f + frame * 0.9f);
@@ -540,6 +575,61 @@ namespace Game.Client
                 Put(x, y0, c);
                 for (float y = y0 + 1; y <= y1 + 0.01f; y += 1) Put(x, y, c);
             }
+
+            // The tail: out of the water behind the coils, reared up and hooked over toward where it will come down
+            // (Swing 0), or thrown round and laid out low ahead (Swing 1). Drawn behind the body while it is up.
+            void TailOut()
+            {
+                if (p.Tail < 0.04f) return;
+                float endOn = 1 - System.Math.Abs(ax);
+                float rootX = cx - ax * data.HalfWidth * (0.72f - 1.0f * p.Swing) + endOn * data.HalfWidth * (0.62f - 0.3f * p.Swing);
+                float rootY = Ground - 6 - endOn * (data.AheadY > 0 ? 6 : 0) * (1 - p.Swing) + (2 + ay * 3) * p.Swing;
+                double up = System.Math.Atan2(-1, -ax * (0.22f + 0.9f * endOn * (1 - endOn)) + endOn * 0.28f);
+                double low = System.Math.Atan2(-0.04f + ay * 0.12f, ax - endOn);
+                if (low < up) low += 2 * System.Math.PI;
+                double angle = up + (low - up) * p.Swing;
+                // Hooked toward the front: round to the right seen from the side, in over the head seen end on.
+                double hook = (ax > 0.3f ? 1 : -1) * 1.9 * (1 - 0.8 * p.Swing);
+                float length = 72 * p.Tail;
+                int steps = System.Math.Max(2, R(length));
+                var spine = new List<(float X, float Y, float R, float Nx, float Ny)>();
+                float x = rootX, y = rootY;
+                for (int i = 0; i <= steps; i++)
+                {
+                    float u = i / 72f;
+                    // Straight up most of its length, the last third hooked over.
+                    double a = angle + hook * u * u * u;
+                    float dx = (float)System.Math.Cos(a), dy = (float)System.Math.Sin(a);
+                    // Tapering to the tip, which ends in a small fluke.
+                    float r = 4.8f * (1 - i / (float)steps) * (0.6f + 0.4f * p.Tail) + 1.8f;
+                    if (i > steps - 5 && i < steps - 1 && p.Tail > 0.4f) r += 1.3f;
+                    spine.Add((x + Sway(R(y)) * (1 - System.Math.Min(1, i / 8f)), y, r, -dy, dx));
+                    x += dx;
+                    y += dy;
+                }
+                foreach (var (sx, sy, r, _, _) in spine)
+                    for (int oy = -R(r) - 1; oy <= R(r) + 1; oy++)
+                        for (int ox = -R(r) - 1; ox <= R(r) + 1; ox++)
+                            if (ox * ox + oy * oy <= (r + 1) * (r + 1)) Put(sx + ox, sy + oy, Outline);
+                for (int i = 0; i < spine.Count; i++)
+                {
+                    var (sx, sy, r, nx, ny) = spine[i];
+                    bool band = i % 4 == 0;
+                    for (int oy = -R(r); oy <= R(r); oy++)
+                        for (int ox = -R(r); ox <= R(r); ox++)
+                        {
+                            if (ox * ox + oy * oy > r * r) continue;
+                            // Lit along the back, the pale belly along the other side.
+                            float across = (ox * nx + oy * ny) / System.Math.Max(1, r);
+                            if (hook < 0) across = -across;
+                            // The belly's plates show as bands across it; the edge under the outline is in shade.
+                            var c = across > 0.4f ? (band ? data.TailDark : data.TailBelly) : across < -0.75f ? data.TailDark : across < -0.3f ? data.TailLight : data.TailMain;
+                            Put(sx + ox, sy + oy, c);
+                        }
+                }
+            }
+
+            if (p.Swing < 0.5f) TailOut();
 
             // The coils first, then the neck from the bottom up, then the head over it.
             for (int y = 0; y < 64; y++)
@@ -600,6 +690,8 @@ namespace Game.Client
                             canvas[px, py] = canvas[px, py].Mix(eye, 0.45f);
                     }
 
+            if (p.Swing >= 0.5f) TailOut();
+
             // The neck drawn out or the head thrust ahead can open a narrow gap where the parts met: within where the
             // body stood at rest, a see-through slit with body both sides is closed with the body's own pixels.
             var rest = new bool[canvas.Width, canvas.Height];
@@ -611,7 +703,7 @@ namespace Game.Client
                     for (int oy = -1; oy <= 1; oy++)
                         if (canvas.Inside(px, py + oy)) rest[px, py + oy] = true;
                 }
-            canvas.CloseGaps(rest, new Rgba(10, 20, 31), 4);
+            canvas.CloseGaps(rest, Outline, 4);
             joints.HeadX = data.HeadX + hx + Margin;
             joints.HeadY = data.HeadY + hy + Headroom;
 

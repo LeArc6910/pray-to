@@ -266,7 +266,7 @@ namespace Game.Client
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
         // Head reared back and up, the jaws spread as wide as they go, the abdomen braced behind.
-        static readonly Pose Gaped = P(-4, 5, 38, abdAhead: -2, swell: 0.05f, stepA: -1, stepB: -1, stretch: 0.04f);
+        static readonly Pose Gaped = P(-4, 10, 38, abdAhead: -3, abdUp: 3, swell: 0.08f, stepA: -2, stepB: -2, stretch: 0.12f);
         // The head shoved down into the sand ahead, jaws shut, sand heaped on them.
         static readonly Pose Scooped = P(3, -5, -6, abdAhead: 1, abdUp: 1, stepA: 1, stepB: 1, stretch: -0.06f);
         // The body rocking low, the legs raking: the abdomen pumping.
@@ -488,7 +488,7 @@ namespace Game.Client
                     // The legs either side stepping in turn, the body carried between them.
                     return P(1 + 0.5f * c, 0.5f * s, 4 + 2 * c, abdAhead: 0.5f * s, stepA: 2.5f * s, stepB: -2.5f * s, lift: System.Math.Abs(s));
                 case AntlionPose.Gape:
-                    return Keys(t, (0, Rest), (0.45f, P(-2, 2, 22, abdAhead: -1, stretch: 0.02f)), (1, Gaped));
+                    return Keys(t, (0, Rest), (0.4f, P(-3, 5, 28, abdAhead: -1, abdUp: 1, swell: 0.03f, stepA: -1, stepB: -1, stretch: 0.05f)), (0.8f, Gaped), (1, Gaped));
                 case AntlionPose.Scoop:
                     return Keys(t, (0, Rest), (0.4f, P(2, -2, 0, stretch: -0.02f)), (1, Scooped));
                 case AntlionPose.Dig:
