@@ -1285,7 +1285,7 @@ async function queen(browser) {
   await game.shot('queen-awake', '깨어난 수정 거미 여왕');
   // [attack, name, telegraph seconds, marked, strong]
   const uses = [
-    ['bite', '물어뜯기(몸을 세우고 앞다리를 쳐듦)', 0.7, true, false],
+    ['bite', '물어뜯기(몸을 세우고 앞다리를 쳐듦, 바닥 표시 없음)', 0.7, false, false],
     ['crystal_rain', '수정 비(왕관에 빛을 모아 천장으로)', 1.2, true, false],
     ['shard_ring', '수정 가시(웅크려 결정을 세움)', 0.6, false, false],
     ['pounce', '덮치기(납작 엎드림)', 0.9, true, false],
@@ -1349,7 +1349,7 @@ async function antlion(browser) {
   await game.shot('antlion-awake', '깨어난 개미귀신');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['bite', '물어뜯기(턱을 크게 벌림)', 0.6, false, true],
+    ['bite', '물어뜯기(턱을 크게 벌림, 바닥 표시 없음)', 0.6, false, false],
     ['sand_jet', '모래 분사(머리를 모래에 묻음)', 0.7, false, true],
     ['pit', '개미지옥(몸을 흔들며 모래를 긁음)', 0.9, false, true],
     ['sand_trail', '모래 물결(머리를 낮게 앞으로)', 0.6, false, true],
@@ -1406,7 +1406,7 @@ async function serpent(browser) {
   await game.shot('serpent-awake', '깨어난 물살 뱀');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['tail_sweep', '꼬리 휩쓸기(머리를 낮게 젖히고 똬리를 감음)', 0.6, false, true],
+    ['tail_sweep', '꼬리 휩쓸기(꼬리를 물 밖으로 치켜듦, 바닥 표시 없음)', 0.6, false, false],
     ['water_jet', '물줄기(머리를 젖히고 목이 부풂)', 0.7, false, true],
     ['bubble_burst', '물방울(온몸이 부풂)', 0.8, false, true],
     ['tidal_trail', '밀물(머리를 바닥에 박음)', 0.7, false, true],
@@ -1461,7 +1461,7 @@ async function voidlord(browser) {
   await game.shot('voidlord-awake', '깨어난 공허의 군주');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['grasp', '공허의 손아귀(빈손을 뒤로 당김)', 0.8, false, true],
+    ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 바닥 표시 없음)', 0.8, false, false],
     ['beam', '공허 광선(구슬을 앞으로 내밀어 부풀림)', 0.9, false, true],
     ['void_ring', '공허 고리(팔과 망토를 펼침)', 0.6, false, false],
     ['blink', '순간이동(사라졌다가 마지막 자리로 내려꽂힘)', 1.1, false, true],
@@ -1591,7 +1591,7 @@ async function titan(browser) {
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 0.9, false, true],
-    ['fire_wave', '불꽃 휩쓸기(불붙은 팔을 뒤로 당김)', 0.8, false, true],
+    ['fire_wave', '불꽃 휩쓸기(팔을 머리 뒤로 치켜들고 몸을 젖힘, 바닥 표시 없음)', 0.8, false, false],
     ['meteor', '유성 낙하(두 팔을 V로 들고 심장이 타오름)', 1.2, false, true],
     ['magma_ring', '용암 고리(심장을 끌어안고 웅크림)', 0.5, false, false],
     ['eruption', '분출구(웅크려 한 주먹을 높이, 분출구가 없으면 발밑)', 0.8, false, true],
