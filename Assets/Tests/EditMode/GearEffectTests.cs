@@ -179,5 +179,15 @@ namespace Game.Core.Tests
             float second = before - dummy.Health;
             Assert.AreEqual(second * 2, first, 2.01f);
         }
+
+        [Test]
+        public void ACriticalChillReadsAndAddsUp()
+        {
+            var chill = GearEffect.Parse("crit_chill:2");
+            Assert.AreEqual(GearEffectKind.CritChill, chill.Kind);
+            Assert.AreEqual("치명타가 적을 2초 동안 느리게 함", chill.Describe());
+            Assert.AreEqual(3, new GearEffects(new[] { chill, GearEffect.Parse("crit_chill:3") }).CritChill, 0.01f, "the longest counts");
+            Assert.AreEqual(2, Classes.Shipped.FindPassive("int_k5").Effects.Count, "영구 동토");
+        }
     }
 }

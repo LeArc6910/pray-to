@@ -29,6 +29,8 @@ namespace Game.Core
         VsChilled,
         // A% more damage while a ward holds.
         WardDamage,
+        // A critical hit chills (slows) the target for A seconds (Docs/ClassW0.md P1b, 영구 동토).
+        CritChill,
     }
 
     public readonly struct GearEffect
@@ -58,6 +60,7 @@ namespace Game.Core
             ("vs_burning", GearEffectKind.VsBurning, 1),
             ("vs_chilled", GearEffectKind.VsChilled, 1),
             ("ward_damage", GearEffectKind.WardDamage, 1),
+            ("crit_chill", GearEffectKind.CritChill, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -90,6 +93,7 @@ namespace Game.Core
             GearEffectKind.VsBurning => $"불타는 적에게 피해 {N(A)}% 더",
             GearEffectKind.VsChilled => $"느려진 적에게 피해 {N(A)}% 더",
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
+            GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
             _ => Kind.ToString(),
         };
     }
@@ -127,6 +131,7 @@ namespace Game.Core
                     case GearEffectKind.VsBurning: VsBurning += effect.A; break;
                     case GearEffectKind.VsChilled: VsChilled += effect.A; break;
                     case GearEffectKind.WardDamage: WardDamage += effect.A; break;
+                    case GearEffectKind.CritChill: CritChill = Math.Max(CritChill, effect.A); break;
                 }
                 Any = true;
             }
@@ -147,6 +152,7 @@ namespace Game.Core
         public float VsBurning { get; }
         public float VsChilled { get; }
         public float WardDamage { get; }
+        public float CritChill { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 

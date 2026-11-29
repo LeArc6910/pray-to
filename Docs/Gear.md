@@ -82,6 +82,7 @@
 | `crit_burn:A` | 치명타가 피해의 A%만큼 불태움 |
 | `vs_burning:A`, `vs_chilled:A` | 불타는·느려진 적에게 A% 더 |
 | `ward_damage:A` | 보호막이 있는 동안 A% 더 |
+| `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 
 - **클래스 보너스**: `class`(클래스 id)와 `class_bonus`(능력치). 그 클래스를 골랐을 때만 붙는다(`PlayerStats.From`). 클래스 자체는 바꾸지 않았다
 - **사냥 재료**: `materials.csv`의 `drops`(`몬스터id:확률|…`, `rift`는 균열 몬스터 아무나). 한 무리의 몫(`reward`)만큼 나눈다
