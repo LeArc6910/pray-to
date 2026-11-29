@@ -1140,7 +1140,8 @@ async function bosstalk(browser) {
     check(!!fell, `${name}: 쓰러지며 마지막 말 "카일... 네가 옳았는지…" (${fell ? fell.bossWords : '없음'})`);
     await game.wait(1200);
     await game.shot(`bosstalk-fall-${name}`, '쓰러진 발두인의 마지막 말');
-    // A beast says nothing: the serpent wakes with its card and no words.
+    // A beast says nothing: the serpent wakes with its card and no words (once the knight's last word is gone).
+    await game.until(t => !t.bossWords, 9000, game.texts);
     await game.send('heal; goto boss tide_serpent');
     const beast = await game.until(t => has(t.entrance, '뱀') || has(t.banner, '뱀'), 9000, game.texts);
     check(!!beast && !beast.bossWords, `${name}: 짐승 보스(물살 뱀)는 말이 없다 (${beast ? beast.bossWords || '없음' : '깨지 않음'})`);
@@ -8043,6 +8044,12 @@ async function encounter(browser) {
     await game.page.keyboard.press('Enter');
     await game.wait(400);
     lines.push((await game.state()).talkLine);
+    // The face follows the line's mood (story.csv "[슬픔] ...", 2026-11-30): the third line, a home lost, is sad,
+    // and the bracket is not shown.
+    s = await game.state();
+    check(s.portrait === 'chief:Sad', `"집을 잃었다" 줄에서 촌장은 슬픈 얼굴 (${s.portrait})`);
+    check(!/\[(보통|기쁨|놀람|화남|슬픔|생각)\]/.test(await game.allText()), '표정 표시([슬픔])는 대사에 보이지 않는다');
+    await game.shot('encounter-talk-sad', '촌장의 슬픈 얼굴(표정 표시대로)');
     await game.press('대화 넘기기');
     lines.push((await game.state()).talkLine);
     check(new Set(lines).size === 4, `Space·Enter·대사 누르기가 다음 줄로 넘긴다 (${lines.join(' → ')})`);

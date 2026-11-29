@@ -212,6 +212,36 @@ namespace Game.Core
         public PlaceDefinition Target => Goal == StoryGoal.Reach ? Place : Who.Place;
     }
 
+    // The face a line is said with (2026-11-30, the person: "change the portrait's expression to what the person
+    // feels in the talk"): a line may open with a mood in brackets, "[슬픔] ...", after its condition and speaker
+    // ("?9=1 @lu [기쁨] ..."). The talk box shows that face and not the bracket; a line without one has its face
+    // guessed from its words as before (StoryScreen.ExpressionOf). The moods are in the order of the portraits'
+    // expressions (PortraitArt Expression): 보통, 기쁨, 놀람, 화남, 슬픔, 생각.
+    public static class StoryMood
+    {
+        public static readonly string[] Names = { "보통", "기쁨", "놀람", "화남", "슬픔", "생각" };
+        public const int None = -1;
+
+        // The mood the line opens with (its index in Names, or None) and the words without it.
+        public static (int Mood, string Text) Split(string line)
+        {
+            if (string.IsNullOrEmpty(line) || line[0] != '[') return (None, line);
+            int close = line.IndexOf(']');
+            if (close < 0) return (None, line);
+            int mood = Array.IndexOf(Names, line.Substring(1, close - 1).Trim());
+            return mood < 0 ? (None, line) : (mood, line.Substring(close + 1).TrimStart());
+        }
+
+        // A line opening with a bracket must name a mood and have words after it.
+        internal static void Check(string line)
+        {
+            if (string.IsNullOrEmpty(line) || line[0] != '[') return;
+            var (mood, text) = Split(line);
+            if (mood == None) throw new FormatException($"'{line.Substring(0, Math.Min(line.Length, 12))}': 표정은 [{string.Join("], [", Names)}] 가운데 하나로 적습니다.");
+            if (text.Length == 0) throw new FormatException($"표정 [{Names[mood]}] 뒤에 할 말을 적어야 합니다.");
+        }
+    }
+
     public sealed class StoryData
     {
         public StoryData(IReadOnlyList<PlaceDefinition> places, IReadOnlyList<CharacterDefinition> characters, IReadOnlyList<StoryStep> steps, IReadOnlyList<string> errors,
@@ -368,6 +398,7 @@ namespace Game.Core
                         if (characters.Any(c => c.Id == id)) throw new FormatException($"'{id}'가 두 번 있습니다.");
                         var place = places.FirstOrDefault(p => p.Id == row["place"]) ?? throw new FormatException($"place '{row["place"]}'가 {PlacesFile}에 없습니다.");
                         var lines = row["lines"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).Select(When).ToList();
+                        foreach (var said in lines) StoryMood.Check(said.Text);
                         string walk = row["walk"].Length == 0 ? "wander" : row["walk"];
                         if (walk != "wander" && walk != "run" && walk != "stay") throw new FormatException($"walk '{walk}'는 비우거나 wander, run, stay 가운데 하나여야 합니다.");
                         var rumors = new List<(RumorKind, string)>();
@@ -419,9 +450,14 @@ namespace Game.Core
                                 var speaker = characters.FirstOrDefault(c => c.Id == speakerId) ?? throw new FormatException($"말하는 사람 '@{speakerId}'가 {CharactersFile}에 없습니다.");
                                 string text = space < 0 ? "" : part.Substring(space + 1).Trim();
                                 if (text.Length == 0) throw new FormatException($"'@{speakerId}' 뒤에 할 말을 적어야 합니다.");
+                                StoryMood.Check(text);
                                 lines.Add((speaker, text, when));
                             }
-                            else lines.Add((who, part, when));
+                            else
+                            {
+                                StoryMood.Check(part);
+                                lines.Add((who, part, when));
+                            }
                         }
                         if (lines.Count == 0) throw new FormatException("lines에 할 말을 하나 이상 적어야 합니다.");
                         if (lines.All(l => l.Item3 != null)) throw new FormatException("lines에 조건(?step=n) 없는 말을 하나 이상 적어야 합니다.");

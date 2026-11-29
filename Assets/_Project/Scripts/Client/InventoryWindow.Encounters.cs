@@ -376,7 +376,7 @@ namespace Game.Client
                     UiSkin.Icon(new Rect(textX + i * (heart.x + 2), lineTop, heart.x, heart.y), UiIcons.Heart, i < hearts ? new Color(0.9f, 0.25f, 0.3f) : new Color(0.3f, 0.2f, 0.2f));
                 lineTop += heart.y + 4;
             }
-            string said = $"\"{npc.LineFor(_client.Today, hearts)}\"";
+            string said = $"\"{StoryMood.Split(npc.LineFor(_client.Today, hearts)).Text}\"";
             GUI.Label(Rect.MinMaxRect(textX, lineTop, textRight, slot.yMax), Ui.Wrap(said, _keeperLine, textRight - textX), _keeperLine);
             // [말 걸기] (once a day) and [이사 권하기] (once she likes the player enough and a room is free).
             var buttonsRow = narrow ? new Rect(inside.x, slot.yMax + 4, inside.width, ButtonHeight) : new Rect(inside.xMax - buttons, slot.y + (slot.height - ButtonHeight) / 2, buttons, ButtonHeight);

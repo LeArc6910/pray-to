@@ -190,6 +190,11 @@ namespace Game.Core.Tests
         static string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + file));
 
         public static readonly StoryData Shipped = StorySheet.Parse(Read(StorySheet.PlacesFile), Read(StorySheet.CharactersFile), Read(StorySheet.StoryFile), Gear.Data, Bosses.Shipped);
+        public static readonly string PlacesCsv = Read(StorySheet.PlacesFile);
+        public static readonly string CharactersCsv = Read(StorySheet.CharactersFile);
+
+        // The shipped places and people with a story of the test's own.
+        public static StoryData Parse(string places, string characters, string story) => StorySheet.Parse(places, characters, story, Gear.Data, Bosses.Shipped);
     }
 
     public static class Guide

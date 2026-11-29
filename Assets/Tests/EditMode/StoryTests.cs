@@ -597,6 +597,27 @@ namespace Game.Core.Tests
             Assert.AreNotEqual(EnemyState.Idle, outside.State, "a player outside is fair game");
         }
 
+        // A line may open with the mood it is said with (2026-11-30): the talk box shows that face and not the bracket.
+        [Test]
+        public void ALineMayNameTheFaceItIsSaidWith()
+        {
+            Assert.AreEqual((4, "미안해."), StoryMood.Split("[슬픔] 미안해."));
+            Assert.AreEqual((StoryMood.None, "그냥 말."), StoryMood.Split("그냥 말."));
+            Assert.AreEqual((StoryMood.None, "[메모] 말"), StoryMood.Split("[메모] 말"), "not a mood: the words as they are");
+            Assert.AreEqual(6, StoryMood.Names.Length, "one for each of the portraits' expressions");
+            // In the sheets: after the condition and the speaker, and a bad one is reported.
+            const string people = "id,name,place,lines\nchief,촌장,dawn_village,[기쁨] 안녕.\nmina,미나,dawn_village,응.\n";
+            var story = Tales.Parse(Tales.PlacesCsv, people, "step,title,who,lines,goal\n1,a,chief,[기쁨] 왔구먼.|@mina [놀람] 정말?,\n");
+            Assert.IsEmpty(story.Errors);
+            Assert.AreEqual("[놀람] 정말?", story.Steps[0].Lines[1].Text);
+            var bad = Tales.Parse(Tales.PlacesCsv, people, "step,title,who,lines,goal\n1,a,chief,[졸림] 하암.,\n");
+            StringAssert.Contains("표정", bad.Errors.Single());
+            // Every bracket in the shipped sheets names a mood.
+            Assert.IsEmpty(Tales.Shipped.Errors);
+            int marked = Tales.Shipped.Steps.SelectMany(st => st.Lines).Count(l => StoryMood.Split(l.Text).Mood != StoryMood.None);
+            Assert.Greater(marked, 100, "the story's lines say how they are felt");
+        }
+
         static int Index(string chain, int nth = 0) => Tales.Shipped.Steps.Where(s => s.Chain == chain).ElementAt(nth).Index;
 
         [Test]
