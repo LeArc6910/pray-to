@@ -88,10 +88,28 @@ namespace Game.Core
         void LayDrag(Boss boss, BossAttack attack, int laid, long resolve, int cause)
         {
             var centre = laid < _hazards.Count && (attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Ring) ? _hazards[laid].Position : boss.Position;
-            if (attack.Pull > 0)
-                AddHazard(boss, cause, HazardShape.Pull, centre, boss.Facing, boss.ArenaRadius * 2 + ArenaMargin, attack.Pull, 0, resolve);
-            else
-                AddHazard(boss, cause, HazardShape.Push, centre, boss.Facing, attack.Radius, -attack.Pull, 0, resolve);
+            // One that turns over (pull "a>b") does the first part of the wind-up, then the other the rest.
+            long until = attack.PullThen == 0 ? resolve : Tick + (long)MathF.Round((resolve - Tick) * PullFlipShare);
+            var drag = attack.Pull > 0
+                ? AddHazard(boss, cause, HazardShape.Pull, centre, boss.Facing, boss.ArenaRadius * 2 + ArenaMargin, attack.Pull, 0, until)
+                : AddHazard(boss, cause, HazardShape.Push, centre, boss.Facing, attack.Radius, -attack.Pull, 0, until);
+            if (attack.PullThen == 0 || until >= resolve) return;
+            drag.FlipSpeed = attack.PullThen;
+            drag.FlipUntil = resolve;
+        }
+
+        // How far through its wind-up a drag that turns over turns (2026-11-29, Docs/FinisherFixesA.md).
+        public const float PullFlipShare = 0.5f;
+
+        // The drag that comes as one that turns over ends: from the same middle, the whole arena over either way, so
+        // whoever leaned against the first is thrown by the second.
+        void Flip(Hazard first)
+        {
+            var boss = FindBoss(first.Source);
+            if (boss == null || boss.IsDead || boss.State != BossState.Telegraph) return;
+            float reach = boss.ArenaRadius * 2 + ArenaMargin;
+            AddHazard(boss, first.Cause, first.FlipSpeed > 0 ? HazardShape.Pull : HazardShape.Push, first.Position, first.Direction, reach,
+                Math.Abs(first.FlipSpeed), 0, first.FlipUntil);
         }
 
         // A push while it is pending: everyone in it goes outward.

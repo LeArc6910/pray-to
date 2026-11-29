@@ -828,6 +828,8 @@ namespace Game.Core
         // A blow coming again straight after itself (boost repeat): how many more, and whether the next is due when this
         // rest ends (World.UpdateBoss).
         internal int RepeatsLeft { get; set; }
+        // Which run of a repeated blow this is, from 0 (BossAttack.Turn).
+        internal int RepeatIndex { get; set; }
         internal bool RepeatNext { get; set; }
         // Coming in for the first time in this world (the whole entrance) or again (the short one).
         public bool EntersAgain { get; internal set; }
@@ -1068,6 +1070,10 @@ namespace Game.Core
         // and burns on, landing again every World.MazeBurn until the interlude ends.
         public bool Echo { get; internal set; }
         public bool Burning { get; internal set; }
+        // A drag that turns over (BossAttack.PullThen): the speed of the one that comes when this one ends (more than
+        // nothing pulls, less pushes), and when that one ends. 0 for none.
+        internal float FlipSpeed { get; set; }
+        internal long FlipUntil { get; set; }
 
         // Whether a circle of the given radius at point touches the area.
         public bool Contains(Vec2 point, float radius)

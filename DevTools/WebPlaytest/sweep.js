@@ -1703,7 +1703,8 @@ async function finishers(browser) {
   // What each second phase finisher leaves or brings, read once it has gone off (F3).
   const leaves = {
     rockfall: ['기둥', t => t.pillars >= 1, t => t.pillars],
-    prison: ['수정 고리', t => t.crystals >= 2, t => t.crystals],
+    // 2026-11-29 (Docs/FinisherFixesA.md): wide round the arena, not round the player.
+    prison: ['넓게 선 수정', t => t.crystalsWide >= 4, t => `${t.crystalsWide}/${t.crystals}`],
     rift: ['균열', t => t.cracks >= 2, t => t.cracks],
     abyss_roar: ['물결 벽', t => t.waves >= 1, t => t.waves],
     swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
@@ -2204,7 +2205,8 @@ async function order(browser) {
       await game.send('heal; clear; boss mad_general use meteors');
       await game.wait(600);
       s = await game.state();
-      check(s.warningSign && s.bands >= 5 && s.volleysHeard >= 1, `「불화살 일제 사격」: 띠 다섯과 화살비 소리 (표지 ${s.warningSign}, 띠 ${s.bands}, 소리 ${s.volleysHeard})`);
+      // 2026-11-29 (Docs/FinisherFixesA.md): five across, then five along.
+      check(s.warningSign && s.bands >= 10 && s.volleysHeard >= 1, `「불화살 일제 사격」: 띠 열(가로 다섯, 세로 다섯)과 화살비 소리 (표지 ${s.warningSign}, 띠 ${s.bands}, 소리 ${s.volleysHeard})`);
       await game.shot('order-volley', '필살 「불화살 일제 사격」: 방금 떨어진 띠로 들어간다');
     }
     await game.context.close();

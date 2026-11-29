@@ -469,6 +469,7 @@ namespace Game.Core
             var aim = target.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             boss.State = BossState.Telegraph;
+            boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
             // A repeat is already its shorter copy (BossAttack.RepeatForm); a charge's later run takes AgainSeconds.
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
             if (!again && !repeat)
@@ -691,7 +692,8 @@ namespace Game.Core
                     break;
                 case AttackShape.Cross:
                     var crossing = attack.Target == AttackTarget.Self ? boss.Position : target.Position;
-                    float turn = attack.Angle * MathF.PI / 180f;
+                    // Each repeat a little further round (boost turn, 2026-11-29: the lava titan's rift).
+                    float turn = (attack.Angle + attack.Turn * boss.RepeatIndex) * MathF.PI / 180f;
                     if (attack.Count >= 2)
                     {
                         // A star (2026-11-13, the silk mother's eight legs): count pairs of beams evenly turned, each arm
@@ -1194,6 +1196,8 @@ namespace Game.Core
                     if (Tick < hazard.ResolveTick) continue;
                 }
                 _hazards.RemoveAt(i);
+                // A drag that turns over: the other comes for the rest of the wind-up.
+                if (hazard.FlipSpeed != 0) Flip(hazard);
                 // A wall has struck on its way and is gone at its end.
                 if (hazard.Shape == HazardShape.Wave) continue;
                 // A fallen ring of the star maze burns on (R4b).

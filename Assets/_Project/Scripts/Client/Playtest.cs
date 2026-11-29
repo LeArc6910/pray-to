@@ -3075,9 +3075,13 @@ namespace Game.Client
                 json.Field("wavesShown", root.WavesShown);
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
+                // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.
+                json.Field("pushes", world.Hazards.Count(h => h.Shape == HazardShape.Push));
                 // R4a (Docs/Bosses.md 순서·막간): crystals, eggs and banners standing and drawn, crystals lit now and the
                 // chimes heard, marks following, bands laid, and whether the boss is in its interlude.
                 json.Field("crystals", world.Props.Count(p => p.Kind == PropKind.Crystal));
+                // The prison's crystals stand wide round the arena (2026-11-29): how many are 4 tiles or more from its middle.
+                json.Field("crystalsWide", fighting == null ? 0 : world.Props.Count(p => p.Kind == PropKind.Crystal && Vec2.Distance(p.Position, fighting.Home) >= 4));
                 json.Field("eggs", world.Props.Count(p => p.Kind == PropKind.Egg));
                 json.Field("banners", world.Props.Count(p => p.Kind == PropKind.Banner));
                 json.Field("crystalsShown", root.PropsShownOf(PropKind.Crystal));

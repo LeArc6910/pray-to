@@ -81,7 +81,11 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, warden.Repeat);
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
-            Assert.Less(Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse").Pull, 0);
+            // 2026-11-29 (Docs/FinisherFixesA.md): it pulls in, then pushes out, and its core collapses after the ring.
+            var collapse = Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse");
+            Assert.Greater(collapse.Pull, 0);
+            Assert.Less(collapse.PullThen, 0);
+            Assert.AreEqual("collapse_core", collapse.FollowUp.Id);
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
             Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);
@@ -107,17 +111,18 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ThePrisonRaisesARingOfCrystalsRoundItsTargetAndNoneWhereItLands()
+        public void ThePrisonRaisesAWideRingOfCrystalsRoundTheArenaAndNoneWhereItLands()
         {
             var definition = Dummy(Row("prison", "circle", "each", "1.6", "50", radius: "1.6", count: "1", warn: "strong", pool: "cage:10"), Idle);
             var (world, boss, player) = Awake(definition, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "prison"));
             var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).ToList();
-            Assert.AreEqual(6, crystals.Count, "alone: six round the one");
+            Assert.AreEqual(World.CageCrystals, crystals.Count, "six spread round the arena");
+            // 2026-11-29 (Docs/FinisherFixesA.md): round the arena's middle, wide, not round the player.
             foreach (var crystal in crystals)
-                Assert.AreEqual(World.CageReach, Vec2.Distance(crystal.Position, player.Position), 0.3f);
+                Assert.AreEqual(World.FloorRadius(boss) * World.CageShare, Vec2.Distance(crystal.Position, boss.Home), 0.3f);
             var blast = world.Hazards.Single(h => h.Damage > 0);
-            Assert.Less(blast.Size, World.CageReach, "the blast is inside the ring: out between the crystals");
+            Assert.AreEqual(player.Position.X, blast.Position.X, 0.01f, "the blast is still on the player");
             Run(world, 1.8f);
             Assert.AreEqual(6, world.Props.Count(p => p.Kind == PropKind.Crystal), "they stand on; nothing more rose where it landed");
             Run(world, 10.2f);

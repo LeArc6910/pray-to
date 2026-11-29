@@ -309,28 +309,32 @@ namespace Game.Core
 
         // ---- F3 (2026-11-29, Docs/BossFinishers.md 2): the phase 2 finishers' own rules. ----
 
-        // How far round each target a crystal prison's crystals stand (past its blast, so the way out is between them).
-        public const float CageReach = 2.1f;
+        // How far out from the arena's middle a crystal prison's crystals stand, as a share of its floor (2026-11-29,
+        // Docs/FinisherFixesA.md: spread wide, so her crown's constellation after reaches the whole floor).
+        public const float CageShare = 0.56f;
+        public const int CageCrystals = 6;
         // How far either side of the boss a procession's images form, and how long past the blow they stand.
         public const float ProcessionReach = 4.5f;
         const float ProcessionLinger = 1;
         // How far round the rim each later run of a charge from the rim comes out from the first (degrees).
         public const float RimTurn = 70;
 
-        // The crystal queen's prison: crystals rise in a ring round each target as it winds up, standing the pool's
-        // seconds past the blow (crystals for her resonance and her crown's light after). Alone six; together as many
-        // as the boss may have standing, shared out.
+        // The crystal queen's prison: crystals rise in a wide ring round the arena's middle as it winds up (turned by
+        // chance), standing the pool's seconds past the blow, so her crown's constellation after (shard_hail) bursts
+        // over the whole floor and the way through it is where one has already burst. Where the boss stands in the way,
+        // a little further round.
         void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
         {
-            int each = Math.Max(2, Math.Min(6, BossTerrainSheet.MaxProps / Math.Max(1, fighters.Count)));
             float seconds = (resolve - Tick) / (float)TicksPerSecond + attack.Linger;
+            float reach = FloorRadius(boss) * CageShare;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
-            foreach (var fighter in fighters)
-            {
-                float turn = roll.NextFloat() * 2 * MathF.PI;
-                for (int i = 0; i < each; i++)
-                    RaiseProp(boss, PropKind.Crystal, fighter.Position + Vec2.FromAngle(turn + i * 2 * MathF.PI / each) * CageReach, seconds);
-            }
+            float turn = roll.NextFloat() * 2 * MathF.PI;
+            for (int i = 0; i < CageCrystals; i++)
+                for (int tries = 0; tries < 3; tries++)
+                {
+                    float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
+                    if (RaiseProp(boss, PropKind.Crystal, boss.Home + Vec2.FromAngle(angle) * reach, seconds) != null) break;
+                }
         }
 
         // The crown wraith's procession: with fewer than two images of itself standing, two form either side of it as
