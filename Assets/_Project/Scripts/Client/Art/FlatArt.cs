@@ -48,7 +48,7 @@ namespace Game.Client
             mask &= Variants - 1;
             if (look == TownLook.Plain || TileArt.TownFloor(type, look) is not PixelImage floor) return Tile(type, mask);
             if (TownTiles.TryGetValue((type, mask, look), out var made)) return made;
-            return TownTiles[(type, mask, look)] = type == TileType.Dock ? Dock(floor, mask) : Floor(floor, mask);
+            return TownTiles[(type, mask, look)] = type == TileType.Dock ? Dock(floor, mask, ownWood: true) : Floor(floor, mask);
         }
 
         public static int BlockIndex(TileType type) => Array.IndexOf(Blocks, type);
@@ -252,7 +252,9 @@ namespace Game.Client
         // The harbour's planks: boards across, as they were; over the water to the south their dark front face and a
         // shadow on the water, to the east and west the boards' sawn ends (lit west, shaded east), and a post head at
         // each outer corner of the south edge.
-        static PixelImage Dock(PixelImage planks, int mask)
+        // ownWood: the pier's ends, sides and posts in the boards' own colours (a town look's boards) rather than the
+        // plain pier's.
+        static PixelImage Dock(PixelImage planks, int mask, bool ownWood = false)
         {
             var image = planks.Copy();
             bool north = (mask & 1) == 0, east = (mask & 2) == 0, south = (mask & 4) == 0, west = (mask & 8) == 0;
@@ -261,6 +263,15 @@ namespace Game.Client
             var end = Rgba.Hex("#D8AC74");
             var post = Rgba.Hex("#7A5230");
             var postLight = Rgba.Hex("#B88A54");
+            if (ownWood)
+            {
+                // Row 0 is a board's lit edge, row 3 its shaded edge, row 4 the gap.
+                face = planks[0, 3].Scale(0.7f);
+                faceDark = planks[0, 4];
+                end = planks[0, 0].Mix(Rgba.White, 0.15f);
+                post = planks[0, 3];
+                postLight = planks[0, 0];
+            }
             if (north) for (int x = 0; x < Size; x++) image[x, 0] = end;
             if (west) for (int y = 0; y < Size; y++) if (y % 5 != 4) image[0, y] = end;
             if (east)

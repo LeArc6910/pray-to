@@ -7,7 +7,7 @@ namespace Game.Client
     // The towns' buildings in each biome's look (out/townlooks/, --only townlooks, Docs/TownLayout.md 묶음 T5): looks.png
     // has a row for each look (plain, frost, desert, ember), a column for each building, on the floor of a biome of that
     // look, by day; a drawing not made yet shows the plain one, marked by a red dot. night.png is the same by night;
-    // walls.png each look's tower, castle wall and palisade.
+    // walls.png each look's tower, castle wall and palisade; floors.png each look's paving, pier and street.
     static class TownLooksPreview
     {
         static readonly Rgba Ground = Rgba.Hex("#0A0A0F"), Missing = Rgba.Hex("#E04040");
@@ -68,7 +68,36 @@ namespace Game.Client
                     Png.Save(walls.Times(3), Path.Combine(folder, "walls.png"));
                 }
             }
-            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). looks.png 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 왕궁. walls.png: 탑, 성벽 한 줄(끝에서 위로 꺾임), 목책 한 줄. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
+            // floors.png: each look's stone paving, brick paving, pier and street (a patch of each, edges and kerbs on).
+            {
+                int tile = StandArt.Pixels, patchW = 5, patchH = 3, gap = 1;
+                var kinds = new[] { TileType.StoneFloor, TileType.BrickFloor, TileType.Dock, TileType.Road };
+                var floors = new PixelImage((patchW + gap) * tile * kinds.Length + tile, (patchH + gap) * tile * Looks.Length + tile);
+                floors.Fill(0, 0, floors.Width, floors.Height, Ground);
+                for (int row = 0; row < Looks.Length; row++)
+                {
+                    var look = Looks[row].Look;
+                    for (int k = 0; k < kinds.Length; k++)
+                    {
+                        for (int j = 0; j < patchH; j++)
+                        {
+                            for (int i = 0; i < patchW; i++)
+                            {
+                                int mask = (j > 0 ? 1 : 0) | (i < patchW - 1 ? 2 : 0) | (j < patchH - 1 ? 4 : 0) | (i > 0 ? 8 : 0);
+                                int variant = mask | ((i * 73 + j * 151) >> 2 ^ i ^ j) << 8 & 256;
+                                var picture = kinds[k] == TileType.Road
+                                    ? (look == TownLook.Plain ? TileArt.Road(variant) : TileArt.TownRoad(variant, look) ?? TileArt.Road(variant))
+                                    : FlatArt.TownTile(kinds[k], mask, look);
+                                floors.Draw(picture, tile + k * (patchW + gap) * tile + i * tile, tile + row * (patchH + gap) * tile + j * tile);
+                            }
+                        }
+                        bool missing = kinds[k] == TileType.Road ? TileArt.TownRoad(0, look) == null : TileArt.TownFloor(kinds[k], look) == null;
+                        if (look != TownLook.Plain && missing) floors.Fill(tile + k * (patchW + gap) * tile, row * (patchH + gap) * tile + tile - 5, 4, 4, Missing);
+                    }
+                }
+                Png.Save(floors.Times(3), Path.Combine(folder, "floors.png"));
+            }
+            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). looks.png 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 왕궁. walls.png: 탑, 성벽 한 줄(끝에서 위로 꺾임), 목책 한 줄. floors.png: 돌 포장, 벽돌 포장, 부두 널, 길. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
             return true;
         }
     }
