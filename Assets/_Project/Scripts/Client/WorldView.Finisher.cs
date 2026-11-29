@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -13,8 +14,11 @@ namespace Game.Client
     //     (WorldView.Hazards.cs) where an ordinary blow's last 0.9 to 1.6.
     // A finisher of an earlier phase (the vein eater's burrow, the knight's leap, the silk mother's thread drop and
     // net, 2|3 in the sheet) has the same frame a step weaker: a smaller card, a lighter dark, a shorter after.
-    // Reading comes first: the warnings are drawn over the dark (DarkOrder + 10 over + 5), the flash is 0.08 s, and
-    // with Settings.ReduceMotion there is no flash, shake, hold or drawing back: only the card and the colour.
+    // Reading comes first: the warnings are drawn over the dark (DarkOrder + 10 over + 5), the dark is light enough
+    // that a red warning over it does not turn the screen red, the flash is a faint 0.04 s (F2 시안 2026-11-29: "어둠은
+    // 조금 낮추고 번쩍임은 짧게"), and with Settings.ReduceMotion there is no flash, shake, hold or drawing back: only
+    // the card and the colour.
+    // A boss's own effects ride on the three beats (F2, Docs/BossFinishers.md 4): so far the lava titan's.
     sealed partial class WorldView
     {
         public enum FinisherBeat { None, Gather, Release, After }
@@ -31,6 +35,13 @@ namespace Game.Client
         public float FinisherDim { get; private set; }
         // Times the frame went off (the playtest checks one blow set it off once).
         public int FinisherReleases { get; private set; }
+        // A boss's own finisher effects laid (F2): drawn in while it gathers, gone off, left after; and the most
+        // pieces and lights one of them laid in a frame (against FinisherMostPieces and FinisherMostLights).
+        public int FinisherOwnGather { get; private set; }
+        public int FinisherOwnRelease { get; private set; }
+        public int FinisherOwnAfter { get; private set; }
+        public int FinisherOwnPieces { get; private set; }
+        public int FinisherOwnLights { get; private set; }
 
         BossAttack _finisherAttack;
         int _finisherBody;
@@ -39,8 +50,12 @@ namespace Game.Client
         Vector3 _finisherFocus;
         bool _finisherFocused;
 
-        const float FinisherDark = 0.5f;
-        const float WeakDark = 0.35f;
+        const float FinisherDark = 0.35f;
+        const float WeakDark = 0.25f;
+        // The flash at going off: short and faint, so the picture never goes white.
+        const float FinisherFlashSeconds = 0.04f;
+        const float FinisherFlashAlpha = 0.22f;
+        const float WeakFinisherFlashAlpha = 0.14f;
         const float AfterSeconds = 6;
         const float WeakAfterSeconds = 3;
         // After the wind-up, how long the first blow may take to land (a leap's flight, a burrow's run) before the
@@ -118,6 +133,7 @@ namespace Game.Client
                 }
                 _finisherFocus = ArenaFocus(view.Position);
                 _finisherFocused = true;
+                OwnGather(view, Mathf.Clamp01((Time.time - _finisherAt) / _finisherTelegraph));
             }
             else if (FinisherStage == FinisherBeat.Gather)
             {
@@ -190,11 +206,57 @@ namespace Game.Client
             var color = FinisherColor(FinisherBoss);
             bool motion = !Settings.ReduceMotion;
             if (motion && Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, FinisherWeak ? WeakStop : FinisherStop);
-            if (motion) ScreenFlash(new Color(color.r, color.g, color.b, FinisherWeak ? 0.3f : 0.45f), 0.08f);
+            if (motion) ScreenFlash(new Color(color.r, color.g, color.b, FinisherWeak ? WeakFinisherFlashAlpha : FinisherFlashAlpha), FinisherFlashSeconds);
             if (motion) _shake = Mathf.Max(_shake, FinisherWeak ? 0.3f : 0.45f);
             Hear(Sound.FinisherRelease, at, FinisherWeak ? 0.75f : 1);
             // The whole room lit for a moment.
             if (light) _blastLights.Add((new Vec2(at.x, at.y), 9, new Rgba((int)(color.r * 255), (int)(color.g * 255), (int)(color.b * 255)), Time.time));
+            OwnRelease();
+        }
+
+        // ---- a boss's own effects on the beats (F2) ----
+
+        // While it gathers: drawn each frame round the boss.
+        void OwnGather(EntityView boss, float progress)
+        {
+            if (FinisherWeak || !Feel.Bits) return;
+            var feet = new Vector3(boss.Position.X, boss.Position.Y, 0);
+            switch (FinisherBoss)
+            {
+                case "lava_titan":
+                    // Lava's heat drawn in to its heart from five tiles round.
+                    _bossDraws.Add((BossFx.TitanGather, new BossContext { Size = 5 * Ppu, Progress = progress, Seed = boss.Id & 0xFFFF }, feet + new Vector3(0, 1.3f, 0)));
+                    FinisherOwnGather++;
+                    break;
+            }
+        }
+
+        // Going off: at the boss's feet, and what it leaves after.
+        void OwnRelease()
+        {
+            if (FinisherWeak || !_others.TryGetValue(_finisherBody, out var body)) return;
+            var feet = body.Position;
+            switch (FinisherBoss)
+            {
+                case "lava_titan":
+                    AddBossFx(BossFx.TitanEruption, feet, new BossContext { Size = 6 * Ppu, Count = 6 });
+                    AddBossFx(BossFx.TitanCooling, feet, new BossContext { Size = 4 * Ppu }, -0.5f);
+                    FinisherOwnRelease++;
+                    FinisherOwnAfter++;
+                    break;
+            }
+        }
+
+        static bool IsFinisherFx(BossFx fx) => fx == BossFx.TitanGather || fx == BossFx.TitanEruption || fx == BossFx.TitanCooling;
+
+        // The pieces and lights one of a boss's own finisher effects laid this frame (DrawBossFx).
+        void CountFinisherFx(BossFx fx, List<FxStamp> stamps)
+        {
+            if (!IsFinisherFx(fx)) return;
+            int lights = 0;
+            foreach (var stamp in stamps) if (stamp.Shape == FxShape.Light) lights++;
+            FinisherOwnPieces = Mathf.Max(FinisherOwnPieces, Pieces(stamps));
+            FinisherOwnLights = Mathf.Max(FinisherOwnLights, lights);
         }
 
         // The middle of the arena the boss stands in (where the view draws back to), else the boss.

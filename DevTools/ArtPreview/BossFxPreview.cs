@@ -117,6 +117,10 @@ namespace Game.Client
             Add("lava_titan", "lava_cross", BossFx.Fissure, HazardForm.Band, 9f, 1.6f, 0, fire, r => { r.Wide = 176; r.Tall = 96; r.AtX = 0.06f; r.AtY = 0.55f; });
             Add("lava_titan", "heat_ring", BossFx.FireBand, HazardForm.Donut, 7f, 2.6f, 0, fire, r => { r.Context.Inner = 2.6f * T; r.Context.Dir = 90; (r.Wide, r.Tall, r.AtY) = (240, 240, 0.5f); });
             Add("lava_titan", "fire_rain", BossFx.Magma, HazardForm.Circle, 1.5f, 0, 0, fire, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.72f; });
+            // Its own finisher (F2, WorldView.Finisher.cs): drawn in while it gathers, going off at its feet, the cracks after.
+            Add("lava_titan", "fire_rain gather", BossFx.TitanGather, HazardForm.Circle, 5f, 0, 0, fire, r => { r.Warning = true; r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (176, 160, 0.5f); });
+            Add("lava_titan", "fire_rain erupt", BossFx.TitanEruption, HazardForm.Circle, 6f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; r.Context.Count = 6; (r.Wide, r.Tall, r.AtY) = (224, 208, 0.45f); });
+            Add("lava_titan", "fire_rain cooling", BossFx.TitanCooling, HazardForm.Circle, 4f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (160, 128, 0.5f); });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
@@ -166,7 +170,7 @@ namespace Game.Client
             Fired("one (a kind's own colour)", FxRamp.Plain, 1, 0, 8, MonsterFx.TintOf(Rgba.Hex("#8CD94D")));
             // A finisher's rows (warn strong in the sheet) have the finisher's limits (F1).
             var finishers = Finishers();
-            foreach (var row in rows) row.Finisher = finishers.Contains(row.Boss + "/" + row.Name);
+            foreach (var row in rows) row.Finisher |= finishers.Contains(row.Boss + "/" + row.Name);
             return rows;
         }
 

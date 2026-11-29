@@ -188,6 +188,11 @@ namespace Game.Client
         internal float ViewScale => _view?.ViewScale ?? 1;
         internal float MusicLowered => _view?.MusicLowered ?? 1;
         internal int FinisherReleases => _view?.FinisherReleases ?? 0;
+        internal int FinisherOwnGather => _view?.FinisherOwnGather ?? 0;
+        internal int FinisherOwnRelease => _view?.FinisherOwnRelease ?? 0;
+        internal int FinisherOwnAfter => _view?.FinisherOwnAfter ?? 0;
+        internal int FinisherOwnPieces => _view?.FinisherOwnPieces ?? 0;
+        internal int FinisherOwnLights => _view?.FinisherOwnLights ?? 0;
         internal int FinisherScars => _view?.FinisherScarCount ?? 0;
         // Blows' effects on the bodies they land on and the damage numbers (WorldView.HitFx.cs, E7).
         internal int HitFxCount => _view?.HitFxCount ?? 0;

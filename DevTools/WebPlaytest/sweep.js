@@ -1671,12 +1671,16 @@ async function finishers(browser) {
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
       check((s.marksShown || 0) > 0 || attack === 'leap', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
+      if (boss === 'lava_titan' && !reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 용암 기운이 보스로 빨려 든다 (그린 프레임 ${s.finisherOwnGather})`);
       await game.until(t => (t.finisherReleases || 0) > before, 20000);
       await game.wait(250);
       await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/8)`);
       await game.send('timescale 1');
       s = await game.state();
       check((s.finisherReleases || 0) >= before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      if (boss === 'lava_titan' && !reduced)
+        check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,
+          `${where} ${name}: 고유 연출 — 폭발 고리·불기둥과 식는 균열, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
       // The samurai's thousand flashes are its own effect and lay no shared scar (its after is F2's).
       if (pc && !weak && !reduced && boss !== 'shrine_samurai') {
         await game.wait(2200);

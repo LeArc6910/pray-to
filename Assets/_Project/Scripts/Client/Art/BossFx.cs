@@ -137,6 +137,16 @@ namespace Game.Client
         // column over ripples (Cold), souls scattering (Spirit), a bolt come down (Bolt). Size the reach, Inner a
         // ring's inner radius, Width a wedge's degrees or a line's width, Dir its way.
         Element,
+
+        // ---- the bosses' own finishers (F2, Docs/BossFinishers.md 4; BossFx.Finishers.cs) ----
+        // The lava titan's volcano gathering (a loop, drawn each frame of the wind-up): lava's heat drawn in to its
+        // heart from round it. Size how far out it starts, Progress how far the wind-up is.
+        TitanGather,
+        // The volcano going off at its feet: rings of fire one after another and columns of fire shooting up round
+        // it. Size the outer ring's radius, Count the columns.
+        TitanEruption,
+        // What it leaves: cracks round its feet cooling from glowing to dark, ash drifting up. Size their reach.
+        TitanCooling,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -253,6 +263,9 @@ namespace Game.Client
                 case BossFx.Talons: life = Talons(c, t, o); break;
                 case BossFx.ArcRing: life = ArcRing(c, t, o); break;
                 case BossFx.Element: life = Element(c, t, o); break;
+                case BossFx.TitanGather: TitanGather(c, t, o); return true;
+                case BossFx.TitanEruption: life = TitanEruption(c, t, o); break;
+                case BossFx.TitanCooling: life = TitanCooling(c, t, o); break;
                 default: return false;
             }
             return t < life;

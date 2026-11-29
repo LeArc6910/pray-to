@@ -132,6 +132,10 @@ dotnet build DevTools/UnityCompileCheck/Assemblies/Game.Client -p:DefineConstant
 node DevTools/WebPlaytest/playtest.js --wait
 # LOCAL_TASKS.md의 사람 확인을 차례로 해 보는 전체 점검(30~40분, 결과는 out/sweep/). --only로 일부만
 node DevTools/WebPlaytest/sweep.js --wait
+# 보스 필살기 하나를 실제 속도 GIF로(시계를 1/8로 느리게 찍고 프레임 간격을 게임 시간에 맞춤, PC 가로 640). --still이면 휴대폰 세로 정지 사진도
+node DevTools/WebPlaytest/clip.js --boss lava_titan --attack fire_rain --name after --out /tmp/clip --still [--wait <커밋>]
+# 두 GIF를 나란히("원래" | "시안" 글자)
+node DevTools/WebPlaytest/clip.js --side before.gif after.gif compare.gif
 
 # Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
 

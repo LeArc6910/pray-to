@@ -3017,6 +3017,11 @@ namespace Game.Client
                 json.Field("musicLowered", root.MusicLowered);
                 json.Field("finisherReleases", root.FinisherReleases);
                 json.Field("finisherScars", root.FinisherScars);
+                // A boss's own finisher effects (F2): frames drawn gathering, gone off, laid after, and the most pieces and
+                // lights one of them laid (at most WorldView.FinisherMostPieces and FinisherMostLights).
+                json.Field("finisherOwnGather", root.FinisherOwnGather).Field("finisherOwnRelease", root.FinisherOwnRelease)
+                    .Field("finisherOwnAfter", root.FinisherOwnAfter).Field("finisherOwnPieces", root.FinisherOwnPieces)
+                    .Field("finisherOwnLights", root.FinisherOwnLights);
                 // What the silk mother's blows left on the floor: webs and pools of venom (in the world, and drawn), and
                 // whether the player is caught in a web (2026-11-13).
                 json.Field("pools", world.Hazards.Count(h => h.Lingers));
