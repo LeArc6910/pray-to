@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // ---- Finisher review B (2026-11-29, Docs/FinisherReview.md, Docs/BossFinishers.md 9): Shigure's remembered lotus
+    // flashes (boost recall), the crown wraith's heralds and their procession of lances (boost heralds) and its flooded
+    // storm brand (boost flood). ----
+    public sealed partial class World
+    {
+        // Recall: how far either side of where its target stood each lane may pass (so the lanes do not all cross on
+        // one spot), and what share of a slot of its telegraph each shown lane stays marked.
+        public const float RecallScatter = 2.5f;
+        const float RecallMarked = 0.85f;
+        // Heralds: how often one more forms, what share of the boss's health one takes to break, how near a player or
+        // the boss it does not form, and the most standing with many players.
+        public const float HeraldEvery = 5;
+        public const float HeraldShare = 0.02f;
+        const float HeraldRoom = 2.5f;
+        public const int MostHeralds = 5;
+        // Procession: seconds between two throws, how long each lance is marked, and what a herald's lance hits for of
+        // the boss's own.
+        public const float ThrowGap = 0.4f;
+        public const float ThrowSeconds = 0.8f;
+        public const float HeraldLanceShare = 0.6f;
+        // Flood: the most puddles a boss may have at once, how long a flood's puddles stand past its blow, and how far
+        // apart two may lie at least (of a puddle's width: below one they touch, so lightning runs between them).
+        public const int MostPuddles = 11;
+        public const float FloodLinger = 4;
+        const float FloodApart = 0.85f;
+
+        // ---- Recall (Shigure's lotus flashes) ----
+
+        // The first wind-up plans every run: each from the rim across from where its target stands, the later ones
+        // World.RimTurn round either way, aimed through a spot near the target. Each later run comes out where it was
+        // planned, unmarked.
+        void PlanRecall(Boss boss, Player target, bool again)
+        {
+            var attack = boss.Attack;
+            if (!again)
+            {
+                boss.RecallRuns.Clear();
+                boss.RecallShown = 0;
+                boss.ThrowFrom = Tick;
+                var toward = target.Position - boss.Home;
+                var way = toward.Length > 0.5f ? toward.Normalized : boss.Facing;
+                float reach = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius - 0.2f);
+                var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8000 + (ulong)boss.Id);
+                int runs = Math.Max(1, attack.Count);
+                for (int run = 0; run < runs; run++)
+                {
+                    float turn = run == 0 ? 0 : (run % 2 == 1 ? 1 : -1) * RimTurn * ((run + 1) / 2) * MathF.PI / 180f;
+                    var from = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(way.Angle + MathF.PI + turn) * reach, boss.Definition.Radius);
+                    var line = target.Position - from;
+                    var side = line.LengthSquared > 1e-6f ? new Vec2(-line.Normalized.Y, line.Normalized.X) : new Vec2(0, 1);
+                    var through = target.Position + side * ((roll.NextFloat() * 2 - 1) * RecallScatter);
+                    var aim = through - from;
+                    boss.RecallRuns.Add((from, aim.LengthSquared > 1e-6f ? aim.Normalized : way));
+                }
+            }
+            int at = again ? Math.Clamp(attack.Count - 1 - boss.ChargesLeft, 0, boss.RecallRuns.Count - 1) : 0;
+            if (boss.RecallRuns.Count == 0) return;
+            var (start, heading) = boss.RecallRuns[at];
+            boss.Position = start;
+            boss.LastPosition = start;
+            boss.Facing = heading;
+            _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueBehind, direction: heading));
+            if (!again) ShowRecall(boss);
+        }
+
+        // Through its first wind-up, the planned lanes one after another, each alone and harmless, in slots of its
+        // telegraph (count of them and half a slot to set off).
+        void ShowRecall(Boss boss)
+        {
+            var attack = boss.Attack;
+            if (boss.RecallShown >= boss.RecallRuns.Count) return;
+            float slot = Ticks(attack.Telegraph) / (boss.RecallRuns.Count + 0.5f);
+            if (Tick - boss.ThrowFrom < boss.RecallShown * slot) return;
+            var (from, way) = boss.RecallRuns[boss.RecallShown++];
+            AddHazard(boss, Cause(boss, attack), HazardShape.Line, from, way, attack.Length, attack.Width, 0, Tick + Math.Max(1, (int)(slot * RecallMarked)));
+        }
+
+        // Whether a spot is within reach of the way swept from a to b.
+        static bool InLane(Vec2 at, Vec2 a, Vec2 b, float reach)
+        {
+            var ab = b - a;
+            float t = ab.LengthSquared > 1e-8f ? Math.Clamp(Vec2.Dot(at - a, ab) / ab.LengthSquared, 0, 1) : 0;
+            return Vec2.Distance(at, a + ab * t) <= reach;
+        }
+
+        // ---- Heralds and their procession (the crown wraith's) ----
+
+        IEnumerable<BossProp> HeraldsOf(Boss boss) => _props.Where(p => p.Owner == boss.Id && p.Herald);
+
+        // The attack that keeps the boss's heralds in its phase, if any.
+        static BossAttack HeraldAttack(Boss boss) =>
+            boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Heralds > 0);
+
+        // Every tick of a fight: in a phase of its procession, one more herald forms every HeraldEvery seconds while it
+        // has fewer than the boost's heralds (one more for each player past the first, up to MostHeralds), somewhere on
+        // the floor away from everyone. They stand until broken (or the fight ends); breaking one gives nothing.
+        void KeepHeralds(Boss boss, List<Player> fighters)
+        {
+            var attack = HeraldAttack(boss);
+            if (attack == null || boss.State == BossState.Enter || boss.State == BossState.Interlude) return;
+            int most = Math.Min(MostHeralds, attack.Heralds + Math.Max(0, fighters.Count - 1));
+            if (HeraldsOf(boss).Count() >= most)
+            {
+                boss.HeraldTicks = Ticks(HeraldEvery);
+                return;
+            }
+            if (boss.HeraldTicks == 0) boss.HeraldTicks = Ticks(HeraldEvery);
+            if (--boss.HeraldTicks > 0) return;
+            boss.HeraldTicks = Ticks(HeraldEvery);
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8100 + (ulong)boss.Id);
+            float floor = FloorRadius(boss);
+            float radius = boss.Definition.Radius;
+            for (int tries = 0; tries < 12; tries++)
+            {
+                float reach = floor * (0.3f + 0.5f * roll.NextFloat());
+                var spot = LandingFor(boss, boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach);
+                if (Vec2.Distance(spot, boss.Position) < HeraldRoom + radius || fighters.Any(p => Vec2.Distance(p.Position, spot) < HeraldRoom)
+                    || _props.Any(p => p.Owner == boss.Id && Vec2.Distance(p.Position, spot) < p.Radius + radius)) continue;
+                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, radius, Math.Max(1, boss.MaxHealth * HeraldShare)) { Herald = true });
+                _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueClones, direction: boss.Facing));
+                return;
+            }
+        }
+
+        // For the playtests: n heralds stand round the arena now (or none), as many as it may have.
+        internal bool ForceHeralds(Boss boss, int count)
+        {
+            if (boss.IsDead || boss.State == BossState.Dormant) return false;
+            _props.RemoveAll(p => p.Owner == boss.Id && p.Herald);
+            float turn = new GameRandom(_forageSeed + (ulong)Tick, stream: 8300 + (ulong)boss.Id).NextFloat() * 2 * MathF.PI;
+            float reach = FloorRadius(boss) * CloneReach;
+            for (int i = 0; i < Math.Clamp(count, 0, MostHeralds); i++)
+            {
+                var spot = LandingFor(boss, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / Math.Max(1, count)) * reach);
+                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, boss.Definition.Radius, Math.Max(1, boss.MaxHealth * HeraldShare)) { Herald = true });
+            }
+            boss.HeraldTicks = Ticks(HeraldEvery);
+            if (count > 0) _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueClones, direction: boss.Facing));
+            return true;
+        }
+
+        // Its procession begins: the boss and then each herald standing, by id, will throw in turn.
+        void BeginProcession(Boss boss, List<Player> fighters)
+        {
+            boss.Throwers.Clear();
+            boss.Throwers.Add(0);
+            boss.Throwers.AddRange(HeraldsOf(boss).OrderBy(p => p.Id).Select(p => p.Id));
+            boss.ThrowsMade = 0;
+            boss.ThrowFrom = Tick;
+            Throw(boss, fighters);
+        }
+
+        // Through its wind-up, a lance every ThrowGap: from the boss or a herald still standing, at where its player
+        // stands now (the players in turn), marked ThrowSeconds. The boss's hits as the sheet says, a herald's a share.
+        void Throw(Boss boss, List<Player> fighters)
+        {
+            var attack = boss.Attack;
+            while (boss.ThrowsMade < boss.Throwers.Count && Tick - boss.ThrowFrom >= (int)MathF.Round(ThrowGap * TicksPerSecond * boss.ThrowsMade))
+            {
+                int who = boss.Throwers[boss.ThrowsMade];
+                int turn = boss.ThrowsMade++;
+                var herald = who == 0 ? null : HeraldsOf(boss).FirstOrDefault(p => p.Id == who);
+                if (who != 0 && herald == null) continue;
+                if (fighters.Count == 0) return;
+                var from = herald?.Position ?? boss.Position;
+                var aimed = fighters.OrderBy(p => p.Id).ElementAt(turn % fighters.Count);
+                var aim = aimed.Position - from;
+                var way = aim.LengthSquared > 1e-6f ? aim.Normalized : boss.Facing;
+                if (herald == null) boss.Facing = way;
+                int damage = herald == null ? attack.Damage : Math.Max(1, (int)MathF.Round(attack.Damage * HeraldLanceShare));
+                AddHazard(boss, Cause(boss, attack), HazardShape.Line, from, way, attack.Length, attack.Width, damage, Tick + Ticks(ThrowSeconds));
+            }
+        }
+
+        // ---- Flood (the crown wraith's storm brand) ----
+
+        // As it is named, flood puddles spill over the floor, scattered but each near enough another to touch now and
+        // then, standing through its blow and FloodLinger after (the boss's own puddles stay as they were).
+        void Flood(Boss boss, BossAttack attack)
+        {
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8200 + (ulong)boss.Id);
+            float floor = FloorRadius(boss);
+            long until = Tick + Ticks(AnnounceSeconds + attack.Telegraph + FloodLinger);
+            int raised = 0;
+            for (int tries = 0; tries < attack.Flood * 8 && raised < attack.Flood; tries++)
+            {
+                if (PropsOf(boss, PropKind.Puddle).Count() >= MostPuddles) break;
+                float reach = Math.Max(0, floor - PuddleRadius) * MathF.Sqrt(roll.NextFloat());
+                var spot = boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach;
+                if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + PuddleRadius
+                    || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + PuddleRadius) * FloodApart)) continue;
+                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Puddle, spot, PuddleRadius, 0, until));
+                raised++;
+            }
+        }
+    }
+}

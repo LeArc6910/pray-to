@@ -46,7 +46,11 @@ namespace Game.Core.Tests
             // Every boss has its finishing blow, and the black knight's blows are the slow heavy kind.
             foreach (var boss in Bosses.Shipped.Bosses)
                 Assert.IsTrue(boss.Attacks.Any(a => DamageBands.KindOf(a) == HitKind.Ultimate), boss.Id);
-            Assert.IsTrue(Bosses.Shipped.Find("black_knight").Attacks.All(a => DamageBands.KindOf(a) is HitKind.Heavy or HitKind.Ultimate));
+            Assert.IsTrue(Bosses.Shipped.Find("black_knight").Attacks.All(a => DamageBands.KindOf(a) is HitKind.Heavy or HitKind.Ultimate or HitKind.Doom));
+            // Its judgement is plain to read and so kills a full bar of its band's gear (finisher review B, 2026-11-29).
+            var doom = Table.Single(r => r.Kind == HitKind.Doom);
+            Assert.AreEqual(Bosses.Shipped.Find("black_knight").Name, doom.Who);
+            Assert.That(doom.Geared, Is.InRange(1.25f, 1.35f));
             // The samurai is quick: its ordinary blows about 40%.
             Assert.That(Table.Where(r => r.Who == Bosses.Shipped.Find("shrine_samurai").Name && r.Kind == HitKind.Quick).Average(r => r.Geared), Is.InRange(0.37f, 0.43f));
         }
@@ -54,7 +58,7 @@ namespace Game.Core.Tests
         [Test]
         public void TheGateBetweenBandsIsTwoToThreeTimes()
         {
-            foreach (var row in Table.Where(r => r.Checked && r.Band > 1 && r.Kind != HitKind.Ultimate))
+            foreach (var row in Table.Where(r => r.Checked && r.Band > 1 && r.Kind != HitKind.Ultimate && r.Kind != HitKind.Doom))
                 Assert.That(row.Gate, Is.InRange(DamageBands.GateLow, DamageBands.GateHigh), $"{row.Who} {row.What}");
             // A band's ordinary monsters, a band behind: about 12~15% a hit.
             Assert.That(Table.Where(r => r.Checked && r.Kind == HitKind.Normal && r.Band > 1).Average(r => r.Below), Is.InRange(0.12f, 0.16f));

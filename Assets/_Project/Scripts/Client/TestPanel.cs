@@ -433,6 +433,7 @@ namespace Game.Client
             HitKind.Slow => "보스의 느린 공격",
             HitKind.Heavy => "보스의 큰 공격",
             HitKind.Ultimate => "보스의 필살기",
+            HitKind.Doom => "보스의 심판(한 줄을 넘는 필살기)",
             HitKind.Barrage => "보스의 연사 한 발",
             HitKind.Combo => "보스의 연속 돌진",
             HitKind.FollowUp => "보스의 뒤따르는 공격",

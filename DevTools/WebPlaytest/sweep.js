@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1660,6 +1660,94 @@ async function finisherNamed(browser) {
   await game.context.close();
 }
 
+// ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
+// Shigure's lotus flashes show their three lanes one at a time and then run them unmarked; its ougi cuts round itself
+// and then all but its side; the crown wraith keeps heralds that throw their lances one after another at where the
+// player stands; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
+async function reviewb(browser) {
+  note('\n## 필살기 개선 B (PC)\n');
+  let game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('heal; goto boss shrine_samurai');
+  await game.until(t => has(t.banner, '시구레') || has(t.entrance, '시구레'), 8000, game.texts);
+  await game.wait(4500);
+  await game.send('heal; clear; boss shrine_samurai hurt 0.36');
+  await game.until(t => t.bossPhase === 2, 4000);
+  await game.wait(3000);
+  await game.send('heal; timescale 0.25; boss shrine_samurai use renka');
+  let most = 0, struck = 0, shown = 0, last = -1;
+  for (let i = 0; i < 40; i++) {
+    const t = await game.state();
+    if (t.bossState !== 'Telegraph' && i > 2) break;
+    most = Math.max(most, t.lanesShown || 0);
+    struck = Math.max(struck, t.lances || 0);
+    if ((t.lanesShown || 0) === 1 && i - last > 3 && shown < 3) {
+      last = i;
+      shown++;
+      await game.shot(`reviewb-renka-${shown}`, `연화 삼섬: ${shown}번째 길만 보인다(시계 1/4)`);
+    }
+    await game.wait(120);
+  }
+  check(most === 1 && struck === 0, `연화 삼섬: 길이 하나씩만, 맞지 않는 표시로 보인다 (동시에 최대 ${most}, 맞는 줄 ${struck}, 찍은 길 ${shown})`);
+  const run_ = (await game.until(t => t.bossState === 'Charge' || t.bossState === 'Recover', 6000)) || await game.state();
+  check(!(run_.lanesShown > 0), `연화 삼섬: 돌진 때는 표시 없음 (${run_.bossState}, 표시 ${run_.lanesShown})`);
+  await game.send('timescale 1');
+  await game.wait(2500);
+  await game.send('heal; clear; boss shrine_samurai hurt 0.4');
+  await game.until(t => t.bossPhase === 3, 4000);
+  await game.wait(3000);
+  await game.send('heal; timescale 0.25; boss shrine_samurai use ougi');
+  await game.wait(400);
+  let s = await game.state();
+  check(s.hazards >= 2 && s.marksShown >= 2, `오의 천섬: 곁 베기와 바깥 베기가 함께 표시 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
+  await game.shot('reviewb-ougi', '오의 천섬: 먼저 곁, 그다음 곁만 빼고 전부(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+
+  game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('heal; goto boss crown_wraith');
+  await game.until(t => has(t.banner, '왕관의 망령') || has(t.entrance, '왕관의 망령'), 8000, game.texts);
+  await game.wait(4500);
+  await game.send('heal; clear; boss crown_wraith hurt 0.36');
+  await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
+  s = (await game.until(t => t.heralds >= 1, 9000)) || await game.state();
+  check(s.heralds >= 1, `망령의 행렬: 2페이즈에 전령 분신이 저절로 생긴다 (${s.heralds})`);
+  await game.send('heal; boss crown_wraith heralds 3');
+  await game.wait(400);
+  s = await game.state();
+  check(s.heralds === 3 && s.clonesShown >= 3, `전령 분신 셋이 서 있다 (분신 ${s.heralds}, 그림 ${s.clonesShown})`);
+  await game.send('heal; timescale 0.25; boss crown_wraith use procession');
+  const counts = [];
+  for (let i = 0; i < 30; i++) {
+    const t = await game.state();
+    counts.push(t.lances || 0);
+    if (counts.length === 12) await game.shot('reviewb-procession', '망령의 행렬: 보스와 분신이 차례로 창을 던진다(시계 1/4)');
+    if (t.bossState === 'Recover' && i > 4) break;
+    await game.wait(150);
+  }
+  const rise = counts.filter((c, i) => i > 0 && c > counts[i - 1]).length;
+  check(Math.max(...counts) >= 2 && rise >= 2, `망령의 행렬: 창이 하나씩 늘어난다 (최대 ${Math.max(...counts)}, 늘어난 횟수 ${rise})`);
+  await game.send('timescale 1');
+  await game.wait(2500);
+  await game.send('heal; clear; boss crown_wraith hurt 0.4');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await game.wait(2000);
+  const dry = (await game.state()).puddles || 0;
+  await game.send('heal; timescale 0.25; boss crown_wraith use storm_brand named');
+  s = (await game.until(t => t.puddles >= dry + 5, 3000)) || await game.state();
+  check(s.puddles >= dry + 5 && s.puddlesShown >= dry + 5, `번개 낙인: 이름과 함께 바닥이 물에 잠긴다 (웅덩이 ${dry} → ${s.puddles}, 그림 ${s.puddlesShown})`);
+  await game.until(t => t.bossState === 'Telegraph', 6000);
+  await game.wait(300);
+  await game.shot('reviewb-storm', '번개 낙인: 웅덩이가 많아 피할 곳이 좁다(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+}
+
 // ---------------------------------------------------------------- 필살기 연출 틀 (2026-11-29, F1, Docs/BossFinishers.md 3)
 // Every finisher (warn strong) in one frame: its name large in the middle of the screen on a brush stroke in the
 // boss's colour, then small under the bar; the room steeped in that colour; the view drawn back to the whole arena;
@@ -1709,7 +1797,7 @@ async function finishers(browser) {
     abyss_roar: ['물결 벽', t => t.waves >= 1, t => t.waves],
     swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
     ghost_cavalry: ['기병 대열', t => t.waves >= 1, t => t.waves],
-    procession: ['분신', t => t.clones >= 1, t => t.clones],
+    procession: ['전령 분신', t => t.heralds >= 1, t => t.heralds],
   };
   if (process.env.FINISHERS_F3) all = all.filter(row => row[5] === 2);
   // Where the safe ground is marked green over the finisher: hiding behind a pillar and the volcano's rock (2026-11-29,
@@ -1740,6 +1828,8 @@ async function finishers(browser) {
         await game.send('heal; clear');
         await game.wait(600);
       }
+      // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
+      if (attack === 'procession') await game.send('boss crown_wraith heralds 3');
       const before = (await game.state()).finisherReleases || 0;
       // The web burst now lays a web under the player that bursts with the rest: outlive it, so its scars are seen
       // after (2026-11-29: the scars read 0 because the standing player fell).
@@ -2255,8 +2345,9 @@ async function mirror(browser) {
     await game.send('heal; clear; boss crown_wraith clones 2');
     await game.wait(300);
     await game.send('boss crown_wraith strike');
-    s = (await game.until(t => t.clones === 0 && t.clonesShown === 0, 2000)) || await game.state();
-    check(s.clones === 0 && s.clonesShown === 0, `진짜를 때리면 분신이 모두 흩어진다 (분신 ${s.clones}, 그림 ${s.clonesShown}, 흩어진 수 ${s.clonesBroken})`);
+    // Its heralds (finisher review B) stand through a blow and are drawn as images too.
+    s = (await game.until(t => t.clones === 0 && t.clonesShown === (t.heralds || 0), 2000)) || await game.state();
+    check(s.clones === 0 && s.clonesShown === (s.heralds || 0), `진짜를 때리면 분신이 모두 흩어진다 (분신 ${s.clones}, 그림 ${s.clonesShown}, 흩어진 수 ${s.clonesBroken})`);
 
     await game.send('heal; clear; goto boss void_lord');
     await game.until(t => has(t.banner, '공허의 군주') || has(t.entrance, '공허의 군주'), 8000, game.texts);
@@ -10154,7 +10245,7 @@ async function towns(browser) {
   }
 }
 
-const Sections = { menu, title, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, title, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

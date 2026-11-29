@@ -33,7 +33,8 @@ namespace Game.Core
         // How long past a blast that spares the shaded its pillars stand at least (ticks).
         const int ShelterLinger = TicksPerSecond;
 
-        IEnumerable<BossProp> PropsOf(Boss boss, PropKind kind) => _props.Where(p => p.Owner == boss.Id && p.Kind == kind);
+        // A herald (finisher review B, World.Heralds) is an image apart: it neither walks, copies nor scatters with the rest.
+        IEnumerable<BossProp> PropsOf(Boss boss, PropKind kind) => _props.Where(p => p.Owner == boss.Id && p.Kind == kind && !p.Herald);
 
         // A pillar rises at a spot for seconds (an attack's pool), unless the boss or another pillar is in the way. Too
         // many of the boss's things standing and its oldest raised pillar crumbles first.

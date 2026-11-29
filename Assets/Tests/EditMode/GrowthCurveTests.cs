@@ -23,8 +23,9 @@ namespace Game.Core.Tests
 
         // The share of the character's health the boss's hardest blow takes, through their armour weighed against the
         // boss's band (DamageBands).
+        // Past the judgement (warn doom, finisher review B), which is made to kill a full bar.
         static float WorstHit(BossDefinition boss, PlayerStats stats) =>
-            boss.Attacks.Max(a => DamageBands.Taken(a.Damage, stats.Armor, DamageBands.BandOfLevel(boss.Level), DamageBands.KindOf(a))) / stats.MaxHealth;
+            boss.Attacks.Where(a => DamageBands.KindOf(a) != HitKind.Doom).Max(a => DamageBands.Taken(a.Damage, stats.Armor, DamageBands.BandOfLevel(boss.Level), DamageBands.KindOf(a))) / stats.MaxHealth;
 
         [Test]
         public void EveryLevelAddsHealthAndDamageAndEveryTenthIsAStep()

@@ -880,6 +880,17 @@ namespace Game.Core
         internal Vec2 LastPosition { get; set; }
         // Its blasts that have landed lately (World.EchoSeconds), for its rewind.
         internal List<Echo> Echoes { get; } = new List<Echo>();
+
+        // ---- Finisher review B (2026-11-29) ----
+        // A charge's runs planned as it winds up (boost recall) and how many of them it has shown.
+        internal List<(Vec2 From, Vec2 Way)> RecallRuns { get; } = new List<(Vec2, Vec2)>();
+        internal int RecallShown { get; set; }
+        // Ticks to its next herald (boost heralds), and its procession: who throws next (0 the boss, then its heralds by
+        // id) and at what tick.
+        internal int HeraldTicks { get; set; }
+        internal List<int> Throwers { get; } = new List<int>();
+        internal int ThrowsMade { get; set; }
+        internal long ThrowFrom { get; set; }
     }
 
     // A blast of a boss's that landed (R4b, the void lord's rewind lays it again).
@@ -934,6 +945,9 @@ namespace Game.Core
         public long Until { get; internal set; }
         // An interlude's (R4a: an egg to break, the banner that ends it), taken away when the interlude ends.
         public bool Interlude { get; internal set; }
+        // A herald of the crown wraith's (finisher review B, World.Heralds): an image that stands until broken and throws
+        // a lance in its procession.
+        public bool Herald { get; internal set; }
     }
 
     public enum HazardShape : byte

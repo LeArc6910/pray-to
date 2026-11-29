@@ -170,7 +170,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(AttackWarning.Strong, samurai.Attacks.Single(a => a.Id == "ougi").Warning);
             // And its second phase's three lotus flashes (F3, 2026-11-29).
             Assert.AreEqual(AttackWarning.Strong, samurai.Attacks.Single(a => a.Id == "renka").Warning);
-            Assert.IsTrue(samurai.Attacks.Where(a => a.Id != "ougi" && a.Id != "renka").All(a => a.Warning == AttackWarning.Marked));
+            Assert.IsTrue(samurai.Attacks.Where(a => a.Id != "ougi" && a.Id != "ougi_ring" && a.Id != "renka").All(a => a.Warning == AttackWarning.Marked));
             for (int phase = 2; phase <= samurai.PhaseCount; phase++)
                 Assert.IsTrue(samurai.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
             Assert.IsTrue(samurai.Bursts, "it closes in by rushes");

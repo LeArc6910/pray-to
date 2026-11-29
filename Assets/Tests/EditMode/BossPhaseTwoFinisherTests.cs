@@ -71,7 +71,8 @@ namespace Game.Core.Tests
                 Assert.AreEqual(shape, attack.Shape, id);
                 CollectionAssert.AreEqual(new[] { 2, 3 }, attack.Phases, id + ": from the second phase on (2026-11-29: the third too)");
                 Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(attack), id);
-                Assert.That(attack.Telegraph, Is.InRange(1.4f, 1.8f), id + ": wound up as long as a finisher");
+                // The procession and the lotus flashes wind up longer since finisher review B (lances thrown in turn, lanes shown in turn).
+                Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
             // What each needs of the sheet: the rockfall raises pillars and comes thrice; the rift leaves cracks; the
             // collapse pushes out of its safe middle; the swallow chases and leaves a pit; the cavalry is three ranks with
@@ -95,9 +96,10 @@ namespace Game.Core.Tests
             var cavalry = Bosses.Shipped.Find("mad_general").Attacks.Single(a => a.Id == "ghost_cavalry");
             Assert.AreEqual(3, cavalry.Count);
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
-            Assert.IsTrue(Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Mimic);
+            Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
             Assert.IsTrue(renka.Rim);
+            Assert.IsTrue(renka.Recall);
             Assert.AreEqual(3, renka.Count);
         }
 
@@ -155,22 +157,6 @@ namespace Game.Core.Tests
             Assert.IsTrue(waves.All(w => w.Width > 0), "each with a gap");
             Run(world, 2);
             Assert.AreEqual(0, Vec2.Distance(boss.Position, Home), 0.3f);
-        }
-
-        [Test]
-        public void TheProcessionFormsTwoImagesThatThrowSofter()
-        {
-            var definition = Dummy(Row("lance", "line", "nearest", "1.6", "10", length: "14", width: "2", warn: "strong", boost: "2:mimic=1"), Idle);
-            var (world, boss, player) = Awake(definition, Home + new Vec2(0, -5));
-            ToPhaseTwo(world, boss, player);
-            Assert.IsTrue(world.ForceAttack(boss, "lance"));
-            Assert.AreEqual(2, world.Props.Count(p => p.Kind == PropKind.Clone), "two images form either side");
-            var lances = world.Hazards.Where(h => h.Shape == HazardShape.Line && h.Damage > 0).ToList();
-            Assert.AreEqual(3, lances.Count, "the true one's and two images'");
-            Assert.AreEqual(1, lances.Count(l => l.Damage == 10));
-            Assert.AreEqual(2, lances.Count(l => l.Damage == 4), "an image's at its share");
-            Run(world, 4);
-            Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Clone), "they fade after");
         }
 
         [Test]
