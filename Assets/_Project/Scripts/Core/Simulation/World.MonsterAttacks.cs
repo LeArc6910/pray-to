@@ -126,8 +126,9 @@ namespace Game.Core
         public static int EnemyPhaseField(Enemy enemy) =>
             (enemy.Rift & EnemyRiftMask) | (enemy.Attack != null && enemy.State != EnemyState.Idle && enemy.State != EnemyState.Chase ? enemy.Attack.Index << EnemyAttackShift : 0);
 
-        readonly List<(MonsterDefinition Definition, Vec2 Position, Enemy From, bool Small)> _queuedMonsters =
-            new List<(MonsterDefinition Definition, Vec2 Position, Enemy From, bool Small)>();
+        // Called: one a monster's summon brought, which gives nothing when it falls (World.DropFrom).
+        readonly List<(MonsterDefinition Definition, Vec2 Position, Enemy From, bool Small, bool Called)> _queuedMonsters =
+            new List<(MonsterDefinition Definition, Vec2 Position, Enemy From, bool Small, bool Called)>();
         readonly List<(long Tick, Vec2 Position, int Source, int Count, float Damage, bool Chills)> _deathbursts =
             new List<(long Tick, Vec2 Position, int Source, int Count, float Damage, bool Chills)>();
 
@@ -182,15 +183,17 @@ namespace Game.Core
         // while the monsters are being gone through), and the shards of the fallen fly when their flash is over.
         void UpdateMonsterExtras()
         {
-            foreach (var (definition, position, from, small) in _queuedMonsters)
+            foreach (var (definition, position, from, small, called) in _queuedMonsters)
             {
                 var spot = Collision.Resolve(Map, position, definition.Radius, monster: true);
                 if (Collision.Overlaps(Map, spot, definition.Radius, monster: true)) continue;
                 var enemy = SpawnEnemy(definition, spot);
+                enemy.Called = called;
                 if (from == null) continue;
                 enemy.Rift = from.Rift;
-                // A boss's summon's halves are the boss's too: they give nothing either (World.DropFrom).
+                // A boss's or a summoner's call's halves are called too: they give nothing either (World.DropFrom).
                 enemy.FromBoss = from.FromBoss;
+                enemy.Called |= from.Called;
                 enemy.ZoneLevels = from.ZoneLevels;
                 enemy.SpeedScale = from.SpeedScale;
                 enemy.Power = small ? from.Power * SplitPower : definition != from.Definition ? 1 + ZonePowerStep * from.ZoneLevels : from.Power;
@@ -251,7 +254,7 @@ namespace Game.Core
                 for (int i = 0; i < count; i++)
                 {
                     float side = count == 1 ? 0 : -1 + 2 * i / (float)(count - 1);
-                    _queuedMonsters.Add((into ?? definition, enemy.Position + across * (side * apart), enemy, into == null));
+                    _queuedMonsters.Add((into ?? definition, enemy.Position + across * (side * apart), enemy, into == null, false));
                 }
                 _events.Add(new SimEvent(SimEventType.MonsterFx, enemy.Id, amount: MonsterFxSplit, position: enemy.Position));
             }
@@ -915,7 +918,7 @@ namespace Game.Core
                     for (int i = 0; i < attack.Count; i++)
                     {
                         float angle = (i + _random.NextFloat() * 0.5f) * 2 * MathF.PI / attack.Count;
-                        _queuedMonsters.Add((attack.Summon, enemy.Position + Vec2.FromAngle(angle) * Math.Max(1, attack.Spread), null, false));
+                        _queuedMonsters.Add((attack.Summon, enemy.Position + Vec2.FromAngle(angle) * Math.Max(1, attack.Spread), null, false, true));
                     }
                     break;
                 case MonsterAttackShape.Mend:

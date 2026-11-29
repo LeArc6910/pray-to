@@ -85,9 +85,10 @@ namespace Game.Core
             // Its traits first (a split, shards, a cloud); a small one a split left drops nothing.
             MonsterDied(enemy);
             if (enemy.Small) return;
-            // One a boss called gives nothing but its place in the records: no items, coins or experience, so a boss
-            // left alive cannot be farmed for its summons (2026-11-29, the owner: "무한파밍 방지").
-            if (enemy.FromBoss)
+            // One a boss, an elite or a summoner called gives nothing but its place in the records: no items, coins or
+            // experience, so a caller left alive cannot be farmed for its summons (2026-11-29, the owner: "무한파밍 방지",
+            // then "정예 졸개도 보상 없게 해줘").
+            if (enemy.FromBoss || enemy.Called)
             {
                 Record(killer, RecordKind.Kill, enemy.Definition.Id);
                 return;

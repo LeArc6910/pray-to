@@ -165,7 +165,7 @@ namespace Game.Core
                 enemy.Shed++;
                 var way = Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI);
                 var spot = enemy.Position + way * (enemy.Definition.Radius + kind.Radius + 0.2f);
-                _queuedMonsters.Add((kind, spot, enemy, false));
+                _queuedMonsters.Add((kind, spot, enemy, false, false));
                 _events.Add(new SimEvent(SimEventType.MonsterFx, enemy.Id, amount: MonsterFxSplit, position: spot));
             }
         }

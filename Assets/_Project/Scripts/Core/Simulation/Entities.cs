@@ -435,6 +435,9 @@ namespace Game.Core
         public int Rift { get; internal set; }
         // Called by a boss (summon): it may stand on the boss's ground (World.BossGround.cs).
         public bool FromBoss { get; internal set; }
+        // Called in a fight by an elite or by a monster's summon (World.Elites.CallMinions, MonsterAttackShape.Summon):
+        // like a boss's, it gives nothing when it falls, so a caller left alive is not a farm (2026-11-29).
+        public bool Called { get; internal set; }
         public float Damage => Definition.Damage * Power * (Empowered ? 1 + EmpowerShare : 1);
         // The band of gear its hits are weighed against (Difficulty): its kind's, a rift's the last.
         public int Band => Rift != 0 ? DamageBands.Bands : Definition.Band;

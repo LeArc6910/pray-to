@@ -290,6 +290,9 @@ namespace Game.Core.Tests
             Assert.AreEqual(4 + World.SummonCount, Pack(), "three called");
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.MonsterFx && e.Amount == World.MonsterFxCall));
             Assert.IsTrue(world3.Enemies.Where(e => e.PackId == summoner.PackId && e != summoner).All(e => e.Definition.Id == "glow_bat"), "of its minions' kind");
+            // Only the called ones give nothing when they fall; the camp's own three still do (2026-11-29).
+            Assert.AreEqual(World.SummonCount, world3.Enemies.Count(e => e.PackId == summoner.PackId && e.Called), "the called are marked");
+            Assert.IsFalse(summoner.Called);
             Run(world3, 0.5f);
             Assert.AreEqual(4 + World.SummonCount, Pack(), "once for each step down");
             summoner.Health = summoner.MaxHealth * 0.3f;
