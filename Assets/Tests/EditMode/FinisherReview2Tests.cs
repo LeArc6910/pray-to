@@ -253,6 +253,48 @@ namespace Game.Core.Tests
             }
         }
 
+        [Test]
+        public void TheLotusRunsKeepToTheLanesTheyShowed()
+        {
+            // 2026-11-29, the person: the runs go down the lanes shown first. Every tick of every run the boss is on the
+            // lane shown for it, from its start along its way; at the far rim it stops rather than slide along it.
+            foreach (var at in new[] { new Vec2(0, -5), new Vec2(3, 2), new Vec2(-6, 1) })
+            {
+                var (world, boss, player) = Awake(Bosses.Shipped.Find("shrine_samurai"), Home + at);
+                boss.Phase = 2;
+                var renka = boss.Definition.Attacks.Single(a => a.Id == "renka").ForPhase(2);
+                Assert.IsTrue(world.ForceAttack(boss, "renka"));
+                var lanes = new System.Collections.Generic.List<Hazard>();
+                int runs = 0;
+                bool charging = false;
+                for (int i = 0; i < World.Ticks(8) && boss.Attack != null; i++)
+                {
+                    var before = boss.Position;
+                    foreach (var p in world.Players) p.Health = 100000;
+                    world.Step();
+                    if (runs == 3 && boss.State != BossState.Charge) break;
+                    foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Damage == 0))
+                        if (!lanes.Contains(h)) lanes.Add(h);
+                    if (boss.State != BossState.Charge) { charging = false; continue; }
+                    if (!charging) runs++;
+                    charging = true;
+                    Assert.LessOrEqual(runs, lanes.Count, "each run was shown first");
+                    var lane = lanes[runs - 1];
+                    foreach (var spot in new[] { before, boss.Position })
+                    {
+                        var off = spot - lane.Position;
+                        float along = Vec2.Dot(off, lane.Direction);
+                        float aside = MathF.Abs(Vec2.Dot(off, new Vec2(-lane.Direction.Y, lane.Direction.X)));
+                        Assert.Less(aside, 0.05f, $"run {runs} on its lane ({at})");
+                        Assert.That(along, Is.InRange(-0.05f, lane.Size + 0.05f), $"run {runs} along its lane ({at})");
+                    }
+                    Assert.AreEqual(renka.Width, lane.Width, 1e-4f);
+                }
+                Assert.AreEqual(3, lanes.Count);
+                Assert.AreEqual(3, runs, "three runs");
+            }
+        }
+
         // ---- 7. The silk mother's webs ----
 
         [Test]

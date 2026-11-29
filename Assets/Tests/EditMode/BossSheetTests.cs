@@ -11,7 +11,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(Bosses.Shipped.Success, string.Join("\n", Bosses.Shipped.Errors));
             var warden = Bosses.Shipped.Find("cave_warden");
             Assert.AreEqual(3, warden.PhaseCount);
-            CollectionAssert.AreEqual(new[] { 66, 33 }, warden.Thresholds);
+            // 2026-11-29 (Docs/BossFinishers.md 13): longer later phases, so each finisher comes two or three times a fight.
+            CollectionAssert.AreEqual(new[] { 80, 50 }, warden.Thresholds);
             Assert.AreEqual(Monsters.Shipped.Find("slime"), warden.Attacks.Single(a => a.Shape == AttackShape.Summon).Summon);
         }
 
