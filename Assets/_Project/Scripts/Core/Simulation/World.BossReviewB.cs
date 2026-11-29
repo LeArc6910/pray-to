@@ -26,7 +26,7 @@ namespace Game.Core
         public const float HeraldLanceShare = 0.6f;
         // Flood: the most puddles a boss may have at once, how long a flood's puddles stand past its blow, and how far
         // apart two may lie at least (of a puddle's width: below one they touch, so lightning runs between them).
-        public const int MostPuddles = 11;
+        public const int MostPuddles = 12;
         public const float FloodLinger = 4;
         const float FloodApart = 0.85f;
         // Finisher review 2 (2026-11-29): a bolt of a flood that falls in a puddle, and every puddle it lights, bursts
@@ -189,19 +189,71 @@ namespace Game.Core
         void Flood(Boss boss, BossAttack attack)
         {
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8200 + (ulong)boss.Id);
-            float floor = FloorRadius(boss);
             long until = Tick + Ticks(AnnounceSeconds + attack.Telegraph + FloodLinger);
             int raised = 0;
             for (int tries = 0; tries < attack.Flood * 8 && raised < attack.Flood; tries++)
+                if (Spill(boss, roll, until)) raised++;
+        }
+
+        // A puddle of the boss's somewhere on its floor, clear of its body and not on top of another; past MostPuddles
+        // the oldest dries first (finisher review 3). False if the spot rolled would not do.
+        bool Spill(Boss boss, GameRandom roll, long until)
+        {
+            float reach = Math.Max(0, FloorRadius(boss) - PuddleRadius) * MathF.Sqrt(roll.NextFloat());
+            var spot = boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach;
+            if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + PuddleRadius
+                || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + PuddleRadius) * FloodApart)) return false;
+            while (PropsOf(boss, PropKind.Puddle).Count() >= MostPuddles)
+                _props.Remove(PropsOf(boss, PropKind.Puddle).First());
+            _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Puddle, spot, PuddleRadius, 0, until));
+            return true;
+        }
+
+        // ---- Seeping puddles and the brand's bolts in them (finisher review 3, 2026-11-29) ----
+
+        // How many of its puddles a flood's bolts also fall in, chosen at random each brand.
+        public const int FloodBolts = 5;
+
+        // The attack that keeps the boss's puddles seeping in its phase, if any.
+        static BossAttack SeepAttack(Boss boss) =>
+            boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Seep > 0);
+
+        // Every tick of a fight: in a phase of a boost seep, one more puddle seeps up every seep seconds and stands for
+        // the phase (or until MostPuddles newer ones push it out). A breath of water marks it (the screen's splash).
+        void Seep(Boss boss, List<Player> fighters)
+        {
+            var attack = SeepAttack(boss);
+            if (attack == null || boss.State == BossState.Enter || boss.State == BossState.Interlude) return;
+            if (boss.SeepTicks == 0) boss.SeepTicks = Ticks(attack.Seep);
+            if (--boss.SeepTicks > 0) return;
+            boss.SeepTicks = Ticks(attack.Seep);
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8400 + (ulong)boss.Id);
+            for (int tries = 0; tries < 12; tries++)
+                if (Spill(boss, roll, -1)) return;
+        }
+
+        // As a flood's telegraph is laid: besides its marks on the players, a bolt on FloodBolts of its puddles at
+        // random (as many as there are), each as wide as its blast; Conduct then bursts them wider and runs them on.
+        void BoltPuddles(Boss boss, BossAttack attack, long resolve, int cause)
+        {
+            var puddles = PropsOf(boss, PropKind.Puddle).ToList();
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8500 + (ulong)boss.Id);
+            for (int i = 0; i < FloodBolts && puddles.Count > 0; i++)
             {
-                if (PropsOf(boss, PropKind.Puddle).Count() >= MostPuddles) break;
-                float reach = Math.Max(0, floor - PuddleRadius) * MathF.Sqrt(roll.NextFloat());
-                var spot = boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach;
-                if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + PuddleRadius
-                    || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + PuddleRadius) * FloodApart)) continue;
-                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Puddle, spot, PuddleRadius, 0, until));
-                raised++;
+                var puddle = puddles[roll.Next(puddles.Count)];
+                puddles.Remove(puddle);
+                AddHazard(boss, cause, HazardShape.Circle, puddle.Position, boss.Facing, attack.Radius, 0, attack.Damage, resolve);
             }
+        }
+
+        // For the playtests: n puddles of the boss's spill now (finisher review 3), as they would seep.
+        internal bool ForcePuddles(Boss boss, int count)
+        {
+            if (boss.IsDead || boss.State == BossState.Dormant) return false;
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8600 + (ulong)boss.Id);
+            for (int tries = 0, raised = 0; tries < count * 12 && raised < count; tries++)
+                if (Spill(boss, roll, -1)) raised++;
+            return true;
         }
     }
 }

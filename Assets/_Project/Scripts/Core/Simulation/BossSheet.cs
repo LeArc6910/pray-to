@@ -325,6 +325,12 @@ namespace Game.Core
         // of itself, up to N, that stand and break (World.Heralds); as it is cast it and each of them throw a lance at
         // the players' feet one after another.
         public int Heralds { get; private set; }
+        // Finisher review 3 (boost seep=seconds, the crown wraith's sunken hands): in its phases one more puddle of the
+        // boss's seeps up every so many seconds (World.Seep), up to World.MostPuddles, the oldest drying first.
+        public float Seep { get; private set; }
+        // Finisher review 3 (recast column): seconds this finisher waits from its own cast before it may come again;
+        // 0 for World.FinisherCooldown.
+        public float Recast { get; internal set; }
         // Finisher review B (warn doom, the black knight's judgement): a finisher that is easy to read and so hurts past
         // a full bar (HitKind.Doom). Warned as strong.
         public bool Doom { get; internal set; }
@@ -471,7 +477,7 @@ namespace Game.Core
             public char Op { get; }
             public float Value { get; }
 
-            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds" };
+            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds", "seep" };
 
             float On(float now) => Op == '+' ? now + Value : Op == '*' ? now * Value : Value;
 
@@ -503,6 +509,7 @@ namespace Game.Core
                     case "recall": a.Recall = On(a.Recall ? 1 : 0) > 0; break;
                     case "flood": a.Flood = Math.Max(0, (int)MathF.Round(On(a.Flood))); break;
                     case "heralds": a.Heralds = Math.Max(0, (int)MathF.Round(On(a.Heralds))); break;
+                    case "seep": a.Seep = Math.Max(0, On(a.Seep)); break;
                 }
             }
         }
@@ -777,7 +784,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom" };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom", Recast = Recast(row) };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -1130,6 +1137,17 @@ namespace Game.Core
             monsters?.Monsters.FirstOrDefault(m => m.Id == id) ?? throw new FormatException($"몬스터 '{id}'가 {MonsterSheet.File}에 없습니다.");
 
         static float Number(CsvRow row, string column) => row[column].Length == 0 ? 0 : SheetValues.ParseDecimal(row[column], column);
+
+        // A finisher's own recast (finisher review 3): seconds, only on a strong-warned attack, at least the gap between
+        // two finishers.
+        static float Recast(CsvRow row)
+        {
+            if (row["recast"].Length == 0) return 0;
+            float seconds = SheetValues.ParseDecimal(row["recast"], "recast");
+            if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("recast는 필살기(warn strong, doom)에만 씁니다.");
+            if (seconds < World.FinisherGap) throw new FormatException($"recast는 {World.FinisherGap}초 이상이어야 합니다.");
+            return seconds;
+        }
 
         static int Whole(CsvRow row, string column) => row[column].Length == 0 ? 0 : SheetValues.ParseNumber(row[column], column);
 

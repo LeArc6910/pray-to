@@ -52,6 +52,9 @@ namespace Game.Client
                     var made = Renderer(_root.transform, prop.Kind.ToString(), null, Color.white);
                     known = (made, prop.Kind, prop.Position);
                     if (prop.Kind == PropKind.Clone) Impact(new Vector3(prop.Position.X, prop.Position.Y, 0), 0.4f);
+                    // A puddle seeping up in the fight (finisher review 3): a small splash of sea water where it wells.
+                    if (prop.Kind == PropKind.Puddle)
+                        AddFlash(new Vector3(prop.Position.X, prop.Position.Y, 0), prop.Radius, new Color(0.55f, 0.8f, 0.95f), FlashKind.Impact);
                 }
                 known.At = prop.Position;
                 _mirrorProps[prop.Id] = known;
