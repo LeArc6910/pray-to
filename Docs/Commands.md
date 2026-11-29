@@ -169,6 +169,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id crown_wraith --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 24 --build | grep 필살기
 # 필살기 2차 개선(Docs/FinisherReview2.md): 개미지옥 센 끌림, 웅덩이 번개, 감옥 솟음 터짐·별자리 수정 부수기, 발두인 2페이즈 두 번 도약, 아라네 거미줄 유지·폭발로 지움, 그룸 넓은 돌 비·3페이즈 일반 땅속 습격. PC, 사진 review2-*. Playtest 명령 `boss <id> breakcrystals [n]`·`boss <id> webs [n]`(GIF용 쌓인 거미줄), 상태 `cageMarks`·`webs`·`flooded`·`rainReach`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review2
+# 필살기 3차 개선(Docs/FinisherReview3.md): 왕관의 망령 5초마다 웅덩이·최대 12, 번개 낙인 웅덩이 다섯 번개. PC, 사진 review3-*. Playtest 명령 `boss <id> puddles [n]`, 상태 `litPuddles`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

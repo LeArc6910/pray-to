@@ -1,0 +1,170 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // The person's third finisher review (2026-11-29, Docs/FinisherReview3.md): the crown wraith's puddles seep up one
+    // every five seconds in its second and third phases, twelve at most (the oldest drying first), and its storm brand
+    // strikes five of them at random besides its marks on the players; the crystal queen's prison comes back after ten
+    // seconds instead of twelve (recast column).
+    public class FinisherReview3Tests
+    {
+        static readonly Vec2 Spawn = TileMap.Center(20, 5);
+        static readonly Vec2 Home = TileMap.Center(20, 26);
+
+        static void Walk(World world, Player player, Vec2 to)
+        {
+            for (int i = 0; i < 200 && Vec2.Distance(player.Position, to) > 0.001f; i++)
+                Assert.IsTrue(world.MovePlayer(player.Id, player.Position + (to - player.Position).ClampLength(1.2f), player.Facing, 10));
+        }
+
+        static (World World, Boss Boss, Player Player) Awake(BossDefinition definition, Vec2 at)
+        {
+            var world = new World(Maps.Room(40), Spawn, Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
+            var boss = world.PlaceBoss(definition, Home, 10);
+            var player = world.AddPlayer("a", null);
+            Walk(world, player, at);
+            world.Step();
+            return (world, boss, player);
+        }
+
+        static void Run(World world, float seconds)
+        {
+            for (int i = 0; i < World.Ticks(seconds); i++)
+            {
+                foreach (var p in world.Players) p.Health = 100000;
+                world.Step();
+            }
+        }
+
+        static void ToPhase(World world, Boss boss, Player player, int phase, float share)
+        {
+            world.DamageBoss(boss, player.Id, (int)(boss.MaxHealth * share), false);
+            Assert.AreEqual(phase, boss.Phase);
+            Run(world, boss.Definition.Roar + 0.1f);
+        }
+
+        static int Puddles(World world) => world.Props.Count(p => p.Kind == PropKind.Puddle);
+
+        // ---- 1. The wraith's seeping puddles ----
+
+        [Test]
+        public void TheWraithsPuddlesSeepUpEveryFiveSecondsFromItsSecondPhase()
+        {
+            var wraith = Bosses.Shipped.Find("crown_wraith");
+            Assert.AreEqual(5f, wraith.Attacks.Single(a => a.Id == "sunken_hands").ForPhase(2).Seep, 1e-4f);
+            Assert.AreEqual(5f, wraith.Attacks.Single(a => a.Id == "sunken_hands").ForPhase(3).Seep, 1e-4f);
+            var (world, boss, player) = Awake(wraith, Home + new Vec2(0, -6));
+            Run(world, 11);
+            Assert.AreEqual(0, Puddles(world), "none in its first phase");
+            ToPhase(world, boss, player, 2, 0.35f);
+            int laid = Puddles(world);
+            // Not while its mist hides the hall (its interlude): one every five seconds of the fight besides.
+            int fighting = 0;
+            for (int i = 0; i < World.Ticks(5 * 4 + 0.5f); i++)
+            {
+                if (boss.State != BossState.Interlude) fighting++;
+                Run(world, World.TickSeconds);
+            }
+            int seeps = fighting / World.Ticks(5);
+            Assert.GreaterOrEqual(seeps, 2);
+            Assert.That(Puddles(world) - laid, Is.InRange(seeps, seeps + 1), "one every five seconds");
+        }
+
+        [Test]
+        public void NoMoreThanTwelvePuddlesTheOldestDryingFirst()
+        {
+            var (world, boss, player) = Awake(Bosses.Shipped.Find("crown_wraith"), Home + new Vec2(0, -6));
+            ToPhase(world, boss, player, 2, 0.35f);
+            int oldest = world.Props.Where(p => p.Kind == PropKind.Puddle).Min(p => p.Id);
+            Assert.IsTrue(world.ForcePuddles(boss, 20));
+            Assert.AreEqual(World.MostPuddles, Puddles(world));
+            Assert.AreEqual(12, World.MostPuddles);
+            Assert.IsFalse(world.Props.Any(p => p.Id == oldest), "the oldest dried first");
+            Run(world, 5.5f);
+            Assert.AreEqual(World.MostPuddles, Puddles(world), "still twelve as another seeps");
+        }
+
+        // ---- 2. The storm brand strikes five puddles too ----
+
+        [Test]
+        public void TheStormBrandAlsoStrikesFivePuddlesAtRandomAndItsFloodKeepsToTwelve()
+        {
+            var (world, boss, player) = Awake(Bosses.Shipped.Find("crown_wraith"), Home + new Vec2(0, -6));
+            ToPhase(world, boss, player, 3, 0.6f);
+            Assert.IsTrue(world.ForcePuddles(boss, World.MostPuddles));
+            Assert.IsTrue(world.ForceAttack(boss, "storm_brand", announce: true));
+            Assert.AreEqual(World.MostPuddles, Puddles(world), "the flood's seven keep to twelve too");
+            Run(world, World.AnnounceSeconds + 0.05f);
+            Assert.AreEqual(BossState.Telegraph, boss.State);
+            var brand = boss.Attack;
+            var puddles = world.Props.Where(p => p.Kind == PropKind.Puddle).ToList();
+            // A bolt as heavy as the brand's, centred on a puddle: five of them, burst wider in the water.
+            var bolts = world.Hazards.Where(h => h.Source == boss.Id && h.Damage == brand.Damage
+                && puddles.Any(p => Vec2.Distance(p.Position, h.Position) < 1e-3f)).ToList();
+            Assert.AreEqual(World.FloodBolts, bolts.Count);
+            Assert.IsTrue(bolts.All(b => Math.Abs(b.Size - brand.Radius * World.FloodGrow) < 1e-4f), "wider in the water");
+            // Still the marks on the player besides.
+            Assert.GreaterOrEqual(world.Hazards.Count(h => h.Source == boss.Id && h.Damage == brand.Damage), World.FloodBolts + brand.Count);
+        }
+
+        [Test]
+        public void WithFewerPuddlesTheBrandStrikesAsManyAsThereAre()
+        {
+            var sheet = Bosses.Parse(
+                Bosses.BossesHeader.TrimEnd('\n') + ",element,tempo,finisher_rest,edge,props,rage,interlude\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100,lightning,,,,,,\n",
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after\n"
+                + "dummy,brand,brand,,circle,each,1.4,100,1.4,,,,1,,,1,0,,strong,,,2:flood=1,,\n"
+                + "dummy,idle,idle,,circle,nearest,9,1,0.5,,,,1,,,9,1,,,,,,,\n");
+            Assert.IsTrue(sheet.Success, string.Join("\n", sheet.Errors));
+            var definition = sheet.Find("dummy");
+            var (world, boss, player) = Awake(definition, Home + new Vec2(0, -6));
+            ToPhase(world, boss, player, 2, 0.4f);
+            Assert.IsTrue(world.ForcePuddles(boss, 2));
+            // Its flood spills one more: three puddles, a bolt in each (not five), besides the mark on the player.
+            Assert.IsTrue(world.ForceAttack(boss, "brand"));
+            var puddles = world.Props.Where(p => p.Kind == PropKind.Puddle).ToList();
+            Assert.AreEqual(3, puddles.Count);
+            Assert.IsTrue(puddles.All(p => world.Hazards.Any(h => h.Damage == 100 && Vec2.Distance(h.Position, p.Position) < 1e-3f)));
+            Assert.AreEqual(4, world.Hazards.Count(h => h.Damage == 100 && h.Source == boss.Id));
+        }
+
+        // ---- 3. The prison's own recast ----
+
+        [Test]
+        public void ThePrisonComesBackAfterTenSecondsTheConstellationAfterTwelve()
+        {
+            var queen = Bosses.Shipped.Find("crystal_queen");
+            var prison = queen.Attacks.Single(a => a.Id == "prison");
+            Assert.AreEqual(10f, prison.Recast, 1e-4f);
+            Assert.AreEqual(0f, queen.Attacks.Single(a => a.Id == "shard_hail").Recast, 1e-4f);
+            var (world, boss, player) = Awake(queen, Home + new Vec2(0, -6));
+            ToPhase(world, boss, player, 2, 0.35f);
+            Assert.IsTrue(world.ForceAttack(boss, "prison"));
+            long cast = boss.FinisherCast[prison];
+            bool ReadyAt(float seconds)
+            {
+                while (world.Tick < cast + World.Ticks(seconds)) Run(world, World.TickSeconds);
+                boss.FinisherCast[prison] = cast;
+                boss.FinisherOn = null;
+                boss.FinisherFree = 0;
+                return world.FinisherReady(boss, prison);
+            }
+            Assert.IsFalse(ReadyAt(9.9f), "not before ten seconds");
+            Assert.IsTrue(ReadyAt(10.05f), "ten, not twelve");
+        }
+
+        [Test]
+        public void ARecastIsOnlyForAFinisherAndNoShorterThanTheGap()
+        {
+            string Sheet(string warn, string recast) =>
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,recast\n"
+                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,{recast}\n";
+            string bosses = Bosses.BossesHeader.TrimEnd('\n') + "\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100\n";
+            Assert.IsTrue(Bosses.Parse(bosses, Sheet("strong", "10")).Success);
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "10")).Success, "not on a plain blow");
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "3")).Success, "not shorter than the gap");
+        }
+    }
+}

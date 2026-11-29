@@ -921,6 +921,8 @@ namespace Game.Core
         // Ticks to its next herald (boost heralds), and its procession: who throws next (0 the boss, then its heralds by
         // id) and at what tick.
         internal int HeraldTicks { get; set; }
+        // Ticks to its next puddle seeping up (boost seep, finisher review 3).
+        internal int SeepTicks { get; set; }
         internal List<int> Throwers { get; } = new List<int>();
         internal int ThrowsMade { get; set; }
         internal long ThrowFrom { get; set; }

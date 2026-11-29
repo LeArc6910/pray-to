@@ -495,6 +495,8 @@ namespace Game.Client
                     else if (words[2] == "clones" && !world.ForceClones(boss, words.Length > 3 ? (int)Float(words[3]) : 2)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> heralds [n]: n heralds stand now (finisher review B, the crown wraith's procession).
                     else if (words[2] == "heralds" && !world.ForceHeralds(boss, words.Length > 3 ? (int)Float(words[3]) : 3)) throw new ArgumentException($"'{words[1]}' is not fighting");
+                    // boss <id> puddles [n]: n more of its puddles spill now, as they seep (finisher review 3, the crown wraith).
+                    else if (words[2] == "puddles" && !world.ForcePuddles(boss, words.Length > 3 ? (int)Float(words[3]) : World.MostPuddles)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> webs [n]: n webs lie across its floor now, as its drops leave them (finisher review 2).
                     else if (words[2] == "webs" && !world.ForceWebs(boss, words.Length > 3 ? (int)Float(words[3]) : 5)) throw new ArgumentException($"'{words[1]}' leaves no webs that stay");
                     // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
@@ -3164,6 +3166,9 @@ namespace Game.Client
                 json.Field("cageMarks", world.Hazards.Count(h => h.RaisesCrystal));
                 json.Field("webs", world.Hazards.Count(h => h.Shape == HazardShape.Web && h.Source != 0));
                 json.Field("flooded", world.Hazards.Count(h => h.Flooded));
+                // Puddles a flood's lightning lands on or runs through now (finisher review 3: five struck at random).
+                json.Field("litPuddles", world.Props.Count(p => p.Kind == PropKind.Puddle
+                    && world.Hazards.Any(h => h.Flooded && Vec2.Distance(h.Position, p.Position) < 0.01f)));
                 json.Field("rainReach", fighting == null ? 0 : world.Hazards.Where(h => h.Source == fighting.Id && h.Shape == HazardShape.Circle && h.Damage > 0)
                     .Select(h => Vec2.Distance(h.Position, player.Position)).DefaultIfEmpty(0).Max());
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);

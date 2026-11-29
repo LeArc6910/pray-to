@@ -183,6 +183,7 @@ namespace Game.Core
             WalkClones(boss);
             RainDown(boss, fighters);
             KeepHeralds(boss, fighters);
+            Seep(boss, fighters);
 
             switch (boss.State)
             {
@@ -344,7 +345,7 @@ namespace Game.Core
         }
 
         // ---- Finishers (2026-11-29, Docs/BossFinishers.md 결정). Each waits FinisherCooldown from its own cast before it
-        // comes again, any waits FinisherGap after the last one was over, and one with an after (boss_attacks.csv) only
+        // comes again (or its own recast, boss_attacks.csv), any waits FinisherGap after the last one was over, and one with an after (boss_attacks.csv) only
         // comes once that one has been cast since it last came and what that one leaves (pillars, crystals, webs) still
         // stands. Named, it stands still AnnounceSeconds with its name up before its telegraph is laid. ----
         public const float FinisherCooldown = 12;
@@ -364,7 +365,7 @@ namespace Game.Core
             attack = attack.Base;
             if (boss.FinisherOn != null || Tick < boss.FinisherFree) return false;
             bool cast = boss.FinisherCast.TryGetValue(attack, out long last);
-            if (cast && Tick < last + Ticks(FinisherCooldown)) return false;
+            if (cast && Tick < last + Ticks(attack.Recast > 0 ? attack.Recast : FinisherCooldown)) return false;
             if (attack.After == null) return true;
             if (!boss.FinisherCast.TryGetValue(attack.After, out long before) || cast && before <= last) return false;
             return Prepared(boss, attack.After);
@@ -522,6 +523,8 @@ namespace Game.Core
             if (attack.Recall) PlanRecall(boss, target, again);
             else if (attack.Heralds > 0) BeginProcession(boss, fighters);
             else LayHazards(boss, attack, target, fighters, boss.Facing, resolve, cause);
+            // A flood's bolts fall in its puddles too (finisher review 3).
+            if (attack.Flood > 0) BoltPuddles(boss, attack, resolve, cause);
             Falls(attack, laid);
             // A ring of crystals round each target (F3, pool cage); a finisher's images come to stand by it (F3).
             if (attack.Cage) RaiseCage(boss, attack, fighters, resolve);
@@ -1190,6 +1193,7 @@ namespace Game.Core
             boss.RecallRuns.Clear();
             boss.Throwers.Clear();
             boss.HeraldTicks = 0;
+            boss.SeepTicks = 0;
         }
 
         void RemoveDefeatedBosses()

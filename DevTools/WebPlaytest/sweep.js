@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1794,6 +1794,57 @@ async function reviewb(browser) {
 // The antlion's maw drags past a walk; the storm brand bursts wider in water; the prison's crystals burst as they rise
 // and can be broken before the constellation; the black knight's leap comes down twice in phase 2; the silk mother's
 // webs stay until the web burst; the vein eater's cave-in rains wide and its phase 3 raid is a plain blow. PC only.
+// Finisher review 3 (Docs/FinisherReview3.md): the crown wraith's puddles seep up every five seconds in its second and
+// third phases, twelve at most, and its storm brand strikes five of them besides its marks. The prison's ten-second
+// recast is the Core's (FinisherReview3Tests); nothing of it to see.
+async function review3(browser) {
+  note('\n## 필살기 3차 개선 (PC)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  const hold = async ms => {
+    for (let left = ms; left > 0; left -= 250) {
+      await game.send('heal');
+      await game.wait(Math.min(250, left));
+    }
+  };
+  await hold(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal 100000');
+  await game.send('heal 100000; goto boss crown_wraith');
+  await game.until(t => has(t.banner, '왕관의 망령') || has(t.entrance, '왕관의 망령'), 8000, game.texts);
+  await hold(4500);
+  await game.send('heal 100000; clear; boss crown_wraith hurt 0.36');
+  await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
+  await hold(1000);
+  let s = await game.state();
+  const first = s.puddles;
+  await hold(11000);
+  s = await game.state();
+  check(s.puddles >= first + 1, `왕관의 망령 2페이즈: 5초마다 웅덩이가 솟는다 (${first} → ${s.puddles}, 11초)`);
+  await game.send('heal 100000; boss crown_wraith puddles 20');
+  await game.wait(300);
+  s = await game.state();
+  check(s.puddles === 12, `웅덩이 최대 12개 (지금 ${s.puddles})`);
+  await game.shot('review3-puddles', '왕관의 망령: 웅덩이 12개');
+  await game.send('heal 100000; clear; boss crown_wraith hurt 0.4');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await hold(1500);
+  await game.send('heal 100000; boss crown_wraith puddles 12');
+  for (let i = 0; i < 100; i++) {
+    const t = await game.state();
+    if (t.bossState === 'Approach' && !t.finisherStage) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  await game.send('heal 100000; timescale 0.25; boss crown_wraith use storm_brand named');
+  await game.until(t => t.bossState === 'Telegraph', 6000);
+  await game.wait(300);
+  s = await game.state();
+  check(s.litPuddles >= 5 && s.puddles <= 12, `번개 낙인: 웅덩이 다섯 이상에 번개 (번개 닿은 웅덩이 ${s.litPuddles}, 웅덩이 ${s.puddles})`);
+  await game.shot('review3-storm', '번개 낙인: 사람 조준과 함께 무작위 웅덩이 다섯에 번개(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+}
+
 async function review2(browser) {
   note('\n## 필살기 2차 개선 (PC)\n');
   // REVIEW2=boss,boss narrows it to those bosses' scenes.
@@ -10590,7 +10641,7 @@ async function ultimate(browser) {
   }
 }
 
-const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
