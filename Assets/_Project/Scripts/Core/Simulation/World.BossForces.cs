@@ -265,11 +265,10 @@ namespace Game.Core
                 var start = boss.Home - along * reach + across * offset;
                 long from = resolve + Ticks(attack.Spread * i);
                 AddWave(boss, cause, start, along, reach * 2, attack.Width, attack.Damage, from, from + Ticks(reach * 2 / attack.Speed));
-                if (attack.Width > 0) AddHazard(boss, cause, HazardShape.Line, start, along, reach * 2, attack.Width, 0, from).Safe = true;
             }
         }
 
-        // Two walls from either side across the boss's facing, stopping width apart over the middle (marked green).
+        // Two walls from either side across the boss's facing, stopping width apart over the middle (no green: 2026-11-29, the green is only for hiding behind a pillar and the volcano's rock).
         // Then count jets of water across the gap (radius wide), the first where the target stands along it and the
         // rest JetStep either side, one after another once the walls have met (R3 left over, Docs/BossRedesign.md 5.4:
         // "그 틈으로 물줄기"): the way out is along the gap, not out of it.
@@ -282,7 +281,6 @@ namespace Game.Core
             long closed = resolve + Ticks(travel / attack.Speed);
             foreach (int sign in new[] { -1, 1 })
                 AddWave(boss, cause, boss.Home + side * (sign * reach), side * -sign, travel, 0, attack.Damage, resolve, closed);
-            AddHazard(boss, cause, HazardShape.Line, boss.Home - axis * reach, axis, reach * 2, attack.Width, 0, resolve).Safe = true;
             float room = Math.Max(0, FloorRadius(boss) - attack.Radius);
             float first = Math.Clamp(Vec2.Dot(target.Position - boss.Home, axis), -room, room);
             for (int i = 0; i < attack.Count; i++)

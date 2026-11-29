@@ -1906,7 +1906,7 @@ async function props(browser) {
 // ---------------------------------------------------------------- 끌기·숨기·벽 (R3, 2026-11-28, Docs/Bosses.md)
 // The antlion's sand pits (thrown, harmless the first time; the big one in the middle from phase 2, three small ones
 // round it in phase 3), its mound that chases and stops before it bursts up, the drag before its bite, the quicksand
-// that pushes out of the safe middle, the maw that draws the whole arena in; the tide serpent's wave with its gap (green
+// that pushes out of the safe middle, the maw that draws the whole arena in; the tide serpent's wave with its gap (no green
 // while it winds up, then the wall running), its dive (ripples chasing), the water edge, the walls that close in and the
 // tidal wave; the silk mother's thread. Every warning is pictured while it is still coming (R2b: a picture 0.9 s on
 // was after the blow).
@@ -1982,8 +1982,8 @@ async function forces(browser) {
     await game.send('heal; clear; boss tide_serpent use wave');
     await game.wait(450);
     s = await game.state();
-    check(s.waves >= 1 && s.wavesShown >= 1 && s.shadesShown >= 1, `파도: 벽이 서고 틈이 초록으로 (벽 ${s.waves}, 그림 ${s.wavesShown}, 틈 ${s.shadesShown})`);
-    await game.shot(pc ? 'forces-wave-gap' : 'forces-wave-gap-phone', '파도: 시작할 자리와 초록 틈');
+    check(s.waves >= 1 && s.wavesShown >= 1 && s.shadesShown === 0, `파도: 벽이 서고 틈은 초록 없이 (벽 ${s.waves}, 그림 ${s.wavesShown}, 초록 ${s.shadesShown})`);
+    await game.shot(pc ? 'forces-wave-gap' : 'forces-wave-gap-phone', '파도: 시작할 자리와 틈');
     if (pc) {
       await game.wait(1200);
       await game.shot('forces-wave-run', '파도: 벽이 아레나를 가로지른다');
@@ -2003,7 +2003,7 @@ async function forces(browser) {
       await game.send('heal; clear; boss tide_serpent use squeeze');
       await game.wait(450);
       s = await game.state();
-      check(s.waves >= 2 && s.shadesShown >= 1, `조이는 물살: 양옆의 벽 둘(보스가 스스로 쓴 파도가 함께 셀 수 있다), 가운데 초록 (벽 ${s.waves}, 초록 ${s.shadesShown})`);
+      check(s.waves >= 2 && s.shadesShown === 0, `조이는 물살: 양옆의 벽 둘(보스가 스스로 쓴 파도가 함께 셀 수 있다), 가운데 초록 없음 (벽 ${s.waves}, 초록 ${s.shadesShown})`);
       await game.shot('forces-squeeze', '조이는 물살: 가운데 틈만 남는다');
       await game.wait(1300);
       await game.shot('forces-squeeze-run', '조이는 물살: 양옆에서 좁혀 온다');
@@ -2110,7 +2110,7 @@ async function order(browser) {
     await game.wait(450);
     s = await game.state();
     check(s.waves >= 1 && s.wavesShown >= 1, `환영 창진: 창병 대열과 틈 (벽 ${s.waves}, 그림 ${s.wavesShown})`);
-    await game.shot(pc ? 'order-ranks' : 'order-ranks-phone', '환영 창진: 시작할 자리와 초록 틈');
+    await game.shot(pc ? 'order-ranks' : 'order-ranks-phone', '환영 창진: 시작할 자리와 틈');
     if (pc) {
       await game.wait(1300);
       await game.shot('order-ranks-run', '환영 창진: 창병이 아레나를 가로지른다');

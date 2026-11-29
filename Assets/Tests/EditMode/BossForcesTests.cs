@@ -218,8 +218,7 @@ namespace Game.Core.Tests
             Walk(world, other, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "wave"));
             var wave = world.Hazards.Single(h => h.Shape == HazardShape.Wave);
-            var gap = world.Hazards.Single(h => h.Safe);
-            Assert.AreEqual(wave.Width, gap.Width, 1e-4f, "its gap is marked green");
+            Assert.IsFalse(world.Hazards.Any(h => h.Safe), "its gap is not marked green (2026-11-29)");
             // One in the gap, one well out of it.
             var side = new Vec2(-wave.Direction.Y, wave.Direction.X);
             float across = Vec2.Dot(player.Position - wave.Position, side);
@@ -243,10 +242,11 @@ namespace Game.Core.Tests
             Walk(world, other, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "close"));
             Assert.AreEqual(2, world.Hazards.Count(h => h.Shape == HazardShape.Wave));
-            var strip = world.Hazards.Single(h => h.Safe);
-            var side = new Vec2(-strip.Direction.Y, strip.Direction.X);
-            Walk(world, player, Home + strip.Direction * 2);
-            Walk(world, other, Home + strip.Direction * 2 + side * 3);
+            Assert.IsFalse(world.Hazards.Any(h => h.Safe), "the middle is not marked green (2026-11-29)");
+            var axis = boss.Facing;
+            var side = new Vec2(-axis.Y, axis.X);
+            Walk(world, player, Home + axis * 2);
+            Walk(world, other, Home + axis * 2 + side * 3);
             float a = player.Health, b = other.Health;
             Run(world, 0.5f + 11 / 8f + 0.3f);
             Assert.AreEqual(a, player.Health, "the middle is left");
