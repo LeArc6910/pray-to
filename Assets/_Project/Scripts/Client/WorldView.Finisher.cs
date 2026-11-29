@@ -274,12 +274,13 @@ namespace Game.Client
             ("black_knight", "leap") => OwnOf(boss, "judgement"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
-            // One finisher a phase (사람 결정 2026-11-29): the eight legs, the trembling net and the quake are plain
-            // patterns now, so the phase 2 finisher keeps the picture it had (the legs', the quake's) under its own name.
-            ("silk_mother", "thread_drop") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
+            ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
+            ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),
             ("silk_mother", "web_burst") => new OwnFinisher(BossFx.SilkWebGather, FxAt.Feet, 0, BossFx.SilkWebBurst, FxAt.Feet, 0, BossFx.SilkWebShreds, 0),
+            ("silk_mother", "silk_net") => OwnOf(boss, "web_burst"),
             ("vein_eater", "cave_in") => new OwnFinisher(BossFx.VeinCaveGather, FxAt.Feet, 0, BossFx.VeinCaveIn, FxAt.Landing, 4, BossFx.VeinCaveRubble, 3, count: 3),
-            ("vein_eater", "burrow") => new OwnFinisher(BossFx.VeinQuakeGather, FxAt.Feet, 3, BossFx.VeinQuake, FxAt.Landing, 5, BossFx.VeinQuakeScar, 4),
+            ("vein_eater", "quake") => new OwnFinisher(BossFx.VeinQuakeGather, FxAt.Feet, 3, BossFx.VeinQuake, FxAt.Landing, 5, BossFx.VeinQuakeScar, 4),
+            ("vein_eater", "burrow") => OwnOf(boss, "quake"),
             ("void_lord", "black_holes") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Landing, 2.5f, BossFx.VoidStardust, 2.5f, count: 3),
             ("crown_wraith", "storm_brand") => new OwnFinisher(BossFx.WraithGather, FxAt.Middle, 0, BossFx.WraithBolt, FxAt.Landing, 3, BossFx.WraithScorch, 2.5f, count: 2),
             // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, each with the picture of the last
