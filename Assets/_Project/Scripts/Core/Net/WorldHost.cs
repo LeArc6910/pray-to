@@ -166,6 +166,8 @@ namespace Game.Core
             }
             // The places first: some people keep shop in them.
             if (story != null) World.SetStory(story, _generated.Places);
+            // The boss gates of the bosses this world has (World.Gates.cs, XP2).
+            if (bosses != null) World.KnowBosses(bosses.Bosses.Select(b => b.Id));
             if (npcs != null) World.SetNpcs(npcs);
             // A world of rooms keeps its monsters in packs in its pack rooms (World.Packs.cs).
             World.SetRooms(_generated.Rooms);
@@ -391,6 +393,7 @@ namespace Game.Core
             if (saved != null) World.RestoreRecords(player, saved.Records, saved.Achievements);
             if (saved != null) World.RestorePet(player, saved.Pet, saved.PetExperience);
             if (saved != null) World.RestoreJourney(player, saved.JourneyStep, saved.JourneyTaken, saved.Waypoints, saved.StoryChoices, saved.SideStories);
+            if (saved != null) World.RestoreGate(player, saved.GatePassed, saved.SealedExperience, saved.Version < CharacterSave.GateVersion);
             player.RefreshStats();
             GivePickaxe(player);
             // The skills in the order the player keeps them in.
@@ -805,7 +808,10 @@ namespace Game.Core
                 viewer.Art?.Busy == true ? viewer.Art.Age : -1,
                 viewer.UltimateCooldown,
                 viewer.GuardTicks,
-                viewer.MechanicValue);
+                viewer.MechanicValue,
+                viewer.GatePassed,
+                World.NextGate(viewer),
+                viewer.SealedExperience);
             // A player's type is the weapon in their hands (its base's index plus one), so others can draw it.
             var players = World.Players.Select(p => new EntityState(
                 p.Id, EntityKind.Player, HeldWeapon(p), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),

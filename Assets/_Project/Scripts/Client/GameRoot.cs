@@ -2451,7 +2451,15 @@ namespace Game.Client
                 }
                 float progress = Leveling.Progress(_client.Experience);
                 var experienceBar = MarkedBar(width, ExperienceBarHeight, GrowthArt.Point, new Color(1f, 0.82f, 0.35f), 1);
-                UiSkin.Bar(experienceBar, progress, $"Lv {_client.Level} · {(int)(progress * 100)}%", textSize: 12, experience: true);
+                // At the cap the bar fills with the sealed experience instead, dimmed (XP2).
+                if (_client.AtLevelCap)
+                {
+                    var was = GUI.color;
+                    GUI.color = new Color(0.7f, 0.7f, 0.85f, was.a);
+                    UiSkin.Bar(experienceBar, _client.SealedProgress, $"Lv {_client.Level} · 봉인 {(int)(_client.SealedProgress * 100)}%", textSize: 12, experience: true);
+                    GUI.color = was;
+                }
+                else UiSkin.Bar(experienceBar, progress, $"Lv {_client.Level} · {(int)(progress * 100)}%", textSize: 12, experience: true);
                 if (buffs.Count > 0)
                 {
                     GUILayout.Space(4);
@@ -2463,7 +2471,7 @@ namespace Game.Client
             GUILayout.EndArea();
 
             var shown = shownLines;
-            if (playing) shown.Insert(0, $"Lv {_client.Level} ({(int)(Leveling.Progress(_client.Experience) * 100)}%)");
+            if (playing) shown.Insert(0, _client.AtLevelCap ? $"Lv {_client.Level} (봉인 {(int)(_client.SealedProgress * 100)}%)" : $"Lv {_client.Level} ({(int)(Leveling.Progress(_client.Experience) * 100)}%)");
             if (playing && !compact) shown.AddRange(DrawInfo());
             if (playing && !compact) shown.AddRange(DrawTracker());
             else Ui.LeftColumnBottom = Ui.HudArea.yMax;
@@ -2766,6 +2774,8 @@ namespace Game.Client
                 if (!Ui.Short && Time.time - _goalShownAt < GoalHintSeconds) text += $"\n{(Settings.Rumors ? goal.Rumor : goal.Hint)}";
                 entries.Add(($"목표 {_guideProgress.Done + 1}/{_guideProgress.Total}", text));
             }
+            // At the level cap (Docs/LevelCurve.md XP2): the boss whose gate lets the sealed experience in.
+            if (_client.AtLevelCap) entries.Add(($"레벨 상한 Lv {_client.LevelCap}", LevelGates.SealText(_client.NextGateName)));
             // The next story step of each person met whose hearts allow it (Docs/Npcs.md, 이야기), then today's
             // requests not yet done, with how much of each thing the bag holds. Two of these at most, one on a short
             // screen.

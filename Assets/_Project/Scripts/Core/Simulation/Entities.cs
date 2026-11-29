@@ -50,6 +50,10 @@ namespace Game.Core
         public FishingLine Fishing { get; internal set; }
         // Experience gathered over the character's life; the level follows from it (Leveling).
         public int Experience { get; internal set; }
+        // Boss gates (World.Gates.cs, Docs/LevelCurve.md XP2): the last gate passed (LevelGates.All index, -1 none) and
+        // the experience earned at the cap, held until the next gate is passed.
+        public int GatePassed { get; internal set; } = -1;
+        public int SealedExperience { get; internal set; }
         public int Level => Leveling.LevelFor(Experience);
         // The points taken on the passive tree (World.Passives.cs), not counting the start.
         public List<PassiveNode> Passives { get; } = new List<PassiveNode>();

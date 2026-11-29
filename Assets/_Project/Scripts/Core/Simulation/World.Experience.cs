@@ -58,9 +58,29 @@ namespace Game.Core
             return (experience - from) / (float)(TotalFor(level + 1) - from);
         }
 
-        // A monster's worth at the level the world drops loot at (World.ProgressLevel), like its drops: once a boss
-        // has fallen, every monster gives more.
+        // A monster's worth at its own level (its sheet's and the zone's, Docs/LevelCurve.md XP1, 2026-11-30): no
+        // longer the level the world drops loot at (World.ProgressLevel), which made every slime worth a boss's tier.
         public static int ForMonster(int level) => 3 * level + 6;
+
+        // Level gap (XP1): a monster more than GapGrace levels under the player gives GapLowerPercent less for each
+        // level further (down to GapFloorPercent of its worth); one over them gives GapHigherPercent more each level
+        // (up to GapCeilingPercent more). Each player in reach by their own level.
+        public const int GapGrace = 3;
+        public const int GapLowerPercent = 20;
+        public const int GapFloorPercent = 10;
+        public const int GapHigherPercent = 10;
+        public const int GapCeilingPercent = 50;
+
+        public static int GapPercent(int monsterLevel, int playerLevel)
+        {
+            int gap = monsterLevel - playerLevel;
+            if (gap > 0) return 100 + Math.Min(GapCeilingPercent, gap * GapHigherPercent);
+            if (gap >= -GapGrace) return 100;
+            return Math.Max(GapFloorPercent, 100 - (-gap - GapGrace) * GapLowerPercent);
+        }
+
+        public static int ForGap(int amount, int monsterLevel, int playerLevel) =>
+            amount <= 0 ? 0 : Math.Max(1, (int)Math.Round(amount * GapPercent(monsterLevel, playerLevel) / 100.0));
 
         public static int ForBoss(BossDefinition boss) => 30 * boss.DropLevel;
 
@@ -74,7 +94,8 @@ namespace Game.Core
         // Everyone alive near where the monster fell gets its experience.
         void ExperienceFrom(Enemy enemy)
         {
-            int amount = Leveling.ForMonster(Math.Max(enemy.Definition.Level, ProgressLevel) + enemy.ZoneLevels);
+            int level = enemy.Definition.Level + enemy.ZoneLevels;
+            int amount = Leveling.ForMonster(level);
             // One of a pack gives its share (monsters.csv reward, World.RewardShare), never less than 1.
             float share = RewardShare(enemy);
             if (share < 1) amount = Math.Max(1, (int)MathF.Round(amount * share));
@@ -88,13 +109,19 @@ namespace Game.Core
             if (FullMoonNight) amount = amount * FullMoonExperiencePercent / 100;
             foreach (var player in _players)
             {
-                if (!player.IsDead && Vec2.Distance(player.Position, enemy.Position) <= Leveling.ShareRange) GainExperience(player, amount);
+                if (!player.IsDead && Vec2.Distance(player.Position, enemy.Position) <= Leveling.ShareRange)
+                    GainExperience(player, Leveling.ForGap(amount, level, player.Level));
             }
         }
 
         void ExperienceFrom(Boss boss, System.Collections.Generic.IEnumerable<Player> fighters)
         {
-            foreach (var player in fighters) GainExperience(player, Leveling.ForBoss(boss.Definition));
+            foreach (var player in fighters)
+            {
+                // Felling a gate's boss together passes it there and then (XP2), before the boss's own experience.
+                PassGate(player, boss.Definition.Id);
+                GainExperience(player, Leveling.ForBoss(boss.Definition));
+            }
         }
 
         // Adds experience; each level gained makes a LevelUp event (Amount: the new level) and a little more health.
@@ -104,6 +131,22 @@ namespace Game.Core
             // Rested at a camp (World.Pois.cs): a tenth more, at least one.
             if (player.RestedTicks > 0) amount += Math.Max(1, amount * RestedExperiencePercent / 100);
             FeedPet(player, amount);
+            AddExperience(player, amount);
+        }
+
+        // Up to the level cap (World.LevelCap: the next boss gate's, XP2); past it sealed up to one level's worth.
+        void AddExperience(Player player, int amount)
+        {
+            if (amount <= 0) return;
+            int cap = LevelCap(player);
+            int top = Leveling.TotalFor(cap);
+            if (cap < Leveling.MaxLevel && player.Experience + amount > top)
+            {
+                int over = player.Experience + amount - Math.Max(top, player.Experience);
+                player.SealedExperience = Math.Min(LevelGates.SealLimit(cap), player.SealedExperience + over);
+                amount -= over;
+                if (amount <= 0) return;
+            }
             int before = player.Level;
             player.Experience = Math.Min(player.Experience + amount, Leveling.TotalFor(Leveling.MaxLevel));
             if (player.Level == before) return;

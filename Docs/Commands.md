@@ -32,6 +32,8 @@ dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword
 dotnet run --project DevTools/CoreSandbox -- --supports 60 --gear iron_sword
 # 새 캐릭터의 첫 한 시간을 안내대로(상태와 길찾기로 움직이는 봇, Docs/Playtest.md). 시드마다 지표 표와 막힘 보고서
 dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
+# 보스 도착 레벨(Docs/LevelCurve.md XP1·XP2): 같은 봇이 모르그까지(수호자·개미귀신·여왕·모르그) 가며 보스 목표가 왔을 때·쓰러뜨렸을 때 레벨. 한 시드 1분쯤. --no-gates로 관문(상한·봉인) 끄기
+dotnet run --project DevTools/CoreSandbox -- --journey 300 1,2,3,4
 # 완급 감독의 긴장 곡선(쌓기·절정·풀기·쉬기, 보낸 것, 싸움 사이 시간. Docs/WorldRework.md 묶음 4b). --no-director로 감독 끄기
 dotnet run --project DevTools/CoreSandbox -- --pace 30 1,2,3
 # 인스턴스 던전 한 판(입구에서 주인과 끝 상자까지 봇이 돈다: 완주 시간, 분당 경험치·금화값, 쓰러짐. Docs/WorldRework.md 묶음 5b)
@@ -171,6 +173,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id crown_wraith
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review2
 # 필살기 3차 개선(Docs/FinisherReview3.md): 왕관의 망령 5초마다 웅덩이·최대 12, 번개 낙인 웅덩이 다섯 번개. PC, 사진 review3-*. Playtest 명령 `boss <id> puddles [n]`, 상태 `litPuddles`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
+# 레벨 상한과 봉인 경험치(Docs/LevelCurve.md XP2): PC·작은 휴대폰, 사진 gates-*. Playtest `scene sealed`(첫 관문 상한에 봉인 3/5)·`scene unseal`(다음 관문 넘기), 인벤토리 JSON `levelCap`·`sealed`·`nextGate`·`sealShown`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gates
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

@@ -365,7 +365,9 @@ namespace Game.Client
                     player.LifeVersion++;
                     return null;
                 case "experience":
-                    // Experience as if from monsters: the player's and, with a pet, the pet's (World.GainExperience).
+                    // Experience as if from monsters: the player's and, with a pet, the pet's (World.GainExperience). The
+                    // boss gates its new level is past are passed first (XP2), so a picture's level is the one asked for.
+                    world.PassGatesTo(player, Leveling.LevelFor(player.Experience + Int(words[1])));
                     world.GainExperience(player, Int(words[1]));
                     return null;
                 case "give":
@@ -389,6 +391,7 @@ namespace Game.Client
                     world.Hurt(player, Float(words[1]));
                     return null;
                 case "xp":
+                    world.PassGatesTo(player, Leveling.LevelFor(player.Experience + Int(words[1])));
                     world.GainExperience(player, Int(words[1]));
                     return null;
                 case "learn":
@@ -1946,6 +1949,19 @@ namespace Game.Client
 
             switch (scene)
             {
+                // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap
+                // (the warden's level and three) with three fifths of a level sealed; "unseal" passes the next gate, so
+                // the seal comes in.
+                case "sealed":
+                {
+                    world.RestoreGate(player, "", 0, fromBeforeGates: false);
+                    int cap = world.LevelCap(player);
+                    world.GainExperience(player, Math.Max(0, Leveling.TotalFor(cap) - player.Experience) + LevelGates.SealLimit(cap) * 3 / 5);
+                    break;
+                }
+                case "unseal":
+                    if (world.NextGate(player) is int next && next >= 0) world.PassGate(player, LevelGates.All[next].Boss);
+                    break;
                 // The ultimate slot (Docs/ClassW0.md W0b): a warrior at the stand-in ultimate's level with it learned and
                 // ready, three slimes round them to strike.
                 case "ultimate":
@@ -1953,6 +1969,7 @@ namespace Game.Client
                     var warrior = root.ClassSheet.Find("warrior");
                     if (!player.Classes.Contains(warrior)) player.ChangeKit(new[] { warrior }, null);
                     var splitter = root.ClassSheet.Skills.First(k => k.Id == "earth_splitter");
+                    world.PassGatesTo(player, splitter.Level);
                     if (player.Level < splitter.Level) world.GainExperience(player, Leveling.TotalFor(splitter.Level) - player.Experience);
                     if (!player.Knows(splitter)) world.LearnSkill(player.Id, splitter);
                     player.UltimateCooldown = 0;
@@ -2756,6 +2773,15 @@ namespace Game.Client
                 .Field("skillPoints", player.SkillPoints)
                 .Field("supports", string.Join(",", player.Supports.SelectMany(p => p.Value.Select(gem => $"{p.Key.Id}:{gem.Id}"))))
                 .Field("records", player.Records.Count)
+                // Boss gates (Docs/LevelCurve.md XP2): the cap, the sealed experience, the next gate's boss, and what the
+                // screen's copy says (its cap and seal).
+                .Field("level", player.Level)
+                .Field("gatePassed", player.GatePassed >= 0 ? LevelGates.All[player.GatePassed].Boss : "")
+                .Field("sealed", player.SealedExperience)
+                .Field("levelCap", client?.LevelCap ?? 0)
+                .Field("nextGate", client != null && client.NextGate >= 0 ? LevelGates.All[client.NextGate].Boss : "")
+                .Field("sealShown", client != null && client.AtLevelCap)
+                .Field("clientSealed", client?.SealedExperience ?? 0)
                 .Field("pet", player.Pet?.Id ?? "")
                 .Field("petLevel", player.PetLevel)
                 .Field("petName", client?.PetName(player.Pet) ?? "")

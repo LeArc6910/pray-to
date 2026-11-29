@@ -29,8 +29,11 @@ namespace Game.Core
         // 21: the look's gender in its bit 24 (CharacterLook.Gender, Docs/Gender.md); the same four bytes, so a save of
         // format 20 opens as the man it was drawn as. 22: the class overhaul (Docs/ClassOverhaul.md 5절, Docs/ClassW0.md):
         // nothing new is written, but a save of an older format comes back reshaped (ReshapeForOverhaul). 23: the life
-        // classes chosen and each life class's experience, by id, last (Docs/ClassW0.md W0d).
-        public const int FormatVersion = 23;
+        // classes chosen and each life class's experience, by id, last (Docs/ClassW0.md W0d). 24: the last boss gate
+        // passed, by boss id ("" for none), and the experience sealed at the level cap (World.Gates.cs, Docs/LevelCurve.md
+        // XP2), last; a save from before comes back with the gates its level and felled bosses are past.
+        public const int FormatVersion = 24;
+        public const int GateVersion = 24;
         // The format the class overhaul came in.
         public const int OverhaulVersion = 22;
 
@@ -122,6 +125,9 @@ namespace Game.Core
         // The life classes chosen and each life class's experience, by id (none before format 23).
         public IReadOnlyList<string> LifeClasses { get; private set; } = Array.Empty<string>();
         public IReadOnlyList<(string Id, int Experience)> LifeClassExperience { get; private set; } = Array.Empty<(string, int)>();
+        // The last boss gate passed, by boss id, and the experience sealed (none before format 24).
+        public string GatePassed { get; private set; } = "";
+        public int SealedExperience { get; private set; }
         public IReadOnlyList<string> Warnings { get; }
 
         public static byte[] Write(Equipment equipment, Inventory bag, int experience = 0, IEnumerable<string> claimedGoals = null,
@@ -133,7 +139,8 @@ namespace Game.Core
             IEnumerable<int> skillOrder = null, int journeyStep = 0, bool journeyTaken = false, IEnumerable<string> waypoints = null,
             IEnumerable<(int Step, int Choice)> storyChoices = null, IEnumerable<(string Chain, int Step, bool Taken)> sideStories = null,
             CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
-            IEnumerable<string> lifeClasses = null, IEnumerable<(string Id, int Experience)> lifeClassExperience = null)
+            IEnumerable<string> lifeClasses = null, IEnumerable<(string Id, int Experience)> lifeClassExperience = null,
+            string gatePassed = null, int sealedExperience = 0)
         {
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
@@ -260,6 +267,8 @@ namespace Game.Core
                     w.Write(id);
                     w.Write(amount);
                 }
+                w.Write(gatePassed ?? "");
+                w.Write(Math.Max(0, sealedExperience));
             }
             return stream.ToArray();
         }
@@ -382,6 +391,8 @@ namespace Game.Core
                 for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClasses.Add(r.ReadString());
                 var lifeClassExperience = new List<(string, int)>();
                 for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClassExperience.Add((r.ReadString(), r.ReadInt32()));
+                string gatePassed = version >= GateVersion ? r.ReadString() : "";
+                int sealedExperience = version >= GateVersion ? Math.Max(0, r.ReadInt32()) : 0;
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, perks, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
@@ -395,6 +406,8 @@ namespace Game.Core
                     Reshaped = reshaped,
                     LifeClasses = lifeClasses,
                     LifeClassExperience = lifeClassExperience,
+                    GatePassed = gatePassed,
+                    SealedExperience = sealedExperience,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)

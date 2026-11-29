@@ -125,6 +125,8 @@ namespace Game.Core
 
         void CompleteStep(Player player, StoryStep step, int? next = null)
         {
+            // The main story's step for a gate's boss passes the gate (XP2: by the boss or by the story), before its reward.
+            if (step.Chain.Length == 0 && step.Goal == StoryGoal.Boss) PassGate(player, step.Boss);
             if (step.Goal == StoryGoal.Have)
             {
                 if (step.Material != null) player.Inventory.TakeMaterial(step.Material, step.Count);

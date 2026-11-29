@@ -328,6 +328,26 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AMonsterFarUnderThePlayerGivesLessAndABossDoesNotRaiseIt()
+        {
+            var world = Room(44);
+            var low = world.AddPlayer("low", Gear.Wearing("mithril_sword"));
+            var high = world.AddPlayer("high", null);
+            world.GainExperience(high, Leveling.TotalFor(12));
+            Moves.Walk(world, high, low.Position + new Vec2(2, 0));
+            world.Restore(Array.Empty<TileChange>(), Enumerable.Empty<(CropDefinition, int, int, long, long)>(), 20);
+            var slime = Monsters.Shipped.Find("slime");
+            int had = high.Experience;
+            var target = world.SpawnEnemy(slime, low.Position + new Vec2(0, -1));
+            world.SetAttacking(low.Id, true);
+            for (int i = 0; i < 60 && !target.IsDead; i++) world.Step();
+            Assert.IsTrue(target.IsDead);
+            Assert.AreEqual(Leveling.ForMonster(slime.Level), low.Experience, "the world's drop level (20) does not raise it");
+            Assert.AreEqual(Leveling.ForGap(Leveling.ForMonster(slime.Level), slime.Level, 12), high.Experience - had, "each by their own level");
+            Assert.Less(high.Experience - had, low.Experience);
+        }
+
+        [Test]
         public void MonstersGiveExperienceToEveryoneNearAndMoreAfterABoss()
         {
             // Wide enough for one player to stand beyond the share range of the other.
@@ -353,7 +373,14 @@ namespace Game.Core.Tests
             Assert.AreEqual(Leveling.ForMonster(slime.Level) + Math.Max(1, (int)MathF.Round(Leveling.ForMonster(slime.Level) * slime.RewardPercent / 100f)), near.Experience);
             world.SetAttacking(near.Id, false);
 
-            Assert.AreEqual(3 * 10 + 6, Leveling.ForMonster(Math.Max(slime.Level, 10)), "after the first boss");
+            // XP1 (Docs/LevelCurve.md): the monster's own level, not the world's drop level, and the gap to each player.
+            Assert.AreEqual(100, Leveling.GapPercent(5, 8), "three under: all of it");
+            Assert.AreEqual(80, Leveling.GapPercent(5, 9), "four under: a fifth less");
+            Assert.AreEqual(20, Leveling.GapPercent(5, 12));
+            Assert.AreEqual(10, Leveling.GapPercent(1, 30), "never under a tenth");
+            Assert.AreEqual(110, Leveling.GapPercent(6, 5), "one over: a tenth more");
+            Assert.AreEqual(150, Leveling.GapPercent(20, 5), "never over half more");
+            Assert.AreEqual(1, Leveling.ForGap(3, 1, 40), "never nothing");
             Assert.AreEqual(1, Leveling.LevelFor(0));
             Assert.AreEqual(5, Leveling.LevelFor(Leveling.TotalFor(5)));
             Assert.AreEqual(4, Leveling.LevelFor(Leveling.TotalFor(5) - 1));

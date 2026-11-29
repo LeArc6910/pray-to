@@ -768,7 +768,8 @@ namespace Game.Core
             Classes.Select(c => c.Id), SkillOrder, JourneyStep, JourneyTaken,
             Waypoints.Select(i => Story?.Places[i].Id).Where(id => id != null).Concat(OpenStones.Select(s => World.StoneId(s.Biome))),
             StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited,
-            LifeClasses.Select(c => c.Id), LifeSheet.Classes.Select(c => (c.Id, LifeClassExperienceOf(c))));
+            LifeClasses.Select(c => c.Id), LifeSheet.Classes.Select(c => (c.Id, LifeClassExperienceOf(c))),
+            GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience);
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1243,6 +1244,17 @@ namespace Game.Core
         // As of the host's last word (SelfState). The level follows from it.
         public int Experience { get; private set; }
         public int Level => Leveling.LevelFor(Experience);
+
+        // Boss gates (World.Gates.cs, Docs/LevelCurve.md XP2), as of the host's last word: the last passed and the next
+        // (LevelGates.All index, -1 none), the experience sealed at the cap, the cap, and the next gate's boss's name.
+        public int GatePassed { get; private set; } = -1;
+        public int NextGate { get; private set; } = -1;
+        public int SealedExperience { get; private set; }
+        public int LevelCap => LevelGates.CapAt(NextGate);
+        public bool AtLevelCap => NextGate >= 0 && Level >= LevelCap;
+        public string NextGateName => NextGate < 0 ? "" : _bosses?.Bosses.FirstOrDefault(b => b.Id == LevelGates.All[NextGate].Boss)?.Name ?? LevelGates.All[NextGate].Boss;
+        // How full the seal is, 0 to 1.
+        public float SealedProgress => LevelGates.SealLimit(LevelCap) is int limit && limit > 0 ? Math.Min(1f, SealedExperience / (float)limit) : 0;
 
         public void Receive(byte[] data)
         {
@@ -2342,6 +2354,9 @@ namespace Game.Core
             buffsChanged |= pet != Pet;
             Pet = pet;
             Experience = self.Experience;
+            GatePassed = self.GatePassed;
+            NextGate = self.NextGate;
+            SealedExperience = self.SealedExperience;
             if (buffsChanged) RefreshStats();
             Health = self.Health;
             MaxHealth = self.MaxHealth;

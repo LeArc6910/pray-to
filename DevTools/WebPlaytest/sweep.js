@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10664,7 +10664,35 @@ async function ultimate(browser) {
   }
 }
 
-const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+// Boss gates (Docs/LevelCurve.md XP2): at the warden's cap the experience bar shows the seal and the guide's box what
+// lets it in; passing the gate lets it in at once. PC and a small phone.
+async function gates(browser) {
+  note('\n## 레벨 상한과 봉인 경험치 (XP2)\n');
+  for (const profileName of ['pc', 'phone-small']) {
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('scene sealed');
+    await game.wait(1500);
+    let inv = await game.inventory();
+    check(inv.levelCap === 6 && inv.nextGate === 'cave_warden', `${profileName}: 첫 관문은 동굴 수호자, 상한 Lv 6 (${inv.nextGate}, ${inv.levelCap})`);
+    check(inv.sealed > 0 && inv.clientSealed === inv.sealed, `${profileName}: 상한에서 얻은 경험치가 봉인되고 화면도 안다 (${inv.sealed}, ${inv.clientSealed})`);
+    check(inv.sealShown, `${profileName}: 화면이 상한에 닿은 것을 안다`);
+    const t = await game.texts();
+    const hud = (t.hud || []).join(' | ');
+    check(/Lv 6 \(봉인 \d+%\)/.test(hud), `${profileName}: 경험치 막대 글이 봉인 % (${(hud.match(/Lv[^|]*/) || [''])[0]})`);
+    check(/봉인됨: 동굴 수호자를 쓰러뜨리면 풀림/.test(hud), `${profileName}: 안내 칸에 풀리는 조건 (${(hud.match(/봉인됨[^|]*/) || [''])[0]})`);
+    await game.shot(`gates-sealed-${profileName}`, '동굴 수호자 전 상한 Lv 6: 경험치 막대가 봉인 %, 안내 칸에 풀리는 조건');
+    await game.send('scene unseal');
+    await game.wait(1500);
+    inv = await game.inventory();
+    check(inv.level === 7 && inv.sealed === 0, `${profileName}: 관문을 넘으면 봉인이 풀려 바로 오른다 (Lv ${inv.level}, 봉인 ${inv.sealed})`);
+    check(inv.levelCap === 15 && !inv.sealShown, `${profileName}: 다음 상한은 수정 여왕 Lv 15 (${inv.levelCap})`);
+    await game.shot(`gates-unsealed-${profileName}`, '봉인이 풀린 뒤 Lv 7');
+  }
+}
+
+const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

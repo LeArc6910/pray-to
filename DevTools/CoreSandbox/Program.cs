@@ -30,6 +30,7 @@ namespace CoreSandbox
     // dotnet run -- --supports [seconds]             every skill with each support crystal that fits it, against it bare (--gear, --rank)
     // dotnet run -- --economy                         coins an hour from each way of earning them, against what the shop asks
     // dotnet run -- --factory [minutes]               iron bars an hour from small factories, against digging by hand
+    // dotnet run -- --journey [minutes] [seed,seed,...] [--no-gates]   the guide's bot on to Morg: the level at each of the first four bosses
     // dotnet run -- --hour [minutes] [seed,seed,...] [map size, 512]  a new character's first hour by the guide (FirstHourBot), a table of numbers per seed
     // dotnet run -- --hits [band|all]               what one hit of every monster, elite and boss attack takes off a character
     //                                                 of its band: no gear, the band below's gear, the band's (Docs/Difficulty.md)
@@ -247,6 +248,12 @@ namespace CoreSandbox
                     break;
                 case "--factory":
                     FactorySim.Run(data, LoadMonsters(), LoadTiles(data), LoadNpcs(data), Number(1, 30));
+                    break;
+                // --journey [minutes] [seeds] (Docs/LevelCurve.md XP1): the level at each of the first four bosses (JourneySim).
+                case "--journey":
+                    JourneySim.Run(LoadSheets(data), args.Length > 1 && !args[1].StartsWith("--") ? int.Parse(args[1]) : 300,
+                        args.Length > 2 && !args[2].StartsWith("--") ? args[2] : "1,2,3", WorldGenerator.GameSize,
+                        generator > 0 ? generator : WorldGenerator.NewWorldVersion, gates: !args.Contains("--no-gates"));
                     break;
                 case "--hour":
                     HourSim.Run(LoadSheets(data), Number(1, 60), args.Length > 2 ? args[2] : "1,2,3", args.Length > 3 ? int.Parse(args[3]) : WorldGenerator.GameSize,

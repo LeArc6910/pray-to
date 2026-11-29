@@ -54,7 +54,14 @@ namespace Game.Client
             Write(line, $"Lv {_client.Level}", Ink, align: TextAnchor.MiddleRight);
             float progress = Leveling.Progress(_client.Experience);
             var bar = Room(16);
-            UiSkin.Bar(bar, progress, $"{(int)(progress * 100)}%", textSize: 12, experience: true);
+            if (_client.AtLevelCap)
+            {
+                // At the cap (Docs/LevelCurve.md XP2): the sealed experience and the boss that lets it in.
+                UiSkin.Bar(bar, _client.SealedProgress, $"봉인 {(int)(_client.SealedProgress * 100)}%", textSize: 12, experience: true);
+                Ui.Wrap(LevelGates.SealText(_client.NextGateName) + $" · 상한 Lv {_client.LevelCap}", GUI.skin.label, 99999);
+                Write(Room(32), LevelGates.SealText(_client.NextGateName), UiSkin.Muted, wrap: true);
+            }
+            else UiSkin.Bar(bar, progress, $"{(int)(progress * 100)}%", textSize: 12, experience: true);
             // The old first line, for anyone reading it whole.
             Ui.Wrap($"{_client.Name} · Lv {_client.Level} ({(int)(progress * 100)}%) · " +
                 (_client.Classes.Count == 0 ? "클래스 없음" : string.Join(" + ", _client.Classes.Select(c => c.Name))), GUI.skin.label, 99999);
