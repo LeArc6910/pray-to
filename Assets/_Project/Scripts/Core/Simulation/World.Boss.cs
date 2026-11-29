@@ -612,6 +612,10 @@ namespace Game.Core
                 }
             }
             Conduct(boss, laidFirst);
+            // A flood's bolts and the water they run through are one blow (finisher review 3: wide enough to overlap).
+            if (attack.Flood > 0 && laidFirst < _hazards.Count)
+                for (int i = laidFirst; i < _hazards.Count; i++)
+                    if (_hazards[i].Source == boss.Id && _hazards[i].Damage > 0) _hazards[i].Group = _hazards[laidFirst].Id;
         }
 
         // ---- R1b (2026-11-28, Docs/BossRedesign.md 8): the late blow, the noto counter and the colours. ----

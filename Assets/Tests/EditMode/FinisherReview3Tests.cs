@@ -105,7 +105,7 @@ namespace Game.Core.Tests
             var bolts = world.Hazards.Where(h => h.Source == boss.Id && h.Damage == brand.Damage
                 && puddles.Any(p => Vec2.Distance(p.Position, h.Position) < 1e-3f)).ToList();
             Assert.AreEqual(World.FloodBolts, bolts.Count);
-            Assert.IsTrue(bolts.All(b => Math.Abs(b.Size - brand.Radius * World.FloodGrow) < 1e-4f), "wider in the water");
+            Assert.IsTrue(bolts.All(b => Math.Abs(b.Size - brand.Radius * World.FloodGrow) < 1e-4f), "as wide as the sheet says, in the water too");
             // Still the marks on the player besides.
             Assert.GreaterOrEqual(world.Hazards.Count(h => h.Source == boss.Id && h.Damage == brand.Damage), World.FloodBolts + brand.Count);
         }
@@ -303,6 +303,46 @@ namespace Game.Core.Tests
                 Assert.AreEqual("core_burst", boss.Attack.Id);
                 Assert.IsFalse(PlainLeft(world, boss), "used for a picture, it cleared them");
             }
+        }
+
+        // ---- 7. Wider puddles and a brand twice as wide still leave dry floor ----
+
+        [Test]
+        public void TheWiderFloodStillLeavesDryFloor()
+        {
+            var wraith = Bosses.Shipped.Find("crown_wraith");
+            Assert.AreEqual(World.PuddleRadius * 1.5f, World.PuddleRadiusOf(wraith), 1e-4f, "half again as wide");
+            Assert.AreEqual(World.PuddleRadius, World.PuddleRadiusOf(Bosses.Shipped.Find("tide_serpent")), 1e-4f, "the serpent's as before");
+            Assert.AreEqual(2.8f, wraith.Attacks.Single(a => a.Id == "storm_brand").Radius, 1e-4f, "twice as wide");
+            float sum = 0, least = 1;
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                var world = new World(Maps.Room(40), Spawn, Monsters.Shipped, (ulong)seed, new WorldConfig { EnemyTarget = 0 });
+                var boss = world.PlaceBoss(wraith, Home, 10);
+                var player = world.AddPlayer("a", null);
+                Walk(world, player, Home + new Vec2(0, -4));
+                world.Step();
+                ToPhase(world, boss, player, 3, 0.6f);
+                Assert.IsTrue(world.Props.Where(p => p.Kind == PropKind.Puddle).All(p => Math.Abs(p.Radius - World.PuddleRadiusOf(wraith)) < 1e-4f));
+                // The worst: twelve puddles down as it is named.
+                world.ForcePuddles(boss, World.MostPuddles);
+                Assert.IsTrue(world.ForceAttack(boss, "storm_brand"));
+                var marks = world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && !h.Lingers).ToList();
+                int total = 0, dry = 0;
+                for (float x = -9.5f; x <= 9.5f; x += 0.25f)
+                    for (float y = -9.5f; y <= 9.5f; y += 0.25f)
+                    {
+                        if (x * x + y * y > 9.6f * 9.6f) continue;
+                        total++;
+                        if (!marks.Any(h => h.Contains(Home + new Vec2(x, y), World.PlayerRadius))) dry++;
+                    }
+                Assert.AreEqual(World.MostPuddles, world.Props.Count(p => p.Kind == PropKind.Puddle), "twelve fit");
+                sum += dry / (float)total;
+                least = Math.Min(least, dry / (float)total);
+            }
+            TestContext.Progress.WriteLine($"dry floor: {sum / 10:P0} on average, {least:P0} at least");
+            Assert.Greater(sum / 10, 0.15f, "a sixth of the floor dry on average");
+            Assert.Greater(least, 0.08f, "never all of it struck");
         }
     }
 }

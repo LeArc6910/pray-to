@@ -28,11 +28,23 @@ namespace Game.Core
         // apart two may lie at least (of a puddle's width: below one they touch, so lightning runs between them).
         public const int MostPuddles = 12;
         public const float FloodLinger = 4;
-        const float FloodApart = 0.85f;
+        const float FloodApart = 0.6f;
         // Finisher review 2 (2026-11-29): a bolt of a flood that falls in a puddle, and every puddle it lights, bursts
         // this many times as wide; and lightning runs on between two puddles this many times as far as touching.
-        public const float FloodGrow = 1.5f;
+        // Finisher review 3 (2026-11-29): the brand's bolts are twice as wide in the sheet (2.8) and that is final, in
+        // water or not (FloodGrow 1); the puddles they light flash FloodFlash times as wide (1.5 → 1.2), the lightning
+        // runs on between puddles FloodReach times as far as touching, and a flooding boss's puddles are FloodPuddle
+        // times World.PuddleRadius. Measured so a fifth of the floor stays dry on average, an eighth at least
+        // (FinisherReview3Tests.TheWiderFloodStillLeavesDryFloor).
+        public const float FloodGrow = 1f;
+        public const float FloodFlash = 1.2f;
         public const float FloodReach = 1.5f;
+        public const float FloodPuddle = 1.5f;
+
+        // How wide the boss's puddles lie: wider for one whose lightning floods (the crown wraith's storm brand).
+        public static float PuddleRadiusOf(BossDefinition definition) =>
+            definition.Attacks.Any(a => Enumerable.Range(1, definition.PhaseCount).Any(p => a.InPhase(p) && a.ForPhase(p).Flood > 0))
+                ? PuddleRadius * FloodPuddle : PuddleRadius;
 
         // ---- Recall (Shigure's lotus flashes) ----
 
@@ -191,7 +203,7 @@ namespace Game.Core
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8200 + (ulong)boss.Id);
             long until = Tick + Ticks(AnnounceSeconds + attack.Telegraph + FloodLinger);
             int raised = 0;
-            for (int tries = 0; tries < attack.Flood * 8 && raised < attack.Flood; tries++)
+            for (int tries = 0; tries < attack.Flood * 30 && raised < attack.Flood; tries++)
                 if (Spill(boss, roll, until)) raised++;
         }
 
@@ -199,13 +211,14 @@ namespace Game.Core
         // the oldest dries first (finisher review 3). False if the spot rolled would not do.
         bool Spill(Boss boss, GameRandom roll, long until)
         {
-            float reach = Math.Max(0, FloorRadius(boss) - PuddleRadius) * MathF.Sqrt(roll.NextFloat());
+            float radius = PuddleRadiusOf(boss.Definition);
+            float reach = Math.Max(0, FloorRadius(boss) - radius) * MathF.Sqrt(roll.NextFloat());
             var spot = boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach;
-            if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + PuddleRadius
-                || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + PuddleRadius) * FloodApart)) return false;
+            if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + radius
+                || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + radius) * FloodApart)) return false;
             while (PropsOf(boss, PropKind.Puddle).Count() >= MostPuddles)
                 _props.Remove(PropsOf(boss, PropKind.Puddle).First());
-            _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Puddle, spot, PuddleRadius, 0, until));
+            _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Puddle, spot, radius, 0, until));
             return true;
         }
 
@@ -228,7 +241,7 @@ namespace Game.Core
             if (--boss.SeepTicks > 0) return;
             boss.SeepTicks = Ticks(attack.Seep);
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8400 + (ulong)boss.Id);
-            for (int tries = 0; tries < 12; tries++)
+            for (int tries = 0; tries < 30; tries++)
                 if (Spill(boss, roll, -1)) return;
         }
 
@@ -251,7 +264,7 @@ namespace Game.Core
         {
             if (boss.IsDead || boss.State == BossState.Dormant) return false;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8600 + (ulong)boss.Id);
-            for (int tries = 0, raised = 0; tries < count * 12 && raised < count; tries++)
+            for (int tries = 0, raised = 0; tries < count * 30 && raised < count; tries++)
                 if (Spill(boss, roll, -1)) raised++;
             return true;
         }

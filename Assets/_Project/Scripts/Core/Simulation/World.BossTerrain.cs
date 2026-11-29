@@ -225,7 +225,7 @@ namespace Game.Core
                 _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Pit, boss.Home, BigPitRadius, 0));
             for (int i = 0; i < kinds.Count; i++)
             {
-                float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : PropRadius(kinds[i]);
+                float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : kinds[i] == PropKind.Puddle ? PuddleRadiusOf(boss.Definition) : PropRadius(kinds[i]);
                 var at = kinds[i] == PropKind.Pit ? boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count) * reach
                     : Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count) * reach, radius);
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i])));

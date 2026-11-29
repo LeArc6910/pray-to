@@ -198,7 +198,7 @@ namespace Game.Core.Tests
             // Every puddle near a lit one (finisher review 2: World.FloodReach times touching) is lit too, and bursts
             // World.FloodGrow times as wide.
             var puddles = world.Props.Where(p => p.Kind == PropKind.Puddle).ToList();
-            bool Lit(BossProp p) => world.Hazards.Any(h => h.Damage > 0 && Vec2.Distance(h.Position, p.Position) < 1e-3f && h.Size == p.Radius * World.FloodGrow);
+            bool Lit(BossProp p) => world.Hazards.Any(h => h.Damage > 0 && Vec2.Distance(h.Position, p.Position) < 1e-3f && h.Size == p.Radius * World.FloodFlash);
             foreach (var lit in puddles.Where(Lit))
                 foreach (var next in puddles.Where(q => q != lit && Vec2.Distance(q.Position, lit.Position) <= (q.Radius + lit.Radius) * World.FloodReach))
                     Assert.IsTrue(Lit(next), "the lightning runs on");

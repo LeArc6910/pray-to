@@ -130,7 +130,7 @@ namespace Game.Client
                 if (attack == null) continue;
                 if (attack.Shape == AttackShape.Rewind) echoes++;
                 // A whole puddle marked: its flash when it lands.
-                if (hazard.Harmful && puddles.Any(p => Vec2.Distance(p.Position, hazard.Position) < 0.05f && Mathf.Abs(p.Radius - hazard.Size) < 0.05f))
+                if (hazard.Harmful && puddles.Any(p => Vec2.Distance(p.Position, hazard.Position) < 0.05f && hazard.Size >= p.Radius - 0.05f))
                     _flashesComing[hazard.Id] = hazard.Position;
                 if (attack.Shape != AttackShape.Hands) continue;
                 seen.Add(hazard.Id);
