@@ -83,7 +83,7 @@ namespace Game.Core
             if (PropsOf(boss, PropKind.Pillar).Any()) return;
             float turn = (boss.Position - boss.Home).LengthSquared > 1e-4f ? (boss.Position - boss.Home).Angle + MathF.PI / 2 : 0;
             for (int i = 0; i < 2; i++)
-                RaisePillar(boss, boss.Home + Vec2.FromAngle(turn + i * MathF.PI) * (FloorRadius(boss) * 0.6f), attack.Telegraph + 6);
+                RaisePillar(boss, boss.Arena.Out(Vec2.FromAngle(turn + i * MathF.PI), FloorRadius(boss) * 0.6f), attack.Telegraph + 6);
         }
 
         // Whether a spot is in a pillar's shadow from a blast at from: inside the fan that opens from the pillar's middle
@@ -228,7 +228,7 @@ namespace Game.Core
             if (first) boss.OrbitAngle = fromHome.LengthSquared > 1e-4f ? fromHome.Angle + attack.Spread * MathF.PI / 180f : 0;
             else boss.OrbitAngle += attack.Spread * MathF.PI / 180f;
             float reach = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius - 0.3f);
-            boss.LandAt = LandingFor(boss, boss.Home + Vec2.FromAngle(boss.OrbitAngle) * reach);
+            boss.LandAt = LandingFor(boss, boss.Arena.Out(Vec2.FromAngle(boss.OrbitAngle), reach));
         }
 
         // Out of the wall: it turns to the nearest and throws its rocks fanned at them.

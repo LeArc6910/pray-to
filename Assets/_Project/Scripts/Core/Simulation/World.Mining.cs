@@ -174,7 +174,7 @@ namespace Game.Core
             if (Map.IsEdge(x, y) || !TileMap.IsGround(under) || under == material.Places || CropAt(x, y) != null) return false;
             if ((!paving && _players.Any(p => !p.IsDead && Touches(p.Position, PlayerRadius, x, y)))
                 || _enemies.Any(e => !e.IsDead && Touches(e.Position, e.Definition.Radius, x, y))
-                || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, x, y) || Vec2.Distance(TileMap.Center(x, y), b.Home) <= b.ArenaRadius + 1))
+                || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, x, y) || b.Arena.Holds(TileMap.Center(x, y), 1)))
             {
                 return false;
             }
@@ -211,7 +211,7 @@ namespace Game.Core
                 if (!Map.InBounds(tx, ty) || Map.IsEdge(tx, ty) || !TileMap.IsGround(Map[tx, ty]) || CropAt(tx, ty) != null) return false;
                 if (_players.Any(p => !p.IsDead && Touches(p.Position, PlayerRadius, tx, ty))
                     || _enemies.Any(e => !e.IsDead && Touches(e.Position, e.Definition.Radius, tx, ty))
-                    || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, tx, ty) || Vec2.Distance(TileMap.Center(tx, ty), b.Home) <= b.ArenaRadius + 1))
+                    || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, tx, ty) || b.Arena.Holds(TileMap.Center(tx, ty), 1)))
                     return false;
             }
             player.Inventory.TakeMaterial(material);

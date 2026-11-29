@@ -301,9 +301,9 @@ namespace Game.Core
         bool Quiet(Vec2 at)
         {
             foreach (var boss in _bosses)
-                if (Vec2.Distance(at, boss.Home) <= boss.ArenaRadius + ArenaQuiet) return true;
+                if (boss.Arena.Holds(at, ArenaQuiet)) return true;
             foreach (var respawn in _bossRespawns)
-                if (Vec2.Distance(at, respawn.Home) <= respawn.ArenaRadius + ArenaQuiet) return true;
+                if (respawn.Arena.Holds(at, ArenaQuiet)) return true;
             foreach (var place in Places)
                 if (Vec2.Distance(at, place.Center) <= place.Radius + PlaceQuiet) return true;
             foreach (var camp in _camps)

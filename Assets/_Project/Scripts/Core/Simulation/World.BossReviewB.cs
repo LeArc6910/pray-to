@@ -67,7 +67,7 @@ namespace Game.Core
                 for (int run = 0; run < runs; run++)
                 {
                     float turn = run == 0 ? 0 : (run % 2 == 1 ? 1 : -1) * RimTurn * ((run + 1) / 2) * MathF.PI / 180f;
-                    var from = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(way.Angle + MathF.PI + turn) * reach, boss.Definition.Radius);
+                    var from = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(way.Angle + MathF.PI + turn), reach), boss.Definition.Radius);
                     var line = target.Position - from;
                     var side = line.LengthSquared > 1e-6f ? new Vec2(-line.Normalized.Y, line.Normalized.X) : new Vec2(0, 1);
                     var through = target.Position + side * ((roll.NextFloat() * 2 - 1) * RecallScatter);
@@ -135,7 +135,7 @@ namespace Game.Core
             for (int tries = 0; tries < 12; tries++)
             {
                 float reach = floor * (0.3f + 0.5f * roll.NextFloat());
-                var spot = LandingFor(boss, boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach);
+                var spot = LandingFor(boss, boss.Arena.Out(Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI), reach));
                 if (Vec2.Distance(spot, boss.Position) < HeraldRoom + radius || fighters.Any(p => Vec2.Distance(p.Position, spot) < HeraldRoom)
                     || _props.Any(p => p.Owner == boss.Id && Vec2.Distance(p.Position, spot) < p.Radius + radius)) continue;
                 _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, radius, Math.Max(1, boss.MaxHealth * HeraldShare)) { Herald = true });
@@ -153,7 +153,7 @@ namespace Game.Core
             float reach = FloorRadius(boss) * CloneReach;
             for (int i = 0; i < Math.Clamp(count, 0, MostHeralds); i++)
             {
-                var spot = LandingFor(boss, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / Math.Max(1, count)) * reach);
+                var spot = LandingFor(boss, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / Math.Max(1, count)), reach));
                 _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, boss.Definition.Radius, Math.Max(1, boss.MaxHealth * HeraldShare)) { Herald = true });
             }
             boss.HeraldTicks = Ticks(HeraldEvery);
@@ -213,7 +213,7 @@ namespace Game.Core
         {
             float radius = PuddleRadiusOf(boss.Definition);
             float reach = Math.Max(0, FloorRadius(boss) - radius) * MathF.Sqrt(roll.NextFloat());
-            var spot = boss.Home + Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI) * reach;
+            var spot = boss.Arena.Out(Vec2.FromAngle(roll.NextFloat() * 2 * MathF.PI), reach);
             if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + radius
                 || PropsOf(boss, PropKind.Puddle).Any(p => Vec2.Distance(p.Position, spot) < (p.Radius + radius) * FloodApart)) return false;
             while (PropsOf(boss, PropKind.Puddle).Count() >= MostPuddles)

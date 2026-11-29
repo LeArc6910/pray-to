@@ -184,7 +184,7 @@ namespace Game.Core
             }
             foreach (var boss in _world.Bosses)
             {
-                if (!_player.IsDead && Vec2.Distance(_player.Position, boss.Home) <= boss.ArenaRadius + 2) Mark(Arena + boss.Definition.Id);
+                if (!_player.IsDead && boss.Arena.Holds(_player.Position, 2)) Mark(Arena + boss.Definition.Id);
                 if (Moments.ContainsKey(Arena + boss.Definition.Id) && _world.Hazards.Any(h => h.Source == boss.Id)) Mark(Warning + boss.Definition.Id);
             }
         }

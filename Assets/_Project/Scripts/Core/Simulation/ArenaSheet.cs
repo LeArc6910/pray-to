@@ -53,6 +53,24 @@ namespace Game.Core
 
     // The motion a boss comes in with (arenas.csv entrance). Common is the same for every boss that has no motion of
     // its own: the view turns to it, its name is shown, it stirs. The rest are a boss's own (the view's art).
+    // What wakes a boss (Docs/BossArenas.md 3절, arenas.csv wake). Near is the old way: anyone a tile inside the room.
+    public enum BossWake : byte
+    {
+        Near,
+        // Over the threshold: a line across the way in, not the middle (①).
+        Threshold,
+        // Going round its grounds until it sees someone (②).
+        Roam,
+        // An offering at the altar; the first time, lamps lit (③).
+        Summon,
+        // Something done in the room: eggs broken, a guard felled, veins mined (④).
+        Trigger,
+        // Passing the room's very middle, and the way behind falls in (⑤).
+        Ambush,
+        // Only at dawn by the game's clock (Docs/EndgameBosses.md N10).
+        Dawn,
+    }
+
     public enum BossEntrance : byte
     {
         Common,
@@ -92,8 +110,10 @@ namespace Game.Core
     public sealed class ArenaDefinition
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
-            string say = "", string fall = "")
+            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near)
         {
+            Shape = shape;
+            Wake = wake;
             Boss = boss;
             Kind = kind;
             Appearance = appearance;
@@ -118,6 +138,10 @@ namespace Game.Core
         // 2026-11-30, Docs/Scenario.md): empty for a boss that does not speak (a beast).
         public string Say { get; }
         public string Fall { get; }
+        // The ground's form in worlds made since the arenas took shapes (WorldGenerator.ArenaShapeVersion); Round
+        // before them and when the column is empty.
+        public ArenaForm Shape { get; }
+        public BossWake Wake { get; }
     }
 
     public sealed class ArenaData
@@ -198,7 +222,9 @@ namespace Game.Core
                                 again,
                                 row["title"],
                                 say,
-                                fall));
+                                fall,
+                                row["shape"].Length == 0 ? ArenaForm.Round : SheetValues.ParseEnum<ArenaForm>(row["shape"], "shape"),
+                                row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake")));
                         }
                         catch (FormatException e)
                         {

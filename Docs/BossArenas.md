@@ -128,6 +128,17 @@
 5. **추적 보스(모르그 밤 원정)**: (가) 이번에는 빼고 나중에 **← 추천** (나) A6로 넣기
 6. **순서**: (가) R4 끝난 뒤 A1부터 **← 추천** (나) 지금 바로 A1(재설계 세션과 같은 파일을 고쳐 충돌 위험)
 
+## 8. 진행
+
+### A1 틀 (2026-11-29)
+
+- **모양**: `Core/World/ArenaShape.cs`. 보스마다 `Boss.Arena`(모양)가 붙고 `Home`은 `Arena.Middle`, `ArenaRadius`는 `Arena.Span`이다. 모양이 답하는 것: `Holds(자리, 여유)`(땅 위인가, 여유만큼 넓히거나 음수면 좁혀), `Keep(자리, 안쪽)`(땅 안쪽으로 묶기), `Reach(방향)`, `Out(방향, 거리)`(원에 맞춘 자리를 모양에 맞게 늘이기), `Beyond(방향, 여유)`, `Box`. 둥근 방(`Round`)은 옛 반지름 계산과 똑같고, 다른 모양은 모두 **칸 마스크**(`ArenaShape.Mask`) 하나로 된다. 새 모양(엔드게임 `Dial`·`Split`도)은 `ArenaForm`에 이름을 더하고 생성기에서 칸만 깎으면 싸움 쪽은 고칠 것이 없다
+- **바꾼 곳**(문서를 쓴 뒤 바뀐 코드에 맞춤): 깨기·싸우는 사람·체력 보정·본 적 있음(`World.Boss`), 이동과 착지·바위 비·분신·소품 자리(R2 가장자리 `FloorRadius`를 뺀 `KeepOnFloor`), 패턴이 원 둘레에 놓는 자리 열일곱 곳(`Arena.Out`: R4 분신·막간·전령, F1~F3 필살기 착지, 기둥·수정·구덩이), 보스 둘레 밀어내기(`BossGround`), 습격(`Director`), 농사·채집·기계·채굴 금지, 봇. 축을 따라 미는 벽·파도(`BossForces` 대열, `BossOrder` 띠)는 가운데와 `Span`을 그대로 쓴다(긴 모양에서는 A2에서 축을 모양의 긴 쪽으로 맞춘다)
+- **시트**: `arenas.csv`에 `shape`·`wake` 열(비우면 `Round`·`Near`). 시트에는 아직 적지 않았다(A2·A3에서). `BossWake`에 엔드게임의 `Dawn`을 미리 둔다
+- **생성기**: `GeneratedWorld.ArenaShapes`(아레나마다 모양), `ShapeOf(가운데)`. 이번에는 모두 둥근 방. 호스트가 보스를 놓을 때 모양을 넘긴다
+- **같음 확인**: 지도 해시(시드 1~4)가 바꾸기 전과 같다. 봇 보스전 세 줄(`--boss 300 42 --players 2`, 개미귀신 `--build`, 망령 24레벨)의 출력이 글자까지 같다. 시험 1450 통과(새 `ArenaShapeTests` 여섯: 둥근 방 = 옛 계산, 마스크의 땅·여유·묶기·늘이기, 긴 방에서 보스가 칸 밖으로 안 나감, 시트 열, 월드의 모양이 보스에게 감)
+- **기획과 다른 점**: 장소 거리 검사·습격 금지는 "상자"가 아니라 모양의 `Holds(여유)`로 했다(상자보다 모양에 맞고, 둥근 방은 그대로). 생성기의 아레나 사이 거리 검사(아직 반지름 10)는 A2에서 모양마다 바꾼다
+
 ## 출처
 
 - 코어키퍼 보스·소환 우상: [Core Keeper Wiki: Bosses](https://core-keeper.fandom.com/wiki/Bosses), [우상과 고름](https://www.bisecthosting.com/blog/core-keeper-mysterious-idol-how-to-get-use-ghorm-the-devourer), [보스 다시 부르기](https://scalacube.com/blog/core-keeper/core-keeper-how-to-respawn-bosses)

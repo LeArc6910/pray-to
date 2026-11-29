@@ -58,7 +58,7 @@ namespace Game.Core
             float reach = FloorRadius(boss) * CloneReach;
             boss.CloneSpots.Clear();
             for (int i = 0; i <= count; i++)
-                boss.CloneSpots.Add(LandingFor(boss, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / (count + 1)) * reach));
+                boss.CloneSpots.Add(LandingFor(boss, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / (count + 1)), reach)));
             boss.CloneSelf = (int)(roll.NextUInt() % (uint)(count + 1));
             foreach (var spot in boss.CloneSpots)
                 AddHazard(boss, cause, HazardShape.Circle, spot, boss.Facing, boss.Definition.Radius, 0, 0, resolve);
@@ -86,12 +86,9 @@ namespace Game.Core
             var step = boss.Position - boss.LastPosition;
             boss.LastPosition = boss.Position;
             if (step.LengthSquared < 1e-8f || step.LengthSquared > 0.25f) return;
-            float limit = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius);
             foreach (var clone in PropsOf(boss, PropKind.Clone))
             {
-                var at = clone.Position + step;
-                var fromHome = at - boss.Home;
-                if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
+                var at = KeepOnFloor(boss, clone.Position + step, boss.Definition.Radius);
                 clone.Position = Collision.Resolve(Map, at, clone.Radius);
             }
         }
@@ -352,7 +349,7 @@ namespace Game.Core
                 for (int tries = 0; tries < 3; tries++)
                 {
                     float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
-                    var spot = PropSpot(boss, PropKind.Crystal, boss.Home + Vec2.FromAngle(angle) * reach);
+                    var spot = PropSpot(boss, PropKind.Crystal, boss.Arena.Out(Vec2.FromAngle(angle), reach));
                     if (spot is not Vec2 at || spots.Any(o => Vec2.Distance(o, at) < 2 * radius)) continue;
                     spots.Add(at);
                     AddHazard(boss, Cause(boss, attack), HazardShape.Circle, at, boss.Facing, CageBurst, 0,
@@ -376,7 +373,7 @@ namespace Game.Core
             float turn = run == 0 ? 0 : (run % 2 == 1 ? 1 : -1) * RimTurn * MathF.PI / 180f;
             var out_ = Vec2.FromAngle(way.Angle + MathF.PI + turn);
             float reach = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius - 0.2f);
-            var spot = Collision.Resolve(Map, boss.Home + out_ * reach, boss.Definition.Radius);
+            var spot = Collision.Resolve(Map, boss.Arena.Out(out_, reach), boss.Definition.Radius);
             if (Vec2.Distance(spot, target.Position) < boss.Definition.Radius + PlayerRadius + 1) return;
             boss.Position = spot;
             boss.LastPosition = spot;

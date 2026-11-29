@@ -69,7 +69,7 @@ namespace CoreSandbox
                 {
                     Drive(world, bot.Player, toArena, arena, reactionTicks, dodge);
                     var boss = world.Bosses.FirstOrDefault();
-                    bool fighting = boss != null && Vec2.Distance(bot.Player.Position, boss.Home) <= boss.ArenaRadius + 2;
+                    bool fighting = boss != null && boss.Arena.Holds(bot.Player.Position, 2);
                     bot.Skills.Use(world, boss?.Position ?? arena, fighting);
                 }
                 world.Step();

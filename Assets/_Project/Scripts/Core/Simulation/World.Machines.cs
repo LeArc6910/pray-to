@@ -650,7 +650,7 @@ namespace Game.Core
             foreach (var (x, y) in HarvesterTiles(harvester))
             {
                 if (Map.IsEdge(x, y) || !TileMap.IsSoil(Map[x, y]) || CropAt(x, y) != null) continue;
-                if (_bosses.Any(b => Vec2.Distance(TileMap.Center(x, y), b.Home) <= b.ArenaRadius + 1)) continue;
+                if (_bosses.Any(b => b.Arena.Holds(TileMap.Center(x, y), 1))) continue;
                 var crop = Tiles.Crops.FirstOrDefault(c => harvester.Input.ContainsKey(c.Seed) && c.GrowsIn(FarmBiomeAt(x, y)));
                 if (crop == null) continue;
                 Add(harvester.Input, crop.Seed, -1);

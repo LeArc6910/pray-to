@@ -41,6 +41,7 @@ namespace Game.Core
                 kinds.Add(kind);
             }
             world.ArenaKinds = kinds;
+            world.ArenaShapes = world.Arenas.Select(a => ArenaShape.Round(a, ArenaRadius)).ToList();
             for (int i = 0; i < kinds.Count; i++)
             {
                 if (kinds[i] == ArenaKind.Plain) continue;

@@ -472,7 +472,7 @@ namespace Game.Core
             {
                 int nx = x + dx, ny = y + dy;
                 if (!TileMap.IsGround(_world.Map[nx, ny]) || _world.Map.IsEdge(nx, ny)) continue;
-                if (_world.Bosses.Any(b => Vec2.Distance(TileMap.Center(nx, ny), b.Home) <= b.ArenaRadius + 1)) continue;
+                if (_world.Bosses.Any(b => b.Arena.Holds(TileMap.Center(nx, ny), 1))) continue;
                 if (BotNav.Ways.Count(w => nav.Walkable(nx + w.X, ny + w.Y)) >= 3) return true;
             }
             return false;
@@ -575,7 +575,7 @@ namespace Game.Core
         bool Plantable(CropDefinition crop, int x, int y) =>
             !_world.Map.IsEdge(x, y) && TileMap.IsFarmland(_world.Map[x, y]) && _world.CropAt(x, y) == null
             && crop.GrowsIn(_world.FarmBiomeAt(x, y))
-            && !_world.Bosses.Any(b => Vec2.Distance(TileMap.Center(x, y), b.Home) <= b.ArenaRadius + 1);
+            && !_world.Bosses.Any(b => b.Arena.Holds(TileMap.Center(x, y), 1));
 
         void Till(Goal goal)
         {

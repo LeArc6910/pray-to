@@ -2485,3 +2485,9 @@ DevTools/Local/setup.sh --commit
 - [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/FinisherReview3Tests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `FinisherReview3Tests` 13개 통과
 - [ ] **EditMode·PlayMode 전체**: 왜 보스 규칙(필살기가 앞 일반 공격 표시를 기다림, 웅덩이·균열 띠)이 바뀌어 PlayMode 보스 장면 사진이 달라질 수 있다. 명령 위와 같음. 기대 결과 EditMode 모두 통과, PlayMode 실패가 있으면 Console 로그를 결과 보고에 붙인다(클라우드가 고친다)
 - [ ] (사람) 왕관의 망령 3페이즈 번개 낙인을 직접 피해 보기: 웅덩이 2.1칸·낙인 2.8칸에서 마른 땅을 찾을 수 있는지, 너무 어려운지 느낌 적기. 용암 거인 균열을 7칸 안에서 피하는 손맛, 발두인 심판 9칸을 끝까지 달리거나 구르기로 넘기는 느낌
+
+### 2026-11-29 보스 아레나 A1(모양 틀) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1450 통과, Unity·WebGL 컴파일 오류 0, 지도 해시·봇 보스전 출력이 바꾸기 전과 같음(`Docs/BossArenas.md` 8절). 동작이 같아 화면은 달라지지 않는다. 관련 커밋: "Give every boss arena a ground shape".
+
+- [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/World/ArenaShape.cs.meta`, `Assets/Tests/EditMode/ArenaShapeTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta` 둘이 커밋되고 EditMode `ArenaShapeTests` 6개 통과, PlayMode 실패 수가 앞 보고보다 늘지 않음(늘면 Console 로그를 붙인다)

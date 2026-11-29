@@ -808,13 +808,12 @@ namespace Game.Core
 
     public sealed class Boss
     {
-        internal Boss(int id, BossDefinition definition, Vec2 home, float arenaRadius)
+        internal Boss(int id, BossDefinition definition, ArenaShape arena)
         {
             Id = id;
             Definition = definition;
-            Home = home;
-            ArenaRadius = arenaRadius;
-            Position = home;
+            Arena = arena;
+            Position = arena.Middle;
             Health = definition.Health;
             MaxHealth = definition.Health;
         }
@@ -823,8 +822,10 @@ namespace Game.Core
 
         public int Id { get; }
         public BossDefinition Definition { get; }
-        public Vec2 Home { get; }
-        public float ArenaRadius { get; }
+        // The ground it fights on (A1, Docs/BossArenas.md 4절): Home is its middle, ArenaRadius how far it reaches.
+        public ArenaShape Arena { get; }
+        public Vec2 Home => Arena.Middle;
+        public float ArenaRadius => Arena.Span;
         public Vec2 Position { get; internal set; }
         public Vec2 Facing { get; internal set; } = new Vec2(0, -1);
         public float Health { get; internal set; }

@@ -15,7 +15,7 @@ namespace Game.Core
         public const float BossGroundMargin = 6;
 
         public bool InBossGround(Vec2 position) => _bosses.Any(b => !b.IsDead && !Map.InPocket(b.Home)
-            && Vec2.Distance(position, b.Home) <= b.ArenaRadius + BossGroundMargin);
+            && b.Arena.Holds(position, BossGroundMargin));
 
         // Where no field monster comes into being: the safe places and the bosses' ground.
         public bool NoFieldSpawn(Vec2 position) => InSafePlace(position) || InBossGround(position);
@@ -26,12 +26,11 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || Map.InPocket(boss.Home)) continue;
-                float edge = boss.ArenaRadius + BossGroundMargin + enemy.Definition.Radius;
+                float margin = BossGroundMargin + enemy.Definition.Radius;
+                if (!boss.Arena.Holds(enemy.Position, margin)) continue;
                 var away = enemy.Position - boss.Home;
-                float distance = away.Length;
-                if (distance >= edge) continue;
-                float angle = distance > 1e-3f ? away.Angle : -MathF.PI / 2;
-                var spot = OffGround(boss, angle, edge, enemy.Definition.Radius);
+                float angle = away.Length > 1e-3f ? away.Angle : -MathF.PI / 2;
+                var spot = OffGround(boss, angle, margin, enemy.Definition.Radius);
                 // An arena walled round by rock: no open floor outside near it, so it goes (seen in the web check, 2026-11-28).
                 if (spot == null) { _offGround.Add(enemy); return; }
                 enemy.Position = spot.Value;
@@ -50,14 +49,14 @@ namespace Game.Core
 
         // The open floor just outside a boss's ground, nearest the way it was pushed: straight out first, then turning
         // either way, a little further each round. The resolved spot must still be outside (a wall can push it back in).
-        Vec2? OffGround(Boss boss, float angle, float edge, float radius)
+        Vec2? OffGround(Boss boss, float angle, float margin, float radius)
         {
             for (float further = 0; further <= 6; further += 2)
                 for (int turn = 0; turn <= 12; turn++)
                 {
                     float a = angle + (turn % 2 == 0 ? 1 : -1) * (turn + 1) / 2 * MathF.PI / 12;
-                    var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(a) * (edge + further), radius, monster: true);
-                    if (Vec2.Distance(at, boss.Home) >= edge - 0.01f && !Collision.Overlaps(Map, at, radius, monster: true)) return at;
+                    var at = Collision.Resolve(Map, boss.Arena.Beyond(Vec2.FromAngle(a), margin + further), radius, monster: true);
+                    if (!boss.Arena.Holds(at, margin - 0.01f) && !Collision.Overlaps(Map, at, radius, monster: true)) return at;
                 }
             return null;
         }
