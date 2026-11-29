@@ -927,6 +927,11 @@ namespace Game.Core
         // The gap a follow-up lands after the first (follow column): past a roll's unhurt ticks with the host's slack
         // (World.DodgeSeconds + World.RollSlackTicks), and short of its cooldown (World.RollCooldownSeconds).
         public const float LeastFollowDelay = 0.3f;
+        // The strongest pull a roll still gets out of (two rolls in a row from its middle: World.RollDistance each,
+        // dragged back between them for the roll's cooldown).
+        public const float MostRollPull = 8;
+        // How long a web that stays until it bursts (pool web:burst) lies: past any fight.
+        public const float BurstWebSeconds = 3600;
         public const float MostFollowDelay = 0.8f;
 
         // Each shape needs its own columns filled in; the rest may stay blank.
@@ -1045,8 +1050,11 @@ namespace Game.Core
             // A cone pushes out from the boss within its radius (R4b, the void lord's gravity turned over).
             if (attack.Pull < 0 && !(attack.Shape == AttackShape.Ring || attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Cone && attack.Radius > 0))
                 throw new FormatException("pull이 0보다 작으면(밀어냄) ring·circle, radius가 있는 cone에만 씁니다.");
-            if (Math.Abs(attack.Pull) >= PlayerStats.BaseMoveSpeed * 0.8f || Math.Abs(attack.PullThen) >= PlayerStats.BaseMoveSpeed * 0.8f)
-                throw new FormatException($"pull은 걸음({PlayerStats.BaseMoveSpeed})의 80%보다 느려야 거슬러 걸을 수 있습니다.");
+            // 2026-11-29 (finisher review 2): a circle's plain pull may be stronger than a walk, at least a walk and at most
+            // MostRollPull: walking out of it is in vain, rolling cuts through it (World.RollsThrough).
+            bool rollsOut = attack.Shape == AttackShape.Circle && attack.PullThen == 0 && attack.Pull >= PlayerStats.BaseMoveSpeed && attack.Pull <= MostRollPull;
+            if (!rollsOut && (Math.Abs(attack.Pull) >= PlayerStats.BaseMoveSpeed * 0.8f || Math.Abs(attack.PullThen) >= PlayerStats.BaseMoveSpeed * 0.8f))
+                throw new FormatException($"pull은 걸음({PlayerStats.BaseMoveSpeed})의 80%보다 느려야 거슬러 걸을 수 있습니다(circle 끌기만 걸음~{MostRollPull}: 구르기로 빠져나옴).");
             if (attack.PullThen != 0 && (attack.Pull == 0 || MathF.Sign(attack.PullThen) == MathF.Sign(attack.Pull)))
                 throw new FormatException("pull의 a>b는 끌기와 밀기를 바꿉니다(부호가 달라야 합니다, 3>-3.6).");
             // F3: a burrow may come up in the middle too (the tide serpent's roar from the deep).
@@ -1103,8 +1111,11 @@ namespace Game.Core
                 _ => throw new FormatException($"pool은 비우거나 web, venom, lava, water, crack, rock, pillar, pit, crystal, cage, banner 가운데 하나와 초입니다('{cell}')."),
             };
             if (parts.Length != 2 && parts.Length != 3) throw new FormatException($"pool은 lava:6처럼, 늦게 깔면 lava:5:2(2페이즈부터)처럼 적습니다('{cell}').");
-            float seconds = SheetValues.ParseDecimal(parts[1], "pool");
-            if (seconds <= 0 || seconds > 30) throw new FormatException("pool의 시간은 0보다 크고 30초 이하여야 합니다.");
+            // web:burst (finisher review 2, the silk mother's drops): the web stays until a pluck bursts it.
+            bool untilBurst = parts.Length >= 2 && parts[1] == "burst";
+            if (untilBurst && kind != PoolKind.Web) throw new FormatException("pool의 burst(터질 때까지)는 web에만 씁니다.");
+            float seconds = untilBurst ? BurstWebSeconds : SheetValues.ParseDecimal(parts[1], "pool");
+            if (!untilBurst && (seconds <= 0 || seconds > 30)) throw new FormatException("pool의 시간은 0보다 크고 30초 이하여야 합니다.");
             int from = parts.Length == 3 ? SheetValues.ParseNumber(parts[2], "pool") : 1;
             if (from < 1 || from > 3) throw new FormatException("pool의 페이즈는 1~3입니다.");
             bool circles = shape == AttackShape.Circle || shape == AttackShape.Trail || shape == AttackShape.Burrow || shape == AttackShape.Leap;

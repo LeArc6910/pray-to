@@ -323,6 +323,8 @@ namespace Game.Core
                 if (Collision.Overlaps(Map, at, kind.Radius, monster: true)) continue;
                 var minion = SpawnEnemy(kind, at);
                 ToughenForZone(minion, zone);
+                // Called in the fight: it gives nothing when it falls (World.DropFrom, 2026-11-29).
+                minion.Called = true;
                 minion.PackId = leader.PackId;
                 minion.PackSlot = -1;
                 minion.Home = pack?.Home ?? leader.Position;

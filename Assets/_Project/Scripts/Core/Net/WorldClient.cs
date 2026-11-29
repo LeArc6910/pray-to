@@ -1471,7 +1471,9 @@ namespace Game.Core
                     foreach (var hazard in latest.Hazards)
                     {
                         if (hazard.Shape == HazardShape.Pull && HostTick <= latest.Tick + hazard.TicksLeft)
-                            Position = World.PullStep(Map, Position, hazard.Position, hazard.Size, hazard.Width, _myDoors);
+                        {
+                            if (!World.RollsThrough(hazard.Width, Rolling)) Position = World.PullStep(Map, Position, hazard.Position, hazard.Size, hazard.Width, _myDoors);
+                        }
                         // R3: a push out of a middle, a sand pit's drag, a thread stretched too far (whichever end is
                         // this player's: told by where the host last had them).
                         else if (hazard.Shape == HazardShape.Push && HostTick <= latest.Tick + hazard.TicksLeft)

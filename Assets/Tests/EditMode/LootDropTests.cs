@@ -26,6 +26,32 @@ namespace Game.Core.Tests
             for (int i = 0; i < World.Ticks(0.5f); i++) world.Step();
         }
 
+        // What a boss, an elite or a summoner calls gives no items, runes, coins or experience, so a caller left alive is not a farm (2026-11-29).
+        [Test]
+        public void SummonsDropNothing()
+        {
+            var pinata = Pinata.Find("pinata");
+            var world = Room(monsters: Pinata);
+            var player = world.AddPlayer("a", null);
+            for (int i = 0; i < 20; i++)
+            {
+                var called = world.SpawnEnemy(pinata, player.Position + new Vec2(1.2f, 0));
+                // A boss's summon, then an elite's or a summoner's call (2026-11-29: "정예 졸개도 보상 없게").
+                if (i % 2 == 0) called.FromBoss = true;
+                else called.Called = true;
+                world.Hurt(called, player, 1000);
+                world.Step();
+            }
+            Assert.AreEqual(0, world.GroundLoot.Count, "no items, runes or coins");
+            Assert.AreEqual(0, player.Experience, "no experience");
+
+            var wild = world.SpawnEnemy(pinata, player.Position + new Vec2(1.2f, 0));
+            world.Hurt(wild, player, 1000);
+            world.Step();
+            Assert.Greater(world.GroundLoot.Count, 0, "the same monster from the field still drops");
+            Assert.Greater(player.Experience, 0);
+        }
+
         [Test]
         public void ShippedSheetsGiveSlimesAndTheBossSomethingToDrop()
         {

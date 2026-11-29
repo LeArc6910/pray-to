@@ -483,12 +483,20 @@ namespace Game.Client
                     // boss <id> stun: it stands stunned now, its core bare (R2b); breakveins: its veins are broken.
                     else if (words[2] == "stun") world.ForceStun(boss);
                     else if (words[2] == "breakveins") world.ForceBreakVeins(boss);
+                    // boss <id> breakcrystals [n]: n of its crystals (all without n) broken as blows would (finisher review 2).
+                    else if (words[2] == "breakcrystals")
+                    {
+                        var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Crystal && p.Breakable).ToList();
+                        foreach (var crystal in standing.Take(words.Length > 3 ? (int)Float(words[3]) : standing.Count)) world.ForceBreak(crystal);
+                    }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
                     // boss <id> clones [n]: it forms again with n images round the arena now (R4b, the crown wraith).
                     else if (words[2] == "clones" && !world.ForceClones(boss, words.Length > 3 ? (int)Float(words[3]) : 2)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> heralds [n]: n heralds stand now (finisher review B, the crown wraith's procession).
                     else if (words[2] == "heralds" && !world.ForceHeralds(boss, words.Length > 3 ? (int)Float(words[3]) : 3)) throw new ArgumentException($"'{words[1]}' is not fighting");
+                    // boss <id> webs [n]: n webs lie across its floor now, as its drops leave them (finisher review 2).
+                    else if (words[2] == "webs" && !world.ForceWebs(boss, words.Length > 3 ? (int)Float(words[3]) : 5)) throw new ArgumentException($"'{words[1]}' leaves no webs that stay");
                     // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
@@ -3148,6 +3156,13 @@ namespace Game.Client
                 json.Field("crystalsLit", root.CrystalsLit);
                 json.Field("chimes", root.ChimesHeard);
                 json.Field("orderMarks", world.Hazards.Count(h => h.Order > 0));
+                // Finisher review 2: the prison's bursts marked where crystals will rise, the webs lying on the floor,
+                // the flood's bolts and flashes grown in water, and how far from its target the rain's furthest rock fell.
+                json.Field("cageMarks", world.Hazards.Count(h => h.RaisesCrystal));
+                json.Field("webs", world.Hazards.Count(h => h.Shape == HazardShape.Web && h.Source != 0));
+                json.Field("flooded", world.Hazards.Count(h => h.Flooded));
+                json.Field("rainReach", fighting == null ? 0 : world.Hazards.Where(h => h.Source == fighting.Id && h.Shape == HazardShape.Circle && h.Damage > 0)
+                    .Select(h => Vec2.Distance(h.Position, player.Position)).DefaultIfEmpty(0).Max());
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);
                 json.Field("interludeShown", GameRoot.InterludeShown ?? "");
                 json.Field("targetsShown", root.TargetsShown);

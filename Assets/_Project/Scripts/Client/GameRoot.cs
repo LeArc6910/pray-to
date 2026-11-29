@@ -459,11 +459,14 @@ namespace Game.Client
         // walking along a border does not keep showing it.
         void UpdateBiome(float deltaTime)
         {
-            var biome = _client.Biomes.At(_client.Position);
+            // In a boss arena the area is the arena's middle's, so one lying across a biome's or a zone's edge does not
+            // show the banner each time the fight crosses it (2026-11-29, the owner: arenas on an edge kept announcing).
+            var at = AreaSpot(_client.Position);
+            var biome = _client.Biomes.At(at);
             // In a dungeon its name card says where (WorldView.Dungeon.cs); its biome is the one settled in, for the music.
             // An area is the biome, the zone and a hunting ground (GameRoot.Zones.cs): a new one of any of them has its banner
             // with the levels it is for.
-            int area = AreaKey(_client.Position, biome);
+            int area = AreaKey(at, biome);
             if (_client.InPocket)
             {
                 _biomeHere = _biomeAnnounced = biome;
@@ -485,7 +488,7 @@ namespace Game.Client
             _biomeAnnounced = biome;
             _areaAnnounced = area;
             // Inside a place of the story its own name card says where (WorldView.AnnouncePlace): no zone's warning there.
-            if (_client.PlaceHere() == null) _view?.ShowBanner(AreaBanner(_client.Position, biome));
+            if (_client.PlaceHere() == null) _view?.ShowBanner(AreaBanner(at, biome));
         }
 
         // Says so when night falls and when morning comes, whether by the clock or by everyone sleeping (Docs/Time.md).

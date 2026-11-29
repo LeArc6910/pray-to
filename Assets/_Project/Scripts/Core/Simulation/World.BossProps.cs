@@ -126,6 +126,9 @@ namespace Game.Core
 
         internal void ForceBreakVeins(Boss boss) => _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Vein);
 
+        // For the playtests and tests: a breakable thing is struck for all it has left, as a player's blows would.
+        internal void ForceBreak(BossProp prop) => StrikeProp(prop, prop.Health);
+
         // ---- Veins ----
 
         // What a breakable thing standing in the arena takes to break (a vein: a share of its boss's health).
@@ -151,6 +154,8 @@ namespace Game.Core
             {
                 _props.Remove(prop);
                 _events.Add(new SimEvent(SimEventType.Impact, prop.Owner, amount: 3, position: prop.Position));
+                // A crystal broken before its turn in order does not burst (finisher review 2: the crown's constellation).
+                if (prop.Kind == PropKind.Crystal) _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
                 // A banner broken outside the interlude leaves its boss staggering (R4a).
                 if (prop.Kind == PropKind.Banner && !prop.Interlude) BannerBroken(prop);
             }

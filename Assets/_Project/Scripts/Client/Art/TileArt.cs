@@ -2258,16 +2258,30 @@ namespace Game.Client
             return sides | corners << 4 | laying << 8;
         }
 
-        static PixelImage DrawRoad(int sides, int corners, int laying)
+        // A road's colours: the joints, the grit in them, three tints of cobble, the kerb's stones and the line outside
+        // them (the plain road's, or a town look's: TileArt.TownLooks.cs).
+        sealed class RoadPaint
         {
-            var mortar = Rgba.Hex("#5E564C");
-            var grit = Rgba.Hex("#4E473F");
-            var tints = new[]
-            {
-                (Light: Rgba.Hex("#C4BAA8"), Main: Rgba.Hex("#A89E8C"), Shade: Rgba.Hex("#8A8070")),
-                (Light: Rgba.Hex("#B8B0A0"), Main: Rgba.Hex("#9C9484"), Shade: Rgba.Hex("#80786A")),
-                (Light: Rgba.Hex("#CAC0AC"), Main: Rgba.Hex("#B0A48E"), Shade: Rgba.Hex("#928670")),
-            };
+            public Rgba Mortar, Grit, Edge;
+            public (Rgba Light, Rgba Main, Rgba Shade)[] Tints;
+            public (Rgba Light, Rgba Main, Rgba Shade) Kerb;
+
+            public static (Rgba Light, Rgba Main, Rgba Shade) Of(string light, string main, string shade) => (Rgba.Hex(light), Rgba.Hex(main), Rgba.Hex(shade));
+        }
+
+        static readonly RoadPaint PlainRoad = new RoadPaint
+        {
+            Mortar = Rgba.Hex("#5E564C"), Grit = Rgba.Hex("#4E473F"), Edge = Rgba.Hex("#332E28"),
+            Tints = new[] { RoadPaint.Of("#C4BAA8", "#A89E8C", "#8A8070"), RoadPaint.Of("#B8B0A0", "#9C9484", "#80786A"), RoadPaint.Of("#CAC0AC", "#B0A48E", "#928670") },
+            Kerb = RoadPaint.Of("#D2CAB8", "#B4AA96", "#8C826F"),
+        };
+
+        static PixelImage DrawRoad(int sides, int corners, int laying, RoadPaint paint = null)
+        {
+            paint ??= PlainRoad;
+            var mortar = paint.Mortar;
+            var grit = paint.Grit;
+            var tints = paint.Tints;
             var image = new PixelImage(Size, Size);
             image.Fill(0, 0, Size, Size, mortar);
             // Four courses of three stones (5, 6 and 5 wide), each course shifted along; the joints wrap round the tile so
@@ -2302,8 +2316,8 @@ namespace Game.Client
 
             // The kerb along each side that does not join more road: long stones with a dark line outside them; the
             // south kerb (the front, as the view looks) shows its face below.
-            var kerb = (Light: Rgba.Hex("#D2CAB8"), Main: Rgba.Hex("#B4AA96"), Shade: Rgba.Hex("#8C826F"));
-            var edge = Rgba.Hex("#332E28");
+            var kerb = paint.Kerb;
+            var edge = paint.Edge;
             bool north = (sides & 1) == 0, east = (sides & 2) == 0, south = (sides & 4) == 0, west = (sides & 8) == 0;
             if (north)
             {
@@ -2365,13 +2379,16 @@ namespace Game.Client
 
         // The harbour's planks over the water (Docs/Story.md, 2026-11-10): boards laid across, dark gaps between,
         // nail heads.
-        static readonly PixelImage DockTile = PixelImage.FromRows(new Dictionary<char, Rgba>
+        static readonly PixelImage DockTile = Planks("#C8965E", "#A87444", "#8A5C34", "#3A2618", "#5A4A40");
+
+        // The pier's boards in these colours: each board's lit edge, its face, its shaded edge, the gap, the nail heads.
+        static PixelImage Planks(string light, string main, string shade, string gap, string nail) => PixelImage.FromRows(new Dictionary<char, Rgba>
             {
-                ['l'] = Rgba.Hex("#C8965E"),
-                ['p'] = Rgba.Hex("#A87444"),
-                ['P'] = Rgba.Hex("#8A5C34"),
-                ['g'] = Rgba.Hex("#3A2618"),
-                ['n'] = Rgba.Hex("#5A4A40"),
+                ['l'] = Rgba.Hex(light),
+                ['p'] = Rgba.Hex(main),
+                ['P'] = Rgba.Hex(shade),
+                ['g'] = Rgba.Hex(gap),
+                ['n'] = Rgba.Hex(nail),
             },
             "llllllllllllllll",
             "pnpppppppppppnpp",

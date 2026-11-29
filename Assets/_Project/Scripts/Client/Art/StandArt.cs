@@ -51,7 +51,8 @@ namespace Game.Client
         // dirt cave (a mine timber with a lantern), 2 in the mushroom forest (the forest's great mushroom), 0 anywhere
         // else or when the biome is not given (the old blue mushroom tree). A place's building or dressing that has a
         // biome look (PropArt.HasBiomeLook): PropArt.CaveLook, ForestLook or 0 the same way.
-        public static int ShapeAt(TileMap map, int x, int y, bool open, Biome? biome = null)
+        // town: the tile is inside a town of version 11 (TownLooks.InTown): a miner's hut there is a lived-in one.
+        public static int ShapeAt(TileMap map, int x, int y, bool open, Biome? biome = null, bool town = false)
         {
             var kind = KindAt(map, x, y);
             // A town's wall or palisade also carries its town's look above the sides it joins (묶음 T5): look * 16 + sides.
@@ -68,6 +69,8 @@ namespace Game.Client
                 : biome == Biome.Lava ? 7 : biome == Biome.Abyss ? 8 : 0;
             if (type == TileType.RingCap || type == TileType.IceColumn) return BiomeArt.Variant(type, x, y);
             // The towns' buildings in their town's look (묶음 T5, TownLooks): 0 plain, else the look's number.
+            // A miner's hut in a town: 1 + its town's look (1 the plain look's lived-in hut); the cave's old one 0.
+            if (type == TileType.MinerHut) return town ? 1 + (biome is Biome hb ? (int)TownLooks.Of(hb) : 0) : 0;
             if (Structures.IsTownBuilding(type) || PropArt.HasTownLook(type)) return biome is Biome b ? (int)TownLooks.Of(b) : 0;
             // The places' buildings and dressing in the look of the biome under them (묶음 B1c, PropArt.Places.cs).
             return PropArt.BiomeLook(type, biome);
@@ -82,6 +85,9 @@ namespace Game.Client
             if (type == TileType.MushroomTree && shape != 0) return BiomeArt.PlaceTree(shape == 2 ? Biome.Mushroom : shape == 3 ? Biome.Ice : shape == 4 ? Biome.Sand : shape == 5 ? Biome.Crystal : shape == 6 ? Biome.Lake : shape == 7 ? Biome.Lava : shape == 8 ? Biome.Abyss : Biome.Cave);
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
             if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
+            // A miner's hut in a town takes its town's look (the cave's landmark huts stand in the dirt cave: the plain one).
+            // Its windows lit only in the evening and at night, as the houses' are.
+            if (shape != 0 && type == TileType.MinerHut && PropArt.TownMinerHut((TownLook)(shape - 1)) is PixelImage hut) return lit ? hut : PropArt.Daylit(hut);
             if (BiomeLandmarks.Is(type)) return PropArt.Landmark(type);
             // A town's building in its look, where that is drawn; else the plain one below.
             if (kind == Kind.Joined && shape >> 4 != 0)

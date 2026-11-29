@@ -182,9 +182,10 @@ namespace Game.Core.Tests
         [Test]
         public void TheMawDrawsLongerAndHarderButCanStillBeWalkedAgainst()
         {
+            // Finisher review 2 (2026-11-29): stronger than a walk now, rolled out of (FinisherReview2Tests).
             var maw = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "maw");
-            Assert.GreaterOrEqual(maw.Pull, 3.2f, "harder than 2.4");
-            Assert.Less(maw.Pull, PlayerStats.BaseMoveSpeed * 0.8f, "slower than a walk");
+            Assert.GreaterOrEqual(maw.Pull, PlayerStats.BaseMoveSpeed, "harder than a walk");
+            Assert.LessOrEqual(maw.Pull, BossSheet.MostRollPull, "a roll still gets out");
             Assert.GreaterOrEqual(maw.Telegraph, 2.4f, "longer than 1.6 s");
             Assert.GreaterOrEqual(maw.ForPhase(3).Telegraph, 1.9f, "in its own phase too (its tempo shortens it)");
         }

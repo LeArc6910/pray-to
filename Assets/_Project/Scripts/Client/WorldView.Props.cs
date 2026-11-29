@@ -297,7 +297,7 @@ namespace Game.Client
         {
             int cell = stand.Y * map.Width + stand.X;
             bool open = (stand.Kind == StandArt.Kind.Gate || stand.Kind == StandArt.Kind.Door) && _openDoors.Contains(cell);
-            int shape = StandArt.ShapeAt(map, stand.X, stand.Y, open, stand.Biome);
+            int shape = StandArt.ShapeAt(map, stand.X, stand.Y, open, stand.Biome, TownLooks.InTown(_client.Places, stand.X, stand.Y));
             bool lit = PropArt.LitAtNight(stand.Type) && _windowsLit;
             var type = stand.Type;
             var kind = stand.Kind;
@@ -367,7 +367,7 @@ namespace Game.Client
             var kind = StandArt.KindAt(map, x, y);
             if (kind == StandArt.Kind.None) return ("none", -1, 0);
             bool open = (kind == StandArt.Kind.Gate || kind == StandArt.Kind.Door) && _openDoors.Contains(y * map.Width + x);
-            return (kind.ToString(), StandArt.ShapeAt(map, x, y, open, TownLooks.BiomeAt(_client.Places, _client.Biomes, x, y)), FootOrder(y + StandArt.FootLift(map[x, y], kind), StandArt.PropTie));
+            return (kind.ToString(), StandArt.ShapeAt(map, x, y, open, TownLooks.BiomeAt(_client.Places, _client.Biomes, x, y), TownLooks.InTown(_client.Places, x, y)), FootOrder(y + StandArt.FootLift(map[x, y], kind), StandArt.PropTie));
         }
 
         public int SelfOrder => _self == null ? 0 : _self.Shape.sortingOrder;

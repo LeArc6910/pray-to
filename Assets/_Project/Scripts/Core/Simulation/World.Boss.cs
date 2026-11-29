@@ -410,6 +410,8 @@ namespace Game.Core
         // For the playtests: bosses stay asleep whoever walks in, so an arena can be looked at; a boss is put back to
         // sleep; and a boss asleep is made to come in now, the whole way or the short one.
         internal bool BossesHold { get; set; }
+        // An attack laid at once for the playtests is being laid: what it would wait for may be made for it.
+        bool _forcing;
 
         internal void ForceSleep(Boss boss)
         {
@@ -449,7 +451,9 @@ namespace Game.Core
             {
                 // Laid at once, its floor floods now as it would have as it was named (finisher review B).
                 if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
-                StartTelegraph(boss, target, fighters);
+                _forcing = true;
+                try { StartTelegraph(boss, target, fighters); }
+                finally { _forcing = false; }
             }
             return true;
         }
@@ -837,6 +841,24 @@ namespace Game.Core
             }
         }
 
+        // For the playtests' pictures: count webs lie across the floor now, as its drops that leave webs until they burst
+        // (pool web:burst) would have left them over a fight. False for a boss with no such drop.
+        internal bool ForceWebs(Boss boss, int count)
+        {
+            var drop = boss.Definition.Attacks.FirstOrDefault(a => a.Pool == PoolKind.Web && a.Linger >= BossSheet.BurstWebSeconds);
+            if (drop == null || boss.IsDead) return false;
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8800 + (ulong)boss.Id);
+            float floor = FloorRadius(boss);
+            float start = roll.NextFloat() * 2 * MathF.PI;
+            for (int i = 0; i < count; i++)
+            {
+                float turn = start + (i + 0.2f + 0.6f * roll.NextFloat()) * 2 * MathF.PI / Math.Max(1, count);
+                var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn) * (floor * (0.3f + 0.45f * roll.NextFloat())), 0.3f);
+                LayGround(boss, Cause(boss, drop), PoolKind.Web, at, boss.Facing, drop.Radius, 0, drop.Linger, 0);
+            }
+            return true;
+        }
+
         // The telegraph is over. Marked areas resolve by themselves in UpdateHazards; this fires, charges or summons.
         void Unleash(Boss boss)
         {
@@ -935,11 +957,25 @@ namespace Game.Core
             boss.RainLeft--;
             int cause = Cause(boss, attack);
             float limit = Math.Max(0, FloorRadius(boss) - attack.Radius * 0.5f);
-            foreach (var fighter in fighters)
+            for (int f = 0; f < fighters.Count; f++)
             {
+                var fighter = fighters[f];
                 var at = fighter.Position;
                 if (drop % 3 != 0 && attack.Spread > 0)
-                    at += Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
+                {
+                    // Finisher review 2 (2026-11-29): the scattered rocks fall over a wide field round them (spread, two
+                    // thirds of the arena), the field's rocks shared out among the fighters in turn, so the floor is as
+                    // thick with them whoever is there and a snapshot still carries them; one that would fall past the
+                    // floor is rolled again, a few times, so none pile up at the rim.
+                    if (fighters.Count > 1 && (drop - drop / 3 - 1) % fighters.Count != f) continue;
+                    var spot = at;
+                    for (int tries = 0; tries < 4; tries++)
+                    {
+                        spot = at + Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
+                        if (Vec2.Distance(spot, boss.Home) <= limit) break;
+                    }
+                    at = spot;
+                }
                 var fromHome = at - boss.Home;
                 if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
                 AddHazard(boss, cause, HazardShape.Circle, at, boss.Facing, attack.Radius, 0, attack.Damage, Tick + Ticks(attack.Telegraph));
@@ -994,6 +1030,9 @@ namespace Game.Core
         public static int RockDamage(BossAttack attack) =>
             Math.Max(1, attack.Width > 0 ? (int)MathF.Round(attack.Damage * attack.Width) : attack.Damage / 3);
 
+        // How far a remembered run may be put aside from its lane in a tick before it stops (World.Charge).
+        const float LaneSlip = 0.02f;
+
         void Charge(Boss boss)
         {
             var attack = boss.Attack;
@@ -1001,6 +1040,10 @@ namespace Game.Core
             var step = boss.ChargeDirection * (attack.Speed * TickSeconds);
             MoveBoss(boss, step);
             boss.Facing = boss.ChargeDirection;
+            // A remembered run keeps to the lane it showed (2026-11-29, the person: "표시했던 길로"): where the rim or a
+            // wall would turn it aside it stops there, rather than slide along the rim out of its lane.
+            bool offLane = attack.Recall && Vec2.Distance(boss.Position, before + step) > LaneSlip;
+            if (offLane) boss.Position = before + boss.ChargeDirection * Math.Max(0, Vec2.Dot(boss.Position - before, boss.ChargeDirection));
 
             foreach (var player in _players)
             {
@@ -1036,7 +1079,7 @@ namespace Game.Core
                 boss.StateTicks = Ticks(attack.Cooldown * Tempo(boss.Phase));
                 return;
             }
-            bool blocked = Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
+            bool blocked = offLane || Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
             if (--boss.StateTicks > 0 && !blocked) return;
             EndCharge(boss, attack, boss.ChargeFrom);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 6));
