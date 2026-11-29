@@ -34,6 +34,8 @@ dotnet run --project DevTools/CoreSandbox -- --supports 60 --gear iron_sword
 dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 # 보스 도착 레벨(Docs/LevelCurve.md XP1·XP2): 같은 봇이 모르그까지(수호자·개미귀신·여왕·모르그) 가며 보스 목표가 왔을 때·쓰러뜨렸을 때 레벨. 한 시드 1분쯤. --no-gates로 관문(상한·봉인) 끄기
 dotnet run --project DevTools/CoreSandbox -- --journey 300 1,2,3,4
+# 디버그 빌드(dotnet run)는 한 시드에 10분 넘게 걸린다. Release로 빌드해 시드마다 따로 돌리면 한 시드 40초쯤. JOURNEY_TRACE=<목표 id>면 그 목표 동안 30초마다 레벨·경험치·쓰러짐·하는 일·건너뛴 목표를 찍는다(XP3a)
+dotnet build -c Release DevTools/CoreSandbox -o /tmp/sb && for s in 1 2 3 4; do dotnet /tmp/sb/CoreSandbox.dll --journey 300 $s > /tmp/j$s.txt 2>&1 & done; wait
 # 완급 감독의 긴장 곡선(쌓기·절정·풀기·쉬기, 보낸 것, 싸움 사이 시간. Docs/WorldRework.md 묶음 4b). --no-director로 감독 끄기
 dotnet run --project DevTools/CoreSandbox -- --pace 30 1,2,3
 # 인스턴스 던전 한 판(입구에서 주인과 끝 상자까지 봇이 돈다: 완주 시간, 분당 경험치·금화값, 쓰러짐. Docs/WorldRework.md 묶음 5b)

@@ -82,7 +82,16 @@ namespace Game.Core
         public static int ForGap(int amount, int monsterLevel, int playerLevel) =>
             amount <= 0 ? 0 : Math.Max(1, (int)Math.Round(amount * GapPercent(monsterLevel, playerLevel) / 100.0));
 
-        public static int ForBoss(BossDefinition boss) => 30 * boss.DropLevel;
+        // A boss's worth to each fighter. The bosses before the rifts open (Docs/LevelCurve.md XP3a, 2026-11-30: the
+        // warden, the antlion and the queen, level EarlyBossLevel and under) give half a level at their own level, at
+        // least EarlyBossFloor: the guide's goals and the first chapter carry the climb to the antlion, the rifts the
+        // climb after it. The later ones keep 30 × drop_level until the rifts' numbers are set (Docs/LevelCurve.md 11).
+        public const int EarlyBossLevel = 12;
+        public const int EarlyBossFloor = 150;
+
+        public static int ForBoss(BossDefinition boss) => boss.Level <= EarlyBossLevel
+            ? Math.Max(EarlyBossFloor, (TotalFor(boss.Level + 1) - TotalFor(boss.Level)) / 2)
+            : 30 * boss.DropLevel;
 
         // The level a character from before levels starts at: enough to wear everything they carry.
         public static int StartFor(Equipment equipment, Inventory bag) =>
