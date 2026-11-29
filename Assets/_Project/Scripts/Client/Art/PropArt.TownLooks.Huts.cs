@@ -64,11 +64,66 @@ namespace Game.Client
             }
         }
 
+        // The plain look's (the dirt cave's mining town, and the forest's, the crystal cave's, the lake's): the cave's old
+        // hut as it was when kept. A sound board roof under a ridge pole, a chimney of cave stone smoking, warm boards in a
+        // timber frame, the door shut and strapped, a light in the window over a sill, the lantern lit; copper ore in a
+        // sack, pit props and a pick at the wall. No moss, no gap in the roof, nothing boarded up.
+        static PixelImage PlainMinerHut() => Hut(b =>
+        {
+            // Warmer than the old hut's grey boards (made here: the ramps they mix are other files' statics).
+            var board = new Ramp(PlankWall.Light.Mix(Wood.Light, 0.45f), PlankWall.Light.Mix(Wood.Main, 0.3f), PlankWall.Main, PlankWall.Shade);
+            var roof = new Ramp(Plank.Light.Mix(Timber.Light, 0.3f), Plank.Main.Mix(Timber.Main, 0.3f), Plank.Shade.Mix(Timber.Shade, 0.3f), Plank.Dark);
+            // The chimney and its smoke.
+            Blocks(b, 32, 40, 7, 18, CaveRock, 4, 6, 61);
+            Rect(b, 31, 5, 10, 2, CaveRock.Light);
+            Rect(b, 33, 5, 6, 1, CaveRock.Dark);
+            foreach (var (sx, sy, r, a) in new[] { (35.5f, 3.5f, 1.6f, 190), (38f, 2f, 2f, 150), (41f, 0.8f, 1.7f, 100) })
+                Oval(b, sx, sy, r, r * 0.8f, new Rgba(226, 220, 212, (byte)a));
+            PlankRoof(b, 48, 8, 30, roof, 9);
+            // The ridge pole, its ends past the gables.
+            Rect(b, 5, 8, 38, 2, Timber.Main);
+            Rect(b, 5, 8, 38, 1, Timber.Light);
+            Rect(b, 40, 8, 3, 2, Timber.Shade);
+            BoardWall(b, 30, 52, board, Timber, 63);
+            // A rail across the boards at the sill's height.
+            Rect(b, 7, 44, 34, 1, Timber.Shade);
+            EaveShade(b, 4, 44, 30);
+            // The door shut under its lintel, two iron straps and a latch.
+            Rect(b, 17, 35, 12, 1, Timber.Light);
+            Door(b, 18, 36, 10, 16, DarkWood);
+            Rect(b, 18, 40, 10, 1, OldIron.Main);
+            Rect(b, 18, 47, 10, 1, OldIron.Main);
+            foreach (int x in new[] { 19, 26 })
+            {
+                b[x, 40] = OldIron.Light;
+                b[x, 47] = OldIron.Light;
+            }
+            // The window: a light inside, shutters folded back, a sill.
+            LitWindow(b, 32, 36, 9, 8);
+            Rect(b, 30, 37, 2, 6, Timber.Main);
+            Rect(b, 30, 37, 1, 6, Timber.Light);
+            Rect(b, 41, 37, 2, 6, Timber.Shade);
+            Rect(b, 31, 44, 11, 1, Timber.Light);
+            // The lantern alight on its hook.
+            Rect(b, 9, 35, 5, 1, OldIron.Dark);
+            HangLantern(b, 9, 37);
+            // The footing and the step, swept.
+            Rect(b, 3, 52, 42, 3, CaveRock.Shade);
+            for (int x = 4; x < 43; x += 6)
+            {
+                Rect(b, x, 52, 5, 1, CaveRock.Main);
+                b[x + 5, 53] = CaveRock.Dark;
+            }
+            Rect(b, 16, 53, 14, 2, CaveRock.Light);
+            Rect(b, 16, 55, 14, 1, CaveRock.Main);
+            // The miner's things: pit props by the lantern, the pick and a sack of copper ore under the window.
+            PropStack(b, 5, 55, Timber);
+            LeantPick(b, 38, 54, Iron);
+            OreSack(b, 34, 56, Copper.Main, Copper.Light);
+        });
+
         // The ice cave's: a board shanty under snow, the boards showing where it slid off, icicles along the eave, a
         // chimney of cut ice smoking, frost on the lit window, snow on the step and in drifts at the corners.
-        // The plain look's lived-in miner's hut (the dirt cave's mining town); null until drawn.
-        static PixelImage PlainMinerHut() => null;
-
         static PixelImage FrostMinerHut() => Hut(b =>
         {
             Blocks(b, 32, 40, 4, 18, IceBlock, 4, 6, 83);
