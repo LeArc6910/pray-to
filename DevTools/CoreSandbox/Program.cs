@@ -130,6 +130,11 @@ namespace CoreSandbox
                 BossSim.NoClear = true;
                 args = args.Where(a => a != "--no-clear").ToArray();
             }
+            if (args.Contains("--no-breath"))
+            {
+                BossSim.NoBreath = true;
+                args = args.Where(a => a != "--no-breath").ToArray();
+            }
             if (args.Contains("--build"))
             {
                 SkillBot.Build = LoadClassData();

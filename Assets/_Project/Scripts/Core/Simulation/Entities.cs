@@ -938,6 +938,13 @@ namespace Game.Core
         // How many times a finisher's telegraph was laid over a plain blow's marks still to land, or the other way
         // round (finisher review 3: none while World.KeepClear).
         internal int MarkOverlaps { get; set; }
+        // Finisher review 4: the last tick a finisher of its was still named, being laid or had marks to land; no plain
+        // blow's telegraph before World.FinisherBreath (or the finisher's breath) after it. Breathing: a finisher has
+        // been on since the last plain telegraph, so the next one's wait is counted (Breaths, seconds, for the sandbox).
+        internal long FinisherLanded { get; set; } = -1;
+        internal float BreathSeconds { get; set; }
+        internal bool Breathing { get; set; }
+        internal List<float> Breaths { get; } = new List<float>();
         internal List<int> Throwers { get; } = new List<int>();
         internal int ThrowsMade { get; set; }
         internal long ThrowFrom { get; set; }

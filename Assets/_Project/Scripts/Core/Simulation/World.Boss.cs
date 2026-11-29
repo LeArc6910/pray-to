@@ -192,6 +192,7 @@ namespace Game.Core
             RainDown(boss, fighters);
             KeepHeralds(boss, fighters);
             Seep(boss, fighters);
+            Landing(boss);
 
             switch (boss.State)
             {
@@ -215,6 +216,8 @@ namespace Game.Core
                     {
                         // A plain blow waits for a finisher's marks to be over (finisher review 3).
                         if (KeepClear && boss.Attack.Warning != AttackWarning.Strong && MarksLeft(boss, finisher: true)) break;
+                        // Nor before a breath after a finisher has landed (finisher review 4): it may close in meanwhile.
+                        if (boss.Attack.Warning != AttackWarning.Strong && Catching(boss)) break;
                         // A finisher is named first and laid a moment after (Announce).
                         if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
                         else StartTelegraph(boss, target, fighters);
@@ -416,6 +419,31 @@ namespace Game.Core
         // Off only for the sandbox's before-and-after count (CoreSandbox --no-clear).
         internal bool KeepClear { get; set; } = true;
 
+        // ---- A breath after a finisher (finisher review 4, 2026-11-29): once a finisher's last mark has landed (its
+        // blast, its last rock, its last shot), no plain blow's telegraph is laid for FinisherBreath seconds (or the
+        // finisher's own breath column), so whoever hid from it (behind a pillar, out of its ring) has a moment to come
+        // out and see what comes next. The boss may move and close in meanwhile. Apart from FinisherGap (between two
+        // finishers). 1.5 s: a reaction (0.5 s, the bots' and a person's) and the walk out of a pillar's shade
+        // (ShadeLength 3.5 tiles at 5 tiles a second, 0.7 s), and a moment for the blast's flash (0.3 s). ----
+        public const float FinisherBreath = 1.5f;
+
+        // Off only for the sandbox's before-and-after count (CoreSandbox --no-breath).
+        internal bool Breathe { get; set; } = true;
+
+        // Each tick: while a finisher is named, being laid or has marks still to land, its breath starts over from now.
+        void Landing(Boss boss)
+        {
+            var on = boss.FinisherOn;
+            bool busy = on != null && (boss.State == BossState.Announce || boss.State == BossState.Telegraph || boss.State == BossState.Charge);
+            if (!busy && !MarksLeft(boss, finisher: true)) return;
+            boss.FinisherLanded = Tick;
+            boss.BreathSeconds = on != null && on.Breath > 0 ? on.Breath : FinisherBreath;
+            boss.Breathing = true;
+        }
+
+        // Whether a plain blow still waits for its breath after a finisher.
+        bool Catching(Boss boss) => Breathe && boss.FinisherLanded >= 0 && Tick < boss.FinisherLanded + Ticks(boss.BreathSeconds);
+
         // Whether marks of the boss's finishers (or of its plain blows) are still to land.
         bool MarksLeft(Boss boss, bool finisher)
         {
@@ -525,6 +553,12 @@ namespace Game.Core
             var attack = boss.Attack;
             // Counted for the sandbox: a finisher laid over a plain blow's marks, or the other way round.
             if (!_forcing && !again && !repeat && MarksLeft(boss, finisher: attack.Warning != AttackWarning.Strong)) boss.MarkOverlaps++;
+            // Counted for the sandbox: the seconds from a finisher's last mark to the first plain telegraph after it.
+            if (!_forcing && !again && !repeat && attack.Warning != AttackWarning.Strong && boss.Breathing)
+            {
+                boss.Breaths.Add((Tick - boss.FinisherLanded) / (float)TicksPerSecond);
+                boss.Breathing = false;
+            }
             // A blow from behind (R4b, boost behind): it comes out behind its target first.
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).
@@ -1232,6 +1266,8 @@ namespace Game.Core
             boss.FinisherCast.Clear();
             boss.FinisherOn = null;
             boss.FinisherFree = 0;
+            boss.FinisherLanded = -1;
+            boss.Breathing = false;
             boss.RainLeft = 0;
             boss.TaughtTick = -1;
             boss.PillarTaughtTick = -1;

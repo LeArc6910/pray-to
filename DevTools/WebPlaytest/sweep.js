@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1797,6 +1797,48 @@ async function reviewb(browser) {
 // Finisher review 3 (Docs/FinisherReview3.md): the crown wraith's puddles seep up every five seconds in its second and
 // third phases, twelve at most, and its storm brand strikes five of them besides its marks. The prison's ten-second
 // recast is the Core's (FinisherReview3Tests); nothing of it to see.
+async function review4(browser) {
+  note('\n## 필살기 4차 개선: 필살기 뒤 쉼 (PC)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  const hold = async ms => {
+    for (let left = ms; left > 0; left -= 250) {
+      await game.send('heal 100000');
+      await game.wait(Math.min(250, left));
+    }
+  };
+  await hold(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal 100000');
+  await game.send('heal 100000; goto boss cave_warden');
+  await game.until(t => has(t.banner, '동굴 수호자') || has(t.entrance, '동굴 수호자'), 8000, game.texts);
+  await hold(4500);
+  await game.send('heal 100000; clear; boss cave_warden hurt 0.36');
+  await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
+  await hold(2500);
+  await game.send('heal 100000; clear; boss cave_warden hurt 0.33');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await hold(2500);
+  for (let i = 0; i < 100; i++) {
+    const t = await game.state();
+    if (t.bossState === 'Approach' && !t.finisherStage) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  let s = await game.state();
+  const before = s.breaths;
+  // Named as in a fight; then the warden chooses its next blow itself, a breath after the burst has landed.
+  await game.send('heal 100000; boss cave_warden use core_burst named');
+  for (let i = 0; i < 60; i++) {
+    s = await game.state();
+    if (s.breaths > before) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `핵 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
+  await game.shot('review4-breath', '핵 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
+  await game.context.close();
+}
+
 async function review3(browser) {
   note('\n## 필살기 3차 개선 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -4201,44 +4243,45 @@ async function skillfx(browser) {
 // that goes straight into the next attack), bomb (it goes off and is gone), trap (marks that wait), call (a mend or a
 // rally: it needs an ally). options: pool (the blow leaves something on the floor, which must show and then clear),
 // buried (it is under the ground before: a mound, not a body), hits (standing still is hit), setup (commands first),
-// then (the attack it goes straight into), poison, ally (who a call is for).
+// then (the attack it goes straight into), poison, ally (who a call is for), warn (its reach is drawn on the ground:
+// only the very big attacks, warn in monster_attacks.csv; the rest show only the monster's wind-up, Docs/MonsterWarnings.md).
 const MobAttacks = [
-  ['slime', '슬라임', 'pounce', 'mark', 3.2, { hits: true }],
+  ['slime', '슬라임', 'pounce', 'mark', 3.2, { hits: true, warn: true }],
   ['slime', '슬라임', 'bite', 'mark', 1.1, { hits: true }],
   ['spore_shooter', '가시 버섯', 'spore_sac', 'mark', 5.5, { pool: true }],
   ['spore_shooter', '가시 버섯', 'thorn_fan', 'shot', 2.5],
   ['cave_beetle', '동굴 딱정벌레', 'ram', 'rush', 3],
   ['crystal_bat', '수정 박쥐', 'swoop', 'rush', 3],
   ['crystal_wisp', '수정 정령', 'prism', 'shot', 5],
-  ['crystal_wisp', '수정 정령', 'ray', 'mark', 5, { hits: true }],
+  ['crystal_wisp', '수정 정령', 'ray', 'mark', 5, { hits: true, warn: true }],
   ['crystal_wisp', '수정 정령', 'shift', 'blink', 2],
   ['myconid', '버섯 병정', 'spore_smash', 'mark', 1.3, { hits: true }],
   ['glow_bat', '빛 박쥐', 'swoop', 'rush', 3, { pool: true }],
-  ['ice_slime', '얼음 슬라임', 'pounce', 'mark', 3, { pool: true }],
+  ['ice_slime', '얼음 슬라임', 'pounce', 'mark', 3, { pool: true, warn: true }],
   ['ice_slime', '얼음 슬라임', 'bite', 'mark', 1.1],
-  ['frost_wisp', '서리 정령', 'frost_ring', 'mark', 1.8, { hits: true }],
+  ['frost_wisp', '서리 정령', 'frost_ring', 'mark', 1.8, { hits: true, warn: true }],
   ['frost_wisp', '서리 정령', 'icicle', 'mark', 5],
-  ['magma_slime', '용암 슬라임', 'eruption', 'mark', 3.2, { pool: true }],
+  ['magma_slime', '용암 슬라임', 'eruption', 'mark', 3.2, { pool: true, warn: true }],
   ['magma_slime', '용암 슬라임', 'bite', 'mark', 1.1],
   ['fire_bat', '불 박쥐', 'swoop', 'rush', 3, { pool: true }],
-  ['fire_bat', '불 박쥐', 'dive_bomb', 'bomb', 3, { setup: 'mob fire_bat low 0.2' }],
+  ['fire_bat', '불 박쥐', 'dive_bomb', 'bomb', 3, { setup: 'mob fire_bat low 0.2', warn: true }],
   ['void_wisp', '공허 정령', 'orb', 'shot', 5],
-  ['void_wisp', '공허 정령', 'gravity_well', 'mark', 5],
+  ['void_wisp', '공허 정령', 'gravity_well', 'mark', 5, { warn: true }],
   ['void_wisp', '공허 정령', 'shift', 'blink', 2],
   ['abyss_stalker', '심연 추적자', 'shadow_step', 'step', 4, { then: 'cleave' }],
   ['abyss_stalker', '심연 추적자', 'cleave', 'mark', 1.3, { hits: true }],
   ['abyss_stalker', '심연 추적자', 'triple', 'rush', 3.5],
   ['lake_crab', '호수 게', 'claws', 'mark', 1.3, { hits: true }],
-  ['lake_crab', '호수 게', 'mud_dive', 'mark', 6],
+  ['lake_crab', '호수 게', 'mud_dive', 'mark', 6, { warn: true }],
   ['tide_wisp', '물살 정령', 'wave', 'mark', 4.5],
   ['tide_wisp', '물살 정령', 'mend', 'call', 4, { ally: 'lake_crab' }],
-  ['sand_scorpion', '모래 전갈', 'ambush', 'mark', 2.5, { buried: true, hits: true }],
+  ['sand_scorpion', '모래 전갈', 'ambush', 'mark', 2.5, { buried: true, hits: true, warn: true }],
   ['sand_scorpion', '모래 전갈', 'pincer', 'mark', 1.2, { then: 'sting' }],
   ['sand_scorpion', '모래 전갈', 'sting', 'mark', 1.8, { poison: true }],
   ['sand_worm', '모래 지렁이', 'sand_spit', 'mark', 5, { pool: true, buried: true }],
-  ['sand_worm', '모래 지렁이', 'bite', 'mark', 5, { buried: true }],
+  ['sand_worm', '모래 지렁이', 'bite', 'mark', 5, { buried: true, warn: true }],
   ['demon_soldier', '마족 병사', 'spear', 'mark', 2, { hits: true }],
-  ['demon_caster', '마족 주술사', 'rune_trap', 'trap', 5],
+  ['demon_caster', '마족 주술사', 'rune_trap', 'trap', 5, { warn: true }],
   ['demon_caster', '마족 주술사', 'rally', 'call', 4, { ally: 'demon_soldier' }],
   ['demon_caster', '마족 주술사', 'fire_wall', 'mark', 3.5, { pool: true }],
 ];
@@ -4261,17 +4304,23 @@ async function mobAttack(game, [id, name, attack, kind, gap, options], prefix = 
   const before = await game.state();
   await game.send(`mob ${id} use ${attack}`);
   // The warning: wait until the screen has it, then hold the world still for the picture.
-  const marked = kind !== 'shot' && kind !== 'call';
+  const laid = kind !== 'shot' && kind !== 'call';
+  const marked = laid && !!opts.warn;
   const warned = await pollState(game, st => st.mobMarksShown > 0 || (!marked && /Windup/.test(st.mobs || '')), 2000);
   await game.send('speed 0');
   await game.wait(250);
   // The screen can lag the host by a second in a recorded headless browser: looked at for a while, not once.
   const held = await pollState(game, st => new RegExp(`${id}:Windup:${attack}`).test(st.mobs || '') && st.mobFxPieces > 0 && (!marked || st.mobMarksShown > 0), 2500);
   check(new RegExp(`${id}:Windup:${attack}`).test(held.mobs || ''), `${name} ${attack}: 예고가 시작된다 (${held.mobs})`);
+  if (laid) check(held.mobHazards > 0, `${name} ${attack}: 호스트에 장판이 있다 (${held.mobHazards}개)`);
   if (marked) {
-    check(held.mobHazards > 0, `${name} ${attack}: 호스트에 장판이 있다 (${held.mobHazards}개)`);
     check((warned.mobMarksShown > 0 || held.mobMarksShown > 0) && held.mobFxPieces > 0, `${name} ${attack}: 바닥 표시가 그려진다 (표시 ${held.mobMarksShown}개, 조각 ${held.mobFxPieces}개)`);
+  } else if (laid) {
+    // Not a very big one: no reach on the ground and no aim line, only the body's wind-up (Docs/MonsterWarnings.md).
+    check(held.mobMarksShown === 0 && held.aimDots === 0, `${name} ${attack}: 범위 표시 없이 몸짓만 (표시 ${held.mobMarksShown}개, 숨은 장판 ${held.mobHiddenMarks}개, 조준점 ${held.aimDots}개)`);
+    check(held.mobFxPieces > 0, `${name} ${attack}: 예고 몸짓이 그려진다 (조각 ${held.mobFxPieces}개, 뒤로 당김 ${held.mobWindBacks}마리)`);
   } else {
+    check(held.aimDots === 0, `${name} ${attack}: 조준선 없이 몸짓만 (조준점 ${held.aimDots}개)`);
     check(held.mobFxPieces > 0, `${name} ${attack}: ${kind === 'call' ? '부르는' : '쏘기 전'} 몸짓이 그려진다 (조각 ${held.mobFxPieces}개)`);
   }
   await game.shot(`${tag}-1`, `${name} ${attack}: 예고`);
@@ -4728,6 +4777,9 @@ async function mobWarnScene(game, tag, hold) {
   await game.send('fxhold off; speed 1; clear; monsters hold; heal 5000; face 1 0');
   await game.wait(600);
   for (const [id, , dx, dy] of MobWarnRows) await game.send(`mob ${id} spawn ${dx} ${dy}`);
+  // As if a boss had called them: their marks show as before (an ordinary one's show only for the very big attacks,
+  // Docs/MonsterWarnings.md), so the pictures of each shape are still looked at.
+  await game.send(MobWarnRows.map(([id]) => `mob ${id} boss`).join('; '));
   await game.wait(300);
   await game.send(MobWarnRows.map(([id]) => `mob ${id} face`).join('; '));
   await game.send(MobWarnRows.map(([id, attack]) => `mob ${id} use ${attack}`).join('; '));
@@ -4796,7 +4848,7 @@ async function mobwarn(browser) {
     // F3: the line follows its target while it moves. The host is held in the wind-up (speed 0 stops the host, not
     // the player's own steps), the player walks down with the keys, and the line turns after them.
     await pollState(game, t => t.bossShots === 0, 5000);
-    await game.send('clear; heal; monsters hold; face 1 0; spawn crystal_wisp 4 1.5 5000; mob crystal_wisp use prism');
+    await game.send('clear; heal; monsters hold; face 1 0; spawn crystal_wisp 4 1.5 5000; mob crystal_wisp boss; mob crystal_wisp use prism');
     await game.wait(350);
     await game.send('speed 0');
     await game.wait(250);
@@ -4816,7 +4868,7 @@ async function mobwarn(browser) {
   // goes to them through the wind-up (0.113.0, Docs/EffectsRework.md 14절); then the shot flies along it.
   for (const [id, attack, name] of [['crystal_wisp', 'prism', '수정 정령의 튕기는 빛'], ['void_wisp', 'orb', '공허 정령의 돌아오는 구슬']]) {
     await pollState(game, t => t.bossShots === 0, 5000);
-    await game.send(`clear; heal; monsters hold; face 1 0; spawn ${id} 4 1.5 5000; mob ${id} use ${attack}`);
+    await game.send(`clear; heal; monsters hold; face 1 0; spawn ${id} 4 1.5 5000; mob ${id} boss; mob ${id} use ${attack}`);
     // Held partway into the wind-up (reading the state takes longer than the wind-up lasts).
     await game.wait(350);
     await game.send('speed 0');
@@ -10721,7 +10773,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

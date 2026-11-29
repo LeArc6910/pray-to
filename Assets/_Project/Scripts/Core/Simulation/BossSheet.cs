@@ -334,6 +334,9 @@ namespace Game.Core
         // Finisher review 3 (recast column): seconds this finisher waits from its own cast before it may come again;
         // 0 for World.FinisherCooldown.
         public float Recast { get; internal set; }
+        // Finisher review 4 (breath column): seconds after this finisher's last mark has landed before a plain blow's
+        // telegraph may be laid; 0 for World.FinisherBreath.
+        public float Breath { get; internal set; }
         // Finisher review B (warn doom, the black knight's judgement): a finisher that is easy to read and so hurts past
         // a full bar (HitKind.Doom). Warned as strong.
         public bool Doom { get; internal set; }
@@ -788,7 +791,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom", Recast = Recast(row) };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom", Recast = Recast(row), Breath = Breath(row) };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -1151,6 +1154,17 @@ namespace Game.Core
             float seconds = SheetValues.ParseDecimal(row["recast"], "recast");
             if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("recast는 필살기(warn strong, doom)에만 씁니다.");
             if (seconds < World.FinisherGap) throw new FormatException($"recast는 {World.FinisherGap}초 이상이어야 합니다.");
+            return seconds;
+        }
+
+        // A finisher's own breath after it (finisher review 4): seconds, only on a strong-warned attack, no longer than the
+        // gap between two finishers.
+        static float Breath(CsvRow row)
+        {
+            if (row["breath"].Length == 0) return 0;
+            float seconds = SheetValues.ParseDecimal(row["breath"], "breath");
+            if (!(row["warn"] == "strong" || row["warn"] == "doom")) throw new FormatException("breath는 필살기(warn strong, doom)에만 씁니다.");
+            if (seconds <= 0 || seconds > World.FinisherGap) throw new FormatException($"breath는 0보다 크고 {World.FinisherGap}초 이하여야 합니다.");
             return seconds;
         }
 

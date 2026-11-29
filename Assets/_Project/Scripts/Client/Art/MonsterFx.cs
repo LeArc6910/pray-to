@@ -130,6 +130,9 @@ namespace Game.Client
         // A thrown thing's mark: where its thrower stands from the mark, in pixels (y up).
         public bool Thrown;
         public float FromX, FromY;
+        // A mark whose reach is not shown (AttackWarning.Hidden, Docs/MonsterWarnings.md): only a thrown thing on its
+        // way, nothing on the ground.
+        public bool Hidden { get; set; }
     }
 
     // Ordinary monsters' warnings and effects as functions of time (2026-11-21, Docs/Combat.md 몬스터의 공격 시트,
@@ -714,6 +717,7 @@ namespace Game.Client
         {
             float p = Math.Clamp(c.Progress, 0, 1);
             if (c.Area == HazardShape.Cone || c.Area == HazardShape.Line || c.Area == HazardShape.Ring) return;
+            if (c.Hidden && c.Shape != MonsterAttackShape.Lob && c.Shape != MonsterAttackShape.Delayed) return;
             if (c.Shape == MonsterAttackShape.Blink)
             {
                 // Where it will come out: a wisp of what it is made of.
@@ -745,8 +749,9 @@ namespace Game.Client
                 case MonsterAttackShape.Lob:
                 case MonsterAttackShape.Delayed:
                 case MonsterAttackShape.Leap:
-                    // What is coming down throws a growing shadow, and a thrown thing is seen falling at the end.
-                    Put(o, FxShape.Shadow, FxRamp.Smoke, Math.Max(4, (int)(c.Size * 1.3f * (0.3f + 0.7f * p))), 0, 0, 0, 0.7f, 0, true);
+                    // What is coming down throws a growing shadow, and a thrown thing is seen falling at the end
+                    // (with its reach not shown, only the falling thing).
+                    if (!c.Hidden) Put(o, FxShape.Shadow, FxRamp.Smoke, Math.Max(4, (int)(c.Size * 1.3f * (0.3f + 0.7f * p))), 0, 0, 0, 0.7f, 0, true);
                     if (c.Shape != MonsterAttackShape.Leap && p > 0.55f)
                     {
                         float u = (p - 0.55f) / 0.45f;

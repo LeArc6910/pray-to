@@ -148,8 +148,11 @@ namespace Game.Core
         public static float TelegraphOf(EliteRank rank, MonsterDefinition kind, MonsterAttack attack) =>
             IsBigAttack(rank, kind, attack) ? Math.Max(EliteTelegraph, attack.Telegraph) : attack.Telegraph;
 
-        public static AttackWarning WarningOf(EliteRank rank, MonsterDefinition kind, MonsterAttack attack) =>
-            IsBigAttack(rank, kind, attack) ? AttackWarning.Strong : attack.Warning;
+        // One a boss called (Enemy.FromBoss) keeps its reach marked as before (2026-11-29, Docs/MonsterWarnings.md): in a
+        // boss's fight the ground already says where not to be.
+        public static AttackWarning WarningOf(EliteRank rank, MonsterDefinition kind, MonsterAttack attack, bool fromBoss = false) =>
+            IsBigAttack(rank, kind, attack) ? AttackWarning.Strong
+            : fromBoss && attack.Warning == AttackWarning.Hidden ? AttackWarning.Marked : attack.Warning;
 
         float TelegraphOf(Enemy enemy, MonsterAttack attack) => TelegraphOf(enemy.Elite, enemy.Definition, attack);
 
@@ -393,7 +396,12 @@ namespace Game.Core
 
         // ---- The wire: an elite's rank and affixes (Docs/WorldRework.md 통신과 저장) ----
 
-        public static int EliteField(Enemy enemy) => enemy.Elite == EliteRank.None ? 0 : (int)enemy.Elite << 8 | (int)enemy.Affixes;
+        // Above the rank, whether a boss called it (Enemy.FromBoss): the screen marks its attacks as before (WarningOf).
+        public const int EliteFromBossBit = 0x4000;
+        public const int EliteRankMask = 0x3F;
+
+        public static int EliteField(Enemy enemy) => (enemy.FromBoss ? EliteFromBossBit : 0)
+            | (enemy.Elite == EliteRank.None ? 0 : (int)enemy.Elite << 8 | (int)enemy.Affixes);
 
         // ---- For the playtests, the play mode scenes and the tests ----
 

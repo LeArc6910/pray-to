@@ -1156,6 +1156,41 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
+        // Most of an ordinary monster's attacks show no reach (2026-11-29, Docs/MonsterWarnings.md): a slime's bite, a
+        // spore sac thrown and a beetle's ram are read from the body, which sinks and draws back, its glow and its cue;
+        // the sac is seen on its way. They still land as before.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator SmallAttacksAreReadFromTheBody()
+        {
+            yield return Start();
+            yield return ToTheWild();
+            World.MonstersHold = true;
+            var slime = Spawn("slime", Player.Position + new Vec2(1.1f, 0));
+            var spore = Spawn("spore_shooter", Player.Position + new Vec2(-5, 1.5f));
+            var beetle = Spawn("cave_beetle", Player.Position + new Vec2(0.5f, -3));
+            foreach (var monster in new[] { slime, spore, beetle })
+            {
+                monster.MaxHealth = monster.Health = 5000;
+                monster.Facing = (Player.Position - monster.Position).Normalized;
+            }
+            yield return new WaitForSecondsRealtime(0.5f);
+            int blows = _root.MonsterBlowsShown;
+            Assert.IsTrue(World.ForceAttack(slime, "bite"));
+            Assert.IsTrue(World.ForceAttack(spore, "spore_sac"));
+            Assert.IsTrue(World.ForceAttack(beetle, "ram"));
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.AreEqual(0, _root.MonsterMarksShown, "No reach drawn on the ground.");
+            Assert.AreEqual(0, _root.AimDots, "No aim lines.");
+            Assert.GreaterOrEqual(_root.MonsterHiddenMarks, 1, "The host's marks are there all the same.");
+            Assert.GreaterOrEqual(_root.MonsterWindBacks, 2, "The bodies draw back.");
+            Assert.Greater(_root.MonsterFxPieces, 0, "Their wind-up cues and the sac on its way.");
+            yield return Screens.Take("monster-windback");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.Greater(_root.MonsterBlowsShown, blows, "The blows still show when they land.");
+            World.MonstersHold = false;
+            Assert.IsTrue(_root.Playing);
+        }
+
         // What the host says before it happens (0.113.0, Docs/EffectsRework.md 14절): a monster's single shot is aimed
         // as it leaves, so the host names whom it is for and the dotted line goes to them while it winds up; once the
         // shot is out the line is gone.
@@ -1167,6 +1202,13 @@ namespace Game.Client.Tests
             var wisp = Spawn("crystal_wisp", Player.Position + new Vec2(4, 1.5f));
             wisp.MaxHealth = wisp.Health = 5000;
             yield return new WaitForSecondsRealtime(0.4f);
+            // An ordinary wisp's shot is read from its wind-up alone (Docs/MonsterWarnings.md); one a boss called keeps
+            // its line.
+            Assert.IsTrue(World.ForceAttack(wisp, "prism"));
+            yield return new WaitForSecondsRealtime(0.45f);
+            Assert.AreEqual(0, _root.View.TargetAimCount, "No line for an ordinary monster's shot.");
+            yield return new WaitForSecondsRealtime(1.5f);
+            wisp.FromBoss = true;
             Assert.IsTrue(World.ForceAttack(wisp, "prism"));
             yield return new WaitForSecondsRealtime(0.45f);
             Assert.Greater(_root.View.TargetAimCount, 0, "A line to the player the shot is for.");
@@ -1194,6 +1236,9 @@ namespace Game.Client.Tests
             var caster = Spawn("demon_caster", Player.Position + new Vec2(5, -3));
             foreach (var monster in new[] { shooter, spore, mammoth, caster })
             {
+                // As if a boss had called them: their marks show as before (an ordinary one's would not,
+                // Docs/MonsterWarnings.md), so the pictures of each shape are still looked at.
+                monster.FromBoss = true;
                 monster.MaxHealth = monster.Health = 5000;
                 monster.Facing = (Player.Position - monster.Position).Normalized;
             }
@@ -1494,7 +1539,8 @@ namespace Game.Client.Tests
             Assert.IsTrue(World.ForceAttack(stalker, "cleave"));
             Assert.IsTrue(World.ForceAttack(caster, "rune_trap"));
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.GreaterOrEqual(_root.MonsterMarksShown, 3, "The stalker's wedge and the caster's two runes are drawn.");
+            Assert.GreaterOrEqual(_root.MonsterMarksShown, 2, "The caster's two runes are drawn.");
+            Assert.GreaterOrEqual(_root.MonsterHiddenMarks, 1, "The stalker's wedge is there but not drawn: its wind-up says it (Docs/MonsterWarnings.md).");
             yield return Screens.Take("monster-kinds-warnings");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.Greater(_root.MonsterBlowsShown, blows, "The stalker's cut is shown when it lands.");

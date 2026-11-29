@@ -549,6 +549,9 @@ namespace Game.Client
                     }
                     // mob <id> low <share>: its health is set to that share (a bomber goes off under 0.3).
                     else if (words[2] == "low") mob.Health = Math.Max(1, mob.MaxHealth * Float(words[3]));
+                    // mob <id> boss: as if a boss had called it (Enemy.FromBoss): its attacks' reach is marked as before
+                    // (Docs/MonsterWarnings.md), so the pictures of every shape's mark can still be looked at.
+                    else if (words[2] == "boss") mob.FromBoss = true;
                     else if (words[2] == "kill")
                     {
                         if (words.Length > 3) mob.ZoneLevels = Math.Max(0, Int(words[3]) - 1);
@@ -3211,6 +3214,10 @@ namespace Game.Client
                     && world.Hazards.Any(h => h.Flooded && Vec2.Distance(h.Position, p.Position) < 0.01f)));
                 json.Field("rainReach", fighting == null ? 0 : world.Hazards.Where(h => h.Source == fighting.Id && h.Shape == HazardShape.Circle && h.Damage > 0)
                     .Select(h => Vec2.Distance(h.Position, player.Position)).DefaultIfEmpty(0).Max());
+                // The breaths after a finisher (finisher review 4): how many were counted and the last one's seconds, from
+                // its last mark landing to the first plain blow's telegraph after it (-1 before any).
+                json.Field("breaths", fighting == null ? 0 : fighting.Breaths.Count);
+                json.Field("lastBreath", fighting == null || fighting.Breaths.Count == 0 ? -1 : fighting.Breaths[fighting.Breaths.Count - 1]);
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);
                 json.Field("interludeShown", GameRoot.InterludeShown ?? "");
                 json.Field("targetsShown", root.TargetsShown);
@@ -3259,6 +3266,10 @@ namespace Game.Client
                 json.Field("mobHazards", world.Hazards.Count(h => h.Mark != 0 && !h.Lingers));
                 json.Field("mobPools", world.Hazards.Count(h => h.Mark != 0 && h.Lingers));
                 json.Field("mobMarksShown", root.MonsterMarksShown);
+                // Marks whose reach is not shown (warn blank in monster_attacks.csv, Docs/MonsterWarnings.md) and bodies
+                // drawn drawing back for such a blow, last frame.
+                json.Field("mobHiddenMarks", root.MonsterHiddenMarks);
+                json.Field("mobWindBacks", root.MonsterWindBacks);
                 json.Field("mobPoolsShown", root.MonsterPoolsShown);
                 json.Field("mobFx", root.MonsterFxAlive);
                 json.Field("mobFxPieces", root.MonsterFxPieces);
