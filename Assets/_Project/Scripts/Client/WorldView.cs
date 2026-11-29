@@ -2747,13 +2747,14 @@ namespace Game.Client
                     _floating.Add(new Floating { Position = climber.Position + new Vector3(0, 0.6f, 0), Text = $"Lv {e.Amount}", Color = LevelColor });
                     if (e.Source != _client.PlayerId) break;
                     Sounds.Play(Sound.LevelUp);
-                    // A class slot opens at levels 10 and 20 (Docs/Classes.md, 클래스 고르기).
+                    // A class slot opens at level 25 (Docs/Classes.md, 클래스 고르기): said while one stands open, so a jump
+                    // of several levels at once (the last banner wins) still says it.
                     // What the level gave (2026-11-19, Leveling): health and damage, more on a step (every tenth level).
                     int gainedHealth = Leveling.HealthAt(e.Amount) - Leveling.HealthAt(e.Amount - 1);
                     int gainedDamage = Leveling.DamageAt(e.Amount) - Leveling.DamageAt(e.Amount - 1);
                     bool stepped = Leveling.StepsAt(e.Amount) > Leveling.StepsAt(e.Amount - 1);
                     string gained = $"{(stepped ? "계단! " : "")}생명력 +{gainedHealth} · 피해 +{gainedDamage}%";
-                    ShowBanner(ClassRules.SlotsAt(e.Amount) > ClassRules.SlotsAt(e.Amount - 1)
+                    ShowBanner(ClassRules.SlotsAt(e.Amount) > ClassRules.SlotsAt(e.Amount - 1) || _client.Classes.Count > 0 && _client.Classes.Count < ClassRules.SlotsAt(e.Amount)
                         ? $"레벨 {e.Amount}! {gained} · 클래스를 하나 더 고를 수 있다([스킬] 화면)"
                         : $"레벨 {e.Amount}! {gained} · 스킬·특성 포인트 +1");
                     // And over the head, the health and damage it gave, a moment after the level.
