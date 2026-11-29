@@ -2420,3 +2420,34 @@ DevTools/Local/setup.sh --commit
 - AI 시안 81장·세 시점은 저장소 밖 `F:/Comfy-Desktop/pray-to-drafts/2026-11-29/`에 남김. 프롬프트 `DevTools/ArtImport/LocalAi/drafts_2026-11-29/s_*.txt`, 도구 `people_fit.py`·`people_sheet.py`, `to_sprite.py`에 `SHADOW=1`(발밑 그림자 지우기, 없으면 옛 동작)
 - (클라우드 웹 점검) 새벽 마을·왕도에서 사람들이 걷는 방향으로 돌아 보이고 다리가 움직이는지: 마을 구역 사진과 `town`의 `turned`. `sweep.js`·`playtest.js`의 마을 확인에 `turned > 0`을 더해 주면 좋다
 - (사람) 실제 화면에서 걸음 박자와 옆 걸음(걸음1 벌림, 걸음2 모아 지나가며 뒷발 들림)이 괜찮은지
+### 2026-11-29 12:19 setup.ps1 (Unity 6000.6.3f1)
+
+- 프로젝트 설정: 성공
+- 패키지: com.unity.netcode.gameobjects 2.13.3, com.unity.transport 6.6.0, com.unity.render-pipelines.universal 17.6.0, com.unity.inputsystem 1.20.0, com.unity.multiplayer.playmode 3.0.0, com.unity.test-framework 1.8.0
+- EditMode 테스트: 1331개 중 1330개 통과, 1개 실패
+  - `Game.Core.Tests.BotTests.FirstHourReachesTheFirstMonsterCraftAndBoss(1UL): at the warden's arena`
+- PlayMode 테스트: 80개 중 66개 통과, 14개 실패
+  - `Game.Client.Tests.FeatureTests.ADungeonRunGoesToItsMasterAndItsEndChest: The gate's button starts going in.`
+  - `Game.Client.Tests.FeatureTests.ASingleShotIsLinedToItsTargetBeforeItFlies: A line to the player the shot is for.`
+  - `Game.Client.Tests.FeatureTests.ElitesWearTheirNamesAndWarnOfTheirBigAttack: A name over the leader and each champion.`
+  - `Game.Client.Tests.FeatureTests.EveryKindHasItsOwnAttacks: The stalker's cut is shown when it lands.`
+  - `Game.Client.Tests.FeatureTests.RumoursAndSlowRest: The goal list says only which way:`
+  - `Game.Client.Tests.FeatureTests.TheBagAndHudDraw: The food's buff has no icon.`
+  - `Game.Client.Tests.FeatureTests.TheCaveWardenWakesAndWindsUp: Expected: True`
+  - `Game.Client.Tests.FeatureTests.TheEncounterWindowsDraw: Her portrait is in the talk box.`
+  - `Game.Client.Tests.FeatureTests.TheQueenLightsHerCrystalsAndMorgHoldsHisInterlude: The interlude is named under the boss bar.`
+  - `Game.Client.Tests.FeatureTests.TheWraithSplitsAndTheVoidLordRewinds: Expected: True`
+  - `Game.Client.Tests.LayoutTests.TheBagAndHudFit: 작은 휴대폰 가로 667×375: 배너가 [메뉴] 판에 겹친다 (x:0.00, y:301.00, width:667.00, height:64.00) (x:353.00, y:186.00, width:304.00, height:160.00)`
+  - `Game.Client.Tests.LayoutTests.TheFixedPartsKeepToTheSafeArea: 작은 휴대폰 가로(안전 영역 32 0 32 16) 667×375, 스킬 1: 겹침 - 시간·장소 줄 / 구르기`
+  - `Game.Client.Tests.LayoutTests.TheGrowthScreensFit: 작은 휴대폰 세로 360×640, 특성: 고른 점과 서랍이 하늘을 거의 다 덮는다 (84)`
+  - `Game.Client.Tests.TitleScreenTests.TheTestGroundsPanelAndHitLogDraw: The hit log is on the screen.`
+- Unity가 바꾼 스크립트 (커밋하지 않음): warning: in the working copy of 'Assets/_Project/Scripts/Client/InventoryWindow.Encounters.cs', LF will be replaced by CRLF the next time Git touches it, warning: in the working copy of 'Assets/_Project/Scripts/Client/InventoryWindow.Journal.cs', LF will be replaced by CRLF the next time Git touches it, warning: in the working copy of 'Assets/_Project/Scripts/Client/StoryScreen.cs', LF will be replaced by CRLF the next time Git touches it, Assets/_Project/Scripts/Client/InventoryWindow.Encounters.cs, Assets/_Project/Scripts/Client/InventoryWindow.Journal.cs, Assets/_Project/Scripts/Client/StoryScreen.cs, Assets/_Project/Scripts/Client/UiSkin.cs
+
+### 2026-11-29 12:40 NPC 대화 초상화를 로컬 AI 그림으로 (로컬 세션, 사람 허락으로 .cs까지)
+
+- 사람 요청(2026-11-29): 대화 초상화를 로컬 AI 그림으로. 처음 고른 Z-Image 도트 화풍을 Anima와 비교해 보고 사람이 **Anima aesthetic v1.1**(시드 1, 근위대장·어부 하루·광부 브렌은 2)로 정했다. 21명 × 표정 여섯 = 126장(`Resources/Portraits`, 252×312, 배경 투명)
+- 표정은 Qwen-Image-Edit로 같은 얼굴에서. 사람 요청대로 분노는 잔잔하게, 노인이 아닌 사람은 웃을 때 입가 주름·분노의 팔자주름·눈 밑 음영을 지웠다(`unline.py`, 상자는 `unline.json`). 홍조·주근깨·흉터·수염은 지켰다. 마족 파수꾼·마족 상인·항구지기는 명암이 얼굴 형태라 지우면 얼룩이 져서 손대지 않거나 조금만
+- 코드: `PortraitPictures`(Resources에서 읽기), `UiSkin.Portrait(slot, id, …)`가 그림이 있으면 그 그림, 없으면 `PortraitArt`. 대화 상자·이웃 목록·일지 세 곳. PlayMode `PortraitPictureTests` 둘 다 통과(위 12:19 결과). 다른 실패 12개는 이 변경과 상관없다(앞선 보고와 같은 것과 보스 R4b 쪽)
+- 도구·순서·라이선스: `Docs/NpcPortraits.md`, `Docs/ArtSources.md`(Anima는 생성 그림의 상업 이용·게임 에셋 허용, 모델 가중치는 비상업, NVIDIA Open Model License 본문은 출시 전 확인)
+- 알아 둘 것: 상인은 고른 기본 그림이 두건에 얼굴이 가려 있는데, 다른 다섯 표정은 얼굴이 드러난다. 대장장이·광부 브렌은 표정마다 고개 방향이 조금 다르다
+- (클라우드 웹 점검) 대화 장면에서 초상화가 PC·휴대폰 세로·가로 대화 상자에 잘 들어가는지: 미나·상인 대화(`encounter` 구역), 일지와 이웃 목록의 작은 초상화. 휴대폰 가로는 위 36줄만 보인다

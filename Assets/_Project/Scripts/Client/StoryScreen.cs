@@ -483,7 +483,7 @@ namespace Game.Client
             if (portrait)
             {
                 var backing = speaker.Color ?? new Color(0.54f, 0.48f, 0.42f);
-                UiSkin.Portrait(lay.Slot, PortraitArt.Of(speaker.Id, speaker.Look, ToRgba(backing), face), PortraitScale, backing, PortraitRows);
+                UiSkin.Portrait(lay.Slot, speaker.Id, speaker.Look, ToRgba(backing), face, PortraitScale, backing, PortraitRows);
             }
             // The words so far; the layout is the whole line's, so nothing moves as it comes out.
             int shown = Shown(wrapped);

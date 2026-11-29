@@ -354,7 +354,7 @@ namespace Game.Client
             var strip = new Rect(inside.x, inside.y, inside.width, stripHeight);
             var color = ColorUtility.TryParseHtmlString(npc.Color.StartsWith("#") ? npc.Color : "#" + npc.Color, out var c) ? c : new Color(0.6f, 0.35f, 0.8f);
             var rgba = new Rgba(Mathf.RoundToInt(color.r * 255), Mathf.RoundToInt(color.g * 255), Mathf.RoundToInt(color.b * 255), 255);
-            UiSkin.Portrait(slot, PortraitArt.Of(npc.Id, null, rgba, hearts >= 3 ? Expression.Happy : Expression.Neutral), 1, color, rows);
+            UiSkin.Portrait(slot, npc.Id, null, rgba, hearts >= 3 ? Expression.Happy : Expression.Neutral, 1, color, rows);
             float textX = slot.xMax + 8;
             float textRight = narrow ? inside.xMax : inside.xMax - buttons - 8;
             _keeperName ??= new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Clip, padding = new RectOffset(0, 0, 0, 0) };

@@ -4,6 +4,10 @@
 # ComfyUI-GGUF nodes installed; ComfyUI listening on COMFY (default http://127.0.0.1:8190). Pictures go to out/.
 #   python -I comfy.py t2i <out_prefix> <prompt file> <seed> [<seed> ...]     (LORA=1.0 for the pixel-art LoRA's weight)
 #   python -I comfy.py angle <input.png> <out_prefix> <seed> "<sks> left side view elevated shot medium shot"
+#   python -I comfy.py edit <input.png> <out_prefix> <seed> "<what to change>"   (the same Qwen-Image-Edit without the
+#   angle LoRA: a face's expression, Docs/NpcPortraits.md)
+#   python -I comfy.py anima <out_prefix> <prompt file> <seed> [<seed> ...]   (Anima, the anime model of circlestone-labs,
+#   as the owner's batch UI sets it up; MODEL=anima-aesthetic-v1.1.safetensors for the other one on this PC)
 import json, os, sys, time, urllib.request, urllib.parse, uuid
 
 HOST = os.environ.get("COMFY", "http://127.0.0.1:8190")
@@ -86,6 +90,35 @@ def angle(image_name, prompt, seed, lora=0.9, steps=4):
     }
 
 
+def edit(image_name, prompt, seed, steps=4):
+    graph = angle(image_name, prompt, seed, 0, steps)
+    del graph["5"]
+    graph["6"]["inputs"]["model"] = ["4", 0]
+    graph["17"]["inputs"]["filename_prefix"] = "edit"
+    return graph
+
+
+def anima(prompt, seed, model="anima-base-v1.0.safetensors", w=1024, h=1024, steps=30, cfg=4.5):
+    # As the owner's batch UI draws "2D 이미지 (Anima)" (F:\minimax-claude\tools\batch_ui\image_gen.py): quality, rating,
+    # then the request; er_sde / simple, 30 steps, CFG 4.5; the Aesthetic model takes no score tags either way.
+    score = "aesthetic" not in model
+    pos = "masterpiece, best quality" + (", score_7" if score else "") + ", safe, solo, " + prompt
+    neg = ("worst quality, low quality" + (", score_1, score_2, score_3" if score else "") +
+           ", artist name, signature, watermark, blurry, jpeg artifacts, chromatic aberration, nsfw, nude, nipples")
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": model, "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_3_06b_base.safetensors", "type": "stable_diffusion", "device": "default"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+        "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": pos}},
+        "5": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": neg}},
+        "6": {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
+        "7": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["6", 0],
+                                                   "seed": seed, "steps": steps, "cfg": cfg, "sampler_name": "er_sde", "scheduler": "simple", "denoise": 1.0}},
+        "8": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["3", 0]}},
+        "9": {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": "anima"}},
+    }
+
+
 def upload(path):
     boundary = uuid.uuid4().hex
     name = os.path.basename(path)
@@ -110,3 +143,13 @@ if __name__ == "__main__":
         name = upload(sys.argv[2])
         t = time.time()
         print(run(angle(name, sys.argv[5], int(sys.argv[4]), float(os.environ.get("LORA", "0.9"))), sys.argv[3]), f"{time.time() - t:.1f}s", flush=True)
+    elif mode == "edit":
+        name = upload(sys.argv[2])
+        t = time.time()
+        print(run(edit(name, sys.argv[5], int(sys.argv[4])), sys.argv[3]), f"{time.time() - t:.1f}s", flush=True)
+    elif mode == "anima":
+        prompt = open(sys.argv[3], encoding="utf-8").read().strip()
+        model = os.environ.get("MODEL", "anima-base-v1.0.safetensors")
+        for seed in [int(x) for x in sys.argv[4:]]:
+            t = time.time()
+            print(run(anima(prompt, seed, model), f"{sys.argv[2]}_{seed}"), f"{time.time() - t:.1f}s", flush=True)

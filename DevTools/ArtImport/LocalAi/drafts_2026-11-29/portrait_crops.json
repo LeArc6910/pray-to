@@ -1,0 +1,17 @@
+{
+ "captain": {
+  "box": 760,
+  "top": 120,
+  "cx": 530
+ },
+ "wanderer": {
+  "box": 820
+ },
+ "fisher_ida": {
+  "box": 860
+ },
+ "blacksmith": {
+  "box": 640,
+  "cx": 505
+ }
+}

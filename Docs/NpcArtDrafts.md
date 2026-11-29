@@ -26,7 +26,7 @@
 
 ## 고른 뒤 할 일
 
-- 초상화: 고른 화풍으로 21명(`PortraitArt.People`) 정면 → Qwen-Image-Edit로 표정 여섯(`Expression`). 게임에 넣는 크기와 그리기(지금은 42×52를 정수배)는 코드를 바꿔야 한다: 그림이 있으면 그 그림, 없으면 지금 `PortraitArt`
+- 초상화: 됐다(`Docs/NpcPortraits.md`). 같은 날 사람이 Anima와 비교해 보고 화풍을 **Anima aesthetic v1.1**로 바꿨다(위의 Z-Image 도트 LoRA 0.8 대신)
 - 마을 도트: **AI 그림 대신 손그림을 다듬고 옆·뒤·걸음을 더함**(2026-11-29, 아래 절과 `Docs/NpcSprites.md`)
 - 몬스터: **끝냄**(2026-11-29, 아래 절)
 

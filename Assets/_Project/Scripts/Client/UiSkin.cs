@@ -703,13 +703,7 @@ namespace Game.Client
         public static void Portrait(Rect slot, PixelImage image, float pointsPerPixel, Color backing, int rows = 0)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var previous = GUI.color;
-            Inset(slot);
-            float edge = UiArt.InsetBorder * Pt;
-            var inner = Snap(Rect.MinMaxRect(slot.xMin + edge, slot.yMin + edge, slot.xMax - edge, slot.yMax - edge));
-            GUI.color = new Color(backing.r, backing.g, backing.b, 0.55f * previous.a);
-            GUI.DrawTexture(inner, Texture2D.whiteTexture);
-            GUI.color = previous;
+            var inner = PortraitWell(slot, backing);
             if (image == null) return;
             int dots = PortraitDots(pointsPerPixel);
             if (!Portraits.TryGetValue((image, dots), out var texture))
@@ -720,11 +714,46 @@ namespace Game.Client
                 Portraits[(image, dots)] = texture = Sprites.TextureOf(big);
                 texture.wrapMode = TextureWrapMode.Clamp;
             }
-            int shown = rows > 0 ? Mathf.Min(rows, image.Height) : image.Height;
+            PortraitIn(inner, texture, pointsPerPixel, rows, image.Height);
+        }
+
+        // A person's portrait by their id: their painted picture with that face (PortraitPictures), standing in the same
+        // place at the same size as the drawn one would, or else PortraitArt's drawing in their look and colour.
+        public static void Portrait(Rect slot, string personId, string look, Rgba color, Expression face, float pointsPerPixel, Color backing, int rows = 0)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var picture = PortraitPictures.Of(personId, face);
+            if (picture == null)
+            {
+                Portrait(slot, PortraitArt.Of(personId, look, color, face), pointsPerPixel, backing, rows);
+                return;
+            }
+            var inner = PortraitWell(slot, backing);
+            PortraitIn(inner, picture, pointsPerPixel, rows, PortraitArt.Height);
+        }
+
+        // The slot's sunken well filled with the person's colour; what is inside it.
+        static Rect PortraitWell(Rect slot, Color backing)
+        {
+            var previous = GUI.color;
+            Inset(slot);
+            float edge = UiArt.InsetBorder * Pt;
+            var inner = Snap(Rect.MinMaxRect(slot.xMin + edge, slot.yMin + edge, slot.xMax - edge, slot.yMax - edge));
+            GUI.color = new Color(backing.r, backing.g, backing.b, 0.55f * previous.a);
+            GUI.DrawTexture(inner, Texture2D.whiteTexture);
+            GUI.color = previous;
+            return inner;
+        }
+
+        // A picture of a portrait's shape (`height` rows of PortraitArt's canvas from top to bottom) centred across the
+        // well and standing on its bottom, its top `rows` rows only when given.
+        static void PortraitIn(Rect inner, Texture texture, float pointsPerPixel, int rows, int height)
+        {
+            int shown = rows > 0 ? Mathf.Min(rows, height) : height;
             var size = PortraitSize(pointsPerPixel, shown);
             var rect = Snap(new Rect(inner.center.x - size.x / 2, inner.yMax - size.y, size.x, size.y));
             // A texture's rows count from the bottom: the top `shown` rows of the picture.
-            float share = shown / (float)image.Height;
+            float share = shown / (float)height;
             GUI.BeginClip(inner);
             GUI.DrawTextureWithTexCoords(new Rect(rect.x - inner.x, rect.y - inner.y, rect.width, rect.height), texture, new Rect(0, 1 - share, 1, share));
             GUI.EndClip();

@@ -401,7 +401,7 @@ namespace Game.Client
             if (n.Person != null && repaint)
             {
                 var box = PortraitBox;
-                UiSkin.Portrait(new Rect(r.x + 10, r.y + NotePad, box.x, box.y), PortraitArt.Of(n.Person, n.Look, Sprites.ToRgba(n.PersonColor), Expression.Neutral), 1, n.PersonColor, 34);
+                UiSkin.Portrait(new Rect(r.x + 10, r.y + NotePad, box.x, box.y), n.Person, n.Look, Sprites.ToRgba(n.PersonColor), Expression.Neutral, 1, n.PersonColor, 34);
             }
             else if (n.Icon != null && repaint)
             {
