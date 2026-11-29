@@ -481,7 +481,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, asks.Choices.Count);
             Assert.AreEqual(9, asks.Choices[0].Step);
             Assert.AreEqual(10, asks.Choices[1].Step);
-            Assert.AreEqual(21, Tales.Shipped.Steps[9].Next, "the first branch goes on to chapter 4, not into the second");
+            Assert.AreEqual(19, Tales.Shipped.Steps[9].Next, "the first branch goes on to the general, not into the second");
 
             var host = Host();
             var world = host.World;
@@ -499,10 +499,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(answer, player.StoryChoices[8]);
             Assert.AreEqual(coins + 150, player.Inventory.CountOf(Gear.Data.FindMaterial("coin")), "the step's reward");
 
-            // The queen answers in turn, and chapter 4 begins with the hero.
+            // The queen answers in turn, and the watchman of the nest asks for the general (2026-11-30).
             Assert.IsTrue(world.TalkInStory(player.Id));
-            Assert.AreEqual(21, player.JourneyStep);
-            Assert.AreEqual("hero", world.StepOf(player).Who.Id);
+            Assert.AreEqual(19, player.JourneyStep);
+            Assert.AreEqual("demon_watch", world.StepOf(player).Who.Id);
         }
 
         [Test]
@@ -603,8 +603,8 @@ namespace Game.Core.Tests
         public void SideStoriesOpenAfterTheirMainStepAndGoApartFromIt()
         {
             var story = Tales.Shipped;
-            CollectionAssert.AreEqual(new[] { "harbor", "mine", "temple", "nest" }, story.Chains.Select(c => c.Id));
-            Assert.AreEqual(6, story.Chain("nest").After, "the general waits until the crystal queen sleeps");
+            // The general's two rows went into the main story (2026-11-30, Docs/Scenario.md 3장).
+            CollectionAssert.AreEqual(new[] { "harbor", "mine", "temple" }, story.Chains.Select(c => c.Id));
             foreach (var chain in story.Chains)
             {
                 var rows = story.Steps.Where(s => s.Chain == chain.Id).ToList();
@@ -612,7 +612,20 @@ namespace Game.Core.Tests
                 Assert.AreEqual(story.Steps.Count, rows.Last().Next, $"{chain.Id} ends, not into another story");
                 for (int i = 0; i + 1 < rows.Count; i++) Assert.AreEqual(rows[i + 1].Index, rows[i].Next, $"{chain.Id} goes row by row");
             }
-            Assert.AreEqual(21, story.Steps[10].Next, "both branches go on to chapter 4, past the side stories' rows");
+            Assert.AreEqual(19, story.Steps[9].Next, "both branches go on to the general");
+            Assert.AreEqual(19, story.Steps[10].Next);
+            Assert.AreEqual(21, story.Steps[20].Next, "and from him to chapter 4");
+            // Chapter 4 and 5 meet the bosses the story had left out (2026-11-30): rows added at the end, so a saved
+            // step stays the same step, and led to by next.
+            Assert.AreEqual(33, story.Steps[21].Next, "Kyle sends them to the harbour, where the serpent waits");
+            Assert.AreEqual("tide_serpent", story.Steps[33].Boss);
+            Assert.AreEqual(22, story.Steps[33].Next, "then the wraith");
+            Assert.AreEqual(34, story.Steps[29].Next, "the elder sends them to the mine");
+            Assert.AreEqual("vein_eater", story.Steps[34].Boss);
+            Assert.AreEqual(30, story.Steps[34].Next, "then the void ore to the temple keeper");
+            Assert.AreEqual(35, story.Steps[30].Next);
+            Assert.AreEqual("shrine_samurai", story.Steps[35].Boss);
+            Assert.AreEqual(31, story.Steps[35].Next, "then the void lord");
             // Chapter 4's three endings go on to chapter 5 (2026-11-11), which ends the story.
             foreach (int ending in new[] { 25, 26, 27 }) Assert.AreEqual(28, story.Steps[ending].Next, "each ending goes on to chapter 5");
             Assert.AreEqual(story.Steps.Count, story.Steps[32].Next, "chapter 5 ends the story");
@@ -660,11 +673,12 @@ namespace Game.Core.Tests
         {
             var story = Tales.Shipped;
             var kept = story.Passed(0, 21, new Dictionary<int, int> { [8] = 1 });
-            CollectionAssert.AreEqual(Enumerable.Range(0, 9).Append(10), kept.Select(s => s.Index), "through the queen's question to the branch kept");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 9).Append(10).Append(19).Append(20), kept.Select(s => s.Index), "through the queen's question to the branch kept, then the general");
             var told = story.Passed(0, 21, new Dictionary<int, int> { [8] = 0 });
-            CollectionAssert.AreEqual(Enumerable.Range(0, 10), told.Select(s => s.Index));
+            CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(19).Append(20), told.Select(s => s.Index));
             var crowned = story.Passed(0, story.Steps.Count, new Dictionary<int, int> { [8] = 1, [24] = 2 });
-            CollectionAssert.AreEqual(new[] { 21, 22, 23, 24, 27, 28, 29, 30, 31, 32 }, crowned.Skip(10).Select(s => s.Index), "chapter 4 to the queen's ending, then chapter 5");
+            CollectionAssert.AreEqual(new[] { 19, 20, 21, 33, 22, 23, 24, 27, 28, 29, 34, 30, 35, 31, 32 }, crowned.Skip(10).Select(s => s.Index),
+                "the general, chapter 4 with the serpent to the queen's ending, then chapter 5 with the mine and the samurai");
             Assert.AreEqual(3, story.Passed(0, 3, null).Count, "up to the step on now");
             int harbor = Index("harbor");
             Assert.AreEqual(2, story.Passed(harbor, Index("harbor", 2), null).Count);
@@ -673,34 +687,29 @@ namespace Game.Core.Tests
         static void PersonAt(World world, string id, Player player) =>
             player.Position = Beside(world.Places.SelectMany(p => p.PeopleAt(world.Clock)).Single(p => p.Character.Id == id).At);
 
+        // The general is in the main story now (2026-11-30, Docs/Scenario.md 3장): after the queen's question the
+        // watchman sends them after him, and the elder's thanks lead on to chapter 4.
         [Test]
-        public void TheNestsSideStorySendsThemAfterTheGeneral()
+        public void TheMainStorySendsThemAfterTheGeneral()
         {
             var host = Host();
             var world = host.World;
             var player = world.AddPlayer("a", null);
-            world.RestoreJourney(player, 5, false, null);
-            Assert.IsFalse(world.StepsOf(player).Any(s => s.Step.Chain == "nest"), "not before the crystal queen");
-            world.RestoreJourney(player, 6, false, null);
-            var nest = world.StepsOf(player).Single(s => s.Step.Chain == "nest").Step;
-            Assert.AreEqual("demon_watch", nest.Who.Id);
-            Assert.AreEqual("mad_general", nest.Boss);
+            world.RestoreJourney(player, 19, false, null);
+            var step = world.StepOf(player);
+            Assert.AreEqual("demon_watch", step.Who.Id);
+            Assert.AreEqual("mad_general", step.Boss);
 
             PersonAt(world, "demon_watch", player);
             Assert.IsTrue(world.TalkInStory(player.Id));
-            Assert.AreEqual(nest.Index, world.StepsOf(player).Single(s => s.Step.Chain == "nest").Step.Index, "the general is still up");
+            Assert.AreEqual(19, player.JourneyStep, "the general is still up");
             player.Records[(RecordKind.Boss, "mad_general")] = 1;
             Run(world, World.TicksPerSecond);
-            Assert.AreEqual(Index("nest", 1), player.SideSteps["nest"], "done once the general has fallen");
+            Assert.AreEqual(20, player.JourneyStep, "done once the general has fallen");
 
-            // The elder gives the main step first, then the nest's.
             PersonAt(world, "demon_elder", player);
             Assert.IsTrue(world.TalkInStory(player.Id));
-            Assert.IsTrue(player.JourneyTaken, "the main story's step 7 came first");
-            Assert.AreEqual(Index("nest", 1), player.SideSteps["nest"]);
-            world.RestoreJourney(player, Tales.Shipped.Steps.Count, false, null);
-            Assert.IsTrue(world.TalkInStory(player.Id));
-            Assert.AreEqual(Tales.Shipped.Steps.Count, player.SideSteps["nest"]);
+            Assert.AreEqual(21, player.JourneyStep, "the elder's thanks, then chapter 4");
 
             // The general drops his crest and his two legendaries, and the guide asks for the crest.
             var general = Bosses.Shipped.Bosses.Single(b => b.Id == "mad_general");

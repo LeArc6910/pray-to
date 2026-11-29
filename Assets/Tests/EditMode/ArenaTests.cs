@@ -37,6 +37,15 @@ namespace Game.Core.Tests
             Assert.AreEqual(BossEntrance.Manifest, Bosses.Staged.Find("crown_wraith").Arena.Entrance);
             Assert.AreEqual(BossEntrance.Erupt, Bosses.Staged.Find("lava_titan").Arena.Entrance);
             Assert.AreEqual(0, Bosses.Staged.Bosses.Count(b => b.Arena.Entrance == BossEntrance.Common));
+            // The bosses who speak (Docs/Scenario.md): a word as they come in and as they fall, short enough for a phone.
+            foreach (string id in new[] { "mad_general", "crown_wraith", "void_lord", "shrine_samurai", "black_knight" })
+            {
+                var arena = Bosses.Staged.Find(id).Arena;
+                Assert.IsNotEmpty(arena.Say, id);
+                Assert.IsNotEmpty(arena.Fall, id);
+                Assert.LessOrEqual(arena.Say.Length, ArenaSheet.LongestWords, id);
+            }
+            Assert.IsEmpty(Bosses.Staged.Find("tide_serpent").Arena.Say, "a beast says nothing");
             // The sheet read without it leaves the bosses as they were.
             Assert.IsNull(Bosses.Shipped.Bosses[0].Arena);
         }
@@ -52,6 +61,15 @@ namespace Game.Core.Tests
             StringAssert.Contains("seconds", ArenaSheet.Parse(Header + "dummy,Hall,March,,30,1,x\n", Fresh()).Errors.Single());
             StringAssert.Contains("again", ArenaSheet.Parse(Header + "dummy,Hall,March,,3,4,x\n", Fresh()).Errors.Single());
             StringAssert.Contains("이미", ArenaSheet.Parse(Header + "dummy,Hall,March,,3,1,x\ndummy,Web,Lurk,,3,1,x\n", Fresh()).Errors.Single());
+            // Words are for the bosses that speak: optional columns, each at most LongestWords letters.
+            var spoken = Fresh();
+            Assert.IsEmpty(ArenaSheet.Parse("boss,arena,appear,entrance,seconds,again,title,say,fall\ndummy,Hall,March,,3,1,x,왔노라,가노라\n", spoken).Errors);
+            Assert.AreEqual("왔노라", spoken.Bosses[0].Arena.Say);
+            Assert.AreEqual("가노라", spoken.Bosses[0].Arena.Fall);
+            var silent = Fresh();
+            ArenaSheet.Parse(Header + "dummy,Hall,March,,3,1,x\n", silent);
+            Assert.AreEqual("", silent.Bosses[0].Arena.Say, "a sheet without the columns: no words");
+            StringAssert.Contains("say", ArenaSheet.Parse("boss,arena,appear,entrance,seconds,again,title,say,fall\ndummy,Hall,March,,3,1,x," + new string('가', ArenaSheet.LongestWords + 1) + ",\n", Fresh()).Errors.Single());
             // No sheet at all: plain arenas, no entrance.
             var bare = Fresh();
             Assert.IsEmpty(ArenaSheet.Parse("", bare).Errors);
