@@ -24,7 +24,8 @@ namespace CoreSandbox
             string bossId = null)
         {
             var generated = WorldGenerator.Generate(seed);
-            var world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot);
+            var world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
+            var overlaps = new Dictionary<int, int>();
             int index = bossId == null ? 0 : bosses.Bosses.ToList().FindIndex(b => b.Id == bossId);
             if (index < 0) throw new ArgumentException($"No boss '{bossId}' in bosses.csv.");
             var definition = bosses.Bosses[index];
@@ -72,6 +73,7 @@ namespace CoreSandbox
                     bot.Skills.Use(world, boss?.Position ?? arena, fighting);
                 }
                 world.Step();
+                foreach (var b in world.Bosses) overlaps[b.Id] = b.MarkOverlaps;
                 var named = world.Bosses.FirstOrDefault();
                 bool nowAnnouncing = named != null && named.State == BossState.Announce;
                 if (nowAnnouncing && !announcing && named.Attack != null)
@@ -119,6 +121,7 @@ namespace CoreSandbox
             Console.WriteLine($"  보스에게 준 피해 {dealt}");
             Console.WriteLine("  필살기(마지막 도전): " + (finishers.Count == 0 ? "없음"
                 : string.Join(", ", finishers.OrderBy(f => f.Key.Phase).Select(f => $"{f.Key.Name} {f.Key.Phase}페이즈 {f.Value}번"))));
+            Console.WriteLine($"  필살기·일반 공격 표시 겹침: {overlaps.Values.Sum()}번" + (NoClear ? " (--no-clear)" : ""));
             if (diedIn.Count > 0) Console.WriteLine("  쓰러진 페이즈: " + string.Join(", ", diedIn.GroupBy(d => d).Select(g => $"{g.Key} {g.Count()}번")));
             foreach (var bot in bots) Console.WriteLine($"  {bot.Player.Name}: 사망 {bot.Deaths}, 받은 피해 {bot.Taken}, 마신 물약 {bot.Skills.Drunk}개, 구르기 {bot.Player.Rolls}번(흘린 타격 {bot.Player.Dodges}), 준 피해 {bot.Skills.Summary()}");
             Console.WriteLine("  받은 피해 출처:");
@@ -186,6 +189,8 @@ namespace CoreSandbox
         // How much later than the floor's marks the bot reads a blow off the boss's body alone (--tell-delay, 2026-11-28,
         // Docs/BossRedesign.md 9: a person needs a moment more for a wind-up than for a red mark).
         public static int TellDelayTicks;
+        // --no-clear: finishers may be laid over a plain blow's marks as before finisher review 3 (World.KeepClear).
+        public static bool NoClear;
 
         static bool Unmarked(World world, Hazard hazard)
         {

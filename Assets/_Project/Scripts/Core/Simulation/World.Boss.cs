@@ -205,6 +205,8 @@ namespace Game.Core
                     }
                     if (Vec2.Distance(target.Position, boss.Position) <= boss.Attack.Range || --boss.StateTicks <= 0)
                     {
+                        // A plain blow waits for a finisher's marks to be over (finisher review 3).
+                        if (KeepClear && boss.Attack.Warning != AttackWarning.Strong && MarksLeft(boss, finisher: true)) break;
                         // A finisher is named first and laid a moment after (Announce).
                         if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
                         else StartTelegraph(boss, target, fighters);
@@ -223,7 +225,10 @@ namespace Game.Core
                     }
                     var toward = named.Position - boss.Position;
                     if (toward.LengthSquared > 1e-6f) boss.Facing = toward.Normalized;
-                    if (--boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
+                    // Named, it holds its name up until the marks of the blows before it are over (finisher review 3):
+                    // a finisher is never laid over another's danger.
+                    if (--boss.StateTicks <= 0 && KeepClear && MarksLeft(boss, finisher: false)) boss.StateTicks = 1;
+                    else if (boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
                     break;
 
                 case BossState.Telegraph:
@@ -396,6 +401,35 @@ namespace Game.Core
             boss.FinisherFree = Tick + Ticks(FinisherGap);
         }
 
+        // ---- Finishers apart from plain blows (finisher review 3, 2026-11-29): a finisher's telegraph is not laid while
+        // a plain blow's marks are still to land (its circles, follow-ups, images' copies, shots in flight), nor a plain
+        // blow's while a finisher's are. Ground left to lie (lava, cracks, webs, puddles, pillars) does not count. ----
+
+        // Off only for the sandbox's before-and-after count (CoreSandbox --no-clear).
+        internal bool KeepClear { get; set; } = true;
+
+        // Whether marks of the boss's finishers (or of its plain blows) are still to land.
+        bool MarksLeft(Boss boss, bool finisher)
+        {
+            bool Of(int cause) => cause > 0 && cause <= boss.Definition.Attacks.Count
+                && (boss.Definition.Attacks[cause - 1].Warning == AttackWarning.Strong) == finisher;
+            foreach (var hazard in _hazards)
+                if (hazard.Source == boss.Id && !hazard.Lingers && Tick < hazard.ResolveTick && Of(hazard.Cause)
+                    && (hazard.Damage > 0 || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Wave || hazard.FlipSpeed != 0)) return true;
+            foreach (var shot in _projectiles)
+                if (!shot.Friendly && shot.Source == boss.Id && Of(shot.Cause)) return true;
+            return false;
+        }
+
+        // For the playtests: a finisher laid at once clears the marks of the blows before it, so its picture is its own.
+        void ClearMarks(Boss boss)
+        {
+            _hazards.RemoveAll(h => h.Source == boss.Id && !h.Lingers && Tick < h.ResolveTick && h.Cause > 0 && h.Cause <= boss.Definition.Attacks.Count
+                && boss.Definition.Attacks[h.Cause - 1].Warning != AttackWarning.Strong);
+            _projectiles.RemoveAll(p => !p.Friendly && p.Source == boss.Id && p.Cause > 0 && p.Cause <= boss.Definition.Attacks.Count
+                && boss.Definition.Attacks[p.Cause - 1].Warning != AttackWarning.Strong);
+        }
+
         // A finisher's name goes up and it gathers itself before its telegraph (BossState.Announce).
         void Announce(Boss boss, Player target)
         {
@@ -452,6 +486,7 @@ namespace Game.Core
             {
                 // Laid at once, its floor floods now as it would have as it was named (finisher review B).
                 if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
+                if (attack.Warning == AttackWarning.Strong) ClearMarks(boss);
                 _forcing = true;
                 try { StartTelegraph(boss, target, fighters); }
                 finally { _forcing = false; }
@@ -478,6 +513,8 @@ namespace Game.Core
         void StartTelegraph(Boss boss, Player target, List<Player> fighters, bool again = false, bool repeat = false)
         {
             var attack = boss.Attack;
+            // Counted for the sandbox: a finisher laid over a plain blow's marks, or the other way round.
+            if (!_forcing && !again && !repeat && MarksLeft(boss, finisher: attack.Warning != AttackWarning.Strong)) boss.MarkOverlaps++;
             // A blow from behind (R4b, boost behind): it comes out behind its target first.
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).

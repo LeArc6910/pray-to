@@ -171,6 +171,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id crown_wraith
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review2
 # 필살기 3차 개선(Docs/FinisherReview3.md): 왕관의 망령 5초마다 웅덩이·최대 12, 번개 낙인 웅덩이 다섯 번개. PC, 사진 review3-*. Playtest 명령 `boss <id> puddles [n]`, 상태 `litPuddles`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
+# 필살기·일반 공격 표시 겹침(Docs/FinisherReview3.md): 보스 출력의 「필살기·일반 공격 표시 겹침」 줄. --no-clear면 예전 규칙(겹침 허용)으로 견준다
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id vein_eater --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 29 --build --no-clear | grep 겹침
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

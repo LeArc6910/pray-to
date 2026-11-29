@@ -7,7 +7,8 @@ namespace Game.Core.Tests
     // The person's third finisher review (2026-11-29, Docs/FinisherReview3.md): the crown wraith's puddles seep up one
     // every five seconds in its second and third phases, twelve at most (the oldest drying first), and its storm brand
     // strikes five of them at random besides its marks on the players; the crystal queen's prison comes back after ten
-    // seconds instead of twelve (recast column).
+    // seconds instead of twelve (recast column); the black knight's judgement reaches nine tiles; the lava titan's rift
+    // reaches thirteen with a band round it; and no finisher is laid over a plain blow's marks, nor the other way round.
     public class FinisherReview3Tests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
@@ -223,6 +224,49 @@ namespace Game.Core.Tests
             float between = Struck(false);
             Assert.Greater(between, 0, "the band reaches past the arms");
             Assert.AreEqual(between, Struck(true), 1, "an arm in the band is the same one blow");
+        }
+
+        // ---- 6. A finisher is not laid over a plain blow's marks, nor a plain blow over a finisher's ----
+
+        static BossDefinition Pair() =>
+            Bosses.Parse(
+                Bosses.BossesHeader.TrimEnd('\n') + ",element,tempo,finisher_rest,edge,props,rage,interlude\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100,,,,,,,\n",
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after\n"
+                + "dummy,slow,slow,,circle,nearest,3,10,1.5,,,,1,,,0.2,10,,,,,,,\n"
+                + "dummy,fin,fin,,circle,nearest,1.5,20,2,,,,1,,,0.2,10,,strong,,,,,\n").Find("dummy");
+
+        [Test]
+        public void AFinisherIsNamedUntilThePlainBlowsMarksBeforeItAreOver()
+        {
+            var (world, boss, player) = Awake(Pair(), Home + new Vec2(0, -4));
+            Assert.IsTrue(world.ForceAttack(boss, "slow"));
+            long slowLands = world.Hazards.Where(h => h.Source == boss.Id && h.Damage == 10).Max(h => h.ResolveTick);
+            Assert.IsTrue(world.ForceAttack(boss, "fin", announce: true));
+            Assert.AreEqual(BossState.Announce, boss.State);
+            while (boss.State == BossState.Announce && world.Tick < slowLands + World.Ticks(2)) Run(world, World.TickSeconds);
+            Assert.GreaterOrEqual(world.Tick, slowLands, "named until the plain blow has landed");
+            Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 20), "then laid");
+            Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10), "alone");
+            Assert.AreEqual(0, boss.MarkOverlaps);
+        }
+
+        [Test]
+        public void APlainBlowWaitsForAFinishersMarksAndAForcedFinisherClearsThePlainOnes()
+        {
+            var (world, boss, player) = Awake(Pair(), Home + new Vec2(0, -4));
+            // Over a whole fight of choosing for itself, nothing is laid over the other kind.
+            for (int i = 0; i < World.Ticks(60); i++)
+            {
+                Run(world, World.TickSeconds);
+                bool plain = world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10);
+                bool finisher = world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 20);
+                Assert.IsFalse(plain && finisher, "never both at once");
+            }
+            Assert.AreEqual(0, boss.MarkOverlaps);
+            // For the playtests' pictures: laid at once, a finisher clears the plain marks still to land.
+            Assert.IsTrue(world.ForceAttack(boss, "slow"));
+            Assert.IsTrue(world.ForceAttack(boss, "fin"));
+            Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10));
         }
     }
 }
