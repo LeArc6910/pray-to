@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-11-30 레벨 상한·봉인 경험치(XP1·XP2) 받기 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Gates.cs`·`Assets/Tests/EditMode/LevelGateTests.cs`의 `.meta`가 생기면 커밋한다
+- 왜: 클라우드는 `.meta`를 만들지 않는다. 새 시험 `LevelGateTests`(넷)가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 Lv 7
+- 관련 커밋: 8f1f6861 (Gate levels behind bosses …)
+- 사람에게(사진으로 알 수 없는 것): 새 캐릭터로 1장을 해 보고 수호자 뒤 Lv 7 → 12 사냥이 너무 느린지(`Docs/LevelCurve.md` 9·10절)
+
 ## 결과 보고
 
 명령 한 줄이 실행할 때마다 아래에 결과를 덧붙인다. 플레이 확인 결과는 사람이(또는 로컬 세션이) 날짜와 함께 적는다.
@@ -2461,3 +2469,11 @@ DevTools/Local/setup.sh --commit
 - 도구·순서·라이선스: `Docs/NpcPortraits.md`, `Docs/ArtSources.md`(Anima는 생성 그림의 상업 이용·게임 에셋 허용, 모델 가중치는 비상업, NVIDIA Open Model License 본문은 출시 전 확인)
 - 알아 둘 것: 상인은 고른 기본 그림이 두건에 얼굴이 가려 있는데, 다른 다섯 표정은 얼굴이 드러난다. 대장장이·광부 브렌은 표정마다 고개 방향이 조금 다르다
 - (클라우드 웹 점검) 대화 장면에서 초상화가 PC·휴대폰 세로·가로 대화 상자에 잘 들어가는지: 미나·상인 대화(`encounter` 구역), 일지와 이웃 목록의 작은 초상화. 휴대폰 가로는 위 36줄만 보인다
+
+### 2026-11-30 필살기 3차 개선 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test`(1439 통과), Unity·WebGL 컴파일 확인, 웹 데모 `review3` 점검과 GIF(`Docs/FinisherReview3.md`). 에디터가 있어야 하는 것만 남긴다. 관련 커밋: ab71cfbb, e388bf0d, 40bbdfe3~5620b42e, 5e19796b.
+
+- [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/FinisherReview3Tests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `FinisherReview3Tests` 13개 통과
+- [ ] **EditMode·PlayMode 전체**: 왜 보스 규칙(필살기가 앞 일반 공격 표시를 기다림, 웅덩이·균열 띠)이 바뀌어 PlayMode 보스 장면 사진이 달라질 수 있다. 명령 위와 같음. 기대 결과 EditMode 모두 통과, PlayMode 실패가 있으면 Console 로그를 결과 보고에 붙인다(클라우드가 고친다)
+- [ ] (사람) 왕관의 망령 3페이즈 번개 낙인을 직접 피해 보기: 웅덩이 2.1칸·낙인 2.8칸에서 마른 땅을 찾을 수 있는지, 너무 어려운지 느낌 적기. 용암 거인 균열을 7칸 안에서 피하는 손맛, 발두인 심판 9칸을 끝까지 달리거나 구르기로 넘기는 느낌
