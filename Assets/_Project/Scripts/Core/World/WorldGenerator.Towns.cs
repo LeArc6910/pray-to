@@ -21,12 +21,15 @@ namespace Game.Core
         public const int TownVersion = 11;
         public const int VillageRadius = 30;
         public const int CityRadius = 48;
+        // The royal city laid out by version 11 is wider (the owner, 2026-11-29: "왕도는 규모를 55 정도로 늘리고").
+        public const int PlannedCityRadius = 55;
 
         // A place's plaza radius in a world of the version: a town's grown one from version 10, else the sheet's.
         public static int RadiusOf(PlaceDefinition place, int version) =>
-            version < GrownTownVersion ? place.Radius : place.Style == "village" ? VillageRadius : place.Style == "kingdom" ? CityRadius : place.Radius;
+            version < GrownTownVersion ? place.Radius : place.Style == "village" ? VillageRadius
+            : place.Style == "kingdom" ? (version >= TownVersion ? PlannedCityRadius : CityRadius) : place.Radius;
 
-        sealed class TownDresser
+        sealed partial class TownDresser
         {
             readonly TileMap _map;
             readonly int _cx, _cy, _r;
@@ -335,38 +338,6 @@ namespace Game.Core
                 new TownDresser(_map, _cx + ox, _cy + oy, r, _floor, (x, y) => _free(x + ox, y + oy), (x, y, t) => _put(x + ox, y + oy, t),
                     (x, y, t) => _lay(x + ox, y + oy, t), new HashSet<(int X, int Y)>(), 0) { _keepMiddle = false };
 
-            // Houses beside the streets: every few tiles along, on one side or the other (above or below a street that
-            // runs across, right or left of one that runs up), far enough from the market; a flowerbed or a barrel by
-            // the door, a lamp at the corner.
-            int StreetHouses(TownPlanner plan, int most, int every, int laid = 0, int reach = 0)
-            {
-                foreach (var street in plan.Mains.Concat(plan.Lanes))
-                {
-                    for (int k = every / 2; k < street.Count - 2 && laid < most; k += every)
-                    {
-                        var (x, y) = street[k];
-                        var (ax, ay) = street[Math.Max(0, k - 2)];
-                        var (bx, by) = street[Math.Min(street.Count - 1, k + 2)];
-                        if ((x - plan.Plaza.X) * (x - plan.Plaza.X) + (y - plan.Plaza.Y) * (y - plan.Plaza.Y) < 49) continue;
-                        bool across = Math.Abs(bx - ax) >= Math.Abs(by - ay);
-                        var sides = across
-                            ? new[] { (x - 2, y + 3), (x - 2, y - 5), (x - 3, y + 3), (x - 1, y - 5), (x - 2, y + 4), (x - 2, y - 6) }
-                            : new[] { (x + 3, y - 1), (x - 6, y - 1), (x + 3, y), (x - 6, y - 2), (x + 4, y - 1), (x - 7, y - 1) };
-                        if (laid % 2 == 1) Array.Reverse(sides);
-                        foreach (var (hx, hy) in sides)
-                        {
-                            var type = laid % 3 == 2 ? TileType.Cabin : TileType.Cottage;
-                            if (!PlaceNear(type, hx, hy, reach, out var at)) continue;
-                            laid++;
-                            Place(at.X + 1, at.Y - 1, laid % 2 == 0 ? TileType.Flowerbed : TileType.Barrel);
-                            Place(at.X + 4, at.Y - 1, TileType.LampPost);
-                            break;
-                        }
-                    }
-                }
-                return laid;
-            }
-
             // Trees on the clearing's edge, one in every few of the tiles that touch the rock.
             void EdgeTrees(int every, TileType tree)
             {
@@ -401,89 +372,53 @@ namespace Game.Core
                         if (_free(dx, dy) && (dx - plan.Plaza.X) * (dx - plan.Plaza.X) + (dy - plan.Plaza.Y) * (dy - plan.Plaza.Y) >= 100 && Farm(dx, dy, 4, 3)) laid++;
             }
 
-            public void PlannedVillage(TownPlanner plan, List<(int X, int Y)> wanted, int seedWay)
+            // The square court of version 11 (the owner: "성이 있는 공간은 원이 아닌 사각형으로"), mirrored left to right: a
+            // moat two wide round a castle wall two thick, a tower on each corner, the south gate on the axis (bridged), and
+            // inside the palace at the north, the throne, the red carpet up from the gate, pillars, statues, banners,
+            // braziers and a garden either side. Whole numbers only.
+            void SquareCourt()
             {
-                var p = plan.Plaza;
-                // The market square: the well and the fountain either side, six stalls round, benches, lamps, the signpost.
-                PlaceNear(TileType.Well, p.X - 5, p.Y + 1, 3, out var well);
-                PlaceNear(TileType.Fountain, p.X + 4, p.Y + 1, 3, out _);
-                for (int k = 0; k < 6; k++)
-                {
-                    var (x, y) = Toward(p, seedWay + k * 12 + 6, 7);
-                    Stall(x - 1, y, 3);
-                }
-                for (int k = 0; k < 4; k++)
-                {
-                    var (x, y) = Toward(p, seedWay + k * 18 + 9, 5);
-                    Place(x, y, k % 2 == 0 ? TileType.Bench : TileType.LampPost);
-                }
-                PlaceNear(TileType.Signpost, p.X + 2, p.Y - 4, 2, out _);
-                // Round the market: the inn, the smithy, two shops and the temple; the stable further out.
-                var inn = Somewhere(TileType.Inn, p, seedWay, 12);
-                var smithy = Somewhere(TileType.Smithy, p, seedWay + 18, 12);
-                if (smithy is (int X, int Y) s)
-                {
-                    PlaceNear(TileType.WeaponRack, s.X + 6, s.Y + 1, 2, out _);
-                    PlaceNear(TileType.Woodpile, s.X - 2, s.Y, 2, out _);
-                    PlaceNear(TileType.TrainingDummy, s.X + 2, s.Y - 2, 2, out _);
-                }
-                Somewhere(TileType.Shop, p, seedWay + 36, 11);
-                Somewhere(TileType.Shop, p, seedWay + 46, 12);
-                if (Somewhere(TileType.Temple, p, seedWay + 58, 13) is (int, int) t) PlaceNear(TileType.Statue, t.Item1 - 2, t.Item2, 2, out _);
-                Somewhere(TileType.Stable, (0, 0), seedWay + 27, 20);
-                // Houses along the streets, farm plots out on the clearing, mushroom trees and woodpiles at its edge.
-                int laid = StreetHouses(plan, 20, 6);
-                if (laid < 16) laid = StreetHouses(plan, 20, 3, laid);
-                if (laid < 16) laid = StreetHouses(plan, 16, 4, laid, 3);
-                Farms(plan, 3, seedWay + 30);
-                EdgeTrees(13, TileType.MushroomTree);
-                EdgeTrees(37, TileType.Woodpile);
-                // The people of the story: by the well and by the inn.
-                wanted.Add((_cx + well.X + 1, _cy + well.Y - 1));
-                var i = inn ?? p;
-                wanted.Add((_cx + i.X + 3, _cy + i.Y - 1));
-            }
-
-            public void PlannedKingdom(TownPlanner plan, List<(int X, int Y)> wanted, int seedWay)
-            {
-                var c = plan.Court ?? (0, 24);
-                // The court at the north end, mirrored as it ever was.
-                Shifted(c.X, c.Y, TownPlanner.CourtReach).Court();
-                var p = plan.Plaza;
-                // The market square: two rows of stalls, the fountains either side, lamps at its corners.
-                foreach (int x in new[] { -8, -4, 3, 7 })
-                    foreach (int y in new[] { 2, -2 })
-                        Stall(p.X + x, p.Y + y, 3);
-                PlaceNear(TileType.BigFountain, p.X - 12, p.Y, 3, out _);
-                PlaceNear(TileType.BigFountain, p.X + 11, p.Y, 3, out _);
-                foreach (var (x, y) in new[] { (-6, 5), (5, 5), (-6, -5), (5, -5) }) PlaceNear(TileType.LampPost, p.X + x, p.Y + y, 1, out _);
-                // Round the market: the inn, the shops, the smithy.
-                Somewhere(TileType.Inn, p, seedWay, 13);
-                Somewhere(TileType.Shop, p, seedWay + 20, 13);
-                Somewhere(TileType.Shop, p, seedWay + 40, 14);
-                if (Somewhere(TileType.Smithy, p, seedWay + 56, 15) is (int X, int Y) s) PlaceNear(TileType.WeaponRack, s.X + 6, s.Y, 2, out _);
-                // West the barracks and their yard, east the stable, north-west and north-east the chapels.
-                if (Somewhere(TileType.Barracks, (0, 0), 36, 30) is (int, int) b)
-                    foreach (int i in new[] { 0, 3, 6 }) PlaceNear(TileType.TrainingDummy, b.Item1 + i, b.Item2 - 3, 2, out _);
-                Somewhere(TileType.Stable, (0, 0), 0, 30);
-                Somewhere(TileType.Temple, (0, 0), 27, 32);
-                Somewhere(TileType.Temple, (0, 0), 9, 32);
-                // Houses along the streets, lamps and banners beside them, trees at the clearing's edge.
-                int laid = StreetHouses(plan, 42, 6);
-                if (laid < 32) laid = StreetHouses(plan, 42, 3, laid);
-                if (laid < 32) laid = StreetHouses(plan, 32, 4, laid, 3);
-                int n = 0;
-                foreach (var street in plan.Mains)
-                    for (int k = 4; k < street.Count; k += 9)
+                const int innerX = 17, innerY = 14, wallX = 19, wallY = 16, moatX = TownPlanner.CourtHalfWidth, moatY = TownPlanner.CourtHalfHeight;
+                // The towers first, on the wall's corners, so the wall goes round them.
+                foreach (var (x, y) in new[] { (wallX - 1, wallY - 1), (-wallX, wallY - 1), (wallX - 1, -wallY), (-wallX, -wallY) }) Place(x, y, TileType.Tower);
+                for (int dy = -moatY; dy <= moatY; dy++)
+                    for (int dx = -moatX; dx <= moatX; dx++)
                     {
-                        var (x, y) = street[k];
-                        if (!Place(x + 2, y + 2, n % 2 == 0 ? TileType.LampPost : TileType.RoyalBanner)) Place(x - 2, y - 2, TileType.LampPost);
-                        n++;
+                        int ax = Math.Abs(dx), ay = Math.Abs(dy);
+                        bool way = ax <= 1 && dy < 0;
+                        if (ax > wallX || ay > wallY) Set(dx, dy, way ? TileType.Dock : TileType.Water);
+                        else if (ax > innerX || ay > innerY)
+                        {
+                            if (way) _lay(dx, dy, TileType.Road);
+                            else if (_free(dx, dy)) Set(dx, dy, TileType.CastleWall);
+                        }
                     }
-                EdgeTrees(11, TileType.MushroomTree);
-                // The queen by her throne, her people on the palace steps.
-                wanted.Add((_cx + c.X, _cy + c.Y + 6));
-                wanted.Add((_cx + c.X - 2, _cy + c.Y + 5));
+                // Two more towers either side of the gate.
+                Pair(3, -wallY, TileType.Tower);
+                // The palace at the north, the throne before its door, the red carpet from the gate.
+                PlaceNear(TileType.Palace, -7, innerY - 5, 3);
+                PlaceNear(TileType.Throne, 0, innerY - 7, 2);
+                for (int dy = -innerY; dy <= innerY - 8; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                        if (At(dx, dy) == _floor || At(dx, dy) == TileType.Road) Set(dx, dy, TileType.RedCarpet);
+                foreach (int dy in new[] { -11, -7, -3, 1, 5 }) Pair(3, dy, TileType.Pillar);
+                Pair(4, -13, TileType.Statue);
+                foreach (var (x, y) in new[] { (9, 8), (13, 8), (15, 3) }) Pair(x, y, TileType.RoyalBanner);
+                Pair(3, innerY - 8, TileType.Brazier);
+                // The gardens either side of the carpet: a fountain in hedges and flowerbeds, lamps.
+                foreach (int side in new[] { 1, -1 })
+                {
+                    int fx = side > 0 ? 9 : -10;
+                    Place(fx, -6, TileType.BigFountain);
+                    for (int i = -3; i <= 5; i++)
+                    {
+                        Place(fx + i - (side > 0 ? 0 : 1), -10, TileType.Hedge);
+                        Place(fx + i - (side > 0 ? 0 : 1), -1, TileType.Hedge);
+                    }
+                    foreach (var (x, y) in new[] { (fx - 2, -7), (fx + 3, -7), (fx - 2, -4), (fx + 3, -4) }) Place(x, y, TileType.Flowerbed);
+                    Place(side > 0 ? fx + 5 : fx - 4, -2, TileType.LampPost);
+                    Place(side > 0 ? innerX - 1 : -innerX + 1, -innerY + 1, TileType.MushroomTree);
+                }
             }
 
             // ---- The royal city, radius 48 ----

@@ -10118,7 +10118,7 @@ async function towns(browser) {
     await game.wait(2500);
     t = await game.ask('town');
     const c = t.buildings || {};
-    check(t.place === 'royal_city' && t.radius === 48, `${name}: 왕도 반지름 ${t.radius}`);
+    check(t.place === 'royal_city' && t.radius === (t.generator >= 11 ? 55 : 48), `${name}: 왕도 반지름 ${t.radius}`);
     check(c.Palace === 1 && c.Barracks === 1 && c.Temple >= 2 && c.Inn >= 1 && c.Cottage >= 10,
       `${name}: 왕도의 건물 (왕궁 ${c.Palace}, 병영 ${c.Barracks}, 예배당 ${c.Temple}, 여관 ${c.Inn}, 상점 ${c.Shop}, 집 ${c.Cottage}, 노점 ${c.MarketStall})`);
     check(t.people > 0, `${name}: 왕도에 사람들 (${t.people}명)`);

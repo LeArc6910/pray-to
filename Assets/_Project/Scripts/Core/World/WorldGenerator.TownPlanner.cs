@@ -9,7 +9,7 @@ namespace Game.Core
     // (the places keep their distances, the roads stop there): inside it the clearing is three to six lumps run together
     // with a wobble on their edges, the rest left rock (and any water there water). The streets come first: from each
     // way in, at the circle, the cheapest way to a market square set off the middle, the cost of each tile bent by the
-    // same lumps so the streets curve; then lanes walked off them that stop where they meet another street. The royal
+    // same lumps so the streets curve; then lanes walked off them (five to seven, the city's seven to ten: 묶음 T2 builds along them) that stop where they meet another street. The royal
     // court stands at the north end, whole and mirrored left to right, its gate on the axis the market looks up.
     // Whole numbers only (squared distances, the Ways72 table, GameRandom), so every device lays the same town.
     // The houses and the rest are only set down near the streets for now (T2 lays the plots, T3 the walls).
@@ -82,8 +82,9 @@ namespace Game.Core
 
         sealed class TownPlanner
         {
-            // The court's reach from its middle (its moat ends at 21.6): no street goes inside it.
-            public const int CourtReach = 23;
+            // The court is square (the owner, 2026-11-29: "성이 있는 공간은 원이 아닌 사각형으로"): from its middle its moat
+            // reaches this far across and up and down; no street goes inside it.
+            public const int CourtHalfWidth = 21, CourtHalfHeight = 18;
             const int LumpCell = 7, LumpHeight = 6;
 
             readonly TileMap _map;
@@ -103,6 +104,8 @@ namespace Game.Core
             // The streets from the ways in (and the waypoint's, the court's), and the lanes off them, tile by tile.
             public readonly List<List<(int X, int Y)>> Mains = new List<List<(int X, int Y)>>();
             public readonly List<List<(int X, int Y)>> Lanes = new List<List<(int X, int Y)>>();
+            // Where the roads come up to the circle (just outside it), in the order found.
+            public readonly List<(int X, int Y)> Entrances = new List<(int X, int Y)>();
             // How many tiles the clearing has.
             public int Ground { get; private set; }
 
@@ -171,19 +174,20 @@ namespace Game.Core
             }
 
             // The royal city: the court at the north end (its moat just inside the circle, the waypoint just outside its
-            // gate), the market down the axis south of the middle, a lump round the middle and six or seven more.
+            // gate), square, the market down the axis south of the middle, a lump round the middle and six or seven more.
             void LayCity()
             {
-                Court = (_random.Next(15) - 7, 24);
-                _lobes.Add((Court.Value.X, Court.Value.Y, CourtReach + 2));
-                Plaza = (Court.Value.X + _random.Next(11) - 5, -14 - _random.Next(6));
-                Lobe(0, 0, 22);
-                Lobe(Plaza.X, Plaza.Y, 17 + _random.Next(4));
-                More(6 + _random.Next(2), 18, 28, 14, 20);
+                // Its corners just inside the circle of 55, its gate a few tiles north of the waypoint.
+                Court = (_random.Next(7) - 3, 30);
+                _lobes.Add((Court.Value.X, Court.Value.Y, CourtHalfWidth + 6));
+                Plaza = (Court.Value.X + _random.Next(11) - 5, -17 - _random.Next(7));
+                Lobe(0, 0, 25);
+                Lobe(Plaza.X, Plaza.Y, 19 + _random.Next(4));
+                More(6 + _random.Next(2), 20, 32, 15, 22);
             }
 
             bool InCircle(int dx, int dy, int inset = 1) => dx * dx + dy * dy <= (_r - inset) * (_r - inset);
-            bool InCourt(int dx, int dy) => Court is (int X, int Y) c && (dx - c.X) * (dx - c.X) + (dy - c.Y) * (dy - c.Y) <= CourtReach * CourtReach;
+            public bool InCourt(int dx, int dy) => Court is (int X, int Y) c && Math.Abs(dx - c.X) <= CourtHalfWidth && Math.Abs(dy - c.Y) <= CourtHalfHeight;
 
             bool InLobes(int dx, int dy)
             {
@@ -342,6 +346,7 @@ namespace Game.Core
             {
                 foreach (var (ex, ey) in WaysIn())
                 {
+                    Entrances.Add((ex, ey));
                     // From the road's end the cheapest way in (round the court if it is in the way); failing that, straight
                     // in to the first tile inside the circle, then the cheapest way on.
                     if (Main((ex, ey), Plaza)) continue;
@@ -355,14 +360,8 @@ namespace Game.Core
                 Main((0, 0), Plaza);
                 if (Court is (int X, int Y) c)
                 {
-                    var gate = (c.X, c.Y - CourtReach - 1);
-                    Main(Plaza, gate);
                     // Up to the moat, which the court bridges on its axis.
-                    Lay(new List<(int X, int Y)> { gate, (c.X, c.Y - CourtReach), (c.X, c.Y - CourtReach + 1) }, 3, true);
-                    _map[_cx + c.X, _cy + c.Y - CourtReach] = TileType.Road;
-                    for (int i = -1; i <= 1; i++)
-                        for (int j = CourtReach - 1; j <= CourtReach; j++)
-                            if (InCircle(c.X + i, c.Y - j)) _map[_cx + c.X + i, _cy + c.Y - j] = TileType.Road;
+                    Main(Plaza, (c.X, c.Y - CourtHalfHeight - 1));
                 }
                 // The market square.
                 int square = City ? 4 : 3;
@@ -371,7 +370,7 @@ namespace Game.Core
                     for (int dx = -square; dx <= square; dx++)
                         if (dx * dx + dy * dy <= square * square + 1) paved.Add((Plaza.X + dx, Plaza.Y + dy));
                 Lay(paved, 1, false);
-                LayLanes(City ? 4 + _random.Next(3) : 3 + _random.Next(3));
+                LayLanes(City ? 7 + _random.Next(4) : 5 + _random.Next(3));
             }
 
             bool Main((int X, int Y) from, (int X, int Y) to)

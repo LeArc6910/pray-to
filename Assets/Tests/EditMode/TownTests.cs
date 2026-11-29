@@ -35,6 +35,11 @@ namespace Game.Core.Tests
         [TestCase(3UL, 11)]
         [TestCase(4UL, 11)]
         [TestCase(5UL, 11)]
+        [TestCase(6UL, 11)]
+        [TestCase(7UL, 11)]
+        [TestCase(8UL, 11)]
+        [TestCase(9UL, 11)]
+        [TestCase(10UL, 11)]
         public void TheTownsAreGrownAndHaveTheirBuildingsAndEveryWayIn(ulong seed, int version)
         {
             Assert.AreEqual(10, WorldGenerator.GrownTownVersion);
@@ -45,7 +50,7 @@ namespace Game.Core.Tests
             var village = world.Places.Single(p => p.Definition.Id == "dawn_village");
             var city = world.Places.Single(p => p.Definition.Id == "royal_city");
             Assert.AreEqual(WorldGenerator.VillageRadius, village.Radius);
-            Assert.AreEqual(WorldGenerator.CityRadius, city.Radius);
+            Assert.AreEqual(planned ? WorldGenerator.PlannedCityRadius : WorldGenerator.CityRadius, city.Radius);
             Assert.AreEqual(9, village.Definition.Radius, "the sheet is untouched");
 
             int Count(PlaceSite site, TileType type)
@@ -60,13 +65,14 @@ namespace Game.Core.Tests
             Assert.GreaterOrEqual(Count(village, TileType.Shop), 2);
             Assert.GreaterOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 12 : 15);
             Assert.LessOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 20 : 40);
-            Assert.GreaterOrEqual(Count(village, TileType.Scarecrow), 2, "farm plots");
+            // Version 11's farm plots go out past the palisade with T3; until then as room allows.
+            if (!planned) Assert.GreaterOrEqual(Count(village, TileType.Scarecrow), 2, "farm plots");
             foreach (var type in new[] { TileType.Palace, TileType.Throne, TileType.Barracks, TileType.Stable, TileType.Inn, TileType.Smithy }) Assert.AreEqual(1, Count(city, type), $"city {type}");
             Assert.AreEqual(2, Count(city, TileType.Temple));
             Assert.GreaterOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 30 : 25);
             Assert.LessOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 45 : 60);
-            // Version 11 has only the court's towers until its walls come (묶음 T3).
-            Assert.GreaterOrEqual(Count(city, TileType.Tower), planned ? 1 : 10);
+            // Version 11 has only the square court's corner towers until its walls come (묶음 T3).
+            Assert.GreaterOrEqual(Count(city, TileType.Tower), planned ? 4 : 10);
             Assert.Greater(Count(city, TileType.Water), 100, "the moat");
 
             // From the waypoint every person, and every road that comes up to the plaza, is walked to.
@@ -75,6 +81,16 @@ namespace Game.Core.Tests
                 var reached = Reached(world.Map, site.X, site.Y, site.Radius + 3);
                 foreach (var (character, at) in site.People)
                     Assert.IsTrue(reached.Contains((TileMap.Cell(at.X), TileMap.Cell(at.Y))), $"{site.Definition.Id}: {character.Name}");
+                // Version 11 (묶음 T2): every building's door (the middle of the row below it) is walked to.
+                if (planned)
+                    for (int y = site.Y - site.Radius; y <= site.Y + site.Radius; y++)
+                        for (int x = site.X - site.Radius; x <= site.X + site.Radius; x++)
+                        {
+                            var t = world.Map[x, y];
+                            if (!Structures.IsTownBuilding(t) || t == TileType.Palace || t == TileType.MarketStall) continue;
+                            var (w, _) = Structures.Footprint(t);
+                            Assert.IsTrue(reached.Contains((x + w / 2, y - 1)), $"{site.Definition.Id}: the door of the {t} at ({x},{y})");
+                        }
                 int edge = site.Radius + 2;
                 for (int y = site.Y - edge; y <= site.Y + edge; y++)
                     for (int x = site.X - edge; x <= site.X + edge; x++)
@@ -99,7 +115,7 @@ namespace Game.Core.Tests
             foreach (var id in new[] { "dawn_village", "royal_city" })
             {
                 var site = world.Places.Single(p => p.Definition.Id == id);
-                Assert.AreEqual(id == "dawn_village" ? WorldGenerator.VillageRadius : WorldGenerator.CityRadius, site.Radius, "the circle is the edge it keeps to");
+                Assert.AreEqual(id == "dawn_village" ? WorldGenerator.VillageRadius : WorldGenerator.PlannedCityRadius, site.Radius, "the circle is the edge it keeps to");
                 string Shape(GeneratedWorld w)
                 {
                     var s = w.Places.Single(p => p.Definition.Id == id);
@@ -137,6 +153,10 @@ namespace Game.Core.Tests
                     if (world.Map[x, y] == TileType.Palace) palaceY = y;
             Assert.Greater(palaceY, city.Court.Y, "the palace at the court's north");
             Assert.AreEqual(TileType.RedCarpet, world.Map[city.Court.X, city.Court.Y - 10], "the carpet up the axis");
+            // The court is square (2026-11-29): water along its whole south side, castle wall at its corners' towers.
+            for (int dx = -15; dx <= 15; dx++)
+                if (System.Math.Abs(dx) > 1) Assert.AreEqual(TileType.Water, world.Map[city.Court.X + dx, city.Court.Y - 18], $"the moat's straight south side at {dx}");
+            Assert.AreEqual(TileType.Water, world.Map[city.Court.X + 21, city.Court.Y + 18], "the moat's square corner");
         }
 
         [Test]

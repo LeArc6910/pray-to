@@ -427,7 +427,8 @@ namespace Game.Core
                     {
                         // A planned town (version 11) digs round its buildings first.
                         if (Planned(site.Definition, version)) Dig(world.Map, site.X, site.Y, site.Definition, site.Radius, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))));
-                        Open(world.Map, site.X, site.Y, site.Definition, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))), site.Radius, rockOnly: true);
+                        Open(world.Map, site.X, site.Y, site.Definition, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))), site.Radius, rockOnly: true,
+                            keepWater: Planned(site.Definition, version));
                     }
                 // The dungeons' pocket above the world (DungeonPocket, 묶음 5a), last of all: rock no step above lays or reads.
                 if (DungeonPocket.Fits(width))
@@ -836,11 +837,19 @@ namespace Game.Core
                 var reachable = plan != null ? Reached(map, cx, cy, (x, y) => Square(x - cx, y - cy) <= grown * grown) : null;
                 var people = Stand(map, cx, cy, place, story.Characters.Where(c => c.Place == place).ToList(), wanted, grown, reachable);
                 if (plan != null) Dig(map, cx, cy, place, grown, people.Select(p => (TileMap.Cell(p.Item2.X), TileMap.Cell(p.Item2.Y))));
-                Open(map, cx, cy, place, people.Select(p => (TileMap.Cell(p.Item2.X), TileMap.Cell(p.Item2.Y))), grown);
+                Open(map, cx, cy, place, people.Select(p => (TileMap.Cell(p.Item2.X), TileMap.Cell(p.Item2.Y))), grown, keepWater: plan != null);
                 Tidy(map, cx, cy, place, grown);
 
                 var site = new PlaceSite(place, cx, cy, people, Rounds(map, cx, cy, place, people, grown), grown) { Biome = world.Biomes[cx, cy] };
                 if (plan?.Court is (int X, int Y) court) site.Court = (cx + court.X, cy + court.Y);
+                // Its court's moat and walls are never dug by the rooms' joining that comes after (JoinRooms digs water).
+                if (plan?.Court is (int, int) moat && world.Rooms != null)
+                    for (int dy = -TownPlanner.CourtHalfHeight; dy <= TownPlanner.CourtHalfHeight; dy++)
+                        for (int dx = -TownPlanner.CourtHalfWidth; dx <= TownPlanner.CourtHalfWidth; dx++)
+                        {
+                            int x = cx + moat.Item1 + dx, y = cy + moat.Item2 + dy;
+                            if (IsInside(map, x, y) && (map[x, y] == TileType.Water || map[x, y] == TileType.CastleWall)) world.Rooms.Kept.Add(y * map.Width + x);
+                        }
                 if (plan != null) site.Market = (cx + plan.Plaza.X, cy + plan.Plaza.Y);
                 sites.Add(site);
             }
@@ -1533,7 +1542,9 @@ namespace Game.Core
         // Whatever the dressing shut off is opened again: each person (and the tile below them) and each road that
         // comes up to the plaza, walked to from the waypoint over open tiles (doors too); one that cannot be gets a way
         // three wide straight to the middle, the dressing in it taken away.
-        static void Open(TileMap map, int cx, int cy, PlaceDefinition place, IEnumerable<(int X, int Y)> people, int radius = 0, bool rockOnly = false)
+        // keepWater: a planned town (version 11) never cuts its water (the court's moat).
+        static void Open(TileMap map, int cx, int cy, PlaceDefinition place, IEnumerable<(int X, int Y)> people, int radius = 0, bool rockOnly = false,
+            bool keepWater = false)
         {
             int r = radius > 0 ? radius : place.Radius;
             bool grown = r != place.Radius;
@@ -1562,7 +1573,7 @@ namespace Game.Core
                     {
                         for (int tx = x - TunnelHalfWidth; tx <= x + TunnelHalfWidth; tx++)
                         {
-                            if (!IsInside(map, tx, ty) || map[tx, ty] == TileType.Waypoint) continue;
+                            if (!IsInside(map, tx, ty) || map[tx, ty] == TileType.Waypoint || keepWater && map[tx, ty] == TileType.Water) continue;
                             int d = (tx - cx) * (tx - cx) + (ty - cy) * (ty - cy);
                             // Last of all (rockOnly) only rock is cut: the town's buildings stand.
                             if (rockOnly)
