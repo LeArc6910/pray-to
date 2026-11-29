@@ -189,6 +189,8 @@ namespace Game.Core
                 var enemy = SpawnEnemy(definition, spot);
                 if (from == null) continue;
                 enemy.Rift = from.Rift;
+                // A boss's summon's halves are the boss's too: they give nothing either (World.DropFrom).
+                enemy.FromBoss = from.FromBoss;
                 enemy.ZoneLevels = from.ZoneLevels;
                 enemy.SpeedScale = from.SpeedScale;
                 enemy.Power = small ? from.Power * SplitPower : definition != from.Definition ? 1 + ZonePowerStep * from.ZoneLevels : from.Power;

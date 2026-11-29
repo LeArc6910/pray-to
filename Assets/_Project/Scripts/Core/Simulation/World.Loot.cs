@@ -85,6 +85,13 @@ namespace Game.Core
             // Its traits first (a split, shards, a cloud); a small one a split left drops nothing.
             MonsterDied(enemy);
             if (enemy.Small) return;
+            // One a boss called gives nothing but its place in the records: no items, coins or experience, so a boss
+            // left alive cannot be farmed for its summons (2026-11-29, the owner: "무한파밍 방지").
+            if (enemy.FromBoss)
+            {
+                Record(killer, RecordKind.Kill, enemy.Definition.Id);
+                return;
+            }
             int before = _groundLoot.Count;
             DropFromMonster(enemy, killer);
             Own(before, killer, Tick + Ticks(KillerLootSeconds));

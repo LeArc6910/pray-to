@@ -22,6 +22,17 @@ namespace Game.Client
             return null;
         }
 
+        // A boss arena's room and its rim count as one spot, its middle, for the area banner (GameRoot.UpdateBiome).
+        const float ArenaAreaMargin = 3;
+
+        Vec2 AreaSpot(Vec2 at)
+        {
+            float reach = _client.ArenaRadius + ArenaAreaMargin;
+            foreach (var arena in _client.Arenas)
+                if (Vec2.Distance(arena, at) <= reach) return arena;
+            return at;
+        }
+
         int AreaKey(Vec2 at, Biome biome) => (int)biome * 10000 + ZoneHere(at) * 10 + (HuntingGroundAt(at) != null ? 1 : 0);
 
         (int Low, int High) RangeHere(Vec2 at) =>
