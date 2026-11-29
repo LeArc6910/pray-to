@@ -436,7 +436,12 @@ namespace Game.Client
             var matrix = GUI.matrix;
             var previous = GUI.color;
             GUI.color = new Color(color.r, color.g, color.b, color.a * previous.a);
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
+            // GUIUtility.RotateAroundPivot turns about the point before the GUI's own scale, so on a phone (points drawn
+            // two or three pixels each) the lines swung away from their stars: turn inside the scale instead.
+            GUI.matrix = Matrix4x4.identity;
+            Vector2 pivot = GUIUtility.GUIToScreenPoint(a);
+            GUI.matrix = matrix * Matrix4x4.TRS(pivot, Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg), Vector3.one)
+                * Matrix4x4.TRS(-pivot, Quaternion.identity, Vector3.one);
             GUI.DrawTexture(new Rect(a.x, a.y - width / 2, length, width), Texture2D.whiteTexture);
             GUI.matrix = matrix;
             GUI.color = previous;

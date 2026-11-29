@@ -8,18 +8,18 @@ str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior
 str6,빠른 손,-7,2,str5,Melee:AttackSpeed+6%,,,warrior
 str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior
 str15,칼날 춤,-10,3,str7,Melee:AttackSpeed+6%,,,warrior
-str_k2,광전사의 피,-11,3,str15,Armor-30%,keystone,low_health:50/30/0,warrior
+str_k2,광전사의 피,-11,4,str15,Armor-30%,keystone,low_health:50/30/0,warrior
 str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior
 str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior
 str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior
 str_k1,거인,-11,1,str16,MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%,keystone,,warrior
-str_k4,일섬,-11,0,str16,Melee:Damage+10%;AttackSpeed-10%,keystone,first_strike:60,
-str_k5,야수화,-10,-2,str16,Melee:Damage*20%;MaxHealth+10%;MaxMana-40;Magic:Damage-30%,keystone,,
+str_k4,일섬,-11,-1,str16,Melee:Damage+10%;AttackSpeed-10%,keystone,first_strike:60,
+str_k5,야수화,-9,-2,str16,Melee:Damage*20%;MaxHealth+10%;MaxMana-40;Magic:Damage-30%,keystone,,
 str8,숨 고르기,-6,-2,str4,HealthRegen+1;MaxHealth+3%,,,
 str13,굵은 뼈,-7,-2,str8,MaxHealth+6%,,,
-str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
+str14,거인의 핏줄,-8,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-3,str14,Melee:Damage+10%;CritDamage+10,,,
-str_k3,불굴,-11,-3,str17,Armor+30%;Damage-10%,keystone,thorns:30,
+str_k3,불굴,-11,-4,str17,Armor+30%;Damage-10%,keystone,thorns:30,
 grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner
 grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner
 grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner
@@ -33,10 +33,10 @@ grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,
 grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,
 grd_k3,수호자의 맹세,-7,-9,grd12,MoveSpeed-5%,keystone,roll_ward:15/4/6;ward_damage:20,
 grd_k5,희생의 결계,-5,-10,grd12,MaxHealth-10%,keystone,roll_ward:10/3/5;ward_damage:30,
-grd_k4,전장의 노래,-4,-10,grd12,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
+grd_k4,전장의 노래,-3,-9,grd12,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
 grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner
 grd8,돌보는 손길,-2,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner
-grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner
+grd9,되살아남,-1,-9,grd8,HealthRegen+2,notable,,summoner
 grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner
 grd_k2,끈질긴 생명,-3,-11,grd15,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner
 sum1,교감,1,-2,start,Summon:Damage+8%;MaxMana+10,,,summoner
@@ -50,13 +50,13 @@ sum_k3,영혼 수확,3,-11,sum15,MaxHealth-10%,keystone,kill_heal:2;kill_mana:6,
 sum4,정령 군주,3,-6,sum3,Summon:SkillRank+1;SkillDuration+10%,notable,,summoner
 sum6,무리의 힘,4,-7,sum4,Summon:Damage+12%,,,summoner
 sum12,정령왕의 벗,5,-8,sum6,Summon:Damage+10%;MaxHealth+5%,notable,,summoner
-sum_k5,정령 빙의,4,-10,sum12,Melee:Damage*20%;MaxHealth+10%;Summon:Damage-40%,keystone,,
-sum_k1,군주의 명령,6,-10,sum12,Summon:SkillRank+1;Summon:Damage+20%;MaxHealth-15%,keystone,,summoner
-sum_k4,포대 장인,7,-8,sum12,Summon:Damage*25%;MoveSpeed-15%,keystone,,
+sum_k5,정령 빙의,5,-10,sum12,Melee:Damage*20%;MaxHealth+10%;Summon:Damage-40%,keystone,,
+sum_k1,군주의 명령,7,-9,sum12,Summon:SkillRank+1;Summon:Damage+20%;MaxHealth-15%,keystone,,summoner
+sum_k4,포대 장인,7,-7,sum12,Summon:Damage*25%;MoveSpeed-15%,keystone,,
 sum5,긴 부름,4,-4,sum3,SkillDuration+10%,,,summoner
 sum7,정령 다루기,6,-5,sum5,Summon:Damage+6%,,,summoner
-sum8,맺은 약속,7,-6,sum7,SkillDuration+12%,notable,,summoner
-sum13,오랜 부름,8,-7,sum8,SkillDuration+8%;Summon:Damage+5%,,,summoner
+sum8,맺은 약속,6,-6,sum7,SkillDuration+12%,notable,,summoner
+sum13,오랜 부름,8,-6,sum8,SkillDuration+8%;Summon:Damage+5%,,,summoner
 sum_k2,영원한 계약,9,-8,sum13,SkillDuration+40%;CooldownRecovery-15%,keystone,,summoner
 int1,집중,2,0,start,Magic:Damage+6%;MaxMana+15,,,fire_mage|storm_caller
 int2,주문 연구,4,0,int1,Magic:Damage+6%;ManaRegen+1,,,fire_mage|storm_caller
@@ -65,21 +65,21 @@ int3,불씨,6,-2,int20,Fire:Damage+10%,,,fire_mage
 wfire1,불꽃 깃든 무기,7,-2,int3,FireDamage+3;Fire:Damage+5%,,,fire_mage
 int4,업화,9,-3,wfire1,Fire:Damage+20%,notable,,fire_mage
 int9,화염 숙련,10,-3,int4,Fire:SkillRank+1,notable,,fire_mage
-int_k1,업화의 군주,11,-3,int9,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_burning:25;crit_burn:20,fire_mage
+int_k1,업화의 군주,11,-4,int9,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_burning:25;crit_burn:20,fire_mage
 int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller
 int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller
 int17,깊은 샘,9,0,int16,ManaRegen+2;Magic:Damage+6%,notable,,fire_mage|storm_caller
 int18,흐르는 마나,11,-1,int17,ManaRegen+1;Magic:Damage+5%,,,fire_mage
 int19,주문 다듬기,11,1,int17,Magic:Damage+6%;CooldownRecovery+4%,,,storm_caller
-int_k2,원소 폭주,12,-3,int18,Fire:Damage+20%;Cold:Damage+20%;Lightning:Damage+20%;MaxMana-30;MaxHealth-10%,keystone,,fire_mage
-int_k4,마나 순환,13,-1,int18,ManaRegen+3;MaxHealth-10%,keystone,kill_mana:6,
-int_k3,시간 왜곡,13,1,int19,CooldownRecovery+20%;SkillDuration-25%,keystone,,storm_caller
-int_k5,영구 동토,12,3,int19,Cold:Damage+20%;Fire:Damage-30%,keystone,crit_chill:2;vs_chilled:25,
+int_k2,원소 폭주,12,-2,int18,Fire:Damage+20%;Cold:Damage+20%;Lightning:Damage+20%;MaxMana-30;MaxHealth-10%,keystone,,fire_mage
+int_k4,마나 순환,13,0,int18,ManaRegen+3;MaxHealth-10%,keystone,kill_mana:6,
+int_k3,시간 왜곡,13,2,int19,CooldownRecovery+20%;SkillDuration-25%,keystone,,storm_caller
+int_k5,영구 동토,11,3,int19,Cold:Damage+20%;Fire:Damage-30%,keystone,crit_chill:2;vs_chilled:25,
 int7,전류,6,2,int20,Lightning:Damage+10%,,,storm_caller
 int5,서리,7,2,int7,Cold:Damage+10%,,,storm_caller
 int8,벼락,9,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller
-int11,번개 숙련,10,3,int8,Lightning:SkillRank+1,notable,,storm_caller
-int_k6,천둥의 사슬,11,3,int11,Lightning:Damage*25%;CritChance+3;Cold:Damage-30%,keystone,,storm_caller
+int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller
+int_k6,천둥의 사슬,11,5,int11,Lightning:Damage*25%;CritChance+3;Cold:Damage-30%,keystone,,storm_caller
 dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer
 dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer
 dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer
@@ -93,10 +93,10 @@ dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer
 dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer
 dex_k1,유리 대포,7,9,dex17,Damage*20%;MaxHealth-25%,keystone,,archer
 dex_k4,연발 탄창,5,10,dex17,Ranged:AttackSpeed*20%;MoveSpeed-10%,keystone,,
-dex_k5,그림자 걸음,4,10,dex17,CritChance+5;CritDamage+40;MaxHealth-15%,keystone,,
+dex_k5,그림자 걸음,3,9,dex17,CritChance+5;CritDamage+40;MaxHealth-15%,keystone,,
 dex5,가벼운 발,1,6,dex4,MoveSpeed+3%,,,
 dex6,도약,2,8,dex5,MoveSpeed+3%;AttackSpeed+3%,,,
-dex7,바람 걸음,2,9,dex6,MoveSpeed+6%;AttackSpeed+5%,notable,,
+dex7,바람 걸음,1,9,dex6,MoveSpeed+6%;AttackSpeed+5%,notable,,
 dex15,날랜 몸,2,10,dex7,MoveSpeed+4%,,,
 dex_k2,바람의 춤,3,11,dex15,MoveSpeed+15%;Armor-25%,keystone,roll_ward:8/2/5,
 exp1,길잡이,-1,2,start,MoveSpeed+2%,,,
@@ -118,7 +118,7 @@ mine2,광부,-7,6,exp6,MiningSpeed+25%;ItemRarity+5%,notable,,
 mine3,단단한 팔,-8,7,mine2,MiningSpeed+15%;MaxHealth+3%,,,
 exp_k1,광부의 혼,-9,8,mine3,MiningSpeed+60%;AttackSpeed-5%,keystone,,
 br_id1,번개 화살,6,4,int7|dex3,Lightning:Damage+6%;Ranged:Damage+6%,,,
-br_id2,마법 화살,10,5,int11,Magic:Damage+6%;CritChance+2,,,
+br_id2,마법 화살,9,5,int11,Magic:Damage+6%;CritChance+2,,,
 br_id3,원소 사수,9,6,br_id2|dex18,Ranged:Damage+8%;Cold:Damage+6%,notable,,
 br_de1,발 빠른 사냥꾼,0,8,dex5|exp3,MoveSpeed+4%;Ranged:Damage+4%,,,
 br_de2,추적,1,11,dex15,MoveSpeed+3%;CritChance+2,,,
