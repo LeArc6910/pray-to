@@ -24,6 +24,8 @@ namespace Game.Client
             public bool NoShape;
             // A finisher's effect (F1): the finisher's limits (160 pieces, 5 lights) in place of 72 and 3.
             public bool Finisher;
+            // The moments pictured, for an effect that outlasts Ages.
+            public float[] Times;
             // A loop over the warning: the frames are moments of its filling.
             public bool Warning;
             public int Wide = 112, Tall = 96;
@@ -119,8 +121,8 @@ namespace Game.Client
             Add("lava_titan", "fire_rain", BossFx.Magma, HazardForm.Circle, 1.5f, 0, 0, fire, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.72f; });
             // Its own finisher (F2, WorldView.Finisher.cs): drawn in while it gathers, going off at its feet, the cracks after.
             Add("lava_titan", "fire_rain gather", BossFx.TitanGather, HazardForm.Circle, 5f, 0, 0, fire, r => { r.Warning = true; r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (176, 160, 0.5f); });
-            Add("lava_titan", "fire_rain erupt", BossFx.TitanEruption, HazardForm.Circle, 6f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; r.Context.Count = 6; (r.Wide, r.Tall, r.AtY) = (224, 208, 0.45f); });
-            Add("lava_titan", "fire_rain cooling", BossFx.TitanCooling, HazardForm.Circle, 4f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (160, 128, 0.5f); });
+            Add("lava_titan", "fire_rain erupt", BossFx.TitanEruption, HazardForm.Circle, 6f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; r.Context.Count = 6; (r.Wide, r.Tall, r.AtY) = (224, 240, 0.36f); r.Times = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.7f, 0.95f, 1.25f }; });
+            Add("lava_titan", "fire_rain cooling", BossFx.TitanCooling, HazardForm.Circle, 4f, 0, 0, fire, r => { r.NoShape = true; r.Finisher = true; (r.Wide, r.Tall, r.AtY) = (160, 128, 0.5f); r.Times = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4.2f, 5.1f }; });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
@@ -189,10 +191,10 @@ namespace Game.Client
                     var stamps = new List<FxStamp>();
                     for (int i = 0; i < Ages.Length; i++)
                     {
-                        cells.Add(Cell(row, floor, row.Warning ? Fills[i] : Ages[i]));
+                        cells.Add(Cell(row, floor, row.Warning ? Fills[i] : (row.Times ?? Ages)[i]));
                     }
                     // The limits, at every thirtieth of a second of its life.
-                    for (float t = 0; t < 2; t += 1 / 30f)
+                    for (float t = 0; t < (row.Warning ? 2 : 8); t += 1 / 30f)
                     {
                         stamps.Clear();
                         var context = row.Context;
