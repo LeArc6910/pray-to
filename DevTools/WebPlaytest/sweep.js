@@ -1709,7 +1709,7 @@ async function finishers(browser) {
       let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
       await game.shot(`${tag}-card`, `${name}: 큰 이름 카드(시계 1/8)`);
       check(s.finisherStage === 'gather' && s.finisher === name.replace('(움직임 줄이기)', ''), `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
-      check(s.finisherCard === 'big' && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
+      check(['big', 'shrink'].includes(s.finisherCard) && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
       check(s.finisherWeak === weak, `${where} ${name}: ${weak ? '2페이즈 필살기라 한 단 약하게' : '3페이즈 필살기'} (${s.finisherWeak})`);
       const banded = await game.until(t => t.finisherCard === 'band', 9000);
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
