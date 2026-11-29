@@ -114,7 +114,7 @@ namespace Game.Client
                     var kind = StandArt.KindAt(map, x, y);
                     if (kind != StandArt.Kind.None)
                     {
-                        list.Add(new Stand { X = x, Y = y, Type = type, Kind = kind, Biome = _client.Biomes[x, y] });
+                        list.Add(new Stand { X = x, Y = y, Type = type, Kind = kind, Biome = TownLooks.BiomeAt(_client.Places, _client.Biomes, x, y) });
                         continue;
                     }
                     // The floor's cover, and on the lake's pools the reeds and lily pads (묶음 B3a).
@@ -367,7 +367,7 @@ namespace Game.Client
             var kind = StandArt.KindAt(map, x, y);
             if (kind == StandArt.Kind.None) return ("none", -1, 0);
             bool open = (kind == StandArt.Kind.Gate || kind == StandArt.Kind.Door) && _openDoors.Contains(y * map.Width + x);
-            return (kind.ToString(), StandArt.ShapeAt(map, x, y, open, _client.Biomes[x, y]), FootOrder(y + StandArt.FootLift(map[x, y], kind), StandArt.PropTie));
+            return (kind.ToString(), StandArt.ShapeAt(map, x, y, open, TownLooks.BiomeAt(_client.Places, _client.Biomes, x, y)), FootOrder(y + StandArt.FootLift(map[x, y], kind), StandArt.PropTie));
         }
 
         public int SelfOrder => _self == null ? 0 : _self.Shape.sortingOrder;

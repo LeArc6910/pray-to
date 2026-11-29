@@ -197,6 +197,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only forces
 dotnet run --project DevTools/CoreSandbox -- --town 1
 # 같은 시드의 10판(둥근 마을, 새 배치 전)
 dotnet run --project DevTools/CoreSandbox -- --town 1 10
+# 마을 큰 건물의 생물군계 모습 비교(out/townlooks/)
+dotnet run --project DevTools/ArtPreview -- --only townlooks
 # 특성 트리 시트를 다시 만든다(갈래 여섯·키스톤·추천 길, Docs/ClassW0.md P1)
 python3 DevTools/PassiveTree/build.py Assets/_Project/Data/Classes/passives.csv
 ```
