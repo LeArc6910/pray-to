@@ -34,9 +34,12 @@ namespace Game.Client
                         int x = col * cellW, y = row * cellH;
                         for (int fy = y + cellH - 24; fy < y + cellH; fy += floor.Height)
                             for (int fx = x; fx < x + cellW; fx += floor.Width) sheet.Draw(floor, fx, fy);
-                        var picture = StandArt.Picture(type, StandArt.Kind.Prop, look == TownLook.Plain ? 0 : (int)look, lit);
+                        // A town's miner's hut takes 1 + its look (the plain row: the lived-in one).
+                        int shape = type == TileType.MinerHut ? 1 + (int)look : look == TownLook.Plain ? 0 : (int)look;
+                        var picture = StandArt.Picture(type, StandArt.Kind.Prop, shape, lit);
                         sheet.Draw(picture, x + (cellW - picture.Width) / 2, y + cellH - 4 - picture.Height);
-                        if (look != TownLook.Plain && PropArt.TownBuildingLook(type, look) == null) sheet.Fill(x + 2, y + 2, 4, 4, Missing);
+                        bool drawn = type == TileType.MinerHut ? PropArt.TownMinerHut(look) != null : look == TownLook.Plain || PropArt.TownBuildingLook(type, look) != null;
+                        if (!drawn) sheet.Fill(x + 2, y + 2, 4, 4, Missing);
                     }
                 }
                 Png.Save(sheet.Times(2), Path.Combine(folder, lit ? "night.png" : "looks.png"));

@@ -24,6 +24,15 @@ namespace Game.Core
             _ => TownLook.Plain,
         };
 
+        // Whether the tile is inside a town laid out by version 11 (its things are the town's, not the cave's).
+        public static bool InTown(IReadOnlyList<PlaceSite> places, int x, int y)
+        {
+            if (places != null)
+                foreach (var site in places)
+                    if (site.Planned && (x - site.X) * (x - site.X) + (y - site.Y) * (y - site.Y) <= site.Radius * site.Radius) return true;
+            return false;
+        }
+
         // The look of a town laid out by version 11 the tile is in, or plain anywhere else (its floors, streets and docks
         // are drawn in that look; a paved floor elsewhere keeps its one look).
         public static TownLook LookAt(IReadOnlyList<PlaceSite> places, int x, int y)

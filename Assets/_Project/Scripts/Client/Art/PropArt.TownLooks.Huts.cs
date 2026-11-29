@@ -66,6 +66,9 @@ namespace Game.Client
 
         // The ice cave's: a board shanty under snow, the boards showing where it slid off, icicles along the eave, a
         // chimney of cut ice smoking, frost on the lit window, snow on the step and in drifts at the corners.
+        // The plain look's lived-in miner's hut (the dirt cave's mining town); null until drawn.
+        static PixelImage PlainMinerHut() => null;
+
         static PixelImage FrostMinerHut() => Hut(b =>
         {
             Blocks(b, 32, 40, 4, 18, IceBlock, 4, 6, 83);

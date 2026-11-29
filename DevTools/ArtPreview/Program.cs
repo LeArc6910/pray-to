@@ -1233,7 +1233,7 @@ namespace Game.Client
                         if (kind == StandArt.Kind.None) continue;
                         var type = _map[x, y];
                         bool open = (kind == StandArt.Kind.Gate || kind == StandArt.Kind.Door) && Open != null && Open(x, y);
-                        int shape = StandArt.ShapeAt(_map, x, y, open, BiomeAt?.Invoke(x, y));
+                        int shape = StandArt.ShapeAt(_map, x, y, open, BiomeAt?.Invoke(x, y), TownLooks.InTown(_places, x, y));
                         var image = StandArt.Picture(type, kind, shape, Night);
                         if (image == null) continue;
                         int pivot = StandArt.PivotX(kind, shape, image);

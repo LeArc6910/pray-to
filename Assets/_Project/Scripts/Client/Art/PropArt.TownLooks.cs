@@ -32,6 +32,13 @@ namespace Game.Client
             return drawn;
         }
 
+        static PixelImage _livedMinerHut;
+
+        // A town's miner's hut in its look: the plain look's a lived-in one (PlainMinerHut), the cave's old abandoned one
+        // being the landmark's; or null where not drawn yet.
+        public static PixelImage TownMinerHut(TownLook look) =>
+            look == TownLook.Plain ? _livedMinerHut ??= PlainMinerHut() : TownBuildingLook(TileType.MinerHut, look);
+
         // The building in the look, or null (the plain look, or not drawn yet).
         public static PixelImage TownBuildingLook(TileType type, TownLook look)
         {
