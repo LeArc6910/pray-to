@@ -119,6 +119,11 @@ namespace CoreSandbox
                 SkillBot.Arts = true;
                 args = args.Where(a => a != "--arts").ToArray();
             }
+            if (args.Contains("--no-clear"))
+            {
+                BossSim.NoClear = true;
+                args = args.Where(a => a != "--no-clear").ToArray();
+            }
             if (args.Contains("--build"))
             {
                 SkillBot.Build = LoadClassData();

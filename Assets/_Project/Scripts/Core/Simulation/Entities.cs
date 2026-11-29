@@ -927,6 +927,9 @@ namespace Game.Core
         internal int HeraldTicks { get; set; }
         // Ticks to its next puddle seeping up (boost seep, finisher review 3).
         internal int SeepTicks { get; set; }
+        // How many times a finisher's telegraph was laid over a plain blow's marks still to land, or the other way
+        // round (finisher review 3: none while World.KeepClear).
+        internal int MarkOverlaps { get; set; }
         internal List<int> Throwers { get; } = new List<int>();
         internal int ThrowsMade { get; set; }
         internal long ThrowFrom { get; set; }

@@ -175,6 +175,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review2
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
 # 레벨 상한과 봉인 경험치(Docs/LevelCurve.md XP2): PC·작은 휴대폰, 사진 gates-*. Playtest `scene sealed`(첫 관문 상한에 봉인 3/5)·`scene unseal`(다음 관문 넘기), 인벤토리 JSON `levelCap`·`sealed`·`nextGate`·`sealShown`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gates
+# 필살기·일반 공격 표시 겹침(Docs/FinisherReview3.md): 보스 출력의 「필살기·일반 공격 표시 겹침」 줄. --no-clear면 예전 규칙(겹침 허용)으로 견준다
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id vein_eater --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 29 --build --no-clear | grep 겹침
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 
