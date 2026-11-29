@@ -1276,7 +1276,9 @@ namespace Game.Client
                     break;
                 case "boss":
                     var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
-                    to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - 4, (x, y) => Walkable(map, x, y))
+                    // Out of an ambusher's reach (A3), or it would rise before the scene is set.
+                    int before = boss.Definition.Arena?.Wake == BossWake.Ambush ? (int)MathF.Ceiling(World.AmbushReach + boss.Definition.Radius + 1.5f) : 4;
+                    to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - before, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
                     break;
                 // Beside the door to a boss's lair in its field arena (A4).

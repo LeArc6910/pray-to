@@ -207,7 +207,7 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(0.06f)) continue;
+                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
