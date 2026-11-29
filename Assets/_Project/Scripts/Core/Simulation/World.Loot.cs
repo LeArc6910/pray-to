@@ -201,7 +201,7 @@ namespace Game.Core
                     DropMaterial(bossMaterial, Scatter(boss.Position, 2));
                 }
                 // Its legendaries, each with its own chance.
-                foreach (var legendary in _lootGenerator.LegendariesOf(definition.Id).ToList())
+                foreach (var legendary in _lootGenerator.DropsOf(definition.Id).ToList())
                 {
                     if (_random.Next(100) < legendary.LegendaryChance) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
                 }

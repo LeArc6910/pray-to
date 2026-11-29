@@ -12,6 +12,13 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-30 00:20 숨긴 무기 종류를 보스·정예·균열 드랍에서도 뺌
+
+- **바뀐 것**: `LootGenerator.DropsOf(source)`: 그 출처의 전설 가운데 숨긴 무기 종류(창·망치·석궁·부메랑)를 뺀 것. 보스 처치(`World.Loot`), 균열 보상(`World.Rift`), 정예 고유(`World.Elites`)가 이것으로 굴린다. `LegendariesOf`와 시트·저장본·가진 것은 그대로(사람 결정 2026-11-29). 보스 패턴 파일은 건드리지 않음. 시험 `HiddenWeaponKindsDoNotDropFromBossesElitesOrRifts`(출처마다 숨긴 것이 없고 나머지는 그대로)
+- **요청 대조**: 보스 드랍 ○ · 정예·균열 ○ · 시트 그대로 ○ · 시험 ○ · 문서(`Docs/ClassW0.md` 열린 질문 정리) ○
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 23:30 필살기 개선 B: GIF 다섯, 웹 점검 2회째
 
 - **바뀐 것**: 바뀐 필살기 GIF 다섯을 44e1526 배포본에서 이전과 같은 설정(`clip.js --list ... --width 800 --fps 12 --colors 96 --dither none`)으로 다시 찍어 덮어씀: `shrine_samurai-p2-renka`, `shrine_samurai-p3-ougi`, `crown_wraith-p2-procession`, `crown_wraith-p3-storm_brand`, `black_knight-p3-judgement`(5.5~7.0MB). `clip.js`의 첫 프레임 변수가 `--first` 옵션 변수와 이름이 겹쳐 모든 판이 멈추던 것을 고침. 웹 점검 2회째(`FINISHERS=shrine_samurai,crown_wraith --only reviewb,finishers`) 통과 79·실패 2: 웅덩이 그림 수를 세상과 같은 순간에 읽은 점검 흠(첫 판 사진에서 웅덩이 11개 그려짐 확인 → 그림도 기다리게 고침, 다시 돌리지 않음)과 공용 "이름 뒤 1초" 점검(용암 거인, 첫 판 통과, 이번 고침과 무관)

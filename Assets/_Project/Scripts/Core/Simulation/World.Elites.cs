@@ -375,7 +375,7 @@ namespace Game.Core
         // of them, a champion half that. Rolled only where a band has some, so older sheets keep their random sequence.
         void DropEliteUnique(Enemy enemy)
         {
-            var uniques = _lootGenerator.LegendariesOf(ItemBase.EliteSource).Where(b => DamageBands.BandOfLevel(b.Level) == enemy.Band).ToList();
+            var uniques = _lootGenerator.DropsOf(ItemBase.EliteSource).Where(b => DamageBands.BandOfLevel(b.Level) == enemy.Band).ToList();
             if (uniques.Count == 0) return;
             var pick = uniques[_random.Next(uniques.Count)];
             float chance = pick.LegendaryChance / 100f * (enemy.Elite == EliteRank.Leader ? 1 : ChampionUniqueShare);

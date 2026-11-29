@@ -150,6 +150,20 @@ namespace Game.Core.Tests
             }
         }
 
+        [Test]
+        public void HiddenWeaponKindsDoNotDropFromBossesElitesOrRifts()
+        {
+            var loot = new LootGenerator(Gear.Data);
+            var hidden = Gear.Data.Bases.Where(b => b.IsLegendary && b.IsHidden).ToList();
+            Assert.IsNotEmpty(hidden, "the boss hammers and the like stay in the sheets");
+            foreach (string source in Gear.Data.Bases.Where(b => b.IsLegendary).Select(b => b.Legendary).Distinct())
+            {
+                var drops = loot.DropsOf(source).ToList();
+                Assert.IsFalse(drops.Any(b => b.IsHidden), $"{source}: {string.Join(", ", drops.Where(b => b.IsHidden).Select(b => b.Id))}");
+                Assert.AreEqual(loot.LegendariesOf(source).Count(b => !b.IsHidden), drops.Count, source);
+            }
+        }
+
         static void AssertError(ClassData data, string where, string what) =>
             Assert.IsTrue(data.Errors.Any(e => e.Contains(where) && e.Contains(what)), $"no '{where}' error with '{what}' in:\n{string.Join("\n", data.Errors)}");
     }

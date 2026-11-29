@@ -219,7 +219,7 @@ namespace Game.Core
             var crystals = SkillSupports.Ids.Select(Loot.FindMaterial).Where(m => m != null).ToList();
             if (rift.Tier >= 2 && crystals.Count > 0 && _random.Chance(0.5f)) DropMaterial(crystals[_random.Next(crystals.Count)], Scatter(rift.Center));
             // The rift's own legendaries (item_bases.csv legendary "rift"): each its chance and 3% a tier.
-            foreach (var legendary in _lootGenerator.LegendariesOf(RiftLegendaries).ToList())
+            foreach (var legendary in _lootGenerator.DropsOf(RiftLegendaries).ToList())
             {
                 if (_random.Next(100) < legendary.LegendaryChance + RiftLegendaryPerTier * rift.Tier)
                     DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(rift.Center));

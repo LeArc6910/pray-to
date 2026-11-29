@@ -101,6 +101,10 @@ namespace Game.Core
         // The boss's legendaries.
         public IEnumerable<ItemBase> LegendariesOf(string bossId) => _data.Bases.Where(b => b.Legendary == bossId);
 
+        // The legendaries a boss, an elite or a rift actually drops: its own, less those of a hidden weapon kind
+        // (Docs/ClassOverhaul.md 2절, decided 2026-11-29). The sheet rows and the ones people already have stay.
+        public IEnumerable<ItemBase> DropsOf(string bossId) => LegendariesOf(bossId).Where(b => !b.IsHidden);
+
         // A legendary as the boss drops it: its own stats, rolled within their ranges, every socket, no affixes.
         public Item RollLegendary(ItemBase itemBase, GameRandom random)
         {
