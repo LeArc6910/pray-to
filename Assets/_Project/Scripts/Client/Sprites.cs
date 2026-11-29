@@ -185,6 +185,25 @@ namespace Game.Client
             return tile;
         }
 
+        // The waypoint's magic circle (WaypointArt), two tiles across, centred on its tile: WorldView's circles layer.
+        static Tile _waypoint;
+
+        public static TileBase Waypoint
+        {
+            get
+            {
+                if (_waypoint != null) return _waypoint;
+                var image = WaypointArt.Circle;
+                var texture = Texture(image.Width, image.Height);
+                texture.SetPixels32(Pixels(image));
+                texture.Apply(false, true);
+                _waypoint = ScriptableObject.CreateInstance<Tile>();
+                _waypoint.sprite = Sprite.Create(texture, new Rect(0, 0, image.Width, image.Height), new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                _waypoint.colliderType = Tile.ColliderType.None;
+                return _waypoint;
+            }
+        }
+
         public static TileBase Ground(int index)
         {
             BuildAtlas();
