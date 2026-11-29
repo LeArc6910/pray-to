@@ -2,7 +2,8 @@
 // game's clock is slowed (timescale) while frames are taken as fast as the page allows, and each frame is shown for
 // the game time it covered, so the GIF plays at the game's own speed. A phone still in the middle of the wind-up too.
 //   node DevTools/WebPlaytest/clip.js [--boss lava_titan] [--attack fire_rain] [--seconds 4.4] [--scale 0.125]
-//     [--width 640] [--fps 15] [--name titan] [--out DIR] [--url URL] [--wait [SHA]] [--still]
+//     [--width 640] [--fps 15] [--name titan] [--out DIR] [--url URL] [--wait [SHA]] [--still] [--phase 2]
+//   --phase 2: the boss is hurt into its second phase first (F3: a second phase finisher with that phase's boosts).
 //   node DevTools/WebPlaytest/clip.js --side LEFT.gif RIGHT.gif OUT.gif   (two side by side, "원래" | "시안" over them)
 'use strict';
 const fs = require('fs');
@@ -25,6 +26,7 @@ const width = Number(option('--width', '640'));
 const fps = Number(option('--fps', '15'));
 const name = option('--name', 'titan');
 const out = path.resolve(option('--out', 'clip-out'));
+const phase = Number(option('--phase', '1'));
 
 const ffmpeg = list => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...list], { stdio: 'inherit' });
 
@@ -63,6 +65,13 @@ async function into(game) {
   await game.wait(4500);
   await game.send('heal; clear');
   await game.wait(1200);
+  if (phase === 2) {
+    await game.send(`heal; boss ${boss} hurt 0.36`);
+    await game.until(t => t.bossPhase === 2, 4000);
+    await game.wait(3000);
+    await game.send('heal; clear');
+    await game.wait(600);
+  }
 }
 
 async function main() {
