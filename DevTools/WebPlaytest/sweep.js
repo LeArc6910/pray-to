@@ -1854,7 +1854,8 @@ async function finishers(browser) {
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
       s = await game.state();
       // The swallow catches its target within a second and goes off (2026-11-29): by the band it may be over.
-      if (attack === 'swallow') check(!!banded || ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 띠로 줄었거나 벌써 잡아 터졌다 (${s.finisherCard}, ${s.finisherStage})`);
+      // The cave-in's rain starts landing as its telegraph ends, while the band is still up (2026-11-29).
+      if (attack === 'swallow' || attack === 'cave_in') check(!!banded || ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 띠로 줄었거나 벌써 잡아 터졌다 (${s.finisherCard}, ${s.finisherStage})`);
       else check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
       check(s.finisherDim > (weak ? 0.12 : 0.2), `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
