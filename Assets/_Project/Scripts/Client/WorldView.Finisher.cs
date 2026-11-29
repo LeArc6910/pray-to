@@ -61,6 +61,8 @@ namespace Game.Client
         const float FinisherBlastStrength = 0.55f;
         const float AfterSeconds = 6;
         const float WeakAfterSeconds = 3;
+        // How long after going off the boss may still be seen winding up the same blow (a tick or two behind).
+        const float SameWindUp = 0.15f;
         // After the wind-up, how long the first blow may take to land (a leap's flight, a burrow's run) before the
         // frame goes on without it.
         const float LandingWait = 3;
@@ -119,6 +121,11 @@ namespace Game.Client
         {
             var active = ActiveBoss;
             bool gathering = active is EntityView boss && boss.BossState == BossState.Telegraph && IsFinisher(boss.BossAttack);
+            // Its landing told before the boss's telegraph is seen to end (F3 web check): the same wind-up a moment
+            // after it went off is not another gathering (a later run of it comes no sooner than SameWindUp after).
+            if (gathering && (FinisherStage == FinisherBeat.Release || FinisherStage == FinisherBeat.After)
+                && _finisherAttack == active.Value.BossAttack && _finisherBody == active.Value.Id && Time.time - _finisherReleased < SameWindUp)
+                gathering = false;
             if (gathering)
             {
                 var view = active.Value;
