@@ -23,8 +23,7 @@
 | 광맥 포식자 그룸 | 3 | 갱도 붕괴 | [vein_eater-p3-cave_in.gif](vein_eater-p3-cave_in.gif) |
 | 광맥 포식자 그룸 | 3 | 대지 분쇄 | [vein_eater-p3-quake.gif](vein_eater-p3-quake.gif) |
 | 벚꽃 검귀 시구레 | 3 | 오의 천섬 | [shrine_samurai-p3-ougi.gif](shrine_samurai-p3-ougi.gif) |
-| 흑철 기사 발두인 | 2 | 도약 내려찍기 | [black_knight-p2-leap.gif](black_knight-p2-leap.gif) |
-| 흑철 기사 발두인 | 3 | 도약 내려찍기 | [black_knight-p3-leap.gif](black_knight-p3-leap.gif) |
+| 흑철 기사 발두인 | 2·3 | 도약 내려찍기 | [black_knight-p3-leap.gif](black_knight-p3-leap.gif) |
 | 흑철 기사 발두인 | 3 | 심판의 일격 | [black_knight-p3-judgement.gif](black_knight-p3-judgement.gif) |
 | 실 잣는 어미 아라네 | 2 | 실 타고 내려찍기 | [silk_mother-p2-thread_drop.gif](silk_mother-p2-thread_drop.gif) |
 | 실 잣는 어미 아라네 | 3 | 실 타고 내려찍기 | [silk_mother-p3-thread_drop.gif](silk_mother-p3-thread_drop.gif) |

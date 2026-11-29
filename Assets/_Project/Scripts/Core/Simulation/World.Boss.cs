@@ -841,6 +841,24 @@ namespace Game.Core
             }
         }
 
+        // For the playtests' pictures: count webs lie across the floor now, as its drops that leave webs until they burst
+        // (pool web:burst) would have left them over a fight. False for a boss with no such drop.
+        internal bool ForceWebs(Boss boss, int count)
+        {
+            var drop = boss.Definition.Attacks.FirstOrDefault(a => a.Pool == PoolKind.Web && a.Linger >= BossSheet.BurstWebSeconds);
+            if (drop == null || boss.IsDead) return false;
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8800 + (ulong)boss.Id);
+            float floor = FloorRadius(boss);
+            float start = roll.NextFloat() * 2 * MathF.PI;
+            for (int i = 0; i < count; i++)
+            {
+                float turn = start + (i + 0.2f + 0.6f * roll.NextFloat()) * 2 * MathF.PI / Math.Max(1, count);
+                var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn) * (floor * (0.3f + 0.45f * roll.NextFloat())), 0.3f);
+                LayGround(boss, Cause(boss, drop), PoolKind.Web, at, boss.Facing, drop.Radius, 0, drop.Linger, 0);
+            }
+            return true;
+        }
+
         // The telegraph is over. Marked areas resolve by themselves in UpdateHazards; this fires, charges or summons.
         void Unleash(Boss boss)
         {

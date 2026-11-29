@@ -140,6 +140,8 @@ async function clip() {
         await game.wait(150);
       }
     }
+    // The web burst over the webs its drops have left on the floor (finisher review 2: they stay until it bursts).
+    if (attack === 'web_burst') await game.send(`boss ${boss} webs 5`);
     // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
     if (attack === 'procession') await game.send(`boss ${boss} heralds 3`);
     // The first frame at full speed, then the clock slowed: game time is real time at that share from there.

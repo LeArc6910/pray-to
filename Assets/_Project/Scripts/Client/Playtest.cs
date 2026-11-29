@@ -495,6 +495,8 @@ namespace Game.Client
                     else if (words[2] == "clones" && !world.ForceClones(boss, words.Length > 3 ? (int)Float(words[3]) : 2)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> heralds [n]: n heralds stand now (finisher review B, the crown wraith's procession).
                     else if (words[2] == "heralds" && !world.ForceHeralds(boss, words.Length > 3 ? (int)Float(words[3]) : 3)) throw new ArgumentException($"'{words[1]}' is not fighting");
+                    // boss <id> webs [n]: n webs lie across its floor now, as its drops leave them (finisher review 2).
+                    else if (words[2] == "webs" && !world.ForceWebs(boss, words.Length > 3 ? (int)Float(words[3]) : 5)) throw new ArgumentException($"'{words[1]}' leaves no webs that stay");
                     // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
