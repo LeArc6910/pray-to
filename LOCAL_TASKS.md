@@ -1330,8 +1330,22 @@ DevTools/Local/setup.sh --commit
   - 명령 한 줄을 다시 돌린다(`GameSheets`에 새 시트 `life_classes.csv`·`life_skills.csv`가 붙는다). 새 파일 `Core/Simulation/ClassMechanics.cs`·`LifeClassSheet.cs`·`World.LifeClasses.cs`, `Client/UltimateCutscene.cs`, `Tests/EditMode/UltimateTests.cs`·`MechanicTests.cs`·`LifeClassTests.cs`, 시트 둘의 `.meta`가 생기면 커밋한다. 통신 0.126.0, 캐릭터 저장 23
   - PlayMode `Screens` 사진 넷이 `local-screens`에 올라오는지: `ultimate-ready`·`ultimate-cutin`·`ultimate-cooling`·`ultimate-touch`(`FeatureTests.TheUltimateDraws`)
   - (사람) 전사 Lv 20에서 시험용 필살기 대지 가르기를 배워 T와 휴대폰 큰 단추로 써 보고 컷신 1초의 손맛(너무 길거나 짧은지), 무적 1.2초가 느껴지는지
+- [ ] 205단계: 이야기 1~5장 고침·보스 대사·대사 표정(2026-11-30) — `Docs/Story.md` 끝 두 절, `Docs/Bosses.md` "보스 대사 연출", 대화 전체 `Docs/DialogueScript.md`. 관련 커밋 1a3c9a70(이야기 34~36단계·모르그 본 이야기·보스 대사), d760a37e(대사 표정), "Move the boss words below the banners"(말 띠 위치)
+  - 왜: 클라우드는 dotnet test(Core), Unity 쪽·WebGL 컴파일, 웹 데모 점검(`bosstalk` 10/10, `encounter`의 표정 확인)까지 했다. Unity 에디터 안의 EditMode·PlayMode는 사람 컴퓨터가 꺼져 돌지 못했다
+  - 명령 한 줄을 다시 돌린다(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일은 없어 `.meta`는 생기지 않는다. 기대: EditMode의 `StoryTests`(새 흐름 `TheMainStorySendsThemAfterTheGeneral`, `ALineMayNameTheFaceItIsSaidWith`)와 `ArenaTests` 통과, PlayMode 실패 수가 앞 결과보다 늘지 않음
+  - (사람) 발두인이나 시구레를 **처음** 깨울 때 이름 카드 뒤 화면 아래쪽 말 띠의 대사가 읽기 좋은 속도로 나오는지, 쓰러질 때 마지막 말이 보이는지. 짐승 보스(물살 뱀 등)는 말이 없는지
+  - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
+  - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
-- [ ] 205단계: 마을·왕도 배치 T1~T5와 워프 포인트 마법진(2026-11-29) — `Docs/TownLayout.md` 7절, `Docs/Story.md` 웨이포인트
+### 2026-11-30 레벨 상한·봉인 경험치(XP1·XP2) 받기 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Gates.cs`·`Assets/Tests/EditMode/LevelGateTests.cs`의 `.meta`가 생기면 커밋한다
+- 왜: 클라우드는 `.meta`를 만들지 않는다. 새 시험 `LevelGateTests`(넷)가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 Lv 7
+- 관련 커밋: 8f1f6861 (Gate levels behind bosses …)
+- 사람에게(사진으로 알 수 없는 것): 새 캐릭터로 1장을 해 보고 수호자 뒤 Lv 7 → 12 사냥이 너무 느린지(`Docs/LevelCurve.md` 9·10절)
+
+- [ ] 206단계: 마을·왕도 배치 T1~T5와 워프 포인트 마법진(2026-11-29) — `Docs/TownLayout.md` 7절, `Docs/Story.md` 웨이포인트
   - 왜: 클라우드가 사람 컴퓨터가 꺼진 동안 올린 일이라 Unity 쪽 확인을 못 했다. 클라우드 확인은 끝남(`dotnet test` 통과, Unity 쪽·WebGL 컴파일 오류 0, 그림 미리보기, 웹 점검 `--only towns` 24/0, 마지막 `7b789ee3`)
   - 명령 한 줄을 다시 돌린다(`setup.ps1` 또는 `setup.sh`). 새 `.cs`의 `.meta`가 생기니 커밋한다: `Core/World/TownLooks.cs`, `Core/World/WorldGenerator.TownPlanner.cs`, `WorldGenerator.TownPlots.cs`, `WorldGenerator.TownWalls.cs`, `Client/Art/PropArt.TownLooks.cs`, `PropArt.TownLooks.Halls.cs`, `PropArt.TownLooks.Huts.cs`, `PropArt.TownLooks.Walls.cs`, `Client/Art/TileArt.TownLooks.cs`, `Client/Art/WaypointArt.cs`, `WaypointArt.Circle.cs`
   - 기대 결과: Unity 가져오기 컴파일 에러 0, EditMode `TownTests` 전부 통과(10판 시드 1~3 그대로, 11판 시드 1~10의 문·성벽·탑·광산·항구), PlayMode는 앞 보고(2026-11-29 12:19)보다 새 실패가 늘지 않음. 새 월드에서 `WorldView`에 `Circles` 타일맵이 생긴다(씬·프리팹 변경 없음, 코드가 만든다)
@@ -2463,3 +2477,11 @@ DevTools/Local/setup.sh --commit
 - 도구·순서·라이선스: `Docs/NpcPortraits.md`, `Docs/ArtSources.md`(Anima는 생성 그림의 상업 이용·게임 에셋 허용, 모델 가중치는 비상업, NVIDIA Open Model License 본문은 출시 전 확인)
 - 알아 둘 것: 상인은 고른 기본 그림이 두건에 얼굴이 가려 있는데, 다른 다섯 표정은 얼굴이 드러난다. 대장장이·광부 브렌은 표정마다 고개 방향이 조금 다르다
 - (클라우드 웹 점검) 대화 장면에서 초상화가 PC·휴대폰 세로·가로 대화 상자에 잘 들어가는지: 미나·상인 대화(`encounter` 구역), 일지와 이웃 목록의 작은 초상화. 휴대폰 가로는 위 36줄만 보인다
+
+### 2026-11-30 필살기 3차 개선 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test`(1439 통과), Unity·WebGL 컴파일 확인, 웹 데모 `review3` 점검과 GIF(`Docs/FinisherReview3.md`). 에디터가 있어야 하는 것만 남긴다. 관련 커밋: ab71cfbb, e388bf0d, 40bbdfe3~5620b42e, 5e19796b.
+
+- [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/FinisherReview3Tests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `FinisherReview3Tests` 13개 통과
+- [ ] **EditMode·PlayMode 전체**: 왜 보스 규칙(필살기가 앞 일반 공격 표시를 기다림, 웅덩이·균열 띠)이 바뀌어 PlayMode 보스 장면 사진이 달라질 수 있다. 명령 위와 같음. 기대 결과 EditMode 모두 통과, PlayMode 실패가 있으면 Console 로그를 결과 보고에 붙인다(클라우드가 고친다)
+- [ ] (사람) 왕관의 망령 3페이즈 번개 낙인을 직접 피해 보기: 웅덩이 2.1칸·낙인 2.8칸에서 마른 땅을 찾을 수 있는지, 너무 어려운지 느낌 적기. 용암 거인 균열을 7칸 안에서 피하는 손맛, 발두인 심판 9칸을 끝까지 달리거나 구르기로 넘기는 느낌
