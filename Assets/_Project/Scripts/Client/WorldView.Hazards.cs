@@ -243,7 +243,9 @@ namespace Game.Client
 
             var layer = MakeLayer(_root.transform, "Blast", field, 19000);
             layer.Renderer.transform.localPosition = at;
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id });
+            // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
+            // (F2 시안, WorldView.Finisher.cs).
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : 1 });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 

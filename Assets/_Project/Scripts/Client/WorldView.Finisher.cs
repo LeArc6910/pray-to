@@ -56,6 +56,8 @@ namespace Game.Client
         const float FinisherFlashSeconds = 0.04f;
         const float FinisherFlashAlpha = 0.22f;
         const float WeakFinisherFlashAlpha = 0.14f;
+        // How strongly a finisher's blow burns its (arena-wide) shape where an ordinary blow burns at 1.
+        const float FinisherBlastStrength = 0.55f;
         const float AfterSeconds = 6;
         const float WeakAfterSeconds = 3;
         // After the wind-up, how long the first blow may take to land (a leap's flight, a burrow's run) before the
