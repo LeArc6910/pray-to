@@ -717,7 +717,9 @@ namespace Game.Client
         {
             float p = Math.Clamp(c.Progress, 0, 1);
             if (c.Area == HazardShape.Cone || c.Area == HazardShape.Line || c.Area == HazardShape.Ring) return;
-            if (c.Hidden && c.Shape != MonsterAttackShape.Lob && c.Shape != MonsterAttackShape.Delayed) return;
+            // With its reach not shown: a thrown thing on its way, and the wisp where one that blinks will come out (its
+            // body is gone meanwhile, so that wisp is all there is of it).
+            if (c.Hidden && c.Shape != MonsterAttackShape.Lob && c.Shape != MonsterAttackShape.Delayed && c.Shape != MonsterAttackShape.Blink) return;
             if (c.Shape == MonsterAttackShape.Blink)
             {
                 // Where it will come out: a wisp of what it is made of.

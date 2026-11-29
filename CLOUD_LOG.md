@@ -12,6 +12,14 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-30 필살기 4차 웹 점검과 핵 폭주 GIF
+
+- **바뀐 것**: 0c6468a를 품은 381a70d 배포본 `sweep.js --only review4` 통과 2·실패 0(필살기 뒤 쉼 1.5초, 일반 공격 뒤 필살기 예고까지 1.5초, 사진 둘 확인). `cave_warden-p3-core_burst.gif` 덮어씀: 폭주 뒤 약 1.6초에 다음 일반 공격 예고(전: 0.7초에 낙석 회색 원과 휩쓸기). 결과는 `Docs/FinisherReview4.md` 끝 절
+- **확인한 범위**: 웹 데모 PC 장면과 GIF. **못 한 범위**: 휴대폰 터치, PlayMode(로컬, `LOCAL_TASKS.md`), 다른 보스 GIF(쉼은 모든 보스 같은 규칙이라 찍지 않음)
+- **요청 대조**: 웹 점검 바뀐 구역 ○(다시 고치기 0번) · 핵 폭주 GIF 다시 찍기 ○ · 다른 보스 하나 더 ✗(필요 없다고 봄)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-30 필살기 4차: 일반 공격 뒤 필살기 앞 쉼
 
 - **바뀐 것**: 사람 추가 요청(부모 전달) "일반 패턴 후에 필살기가 오는 경우도 점검해." 3차의 "이름 든 채 앞 표시가 다 떨어질 때까지 기다림"은 판정 끝까지만 기다려, 앞 공격이 떨어진 다음 틱(0.03초)에 필살기 예고가 깔리는 판이 12보스 중 10마리에 있었다. 이제 필살기는 앞 일반 공격의 마지막 판정부터 같은 쉼 1.5초(같은 근거, 같은 `breath` 열)가 지나야 예고를 깐다. 이름 뒤 1초는 그 안에 들고, 앞 공격이 늦게 떨어지면 이름이 그만큼 더 떠 있다. 봇 줄 「일반 공격 뒤 필살기 이름까지 / 예고까지」와 `--no-lead`, Playtest 상태 `leads`·`lastLead`, 웹 구역 `review4`에 확인 하나 더(사진 `review4-lead`). 문서 `Docs/FinisherReview4.md` 「반대 방향」 절
@@ -31,8 +39,9 @@
 ## 2026-11-30 03:00 일반 몬스터는 아주 큰 공격만 범위 표시
 
 - **바뀐 것**: 사람 요청(일반 몬스터 워닝 사인이 너무 많다, 몸짓으로만 전조, 아주 큰 공격만 범위 표시)에 따라 `monster_attacks.csv`의 `warn` 빈칸을 "범위 표시 없음"으로 바꾸고 큰 공격 38개에 `mark`를 달았다(`strong` 7개는 그대로, 140개 중 45개만 범위가 보인다). 기준(멀리서·땅속에서 떨어지는 도약·파고들기 반지름 0.9↑, 고리·내려찍기·끌기 반지름 2↑, 광선·돌진·밀기 길이 7↑, 자폭 150%↑, 덫)과 목록은 `Docs/MonsterWarnings.md`, 시험 `MonsterWarningTests`가 시트가 기준과 맞는지 본다. 범위를 끈 공격은 바닥 그림·조준선·착지 그림자를 그리지 않고, 몸이 예고 동안 낮아지며 2픽셀 물러난다(`WindBack`, 원래의 웅크린 그림·빛·예고 조각은 그대로). 보스가 부른 몬스터는 전처럼 범위를 보인다(`Enemy.FromBoss`를 `World.EliteField`의 한 비트로 보낸다). 규칙·판정·피해는 그대로: `--hour 60 1..8`·`--hits` 출력이 바꾸기 전과 같다
-- **요청 대조**: 워닝이 정해지는 곳 찾기 ○(시트 `warn`→`MonsterAttack.Warning`→`World.WarningOf`→호스트 장판/화면 `AttachMarks`·`DrawMonsterMark`) · 종별 표와 기준 문서 ○(`Docs/MonsterWarnings.md`) · 슬라임 덮치기만 남기기 ○ · 끈 공격의 몸짓 ○(코드 변형 `WindBack`, 새 도트 그림은 하지 않음) · 보스 경고 안 건드림 ○ · 보스 소환물은 기존대로 ○(보고에 적음) · 데이터로 켜고 끄기 ○(`warn`: 빈칸·`mark`·`strong`) · 봇·시뮬레이션 같음 ○ · `dotnet test` ○ · Unity·WebGL 컴파일 ○ · 형식 문서 ○(`Docs/Combat.md`) · Playtest 장면 ○(PlayMode `SmallAttacksAreReadFromTheBody`, 명령 `mob <id> boss`, 상태 `mobHiddenMarks`·`mobWindBacks`) · 웹 점검 바뀐 구역 ○/✗(아래 웹 점검 항목에 적는다) · PC·모바일: 화면 그림만 줄어 배치 영향 없음, 휴대폰 터치 감은 사람
+- **요청 대조**: 워닝이 정해지는 곳 찾기 ○(시트 `warn`→`MonsterAttack.Warning`→`World.WarningOf`→호스트 장판/화면 `AttachMarks`·`DrawMonsterMark`) · 종별 표와 기준 문서 ○(`Docs/MonsterWarnings.md`) · 슬라임 덮치기만 남기기 ○ · 끈 공격의 몸짓 ○(코드 변형 `WindBack`, 새 도트 그림은 하지 않음) · 보스 경고 안 건드림 ○ · 보스 소환물은 기존대로 ○(보고에 적음) · 데이터로 켜고 끄기 ○(`warn`: 빈칸·`mark`·`strong`) · 봇·시뮬레이션 같음 ○ · `dotnet test` ○ · Unity·WebGL 컴파일 ○ · 형식 문서 ○(`Docs/Combat.md`) · Playtest 장면 ○(PlayMode `SmallAttacksAreReadFromTheBody`, 명령 `mob <id> boss`, 상태 `mobHiddenMarks`·`mobWindBacks`) · 웹 점검 바뀐 구역 ○(6793227 `monsterfx,mobwarn` 323 통과·실패 8: 그림자 걸음이 몸도 연기도 없이 사라지던 것은 고쳐 연기를 되살림, 탄 셋·얼음 파편은 다시 돌린 결과를 다음 항목에) · PC·모바일: 화면 그림만 줄어 배치 영향 없음, 휴대폰 터치 감은 사람
 - **로컬에서 할 일**: `LOCAL_TASKS.md` "2026-11-29 일반 몬스터의 범위 표시를 큰 공격만"(새 시험 `.meta`, PlayMode 몬스터 장면, 사람이 몸짓만으로 피해 보기)
+- **로컬 확인**: [ ]
 
 ## 2026-11-30 필살기 4차: 필살기 뒤 쉼
 
