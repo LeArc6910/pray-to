@@ -82,6 +82,8 @@ namespace Game.Client
             if (type == TileType.MushroomTree && shape != 0) return BiomeArt.PlaceTree(shape == 2 ? Biome.Mushroom : shape == 3 ? Biome.Ice : shape == 4 ? Biome.Sand : shape == 5 ? Biome.Crystal : shape == 6 ? Biome.Lake : shape == 7 ? Biome.Lava : shape == 8 ? Biome.Abyss : Biome.Cave);
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
             if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
+            // A miner's hut in a town takes its town's look (the cave's landmark huts stand in the dirt cave: the plain one).
+            if (shape != 0 && type == TileType.MinerHut && PropArt.TownBuildingLook(type, (TownLook)shape) is PixelImage hut) return hut;
             if (BiomeLandmarks.Is(type)) return PropArt.Landmark(type);
             // A town's building in its look, where that is drawn; else the plain one below.
             if (kind == Kind.Joined && shape >> 4 != 0)

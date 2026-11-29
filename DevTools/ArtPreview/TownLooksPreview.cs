@@ -11,15 +11,17 @@ namespace Game.Client
     static class TownLooksPreview
     {
         static readonly Rgba Ground = Rgba.Hex("#0A0A0F"), Missing = Rgba.Hex("#E04040");
-        static readonly TileType[] Buildings = { TileType.Inn, TileType.Smithy, TileType.Shop, TileType.Temple, TileType.Barracks, TileType.Stable, TileType.MarketStall, TileType.Palace };
+        static readonly TileType[] Buildings = { TileType.Inn, TileType.Smithy, TileType.Shop, TileType.Temple, TileType.Barracks, TileType.Stable, TileType.MarketStall, TileType.MinerHut, TileType.Palace };
         static readonly (TownLook Look, Biome Biome)[] Looks = { (TownLook.Plain, Biome.Cave), (TownLook.Frost, Biome.Ice), (TownLook.Desert, Biome.Sand), (TownLook.Ember, Biome.Lava) };
+
+        static PixelImage Plain(TileType type) => type == TileType.MinerHut ? PropArt.Landmark(type) : PropArt.Prop(type);
 
         public static bool Write(string output)
         {
             string folder = Directory.CreateDirectory(Path.Combine(output, "townlooks")).FullName;
             foreach (bool lit in new[] { false, true })
             {
-                int cellW = Buildings.Max(b => PropArt.Prop(b).Width) + 8, cellH = Buildings.Max(b => PropArt.Prop(b).Height) + 8;
+                int cellW = Buildings.Max(b => Plain(b).Width) + 8, cellH = Buildings.Max(b => Plain(b).Height) + 8;
                 var sheet = new PixelImage(cellW * Buildings.Length, cellH * Looks.Length);
                 sheet.Fill(0, 0, sheet.Width, sheet.Height, Ground);
                 for (int row = 0; row < Looks.Length; row++)
@@ -97,7 +99,7 @@ namespace Game.Client
                 }
                 Png.Save(floors.Times(3), Path.Combine(folder, "floors.png"));
             }
-            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). looks.png 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 왕궁. walls.png: 탑, 성벽 한 줄(끝에서 위로 꺾임), 목책 한 줄. floors.png: 돌 포장, 벽돌 포장, 부두 널, 길. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
+            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). looks.png 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 광부 오두막, 왕궁. walls.png: 탑, 성벽 한 줄(끝에서 위로 꺾임), 목책 한 줄. floors.png: 돌 포장, 벽돌 포장, 부두 널, 길. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
             return true;
         }
     }

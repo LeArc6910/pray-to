@@ -15,7 +15,9 @@ namespace Game.Client
         static readonly Dictionary<(TileType, TownLook), PixelImage> TownLooksMade = new Dictionary<(TileType, TownLook), PixelImage>();
 
         // The things besides the town buildings drawn in their town's look: its walls (castle wall, palisade) and towers.
-        public static bool HasTownLook(TileType type) => type == TileType.CastleWall || type == TileType.TimberWall || type == TileType.Tower;
+        public static bool HasTownLook(TileType type) => type == TileType.CastleWall || type == TileType.TimberWall || type == TileType.Tower
+            // The mining town's miners' huts (묶음 T4) too, drawn as the cave's old miner's hut (PropArt.OldMinerHut) is.
+            || type == TileType.MinerHut;
 
         static readonly Dictionary<(TileType, int, TownLook), PixelImage> TownWallsMade = new Dictionary<(TileType, int, TownLook), PixelImage>();
 
