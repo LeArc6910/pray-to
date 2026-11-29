@@ -170,23 +170,31 @@ namespace Game.Client
         // A blow of a finisher landing: the first sets it off.
         void FinisherLanded(HazardState hazard)
         {
-            if (FinisherStage == FinisherBeat.Gather) GoOff(hazard);
+            if (FinisherStage == FinisherBeat.Gather) GoOff(new Vector3(hazard.Position.X, hazard.Position.Y, 0), true);
         }
 
-        void GoOff(HazardState hazard)
+        // Any blow of the gathering boss once its wind-up is over (one whose landing is no warning's, as the
+        // samurai's thousand flashes): it goes off where the boss stands.
+        void FinisherImpact(int source)
+        {
+            if (FinisherStage != FinisherBeat.Gather || _finisherWound < 0 || source != _finisherBody) return;
+            var at = _others.TryGetValue(source, out var body) ? body.Position : _finisherFocus;
+            GoOff(at, true);
+        }
+
+        void GoOff(Vector3 at, bool light)
         {
             FinisherStage = FinisherBeat.Release;
             _finisherReleased = Time.time;
             FinisherReleases++;
             var color = FinisherColor(FinisherBoss);
-            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             bool motion = !Settings.ReduceMotion;
             if (motion && Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, FinisherWeak ? WeakStop : FinisherStop);
             if (motion) ScreenFlash(new Color(color.r, color.g, color.b, FinisherWeak ? 0.3f : 0.45f), 0.08f);
             if (motion) _shake = Mathf.Max(_shake, FinisherWeak ? 0.3f : 0.45f);
             Hear(Sound.FinisherRelease, at, FinisherWeak ? 0.75f : 1);
             // The whole room lit for a moment.
-            _blastLights.Add((new Vec2(at.x, at.y), 9, new Rgba((int)(color.r * 255), (int)(color.g * 255), (int)(color.b * 255)), Time.time));
+            if (light) _blastLights.Add((new Vec2(at.x, at.y), 9, new Rgba((int)(color.r * 255), (int)(color.g * 255), (int)(color.b * 255)), Time.time));
         }
 
         // The middle of the arena the boss stands in (where the view draws back to), else the boss.

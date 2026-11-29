@@ -1629,65 +1629,62 @@ async function titan(browser) {
 // while it still winds up (the card big, then the band with the dark), and just after it goes off. A finisher of an
 // earlier phase (the knight's leap) a step weaker; with less motion no drawing back. PC, then the phone held upright.
 async function finishers(browser) {
-  // [boss, attack, name, telegraph seconds, weak]
+  // [boss, attack, name, weak, less motion]. The clock runs at a quarter while it winds up (timescale), so the pictures
+  // fall inside the big card's 0.7 s and before the wind-up ends.
   const all = [
-    ['lava_titan', 'fire_rain', '화산 폭발', 1.4, false],
-    ['shrine_samurai', 'ougi', '오의 천섬', 1.8, false],
-    ['void_lord', 'black_holes', '검은 구멍', 1.4, false],
-    ['black_knight', 'leap', '도약 내려찍기', 1.9, true],
+    ['lava_titan', 'fire_rain', '화산 폭발', false, false],
+    ['shrine_samurai', 'ougi', '오의 천섬', false, false],
+    ['void_lord', 'black_holes', '검은 구멍', false, false],
+    ['black_knight', 'leap', '도약 내려찍기', true, false],
+    ['lava_titan', 'fire_rain', '화산 폭발(움직임 줄이기)', false, true],
   ];
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
     const where = pc ? 'PC' : '휴대폰 세로';
     note(`\n## 필살기 연출 틀 (${where})\n`);
-    for (const [boss, attack, name, telegraph, weak] of pc ? all : all.slice(0, 2)) {
+    for (const [boss, attack, name, weak, reduced] of pc ? all : all.slice(0, 2)) {
+      const tag = `finisher-${boss}${reduced ? '-reduced' : ''}${pc ? '' : '-phone'}`;
       const game = await open(browser, run, profile, url);
       await game.startSolo();
       await game.wait(1200);
       await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+      if (reduced) await game.send('motion reduced');
       await game.send(`heal; goto boss ${boss}`);
       await game.until(t => (t.entrance || '') !== '' || (t.banner || '') !== '', 8000, game.texts);
       await game.wait(4500);
-      await game.send('heal; clear; monsters hold');
+      await game.send('heal; clear');
       await game.wait(1200);
       const before = (await game.state()).finisherReleases || 0;
-      await game.send(`heal; boss ${boss} use ${attack}`);
+      await game.send(`heal; timescale 0.25; boss ${boss} use ${attack}`);
       await game.wait(250);
+      await game.shot(`${tag}-card`, `${name}: 큰 이름 카드(시계 1/4)`);
       let s = await game.state();
-      check(s.finisher === name && s.finisherStage === 'gather', `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
+      check(s.finisherStage === 'gather' && s.finisher === name.replace('(움직임 줄이기)', ''), `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
       check(s.finisherCard === 'big' && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
       check(s.finisherWeak === weak, `${where} ${name}: ${weak ? '2페이즈 필살기라 한 단 약하게' : '3페이즈 필살기'} (${s.finisherWeak})`);
-      await game.shot(`finisher-${boss}-card${pc ? '' : '-phone'}`, `${name}: 큰 이름 카드(예고 0.25초)`);
-      await game.wait(Math.round(telegraph * 1000) - 700);
+      const banded = await game.until(t => t.finisherCard === 'band', 6000);
+      await game.wait(500);
+      await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
       s = await game.state();
-      check(s.finisherCard === 'band' && s.finisherShown, `${where} ${name}: 0.7초 뒤 막대 밑 띠로 (${s.finisherCard})`);
+      check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
       check(s.finisherDim > 0.2, `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
-      check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
+      if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
+      else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
       check((s.marksShown || 0) > 0 || attack === 'leap', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
-      await game.shot(`finisher-${boss}-gather${pc ? '' : '-phone'}`, `${name}: 예고 끝 무렵(띠, 보스 색 어둠, 물러선 카메라)`);
-      await game.until(t => (t.finisherReleases || 0) > before, 4000);
-      await game.wait(120);
+      await game.until(t => (t.finisherReleases || 0) > before, 12000);
+      await game.wait(250);
+      await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/4)`);
+      await game.send('timescale 1');
       s = await game.state();
       check((s.finisherReleases || 0) === before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 한 번 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
-      await game.shot(`finisher-${boss}-release${pc ? '' : '-phone'}`, `${name}: 터진 순간`);
-      if (pc && !weak) {
+      if (pc && !weak && !reduced) {
         await game.wait(2200);
         s = await game.state();
         check(s.finisherStage === 'after' && s.finisherScars > 0, `${where} ${name}: 여운 — 흔적이 1.6초 넘게 남는다 (${s.finisherStage}, 흔적 ${s.finisherScars})`);
         await game.wait(4500);
         s = await game.state();
         check(s.finisherStage === '' && Math.abs(s.viewScale - 1) < 0.01 && s.musicLowered > 0.99, `${where} ${name}: 여운이 끝나면 카메라·음악이 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)}, 음악 ${Number(s.musicLowered).toFixed(2)})`);
-      }
-      if (pc && boss === 'shrine_samurai') {
-        await game.wait(3000);
-        await game.send('heal; clear; motion reduced');
-        await game.wait(2500);
-        await game.send(`heal; boss ${boss} use ${attack}`);
-        await game.wait(1100);
-        s = await game.state();
-        check(s.finisherShown && s.finisherDim > 0.2 && Math.abs(s.viewScale - 1) < 0.01, `움직임 줄이기: 이름 카드·색은 남고 카메라는 그대로 (보임 ${s.finisherShown}, 어둠 ${Number(s.finisherDim).toFixed(2)}, 배율 ${Number(s.viewScale).toFixed(2)})`);
-        await game.send('motion normal');
       }
       await game.context.close();
     }

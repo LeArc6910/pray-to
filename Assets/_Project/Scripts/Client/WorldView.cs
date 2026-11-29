@@ -2445,6 +2445,7 @@ namespace Game.Client
                     break;
                 case SimEventType.Impact:
                     if (e.Target != 0) HazardLanded(e.Target);
+                    FinisherImpact(e.Source);
                     var source = Find(e.Source);
                     if (source == null || Vector3.Distance(source.Position, _self.Position) > ShakeRange) break;
                     // An ordinary monster's blow jolts the screen far less than a boss's.

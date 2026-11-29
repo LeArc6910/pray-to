@@ -107,6 +107,7 @@ namespace Game.Client
     //                             mother, mycelium mother), 5000 health each, the monsters held
     //   scene spores              (B1b) a myconid at a fifth of its health east of the player, a puffball beside it made to
     //                             burst (its cloud covers both and the player)
+    //   timescale <x>             the game's clock at that share of real time (a short moment pictured slowly)
     //   motion reduced|normal     the menu's less-motion choice (the finisher frame with no flash, shake or drawing back, F1)
     //   scene torch               (B1b) a torch a tile west of the player and five rats eight and a half tiles east, let loose
     //   goto timber [n]           (B1b) the middle of the nth nearest dirt cave way three wide, out of the light, where rats come
@@ -554,6 +555,11 @@ namespace Game.Client
                 // frame without its flash, shake and drawing back (F1).
                 case "motion":
                     Settings.ReduceMotion = words[1] == "reduced";
+                    return null;
+                // timescale <x>: the game's clock (and the host's ticks) at that share of real time, so a picture can be
+                // taken inside a short moment (the finisher's big card, F1); timescale 1 back.
+                case "timescale":
+                    Time.timeScale = Mathf.Clamp(Float(words[1]), 0.05f, 4);
                     return null;
                 case "drop":
                     Drop(root, words);
