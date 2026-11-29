@@ -2506,3 +2506,10 @@ DevTools/Local/setup.sh --commit
 
 - [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/World/WorldGenerator.ArenaForms.cs.meta`, `Assets/_Project/Scripts/Core/Simulation/World.BossArenaForms.cs.meta`, `Assets/Tests/EditMode/ArenaFormTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 셋이 커밋되고 EditMode `ArenaFormTests` 13개 통과. PlayMode 실패가 늘면 Console 로그를 붙인다(새 월드는 생성기 12판이라 보스 장면 사진의 아레나 모양이 바뀐다)
 - [ ] (사람) 새 월드에서 동굴 수호자 기둥 홀을 걸어 보기: 기둥이 숨을 곳이 되는지, 갇히는 느낌인지. 개미귀신 깔때기의 끌림(초당 1.4칸)과 유사가 너무 답답한지
+
+### 2026-11-30 보스 아레나 A3(깨우기) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1472 통과, Unity·WebGL 컴파일 오류 0, 봇, 웹 점검 `arenas`(깨우기 확인 포함)는 배포 뒤. 관련 커밋: "Wake each boss its own way".
+
+- [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/Simulation/World.BossWake.cs.meta`, `Assets/Tests/EditMode/BossWakeTests.cs.meta`. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `BossWakeTests` 9개 통과. **PlayMode 보스 장면**은 여왕·모르그·그룸·아라네가 이제 다가가도 안 깨고(소품을 부숴야), 공허·망령은 [바치기]로만 깬다. 장면이 `bosses wake`로 기다리다 실패하면 Console 로그를 붙인다(클라우드가 장면을 고친다)
+- [ ] (사람) 공허의 군주 제단 [바치기]를 PC(G 키·클릭)와 휴대폰(탭)으로 눌러 보기, 알·깃발 부수기 글이 잘 보이는지

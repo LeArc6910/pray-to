@@ -99,6 +99,7 @@ namespace Game.Core
         {
             var boss = new Boss(_nextId++, definition, arena);
             _bosses.Add(boss);
+            SetTriggers(boss);
             return boss;
         }
 
@@ -116,7 +117,10 @@ namespace Game.Core
             var definition = boss.Definition;
             // Tougher for each player at hand (in the arena or about to come in), not for everyone in the world: a
             // friend at the base does not make the boss harder (2026-11-11, the research report's candidate 14).
-            int players = Math.Max(1, _players.Count(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin + NearArena)));
+            var counted = _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin + NearArena)).ToList();
+            int players = Math.Max(1, counted.Count);
+            boss.CountedFor.Clear();
+            foreach (var p in counted) boss.CountedFor.Add(p.Id);
             boss.MaxHealth = definition.Health * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;
@@ -167,7 +171,7 @@ namespace Game.Core
         {
             if (boss.State == BossState.Dormant)
             {
-                if (!BossesHold && _players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -1))) Wake(boss);
+                Slumber(boss);
                 return;
             }
 
@@ -178,6 +182,7 @@ namespace Game.Core
                 return;
             }
             boss.EmptyTicks = 0;
+            CountNewcomers(boss, fighters);
             KeepFunnel(boss);
             RunRage(boss);
             WorkEdge(boss);
@@ -1232,6 +1237,8 @@ namespace Game.Core
             boss.PillarTaughtTick = -1;
             boss.EatVein = 0;
             boss.EdgeTick = -1;
+            boss.RoamStep = 0;
+            boss.CountedFor.Clear();
             CalmDown(boss);
             boss.Countered = false;
             boss.Cues = false;
@@ -1241,6 +1248,7 @@ namespace Game.Core
             boss.Throwers.Clear();
             boss.HeraldTicks = 0;
             boss.SeepTicks = 0;
+            SetTriggers(boss);
         }
 
         void RemoveDefeatedBosses()

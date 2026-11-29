@@ -6422,6 +6422,30 @@ async function arenas(browser) {
     await game.shot(`arena-${id}`, `${name}의 아레나(${stage})`);
   }
 
+  // A3: what wakes them. Walked into, the queen sleeps on among her eggs; the void lord waits at its altar for the
+  // button; the antlion lies hidden until its middle is passed.
+  note('\n## 깨우기 (PC)\n');
+  await game.send('bosses wake; heal; clear; goto arena crystal_queen');
+  await game.wait(1500);
+  let w = await game.state();
+  check(w.wakeRule === 'Trigger' && /crystal_queen:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `수정 거미 여왕: 걸어 들어가도 잔다 (${w.wakeRule}, 알 ${w.triggersLeft})`);
+  check(w.triggersLeft === 3, `수정 거미 여왕: 둘레에 알 셋 (${w.triggersLeft})`);
+  await game.shot('wake-queen-eggs', '수정 거미 여왕: 알 셋과 "알 부수기 0/3"');
+  await game.send('heal; clear; goto arena void_lord');
+  await game.wait(1500);
+  w = await game.state();
+  check(w.wakeRule === 'Summon' && w.altarNear === true, `공허의 군주: 제단 곁에 [바치기] (${w.wakeRule}, ${w.altarNear})`);
+  await game.shot('wake-void-altar', '공허의 군주: 제단 [바치기] 단추');
+  const offered = await game.press(/^제단에 바치기/);
+  await game.wait(800);
+  w = await game.state();
+  check(offered && !/void_lord:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `공허의 군주: [바치기]를 눌러 깨움 (${(w.bosses || '').split(' ').find(b => b.startsWith('void_lord'))})`);
+  await game.send('bosses hold; boss void_lord sleep; bosses wake; heal; clear; goto arena antlion');
+  await game.wait(1500);
+  w = await game.state();
+  check(w.wakeRule === 'Ambush', `개미귀신: 매복 (${w.wakeRule})`);
+  await game.send('bosses hold');
+
   note('\n## 입장 연출 (PC)\n');
   await game.send('bosses wake');
   const stateOf = (s, id) => (((s || {}).bosses || '').match(new RegExp(`${id}:\\d+/\\d+:p\\d:(\\w+)`)) || [])[1];

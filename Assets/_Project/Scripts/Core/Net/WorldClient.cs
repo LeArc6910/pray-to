@@ -502,6 +502,18 @@ namespace Game.Core
             return count;
         }
 
+        // An offering at the altar of the sleeping boss within reach (A3).
+        public byte[] OfferCommand(EntityView boss) => new InventoryCommandMessage(InventoryCommand.Offer, boss.Id).Encode();
+
+        // The sleeping boss called at an altar whose middle the player stands by, if any (arenas.csv wake Summon).
+        public EntityView? AltarNear()
+        {
+            foreach (var e in Others())
+                if (e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant && e.Boss?.Arena?.Wake == BossWake.Summon
+                    && Vec2.Distance(e.Position, Position) <= World.AltarReach + e.Boss.Radius) return e;
+            return null;
+        }
+
         public byte[] EnterDungeonCommand(DungeonGate gate) => new InventoryCommandMessage(InventoryCommand.EnterDungeon, gate.Index).Encode();
         public byte[] UseDungeonThingCommand(DungeonThing thing) => new InventoryCommandMessage(InventoryCommand.UseDungeonThing, thing.Index).Encode();
 

@@ -575,6 +575,9 @@ namespace Game.Core
                 case InventoryCommand.ToggleMachine:
                     World.ToggleMachine(player.Id);
                     break;
+                case InventoryCommand.Offer:
+                    World.Offer(player.Id, command.Item);
+                    break;
                 case InventoryCommand.EnterDungeon:
                     World.EnterDungeon(player.Id, command.Item);
                     break;

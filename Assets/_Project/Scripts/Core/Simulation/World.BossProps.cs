@@ -157,7 +157,7 @@ namespace Game.Core
                 // A crystal broken before its turn in order does not burst (finisher review 2: the crown's constellation).
                 if (prop.Kind == PropKind.Crystal) _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
                 // A banner broken outside the interlude leaves its boss staggering (R4a).
-                if (prop.Kind == PropKind.Banner && !prop.Interlude) BannerBroken(prop);
+                if (prop.Kind == PropKind.Banner && !prop.Interlude && !prop.Wakes) BannerBroken(prop);
             }
         }
 

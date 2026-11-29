@@ -110,8 +110,10 @@ namespace Game.Core
     public sealed class ArenaDefinition
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
-            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near)
+            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "")
         {
+            Trigger = trigger;
+            Offer = offer ?? "";
             Shape = shape;
             Wake = wake;
             Boss = boss;
@@ -142,6 +144,10 @@ namespace Game.Core
         // before them and when the column is empty.
         public ArenaForm Shape { get; }
         public BossWake Wake { get; }
+        // With wake Trigger: how many things stand to be broken (empty for three).
+        public int Trigger { get; }
+        // With wake Summon: the material laid on the altar to call it again (empty: nothing, ever).
+        public string Offer { get; }
     }
 
     public sealed class ArenaData
@@ -201,6 +207,12 @@ namespace Game.Core
         // The longest a boss's words may be (letters): one or two lines on a phone held upright.
         public const int LongestWords = 48;
 
+        static int TriggerOf(string text)
+        {
+            if (!int.TryParse(text, out int count) || count < 1 || count > 8) throw new FormatException("trigger는 1~8개입니다.");
+            return count;
+        }
+
         public static ArenaData Parse(string csv, BossData bosses)
         {
             var errors = new List<string>();
@@ -237,7 +249,9 @@ namespace Game.Core
                                 say,
                                 fall,
                                 row["shape"].Length == 0 ? ArenaForm.Round : SheetValues.ParseEnum<ArenaForm>(row["shape"], "shape"),
-                                row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake")));
+                                row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake"),
+                                row["trigger"].Length == 0 ? 0 : TriggerOf(row["trigger"]),
+                                row["offer"]));
                         }
                         catch (FormatException e)
                         {

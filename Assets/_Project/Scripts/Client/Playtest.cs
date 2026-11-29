@@ -648,6 +648,9 @@ namespace Game.Client
                     return "pois " + PoisJson(root);
                 case "usepoi":
                     return root.UsePoi() ? "ok usepoi" : "error usepoi: nothing to use within reach";
+                // An offering at the sleeping boss's altar within reach, as [제단에 바치기] would (A3).
+                case "offer":
+                    return root.UseAltar() ? "ok offer" : "error offer: no altar within reach";
                 // The dungeons (묶음 5a). "dungeon": JSON of the gates, the slots and the player's part; "dungeon enter|leave",
                 // as the gate's or the door's button would; "dungeon menu", as [던전 나가기]; "dungeon die": the player falls
                 // where they stand; "dungeon close": every dungeon nobody is in goes back to rock now.
@@ -3040,6 +3043,10 @@ namespace Game.Client
                 var nearBoss = world.Bosses.Where(b => b.Arena.Holds(player.Position, 2)).OrderBy(b => Vec2.Distance(b.Home, player.Position)).FirstOrDefault();
                 json.Field("arenaForm", nearBoss?.Arena.Form.ToString());
                 json.Field("arenaSpan", nearBoss == null ? 0 : (int)nearBoss.Arena.Span);
+                // What wakes it and, for one woken by its things, how many still stand (A3).
+                json.Field("wakeRule", nearBoss?.Definition.Arena?.Wake.ToString());
+                json.Field("triggersLeft", nearBoss == null ? 0 : world.TriggersLeft(nearBoss));
+                json.Field("altarNear", root.LocalClient?.AltarNear() != null);
                 json.Field("arenaDressing", dressing);
                 json.Field("feelOff", Feel.Off);
                 json.Field("weather", world.WeatherToday.ToString());

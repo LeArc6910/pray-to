@@ -2261,6 +2261,10 @@ namespace Game.Client
                 case SimEventType.Rage:
                     if (Find(e.Source) is { } raging) ShowRage(e, raging.Root.localPosition);
                     break;
+                // Come in late to a fight under way (A3): only the newcomer's screen says so.
+                case SimEventType.BossJoined:
+                    if (e.Target == _client.PlayerId) ShowBanner("싸움에 합류했다 · 보스가 그만큼 단단해졌다");
+                    break;
                 case SimEventType.PhaseChanged:
                     PhaseShown(e);
                     break;
