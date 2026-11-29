@@ -6,7 +6,7 @@ namespace Game.Client
 {
     // The towns' buildings in each biome's look (묶음 T5 of Docs/TownLayout.md, TownLooks): frost, desert and ember
     // drawings of the inn, the smithy, the shop, the temple, the barracks, the stable, the palace and the market stall
-    // (the inn and the shop here, the rest in PropArt.TownLooks.Halls.cs), and of the tower, the castle wall and the
+    // (the inn and the shop here, the rest in PropArt.TownLooks.Halls.cs; the miners' huts in PropArt.TownLooks.Huts.cs), and of the tower, the castle wall and the
     // palisade (PropArt.TownLooks.Walls.cs). Each is the plain one's size, its door and its roof rows (TownCanopy) where
     // the plain one has them, so it stands, lights and fades the same. A drawing not made is null, and the plain one is
     // drawn instead.
@@ -71,6 +71,9 @@ namespace Game.Client
             (TileType.Tower, TownLook.Frost) => FrostTower(),
             (TileType.Tower, TownLook.Desert) => DesertTower(),
             (TileType.Tower, TownLook.Ember) => EmberTower(),
+            (TileType.MinerHut, TownLook.Frost) => FrostMinerHut(),
+            (TileType.MinerHut, TownLook.Desert) => DesertMinerHut(),
+            (TileType.MinerHut, TownLook.Ember) => EmberMinerHut(),
             _ => null,
         };
 
