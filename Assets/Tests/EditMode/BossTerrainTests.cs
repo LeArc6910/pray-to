@@ -102,6 +102,11 @@ namespace Game.Core.Tests
             float onRock = player.Health, offRock = other.Health;
             Assert.IsTrue(world.ForceAttack(boss, "rain"));
             Assert.IsTrue(world.Hazards.Any(h => h.Spares));
+            // The rock is marked green as the place to stand (AttackWarning.Safe), harmless and over it.
+            var safe = world.Hazards.Single(h => h.Safe);
+            Assert.AreEqual(0, safe.Damage);
+            Assert.IsTrue(safe.Contains(spot, 0));
+            Assert.IsFalse(safe.Contains(other.Position, 0));
             Run(world, 1.5f);
             Assert.AreEqual(onRock, player.Health, "on rock: spared");
             Assert.Less(other.Health, offRock, "off it: struck");
@@ -115,6 +120,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ForceAttack(boss, "rain"));
             var rock = world.Hazards.Single(h => h.Shape == HazardShape.Rock);
             Assert.AreEqual(boss.Definition.Radius + 1.5f, rock.Size, 1e-3f);
+            Assert.AreEqual(rock.Size, world.Hazards.Single(h => h.Safe).Size, 1e-3f, "the rock laid is marked green too");
             Run(world, 1.5f);
             Assert.AreEqual(before, player.Health, "beside the boss: spared");
         }

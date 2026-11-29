@@ -253,6 +253,12 @@ namespace Game.Core
             bool rock = Islands(boss).Any() || _hazards.Any(h => h.Shape == HazardShape.Rock && h.Source == boss.Id);
             if (!rock) LayGround(boss, cause, PoolKind.Rock, boss.Position, boss.Facing, boss.Definition.Radius + attack.Radius, 0, (resolve - Tick) * TickSeconds + 1, 0);
             AddHazard(boss, cause, HazardShape.Circle, boss.Home, boss.Facing, boss.ArenaRadius + ArenaMargin, 0, attack.Damage, resolve).Spares = true;
+            // Each rock marked green as the place to stand (OnRock is the rule; this shows it), as a pillar's shade is:
+            // under the blast's red the rock was lost (2026-11-29: "피할 공간이 없어 보인다").
+            foreach (var stone in _hazards.Where(h => h.Shape == HazardShape.Rock && h.Source == boss.Id).ToList())
+                AddHazard(boss, cause, stone.Width > 0 ? HazardShape.Line : HazardShape.Circle, stone.Position, stone.Direction, stone.Size, stone.Width, 0, resolve).Safe = true;
+            foreach (var island in Islands(boss).ToList())
+                AddHazard(boss, cause, HazardShape.Circle, island, boss.Facing, IslandRadius, 0, 0, resolve).Safe = true;
         }
 
         // ---- Rage (T9) ----

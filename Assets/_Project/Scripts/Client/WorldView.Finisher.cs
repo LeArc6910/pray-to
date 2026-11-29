@@ -18,7 +18,8 @@ namespace Game.Client
     // that a red warning over it does not turn the screen red, the flash is a faint 0.04 s (F2 시안 2026-11-29: "어둠은
     // 조금 낮추고 번쩍임은 짧게"), and with Settings.ReduceMotion there is no flash, shake, hold or drawing back: only
     // the card and the colour.
-    // A boss's own effects ride on the three beats (F2, Docs/BossFinishers.md 4): so far the lava titan's.
+    // A boss's own effects ride on the three beats (F2, Docs/BossFinishers.md 4): every boss's (OwnOf), a phase 2
+    // finisher's the phase 3 picture it teaches, fainter.
     sealed partial class WorldView
     {
         public enum FinisherBeat { None, Gather, Release, After }
@@ -188,7 +189,7 @@ namespace Game.Client
         // A blow of a finisher landing: the first sets it off.
         void FinisherLanded(HazardState hazard)
         {
-            if (FinisherStage == FinisherBeat.Gather) GoOff(new Vector3(hazard.Position.X, hazard.Position.Y, 0), true);
+            if (FinisherStage == FinisherBeat.Gather) GoOff(new Vector3(hazard.Position.X, hazard.Position.Y, 0), true, Mathf.Atan2(hazard.Direction.Y, hazard.Direction.X) * Mathf.Rad2Deg);
         }
 
         // Any blow of the gathering boss once its wind-up is over (one whose landing is no warning's, as the
@@ -197,10 +198,10 @@ namespace Game.Client
         {
             if (FinisherStage != FinisherBeat.Gather || _finisherWound < 0 || source != _finisherBody) return;
             var at = _others.TryGetValue(source, out var body) ? body.Position : _finisherFocus;
-            GoOff(at, true);
+            GoOff(at, true, ActiveBoss is EntityView view ? Mathf.Atan2(view.Facing.Y, view.Facing.X) * Mathf.Rad2Deg : 270);
         }
 
-        void GoOff(Vector3 at, bool light)
+        void GoOff(Vector3 at, bool light, float way)
         {
             FinisherStage = FinisherBeat.Release;
             _finisherReleased = Time.time;
@@ -213,43 +214,97 @@ namespace Game.Client
             Hear(Sound.FinisherRelease, at, FinisherWeak ? 0.75f : 1);
             // The whole room lit for a moment.
             if (light) _blastLights.Add((new Vec2(at.x, at.y), 9, new Rgba((int)(color.r * 255), (int)(color.g * 255), (int)(color.b * 255)), Time.time));
-            OwnRelease();
+            OwnRelease(at, way);
         }
 
         // ---- a boss's own effects on the beats (F2) ----
 
-        // While it gathers: drawn each frame round the boss.
+        // Where one of a boss's own finisher effects is laid: round its heart (Lift tiles over its feet), at its feet,
+        // at the arena's middle, or where the finisher's first blow landed.
+        enum FxAt : byte { Heart, Feet, Middle, Landing }
+
+        // A boss's own finisher: what it draws while it gathers, going off and after; where; how far each reaches
+        // (tiles, 0 the arena's radius); Count as BossFx's comment says; how long after going off the after starts.
+        readonly struct OwnFinisher
+        {
+            public readonly BossFx Gather, Release, After;
+            public readonly FxAt GatherAt, ReleaseAt;
+            public readonly float GatherSize, ReleaseSize, AfterSize, Lift, AfterDelay;
+            public readonly int Count;
+
+            public OwnFinisher(BossFx gather, FxAt gatherAt, float gatherSize, BossFx release, FxAt releaseAt, float releaseSize, BossFx after, float afterSize,
+                int count = 0, float lift = 0, float afterDelay = 0.5f)
+            {
+                (Gather, GatherAt, GatherSize, Release, ReleaseAt, ReleaseSize, After, AfterSize) = (gather, gatherAt, gatherSize, release, releaseAt, releaseSize, after, afterSize);
+                (Count, Lift, AfterDelay) = (count, lift, afterDelay);
+            }
+        }
+
+        // Each boss's (Docs/BossFinishers.md 4 표). A phase 2 finisher (weak) has the picture of the phase 3 one it
+        // teaches, fainter and smaller.
+        static OwnFinisher? OwnOf(string boss, string attack) => (boss, attack) switch
+        {
+            ("lava_titan", "fire_rain") => new OwnFinisher(BossFx.TitanGather, FxAt.Heart, 5, BossFx.TitanEruption, FxAt.Feet, 6, BossFx.TitanCooling, 4, count: 6, lift: 1.3f),
+            ("cave_warden", "core_burst") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 1),
+            ("antlion", "maw") => new OwnFinisher(BossFx.AntlionGather, FxAt.Middle, 0, BossFx.AntlionMaw, FxAt.Middle, 4, BossFx.AntlionFunnel, 5),
+            ("crystal_queen", "shard_hail") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
+            ("mad_general", "meteors") => new OwnFinisher(BossFx.GeneralGather, FxAt.Feet, 0, BossFx.GeneralVolley, FxAt.Middle, 0, BossFx.GeneralEmbers, 0, count: 5),
+            ("black_knight", "judgement") => new OwnFinisher(BossFx.KnightGather, FxAt.Heart, 3, BossFx.KnightJudgement, FxAt.Feet, 7, BossFx.KnightRift, 7, lift: 1.4f),
+            ("black_knight", "leap") => OwnOf(boss, "judgement"),
+            ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
+            ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
+            ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 6, count: 8),
+            ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),
+            ("silk_mother", "web_burst") => new OwnFinisher(BossFx.SilkWebGather, FxAt.Feet, 0, BossFx.SilkWebBurst, FxAt.Feet, 0, BossFx.SilkWebShreds, 0),
+            ("silk_mother", "silk_net") => OwnOf(boss, "web_burst"),
+            ("vein_eater", "cave_in") => new OwnFinisher(BossFx.VeinCaveGather, FxAt.Feet, 0, BossFx.VeinCaveIn, FxAt.Landing, 4, BossFx.VeinCaveRubble, 3, count: 3),
+            ("vein_eater", "quake") => new OwnFinisher(BossFx.VeinQuakeGather, FxAt.Feet, 3, BossFx.VeinQuake, FxAt.Landing, 5, BossFx.VeinQuakeScar, 4),
+            ("vein_eater", "burrow") => OwnOf(boss, "quake"),
+            ("void_lord", "black_holes") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Landing, 2.5f, BossFx.VoidStardust, 2.5f, count: 3),
+            ("crown_wraith", "storm_brand") => new OwnFinisher(BossFx.WraithGather, FxAt.Middle, 0, BossFx.WraithBolt, FxAt.Landing, 3, BossFx.WraithScorch, 2.5f, count: 2),
+            _ => null,
+        };
+
+        // How much smaller a phase 2 finisher's picture is.
+        const float WeakFxSize = 0.7f;
+
+        float FxReach(float tiles) => (tiles > 0 ? tiles : _client.ArenaRadius > 0 ? _client.ArenaRadius : 10) * Ppu * (FinisherWeak ? WeakFxSize : 1);
+
+        // The way the gathering finisher's first warning on the floor faces (degrees), else the boss's.
+        float FinisherWay(EntityView boss)
+        {
+            foreach (var mark in _marks.Values)
+                if (AttackOf(mark.State) == _finisherAttack) return Mathf.Atan2(mark.State.Direction.Y, mark.State.Direction.X) * Mathf.Rad2Deg;
+            return Mathf.Atan2(boss.Facing.Y, boss.Facing.X) * Mathf.Rad2Deg;
+        }
+
+        // While it gathers: drawn each frame.
         void OwnGather(EntityView boss, float progress)
         {
-            if (FinisherWeak || !Feel.Bits) return;
+            if (!Feel.Bits || !(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own)) return;
             var feet = new Vector3(boss.Position.X, boss.Position.Y, 0);
-            switch (FinisherBoss)
+            var at = own.GatherAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : feet + new Vector3(0, own.GatherAt == FxAt.Heart ? own.Lift : 0, 0);
+            _bossDraws.Add((own.Gather, new BossContext
             {
-                case "lava_titan":
-                    // Lava's heat drawn in to its heart from five tiles round.
-                    _bossDraws.Add((BossFx.TitanGather, new BossContext { Size = 5 * Ppu, Progress = progress, Seed = boss.Id & 0xFFFF }, feet + new Vector3(0, 1.3f, 0)));
-                    FinisherOwnGather++;
-                    break;
-            }
+                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss), Count = own.Count, Weak = FinisherWeak,
+            }, at));
+            FinisherOwnGather++;
         }
 
-        // Going off: at the boss's feet, and what it leaves after.
-        void OwnRelease()
+        // Going off, and what it leaves: at the boss's feet, the arena's middle or where the blow landed.
+        void OwnRelease(Vector3 landed, float way)
         {
-            if (FinisherWeak || !_others.TryGetValue(_finisherBody, out var body)) return;
-            var feet = body.Position;
-            switch (FinisherBoss)
-            {
-                case "lava_titan":
-                    AddBossFx(BossFx.TitanEruption, feet, new BossContext { Size = 6 * Ppu, Count = 6 });
-                    AddBossFx(BossFx.TitanCooling, feet, new BossContext { Size = 4 * Ppu }, -0.5f);
-                    FinisherOwnRelease++;
-                    FinisherOwnAfter++;
-                    break;
-            }
+            if (!(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own) || !_others.TryGetValue(_finisherBody, out var body)) return;
+            var at = own.ReleaseAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : own.ReleaseAt == FxAt.Landing ? landed : body.Position;
+            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way, Count = own.Count, Weak = FinisherWeak };
+            AddBossFx(own.Release, at, context);
+            context.Size = FxReach(own.AfterSize);
+            AddBossFx(own.After, at, context, -own.AfterDelay);
+            FinisherOwnRelease++;
+            FinisherOwnAfter++;
         }
 
-        static bool IsFinisherFx(BossFx fx) => fx == BossFx.TitanGather || fx == BossFx.TitanEruption || fx == BossFx.TitanCooling;
+        static bool IsFinisherFx(BossFx fx) => fx >= BossFx.TitanGather;
 
         // The pieces and lights one of a boss's own finisher effects laid this frame (DrawBossFx).
         void CountFinisherFx(BossFx fx, List<FxStamp> stamps)

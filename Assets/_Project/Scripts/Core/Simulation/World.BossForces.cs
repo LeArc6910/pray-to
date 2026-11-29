@@ -359,6 +359,9 @@ namespace Game.Core
         {
             float reach = boss.ArenaRadius + ArenaMargin;
             AddHazard(boss, cause, HazardShape.Line, boss.Home, boss.Facing, reach, reach * 2, attack.Damage, resolve);
+            // The other half marked green as the place to stand (F2, Docs/BossFinishers.md 4).
+            if (attack.Warning == AttackWarning.Strong)
+                AddHazard(boss, cause, HazardShape.Line, boss.Home, -boss.Facing, reach, reach * 2, 0, resolve).Safe = true;
         }
     }
 }

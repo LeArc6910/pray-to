@@ -598,6 +598,10 @@ namespace Game.Core
                 case AttackShape.Ring:
                     var middle = attack.Target == AttackTarget.Self ? boss.Position : target.Position;
                     AddHazard(boss, cause, HazardShape.Ring, middle, facing, attack.Length, attack.Radius, attack.Damage, resolve);
+                    // A finisher's ring: the ground inside it marked green as the place to stand (F2, the samurai's
+                    // thousand flashes spare only beside it).
+                    if (attack.Warning == AttackWarning.Strong && attack.Radius > 0.5f)
+                        AddHazard(boss, cause, HazardShape.Circle, middle, facing, attack.Radius - 0.2f, 0, 0, resolve).Safe = true;
                     break;
                 case AttackShape.Cross:
                     var crossing = attack.Target == AttackTarget.Self ? boss.Position : target.Position;

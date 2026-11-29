@@ -147,6 +147,41 @@ namespace Game.Client
         TitanEruption,
         // What it leaves: cracks round its feet cooling from glowing to dark, ash drifting up. Size their reach.
         TitanCooling,
+
+        // The other bosses' finishers (F2, 2026-11-29), three each: the gathering (a loop drawn each frame of the
+        // wind-up, Progress how far it is), the going off and what it leaves. What each is told (WorldView.Finisher.cs
+        // OwnOf): Size its reach in pixels, Inner the arena's radius in pixels, Dir the finisher's way in degrees (its
+        // first warning's, or the landing blow's), Count as its row says. Weak: a phase 2 finisher's (the same
+        // picture a step fainter, Stamps). BossFx.FinishersA.cs, FinishersB.cs, FinishersC.cs.
+        // The cave warden · 핵 폭주 (at its core; Size 4 tiles, then the arena, then 6 tiles).
+        WardenGather, WardenBurst, WardenScorch,
+        // The antlion · 개미지옥의 입 (at the arena's middle; Size the arena, then the maw's 4 tiles, then 5).
+        AntlionGather, AntlionMaw, AntlionFunnel,
+        // The crystal queen · 왕관의 별자리 (gathering at the queen over the arena; then where the first star lands, 3 tiles).
+        QueenGather, QueenStars, QueenBloom,
+        // The mad general · 불화살 일제 사격 (gathering at him over the arena; then over the arena's middle, Dir the way the
+        // bands fall one after another).
+        GeneralGather, GeneralVolley, GeneralEmbers,
+        // The black knight · 심판의 일격 (at its hammer, 3 tiles; then at its feet, 7 tiles). Its leap (phase 2) weak.
+        KnightGather, KnightJudgement, KnightRift,
+        // The shrine samurai · 오의 천섬 (at her; Size the ring's 8 tiles, Count the nine cuts).
+        SamuraiGather, SamuraiFlash, SamuraiPetals,
+        // The tide serpent · 해일 (at the arena's middle, Size the arena; Dir into the half the wave sweeps).
+        SerpentGather, SerpentTsunami, SerpentFoam,
+        // The silk mother · 여덟 다리 내려찍기 (at her; 3 tiles, then the legs' 8.5 tiles, Count 8, Dir the first leg's
+        // way, then 6). Her thread drop (phase 2) weak.
+        SilkLegsGather, SilkLegs, SilkLegsVenom,
+        // The silk mother · 그물 폭발 (at her; Size the arena's web). Her trembling net (phase 2) weak.
+        SilkWebGather, SilkWebBurst, SilkWebShreds,
+        // The vein eater · 갱도 붕괴 (gathering at it over the arena; then where the first rock lands, 4 tiles).
+        VeinCaveGather, VeinCaveIn, VeinCaveRubble,
+        // The vein eater · 대지 분쇄 (crouching at it, 3 tiles; then where it lands, 5 tiles). Its burrow (phase 2) weak.
+        VeinQuakeGather, VeinQuake, VeinQuakeScar,
+        // The void lord · 검은 구멍 (stars round it, 6 tiles; then where the first hole lands, 2.5 tiles).
+        VoidGather, VoidCollapse, VoidStardust,
+        // The crown wraith · 번개 낙인 (the sky over the arena's middle, Size the arena; then where the first brand lands,
+        // 3 tiles).
+        WraithGather, WraithBolt, WraithScorch,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -161,6 +196,8 @@ namespace Game.Client
         public int Seed;
         // The heavier of two blows that share an effect.
         public bool Big;
+        // A phase 2 finisher's: its phase 3 picture, every piece fainter (Stamps).
+        public bool Weak;
         // Without the part of the effect something else already draws there.
         public bool Plain;
         public FxRamp Ramp;
@@ -196,6 +233,23 @@ namespace Game.Client
 
         // The pieces of an effect at t seconds of its life; false once it is over. A loop (ShardDrop) is always true.
         public static bool Stamps(BossFx fx, in BossContext c, float t, List<FxStamp> o)
+        {
+            int from = o.Count;
+            bool on = StampsOf(fx, c, t, o);
+            if (c.Weak)
+                for (int i = from; i < o.Count; i++)
+                {
+                    var stamp = o[i];
+                    stamp.Alpha *= WeakAlpha;
+                    o[i] = stamp;
+                }
+            return on;
+        }
+
+        // How faint a phase 2 finisher's picture is.
+        const float WeakAlpha = 0.6f;
+
+        static bool StampsOf(BossFx fx, in BossContext c, float t, List<FxStamp> o)
         {
             if (t < 0) return true;
             float life;
@@ -266,7 +320,10 @@ namespace Game.Client
                 case BossFx.TitanGather: TitanGather(c, t, o); return true;
                 case BossFx.TitanEruption: life = TitanEruption(c, t, o); break;
                 case BossFx.TitanCooling: life = TitanCooling(c, t, o); break;
-                default: return false;
+                default:
+                    // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
+                    if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life)) return false;
+                    break;
             }
             return t < life;
         }

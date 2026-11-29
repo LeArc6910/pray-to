@@ -262,6 +262,11 @@ namespace Game.Core.Tests
             Walk(world, other, Home + new Vec2(0, 4));
             float a = player.Health, b = other.Health;
             Assert.IsTrue(world.ForceAttack(boss, "half"));
+            // The other half is marked green as the place to stand (F2), harmless.
+            var safe = world.Hazards.Single(h => h.Safe);
+            Assert.AreEqual(0, safe.Damage);
+            Assert.IsTrue(safe.Contains(other.Position, 0));
+            Assert.IsFalse(safe.Contains(player.Position, 0));
             Run(world, 1.4f);
             Assert.Less(player.Health, a, "the side its head is raised to");
             Assert.AreEqual(b, other.Health, "the other side is safe");

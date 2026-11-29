@@ -1631,19 +1631,38 @@ async function titan(browser) {
 async function finishers(browser) {
   // [boss, attack, name, weak, less motion]. The clock runs at an eighth while it winds up (timescale), so the pictures
   // fall inside the big card's 0.7 s and before the wind-up ends.
-  const all = [
+  // F2 (2026-11-29): every boss's own effects, its phase 2 finishers too. FINISHERS=boss,boss narrows the list.
+  let all = [
     ['lava_titan', 'fire_rain', '화산 폭발', false, false],
     ['shrine_samurai', 'ougi', '오의 천섬', false, false],
     ['void_lord', 'black_holes', '검은 구멍', false, false],
     ['black_knight', 'leap', '도약 내려찍기', true, false],
     ['lava_titan', 'fire_rain', '화산 폭발(움직임 줄이기)', false, true],
+    ['cave_warden', 'core_burst', '핵 폭주', false, false],
+    ['antlion', 'maw', '개미지옥의 입', false, false],
+    ['crystal_queen', 'shard_hail', '왕관의 별자리', false, false],
+    ['mad_general', 'meteors', '불화살 일제 사격', false, false],
+    ['black_knight', 'judgement', '심판의 일격', false, false],
+    ['tide_serpent', 'tsunami', '해일', false, false],
+    ['silk_mother', 'eight_legs', '여덟 다리 내려찍기', false, false],
+    ['silk_mother', 'web_burst', '그물 폭발', false, false],
+    ['silk_mother', 'thread_drop', '실 타고 내려찍기', true, false],
+    ['silk_mother', 'silk_net', '떨리는 그물', true, false],
+    ['vein_eater', 'cave_in', '갱도 붕괴', false, false],
+    ['vein_eater', 'quake', '대지 분쇄', false, false],
+    ['vein_eater', 'burrow', '땅속 습격', true, false],
+    ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
   ];
+  // Where the safe ground is marked green over the finisher (F2: rock under the volcano, the other half of the wave,
+  // beside the samurai, the warden's shadows).
+  const safe = { fire_rain: '식은 바위', tsunami: '반대쪽 반', ougi: '곁', core_burst: '기둥 그늘' };
+  if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
     const where = pc ? 'PC' : '휴대폰 세로';
     note(`\n## 필살기 연출 틀 (${where})\n`);
     for (const [boss, attack, name, weak, reduced] of pc ? all : all.slice(0, 2)) {
-      const tag = `finisher-${boss}${reduced ? '-reduced' : ''}${pc ? '' : '-phone'}`;
+      const tag = `finisher-${boss}-${attack}${reduced ? '-reduced' : ''}${pc ? '' : '-phone'}`;
       const game = await open(browser, run, profile, url);
       await game.startSolo();
       await game.wait(1200);
@@ -1671,16 +1690,17 @@ async function finishers(browser) {
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
       check((s.marksShown || 0) > 0 || attack === 'leap', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
-      if (boss === 'lava_titan' && !reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 용암 기운이 보스로 빨려 든다 (그린 프레임 ${s.finisherOwnGather})`);
+      if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
+      if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
       await game.until(t => (t.finisherReleases || 0) > before, 20000);
       await game.wait(250);
       await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/8)`);
       await game.send('timescale 1');
       s = await game.state();
       check((s.finisherReleases || 0) >= before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
-      if (boss === 'lava_titan' && !reduced)
+      if (!reduced)
         check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,
-          `${where} ${name}: 고유 연출 — 폭발 고리·불기둥과 식는 균열, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
+          `${where} ${name}: 고유 연출 — 발동과 여운, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
       // The samurai's thousand flashes are its own effect and lay no shared scar (its after is F2's).
       if (pc && !weak && !reduced && boss !== 'shrine_samurai') {
         await game.wait(2200);
@@ -1767,6 +1787,7 @@ async function ground(browser) {
       await game.wait(900);
       s = await game.state();
       check(s.rock >= 1 || s.edgeShown, `화산 폭발: 안전한 바위가 있다 (바위 ${s.rock})`);
+      check(s.shadesShown >= 4, `화산 폭발: 섬 넷과 식은 바위마다 초록 안전 표시 (${s.shadesShown})`);
       await game.shot('ground-refuge', '화산 폭발(필살기): 식은 바위 위만 안전');
     }
     await game.context.close();

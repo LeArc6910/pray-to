@@ -51,6 +51,8 @@ namespace Game.Client
         const float BlastLightSeconds = 0.35f;
         // Under the warnings (DarkOrder + 10), so dust never hides one; over the dark, as every effect is.
         const int BlastDustOrder = DarkOrder + 8;
+        // Safe ground: over the effects' pieces too (FxOverOrder and the 512 over it).
+        const int SafeOrder = FxOverOrder + 520;
         // On the floor: over a pool, under every shadow and body.
         const int ScarOrder = 35;
 
@@ -139,8 +141,9 @@ namespace Game.Client
             var root = new GameObject("Telegraph").transform;
             root.SetParent(_root.transform, false);
             root.localPosition = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-            // Safe ground (green) over the blast it is safe from, so the red does not tint it.
-            var layer = MakeLayer(root, "Warn", FieldOf(hazard), DarkOrder + (hazard.Warning == AttackWarning.Safe ? 11 : 10));
+            // Safe ground (green) over the blast it is safe from, so the red does not tint it, and over every effect
+            // (a finisher's lava and petals never hide it, F2 2026-11-29).
+            var layer = MakeLayer(root, "Warn", FieldOf(hazard), hazard.Warning == AttackWarning.Safe ? SafeOrder : DarkOrder + 10);
             return new Mark { Root = root, Edge = layer.Renderer, Fill = layer.Renderer, State = hazard, Warn = layer };
         }
 
