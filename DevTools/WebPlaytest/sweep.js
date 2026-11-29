@@ -1705,8 +1705,9 @@ async function finishers(browser) {
       const before = (await game.state()).finisherReleases || 0;
       await game.send(`heal; timescale 0.125; boss ${boss} use ${attack}`);
       await game.wait(250);
+      // The first read just after use can come before the boss's tick (known): read again until it gathers.
+      let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
       await game.shot(`${tag}-card`, `${name}: 큰 이름 카드(시계 1/8)`);
-      let s = await game.state();
       check(s.finisherStage === 'gather' && s.finisher === name.replace('(움직임 줄이기)', ''), `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
       check(s.finisherCard === 'big' && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
       check(s.finisherWeak === weak, `${where} ${name}: ${weak ? '2페이즈 필살기라 한 단 약하게' : '3페이즈 필살기'} (${s.finisherWeak})`);
@@ -1718,7 +1719,7 @@ async function finishers(browser) {
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
-      check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
+      check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow' || attack === 'ghost_cavalry', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
       if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
       if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
       if (phase === 2) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);

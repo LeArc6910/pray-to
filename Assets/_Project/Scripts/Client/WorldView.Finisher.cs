@@ -151,6 +151,9 @@ namespace Game.Client
                     GoOff(new Vector3(state.Position.X, state.Position.Y, 0), true, Mathf.Atan2(state.Direction.Y, state.Direction.X) * Mathf.Rad2Deg);
                     break;
                 }
+                // Walls of water lay no warning that lands (F3, the ghost cavalry): they go off as they set out.
+                if (FinisherStage == FinisherBeat.Gather && _finisherAttack?.Shape == AttackShape.Wave && active is EntityView rider)
+                    GoOff(new Vector3(_finisherFocus.x, _finisherFocus.y, 0), true, FinisherWay(rider));
                 // None landed (a counter stance not struck, the boss broken off): the after, with nothing set off.
                 if (Time.time - _finisherWound > LandingWait)
                 {

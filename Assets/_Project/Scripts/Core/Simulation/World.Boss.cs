@@ -362,6 +362,8 @@ namespace Game.Core
             var fighters = Fighters(boss);
             if (attack == null || fighters.Count == 0 || boss.State == BossState.Dormant || boss.IsDead) return false;
             boss.Attack = attack.ForPhase(boss.Phase);
+            // A finisher used so rests as one chosen would (F3: the playtest's second phase finishers came again at once).
+            Finishing(boss, attack);
             boss.VolleysLeft = 0;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
