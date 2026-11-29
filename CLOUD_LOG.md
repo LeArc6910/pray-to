@@ -12,6 +12,13 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-30 01:00 전설 일반 룬·결정
+
+- **바뀐 것**: 사람 요청 "일반 룬과 결정의 전설 등급도 만들어줘". `Docs/RunesCrystals.md` 6차: 전설 결정 6(메아리·연쇄·응축·충전·영원·희생), 전설 일반 룬 12(무기 넷·방어구 넷·장신구 넷), 단계 없이 하나·Lv 40부터, 끼우기 제한 제안(결정은 스킬마다 하나·필살기 불가, 룬은 합쳐 둘). 고를 것 하나. 검토 페이지 갱신. 코드·시트는 고치지 않았다
+- **요청 대조**: 전설 결정 ○ · 전설 일반 룬 ○ · 구현 ✗(차례가 오면)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-30 04:30 필살기 2차 GIF 여덟, 마지막 웹 점검
 
 - **바뀐 것**: 0b9c56b 배포본에서 바뀐 필살기 GIF 여덟을 다시 찍어 덮어씀(`clip.js --list … --width 800 --fps 10 --colors 64 --dither none`, 3.8~5.9MB): `antlion-p3-maw`, `crown_wraith-p3-storm_brand`, `crystal_queen-p2-prison`, `crystal_queen-p3-shard_hail`(감옥 먼저), `shrine_samurai-p2-renka`, `black_knight-p3-leap`(2·3페이즈 같은 동작이라 하나, 2페이즈 GIF는 앞서 지움), `silk_mother-p3-web_burst`(`boss silk_mother webs 5`로 쌓인 거미줄 위에서), `vein_eater-p3-cave_in`. GIF 장면 사진으로 연화 삼섬 길 표시 뒤 돌진, 그물 폭발이 쌓인 거미줄 다섯을 함께 터뜨리는 것을 봄
