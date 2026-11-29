@@ -3,6 +3,7 @@
 # (every other view at the same scale), one shared palette of <colors> colours, single stray pixels cleaned, a dark
 # outline round the silhouette; each put on a <canvas> square standing on its bottom row.
 #   python -I to_sprite.py <fit> <colors> <canvas> <out_dir> front.png frontside.png side.png backside.png back.png
+# HOLES=<pixels> also cuts background shut in by the body, SHADOW=1 a drawn ground shadow under the feet.
 # Needs Pillow. The tide serpent: python -I to_sprite.py 60 24 64 views v_front.png v_frontside.png ...
 import sys, os
 from collections import Counter
@@ -54,6 +55,30 @@ def cut_background(im, tol=48):
                 if len(region) >= holes:
                     for x, y in region:
                         m[x, y] = 0
+    # SHADOW=1: a drawn ground shadow under the feet goes too (the town's people, 2026-11-29): in the lowest 30% of
+    # the figure, greyish or bluish pixels darker than the background but lighter than an outline, reached from the
+    # background already cut. A dark outline stops it, so grey boots inside their outline stay.
+    if os.environ.get("SHADOW", "0") not in ("", "0"):
+        box = mask.getbbox()
+        if box:
+            top = box[1] + int((box[3] - box[1]) * 0.7)
+            bg_lum = sum(bg) / 3
+
+            def shade(c):
+                lum = sum(c) / 3
+                return 70 <= lum <= bg_lum - 12 and max(c) - min(c) <= 48 and c[0] <= c[2] + 10
+
+            stack = [(x, y) for y in range(top, h) for x in range(w) if m[x, y] == 0]
+            first = set(stack)
+            while stack:
+                x, y = stack.pop()
+                if (x, y) not in first:
+                    if m[x, y] == 0 or not shade(px[x, y]):
+                        continue
+                    m[x, y] = 0
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < w and top <= ny < h and m[nx, ny]:
+                        stack.append((nx, ny))
     out = im.convert("RGBA")
     out.putalpha(mask.filter(ImageFilter.MinFilter(3)))
     return out

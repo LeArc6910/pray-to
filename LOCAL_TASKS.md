@@ -2405,3 +2405,18 @@ DevTools/Local/setup.sh --commit
 - 확인: Unity 쪽 컴파일(일반·WebGL, dotnet) 경고·오류 0. Unity 배치 모드(이 작업 폴더) PlayMode 5개 중 `MonstersWarnAndStrikeFromTheSheet`·`MonsterWarningsFillAsShapesAndLeavePools` 통과, 실패 셋(`ElitesWearTheirNamesAndWarnOfTheirBigAttack`·`EveryKindHasItsOwnAttacks`·`TheCaveWardenWakesAndWindsUp`)은 03:55 보고와 같은 것(아홉 마리가 나오지 않는 시험). `EveryKindHasItsOwnAttacks`는 한 번 "The stalker's cut is shown"에서 멈췄다가 다시 돌리니 03:55와 같은 줄에서 멈췄다(흔들림)
 - (클라우드 웹 점검) 몬스터 구역: `sweep.js --only` b1monsters(균사 어미·갓 거인)·b2monsters(눈 거인·지렁이·석상)·b3monsters(정동 골렘)·b4monsters(대장장이·문지기·투석꾼) 장면 사진에서 새 그림, 체력 막대 자리, 잠든 석상·골렘·대장장이·문지기
 - 남은 것: 옛 글자 그림(`CreatureArt.*`의 `MyceliumMother(…)` 등 아홉)은 그대로 두었다(쓰이지 않음, 지워도 된다)
+
+### 2026-11-29 11:10 마을 사람 도트: 다듬기, 옆·뒤 시점, 걸음 (로컬 세션, 사람 요청으로 코드까지)
+
+- 사람 요청(2026-11-29): 마을·이야기 NPC 도트를 고른 AI 시안 방향으로 바꾸고 걷는 방향에 맞는 시점을. 진행 중 사람 결정: ① 크기는 주인공과 같게(18px) ② 그 크기로 줄인 AI 그림은 얼굴이 뭉개져 지금 손그림보다 못해서(비교 `F:/Comfy-Desktop/pray-to-drafts/2026-11-29/sheets/size_compare.png`) **지금 그림을 코드로 다듬고 옆·뒤를 손으로** ③ "걸음도 더해서"
+- 요청 대조
+  - 코드: **끝냄**. 일곱 모습(`PeopleArt.Looks`) 앞모습을 주인공 수준(머리카락 두 톤, 두 픽셀 눈, 이마·턱 그늘, 옷 세 면)으로 다시 그림, 옆(오른쪽)·뒤(`PeopleArt.Views.cs`), 모습·시점마다 두 걸음 다리(`WalkLegs`, 몸이 튀는 박자에 맞춰 번갈아). 노점 상인 넷(상인·대장장이·어부·연금술사)도 다시 그림, 동작 좌표는 그대로. `WorldView.DrawStoryPeople`·`DrawTownsfolk`가 걷는 방향의 시점과 걸음을 쓴다(옆은 왼쪽으로 갈 때만 뒤집기)
+  - 그림 미리보기: **끝냄**. `dotnet run --project DevTools/ArtPreview -- --only people`(`out/people/views.png`, `walk.gif`, `stalls.gif`)
+  - PlayMode 장면: **끝냄**. `FeatureTests.TheTownsPeopleFaceTheWayTheyWalk`(`town-people-village`, `town-people-city`). Unity 배치 PlayMode로 이것과 `TheStoryDraws` 2개 통과. 배치 모드라 사진은 찍히지 않았다
+  - 웹 점검: **빠짐**(이 컴퓨터에 node 없음). Playtest `town` 질문에 `turned`(옆·뒤로 보이는 마을 사람 수)를 더했다
+  - 문서: `Docs/NpcSprites.md`(새로, AI 그림을 쓰지 않은 까닭 포함), `Docs/NpcArtDrafts.md`, `Docs/Commands.md`
+  - 초상화(`PortraitArt`)는 다른 세션 몫이라 건드리지 않음
+- 컴파일: `K:\dotnet`으로 `DevTools/UnityCompileCheck`(Client·Editor·시험)와 ArtPreview 오류 0, Unity 배치 가져오기 컴파일 에러 0
+- AI 시안 81장·세 시점은 저장소 밖 `F:/Comfy-Desktop/pray-to-drafts/2026-11-29/`에 남김. 프롬프트 `DevTools/ArtImport/LocalAi/drafts_2026-11-29/s_*.txt`, 도구 `people_fit.py`·`people_sheet.py`, `to_sprite.py`에 `SHADOW=1`(발밑 그림자 지우기, 없으면 옛 동작)
+- (클라우드 웹 점검) 새벽 마을·왕도에서 사람들이 걷는 방향으로 돌아 보이고 다리가 움직이는지: 마을 구역 사진과 `town`의 `turned`. `sweep.js`·`playtest.js`의 마을 확인에 `turned > 0`을 더해 주면 좋다
+- (사람) 실제 화면에서 걸음 박자와 옆 걸음(걸음1 벌림, 걸음2 모아 지나가며 뒷발 들림)이 괜찮은지

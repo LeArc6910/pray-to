@@ -1661,11 +1661,18 @@ namespace Game.Client
                     // Facing and bobbing go by their own way; where they are drawn is nudged clear of the others.
                     bool walking = Vec2.Distance(at, before) > 0.01f;
                     bool left = at.X < before.X - 0.005f;
+                    // Seen the way they walk (PeopleArt.Views.cs).
+                    var view = PeopleArt.ViewOf(at.X - before.X, at.Y - before.Y, walking);
                     at = Spread(character.Id, at);
                     _storyInView.Add((character, at));
                     var color = Rgba.Hex(string.IsNullOrEmpty(character.Color) ? "#8A7A6A" : character.Color);
                     int frame = Mathf.FloorToInt(Time.time * PeopleArt.FramesPerSecond + home.X * 7 + home.Y * 3) % PeopleArt.Frames;
-                    var figure = Sprites.Standing($"story/{character.Id}/{frame}", () => PeopleArt.Look(character.Look, color, frame));
+                    // A step a bob while they walk (PeopleArt.WalkStep), the bob's phase as below.
+                    float phase = Time.time * (character.Walk == "run" ? 16 : 10);
+                    int step = PeopleArt.Walks(character.Look, view) ? PeopleArt.WalkStep(walking, phase) : 0;
+                    var figure = step > 0
+                        ? Sprites.Standing($"story/{character.Id}/{view}/step{step}", () => PeopleArt.Look(character.Look, color, 0, view, step))
+                        : Sprites.Standing($"story/{character.Id}/{view}/{frame}", () => PeopleArt.Look(character.Look, color, frame, view));
                     _storySeen.Add(character.Id);
                     if (!_storyPeople.TryGetValue(character.Id, out var renderer))
                     {
@@ -1673,8 +1680,8 @@ namespace Game.Client
                         _storyPeople[character.Id] = renderer;
                     }
                     renderer.sprite = figure;
-                    if (walking) renderer.flipX = left;
-                    float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * (character.Walk == "run" ? 16 : 10))) * 0.07f : 0;
+                    Turn(renderer, character.Look, view, walking, left);
+                    float bob = walking ? Mathf.Abs(Mathf.Sin(phase)) * 0.07f : 0;
                     renderer.transform.localPosition = new Vector3(at.X, at.Y - 0.3f + bob, 0);
                     renderer.sortingOrder = FootOrder(at.Y - 0.3f);
                 }
@@ -1697,6 +1704,7 @@ namespace Game.Client
         void DrawTownsfolk()
         {
             int used = 0;
+            _townsfolkTurned = 0;
             var self = new Vec2(_self.Position.x, _self.Position.y);
             long clock = _client.Clock;
             var kinds = _client.Story?.Townsfolk;
@@ -1713,16 +1721,22 @@ namespace Game.Client
                         var before = person.At(clock - 6, _client.DayMinutes);
                         bool walking = Vec2.Distance(at, before) > 0.01f;
                         bool left = at.X < before.X - 0.005f;
+                        var view = PeopleArt.ViewOf(at.X - before.X, at.Y - before.Y, walking);
                         at = Spread(person, at);
                         int frame = Mathf.FloorToInt(Time.time * PeopleArt.FramesPerSecond + person.Index * 5) % PeopleArt.Frames;
                         var color = Rgba.Hex(person.Kind.Color);
-                        var figure = Sprites.Standing($"town/{person.Kind.Look}/{person.Kind.Color}/{frame}", () => PeopleArt.Look(person.Kind.Look, color, frame));
+                        float phase = Time.time * (person.Kind.Walk == "run" ? 16 : 10) + person.Index;
+                        int step = PeopleArt.Walks(person.Kind.Look, view) ? PeopleArt.WalkStep(walking, phase) : 0;
+                        var figure = step > 0
+                            ? Sprites.Standing($"town/{person.Kind.Look}/{person.Kind.Color}/{view}/step{step}", () => PeopleArt.Look(person.Kind.Look, color, 0, view, step))
+                            : Sprites.Standing($"town/{person.Kind.Look}/{person.Kind.Color}/{view}/{frame}", () => PeopleArt.Look(person.Kind.Look, color, frame, view));
                         if (used == _townsfolkShown.Count) _townsfolkShown.Add(Renderer(_root.transform, "Townsfolk", null, Color.white));
                         var renderer = _townsfolkShown[used++];
                         renderer.enabled = true;
                         renderer.sprite = figure;
-                        if (walking) renderer.flipX = left;
-                        float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * (person.Kind.Walk == "run" ? 16 : 10) + person.Index)) * 0.07f : 0;
+                        Turn(renderer, person.Kind.Look, view, walking, left);
+                        if (view != PersonView.Front && PeopleArt.HasView(person.Kind.Look, view)) _townsfolkTurned++;
+                        float bob = walking ? Mathf.Abs(Mathf.Sin(phase)) * 0.07f : 0;
                         renderer.transform.localPosition = new Vector3(at.X, at.Y - 0.3f + bob, 0);
                         renderer.sortingOrder = FootOrder(at.Y - 0.3f);
                     }
@@ -1733,6 +1747,18 @@ namespace Game.Client
 
         // How many of the towns' people are on the screen now (for the playtests).
         internal int TownsfolkShown => _townsfolkShown.Count(r => r.enabled);
+
+        // How many of them are seen now from the side or the back in a drawing of their own (for the playtests).
+        internal int TownsfolkTurned => _townsfolkTurned;
+        int _townsfolkTurned;
+
+        // A person of the towns turned the way they walk: a look drawn from the side looks right and is flipped to look
+        // left, its front and back never flipped; a look with only a front is flipped by the way they last walked, as before.
+        static void Turn(SpriteRenderer renderer, string look, PersonView view, bool walking, bool left)
+        {
+            if (PeopleArt.HasView(look, PersonView.Side)) renderer.flipX = view == PersonView.Side && left;
+            else if (walking) renderer.flipX = left;
+        }
 
         // Which of eight ways (y up is north).
         static string Compass(float dx, float dy)

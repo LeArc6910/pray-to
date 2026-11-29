@@ -7,7 +7,7 @@ namespace Game.Client
     // counter; the fisher under a wide straw hat, the rod out and the float dipping; the alchemist in a pointed hat,
     // bubbles rising from a green flask. All breathe and blink. Their clothes are their colour in npcs.csv, so a
     // person recoloured there needs no change here; a person with no drawing of their own is a standing player.
-    static class PeopleArt
+    static partial class PeopleArt
     {
         // A loop of Frames frames at FramesPerSecond (2.4 seconds).
         public const int Frames = 12;
@@ -45,6 +45,9 @@ namespace Game.Client
             ['G'] = Rgba.Hex("#B8FFB0"),
             ['F'] = Rgba.Hex("#FFE07A"),
             ['f'] = Rgba.Hex("#F08A2A"),
+            // Skin in the light (a bald head's shine) and in deep shade (under the jaw, the nape).
+            ['L'] = Rgba.Hex("#FFDDBC"),
+            ['d'] = Rgba.Hex("#B87A5A"),
         };
 
         // The person by their id in npcs.csv in their colour, at a frame of the loop; null for one not drawn here.
@@ -70,21 +73,21 @@ namespace Game.Client
         static readonly string[] MerchantRows =
         {
             "..............",
-            ".....rRRr.....",
+            "....rRRRRr....",
             "...rRRRRRRr...",
             "..rRYRRYRRYr..",
             "..rrrrrrrrrr..",
-            "..hhsssssshh..",
-            "..hhsesseshh..",
-            "...hsesseSh...",
-            "..hhssssSShh..",
-            "..hhTYYYYThh..",
-            "..tTTTUUTTTt..",
+            "..hhsSssSshh..",
+            "..hsesssseSh..",
+            "..hsessssesh..",
+            "..hHsSssSsHh..",
+            "..hHtTsdTtHh..",
+            "..UTTTYYTTTt..",
             "..tTTTUUTTTt..",
             "...bbbBBbbb...",
-            "..tTTTTTTTTt..",
-            "..tTTTTTTTTt..",
-            "...tTTTTTTt...",
+            "..tTTTUTTTTt..",
+            "..tTTTUTTTTt..",
+            "...tTTUTTTt...",
             "...oo....oo...",
         };
 
@@ -108,19 +111,19 @@ namespace Game.Client
         static readonly string[] BlacksmithRows =
         {
             "..............",
-            "....ssssss....",
-            "...sssssssS...",
+            "....sLLsss....",
+            "...sLLssssS...",
             "..bbbbbbbbbb..",
-            "..ssKKssKKss..",
-            "..sssessesss..",
-            "..skkkSSkkks..",
-            "..kkkkAAkkkk..",
-            "...kkkkkkkk...",
-            "....kkKkkk....",
-            "..tTTkkkkTTt..",
-            "..tTaAAAAaTt..",
+            "..sSKKssKKSs..",
+            "..ssesssseSs..",
+            "..sseSSSSesS..",
+            "..skkkSSkkkd..",
+            "..kKkkAAkkKk..",
+            "...kkKkkKkk...",
+            "..tTTkKkkTTt..",
+            "..UTaAkkAaTt..",
             "...taAAAAat...",
-            "..tbaAAAAabt..",
+            "..tbaAKAAabt..",
             "...aAAAAAAa...",
             "...pp....pp...",
             "...oo....oo...",
@@ -165,17 +168,17 @@ namespace Game.Client
         {
             "..................",
             "......yYYYYy......",
-            "......YYYYYY......",
-            ".....rrrrrrrr.....",
-            "..yYYYYYYYYYYYYy..",
+            ".....yYYFYYYy.....",
+            ".....rrRrrrrr.....",
+            "..yYYYFYYYYYYYYy..",
             "...yyyyyyyyyyyy...",
-            "....hhSSSSSShh....",
-            "....hhsesseshh....",
-            ".....hsesseSh.....",
-            "......ssssSS......",
+            "....hhdSssSdhh....",
+            "....hsesssseSh....",
+            ".....sesssses.....",
+            "......sSssSs......",
+            "....UTTTccTTTt....",
             "....tTTTccTTTt....",
-            "....tTTTccTTTt....",
-            "....tTTTccTTTt....",
+            "....tTTTcNTTTt....",
             ".....bbbBBbbb.....",
             ".....pPPppPPp.....",
             ".....pp....pp.....",
@@ -209,17 +212,17 @@ namespace Game.Client
         {
             "..............",
             "........tU....",
-            ".......TTt....",
-            "......TTTt....",
-            ".....TTTTt....",
-            "....YYYYYYY...",
-            ".tTTTTTTTTTTt.",
-            "..nnssssssnn..",
-            "..nnsesseSnn..",
-            "..nNsesseSNn..",
-            "..nNssssSSNn..",
-            "..nTTTYTTTTn..",
-            "..tTTTYTTTTt..",
+            ".......tTU....",
+            "......tTTUt...",
+            ".....tTTUTt...",
+            "....yYYYYYYy..",
+            ".tTTTUTTTTTTt.",
+            "..nndSssSdnn..",
+            "..nsesssseSn..",
+            "..nsessssesn..",
+            "..nNsSssSsNn..",
+            "..nNtTsSTtNn..",
+            "..tUTTYTTTTt..",
             "..tTTTYTTTTt..",
             "..tTTTYTTTTt..",
             "...tTTYTTTt...",
@@ -259,63 +262,63 @@ namespace Game.Client
         public static readonly string[] Looks = { "queen", "hero", "elder", "girl", "demon", "guard", "villager" };
         static readonly string[] QueenLook =
         {
-            "..............",
             "....Y.YY.Y....",
-            "....YYrYYY....",
-            "...HHHHHHHH...",
-            "..HHssssssHH..",
-            "..HHsesseSHH..",
-            "..HHssssSSHH..",
-            "..HHHssssHHH..",
-            "..HtTTYYTTtH..",
-            "..tTTTYYTTTt..",
-            "..tTTTYYTTTt..",
-            "..sTTTTTTTTs..",
-            "..tTTTTTTTTt..",
-            ".tTTTTTTTTTTt.",
-            ".tTTTTTTTTTTt.",
+            "...hYYRrYYh...",
+            "..hHHHHHHHHh..",
+            "..hHHhHHhHHh..",
+            "..hHhhsshhHh..",
+            "..hhsSssSshh..",
+            "..hsesssseSh..",
+            "..hsessssesh..",
+            "..hHsSssSsHh..",
+            "..hHtTsdTtHh..",
+            "..hUTTYYTTth..",
+            "...TtTTTTtT...",
+            "...syYYYYys...",
+            "...tTTUTTTt...",
+            "..tTTUTTTTTt..",
             ".tYYYYYYYYYYt.",
-            "..............",
+            "....oo..oo....",
         };
         static readonly string[] HeroLook =
         {
-            "..............",
-            "....hhhhhh....",
-            "...hhHHHHhh...",
-            "...hssssssh...",
-            "...sesssess...",
-            "...ssssssSs...",
-            "....sSSSSs....",
-            "..TTIIIIIITT..",
-            ".TTiIIIIIIiTT.",
-            ".TtsIIBBIIstT.",
-            ".Tt.IibbiI.tT.",
-            ".Tt.IIIIII.tT.",
-            ".T..pppppp..T.",
-            "....pp..pp....",
-            "....pp..pp....",
+            "......H.......",
+            "....hHHHHh....",
+            "...hHHhHHHh...",
+            "..hHHHHhHHHh..",
+            "..hHhhshhhHh..",
+            "..hhsSssSshh..",
+            "..hsesssseSh..",
+            "...sesssses...",
+            "....sSssSs....",
+            "...TlIsdIlT...",
+            "..TnIIIIIIIt..",
+            "..TIlIIIIlIt..",
+            "..tsbbBBbbst..",
+            "..t.lIIIIl.t..",
+            "..t.pp..pp.t..",
+            "....pP..pP....",
             "....oo..oo....",
-            "..............",
         };
         static readonly string[] ElderLook =
         {
             "..............",
-            "....ssssss....",
-            "...sssssssS...",
-            "..nssssssssn..",
-            "..nsesssessn..",
-            "..nnssssssnn..",
-            "...nnnnnnnn...",
-            "..TTnnnnnnTT..",
-            ".wTTTnnnnTTT..",
-            ".wtTTTnnTTTt..",
-            ".wsTTTTTTTTs..",
-            ".wtTTTTTTTTt..",
-            ".w.tTTTTTTt...",
-            ".w.tTTTTTTt...",
-            ".w.tTTTTTTt...",
-            ".w..oo..oo....",
-            "..............",
+            "....sLLsss....",
+            "...sLLssssS...",
+            "W.nssssssssn..",
+            "w.nNnnssnnNn..",
+            "w.nNesssseNn..",
+            "w.nnesSSsenn..",
+            "w..nnnSSnnn...",
+            "w..NnnnnnnN...",
+            "w..UTnnnnTt...",
+            "wsTTTNnnNTt...",
+            "w..tTTNNTTt...",
+            "w..tyyyyyys...",
+            "w..tTUTTtTt...",
+            "w..tTUTTtTt...",
+            "w.tTTUTTtTTt..",
+            "w...oo..oo....",
         };
         static readonly string[] GirlLook =
         {
@@ -323,97 +326,118 @@ namespace Game.Client
             "..............",
             "..............",
             "....PPPPPP....",
-            "...PPPPPPPP...",
-            "..PPssssssPP..",
-            "..PPssssssPP..",
-            "..PPsesseSPP..",
-            "..PPssssSSPP..",
-            "..PP.sSSs.PP..",
+            "...PPpPPpPP...",
+            "..PPpPssPpPP..",
+            "..PPsSssSsPP..",
+            "..PsesssseSP..",
+            "..PsessssesP..",
+            "..PPsSssSsPP..",
+            "..PPtTsSTtPP..",
+            "..PpUTTTTtpP..",
+            "..PsTTUUTTsP..",
             "...tTTTTTTt...",
-            "..sTTTUUTTTs..",
-            "...tTTTTTTt...",
-            "..tTTTTTTTTt..",
-            "..tTTTTTTTTt..",
+            "..tTTUTTTTTt..",
             "....ss..ss....",
             "....oo..oo....",
         };
         static readonly string[] DemonLook =
         {
-            "..............",
-            "..N........N..",
-            "..cN......Nc..",
-            "...cNTTTTNc...",
-            "...TTTTTTTT...",
-            "...TRRTTRRT...",
-            "...TTTTTTtT...",
-            "....TttttT....",
-            "..pPPPPPPPPp..",
-            ".pPPPPYYPPPPp.",
-            ".pTPPPPPPPPTp.",
-            ".p.PPPPPPPP.p.",
-            "...PPPPPPPP...",
-            "...PPPPPPPP...",
-            "...PP....PP...",
-            "...oo....oo...",
-            "..............",
+            "..c........c..",
+            "..Nc......cN..",
+            "..NNpPPPPpNN..",
+            "..lNPPpPPPNl..",
+            "..PPPpTTpPPP..",
+            "..PPTtTTtTPP..",
+            "..PTRTTTTRtP..",
+            "...TrTTTTrT...",
+            "....TtTTtT....",
+            "...pPPttPPp...",
+            "..pPPPYYPPPp..",
+            "..PpPPPPPPpP..",
+            "..TprrYYrrpT..",
+            "...pPPPPPPp...",
+            "...PPPpPPPP...",
+            "..pPPPpPPPPp..",
+            "....oo..oo....",
         };
         static readonly string[] GuardLook =
         {
-            "............I.",
-            "...iiiiii..IIw",
-            "..iIIIIIIi..w.",
-            "..issssssi..w.",
-            "...sesssess.w.",
-            "...ssssssSs.w.",
-            "....sSSSSs..w.",
-            "..IITTTTTTIIw.",
-            ".IiTTTYYTTTiw.",
-            ".IsTTTYYTTTsw.",
-            ".Ii.TTTTTT..w.",
-            "....TTTTTT..w.",
-            "....pppppp..w.",
-            "....pp..pp..w.",
-            "....pp..pp..w.",
-            "....oo..oo....",
-            "..............",
+            ".....rRRr....n",
+            "...iIInIIIi..I",
+            "..iInIIIIIIi.l",
+            "..iiiiiiiiii.w",
+            "..iIlsssslIi.w",
+            "..iIsSssSsIi.w",
+            "..iIesssseIi.w",
+            "...IessssesI.w",
+            "....sSssSs...w",
+            "...ItTsdTtI..w",
+            "..lIITYYTIIl.w",
+            "...TtTYYTtTTsw",
+            "...sbbBBbbb..w",
+            "....tTTTTt...w",
+            "....pp..pp...w",
+            "....pP..pP...w",
+            "....oo..oo...w",
         };
         static readonly string[] VillagerLook =
         {
             "..............",
-            "....hhhhhh....",
-            "...hhhhhhhh...",
-            "...hssssssh...",
-            "...sesssess...",
-            "...ssssssSs...",
-            "....sSSSSs....",
-            "...tTTTTTTt...",
-            "..tTTccccTTt..",
-            "..sTTccccTTs..",
-            "..tTTccccTTt..",
-            "...TTccccTT...",
-            "...TTTTTTTT...",
+            "....HHHHHh....",
+            "...HHHhHHHh...",
+            "..hHHhHHHHHh..",
+            "..hHhhsshhHh..",
+            "..hhsSssSshh..",
+            "..hsesssseSh..",
+            "...sesssses...",
+            "....sSssSs....",
+            "....tTsSTt....",
+            "...UTTccTTt...",
+            "...TtcccNtT...",
+            "...sbccccbs...",
+            "....tcccNt....",
             "....pp..pp....",
-            "....pp..pp....",
+            "....pP..pP....",
             "....oo..oo....",
-            "..............",
         };
 
-        // The person of the story in their look and colour, at a frame of the loop.
-        public static PixelImage Look(string look, Rgba color, int frame)
+        // The person of the story in their look and colour, at a frame of the loop, from the front.
+        public static PixelImage Look(string look, Rgba color, int frame) => Look(look, color, frame, PersonView.Front);
+
+        // The same seen that way (PeopleArt.Views.cs): a look with no drawing for that view shows its front. A step (1 or
+        // 2, WalkStep) puts that step's legs under it instead of the standing ones and stops the breathing; 0 stands.
+        public static PixelImage Look(string look, Rgba color, int frame, PersonView view, int step = 0)
         {
             frame = (frame % Frames + Frames) % Frames;
-            var (rows, eyeRow) = look switch
+            string name = LookName(look);
+            var rows = LookRows(name, view);
+            string[][] legs = null;
+            bool walks = step > 0 && WalkLegs.TryGetValue((name, HasView(name, view) ? view : PersonView.Front), out legs);
+            if (walks)
             {
-                "queen" => (QueenLook, 5),
-                "hero" => (HeroLook, 4),
-                "elder" => (ElderLook, 4),
-                "girl" => (GirlLook, 7),
-                "demon" => (DemonLook, 5),
-                "guard" => (GuardLook, 4),
-                _ => (VillagerLook, 4),
-            };
-            return Paint(rows, color, frame, System.Array.Empty<(int, int, char)>(), System.Array.Empty<(int, int, char)>(), eyeRow, legs: 16, breathes: true);
+                var stepped = (string[])rows.Clone();
+                var under = legs[(step - 1) % legs.Length];
+                for (int i = 0; i < under.Length; i++) stepped[rows.Length - under.Length + i] = under[i];
+                rows = stepped;
+            }
+            // The upper row of the eyes, for the blink (none seen from the back).
+            int eyeRow = System.Array.FindIndex(rows, r => r.IndexOf('e') >= 0);
+            return Paint(rows, color, frame, System.Array.Empty<(int, int, char)>(), System.Array.Empty<(int, int, char)>(), eyeRow, legs: rows.Length - 1, breathes: !walks);
         }
+
+        // A look drawn here by its name; any other is a villager.
+        static string LookName(string look) => System.Array.IndexOf(Looks, look) >= 0 ? look : "villager";
+
+        static string[] FrontRows(string look) => look switch
+        {
+            "queen" => QueenLook,
+            "hero" => HeroLook,
+            "elder" => ElderLook,
+            "girl" => GirlLook,
+            "demon" => DemonLook,
+            "guard" => GuardLook,
+            _ => VillagerLook,
+        };
 
         static PixelImage Paint(string[] rows, Rgba color, int frame, IEnumerable<(int X, int Y, char C)> marks, IEnumerable<(int X, int Y, char C)> loose,
             int eyeRow, int legs, bool breathes)
@@ -424,7 +448,7 @@ namespace Game.Client
             for (int y = 0; y < rows.Length; y++) grid[y] = rows[y].ToCharArray();
             foreach (var (x, y, c) in marks) grid[y][x] = c;
             // A blink leaves the lower half of each eye (all of an eye one pixel tall is gone).
-            if (frame == 10)
+            if (frame == 10 && eyeRow >= 0)
             {
                 for (int x = 0; x < grid[eyeRow].Length; x++) if (grid[eyeRow][x] == 'e') grid[eyeRow][x] = 's';
             }

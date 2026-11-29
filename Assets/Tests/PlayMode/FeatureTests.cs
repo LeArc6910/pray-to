@@ -690,6 +690,28 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
+        // The towns' people face the way they walk (Docs/NpcSprites.md, 2026-11-29): in the dawn village and the royal
+        // city some of the townsfolk are seen from the side or the back in a drawing of their own.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator TheTownsPeopleFaceTheWayTheyWalk()
+        {
+            yield return Start();
+            Assert.GreaterOrEqual(World.Places.Count, 2, "No places in the world: the story sheets were not read (Game > Set Up Main Scene).");
+            for (int i = 0; i < 2; i++)
+            {
+                var place = World.Places[i];
+                Player.Position = TileMap.Center(place.X, place.Y - 2);
+                Player.Corrections++;
+                yield return new WaitForSecondsRealtime(SceneSeconds);
+                // Someone walking across or up the screen within a few seconds.
+                for (float waited = 0; waited < 6 && _root.View.TownsfolkTurned == 0; waited += 0.2f) yield return new WaitForSecondsRealtime(0.2f);
+                yield return Screens.Take(i == 0 ? "town-people-village" : "town-people-city");
+                Assert.Greater(_root.View.TownsfolkShown, 0, $"No townsfolk on the screen in {place.Definition.Id}.");
+                Assert.Greater(_root.View.TownsfolkTurned, 0, $"No townsfolk in {place.Definition.Id} is seen from the side or the back (PeopleArt.Views.cs).");
+            }
+            Assert.IsTrue(_root.Playing);
+        }
+
         // The arenas and the entrances (Docs/Bosses.md 아레나 컨셉과 입장 연출, 2026-11-17): the black knight's hall is
         // dressed (the arenas' sheet was read), the knight kneels asleep in it, and woken it comes in before it fights.
         [UnityTest, Category(Screens.Category)]

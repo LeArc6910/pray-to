@@ -574,7 +574,8 @@ namespace Game.Client
                 // the host and the screen, its band, the button), the lairs (their mid-boss, awake or felled), the gates'
                 // dungeons and their light colours, and what a charge smashed; "b1c fell" fells the nearest camp's band (its
                 // trapdoor opens as when it falls by hand).
-                // The grown towns (version 10, Docs/Towns.md): the nearest place's radius, its buildings, its people on the screen.
+                // The grown towns (version 10, Docs/Towns.md): the nearest place's radius, its buildings, its people on the screen
+                // and how many of them are seen from the side or the back now (2026-11-29, Docs/NpcSprites.md).
                 case "town":
                 {
                     var here = world.Places.OrderBy(p => Vec2.Distance(p.Center, player.Position)).First();
@@ -588,7 +589,7 @@ namespace Game.Client
                         counts.Field(building.ToString(), n);
                     }
                     return "town " + new Json('{').Field("place", here.Definition.Id).Field("radius", here.Radius).Field("sheetRadius", here.Definition.Radius)
-                        .Field("generator", root.HostGenerated?.Version ?? 0).Field("people", root.View?.TownsfolkShown ?? 0)
+                        .Field("generator", root.HostGenerated?.Version ?? 0).Field("people", root.View?.TownsfolkShown ?? 0).Field("turned", root.View?.TownsfolkTurned ?? 0)
                         .Field("buildings", new RawJson(counts.Close('}'))).Close('}');
                 }
                 // The harvest props (version 9): the one faced, what is spent, the forage on the floor.
