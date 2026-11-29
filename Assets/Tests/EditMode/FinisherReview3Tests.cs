@@ -339,6 +339,36 @@ namespace Game.Core.Tests
             }
         }
 
+        // The other way round (the person's second ask): a plain blow lands and the finisher's telegraph waited only for
+        // that (finisher review 3), 0.03 s after it at the least. Now it holds its name up a breath after the blow, its
+        // one second of name counting towards it.
+        [Test]
+        public void TheCoreBurstWaitsABreathAfterThePlainBlowBeforeIt()
+        {
+            foreach (bool breathe in new[] { true, false })
+            {
+                var warden = Bosses.Shipped.Find("cave_warden");
+                var (world, boss, player) = Awake(warden, Home + new Vec2(0, -3));
+                world.BreatheBefore = breathe;
+                ToPhase(world, boss, player, 3, 0.6f);
+                Assert.IsTrue(world.ForceAttack(boss, "shockwave"));
+                Assert.IsTrue(world.ForceAttack(boss, "core_burst", announce: true, keepMarks: true));
+                bool Plain(Hazard h) => h.Source == boss.Id && !h.Lingers && h.Damage > 0 && h.Cause > 0 && warden.Attacks[h.Cause - 1].Warning != AttackWarning.Strong;
+                long landed = -1, laid = -1;
+                for (int i = 0; i < World.Ticks(8) && laid < 0; i++)
+                {
+                    if (world.Hazards.Any(Plain)) landed = world.Tick;
+                    if (boss.State == BossState.Telegraph && boss.Attack.Id == "core_burst") laid = world.Tick;
+                    Run(world, World.TickSeconds);
+                }
+                Assert.GreaterOrEqual(landed, 0, "the shockwave was marked");
+                Assert.Greater(laid, landed, "the burst after it");
+                float gap = (laid - landed) / (float)World.TicksPerSecond;
+                if (breathe) Assert.GreaterOrEqual(gap, World.FinisherBreath - World.TickSeconds, "a breath after the shockwave before the burst is marked");
+                else Assert.Less(gap, World.FinisherBreath - World.TickSeconds, "before: the burst came as the shockwave landed");
+            }
+        }
+
         // Its length is the sheet's (breath column), only on a finisher, no longer than the gap between two finishers.
         [Test]
         public void ABreathIsOnlyForAFinisherAndNoLongerThanTheGap()

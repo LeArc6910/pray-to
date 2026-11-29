@@ -949,6 +949,11 @@ namespace Game.Core
         internal float BreathSeconds { get; set; }
         internal bool Breathing { get; set; }
         internal List<float> Breaths { get; } = new List<float>();
+        // The other way round: the last tick a plain blow was being laid or had marks to land, and the seconds from it
+        // to each finisher's telegraph (Leads) and name (NameLeads), for the sandbox.
+        internal long PlainLanded { get; set; } = -1;
+        internal List<float> Leads { get; } = new List<float>();
+        internal List<float> NameLeads { get; } = new List<float>();
         internal List<int> Throwers { get; } = new List<int>();
         internal int ThrowsMade { get; set; }
         internal long ThrowFrom { get; set; }

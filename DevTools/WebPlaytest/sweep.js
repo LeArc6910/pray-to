@@ -1836,6 +1836,16 @@ async function review4(browser) {
   }
   check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `핵 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
   await game.shot('review4-breath', '핵 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
+  // The other way round: the warden fights on by itself until it names a finisher after a plain blow.
+  const leadsBefore = s.leads;
+  for (let i = 0; i < 200; i++) {
+    s = await game.state();
+    if (s.leads > leadsBefore) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  check(s.leads > leadsBefore && s.lastLead >= 1.5 - 0.05, `일반 공격이 떨어지고 필살기 예고까지 1.5초 이상 (${s.lastLead}초, 센 횟수 ${leadsBefore} → ${s.leads})`);
+  await game.shot('review4-lead', '일반 공격이 떨어지고 1.5초 뒤 필살기 예고');
   await game.context.close();
 }
 

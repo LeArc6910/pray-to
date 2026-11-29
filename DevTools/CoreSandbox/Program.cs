@@ -130,6 +130,11 @@ namespace CoreSandbox
                 BossSim.NoClear = true;
                 args = args.Where(a => a != "--no-clear").ToArray();
             }
+            if (args.Contains("--no-lead"))
+            {
+                BossSim.NoLead = true;
+                args = args.Where(a => a != "--no-lead").ToArray();
+            }
             if (args.Contains("--no-breath"))
             {
                 BossSim.NoBreath = true;

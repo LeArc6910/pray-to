@@ -2489,8 +2489,8 @@ DevTools/Local/setup.sh --commit
 
 클라우드에서 한 것: `dotnet test` 1465 통과, Unity·WebGL 컴파일 오류 0, 봇 12보스 전후 비교, 웹 점검 `review4`와 핵 폭주 GIF(`Docs/FinisherReview4.md`). 새 `.cs` 파일이 없어 `.meta`는 필요 없다. 관련 커밋: "Give the players a breath after each boss finisher".
 
-- [ ] **EditMode·PlayMode 전체**: 왜 보스가 필살기 뒤 1.5초 동안 일반 공격을 깔지 않아 PlayMode 보스 장면의 공격 순서가 달라질 수 있다. 명령 `DevTools/Local/setup.ps1`(또는 `setup.sh`). 기대 결과 EditMode 모두 통과(`FinisherReview3Tests` 15개), PlayMode 실패가 앞 보고보다 늘지 않음(늘면 Console 로그를 붙인다)
-- [ ] (사람) 동굴 수호자 3페이즈 핵 폭주를 기둥 뒤에서 넘긴 뒤 1.5초가 숨 돌리기에 알맞은지, 싸움이 늘어지지 않는지 느낌 적기(보스마다 바꾸려면 `boss_attacks.csv`의 `breath` 열)
+- [ ] **EditMode·PlayMode 전체**: 왜 보스가 필살기 뒤 1.5초 동안 일반 공격을 깔지 않아 PlayMode 보스 장면의 공격 순서가 달라질 수 있다. 명령 `DevTools/Local/setup.ps1`(또는 `setup.sh`). 기대 결과 EditMode 모두 통과(`FinisherReview3Tests` 16개), PlayMode 실패가 앞 보고보다 늘지 않음(늘면 Console 로그를 붙인다)
+- [ ] (사람) 동굴 수호자 3페이즈 핵 폭주를 기둥 뒤에서 넘긴 뒤 1.5초, 일반 공격을 피한 뒤 필살기 예고까지 1.5초가 숨 돌리기에 알맞은지, 싸움이 늘어지지 않는지 느낌 적기(보스마다 바꾸려면 `boss_attacks.csv`의 `breath` 열)
 
 ### 2026-11-30 07:10 구리 주괴 확인 (로컬 세션, 사람 컴퓨터가 켜지면)
 

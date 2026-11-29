@@ -29,6 +29,7 @@ namespace CoreSandbox
         {
             var overlaps = new Dictionary<int, int>();
             var breaths = new Dictionary<int, List<float>>();
+            var leads = new Dictionary<int, (List<float> Name, List<float> Telegraph)>();
             int index = bossId == null ? 0 : bosses.Bosses.ToList().FindIndex(b => b.Id == bossId);
             if (index < 0) throw new ArgumentException($"No boss '{bossId}' in bosses.csv.");
             var definition = bosses.Bosses[index];
@@ -37,7 +38,7 @@ namespace CoreSandbox
             if (Arena == null)
             {
                 var generated = WorldGenerator.Generate(seed);
-                world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath };
+                world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath, BreatheBefore = !NoLead };
                 arena = generated.Arenas[Math.Min(index, generated.Arenas.Count - 1)];
                 world.PlaceBoss(definition, arena, generated.ArenaRadius);
             }
@@ -69,7 +70,7 @@ namespace CoreSandbox
                     map = WorldGenerator.ArenaSample(kind, form, seed, out shape);
                     spawn = TileMap.Center(map.Width / 2, 2);
                 }
-                world = new World(map, spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath };
+                world = new World(map, spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath, BreatheBefore = !NoLead };
                 world.PlaceBoss(definition, shape);
                 arena = shape.Middle;
                 Console.WriteLine($"아레나: {kind} {shape.Form} (넓이 {shape.Span:0.0}칸)");
@@ -120,6 +121,7 @@ namespace CoreSandbox
                 {
                     overlaps[b.Id] = b.MarkOverlaps;
                     breaths[b.Id] = b.Breaths;
+                    leads[b.Id] = (b.NameLeads, b.Leads);
                 }
                 var named = world.Bosses.FirstOrDefault();
                 bool nowAnnouncing = named != null && named.State == BossState.Announce;
@@ -172,6 +174,9 @@ namespace CoreSandbox
             var waits = breaths.Values.SelectMany(b => b).ToList();
             Console.WriteLine("  필살기 뒤 첫 일반 공격 예고까지: " + (waits.Count == 0 ? "없음"
                 : $"평균 {waits.Average():0.00}초, 가장 짧은 {waits.Min():0.00}초, {waits.Count}번") + (NoBreath ? " (--no-breath)" : ""));
+            string Spread(List<float> list) => list.Count == 0 ? "없음" : $"평균 {list.Average():0.00}초, 가장 짧은 {list.Min():0.00}초, {list.Count}번";
+            Console.WriteLine("  일반 공격 뒤 필살기 이름까지: " + Spread(leads.Values.SelectMany(l => l.Name).ToList())
+                + " / 예고까지: " + Spread(leads.Values.SelectMany(l => l.Telegraph).ToList()) + (NoLead ? " (--no-lead)" : ""));
             if (diedIn.Count > 0) Console.WriteLine("  쓰러진 페이즈: " + string.Join(", ", diedIn.GroupBy(d => d).Select(g => $"{g.Key} {g.Count()}번")));
             foreach (var bot in bots) Console.WriteLine($"  {bot.Player.Name}: 사망 {bot.Deaths}, 받은 피해 {bot.Taken}, 마신 물약 {bot.Skills.Drunk}개, 구르기 {bot.Player.Rolls}번(흘린 타격 {bot.Player.Dodges}), 준 피해 {bot.Skills.Summary()}");
             Console.WriteLine("  받은 피해 출처:");
@@ -272,6 +277,8 @@ namespace CoreSandbox
         public static bool NoClear;
         // --no-breath: plain blows may come right after a finisher has landed, as before finisher review 4 (World.Breathe).
         public static bool NoBreath;
+        // --no-lead: a finisher's telegraph may come as soon as the plain blows before it have landed (World.BreatheBefore).
+        public static bool NoLead;
 
         static bool Unmarked(World world, Hazard hazard)
         {
