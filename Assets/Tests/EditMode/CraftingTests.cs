@@ -328,6 +328,22 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void AHiddenWeaponKindIsNotMade()
+        {
+            // The class overhaul (Docs/ClassOverhaul.md 2절): no class uses spears, hammers, crossbows or boomerangs, so
+            // they are kept but not made, though a sword from the same ore still is.
+            var spear = RecipeFor("copper_spear");
+            Assert.IsTrue(spear.Hidden);
+            Assert.IsFalse(RecipeFor("copper_sword").Hidden);
+            var world = Room(out var player, TileType.Workbench);
+            player.Inventory.AddMaterial(CopperOre, 12);
+            player.Inventory.AddMaterial(Stone, 4);
+            Assert.IsFalse(world.Craft(player.Id, spear));
+            Assert.AreEqual(0, world.StartCrafting(player.Id, spear, 1));
+            Assert.IsTrue(world.Craft(player.Id, RecipeFor("copper_sword")));
+        }
+
+        [Test]
         public void CraftingTurnsMaterialsIntoGearAndPotions()
         {
             var world = Room(out var player, TileType.Workbench);

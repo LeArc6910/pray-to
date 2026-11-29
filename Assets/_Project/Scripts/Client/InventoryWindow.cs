@@ -859,7 +859,7 @@ namespace Game.Client
                 GUILayout.Label(Fit($"조립기: {assembler.Value.Recipe?.Name ?? "정하지 않음"} (아래의 [조립기에]로 정한다)", _textWidth - 64));
                 if (assembler.Value.Recipe != null && Ui.LayoutButton("멈추기", GUILayout.Width(56))) Send(_client.SetRecipeCommand(null), Sound.Click);
                 GUILayout.EndHorizontal();
-                foreach (var recipe in recipes.Where(r => !_client.MadeByMachine(r) && World.Assembles(r)))
+                foreach (var recipe in recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && World.Assembles(r)))
                 {
                     string makes = string.Join(" · ", recipe.Ingredients.Select(i => $"{i.Material.Name} {i.Count}"));
                     GUILayout.BeginHorizontal();
@@ -875,7 +875,7 @@ namespace Game.Client
             if (Ui.LayoutButton(_craftableOnly ? "모두 보기" : "만들 수 있는 것만", GUILayout.Width(156))) _craftableOnly = !_craftableOnly;
             GUILayout.EndHorizontal();
             bool any = false;
-            foreach (var recipe in recipes.Where(r => !_client.MadeByMachine(r) && r.Station == null))
+            foreach (var recipe in recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && r.Station == null))
             {
                 int times = _client.CraftableTimes(recipe);
                 if (_craftableOnly && times == 0) continue;

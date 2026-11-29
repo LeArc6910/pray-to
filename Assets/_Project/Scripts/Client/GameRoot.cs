@@ -749,9 +749,10 @@ namespace Game.Client
             if (!_testGround) Prefs.Set(SkillOrderKey, string.Join(",", _chosenClasses) + "|" + string.Join(",", _client.SkillOrder));
         }
 
-        // "skillorder3": since 2026-11-08 each class has six skills (Docs/Classes.md, 스킬 포인트와 단계), so the
-        // indexes kept before mean other skills and are let go.
-        string SkillOrderKey => "skillorder3." + CharacterName;
+        // "skillorder4": since the class overhaul (Docs/ClassW0.md, 2026-11-29) each class has up to twelve skills and
+        // at most two classes, so the indexes kept before ("skillorder3", six skills a class) mean other skills and
+        // are let go.
+        string SkillOrderKey => "skillorder4." + CharacterName;
 
         // The classes a saved character plays (character save format 16, or before it the classes the skill order was
         // kept for on this device), read once each time the name in the menu changes. A saved character starts with
@@ -792,7 +793,8 @@ namespace Game.Client
                 string kept = Prefs.Get(SkillOrderKey, "").Split('|')[0];
                 ids = kept.Split(',').Where(id => id.Length > 0).ToList();
             }
-            ids = ids.Where(id => _classes.Classes.Any(c => c.Id == id)).Take(ClassRules.DefaultMaxClasses).ToList();
+            // A class from before the overhaul turns into the one that took it (classes.csv old).
+            ids = ids.Select(id => ClassRules.Migrate(_classes, id)?.Id).Where(id => id != null).Distinct().Take(ClassRules.DefaultMaxClasses).ToList();
             if (ids.Count == 0) return;
             _savedClasses = ids;
             _chosenClasses.Clear();

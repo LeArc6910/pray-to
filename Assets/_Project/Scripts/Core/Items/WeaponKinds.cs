@@ -41,6 +41,9 @@ namespace Game.Core
         public string Description { get; }
         // Its own art (Docs/Weapons.md 묶음 C), or null for a pickaxe, fists and a kind with none.
         public WeaponArt Art { get; }
+        // No class uses it since the class overhaul (weapon_kinds.csv hidden, Docs/ClassOverhaul.md 2절): kept in the
+        // sheets and in what players have, but no longer dropped, made or sold, until a class takes it up again.
+        public bool Hidden { get; internal set; }
 
         // The kind a base is without a kind of its own: by its tool and tags.
         public static WeaponKind DefaultFor(ItemBase itemBase) =>
@@ -94,7 +97,10 @@ namespace Game.Core
                         stun: Decimal(row, "stun", 0));
                     if (attack.Shoots && (attack.Speed <= 0 || attack.Range <= 0)) throw new FormatException("쏘는 무기는 shot_speed와 range가 0보다 커야 합니다.");
                     if (!attack.Shoots && (attack.Reach <= 0 || attack.Arc <= 0 || attack.Arc > 360)) throw new FormatException("휘두르는 무기는 reach가 0보다, arc가 0~360이어야 합니다.");
-                    kinds.Add(new WeaponKind(id, name, branch, speed, attack, row["description"], WeaponArt.Read(row)));
+                    kinds.Add(new WeaponKind(id, name, branch, speed, attack, row["description"], WeaponArt.Read(row))
+                    {
+                        Hidden = row["hidden"].Length > 0 && SheetValues.ParseBool(row["hidden"], "hidden"),
+                    });
                 }
                 catch (FormatException e)
                 {

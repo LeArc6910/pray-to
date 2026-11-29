@@ -61,7 +61,7 @@ namespace Game.Core.Tests
             var woman = new CharacterLook(6, 4, 3, 2, 1, 0, CharacterLook.Female);
             var save = CharacterSave.Read(CharacterSave.Write(Gear.Wearing("copper_sword"), new Inventory(), 0, look: woman), Gear.Data);
             Assert.AreEqual(woman, save.Look);
-            Assert.AreEqual(21, save.Version);
+            Assert.AreEqual(CharacterSave.FormatVersion, save.Version);
         }
     }
 }

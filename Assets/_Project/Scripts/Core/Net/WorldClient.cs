@@ -1734,6 +1734,7 @@ namespace Game.Core
         }
 
         // In the order the crafting list shows them.
+        // Every recipe the sheets have; the crafting lists leave out the hidden ones (Recipe.Hidden).
         public IReadOnlyList<Recipe> Recipes => _loot?.Recipes ?? (IReadOnlyList<Recipe>)Array.Empty<Recipe>();
 
         // Each machine as last heard of and when. One the host has not mentioned for MachineStaleSeconds is out of view

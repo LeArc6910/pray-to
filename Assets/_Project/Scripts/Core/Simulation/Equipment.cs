@@ -213,14 +213,19 @@ namespace Game.Core
             if (pet != null) common.AddRange(pet);
             // A shrine's blessing (World.Pois.cs).
             if (blessing != null) common.AddRange(blessing);
-            foreach (var point in passives ?? Enumerable.Empty<PassiveNode>()) common.AddRange(point.Modifiers);
+            var effects = new List<GearEffect>();
+            // A passive point's effects (keystones, Docs/ClassW0.md P1) go with the gear's.
+            foreach (var point in passives ?? Enumerable.Empty<PassiveNode>())
+            {
+                common.AddRange(point.Modifiers);
+                effects.AddRange(point.Effects);
+            }
             if (level > 1)
             {
                 common.Add(new Modifier(StatType.MaxHealth, ModifierKind.Flat, Leveling.HealthAt(level)));
                 common.Add(new Modifier(StatType.Damage, ModifierKind.More, Leveling.DamageAt(level)));
             }
             var picked = (classes ?? Enumerable.Empty<ClassDefinition>()).ToList();
-            var effects = new List<GearEffect>();
             var held = equipment[ItemSlot.Weapon];
             var spare = equipment.Spare;
             foreach (var item in equipment.Items)

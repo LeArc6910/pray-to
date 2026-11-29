@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -25,7 +26,49 @@ namespace Game.Core.Tests
             Assert.AreSame(Point("start"), Data.PassiveStart);
             Assert.IsTrue(Data.Passives.Where(p => !p.IsStart).All(p => p.Modifiers.Count > 0), "every point gives something");
             Assert.That(Data.Passives.Count(p => p.Notable), Is.GreaterThanOrEqualTo(8));
-            CollectionAssert.AreEquivalent(new[] { "str1", "dex1", "int1", "sum1" }, Point("start").Links.Select(p => p.Id));
+            CollectionAssert.AreEquivalent(new[] { "str1", "dex1", "int1", "sum1", "grd1", "exp1" }, Point("start").Links.Select(p => p.Id), "six branches (Docs/ClassW0.md P1)");
+        }
+
+        [Test]
+        public void TheTreeIsTooBigToFillAndHasKeystonesWithACostAndAWayForEachClass()
+        {
+            // P1 (Docs/ClassW0.md, Docs/ProgressionReview.md 8절): 120~140 points for the 49 a character gets, many
+            // keystones that turn a rule over at a price, and a suggested way for every class.
+            Assert.That(Data.Passives.Count, Is.InRange(120, 140));
+            var keystones = Data.Passives.Where(p => p.Keystone).ToList();
+            Assert.That(keystones.Count, Is.GreaterThanOrEqualTo(12));
+            foreach (var keystone in keystones)
+            {
+                Assert.IsTrue(keystone.Notable, keystone.Id + " is drawn big");
+                Assert.IsTrue(keystone.Modifiers.Any(m => m.Value < 0), keystone.Id + " has a cost");
+            }
+            Assert.IsTrue(Data.Passives.Any(p => p.Effects.Count > 0 && p.Keystone), "some keystones bring a gear effect");
+            foreach (var owner in Classes.Shipped.Classes)
+            {
+                var way = Data.Passives.Where(p => p.OnPathOf(new[] { owner })).ToList();
+                Assert.That(way.Count, Is.GreaterThanOrEqualTo(10), owner.Id);
+                Assert.IsTrue(way.Any(p => p.Keystone), owner.Id + "'s way ends at a keystone");
+                // The way hangs together from the start.
+                var reached = new HashSet<PassiveNode> { Data.PassiveStart };
+                bool grew = true;
+                while (grew)
+                {
+                    grew = false;
+                    foreach (var p in way.Where(p => !reached.Contains(p) && p.Links.Any(reached.Contains)).ToList()) grew |= reached.Add(p);
+                }
+                CollectionAssert.IsSubsetOf(way, reached, owner.Id + "'s way is one piece");
+            }
+        }
+
+        [Test]
+        public void AKeystonesEffectCountsLikeGear()
+        {
+            var world = new World(Maps.Room(20), TileMap.Center(10, 10), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
+            var player = world.AddPlayer("a", null);
+            player.Experience = Leveling.TotalFor(50);
+            World.RestorePassives(player, Data, new[] { "str1", "str2", "str3", "str4", "str12", "str13", "str14", "str_k1", "str5", "str6", "str7", "str11", "str15", "str_k2" });
+            player.RefreshStats();
+            Assert.Greater(player.Stats.Effects.LowHealthMore, 0, "광전사의 피: more damage at low health");
         }
 
         [Test]

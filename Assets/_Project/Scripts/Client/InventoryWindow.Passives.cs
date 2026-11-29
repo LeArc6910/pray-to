@@ -278,7 +278,7 @@ namespace Game.Client
             {
                 var p = At(node);
                 var look = node.IsStart ? GrowthArt.NodeLook.Start : Taken(node) ? GrowthArt.NodeLook.Taken : _client.CanAllocate(node) ? GrowthArt.NodeLook.Open : GrowthArt.NodeLook.Locked;
-                int radius = node.IsStart ? 5 + tier : node.Notable ? 6 + 2 * tier : 4 + tier;
+                int radius = node.IsStart ? 5 + tier : node.Keystone ? 8 + 2 * tier : node.Notable ? 6 + 2 * tier : 4 + tier;
                 var color = GrowthArt.KindOf(node);
                 var image = GrowthArt.Node(radius, look, color, node.Notable);
                 float size = image.Width * pt;
@@ -296,6 +296,12 @@ namespace Game.Client
                         UiSkin.Image(new Vector2(p.x - size / 2, p.y - size / 2), GrowthArt.Ring(radius, color.Mix(Rgba.White, 0.5f), radius + 1));
                         GUI.color = previous;
                     }
+                    // The suggested way for the player's classes (passives.csv path, Docs/ClassW0.md P1): a gold ring on
+                    // the points not yet taken. A keystone has a second, wider ring.
+                    if (!Taken(node) && node.OnPathOf(_client.Classes))
+                        UiSkin.Image(new Vector2(p.x - size / 2, p.y - size / 2), GrowthArt.Ring(radius, new Rgba(255, 214, 90, 200), radius + 1));
+                    if (node.Keystone)
+                        UiSkin.Image(new Vector2(p.x - size / 2 - pt * 2, p.y - size / 2 - pt * 2), GrowthArt.Ring(radius + 2, color.Mix(Rgba.White, 0.3f), radius + 3));
                     var glyph = GrowthArt.GlyphOf(node);
                     if (glyph != null && (tier > 0 || node.Notable))
                     {
@@ -428,9 +434,11 @@ namespace Game.Client
             : _client.PassivePoints == 0 ? "특성 포인트가 없다(레벨마다 1)"
             : "이어진 점을 먼저 배운다";
 
-        static string NodeKind(PassiveNode node) => node.IsStart ? "시작점" : $"{GrowthArt.KindName(node)} · {(node.Notable ? "큰 점" : "작은 점")}";
+        string NodeKind(PassiveNode node) => node.IsStart ? "시작점"
+            : $"{GrowthArt.KindName(node)} · {(node.Keystone ? "키스톤" : node.Notable ? "큰 점" : "작은 점")}{(node.OnPathOf(_client.Classes) ? " · 추천 길" : "")}";
 
-        static IEnumerable<string> NodeStats(PassiveNode node) => node.Modifiers.Select(StatText.Describe);
+        // Its stats, then what it does like gear (a keystone's effects, Docs/ClassW0.md P1).
+        static IEnumerable<string> NodeStats(PassiveNode node) => node.Modifiers.Select(StatText.Describe).Concat(node.Effects.Select(e => e.Describe()));
 
         string NodeText(PassiveNode node) => $"{node.Name} ({NodeKind(node)})\n{string.Join("\n", NodeStats(node))}\n{NodeState(node)}";
 

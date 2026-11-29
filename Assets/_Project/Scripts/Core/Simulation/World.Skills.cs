@@ -43,7 +43,8 @@ namespace Game.Core
         {
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || classes == null) return false;
-            if (classes.Count > Math.Max(ClassRules.SlotsAt(player.Level), player.Classes.Count)) return false;
+            // Never past two since the class overhaul (Docs/ClassOverhaul.md), however many an old character had.
+            if (classes.Count > Math.Min(ClassRules.DefaultMaxClasses, Math.Max(ClassRules.SlotsAt(player.Level), player.Classes.Count))) return false;
             bool givesUp = player.Classes.Any(c => !classes.Contains(c));
             if (givesUp)
             {
@@ -74,7 +75,7 @@ namespace Game.Core
             if (player == null || !SkillRules.CanRaise(player, skill)) return false;
             bool learned = !player.Knows(skill);
             player.SkillRanks[skill] = player.RankOf(skill) + 1;
-            if (learned && player.Skills.Count < ClassRules.SkillSlots)
+            if (learned && !skill.IsUltimate && player.Skills.Count < ClassRules.SkillSlots)
             {
                 var natural = ClassRules.AllSkillsFor(player.Classes);
                 var order = player.SkillOrder.Concat(new[] { natural.IndexOf(skill) }).ToList();
@@ -162,7 +163,7 @@ namespace Game.Core
             foreach (var (id, rank) in ranks)
             {
                 var skill = classes?.Skills.FirstOrDefault(s => s.Id == id);
-                if (skill != null && rank > 0) player.SkillRanks[skill] = Math.Min(rank, SkillRules.MaxRank);
+                if (skill != null && rank > 0 && !SkillRules.OtherUltimateKnown(skill, player.Knows)) player.SkillRanks[skill] = Math.Min(rank, skill.MaxRank);
             }
             player.LearnBasics(player.Classes);
             player.ChangeKit(player.Classes, player.SkillOrder);

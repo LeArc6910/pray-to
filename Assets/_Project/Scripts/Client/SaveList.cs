@@ -80,7 +80,7 @@ namespace Game.Client
         // order, how far the guide has come.
         public static IEnumerable<string> CharacterPrefs(string name) => new[]
         {
-            "hotbar." + name, "locks." + name, "skillorder." + name, "skillorder3." + name, "guide." + name, "guidepassed." + name,
+            "hotbar." + name, "locks." + name, "skillorder." + name, "skillorder3." + name, "skillorder4." + name, "guide." + name, "guidepassed." + name,
         };
 
         // Deletes a character with its maps of every world (SaveTransfer.CharacterSaves) and what this device kept for it.

@@ -2,6 +2,18 @@
 
 M4에서 만든 클래스 조합 규칙과 시트 작성법이다. 코드는 `Assets/_Project/Scripts/Core/Simulation/ClassSheet.cs`, `World.Skills.cs`, 데이터는 `Assets/_Project/Data/Classes/`에 있다.
 
+## 클래스 개편 W0a (2026-11-29, `Docs/ClassW0.md`)
+
+`Docs/ClassOverhaul.md`의 틀을 지금 다섯 클래스 위에 올렸다. 아래 절의 "셋", "Lv 10·20"은 그 전 규칙이다.
+
+- **클래스 최대 둘**(`ClassRules.DefaultMaxClasses` 2): 칸은 Lv 1과 **Lv 25**(`SlotLevels`). 패시브는 둘 다 온전히(`PassiveClasses` 2). 호스트는 셋째를 받지 않는다(옛 캐릭터도)
+- **스킬 12칸**(`MaxSkillsPerClass` 12): 일반 스킬 11칸 + 필살기 칸. `skills.csv` 새 열 `slot`(1~11, 비우면 적힌 순서), `ultimate`(yes: 필살기, slot 12, 클래스마다 둘까지, 1~3단계, 둘 중 하나만 배운다, 일반 칸 넷에 들지 않는다), `fork_a`·`fork_b`(5단계 갈림길 능력치. W0에서는 읽고 검사만, 효과는 W1~). 지금 다섯 클래스는 6칸만 쓰고 필살기가 없다
+- **`classes.csv` 새 열**: `role`(tank·damage·control·support. 전사 tank, 폭풍술사 control, 나머지 damage), `mechanic`(고유 장치 이름, W0c), `old`(이 클래스로 옮겨 올 옛 클래스 id, W1에서 채운다. `ClassRules.Migrate`)
+- **옛 저장본**(캐릭터 형식 22, `CharacterSave.ReshapeForOverhaul`): 형식 21 이하는 클래스를 처음 둘만 남기고(`old`로 새 클래스로), 배운 스킬·칸 순서·특성을 비워 스킬 포인트와 특성 포인트를 모두 돌려준다(첫 스킬은 다시 공짜로 1단계, 다른 스킬의 결정은 가방으로). 경고 줄로 "클래스가 바뀌었습니다… [스킬] 창에서 다시 배웁니다"를 알린다. 기기의 칸 순서 키는 `skillorder4`
+- **무기 숨기기**: `weapon_kinds.csv`의 `hidden=yes`(창·망치·석궁·부메랑)는 드랍(`LootGenerator.BasesAt`)과 제작(`Recipe.Hidden`, 제작 목록·호스트 제작)에서 빠진다. 시트와 가진 것은 그대로. 보스 고유(바위망치 등)는 보스 쪽이라 그대로 둔다(사람 확인 거리)
+- **안내 목표**: 셋째 클래스 목표를 뺐고, 둘째 클래스 목표는 비단 어미 다음(Lv 25 무렵)으로 옮겼다
+- **화면**: "클래스 N/2", 클래스 카드 위 역할 띠([전체]·[탱 1]·[딜 3]·[제어 1], 18장 카드 틀)
+
 ## 조합 방식
 
 - **자유 조합**: 클래스 목록에서 아무거나 골라 섞는다. 최대 3개다(`HostConfig.MaxClasses`, 2026-11-03에 2개에서 늘렸다). 안 고르면 기본 공격만 쓴다
@@ -297,6 +309,8 @@ M4에서 만든 클래스 조합 규칙과 시트 작성법이다. 코드는 `As
 - 두 클래스를 고르면 보스가 두 배 넘게 빨리 죽는다. 보스가 너무 쉽게 느껴지면 스킬보다 `bosses.csv`의 체력을 먼저 올린다. 이제는 거의 모두가 클래스를 고를 것이기 때문이다
 
 ## 패시브 트리 (2026-11-03)
+
+**P1 재편(2026-11-29, `Docs/ClassW0.md`)**: 트리를 **130점**(시작점 빼고 129)으로 키웠다. Lv 50의 49점으로는 40%쯤만 찍는다. 갈래 여섯: 왼쪽 힘, 오른쪽 민첩, 위 지능, 아래 소환, 왼쪽 아래 **수호**(방어도·보호막·재생), 오른쪽 아래 **탐험**(채굴·희귀도·이동). 큰 점 40, **키스톤 18**(`kind=keystone`, 규칙을 바꾸는 가장 큰 점, 늘 대가가 있다: 거인·광전사의 피·불굴·유리 대포·바람의 춤·사냥꾼의 눈·업화의 군주·원소 폭주·시간 왜곡·마나 순환·군주의 명령·영원한 계약·철벽·끈질긴 생명·수호자의 맹세·광부의 혼·황금 손·방랑자). 새 열 `effects`(장비 효과 문법 `low_health:50/30/0`, 장비 효과와 함께 더한다)와 `path`(그 점이 추천 길에 있는 클래스 id). 별하늘은 내 클래스의 추천 길에 금빛 고리, 키스톤에 바깥 고리를 그리고, 카드에 "키스톤"·"추천 길"과 효과 글을 보인다. 계단 은혜는 넣지 않았다(사람 결정). 시트는 `python3 DevTools/PassiveTree/build.py Assets/_Project/Data/Classes/passives.csv`가 만든다(손으로 고치면 그 스크립트도 고친다). 옛 점 id(str1·dex5…)는 남겼다. 아래 "갈래" 목록은 P1 전의 네 갈래다
 
 사람이 고른 작업 1번이다. 레벨이 오를 때마다 직접 고르는 성장이 생긴다(Craft to Exile 2의 탤런트 트리). 코드는 `Scripts/Core/Simulation/World.Passives.cs`, 데이터는 `Assets/_Project/Data/Classes/passives.csv`에 있다.
 

@@ -39,8 +39,16 @@ namespace Game.Core
             string description,
             int count = 1,
             int mana = 0,
-            int level = 1)
+            int level = 1,
+            int slot = 0,
+            bool ultimate = false,
+            IReadOnlyList<Modifier> forkA = null,
+            IReadOnlyList<Modifier> forkB = null)
         {
+            Slot = slot;
+            IsUltimate = ultimate;
+            ForkA = forkA ?? Array.Empty<Modifier>();
+            ForkB = forkB ?? Array.Empty<Modifier>();
             Mana = mana;
             Level = Math.Max(1, level);
             Id = id;
@@ -91,17 +99,43 @@ namespace Game.Core
         // Tags a buff adds to all of the player's attacks and skills.
         public SkillTag Grants { get; }
         public string Description { get; }
+        // Its place among the class's twelve (skills.csv slot, 1 to ClassRules.MaxSkillsPerClass; Docs/ClassW0.md). The
+        // two ultimates share the last.
+        public int Slot { get; internal set; }
+        // One of the class's two ultimates (skills.csv ultimate): only one of them is learned, it has its own slot
+        // and goes up to SkillRules.UltimateRanks (Docs/ClassOverhaul.md, 필살기).
+        public bool IsUltimate { get; }
+        // The two ways rank 5 may branch (skills.csv fork_a, fork_b; Docs/ProgressionReview.md P2). Read and checked
+        // since W0; what picking one does comes with each class's skills (W1 on).
+        public IReadOnlyList<Modifier> ForkA { get; }
+        public IReadOnlyList<Modifier> ForkB { get; }
+        public bool HasFork => ForkA.Count > 0 && ForkB.Count > 0;
+        // The highest rank points can raise it to.
+        public int MaxRank => IsUltimate ? SkillRules.UltimateRanks : SkillRules.MaxRank;
 
         public int CooldownTicks => World.Ticks(Cooldown);
         public int DurationTicks => World.Ticks(Duration);
+    }
+
+    // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
+    public enum ClassRole : byte
+    {
+        Tank,
+        Damage,
+        Control,
+        Support,
     }
 
     public sealed class ClassDefinition
     {
         readonly List<SkillDefinition> _skills = new List<SkillDefinition>();
 
-        internal ClassDefinition(string id, string name, string description, IReadOnlyList<Modifier> passive, SkillTag weapon = SkillTag.None)
+        internal ClassDefinition(string id, string name, string description, IReadOnlyList<Modifier> passive, SkillTag weapon = SkillTag.None,
+            ClassRole role = ClassRole.Damage, string mechanic = "", IReadOnlyList<string> old = null)
         {
+            Role = role;
+            Mechanic = mechanic ?? "";
+            Old = old ?? Array.Empty<string>();
             Weapon = weapon;
             Id = id;
             Name = name;
@@ -117,8 +151,17 @@ namespace Game.Core
         // The branch of weapon its skills draw on (classes.csv weapon: melee, ranged or magic; Docs/Weapons.md), or None
         // for the weapon in hand.
         public SkillTag Weapon { get; }
+        // What it does in a party (classes.csv role): what the class cards are sorted by.
+        public ClassRole Role { get; }
+        // The name of its own rule (classes.csv mechanic, Docs/ClassOverhaul.md 고유 장치), empty for none yet.
+        public string Mechanic { get; }
+        // Ids of classes from before the overhaul that a saved character's class turns into this one
+        // (classes.csv old, Docs/ClassOverhaul.md 5절). Empty until the new classes come (W1).
+        public IReadOnlyList<string> Old { get; }
         // In the order they take skill slots.
         public IReadOnlyList<SkillDefinition> Skills => _skills;
+        // Its ultimates (none, one or two).
+        public IEnumerable<SkillDefinition> Ultimates => _skills.Where(s => s.IsUltimate);
 
         internal void Add(SkillDefinition skill) => _skills.Add(skill);
     }
@@ -129,8 +172,12 @@ namespace Game.Core
     {
         readonly List<PassiveNode> _links = new List<PassiveNode>();
 
-        internal PassiveNode(string id, string name, int x, int y, IReadOnlyList<Modifier> modifiers, bool notable, bool start)
+        internal PassiveNode(string id, string name, int x, int y, IReadOnlyList<Modifier> modifiers, bool notable, bool start,
+            bool keystone = false, IReadOnlyList<GearEffect> effects = null, IReadOnlyList<string> path = null)
         {
+            Keystone = keystone;
+            Effects = effects ?? Array.Empty<GearEffect>();
+            Path = path ?? Array.Empty<string>();
             Id = id;
             Name = name;
             X = x;
@@ -150,6 +197,14 @@ namespace Game.Core
         public bool Notable { get; }
         // Where everyone begins: always taken, worth nothing, costs nothing.
         public bool IsStart { get; }
+        // A point that turns a rule over (passives.csv kind keystone, Docs/ClassW0.md P1): drawn biggest, and it has
+        // a cost beside what it gives.
+        public bool Keystone { get; }
+        // What it does besides its stats, written as gear effects are (passives.csv effects, GearEffects).
+        public IReadOnlyList<GearEffect> Effects { get; }
+        // The classes whose suggested way through the tree it is on (passives.csv path, class ids).
+        public IReadOnlyList<string> Path { get; }
+        public bool OnPathOf(IEnumerable<ClassDefinition> classes) => classes != null && classes.Any(c => Path.Contains(c.Id));
         public IReadOnlyList<PassiveNode> Links => _links;
 
         internal void Link(PassiveNode other)
@@ -195,6 +250,8 @@ namespace Game.Core
     public static class SkillRules
     {
         public const int MaxRank = 5;
+        // An ultimate's top rank (Docs/ClassOverhaul.md 1절).
+        public const int UltimateRanks = 3;
         // Learned ranks and added ones together.
         public const int MaxPower = MaxRank + 3;
         const float DamagePerRank = 0.15f;
@@ -223,10 +280,14 @@ namespace Game.Core
         // Whether a player could put a point in the skill now: one of their classes', their level high enough, a point
         // to spend, and not yet at the top rank.
         public static bool CanRaise(Player player, SkillDefinition skill) =>
-            CanRaise(skill, player.Classes, player.Level, player.SkillPoints, player.RankOf(skill));
+            CanRaise(skill, player.Classes, player.Level, player.SkillPoints, player.RankOf(skill)) && !OtherUltimateKnown(skill, player.Knows);
+
+        // Only one of a class's two ultimates is learned (Docs/ClassOverhaul.md 1절): the other is shut while one is.
+        public static bool OtherUltimateKnown(SkillDefinition skill, Func<SkillDefinition, bool> knows) =>
+            skill != null && skill.IsUltimate && skill.Class.Ultimates.Any(u => u != skill && knows(u));
 
         public static bool CanRaise(SkillDefinition skill, IEnumerable<ClassDefinition> classes, int level, int points, int rank) =>
-            skill != null && classes.Contains(skill.Class) && level >= skill.Level && points > 0 && rank < MaxRank;
+            skill != null && classes.Contains(skill.Class) && level >= skill.Level && points > 0 && rank < skill.MaxRank;
 
         // The skill points a character of the level has, one a level past the first, less those spent (a class's
         // first skill's first rank costs none).
@@ -235,22 +296,23 @@ namespace Game.Core
 
     public static class ClassRules
     {
-        // How many classes a player may mix unless the host says otherwise (HostConfig.MaxClasses).
-        public const int DefaultMaxClasses = 3;
+        // How many classes a player may mix unless the host says otherwise (HostConfig.MaxClasses). Two since the
+        // class overhaul (Docs/ClassOverhaul.md, 2026-11-29; three before).
+        public const int DefaultMaxClasses = 2;
         public const int SkillSlots = 4;
-        // Each class brings up to this many skills; the player learns them with skill points and picks which
-        // SkillSlots of the learned ones go in the slots.
-        public const int MaxSkillsPerClass = 6;
-        // Up to this many classes each passive counts in full; past it, each counts this share. Three since
-        // 2026-11-09: with three counting as two (2/3 each) the third class, a reward at level 20, took a third off
-        // the passives a player had and left them weaker. Now it adds its own.
-        public const int PassiveClasses = 3;
+        // Each class brings up to this many skills (eleven and the ultimate's slot, Docs/ClassOverhaul.md); the player
+        // learns them with skill points and picks which SkillSlots of the learned ones go in the slots.
+        public const int MaxSkillsPerClass = 12;
+        // A class's ultimates, one of which is learned.
+        public const int MaxUltimates = 2;
+        // Up to this many classes each passive counts in full; past it, each counts this share.
+        public const int PassiveClasses = 2;
 
         public static float PassiveShare(int classes) => classes > PassiveClasses ? (float)PassiveClasses / classes : 1;
 
-        // The level each class slot opens at (2026-11-09, the owner's call): a new character has no class and picks one
-        // in the game, a second at level 10 and a third at 20 (about the antlion and the tide serpent). Docs/Classes.md.
-        public static readonly int[] SlotLevels = { 1, 10, 20 };
+        // The level each class slot opens at: a new character has no class and picks one in the game, and a second at
+        // level 25 (the owner's call in the class overhaul, 2026-11-29; 10 and a third at 20 before). Docs/Classes.md.
+        public static readonly int[] SlotLevels = { 1, 25 };
 
         // How many classes a character of the level may have.
         public static int SlotsAt(int level, int max = DefaultMaxClasses) => Math.Min(max, SlotLevels.Count(l => level >= l));
@@ -272,7 +334,7 @@ namespace Game.Core
             if (data == null || ids == null) return chosen;
             foreach (string id in ids)
             {
-                var found = data.Classes.FirstOrDefault(c => c.Id == id);
+                var found = Migrate(data, id);
                 if (found == null || chosen.Contains(found)) continue;
                 if (chosen.Count >= max) break;
                 chosen.Add(found);
@@ -282,7 +344,13 @@ namespace Game.Core
 
         // Every skill the chosen classes have, each class's in sheet order, the classes in the order chosen: what the
         // slots are filled from.
-        public static List<SkillDefinition> AllSkillsFor(IEnumerable<ClassDefinition> classes) => classes.SelectMany(c => c.Skills).ToList();
+        // Ultimates are left out: they have a slot of their own.
+        public static List<SkillDefinition> AllSkillsFor(IEnumerable<ClassDefinition> classes) => classes.SelectMany(c => c.Skills.Where(s => !s.IsUltimate)).ToList();
+
+        // The class from the sheet a saved class id stands for now: the same id, or the class whose old column
+        // names it (Docs/ClassOverhaul.md 5절); null when neither is there.
+        public static ClassDefinition Migrate(ClassData data, string id) =>
+            data?.Classes.FirstOrDefault(c => c.Id == id) ?? data?.Classes.FirstOrDefault(c => c.Old.Contains(id));
 
         // The skills in the slots unless the player picks: the known ones (all of them when known is null, as for
         // another player's view), each class's first skills, an equal share of the slots each (two each for two
@@ -293,7 +361,7 @@ namespace Game.Core
             if (list.Count == 0) return new List<SkillDefinition>();
             known ??= _ => true;
             int share = Math.Max(1, SkillSlots / list.Count);
-            var skills = list.SelectMany(c => c.Skills.Where(known).Take(share)).Take(SkillSlots).ToList();
+            var skills = list.SelectMany(c => c.Skills.Where(s => !s.IsUltimate && known(s)).Take(share)).Take(SkillSlots).ToList();
             skills.AddRange(AllSkillsFor(list).Where(s => known(s) && !skills.Contains(s)).Take(SkillSlots - skills.Count));
             return skills;
         }
@@ -364,11 +432,15 @@ namespace Game.Core
                     if (!SheetValues.IsValidId(id)) throw new FormatException($"id '{id}'에는 영문, 숫자, _, -만 쓸 수 있습니다.");
                     if (nodes.Any(n => n.Id == id)) throw new FormatException($"id '{id}'가 이미 있습니다.");
                     string kind = row["kind"];
-                    if (kind != "" && kind != "start" && kind != "notable") throw new FormatException($"kind '{kind}'는 start, notable이나 빈칸입니다.");
+                    if (kind != "" && kind != "start" && kind != "notable" && kind != "keystone")
+                        throw new FormatException($"kind '{kind}'는 start, notable, keystone이나 빈칸입니다.");
                     int x = SheetValues.ParseSigned(row["x"], "x");
                     int y = SheetValues.ParseSigned(row["y"], "y");
                     if (nodes.Any(n => n.X == x && n.Y == y)) throw new FormatException($"({x}, {y})에 이미 다른 점이 있습니다.");
-                    var node = new PassiveNode(id, Required(row, "name"), x, y, FixedModifiers(row["stats"]), kind == "notable", kind == "start");
+                    var path = row["path"].Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+                    var node = new PassiveNode(id, Required(row, "name"), x, y, FixedModifiers(row["stats"]), kind == "notable" || kind == "keystone", kind == "start",
+                        kind == "keystone", GearEffect.ParseList(row["effects"]), path);
+                    if (node.Keystone && node.Modifiers.Count + node.Effects.Count == 0) throw new FormatException("keystone은 stats나 effects가 있어야 합니다.");
                     nodes.Add(node);
                     links.Add((node, row["links"], row.Line));
                 });
@@ -420,7 +492,11 @@ namespace Game.Core
                     var weapon = row["weapon"].Length == 0 ? SkillTag.None : SheetValues.ParseEnum<SkillTag>(row["weapon"], "weapon");
                     if (weapon != SkillTag.None && weapon != SkillTag.Melee && weapon != SkillTag.Ranged && weapon != SkillTag.Magic)
                         throw new FormatException("weapon은 melee, ranged, magic 가운데 하나이거나 비웁니다.");
-                    classes.Add(new ClassDefinition(id, Required(row, "name"), row["description"], FixedModifiers(row["passive"]), weapon));
+                    var role = row["role"].Length == 0 ? ClassRole.Damage : SheetValues.ParseEnum<ClassRole>(row["role"], "role");
+                    string mechanic = row["mechanic"];
+                    if (mechanic.Length > 0 && !SheetValues.IsValidId(mechanic)) throw new FormatException($"mechanic '{mechanic}'에는 영문, 숫자, _, -만 쓸 수 있습니다.");
+                    var old = row["old"].Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+                    classes.Add(new ClassDefinition(id, Required(row, "name"), row["description"], FixedModifiers(row["passive"]), weapon, role, mechanic, old));
                 });
             }
             return classes;
@@ -447,9 +523,21 @@ namespace Game.Core
                     if (skills.Any(s => s.Id == id)) throw new FormatException($"id '{id}'가 이미 있습니다.");
                     var owner = classes.FirstOrDefault(c => c.Id == row["class"])
                         ?? throw new FormatException($"클래스 '{row["class"]}'가 {ClassesFile}에 없습니다.");
-                    if (owner.Skills.Count >= ClassRules.MaxSkillsPerClass)
+                    if (owner.Skills.Count(s => !s.IsUltimate) >= ClassRules.MaxSkillsPerClass - 1 && !IsYes(row["ultimate"]))
                         throw new FormatException(
-                            $"'{owner.Id}'의 스킬이 {ClassRules.MaxSkillsPerClass}개를 넘습니다.");
+                            $"'{owner.Id}'의 일반 스킬이 {ClassRules.MaxSkillsPerClass - 1}개를 넘습니다(마지막 칸은 필살기).");
+                    bool ultimate = IsYes(row["ultimate"]);
+                    if (ultimate && owner.Ultimates.Count() >= ClassRules.MaxUltimates)
+                        throw new FormatException($"'{owner.Id}'의 필살기가 {ClassRules.MaxUltimates}개를 넘습니다.");
+                    int slot = row["slot"].Length > 0 ? Whole(row, "slot") : ultimate ? ClassRules.MaxSkillsPerClass : owner.Skills.Count(s => !s.IsUltimate) + 1;
+                    if (ultimate && slot != ClassRules.MaxSkillsPerClass) throw new FormatException($"필살기의 slot은 {ClassRules.MaxSkillsPerClass}입니다.");
+                    if (!ultimate && (slot < 1 || slot >= ClassRules.MaxSkillsPerClass))
+                        throw new FormatException($"slot은 1에서 {ClassRules.MaxSkillsPerClass - 1} 사이입니다(필살기만 {ClassRules.MaxSkillsPerClass}).");
+                    if (!ultimate && owner.Skills.Any(s => s.Slot == slot)) throw new FormatException($"'{owner.Id}'의 slot {slot}이 이미 있습니다.");
+                    var forkA = FixedModifiers(row["fork_a"]);
+                    var forkB = FixedModifiers(row["fork_b"]);
+                    if ((forkA.Count > 0) != (forkB.Count > 0)) throw new FormatException("fork_a와 fork_b는 둘 다 적거나 둘 다 비웁니다.");
+                    if (ultimate && forkA.Count > 0) throw new FormatException("필살기에는 갈림길이 없습니다.");
 
                     var skill = new SkillDefinition(
                         id,
@@ -468,7 +556,11 @@ namespace Game.Core
                         row["description"],
                         row["count"].Length == 0 ? 1 : Whole(row, "count"),
                         Whole(row, "mana"),
-                        row["level"].Length > 0 ? Whole(row, "level") : 1);
+                        row["level"].Length > 0 ? Whole(row, "level") : 1,
+                        slot,
+                        ultimate,
+                        forkA,
+                        forkB);
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -520,6 +612,7 @@ namespace Game.Core
                     break;
             }
             if (skill.IsBasic && skill.Level > 1) throw new FormatException("클래스의 첫 스킬(기본 스킬)은 level이 1이어야 합니다.");
+            if (skill.IsUltimate && skill.Class.Skills.Count == 0) throw new FormatException("클래스의 첫 스킬은 필살기일 수 없습니다.");
         }
 
         // Classes and skills always give the same amount, so their modifiers are written without a range.
@@ -535,6 +628,8 @@ namespace Game.Core
                 .Select(part => part.Trim())
                 .Where(part => part.Length > 0)
                 .Aggregate(SkillTag.None, (tags, part) => tags | SheetValues.ParseEnum<SkillTag>(part, "태그"));
+
+        static bool IsYes(string cell) => cell == "yes" || cell == "1";
 
         static float Number(CsvRow row, string column) => row[column].Length == 0 ? 0 : SheetValues.ParseDecimal(row[column], column);
 

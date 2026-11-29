@@ -394,7 +394,7 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "fire_mage" }, alice.Classes.Select(c => c.Id));
             CollectionAssert.IsEmpty(bob.Classes, "none asked, none given");
             var host = session.Host.World.FindPlayer(alice.PlayerId);
-            host.Experience = Leveling.TotalFor(10);
+            host.Experience = Leveling.TotalFor(25);
             session.Send(1, alice.ClassCommand(new[] { Classes.Shipped.Find("fire_mage"), Classes.Shipped.Find("warrior") }, null));
             session.Tick(4);
             CollectionAssert.AreEqual(new[] { "fire_mage", "warrior" }, alice.Classes.Select(c => c.Id));
@@ -743,7 +743,7 @@ namespace Game.Core.Tests
             Assert.AreEqual("warrior", alice.Classes.Single().Id, "giving the warrior up away from a workbench changes nothing");
             Assert.Greater(alice.KitVersion, kits, "but the host answers");
 
-            player.Experience = Leveling.TotalFor(10);
+            player.Experience = Leveling.TotalFor(25);
             world.Map[TileMap.Cell(player.Position.X) + 1, TileMap.Cell(player.Position.Y)] = TileType.Workbench;
             player.Inventory.AddMaterial(Gear.Data.FindMaterial(World.Coin), ClassRules.ChangeCoins(player.Level));
             var both = new[] { Classes.Shipped.Find("fire_mage"), Classes.Shipped.Find("warrior") };

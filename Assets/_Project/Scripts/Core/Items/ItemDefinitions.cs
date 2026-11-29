@@ -103,6 +103,8 @@ namespace Game.Core
             get => Slot != ItemSlot.Weapon ? null : _kind ?? WeaponKind.DefaultFor(this);
             internal set => _kind = value;
         }
+        // A weapon of a kind no class uses now (WeaponKind.Hidden): it does not drop, is not made and is not sold.
+        public bool IsHidden => Kind?.Hidden == true;
         // The boss that drops this as a legendary, or empty for an ordinary base; and the chance (%) each fighter
         // gets one when it falls.
         public string Legendary { get; }
@@ -375,6 +377,8 @@ namespace Game.Core
 
         public string Id { get; }
         public ItemBase Item { get; }
+        // Makes a weapon of a hidden kind (ItemBase.IsHidden): left out of the crafting lists and refused.
+        public bool Hidden => Item?.IsHidden == true;
         public ConsumableDefinition Consumable { get; }
         public MaterialDefinition Material { get; }
         public int Count { get; }

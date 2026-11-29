@@ -268,7 +268,7 @@ namespace Game.Core
         public static readonly IReadOnlyCollection<string> AddedAfterCounts = new[]
         {
             "life_mining", "merchant", "passive", "anvil", "assembler", "power_pole", "keg", "coop", "crab_pot", "friend", "rift_altar", "rift",
-            "free_power", "arc_furnace", "skill", "rank3", "serpent", "antlion", "level3", "class", "second_class", "third_class", "mad_general",
+            "free_power", "arc_furnace", "skill", "rank3", "serpent", "antlion", "level3", "class", "second_class", "mad_general",
             // A full band of armor before the first boss (2026-11-25, Docs/Difficulty.md).
             "copper_armor_set",
             // The things to find (묶음 4c).

@@ -12,6 +12,13 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-29 23:30 클래스 개편 W0a(틀)와 특성 트리 P1
+
+- **바뀐 것**: `Docs/ClassW0.md`(W0a~W0d·P1 구현 계획)를 쓰고 W0a와 P1을 했다. 클래스 최대 둘·둘째 칸 Lv 25, 스킬 시트 12칸 틀(`slot`·`ultimate`·`fork_a`·`fork_b` 열, 필살기 둘 중 하나·1~3단계·일반 칸에 안 듦), `classes.csv`의 `role`·`mechanic`·`old` 열과 `ClassRules.Migrate`, 캐릭터 저장 형식 22(옛 저장본은 클래스 둘만, 스킬·특성 포인트 모두 돌려줌, 결정은 가방으로, 경고 줄), 칸 순서 키 `skillorder4`, `weapon_kinds.csv` `hidden`(창·망치·석궁·부메랑을 드랍·제작에서 뺌), 안내 목표(셋째 빼고 둘째는 비단 어미 뒤), [스킬] 창 클래스 카드 위 역할 띠. P1: 특성 트리 130점·갈래 여섯(수호·탐험 더함)·키스톤 18(대가 있음)·`effects`(장비 효과 문법)·`path`(클래스마다 추천 길), 별하늘의 금빛 고리·키스톤 고리·카드 글. 생성기 `DevTools/PassiveTree/build.py`
+- **요청 대조**: W0a 코드 ○ · 저장 ○(형식 22) · 안내 목표 ○ · Playtest 장면: 새 장면 없음(기존 `classes`·`xp` 명령으로 됨) · `sweep.js`: `first`(역할 띠, 둘째 클래스 Lv 25·"클래스 2/2"), `growth`(별 수) ○ · 문서 ○(`Docs/Classes.md`, `Docs/Guide.md`, `Docs/Commands.md`). P1 ○. W0b(필살기 칸·대기·무적·연출)·W0c(고유 장치)·W0d(생활 클래스)는 **아직**(`Docs/ClassW0.md` 진행, `Docs/NextTasks.md`). 지금 다섯 클래스는 그대로 돈다(시험 1394 통과). 균형: 물살 뱀(Lv 20)을 클래스 하나로 맞게 되어 전사·궁수 하나는 봇이 못 잡는 판이 많다(둘이어도 어렵다, `Docs/ClassW0.md` 재 본 것) — 사람이 해 보고 정할 것. 보스 고유 무기의 숨긴 종류는 그대로 떨어진다(보스 쪽, 사람 확인). 웹 점검은 배포 뒤 `--only first,growth`로 아직
+- **로컬에서 할 일**: 명령 한 줄(새 시험 파일 `ClassOverhaulTests.cs`의 `.meta`가 생긴다)
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 22:20 필살기 개선 B: 안내 글 다섯
 
 - **바뀐 것**: `Docs/Screenshots/finisher-gif/finishers-guide.json`의 연화 삼섬·오의 천섬·망령의 행렬·번개 낙인·심판의 일격 `attack`·`counter`를 새 동작으로 고치고 `"improved": true`를 붙였다

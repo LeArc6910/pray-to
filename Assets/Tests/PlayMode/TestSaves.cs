@@ -18,7 +18,7 @@ namespace Game.Client.Tests
             foreach (string key in SaveStore.List().Where(k => k.EndsWith(":" + name, StringComparison.Ordinal)))
                 SaveStore.Delete(key);
             Prefs.Delete("hotbar." + name);
-            Prefs.Delete("skillorder3." + name);
+            Prefs.Delete("skillorder4." + name);
         }
 
         // Waits until the game started is playing, at most timeout seconds (since 2026-11-25 the world is made over

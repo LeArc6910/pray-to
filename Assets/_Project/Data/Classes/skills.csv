@@ -1,5 +1,5 @@
-id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level
-# 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. 열은 Docs/Classes.md
+id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b
+# 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. slot은 1~11(비우면 적힌 순서), ultimate=yes는 필살기(slot 12, 둘 중 하나만 배운다, 1~3단계). fork_a·fork_b는 5단계 갈림길(능력치). 열은 Docs/Classes.md
 whirlwind,회전베기,warrior,nova,melee,150,4,10,1.8,,,,,,,둘레의 적을 모두 벤다,1
 war_cry,전투 함성,warrior,buff,,,15,15,,,,6,,Melee:Damage+30%;AttackSpeed+15%,,잠시 근접 피해와 공격 속도가 오른다,3
 charge,돌진,warrior,dash,melee,120,7,15,0.9,,4.5,,,,,바라보는 쪽으로 달려들며 길의 적을 친다,5

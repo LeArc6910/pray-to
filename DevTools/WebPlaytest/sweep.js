@@ -5427,6 +5427,14 @@ async function firstRun(browser, profile, hourLong) {
   await bagTab(game, '스킬');
   await game.wait(500);
   await game.shot('class-pick', '클래스 고르기 목록(고르기 전)');
+  // The role band over the cards (the class overhaul, Docs/ClassW0.md W0a): [전체] and one a role the cards have.
+  check(await game.press('탱 1'), '클래스 카드 위에 역할 띠([전체]·[탱 1]·[딜 3]·[제어 1])가 있다');
+  await game.wait(400);
+  const tanks = (await game.find('고르기')).length;
+  check(tanks === 1, `[탱 1]을 누르면 탱 카드(전사) 하나만 남는다 (${tanks})`);
+  await game.shot('class-roles', '역할 띠로 거른 클래스 카드(탱)');
+  await game.press('전체');
+  await game.wait(400);
   // Its six skills before picking (2026-11-09).
   check(await game.press('미리보기', /^전사:/), '클래스마다 [미리보기]가 있다');
   await game.wait(500);
@@ -5578,16 +5586,16 @@ async function firstRun(browser, profile, hourLong) {
   await passed(at('copper_gear'), '구리 장비 하나 만들기');
   await game.shot('first-gear', '처음 10분 끝');
   if (!hourLong) {
-    // A second class at level 10 (2026-11-09): the slot opens, the banner says so, and the skills page offers the
-    // other classes again, free.
-    await game.send('xp 1200');
+    // A second class at level 25 (the class overhaul, Docs/ClassW0.md; 10 before): the slot opens, the banner says so,
+    // and the skills page offers the other classes again, free. Two is the most.
+    await game.send('xp 8100');
     const up = await game.until(t => /클래스를 하나 더 고를 수 있다/.test(t), 5000, game.allText);
-    check(!!up, '레벨 10이 되면 "클래스를 하나 더 고를 수 있다" 알림');
+    check(!!up, '레벨 25가 되면 "클래스를 하나 더 고를 수 있다" 알림');
     await bagTab(game, '스킬');
-    check(await game.press('고르기', /^화염 마법사:/), '레벨 10에는 [스킬] 탭에 다시 [고르기]가 있다');
+    check(await game.press('고르기', /^화염 마법사:/), '레벨 25에는 [스킬] 탭에 다시 [고르기]가 있다');
     const two = await game.until(i => i.classes === 'warrior,fire_mage', 4000, game.inventory);
     check(!!two, `둘째 클래스를 금화 없이 고른다 (${(await game.inventory()).classes})`);
-    check(/레벨 20에 하나 더 고를 수 있다/.test(await game.allText()), '고른 뒤에는 "레벨 20에 하나 더 고를 수 있다"');
+    check(/클래스 2\/2/.test(await game.allText()) && (await game.find('고르기')).length === 0, '고른 뒤에는 "클래스 2/2"이고 [고르기]가 없다(둘까지)');
     await game.shot('second-class', '둘째 클래스를 고른 [스킬] 탭');
     await closeBag(game);
   }
@@ -8085,6 +8093,9 @@ async function growth(browser) {
     check(await openScreen(game, '특성'), '[특성] 화면이 열린다');
     await game.wait(400);
     await shot('tree', '별하늘 특성 트리: 배울 수 있는 점이 숨쉬고, 서랍이 열려 있다');
+    // P1 (Docs/ClassW0.md): six branches from the start, 130 points; the stars in view are real buttons.
+    const stars = (await game.buttons()).filter(b => b.row === '특성 트리');
+    check(stars.length >= 20, `하늘에 별이 많다(트리 130점 가운데 보이는 것 ${stars.length})`);
     await fits('[특성]');
     s = await game.state();
     check(s.growth.sky[2] > 200 && s.growth.sky[3] > 150, `하늘이 넓다 (${s.growth.sky.map(Math.round).join(',')})`);

@@ -850,8 +850,8 @@ namespace Game.Client
             }
             GUILayout.Space(6);
             if (_classes != null && _classes.Success)
-                PageNote(string.Format(Strings.T("menu.classes_new", "클래스는 게임 안에서 고른다: [스킬] 화면(PC는 K·휴대폰은 [메뉴]의 [스킬])에서 처음에 하나, 레벨 {0}에 둘째, {1}에 셋째. 고르기 전에는 기본 공격만 쓴다."),
-                    ClassRules.SlotLevels[1], ClassRules.SlotLevels[2]));
+                PageNote(string.Format(Strings.T("menu.classes_new", "클래스는 게임 안에서 고른다: [스킬] 화면(PC는 K·휴대폰은 [메뉴]의 [스킬])에서 처음에 하나, 레벨 {0}에 둘째. 고르기 전에는 기본 공격만 쓴다."),
+                    ClassRules.SlotLevels[1]));
         }
 
         // The hero big in its well, turning round as it walks.

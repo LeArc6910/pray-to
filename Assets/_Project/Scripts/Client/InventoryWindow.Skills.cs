@@ -282,8 +282,8 @@ namespace Game.Client
                 DrawSwapChoices();
                 return;
             }
-            // Classes are picked here (2026-11-09, Docs/Classes.md 클래스 고르기): none at first, a slot open at level 1,
-            // a second at 10 and a third at 20; a pick into an open slot is free, anywhere.
+            // Classes are picked here (2026-11-09, Docs/Classes.md 클래스 고르기): none at first, a slot open at level 1
+            // and a second at 25 (the class overhaul); a pick into an open slot is free, anywhere.
             int classSlots = ClassRules.SlotsAt(_client.Level);
             int nextSlot = ClassRules.NextSlotLevel(_client.Level);
             if (_client.Classes.Count < classSlots) DrawClassCards(classSlots);
@@ -345,7 +345,7 @@ namespace Game.Client
             int power = _client.PowerOf(skill);
             bool open = _client.Level >= skill.Level;
             var held = _client.GemsIn(skill);
-            string state = rank > 0 ? $"{RankText(skill)}/{SkillRules.MaxRank}" : open ? "배우지 않음" : $"Lv {skill.Level}부터";
+            string state = rank > 0 ? $"{RankText(skill)}/{skill.MaxRank}" : open ? "배우지 않음" : $"Lv {skill.Level}부터";
             if (held.Count > 0) state += $" · 결정 {held.Count}/{SkillSupports.SlotsFor(rank)}";
             Ui.Row($"{skill.Name} · {state}");
             if (!side) Hover(r, SkillTooltip(skill));
@@ -395,7 +395,7 @@ namespace Game.Client
             {
                 Write(new Rect(r.x + 8, r.y + 5, r.width - 14, 16), skill.Name, nameColor);
                 float textX = icon.xMax + 6;
-                Pips(new Vector2(textX, icon.y + 4), rank, Math.Max(0, power - rank), SkillRules.MaxRank);
+                Pips(new Vector2(textX, icon.y + 4), rank, Math.Max(0, power - rank), skill.MaxRank);
                 Write(new Rect(textX, icon.y + 14, r.xMax - textX - 4, 14), stateShown, stateColor);
                 if (rank > 0)
                     Write(new Rect(textX, icon.y + 28, r.xMax - textX - 4, 14), $"결정 {held.Count}/{SkillSupports.SlotsFor(rank)}", UiSkin.Muted);
@@ -405,11 +405,11 @@ namespace Game.Client
                 float textX = icon.xMax + 8;
                 var text = Rect.MinMaxRect(textX, r.y + 4, learn.x - 6, r.yMax - 4);
                 Write(new Rect(text.x, text.y, text.width, 16), skill.Name, nameColor);
-                Pips(new Vector2(text.x, text.y + 21), rank, Math.Max(0, power - rank), SkillRules.MaxRank);
+                Pips(new Vector2(text.x, text.y + 21), rank, Math.Max(0, power - rank), skill.MaxRank);
                 Write(new Rect(text.x + 5 * 8 + 6, text.y + 16, text.width - 46, 16), stateShown + (held.Count > 0 ? $" · 결정 {held.Count}" : ""), stateColor);
             }
             GUI.enabled = _client.CanRaise(skill);
-            string label = rank >= SkillRules.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기";
+            string label = rank >= skill.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기";
             if (Ui.Button(learn, label, rank == 0 && GUI.enabled ? Ui.Look.Primary : Ui.Look.Normal))
             {
                 _skillPicked = skill;
@@ -490,7 +490,7 @@ namespace Game.Client
             var icon = new Rect(pane.x + 10, top + 2, 56, 56);
             if (Event.current.type == EventType.Repaint)
             {
-                UiSkin.SlotFrame(icon, tag, glow: rank >= SkillRules.MaxRank);
+                UiSkin.SlotFrame(icon, tag, glow: rank >= skill.MaxRank);
                 var previous = GUI.color;
                 if (rank == 0) GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * 0.7f);
                 Picture(icon, Sprites.Icon(skill), 3);
@@ -500,7 +500,7 @@ namespace Game.Client
             Write(new Rect(x, top, pane.xMax - x - 8, 18), skill.Name, new Color(1f, 0.85f, 0.45f));
             string tags = skill.Tags == SkillTag.None ? "" : " · " + StatText.TagNames(skill.Tags);
             Write(new Rect(x, top + 18, pane.xMax - x - 8, 16), skill.Class.Name + tags, tag);
-            Pips(new Vector2(x, top + 40), rank, Math.Max(0, power - rank), SkillRules.MaxRank, 8);
+            Pips(new Vector2(x, top + 40), rank, Math.Max(0, power - rank), skill.MaxRank, 8);
             Write(new Rect(x + 5 * 10 + 6, top + 36, pane.xMax - x - 62, 16),
                 rank > 0 ? RankText(skill) : _client.Level >= skill.Level ? "배우지 않음" : $"Lv {skill.Level}부터", rank > 0 ? Good : UiSkin.Muted);
             var body = Rect.MinMaxRect(pane.x + 4, icon.yMax + 8, pane.xMax - 2, pane.yMax - 4);
@@ -525,7 +525,7 @@ namespace Game.Client
             float learnWidth = Mathf.Min(120, (buttons.width - 6) / 2);
             Ui.Row("고른 스킬");
             GUI.enabled = _client.CanRaise(skill);
-            if (Ui.Button(new Rect(buttons.x, buttons.y, learnWidth, buttons.height), rank >= SkillRules.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기", Ui.Look.Primary))
+            if (Ui.Button(new Rect(buttons.x, buttons.y, learnWidth, buttons.height), rank >= skill.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기", Ui.Look.Primary))
                 Send(_client.LearnSkillCommand(skill), Sound.Click);
             bool inSlot = _client.Skills.Contains(skill);
             GUI.enabled = rank > 0 && (!inSlot || _client.Skills.Count > 1);
@@ -539,7 +539,7 @@ namespace Game.Client
             GUILayout.Space(6);
             // This rank and the next side by side (4-3: 숫자 설명, 다음 단계 비교), a part a line: what changes in green.
             var now = SkillText.Numbers(skill, power, _client.Stats, supports).Split(new[] { " · " }, StringSplitOptions.None);
-            bool raising = rank > 0 && rank < SkillRules.MaxRank;
+            bool raising = rank > 0 && rank < skill.MaxRank;
             var next = raising ? SkillText.Numbers(skill, power + 1, _client.Stats, supports).Split(new[] { " · " }, StringSplitOptions.None) : null;
             bool paired = next != null && next.Length == now.Length;
             float half = Mathf.Floor((_textWidth - 8) / 2);
@@ -629,15 +629,46 @@ namespace Game.Client
         // The class whose skills are shown before it is picked.
         ClassDefinition _previewClass;
 
+        // The role band over the class cards (Docs/ClassOverhaul.md 2절 화면: eighteen cards are sorted by tank, damage,
+        // control and support): 0 shows all, else the ClassRole one past it. A band shows only the roles some card has.
+        int _roleFilter;
+        static readonly string[] RoleNames = { "탱", "딜", "제어", "지원" };
+
+        public static string RoleName(ClassRole role) => RoleNames[(int)role];
+
+        void RoleFilter(List<ClassDefinition> options)
+        {
+            var roles = options.Select(c => c.Role).Distinct().OrderBy(r => r).ToList();
+            if (roles.Count < 2)
+            {
+                _roleFilter = 0;
+                return;
+            }
+            if (_roleFilter > 0 && !roles.Contains((ClassRole)(_roleFilter - 1))) _roleFilter = 0;
+            var row = Room(Controls.UsingTouch ? 40 : 28);
+            const float gap = 4;
+            int count = roles.Count + 1;
+            float width = (row.width - gap * (count - 1)) / count;
+            for (int i = 0; i < count; i++)
+            {
+                int filter = i == 0 ? 0 : (int)roles[i - 1] + 1;
+                string label = i == 0 ? "전체" : $"{RoleName(roles[i - 1])} {options.Count(c => c.Role == roles[i - 1])}";
+                if (Ui.Button(new Rect(row.x + i * (width + gap), row.y, width, row.height), label, GUI.skin.button, Ui.Look.Normal, chosen: _roleFilter == filter))
+                    _roleFilter = filter;
+            }
+        }
+
         // The classes not taken yet as cards: a hero holding the class's weapon in its colour, the name, what it is, its
         // passive, its first skills, [고르기] (free) and [미리보기]. The first at the start, more as the level opens slots.
         void DrawClassCards(int slots)
         {
             GUILayout.Label(Fit(_client.Classes.Count == 0
-                ? $"클래스를 하나 고른다(무료). 그 클래스의 첫 스킬을 바로 쓴다. 레벨 {ClassRules.SlotLevels[1]}에 둘째, {ClassRules.SlotLevels[2]}에 셋째를 더 고른다. 고른 뒤 다른 것으로 바꾸려면 작업대 곁에서 금화를 낸다"
+                ? $"클래스를 하나 고른다(무료). 그 클래스의 첫 스킬을 바로 쓴다. 레벨 {ClassRules.SlotLevels[1]}에 둘째를 더 고른다(최대 {ClassRules.DefaultMaxClasses}). 고른 뒤 다른 것으로 바꾸려면 작업대 곁에서 금화를 낸다"
                 : $"클래스 칸이 열렸다({_client.Classes.Count}/{slots}): 하나 더 고른다(무료)", _textWidth));
             float button = GrowthButton;
-            foreach (var option in _client.AllClasses.Where(c => !_client.Classes.Contains(c)))
+            var options = _client.AllClasses.Where(c => !_client.Classes.Contains(c)).ToList();
+            RoleFilter(options);
+            foreach (var option in options.Where(c => _roleFilter == 0 || (int)c.Role == _roleFilter - 1))
             {
                 string first = option.Skills.Count > 0 ? $" · 첫 스킬 {option.Skills[0].Name}" : "";
                 string row = $"{option.Name}: {option.Description} · 패시브: {SkillText.Passive(option)}{first}";
@@ -779,7 +810,7 @@ namespace Game.Client
             string tags = skill.Tags == SkillTag.None ? "" : $" · {StatText.TagNames(skill.Tags)}";
             var supports = _client.SupportsOf(skill);
             string text = $"{skill.Name} ({skill.Class.Name}){tags}\n{skill.Description}\n{SkillText.Numbers(skill, power, _client.Stats, supports)}";
-            if (rank > 0 && rank < SkillRules.MaxRank) text += $"\n다음 단계: {SkillText.Numbers(skill, power + 1, _client.Stats, supports)}";
+            if (rank > 0 && rank < skill.MaxRank) text += $"\n다음 단계: {SkillText.Numbers(skill, power + 1, _client.Stats, supports)}";
             var gems = _client.GemsIn(skill);
             if (gems.Count > 0) text += $"\n변형: {string.Join(", ", gems.Select(g => g.Name))}";
             return text;

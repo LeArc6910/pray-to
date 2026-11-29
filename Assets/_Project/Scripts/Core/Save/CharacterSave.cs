@@ -9,7 +9,7 @@ namespace Game.Core
     // A character as saved on the player's own device and carried into whichever world they join: worn gear and the
     // bag. Everything is written by sheet id rather than index, so a save still reads after the sheets change;
     // whatever the sheets no longer have is skipped and reported in Warnings. See Docs/Saving.md.
-    public sealed class CharacterSave
+    public sealed partial class CharacterSave
     {
         internal const string Magic = "PTCH";
         // 2: experience (character levels). 3: the guide goals whose rewards it has had. 4: the points taken on the
@@ -27,8 +27,11 @@ namespace Game.Core
         // 20: how it looks (CharacterLook.Packed), the seconds played with it, when it was made and last played (seconds
         // since 1970, from the caller) and the biomes it has stood in (BiomeVisits), last (Docs/TitleRework.md, 2026-11-25).
         // 21: the look's gender in its bit 24 (CharacterLook.Gender, Docs/Gender.md); the same four bytes, so a save of
-        // format 20 opens as the man it was drawn as.
-        public const int FormatVersion = 21;
+        // format 20 opens as the man it was drawn as. 22: the class overhaul (Docs/ClassOverhaul.md 5절, Docs/ClassW0.md):
+        // nothing new is written, but a save of an older format comes back reshaped (ReshapeForOverhaul).
+        public const int FormatVersion = 22;
+        // The format the class overhaul came in.
+        public const int OverhaulVersion = 22;
 
         CharacterSave(Equipment equipment, Inventory bag, int experience, List<string> warnings, List<string> claimed = null, List<string> passives = null,
             List<(string, int, int, int, int, int)> friendships = null, List<int> life = null, List<(string, int)> skills = null, List<(string, int)> stories = null, List<(string, string)> supports = null,
@@ -360,6 +363,7 @@ namespace Game.Core
                 long created = version >= 20 ? r.ReadInt64() : 0;
                 long lastPlayed = version >= 20 ? r.ReadInt64() : 0;
                 int visited = version >= 20 ? r.ReadUInt16() : 0;
+                bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, perks, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
                 {
@@ -369,12 +373,39 @@ namespace Game.Core
                     LastPlayedAt = lastPlayed,
                     Visited = visited,
                     Version = version,
+                    Reshaped = reshaped,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)
             {
                 throw new InvalidDataException("캐릭터 저장본이 깨졌습니다.", e);
             }
+        }
+    }
+
+    public sealed partial class CharacterSave
+    {
+        // Whether the save came from before the class overhaul and was reshaped as it was read.
+        public bool Reshaped { get; private set; }
+
+        // A character from before the class overhaul (Docs/ClassOverhaul.md 5절): at most two classes, the first two it
+        // picked (the third is left; the sheet's old column turns each into its new class when the host takes it);
+        // every skill point back (the classes' first skills are known again for nothing, and the crystals in the
+        // others go back to the bag when the host puts the supports back); the passive tree taken back once for
+        // free, as the tree changed too; and the slot order dropped, as its numbers meant the old lists.
+        internal static bool ReshapeForOverhaul(List<string> classes, List<(string, int)> ranks, List<int> order, List<string> passives, List<string> warnings)
+        {
+            bool any = classes.Count > 0 || ranks.Count > 0 || passives.Count > 0;
+            if (classes.Count > ClassRules.DefaultMaxClasses)
+            {
+                warnings.Add($"클래스는 이제 {ClassRules.DefaultMaxClasses}개까지라 {ClassRules.DefaultMaxClasses + 1}번째 클래스를 뺐습니다.");
+                classes.RemoveRange(ClassRules.DefaultMaxClasses, classes.Count - ClassRules.DefaultMaxClasses);
+            }
+            ranks.Clear();
+            order.Clear();
+            passives.Clear();
+            if (any) warnings.Add("클래스가 바뀌었습니다. 스킬 포인트와 특성 포인트를 모두 돌려받았으니 [스킬] 창에서 다시 배웁니다.");
+            return any;
         }
     }
 

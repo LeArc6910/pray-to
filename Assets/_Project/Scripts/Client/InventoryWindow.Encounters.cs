@@ -583,7 +583,7 @@ namespace Game.Client
             var enabled = GUI.enabled;
             var assembler = _client.MachineAhead() is MachineView m && World.IsAssembler(m.Kind) ? m : (MachineView?)null;
             bool any = false;
-            foreach (var recipe in _client.Recipes.Where(r => !_client.MadeByMachine(r) && where(r)))
+            foreach (var recipe in _client.Recipes.Where(r => !r.Hidden && !_client.MadeByMachine(r) && where(r)))
             {
                 int times = _client.CraftableTimes(recipe);
                 if (_craftableOnly && times == 0) continue;

@@ -89,13 +89,18 @@ namespace Game.Core.Tests
                 "fifth,다섯째,busy,nova,fire,50,2,1,,,,,,\n" +
                 "sixth,여섯째,busy,nova,fire,50,2,1,,,,,,\n" +
                 "seventh,일곱째,busy,nova,fire,50,2,1,,,,,,\n" +
+                "eighth,여덟째,busy,nova,fire,50,2,1,,,,,,\n" +
+                "ninth,아홉째,busy,nova,fire,50,2,1,,,,,,\n" +
+                "tenth,열째,busy,nova,fire,50,2,1,,,,,,\n" +
+                "eleventh,열하나째,busy,nova,fire,50,2,1,,,,,,\n" +
+                "twelfth,열둘째,busy,nova,fire,50,2,1,,,,,,\n" +
                 "lost,길 잃은,nobody,nova,,50,2,1,,,,,,\n");
 
             AssertError(data, "classes.csv 3행", "범위로 적을 수 없습니다");
             AssertError(data, "skills.csv 2행", "projectile 스킬은 speed 칸을 채워야 합니다");
             AssertError(data, "skills.csv 3행", "modifiers나 grants");
-            AssertError(data, "skills.csv 10행", "'busy'의 스킬이 6개를 넘습니다");
-            AssertError(data, "skills.csv 11행", "클래스 'nobody'가 classes.csv에 없습니다");
+            AssertError(data, "skills.csv 15행", "'busy'의 일반 스킬이 11개를 넘습니다");
+            AssertError(data, "skills.csv 16행", "클래스 'nobody'가 classes.csv에 없습니다");
             Assert.AreEqual(5, data.Errors.Count, string.Join("\n", data.Errors));
         }
 
@@ -423,22 +428,21 @@ namespace Game.Core.Tests
         }
     
         [Test]
-        public void ThreeClassesEachKeepTheirWholePassive()
+        public void TwoClassesEachKeepTheirWholePassive()
         {
-            // 2026-11-09: a third class, a reward at level 20, no longer takes a third off every passive.
-            Assert.AreEqual(3, ClassRules.DefaultMaxClasses);
+            // The class overhaul (2026-11-29, Docs/ClassOverhaul.md): two classes at most, each passive in full.
+            Assert.AreEqual(2, ClassRules.DefaultMaxClasses);
             Assert.AreEqual(1f, ClassRules.PassiveShare(2));
-            Assert.AreEqual(1f, ClassRules.PassiveShare(3));
 
             var world = Room();
             var one = Learned(world.AddPlayer("a", null, Warrior));
-            var three = Learned(world.AddPlayer("b", null, Warrior, FireMage, Archer));
+            var two = Learned(world.AddPlayer("b", null, Warrior, FireMage));
             float bare = Learned(world.AddPlayer("c", null)).Stats.MaxHealth;
             Assert.AreEqual(bare * 1.2f, one.Stats.MaxHealth, 0.01f, "MaxHealth+20%");
-            Assert.AreEqual(bare * 1.2f, three.Stats.MaxHealth, 0.01f, "the warrior's whole 20% with two more classes");
-            // One skill of each, then the first class's second, until a player picks.
-            CollectionAssert.AreEqual(new[] { "whirlwind", "fireball", "volley", "war_cry" }, three.Skills.Select(s => s.Id));
-            Assert.AreEqual(18, ClassRules.AllSkillsFor(three.Classes).Count, "eighteen to learn and pick the four from");
+            Assert.AreEqual(bare * 1.2f, two.Stats.MaxHealth, 0.01f, "the warrior's whole 20% with another class");
+            // Two skills of each until a player picks.
+            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, two.Skills.Select(s => s.Id));
+            Assert.AreEqual(12, ClassRules.AllSkillsFor(two.Classes).Count, "twelve to learn and pick the four from");
         }
 
         [Test]
@@ -469,17 +473,15 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ClassSlotsOpenAtLevelsOneTenAndTwenty()
+        public void ClassSlotsOpenAtLevelsOneAndTwentyFive()
         {
             Assert.AreEqual(1, ClassRules.SlotsAt(1));
-            Assert.AreEqual(1, ClassRules.SlotsAt(9));
-            Assert.AreEqual(2, ClassRules.SlotsAt(10));
-            Assert.AreEqual(3, ClassRules.SlotsAt(20));
-            Assert.AreEqual(3, ClassRules.SlotsAt(50));
+            Assert.AreEqual(1, ClassRules.SlotsAt(24));
+            Assert.AreEqual(2, ClassRules.SlotsAt(25));
+            Assert.AreEqual(2, ClassRules.SlotsAt(50));
             Assert.AreEqual(1, ClassRules.SlotsAt(30, max: 1), "a host may allow fewer");
-            Assert.AreEqual(10, ClassRules.NextSlotLevel(3));
-            Assert.AreEqual(20, ClassRules.NextSlotLevel(10));
-            Assert.AreEqual(0, ClassRules.NextSlotLevel(20), "all open");
+            Assert.AreEqual(25, ClassRules.NextSlotLevel(3));
+            Assert.AreEqual(0, ClassRules.NextSlotLevel(25), "all open");
         }
 
         [Test]
@@ -496,16 +498,16 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, player.SkillPoints, "and costs no point");
             Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "one slot at level 1");
 
-            player.Experience = Leveling.TotalFor(10);
+            player.Experience = Leveling.TotalFor(24);
+            Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "a second waits for 25");
+            player.Experience = Leveling.TotalFor(25);
             int version = player.InventoryVersion;
-            Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "a second at level 10, free");
+            Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "a second at level 25, free");
             Assert.Greater(player.InventoryVersion, version, "the new first skill's rank goes out with the bag though no coins changed hands");
             CollectionAssert.AreEqual(new[] { "whirlwind", "fireball" }, player.Skills.Select(s => s.Id));
-            Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage, Archer }, null), "a third waits for 20");
-            player.Experience = Leveling.TotalFor(20);
-            Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior, FireMage, Archer }, null));
-            Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage, Archer, Summoner }, null), "three at most");
-            Assert.AreEqual(3, player.Classes.Count);
+            player.Experience = Leveling.TotalFor(50);
+            Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage, Archer }, null), "two at most");
+            Assert.AreEqual(2, player.Classes.Count);
         }
 
         [Test]
@@ -514,7 +516,7 @@ namespace Game.Core.Tests
             // With the loot sheets, so changing classes asks for coins.
             var world = new World(Maps.Room(30), TileMap.Center(15, 15), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
             var player = Learned(world.AddPlayer("a", null, Warrior));
-            player.Experience = Leveling.TotalFor(10);
+            player.Experience = Leveling.TotalFor(25);
             Assert.IsFalse(world.ChangeClasses(player.Id, new[] { FireMage }, null), "giving the warrior up: no workbench near");
             Assert.AreSame(Warrior, player.Classes.Single());
 
