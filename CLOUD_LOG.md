@@ -178,6 +178,13 @@
 - **로컬에서 할 일**: 없음
 - **로컬 확인**: [ ]
 
+## 2026-11-29 마을 배치 T5: 성벽·탑·바닥 모습 고리
+
+- **바뀐 것**: 앞 커밋 dfd3c93d(성벽·목책·탑이 마을 모습을 고르는 고리, `out/townlooks/walls.png`)는 이 기록을 빠뜨려 여기 함께 적는다. 이번: 사람 요청 "바닥도 생물군계마다 다르게 해줘". 새 배치 마을 안의 땅은 마을 가운데의 생물군계로 그림(흙바닥은 원래 생물군계마다 다름). 돌·벽돌 포장·부두·길은 마을 모습(`TownLooks.LookAt`, 마을 밖은 기본)에 따라 아틀라스의 모습별 칸에서 그림(`Sprites.TownRoad`·`TownLaid`, `FlatArt.TownTile`, 새 `Client/Art/TileArt.TownLooks.cs`의 `TownFloor`·`TownRoad`는 아직 null → 기본). 아틀라스는 2048 그대로
+- **요청 대조**: 바닥 모습 → 고리 ○, 흙바닥 마을 통일 ○, 포장·길·부두 그림 ✗(Fable 진행 중 세션에 더 맡김) · 건물·탑·성벽 그림 ✗(Fable 진행 중)
+- **로컬에서 할 일**: 새 파일 `TileArt.TownLooks.cs`의 `.meta`를 Unity가 만들면 커밋
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 마을 배치 T5: 생물군계 모습 규칙과 그림 고리
 
 - **바뀐 것**: `Docs/TownLayout.md` 묶음 T5의 규칙 부분. 새 `Core/World/TownLooks.cs`(네 모습: 기본·얼음·모래·용암, `TownLooks.BiomeAt`: 새 배치 마을 안은 마을 가운데의 생물군계로), `PlaceSite.Planned`. 화면(`WorldView.Props`)과 미리보기가 그 생물군계로 소품을 그림. `StandArt`가 큰 건물에 모습 번호를 주고 새 `Client/Art/PropArt.TownLooks.cs`의 `TownBuildingLook`이 그림을 줌(아직 모두 null → 기본 그림). `ArtPreview --only townlooks`(새 `TownLooksPreview.cs`). 그림은 Fable 하위 세션이 시안부터

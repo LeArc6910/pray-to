@@ -24,6 +24,16 @@ namespace Game.Core
             _ => TownLook.Plain,
         };
 
+        // The look of a town laid out by version 11 the tile is in, or plain anywhere else (its floors, streets and docks
+        // are drawn in that look; a paved floor elsewhere keeps its one look).
+        public static TownLook LookAt(IReadOnlyList<PlaceSite> places, int x, int y)
+        {
+            if (places != null)
+                foreach (var site in places)
+                    if (site.Planned && (x - site.X) * (x - site.X) + (y - site.Y) * (y - site.Y) <= site.Radius * site.Radius) return Of(site.Biome);
+            return TownLook.Plain;
+        }
+
         // The biome a thing at the tile is drawn for: inside a town laid out by version 11 its own (the biome at its
         // middle), so the whole town is of one look though a biome's border runs through it; anywhere else the tile's.
         public static Biome BiomeAt(IReadOnlyList<PlaceSite> places, BiomeMap biomes, int x, int y)

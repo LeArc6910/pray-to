@@ -222,6 +222,23 @@ namespace Game.Client
 
         static Tile[] _laid;
         static Tile[] _blocks;
+        static Tile[] _townRoads, _townLaid;
+
+        // A town's street and laid floor in its look (묶음 T5): the plain ones for the plain look.
+        public static TileBase TownRoad(int variant, TownLook look)
+        {
+            if (look == TownLook.Plain) return Road(variant);
+            BuildAtlas();
+            return _townRoads[((int)look - 1) * TileArt.RoadVariants + System.Math.Clamp(variant, 0, TileArt.RoadVariants - 1)];
+        }
+
+        public static TileBase TownLaid(TileType type, int mask, TownLook look)
+        {
+            int index = FlatArt.TownLaidIndex(type);
+            if (look == TownLook.Plain || index < 0) return Laid(type, mask);
+            BuildAtlas();
+            return _townLaid[(((int)look - 1) * FlatArt.TownLaid.Length + index) * FlatArt.Variants + (mask & (FlatArt.Variants - 1))];
+        }
 
         // A laid floor, carpet, soil bed or dock plank for its joined sides (FlatArt.Mask, 2026-11-25: what lies on the
         // ground ends in an edge, not a square).
@@ -268,7 +285,10 @@ namespace Game.Client
             int blocks = laid + FlatArt.Laid.Length * FlatArt.Variants;
             int extras = blocks + FlatArt.Blocks.Length * FlatArt.Variants;
             var extraImages = new[] { BeltArt.Bed, BeltArt.Housing(TileType.Splitter), BeltArt.Housing(TileType.Filter) };
-            int count = extras + extraImages.Length;
+            // The towns' streets and laid floors in the three looks besides the plain (묶음 T5).
+            int townRoads = extras + extraImages.Length, townLooks = 3;
+            int townLaid = townRoads + townLooks * TileArt.RoadVariants;
+            int count = townLaid + townLooks * FlatArt.TownLaid.Length * FlatArt.Variants;
             int columns = Mathf.CeilToInt(Mathf.Sqrt(count));
             int size = Mathf.NextPowerOfTwo(columns * Cell);
             var atlas = new PixelImage(size, size);
@@ -281,6 +301,13 @@ namespace Game.Client
             for (int i = 0; i < FlatArt.Laid.Length * FlatArt.Variants; i++) images[laid + i] = FlatArt.Tile(FlatArt.Laid[i / FlatArt.Variants], i % FlatArt.Variants);
             for (int i = 0; i < FlatArt.Blocks.Length * FlatArt.Variants; i++) images[blocks + i] = FlatArt.Block(FlatArt.Blocks[i / FlatArt.Variants], i % FlatArt.Variants);
             for (int i = 0; i < extraImages.Length; i++) images[extras + i] = extraImages[i];
+            for (int i = 0; i < townLooks * TileArt.RoadVariants; i++)
+                images[townRoads + i] = TileArt.TownRoad(i % TileArt.RoadVariants, (TownLook)(1 + i / TileArt.RoadVariants)) ?? TileArt.Road(i % TileArt.RoadVariants);
+            for (int i = 0; i < townLooks * FlatArt.TownLaid.Length * FlatArt.Variants; i++)
+            {
+                int perLook = FlatArt.TownLaid.Length * FlatArt.Variants;
+                images[townLaid + i] = FlatArt.TownTile(FlatArt.TownLaid[i % perLook / FlatArt.Variants], i % FlatArt.Variants, (TownLook)(1 + i / perLook));
+            }
             for (int i = 0; i < count; i++) Extruded(atlas, images[i], i % columns * Cell, i / columns * Cell);
 
             _atlas = Texture(size, size);
@@ -312,6 +339,10 @@ namespace Game.Client
             for (int i = 0; i < _extras.Length; i++) _extras[i] = MakeTile(extras + i);
             _blocks = new Tile[FlatArt.Blocks.Length * FlatArt.Variants];
             for (int i = 0; i < _blocks.Length; i++) _blocks[i] = MakeTile(blocks + i);
+            _townRoads = new Tile[townLooks * TileArt.RoadVariants];
+            for (int i = 0; i < _townRoads.Length; i++) _townRoads[i] = MakeTile(townRoads + i);
+            _townLaid = new Tile[townLooks * FlatArt.TownLaid.Length * FlatArt.Variants];
+            for (int i = 0; i < _townLaid.Length; i++) _townLaid[i] = MakeTile(townLaid + i);
         }
 
         // Draws the image into the atlas with its edge pixels repeated one pixel outward.
