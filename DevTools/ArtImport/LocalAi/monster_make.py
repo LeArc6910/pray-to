@@ -19,3 +19,5 @@ subprocess.run([sys.executable, "-I", os.path.join(here, "monster_sprite.py"), s
 out = os.path.join(root, "Assets", "_Project", "Scripts", "Client", "Art", f"MonsterPictureArt.{lay['class']}.cs")
 subprocess.run([sys.executable, "-I", os.path.join(here, "monster_rows.py"), os.path.join(here, "monsters", mid + ".json"),
                 os.path.join(work, "px"), out, os.path.join(work, "parts.png")], check=True)
+# No more than the art lint's 16 colours a picture (monster_palette.py).
+subprocess.run([sys.executable, "-I", os.path.join(here, "monster_palette.py"), "16", out], check=True)
