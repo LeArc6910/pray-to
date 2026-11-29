@@ -264,7 +264,7 @@ namespace Game.Client
             ("black_knight", "leap") => OwnOf(boss, "judgement"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
-            ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 6, count: 8),
+            ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),
             ("silk_mother", "web_burst") => new OwnFinisher(BossFx.SilkWebGather, FxAt.Feet, 0, BossFx.SilkWebBurst, FxAt.Feet, 0, BossFx.SilkWebShreds, 0),
             ("silk_mother", "silk_net") => OwnOf(boss, "web_burst"),
