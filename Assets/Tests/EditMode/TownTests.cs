@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // Version 10's grown village and royal city (Docs/Towns.md).
+    // Version 10's grown village and royal city (Docs/Towns.md), laid out anew by version 11 (Docs/TownLayout.md 묶음 T1).
     public class TownTests
     {
         static GeneratedWorld Make(ulong seed, int version) =>
@@ -27,14 +27,21 @@ namespace Game.Core.Tests
             return seen;
         }
 
-        [TestCase(1UL)]
-        [TestCase(2UL)]
-        [TestCase(3UL)]
-        public void TheTownsAreGrownAndHaveTheirBuildingsAndEveryWayIn(ulong seed)
+        [TestCase(1UL, 10)]
+        [TestCase(2UL, 10)]
+        [TestCase(3UL, 10)]
+        [TestCase(1UL, 11)]
+        [TestCase(2UL, 11)]
+        [TestCase(3UL, 11)]
+        [TestCase(4UL, 11)]
+        [TestCase(5UL, 11)]
+        public void TheTownsAreGrownAndHaveTheirBuildingsAndEveryWayIn(ulong seed, int version)
         {
-            Assert.AreEqual(10, WorldGenerator.TownVersion);
+            Assert.AreEqual(10, WorldGenerator.GrownTownVersion);
+            Assert.AreEqual(11, WorldGenerator.TownVersion);
             Assert.GreaterOrEqual(WorldGenerator.NewWorldVersion, WorldGenerator.TownVersion);
-            var world = Make(seed, WorldGenerator.TownVersion);
+            bool planned = version >= WorldGenerator.TownVersion;
+            var world = Make(seed, version);
             var village = world.Places.Single(p => p.Definition.Id == "dawn_village");
             var city = world.Places.Single(p => p.Definition.Id == "royal_city");
             Assert.AreEqual(WorldGenerator.VillageRadius, village.Radius);
@@ -51,12 +58,15 @@ namespace Game.Core.Tests
             }
             foreach (var type in new[] { TileType.Inn, TileType.Smithy, TileType.Temple, TileType.Stable }) Assert.GreaterOrEqual(Count(village, type), 1, $"village {type}");
             Assert.GreaterOrEqual(Count(village, TileType.Shop), 2);
-            Assert.GreaterOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), 15);
+            Assert.GreaterOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 12 : 15);
+            Assert.LessOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 20 : 40);
             Assert.GreaterOrEqual(Count(village, TileType.Scarecrow), 2, "farm plots");
             foreach (var type in new[] { TileType.Palace, TileType.Throne, TileType.Barracks, TileType.Stable, TileType.Inn, TileType.Smithy }) Assert.AreEqual(1, Count(city, type), $"city {type}");
             Assert.AreEqual(2, Count(city, TileType.Temple));
-            Assert.GreaterOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), 25);
-            Assert.GreaterOrEqual(Count(city, TileType.Tower), 10);
+            Assert.GreaterOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 30 : 25);
+            Assert.LessOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 45 : 60);
+            // Version 11 has only the court's towers until its walls come (묶음 T3).
+            Assert.GreaterOrEqual(Count(city, TileType.Tower), planned ? 1 : 10);
             Assert.Greater(Count(city, TileType.Water), 100, "the moat");
 
             // From the waypoint every person, and every road that comes up to the plaza, is walked to.
@@ -74,6 +84,59 @@ namespace Game.Core.Tests
                             Assert.IsTrue(reached.Contains((x, y)), $"{site.Definition.Id}: the road at ({x},{y})");
                     }
             }
+        }
+
+        // Version 11 (묶음 T1): inside the same circle the clearing is lumps, not round, and differs seed to seed; the
+        // market is off the middle; the royal court stands at the north end, whole, its gate looking down the axis.
+        [TestCase(1UL)]
+        [TestCase(2UL)]
+        [TestCase(6UL)]
+        public void TheNewTownsAreLumpsInTheCircleWithTheMarketOffTheMiddle(ulong seed)
+        {
+            var world = Make(seed, WorldGenerator.TownVersion);
+            Assert.AreEqual(WorldGenerator.TownVersion, world.Version);
+            var other = Make(seed + 10, WorldGenerator.TownVersion);
+            foreach (var id in new[] { "dawn_village", "royal_city" })
+            {
+                var site = world.Places.Single(p => p.Definition.Id == id);
+                Assert.AreEqual(id == "dawn_village" ? WorldGenerator.VillageRadius : WorldGenerator.CityRadius, site.Radius, "the circle is the edge it keeps to");
+                string Shape(GeneratedWorld w)
+                {
+                    var s = w.Places.Single(p => p.Definition.Id == id);
+                    var text = new System.Text.StringBuilder();
+                    for (int dy = -s.Radius; dy <= s.Radius; dy++)
+                        for (int dx = -s.Radius; dx <= s.Radius; dx++)
+                            text.Append(dx * dx + dy * dy <= s.Radius * s.Radius && w.Map[s.X + dx, s.Y + dy] == TileType.Wall ? '#' : '.');
+                    return text.ToString();
+                }
+                int inside = 0, rock = 0;
+                for (int dy = -site.Radius; dy <= site.Radius; dy++)
+                    for (int dx = -site.Radius; dx <= site.Radius; dx++)
+                    {
+                        if (dx * dx + dy * dy > site.Radius * site.Radius) continue;
+                        inside++;
+                        if (world.Map[site.X + dx, site.Y + dy] == TileType.Wall) rock++;
+                    }
+                Assert.Greater(rock * 100 / inside, 15, $"{id}: rock is left round the clearing");
+                Assert.Less(rock * 100 / inside, 60, $"{id}: the clearing is most of the circle");
+                Assert.AreNotEqual(Shape(world), Shape(other), $"{id}: another seed, another shape");
+                // The market: its stalls' middle is off the waypoint.
+                var stalls = new List<(int X, int Y)>();
+                for (int y = site.Y - site.Radius; y <= site.Y + site.Radius; y++)
+                    for (int x = site.X - site.Radius; x <= site.X + site.Radius; x++)
+                        if (world.Map[x, y] == TileType.MarketStall) stalls.Add((x - site.X, y - site.Y));
+                Assert.GreaterOrEqual(stalls.Count, 6, id);
+                int mx = stalls.Sum(s => s.X) / stalls.Count, my = stalls.Sum(s => s.Y) / stalls.Count;
+                Assert.Greater(mx * mx + my * my, 9, $"{id}: the market is off the middle");
+            }
+            var city = world.Places.Single(p => p.Definition.Id == "royal_city");
+            Assert.Greater(city.Court.Y - city.Y, 15, "the court at the north end");
+            int palaceY = int.MinValue;
+            for (int y = city.Y - city.Radius; y <= city.Y + city.Radius; y++)
+                for (int x = city.X - city.Radius; x <= city.X + city.Radius; x++)
+                    if (world.Map[x, y] == TileType.Palace) palaceY = y;
+            Assert.Greater(palaceY, city.Court.Y, "the palace at the court's north");
+            Assert.AreEqual(TileType.RedCarpet, world.Map[city.Court.X, city.Court.Y - 10], "the carpet up the axis");
         }
 
         [Test]

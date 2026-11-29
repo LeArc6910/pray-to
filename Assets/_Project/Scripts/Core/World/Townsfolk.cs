@@ -127,7 +127,8 @@ namespace Game.Core
                     int d2 = (x - site.X) * (x - site.X) + (y - site.Y) * (y - site.Y);
                     if (t == TileType.Road && d2 > (r - 4) * (r - 4)) gates.Add((x, y));
                 }
-            var court = streets.Where(s => Distance(s, site) < 16).ToList();
+            // About the court's middle (version 11 sets it at the city's north end; else the middle).
+            var court = streets.Where(s => Vec2.Distance(TileMap.Center(s.X, s.Y), TileMap.Center(site.Court.X, site.Court.Y)) < 16).ToList();
             // Spots someone already stands at: the next guard or stall keeper takes another while one is free.
             var taken = new HashSet<(int X, int Y)>();
             var town = streets.Where(s => Distance(s, site) >= 3).ToList();

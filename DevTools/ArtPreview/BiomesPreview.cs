@@ -41,26 +41,33 @@ namespace Game.Client
                 Write(BiomeRoom(world, room, biome, lights, false, 1), $"room_{id}_unlit.png", 2, $"{BiomeMap.Name(biome)}의 방 하나(시드 1, 생성기 4판, 방 {room.Index}): 소품·꾸밈·작은 생물, 어둠 없이");
                 Write(BiomeRoom(world, room, biome, lights, true, 1), $"room_{id}.png", 2, "같은 방에 어둠과 빛(생물군계 빛 색, 등잔·빛 버섯의 빛, 사람이 든 빛)");
             }
-            // The dirt cave's village with its timber lamps in place of the forest's trees, and a lamp lit beside one out.
-            var village = world.Places.FirstOrDefault(p => p.Definition.Id == "dawn_village");
-            if (village != null)
+            // The towns of the new world (version 11, Docs/TownLayout.md), and of version 10 beside them (the round ones).
+            var round = WorldGenerator.Generate(1, WorldGenerator.GameSize, WorldGenerator.GameSize, story, WorldArenaSheet(monsters), WorldGenerator.GrownTownVersion, tiles.Terrain);
+            foreach (var (made, tag) in new[] { (world, ""), (round, "_10") })
+                Towns(made, tag);
+            void Towns(GeneratedWorld w, string tag)
             {
-                int half = village.Radius + 4;
-                var scene = new Scene(world.Map, village.X - half, village.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => world.Biomes[x, y] };
-                scene.Places(world.Places);
-                scene.Decor(1, (x, y) => world.Biomes[x, y]);
-                scene.Player(village.X + 1.5f, village.Y - 1.5f, HeroStanding(Look.Down, HeroMove.Stand, 0, "#3F7FD8"));
-                Write(scene.Image, "place_dawn_village.png", 2, "여명 마을(흙 동굴): 파란 버섯 나무 자리에 갱목과 등잔, 건물의 날카로운 그림자");
-            }
-            // The royal city of version 10 (Docs/Towns.md): the castle wall, the city, the moat and the court with the palace.
-            var city = world.Places.FirstOrDefault(p => p.Definition.Id == "royal_city");
-            if (city != null)
-            {
-                int half = city.Radius + 3;
-                var scene = new Scene(world.Map, city.X - half, city.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => world.Biomes[x, y] };
-                scene.Places(world.Places);
-                scene.Decor(1, (x, y) => world.Biomes[x, y]);
-                Write(scene.Image, "place_royal_city.png", 1, "왕도 루미나(10판, 반지름 48): 성벽과 탑, 시장·여관·대장간·상점·병영·마구간·예배당·집, 해자와 안쪽 성벽, 정원·분수·기둥·양탄자·왕좌·왕궁");
+                // The dirt cave's village with its timber lamps in place of the forest's trees, and a lamp lit beside one out.
+                var village = w.Places.FirstOrDefault(p => p.Definition.Id == "dawn_village");
+                if (village != null)
+                {
+                    int half = village.Radius + 4;
+                    var scene = new Scene(w.Map, village.X - half, village.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => w.Biomes[x, y] };
+                    scene.Places(w.Places);
+                    scene.Decor(1, (x, y) => w.Biomes[x, y]);
+                    scene.Player(village.X + 1.5f, village.Y - 1.5f, HeroStanding(Look.Down, HeroMove.Stand, 0, "#3F7FD8"));
+                    Write(scene.Image, $"place_dawn_village{tag}.png", 2, $"여명 마을({w.Version}판, 흙 동굴): {(tag.Length == 0 ? "덩어리 공터, 어긋난 광장으로 굽은 길" : "둥근 마을")}");
+                }
+                // The royal city (Docs/Towns.md, Docs/TownLayout.md): the city, the moat and the court with the palace.
+                var city = w.Places.FirstOrDefault(p => p.Definition.Id == "royal_city");
+                if (city != null)
+                {
+                    int half = city.Radius + 3;
+                    var scene = new Scene(w.Map, city.X - half, city.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => w.Biomes[x, y] };
+                    scene.Places(w.Places);
+                    scene.Decor(1, (x, y) => w.Biomes[x, y]);
+                    Write(scene.Image, $"place_royal_city{tag}.png", 1, $"왕도 루미나({w.Version}판, 반지름 48): {(tag.Length == 0 ? "덩어리 공터, 북쪽 끝의 성, 남쪽 시장에서 성문까지 축" : "둥근 성벽과 가운데 성")}");
+                }
             }
             var hut = world.Places.FirstOrDefault(p => p.Definition.Id == "hero_hut");
             if (hut != null)

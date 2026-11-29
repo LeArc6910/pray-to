@@ -146,7 +146,16 @@ namespace Game.Core
             Y = y;
             People = people;
             Rounds = rounds ?? new Dictionary<string, IReadOnlyList<Vec2>>();
+            Court = (x, y);
+            Market = (x, y);
         }
+
+        // The royal court's middle (a town laid out by version 11 sets it off the middle; else the middle).
+        public (int X, int Y) Court { get; internal set; }
+        // The market square's middle (a town laid out by version 11 sets it off the middle; else the middle).
+        public (int X, int Y) Market { get; internal set; }
+        // The biome it stands in, at its middle (for the towns' look, Docs/TownLayout.md 묶음 T5).
+        public Biome Biome { get; internal set; }
 
         // The people of the story go about the plaza by day (2026-11-11, characters.csv walk): from home to two other
         // spots and back, lingering at each, on a loop of about RoundSeconds (half that for those who run), each person
@@ -413,9 +422,13 @@ namespace Game.Core
                 world.PropsKept = null;
                 // The grown towns (version 10) once more opened to every road and person: the rooms' dressing round
                 // their edge may have shut a way in.
-                if (version >= TownVersion)
+                if (version >= GrownTownVersion)
                     foreach (var site in world.Places.Where(p => p.Radius != p.Definition.Radius))
+                    {
+                        // A planned town (version 11) digs round its buildings first.
+                        if (Planned(site.Definition, version)) Dig(world.Map, site.X, site.Y, site.Definition, site.Radius, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))));
                         Open(world.Map, site.X, site.Y, site.Definition, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))), site.Radius, rockOnly: true);
+                    }
                 // The dungeons' pocket above the world (DungeonPocket, 묶음 5a), last of all: rock no step above lays or reads.
                 if (DungeonPocket.Fits(width))
                 {
@@ -472,6 +485,9 @@ namespace Game.Core
                 }
                 return bestWay;
             }
+            // The towns laid out by version 11 (WorldGenerator.TownPlanner.cs), each by its own plan.
+            var plans = new Dictionary<PlaceDefinition, TownPlanner>();
+            var townRandom = new GameRandom(seed, TownStream);
             var rootPlaces = story.Places.Where(p => p.Distance > 0 && (p.Road.Length == 0 || story.Places.Any(q => q.Id == p.Road && q.Distance == 0))).ToList();
             int rootTurn = random.Next(Ways72.Length);
             var children = new Dictionary<string, int>();
@@ -518,13 +534,20 @@ namespace Game.Core
                         }
                     (cx, cy) = found ?? (Clamp(fromX + Ways72[heading].X * full / 1000, r + 3, map.Width - r - 4), Clamp(fromY + Ways72[heading].Y * full / 1000, r + 3, map.Height - r - 4));
                 }
-                for (int y = cy - r; y <= cy + r; y++)
+                if (Planned(place, world.Version))
                 {
-                    for (int x = cx - r; x <= cx + r; x++)
-                    {
-                        if (IsInside(map, x, y) && Square(x - cx, y - cy) <= r * r) map[x, y] = place.Floor;
-                    }
+                    var plan = new TownPlanner(map, cx, cy, r, place, world.Biomes[cx, cy], townRandom);
+                    plan.Carve();
+                    plans[place] = plan;
                 }
+                else
+                    for (int y = cy - r; y <= cy + r; y++)
+                    {
+                        for (int x = cx - r; x <= cx + r; x++)
+                        {
+                            if (IsInside(map, x, y) && Square(x - cx, y - cy) <= r * r) map[x, y] = place.Floor;
+                        }
+                    }
                 if (place.Waypoint) map[cx, cy] = TileType.Waypoint;
                 spots.Add((place, cx, cy));
             }
@@ -808,14 +831,21 @@ namespace Game.Core
             foreach (var (place, cx, cy) in spots)
             {
                 int grown = RadiusOf(place, world.Version);
-                var wanted = Decorate(map, cx, cy, place, world.Version, grown);
-                var people = Stand(map, cx, cy, place, story.Characters.Where(c => c.Place == place).ToList(), wanted, grown);
+                plans.TryGetValue(place, out var plan);
+                var wanted = Decorate(map, cx, cy, place, world.Version, grown, plan, townRandom);
+                var reachable = plan != null ? Reached(map, cx, cy, (x, y) => Square(x - cx, y - cy) <= grown * grown) : null;
+                var people = Stand(map, cx, cy, place, story.Characters.Where(c => c.Place == place).ToList(), wanted, grown, reachable);
+                if (plan != null) Dig(map, cx, cy, place, grown, people.Select(p => (TileMap.Cell(p.Item2.X), TileMap.Cell(p.Item2.Y))));
                 Open(map, cx, cy, place, people.Select(p => (TileMap.Cell(p.Item2.X), TileMap.Cell(p.Item2.Y))), grown);
                 Tidy(map, cx, cy, place, grown);
-                sites.Add(new PlaceSite(place, cx, cy, people, Rounds(map, cx, cy, place, people, grown), grown));
+
+                var site = new PlaceSite(place, cx, cy, people, Rounds(map, cx, cy, place, people, grown), grown) { Biome = world.Biomes[cx, cy] };
+                if (plan?.Court is (int X, int Y) court) site.Court = (cx + court.X, cy + court.Y);
+                if (plan != null) site.Market = (cx + plan.Plaza.X, cy + plan.Plaza.Y);
+                sites.Add(site);
             }
             foreach (var site in sites.Where(s => s.Definition.Shops > 0))
-                site.Shops = CarveShops(map, site, spots.Select(p => (p.X, p.Y, RadiusOf(p.Place, world.Version))).ToList(), arenas);
+                site.Shops = CarveShops(map, site, spots.Select(p => (p.X, p.Y, RadiusOf(p.Place, world.Version))).ToList(), arenas, plans.ContainsKey(site.Definition));
             return sites;
         }
 
@@ -946,7 +976,9 @@ namespace Game.Core
         // in a shop of their own"): up to the place's number of shops, each where all of it and a tile round it is
         // bare floor or rock clear of the other places, the arenas, the roads and their dressing, with a clear way
         // from its door to the plaza. Above the plaza first, so the doors face it; the counter spots, in order.
-        static List<(int X, int Y)> CarveShops(TileMap map, PlaceSite site, List<(int X, int Y, int Radius)> plazas, List<(int X, int Y)> arenas)
+        // planned: a town of version 11, whose circle is rock round its clearing: the way from the door goes on through
+        // that rock to the clearing's floor.
+        static List<(int X, int Y)> CarveShops(TileMap map, PlaceSite site, List<(int X, int Y, int Radius)> plazas, List<(int X, int Y)> arenas, bool planned = false)
         {
             var counters = new List<(int X, int Y)>();
             int r = site.Radius, cx = site.X, cy = site.Y;
@@ -980,7 +1012,7 @@ namespace Game.Core
                     bool reached = false;
                     foreach (var (px, py) in Line(doorX, doorY - 1, cx, cy))
                     {
-                        if (InThisPlaza(px, py))
+                        if (InThisPlaza(px, py) && (!planned || !map.IsSolid(px, py)))
                         {
                             reached = true;
                             break;
@@ -1001,6 +1033,11 @@ namespace Game.Core
                     map[doorX, doorY] = TileType.Door;
                     foreach (var (px, py) in path)
                         if (!Structures.IsWay(map[px, py])) map[px, py] = TileType.Road;
+                    // Through a planned town's rock a slanting way is walked only with the corner of each step dug too.
+                    if (planned)
+                        for (int i = 1; i < path.Count; i++)
+                            if (path[i].X != path[i - 1].X && path[i].Y != path[i - 1].Y && Rock(map[path[i].X, path[i - 1].Y]))
+                                map[path[i].X, path[i - 1].Y] = TileType.Road;
                     var counter = (doorX, bottom + ShopHeight - 2);
                     map[left + 1, bottom + ShopHeight - 2] = TileType.Lantern;
                     map[left + ShopWidth - 2, bottom + ShopHeight - 2] = TileType.Crates;
@@ -1017,7 +1054,8 @@ namespace Game.Core
         // characters.csv order (more people than that stand round a ring). Nothing goes on the waypoint or right
         // beside it, off the plaza, or on anything but the plaza's own floor; a structure of more than one tile goes
         // only where all of it fits.
-        static List<(int X, int Y)> Decorate(TileMap map, int cx, int cy, PlaceDefinition place, int version = CaveVersion, int radius = 0)
+        static List<(int X, int Y)> Decorate(TileMap map, int cx, int cy, PlaceDefinition place, int version = CaveVersion, int radius = 0,
+            TownPlanner plan = null, GameRandom townRandom = null)
         {
             int r = radius > 0 ? radius : place.Radius;
             bool Free(int dx, int dy)
@@ -1175,8 +1213,19 @@ namespace Game.Core
                 foreach (int w in new[] { 2, 6, 10, 14 }) Put(Ways[w].X * (r - 1) / 1000, Ways[w].Y * (r - 1) / 1000, lamp);
             }
             var wanted = new List<(int X, int Y)>();
+            // The village and royal city laid out by version 11 (WorldGenerator.TownPlanner.cs, Docs/TownLayout.md): the
+            // streets first, then the town set down by them.
+            if (plan != null)
+            {
+                plan.Streets();
+                var planned = new TownDresser(map, cx, cy, r, place.Floor, Free, Put, Lay, new HashSet<(int X, int Y)>(), 0);
+                int seedWay = townRandom.Next(Ways72.Length);
+                if (plan.City) planned.PlannedKingdom(plan, wanted, seedWay);
+                else planned.PlannedVillage(plan, wanted, seedWay);
+                return wanted;
+            }
             // The grown village and royal city of version 10 (WorldGenerator.Towns.cs, Docs/Towns.md).
-            if (version >= TownVersion && (place.Style == "village" || place.Style == "kingdom"))
+            if (version >= GrownTownVersion && (place.Style == "village" || place.Style == "kingdom"))
             {
                 var town = new TownDresser(map, cx, cy, r, place.Floor, Free, Put, Lay, gates, place.Style == "village" ? 15 : 22);
                 if (place.Style == "village") town.Village(wanted);
@@ -1397,7 +1446,7 @@ namespace Game.Core
         // Each person on the open tile nearest where they would stand (their style's spot, else a ring round the
         // waypoint), with open floor below them to talk from, one to a tile.
         static List<(CharacterDefinition Character, Vec2 At)> Stand(TileMap map, int cx, int cy, PlaceDefinition place, List<CharacterDefinition> living,
-            List<(int X, int Y)> wanted, int radius = 0)
+            List<(int X, int Y)> wanted, int radius = 0, HashSet<(int X, int Y)> reachable = null)
         {
             int r = radius > 0 ? radius : place.Radius;
             var taken = new HashSet<(int, int)>();
@@ -1425,6 +1474,8 @@ namespace Game.Core
                             int x = aim.X + dx, y = aim.Y + dy;
                             if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > (r - 1) * (r - 1)) continue;
                             if (taken.Contains((x, y)) || (x == cx && y == cy) || !Open(x, y) || !Open(x, y - 1)) continue;
+                            // A town of version 11 stands its people only where they are walked to (Open cuts nothing there).
+                            if (reachable != null && !reachable.Contains((x, y))) continue;
                             found = (x, y);
                         }
                     }

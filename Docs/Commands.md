@@ -193,4 +193,6 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only forces
 ```
 # 새 월드의 새벽 마을·왕도를 글자로(Docs/Towns.md)
 dotnet run --project DevTools/CoreSandbox -- --town 1
+# 같은 시드의 10판(둥근 마을, 새 배치 전)
+dotnet run --project DevTools/CoreSandbox -- --town 1 10
 ```

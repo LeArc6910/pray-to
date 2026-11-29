@@ -268,9 +268,11 @@ namespace CoreSandbox
                         LoadClasses(classIds.Length > 0 ? classIds : new[] { "warrior" }), Director, SkillBot.Level ?? 8);
                     break;
                 // --roadwalk [minutes] [seeds] (Docs/HuntingGrounds.md): monsters met keeping to the roads, and the hunting grounds.
-                // --town [seed] (Docs/Towns.md): the grown village and royal city as text.
+                // --town [seed] [version] (Docs/Towns.md, Docs/TownLayout.md): the village and the royal city as text, of a new
+                // world or of the generator version given (10: the round towns before the new layout).
                 case "--town":
-                    TownMap.Run(LoadSheets(data), args.Length > 1 && !args[1].StartsWith("--") ? ulong.Parse(args[1]) : 1);
+                    TownMap.Run(LoadSheets(data), args.Length > 1 && !args[1].StartsWith("--") ? ulong.Parse(args[1]) : 1,
+                        args.Length > 2 && !args[2].StartsWith("--") ? int.Parse(args[2]) : WorldGenerator.NewWorldVersion);
                     break;
                 case "--roadwalk":
                     RoadWalk.Run(LoadSheets(data), Number(1, 10), args.Length > 2 && !args[2].StartsWith("--") ? args[2].Split(',').Select(ulong.Parse) : new ulong[] { 1, 2, 3 });

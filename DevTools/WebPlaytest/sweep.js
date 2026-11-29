@@ -10057,7 +10057,7 @@ async function zones(browser) {
   }
 }
 
-// The grown towns (version 10, Docs/Towns.md): the dawn village (radius 30) round the player at the start, its buildings
+// The grown towns (version 10, Docs/Towns.md; 11 laid out anew, Docs/TownLayout.md): the dawn village (radius 30) round the player at the start, its buildings
 // and people; the royal city (radius 48), its palace and court.
 async function towns(browser) {
   for (const name of ['pc', 'phone']) {
@@ -10081,9 +10081,10 @@ async function towns(browser) {
       `${name}: 마을의 건물 (여관 ${b.Inn}, 대장간 ${b.Smithy}, 상점 ${b.Shop}, 신전 ${b.Temple}, 마구간 ${b.Stable}, 오두막 ${b.Cottage}, 노점 ${b.MarketStall})`);
     check(t.people > 0, `${name}: 화면에 마을 사람들 (${t.people}명)`);
     await game.shot(`towns-village-${name}`, '새벽 마을 광장: 시장·우물·마을 사람들');
-    await game.send('goto 0 12');
+    if (t.generator >= 11) check(t.marketX * t.marketX + t.marketY * t.marketY > 9, `${name}: 11판 마을 시장이 가운데에서 어긋남 (${t.marketX},${t.marketY})`);
+    await game.send(t.generator >= 11 ? 'goto market dawn_village' : 'goto 0 12');
     await game.wait(1500);
-    await game.shot(`towns-village-north-${name}`, '새벽 마을 북쪽: 여관·대장간');
+    await game.shot(`towns-village-north-${name}`, t.generator >= 11 ? '새벽 마을 시장(가운데에서 어긋난 광장)·굽은 길' : '새벽 마을 북쪽: 여관·대장간');
     await game.send('goto place royal_city');
     await game.wait(2500);
     t = await game.ask('town');
@@ -10092,8 +10093,13 @@ async function towns(browser) {
     check(c.Palace === 1 && c.Barracks === 1 && c.Temple >= 2 && c.Inn >= 1 && c.Cottage >= 10,
       `${name}: 왕도의 건물 (왕궁 ${c.Palace}, 병영 ${c.Barracks}, 예배당 ${c.Temple}, 여관 ${c.Inn}, 상점 ${c.Shop}, 집 ${c.Cottage}, 노점 ${c.MarketStall})`);
     check(t.people > 0, `${name}: 왕도에 사람들 (${t.people}명)`);
+    if (t.generator >= 11) {
+      check(t.courtY > 15, `${name}: 11판 왕도 성이 북쪽 끝 (${t.courtX},${t.courtY})`);
+      await game.send('goto court royal_city');
+      await game.wait(2000);
+    }
     await game.shot(`towns-city-court-${name}`, '왕도 안뜰: 양탄자·기둥·왕좌·왕궁·근위병');
-    await game.send('goto 0 -32');
+    await game.send(t.generator >= 11 ? 'goto market royal_city' : 'goto 0 -32');
     await game.wait(2000);
     await game.shot(`towns-city-market-${name}`, '왕도 남쪽 시장 광장');
     await game.context.close();
