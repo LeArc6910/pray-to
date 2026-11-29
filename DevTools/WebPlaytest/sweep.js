@@ -1741,7 +1741,8 @@ async function reviewb(browser) {
   await game.wait(2000);
   const dry = (await game.state()).puddles || 0;
   await game.send('heal; timescale 0.25; boss crown_wraith use storm_brand named');
-  s = (await game.until(t => t.puddles >= dry + 5, 3000)) || await game.state();
+  // The drawn puddles follow the host's a snapshot later.
+  s = (await game.until(t => t.puddles >= dry + 5 && t.puddlesShown >= dry + 5, 3000)) || await game.state();
   check(s.puddles >= dry + 5 && s.puddlesShown >= dry + 5, `번개 낙인: 이름과 함께 바닥이 물에 잠긴다 (웅덩이 ${dry} → ${s.puddles}, 그림 ${s.puddlesShown})`);
   await game.until(t => t.bossState === 'Telegraph', 6000);
   await game.wait(300);
