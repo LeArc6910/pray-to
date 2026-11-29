@@ -5,10 +5,10 @@ workbench,작업대 세우기,가방(PC는 Tab·휴대폰은 [가방] 단추)의
 torch,횃불 세우기,가방의 횃불을 [놓기]로 세우면 둘레가 밝아진다. 돌 1과 슬라임 젤 1로 4개를 더 만든다,place:Torch,slime_gel:2,
 floor,돌 바닥 깔기,작업대에서 돌 2로 돌 바닥 4장을 만들어 [놓기]로 깐다. 그 위에 무엇이든 세울 수 있다,place:StoneFloor,stone:6,
 copper,구리 광석 6개 캐기,주황 덩어리가 박힌 벽이 구리 광맥이다. 미니맵에 깜박이는 주황 고리가 가장 가까운 광맥이다. 한 광맥에 몇 개뿐이라 둘셋을 찾아 캔다,have:copper_ore:6,xp:20,
-copper_gear,구리 장비 하나 만들기,작업대 옆에서 구리 투구·갑옷·장화·활·지팡이 가운데 하나를 만들어 [장착]한다,have:copper_helmet|have:copper_armor|have:copper_boots|have:copper_bow|have:copper_staff,healing_potion:2,
-furnace,화로 세우기,작업대 옆에서 돌 15와 구리 광석 2로 만든다. 버섯을 굽고 철을 녹인다,place:Furnace,copper_ore:4,
+copper_gear,구리 장비 하나 만들기,먼저 화로(돌 15·구리 광석 2)를 세우고 화로 옆에서 구리 광석 둘을 구리 주괴 하나로 녹인다. 그 주괴로 작업대 옆에서 구리 투구·갑옷·장화·활·지팡이 가운데 하나를 만들어 [장착]한다,have:copper_helmet|have:copper_armor|have:copper_boots|have:copper_bow|have:copper_staff,healing_potion:2,
+furnace,화로 세우기,작업대 옆에서 돌 15와 구리 광석 2로 만든다. 버섯을 굽고 구리·철을 녹여 주괴를 만든다,place:Furnace,copper_ore:4,
 level3,레벨 3 되기,몬스터를 잡으면 경험치가 오른다. 시작 지점 둘레에는 몬스터가 나오지 않으니 굴을 따라 조금 나가서 잡는다. 동굴 수호자는 레벨 3쯤부터 해 볼 만하다,level:3,healing_potion:4,
-copper_armor_set,구리 방어구 갖추기,작업대 옆에서 구리 투구(광석 4)·갑옷(광석 8)·장화(광석 4)를 만들어 모두 [장착]한다. 몬스터와 보스의 한 방은 그 단계의 방어구를 다 갖춰야 버틸 만하다. 맨몸이면 슬라임에게도 다섯 번이면 쓰러진다,armor:copper,healing_potion:2,
+copper_armor_set,구리 방어구 갖추기,작업대 옆에서 구리 투구(주괴 2)·갑옷(주괴 4)·장화(주괴 2)를 만들어 모두 [장착]한다. 몬스터와 보스의 한 방은 그 단계의 방어구를 다 갖춰야 버틸 만하다. 맨몸이면 슬라임에게도 다섯 번이면 쓰러진다,armor:copper,healing_potion:2,
 boss,동굴 수호자 쓰러뜨리기,왕도의 여왕 세라핀도 바라는 일이다. 지도(M)에 고리로 보이는 곳이 보스 아레나다. 회복 물약을 챙겨 가고 바닥에 붉게 차오르는 예고를 피한다. 늦었으면 구르기(PC는 Shift·휴대폰은 스킬 옆 구르기 단추)로 빠져나온다. 구르는 처음 잠깐은 맞지 않는다. 권장 레벨보다 낮으면 등장 알림에 나온다,have:warden_core,recall_scroll:2,
 bed,침대 세우기,작업대에서 돌 6과 슬라임 젤 3으로 만든다. 쓰러지면 침대 옆에서 일어나고 귀환 두루마리로 돌아올 수 있다. 저녁부터 [잠자기]로 밤을 넘긴다,place:Bed,recall_scroll:2,
 plant,버섯 심기,가방 재료의 버섯 포자를 [심기]로 흙 동굴 바닥에 심는다. 물뿌리개로 물을 준 날에만 자라고 다 자라면 그 위를 지나가며 거둔다,plant,mushroom_spore:2,
@@ -67,12 +67,12 @@ black_knight,흑철 기사 쓰러뜨리기,용사의 오두막 곁 아레나에�
 silk_mother,거미 어미 쓰러뜨리기,잊힌 신전 곁 둘째 아레나의 고치 굴에 실 잣는 어미 아라네가 산다. 앞다리를 높이 쳐들면 독니·몸을 낮게 움츠리면 덮치기·배를 머리 위로 세우면 거미줄이다. 바닥에 남은 거미줄은 발을 묶고 초록 독 웅덩이는 서 있는 동안 아프다. 머리 위에 붉은 경고가 뜨면 실을 타고 올라갔다 내려찍거나 여덟 다리를 사방으로 내리찍는다,boss:silk_mother,healing_potion:6,
 second_class,둘째 클래스 고르기,레벨 25가 되면 가방 [스킬] 탭에서 마지막 둘째 클래스를 고를 수 있다(무료). 두 클래스의 패시브가 모두 온전히 더해진다. 고른 클래스를 다른 것으로 바꾸려면 작업대 곁에서 금화를 낸다,classes:2,mana_potion:3,
 mithril_pickaxe,미스릴 곡괭이 만들기,용암 지대의 흑요석은 미스릴 곡괭이 이상이어야 캐진다. 작업대에서 미스릴 주괴 3개로 만든다,have:mithril_pickaxe,xp:60,
-vault,금고 열기,창살 너머로 금빛이 보이는 방이 금고다. 흑요석 벽은 미스릴 곡괭이·공허석 벽은 흑요석 곡괭이로 뚫는다. 그 단계의 원석과 희귀 장비가 든다,poi:vault,xp:100,여왕이나 광부 반장이 금고의 소문을 들려준다. 창살 너머 금빛을 찾는다. 흑요석 벽은 미스릴 곡괭이·공허석 벽은 흑요석 곡괭이로 뚫는다
-obsidian_ore,흑요석 원석 캐기,깊은 아레나 반대쪽 모퉁이가 용암 지대다. 붉게 빛나는 용암 웅덩이는 밟으면 불타니 피해 간다,have:obsidian_ore:3,xp:80,
+vault,금고 열기,창살 너머로 금빛이 보이는 방이 금고다. 흑요석 벽은 미스릴 곡괭이·공허석 벽은 흑요석 곡괭이로 뚫는다. 그 단계의 광석과 희귀 장비가 든다,poi:vault,xp:100,여왕이나 광부 반장이 금고의 소문을 들려준다. 창살 너머 금빛을 찾는다. 흑요석 벽은 미스릴 곡괭이·공허석 벽은 흑요석 곡괭이로 뚫는다
+obsidian_ore,흑요석 광석 캐기,깊은 아레나 반대쪽 모퉁이가 용암 지대다. 붉게 빛나는 용암 웅덩이는 밟으면 불타니 피해 간다,have:obsidian_ore:3,xp:80,
 titan,용암 거인 쓰러뜨리기,지도(M)의 붉은 고리가 용암 아레나다. 맞으면 불타니 미스릴 장비와 물약·버섯 수프를 챙긴다,have:titan_heart,healing_potion:5,용암 거인은 용암 지대 어딘가에 있다고 한다. 지도의 옅은 붉은 원 안을 뒤진다. 맞으면 불타니 미스릴 장비와 물약·버섯 수프를 챙긴다
 obsidian_gear,흑요석 장비 하나 만들기,화로에서 흑요석 주괴를 녹이고 작업대에서 용암 심장과 함께 만든다,have:obsidian_sword|have:obsidian_bow|have:obsidian_staff|have:obsidian_helmet|have:obsidian_armor|have:obsidian_boots,xp:150,
 obsidian_pickaxe,흑요석 곡괭이 만들기,공허석은 흑요석 곡괭이 이상이어야 캐진다. 작업대에서 흑요석 주괴 3과 용암 심장 1로 만든다,have:obsidian_pickaxe,xp:80,
-void_ore,공허석 원석 캐기,용암 아레나에서 굴을 따라가면 보랏빛 별이 박힌 공허의 심연이다,have:void_ore:3,xp:120,
+void_ore,공허석 광석 캐기,용암 아레나에서 굴을 따라가면 보랏빛 별이 박힌 공허의 심연이다,have:void_ore:3,xp:120,
 void_lord,공허의 군주 쓰러뜨리기,지도(M)의 붉은 고리가 심연 아레나다. 맞으면 느려지니 흑요석 장비와 음식을 챙긴다,boss:void_lord,healing_potion:6,공허의 군주는 공허의 심연 깊은 곳 어딘가에 있다고 한다. 지도의 옅은 붉은 원 안을 뒤진다. 맞으면 느려지니 흑요석 장비와 음식을 챙긴다
 void_gear,공허 장비 하나 만들기,화로에서 공허석 주괴를 녹이고 작업대에서 공허의 정수와 함께 만든다,have:void_sword|have:void_bow|have:void_staff|have:void_helmet|have:void_armor|have:void_boots,xp:300,
 rift_altar,균열 제단 세우기,작업대에서 공허석 주괴 4·강화 정수 10으로 만든다. 열쇠는 모루에서 공허의 정수로 만든다,place:RiftAltar,rift_key:1,

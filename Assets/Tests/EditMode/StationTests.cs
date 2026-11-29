@@ -8,6 +8,7 @@ namespace Game.Core.Tests
     {
         static readonly MaterialDefinition Stone = Gear.Data.FindMaterial("stone");
         static readonly MaterialDefinition CopperOre = Gear.Data.FindMaterial("copper_ore");
+        static readonly MaterialDefinition CopperBar = Gear.Data.FindMaterial("copper_bar");
         static readonly MaterialDefinition IronOre = Gear.Data.FindMaterial("iron_ore");
         static readonly MaterialDefinition IronBar = Gear.Data.FindMaterial("iron_bar");
         static readonly MaterialDefinition ChestItem = Gear.Data.FindMaterial("chest");
@@ -109,7 +110,7 @@ namespace Game.Core.Tests
         public void CraftingNeedsItsStationWithinReach()
         {
             var world = Room(out var player);
-            player.Inventory.AddMaterial(CopperOre, 12);
+            player.Inventory.AddMaterial(CopperBar, 6);
             player.Inventory.AddMaterial(Stone, 14);
 
             Assert.IsFalse(world.Craft(player.Id, RecipeFor("copper_sword")), "no workbench");

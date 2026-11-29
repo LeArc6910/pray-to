@@ -2121,7 +2121,7 @@ namespace Game.Client
                         for (int dy = -2; dy <= 2; dy++)
                             if (dx != 0 || dy != 0) Lay((px + dx, py + dy, TileType.Floor));
                     Lay((px - 1, py, TileType.Chest), (px + 1, py, TileType.Workbench), (px, py + 2, TileType.Anvil));
-                    foreach (var (id, count) in new[] { ("stone", 20), ("copper_ore", 12), ("essence", 40), ("iron_bar", 10) })
+                    foreach (var (id, count) in new[] { ("stone", 20), ("copper_ore", 12), ("copper_bar", 6), ("essence", 40), ("iron_bar", 10) })
                     {
                         var material = loot.FindMaterial(id);
                         if (material != null) player.Inventory.AddMaterial(material, count);

@@ -11,6 +11,7 @@ namespace Game.Core.Tests
         static readonly MaterialDefinition IronBar = Gear.Data.FindMaterial("iron_bar");
         static readonly MaterialDefinition IronGear = Gear.Data.FindMaterial("iron_gear");
         static readonly MaterialDefinition CopperOre = Gear.Data.FindMaterial("copper_ore");
+        static readonly MaterialDefinition CopperBar = Gear.Data.FindMaterial("copper_bar");
         static readonly MaterialDefinition SlimeGel = Gear.Data.FindMaterial("slime_gel");
         static readonly MaterialDefinition Stone = Gear.Data.FindMaterial("stone");
         static readonly MaterialDefinition Chest = Gear.Data.FindMaterial("chest");
@@ -95,20 +96,20 @@ namespace Game.Core.Tests
             Assert.AreEqual(CraftRules.MachineSeconds, CraftRules.Seconds(RecipeFor("assembler"), Tiles.Shipped));
             int x = TileMap.Cell(player.Position.X) + 1, y = TileMap.Cell(player.Position.Y);
             world.Map[x, y] = TileType.Workbench;
-            player.Inventory.AddMaterial(CopperOre, 12);
+            player.Inventory.AddMaterial(CopperBar, 6);
             player.Inventory.AddMaterial(Stone, 4);
             int items = player.Inventory.Items.Count;
             Assert.AreEqual(2, world.StartCrafting(player.Id, sword, 2));
             Run(world, 1);
             Assert.AreEqual(items, player.Inventory.Items.Count, "not yet");
-            Assert.AreEqual(12, player.Inventory.CountOf(CopperOre), "nothing used yet");
+            Assert.AreEqual(6, player.Inventory.CountOf(CopperBar), "nothing used yet");
             Run(world, 2.2f);
             Assert.AreEqual(items + 1, player.Inventory.Items.Count, "one done");
-            Assert.AreEqual(6, player.Inventory.CountOf(CopperOre));
+            Assert.AreEqual(3, player.Inventory.CountOf(CopperBar));
             Assert.IsNotNull(player.Crafting, "the second under way");
             Assert.IsTrue(world.StopCrafting(player.Id));
             Assert.IsNull(player.Crafting);
-            Assert.AreEqual(6, player.Inventory.CountOf(CopperOre), "stopping costs nothing");
+            Assert.AreEqual(3, player.Inventory.CountOf(CopperBar), "stopping costs nothing");
             // Walking off stops it too.
             world.StartCrafting(player.Id, sword, 1);
             player.Position = TileMap.Center(x - 8, y);
@@ -119,7 +120,7 @@ namespace Game.Core.Tests
             // The assembler: the same sword, into the chest in front, while no one waits.
             var line = Line(out var keeper);
             Assert.IsTrue(line.SetRecipe(keeper.Id, sword));
-            line.ChestAt(3, 8).AddMaterial(CopperOre, 6);
+            line.ChestAt(3, 8).AddMaterial(CopperBar, 3);
             line.ChestAt(3, 8).AddMaterial(Stone, 2);
             Run(line, 12);
             Assert.AreEqual(1, line.ChestAt(6, 8).Items.Count(i => i.Base.Id == "copper_sword"), "a sword in the chest in front");

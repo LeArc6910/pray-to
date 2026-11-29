@@ -8,6 +8,7 @@ namespace Game.Core.Tests
     {
         static readonly MaterialDefinition Stone = Gear.Data.FindMaterial("stone");
         static readonly MaterialDefinition CopperOre = Gear.Data.FindMaterial("copper_ore");
+        static readonly MaterialDefinition CopperBar = Gear.Data.FindMaterial("copper_bar");
         static readonly MaterialDefinition SlimeGel = Gear.Data.FindMaterial("slime_gel");
 
         static Recipe RecipeFor(string id) => Gear.Data.Recipes.Single(r => r.Id == id);
@@ -336,7 +337,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(spear.Hidden);
             Assert.IsFalse(RecipeFor("copper_sword").Hidden);
             var world = Room(out var player, TileType.Workbench);
-            player.Inventory.AddMaterial(CopperOre, 12);
+            player.Inventory.AddMaterial(CopperBar, 6);
             player.Inventory.AddMaterial(Stone, 4);
             Assert.IsFalse(world.Craft(player.Id, spear));
             Assert.AreEqual(0, world.StartCrafting(player.Id, spear, 1));
@@ -347,7 +348,7 @@ namespace Game.Core.Tests
         public void CraftingTurnsMaterialsIntoGearAndPotions()
         {
             var world = Room(out var player, TileType.Workbench);
-            player.Inventory.AddMaterial(CopperOre, 6);
+            player.Inventory.AddMaterial(CopperBar, 3);
             player.Inventory.AddMaterial(Stone, 2);
             player.Inventory.AddMaterial(SlimeGel, 3);
 
@@ -355,7 +356,7 @@ namespace Game.Core.Tests
             var sword = player.Inventory.Items.Single();
             Assert.AreEqual("copper_sword", sword.Base.Id);
             Assert.AreEqual(Rarity.Common, sword.Rarity);
-            Assert.AreEqual(0, player.Inventory.CountOf(CopperOre));
+            Assert.AreEqual(0, player.Inventory.CountOf(CopperBar));
             Assert.AreEqual(0, player.Inventory.CountOf(Stone));
             Assert.IsFalse(world.Craft(player.Id, RecipeFor("copper_sword")), "out of ore");
 
@@ -369,11 +370,11 @@ namespace Game.Core.Tests
         {
             var world = Room(out var player, TileType.Workbench);
             while (!player.Inventory.IsFull) player.Inventory.TryAdd(Gear.Plain("copper_ring"));
-            player.Inventory.AddMaterial(CopperOre, 6);
+            player.Inventory.AddMaterial(CopperBar, 3);
             player.Inventory.AddMaterial(Stone, 2);
 
             Assert.IsFalse(world.Craft(player.Id, RecipeFor("copper_sword")));
-            Assert.AreEqual(6, player.Inventory.CountOf(CopperOre));
+            Assert.AreEqual(3, player.Inventory.CountOf(CopperBar));
         }
 
         [Test]

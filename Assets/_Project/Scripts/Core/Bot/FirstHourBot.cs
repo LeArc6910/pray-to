@@ -305,6 +305,14 @@ namespace Game.Core
                     return false;
                 }
                 var source = Source(material);
+                // A bar (copper bar, 2026-11-29): made from what it takes, at its station.
+                var made = source == null ? _loot.Recipes.FirstOrDefault(r => r.Material == material) : null;
+                if (made != null)
+                {
+                    Doing = $"{recipe.Name} 재료: {material.Name} 만들기";
+                    if (Gather(made)) Make(made);
+                    return false;
+                }
                 if (source == null)
                 {
                     Skip(Current, $"{material.Name}을(를) 구할 줄 모름");

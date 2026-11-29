@@ -1272,6 +1272,7 @@ namespace Game.Client
             {
                 case "copper_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#D6783F")), OreChunk).Outlined(Outline);
                 case "iron_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#B8CCE4")), OreChunk).Outlined(Outline);
+                case "copper_bar": return Bar(Ramp.Of("#D6783F"));
                 case "iron_bar": return IronBar;
                 case "mithril_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#8FE6F2")), OreChunk).Outlined(Outline);
                 case "mithril_bar": return Bar(Ramp.Of("#7CD2E2"));
