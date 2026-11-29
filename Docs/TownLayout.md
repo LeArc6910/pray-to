@@ -130,3 +130,6 @@ NPC(`townsfolk.csv`)의 다니는 법은 그대로 쓴다: wander는 새 길을,
 - 그림 고리: `StandArt.ShapeAt`가 큰 건물(여관·대장간·상점·신전·병영·마구간·노점·왕궁)에 모습 번호를 주고, `PropArt.TownBuildingLook`(`PropArt.TownLooks.cs`)이 그 모습 그림을 준다. 아직 없는 그림은 null이라 기본 그림을 그린다. 같은 크기·지붕 줄(`TownCanopy`)·문 자리로 그려야 한다
 - 미리보기 `ArtPreview --only townlooks`(`out/townlooks/looks.png`·`night.png`): 줄마다 모습, 칸마다 건물, 빨간 점은 아직 없는 그림
 - 그림(Fable 하위 세션, CLAUDE.md): 먼저 여관·상점을 얼음·모래·용암 세 모습으로 시안 → 사람 확인 → 나머지 건물과 목책·성벽·바닥
+- 시안: 여관·상점 세 모습 여섯 장(`PropArt.TownLooks.cs`). 얼음은 눈 지붕·얼음 벽돌·고드름·서리 창, 모래는 평지붕(차양·항아리)·흙벽돌·아치 창·천 차양, 용암은 쇠판 지붕·불 붙은 벽돌 굴뚝·검은 돌·쇠 띠·쇠문·화로. 용암 창은 밤에 켜지는 유리 아래에 주홍 불빛을 낮에도 남김. 줄: 기본·얼음·모래·용암, 칸: 여관·상점. [낮](Screenshots/townlayout-t5/mock_looks.png) · [밤](Screenshots/townlayout-t5/mock_night.png). 사람 확인 뒤 나머지
+- 벽·탑 고리(dfd3c93d): 성벽·목책은 이음 모양 번호 위에 마을 모습을 함께 실어(`모습 × 16 + 맞닿은 변`) `PropArt.TownWallLook`에서, 탑은 큰 건물처럼 `TownBuildingLook`에서 그림을 받는다. 미리보기 `out/townlooks/walls.png`
+- 바닥(사람 요청 2026-11-29 "바닥도 생물군계마다 다르게 해줘"): 흙바닥(마을·광산촌)은 땅 그림이 원래 생물군계마다 달라, 마을 안을 마을의 생물군계로 그리게 했다(`WorldView.GroundIndex`). 돌·벽돌 포장, 부두 널, 길은 `TownLooks.LookAt`(새 배치 마을 안에서만, 밖은 기본)으로 모습을 골라 아틀라스의 모습별 칸(`Sprites.TownRoad`·`TownLaid`, `FlatArt.TownTile`)에서 그린다. 그림은 `TileArt.TownFloor`·`TownRoad`(`TileArt.TownLooks.cs`, 아직 없으면 기본)

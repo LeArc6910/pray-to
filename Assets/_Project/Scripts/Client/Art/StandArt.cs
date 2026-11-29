@@ -54,7 +54,8 @@ namespace Game.Client
         public static int ShapeAt(TileMap map, int x, int y, bool open, Biome? biome = null)
         {
             var kind = KindAt(map, x, y);
-            if (kind == Kind.Joined) return Joins.Mask(map, x, y);
+            // A town's wall or palisade also carries its town's look above the sides it joins (묶음 T5): look * 16 + sides.
+            if (kind == Kind.Joined) return Joins.Mask(map, x, y) | (biome is Biome wb && PropArt.HasTownLook(map[x, y]) ? (int)TownLooks.Of(wb) << 4 : 0);
             if (kind == Kind.Gate) return (Joins.Gate(map, x, y) == true ? 1 : 0) | (open ? 2 : 0);
             var type = map[x, y];
             if (kind == Kind.Door) return PropArt.DoorShape(Joins.DoorAlong(map, x, y), open, type == TileType.LockedDoor);
@@ -67,7 +68,7 @@ namespace Game.Client
                 : biome == Biome.Lava ? 7 : biome == Biome.Abyss ? 8 : 0;
             if (type == TileType.RingCap || type == TileType.IceColumn) return BiomeArt.Variant(type, x, y);
             // The towns' buildings in their town's look (묶음 T5, TownLooks): 0 plain, else the look's number.
-            if (Structures.IsTownBuilding(type)) return biome is Biome b ? (int)TownLooks.Of(b) : 0;
+            if (Structures.IsTownBuilding(type) || PropArt.HasTownLook(type)) return biome is Biome b ? (int)TownLooks.Of(b) : 0;
             // The places' buildings and dressing in the look of the biome under them (묶음 B1c, PropArt.Places.cs).
             return PropArt.BiomeLook(type, biome);
         }
@@ -83,7 +84,9 @@ namespace Game.Client
             if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
             if (BiomeLandmarks.Is(type)) return PropArt.Landmark(type);
             // A town's building in its look, where that is drawn; else the plain one below.
-            if (shape != 0 && Structures.IsTownBuilding(type) && PropArt.TownBuildingLook(type, (TownLook)shape) is PixelImage town)
+            if (kind == Kind.Joined && shape >> 4 != 0)
+                return PropArt.TownWallLook(type, shape & 15, (TownLook)(shape >> 4)) ?? PropArt.Prop(type, shape & 15);
+            if (shape != 0 && (Structures.IsTownBuilding(type) || PropArt.HasTownLook(type)) && PropArt.TownBuildingLook(type, (TownLook)shape) is PixelImage town)
                 return PropArt.LitAtNight(type) && !lit ? PropArt.Daylit(town) : town;
             if (shape != 0 && PropArt.HasBiomeLook(type))
             {

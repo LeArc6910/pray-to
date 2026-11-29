@@ -3846,7 +3846,7 @@ namespace Game.Client
                         ground[i] = GroundAt(x0 + x, y0 + y);
                         corners[i] = CornersAt(x0 + x, y0 + y);
                         underlay[i] = UnderlayAt(x0 + x, y0 + y);
-                        objects[i] = ObjectTileAt(map, x0 + x, y0 + y);
+                        objects[i] = ObjectTileAt(map, x0 + x, y0 + y, _client.Places);
                     }
                 }
             }
@@ -3864,17 +3864,18 @@ namespace Game.Client
         static TileBase ObjectTile(TileType type) => PropArt.Stands(type) ? null : Sprites.Object(type);
 
         // The tile at x, y, a road or a rail matched to its neighbours (TileArt.RoadVariant, RailArt.Mask).
-        static TileBase ObjectTileAt(TileMap map, int x, int y) =>
+        // places: a town of version 11 draws its streets, paving and piers in its biome's look (TownLooks.LookAt, 묶음 T5).
+        static TileBase ObjectTileAt(TileMap map, int x, int y, IReadOnlyList<PlaceSite> places) =>
             // A pool is its ground tile, coloured by its biome with its banks (TileArt.Water); the flat water tile of the
             // objects' atlas is only the harbour boats' underlay, and laid here it hid the banks (묶음 B3a).
             map[x, y] == TileType.Water ? null
-            : map[x, y] == TileType.Road ? Sprites.Road(TileArt.RoadVariant(map, x, y))
+            : map[x, y] == TileType.Road ? Sprites.TownRoad(TileArt.RoadVariant(map, x, y), TownLooks.LookAt(places, x, y))
             // The mines' rails, straight, turning or branching with their neighbours (RailArt).
             : map[x, y] == TileType.Rail ? Sprites.Rail(RailArt.Mask(map, x, y))
             // Ice and quicksand, their edges matched to their neighbours (RoomTileArt.Patch).
             : RoomTileArt.IsPatch(map[x, y]) ? Sprites.Patch(map[x, y], RoomTileArt.PatchMask(map, x, y), RoomTileArt.Laying(x, y))
             // Floors, carpets, soil and planks end in an edge where they stop; the rooms' blocks follow the rock (FlatArt).
-            : FlatArt.LaidIndex(map[x, y]) >= 0 ? Sprites.Laid(map[x, y], FlatArt.Mask(map, x, y))
+            : FlatArt.LaidIndex(map[x, y]) >= 0 ? Sprites.TownLaid(map[x, y], FlatArt.Mask(map, x, y), TownLooks.LookAt(places, x, y))
             : FlatArt.BlockIndex(map[x, y]) >= 0 ? Sprites.Block(map[x, y], FlatArt.BlockMask(map, x, y))
             // A door stands: a fence's gate (Joins.Gate, 묶음 B0) or a framed door (PropArt.Door, 2026-11-25).
             : TileMap.IsDoor(map[x, y]) ? null
@@ -3897,7 +3898,8 @@ namespace Game.Client
         int GroundIndex(int x, int y)
         {
             var arena = ArenaAt(_client, x, y);
-            return TileArt.GroundAt(_client.Map, x, y, arena.HasValue, _client.Biomes[x, y], arena ?? ArenaKind.Plain);
+            // Inside a town of version 11 the ground is its own biome's (TownLooks.BiomeAt, 묶음 T5), so the town is of one look.
+            return TileArt.GroundAt(_client.Map, x, y, arena.HasValue, TownLooks.BiomeAt(_client.Places, _client.Biomes, x, y), arena ?? ArenaKind.Plain);
         }
 
         // How many tiles round the given cell have a rounded-corner layer on them, read back from the tilemap (Playtest).
@@ -3991,7 +3993,7 @@ namespace Game.Client
                     Object.Destroy(crack.gameObject);
                     _cracks.Remove(key);
                 }
-                if (Shown(change.X, change.Y)) _objects.SetTile(new Vector3Int(change.X, change.Y, 0), ObjectTileAt(map, change.X, change.Y));
+                if (Shown(change.X, change.Y)) _objects.SetTile(new Vector3Int(change.X, change.Y, 0), ObjectTileAt(map, change.X, change.Y, _client.Places));
                 // What stands near it is listed again: a fence beside it may join on, a door become a gate, decor go.
                 StandsChanged(change.X, change.Y);
                 // The corners round by the neighbours and take the ground beside, which itself depends on its neighbours.
@@ -4014,7 +4016,7 @@ namespace Game.Client
                     // So may a rail, a laid floor, a carpet, a soil bed, a plank or a room's block (FlatArt).
                     if (map[x, y] == TileType.Road || TileMap.IsDoor(map[x, y]) || map[x, y] == TileType.Rail
                         || FlatArt.LaidIndex(map[x, y]) >= 0 || FlatArt.BlockIndex(map[x, y]) >= 0)
-                        _objects.SetTile(new Vector3Int(x, y, 0), ObjectTileAt(map, x, y));
+                        _objects.SetTile(new Vector3Int(x, y, 0), ObjectTileAt(map, x, y, _client.Places));
                 }
             }
         }

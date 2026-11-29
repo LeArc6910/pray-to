@@ -1302,6 +1302,8 @@ namespace Game.Client
             public Func<int, int, bool> Open;
             // The biome of a tile, for the things drawn by it (the places' tall tree); null draws them as they were.
             public Func<int, int, Biome> BiomeAt;
+            // A town's look at a tile, for its streets and laid floors (TownLooks.LookAt); plain when not given.
+            public Func<int, int, TownLook> LookAt;
             public bool Night = true;
             public bool Fade = true;
             public int Faded;
@@ -1325,6 +1327,13 @@ namespace Game.Client
                 _inArena = inArena;
             }
 
+            PixelImage TownRoad(int x, int y)
+            {
+                int variant = TileArt.RoadVariant(_map, x, y);
+                var look = LookAt?.Invoke(x, y) ?? TownLook.Plain;
+                return look == TownLook.Plain ? TileArt.Road(variant) : TileArt.TownRoad(variant, look) ?? TileArt.Road(variant);
+            }
+
             public PixelImage Image
             {
                 get
@@ -1342,12 +1351,12 @@ namespace Game.Client
                             if (under != null) image.Draw(TileArt.Object(under.Value), px, py);
                             // Things that stand (StandArt.KindAt) are drawn with the bodies, as WorldView's standing layer does.
                             var placed = StandArt.KindAt(_map, x, y) != StandArt.Kind.None || PropArt.Stands(_map[x, y]) || _map[x, y] == TileType.Water ? null
-                                : _map[x, y] == TileType.Road ? TileArt.Road(TileArt.RoadVariant(_map, x, y))
+                                : _map[x, y] == TileType.Road ? TownRoad(x, y)
                                 : _map[x, y] == TileType.Rail ? RailArt.Rail(RailArt.Mask(_map, x, y))
                                 : RoomTileArt.IsPatch(_map[x, y]) ? RoomTileArt.Patch(_map[x, y], RoomTileArt.PatchMask(_map, x, y), RoomTileArt.Laying(x, y))
                                 : World.IsBelt(_map[x, y]) ? BeltArt.Bed
                                 : _map[x, y] == TileType.Splitter || _map[x, y] == TileType.Filter ? BeltArt.Housing(_map[x, y])
-                                : FlatArt.LaidIndex(_map[x, y]) >= 0 ? FlatArt.Tile(_map[x, y], FlatArt.Mask(_map, x, y))
+                                : FlatArt.LaidIndex(_map[x, y]) >= 0 ? FlatArt.TownTile(_map[x, y], FlatArt.Mask(_map, x, y), LookAt?.Invoke(x, y) ?? TownLook.Plain)
                                 : FlatArt.BlockIndex(_map[x, y]) >= 0 ? FlatArt.Block(_map[x, y], FlatArt.BlockMask(_map, x, y))
                                 : TileArt.Object(_map[x, y]);
                             if (placed != null) image.Draw(placed, px, py);

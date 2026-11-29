@@ -6,7 +6,8 @@ namespace Game.Client
 {
     // The towns' buildings in each biome's look (out/townlooks/, --only townlooks, Docs/TownLayout.md 묶음 T5): looks.png
     // has a row for each look (plain, frost, desert, ember), a column for each building, on the floor of a biome of that
-    // look, by day; a drawing not made yet shows the plain one, marked by a red dot. night.png is the same by night.
+    // look, by day; a drawing not made yet shows the plain one, marked by a red dot. night.png is the same by night;
+    // walls.png each look's tower, castle wall and palisade.
     static class TownLooksPreview
     {
         static readonly Rgba Ground = Rgba.Hex("#0A0A0F"), Missing = Rgba.Hex("#E04040");
@@ -37,8 +38,37 @@ namespace Game.Client
                     }
                 }
                 Png.Save(sheet.Times(2), Path.Combine(folder, lit ? "night.png" : "looks.png"));
+                // walls.png: each look's tower, castle wall and palisade (a run across with a turn up at its end).
+                if (!lit)
+                {
+                    int tile = StandArt.Pixels, wallW = tile * 18, wallH = 64;
+                    var walls = new PixelImage(wallW, wallH * Looks.Length);
+                    walls.Fill(0, 0, walls.Width, walls.Height, Ground);
+                    for (int row = 0; row < Looks.Length; row++)
+                    {
+                        var (look, _) = Looks[row];
+                        int baseY = row * wallH + wallH - 6, l = look == TownLook.Plain ? 0 : (int)look;
+                        var tower = StandArt.Picture(TileType.Tower, StandArt.Kind.Prop, l, false);
+                        walls.Draw(tower, 2, baseY - tower.Height);
+                        bool missing = false;
+                        foreach (var (type, x0) in new[] { (TileType.CastleWall, 3 * tile), (TileType.TimberWall, 10 * tile) })
+                        {
+                            int[] sides = { 2, 10, 10, 10, 9, };
+                            for (int k = 0; k < sides.Length; k++)
+                            {
+                                var piece = StandArt.Picture(type, StandArt.Kind.Joined, sides[k] | l << 4, false);
+                                walls.Draw(piece, x0 + k * tile + (tile - piece.Width) / 2, baseY - piece.Height);
+                            }
+                            var up = StandArt.Picture(type, StandArt.Kind.Joined, 4 | l << 4, false);
+                            walls.Draw(up, x0 + 4 * tile + (tile - up.Width) / 2, baseY - tile - up.Height);
+                            if (look != TownLook.Plain && PropArt.TownWallLook(type, 10, look) == null) missing = true;
+                        }
+                        if (look != TownLook.Plain && (missing || PropArt.TownBuildingLook(TileType.Tower, look) == null)) walls.Fill(1, row * wallH + 1, 4, 4, Missing);
+                    }
+                    Png.Save(walls.Times(3), Path.Combine(folder, "walls.png"));
+                }
             }
-            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 왕궁. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
+            File.WriteAllText(Path.Combine(folder, "order.txt"), "줄: 기본(흙 동굴·버섯 숲·수정·호수), 얼음, 모래, 용암(용암·심연). looks.png 칸: 여관, 대장간, 상점, 신전, 병영, 마구간, 노점, 왕궁. walls.png: 탑, 성벽 한 줄(끝에서 위로 꺾임), 목책 한 줄. 빨간 점: 그 모습이 아직 없어 기본 그림\n");
             return true;
         }
     }
