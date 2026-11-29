@@ -677,6 +677,8 @@ namespace Game.Client
                     AddFlash(at, hazard.Size * 0.5f, Color.white, FlashKind.Impact);
                     Splat(at, hazard.Size, true);
                     Strands(at, 8, hazard.Size * 0.5f);
+                    // The shape burnt pale and its scar, as every boss's blow (2026-11-29: the burst laid no finisher scar).
+                    BlastLanded(hazard, FxRamp.Mist, sparks: false, chunks: false, light: false, wave: false);
                     // Once for all of them: the picture stops, the room jolts and flashes pale.
                     if (Time.time - _spiderBurstAt > 0.3f)
                     {

@@ -32,7 +32,7 @@ const scale = Number(option('--scale', '0.125'));
 const width = Number(option('--width', '640'));
 const fps = Number(option('--fps', '15'));
 let name = option('--name', 'titan');
-let first = option('--first', '');
+let firstAttack = option('--first', '');
 const out = path.resolve(option('--out', 'clip-out'));
 
 const ffmpeg = list => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...list], { stdio: 'inherit' });
@@ -103,7 +103,7 @@ async function main() {
     [boss, attack] = job.split(':');
     phase = Number(job.split(':')[2] || 3);
     seconds = Number(job.split(':')[3] || 5);
-    first = job.split(':')[4] || '';
+    firstAttack = job.split(':')[4] || '';
     name = `${boss}-p${phase}-${attack}`;
     try {
       await clip();
@@ -128,8 +128,8 @@ async function clip() {
       await game.send('heal 100000');
       await game.wait(150);
     }
-    if (first) {
-      await game.send(`heal 100000; boss ${boss} use ${first}`);
+    if (firstAttack) {
+      await game.send(`heal 100000; boss ${boss} use ${firstAttack}`);
       for (let i = 0; i < 40; i++) {
         await game.wait(150);
         await game.send('heal 100000');

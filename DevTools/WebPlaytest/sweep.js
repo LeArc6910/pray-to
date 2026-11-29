@@ -1030,7 +1030,8 @@ async function veineater(browser) {
   ];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
-    await game.wait(1500);
+    // After the cave-in's rain the last rocks land first (they keep falling for seconds, 2026-11-29).
+    await game.wait(attack === 'spike_line' ? 5000 : 1500);
     await game.send(`heal; boss vein_eater use ${attack}`);
     await game.wait(Math.round(telegraph * (attack === 'burrow' ? 700 : 550)));
     const s = await game.state();
@@ -1829,6 +1830,13 @@ async function finishers(browser) {
         await game.send('heal; clear');
         await game.wait(600);
       }
+      // Between the boss's own attacks (2026-11-29: just into phase 2 it chose its new finisher by itself, over the one
+      // used here), as clip.js does.
+      for (let i = 0; i < 60; i++) {
+        if ((await game.state()).bossState === 'Approach') break;
+        await game.send('heal');
+        await game.wait(150);
+      }
       // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
       if (attack === 'procession') await game.send('boss crown_wraith heralds 3');
       const before = (await game.state()).finisherReleases || 0;
@@ -1845,7 +1853,10 @@ async function finishers(browser) {
       const banded = await game.until(t => t.finisherCard === 'band', 9000);
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
       s = await game.state();
-      check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
+      // The swallow catches its target within a second and goes off (2026-11-29): by the band it may be over.
+      // The cave-in's rain starts landing as its telegraph ends, while the band is still up (2026-11-29).
+      if (attack === 'swallow' || attack === 'cave_in') check(!!banded || ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 띠로 줄었거나 벌써 잡아 터졌다 (${s.finisherCard}, ${s.finisherStage})`);
+      else check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
       check(s.finisherDim > (weak ? 0.12 : 0.2), `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
@@ -1864,7 +1875,8 @@ async function finishers(browser) {
         const left = await game.until(ok, 3000);
         check(!!left, `${where} ${name}: ${what}이(가) 생긴다 (${count(left || s)})`);
       }
-      check((s.finisherReleases || 0) >= before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      // The rift strikes three times (2026-11-29): its next wind-up may already be gathering.
+      check((s.finisherReleases || 0) >= before + 1 && (['release', 'after'].includes(s.finisherStage) || attack === 'rift'), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
       if (!reduced)
         check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,
           `${where} ${name}: 고유 연출 — 발동과 여운, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
