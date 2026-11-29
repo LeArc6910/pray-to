@@ -1024,7 +1024,7 @@ async function veineater(browser) {
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, false],
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
     // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
-    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, false],
+    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, 'marked'],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
@@ -1034,7 +1034,9 @@ async function veineater(browser) {
     await game.wait(Math.round(telegraph * (attack === 'burrow' ? 700 : 550)));
     const s = await game.state();
     const shown = s.marksShown || 0;
-    if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
+    // 'marked': a plain blow marked on the floor, no warning sign (the quake since 2026-11-29).
+    if (strong === 'marked') check(shown > 0 && !s.warningSign, `${name}: 바닥 표시만, 경고 표지 없음 (표시 ${shown}, 표지 ${s.warningSign})`);
+    else if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
     else check(shown === 0 && !s.warningSign, `${name}: 바닥 표시도 경고 표지도 없다, 모션만 (표시 ${shown}, 표지 ${s.warningSign})`);
     await game.shot(`vein-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 450) + 250);
@@ -2453,7 +2455,11 @@ async function spider(browser) {
   }
   // Walk into a web: caught, and slower.
   await game.send('heal; clear');
-  await game.wait(8000);
+  // Healed through the wait: the level 1 body falls to its blows meanwhile (2026-11-29 web check).
+  for (let i = 0; i < 8; i++) {
+    await game.wait(1000);
+    await game.send('heal');
+  }
   await game.send('heal; boss silk_mother use web_shot');
   await game.wait(1500);
   const webbed = await game.state();
