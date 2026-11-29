@@ -927,18 +927,39 @@ namespace Game.Client
                     level = 0.7f;
                     break;
                 case Sound.FinisherGather:
-                    // 1.4 s: air drawn in, a low swell climbing under it.
-                    parts.Add(Noise(0, 1.4f, 0.5f, 0.08f, attack: 1.1f, decay: 0.6f, seed: 177));
-                    parts.Add(Tone(Wave.Saw, 0, 1.4f, 55, 110, 0.35f, attack: 1, decay: 0.5f, vibrato: 0.03f, vibratoRate: 7));
-                    parts.Add(Tone(Wave.Sine, 0.2f, 1.2f, 220, 440, 0.15f, attack: 0.9f, decay: 0.5f));
-                    level = 0.6f;
+                    // 1.4 s, loudest at its very end and cut there (the release lands on it): air drawn in, a low
+                    // swell climbing an octave under it, a thin tone climbing over it, and a pulse that quickens
+                    // like a heart as it fills. Each layer comes in later than the last, so it gathers rather than
+                    // just fading up.
+                    parts.Add(Tone(Wave.Sine, 0, 1.4f, 46, 92, 0.75f, attack: 1.38f, decay: 0));
+                    parts.Add(Tone(Wave.Saw, 0.25f, 1.15f, 69, 138, 0.2f, attack: 1.13f, decay: 0, vibrato: 0.025f, vibratoRate: 9));
+                    parts.Add(Tone(Wave.Triangle, 0.55f, 0.85f, 277, 554, 0.16f, attack: 0.84f, decay: 0, vibrato: 0.012f, vibratoRate: 13));
+                    parts.Add(Tone(Wave.Sine, 0.85f, 0.55f, 831, 1661, 0.1f, attack: 0.54f, decay: 0));
+                    parts.Add(Noise(0, 1.4f, 0.3f, 0.35f, attack: 1.38f, decay: 0, seed: 177));
+                    parts.Add(Noise(0.7f, 0.7f, 0.22f, 0.9f, attack: 0.69f, decay: 0, seed: 180));
+                    for (int i = 0; i < 9; i++)
+                    {
+                        float at = 1.32f * (1 - (float)Math.Pow(0.8, i)) / (1 - (float)Math.Pow(0.8, 9));
+                        float pitch = 62 * (float)Math.Pow(2, at / 1.4);
+                        parts.Add(Tone(Wave.Sine, at, 0.11f, pitch * 1.5f, pitch, 0.12f + 0.4f * at / 1.4f, attack: 0.004f, decay: 4));
+                    }
+                    level = 0.7f;
                     break;
                 case Sound.FinisherRelease:
-                    // 1.1 s: a crack, then a long low boom rolling away.
-                    parts.Add(Noise(0, 0.1f, 1, 0.9f, attack: 0.001f, decay: 6, seed: 178));
-                    parts.Add(Tone(Wave.Sine, 0, 1.1f, 80, 30, 0.9f, decay: 1.6f));
-                    parts.Add(Noise(0.03f, 1, 0.7f, 0.05f, attack: 0.02f, decay: 1.8f, seed: 179));
-                    level = 0.95f;
+                    // 1.1 s, lower and longer than any ordinary blow: a hard crack on the first instant, the weight
+                    // dropping under it, then the boom rolling away in two fainter after-shocks.
+                    parts.Add(Noise(0, 0.07f, 1, 0.95f, attack: 0.0005f, decay: 7, seed: 178));
+                    parts.Add(Tone(Wave.Square, 0, 0.06f, 1900, 240, 0.45f, attack: 0.0005f, decay: 5));
+                    parts.Add(Tone(Wave.Square, 0, 0.2f, 104, 34, 0.7f, attack: 0.002f, decay: 4));
+                    parts.Add(Tone(Wave.Sine, 0, 1.1f, 74, 27, 1, attack: 0.003f, decay: 2.4f));
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.6f, 148, 46, 0.45f, attack: 0.004f, decay: 3.5f));
+                    parts.Add(Noise(0.02f, 1.08f, 2.2f, 0.035f, attack: 0.03f, decay: 2.2f, seed: 179));
+                    parts.Add(Noise(0.03f, 0.3f, 0.35f, 0.4f, attack: 0.01f, decay: 4, seed: 181));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.4f, 58, 30, 0.42f, attack: 0.03f, decay: 3));
+                    parts.Add(Noise(0.3f, 0.3f, 1, 0.03f, attack: 0.03f, decay: 3, seed: 182));
+                    parts.Add(Tone(Wave.Sine, 0.58f, 0.5f, 48, 26, 0.26f, attack: 0.04f, decay: 2.5f));
+                    parts.Add(Noise(0.58f, 0.4f, 0.7f, 0.03f, attack: 0.04f, decay: 2.5f, seed: 183));
+                    level = 1;
                     break;
                 case Sound.Sting:
                     parts.Add(Noise(0, 0.07f, 0.8f, 0.92f, attack: 0.001f, decay: 7, seed: 67));

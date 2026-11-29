@@ -111,6 +111,11 @@ namespace Game.Client
                 return R4aPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r4a"),
                     TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Nest, 0, 0)), TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Warcamp, 0, 0))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "finisher")
+            {
+                // --only finisher: the finisher's name band, tinted and shrunk, and its two sounds (out/finisher/, FinisherPreview).
+                return FinisherPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "finisher")) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "r4b")
             {
                 // --only r4b: R4b's false wraith, mist, drowned hand, gate, star and hourglass (out/r4b/, R4bPreview).
