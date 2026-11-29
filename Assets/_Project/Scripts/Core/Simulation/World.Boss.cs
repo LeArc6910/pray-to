@@ -410,6 +410,8 @@ namespace Game.Core
         // For the playtests: bosses stay asleep whoever walks in, so an arena can be looked at; a boss is put back to
         // sleep; and a boss asleep is made to come in now, the whole way or the short one.
         internal bool BossesHold { get; set; }
+        // An attack laid at once for the playtests is being laid: what it would wait for may be made for it.
+        bool _forcing;
 
         internal void ForceSleep(Boss boss)
         {
@@ -449,7 +451,9 @@ namespace Game.Core
             {
                 // Laid at once, its floor floods now as it would have as it was named (finisher review B).
                 if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
-                StartTelegraph(boss, target, fighters);
+                _forcing = true;
+                try { StartTelegraph(boss, target, fighters); }
+                finally { _forcing = false; }
             }
             return true;
         }
@@ -935,11 +939,25 @@ namespace Game.Core
             boss.RainLeft--;
             int cause = Cause(boss, attack);
             float limit = Math.Max(0, FloorRadius(boss) - attack.Radius * 0.5f);
-            foreach (var fighter in fighters)
+            for (int f = 0; f < fighters.Count; f++)
             {
+                var fighter = fighters[f];
                 var at = fighter.Position;
                 if (drop % 3 != 0 && attack.Spread > 0)
-                    at += Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
+                {
+                    // Finisher review 2 (2026-11-29): the scattered rocks fall over a wide field round them (spread, two
+                    // thirds of the arena), the field's rocks shared out among the fighters in turn, so the floor is as
+                    // thick with them whoever is there and a snapshot still carries them; one that would fall past the
+                    // floor is rolled again, a few times, so none pile up at the rim.
+                    if (fighters.Count > 1 && (drop - drop / 3 - 1) % fighters.Count != f) continue;
+                    var spot = at;
+                    for (int tries = 0; tries < 4; tries++)
+                    {
+                        spot = at + Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
+                        if (Vec2.Distance(spot, boss.Home) <= limit) break;
+                    }
+                    at = spot;
+                }
                 var fromHome = at - boss.Home;
                 if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
                 AddHazard(boss, cause, HazardShape.Circle, at, boss.Facing, attack.Radius, 0, attack.Damage, Tick + Ticks(attack.Telegraph));

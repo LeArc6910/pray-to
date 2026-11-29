@@ -68,7 +68,9 @@ namespace Game.Core.Tests
             Assert.AreEqual(PoolKind.Web, mother.Attacks.Single(a => a.Id == "web_shot").Pool);
             Assert.AreEqual(PoolKind.Web, mother.Attacks.Single(a => a.Id == "thread_drop").Pool);
             Assert.AreEqual(PoolKind.Venom, mother.Attacks.Single(a => a.Id == "venom_pool").Pool);
-            Assert.IsTrue(mother.Attacks.Where(a => a.Pool != PoolKind.None).All(a => a.Linger >= 5 && a.Linger <= 8));
+            // The thread drop's webs stay until the web burst bursts them (finisher review 2, pool web:burst).
+            Assert.IsTrue(mother.Attacks.Where(a => a.Pool != PoolKind.None && a.Id != "thread_drop").All(a => a.Linger >= 5 && a.Linger <= 8));
+            Assert.AreEqual(BossSheet.BurstWebSeconds, mother.Attacks.Single(a => a.Id == "thread_drop").Linger);
             // Nobody else leaves webs or venom (the lava titan's ground is its own, R2).
             foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "silk_mother"))
                 Assert.IsTrue(boss.Attacks.All(a => a.Pool != PoolKind.Web && a.Pool != PoolKind.Venom), boss.Id);

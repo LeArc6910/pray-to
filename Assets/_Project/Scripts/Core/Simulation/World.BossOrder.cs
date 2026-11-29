@@ -34,7 +34,26 @@ namespace Game.Core
 
         // A thing rises at a spot for seconds, unless the boss or another of its kind is in the way. Too many of the
         // boss's things standing and its oldest raised one of that kind goes first.
-        BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds)
+        BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0)
+        {
+            float radius = PropRadius(kind);
+            if (PropSpot(boss, kind, at) is not Vec2 spot) return null;
+            at = spot;
+            var mine = _props.Where(p => p.Owner == boss.Id).ToList();
+            if (mine.Count >= BossTerrainSheet.MaxProps)
+            {
+                var oldest = mine.Where(p => p.Kind == kind).OrderBy(p => p.Until < 0 ? 0 : 1).ThenBy(p => p.Id).FirstOrDefault();
+                if (oldest == null) return null;
+                _props.Remove(oldest);
+            }
+            var prop = new BossProp(_nextId++, boss.Id, kind, at, radius, health > 0 ? health : PropHealthFor(boss, kind), Tick + Ticks(seconds));
+            _props.Add(prop);
+            return prop;
+        }
+
+        // Where a thing of kind would rise for a spot asked: on the floor, off the walls; null with the boss or another
+        // of its kind in the way.
+        Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at)
         {
             float radius = PropRadius(kind);
             var fromHome = at - boss.Home;
@@ -43,16 +62,7 @@ namespace Game.Core
             at = Collision.Resolve(Map, at, radius);
             if (Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
             if (PropsOf(boss, kind).Any(p => Vec2.Distance(p.Position, at) < p.Radius + radius)) return null;
-            var mine = _props.Where(p => p.Owner == boss.Id).ToList();
-            if (mine.Count >= BossTerrainSheet.MaxProps)
-            {
-                var oldest = mine.Where(p => p.Kind == kind).OrderBy(p => p.Until < 0 ? 0 : 1).ThenBy(p => p.Id).FirstOrDefault();
-                if (oldest == null) return null;
-                _props.Remove(oldest);
-            }
-            var prop = new BossProp(_nextId++, boss.Id, kind, at, radius, PropHealthFor(boss, kind), Tick + Ticks(seconds));
-            _props.Add(prop);
-            return prop;
+            return at;
         }
 
         // ---- Crystals in order (AttackShape.Order) ----
@@ -64,7 +74,12 @@ namespace Game.Core
         void LayOrder(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 4000 + (ulong)boss.Id);
-            var spots = PropsOf(boss, PropKind.Crystal).Select(p => p.Position).ToList();
+            var standing = PropsOf(boss, PropKind.Crystal).ToList();
+            var spots = standing.Select(p => p.Position).ToList();
+            // One that comes after what raises its crystals (after column) bursts only those still standing: broken
+            // first, every one, and it is all for nothing (finisher review 2). Only the playtests' order laid at once
+            // without them raises its own round the target.
+            if (spots.Count == 0 && attack.After != null && !_forcing) return;
             if (spots.Count == 0)
             {
                 // None standing: count rise round the target for the wind-up (and a little after).
@@ -92,7 +107,11 @@ namespace Game.Core
             }
             int n = Math.Min(attack.Count, spots.Count);
             for (int i = 0; i < n; i++)
-                AddHazard(boss, cause, HazardShape.Circle, spots[i], boss.Facing, attack.Radius, 0, attack.Damage, resolve + Ticks(OrderBurstGap * i)).Order = i + 1;
+            {
+                var burst = AddHazard(boss, cause, HazardShape.Circle, spots[i], boss.Facing, attack.Radius, 0, attack.Damage, resolve + Ticks(OrderBurstGap * i));
+                burst.Order = i + 1;
+                burst.OfProp = standing.FirstOrDefault(p => Vec2.Distance(p.Position, spots[i]) < 1e-3f)?.Id ?? 0;
+            }
         }
 
         // ---- The crown's light (AttackShape.Beam) ----

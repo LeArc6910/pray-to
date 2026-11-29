@@ -141,6 +141,7 @@ namespace Game.Core.Tests
                 + "dummy,prison,prison,,circle,each,1.6,50,2.5,,,,1,,,1,0,,strong,cage:10,,,\n" + "dummy," + Idle + "\n").Find("dummy");
             var (world, boss, _) = Awake(definition, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "prison"));
+            Run(world, 1.8f);
             var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).Select(p => p.Position).ToList();
             Assert.AreEqual(World.CageCrystals, crystals.Count);
             float floor = World.FloorRadius(boss) - World.PlayerRadius;

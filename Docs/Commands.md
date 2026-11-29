@@ -165,6 +165,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb
+# 필살기 2차 개선(Docs/FinisherReview2.md): 개미지옥 센 끌림, 웅덩이 번개, 감옥 솟음 터짐·별자리 수정 부수기, 발두인 2페이즈 두 번 도약, 아라네 거미줄 유지·폭발로 지움, 그룸 넓은 돌 비·3페이즈 일반 땅속 습격. PC, 사진 review2-*. Playtest 명령 `boss <id> breakcrystals [n]`, 상태 `cageMarks`·`webs`·`flooded`·`rainReach`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review2
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

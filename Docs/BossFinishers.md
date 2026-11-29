@@ -164,3 +164,7 @@
 - 새 그림 없음: 분신·웅덩이·창은 지금 그림 → Fable 하위 세션 없음
 - 시험 `BossFinisherReviewBTests`(7개). Playtest `boss <id> heralds [n]`, 상태 `heralds`·`lances`·`lanesShown`. 웹 점검 구역 `reviewb`
 
+
+## 12. 필살기 2차 개선 (2026-11-29)
+
+사람이 점검표를 다시 보고 남긴 아홉(`Docs/FinisherReview.md` "2차 사유"). 고친 것·정한 것·봇은 `Docs/FinisherReview2.md`. 규칙에 생긴 예외: 그룸 땅속 습격은 2페이즈만 필살기(3페이즈는 일반 `deep_burrow`), 원의 끌기는 걸음보다 셀 수 있다(구르는 동안 끌리지 않음), 거미줄은 `web:burst`로 그물 폭발까지 남는다.

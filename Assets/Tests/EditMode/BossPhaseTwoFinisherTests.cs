@@ -118,15 +118,19 @@ namespace Game.Core.Tests
             var definition = Dummy(Row("prison", "circle", "each", "1.6", "50", radius: "1.6", count: "1", warn: "strong", pool: "cage:10"), Idle);
             var (world, boss, player) = Awake(definition, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "prison"));
-            var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).ToList();
-            Assert.AreEqual(World.CageCrystals, crystals.Count, "six spread round the arena");
+            // Finisher review 2: marked where they will rise, each CageBurst round; they rise as it lands.
+            Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Crystal), "none yet while it winds up");
+            var rises = world.Hazards.Where(h => h.Size == World.CageBurst).ToList();
+            Assert.AreEqual(World.CageCrystals, rises.Count, "six marked round the arena");
             // 2026-11-29 (Docs/FinisherFixesA.md): round the arena's middle, wide, not round the player.
-            foreach (var crystal in crystals)
-                Assert.AreEqual(World.FloorRadius(boss) * World.CageShare, Vec2.Distance(crystal.Position, boss.Home), 0.3f);
-            var blast = world.Hazards.Single(h => h.Damage > 0);
+            foreach (var rise in rises)
+                Assert.AreEqual(World.FloorRadius(boss) * World.CageShare, Vec2.Distance(rise.Position, boss.Home), 0.3f);
+            var blast = world.Hazards.Single(h => h.Damage > 0 && h.Size != World.CageBurst);
             Assert.AreEqual(player.Position.X, blast.Position.X, 0.01f, "the blast is still on the player");
             Run(world, 1.8f);
-            Assert.AreEqual(6, world.Props.Count(p => p.Kind == PropKind.Crystal), "they stand on; nothing more rose where it landed");
+            var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).ToList();
+            Assert.AreEqual(6, crystals.Count, "risen where they were marked; nothing more where the blast landed");
+            Assert.IsTrue(crystals.All(c => rises.Any(r => Vec2.Distance(r.Position, c.Position) < 1e-3f)));
             Run(world, 10.2f);
             Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Crystal), "gone after the pool's seconds");
         }

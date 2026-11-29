@@ -483,6 +483,12 @@ namespace Game.Client
                     // boss <id> stun: it stands stunned now, its core bare (R2b); breakveins: its veins are broken.
                     else if (words[2] == "stun") world.ForceStun(boss);
                     else if (words[2] == "breakveins") world.ForceBreakVeins(boss);
+                    // boss <id> breakcrystals [n]: n of its crystals (all without n) broken as blows would (finisher review 2).
+                    else if (words[2] == "breakcrystals")
+                    {
+                        var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Crystal && p.Breakable).ToList();
+                        foreach (var crystal in standing.Take(words.Length > 3 ? (int)Float(words[3]) : standing.Count)) world.ForceBreak(crystal);
+                    }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
                     // boss <id> clones [n]: it forms again with n images round the arena now (R4b, the crown wraith).
@@ -3148,6 +3154,13 @@ namespace Game.Client
                 json.Field("crystalsLit", root.CrystalsLit);
                 json.Field("chimes", root.ChimesHeard);
                 json.Field("orderMarks", world.Hazards.Count(h => h.Order > 0));
+                // Finisher review 2: the prison's bursts marked where crystals will rise, the webs lying on the floor,
+                // the flood's bolts and flashes grown in water, and how far from its target the rain's furthest rock fell.
+                json.Field("cageMarks", world.Hazards.Count(h => h.RaisesCrystal));
+                json.Field("webs", world.Hazards.Count(h => h.Shape == HazardShape.Web && h.Source != 0));
+                json.Field("flooded", world.Hazards.Count(h => h.Flooded));
+                json.Field("rainReach", fighting == null ? 0 : world.Hazards.Where(h => h.Source == fighting.Id && h.Shape == HazardShape.Circle && h.Damage > 0)
+                    .Select(h => Vec2.Distance(h.Position, player.Position)).DefaultIfEmpty(0).Max());
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);
                 json.Field("interludeShown", GameRoot.InterludeShown ?? "");
                 json.Field("targetsShown", root.TargetsShown);

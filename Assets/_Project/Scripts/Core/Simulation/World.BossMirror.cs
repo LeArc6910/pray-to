@@ -177,15 +177,24 @@ namespace Game.Core
                 if (blast.Damage <= 0 || blast.Source != boss.Id || !(blast.Shape == HazardShape.Circle || blast.Shape == HazardShape.Share)) continue;
                 // A flood's lightning (boost flood, finisher review B) runs on through every puddle touching a lit one.
                 var lit = puddles.Where(p => Vec2.Distance(p.Position, blast.Position) <= p.Radius + blast.Size).ToList();
-                if (boss.Attack?.Flood > 0)
+                bool flood = boss.Attack?.Flood > 0;
+                if (flood)
                     for (int l = 0; l < lit.Count; l++)
                         foreach (var next in puddles)
-                            if (!lit.Contains(next) && Vec2.Distance(next.Position, lit[l].Position) <= next.Radius + lit[l].Radius) lit.Add(next);
+                            if (!lit.Contains(next) && Vec2.Distance(next.Position, lit[l].Position) <= (next.Radius + lit[l].Radius) * FloodReach) lit.Add(next);
+                // A flood's bolt that falls in water bursts wider, and so does every puddle it runs through (finisher
+                // review 2): not a little ring of light, a flood of it.
+                if (flood && lit.Count > 0 && !blast.Flooded)
+                {
+                    blast.Size *= FloodGrow;
+                    blast.Flooded = true;
+                }
+                float flash = flood ? FloodGrow : 1;
                 foreach (var puddle in lit)
                 {
-                    if (_hazards.Any(h => h.Source == boss.Id && h.ResolveTick == blast.ResolveTick && Vec2.Distance(h.Position, puddle.Position) < 1e-3f && h.Size == puddle.Radius)) continue;
-                    AddHazard(boss, blast.Cause, HazardShape.Circle, puddle.Position, boss.Facing, puddle.Radius, 0,
-                        Math.Max(1, (int)MathF.Round(blast.Damage * PuddleShare)), blast.ResolveTick);
+                    if (_hazards.Any(h => h.Source == boss.Id && h.ResolveTick == blast.ResolveTick && Vec2.Distance(h.Position, puddle.Position) < 1e-3f && h.Size == puddle.Radius * flash)) continue;
+                    AddHazard(boss, blast.Cause, HazardShape.Circle, puddle.Position, boss.Facing, puddle.Radius * flash, 0,
+                        Math.Max(1, (int)MathF.Round(blast.Damage * PuddleShare)), blast.ResolveTick).Flooded = flood;
                 }
             }
         }
@@ -321,22 +330,41 @@ namespace Game.Core
         // How far round the rim each later run of a charge from the rim comes out from the first (degrees).
         public const float RimTurn = 70;
 
-        // The crystal queen's prison: crystals rise in a wide ring round the arena's middle as it winds up (turned by
-        // chance), standing the pool's seconds past the blow, so her crown's constellation after (shard_hail) bursts
-        // over the whole floor and the way through it is where one has already burst. Where the boss stands in the way,
-        // a little further round.
+        // Finisher review 2 (2026-11-29): each prison crystal bursts out of the floor as it rises, CageBurst tiles round,
+        // for this share of the blow; it is marked through the wind-up where it will rise. A prison crystal takes
+        // CageCrystalShare of its boss's health to break (the boss's whole health, so more with more players).
+        public const float CageBurst = 3;
+        public const float CageBurstShare = 0.75f;
+        public const float CageCrystalShare = 0.07f;
+
+        // The crystal queen's prison: crystals rise in a wide ring round the arena's middle as its blow lands (turned by
+        // chance), each bursting out of the floor where it was marked through the wind-up, and stand the pool's seconds,
+        // so her crown's constellation after (shard_hail) bursts over the whole floor and the way through it is where one
+        // has already burst, or where one was broken. Where the boss stands in the way, a little further round.
         void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
         {
-            float seconds = (resolve - Tick) / (float)TicksPerSecond + attack.Linger;
             float reach = FloorRadius(boss) * CageShare;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
             float turn = roll.NextFloat() * 2 * MathF.PI;
+            var spots = new List<Vec2>();
+            float radius = PropRadius(PropKind.Crystal);
             for (int i = 0; i < CageCrystals; i++)
                 for (int tries = 0; tries < 3; tries++)
                 {
                     float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
-                    if (RaiseProp(boss, PropKind.Crystal, boss.Home + Vec2.FromAngle(angle) * reach, seconds) != null) break;
+                    var spot = PropSpot(boss, PropKind.Crystal, boss.Home + Vec2.FromAngle(angle) * reach);
+                    if (spot is not Vec2 at || spots.Any(o => Vec2.Distance(o, at) < 2 * radius)) continue;
+                    spots.Add(at);
+                    AddHazard(boss, Cause(boss, attack), HazardShape.Circle, at, boss.Facing, CageBurst, 0,
+                        Math.Max(1, (int)MathF.Round(attack.Damage * CageBurstShare)), resolve).RaisesCrystal = true;
+                    break;
                 }
+        }
+
+        // A prison's burst has landed: its crystal stands there now, for the pool's seconds.
+        void RaiseCageCrystal(Boss boss, BossAttack attack, Hazard burst)
+        {
+            RaiseProp(boss, PropKind.Crystal, burst.Position, attack.Linger, Math.Max(1, boss.MaxHealth * CageCrystalShare));
         }
 
         // Shigure's three lotus flashes: before each run it comes out at the rim across the arena from its target, the

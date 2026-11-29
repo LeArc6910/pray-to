@@ -230,13 +230,18 @@ namespace Game.Core.Tests
                 var boss = shipped.Find(bossId);
                 var strong = boss.Attacks.Where(a => a.Warning == AttackWarning.Strong && a.Weight > 0).Select(a => a.Id).ToList();
                 CollectionAssert.AreEquivalent(new[] { two, three }, strong, bossId);
-                CollectionAssert.AreEqual(new[] { 2, 3 }, boss.Attacks.Single(a => a.Id == two).Phases, two);
+                // Finisher review 2 (2026-11-29): the vein eater's raid is a plain blow in the third phase (its own row).
+                CollectionAssert.AreEqual(bossId == "vein_eater" ? new[] { 2 } : new[] { 2, 3 }, boss.Attacks.Single(a => a.Id == two).Phases, two);
                 CollectionAssert.AreEqual(new[] { 3 }, boss.Attacks.Single(a => a.Id == three).Phases, three);
             }
-            // Every second phase finisher comes in the third too.
+            var deep = shipped.Find("vein_eater").Attacks.Single(a => a.Id == "deep_burrow");
+            CollectionAssert.AreEqual(new[] { 3 }, deep.Phases);
+            Assert.AreNotEqual(AttackWarning.Strong, deep.Warning);
+            Assert.AreEqual(HitKind.Heavy, DamageBands.KindOf(deep));
+            // Every second phase finisher comes in the third too, but the vein eater's raid (finisher review 2).
             foreach (var boss in shipped.Bosses)
                 foreach (var attack in boss.Attacks.Where(a => a.Warning == AttackWarning.Strong && a.Phases.Contains(2)))
-                    Assert.IsTrue(attack.Phases.Contains(3), $"{boss.Id} {attack.Id}");
+                    if (!(boss.Id == "vein_eater" && attack.Id == "burrow")) Assert.IsTrue(attack.Phases.Contains(3), $"{boss.Id} {attack.Id}");
             // Where the second lays the way through the third, the third comes after it.
             var afters = shipped.Bosses.SelectMany(b => b.Attacks.Where(a => a.After != null).Select(a => $"{b.Id}:{a.Id}<{a.After.Id}")).ToList();
             CollectionAssert.AreEquivalent(new[] { "cave_warden:core_burst<rockfall", "crystal_queen:shard_hail<prison", "silk_mother:web_burst<thread_drop" }, afters);

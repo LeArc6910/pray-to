@@ -1078,6 +1078,12 @@ namespace Game.Core
         internal AttackWarning Falloff { get; set; }
         // Ground marked as the place to stand, not to leave (AttackWarning.Safe): harmless.
         public bool Safe { get; internal set; }
+        // A flood's bolt or puddle flash, grown once for the water (World.Conduct, finisher review 2).
+        public bool Flooded { get; internal set; }
+        // A crystal of a prison rises where this lands (World.RaiseCage, finisher review 2).
+        public bool RaisesCrystal { get; internal set; }
+        // A burst of the crystal at this spot in order (AttackShape.Order): gone with it if the crystal is broken first.
+        public int OfProp { get; internal set; }
         // 0 for a boss's; for a monster's, the attack shape that laid it plus one, or DeathFlash (what the wire
         // carries in place of the cause, HazardState.MonsterShape).
         public byte Mark { get; internal set; }

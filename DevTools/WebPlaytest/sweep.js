@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1026,6 +1026,8 @@ async function veineater(browser) {
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
     // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
     ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, 'marked'],
+    // Its phase 3 raid is a plain blow since 2026-11-29 (Docs/FinisherReview2.md); burrow stays phase 2's finisher.
+    ['deep_burrow', '땅속 습격(3페이즈 일반 패턴)', 1.6, 'marked'],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
@@ -1748,6 +1750,126 @@ async function reviewb(browser) {
   await game.wait(300);
   await game.shot('reviewb-storm', '번개 낙인: 웅덩이가 많아 피할 곳이 좁다(시계 1/4)');
   await game.send('timescale 1');
+  await game.context.close();
+}
+
+// ---------------------------------------------------------------- 필살기 2차 개선 (2026-11-29, Docs/FinisherReview2.md)
+// The antlion's maw drags past a walk; the storm brand bursts wider in water; the prison's crystals burst as they rise
+// and can be broken before the constellation; the black knight's leap comes down twice in phase 2; the silk mother's
+// webs stay until the web burst; the vein eater's cave-in rains wide and its phase 3 raid is a plain blow. PC only.
+async function review2(browser) {
+  note('\n## 필살기 2차 개선 (PC)\n');
+  const fight = async (boss, name, phase) => {
+    const game = await open(browser, run, Profiles.pc, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+    await game.send(`heal; goto boss ${boss}`);
+    await game.until(t => has(t.banner, name) || has(t.entrance, name), 8000, game.texts);
+    await game.wait(4500);
+    for (let p = 2; p <= phase; p++) {
+      await game.send(`heal; clear; boss ${boss} hurt ${p === 2 ? 0.36 : 0.4}`);
+      await game.until(t => t.bossPhase === p && !t.interlude, 12000);
+      await game.wait(3000);
+    }
+    await game.send('heal; clear');
+    await game.wait(800);
+    return game;
+  };
+  let game = await fight('antlion', '개미귀신', 3);
+  await game.send('heal; timescale 0.25; boss antlion use maw');
+  await game.wait(600);
+  let s = await game.state();
+  check(s.drags >= 1 && s.marksShown > 0, `개미지옥의 입: 아레나 전체 끌림과 입 표시 (끌림 ${s.drags}, 표시 ${s.marksShown})`);
+  await game.shot('review2-maw', '개미지옥의 입: 걸음보다 센 끌림(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+
+  game = await fight('crown_wraith', '왕관의 망령', 3);
+  await game.send('heal; timescale 0.25; boss crown_wraith use storm_brand named');
+  await game.until(t => t.bossState === 'Telegraph', 6000);
+  await game.wait(300);
+  s = await game.state();
+  note(`- 번개 낙인: 물에 떨어져 커진 번개·웅덩이 ${s.flooded} (웅덩이 ${s.puddles})`);
+  await game.shot('review2-storm', '번개 낙인: 웅덩이에 떨어진 번개가 크게 터지고 멀리 번진다(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+
+  game = await fight('crystal_queen', '수정 거미 여왕', 2);
+  await game.send('heal; timescale 0.25; boss crystal_queen use prison');
+  await game.wait(500);
+  s = await game.state();
+  check(s.cageMarks >= 4 && s.crystals === 0, `수정 감옥: 솟을 자리에 3칸 표시, 수정은 아직 (표시 ${s.cageMarks}, 수정 ${s.crystals})`);
+  await game.shot('review2-prison', '수정 감옥: 수정이 솟을 자리마다 3칸 터짐 예고(시계 1/4)');
+  await game.send('timescale 1');
+  s = (await game.until(t => t.crystals >= 4, 5000)) || await game.state();
+  check(s.crystals >= 4, `수정 감옥: 터진 자리에 수정이 솟는다 (${s.crystals})`);
+  await game.send('heal; clear; boss crystal_queen hurt 0.4');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await game.wait(1500);
+  await game.send('heal; clear; boss crystal_queen use prison');
+  await game.until(t => t.crystals >= 4, 5000);
+  await game.wait(600);
+  await game.send('heal; boss crystal_queen breakcrystals 2');
+  await game.wait(300);
+  const left = (await game.state()).crystals;
+  await game.send('heal; timescale 0.25; boss crystal_queen use shard_hail');
+  await game.wait(400);
+  s = await game.state();
+  check(s.orderMarks === left && left >= 2, `왕관의 별자리: 부순 수정은 터지지 않는다 (남은 수정 ${left}, 터짐 ${s.orderMarks})`);
+  await game.shot('review2-hail-broken', '왕관의 별자리: 둘을 부숴 터짐이 줄었다(시계 1/4)');
+  await game.send('timescale 1');
+  await game.context.close();
+
+  game = await fight('black_knight', '발두인', 2);
+  await game.send('heal; boss black_knight use leap');
+  let winds = 0, was = '';
+  for (let i = 0; i < 40; i++) {
+    const t = await game.state();
+    if (t.bossState === 'Telegraph' && was !== 'Telegraph') winds++;
+    was = t.bossState;
+    if (winds >= 2) break;
+    await game.wait(100);
+  }
+  check(winds >= 2, `도약 내려찍기: 2페이즈에도 두 번 내려찍는다 (예고 ${winds}번)`);
+  await game.context.close();
+
+  game = await fight('silk_mother', '아라네', 2);
+  for (let i = 0; i < 3; i++) {
+    await game.send('heal 100000; boss silk_mother use thread_drop');
+    await game.wait(3500);
+  }
+  await game.wait(9000);
+  s = await game.state();
+  check(s.webs >= 2, `실 타고 내려찍기: 거미줄이 시간으로 사라지지 않는다 (9초 뒤 ${s.webs})`);
+  await game.shot('review2-webs', '아라네: 쌓인 거미줄');
+  await game.send('heal 100000; clear; boss silk_mother hurt 0.4');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await game.wait(2500);
+  const webs = (await game.state()).webs;
+  await game.send('heal 100000; boss silk_mother use web_burst');
+  s = (await game.until(t => t.bossState === 'Recover', 6000)) || await game.state();
+  await game.wait(300);
+  s = await game.state();
+  check(s.webs === 0, `그물 폭발: 쌓인 거미줄이 모두 터져 지워진다 (전 ${webs} → ${s.webs})`);
+  await game.context.close();
+
+  game = await fight('vein_eater', '그룸', 3);
+  await game.send('heal; boss vein_eater use cave_in');
+  let reach = 0;
+  for (let i = 0; i < 25; i++) {
+    const t = await game.state();
+    reach = Math.max(reach, t.rainReach || 0);
+    if (i === 12) await game.shot('review2-cave_in', '갱도 붕괴: 아레나 2/3에 돌 비');
+    await game.wait(120);
+  }
+  check(reach > 4, `갱도 붕괴: 돌이 멀리까지 떨어진다 (가장 먼 돌 ${reach.toFixed(1)}칸)`);
+  await game.send('heal; clear');
+  await game.wait(5000);
+  await game.send('heal; boss vein_eater use deep_burrow');
+  await game.wait(700);
+  s = await game.state();
+  check(s.marksShown > 0 && !s.warningSign && !s.finisherCard, `땅속 습격(3페이즈): 일반 패턴, 경고·이름 없음 (표시 ${s.marksShown}, 표지 ${s.warningSign}, 카드 ${s.finisherCard || ''})`);
   await game.context.close();
 }
 
@@ -10359,7 +10481,7 @@ async function ultimate(browser) {
   }
 }
 
-const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

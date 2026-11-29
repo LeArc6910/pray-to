@@ -1087,13 +1087,21 @@ namespace Game.Core
             return Collision.Move(map, position, PlayerRadius, toward / distance * Math.Min(distance, speed * TickSeconds), passable: doors);
         }
 
+        // A drag stronger than a walk (2026-11-29, the antlion's maw) is walked against in vain, but a roll cuts through
+        // it: whoever is rolling is not dragged by it. The host and the owning client both ask this.
+        public static bool RollsThrough(float speed, bool rolling) => rolling && speed >= PlayerStats.BaseMoveSpeed;
+
+        // Within a roll's ticks since it began, its last too (the owning client is not dragged on that one either).
+        static bool InRoll(Player player) => player.RollTicks > 0 || player.RollCooldown > 0 && player.RollCooldown >= RollCooldownTicks - RollTicks;
+
         // A hazard that has not landed yet: a pull drags, an armed trap watches for a step.
         void Pending(Hazard hazard)
         {
             if (hazard.Shape == HazardShape.Pull)
             {
                 foreach (var player in _players)
-                    if (!player.IsDead) player.Position = PullStep(Map, player.Position, hazard.Position, hazard.Size, hazard.Width, DoorsFor(player));
+                    if (!player.IsDead && !RollsThrough(hazard.Width, InRoll(player)))
+                        player.Position = PullStep(Map, player.Position, hazard.Position, hazard.Size, hazard.Width, DoorsFor(player));
             }
             else if (hazard.Shape == HazardShape.Mine && Tick >= hazard.ArmTick)
             {

@@ -29,6 +29,10 @@ namespace Game.Core
         public const int MostPuddles = 11;
         public const float FloodLinger = 4;
         const float FloodApart = 0.85f;
+        // Finisher review 2 (2026-11-29): a bolt of a flood that falls in a puddle, and every puddle it lights, bursts
+        // this many times as wide; and lightning runs on between two puddles this many times as far as touching.
+        public const float FloodGrow = 1.5f;
+        public const float FloodReach = 1.5f;
 
         // ---- Recall (Shigure's lotus flashes) ----
 
