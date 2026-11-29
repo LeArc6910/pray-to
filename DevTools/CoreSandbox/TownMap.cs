@@ -17,7 +17,7 @@ namespace CoreSandbox
                 for (int x = 0; x < world.Map.Width; x++)
                     hash = (hash ^ (ulong)world.Map[x, y]) * 1099511628211UL;
             Console.WriteLine($"지도 지문 {hash:x16} (시드 {seed}, 생성기 {version}판)");
-            foreach (var site in world.Places.Where(p => p.Definition.Style == "village" || p.Definition.Style == "kingdom"))
+            foreach (var site in world.Places.Where(p => p.Definition.Style is "village" or "kingdom" or "mine" or "harbor"))
             {
                 int r = site.Radius + 2;
                 Console.WriteLine($"== {site.Definition.Name} (반지름 {site.Radius}, 생성기 {world.Version}판, 가운데 {site.X},{site.Y})");
@@ -42,7 +42,7 @@ namespace CoreSandbox
                             if (world.Map[x, y] is var t && t != TileType.Wall && t != TileType.Water && !t.ToString().EndsWith("Ore")) open++;
                         }
                 Console.WriteLine($"공터: 원 안 {inside}칸 중 {open}칸 ({open * 100 / System.Math.Max(1, inside)}%), 생물군계 {site.Biome}");
-                Console.WriteLine(string.Join(", ", counts.Where(c => Structures.IsDecor(c.Key) || c.Key == TileType.Fence || c.Key == TileType.Scarecrow).OrderByDescending(c => c.Value).Select(c => $"{c.Key} {c.Value}")));
+                Console.WriteLine(string.Join(", ", counts.Where(c => Structures.IsDecor(c.Key) || c.Key == TileType.Fence || c.Key == TileType.Scarecrow || c.Key == TileType.Rail || c.Key == TileType.Dock || Structures.IsTownBuilding(c.Key) || c.Key == TileType.MinerHut).OrderByDescending(c => c.Value).Select(c => $"{c.Key} {c.Value}")));
                 Console.WriteLine($"사람: {string.Join(", ", site.People.Select(p => p.Character.Name))}");
                 Console.WriteLine();
             }
@@ -67,7 +67,11 @@ namespace CoreSandbox
             TileType.Barracks => 'B',
             TileType.Stable => 'L',
             TileType.MarketStall => 'm',
-            TileType.Cottage or TileType.Cabin => 'h',
+            TileType.Cottage or TileType.Cabin or TileType.MinerHut => 'h',
+            TileType.Rail => ':',
+            TileType.Boat => 'b',
+            TileType.Lighthouse => 'O',
+            TileType.MineEntrance => 'E',
             TileType.StructurePart => '+',
             TileType.Soil => '_',
             TileType.Fence => 'f',

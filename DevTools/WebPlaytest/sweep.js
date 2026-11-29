@@ -10264,6 +10264,18 @@ async function towns(browser) {
     await game.send(t.generator >= 11 ? 'goto market royal_city' : 'goto 0 -32');
     await game.wait(2000);
     await game.shot(`towns-city-market-${name}`, '왕도 남쪽 시장 광장');
+    if (t.generator >= 11) {
+      // The mining town and the harbour, towns of radius 38 from version 11 (묶음 T4).
+      for (const [id, label] of [['iron_valley', '철곡 광산촌: 갱도 입구·선로'], ['mist_harbor', '물안개 항구: 호수·잔교·배']]) {
+        await game.send(`goto market ${id}`);
+        await game.wait(2500);
+        const m = await game.ask('town');
+        const mb = m.buildings || {};
+        check(m.place === id && m.radius === 38 && mb.Inn >= 1 && mb.Shop >= 2, `${name}: ${id} 반지름 ${m.radius}, 여관 ${mb.Inn}, 상점 ${mb.Shop}, 노점 ${mb.MarketStall}`);
+        check(m.people > 0, `${name}: ${id}에 사람들 (${m.people}명)`);
+        await game.shot(`towns-${id}-${name}`, label);
+      }
+    }
     await game.context.close();
   }
 }

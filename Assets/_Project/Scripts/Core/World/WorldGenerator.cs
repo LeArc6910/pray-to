@@ -845,13 +845,15 @@ namespace Game.Core
 
                 var site = new PlaceSite(place, cx, cy, people, Rounds(map, cx, cy, place, people, grown), grown) { Biome = world.Biomes[cx, cy] };
                 if (plan?.Court is (int X, int Y) court) site.Court = (cx + court.X, cy + court.Y);
-                // Its court's moat and walls are never dug by the rooms' joining that comes after (JoinRooms digs water).
-                if (plan?.Court is (int, int) moat && world.Rooms != null)
-                    for (int dy = -TownPlanner.CourtHalfHeight; dy <= TownPlanner.CourtHalfHeight; dy++)
-                        for (int dx = -TownPlanner.CourtHalfWidth; dx <= TownPlanner.CourtHalfWidth; dx++)
+                // Its water (the court's moat, the harbour's lake) and walls are never dug by the rooms' joining that comes
+                // after (JoinRooms digs water).
+                if (plan != null && world.Rooms != null)
+                    for (int dy = -grown; dy <= grown; dy++)
+                        for (int dx = -grown; dx <= grown; dx++)
                         {
-                            int x = cx + moat.Item1 + dx, y = cy + moat.Item2 + dy;
-                            if (IsInside(map, x, y) && (map[x, y] == TileType.Water || map[x, y] == TileType.CastleWall)) world.Rooms.Kept.Add(y * map.Width + x);
+                            int x = cx + dx, y = cy + dy;
+                            if (dx * dx + dy * dy <= grown * grown && IsInside(map, x, y) && (map[x, y] == TileType.Water || map[x, y] == TileType.CastleWall || map[x, y] == TileType.TimberWall))
+                                world.Rooms.Kept.Add(y * map.Width + x);
                         }
                 if (plan != null) site.Market = (cx + plan.Plaza.X, cy + plan.Plaza.Y);
                 if (plan != null) site.Gates = plan.Gates.Select(g => (cx + g.X, cy + g.Y)).ToList();
@@ -1234,6 +1236,8 @@ namespace Game.Core
                 var planned = new TownDresser(map, cx, cy, r, place.Floor, Free, Put, Lay, new HashSet<(int X, int Y)>(), 0);
                 int seedWay = townRandom.Next(Ways72.Length);
                 if (plan.City) planned.PlannedKingdom(plan, wanted, seedWay);
+                else if (plan.Mine) planned.PlannedMine(plan, wanted, seedWay);
+                else if (plan.Harbor) planned.PlannedHarbor(plan, wanted, seedWay);
                 else planned.PlannedVillage(plan, wanted, seedWay);
                 return wanted;
             }

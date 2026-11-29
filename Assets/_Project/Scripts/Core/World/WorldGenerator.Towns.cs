@@ -23,11 +23,14 @@ namespace Game.Core
         public const int CityRadius = 48;
         // The royal city laid out by version 11 is wider (the owner, 2026-11-29: "왕도는 규모를 55 정도로 늘리고").
         public const int PlannedCityRadius = 55;
+        // The mining town and the harbour of version 11 are towns too (the owner, 2026-11-29, 결정 B: "도시" 단계).
+        public const int TownRadius = 38;
 
         // A place's plaza radius in a world of the version: a town's grown one from version 10, else the sheet's.
         public static int RadiusOf(PlaceDefinition place, int version) =>
             version < GrownTownVersion ? place.Radius : place.Style == "village" ? VillageRadius
-            : place.Style == "kingdom" ? (version >= TownVersion ? PlannedCityRadius : CityRadius) : place.Radius;
+            : place.Style == "kingdom" ? (version >= TownVersion ? PlannedCityRadius : CityRadius)
+            : version >= TownVersion && (place.Style == "mine" || place.Style == "harbor") ? TownRadius : place.Radius;
 
         sealed partial class TownDresser
         {

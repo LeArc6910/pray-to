@@ -50,6 +50,9 @@ namespace Game.Core
 
             static int Square(int dx, int dy) => dx * dx + dy * dy;
 
+            // The houses built, by turns (the mining town's are miners' huts and cabins).
+            TileType[] _houses = { TileType.Cottage, TileType.Cottage, TileType.Cabin };
+
             bool Way(int dx, int dy)
             {
                 int x = _cx + dx, y = _cy + dy;
@@ -73,7 +76,7 @@ namespace Game.Core
                     for (int i = 0; i < w; i++)
                         if (plan.InCourt(x + i, y + j)) return false;
                 if (!Fits(x, y, type)) return false;
-                for (int j = -1; j < h + Math.Max(2, margin); j++)
+                for (int j = -1; j < h + (margin == 0 ? 1 : Math.Max(2, margin)); j++)
                     for (int i = -margin; i < w + margin; i++)
                     {
                         if (i >= 0 && i < w && j >= 0 && j < h) continue;
@@ -149,7 +152,7 @@ namespace Game.Core
                     int d = Square(f.X - p.X, f.Y - p.Y);
                     if (d < 36) continue;
                     int margin = d < near * near ? 1 : d < far * far ? 2 : 3;
-                    var type = laid % 3 == 2 ? TileType.Cabin : TileType.Cottage;
+                    var type = _houses[laid % _houses.Length];
                     foreach (var (x, y, toward) in Spots(f, type))
                     {
                         if (!Lot(x, y, type, margin, toward, plan, out var path)) continue;
@@ -186,7 +189,7 @@ namespace Game.Core
                 foreach (var (sx, sy) in spots.OrderBy(t => Square(t.X - p.X, t.Y - p.Y)).ThenBy(t => t.Y).ThenBy(t => t.X))
                 {
                     if (laid >= most) break;
-                    var type = laid % 3 == 1 ? TileType.Cabin : TileType.Cottage;
+                    var type = _houses[(laid + 1) % _houses.Length];
                     var (w, h) = Structures.Footprint(type);
                     int x = sx - w / 2, y = sy - h / 2;
                     if (!Lot(x, y, type, margin, 0, plan, out _) && !Fits(x, y, type)) continue;
@@ -194,7 +197,7 @@ namespace Game.Core
                     {
                         // Ground round it (as Lot), the door's way found below.
                         bool room = true;
-                        for (int j = -1; j < h + Math.Max(2, margin) && room; j++)
+                        for (int j = -1; j < h + (margin == 0 ? 1 : Math.Max(2, margin)) && room; j++)
                             for (int i = -margin; i < w + margin && room; i++)
                                 if (!(i >= 0 && i < w && j >= 0 && j < h) && !Open(x + i, y + j)) room = false;
                         if (!room) continue;
@@ -265,7 +268,8 @@ namespace Game.Core
                 foreach (var (gx, gy) in gates)
                     for (int j = -2; j <= 2; j++)
                         for (int i = -2; i <= 2; i++)
-                            if (Way(gx + i, gy + j) && !Outside(gx + i, gy + j) && !plan.Gates.Contains((gx + i, gy + j))) plan.Gates.Add((gx + i, gy + j));
+                            if (Way(gx + i, gy + j) && _map[_cx + gx + i, _cy + gy + j] != TileType.Waypoint && !Outside(gx + i, gy + j)
+                                && !plan.Gates.Contains((gx + i, gy + j))) plan.Gates.Add((gx + i, gy + j));
             }
 
             void Market(TownPlanner plan, int seedWay, bool city)
@@ -338,6 +342,101 @@ namespace Game.Core
                 wanted.Add((_cx + p.X - 4, _cy + p.Y));
                 var i = inn ?? p;
                 wanted.Add((_cx + i.X + 3, _cy + i.Y - 1));
+            }
+
+            // A structure out on the water (a boat), all of it on water and in the circle.
+            bool Afloat(int x, int y, TileType type)
+            {
+                var (w, h) = Structures.Footprint(type);
+                for (int j = 0; j < h; j++)
+                    for (int i = 0; i < w; i++)
+                    {
+                        int tx = _cx + x + i, ty = _cy + y + j;
+                        if (!IsInside(_map, tx, ty) || Square(x + i, y + j) > (_r - 2) * (_r - 2) || _map[tx, ty] != TileType.Water) return false;
+                    }
+                for (int j = 0; j < h; j++)
+                    for (int i = 0; i < w; i++)
+                        _map[_cx + x + i, _cy + y + j] = i == 0 && j == 0 ? type : TileType.StructurePart;
+                return true;
+            }
+
+            // What both towns of the middle size have (Docs/TownLayout.md 4절): the market, an inn, two or three shops, a
+            // smithy (the mine's smelter), a guard post by the first way in, houses along the streets and alleys (20 to 30),
+            // a stone wall with its gates. Where the inn went.
+            (int X, int Y)? TownCore(TownPlanner plan, List<Front> fronts, int seedWay)
+            {
+                var p = plan.Plaza;
+                Market(plan, seedWay, false);
+                var inn = Must(TileType.Inn, fronts, p, plan);
+                Must(TileType.Shop, fronts, p, plan);
+                Must(TileType.Shop, fronts, p, plan);
+                Build(TileType.Shop, Nearest(fronts, p), plan, _ => 1);
+                if (Must(TileType.Smithy, fronts, p, plan) is (int, int) s) PlaceNear(TileType.WeaponRack, s.Item1 + 6, s.Item2, 2, out _);
+                var gate = WayIn(plan, 0);
+                PlaceNear(TileType.Tower, gate.X * 9 / 10, gate.Y * 9 / 10, 5, out _);
+                int laid = Houses(plan, Nearest(fronts, p), 28, 12, 24);
+                if (laid < 28) laid += Alleys(plan, 28 - laid, 2);
+                if (laid < 24) laid += Alleys(plan, 24 - laid, 1);
+                if (laid < 20) Alleys(plan, 20 - laid, 0);
+                return inn;
+            }
+
+            // The mining town (묶음 T4): its mine's entrance at the north end of the valley, the rail down to the market,
+            // ore heaps and carts beside it, lanterns along it; miners' huts and cabins.
+            public void PlannedMine(TownPlanner plan, List<(int X, int Y)> wanted, int seedWay)
+            {
+                _houses = new[] { TileType.MinerHut, TileType.MinerHut, TileType.Cabin };
+                var sh = plan.Shaft;
+                // At the mine's mouth, or (where a road coming in took it) the nearest it fits.
+                if (!PlaceNear(TileType.MineEntrance, sh.X - 1, sh.Y, 2, out var mouth)) PlaceNear(TileType.MineEntrance, sh.X - 1, sh.Y - 2, 8, out mouth);
+                sh = (mouth.X + 1, mouth.Y);
+                foreach (var (x, y) in new[] { (-3, 0), (3, 0), (-3, -2), (3, -3) }) PlaceNear(TileType.OrePile, sh.X + x, sh.Y + y, 2, out _);
+                Place(sh.X - 2, sh.Y + 1, TileType.Lantern);
+                Place(sh.X + 2, sh.Y + 1, TileType.Lantern);
+                for (int k = 3; k < plan.Rail.Count; k += 6)
+                {
+                    var (x, y) = plan.Rail[k];
+                    if (!Place(x + 2, y, k % 12 == 3 ? TileType.MineCart : TileType.Lantern)) Place(x - 2, y, TileType.Lantern);
+                }
+                var fronts = Frontage(plan);
+                var inn = TownCore(plan, fronts, seedWay);
+                foreach (var (x, y) in new[] { (-6, 3), (6, -3) }) PlaceNear(TileType.OrePile, plan.Plaza.X + x, plan.Plaza.Y + y, 3, out _);
+                Gates(plan, Walls(plan, TileType.CastleWall, 1));
+                EdgeTrees(15, TileType.MushroomTree);
+                EdgeTrees(29, TileType.Woodpile);
+                // The people of the story: by the mine's mouth and in the market.
+                wanted.Add((_cx + sh.X + 1, _cy + sh.Y - 3));
+                wanted.Add((_cx + plan.Plaza.X - 3, _cy + plan.Plaza.Y));
+            }
+
+            // The harbour town (묶음 T4): the lake south, its piers with boats moored beside, bollards at their heads, the
+            // lighthouse at the end of the shore, nets drying and the fish market (stalls, crates, barrels) on the quay.
+            public void PlannedHarbor(TownPlanner plan, List<(int X, int Y)> wanted, int seedWay)
+            {
+                foreach (var pier in plan.Piers)
+                {
+                    var (hx, hy) = pier[pier.Count - 1];
+                    Afloat(hx + 2, hy + 1, TileType.Boat);
+                    Afloat(hx - 4, hy + 3, TileType.Boat);
+                    Place(hx - 2, pier[0].Y, TileType.Bollard);
+                    Place(hx + 2, pier[0].Y, TileType.Bollard);
+                }
+                int side = plan.Plaza.X <= 0 ? 1 : -1;
+                for (int x = side * (_r - 12); Math.Abs(x) > 4; x -= side * 2)
+                    if (PlaceNear(TileType.Lighthouse, x, plan.Shore(x) + 2, 2, out _)) break;
+                var fronts = Frontage(plan);
+                var inn = TownCore(plan, fronts, seedWay);
+                for (int k = 0, x = plan.Plaza.X - 12; k < 4 && x <= plan.Plaza.X + 12; x += 3)
+                    if (Place(x, plan.Shore(x) + 2, TileType.NetRack)) k++;
+                PlaceNear(TileType.Anchor, plan.Plaza.X + 3, plan.Shore(plan.Plaza.X + 3) + 2, 2, out _);
+                foreach (var (x, y) in new[] { (-3, -2), (3, -2), (-4, 2) }) PlaceNear(TileType.Crates, plan.Plaza.X + x, plan.Plaza.Y + y, 2, out _);
+                foreach (var (x, y) in new[] { (4, 2), (-2, -3) }) PlaceNear(TileType.Barrel, plan.Plaza.X + x, plan.Plaza.Y + y, 2, out _);
+                Gates(plan, Walls(plan, TileType.CastleWall, 1));
+                EdgeTrees(15, TileType.MushroomTree);
+                // The people of the story: on the first pier and in the market.
+                var at = plan.Piers.Count > 0 ? plan.Piers[0][Math.Min(3, plan.Piers[0].Count - 1)] : plan.Plaza;
+                wanted.Add((_cx + at.X, _cy + at.Y));
+                wanted.Add((_cx + plan.Plaza.X - 3, _cy + plan.Plaza.Y));
             }
 
             public void PlannedKingdom(TownPlanner plan, List<(int X, int Y)> wanted, int seedWay)

@@ -58,6 +58,17 @@ namespace Game.Client
                     scene.Player(village.X + 1.5f, village.Y - 1.5f, HeroStanding(Look.Down, HeroMove.Stand, 0, "#3F7FD8"));
                     Write(scene.Image, $"place_dawn_village{tag}.png", 2, $"여명 마을({w.Version}판, 흙 동굴): {(tag.Length == 0 ? "덩어리 공터, 어긋난 광장으로 굽은 길" : "둥근 마을")}");
                 }
+                // The mining town and the harbour (version 11 grows them to towns, Docs/TownLayout.md 묶음 T4).
+                foreach (var (id, label) in new[] { ("iron_valley", "철곡 광산촌"), ("mist_harbor", "물안개 항구") })
+                {
+                    var town = w.Places.FirstOrDefault(p => p.Definition.Id == id);
+                    if (town == null) continue;
+                    int half = town.Radius + 3;
+                    var scene = new Scene(w.Map, town.X - half, town.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => w.Biomes[x, y] };
+                    scene.Places(w.Places);
+                    scene.Decor(1, (x, y) => w.Biomes[x, y]);
+                    Write(scene.Image, $"place_{id}{tag}.png", 2, $"{label}({w.Version}판, 반지름 {town.Radius})");
+                }
                 // The royal city (Docs/Towns.md, Docs/TownLayout.md): the city, the moat and the court with the palace.
                 var city = w.Places.FirstOrDefault(p => p.Definition.Id == "royal_city");
                 if (city != null)

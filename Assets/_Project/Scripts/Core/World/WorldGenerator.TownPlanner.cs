@@ -18,7 +18,8 @@ namespace Game.Core
         const ulong TownStream = 60;
 
         // Whether the place is laid out by TownPlanner in a world of the version.
-        static bool Planned(PlaceDefinition place, int version) => version >= TownVersion && (place.Style == "village" || place.Style == "kingdom");
+        static bool Planned(PlaceDefinition place, int version) => version >= TownVersion
+            && (place.Style == "village" || place.Style == "kingdom" || place.Style == "mine" || place.Style == "harbor");
 
         // A planned town opened again to every road that comes up to it and every person (and the tile below them):
         // from each one the middle does not reach, the way that digs the fewest tiles of rock (nothing built is cut)
@@ -98,6 +99,15 @@ namespace Game.Core
             // The biome the town stands in (for its look, 묶음 T5).
             public Biome Biome { get; }
             public bool City { get; }
+            // The mining town (묶음 T4): long down a valley from its mine's mouth at the north; the harbour town: long along
+            // the shore of the lake that fills the south of its circle.
+            public bool Mine { get; }
+            public bool Harbor { get; }
+            // The mine's mouth (where its entrance stands, its front row just below) and the rail from it to the market.
+            public (int X, int Y) Shaft { get; private set; }
+            public readonly List<(int X, int Y)> Rail = new List<(int X, int Y)>();
+            // The harbour's piers, each its tiles from the shore out over the water.
+            public readonly List<List<(int X, int Y)>> Piers = new List<List<(int X, int Y)>>();
             // From the middle: the market square, and the royal court's middle (the city's only).
             public (int X, int Y) Plaza { get; private set; }
             public (int X, int Y)? Court { get; private set; }
@@ -121,10 +131,14 @@ namespace Game.Core
                 _random = random;
                 Biome = biome;
                 City = place.Style == "kingdom";
+                Mine = place.Style == "mine";
+                Harbor = place.Style == "harbor";
                 _lumpSide = 2 * r / LumpCell + 5;
                 _lumps = new int[_lumpSide * _lumpSide];
                 for (int i = 0; i < _lumps.Length; i++) _lumps[i] = random.Next(2 * LumpHeight + 1) - LumpHeight;
                 if (City) LayCity();
+                else if (Mine) LayMine();
+                else if (Harbor) LayHarbor();
                 else LayVillage();
             }
 
@@ -188,6 +202,38 @@ namespace Game.Core
                 More(6 + _random.Next(2), 20, 32, 15, 22);
             }
 
+            // The mining town: the mine's mouth at the north end, a chain of lumps down the valley from it (each a little to
+            // one side of the last), the market in the south half.
+            void LayMine()
+            {
+                Shaft = (_random.Next(13) - 6, _r - 8);
+                Lobe(Shaft.X, Shaft.Y - 3, 10);
+                int x = Shaft.X;
+                for (int y = _r - 14; y >= -_r + 9; y -= 7)
+                {
+                    x = Math.Max(-9, Math.Min(9, x + _random.Next(7) - 3));
+                    Lobe(x, y, 12 + _random.Next(4));
+                    if (y <= -4 && Plaza == default) Plaza = (x, y);
+                }
+                Lobe(0, 0, 13);
+                More(4, 12, 18, 9, 13);
+            }
+
+            // Where the harbour's shore is at each column (the lake south of it), wobbling a little.
+            public int Shore(int dx) => -6 + Lump(dx, 0) / 3;
+
+            public bool Lake(int dx, int dy) => Harbor && dy < Shore(dx);
+
+            // The harbour town: a chain of lumps along the shore, east to west, three more inland, the market on the shore.
+            void LayHarbor()
+            {
+                for (int x = -_r + 10; x <= _r - 10; x += 7) Lobe(x, 4 + _random.Next(5) - 2, 11 + _random.Next(4));
+                Lobe(0, 6, 14);
+                for (int k = 0; k < 3; k++) Lobe(_random.Next(41) - 20, 16 + _random.Next(8), 10 + _random.Next(4));
+                int px = _random.Next(13) - 6;
+                Plaza = (px, Shore(px) + 5);
+            }
+
             bool InCircle(int dx, int dy, int inset = 1) => dx * dx + dy * dy <= (_r - inset) * (_r - inset);
             public bool InCourt(int dx, int dy) => Court is (int X, int Y) c && Math.Abs(dx - c.X) <= CourtHalfWidth && Math.Abs(dy - c.Y) <= CourtHalfHeight;
 
@@ -204,12 +250,22 @@ namespace Game.Core
             }
 
             // What must be open whatever the cave had there: round the waypoint, the court.
-            bool Kept(int dx, int dy) => Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1 || InCourt(dx, dy) && InCircle(dx, dy);
+            bool Kept(int dx, int dy) => Math.Abs(dx) <= 1 && Math.Abs(dy) <= 1 || InCourt(dx, dy) && InCircle(dx, dy)
+                || Mine && Math.Abs(dx - Shaft.X) <= 3 && dy >= Shaft.Y - 4 && dy <= Shaft.Y + 2;
+
+            // The harbour's lake: every tile of the circle south of the shore, first of all (the town keeps to the shore).
+            void FillLake()
+            {
+                for (int dy = -_r; dy <= _r; dy++)
+                    for (int dx = -_r; dx <= _r; dx++)
+                        if (InCircle(dx, dy, 0) && Lake(dx, dy) && !Kept(dx, dy) && IsInside(_map, _cx + dx, _cy + dy)) _map[_cx + dx, _cy + dy] = TileType.Water;
+            }
 
             // Carves the clearing: the lumps' tiles that join the middle over dry ground are the town's floor (water the
             // cave had there stays); every other tile of the circle is rock, but for water.
             public void Carve()
             {
+                if (Harbor) FillLake();
                 var open = new HashSet<(int X, int Y)>();
                 bool Wet(int dx, int dy) => IsInside(_map, _cx + dx, _cy + dy) && _map[_cx + dx, _cy + dy] == TileType.Water && !Kept(dx, dy);
                 bool Ok(int dx, int dy) => IsInside(_map, _cx + dx, _cy + dy) && (Kept(dx, dy) || InLobes(dx, dy) && !Wet(dx, dy));
@@ -248,7 +304,7 @@ namespace Game.Core
                 if (!InCircle(dx, dy, 0) || InCourt(dx, dy) || !IsInside(_map, _cx + dx, _cy + dy)) return -1;
                 var t = At(dx, dy);
                 int bend = Lump(dx, dy) + LumpHeight;
-                if (Structures.IsWay(t) || t == TileType.Waypoint) return 3 + bend / 3;
+                if (Structures.IsWay(t) || t == TileType.Waypoint) return 1;
                 if (t == _place.Floor) return 10 + bend;
                 if (t == TileType.Water) return 80 + bend;
                 if (Rocky(t)) return 40 + bend;
@@ -365,6 +421,8 @@ namespace Game.Core
                     // Up to the moat, which the court bridges on its axis.
                     Main(Plaza, (c.X, c.Y - CourtHalfHeight - 1));
                 }
+                if (Mine) LayRail();
+                if (Harbor) LayPiers();
                 // The market square.
                 int square = City ? 4 : 3;
                 var paved = new List<(int X, int Y)>();
@@ -372,7 +430,45 @@ namespace Game.Core
                     for (int dx = -square; dx <= square; dx++)
                         if (dx * dx + dy * dy <= square * square + 1) paved.Add((Plaza.X + dx, Plaza.Y + dy));
                 Lay(paved, 1, false);
-                LayLanes(City ? 7 + _random.Next(4) : 5 + _random.Next(3));
+                LayLanes(City ? 7 + _random.Next(4) : Mine || Harbor ? 6 + _random.Next(3) : 5 + _random.Next(3));
+            }
+
+            // The mine's rail: down from the mine's mouth to the market, a street laid with it, the rail on its middle.
+            void LayRail()
+            {
+                var path = Route((Shaft.X, Shaft.Y - 2), Plaza);
+                if (path.Count == 0) return;
+                Lay(path, 3, true);
+                Mains.Add(path);
+                foreach (var (x, y) in path)
+                    if (InCircle(x, y) && At(x, y) == TileType.Road && (x, y) != Plaza)
+                    {
+                        _map[_cx + x, _cy + y] = TileType.Rail;
+                        Rail.Add((x, y));
+                    }
+            }
+
+            // Two piers from the shore out over the lake, three wide and nine long, either side of the market; a street
+            // from the market along the shore to each.
+            void LayPiers()
+            {
+                foreach (int off in new[] { 5, -7 })
+                {
+                    int px = Plaza.X + off, top = Shore(px);
+                    var pier = new List<(int X, int Y)>();
+                    for (int y = top + 1; y >= top - 9; y--)
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            int x = px + i;
+                            if (!InCircle(x, y, 2) || !IsInside(_map, _cx + x, _cy + y)) continue;
+                            if (At(x, y) == TileType.Water) _map[_cx + x, _cy + y] = TileType.Dock;
+                            else if (At(x, y) == _place.Floor || Rocky(At(x, y))) _map[_cx + x, _cy + y] = TileType.Road;
+                            if (i == 0) pier.Add((x, y));
+                        }
+                    if (pier.Count == 0) continue;
+                    Piers.Add(pier);
+                    Main(Plaza, pier[0]);
+                }
             }
 
             bool Main((int X, int Y) from, (int X, int Y) to)

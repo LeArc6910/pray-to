@@ -79,12 +79,37 @@ namespace Game.Core.Tests
                 Assert.Greater(Count(city, TileType.CastleWall), 300, "the city wall and the court's");
                 Assert.IsNotEmpty(village.Gates, "the village's gates");
                 Assert.IsNotEmpty(city.Gates, "the city's gates");
-                foreach (var (gx, gy) in village.Gates.Concat(city.Gates)) Assert.IsTrue(Structures.IsWay(world.Map[gx, gy]), "a gate is a street");
+                foreach (var (gx, gy) in village.Gates.Concat(city.Gates)) Assert.IsTrue(Structures.IsWay(world.Map[gx, gy]), $"a gate is a street: {world.Map[gx, gy]} at ({gx},{gy})");
             }
             Assert.Greater(Count(city, TileType.Water), 100, "the moat");
 
+            // Version 11 (묶음 T4): the mining town and the harbour are towns of radius 38, each with what marks it.
+            var mine = world.Places.Single(p => p.Definition.Id == "iron_valley");
+            var harbor = world.Places.Single(p => p.Definition.Id == "mist_harbor");
+            if (planned)
+            {
+                foreach (var site in new[] { mine, harbor })
+                {
+                    Assert.AreEqual(WorldGenerator.TownRadius, site.Radius, site.Definition.Id);
+                    foreach (var type in new[] { TileType.Inn, TileType.Smithy }) Assert.GreaterOrEqual(Count(site, type), 1, $"{site.Definition.Id} {type}");
+                    Assert.GreaterOrEqual(Count(site, TileType.Shop), 2, $"{site.Definition.Id} shops");
+                    Assert.GreaterOrEqual(Count(site, TileType.MarketStall), 4, $"{site.Definition.Id} stalls");
+                    int houses = Count(site, TileType.Cottage) + Count(site, TileType.Cabin) + Count(site, TileType.MinerHut);
+                    Assert.That(houses, Is.InRange(20, 30), $"{site.Definition.Id} houses");
+                    Assert.Greater(Count(site, TileType.CastleWall), 20, $"{site.Definition.Id}: the stone wall");
+                }
+                Assert.AreEqual(1, Count(mine, TileType.MineEntrance), "the mine's entrance");
+                Assert.Greater(Count(mine, TileType.Rail), 10, "the rail down to the market");
+                Assert.Greater(Count(mine, TileType.MinerHut), 8, "miners' huts");
+                Assert.Greater(Count(harbor, TileType.Water), 300, "the lake");
+                Assert.Greater(Count(harbor, TileType.Dock), 12, "the piers");
+                Assert.GreaterOrEqual(Count(harbor, TileType.Boat), 2, "boats");
+                Assert.AreEqual(1, Count(harbor, TileType.Lighthouse), "the lighthouse");
+            }
+            else Assert.AreEqual(mine.Definition.Radius, mine.Radius, "version 10 keeps the small mining village");
+
             // From the waypoint every person, and every road that comes up to the plaza, is walked to.
-            foreach (var site in new[] { village, city })
+            foreach (var site in planned ? new[] { village, city, mine, harbor } : new[] { village, city })
             {
                 var reached = Reached(world.Map, site.X, site.Y, site.Radius + 3);
                 foreach (var (character, at) in site.People)
@@ -184,7 +209,7 @@ namespace Game.Core.Tests
             var kinds = TownsfolkSheet.Parse(System.IO.File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Story/" + TownsfolkSheet.File)));
             Assert.GreaterOrEqual(kinds.Count, 8);
             var world = Make(2, WorldGenerator.TownVersion);
-            foreach (var site in world.Places.Where(p => p.Definition.Style == "village" || p.Definition.Style == "kingdom"))
+            foreach (var site in world.Places.Where(p => p.Definition.Style is "village" or "kingdom" or "mine" or "harbor"))
             {
                 var people = Townsfolk.Of(site, world.Map, kinds, 2);
                 Assert.AreEqual(kinds.Where(k => k.Place == site.Definition.Id).Sum(k => k.Count), people.Count, site.Definition.Id);

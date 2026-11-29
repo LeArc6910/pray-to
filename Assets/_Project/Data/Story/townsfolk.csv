@@ -9,3 +9,11 @@ noble,귀족,royal_city,villager,#8A3AA0,4,court
 guard,근위병,royal_city,guard,#B0343A,10,gate
 merchant,상인,royal_city,villager,#C89A3A,6,stall
 child,아이,royal_city,girl,#E0A040,4,run
+miner,광부,iron_valley,villager,#6A5A4A,6,wander
+merchant,상인,iron_valley,villager,#C89A3A,3,stall
+guard,경비병,iron_valley,guard,#6A7A9A,4,gate
+child,아이,iron_valley,girl,#C08A5A,3,run
+fisher,어부,mist_harbor,villager,#3A6A8A,6,wander
+merchant,상인,mist_harbor,villager,#C89A3A,3,stall
+guard,경비병,mist_harbor,guard,#6A7A9A,4,gate
+child,아이,mist_harbor,girl,#5AA0C0,3,run
