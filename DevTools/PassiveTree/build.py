@@ -23,8 +23,12 @@ def _cross(p, q, r, s):
     def o(a, b, c): return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
     return o(p, q, r) * o(p, q, s) < 0 and o(r, s, p) * o(r, s, q) < 0
 
-def _fits(cell, links):
+def _fits(cell, links, kind=''):
     if cell in pos: return False
+    # A keystone's big ring keeps clear of its neighbours (drawn a third bigger than a notable's).
+    for q, other in pos.items():
+        big = kind == 'keystone' or nodes[other]['kind'] == 'keystone'
+        if big and math.dist(cell, q) < (2 if kind == 'keystone' and nodes[other]['kind'] == 'keystone' else 1.4): return False
     others = [(nodes[o]['x'], nodes[o]['y']) for o in filter(None, links.split('|'))]
     if any(math.dist(cell, o) > 2.3 for o in others): return False
     for o in others:
@@ -45,7 +49,7 @@ def add(id, name, at, links, stats='', kind='', effects='', path=''):
     """at: where the point would like to be; it takes the nearest free cell whose links stay short and clear."""
     assert id not in nodes, id
     cells = sorted(((round(at[0]) + dx, round(at[1]) + dy) for dx in range(-2, 3) for dy in range(-2, 3)), key=lambda c: math.dist(c, at))
-    cell = next((c for c in cells if _fits(c, links)), None)
+    cell = next((c for c in cells if _fits(c, links, kind)), None)
     assert cell, (id, at)
     x, y = cell
     nodes[id] = dict(id=id, name=name, x=x, y=y, links=links, stats=stats, kind=kind, effects=effects, path=path)

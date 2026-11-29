@@ -8276,7 +8276,8 @@ async function growth(browser) {
     await shot('tree', '별하늘 특성 트리: 배울 수 있는 점이 숨쉬고, 서랍이 열려 있다');
     // P1 (Docs/ClassW0.md): six branches from the start, 130 points; the stars in view are real buttons.
     const stars = (await game.buttons()).filter(b => b.row === '특성 트리');
-    check(stars.length >= 20, `하늘에 별이 많다(트리 130점 가운데 보이는 것 ${stars.length})`);
+    // A phone on its side has a low sky: at a finger's spacing (P1b) a dozen stars fit there.
+    check(stars.length >= (height < 400 ? 12 : 20), `하늘에 별이 많다(트리 130점 가운데 보이는 것 ${stars.length})`);
     // P1b: radial branches; on a touch screen the stars open a finger (40 points) apart from one another.
     if (game.touch && stars.length > 1) {
       const centre = b => [b.rect[0] + b.rect[2] / 2, b.rect[1] + b.rect[3] / 2];
