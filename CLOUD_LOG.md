@@ -12,6 +12,13 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-29 22:30 필살기 묶음 A 웹 점검과 GIF
+
+- **바뀐 것**: 0228d92 배포 뒤 `FINISHERS=crystal_queen,lava_titan,void_lord,mad_general sweep.js --only finishers,order` 통과 148·실패 8. 사진: 수정 감옥 수정 여섯이 아레나에 넓게 섬 ✓, 사건 붕괴 고리·핵 표시 ✓. 실패는 점검 장면 쪽: 2페이즈로 넘긴 직후 보스가 스스로 새 필살기(감옥·붕괴)를 먼저 골라 `use`와 겹침(카드가 이미 띠, 터진 뒤 다시 기 모으기), 균열은 세 번 치기라 터진 뒤 다음 타 예고가 이어짐. `sweep.js` 필살기 장면이 `use` 전에 보스의 다가가기(Approach)를 기다리고, 균열은 터진 뒤 기 모으기도 받게 고쳤다(다시 고치기 1번째, 결과는 다음 항목). 바뀐 여섯 GIF를 같은 규격(가로 800, 초당 10장, 64색, gifsicle lossy, 각 3.4MB 이하)으로 다시 찍어 덮어씀, 별자리는 감옥을 먼저 쓰고 찍음(`clip.js --first`, 목록 다섯째 칸). `finishers-guide.json` 여섯 항목에 `"improved": true`. `Docs/BossFinishers.md` 10절(직전 커밋 db7c404, 기록 없이 올린 것을 여기 적음)
+- **요청 대조**: 배포 뒤 바뀐 구역 점검 ○(실패 장면 고침, 다시 확인은 다음 항목) · GIF 여섯(prison, shard_hail, rift, event_collapse, black_holes, meteors) ○ · guide improved ○ · 설계 메모 BossFinishers 10절 ○
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 22:10 묶음 C 웹 점검과 그물 폭발 흔적
 
 - **바뀐 것**: 8961c6e 배포(8a4d791 포함) `FINISHERS=antlion,silk_mother,vein_eater sweep.js --only veineater,spider,antlion,forces,finishers` 통과 191·실패 5. ① 그물 폭발 여운 흔적 0의 진짜 원인: 거미줄 터짐 그림(`WorldView.Spider.cs` `SpiderLanded` Pluck)이 공용 착지(`BlastLanded`)를 부르지 않아 필살기 흔적이 생기지 않았다(쓰러짐과 무관, 사진에서 플레이어 생존 134/603 확인) → 다른 보스처럼 흐린 도형·흔적을 함께 ② 삼키기는 1초 안에 잡아 터져 "0.7초 뒤 띠" 때 이미 끝남 → 점검이 터진 것도 받게 ③ 갱도 붕괴 돌 비가 다음 공격(종유석 솟기) 확인 때까지 떨어져 표시 2 → 다음 공격 전 5초 대기

@@ -1830,6 +1830,13 @@ async function finishers(browser) {
         await game.send('heal; clear');
         await game.wait(600);
       }
+      // Between the boss's own attacks (2026-11-29: just into phase 2 it chose its new finisher by itself, over the one
+      // used here), as clip.js does.
+      for (let i = 0; i < 60; i++) {
+        if ((await game.state()).bossState === 'Approach') break;
+        await game.send('heal');
+        await game.wait(150);
+      }
       // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
       if (attack === 'procession') await game.send('boss crown_wraith heralds 3');
       const before = (await game.state()).finisherReleases || 0;
@@ -1867,7 +1874,8 @@ async function finishers(browser) {
         const left = await game.until(ok, 3000);
         check(!!left, `${where} ${name}: ${what}이(가) 생긴다 (${count(left || s)})`);
       }
-      check((s.finisherReleases || 0) >= before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      // The rift strikes three times (2026-11-29): its next wind-up may already be gathering.
+      check((s.finisherReleases || 0) >= before + 1 && (['release', 'after'].includes(s.finisherStage) || attack === 'rift'), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
       if (!reduced)
         check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,
           `${where} ${name}: 고유 연출 — 발동과 여운, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
