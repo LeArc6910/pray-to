@@ -62,6 +62,9 @@ GitHub Actions(`.github/workflows/core-tests.yml`)가 푸시마다 테스트, �
     - 부모는 알림만 기다리지 않는다: 하위 세션을 만든 뒤 할 수 있는 다른 일을 하고, `send_later`로 20~30분 뒤 확인을 걸어 둔다. 확인 때 `get_session`의 `status_bucket`(completed·failed·review_ready, 또는 idle)과 `git log`로 끝났는지 보고, 끝났으면 결과(필요하면 `list_events`의 `result`만, 짧게)를 읽고 `archive_session`으로 닫은 뒤 이어서 일한다. 아직이면 다시 확인을 건다(세 번 넘게 그대로면 사람에게 알린다)
     - `sleep`으로 돌며 기다리지 않는다. 로컬 `Agent`는 `run_in_background`로 띄우면 끝날 때 알림이 온다
   - 그림·소리와 코드가 섞인 일은 코드(규칙·시험·화면 배치)는 지금 세션이, 그림을 그리거나 소리를 고르는 부분만 Fable이 맡는다
+- **아주 간단한 일은 Sonnet 하위 세션으로**(사용자 결정, 2026-11-29, 토큰 절약): 생각이 거의 필요 없는 일(문서 몇 줄 고치기·이름 바꾸기·결정 받아 적기, `CLOUD_LOG`·`NextTasks`·`LOCAL_TASKS` 정리, 정해진 명령 돌리고 결과 옮기기, 세션 상태·배포 확인, 파일 찾아 요약)은 Sonnet(`claude-sonnet-5-5`)이 한다. 코딩(규칙·시험·화면·생성기), 설계·기획, 버그 원인 찾기, 균형 잡기처럼 어려운 일은 지금 모델이, 도트 그림·사운드는 Fable이 한다. 애매하면 어려운 쪽으로 본다
+  - 클라우드: `create_session`에 `model: sonnet`으로 맡기고 위 하위 세션 규칙(끝나면 `@parent`로 보고, 부모는 확인 후 `archive_session`)을 그대로 따른다. 하위 세션을 만드는 품이 일보다 크면(한두 줄 고침) 지금 세션이 바로 한다
+  - 로컬: `Agent` 도구에 `model: "sonnet"`으로 맡긴다
 
 ## 규칙
 
