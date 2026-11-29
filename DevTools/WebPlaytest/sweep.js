@@ -1843,6 +1843,29 @@ async function review3(browser) {
   await game.shot('review3-storm', '번개 낙인: 사람 조준과 함께 무작위 웅덩이 다섯에 번개(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
+  // The lava titan's rift: arms out to 13 and a band from 7 round them; the black knight's judgement out to 9.
+  for (const [boss, name, attack, phase] of [['lava_titan', '용암 거인', 'rift', 2], ['black_knight', '흑철 기사 발두인', 'judgement', 3]]) {
+    const g = await open(browser, run, Profiles.pc, url);
+    await g.startSolo();
+    await g.wait(1200);
+    await g.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal 100000');
+    await g.send(`heal 100000; goto boss ${boss}`);
+    await g.until(t => has(t.banner, name) || has(t.entrance, name), 8000, g.texts);
+    for (let i = 0; i < 18; i++) { await g.send('heal'); await g.wait(250); }
+    for (let p = 2; p <= phase; p++) {
+      await g.send(`heal 100000; clear; boss ${boss} hurt ${p === 2 ? 0.36 : 0.4}`);
+      await g.until(t => t.bossPhase === p && !t.interlude, 12000);
+      for (let i = 0; i < 12; i++) { await g.send('heal'); await g.wait(250); }
+    }
+    await g.send(`heal 100000; clear; timescale 0.25; boss ${boss} use ${attack}`);
+    await g.wait(500);
+    const t = await g.state();
+    if (attack === 'rift') check(t.riftBands === 1, `대지 균열: 갈래 바깥 원형 띠 (띠 ${t.riftBands})`);
+    else check(Math.abs(t.widestCircle - 9) < 0.05, `심판의 일격: 반경 9칸 (가장 큰 원 ${t.widestCircle})`);
+    await g.shot(`review3-${attack}`, attack === 'rift' ? '대지 균열: 13칸 갈래와 7칸 밖 띠(시계 1/4)' : '심판의 일격: 9칸(시계 1/4)');
+    await g.send('timescale 1');
+    await g.context.close();
+  }
 }
 
 async function review2(browser) {

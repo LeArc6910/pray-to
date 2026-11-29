@@ -1101,6 +1101,9 @@ namespace Game.Core
         public const byte Steam = 102;
         // The web whose burst this marks (AttackShape.Pluck), taken away when it lands; 0 for none.
         public int Plucks { get; internal set; }
+        // Marks of one blow laid together (a rift's arms and its band, finisher review 3): whoever stands in two of
+        // them is struck once. 0 for none.
+        internal int Group { get; set; }
         // A web or a pool of venom: it does its work while it lies there, and nothing when its time is up.
         public bool Lingers => Shape == HazardShape.Web || Shape == HazardShape.Venom || Shape == HazardShape.Fire || Shape == HazardShape.Ice
             || Shape == HazardShape.Spore || Shape == HazardShape.Sand || Shape == HazardShape.Balm || Shape == HazardShape.Tether || IsGround;
