@@ -140,6 +140,8 @@ async function clip() {
         await game.wait(150);
       }
     }
+    // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
+    if (attack === 'procession') await game.send(`boss ${boss} heralds 3`);
     // The first frame at full speed, then the clock slowed: game time is real time at that share from there.
     const first = path.join(dir, '0000.jpg');
     await game.page.screenshot({ path: first, type: 'jpeg', quality: 85 });

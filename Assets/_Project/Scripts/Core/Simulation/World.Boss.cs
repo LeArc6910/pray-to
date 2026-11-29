@@ -445,7 +445,12 @@ namespace Game.Core
             var target = PickTarget(boss, attack.Target, fighters);
             boss.TargetId = target.Id;
             if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
-            else StartTelegraph(boss, target, fighters);
+            else
+            {
+                // Laid at once, its floor floods now as it would have as it was named (finisher review B).
+                if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
+                StartTelegraph(boss, target, fighters);
+            }
             return true;
         }
 

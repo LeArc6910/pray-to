@@ -203,6 +203,9 @@ namespace Game.Core.Tests
                     Assert.IsTrue(Lit(next), "the lightning runs on");
             Run(world, 1.4f + World.FloodLinger + 0.2f);
             Assert.AreEqual(before, world.Props.Count(p => p.Kind == PropKind.Puddle), "the flood drains after");
+            // Laid at once (a playtest's use), it floods as well.
+            Assert.IsTrue(world.ForceAttack(boss, "brand"));
+            Assert.GreaterOrEqual(world.Props.Count(p => p.Kind == PropKind.Puddle) - before, 5);
         }
 
         [Test]
