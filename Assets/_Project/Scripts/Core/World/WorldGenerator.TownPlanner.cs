@@ -106,6 +106,8 @@ namespace Game.Core
             public readonly List<List<(int X, int Y)>> Lanes = new List<List<(int X, int Y)>>();
             // Where the roads come up to the circle (just outside it), in the order found.
             public readonly List<(int X, int Y)> Entrances = new List<(int X, int Y)>();
+            // The street tiles at the wall's gates and just inside them, where the guards stand (묶음 T3).
+            public readonly List<(int X, int Y)> Gates = new List<(int X, int Y)>();
             // How many tiles the clearing has.
             public int Ground { get; private set; }
 

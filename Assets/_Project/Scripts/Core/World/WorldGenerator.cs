@@ -152,6 +152,9 @@ namespace Game.Core
 
         // The royal court's middle (a town laid out by version 11 sets it off the middle; else the middle).
         public (int X, int Y) Court { get; internal set; }
+        // Where a town of version 11's guards stand: its gates' street tiles (empty for the others, whose guards take
+        // the streets near the edge).
+        public IReadOnlyList<(int X, int Y)> Gates { get; internal set; } = new List<(int X, int Y)>();
         // The market square's middle (a town laid out by version 11 sets it off the middle; else the middle).
         public (int X, int Y) Market { get; internal set; }
         // The biome it stands in, at its middle (for the towns' look, Docs/TownLayout.md 묶음 T5).
@@ -851,6 +854,7 @@ namespace Game.Core
                             if (IsInside(map, x, y) && (map[x, y] == TileType.Water || map[x, y] == TileType.CastleWall)) world.Rooms.Kept.Add(y * map.Width + x);
                         }
                 if (plan != null) site.Market = (cx + plan.Plaza.X, cy + plan.Plaza.Y);
+                if (plan != null) site.Gates = plan.Gates.Select(g => (cx + g.X, cy + g.Y)).ToList();
                 sites.Add(site);
             }
             foreach (var site in sites.Where(s => s.Definition.Shops > 0))

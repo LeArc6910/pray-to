@@ -65,14 +65,22 @@ namespace Game.Core.Tests
             Assert.GreaterOrEqual(Count(village, TileType.Shop), 2);
             Assert.GreaterOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 12 : 15);
             Assert.LessOrEqual(Count(village, TileType.Cottage) + Count(village, TileType.Cabin), planned ? 20 : 40);
-            // Version 11's farm plots go out past the palisade with T3; until then as room allows.
-            if (!planned) Assert.GreaterOrEqual(Count(village, TileType.Scarecrow), 2, "farm plots");
+            // Version 11's farm plots lie past the palisade's gates (dug from the rock where need be): one at least.
+            Assert.GreaterOrEqual(Count(village, TileType.Scarecrow), planned ? 1 : 2, "farm plots");
             foreach (var type in new[] { TileType.Palace, TileType.Throne, TileType.Barracks, TileType.Stable, TileType.Inn, TileType.Smithy }) Assert.AreEqual(1, Count(city, type), $"city {type}");
             Assert.AreEqual(2, Count(city, TileType.Temple));
             Assert.GreaterOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 30 : 25);
             Assert.LessOrEqual(Count(city, TileType.Cottage) + Count(city, TileType.Cabin), planned ? 45 : 60);
-            // Version 11 has only the square court's corner towers until its walls come (묶음 T3).
-            Assert.GreaterOrEqual(Count(city, TileType.Tower), planned ? 4 : 10);
+            // Version 11 (묶음 T3): the square court's corner towers and the city wall's, a palisade round the village, gates.
+            Assert.GreaterOrEqual(Count(city, TileType.Tower), planned ? 8 : 10);
+            if (planned)
+            {
+                Assert.Greater(Count(village, TileType.TimberWall), 30, "the palisade");
+                Assert.Greater(Count(city, TileType.CastleWall), 300, "the city wall and the court's");
+                Assert.IsNotEmpty(village.Gates, "the village's gates");
+                Assert.IsNotEmpty(city.Gates, "the city's gates");
+                foreach (var (gx, gy) in village.Gates.Concat(city.Gates)) Assert.IsTrue(Structures.IsWay(world.Map[gx, gy]), "a gate is a street");
+            }
             Assert.Greater(Count(city, TileType.Water), 100, "the moat");
 
             // From the waypoint every person, and every road that comes up to the plaza, is walked to.

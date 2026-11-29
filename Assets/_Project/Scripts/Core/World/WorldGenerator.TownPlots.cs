@@ -259,6 +259,15 @@ namespace Game.Core
                 return at ?? Somewhere(type, to, 0, 0, 4);
             }
 
+            // The guards' spots: the gates' street tiles and those inside within two of them.
+            void Gates(TownPlanner plan, List<(int X, int Y)> gates)
+            {
+                foreach (var (gx, gy) in gates)
+                    for (int j = -2; j <= 2; j++)
+                        for (int i = -2; i <= 2; i++)
+                            if (Way(gx + i, gy + j) && !Outside(gx + i, gy + j) && !plan.Gates.Contains((gx + i, gy + j))) plan.Gates.Add((gx + i, gy + j));
+            }
+
             void Market(TownPlanner plan, int seedWay, bool city)
             {
                 var p = plan.Plaza;
@@ -320,7 +329,9 @@ namespace Game.Core
                 if (laid < 18) laid += Alleys(plan, 18 - laid, 2);
                 if (laid < 15) laid += Alleys(plan, 15 - laid, 1);
                 if (laid < 12) Alleys(plan, 12 - laid, 0);
-                Farms(plan, 2, seedWay + 30);
+                // The palisade round what was built, its gates where the streets cross it, farm plots past them.
+                Gates(plan, Walls(plan, TileType.TimberWall, 1));
+                if (Fields(plan, 3) < 2) Farms(plan, 2, seedWay + 30);
                 EdgeTrees(13, TileType.MushroomTree);
                 EdgeTrees(37, TileType.Woodpile);
                 // The people of the story: by the well and by the inn.
@@ -362,6 +373,11 @@ namespace Game.Core
                         if (!Place(x + 2, y - 2, n % 2 == 0 ? TileType.LampPost : TileType.RoyalBanner)) Place(x - 2, y - 2, TileType.LampPost);
                         n++;
                     }
+                // The city wall, two thick, towers where it turns and by its gates, farm plots past them.
+                var gates = Walls(plan, TileType.CastleWall, 2);
+                Gates(plan, gates);
+                Towers(gates, TileType.CastleWall);
+                Fields(plan, 2);
                 EdgeTrees(11, TileType.MushroomTree);
                 // The queen by her throne, her people on the palace steps.
                 wanted.Add((_cx + c.X, _cy + c.Y + 6));
