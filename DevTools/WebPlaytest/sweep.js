@@ -1653,9 +1653,9 @@ async function finishers(browser) {
     ['vein_eater', 'burrow', '땅속 습격', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
   ];
-  // Where the safe ground is marked green over the finisher (F2: rock under the volcano, the other half of the wave,
-  // beside the samurai, the warden's shadows).
-  const safe = { fire_rain: '식은 바위', tsunami: '반대쪽 반', ougi: '곁', core_burst: '기둥 그늘' };
+  // Where the safe ground is marked green over the finisher: only hiding behind a pillar (2026-11-29, 사람 결정
+  // "기둥 뒤에 숨는 패턴에만"; elsewhere it made the game look too easy).
+  const safe = { core_burst: '기둥 그늘' };
   if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
@@ -1788,7 +1788,6 @@ async function ground(browser) {
       await game.wait(450);
       s = await game.state();
       check(s.rock >= 1 || s.edgeShown, `화산 폭발: 안전한 바위가 있다 (바위 ${s.rock})`);
-      check(s.shadesShown >= 4, `화산 폭발: 섬 넷과 식은 바위마다 초록 안전 표시 (${s.shadesShown})`);
       await game.shot('ground-refuge', '화산 폭발(필살기): 식은 바위 위만 안전');
     }
     await game.context.close();

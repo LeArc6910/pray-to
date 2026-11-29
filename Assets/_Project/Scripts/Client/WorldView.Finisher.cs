@@ -238,12 +238,13 @@ namespace Game.Client
         {
             public readonly BossFx Gather, Release, After;
             public readonly FxAt GatherAt, ReleaseAt;
-            public readonly float GatherSize, ReleaseSize, AfterSize, Lift, AfterDelay;
+            public readonly float GatherSize, ReleaseSize, AfterSize, Lift, AfterDelay, Turn;
             public readonly int Count;
 
             public OwnFinisher(BossFx gather, FxAt gatherAt, float gatherSize, BossFx release, FxAt releaseAt, float releaseSize, BossFx after, float afterSize,
-                int count = 0, float lift = 0, float afterDelay = 0.5f)
+                int count = 0, float lift = 0, float afterDelay = 0.5f, float turn = 0)
             {
+                Turn = turn;
                 (Gather, GatherAt, GatherSize, Release, ReleaseAt, ReleaseSize, After, AfterSize) = (gather, gatherAt, gatherSize, release, releaseAt, releaseSize, after, afterSize);
                 (Count, Lift, AfterDelay) = (count, lift, afterDelay);
             }
@@ -257,7 +258,8 @@ namespace Game.Client
             ("cave_warden", "core_burst") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 1),
             ("antlion", "maw") => new OwnFinisher(BossFx.AntlionGather, FxAt.Middle, 0, BossFx.AntlionMaw, FxAt.Middle, 4, BossFx.AntlionFunnel, 5),
             ("crystal_queen", "shard_hail") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
-            ("mad_general", "meteors") => new OwnFinisher(BossFx.GeneralGather, FxAt.Feet, 0, BossFx.GeneralVolley, FxAt.Middle, 0, BossFx.GeneralEmbers, 0, count: 5),
+            // A band lies across the way they fall one after another (World.LayBands): Dir turned to that way.
+            ("mad_general", "meteors") => new OwnFinisher(BossFx.GeneralGather, FxAt.Feet, 0, BossFx.GeneralVolley, FxAt.Middle, 0, BossFx.GeneralEmbers, 0, count: 5, turn: -90),
             ("black_knight", "judgement") => new OwnFinisher(BossFx.KnightGather, FxAt.Heart, 3, BossFx.KnightJudgement, FxAt.Feet, 7, BossFx.KnightRift, 7, lift: 1.4f),
             ("black_knight", "leap") => OwnOf(boss, "judgement"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
@@ -295,7 +297,7 @@ namespace Game.Client
             var at = own.GatherAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : feet + new Vector3(0, own.GatherAt == FxAt.Heart ? own.Lift : 0, 0);
             _bossDraws.Add((own.Gather, new BossContext
             {
-                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss), Count = own.Count, Weak = FinisherWeak,
+                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak,
             }, at));
             FinisherOwnGather++;
         }
@@ -305,10 +307,13 @@ namespace Game.Client
         {
             if (!(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own) || !_others.TryGetValue(_finisherBody, out var body)) return;
             var at = own.ReleaseAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : own.ReleaseAt == FxAt.Landing ? landed : body.Position;
-            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way, Count = own.Count, Weak = FinisherWeak };
+            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way + own.Turn, Count = own.Count, Weak = FinisherWeak };
             AddBossFx(own.Release, at, context);
             context.Size = FxReach(own.AfterSize);
             AddBossFx(own.After, at, context, -own.AfterDelay);
+            // The after on the same seed as its going off (where the arrows struck is where they stand after).
+            int n = _bossFx.Count;
+            if (n >= 2 && _bossFx[n - 1].Fx == own.After && _bossFx[n - 2].Fx == own.Release) _bossFx[n - 1].Context.Seed = _bossFx[n - 2].Context.Seed;
             FinisherOwnRelease++;
             FinisherOwnAfter++;
         }
