@@ -522,6 +522,8 @@ namespace Game.Client
         // The floor under things (PropArt.Underlay): a place's floor, or paving round it, between ground and objects.
         Tilemap _underlay;
         Tilemap _objects;
+        // Marks laid over the floor bigger than a tile: the waypoints' magic circles (WaypointArt).
+        Tilemap _circles;
         LightMap _lightMap;
         readonly List<LightSource> _lights = new List<LightSource>();
         readonly WorldLights _worldLights;
@@ -3791,6 +3793,7 @@ namespace Game.Client
             _corners = AddTilemap(grid.transform, "Corners", -99);
             _underlay = AddTilemap(grid.transform, "Underlay", -95);
             _objects = AddTilemap(grid.transform, "Objects", -90);
+            _circles = AddTilemap(grid.transform, "Circles", -89);
 
             for (int y = 0; y < map.Height; y++)
                 for (int x = 0; x < map.Width; x++)
@@ -3836,6 +3839,7 @@ namespace Game.Client
             var corners = new TileBase[w * h];
             var underlay = new TileBase[w * h];
             var objects = new TileBase[w * h];
+            var circles = new TileBase[w * h];
             if (lay)
             {
                 for (int y = 0; y < h; y++)
@@ -3847,6 +3851,7 @@ namespace Game.Client
                         corners[i] = CornersAt(x0 + x, y0 + y);
                         underlay[i] = UnderlayAt(x0 + x, y0 + y);
                         objects[i] = ObjectTileAt(map, x0 + x, y0 + y, _client.Places);
+                        circles[i] = map[x0 + x, y0 + y] == TileType.Waypoint ? Sprites.Waypoint : null;
                     }
                 }
             }
@@ -3855,6 +3860,7 @@ namespace Game.Client
             _corners.SetTilesBlock(bounds, corners);
             _underlay.SetTilesBlock(bounds, underlay);
             _objects.SetTilesBlock(bounds, objects);
+            _circles.SetTilesBlock(bounds, circles);
             StandsLaid(chunkX, chunkY, lay);
         }
 
@@ -3883,7 +3889,16 @@ namespace Game.Client
             // housing with its shadow.
             : World.IsBelt(map[x, y]) ? Sprites.BeltBed
             : map[x, y] == TileType.Splitter || map[x, y] == TileType.Filter ? Sprites.Housing(map[x, y])
+            // A waypoint is paved as the street or plaza round it; its magic circle is the circles layer's (WaypointArt).
+            : map[x, y] == TileType.Waypoint ? WaypointUnder(map, x, y, places)
             : ObjectTile(map[x, y]);
+
+        static TileBase WaypointUnder(TileMap map, int x, int y, IReadOnlyList<PlaceSite> places) => WaypointArt.Under(map, x, y) switch
+        {
+            TileType.Road => Sprites.TownRoad(TileArt.RoadVariant(map, x, y), TownLooks.LookAt(places, x, y)),
+            TileType floor => Sprites.TownLaid(floor, 15, TownLooks.LookAt(places, x, y)),
+            null => null,
+        };
 
         static Tilemap AddTilemap(Transform grid, string name, int order)
         {
@@ -4119,6 +4134,9 @@ namespace Game.Client
                     }
                     else if (type == TileType.LampPost || type == TileType.Lantern || type == TileType.Brazier || type == TileType.Campfire)
                         _lights.Add(new LightSource(TileMap.Center(x, y), 4.5f, 0.45f * strength, warm, tints: true));
+                    // A waypoint's magic circle glows faintly blue (WaypointArt).
+                    else if (type == TileType.Waypoint)
+                        _lights.Add(new LightSource(TileMap.Center(x, y), 3.5f, 0.4f * strength, WaypointLight, tints: true));
                 }
             }
         }
@@ -4200,6 +4218,7 @@ namespace Game.Client
 
         static readonly Color StoryLabel = new Color(1f, 0.85f, 0.35f);
         static readonly Color WaypointGlow = new Color(0.55f, 0.8f, 1f);
+        static readonly Rgba WaypointLight = Rgba.Hex("#8AC8FF");
 
         static readonly Color GaugeBack = new Color(0.08f, 0.1f, 0.14f, 0.85f);
         static readonly Color GaugeZone = new Color(0.35f, 0.85f, 0.45f, 0.9f);

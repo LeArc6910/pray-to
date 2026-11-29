@@ -291,7 +291,7 @@ namespace Game.Client
             // lays it out and lights it.
             var looks = PeopleArt.Looks.Select(look => PeopleArt.Look(look, Rgba.Hex(story.Characters.FirstOrDefault(c => c.Look == look)?.Color ?? "#8A7A6A"), 0)).ToList();
             Save(Row(looks), Path.Combine(pieces, "story_people.png"), 6);
-            Save(Row(new[] { TileArt.Object(TileType.Road), TileArt.Object(TileType.Waypoint) }.ToList()), Path.Combine(pieces, "road_waypoint.png"), 6);
+            Save(Row(new[] { TileArt.Object(TileType.Road), WaypointArt.Circle }.ToList()), Path.Combine(pieces, "road_waypoint.png"), 6);
             // Every structure of the places, standing on its feet, and castle wall blocks joined as on a wall.
             Save(Row(PropArt.All.Select(type => PropArt.Prop(type)).ToList()), Path.Combine(pieces, "structures.png"), 4);
             // Getting about (묶음 3c): the waystone, a station's cart (and a rider's), the broken end of a line, the
@@ -1334,6 +1334,17 @@ namespace Game.Client
                 return look == TownLook.Plain ? TileArt.Road(variant) : TileArt.TownRoad(variant, look) ?? TileArt.Road(variant);
             }
 
+            PixelImage WaypointUnder(int x, int y)
+            {
+                var look = LookAt?.Invoke(x, y) ?? TownLook.Plain;
+                return WaypointArt.Under(_map, x, y) switch
+                {
+                    TileType.Road => TownRoad(x, y),
+                    TileType floor => FlatArt.TownTile(floor, 15, look),
+                    null => null,
+                };
+            }
+
             public PixelImage Image
             {
                 get
@@ -1352,6 +1363,8 @@ namespace Game.Client
                             // Things that stand (StandArt.KindAt) are drawn with the bodies, as WorldView's standing layer does.
                             var placed = StandArt.KindAt(_map, x, y) != StandArt.Kind.None || PropArt.Stands(_map[x, y]) || _map[x, y] == TileType.Water ? null
                                 : _map[x, y] == TileType.Road ? TownRoad(x, y)
+                                // A waypoint is paved as round it; its magic circle goes over after (WaypointArt).
+                                : _map[x, y] == TileType.Waypoint ? WaypointUnder(x, y)
                                 : _map[x, y] == TileType.Rail ? RailArt.Rail(RailArt.Mask(_map, x, y))
                                 : RoomTileArt.IsPatch(_map[x, y]) ? RoomTileArt.Patch(_map[x, y], RoomTileArt.PatchMask(_map, x, y), RoomTileArt.Laying(x, y))
                                 : World.IsBelt(_map[x, y]) ? BeltArt.Bed
@@ -1362,6 +1375,14 @@ namespace Game.Client
                             if (placed != null) image.Draw(placed, px, py);
                         }
                     }
+                    for (int y = _bottom - 1; y <= _bottom + _height; y++)
+                        for (int x = _left - 1; x <= _left + _width; x++)
+                            if (_map.InBounds(x, y) && _map[x, y] == TileType.Waypoint)
+                            {
+                                var (px, py) = Corner(x, y + 1);
+                                int half = (WaypointArt.Size - TileArt.Size) / 2;
+                                image.Draw(WaypointArt.Circle, px - half, py - half);
+                            }
                     foreach (var draw in _overlays) draw(image);
                     foreach (var (_, draw) in _bodies.OrderByDescending(b => b.Y)) draw(image);
                     foreach (var draw in _icons) draw(image);
