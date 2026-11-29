@@ -17,6 +17,33 @@ namespace Game.Core
         // The form a lair is laid in: the row's, or the round room.
         public static ArenaForm FormOf(BossDefinition boss) => boss?.Arena?.Shape ?? ArenaForm.Round;
 
+        // How the ground changes with the boss's phase (A5): the moat's floor goes under the lava, the outer ring at the
+        // second phase and the island's edge at the third (the way in stays stone); the void lord's ring of rock and its
+        // walls go at the third, the shrine laid open.
+        static List<(int Phase, int X, int Y, TileType Type)> Shifts(TileMap map, ArenaForm form, int cx, int cy,
+            Dictionary<(int X, int Y), TileType> ground, Dictionary<(int X, int Y), TileType> solid)
+        {
+            var shifts = new List<(int Phase, int X, int Y, TileType Type)>();
+            if (form == ArenaForm.Moat)
+            {
+                foreach (var (x, y) in ground.Keys.OrderBy(k => k.Y).ThenBy(k => k.X))
+                {
+                    if (map[x, y] == TileType.Lava || map[x, y] == TileType.StoneFloor) continue;
+                    int dx = x - cx, dy = y - cy;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+                    if (Math.Abs(dx) <= 1 && dy < 0) continue;
+                    if (d > 15.5f) shifts.Add((2, x, y, TileType.Lava));
+                    else if (d > 8.5f) shifts.Add((3, x, y, TileType.Lava));
+                }
+            }
+            else if (form == ArenaForm.Ring)
+            {
+                foreach (var pair in solid.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
+                    if (pair.Value == TileType.VoidWall) shifts.Add((3, pair.Key.X, pair.Key.Y, TileType.RuneFloor));
+            }
+            return shifts;
+        }
+
         public static (DungeonLayout Layout, ArenaShape Shape) Lay(TileMap map, int slot, ulong seed, BossDefinition boss)
         {
             DungeonPocket.Clear(map, slot);
@@ -216,6 +243,7 @@ namespace Game.Core
             int minX = ground.Keys.Min(k => k.X), maxX = ground.Keys.Max(k => k.X), minY = ground.Keys.Min(k => k.Y), maxY = ground.Keys.Max(k => k.Y);
             var rooms = new List<(int Left, int Bottom, int W, int H)> { entryRoom, (minX, minY, maxX - minX + 1, maxY - minY + 1) };
             var layout = new DungeonLayout(TileMap.Center(cx, roomBottom + 4), new List<(int X, int Y)> { (cx, doorY) }, rooms);
+            layout.Shifts = Shifts(map, form, cx, cy, ground, solid);
             return (layout, shape);
         }
     }

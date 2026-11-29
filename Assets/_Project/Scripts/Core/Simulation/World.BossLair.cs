@@ -34,6 +34,15 @@ namespace Game.Core
             return _bosses.FirstOrDefault(b => b.Definition.Id == bossId && Map.InPocket(b.Home));
         }
 
+        // Each tick of a fight in a lair: its ground changes as the boss's phase does (A5, DungeonLayout.Shifts). What
+        // changed stays until the lair is gone (a boss set back to sleep fights on the narrowed ground).
+        void ShiftLair(Boss boss)
+        {
+            if (boss.Phase < 2 || !Map.InPocket(boss.Home) || DungeonAt(boss.Home) is not DungeonInstance lair || lair.Gate.Lair == null) return;
+            Progress(lair, DungeonFlags.LairPhase2);
+            if (boss.Phase >= 3) Progress(lair, DungeonFlags.LairPhase3);
+        }
+
         // The lair a boss stands in, or null for one in the field.
         public DungeonInstance LairOf(Boss boss) => Map.InPocket(boss.Home) ? DungeonAt(boss.Home) : null;
     }

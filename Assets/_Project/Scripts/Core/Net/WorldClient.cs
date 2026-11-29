@@ -572,7 +572,8 @@ namespace Game.Core
                     // The doors and chests that changed, as changed tiles for the screen and the map (a slot laid again
                     // would forget what the map had seen of it).
                     var layout = have.Layout;
-                    var spots = layout.KeyDoor.Concat(layout.BossDoor).Concat(layout.Crack).Concat(layout.Things.Select(t => (t.X, t.Y))).ToList();
+                    var spots = layout.KeyDoor.Concat(layout.BossDoor).Concat(layout.Crack).Concat(layout.Things.Select(t => (t.X, t.Y)))
+                        .Concat(layout.Shifts.Select(t => (t.X, t.Y))).ToList();
                     var before = spots.Select(t => Map[t.Item1, t.Item2]).ToList();
                     have.ApplyTiles(Map);
                     if (!_rebuiltSlots.Contains(slot))

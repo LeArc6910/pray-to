@@ -32,6 +32,9 @@ namespace Game.Core
         // That run was the dungeon's fastest yet, and the world's first of the day there (the day's reward).
         BestTime = 64,
         FirstToday = 128,
+        // A lair's boss reached its second or third phase (A5): its ground changes (DungeonLayout.Shifts).
+        LairPhase2 = 256,
+        LairPhase3 = 512,
     }
 
     // What the world keeps of a dungeon between runs (its save, format 16): how often it was entered (its seeds' part),
@@ -121,6 +124,9 @@ namespace Game.Core
             if (Has(DungeonFlags.CrackOpen)) Open(Layout.Crack);
             foreach (var thing in Layout.Things)
                 if (thing.Kind == DungeonThingKind.Chest && ThingUsed(thing.Index)) map[thing.X, thing.Y] = TileType.OpenChest;
+            // A lair's ground as its boss's phase has changed it (A5).
+            foreach (var (phase, x, y, type) in Layout.Shifts)
+                if (Has(phase >= 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2)) map[x, y] = type;
         }
     }
 

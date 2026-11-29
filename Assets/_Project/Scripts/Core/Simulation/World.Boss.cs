@@ -184,6 +184,7 @@ namespace Game.Core
             boss.EmptyTicks = 0;
             CountNewcomers(boss, fighters);
             KeepFunnel(boss);
+            ShiftLair(boss);
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);

@@ -166,5 +166,54 @@ namespace Game.Core.Tests
                 Assert.AreEqual(ArenaForm.Round, world.ShapeOf(at.Value).Form, $"{id}: its round room, as version 12 made it");
             }
         }
+
+        // A5: the lair's ground changes with its boss's phase, and the change is laid from the run's flags alone (as a
+        // client lays it).
+        [Test]
+        public void TheTitansFloorGoesUnderTheLavaPhaseByPhase()
+        {
+            var world = Pocketed(out var map);
+            world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Lava, lair: Bosses.Staged.Find("lava_titan")) });
+            var gate = world.Gates.Last();
+            var player = world.AddPlayer("a", null);
+            player.Position = gate.Center;
+            world.EnterDungeon(player.Id, gate.Index);
+            var lair = world.DungeonOf(gate);
+            var boss = world.Bosses.Single();
+            var shifts = lair.Layout.Shifts;
+            Assert.Greater(shifts.Count(s => s.Phase == 2), 40);
+            Assert.Greater(shifts.Count(s => s.Phase == 3), 40);
+            int Lava(int phase) => shifts.Count(s => s.Phase == phase && map[s.X, s.Y] == TileType.Lava);
+            Assert.AreEqual(0, Lava(2));
+            Run(world, World.EnterSeconds + 0.2f);
+            player.Position = boss.Home + new Vec2(0, -3);
+            Run(world, 0.2f);
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            boss.Phase = 2;
+            Run(world, 0.1f);
+            Assert.AreEqual(shifts.Count(s => s.Phase == 2), Lava(2), "the outer ring under the lava");
+            Assert.AreEqual(0, Lava(3), "the island whole yet");
+            Assert.IsTrue(lair.Has(DungeonFlags.LairPhase2));
+            boss.Phase = 3;
+            Run(world, 0.1f);
+            Assert.AreEqual(shifts.Count(s => s.Phase == 3), Lava(3), "its edge too");
+            // Laid again from the seed and the flags, the same.
+            var copy = new TileMap(320, 40, TileType.Floor);
+            copy.AddPocket(DungeonPocket.Rows);
+            var (again, _) = LairGenerator.Lay(copy, lair.Slot, lair.Seed, Bosses.Staged.Find("lava_titan"));
+            var shadow = new DungeonInstance(lair.Slot, gate, lair.Serial, lair.Seed, lair.Level, again, lair.Key) { Flags = lair.Flags };
+            shadow.ApplyTiles(copy);
+            foreach (var (_, x, y, _) in shifts) Assert.AreEqual(map[x, y], copy[x, y]);
+        }
+
+        [Test]
+        public void TheVoidLordsRingOpensInItsThirdPhase()
+        {
+            var map = new TileMap(320, 40, TileType.Floor);
+            map.AddPocket(DungeonPocket.Rows);
+            var (layout, _) = LairGenerator.Lay(map, 0, 5, Bosses.Staged.Find("void_lord"));
+            Assert.IsTrue(layout.Shifts.All(s => s.Phase == 3 && map[s.X, s.Y] == TileType.VoidWall));
+            Assert.Greater(layout.Shifts.Count, 20);
+        }
     }
 }
