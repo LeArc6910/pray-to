@@ -141,7 +141,7 @@ namespace Game.Core
                     switch (kind.Walk)
                     {
                         case "gate":
-                            route = Stand(gates.Count > 0 ? gates : town, random, taken);
+                            route = Stand(site.Gates.Count > 0 ? site.Gates.Where(g => Walkable(map, g.X, g.Y)).ToList() : gates.Count > 0 ? gates : town, random, taken);
                             break;
                         case "stall":
                             route = Stand(stalls.Count > 0 ? stalls : town, random, taken);
