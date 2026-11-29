@@ -1077,7 +1077,7 @@ namespace Game.Core
             var enemy = hazard.Mark != 0 ? World.FindEnemy(hazard.Source) : null;
             var monster = enemy?.Definition.Attacks;
             if (monster != null)
-                return hazard.Cause >= 1 && hazard.Cause <= monster.Count ? World.WarningOf(enemy.Elite, enemy.Definition, monster[hazard.Cause - 1]) : AttackWarning.Marked;
+                return hazard.Cause >= 1 && hazard.Cause <= monster.Count ? World.WarningOf(enemy.Elite, enemy.Definition, monster[hazard.Cause - 1], enemy.FromBoss) : AttackWarning.Marked;
             var attacks = World.FindBoss(hazard.Source)?.Definition.Attacks;
             return attacks != null && hazard.Cause >= 1 && hazard.Cause <= attacks.Count ? attacks[hazard.Cause - 1].Warning : AttackWarning.Marked;
         }

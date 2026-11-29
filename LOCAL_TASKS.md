@@ -2520,3 +2520,11 @@ DevTools/Local/setup.sh --commit
 
 - [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/Simulation/World.BossWake.cs.meta`, `Assets/Tests/EditMode/BossWakeTests.cs.meta`. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `BossWakeTests` 9개 통과. **PlayMode 보스 장면**은 여왕·모르그·그룸·아라네가 이제 다가가도 안 깨고(소품을 부숴야), 공허·망령은 [바치기]로만 깬다. 장면이 `bosses wake`로 기다리다 실패하면 Console 로그를 붙인다(클라우드가 장면을 고친다)
 - [ ] (사람) 공허의 군주 제단 [바치기]를 PC(G 키·클릭)와 휴대폰(탭)으로 눌러 보기, 알·깃발 부수기 글이 잘 보이는지
+
+### 2026-11-29 일반 몬스터의 범위 표시를 큰 공격만 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1476 통과, Unity·WebGL·미리보기 컴파일 오류 0, `--hour 60 1..8`·`--hits` 출력이 바꾸기 전과 같음(규칙은 그대로, 화면만). 기준과 목록은 `Docs/MonsterWarnings.md`. 관련 커밋: "Show the reach of only the biggest monster attacks".
+
+- [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/MonsterWarningTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `MonsterWarningTests` 4개 통과
+- [ ] **PlayMode 몬스터 장면**: 왜 범위 표시가 꺼져 시험을 고쳤고 새 장면이 있다. 명령 위와 같음. 기대 결과 `SmallAttacksAreReadFromTheBody`(새, 사진 `monster-windback`: 슬라임·가시 버섯·딱정벌레가 바닥 표시 없이 웅크리고 물러남), `ASingleShotIsLinedToItsTargetBeforeItFlies`, `MonsterWarningsFillAsShapesAndLeavePools`, `EveryKindHasItsOwnAttacks`, `MonstersWarnAndStrikeFromTheSheet` 통과. 실패하면 Console 로그를 결과에 붙인다
+- [ ] (사람) 들판에서 몸짓만으로 피해 보기: 마족 병사의 창, 딱정벌레 돌진, 가시 버섯의 포자 주머니, 슬라임 물기. 너무 어려운 것은 이름을 적어 주면 그 줄의 `warn`을 `mark`로 바꾼다. 보스가 부른 몬스터는 전처럼 범위가 보이는데 그대로 둘지도 적기

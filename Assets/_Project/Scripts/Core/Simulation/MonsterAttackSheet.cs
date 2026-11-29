@@ -385,8 +385,7 @@ namespace Game.Core
                         Weight = SheetValues.ParseNumber(row["weight"], "weight"),
                         RangeMin = Number(row, "range_min"),
                         RangeMax = row["range_max"].Length == 0 ? float.PositiveInfinity : SheetValues.ParseDecimal(row["range_max"], "range_max"),
-                        Warning = row["warn"] == "" ? AttackWarning.Marked : row["warn"] == "strong" ? AttackWarning.Strong
-                            : throw new FormatException($"warn은 비우거나 strong입니다('{row["warn"]}')."),
+                        Warning = WarningOf(row["warn"]),
                         Duration = Number(row, "duration"),
                         ThenId = row["then"],
                     };
@@ -494,6 +493,17 @@ namespace Game.Core
         };
 
         // "fire:3": what is left and for how many seconds.
+        // How its warning shows (2026-11-29, Docs/MonsterWarnings.md): blank, only the monster's own wind-up (its pose,
+        // glow and cue; nothing on the ground, no aim line); mark, its reach on the ground too, for the few very big
+        // attacks; strong, a warning sign over that as well. The screen alone reads it: what lands and when is the same.
+        internal static AttackWarning WarningOf(string cell) => cell switch
+        {
+            "" => AttackWarning.Hidden,
+            "mark" => AttackWarning.Marked,
+            "strong" => AttackWarning.Strong,
+            _ => throw new FormatException($"warn은 비우거나 mark, strong입니다('{cell}')."),
+        };
+
         internal static (MonsterPool Kind, float Seconds) Pool(string cell)
         {
             var (kind, seconds, _) = PoolOf(cell);

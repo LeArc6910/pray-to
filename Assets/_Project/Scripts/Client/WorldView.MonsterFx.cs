@@ -60,7 +60,13 @@ namespace Game.Client
 
         // For the playtests: monsters' marks and pools on the ground, their one-off effects running, the pieces drawn
         // for all of it last frame and their shots drawn in their own look.
-        public int MonsterMarksShown => _marks.Values.Count(m => m.State.FromMonster && !IsMonsterPool(m.State.Shape) && !IsPool(m.State));
+        public int MonsterMarksShown => _marks.Values.Count(m => m.State.FromMonster && !IsMonsterPool(m.State.Shape) && !IsPool(m.State) && m.State.Warning != AttackWarning.Hidden);
+        // Marks the host lays whose reach is not shown (AttackWarning.Hidden, Docs/MonsterWarnings.md): there, but only
+        // the monster's wind-up says it is coming.
+        public int MonsterHiddenMarks => _marks.Values.Count(m => m.State.FromMonster && !IsMonsterPool(m.State.Shape) && !IsPool(m.State) && m.State.Warning == AttackWarning.Hidden);
+        // Bodies drawn drawing back for a blow whose reach is not shown (WindBack), last frame.
+        public int MonsterWindBacks { get; private set; }
+        int _windBacks;
         public int MonsterPoolsShown => _marks.Values.Count(m => m.State.FromMonster && IsMonsterPool(m.State.Shape));
         public int MonsterFxAlive => _mobFx.Count;
         public int MonsterFxPieces => _mobPieces;
@@ -246,6 +252,9 @@ namespace Game.Client
                 float elapsed = (float)(MobNow - body.MobSince);
                 body.MobElapsed = elapsed;
                 if (doing.Attached) AttachMarks(body, view, doing, before, elapsed, winding, wasWinding, state);
+                // Only the few very big attacks show their reach and aim (Docs/MonsterWarnings.md): the rest are read
+                // from the monster's own wind-up, its pose, glow and cue, and the drawing back below.
+                bool shown = World.WarningOf(view.Elite, view.Monster, doing, view.FromBoss) != AttackWarning.Hidden;
                 if (winding)
                 {
                     QueueMob(MobFx.Tell, feet, new MobContext
@@ -254,8 +263,9 @@ namespace Game.Client
                         Size = (doing.Radius + World.PlayerRadius) * Ppu, Seed = view.Id & 0xFFFF, Look = body.MobKind,
                     }, elapsed);
                     if (doing.Shape == MonsterAttackShape.Leap && Feel.MonsterFx) Hop(body, elapsed, body.MobTelegraph);
+                    else if (!shown && doing.Shape != MonsterAttackShape.Blink && Feel.MonsterFx) WindBack(body, elapsed, body.MobTelegraph);
                     // Where a fan's shots will go: a fan keeps the way it faced when it began (World.Unleash).
-                    if (doing.Shape == MonsterAttackShape.Spread && Feel.MonsterFx)
+                    if (shown && doing.Shape == MonsterAttackShape.Spread && Feel.MonsterFx)
                     {
                         LayAim(view.Position, body.MobDir, view.Monster.Radius, doing.Count > 1 ? doing.Angle : 0, Mathf.Max(1, doing.Count),
                             Mathf.Clamp01(elapsed / Mathf.Max(0.01f, body.MobTelegraph)), Mathf.Min(MobAimReach, doing.Length > 0 ? doing.Length : MobAimReach));
@@ -264,7 +274,7 @@ namespace Game.Client
                 // A single shot (a volley's, a bouncing or a returning one) is aimed as it leaves, at whoever the host
                 // says it is for (EntityView.AimTarget, 0.113.0): its line goes to where that player is drawn now, so it
                 // follows them through the wind-up and between a volley's shots, as the shot itself will.
-                if (view.AimTarget != 0 && Feel.MonsterFx && AimedAt(view.AimTarget) is Vector3 mark)
+                if (shown && view.AimTarget != 0 && Feel.MonsterFx && AimedAt(view.AimTarget) is Vector3 mark)
                 {
                     var way = new Vec2(mark.x - view.Position.X, mark.y - view.Position.Y);
                     if (way.LengthSquared > 1e-4f)
@@ -313,6 +323,21 @@ namespace Game.Client
             body.Glow.transform.localPosition = shape.localPosition;
         }
 
+        // A blow whose reach is not shown is read from the body (2026-11-29, Docs/MonsterWarnings.md): it sinks low and
+        // draws back from the way it faces through its wind-up (two pixels at most), and lets go as the blow comes. The
+        // picture's own wind-up pose and the glow are over this.
+        void WindBack(Body body, float elapsed, float telegraph)
+        {
+            float p = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, telegraph));
+            p = 1 - (1 - p) * (1 - p);
+            var shape = body.Shape.transform;
+            shape.localScale = Vector3.Scale(shape.localScale, new Vector3(1 + 0.08f * p, 1 - 0.12f * p, 1));
+            shape.localPosition -= new Vector3(body.MobDir.X, body.MobDir.Y, 0) * (2 * p / Ppu);
+            body.Glow.transform.localScale = shape.localScale;
+            body.Glow.transform.localPosition = shape.localPosition;
+            _windBacks++;
+        }
+
         // The marks of an attack that starts at the monster, as the host lays them (World.StartAttack): made from the
         // sheet, where the monster stood and the way it faced when it began. When one's time is up, its blow is shown.
         void AttachMarks(Body body, EntityView view, MonsterAttack attack, float before, float elapsed, bool winding, bool wasWinding, EnemyState state)
@@ -343,7 +368,7 @@ namespace Game.Client
                 _markLooks[id] = (body.MobRamp, body.MobTint, attack, body.MobKind);
                 _attachedMarks.Add(new HazardView(
                     new HazardState(id, shape, at, facing, reach, width, Mathf.CeilToInt((total - elapsed) * World.TicksPerSecond), Mathf.CeilToInt(total * World.TicksPerSecond),
-                        !rush, World.WarningOf(view.Elite, view.Monster, attack), (byte)(HazardState.MonsterMark | ((int)attack.Shape + 1))),
+                        !rush, World.WarningOf(view.Elite, view.Monster, attack, view.FromBoss), (byte)(HazardState.MonsterMark | ((int)attack.Shape + 1))),
                     Mathf.Clamp01(elapsed / total)));
             }
         }
@@ -542,6 +567,14 @@ namespace Game.Client
             // (a monster's next attack takes the same id).
             long key = (long)hazard.Shape << 56 | (long)(Mathf.RoundToInt(context.Size) & 0xFFFF) << 36 | (long)(Mathf.RoundToInt(context.Width * 4) & 0xFFFFF) << 16
                 | (long)(Mathf.RoundToInt(context.Dir * Mathf.Rad2Deg) & 0xFFFF);
+            // Its reach not shown (AttackWarning.Hidden): no picture on the ground, only a thrown thing on its way.
+            if (hazard.Warning == AttackWarning.Hidden)
+            {
+                if (mark.Warn != null) mark.Warn.Renderer.enabled = false;
+                context.Hidden = true;
+                QueueMob(MobFx.Mark, at, context, Time.time);
+                return;
+            }
             if (mark.Warn == null || mark.WarnKey != key)
             {
                 Free(mark.Warn);
@@ -549,6 +582,7 @@ namespace Game.Client
                 mark.WarnKey = key;
             }
             var layer = mark.Warn;
+            layer.Renderer.enabled = true;
             _mobWarns++;
             int step = MonsterFx.WarnStep(context, armsAt);
             // The last of its time it blinks whole (with motion reduced it stays at its brighter half).
@@ -921,6 +955,8 @@ namespace Game.Client
             _links = 0;
             MonsterRushesShown = _rushes;
             MonsterWarnsShown = _mobWarns;
+            MonsterWindBacks = _windBacks;
+            _windBacks = 0;
             _rushes = 0;
             _mobWarns = 0;
             _guardLinks = 0;
