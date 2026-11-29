@@ -57,6 +57,8 @@ namespace Game.Client
         void AnimateAntlion(Body body, Vec2 facing, bool dead, bool moving)
         {
             var attack = body.BossAttack;
+            // Its shadow under the middle of its body, where the sand closes over it as it goes under (2026-11-29).
+            body.Shadow.transform.localPosition = new Vector3(0, -body.Feet + (1f + AntlionArt.ShadowRise) / Sprites.PixelsPerUnit, 0);
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
             var pose = AntlionPose.Idle;

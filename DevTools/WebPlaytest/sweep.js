@@ -1020,7 +1020,8 @@ async function veineater(browser) {
     ['rock_throw', '바위 던지기(웅크려 바위를 들어 올린다)', 0.9, false],
     ['tunnel_rush', '굴착 돌진(머리를 낮추고 땅을 긁는다)', 1.0, false],
     ['burrow', '땅속 습격(땅으로 들어가 흙더미가 달려온다, 경고)', 1.6, true],
-    ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 떨어진다, 경고)', 1.5, true],
+    // A rain since 2026-11-29 (Docs/FinisherReview.md): rocks one after another round where the player stands.
+    ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 하나씩 쏟아진다, 경고)', 1.2, true],
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, false],
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
     // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
@@ -1038,6 +1039,12 @@ async function veineater(browser) {
     if (strong === 'marked') check(shown > 0 && !s.warningSign, `${name}: 바닥 표시만, 경고 표지 없음 (표시 ${shown}, 표지 ${s.warningSign})`);
     else if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
     else check(shown === 0 && !s.warningSign, `${name}: 바닥 표시도 경고 표지도 없다, 모션만 (표시 ${shown}, 표지 ${s.warningSign})`);
+    if (attack === 'cave_in') {
+      // The rocks keep coming, several marked at once, for seconds (count 20 at six a second).
+      const later = await game.until(t => (t.marksShown || 0) >= 3, 2500);
+      check(!!later, `갱도 붕괴: 돌이 차례로 떨어져 여러 표시가 겹친다 (표시 ${(later || {}).marksShown || shown})`);
+      await game.shot('vein-cave_in-rain', '갱도 붕괴: 바위가 하나씩 쏟아지는 중');
+    }
     await game.shot(`vein-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 450) + 250);
     await game.shot(`vein-${attack}-land`, `${name} 터진 뒤`);
@@ -1359,7 +1366,7 @@ async function antlion(browser) {
     ['mound', '둔덕 습격(땅속으로, 둔덕이 쫓아옴)', 2.0, false, false],
     ['quicksand', '모래늪(반쯤 가라앉음)', 1.0, false, true],
     ['sand_fountain', '모래 분수(반쯤 가라앉아 구덩이를 흔든다)', 0.9, false, true],
-    ['maw', '개미지옥의 입(필살기, 경고)', 1.6, true, true],
+    ['maw', '개미지옥의 입(필살기, 경고)', 2.6, true, true],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {
     await game.send('heal; clear');
@@ -1733,7 +1740,9 @@ async function finishers(browser) {
         await game.wait(600);
       }
       const before = (await game.state()).finisherReleases || 0;
-      await game.send(`heal; timescale 0.125; boss ${boss} use ${attack}`);
+      // The web burst now lays a web under the player that bursts with the rest: outlive it, so its scars are seen
+      // after (2026-11-29: the scars read 0 because the standing player fell).
+      await game.send(`heal${attack === 'web_burst' ? ' 100000' : ''}; timescale 0.125; boss ${boss} use ${attack}`);
       await game.wait(250);
       // The first read just after use can come before the boss's tick (known): read again until it gathers.
       let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
@@ -2403,7 +2412,8 @@ async function spider(browser) {
     // A plain heavy blow since 2026-11-29 (사람 결정: 아라네 필살기는 페이즈당 하나).
     ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦)', 1.5, true, false, 0],
     // Its own webs plucked: they are laid first (below) and left on the floor for it.
-    ['web_burst', '그물 폭발(몸을 낮추고 앞다리로 실을 두 번 당겼다 놓음, 경고, 깔린 거미줄이 함께 터져 사라진다)', 1.6, true, true, 0],
+    // Since 2026-11-29 it spins more webs (one under the player) before they all burst.
+    ['web_burst', '그물 폭발(몸을 낮추고 앞다리로 실을 두 번 당겼다 놓음, 경고, 거미줄을 더 치고 깔린 거미줄이 함께 터져 사라진다)', 2.0, true, true, 0],
   ];
   for (const [attack, name, telegraph, marked, strong, pools] of uses) {
     await game.send('heal; clear');
@@ -2424,6 +2434,7 @@ async function spider(browser) {
     const s = await game.state();
     if (attack === 'web_burst') {
       check((s.marksShown || 0) >= laid && laid > 0, `그물 폭발: 깔린 거미줄마다 표시가 뜬다 (거미줄 ${laid}, 표시 ${s.marksShown})`);
+      check((s.pools || 0) > Math.min(laid, 5), `그물 폭발: 거미줄을 더 친다 (전 ${laid}, 지금 ${s.pools})`);
       check((s.poolsShown || 0) >= laid, `그물 폭발: 전조 동안 거미줄이 그대로 보인다 (${s.poolsShown})`);
     }
     const shots = attack === 'venom_spit' || attack === 'brood';

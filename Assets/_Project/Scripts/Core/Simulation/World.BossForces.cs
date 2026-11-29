@@ -19,6 +19,8 @@ namespace Game.Core
         public const float SmallPitRadius = 1.5f;
         // A chasing mound stops this long before it bursts up (AttackShape.Burrow with length: the moment to step off).
         public const float MoundStop = 0.8f;
+        // How near its target a catching mound must come to stop (BossAttack.Catches): under them, a body's width.
+        public const float CatchReach = 0.5f;
         // A thread (AttackShape.Tether): how far it stretches before it drags back, how fast, how near two held
         // together may come before it snaps, how many cuts part it, and how long after it takes hold it may snap.
         public const float ThreadSlack = 6;
@@ -130,10 +132,14 @@ namespace Game.Core
 
         // While it winds up the boss goes under after its target, slower than a walk; World.MoundStop before the end it
         // stops, and where it stopped is marked: it bursts up there (Unleash).
+        // One that catches (spread, 2026-11-29, the antlion's swallow) runs fast until it is under its target and bursts
+        // spread seconds later: too soon to walk out of, so the way out is a roll as it stops.
         void Chase(Boss boss)
         {
             var attack = boss.Attack;
             int stop = Ticks(MoundStop);
+            // Caught: already marked where it stopped.
+            if (boss.Caught) return;
             if (boss.StateTicks > stop)
             {
                 var target = FindPlayer(boss.TargetId);
@@ -141,6 +147,13 @@ namespace Game.Core
                 var way = target.Position - boss.Position;
                 if (way.Length > 0.1f) MoveBoss(boss, way.Normalized * Math.Min(way.Length, attack.Length * TickSeconds));
                 boss.LandAt = boss.Position;
+                if (attack.Catches && Vec2.Distance(target.Position, boss.Position) <= CatchReach)
+                {
+                    // Caught: it stops under its target now, and its telegraph ends with the burst.
+                    boss.StateTicks = Math.Max(1, Ticks(attack.Spread));
+                    AddHazard(boss, Cause(boss, attack), HazardShape.Circle, boss.Position, boss.Facing, attack.Radius, 0, attack.Damage, Tick + boss.StateTicks);
+                    boss.Caught = true;
+                }
             }
             else if (boss.StateTicks == stop)
             {

@@ -292,6 +292,13 @@ namespace Game.Core
         // serpent's V of ripples) comes after the target at length tiles a second, stops World.MoundStop before the
         // end, and the boss bursts up where it stopped.
         public bool Chases => Shape == AttackShape.Burrow && Length > 0;
+        // A mound that catches (spread, 2026-11-29, the antlion's swallow): it chases until it is under its target and
+        // bursts spread seconds later (World.Chase), instead of stopping World.MoundStop before its telegraph ends.
+        public bool Catches => Chases && Spread > 0;
+        // A rain (speed, 2026-11-29, the vein eater's cave-in): a circle with speed lays nothing at once. From the start of
+        // its telegraph it drops one rock round each fighter speed times a second, count drops in all, each marked its
+        // telegraph before it lands, round where they stand now (World.RainDown): the way out is to keep moving.
+        public bool Rains => Shape == AttackShape.Circle && Speed > 0;
         public int PoolFrom { get; internal set; } = 1;
         // F3 (2026-11-29, Docs/BossFinishers.md 2, the crystal queen's crystal prison, pool "cage:seconds"): crystals rise
         // in a ring round each target as it winds up (World.RaiseCage) and stand for the pool's seconds; nothing rises
@@ -971,7 +978,7 @@ namespace Game.Core
                     Need(attack.Spread > 0 && attack.Spread <= World.EchoSeconds, $"spread(되감을 초, {World.EchoSeconds}초까지)");
                     break;
                 case AttackShape.Pluck:
-                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원), damage");
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원, count가 있으면 새로 치는 거미줄 크기), damage");
                     break;
                 case AttackShape.Counter:
                     Need(attack.Length > 0 && attack.Width > 0 && attack.Count > 0 && attack.Damage > 0, "length, width, count(일섬 몇 줄), damage");

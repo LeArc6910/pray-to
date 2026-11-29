@@ -52,6 +52,9 @@ namespace Game.Client
         public const int Floor = 7;
         // How tall the body itself stands, for the name and marks over it.
         public const int BodyHeight = 40;
+        // How far above its feet row its shadow's middle lies, under the middle of its body (2026-11-29: at the feet it
+        // lay under the tail, and the body looked to hover); where the sand closes over it as it goes under.
+        public const int ShadowRise = 14;
 
         // Room round the picture for the head thrust out and reared up.
         const int Margin = 16;
@@ -683,9 +686,14 @@ namespace Game.Client
             joints.HeadX = (data.RootAX + data.RootBX) / 2 + headAt.X + Margin;
             joints.HeadY = (data.RootAY + data.RootBY) / 2 + headAt.Y + Headroom;
 
-            // Sunk into the sand: everything below the sand line is gone, a crater rim round where it went down.
+            // Sunk into the sand: everything below the sand line is gone, a crater rim round where it went down. The
+            // line rises from its feet to its shadow's middle (ShadowRise); deeper, it stays there and the body goes down
+            // through it (2026-11-29: the hole rose with the body to the top of its back and floated over its shadow).
             var result = new PixelImage(Width, Height);
-            int sandLine = ground - R(p.Sink);
+            int sunk = R(p.Sink);
+            int sandLine = ground - System.Math.Min(sunk, ShadowRise);
+            int down = System.Math.Max(0, sunk - ShadowRise);
+            joints.HeadY += down;
             float middle = data.MiddleX + Margin + shake;
             // The rim shows once it is well in, and widens as it goes deeper.
             bool rim = p.Sink >= 6;
@@ -696,10 +704,11 @@ namespace Game.Client
                 {
                     var c = canvas[x, y];
                     if (c.A == 0) continue;
-                    if (p.Sink > 0.5f && y > sandLine) continue;
-                    result[x, y] = c;
-                    joints.Top = System.Math.Min(joints.Top, y);
-                    joints.Bottom = System.Math.Max(joints.Bottom, y);
+                    int to = y + down;
+                    if (p.Sink > 0.5f && to > sandLine || to >= Height) continue;
+                    result[x, to] = c;
+                    joints.Top = System.Math.Min(joints.Top, to);
+                    joints.Bottom = System.Math.Max(joints.Bottom, to);
                     joints.Left = System.Math.Min(joints.Left, x);
                     joints.Right = System.Math.Max(joints.Right, x);
                 }

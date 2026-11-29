@@ -181,6 +181,7 @@ namespace Game.Core
             WorkProps(boss);
             WorkPits(boss);
             WalkClones(boss);
+            RainDown(boss, fighters);
 
             switch (boss.State)
             {
@@ -329,6 +330,7 @@ namespace Game.Core
             }
             boss.Attack = _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
             boss.VolleysLeft = 0;
+            boss.RainLeft = 0;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
             boss.GaitTicks = 0;
@@ -431,6 +433,7 @@ namespace Game.Core
             Over(boss);
             Finishing(boss, attack);
             boss.VolleysLeft = 0;
+            boss.RainLeft = 0;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
             var target = PickTarget(boss, attack.Target, fighters);
@@ -481,6 +484,10 @@ namespace Game.Core
             // (as the aim of a burst) so nothing else rolls differently for it; its tell comes CueSeconds before it lands.
             boss.Countered = false;
             boss.Cues = false;
+            boss.Caught = false;
+            // A rain's first rocks are marked now and land as its telegraph ends.
+            boss.RainLeft = attack.Rains && !again && !repeat ? attack.Count : 0;
+            boss.RainTicks = 0;
             if (attack.Hold > 0 && !again && !repeat)
             {
                 float roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 1000 + (ulong)boss.Id).NextFloat();
@@ -639,6 +646,9 @@ namespace Game.Core
                 case AttackShape.Circle when attack.Target == AttackTarget.Pits:
                     LayFountains(boss, attack, target, facing, resolve, cause);
                     break;
+                case AttackShape.Circle when attack.Rains:
+                    // Its rocks fall one after another (RainDown).
+                    break;
                 case AttackShape.Circle:
                     var centres = attack.Target == AttackTarget.Self ? new[] { boss.Position }
                         : attack.Target == AttackTarget.Middle ? new[] { boss.Home }
@@ -774,6 +784,8 @@ namespace Game.Core
                     AddHazard(boss, cause, HazardShape.Circle, LandingFor(boss, LandSpot(boss, attack, target)), facing, attack.Radius, 0, attack.Damage, resolve);
                     break;
                 case AttackShape.Pluck:
+                    // With count it spins that many more webs across the floor first, and one under each player (SpinWebs).
+                    if (attack.Count > 0) SpinWebs(boss, attack, fighters, facing, resolve, cause);
                     // Every web of its own on the floor, a little past its edge; none down, under each player.
                     var webs = _hazards.Where(h => h.Shape == HazardShape.Web && h.Source == boss.Id).ToList();
                     foreach (var web in webs)
@@ -786,6 +798,28 @@ namespace Game.Core
 
         // How far past a plucked web its burst reaches.
         public const float PluckReach = 0.4f;
+
+        // A web burst's own webs (2026-11-29, count): one under each player, so the first step is out of a web while it
+        // slows, and count more across the floor, one in each of as many even slices of the arena at a rolled turn and
+        // reach, so there are ways between them to find; the webs already down stay (as many as MaxPools leaves room
+        // for). Each is radius wide and stays until it bursts.
+        void SpinWebs(Boss boss, BossAttack attack, List<Player> fighters, Vec2 facing, long resolve, int cause)
+        {
+            float floor = FloorRadius(boss);
+            float seconds = (resolve - Tick) * TickSeconds + 1;
+            int had = _hazards.Count(h => h.Shape == HazardShape.Web && h.Source == boss.Id);
+            foreach (var fighter in fighters)
+                LayGround(boss, cause, PoolKind.Web, fighter.Position, facing, attack.Radius, 0, seconds, 0);
+            float start = _random.NextFloat() * 2 * MathF.PI;
+            int spun = Math.Max(0, Math.Min(attack.Count, MaxPools - fighters.Count - had));
+            for (int i = 0; i < spun; i++)
+            {
+                float turn = start + (i + 0.2f + 0.6f * _random.NextFloat()) * 2 * MathF.PI / spun;
+                float reach = floor * (0.3f + 0.45f * _random.NextFloat());
+                var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn) * reach, 0.3f);
+                LayGround(boss, cause, PoolKind.Web, at, facing, attack.Radius, 0, seconds, 0);
+            }
+        }
 
         // The telegraph is over. Marked areas resolve by themselves in UpdateHazards; this fires, charges or summons.
         void Unleash(Boss boss)
@@ -864,6 +898,36 @@ namespace Game.Core
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
             if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
+            // A rain rests once its last rock is down.
+            if (boss.RainLeft > 0)
+                boss.StateTicks = Math.Max(boss.StateTicks, (boss.RainLeft - 1) * RainGap(attack) + boss.RainTicks + Ticks(attack.Telegraph) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
+        }
+
+        // ---- A rain of rocks (BossAttack.Rains, the vein eater's cave-in) ----
+
+        static int RainGap(BossAttack attack) => Math.Max(1, Ticks(1 / attack.Speed));
+
+        // While it winds up and rests, a rock round each fighter every RainGap: one in three right where they stand, the
+        // rest scattered within spread of them, each marked its telegraph before it lands, on the arena's floor.
+        void RainDown(Boss boss, List<Player> fighters)
+        {
+            var attack = boss.Attack;
+            if (boss.RainLeft <= 0 || attack == null || !attack.Rains || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover)) return;
+            if (--boss.RainTicks > 0) return;
+            boss.RainTicks = RainGap(attack);
+            int drop = attack.Count - boss.RainLeft;
+            boss.RainLeft--;
+            int cause = Cause(boss, attack);
+            float limit = Math.Max(0, FloorRadius(boss) - attack.Radius * 0.5f);
+            foreach (var fighter in fighters)
+            {
+                var at = fighter.Position;
+                if (drop % 3 != 0 && attack.Spread > 0)
+                    at += Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
+                var fromHome = at - boss.Home;
+                if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
+                AddHazard(boss, cause, HazardShape.Circle, at, boss.Facing, attack.Radius, 0, attack.Damage, Tick + Ticks(attack.Telegraph));
+            }
         }
 
         // Seconds between a spiral's volleys.
@@ -900,7 +964,7 @@ namespace Game.Core
                     boss.Position + direction * boss.Definition.Radius,
                     direction * attack.Speed,
                     rockRadius > 0 ? rockRadius : attack.Radius,
-                    rockRadius > 0 ? Math.Max(1, attack.Damage / 3) : attack.Damage,
+                    rockRadius > 0 ? RockDamage(attack) : attack.Damage,
                     Ticks(ProjectileSeconds + (rockRadius > 0 || attack.Back <= 0 ? 0 : attack.Back * 2 + TurnPause)))
                 {
                     // Out for back seconds, a pause, then home to the boss (boost back, the void lord's ring).
@@ -908,6 +972,11 @@ namespace Game.Core
                 });
             }
         }
+
+        // What each rock a burrow or a leap flings hits for: a third of its blow, or its width's share (2026-11-29, the vein
+        // eater's raid: rocks as hard as the rise, so where they fly next counts as much as where it comes up).
+        public static int RockDamage(BossAttack attack) =>
+            Math.Max(1, attack.Width > 0 ? (int)MathF.Round(attack.Damage * attack.Width) : attack.Damage / 3);
 
         void Charge(Boss boss)
         {
@@ -1018,6 +1087,7 @@ namespace Game.Core
             boss.RepeatNext = false;
             boss.Cues = false;
             boss.Countered = false;
+            boss.RainLeft = 0;
             boss.OpensPhase = true;
             boss.InterludeNext = definition.Interlude != null && definition.Interlude.Phase == phase;
             CalmDown(boss);
@@ -1046,6 +1116,7 @@ namespace Game.Core
             boss.FinisherCast.Clear();
             boss.FinisherOn = null;
             boss.FinisherFree = 0;
+            boss.RainLeft = 0;
             boss.TaughtTick = -1;
             boss.PillarTaughtTick = -1;
             boss.EatVein = 0;
