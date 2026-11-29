@@ -1761,21 +1761,31 @@ async function review2(browser) {
     const game = await open(browser, run, Profiles.pc, url);
     await game.startSolo();
     await game.wait(1200);
-    await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
-    await game.send(`heal; goto boss ${boss}`);
+    await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal 100000');
+    await game.send(`heal 100000; goto boss ${boss}`);
     await game.until(t => has(t.banner, name) || has(t.entrance, name), 8000, game.texts);
     await game.wait(4500);
     for (let p = 2; p <= phase; p++) {
-      await game.send(`heal; clear; boss ${boss} hurt ${p === 2 ? 0.36 : 0.4}`);
+      await game.send(`heal 100000; clear; boss ${boss} hurt ${p === 2 ? 0.36 : 0.4}`);
       await game.until(t => t.bossPhase === p && !t.interlude, 12000);
       await game.wait(3000);
     }
-    await game.send('heal; clear');
-    await game.wait(800);
+    await game.send('heal 100000; clear');
+    await calm(game);
     return game;
   };
+  // Between its own attacks and past the after of a finisher it chose itself (they come often, 2026-11-29); the
+  // player outlives every blow (a fall sends them home and the boss back to sleep).
+  const calm = async game => {
+    for (let i = 0; i < 100; i++) {
+      const t = await game.state();
+      if (t.bossState === 'Approach' && !t.finisherStage) break;
+      await game.send('heal 100000');
+      await game.wait(150);
+    }
+  };
   let game = await fight('antlion', '개미귀신', 3);
-  await game.send('heal; timescale 0.25; boss antlion use maw');
+  await game.send('heal 100000; timescale 0.25; boss antlion use maw');
   await game.wait(600);
   let s = await game.state();
   check(s.drags >= 1 && s.marksShown > 0, `개미지옥의 입: 아레나 전체 끌림과 입 표시 (끌림 ${s.drags}, 표시 ${s.marksShown})`);
@@ -1784,7 +1794,7 @@ async function review2(browser) {
   await game.context.close();
 
   game = await fight('crown_wraith', '왕관의 망령', 3);
-  await game.send('heal; timescale 0.25; boss crown_wraith use storm_brand named');
+  await game.send('heal 100000; timescale 0.25; boss crown_wraith use storm_brand named');
   await game.until(t => t.bossState === 'Telegraph', 6000);
   await game.wait(300);
   s = await game.state();
@@ -1794,7 +1804,9 @@ async function review2(browser) {
   await game.context.close();
 
   game = await fight('crystal_queen', '수정 거미 여왕', 2);
-  await game.send('heal; timescale 0.25; boss crystal_queen use prison');
+  await game.send('heal 100000; boss crystal_queen breakcrystals');
+  await calm(game);
+  await game.send('heal 100000; timescale 0.25; boss crystal_queen use prison');
   await game.wait(500);
   s = await game.state();
   check(s.cageMarks >= 4 && s.crystals === 0, `수정 감옥: 솟을 자리에 3칸 표시, 수정은 아직 (표시 ${s.cageMarks}, 수정 ${s.crystals})`);
@@ -1802,16 +1814,18 @@ async function review2(browser) {
   await game.send('timescale 1');
   s = (await game.until(t => t.crystals >= 4, 5000)) || await game.state();
   check(s.crystals >= 4, `수정 감옥: 터진 자리에 수정이 솟는다 (${s.crystals})`);
-  await game.send('heal; clear; boss crystal_queen hurt 0.4');
+  await game.send('heal 100000; clear; boss crystal_queen hurt 0.4');
   await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
   await game.wait(1500);
-  await game.send('heal; clear; boss crystal_queen use prison');
-  await game.until(t => t.crystals >= 4, 5000);
-  await game.wait(600);
-  await game.send('heal; boss crystal_queen breakcrystals 2');
+  await game.send('heal 100000; boss crystal_queen breakcrystals');
+  await calm(game);
+  await game.send('heal 100000; clear; boss crystal_queen use prison');
+  await game.until(t => t.crystals >= 4, 6000);
+  await calm(game);
+  await game.send('heal 100000; boss crystal_queen breakcrystals 2');
   await game.wait(300);
   const left = (await game.state()).crystals;
-  await game.send('heal; timescale 0.25; boss crystal_queen use shard_hail');
+  await game.send('heal 100000; timescale 0.25; boss crystal_queen use shard_hail');
   await game.wait(400);
   s = await game.state();
   check(s.orderMarks === left && left >= 2, `왕관의 별자리: 부순 수정은 터지지 않는다 (남은 수정 ${left}, 터짐 ${s.orderMarks})`);
@@ -1820,9 +1834,9 @@ async function review2(browser) {
   await game.context.close();
 
   game = await fight('black_knight', '발두인', 2);
-  await game.send('heal; boss black_knight use leap');
+  await game.send('heal 100000; timescale 0.25; boss black_knight use leap');
   let winds = 0, was = '';
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 120; i++) {
     const t = await game.state();
     if (t.bossState === 'Telegraph' && was !== 'Telegraph') winds++;
     was = t.bossState;
@@ -1830,10 +1844,12 @@ async function review2(browser) {
     await game.wait(100);
   }
   check(winds >= 2, `도약 내려찍기: 2페이즈에도 두 번 내려찍는다 (예고 ${winds}번)`);
+  await game.send('timescale 1');
   await game.context.close();
 
   game = await fight('silk_mother', '아라네', 2);
   for (let i = 0; i < 3; i++) {
+    await calm(game);
     await game.send('heal 100000; boss silk_mother use thread_drop');
     await game.wait(3500);
   }
@@ -1844,6 +1860,7 @@ async function review2(browser) {
   await game.send('heal 100000; clear; boss silk_mother hurt 0.4');
   await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
   await game.wait(2500);
+  await calm(game);
   const webs = (await game.state()).webs;
   await game.send('heal 100000; boss silk_mother use web_burst');
   s = (await game.until(t => t.bossState === 'Recover', 6000)) || await game.state();
@@ -1853,7 +1870,8 @@ async function review2(browser) {
   await game.context.close();
 
   game = await fight('vein_eater', '그룸', 3);
-  await game.send('heal; boss vein_eater use cave_in');
+  await calm(game);
+  await game.send('heal 100000; boss vein_eater use cave_in');
   let reach = 0;
   for (let i = 0; i < 25; i++) {
     const t = await game.state();
@@ -1947,9 +1965,11 @@ async function finishers(browser) {
       }
       // Between the boss's own attacks (2026-11-29: just into phase 2 it chose its new finisher by itself, over the one
       // used here), as clip.js does.
-      for (let i = 0; i < 60; i++) {
-        if ((await game.state()).bossState === 'Approach') break;
-        await game.send('heal');
+      // 2026-11-29 (Docs/BossFinishers.md 13): finishers come often now, so also past the after of one it chose itself.
+      for (let i = 0; i < 100; i++) {
+        const t = await game.state();
+        if (t.bossState === 'Approach' && !t.finisherStage) break;
+        await game.send('heal 100000');
         await game.wait(150);
       }
       // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.

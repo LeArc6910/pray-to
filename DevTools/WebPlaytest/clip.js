@@ -124,7 +124,8 @@ async function clip() {
     fs.mkdirSync(dir, { recursive: true });
     // Between the boss's own attacks, so the one forced is not laid over another already on the ground.
     for (let i = 0; i < 100; i++) {
-      if ((await game.state()).bossState === 'Approach') break;
+      const t = await game.state();
+      if (t.bossState === 'Approach' && !t.finisherStage) break;
       await game.send('heal 100000');
       await game.wait(150);
     }
