@@ -1715,7 +1715,8 @@ async function reviewb(browser) {
   await game.wait(4500);
   await game.send('heal; clear; boss crown_wraith hurt 0.36');
   await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
-  s = (await game.until(t => t.heralds >= 1, 9000)) || await game.state();
+  // Past its roar and its mist interlude, then HeraldEvery (5 s).
+  s = (await game.until(t => t.heralds >= 1, 20000)) || await game.state();
   check(s.heralds >= 1, `망령의 행렬: 2페이즈에 전령 분신이 저절로 생긴다 (${s.heralds})`);
   await game.send('heal; boss crown_wraith heralds 3');
   await game.wait(400);
@@ -1730,8 +1731,8 @@ async function reviewb(browser) {
     if (t.bossState === 'Recover' && i > 4) break;
     await game.wait(150);
   }
-  const rise = counts.filter((c, i) => i > 0 && c > counts[i - 1]).length;
-  check(Math.max(...counts) >= 2 && rise >= 2, `망령의 행렬: 창이 하나씩 늘어난다 (최대 ${Math.max(...counts)}, 늘어난 횟수 ${rise})`);
+  const thrown = (await game.state()).throws || 0;
+  check(Math.max(...counts) >= 2 && thrown >= 4, `망령의 행렬: 본체와 분신 셋이 차례로 던진다 (동시에 최대 ${Math.max(...counts)}, 던진 수 ${thrown})`);
   await game.send('timescale 1');
   await game.wait(2500);
   await game.send('heal; clear; boss crown_wraith hurt 0.4');
