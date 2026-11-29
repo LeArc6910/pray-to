@@ -197,6 +197,7 @@ namespace Game.Client
             }
             // The pet before the life skills, as on the old tab (its name field within sight when the sheet opens).
             DrawPet();
+            DrawLifeClasses();
             DrawLifeSkills();
         }
 
@@ -230,6 +231,67 @@ namespace Game.Client
                 y += 18;
             }
         }
+
+        // The life classes (Docs/ClassW0.md W0d, the frame): "생활 클래스 N/2", then each of the six with its level and bar
+        // to the next, the actions it grows from, its six skills (lit from their level; what they do comes in W1), and
+        // [고르기] into a free slot or [빼기]. Giving one up for another costs LifeClassRules.ChangeCoins.
+        void DrawLifeClasses()
+        {
+            var sheet = _client.LifeSheet;
+            if (sheet.Classes.Count == 0) return;
+            var chosen = _client.LifeClasses;
+            GUILayout.Space(6);
+            var head = Room(22);
+            Write(head, $"생활 클래스 {chosen.Count}/{LifeClassRules.Slots}", UiSkin.Gold);
+            Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
+            GUILayout.Label(Ui.Wrap($"전투 클래스와 따로 둘을 고른다. 그 클래스의 일을 하면 자란다(1~{LifeClassRules.MaxLevel}). 빈 칸은 공짜, 바꾸면 금화 {LifeClassRules.ChangeCoins}", GUI.skin.label, _textWidth));
+            GUILayout.Space(4);
+            foreach (var life in sheet.Classes)
+            {
+                bool mine = chosen.Contains(life);
+                int experience = _client.LifeClassExperienceOf(life);
+                int level = LifeClassRules.LevelOf(experience);
+                bool top = level >= LifeClassRules.MaxLevel;
+                int into = experience - LifeClassRules.TotalFor(level);
+                int span = top ? 1 : LifeClassRules.TotalFor(level + 1) - LifeClassRules.TotalFor(level);
+                Ui.Row(life.Name);
+                var line = Room(GrowthButton);
+                float buttonWidth = 72;
+                Write(new Rect(line.x, line.y, 110, line.height), $"{life.Name} {level}", mine ? Good : Ink);
+                UiSkin.Bar(new Rect(line.x + 110, line.y + (line.height - 14) / 2, Mathf.Max(40, line.width - 110 - buttonWidth - 6), 14),
+                    top ? 1 : into / (float)Math.Max(1, span), top ? "최고" : $"{into}/{span}", textSize: 12, experience: true);
+                var button = new Rect(line.xMax - buttonWidth, line.y, buttonWidth, line.height);
+                if (mine)
+                {
+                    if (Ui.Button(button, "빼기"))
+                        Send(_client.ChooseLifeClassesCommand(chosen.Where(c => c != life).ToList()), Sound.Click);
+                }
+                else
+                {
+                    GUI.enabled = chosen.Count < LifeClassRules.Slots;
+                    if (Ui.Button(button, "고르기", Ui.Look.Primary))
+                        Send(_client.ChooseLifeClassesCommand(chosen.Concat(new[] { life }).ToList()), Sound.Learn);
+                    GUI.enabled = true;
+                }
+                string actions = string.Join("·", life.Actions.Select(LifeActionName));
+                string skills = string.Join(", ", life.Skills.Select(s => level >= s.Level ? s.Name : $"{s.Name}(Lv {s.Level})"));
+                GUILayout.Label(Ui.Wrap($"{life.Description} · 자라는 일: {actions}\n스킬: {skills}", GUI.skin.label, _textWidth));
+                GUILayout.Space(4);
+            }
+        }
+
+        static string LifeActionName(string action) => action switch
+        {
+            LifeClassRules.Brew => "물약 만들기",
+            LifeClassRules.Herb => "작물 거두기",
+            LifeClassRules.Doll => "인형 만들기",
+            LifeClassRules.Machine => "기계 만들기",
+            LifeClassRules.Cook => "요리",
+            LifeClassRules.Anvil => "모루 일",
+            LifeClassRules.Explore => "새 땅 밝히기",
+            LifeClassRules.Dungeon => "던전 깨기",
+            _ => action,
+        };
 
         // Each life skill's level and bar to the next, what it gives, and its special perks: picked, or two to pick from
         // once the level is reached (World.Life.cs, 2026-11-09).

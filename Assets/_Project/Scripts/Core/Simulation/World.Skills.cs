@@ -75,6 +75,8 @@ namespace Game.Core
             if (player == null || !SkillRules.CanRaise(player, skill)) return false;
             bool learned = !player.Knows(skill);
             player.SkillRanks[skill] = player.RankOf(skill) + 1;
+            // An ultimate just learned is ready at once, as a skill just learned is.
+            if (learned && skill.IsUltimate && player.Ultimate == skill) player.UltimateCooldown = 0;
             if (learned && !skill.IsUltimate && player.Skills.Count < ClassRules.SkillSlots)
             {
                 var natural = ClassRules.AllSkillsFor(player.Classes);
@@ -193,8 +195,38 @@ namespace Game.Core
 
             player.Mana -= player.ManaCost(skill);
             player.StartCooldown(slot);
+            Perform(player, skill, slot);
+            return true;
+        }
+
+        // Uses the ultimate in the player's ultimate slot (Docs/ClassW0.md W0b), toward aim or the way they face. Its long
+        // cooldown is the sheet's (skills.csv cooldown, about 90 seconds, a little less a rank) and runs while fallen too;
+        // for its guard seconds blows pass through its user (World.Dodges). False when it cannot: dead, riding, no
+        // ultimate learned, cooling down, or not mana enough.
+        public bool UseUltimate(int playerId, Vec2 aim)
+        {
+            var player = FindPlayer(playerId);
+            var skill = player?.Ultimate;
+            if (player == null || skill == null || player.IsDead || player.Riding || player.UltimateCooldown > 0) return false;
+            if (player.Mana < player.ManaCost(skill)) return false;
+            if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
+
+            player.Mana -= player.ManaCost(skill);
+            player.UltimateCooldown = player.CooldownFor(skill);
+            player.GuardTicks = Math.Max(player.GuardTicks, skill.GuardTicks);
+            player.Ultimates++;
+            _events.Add(new SimEvent(SimEventType.UltimateUsed, player.Id, target: skill.Index + 1, direction: player.Facing));
+            Perform(player, skill, ClassRules.UltimateSlot);
+            return true;
+        }
+
+        // What a skill does as it is used, from the slot it is in (the ultimate's is ClassRules.UltimateSlot): its hits
+        // carry the slot + 1 as their Cause.
+        void Perform(Player player, SkillDefinition skill, int slot)
+        {
             // The skill itself rides as the target (its index + 1), so others draw the right one.
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
+            FeedMechanic(player, MechanicHook.Skill);
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -205,7 +237,8 @@ namespace Game.Core
                     Fire(player, skill, slot);
                     break;
                 case SkillKind.Buff:
-                    player.StartBuff(slot);
+                    // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
+                    if (slot < player.Skills.Count) player.StartBuff(slot);
                     break;
                 case SkillKind.Summon:
                     Summon(player, skill, slot);
@@ -220,7 +253,6 @@ namespace Game.Core
                     _events.Add(new SimEvent(SimEventType.Healed, player.Id, amount: (int)Math.Round(Math.Max(0, healed))));
                     break;
             }
-            return true;
         }
 
         const float DashStep = 0.25f;
@@ -535,6 +567,7 @@ namespace Game.Core
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
             _events.Add(new SimEvent(SimEventType.Hit, player.Id, enemy.Id, amount, critical, cause: cause, tags: tags));
             Leech(player, cause, amount);
+            if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
             if (enemy.IsDead)
@@ -542,6 +575,7 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Died, enemy.Id));
                 DropFrom(enemy, player);
                 GearKill(player);
+                FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns) GearAfterHit(player, enemy.Afflictions, amount, critical);
             Afflict(player, enemy, tags, amount, damage, critical, cause, chained);
@@ -557,7 +591,12 @@ namespace Game.Core
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);
-            if (boss.IsDead) GearKill(player);
+            if (!thorns) FeedMechanic(player, MechanicHook.Strike);
+            if (boss.IsDead)
+            {
+                GearKill(player);
+                FeedMechanic(player, MechanicHook.Kill);
+            }
             else if (!thorns) GearAfterHit(player, boss.Afflictions, amount, critical);
             Leech(player, cause, amount);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);

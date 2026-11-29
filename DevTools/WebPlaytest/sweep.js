@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10282,7 +10282,84 @@ async function towns(browser) {
   }
 }
 
-const Sections = { menu, title, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+// The ultimate slot (Docs/ClassW0.md W0b, 2026-11-30): a warrior learns the stand-in ultimate (대지 가르기) and uses
+// it by T on the PC and its big button over the skills on phones. The cut-in plays on this screen (in, hold, out), the
+// long cooldown starts on the host and the button, and blows pass through for its guard.
+async function ultimate(browser) {
+  for (const name of ['pc', 'phone-small', 'phone-wide-small']) {
+    const profile = Profiles[name];
+    const { width, height } = profile.context.viewport;
+    note(`\n## 필살기 칸 ${name} ${width}×${height} (W0b)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+      await game.send('classes warrior');
+    } else {
+      await game.startSolo('playtest', false, 'warrior');
+    }
+    await game.wait(1000);
+    await game.send('xp 20000; goto wild; heal');
+    await game.wait(800);
+    let reply = await game.send('learn earth_splitter');
+    check(/ok learn earth_splitter 1/.test(reply || ''), `${name}: 대지 가르기를 배운다 (${reply})`);
+    let s = await game.until(t => t.ultimate === 'earth_splitter', 3000);
+    check(!!s, `${name}: 필살기 칸에 들어간다`);
+    await game.wait(500);
+    const buttons = (await game.buttons()).filter(b => b.shown);
+    const button = buttons.find(b => b.label === '필살기');
+    check(!!button, `${name}: 필살기 단추가 그려진다`);
+    if (button) {
+      const [x, y, w, h] = button.rect;
+      check(x >= 0 && y >= 0 && x + w <= width + 0.5 && y + h <= height + 0.5, `${name}: 필살기 단추가 화면 안 (${x.toFixed(0)},${y.toFixed(0)} ${w}×${h})`);
+      const over = buttons.filter(b => b !== button && b.rect[0] < x + w && x < b.rect[0] + b.rect[2] && b.rect[1] < y + h && y < b.rect[1] + b.rect[3]);
+      check(over.length === 0, `${name}: 다른 단추와 겹치지 않는다${over.length ? ` (겹침: ${over.map(b => b.label).join(', ')})` : ''}`);
+      if (game.touch) check(w >= 56, `${name}: 큰 단추 (${w}점)`);
+    }
+    await game.shot(`ultimate-ready-${name}`, '필살기 단추(준비되면 금빛 테두리)');
+
+    await game.send('spawn slime 3 0; spawn slime -3 1');
+    await game.wait(300);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.cutIn === 'in' || t.cutIn === 'hold', 1500);
+    check(!!s, `${name}: 내 화면에 컷신이 나온다 (${s ? s.cutIn : '없음'})`);
+    if (s) check(s.cutInName === '대지 가르기', `${name}: 컷신에 필살기 이름 (${s.cutInName})`);
+    await game.wait(200);
+    await game.shot(`ultimate-cutin-${name}`, '컷신: 클래스 색 붓 띠와 이름, 확대');
+    s = await game.state();
+    check(s.ultimatesUsed === 1, `${name}: 호스트가 한 번 썼다 (${s.ultimatesUsed})`);
+    check(s.ultimateTicks > 60 * 80, `${name}: 긴 재사용 대기 (${s.ultimateTicks}틱)`);
+    s = await game.until(t => t.cutIn === '', 2500);
+    check(!!s && s.zoom === 1, `${name}: 컷신이 1초쯤에 끝나고 시야가 돌아온다`);
+    await game.shot(`ultimate-cooling-${name}`, '쓴 뒤 필살기 단추의 대기 그늘과 남은 시간');
+    if (game.touch) await game.press('필살기', undefined, { quiet: true });
+    else await game.page.keyboard.press('KeyT');
+    await game.wait(400);
+    s = await game.state();
+    check(s.ultimatesUsed === 1 && s.cutIns === 1, `${name}: 대기 중에는 다시 쓰지 못한다 (${s.ultimatesUsed}, 컷신 ${s.cutIns})`);
+
+    // The class's own rule (W0c): the warrior's stand-in charge, its dots under the mana.
+    await game.send('mechanic 6');
+    s = await game.until(t => t.mechanicClient === 6, 3000);
+    check(!!s && s.mechanic === 'test_charge' && s.mechanicShown, `${name}: 생명력·마나 아래 장치 점 (${s ? `${s.mechanic} ${s.mechanicClient} ${s.mechanicShown}` : '안 옴'})`);
+    await game.shot(`mechanic-${name}`, '마나 아래 고유 장치(충전 시험) 점 6/10');
+
+    // The life classes (W0d): picked on the [캐릭터] screen, two free slots.
+    check(await openScreen(game, '캐릭터'), `${name}: [캐릭터] 화면이 열린다`);
+    await game.wait(400);
+    check(await game.press('고르기', '요리사'), `${name}: 요리사의 [고르기]`);
+    s = await game.until(t => t.lifeClasses === 'chef', 3000);
+    check(!!s, `${name}: 생활 클래스 요리사를 고른다 (${(await game.state()).lifeClasses})`);
+    await game.send('lifeclass chef cook 30');
+    await game.wait(600);
+    await game.shot(`lifeclass-${name}`, '[캐릭터]: 생활 클래스 1/2, 요리사 레벨과 막대, 열린 스킬');
+    await game.context.close();
+  }
+}
+
+const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

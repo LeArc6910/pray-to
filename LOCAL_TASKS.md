@@ -1326,6 +1326,10 @@ DevTools/Local/setup.sh --commit
   - PlayMode `Screens` 사진 일곱 장이 `local-screens`에 올라오는지: `arts`·`arts-slam-lifted`·`arts-slam`·`arts-orb`·`arts-charge`·`arts-cleave`·`arts-touch`(`FeatureTests.TheWeaponArtsDraw`)
   - (사람) 시험장(시험판 [장비]의 "무기 기술", 대기 비우기)에서 열한 종의 기술을 V와 마우스 오른쪽으로 써 보고 손맛·소리가 종류에 맞는지, 검의 막기가 맞는 순간 확실히 막히는지, 대검을 누르고 모으는 느낌, 완드 탄막(발당 45%)이 너무 약하지 않은지
   - (사람) 실제 휴대폰에서 무기 칸 위의 기술 단추를 엄지로 누르기 편한지, 대검을 누르고 있다 떼기가 되는지
+- [ ] 204단계: 클래스 개편 W0b·W0c·W0d(2026-11-30) — `Docs/ClassW0.md`
+  - 명령 한 줄을 다시 돌린다(`GameSheets`에 새 시트 `life_classes.csv`·`life_skills.csv`가 붙는다). 새 파일 `Core/Simulation/ClassMechanics.cs`·`LifeClassSheet.cs`·`World.LifeClasses.cs`, `Client/UltimateCutscene.cs`, `Tests/EditMode/UltimateTests.cs`·`MechanicTests.cs`·`LifeClassTests.cs`, 시트 둘의 `.meta`가 생기면 커밋한다. 통신 0.126.0, 캐릭터 저장 23
+  - PlayMode `Screens` 사진 넷이 `local-screens`에 올라오는지: `ultimate-ready`·`ultimate-cutin`·`ultimate-cooling`·`ultimate-touch`(`FeatureTests.TheUltimateDraws`)
+  - (사람) 전사 Lv 20에서 시험용 필살기 대지 가르기를 배워 T와 휴대폰 큰 단추로 써 보고 컷신 1초의 손맛(너무 길거나 짧은지), 무적 1.2초가 느껴지는지
 
 ## 결과 보고
 

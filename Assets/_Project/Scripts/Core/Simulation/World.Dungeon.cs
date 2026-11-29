@@ -861,7 +861,11 @@ namespace Game.Core
                 }
             }
             record.Clears++;
-            foreach (var owner in _players.Where(p => DungeonAt(p.Position) == dungeon)) Record(owner, RecordKind.Dungeon, dungeon.Key);
+            foreach (var owner in _players.Where(p => DungeonAt(p.Position) == dungeon))
+            {
+                Record(owner, RecordKind.Dungeon, dungeon.Key);
+                LifeAction(owner, LifeClassRules.Dungeon);
+            }
             dungeon.Flags |= flags;
             dungeon.State = DungeonState.Done;
             DungeonVersion++;

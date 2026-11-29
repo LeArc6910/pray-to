@@ -235,6 +235,9 @@ namespace Game.Core
         EquipSpare,
         UnequipSpare,
         SwapWeapons,
+        // The life classes (World.ChooseLifeClasses, Docs/ClassW0.md W0d): Item the first's sheet index + 1, Index the
+        // second's (0 for none).
+        ChooseLifeClasses,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

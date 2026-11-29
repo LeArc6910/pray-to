@@ -1,0 +1,38 @@
+id,name,class,level,description
+# 생활 클래스 스킬(Docs/ClassW0.md W0d). 클래스마다 여섯 줄, level은 1·2·4·6·8·10(생활 클래스 레벨). W0에서는 이름과 열리는 레벨만, 효과는 W1부터
+strong_potion,강한 물약,alchemist,1,일반보다 센 물약 조합법
+long_potion,오래가는 물약,alchemist,2,물약의 효과가 오래간다
+thrown_potion,던지는 물약,alchemist,4,물약을 던져 동료에게도 쓴다
+transmute,재료 바꾸기,alchemist,6,재료를 다른 재료로 바꾼다
+elixir,엘릭서,alchemist,8,긴 버프를 주는 물약
+double_draught,두 번 마시기,alchemist,10,물약 재사용 대기가 줄어든다
+battle_doll,전투 인형,puppeteer,1,들고 다니다 꺼내는 인형
+decoy_doll,미끼 인형,puppeteer,2,몬스터를 끄는 인형
+doll_mods,인형 개조,puppeteer,4,인형을 고쳐 만든다
+doll_repair,인형 수리,puppeteer,6,인형의 내구도를 되찾는다
+gift_doll,인형 주기,puppeteer,8,동료에게 인형을 준다
+giant_doll,큰 인형,puppeteer,10,큰 인형을 만든다
+pocket_turret,휴대 포탑,engineer,1,들고 다니는 작은 포탑
+robot_pal,작은 로봇 동료,engineer,2,따라다니는 작은 로봇
+fast_machines,빠른 기계,engineer,4,자동화 기계가 빨라진다
+mines,지뢰,engineer,6,밟으면 터지는 지뢰
+base_turrets,기지 포탑 강화,engineer,8,기지 방어 포탑이 강해진다
+field_repair,수리,engineer,10,기계와 포탑을 고친다
+buff_dish,센 버프 요리,chef,1,버프가 센 요리
+feast,잔치 요리,chef,2,동료 모두가 먹는 요리
+long_meal,오래가는 음식,chef,4,음식 버프가 오래간다
+thrifty_cook,재료 아끼기,chef,6,요리 재료를 아낀다
+camp_cooking,어디서나 요리,chef,8,화덕 없이 요리한다
+signature_dish,특제 요리,chef,10,요리사만의 특제 요리
+cheap_refine,싼 강화,blacksmith,1,강화 비용이 줄어든다
+salvage,더 많은 정수,blacksmith,2,분해하면 정수를 더 받는다
+locked_reroll,접사 묶기,blacksmith,4,재굴림 때 접사 하나를 묶는다
+rune_craft,결정·룬 만들기,blacksmith,6,결정과 룬을 만든다
+mend,수리,blacksmith,8,장비를 고친다
+hone_ally,동료 장비 다듬기,blacksmith,10,동료의 장비를 다듬어 준다
+dungeon_maps,던전 지도,explorer,1,난이도와 보상을 고르는 던전 지도
+treasure_sense,보물 감지,explorer,2,가까운 보물을 느낀다
+map_marks,지도 표시,explorer,4,지도에 표시가 늘어난다
+quick_recall,빠른 귀환,explorer,6,귀환이 빨라진다
+map_affixes,지도 접사,explorer,8,던전 지도에 접사가 붙는다
+hidden_rooms,숨은 방 찾기,explorer,10,숨은 방을 찾는다

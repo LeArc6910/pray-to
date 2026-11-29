@@ -28,8 +28,9 @@ namespace Game.Core
         // since 1970, from the caller) and the biomes it has stood in (BiomeVisits), last (Docs/TitleRework.md, 2026-11-25).
         // 21: the look's gender in its bit 24 (CharacterLook.Gender, Docs/Gender.md); the same four bytes, so a save of
         // format 20 opens as the man it was drawn as. 22: the class overhaul (Docs/ClassOverhaul.md 5절, Docs/ClassW0.md):
-        // nothing new is written, but a save of an older format comes back reshaped (ReshapeForOverhaul).
-        public const int FormatVersion = 22;
+        // nothing new is written, but a save of an older format comes back reshaped (ReshapeForOverhaul). 23: the life
+        // classes chosen and each life class's experience, by id, last (Docs/ClassW0.md W0d).
+        public const int FormatVersion = 23;
         // The format the class overhaul came in.
         public const int OverhaulVersion = 22;
 
@@ -118,6 +119,9 @@ namespace Game.Core
         public int Visited { get; private set; }
         // The format it was written in.
         public int Version { get; private set; }
+        // The life classes chosen and each life class's experience, by id (none before format 23).
+        public IReadOnlyList<string> LifeClasses { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<(string Id, int Experience)> LifeClassExperience { get; private set; } = Array.Empty<(string, int)>();
         public IReadOnlyList<string> Warnings { get; }
 
         public static byte[] Write(Equipment equipment, Inventory bag, int experience = 0, IEnumerable<string> claimedGoals = null,
@@ -128,7 +132,8 @@ namespace Game.Core
             IEnumerable<int> lifePerks = null, IEnumerable<(string Pet, string Name)> petNames = null, IEnumerable<string> classes = null,
             IEnumerable<int> skillOrder = null, int journeyStep = 0, bool journeyTaken = false, IEnumerable<string> waypoints = null,
             IEnumerable<(int Step, int Choice)> storyChoices = null, IEnumerable<(string Chain, int Step, bool Taken)> sideStories = null,
-            CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0)
+            CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
+            IEnumerable<string> lifeClasses = null, IEnumerable<(string Id, int Experience)> lifeClassExperience = null)
         {
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
@@ -245,6 +250,16 @@ namespace Game.Core
                 w.Write(createdAt);
                 w.Write(lastPlayedAt);
                 w.Write((ushort)visited);
+                var lives = (lifeClasses ?? Enumerable.Empty<string>()).Take(LifeClassRules.Slots).ToList();
+                w.Write((byte)lives.Count);
+                foreach (string id in lives) w.Write(id);
+                var grownLives = (lifeClassExperience ?? Enumerable.Empty<(string, int)>()).Where(p => p.Item2 > 0).Take(byte.MaxValue).ToList();
+                w.Write((byte)grownLives.Count);
+                foreach (var (id, amount) in grownLives)
+                {
+                    w.Write(id);
+                    w.Write(amount);
+                }
             }
             return stream.ToArray();
         }
@@ -363,6 +378,10 @@ namespace Game.Core
                 long created = version >= 20 ? r.ReadInt64() : 0;
                 long lastPlayed = version >= 20 ? r.ReadInt64() : 0;
                 int visited = version >= 20 ? r.ReadUInt16() : 0;
+                var lifeClasses = new List<string>();
+                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClasses.Add(r.ReadString());
+                var lifeClassExperience = new List<(string, int)>();
+                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClassExperience.Add((r.ReadString(), r.ReadInt32()));
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, perks, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
@@ -374,6 +393,8 @@ namespace Game.Core
                     Visited = visited,
                     Version = version,
                     Reshaped = reshaped,
+                    LifeClasses = lifeClasses,
+                    LifeClassExperience = lifeClassExperience,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)

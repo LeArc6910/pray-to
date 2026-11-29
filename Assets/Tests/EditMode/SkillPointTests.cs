@@ -520,7 +520,7 @@ namespace Game.Core.Tests
                 var player = world.AddPlayer("a", null, owner);
                 world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(1.5f, 0));
                 AtLevel(player, 18);
-                foreach (var skill in owner.Skills.Skip(1)) Assert.IsTrue(world.LearnSkill(player.Id, skill), skill.Id);
+                foreach (var skill in owner.Skills.Skip(1).Where(s => !s.IsUltimate)) Assert.IsTrue(world.LearnSkill(player.Id, skill), skill.Id);
                 Assert.AreEqual(17 - 5, player.SkillPoints);
                 var all = ClassRules.AllSkillsFor(player.Classes);
                 for (int first = 0; first < all.Count; first += 4)

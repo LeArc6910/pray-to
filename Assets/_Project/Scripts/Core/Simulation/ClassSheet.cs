@@ -43,8 +43,10 @@ namespace Game.Core
             int slot = 0,
             bool ultimate = false,
             IReadOnlyList<Modifier> forkA = null,
-            IReadOnlyList<Modifier> forkB = null)
+            IReadOnlyList<Modifier> forkB = null,
+            float guard = 0)
         {
+            Guard = guard;
             Slot = slot;
             IsUltimate = ultimate;
             ForkA = forkA ?? Array.Empty<Modifier>();
@@ -115,6 +117,9 @@ namespace Game.Core
 
         public int CooldownTicks => World.Ticks(Cooldown);
         public int DurationTicks => World.Ticks(Duration);
+        // An ultimate's moment untouchable as it is used (skills.csv guard, seconds; Docs/ClassW0.md W0b), 0 for none.
+        public float Guard { get; }
+        public int GuardTicks => World.Ticks(Guard);
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -226,6 +231,9 @@ namespace Game.Core
             Passives = passives ?? Array.Empty<PassiveNode>();
         }
 
+        // The life classes (Docs/ClassW0.md W0d, LifeClassSheet); empty without their sheets.
+        public LifeClassData Life { get; internal set; } = LifeClassData.Empty;
+
         // The passive tree in sheet order; the network names points by their index here. Empty without the sheet.
         public IReadOnlyList<PassiveNode> Passives { get; }
         public PassiveNode PassiveStart => Passives.FirstOrDefault(p => p.IsStart);
@@ -305,6 +313,13 @@ namespace Game.Core
         public const int MaxSkillsPerClass = 12;
         // A class's ultimates, one of which is learned.
         public const int MaxUltimates = 2;
+        // The ultimate's slot past the SkillSlots (Player.Ultimate): its hits carry this + 1 as their Cause.
+        public const int UltimateSlot = SkillSlots;
+
+        // The one ultimate in the player's ultimate slot (Docs/ClassW0.md W0b): the learned one of the first class that has
+        // one learned, or null. A second class's learned ultimate waits until the first class is given up.
+        public static SkillDefinition UltimateOf(IEnumerable<ClassDefinition> classes, Func<SkillDefinition, bool> knows) =>
+            classes?.SelectMany(c => c.Ultimates).FirstOrDefault(knows);
         // Up to this many classes each passive counts in full; past it, each counts this share.
         public const int PassiveClasses = 2;
 
@@ -400,15 +415,19 @@ namespace Game.Core
         public const string PassivesFile = "passives.csv";
         // Most projectiles in one volley, or spirits in one summon.
         public const int MaxCount = 8;
+        // The longest an ultimate keeps its user untouchable (skills.csv guard), seconds.
+        public const float MaxGuard = 3;
 
         // Without passivesCsv (an older asset) there is no passive tree.
-        public static ClassData Parse(string classesCsv, string skillsCsv, string passivesCsv = null)
+        public static ClassData Parse(string classesCsv, string skillsCsv, string passivesCsv = null, string lifeClassesCsv = null, string lifeSkillsCsv = null)
         {
             var errors = new List<string>();
             var classes = ParseClasses(classesCsv, errors);
             var skills = ParseSkills(skillsCsv, classes, errors);
             var passives = string.IsNullOrWhiteSpace(passivesCsv) ? new List<PassiveNode>() : ParsePassives(passivesCsv, errors);
-            return new ClassData(classes, skills, errors, passives);
+            var life = LifeClassSheet.Parse(lifeClassesCsv, lifeSkillsCsv);
+            errors.AddRange(life.Errors);
+            return new ClassData(classes, skills, errors, passives) { Life = life };
         }
 
         // passives.csv: id, name, x, y, links (ids of points next to it, | between), stats (as a class passive),
@@ -495,6 +514,9 @@ namespace Game.Core
                     var role = row["role"].Length == 0 ? ClassRole.Damage : SheetValues.ParseEnum<ClassRole>(row["role"], "role");
                     string mechanic = row["mechanic"];
                     if (mechanic.Length > 0 && !SheetValues.IsValidId(mechanic)) throw new FormatException($"mechanic '{mechanic}'에는 영문, 숫자, _, -만 쓸 수 있습니다.");
+                    // Since W0c only a rule ClassMechanics knows (Docs/ClassW0.md).
+                    if (!ClassMechanics.Known(mechanic))
+                        throw new FormatException($"mechanic '{mechanic}'은 없는 규칙입니다({string.Join(", ", ClassMechanics.All.Select(r => r.Id).Prepend(ClassMechanics.None))}).");
                     var old = row["old"].Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
                     classes.Add(new ClassDefinition(id, Required(row, "name"), row["description"], FixedModifiers(row["passive"]), weapon, role, mechanic, old));
                 });
@@ -560,7 +582,8 @@ namespace Game.Core
                         slot,
                         ultimate,
                         forkA,
-                        forkB);
+                        forkB,
+                        row["guard"].Length > 0 ? Number(row, "guard") : 0);
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -613,6 +636,10 @@ namespace Game.Core
             }
             if (skill.IsBasic && skill.Level > 1) throw new FormatException("클래스의 첫 스킬(기본 스킬)은 level이 1이어야 합니다.");
             if (skill.IsUltimate && skill.Class.Skills.Count == 0) throw new FormatException("클래스의 첫 스킬은 필살기일 수 없습니다.");
+            // The ultimate's slot has no buff timer of its own (W0b); a buff ultimate comes with its class's rules (W1 on).
+            if (skill.IsUltimate && skill.Kind == SkillKind.Buff) throw new FormatException("필살기는 buff일 수 없습니다(필살기 칸에는 버프 시간이 없다).");
+            if (skill.Guard < 0 || skill.Guard > MaxGuard) throw new FormatException($"guard는 0에서 {MaxGuard}초 사이여야 합니다.");
+            if (skill.Guard > 0 && !skill.IsUltimate) throw new FormatException("guard는 필살기에만 적습니다.");
         }
 
         // Classes and skills always give the same amount, so their modifiers are written without a range.

@@ -580,6 +580,30 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
+        // The ultimate slot (Docs/ClassW0.md W0b): its button learned and ready, the cut-in on the user's screen, the long
+        // cooldown after, and the big button over the skills on a touch screen.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator TheUltimateDraws()
+        {
+            yield return Start();
+            Playtest.Run(_root, "scene ultimate; attack off");
+            yield return new WaitForSecondsRealtime(SceneSeconds);
+            yield return Screens.Take("ultimate-ready");
+            Assert.IsTrue(_root.UseUltimate(new Vec2(1, 0)));
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsTrue(UltimateCutscene.Playing);
+            yield return Screens.Take("ultimate-cutin");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(UltimateCutscene.Playing);
+            Assert.Greater(Player.UltimateCooldown, 0);
+            yield return Screens.Take("ultimate-cooling");
+            Controls.ForceTouch(true);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Screens.Take("ultimate-touch");
+            Controls.ForceTouch(false);
+            Assert.IsTrue(_root.Playing);
+        }
+
         // The weapon arts (Docs/Weapons.md 묶음 C): the art's slot beside the weapons' slot, a greatsword's charge held,
         // a hammer's slam among slimes, an orb's well, and the slot on a touch screen right above the weapons' slot.
         [UnityTest, Category(Screens.Category)]

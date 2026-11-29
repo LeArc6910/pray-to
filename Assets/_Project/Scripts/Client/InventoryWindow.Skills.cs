@@ -528,14 +528,18 @@ namespace Game.Client
             if (Ui.Button(new Rect(buttons.x, buttons.y, learnWidth, buttons.height), rank >= skill.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기", Ui.Look.Primary))
                 Send(_client.LearnSkillCommand(skill), Sound.Click);
             bool inSlot = _client.Skills.Contains(skill);
-            GUI.enabled = rank > 0 && (!inSlot || _client.Skills.Count > 1);
-            if (Ui.Button(new Rect(buttons.x + learnWidth + 6, buttons.y, Mathf.Min(120, buttons.width - learnWidth - 6), buttons.height), _placing == skill ? "그만" : "칸에 넣기"))
+            // An ultimate has its own slot (Docs/ClassW0.md W0b): no [칸에 넣기].
+            GUI.enabled = rank > 0 && !skill.IsUltimate && (!inSlot || _client.Skills.Count > 1);
+            if (!skill.IsUltimate && Ui.Button(new Rect(buttons.x + learnWidth + 6, buttons.y, Mathf.Min(120, buttons.width - learnWidth - 6), buttons.height), _placing == skill ? "그만" : "칸에 넣기"))
             {
                 _placing = _placing == skill ? null : skill;
                 _swapSlot = -1;
             }
             GUI.enabled = true;
             if (inSlot) GUILayout.Label(Fit($"{_client.Skills.ToList().IndexOf(skill) + 1}번 칸에 들어 있다", _textWidth));
+            if (skill.IsUltimate)
+                GUILayout.Label(Ui.Wrap(_client.Ultimate == skill ? $"필살기 칸에 들어 있다 ({Controls.UltimateKeyName} · 큰 단추)"
+                    : rank > 0 ? "필살기 칸은 하나: 첫 클래스의 필살기가 들어간다" : $"필살기: 둘 중 하나만 배운다 · 재사용 {skill.Cooldown:0}초", GUI.skin.label, _textWidth));
             GUILayout.Space(6);
             // This rank and the next side by side (4-3: 숫자 설명, 다음 단계 비교), a part a line: what changes in green.
             var now = SkillText.Numbers(skill, power, _client.Stats, supports).Split(new[] { " · " }, StringSplitOptions.None);

@@ -767,7 +767,8 @@ namespace Game.Core
             PetExperience.Select(pair => (pair.Key, pair.Value)), LifePerks, PetNames.Select(pair => (pair.Key, pair.Value)),
             Classes.Select(c => c.Id), SkillOrder, JourneyStep, JourneyTaken,
             Waypoints.Select(i => Story?.Places[i].Id).Where(id => id != null).Concat(OpenStones.Select(s => World.StoneId(s.Biome))),
-            StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited);
+            StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited,
+            LifeClasses.Select(c => c.Id), LifeSheet.Classes.Select(c => (c.Id, LifeClassExperienceOf(c))));
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -912,6 +913,50 @@ namespace Game.Core
         }
 
         public int LifeLevel(LifeSkill skill) => LifeSkills.LevelOf(LifeExperience[(int)skill]);
+
+        // The life classes (Docs/ClassW0.md W0d): the sheet, those chosen and each one's experience, from the save until
+        // the host tells.
+        public LifeClassData LifeSheet => _classes?.Life ?? LifeClassData.Empty;
+        public IReadOnlyList<LifeClassDefinition> LifeClasses
+        {
+            get
+            {
+                if (_lifeClasses == null) ReadLifeClasses();
+                return _lifeClasses;
+            }
+        }
+
+        public int LifeClassExperienceOf(LifeClassDefinition life)
+        {
+            if (_lifeClassExperience == null) ReadLifeClasses();
+            return life != null && _lifeClassExperience.TryGetValue(life.Id, out int amount) ? amount : 0;
+        }
+
+        public int LifeClassLevel(LifeClassDefinition life) => LifeClassRules.LevelOf(LifeClassExperienceOf(life));
+
+        List<LifeClassDefinition> _lifeClasses;
+        Dictionary<string, int> _lifeClassExperience;
+
+        void ReadLifeClasses()
+        {
+            _lifeClasses = new List<LifeClassDefinition>();
+            _lifeClassExperience = new Dictionary<string, int>();
+            if (Character == null || Character.Length == 0 || _loot == null) return;
+            try
+            {
+                var saved = CharacterSave.Read(Character, _loot);
+                _lifeClasses = saved.LifeClasses.Select(id => LifeSheet.Find(id)).Where(c => c != null).Distinct().Take(LifeClassRules.Slots).ToList();
+                foreach (var (id, amount) in saved.LifeClassExperience) _lifeClassExperience[id] = amount;
+            }
+            catch (System.IO.InvalidDataException)
+            {
+            }
+        }
+
+        // The message that sets the life classes (none, one or two); the host decides, and charges for one given up.
+        public byte[] ChooseLifeClassesCommand(IReadOnlyList<LifeClassDefinition> classes) =>
+            new InventoryCommandMessage(InventoryCommand.ChooseLifeClasses, classes.Count > 0 ? classes[0].Index + 1 : 0,
+                index: classes.Count > 1 ? classes[1].Index + 1 : 0).Encode();
 
         // The life skill perks picked (LifeSkills.PerkIndex order): from the save, and as the host tells.
         public int[] LifePerks => _perks ??= ReadPerks();
@@ -1286,6 +1331,10 @@ namespace Game.Core
                         var experience = lifeMessage.Experience;
                         for (int i = 0; i < LifeExperience.Length && i < experience.Count; i++) LifeExperience[i] = experience[i];
                         for (int i = 0; i < LifePerks.Length && i < lifeMessage.Perks.Count; i++) LifePerks[i] = lifeMessage.Perks[i];
+                        var lifeSheet = LifeSheet;
+                        _lifeClasses = lifeMessage.Classes.Where(i => i < lifeSheet.Classes.Count).Select(i => lifeSheet.Classes[i]).ToList();
+                        _lifeClassExperience = lifeMessage.ClassExperience.Where(p => p.Class < lifeSheet.Classes.Count)
+                            .ToDictionary(p => lifeSheet.Classes[p.Class].Id, p => p.Experience);
                         break;
                     case MessageType.Friendships:
                         var friendships = FriendshipsMessage.Decode(data);
@@ -1552,6 +1601,31 @@ namespace Game.Core
             _artCooldown = World.Ticks(art.Cooldown) + (int)Math.Ceiling(HostTick - _skillsTick);
             _artHeld = art.Holds;
             return new SkillCommandMessage(SkillCommandMessage.ArtPress, aim).Encode();
+        }
+
+        // The ultimate slot (Docs/ClassW0.md W0b): the learned ultimate in it (null for none), seconds until it is ready
+        // and that as a share of its whole cooldown, counting down between snapshots, and whether its guard is on.
+        public SkillDefinition Ultimate => ClassRules.UltimateOf(Classes, s => RankOf(s) > 0);
+        public float UltimateCooldownLeft => (float)Math.Max(0, (_ultimateCooldown - (HostTick - _skillsTick)) / World.TicksPerSecond);
+        public float UltimateCooldownShare => Ultimate is SkillDefinition u ? Math.Min(1, UltimateCooldownLeft / Math.Max(0.01f, u.Cooldown)) : 0;
+        public bool UltimateReady => Ultimate != null && UltimateCooldownLeft <= 0 && Mana >= ManaCost(Ultimate);
+        public bool Guarded => _guardTicks - (HostTick - _skillsTick) > 0;
+        int _ultimateCooldown, _guardTicks;
+
+        // The class's own rule (Docs/ClassW0.md W0c): the first class's that has one (null for none), and its state as
+        // the host last said.
+        public ClassMechanic Mechanic => ClassMechanics.Of(Classes);
+        public int MechanicValue { get; private set; }
+
+        // The message that uses the ultimate, or null when it plainly cannot (none learned, cooling down, dead, short of
+        // mana). Its cooldown starts on screen at once; the host decides.
+        public byte[] UltimateCommand(Vec2 aim)
+        {
+            var ultimate = Ultimate;
+            if (Status != ClientStatus.Playing || IsDead || ultimate == null || !UltimateReady) return null;
+            _ultimateCooldown = SkillRules.CooldownTicks(ultimate, PowerOf(ultimate), Stats.CooldownRecoveryFor(ultimate.Tags)) + (int)Math.Ceiling(HostTick - _skillsTick);
+            Mana -= ManaCost(ultimate);
+            return new SkillCommandMessage(SkillCommandMessage.Ultimate, aim).Encode();
         }
 
         // Letting go of a held art (a greatsword's charge); null when nothing is held.
@@ -2252,6 +2326,9 @@ namespace Game.Core
             _artCooldown = self.ArtCooldown;
             _spareArtCooldown = self.SpareArtCooldown;
             _artAge = self.ArtAge;
+            _ultimateCooldown = self.UltimateCooldown;
+            _guardTicks = self.GuardTicks;
+            MechanicValue = self.Mechanic;
             var food = self.Food >= 0 && _loot != null && self.Food < _loot.Consumables.Count ? _loot.Consumables[self.Food] : null;
             buffsChanged |= food != Food;
             Food = food;

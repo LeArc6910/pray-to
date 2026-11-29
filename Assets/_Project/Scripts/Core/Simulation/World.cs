@@ -269,6 +269,7 @@ namespace Game.Core
         void UpdatePlayer(Player player)
         {
             player.TickSkills();
+            TickMechanic(player);
             RunCrafting(player);
             if (player.ConsumableCooldown > 0) player.ConsumableCooldown--;
             if (player.IsDead)
@@ -691,6 +692,7 @@ namespace Game.Core
             player.RestingTicks = 0;
             Strain(player, amount);
             _events.Add(new SimEvent(SimEventType.Hit, source, player.Id, amount, cause: cause));
+            FeedMechanic(player, MechanicHook.Hurt);
             // The test ground's log, and "죽지 않기" keeping the player at 1 (nothing in an ordinary world).
             NoteHitOnPlayer(player, source, cause, damage, amount, armor, kind);
             if (!player.IsDead) return amount;

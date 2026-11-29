@@ -235,6 +235,7 @@ namespace Game.Client
             float pt = UiSkin.Pt;
             bool touch = Controls.UsingTouch;
             GUI.BeginGroup(view);
+            _lineClip = new Rect(0, 0, view.width, view.height);
             var local = new Rect(0, 0, view.width, view.height);
             Vector2 At(PassiveNode n) => local.center + _treePan + new Vector2(n.X, n.Y) * z;
             float now = Time.unscaledTime;
@@ -346,6 +347,7 @@ namespace Game.Client
                 else _pickedPassive = node;
             }
             GUI.EndGroup();
+            _lineClip = default;
 
             // A press of the sky itself (no drag, no point) lets the picked point go.
             if (e.rawType == EventType.MouseUp)
@@ -395,9 +397,39 @@ namespace Game.Client
             ClampPan(view, tree);
         }
 
+        // The sky's own rect while it is drawn (in its group): a turned band escapes the group's clipping, so a line to a
+        // point off the sky ran over the title and the tabs on a phone (2026-11-30 photos). Lines are cut to it first.
+        static Rect _lineClip;
+
+        // Cuts the segment to the rect (Liang–Barsky); false when none of it is inside.
+        static bool Clip(Rect area, ref Vector2 a, ref Vector2 b)
+        {
+            float t0 = 0, t1 = 1;
+            var d = b - a;
+            float[] p = { -d.x, d.x, -d.y, d.y };
+            float[] q = { a.x - area.xMin, area.xMax - a.x, a.y - area.yMin, area.yMax - a.y };
+            for (int i = 0; i < 4; i++)
+            {
+                if (Mathf.Approximately(p[i], 0))
+                {
+                    if (q[i] < 0) return false;
+                    continue;
+                }
+                float t = q[i] / p[i];
+                if (p[i] < 0) t0 = Mathf.Max(t0, t);
+                else t1 = Mathf.Min(t1, t);
+                if (t0 > t1) return false;
+            }
+            var start = a;
+            a = start + d * t0;
+            b = start + d * t1;
+            return true;
+        }
+
         // A straight line of that width between two points, turned with the GUI matrix.
         static void Line(Vector2 a, Vector2 b, float width, Color color)
         {
+            if (_lineClip.width > 0 && !Clip(_lineClip, ref a, ref b)) return;
             var d = b - a;
             float length = d.magnitude;
             if (length < 0.5f) return;

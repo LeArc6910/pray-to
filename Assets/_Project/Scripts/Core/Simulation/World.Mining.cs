@@ -328,6 +328,7 @@ namespace Game.Core
                     int extra = bonus > 0 && _random.Chance(bonus / 100f) ? 1 : 0;
                     player.Inventory.AddConsumable(recipe.Consumable, recipe.Count + extra);
                     if (recipe.Station == TileType.Furnace) GainLifeExperience(player, LifeSkill.Cooking, 2 + recipe.Ingredients.Sum(i => i.Count));
+                    LifeAction(player, recipe.Station == TileType.Furnace ? LifeClassRules.Cook : LifeClassRules.Brew);
                 }
                 if (recipe.Material != null) player.Inventory.AddMaterial(recipe.Material, recipe.Count);
             }

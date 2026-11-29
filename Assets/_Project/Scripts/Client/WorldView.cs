@@ -2455,6 +2455,13 @@ namespace Game.Client
                 case SimEventType.SkillUsed:
                     ShowSkill(e);
                     break;
+                case SimEventType.UltimateUsed:
+                    // The user's screen plays the cut-in; everyone near only feels it (Docs/ClassW0.md W0b).
+                    if (e.Source == _client.PlayerId) UltimateCutscene.Play(_client.SkillNamed(e.Target));
+                    var user = Find(e.Source);
+                    if (user != null && Vector3.Distance(user.Position, _self.Position) <= ShakeRange)
+                        _shake = Mathf.Max(_shake, e.Source == _client.PlayerId ? 0.18f : 0.1f);
+                    break;
                 case SimEventType.Art:
                     ShowArt(e);
                     break;
@@ -2684,6 +2691,22 @@ namespace Game.Client
                     if (e.Source == _client.PlayerId && Array.IndexOf(LifeSkills.PerkLevels, e.Amount % 16) >= 0)
                         ShowBanner($"{LifeSkills.Name(skill)} {e.Amount % 16}레벨! [캐릭터] 화면에서 특별 혜택을 고른다");
                     break;
+                case SimEventType.LifeClassLevel:
+                {
+                    // A life class grew a level (Docs/ClassW0.md W0d).
+                    var sheet = _client.LifeSheet;
+                    int index = e.Amount / 16;
+                    if (index >= sheet.Classes.Count) break;
+                    var life = sheet.Classes[index];
+                    var lifeAt = new Vector3(e.Position.X, e.Position.Y + 0.9f, 0);
+                    _floating.Add(new Floating { Position = lifeAt, Text = $"{life.Name} {e.Amount % 16}", Color = LevelColor });
+                    AddFlash(lifeAt, 1, LevelColor, FlashKind.Sparkles);
+                    if (e.Source != _client.PlayerId) break;
+                    Sounds.Play(Sound.LevelUp);
+                    var opened = life.Skills.FirstOrDefault(s => s.Level == e.Amount % 16);
+                    if (opened != null) ShowBanner($"{life.Name} {e.Amount % 16}레벨! 생활 스킬 [{opened.Name}]이 열렸다");
+                    break;
+                }
                 case SimEventType.Rain:
                     if (e.Amount > 0) ShowBanner("비가 스며 밭이 젖었다");
                     break;

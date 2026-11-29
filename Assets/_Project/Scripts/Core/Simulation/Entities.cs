@@ -60,6 +60,12 @@ namespace Game.Core
         // What the player is making by hand that takes time (World.StartCrafting), or null.
         public CraftJob Crafting { get; internal set; }
         public int LifeVersion { get; internal set; }
+        // The life classes chosen (Docs/ClassW0.md W0d, two at most) and every life class's experience by id, kept while
+        // it is not chosen.
+        public List<LifeClassDefinition> LifeClasses { get; } = new List<LifeClassDefinition>();
+        public Dictionary<string, int> LifeClassExperience { get; } = new Dictionary<string, int>();
+        public int LifeClassExperienceOf(LifeClassDefinition life) => life != null && LifeClassExperience.TryGetValue(life.Id, out int amount) ? amount : 0;
+        public int LifeClassLevel(LifeClassDefinition life) => LifeClassRules.LevelOf(LifeClassExperienceOf(life));
 
         // The bestiary (Records.cs): how many of each kind of thing felled or held, the achievements had, and a
         // counter that moves whenever either changes. RecordedInventory is the inventory version last looked through.
@@ -138,6 +144,21 @@ namespace Game.Core
             (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)));
 
         public bool Knows(SkillDefinition skill) => RankOf(skill) > 0;
+
+        // The ultimate slot (Docs/ClassW0.md W0b): the learned ultimate in it (ClassRules.UltimateOf), ticks until it may
+        // be used again (counting down while fallen too), and ticks left of the moment it keeps its user untouchable.
+        public SkillDefinition Ultimate => ClassRules.UltimateOf(Classes, Knows);
+        public int UltimateCooldown { get; internal set; }
+        public int GuardTicks { get; internal set; }
+        public bool Guarded => GuardTicks > 0;
+        // Ultimates used since joining, for the sims.
+        public int Ultimates { get; internal set; }
+
+        // The class's own rule (Docs/ClassW0.md W0c, ClassMechanics): the rule of the first class that has one, its one
+        // state byte (0 to the rule's Max), and ticks since it last gained.
+        public ClassMechanic Mechanic => ClassMechanics.Of(Classes);
+        public int MechanicValue { get; internal set; }
+        internal int MechanicIdle { get; set; }
 
         // One a level past the first; a class's first skill's first rank is free.
         public int SkillPoints => SkillRules.PointsLeft(Level, SkillRanks);
@@ -343,6 +364,8 @@ namespace Game.Core
                 Food = null;
                 expired = true;
             }
+            if (UltimateCooldown > 0) UltimateCooldown--;
+            if (GuardTicks > 0) GuardTicks--;
             for (int slot = 0; slot < Skills.Count; slot++)
             {
                 if (_cooldowns[slot] > 0) _cooldowns[slot]--;
@@ -700,6 +723,12 @@ namespace Game.Core
         Cue,
         // A boss's rage (2026-11-28, R2): Amount 1 as it starts, 0 as it is spent.
         Rage,
+        // Source, a player, used the ultimate Target (its sheet index + 1) toward Direction (World.UseUltimate, Docs/ClassW0.md
+        // W0b): the user's screen plays its cut-in, everyone else's only shakes. Its effect comes as a SkillUsed beside it.
+        UltimateUsed,
+        // Source, a player, reached a new level of a life class (World.LifeAction, Docs/ClassW0.md W0d): Amount is the
+        // class's sheet index × 16 + the level, at Position.
+        LifeClassLevel,
     }
 
     public readonly struct SimEvent
@@ -739,7 +768,8 @@ namespace Game.Core
             || type == SimEventType.LifeLevel || type == SimEventType.Defense || type == SimEventType.TurretShot
             || type == SimEventType.AnimalsPetted || type == SimEventType.Trampled || type == SimEventType.MovedIn
             || type == SimEventType.MonsterFx || type == SimEventType.PoiOpened || type == SimEventType.Blessed
-            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art;
+            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art
+            || type == SimEventType.LifeClassLevel;
     }
 
     public enum BossState : byte
