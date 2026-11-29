@@ -161,9 +161,9 @@ namespace Game.Core.Tests
             var bolt = world.Hazards.Where(h => h.Damage == 100).OrderBy(h => Vec2.Distance(h.Position, player.Position)).First();
             Assert.AreEqual(1.4f * World.FloodGrow, bolt.Size, 1e-4f, "wider in the water");
             var flash = world.Hazards.Single(h => Vec2.Distance(h.Position, puddle.Position) < 1e-3f && h.Damage > 0 && h.Damage != 100);
-            Assert.AreEqual(puddle.Radius * World.FloodGrow, flash.Size, 1e-4f, "its puddle wider too");
+            Assert.AreEqual(puddle.Radius * World.FloodFlash, flash.Size, 1e-4f, "its puddle wider too");
             var puddles = world.Props.Where(p => p.Kind == PropKind.Puddle).ToList();
-            bool Lit(BossProp p) => world.Hazards.Any(h => h.Damage > 0 && Vec2.Distance(h.Position, p.Position) < 1e-3f && h.Size == p.Radius * World.FloodGrow);
+            bool Lit(BossProp p) => world.Hazards.Any(h => h.Damage > 0 && Vec2.Distance(h.Position, p.Position) < 1e-3f && h.Size == p.Radius * World.FloodFlash);
             foreach (var next in puddles.Where(q => q != puddle && Vec2.Distance(q.Position, puddle.Position) <= (q.Radius + puddle.Radius) * World.FloodReach))
                 Assert.IsTrue(Lit(next), "it runs on further than touching");
         }

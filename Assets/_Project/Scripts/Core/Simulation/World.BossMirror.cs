@@ -189,7 +189,7 @@ namespace Game.Core
                     blast.Size *= FloodGrow;
                     blast.Flooded = true;
                 }
-                float flash = flood ? FloodGrow : 1;
+                float flash = flood ? FloodFlash : 1;
                 foreach (var puddle in lit)
                 {
                     if (_hazards.Any(h => h.Source == boss.Id && h.ResolveTick == blast.ResolveTick && Vec2.Distance(h.Position, puddle.Position) < 1e-3f && h.Size == puddle.Radius * flash)) continue;
