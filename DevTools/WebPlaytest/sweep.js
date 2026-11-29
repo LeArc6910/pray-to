@@ -8043,6 +8043,12 @@ async function encounter(browser) {
     await game.page.keyboard.press('Enter');
     await game.wait(400);
     lines.push((await game.state()).talkLine);
+    // The face follows the line's mood (story.csv "[슬픔] ...", 2026-11-30): the third line, a home lost, is sad,
+    // and the bracket is not shown.
+    s = await game.state();
+    check(s.portrait === 'chief:Sad', `"집을 잃었다" 줄에서 촌장은 슬픈 얼굴 (${s.portrait})`);
+    check(!/\[(보통|기쁨|놀람|화남|슬픔|생각)\]/.test(await game.allText()), '표정 표시([슬픔])는 대사에 보이지 않는다');
+    await game.shot('encounter-talk-sad', '촌장의 슬픈 얼굴(표정 표시대로)');
     await game.press('대화 넘기기');
     lines.push((await game.state()).talkLine);
     check(new Set(lines).size === 4, `Space·Enter·대사 누르기가 다음 줄로 넘긴다 (${lines.join(' → ')})`);

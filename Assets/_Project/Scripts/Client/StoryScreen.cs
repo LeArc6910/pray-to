@@ -288,7 +288,7 @@ namespace Game.Client
         }
 
         // The lines of the talk on screen, joined (for the playtests).
-        public string TalkText => _lines == null ? null : string.Join(" / ", _lines.Select(l => l.Text));
+        public string TalkText => _lines == null ? null : string.Join(" / ", _lines.Select(l => StoryMood.Split(l.Text).Text));
 
         int Held(StoryStep step) => step.Material != null ? _client.Bag.CountOf(step.Material) : _client.Bag.CountOf(step.Consumable);
 
@@ -452,7 +452,9 @@ namespace Game.Client
                 return;
             }
             var label = GUI.skin.label;
-            var (name, text) = _lines[_line];
+            var (name, said) = _lines[_line];
+            // A mood written before the words picks the face; the words are shown without it.
+            var (mood, text) = StoryMood.Split(said);
             var speaker = SpeakerOf(name);
             bool portrait = speaker.Id.Length > 0;
             bool last = _line >= _lines.Count - 1;
@@ -478,7 +480,7 @@ namespace Game.Client
                 UiMotion.EndWindow();
                 return;
             }
-            var face = ExpressionOf(text, asking);
+            var face = mood != StoryMood.None ? (Expression)mood : ExpressionOf(text, asking);
             PortraitShown = portrait ? $"{speaker.Id}:{face}" : "";
             if (portrait)
             {
