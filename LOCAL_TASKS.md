@@ -1331,6 +1331,14 @@ DevTools/Local/setup.sh --commit
   - PlayMode `Screens` 사진 넷이 `local-screens`에 올라오는지: `ultimate-ready`·`ultimate-cutin`·`ultimate-cooling`·`ultimate-touch`(`FeatureTests.TheUltimateDraws`)
   - (사람) 전사 Lv 20에서 시험용 필살기 대지 가르기를 배워 T와 휴대폰 큰 단추로 써 보고 컷신 1초의 손맛(너무 길거나 짧은지), 무적 1.2초가 느껴지는지
 
+- [ ] 205단계: 마을·왕도 배치 T1~T5와 워프 포인트 마법진(2026-11-29) — `Docs/TownLayout.md` 7절, `Docs/Story.md` 웨이포인트
+  - 왜: 클라우드가 사람 컴퓨터가 꺼진 동안 올린 일이라 Unity 쪽 확인을 못 했다. 클라우드 확인은 끝남(`dotnet test` 통과, Unity 쪽·WebGL 컴파일 오류 0, 그림 미리보기, 웹 점검 `--only towns` 24/0, 마지막 `7b789ee3`)
+  - 명령 한 줄을 다시 돌린다(`setup.ps1` 또는 `setup.sh`). 새 `.cs`의 `.meta`가 생기니 커밋한다: `Core/World/TownLooks.cs`, `Core/World/WorldGenerator.TownPlanner.cs`, `WorldGenerator.TownPlots.cs`, `WorldGenerator.TownWalls.cs`, `Client/Art/PropArt.TownLooks.cs`, `PropArt.TownLooks.Halls.cs`, `PropArt.TownLooks.Huts.cs`, `PropArt.TownLooks.Walls.cs`, `Client/Art/TileArt.TownLooks.cs`, `Client/Art/WaypointArt.cs`, `WaypointArt.Circle.cs`
+  - 기대 결과: Unity 가져오기 컴파일 에러 0, EditMode `TownTests` 전부 통과(10판 시드 1~3 그대로, 11판 시드 1~10의 문·성벽·탑·광산·항구), PlayMode는 앞 보고(2026-11-29 12:19)보다 새 실패가 늘지 않음. 새 월드에서 `WorldView`에 `Circles` 타일맵이 생긴다(씬·프리팹 변경 없음, 코드가 만든다)
+  - 관련 커밋: `e46f2e81`(T1)·`b40562e9`(T2)·`3d3c6c9f`(T3)·`3d4d6d92`(T4)·`c3077dfc`~`301ea2c7`(T5와 광부 오두막)·`100c2456`·`7b789ee3`(워프 포인트)
+  - 빠진 것: 마을 화면의 PlayMode `Screens` 장면은 만들지 않았다(웹 점검 `towns` 구역 사진으로 대신). 필요하면 클라우드가 더한다
+  - (사람) 새 월드를 만들어 새벽 마을·왕도(사각 성)·철의 골짜기·안개 항구를 걸어 보기: 길과 성문으로 드나들기 편한지, 성벽·탑·밭이 어색하지 않은지, 생물군계마다 모습(얼음·모래·용암)이 그 땅다운지, 광장의 워프 마법진이 밟고 서는 바닥 무늬로 읽히는지
+
 ## 결과 보고
 
 명령 한 줄이 실행할 때마다 아래에 결과를 덧붙인다. 플레이 확인 결과는 사람이(또는 로컬 세션이) 날짜와 함께 적는다.
