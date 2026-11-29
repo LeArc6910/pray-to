@@ -97,7 +97,7 @@ namespace Game.Core
             var (x, y) = TileAhead(player.Position, player.Facing);
             if (Map.IsEdge(x, y) || !TileMap.IsFarmland(Map[x, y]) || CropAt(x, y) != null) return false;
             if (!crop.GrowsIn(FarmBiomeAt(x, y))) return false;
-            if (_bosses.Any(b => Vec2.Distance(TileMap.Center(x, y), b.Home) <= b.ArenaRadius + 1)) return false;
+            if (_bosses.Any(b => b.Arena.Holds(TileMap.Center(x, y), 1))) return false;
 
             player.Inventory.TakeMaterial(crop.Seed);
             player.InventoryVersion++;
@@ -159,7 +159,7 @@ namespace Game.Core
             if (player == null || player.IsDead || !player.Inventory.Materials.Keys.Any(m => m.Id == Hoe)) return false;
             var (x, y) = TileAhead(player.Position, player.Facing);
             if (Map.IsEdge(x, y) || CropAt(x, y) != null) return false;
-            if (_bosses.Any(b => Vec2.Distance(TileMap.Center(x, y), b.Home) <= b.ArenaRadius + 1)) return false;
+            if (_bosses.Any(b => b.Arena.Holds(TileMap.Center(x, y), 1))) return false;
             var laid = TileMap.SoilBiome(Map[x, y]) != null ? Loot?.Materials.FirstOrDefault(m => m.Places == Map[x, y]) : null;
             if (Map[x, y] == TileType.Floor) SetTile(x, y, TileType.Soil);
             else if (TileMap.IsSoil(Map[x, y])) SetTile(x, y, TileType.Floor);

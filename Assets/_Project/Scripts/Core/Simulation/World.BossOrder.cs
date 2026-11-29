@@ -56,9 +56,7 @@ namespace Game.Core
         Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at)
         {
             float radius = PropRadius(kind);
-            var fromHome = at - boss.Home;
-            float limit = Math.Max(0, FloorRadius(boss) - radius);
-            if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
+            at = KeepOnFloor(boss, at, radius);
             at = Collision.Resolve(Map, at, radius);
             if (Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
             if (PropsOf(boss, kind).Any(p => Vec2.Distance(p.Position, at) < p.Radius + radius)) return null;
@@ -284,16 +282,16 @@ namespace Game.Core
                 float turn = new GameRandom(_forageSeed + (ulong)Tick, stream: 5000 + (ulong)boss.Id).NextFloat() * 2 * MathF.PI;
                 for (int i = 0; i < interlude.Count; i++)
                 {
-                    var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / interlude.Count) * (floor * 0.6f), PropRadius(PropKind.Egg));
+                    var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / interlude.Count), floor * 0.6f), PropRadius(PropKind.Egg));
                     AddInterludeProp(boss, PropKind.Egg, at);
                 }
             }
             else
             {
                 // Morg stands back behind his banner; his legion charges.
-                boss.Position = boss.Home + back * Math.Max(0, floor * 0.75f - boss.Definition.Radius);
+                boss.Position = boss.Arena.Out(back, Math.Max(0, floor * 0.75f - boss.Definition.Radius));
                 boss.Facing = back * -1;
-                AddInterludeProp(boss, PropKind.Banner, Collision.Resolve(Map, boss.Home + back * (floor * 0.4f), PropRadius(PropKind.Banner)));
+                AddInterludeProp(boss, PropKind.Banner, Collision.Resolve(Map, boss.Arena.Out(back, floor * 0.4f), PropRadius(PropKind.Banner)));
                 boss.ChargesToCome = interlude.Count;
                 boss.ChargeTicks = Ticks(LegionFirst);
             }

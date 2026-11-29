@@ -1145,7 +1145,8 @@ namespace Game.Client
             var bosses = BossSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, BossSheet.BossesFile)), File.ReadAllText(Path.Combine(bossFolder, BossSheet.AttacksFile)), monsters);
             var arenas = ArenaSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, ArenaSheet.File)), bosses);
             foreach (string error in arenas.Errors) Console.Error.WriteLine(error);
-            var world = WorldGenerator.Generate(7, WorldGenerator.GameSize, WorldGenerator.GameSize, story, arenas);
+            // A world as the game makes one now (the arenas' forms, Docs/BossArenas.md A2).
+            var world = WorldGenerator.Generate(7, WorldGenerator.GameSize, WorldGenerator.GameSize, story, arenas, WorldGenerator.NewWorldVersion);
             var images = new List<PixelImage>();
             int cave = 0;
             foreach (var boss in bosses.Bosses)
@@ -1155,10 +1156,12 @@ namespace Game.Client
                 else if (!world.PlaceArenas.TryGetValue(boss.Place, out at)) continue;
                 int cx = TileMap.Cell(at.X), cy = TileMap.Cell(at.Y);
                 var kind = world.ArenaKindAt(at) ?? ArenaKind.Plain;
-                var scene = new Scene(world.Map, cx - 13, cy - 13, 27, 27, p => Vec2.Distance(p, at) <= WorldGenerator.ArenaRadius + 1) { Arena = kind };
+                var shape = world.ShapeOf(at);
+                int half = WorldGenerator.FormReach + 3;
+                var scene = new Scene(world.Map, cx - half, cy - half, 2 * half + 1, 2 * half + 1, p => shape.Holds(p, 1)) { Arena = kind };
                 scene.Places(world.Places);
-                scene.Lit(lights, WorldLights.ArenaAmbient(new[] { at }, WorldGenerator.ArenaRadius));
-                scene.Body(at.X, at.Y, 1.2f, BossPicture(boss.Id));
+                scene.Lit(lights, WorldLights.ArenaAmbient(new[] { shape }));
+                scene.Body(shape.Middle.X, shape.Middle.Y, 1.2f, BossPicture(boss.Id));
                 var image = scene.Image;
                 Save(image, Path.Combine(output, "arenas", "world_" + boss.Id + ".png"), 2);
                 images.Add(image);

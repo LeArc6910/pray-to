@@ -27,9 +27,8 @@ namespace Game.Client
 
         Vec2 AreaSpot(Vec2 at)
         {
-            float reach = _client.ArenaRadius + ArenaAreaMargin;
-            foreach (var arena in _client.Arenas)
-                if (Vec2.Distance(arena, at) <= reach) return arena;
+            for (int i = 0; i < _client.Arenas.Count; i++)
+                if (_client.ShapeOf(i).Holds(at, ArenaAreaMargin)) return _client.Arenas[i];
             return at;
         }
 

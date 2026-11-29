@@ -581,7 +581,7 @@ namespace Game.Client
             _worldLights = new WorldLights(client.Tiles);
             _gateColorsFor = null;
             // The arenas are always dimly lit; the mushroom forest and the lava fields glow a little of themselves.
-            var arenas = WorldLights.ArenaAmbient(client.Arenas, client.ArenaRadius);
+            var arenas = WorldLights.ArenaAmbient(client.ArenaShapes);
             _arenaGlow = (x, y) => Mathf.Max(arenas(x, y), WorldLights.BiomeGlow(client.Biomes[x, y]));
             // The biome's light colour (묶음 B1a), but in an arena, whose own glow is plain.
             // The crystal cave's breathes and the lake's wavers (묶음 B3a); still with 움직임: 줄이기.
@@ -2260,6 +2260,10 @@ namespace Game.Client
                     break;
                 case SimEventType.Rage:
                     if (Find(e.Source) is { } raging) ShowRage(e, raging.Root.localPosition);
+                    break;
+                // Come in late to a fight under way (A3): only the newcomer's screen says so.
+                case SimEventType.BossJoined:
+                    if (e.Target == _client.PlayerId) ShowBanner("싸움에 합류했다 · 보스가 그만큼 단단해졌다");
                     break;
                 case SimEventType.PhaseChanged:
                     PhaseShown(e);
@@ -3956,7 +3960,7 @@ namespace Game.Client
             {
                 // A dressed arena reaches a tile past the round room (an eight-sided or squared one's corners).
                 bool dressed = i < client.ArenaKinds.Count && client.ArenaKinds[i] != ArenaKind.Plain;
-                if (Vec2.Distance(center, client.Arenas[i]) <= client.ArenaRadius + (dressed ? 1 : 0)) return dressed ? client.ArenaKinds[i] : ArenaKind.Plain;
+                if (client.ShapeOf(i).Holds(center, dressed ? 1 : 0)) return dressed ? client.ArenaKinds[i] : ArenaKind.Plain;
             }
             return null;
         }

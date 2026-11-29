@@ -32,6 +32,9 @@ namespace Game.Core
         public static bool EdgeUp(Boss boss) => boss.Definition.Edge != null && boss.Phase >= boss.Definition.Edge.Phase && boss.State != BossState.Dormant;
 
         // How far from the middle the open floor reaches: the whole arena until its edge comes.
+        // A spot kept on the floor that is left (the arena's ground less its edge), body tiles in from its rim.
+        static Vec2 KeepOnFloor(Boss boss, Vec2 at, float body) => boss.Arena.Keep(at, boss.ArenaRadius - FloorRadius(boss) + body);
+
         public static float FloorRadius(Boss boss) => EdgeUp(boss) ? boss.ArenaRadius - boss.Definition.Edge.Width : boss.ArenaRadius;
 
         // Where the islands of cooled rock stand in a lava edge, evenly round from a quarter turn.
@@ -226,8 +229,8 @@ namespace Game.Core
             for (int i = 0; i < kinds.Count; i++)
             {
                 float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : kinds[i] == PropKind.Puddle ? PuddleRadiusOf(boss.Definition) : PropRadius(kinds[i]);
-                var at = kinds[i] == PropKind.Pit ? boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count) * reach
-                    : Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count) * reach, radius);
+                var at = kinds[i] == PropKind.Pit ? boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach)
+                    : Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach), radius);
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i])));
             }
         }

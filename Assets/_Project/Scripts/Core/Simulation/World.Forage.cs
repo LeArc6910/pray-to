@@ -53,7 +53,7 @@ namespace Game.Core
                     int x = random.Next(Map.Width), y = random.Next(Map.Height);
                     if (Map[x, y] != TileType.Floor || Biomes[x, y] != pair.Key || CropAt(x, y) != null) continue;
                     var at = TileMap.Center(x, y);
-                    if (Vec2.Distance(at, Spawn) < ForageAwayFromSpawn || _bosses.Any(b => Vec2.Distance(at, b.Home) <= b.ArenaRadius + 1)) continue;
+                    if (Vec2.Distance(at, Spawn) < ForageAwayFromSpawn || _bosses.Any(b => b.Arena.Holds(at, 1))) continue;
                     var loot = Place(null, null, at, Tick, material: material, expireTick: long.MaxValue);
                     _forage[loot.Id] = pair.Key;
                     placed++;

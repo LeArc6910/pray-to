@@ -158,11 +158,11 @@ namespace Game.Core
             var caveBosses = bosses?.Bosses.Where(b => b.Place == null).ToList() ?? new List<BossDefinition>();
             for (int i = 0; i < caveBosses.Count && i < _generated.CaveArenas; i++)
             {
-                World.PlaceBoss(caveBosses[i], _generated.Arenas[i], _generated.ArenaRadius);
+                World.PlaceBoss(caveBosses[i], _generated.ShapeOf(_generated.Arenas[i]));
             }
             foreach (var boss in bosses?.Bosses.Where(b => b.Place != null) ?? Enumerable.Empty<BossDefinition>())
             {
-                if (_generated.PlaceArenas.TryGetValue(boss.Place, out var arena)) World.PlaceBoss(boss, arena, _generated.ArenaRadius);
+                if (_generated.PlaceArenas.TryGetValue(boss.Place, out var arena)) World.PlaceBoss(boss, _generated.ShapeOf(arena));
             }
             // The places first: some people keep shop in them.
             if (story != null) World.SetStory(story, _generated.Places);
@@ -574,6 +574,9 @@ namespace Game.Core
                     break;
                 case InventoryCommand.ToggleMachine:
                     World.ToggleMachine(player.Id);
+                    break;
+                case InventoryCommand.Offer:
+                    World.Offer(player.Id, command.Item);
                     break;
                 case InventoryCommand.EnterDungeon:
                     World.EnterDungeon(player.Id, command.Item);

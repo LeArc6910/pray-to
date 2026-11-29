@@ -9,6 +9,8 @@ dotnet run --project DevTools/CoreSandbox -- --progression
 dotnet run --project DevTools/CoreSandbox -- --item 25 7
 dotnet run --project DevTools/CoreSandbox -- --fight 120 42
 dotnet run --project DevTools/CoreSandbox -- --boss 300 42 --players 2
+# 보스의 아레나만 떼어 둥글게(round) 또는 모양대로(form) 싸워 시간 비교(Docs/BossArenas.md A2)
+dotnet run --project DevTools/CoreSandbox -- --boss 400 1 --boss-id cave_warden --arena form
 dotnet run --project DevTools/CoreSandbox -- --boss 300 42 --classes warrior,fire_mage
 # 무기 두 벌(Docs/Weapons.md): --gear에 무기를 둘 적으면 둘째가 보조 무기
 dotnet run --project DevTools/CoreSandbox -- --boss 300 1 --boss-id antlion --gear iron_bow,iron_sword,iron_armor,iron_helmet --classes warrior,archer --level 10 --build

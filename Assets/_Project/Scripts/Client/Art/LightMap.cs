@@ -353,6 +353,16 @@ namespace Game.Client
             };
         }
 
+        // The arenas by their ground (ArenaShape, Docs/BossArenas.md A2): a tile on it or one beside it is lit.
+        public static Func<int, int, float> ArenaAmbient(IReadOnlyList<ArenaShape> shapes) =>
+            (x, y) =>
+            {
+                var center = TileMap.Center(x, y);
+                foreach (var shape in shapes)
+                    if (shape.Holds(center, 1)) return ArenaGlow;
+                return 0;
+            };
+
         public static Func<int, int, float> ArenaAmbient(IReadOnlyList<Vec2> arenas, float arenaRadius) =>
             (x, y) =>
             {

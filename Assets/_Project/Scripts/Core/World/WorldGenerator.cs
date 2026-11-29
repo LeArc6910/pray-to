@@ -41,6 +41,7 @@ namespace Game.Core
             _placeArenas = new Dictionary<string, Vec2>(from._placeArenas);
             CaveArenas = from.CaveArenas;
             ArenaKinds = from.ArenaKinds;
+            ArenaShapes = from.ArenaShapes;
             Version = from.Version;
             Seed = from.Seed;
             Rooms = from.Rooms;
@@ -81,11 +82,21 @@ namespace Game.Core
         // What each arena is made to look like, alongside Arenas (arenas.csv, WorldGenerator.DressArenas); all plain
         // when the world was made without the sheet.
         public IReadOnlyList<ArenaKind> ArenaKinds { get; internal set; } = new ArenaKind[0];
+        // The ground of each arena, alongside Arenas (ArenaShape, Docs/BossArenas.md A1): the round room of
+        // ArenaRadius in every world made before the arenas took shapes.
+        public IReadOnlyList<ArenaShape> ArenaShapes { get; internal set; } = new ArenaShape[0];
+        // The ground of the arena at a middle, the round room when there is none on record.
+        public ArenaShape ShapeOf(Vec2 middle)
+        {
+            for (int i = 0; i < _arenas.Count && i < ArenaShapes.Count; i++)
+                if (_arenas[i].X == middle.X && _arenas[i].Y == middle.Y) return ArenaShapes[i];
+            return ArenaShape.Round(middle, ArenaRadius);
+        }
         // The kind of the arena a spot is in, or null outside them all.
         public ArenaKind? ArenaKindAt(Vec2 position)
         {
             for (int i = 0; i < _arenas.Count; i++)
-                if (Vec2.Distance(position, _arenas[i]) <= ArenaRadius + 1) return i < ArenaKinds.Count ? ArenaKinds[i] : ArenaKind.Plain;
+                if (ShapeOf(_arenas[i]).Holds(position, 1)) return i < ArenaKinds.Count ? ArenaKinds[i] : ArenaKind.Plain;
             return null;
         }
         // How many of Arenas are the caves' own, for the bosses with no place, in sheet order.

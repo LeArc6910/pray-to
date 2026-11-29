@@ -197,7 +197,7 @@ namespace Game.Core
         {
             var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
             if (boss != null) return boss.Home;
-            foreach (var respawn in _bossRespawns) if (respawn.Definition.Id == id) return respawn.Home;
+            foreach (var respawn in _bossRespawns) if (respawn.Definition.Id == id) return respawn.Arena.Middle;
             return null;
         }
 
@@ -215,7 +215,7 @@ namespace Game.Core
                 var respawn = _bossRespawns[i];
                 if (respawn.Definition.Id != id) continue;
                 _bossRespawns.RemoveAt(i);
-                PlaceBoss(respawn.Definition, respawn.Home, respawn.ArenaRadius);
+                PlaceBoss(respawn.Definition, respawn.Arena);
                 return true;
             }
             return false;

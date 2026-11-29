@@ -53,6 +53,24 @@ namespace Game.Core
 
     // The motion a boss comes in with (arenas.csv entrance). Common is the same for every boss that has no motion of
     // its own: the view turns to it, its name is shown, it stirs. The rest are a boss's own (the view's art).
+    // What wakes a boss (Docs/BossArenas.md 3절, arenas.csv wake). Near is the old way: anyone a tile inside the room.
+    public enum BossWake : byte
+    {
+        Near,
+        // Over the threshold: a line across the way in, not the middle (①).
+        Threshold,
+        // Going round its grounds until it sees someone (②).
+        Roam,
+        // An offering at the altar; the first time, lamps lit (③).
+        Summon,
+        // Something done in the room: eggs broken, a guard felled, veins mined (④).
+        Trigger,
+        // Passing the room's very middle, and the way behind falls in (⑤).
+        Ambush,
+        // Only at dawn by the game's clock (Docs/EndgameBosses.md N10).
+        Dawn,
+    }
+
     public enum BossEntrance : byte
     {
         Common,
@@ -92,8 +110,12 @@ namespace Game.Core
     public sealed class ArenaDefinition
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
-            string say = "", string fall = "")
+            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "")
         {
+            Trigger = trigger;
+            Offer = offer ?? "";
+            Shape = shape;
+            Wake = wake;
             Boss = boss;
             Kind = kind;
             Appearance = appearance;
@@ -118,6 +140,14 @@ namespace Game.Core
         // 2026-11-30, Docs/Scenario.md): empty for a boss that does not speak (a beast).
         public string Say { get; }
         public string Fall { get; }
+        // The ground's form in worlds made since the arenas took shapes (WorldGenerator.ArenaShapeVersion); Round
+        // before them and when the column is empty.
+        public ArenaForm Shape { get; }
+        public BossWake Wake { get; }
+        // With wake Trigger: how many things stand to be broken (empty for three).
+        public int Trigger { get; }
+        // With wake Summon: the material laid on the altar to call it again (empty: nothing, ever).
+        public string Offer { get; }
     }
 
     public sealed class ArenaData
@@ -125,6 +155,8 @@ namespace Game.Core
         readonly Dictionary<string, ArenaDefinition> _byBoss = new Dictionary<string, ArenaDefinition>();
         readonly List<ArenaKind> _cave = new List<ArenaKind>();
         readonly Dictionary<string, ArenaKind> _place = new Dictionary<string, ArenaKind>();
+        readonly List<ArenaForm> _caveForms = new List<ArenaForm>();
+        readonly Dictionary<string, ArenaForm> _placeForms = new Dictionary<string, ArenaForm>();
 
         internal ArenaData(IEnumerable<ArenaDefinition> arenas, IReadOnlyList<BossDefinition> bosses, IReadOnlyList<string> errors)
         {
@@ -135,8 +167,17 @@ namespace Game.Core
             foreach (var boss in bosses)
             {
                 var kind = Find(boss.Id)?.Kind ?? ArenaKind.Plain;
-                if (boss.Place == null) _cave.Add(kind);
-                else _place[boss.Place] = kind;
+                var form = Find(boss.Id)?.Shape ?? ArenaForm.Round;
+                if (boss.Place == null)
+                {
+                    _cave.Add(kind);
+                    _caveForms.Add(form);
+                }
+                else
+                {
+                    _place[boss.Place] = kind;
+                    _placeForms[boss.Place] = form;
+                }
             }
         }
 
@@ -151,6 +192,8 @@ namespace Game.Core
         // (GeneratedWorld.PlaceArenas' key).
         public ArenaKind CaveKind(int index) => index >= 0 && index < _cave.Count ? _cave[index] : ArenaKind.Plain;
         public ArenaKind PlaceKind(string place) => place != null && _place.TryGetValue(place, out var kind) ? kind : ArenaKind.Plain;
+        public ArenaForm CaveForm(int index) => index >= 0 && index < _caveForms.Count ? _caveForms[index] : ArenaForm.Round;
+        public ArenaForm PlaceForm(string place) => place != null && _placeForms.TryGetValue(place, out var form) ? form : ArenaForm.Round;
     }
 
     // Reads Assets/_Project/Data/Bosses/arenas.csv: for each boss, what its arena is made to look like and how it
@@ -163,6 +206,12 @@ namespace Game.Core
         public const float LongestEntrance = 6;
         // The longest a boss's words may be (letters): one or two lines on a phone held upright.
         public const int LongestWords = 48;
+
+        static int TriggerOf(string text)
+        {
+            if (!int.TryParse(text, out int count) || count < 1 || count > 8) throw new FormatException("trigger는 1~8개입니다.");
+            return count;
+        }
 
         public static ArenaData Parse(string csv, BossData bosses)
         {
@@ -198,7 +247,11 @@ namespace Game.Core
                                 again,
                                 row["title"],
                                 say,
-                                fall));
+                                fall,
+                                row["shape"].Length == 0 ? ArenaForm.Round : SheetValues.ParseEnum<ArenaForm>(row["shape"], "shape"),
+                                row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake"),
+                                row["trigger"].Length == 0 ? 0 : TriggerOf(row["trigger"]),
+                                row["offer"]));
                         }
                         catch (FormatException e)
                         {

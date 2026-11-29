@@ -952,6 +952,8 @@ namespace Game.Client
             Chest,
             Anvil,
             Station,
+            // A sleeping boss's altar within reach (A3, arenas.csv wake Summon).
+            Altar,
         }
 
         // Asked by every button's label each OnGUI pass, so worked out once a frame.
@@ -977,6 +979,7 @@ namespace Game.Client
             if (_client.NpcNear() != null) return Meeting.Merchant;
             if (!_client.Riding && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
             if (!_client.Riding && _client.PoiNear() != null) return Meeting.Poi;
+            if (!_client.Riding && _client.AltarNear() != null) return Meeting.Altar;
             if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.DungeonThingNear() != null || _client.GateNear() is DungeonGate near && World.GateOpen(_client.Map, near) || _client.ExitNear() != null)) return Meeting.Dungeon;
             if (_client.Chest.IsOpen) return Meeting.Chest;
             if (_client.NearAnvil) return Meeting.Anvil;
@@ -1000,6 +1003,7 @@ namespace Game.Client
                     return _storyScreen.OpenWaypoints();
                 case Meeting.Poi: return UsePoi();
                 case Meeting.Dungeon: return UseDungeon();
+                case Meeting.Altar: return UseAltar();
                 case Meeting.Chest: return OpenEncounter(GameScreen.Chest);
                 case Meeting.Anvil: return OpenEncounter(GameScreen.Anvil);
                 case Meeting.Station: return OpenEncounter(GameScreen.Station);
@@ -1083,6 +1087,50 @@ namespace Game.Client
             Sounds.Play(Sound.Click);
             SendToHost(_client.UsePoiCommand(poi));
             return true;
+        }
+
+        // ---- A boss's altar and the things it sleeps among (A3, World.BossWake) ----
+
+        internal bool UseAltar()
+        {
+            if (_client == null || _client.IsDead || _client.AltarNear() is not EntityView boss) return false;
+            Sounds.Play(Sound.Click);
+            SendToHost(_client.OfferCommand(boss));
+            return true;
+        }
+
+        // [제단에 바치기] over the altar: what it asks (nothing the first time it is called in the world, the host decides).
+        void DrawAltarButton()
+        {
+            if (_client.Riding || _client.AltarNear() is not EntityView boss) return;
+            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2f, 0));
+            if (screen.z < 0) return;
+            string offer = boss.Boss.Arena.Offer;
+            string name = offer.Length == 0 ? "" : _client.Loot?.FindMaterial(offer)?.Name ?? offer;
+            string text = name.Length == 0 ? "제단에 불 밝히기" : $"제단에 바치기 · {name} (처음은 없이)";
+            text += MeetHint(Meeting.Altar);
+            float width = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length);
+            if (Ui.WorldButton(Ui.FromScreen(screen), text, width)) UseAltar();
+        }
+
+        // Over a boss asleep among the things that wake it: how many are left standing ("알 2/3").
+        void DrawTriggerCount()
+        {
+            foreach (var boss in _client.Others())
+            {
+                if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant || boss.Boss?.Arena?.Wake != BossWake.Trigger) continue;
+                if (Vec2.Distance(boss.Position, _client.Position) > 24) continue;
+                var arena = boss.Boss.Arena;
+                int total = Math.Max(1, arena.Trigger > 0 ? arena.Trigger : 3);
+                var kind = arena.Kind == ArenaKind.Mine ? PropKind.Vein : arena.Kind == ArenaKind.Warcamp ? PropKind.Banner : PropKind.Egg;
+                int left = _client.Props().Count(p => p.Kind == kind && Vec2.Distance(p.Position, boss.Position) <= 20);
+                string what = kind == PropKind.Vein ? "광맥" : kind == PropKind.Banner ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : "알";
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2.4f, 0));
+                if (screen.z < 0) continue;
+                var point = Ui.FromScreen(screen);
+                string text = $"{what} 부수기 {total - left}/{total}";
+                GUI.Box(new Rect(point.x - 70, point.y - 12, 140, 24), text);
+            }
         }
 
         // ---- Dungeons (World.Dungeon.cs, 묶음 5a) ----
@@ -2067,6 +2115,8 @@ namespace Game.Client
                 DrawDoorButtons();
                 DrawPoiButton();
                 DrawDungeonButtons();
+                DrawAltarButton();
+                DrawTriggerCount();
                 DrawBedButton();
                 DrawRiftButton();
                 if (!(_storyScreen?.TalkOpen ?? false)) DrawStationButtons();

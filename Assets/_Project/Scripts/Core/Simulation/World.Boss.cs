@@ -72,7 +72,7 @@ namespace Game.Core
         bool SeenBefore(Boss boss)
         {
             if (_bossesMet.Contains(boss.Definition.Id)) return true;
-            var near = _players.Where(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= boss.ArenaRadius + ArenaMargin + NearArena).ToList();
+            var near = _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin + NearArena)).ToList();
             return near.Count > 0 && near.All(p => p.Records.TryGetValue((RecordKind.Boss, boss.Definition.Id), out int felled) && felled > 0);
         }
 
@@ -86,17 +86,20 @@ namespace Game.Core
         readonly List<Boss> _bosses = new List<Boss>();
         readonly List<Hazard> _hazards = new List<Hazard>();
         readonly List<Projectile> _projectiles = new List<Projectile>();
-        readonly List<(BossDefinition Definition, Vec2 Home, float ArenaRadius, int Ticks)> _bossRespawns =
-            new List<(BossDefinition Definition, Vec2 Home, float ArenaRadius, int Ticks)>();
+        readonly List<(BossDefinition Definition, ArenaShape Arena, int Ticks)> _bossRespawns =
+            new List<(BossDefinition Definition, ArenaShape Arena, int Ticks)>();
 
         public IReadOnlyList<Boss> Bosses => _bosses;
         public IReadOnlyList<Hazard> Hazards => _hazards;
         public IReadOnlyList<Projectile> Projectiles => _projectiles;
 
-        public Boss PlaceBoss(BossDefinition definition, Vec2 home, float arenaRadius)
+        public Boss PlaceBoss(BossDefinition definition, Vec2 home, float arenaRadius) => PlaceBoss(definition, ArenaShape.Round(home, arenaRadius));
+
+        public Boss PlaceBoss(BossDefinition definition, ArenaShape arena)
         {
-            var boss = new Boss(_nextId++, definition, home, arenaRadius);
+            var boss = new Boss(_nextId++, definition, arena);
             _bosses.Add(boss);
+            SetTriggers(boss);
             return boss;
         }
 
@@ -104,7 +107,7 @@ namespace Game.Core
 
         // Players near enough to the arena to be in the fight.
         List<Player> Fighters(Boss boss) =>
-            _players.Where(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= boss.ArenaRadius + ArenaMargin).ToList();
+            _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin)).ToList();
 
         // How far beyond the arena's edge a player still counts toward the boss's health when it wakes.
         public const float NearArena = 8;
@@ -114,7 +117,10 @@ namespace Game.Core
             var definition = boss.Definition;
             // Tougher for each player at hand (in the arena or about to come in), not for everyone in the world: a
             // friend at the base does not make the boss harder (2026-11-11, the research report's candidate 14).
-            int players = Math.Max(1, _players.Count(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= boss.ArenaRadius + ArenaMargin + NearArena));
+            var counted = _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin + NearArena)).ToList();
+            int players = Math.Max(1, counted.Count);
+            boss.CountedFor.Clear();
+            foreach (var p in counted) boss.CountedFor.Add(p.Id);
             boss.MaxHealth = definition.Health * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;
@@ -152,7 +158,7 @@ namespace Game.Core
                     continue;
                 }
                 _bossRespawns.RemoveAt(i);
-                PlaceBoss(respawn.Definition, respawn.Home, respawn.ArenaRadius);
+                PlaceBoss(respawn.Definition, respawn.Arena);
             }
 
             foreach (var boss in _bosses)
@@ -165,7 +171,7 @@ namespace Game.Core
         {
             if (boss.State == BossState.Dormant)
             {
-                if (!BossesHold && _players.Any(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= boss.ArenaRadius - 1)) Wake(boss);
+                Slumber(boss);
                 return;
             }
 
@@ -176,6 +182,8 @@ namespace Game.Core
                 return;
             }
             boss.EmptyTicks = 0;
+            CountNewcomers(boss, fighters);
+            KeepFunnel(boss);
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);
@@ -696,9 +704,7 @@ namespace Game.Core
         // Where a burrow or leap aimed at a spot can come down: on open ground inside the arena.
         Vec2 LandingFor(Boss boss, Vec2 spot)
         {
-            var fromHome = spot - boss.Home;
-            float limit = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius);
-            if (fromHome.Length > limit) spot = boss.Home + fromHome.Normalized * limit;
+            spot = KeepOnFloor(boss, spot, boss.Definition.Radius);
             return Collision.Resolve(Map, spot, boss.Definition.Radius);
         }
 
@@ -888,7 +894,7 @@ namespace Game.Core
             {
                 float turn = start + (i + 0.2f + 0.6f * _random.NextFloat()) * 2 * MathF.PI / spun;
                 float reach = floor * (0.3f + 0.45f * _random.NextFloat());
-                var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn) * reach, 0.3f);
+                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn), reach), 0.3f);
                 LayGround(boss, cause, PoolKind.Web, at, facing, attack.Radius, 0, seconds, 0);
             }
         }
@@ -905,7 +911,7 @@ namespace Game.Core
             for (int i = 0; i < count; i++)
             {
                 float turn = start + (i + 0.2f + 0.6f * roll.NextFloat()) * 2 * MathF.PI / Math.Max(1, count);
-                var at = Collision.Resolve(Map, boss.Home + Vec2.FromAngle(turn) * (floor * (0.3f + 0.45f * roll.NextFloat())), 0.3f);
+                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn), floor * (0.3f + 0.45f * roll.NextFloat())), 0.3f);
                 LayGround(boss, Cause(boss, drop), PoolKind.Web, at, boss.Facing, drop.Radius, 0, drop.Linger, 0);
             }
             return true;
@@ -1024,12 +1030,11 @@ namespace Game.Core
                     for (int tries = 0; tries < 4; tries++)
                     {
                         spot = at + Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread);
-                        if (Vec2.Distance(spot, boss.Home) <= limit) break;
+                        if (boss.Arena.Holds(spot, limit - boss.ArenaRadius)) break;
                     }
                     at = spot;
                 }
-                var fromHome = at - boss.Home;
-                if (fromHome.Length > limit) at = boss.Home + fromHome.Normalized * limit;
+                at = boss.Arena.Keep(at, boss.ArenaRadius - limit);
                 AddHazard(boss, cause, HazardShape.Circle, at, boss.Facing, attack.Radius, 0, attack.Damage, Tick + Ticks(attack.Telegraph));
             }
         }
@@ -1153,10 +1158,8 @@ namespace Game.Core
         void MoveBoss(Boss boss, Vec2 delta)
         {
             var position = Collision.Move(Map, boss.Position, boss.Definition.Radius, delta, monster: true);
-            var fromHome = position - boss.Home;
             // Once its edge has come (R2), it keeps to the floor that is left, so no one has to follow it into the edge.
-            float limit = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius);
-            if (fromHome.Length > limit) position = boss.Home + fromHome.Normalized * limit;
+            position = KeepOnFloor(boss, position, boss.Definition.Radius);
             if (boss.State != BossState.Charge) position = OutOfPillars(boss, position);
             if (delta.LengthSquared > 1e-8f) boss.Facing = delta.Normalized;
             boss.Position = position;
@@ -1234,6 +1237,8 @@ namespace Game.Core
             boss.PillarTaughtTick = -1;
             boss.EatVein = 0;
             boss.EdgeTick = -1;
+            boss.RoamStep = 0;
+            boss.CountedFor.Clear();
             CalmDown(boss);
             boss.Countered = false;
             boss.Cues = false;
@@ -1243,6 +1248,7 @@ namespace Game.Core
             boss.Throwers.Clear();
             boss.HeraldTicks = 0;
             boss.SeepTicks = 0;
+            SetTriggers(boss);
         }
 
         void RemoveDefeatedBosses()
@@ -1251,7 +1257,7 @@ namespace Game.Core
             {
                 ClearAttacksFrom(boss);
                 _bosses.Remove(boss);
-                _bossRespawns.Add((boss.Definition, boss.Home, boss.ArenaRadius, Ticks(_config.BossRespawnSeconds)));
+                _bossRespawns.Add((boss.Definition, boss.Arena, Ticks(_config.BossRespawnSeconds)));
             }
         }
 

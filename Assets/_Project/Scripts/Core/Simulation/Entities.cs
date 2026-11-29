@@ -736,6 +736,9 @@ namespace Game.Core
         // Source, a player, reached a new level of a life class (World.LifeAction, Docs/ClassW0.md W0d): Amount is the
         // class's sheet index × 16 + the level, at Position.
         LifeClassLevel,
+        // Source, a boss whose fight is under way, counted Target, a player who came in late, for its health (A3,
+        // World.CountNewcomers): their screen shows a short banner.
+        BossJoined,
     }
 
     public readonly struct SimEvent
@@ -808,13 +811,12 @@ namespace Game.Core
 
     public sealed class Boss
     {
-        internal Boss(int id, BossDefinition definition, Vec2 home, float arenaRadius)
+        internal Boss(int id, BossDefinition definition, ArenaShape arena)
         {
             Id = id;
             Definition = definition;
-            Home = home;
-            ArenaRadius = arenaRadius;
-            Position = home;
+            Arena = arena;
+            Position = arena.Middle;
             Health = definition.Health;
             MaxHealth = definition.Health;
         }
@@ -823,8 +825,14 @@ namespace Game.Core
 
         public int Id { get; }
         public BossDefinition Definition { get; }
-        public Vec2 Home { get; }
-        public float ArenaRadius { get; }
+        // The ground it fights on (A1, Docs/BossArenas.md 4절): Home is its middle, ArenaRadius how far it reaches.
+        public ArenaShape Arena { get; }
+        public Vec2 Home => Arena.Middle;
+        // A3 (Docs/BossArenas.md 3절, World.BossWake): the players its health was counted for (a newcomer adds to it,
+        // until its third phase), and where along its round a roaming boss is.
+        internal HashSet<int> CountedFor { get; } = new HashSet<int>();
+        public int RoamStep { get; internal set; }
+        public float ArenaRadius => Arena.Span;
         public Vec2 Position { get; internal set; }
         public Vec2 Facing { get; internal set; } = new Vec2(0, -1);
         public float Health { get; internal set; }
@@ -985,6 +993,8 @@ namespace Game.Core
         public bool Breakable => MaxHealth > 0;
         // The tick it crumbles at (a pillar an attack raised, PoolKind.Pillar); -1 while it stands for the phase.
         public long Until { get; internal set; }
+        // Stands while its boss sleeps; all broken, the boss wakes (A3, arenas.csv wake Trigger).
+        public bool Wakes { get; internal set; }
         // An interlude's (R4a: an egg to break, the banner that ends it), taken away when the interlude ends.
         public bool Interlude { get; internal set; }
         // A herald of the crown wraith's (finisher review B, World.Heralds): an image that stands until broken and throws

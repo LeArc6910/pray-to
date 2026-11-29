@@ -44,7 +44,9 @@ namespace Game.Client
                 {
                     _forces[hazard.Id] = parts = new List<SpriteRenderer>();
                     // A pull or push begins: sand (or water) rushing.
-                    if (hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push) Hear(Sound.SandDrag, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.7f);
+                    // The funnel's sand (A2) runs all the fight, laid again each second: no rush of its own.
+                    if ((hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push) && hazard.Cause != World.FunnelCause)
+                        Hear(Sound.SandDrag, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.7f);
                 }
                 (HazardShape Shape, float Cuts, float Size, bool Moving, Vec2 At) was = _forceKnown.TryGetValue(hazard.Id, out var known) ? known : (hazard.Shape, hazard.Width, hazard.Size, false, hazard.Position);
                 var mid = hazard.Position + hazard.Direction * (hazard.Size / 2);

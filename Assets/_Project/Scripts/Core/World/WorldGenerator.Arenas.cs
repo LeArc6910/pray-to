@@ -41,17 +41,39 @@ namespace Game.Core
                 kinds.Add(kind);
             }
             world.ArenaKinds = kinds;
+            var shapes = new List<ArenaShape>();
             for (int i = 0; i < kinds.Count; i++)
             {
-                if (kinds[i] == ArenaKind.Plain) continue;
-                new ArenaDresser(world.Map, TileMap.Cell(world.Arenas[i].X), TileMap.Cell(world.Arenas[i].Y), new GameRandom(seed, ArenaStream + (ulong)i)).Dress(kinds[i]);
+                var at = world.Arenas[i];
+                // The form the boss's row names, carved from the version that has them (A2).
+                var form = ArenaForm.Round;
+                if (arenas != null && world.Version >= ArenaShapeVersion)
+                {
+                    if (i < world.CaveArenas) form = arenas.CaveForm(i);
+                    else form = arenas.PlaceForm(world.PlaceArenas.FirstOrDefault(p => p.Value.X == at.X && p.Value.Y == at.Y).Key);
+                    if (!CarvedInField(form)) form = ArenaForm.Round;
+                }
+                if (kinds[i] == ArenaKind.Plain && form == ArenaForm.Round)
+                {
+                    shapes.Add(ArenaShape.Round(at, ArenaRadius));
+                    continue;
+                }
+                var dresser = new ArenaDresser(world.Map, TileMap.Cell(at.X), TileMap.Cell(at.Y), new GameRandom(seed, ArenaStream + (ulong)i));
+                dresser.Survey();
+                if (form != ArenaForm.Round) dresser.Carve(form, kinds[i]);
+                if (kinds[i] != ArenaKind.Plain) dresser.Dress(kinds[i]);
+                shapes.Add(dresser.Shape(form));
             }
+            world.ArenaShapes = shapes;
         }
 
         // Dresses one arena for tools and tests: a round room cleared in an empty map and dressed as the kind.
-        public static TileMap ArenaSample(ArenaKind kind, ulong seed, bool entry = true)
+        public static TileMap ArenaSample(ArenaKind kind, ulong seed, bool entry = true) => ArenaSample(kind, ArenaForm.Round, seed, out _, entry);
+
+        // The same, carved into a form first (A2): the map and the arena's ground.
+        public static TileMap ArenaSample(ArenaKind kind, ArenaForm form, ulong seed, out ArenaShape shape, bool entry = true)
         {
-            int size = 2 * ArenaRadius + 9;
+            int size = form == ArenaForm.Round ? 2 * ArenaRadius + 9 : 2 * FormReach + 9;
             var map = new TileMap(size, size);
             int c = size / 2;
             ClearDisc(map, c, c, ArenaRadius);
@@ -60,11 +82,15 @@ namespace Game.Core
                 for (int y = 1; y < c; y++)
                     for (int x = c - 1; x <= c + 1; x++)
                         map[x, y] = TileType.Floor;
-            new ArenaDresser(map, c, c, new GameRandom(seed, ArenaStream)).Dress(kind);
+            var dresser = new ArenaDresser(map, c, c, new GameRandom(seed, ArenaStream));
+            dresser.Survey();
+            if (form != ArenaForm.Round) dresser.Carve(form, kind);
+            if (kind != ArenaKind.Plain) dresser.Dress(kind);
+            shape = dresser.Shape(form);
             return map;
         }
 
-        sealed class ArenaDresser
+        sealed partial class ArenaDresser
         {
             readonly TileMap _map;
             readonly int _cx, _cy;
@@ -141,6 +167,8 @@ namespace Game.Core
             void Open(int dx, int dy)
             {
                 var (x, y) = At(dx, dy);
+                // A carved form keeps its own walls.
+                if (_ground != null) return;
                 if (Far(dx, dy) <= Reach && IsInside(_map, x, y) && _map[x, y] == TileType.Wall) _map[x, y] = TileType.Floor;
             }
 
@@ -148,7 +176,7 @@ namespace Game.Core
             void Lay(int dx, int dy, TileType type)
             {
                 var (x, y) = At(dx, dy);
-                if (Far(dx, dy) <= ArenaRadius * ArenaRadius && IsInside(_map, x, y) && _map[x, y] == TileType.Floor) _map[x, y] = type;
+                if (Far(dx, dy) <= ArenaRadius * ArenaRadius && IsInside(_map, x, y) && _map[x, y] == TileType.Floor && (_ground == null || _ground.Contains((x, y)))) _map[x, y] = type;
             }
 
             // Something solid in the rim: in place of rock, or on floor where it shuts nothing off.
@@ -158,6 +186,8 @@ namespace Game.Core
                 int far = Far(dx, dy);
                 if (far < RimFrom || far > Reach || !IsInside(_map, x, y)) return false;
                 if (!byEntry && NearEntry(x, y)) return false;
+                // In a carved form: on its floor, or on rock that shows from it.
+                if (_ground != null && !_ground.Contains((x, y)) && !(_map[x, y] == TileType.Wall && RingWays.Any(w => _ground.Contains((x + w.X, y + w.Y))))) return false;
                 if (_map[x, y] == TileType.Wall)
                 {
                     // Only rock that shows from the room: with floor beside it.
@@ -174,6 +204,7 @@ namespace Game.Core
                 var (x, y) = At(dx, dy);
                 int far = Far(dx, dy);
                 if (far < RimFrom || far > Reach || !IsInside(_map, x, y) || NearEntry(x, y)) return;
+                if (_ground != null && !_ground.Contains((x, y))) return;
                 if (_map[x, y] == TileType.Wall) _map[x, y] = type;
                 else if (_map[x, y] == TileType.Floor && (type == TileType.Lava || KeepsWay(x, y))) _map[x, y] = type;
             }
@@ -228,7 +259,7 @@ namespace Game.Core
                 foreach (var (x, y) in WorldGenerator.Line(x0, y0, x1, y1)) Lay(x, y, type);
             }
 
-            public void Dress(ArenaKind kind)
+            public void Survey()
             {
                 // The ways in: open tiles just outside the round room, as the world left them.
                 int sumX = 0, sumY = 0, round = 0;
@@ -252,7 +283,10 @@ namespace Game.Core
                 // The head is on the side away from them.
                 if (Math.Abs(sumY) >= Math.Abs(sumX)) _turn = sumY > 0 ? 2 : 0;
                 else _turn = sumX > 0 ? 1 : 3;
+            }
 
+            public void Dress(ArenaKind kind)
+            {
                 switch (kind)
                 {
                     case ArenaKind.Ruin:

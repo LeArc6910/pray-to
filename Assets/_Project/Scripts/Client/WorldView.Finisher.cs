@@ -368,7 +368,11 @@ namespace Game.Client
         {
             var arenas = _client.Arenas;
             for (int i = 0; i < arenas.Count; i++)
-                if (Vec2.Distance(boss, arenas[i]) <= _client.ArenaRadius + 2) return new Vector3(arenas[i].X, arenas[i].Y, 0);
+                if (_client.ShapeOf(i).Holds(boss, 2))
+                {
+                    var middle = _client.ShapeOf(i).Middle;
+                    return new Vector3(middle.X, middle.Y, 0);
+                }
             return new Vector3(boss.X, boss.Y, 0);
         }
 

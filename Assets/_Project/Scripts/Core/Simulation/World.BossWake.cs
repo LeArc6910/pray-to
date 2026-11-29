@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // ---- What wakes a boss (A3, Docs/BossArenas.md 3절, arenas.csv wake). The person (2026-11-29): bosses should not all
+    // wait in the middle of a round room. The host decides every wake; a client only asks at an altar (InventoryCommand.
+    // Offer). A blow still wakes any boss, as before.
+    //  - Near: anyone a tile inside its ground (the old way).
+    //  - Threshold: anyone two tiles over the edge of its ground (the statue that rises as one steps in).
+    //  - Ambush: anyone passing within AmbushReach of where it lies hidden; the arena looks like any other ground.
+    //  - Trigger: its things standing in the arena while it sleeps (eggs, banners, veins: arenas.csv trigger, how
+    //    many) all broken; who breaks the last wakes it.
+    //  - Summon: an offering at the altar in its middle: nothing the first time it is called in this world, then
+    //    arenas.csv offer (one of it from the bag); with no offer named, nothing ever.
+    //  - Roam: it walks a round of its ground while it sleeps and wakes when someone on its ground comes within RoamSight.
+    //  - Dawn: as Near, but only between DawnFrom and DawnTo by the game's clock (Docs/EndgameBosses.md N10).
+    // A newcomer to a fight under way (late, A3 공통) adds HealthPerPlayer to it as at a wake, its share of health kept,
+    // until its third phase. ----
+    public sealed partial class World
+    {
+        public const float AmbushReach = 3;
+        public const float RoamSight = 8;
+        // A roaming boss's pace asleep: a share of its own.
+        const float RoamPace = 0.4f;
+        // How far round its ground its round goes: a share of the ground's reach each way.
+        const float RoamOut = 0.6f;
+        const int RoamStops = 6;
+        public const int DawnFrom = 4 * 60, DawnTo = 7 * 60;
+        // How near its middle a player must stand to make an offering.
+        public const float AltarReach = 2.5f;
+
+        static BossWake WakeOf(Boss boss) => boss.Definition.Arena?.Wake ?? BossWake.Near;
+
+        // Every tick of a sleeping boss: whether its rule is met.
+        void Slumber(Boss boss)
+        {
+            if (BossesHold) return;
+            var wake = WakeOf(boss);
+            switch (wake)
+            {
+                case BossWake.Threshold:
+                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -2))) Wake(boss);
+                    break;
+                case BossWake.Ambush:
+                    if (_players.Any(p => !p.IsDead && Vec2.Distance(p.Position, boss.Home) <= AmbushReach + boss.Definition.Radius)) Wake(boss);
+                    break;
+                case BossWake.Trigger:
+                    if (TriggerCount(boss) > 0 && !PropsOf(boss, TriggerKind(boss)).Any(p => p.Wakes)) Wake(boss);
+                    break;
+                case BossWake.Summon:
+                    break;
+                case BossWake.Roam:
+                    Roam(boss);
+                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, 0) && Vec2.Distance(p.Position, boss.Position) <= RoamSight)) Wake(boss);
+                    break;
+                case BossWake.Dawn:
+                    int minute = Calendar.MinuteOfDay(Clock);
+                    if (minute >= DawnFrom && minute < DawnTo && _players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -1))) Wake(boss);
+                    break;
+                default:
+                    if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, -1))) Wake(boss);
+                    break;
+            }
+        }
+
+        // ---- Trigger: the things it sleeps among ----
+
+        static int TriggerCount(Boss boss) => WakeOf(boss) == BossWake.Trigger ? Math.Max(1, boss.Definition.Arena?.Trigger ?? 3) : 0;
+
+        // What its things are: by its arena's idea.
+        static PropKind TriggerKind(Boss boss) => boss.Definition.Arena?.Kind switch
+        {
+            ArenaKind.Mine => PropKind.Vein,
+            ArenaKind.Warcamp => PropKind.Banner,
+            _ => PropKind.Egg,
+        };
+
+        // As it is placed or set back to sleep: its things stand again, round its middle at half its ground's reach.
+        void SetTriggers(Boss boss)
+        {
+            int count = TriggerCount(boss);
+            if (count == 0) return;
+            var kind = TriggerKind(boss);
+            _props.RemoveAll(p => p.Owner == boss.Id && p.Wakes);
+            float radius = PropRadius(kind);
+            float turn = (boss.Id % 7) * 0.37f;
+            for (int i = 0; i < count; i++)
+            {
+                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / count), boss.ArenaRadius * 0.55f), radius);
+                if (!boss.Arena.Holds(at, -radius)) at = boss.Arena.Keep(at, radius + 0.5f);
+                var prop = new BossProp(_nextId++, boss.Id, kind, at, radius, Math.Max(1, boss.Definition.Health * TriggerShare)) { Wakes = true };
+                _props.Add(prop);
+            }
+        }
+
+        // What each takes to break: a little of its boss's health (a few blows).
+        public const float TriggerShare = 0.02f;
+
+        // How many of its things are left standing, for the screen's "1/3".
+        public int TriggersLeft(Boss boss) => _props.Count(p => p.Owner == boss.Id && p.Wakes);
+
+        // ---- Summon: the altar ----
+
+        // An offering at the boss's altar (the [바치기] button, InventoryCommand.Offer): false with no altar near, or no
+        // offering in the bag when one is asked.
+        public bool Offer(int playerId, int bossId)
+        {
+            var player = FindPlayer(playerId);
+            var boss = _bosses.FirstOrDefault(b => b.Id == bossId && !b.IsDead);
+            if (player == null || player.IsDead || boss == null || boss.State != BossState.Dormant || WakeOf(boss) != BossWake.Summon) return false;
+            if (Vec2.Distance(player.Position, boss.Home) > AltarReach + boss.Definition.Radius) return false;
+            string offer = boss.Definition.Arena?.Offer ?? "";
+            // The first calling in this world asks nothing: it teaches the way (Docs/BossArenas.md 7절 3).
+            if (_bossesMet.Contains(boss.Definition.Id) && offer.Length > 0)
+            {
+                var material = Loot?.FindMaterial(offer);
+                if (material == null || !player.Inventory.TakeMaterial(material)) return false;
+                player.InventoryVersion++;
+            }
+            Wake(boss);
+            return true;
+        }
+
+        // ---- Roam ----
+
+        // A step along its round: stop to stop round its ground, back to its middle's side when it has none.
+        void Roam(Boss boss)
+        {
+            var target = RoamStop(boss, boss.RoamStep);
+            var way = target - boss.Position;
+            float step = boss.Definition.Speed * RoamPace * TickSeconds;
+            if (way.Length <= step + 0.05f)
+            {
+                boss.RoamStep = (boss.RoamStep + 1) % RoamStops;
+                return;
+            }
+            var before = boss.Position;
+            MoveBoss(boss, way.Normalized * step);
+            // Stuck on something: on to the next stop.
+            if (Vec2.Distance(before, boss.Position) < step * 0.2f) boss.RoamStep = (boss.RoamStep + 1) % RoamStops;
+        }
+
+        Vec2 RoamStop(Boss boss, int step) =>
+            KeepOnFloor(boss, boss.Arena.Out(Vec2.FromAngle(step * 2 * MathF.PI / RoamStops), boss.ArenaRadius * RoamOut), boss.Definition.Radius);
+
+        // ---- A newcomer to the fight ----
+
+        void CountNewcomers(Boss boss, List<Player> fighters)
+        {
+            if (boss.Phase >= 3 || boss.State == BossState.Dormant) return;
+            foreach (var player in fighters)
+            {
+                if (!boss.CountedFor.Add(player.Id)) continue;
+                // One more for the health: the same share of it left.
+                float share = boss.MaxHealth > 0 ? boss.Health / boss.MaxHealth : 1;
+                int players = boss.CountedFor.Count;
+                boss.MaxHealth = boss.Definition.Health * (1 + boss.Definition.HealthPerPlayer / 100f * (players - 1));
+                boss.Health = boss.MaxHealth * share;
+                _events.Add(new SimEvent(SimEventType.BossJoined, boss.Id, player.Id));
+            }
+        }
+    }
+}
