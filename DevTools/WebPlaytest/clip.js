@@ -3,8 +3,10 @@
 // the game time it covered, so the GIF plays at the game's own speed. A phone still in the middle of the wind-up too.
 //   node DevTools/WebPlaytest/clip.js [--boss lava_titan] [--attack fire_rain] [--seconds 4.4] [--scale 0.125]
 //     [--width 640] [--fps 15] [--name titan] [--out DIR] [--url URL] [--wait [SHA]] [--still] [--phase 2]
-//   --phase 2: the boss is hurt into its second phase first (F3: a second phase finisher with that phase's boosts).
 //   node DevTools/WebPlaytest/clip.js --side LEFT.gif RIGHT.gif OUT.gif   (two side by side, "원래" | "시안" over them)
+//   --phase 2|3: the boss is hurt into that phase first (66|33 thresholds) and its roar and interlude let pass.
+//   --list boss:attack:phase:seconds,...  one GIF each, named <boss>-p<phase>-<attack> (Docs/Screenshots/finisher-gif).
+//   --colors N, --dither none: the GIF's palette (128, bayer), smaller files with fewer colours and no dither.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -18,15 +20,17 @@ const option = (name, fallback) => {
   return i >= 0 && i + 1 < args.length && !args[i + 1].startsWith('--') ? args[i + 1] : fallback;
 };
 const url = option('--url', 'https://learc6910.github.io/pray-to/').replace(/\/?$/, '/');
-const boss = option('--boss', 'lava_titan');
-const attack = option('--attack', 'fire_rain');
-const seconds = Number(option('--seconds', '4.4'));
+let boss = option('--boss', 'lava_titan');
+let attack = option('--attack', 'fire_rain');
+let seconds = Number(option('--seconds', '4.4'));
+let phase = Number(option('--phase', '1'));
+const colors = Number(option('--colors', '128'));
+const dither = option('--dither', 'bayer:bayer_scale=4');
 const scale = Number(option('--scale', '0.125'));
 const width = Number(option('--width', '640'));
 const fps = Number(option('--fps', '15'));
-const name = option('--name', 'titan');
+let name = option('--name', 'titan');
 const out = path.resolve(option('--out', 'clip-out'));
-const phase = Number(option('--phase', '1'));
 
 const ffmpeg = list => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...list], { stdio: 'inherit' });
 
@@ -41,7 +45,7 @@ function makeGif(frames, file) {
   lines.push(`file '${frames[frames.length - 1].file}'`);
   fs.writeFileSync(list, lines.join('\n') + '\n');
   ffmpeg(['-f', 'concat', '-safe', '0', '-i', list, '-vf',
-    `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`,
+    `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${colors}:stats_mode=diff[p];[b][p]paletteuse=dither=${dither}:diff_mode=rectangle`,
     '-loop', '0', file]);
 }
 
@@ -63,14 +67,22 @@ async function into(game) {
   await game.send(`heal; goto boss ${boss}`);
   await game.until(t => (t.entrance || '') !== '' || (t.banner || '') !== '', 8000, game.texts);
   await game.wait(4500);
-  await game.send('heal; clear');
+  await game.send('heal 100000; clear');
   await game.wait(1200);
-  if (phase === 2) {
-    await game.send(`heal; boss ${boss} hurt 0.36`);
-    await game.until(t => t.bossPhase === 2, 4000);
-    await game.wait(3000);
-    await game.send('heal; clear');
-    await game.wait(600);
+  if (phase > 1) {
+    // 66|33: hurt to 60 % or 30 % of its health, then wait out the roar, the blast and any interlude.
+    await game.send(`heal 100000; boss ${boss} hurt ${phase === 2 ? 0.4 : 0.7}`);
+    await game.wait(1500);
+    for (let i = 0; i < 40; i++) {
+      const s = await game.state();
+      if (!['Roar', 'Interlude', 'Spent', 'Stun'].includes(s.bossState)) break;
+      await game.send('heal 100000');
+      await game.wait(1000);
+    }
+    await game.send('heal 100000; clear');
+    await game.wait(1500);
+    const s = await game.state();
+    console.log(`${boss}: phase ${s.bossPhase}, ${s.bossState}`);
   }
 }
 
@@ -82,6 +94,22 @@ async function main() {
     const sha = option('--wait', null) || execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
     await waitForCommit(url, sha);
   }
+  const list = option('--list', null);
+  if (!list) return clip();
+  for (const job of list.split(',')) {
+    [boss, attack] = job.split(':');
+    phase = Number(job.split(':')[2] || 3);
+    seconds = Number(job.split(':')[3] || 5);
+    name = `${boss}-p${phase}-${attack}`;
+    try {
+      await clip();
+    } catch (e) {
+      console.log(`failed ${name}: ${e.message}`);
+    }
+  }
+}
+
+async function clip() {
   const run = createRun(out);
   const browser = await chromium.launch({ args: LaunchArgs });
   try {
@@ -90,6 +118,12 @@ async function main() {
     const frames = [];
     const dir = path.join(out, `${name}-frames`);
     fs.mkdirSync(dir, { recursive: true });
+    // Between the boss's own attacks, so the one forced is not laid over another already on the ground.
+    for (let i = 0; i < 100; i++) {
+      if ((await game.state()).bossState === 'Approach') break;
+      await game.send('heal 100000');
+      await game.wait(150);
+    }
     // The first frame at full speed, then the clock slowed: game time is real time at that share from there.
     const first = path.join(dir, '0000.jpg');
     await game.page.screenshot({ path: first, type: 'jpeg', quality: 85 });
@@ -99,20 +133,21 @@ async function main() {
     const now = () => 1 / fps + (Date.now() - start) / 1000 * scale;
     let used = false;
     while (now() < seconds) {
-      if (!used && now() > 0.25) {
-        await game.send(`heal; boss ${boss} use ${attack}`);
+      if (!used && now() > 0.1) {
+        await game.send(`heal 100000; boss ${boss} use ${attack}`);
         used = true;
       }
       const at = now();
       const file = path.join(dir, `${String(frames.length).padStart(4, '0')}.jpg`);
       await game.page.screenshot({ path: file, type: 'jpeg', quality: 85 });
       frames.push({ file, at });
-      if (frames.length % 20 === 0) await game.send('heal');
+      await game.send('heal 100000');
     }
     await game.send('timescale 1');
     const s = await game.state();
-    console.log(`frames ${frames.length}, released ${s.finisherReleases}`);
+    console.log(`${name}: frames ${frames.length}, released ${s.finisherReleases}, phase ${s.bossPhase}`);
     makeGif(frames, path.join(out, `${name}.gif`));
+    fs.rmSync(dir, { recursive: true, force: true });
     await game.context.close();
     if (args.includes('--still')) {
       const phone = await open(browser, run, Profiles.phone, url);

@@ -134,6 +134,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 보스 필살기 하나를 실제 속도 GIF로(시계를 1/8로 느리게 찍고 프레임 간격을 게임 시간에 맞춤, PC 가로 640). --still이면 휴대폰 세로 정지 사진도
 node DevTools/WebPlaytest/clip.js --boss lava_titan --attack fire_rain --name after --out /tmp/clip --still [--wait <커밋>]
+# 여러 필살기를 한꺼번에(보스:공격:페이즈:초, 이름은 <boss>-p<페이즈>-<attack>.gif). 페이즈 2·3은 체력을 깎아 맞추고 울부짖음·막간을 넘긴 뒤 찍는다
+node DevTools/WebPlaytest/clip.js --list lava_titan:fire_rain:3:5,black_knight:leap:2:5.5 --width 800 --fps 12 --colors 96 --dither none --out Docs/Screenshots/finisher-gif
 # 두 GIF를 나란히("원래" | "시안" 글자)
 node DevTools/WebPlaytest/clip.js --side before.gif after.gif compare.gif
 
