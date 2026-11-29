@@ -127,6 +127,10 @@ namespace Game.Client
             if (gathering && (FinisherStage == FinisherBeat.Release || FinisherStage == FinisherBeat.After)
                 && _finisherAttack == active.Value.BossAttack && _finisherBody == active.Value.Id && Time.time - _finisherReleased < SameWindUp)
                 gathering = false;
+            // A remembered charge's later runs (boost recall, finisher review B) are its blows, not another gathering.
+            if (gathering && (FinisherStage == FinisherBeat.Release || FinisherStage == FinisherBeat.After)
+                && _finisherAttack == active.Value.BossAttack && _finisherBody == active.Value.Id && active.Value.BossAttack.Recall)
+                gathering = false;
             if (gathering)
             {
                 var view = active.Value;
@@ -210,6 +214,9 @@ namespace Game.Client
         // A blow of a finisher landing: the first sets it off.
         void FinisherLanded(HazardState hazard)
         {
+            // A procession's lances land one by one while it still winds up (boost heralds, finisher review B): the
+            // frame holds through them and goes off as the wind-up ends.
+            if (ActiveBoss is EntityView throwing && throwing.BossState == BossState.Telegraph && throwing.BossAttack?.Heralds > 0) return;
             if (FinisherStage == FinisherBeat.Gather) GoOff(new Vector3(hazard.Position.X, hazard.Position.Y, 0), true, Mathf.Atan2(hazard.Direction.Y, hazard.Direction.X) * Mathf.Rad2Deg);
         }
 
