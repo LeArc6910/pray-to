@@ -1784,7 +1784,8 @@ async function ground(browser) {
     if (pc) {
       await game.shot('ground-edge-full', '가장자리 용암이 다 찬 뒤');
       await game.send('heal; boss lava_titan use fire_rain');
-      await game.wait(900);
+      // Still winding up (its phase 3 wind-up is short): the green on each rock shows.
+      await game.wait(450);
       s = await game.state();
       check(s.rock >= 1 || s.edgeShown, `화산 폭발: 안전한 바위가 있다 (바위 ${s.rock})`);
       check(s.shadesShown >= 4, `화산 폭발: 섬 넷과 식은 바위마다 초록 안전 표시 (${s.shadesShown})`);

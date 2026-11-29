@@ -142,6 +142,15 @@ namespace Game.Client
             {
                 // Wound up: waiting for its first blow to land (FinisherLanded), but not for ever.
                 if (_finisherWound < 0) _finisherWound = Time.time;
+                // A warning of it gone from the floor since it wound up has landed, even where no landing was told
+                // (2026-11-29: the samurai's thousand flashes on the PC check never set it off).
+                foreach (var pair in _landed)
+                {
+                    var state = pair.Value.State;
+                    if (pair.Value.Time < _finisherWound - 0.2f || !state.Harmful || state.Warning == AttackWarning.Safe || AttackOf(state) != _finisherAttack) continue;
+                    GoOff(new Vector3(state.Position.X, state.Position.Y, 0), true, Mathf.Atan2(state.Direction.Y, state.Direction.X) * Mathf.Rad2Deg);
+                    break;
+                }
                 // None landed (a counter stance not struck, the boss broken off): the after, with nothing set off.
                 if (Time.time - _finisherWound > LandingWait)
                 {
