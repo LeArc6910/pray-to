@@ -202,10 +202,25 @@ namespace Game.Core
                     }
                     if (Vec2.Distance(target.Position, boss.Position) <= boss.Attack.Range || --boss.StateTicks <= 0)
                     {
-                        StartTelegraph(boss, target, fighters);
+                        // A finisher is named first and laid a moment after (Announce).
+                        if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
+                        else StartTelegraph(boss, target, fighters);
                         break;
                     }
                     MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * TickSeconds));
+                    break;
+
+                case BossState.Announce:
+                    // It stands gathering itself, turned to its target, then lays the finisher (on another if that one left).
+                    var named = FindPlayer(boss.TargetId);
+                    if (named == null || named.IsDead || !fighters.Contains(named))
+                    {
+                        named = PickTarget(boss, boss.Attack.Target, fighters);
+                        boss.TargetId = named.Id;
+                    }
+                    var toward = named.Position - boss.Position;
+                    if (toward.LengthSquared > 1e-6f) boss.Facing = toward.Normalized;
+                    if (--boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
                     break;
 
                 case BossState.Telegraph:
@@ -302,8 +317,9 @@ namespace Game.Core
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
             var choices = boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein)).ToList();
-            // A finisher not long ago: not another yet (BossDefinition.FinisherRest), unless nothing else is left. A new
+            // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
             // phase's opening blow is chosen among the rest.
+            Over(boss);
             choices = Rested(boss, choices);
             if (boss.OpensPhase)
             {
@@ -312,7 +328,6 @@ namespace Game.Core
                 if (fresh.Count > 0) choices = fresh;
             }
             boss.Attack = _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
-            Finishing(boss, boss.Attack);
             boss.VolleysLeft = 0;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
@@ -322,18 +337,66 @@ namespace Game.Core
             boss.StateTicks = Ticks(ApproachSeconds);
         }
 
-        // The attacks it may choose now: no finisher while it rests from the last (unless only finishers are left).
+        // ---- Finishers (2026-11-29, Docs/BossFinishers.md 결정). Each waits FinisherCooldown from its own cast before it
+        // comes again, any waits FinisherGap after the last one was over, and one with an after (boss_attacks.csv) only
+        // comes once that one has been cast since it last came and what that one leaves (pillars, crystals, webs) still
+        // stands. Named, it stands still AnnounceSeconds with its name up before its telegraph is laid. ----
+        public const float FinisherCooldown = 12;
+        public const float FinisherGap = 5;
+        public const float AnnounceSeconds = 1;
+
+        // The attacks it may choose now: no finisher that is not ready (unless only finishers are left).
         List<BossAttack> Rested(Boss boss, List<BossAttack> choices)
         {
-            if (Tick >= boss.FinisherReady) return choices;
-            var calm = choices.Where(a => a.Warning != AttackWarning.Strong).ToList();
+            var calm = choices.Where(a => a.Warning != AttackWarning.Strong || FinisherReady(boss, a)).ToList();
             return calm.Count > 0 ? calm : choices;
         }
 
-        // A finisher chosen: the next waits its rest.
+        // Whether a finisher may be chosen now.
+        internal bool FinisherReady(Boss boss, BossAttack attack)
+        {
+            attack = attack.Base;
+            if (boss.FinisherOn != null || Tick < boss.FinisherFree) return false;
+            bool cast = boss.FinisherCast.TryGetValue(attack, out long last);
+            if (cast && Tick < last + Ticks(FinisherCooldown)) return false;
+            if (attack.After == null) return true;
+            if (!boss.FinisherCast.TryGetValue(attack.After, out long before) || cast && before <= last) return false;
+            return Prepared(boss, attack.After);
+        }
+
+        // Whether what an attack leaves for a later finisher still stands: its pillars, its crystals, webs on the floor.
+        bool Prepared(Boss boss, BossAttack before)
+        {
+            if (before.Pool == PoolKind.Pillar) return PropsOf(boss, PropKind.Pillar).Any();
+            if (before.Cage) return PropsOf(boss, PropKind.Crystal).Any();
+            if (before.Pool == PoolKind.Web) return _hazards.Any(h => h.Shape == HazardShape.Web && h.Source == boss.Id);
+            return true;
+        }
+
+        // A finisher cast: its cooldown runs from now, and none other comes until it is over.
         void Finishing(Boss boss, BossAttack attack)
         {
-            if (attack.Warning == AttackWarning.Strong) boss.FinisherReady = Tick + Ticks(boss.Definition.FinisherRest);
+            if (attack.Warning != AttackWarning.Strong) return;
+            boss.FinisherCast[attack.Base] = Tick;
+            boss.FinisherOn = attack.Base;
+        }
+
+        // Choosing again: a finisher cast is over now, and the gap runs from here.
+        void Over(Boss boss)
+        {
+            if (boss.FinisherOn == null) return;
+            boss.FinisherOn = null;
+            boss.FinisherFree = Tick + Ticks(FinisherGap);
+        }
+
+        // A finisher's name goes up and it gathers itself before its telegraph (BossState.Announce).
+        void Announce(Boss boss, Player target)
+        {
+            Finishing(boss, boss.Attack);
+            var aim = target.Position - boss.Position;
+            if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
+            boss.State = BossState.Announce;
+            boss.StateTicks = Ticks(AnnounceSeconds);
         }
 
         // For the playtests: bosses stay asleep whoever walks in, so an arena can be looked at; a boss is put back to
@@ -355,21 +418,25 @@ namespace Game.Core
             return boss.State == BossState.Enter;
         }
 
-        // For the playtests: the awake boss lays down that attack's telegraph at once, on the target its rule picks.
-        internal bool ForceAttack(Boss boss, string attackId)
+        // For the playtests: the awake boss lays down that attack's telegraph at once, on the target its rule picks; or,
+        // with announce, a finisher is named first as it would be when chosen (BossState.Announce).
+        internal bool ForceAttack(Boss boss, string attackId, bool announce = false)
         {
             var attack = boss.Definition.Attacks.FirstOrDefault(a => a.Id == attackId);
             var fighters = Fighters(boss);
             if (attack == null || fighters.Count == 0 || boss.State == BossState.Dormant || boss.IsDead) return false;
             boss.Attack = attack.ForPhase(boss.Phase);
-            // A finisher used so rests as one chosen would (F3: the playtest's second phase finishers came again at once).
+            // A finisher used so rests as one chosen would (F3: the playtest's second phase finishers came again at once);
+            // it is laid at once, without its announce, for the playtests' pictures.
+            Over(boss);
             Finishing(boss, attack);
             boss.VolleysLeft = 0;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;
             var target = PickTarget(boss, attack.Target, fighters);
             boss.TargetId = target.Id;
-            StartTelegraph(boss, target, fighters);
+            if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
+            else StartTelegraph(boss, target, fighters);
             return true;
         }
 
@@ -449,7 +516,8 @@ namespace Game.Core
             if (attack.Pull != 0) LayDrag(boss, attack, laid, resolve, cause);
             // Its follow-up (follow column) is marked now too and lands a moment after: one roll does not clear both.
             // Only in the follow-up's own phases (2026-11-28: the rings come from phase 2, so phase 1 lays one pattern).
-            bool follows = attack.FollowUp != null && !again && !repeat && attack.FollowUp.InPhase(boss.Phase);
+            // A finisher's follow-up comes with each of its blows (2026-11-29: the silk mother's net after every drop).
+            bool follows = attack.FollowUp != null && !again && (!repeat || attack.Warning == AttackWarning.Strong) && attack.FollowUp.InPhase(boss.Phase);
             if (follows)
             {
                 var follow = attack.FollowUp.ForPhase(boss.Phase);
@@ -462,11 +530,11 @@ namespace Game.Core
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
             if (attack.LaysAreas && !follows && !again && !repeat && _random.NextFloat() < DoubleChance(boss.Phase))
             {
-                var others = Rested(boss, boss.Definition.Attacks.Where(a => a != attack.Base && a.InPhase(boss.Phase) && a.Weight > 0 && a.LaysAreas).ToList());
+                // Never a finisher: a finisher is named first (Announce), so it is only ever the attack chosen.
+                var others = boss.Definition.Attacks.Where(a => a != attack.Base && a.InPhase(boss.Phase) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong).ToList();
                 if (others.Count > 0)
                 {
                     var second = _random.PickWeighted(others, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
-                    Finishing(boss, second);
                     laid = _hazards.Count;
                     var victim = fighters.Count > 1 ? fighters.Where(p => p != target).ElementAt(_random.Next(fighters.Count - 1)) : target;
                     var toward = victim.Position - boss.Position;
@@ -975,7 +1043,9 @@ namespace Game.Core
             boss.State = BossState.Dormant;
             boss.EmptyTicks = 0;
             boss.OpensPhase = false;
-            boss.FinisherReady = 0;
+            boss.FinisherCast.Clear();
+            boss.FinisherOn = null;
+            boss.FinisherFree = 0;
             boss.TaughtTick = -1;
             boss.PillarTaughtTick = -1;
             boss.EatVein = 0;
@@ -1010,6 +1080,9 @@ namespace Game.Core
             _hazards.Add(hazard);
             return hazard;
         }
+
+        // For the tests: the cause its hazards carry for that attack of the boss.
+        internal static int CauseOf(Boss boss, string attackId) => Cause(boss, boss.Definition.Attacks.Single(a => a.Id == attackId));
 
         static int Cause(Boss boss, BossAttack attack)
         {

@@ -1023,7 +1023,8 @@ async function veineater(browser) {
     ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 떨어진다, 경고)', 1.5, true],
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, false],
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
-    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다, 경고)', 1.8, true],
+    // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
+    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, false],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
@@ -1622,6 +1623,34 @@ async function titan(browser) {
   await game.context.close();
 }
 
+// ---------------------------------------------------------------- 필살기 이름 뒤 1초 (2026-11-29, Docs/BossFinishers.md 결정)
+// Chosen as in a fight (use … named), a finisher's name card comes up while the boss stands still and nothing is on the
+// floor yet, and its telegraph is laid a second later. At an eighth of the clock, so a second is eight.
+async function finisherNamed(browser) {
+  note('\n## 필살기 이름 뒤 1초 (PC)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  await game.wait(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('heal; goto boss lava_titan');
+  await game.until(t => (t.entrance || '') !== '' || (t.banner || '') !== '', 8000, game.texts);
+  await game.wait(4500);
+  await game.send('heal; clear');
+  await game.wait(1200);
+  await game.send('heal; timescale 0.125; boss lava_titan use fire_rain named');
+  let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 3000)) || await game.state();
+  const named = Date.now();
+  await game.shot('finisher-named', '화산 폭발: 이름 카드, 아직 바닥 표시 없음(시계 1/8)');
+  check(s.bossState === 'Announce' && s.finisher === '화산 폭발', `이름 카드가 먼저 뜬다, 보스는 이름 단계 (${s.bossState}, ${s.finisher})`);
+  check(!((s.marksShown || 0) > 0), `이름이 뜬 동안 바닥 표시 없음 (표시 ${s.marksShown || 0})`);
+  s = await game.until(t => t.bossState === 'Telegraph' && (t.marksShown || 0) > 0, 15000);
+  const seconds = (Date.now() - named) / 1000 / 8;
+  await game.shot('finisher-named-laid', '화산 폭발: 1초 뒤 예고가 깔림');
+  check(!!s && seconds > 0.6 && seconds < 1.6, `약 1초 뒤 예고가 깔린다 (게임 시간 ${seconds.toFixed(2)}초, 표시 ${s ? s.marksShown : 0})`);
+  await game.send('timescale 1');
+  await game.context.close();
+}
+
 // ---------------------------------------------------------------- 필살기 연출 틀 (2026-11-29, F1, Docs/BossFinishers.md 3)
 // Every finisher (warn strong) in one frame: its name large in the middle of the screen on a brush stroke in the
 // boss's colour, then small under the bar; the room steeped in that colour; the view drawn back to the whole arena;
@@ -1644,12 +1673,10 @@ async function finishers(browser) {
     ['mad_general', 'meteors', '불화살 일제 사격', false, false],
     ['black_knight', 'judgement', '심판의 일격', false, false],
     ['tide_serpent', 'tsunami', '해일', false, false],
-    ['silk_mother', 'eight_legs', '여덟 다리 내려찍기', false, false],
     ['silk_mother', 'web_burst', '그물 폭발', false, false],
     ['silk_mother', 'thread_drop', '실 타고 내려찍기', true, false],
     ['silk_mother', 'silk_net', '떨리는 그물', true, false],
     ['vein_eater', 'cave_in', '갱도 붕괴', false, false],
-    ['vein_eater', 'quake', '대지 분쇄', false, false],
     ['vein_eater', 'burrow', '땅속 습격', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
     // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, used in phase 2 (their boosts are
@@ -1679,6 +1706,7 @@ async function finishers(browser) {
   // 사람 결정 "기둥 뒤에 숨는 패턴에만", "화산 폭발은 다시 넣고"; elsewhere it made the game look too easy).
   const safe = { core_burst: '기둥 그늘', fire_rain: '식은 바위' };
   if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
+  await finisherNamed(browser);
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
     const where = pc ? 'PC' : '휴대폰 세로';
@@ -2370,7 +2398,8 @@ async function spider(browser) {
     ['venom_pool', '독 웅덩이(독액을 토해 던짐, 웅덩이가 남는다)', 1.1, true, false, 2],
     ['thread_drop', '실 타고 내려찍기(실을 타고 사라졌다 내려옴, 경고, 거미줄이 남는다)', 1.8, true, true, 1],
     ['brood', '알주머니 터뜨리기(새끼 거미 넷)', 1.0, false, false, 0],
-    ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦, 경고)', 2.0, true, true, 0],
+    // A plain heavy blow since 2026-11-29 (사람 결정: 아라네 필살기는 페이즈당 하나).
+    ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦)', 1.5, true, false, 0],
     // Its own webs plucked: they are laid first (below) and left on the floor for it.
     ['web_burst', '그물 폭발(몸을 낮추고 앞다리로 실을 두 번 당겼다 놓음, 경고, 깔린 거미줄이 함께 터져 사라진다)', 1.6, true, true, 0],
   ];

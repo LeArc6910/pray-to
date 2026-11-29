@@ -82,7 +82,7 @@ namespace Game.Client
         // After a boss is placed this frame: the warning sign and, for the vein eater, its dust and mounds.
         void BossExtras(Body body, EntityView view)
         {
-            bool strong = view.BossState == BossState.Telegraph && view.BossAttack != null && view.BossAttack.Warning == AttackWarning.Strong;
+            bool strong = (view.BossState == BossState.Announce || view.BossState == BossState.Telegraph) && view.BossAttack != null && view.BossAttack.Warning == AttackWarning.Strong;
             ShowWarningSign(body, strong);
             ShowBadge(body, view);
             RunLater();

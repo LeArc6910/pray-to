@@ -3407,7 +3407,7 @@ namespace Game.Client
                 var (view, turned) = BossSectors[SectorOf(facing)];
                 var bossPose = dead ? BossPose.Idle
                     : body.StrikeTime > 0 ? BossPose.Strike
-                    : body.BossState == BossState.Telegraph ? BossPose.Windup
+                    : body.BossState == BossState.Telegraph || body.BossState == BossState.Announce ? BossPose.Windup
                     : body.BossState == BossState.Charge ? BossPose.Charge
                     : body.BossState == BossState.Roar ? BossPose.Roar
                     : BossPose.Idle;

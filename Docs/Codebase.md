@@ -43,7 +43,7 @@
 
 보스 고유 이펙트(2026-11-27, `Docs/EffectsRework.md` 11절, E6): 그림은 `Client/Art/BossFx.cs`(`BossEffects.Stamps`, 종류 `BossFx`, 인자 `BossContext`), 화면은 `WorldView.BossFx.cs`(`AddBossFx`·`DrawBossFx`·`BossWarnExtras`·`Chips`·`BlowOf`). 보스별 `*Landed`는 공용 착지 `BlastLanded(hazard, 원소, …)`를 깔고 그 위에 제 이펙트를 놓는다. 고유 코드가 없는 보스는 `ElementLanded`(`WorldView.Hazards.cs`). 미리보기 `DevTools/ArtPreview/BossFxPreview.cs`
 
-보스 필살기 연출 틀(2026-11-29, `Docs/BossFinishers.md` 3·7절, F1): `Client/WorldView.Finisher.cs`(단계 `FinisherBeat`, 보스 색 `FinisherColor`, 카메라 `ViewScale`·`FinisherFocus`, 음악 `MusicLowered` → `Music.Lowered`, 착지 `FinisherLanded`), 이름 카드는 `GameRoot.DrawFinisherName`, 띠 그림 `Art/FinisherArt.cs`, 소리 `Sound.FinisherGather`·`FinisherRelease`. 착지 흔적·한도는 `BlastLanded`의 `finisher`
+보스 필살기 규칙(2026-11-29, `Docs/BossFinishers.md` 결정): 고르기는 `World.Boss.cs`의 `Rested`·`FinisherReady`(12초 `FinisherCooldown`, 5초 `FinisherGap`, 시트 `after` → `BossAttack.After`), 이름 단계는 `BossState.Announce`(1초 `AnnounceSeconds`, 화면은 이 상태로 카드·모으기를 시작). 보스 필살기 연출 틀(2026-11-29, `Docs/BossFinishers.md` 3·7절, F1): `Client/WorldView.Finisher.cs`(단계 `FinisherBeat`, 보스 색 `FinisherColor`, 카메라 `ViewScale`·`FinisherFocus`, 음악 `MusicLowered` → `Music.Lowered`, 착지 `FinisherLanded`), 이름 카드는 `GameRoot.DrawFinisherName`, 띠 그림 `Art/FinisherArt.cs`, 소리 `Sound.FinisherGather`·`FinisherRelease`. 착지 흔적·한도는 `BlastLanded`의 `finisher`
 
 타격 이펙트와 피해 숫자(2026-11-27, `Docs/EffectsRework.md` 12절, E7): 그림은 `Client/Art/HitFx.cs`(`HitElement` 열 가지, `HitFx.Stamps`), 화면은 `WorldView.HitFx.cs`(`AddHitFx`·`UpdateHitFx`·`HitLookOf`, 숫자의 `AddNumber`·`NumberLabel`). 타격 사건(`SimEventType.Hit`)이 여기로 온다. 미리보기 `DevTools/ArtPreview/HitFxPreview.cs`
 

@@ -973,6 +973,36 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void ClientsSeeAFinisherNamedASecondBeforeItsTelegraph()
+        {
+            // 2026-11-29 (Docs/BossFinishers.md 결정): the host's boss stands named (BossState.Announce) for a second,
+            // and the client's name card and gathering go by that state, so every screen shows it at the host's time.
+            var session = new Session(bosses: Bosses.Shipped);
+            var alice = session.Join(1, "앨리스");
+            var world = session.Host.World;
+            var boss = world.Bosses.First(b => b.Definition.Id == "cave_warden");
+            Walk(world, world.FindPlayer(alice.PlayerId), boss.Home + new Vec2(0, -4));
+            for (int i = 0; i < World.TicksPerSecond && boss.State == BossState.Dormant; i++) session.Tick();
+            boss.Phase = 2;
+            Assert.IsTrue(world.ForceAttack(boss, "rockfall", announce: true));
+            session.Tick();
+            var seen = alice.Others().Single(e => e.Kind == EntityKind.Boss);
+            Assert.AreEqual(BossState.Announce, seen.BossState);
+            Assert.AreEqual("rockfall", seen.BossAttack.Id);
+            Assert.AreEqual(0, alice.Hazards().Count, "nothing on the floor yet");
+            long named = world.Tick;
+            while (boss.State == BossState.Announce && world.Tick - named < 3 * World.TicksPerSecond)
+            {
+                session.Tick();
+                Assert.IsTrue(alice.Others().Single(e => e.Kind == EntityKind.Boss).BossState is BossState.Announce or BossState.Telegraph);
+            }
+            Assert.AreEqual(World.Ticks(World.AnnounceSeconds), world.Tick - named + 1, 1, "named a second on the host");
+            for (int i = 0; i < 5 && alice.Others().Single(e => e.Kind == EntityKind.Boss).BossState == BossState.Announce; i++) session.Tick();
+            Assert.AreEqual(BossState.Telegraph, alice.Others().Single(e => e.Kind == EntityKind.Boss).BossState, "and on the client as the next snapshot comes");
+            Assert.Greater(alice.Hazards().Count, 0, "then laid");
+        }
+
+        [Test]
         public void ClientsSeeTheBossAndItsTelegraphsCountingDown()
         {
             var session = new Session(bosses: Bosses.Shipped);
