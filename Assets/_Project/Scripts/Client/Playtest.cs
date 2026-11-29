@@ -487,7 +487,8 @@ namespace Game.Client
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
                     // boss <id> clones [n]: it forms again with n images round the arena now (R4b, the crown wraith).
                     else if (words[2] == "clones" && !world.ForceClones(boss, words.Length > 3 ? (int)Float(words[3]) : 2)) throw new ArgumentException($"'{words[1]}' is not fighting");
-                    else if (words[2] == "use" && !world.ForceAttack(boss, words[3])) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
+                    // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
+                    else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
                     else if (words[2] == "sleep") world.ForceSleep(boss);
                     else if (words[2] == "enter" && !world.ForceEntrance(boss, words.Length > 3 && words[3] == "again")) throw new ArgumentException($"'{words[1]}' has no entrance (arenas.csv)");

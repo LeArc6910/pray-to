@@ -3146,7 +3146,8 @@ namespace Game.Client
         // beating with the warning sign. Sized in Ui points to the screen's width, so it fits a phone held upright.
         static void DrawFinisherName(EntityView boss, Rect under)
         {
-            bool on = boss.BossState == BossState.Telegraph && boss.BossAttack != null && boss.BossAttack.Warning == AttackWarning.Strong;
+            // Up as the host's boss is named (BossState.Announce), a second before its telegraph is laid (2026-11-29).
+            bool on = (boss.BossState == BossState.Announce || boss.BossState == BossState.Telegraph) && boss.BossAttack != null && boss.BossAttack.Warning == AttackWarning.Strong;
             if (Event.current.type == EventType.Repaint)
             {
                 FinisherShown = Rect.zero;

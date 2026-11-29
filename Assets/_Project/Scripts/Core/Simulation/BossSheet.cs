@@ -308,6 +308,11 @@ namespace Game.Core
         public BossAttack FollowUp { get; internal set; }
         public float FollowDelay { get; internal set; }
 
+        // A finisher chosen only once this other attack of its boss has been cast since it last came, and what that one
+        // leaves (pillars, crystals, webs) still stands (2026-11-29, after column: an earlier phase's finisher that lays
+        // the way through a later one; World.FinisherReady).
+        public BossAttack After { get; internal set; }
+
         // Whether it may come again straight after itself (boost repeat, and a raging boss's one more: World.Rage).
         public bool CanRepeat => !(Shape == AttackShape.Charge || Shape == AttackShape.Spiral || Shape == AttackShape.Summon
             || Shape == AttackShape.Counter || Shape == AttackShape.Vent || Shape == AttackShape.Refuge || Shape == AttackShape.Burrow && !Chases
@@ -582,11 +587,6 @@ namespace Game.Core
         public static readonly IReadOnlyList<float> DefaultTelegraphTempo = new[] { 1f, 0.85f, 0.75f };
         public static readonly IReadOnlyList<float> MoveTempo = new[] { 1f, 1.1f, 1.2f };
 
-        // Seconds after a finisher (warn strong) starts before it may choose one again (bosses.csv finisher_rest,
-        // 2026-11-28, the person: "the finishers could wait a little longer"). 0 lets it choose one at once.
-        public float FinisherRest { get; internal set; } = DefaultFinisherRest;
-        public const float DefaultFinisherRest = 12;
-
         // ---- R2 (2026-11-28, Docs/BossRedesign.md 7.1 T3·T9; BossTerrainSheet) ----
         // The ground that closes in from the arena's edge from a phase on (edge column), or null.
         public BossEdge Edge { get; internal set; }
@@ -685,7 +685,7 @@ namespace Game.Core
                         Whole(row, "potion_count"),
                         row["material"],
                         Whole(row, "material_count"),
-                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]), FinisherRest = FinisherRest(row["finisher_rest"]),
+                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1) });
                 });
@@ -705,6 +705,7 @@ namespace Game.Core
                 return;
             }
             var follows = new List<(BossAttack, BossDefinition, string, int)>();
+            var afters = new List<(BossAttack, BossDefinition, string, int)>();
             var boosts = new Dictionary<BossAttack, IReadOnlyDictionary<int, IReadOnlyList<BossAttack.Boost>>>();
 
             foreach (var row in table.Rows)
@@ -749,7 +750,17 @@ namespace Game.Core
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
                     if (row["follow"].Length > 0) follows.Add((attack, boss, row["follow"], row.Line));
+                    if (row["after"].Length > 0) afters.Add((attack, boss, row["after"], row.Line));
                 });
+            }
+            foreach (var (attack, boss, cell, line) in afters)
+            {
+                var before = boss.Attacks.FirstOrDefault(a => a.Id == cell.Trim());
+                if (before == null || before == attack)
+                    errors.Add($"{AttacksFile} {line}행: after는 '{boss.Id}'의 다른 공격 id입니다('{cell}').");
+                else if (attack.Warning != AttackWarning.Strong || before.Warning != AttackWarning.Strong)
+                    errors.Add($"{AttacksFile} {line}행: after는 필살기(warn strong) 뒤에 다른 필살기를 잇습니다.");
+                else attack.After = before;
             }
             foreach (var (attack, boss, cell, line) in follows)
             {
@@ -812,14 +823,6 @@ namespace Game.Core
             foreach (var boss in bosses)
                 foreach (var attack in boss.Attacks)
                     attack.BuildPhases(boss.PhaseCount, boss.TelegraphTempo, BossDefinition.MoveTempo, boosts.TryGetValue(attack, out var b) ? b : none);
-        }
-
-        // finisher_rest column: seconds before a finisher may be chosen again, blank for the usual (12).
-        static float FinisherRest(string cell)
-        {
-            if (cell.Length == 0) return BossDefinition.DefaultFinisherRest;
-            float seconds = SheetValues.ParseDecimal(cell, "finisher_rest");
-            return seconds >= 0 && seconds <= 60 ? seconds : throw new FormatException("finisher_rest는 0~60초입니다.");
         }
 
         // tempo column: the telegraph factor of phases 2 and 3 ("0.85|0.75"), blank for the usual.

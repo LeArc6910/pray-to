@@ -764,6 +764,9 @@ namespace Game.Core
         // R4a (2026-11-28, BossInterlude): it stands back out of reach while the arena tests the players (eggs to
         // break, a legion's charges) until they are done or its time is up.
         Interlude,
+        // A finisher named (2026-11-29, Docs/BossFinishers.md 결정): it stands still gathering itself for
+        // World.AnnounceSeconds with its name on the screen before its telegraph is laid.
+        Announce,
     }
 
     public sealed class Boss
@@ -827,8 +830,12 @@ namespace Game.Core
         public bool EntersAgain { get; internal set; }
         // Ticks into its rush-and-stop gait while it closes in (BossDefinition.Bursts).
         internal int GaitTicks { get; set; }
-        // The tick from which it may choose a finisher again (BossDefinition.FinisherRest).
-        internal long FinisherReady { get; set; }
+        // Finishers (2026-11-29, Docs/BossFinishers.md 결정): the tick each was last cast (its announce began), by the
+        // sheet's attack; the one cast and not yet over (until it chooses again); and the tick from which any may be
+        // chosen again (World.FinisherGap after the last was over).
+        internal Dictionary<BossAttack, long> FinisherCast { get; } = new Dictionary<BossAttack, long>();
+        internal BossAttack FinisherOn { get; set; }
+        internal long FinisherFree { get; set; }
         // A late blow still to give its tell (SimEventType.Cue) as it comes within World.CueSeconds.
         internal bool Cues { get; set; }
         // R2b: the tick the first pillar-raising circle of this fight was laid (it harms no one), -1 before.

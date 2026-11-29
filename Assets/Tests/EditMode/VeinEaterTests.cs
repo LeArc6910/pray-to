@@ -63,7 +63,7 @@ namespace Game.Core.Tests
             {
                 // F3 (2026-11-29, Docs/BossFinishers.md 2): one in the second phase too, teaching the last one.
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 3 })), boss.Id);
-                Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 2 })), boss.Id);
+                Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 2, 3 })), boss.Id);
                 Assert.AreEqual(2, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
                 Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong || a.Warning == AttackWarning.Hidden), boss.Id);
                 // A plain blow read off the wind-up alone (2026-11-28, Docs/BossRedesign.md 9): at most one, a quick
@@ -85,7 +85,12 @@ namespace Game.Core.Tests
             Walk(world, near, Home + new Vec2(4, -3));
             var stood = near.Position;
 
+            // A finisher is named and gathers itself a second before its telegraph (2026-11-29).
             Run(world, 0.2f);
+            Assert.AreEqual(BossState.Announce, boss.State);
+            Assert.IsFalse(boss.Away, "not yet under");
+            Assert.AreEqual(0, world.Hazards.Count, "nothing laid while it is named");
+            Run(world, World.AnnounceSeconds);
             Assert.AreEqual(BossState.Telegraph, boss.State);
             Assert.IsTrue(boss.Away && boss.Invulnerable, "underground");
             var hazard = world.Hazards.Single();

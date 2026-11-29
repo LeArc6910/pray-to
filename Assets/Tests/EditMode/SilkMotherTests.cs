@@ -49,11 +49,15 @@ namespace Game.Core.Tests
             var mother = Bosses.Shipped.Find("silk_mother");
             Assert.AreEqual("old_temple:2", mother.Place);
             Assert.AreEqual(43, mother.Level);
-            // Its fangs are read from its body alone; the three heaviest blows carry the warning sign, and so does the
-            // ring that follows the thread drop (2026-11-25, B5b: it lands with it); the rest are marked.
+            // Its fangs are read from its body alone; its two finishers carry the warning sign (2026-11-29: the eight legs
+            // a plain heavy blow now), and so does the ring that follows the thread drop (B5b: it lands with it, and is
+            // never chosen alone); the rest are marked. The web burst comes only after a thread drop.
             Assert.AreEqual(AttackWarning.Hidden, mother.Attacks.Single(a => a.Id == "fang").Warning);
-            CollectionAssert.AreEquivalent(new[] { "thread_drop", "eight_legs", "web_burst", "silk_net" }, mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
+            CollectionAssert.AreEquivalent(new[] { "thread_drop", "web_burst", "silk_net" }, mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
             Assert.AreEqual("silk_net", mother.Attacks.Single(a => a.Id == "thread_drop").FollowUp.Id);
+            Assert.AreEqual(0, mother.Attacks.Single(a => a.Id == "silk_net").Weight);
+            Assert.AreEqual("thread_drop", mother.Attacks.Single(a => a.Id == "web_burst").After.Id);
+            Assert.AreEqual(HitKind.Heavy, DamageBands.KindOf(mother.Attacks.Single(a => a.Id == "eight_legs")));
             Assert.Greater(mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Min(a => BossHits.Takes(mother, a)),
                 mother.Attacks.Where(a => a.Warning != AttackWarning.Strong).Max(a => BossHits.Takes(mother, a)), "the warning is kept for what hurts most");
             Assert.Greater(mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Min(a => a.Telegraph),
@@ -182,7 +186,7 @@ namespace Game.Core.Tests
             // Right up against it, on the line of a leg: under its belly.
             Walk(world, bold, boss.Position + Vec2.FromAngle(22.5f * System.MathF.PI / 180f) * (boss.Definition.Radius + World.PlayerRadius));
 
-            Run(world, 0.2f);
+            Run(world, 0.2f + World.AnnounceSeconds);
             Assert.AreEqual(8, world.Hazards.Count, "eight legs");
             Assert.IsTrue(world.Hazards.All(h => h.Shape == HazardShape.Line && h.Size == 6 - 2.2f));
             Run(world, 1f);
@@ -249,7 +253,7 @@ namespace Game.Core.Tests
             Walk(world, player, Home + new Vec2(0, -5));
             var friend = world.AddPlayer("b", null);
             Walk(world, friend, Home + new Vec2(4, 3));
-            Run(world, 0.2f);
+            Run(world, 0.2f + World.AnnounceSeconds);
             Assert.AreEqual(2, world.Hazards.Count);
             Assert.IsTrue(world.Hazards.All(h => h.Shape == HazardShape.Circle && h.Size == 1.5f && h.Plucks == 0));
             CollectionAssert.AreEquivalent(new[] { player.Position, friend.Position }, world.Hazards.Select(h => h.Position));

@@ -69,7 +69,7 @@ namespace Game.Core.Tests
                 var attack = boss.Attacks.Single(a => a.Id == id);
                 Assert.AreEqual(AttackWarning.Strong, attack.Warning, id);
                 Assert.AreEqual(shape, attack.Shape, id);
-                CollectionAssert.AreEqual(new[] { 2 }, attack.Phases, id + ": the second phase only");
+                CollectionAssert.AreEqual(new[] { 2, 3 }, attack.Phases, id + ": from the second phase on (2026-11-29: the third too)");
                 Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(attack), id);
                 Assert.That(attack.Telegraph, Is.InRange(1.4f, 1.8f), id + ": wound up as long as a finisher");
             }

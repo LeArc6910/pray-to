@@ -120,7 +120,8 @@ namespace Game.Client
         void UpdateFinisher(float deltaTime)
         {
             var active = ActiveBoss;
-            bool gathering = active is EntityView boss && boss.BossState == BossState.Telegraph && IsFinisher(boss.BossAttack);
+            // From its name (BossState.Announce, the host's second standing still) through its telegraph (2026-11-29).
+            bool gathering = active is EntityView boss && (boss.BossState == BossState.Announce || boss.BossState == BossState.Telegraph) && IsFinisher(boss.BossAttack);
             // Its landing told before the boss's telegraph is seen to end (F3 web check): the same wind-up a moment
             // after it went off is not another gathering (a later run of it comes no sooner than SameWindUp after).
             if (gathering && (FinisherStage == FinisherBeat.Release || FinisherStage == FinisherBeat.After)
@@ -136,7 +137,8 @@ namespace Game.Client
                     _finisherBody = view.Id;
                     _finisherAt = Time.time;
                     _finisherWound = -1;
-                    _finisherTelegraph = _others.TryGetValue(view.Id, out var b) ? TelegraphOf(b, view.BossAttack) : Mathf.Max(0.1f, view.BossAttack.Telegraph);
+                    _finisherTelegraph = (_others.TryGetValue(view.Id, out var b) ? TelegraphOf(b, view.BossAttack) : Mathf.Max(0.1f, view.BossAttack.Telegraph))
+                        + (view.BossState == BossState.Announce ? World.AnnounceSeconds : 0);
                     FinisherBoss = view.Boss.Id;
                     FinisherWeak = IsWeakFinisher(view.BossAttack, view.Boss);
                     Hear(Sound.FinisherGather, new Vector3(view.Position.X, view.Position.Y, 0), FinisherWeak ? 0.7f : 1);
@@ -261,7 +263,8 @@ namespace Game.Client
         }
 
         // Each boss's (Docs/BossFinishers.md 4 표). A phase 2 finisher (weak) has the picture of the phase 3 one it
-        // teaches, fainter and smaller.
+        // teaches, fainter and smaller. The eight legs and the quake are plain heavy blows since 2026-11-29 (one finisher
+        // a phase); their pictures are kept for the thread drop and the burrow, which never set them off themselves.
         static OwnFinisher? OwnOf(string boss, string attack) => (boss, attack) switch
         {
             ("lava_titan", "fire_rain") => new OwnFinisher(BossFx.TitanGather, FxAt.Heart, 5, BossFx.TitanEruption, FxAt.Feet, 6, BossFx.TitanCooling, 4, count: 6, lift: 1.3f),
