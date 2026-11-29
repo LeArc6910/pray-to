@@ -2723,6 +2723,9 @@ namespace Game.Client
                 // The boss whose entrance is on show (its card: name and title), or null (WorldView.Entrance.cs).
                 .Field("entrance", root.EntranceShown)
                 .Field("entranceFits", root.EntranceFits)
+                // What a boss is saying now (arenas.csv say/fall): "name|words", or null; and whether it fits three lines.
+                .Field("bossWords", root.BossWords)
+                .Field("bossWordsFit", root.BossWordsFit)
                 .Field("floating", Strings(root.FloatingTexts))
                 .Field("status", root.Status)
                 .Field("written", Strings(Ui.LastWritten))

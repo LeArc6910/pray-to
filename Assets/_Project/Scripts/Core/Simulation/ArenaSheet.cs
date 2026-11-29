@@ -91,7 +91,8 @@ namespace Game.Core
 
     public sealed class ArenaDefinition
     {
-        internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title)
+        internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
+            string say = "", string fall = "")
         {
             Boss = boss;
             Kind = kind;
@@ -100,6 +101,8 @@ namespace Game.Core
             Seconds = seconds;
             Again = again;
             Title = title;
+            Say = say ?? "";
+            Fall = fall ?? "";
         }
 
         public string Boss { get; }
@@ -111,6 +114,10 @@ namespace Game.Core
         public float Again { get; }
         // What it is called under its name on the card shown as it comes in.
         public string Title { get; }
+        // What the boss says as it comes in the whole way, under its card, and as it falls (arenas.csv say and fall,
+        // 2026-11-30, Docs/Scenario.md): empty for a boss that does not speak (a beast).
+        public string Say { get; }
+        public string Fall { get; }
     }
 
     public sealed class ArenaData
@@ -154,6 +161,8 @@ namespace Game.Core
         public const string File = "arenas.csv";
         // The longest a boss may take to come in (seconds): nobody should stand waiting longer.
         public const float LongestEntrance = 6;
+        // The longest a boss's words may be (letters): one or two lines on a phone held upright.
+        public const int LongestWords = 48;
 
         public static ArenaData Parse(string csv, BossData bosses)
         {
@@ -178,6 +187,8 @@ namespace Game.Core
                             float again = row["again"].Length == 0 ? 0 : SheetValues.ParseDecimal(row["again"], "again");
                             if (seconds < 0 || seconds > LongestEntrance) throw new FormatException($"seconds는 0~{LongestEntrance}초입니다.");
                             if (again < 0 || again > seconds) throw new FormatException("again은 0초부터 seconds까지입니다.");
+                            string say = row["say"], fall = row["fall"];
+                            if (say.Length > LongestWords || fall.Length > LongestWords) throw new FormatException($"say와 fall은 {LongestWords}자까지입니다.");
                             arenas.Add(new ArenaDefinition(
                                 boss,
                                 SheetValues.ParseEnum<ArenaKind>(row["arena"], "arena"),
@@ -185,7 +196,9 @@ namespace Game.Core
                                 row["entrance"].Length == 0 ? BossEntrance.Common : SheetValues.ParseEnum<BossEntrance>(row["entrance"], "entrance"),
                                 seconds,
                                 again,
-                                row["title"]));
+                                row["title"],
+                                say,
+                                fall));
                         }
                         catch (FormatException e)
                         {

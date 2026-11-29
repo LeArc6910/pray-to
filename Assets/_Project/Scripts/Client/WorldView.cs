@@ -500,6 +500,8 @@ namespace Game.Client
         readonly Dictionary<int, SpriteRenderer> _projectiles = new Dictionary<int, SpriteRenderer>();
         readonly Dictionary<int, Drop> _drops = new Dictionary<int, Drop>();
         readonly Dictionary<int, (BossState State, int Phase, string Name)> _bossesSeen = new Dictionary<int, (BossState, int, string)>();
+        // Each boss seen awake by its id, for its last word as it falls (WorldView.Entrance.cs BossFallWords).
+        readonly Dictionary<int, BossDefinition> _bossKinds = new Dictionary<int, BossDefinition>();
         readonly List<Floating> _floating = new List<Floating>();
         readonly List<Flash> _flashes = new List<Flash>();
         readonly List<Bit> _bits = new List<Bit>();
@@ -920,6 +922,7 @@ namespace Game.Client
             }
 
             DrawEntranceCard();
+            DrawBossWords();
         }
 
         // Over the HUD (GameRoot draws it after its panels), in the room GameRoot leaves it (U7: across what a window, the
@@ -1277,6 +1280,7 @@ namespace Game.Client
                 if (boss != null) AddFlash(boss.Position, boss.Diameter * 1.3f, view.Tell == Tell.Call ? CallColor : Color.white, FlashKind.Ring);
             }
             _bossesSeen[view.Id] = (view.BossState, view.Phase, view.Boss.Name);
+            _bossKinds[view.Id] = view.Boss;
         }
 
         static readonly Color CallColor = new Color(0.75f, 0.45f, 1f);
@@ -2890,7 +2894,9 @@ namespace Game.Client
                         }
                         Sounds.Play(Sound.Victory);
                         ShowBanner($"{boss.Name} 처치!", first: true);
+                        if (_bossKinds.TryGetValue(e.Source, out var said)) BossFallWords(said);
                         _bossesSeen.Remove(e.Source);
+                        _bossKinds.Remove(e.Source);
                     }
                     break;
             }
