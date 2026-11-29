@@ -80,7 +80,7 @@ namespace Game.Core.Tests
             var boss = world.PlaceBoss(Bosses.Shipped.Find("mad_general"), hall);
             Assert.AreSame(hall, boss.Arena);
             Assert.AreEqual(Middle, boss.Home);
-            Assert.AreEqual(hall.Span, boss.ArenaRadius);
+            Assert.AreEqual(Math.Min(hall.Span, Boss.PatternReach), boss.ArenaRadius, "its patterns measure no more than PatternReach");
             var player = world.AddPlayer("a", null);
             player.Position = TileMap.Center(30, 33);
             for (int i = 0; i < World.Ticks(1); i++) world.Step();

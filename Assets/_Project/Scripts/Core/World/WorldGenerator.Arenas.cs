@@ -47,10 +47,15 @@ namespace Game.Core
                 var at = world.Arenas[i];
                 // The form the boss's row names, carved from the version that has them (A2).
                 var form = ArenaForm.Round;
-                if (arenas != null && world.Version >= ArenaShapeVersion)
+                ArenaDefinition row = null;
+                if (arenas != null)
+                    row = i < world.CaveArenas ? arenas.CaveRow(i) : arenas.PlaceRow(world.PlaceArenas.FirstOrDefault(p => p.Value.X == at.X && p.Value.Y == at.Y).Key);
+                // A boss of a lair (A4): its field arena stays the round room, an antechamber with the door in its middle.
+                bool lair = row != null && row.Lair && world.Version >= LairVersion;
+                // A lair boss's form is its lair's, never carved in the field (so worlds of version 12 stay as made).
+                if (row != null && world.Version >= ArenaShapeVersion && !row.Lair)
                 {
-                    if (i < world.CaveArenas) form = arenas.CaveForm(i);
-                    else form = arenas.PlaceForm(world.PlaceArenas.FirstOrDefault(p => p.Value.X == at.X && p.Value.Y == at.Y).Key);
+                    form = row.Shape;
                     if (!CarvedInField(form)) form = ArenaForm.Round;
                 }
                 if (kinds[i] == ArenaKind.Plain && form == ArenaForm.Round)
@@ -63,6 +68,15 @@ namespace Game.Core
                 if (form != ArenaForm.Round) dresser.Carve(form, kinds[i]);
                 if (kinds[i] != ArenaKind.Plain) dresser.Dress(kinds[i]);
                 shapes.Add(dresser.Shape(form));
+                if (lair)
+                {
+                    // The door: between two posts, on the runes, where the boss would have slept.
+                    int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);
+                    world.Map[x - 1, y] = TileType.Torii;
+                    world.Map[x + 1, y] = TileType.Torii;
+                    world.Map[x, y] = TileType.RuneFloor;
+                    world.AddLairDoor(row.Boss, x, y);
+                }
             }
             world.ArenaShapes = shapes;
         }

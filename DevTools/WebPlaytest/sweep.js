@@ -6388,7 +6388,9 @@ const ArenaList = [
   ['vein_eater', 'Mine', '광맥 포식자 그룸', '광산 갱도'], ['shrine_samurai', 'Dojo', '벚꽃 검귀 시구레', '벚꽃 결투장'],
   ['black_knight', 'Hall', '흑철 기사 발두인', '흑철 왕좌의 방'], ['silk_mother', 'Web', '실 잣는 어미 아라네', '거미줄 납골당'],
 ];
-const ArenaForms = { cave_warden: 'Pillars', crystal_queen: 'Pillars', mad_general: 'Gorge', tide_serpent: 'Islands', shrine_samurai: 'Gorge', antlion: 'Funnel' };
+const ArenaForms = { cave_warden: 'Pillars', crystal_queen: 'Pillars', mad_general: 'Gorge', tide_serpent: 'Islands', shrine_samurai: 'Gorge', antlion: 'Funnel',
+  lava_titan: 'Moat', void_lord: 'Ring', crown_wraith: 'Pillars', vein_eater: 'Warren', black_knight: 'Gorge', silk_mother: 'Tiers' };
+const ArenaLairs = ['lava_titan', 'void_lord', 'crown_wraith', 'vein_eater', 'black_knight', 'silk_mother'];
 // [boss, whole entrance seconds, short seconds, what it does]
 const OwnEntrances = [
   ['cave_warden', 4.2, 1.4, '바위 더미가 눈과 핵을 밝히고 일어나 두 주먹으로 바닥을 내려찍는다'],
@@ -6413,9 +6415,11 @@ async function arenas(browser) {
     await game.send(`heal; clear; goto arena ${id}`);
     await game.wait(1500);
     const s = await game.state();
-    check(s.arena === kind, `${name}: 아레나 종류 ${kind} (${s.arena})`);
+    // A4: six are met in their lairs (a door in the field arena; the playtest opens it and goes in).
+    if (ArenaLairs.includes(id)) check(s.lair === id, `${name}: 보스 굴 안 (${s.lair})`);
+    else check(s.arena === kind, `${name}: 아레나 종류 ${kind} (${s.arena})`);
     check((s.arenaDressing || 0) >= 20, `${name}: ${stage}으로 꾸며져 있다 (꾸밈 칸 ${s.arenaDressing})`);
-    // A2 (Docs/BossArenas.md): a new world's field bosses fight on their forms, the rest stay round until their lairs.
+    // A2·A4 (Docs/BossArenas.md): every boss fights on its form, in the field or in its lair.
     const form = ArenaForms[id] || 'Round';
     check(s.arenaForm === form, `${name}: 아레나 모양 ${form} (${s.arenaForm}, 넓이 ${s.arenaSpan})`);
     check(new RegExp(`${id}:\\d+/\\d+:p1:Dormant`).test(s.bosses || ''), `${name}: 붙잡아 두면 잠든 채 (${(s.bosses || '').split(' ').find(b => b.startsWith(id))})`);
@@ -6445,6 +6449,18 @@ async function arenas(browser) {
   w = await game.state();
   check(w.wakeRule === 'Ambush', `개미귀신: 매복 (${w.wakeRule})`);
   await game.send('bosses hold');
+
+  // A4: the titan's door in its field arena, pressed as a player would; in, the lair of lava.
+  note('\n## 보스 굴 (PC)\n');
+  await game.send('bosses hold; heal; clear; goto lairdoor lava_titan');
+  await game.wait(1200);
+  await game.shot('lair-door-titan', '용암 거인의 굴 문(필드 아레나 가운데)');
+  const went = await game.press(/굴 들어가기/);
+  await game.wait(2500);
+  let lw = await game.state();
+  check(went && lw.lair === 'lava_titan', `용암 거인: 굴 문 [들어가기]로 굴에 들어감 (${lw.lair})`);
+  await game.shot('lair-in-titan', '용암 거인의 굴 안(들어온 자리)');
+  await game.send('bosses wake');
 
   note('\n## 입장 연출 (PC)\n');
   await game.send('bosses wake');

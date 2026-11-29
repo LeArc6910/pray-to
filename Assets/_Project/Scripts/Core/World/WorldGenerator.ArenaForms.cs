@@ -13,6 +13,8 @@ namespace Game.Core
     public static partial class WorldGenerator
     {
         public const int ArenaShapeVersion = 12;
+        // The bosses of arenas.csv lair are met in a lair through a door in their field arena (A4).
+        public const int LairVersion = 13;
 
         // The forms carved in the field; the rest (moat, tiers, ring and the endgame's) wait for a boss's lair (A4).
         public static bool CarvedInField(ArenaForm form) => form == ArenaForm.Pillars || form == ArenaForm.Gorge || form == ArenaForm.Islands

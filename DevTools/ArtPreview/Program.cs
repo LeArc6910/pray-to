@@ -1156,8 +1156,24 @@ namespace Game.Client
                 else if (!world.PlaceArenas.TryGetValue(boss.Place, out at)) continue;
                 int cx = TileMap.Cell(at.X), cy = TileMap.Cell(at.Y);
                 var kind = world.ArenaKindAt(at) ?? ArenaKind.Plain;
+                if (world.HasLair(boss.Id))
+                {
+                    // Met in its lair (A4): the door's antechamber in the world, and the lair as the door lays it.
+                    var lairMap = new TileMap(160, 24, TileType.Wall);
+                    lairMap.AddPocket(DungeonPocket.Rows);
+                    var (_, lairShape) = LairGenerator.Lay(lairMap, 0, 7, boss);
+                    int lx = TileMap.Cell(lairShape.Middle.X), ly = TileMap.Cell(lairShape.Middle.Y);
+                    int lh = WorldGenerator.FormReach + 6;
+                    var lairScene = new Scene(lairMap, lx - lh, ly - lh, 2 * lh + 1, 2 * lh + 1, p => lairShape.Holds(p, 1)) { Arena = kind };
+                    lairScene.Lit(lights, WorldLights.ArenaAmbient(new[] { lairShape }));
+                    lairScene.Body(lairShape.Middle.X, lairShape.Middle.Y, 1.2f, BossPicture(boss.Id));
+                    var lairImage = lairScene.Image;
+                    Save(lairImage, Path.Combine(output, "arenas", "lair_" + boss.Id + ".png"), 2);
+                    images.Add(lairImage);
+                    continue;
+                }
                 var shape = world.ShapeOf(at);
-                int half = WorldGenerator.FormReach + 3;
+                int half = WorldGenerator.FormReach + 6;
                 var scene = new Scene(world.Map, cx - half, cy - half, 2 * half + 1, 2 * half + 1, p => shape.Holds(p, 1)) { Arena = kind };
                 scene.Places(world.Places);
                 scene.Lit(lights, WorldLights.ArenaAmbient(new[] { shape }));

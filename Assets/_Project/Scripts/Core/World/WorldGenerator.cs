@@ -42,6 +42,7 @@ namespace Game.Core
             CaveArenas = from.CaveArenas;
             ArenaKinds = from.ArenaKinds;
             ArenaShapes = from.ArenaShapes;
+            _lairDoors = new List<(string Boss, int X, int Y)>(from._lairDoors);
             Version = from.Version;
             Seed = from.Seed;
             Rooms = from.Rooms;
@@ -82,6 +83,11 @@ namespace Game.Core
         // What each arena is made to look like, alongside Arenas (arenas.csv, WorldGenerator.DressArenas); all plain
         // when the world was made without the sheet.
         public IReadOnlyList<ArenaKind> ArenaKinds { get; internal set; } = new ArenaKind[0];
+        // The doors to the bosses' lairs (A4, LairGenerator): the boss's id and the door's tile, in the arenas' order.
+        readonly List<(string Boss, int X, int Y)> _lairDoors = new List<(string Boss, int X, int Y)>();
+        public IReadOnlyList<(string Boss, int X, int Y)> LairDoors => _lairDoors;
+        internal void AddLairDoor(string boss, int x, int y) => _lairDoors.Add((boss, x, y));
+        public bool HasLair(string boss) => _lairDoors.Any(d => d.Boss == boss);
         // The ground of each arena, alongside Arenas (ArenaShape, Docs/BossArenas.md A1): the round room of
         // ArenaRadius in every world made before the arenas took shapes.
         public IReadOnlyList<ArenaShape> ArenaShapes { get; internal set; } = new ArenaShape[0];

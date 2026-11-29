@@ -32,7 +32,11 @@ namespace Game.Core.Tests
         public void TheSheetGivesTheSixFieldBossesTheirForms()
         {
             foreach (var boss in Bosses.Staged.Bosses)
-                Assert.AreEqual(Field.TryGetValue(boss.Id, out var form) ? form : ArenaForm.Round, boss.Arena.Shape, boss.Id);
+            {
+                // The other six have their lairs' forms (A4), never carved in the field.
+                if (boss.Arena.Lair) Assert.IsFalse(Field.ContainsKey(boss.Id), boss.Id);
+                else Assert.AreEqual(Field[boss.Id], boss.Arena.Shape, boss.Id);
+            }
         }
 
         [Test]

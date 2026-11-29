@@ -110,8 +110,9 @@ namespace Game.Core
     public sealed class ArenaDefinition
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
-            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "")
+            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "", bool lair = false)
         {
+            Lair = lair;
             Trigger = trigger;
             Offer = offer ?? "";
             Shape = shape;
@@ -148,6 +149,8 @@ namespace Game.Core
         public int Trigger { get; }
         // With wake Summon: the material laid on the altar to call it again (empty: nothing, ever).
         public string Offer { get; }
+        // Met in a lair of its own through a door in its field arena (A4), from WorldGenerator.LairVersion.
+        public bool Lair { get; }
     }
 
     public sealed class ArenaData
@@ -156,6 +159,8 @@ namespace Game.Core
         readonly List<ArenaKind> _cave = new List<ArenaKind>();
         readonly Dictionary<string, ArenaKind> _place = new Dictionary<string, ArenaKind>();
         readonly List<ArenaForm> _caveForms = new List<ArenaForm>();
+        readonly List<ArenaDefinition> _caveRows = new List<ArenaDefinition>();
+        readonly Dictionary<string, ArenaDefinition> _placeRows = new Dictionary<string, ArenaDefinition>();
         readonly Dictionary<string, ArenaForm> _placeForms = new Dictionary<string, ArenaForm>();
 
         internal ArenaData(IEnumerable<ArenaDefinition> arenas, IReadOnlyList<BossDefinition> bosses, IReadOnlyList<string> errors)
@@ -172,11 +177,13 @@ namespace Game.Core
                 {
                     _cave.Add(kind);
                     _caveForms.Add(form);
+                    _caveRows.Add(Find(boss.Id));
                 }
                 else
                 {
                     _place[boss.Place] = kind;
                     _placeForms[boss.Place] = form;
+                    _placeRows[boss.Place] = Find(boss.Id);
                 }
             }
         }
@@ -192,6 +199,9 @@ namespace Game.Core
         // (GeneratedWorld.PlaceArenas' key).
         public ArenaKind CaveKind(int index) => index >= 0 && index < _cave.Count ? _cave[index] : ArenaKind.Plain;
         public ArenaKind PlaceKind(string place) => place != null && _place.TryGetValue(place, out var kind) ? kind : ArenaKind.Plain;
+        // The row of the boss whose arena it is (null without one).
+        public ArenaDefinition CaveRow(int index) => index >= 0 && index < _caveRows.Count ? _caveRows[index] : null;
+        public ArenaDefinition PlaceRow(string place) => place != null && _placeRows.TryGetValue(place, out var row) ? row : null;
         public ArenaForm CaveForm(int index) => index >= 0 && index < _caveForms.Count ? _caveForms[index] : ArenaForm.Round;
         public ArenaForm PlaceForm(string place) => place != null && _placeForms.TryGetValue(place, out var form) ? form : ArenaForm.Round;
     }
@@ -251,7 +261,8 @@ namespace Game.Core
                                 row["shape"].Length == 0 ? ArenaForm.Round : SheetValues.ParseEnum<ArenaForm>(row["shape"], "shape"),
                                 row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake"),
                                 row["trigger"].Length == 0 ? 0 : TriggerOf(row["trigger"]),
-                                row["offer"]));
+                                row["offer"],
+                                row["lair"] == "yes"));
                         }
                         catch (FormatException e)
                         {

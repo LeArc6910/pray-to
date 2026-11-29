@@ -1257,7 +1257,8 @@ namespace Game.Core
             {
                 ClearAttacksFrom(boss);
                 _bosses.Remove(boss);
-                _bossRespawns.Add((boss.Definition, boss.Arena, Ticks(_config.BossRespawnSeconds)));
+                // One felled in its lair (A4) is met again by going in again, not in the pocket's rock.
+                if (!Map.InPocket(boss.Home)) _bossRespawns.Add((boss.Definition, boss.Arena, Ticks(_config.BossRespawnSeconds)));
             }
         }
 

@@ -9,8 +9,9 @@ namespace Game.Core
     // from the seed, so where they are is never sent or saved.
     public sealed class DungeonGate
     {
-        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false)
+        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false, BossDefinition lair = null)
         {
+            Lair = lair;
             Cellar = cellar;
             Index = index;
             X = x;
@@ -28,6 +29,8 @@ namespace Game.Core
         // A camp's trapdoor (B1c, Docs/BiomeRework.md 4-5 지하실): the tile itself (TileType.Trapdoor, shut until the camp's
         // elites fall, then OpenTrapdoor) leads to its biome's cellar.
         public bool Cellar { get; }
+        // A boss's lair (A4, LairGenerator): its door in the field arena leads to the boss alone.
+        public BossDefinition Lair { get; }
         public Vec2 Center => TileMap.Center(X, Y);
     }
 
@@ -235,6 +238,19 @@ namespace Game.Core
 
         // The gates of a world of rooms: in each gate room, the floor between its two posts (or, without a pair, the tile the
         // generator keeps walked to).
+        // The doors to the bosses' lairs a world has (A4), numbered on from first.
+        public static List<DungeonGate> LairGates(GeneratedWorld world, BossData bosses, int first)
+        {
+            var gates = new List<DungeonGate>();
+            foreach (var (boss, x, y) in world.LairDoors)
+            {
+                var definition = bosses?.Find(boss);
+                if (definition == null) continue;
+                gates.Add(new DungeonGate(first + gates.Count, x, y, world.Biomes[x, y], lair: definition));
+            }
+            return gates;
+        }
+
         public static List<DungeonGate> Gates(RoomGraph rooms, TileMap map)
         {
             var gates = new List<DungeonGate>();

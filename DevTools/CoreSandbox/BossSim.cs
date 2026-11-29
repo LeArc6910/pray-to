@@ -51,8 +51,24 @@ namespace CoreSandbox
                 }
                 var kind = definition.Arena?.Kind ?? ArenaKind.Plain;
                 var form = Arena == "form" ? definition.Arena?.Shape ?? ArenaForm.Round : ArenaForm.Round;
-                var map = WorldGenerator.ArenaSample(kind, form, seed, out var shape);
-                world = new World(map, TileMap.Center(map.Width / 2, 2), monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
+                TileMap map;
+                ArenaShape shape;
+                Vec2 spawn;
+                if (Arena == "form" && definition.Arena?.Lair == true)
+                {
+                    // Its lair (A4) as the door lays it, the party coming in at its way in.
+                    map = new TileMap(160, 24, TileType.Wall);
+                    map.AddPocket(DungeonPocket.Rows);
+                    DungeonLayout layout;
+                    (layout, shape) = LairGenerator.Lay(map, 0, seed, definition);
+                    spawn = layout.Entrance;
+                }
+                else
+                {
+                    map = WorldGenerator.ArenaSample(kind, form, seed, out shape);
+                    spawn = TileMap.Center(map.Width / 2, 2);
+                }
+                world = new World(map, spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
                 world.PlaceBoss(definition, shape);
                 arena = shape.Middle;
                 Console.WriteLine($"아레나: {kind} {shape.Form} (넓이 {shape.Span:0.0}칸)");

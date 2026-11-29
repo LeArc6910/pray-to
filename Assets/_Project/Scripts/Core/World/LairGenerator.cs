@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // ---- A boss's lair (A4, Docs/BossArenas.md 5절·6절): a boss of arenas.csv lair is not met in the field. From
+    // WorldGenerator.LairVersion its field arena is an antechamber with a door in its middle (DungeonGate.Lair), and
+    // the door leads, as a dungeon's gate does, into a slot of the pocket above the world where this lays its arena in
+    // the boss's form: a ring of lava round an island, three tiers, a ring round a shrine, a pillared chapel with its
+    // corners flooded, a long throne hall, dens. Nothing in the pocket is saved; the host and a client lay the same from
+    // the seed. The forms that change in the fight (A5) change only here, where nothing is kept. ----
+    public static class LairGenerator
+    {
+        const ulong LairStream = 61;
+
+        // The form a lair is laid in: the row's, or the round room.
+        public static ArenaForm FormOf(BossDefinition boss) => boss?.Arena?.Shape ?? ArenaForm.Round;
+
+        public static (DungeonLayout Layout, ArenaShape Shape) Lay(TileMap map, int slot, ulong seed, BossDefinition boss)
+        {
+            DungeonPocket.Clear(map, slot);
+            var random = new GameRandom(seed, LairStream);
+            var (ix, iy) = DungeonPocket.Inside(map, slot);
+            int inner = DungeonPocket.Inner;
+            int cx = ix + inner / 2, cy = iy + inner / 2 + 6;
+            var ground = new Dictionary<(int X, int Y), TileType>();
+            var solid = new Dictionary<(int X, int Y), TileType>();
+            void Put(int dx, int dy, TileType type) => ground[(cx + dx, cy + dy)] = type;
+            void Block(int dx, int dy, TileType type)
+            {
+                ground.Remove((cx + dx, cy + dy));
+                solid[(cx + dx, cy + dy)] = type;
+            }
+            void Disc(int x, int y, float radius, TileType type)
+            {
+                int r = (int)MathF.Ceiling(radius);
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                        if (dx * dx + dy * dy <= radius * radius) Put(x + dx, y + dy, type);
+            }
+            var kind = boss?.Arena?.Kind ?? ArenaKind.Plain;
+            var form = FormOf(boss);
+            // Where the way in meets the arena (its lowest open tile on the middle's column) and the middle it sleeps at.
+            int middleY = 0;
+            switch (form)
+            {
+                case ArenaForm.Moat:
+                {
+                    // An island, a ring of lava round it and a ring of floor round that; four bridges of stone over the
+                    // lava, one of them from the way in.
+                    for (int dy = -19; dy <= 19; dy++)
+                        for (int dx = -19; dx <= 19; dx++)
+                        {
+                            float d = MathF.Sqrt(dx * dx + dy * dy);
+                            if (d <= 11.5f) Put(dx, dy, TileType.Floor);
+                            else if (d <= 15.5f) Put(dx, dy, TileType.Lava);
+                            else if (d <= 18.5f) Put(dx, dy, TileType.Floor);
+                        }
+                    float turn = random.Next(8) * MathF.PI / 16;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var way = k == 0 ? new Vec2(0, -1) : Vec2.FromAngle(turn + k * MathF.PI / 2);
+                        for (float s = 11; s <= 16; s += 0.5f)
+                            for (int o = -1; o <= 0; o++)
+                            {
+                                var at = way * s + new Vec2(-way.Y, way.X) * (o + 0.5f);
+                                int x = (int)MathF.Round(at.X), y = (int)MathF.Round(at.Y);
+                                if (ground.TryGetValue((cx + x, cy + y), out var was) && was == TileType.Lava) Put(x, y, TileType.StoneFloor);
+                            }
+                    }
+                    break;
+                }
+                case ArenaForm.Tiers:
+                {
+                    // Three tiers one above another, ledges of rock between them with stairs at their ends and a bridge of
+                    // web across their middles.
+                    int half = 11 + random.Next(2);
+                    for (int dy = -12; dy <= 12; dy++)
+                        for (int dx = -half; dx <= half; dx++) Put(dx, dy, TileType.Floor);
+                    foreach (int ledge in new[] { -4, 4 })
+                        for (int dx = -half; dx <= half; dx++)
+                        {
+                            // Stairs four wide at both ends, a bridge of web five wide in the middle, rock between.
+                            if (Math.Abs(dx) > half - 4) continue;
+                            if (Math.Abs(dx) <= 2)
+                            {
+                                Put(dx, ledge, TileType.Cobweb);
+                                continue;
+                            }
+                            Block(dx, ledge, TileType.Wall);
+                        }
+                    middleY = 0;
+                    break;
+                }
+                case ArenaForm.Ring:
+                {
+                    // A round hall with a broken ring of rock round a shrine in its middle, and three walls running in
+                    // from the edge, so the way round is never seen whole.
+                    Disc(0, 0, 15.5f, TileType.Floor);
+                    for (int dy = -6; dy <= 6; dy++)
+                        for (int dx = -6; dx <= 6; dx++)
+                        {
+                            float d = MathF.Sqrt(dx * dx + dy * dy);
+                            if (d < 4.2f || d > 5.8f) continue;
+                            float a = MathF.Atan2(dy, dx) * 180 / MathF.PI;
+                            float off = ((a + 360) % 90) - 45;
+                            if (MathF.Abs(off) > 12) Block(dx, dy, TileType.VoidWall);
+                        }
+                    foreach (float a in new[] { 30f, 150f, 210f, 330f })
+                    {
+                        var way = Vec2.FromAngle(a * MathF.PI / 180);
+                        for (float s = 9.5f; s <= 15.5f; s += 0.5f) Block((int)MathF.Round(way.X * s), (int)MathF.Round(way.Y * s), TileType.VoidWall);
+                    }
+                    Disc(0, 0, 2.2f, TileType.RuneFloor);
+                    break;
+                }
+                case ArenaForm.Gorge:
+                {
+                    // A long throne hall from the way in to the throne, a row of pillars down either side.
+                    for (int dy = -15; dy <= 15; dy++)
+                        for (int dx = -6; dx <= 6; dx++) Put(dx, dy, Math.Abs(dx) <= 1 ? TileType.ArenaCarpet : TileType.Floor);
+                    for (int dy = -12; dy <= 12; dy += 4)
+                    {
+                        Block(-4, dy, TileType.Pillar);
+                        Block(4, dy, TileType.Pillar);
+                    }
+                    Block(0, 15, TileType.Throne);
+                    break;
+                }
+                case ArenaForm.Warren:
+                {
+                    // A middle room and three dens, joined by tunnels three wide.
+                    Disc(0, 0, 6.6f, TileType.Floor);
+                    var dens = new[] { (0, 11), (10, 3 + random.Next(3)), (-10, 3 + random.Next(3)) };
+                    foreach (var (x, y) in dens)
+                    {
+                        Disc(x, y, 4.6f, TileType.Floor);
+                        int steps = Math.Max(Math.Abs(x), Math.Abs(y));
+                        for (int i = 0; i <= steps; i++)
+                        {
+                            int px = x * i / steps, py = y * i / steps;
+                            for (int oy = -1; oy <= 1; oy++)
+                                for (int ox = -1; ox <= 1; ox++) Put(px + ox, py + oy, TileType.Floor);
+                        }
+                    }
+                    foreach (var (x, y) in dens) Block(x + 2, y + 2, TileType.OrePile);
+                    break;
+                }
+                case ArenaForm.Pillars:
+                {
+                    // A square chapel, pillars round its middle, its four corners flooded.
+                    int h = 13;
+                    for (int dy = -h; dy <= h; dy++)
+                        for (int dx = -h; dx <= h; dx++) Put(dx, dy, TileType.Floor);
+                    foreach (int sx in new[] { -1, 1 })
+                        foreach (int sy in new[] { -1, 1 })
+                            for (int dy = 0; dy <= 5; dy++)
+                                for (int dx = 0; dx <= 5; dx++)
+                                    if (dx * dx + dy * dy <= 22) Put(sx * (h - dx), sy * (h - dy), TileType.ShallowWater);
+                    int step = 7;
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            if (i == 0 && j == 0) continue;
+                            for (int o = 0; o <= 1; o++)
+                                for (int p = 0; p <= 1; p++) Block(i * step + o - (i < 0 ? 1 : 0), j * step + p - (j < 0 ? 1 : 0), TileType.Pillar);
+                        }
+                    Block(0, h, TileType.Throne);
+                    break;
+                }
+                default:
+                    Disc(0, 0, 10.5f, TileType.Floor);
+                    break;
+            }
+
+            // The arena on the map.
+            foreach (var pair in ground) map[pair.Key.X, pair.Key.Y] = pair.Value;
+            foreach (var pair in solid) map[pair.Key.X, pair.Key.Y] = pair.Value;
+            // A little of its idea on the floor.
+            foreach (var key in ground.Keys.ToList())
+            {
+                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(0.06f)) continue;
+                var pattern = kind switch
+                {
+                    ArenaKind.Web => TileType.Cobweb,
+                    ArenaKind.Altar => TileType.RuneFloor,
+                    ArenaKind.Caldera => TileType.Fissure,
+                    ArenaKind.Dojo => TileType.Petals,
+                    _ => TileType.ArenaInlay,
+                };
+                map[key.X, key.Y] = pattern;
+            }
+
+            // The way in: from a room low in the slot, a tunnel three wide straight up to the arena.
+            int lowest = ground.Keys.Where(k => Math.Abs(k.X - cx) <= 1).Min(k => k.Y);
+            // Close under the arena, so one who falls and gets up at the way in is soon back in the fight.
+            int roomTop = Math.Max(iy + 12, lowest - 4), roomBottom = roomTop - 8;
+            var entryRoom = (Left: cx - 5, Bottom: roomBottom, W: 11, H: roomTop - roomBottom + 1);
+            for (int y = roomBottom; y <= roomTop; y++)
+                for (int x = cx - 5; x <= cx + 5; x++) map[x, y] = TileType.Floor;
+            for (int y = roomTop; y < lowest; y++)
+                for (int x = cx - 1; x <= cx + 1; x++)
+                    if (!ground.ContainsKey((x, y))) map[x, y] = TileType.Floor;
+            // Its door out, between two posts, and torches.
+            int doorY = roomBottom + 1;
+            map[cx - 1, doorY] = TileType.Torii;
+            map[cx + 1, doorY] = TileType.Torii;
+            map[cx, doorY] = TileType.RuneFloor;
+            map[cx - 5, roomTop] = TileType.Torch;
+            map[cx + 5, roomTop] = TileType.Torch;
+
+            var tiles = ground.Keys.Where(k => !map.IsSolid(k.X, k.Y) || map[k.X, k.Y] == TileType.Lava).ToList();
+            var middle = TileMap.Center(cx, cy + middleY);
+            var shape = ArenaShape.Mask(form == ArenaForm.Round ? ArenaForm.Round : form, middle, tiles);
+            int minX = ground.Keys.Min(k => k.X), maxX = ground.Keys.Max(k => k.X), minY = ground.Keys.Min(k => k.Y), maxY = ground.Keys.Max(k => k.Y);
+            var rooms = new List<(int Left, int Bottom, int W, int H)> { entryRoom, (minX, minY, maxX - minX + 1, maxY - minY + 1) };
+            var layout = new DungeonLayout(TileMap.Center(cx, roomBottom + 4), new List<(int X, int Y)> { (cx, doorY) }, rooms);
+            return (layout, shape);
+        }
+    }
+}

@@ -477,7 +477,7 @@ namespace Game.Client
                     if (words.Length > 4) enemy.MaxHealth = enemy.Health = Float(words[4]);
                     return null;
                 case "boss":
-                    var boss = world.Bosses.FirstOrDefault(b => b.Definition.Id == words[1]) ?? throw new ArgumentException($"no boss '{words[1]}' standing");
+                    var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[1]) ?? world.OpenLairOf(words[1])) ?? throw new ArgumentException($"no boss '{words[1]}' standing");
                     if (words[2] == "hurt") world.Hurt(boss, Math.Max(1, (int)(boss.MaxHealth * Float(words[3]))));
                     // boss <id> strike: the player's blow lands on it, as a swing would (its noto counter answers, R1b).
                     else if (words[2] == "strike") world.Hurt(boss, player, 1);
@@ -1272,13 +1272,18 @@ namespace Game.Client
                     to = standing.At + new Vec2(0, -1);
                     break;
                 case "boss":
-                    var boss = world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
+                    var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
                     to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - 4, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
                     break;
+                // Beside the door to a boss's lair in its field arena (A4).
+                case "lairdoor":
+                    var lairGate = world.Gates.FirstOrDefault(g => g.Lair?.Id == words[2]) ?? throw new ArgumentException($"no lair of '{words[2]}'");
+                    to = Nearest(map, lairGate.X, lairGate.Y - 1, (x, y) => Walkable(map, x, y)) ?? throw new InvalidOperationException("no floor by the door");
+                    break;
                 // The middle of a boss's arena, to look at how it is dressed (with "bosses hold", or it wakes).
                 case "arena":
-                    var keeper = world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
+                    var keeper = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
                     to = Nearest(map, TileMap.Cell(keeper.Home.X), TileMap.Cell(keeper.Home.Y) - 2, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
                     break;
@@ -3047,6 +3052,8 @@ namespace Game.Client
                 json.Field("wakeRule", nearBoss?.Definition.Arena?.Wake.ToString());
                 json.Field("triggersLeft", nearBoss == null ? 0 : world.TriggersLeft(nearBoss));
                 json.Field("altarNear", root.LocalClient?.AltarNear() != null);
+                // The lair the player is in, if a boss's (A4).
+                json.Field("lair", root.LocalClient?.DungeonHere?.Gate.Lair?.Id);
                 json.Field("arenaDressing", dressing);
                 json.Field("feelOff", Feel.Off);
                 json.Field("weather", world.WeatherToday.ToString());

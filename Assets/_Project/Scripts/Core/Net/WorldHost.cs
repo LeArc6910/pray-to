@@ -158,10 +158,13 @@ namespace Game.Core
             var caveBosses = bosses?.Bosses.Where(b => b.Place == null).ToList() ?? new List<BossDefinition>();
             for (int i = 0; i < caveBosses.Count && i < _generated.CaveArenas; i++)
             {
+                // A boss of a lair waits behind its door instead (A4).
+                if (_generated.HasLair(caveBosses[i].Id)) continue;
                 World.PlaceBoss(caveBosses[i], _generated.ShapeOf(_generated.Arenas[i]));
             }
             foreach (var boss in bosses?.Bosses.Where(b => b.Place != null) ?? Enumerable.Empty<BossDefinition>())
             {
+                if (_generated.HasLair(boss.Id)) continue;
                 if (_generated.PlaceArenas.TryGetValue(boss.Place, out var arena)) World.PlaceBoss(boss, _generated.ShapeOf(arena));
             }
             // The places first: some people keep shop in them.
@@ -171,6 +174,8 @@ namespace Game.Core
             if (npcs != null) World.SetNpcs(npcs);
             // A world of rooms keeps its monsters in packs in its pack rooms (World.Packs.cs).
             World.SetRooms(_generated.Rooms);
+            // The lairs' doors after the dungeons' gates (A4), as a client lists them (WorldClient).
+            if (bosses != null) World.AddLairGates(DungeonPocket.LairGates(_generated, bosses, World.Gates.Count));
         }
 
         readonly NpcData _npcs;

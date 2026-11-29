@@ -86,7 +86,7 @@ namespace Game.Core
         public DungeonState State { get; internal set; }
         public DungeonDefinition Definition => Layout.Definition;
         public Biome Biome => Gate.Biome;
-        public string Name => Definition?.NameFor(Gate.Biome) ?? World.DungeonName(Gate.Biome);
+        public string Name => Gate.Lair != null ? World.LairName(Gate.Lair) : Definition?.NameFor(Gate.Biome) ?? World.DungeonName(Gate.Biome);
         public DungeonFlags Flags { get; internal set; }
         // A bit for each room whose pack fell (Layout.Nodes order), and for each thing used (Layout.Things order).
         public uint ClearedRooms { get; internal set; }
@@ -233,13 +233,17 @@ namespace Game.Core
         public static string GateKey(int gate) => $"gate{gate}";
 
         // The row a gate leads to with these sheets (DungeonData.For its biome), or null.
-        public static DungeonDefinition DungeonFor(DungeonData data, DungeonGate gate) => gate == null ? null : data?.For(gate);
+        public static DungeonDefinition DungeonFor(DungeonData data, DungeonGate gate) => gate == null || gate.Lair != null ? null : data?.For(gate);
 
         // Whether a gate may be gone through now: a camp's trapdoor once the camp's elites fell (TileType.OpenTrapdoor),
         // any other always.
         public static bool GateOpen(TileMap map, DungeonGate gate) => gate != null && (!gate.Cellar || map != null && map[gate.X, gate.Y] == TileType.OpenTrapdoor);
 
-        public static string DungeonNameOf(DungeonData data, DungeonGate gate) => DungeonFor(data, gate)?.NameFor(gate.Biome) ?? DungeonName(gate.Biome);
+        public static string DungeonNameOf(DungeonData data, DungeonGate gate) =>
+            gate?.Lair != null ? LairName(gate.Lair) : DungeonFor(data, gate)?.NameFor(gate.Biome) ?? DungeonName(gate.Biome);
+
+        // A boss's lair by its boss (A4): "왕관의 망령의 굴".
+        public static string LairName(BossDefinition boss) => $"{boss.Name}의 굴";
 
         DungeonData DungeonSheetData => Tiles?.Terrain?.Dungeons;
 
@@ -259,6 +263,13 @@ namespace Game.Core
         {
             _gates = DungeonPocket.Gates(rooms, Map);
             _dungeons = new DungeonInstance[DungeonPocket.SlotsOf(Map)];
+        }
+
+        // The doors to the bosses' lairs, after the gates (A4).
+        public void AddLairGates(IEnumerable<DungeonGate> lairs)
+        {
+            foreach (var lair in lairs) _gates.Add(lair);
+            if (_dungeons.Length != DungeonPocket.SlotsOf(Map)) _dungeons = new DungeonInstance[DungeonPocket.SlotsOf(Map)];
         }
 
         // A gate laid by hand (tests, sims): the floor at x, y leads into a dungeon of that biome.
@@ -409,6 +420,7 @@ namespace Game.Core
             if (DungeonOf(gate) is DungeonInstance standing) return standing;
             int slot = Array.IndexOf(_dungeons, null);
             if (slot < 0) return null;
+            if (gate.Lair != null) return OpenLair(gate, slot);
             var definition = DungeonFor(gate);
             string key = definition?.KeyFor(gate.Biome) ?? GateKey(gate.Index);
             var record = RecordOf(key);
@@ -445,6 +457,12 @@ namespace Game.Core
             _groundLoot.RemoveAll(l => Inside(l.Position));
             _hazards.RemoveAll(h => Inside(h.Position));
             _projectiles.RemoveAll(p => Inside(p.Position));
+            // A lair's boss goes with it (A4); the next one in finds it asleep again.
+            foreach (var boss in _bosses.Where(b => Inside(b.Home)).ToList())
+            {
+                ClearAttacksFrom(boss);
+                _bosses.Remove(boss);
+            }
             DungeonPocket.Clear(Map, dungeon.Slot);
             DungeonVersion++;
         }

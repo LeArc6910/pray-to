@@ -550,7 +550,8 @@ namespace Game.Core
                 var definition = status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
                 if (have == null || have.Gate != gate || have.Serial != status.Serial || have.Seed != status.Seed || have.Definition != definition)
                 {
-                    var layout = definition != null
+                    var layout = gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
+                        : definition != null
                         ? DungeonGenerator.Lay(Map, slot, status.Seed, definition, gate.Biome, _tiles.Terrain)
                         : DungeonPocket.Carve(Map, slot, status.Seed);
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout, definition?.KeyFor(gate.Biome));
@@ -2256,7 +2257,10 @@ namespace Game.Core
             Biomes = generated.Biomes;
             ArenaRadius = generated.ArenaRadius;
             Rooms = generated.Rooms;
-            Gates = DungeonPocket.Gates(generated.Rooms, Map);
+            var gates = DungeonPocket.Gates(generated.Rooms, Map);
+            // The lairs' doors after them, as the host lists them (A4).
+            if (_bosses != null) gates.AddRange(DungeonPocket.LairGates(generated, _bosses, gates.Count));
+            Gates = gates;
             _dungeons = new DungeonInstance[DungeonPocket.SlotsOf(Map)];
             Position = welcome.Spawn;
             PreviousPosition = welcome.Spawn;
