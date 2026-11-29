@@ -12,6 +12,13 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-29 22:20 필살기 개선 B: 안내 글 다섯
+
+- **바뀐 것**: `Docs/Screenshots/finisher-gif/finishers-guide.json`의 연화 삼섬·오의 천섬·망령의 행렬·번개 낙인·심판의 일격 `attack`·`counter`를 새 동작으로 고치고 `"improved": true`를 붙였다
+- **요청 대조**: 안내 글 ○ · GIF 다섯은 배포 뒤 다시 찍어 다음 커밋(아직)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 22:10 필살기 개선 B: 바로 놓은 번개 낙인도 웅덩이
 
 - **바뀐 것**: Playtest `boss <id> use storm_brand`(이름 없이 바로 놓기)와 GIF 도구(`clip.js`)는 이름 단계를 건너뛰어 웅덩이가 깔리지 않았다 → 바로 놓을 때도 웅덩이를 깐다(`World.ForceAttack`). `clip.js`는 망령의 행렬 전에 전령 분신 셋을 세운다(`boss crown_wraith heralds 3`)
