@@ -12,6 +12,14 @@
 - **로컬 확인**: 로컬 세션이 읽고 체크한다
 
 
+## 2026-11-30 04:30 필살기 2차 GIF 여덟, 마지막 웹 점검
+
+- **바뀐 것**: 0b9c56b 배포본에서 바뀐 필살기 GIF 여덟을 다시 찍어 덮어씀(`clip.js --list … --width 800 --fps 10 --colors 64 --dither none`, 3.8~5.9MB): `antlion-p3-maw`, `crown_wraith-p3-storm_brand`, `crystal_queen-p2-prison`, `crystal_queen-p3-shard_hail`(감옥 먼저), `shrine_samurai-p2-renka`, `black_knight-p3-leap`(2·3페이즈 같은 동작이라 하나, 2페이즈 GIF는 앞서 지움), `silk_mother-p3-web_burst`(`boss silk_mother webs 5`로 쌓인 거미줄 위에서), `vein_eater-p3-cave_in`. GIF 장면 사진으로 연화 삼섬 길 표시 뒤 돌진, 그물 폭발이 쌓인 거미줄 다섯을 함께 터뜨리는 것을 봄
+- **마지막 웹 점검**(고치기 2회째 뒤, `FINISHERS=crystal_queen,crown_wraith,vein_eater,shrine_samurai --only review2,finishers`): 통과 124·실패 8. `review2`의 개미지옥 끌림·감옥 솟을 자리 표시와 솟음·도약 두 번은 통과. 남은 실패는 장면 흠으로 보임(다시 고치기 두 번을 다 써서 남김): 보스가 필살기를 자주 스스로 써서 강제 `use`와 겹침(오의 천섬·망령의 행렬 첫 착지 0번, 연화 삼섬 표시 0), 플레이어 회복이 최대치를 넘어 유지되지 않아 쓰러짐(번개 낙인 `use` 거부), 별자리 전에 수정이 다 사라짐(남은 수정 0), 거미줄 9초 뒤 1(≥2 기대). 시험(`FinisherReview2Tests`)이 같은 동작을 Core에서 확인한다
+- **요청 대조**: GIF ○(여덟) · `finishers-guide.json` ○(앞 커밋, `improved`, 발두인 도약 한 항목, 땅속 습격은 사람 지시대로 그대로) · 배포 뒤 점검 ○(남은 실패 위)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-30 06:50 새 보스 레벨을 상한 60 기준으로 문서에 맞춤
 
 - **바뀐 것**: 엔드게임 구현 세션이 정한 레벨(상한 60·별철, 모르비스 45·거신 48·쌍둥이 51·카일 54·옛 마왕 57·포식자 60)에 맞춰 `Docs/NewBosses.md`(표·보스 제목·흐름 그림·레벨 줄·신화 룬 줄)를 고침. `Docs/Scenario.md` 6·7장·4.9절·보스 표와 `Docs/DialogueScript.md` 장 제목은 앞 커밋에서 고침. 이야기 흐름은 그대로. `story.csv`·`ScenarioCast.md`에는 새 보스 레벨이 없어 고칠 것 없음
