@@ -40,6 +40,13 @@
 - **로컬에서 할 일**: 없음
 - **로컬 확인**: [ ]
 
+## 2026-11-29 23:50 묶음 C GIF 여섯
+
+- **바뀐 것**: 바뀐 필살기 GIF를 배포본(b0604dd 이후)에서 이전과 같은 설정(`clip.js --list … --width 800 --fps 10 --colors 64 --dither none`, gifsicle `--lossy=40`, 각 2.9~3.7MB)으로 다시 찍어 덮어씀: `vein_eater-p2-burrow`, `vein_eater-p3-burrow`, `vein_eater-p3-cave_in`, `silk_mother-p3-web_burst`, `antlion-p2-swallow`, `antlion-p3-maw`. 안내 `finishers-guide.json`은 앞 커밋에서 고침(`improved: true`)
+- **요청 대조**: GIF ○(땅속 습격 p2·p3 둘 다) · guide ○
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-11-29 22:10 묶음 C 웹 점검과 그물 폭발 흔적
 
 - **바뀐 것**: 8961c6e 배포(8a4d791 포함) `FINISHERS=antlion,silk_mother,vein_eater sweep.js --only veineater,spider,antlion,forces,finishers` 통과 191·실패 5. ① 그물 폭발 여운 흔적 0의 진짜 원인: 거미줄 터짐 그림(`WorldView.Spider.cs` `SpiderLanded` Pluck)이 공용 착지(`BlastLanded`)를 부르지 않아 필살기 흔적이 생기지 않았다(쓰러짐과 무관, 사진에서 플레이어 생존 134/603 확인) → 다른 보스처럼 흐린 도형·흔적을 함께 ② 삼키기는 1초 안에 잡아 터져 "0.7초 뒤 띠" 때 이미 끝남 → 점검이 터진 것도 받게 ③ 갱도 붕괴 돌 비가 다음 공격(종유석 솟기) 확인 때까지 떨어져 표시 2 → 다음 공격 전 5초 대기
