@@ -163,6 +163,10 @@ namespace Game.Client
         GateWarp,
         StarFall,
         GravityFlip,
+        // F1 (2026-11-29, Docs/BossFinishers.md 3): any boss's finisher gathering itself (a swell rising under the
+        // wind-up) and going off (lower and longer than a heavy blow).
+        FinisherGather,
+        FinisherRelease,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -921,6 +925,20 @@ namespace Game.Client
                     parts.Add(Noise(0, 0.9f, 0.45f, 0.04f, attack: 0.3f, decay: 1.5f, seed: 175));
                     parts.Add(Noise(0.4f, 0.12f, 0.3f, 0.2f, attack: 0.002f, decay: 5, seed: 176));
                     level = 0.7f;
+                    break;
+                case Sound.FinisherGather:
+                    // 1.4 s: air drawn in, a low swell climbing under it.
+                    parts.Add(Noise(0, 1.4f, 0.5f, 0.08f, attack: 1.1f, decay: 0.6f, seed: 177));
+                    parts.Add(Tone(Wave.Saw, 0, 1.4f, 55, 110, 0.35f, attack: 1, decay: 0.5f, vibrato: 0.03f, vibratoRate: 7));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 1.2f, 220, 440, 0.15f, attack: 0.9f, decay: 0.5f));
+                    level = 0.6f;
+                    break;
+                case Sound.FinisherRelease:
+                    // 1.1 s: a crack, then a long low boom rolling away.
+                    parts.Add(Noise(0, 0.1f, 1, 0.9f, attack: 0.001f, decay: 6, seed: 178));
+                    parts.Add(Tone(Wave.Sine, 0, 1.1f, 80, 30, 0.9f, decay: 1.6f));
+                    parts.Add(Noise(0.03f, 1, 0.7f, 0.05f, attack: 0.02f, decay: 1.8f, seed: 179));
+                    level = 0.95f;
                     break;
                 case Sound.Sting:
                     parts.Add(Noise(0, 0.07f, 0.8f, 0.92f, attack: 0.001f, decay: 7, seed: 67));
