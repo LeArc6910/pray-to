@@ -66,9 +66,56 @@ namespace Game.Core.Tests
             var world = new World(Maps.Room(20), TileMap.Center(10, 10), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
             var player = world.AddPlayer("a", null);
             player.Experience = Leveling.TotalFor(50);
-            World.RestorePassives(player, Data, new[] { "str1", "str2", "str3", "str4", "str12", "str13", "str14", "str_k1", "str5", "str6", "str7", "str11", "str15", "str_k2" });
+            World.RestorePassives(player, Data, new[] { "str1", "str2", "str4", "str5", "str6", "str7", "str15", "str_k2", "str3", "str11", "str16", "str_k1" });
             player.RefreshStats();
             Assert.Greater(player.Stats.Effects.LowHealthMore, 0, "광전사의 피: more damage at low health");
+            Assert.AreEqual(2, player.Passives.Count(p => p.Keystone));
+        }
+
+        // P1b (Docs/ClassW0.md): six branches round the start, about 30 keystones each with a cost, and bridge points
+        // so a build deep in one branch reaches its neighbour's keystones without going back through the start.
+        [Test]
+        public void TheBranchesAreJoinedByBridgesAwayFromTheStart()
+        {
+            var keystones = Data.Passives.Where(p => p.Keystone).ToList();
+            Assert.That(keystones.Count, Is.InRange(26, 34));
+            string[] ring = { "int", "dex", "exp", "str", "grd", "sum" };
+            string BranchOf(PassiveNode p) => p.Id.StartsWith("br_") ? null : p.Id.StartsWith("mine") || p.Id.StartsWith("luck") ? "exp"
+                : p.Id.StartsWith("wfire") ? "int" : p.Id.Substring(0, 3);
+            foreach (var p in keystones) CollectionAssert.Contains(ring, BranchOf(p), p.Id);
+            for (int i = 0; i < ring.Length; i++)
+            {
+                string a = ring[i], b = ring[(i + 1) % ring.Length];
+                var bridges = Data.Passives.Where(p => p.Id.StartsWith("br_") && p.Links.Any(l => BranchOf(l) == a || BranchOf(l) == b)).ToList();
+                Assert.That(bridges.Count(p => p.Links.Any(l => BranchOf(l) == a)), Is.GreaterThanOrEqualTo(2), a + "-" + b + " are bridged in two places");
+                Assert.That(bridges.Count(p => p.Links.Any(l => BranchOf(l) == b)), Is.GreaterThanOrEqualTo(2), a + "-" + b + " are bridged in two places");
+                foreach (var from in keystones.Where(k => BranchOf(k) == a))
+                    foreach (var to in keystones.Where(k => BranchOf(k) == b))
+                        Assert.IsTrue(Reaches(from, to, Data.PassiveStart), from.Id + " reaches " + to.Id + " without the start");
+            }
+            // The start's neighbours keep apart, and no link is long (points are a finger apart on a phone).
+            var round = Data.PassiveStart.Links.ToList();
+            foreach (var p in round)
+                foreach (var q in round.Where(q => q != p))
+                    Assert.That(Distance(p, q), Is.GreaterThanOrEqualTo(1.4f), p.Id + " and " + q.Id);
+            foreach (var p in Data.Passives)
+                foreach (var q in p.Links)
+                    Assert.That(Distance(p, q), Is.LessThanOrEqualTo(2.3f), p.Id + "-" + q.Id);
+        }
+
+        static float Distance(PassiveNode a, PassiveNode b) => (float)System.Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+        static bool Reaches(PassiveNode from, PassiveNode to, PassiveNode avoid)
+        {
+            var seen = new HashSet<PassiveNode> { from, avoid };
+            var queue = new Queue<PassiveNode>(seen.Take(1));
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                if (p == to) return true;
+                foreach (var next in p.Links.Where(seen.Add)) queue.Enqueue(next);
+            }
+            return false;
         }
 
         [Test]

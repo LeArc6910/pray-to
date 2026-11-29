@@ -140,7 +140,7 @@ namespace Game.Client
         static float StartZoom(Rect view, IReadOnlyList<PassiveNode> tree)
         {
             float fit = FitZoom(view, tree);
-            return Controls.UsingTouch ? Mathf.Clamp(Mathf.Max(fit, 46), 20, MostZoom) : Mathf.Clamp(fit, 30, 72);
+            return Controls.UsingTouch ? Mathf.Clamp(Mathf.Max(fit, 46), 20, MostZoom) : Mathf.Clamp(fit, 22, 72);
         }
 
         // The pan kept so the tree never leaves the sky: its middle within reach of the view's middle.

@@ -65,11 +65,12 @@ namespace Game.Core
             return effects.DealtFactor(player.Health, player.Stats.MaxHealth, player.Ward > 0, health >= maxHealth, afflictions.Burning, afflictions.Chilled);
         }
 
-        // After a blow of the player's landed: a critical hit's burn.
+        // After a blow of the player's landed: a critical hit's burn and chill.
         void GearAfterHit(Player player, Afflictions afflictions, int dealt, bool critical)
         {
             var effects = player.Stats.Effects;
             if (critical && effects.CritBurn > 0 && dealt > 0) afflictions.Burn(dealt * effects.CritBurn / 100f, Ticks(BurnSeconds), player.Id);
+            if (critical && effects.CritChill > 0 && dealt > 0) afflictions.ChillTicks = Math.Max(afflictions.ChillTicks, Ticks(effects.CritChill));
         }
 
         // The player felled something: heals and mana for the kill.

@@ -219,7 +219,7 @@ namespace Game.Core.Tests
         public void ALevelIsSetWithItsPointsSpentAsAsked()
         {
             var world = Room();
-            var player = world.AddPlayer("a", new Equipment(), ClassRules.Choose(Classes.Shipped, new[] { "warrior" }, 3).ToArray());
+            var player = world.AddPlayer("a", Gear.Wearing("iron_armor", "iron_helmet"), ClassRules.Choose(Classes.Shipped, new[] { "warrior" }, 3).ToArray());
             TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 20, TestKit.Build.Points);
             Assert.AreEqual(20, player.Level);
             Assert.AreEqual(19, player.PassivePoints, "all to spend by hand");
@@ -227,11 +227,13 @@ namespace Game.Core.Tests
 
             TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 20, TestKit.Build.Attack);
             Assert.AreEqual(0, player.PassivePoints);
-            float attackHealth = player.Stats.MaxHealth, attackArmor = player.Stats.Armor;
+            // How much of a band-3 (level 23) blow the health takes of the health: both builds walk the class's suggested way first (Docs/PassiveTreeP1b.md).
+            float Lasts() => player.Stats.MaxHealth / DamageBands.Share(player.Stats.Armor, 3);
+            float attackLasts = Lasts();
             Assert.AreEqual(player.Stats.MaxHealth, player.Health, 1e-3f, "whole again");
             TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 20, TestKit.Build.Defense);
             Assert.AreEqual(0, player.PassivePoints);
-            Assert.Greater(player.Stats.MaxHealth + player.Stats.Armor, attackHealth + attackArmor, "the defensive build lives longer");
+            Assert.Greater(Lasts(), attackLasts, "the defensive build lives longer");
 
             TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 3, TestKit.Build.Points);
             Assert.AreEqual(3, player.Level);

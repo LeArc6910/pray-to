@@ -530,7 +530,7 @@ namespace Game.Client
         // ---- 4. Growth: skills, passives and the character under tabs, the passive tree over the whole screen ----
 
         static readonly HashSet<string> Learned = new HashSet<string> { "start", "str1", "str2", "str5", "str6", "str7", "int1", "int2", "int5", "dex1", "sum1" };
-        const string Hovered = "int6";
+        const string Hovered = "int4";
 
         static (string[] Glyph, Rgba Color) NodeLook(PassiveNode node)
         {

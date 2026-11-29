@@ -195,7 +195,9 @@ namespace Game.Core
             _ => 0.05f * m.Value,
         });
 
-        // Spends every passive point, each on the open point (next to one taken) worth most, looking one step past it.
+        // Spends every passive point as a player would: along the suggested way of their classes first (passives.csv
+        // path, Docs/ClassW0.md P1b), then each on the open point (next to one taken) worth
+        // most, looking one step past it.
         public static void SpendPassives(Player player, ClassData classes, Func<PassiveNode, float> worth)
         {
             player.Passives.Clear();
@@ -203,7 +205,8 @@ namespace Game.Core
             {
                 var open = classes.Passives.Where(n => !n.IsStart && !player.Passives.Contains(n) && n.Links.Any(l => l.IsStart || player.Passives.Contains(l))).ToList();
                 if (open.Count == 0) break;
-                var next = open.OrderByDescending(n => worth(n) + 0.5f * n.Links.Where(l => !l.IsStart && !player.Passives.Contains(l)).Select(worth).DefaultIfEmpty(0).Max())
+                var next = open.OrderByDescending(n => n.OnPathOf(player.Classes) ? 1 : 0)
+                    .ThenByDescending(n => worth(n) + 0.5f * n.Links.Where(l => !l.IsStart && !player.Passives.Contains(l)).Select(worth).DefaultIfEmpty(0).Max())
                     .First();
                 player.Passives.Add(next);
             }

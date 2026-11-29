@@ -8225,6 +8225,17 @@ async function growth(browser) {
     // P1 (Docs/ClassW0.md): six branches from the start, 130 points; the stars in view are real buttons.
     const stars = (await game.buttons()).filter(b => b.row === '특성 트리');
     check(stars.length >= 20, `하늘에 별이 많다(트리 130점 가운데 보이는 것 ${stars.length})`);
+    // P1b: radial branches; on a touch screen the stars open a finger (40 points) apart from one another.
+    if (game.touch && stars.length > 1) {
+      const centre = b => [b.rect[0] + b.rect[2] / 2, b.rect[1] + b.rect[3] / 2];
+      let least = Infinity;
+      for (let i = 0; i < stars.length; i++)
+        for (let j = i + 1; j < stars.length; j++) {
+          const [ax, ay] = centre(stars[i]), [bx, by] = centre(stars[j]);
+          least = Math.min(least, Math.hypot(ax - bx, ay - by));
+        }
+      check(least >= 40, `별 사이가 손가락 하나(40점) 이상 (가장 가까운 둘 ${Math.round(least)})`);
+    }
     await fits('[특성]');
     s = await game.state();
     check(s.growth.sky[2] > 200 && s.growth.sky[3] > 150, `하늘이 넓다 (${s.growth.sky.map(Math.round).join(',')})`);
