@@ -59,12 +59,20 @@ namespace Game.Core.Tests
                 Assert.IsTrue(eater.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
             // The bosses from before are announced as they always were but for their one finishing blow (2026-11-25,
             // Docs/Difficulty.md): strongly warned, nearly all of the health.
+            // One finisher a phase (사람 결정 2026-11-29): each phase from the second brings exactly one of its own; a phase 2
+            // one may still come in phase 3 (2|3), but no phase brings two.
+            foreach (var boss in Bosses.Shipped.Bosses)
+            {
+                var finishers = boss.Attacks.Where(a => a.Warning == AttackWarning.Strong).ToList();
+                Assert.AreEqual(boss.PhaseCount - 1, finishers.Count, boss.Id);
+                for (int phase = 2; phase <= boss.PhaseCount; phase++)
+                    Assert.AreEqual(1, finishers.Count(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"{boss.Id} phase {phase}");
+            }
             foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "vein_eater" && b.Id != "shrine_samurai" && b.Id != "black_knight" && b.Id != "silk_mother"))
             {
                 // F3 (2026-11-29, Docs/BossFinishers.md 2): one in the second phase too, teaching the last one.
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 3 })), boss.Id);
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 2 })), boss.Id);
-                Assert.AreEqual(2, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
                 Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong || a.Warning == AttackWarning.Hidden), boss.Id);
                 // A plain blow read off the wind-up alone (2026-11-28, Docs/BossRedesign.md 9): at most one, a quick
                 // cone straight from the boss.

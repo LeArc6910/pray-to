@@ -1023,7 +1023,8 @@ async function veineater(browser) {
     ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 떨어진다, 경고)', 1.5, true],
     ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, false],
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
-    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다, 경고)', 1.8, true],
+    // One finisher a phase (사람 결정 2026-11-29): the quake is a plain pattern now, marked on the floor, no sign.
+    ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다, 바닥 표시만)', 1.3, 'marked'],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
@@ -1033,7 +1034,8 @@ async function veineater(browser) {
     await game.wait(Math.round(telegraph * (attack === 'burrow' ? 700 : 550)));
     const s = await game.state();
     const shown = s.marksShown || 0;
-    if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
+    if (strong === 'marked') check(shown > 0 && !s.warningSign, `${name}: 바닥 표시만, 경고 표지는 없다 (표시 ${shown}, 표지 ${s.warningSign})`);
+    else if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
     else check(shown === 0 && !s.warningSign, `${name}: 바닥 표시도 경고 표지도 없다, 모션만 (표시 ${shown}, 표지 ${s.warningSign})`);
     await game.shot(`vein-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 450) + 250);
@@ -1644,12 +1646,9 @@ async function finishers(browser) {
     ['mad_general', 'meteors', '불화살 일제 사격', false, false],
     ['black_knight', 'judgement', '심판의 일격', false, false],
     ['tide_serpent', 'tsunami', '해일', false, false],
-    ['silk_mother', 'eight_legs', '여덟 다리 내려찍기', false, false],
     ['silk_mother', 'web_burst', '그물 폭발', false, false],
     ['silk_mother', 'thread_drop', '실 타고 내려찍기', true, false],
-    ['silk_mother', 'silk_net', '떨리는 그물', true, false],
     ['vein_eater', 'cave_in', '갱도 붕괴', false, false],
-    ['vein_eater', 'quake', '대지 분쇄', false, false],
     ['vein_eater', 'burrow', '땅속 습격', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
     // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, used in phase 2 (their boosts are
@@ -2370,7 +2369,8 @@ async function spider(browser) {
     ['venom_pool', '독 웅덩이(독액을 토해 던짐, 웅덩이가 남는다)', 1.1, true, false, 2],
     ['thread_drop', '실 타고 내려찍기(실을 타고 사라졌다 내려옴, 경고, 거미줄이 남는다)', 1.8, true, true, 1],
     ['brood', '알주머니 터뜨리기(새끼 거미 넷)', 1.0, false, false, 0],
-    ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦, 경고)', 2.0, true, true, 0],
+    // A plain pattern now (사람 결정 2026-11-29, one finisher a phase).
+    ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦)', 1.3, true, false, 0],
     // Its own webs plucked: they are laid first (below) and left on the floor for it.
     ['web_burst', '그물 폭발(몸을 낮추고 앞다리로 실을 두 번 당겼다 놓음, 경고, 깔린 거미줄이 함께 터져 사라진다)', 1.6, true, true, 0],
   ];
