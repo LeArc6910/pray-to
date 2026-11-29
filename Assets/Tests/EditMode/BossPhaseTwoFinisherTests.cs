@@ -71,7 +71,8 @@ namespace Game.Core.Tests
                 Assert.AreEqual(shape, attack.Shape, id);
                 CollectionAssert.AreEqual(new[] { 2, 3 }, attack.Phases, id + ": from the second phase on (2026-11-29: the third too)");
                 Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(attack), id);
-                Assert.That(attack.Telegraph, Is.InRange(1.4f, 1.8f), id + ": wound up as long as a finisher");
+                // The procession and the lotus flashes wind up longer since finisher review B (lances thrown in turn, lanes shown in turn).
+                Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
             // What each needs of the sheet: the rockfall raises pillars and comes thrice; the rift leaves cracks; the
             // collapse pushes out of its safe middle; the swallow chases and leaves a pit; the cavalry is three ranks with
@@ -81,7 +82,11 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, warden.Repeat);
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
-            Assert.Less(Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse").Pull, 0);
+            // 2026-11-29 (Docs/FinisherFixesA.md): it pulls in, then pushes out, and its core collapses after the ring.
+            var collapse = Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse");
+            Assert.Greater(collapse.Pull, 0);
+            Assert.Less(collapse.PullThen, 0);
+            Assert.AreEqual("collapse_core", collapse.FollowUp.Id);
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
             Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);
@@ -91,9 +96,10 @@ namespace Game.Core.Tests
             var cavalry = Bosses.Shipped.Find("mad_general").Attacks.Single(a => a.Id == "ghost_cavalry");
             Assert.AreEqual(3, cavalry.Count);
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
-            Assert.IsTrue(Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Mimic);
+            Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
             Assert.IsTrue(renka.Rim);
+            Assert.IsTrue(renka.Recall);
             Assert.AreEqual(3, renka.Count);
         }
 
@@ -107,17 +113,18 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ThePrisonRaisesARingOfCrystalsRoundItsTargetAndNoneWhereItLands()
+        public void ThePrisonRaisesAWideRingOfCrystalsRoundTheArenaAndNoneWhereItLands()
         {
             var definition = Dummy(Row("prison", "circle", "each", "1.6", "50", radius: "1.6", count: "1", warn: "strong", pool: "cage:10"), Idle);
             var (world, boss, player) = Awake(definition, Home + new Vec2(0, -6));
             Assert.IsTrue(world.ForceAttack(boss, "prison"));
             var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).ToList();
-            Assert.AreEqual(6, crystals.Count, "alone: six round the one");
+            Assert.AreEqual(World.CageCrystals, crystals.Count, "six spread round the arena");
+            // 2026-11-29 (Docs/FinisherFixesA.md): round the arena's middle, wide, not round the player.
             foreach (var crystal in crystals)
-                Assert.AreEqual(World.CageReach, Vec2.Distance(crystal.Position, player.Position), 0.3f);
+                Assert.AreEqual(World.FloorRadius(boss) * World.CageShare, Vec2.Distance(crystal.Position, boss.Home), 0.3f);
             var blast = world.Hazards.Single(h => h.Damage > 0);
-            Assert.Less(blast.Size, World.CageReach, "the blast is inside the ring: out between the crystals");
+            Assert.AreEqual(player.Position.X, blast.Position.X, 0.01f, "the blast is still on the player");
             Run(world, 1.8f);
             Assert.AreEqual(6, world.Props.Count(p => p.Kind == PropKind.Crystal), "they stand on; nothing more rose where it landed");
             Run(world, 10.2f);
@@ -150,22 +157,6 @@ namespace Game.Core.Tests
             Assert.IsTrue(waves.All(w => w.Width > 0), "each with a gap");
             Run(world, 2);
             Assert.AreEqual(0, Vec2.Distance(boss.Position, Home), 0.3f);
-        }
-
-        [Test]
-        public void TheProcessionFormsTwoImagesThatThrowSofter()
-        {
-            var definition = Dummy(Row("lance", "line", "nearest", "1.6", "10", length: "14", width: "2", warn: "strong", boost: "2:mimic=1"), Idle);
-            var (world, boss, player) = Awake(definition, Home + new Vec2(0, -5));
-            ToPhaseTwo(world, boss, player);
-            Assert.IsTrue(world.ForceAttack(boss, "lance"));
-            Assert.AreEqual(2, world.Props.Count(p => p.Kind == PropKind.Clone), "two images form either side");
-            var lances = world.Hazards.Where(h => h.Shape == HazardShape.Line && h.Damage > 0).ToList();
-            Assert.AreEqual(3, lances.Count, "the true one's and two images'");
-            Assert.AreEqual(1, lances.Count(l => l.Damage == 10));
-            Assert.AreEqual(2, lances.Count(l => l.Damage == 4), "an image's at its share");
-            Run(world, 4);
-            Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Clone), "they fade after");
         }
 
         [Test]

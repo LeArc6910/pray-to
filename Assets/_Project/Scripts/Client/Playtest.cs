@@ -487,6 +487,8 @@ namespace Game.Client
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
                     // boss <id> clones [n]: it forms again with n images round the arena now (R4b, the crown wraith).
                     else if (words[2] == "clones" && !world.ForceClones(boss, words.Length > 3 ? (int)Float(words[3]) : 2)) throw new ArgumentException($"'{words[1]}' is not fighting");
+                    // boss <id> heralds [n]: n heralds stand now (finisher review B, the crown wraith's procession).
+                    else if (words[2] == "heralds" && !world.ForceHeralds(boss, words.Length > 3 ? (int)Float(words[3]) : 3)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
@@ -3075,9 +3077,13 @@ namespace Game.Client
                 json.Field("wavesShown", root.WavesShown);
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
+                // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.
+                json.Field("pushes", world.Hazards.Count(h => h.Shape == HazardShape.Push));
                 // R4a (Docs/Bosses.md 순서·막간): crystals, eggs and banners standing and drawn, crystals lit now and the
                 // chimes heard, marks following, bands laid, and whether the boss is in its interlude.
                 json.Field("crystals", world.Props.Count(p => p.Kind == PropKind.Crystal));
+                // The prison's crystals stand wide round the arena (2026-11-29): how many are 4 tiles or more from its middle.
+                json.Field("crystalsWide", fighting == null ? 0 : world.Props.Count(p => p.Kind == PropKind.Crystal && Vec2.Distance(p.Position, fighting.Home) >= 4));
                 json.Field("eggs", world.Props.Count(p => p.Kind == PropKind.Egg));
                 json.Field("banners", world.Props.Count(p => p.Kind == PropKind.Banner));
                 json.Field("crystalsShown", root.PropsShownOf(PropKind.Crystal));
@@ -3094,7 +3100,12 @@ namespace Game.Client
                 json.Field("bands", world.Hazards.Count(h => h.Order > 0 && h.Shape == HazardShape.Line));
                 // R4b (Docs/Bosses.md 분신·되감기·별 미로): images, puddles and gates standing and drawn, hands, echoes and
                 // maze rings laid and drawn, the hourglass and the mist, puddle flashes and images broken, gravity turned.
-                json.Field("clones", world.Props.Count(p => p.Kind == PropKind.Clone));
+                json.Field("clones", world.Props.Count(p => p.Kind == PropKind.Clone && !p.Herald));
+                // Finisher review B: the wraith's heralds (drawn as images too), lines struck and lines only shown (the
+                // lotus flashes' lanes before they are run).
+                json.Field("heralds", world.Props.Count(p => p.Herald));
+                json.Field("lances", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Damage > 0));
+                json.Field("lanesShown", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Damage == 0 && h.Source != 0));
                 json.Field("clonesShown", root.ClonesShown);
                 json.Field("clonesBroken", root.ClonesBroken);
                 json.Field("puddles", world.Props.Count(p => p.Kind == PropKind.Puddle));

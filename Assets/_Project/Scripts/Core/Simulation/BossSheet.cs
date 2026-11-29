@@ -273,6 +273,13 @@ namespace Game.Core
         // less than nothing pushes out from the middle instead, within a ring's safe middle (or a circle). Slower than
         // a walk, so it can be walked against (World.Drags).
         public float Pull { get; private set; }
+        // 2026-11-29 (Docs/FinisherFixesA.md, pull column "a>b"): halfway through its wind-up the drag turns into this
+        // one (World.PullFlipShare), the whole arena over: a pull that becomes a push, a push that becomes a pull. 0 for
+        // none.
+        public float PullThen { get; internal set; }
+        // 2026-11-29 (boost turn=degrees, a cross): each repeat of it lies this much further round, so where one stood
+        // clear of the last is under the next.
+        public float Turn { get; private set; }
 
         // R4b (boost mimic=1): the boss's mirror images (AttackShape.Clone) lay it too, one after another. (boost
         // behind=1): it vanishes and comes out behind its target before it winds up (the crown wraith's grasp).
@@ -307,6 +314,20 @@ namespace Game.Core
         // F3 (boost rim=1, a charge: Shigure's three lotus flashes): before each run the boss comes out at the arena's
         // rim across from its target, each run from another place on it (World.FromRim), so standing far is not safe.
         public bool Rim { get; private set; }
+        // Finisher review B (2026-11-29, boost recall=1, a charge with rim: Shigure's lotus flashes): its runs are planned
+        // as it winds up and shown one after another, harmless, then run at once, unmarked, each lane its width wide
+        // (World.Recall). Whoever remembered the three lanes stands where none of them goes.
+        public bool Recall { get; private set; }
+        // Finisher review B (boost flood=N, the crown wraith's storm brand): as it is named, N puddles of its own spill
+        // over the floor for a while (World.Flood), and its lightning runs on through every puddle touching a lit one.
+        public int Flood { get; private set; }
+        // Finisher review B (boost heralds=N, the crown wraith's procession): in its phases the boss keeps forming images
+        // of itself, up to N, that stand and break (World.Heralds); as it is cast it and each of them throw a lance at
+        // the players' feet one after another.
+        public int Heralds { get; private set; }
+        // Finisher review B (warn doom, the black knight's judgement): a finisher that is easy to read and so hurts past
+        // a full bar (HitKind.Doom). Warned as strong.
+        public bool Doom { get; internal set; }
 
         // Another attack of the same boss laid at the same moment on the same target, landing FollowDelay seconds
         // after this one (2026-11-25, follow column "attack:seconds"). The gap is longer than a roll's unhurt moment and
@@ -450,7 +471,7 @@ namespace Game.Core
             public char Op { get; }
             public float Value { get; }
 
-            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim" };
+            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds" };
 
             float On(float now) => Op == '+' ? now + Value : Op == '*' ? now * Value : Value;
 
@@ -478,6 +499,10 @@ namespace Game.Core
                     case "cross": a.Cross = Math.Max(0, (int)MathF.Round(On(a.Cross))); break;
                     case "bend": a.Bend = Math.Max(0, On(a.Bend)); break;
                     case "rim": a.Rim = On(a.Rim ? 1 : 0) > 0; break;
+                    case "turn": a.Turn = On(a.Turn); break;
+                    case "recall": a.Recall = On(a.Recall ? 1 : 0) > 0; break;
+                    case "flood": a.Flood = Math.Max(0, (int)MathF.Round(On(a.Flood))); break;
+                    case "heralds": a.Heralds = Math.Max(0, (int)MathF.Round(On(a.Heralds))); break;
                 }
             }
         }
@@ -752,7 +777,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        row["pull"].Length == 0 ? 0 : SheetValues.ParseSignedDecimal(row["pull"], "pull")) { PoolFrom = pool.From, Cage = pool.Cage };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom" };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -873,6 +898,10 @@ namespace Game.Core
                     if (field == "cross" && shape != AttackShape.Charge) throw new FormatException("cross는 charge에만 씁니다.");
                     if (field == "bend" && shape != AttackShape.Circle) throw new FormatException("bend는 circle에만 씁니다.");
                     if (field == "rim" && shape != AttackShape.Charge) throw new FormatException("rim은 charge에만 씁니다.");
+                    if (field == "turn" && shape != AttackShape.Cross) throw new FormatException("turn은 cross에만 씁니다.");
+                    if (field == "recall" && shape != AttackShape.Charge) throw new FormatException("recall은 charge에만 씁니다.");
+                    if (field == "flood" && shape != AttackShape.Circle) throw new FormatException("flood는 circle에만 씁니다.");
+                    if (field == "heralds" && shape != AttackShape.Line) throw new FormatException("heralds는 line에만 씁니다.");
                     if (field == "repeat" && (shape == AttackShape.Charge || shape == AttackShape.Spiral || shape == AttackShape.Summon))
                         throw new FormatException("repeat는 돌진(count로), 나선, 부르기에는 쓰지 않습니다.");
                     // A pull may turn into a push (R4b, the void lord's gravity turned over): pull=-2.4.
@@ -884,6 +913,15 @@ namespace Game.Core
                 result[phase] = list;
             }
             return result;
+        }
+
+        // One side of a pull column: "2.5" is a drag; "3>-3.6" a drag that turns over halfway (BossAttack.PullThen).
+        static float PullPart(string text, int part)
+        {
+            if (text.Length == 0) return 0;
+            var parts = text.Split('>');
+            if (parts.Length > 2) throw new FormatException($"pull '{text}'은 2.5나 3>-3.6처럼 적습니다.");
+            return part < parts.Length ? SheetValues.ParseSignedDecimal(parts[part].Trim(), "pull") : 0;
         }
 
         // The gap a follow-up lands after the first (follow column): past a roll's unhurt ticks with the host's slack
@@ -1007,8 +1045,10 @@ namespace Game.Core
             // A cone pushes out from the boss within its radius (R4b, the void lord's gravity turned over).
             if (attack.Pull < 0 && !(attack.Shape == AttackShape.Ring || attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Cone && attack.Radius > 0))
                 throw new FormatException("pull이 0보다 작으면(밀어냄) ring·circle, radius가 있는 cone에만 씁니다.");
-            if (Math.Abs(attack.Pull) >= PlayerStats.BaseMoveSpeed * 0.8f)
+            if (Math.Abs(attack.Pull) >= PlayerStats.BaseMoveSpeed * 0.8f || Math.Abs(attack.PullThen) >= PlayerStats.BaseMoveSpeed * 0.8f)
                 throw new FormatException($"pull은 걸음({PlayerStats.BaseMoveSpeed})의 80%보다 느려야 거슬러 걸을 수 있습니다.");
+            if (attack.PullThen != 0 && (attack.Pull == 0 || MathF.Sign(attack.PullThen) == MathF.Sign(attack.Pull)))
+                throw new FormatException("pull의 a>b는 끌기와 밀기를 바꿉니다(부호가 달라야 합니다, 3>-3.6).");
             // F3: a burrow may come up in the middle too (the tide serpent's roar from the deep).
             if (attack.Target == AttackTarget.Middle && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Burrow && !attack.Chases))
                 throw new FormatException("target middle은 circle과 쫓지 않는 burrow에만 씁니다.");
@@ -1032,10 +1072,10 @@ namespace Game.Core
         {
             "" => AttackWarning.Marked,
             "none" => AttackWarning.Hidden,
-            "strong" => AttackWarning.Strong,
+            "strong" or "doom" => AttackWarning.Strong,
             "near" => AttackWarning.Near,
             "far" => AttackWarning.Far,
-            _ => throw new FormatException($"warn은 비우거나 none, strong, near, far 가운데 하나여야 합니다('{cell}')."),
+            _ => throw new FormatException($"warn은 비우거나 none, strong, doom, near, far 가운데 하나여야 합니다('{cell}')."),
         };
 
         // The pool column: blank, or what a circle leaves behind and for how long, as web:6 or venom:4.5. Only the

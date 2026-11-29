@@ -91,7 +91,7 @@ namespace Game.Core
             HitKind.None or HitKind.Normal => NormalCurve,
             HitKind.Elite or HitKind.Large => EliteCurve,
             HitKind.Huge => HugeCurve,
-            HitKind.Ultimate => UltimateCurve,
+            HitKind.Ultimate or HitKind.Doom => UltimateCurve,
             _ => BossCurve,
         };
 
@@ -136,6 +136,8 @@ namespace Game.Core
             HitKind.Slow => new Target(0.55f, 0.45f, 0.65f),
             HitKind.Heavy => new Target(0.78f, 0.70f, 0.90f),
             HitKind.Ultimate => new Target(0.90f, 0.86f, 0.95f),
+            // Finisher review B (2026-11-29): a finisher easy to get out of hurts past a full bar (the black knight's judgement).
+            HitKind.Doom => new Target(1.30f, 1.22f, 1.38f),
             HitKind.Barrage => new Target(0.12f, 0.09f, 0.16f),
             HitKind.Combo => new Target(0.25f, 0.20f, 0.30f),
             HitKind.FollowUp => new Target(0.18f, 0.14f, 0.24f),
@@ -158,6 +160,7 @@ namespace Game.Core
         {
             if (attack.Shape == AttackShape.Summon || attack.Damage <= 0) return HitKind.None;
             // The noto counter answers a blow struck when it said not to: a finisher's share (2026-11-28, R1b).
+            if (attack.Warning == AttackWarning.Strong && attack.Doom) return HitKind.Doom;
             if (attack.Warning == AttackWarning.Strong || attack.Shape == AttackShape.Counter) return HitKind.Ultimate;
             if (attack.Shape == AttackShape.Burst || attack.Shape == AttackShape.Spiral || attack.Shape == AttackShape.Orbit) return HitKind.Barrage;
             if (attack.Shape == AttackShape.Share) return HitKind.Share;
@@ -223,6 +226,9 @@ namespace Game.Core
         Share,
         // The blast of a boss's roar at a new phase.
         Roar,
+        // A finisher warned as doom (boss_attacks.csv warn doom): plain to read and to get out of, so it kills a full bar
+        // of the band's own gear (about 130%).
+        Doom,
     }
 
     // The table of what every hit takes (DevTools/CoreSandbox --hits, DifficultyTests): for every monster's usual hit
@@ -256,7 +262,7 @@ namespace Game.Core
         public DamageBands.Target Target => DamageBands.TargetOf(Kind);
         public float Gate => float.IsNaN(Below) ? float.NaN : Below / Geared;
         // A finishing blow's gate is death: a band behind, it kills a full bar outright.
-        public bool GateMet => float.IsNaN(Gate) || (Kind == HitKind.Ultimate ? Below >= 1 : Gate >= DamageBands.GateLow && Gate <= DamageBands.GateHigh);
+        public bool GateMet => float.IsNaN(Gate) || (Kind == HitKind.Ultimate || Kind == HitKind.Doom ? Below >= 1 : Gate >= DamageBands.GateLow && Gate <= DamageBands.GateHigh);
 
         // Whether the row meets its target: in range, over the bare floor, and the gate where there is one.
         public bool Meets =>

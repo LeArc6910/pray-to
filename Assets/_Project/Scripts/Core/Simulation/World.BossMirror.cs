@@ -67,7 +67,7 @@ namespace Game.Core
         // Out of the mist: the boss at its own spot, an image at each of the others, for seconds.
         void FormClones(Boss boss, float seconds)
         {
-            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone);
+            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone && !p.Herald);
             if (boss.CloneSpots.Count == 0) return;
             boss.Position = boss.CloneSpots[Math.Min(boss.CloneSelf, boss.CloneSpots.Count - 1)];
             boss.LastPosition = boss.Position;
@@ -99,7 +99,7 @@ namespace Game.Core
         // A blow on the boss itself: its images scatter.
         void ScatterClones(Boss boss)
         {
-            if (_props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone) > 0)
+            if (_props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone && !p.Herald) > 0)
                 _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 3));
         }
 
@@ -175,9 +175,14 @@ namespace Game.Core
             {
                 var blast = _hazards[i];
                 if (blast.Damage <= 0 || blast.Source != boss.Id || !(blast.Shape == HazardShape.Circle || blast.Shape == HazardShape.Share)) continue;
-                foreach (var puddle in puddles)
+                // A flood's lightning (boost flood, finisher review B) runs on through every puddle touching a lit one.
+                var lit = puddles.Where(p => Vec2.Distance(p.Position, blast.Position) <= p.Radius + blast.Size).ToList();
+                if (boss.Attack?.Flood > 0)
+                    for (int l = 0; l < lit.Count; l++)
+                        foreach (var next in puddles)
+                            if (!lit.Contains(next) && Vec2.Distance(next.Position, lit[l].Position) <= next.Radius + lit[l].Radius) lit.Add(next);
+                foreach (var puddle in lit)
                 {
-                    if (Vec2.Distance(puddle.Position, blast.Position) > puddle.Radius + blast.Size) continue;
                     if (_hazards.Any(h => h.Source == boss.Id && h.ResolveTick == blast.ResolveTick && Vec2.Distance(h.Position, puddle.Position) < 1e-3f && h.Size == puddle.Radius)) continue;
                     AddHazard(boss, blast.Cause, HazardShape.Circle, puddle.Position, boss.Facing, puddle.Radius, 0,
                         Math.Max(1, (int)MathF.Round(blast.Damage * PuddleShare)), blast.ResolveTick);
@@ -244,7 +249,7 @@ namespace Game.Core
         {
             boss.Position = boss.Home;
             boss.LastPosition = boss.Home;
-            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone);
+            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Clone && !p.Herald);
             boss.ChargeTicks = Ticks(MistRain);
         }
 
@@ -309,49 +314,29 @@ namespace Game.Core
 
         // ---- F3 (2026-11-29, Docs/BossFinishers.md 2): the phase 2 finishers' own rules. ----
 
-        // How far round each target a crystal prison's crystals stand (past its blast, so the way out is between them).
-        public const float CageReach = 2.1f;
-        // How far either side of the boss a procession's images form, and how long past the blow they stand.
-        public const float ProcessionReach = 4.5f;
-        const float ProcessionLinger = 1;
+        // How far out from the arena's middle a crystal prison's crystals stand, as a share of its floor (2026-11-29,
+        // Docs/FinisherFixesA.md: spread wide, so her crown's constellation after reaches the whole floor).
+        public const float CageShare = 0.56f;
+        public const int CageCrystals = 6;
         // How far round the rim each later run of a charge from the rim comes out from the first (degrees).
         public const float RimTurn = 70;
 
-        // The crystal queen's prison: crystals rise in a ring round each target as it winds up, standing the pool's
-        // seconds past the blow (crystals for her resonance and her crown's light after). Alone six; together as many
-        // as the boss may have standing, shared out.
+        // The crystal queen's prison: crystals rise in a wide ring round the arena's middle as it winds up (turned by
+        // chance), standing the pool's seconds past the blow, so her crown's constellation after (shard_hail) bursts
+        // over the whole floor and the way through it is where one has already burst. Where the boss stands in the way,
+        // a little further round.
         void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
         {
-            int each = Math.Max(2, Math.Min(6, BossTerrainSheet.MaxProps / Math.Max(1, fighters.Count)));
             float seconds = (resolve - Tick) / (float)TicksPerSecond + attack.Linger;
+            float reach = FloorRadius(boss) * CageShare;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
-            foreach (var fighter in fighters)
-            {
-                float turn = roll.NextFloat() * 2 * MathF.PI;
-                for (int i = 0; i < each; i++)
-                    RaiseProp(boss, PropKind.Crystal, fighter.Position + Vec2.FromAngle(turn + i * 2 * MathF.PI / each) * CageReach, seconds);
-            }
-        }
-
-        // The crown wraith's procession: with fewer than two images of itself standing, two form either side of it as
-        // it winds up (and fade a moment after), so its lance comes three times over and only the true one (the gold
-        // crown) hurts in full.
-        void RaiseProcession(Boss boss, long resolve)
-        {
-            var clones = PropsOf(boss, PropKind.Clone).ToList();
-            if (clones.Count >= 2) return;
-            var side = new Vec2(-boss.Facing.Y, boss.Facing.X);
-            long until = resolve + Ticks(ProcessionLinger + CloneLag * 2);
-            int formed = 0;
-            foreach (int sign in new[] { 1, -1 })
-            {
-                if (clones.Count + formed >= 2 || _props.Count(p => p.Owner == boss.Id) >= BossTerrainSheet.MaxProps) break;
-                var spot = LandingFor(boss, boss.Position + side * (sign * ProcessionReach));
-                if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius * 2 || clones.Any(c => Vec2.Distance(c.Position, spot) < boss.Definition.Radius * 2)) continue;
-                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, boss.Definition.Radius, 1, until));
-                formed++;
-            }
-            if (formed > 0) _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueClones, direction: boss.Facing));
+            float turn = roll.NextFloat() * 2 * MathF.PI;
+            for (int i = 0; i < CageCrystals; i++)
+                for (int tries = 0; tries < 3; tries++)
+                {
+                    float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
+                    if (RaiseProp(boss, PropKind.Crystal, boss.Home + Vec2.FromAngle(angle) * reach, seconds) != null) break;
+                }
         }
 
         // Shigure's three lotus flashes: before each run it comes out at the rim across the arena from its target, the

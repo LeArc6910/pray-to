@@ -275,6 +275,8 @@ namespace Game.Client
             ("mad_general", "meteors") => new OwnFinisher(BossFx.GeneralGather, FxAt.Feet, 0, BossFx.GeneralVolley, FxAt.Middle, 0, BossFx.GeneralEmbers, 0, count: 5, turn: -90),
             ("black_knight", "judgement") => new OwnFinisher(BossFx.KnightGather, FxAt.Heart, 3, BossFx.KnightJudgement, FxAt.Feet, 7, BossFx.KnightRift, 7, lift: 1.4f),
             ("black_knight", "leap") => OwnOf(boss, "judgement"),
+            // The ougi's second cut (finisher review B: round itself, then all but its side) has its picture too.
+            ("shrine_samurai", "ougi_ring") => OwnOf(boss, "ougi"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),

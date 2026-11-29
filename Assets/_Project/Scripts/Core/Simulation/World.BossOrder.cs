@@ -188,12 +188,27 @@ namespace Game.Core
             var side = new Vec2(-way.Y, way.X);
             float reach = boss.ArenaRadius + 1;
             float band = reach * 2 / attack.Count;
-            for (int i = 0; i < attack.Count; i++)
+            // With an angle (2026-11-29, Morg's volley): a second sweep that far round comes after the first, so one
+            // band to step into is not enough (across, then along).
+            int sweeps = attack.Angle > 0 ? 2 : 1;
+            for (int sweep = 0; sweep < sweeps; sweep++)
             {
-                var middle = boss.Home + way * (-reach + band * (i + 0.5f));
-                AddHazard(boss, cause, HazardShape.Line, middle - side * reach, side, reach * 2, band, attack.Damage, resolve + Ticks(attack.Spread * i)).Order = i + 1;
+                if (sweep == 1)
+                {
+                    way = Vec2.FromAngle(way.Angle + attack.Angle * MathF.PI / 180f);
+                    side = new Vec2(-way.Y, way.X);
+                }
+                long from = resolve + (sweep == 0 ? 0 : Ticks(attack.Spread * (attack.Count - 1) + BandSweepGap));
+                for (int i = 0; i < attack.Count; i++)
+                {
+                    var middle = boss.Home + way * (-reach + band * (i + 0.5f));
+                    AddHazard(boss, cause, HazardShape.Line, middle - side * reach, side, reach * 2, band, attack.Damage, from + Ticks(attack.Spread * i)).Order = sweep * attack.Count + i + 1;
+                }
             }
         }
+
+        // Seconds between the last band of a volley's first sweep and the first of its second.
+        public const float BandSweepGap = 0.7f;
 
         // Ticks until the last of an attack's sequence lands (its rest covers them, so no other comes on top).
         long SequenceLeft(Boss boss, int cause) =>

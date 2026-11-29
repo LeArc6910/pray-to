@@ -182,6 +182,7 @@ namespace Game.Core
             WorkPits(boss);
             WalkClones(boss);
             RainDown(boss, fighters);
+            KeepHeralds(boss, fighters);
 
             switch (boss.State)
             {
@@ -235,6 +236,9 @@ namespace Game.Core
                     if (boss.Attack?.Shape == AttackShape.Eat) RunToVein(boss);
                     // A mound (R3) comes after its target under the floor, then stops.
                     if (boss.Attack?.Chases == true) Chase(boss);
+                    // Its planned runs shown one by one, its procession's lances thrown one by one (finisher review B).
+                    if (boss.Attack?.Recall == true) ShowRecall(boss);
+                    if (boss.Attack?.Heralds > 0) Throw(boss, fighters);
                     if (--boss.StateTicks <= 0) Unleash(boss);
                     break;
 
@@ -395,6 +399,8 @@ namespace Game.Core
         void Announce(Boss boss, Player target)
         {
             Finishing(boss, boss.Attack);
+            // The floor floods as it is named (boost flood, finisher review B).
+            if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
             var aim = target.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             boss.State = BossState.Announce;
@@ -439,7 +445,12 @@ namespace Game.Core
             var target = PickTarget(boss, attack.Target, fighters);
             boss.TargetId = target.Id;
             if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
-            else StartTelegraph(boss, target, fighters);
+            else
+            {
+                // Laid at once, its floor floods now as it would have as it was named (finisher review B).
+                if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
+                StartTelegraph(boss, target, fighters);
+            }
             return true;
         }
 
@@ -465,10 +476,11 @@ namespace Game.Core
             // A blow from behind (R4b, boost behind): it comes out behind its target first.
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).
-            if (attack.Rim) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
+            if (attack.Rim && !attack.Recall) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
             var aim = target.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             boss.State = BossState.Telegraph;
+            boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
             // A repeat is already its shorter copy (BossAttack.RepeatForm); a charge's later run takes AgainSeconds.
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
             if (!again && !repeat)
@@ -501,11 +513,14 @@ namespace Game.Core
             Shelters(boss, attack, resolve);
             if (attack.Shape == AttackShape.Eat) StartEating(boss, attack, resolve, cause);
             int laid = _hazards.Count;
-            LayHazards(boss, attack, target, fighters, boss.Facing, resolve, cause);
+            // Its runs shown one by one and then run unmarked (boost recall), or a procession of lances (boost heralds):
+            // laid as it winds up, not now (World.BossReviewB.cs).
+            if (attack.Recall) PlanRecall(boss, target, again);
+            else if (attack.Heralds > 0) BeginProcession(boss, fighters);
+            else LayHazards(boss, attack, target, fighters, boss.Facing, resolve, cause);
             Falls(attack, laid);
             // A ring of crystals round each target (F3, pool cage); a finisher's images come to stand by it (F3).
             if (attack.Cage) RaiseCage(boss, attack, fighters, resolve);
-            if (attack.Mimic && attack.Warning == AttackWarning.Strong) RaiseProcession(boss, resolve);
             // Its images lay it too (R4b); whatever lightning touches a puddle flashes through it (at the end).
             int laidFirst = laid;
             Mimic(boss, attack, target, fighters, resolve, cause);
@@ -691,7 +706,8 @@ namespace Game.Core
                     break;
                 case AttackShape.Cross:
                     var crossing = attack.Target == AttackTarget.Self ? boss.Position : target.Position;
-                    float turn = attack.Angle * MathF.PI / 180f;
+                    // Each repeat a little further round (boost turn, 2026-11-29: the lava titan's rift).
+                    float turn = (attack.Angle + attack.Turn * boss.RepeatIndex) * MathF.PI / 180f;
                     if (attack.Count >= 2)
                     {
                         // A star (2026-11-13, the silk mother's eight legs): count pairs of beams evenly turned, each arm
@@ -989,7 +1005,9 @@ namespace Game.Core
             foreach (var player in _players)
             {
                 if (player.IsDead || boss.ChargeHits.Contains(player.Id)) continue;
-                if (Vec2.Distance(player.Position, boss.Position) > boss.Definition.Radius + PlayerRadius) continue;
+                // A remembered run (boost recall) cuts its whole lane, swept from where it was to where it is.
+                if (attack.Recall ? !InLane(player.Position, before, boss.Position, Math.Max(boss.Definition.Radius, attack.Width / 2) + PlayerRadius)
+                    : Vec2.Distance(player.Position, boss.Position) > boss.Definition.Radius + PlayerRadius) continue;
                 boss.ChargeHits.Add(player.Id);
                 AfflictPlayer(player, boss.Id, HurtPlayer(player, boss.Id, attack.Damage, Cause(boss, attack)));
             }
@@ -1126,6 +1144,9 @@ namespace Game.Core
             boss.Cues = false;
             boss.InterludeNext = false;
             boss.ChargesToCome = 0;
+            boss.RecallRuns.Clear();
+            boss.Throwers.Clear();
+            boss.HeraldTicks = 0;
         }
 
         void RemoveDefeatedBosses()
@@ -1194,6 +1215,8 @@ namespace Game.Core
                     if (Tick < hazard.ResolveTick) continue;
                 }
                 _hazards.RemoveAt(i);
+                // A drag that turns over: the other comes for the rest of the wind-up.
+                if (hazard.FlipSpeed != 0) Flip(hazard);
                 // A wall has struck on its way and is gone at its end.
                 if (hazard.Shape == HazardShape.Wave) continue;
                 // A fallen ring of the star maze burns on (R4b).

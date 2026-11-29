@@ -24,5 +24,10 @@
 ## 이미 된 것 (2026-11-29 정리 작업)
 
 - black_knight-p3-leap, silk_mother-p2-thread_drop, vein_eater-p3-burrow의 "2페이즈 필살기로 채택"은 정리 작업에서 했다(세 보스 모두 2페이즈 필살기가 3페이즈에도 나온다)
-- crystal_queen-p3-shard_hail의 "2페이즈 필살기가 선행된 뒤에만"은 `after` 열로 했다(수정 감옥 뒤, 수정이 남아 있을 때만). 간격·반경은 아직
+- crystal_queen-p3-shard_hail의 "2페이즈 필살기가 선행된 뒤에만"은 `after` 열로 했다(수정 감옥 뒤, 수정이 남아 있을 때만)
 - antlion-p2-swallow, antlion-p3-maw(끌림·그림자·숨는 위치), silk_mother-p3-web_burst, vein_eater-p3-burrow(p2·p3), vein_eater-p3-cave_in: 묶음 C에서 고침(`Docs/BossFinishers.md` 9절)
+
+## 묶음 A (2026-11-29, `Docs/FinisherFixesA.md`)
+
+- 고침: crystal_queen-p2-prison, crystal_queen-p3-shard_hail(간격·반경), lava_titan-p2-rift, void_lord-p2-event_collapse, void_lord-p3-black_holes, mad_general-p3-meteors
+- 남은 것(묶음 A·C 뒤): black_knight-p3-judgement, crown_wraith 둘, shrine_samurai 둘

@@ -83,6 +83,7 @@ namespace CoreSandbox
             HitKind.Slow => "느린",
             HitKind.Heavy => "무거운",
             HitKind.Ultimate => "필살기",
+            HitKind.Doom => "심판",
             HitKind.Barrage => "탄막 한 발",
             HitKind.Combo => "연속 돌진",
             HitKind.FollowUp => "이어치기",
