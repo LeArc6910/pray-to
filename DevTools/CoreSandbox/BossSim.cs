@@ -57,6 +57,9 @@ namespace CoreSandbox
             var diedIn = new List<string>();
             int wakes = 0;
             double? killedAt = null;
+            // Each finisher named in the last attempt (the one that killed it), by the phase it came in (2026-11-29).
+            var finishers = new Dictionary<(string Name, int Phase), int>();
+            bool announcing = false;
             int dealt = 0;
 
             for (int tick = 0; tick < seconds * World.TicksPerSecond && killedAt == null; tick++)
@@ -69,6 +72,14 @@ namespace CoreSandbox
                     bot.Skills.Use(world, boss?.Position ?? arena, fighting);
                 }
                 world.Step();
+                var named = world.Bosses.FirstOrDefault();
+                bool nowAnnouncing = named != null && named.State == BossState.Announce;
+                if (nowAnnouncing && !announcing && named.Attack != null)
+                {
+                    var key = (named.Attack.Base.Name, named.Phase);
+                    finishers[key] = finishers.GetValueOrDefault(key) + 1;
+                }
+                announcing = nowAnnouncing;
                 foreach (var e in world.TakeEvents())
                 {
                     foreach (var counting in bots) counting.Skills.Count(e);
@@ -90,6 +101,7 @@ namespace CoreSandbox
                     if (e.Type == SimEventType.BossAwake)
                     {
                         wakes++;
+                        finishers.Clear();
                         phaseStarts.Add((1, world.Tick / (double)World.TicksPerSecond));
                     }
                     if (e.Type == SimEventType.PhaseChanged) phaseStarts.Add((e.Amount, world.Tick / (double)World.TicksPerSecond));
@@ -105,6 +117,8 @@ namespace CoreSandbox
                 : $"처치 못 함 ({seconds}초, 보스를 깨운 횟수 {wakes})");
             Console.WriteLine("  페이즈 시작: " + string.Join(", ", phaseStarts.Select(p => $"{p.Phase}페이즈 {p.Seconds:0.0}초")));
             Console.WriteLine($"  보스에게 준 피해 {dealt}");
+            Console.WriteLine("  필살기(마지막 도전): " + (finishers.Count == 0 ? "없음"
+                : string.Join(", ", finishers.OrderBy(f => f.Key.Phase).Select(f => $"{f.Key.Name} {f.Key.Phase}페이즈 {f.Value}번"))));
             if (diedIn.Count > 0) Console.WriteLine("  쓰러진 페이즈: " + string.Join(", ", diedIn.GroupBy(d => d).Select(g => $"{g.Key} {g.Count()}번")));
             foreach (var bot in bots) Console.WriteLine($"  {bot.Player.Name}: 사망 {bot.Deaths}, 받은 피해 {bot.Taken}, 마신 물약 {bot.Skills.Drunk}개, 구르기 {bot.Player.Rolls}번(흘린 타격 {bot.Player.Dodges}), 준 피해 {bot.Skills.Summary()}");
             Console.WriteLine("  받은 피해 출처:");

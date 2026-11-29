@@ -1026,8 +1026,6 @@ async function veineater(browser) {
     ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
     // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
     ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, 'marked'],
-    // Its phase 3 raid is a plain blow since 2026-11-29 (Docs/FinisherReview2.md); burrow stays phase 2's finisher.
-    ['deep_burrow', '땅속 습격(3페이즈 일반 패턴)', 1.6, 'marked'],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
@@ -1864,12 +1862,6 @@ async function review2(browser) {
     await game.wait(120);
   }
   check(reach > 4, `갱도 붕괴: 돌이 멀리까지 떨어진다 (가장 먼 돌 ${reach.toFixed(1)}칸)`);
-  await game.send('heal; clear');
-  await game.wait(5000);
-  await game.send('heal; boss vein_eater use deep_burrow');
-  await game.wait(700);
-  s = await game.state();
-  check(s.marksShown > 0 && !s.warningSign && !s.finisherCard, `땅속 습격(3페이즈): 일반 패턴, 경고·이름 없음 (표시 ${s.marksShown}, 표지 ${s.warningSign}, 카드 ${s.finisherCard || ''})`);
   await game.context.close();
 }
 

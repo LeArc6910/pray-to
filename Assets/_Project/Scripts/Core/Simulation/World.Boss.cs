@@ -1030,6 +1030,9 @@ namespace Game.Core
         public static int RockDamage(BossAttack attack) =>
             Math.Max(1, attack.Width > 0 ? (int)MathF.Round(attack.Damage * attack.Width) : attack.Damage / 3);
 
+        // How far a remembered run may be put aside from its lane in a tick before it stops (World.Charge).
+        const float LaneSlip = 0.02f;
+
         void Charge(Boss boss)
         {
             var attack = boss.Attack;
@@ -1037,6 +1040,10 @@ namespace Game.Core
             var step = boss.ChargeDirection * (attack.Speed * TickSeconds);
             MoveBoss(boss, step);
             boss.Facing = boss.ChargeDirection;
+            // A remembered run keeps to the lane it showed (2026-11-29, the person: "표시했던 길로"): where the rim or a
+            // wall would turn it aside it stops there, rather than slide along the rim out of its lane.
+            bool offLane = attack.Recall && Vec2.Distance(boss.Position, before + step) > LaneSlip;
+            if (offLane) boss.Position = before + boss.ChargeDirection * Math.Max(0, Vec2.Dot(boss.Position - before, boss.ChargeDirection));
 
             foreach (var player in _players)
             {
@@ -1072,7 +1079,7 @@ namespace Game.Core
                 boss.StateTicks = Ticks(attack.Cooldown * Tempo(boss.Phase));
                 return;
             }
-            bool blocked = Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
+            bool blocked = offLane || Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
             if (--boss.StateTicks > 0 && !blocked) return;
             EndCharge(boss, attack, boss.ChargeFrom);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 6));
