@@ -606,9 +606,14 @@ namespace Game.Client
                 if (!view.Contains(drawn.Rect.center)) Drawing[i] = new Drawn(drawn.Label, drawn.Row, drawn.Rect, drawn.Enabled, false);
                 // One half scrolled out shows only its part in the view, and only that part takes a press (the 2026-11-29
                 // sweep on a phone held sideways counted the last row's half-hidden buttons as off the screen).
+                // Less than three quarters of it in the view, it is one to scroll to first, not shown.
                 else if (!view.Contains(drawn.Rect.min) || !view.Contains(drawn.Rect.max))
-                    Drawing[i] = new Drawn(drawn.Label, drawn.Row, Rect.MinMaxRect(Mathf.Max(view.xMin, drawn.Rect.xMin), Mathf.Max(view.yMin, drawn.Rect.yMin),
-                        Mathf.Min(view.xMax, drawn.Rect.xMax), Mathf.Min(view.yMax, drawn.Rect.yMax)), drawn.Enabled, drawn.Shown);
+                {
+                    var part = Rect.MinMaxRect(Mathf.Max(view.xMin, drawn.Rect.xMin), Mathf.Max(view.yMin, drawn.Rect.yMin),
+                        Mathf.Min(view.xMax, drawn.Rect.xMax), Mathf.Min(view.yMax, drawn.Rect.yMax));
+                    bool most = part.width * part.height >= 0.75f * drawn.Rect.width * drawn.Rect.height;
+                    Drawing[i] = new Drawn(drawn.Label, drawn.Row, most ? part : drawn.Rect, drawn.Enabled, drawn.Shown && most);
+                }
             }
         }
 

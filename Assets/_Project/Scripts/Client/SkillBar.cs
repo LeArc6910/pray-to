@@ -94,9 +94,11 @@ namespace Game.Client
             if (!Controls.UsingTouch) return new Rect(art.x - Gap - KeySize, art.y, KeySize, KeySize);
             if (Ui.Short)
                 return new Rect(art.x - Gap - ShortUltimateSize, art.center.y - ShortUltimateSize / 2, ShortUltimateSize, ShortUltimateSize);
-            var first = Area(0, Mathf.Max(1, skills));
+            // Over the block and over the roll beside it (with one skill the block is one row, level with the roll: the
+            // 2026-11-30 sweep found the button on the roll's corner).
+            float top = Mathf.Min(Area(0, Mathf.Max(1, skills)).y, RollArea(skills).y);
             float right = Ui.Width - Margin;
-            return new Rect(right - UltimateSize, first.y - Gap - UltimateSize, UltimateSize, UltimateSize);
+            return new Rect(right - UltimateSize, top - Gap - UltimateSize, UltimateSize, UltimateSize);
         }
 
         // Whether the last bar drawn had the ultimate's slot (one learned), for Bounds.

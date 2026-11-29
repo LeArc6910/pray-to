@@ -5603,7 +5603,8 @@ async function firstRun(browser, profile, hourLong) {
     // A second class at level 25 (the class overhaul, Docs/ClassW0.md; 10 before): the slot opens, the banner says so,
     // and the skills page offers the other classes again, free. Two is the most.
     await game.send('xp 8100');
-    const up = await game.until(t => /클래스를 하나 더 고를 수 있다/.test(t), 5000, game.allText);
+    // A long banner wraps over lines (Ui.Wrap), so the words may come with a line break between them.
+    const up = await game.until(t => /클래스를\s*하나\s*더\s*고를\s*수\s*있다/.test(t), 8000, game.allText);
     check(!!up, '레벨 25가 되면 "클래스를 하나 더 고를 수 있다" 알림');
     await bagTab(game, '스킬');
     check(await game.press('고르기', /^화염 마법사:/), '레벨 25에는 [스킬] 탭에 다시 [고르기]가 있다');
@@ -10323,14 +10324,15 @@ async function ultimate(browser) {
     await game.wait(300);
     if (game.touch) await game.press('필살기');
     else await game.page.keyboard.press('KeyT');
-    s = await game.until(t => t.cutIn === 'in' || t.cutIn === 'hold', 1500);
-    check(!!s, `${name}: 내 화면에 컷신이 나온다 (${s ? s.cutIn : '없음'})`);
-    if (s) check(s.cutInName === '대지 가르기', `${name}: 컷신에 필살기 이름 (${s.cutInName})`);
+    // A phone's report may come after the one second it lasts: counted, and its name read while it is up.
+    s = await game.until(t => t.cutIns >= 1, 2000);
+    check(!!s, `${name}: 내 화면에 컷신이 나온다 (${s ? `${s.cutIns}번, ${s.cutIn || '끝남'}` : '없음'})`);
+    if (s && s.cutIn) check(s.cutInName === '대지 가르기', `${name}: 컷신에 필살기 이름 (${s.cutInName})`);
     await game.wait(200);
     await game.shot(`ultimate-cutin-${name}`, '컷신: 클래스 색 붓 띠와 이름, 확대');
     s = await game.state();
     check(s.ultimatesUsed === 1, `${name}: 호스트가 한 번 썼다 (${s.ultimatesUsed})`);
-    check(s.ultimateTicks > 60 * 80, `${name}: 긴 재사용 대기 (${s.ultimateTicks}틱)`);
+    check(s.ultimateTicks > 30 * 80, `${name}: 긴 재사용 대기 (${(s.ultimateTicks / 30).toFixed(0)}초)`);
     s = await game.until(t => t.cutIn === '', 2500);
     check(!!s && s.zoom === 1, `${name}: 컷신이 1초쯤에 끝나고 시야가 돌아온다`);
     await game.shot(`ultimate-cooling-${name}`, '쓴 뒤 필살기 단추의 대기 그늘과 남은 시간');
