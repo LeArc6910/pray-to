@@ -5,7 +5,9 @@
 //     [--width 640] [--fps 15] [--name titan] [--out DIR] [--url URL] [--wait [SHA]] [--still] [--phase 2]
 //   node DevTools/WebPlaytest/clip.js --side LEFT.gif RIGHT.gif OUT.gif   (two side by side, "원래" | "시안" over them)
 //   --phase 2|3: the boss is hurt into that phase first (66|33 thresholds) and its roar and interlude let pass.
-//   --list boss:attack:phase:seconds,...  one GIF each, named <boss>-p<phase>-<attack> (Docs/Screenshots/finisher-gif).
+//   --list boss:attack:phase:seconds[:first],...  one GIF each, named <boss>-p<phase>-<attack> (Docs/Screenshots/finisher-gif).
+//   --first ATTACK (or the list's fifth part): that attack is used first at full speed and let land, for a finisher
+//     that needs another before it (the crown's constellation over the prison's crystals, 2026-11-29).
 //   --colors N, --dither none: the GIF's palette (128, bayer), smaller files with fewer colours and no dither.
 'use strict';
 const fs = require('fs');
@@ -30,6 +32,7 @@ const scale = Number(option('--scale', '0.125'));
 const width = Number(option('--width', '640'));
 const fps = Number(option('--fps', '15'));
 let name = option('--name', 'titan');
+let first = option('--first', '');
 const out = path.resolve(option('--out', 'clip-out'));
 
 const ffmpeg = list => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...list], { stdio: 'inherit' });
@@ -100,6 +103,7 @@ async function main() {
     [boss, attack] = job.split(':');
     phase = Number(job.split(':')[2] || 3);
     seconds = Number(job.split(':')[3] || 5);
+    first = job.split(':')[4] || '';
     name = `${boss}-p${phase}-${attack}`;
     try {
       await clip();
@@ -123,6 +127,18 @@ async function clip() {
       if ((await game.state()).bossState === 'Approach') break;
       await game.send('heal 100000');
       await game.wait(150);
+    }
+    if (first) {
+      await game.send(`heal 100000; boss ${boss} use ${first}`);
+      for (let i = 0; i < 40; i++) {
+        await game.wait(150);
+        await game.send('heal 100000');
+      }
+      for (let i = 0; i < 100; i++) {
+        if ((await game.state()).bossState === 'Approach') break;
+        await game.send('heal 100000');
+        await game.wait(150);
+      }
     }
     // The first frame at full speed, then the clock slowed: game time is real time at that share from there.
     const first = path.join(dir, '0000.jpg');
