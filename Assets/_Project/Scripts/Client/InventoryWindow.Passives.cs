@@ -136,11 +136,11 @@ namespace Game.Client
 
         static float LeastZoom(Rect view, IReadOnlyList<PassiveNode> tree) => Mathf.Max(14, Mathf.Min(FitZoom(view, tree), 40) * 0.85f);
 
-        // A finger's 40 points round every point on a touch screen (4-3: 그만큼 확대된 채로 연다); the whole tree on a PC.
+        // A finger's 40 points round every point on a touch screen (4-3: 그만큼 확대된 채로 연다); the whole tree on a PC. (17 since P1c: 31×26 cells)
         static float StartZoom(Rect view, IReadOnlyList<PassiveNode> tree)
         {
             float fit = FitZoom(view, tree);
-            return Controls.UsingTouch ? Mathf.Clamp(Mathf.Max(fit, 46), 20, MostZoom) : Mathf.Clamp(fit, 22, 72);
+            return Controls.UsingTouch ? Mathf.Clamp(Mathf.Max(fit, 46), 20, MostZoom) : Mathf.Clamp(fit, 17, 72);
         }
 
         // The pan kept so the tree never leaves the sky: its middle within reach of the view's middle.

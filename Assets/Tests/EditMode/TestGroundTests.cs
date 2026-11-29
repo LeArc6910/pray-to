@@ -225,13 +225,15 @@ namespace Game.Core.Tests
             Assert.AreEqual(19, player.PassivePoints, "all to spend by hand");
             Assert.Greater(player.SkillPoints, 0);
 
-            TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 20, TestKit.Build.Attack);
+            // Level 25: both builds walk the class's suggested way first (19 points for the warrior since P1c,
+            // Docs/PassiveTreeP1c.md), so they part only after it.
+            TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 25, TestKit.Build.Attack);
             Assert.AreEqual(0, player.PassivePoints);
-            // How much of a band-3 (level 23) blow the health takes of the health: both builds walk the class's suggested way first (Docs/PassiveTreeP1b.md).
+            // How much of a band-3 (level 23) blow the health takes of the health.
             float Lasts() => player.Stats.MaxHealth / DamageBands.Share(player.Stats.Armor, 3);
             float attackLasts = Lasts();
             Assert.AreEqual(player.Stats.MaxHealth, player.Health, 1e-3f, "whole again");
-            TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 20, TestKit.Build.Defense);
+            TestKit.SetLevel(player, Classes.Shipped, Gear.Data, 25, TestKit.Build.Defense);
             Assert.AreEqual(0, player.PassivePoints);
             Assert.Greater(Lasts(), attackLasts, "the defensive build lives longer");
 

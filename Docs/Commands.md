@@ -207,6 +207,8 @@ dotnet run --project DevTools/CoreSandbox -- --town 1
 dotnet run --project DevTools/CoreSandbox -- --town 1 10
 # 마을 큰 건물의 생물군계 모습 비교(out/townlooks/)
 dotnet run --project DevTools/ArtPreview -- --only townlooks
-# 특성 트리 시트를 다시 만든다(방사형 갈래 여섯·키스톤·다리 점·추천 길, Docs/PassiveTreeP1b.md). 둘째 인자를 주면 미리보기 PNG
+# 특성 트리 시트를 다시 만든다(방사형 갈래 여섯·키스톤·다리 점·추천 길, Docs/PassiveTreeP1b.md·P1c.md). 둘째 인자를 주면 미리보기 PNG
 python3 DevTools/PassiveTree/build.py Assets/_Project/Data/Classes/passives.csv /tmp/tree.png
+# N점으로 모을 수 있는 키스톤 최대(정확히, scipy 필요: pip install scipy). Docs/PassiveTreeP1c.md
+python3 DevTools/PassiveTree/keystones.py Assets/_Project/Data/Classes/passives.csv 49,59
 ```

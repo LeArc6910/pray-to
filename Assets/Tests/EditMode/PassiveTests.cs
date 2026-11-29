@@ -32,9 +32,10 @@ namespace Game.Core.Tests
         [Test]
         public void TheTreeIsTooBigToFillAndHasKeystonesWithACostAndAWayForEachClass()
         {
-            // P1 (Docs/ClassW0.md, Docs/ProgressionReview.md 8절): 120~140 points for the 49 a character gets, many
-            // keystones that turn a rule over at a price, and a suggested way for every class.
-            Assert.That(Data.Passives.Count, Is.InRange(120, 140));
+            // P1 (Docs/ClassW0.md, Docs/ProgressionReview.md 8절): far more points than a character gets, many keystones
+            // that turn a rule over at a price, and a suggested way for every class. P1c (Docs/PassiveTreeP1c.md) made
+            // the ways to the keystones longer: about 200 points.
+            Assert.That(Data.Passives.Count, Is.InRange(190, 215));
             var keystones = Data.Passives.Where(p => p.Keystone).ToList();
             Assert.That(keystones.Count, Is.GreaterThanOrEqualTo(12));
             foreach (var keystone in keystones)
@@ -66,7 +67,7 @@ namespace Game.Core.Tests
             var world = new World(Maps.Room(20), TileMap.Center(10, 10), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
             var player = world.AddPlayer("a", null);
             player.Experience = Leveling.TotalFor(50);
-            World.RestorePassives(player, Data, new[] { "str1", "str2", "str4", "str5", "str6", "str7", "str15", "str_k2", "str3", "str11", "str16", "str_k1" });
+            World.RestorePassives(player, Data, new[] { "str1", "str2", "str4", "str5", "str6", "str7", "str15", "str30", "str_k2", "str3", "str11", "str16", "str31", "str32", "str33", "str_k1" });
             player.RefreshStats();
             Assert.Greater(player.Stats.Effects.LowHealthMore, 0, "광전사의 피: more damage at low health");
             Assert.AreEqual(2, player.Passives.Count(p => p.Keystone));
