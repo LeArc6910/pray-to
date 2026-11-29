@@ -68,8 +68,8 @@ namespace Game.Client
         }
 
         // ---- A boss's words (2026-11-30, Docs/Scenario.md; the person: "if a boss needs to talk, add a staging where the
-        // talk comes up as you meet it"). What it says as it comes in the whole way, under its card, and as it falls,
-        // where the card would be: its name small and its words in a dark band across the screen, wrapped to the width
+        // talk comes up as you meet it"). What it says as it comes in the whole way, a moment after its card, and as
+        // it falls, below the middle of the screen: its name small and its words in a dark band, wrapped to the width
         // so a phone held upright shows them. Only shown: the fight goes on under it and nothing waits for it. ----
         sealed class BossWords
         {
@@ -129,8 +129,10 @@ namespace Game.Client
             string wrapped = Ui.Wrap(quote, _wordsText, room);
             float textHeight = _wordsText.CalcHeight(new GUIContent(wrapped), room);
             float height = 20 + textHeight + 14;
-            // Under the card while it shows, else where the card would be.
-            float top = Mathf.Max(64, Ui.Height * 0.2f) + (_entrance != null ? EntranceCardRect.height + 8 : 0);
+            // Below the middle of the view, clear of the card and of the banners at the top (a place's name, "처치!",
+            // an achievement), and above the skill bar and quick slots (the web check, 2026-11-30: at the top the
+            // last word lay under the achievement banner on a phone).
+            float top = Mathf.Min(Ui.Height * 0.58f, Ui.Height * 0.74f - height);
             WordsRect = new Rect((Ui.Width - room - 24) / 2, top, room + 24, height);
             var before = GUI.color;
             GUI.color = new Color(0.05f, 0.03f, 0.08f, 0.72f * fade);

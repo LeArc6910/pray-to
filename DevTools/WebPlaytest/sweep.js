@@ -1140,7 +1140,8 @@ async function bosstalk(browser) {
     check(!!fell, `${name}: 쓰러지며 마지막 말 "카일... 네가 옳았는지…" (${fell ? fell.bossWords : '없음'})`);
     await game.wait(1200);
     await game.shot(`bosstalk-fall-${name}`, '쓰러진 발두인의 마지막 말');
-    // A beast says nothing: the serpent wakes with its card and no words.
+    // A beast says nothing: the serpent wakes with its card and no words (once the knight's last word is gone).
+    await game.until(t => !t.bossWords, 9000, game.texts);
     await game.send('heal; goto boss tide_serpent');
     const beast = await game.until(t => has(t.entrance, '뱀') || has(t.banner, '뱀'), 9000, game.texts);
     check(!!beast && !beast.bossWords, `${name}: 짐승 보스(물살 뱀)는 말이 없다 (${beast ? beast.bossWords || '없음' : '깨지 않음'})`);
