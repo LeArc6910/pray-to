@@ -228,12 +228,16 @@ namespace Game.Core.Tests
 
         // ---- 6. A finisher is not laid over a plain blow's marks, nor a plain blow over a finisher's ----
 
-        static BossDefinition Pair() =>
-            Bosses.Parse(
+        static BossDefinition Pair()
+        {
+            var sheet = Bosses.Parse(
                 Bosses.BossesHeader.TrimEnd('\n') + ",element,tempo,finisher_rest,edge,props,rage,interlude\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100,,,,,,,\n",
                 Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after\n"
                 + "dummy,slow,slow,,circle,nearest,3,10,1.5,,,,1,,,0.2,10,,,,,,,\n"
-                + "dummy,fin,fin,,circle,nearest,1.5,20,2,,,,1,,,0.2,10,,strong,,,,,\n").Find("dummy");
+                + "dummy,fin,fin,,circle,nearest,1.5,20,2,,,,1,,,0.2,10,,strong,,,,,\n");
+            Assert.IsTrue(sheet.Success, string.Join("\n", sheet.Errors));
+            return sheet.Find("dummy");
+        }
 
         [Test]
         public void AFinisherIsNamedUntilThePlainBlowsMarksBeforeItAreOver()
@@ -241,10 +245,12 @@ namespace Game.Core.Tests
             var (world, boss, player) = Awake(Pair(), Home + new Vec2(0, -4));
             Assert.IsTrue(world.ForceAttack(boss, "slow"));
             long slowLands = world.Hazards.Where(h => h.Source == boss.Id && h.Damage == 10).Max(h => h.ResolveTick);
-            Assert.IsTrue(world.ForceAttack(boss, "fin", announce: true));
+            // Named as one chosen in a fight would be, with the plain blow's mark still to land in three seconds.
+            Assert.IsTrue(world.ForceAttack(boss, "fin", announce: true, keepMarks: true));
             Assert.AreEqual(BossState.Announce, boss.State);
             while (boss.State == BossState.Announce && world.Tick < slowLands + World.Ticks(2)) Run(world, World.TickSeconds);
-            Assert.GreaterOrEqual(world.Tick, slowLands, "named until the plain blow has landed");
+            Assert.GreaterOrEqual(world.Tick, slowLands, "named until the plain blow has landed (not one second)");
+            Assert.AreEqual(BossState.Telegraph, boss.State);
             Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 20), "then laid");
             Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10), "alone");
             Assert.AreEqual(0, boss.MarkOverlaps);
@@ -254,7 +260,7 @@ namespace Game.Core.Tests
         public void APlainBlowWaitsForAFinishersMarksAndAForcedFinisherClearsThePlainOnes()
         {
             var (world, boss, player) = Awake(Pair(), Home + new Vec2(0, -4));
-            // Over a whole fight of choosing for itself, nothing is laid over the other kind.
+            // Over a fight of choosing for itself, nothing is laid over the other kind.
             for (int i = 0; i < World.Ticks(60); i++)
             {
                 Run(world, World.TickSeconds);
@@ -263,6 +269,14 @@ namespace Game.Core.Tests
                 Assert.IsFalse(plain && finisher, "never both at once");
             }
             Assert.AreEqual(0, boss.MarkOverlaps);
+            // A finisher's marks still to land: the plain blow chosen after waits for them.
+            Assert.IsTrue(world.ForceAttack(boss, "fin"));
+            long lands = world.Hazards.Where(h => h.Source == boss.Id && h.Damage == 20).Max(h => h.ResolveTick);
+            while (world.Tick < lands)
+            {
+                Run(world, World.TickSeconds);
+                Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10), "nothing plain over it");
+            }
             // For the playtests' pictures: laid at once, a finisher clears the plain marks still to land.
             Assert.IsTrue(world.ForceAttack(boss, "slow"));
             Assert.IsTrue(world.ForceAttack(boss, "fin"));
@@ -287,7 +301,7 @@ namespace Game.Core.Tests
                 for (int i = 0; i < World.Ticks(4) && boss.State != BossState.Telegraph; i++) Run(world, World.TickSeconds);
                 Assert.AreEqual(BossState.Telegraph, boss.State);
                 Assert.AreEqual("core_burst", boss.Attack.Id);
-                Assert.IsFalse(PlainLeft(world, boss), named ? "named, it waited for them to land" : "laid at once, it cleared them");
+                Assert.IsFalse(PlainLeft(world, boss), "used for a picture, it cleared them");
             }
         }
     }

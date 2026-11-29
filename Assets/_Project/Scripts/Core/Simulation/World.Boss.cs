@@ -465,7 +465,7 @@ namespace Game.Core
 
         // For the playtests: the awake boss lays down that attack's telegraph at once, on the target its rule picks; or,
         // with announce, a finisher is named first as it would be when chosen (BossState.Announce).
-        internal bool ForceAttack(Boss boss, string attackId, bool announce = false)
+        internal bool ForceAttack(Boss boss, string attackId, bool announce = false, bool keepMarks = false)
         {
             var attack = boss.Definition.Attacks.FirstOrDefault(a => a.Id == attackId);
             var fighters = Fighters(boss);
@@ -481,12 +481,14 @@ namespace Game.Core
             boss.RepeatNext = false;
             var target = PickTarget(boss, attack.Target, fighters);
             boss.TargetId = target.Id;
+            // A finisher used so clears the marks of the blows before it, so its picture is its own (finisher review 3).
+            // (keepMarks, for the tests: as one chosen in a fight, it waits for them instead.)
+            if (attack.Warning == AttackWarning.Strong && !keepMarks) ClearMarks(boss);
             if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
             else
             {
                 // Laid at once, its floor floods now as it would have as it was named (finisher review B).
                 if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
-                if (attack.Warning == AttackWarning.Strong) ClearMarks(boss);
                 _forcing = true;
                 try { StartTelegraph(boss, target, fighters); }
                 finally { _forcing = false; }
