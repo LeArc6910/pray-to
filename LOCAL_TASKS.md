@@ -1341,7 +1341,7 @@ DevTools/Local/setup.sh --commit
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Gates.cs`·`Assets/Tests/EditMode/LevelGateTests.cs`의 `.meta`가 생기면 커밋한다
 - 왜: 클라우드는 `.meta`를 만들지 않는다. 새 시험 `LevelGateTests`(넷)가 Unity EditMode에서도 도는지 본다
-- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 Lv 7
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 봉인 0, Lv 6 막대 60%쯤
 - 관련 커밋: 8f1f6861 (Gate levels behind bosses …)
 - 사람에게(사진으로 알 수 없는 것): 새 캐릭터로 1장을 해 보고 수호자 뒤 Lv 7 → 12 사냥이 너무 느린지(`Docs/LevelCurve.md` 9·10절)
 
@@ -2485,6 +2485,14 @@ DevTools/Local/setup.sh --commit
 - [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/FinisherReview3Tests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `FinisherReview3Tests` 13개 통과
 - [ ] **EditMode·PlayMode 전체**: 왜 보스 규칙(필살기가 앞 일반 공격 표시를 기다림, 웅덩이·균열 띠)이 바뀌어 PlayMode 보스 장면 사진이 달라질 수 있다. 명령 위와 같음. 기대 결과 EditMode 모두 통과, PlayMode 실패가 있으면 Console 로그를 결과 보고에 붙인다(클라우드가 고친다)
 - [ ] (사람) 왕관의 망령 3페이즈 번개 낙인을 직접 피해 보기: 웅덩이 2.1칸·낙인 2.8칸에서 마른 땅을 찾을 수 있는지, 너무 어려운지 느낌 적기. 용암 거인 균열을 7칸 안에서 피하는 손맛, 발두인 심판 9칸을 끝까지 달리거나 구르기로 넘기는 느낌
+### 2026-11-30 07:10 구리 주괴 확인 (로컬 세션, 사람 컴퓨터가 켜지면)
+
+- 무엇: 구리 주괴(`copper_bar`)를 더했다. 구리 장비·딱정벌레·슬라임 세트는 주괴로 만들고(광석 둘 → 주괴 하나, 화로), 흑요석·공허석 "원석"은 "광석"으로 이름만 바꿨다
+- 왜: 클라우드는 Core 시험 1426개, Unity 쪽·WebGL 컴파일까지 확인했지만, 에디터 안의 PlayMode와 화면 사진은 사람 컴퓨터가 꺼져 있어 못 봤다
+- 명령 한 줄: `DevTools/Local/setup.ps1`(또는 `setup.sh`)
+- 기대 결과: PlayMode의 제작 화면 장면(`TheEncounterWindowsDraw`, 작업대·화로 화면)에 새로 깨지는 시험이 없음(이미 있던 실패 목록은 위 200단계 결과와 같음). 가방 재료 목록에 구리 주괴가 구리색 막대 그림으로 보임. 새 `.meta`는 필요 없음(시트 줄만 더함)
+- 관련 커밋: `98101c4b` "Add copper bars and call every ore an ore"
+- 결과: [ ]
 
 ### 2026-11-29 보스 아레나 A1(모양 틀) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
 
