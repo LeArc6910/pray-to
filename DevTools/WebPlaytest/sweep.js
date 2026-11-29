@@ -10686,9 +10686,10 @@ async function gates(browser) {
     await game.send('scene unseal');
     await game.wait(1500);
     inv = await game.inventory();
-    check(inv.level === 7 && inv.sealed === 0, `${profileName}: 관문을 넘으면 봉인이 풀려 바로 오른다 (Lv ${inv.level}, 봉인 ${inv.sealed})`);
+    // The seal was three fifths of a level: let in, it fills Lv 6's bar that far (a full seal would make Lv 7).
+    check(inv.level === 6 && inv.sealed === 0 && inv.clientSealed === 0, `${profileName}: 관문을 넘으면 봉인이 풀려 경험치로 들어온다 (Lv ${inv.level}, 봉인 ${inv.sealed})`);
     check(inv.levelCap === 15 && !inv.sealShown, `${profileName}: 다음 상한은 수정 여왕 Lv 15 (${inv.levelCap})`);
-    await game.shot(`gates-unsealed-${profileName}`, '봉인이 풀린 뒤 Lv 7');
+    await game.shot(`gates-unsealed-${profileName}`, '봉인이 풀린 뒤 Lv 6 막대 60%쯤');
   }
 }
 

@@ -1335,7 +1335,7 @@ DevTools/Local/setup.sh --commit
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Gates.cs`·`Assets/Tests/EditMode/LevelGateTests.cs`의 `.meta`가 생기면 커밋한다
 - 왜: 클라우드는 `.meta`를 만들지 않는다. 새 시험 `LevelGateTests`(넷)가 Unity EditMode에서도 도는지 본다
-- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 Lv 7
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음. PlayMode에서 혼자 하기 → `scene sealed`면 경험치 막대가 「Lv 6 · 봉인 60%」, 안내 칸에 「봉인됨: 동굴 수호자를 쓰러뜨리면 풀림」, `scene unseal`이면 봉인 0, Lv 6 막대 60%쯤
 - 관련 커밋: 8f1f6861 (Gate levels behind bosses …)
 - 사람에게(사진으로 알 수 없는 것): 새 캐릭터로 1장을 해 보고 수호자 뒤 Lv 7 → 12 사냥이 너무 느린지(`Docs/LevelCurve.md` 9·10절)
 
