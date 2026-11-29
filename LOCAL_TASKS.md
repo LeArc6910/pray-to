@@ -2499,3 +2499,10 @@ DevTools/Local/setup.sh --commit
 클라우드에서 한 것: `dotnet test` 1450 통과, Unity·WebGL 컴파일 오류 0, 지도 해시·봇 보스전 출력이 바꾸기 전과 같음(`Docs/BossArenas.md` 8절). 동작이 같아 화면은 달라지지 않는다. 관련 커밋: "Give every boss arena a ground shape".
 
 - [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/World/ArenaShape.cs.meta`, `Assets/Tests/EditMode/ArenaShapeTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta` 둘이 커밋되고 EditMode `ArenaShapeTests` 6개 통과, PlayMode 실패 수가 앞 보고보다 늘지 않음(늘면 Console 로그를 붙인다)
+
+### 2026-11-30 보스 아레나 A2(필드 모양) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1463 통과, Unity·WebGL 컴파일 오류 0, `ArtPreview --only arenas`, 봇 비교(`Docs/BossArenas.md` 8절 A2), 웹 점검 `arenas`는 배포 뒤. 관련 커밋: "Carve the field bosses' arenas into their forms".
+
+- [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/World/WorldGenerator.ArenaForms.cs.meta`, `Assets/_Project/Scripts/Core/Simulation/World.BossArenaForms.cs.meta`, `Assets/Tests/EditMode/ArenaFormTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 셋이 커밋되고 EditMode `ArenaFormTests` 13개 통과. PlayMode 실패가 늘면 Console 로그를 붙인다(새 월드는 생성기 12판이라 보스 장면 사진의 아레나 모양이 바뀐다)
+- [ ] (사람) 새 월드에서 동굴 수호자 기둥 홀을 걸어 보기: 기둥이 숨을 곳이 되는지, 갇히는 느낌인지. 개미귀신 깔때기의 끌림(초당 1.4칸)과 유사가 너무 답답한지

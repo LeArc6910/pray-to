@@ -149,6 +149,8 @@ namespace Game.Core
         readonly Dictionary<string, ArenaDefinition> _byBoss = new Dictionary<string, ArenaDefinition>();
         readonly List<ArenaKind> _cave = new List<ArenaKind>();
         readonly Dictionary<string, ArenaKind> _place = new Dictionary<string, ArenaKind>();
+        readonly List<ArenaForm> _caveForms = new List<ArenaForm>();
+        readonly Dictionary<string, ArenaForm> _placeForms = new Dictionary<string, ArenaForm>();
 
         internal ArenaData(IEnumerable<ArenaDefinition> arenas, IReadOnlyList<BossDefinition> bosses, IReadOnlyList<string> errors)
         {
@@ -159,8 +161,17 @@ namespace Game.Core
             foreach (var boss in bosses)
             {
                 var kind = Find(boss.Id)?.Kind ?? ArenaKind.Plain;
-                if (boss.Place == null) _cave.Add(kind);
-                else _place[boss.Place] = kind;
+                var form = Find(boss.Id)?.Shape ?? ArenaForm.Round;
+                if (boss.Place == null)
+                {
+                    _cave.Add(kind);
+                    _caveForms.Add(form);
+                }
+                else
+                {
+                    _place[boss.Place] = kind;
+                    _placeForms[boss.Place] = form;
+                }
             }
         }
 
@@ -175,6 +186,8 @@ namespace Game.Core
         // (GeneratedWorld.PlaceArenas' key).
         public ArenaKind CaveKind(int index) => index >= 0 && index < _cave.Count ? _cave[index] : ArenaKind.Plain;
         public ArenaKind PlaceKind(string place) => place != null && _place.TryGetValue(place, out var kind) ? kind : ArenaKind.Plain;
+        public ArenaForm CaveForm(int index) => index >= 0 && index < _caveForms.Count ? _caveForms[index] : ArenaForm.Round;
+        public ArenaForm PlaceForm(string place) => place != null && _placeForms.TryGetValue(place, out var form) ? form : ArenaForm.Round;
     }
 
     // Reads Assets/_Project/Data/Bosses/arenas.csv: for each boss, what its arena is made to look like and how it

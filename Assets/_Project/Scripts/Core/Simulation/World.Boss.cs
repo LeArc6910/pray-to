@@ -178,6 +178,7 @@ namespace Game.Core
                 return;
             }
             boss.EmptyTicks = 0;
+            KeepFunnel(boss);
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);

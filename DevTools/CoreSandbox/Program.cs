@@ -88,6 +88,12 @@ namespace CoreSandbox
                 args = args.Where((_, i) => i != reactionFlag && i != reactionFlag + 1).ToArray();
             }
             string bossId = null;
+            int arenaFlag = Array.IndexOf(args, "--arena");
+            if (arenaFlag >= 0 && arenaFlag + 1 < args.Length)
+            {
+                BossSim.Arena = args[arenaFlag + 1];
+                args = args.Where((_, i) => i != arenaFlag && i != arenaFlag + 1).ToArray();
+            }
             int bossIdFlag = Array.IndexOf(args, "--boss-id");
             if (bossIdFlag >= 0)
             {

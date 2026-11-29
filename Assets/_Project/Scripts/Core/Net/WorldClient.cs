@@ -325,6 +325,9 @@ namespace Game.Core
         public IReadOnlyList<Vec2> Arenas { get; private set; } = new Vec2[0];
         // What each is made to look like, alongside Arenas (GeneratedWorld.ArenaKinds).
         public IReadOnlyList<ArenaKind> ArenaKinds { get; private set; } = new ArenaKind[0];
+        // Each arena's ground, alongside Arenas (A2): made from the same seed and sheet as the host's.
+        public IReadOnlyList<ArenaShape> ArenaShapes { get; private set; } = new ArenaShape[0];
+        public ArenaShape ShapeOf(int index) => index < ArenaShapes.Count ? ArenaShapes[index] : ArenaShape.Round(Arenas[index], ArenaRadius);
         // Which kind of cave each tile is in, worked out from the seed like the map.
         public BiomeMap Biomes { get; private set; } = BiomeMap.Plain(1, 1);
         public float ArenaRadius { get; private set; }
@@ -2237,6 +2240,7 @@ namespace Game.Core
             Arena = generated.Arena;
             Arenas = generated.Arenas;
             ArenaKinds = generated.ArenaKinds;
+            ArenaShapes = generated.Arenas.Select(generated.ShapeOf).ToList();
             Biomes = generated.Biomes;
             ArenaRadius = generated.ArenaRadius;
             Rooms = generated.Rooms;

@@ -3036,6 +3036,10 @@ namespace Game.Client
                     for (int tx = px - 12; tx <= px + 12; tx++)
                         if (Structures.IsArenaFloor(world.Map[tx, ty]) || Structures.IsDecor(world.Map[tx, ty])) dressing++;
                 json.Field("arena", arenaKind?.ToString());
+                // Its form (A2, Docs/BossArenas.md): the nearest boss's ground, if the player is on or by it.
+                var nearBoss = world.Bosses.Where(b => b.Arena.Holds(player.Position, 2)).OrderBy(b => Vec2.Distance(b.Home, player.Position)).FirstOrDefault();
+                json.Field("arenaForm", nearBoss?.Arena.Form.ToString());
+                json.Field("arenaSpan", nearBoss == null ? 0 : (int)nearBoss.Arena.Span);
                 json.Field("arenaDressing", dressing);
                 json.Field("feelOff", Feel.Off);
                 json.Field("weather", world.WeatherToday.ToString());

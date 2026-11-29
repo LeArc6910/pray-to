@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
@@ -19,18 +20,43 @@ namespace CoreSandbox
             public int Taken;
         }
 
+        // --arena round|form: the fight in the boss's own arena alone, round or in its form; null for the world's.
+        public static string Arena;
+
         public static void Run(
             LootData loot, MonsterData monsters, BossData bosses, int seconds, ulong seed, int players, string[] gear, ClassDefinition[] classes, float reaction, bool dodge,
             string bossId = null)
         {
-            var generated = WorldGenerator.Generate(seed);
-            var world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
             var overlaps = new Dictionary<int, int>();
             int index = bossId == null ? 0 : bosses.Bosses.ToList().FindIndex(b => b.Id == bossId);
             if (index < 0) throw new ArgumentException($"No boss '{bossId}' in bosses.csv.");
             var definition = bosses.Bosses[index];
-            var arena = generated.Arenas[Math.Min(index, generated.Arenas.Count - 1)];
-            world.PlaceBoss(definition, arena, generated.ArenaRadius);
+            World world;
+            Vec2 arena;
+            if (Arena == null)
+            {
+                var generated = WorldGenerator.Generate(seed);
+                world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
+                arena = generated.Arenas[Math.Min(index, generated.Arenas.Count - 1)];
+                world.PlaceBoss(definition, arena, generated.ArenaRadius);
+            }
+            else
+            {
+                // The boss's own arena alone (arenas.csv), round or carved into its form (Docs/BossArenas.md A2), the
+                // party coming in from below: the same walk in either way, so the two fights compare.
+                if (definition.Arena == null)
+                {
+                    string folder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "_Project", "Data", "Bosses", ArenaSheet.File);
+                    ArenaSheet.Parse(File.ReadAllText(Path.GetFullPath(folder)), bosses);
+                }
+                var kind = definition.Arena?.Kind ?? ArenaKind.Plain;
+                var form = Arena == "form" ? definition.Arena?.Shape ?? ArenaForm.Round : ArenaForm.Round;
+                var map = WorldGenerator.ArenaSample(kind, form, seed, out var shape);
+                world = new World(map, TileMap.Center(map.Width / 2, 2), monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear };
+                world.PlaceBoss(definition, shape);
+                arena = shape.Middle;
+                Console.WriteLine($"아레나: {kind} {shape.Form} (넓이 {shape.Span:0.0}칸)");
+            }
 
             var random = new GameRandom(seed, 99);
             var generator = new LootGenerator(loot);
@@ -164,7 +190,7 @@ namespace CoreSandbox
             {
                 input = escape;
             }
-            else if (Vec2.Distance(player.Position, arena) > WorldGenerator.ArenaRadius)
+            else if (boss != null ? !boss.Arena.Holds(player.Position, 0) : Vec2.Distance(player.Position, arena) > WorldGenerator.ArenaRadius)
             {
                 input = toArena.DirectionFrom(player.Position);
             }
@@ -176,6 +202,19 @@ namespace CoreSandbox
             else if (gap > FightSim.Reach(player) * 0.7f)
             {
                 input = toTarget.Normalized;
+                // A pillar or a wall of the arena's form between (A2): round it by the floor, as a player would.
+                if (Blocked(world.Map, player.Position, target))
+                {
+                    if (_chase == null || world.Tick - _chaseTick > 15 || _chaseMap != world.Map)
+                    {
+                        _chase = new FlowField(world.Map);
+                        _chase.Build(new[] { target }, 80);
+                        _chaseTick = world.Tick;
+                        _chaseMap = world.Map;
+                    }
+                    var way = _chase.DirectionFrom(player.Position);
+                    if (way.LengthSquared > 0) input = way;
+                }
             }
 
             // Walking (not escaping), it goes round a boss's lava, cracks and biting edge rather than through (R2).
@@ -183,6 +222,22 @@ namespace CoreSandbox
             RollBot.Move(world, player, input, facing, escape, dodge);
             bool inReach = slime != null || ((boss != null || vein != null) && gap <= FightSim.Reach(player));
             world.SetAttacking(player.Id, inReach);
+        }
+
+        static FlowField _chase;
+        static long _chaseTick;
+        static TileMap _chaseMap;
+
+        static bool Blocked(TileMap map, Vec2 from, Vec2 to)
+        {
+            var way = to - from;
+            int steps = (int)(way.Length / 0.3f);
+            for (int i = 1; i < steps; i++)
+            {
+                var at = from + way * (i / (float)steps);
+                if (map.IsSolid(TileMap.Cell(at.X), TileMap.Cell(at.Y))) return true;
+            }
+            return false;
         }
 
         // Where to step to get out of every noticed telegraph and the path of nearby projectiles.
