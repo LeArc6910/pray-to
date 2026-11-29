@@ -86,7 +86,8 @@ namespace Game.Client
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
             if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
             // A miner's hut in a town takes its town's look (the cave's landmark huts stand in the dirt cave: the plain one).
-            if (shape != 0 && type == TileType.MinerHut && PropArt.TownMinerHut((TownLook)(shape - 1)) is PixelImage hut) return hut;
+            // Its windows lit only in the evening and at night, as the houses' are.
+            if (shape != 0 && type == TileType.MinerHut && PropArt.TownMinerHut((TownLook)(shape - 1)) is PixelImage hut) return lit ? hut : PropArt.Daylit(hut);
             if (BiomeLandmarks.Is(type)) return PropArt.Landmark(type);
             // A town's building in its look, where that is drawn; else the plain one below.
             if (kind == Kind.Joined && shape >> 4 != 0)
