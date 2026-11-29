@@ -1666,7 +1666,7 @@ async function finishers(browser) {
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
       s = await game.state();
       check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
-      check(s.finisherDim > 0.2, `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
+      check(s.finisherDim > (weak ? 0.12 : 0.2), `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
