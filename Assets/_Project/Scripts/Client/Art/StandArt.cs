@@ -66,6 +66,8 @@ namespace Game.Client
                 // 7 in the lava zone (a charred tree still alight), 8 in the abyss (a tree of stars): 묶음 B4a.
                 : biome == Biome.Lava ? 7 : biome == Biome.Abyss ? 8 : 0;
             if (type == TileType.RingCap || type == TileType.IceColumn) return BiomeArt.Variant(type, x, y);
+            // The towns' buildings in their town's look (묶음 T5, TownLooks): 0 plain, else the look's number.
+            if (Structures.IsTownBuilding(type)) return biome is Biome b ? (int)TownLooks.Of(b) : 0;
             // The places' buildings and dressing in the look of the biome under them (묶음 B1c, PropArt.Places.cs).
             return PropArt.BiomeLook(type, biome);
         }
@@ -80,6 +82,9 @@ namespace Game.Client
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
             if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
             if (BiomeLandmarks.Is(type)) return PropArt.Landmark(type);
+            // A town's building in its look, where that is drawn; else the plain one below.
+            if (shape != 0 && Structures.IsTownBuilding(type) && PropArt.TownBuildingLook(type, (TownLook)shape) is PixelImage town)
+                return PropArt.LitAtNight(type) && !lit ? PropArt.Daylit(town) : town;
             if (shape != 0 && PropArt.HasBiomeLook(type))
             {
                 var look = PropArt.PlaceProp(type, shape);

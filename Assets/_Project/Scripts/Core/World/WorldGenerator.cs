@@ -159,6 +159,8 @@ namespace Game.Core
         public (int X, int Y) Market { get; internal set; }
         // The biome it stands in, at its middle (for the towns' look, Docs/TownLayout.md 묶음 T5).
         public Biome Biome { get; internal set; }
+        // Laid out by version 11's planner (TownPlanner): drawn all in its own biome's look (TownLooks.BiomeAt).
+        public bool Planned { get; internal set; }
 
         // The people of the story go about the plaza by day (2026-11-11, characters.csv walk): from home to two other
         // spots and back, lingering at each, on a loop of about RoundSeconds (half that for those who run), each person
@@ -856,6 +858,7 @@ namespace Game.Core
                                 world.Rooms.Kept.Add(y * map.Width + x);
                         }
                 if (plan != null) site.Market = (cx + plan.Plaza.X, cy + plan.Plaza.Y);
+                site.Planned = plan != null;
                 if (plan != null) site.Gates = plan.Gates.Select(g => (cx + g.X, cy + g.Y)).ToList();
                 sites.Add(site);
             }
