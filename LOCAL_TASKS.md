@@ -1330,6 +1330,12 @@ DevTools/Local/setup.sh --commit
   - 명령 한 줄을 다시 돌린다(`GameSheets`에 새 시트 `life_classes.csv`·`life_skills.csv`가 붙는다). 새 파일 `Core/Simulation/ClassMechanics.cs`·`LifeClassSheet.cs`·`World.LifeClasses.cs`, `Client/UltimateCutscene.cs`, `Tests/EditMode/UltimateTests.cs`·`MechanicTests.cs`·`LifeClassTests.cs`, 시트 둘의 `.meta`가 생기면 커밋한다. 통신 0.126.0, 캐릭터 저장 23
   - PlayMode `Screens` 사진 넷이 `local-screens`에 올라오는지: `ultimate-ready`·`ultimate-cutin`·`ultimate-cooling`·`ultimate-touch`(`FeatureTests.TheUltimateDraws`)
   - (사람) 전사 Lv 20에서 시험용 필살기 대지 가르기를 배워 T와 휴대폰 큰 단추로 써 보고 컷신 1초의 손맛(너무 길거나 짧은지), 무적 1.2초가 느껴지는지
+- [ ] 205단계: 이야기 1~5장 고침·보스 대사·대사 표정(2026-11-30) — `Docs/Story.md` 끝 두 절, `Docs/Bosses.md` "보스 대사 연출", 대화 전체 `Docs/DialogueScript.md`. 관련 커밋 1a3c9a70(이야기 34~36단계·모르그 본 이야기·보스 대사), d760a37e(대사 표정), "Move the boss words below the banners"(말 띠 위치)
+  - 왜: 클라우드는 dotnet test(Core), Unity 쪽·WebGL 컴파일, 웹 데모 점검(`bosstalk` 10/10, `encounter`의 표정 확인)까지 했다. Unity 에디터 안의 EditMode·PlayMode는 사람 컴퓨터가 꺼져 돌지 못했다
+  - 명령 한 줄을 다시 돌린다(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일은 없어 `.meta`는 생기지 않는다. 기대: EditMode의 `StoryTests`(새 흐름 `TheMainStorySendsThemAfterTheGeneral`, `ALineMayNameTheFaceItIsSaidWith`)와 `ArenaTests` 통과, PlayMode 실패 수가 앞 결과보다 늘지 않음
+  - (사람) 발두인이나 시구레를 **처음** 깨울 때 이름 카드 뒤 화면 아래쪽 말 띠의 대사가 읽기 좋은 속도로 나오는지, 쓰러질 때 마지막 말이 보이는지. 짐승 보스(물살 뱀 등)는 말이 없는지
+  - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
+  - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
 ## 결과 보고
 
