@@ -62,8 +62,92 @@ namespace Game.Client
                 BossId = view.Id, Boss = view.Boss, Start = Time.time, Seconds = Mathf.Max(0.5f, arena.Seconds),
                 At = new Vector3(view.Position.X, view.Position.Y, 0),
             };
+            // A boss that speaks says its word under the card a moment after the card opens (arenas.csv say).
+            if (view.Boss.Arena.Say.Length > 0) ShowBossWords(view.Boss, view.Boss.Arena.Say, WordsAfterCard, arena.Seconds + CardLingers - WordsAfterCard);
             return true;
         }
+
+        // ---- A boss's words (2026-11-30, Docs/Scenario.md; the person: "if a boss needs to talk, add a staging where the
+        // talk comes up as you meet it"). What it says as it comes in the whole way, under its card, and as it falls,
+        // where the card would be: its name small and its words in a dark band across the screen, wrapped to the width
+        // so a phone held upright shows them. Only shown: the fight goes on under it and nothing waits for it. ----
+        sealed class BossWords
+        {
+            public string Speaker;
+            public string Text;
+            public float Start;
+            public float Seconds;
+        }
+
+        BossWords _words;
+        GUIStyle _wordsName;
+        GUIStyle _wordsText;
+        // How long after the card opens the words come, and how long words stay at the least and for each letter.
+        const float WordsAfterCard = 0.6f;
+        const float WordsLeast = 2.6f;
+        const float WordsPerLetter = 0.08f;
+
+        void ShowBossWords(BossDefinition boss, string text, float after = 0, float seconds = 0)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            _words = new BossWords
+            {
+                Speaker = boss.Name, Text = text, Start = Time.time + after,
+                Seconds = Mathf.Max(seconds, WordsLeast + WordsPerLetter * text.Length),
+            };
+        }
+
+        // The words a boss is saying now, for the playtests: "name|words", or null.
+        public string BossWordsShown => _words != null && Time.time >= _words.Start && Time.time < _words.Start + _words.Seconds ? $"{_words.Speaker}|{_words.Text}" : null;
+
+        // A fallen boss that speaks says its last word (arenas.csv fall).
+        void BossFallWords(BossDefinition boss)
+        {
+            if (boss?.Arena == null || boss.Arena.Fall.Length == 0) return;
+            ShowBossWords(boss, boss.Arena.Fall, 0.4f);
+        }
+
+        void DrawBossWords()
+        {
+            if (_words == null || Event.current.type != EventType.Repaint) return;
+            float age = Time.time - _words.Start;
+            if (age >= _words.Seconds)
+            {
+                _words = null;
+                return;
+            }
+            if (age < 0) return;
+            float fade = Mathf.Clamp01(Mathf.Min(age / 0.25f, (_words.Seconds - age) / 0.5f));
+            _wordsName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
+            _wordsText ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, wordWrap = true, clipping = TextClipping.Overflow };
+            Ui.Text(_wordsName, 13, bold: true);
+            Ui.Text(_wordsText, 18, bold: false);
+            float room = Mathf.Min(Ui.Width - 32, 560);
+            // The words come out a letter at a time over the first part, as if said.
+            int shown = Mathf.Clamp(Mathf.CeilToInt(age / 0.035f), 0, _words.Text.Length);
+            string quote = "\u201C" + _words.Text + "\u201D";
+            string wrapped = Ui.Wrap(quote, _wordsText, room);
+            float textHeight = _wordsText.CalcHeight(new GUIContent(wrapped), room);
+            float height = 20 + textHeight + 14;
+            // Under the card while it shows, else where the card would be.
+            float top = Mathf.Max(64, Ui.Height * 0.2f) + (_entrance != null ? EntranceCardRect.height + 8 : 0);
+            WordsRect = new Rect((Ui.Width - room - 24) / 2, top, room + 24, height);
+            var before = GUI.color;
+            GUI.color = new Color(0.05f, 0.03f, 0.08f, 0.72f * fade);
+            GUI.DrawTexture(WordsRect, Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.82f, 0.4f, 0.6f * fade);
+            GUI.DrawTexture(new Rect(WordsRect.x, WordsRect.y, WordsRect.width, 1), Texture2D.whiteTexture);
+            GUI.color = before;
+            Shadowed(new Rect(0, top + 4, Ui.Width, 16), _words.Speaker, new Color(1f, 0.82f, 0.45f, fade), _wordsName);
+            // The unsaid part is drawn clear so the lines do not move as the words come.
+            string said = Ui.Wrap("\u201C" + _words.Text.Substring(0, shown) + (shown >= _words.Text.Length ? "\u201D" : ""), _wordsText, room);
+            Shadowed(new Rect((Ui.Width - room) / 2, top + 20, room, textHeight), shown >= _words.Text.Length ? wrapped : said, new Color(0.96f, 0.94f, 0.9f, fade), _wordsText);
+            WordsFit = textHeight <= _wordsText.fontSize * 1.6f * 3;
+        }
+
+        // The band of the words as last drawn, and whether they took at most three lines (for the layout checks).
+        public Rect WordsRect { get; private set; }
+        public bool WordsFit { get; private set; } = true;
 
         // The entrance on show now, for the playtests: the boss's id, or null.
         public string EntranceShown => _entrance?.Boss.Id;

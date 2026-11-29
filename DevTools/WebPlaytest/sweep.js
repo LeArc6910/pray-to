@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1117,6 +1117,37 @@ async function samurai(browser) {
 // Slow, heavy blows: every attack is marked on the ground through a long wind-up (the hammer hauled up or drawn back),
 // the leap and the judgement show a warning sign too. A picture mid wind-up and one just after the blow lands (cracks,
 // dust, the hammer in the floor).
+// Boss words (2026-11-30, Docs/Scenario.md): a boss that speaks says its word under its card as it comes in the whole
+// way, and its last word as it falls (arenas.csv say/fall). On a PC and on a phone held upright the words fit in
+// three lines and the card and band are both on screen.
+async function bosstalk(browser) {
+  for (const [name, profile] of [['pc', Profiles.pc], ['phone', Profiles.phone]]) {
+    note(`\n## 보스 대사 (${name})\n`);
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+    await game.send('heal; goto boss black_knight');
+    const said = await game.until(t => has(t.bossWords, '베지 못한'), 9000, game.texts);
+    check(!!said, `${name}: 발두인이 깨며 말한다 "그날 베지 못한 것을…" (${said ? said.bossWords : '없음'})`);
+    check(!!said && has(said.entrance, '발두인'), `${name}: 말은 이름 카드와 함께 (${said ? said.entrance : '없음'})`);
+    check(!!said && said.bossWordsFit !== false, `${name}: 말이 세 줄 안에 든다`);
+    await game.wait(900);
+    await game.shot(`bosstalk-say-${name}`, '발두인의 이름 카드 아래 말 띠');
+    await game.wait(4000);
+    await game.send('heal; boss black_knight hurt 1');
+    const fell = await game.until(t => has(t.bossWords, '카일'), 6000, game.texts);
+    check(!!fell, `${name}: 쓰러지며 마지막 말 "카일... 네가 옳았는지…" (${fell ? fell.bossWords : '없음'})`);
+    await game.wait(1200);
+    await game.shot(`bosstalk-fall-${name}`, '쓰러진 발두인의 마지막 말');
+    // A beast says nothing: the serpent wakes with its card and no words.
+    await game.send('heal; goto boss tide_serpent');
+    const beast = await game.until(t => has(t.entrance, '뱀') || has(t.banner, '뱀'), 9000, game.texts);
+    check(!!beast && !beast.bossWords, `${name}: 짐승 보스(물살 뱀)는 말이 없다 (${beast ? beast.bossWords || '없음' : '깨지 않음'})`);
+    await game.context.close();
+  }
+}
+
 async function knight(browser) {
   note('\n## 흑철 기사 발두인 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -10551,7 +10582,7 @@ async function ultimate(browser) {
   }
 }
 
-const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -1442,6 +1442,9 @@ namespace Game.Client
         // The boss whose entrance is on show: its id, name and title as the card writes them, or null.
         internal string EntranceShown => _view?.EntranceShown is string id && _bosses?.Bosses.FirstOrDefault(b => b.Id == id) is BossDefinition entering
             ? $"{id}|{entering.Name}|{entering.Arena?.Title}" : null;
+        // The words a boss is saying now ("name|words", WorldView.Entrance.cs), or null; whether they fit in three lines.
+        internal string BossWords => _view?.BossWordsShown;
+        internal bool BossWordsFit => _view == null || _view.WordsFit;
         internal int OpenDoors => _view?.OpenDoors ?? 0;
         internal bool MapOpen => _map != null && _map.FullOpen;
         internal IEnumerable<string> FloatingTexts => _view?.FloatingTexts ?? Enumerable.Empty<string>();
