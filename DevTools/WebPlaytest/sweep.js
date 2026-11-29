@@ -1030,7 +1030,8 @@ async function veineater(browser) {
   ];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
-    await game.wait(1500);
+    // After the cave-in's rain the last rocks land first (they keep falling for seconds, 2026-11-29).
+    await game.wait(attack === 'spike_line' ? 5000 : 1500);
     await game.send(`heal; boss vein_eater use ${attack}`);
     await game.wait(Math.round(telegraph * (attack === 'burrow' ? 700 : 550)));
     const s = await game.state();
@@ -1845,7 +1846,9 @@ async function finishers(browser) {
       const banded = await game.until(t => t.finisherCard === 'band', 9000);
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);
       s = await game.state();
-      check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
+      // The swallow catches its target within a second and goes off (2026-11-29): by the band it may be over.
+      if (attack === 'swallow') check(!!banded || ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 띠로 줄었거나 벌써 잡아 터졌다 (${s.finisherCard}, ${s.finisherStage})`);
+      else check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
       check(s.finisherDim > (weak ? 0.12 : 0.2), `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
