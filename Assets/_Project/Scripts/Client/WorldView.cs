@@ -646,6 +646,7 @@ namespace Game.Client
 
             _rendered = 1;
             DrawEntities(deltaTime);
+            UpdateFinisher(deltaTime);
             _rendered = 2;
             DrawCrops();
             DrawMachines();
@@ -699,7 +700,7 @@ namespace Game.Client
             }
 
             // The view goes to a boss as it comes in and back again (WorldView.Entrance.cs).
-            var focus = EntranceFocus(new Vector3(selfPosition.X, selfPosition.Y, _cameraTarget.z));
+            var focus = FinisherFocus(EntranceFocus(new Vector3(selfPosition.X, selfPosition.Y, _cameraTarget.z)));
             _cameraTarget = Vector3.Lerp(_cameraTarget, focus, 1 - Mathf.Exp(-12 * deltaTime));
             // Off in the menu (Settings.ScreenShake), hits still flash and sound but the view holds still.
             _shake = Settings.ScreenShake && Feel.Shake ? _shake * Mathf.Exp(-10 * deltaTime) : 0;
@@ -1403,6 +1404,7 @@ namespace Game.Client
             }
             // A web or a pool of venom running out is no blow.
             if (!hazard.Harmful || IsPool(hazard)) return;
+            if (FinisherBlow(hazard)) FinisherLanded(hazard);
             BossBlow(hazard);
         }
 

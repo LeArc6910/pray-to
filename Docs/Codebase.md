@@ -43,6 +43,8 @@
 
 보스 고유 이펙트(2026-11-27, `Docs/EffectsRework.md` 11절, E6): 그림은 `Client/Art/BossFx.cs`(`BossEffects.Stamps`, 종류 `BossFx`, 인자 `BossContext`), 화면은 `WorldView.BossFx.cs`(`AddBossFx`·`DrawBossFx`·`BossWarnExtras`·`Chips`·`BlowOf`). 보스별 `*Landed`는 공용 착지 `BlastLanded(hazard, 원소, …)`를 깔고 그 위에 제 이펙트를 놓는다. 고유 코드가 없는 보스는 `ElementLanded`(`WorldView.Hazards.cs`). 미리보기 `DevTools/ArtPreview/BossFxPreview.cs`
 
+보스 필살기 연출 틀(2026-11-29, `Docs/BossFinishers.md` 3·7절, F1): `Client/WorldView.Finisher.cs`(단계 `FinisherBeat`, 보스 색 `FinisherColor`, 카메라 `ViewScale`·`FinisherFocus`, 음악 `MusicLowered` → `Music.Lowered`, 착지 `FinisherLanded`), 이름 카드는 `GameRoot.DrawFinisherName`, 띠 그림 `Art/FinisherArt.cs`, 소리 `Sound.FinisherGather`·`FinisherRelease`. 착지 흔적·한도는 `BlastLanded`의 `finisher`
+
 타격 이펙트와 피해 숫자(2026-11-27, `Docs/EffectsRework.md` 12절, E7): 그림은 `Client/Art/HitFx.cs`(`HitElement` 열 가지, `HitFx.Stamps`), 화면은 `WorldView.HitFx.cs`(`AddHitFx`·`UpdateHitFx`·`HitLookOf`, 숫자의 `AddNumber`·`NumberLabel`). 타격 사건(`SimEventType.Hit`)이 여기로 온다. 미리보기 `DevTools/ArtPreview/HitFxPreview.cs`
 
 호스트가 미리 알려 주는 것(2026-11-27, `Docs/EffectsRework.md` 14절, 통신 0.113.0): 보스의 시작 각도는 `World.Boss.cs`(`AimSteps`·`AimAngle`·`AimsRound`·`BossAim`, `Boss.AimStep`), 몬스터의 대상은 `World.MonsterAttacks.cs`(`EnemyAim`), 떨어질 자리는 `World.Skills.cs`(`Landing`·`ShotStoppers`)와 `WorldClient.LandingOf`, 타격의 원소는 `SimEvent.Tags`와 `World.Elements.cs`(`ElementBits`). 통신은 `EntityState.Aim`·`ProjectileState.TicksLeft`·사건 깃발(`Protocol.cs`), 화면은 `WorldView.Shots.cs`(`AimOf`), `WorldView.MonsterFx.cs`(`AimedAt`), `WorldView.SkillFx.cs`(`LandingMark`), `WorldView.HitFx.cs`(`HitLookOf`). 시험 `AimTests`. 파고들기·도약의 바위도 각도를 보내고 화면이 내려올 자리를 찾는다(`WorldClient.ComesDownAt`, 0.114.0, 16절).

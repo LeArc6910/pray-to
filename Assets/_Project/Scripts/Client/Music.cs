@@ -105,6 +105,11 @@ namespace Game.Client
             }
         }
 
+        // The share of the music's volume let through (a boss finisher lowers it, WorldView.Finisher.cs): it goes down
+        // and comes back over about a third of a second, whatever the song's own fades.
+        public static float Lowered { get; set; } = 1;
+        static float _lowered = 1;
+
         public static void Update(Tune? tune, Ambience? ambience, float hum, float deltaTime) =>
             Update(tune is Tune t ? Song.Field(t) : (Song?)null, ambience, hum, deltaTime);
 
@@ -161,11 +166,16 @@ namespace Game.Client
             }
             if (_song is Song now && Used.ContainsKey(now.Key)) Used[now.Key] = Time.unscaledTime;
             float music = Settings.MusicVolume / (float)Settings.MaxVolume * TuneLevel;
+            float lowered = Mathf.Clamp01(Lowered);
+            float wasLowered = _lowered;
+            _lowered = Mathf.MoveTowards(_lowered, lowered, deltaTime * 3);
             for (int i = 0; i < _tunes.Length; i++)
             {
                 var source = _tunes[i];
+                // The song's own level (its fades) with the lowering taken off, moved, and the lowering put back.
+                float own = wasLowered > 0.01f ? source.volume / wasLowered : source.volume;
                 float target = i == _current && source.clip != null ? music * TrimOf(source.clip) : 0;
-                source.volume = Mathf.MoveTowards(source.volume, target, TuneLevel * deltaTime / _fade);
+                source.volume = Mathf.MoveTowards(own, target, TuneLevel * deltaTime / _fade) * _lowered;
                 if (target > 0 && !source.isPlaying) source.Play();
                 else if (target <= 0 && source.volume <= 0 && source.isPlaying) source.Stop();
             }

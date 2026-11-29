@@ -107,6 +107,7 @@ namespace Game.Client
     //                             mother, mycelium mother), 5000 health each, the monsters held
     //   scene spores              (B1b) a myconid at a fifth of its health east of the player, a puffball beside it made to
     //                             burst (its cloud covers both and the player)
+    //   motion reduced|normal     the menu's less-motion choice (the finisher frame with no flash, shake or drawing back, F1)
     //   scene torch               (B1b) a torch a tile west of the player and five rats eight and a half tiles east, let loose
     //   goto timber [n]           (B1b) the middle of the nth nearest dirt cave way three wide, out of the light, where rats come
     //                             out of the timbers;   director timber   the timber ambush now, where the player stands
@@ -548,6 +549,11 @@ namespace Game.Client
                 // Bosses stay asleep whoever walks in ("hold"), to look at an arena; or wake as they do ("wake").
                 case "bosses":
                     world.BossesHold = words[1] == "hold";
+                    return null;
+                // motion reduced|normal: the menu's less-motion choice (Settings.ReduceMotion), e.g. for the finisher
+                // frame without its flash, shake and drawing back (F1).
+                case "motion":
+                    Settings.ReduceMotion = words[1] == "reduced";
                     return null;
                 case "drop":
                     Drop(root, words);
@@ -2992,6 +2998,19 @@ namespace Game.Client
                 json.Field("helmets", root.HelmetsDropped);
                 json.Field("finisher", GameRoot.FinisherName ?? "");
                 json.Field("finisherShown", GameRoot.FinisherShown.width > 0);
+                // The shared finisher frame (F1): the card (big, shrink, band), its width and middle in points, the
+                // beat (gather, release, after), the dark, the view drawn back, the music, and the long scars.
+                json.Field("finisherCard", GameRoot.FinisherCard);
+                json.Field("finisherCardWidth", GameRoot.FinisherShown.width);
+                json.Field("finisherCardMiddle", GameRoot.FinisherShown.center.y);
+                json.Field("uiWidth", Ui.Width).Field("uiHeight", Ui.Height);
+                json.Field("finisherStage", root.FinisherStage);
+                json.Field("finisherWeak", root.FinisherWeak);
+                json.Field("finisherDim", root.FinisherDim);
+                json.Field("viewScale", root.ViewScale);
+                json.Field("musicLowered", root.MusicLowered);
+                json.Field("finisherReleases", root.FinisherReleases);
+                json.Field("finisherScars", root.FinisherScars);
                 // What the silk mother's blows left on the floor: webs and pools of venom (in the world, and drawn), and
                 // whether the player is caught in a web (2026-11-13).
                 json.Field("pools", world.Hazards.Count(h => h.Lingers));

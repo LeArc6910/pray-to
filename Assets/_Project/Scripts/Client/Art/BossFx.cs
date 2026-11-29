@@ -168,6 +168,9 @@ namespace Game.Client
     {
         // The most pieces one effect may lay at once (Docs/EffectsRework.md 3).
         public const int Most = 72;
+        // A finisher's effects may lay more (F1, Docs/BossFinishers.md 3 한도): the screen's cap stays, so other
+        // effects give way while one goes off.
+        public const int FinisherMost = 160;
 
         static float U(float t, float from, float to) => SkillFx.U(t, from, to);
         static bool In(float t, float from, float to) => SkillFx.In(t, from, to);

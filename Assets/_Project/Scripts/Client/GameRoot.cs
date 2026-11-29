@@ -181,6 +181,14 @@ namespace Game.Client
         // The bosses' own effects (WorldView.BossFx.cs, E6): how many run and the most pieces one laid last frame.
         internal int BossFxCount => _view?.BossFxCount ?? 0;
         internal int BossFxPieces => _view?.BossFxPieces ?? 0;
+        // The shared finisher frame (WorldView.Finisher.cs, F1): its beat, the dark, the view drawn back, the music.
+        internal string FinisherStage => _view == null || _view.FinisherStage == WorldView.FinisherBeat.None ? "" : _view.FinisherStage.ToString().ToLowerInvariant();
+        internal bool FinisherWeak => _view?.FinisherWeak ?? false;
+        internal float FinisherDim => _view?.FinisherDim ?? 0;
+        internal float ViewScale => _view?.ViewScale ?? 1;
+        internal float MusicLowered => _view?.MusicLowered ?? 1;
+        internal int FinisherReleases => _view?.FinisherReleases ?? 0;
+        internal int FinisherScars => _view?.FinisherScarCount ?? 0;
         // Blows' effects on the bodies they land on and the damage numbers (WorldView.HitFx.cs, E7).
         internal int HitFxCount => _view?.HitFxCount ?? 0;
         internal int HitFxPieces => _view?.HitFxPieces ?? 0;
@@ -297,7 +305,8 @@ namespace Game.Client
             KeyBindings.Poll();
             Controls.UpdateTouches();
             UpdateMusic(Time.unscaledDeltaTime);
-            _camera.orthographicSize = ViewHalfHeight(Screen.width, Screen.height);
+            // A boss finisher draws the view back to the whole arena (WorldView.Finisher.cs).
+            _camera.orthographicSize = ViewHalfHeight(Screen.width, Screen.height) * (_view?.ViewScale ?? 1);
             if (_endReason != null)
             {
                 // A joiner of an online room dropped (a phone sent to the background, a tunnel): try the same code again a
@@ -616,6 +625,8 @@ namespace Game.Client
         // the nearest running machine in view. The songs likely next are made ahead (Music.Prepare).
         void UpdateMusic(float deltaTime)
         {
+            // A boss finisher lowers the music while it gathers and goes off (WorldView.Finisher.cs).
+            Music.Lowered = _client != null && _client.Status == ClientStatus.Playing ? _view?.MusicLowered ?? 1 : 1;
             if (_client == null || _client.Status != ClientStatus.Playing || _client.Map == null)
             {
                 Music.Update(Song.Title, null, 0, deltaTime);
@@ -3107,14 +3118,27 @@ namespace Game.Client
             GUI.color = previous;
         }
 
-        // Where a finisher's name was drawn in the last repaint (zero when none), and the name, for the playtests.
+        // Where a finisher's name was drawn in the last repaint (zero when none), the name, and which card it was on
+        // ("big" in the middle of the screen, "shrink" on its way up, "band" under the boss bar), for the playtests.
         internal static Rect FinisherShown { get; private set; }
         internal static string FinisherName { get; private set; }
+        internal static string FinisherCard { get; private set; } = "";
 
         static GUIStyle _finisher;
+        static Texture2D _finisherBand;
+        static float _finisherSince = -1;
+        static BossAttack _finisherFor;
 
-        // A finisher (warn strong) is named while it winds up, under the boss bar, like a spell card (2026-11-28,
-        // Docs/BossRedesign.md 4.2): 「오의 천섬」 in gold on a dark band, beating with the warning sign.
+        // How long the big card holds in the middle (a step shorter for an earlier phase's finisher), and how long it
+        // takes to come up under the bar.
+        const float CardHolds = 0.7f;
+        const float WeakCardHolds = 0.5f;
+        const float CardShrinks = 0.25f;
+
+        // A finisher (warn strong) is named while it winds up, like a spell card (2026-11-28, Docs/BossRedesign.md 4.2;
+        // F1 2026-11-29, Docs/BossFinishers.md 3): first large in the middle of the screen on a brush stroke in the
+        // boss's colour (FinisherArt.Band) for 0.7 s, then drawn up and small into the band under the boss bar,
+        // beating with the warning sign. Sized in Ui points to the screen's width, so it fits a phone held upright.
         static void DrawFinisherName(EntityView boss, Rect under)
         {
             bool on = boss.BossState == BossState.Telegraph && boss.BossAttack != null && boss.BossAttack.Warning == AttackWarning.Strong;
@@ -3122,28 +3146,80 @@ namespace Game.Client
             {
                 FinisherShown = Rect.zero;
                 FinisherName = on ? boss.BossAttack.Name : null;
+                if (!on) FinisherCard = "";
             }
-            if (!on) return;
-            _finisher ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            Ui.Text(_finisher, 15, bold: true);
+            if (!on)
+            {
+                _finisherSince = -1;
+                _finisherFor = null;
+                return;
+            }
+            if (_finisherSince < 0 || _finisherFor != boss.BossAttack)
+            {
+                _finisherSince = Time.time;
+                _finisherFor = boss.BossAttack;
+            }
+            bool weak = WorldView.IsWeakFinisher(boss.BossAttack, boss.Boss);
+            var tint = WorldView.FinisherColor(boss.Boss.Id);
+            float age = Time.time - _finisherSince;
+            float holds = weak ? WeakCardHolds : CardHolds;
+            // 0 large in the middle, 1 small under the bar (no gliding between with less motion).
+            float toBand = Settings.ReduceMotion ? (age < holds ? 0 : 1) : Mathf.Clamp01((age - holds) / CardShrinks);
+            toBand = toBand * toBand * (3 - 2 * toBand);
+            _finisher ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             var words = new GUIContent($"「{boss.BossAttack.Name}」");
-            float width = Mathf.Min(under.width, _finisher.CalcSize(words).x + 40);
-            float height = Mathf.Max(26, _finisher.CalcHeight(words, width));
-            var band = new Rect(under.x + (under.width - width) / 2, under.y, width, height);
-            float beat = Mathf.Abs(Mathf.Sin(Time.time * 9));
+
+            // The small band under the bar, as it was.
+            Ui.Text(_finisher, 15, bold: true);
+            var small = _finisher.CalcSize(words);
+            float smallWidth = Mathf.Min(under.width, small.x + 40);
+            var band = new Rect(under.x + (under.width - smallWidth) / 2, under.y, smallWidth, Mathf.Max(26, small.y + 4));
+            // The big card: as large as fits most of the screen's width, a little above the middle.
+            int bigSize = weak ? 24 : 32;
+            Ui.Text(_finisher, bigSize, bold: true);
+            var big = _finisher.CalcSize(words);
+            float most = Ui.Width * 0.84f - 48;
+            if (big.x > most)
+            {
+                bigSize = Mathf.Max(15, Mathf.FloorToInt(bigSize * most / big.x));
+                Ui.Text(_finisher, bigSize, bold: true);
+                big = _finisher.CalcSize(words);
+            }
+            float bigWidth = Mathf.Min(Ui.Width * 0.92f, big.x + 72 + (weak ? 0 : 24));
+            float bigHeight = big.y * 1.7f;
+            var card = new Rect((Ui.Width - bigWidth) / 2, Ui.Height * 0.34f - bigHeight / 2, bigWidth, bigHeight);
+            var rect = new Rect(Mathf.Lerp(card.x, band.x, toBand), Mathf.Lerp(card.y, band.y, toBand),
+                Mathf.Lerp(card.width, band.width, toBand), Mathf.Lerp(card.height, band.height, toBand));
+            int size = Mathf.RoundToInt(Mathf.Lerp(bigSize, 15, toBand));
+            Ui.Text(_finisher, size, bold: true);
+            // The big card comes in quickly (scaled up from a little smaller), the band beats with the warning sign.
+            float come = Settings.ReduceMotion ? 1 : Mathf.Clamp01(age / 0.12f);
+            float fade = Mathf.Lerp(come, 1, toBand);
+            if (toBand < 1 && come < 1)
+            {
+                float grow = Mathf.Lerp(0.85f, 1, come);
+                rect = new Rect(rect.center.x - rect.width * grow / 2, rect.center.y - rect.height * grow / 2, rect.width * grow, rect.height * grow);
+            }
+            float beat = toBand >= 1 ? Mathf.Abs(Mathf.Sin(Time.time * 9)) : 1;
             var previous = GUI.color;
             if (Event.current.type == EventType.Repaint)
             {
-                GUI.color = new Color(0.12f, 0.02f, 0.02f, 0.75f * previous.a);
-                GUI.DrawTexture(band, Texture2D.whiteTexture);
-                GUI.color = new Color(1f, 0.35f, 0.2f, (0.5f + 0.5f * beat) * previous.a);
-                GUI.DrawTexture(new Rect(band.x, band.yMax - 2, band.width, 2), Texture2D.whiteTexture);
-                FinisherShown = band;
+                _finisherBand ??= Sprites.TextureOf(FinisherArt.Band());
+                // The stroke in the boss's colour, deepened so the words read on it.
+                var deep = Color.Lerp(tint, Color.black, 0.45f);
+                GUI.color = new Color(deep.r, deep.g, deep.b, 0.94f * fade * previous.a);
+                GUI.DrawTexture(rect, _finisherBand);
+                GUI.color = new Color(tint.r, tint.g, tint.b, (0.5f + 0.5f * beat) * fade * previous.a);
+                float line = Mathf.Lerp(3, 2, toBand);
+                GUI.DrawTexture(new Rect(rect.x + rect.width * 0.12f, rect.yMax - rect.height * 0.2f, rect.width * 0.76f, line), Texture2D.whiteTexture);
+                FinisherShown = rect;
+                FinisherCard = toBand <= 0 ? "big" : toBand >= 1 ? "band" : "shrink";
             }
-            GUI.color = new Color(0, 0, 0, 0.9f * previous.a);
-            GUI.Label(new Rect(band.x + 1, band.y + 1, band.width, band.height), words, _finisher);
-            GUI.color = new Color(1f, 0.82f + 0.12f * beat, 0.45f, previous.a);
-            GUI.Label(band, words, _finisher);
+            GUI.color = new Color(0, 0, 0, 0.9f * fade * previous.a);
+            float drop = Mathf.Lerp(2, 1, toBand);
+            GUI.Label(new Rect(rect.x + drop, rect.y + drop, rect.width, rect.height), words, _finisher);
+            GUI.color = new Color(1f, 0.86f + 0.1f * beat, Mathf.Lerp(0.6f, 0.45f, toBand), fade * previous.a);
+            GUI.Label(rect, words, _finisher);
             GUI.color = previous;
         }
     }

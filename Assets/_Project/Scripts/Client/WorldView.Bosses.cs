@@ -840,9 +840,7 @@ namespace Game.Client
             // Afterimages all along a dash or a dart (2026-11-12, the person: "leave afterimages on the dash").
             if (darting || view.BossState == BossState.Charge) Echo(body);
             else body.Echoing = false;
-            // The ultimate's wind-up dims the room.
-            bool gathering = view.BossState == BossState.Telegraph && attack != null && attack.Warning == AttackWarning.Strong;
-            Dim(gathering ? 0.5f * Mathf.Clamp01(since / TelegraphOf(body, attack)) : 0);
+            // The ultimate's wind-up dims the room: the shared finisher frame now (WorldView.Finisher.cs).
             if (view.BossState == BossState.Charge)
             {
                 if (!body.Dashing)
@@ -978,8 +976,11 @@ namespace Game.Client
 
         SpriteRenderer _dim;
 
-        // The ultimate's wind-up: the room dims as it gathers itself (the marks and effects stay bright over it).
-        void Dim(float amount)
+        // A finisher's wind-up (WorldView.Finisher.cs): the room dims in the boss's colour as it gathers itself (the
+        // marks and effects stay bright over it).
+        void Dim(float amount) => Dim(amount, Color.clear);
+
+        void Dim(float amount, Color tint)
         {
             if (_dim == null)
             {
@@ -989,7 +990,8 @@ namespace Game.Client
             }
             var at = _camera.transform.position;
             _dim.transform.localPosition = new Vector3(at.x, at.y, 0) - _root.transform.position;
-            _dim.color = new Color(0.05f, 0, 0.04f, amount);
+            // No tint: the old near black (the spider's and the queen's own dimming).
+            _dim.color = tint.a <= 0 ? new Color(0.05f, 0, 0.04f, amount) : new Color(0.03f + 0.16f * tint.r, 0.02f + 0.1f * tint.g, 0.03f + 0.16f * tint.b, amount);
         }
 
         // Thin white streaks behind something moving fast.

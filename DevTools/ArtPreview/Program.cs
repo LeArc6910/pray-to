@@ -1540,7 +1540,7 @@ namespace Game.Client
                 Read(WeaponKind.File));
         }
 
-        static string FindFolder(string relativePath)
+        internal static string FindFolder(string relativePath)
         {
             foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
             {

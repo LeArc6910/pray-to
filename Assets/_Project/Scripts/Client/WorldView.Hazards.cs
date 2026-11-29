@@ -57,6 +57,8 @@ namespace Game.Client
         // How many pieces the last blow laid (the playtest checks it against the limit).
         public int LastBlastPieces { get; private set; }
         public int ScarCount => _scars.Count;
+        // Scars on the floor still there past an ordinary one's longest (1.6 s): a finisher's (F1).
+        public int FinisherScarCount { get { int n = 0; foreach (var s in _scars) if (s.Life > 2 && s.Age > 1.7f) n++; return n; } }
         public int WarnCount { get; private set; }
 
         // Warnings laid for a picture (the playtest's 'warn'): held at a moment of their filling until they are landed.
@@ -234,6 +236,10 @@ namespace Game.Client
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var stuff = StuffAt(hazard.Position);
             int pieces = 0;
+            // A finisher's blow (F1): a bigger allowance and a scar that lasts (WorldView.Finisher.cs).
+            bool finisher = FinisherBlow(hazard);
+            int mostPieces = finisher ? FinisherMostPieces : BlastMostPieces;
+            int mostLights = finisher ? FinisherMostLights : BlastMostLights;
 
             var layer = MakeLayer(_root.transform, "Blast", field, 19000);
             layer.Renderer.transform.localPosition = at;
@@ -251,7 +257,7 @@ namespace Game.Client
             scar.Renderer.transform.localPosition = at;
             HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);
@@ -267,7 +273,7 @@ namespace Game.Client
             }
 
             // A short light where it fell (the light map's, no blending of its own): along a line, three of them.
-            int lights = !light ? 0 : field.Form == HazardForm.Band ? Mathf.Min(BlastMostLights, Mathf.Max(1, Mathf.RoundToInt(hazard.Size / 3))) : 1;
+            int lights = !light ? 0 : field.Form == HazardForm.Band ? Mathf.Min(mostLights, Mathf.Max(1, Mathf.RoundToInt(hazard.Size / 3))) : 1;
             for (int i = 0; i < lights; i++)
             {
                 var where = field.Form == HazardForm.Band ? hazard.Position + hazard.Direction * (hazard.Size * (i + 0.5f) / lights)
@@ -284,7 +290,7 @@ namespace Game.Client
                 int chunkCount = chunks ? Mathf.Clamp(Mathf.RoundToInt(3 + girth * 1.5f), 4, 9) : 0;
                 int puffs = chunks && HazardArt.Dusty(stuff) ? Mathf.Clamp(Mathf.RoundToInt(2 + girth), 3, 6) : 0;
                 var sparkSprite = Sprites.Centered(element.HasValue ? $"fx/hazard/spark/e{(int)element.Value}" : $"fx/hazard/spark/{(int)tone}", () => HazardArt.Spark(ramp[0], ramp[2]));
-                for (int i = 0; i < sparkCount && pieces < BlastMostPieces; i++, pieces++)
+                for (int i = 0; i < sparkCount && pieces < mostPieces; i++, pieces++)
                 {
                     var (from, way) = BlastEdge(hazard, (i + Random.value * 0.6f) / sparkCount, i);
                     var renderer = Renderer(_root.transform, "Spark", sparkSprite, Color.white);
@@ -294,7 +300,7 @@ namespace Game.Client
                     // They slow as they go.
                     _bits.Add(new Bit { Renderer = renderer, Velocity = way * Random.Range(4.5f, 8f), Color = Color.white, Life = Random.Range(0.36f, 0.56f), Drag = 5, LateFade = true });
                 }
-                for (int i = 0; i < chunkCount && pieces < BlastMostPieces; i++, pieces++)
+                for (int i = 0; i < chunkCount && pieces < mostPieces; i++, pieces++)
                 {
                     var (from, way) = BlastEdge(hazard, (i + 0.5f) / chunkCount, i + 1);
                     int variant = (hazard.Id + i) % HazardArt.Chunks;
@@ -308,7 +314,7 @@ namespace Game.Client
                         Color = Color.white, Life = Random.Range(0.5f, 0.75f), LateFade = true,
                     });
                 }
-                for (int i = 0; i < puffs && pieces < BlastMostPieces; i++, pieces++)
+                for (int i = 0; i < puffs && pieces < mostPieces; i++, pieces++)
                 {
                     var (from, way) = BlastEdge(hazard, (i + 0.5f) / puffs, i + 2);
                     int size = i % 2 == 0 ? 7 : 9;

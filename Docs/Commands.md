@@ -150,6 +150,14 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 
 
 ```
+# 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 음악 낮추기,
+# 터짐 한 번, 여운 흔적, 움직임 줄이기(시험 명령 motion reduced|normal). 용암 거인·시구레·공허·발두인(2페이즈) PC, 앞 둘 휴대폰 세로. 사진 finisher-*
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
+# --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
+```
+
+
+```
 # 보스의 땅·물체·분노(R2a, Docs/Bosses.md 지형·물체·분노): 용암 거인 봇 전투(알맞음 조건, 시드를 바꿔 1~5)와 웹 점검 구역 ground(PC·휴대폰)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id lava_titan --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 25 --build
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ground

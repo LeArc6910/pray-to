@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu title testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu title testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers ground props forces order veineater samurai knight warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1620,6 +1620,78 @@ async function titan(browser) {
   check((last.bosses || '').includes('lava_titan') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
   await game.shot('titan-phase3', '3페이즈(금이 하얗게 달고 불꽃이 커짐)');
   await game.context.close();
+}
+
+// ---------------------------------------------------------------- 필살기 연출 틀 (2026-11-29, F1, Docs/BossFinishers.md 3)
+// Every finisher (warn strong) in one frame: its name large in the middle of the screen on a brush stroke in the
+// boss's colour, then small under the bar; the room steeped in that colour; the view drawn back to the whole arena;
+// the music lowered; on its first landing a hold, a flash and a shake; its scars six seconds. The pictures are taken
+// while it still winds up (the card big, then the band with the dark), and just after it goes off. A finisher of an
+// earlier phase (the knight's leap) a step weaker; with less motion no drawing back. PC, then the phone held upright.
+async function finishers(browser) {
+  // [boss, attack, name, telegraph seconds, weak]
+  const all = [
+    ['lava_titan', 'fire_rain', '화산 폭발', 1.4, false],
+    ['shrine_samurai', 'ougi', '오의 천섬', 1.8, false],
+    ['void_lord', 'black_holes', '검은 구멍', 1.4, false],
+    ['black_knight', 'leap', '도약 내려찍기', 1.9, true],
+  ];
+  for (const profile of [Profiles.pc, Profiles.phone]) {
+    const pc = profile === Profiles.pc;
+    const where = pc ? 'PC' : '휴대폰 세로';
+    note(`\n## 필살기 연출 틀 (${where})\n`);
+    for (const [boss, attack, name, telegraph, weak] of pc ? all : all.slice(0, 2)) {
+      const game = await open(browser, run, profile, url);
+      await game.startSolo();
+      await game.wait(1200);
+      await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
+      await game.send(`heal; goto boss ${boss}`);
+      await game.until(t => (t.entrance || '') !== '' || (t.banner || '') !== '', 8000, game.texts);
+      await game.wait(4500);
+      await game.send('heal; clear; monsters hold');
+      await game.wait(1200);
+      const before = (await game.state()).finisherReleases || 0;
+      await game.send(`heal; boss ${boss} use ${attack}`);
+      await game.wait(250);
+      let s = await game.state();
+      check(s.finisher === name && s.finisherStage === 'gather', `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
+      check(s.finisherCard === 'big' && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
+      check(s.finisherWeak === weak, `${where} ${name}: ${weak ? '2페이즈 필살기라 한 단 약하게' : '3페이즈 필살기'} (${s.finisherWeak})`);
+      await game.shot(`finisher-${boss}-card${pc ? '' : '-phone'}`, `${name}: 큰 이름 카드(예고 0.25초)`);
+      await game.wait(Math.round(telegraph * 1000) - 700);
+      s = await game.state();
+      check(s.finisherCard === 'band' && s.finisherShown, `${where} ${name}: 0.7초 뒤 막대 밑 띠로 (${s.finisherCard})`);
+      check(s.finisherDim > 0.2, `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
+      check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
+      check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
+      check((s.marksShown || 0) > 0 || attack === 'leap', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
+      await game.shot(`finisher-${boss}-gather${pc ? '' : '-phone'}`, `${name}: 예고 끝 무렵(띠, 보스 색 어둠, 물러선 카메라)`);
+      await game.until(t => (t.finisherReleases || 0) > before, 4000);
+      await game.wait(120);
+      s = await game.state();
+      check((s.finisherReleases || 0) === before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 한 번 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      await game.shot(`finisher-${boss}-release${pc ? '' : '-phone'}`, `${name}: 터진 순간`);
+      if (pc && !weak) {
+        await game.wait(2200);
+        s = await game.state();
+        check(s.finisherStage === 'after' && s.finisherScars > 0, `${where} ${name}: 여운 — 흔적이 1.6초 넘게 남는다 (${s.finisherStage}, 흔적 ${s.finisherScars})`);
+        await game.wait(4500);
+        s = await game.state();
+        check(s.finisherStage === '' && Math.abs(s.viewScale - 1) < 0.01 && s.musicLowered > 0.99, `${where} ${name}: 여운이 끝나면 카메라·음악이 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)}, 음악 ${Number(s.musicLowered).toFixed(2)})`);
+      }
+      if (pc && boss === 'shrine_samurai') {
+        await game.wait(3000);
+        await game.send('heal; clear; motion reduced');
+        await game.wait(2500);
+        await game.send(`heal; boss ${boss} use ${attack}`);
+        await game.wait(1100);
+        s = await game.state();
+        check(s.finisherShown && s.finisherDim > 0.2 && Math.abs(s.viewScale - 1) < 0.01, `움직임 줄이기: 이름 카드·색은 남고 카메라는 그대로 (보임 ${s.finisherShown}, 어둠 ${Number(s.finisherDim).toFixed(2)}, 배율 ${Number(s.viewScale).toFixed(2)})`);
+        await game.send('motion normal');
+      }
+      await game.context.close();
+    }
+  }
 }
 
 // ---------------------------------------------------------------- 용암 거인의 바닥 (2026-11-28, R2a, Docs/Bosses.md 지형·물체·분노)
@@ -9969,7 +10041,7 @@ async function towns(browser) {
   }
 }
 
-const Sections = { menu, title, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, title, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

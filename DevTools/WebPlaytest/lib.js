@@ -365,8 +365,21 @@ function helpers(game) {
 
 // Waits (up to 45 minutes) until the page says it is the given commit (version.txt).
 function contains(later, sha) {
+  const { execSync } = require('child_process');
+  const cwd = require('path').join(__dirname, '..', '..');
+  // A later deploy by another session is a commit this clone has not fetched yet (2026-11-29: the wait went on for
+  // ever): fetched first, then asked.
   try {
-    require('child_process').execSync(`git merge-base --is-ancestor ${sha} ${later}`, { cwd: require('path').join(__dirname, '..', '..'), stdio: 'ignore' });
+    execSync(`git cat-file -e ${later}^{commit}`, { cwd, stdio: 'ignore' });
+  } catch (e) {
+    try {
+      execSync('git fetch -q origin main', { cwd, stdio: 'ignore', timeout: 60000 });
+    } catch (f) {
+      // Offline: asked as it is.
+    }
+  }
+  try {
+    execSync(`git merge-base --is-ancestor ${sha} ${later}`, { cwd, stdio: 'ignore' });
     return true;
   } catch (e) {
     return false;

@@ -8,7 +8,7 @@ namespace Game.Client
     // The bosses' own effects (out/bossfx/, BossEffects, E6 of Docs/EffectsRework.md): a sheet a boss, a row an
     // effect, a frame a moment, each laid over the blow's own shape burning under it as the game lays it. Each sheet
     // again in greys, and report.txt with the most pieces and lights each effect lays at once. Fails when one lays
-    // more than the limits (72 pieces, 3 lights).
+    // more than the limits (72 pieces, 3 lights; a finisher's row 160 and 5).
     static class BossFxPreview
     {
         sealed class Row
@@ -22,6 +22,8 @@ namespace Game.Client
             public FxRamp? Element;
             public WarnTone Tone = WarnTone.Danger;
             public bool NoShape;
+            // A finisher's effect (F1): the finisher's limits (160 pieces, 5 lights) in place of 72 and 3.
+            public bool Finisher;
             // A loop over the warning: the frames are moments of its filling.
             public bool Warning;
             public int Wide = 112, Tall = 96;
@@ -33,6 +35,21 @@ namespace Game.Client
 
         static readonly float[] Ages = { 0.02f, 0.07f, 0.14f, 0.24f, 0.36f, 0.5f, 0.62f, 0.8f };
         static readonly float[] Fills = { 0.1f, 0.4f, 0.7f, 0.78f, 0.86f, 0.92f, 0.97f, 1f };
+
+        // The finishers of boss_attacks.csv, as boss/attack: the rows whose warn is strong.
+        static HashSet<string> Finishers()
+        {
+            var found = new HashSet<string>();
+            string sheet = Path.Combine(Program.FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses")), "boss_attacks.csv");
+            var lines = File.ReadAllLines(sheet);
+            int warn = Array.IndexOf(lines[0].Split(','), "warn");
+            foreach (var line in lines.Skip(1))
+            {
+                var cells = line.Split(',');
+                if (warn >= 0 && cells.Length > warn && cells[warn].Trim() == "strong") found.Add(cells[0] + "/" + cells[1]);
+            }
+            return found;
+        }
 
         static List<Row> Rows()
         {
@@ -147,6 +164,9 @@ namespace Game.Client
             Fired("round of 32 (void)", FxRamp.Violet, 32, 360, 26);
             Fired("one (sand)", FxRamp.Sand, 1, 0, 14);
             Fired("one (a kind's own colour)", FxRamp.Plain, 1, 0, 8, MonsterFx.TintOf(Rgba.Hex("#8CD94D")));
+            // A finisher's rows (warn strong in the sheet) have the finisher's limits (F1).
+            var finishers = Finishers();
+            foreach (var row in rows) row.Finisher = finishers.Contains(row.Boss + "/" + row.Name);
             return rows;
         }
 
@@ -178,9 +198,11 @@ namespace Game.Client
                         lights = Math.Max(lights, stamps.Count(stamp => stamp.Shape == FxShape.Light));
                     }
                     report.Add($"{row.Boss} {row.Name}: {most} pieces, {lights} lights");
-                    if (most > BossEffects.Most || lights > FxLayers.MostLights)
+                    int mostPieces = row.Finisher ? BossEffects.FinisherMost : BossEffects.Most;
+                    int mostLights = row.Finisher ? FxLayers.FinisherMostLights : FxLayers.MostLights;
+                    if (most > mostPieces || lights > mostLights)
                     {
-                        Console.Error.WriteLine($"boss effect {row.Boss} {row.Name}: {most} pieces and {lights} lights at once, more than {BossEffects.Most} and {FxLayers.MostLights}");
+                        Console.Error.WriteLine($"boss effect {row.Boss} {row.Name}: {most} pieces and {lights} lights at once, more than {mostPieces} and {mostLights}");
                         fine = false;
                     }
                     sheet.Add(cells);

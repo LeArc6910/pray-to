@@ -11,6 +11,8 @@ namespace Game.Client
     {
         // The most lights one effect may ask for at once; the view takes twelve a frame in all.
         public const int MostLights = 3;
+        // A boss finisher's effects (F1, Docs/BossFinishers.md 3).
+        public const int FinisherMostLights = 5;
 
         static float U(float t, float from, float to) => SkillFx.U(t, from, to);
 
