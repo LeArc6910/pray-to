@@ -305,6 +305,56 @@ namespace Game.Core.Tests
             }
         }
 
+        // Finisher review 4 (2026-11-29, Docs/FinisherReview4.md): in the same clip a falling-rock mark and a sweep came
+        // 0.7 seconds after the burst had landed, while the player was still coming out of the pillar's shade. Chosen in
+        // a fight, the burst now leaves a breath (World.FinisherBreath) before any plain blow's telegraph.
+        [Test]
+        public void TheCoreBurstLeavesABreathBeforeThePlainBlowAfterIt()
+        {
+            foreach (bool breathe in new[] { true, false })
+            {
+                var warden = Bosses.Shipped.Find("cave_warden");
+                var (world, boss, player) = Awake(warden, Home + new Vec2(0, -3));
+                world.Breathe = breathe;
+                ToPhase(world, boss, player, 3, 0.6f);
+                for (int i = 0; i < World.Ticks(5) && boss.State != BossState.Approach; i++) Run(world, World.TickSeconds);
+                Assert.IsTrue(world.ForceAttack(boss, "core_burst", announce: true, keepMarks: true));
+                bool Plain(Hazard h) => h.Source == boss.Id && !h.Lingers && h.Cause > 0 && warden.Attacks[h.Cause - 1].Warning != AttackWarning.Strong;
+                bool Burst(Hazard h) => h.Source == boss.Id && h.Cause > 0 && warden.Attacks[h.Cause - 1].Id == "core_burst" && h.Damage > 0;
+                var seen = new System.Collections.Generic.HashSet<Hazard>(world.Hazards);
+                long landed = -1, next = -1;
+                for (int i = 0; i < World.Ticks(12) && next < 0; i++)
+                {
+                    // Behind the pillar's shade, then out of it as the burst lands.
+                    if (world.Hazards.Any(Burst)) landed = world.Tick;
+                    if (landed >= 0 && world.Hazards.Any(h => !seen.Contains(h) && Plain(h))) next = world.Tick;
+                    foreach (var h in world.Hazards) seen.Add(h);
+                    Run(world, World.TickSeconds);
+                }
+                Assert.GreaterOrEqual(landed, 0, "the burst was laid");
+                Assert.GreaterOrEqual(next, 0, "a plain blow came after it");
+                float gap = (next - landed) / (float)World.TicksPerSecond;
+                if (breathe) Assert.GreaterOrEqual(gap, World.FinisherBreath, "a breath after the burst before the next blow is marked");
+                else Assert.Less(gap, World.FinisherBreath, "before: the next blow came at once");
+            }
+        }
+
+        // Its length is the sheet's (breath column), only on a finisher, no longer than the gap between two finishers.
+        [Test]
+        public void ABreathIsOnlyForAFinisherAndNoLongerThanTheGap()
+        {
+            string Sheet(string warn, string breath) =>
+                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull,after,recast,breath\n"
+                + $"dummy,a,a,,circle,nearest,1,10,1,,,,1,,,1,10,,{warn},,,,,,,{breath}\n";
+            string bosses = Bosses.BossesHeader.TrimEnd('\n') + "\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100\n";
+            var parsed = Bosses.Parse(bosses, Sheet("strong", "2.5"));
+            Assert.IsTrue(parsed.Success);
+            Assert.AreEqual(2.5f, parsed.Find("dummy").Attacks[0].Breath, 1e-4f);
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "2")).Success, "not on a plain blow");
+            Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "6")).Success, "not longer than the gap");
+            Assert.IsTrue(Bosses.Shipped.Bosses.SelectMany(b => b.Attacks).All(a => a.Breath == 0), "every boss at World.FinisherBreath for now");
+        }
+
         // ---- 7. Wider puddles and a brand twice as wide still leave dry floor ----
 
         [Test]

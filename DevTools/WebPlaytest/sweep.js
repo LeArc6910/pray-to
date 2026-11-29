@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1797,6 +1797,48 @@ async function reviewb(browser) {
 // Finisher review 3 (Docs/FinisherReview3.md): the crown wraith's puddles seep up every five seconds in its second and
 // third phases, twelve at most, and its storm brand strikes five of them besides its marks. The prison's ten-second
 // recast is the Core's (FinisherReview3Tests); nothing of it to see.
+async function review4(browser) {
+  note('\n## 필살기 4차 개선: 필살기 뒤 쉼 (PC)\n');
+  const game = await open(browser, run, Profiles.pc, url);
+  await game.startSolo();
+  const hold = async ms => {
+    for (let left = ms; left > 0; left -= 250) {
+      await game.send('heal 100000');
+      await game.wait(Math.min(250, left));
+    }
+  };
+  await hold(1200);
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal 100000');
+  await game.send('heal 100000; goto boss cave_warden');
+  await game.until(t => has(t.banner, '동굴 수호자') || has(t.entrance, '동굴 수호자'), 8000, game.texts);
+  await hold(4500);
+  await game.send('heal 100000; clear; boss cave_warden hurt 0.36');
+  await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
+  await hold(2500);
+  await game.send('heal 100000; clear; boss cave_warden hurt 0.33');
+  await game.until(t => t.bossPhase === 3 && !t.interlude, 12000);
+  await hold(2500);
+  for (let i = 0; i < 100; i++) {
+    const t = await game.state();
+    if (t.bossState === 'Approach' && !t.finisherStage) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  let s = await game.state();
+  const before = s.breaths;
+  // Named as in a fight; then the warden chooses its next blow itself, a breath after the burst has landed.
+  await game.send('heal 100000; boss cave_warden use core_burst named');
+  for (let i = 0; i < 60; i++) {
+    s = await game.state();
+    if (s.breaths > before) break;
+    await game.send('heal 100000');
+    await game.wait(150);
+  }
+  check(s.breaths > before && s.lastBreath >= 1.5 - 0.05, `핵 폭주 뒤 첫 일반 공격 예고까지 1.5초 이상 (${s.lastBreath}초, 센 횟수 ${before} → ${s.breaths})`);
+  await game.shot('review4-breath', '핵 폭주가 떨어지고 1.5초 뒤에야 다음 일반 공격 예고');
+  await game.context.close();
+}
+
 async function review3(browser) {
   note('\n## 필살기 3차 개선 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -10721,7 +10763,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

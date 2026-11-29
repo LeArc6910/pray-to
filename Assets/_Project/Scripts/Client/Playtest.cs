@@ -3211,6 +3211,10 @@ namespace Game.Client
                     && world.Hazards.Any(h => h.Flooded && Vec2.Distance(h.Position, p.Position) < 0.01f)));
                 json.Field("rainReach", fighting == null ? 0 : world.Hazards.Where(h => h.Source == fighting.Id && h.Shape == HazardShape.Circle && h.Damage > 0)
                     .Select(h => Vec2.Distance(h.Position, player.Position)).DefaultIfEmpty(0).Max());
+                // The breaths after a finisher (finisher review 4): how many were counted and the last one's seconds, from
+                // its last mark landing to the first plain blow's telegraph after it (-1 before any).
+                json.Field("breaths", fighting == null ? 0 : fighting.Breaths.Count);
+                json.Field("lastBreath", fighting == null || fighting.Breaths.Count == 0 ? -1 : fighting.Breaths[fighting.Breaths.Count - 1]);
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);
                 json.Field("interludeShown", GameRoot.InterludeShown ?? "");
                 json.Field("targetsShown", root.TargetsShown);

@@ -179,6 +179,9 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gates
 # 필살기·일반 공격 표시 겹침(Docs/FinisherReview3.md): 보스 출력의 「필살기·일반 공격 표시 겹침」 줄. --no-clear면 예전 규칙(겹침 허용)으로 견준다
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id vein_eater --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 29 --build --no-clear | grep 겹침
+# 필살기 뒤 쉼(Docs/FinisherReview4.md): 보스 출력의 「필살기 뒤 첫 일반 공격 예고까지」 줄. --no-breath면 예전 규칙(쉼 없음)으로 견준다. 웹 점검 review4(PC, 사진 review4-breath, Playtest 상태 breaths·lastBreath)
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id cave_warden --gear copper_sword,copper_armor,copper_helmet,copper_boots,copper_ring,copper_amulet --classes warrior,fire_mage --reaction 0.5 --level 5 --build --no-breath | grep 필살기
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review4
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 
