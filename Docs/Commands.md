@@ -36,6 +36,8 @@ dotnet run --project DevTools/CoreSandbox -- --supports 60 --gear iron_sword
 dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 # 보스 도착 레벨(Docs/LevelCurve.md XP1·XP2): 같은 봇이 모르그까지(수호자·개미귀신·여왕·모르그) 가며 보스 목표가 왔을 때·쓰러뜨렸을 때 레벨. 한 시드 1분쯤. --no-gates로 관문(상한·봉인) 끄기
 dotnet run --project DevTools/CoreSandbox -- --journey 300 1,2,3,4
+# 디버그 빌드(dotnet run)는 한 시드에 10분 넘게 걸린다. Release로 빌드해 시드마다 따로 돌리면 한 시드 40초쯤. JOURNEY_TRACE=<목표 id>면 그 목표 동안 30초마다 레벨·경험치·쓰러짐·하는 일·건너뛴 목표를 찍는다(XP3a)
+dotnet build -c Release DevTools/CoreSandbox -o /tmp/sb && for s in 1 2 3 4; do dotnet /tmp/sb/CoreSandbox.dll --journey 300 $s > /tmp/j$s.txt 2>&1 & done; wait
 # 완급 감독의 긴장 곡선(쌓기·절정·풀기·쉬기, 보낸 것, 싸움 사이 시간. Docs/WorldRework.md 묶음 4b). --no-director로 감독 끄기
 dotnet run --project DevTools/CoreSandbox -- --pace 30 1,2,3
 # 인스턴스 던전 한 판(입구에서 주인과 끝 상자까지 봇이 돈다: 완주 시간, 분당 경험치·금화값, 쓰러짐. Docs/WorldRework.md 묶음 5b)
@@ -179,6 +181,9 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review3
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gates
 # 필살기·일반 공격 표시 겹침(Docs/FinisherReview3.md): 보스 출력의 「필살기·일반 공격 표시 겹침」 줄. --no-clear면 예전 규칙(겹침 허용)으로 견준다
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id vein_eater --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 29 --build --no-clear | grep 겹침
+# 필살기 뒤 쉼(Docs/FinisherReview4.md): 보스 출력의 「필살기 뒤 첫 일반 공격 예고까지」 줄. --no-breath면 예전 규칙(쉼 없음)으로 견준다. 웹 점검 review4(PC, 사진 review4-breath, Playtest 상태 breaths·lastBreath)
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id cave_warden --gear copper_sword,copper_armor,copper_helmet,copper_boots,copper_ring,copper_amulet --classes warrior,fire_mage --reaction 0.5 --level 5 --build --no-breath | grep 필살기
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only review4
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

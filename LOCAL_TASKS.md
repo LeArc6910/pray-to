@@ -2485,6 +2485,13 @@ DevTools/Local/setup.sh --commit
 - [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/FinisherReview3Tests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `FinisherReview3Tests` 13개 통과
 - [ ] **EditMode·PlayMode 전체**: 왜 보스 규칙(필살기가 앞 일반 공격 표시를 기다림, 웅덩이·균열 띠)이 바뀌어 PlayMode 보스 장면 사진이 달라질 수 있다. 명령 위와 같음. 기대 결과 EditMode 모두 통과, PlayMode 실패가 있으면 Console 로그를 결과 보고에 붙인다(클라우드가 고친다)
 - [ ] (사람) 왕관의 망령 3페이즈 번개 낙인을 직접 피해 보기: 웅덩이 2.1칸·낙인 2.8칸에서 마른 땅을 찾을 수 있는지, 너무 어려운지 느낌 적기. 용암 거인 균열을 7칸 안에서 피하는 손맛, 발두인 심판 9칸을 끝까지 달리거나 구르기로 넘기는 느낌
+### 2026-11-30 필살기 4차 개선(필살기 뒤 쉼) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1465 통과, Unity·WebGL 컴파일 오류 0, 봇 12보스 전후 비교, 웹 점검 `review4`와 핵 폭주 GIF(`Docs/FinisherReview4.md`). 새 `.cs` 파일이 없어 `.meta`는 필요 없다. 관련 커밋: "Give the players a breath after each boss finisher".
+
+- [ ] **EditMode·PlayMode 전체**: 왜 보스가 필살기 뒤 1.5초 동안 일반 공격을 깔지 않아 PlayMode 보스 장면의 공격 순서가 달라질 수 있다. 명령 `DevTools/Local/setup.ps1`(또는 `setup.sh`). 기대 결과 EditMode 모두 통과(`FinisherReview3Tests` 15개), PlayMode 실패가 앞 보고보다 늘지 않음(늘면 Console 로그를 붙인다)
+- [ ] (사람) 동굴 수호자 3페이즈 핵 폭주를 기둥 뒤에서 넘긴 뒤 1.5초가 숨 돌리기에 알맞은지, 싸움이 늘어지지 않는지 느낌 적기(보스마다 바꾸려면 `boss_attacks.csv`의 `breath` 열)
+
 ### 2026-11-30 07:10 구리 주괴 확인 (로컬 세션, 사람 컴퓨터가 켜지면)
 
 - 무엇: 구리 주괴(`copper_bar`)를 더했다. 구리 장비·딱정벌레·슬라임 세트는 주괴로 만들고(광석 둘 → 주괴 하나, 화로), 흑요석·공허석 "원석"은 "광석"으로 이름만 바꿨다
@@ -2514,6 +2521,13 @@ DevTools/Local/setup.sh --commit
 - [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/Simulation/World.BossWake.cs.meta`, `Assets/Tests/EditMode/BossWakeTests.cs.meta`. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `BossWakeTests` 9개 통과. **PlayMode 보스 장면**은 여왕·모르그·그룸·아라네가 이제 다가가도 안 깨고(소품을 부숴야), 공허·망령은 [바치기]로만 깬다. 장면이 `bosses wake`로 기다리다 실패하면 Console 로그를 붙인다(클라우드가 장면을 고친다)
 - [ ] (사람) 공허의 군주 제단 [바치기]를 PC(G 키·클릭)와 휴대폰(탭)으로 눌러 보기, 알·깃발 부수기 글이 잘 보이는지
 
+### 2026-11-29 일반 몬스터의 범위 표시를 큰 공격만 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
+
+클라우드에서 한 것: `dotnet test` 1476 통과, Unity·WebGL·미리보기 컴파일 오류 0, `--hour 60 1..8`·`--hits` 출력이 바꾸기 전과 같음(규칙은 그대로, 화면만). 기준과 목록은 `Docs/MonsterWarnings.md`. 관련 커밋: "Show the reach of only the biggest monster attacks".
+
+- [ ] **새 시험 파일 `.meta` 커밋**: 무엇 `Assets/Tests/EditMode/MonsterWarningTests.cs.meta`. 왜 클라우드는 `.meta`를 만들지 않는다. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `.meta`가 생겨 커밋되고 EditMode `MonsterWarningTests` 4개 통과
+- [ ] **PlayMode 몬스터 장면**: 왜 범위 표시가 꺼져 시험을 고쳤고 새 장면이 있다. 명령 위와 같음. 기대 결과 `SmallAttacksAreReadFromTheBody`(새, 사진 `monster-windback`: 슬라임·가시 버섯·딱정벌레가 바닥 표시 없이 웅크리고 물러남), `ASingleShotIsLinedToItsTargetBeforeItFlies`, `MonsterWarningsFillAsShapesAndLeavePools`, `EveryKindHasItsOwnAttacks`, `MonstersWarnAndStrikeFromTheSheet` 통과. 실패하면 Console 로그를 결과에 붙인다
+- [ ] (사람) 들판에서 몸짓만으로 피해 보기: 마족 병사의 창, 딱정벌레 돌진, 가시 버섯의 포자 주머니, 슬라임 물기. 너무 어려운 것은 이름을 적어 주면 그 줄의 `warn`을 `mark`로 바꾼다. 보스가 부른 몬스터는 전처럼 범위가 보이는데 그대로 둘지도 적기
 ### 2026-11-30 보스 아레나 A4(보스 굴) 로컬 확인 (클라우드가 적음, 사람 컴퓨터가 꺼진 동안)
 
 클라우드에서 한 것: `dotnet test` 1483 통과, Unity·WebGL 컴파일 오류 0, 봇(`Docs/BossArenas.md` A4). 관련 커밋: "Send six bosses to lairs of their own".

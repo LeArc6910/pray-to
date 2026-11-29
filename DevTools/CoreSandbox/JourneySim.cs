@@ -35,6 +35,8 @@ namespace CoreSandbox
                 {
                     if (last == null && !gates) bot.World.KnowBosses(null);
                     last = bot;
+                    if (Environment.GetEnvironmentVariable("JOURNEY_TRACE") is string trace && bot.Current?.Id == trace && bot.World.Tick % (30 * World.TicksPerSecond) == 0)
+                        Console.Error.WriteLine($"{BotReport.Time(bot.World.Tick)} Lv {bot.Player.Level} ({bot.Player.Experience}) 죽음 {bot.Memory.Deaths} {bot.Doing} | 건너뜀 {string.Join(",", bot.Memory.Skipped.Keys)}");
                     if (bot.Current != null && GoalOf.TryGetValue(bot.Current.Id, out string boss) && !cameAt.ContainsKey(boss))
                         cameAt[boss] = (bot.Player.Level, bot.World.Tick);
                     foreach (string id in Bosses)
@@ -52,7 +54,7 @@ namespace CoreSandbox
                     if (fellAt.ContainsKey(id)) felled[id].Add(f.Level);
                     cells.Add($"{came} → {fell}");
                 }
-                string skipped = last == null ? "" : string.Join(", ", last.Memory.Skipped.Keys.Where(k => GoalOf.ContainsKey(k)));
+                string skipped = last == null ? "" : string.Join(", ", last.Memory.Skipped.Where(k => GoalOf.ContainsKey(k.Key)).Select(k => $"{k.Key}({k.Value})"));
                 rows.Add($"| {seed} | {string.Join(" | ", cells)} | {run.Level}{(last?.Player.SealedExperience > 0 ? $" (봉인 {last.Player.SealedExperience})" : "")} | {BotReport.Time(run.Ticks)} | {skipped} |");
                 Console.Error.WriteLine($"시드 {seed}: 게임 {BotReport.Time(run.Ticks)}을 {watch.Elapsed.TotalSeconds:0.0}초에");
             }

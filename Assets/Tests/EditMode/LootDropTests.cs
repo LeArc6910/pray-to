@@ -321,10 +321,23 @@ namespace Game.Core.Tests
             foreach (var player in new[] { alice, bob })
             {
                 Assert.AreEqual(Leveling.ForBoss(definition), player.Experience, "the boss's experience to each fighter");
-                Assert.AreEqual(Leveling.LevelFor(300), player.Level);
+                Assert.AreEqual(Leveling.LevelFor(Leveling.ForBoss(definition)), player.Level);
                 Assert.IsTrue(events.Count(e => e.Type == SimEventType.LevelUp && e.Source == player.Id) == player.Level - 1);
             }
             Assert.AreEqual(health + Leveling.HealthAt(alice.Level), alice.Stats.MaxHealth, 0.01f, "more health a level");
+        }
+
+        // XP3a (Docs/LevelCurve.md): the bosses before the rifts give half a level at their own level, at least 150;
+        // the later ones keep 30 × drop_level for now.
+        [Test]
+        public void TheBossesBeforeTheRiftsGiveHalfALevelAndTheLaterOnesKeepTheirTier()
+        {
+            int Of(string id) => Leveling.ForBoss(Bosses.Shipped.Find(id));
+            Assert.AreEqual(150, Of("cave_warden"), "level 3: half a level is 35, so the floor");
+            Assert.AreEqual(150, Of("antlion"), "level 10: half a level is 133, so the floor");
+            Assert.AreEqual((Leveling.TotalFor(13) - Leveling.TotalFor(12)) / 2, Of("crystal_queen"), "level 12: half a level");
+            var morg = Bosses.Shipped.Find("mad_general");
+            Assert.AreEqual(30 * morg.DropLevel, Leveling.ForBoss(morg), "past the queen the tier stays");
         }
 
         [Test]

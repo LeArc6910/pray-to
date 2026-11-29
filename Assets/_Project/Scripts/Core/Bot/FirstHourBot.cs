@@ -18,6 +18,12 @@ namespace Game.Core
         const int ClaimEvery = 30;
         // Levels over a boss's own that the bot gets before it goes in (it dodges slower than a person).
         public const int BossMargin = 2;
+        // Hunting for the margin this long and still short: in at the boss's own level (Docs/LevelCurve.md XP3a: the
+        // fields stay slow past level 8, the rifts are where levels come from, so the margin is no longer two levels
+        // of field away at the antlion and the queen).
+        // A boss's goal: the hunt for the margin, the way to the arena and a fight that can take a fall or two.
+        public const int BossGoalTicks = 25 * 60 * World.TicksPerSecond;
+        public const int BossHuntTicks = 8 * 60 * World.TicksPerSecond;
 
         readonly World _world;
         readonly Player _player;
@@ -116,7 +122,8 @@ namespace Game.Core
                 _noWayTicks = 0;
                 Pilot.Goal = goal.Id;
             }
-            int budget = goal.Conditions.Any(c => c.Kind == "level" || c.Kind == "have" && BossFor(c.Id) != null) ? LongGoalTicks : GoalTicks;
+            int budget = goal.Conditions.Any(c => c.Kind == "have" && BossFor(c.Id) != null) ? BossGoalTicks
+                : goal.Conditions.Any(c => c.Kind == "level") ? LongGoalTicks : GoalTicks;
             if (_world.Tick - _goalStart[goal.Id] > budget)
             {
                 Skip(goal, $"{budget / World.TicksPerSecond / 60}분 안에 못 이룸");
@@ -747,9 +754,10 @@ namespace Game.Core
                 Skip(Current, $"{boss.Name}에게 6번 쓰러짐");
                 return;
             }
-            if (_player.Level < boss.Level + BossMargin && !Memory.Moments.ContainsKey(BotMemory.Arena + boss.Id + ":ready"))
+            int margin = _world.Tick - _goalStart[_goalId] > BossHuntTicks ? 0 : BossMargin;
+            if (_player.Level < boss.Level + margin && !Memory.Moments.ContainsKey(BotMemory.Arena + boss.Id + ":ready"))
             {
-                Doing = $"{boss.Name} 앞 사냥(레벨 {_player.Level}/{boss.Level + BossMargin})";
+                Doing = $"{boss.Name} 앞 사냥(레벨 {_player.Level}/{boss.Level + margin})";
                 Hunt();
                 return;
             }

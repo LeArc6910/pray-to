@@ -41,7 +41,8 @@ namespace Game.Core
             Raging = kind == EntityKind.Boss && (flags & BossFlags.Raging) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
-            Elite = kind == EntityKind.Monster ? (EliteRank)(elite >> 8) : EliteRank.None;
+            Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
+            FromBoss = kind == EntityKind.Monster && (elite & World.EliteFromBossBit) != 0;
             Affixes = kind == EntityKind.Monster ? (RiftAffix)(elite & 0xFF) : RiftAffix.None;
             Weapon = weapon;
             Skill = skill;
@@ -105,7 +106,9 @@ namespace Game.Core
         public RiftAffix Affixes { get; }
         public string EliteName => World.EliteName(Monster, Elite, Affixes);
         public float AttackTelegraph => MonsterAttack == null ? 0 : World.TelegraphOf(Elite, Monster, MonsterAttack);
-        public AttackWarning AttackWarning => MonsterAttack == null ? AttackWarning.Marked : World.WarningOf(Elite, Monster, MonsterAttack);
+        // A monster a boss called (Enemy.FromBoss, World.EliteField): its attacks are marked as before.
+        public bool FromBoss { get; }
+        public AttackWarning AttackWarning => MonsterAttack == null ? AttackWarning.Marked : World.WarningOf(Elite, Monster, MonsterAttack, FromBoss);
         public BossState BossState => (BossState)(State & 0x0F);
         // While a boss winds up, the kind of warning its attack gives (World.BossStateByte).
         public Tell Tell => (Tell)(State >> 4);
