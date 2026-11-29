@@ -12,6 +12,24 @@ namespace Game.Client
     {
         static readonly Dictionary<(TileType, TownLook), PixelImage> TownLooksMade = new Dictionary<(TileType, TownLook), PixelImage>();
 
+        // The things besides the town buildings drawn in their town's look: its walls (castle wall, palisade) and towers.
+        public static bool HasTownLook(TileType type) => type == TileType.CastleWall || type == TileType.TimberWall || type == TileType.Tower;
+
+        static readonly Dictionary<(TileType, int, TownLook), PixelImage> TownWallsMade = new Dictionary<(TileType, int, TownLook), PixelImage>();
+
+        // A wall or palisade in the look, by which of its four sides (N 1, E 2, S 4, W 8) meet the same wall (as Prop),
+        // or null (the plain look, or not drawn yet: the plain one is drawn).
+        public static PixelImage TownWallLook(TileType type, int sides, TownLook look)
+        {
+            if (look == TownLook.Plain) return null;
+            if (TownWallsMade.TryGetValue((type, sides, look), out var made)) return made;
+            var drawn = DrawTownWall(type, sides, look);
+            TownWallsMade[(type, sides, look)] = drawn;
+            return drawn;
+        }
+
+        static PixelImage DrawTownWall(TileType type, int sides, TownLook look) => null;
+
         // The building in the look, or null (the plain look, or not drawn yet).
         public static PixelImage TownBuildingLook(TileType type, TownLook look)
         {
