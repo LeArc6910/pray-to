@@ -239,7 +239,7 @@ namespace Game.Core
                     if (toward.LengthSquared > 1e-6f) boss.Facing = toward.Normalized;
                     // Named, it holds its name up until the marks of the blows before it are over (finisher review 3):
                     // a finisher is never laid over another's danger.
-                    if (--boss.StateTicks <= 0 && KeepClear && MarksLeft(boss, finisher: false)) boss.StateTicks = 1;
+                    if (--boss.StateTicks <= 0 && (KeepClear && MarksLeft(boss, finisher: false) || Gathering(boss))) boss.StateTicks = 1;
                     else if (boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
                     break;
 
@@ -436,6 +436,11 @@ namespace Game.Core
         {
             var on = boss.FinisherOn;
             bool busy = on != null && (boss.State == BossState.Announce || boss.State == BossState.Telegraph || boss.State == BossState.Charge);
+            // A plain blow being laid or with marks still to land: a finisher's telegraph waits its breath after it.
+            var attack = boss.Attack;
+            bool plain = attack != null && attack.Warning != AttackWarning.Strong
+                && (boss.State == BossState.Telegraph || boss.State == BossState.Charge);
+            if (plain || MarksLeft(boss, finisher: false)) boss.PlainLanded = Tick;
             if (!busy && !MarksLeft(boss, finisher: true)) return;
             boss.FinisherLanded = Tick;
             boss.BreathSeconds = on != null && on.Breath > 0 ? on.Breath : FinisherBreath;
@@ -444,6 +449,19 @@ namespace Game.Core
 
         // Whether a plain blow still waits for its breath after a finisher.
         bool Catching(Boss boss) => Breathe && boss.FinisherLanded >= 0 && Tick < boss.FinisherLanded + Ticks(boss.BreathSeconds);
+
+        // The other way round (finisher review 4, the person's second ask): a finisher named holds its name up until a
+        // breath after the plain blows before it have landed, so whoever dodged them has the same moment to see it and
+        // make for its refuge. Its name's AnnounceSeconds count towards it: only a blow landing late in (or after) the
+        // announce makes the name stay up longer. The same breath (FinisherBreath, or the finisher's breath column).
+        internal bool BreatheBefore { get; set; } = true;
+
+        bool Gathering(Boss boss)
+        {
+            if (!BreatheBefore || boss.PlainLanded < 0 || boss.Attack == null) return false;
+            float breath = boss.Attack.Base.Breath > 0 ? boss.Attack.Base.Breath : FinisherBreath;
+            return Tick < boss.PlainLanded + Ticks(breath);
+        }
 
         // Whether marks of the boss's finishers (or of its plain blows) are still to land.
         bool MarksLeft(Boss boss, bool finisher)
@@ -471,6 +489,7 @@ namespace Game.Core
         void Announce(Boss boss, Player target)
         {
             Finishing(boss, boss.Attack);
+            if (boss.PlainLanded >= 0) boss.NameLeads.Add((Tick - boss.PlainLanded) / (float)TicksPerSecond);
             // The floor floods as it is named (boost flood, finisher review B).
             if (boss.Attack.Flood > 0) Flood(boss, boss.Attack);
             var aim = target.Position - boss.Position;
@@ -520,7 +539,12 @@ namespace Game.Core
             boss.TargetId = target.Id;
             // A finisher used so clears the marks of the blows before it, so its picture is its own (finisher review 3).
             // (keepMarks, for the tests: as one chosen in a fight, it waits for them instead.)
-            if (attack.Warning == AttackWarning.Strong && !keepMarks) ClearMarks(boss);
+            // Cleared so, it does not wait a breath after them either (finisher review 4).
+            if (attack.Warning == AttackWarning.Strong && !keepMarks)
+            {
+                ClearMarks(boss);
+                boss.PlainLanded = -1;
+            }
             if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
             else
             {
@@ -560,6 +584,9 @@ namespace Game.Core
                 boss.Breaths.Add((Tick - boss.FinisherLanded) / (float)TicksPerSecond);
                 boss.Breathing = false;
             }
+            // Counted for the sandbox: the seconds from the plain blows' last mark to a finisher's telegraph and its name.
+            if (!_forcing && !again && !repeat && attack.Warning == AttackWarning.Strong && boss.PlainLanded >= 0)
+                boss.Leads.Add((Tick - boss.PlainLanded) / (float)TicksPerSecond);
             // A blow from behind (R4b, boost behind): it comes out behind its target first.
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).
@@ -1269,6 +1296,7 @@ namespace Game.Core
             boss.FinisherFree = 0;
             boss.FinisherLanded = -1;
             boss.Breathing = false;
+            boss.PlainLanded = -1;
             boss.RainLeft = 0;
             boss.TaughtTick = -1;
             boss.PillarTaughtTick = -1;

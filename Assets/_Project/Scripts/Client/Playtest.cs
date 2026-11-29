@@ -3225,6 +3225,9 @@ namespace Game.Client
                 // its last mark landing to the first plain blow's telegraph after it (-1 before any).
                 json.Field("breaths", fighting == null ? 0 : fighting.Breaths.Count);
                 json.Field("lastBreath", fighting == null || fighting.Breaths.Count == 0 ? -1 : fighting.Breaths[fighting.Breaths.Count - 1]);
+                // The other way round: from the plain blows' last mark to a finisher's telegraph.
+                json.Field("leads", fighting == null ? 0 : fighting.Leads.Count);
+                json.Field("lastLead", fighting == null || fighting.Leads.Count == 0 ? -1 : fighting.Leads[fighting.Leads.Count - 1]);
                 json.Field("interlude", fighting != null && fighting.State == BossState.Interlude);
                 json.Field("interludeShown", GameRoot.InterludeShown ?? "");
                 json.Field("targetsShown", root.TargetsShown);
