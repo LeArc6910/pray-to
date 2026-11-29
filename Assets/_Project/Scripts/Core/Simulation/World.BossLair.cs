@@ -30,7 +30,12 @@ namespace Game.Core
         public Boss OpenLairOf(string bossId)
         {
             var gate = _gates.FirstOrDefault(g => g.Lair?.Id == bossId);
-            if (gate == null || OpenDungeon(gate) == null) return null;
+            if (gate == null) return null;
+            // Every slot taken: the lairs no one is in go first (a playtest walks from lair to lair).
+            if (DungeonOf(gate) == null && Array.IndexOf(_dungeons, null) < 0)
+                foreach (var empty in _dungeons.Where(d => d != null && d.Gate.Lair != null && !_players.Any(p => !p.IsDead && DungeonAt(p.Position) == d)).ToList())
+                    CloseDungeon(empty);
+            if (OpenDungeon(gate) == null) return null;
             return _bosses.FirstOrDefault(b => b.Definition.Id == bossId && Map.InPocket(b.Home));
         }
 

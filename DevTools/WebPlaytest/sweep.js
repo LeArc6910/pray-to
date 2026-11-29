@@ -6496,11 +6496,11 @@ async function arenas(browser) {
   await game.wait(800);
   w = await game.state();
   check(offered && !/void_lord:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `공허의 군주: [바치기]를 눌러 깨움 (${(w.bosses || '').split(' ').find(b => b.startsWith('void_lord'))})`);
-  await game.send('bosses hold; boss void_lord sleep; bosses wake; heal; clear; goto arena antlion');
+  await game.send('bosses hold; boss void_lord sleep; heal; clear; goto arena antlion');
   await game.wait(1500);
   w = await game.state();
   check(w.wakeRule === 'Ambush', `개미귀신: 매복 (${w.wakeRule})`);
-  await game.send('bosses hold');
+  await game.send('boss antlion sleep');
 
   // A4: the titan's door in its field arena, pressed as a player would; in, the lair of lava.
   note('\n## 보스 굴 (PC)\n');
