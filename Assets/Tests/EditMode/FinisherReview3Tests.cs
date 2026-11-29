@@ -268,5 +268,27 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ForceAttack(boss, "fin"));
             Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage == 10));
         }
+
+        // The core burst clip (Docs/Screenshots/finisher-gif/cave_warden-p3-core_burst.gif): the warden's sweep and the
+        // shockwave rings round it were still to land over the pillars' shade as the burst was laid.
+        [Test]
+        public void TheCoreBurstsShadeHasNoPlainBlowStillToLandOnIt()
+        {
+            bool PlainLeft(World world, Boss boss) => world.Hazards.Any(h => h.Source == boss.Id && !h.Lingers && h.Damage > 0
+                && h.Cause > 0 && boss.Definition.Attacks[h.Cause - 1].Warning != AttackWarning.Strong);
+            foreach (bool named in new[] { true, false })
+            {
+                var (world, boss, player) = Awake(Bosses.Shipped.Find("cave_warden"), Home + new Vec2(0, -3));
+                ToPhase(world, boss, player, 3, 0.6f);
+                Assert.IsTrue(world.ForceAttack(boss, "shockwave"));
+                Assert.IsTrue(world.ForceAttack(boss, "sweep"));
+                Assert.IsTrue(PlainLeft(world, boss));
+                Assert.IsTrue(world.ForceAttack(boss, "core_burst", announce: named));
+                for (int i = 0; i < World.Ticks(4) && boss.State != BossState.Telegraph; i++) Run(world, World.TickSeconds);
+                Assert.AreEqual(BossState.Telegraph, boss.State);
+                Assert.AreEqual("core_burst", boss.Attack.Id);
+                Assert.IsFalse(PlainLeft(world, boss), named ? "named, it waited for them to land" : "laid at once, it cleared them");
+            }
+        }
     }
 }
