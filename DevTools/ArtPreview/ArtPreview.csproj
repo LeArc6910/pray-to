@@ -12,7 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../Assets/_Project/Scripts/Client/Art/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Client/Art/**/*.cs" Exclude="../../Assets/_Project/Scripts/Client/Art/PortraitPictures.cs" />
     <!-- How each weapon kind's blows feel and sound (the weapon audit, WeaponAudit.cs). -->
     <Compile Include="../../Assets/_Project/Scripts/Client/WeaponFeel.cs" />
     <ProjectReference Include="../Game.Core/Game.Core.csproj" />
