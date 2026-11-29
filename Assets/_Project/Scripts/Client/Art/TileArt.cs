@@ -29,7 +29,7 @@ namespace Game.Client
     // tile depends on which of its four neighbours are rock, and has a few variants picked by position so large
     // areas do not repeat. Placed things (workbench, furnace, chest, machines) are drawn on a second layer over the
     // floor.
-    static class TileArt
+    static partial class TileArt
     {
         public const int Size = 16;
         public const int Variants = 4;

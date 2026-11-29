@@ -127,6 +127,7 @@ namespace Game.Core
 
         void Refined(Player player, bool worn)
         {
+            LifeAction(player, LifeClassRules.Anvil);
             if (worn) player.RefreshStats();
             player.InventoryVersion++;
         }

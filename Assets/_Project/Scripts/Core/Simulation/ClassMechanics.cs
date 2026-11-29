@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // When a class's own rule is told something happened (Docs/ClassW0.md W0c): the player was struck, struck something,
+    // felled something, used a skill (the ultimate too).
+    public enum MechanicHook : byte
+    {
+        Hurt,
+        Strike,
+        Kill,
+        Skill,
+    }
+
+    // A class's own rule (classes.csv mechanic, Docs/ClassOverhaul.md 고유 장치: 결의, 분노, 영혼…): a name the sheet calls
+    // it by, the most its one state byte holds (Player.MechanicValue, 0 to Max), what each hook adds to it, and a slow
+    // fall while nothing feeds it. A rule that does more than count (spending it on a skill, a shield of it) comes with
+    // its class (W1 on) as code here, called by its name, as GearEffects' are.
+    public sealed class ClassMechanic
+    {
+        readonly int[] _gains;
+
+        internal ClassMechanic(string id, string name, int max, int hurt = 0, int strike = 0, int kill = 0, int skill = 0, float fallSeconds = 0)
+        {
+            Id = id;
+            Name = name;
+            Max = Math.Clamp(max, 1, byte.MaxValue);
+            _gains = new[] { hurt, strike, kill, skill };
+            FallSeconds = fallSeconds;
+        }
+
+        public string Id { get; }
+        // Shown under the bars (결의 3/10).
+        public string Name { get; }
+        public int Max { get; }
+        // Seconds without a gain before it loses one, and one more each such span after; 0 for never.
+        public float FallSeconds { get; }
+
+        public int GainOf(MechanicHook hook) => _gains[(int)hook];
+    }
+
+    // Every rule the sheet may name (Docs/ClassW0.md W0c). W0 has only the empty rule (a blank mechanic, no rule) and
+    // test_charge, a stand-in to try the frame with: struck, it gains one, up to ten, and loses one every four seconds
+    // unhurt. The eighteen classes' rules come with them (W1 on).
+    public static class ClassMechanics
+    {
+        public const string None = "none";
+        public const string TestCharge = "test_charge";
+
+        static readonly ClassMechanic[] Rules =
+        {
+            new ClassMechanic(TestCharge, "충전(시험)", 10, hurt: 1, fallSeconds: 4),
+        };
+
+        public static IReadOnlyList<ClassMechanic> All => Rules;
+
+        // The rule of that name, or null for a blank or "none".
+        public static ClassMechanic Find(string id) => string.IsNullOrEmpty(id) || id == None ? null : Rules.FirstOrDefault(r => r.Id == id);
+
+        // Whether the sheet may name it: blank, none, or one of the rules.
+        public static bool Known(string id) => string.IsNullOrEmpty(id) || id == None || Find(id) != null;
+
+        // The player's rule: the first of their classes that has one (a second class's waits, as its ultimate does).
+        public static ClassMechanic Of(IEnumerable<ClassDefinition> classes) =>
+            classes?.Select(c => Find(c.Mechanic)).FirstOrDefault(r => r != null);
+    }
+
+    public sealed partial class World
+    {
+        // Tells the player's rule something happened: it gains what the rule says, up to its most.
+        static void FeedMechanic(Player player, MechanicHook hook)
+        {
+            var rule = player?.Mechanic;
+            if (rule == null || player.IsDead) return;
+            int gain = rule.GainOf(hook);
+            if (gain == 0) return;
+            player.MechanicValue = Math.Clamp(player.MechanicValue + gain, 0, rule.Max);
+            if (gain > 0) player.MechanicIdle = 0;
+        }
+
+        // Once a tick: its slow fall while nothing feeds it, and nothing left of a rule the classes no longer bring.
+        static void TickMechanic(Player player)
+        {
+            var rule = player.Mechanic;
+            if (rule == null)
+            {
+                player.MechanicValue = 0;
+                return;
+            }
+            if (player.MechanicValue > rule.Max) player.MechanicValue = rule.Max;
+            if (rule.FallSeconds <= 0 || player.MechanicValue == 0) return;
+            if (++player.MechanicIdle < Ticks(rule.FallSeconds)) return;
+            player.MechanicIdle = 0;
+            player.MechanicValue--;
+        }
+    }
+}

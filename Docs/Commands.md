@@ -132,6 +132,8 @@ dotnet build DevTools/UnityCompileCheck/Assemblies/Game.Client -p:DefineConstant
 node DevTools/WebPlaytest/playtest.js --wait
 # LOCAL_TASKS.md의 사람 확인을 차례로 해 보는 전체 점검(30~40분, 결과는 out/sweep/). --only로 일부만
 node DevTools/WebPlaytest/sweep.js --wait
+# 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 보스 필살기 하나를 실제 속도 GIF로(시계를 1/8로 느리게 찍고 프레임 간격을 게임 시간에 맞춤, PC 가로 640). --still이면 휴대폰 세로 정지 사진도
 node DevTools/WebPlaytest/clip.js --boss lava_titan --attack fire_rain --name after --out /tmp/clip --still [--wait <커밋>]
 # 여러 필살기를 한꺼번에(보스:공격:페이즈:초, 이름은 <boss>-p<페이즈>-<attack>.gif). 페이즈 2·3은 체력을 깎아 맞추고 울부짖음·막간을 넘긴 뒤 찍는다

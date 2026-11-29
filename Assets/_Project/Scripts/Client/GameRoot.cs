@@ -94,6 +94,8 @@ namespace Game.Client
         internal int ArtsShown => _view?.ArtsShown ?? 0;
         internal string LastArt => _view == null || _view.ArtsShown == 0 ? null : $"{_view.LastArt} {_view.LastArtPhase}";
         internal float ArtCooldownLeft => _client?.ArtCooldownLeft ?? 0;
+        internal float UltimateCooldownLeft => _client?.UltimateCooldownLeft ?? 0;
+        internal int MechanicValue => _client?.MechanicValue ?? 0;
         internal int DodgesShown => _view?.DodgesShown ?? 0;
         internal int SkillFxPieces => _view?.SkillFxPieces ?? 0;
         internal int SkillFxLights => _view?.SkillFxLights ?? 0;
@@ -311,7 +313,8 @@ namespace Game.Client
             Controls.UpdateTouches();
             UpdateMusic(Time.unscaledDeltaTime);
             // A boss finisher draws the view back to the whole arena (WorldView.Finisher.cs).
-            _camera.orthographicSize = ViewHalfHeight(Screen.width, Screen.height) * (_view?.ViewScale ?? 1);
+            // An ultimate of one's own closes in on the player a moment (UltimateCutscene).
+            _camera.orthographicSize = ViewHalfHeight(Screen.width, Screen.height) * (_view?.ViewScale ?? 1) * UltimateCutscene.Zoom;
             if (_endReason != null)
             {
                 // A joiner of an online room dropped (a phone sent to the background, a tunnel): try the same code again a
@@ -895,6 +898,7 @@ namespace Game.Client
             bool roll = Controls.TakeRollPress();
             bool swap = Controls.TakeSwapPress();
             bool art = Controls.TakeArtPress();
+            bool ultimate = Controls.TakeUltimatePress();
             var quick = Controls.TakeHotbarPresses();
             bool machine = Controls.MachinePressed();
             bool advance = Controls.AdvancePressed();
@@ -915,6 +919,7 @@ namespace Game.Client
             if (potion) DrinkPotion();
             if (swap) SwapWeapons();
             if (art) UseWeaponArt(aim);
+            if (ultimate) UseUltimate(aim);
             // A held art (a greatsword's charge) lets go when its key, button or finger does.
             if (_client.ArtBusy && _client.Art?.Holds == true && !Controls.ArtHeld) ReleaseWeaponArt(aim);
             foreach (int slot in quick) UseQuickSlot(slot);
@@ -1297,6 +1302,15 @@ namespace Game.Client
         internal bool UseWeaponArt(Vec2 aim = default)
         {
             byte[] command = _client?.ArtCommand(aim);
+            if (command == null) return false;
+            SendToHost(command);
+            return true;
+        }
+
+        // The ultimate slot (Docs/ClassW0.md W0b). Also called by the playtests. False when it cannot be used now.
+        internal bool UseUltimate(Vec2 aim = default)
+        {
+            byte[] command = _client?.UltimateCommand(aim);
             if (command == null) return false;
             SendToHost(command);
             return true;
@@ -2004,6 +2018,8 @@ namespace Game.Client
             bool side = _screens.Current != GameScreen.None;
             var window = side ? ScreenStack.AreaOf(_screens.Current) : default;
             _view?.DrawGui();
+            // One's own ultimate's cut-in, over the world and under the HUD.
+            UltimateCutscene.Draw();
             // Low on health: the screen's edges glow red, pulsing slowly unless motion is reduced (U7).
             if (!dead && _client.Status == ClientStatus.Playing && Feel.HurtGlow) UiSkin.RedEdges(Ui.FullScreen, UiMotion.LowHealthGlow(LowHealthShare));
             if (side && Ui.Short)
@@ -2403,6 +2419,9 @@ namespace Game.Client
             float height = box.padding.vertical + (lines.Count > 0 ? label.margin.top + label.margin.bottom + gap * (lines.Count - 1) : 0);
             foreach (string line in lines) height += label.CalcHeight(new GUIContent(line), width);
             if (playing) height += HealthBarHeight + ManaBarHeight + ExperienceBarHeight + 4;
+            var mechanic = playing ? _client.Mechanic : null;
+            if (Event.current.type == EventType.Repaint) MechanicShown = Rect.zero;
+            if (mechanic != null) height += MechanicBarHeight + 2;
             if (buffs.Count > 0) height += BuffSize + 6;
             Ui.HudHeight = Mathf.Ceil(height) + 2;
 
@@ -2419,6 +2438,11 @@ namespace Game.Client
                 var manaBar = MarkedBar(width, ManaBarHeight, GrowthArt.Drop, new Color(0.45f, 0.65f, 1f), 1);
                 UiSkin.Bar(manaBar, manaShare, $"마나 {Mathf.FloorToInt(_client.Mana)} / {Mathf.CeilToInt(_client.MaxMana)}", mana: true, textSize: 12);
                 GUILayout.Space(2);
+                if (mechanic != null)
+                {
+                    DrawMechanic(GUILayoutUtility.GetRect(width, MechanicBarHeight, GUILayout.ExpandWidth(true)), mechanic, _client.MechanicValue);
+                    GUILayout.Space(2);
+                }
                 float progress = Leveling.Progress(_client.Experience);
                 var experienceBar = MarkedBar(width, ExperienceBarHeight, GrowthArt.Point, new Color(1f, 0.82f, 0.35f), 1);
                 UiSkin.Bar(experienceBar, progress, $"Lv {_client.Level} · {(int)(progress * 100)}%", textSize: 12, experience: true);
@@ -2448,6 +2472,46 @@ namespace Game.Client
 
         // Seconds until a fallen player gets up at home in co-op.
         int DownLeft() => Mathf.Max(0, Mathf.CeilToInt(World.DownSeconds - (Time.time - _downSince)));
+
+        // The class's own rule under the mana (Docs/ClassW0.md W0c): its name small at the left, then a dot for each it
+        // can hold (lit for each it holds), or a thin bar for a rule that holds more than a row of dots fits.
+        const float MechanicBarHeight = 12;
+        static GUIStyle _mechanicStyle;
+        internal static Rect MechanicShown { get; private set; }
+
+        static void DrawMechanic(Rect row, ClassMechanic mechanic, int value)
+        {
+            _mechanicStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0), wordWrap = false };
+            Ui.Text(_mechanicStyle, 10, bold: true);
+            var words = new GUIContent($"{mechanic.Name} {value}");
+            float label = Mathf.Min(row.width * 0.45f, _mechanicStyle.CalcSize(words).x + 6);
+            var previous = GUI.color;
+            GUI.color = new Color(1f, 0.85f, 0.5f, previous.a);
+            GUI.Label(new Rect(row.x, row.y - 2, label, row.height + 4), words, _mechanicStyle);
+            GUI.color = previous;
+            var track = new Rect(row.x + label, row.y + 2, row.width - label, row.height - 4);
+            if (Event.current.type != EventType.Repaint) return;
+            MechanicShown = track;
+            var lit = new Color(1f, 0.78f, 0.3f, previous.a);
+            var dark = new Color(0.2f, 0.17f, 0.12f, 0.85f * previous.a);
+            float dot = track.height;
+            if (mechanic.Max * (dot + 2) <= track.width)
+            {
+                for (int i = 0; i < mechanic.Max; i++)
+                {
+                    GUI.color = i < value ? lit : dark;
+                    GUI.DrawTexture(new Rect(track.x + i * (dot + 2), track.y, dot, dot), Texture2D.whiteTexture);
+                }
+            }
+            else
+            {
+                GUI.color = dark;
+                GUI.DrawTexture(track, Texture2D.whiteTexture);
+                GUI.color = lit;
+                GUI.DrawTexture(new Rect(track.x, track.y, track.width * Mathf.Clamp01(value / (float)mechanic.Max), track.height), Texture2D.whiteTexture);
+            }
+            GUI.color = previous;
+        }
 
         // A bar's row in the HUD with its mark at the left (the mark's brightness for a beat); gives the bar's rect.
         static Rect MarkedBar(float width, float height, string[] mark, Color color, float beat)

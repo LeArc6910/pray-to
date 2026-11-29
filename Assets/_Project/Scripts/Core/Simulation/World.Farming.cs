@@ -264,6 +264,7 @@ namespace Game.Core
             if (HasPerk(player, LifeSkill.Farming, 1, 1) && definition.Seed != null && _random.Chance(0.25f)) seeds++;
             var harvested = QualityOf(definition.HarvestMaterial, level, fertile);
             GainLifeExperience(player, LifeSkill.Farming, (int)Math.Round(6 * (again ? definition.RegrowDays : definition.GrowDays)));
+            LifeAction(player, LifeClassRules.Herb);
             if (definition.HarvestMaterial != null) player.Inventory.AddMaterial(harvested, count);
             else player.Inventory.AddConsumable(definition.HarvestConsumable, count);
             player.Inventory.AddMaterial(definition.Seed, seeds);

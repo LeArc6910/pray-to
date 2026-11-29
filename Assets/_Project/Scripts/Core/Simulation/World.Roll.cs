@@ -63,6 +63,8 @@ namespace Game.Core
         // clients (Dodged), so the screen can say so.
         bool Dodges(Player player, int source)
         {
+            // An ultimate's guard (World.UseUltimate): every blow passes through, untold.
+            if (player.Guarded) return true;
             if (!player.Dodging) return false;
             player.Dodges++;
             if (!player.Dodged) _events.Add(new SimEvent(SimEventType.Dodged, source, player.Id));

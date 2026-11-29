@@ -82,6 +82,26 @@ namespace Game.Client
             return new Rect(weapons.x - Gap - KeySize, weapons.y, KeySize, KeySize);
         }
 
+        // The ultimate's slot (Docs/ClassW0.md W0b), shown once one is learned: on touch a big button over the skills'
+        // two by two block (on a low screen, a phone held sideways, where the lines under the minimap come down to the
+        // block, left of the weapon art instead); on the PC bar left of the art.
+        public const float UltimateSize = 72;
+        const float ShortUltimateSize = 60;
+
+        public static Rect UltimateArea(int skills)
+        {
+            var art = ArtArea(skills);
+            if (!Controls.UsingTouch) return new Rect(art.x - Gap - KeySize, art.y, KeySize, KeySize);
+            if (Ui.Short)
+                return new Rect(art.x - Gap - ShortUltimateSize, art.center.y - ShortUltimateSize / 2, ShortUltimateSize, ShortUltimateSize);
+            var first = Area(0, Mathf.Max(1, skills));
+            float right = Ui.Width - Margin;
+            return new Rect(right - UltimateSize, first.y - Gap - UltimateSize, UltimateSize, UltimateSize);
+        }
+
+        // Whether the last bar drawn had the ultimate's slot (one learned), for Bounds.
+        static bool _ultimateShown;
+
         // Everything the slots cover, for keeping other text clear of them.
         public static Rect Bounds(int skills)
         {
@@ -92,6 +112,11 @@ namespace Game.Client
             bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, weapons.xMin), Mathf.Min(bounds.yMin, weapons.yMin), Mathf.Max(bounds.xMax, weapons.xMax), Mathf.Max(bounds.yMax, weapons.yMax));
             var art = ArtArea(skills);
             bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, art.xMin), Mathf.Min(bounds.yMin, art.yMin), Mathf.Max(bounds.xMax, art.xMax), Mathf.Max(bounds.yMax, art.yMax));
+            if (_ultimateShown)
+            {
+                var ultimate = UltimateArea(skills);
+                bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, ultimate.xMin), Mathf.Min(bounds.yMin, ultimate.yMin), Mathf.Max(bounds.xMax, ultimate.xMax), Mathf.Max(bounds.yMax, ultimate.yMax));
+            }
             for (int slot = 0; slot < skills; slot++)
             {
                 var area = Area(slot, skills);
@@ -165,7 +190,49 @@ namespace Game.Client
             DrawRoll(client, RollArea(count));
             DrawWeapons(client, WeaponArea(count));
             DrawArt(client, ArtArea(count));
+            _ultimateShown = client.Ultimate != null;
+            if (_ultimateShown) DrawUltimate(client, UltimateArea(count));
         }
+
+        // The learned ultimate: its icon on a gold-rimmed panel in its class's colour, shaded while its long cooldown
+        // runs (the seconds, or minutes and seconds, left), and its rim glowing while it is ready (Docs/ClassOverhaul.md
+        // 1절 휴대폰). Pressed by T, a click or a tap (Controls.UltimateButton); known to the playtests as 필살기.
+        static void DrawUltimate(WorldClient client, Rect area)
+        {
+            var skill = client.Ultimate;
+            Controls.Block(area);
+            Controls.UltimateButton(area);
+            Ui.Probe("필살기", area);
+            var color = ToColor(GrowthArt.ClassColor(skill.Class));
+            Panel(area, color);
+            float left = client.UltimateCooldownLeft;
+            bool ready = client.UltimateReady && !client.IsDead;
+            var previous = GUI.color;
+            GUI.color = ready ? Color.white : new Color(1, 1, 1, 0.45f);
+            Sprites.DrawInGui(IconArea(area), Sprites.Icon(skill));
+            GUI.color = previous;
+            if (!Controls.UsingTouch) GUI.Label(KeyArea(area), Controls.UltimateKeyName, _keyStyle);
+            if (left > 0)
+            {
+                float share = Mathf.Clamp01(client.UltimateCooldownShare);
+                Fill(new Rect(area.x, area.y, area.width, area.height * share), new Color(0, 0, 0, 0.5f));
+                int seconds = Mathf.CeilToInt(left);
+                GUI.Label(area, seconds >= 60 ? $"{seconds / 60}:{seconds % 60:00}" : seconds.ToString(), _timeStyle);
+            }
+            // Gold rim, beating while ready (steady with less motion); a thin dull one while it waits.
+            float beat = Settings.ReduceMotion ? 1 : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * 3));
+            Outline(area, ready ? new Color(1f, 0.85f, 0.35f, beat) : new Color(0.6f, 0.5f, 0.3f, 0.6f), ready ? 3 : 1);
+
+            if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
+            {
+                int rank = client.RankOf(skill);
+                DrawTooltip($"필살기: {skill.Name} {rank}단계 ({skill.Class.Name}, {Controls.UltimateKeyName})\n{skill.Description}\n"
+                    + $"{SkillText.Numbers(skill, client.PowerOf(skill), client.Stats, client.SupportsOf(skill))}"
+                    + (skill.Guard > 0 ? $"\n쓰는 동안 {skill.Guard:0.#}초 다치지 않는다" : ""), area);
+            }
+        }
+
+        static Color ToColor(Rgba c) => new Color(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);
 
         // The art of the weapon in hand: its icon, shaded while it cools (each kind its own), a bar filling while a
         // greatsword gathers; pressed by V, the right mouse button, a click or a tap (held to gather). Dim with none.

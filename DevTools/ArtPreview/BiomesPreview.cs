@@ -52,7 +52,7 @@ namespace Game.Client
                 if (village != null)
                 {
                     int half = village.Radius + 4;
-                    var scene = new Scene(w.Map, village.X - half, village.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y) };
+                    var scene = new Scene(w.Map, village.X - half, village.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y), LookAt = (x, y) => TownLooks.LookAt(w.Places, x, y) };
                     scene.Places(w.Places);
                     scene.Decor(1, (x, y) => w.Biomes[x, y]);
                     scene.Player(village.X + 1.5f, village.Y - 1.5f, HeroStanding(Look.Down, HeroMove.Stand, 0, "#3F7FD8"));
@@ -64,7 +64,7 @@ namespace Game.Client
                     var town = w.Places.FirstOrDefault(p => p.Definition.Id == id);
                     if (town == null) continue;
                     int half = town.Radius + 3;
-                    var scene = new Scene(w.Map, town.X - half, town.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y) };
+                    var scene = new Scene(w.Map, town.X - half, town.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y), LookAt = (x, y) => TownLooks.LookAt(w.Places, x, y) };
                     scene.Places(w.Places);
                     scene.Decor(1, (x, y) => w.Biomes[x, y]);
                     Write(scene.Image, $"place_{id}{tag}.png", 2, $"{label}({w.Version}판, 반지름 {town.Radius})");
@@ -74,7 +74,7 @@ namespace Game.Client
                 if (city != null)
                 {
                     int half = city.Radius + 3;
-                    var scene = new Scene(w.Map, city.X - half, city.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y) };
+                    var scene = new Scene(w.Map, city.X - half, city.Y - half, half * 2, half * 2, _ => false) { Night = false, BiomeAt = (x, y) => TownLooks.BiomeAt(w.Places, w.Biomes, x, y), LookAt = (x, y) => TownLooks.LookAt(w.Places, x, y) };
                     scene.Places(w.Places);
                     scene.Decor(1, (x, y) => w.Biomes[x, y]);
                     Write(scene.Image, $"place_royal_city{tag}.png", 1, $"왕도 루미나({w.Version}판, 반지름 48): {(tag.Length == 0 ? "덩어리 공터, 북쪽 끝의 성, 남쪽 시장에서 성문까지 축" : "둥근 성벽과 가운데 성")}");

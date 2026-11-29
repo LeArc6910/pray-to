@@ -46,14 +46,16 @@ namespace Game.Core.Tests
         public void ShippedSheetsLoad()
         {
             Assert.IsTrue(Classes.Shipped.Success, string.Join("\n", Classes.Shipped.Errors));
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam", "iron_skin", "blade_storm" }, Warrior.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam", "iron_skin", "blade_storm" }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            // A stand-in ultimate to try the slot with (Docs/ClassW0.md W0b) until W1 brings each class's two.
+            CollectionAssert.AreEqual(new[] { "earth_splitter" }, Warrior.Ultimates.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "meteor", "flame_burst", "inferno" }, FireMage.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain" }, Archer.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian" }, Summoner.Skills.Select(s => s.Id));
             // Each class's skills open up at the same levels; the first is the free basic skill.
             foreach (var owner in new[] { Warrior, FireMage, Archer, Summoner })
             {
-                CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Select(s => s.Level), owner.Id);
+                CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Where(s => !s.IsUltimate).Select(s => s.Level), owner.Id);
                 Assert.IsTrue(owner.Skills[0].IsBasic);
                 Assert.IsFalse(owner.Skills[1].IsBasic);
             }

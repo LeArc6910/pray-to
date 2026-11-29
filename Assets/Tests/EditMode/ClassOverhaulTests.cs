@@ -20,7 +20,7 @@ namespace Game.Core.Tests
             for (int i = 1; i <= 11; i++)
                 skills += Nova("k" + i, "knight", i == 1 ? 1 : 2 * i, forkA: i == 5 ? "Damage+10%" : "", forkB: i == 5 ? "CooldownRecovery+10%" : "");
             skills += Nova("wall", "knight", 35, ultimate: "yes") + Nova("judgement", "knight", 35, ultimate: "yes");
-            return ClassSheet.Parse(ClassesHeader + "knight,기사,,,melee,tank,resolve,warrior|old_guard\nmage,마법사,,,magic,support,,\n",
+            return ClassSheet.Parse(ClassesHeader + "knight,기사,,,melee,tank,test_charge,warrior|old_guard\nmage,마법사,,,magic,support,,\n",
                 skills + Nova("m1", "mage"));
         }
 
@@ -33,7 +33,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(13, knight.Skills.Count);
             Assert.AreEqual(ClassRole.Tank, knight.Role);
             Assert.AreEqual(ClassRole.Support, data.Find("mage").Role);
-            Assert.AreEqual("resolve", knight.Mechanic);
+            Assert.AreEqual("test_charge", knight.Mechanic);
             CollectionAssert.AreEqual(new[] { "warrior", "old_guard" }, knight.Old);
             CollectionAssert.AreEqual(Enumerable.Range(1, 11), knight.Skills.Where(s => !s.IsUltimate).Select(s => s.Slot), "slots in sheet order");
             CollectionAssert.AreEqual(new[] { "wall", "judgement" }, knight.Ultimates.Select(s => s.Id));

@@ -1,0 +1,8 @@
+id,name,description,actions
+# 생활 클래스(Docs/ClassW0.md W0d). 전투 클래스와 따로 둘을 고른다. actions는 경험치를 주는 행동 이름(|로 여럿): brew(물약 만들기) herb(약초 거두기) doll(인형 만들기) machine(기계·포탑 만들기) cook(요리) anvil(모루 일) explore(새 칸 밝히기) dungeon(던전 깨기). 형식은 Docs/Classes.md
+alchemist,연금술사,물약을 다룬다. 센 물약과 오래가는 물약,brew|herb
+puppeteer,인형술사,인형을 만들어 싸움에 쓴다,doll
+engineer,엔지니어,기계와 포탑을 만든다,machine
+chef,요리사,버프 요리와 잔치 요리를 만든다,cook
+blacksmith,대장장이,모루 일을 싸고 잘 한다,anvil
+explorer,탐험가,새 땅과 던전에서 자란다,explore|dungeon

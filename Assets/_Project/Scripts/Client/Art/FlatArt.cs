@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Game.Core;
 
@@ -32,6 +33,23 @@ namespace Game.Client
         public static readonly TileType[] Blocks = { TileType.ObsidianWall, TileType.VoidWall };
 
         public static int LaidIndex(TileType type) => Array.IndexOf(Laid, type);
+
+        // The laid floors a town of version 11 draws in its look (묶음 T5, TownLooks): its paving and its piers.
+        public static readonly TileType[] TownLaid = { TileType.StoneFloor, TileType.BrickFloor, TileType.Dock };
+
+        public static int TownLaidIndex(TileType type) => Array.IndexOf(TownLaid, type);
+
+        static readonly Dictionary<(TileType, int, TownLook), PixelImage> TownTiles = new Dictionary<(TileType, int, TownLook), PixelImage>();
+
+        // A town's laid floor in its look for its joined sides: the look's own tile (TileArt.TownFloor) with the same
+        // edges as the plain one; the plain one where that look's is not drawn yet.
+        public static PixelImage TownTile(TileType type, int mask, TownLook look)
+        {
+            mask &= Variants - 1;
+            if (look == TownLook.Plain || TileArt.TownFloor(type, look) is not PixelImage floor) return Tile(type, mask);
+            if (TownTiles.TryGetValue((type, mask, look), out var made)) return made;
+            return TownTiles[(type, mask, look)] = type == TileType.Dock ? Dock(floor, mask) : Floor(floor, mask);
+        }
 
         public static int BlockIndex(TileType type) => Array.IndexOf(Blocks, type);
 

@@ -211,6 +211,7 @@ namespace Game.Core
                             var command = SkillCommandMessage.Decode(data);
                             if (command.Slot == SkillCommandMessage.ArtPress) World.UseWeaponArt(caster.Player.Id, command.Aim);
                             else if (command.Slot == SkillCommandMessage.ArtRelease) World.ReleaseWeaponArt(caster.Player.Id, command.Aim);
+                            else if (command.Slot == SkillCommandMessage.Ultimate) World.UseUltimate(caster.Player.Id, command.Aim);
                             else World.UseSkill(caster.Player.Id, command.Slot, command.Aim);
                         }
                         break;
@@ -310,7 +311,11 @@ namespace Game.Core
                     if (pair.Value.SentLife != pair.Value.Player.LifeVersion)
                     {
                         pair.Value.SentLife = pair.Value.Player.LifeVersion;
-                        Send(pair.Key, new LifeMessage(pair.Value.Player.LifeExperience, pair.Value.Player.LifePerks).Encode(), reliable: true);
+                        var lifeOwner = pair.Value.Player;
+                        var lifeSheet = _classes?.Life;
+                        Send(pair.Key, new LifeMessage(lifeOwner.LifeExperience, lifeOwner.LifePerks,
+                            lifeOwner.LifeClasses.Select(c => c.Index).ToList(),
+                            lifeSheet == null ? null : lifeSheet.Classes.Select(c => (c.Index, lifeOwner.LifeClassExperienceOf(c))).Where(p => p.Item2 > 0).ToList()).Encode(), reliable: true);
                     }
                     if (pair.Value.SentRecords != pair.Value.Player.RecordsVersion)
                     {
@@ -379,6 +384,7 @@ namespace Game.Core
             if (saved != null) World.RestoreFriendships(player, saved.Friendships);
             if (saved != null) World.RestoreLifeExperience(player, saved.LifeExperience);
             if (saved != null) World.RestoreLifePerks(player, saved.LifePerks);
+            if (saved != null) World.RestoreLifeClasses(player, _classes?.Life, saved.LifeClasses, saved.LifeClassExperience);
             if (saved != null) World.RestoreSkills(player, _classes, saved.SkillRanks);
             if (saved != null) World.RestoreStories(player, saved.Stories);
             if (saved != null) World.RestoreSupports(player, _classes, _loot, saved.Supports);
@@ -598,6 +604,20 @@ namespace Game.Core
                 case InventoryCommand.Repair:
                     World.Repair(player.Id);
                     break;
+                case InventoryCommand.ChooseLifeClasses:
+                {
+                    var sheet = _classes?.Life;
+                    if (sheet == null) break;
+                    var picked = new List<LifeClassDefinition>();
+                    foreach (int at in new[] { command.Item, command.Index })
+                    {
+                        if (at <= 0) continue;
+                        if (at > sheet.Classes.Count) return;
+                        picked.Add(sheet.Classes[at - 1]);
+                    }
+                    World.ChooseLifeClasses(player.Id, picked);
+                    break;
+                }
                 case InventoryCommand.ChoosePerk:
                     // Index: LifeSkills.PerkIndex; item: the choice (1 or 2).
                     World.ChoosePerk(player.Id, (LifeSkill)(command.Index / LifeSkills.PerkTiers), command.Index % LifeSkills.PerkTiers, command.Item);
@@ -782,7 +802,10 @@ namespace Game.Core
                 viewer.Crafting?.Left ?? 0,
                 World.ArtTicksLeft(viewer, viewer.Stats.Kind),
                 World.ArtTicksLeft(viewer, viewer.Equipment.Spare?.Base.Kind),
-                viewer.Art?.Busy == true ? viewer.Art.Age : -1);
+                viewer.Art?.Busy == true ? viewer.Art.Age : -1,
+                viewer.UltimateCooldown,
+                viewer.GuardTicks,
+                viewer.MechanicValue);
             // A player's type is the weapon in their hands (its base's index plus one), so others can draw it.
             var players = World.Players.Select(p => new EntityState(
                 p.Id, EntityKind.Player, HeldWeapon(p), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),

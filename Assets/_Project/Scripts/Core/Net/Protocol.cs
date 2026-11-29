@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.125.0";
+        public const string Version = "0.126.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -387,11 +387,18 @@ namespace Game.Core
     // client keeps it in its character save.
     public sealed class LifeMessage
     {
-        public LifeMessage(IReadOnlyList<int> experience, IReadOnlyList<int> perks = null)
+        public LifeMessage(IReadOnlyList<int> experience, IReadOnlyList<int> perks = null, IReadOnlyList<int> classes = null,
+            IReadOnlyList<(int Class, int Experience)> classExperience = null)
         {
             Experience = experience;
             Perks = perks ?? Array.Empty<int>();
+            Classes = classes ?? Array.Empty<int>();
+            ClassExperience = classExperience ?? Array.Empty<(int, int)>();
         }
+
+        // The life classes chosen and every grown one's experience, by sheet index (Docs/ClassW0.md W0d).
+        public IReadOnlyList<int> Classes { get; }
+        public IReadOnlyList<(int Class, int Experience)> ClassExperience { get; }
 
         public IReadOnlyList<int> Experience { get; }
         // The life skill perks picked (LifeSkills.PerkIndex order, 2026-11-09).
@@ -403,6 +410,14 @@ namespace Game.Core
             foreach (int experience in Experience) w.Write(experience);
             w.Write((byte)Perks.Count);
             foreach (int perk in Perks) w.Write((byte)perk);
+            w.Write((byte)Classes.Count);
+            foreach (int index in Classes) w.Write((byte)index);
+            w.Write((byte)ClassExperience.Count);
+            foreach (var (index, amount) in ClassExperience)
+            {
+                w.Write((byte)index);
+                w.Write(amount);
+            }
         });
 
         public static LifeMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Life, r =>
@@ -411,7 +426,11 @@ namespace Game.Core
             for (int n = r.ReadByte(); n > 0; n--) list.Add(r.ReadInt32());
             var perks = new List<int>();
             for (int n = r.ReadByte(); n > 0; n--) perks.Add(r.ReadByte());
-            return new LifeMessage(list, perks);
+            var classes = new List<int>();
+            for (int n = r.ReadByte(); n > 0; n--) classes.Add(r.ReadByte());
+            var grown = new List<(int, int)>();
+            for (int n = r.ReadByte(); n > 0; n--) grown.Add((r.ReadByte(), r.ReadInt32()));
+            return new LifeMessage(list, perks, classes, grown);
         });
     }
 
@@ -905,6 +924,8 @@ namespace Game.Core
         // Slots that are no skill slot: the weapon art pressed and let go (World.UseWeaponArt, ReleaseWeaponArt).
         public const int ArtPress = 250;
         public const int ArtRelease = 251;
+        // The ultimate slot (World.UseUltimate, Docs/ClassW0.md W0b).
+        public const int Ultimate = 252;
 
         public SkillCommandMessage(int slot, Vec2 aim)
         {
@@ -1345,8 +1366,14 @@ namespace Game.Core
             int craftLeft = 0,
             int artCooldown = 0,
             int spareArtCooldown = 0,
-            int artAge = -1)
+            int artAge = -1,
+            int ultimateCooldown = 0,
+            int guardTicks = 0,
+            int mechanic = 0)
         {
+            Mechanic = mechanic;
+            UltimateCooldown = ultimateCooldown;
+            GuardTicks = guardTicks;
             ArtCooldown = artCooldown;
             SpareArtCooldown = spareArtCooldown;
             ArtAge = artAge;
@@ -1403,6 +1430,11 @@ namespace Game.Core
         public int ArtCooldown { get; }
         public int SpareArtCooldown { get; }
         public int ArtAge { get; }
+        // The ultimate slot (Docs/ClassW0.md W0b): ticks until it is ready, and ticks left untouchable after using it.
+        public int UltimateCooldown { get; }
+        public int GuardTicks { get; }
+        // The class's own rule's state byte (Player.MechanicValue, Docs/ClassW0.md W0c).
+        public int Mechanic { get; }
         public bool IsDead => Health <= 0;
     }
 
@@ -1495,6 +1527,9 @@ namespace Game.Core
             w.Write(Protocol.Ticks(Self.ArtCooldown));
             w.Write(Protocol.Ticks(Self.SpareArtCooldown));
             w.Write((short)Math.Clamp(Self.ArtAge, -1, short.MaxValue));
+            w.Write(Protocol.Ticks(Self.UltimateCooldown));
+            w.Write(Protocol.Ticks(Self.GuardTicks));
+            w.Write((byte)Math.Clamp(Self.Mechanic, 0, byte.MaxValue));
 
             w.Write((ushort)Entities.Count);
             foreach (var entity in Entities)
@@ -1628,8 +1663,11 @@ namespace Game.Core
             int artCooldown = r.ReadUInt16();
             int spareArtCooldown = r.ReadUInt16();
             int artAge = r.ReadInt16();
+            int ultimateCooldown = r.ReadUInt16();
+            int guardTicks = r.ReadUInt16();
+            int mechanic = r.ReadByte();
             var self = new SelfState(corrections, position, health, maxHealth, moveSpeed, cooldowns, buffs, consumableCooldown, food, foodTicks, status, experience,
-                bedX, bedY, mana, maxMana, craftRecipe, craftProgress, craftLeft, artCooldown, spareArtCooldown, artAge);
+                bedX, bedY, mana, maxMana, craftRecipe, craftProgress, craftLeft, artCooldown, spareArtCooldown, artAge, ultimateCooldown, guardTicks, mechanic);
 
             int entityCount = r.ReadUInt16();
             var entities = new List<EntityState>(entityCount);

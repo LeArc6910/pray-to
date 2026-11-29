@@ -71,6 +71,9 @@ namespace Game.Client
         // the click on it that holds it (a greatsword gathers while it is held).
         static readonly List<Rect> _artButtons = new List<Rect>();
         static bool _artTapped;
+        // The ultimate's button (SkillBar.DrawUltimate, Docs/ClassW0.md W0b): pressed this frame.
+        static readonly List<Rect> _ultimateButtons = new List<Rect>();
+        static bool _ultimateTapped;
         static int _artFinger = -1;
         static bool _artClicked;
         static readonly Predicate<int> Released = id => !Held(id);
@@ -119,6 +122,7 @@ namespace Game.Client
             _rollTapped = false;
             _swapTapped = false;
             _artTapped = false;
+            _ultimateTapped = false;
             _touches.Clear();
             var screen = Touchscreen.current;
             if (screen != null)
@@ -172,6 +176,8 @@ namespace Game.Client
                     {
                         if (area.Contains(point)) _hotbarTaps.Add(slot);
                     }
+                    // A tap comes as a click a moment later too; on touch the finger already used it (Begin).
+                    if (!UsingTouch) foreach (var area in _ultimateButtons) _ultimateTapped |= area.Contains(point);
                 }
             }
             // The right button is the weapon art (Docs/Weapons.md 묶음 C), anywhere but over the UI.
@@ -180,6 +186,7 @@ namespace Game.Client
             _blocked.Clear();
             _skillButtons.Clear();
             _artButtons.Clear();
+            _ultimateButtons.Clear();
             _potionButtons.Clear();
             _rollButtons.Clear();
             _swapButtons.Clear();
@@ -248,6 +255,22 @@ namespace Game.Client
         }
 
         public static string ArtKeyName => KeyBindings.Name(KeyAction.WeaponArt);
+
+        // Marks the ultimate's button, in points: a finger landing on it or a click uses the ultimate. Call from OnGUI.
+        public static void UltimateButton(Rect area)
+        {
+            if (Event.current.type == EventType.Repaint) _ultimateButtons.Add(area);
+        }
+
+        public static string UltimateKeyName => KeyBindings.Name(KeyAction.Ultimate);
+
+        // Whether the ultimate was asked for this frame: its key (T), a click or a tap on its button.
+        public static bool TakeUltimatePress()
+        {
+            bool pressed = _ultimateTapped || KeyBindings.Pressed(KeyAction.Ultimate);
+            _ultimateTapped = false;
+            return pressed;
+        }
 
         // Whether the art was asked for this frame: its key (V), the right mouse button, or its button.
         public static bool TakeArtPress()
@@ -456,6 +479,13 @@ namespace Game.Client
                 if (!area.Contains(point)) continue;
                 _artTapped = true;
                 _artFinger = id;
+                _ignored.Add(id);
+                return;
+            }
+            foreach (var area in _ultimateButtons)
+            {
+                if (!area.Contains(point)) continue;
+                _ultimateTapped = true;
                 _ignored.Add(id);
                 return;
             }

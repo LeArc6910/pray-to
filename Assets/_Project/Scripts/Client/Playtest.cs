@@ -861,6 +861,28 @@ namespace Game.Client
                     return null;
                 case "skill":
                     return root.UseSkill(Int(words[1])) ? null : $"error skill {words[1]}: not ready";
+                case "lifeclass":
+                    // lifeclass <id,id> [action count]: the life classes set on the host (free), then that much of an action.
+                    var lives = words[1] == "none" ? new List<LifeClassDefinition>()
+                        : words[1].Split(',').Select(id => root.ClassSheet.Life.Find(id) ?? throw new ArgumentException($"no life class '{id}'")).ToList();
+                    player.LifeClasses.Clear();
+                    player.LifeClasses.AddRange(lives);
+                    player.LifeVersion++;
+                    if (words.Length > 3) world.LifeAction(player, words[2], Int(words[3]));
+                    return null;
+                case "mechanic":
+                    // mechanic <value>: the class's own rule's state set on the host (the checks fill it to see the dots).
+                    player.MechanicValue = Math.Clamp(Int(words[1]), 0, player.Mechanic?.Max ?? 0);
+                    return null;
+                case "ultimate":
+                    // ultimate: as T or its button does, through the client to the host; ultimate ready: its cooldown
+                    // cleared on the host (the checks use it twice in a row).
+                    if (words.Length > 1 && words[1] == "ready")
+                    {
+                        player.UltimateCooldown = 0;
+                        return null;
+                    }
+                    return root.UseUltimate() ? null : "error ultimate: not ready";
                 case "roll":
                     root.RollPressed = true;
                     return null;
@@ -1914,6 +1936,20 @@ namespace Game.Client
 
             switch (scene)
             {
+                // The ultimate slot (Docs/ClassW0.md W0b): a warrior at the stand-in ultimate's level with it learned and
+                // ready, three slimes round them to strike.
+                case "ultimate":
+                {
+                    var warrior = root.ClassSheet.Find("warrior");
+                    if (!player.Classes.Contains(warrior)) player.ChangeKit(new[] { warrior }, null);
+                    var splitter = root.ClassSheet.Skills.First(k => k.Id == "earth_splitter");
+                    if (player.Level < splitter.Level) world.GainExperience(player, Leveling.TotalFor(splitter.Level) - player.Experience);
+                    if (!player.Knows(splitter)) world.LearnSkill(player.Id, splitter);
+                    player.UltimateCooldown = 0;
+                    player.InventoryVersion++;
+                    for (int i = 0; i < 3; i++) Spawn("slime", player.Position + Vec2.FromAngle(i * 2.1f) * 3, 400);
+                    return;
+                }
                 // The standing layer's pen (묶음 B0): floor round the player; a pen of fence west of them with its corners,
                 // T's, a cross, a gate in its bottom run and one in its east run; a mushroom tree north-east and a cottage
                 // south-east to stand behind ("depth at").
@@ -2912,6 +2948,26 @@ namespace Game.Client
                 json.Field("artGoing", player.Art?.Kind.ToString());
                 json.Field("artsShown", root.ArtsShown);
                 json.Field("lastArt", root.LastArt);
+                // The ultimate slot (Docs/ClassW0.md W0b): the learned one, its cooldown on the host and as the client
+                // counts it, its guard, those used, and the cut-in on this screen (its beat and times played).
+                json.Field("ultimate", player.Ultimate?.Id);
+                json.Field("ultimateTicks", player.UltimateCooldown);
+                json.Field("ultimateClientSeconds", root.UltimateCooldownLeft);
+                json.Field("guarded", player.Guarded);
+                json.Field("ultimatesUsed", player.Ultimates);
+                json.Field("cutIn", UltimateCutscene.Stage);
+                json.Field("cutIns", UltimateCutscene.Played);
+                json.Field("cutInName", UltimateCutscene.Name);
+                json.Field("zoom", UltimateCutscene.Zoom);
+                // The class's own rule (Docs/ClassW0.md W0c): its id, its state on the host and as the client has it, and
+                // where its row was drawn (empty for none).
+                json.Field("mechanic", player.Mechanic?.Id);
+                json.Field("mechanicValue", player.MechanicValue);
+                json.Field("mechanicClient", root.MechanicValue);
+                json.Field("mechanicShown", GameRoot.MechanicShown.width > 0);
+                // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.
+                json.Field("lifeClasses", string.Join(",", player.LifeClasses.Select(c => c.Id)));
+                json.Field("lifeClassLevels", string.Join(",", player.LifeClasses.Select(c => player.LifeClassLevel(c))));
                 json.Field("day", world.Today);
                 json.Field("clock", Calendar.Text(world.Clock));
                 json.Field("clockTicks", world.Clock);
