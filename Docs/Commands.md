@@ -157,6 +157,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 # 보스 필살기 연출 틀(F1, Docs/BossFinishers.md 3): 큰 이름 카드 → 막대 밑 띠, 보스 색 어둠, 카메라 물러서기, 음악 낮추기,
 # 터짐 한 번, 여운 흔적, 움직임 줄이기(시험 명령 motion reduced|normal). 용암 거인·시구레·공허·발두인(2페이즈) PC, 앞 둘 휴대폰 세로. 사진 finisher-*
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
+# F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를 좁힌다
+FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # --wait: 다른 세션의 뒤 커밋이 먼저 배포되면 그 커밋을 받아 와(git fetch) 기다리던 커밋을 품었는지 본다
 ```
 

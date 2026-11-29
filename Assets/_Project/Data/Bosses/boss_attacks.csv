@@ -9,6 +9,7 @@ cave_warden,call_slimes,슬라임 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,s
 cave_warden,shockwave,충격파,2|3,ring,self,1.2,209,2.2,6,,,,,,1.0,18,,,,,
 cave_warden,rock_trail,바위 줄기,,trail,nearest,0.8,161,1.1,8,,,5,,8,0.9,18,,,pillar:12,,3:count=7 length=10
 cave_warden,core_burst,핵 폭주,3,cover,self,1.6,146,,,,,,,,1.1,16,,strong,,,
+cave_warden,rockfall,낙반,2,circle,each,1.6,145,1.6,,,,1,,,1.1,14,,strong,pillar:14,,2:repeat=2 again=0.25
 crystal_queen,bite,물어뜯기,,cone,nearest,0.7,290,,3.2,90,,,,,0.7,30,,none,,,3:repeat=1
 crystal_queen,shard_ring,수정 가시,1|2,burst,self,0.6,81,0.3,,,,12,,8,0.9,20,,,,,2:count=16
 crystal_queen,pounce,덮치기,1|2,charge,farthest,0.9,290,,12,,2.4,,,18,1.1,20,,,,,2:count=2
@@ -18,6 +19,7 @@ crystal_queen,call_bats,알 낳기,3,summon,self,0.8,,,,,,3,3,,1.0,10,crystal_ha
 crystal_queen,crystal_cross,수정 십자,2|3,cross,nearest,1.0,254,,9,0,1.2,,,,0.9,20,,,,,
 crystal_queen,venom_share,왕관의 빛,2|3,beam,nearest,1.0,290,,14,40,1.2,1,,,1.0,16,,,,,3:count=2
 crystal_queen,shard_hail,왕관의 별자리,3,order,nearest,1.6,231,3,,,,6,0.35,,1.1,16,,strong,,,
+crystal_queen,prison,수정 감옥,2,circle,each,1.6,229,1.6,,,,1,,,1.1,14,,strong,cage:10,,
 lava_titan,slam,내려찍기,,circle,nearest,0.9,423,2.2,,,,1,,,0.9,30,,,lava:5:2,,3:repeat=1
 lava_titan,fire_wave,불꽃 휩쓸기,,cone,nearest,0.8,367,,3.8,110,,,,,0.8,25,,none,,,3:repeat=1
 lava_titan,meteor,유성 낙하,2|3,circle,random,1.2,541,1.6,,,,5,5,,1.0,25,,,rock:10,,
@@ -27,6 +29,7 @@ lava_titan,eruption,분출구,2|3,vent,self,0.8,388,1.6,,,,3,1.5,,1.0,20,,,,,3:s
 lava_titan,lava_trail,용암 줄기,,trail,farthest,0.8,367,1.3,10,,,6,,9,0.9,20,,,lava:6,,3:count=8 length=12 linger=8
 lava_titan,lava_cross,용암 십자,2|3,cross,self,1.1,412,,9,0,1.6,,,,1.0,16,,,crack:8,,
 lava_titan,fire_rain,화산 폭발,3,refuge,self,1.4,337,1.5,,,,,,,1.1,16,,strong,,,
+lava_titan,rift,대지 균열,2,cross,self,1.6,333,1.6,8,22.5,1.3,2,,,1.1,10,,strong,crack:5,,
 void_lord,grasp,공허의 손아귀,,cone,nearest,0.8,536,,3.8,110,,,,,0.8,25,,none,,,3:repeat=1 pull=-2.4 radius=4.5,1.8
 void_lord,star_fall,별똥별,2|3,circle,random,1.2,720,1.8,,,,8,5,,1.0,25,,,,,2:bend=1.5;3:count=10 bend=1.5
 void_lord,beam,공허 광선,1|2,beam,nearest,0.9,563,,13,,1.6,1,,,1.0,20,,,,,2:repeat=1,
@@ -35,6 +38,7 @@ void_lord,blink,순간이동,,leap,farthest,1.1,577,2.2,,,,,,,1.1,20,,,,,2:repea
 void_lord,gravity_share,중력 붕괴,2|3,share,random,1.4,943,2.0,,,,,,,1.0,15,,,,,
 void_lord,event_horizon,사건의 지평선,3,ring,self,1.3,762,3,9,,,,,,1.0,15,,,,,,-2.4
 void_lord,black_holes,검은 구멍,3,circle,each,1.4,462,1.6,,,,3,2.6,,1.1,16,,strong,,,,1.5
+void_lord,event_collapse,사건 붕괴,2,ring,self,1.6,457,5,12,,,,,,1.1,10,,strong,,,,-3.2
 void_lord,rewind,되감기,2|3,rewind,self,1.2,,,,,,,5,,1.0,16,,,,,3:spread=8,
 tide_serpent,tail_sweep,꼬리 휩쓸기,,cone,nearest,0.6,409,,3.6,120,,,,,0.8,25,,none,,whirlpool:0.5,2:repeat=1;3:repeat=1
 tide_serpent,water_jet,물줄기,,line,nearest,0.7,409,,12,,1.4,,,,1.0,20,,,,,3:repeat=2
@@ -46,6 +50,8 @@ tide_serpent,wave,파도,2|3,wave,nearest,1.0,409,,,,1.5,1,,6,1.0,20,,,,,3:count
 tide_serpent,squeeze,조이는 물살,3,close,self,1.0,409,1.2,,,1.5,1,,4,1.1,16,,,,,
 tide_serpent,call_crabs,게 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,lake_crab,,,,
 tide_serpent,tsunami,해일,3,half,nearest,1.6,326,,,,,,,,1.1,16,,strong,,,
+tide_serpent,abyss_roar,심해의 포효,2,burrow,middle,1.8,322,3,,,,,,,1.1,10,,strong,,abyss_wave:0.6,
+tide_serpent,abyss_wave,심해의 물결,2,wave,nearest,1.0,238,,,,2.6,2,1.0,6,1.0,0,,,,,
 antlion,bite,물어뜯기,,cone,nearest,0.6,250,,3.2,90,,,,,0.8,25,,none,,,3:repeat=1
 antlion,sand_jet,모래 분사,,line,nearest,0.7,250,,10,,1.4,,,,1.0,20,,,,,3:repeat=1
 antlion,pit,개미지옥,,circle,farthest,0.9,277,2.2,,,,1,,,1.0,20,,,pit:6,,2:linger=10;3:count=2 spread=2.5 linger=10
@@ -56,6 +62,7 @@ antlion,quicksand,모래늪,2|3,ring,self,1.0,250,2.4,6,,,,,,1.0,18,,,,,,-1.5
 antlion,sand_fountain,모래 분수,3,circle,pits,0.9,250,1.1,,,,3,1.2,,1.2,14,,,,,
 antlion,call_scorpions,전갈 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,sand_scorpion,,,,
 antlion,maw,개미지옥의 입,3,circle,middle,1.6,224,4,,,,1,,,1.1,16,,strong,,,,2.4
+antlion,swallow,삼키기,2,burrow,farthest,1.8,222,2.8,4.5,,,,,,1.1,10,,strong,pit:4,,
 mad_general,cleave,베어 가르기,,cone,nearest,0.8,285,,3.4,110,,,,,0.8,30,,,,ember_wake:0.5,2:repeat=1;3:repeat=2
 mad_general,hellfire,불길 호령,,circle,banner,1.2,418,1.5,,,,4,4,,1.0,25,,,,,3:count=6
 mad_general,dark_cross,환영 창진,2|3,wave,nearest,1.0,180,,,,2.2,2,1.4,6,1.0,18,,,,,3:count=3 angle=180
@@ -65,6 +72,7 @@ mad_general,marked_volley,호령 표적,2|3,mark,nearest,1.3,360,2.5,,,,1,,,1.0,
 mad_general,ember_spiral,광기의 회전,3,spiral,self,0.7,85,0.3,,20,4,6,,7,1.1,15,,,,,
 mad_general,call_soldiers,병사 부르기,3,summon,self,0.8,,,,,,2,3,,1.0,10,demon_soldier,,,,
 mad_general,meteors,불화살 일제 사격,3,bands,self,1.6,242,,,,,5,0.3,,1.1,16,,strong,,,
+mad_general,ghost_cavalry,유령 기병대,2,wave,nearest,1.6,240,,,,2.4,3,0.5,7,1.1,6,,strong,,,
 mad_general,ember_wake,불씨 파문,3,ring,nearest,0.5,127,1.2,3.6,,,,,,0.9,0,,,,,
 crown_wraith,grasp,망령의 손길,,cone,nearest,0.6,400,,3.4,110,,,,,0.8,28,,,,crown_ring:0.5,2:behind=1 mimic=1;3:behind=1 mimic=1 repeat=1,
 crown_wraith,lightning_fall,벼락,,circle,random,1.0,360,1.5,,,,4,4,,1.0,22,,,,,3:count=6,
@@ -72,6 +80,7 @@ crown_wraith,soul_lance,넋의 창,,line,nearest,0.7,415,,11,,1.2,,,,1.0,18,,,,,
 crown_wraith,phantom_rush,유령 돌진,1|2,charge,farthest,0.8,415,,11,,2.2,,,18,1.1,20,,,,,2:count=3 cross=2
 crown_wraith,crown_ring,왕관의 고리,2|3,ring,self,1.0,360,2.4,6.5,,,,,,1.0,16,,,,,
 crown_wraith,storm_brand,번개 낙인,3,circle,each,1.4,334,1.4,,,,2,2.2,,1.1,16,,strong,,,,
+crown_wraith,procession,망령의 행렬,2,line,nearest,1.6,330,,14,,2.0,,,,1.1,14,,strong,,,2:mimic=1,
 crown_wraith,sunken_hands,가라앉은 손,2|3,hands,self,1.1,430,1.3,,,,,,,1.0,16,,,,,,
 crown_wraith,mirror,분신,2|3,clone,self,1.2,,,,,,2,12,,1.0,18,,,,,3:count=3,
 crown_wraith,call_wisps,도깨비불 부르기,3,summon,self,0.8,,,,,,3,3,,1.0,10,tide_wisp,,,,
@@ -95,6 +104,7 @@ shrine_samurai,kaiten,회전 발도,2|3,circle,self,0.9,520,3.2,,,,1,,,0.7,14,,,
 shrine_samurai,sakura,벚꽃 난무,3,circle,each,1.1,491,1.1,,,,4,3,,0.8,16,,,,,3:count=6
 shrine_samurai,shunpo,순보 일섬,3,leap,nearest,1.2,730,1.6,,,,,,,0.8,14,,,,,3:repeat=2
 shrine_samurai,ougi,오의 천섬,3,ring,self,1.8,455,1.6,8,,,,,,1.4,12,,strong,,,
+shrine_samurai,renka,연화 삼섬,2,charge,nearest,1.4,450,,20,,1.6,3,,70,1.4,12,,strong,,,2:rim=1 again=0.65
 shrine_samurai,zanzetsu,잔월,2|3,ring,nearest,0.5,239,1.2,7,,,,,,0.9,0,,,,,
 shrine_samurai,noto,납도 반격,2|3,counter,self,1.6,455,,5,,1.2,3,,,0.8,14,,,,,
 black_knight,smash,망치 내려찍기,,cone,nearest,1.5,1570,,4.6,70,,,,,1.3,30,,,,,2:hold=0.6;3:repeat=2 hold=0.6

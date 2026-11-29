@@ -102,6 +102,8 @@ namespace Game.Core
             var attack = boss.Definition.Attacks[hazard.Cause - 1].ForPhase(boss.Phase);
             if (attack.Pool == PoolKind.None || boss.Phase < attack.PoolFrom || attack.Linger <= 0) return;
             // A pillar rises where it landed (a trail's, where its last blast lands: R2b).
+            // A cage's crystals rose as it wound up (World.RaiseCage): nothing more where it lands.
+            if (attack.Cage) return;
             if (attack.Pool == PoolKind.Pillar || attack.Pool == PoolKind.Crystal || attack.Pool == PoolKind.Banner)
             {
                 var kind = attack.Pool == PoolKind.Pillar ? PropKind.Pillar : attack.Pool == PoolKind.Crystal ? PropKind.Crystal : PropKind.Banner;

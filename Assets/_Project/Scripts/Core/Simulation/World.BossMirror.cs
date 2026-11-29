@@ -306,5 +306,68 @@ namespace Game.Core
             FormClones(boss, 12);
             return true;
         }
+
+        // ---- F3 (2026-11-29, Docs/BossFinishers.md 2): the phase 2 finishers' own rules. ----
+
+        // How far round each target a crystal prison's crystals stand (past its blast, so the way out is between them).
+        public const float CageReach = 2.1f;
+        // How far either side of the boss a procession's images form, and how long past the blow they stand.
+        public const float ProcessionReach = 4.5f;
+        const float ProcessionLinger = 1;
+        // How far round the rim each later run of a charge from the rim comes out from the first (degrees).
+        public const float RimTurn = 70;
+
+        // The crystal queen's prison: crystals rise in a ring round each target as it winds up, standing the pool's
+        // seconds past the blow (crystals for her resonance and her crown's light after). Alone six; together as many
+        // as the boss may have standing, shared out.
+        void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
+        {
+            int each = Math.Max(2, Math.Min(6, BossTerrainSheet.MaxProps / Math.Max(1, fighters.Count)));
+            float seconds = (resolve - Tick) / (float)TicksPerSecond + attack.Linger;
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
+            foreach (var fighter in fighters)
+            {
+                float turn = roll.NextFloat() * 2 * MathF.PI;
+                for (int i = 0; i < each; i++)
+                    RaiseProp(boss, PropKind.Crystal, fighter.Position + Vec2.FromAngle(turn + i * 2 * MathF.PI / each) * CageReach, seconds);
+            }
+        }
+
+        // The crown wraith's procession: with fewer than two images of itself standing, two form either side of it as
+        // it winds up (and fade a moment after), so its lance comes three times over and only the true one (the gold
+        // crown) hurts in full.
+        void RaiseProcession(Boss boss, long resolve)
+        {
+            var clones = PropsOf(boss, PropKind.Clone).ToList();
+            if (clones.Count >= 2) return;
+            var side = new Vec2(-boss.Facing.Y, boss.Facing.X);
+            long until = resolve + Ticks(ProcessionLinger + CloneLag * 2);
+            int formed = 0;
+            foreach (int sign in new[] { 1, -1 })
+            {
+                if (clones.Count + formed >= 2 || _props.Count(p => p.Owner == boss.Id) >= BossTerrainSheet.MaxProps) break;
+                var spot = LandingFor(boss, boss.Position + side * (sign * ProcessionReach));
+                if (Vec2.Distance(spot, boss.Position) < boss.Definition.Radius * 2 || clones.Any(c => Vec2.Distance(c.Position, spot) < boss.Definition.Radius * 2)) continue;
+                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Clone, spot, boss.Definition.Radius, 1, until));
+                formed++;
+            }
+            if (formed > 0) _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueClones, direction: boss.Facing));
+        }
+
+        // Shigure's three lotus flashes: before each run it comes out at the rim across the arena from its target, the
+        // first straight across and the later ones RimTurn round either way, so each cuts the whole floor another way.
+        void FromRim(Boss boss, Player target, int run)
+        {
+            var toward = target.Position - boss.Home;
+            var way = toward.Length > 0.5f ? toward.Normalized : boss.Facing;
+            float turn = run == 0 ? 0 : (run % 2 == 1 ? 1 : -1) * RimTurn * MathF.PI / 180f;
+            var out_ = Vec2.FromAngle(way.Angle + MathF.PI + turn);
+            float reach = Math.Max(0, FloorRadius(boss) - boss.Definition.Radius - 0.2f);
+            var spot = Collision.Resolve(Map, boss.Home + out_ * reach, boss.Definition.Radius);
+            if (Vec2.Distance(spot, target.Position) < boss.Definition.Radius + PlayerRadius + 1) return;
+            boss.Position = spot;
+            boss.LastPosition = spot;
+            _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueBehind, direction: (target.Position - spot).Normalized));
+        }
     }
 }

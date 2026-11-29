@@ -245,6 +245,9 @@ namespace Game.Core
         // count walls, spread seconds apart, from the side of the arena away from the target through it; each gap rolled
         // on a stream of its own (nothing else rolls differently for it), the later ones well off the one before. Each
         // gap's way across is marked green until its wall comes.
+        // How far each gap of a finisher's ranks is from the last's (tiles): a walk in the time between them.
+        public const float GapStep = 1.2f;
+
         void LayWaves(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
             var toward = target.Position - boss.Home;
@@ -253,10 +256,19 @@ namespace Game.Core
             float room = FloorRadius(boss) * 0.6f;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 3000 + (ulong)boss.Id);
             float last = float.NaN;
+            // A finisher's ranks (F3, Morg's ghost cavalry) come close behind one another, so each gap is a step on from
+            // the last, all the same way (turning back at the side): the way through is to walk along the gaps.
+            bool walks = attack.Warning == AttackWarning.Strong;
+            float step = roll.NextFloat() < 0.5f ? -GapStep : GapStep;
             for (int i = 0; i < attack.Count; i++)
             {
                 float offset = (roll.NextFloat() * 2 - 1) * room;
-                if (!float.IsNaN(last) && MathF.Abs(offset - last) < attack.Width * 1.5f)
+                if (walks && !float.IsNaN(last))
+                {
+                    if (MathF.Abs(last + step) > room) step = -step;
+                    offset = last + step;
+                }
+                else if (!float.IsNaN(last) && MathF.Abs(offset - last) < attack.Width * 1.5f)
                     offset = last + (last > 0 ? -1 : 1) * attack.Width * 1.5f;
                 last = offset;
                 // Each wall after the first turned angle degrees on from the last (R4a, Morg's ranks criss-crossing).
@@ -265,6 +277,7 @@ namespace Game.Core
                 var start = boss.Home - along * reach + across * offset;
                 long from = resolve + Ticks(attack.Spread * i);
                 AddWave(boss, cause, start, along, reach * 2, attack.Width, attack.Damage, from, from + Ticks(reach * 2 / attack.Speed));
+            if (walks) _hazards[_hazards.Count - 1].Once = true;
             }
         }
 
@@ -344,6 +357,10 @@ namespace Game.Core
                 if (wave.Width > 0 && MathF.Abs(Vec2.Dot(player.Position - wave.Position, side)) <= wave.Width / 2 - PlayerRadius / 2) continue;
                 if (Dodges(player, wave.Source)) continue;
                 wave.Struck.Add(player.Id);
+                // A finisher's ranks strike each one once between them (F3, the ghost cavalry): the next ranks pass by.
+                if (wave.Once)
+                    foreach (var other in _hazards)
+                        if (other.Shape == HazardShape.Wave && other.Source == wave.Source && other.Cause == wave.Cause) other.Struck.Add(player.Id);
                 AfflictPlayer(player, wave.Source, HurtPlayer(player, wave.Source, wave.Damage, wave.Cause));
                 player.Position = Collision.Move(Map, player.Position, PlayerRadius, wave.Direction * WaterPush, passable: DoorsFor(player));
                 player.Corrections++;

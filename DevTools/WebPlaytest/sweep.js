@@ -1652,7 +1652,29 @@ async function finishers(browser) {
     ['vein_eater', 'quake', '대지 분쇄', false, false],
     ['vein_eater', 'burrow', '땅속 습격', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
+    // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, used in phase 2 (their boosts are
+    // phase 2's), each weak, with no green over it (사람 결정: 초록은 기둥 그늘·화산 폭발 바위만).
+    ['cave_warden', 'rockfall', '낙반', true, false, 2],
+    ['crystal_queen', 'prison', '수정 감옥', true, false, 2],
+    ['lava_titan', 'rift', '대지 균열', true, false, 2],
+    ['void_lord', 'event_collapse', '사건 붕괴', true, false, 2],
+    ['tide_serpent', 'abyss_roar', '심해의 포효', true, false, 2],
+    ['antlion', 'swallow', '삼키기', true, false, 2],
+    ['mad_general', 'ghost_cavalry', '유령 기병대', true, false, 2],
+    ['crown_wraith', 'procession', '망령의 행렬', true, false, 2],
+    ['shrine_samurai', 'renka', '연화 삼섬', true, false, 2],
   ];
+  // What each second phase finisher leaves or brings, read once it has gone off (F3).
+  const leaves = {
+    rockfall: ['기둥', t => t.pillars >= 1, t => t.pillars],
+    prison: ['수정 고리', t => t.crystals >= 2, t => t.crystals],
+    rift: ['균열', t => t.cracks >= 2, t => t.cracks],
+    abyss_roar: ['물결 벽', t => t.waves >= 1, t => t.waves],
+    swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
+    ghost_cavalry: ['기병 대열', t => t.waves >= 1, t => t.waves],
+    procession: ['분신', t => t.clones >= 1, t => t.clones],
+  };
+  if (process.env.FINISHERS_F3) all = all.filter(row => row[5] === 2);
   // Where the safe ground is marked green over the finisher: hiding behind a pillar and the volcano's rock (2026-11-29,
   // 사람 결정 "기둥 뒤에 숨는 패턴에만", "화산 폭발은 다시 넣고"; elsewhere it made the game look too easy).
   const safe = { core_burst: '기둥 그늘', fire_rain: '식은 바위' };
@@ -1661,7 +1683,7 @@ async function finishers(browser) {
     const pc = profile === Profiles.pc;
     const where = pc ? 'PC' : '휴대폰 세로';
     note(`\n## 필살기 연출 틀 (${where})\n`);
-    for (const [boss, attack, name, weak, reduced] of pc ? all : all.slice(0, 2)) {
+    for (const [boss, attack, name, weak, reduced, phase] of pc ? all : all.slice(0, 2)) {
       const tag = `finisher-${boss}-${attack}${reduced ? '-reduced' : ''}${pc ? '' : '-phone'}`;
       const game = await open(browser, run, profile, url);
       await game.startSolo();
@@ -1673,6 +1695,13 @@ async function finishers(browser) {
       await game.wait(4500);
       await game.send('heal; clear');
       await game.wait(1200);
+      if (phase === 2) {
+        await game.send(`heal; boss ${boss} hurt 0.36`);
+        await game.until(t => t.bossPhase === 2, 4000);
+        await game.wait(3000);
+        await game.send('heal; clear');
+        await game.wait(600);
+      }
       const before = (await game.state()).finisherReleases || 0;
       await game.send(`heal; timescale 0.125; boss ${boss} use ${attack}`);
       await game.wait(250);
@@ -1689,14 +1718,20 @@ async function finishers(browser) {
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
-      check((s.marksShown || 0) > 0 || attack === 'leap', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
+      check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
       if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
       if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
+      if (phase === 2) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);
       await game.until(t => (t.finisherReleases || 0) > before, 20000);
       await game.wait(250);
       await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/8)`);
       await game.send('timescale 1');
       s = await game.state();
+      if (leaves[attack]) {
+        const [what, ok, count] = leaves[attack];
+        const left = await game.until(ok, 3000);
+        check(!!left, `${where} ${name}: ${what}이(가) 생긴다 (${count(left || s)})`);
+      }
       check((s.finisherReleases || 0) >= before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
       if (!reduced)
         check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,

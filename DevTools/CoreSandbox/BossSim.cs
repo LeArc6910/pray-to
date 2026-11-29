@@ -268,7 +268,9 @@ namespace CoreSandbox
             // middle it leaves.
             // Only the first of walls one after another (R4a, Morg's ranks): their gaps lie apart, so heading for both at
             // once goes nowhere; the next is read once this one has passed.
-            foreach (var wave in world.Hazards.Where(h => h.Shape == HazardShape.Wave && world.Tick < h.ResolveTick).OrderBy(h => h.StartTick).Take(1))
+            // (F3, 2026-11-29) The first that has not yet passed the bot: a wall gone by is no longer read, so close ranks
+            // (the ghost cavalry) are taken one gap after another as a person would.
+            foreach (var wave in world.Hazards.Where(h => h.Shape == HazardShape.Wave && world.Tick < h.ResolveTick && !Passed(world, h, player.Position)).OrderBy(h => h.StartTick).Take(1))
             {
                 if (world.Tick + World.Ticks(1.5f) < wave.StartTick - reactionTicks || !world.WaveStrikes(wave, player.Position)) continue;
                 var side = new Vec2(-wave.Direction.Y, wave.Direction.X);
@@ -309,6 +311,13 @@ namespace CoreSandbox
 
         // The way to walk: as given unless a step that way goes onto a boss's ground that bites, then the nearest turn
         // that does not (or stand still).
+        // Whether a wall's middle line has gone past a spot (it can strike there no more).
+        static bool Passed(World world, Hazard wave, Vec2 at)
+        {
+            var front = World.WaveFront(wave.Position, wave.Direction, wave.Size, wave.StartTick, wave.ResolveTick, world.Tick);
+            return Vec2.Dot(at - front, wave.Direction) < -(World.WaveThick / 2 + World.PlayerRadius);
+        }
+
         static Vec2 RoundGround(World world, Player player, Vec2 way)
         {
             bool Bad(Vec2 at) => world.BadGround(at) || world.Hazards.Any(h => (h.Shape == HazardShape.Lava || h.Shape == HazardShape.Crack || h.Shape == HazardShape.Pit) && h.Damage > 0

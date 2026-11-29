@@ -293,6 +293,13 @@ namespace Game.Core
         // end, and the boss bursts up where it stopped.
         public bool Chases => Shape == AttackShape.Burrow && Length > 0;
         public int PoolFrom { get; internal set; } = 1;
+        // F3 (2026-11-29, Docs/BossFinishers.md 2, the crystal queen's crystal prison, pool "cage:seconds"): crystals rise
+        // in a ring round each target as it winds up (World.RaiseCage) and stand for the pool's seconds; nothing rises
+        // where it lands.
+        public bool Cage { get; internal set; }
+        // F3 (boost rim=1, a charge: Shigure's three lotus flashes): before each run the boss comes out at the arena's
+        // rim across from its target, each run from another place on it (World.FromRim), so standing far is not safe.
+        public bool Rim { get; private set; }
 
         // Another attack of the same boss laid at the same moment on the same target, landing FollowDelay seconds
         // after this one (2026-11-25, follow column "attack:seconds"). The gap is longer than a roll's unhurt moment and
@@ -431,7 +438,7 @@ namespace Game.Core
             public char Op { get; }
             public float Value { get; }
 
-            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend" };
+            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim" };
 
             float On(float now) => Op == '+' ? now + Value : Op == '*' ? now * Value : Value;
 
@@ -458,6 +465,7 @@ namespace Game.Core
                     case "back": a.Back = Math.Max(0, On(a.Back)); break;
                     case "cross": a.Cross = Math.Max(0, (int)MathF.Round(On(a.Cross))); break;
                     case "bend": a.Bend = Math.Max(0, On(a.Bend)); break;
+                    case "rim": a.Rim = On(a.Rim ? 1 : 0) > 0; break;
                 }
             }
         }
@@ -736,7 +744,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        row["pull"].Length == 0 ? 0 : SheetValues.ParseSignedDecimal(row["pull"], "pull")) { PoolFrom = pool.From };
+                        row["pull"].Length == 0 ? 0 : SheetValues.ParseSignedDecimal(row["pull"], "pull")) { PoolFrom = pool.From, Cage = pool.Cage };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);
@@ -752,8 +760,9 @@ namespace Game.Core
                     if (parts.Length != 2 || next == null)
                         throw new FormatException($"follow는 '{boss.Id}'의 공격 id와 초를 :로 적습니다. 예: whirlpool:0.5('{cell}')");
                     float delay = SheetValues.ParseDecimal(parts[1].Trim(), "follow");
-                    if (!(attack.LaysAreas || attack.GoesAway) || !next.LaysAreas || next == attack || next.FollowUp != null)
-                        throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격 하나만 잇습니다.");
+                    // F3: walls of water may follow too (the tide serpent's roar from the deep: up out of the middle, then waves).
+                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave) || next == attack || next.FollowUp != null)
+                        throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격(뒤에는 wave도) 하나만 잇습니다.");
                     if (delay < LeastFollowDelay || delay > MostFollowDelay)
                         throw new FormatException($"follow의 초는 {LeastFollowDelay.ToString(CultureInfo.InvariantCulture)}~{MostFollowDelay.ToString(CultureInfo.InvariantCulture)}초여야 합니다(구르기의 무적보다 길고 다시 쓰기보다 짧게).");
                     attack.FollowUp = next;
@@ -853,6 +862,7 @@ namespace Game.Core
                     if (field == "back" && shape != AttackShape.Burst) throw new FormatException("back은 burst에만 씁니다.");
                     if (field == "cross" && shape != AttackShape.Charge) throw new FormatException("cross는 charge에만 씁니다.");
                     if (field == "bend" && shape != AttackShape.Circle) throw new FormatException("bend는 circle에만 씁니다.");
+                    if (field == "rim" && shape != AttackShape.Charge) throw new FormatException("rim은 charge에만 씁니다.");
                     if (field == "repeat" && (shape == AttackShape.Charge || shape == AttackShape.Spiral || shape == AttackShape.Summon))
                         throw new FormatException("repeat는 돌진(count로), 나선, 부르기에는 쓰지 않습니다.");
                     // A pull may turn into a push (R4b, the void lord's gravity turned over): pull=-2.4.
@@ -989,8 +999,9 @@ namespace Game.Core
                 throw new FormatException("pull이 0보다 작으면(밀어냄) ring·circle, radius가 있는 cone에만 씁니다.");
             if (Math.Abs(attack.Pull) >= PlayerStats.BaseMoveSpeed * 0.8f)
                 throw new FormatException($"pull은 걸음({PlayerStats.BaseMoveSpeed})의 80%보다 느려야 거슬러 걸을 수 있습니다.");
-            if (attack.Target == AttackTarget.Middle && attack.Shape != AttackShape.Circle)
-                throw new FormatException("target middle은 circle에만 씁니다.");
+            // F3: a burrow may come up in the middle too (the tide serpent's roar from the deep).
+            if (attack.Target == AttackTarget.Middle && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Burrow && !attack.Chases))
+                throw new FormatException("target middle은 circle과 쫓지 않는 burrow에만 씁니다.");
             if (attack.Target == AttackTarget.Banner && attack.Shape != AttackShape.Circle)
                 throw new FormatException("target banner는 circle에만 씁니다.");
             if ((attack.Warning == AttackWarning.Near || attack.Warning == AttackWarning.Far)
@@ -1019,10 +1030,14 @@ namespace Game.Core
 
         // The pool column: blank, or what a circle leaves behind and for how long, as web:6 or venom:4.5. Only the
         // shapes that land as circles can leave one.
-        static (PoolKind Kind, float Seconds, int From) Pool(string cell, AttackShape shape)
+        static (PoolKind Kind, float Seconds, int From, bool Cage) Pool(string cell, AttackShape shape)
         {
-            if (cell.Length == 0) return (PoolKind.None, 0, 1);
+            if (cell.Length == 0) return (PoolKind.None, 0, 1, false);
             var parts = cell.Split(':');
+            // A ring of crystals round each target (F3, the crystal queen's prison): crystals, raised as it winds up.
+            bool cage = parts[0] == "cage";
+            if (cage && shape != AttackShape.Circle) throw new FormatException("pool cage는 circle에만 씁니다.");
+            if (cage) parts[0] = "crystal";
             PoolKind kind = parts[0] switch
             {
                 "web" => PoolKind.Web,
@@ -1035,7 +1050,7 @@ namespace Game.Core
                 "pit" => PoolKind.Pit,
                 "crystal" => PoolKind.Crystal,
                 "banner" => PoolKind.Banner,
-                _ => throw new FormatException($"pool은 비우거나 web, venom, lava, water, crack, rock, pillar, pit, crystal, banner 가운데 하나와 초입니다('{cell}')."),
+                _ => throw new FormatException($"pool은 비우거나 web, venom, lava, water, crack, rock, pillar, pit, crystal, cage, banner 가운데 하나와 초입니다('{cell}')."),
             };
             if (parts.Length != 2 && parts.Length != 3) throw new FormatException($"pool은 lava:6처럼, 늦게 깔면 lava:5:2(2페이즈부터)처럼 적습니다('{cell}').");
             float seconds = SheetValues.ParseDecimal(parts[1], "pool");
@@ -1047,7 +1062,7 @@ namespace Game.Core
             bool strips = (shape == AttackShape.Charge || shape == AttackShape.Cross) && kind >= PoolKind.Lava && kind < PoolKind.Pillar;
             if (!circles && !strips)
                 throw new FormatException($"pool은 원으로 떨어지는 공격(circle, trail, burrow, leap)에, 용암·물·균열·바위는 charge·cross에도 씁니다({shape}).");
-            return (kind, seconds, from);
+            return (kind, seconds, from, cage);
         }
 
         static MonsterDefinition FindMonster(MonsterData monsters, string id) =>

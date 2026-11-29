@@ -1236,6 +1236,26 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - 화면: Playtest 명령 `boss <id> clones [n]`, 상태 `clones`·`clonesShown`·`clonesBroken`·`puddles`·`puddlesShown`·`puddleFlashes`·`gates`·`gatesShown`·`hands`·`handsShown`·`echoes`·`echoesShown`·`mazeRings`·`mazeRingsShown`·`hourglassShown`·`mistShown`·`gravityTurned`·`gravityRimShown`. 웹 점검 구역 `sweep.js --only mirror`, PlayMode 장면 `TheWraithSplitsAndTheVoidLordRewinds`(사진 `wraith-clones`·`void-rewind`·`void-maze`)
 - **안 한 것**: 유령 돌진 분신 둘 교차, 넋의 창 부채 셋, 벼락을 분신도 떨어뜨리기(분신 셋 × 벼락 여섯이면 한 스냅숏 장판 16개를 넘는다), 2페이즈 안개로 흩어졌다 "셋으로" 모이는 것은 막간 뒤 분신 둘로, 공허 고리 되돌아옴, 별똥별이 끌림 쪽으로 휨, 되감기 3페이즈 두 번
 
+## 2페이즈 필살기 (2026-11-29, F3)
+
+`Docs/BossFinishers.md` 2절을 사람이 그대로 승인(2026-11-29). 3페이즈에만 필살기가 있던 아홉 보스에게 2페이즈 필살기(`phases` `2`만, `warn` `strong`)를 더했다. 피해는 그 보스 3페이즈 필살기의 99%(`--hits` 제 단계 89%), 예고 1.4~1.8초, 무게 6~14(필살기 쉼 12초는 그대로). 그림은 가르치는 3페이즈 필살기의 고유 연출을 크기 0.7·투명도 0.6으로(`WorldView.Finisher.cs` `OwnOf`, 새 그림 없음). **초록 안전 표시는 없다**(사람 결정: 초록은 핵 폭주 기둥 그늘·화산 폭발 식은 바위만).
+
+| 보스 | id · 이름 | 시트 | 피하는 법 | 새 규칙 |
+|---|---|---|---|---|
+| 동굴 수호자 | `rockfall` 낙반 | `circle each` 1.6칸, `pillar:14`, 2페이즈 `repeat=2 again=0.25`(사람마다 바위 셋이 차례로) | 떨어질 자리를 차례로 비킨다 | 필살기의 첫 바위는 피해가 있다(기둥을 세우는 첫 원은 피해 없음 규칙에서 뺌). 남은 기둥이 3페이즈 핵 폭주의 그늘이 된다 |
+| 수정 거미 여왕 | `prison` 수정 감옥 | `circle each` 1.6칸, `pool` `cage:10` | 수정 사이로 원 밖에 나간다 | `cage`: 예고 시작에 사람마다 수정이 2.1칸(`World.CageReach`) 고리로 솟아(혼자 여섯, 여럿이면 한도 6을 나눠 둘 이상) 예고 + 10초 선다. 터진 자리에는 따로 수정이 솟지 않는다. 수정은 걸음을 막지 않는다(다른 수정과 같음) |
+| 용암 거인 | `rift` 대지 균열 | `cross self` 별(`count 2`, 여덟 갈래 1.6~8칸, 22.5도 돌림), `crack:5` | 갈래 사이에 선다 | 없음 |
+| 공허의 군주 | `event_collapse` 사건 붕괴 | `ring self` 5~12칸, `pull -3.2` | 밀림을 거슬러 5칸 안에 버틴다 | 없음 |
+| 물살 뱀 | `abyss_roar` 심해의 포효 + `abyss_wave` 심해의 물결 | `burrow middle` 3칸, `follow abyss_wave:0.6`(파도 둘, 틈 2.6칸, 1초 간격, 피해 몫 연속 25%) | 가운데를 벗어난 뒤 물결의 틈으로 | `target middle`을 쫓지 않는 `burrow`에도(아레나 가운데로 솟음), `follow`의 뒤 공격에 `wave`도 |
+| 개미귀신 | `swallow` 삼키기 | `burrow farthest` 쫓는 둔덕(초당 4.5칸) 2.8칸, `pit:4` | 둔덕이 멈추는 순간 옆으로 | 없음 |
+| 모르그 | `ghost_cavalry` 유령 기병대 | `wave` 셋, 0.5초 간격, 틈 2.4칸, 초당 7칸, 무게 6 | 틈을 따라 걷는다 | 필살기 파도는 틈이 앞 줄의 틈에서 1.2칸(`World.GapStep`)씩 한쪽으로 옮겨 가고(벽에 닿으면 되돌아), 세 줄 가운데 **한 번만** 맞는다(`Hazard.Once`) |
+| 왕관의 망령 | `procession` 망령의 행렬 | `line` 14칸·폭 2, 2페이즈 `mimic=1` | 금색 왕관(본체)의 창 줄부터 비킨다 | 분신이 둘보다 적으면 예고 시작에 양옆 4.5칸에 분신이 선다(창 뒤 1.7초에 사라짐). 분신 창은 40%(`CloneShare`) |
+| 시구레 | `renka` 연화 삼섬 | `charge` 셋, 길이 20·초당 70, 첫 예고 1.4초·다음 0.9초(`again=0.65`), 2페이즈 `rim=1` | 줄과 줄 사이, 멀리 서도 안전하지 않다 | `boost` `rim`(charge만): 돌진마다 대상 건너편 아레나 가장자리에 나타나 대상을 지나 가로지른다. 둘째는 70도, 셋째는 반대로 70도 돌아간 자리(`World.FromRim`) |
+
+- 코드: `World.BossMirror.cs`의 F3 절(`RaiseCage`, `RaiseProcession`, `FromRim`), `World.BossForces.cs` `LayWaves`(걷는 틈)·`WorkWave`(한 번만), `BossSheet.cs`(`Cage`, `Rim`, 가운데 둔덕, 파도 잇기). 시험 `BossPhaseTwoFinisherTests`
+- 봇(`DevTools/CoreSandbox/BossSim.cs`): 파도는 **아직 나를 지나지 않은 첫 줄**을 읽는다(전에는 아레나를 다 건널 때까지 첫 줄만 읽어 바로 뒤의 줄을 맞았다). 숫자는 `Docs/BossFinishers.md` 7절
+- 웹 점검 `finishers`에 아홉 판(2페이즈로 넘긴 뒤 `use`, 초록 없음, 남는 것: 기둥·수정·균열·물결·구덩이·대열·분신). `FINISHERS_F3=1`이면 이 아홉만
+
 ## 보스 재설계 마무리 (2026-11-28)
 
 R3·R4에서 빠진 패턴, 핵 폭주 예고 동안 기둥이 버티기, 평타 전조: `Docs/BossLeftovers.md`.

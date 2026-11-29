@@ -392,6 +392,8 @@ namespace Game.Core
             var attack = boss.Attack;
             // A blow from behind (R4b, boost behind): it comes out behind its target first.
             if (attack.Behind && !again) ComeBehind(boss, target);
+            // Out at the rim across from its target, each run from another place (F3, boost rim).
+            if (attack.Rim) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
             var aim = target.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             boss.State = BossState.Telegraph;
@@ -425,12 +427,17 @@ namespace Game.Core
             int laid = _hazards.Count;
             LayHazards(boss, attack, target, fighters, boss.Facing, resolve, cause);
             Falls(attack, laid);
+            // A ring of crystals round each target (F3, pool cage); a finisher's images come to stand by it (F3).
+            if (attack.Cage) RaiseCage(boss, attack, fighters, resolve);
+            if (attack.Mimic && attack.Warning == AttackWarning.Strong) RaiseProcession(boss, resolve);
             // Its images lay it too (R4b); whatever lightning touches a puddle flashes through it (at the end).
             int laidFirst = laid;
             Mimic(boss, attack, target, fighters, resolve, cause);
             // The first circle of a fight that raises a pillar (a crystal, a banner: R4a) harms no one: it shows what comes
             // (R2b, like the first lava).
-            if ((attack.Pool == PoolKind.Pillar || attack.Pool == PoolKind.Crystal || attack.Pool == PoolKind.Banner) && attack.Shape == AttackShape.Circle && boss.Phase >= attack.PoolFrom)
+            // Not a finisher's (F3, the cave warden's rockfall): its rocks hurt from the first.
+            if ((attack.Pool == PoolKind.Pillar || attack.Pool == PoolKind.Crystal || attack.Pool == PoolKind.Banner) && attack.Shape == AttackShape.Circle && boss.Phase >= attack.PoolFrom
+                && attack.Warning != AttackWarning.Strong)
             {
                 if (boss.PillarTaughtTick < 0) boss.PillarTaughtTick = Tick;
                 if (boss.PillarTaughtTick == Tick)
@@ -447,7 +454,7 @@ namespace Game.Core
                 LayHazards(boss, follow, target, fighters, boss.Facing, resolve + Ticks(attack.FollowDelay), Cause(boss, follow));
             }
             if (attack.Shape == AttackShape.Charge) boss.ChargeDirection = boss.Facing;
-            if (attack.GoesAway && attack.Shape != AttackShape.Orbit) boss.LandAt = attack.Chases ? boss.Position : LandingFor(boss, target.Position);
+            if (attack.GoesAway && attack.Shape != AttackShape.Orbit) boss.LandAt = attack.Chases ? boss.Position : LandingFor(boss, LandSpot(boss, attack, target));
 
             // A later phase sometimes lays another area attack of this phase at once, on someone (else, when there is
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
@@ -540,6 +547,9 @@ namespace Game.Core
 
         // How much of its telegraph a charge's later runs take (an attack's boost may say otherwise: BossAttack.Again).
         public const float AgainTelegraph = BossAttack.DefaultAgain;
+
+        // Where a burrow or leap aims: its target, or the arena's middle (F3, target middle).
+        static Vec2 LandSpot(Boss boss, BossAttack attack, Player target) => attack.Target == AttackTarget.Middle ? boss.Home : target.Position;
 
         // Where a burrow or leap aimed at a spot can come down: on open ground inside the arena.
         Vec2 LandingFor(Boss boss, Vec2 spot)
@@ -691,7 +701,7 @@ namespace Game.Core
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
                     // Where it will come down, which is where the boss will stand.
-                    AddHazard(boss, cause, HazardShape.Circle, LandingFor(boss, target.Position), facing, attack.Radius, 0, attack.Damage, resolve);
+                    AddHazard(boss, cause, HazardShape.Circle, LandingFor(boss, LandSpot(boss, attack, target)), facing, attack.Radius, 0, attack.Damage, resolve);
                     break;
                 case AttackShape.Pluck:
                     // Every web of its own on the floor, a little past its edge; none down, under each player.

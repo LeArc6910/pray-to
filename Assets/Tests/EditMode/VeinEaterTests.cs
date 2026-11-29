@@ -61,7 +61,10 @@ namespace Game.Core.Tests
             // Docs/Difficulty.md): strongly warned, nearly all of the health.
             foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "vein_eater" && b.Id != "shrine_samurai" && b.Id != "black_knight" && b.Id != "silk_mother"))
             {
-                Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
+                // F3 (2026-11-29, Docs/BossFinishers.md 2): one in the second phase too, teaching the last one.
+                Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 3 })), boss.Id);
+                Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 2 })), boss.Id);
+                Assert.AreEqual(2, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
                 Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong || a.Warning == AttackWarning.Hidden), boss.Id);
                 // A plain blow read off the wind-up alone (2026-11-28, Docs/BossRedesign.md 9): at most one, a quick
                 // cone straight from the boss.
@@ -160,7 +163,9 @@ namespace Game.Core.Tests
             var samurai = Bosses.Shipped.Find("shrine_samurai");
             Assert.AreEqual("old_temple", samurai.Place);
             Assert.AreEqual(AttackWarning.Strong, samurai.Attacks.Single(a => a.Id == "ougi").Warning);
-            Assert.IsTrue(samurai.Attacks.Where(a => a.Id != "ougi").All(a => a.Warning == AttackWarning.Marked));
+            // And its second phase's three lotus flashes (F3, 2026-11-29).
+            Assert.AreEqual(AttackWarning.Strong, samurai.Attacks.Single(a => a.Id == "renka").Warning);
+            Assert.IsTrue(samurai.Attacks.Where(a => a.Id != "ougi" && a.Id != "renka").All(a => a.Warning == AttackWarning.Marked));
             for (int phase = 2; phase <= samurai.PhaseCount; phase++)
                 Assert.IsTrue(samurai.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
             Assert.IsTrue(samurai.Bursts, "it closes in by rushes");

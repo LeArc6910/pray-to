@@ -273,6 +273,17 @@ namespace Game.Client
             ("vein_eater", "burrow") => OwnOf(boss, "quake"),
             ("void_lord", "black_holes") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Landing, 2.5f, BossFx.VoidStardust, 2.5f, count: 3),
             ("crown_wraith", "storm_brand") => new OwnFinisher(BossFx.WraithGather, FxAt.Middle, 0, BossFx.WraithBolt, FxAt.Landing, 3, BossFx.WraithScorch, 2.5f, count: 2),
+            // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, each with the picture of the last
+            // phase's it teaches (fainter: Weak). The swallow comes up where its mound stopped, not in the middle.
+            ("cave_warden", "rockfall") => OwnOf(boss, "core_burst"),
+            ("crystal_queen", "prison") => OwnOf(boss, "shard_hail"),
+            ("lava_titan", "rift") => OwnOf(boss, "fire_rain"),
+            ("void_lord", "event_collapse") => OwnOf(boss, "black_holes"),
+            ("tide_serpent", "abyss_roar") => OwnOf(boss, "tsunami"),
+            ("antlion", "swallow") => new OwnFinisher(BossFx.AntlionGather, FxAt.Feet, 4, BossFx.AntlionMaw, FxAt.Landing, 3, BossFx.AntlionFunnel, 3),
+            ("mad_general", "ghost_cavalry") => OwnOf(boss, "meteors"),
+            ("crown_wraith", "procession") => OwnOf(boss, "storm_brand"),
+            ("shrine_samurai", "renka") => OwnOf(boss, "ougi"),
             _ => null,
         };
 

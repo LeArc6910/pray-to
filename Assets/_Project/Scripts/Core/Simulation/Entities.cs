@@ -1045,6 +1045,8 @@ namespace Game.Core
         public bool Spares { get; internal set; }
         // A blast that spares whoever a pillar of its boss's shields from its middle (AttackShape.Cover, R2b).
         public bool Shades { get; internal set; }
+        // A finisher's wall of water (F3, the ghost cavalry's ranks): one it strikes, its sister walls pass by.
+        public bool Once { get; internal set; }
         // R4a (T8): its place in a sequence that lands one after another (AttackShape.Order, Bands), from 1; 0 for none.
         public int Order { get; internal set; }
         // R4a (AttackShape.Mark): the player it follows until LockTick, 0 for none.
