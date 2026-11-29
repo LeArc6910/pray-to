@@ -84,7 +84,7 @@ namespace Game.Client
     //   look <dx> <dy>            JSON: the tile, its machine, chest or crop
     //   inventory                 JSON: the bag
     //   attack on|off [x y]       face <x> <y> | face off   skill <slot>   bag on|off|<tab name>
-    //   screen <name>|off|hub     a screen by name (가방 스킬 특성 캐릭터 일지 지도, the encounter windows 상점 상자 작업대
+    //   screen <name>|off|hub     a screen by name (가방 스킬 특성 캐릭터 생활 일지 지도, the encounter windows 상점 상자 작업대
     //                             모루, or skills passives shop chest station anvil ...; the journal's sections 목표 이야기 소문
     //                             도감 업적 open the journal on that one, U5), none, or the touch hub; "bag <tab>"
     //                             opens the old tab names on the screen that has them now (U2; 상인 and 상자 the shop and
@@ -911,7 +911,7 @@ namespace Game.Client
                     GameRoot.TrackerFoldedByHand = words[1] == "fold";
                     return null;
                 case "screen":
-                    // screen <가방|스킬|특성|캐릭터|일지|지도|off|hub>: a screen by its name (U2), none, or the touch hub.
+                    // screen <가방|스킬|특성|캐릭터|생활|일지|지도|off|hub>: a screen by its name (U2), none, or the touch hub.
                     if (words[1] == "off" || words[1] == "none") root.ShowScreen(GameScreen.None);
                     else if (words[1] == "hub" || words[1] == ScreenStack.HubButton) root.ShowHub(true);
                     // The journal's sections by name (U5: 목표 이야기 소문 도감 업적) open the journal on that one.
@@ -2837,7 +2837,7 @@ namespace Game.Client
             json.Field("doorsOpen", root.OpenDoors);
             json.Field("typing", Controls.Typing);
             json.Field("map", root.MapOpen);
-            // The screen open (Docs/UiRework.md U2: 가방, 스킬, 특성, 캐릭터, 일지, 지도, or ""; "screen" above is the size), whether
+            // The screen open (Docs/UiRework.md U2: 가방, 스킬, 특성, 캐릭터, 생활, 일지, 지도, or ""; "screen" above is the size), whether
             // the touch hub is up, and
             // what G would meet now (GameRoot.Meeting: Machine, Person, Merchant, Waypoint, Poi, Dungeon, Chest, Anvil,
             // Station or None).

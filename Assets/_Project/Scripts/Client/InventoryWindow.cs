@@ -26,6 +26,7 @@ namespace Game.Client
             Journal,
             // Only a tab of the records group: pressing it shows the map (MapView), not a page here.
             Map,
+            Life,
         }
 
         const float MaxWidth = 520;
@@ -36,7 +37,7 @@ namespace Game.Client
         // Points one notch of the mouse wheel scrolls; IMGUI's own step is a fraction of a line in browsers.
         const float WheelStep = 30;
 
-        static readonly string[] PageNames = { "장비", "재료·제작", "스킬", "특성", "상자", "상인", "캐릭터", "일지", "지도" };
+        static readonly string[] PageNames = { "장비", "재료·제작", "스킬", "특성", "상자", "상인", "캐릭터", "일지", "지도", "생활" };
         static readonly GUIContent[] PageLabels = PageNames.Select(name => new GUIContent(name)).ToArray();
 
         readonly WorldClient _client;
@@ -94,6 +95,7 @@ namespace Game.Client
             Page.Classes => GameScreen.Skills,
             Page.Passives => GameScreen.Passives,
             Page.Character => GameScreen.Character,
+            Page.Life => GameScreen.Life,
             Page.Journal => GameScreen.Journal,
             Page.Map => GameScreen.Map,
             _ => GameScreen.Bag,
@@ -105,6 +107,7 @@ namespace Game.Client
             GameScreen.Skills => Page.Classes,
             GameScreen.Passives => Page.Passives,
             GameScreen.Character => Page.Character,
+            GameScreen.Life => Page.Life,
             GameScreen.Journal => Page.Journal,
             _ => _bagPage,
         };
@@ -208,7 +211,7 @@ namespace Game.Client
 
         static UiKind KindOf(Page page) => page switch
         {
-            Page.Classes or Page.Passives or Page.Character => UiKind.Growth,
+            Page.Classes or Page.Passives or Page.Character or Page.Life => UiKind.Growth,
             Page.Journal or Page.Map => UiKind.Journal,
             Page.Merchant => UiKind.Shop,
             Page.Chest => UiKind.Machine,

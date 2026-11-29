@@ -9,8 +9,8 @@ namespace Game.Client
     // The character's sheet (U, Docs/UiRework.md 4-3 캐릭터, U4): at the left the hero large as dressed now (the weapon
     // in hand, HeroArt) among the six worn slots, the name, level and experience bar, the classes, what the level gives,
     // and the picked piece's panel; at the right the stats in groups (공격, 방어, 마나·스킬, 원소, 이동·기타) as a table of
-    // name and value with a glyph each, the pet with its picture, level, bar, what it gives and its name, and the life
-    // skills with their levels, bars and perks ([고르기]). On a phone held upright one column. A worn piece pressed
+    // name and value with a glyph each, and the pet with its picture, level, bar, what it gives and its name (the life
+    // classes and skills are the [생활] screen's since 2026-11-30, further down). On a phone held upright one column. A worn piece pressed
     // shows its panel with the bag's buttons ([벗기] …), as the old tab did.
     sealed partial class InventoryWindow
     {
@@ -195,10 +195,31 @@ namespace Game.Client
                 if (two && i + 1 < groups.Count) StatGroup(new Rect(room.x + width + gap, room.y, width, room.height), groups[i + 1]);
                 GUILayout.Space(gap);
             }
-            // The pet before the life skills, as on the old tab (its name field within sight when the sheet opens).
             DrawPet();
-            DrawLifeClasses();
-            DrawLifeSkills();
+        }
+
+        // ---- The life screen ([생활], 2026-11-30: out of the character's sheet) ----
+
+        Vector2 _lifeLeftScroll, _lifeRightScroll;
+
+        // The life classes at the left and the life skills at the right, or one under the other on a narrow screen.
+        void DrawLifeScreen(Rect body)
+        {
+            var (left, right, split) = LaySheet(body);
+            if (split)
+            {
+                TouchPanes(left, ref _lifeLeftScroll, right, ref _lifeRightScroll);
+                _lifeLeftScroll = Pane(left, _lifeLeftScroll, DrawLifeClasses);
+                _lifeRightScroll = Pane(right, _lifeRightScroll, DrawLifeSkills);
+                return;
+            }
+            Ui.TouchScroll(body, ref _lifeRightScroll);
+            _lifeRightScroll = Pane(body, _lifeRightScroll, () =>
+            {
+                DrawLifeClasses();
+                GUILayout.Space(10);
+                DrawLifeSkills();
+            });
         }
 
         // A group of stats on a card: its name in its colour, then a glyph, the stat's name and its value a row.

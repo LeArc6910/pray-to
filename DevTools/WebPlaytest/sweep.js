@@ -35,13 +35,20 @@ const has = (text, word) => (text || '').includes(word);
 // 캐릭터 and 일지 are screens with keys of their own (K P U J; the map M), in two groups whose windows have the group's
 // tabs (성장: 스킬·특성·캐릭터, 기록: 일지·지도). On a touch screen they open from the [메뉴] hub under the minimap.
 const ScreenKeys = { '가방': 'Tab', '스킬': 'k', '특성': 'p', '캐릭터': 'u', '일지': 'j', '지도': 'm' };
-const ScreenGroups = { '가방': 'bag', '스킬': 'growth', '특성': 'growth', '캐릭터': 'growth', '일지': 'records', '지도': 'records' };
+const ScreenGroups = { '가방': 'bag', '스킬': 'growth', '특성': 'growth', '캐릭터': 'growth', '생활': 'growth', '일지': 'records', '지도': 'records' };
 
 // A screen by its name, opened as a person would: a tab of the group when one of its screens is up, else its key on a
 // PC, or on a touch screen the hub's button (after the open screen's close button: a full screen covers the hub).
 async function openScreen(game, name) {
   const s = await game.state();
   if (s.window === name) return true;
+  // [생활] (2026-11-30) has no key or hub button of its own: the growth screens' tab beside [캐릭터].
+  if (name === '생활' && ScreenGroups[s.window] !== 'growth') {
+    if (!(await openScreen(game, '캐릭터'))) return false;
+    await game.wait(200);
+    await game.press('생활');
+    return !!(await game.until(t => t.window === name, 3000));
+  }
   if (s.window && ScreenGroups[s.window] === ScreenGroups[name] && name !== '가방') {
     await game.press(name);
   } else if (game.touch) {
@@ -96,7 +103,7 @@ async function meet(game, name) {
 // merchant's and chest's tabs their windows (meet). True once open.
 async function bagTab(game, tab) {
   if (tab && (Encounters[tab] || Roles.includes(tab))) return meet(game, tab);
-  if (tab && ScreenKeys[tab] && tab !== '가방') return openScreen(game, tab);
+  if (tab && (ScreenKeys[tab] || tab === '생활') && tab !== '가방') return openScreen(game, tab);
   if ((await game.state()).window !== '가방') {
     await openScreen(game, '가방');
     await game.wait(200);
@@ -3027,12 +3034,12 @@ async function life(browser) {
   const inv = await game.inventory();
   note(`  - 생활 기술 경험치(농사, 낚시, 채굴, 요리): ${inv.life}`);
 
-  // A special perk at mining level 5 (2026-11-09), picked in the character tab.
+  // A special perk at mining level 5 (2026-11-09), picked on the [생활] screen (2026-11-30).
   await game.send('lifexp mining 1000');
   await game.wait(800);
-  await bagTab(game, '캐릭터');
+  await bagTab(game, '생활');
   const pickPerk = (await game.find('고르기', '날쌘 곡괭이'))[0];
-  check(!!pickPerk, '채굴 5레벨이면 [캐릭터]에 특별 혜택 [고르기]가 보인다');
+  check(!!pickPerk, '채굴 5레벨이면 [생활]에 특별 혜택 [고르기]가 보인다');
   if (pickPerk) await game.press('고르기', '날쌘 곡괭이');
   await game.wait(800);
   const perks = ((await game.inventory()).perks || '').split(',').map(Number);
@@ -8356,16 +8363,29 @@ async function growth(browser) {
     // ---- 캐릭터 ----
     check(await openScreen(game, '캐릭터'), '[캐릭터] 화면이 열린다');
     await game.wait(400);
-    await shot('character', '캐릭터: 큰 주인공 그림과 착용 칸, 레벨, 능력치 묶음, 펫, 생활 기술');
+    await shot('character', '캐릭터: 큰 주인공 그림과 착용 칸, 레벨, 능력치 묶음, 펫');
     await fits('[캐릭터]');
     const text = await game.allText();
-    check(/생명력 \d+/.test(text) && /초당 공격/.test(text) && text.includes('생활 기술'), '능력치 묶음과 생활 기술이 보인다');
+    check(/생명력 \d+/.test(text) && /초당 공격/.test(text) && !text.includes('생활 기술') && !text.includes('생활 클래스'), '능력치 묶음이 보이고 생활은 [생활] 탭으로 빠졌다');
     check(await game.press('추천', '펫') && (await game.press('이름 짓기', '펫')), '펫의 [추천]과 [이름 짓기]');
     check(!!(await game.until(i => i.petName && i.petName !== '말랑이', 2000, game.inventory)), '펫에 이름이 붙는다');
+
+    // ---- 생활 (2026-11-30: out of the character's sheet, a tab of its own) ----
+    check(await game.press('생활'), '[생활] 탭을 누른다');
+    check(!!(await game.until(t => t.window === '생활', 3000)), '[생활] 화면이 열린다');
+    await game.wait(400);
+    await shot('life', '생활: 생활 클래스 고르기와 레벨, 생활 기술과 혜택');
+    await fits('[생활]');
+    const lifeText = await game.allText();
+    check(lifeText.includes('생활 클래스') && lifeText.includes('생활 기술'), '생활 클래스와 생활 기술이 보인다');
+    check(await game.press('고르기', '요리사'), '요리사의 [고르기]');
+    check(!!(await game.until(t => t.lifeClasses === 'chef', 3000)), '생활 클래스 요리사를 고른다');
     check(await game.press('고르기', '날쌘 곡괭이'), '채굴 5레벨 혜택 [고르기]');
     const perks = await game.until(i => (i.perks || '').split(',').map(Number)[4] === 2, 3000, game.inventory);
     check(!!perks, '날쌘 곡괭이를 고른다');
-    await shot('character-perk', '혜택을 고른 캐릭터');
+    await shot('life-perk', '요리사와 혜택을 고른 [생활]');
+    check(await game.press('빼기', '요리사'), '요리사의 [빼기]');
+    check(!!(await game.until(t => t.lifeClasses === '', 3000)), '빼면 빈 칸(공짜)');
     await game.press('창 닫기');
     check(!!(await game.until(t => t.window === '', 3000)), '[창 닫기]로 닫힌다');
     await game.context.close();
@@ -10518,15 +10538,15 @@ async function ultimate(browser) {
     check(!!s && s.mechanic === 'test_charge' && s.mechanicShown, `${name}: 생명력·마나 아래 장치 점 (${s ? `${s.mechanic} ${s.mechanicClient} ${s.mechanicShown}` : '안 옴'})`);
     await game.shot(`mechanic-${name}`, '마나 아래 고유 장치(충전 시험) 점 6/10');
 
-    // The life classes (W0d): picked on the [캐릭터] screen, two free slots.
-    check(await openScreen(game, '캐릭터'), `${name}: [캐릭터] 화면이 열린다`);
+    // The life classes (W0d): picked on the [생활] screen (2026-11-30), two free slots.
+    check(await openScreen(game, '생활'), `${name}: [생활] 화면이 열린다`);
     await game.wait(400);
     check(await game.press('고르기', '요리사'), `${name}: 요리사의 [고르기]`);
     s = await game.until(t => t.lifeClasses === 'chef', 3000);
     check(!!s, `${name}: 생활 클래스 요리사를 고른다 (${(await game.state()).lifeClasses})`);
     await game.send('lifeclass chef cook 30');
     await game.wait(600);
-    await game.shot(`lifeclass-${name}`, '[캐릭터]: 생활 클래스 1/2, 요리사 레벨과 막대, 열린 스킬');
+    await game.shot(`lifeclass-${name}`, '[생활]: 생활 클래스 1/2, 요리사 레벨과 막대, 열린 스킬');
     await game.context.close();
   }
 }

@@ -28,6 +28,8 @@ namespace Game.Client
         Settings,
         // The test ground's panel (Docs/TestGround.md): only there, a full screen.
         Test,
+        // The life classes and life skills (2026-11-30, out of the character's sheet): a growth screen, reached by its tab.
+        Life,
     }
 
     // Screens of one kind share a window: its head, its place, and tabs that switch between them.
@@ -77,7 +79,7 @@ namespace Game.Client
         // A screen opened (or another took its place).
         public event Action Opened;
 
-        public static readonly GameScreen[] All = { GameScreen.Bag, GameScreen.Skills, GameScreen.Passives, GameScreen.Character, GameScreen.Journal, GameScreen.Map };
+        public static readonly GameScreen[] All = { GameScreen.Bag, GameScreen.Skills, GameScreen.Passives, GameScreen.Character, GameScreen.Life, GameScreen.Journal, GameScreen.Map };
 
         // The encounter windows (U3), opened by meeting the thing (G or the button over it), not by a key of their own.
         public static readonly GameScreen[] Encounters = { GameScreen.Shop, GameScreen.Chest, GameScreen.Station, GameScreen.Anvil };
@@ -178,13 +180,13 @@ namespace Game.Client
         public static ScreenGroup GroupOf(GameScreen screen) => screen switch
         {
             GameScreen.Bag => ScreenGroup.Bag,
-            GameScreen.Skills or GameScreen.Passives or GameScreen.Character => ScreenGroup.Growth,
+            GameScreen.Skills or GameScreen.Passives or GameScreen.Character or GameScreen.Life => ScreenGroup.Growth,
             GameScreen.Journal or GameScreen.Map => ScreenGroup.Records,
             GameScreen.Shop or GameScreen.Chest or GameScreen.Station or GameScreen.Anvil => ScreenGroup.Encounter,
             _ => ScreenGroup.None,
         };
 
-        static readonly GameScreen[] Growth = { GameScreen.Skills, GameScreen.Passives, GameScreen.Character };
+        static readonly GameScreen[] Growth = { GameScreen.Skills, GameScreen.Passives, GameScreen.Character, GameScreen.Life };
         static readonly GameScreen[] Records = { GameScreen.Journal, GameScreen.Map };
         static readonly GameScreen[] BagAlone = { GameScreen.Bag };
 
@@ -203,6 +205,7 @@ namespace Game.Client
             GameScreen.Skills => "스킬",
             GameScreen.Passives => "특성",
             GameScreen.Character => "캐릭터",
+            GameScreen.Life => "생활",
             GameScreen.Journal => "일지",
             GameScreen.Map => "지도",
             GameScreen.Shop => "상점",
@@ -225,6 +228,7 @@ namespace Game.Client
             {
                 "skill" or "growth" => GameScreen.Skills,
                 "passive" or "tree" => GameScreen.Passives,
+                "life" or "생활 클래스" => GameScreen.Life,
                 "records" => GameScreen.Journal,
                 "상인" or "merchant" => GameScreen.Shop,
                 "화로" or "workbench" or "furnace" => GameScreen.Station,
@@ -251,6 +255,7 @@ namespace Game.Client
             GameScreen.Skills => UiIcons.Skills,
             GameScreen.Passives => UiIcons.Tree,
             GameScreen.Character => UiIcons.Person,
+            GameScreen.Life => GrowthArt.Pick,
             GameScreen.Journal => UiIcons.Book,
             GameScreen.Map => UiIcons.Map,
             GameScreen.Shop => UiIcons.Shop,

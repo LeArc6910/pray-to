@@ -15,7 +15,9 @@ namespace Game.Client
     //  - 특성 (InventoryWindow.Passives.cs): the tree as stars on the night sky, dragged and zoomed, the picked point's card
     //    with [배우기], the points to spend, [모두 되돌리기], and the points that can be taken now in a drawer.
     //  - 캐릭터 (InventoryWindow.Character.cs): the hero as dressed now among the worn slots, the level, the stats in
-    //    groups, the life skills with their perks, the pet.
+    //    groups, the pet.
+    //  - 생활 (InventoryWindow.Character.cs, 2026-11-30): the life classes to pick and their levels, the life skills with
+    //    their perks; two columns where there is room.
     // Every button keeps the words the bag's tabs had, so the playtests press them as before.
     sealed partial class InventoryWindow
     {
@@ -61,6 +63,9 @@ namespace Game.Client
                 case GameScreen.Passives:
                     DrawTreeScreen(body);
                     break;
+                case GameScreen.Life:
+                    DrawLifeScreen(body);
+                    break;
                 default:
                     DrawCharacterSheet(body);
                     break;
@@ -76,7 +81,7 @@ namespace Game.Client
             return Rect.MinMaxRect(inside.x, inside.y + ScreenStack.TabHeight + (Ui.Short ? 4 : 8), inside.xMax, inside.yMax);
         }
 
-        // The group's tabs ([스킬][특성][캐릭터]), a gold dot on the skills or passives tab while there are points to spend.
+        // The group's tabs ([스킬][특성][캐릭터][생활]), a gold dot on the skills or passives tab while there are points to spend.
         void GrowthTabs(Rect row, GameScreen current)
         {
             _screens.Tabs(row, current);
