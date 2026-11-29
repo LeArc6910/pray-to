@@ -124,10 +124,12 @@ NPC(`townsfolk.csv`)의 다니는 법은 그대로 쓴다: wander는 새 길을,
 - 비교 그림(같은 축척): ![광산촌](Screenshots/townlayout-t4/place_iron_valley_compare.jpg) ![항구](Screenshots/townlayout-t4/place_mist_harbor_compare.jpg)
 - 남은 흠: 갱도 입구 둘레에 돌벽이 둘러지는 시드가 있음, 그물 말리는 대가 물가 길에 막혀 잘 서지 않음, 바깥 길이 호수를 긴 다리로 건너는 시드가 있음. 다음은 T5(생물군계마다 모습, 그림은 Fable 하위 세션)
 
-### T5 생물군계마다 모습 (2026-11-29) — 규칙 끝, 그림 시안 중
+### T5 생물군계마다 모습 (2026-11-29) — 규칙 끝, 건물·탑·벽 그림 끝, 바닥 남음
 
 - 규칙(`Core/World/TownLooks.cs`): 생물군계를 네 모습으로 묶는다. 기본(흙 동굴·버섯 숲·수정·호수), 얼음(눈 지붕·얼음 벽돌), 모래(흙벽돌·차양·천막), 용암(용암·심연: 검은 돌·쇠 지붕). 11판 새 배치 마을(`PlaceSite.Planned`) 안의 칸은 그 마을 가운데의 생물군계로 그린다(`TownLooks.BiomeAt`): 생물군계 경계가 마을을 지나도 한 마을은 한 모습. 집·우물·등 같은 장소 소품(`PropArt.BiomeLook`)도 이 생물군계를 따른다
 - 그림 고리: `StandArt.ShapeAt`가 큰 건물(여관·대장간·상점·신전·병영·마구간·노점·왕궁)에 모습 번호를 주고, `PropArt.TownBuildingLook`(`PropArt.TownLooks.cs`)이 그 모습 그림을 준다. 아직 없는 그림은 null이라 기본 그림을 그린다. 같은 크기·지붕 줄(`TownCanopy`)·문 자리로 그려야 한다
 - 미리보기 `ArtPreview --only townlooks`(`out/townlooks/looks.png`·`night.png`): 줄마다 모습, 칸마다 건물, 빨간 점은 아직 없는 그림
 - 그림(Fable 하위 세션, CLAUDE.md): 먼저 여관·상점을 얼음·모래·용암 세 모습으로 시안 → 사람 확인 → 나머지 건물과 목책·성벽·바닥
 - 시안: 여관·상점 세 모습 여섯 장(`PropArt.TownLooks.cs`). 얼음은 눈 지붕·얼음 벽돌·고드름·서리 창, 모래는 평지붕(차양·항아리)·흙벽돌·아치 창·천 차양, 용암은 쇠판 지붕·불 붙은 벽돌 굴뚝·검은 돌·쇠 띠·쇠문·화로. 용암 창은 밤에 켜지는 유리 아래에 주홍 불빛을 낮에도 남김. 줄: 기본·얼음·모래·용암, 칸: 여관·상점. [낮](Screenshots/townlayout-t5/mock_looks.png) · [밤](Screenshots/townlayout-t5/mock_night.png). 사람 확인 뒤 나머지
+- 나머지 그림(사람 확인 "이 방향으로 나머지도 진행해줘" 뒤): 대장간·신전·병영·마구간·노점·왕궁 세 모습 열여덟 장(`PropArt.TownLooks.Halls.cs`), 탑 세 모습과 성벽·목책 세 모습(`PropArt.TownLooks.Walls.cs`). 기본 그림과 같은 크기·지붕 줄·문 자리. 얼음: 눈 지붕·얼음 벽돌·맑은 얼음 기둥·고드름·파란 깃발, 모래: 평지붕·흙벽돌·청록 타일 돔(신전·왕궁·탑)·아치 창·줄무늬 천·낙타 마구간, 용암: 쇠판 지붕·현무암·쇠 띠·불 창·화로·불 붙은 굴뚝과 탑 꼭대기. 성벽·목책은 기본 조각(`Wall`)에 그 모습의 돌·나무 색을 쓰고 위에 덧그려(`OverWall`) 열여섯 이음과 외곽선이 기본과 같다(얼음 벽돌에 눈 더미·고드름 / 흙벽돌에 들보 끝 / 현무암에 쇠 띠·불 틈, 목책은 서리 낀 통나무·밧줄로 묶은 야자 줄기·쇠 띠 두른 탄 말뚝). 탑 창은 얼음·모래는 밤에 켜지고 용암은 늘 불빛. 빨간 점 없음. [낮](Screenshots/townlayout-t5/all_looks.png) · [밤](Screenshots/townlayout-t5/all_night.png) · [탑·벽](Screenshots/townlayout-t5/all_walls.png). 시드 1의 실제 마을(`--only biomes`의 `place_*.png`): 왕도는 용암, 광산촌은 얼음, 항구는 모래 모습으로 놓이고 벽이 이어진다
+- 남은 것: 바닥(마을 길·광장 바닥은 그림 체계가 달라 따로 정한다, 손대지 않음). 왕도의 깃발·분수·울타리 같은 장소 소품 가운데 모습이 없는 것은 기본 그림 그대로

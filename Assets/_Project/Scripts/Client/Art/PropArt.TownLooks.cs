@@ -5,9 +5,11 @@ using Game.Core;
 namespace Game.Client
 {
     // The towns' buildings in each biome's look (묶음 T5 of Docs/TownLayout.md, TownLooks): frost, desert and ember
-    // drawings of the inn, the smithy, the shop, the temple, the barracks, the stable, the palace and the market stall.
-    // Each is the plain one's size, its door and its roof rows (TownCanopy) where the plain one has them, so it stands,
-    // lights and fades the same. A drawing not made yet is null, and the plain one is drawn instead.
+    // drawings of the inn, the smithy, the shop, the temple, the barracks, the stable, the palace and the market stall
+    // (the inn and the shop here, the rest in PropArt.TownLooks.Halls.cs), and of the tower, the castle wall and the
+    // palisade (PropArt.TownLooks.Walls.cs). Each is the plain one's size, its door and its roof rows (TownCanopy) where
+    // the plain one has them, so it stands, lights and fades the same. A drawing not made is null, and the plain one is
+    // drawn instead.
     static partial class PropArt
     {
         static readonly Dictionary<(TileType, TownLook), PixelImage> TownLooksMade = new Dictionary<(TileType, TownLook), PixelImage>();
@@ -28,8 +30,6 @@ namespace Game.Client
             return drawn;
         }
 
-        static PixelImage DrawTownWall(TileType type, int sides, TownLook look) => null;
-
         // The building in the look, or null (the plain look, or not drawn yet).
         public static PixelImage TownBuildingLook(TileType type, TownLook look)
         {
@@ -48,6 +48,27 @@ namespace Game.Client
             (TileType.Shop, TownLook.Frost) => FrostShop(),
             (TileType.Shop, TownLook.Desert) => DesertShop(),
             (TileType.Shop, TownLook.Ember) => EmberShop(),
+            (TileType.Smithy, TownLook.Frost) => FrostSmithy(),
+            (TileType.Smithy, TownLook.Desert) => DesertSmithy(),
+            (TileType.Smithy, TownLook.Ember) => EmberSmithy(),
+            (TileType.Temple, TownLook.Frost) => FrostTemple(),
+            (TileType.Temple, TownLook.Desert) => DesertTemple(),
+            (TileType.Temple, TownLook.Ember) => EmberTemple(),
+            (TileType.Barracks, TownLook.Frost) => FrostBarracks(),
+            (TileType.Barracks, TownLook.Desert) => DesertBarracks(),
+            (TileType.Barracks, TownLook.Ember) => EmberBarracks(),
+            (TileType.Stable, TownLook.Frost) => FrostStable(),
+            (TileType.Stable, TownLook.Desert) => DesertStable(),
+            (TileType.Stable, TownLook.Ember) => EmberStable(),
+            (TileType.MarketStall, TownLook.Frost) => FrostStall(),
+            (TileType.MarketStall, TownLook.Desert) => DesertStall(),
+            (TileType.MarketStall, TownLook.Ember) => EmberStall(),
+            (TileType.Palace, TownLook.Frost) => FrostPalace(),
+            (TileType.Palace, TownLook.Desert) => DesertPalace(),
+            (TileType.Palace, TownLook.Ember) => EmberPalace(),
+            (TileType.Tower, TownLook.Frost) => FrostTower(),
+            (TileType.Tower, TownLook.Desert) => DesertTower(),
+            (TileType.Tower, TownLook.Ember) => EmberTower(),
             _ => null,
         };
 
