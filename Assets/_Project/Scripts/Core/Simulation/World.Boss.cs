@@ -720,11 +720,17 @@ namespace Game.Core
                         // A star (2026-11-13, the silk mother's eight legs): count pairs of beams evenly turned, each arm
                         // laid by itself from radius out to length, so the middle is clear and no arm lies on another.
                         int arms = 4 * attack.Count;
+                        int group = 0;
                         for (int arm = 0; arm < arms; arm++)
                         {
                             var outward = Vec2.FromAngle(turn + arm * 2 * MathF.PI / arms);
-                            AddHazard(boss, cause, HazardShape.Line, crossing + outward * attack.Radius, outward, attack.Length - attack.Radius, attack.Width, attack.Damage, resolve);
+                            var laidArm = AddHazard(boss, cause, HazardShape.Line, crossing + outward * attack.Radius, outward, attack.Length - attack.Radius, attack.Width, attack.Damage, resolve);
+                            if (attack.Band > 0) laidArm.Group = group = group == 0 ? laidArm.Id : group;
                         }
+                        // A band round its arms' outer reach (boost band, finisher review 3: the lava titan's rift), from
+                        // band out to the arms' length, so running out past the arms is no way out. One blow with them.
+                        if (attack.Band > 0)
+                            AddHazard(boss, cause, HazardShape.Ring, crossing, facing, attack.Length, attack.Band, attack.Damage, resolve).Group = group;
                         break;
                     }
                     for (int arm = 0; arm < 2; arm++)
@@ -1237,6 +1243,7 @@ namespace Game.Core
             List<int> plucked = null;
             // Webs that lie over each other burst together: whoever stands in two of them is struck once.
             HashSet<int> burst = null;
+            HashSet<(int, int)> grouped = null;
             List<Hazard> cooled = null;
             for (int i = _hazards.Count - 1; i >= 0; i--)
             {
@@ -1279,6 +1286,11 @@ namespace Game.Core
                 {
                     burst ??= new HashSet<int>();
                     hit.RemoveAll(p => !burst.Add(p.Id));
+                }
+                if (hazard.Group != 0)
+                {
+                    grouped ??= new HashSet<(int, int)>();
+                    hit.RemoveAll(p => !grouped.Add((hazard.Group, p.Id)));
                 }
                 // A blast that spares cooled rock (AttackShape.Refuge).
                 if (hazard.Spares) hit.RemoveAll(p => OnRock(hazard.Source, p.Position));

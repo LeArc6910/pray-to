@@ -3166,6 +3166,9 @@ namespace Game.Client
                 json.Field("cageMarks", world.Hazards.Count(h => h.RaisesCrystal));
                 json.Field("webs", world.Hazards.Count(h => h.Shape == HazardShape.Web && h.Source != 0));
                 json.Field("flooded", world.Hazards.Count(h => h.Flooded));
+                // A rift's band round its arms (finisher review 3) and the widest circle marked now (the judgement's nine).
+                json.Field("riftBands", world.Hazards.Count(h => h.Shape == HazardShape.Ring && h.Group != 0));
+                json.Field("widestCircle", world.Hazards.Where(h => h.Shape == HazardShape.Circle && h.Damage > 0).Select(h => h.Size).DefaultIfEmpty(0).Max());
                 // Puddles a flood's lightning lands on or runs through now (finisher review 3: five struck at random).
                 json.Field("litPuddles", world.Props.Count(p => p.Kind == PropKind.Puddle
                     && world.Hazards.Any(h => h.Flooded && Vec2.Distance(h.Position, p.Position) < 0.01f)));

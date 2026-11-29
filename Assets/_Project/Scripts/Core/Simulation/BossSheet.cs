@@ -328,6 +328,9 @@ namespace Game.Core
         // Finisher review 3 (boost seep=seconds, the crown wraith's sunken hands): in its phases one more puddle of the
         // boss's seeps up every so many seconds (World.Seep), up to World.MostPuddles, the oldest drying first.
         public float Seep { get; private set; }
+        // Finisher review 3 (boost band=tiles, a star cross: the lava titan's rift): a ring from this many tiles out to
+        // the arms' length lands with them (World.LayHazards), struck once with the arms.
+        public float Band { get; private set; }
         // Finisher review 3 (recast column): seconds this finisher waits from its own cast before it may come again;
         // 0 for World.FinisherCooldown.
         public float Recast { get; internal set; }
@@ -477,7 +480,7 @@ namespace Game.Core
             public char Op { get; }
             public float Value { get; }
 
-            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds", "seep" };
+            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds", "seep", "band" };
 
             float On(float now) => Op == '+' ? now + Value : Op == '*' ? now * Value : Value;
 
@@ -510,6 +513,7 @@ namespace Game.Core
                     case "flood": a.Flood = Math.Max(0, (int)MathF.Round(On(a.Flood))); break;
                     case "heralds": a.Heralds = Math.Max(0, (int)MathF.Round(On(a.Heralds))); break;
                     case "seep": a.Seep = Math.Max(0, On(a.Seep)); break;
+                    case "band": a.Band = Math.Max(0, On(a.Band)); break;
                 }
             }
         }
@@ -908,6 +912,7 @@ namespace Game.Core
                     if (field == "turn" && shape != AttackShape.Cross) throw new FormatException("turn은 cross에만 씁니다.");
                     if (field == "recall" && shape != AttackShape.Charge) throw new FormatException("recall은 charge에만 씁니다.");
                     if (field == "flood" && shape != AttackShape.Circle) throw new FormatException("flood는 circle에만 씁니다.");
+                    if (field == "band" && shape != AttackShape.Cross) throw new FormatException("band는 cross에만 씁니다.");
                     if (field == "heralds" && shape != AttackShape.Line) throw new FormatException("heralds는 line에만 씁니다.");
                     if (field == "repeat" && (shape == AttackShape.Charge || shape == AttackShape.Spiral || shape == AttackShape.Summon))
                         throw new FormatException("repeat는 돌진(count로), 나선, 부르기에는 쓰지 않습니다.");

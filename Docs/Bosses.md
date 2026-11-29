@@ -1251,7 +1251,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 |---|---|---|---|---|
 | 동굴 수호자 | `rockfall` 낙반 | `circle each` 1.6칸, `pillar:14`, 2페이즈 `repeat=2 again=0.25`(사람마다 바위 셋이 차례로) | 떨어질 자리를 차례로 비킨다 | 필살기의 첫 바위는 피해가 있다(기둥을 세우는 첫 원은 피해 없음 규칙에서 뺌). 남은 기둥이 3페이즈 핵 폭주의 그늘이 된다 |
 | 수정 거미 여왕 | `prison` 수정 감옥 | `circle each` 2.5칸, `pool` `cage:10` | 원 밖에 나간다 | `cage`: 예고 시작에 수정 여섯(`World.CageCrystals`)이 **아레나 가운데에서 바닥 반지름의 56%**(`World.CageShare`) 둘레에 넓게 솟아(돌림 무작위, 사람 수와 상관없이) 예고 + 10초 선다(2026-11-29, 그 전에는 사람마다 2.1칸 고리). 별자리 터짐 5.6칸이 바닥 전체에 닿게(시험 `TheConstellationOverThePrisonsCrystalsLeavesNowhereFarToStand`). 수정은 걸음을 막지 않는다 |
-| 용암 거인 | `rift` 대지 균열 | `cross self` 별(`count 2`, 여덟 갈래 1.2~11칸 폭 1.8, 22.5도 돌림), `crack:5`, `repeat=2 turn=15`(2026-11-29) | 세 번, 매번 15도 돈 갈래를 보고 틈으로 옮긴다 | `turn` |
+| 용암 거인 | `rift` 대지 균열 | `cross self` 별(`count 2`, 여덟 갈래 1.2~13칸 폭 1.8, 22.5도 돌림), `crack:5`, `repeat=2 turn=15 band=7`(2026-11-29, 3차: 13칸과 7~13칸 띠. `boost` `band`는 cross 별만: 그 칸부터 갈래 길이까지 고리가 갈래와 함께 떨어지고, 겹친 곳은 한 번만 맞음) | 세 번, 매번 15도 돈 갈래를 보고 틈으로 옮긴다 | `turn` |
 | 공허의 군주 | `event_collapse` 사건 붕괴 | `ring self` 5~12칸, 예고 1.8, `pull 2.8>-3.8`, 이어치기 `collapse_core:0.5`(붕괴의 핵, 군주 둘레 2.4칸, 260)(2026-11-29) | 끌림에 핵까지 빨려 들지 않고, 밀림에 5칸 밖으로 밀리지 않게 2.4~5칸에 버틴다 | `pull a>b` |
 | 물살 뱀 | `abyss_roar` 심해의 포효 + `abyss_wave` 심해의 물결 | `burrow middle` 3칸, `follow abyss_wave:0.6`(파도 둘, 틈 2.6칸, 1초 간격, 피해 몫 연속 25%) | 가운데를 벗어난 뒤 물결의 틈으로 | `target middle`을 쫓지 않는 `burrow`에도(아레나 가운데로 솟음), `follow`의 뒤 공격에 `wave`도 |
 | 개미귀신 | `swallow` 삼키기 | `burrow farthest` 쫓는 둔덕(초당 4.5칸) 2.8칸, `pit:4` | 둔덕이 멈추는 순간 옆으로 | 없음 |

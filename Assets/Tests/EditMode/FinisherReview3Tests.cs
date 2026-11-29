@@ -166,5 +166,63 @@ namespace Game.Core.Tests
             Assert.IsFalse(Bosses.Parse(bosses, Sheet("", "10")).Success, "not on a plain blow");
             Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "3")).Success, "not shorter than the gap");
         }
+
+        // ---- 4. The judgement reaches nine tiles ----
+
+        [Test]
+        public void TheJudgementReachesNineTilesAndStillDooms()
+        {
+            var judgement = Bosses.Shipped.Find("black_knight").Attacks.Single(a => a.Id == "judgement");
+            Assert.AreEqual(9f, judgement.Radius, 1e-4f);
+            Assert.IsTrue(judgement.Doom);
+            Assert.AreEqual(AttackWarning.Strong, judgement.Warning);
+        }
+
+        // ---- 5. The rift's longer arms and its band ----
+
+        [Test]
+        public void TheRiftsArmsReachThirteenAndABandFromSevenLandsWithThem()
+        {
+            var titan = Bosses.Shipped.Find("lava_titan");
+            var rift = titan.Attacks.Single(a => a.Id == "rift");
+            Assert.AreEqual(13f, rift.Length, 1e-4f);
+            Assert.AreEqual(7f, rift.ForPhase(2).Band, 1e-4f);
+            Assert.AreEqual(7f, rift.ForPhase(3).Band, 1e-4f);
+            var (world, boss, player) = Awake(titan, Home + new Vec2(0, -6));
+            ToPhase(world, boss, player, 2, 0.35f);
+            Assert.IsTrue(world.ForceAttack(boss, "rift"));
+            var ring = world.Hazards.Single(h => h.Source == boss.Id && h.Shape == HazardShape.Ring);
+            Assert.AreEqual(13f, ring.Size, 1e-4f);
+            Assert.AreEqual(7f, ring.Width, 1e-4f);
+            var arms = world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Damage > 0).ToList();
+            Assert.AreEqual(8, arms.Count);
+            Assert.IsTrue(arms.All(a => Math.Abs(a.Size - (13 - rift.Radius)) < 1e-4f), "arms out to thirteen");
+            Assert.IsTrue(arms.All(a => a.Group == ring.Group && a.Group != 0), "one blow");
+        }
+
+        [Test]
+        public void StandingOnAnArmInTheBandIsStruckOnce()
+        {
+            float Struck(bool onArm)
+            {
+                var (world, boss, player) = Awake(Bosses.Shipped.Find("lava_titan"), Home + new Vec2(0, -6));
+                ToPhase(world, boss, player, 2, 0.35f);
+                Assert.IsTrue(world.ForceAttack(boss, "rift"));
+                var ring = world.Hazards.Single(h => h.Source == boss.Id && h.Shape == HazardShape.Ring);
+                var arm = world.Hazards.First(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Damage > 0);
+                // Eight tiles out: on an arm, or half way between two (22.5 degrees round).
+                var way = onArm ? arm.Direction : Vec2.FromAngle(MathF.Atan2(arm.Direction.Y, arm.Direction.X) + MathF.PI / 8);
+                var spot = ring.Position + way * 8;
+                player.Position = spot;
+                player.Health = 100000;
+                float before = player.Health;
+                long resolve = ring.ResolveTick;
+                while (world.Tick < resolve) { player.Position = spot; world.Step(); }
+                return before - player.Health;
+            }
+            float between = Struck(false);
+            Assert.Greater(between, 0, "the band reaches past the arms");
+            Assert.AreEqual(between, Struck(true), 1, "an arm in the band is the same one blow");
+        }
     }
 }
