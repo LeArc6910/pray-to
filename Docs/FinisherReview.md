@@ -25,3 +25,4 @@
 
 - black_knight-p3-leap, silk_mother-p2-thread_drop, vein_eater-p3-burrow의 "2페이즈 필살기로 채택"은 정리 작업에서 했다(세 보스 모두 2페이즈 필살기가 3페이즈에도 나온다)
 - crystal_queen-p3-shard_hail의 "2페이즈 필살기가 선행된 뒤에만"은 `after` 열로 했다(수정 감옥 뒤, 수정이 남아 있을 때만). 간격·반경은 아직
+- antlion-p2-swallow, antlion-p3-maw(끌림·그림자·숨는 위치), silk_mother-p3-web_burst, vein_eater-p3-burrow(p2·p3), vein_eater-p3-cave_in: 묶음 C에서 고침(`Docs/BossFinishers.md` 9절)

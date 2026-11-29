@@ -810,6 +810,9 @@ namespace Game.Core
         // A spiral's volleys still to fire, the ticks to the next and the turn it has reached (radians).
         internal int VolleysLeft { get; set; }
         internal int VolleyTicks { get; set; }
+        // A rain of rocks (BossAttack.Rains): drops still to come, and ticks to the next.
+        internal int RainLeft { get; set; }
+        internal int RainTicks { get; set; }
         internal float VolleyAngle { get; set; }
         // Where a burst or spiral all the way round will start (World.AimSteps to a turn), settled as its wind-up begins
         // so every screen can show the way the shots will go before they fly (World.BossAim).
@@ -838,6 +841,8 @@ namespace Game.Core
         internal long FinisherFree { get; set; }
         // A late blow still to give its tell (SimEventType.Cue) as it comes within World.CueSeconds.
         internal bool Cues { get; set; }
+        // A catching mound (BossAttack.Catches) has come under its target and stopped.
+        internal bool Caught { get; set; }
         // R2b: the tick the first pillar-raising circle of this fight was laid (it harms no one), -1 before.
         internal long PillarTaughtTick { get; set; } = -1;
         // R2b: where round the arena's edge (radians from its middle) its wall run comes out next (AttackShape.Orbit).
