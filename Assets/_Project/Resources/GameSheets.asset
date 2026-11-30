@@ -39,6 +39,8 @@ MonoBehaviour:
   classes: {fileID: 4900000, guid: a8d1e65ea716a0748a0d025c7f11abaa, type: 3}
   skills: {fileID: 4900000, guid: c6c4bcdcccd1b0643ac37476090fe38c, type: 3}
   passives: {fileID: 4900000, guid: c456d6a790799214db00c49a3afcb38c, type: 3}
+  lifeClasses: {fileID: 4900000, guid: f8812101c53512449a62c9ffb635603f, type: 3}
+  lifeSkills: {fileID: 4900000, guid: e07ce324823d1054c93bcdbf50d76d20, type: 3}
   goals: {fileID: 4900000, guid: 30380aca99dadf4488c637430e2cc860, type: 3}
   npcs: {fileID: 4900000, guid: d33b075d22df4b742b22ed6dbe28d741, type: 3}
   shop: {fileID: 4900000, guid: 33b1b5d23e88ae040a87d5094761bffd, type: 3}

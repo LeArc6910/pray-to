@@ -2534,3 +2534,48 @@ DevTools/Local/setup.sh --commit
 
 - [ ] **새 파일 `.meta` 커밋**: 무엇 `Assets/_Project/Scripts/Core/World/LairGenerator.cs.meta`, `Assets/_Project/Scripts/Core/Simulation/World.BossLair.cs.meta`, `Assets/Tests/EditMode/BossLairTests.cs.meta`. 명령 `DevTools/Local/setup.ps1 -Commit`(또는 `setup.sh --commit`). 기대 결과 `BossLairTests` 11개 통과. 새 월드(13판)에서는 거인·공허·망령·그룸·발두인·아라네가 필드에 없으니 PlayMode 보스 장면이 그 보스를 못 찾으면 Console 로그를 붙인다(Playtest 명령은 굴을 열어 찾게 고쳤다)
 - [ ] (사람) 새 월드에서 용암 거인 굴 문을 찾아 [들어가기](PC·휴대폰), 굴 안 용암 고리 싸움, 아라네 세 단 굴이 너무 어려운지
+
+### 2026-11-30 18:17 setup.ps1 (Unity 6000.6.3f1)
+
+- 프로젝트 설정: 성공
+- 패키지: com.unity.netcode.gameobjects 2.13.3, com.unity.transport 6.6.0, com.unity.render-pipelines.universal 17.6.0, com.unity.inputsystem 1.20.0, com.unity.multiplayer.playmode 3.0.0, com.unity.test-framework 1.8.0
+- EditMode 테스트: 1493개 중 1492개 통과, 1개 실패
+  - `Game.Core.Tests.FinisherReview2Tests.AFloodsBoltInWaterBurstsWiderAndRunsFurther: System.InvalidOperationException : Sequence contains more than one matching element`
+- PlayMode 테스트: 83개 중 62개 통과, 21개 실패
+  - `Game.Client.Tests.FeatureTests.ABossComesInToItsArena: No black knight: the story's places were not carved.`
+  - `Game.Client.Tests.FeatureTests.ADungeonGateLeadsIntoThePocketAndOut: The gate's button starts going in.`
+  - `Game.Client.Tests.FeatureTests.ASingleShotIsLinedToItsTargetBeforeItFlies: A line to the player the shot is for.`
+  - `Game.Client.Tests.FeatureTests.ElitesWearTheirNamesAndWarnOfTheirBigAttack: A name over the leader and each champion.`
+  - `Game.Client.Tests.FeatureTests.EveryKindHasItsOwnAttacks: A blow its shell turned shows a grey number.`
+  - `Game.Client.Tests.FeatureTests.RumoursAndSlowRest: The goal list says only which way:`
+  - `Game.Client.Tests.FeatureTests.TheBagAndHudDraw: The food's buff has no icon.`
+  - `Game.Client.Tests.FeatureTests.TheCaveWardenWakesAndWindsUp: Expected: True`
+  - `Game.Client.Tests.FeatureTests.TheCrownWraithGathersAndWindsUp: No crown wraith.`
+  - `Game.Client.Tests.FeatureTests.TheCrystalQueenHatchesAndWindsUp: Woken, the queen comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheEncounterWindowsDraw: Her portrait is in the talk box.`
+  - `Game.Client.Tests.FeatureTests.TheGrowthScreensDraw: The tree's str3 is learned.`
+  - `Game.Client.Tests.FeatureTests.TheLavaTitanEruptsAndWindsUp: No lava titan.`
+  - `Game.Client.Tests.FeatureTests.TheMadGeneralRisesAndGivesOrders: Woken, the general comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheQueenLightsHerCrystalsAndMorgHoldsHisInterlude: The resonance can be forced once she fights.`
+  - `Game.Client.Tests.FeatureTests.TheVoidLordRisesOutOfARiftAndWindsUp: No void lord.`
+  - `Game.Client.Tests.FeatureTests.TheWraithSplitsAndTheVoidLordRewinds: No crown wraith.`
+  - `Game.Client.Tests.LayoutTests.TheBagAndHudFit: 작은 휴대폰 가로 667×375: 배너가 [메뉴] 판에 겹친다 (x:0.00, y:301.00, width:667.00, height:64.00) (x:353.00, y:186.00, width:304.00, height:160.00)`
+  - `Game.Client.Tests.LayoutTests.TheFixedPartsKeepToTheSafeArea: 작은 휴대폰 가로(안전 영역 32 0 32 16) 667×375, 스킬 1: 겹침 - 시간·장소 줄 / 구르기`
+  - `Game.Client.Tests.LayoutTests.TheGrowthScreensFit: 작은 휴대폰 세로 360×640, 특성: 고른 점과 서랍이 하늘을 거의 다 덮는다 (84)`
+  - `Game.Client.Tests.TitleScreenTests.TheTestGroundsPanelAndHitLogDraw: The hit log is on the screen.`
+- 화면 캡처: 사진 188장, 장면 59개 중 44개 통과
+  - `Game.Client.Tests.FeatureTests.ABossComesInToItsArena: No black knight: the story's places were not carved.`
+  - `Game.Client.Tests.FeatureTests.ADungeonGateLeadsIntoThePocketAndOut: The gate's button starts going in.`
+  - `Game.Client.Tests.FeatureTests.ADungeonRunGoesToItsMasterAndItsEndChest: The gate's button starts going in.`
+  - `Game.Client.Tests.FeatureTests.ASingleShotIsLinedToItsTargetBeforeItFlies: A line to the player the shot is for.`
+  - `Game.Client.Tests.FeatureTests.EveryKindHasItsOwnAttacks: A blow its shell turned shows a grey number.`
+  - `Game.Client.Tests.FeatureTests.TheBagAndHudDraw: The food's buff has no icon.`
+  - `Game.Client.Tests.FeatureTests.TheCaveWardenWakesAndWindsUp: Expected: True`
+  - `Game.Client.Tests.FeatureTests.TheCrownWraithGathersAndWindsUp: No crown wraith.`
+  - `Game.Client.Tests.FeatureTests.TheCrystalQueenHatchesAndWindsUp: Woken, the queen comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheGrowthScreensDraw: The tree's str3 is learned.`
+  - `Game.Client.Tests.FeatureTests.TheLavaTitanEruptsAndWindsUp: No lava titan.`
+  - `Game.Client.Tests.FeatureTests.TheMadGeneralRisesAndGivesOrders: Woken, the general comes in first.`
+  - `Game.Client.Tests.FeatureTests.TheQueenLightsHerCrystalsAndMorgHoldsHisInterlude: The resonance can be forced once she fights.`
+  - `Game.Client.Tests.FeatureTests.TheVoidLordRisesOutOfARiftAndWindsUp: No void lord.`
+  - `Game.Client.Tests.FeatureTests.TheWraithSplitsAndTheVoidLordRewinds: No crown wraith.`
