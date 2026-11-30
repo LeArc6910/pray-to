@@ -2579,3 +2579,9 @@ DevTools/Local/setup.sh --commit
   - `Game.Client.Tests.FeatureTests.TheQueenLightsHerCrystalsAndMorgHoldsHisInterlude: The resonance can be forced once she fights.`
   - `Game.Client.Tests.FeatureTests.TheVoidLordRisesOutOfARiftAndWindsUp: No void lord.`
   - `Game.Client.Tests.FeatureTests.TheWraithSplitsAndTheVoidLordRewinds: No crown wraith.`
+
+### 2026-11-30 로컬 저장소 정리, 감시 끔
+
+- 로컬 main이 origin/main과 갈라져(43 앞, 242 뒤) pull이 실패하고 감시가 옛 코드를 시험하고 있었다. 43커밋은 `backup-local-43` 브랜치(로컬, bff13014)에 두고 `origin/main`으로 reset했다. 그 안의 `.cs.meta` 4개는 이미 같은 GUID로 main에 있었다. `InitTestScene*` 임시 파일은 지웠다
+- 이어서 `setup.ps1 -Commit`으로 최신 코드를 시험했다(위 18:17 항목, `cf7ffd7e`). EditMode 1개, PlayMode 21개, 화면 장면 15개 실패
+- **감시는 꺼 두었다(사용자 요청). 로그인해도 켜지지 않는다.** 푸시해도 로컬 시험이 저절로 돌지 않으므로, 필요하면 사용자가 로컬 세션에 요청한다
