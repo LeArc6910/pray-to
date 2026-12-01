@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 04:50 BE7 그림: 기믹 소품·안개벽·미끼
+
+- **바뀐 것**: 보스 기믹 소품을 보스마다 다른 코드 도트 그림으로 다시 그렸다(`Art/GroundArt.Gimmick.cs` 새 파일, 옛 `Gimmick`은 `GroundArt.cs`에서 옮김): 문양 발판, 기둥 등불(바다뱀은 따개비), 석등(사무라이), 촛대와 물에 비친 왕관(망령), 공허 화로, 지붕 달린 종, 수정 첨탑(여왕), 쇠사슬 쐐기. 화면은 소품에서 가장 가까운 보스로 모습을 고른다(`WorldView.Ground.cs` `LookOf`). 싸움 중인 열린 세계 보스의 아레나 둘레에 보스 색 안개벽이 선다(`WorldView.FogWall.cs`, 규칙은 BE1 그대로이고 그림만). 광부의 미끼 아이콘(`ItemArt.MinerBait`). 시안 종류 `--only gimmick`. Core는 바꾸지 않았다(`story.csv`·`World.Boss.cs` 안 건드림)
+- **요청 대조**: 기믹 소품 그림 ○(시안 사진 확인). 안개벽 ○(그림·화면, 부딪힐 때 일렁임은 없음). 미끼 그림 ○. 아레나 꾸밈 — 새 그림 없음(BE3·BE4가 있는 타일 그림으로 이미 꾸밈, 빠진 것 아님이나 새로 그린 것도 없음). 부름 아이템 그림 ×(BE5 뒤, `Docs/BossEncounters.md` 7절 '남음'). 소리 ×(남음에 적음). 저장·안내 목표: 해당 없음(그림만). Playtest: 상태 `gimmickLooksShown`·`fogWallShown`, 명령 `goto arena <id> edge`, `sweep.js` gimmick 구역에 확인 둘과 사진 `gimmick-*-fog`. PlayMode `Screens` 장면은 더하지 않음(빠짐). 문서: `Docs/Commands.md`, `Docs/BossEncounters.md` 7절. 웹 점검 결과는 배포 뒤 아래에 덧붙임
+- **로컬에서 할 일**: 명령 한 줄 다시(새 `.cs` 둘의 `.meta`). 손맛 확인은 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 보스 단서(BE6)와 아레나 점검 고침
 
 - **바뀐 것**:

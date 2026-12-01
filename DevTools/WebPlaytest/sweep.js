@@ -6481,6 +6481,8 @@ async function gimmick(browser) {
     await game.wait(1500);
     let s = await game.state();
     check(s.wakeRule === 'Gimmick' && s.gimmickStep === 0 && s.gimmickThings === 2, `${name}: 첫 걸음, 등불 둘 (${s.wakeRule}, 걸음 ${s.gimmickStep}, ${s.gimmickThings}개)`);
+    // BE7: a gimmick's things wear their boss's look (chosen by the boss they stand by).
+    check((s.gimmickLooksShown || 0) === 2, `${name}: 등불 둘이 여왕 아레나의 모습 (${s.gimmickLooksShown})`);
     await game.shot(`gimmick-${name}-start`, '여왕의 기믹: 등불 둘과 "등불 켜기 0/2 (걸음 1/2)"');
     for (const n of [1, 2]) {
       await game.send(`heal; goto gimmick ${n}`);
@@ -6510,6 +6512,13 @@ async function gimmick(browser) {
     await game.wait(800);
     s = await game.state();
     check(!/crystal_queen:\d+\/\d+:p1:Dormant/.test(s.bosses || ''), `${name}: 마지막 걸음으로 여왕이 깬다 (${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
+    // BE7: a fight under way in the open world stands in its fog wall (a lair's door is shut instead).
+    if (!s.lair) {
+      check((s.fogWallShown || 0) >= 8, `${name}: 싸움이 시작되면 아레나 둘레에 안개벽이 선다 (${s.fogWallShown})`);
+      await game.send('goto arena crystal_queen edge');
+      await game.wait(500);
+      await game.shot(`gimmick-${name}-fog`, '깨어난 여왕의 아레나 둘레에 선 안개벽');
+    }
     await game.context.close();
   }
 }

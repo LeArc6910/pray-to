@@ -34,14 +34,17 @@ namespace Game.Client
         }
 
         // A standing thing stands on its foot row (GroundArt.PropPivot); a vein shows its cracks as it is broken (R2b).
-        static Sprite PropSprite(PropKind kind, int frame, int cracks = 0, int lit = 0) => cracks > 0 && kind == PropKind.Vein
+        static Sprite PropSprite(PropKind kind, int frame, int cracks = 0, int lit = 0, GimmickLook look = GimmickLook.Plain) => cracks > 0 && kind == PropKind.Vein
             ? Sprites.Get($"fx/prop/{kind}/{frame}/{cracks}", () => GroundArt.VeinCracked(frame, cracks), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             // R4a: an egg cracks as it is struck; a crystal lights in its turn (four steps of light).
             : cracks > 0 && kind == PropKind.Egg
             ? Sprites.Get($"fx/prop/{kind}/{frame}/{cracks}", () => GroundArt.Egg(frame, cracks), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             // BE2: a gimmick's thing lit (a plate stepped on, a lamp kindled, a bell rung).
             : lit > 0 && (kind == PropKind.Plate || kind == PropKind.Lamp || kind == PropKind.Bell)
-            ? Sprites.Get($"fx/prop/{kind}/{frame}/lit", () => GroundArt.Gimmick(kind, true, frame), new Vector2(0.5f, GroundArt.PropPivot(kind)))
+            ? Sprites.Get($"fx/prop/{kind}/{frame}/lit/{look}", () => GroundArt.Gimmick(kind, true, frame, look), new Vector2(0.5f, GroundArt.PropPivot(kind)))
+            // BE7: unlit, each boss's own thing (a stone lantern, a candlestick over water, a crystal spire).
+            : look != GimmickLook.Plain
+            ? Sprites.Get($"fx/prop/{kind}/{frame}/{look}", () => GroundArt.Gimmick(kind, false, frame, look), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             : lit > 0 && kind == PropKind.Crystal
             ? Sprites.Get($"fx/prop/{kind}/{frame}/lit{lit}", () => GroundArt.Crystal(frame, lit / 4f), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             : Sprites.Get($"fx/prop/{kind}/{frame}", () => GroundArt.Prop(kind, frame), new Vector2(0.5f, GroundArt.PropPivot(kind)));
@@ -172,7 +175,8 @@ namespace Game.Client
             DrawEdge(bosses);
             ReadLights();
             DrawOrderFx();
-            DrawProps();
+            DrawProps(bosses);
+            DrawFogWalls(bosses);
             DrawMirror();
             DrawRage(bosses);
         }
@@ -232,7 +236,29 @@ namespace Game.Client
         // Standing things seen now, for the playtests (each kind).
         public int PropsShownOf(PropKind kind) => _propsKnown.Values.Count(p => p.Kind == kind);
 
-        void DrawProps()
+        // BE7: a gimmick's thing looks as its boss's arena does. A prop does not say whose it is, so it takes the look of
+        // the boss it stands nearest (kept once found, a boss does not change).
+        readonly Dictionary<int, GimmickLook> _propLooks = new Dictionary<int, GimmickLook>();
+
+        // For the playtests: how many gimmick things wear a boss's own look.
+        public int GimmickLooksShown => _propLooks.Count(l => l.Value != GimmickLook.Plain && _propSprites.ContainsKey(l.Key));
+
+        GimmickLook LookOf(PropState prop, List<EntityView> bosses)
+        {
+            if (prop.Kind != PropKind.Lamp && prop.Kind != PropKind.Bell) return GimmickLook.Plain;
+            if (_propLooks.TryGetValue(prop.Id, out var look)) return look;
+            string near = null;
+            float nearest = 30;
+            foreach (var boss in bosses)
+            {
+                float away = Vec2.Distance(boss.Position, prop.Position);
+                if (away < nearest) (near, nearest) = (boss.Boss.Id, away);
+            }
+            if (near == null) return GimmickLook.Plain;
+            return _propLooks[prop.Id] = GroundArt.LookOf(near);
+        }
+
+        void DrawProps(List<EntityView> bosses)
         {
             _propsSeen.Clear();
             foreach (var prop in _client.Props())
@@ -275,7 +301,7 @@ namespace Game.Client
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit ? 1 : 0;
-                sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit);
+                sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
                 // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone
                 // the lit crystal's glow hid its own circle).
                 sprite.color = lit > 0 && prop.Kind == PropKind.Crystal ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
@@ -284,6 +310,7 @@ namespace Game.Client
             {
                 Object.Destroy(_propSprites[id].gameObject);
                 _propSprites.Remove(id);
+                _propLooks.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
                 if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent)
                 {

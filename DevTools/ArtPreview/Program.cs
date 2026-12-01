@@ -122,6 +122,12 @@ namespace Game.Client
                 return R4bPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r4b"),
                     TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Chapel, 0, 0)), TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Altar, 0, 0))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "gimmick")
+            {
+                // --only gimmick: the gimmicks' things, the fog wall and the bait (out/gimmick/, GimmickPreview, BE7).
+                return GimmickPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "gimmick"),
+                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "r1b")
             {
                 // --only r1b: the sheathed counter, the helm off and the two marks on one sheet (out/r1b/, R1bPreview).

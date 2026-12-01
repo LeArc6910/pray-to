@@ -46,6 +46,7 @@ namespace Game.Client
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
+    //   goto arena <id> edge      just inside the lower rim of that boss's arena (BE7: where its fog wall stands)
     //   goto gimmick <n>          onto (or beside) the nth thing of the nearest boss's gimmick step, by its order if it has one
     //   goto room <role> [biome|any] [n]   into the nth room of the role (the generator's version 2), nearest the spawn first
     //   goto road <n> [percent]   onto the nth road of a world of rooms (GeneratedWorld.Roads), that far along it (50)
@@ -1337,6 +1338,12 @@ namespace Game.Client
                     var keeper = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
                     to = Nearest(map, TileMap.Cell(keeper.Home.X), TileMap.Cell(keeper.Home.Y) - 2, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
+                    // goto arena <id> edge: just inside its lower rim, where the fog wall of a fight stands (BE7).
+                    if (words.Length > 3 && words[3] == "edge")
+                    {
+                        var rim = keeper.Arena.Beyond(new Vec2(0, -1), -1.5f);
+                        to = Nearest(map, TileMap.Cell(rim.X), TileMap.Cell(rim.Y), (x, y) => Walkable(map, x, y) && keeper.Arena.Holds(new Vec2(x + 0.5f, y + 0.5f), 0)) ?? to;
+                    }
                     break;
                 // goto gimmick <n>: onto the nth thing of the nearest sleeping boss's gimmick step (BE2): the one nth in its
                 // order for an ordered step, else the nth standing; beside it for a lamp, a bell or a wedge, on a plate.
@@ -3274,6 +3281,8 @@ namespace Game.Client
                 json.Field("cracksShown", root.GroundShown(HazardShape.Crack));
                 json.Field("floor", fighting == null ? 0 : World.FloorRadius(fighting));
                 json.Field("edgeShown", root.EdgeShown);
+                json.Field("fogWallShown", root.FogWallShown);
+                json.Field("gimmickLooksShown", root.GimmickLooksShown);
                 json.Field("vents", world.Props.Count(p => p.Kind == PropKind.Vent));
                 json.Field("propsShown", root.PropsShown);
                 json.Field("raging", fighting?.Raging ?? false);

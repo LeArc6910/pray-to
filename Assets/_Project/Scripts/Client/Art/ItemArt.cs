@@ -861,6 +861,24 @@ namespace Game.Client
             "..mmmd....",
         };
 
+        // The miners' bait for the antlion (BE7): a sack tied shut with twine, the meat showing through a tear, a
+        // copper bell on its side to shake the sand.
+        static readonly string[] BaitBundle =
+        {
+            "....hh......",
+            "...hssh.....",
+            "....HH......",
+            "..LLMMMM....",
+            ".LMMMMMMm...",
+            ".LMrrMMMmm..",
+            ".MMrrrMMmmy.",
+            ".MMMrMMmmyY.",
+            "..mMMMmmdY..",
+            "...mmmdd....",
+        };
+
+        public static PixelImage MinerBait => Ramped(BaitBundle, Ramp.Of("#B89060"));
+
         // A cluster of three upright crystals (ice crystal, 2026-11-11: it shared the stone's picture).
         static readonly string[] Shard =
         {
@@ -1398,7 +1416,7 @@ namespace Game.Client
                 case "wisp_egg": return Ramped(Goo, Ramp.Of("#9AE8F0"));
                 case "crab_egg": return Ramped(Goo, Ramp.Of("#4AA0B4"));
                 case "bait": return Ramped(Goo, Ramp.Of("#C87850"));
-                case "miner_bait": return Ramped(Goo, Ramp.Of("#B89060"));
+                case "miner_bait": return MinerBait;
                 case "mayonnaise": return Ramped(Pickles, Ramp.Of("#F6F0D0"));
                 case "cave_crab": return Ramped(Crab, Ramp.Of("#E06040"));
                 case "cave_shrimp": return RampedOwn(Fish16, Ramp.Of("#F08870"));
