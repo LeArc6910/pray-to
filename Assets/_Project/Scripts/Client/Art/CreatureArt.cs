@@ -730,7 +730,8 @@ namespace Game.Client
         };
 
         // The summoner's three branches (World.BranchOf) each look their own: spirits a round wisp in the skill's
-        // colour, beasts a brown wolf low on four legs, phantoms a horned purple ghost, the phantom king crowned.
+        // colour, beasts a brown wolf low on four legs, phantoms a horned purple ghost, the phantom king a
+        // larger one in a crown and mantle (PhantomKing).
         static readonly string[][] Beast =
         {
             new[]
@@ -785,15 +786,66 @@ namespace Game.Client
             },
         };
 
-        static readonly string[] Crown = { "..g.gg.g..", "..gggggg.." };
-        static readonly Rgba CrownGold = Rgba.Hex("#F2C94C");
+        // The phantom king: near twice a phantom, crowned in gold with a red stone, long horns swept out, eyes lit
+        // gold, a dark mantle clasped at the shoulders. Its tail and the mantle's hem sway between the frames.
+        static readonly string[][] PhantomKing =
+        {
+            new[]
+            {
+                ".....g..gg..g.....",
+                "L....gg.gg.gg....L",
+                "LL...ggrggrgg...LL",
+                ".LL.LLGGGGGGLL.LL.",
+                ".mLLLwwMMMMMMMLLm.",
+                "..mLwwMMMMMMMMMm..",
+                "..LMMMMMMMMMMMMm..",
+                "..MMMeeMMMMeeMMm..",
+                "..MMMegMMMMegMMm..",
+                "..MMMMMMMMMMMMMm..",
+                "..mMMMMdMdMdMMmm..",
+                ".cCmMMMMMMMMMmmCc.",
+                "ccCCgmMMMMMMmgCCcc",
+                "cCCCCmMMMMMMmCCCCc",
+                "cCCCCCmMMMMmmCCCCc",
+                ".cCCC.mMMMMm.CCCc.",
+                "..cC...mMMm...Cc..",
+                ".......mMMm.......",
+                "........mm........",
+            },
+            new[]
+            {
+                ".....g..gg..g.....",
+                "L....gg.gg.gg....L",
+                "LL...ggrggrgg...LL",
+                ".LL.LLGGGGGGLL.LL.",
+                ".mLLLwwMMMMMMMLLm.",
+                "..mLwwMMMMMMMMMm..",
+                "..LMMMMMMMMMMMMm..",
+                "..MMMeeMMMMeeMMm..",
+                "..MMMegMMMMegMMm..",
+                "..MMMMMMMMMMMMMm..",
+                "..mMMMMdMdMdMMmm..",
+                ".cCmMMMMMMMMMmmCc.",
+                "ccCCgmMMMMMMmgCCcc",
+                "cCCCCmMMMMMMmCCCCc",
+                ".cCCCCmMMMMmmCCCc.",
+                ".cCC..mMMMMm..CCc.",
+                ".cC...mMMm.....Cc.",
+                ".....mMMm.........",
+                ".....mm...........",
+            },
+        };
+
+        static readonly Rgba CrownGold = Rgba.Hex("#F2C94C"), CrownShade = Rgba.Hex("#B8862E"), CrownStone = Rgba.Hex("#E0483A");
+        static readonly Rgba Mantle = Rgba.Hex("#4A2C82"), MantleDark = Rgba.Hex("#2E1A58");
         static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0");
 
         // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
         public static Rgba MinionColor(string skill, Rgba color) =>
             skill == "beast_call" ? BeastBrown : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
 
-        // A summon in its branch's look. It faces right; the view flips it to face left.
+        // A summon in its branch's look. It faces right; the view flips it to face left. The picture's size is the
+        // size it has on screen (WorldView.Animate), so the king stands as large as it is drawn.
         public static PixelImage Minion(string skill, Rgba color, int frame)
         {
             var ramp = Ramp.Of(color);
@@ -803,10 +855,11 @@ namespace Game.Client
             else if (skill == "phantom_king")
             {
                 colors['g'] = CrownGold;
-                var body = Phantom[frame % Phantom.Length];
-                rows = new string[Crown.Length + body.Length];
-                Crown.CopyTo(rows, 0);
-                body.CopyTo(rows, Crown.Length);
+                colors['G'] = CrownShade;
+                colors['r'] = CrownStone;
+                colors['c'] = Mantle;
+                colors['C'] = MantleDark;
+                rows = PhantomKing[frame % PhantomKing.Length];
             }
             else if (skill == "phantom_call") rows = Phantom[frame % Phantom.Length];
             else rows = Spirit[frame % Spirit.Length];

@@ -21,6 +21,8 @@ namespace Game.Client
         static readonly Rgba Leaf = Rgba.Hex("#8CD94D");
         static readonly Rgba Rock = Rgba.Hex("#6E5248");
         static readonly Rgba Heal = Rgba.Hex("#74F07E");
+        // The summoner's branches (CreatureArt.MinionColor): the beasts' brown, the phantoms' violet; and the heat of 야성.
+        static readonly Ramp BeastRamp = Ramp.Of("#C08A58"), PhantomRamp = Ramp.Of("#A67CEB"), WildRamp = Ramp.Of("#F0703C");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -548,44 +550,108 @@ namespace Game.Client
                 c.Wisp(8, 9, big: true);
                 c.Crown(8, 2);
             },
-            ["beast_call"] = c =>
-            {
-                c.Wisp(8, 9, big: true);
-                c.Line(3, 3, 5, 6, c.Ramp.Light);
-                c.Line(13, 3, 11, 6, c.Ramp.Light);
-            },
+            // A wolf's head side on, jaws open in a howl, in the beasts' brown, the phantoms' violet; and the heat of 야성.
+            ["beast_call"] = c => c.Rows(2, 2, BeastRamp,
+                "......L..L..",
+                ".....LMLLM..",
+                "....LMMMMM..",
+                "...LMMkMMMLL",
+                "..LMMMMMMMMk",
+                "..MMMMMSwSw.",
+                ".LMMMMS.....",
+                ".MMMMMSwSw..",
+                ".MMMMMMMMS..",
+                "..SMMMSSS...",
+                "...SSS......"),
+            // The horned phantom, in the phantoms' violet, with the tear it comes through over it.
             ["phantom_call"] = c =>
             {
-                c.Wisp(8, 8, big: true);
-                c.Ring(8, 8, 6, c.Ramp.Light);
+                c.Rows(3, 4, PhantomRamp,
+                    "L........L",
+                    ".L.LLLL.L.",
+                    "..LMMMMML.",
+                    ".LMkMMkMS.",
+                    ".MMkMMkMS.",
+                    ".MMMMMMMS.",
+                    "..SMMMMS..",
+                    "...SMMS..",
+                    "....SS....");
+                c.Line(6, 2, 9, 2, White);
+                c.Dot(5, 2, c.Ramp.Light);
+                c.Dot(10, 2, c.Ramp.Light);
             },
-            ["swap"] = c =>
-            {
-                c.Arrow(2, 5, 13, 5);
-                c.Arrow(14, 11, 3, 11);
-            },
+            // Two changing places: a spirit and the caster, an arrow over and an arrow under.
+            ["swap"] = c => c.Rows(1, 1, c.Ramp,
+                "..............",
+                "....LLLLL.L...",
+                "...L.....LL...",
+                "........LLL...",
+                ".MM...........",
+                "MMMM.......ww.",
+                "MkMk.......ww.",
+                "MMMM......wwww",
+                ".M.M.......ww.",
+                "..........w..w",
+                "...LLL........",
+                "...LL.....L...",
+                "...L.LLLLL....",
+                ".............."),
+            // Three claws raked across, hot.
             ["wild"] = c =>
             {
-                c.Wisp(6, 9);
-                c.UpArrow(12, 3, small: true);
-                c.Burst(12, 11, 3);
+                for (int i = 0; i < 3; i++)
+                {
+                    c.Line(6 + i * 4, 2, 2 + i * 4, 12, WildRamp.Main);
+                    c.Line(5 + i * 4, 2, 2 + i * 4, 10, WildRamp.Light);
+                    c.Dot(2 + i * 4, 13, WildRamp.Shade);
+                }
+                c.Dot(13, 3, White);
+                c.Dot(3, 3, White);
             },
-            ["command"] = c =>
-            {
-                c.Wisp(4, 11, small: true);
-                c.Wisp(8, 13, small: true);
-                c.Arrow(3, 13, 13, 3, thick: true);
-            },
-            ["phantom_king"] = c =>
-            {
-                c.Wisp(8, 10, big: true);
-                c.Crown(8, 1);
-                c.Ring(8, 10, 7, c.Ramp.Light);
-            },
+            // A lord's banner and the mark it points the summons at.
+            ["command"] = c => c.Rows(1, 1, c.Ramp,
+                "..............",
+                ".sy...........",
+                ".syyy.........",
+                ".syyyyy.......",
+                ".syyy....LLL..",
+                ".sy.....L...L.",
+                ".s.....L..r..L",
+                ".s.....L.rrr.L",
+                ".s.....L..r..L",
+                ".s......L...L.",
+                ".s...M...LLL..",
+                ".s..MMM.......",
+                ".s...M........",
+                ".............."),
+            // The phantom king: the crown, the horns, gold eyes, the mantle.
+            ["phantom_king"] = c => c.Rows(1, 2, PhantomRamp,
+                "...y..yy..y...",
+                "L..yyryyryy..L",
+                ".L.yyyyyyyy.L.",
+                "..LLMMMMMMLL..",
+                "..LMMMMMMMMS..",
+                "..MMkyMMkyMS..",
+                "..MMMMMMMMMS..",
+                ".DDSMMMMMMSDD.",
+                "DDDDSMMMMSDDDD",
+                ".DD..SMMS..DD.",
+                "......SS......"),
+            // A host of spirits pouring out in ranks across a quarter of the icon.
             ["spirit_legion"] = c =>
             {
-                for (int y = 3; y <= 13; y += 5)
-                    for (int x = 3; x <= 13; x += 5) c.Wisp(x, y, small: true);
+                for (int rank = 0; rank < 3; rank++)
+                {
+                    int r = 5 + rank * 4, count = 2 + rank;
+                    c.Arc(1, 14, r - 2, 270, 360, c.Ramp.Shade);
+                    for (int i = 0; i < count; i++)
+                    {
+                        double angle = (i + 0.5) / count * Math.PI / 2;
+                        int x = 1 + (int)Math.Round(Math.Cos(angle) * r), y = 14 - (int)Math.Round(Math.Sin(angle) * r);
+                        c.Disc(x, y, 1, rank == 2 ? c.Ramp.Light : c.Ramp.Main);
+                        c.Dot(x, y, Outline);
+                    }
+                }
             },
             // Storm caller
             ["chain_lightning"] = c =>
@@ -721,7 +787,7 @@ namespace Game.Client
                 Ramp = ramp;
             }
 
-            public Ramp Ramp { get; }
+            public Ramp Ramp { get; private set; }
 
             public void Dot(int x, int y, Rgba color)
             {
@@ -1082,6 +1148,15 @@ namespace Game.Client
             }
 
             // Rows of characters: L M S D the skill's shades, s and t steel, w white, k dark, y gold, r red.
+            // A picture in another colour's shades than the skill's (a summon's branch): L, M, S, D of that ramp.
+            public void Rows(int left, int top, Ramp ramp, params string[] rows)
+            {
+                var own = Ramp;
+                Ramp = ramp;
+                Pattern(left, top, rows);
+                Ramp = own;
+            }
+
             void Pattern(int left, int top, string[] rows)
             {
                 for (int y = 0; y < rows.Length; y++)

@@ -218,7 +218,7 @@ namespace Game.Client
                     // As the game does: a nova's effect is centred on the body, a little above the feet.
                     if (skill.Kind == SkillKind.Nova) scene.Context.Lift = 4;
                     // The summoner's spirits stand where the game puts them (World.WaitOffset), for the pact's lines.
-                    if (skill.Id == "spirit_pact") scene.Context.Points = new[] { -10f, 10f, 30f, -18f };
+                    if (skill.Id == "spirit_pact" || skill.Id == "wild") scene.Context.Points = new[] { -10f, 10f, 30f, -18f };
                     break;
             }
             var none = new List<FxStamp>();
