@@ -22,8 +22,11 @@
 | 세션 | id | 상태 |
 |---|---|---|
 | 현황판 | `session_01SfAJxkTT17bLLY1pCLi6gA` | 작업 중(Artifact 현황판, `Docs/Dashboard.md`) |
+| 시나리오 이어받기(6·7장·엔딩 문서) | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 작업 중(문서만, 번호안은 Scenario.md) |
+| 엔드게임 보스 6종 구현 | `session_01SfAJxhVtX2x9Q4KyUagESH` | 작업 중(LC1 레벨 상한 60부터, 묶음마다 보고) |
+| 균열 디펜스 구현 | `session_01SfAJxjwEps7bPEzEDNYjJR` | 작업 중(D1부터, LC1 뒤 레벨 파일 확인) |
 | 성장 시스템 | `session_01SfAJxijwtCTcMTTBHgve69` | 열어 둠(사람이 직접 이야기 중, 컨텍스트 15만6천). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
-| 보스 패턴·필살기 | `session_01SfAJxhHwBhTDyBmJzSZ4ga` | 푸시 확인 뒤 보관 예정. 이어 할 일: 필살기별 개선 18건(`Docs/FinisherReview.md`), R4 |
+| 보스 패턴·필살기 | `session_01SfAJxhHwBhTDyBmJzSZ4ga` | 보관(R1~R4·필살기 F1~F3 끝). 남은 것은 사람 결정 둘뿐: 왕관의 별자리 빈도(감옥 조건 풀기 / 수정 여왕 3페이즈 앞당기기), 필살기 점검표 재검토(`Docs/FinisherReview*.md`) |
 | 마을 배치 | `session_01SfAJxkCxNW1dHrBFPhZpue` | 열어 둠(소품 진행 여부 답 기다림). 답이 오면 새 세션이 이어받고 이 세션을 닫는다 |
 | 보관됨 | 보스 아레나(`...kc1xGbx211rkpyWdL`, 안내서 `Docs/BossArenaGuide.md`), 엔드게임 보스 기획, 균열 디펜스 기획, 시나리오, 이펙트 점검 | 이펙트 점검의 로컬 PlayMode 실패 일곱은 `LOCAL_TASKS.md` 200단계 |
 
@@ -36,6 +39,7 @@
 - 붉은 별의 용(`Docs/RedDragon.md` 11절): 이름, 이어 하기, 초신성 끊기, 혼자 싸움(모두 추천안이 있음)
 - 레벨 상한 60(`Docs/LevelCap60.md` 7절)의 고를 것 둘(광석이 나는 곳 등, 추천 "별이 떨어진 곳")
 - 성장(`Docs/ProgressionReview.md` 7절): 방향(1번)·셋째 클래스(2번, 클래스 개편으로 필요 없어짐)·계단 은혜(5번)
+- 왕관의 별자리 빈도 방안 선택, 필살기 점검표 재검토(`Docs/FinisherReview.md` 4번)
 - 마을 소품 진행 여부(마을 배치 세션)
 - 아라네 세 단 굴은 사람이 싸워 보고 정한다(`Docs/BossArenaGuide.md`)
 
