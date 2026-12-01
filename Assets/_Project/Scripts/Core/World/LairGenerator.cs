@@ -20,10 +20,10 @@ namespace Game.Core
         // How the ground changes with the boss's phase (A5): the moat's floor goes under the lava, the outer ring at the
         // second phase and the island's edge at the third (the way in stays stone); the void lord's ring of rock and its
         // walls go at the third, the shrine laid open.
-        static List<(int Phase, int X, int Y, TileType Type)> Shifts(TileMap map, ArenaForm form, int cx, int cy,
+        static List<(int Phase, int X, int Y, TileType Type, TileType From)> Shifts(TileMap map, ArenaForm form, int cx, int cy,
             Dictionary<(int X, int Y), TileType> ground, Dictionary<(int X, int Y), TileType> solid)
         {
-            var shifts = new List<(int Phase, int X, int Y, TileType Type)>();
+            var shifts = new List<(int Phase, int X, int Y, TileType Type, TileType From)>();
             if (form == ArenaForm.Moat)
             {
                 foreach (var (x, y) in ground.Keys.OrderBy(k => k.Y).ThenBy(k => k.X))
@@ -32,14 +32,14 @@ namespace Game.Core
                     int dx = x - cx, dy = y - cy;
                     float d = MathF.Sqrt(dx * dx + dy * dy);
                     if (Math.Abs(dx) <= 1 && dy < 0) continue;
-                    if (d > 15.5f) shifts.Add((2, x, y, TileType.Lava));
-                    else if (d > 8.5f) shifts.Add((3, x, y, TileType.Lava));
+                    if (d > 15.5f) shifts.Add((2, x, y, TileType.Lava, map[x, y]));
+                    else if (d > 8.5f) shifts.Add((3, x, y, TileType.Lava, map[x, y]));
                 }
             }
             else if (form == ArenaForm.Ring)
             {
                 foreach (var pair in solid.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
-                    if (pair.Value == TileType.VoidWall) shifts.Add((3, pair.Key.X, pair.Key.Y, TileType.RuneFloor));
+                    if (pair.Value == TileType.VoidWall) shifts.Add((3, pair.Key.X, pair.Key.Y, TileType.RuneFloor, pair.Value));
             }
             return shifts;
         }

@@ -261,7 +261,6 @@ namespace Game.Core
             }
             else if (target is Boss boss)
             {
-                if (boss.State == BossState.Dormant) Wake(boss);
                 HitBoss(player, boss, damage, true, stats.AttackTags, ArtCause);
                 AddElements(player, null, boss, true, more);
             }
@@ -345,7 +344,6 @@ namespace Game.Core
                 if (boss.IsDead || !inside(boss.Position, boss.Definition.Radius)) continue;
                 if (line && !ClearLine(from, boss.Position, ThinLine)) continue;
                 if (skip != null && !skip.Add(boss.Id)) continue;
-                if (boss.State == BossState.Dormant) Wake(boss);
                 if (boss.Invulnerable) continue;
                 HitBoss(player, boss, RollDamage(stats, out bool critical) * more, critical, stats.AttackTags, ArtCause);
                 AddElements(player, null, boss, critical, more);

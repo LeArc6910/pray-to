@@ -78,7 +78,6 @@ namespace Game.Core
 
         // How far outside the arena players still count as fighting it.
         const float ArenaMargin = 6;
-        const float ResetSeconds = 5;
         // An attack starts after this long even if the boss could not get into range.
         const float ApproachSeconds = 3;
         const float ProjectileSeconds = 4;
@@ -105,26 +104,31 @@ namespace Game.Core
 
         public Boss FindBoss(int id) => _bosses.FirstOrDefault(b => b.Id == id);
 
-        // Players near enough to the arena to be in the fight.
+        // Its fighters still in the fight: alive, at its arena, and there when it woke (Docs/BossEncounters.md 2절).
         List<Player> Fighters(Boss boss) =>
-            _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin)).ToList();
+            _players.Where(p => !p.IsDead && boss.CountedFor.Contains(p.Id) && boss.Arena.Holds(p.Position, ArenaMargin)).ToList();
 
-        // How far beyond the arena's edge a player still counts toward the boss's health when it wakes.
+        // Everyone who shares a win: the fighters still standing at it and those who fell in it (8절 ③).
+        List<Player> Sharers(Boss boss) =>
+            _players.Where(p => boss.Fallen.Contains(p.Id) || (!p.IsDead && boss.CountedFor.Contains(p.Id) && boss.Arena.Holds(p.Position, ArenaMargin))).ToList();
+
+        // How far beyond the arena's edge the waking looks for players about to come in (a waking that is not about
+        // them standing in it, World.SeenBefore).
         public const float NearArena = 8;
 
         void Wake(Boss boss)
         {
             var definition = boss.Definition;
-            // Tougher for each player at hand (in the arena or about to come in), not for everyone in the world: a
-            // friend at the base does not make the boss harder (2026-11-11, the research report's candidate 14).
-            var counted = _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin + NearArena)).ToList();
+            // Its fighters are the players at its arena as it wakes, and only they (Docs/BossEncounters.md 2절): its
+            // health is counted for them and stays so; a friend who comes later meets its fog wall.
+            var counted = _players.Where(p => !p.IsDead && boss.Arena.Holds(p.Position, ArenaMargin)).ToList();
             int players = Math.Max(1, counted.Count);
             boss.CountedFor.Clear();
+            boss.Fallen.Clear();
             foreach (var p in counted) boss.CountedFor.Add(p.Id);
             boss.MaxHealth = definition.Health * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;
-            boss.EmptyTicks = 0;
             boss.TaughtTick = -1;
             boss.PillarTaughtTick = -1;
             boss.EdgeTick = -1;
@@ -175,14 +179,15 @@ namespace Game.Core
                 return;
             }
 
+            KeepFighters(boss);
             var fighters = Fighters(boss);
+            // All its fighters fallen or gone: back to the start at once (2절 전멸 리셋).
             if (fighters.Count == 0)
             {
-                if (++boss.EmptyTicks >= Ticks(ResetSeconds)) ResetBoss(boss);
+                ResetBoss(boss);
                 return;
             }
-            boss.EmptyTicks = 0;
-            CountNewcomers(boss, fighters);
+            ShutOut(boss);
             KeepFunnel(boss);
             ShiftLair(boss);
             RunRage(boss);
@@ -1240,7 +1245,7 @@ namespace Game.Core
             {
                 ClearAttacksFrom(boss);
                 // Everyone in the fight has it in their bestiary.
-                foreach (var fighter in Fighters(boss)) Record(fighter, RecordKind.Boss, boss.Definition.Id);
+                foreach (var fighter in Sharers(boss)) Record(fighter, RecordKind.Boss, boss.Definition.Id);
                 DropFrom(boss);
                 // Where it fell, for the host to send the fall to whoever could see it: the boss itself leaves the
                 // snapshots at once (WorldHost).
@@ -1289,7 +1294,6 @@ namespace Game.Core
             boss.Position = boss.Home;
             boss.Attack = null;
             boss.State = BossState.Dormant;
-            boss.EmptyTicks = 0;
             boss.OpensPhase = false;
             boss.FinisherCast.Clear();
             boss.FinisherOn = null;
@@ -1304,6 +1308,7 @@ namespace Game.Core
             boss.EdgeTick = -1;
             boss.RoamStep = 0;
             boss.CountedFor.Clear();
+            boss.Fallen.Clear();
             CalmDown(boss);
             boss.Countered = false;
             boss.Cues = false;
@@ -1314,6 +1319,7 @@ namespace Game.Core
             boss.HeraldTicks = 0;
             boss.SeepTicks = 0;
             SetTriggers(boss);
+            SettleLair(boss);
         }
 
         void RemoveDefeatedBosses()
@@ -1321,6 +1327,7 @@ namespace Game.Core
             foreach (var boss in _bosses.Where(b => b.IsDead).ToList())
             {
                 ClearAttacksFrom(boss);
+                SettleLair(boss);
                 _bosses.Remove(boss);
                 // One felled in its lair (A4) is met again by going in again, not in the pocket's rock.
                 if (!Map.InPocket(boss.Home)) _bossRespawns.Add((boss.Definition, boss.Arena, Ticks(_config.BossRespawnSeconds)));

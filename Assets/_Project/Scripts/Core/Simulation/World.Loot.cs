@@ -180,7 +180,7 @@ namespace Game.Core
         {
             var definition = boss.Definition;
             ProgressLevel = Math.Max(ProgressLevel, definition.DropLevel);
-            var everyone = Fighters(boss);
+            var everyone = Sharers(boss);
             ExperienceFrom(boss, everyone);
             if (_lootGenerator == null) return;
 

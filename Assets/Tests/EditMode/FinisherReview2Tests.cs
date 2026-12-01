@@ -184,6 +184,10 @@ namespace Game.Core.Tests
             Assert.IsTrue(rises.All(r => r.Damage == (int)MathF.Round(100 * World.CageBurstShare)), "a burst round each");
             // Standing where one rises: struck as it lands.
             Walk(world, player, rises[0].Position + new Vec2(1, 0));
+            // A friend in the fight across the floor: should the player fall, the fight goes on (Docs/BossEncounters.md 2절).
+            var friend = world.AddPlayer("b", null);
+            friend.Position = Home - (rises[0].Position - Home);
+            world.JoinFight(boss, friend);
             world.Step();
             float health = player.Health;
             Run(world, 1.7f);

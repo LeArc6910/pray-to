@@ -5,8 +5,8 @@ namespace Game.Core
 {
     // ---- A boss's lair (A4, LairGenerator, Docs/BossArenas.md 6절): its door in the field arena is a dungeon's gate
     // (DungeonGate.Lair). Going in lays the lair in a free slot of the pocket and puts its boss there, asleep, in its
-    // form; it wakes by its own rule (World.BossWake). Anyone may come in by the door while the fight goes on and gets
-    // up at the lair's way in (a late friend adds to its health, World.CountNewcomers). Left empty, the lair goes back
+    // form; it wakes by its own rule (World.BossWake). While it is up its door is shut (World.LairSealed), and one who
+    // falls there gets up at their own place (Docs/BossEncounters.md 2절). Left empty, the lair goes back
     // to rock with its boss (CloseDungeon); a boss felled there does not come back to the field. ----
     public sealed partial class World
     {
@@ -39,13 +39,24 @@ namespace Game.Core
             return _bosses.FirstOrDefault(b => b.Definition.Id == bossId && Map.InPocket(b.Home));
         }
 
-        // Each tick of a fight in a lair: its ground changes as the boss's phase does (A5, DungeonLayout.Shifts). What
-        // changed stays until the lair is gone (a boss set back to sleep fights on the narrowed ground).
+        // Each tick of a fight in a lair: its ground changes as the boss's phase does (A5, DungeonLayout.Shifts). A reset
+        // or its fall lays the ground back (World.SettleLair).
         void ShiftLair(Boss boss)
         {
             if (boss.Phase < 2 || !Map.InPocket(boss.Home) || DungeonAt(boss.Home) is not DungeonInstance lair || lair.Gate.Lair == null) return;
             Progress(lair, DungeonFlags.LairPhase2);
             if (boss.Phase >= 3) Progress(lair, DungeonFlags.LairPhase3);
+        }
+
+        // The fight over, won or set back: the lair's ground as it was laid, for the next to meet it the same
+        // (Docs/BossEncounters.md 2절 r-terrain).
+        void SettleLair(Boss boss)
+        {
+            if (LairOf(boss) is not DungeonInstance lair || lair.Gate.Lair == null) return;
+            if (!lair.Has(DungeonFlags.LairPhase2) && !lair.Has(DungeonFlags.LairPhase3)) return;
+            lair.Flags &= ~(DungeonFlags.LairPhase2 | DungeonFlags.LairPhase3);
+            lair.ApplyTiles(Map);
+            DungeonVersion++;
         }
 
         // The lair a boss stands in, or null for one in the field.

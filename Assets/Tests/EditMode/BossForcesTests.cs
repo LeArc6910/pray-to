@@ -101,9 +101,15 @@ namespace Game.Core.Tests
             var world = new World(Maps.Room(40), Spawn, Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
             var boss = world.PlaceBoss(antlion, Home, 10);
             var player = world.AddPlayer("a", null);
-            Walk(world, player, Home + new Vec2(0, -7));
+            // Near enough its lair to spring it: asleep it takes no blow (Docs/BossEncounters.md 2절).
+            var friend = world.AddPlayer("b", null);
+            friend.Position = Home + new Vec2(0, 7);
+            Walk(world, player, Home + new Vec2(0, -3));
             world.Step();
-            Run(world, 3);
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            // Two in the fight: should one fall, it goes on.
+            Walk(world, player, Home + new Vec2(0, -7));
+            Run(world, 1);
             Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Pit));
             world.Hurt(boss, (int)(boss.MaxHealth * 0.36f));
             Run(world, 0.5f);
@@ -194,6 +200,7 @@ namespace Game.Core.Tests
             var definition = Dummy("", "", Row("thread", "tether", "nearest", "0.5", "300", count: "1", spread: "8"), Idle);
             var (world, boss, player) = Awake(definition, Home + new Vec2(0, -3));
             var other = world.AddPlayer("b", null);
+            world.JoinFight(boss, other);
             Walk(world, other, Home + new Vec2(4, -3));
             Assert.IsTrue(world.ForceAttack(boss, "thread"));
             Run(world, 0.6f);

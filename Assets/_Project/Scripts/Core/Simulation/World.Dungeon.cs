@@ -124,9 +124,9 @@ namespace Game.Core
             if (Has(DungeonFlags.CrackOpen)) Open(Layout.Crack);
             foreach (var thing in Layout.Things)
                 if (thing.Kind == DungeonThingKind.Chest && ThingUsed(thing.Index)) map[thing.X, thing.Y] = TileType.OpenChest;
-            // A lair's ground as its boss's phase has changed it (A5).
-            foreach (var (phase, x, y, type) in Layout.Shifts)
-                if (Has(phase >= 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2)) map[x, y] = type;
+            // A lair's ground as its boss's phase has changed it (A5), or as it was laid once the fight is set back.
+            foreach (var (phase, x, y, type, from) in Layout.Shifts)
+                map[x, y] = Has(phase >= 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2) ? type : from;
         }
     }
 
@@ -178,6 +178,9 @@ namespace Game.Core
         public const int DungeonCleared = 16;
         // B1c: a camp's trapdoor opened (its band fell).
         public const int DungeonCellarOpened = 17;
+        // A lair's door is shut while its boss is up (Docs/BossEncounters.md 2절): nobody comes in, its fighters
+        // who left included.
+        public const int DungeonSealed = 18;
 
         // A room's pack comes when a living player is this near its box (so it stands there before they see in).
         public const float DungeonWakeReach = 12;
@@ -393,6 +396,11 @@ namespace Game.Core
             if (player == null || player.IsDead || player.Riding || player.DungeonCharging || gateIndex < 0 || gateIndex >= _gates.Count) return false;
             var gate = _gates[gateIndex];
             if (InPocket(player.Position) || Vec2.Distance(player.Position, gate.Center) > GateReach || _dungeons.Length == 0 || !GateOpen(Map, gate)) return false;
+            if (LairSealed(gate))
+            {
+                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonSealed, position: gate.Center));
+                return false;
+            }
             if (OpenDungeon(gate) == null)
             {
                 _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonFull, position: gate.Center));
@@ -499,6 +507,12 @@ namespace Game.Core
 
         void ArriveInDungeon(Player player, DungeonGate gate)
         {
+            // Its boss woke while they were on the way in.
+            if (LairSealed(gate))
+            {
+                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonSealed, position: gate.Center));
+                return;
+            }
             // Made at the start; made again should it have gone back to rock meanwhile.
             var dungeon = OpenDungeon(gate);
             if (dungeon == null)
@@ -534,9 +548,14 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonBroken, position: player.Position));
         }
 
-        // Where one who fell in a dungeon gets up: at its entrance (null out of one).
+        // Where one who fell in a dungeon gets up: at its entrance (null out of one). One who fell in a lair gets up at
+        // their own place (bed or village, Docs/BossEncounters.md 2절): its door is shut while the boss is up.
         Vec2? DungeonRising(Player player) =>
-            DungeonAt(player.Position) is DungeonInstance dungeon ? Collision.Resolve(Map, dungeon.Layout.Entrance, PlayerRadius) : (Vec2?)null;
+            DungeonAt(player.Position) is DungeonInstance dungeon && dungeon.Gate.Lair == null ? Collision.Resolve(Map, dungeon.Layout.Entrance, PlayerRadius) : (Vec2?)null;
+
+        // A lair whose boss is awake: its door lets nobody in.
+        public bool LairSealed(DungeonGate gate) =>
+            gate?.Lair != null && DungeonOf(gate) is DungeonInstance lair && _bosses.Any(b => !b.IsDead && b.State != BossState.Dormant && LairOf(b) == lair);
 
         // A player fell: counted against the run of the dungeon they fell in.
         void NoteDungeonFall(Player player)

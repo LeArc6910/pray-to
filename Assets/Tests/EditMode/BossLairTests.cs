@@ -203,7 +203,15 @@ namespace Game.Core.Tests
             var (again, _) = LairGenerator.Lay(copy, lair.Slot, lair.Seed, Bosses.Staged.Find("lava_titan"));
             var shadow = new DungeonInstance(lair.Slot, gate, lair.Serial, lair.Seed, lair.Level, again, lair.Key) { Flags = lair.Flags };
             shadow.ApplyTiles(copy);
-            foreach (var (_, x, y, _) in shifts) Assert.AreEqual(map[x, y], copy[x, y]);
+            foreach (var (_, x, y, _, _) in shifts) Assert.AreEqual(map[x, y], copy[x, y]);
+
+            // Its one fighter gone: the fight is set back at once and the ground laid as it was (Docs/BossEncounters.md 2절).
+            player.Position = gate.Center;
+            Run(world, 0.1f);
+            Assert.AreEqual(BossState.Dormant, boss.State);
+            Assert.AreEqual(0, Lava(2));
+            Assert.AreEqual(0, Lava(3));
+            Assert.IsFalse(lair.Has(DungeonFlags.LairPhase2));
         }
 
         [Test]

@@ -91,6 +91,9 @@ namespace Game.Client
                     AddFlash(at, 2f, EliteKeyGold, FlashKind.Ring);
                     if (Vector3.Distance(at, _self.Position) < 24) ShowBanner("야영지의 뚜껑 문이 열렸다: 지하실로 내려갈 수 있다");
                     break;
+                case World.DungeonSealed:
+                    if (mine) ShowBanner("싸움 중 — 굴 문이 닫혀 들어갈 수 없다");
+                    break;
                 case World.DungeonFull:
                     if (mine) ShowBanner("던전 자리가 모두 찼다: 다른 던전이 빌 때까지 기다려야 한다");
                     break;

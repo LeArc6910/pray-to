@@ -736,9 +736,9 @@ namespace Game.Core
         // Source, a player, reached a new level of a life class (World.LifeAction, Docs/ClassW0.md W0d): Amount is the
         // class's sheet index × 16 + the level, at Position.
         LifeClassLevel,
-        // Source, a boss whose fight is under way, counted Target, a player who came in late, for its health (A3,
-        // World.CountNewcomers): their screen shows a short banner.
-        BossJoined,
+        // Source, a boss whose fight is under way, turned Target away at its fog wall (Docs/BossEncounters.md 2절): only
+        // those who stood at its arena when it woke fight it. Their screen shows a short banner.
+        BossShut,
     }
 
     public readonly struct SimEvent
@@ -828,9 +828,11 @@ namespace Game.Core
         // The ground it fights on (A1, Docs/BossArenas.md 4절): Home is its middle, ArenaRadius how far it reaches.
         public ArenaShape Arena { get; }
         public Vec2 Home => Arena.Middle;
-        // A3 (Docs/BossArenas.md 3절, World.BossWake): the players its health was counted for (a newcomer adds to it,
-        // until its third phase), and where along its round a roaming boss is.
+        // Its fighters (Docs/BossEncounters.md 2절): the players at its arena when it woke, its health counted for them
+        // and fixed for the fight. One who walks out stops being one; one who falls moves to Fallen and still shares
+        // the win. Nobody else gets through its fog wall. Also where along its round a roaming boss is.
         internal HashSet<int> CountedFor { get; } = new HashSet<int>();
+        internal HashSet<int> Fallen { get; } = new HashSet<int>();
         public int RoamStep { get; internal set; }
         // What its patterns measure by: the ground's reach, but no more than PatternReach, so a pattern laid in a wide
         // lair or hall is the size it was made for in the round room (A4: the bots fell to a mother whose webs grew
@@ -848,8 +850,9 @@ namespace Game.Core
         public int TargetId { get; internal set; }
         public BossAttack Attack { get; internal set; }
         public bool IsDead => Health <= 0;
-        // Out of reach while it roars, and while it is underground or in the air before a burrow or a leap comes down.
-        public bool Invulnerable => State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || Away;
+        // Out of reach asleep (only its waking starts the fight, Docs/BossEncounters.md 2절), while it roars, and while
+        // it is underground or in the air before a burrow or a leap comes down.
+        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || Away;
         public bool Away => State == BossState.Telegraph && Attack != null && (Attack.GoesAway || Attack.Shape == AttackShape.Clone);
 
         internal Vec2 ChargeDirection { get; set; }
@@ -866,8 +869,6 @@ namespace Game.Core
         // Where a burst or spiral all the way round will start (World.AimSteps to a turn), settled as its wind-up begins
         // so every screen can show the way the shots will go before they fly (World.BossAim).
         internal int AimStep { get; set; }
-        // Ticks with nobody left to fight; the boss resets after a while.
-        internal int EmptyTicks { get; set; }
         // Just past a roar: the next attack is one the new phase brought (World.Boss.cs, phases).
         internal bool OpensPhase { get; set; }
         // Where a burrow or a leap comes down.

@@ -277,6 +277,7 @@ namespace Game.Core
                 BreakDungeonCharge(player);
                 if (Revive(player)) return;
                 if (--player.RespawnTicks > 0) return;
+                FallFromFights(player);
                 // At the entrance of the dungeon they fell in, however often (World.Dungeon.cs); else by the last camp
                 // rested at, or at home (World.Pois.cs).
                 var inDungeon = DungeonRising(player);
@@ -411,7 +412,6 @@ namespace Game.Core
                 if (!Combat.InArc(player.Position, player.Facing, boss.Position, boss.Definition.Radius, reach, arc)) continue;
                 if (!ClearLine(player.Position, boss.Position, ThinLine)) continue;
                 hit = true;
-                if (boss.State == BossState.Dormant) Wake(boss);
                 if (boss.Invulnerable) continue;
                 HitBoss(player, boss, RollDamage(stats, out bool critical) * more, critical, stats.AttackTags);
                 AddElements(player, null, boss, critical, more);

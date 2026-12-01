@@ -2261,9 +2261,9 @@ namespace Game.Client
                 case SimEventType.Rage:
                     if (Find(e.Source) is { } raging) ShowRage(e, raging.Root.localPosition);
                     break;
-                // Come in late to a fight under way (A3): only the newcomer's screen says so.
-                case SimEventType.BossJoined:
-                    if (e.Target == _client.PlayerId) ShowBanner("싸움에 합류했다 · 보스가 그만큼 단단해졌다");
+                // Come late to a fight under way: its fog wall keeps them out (Docs/BossEncounters.md 2절).
+                case SimEventType.BossShut:
+                    if (e.Target == _client.PlayerId) ShowBanner("싸움 중 — 들어갈 수 없다");
                     break;
                 case SimEventType.PhaseChanged:
                     PhaseShown(e);

@@ -146,7 +146,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ABlowWakesItIntoItsEntranceAndDoesNotHurtIt()
+        public void ABlowDoesNotWakeItNorHurtIt()
         {
             var world = Room(out var boss, Entering());
             var alice = world.AddPlayer("a", null);
@@ -158,7 +158,8 @@ namespace Game.Core.Tests
             world.MovePlayer(alice.Id, alice.Position, new Vec2(0, 1), 1);
             world.SetAttacking(alice.Id, true);
             Run(world, 0.5f);
-            Assert.AreEqual(BossState.Enter, boss.State);
+            // Asleep it takes no blow; only walking in wakes it (Docs/BossEncounters.md 2절).
+            Assert.AreEqual(BossState.Dormant, boss.State);
             Assert.AreEqual(boss.MaxHealth, boss.Health);
         }
 

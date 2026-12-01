@@ -158,6 +158,7 @@ namespace Game.Core.Tests
             var definition = Dummy(100000, "", "", Row("mark", "mark", "nearest", "1.4", "100", radius: "2.5", count: "2"), Idle);
             var (world, boss, a) = Awake(definition, Home + new Vec2(0, -6));
             var b = world.AddPlayer("b", null);
+            world.JoinFight(boss, b);
             Walk(world, b, Home + new Vec2(4, -6));
             world.Step();
             Assert.IsTrue(world.ForceAttack(boss, "mark"));

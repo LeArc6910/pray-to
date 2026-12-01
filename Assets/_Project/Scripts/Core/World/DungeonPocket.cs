@@ -65,8 +65,9 @@ namespace Game.Core
         public IReadOnlyList<(int X, int Y)> KeyDoor { get; internal set; } = Array.Empty<(int, int)>();
         public IReadOnlyList<(int X, int Y)> BossDoor { get; internal set; } = Array.Empty<(int, int)>();
         public IReadOnlyList<(int X, int Y)> Crack { get; internal set; } = Array.Empty<(int, int)>();
-        // A lair's ground that changes as its boss's phase does (A5, LairGenerator): from which phase, the tile, what to.
-        public IReadOnlyList<(int Phase, int X, int Y, TileType Type)> Shifts { get; internal set; } = Array.Empty<(int, int, int, TileType)>();
+        // A lair's ground that changes as its boss's phase does (A5, LairGenerator): from which phase, the tile, what to,
+        // and what it was laid as (a reset lays it back, Docs/BossEncounters.md 2절).
+        public IReadOnlyList<(int Phase, int X, int Y, TileType Type, TileType From)> Shifts { get; internal set; } = Array.Empty<(int, int, int, TileType, TileType)>();
         // The shortcut's stones (dungeon_graphs.csv loop): touched in the rest room it opens, and then the entrance's takes
         // whoever steps to it on to the rest room's. Null without one.
         public (int X, int Y)? ShortcutFrom { get; internal set; }

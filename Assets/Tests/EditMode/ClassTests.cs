@@ -285,12 +285,17 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void SkillsWakeAndHurtBosses()
+        public void SkillsHurtBosses()
         {
             var world = new World(Maps.Room(40), TileMap.Center(20, 16), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
             var boss = world.PlaceBoss(Bosses.Shipped.Bosses[0], TileMap.Center(20, 26), 8);
             var player = Learned(world.AddPlayer("a", null, FireMage));
             Assert.AreEqual(BossState.Dormant, boss.State);
+            // Asleep it takes no blow (Docs/BossEncounters.md 2절): woken first, its entrance over.
+            player.Position = TileMap.Center(20, 20);
+            world.Step();
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            boss.State = BossState.Recover;
 
             world.UseSkill(player.Id, Slot(player, "fireball"), new Vec2(0, 1));
             Run(world, World.TicksPerSecond);

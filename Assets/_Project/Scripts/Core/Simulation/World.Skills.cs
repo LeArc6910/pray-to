@@ -284,7 +284,6 @@ namespace Game.Core
                 {
                     if (boss.IsDead || hit.Contains(boss.Id) || Vec2.Distance(boss.Position, player.Position) > reach + boss.Definition.Radius) continue;
                     hit.Add(boss.Id);
-                    if (boss.State == BossState.Dormant) Wake(boss);
                     HitBoss(player, boss, damage, critical, tags, slot + 1);
                 }
             }
@@ -544,7 +543,6 @@ namespace Game.Core
             {
                 if (boss.IsDead || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
                 if (skip != null && !skip.Add(boss.Id)) continue;
-                if (boss.State == BossState.Dormant) Wake(boss);
                 HitBoss(player, boss, damage, critical, tags, cause);
                 if (elements > 0) AddElements(player, null, boss, critical, elements);
             }
@@ -585,7 +583,8 @@ namespace Game.Core
         // A boss takes the hit less its armor, burns, and passes lightning on; an invulnerable one takes nothing.
         void HitBoss(Player player, Boss boss, float damage, bool critical, SkillTag tags, int cause = 0, bool thorns = false)
         {
-            if (boss.IsDead || boss.Invulnerable) return;
+            // Only its fighters reach it: a blow from beyond its fog wall dies on it (Docs/BossEncounters.md 2절).
+            if (boss.IsDead || boss.Invulnerable || !boss.CountedFor.Contains(player.Id)) return;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             int amount = Combat.Mitigate(damage, boss.Definition.Armor);
             DamageBoss(boss, player.Id, amount, critical, cause, tags);

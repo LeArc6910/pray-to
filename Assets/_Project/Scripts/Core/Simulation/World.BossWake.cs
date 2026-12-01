@@ -6,7 +6,7 @@ namespace Game.Core
 {
     // ---- What wakes a boss (A3, Docs/BossArenas.md 3절, arenas.csv wake). The person (2026-11-29): bosses should not all
     // wait in the middle of a round room. The host decides every wake; a client only asks at an altar (InventoryCommand.
-    // Offer). A blow still wakes any boss, as before.
+    // Offer).
     //  - Near: anyone a tile inside its ground (the old way).
     //  - Threshold: anyone two tiles over the edge of its ground (the statue that rises as one steps in).
     //  - Ambush: anyone passing within AmbushReach of where it lies hidden; the arena looks like any other ground.
@@ -16,8 +16,8 @@ namespace Game.Core
     //    arenas.csv offer (one of it from the bag); with no offer named, nothing ever.
     //  - Roam: it walks a round of its ground while it sleeps and wakes when someone on its ground comes within RoamSight.
     //  - Dawn: as Near, but only between DawnFrom and DawnTo by the game's clock (Docs/EndgameBosses.md N10).
-    // A newcomer to a fight under way (late, A3 공통) adds HealthPerPlayer to it as at a wake, its share of health kept,
-    // until its third phase. ----
+    // Asleep it takes no blow: only its rule wakes it. Its fighters are those at its arena as it wakes, fixed for the
+    // fight behind its fog wall (Docs/BossEncounters.md 2절). ----
     public sealed partial class World
     {
         public const float AmbushReach = 3;
@@ -145,21 +145,62 @@ namespace Game.Core
         Vec2 RoamStop(Boss boss, int step) =>
             KeepOnFloor(boss, boss.Arena.Out(Vec2.FromAngle(step * 2 * MathF.PI / RoamStops), boss.ArenaRadius * RoamOut), boss.Definition.Radius);
 
-        // ---- A newcomer to the fight ----
+        // ---- Its fighters and its fog wall (Docs/BossEncounters.md 2절) ----
 
-        void CountNewcomers(Boss boss, List<Player> fighters)
+        // A fighter who falls stays one for the win; one who walks out past its margin is one no more.
+        void KeepFighters(Boss boss)
         {
-            if (boss.Phase >= 3 || boss.State == BossState.Dormant) return;
-            foreach (var player in fighters)
+            if (boss.CountedFor.Count == 0) return;
+            foreach (var player in _players)
             {
-                if (!boss.CountedFor.Add(player.Id)) continue;
-                // One more for the health: the same share of it left.
-                float share = boss.MaxHealth > 0 ? boss.Health / boss.MaxHealth : 1;
-                int players = boss.CountedFor.Count;
-                boss.MaxHealth = boss.Definition.Health * (1 + boss.Definition.HealthPerPlayer / 100f * (players - 1));
-                boss.Health = boss.MaxHealth * share;
-                _events.Add(new SimEvent(SimEventType.BossJoined, boss.Id, player.Id));
+                if (!boss.CountedFor.Contains(player.Id)) continue;
+                if (player.IsDead) boss.Fallen.Add(player.Id);
+                if (player.IsDead || !boss.Arena.Holds(player.Position, ArenaMargin)) boss.CountedFor.Remove(player.Id);
             }
+        }
+
+        // Rising elsewhere, a fallen fighter stays one of those who share the win, though no longer one of the fight.
+        void FallFromFights(Player player)
+        {
+            foreach (var boss in _bosses)
+                if (boss.CountedFor.Remove(player.Id)) boss.Fallen.Add(player.Id);
+        }
+
+        // For the tests and playtests: a player made one of a fight under way, as if they had stood there as it woke.
+        internal void JoinFight(Boss boss, Player player) => boss.CountedFor.Add(player.Id);
+
+        // Anyone else is kept off its ground: put back just outside, the way they came, and told why. A lair needs no
+        // wall here, its door is shut (World.EnterDungeon).
+        void ShutOut(Boss boss)
+        {
+            if (Map.InPocket(boss.Home)) return;
+            foreach (var player in _players)
+            {
+                if (player.IsDead || boss.CountedFor.Contains(player.Id) || !boss.Arena.Holds(player.Position, PlayerRadius)) continue;
+                var away = player.Position - boss.Home;
+                float angle = away.Length > 1e-3f ? away.Angle : -MathF.PI / 2;
+                var spot = OutsideWall(boss, angle);
+                if (spot == null) continue;
+                player.Position = spot.Value;
+                // Told once a little while, not each tick they lean on it.
+                if (_shutTold.TryGetValue((boss.Id, player.Id), out long told) && Tick < told) continue;
+                _events.Add(new SimEvent(SimEventType.BossShut, boss.Id, player.Id));
+                _shutTold[(boss.Id, player.Id)] = Tick + Ticks(2);
+            }
+        }
+
+        readonly Dictionary<(int Boss, int Player), long> _shutTold = new Dictionary<(int Boss, int Player), long>();
+
+        Vec2? OutsideWall(Boss boss, float angle)
+        {
+            for (float further = 0.5f; further <= 6; further += 1.5f)
+                for (int turn = 0; turn <= 12; turn++)
+                {
+                    float a = angle + (turn % 2 == 0 ? 1 : -1) * (turn + 1) / 2 * MathF.PI / 12;
+                    var at = Collision.Resolve(Map, boss.Arena.Beyond(Vec2.FromAngle(a), PlayerRadius + further), PlayerRadius);
+                    if (!boss.Arena.Holds(at, PlayerRadius - 0.01f) && !Collision.Overlaps(Map, at, PlayerRadius)) return at;
+                }
+            return null;
         }
     }
 }

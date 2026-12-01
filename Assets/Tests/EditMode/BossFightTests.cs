@@ -155,7 +155,7 @@ namespace Game.Core.Tests
 
             Assert.AreNotEqual(BossState.Dormant, boss.State);
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.BossAwake && e.Source == boss.Id));
-            Assert.AreEqual(1500, boss.MaxHealth, "+50% for the second player");
+            Assert.AreEqual(1000, boss.MaxHealth, "the other, not at its arena, is not counted");
             Assert.AreEqual(boss.MaxHealth, boss.Health);
         }
 

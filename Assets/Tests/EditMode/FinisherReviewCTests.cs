@@ -95,13 +95,16 @@ namespace Game.Core.Tests
 
             // Count drops in all, the last 12/6 s after the first; the boss rests until it is down.
             var seen = new System.Collections.Generic.HashSet<int>();
+            BossState? whenDown = null;
             for (int i = 0; i < World.Ticks(2.5f); i++)
             {
+                player.Health = 100000; // kept on their feet: fallen, the fight would go back at once
                 foreach (var h in world.Hazards.Where(h => h.Damage > 0)) seen.Add(h.Id);
                 world.Step();
+                if (whenDown == null && boss.RainLeft == 0) whenDown = boss.State;
             }
             Assert.AreEqual(12, seen.Count, "count rocks");
-            Assert.AreEqual(BossState.Recover, boss.State, "still resting while the last rocks fall");
+            Assert.AreEqual(BossState.Recover, whenDown, "still resting while the last rocks fall");
         }
 
         [Test]
