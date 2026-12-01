@@ -3773,7 +3773,7 @@ namespace Game.Client
             // Paralysis crackles faster.
             int frame = Mathf.FloorToInt(Time.time * (view.Paralyzed ? 14 : 7) + view.Id) % EffectArt.ShockFrames;
             body.Shock.sprite = Sprites.Centered($"fx/shock/{frame}", () => EffectArt.ShockSpark(frame));
-            float width = body.Diameter * (view.Paralyzed ? 1.2f : 0.9f);
+            float width = body.Diameter * (view.Paralyzed ? 1.3f : 1.05f);
             body.Shock.transform.localPosition = new Vector3(0, body.Diameter * 0.15f, 0);
             body.Shock.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
             body.Shock.color = new Color(1, 1, 1, view.Paralyzed ? 1f : 0.7f);
