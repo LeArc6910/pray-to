@@ -218,6 +218,20 @@ namespace Game.Client
                 c.Sword(8, 14, 8, 6);
                 c.Arc(8, 7, 6, 200, 340, c.Ramp.Light);
             },
+            // The ground split under a blade driven into it.
+            ["earth_splitter"] = c =>
+            {
+                c.Sword(8, 1, 8, 8);
+                c.Line(1, 10, 6, 10, Rock);
+                c.Line(10, 10, 14, 10, Rock);
+                c.Line(2, 11, 5, 11, Rock.Scale(0.7f));
+                c.Line(11, 11, 13, 11, Rock.Scale(0.7f));
+                c.Line(8, 9, 7, 11, c.Ramp.Light);
+                c.Line(7, 11, 9, 12, c.Ramp.Light);
+                c.Line(9, 12, 8, 14, c.Ramp.Light);
+                c.Dot(4, 8, c.Ramp.Main);
+                c.Dot(12, 7, c.Ramp.Main);
+            },
             // Fire mage
             ["fireball"] = c => c.Orb(9, 7, 3, trail: true),
             ["flame_brand"] = c =>
@@ -255,6 +269,219 @@ namespace Game.Client
                 c.Flame(4, 14, 6, small: true);
                 c.Flame(12, 14, 6, small: true);
             },
+            // A patch of ground alight: low flames on a glowing pool.
+            ["burning_ground"] = c =>
+            {
+                c.Line(4, 11, 11, 11, c.Ramp.Main);
+                c.Line(2, 12, 13, 12, c.Ramp.Shade);
+                c.Line(4, 13, 11, 13, Rock);
+                c.Flame(4, 11, 4, small: true);
+                c.Flame(8, 11, 6, small: true);
+                c.Flame(12, 11, 3, small: true);
+                c.Dot(6, 4, c.Ramp.Shade);
+                c.Dot(11, 6, c.Ramp.Shade);
+            },
+            // The burn stacks (three pips) going off.
+            ["ignite"] = c =>
+            {
+                c.Burst(8, 6, 5);
+                c.Disc(4, 13, 1, c.Ramp.Main);
+                c.Disc(8, 13, 1, c.Ramp.Light);
+                c.Disc(12, 13, 1, c.Ramp.Main);
+            },
+            ["flame_shield"] = c =>
+            {
+                c.Flame(3, 13, 9, small: true);
+                c.Flame(13, 13, 9, small: true);
+                c.Shield(8, 8);
+                c.Flame(8, 14, 3, small: true);
+            },
+            // A column of fire out of a ring on the ground.
+            ["fire_pillar"] = c =>
+            {
+                c.Line(3, 13, 13, 13, c.Ramp.Shade);
+                c.Line(4, 12, 12, 12, c.Ramp.Main);
+                c.Line(6, 3, 6, 12, c.Ramp.Shade);
+                c.Line(10, 4, 10, 12, c.Ramp.Shade);
+                c.Line(7, 2, 7, 12, c.Ramp.Main);
+                c.Line(9, 3, 9, 12, c.Ramp.Main);
+                c.Line(8, 2, 8, 13, c.Ramp.Light);
+                c.Line(8, 6, 8, 11, White);
+                c.Dot(5, 5, c.Ramp.Main);
+                c.Dot(11, 7, c.Ramp.Main);
+                c.Dot(8, 1, c.Ramp.Shade);
+            },
+            // One enemy's fire carried over to two more.
+            ["combustion"] = c =>
+            {
+                c.Flame(4, 13, 10, small: true);
+                c.Line(7, 5, 10, 3, c.Ramp.Light);
+                c.Line(7, 10, 10, 12, c.Ramp.Light);
+                c.Flame(12, 6, 4, small: true);
+                c.Flame(12, 14, 4, small: true);
+            },
+            // Many small rocks coming down at once.
+            ["meteor_shower"] = c =>
+            {
+                int[,] rocks = { { 5, 5 }, { 12, 4 }, { 8, 9 }, { 4, 12 }, { 12, 12 } };
+                for (int i = 0; i < 5; i++)
+                {
+                    int x = rocks[i, 0], y = rocks[i, 1];
+                    c.Line(x - 3, y - 3, x - 1, y - 1, i % 2 == 0 ? c.Ramp.Light : c.Ramp.Main);
+                    c.Disc(x, y, 1, c.Ramp.Main);
+                    c.Dot(x, y, White);
+                    c.Dot(x + 1, y + 1, Rock);
+                }
+            },
+            ["phoenix_descent"] = c => c.Phoenix(8, 2),
+            // Cryomancer
+            // A short shard with a few crumbs of ice behind it.
+            ["ice_bolt"] = c =>
+            {
+                c.Dot(2, 13, c.Ramp.Shade);
+                c.Dot(4, 12, c.Ramp.Shade);
+                c.Dot(4, 10, c.Ramp.Shade);
+                c.Line(5, 11, 12, 4, c.Ramp.Light);
+                c.Line(5, 10, 11, 4, c.Ramp.Main);
+                c.Line(6, 11, 12, 5, c.Ramp.Main);
+                c.Line(7, 9, 10, 6, White);
+                c.Dot(13, 3, White);
+                c.Dot(12, 3, c.Ramp.Light);
+                c.Dot(13, 4, c.Ramp.Light);
+            },
+            // A ring of frost with icicles pointing out of it.
+            ["rime_ring"] = c =>
+            {
+                c.Ring(8, 8, 4, c.Ramp.Light);
+                c.Line(8, 1, 8, 3, c.Ramp.Main);
+                c.Line(8, 13, 8, 14, c.Ramp.Main);
+                c.Line(1, 8, 3, 8, c.Ramp.Main);
+                c.Line(13, 8, 14, 8, c.Ramp.Main);
+                c.Dot(4, 4, White);
+                c.Dot(12, 4, White);
+                c.Dot(4, 12, White);
+                c.Dot(12, 12, White);
+                c.Dot(8, 8, c.Ramp.Shade);
+            },
+            ["ice_armor"] = c =>
+            {
+                c.Breastplate(8, 3);
+                c.Snowflake(12, 12, 1);
+            },
+            // A sheet of ice on the floor under a snowflake.
+            ["ice_field"] = c =>
+            {
+                c.Snowflake(8, 5, 2);
+                c.Line(4, 10, 11, 10, c.Ramp.Light);
+                c.Line(2, 11, 13, 11, c.Ramp.Main);
+                c.Line(2, 12, 13, 12, c.Ramp.Main);
+                c.Line(4, 13, 11, 13, c.Ramp.Shade);
+                c.Line(4, 11, 6, 11, White);
+                c.Dot(10, 12, White);
+            },
+            // Someone shut inside a block of ice.
+            ["deep_freeze"] = c =>
+            {
+                for (int y = 3; y <= 13; y++) c.Line(4, y, 12, y, y == 3 ? White : y == 13 ? c.Ramp.Shade : c.Ramp.Main);
+                c.Line(4, 3, 4, 13, c.Ramp.Light);
+                c.Line(12, 4, 12, 13, c.Ramp.Shade);
+                c.Disc(8, 6, 1, Outline);
+                c.Line(7, 8, 9, 8, Outline);
+                c.Line(8, 8, 8, 11, Outline);
+                c.Line(7, 9, 7, 11, Outline);
+                c.Line(9, 9, 9, 11, Outline);
+                c.Dot(6, 5, White);
+                c.Dot(10, 11, c.Ramp.Light);
+            },
+            // A long spear through two targets.
+            ["frost_spear"] = c =>
+            {
+                c.Ring(5, 11, 2, c.Ramp.Shade);
+                c.Ring(9, 7, 2, c.Ramp.Shade);
+                c.Line(1, 14, 12, 3, c.Ramp.Light);
+                c.Line(2, 14, 13, 3, c.Ramp.Main);
+                c.Line(10, 2, 13, 2, White);
+                c.Line(13, 2, 13, 5, White);
+                c.Dot(12, 3, White);
+            },
+            // A frozen thing breaking: pieces thrown out to the corners from a cracked middle.
+            ["shatter"] = c =>
+            {
+                for (int sx = -1; sx <= 1; sx += 2)
+                {
+                    for (int sy = -1; sy <= 1; sy += 2)
+                    {
+                        c.Line(8 + sx * 3, 8 + sy * 3, 8 + sx * 5, 8 + sy * 5, c.Ramp.Light);
+                        c.Line(8 + sx * 3, 8 + sy * 4, 8 + sx * 4, 8 + sy * 5, c.Ramp.Main);
+                        c.Dot(8 + sx * 6, 8 + sy * 6, White);
+                    }
+                }
+                c.Disc(8, 8, 1, c.Ramp.Main);
+                c.Line(7, 6, 8, 8, Outline);
+                c.Line(8, 8, 9, 10, Outline);
+                c.Dot(8, 2, c.Ramp.Shade);
+                c.Dot(8, 14, c.Ramp.Shade);
+                c.Dot(2, 8, c.Ramp.Shade);
+                c.Dot(14, 8, c.Ramp.Shade);
+            },
+            // Five pillars of ice side by side.
+            ["ice_wall"] = c =>
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    int x = 1 + i * 3, top = i % 2 == 0 ? 5 : 3;
+                    c.Line(x, top, x, 12, c.Ramp.Light);
+                    c.Line(x + 1, top + 1, x + 1, 12, c.Ramp.Main);
+                    c.Dot(x, top, White);
+                }
+                c.Line(1, 13, 14, 13, c.Ramp.Shade);
+            },
+            ["frost_spirit"] = c =>
+            {
+                c.Wisp(7, 6);
+                c.Snowflake(12, 12, 2);
+            },
+            // Cold coming off the caster in the middle.
+            ["chill_aura"] = c =>
+            {
+                c.Arc(8, 8, 6, 20, 70, c.Ramp.Shade);
+                c.Arc(8, 8, 6, 110, 160, c.Ramp.Shade);
+                c.Arc(8, 8, 6, 200, 250, c.Ramp.Shade);
+                c.Arc(8, 8, 6, 290, 340, c.Ramp.Shade);
+                c.Ring(8, 8, 3, c.Ramp.Main);
+                c.Disc(8, 8, 1, c.Ramp.Light);
+                c.Dot(8, 8, White);
+                c.Snowflake(8, 2, 1);
+                c.Snowflake(8, 14, 1);
+                c.Snowflake(2, 8, 1);
+                c.Snowflake(14, 8, 1);
+            },
+            // Wind turning round with snow in it.
+            ["snowstorm"] = c =>
+            {
+                c.Arc(8, 8, 6, 30, 190, c.Ramp.Light);
+                c.Arc(8, 8, 6, 230, 350, c.Ramp.Shade);
+                c.Arc(8, 8, 3, 200, 400, c.Ramp.Main);
+                c.Snowflake(8, 8, 1);
+                c.Dot(12, 12, White);
+                c.Dot(4, 12, White);
+                c.Dot(12, 5, White);
+                c.Dot(5, 5, White);
+            },
+            // One great snowflake filling the tile.
+            ["absolute_zero"] = c =>
+            {
+                c.Snowflake(8, 8, 6);
+                for (int sx = -1; sx <= 1; sx += 2)
+                {
+                    c.Line(8 + sx * 2, 2, 8, 4, c.Ramp.Light);
+                    c.Line(8 + sx * 2, 14, 8, 12, c.Ramp.Light);
+                    c.Line(2, 8 + sx * 2, 4, 8, c.Ramp.Light);
+                    c.Line(14, 8 + sx * 2, 12, 8, c.Ramp.Light);
+                }
+                c.Disc(8, 8, 1, White);
+            },
+            ["glacier"] = c => c.Iceberg(8, 3),
             // Archer
             ["volley"] = c =>
             {
@@ -793,6 +1020,65 @@ namespace Game.Client
                 Disc(cx + 3, cy + 1, 2, Ramp.Shade);
                 Disc(cx, cy - 1, 3, Ramp.Main);
                 Disc(cx - 1, cy - 2, 1, Ramp.Light);
+            }
+
+            // A bird of fire seen from the front, wings up and tail down.
+            public void Phoenix(int cx, int top)
+            {
+                string[] rows =
+                {
+                    "L..........L",
+                    "LL...ww...LL",
+                    "MLL..ww..LLM",
+                    "SMLL.LL.LLMS",
+                    ".SMLLLLLLMS.",
+                    "..SMLLLLMS..",
+                    "...SMLLMS...",
+                    "....MLLM....",
+                    "....SLLS....",
+                    "...S.MM.S...",
+                    "..S..MM..S..",
+                    ".....SS.....",
+                };
+                Pattern(cx - 6, top, rows);
+            }
+
+            public void Breastplate(int cx, int top)
+            {
+                string[] rows =
+                {
+                    "LLL....LLL",
+                    "LMML..LMMS",
+                    "LMMMLLMMMS",
+                    ".LMMMMMMS.",
+                    ".LMMwMMMS.",
+                    ".LMwwwMMS.",
+                    "..LMwMMS..",
+                    "..LMMMMS..",
+                    "..LMMMMS..",
+                    "..SSSSSS..",
+                };
+                Pattern(cx - 5, top, rows);
+            }
+
+            // A mass of ice with two peaks and a crack down it.
+            public void Iceberg(int cx, int top)
+            {
+                string[] rows =
+                {
+                    "....w.......",
+                    "...LLM......",
+                    "...LMMS..w..",
+                    "..LLMkMSLLM.",
+                    "..LMMkMSLMMS",
+                    ".LLMkMMSMMMS",
+                    ".LMMkMMMMMSS",
+                    "LLMMMkMMMMSS",
+                    "LMMMMkMMMMMS",
+                    "LMMMMMMMMMMS",
+                    "SSSSSSSSSSSS",
+                };
+                Pattern(cx - 6, top, rows);
             }
 
             // Rows of characters: L M S D the skill's shades, s and t steel, w white, k dark, y gold, r red.

@@ -13,6 +13,12 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 04:30 화염술사·빙결술사 스킬 아이콘 21개
+
+- **바뀐 것**: `SkillArt.Pictures`에 자기 그림이 없던 스킬 21개의 16px 아이콘을 더했다. 대지 가르기(전사 시험용 필살기), 화염술사 7개(불타는 땅, 점화, 화염 방패, 불기둥, 연소, 유성우, 불사조 강림), 빙결술사 13개(얼음 화살, 서리 고리, 얼음 갑옷, 얼음 장판, 동결, 얼음 창, 서리 폭발, 얼음벽, 냉기 정령, 한기, 눈보라, 절대영도, 빙하). 도형 셋(`Phoenix`, `Breastplate`, `Iceberg`)을 `Canvas`에 더했다. 왜: core-tests의 "Draw the pixel art" 단계가 "자기 그림 없음·서로 똑같음"으로 실패하고 있었다(종류별 기본 그림이라 단축 칸에서 구별이 안 됐다).
+- **요청 대조**: 21개 아이콘 코드 됨, `dotnet run --project DevTools/ArtPreview`에서 이 21개 오류 0건, `out/skills.png` 눈으로 확인, `dotnet build DevTools/UnityCompileCheck` 통과. 전격술사 그림과 합친 뒤 아이콘 검사는 0건. **빠진 것**: 아이콘 검사가 통과하자 뒤에 가려 있던 `SkillFxPreview` 검사("no effect of its own in SkillFx")가 31개 스킬(대지 가르기, 화염술사 7, 전격술사 10, 빙결술사 13)에서 나와 그림 단계는 아직 실패한다. 스킬 효과 그림은 이번 요청 밖이라 손대지 않았다. 저장·안내 목표·Playtest 장면·문서는 바뀔 것 없음. 웹 점검은 돌리지 않음(그림만 바뀜).
+- **로컬에서 할 일**: 없음.
+- **로컬 확인**: [ ]
 ## 2026-12-02 04:40 전격술사 스킬 그림 10개
 
 - 무엇을: `SkillArt`에 전격술사 새 스킬 그림을 넣었다(static_charge, lightning_leap, overload, ball_lightning, current_chain, lightning_rod, static_field, thunderfall, thunder_god, thunder_storm). 있는 모양(번개, 구름, 고리, 왕관, 쇠막대)을 엮었다.
