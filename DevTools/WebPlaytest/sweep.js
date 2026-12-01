@@ -6535,38 +6535,46 @@ async function arenas(browser) {
     await game.shot(`arena-${id}`, `${name}의 아레나(${stage})`);
   }
 
-  // A3: what wakes them. Walked into, the queen sleeps on among her eggs; the void lord waits at its altar for the
-  // button; the antlion lies hidden until its middle is passed.
+  // A3 → BE3·BE4: every boss sleeps on a gimmick of its arena (arenas.csv trigger). Walked into, the queen sleeps on
+  // with her bells; the void lord's lamps wait unlit; the antlion waits for its bait. goto boss wakes one as if done.
   note('\n## 깨우기 (PC)\n');
   await game.send('bosses wake; heal; clear; goto arena crystal_queen');
   await game.wait(1500);
   let w = await game.state();
-  check(w.wakeRule === 'Trigger' && /crystal_queen:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `수정 거미 여왕: 걸어 들어가도 잔다 (${w.wakeRule}, 알 ${w.triggersLeft})`);
-  check(w.triggersLeft === 3, `수정 거미 여왕: 둘레에 알 셋 (${w.triggersLeft})`);
-  await game.shot('wake-queen-eggs', '수정 거미 여왕: 알 셋과 "알 부수기 0/3"');
+  check(w.wakeRule === 'Gimmick' && /crystal_queen:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `수정 거미 여왕: 걸어 들어가도 잔다 (${w.wakeRule}, 걸음 ${w.gimmickStep}, ${w.gimmickThings}개)`);
+  check((w.gimmickThings || 0) >= 3, `수정 거미 여왕: 기믹 물건이 서 있다 (${w.gimmickThings})`);
+  await game.shot('wake-queen-gimmick', '수정 거미 여왕: 잠든 둘레의 기믹 물건과 목표 줄');
   await game.send('heal; clear; goto arena void_lord');
   await game.wait(1500);
   w = await game.state();
-  check(w.wakeRule === 'Summon' && w.altarNear === true, `공허의 군주: 제단 곁에 [바치기] (${w.wakeRule}, ${w.altarNear})`);
-  await game.shot('wake-void-altar', '공허의 군주: 제단 [바치기] 단추');
-  const offered = await game.press(/^제단에 바치기/);
+  check(w.wakeRule === 'Gimmick' && /void_lord:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `공허의 군주: 등불이 꺼진 채 잔다 (${w.wakeRule}, ${w.gimmickThings}개)`);
+  await game.shot('wake-void-lamps', '공허의 군주: 꺼진 등불 셋');
+  await game.send('heal; clear; goto boss void_lord');
   await game.wait(800);
   w = await game.state();
-  check(offered && !/void_lord:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `공허의 군주: [바치기]를 눌러 깨움 (${(w.bosses || '').split(' ').find(b => b.startsWith('void_lord'))})`);
+  check(!/void_lord:\d+\/\d+:p1:Dormant/.test(w.bosses || ''), `공허의 군주: goto boss로 깨움 (${(w.bosses || '').split(' ').find(b => b.startsWith('void_lord'))})`);
   await game.send('bosses hold; boss void_lord sleep; heal; clear; goto arena antlion');
   await game.wait(1500);
   w = await game.state();
-  check(w.wakeRule === 'Ambush', `개미귀신: 매복 (${w.wakeRule})`);
+  check(w.wakeRule === 'Gimmick', `개미귀신: 미끼 기믹 (${w.wakeRule})`);
   await game.send('boss antlion sleep');
 
   // A4: the titan's door in its field arena, pressed as a player would; in, the lair of lava.
   note('\n## 보스 굴 (PC)\n');
-  await game.send('bosses hold; heal; clear; goto lairdoor lava_titan');
+  // BE4: the door does not move for one who has not heard its story yet (clue, story step 29).
+  await game.send('bosses hold; journey 1; heal; clear; goto lairdoor lava_titan');
   await game.wait(1200);
   await game.shot('lair-door-titan', '용암 거인의 굴 문(필드 아레나 가운데)');
+  const shut = await game.press(/굴 들어가기/);
+  await game.wait(1500);
+  let lw = await game.state();
+  check(shut && lw.lair !== 'lava_titan', `용암 거인: 이야기를 듣기 전에는 굴 문이 열리지 않음 (${lw.lair})`);
+  await game.shot('lair-door-unheard', '굴 문이 꿈쩍하지 않는다는 알림');
+  await game.send('journey 30 taken; heal; goto lairdoor lava_titan');
+  await game.wait(1000);
   const went = await game.press(/굴 들어가기/);
   await game.wait(2500);
-  let lw = await game.state();
+  lw = await game.state();
   check(went && lw.lair === 'lava_titan', `용암 거인: 굴 문 [들어가기]로 굴에 들어감 (${lw.lair})`);
   await game.shot('lair-in-titan', '용암 거인의 굴 안(들어온 자리)');
   await game.send('bosses wake');

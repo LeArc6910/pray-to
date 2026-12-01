@@ -177,6 +177,12 @@ namespace Game.Core
                 if (boss.CountedFor.Remove(player.Id)) boss.Fallen.Add(player.Id);
         }
 
+        // For the sims and tests: a sleeping boss woken as if its gimmick were done (a fight's numbers, not its puzzle).
+        internal void WakeNow(Boss boss)
+        {
+            if (boss.State == BossState.Dormant && !boss.IsDead) Wake(boss);
+        }
+
         // For the tests and playtests: a player made one of a fight under way, as if they had stood there as it woke.
         internal void JoinFight(Boss boss, Player player) => boss.CountedFor.Add(player.Id);
 

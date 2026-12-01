@@ -993,6 +993,9 @@ namespace Game.Client
             var map = world.Map;
             int px = TileMap.Cell(player.Position.X), py = TileMap.Cell(player.Position.Y);
             Vec2 to;
+            // A boss that sleeps on a gimmick (BE3·BE4) woken once its player stands by it, as if its gimmick were done,
+            // so a fight's scene needs no puzzle first ("bosses hold" keeps it asleep; the gimmick scene uses goto arena).
+            Boss wakeThere = null;
             switch (words[1])
             {
                 case "spawn":
@@ -1287,6 +1290,7 @@ namespace Game.Client
                     int before = boss.Definition.Arena?.Wake == BossWake.Ambush ? (int)MathF.Ceiling(World.AmbushReach + boss.Definition.Radius + 1.5f) : 4;
                     to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - before, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
+                    if (boss.Definition.Arena?.Wake == BossWake.Gimmick && !world.BossesHold) wakeThere = boss;
                     break;
                 // Beside the door to a boss's lair in its field arena (A4).
                 case "lairdoor":
@@ -1362,6 +1366,7 @@ namespace Game.Client
             }
             player.Position = to;
             player.Corrections++;
+            if (wakeThere != null) world.WakeNow(wakeThere);
             return $"ok goto {words[1]} at {TileMap.Cell(to.X)},{TileMap.Cell(to.Y)}";
         }
 

@@ -181,6 +181,8 @@ namespace Game.Core
         // A lair's door is shut while its boss is up (Docs/BossEncounters.md 2절): nobody comes in, its fighters
         // who left included.
         public const int DungeonSealed = 18;
+        // A lair's door does not open to one who has not heard what lies behind it (BE4, Docs/BossEncounters.md 4절).
+        public const int DungeonUnheard = 19;
 
         // A room's pack comes when a living player is this near its box (so it stands there before they see in).
         public const float DungeonWakeReach = 12;
@@ -401,6 +403,11 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonSealed, position: gate.Center));
                 return false;
             }
+            if (LairUnheard(player, gate))
+            {
+                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonUnheard, position: gate.Center));
+                return false;
+            }
             if (OpenDungeon(gate) == null)
             {
                 _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonFull, position: gate.Center));
@@ -552,6 +559,11 @@ namespace Game.Core
         // their own place (bed or village, Docs/BossEncounters.md 2절): its door is shut while the boss is up.
         Vec2? DungeonRising(Player player) =>
             DungeonAt(player.Position) is DungeonInstance dungeon && dungeon.Gate.Lair == null ? Collision.Resolve(Map, dungeon.Layout.Entrance, PlayerRadius) : (Vec2?)null;
+
+        // A lair's door opens to one who has heard what lies behind it (BE4): its clue's story step passed, the boss
+        // felled before, or the lair standing already (a friend went in first).
+        public bool LairUnheard(Player player, DungeonGate gate) =>
+            gate?.Lair != null && DungeonOf(gate) == null && !KnowsClue(player, gate.Lair);
 
         // A lair whose boss is awake: its door lets nobody in.
         public bool LairSealed(DungeonGate gate) =>

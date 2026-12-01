@@ -10,10 +10,36 @@ namespace Game.Core.Tests
         static readonly Vec2 Home = TileMap.Center(30, 30);
         const float Radius = 10;
 
+        // The rows these bosses had before their gimmicks (BE3, Docs/BossEncounters.md): the old wakes stay in the
+        // code for bosses to come, so they are tried on these.
+        const string OldRows = "boss,arena,appear,entrance,seconds,again,title,say,fall,shape,wake,trigger,offer,lair\n"
+            + "cave_warden,Ruin,Wait,Awaken,4.2,1.4,무너진 신전의 파수꾼,,,Pillars,Threshold,,,\n"
+            + "crystal_queen,Nest,Descend,Cocoon,3.6,1.4,수정 둥지의 여왕,,,Pillars,Trigger,3,,\n"
+            + "void_lord,Altar,Summon,Rift,3.8,1.2,제단이 부른 것,,,Ring,Summon,,void_essence,yes\n"
+            + "tide_serpent,Flooded,Lurk,Surface,3.6,1.2,잠긴 홀의 주인,,,Islands,Roam,,,\n"
+            + "antlion,Pit,Lurk,Ambush,3.8,1.3,모래 구덩이의 턱,,,Funnel,Ambush,,,\n"
+            + "mad_general,Warcamp,March,Kneel,3.8,1.1,끝나지 않은 전쟁,,,Gorge,Trigger,3,,\n";
+
+        static BossData _old;
+
+        // The staged bosses with their old wakes.
+        internal static BossData Old
+        {
+            get
+            {
+                if (_old != null) return _old;
+                string Read(string file) => System.IO.File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
+                var data = Bosses.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile));
+                var arenas = ArenaSheet.Parse(OldRows, data);
+                Assert.IsTrue(arenas.Success, string.Join("\n", arenas.Errors));
+                return _old = data;
+            }
+        }
+
         static (World World, Boss Boss, Player Player) Arena(string bossId, WorldConfig config = null)
         {
             var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, config ?? new WorldConfig { EnemyTarget = 0 }, Gear.Data);
-            var boss = world.PlaceBoss(Bosses.Staged.Find(bossId), Home, Radius);
+            var boss = world.PlaceBoss(Old.Find(bossId), Home, Radius);
             var player = world.AddPlayer("a", null);
             player.Position = TileMap.Center(30, 3);
             return (world, boss, player);
@@ -27,15 +53,36 @@ namespace Game.Core.Tests
         [Test]
         public void TheSheetGivesEachBossItsWake()
         {
-            Assert.AreEqual(BossWake.Threshold, Bosses.Staged.Find("cave_warden").Arena.Wake);
-            Assert.AreEqual(BossWake.Trigger, Bosses.Staged.Find("crystal_queen").Arena.Wake);
-            Assert.AreEqual(3, Bosses.Staged.Find("crystal_queen").Arena.Trigger);
-            Assert.AreEqual(BossWake.Ambush, Bosses.Staged.Find("antlion").Arena.Wake);
-            Assert.AreEqual(BossWake.Roam, Bosses.Staged.Find("tide_serpent").Arena.Wake);
-            Assert.AreEqual(BossWake.Summon, Bosses.Staged.Find("void_lord").Arena.Wake);
-            Assert.AreEqual("void_essence", Bosses.Staged.Find("void_lord").Arena.Offer);
-            Assert.IsNotNull(Gear.Data.FindMaterial("void_essence"));
+            // The field six wake to their gimmicks (BE3, Docs/BossEncounters.md 3절), each with the story step that
+            // tells of it.
+            void Is(string boss, string steps, int clue)
+            {
+                var arena = Bosses.Staged.Find(boss).Arena;
+                Assert.AreEqual(BossWake.Gimmick, arena.Wake, boss);
+                Assert.AreEqual(steps, string.Join(">", arena.Steps.Select(s => s.Kind.ToString().ToLowerInvariant() + ":" + (s.Item.Length > 0 ? s.Item : s.Count.ToString()) + (s.Ordered ? ":order" : ""))), boss);
+                Assert.AreEqual(clue, arena.Clue, boss);
+            }
+            Is("cave_warden", "plates:4", 2);
+            Is("crystal_queen", "strike:4>props:3", 6);
+            Is("tide_serpent", "light:3", 34);
+            Is("antlion", "bait:miner_bait", 16);
+            Is("mad_general", "duel:3>props:3", 20);
+            Is("shrine_samurai", "light:5:order>strike:1", 36);
+            // And the lair six (BE4); the black knight's and the silk mother's story steps are not yet written.
+            Is("crown_wraith", "light:4:order", 23);
+            Is("lava_titan", "wedge:4", 29);
+            Is("vein_eater", "props:3", 35);
+            Is("void_lord", "light:3", 32);
+            Is("black_knight", "duel:3", 0);
+            Is("silk_mother", "props:4", 0);
             Assert.AreEqual(0, Bosses.Staged.Bosses.Count(b => b.Arena.Wake == BossWake.Near), "none waits to be walked up to as before");
+        }
+
+        [Test]
+        public void TheAntlionsBaitIsGivenAndMade()
+        {
+            Assert.IsNotNull(Gear.Data.FindMaterial("miner_bait"));
+            Assert.IsTrue(Gear.Data.Recipes.Any(r => r.Id == "miner_bait"), "a workbench recipe, should the bait run out");
         }
 
         [Test]

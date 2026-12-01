@@ -65,6 +65,7 @@ namespace Game.Core
                 }
                 var dresser = new ArenaDresser(world.Map, TileMap.Cell(at.X), TileMap.Cell(at.Y), new GameRandom(seed, ArenaStream + (ulong)i));
                 dresser.Survey();
+                dresser.Encounter = world.Version >= EncounterVersion;
                 if (form != ArenaForm.Round) dresser.Carve(form, kinds[i]);
                 if (kinds[i] != ArenaKind.Plain) dresser.Dress(kinds[i]);
                 shapes.Add(dresser.Shape(form));
@@ -96,7 +97,7 @@ namespace Game.Core
                 for (int y = 1; y < c; y++)
                     for (int x = c - 1; x <= c + 1; x++)
                         map[x, y] = TileType.Floor;
-            var dresser = new ArenaDresser(map, c, c, new GameRandom(seed, ArenaStream));
+            var dresser = new ArenaDresser(map, c, c, new GameRandom(seed, ArenaStream)) { Encounter = true };
             dresser.Survey();
             if (form != ArenaForm.Round) dresser.Carve(form, kind);
             if (kind != ArenaKind.Plain) dresser.Dress(kind);
@@ -112,6 +113,9 @@ namespace Game.Core
             readonly List<(int X, int Y)> _entries = new List<(int, int)>();
             // Quarter turns from the room's own frame (its head up) to the map.
             int _turn;
+            // From EncounterVersion: the things a sleeping boss's gimmick tells of (Docs/BossEncounters.md 3절), laid
+            // after the rest so the older looks come out as they were.
+            public bool Encounter;
 
             public ArenaDresser(TileMap map, int cx, int cy, GameRandom random)
             {
@@ -323,6 +327,10 @@ namespace Game.Core
                             Round(8, 4, 94, i => i == broken || i == (broken + 3) % 8 || _random.Chance(0.25f) ? TileType.BrokenPillar : TileType.Pillar);
                         }
                         Scatter(5, TileType.Rubble);
+                        // The pedestal the plates are set round: runes at the middle of the cross.
+                        if (Encounter)
+                            foreach (var (dx, dy) in Tiles())
+                                if (Far(dx, dy) <= 2) Lay(dx, dy, TileType.RuneFloor);
                         break;
 
                     case ArenaKind.Nest:
@@ -336,6 +344,12 @@ namespace Game.Core
                         }
                         Round(6, 6, 95, _ => TileType.Spire);
                         Scatter(5, TileType.Cocoon);
+                        // The shadow of the web in the roof the queen hangs from, and the crystals it grew.
+                        if (Encounter)
+                        {
+                            Ring(30, TileType.Cobweb, (dx, dy) => _random.Chance(0.5f));
+                            Scatter(3, TileType.CrystalCluster);
+                        }
                         break;
 
                     case ArenaKind.Caldera:
@@ -389,6 +403,12 @@ namespace Game.Core
                         Round(4, 0, 95, _ => TileType.Pillar);
                         Ring(50, TileType.ArenaInlay);
                         Scatter(3, TileType.BrokenPillar);
+                        // What the serpent drew down: a sunk boat and the wreck of others on the shore.
+                        if (Encounter)
+                        {
+                            Scatter(1, TileType.SunkenBoat);
+                            Scatter(2, TileType.Wreckage);
+                        }
                         break;
 
                     case ArenaKind.Pit:
@@ -400,6 +420,13 @@ namespace Game.Core
                             if (Far(dx, dy) <= 2) Lay(dx, dy, TileType.ArenaInlay);
                         Scatter(9, TileType.Bones);
                         Scatter(3, TileType.Rubble);
+                        // The miners who went too near: their cart over on its side and their sacks.
+                        if (Encounter)
+                        {
+                            Scatter(1, TileType.TippedCart);
+                            Scatter(2, TileType.OreSack);
+                            Scatter(1, TileType.Crates);
+                        }
                         break;
 
                     case ArenaKind.Warcamp:
@@ -414,6 +441,13 @@ namespace Game.Core
                         Put(5, 8, TileType.WeaponRack);
                         Scatter(2, TileType.Spire);
                         Scatter(4, TileType.Bones);
+                        // The general's command: a carpet at the head, tents, a drum (the totem) by the fire.
+                        if (Encounter)
+                        {
+                            for (int dx = -2; dx <= 2; dx++) Lay(dx, 7, TileType.ArenaCarpet);
+                            Scatter(2, TileType.Tent);
+                            Scatter(1, TileType.Totem);
+                        }
                         break;
 
                     case ArenaKind.Chapel:
@@ -477,6 +511,12 @@ namespace Game.Core
                         Round(6, 6, 96, _ => TileType.CherryTree);
                         Put(-2, 9, TileType.Lantern);
                         Put(2, 9, TileType.Lantern);
+                        // The way to the head trodden in stone, and lanterns round the rim the lit ones answer.
+                        if (Encounter)
+                        {
+                            for (int dy = 3; dy <= 8; dy++) Lay(0, dy, TileType.ArenaInlay);
+                            Round(4, 0, 94, _ => TileType.Lantern);
+                        }
                         break;
                     }
 

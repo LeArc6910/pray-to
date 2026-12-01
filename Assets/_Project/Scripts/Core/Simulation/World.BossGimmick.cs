@@ -332,12 +332,14 @@ namespace Game.Core
 
         // Whether the player has the boss's clue: its story step given or past, or the boss felled once; everyone when
         // it names none.
-        public bool KnowsClue(Player player, Boss boss)
+        public bool KnowsClue(Player player, Boss boss) => KnowsClue(player, boss.Definition);
+
+        public bool KnowsClue(Player player, BossDefinition boss)
         {
-            int clue = boss.Definition.Arena?.Clue ?? 0;
+            int clue = boss.Arena?.Clue ?? 0;
             if (clue == 0 || player == null) return clue == 0;
             if (player.JourneyStep > clue || player.JourneyStep == clue && player.JourneyTaken) return true;
-            return player.Records.TryGetValue((RecordKind.Boss, boss.Definition.Id), out int felled) && felled > 0;
+            return player.Records.TryGetValue((RecordKind.Boss, boss.Id), out int felled) && felled > 0;
         }
 
         // What a gimmick's thing shows a player (PropState.Mark): lit in the low bit, its place in the order above it

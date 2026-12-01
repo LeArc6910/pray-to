@@ -147,6 +147,7 @@ frost_ammo,frost_ammo,10,iron_bar:1|ice_crystal:1,Workbench
 fire_ammo,fire_ammo,10,iron_bar:1|fire_pepper:1,Workbench
 tesla_tower,tesla_tower,1,circuit:3|copper_wire:6|mithril_bar:2,Workbench
 bait,bait,4,slime_gel:1|mushroom_spore:1,Workbench
+miner_bait,miner_bait,1,bait:2|copper_ore:3,Workbench
 steamed_crab,steamed_crab,1,cave_crab:1,Furnace
 fried_shrimp,fried_shrimp,1,cave_shrimp:3,Furnace
 barn,barn,1,stone:20|iron_bar:4|slime_gel:4,Workbench

@@ -203,6 +203,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id antlion --ge
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id mad_general --gear iron_sword,iron_armor,iron_helmet,iron_boots,iron_ring,iron_amulet --classes warrior,fire_mage --reaction 0.5 --level 17 --build
 # 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 순서 숫자대로 발판 셋(PC는 틀린 순서도), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`gimmickOrderShown`·`lampNear`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
+# BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 # 웹 점검 구역 bosstalk(PC·휴대폰): 보스 대사(발두인이 깰 때 이름 카드 아래 말, 쓰러질 때 마지막 말, 짐승 보스는 말 없음)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosstalk
 # 웹 점검 구역 order(PC·휴대폰): 공명 순서·왕관의 빛·알 막간·별자리, 군기·호령 표적·환영 창진·군단 막간·일제 사격

@@ -13,6 +13,7 @@ namespace Game.Core
     public static class LairGenerator
     {
         const ulong LairStream = 61;
+        const ulong DressStream = 62;
 
         // The form a lair is laid in: the row's, or the round room.
         public static ArenaForm FormOf(BossDefinition boss) => boss?.Arena?.Shape ?? ArenaForm.Round;
@@ -28,7 +29,7 @@ namespace Game.Core
             {
                 foreach (var (x, y) in ground.Keys.OrderBy(k => k.Y).ThenBy(k => k.X))
                 {
-                    if (map[x, y] == TileType.Lava || map[x, y] == TileType.StoneFloor) continue;
+                    if (map[x, y] == TileType.Lava || map[x, y] == TileType.StoneFloor || map.IsSolid(x, y)) continue;
                     int dx = x - cx, dy = y - cy;
                     float d = MathF.Sqrt(dx * dx + dy * dy);
                     if (Math.Abs(dx) <= 1 && dy < 0) continue;
@@ -219,6 +220,8 @@ namespace Game.Core
                 map[key.X, key.Y] = pattern;
             }
 
+            Dress(map, kind, cx, cy, ground, new GameRandom(seed, DressStream));
+
             // The way in: from a room low in the slot, a tunnel three wide straight up to the arena.
             int lowest = ground.Keys.Where(k => Math.Abs(k.X - cx) <= 1).Min(k => k.Y);
             // Close under the arena, so one who falls and gets up at the way in is soon back in the fight.
@@ -245,6 +248,84 @@ namespace Game.Core
             var layout = new DungeonLayout(TileMap.Center(cx, roomBottom + 4), new List<(int X, int Y)> { (cx, doorY) }, rooms);
             layout.Shifts = Shifts(map, form, cx, cy, ground, solid);
             return (layout, shape);
+        }
+
+        static readonly (int X, int Y)[] Round8 = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
+
+        // What its gimmick tells of (BE4, Docs/BossEncounters.md 4절), stood along the lair's edge: on floor with rock,
+        // lava or water beside it, away from the way in and the middle, never two close, and only where the open tiles
+        // round it stay one run (so nothing is shut off).
+        static void Dress(TileMap map, ArenaKind kind, int cx, int cy, Dictionary<(int X, int Y), TileType> ground, GameRandom random)
+        {
+            bool Open(int x, int y) => ground.ContainsKey((x, y)) && !map.IsSolid(x, y) && map[x, y] != TileType.Lava;
+            bool Edge(int x, int y)
+            {
+                if (!Open(x, y) || map[x, y] == TileType.StoneFloor || map[x, y] == TileType.ShallowWater) return false;
+                int dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy < 36 || Math.Abs(dx) <= 3 && dy < -4) return false;
+                bool beside = false;
+                foreach (var (ax, ay) in Round8)
+                {
+                    var t = map[x + ax, y + ay];
+                    if (t == TileType.StoneFloor) return false;
+                    if (ax != 0 && ay != 0) continue;
+                    if (map.IsSolid(x + ax, y + ay) || t == TileType.Lava || t == TileType.Water || t == TileType.ShallowWater) beside = true;
+                }
+                if (!beside) return false;
+                int runs = 0;
+                for (int i = 0; i < 8; i++)
+                {
+                    var (ax, ay) = Round8[i];
+                    if (ax != 0 && ay != 0 || !Open(x + ax, y + ay)) continue;
+                    var (bx, by) = Round8[(i + 6) % 8];
+                    var (px, py) = Round8[(i + 7) % 8];
+                    // The run reaches round from the side before unless that side is shut, or the corner between is.
+                    if (!Open(x + bx, y + by) || !Open(x + px, y + py)) runs++;
+                }
+                return runs <= 1;
+            }
+            var placed = new List<(int X, int Y)>();
+            void Stand(int count, TileType type)
+            {
+                var spots = ground.Keys.Where(k => Edge(k.X, k.Y)).OrderBy(k => k.Y).ThenBy(k => k.X).ToList();
+                for (int tries = 0; tries < count * 20 && count > 0 && spots.Count > 0; tries++)
+                {
+                    var at = spots[random.Next(spots.Count)];
+                    if (placed.Any(p => Math.Abs(p.X - at.X) <= 2 && Math.Abs(p.Y - at.Y) <= 2) || !Edge(at.X, at.Y)) continue;
+                    map[at.X, at.Y] = type;
+                    placed.Add(at);
+                    count--;
+                }
+            }
+            switch (kind)
+            {
+                case ArenaKind.Chapel:
+                    // The wraith's candlesticks: the lanterns it lights in their order stand among these.
+                    Stand(6, TileType.Lantern);
+                    break;
+                case ArenaKind.Caldera:
+                    // The chains that held the titan, their posts left in the floor.
+                    Stand(6, TileType.ChainPost);
+                    break;
+                case ArenaKind.Mine:
+                    // The miners' props holding up the dens, a cart left on its side.
+                    Stand(5, TileType.PitProp);
+                    Stand(1, TileType.TippedCart);
+                    break;
+                case ArenaKind.Altar:
+                    // Unlit lamps round the hall, as the three it is called with.
+                    Stand(5, TileType.UnlitLamp);
+                    break;
+                case ArenaKind.Hall:
+                    // The empty armour the black knight's men left.
+                    Stand(6, TileType.ArmorStand);
+                    break;
+                case ArenaKind.Web:
+                    // The silk mother's urns along the walls, and those she wrapped.
+                    Stand(5, TileType.BrokenUrn);
+                    Stand(3, TileType.Cocoon);
+                    break;
+            }
         }
     }
 }

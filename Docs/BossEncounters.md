@@ -2,7 +2,7 @@
 
 사람 요청(2026-12-01): "보스 조우방식 전부를 너무 단순한 방식이 아닌 기믹형으로 만들어줘. 단서는 퀘스트를 통해서 받을 수 있으며, 모든 보스는 첫번째는 그냥 등장하며 이후 소환시에는 균열 디펜스에서 얻을 수 있는 아이템을 통해서 소환할 수 있게 해줘. 기획안부터 작성하고, 보스 아레나 검토 항목에 수정 사항도 적어놨으니 해당 부분 참고해줘. 그리고 아레나들 전체적으로 보스의 컨셉을 좀 더 살릴 수 있도록 해줘"
 
-**기획안이다. 사람 검토를 마쳤고(8절) BE1·BE2를 만들었다(2026-12-01). 다음은 BE3·BE4(7절 끝의 인수인계).** 지금 만든 것은 `Docs/BossArenaGuide.md`(보스마다 모양·깨우기), 규칙의 바탕은 `Docs/BossArenas.md`, 균열 방어는 `Docs/RiftDefense.md`, 엔드게임 보스 여섯은 `Docs/EndgameBosses.md`, 이야기 단계는 `Assets/_Project/Data/Story/story.csv`와 `Docs/Scenario.md`. 고를 것은 8절, 각 줄의 **권장안**은 사람이 바꾸지 않으면 그대로 간다.
+**기획안이다. 사람 검토를 마쳤고(8절) BE1~BE4를 만들었다(2026-12-01). 다음은 BE6 → BE5(균열 D1 뒤) → BE7(7절 끝의 인수인계).** 지금 만든 것은 `Docs/BossArenaGuide.md`(보스마다 모양·깨우기), 규칙의 바탕은 `Docs/BossArenas.md`, 균열 방어는 `Docs/RiftDefense.md`, 엔드게임 보스 여섯은 `Docs/EndgameBosses.md`, 이야기 단계는 `Assets/_Project/Data/Story/story.csv`와 `Docs/Scenario.md`. 고를 것은 8절, 각 줄의 **권장안**은 사람이 바꾸지 않으면 그대로 간다.
 
 ## 1. 한 줄
 
@@ -193,15 +193,40 @@
 |---|---|---|
 | **BE1 공통 규칙** (2026-12-01 끝) | 잠든 보스 무적, 참가자 고정과 체력, 안개벽(참가자만 지남), 전멸·무참가자 리셋, 굴 문 잠김, 부활은 저장 장소, 리셋 때 지형 되돌림, 늦게 온 동료 규칙 지움 | `World.Boss.cs`(깨기·리셋), `World.BossArenaForms.cs`(지형 되돌림), 굴 `World.OpenLair`, 부활 자리, 시험 `BossWakeTests`·`BossLairTests` 고침 |
 | **BE2 기믹 틀** | `wake=Gimmick`, `trigger` 걸음 잇기(`>`), 새 걸음 `plates`·`light`·`strike`·`bait`·`duel`·`wedge`, HUD 걸음 글, 단서 받은 뒤 순서 표시 | `arenas.csv`, `BossSheet`, 새 `World.BossGimmick.cs`, `Client` HUD·[켜기] 단추(`Ui.Button`) |
-| **BE3 필드 여섯** | 6.1의 기믹과 아레나 꾸밈 | `WorldGenerator.Arenas`(받침·등불·석등·막사·배 잔해), 생성기 14판(새 월드) |
-| **BE4 굴 여섯** | 6.2의 기믹과 꾸밈 | `LairGenerator`(15판), 굴 문 열림 조건 |
+| **BE3 필드 여섯** (2026-12-01 끝) | 6.1의 기믹과 아레나 꾸밈 | `WorldGenerator.Arenas`(받침·등불·석등·막사·배 잔해), 생성기 14판(새 월드) |
+| **BE4 굴 여섯** (2026-12-01 끝) | 6.2의 기믹과 꾸밈 | `LairGenerator`(15판), 굴 문 열림 조건 |
 | **BE5 부름 아이템** | 구간 아이템 다섯과 문양석(작업대), 부름 자리 [부르기], 되살아남·굴 다시 들어가기 지움, 균열 성공 상자에 넣기 | `items`/`materials.csv`, `World.Boss.cs`, 균열 방어 상자(D1이 만든 뒤) |
 | **BE6 단서** | `story.csv` 대사·`hint`, 첫 미끼 주기(개미귀신) | 시나리오 세션과 나눠서 |
 | **BE7 그림·소리** | 소품(문양 발판·석등·종·쐐기·빈 갑옷·비친 왕관 등), 안개벽, 부름 아이템 그림 | Fable, `Art/` |
 
 **BE2 만든 것**(2026-12-01): `arenas.csv`의 `wake` `Gimmick`, `trigger` 걸음(`>`로 셋까지), 새 열 `clue`(단서를 주는 이야기 단계 번호, 비우면 모두에게 순서가 보임). 걸음 일곱 모두 Core(`World.BossGimmick.cs`): 소품이 걸음마다 보스 둘레에 새로 서고, 발판(밟는 순간 켜짐)·등불([켜기] 1초, `InventoryCommand.Kindle`, 떨어지면 취소)·종(때려 울리면 남음)·미끼(제단 [바치기]와 같은 단추가 "미끼 놓기"로)·정예(하나씩)·쐐기(곡괭이 세 번). 순서 틀리면 그 걸음의 것이 다 꺼지고 그 땅 몹 하나. 리셋·불러오기는 첫 걸음부터. HUD "등불 켜기 1/2 · 순서대로 (걸음 1/2)", 단서가 있으면 소품 위에 순서 숫자. 통신 0.129.0(`PropState.Mark`, `GimmickState`). 그림은 `GroundArt.Gimmick`(코드 도트, 임시). 실제 보스에는 아직 하나도 걸지 않았다(시트는 그대로, BE3·BE4가 건다). 시험 `BossGimmickTests` 열하나, Playtest `boss <id> gimmick <걸음> [단서]`·`goto gimmick <n>`, 웹 점검 구역 `gimmick`.
 
-**BE3·BE4 인수인계**: 6.1·6.2의 보스마다 `arenas.csv`의 `wake`를 `Gimmick`으로, `trigger`에 걸음, `clue`에 이야기 단계를 적는다(옛 `Trigger`·`Summon`·`Roam`·`Threshold`·`Ambush`는 걸음으로 옮기고 시험 `BossWakeTests`를 함께 고친다). `strike`가 "다음 걸음의 소품을 드러냄"은 지금 다음 걸음이 서는 것으로 대신한다. 아레나 꾸밈(받침·석등 등)은 `WorldGenerator.Arenas`, 생성기 판을 올린다. 소품 그림은 Fable로 다시 그린다.
+**BE3·BE4 만든 것**(2026-12-01): `arenas.csv`의 열두 보스가 모두 `wake=Gimmick`이다(필드 여섯·굴 여섯, 걸음·단서는 표).
+
+| 보스 | 걸음(`trigger`) | 단서(`clue`) |
+|---|---|---|
+| 동굴 수호자 | `plates:4` | 2 |
+| 수정 거미 여왕 | `strike:4>props:3` | 6 |
+| 용암 거인(굴) | `wedge:4` | 29 |
+| 공허의 군주(굴) | `light:3` (바칠 것 지움) | 32 |
+| 물살 뱀 | `light:3` | 34 |
+| 개미귀신 | `bait:miner_bait` | 16 |
+| 장군 모르그 | `duel:3>props:3` | 20 |
+| 왕관의 망령(굴) | `light:4:order` | 23 |
+| 광맥 포식자 그룸(굴) | `props:3` | 35 |
+| 검귀 시구레 | `light:5:order>strike:1` | 36 |
+| 흑철 기사 발두인(굴) | `duel:3` | 비움(6-1 단계가 생기면) |
+| 아라네(굴) | `props:4` | 비움(6-2 단계가 생기면) |
+
+- 개미귀신 미끼 `miner_bait`: 이야기 15단계 보상 셋, 작업대에서 미끼 둘+구리 광석 셋으로도 만든다(`materials.csv`·`recipes.csv`, 그림 `ItemArt`)
+- 필드 아레나 꾸밈: 생성기 14판(`WorldGenerator.EncounterVersion`, 새 월드만). 각 꾸밈 끝에 더해서 13판 이하 월드는 그대로다(유적 가운데 문양 바닥, 둥지 거미줄·수정, 물에 잠긴 배·잔해, 구덩이 수레·광석 자루·상자, 진영 깔개·막사·토템, 도장 상감·등불 둘레)
+- 굴 꾸밈: `LairGenerator.Dress`(굴은 저장하지 않으니 판 없이 바뀜): 예배당 등불, 칼데라 쇠사슬 기둥, 광산 버팀목·수레, 제단 꺼진 등, 전당 갑옷대, 거미 굴 깨진 항아리·고치. 가장자리 바위 곁, 길을 막지 않게
+- 굴 문: 단서를 모르는 사람에게 열리지 않는다(`World.LairUnheard`, 사건 `DungeonUnheard=19`, 배너 "굴 문이 꿈쩍하지 않는다 — 이 굴 이야기를 먼저 들어야 한다"). 이미 잡은 사람은 열린다
+- 시뮬레이션·시험: `World.WakeNow`(기믹을 마친 셈, `BossSim`이 땅에 선 봇이 있으면 부름), 시험 `BossWakeTests`(열둘의 걸음·단서, 옛 깨우기는 `BossWakeTests.Old`로), `BossLairTests`(굴 문 단서)
+- Playtest: `goto boss <id>`가 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹 장면은 `goto arena`). 웹 점검 `arenas` 구역의 깨우기·굴 문 장면을 기믹으로 고침
+- 미룬 것: 6.1·6.2의 "페이즈마다 지형 바뀜"(진영 깃발 쓰러짐 등)과 소품 그림(BE7), `strike`가 다음 걸음 소품을 드러내는 연출(지금은 다음 걸음이 새로 선다)
+
+**BE6 → BE5 → BE7 인수인계**: BE6은 `story.csv`에 보스마다 단서 대사와 `hint`(위 표의 단계 번호)를 넣는다. 시나리오 세션(`Docs/Scenario.md`)과 번호를 맞추고, 발두인·아라네 단계(6-1·6-2)가 생기면 `clue`를 채운다. BE5는 균열 방어 D1(`Docs/RiftDefense.md`)이 들어온 뒤(`git log`로 확인) 부름 아이템 다섯·문양석, 처치 기록 있는 보스는 부름으로만. BE7은 Fable로 기믹 소품(`GroundArt.Gimmick`)·꾸밈·안개벽·미끼 그림.
 
 순서: BE1 → BE2 → BE3·BE4 → BE6 → BE5(균열 방어 D1 뒤) → BE7. 엔드게임 여섯은 EB 묶음마다 이 틀로 만든다. 웹 점검 구역 `bosses`에 기믹 장면을 더하고(`Client/Playtest.cs`), PlayMode `Screens`에 아레나 사진.
 

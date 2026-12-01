@@ -116,6 +116,9 @@ namespace CoreSandbox
                     bool fighting = boss != null && boss.Arena.Holds(bot.Player.Position, 2);
                     bot.Skills.Use(world, boss?.Position ?? arena, fighting);
                 }
+                // A gimmick's puzzle is not what this measures (BE3): it wakes once the party stands on its ground.
+                foreach (var sleeping in world.Bosses.Where(b => b.State == BossState.Dormant && b.Definition.Arena?.Wake == BossWake.Gimmick).ToList())
+                    if (bots.Any(b => !b.Player.IsDead && sleeping.Arena.Holds(b.Player.Position, 0))) world.WakeNow(sleeping);
                 world.Step();
                 foreach (var b in world.Bosses)
                 {

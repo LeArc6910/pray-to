@@ -13,6 +13,28 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 BE3·BE4 보스 열둘을 기믹으로 (필드 여섯·굴 여섯)
+
+- **바뀐 것**: `Docs/BossEncounters.md` 6.1·6.2와 7절 인수인계대로 열두 보스의 깨우기를 기믹으로 바꿨다(총괄 세션이 맡긴 BE3·BE4).
+  - `arenas.csv`: 열둘 모두 `wake=Gimmick`, 걸음과 단서 단계(표는 BossEncounters.md 7절). 공허의 군주의 바칠 것은 지웠다
+  - 개미귀신 미끼 `miner_bait`: 이야기 15단계 보상 셋, 작업대에서 미끼 둘+구리 광석 셋(`materials.csv`·`recipes.csv`·`story.csv`, 아이콘 `ItemArt`)
+  - 필드 아레나 꾸밈: 생성기 14판(`EncounterVersion`, 새 월드만). 꾸밈마다 끝에 더해 13판 이하 월드는 그대로
+  - 굴 꾸밈 `LairGenerator.Dress`(굴은 저장하지 않아 판 없음): 굴마다 가장자리에 등불·쇠사슬 기둥·버팀목·꺼진 등·갑옷대·항아리와 고치
+  - 굴 문: 그 굴의 단서를 모르면 열리지 않는다(`World.LairUnheard`, 사건 `DungeonUnheard=19`, 배너). 이미 잡은 사람은 열린다
+  - `World.WakeNow`(시뮬레이션·시험·Playtest용, 기믹을 마친 셈). `BossSim`은 땅에 선 봇이 있으면 부른다
+  - Playtest `goto boss <id>`가 기믹 보스를 깨운다(`bosses hold`면 잠든 채). 웹 점검 `arenas`의 깨우기·굴 문 장면을 기믹으로 고침
+  - 시험: `BossWakeTests`(열둘의 걸음·단서, 옛 깨우기 시험은 `BossWakeTests.Old` 줄로), `BossLairTests`(단서 없는 굴 문 새 시험), `ArenaTests` 고침
+  - 확인: `dotnet test` 1519 통과(전체 1518 중 실패 셋을 고쳐 해당 묶음 다시 돌림, 굴 문 시험 하나 더함), UnityCompileCheck(WebGL 포함) 통과
+- **요청 대조**:
+  - BE3 필드 여섯: 시트·꾸밈·단서·시험·Playtest·웹 점검·문서까지 했다. 페이즈마다 지형이 바뀌는 것(진영 깃발 쓰러짐 등)은 하지 않았다(BE7·EB 때)
+  - BE4 굴 여섯: 시트·굴 꾸밈·굴 문 단서·시험·문서까지 했다. 발두인·아라네는 단서 단계가 아직 없어 `clue`를 비웠다(6-1·6-2가 생기면 BE6이 채운다)
+  - 저장: 새 칸 없음. 생성기 판만 14로(옛 월드는 그대로)
+  - 안내 목표: 바뀌지 않음. 단서 대사·`hint`는 BE6
+  - 소품 그림은 임시 코드 도트 그대로(BE7, Fable)
+  - BE6·BE5·BE7은 아직이다(인수인계는 BossEncounters.md 7절 끝)
+- **로컬에서 할 일**: 없음(사람 컴퓨터가 꺼져 있다). 켜지면 PlayMode `Screens`의 보스 사진이 기믹으로 잠든 모습인지 본다
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 01:20 레벨 상한 60과 스타더스트 단계 (LC1)
 
 - **바뀐 것**: `Docs/LevelCap60.md` 6절 LC1. 사람 결정(2026-11-29)대로 상한을 60으로 올리고 여섯째 장비 단계 「스타더스트」를 더했다.

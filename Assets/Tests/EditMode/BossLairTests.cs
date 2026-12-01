@@ -76,6 +76,34 @@ namespace Game.Core.Tests
             }
         }
 
+        // One who has heard every lair's story (BE4: a lair door opens only for one who knows its clue).
+        static Player Heard(Player player)
+        {
+            player.JourneyStep = 1000;
+            return player;
+        }
+
+        [Test]
+        public void ALairDoorStaysShutToOneWhoHasNotHeardItsStory()
+        {
+            var world = Pocketed(out _);
+            var titan = Bosses.Staged.Find("lava_titan");
+            Assert.Greater(titan.Arena.Clue, 0);
+            world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Lava, lair: titan) });
+            var gate = world.Gates.Last();
+            var player = world.AddPlayer("a", null);
+            player.Position = gate.Center;
+            Assert.IsTrue(world.LairUnheard(player, gate));
+            world.TakeEvents();
+            Assert.IsFalse(world.EnterDungeon(player.Id, gate.Index));
+            Assert.IsNull(world.DungeonOf(gate));
+            Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Dungeon && e.Amount == World.DungeonUnheard));
+            // Told its story (the step taken), it opens.
+            player.JourneyStep = titan.Arena.Clue;
+            player.JourneyTaken = true;
+            Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
+        }
+
         [Test]
         public void GoingInLaysTheLairWithItsBossAsleepAndLeavingItEmptyTakesBothAway()
         {
@@ -83,7 +111,7 @@ namespace Game.Core.Tests
             var titan = Bosses.Staged.Find("lava_titan");
             world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Lava, lair: titan) });
             var gate = world.Gates.Last();
-            var player = world.AddPlayer("a", null);
+            var player = Heard(world.AddPlayer("a", null));
             player.Position = gate.Center;
             Assert.IsEmpty(world.Bosses);
             Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
@@ -115,7 +143,7 @@ namespace Game.Core.Tests
             var world = Pocketed(out _);
             world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Lava, lair: Bosses.Staged.Find("silk_mother")) });
             var gate = world.Gates.Last();
-            var player = world.AddPlayer("a", null);
+            var player = Heard(world.AddPlayer("a", null));
             player.Position = gate.Center;
             world.EnterDungeon(player.Id, gate.Index);
             var boss = world.Bosses.Single();
@@ -175,7 +203,7 @@ namespace Game.Core.Tests
             var world = Pocketed(out var map);
             world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Lava, lair: Bosses.Staged.Find("lava_titan")) });
             var gate = world.Gates.Last();
-            var player = world.AddPlayer("a", null);
+            var player = Heard(world.AddPlayer("a", null));
             player.Position = gate.Center;
             world.EnterDungeon(player.Id, gate.Index);
             var lair = world.DungeonOf(gate);
@@ -187,6 +215,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, Lava(2));
             Run(world, World.EnterSeconds + 0.2f);
             player.Position = boss.Home + new Vec2(0, -3);
+            // Its wedges (BE4) are another test's: woken as if they were struck.
+            world.WakeNow(boss);
             Run(world, 0.2f);
             Assert.AreNotEqual(BossState.Dormant, boss.State);
             boss.Phase = 2;

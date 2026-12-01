@@ -1398,6 +1398,7 @@ namespace Game.Client
                 case "wisp_egg": return Ramped(Goo, Ramp.Of("#9AE8F0"));
                 case "crab_egg": return Ramped(Goo, Ramp.Of("#4AA0B4"));
                 case "bait": return Ramped(Goo, Ramp.Of("#C87850"));
+                case "miner_bait": return Ramped(Goo, Ramp.Of("#B89060"));
                 case "mayonnaise": return Ramped(Pickles, Ramp.Of("#F6F0D0"));
                 case "cave_crab": return Ramped(Crab, Ramp.Of("#E06040"));
                 case "cave_shrimp": return RampedOwn(Fish16, Ramp.Of("#F08870"));

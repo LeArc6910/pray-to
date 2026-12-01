@@ -394,6 +394,8 @@ namespace Game.Core.Tests
             var player = host.World.Players.Single();
             var boss = host.World.Bosses.First(b => b.Definition.Id == "cave_warden");
             player.Position = boss.Home + new Vec2(0, -5);
+            // Its plates (BE3) are another test's: here it is woken as if they were stepped.
+            host.World.WakeNow(boss);
             Pump(0.5f);
             Assert.AreEqual(BossState.Enter, boss.State);
             var seen = client.Others().Single(e => e.Kind == EntityKind.Boss);
