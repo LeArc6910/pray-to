@@ -6597,7 +6597,7 @@ async function arenas(browser) {
     check(!!card, `${name}: 이름 카드에 이름과 별칭 (${card ? card.entrance : '없음'})`);
     check(card && card.entranceFits !== false, `${name}: 이름 카드의 글이 화면 너비 안에`);
     const entering = await game.state();
-    check(stateOf(entering, id) === 'Enter', `${name}: 입장하는 동안 Enter 상태`);
+    check(stateOf(entering, id) === 'Enter', `${name}: 입장하는 동안 Enter 상태 (${stateOf(entering, id)}, 쓰러짐 ${!!entering.dead})`);
     // Anything laid while it is still entering would be its own: watch until it begins to fight.
     let worst = { hazards: entering.hazards || 0, bossShots: entering.bossShots || 0 };
     for (const [share, label] of [[0.15, '처음'], [0.45, '중간'], [0.8, '절정']]) {
@@ -6609,7 +6609,7 @@ async function arenas(browser) {
     check(worst.hazards === 0 && worst.bossShots === 0, `${name}: 입장하는 동안 공격이 없다 (입장 중 본 장판 ${worst.hazards}, 탄 ${worst.bossShots})`);
     const fighting = await game.until(t => { const st = stateOf(t, id); return st && st !== 'Enter' && st !== 'Dormant'; }, 6000);
     const took = (Date.now() - started) / 1000;
-    check(!!fighting && took > seconds - 0.8 && took < seconds + 1.5, `${name}: 입장은 약 ${seconds}초 (${took.toFixed(1)}초)`);
+    check(!!fighting && took > seconds - 0.8 && took < seconds + 1.5, `${name}: 입장은 약 ${seconds}초 (${took.toFixed(1)}초, 끝 상태 ${stateOf(fighting || await game.state(), id)})`);
     await game.shot(`enter-${id}-done`, `${name}: 입장이 끝나고 싸움 시작`);
     // Seen once: the short way, no card.
     await game.send(`heal; clear; boss ${id} enter again`);
