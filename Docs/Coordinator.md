@@ -29,6 +29,8 @@
 | 레벨 상한 60 | `session_01SfAJxjJkM6g7MumTRa5Bmj` | LC1·LC2 끝·보관(2026-12-01). 남은 것은 `Docs/LevelCap60.md` 8절. 옛 설명: LC1부터(`Docs/LevelCap60.md` 6절), 다음 LC2. 사람 고를 것 둘(7절)은 추천안대로 |
 | 보스 조우 기믹(BE3·BE4) | `session_01SfAJxji73EFeyzwyYt9Ks9` | 끝·보관(2026-12-01). 보스 열둘 기믹화, 웹 점검 gimmick 통과 |
 | 보스 조우 BE6 | `session_01SfAJxmg8n8cHpof9VHFd9k` | BE6(단서, 시나리오 세션과 번호 맞추기). 남은 점검 실패(개미귀신 입장 등)도 살핌. 끝나면 보스 아레나 검토 아티팩트 갱신(사람 요청 2026-12-01). 다음 BE5(균열 D1 뒤) → BE7(Fable) |
+| 보스 조우 BE5(대기) | `session_01SfAJxkbj5yTtrt5PAGUqZM` | 균열 디펜스 D1이 main에 들어오면 총괄이 깨워 시작. 부름 아이템 다섯·문양석 |
+| 보스 조우 BE7(Fable) | `session_01SfAJxkvkaUmP5pyNDgAzo3` | 기믹 소품·꾸밈·안개벽·미끼 그림(코드 도트). 부름 아이템 그림은 BE5 뒤 |
 | 엔드게임 보스 | `session_01SfAJxhjekCdo8wrdNye23f` | EB0 → 쌍둥이 → 카일 → 거신 → 모르비스 → 옛 마왕 → 포식자 → 엔딩(`Docs/EndgameBosses.md` 5절). 아레나·시트를 BE3·BE4와 함께 고치므로 BE3·BE4 뒤가 안전 |
 | 균열 디펜스 구현 | `session_01SfAJxjwEps7bPEzEDNYjJR` | 작업 중(D1부터, LC1 뒤 레벨 파일 확인) |
 | 성장 시스템 | 새 `session_01SfAJxhS7K1z7b2xTNtsaHs`(옛 `...ijwtCTcMTTBHgve69` 보관) | 새 세션이 이어받음(진행 대기). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |

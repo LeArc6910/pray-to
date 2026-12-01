@@ -13,6 +13,12 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 03:50 BE5 대기 세션·BE7 세션 생성
+- **바뀐 것**: 사람 요청으로 BE5 대기 세션 `session_01SfAJxkbj5yTtrt5PAGUqZM`(D1 뒤에 깨움)과 BE7 Fable 세션 `session_01SfAJxkvkaUmP5pyNDgAzo3`(BE6과 독립이라 바로 진행, 부름 아이템 그림은 BE5 뒤)를 만들고 `Docs/Coordinator.md` 표에 적었다.
+- **요청 대조**: BE5·BE7 세션, D1 선행 확인 답 완료. 현황판 카드는 이어서.
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 03:30 정정: 엔드게임 보스 그림은 로컬 ComfyUI
 - **바뀐 것**: 앞서 엔드게임 보스 세션에 RD(외부 API) 시안이라고 맡긴 것은 틀렸다. 가장 나중 보스들은 사람 컴퓨터의 로컬 ComfyUI로 만들었다(`Docs/ArtSources.md` 로컬 AI로 보스 그림). 세션에 정정을 보냈다: 클라우드는 패턴·코드·프롬프트·부위 지도 틀, 로컬은 ComfyUI 생성 부분만(`LOCAL_TASKS.md`에 보스별 항목).
 - **요청 대조**: 정정 전달 완료. 세션이 문서(`EndgameBosses.md`)와 LOCAL_TASKS를 고치는 것은 그 세션 몫.
