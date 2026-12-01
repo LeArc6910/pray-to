@@ -21,6 +21,8 @@ namespace Game.Client
         static readonly Rgba Leaf = Rgba.Hex("#8CD94D");
         static readonly Rgba Rock = Rgba.Hex("#6E5248");
         static readonly Rgba Heal = Rgba.Hex("#74F07E");
+        // The summoner's branches (CreatureArt.MinionColor): the beasts' brown.
+        static readonly Ramp BeastRamp = Ramp.Of("#C08A58");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -548,12 +550,19 @@ namespace Game.Client
                 c.Wisp(8, 9, big: true);
                 c.Crown(8, 2);
             },
-            ["beast_call"] = c =>
-            {
-                c.Wisp(8, 9, big: true);
-                c.Line(3, 3, 5, 6, c.Ramp.Light);
-                c.Line(13, 3, 11, 6, c.Ramp.Light);
-            },
+            // A wolf's head side on, jaws open in a howl, in the beasts' brown.
+            ["beast_call"] = c => c.Rows(2, 2, BeastRamp,
+                "......L..L..",
+                ".....LMLLM..",
+                "....LMMMMM..",
+                "...LMMkMMMLL",
+                "..LMMMMMMMMk",
+                "..MMMMMSwSw.",
+                ".LMMMMS.....",
+                ".MMMMMSwSw..",
+                ".MMMMMMMMS..",
+                "..SMMMSSS...",
+                "...SSS......"),
             ["phantom_call"] = c =>
             {
                 c.Wisp(8, 8, big: true);
@@ -721,7 +730,7 @@ namespace Game.Client
                 Ramp = ramp;
             }
 
-            public Ramp Ramp { get; }
+            public Ramp Ramp { get; private set; }
 
             public void Dot(int x, int y, Rgba color)
             {
@@ -1082,6 +1091,15 @@ namespace Game.Client
             }
 
             // Rows of characters: L M S D the skill's shades, s and t steel, w white, k dark, y gold, r red.
+            // A picture in another colour's shades than the skill's (a summon's branch): L, M, S, D of that ramp.
+            public void Rows(int left, int top, Ramp ramp, params string[] rows)
+            {
+                var own = Ramp;
+                Ramp = ramp;
+                Pattern(left, top, rows);
+                Ramp = own;
+            }
+
             void Pattern(int left, int top, string[] rows)
             {
                 for (int y = 0; y < rows.Length; y++)

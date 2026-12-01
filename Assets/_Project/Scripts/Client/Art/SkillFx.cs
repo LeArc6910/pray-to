@@ -83,7 +83,7 @@ namespace Game.Client
             "fireball", "flame_brand", "fire_ring", "meteor", "flame_burst", "inferno",
             "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain",
             "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian",
-            "beast_call", "phantom_call", "swap", "wild", "command", "phantom_king", "spirit_legion",
+            "phantom_call", "swap", "wild", "command", "phantom_king", "spirit_legion",
             "chain_lightning", "frost_ring", "ice_lance", "storm_mantle", "thunderclap", "blizzard",
             Roll, RollSlide, RollBlink,
         };
@@ -96,7 +96,7 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
-        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill));
+        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill));
 
         public static bool HasLoop(string skill) =>
             skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill);
@@ -351,6 +351,7 @@ namespace Game.Client
             // The weapon arts' (SkillFx.Arts.cs).
             if (IsArt(skill)) return ArtCast(skill, c, t, o);
             if (IsKit(skill)) return KitCast(skill, c, t, o);
+            if (IsCall(skill)) return CallCast(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -736,7 +737,6 @@ namespace Game.Client
                 case "spirits":
                 case "spirit_horde":
                 case "guardian":
-                case "beast_call":
                 case "phantom_call":
                 case "phantom_king":
                 case "spirit_legion":
@@ -763,7 +763,7 @@ namespace Game.Client
                         for (int i = 0; i < count; i++)
                         {
                             float end = 135 + i * 360f / count, angle = end - 300 * (1 - Out(u)), distance = 14 * Out(u);
-                            Put(o, FxShape.Wisp, FxRamp.Spirit, skill == "guardian" || skill == "phantom_king" || skill == "beast_call" ? 9 : 5, (int)(t * 12) + i, Cos(angle) * distance, 2 + Sin(angle) * distance + 6 * u, alpha, angle + 90);
+                            Put(o, FxShape.Wisp, FxRamp.Spirit, skill == "guardian" || skill == "phantom_king" ? 9 : 5, (int)(t * 12) + i, Cos(angle) * distance, 2 + Sin(angle) * distance + 6 * u, alpha, angle + 90);
                         }
                     }
                     if (skill == "guardian" && In(t, A, 0.5f))
