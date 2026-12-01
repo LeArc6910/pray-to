@@ -11088,7 +11088,8 @@ async function forks(browser) {
     check(!!s, `${name}: 갈림 ㄴ을 누르면 호스트와 화면이 큰 불덩이를 안다 (${s ? s.forks : '안 옴'})`);
     await game.wait(500);
     await game.shot(`forks-picked-${name}`, '큰 불덩이 (고름), 두 단추가 잠기고 설명이 초록');
-    await game.press('갈림 ㄱ');
+    // A picked fork locks both buttons; the other may not be drawn as a button at all. Try it only when it is.
+    if ((await game.find('갈림 ㄱ')).length) await game.press('갈림 ㄱ');
     await game.wait(600);
     s = await game.state();
     check(/fireball:2/.test(s.forks || '') && !/fireball:1/.test(s.forks || ''), `${name}: 고른 뒤에는 다른 갈래로 바꿀 수 없다 (${s.forks})`);
