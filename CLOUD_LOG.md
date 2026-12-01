@@ -13,6 +13,12 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 05:55 재료 아이콘 셋(혜성 핵, 성운 실, 가라앉은 왕관)
+
+- **바뀐 것**: `ItemArt.cs`에 도형 셋을 더했다. `CometCore`(꼬리가 오른쪽 위로 흐르는 얼음 덩이, 하늘색), `NebulaSilk`(가닥이 엇갈린 실타래와 별빛 두 점, 보랏빛), `Crown`(세 뿔 왕관, 띠에 붉은 보석). `comet_core`·`nebula_silk`는 자기 그림이 없어 기본 돌 그림이 나왔고, `sunken_crown`은 `colossus_core`와 같은 금빛 보석이었다(거신의 핵은 보석 그대로 둠). 왜: core-tests의 "Draw the pixel art" 단계가 `art lint twins: 3 (baseline 0)`으로 실패하고 있었다. 기준선 숫자는 올리지 않았다.
+- **요청 대조**: 아이콘 셋 코드 됨. `--only lint` 종료 코드 0(twins 0), `out/sheet.png`의 재료 줄에서 세 아이콘을 눈으로 확인, `dotnet build DevTools/UnityCompileCheck` 경고 0·오류 0. **빠진 것**: 전체 `dotnet run --project DevTools/ArtPreview`는 아직 종료 코드 1이다. 린트 뒤에 가려 있던 다른 검사 "skill <id>: no sound of its own"이 31개 스킬(대지 가르기, 화염술사 7, 전격술사 10, 빙결술사 13)에서 나온다. 스킬 소리는 이번 요청 범위(ItemArt.cs) 밖이라 손대지 않았다. 그래서 그림 단계는 이 푸시 뒤에도 빨간색일 것이다. 저장·안내 목표·Playtest 장면·문서는 바뀔 것 없음. 웹 점검은 돌리지 않음(그림만 바뀜).
+- **로컬에서 할 일**: 없음.
+- **로컬 확인**: [ ]
 ## 2026-12-02 05:23 스킬 효과 31개(대지 가르기, 화염술사 7, 전격술사 10, 빙결술사 13)
 
 - **바뀐 것**: 자기 효과가 없던 스킬 31개의 효과를 `SkillFx.Kits.cs`(새 파일, `SkillFx`의 partial)에 그렸다. `SkillFx.cs`에는 연결만 넣었다(`Knows`, `HasLoop`, `Cast`·`Shot`·`Hit`·`Loop` 첫머리에서 넘긴다). 날아가는 것 셋(구형 번개, 얼음 화살, 얼음 창)은 탄과 맞는 효과가 따로 있고, 걸려 있는 동안 도는 것 다섯(화염 방패, 정전기 충전, 정전기장, 얼음 갑옷, 한기)은 `Loop`가 있다. 서로 같은 모양이 없게 스킬마다 움직임을 달리했다(불기둥은 하늘에서 내리는 불줄기와 바닥 고리, 유성우는 떨어지는 불덩이와 자국, 불사조는 날개깃, 낙뢰·뇌우는 구름과 벼락, 피뢰침은 꽂히는 쇠창, 얼음벽은 가로로 솟는 얼음 기둥, 절대영도는 여섯 갈래 눈 결정, 빙하는 앞쪽 반원 얼음 등). 왜: core-tests의 "Draw the pixel art" 단계가 `SkillFxPreview`의 "no effect of its own in SkillFx" 31건으로 실패하고 있었다.

@@ -850,6 +850,44 @@ namespace Game.Client
             "...mmdd...",
         };
 
+        // A comet's core: a lump of ice with a white-hot middle, its tail streaming off to the upper right.
+        static readonly string[] CometCore =
+        {
+            ".......L.L",
+            "......L.L.",
+            "...LLLLL..",
+            "..LwwLMm..",
+            ".LwwLMMm..",
+            ".LLMMMmm..",
+            ".MMMmmmd..",
+            "..mmmdd...",
+        };
+
+        // Nebula thread: a wound ball with strands crossing, a loose end and two star glints.
+        static readonly string[] NebulaSilk =
+        {
+            "......w...",
+            "..LLMM....",
+            ".LwLMMm...",
+            "LMmLLmMm..",
+            "LwMmmLMm.w",
+            "MmLLMmmm..",
+            ".MMmLMmm..",
+            "..mmddm.L.",
+            "......mL..",
+        };
+
+        // A crown of three points, a red stone in the band (the sunken crown).
+        static readonly string[] Crown =
+        {
+            "L...L...L.",
+            "LM.LwM.LM.",
+            "LMLLMMmMm.",
+            "LwMMrMMmm.",
+            "LMMMMMmmd.",
+            ".mmmmddd..",
+        };
+
         static readonly string[] Goo =
         {
             "....L.....",
@@ -1307,6 +1345,8 @@ namespace Game.Client
                 case "stardust_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#C4DCFF")), OreChunk).Outlined(Outline);
                 case "stardust_bar": return Bar(Ramp.Of("#A8C8F0"));
                 case "star_shard": return Ramped(Shard, Ramp.Of("#E8F0FF"));
+                case "comet_core": return Ramped(CometCore, Ramp.Of("#6EC8E8"));
+                case "nebula_silk": return Ramped(NebulaSilk, Ramp.Of("#C878E8"));
                 case "void_essence": return RampedOwn(Gem15, Ramp.Of("#C8A8FF"));
                 case "slime_gel": return Ramped(Goo, Ramp.Of("#8CD94D"));
                 // Hunting trophies (2026-11-27, Docs/Gear.md): a hide, a shell, a stinger, a hank of silk, a scale.
@@ -1363,7 +1403,7 @@ namespace Game.Client
                 case "colossus_core": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
                 case "black_castle_key": return RampedOwn(Gem15, Ramp.Of("#4A4060"));
                 case "hero_scabbard": return RampedOwn(Gem15, Ramp.Of("#5A8CD8"));
-                case "sunken_crown": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
+                case "sunken_crown": return Ramped(Crown, Ramp.Of("#E8C060"));
                 case "lake_pike": return RampedOwn(Fish16, Ramp.Of("#5AA89A"));
                 // Fish, crops and goods added 2026-11-11 (the content audit: a fish or two per biome, crops for the crystal,
                 // lake and sand caves).
