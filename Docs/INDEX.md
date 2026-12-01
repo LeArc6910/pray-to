@@ -117,3 +117,4 @@
 | FinisherReview3.md | 14 | 10 |
 | FinisherReview4.md | 12 | 6 |
 | Towns.md | 5 | 26 |
+- `Materials.md`: 하위 세션 자료(아티팩트·검토 페이지) 모음과 동기화 규칙(총괄)

@@ -1,6 +1,6 @@
 # 총괄 관리 세션 인수인계 (2026-12-01)
 
-현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`)
+현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`). 이전 세션들의 아티팩트·문서 모음은 `Docs/Materials.md`(새 세션에 넘기는 기준)
 
 현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 월 10:17 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
 
@@ -23,13 +23,13 @@
 
 | 세션 | id | 상태 |
 |---|---|---|
-| 현황판 | `session_01SfAJxkTT17bLLY1pCLi6gA` | 작업 중(Artifact 현황판, `Docs/Dashboard.md`) |
+| 현황판 | `session_01SfAJxkTT17bLLY1pCLi6gA` | 끝남·보관(Artifact 현황판, `Docs/Dashboard.md`) |
 | 시나리오 이어받기(6·7장·엔딩 문서) | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 작업 중(문서만, 번호안은 Scenario.md) |
 | 엔드게임 보스 6종 구현 | `session_01SfAJxhVtX2x9Q4KyUagESH` | 작업 중(LC1 레벨 상한 60부터, 묶음마다 보고) |
 | 균열 디펜스 구현 | `session_01SfAJxjwEps7bPEzEDNYjJR` | 작업 중(D1부터, LC1 뒤 레벨 파일 확인) |
-| 성장 시스템 | `session_01SfAJxijwtCTcMTTBHgve69` | 열어 둠(사람이 직접 이야기 중, 컨텍스트 15만6천). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
-| 보스 패턴·필살기 | `session_01SfAJxhHwBhTDyBmJzSZ4ga` | 보관(R1~R4·필살기 F1~F3 끝). 남은 것은 사람 결정 둘뿐: 왕관의 별자리 빈도(감옥 조건 풀기 / 수정 여왕 3페이즈 앞당기기), 필살기 점검표 재검토(`Docs/FinisherReview*.md`) |
-| 마을 배치 | `session_01SfAJxkCxNW1dHrBFPhZpue` | 열어 둠(소품 진행 여부 답 기다림). 답이 오면 새 세션이 이어받고 이 세션을 닫는다 |
+| 성장 시스템 | 새 `session_01SfAJxhS7K1z7b2xTNtsaHs`(옛 `...ijwtCTcMTTBHgve69` 보관) | 새 세션이 이어받음(진행 대기). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
+| 보스 패턴·필살기 | 새 `session_01SfAJxhwkX62aaUywr9zHbG`(옛 `...hHwBhTDyBmJzSZ4ga` 보관) | 새 세션이 이어받음(요약만, 진행 대기). 남은 일은 필살기별 개선(`FinisherReview.md` 33행) + 사람 결정 둘: 왕관의 별자리 빈도(감옥 조건 풀기 / 수정 여왕 3페이즈 앞당기기), 필살기 점검표 재검토(`Docs/FinisherReview*.md`) |
+| 마을 배치 | 새 `session_01SfAJxmDWPaznCQaLigfF3w`(옛 `...kCxNW1dHrBFPhZpue` 보관) | 새 세션이 이어받음(진행 대기, 소품 답·사용량 퍼센트 대기) |
 | 보관됨 | 보스 아레나(`...kc1xGbx211rkpyWdL`, 안내서 `Docs/BossArenaGuide.md`), 엔드게임 보스 기획, 균열 디펜스 기획, 시나리오, 이펙트 점검 | 이펙트 점검의 로컬 PlayMode 실패 일곱은 `LOCAL_TASKS.md` 200단계 |
 
 로컬 세션 "NPC 대화 초상화 21명 다시 그리기"는 사람이 "다 골랐어"라고 하기를 기다린다.
