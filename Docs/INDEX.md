@@ -1,0 +1,118 @@
+# Docs 색인 (2026-12-01)
+
+큰 문서는 통째로 읽지 않는다. 여기서 찾아 grep과 줄 범위로 읽는다. 용도는 각 문서 앞 20줄에서, 상태는 `NextTasks.md`·`Coordinator.md`·`CLOUD_LOG.md` 최근 항목에서 정했다(진행=지금 이어지는 일, 끝남=구현 끝난 기획·기록, 참고=규칙·사양).
+
+| 파일 | 용도 | 상태 | 크기 KB |
+|---|---|---|---|
+| Animals.md | 닭장·외양간 가축 기르기 규칙 | 참고 | 9 |
+| ArmorCurve.md | 방어 곡선 식과 시험장 확인 | 참고 | 3 |
+| ArtPipeline.md | AI 생성 도구로 아트·사운드를 만드는 방안 조사와 도트 그래픽 현황 | 참고 | 51 |
+| ArtSources.md | 무료 도트 그림·생성형 AI 바깥 자료 조사 결과 | 끝남 | 41 |
+| Automation.md | 자동화(기계) 규칙과 시트 작성법 | 참고 | 23 |
+| BiomeRework.md | 생물군계 다시 짜기 설계 제안과 사람 선택 | 끝남 | 309 |
+| Biomes.md | 생물군계(구역별 바닥·벽·몬스터) 배치 | 참고 | 43 |
+| BossArenaGuide.md | 보스 아레나 개편 결과를 보스별로 정리 | 참고 | 8 |
+| BossArenas.md | 보스 등장 방식과 아레나 모양 기획안(A1~A5) | 진행 | 34 |
+| BossFinishers.md | 보스 2·3페이즈 필살기 기획안(F1~F3) | 진행 | 41 |
+| BossLeftovers.md | 보스 재설계에서 빠진 패턴 마무리 | 끝남 | 7 |
+| BossRedesign.md | 보스 패턴 재설계 기획안(R1~R4) | 진행 | 62 |
+| Bosses.md | 보스전 규칙과 시트 작성법(보스별 상세) | 참고 | 287 |
+| ClassOverhaul.md | 클래스 개편 기획안(18종, 틀) | 진행 | 22 |
+| ClassSkills.md | 클래스별 스킬 12개 안 | 진행 | 20 |
+| ClassW0.md | 클래스 개편 W0(틀)과 특성 트리 P1 구현 계획 | 진행 | 14 |
+| ClassW1 | (폴더) 클래스별 W1 스킬 문서 | 진행 | 112 |
+| Classes.md | 클래스 조합 규칙과 시트 작성법 | 참고 | 52 |
+| Codebase.md | 코드 구조 상세 설명과 시트 형식 목록 | 참고 | 94 |
+| Combat.md | 월드·이동·전투 규칙과 몬스터 | 참고 | 93 |
+| Commands.md | 클라우드·로컬 세션이 쓰는 명령 모음 | 참고 | 31 |
+| ContentAudit.md | 아이템·몬스터·보스 콘텐츠 점검 처리 기록 | 끝남 | 18 |
+| Coordinator.md | 총괄 관리 세션 인수인계와 열린 하위 세션 표 | 진행 | 5 |
+| Crafting.md | 채굴·건설·제작 규칙과 시트 | 참고 | 31 |
+| CrossPlay.md | PC·휴대폰·웹 같은 방 플레이 준비와 지도 일치 | 참고 | 3 |
+| Defense.md | 하루 한 번 기지 방어 미션 규칙 | 참고 | 7 |
+| Design.md | 게임 설계 문서(기획과 기술 원칙) | 참고 | 26 |
+| DialogueScript.md | 인게임 대화 스크립트 전체 | 참고 | 46 |
+| Difficulty.md | 난이도: 한 방의 무게와 방어 곡선 | 참고 | 21 |
+| EffectsRework.md | 이펙트 점검과 개선안(E1~E7, F1~F3) | 끝남 | 53 |
+| EndgameBossConcepts.md | 엔드게임 보스 외형·기술·필살기 컨셉 | 진행 | 31 |
+| EndgameBosses.md | 엔드게임 보스 6종 인게임 구현 기획안 | 진행 | 29 |
+| Farming.md | 농사 규칙과 시트 | 참고 | 14 |
+| Feel.md | 손맛: 사건과 피드백 조각 | 참고 | 12 |
+| FinisherFixesA.md | 필살기 개선 묶음 A 기록 | 끝남 | 4 |
+| FinisherReview.md | 필살기별 사람 개선 사유 | 끝남 | 9 |
+| FinisherReview2.md | 필살기 2차 개선 | 끝남 | 8 |
+| FinisherReview3.md | 필살기 3차 개선 | 끝남 | 14 |
+| FinisherReview4.md | 필살기 4차 개선: 필살기 뒤 쉼 | 끝남 | 12 |
+| Fishing.md | 낚시 규칙 | 참고 | 7 |
+| Gear.md | 장비 확장: 사냥 세트·정예 고유·보스 세트 | 참고 | 12 |
+| Gender.md | 성별 선택과 외모 차이, 저장·통신 | 참고 | 4 |
+| Guide.md | HUD 목표 안내(다음에 할 일) | 참고 | 22 |
+| Harvest.md | 수확 오브젝트(버섯 등) 생성 규칙 | 참고 | 3 |
+| HudLook.md | 퀘스트 창과 HUD 꾸미기 시안 결정 | 끝남 | 2 |
+| HumanChecklist.md | 사람이 직접 확인할 것 체크리스트 | 참고 | 29 |
+| HuntingGrounds.md | 몬스터 분포와 사냥터 규칙 | 참고 | 3 |
+| LevelCap60.md | 레벨 상한 60과 여섯째 장비 구간 기획안 | 진행 | 8 |
+| LevelCurve.md | 레벨·경험치 곡선 점검과 XP 구현 | 진행 | 18 |
+| Licenses | (폴더) 글꼴 라이선스 | 참고 | 20 |
+| LifeSkills.md | 농사·낚시·채굴·요리 생활 기술 | 참고 | 4 |
+| Loot.md | 아이템 생성 순서와 데이터 시트 작성법 | 참고 | 21 |
+| MonsterPatterns.md | 일반 몬스터 패턴 표 | 참고 | 29 |
+| MonsterWarnings.md | 일반 몬스터 경고 표시 정리 | 진행 | 6 |
+| Multiplayer.md | 호스트 권한 멀티플레이 구조 | 참고 | 14 |
+| NativeBuild.md | PC·휴대폰 네이티브 빌드 계획 | 참고 | 9 |
+| NewBosses.md | 엔드게임 새 보스 컨셉 기획안 | 진행 | 35 |
+| NextTasks.md | 남은 일과 다음 작업 목록(새 세션이 이어받을 때 먼저 읽음) | 진행 | 12 |
+| NpcArtDrafts.md | NPC 초상화·마을 도트 시안 | 참고 | 8 |
+| NpcPortraits.md | NPC 대화 초상화를 로컬 AI 그림으로 바꾸기 | 참고 | 5 |
+| NpcSprites.md | 마을 사람 도트 시점과 디테일 | 참고 | 4 |
+| Npcs.md | 상인·대장장이·어부 규칙 | 참고 | 25 |
+| PassiveTreeP1b.md | 특성 트리 P1b 방사형 배치와 키스톤 | 진행 | 9 |
+| PassiveTreeP1c.md | 특성 트리 P1c 키스톤까지 길게 | 진행 | 5 |
+| PixelArtMcp.md | 도트 그래픽 MCP 서버 조사 | 참고 | 9 |
+| Playtest.md | 웹 플레이 시험(클라우드가 대신 해 보기) 사용법과 구역 | 참고 | 119 |
+| ProgressionReview.md | 성장 시스템 점검과 개선 기획안 | 진행 | 23 |
+| RedDragon.md | 엔딩 뒤 거대 보스 붉은 별의 용 기획안 | 진행 | 14 |
+| Release.md | 출시 계획 초안 | 참고 | 5 |
+| Research2026-11.md | 2026-11 조사 보고서(개선 후보 목록) | 참고 | 56 |
+| RiftDefense.md | 균열 방어 디펜스 콘텐츠 기획안 | 진행 | 24 |
+| RunesCrystals.md | 룬·결정·장비 정리안 | 진행 | 82 |
+| Saving.md | 저장과 불러오기 방식 | 참고 | 23 |
+| Scenario.md | 시나리오: 세계와 큰 줄기 | 참고 | 30 |
+| ScenarioCast.md | 시나리오 인물 성격·말투 | 참고 | 10 |
+| Screenshots | (폴더) 점검 사진 모음 | 참고 | 800 |
+| SkillBalance.md | 스킬 계수·대기 규칙 | 진행 | 5 |
+| SkillEffects.md | 플레이어 스킬 이펙트 규칙 | 참고 | 22 |
+| SoundCredits.md | 녹음 효과음 출처 기록 | 참고 | 76 |
+| Story.md | 이야기와 장소 | 참고 | 37 |
+| Strings.md | 화면 문자열 시트 형식 | 참고 | 4 |
+| Systems.md | 시스템 공급표 | 참고 | 9 |
+| TestGround.md | 시험장 규칙 | 참고 | 8 |
+| Time.md | 시간 체계(하루, 계절 대신 생물군계) | 참고 | 14 |
+| TitleRework.md | 시작화면·캐릭터 고르기·메뉴·로딩 개편 | 끝남 | 38 |
+| TownLayout.md | 마을·왕도 배치 다시 짜기(T1~T5) | 진행 | 27 |
+| Towns.md | 마을·성 생성기 10판 기록 | 끝남 | 5 |
+| UiRework.md | UI 다시 짜기 설계 제안과 사람 선택 | 끝남 | 131 |
+| WeaponAudit.md | 무기 점검(공허검 타격음·모션) | 끝남 | 4 |
+| Weapons.md | 무기 종류 확장과 무기 두 벌(A~C) | 진행 | 21 |
+| WebDemo.md | 웹 데모 빌드와 배포 | 참고 | 25 |
+| WorldFlow.md | 월드의 흐름(조사 후보 24) | 참고 | 8 |
+| WorldRework.md | 월드와 전투 다시 짜기 5단계 설계 | 끝남 | 248 |
+| ZoneLevels.md | 구역별 레벨 구간 표시 | 참고 | 2 |
+| Archive/ | 보관된 CLOUD_LOG 기록(`CloudLog-NN.md`)과 로컬 확인 비어 있던 항목 목록 | 참고 | 940 |
+
+## 보관소로 옮길 만한 큰 끝난 문서 후보 (사람이 정한다)
+
+다른 파일에서 참조되는 횟수는 저장소 전체(Docs/Archive 제외)에서 파일 이름이 나오는 파일 수다. 옮기지 않았다.
+
+| 파일 | 크기 KB | 참조하는 파일 수 |
+|---|---|---|
+| BiomeRework.md | 309 | 99 |
+| UiRework.md | 131 | 48 |
+| WorldRework.md | 248 | 97 |
+| EffectsRework.md | 53 | 36 |
+| TitleRework.md | 38 | 44 |
+| ArtSources.md | 41 | 36 |
+| ContentAudit.md | 18 | 8 |
+| FinisherReview3.md | 14 | 10 |
+| FinisherReview4.md | 12 | 6 |
+| Towns.md | 5 | 26 |
