@@ -25,7 +25,10 @@
 |---|---|---|
 | 현황판 | `session_01SfAJxkTT17bLLY1pCLi6gA` | 끝남·보관(Artifact 현황판, `Docs/Dashboard.md`) |
 | 시나리오 이어받기(6·7장·엔딩 문서) | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 작업 중(문서만, 번호안은 Scenario.md) |
-| 엔드게임 보스 6종 구현 | `session_01SfAJxhVtX2x9Q4KyUagESH` | 작업 중(LC1 레벨 상한 60부터, 묶음마다 보고) |
+| 엔드게임 보스 6종 구현(옛 묶음) | `session_01SfAJxhVtX2x9Q4KyUagESH` | 2026-12-01 사람 결정으로 셋으로 나눔: 보스 조우 BE1·BE2를 끝내고 닫음. 이어 할 것은 아래 세 줄 |
+| 레벨 상한 60 | (새로 만들 것) | LC1부터(`Docs/LevelCap60.md` 6절), 다음 LC2. 사람 고를 것 둘(7절)은 추천안대로 |
+| 보스 조우 기믹 | (새로 만들 것) | BE3·BE4부터(`Docs/BossEncounters.md` 7절 끝 인수인계), 다음 BE6 → BE5(균열 D1 뒤) → BE7 |
+| 엔드게임 보스 | (LC1 끝난 뒤 만들 것) | EB0 → 쌍둥이 → 카일 → 거신 → 모르비스 → 옛 마왕 → 포식자 → 엔딩(`Docs/EndgameBosses.md` 5절). 아레나·시트를 BE3·BE4와 함께 고치므로 BE3·BE4 뒤가 안전 |
 | 균열 디펜스 구현 | `session_01SfAJxjwEps7bPEzEDNYjJR` | 작업 중(D1부터, LC1 뒤 레벨 파일 확인) |
 | 성장 시스템 | 새 `session_01SfAJxhS7K1z7b2xTNtsaHs`(옛 `...ijwtCTcMTTBHgve69` 보관) | 새 세션이 이어받음(진행 대기). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
 | 보스 패턴·필살기 | 새 `session_01SfAJxhwkX62aaUywr9zHbG`(옛 `...hHwBhTDyBmJzSZ4ga` 보관) | 새 세션이 이어받음(요약만, 진행 대기). 필살기 개선 18건은 4차까지 끝남(`FinisherReview.md` 33행은 낡은 문구, 정정 대기). 남은 것은 사람 결정 둘: 왕관의 별자리 빈도((가) 별자리 선행 조건에서 감옥 사용 조건 풀기 / (나) 수정 여왕 3페이즈를 길게, `FinisherReview3.md` 69행), 필살기 점검표(아티팩트 FdzpUJ…) 새 의견 |
