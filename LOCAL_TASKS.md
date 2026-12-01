@@ -1344,6 +1344,14 @@ DevTools/Local/setup.sh --commit
 - 기대: EditMode 모두 통과(`RiftTests` 아홉), Console에 컴파일 오류 없음. PlayMode `ARiftDraws` 사진 `rift`에 균열 안의 수호탑과 첫 파도
 - 사람에게(사진으로 알 수 없는 것): 마을 길잡이 돌 곁 [균열] 창이 휴대폰에서 누르기 편한지, 파도 알림·끝 상자의 느낌. 균형은 D3에서 맞추므로 지금은 어렵거나 쉬워도 괜찮다
 
+### 2026-12-01 엔딩 뒤 보스 둘(히드라·타천사) 시안 (로컬 세션, 사람이 시안을 요청할 때)
+
+- 엔드게임 보스 시안을 받을 때 둘을 함께 그린다. 기획 `Docs/PostEndingBosses.md` 2절 그림 줄
+- **검은 물의 어미 히드라**: 부위 조각. 먼저 머리 정면 시안 셋(`DevTools/ArtImport/LocalAi/black_hydra_prompt.txt` 위쪽) → 사람이 하나 → 머리 8방향, 그다음 몸 한 장(같은 파일 아래쪽). 목은 클라우드가 코드로 잇는다
+- **검은 날개의 사도**: 정면 시안 셋(`fallen_apostle_prompt.txt`) → 사람이 하나 → 8방향
+- GPU는 `gpu-lock.json`(owner `boss-hydra`·`boss-apostle`, 포트 따로)으로 잡고 끝나면 ComfyUI를 끄고 지운다. 시안은 저장소 밖에 두고 고른 것만 올린다(앞 보스들과 같게)
+- 결과: (비어 있음)
+
 ### 2026-12-01 레벨 상한 60·스타더스트 구간(LC1)과 별이 떨어진 곳(LC2) 받기 (로컬 세션)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Starfall.cs`·`Assets/_Project/Scripts/Client/Playtest.Starfall.cs`·`Assets/Tests/EditMode/StarfallTests.cs`의 `.meta`가 생기면 커밋한다
