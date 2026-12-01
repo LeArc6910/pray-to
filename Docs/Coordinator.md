@@ -1,4 +1,6 @@
-# 총괄 관리 세션 인수인계 (2026-11-30)
+# 총괄 관리 세션 인수인계 (2026-12-01)
+
+현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 월 10:17 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(현황판 URL은 완성되면 여기에 적는다).
 
 사람 결정(2026-11-29): 총괄 관리는 Sonnet 새 세션이 맡는다(긴 대화의 토큰을 아끼려고). 이 문서는 그 세션이 처음 읽을 것이다. 자세한 규칙은 `CLAUDE.md`(특히 "작업 분담", "토큰 아끼기", "규칙")가 먼저다.
 
@@ -13,27 +15,29 @@
 - 사람 컴퓨터는 2026-11-29 밤부터 꺼져 있다. 로컬 감시·PlayMode·local-screens 사진이 오지 않으니, 하위 세션은 클라우드 확인(dotnet test, Unity 쪽·WebGL 컴파일, ArtPreview, 웹 점검)으로 대신하고 에디터가 필요한 확인은 `LOCAL_TASKS.md`에 단계로 적는다
 - 웹 데모 배포가 "멈춘" 것처럼 보이면 대개 연달은 푸시로 앞 배포가 취소된 것이다(`web-demo.yml` 실행 목록 확인)
 
-## 열려 있는 하위 세션 (옛 총괄 `session_018X412cy6ybwqNHp7oY8SCt`이 만든 것)
+## 하위 세션 (2026-12-01 인수인계 뒤)
 
-부모를 옮길 수 없어서, 이 세션들은 이제 보고를 새 총괄 세션으로 보낸다(옛 총괄이 알렸다). `list_sessions children`에는 안 나오니 아래 id로 본다.
+세션은 일 하나에 하나이고 끝난 세션은 문서에 인계를 남기고 보관한다. 새 일은 사람이 "진행해"라고 한 묶음만 새 세션으로 시작한다(`Docs/NextTasks.md`).
 
-| 세션 | id | 상태 | 남은 것 |
-|---|---|---|---|
-| 보스 아레나 A1~ | `session_01SfAJxkc1xGbx211rkpyWdL` | 작업 중(A1부터) | 묶음마다 지도 사진과 보고 → 사람에게 보이기. 끝나면 `Docs/BossArenaGuide.md` |
-| 성장 시스템(클래스·스킬·경험치) | `session_01SfAJxijwtCTcMTTBHgve69` | 작업 중, 하위에 W1 클래스 스킬 문서·경험치 곡선 XP1·XP2 | 사람이 이 세션과 직접 이야기 중 |
-| 보스 패턴 재설계·필살기 | `session_01SfAJxhHwBhTDyBmJzSZ4ga` | 검토 대기, 하위에 필살기 3차 개선 | R1~R4 끝, 필살기 개선 진행 |
-| 시나리오 | `session_01SfAJxmF2g3aWhuaKqjRGmS` | 끝(열어 둠) | `Docs/Scenario.md`·`ScenarioCast.md`·`DialogueScript.md`, 6·7장·엔딩은 엔드게임 보스 구현 때 |
-| 엔드게임 보스 6종 구현 기획 | `session_01SfAJxknVFPN97zvhcaSNtU` | 끝(열어 둠) | `Docs/EndgameBosses.md`·`EndgameBossConcepts.md`·`LevelCap60.md`. 구현은 아레나 A1~A4 뒤 EB0부터 |
-| 균열 디펜스 기획 | `session_01SfAJxioSydAkf6gvLEQHBU` | 끝(열어 둠) | `Docs/RiftDefense.md`. 사람 답 기다림: A 도전 뒤 회수, B 설치 수 상한, C 조각 구하는 곳, D 새 기계 넷(괄호 추천: 불가·없음·보스만·넣기). D1은 아레나 A4 뒤 |
-| 마을 배치 T1~T5 | `session_01SfAJxkCxNW1dHrBFPhZpue` | 끝(열어 둠) | 남은 작은 일: 소품 모습, 배치 흠, 색 다듬기 |
-| 이펙트 점검 | `session_01SfAJxiTKGVcg9YHEnz9EEU` | 막힘 | 로컬 PlayMode 실패 일곱의 Console 로그(`LOCAL_TASKS.md` 200단계) — 컴퓨터가 켜지면 |
+| 세션 | id | 상태 |
+|---|---|---|
+| 현황판 | `session_01SfAJxkTT17bLLY1pCLi6gA` | 작업 중(Artifact 현황판, `Docs/Dashboard.md`) |
+| 성장 시스템 | `session_01SfAJxijwtCTcMTTBHgve69` | 열어 둠(사람이 직접 이야기 중, 컨텍스트 15만6천). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
+| 보스 패턴·필살기 | `session_01SfAJxhHwBhTDyBmJzSZ4ga` | 푸시 확인 뒤 보관 예정. 이어 할 일: 필살기별 개선 18건(`Docs/FinisherReview.md`), R4 |
+| 마을 배치 | `session_01SfAJxkCxNW1dHrBFPhZpue` | 열어 둠(소품 진행 여부 답 기다림). 답이 오면 새 세션이 이어받고 이 세션을 닫는다 |
+| 보관됨 | 보스 아레나(`...kc1xGbx211rkpyWdL`, 안내서 `Docs/BossArenaGuide.md`), 엔드게임 보스 기획, 균열 디펜스 기획, 시나리오, 이펙트 점검 | 이펙트 점검의 로컬 PlayMode 실패 일곱은 `LOCAL_TASKS.md` 200단계 |
 
-로컬(사람 컴퓨터) 세션 "NPC 대화 초상화 21명 다시 그리기"는 사람이 후보를 다 고르고 "다 골랐어"라고 하기를 기다린다.
+로컬 세션 "NPC 대화 초상화 21명 다시 그리기"는 사람이 "다 골랐어"라고 하기를 기다린다.
 
 ## 사람에게 받을 답 (모아 두기)
 
-- 균열 디펜스 A~D(위 표)
-- 그 밖에는 각 문서의 "사람이 고를 것"/"정할 것" 절을 본다: `Docs/ProgressionReview.md`, `Docs/EndgameBosses.md`, `Docs/Scenario.md`
+균열 디펜스 A~D는 모두 ①로 정해졌고(`Docs/RiftDefense.md` 185행) 보스 아레나 7절도 추천대로 정해졌다. 남은 것:
+
+- 붉은 별의 용(`Docs/RedDragon.md` 11절): 이름, 이어 하기, 초신성 끊기, 혼자 싸움(모두 추천안이 있음)
+- 레벨 상한 60(`Docs/LevelCap60.md` 7절)의 고를 것 둘(광석이 나는 곳 등, 추천 "별이 떨어진 곳")
+- 성장(`Docs/ProgressionReview.md` 7절): 방향(1번)·셋째 클래스(2번, 클래스 개편으로 필요 없어짐)·계단 은혜(5번)
+- 마을 소품 진행 여부(마을 배치 세션)
+- 아라네 세 단 굴은 사람이 싸워 보고 정한다(`Docs/BossArenaGuide.md`)
 
 ## 순서(정해진 것)
 
