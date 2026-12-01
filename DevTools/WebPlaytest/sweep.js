@@ -10894,7 +10894,10 @@ async function pyromancer(browser) {
     await game.wait(600);
     await game.send('scene pyro; monsters hold');
     await game.wait(600);
+    // Mana refilled before each: the screen holds no more than the most there is, so several in a row would run dry.
     const press = async (slot, key) => {
+      await game.send('mana 1000');
+      await game.wait(200);
       if (game.touch) await game.send(`skill ${slot}`);
       else await game.page.keyboard.press(key);
       await game.wait(500);
