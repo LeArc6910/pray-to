@@ -96,7 +96,10 @@ namespace Game.Client
                     break;
                 // BE4: the lair's story step not yet heard.
                 case World.DungeonUnheard:
-                    if (mine) ShowBanner("굴 문이 꿈쩍하지 않는다 — 이 굴 이야기를 먼저 들어야 한다(이야기 목표를 따라가자)");
+                    if (!mine) break;
+                    // EB0: a lair may say its own words (arenas.csv locked), as the black castle's door wants its key.
+                    string locked = e.Target >= 0 && e.Target < _client.Gates.Count ? _client.Gates[e.Target].Lair?.Arena?.Locked : null;
+                    ShowBanner(string.IsNullOrEmpty(locked) ? "굴 문이 꿈쩍하지 않는다 — 이 굴 이야기를 먼저 들어야 한다(이야기 목표를 따라가자)" : locked);
                     break;
                 case World.DungeonFull:
                     if (mine) ShowBanner("던전 자리가 모두 찼다: 다른 던전이 빌 때까지 기다려야 한다");

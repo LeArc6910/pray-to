@@ -594,7 +594,7 @@ namespace Game.Client
         // What a step asks, in a few words.
         string StoryGoal(StoryStep step, bool taken)
         {
-            if (!taken) return $"{step.Who.Name}에게 말 걸기 ({step.Who.Place.Name})";
+            if (!taken) return StoryScreen.Waiting(step, _client.Level) ?? $"{step.Who.Name}에게 말 걸기 ({step.Who.Place.Name})";
             return step.Goal switch
             {
                 Game.Core.StoryGoal.Reach => $"{step.Place.Name}에 가기",

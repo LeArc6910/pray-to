@@ -1359,6 +1359,10 @@ namespace Game.Client
                 case "amber": return RampedOwn(Gem15, Ramp.Of("#E8A030"));
                 case "antlion_jaw": return RampedOwn(Gem15, Ramp.Of("#E2D2A8"));
                 case "general_crest": return RampedOwn(Gem15, Ramp.Of("#C8402A"));
+                // Story keys of chapters 6 and 7 (EB0): stand-in gems until their own icons are drawn.
+                case "colossus_core": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
+                case "black_castle_key": return RampedOwn(Gem15, Ramp.Of("#4A4060"));
+                case "hero_scabbard": return RampedOwn(Gem15, Ramp.Of("#5A8CD8"));
                 case "sunken_crown": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
                 case "lake_pike": return RampedOwn(Fish16, Ramp.Of("#5AA89A"));
                 // Fish, crops and goods added 2026-11-11 (the content audit: a fish or two per biome, crops for the crystal,

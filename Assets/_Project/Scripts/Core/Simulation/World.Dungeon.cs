@@ -405,7 +405,7 @@ namespace Game.Core
             }
             if (LairUnheard(player, gate))
             {
-                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonUnheard, position: gate.Center));
+                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, target: gateIndex, amount: DungeonUnheard, position: gate.Center));
                 return false;
             }
             if (OpenDungeon(gate) == null)

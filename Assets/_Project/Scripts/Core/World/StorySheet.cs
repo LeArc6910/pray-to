@@ -156,8 +156,11 @@ namespace Game.Core
     {
         internal StoryStep(int index, string chapter, string title, CharacterDefinition who, IReadOnlyList<(CharacterDefinition Speaker, string Text, StoryWhen When)> lines,
             StoryGoal goal, PlaceDefinition place, string boss, MaterialDefinition material, ConsumableDefinition consumable, int count,
-            IReadOnlyList<GoalReward> rewards, string hint, string chain = "", string rumor = "")
+            IReadOnlyList<GoalReward> rewards, string hint, string chain = "", string rumor = "", string needs = "", bool unmade = false, int level = 0)
         {
+            Needs = needs ?? "";
+            Unmade = unmade;
+            Level = level;
             Rumor = string.IsNullOrEmpty(rumor) ? hint : rumor;
             Chain = chain;
             Index = index;
@@ -178,6 +181,13 @@ namespace Game.Core
         public int Index { get; }
         public string Chapter { get; }
         public string Title { get; }
+        // The boss the step waits for (story.csv needs, EB0, Docs/EndgameBosses.md 3절): until that boss is in the boss
+        // sheet the step is Unmade, and a player who comes to it waits there (nobody gives it) until a later build has
+        // the boss, so a save keeps its place whatever is made in between.
+        public string Needs { get; }
+        public bool Unmade { get; }
+        // The level the player must have before the giver gives the step (story.csv level, EB0: chapter 6 at 40), or 0.
+        public int Level { get; }
         public CharacterDefinition Who { get; }
         // What is said on talking to Who: each line by Who, or by another character when it began with @id, and maybe
         // only after an answer (?step=n before it).
@@ -481,12 +491,17 @@ namespace Game.Core
                         string chain = row["chain"];
                         if (chain.Length > 0 && !chain.All(c => char.IsLetterOrDigit(c) || c == '_')) throw new FormatException($"chain '{chain}'은 영문·숫자·_로 적습니다.");
                         if (chain.Length > 0 && steps.Count == 0) throw new FormatException("step 1은 큰 이야기여야 합니다(chain을 비운다).");
-                        var (goal, place, boss, material, consumable, count) = Goal(row["goal"], places, loot, bosses);
+                        string needs = row["needs"];
+                        bool unmade = needs.Length > 0 && bosses != null && bosses.Bosses.All(b => b.Id != needs);
+                        var (goal, place, boss, material, consumable, count) = Goal(row["goal"], places, loot, unmade && row["goal"] == "boss:" + needs ? null : bosses);
                         var rewards = row["reward"].Length == 0 || loot == null
                             ? new List<GoalReward>()
                             : row["reward"].Split('|').Select(part => GuideSheet.Reward(part.Trim(), loot)).ToList();
                         if (row["choices"].Length > 0 && goal != StoryGoal.None) throw new FormatException("choices는 goal이 빈 단계(말만 하는 단계)에만 적습니다.");
-                        steps.Add(new StoryStep(steps.Count, row["chapter"], row["title"], who, lines, goal, place, boss, material, consumable, count, rewards, row["hint"], chain, row["rumor"]));
+                        int level = row["level"].Length == 0 ? 0 : SheetValues.ParseNumber(row["level"], "level");
+                        if (level < 0 || level > 60) throw new FormatException("level은 비우거나 1~60으로 적습니다.");
+                        if (needs.Length > 0 && chain.Length > 0) throw new FormatException("needs는 큰 이야기의 단계에만 적습니다.");
+                        steps.Add(new StoryStep(steps.Count, row["chapter"], row["title"], who, lines, goal, place, boss, material, consumable, count, rewards, row["hint"], chain, row["rumor"], needs, unmade, level));
                         links.Add((steps[steps.Count - 1], row["choices"], row["next"], row["after"], line));
                     }
                     catch (FormatException e)

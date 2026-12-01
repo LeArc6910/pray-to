@@ -649,7 +649,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(31, story.Steps[35].Next, "then the void lord");
             // Chapter 4's three endings go on to chapter 5 (2026-11-11), which ends the story.
             foreach (int ending in new[] { 25, 26, 27 }) Assert.AreEqual(28, story.Steps[ending].Next, "each ending goes on to chapter 5");
-            Assert.AreEqual(story.Steps.Count, story.Steps[32].Next, "chapter 5 ends the story");
+            Assert.AreEqual(36, story.Steps[32].Next, "chapter 5 goes on to chapter 6 (EB0)");
+            Assert.AreEqual("black_knight", story.Steps[36].Boss, "chapter 6 opens with the black knight (Docs/Scenario.md 4.11)");
+            Assert.AreEqual(40, story.Steps[36].Level, "at level 40");
+            Assert.AreEqual(53, story.Steps.Count, "steps 1~53 so far (54~64 come with the endings, EB7)");
             Assert.AreEqual("void_lord", story.Steps[31].Boss);
 
             var host = Host();
@@ -698,7 +701,9 @@ namespace Game.Core.Tests
             var told = story.Passed(0, 21, new Dictionary<int, int> { [8] = 0 });
             CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(19).Append(20), told.Select(s => s.Index));
             var crowned = story.Passed(0, story.Steps.Count, new Dictionary<int, int> { [8] = 1, [24] = 2 });
-            CollectionAssert.AreEqual(new[] { 19, 20, 21, 33, 22, 23, 24, 27, 28, 29, 34, 30, 35, 31, 32 }, crowned.Skip(10).Select(s => s.Index),
+            // Then chapters 6 and 7 (EB0) in their order, 37~53.
+            var later = Enumerable.Range(36, 17);
+            CollectionAssert.AreEqual(new[] { 19, 20, 21, 33, 22, 23, 24, 27, 28, 29, 34, 30, 35, 31, 32 }.Concat(later), crowned.Skip(10).Select(s => s.Index),
                 "the general, chapter 4 with the serpent to the queen's ending, then chapter 5 with the mine and the samurai");
             Assert.AreEqual(3, story.Passed(0, 3, null).Count, "up to the step on now");
             int harbor = Index("harbor");
@@ -850,6 +855,67 @@ namespace Game.Core.Tests
             var back = CharacterSave.Read(client.SaveCharacter(), Gear.Data);
             Assert.AreEqual(3, back.JourneyStep);
             CollectionAssert.IsSupersetOf(back.Waypoints, new[] { "dawn_village", "royal_city" });
+        }
+        // EB0: a step whose boss is not in the sheet yet (needs) is Unmade and the story waits at it, and a step with a
+        // level is given only from that level.
+        [Test]
+        public void UnmadeStepsAreWaitedAtAndALevelIsReadFromTheSheet()
+        {
+            const string Places = "id,name,distance,radius,road\na,가,0,7,\n", People = "id,name,place\np,사람,a\n";
+            var data = StorySheet.Parse(Places, People,
+                "step,title,who,lines,goal,next,needs,level\n" +
+                "1,하나,p,안녕,,,,5\n" +
+                "2,둘,p,안녕,boss:no_such_boss,,no_such_boss,\n" +
+                "3,셋,p,안녕,,,,\n",
+                Gear.Data, Bosses.Shipped);
+            Assert.IsEmpty(data.Errors, string.Join("\n", data.Errors));
+            Assert.AreEqual(5, data.Steps[0].Level);
+            Assert.IsTrue(data.Steps[1].Unmade);
+            Assert.AreEqual(1, data.Steps[0].Next, "the unmade step is waited at, not passed over");
+            Assert.IsFalse(data.Steps[2].Unmade);
+
+            var bad = StorySheet.Parse(Places, People, "step,title,who,lines,level\n1,하나,p,안녕,99\n", Gear.Data, Bosses.Shipped);
+            Assert.IsNotEmpty(bad.Errors, "a level past the cap");
+            var missing = StorySheet.Parse(Places, People, "step,title,who,lines,goal\n1,하나,p,안녕,boss:no_such_boss\n", Gear.Data, Bosses.Shipped);
+            Assert.IsNotEmpty(missing.Errors, "an unknown boss without needs is still an error");
+        }
+
+        [Test]
+        public void ChapterSixWaitsForLevelFortyAndAnUnmadeBossForItsBuild()
+        {
+            var host = Host();
+            var world = host.World;
+            var story = Tales.Shipped;
+            var player = world.AddPlayer("a", null);
+            world.RestoreJourney(player, 36, false, null);
+            PersonAt(world, "hero", player);
+            Assert.IsFalse(world.TalkInStory(player.Id), "Kyle does not give chapter 6 below level 40");
+            Assert.IsFalse(player.JourneyTaken);
+            player.Experience = Leveling.TotalFor(40);
+            Assert.IsTrue(world.TalkInStory(player.Id), "at 40 he does");
+            Assert.IsTrue(player.JourneyTaken);
+
+            var unmade = story.Steps.FirstOrDefault(s => s.Unmade && s.Chain.Length == 0);
+            if (unmade == null) return;
+            world.RestoreJourney(player, unmade.Index, true, null);
+            Assert.AreEqual(unmade.Index, player.JourneyStep, "a save keeps its place at a step still to be made");
+            Assert.IsFalse(player.JourneyTaken);
+            PersonAt(world, unmade.Who.Id, player);
+            Assert.IsFalse(world.TalkInStory(player.Id), "nobody gives a step whose boss is not made");
+        }
+
+        [Test]
+        public void AnOldSaveAtTheEndGoesOnToChapterSix()
+        {
+            var host = Host();
+            var world = host.World;
+            var story = Tales.Shipped;
+            var player = world.AddPlayer("a", null);
+            // The story had 36 steps before EB0: a save at its end stands on chapter 6's first step now.
+            world.RestoreJourney(player, 36, false, null, sides: new[] { ("mine", 36, false) });
+            Assert.AreEqual(36, player.JourneyStep);
+            Assert.AreEqual("6장 · 남은 그림자", story.Steps[36].Chapter);
+            Assert.AreEqual(story.Steps.Count, player.SideSteps["mine"], "a side story done before the sheet grew stays done");
         }
     }
 }

@@ -714,7 +714,7 @@ namespace Game.Client
                 if (side) sides++;
                 if (followed) at = entries.Count;
                 string title = string.IsNullOrEmpty(step.Chapter) ? $"이야기: {step.Title}" : $"{step.Chapter}: {step.Title}";
-                string text = taken ? Doing(step) : $"{step.Who.Name}에게 말 걸기";
+                string text = taken ? Doing(step) : Waiting(step, _client.Level) ?? $"{step.Who.Name}에게 말 걸기";
                 var site = _client.SiteOf(taken ? step.Target : step.Who.Place);
                 if (site != null && (step.Goal == StoryGoal.Reach || !taken || step.Goal == StoryGoal.Have))
                     text += " · " + Way(site);
@@ -724,6 +724,13 @@ namespace Game.Client
             }
             return entries;
         }
+
+        // Why nobody gives the step yet (World.Ready, EB0): its boss is still to come, or it wants a higher level. Null
+        // when it can be taken.
+        public static string Waiting(StoryStep step, int level) =>
+            step.Unmade ? "이야기가 아직 이어지지 않았다 (다음 판에서)"
+            : step.Level > level ? $"레벨 {step.Level}이 되면 {step.Who.Name}에게 (지금 {level})"
+            : null;
 
         // What the taken step asks now.
         string Doing(StoryStep step) => step.Goal switch

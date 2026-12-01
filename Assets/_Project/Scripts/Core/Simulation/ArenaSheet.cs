@@ -149,10 +149,11 @@ namespace Game.Core
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
             string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "", bool lair = false,
-            IReadOnlyList<GimmickStep> steps = null, int clue = 0)
+            IReadOnlyList<GimmickStep> steps = null, int clue = 0, string locked = "")
         {
             Steps = steps ?? new GimmickStep[0];
             Clue = clue;
+            Locked = locked ?? "";
             Lair = lair;
             Trigger = trigger;
             Offer = offer ?? "";
@@ -197,6 +198,8 @@ namespace Game.Core
         // The story step that gives its clue (arenas.csv clue): a player on it or past it sees the order its things go
         // in. 0: everyone does.
         public int Clue { get; }
+        // What its shut door says to one who has not heard the clue yet (arenas.csv locked, EB0), or "" for the common words.
+        public string Locked { get; }
     }
 
     public sealed class ArenaData
@@ -322,7 +325,8 @@ namespace Game.Core
                             string say = row["say"], fall = row["fall"];
                             var wake = row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake");
                             if (wake == BossWake.Gimmick && row["trigger"].Length == 0) throw new FormatException("wake Gimmick에는 trigger 걸음이 있어야 합니다.");
-                            if (say.Length > LongestWords || fall.Length > LongestWords) throw new FormatException($"say와 fall은 {LongestWords}자까지입니다.");
+                            if (say.Length > LongestWords || fall.Length > LongestWords || row["locked"].Length > LongestWords)
+                                throw new FormatException($"say, fall, locked는 {LongestWords}자까지입니다.");
                             arenas.Add(new ArenaDefinition(
                                 boss,
                                 SheetValues.ParseEnum<ArenaKind>(row["arena"], "arena"),
@@ -339,7 +343,8 @@ namespace Game.Core
                                 row["offer"],
                                 row["lair"] == "yes",
                                 wake == BossWake.Gimmick ? StepsOf(row["trigger"]) : null,
-                                row["clue"].Length == 0 ? 0 : SheetValues.ParseNumber(row["clue"], "clue")));
+                                row["clue"].Length == 0 ? 0 : SheetValues.ParseNumber(row["clue"], "clue"),
+                                row["locked"]));
                         }
                         catch (FormatException e)
                         {

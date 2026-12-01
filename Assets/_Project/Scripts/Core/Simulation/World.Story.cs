@@ -70,9 +70,14 @@ namespace Game.Core
         public List<(StoryStep Step, bool Taken)> StepsOf(Player player) =>
             Story?.Current(player.JourneyStep, player.JourneyTaken, player.SideSteps, player.SideTaken) ?? new List<(StoryStep, bool)>();
 
-        // The step the person gives the player now, or null.
+        // The step the person gives the player now, or null. A step whose boss is not made yet, or that wants a higher
+        // level (story.csv needs, level, EB0), is given by nobody: the player waits at it.
         (StoryStep Step, bool Taken)? GivenBy(Player player, CharacterDefinition who) =>
-            Story?.GivenBy(who, player.JourneyStep, player.JourneyTaken, player.SideSteps, player.SideTaken);
+            Story?.GivenBy(who, player.JourneyStep, player.JourneyTaken, player.SideSteps, player.SideTaken) is (StoryStep step, bool taken) && Ready(player, step)
+                ? (step, taken) : ((StoryStep, bool)?)null;
+
+        // Whether the step can be given to the player now (not waiting for its boss or a level).
+        public static bool Ready(Player player, StoryStep step) => !step.Unmade && (step.Level == 0 || player.Level >= step.Level);
 
         // Whether the step's goal is met for the player now.
         public bool GoalMet(Player player, StoryStep step)
@@ -201,11 +206,17 @@ namespace Game.Core
             int last = Story?.Steps.Count ?? int.MaxValue;
             player.JourneyStep = Math.Clamp(step, 0, last);
             if (Story?.Step(player.JourneyStep) is StoryStep side && side.Chain.Length > 0) player.JourneyStep = 0;
+            // A step whose boss is not in this build (EB0 needs) is waited at, not taken.
+            if (Story?.Step(player.JourneyStep) is StoryStep unmade && unmade.Unmade) taken = false;
             player.JourneyTaken = taken && player.JourneyStep < last;
-            foreach (var (chain, at, open) in sides ?? Enumerable.Empty<(string, int, bool)>())
+            foreach (var (chain, savedAt, open) in sides ?? Enumerable.Empty<(string, int, bool)>())
             {
                 if (Story != null && Story.Chain(chain) == null) continue;
-                bool done = at == last;
+                int at = savedAt;
+                // Done is the end of the sheet it was saved with: the sheet may have grown since (EB0 added the
+                // chapter 6 rows), so a step past every row of the side story is its end too.
+                bool done = at >= last || Story != null && Story.Steps.Where(s => s.Chain == chain).All(s => s.Index < at) && Story.Step(at)?.Chain != chain;
+                if (done) at = last;
                 bool inChain = Story == null || done || Story.Step(at)?.Chain == chain;
                 if (!inChain) continue;
                 player.SideSteps[chain] = at;
