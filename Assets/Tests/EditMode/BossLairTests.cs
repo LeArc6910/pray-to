@@ -99,7 +99,7 @@ namespace Game.Core.Tests
             Assert.IsNull(world.DungeonOf(gate));
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Dungeon && e.Amount == World.DungeonUnheard));
             // Told its story (the step taken), it opens.
-            player.JourneyStep = titan.Arena.Clue;
+            player.JourneyStep = titan.Arena.Clue - 1; // the sheet's step number counts from 1
             player.JourneyTaken = true;
             Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
         }

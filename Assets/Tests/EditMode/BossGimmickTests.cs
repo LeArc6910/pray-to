@@ -227,7 +227,7 @@ namespace Game.Core.Tests
             var (world, boss, player) = Arena("plates:3:order", clue: 5);
             var plate = Things(world, boss).First();
             Assert.AreEqual(0, world.PropMark(plate, player) >> 1);
-            player.JourneyStep = 5;
+            player.JourneyStep = 4; // step 5 of the sheet is row 4
             Assert.AreEqual(0, world.PropMark(plate, player) >> 1, "given it, not yet taken");
             player.JourneyTaken = true;
             Assert.AreEqual(plate.Order, world.PropMark(plate, player) >> 1);

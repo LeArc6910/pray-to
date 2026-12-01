@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -76,6 +77,78 @@ namespace Game.Core.Tests
             Is("black_knight", "duel:3", 0);
             Is("silk_mother", "props:4", 0);
             Assert.AreEqual(0, Bosses.Staged.Bosses.Count(b => b.Arena.Wake == BossWake.Near), "none waits to be walked up to as before");
+        }
+
+        [Test]
+        public void EachCluesStepTellsItsGimmick()
+        {
+            // BE6 (Docs/BossEncounters.md 4절): the step that gives a boss's clue sends one at that boss, and its hint
+            // says what the first step of the gimmick asks.
+            string Verb(GimmickKind kind) => kind switch
+            {
+                GimmickKind.Plates => "밟",
+                GimmickKind.Light => "켜",
+                GimmickKind.Strike => "울리",
+                GimmickKind.Bait => "미끼",
+                GimmickKind.Duel => "이기",
+                GimmickKind.Wedge => "캐",
+                _ => "",
+            };
+            int told = 0;
+            foreach (var boss in Bosses.Staged.Bosses.Where(b => b.Arena?.Clue > 0))
+            {
+                var step = Tales.Shipped.Step(boss.Arena.Clue - 1); // the sheet numbers its steps from 1
+                Assert.IsNotNull(step, boss.Id);
+                Assert.AreEqual(StoryGoal.Boss, step.Goal, boss.Id);
+                Assert.AreEqual(boss.Id, step.Boss, boss.Id);
+                var first = boss.Arena.Steps[0].Kind;
+                string verb = first == GimmickKind.Props ? "캐" : Verb(first);
+                StringAssert.Contains(verb, step.Hint, boss.Id);
+                if (step.Rumor.Length > 0) StringAssert.Contains(verb, step.Rumor, boss.Id + " (hearsay)");
+                Assert.Greater(step.Lines.Count, 2, boss.Id);
+                told++;
+            }
+            Assert.AreEqual(10, told, "the field six and the four lairs whose steps are written");
+        }
+
+        [Test]
+        public void AClueIsHeardOnTheWayTheStoryWent()
+        {
+            // The sheet's step 34 (the serpent) sits between 22 and 23 by next: one on 23 has passed it though its row
+            // comes later. Step 16 (the antlion) is a side story's: heard once that story is open and the step taken.
+            var story = Tales.Shipped;
+            var none = new Dictionary<string, int>();
+            var noneTaken = new HashSet<string>();
+            var noChoices = new Dictionary<int, int>();
+            Assert.AreEqual(33, story.Step(21).Next, "22 leads to 34");
+            Assert.IsFalse(story.Heard(33, 21, true, none, noneTaken, noChoices), "on 22");
+            Assert.IsFalse(story.Heard(33, 33, false, none, noneTaken, noChoices), "given 34, not taken");
+            Assert.IsTrue(story.Heard(33, 33, true, none, noneTaken, noChoices), "taken");
+            Assert.IsTrue(story.Heard(33, 22, false, none, noneTaken, noChoices), "past it, on 23");
+            Assert.IsFalse(story.Heard(1, 0, true, none, noneTaken, noChoices), "the warden's step 2, on 1");
+            Assert.IsTrue(story.Heard(1, 1, true, none, noneTaken, noChoices));
+
+            var side = story.Step(15);
+            Assert.AreEqual("antlion", side.Boss, "16 sends one at the antlion");
+            var chain = story.Chain(side.Chain);
+            int open = 32; // the main story near its end, every side story open
+            Assert.IsFalse(story.Heard(15, chain.After - 1, false, none, noneTaken, noChoices), "the side story not yet open");
+            var on = new Dictionary<string, int> { [chain.Id] = 15 };
+            Assert.IsFalse(story.Heard(15, open, false, on, noneTaken, noChoices));
+            Assert.IsTrue(story.Heard(15, open, false, on, new HashSet<string> { chain.Id }, noChoices));
+            Assert.IsTrue(story.Heard(15, open, false, new Dictionary<string, int> { [chain.Id] = 16 }, noneTaken, noChoices), "past it");
+
+            // In a world: the order marks and lair doors go by it.
+            var world = new World(Maps.Room(20), TileMap.Center(10, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            world.SetStory(story, System.Array.Empty<PlaceSite>());
+            var player = world.AddPlayer("a", null);
+            var serpent = Bosses.Staged.Find("tide_serpent");
+            player.JourneyStep = 21;
+            player.JourneyTaken = true;
+            Assert.IsFalse(world.KnowsClue(player, serpent));
+            player.JourneyStep = 22;
+            player.JourneyTaken = false;
+            Assert.IsTrue(world.KnowsClue(player, serpent), "on 23, past 34");
         }
 
         [Test]

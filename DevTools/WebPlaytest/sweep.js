@@ -6584,7 +6584,8 @@ async function arenas(browser) {
   const stateOf = (s, id) => (((s || {}).bosses || '').match(new RegExp(`${id}:\\d+/\\d+:p\\d:(\\w+)`)) || [])[1];
   for (const [id, seconds, again, what] of OwnEntrances) {
     const name = ArenaList.find(a => a[0] === id)[2];
-    await game.send(`heal; clear; bosses hold; goto boss ${id}`);
+    // Health past any blow (heal <amount>): a level-1 player felled by a leftover mark would reset the boss (BE1).
+    await game.send(`heal 100000; clear; bosses hold; goto boss ${id}`);
     await game.wait(1200);
     await game.shot(`enter-${id}-asleep`, `${name}: 깨기 전(잠든 자세)`);
     // Every other boss back to sleep: one that has fought already would take up its fight again when they all wake
@@ -6599,20 +6600,20 @@ async function arenas(browser) {
     const entering = await game.state();
     check(stateOf(entering, id) === 'Enter', `${name}: 입장하는 동안 Enter 상태 (${stateOf(entering, id)}, 쓰러짐 ${!!entering.dead})`);
     // Anything laid while it is still entering would be its own: watch until it begins to fight.
-    let worst = { hazards: entering.hazards || 0, bossShots: entering.bossShots || 0 };
+    let worst = { marks: entering.enterMarks || 0 };
     for (const [share, label] of [[0.15, '처음'], [0.45, '중간'], [0.8, '절정']]) {
       await game.wait(Math.max(0, seconds * 1000 * share - (Date.now() - started)));
       await game.shot(`enter-${id}-${Math.round(share * 100)}`, `${name} 입장 ${label}: ${what}`);
     }
     const before = await game.state();
-    if (stateOf(before, id) === 'Enter') worst = { hazards: Math.max(worst.hazards, before.hazards || 0), bossShots: Math.max(worst.bossShots, before.bossShots || 0) };
-    check(worst.hazards === 0 && worst.bossShots === 0, `${name}: 입장하는 동안 공격이 없다 (입장 중 본 장판 ${worst.hazards}, 탄 ${worst.bossShots})`);
+    if (stateOf(before, id) === 'Enter') worst = { marks: Math.max(worst.marks, before.enterMarks || 0) };
+    check(worst.marks === 0, `${name}: 입장하는 동안 자기 공격이 없다 (입장 중 본 자기 장판·탄 ${worst.marks}, 모든 장판 ${before.hazards || 0})`);
     const fighting = await game.until(t => { const st = stateOf(t, id); return st && st !== 'Enter' && st !== 'Dormant'; }, 6000);
     const took = (Date.now() - started) / 1000;
     check(!!fighting && took > seconds - 0.8 && took < seconds + 1.5, `${name}: 입장은 약 ${seconds}초 (${took.toFixed(1)}초, 끝 상태 ${stateOf(fighting || await game.state(), id)})`);
     await game.shot(`enter-${id}-done`, `${name}: 입장이 끝나고 싸움 시작`);
     // Seen once: the short way, no card.
-    await game.send(`heal; clear; boss ${id} enter again`);
+    await game.send(`heal 100000; clear; boss ${id} enter again`);
     const quick = Date.now();
     await game.wait(350);
     const short = await game.texts();
@@ -6644,7 +6645,7 @@ async function arenas(browser) {
     await small.wait(1200);
     for (const id of ['mad_general', 'black_knight']) {
       const name = ArenaList.find(a => a[0] === id)[2];
-      await small.send(`heal; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
+      await small.send(`heal 100000; clear; bosses wake; goto boss ${id}; boss ${id} enter`);
       const card = await small.until(t => has(t.entrance, name), 3000, small.texts);
       check(!!card && card.entranceFits === true, `${profile} ${name}: 이름 카드가 화면 너비 안에 (${card ? card.entrance : '없음'})`);
       await small.wait(700);

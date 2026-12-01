@@ -307,6 +307,23 @@ namespace Game.Core
             return passed;
         }
 
+        // Whether a player has been given the step at index: it is the one they hold and have taken, or one they passed
+        // on the way (the main story follows next and the answers given, so a step inserted later in the sheet, like 34
+        // between 22 and 23, counts once passed; a side story's step once its story is open and past it).
+        public bool Heard(int index, int journeyStep, bool journeyTaken, IReadOnlyDictionary<string, int> sideSteps,
+            ICollection<string> sideTaken, IReadOnlyDictionary<int, int> choices)
+        {
+            var step = Step(index);
+            if (step == null) return false;
+            if (step.Chain.Length == 0)
+                return journeyStep == index ? journeyTaken : Passed(0, journeyStep, choices).Any(s => s.Index == index);
+            var chain = Chain(step.Chain);
+            if (chain == null || journeyStep < chain.After) return false;
+            int at = sideSteps != null && sideSteps.TryGetValue(chain.Id, out int saved) ? saved : chain.First.Index;
+            if (at == index) return sideTaken != null && sideTaken.Contains(chain.Id);
+            return Passed(chain.First.Index, at, choices).Any(s => s.Index == index);
+        }
+
         // The step the character gives now, if any (main story first), and whether it is taken.
         public (StoryStep Step, bool Taken)? GivenBy(CharacterDefinition who, int journeyStep, bool journeyTaken, Dictionary<string, int> sideSteps, HashSet<string> sideTaken)
         {

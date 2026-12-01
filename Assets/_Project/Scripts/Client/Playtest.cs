@@ -3199,6 +3199,12 @@ namespace Game.Client
                 json.Field("projectiles", world.Projectiles.Count(p => p.Source == player.Id));
                 json.Field("hazards", world.Hazards.Count);
                 json.Field("bossShots", world.Projectiles.Count(p => !p.Friendly));
+                // A boss coming up lays none of its own blows (sweep.js arenas, 입장 연출): the marks and shots of the
+                // bosses now entering, by their attacks only, so another boss's leftovers and the antlion's funnel pull
+                // (World.FunnelCause) do not count.
+                var entering = world.Bosses.Where(b => !b.IsDead && b.State == BossState.Enter).ToList();
+                json.Field("enterMarks", world.Hazards.Count(h => entering.Any(b => b.Id == h.Source && h.Cause >= 1 && h.Cause <= b.Definition.Attacks.Count))
+                    + world.Projectiles.Count(p => !p.Friendly && entering.Any(b => b.Id == p.Source)));
                 // What a player sees of them: marks drawn on the ground and the warning sign over the boss (an attack
                 // the vein eater announces only by its wind-up lays hazards no one sees, 2026-11-12).
                 json.Field("marksShown", root.MarksShown);
@@ -3348,7 +3354,10 @@ namespace Game.Client
                 json.Field("puddleFlashes", root.PuddleFlashes);
                 json.Field("gates", world.Props.Count(p => p.Kind == PropKind.Gate));
                 json.Field("gatesShown", root.GatesShown);
-                json.Field("hands", world.Hazards.Count(h => fighting != null && h.Source == fighting.Id && h.Cause > 0 && fighting.Definition.Attacks[h.Cause - 1].Shape == AttackShape.Hands));
+                // Only an attack's own marks: the antlion's funnel pull (World.FunnelCause 250) and other causes past the
+                // attack list name no attack (it threw "Index was out of range" while the antlion came up).
+                json.Field("hands", world.Hazards.Count(h => fighting != null && h.Source == fighting.Id && h.Cause > 0
+                    && h.Cause <= fighting.Definition.Attacks.Count && fighting.Definition.Attacks[h.Cause - 1].Shape == AttackShape.Hands));
                 json.Field("handsShown", root.HandsShown);
                 json.Field("echoes", world.Hazards.Count(h => h.Echo));
                 json.Field("echoesShown", root.EchoesShown);

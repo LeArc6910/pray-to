@@ -331,14 +331,19 @@ namespace Game.Core
         // ---- The clue ----
 
         // Whether the player has the boss's clue: its story step given or past, or the boss felled once; everyone when
-        // it names none.
+        // it names none. The clue is the step's number in story.csv (from 1); the journey counts rows from 0, and a
+        // step is past when the way the player came went through it (34 sits between 22 and 23, 16 is a side story's).
         public bool KnowsClue(Player player, Boss boss) => KnowsClue(player, boss.Definition);
 
         public bool KnowsClue(Player player, BossDefinition boss)
         {
             int clue = boss.Arena?.Clue ?? 0;
             if (clue == 0 || player == null) return clue == 0;
-            if (player.JourneyStep > clue || player.JourneyStep == clue && player.JourneyTaken) return true;
+            int index = clue - 1;
+            bool heard = Story != null
+                ? Story.Heard(index, player.JourneyStep, player.JourneyTaken, player.SideSteps, player.SideTaken, player.StoryChoices)
+                : player.JourneyStep > index || player.JourneyStep == index && player.JourneyTaken;
+            if (heard) return true;
             return player.Records.TryGetValue((RecordKind.Boss, boss.Id), out int felled) && felled > 0;
         }
 
