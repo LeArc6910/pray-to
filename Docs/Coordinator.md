@@ -2,7 +2,7 @@
 
 현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`). 이전 세션들의 아티팩트·문서 모음은 `Docs/Materials.md`(새 세션에 넘기는 기준)
 
-현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 월 10:17 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
+현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 화 17:00 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
 
 사람 결정(2026-11-29): 총괄 관리는 Sonnet 새 세션이 맡는다(긴 대화의 토큰을 아끼려고). 이 문서는 그 세션이 처음 읽을 것이다. 자세한 규칙은 `CLAUDE.md`(특히 "작업 분담", "토큰 아끼기", "규칙")가 먼저다.
 
@@ -79,4 +79,4 @@
 - d. 큰 파일은 통째로 읽지 않는다(`Docs/INDEX.md`, grep, 줄 범위)
 - e. 명령 출력은 파일로 받고 `tail -n 30`이나 grep으로 읽는다
 - f. 모델: 설계·기획·버그 원인 opus, 명세 분명한 시트·문서·테스트·점검 정리 sonnet, 그림·소리 fable
-- g. 총괄 세션은 하루 한 번쯤 이 문서를 갱신하고 새 세션으로 바꾼다. 보고는 새로 바뀐 것만 짧게, "사람이 답할 것" 목록은 이 문서 한곳에만 둔다
+- g. 총괄 세션은 주 1회(화 17:00) 점검 때 이 문서를 갱신하고, 15만을 넘으면 새 세션으로 바꾼다. 보고는 새로 바뀐 것만 짧게, "사람이 답할 것" 목록은 이 문서 한곳에만 둔다

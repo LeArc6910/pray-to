@@ -28,6 +28,7 @@
 | Commands.md | 클라우드·로컬 세션이 쓰는 명령 모음 | 참고 | 31 |
 | ContentAudit.md | 아이템·몬스터·보스 콘텐츠 점검 처리 기록 | 끝남 | 18 |
 | Coordinator.md | 총괄 관리 세션 인수인계와 열린 하위 세션 표 | 진행 | 5 |
+| TokenSavingSummary.md | 토큰 절약 규칙 한 장 요약(로컬 세션 전달용) | 참고 | 1 |
 | Crafting.md | 채굴·건설·제작 규칙과 시트 | 참고 | 31 |
 | Dashboard.md | 현황판 URL과 db 컬렉션·갱신 방법 | 진행 | 3 |
 | CrossPlay.md | PC·휴대폰·웹 같은 방 플레이 준비와 지도 일치 | 참고 | 3 |
