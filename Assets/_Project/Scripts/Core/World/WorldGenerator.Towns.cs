@@ -154,8 +154,12 @@ namespace Game.Core
             }
 
             // A plot of soil fenced round with a scarecrow, w by h inside, its lower left at (x, y).
-            bool Farm(int x0, int y0, int w, int h)
+            bool Farm(int x0, int y0, int w, int h) => Farm(x0, y0, w, h, out _);
+
+            // The same, and where it was laid (the nearest spot to (x0, y0) it had room at).
+            bool Farm(int x0, int y0, int w, int h, out (int X, int Y) at)
             {
+                at = (x0, y0);
                 bool Room(int x, int y)
                 {
                     for (int j = -1; j <= h; j++)
@@ -170,6 +174,7 @@ namespace Game.Core
                         for (int i = -d; i <= d && !found; i++)
                             if (Math.Max(Math.Abs(i), Math.Abs(j)) == d && Room(x0 + i, y0 + j)) (x, y, found) = (x0 + i, y0 + j, true);
                 if (!found) return false;
+                at = (x, y);
                 for (int j = 0; j < h; j++)
                     for (int i = 0; i < w; i++)
                         _lay(x + i, y + j, TileType.Soil);

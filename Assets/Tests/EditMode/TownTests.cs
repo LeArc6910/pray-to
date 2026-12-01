@@ -105,6 +105,29 @@ namespace Game.Core.Tests
                 Assert.Greater(Count(harbor, TileType.Dock), 12, "the piers");
                 Assert.GreaterOrEqual(Count(harbor, TileType.Boat), 2, "boats");
                 Assert.AreEqual(1, Count(harbor, TileType.Lighthouse), "the lighthouse");
+
+                // 묶음 T3·T4's 남은 흠 (2026-12-01): no stone wall at the mine's mouth, nets on the quay, no long bridge over
+                // the lake, and farmhouses by the city's fields.
+                int Near(PlaceSite site, TileType type, int cx, int cy, int r)
+                {
+                    int n = 0;
+                    for (int y = cy - r; y <= cy + r; y++)
+                        for (int x = cx - r; x <= cx + r; x++)
+                            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r && world.Map[x, y] == type) n++;
+                    return n;
+                }
+                int ex = 0, ey = 0;
+                for (int y = mine.Y - mine.Radius; y <= mine.Y + mine.Radius; y++)
+                    for (int x = mine.X - mine.Radius; x <= mine.X + mine.Radius; x++)
+                        if (world.Map[x, y] == TileType.MineEntrance) (ex, ey) = (x, y);
+                Assert.LessOrEqual(Near(mine, TileType.CastleWall, ex, ey, 6), 4, "the wall keeps off the mine's mouth");
+                Assert.GreaterOrEqual(Count(harbor, TileType.NetRack), 2, "net racks");
+                Assert.Less(Near(harbor, TileType.Dock, harbor.X, harbor.Y, harbor.Radius + 2), 130, "no long bridge over the lake");
+                int farmhouses = 0;
+                for (int y = city.Y - city.Radius; y <= city.Y + city.Radius; y++)
+                    for (int x = city.X - city.Radius; x <= city.X + city.Radius; x++)
+                        if (world.Map[x, y] == TileType.Scarecrow) farmhouses += Near(city, TileType.Cabin, x, y, 10);
+                Assert.GreaterOrEqual(farmhouses, 1, "a farmhouse by the fields");
             }
             else Assert.AreEqual(mine.Definition.Radius, mine.Radius, "version 10 keeps the small mining village");
 

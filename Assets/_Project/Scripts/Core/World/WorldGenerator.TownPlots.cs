@@ -424,10 +424,11 @@ namespace Game.Core
                 int side = plan.Plaza.X <= 0 ? 1 : -1;
                 for (int x = side * (_r - 12); Math.Abs(x) > 4; x -= side * 2)
                     if (PlaceNear(TileType.Lighthouse, x, plan.Shore(x) + 2, 2, out _)) break;
+                // Nets drying on the quay, before the houses take its edge (put after them, they hardly ever found room).
+                for (int k = 0, x = plan.Plaza.X - 14; k < 4 && x <= plan.Plaza.X + 14; x += 4)
+                    if (PlaceNear(TileType.NetRack, x, plan.Shore(x) + 1, 2, out _)) k++;
                 var fronts = Frontage(plan);
                 var inn = TownCore(plan, fronts, seedWay);
-                for (int k = 0, x = plan.Plaza.X - 12; k < 4 && x <= plan.Plaza.X + 12; x += 3)
-                    if (Place(x, plan.Shore(x) + 2, TileType.NetRack)) k++;
                 PlaceNear(TileType.Anchor, plan.Plaza.X + 3, plan.Shore(plan.Plaza.X + 3) + 2, 2, out _);
                 foreach (var (x, y) in new[] { (-3, -2), (3, -2), (-4, 2) }) PlaceNear(TileType.Crates, plan.Plaza.X + x, plan.Plaza.Y + y, 2, out _);
                 foreach (var (x, y) in new[] { (4, 2), (-2, -3) }) PlaceNear(TileType.Barrel, plan.Plaza.X + x, plan.Plaza.Y + y, 2, out _);

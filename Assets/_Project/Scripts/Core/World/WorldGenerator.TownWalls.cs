@@ -31,6 +31,9 @@ namespace Game.Core
                 if (!IsInside(_map, x, y)) return false;
                 if (plan.InCourt(dx, dy)) return true;
                 if (Square(dx - plan.Plaza.X, dy - plan.Plaza.Y) <= 25) return true;
+                // The mine's mouth and the lump of clearing before it are the town's, so the wall takes them in (it
+                // closed round them, the mouth outside, on many seeds).
+                if (plan.Mine && Square(dx - plan.Shaft.X, dy - plan.Shaft.Y + 3) <= 100) return true;
                 var t = _map[x, y];
                 return t != _floor && !Structures.IsWay(t) && t != TileType.Water && t != TileType.Waypoint && !TownPlanner.Rocky(t);
             }
@@ -204,14 +207,83 @@ namespace Game.Core
                             for (int j = -1; j <= h; j++)
                                 for (int i = -1; i <= w; i++)
                                     if (TownPlanner.Rocky(_map[_cx + x + i, _cy + y + j])) _map[_cx + x + i, _cy + y + j] = _floor;
-                            if (!Farm(x, y, w, h)) continue;
+                            if (!Farm(x, y, w, h, out var at)) continue;
                             laid++;
-                            // A farmhouse beside every other one, out past the wall too.
-                            if (laid % 2 == 1 && Outside(x - 6, y) && Outside(x - 2, y + 2)) PlaceNear(TileType.Cabin, x - 6, y, 1, out _);
+                            // A farmhouse beside each, out past the wall too.
+                            Farmhouse(plan, at, w, h, (sx, sy));
                             break;
                         }
                     }
                 return laid;
+            }
+
+            // A cabin beside the plot (w by h, lower left at), on its left or right or past its far side: on the floor or
+            // dug out of the rock past the wall, with a way dug from its door to the nearest street (it hardly ever stood
+            // when it had to find the floor bare, 묶음 T3's 남은 흠).
+            bool Farmhouse(TownPlanner plan, (int X, int Y) at, int w, int h, (int X, int Y) street)
+            {
+                var (cw, ch) = Structures.Footprint(TileType.Cabin);
+                var spots = new[] { (at.X - cw - 2, at.Y), (at.X + w + 2, at.Y), (at.X, at.Y + h + 3), (at.X + w - cw, at.Y + h + 3) };
+                foreach (var (x, y) in spots.OrderBy(p => Square(p.Item1 - street.X, p.Item2 - street.Y)))
+                {
+                    // The cabin, a tile round it and its door's row below, all past the wall on floor or rock.
+                    bool room = true;
+                    for (int j = -2; j <= ch && room; j++)
+                        for (int i = -1; i <= cw && room; i++)
+                            room = Digs(plan, x + i, y + j, true);
+                    if (!room) continue;
+                    var way = DoorWay(plan, (x + cw / 2, y - 1), x, y, cw, ch);
+                    if (way == null) continue;
+                    for (int j = -2; j <= ch; j++)
+                        for (int i = -1; i <= cw; i++)
+                            Dig(x + i, y + j);
+                    foreach (var (px, py) in way) Dig(px, py);
+                    if (Place(x, y, TileType.Cabin)) return true;
+                }
+                return false;
+            }
+
+            // Floor or the cave's rock (dug for a farmhouse): in the circle two in, not the court; past the wall when outside.
+            bool Digs(TownPlanner plan, int dx, int dy, bool outside)
+            {
+                if (dx * dx + dy * dy > (_r - 2) * (_r - 2) || plan.InCourt(dx, dy) || outside && !Outside(dx, dy)) return false;
+                var t = _map[_cx + dx, _cy + dy];
+                return t == _floor || TownPlanner.Rocky(t);
+            }
+
+            void Dig(int dx, int dy)
+            {
+                if (TownPlanner.Rocky(_map[_cx + dx, _cy + dy])) _map[_cx + dx, _cy + dy] = _floor;
+            }
+
+            // The shortest way from a door over floor and rock to a street (not through the cabin at x, y): its floor and
+            // rock tiles, or null when there is none within reach.
+            List<(int X, int Y)> DoorWay(TownPlanner plan, (int X, int Y) door, int x, int y, int cw, int ch)
+            {
+                bool Cabin(int i, int j) => i >= x && i < x + cw && j >= y && j < y + ch;
+                var came = new Dictionary<(int X, int Y), (int X, int Y)> { [door] = door };
+                var queue = new Queue<(int X, int Y)>();
+                queue.Enqueue(door);
+                while (queue.Count > 0)
+                {
+                    var here = queue.Dequeue();
+                    if (Structures.IsWay(_map[_cx + here.X, _cy + here.Y]))
+                    {
+                        var way = new List<(int X, int Y)>();
+                        for (var p = came[here]; p != door; p = came[p]) way.Add(p);
+                        way.Add(door);
+                        return way;
+                    }
+                    if (Math.Abs(here.X - door.X) + Math.Abs(here.Y - door.Y) > 16) continue;
+                    foreach (var next in new[] { (here.X + 1, here.Y), (here.X - 1, here.Y), (here.X, here.Y + 1), (here.X, here.Y - 1) })
+                    {
+                        if (came.ContainsKey(next) || Cabin(next.Item1, next.Item2)) continue;
+                        if (!Digs(plan, next.Item1, next.Item2, false) && !Structures.IsWay(_map[_cx + next.Item1, _cy + next.Item2])) continue;
+                        came[next] = here;
+                        queue.Enqueue(next);
+                    }
+                }
+                return null;
             }
         }
     }

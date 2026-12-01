@@ -222,7 +222,11 @@ namespace Game.Core
             // Where the harbour's shore is at each column (the lake south of it), wobbling a little.
             public int Shore(int dx) => -6 + Lump(dx, 0) / 3;
 
-            public bool Lake(int dx, int dy) => Harbor && dy < Shore(dx);
+            // The lake keeps LakeRim tiles off the circle's edge: a band of rock round it where the roads that come up from
+            // the south dig their way round to the shore (with all the circle water, they bridged it, a long way).
+            const int LakeRim = 4;
+
+            public bool Lake(int dx, int dy) => Harbor && dy < Shore(dx) && InCircle(dx, dy, LakeRim);
 
             // The harbour town: a chain of lumps along the shore, east to west, three more inland, the market on the shore.
             void LayHarbor()
@@ -306,7 +310,8 @@ namespace Game.Core
                 int bend = Lump(dx, dy) + LumpHeight;
                 if (Structures.IsWay(t) || t == TileType.Waypoint) return 1;
                 if (t == _place.Floor) return 10 + bend;
-                if (t == TileType.Water) return 80 + bend;
+                // Over the harbour's lake dearer still, so a road goes round it by the rim.
+                if (t == TileType.Water) return (Harbor ? 240 : 80) + bend;
                 if (Rocky(t)) return 40 + bend;
                 return -1;
             }
