@@ -583,6 +583,9 @@ namespace Game.Core
                 case InventoryCommand.Offer:
                     World.Offer(player.Id, command.Item);
                     break;
+                case InventoryCommand.Kindle:
+                    World.Kindle(player.Id, command.Item);
+                    break;
                 case InventoryCommand.EnterDungeon:
                     World.EnterDungeon(player.Id, command.Item);
                     break;
@@ -907,9 +910,14 @@ namespace Game.Core
             var defense = new DefenseState(World.DefenseLevel, World.DefendedToday, defending?.Level ?? 0, defending?.Wave ?? 0, defending?.MonstersLeft ?? 0,
                 defending == null ? 0 : (int)Math.Ceiling(defending.StoneHealth / defending.MaxStoneHealth * 100));
             var props = World.Props.Where(p => InView(p.Position, p.Radius))
-                .Select(p => new PropState(p.Id, p.Kind, p.Position, p.Radius, p.Breakable ? (byte)Math.Clamp((int)MathF.Ceiling(p.Health / p.MaxHealth * 255), 0, 255) : (byte)255))
+                .Select(p => new PropState(p.Id, p.Kind, p.Position, p.Radius, p.Breakable ? (byte)Math.Clamp((int)MathF.Ceiling(p.Health / p.MaxHealth * 255), 0, 255) : (byte)255,
+                    World.PropMark(p, viewer)))
                 .ToList();
-            return new SnapshotMessage(World.Tick, self, entities, projectiles, hazards, events, World.Clock, World.Sleepers, rift, defense, World.DayMinutes) { Props = props };
+            // The gimmicks under way of the sleeping bosses in view (Docs/BossEncounters.md 3절): the step and what of it is done.
+            var gimmicks = World.Bosses.Where(b => !b.IsDead && World.StepNow(b) != null && InView(b.Position, b.Definition.Radius))
+                .Select(b => new GimmickState(b.Id, (byte)b.GimmickStep, (byte)Math.Clamp(b.GimmickDone, 0, 255)))
+                .ToList();
+            return new SnapshotMessage(World.Tick, self, entities, projectiles, hazards, events, World.Clock, World.Sleepers, rift, defense, World.DayMinutes) { Props = props, Gimmicks = gimmicks };
         }
 
         // The most of the bosses' ground (lava, water, cracks, rock) a snapshot carries (R2: a boss lays six at most).

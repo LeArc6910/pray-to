@@ -837,6 +837,13 @@ namespace Game.Core
         internal HashSet<int> CountedFor { get; } = new HashSet<int>();
         internal HashSet<int> Fallen { get; } = new HashSet<int>();
         public int RoamStep { get; internal set; }
+        // Its gimmick while it sleeps (World.BossGimmick, Docs/BossEncounters.md 3절): the step it is on, what of it is
+        // done, the next in order of an ordered step, and the foe of a duel standing now. Not saved: from the start
+        // again on a load.
+        public int GimmickStep { get; internal set; }
+        public int GimmickDone { get; internal set; }
+        internal int GimmickNext { get; set; } = 1;
+        internal int DuelFoe { get; set; }
         // What its patterns measure by: the ground's reach, but no more than PatternReach, so a pattern laid in a wide
         // lair or hall is the size it was made for in the round room (A4: the bots fell to a mother whose webs grew
         // with her tiers). Its ground is still all of Arena.
@@ -1015,6 +1022,15 @@ namespace Game.Core
         public long Until { get; internal set; }
         // Stands while its boss sleeps; all broken, the boss wakes (A3, arenas.csv wake Trigger).
         public bool Wakes { get; internal set; }
+        // A gimmick's (World.BossGimmick): lit (a plate stepped on, a lamp kindled, a bell rung), its place in the order
+        // of an ordered step (1 up; 0 for none), and who is kindling it by hand since when.
+        public bool Lit { get; internal set; }
+        public int Order { get; internal set; }
+        internal int KindledBy { get; set; }
+        internal long KindleTick { get; set; }
+        // A plate stood on last tick: it lights only as one steps onto it, not while one stays (out of turn, it would
+        // put the step out again every tick).
+        internal bool Pressed { get; set; }
         // An interlude's (R4a: an egg to break, the banner that ends it), taken away when the interlude ends.
         public bool Interlude { get; internal set; }
         // A herald of the crown wraith's (finisher review B, World.Heralds): an image that stands until broken and throws

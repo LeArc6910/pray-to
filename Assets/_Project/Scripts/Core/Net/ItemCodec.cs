@@ -238,8 +238,10 @@ namespace Game.Core
         // The life classes (World.ChooseLifeClasses, Docs/ClassW0.md W0d): Item the first's sheet index + 1, Index the
         // second's (0 for none).
         ChooseLifeClasses,
-        // An offering at a boss's altar (World.Offer, Docs/BossArenas.md A3): Item the boss's id.
+        // An offering at a boss's altar (World.Offer, Docs/BossArenas.md A3): Item the boss's id. Also a gimmick's bait.
         Offer,
+        // Lights a lamp of a sleeping boss's gimmick by hand (World.Kindle, Docs/BossEncounters.md 3절): Item the lamp's id.
+        Kindle,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

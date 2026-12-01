@@ -549,6 +549,7 @@ namespace Game.Client
             PropKind.Crystal => CrystalPivot,
             PropKind.Egg => EggPivot,
             PropKind.Banner => BannerPivot,
+            PropKind.Lamp or PropKind.Bell or PropKind.Wedge => (GimmickHeight - GimmickFoot - 0.5f) / GimmickHeight,
             _ => 0.5f,
         };
 
@@ -563,8 +564,104 @@ namespace Game.Client
                 PropKind.Crystal => Crystal(frame, 0),
                 PropKind.Egg => Egg(frame, 0),
                 PropKind.Banner => Banner(frame),
+                PropKind.Plate or PropKind.Lamp or PropKind.Bell or PropKind.Wedge => Gimmick(kind, false, frame),
                 _ => Vent(frame),
             };
+        }
+
+        const int GimmickWidth = 24, GimmickHeight = 26, GimmickFoot = 22;
+        static readonly Rgba PlateStone = new Rgba(92, 86, 96, 250);
+        static readonly Rgba PlateRune = new Rgba(60, 54, 70, 250);
+        static readonly Rgba GimmickGlow = new Rgba(255, 214, 110, 250);
+        static readonly Rgba GimmickGlowDim = new Rgba(220, 150, 60, 230);
+        static readonly Rgba BellBronze = new Rgba(168, 120, 56, 250);
+        static readonly Rgba BellBronzeLight = new Rgba(214, 170, 92, 250);
+        static readonly Rgba WedgeIron = new Rgba(120, 126, 140, 250);
+
+        // A gimmick's thing (BE2, World.BossGimmick), a first picture each: a rune plate set in the floor, a lamp on its
+        // post, a bell on its frame, an iron wedge driven into rock. Lit (a plate stepped on, a lamp kindled, a bell
+        // rung) it glows warm. Seen from above like the rest; a still picture but for the flame.
+        public static PixelImage Gimmick(PropKind kind, bool lit, int frame)
+        {
+            frame = (frame % Frames + Frames) % Frames;
+            var image = new PixelImage(GimmickWidth, GimmickHeight);
+            float cx = GimmickWidth / 2f - 0.5f;
+            // A shadow under the standing ones.
+            if (kind != PropKind.Plate)
+                for (int y = GimmickFoot - 2; y < GimmickHeight; y++)
+                    for (int x = 0; x < GimmickWidth; x++)
+                    {
+                        float dx = (x - cx) / 8f, dy = (y - GimmickFoot) / 2.5f;
+                        if (dx * dx + dy * dy < 1) image[x, y] = GroundShadow;
+                    }
+            switch (kind)
+            {
+                case PropKind.Plate:
+                {
+                    float cy = GimmickHeight / 2f - 0.5f;
+                    for (int y = 0; y < GimmickHeight; y++)
+                        for (int x = 0; x < GimmickWidth; x++)
+                        {
+                            float dx = (x - cx) / 11.5f, dy = (y - cy) / 8.5f;
+                            float r = (float)Math.Sqrt(dx * dx + dy * dy);
+                            if (r > 1) continue;
+                            bool rune = Math.Abs(r - 0.55f) < 0.08f || Math.Abs(dx) < 0.05f && r < 0.45f || Math.Abs(dy) < 0.07f && r < 0.45f;
+                            image[x, y] = r > 0.88f ? RockRim : rune ? (lit ? GimmickGlow : PlateRune) : (dx + dy < -0.4f ? RockLight : PlateStone);
+                        }
+                    break;
+                }
+                case PropKind.Lamp:
+                    for (int y = 9; y <= GimmickFoot; y++)
+                        for (int x = (int)cx - 1; x <= (int)cx + 1; x++) image[x, y] = x == (int)cx - 1 ? RockLight : RockMain;
+                    for (int y = 6; y <= 9; y++)
+                        for (int x = (int)cx - 4 + (9 - y) / 2; x <= (int)cx + 5 - (9 - y) / 2; x++) image[x, y] = y == 9 ? RockShade : RockMid;
+                    if (lit)
+                    {
+                        int sway = frame == 1 ? 1 : frame == 3 ? -1 : 0;
+                        for (int y = 0; y < 6; y++)
+                            for (int x = (int)cx - 2; x <= (int)cx + 3; x++)
+                            {
+                                float dx = x - cx - sway * (6 - y) / 6f, w = 2.6f * y / 6f + 0.3f;
+                                if (Math.Abs(dx) < w) image[x, y] = Math.Abs(dx) < w * 0.5f ? GimmickGlow : GimmickGlowDim;
+                            }
+                    }
+                    break;
+                case PropKind.Bell:
+                    // Its frame: two posts and a beam.
+                    for (int y = 3; y <= GimmickFoot; y++)
+                    {
+                        image[2, y] = RockMain;
+                        image[GimmickWidth - 3, y] = RockMain;
+                    }
+                    for (int x = 2; x < GimmickWidth - 2; x++) image[x, 3] = RockLight;
+                    for (int y = 4; y <= GimmickFoot - 2; y++)
+                    {
+                        float t = (y - 4f) / (GimmickFoot - 6f);
+                        float half = 2 + 5.5f * t * t + (y >= GimmickFoot - 3 ? 1 : 0);
+                        for (int x = 0; x < GimmickWidth; x++)
+                        {
+                            float dx = x - cx;
+                            if (Math.Abs(dx) > half) continue;
+                            image[x, y] = lit ? (dx < -half * 0.3f ? GimmickGlow : GimmickGlowDim) : dx < -half * 0.3f ? BellBronzeLight : BellBronze;
+                        }
+                    }
+                    break;
+                case PropKind.Wedge:
+                    // A grey rock with the wedge's head standing out of it.
+                    for (int y = GimmickFoot - 8; y <= GimmickFoot; y++)
+                        for (int x = 0; x < GimmickWidth; x++)
+                        {
+                            float dx = (x - cx) / 9f, dy = (y - GimmickFoot + 3) / 5.5f;
+                            if (dx * dx + dy * dy < 1) image[x, y] = dx + dy < -0.6f ? RockLight : RockMid;
+                        }
+                    for (int y = 4; y < GimmickFoot - 5; y++)
+                    {
+                        int half = Math.Max(1, (GimmickFoot - 5 - y) / 3 + 1);
+                        for (int x = (int)cx - half; x <= (int)cx + half; x++) image[x, y] = x <= (int)cx - half + 1 ? RockLight : WedgeIron;
+                    }
+                    break;
+            }
+            return image;
         }
 
         const int PillarWidth = 32, PillarHeight = 48, PillarFoot = 39;

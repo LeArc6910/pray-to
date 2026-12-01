@@ -13,6 +13,23 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 보스 조우 BE2 기믹 틀
+
+- **바뀐 것**: "BE2 진행해"에 따라 `Docs/BossEncounters.md` 3절의 기믹 틀을 만들었다. 보스는 아직 하나도 옮기지 않았다(시트 그대로, BE3·BE4가 건다).
+  - 시트: `arenas.csv`의 `wake` `Gimmick`, `trigger`에 걸음을 `>`로 셋까지(`props`·`plates`·`light`·`strike`·`bait:<아이템>`·`duel`·`wedge`, 발판·등불은 `:order`), 새 열 `clue`(단서를 주는 이야기 단계)
+  - Core `World.BossGimmick.cs`: 걸음마다 보스 둘레에 소품(발판·등불·종·쐐기, `PropKind` 넷 추가)이 새로 서고, 발판은 밟는 순간 켜짐, 등불은 [켜기] 1초(`InventoryCommand.Kindle`), 종은 몇 대 때리면 울림, 미끼는 제단 [바치기]와 같은 단추, 정예는 하나씩, 쐐기는 곡괭이. 순서 틀리면 그 걸음이 다 꺼지고 그 땅 몹 하나. 리셋·불러오기는 첫 걸음부터(저장 안 함). 단서를 받은 사람(또는 이 보스를 쓰러뜨린 사람)만 순서 숫자를 봄
+  - 통신 0.129.0: `PropState.Mark`(켜짐·순서), `GimmickState`(걸음·한 수)
+  - 화면: HUD "등불 켜기 1/2 · 순서대로 (걸음 1/2)", 소품 위 순서 숫자, 등불 곁 [켜기] 단추(`Ui.WorldButton`, 키보드·탭), 미끼 걸음의 "미끼 놓기". 소품 그림은 `GroundArt.Gimmick`(코드 도트, 임시)
+  - 시험 `BossGimmickTests` 열하나. Playtest `boss <id> gimmick <걸음> [단서]`·`goto gimmick <n>`, 상태 필드 여섯, 웹 점검 구역 `gimmick`(PC·휴대폰)
+  - 문서: `Docs/BossEncounters.md`(BE2 만든 것, BE3·BE4 인수인계), `Docs/BossArenaGuide.md`(기믹 쓰는 법), `Docs/Bosses.md`(시트 열), `Docs/Codebase.md`, `Docs/Commands.md`, `Docs/BossArenas.md`
+- **요청 대조**:
+  - 기믹형 조우: 틀은 코드·통신·HUD·단추·시험·Playtest·웹 점검·문서까지 됨. 보스마다의 기믹은 아직(BE3·BE4, 사람 제안대로 새 세션에서)
+  - 단서는 퀘스트: `clue` 열과 순서 표시 규칙은 됨. 이야기 단계에 단서를 거는 것은 아직(BE6)
+  - 첫 번째는 그냥 등장, 이후 균열 아이템: 아직(BE5)
+  - 아레나 컨셉 살리기: 아직(BE3·BE4·BE7). 소품 그림도 임시
+  - 빠진 것: PlayMode `Screens` 장면(실제 보스에 걸리는 BE3·BE4 때 더함), `Docs/EndgameBosses.md` 2절 등장 줄
+- **로컬에서 할 일**: 없음(에디터 작업 없음, 시트 열은 비워도 됨)
+- **로컬 확인**: (비어 있음)
 ## 2026-12-01 W1 대기 상한·방어 스킬 규칙
 
 - **바뀐 것**: `Docs/SkillBalance.md` "대기 감소 상한과 방어 스킬"의 구현. `SkillRules.CooldownTicks`가 단계·재사용 회복·결정(가속)을 곱한 뒤 시트 대기의 50% 아래로 내려가지 않게 자르고(`MaxCooldownCut`), 시트 열 `defensive`(효과가 끝난 뒤 대기가 돈다: 쓰면 대기 = 지속 + 대기)와 `min_cooldown`(초, 죽음 막기 스킬 60초 바닥)을 읽는다. 호스트(`Player.CooldownFor`·`WaitFor`), 클라이언트 예측(`WorldClient.SkillCommand`), 스킬 설명 글이 같은 함수를 쓴다. 시험 `CooldownCapTests` 셋

@@ -51,6 +51,9 @@ namespace Game.Core
                     break;
                 case BossWake.Summon:
                     break;
+                case BossWake.Gimmick:
+                    Puzzle(boss);
+                    break;
                 case BossWake.Roam:
                     Roam(boss);
                     if (_players.Any(p => !p.IsDead && boss.Arena.Holds(p.Position, 0) && Vec2.Distance(p.Position, boss.Position) <= RoamSight)) Wake(boss);
@@ -80,6 +83,11 @@ namespace Game.Core
         // As it is placed or set back to sleep: its things stand again, round its middle at half its ground's reach.
         void SetTriggers(Boss boss)
         {
+            if (WakeOf(boss) == BossWake.Gimmick)
+            {
+                SetGimmick(boss);
+                return;
+            }
             int count = TriggerCount(boss);
             if (count == 0) return;
             var kind = TriggerKind(boss);
@@ -109,8 +117,11 @@ namespace Game.Core
         {
             var player = FindPlayer(playerId);
             var boss = _bosses.FirstOrDefault(b => b.Id == bossId && !b.IsDead);
-            if (player == null || player.IsDead || boss == null || boss.State != BossState.Dormant || WakeOf(boss) != BossWake.Summon) return false;
+            if (player == null || player.IsDead || boss == null || boss.State != BossState.Dormant) return false;
             if (Vec2.Distance(player.Position, boss.Home) > AltarReach + boss.Definition.Radius) return false;
+            // A gimmick's bait, laid where it sleeps (World.BossGimmick); its next step comes on the next tick.
+            if (WakeOf(boss) == BossWake.Gimmick) return StepNow(boss) is GimmickStep { Kind: GimmickKind.Bait } bait && LayBait(player, boss, bait);
+            if (WakeOf(boss) != BossWake.Summon) return false;
             string offer = boss.Definition.Arena?.Offer ?? "";
             // The first calling in this world asks nothing: it teaches the way (Docs/BossArenas.md 7절 3).
             if (_bossesMet.Contains(boss.Definition.Id) && offer.Length > 0)

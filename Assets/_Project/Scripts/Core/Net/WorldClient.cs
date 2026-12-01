@@ -512,10 +512,38 @@ namespace Game.Core
         public EntityView? AltarNear()
         {
             foreach (var e in Others())
-                if (e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant && e.Boss?.Arena?.Wake == BossWake.Summon
+                if (e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant
+                    && (e.Boss?.Arena?.Wake == BossWake.Summon || GimmickStepOf(e)?.Kind == GimmickKind.Bait)
                     && Vec2.Distance(e.Position, Position) <= World.AltarReach + e.Boss.Radius) return e;
             return null;
         }
+
+        // A sleeping boss's gimmick as of the last snapshot (BE2, World.BossGimmick): the step it is on and how much of it
+        // is done; null with none in view.
+        public GimmickState? GimmickOf(int bossId)
+        {
+            if (_snapshots.Count == 0) return null;
+            foreach (var gimmick in _snapshots[_snapshots.Count - 1].Gimmicks)
+                if (gimmick.Boss == bossId) return gimmick;
+            return null;
+        }
+
+        // The step of its sheet a sleeping boss is on, or null.
+        public GimmickStep GimmickStepOf(EntityView boss)
+        {
+            var steps = boss.Boss?.Arena?.Steps;
+            return steps != null && GimmickOf(boss.Id) is GimmickState g && g.Step < steps.Count ? steps[g.Step] : null;
+        }
+
+        // An unlit lamp of a gimmick this player stands by ([켜기]), or null.
+        public PropState? LampNear()
+        {
+            foreach (var prop in Props())
+                if (prop.Kind == PropKind.Lamp && !prop.Lit && Vec2.Distance(prop.Position, Position) <= World.LampReach + prop.Radius) return prop;
+            return null;
+        }
+
+        public byte[] KindleCommand(PropState lamp) => new InventoryCommandMessage(InventoryCommand.Kindle, lamp.Id).Encode();
 
         public byte[] EnterDungeonCommand(DungeonGate gate) => new InventoryCommandMessage(InventoryCommand.EnterDungeon, gate.Index).Encode();
         public byte[] UseDungeonThingCommand(DungeonThing thing) => new InventoryCommandMessage(InventoryCommand.UseDungeonThing, thing.Index).Encode();

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates gimmick title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -6467,6 +6467,53 @@ const OwnEntrances = [
   ['shrine_samurai', 3.6, 1.2, '정좌에서 일어나 칼자루에 손을 얹는다'], ['black_knight', 4.6, 1.4, '무릎을 펴고 망치를 끌며 나와 바닥을 내려찍는다'],
 ];
 
+// ---------------------------------------------------------------- 보스 기믹 (BE2, Docs/BossEncounters.md 3절)
+// A gimmick's steps done one after another while the boss sleeps: here the queen given "light:2>plates:3:order" by the
+// playtest (no shipped arena has one yet). Lamps lit by [켜기] (a click on the PC, a tap on the phone), then plates
+// stepped on in the order shown over them; one out of turn puts them out; the last wakes her. The HUD says the step.
+async function gimmick(browser) {
+  for (const [name, profile] of [['pc', Profiles.pc], ['phone', Profiles.phone]]) {
+    note(`\n## 보스 기믹 (${name})\n`);
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('equip void_sword void_helmet void_armor void_boots; bosses wake; boss crystal_queen gimmick light:2>plates:3:order; heal; clear; goto arena crystal_queen');
+    await game.wait(1500);
+    let s = await game.state();
+    check(s.wakeRule === 'Gimmick' && s.gimmickStep === 0 && s.gimmickThings === 2, `${name}: 첫 걸음, 등불 둘 (${s.wakeRule}, 걸음 ${s.gimmickStep}, ${s.gimmickThings}개)`);
+    await game.shot(`gimmick-${name}-start`, '여왕의 기믹: 등불 둘과 "등불 켜기 0/2 (걸음 1/2)"');
+    for (const n of [1, 2]) {
+      await game.send(`heal; goto gimmick ${n}`);
+      await game.wait(700);
+      s = await game.state();
+      check(s.lampNear === true, `${name}: 등불 ${n} 곁에 [켜기] (${s.lampNear})`);
+      if (n === 1) await game.shot(`gimmick-${name}-lamp`, '등불 곁의 [켜기] 단추');
+      const pressed = await game.press(/^켜기/);
+      await game.wait(1600);
+      s = await game.state();
+      check(pressed && (n === 1 ? s.gimmickLit === 1 : s.gimmickStep === 1), `${name}: [켜기]로 등불 ${n} 켬 (켜짐 ${s.gimmickLit}, 걸음 ${s.gimmickStep})`);
+    }
+    check(s.gimmickThings === 3 && s.gimmickOrderShown === 3, `${name}: 둘째 걸음, 발판 셋에 순서 표시 (${s.gimmickThings}개, 표시 ${s.gimmickOrderShown})`);
+    await game.shot(`gimmick-${name}-plates`, '발판 셋과 그 위의 순서 숫자, "발판 밟기 0/3 · 순서대로 (걸음 2/2)"');
+    if (name === 'pc') {
+      await game.send('heal; goto gimmick 2');
+      await game.wait(600);
+      s = await game.state();
+      check(s.gimmickLit === 0 && s.gimmickDone === 0, `${name}: 순서가 틀리면 다 꺼진다 (켜짐 ${s.gimmickLit})`);
+      await game.send('clear');
+    }
+    for (const n of [1, 2, 3]) {
+      await game.send(`heal; goto gimmick ${n}`);
+      await game.wait(600);
+      if (n === 2) await game.shot(`gimmick-${name}-lit`, '발판 하나가 켜진 모습');
+    }
+    await game.wait(800);
+    s = await game.state();
+    check(!/crystal_queen:\d+\/\d+:p1:Dormant/.test(s.bosses || ''), `${name}: 마지막 걸음으로 여왕이 깬다 (${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
+    await game.context.close();
+  }
+}
+
 async function arenas(browser) {
   note('\n## 아레나 컨셉 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -10799,7 +10846,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, gimmick, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

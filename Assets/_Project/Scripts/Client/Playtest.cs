@@ -39,8 +39,10 @@ namespace Game.Client
     //   hearts <person> <n>       that many hearts with the person (merchant, blacksmith, fisher)
     //   spawn <monster> <dx> <dy> [health]                         boss <id> hurt <fraction of its health> | use <attack> | strike
     //   bosses hold|wake          (asleep whoever walks in)        boss <id> sleep | enter [again]   (its entrance, arenas.csv)
+    //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
+    //   goto gimmick <n>          onto (or beside) the nth thing of the nearest boss's gimmick step, by its order if it has one
     //   goto room <role> [biome|any] [n]   into the nth room of the role (the generator's version 2), nearest the spawn first
     //   goto road <n> [percent]   onto the nth road of a world of rooms (GeneratedWorld.Roads), that far along it (50)
     //   goto byway <n>            onto the nth by-way (places.csv links), a few steps before its cracked wall
@@ -506,6 +508,10 @@ namespace Game.Client
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
                     else if (words[2] == "sleep") world.ForceSleep(boss);
+                    // boss <id> gimmick <steps> [clue]: its arena's wake a gimmick of these steps (BE2, arenas.csv trigger
+                    // form, "plates:3:order>light:2"), asleep at its first step; clue, the story step that shows the order.
+                    else if (words[2] == "gimmick" && (words.Length < 4 || !world.ForceGimmick(boss, words[3], words.Length > 4 ? (int)Float(words[4]) : 0)))
+                        throw new ArgumentException($"'{words[1]}' cannot take gimmick '{(words.Length > 3 ? words[3] : "")}'");
                     else if (words[2] == "enter" && !world.ForceEntrance(boss, words.Length > 3 && words[3] == "again")) throw new ArgumentException($"'{words[1]}' has no entrance (arenas.csv)");
                     return null;
                 case "mob" when words.Length > 2 && words[2] == "spawn":
@@ -1291,6 +1297,16 @@ namespace Game.Client
                     var keeper = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
                     to = Nearest(map, TileMap.Cell(keeper.Home.X), TileMap.Cell(keeper.Home.Y) - 2, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
+                    break;
+                // goto gimmick <n>: onto the nth thing of the nearest sleeping boss's gimmick step (BE2): the one nth in its
+                // order for an ordered step, else the nth standing; beside it for a lamp, a bell or a wedge, on a plate.
+                case "gimmick":
+                    var gimmickThings = world.Props.Where(p => p.Wakes && p.Owner > 0).OrderBy(p => Vec2.Distance(p.Position, player.Position)).ToList();
+                    var gimmickNear = gimmickThings.FirstOrDefault() ?? throw new InvalidOperationException("no gimmick standing");
+                    gimmickThings = gimmickThings.Where(p => p.Owner == gimmickNear.Owner).OrderBy(p => p.Id).ToList();
+                    int gimmickNth = words.Length > 2 ? (int)Float(words[2]) : 1;
+                    var gimmickThing = gimmickThings.FirstOrDefault(p => p.Order == gimmickNth) ?? (gimmickNth >= 1 && gimmickNth <= gimmickThings.Count ? gimmickThings[gimmickNth - 1] : throw new ArgumentException($"no thing {gimmickNth} of {gimmickThings.Count}"));
+                    to = gimmickThing.Kind == PropKind.Plate ? gimmickThing.Position : gimmickThing.Position + new Vec2(0, -(gimmickThing.Radius + 0.6f));
                     break;
                 // The middle of the nearest web or pool of venom a boss's blow left on the floor (2026-11-13).
                 case "pool":
@@ -3057,6 +3073,14 @@ namespace Game.Client
                 json.Field("wakeRule", nearBoss?.Definition.Arena?.Wake.ToString());
                 json.Field("triggersLeft", nearBoss == null ? 0 : world.TriggersLeft(nearBoss));
                 json.Field("altarNear", root.LocalClient?.AltarNear() != null);
+                // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the order
+                // shown over them on this screen, and whether a lamp's [켜기] is in reach.
+                json.Field("gimmickStep", nearBoss == null || World.StepNow(nearBoss) == null ? -1 : nearBoss.GimmickStep);
+                json.Field("gimmickDone", nearBoss?.GimmickDone ?? 0);
+                json.Field("gimmickThings", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes));
+                json.Field("gimmickLit", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Wakes && p.Lit));
+                json.Field("gimmickOrderShown", root.LocalClient?.Props().Count(p => p.Order > 0) ?? 0);
+                json.Field("lampNear", root.LocalClient?.LampNear() != null);
                 // The lair the player is in, if a boss's (A4).
                 json.Field("lair", root.LocalClient?.DungeonHere?.Gate.Lair?.Id);
                 json.Field("arenaDressing", dressing);

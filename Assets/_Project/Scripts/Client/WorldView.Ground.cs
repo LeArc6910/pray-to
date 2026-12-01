@@ -39,6 +39,9 @@ namespace Game.Client
             // R4a: an egg cracks as it is struck; a crystal lights in its turn (four steps of light).
             : cracks > 0 && kind == PropKind.Egg
             ? Sprites.Get($"fx/prop/{kind}/{frame}/{cracks}", () => GroundArt.Egg(frame, cracks), new Vector2(0.5f, GroundArt.PropPivot(kind)))
+            // BE2: a gimmick's thing lit (a plate stepped on, a lamp kindled, a bell rung).
+            : lit > 0 && (kind == PropKind.Plate || kind == PropKind.Lamp || kind == PropKind.Bell)
+            ? Sprites.Get($"fx/prop/{kind}/{frame}/lit", () => GroundArt.Gimmick(kind, true, frame), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             : lit > 0 && kind == PropKind.Crystal
             ? Sprites.Get($"fx/prop/{kind}/{frame}/lit{lit}", () => GroundArt.Crystal(frame, lit / 4f), new Vector2(0.5f, GroundArt.PropPivot(kind)))
             : Sprites.Get($"fx/prop/{kind}/{frame}", () => GroundArt.Prop(kind, frame), new Vector2(0.5f, GroundArt.PropPivot(kind)));
@@ -264,18 +267,18 @@ namespace Game.Client
                 known.Health = prop.Health;
                 _propsKnown[prop.Id] = known;
                 // A pillar and a vein stand among the bodies (by their feet); a pillar rises, a struck vein shakes.
-                bool stands = prop.Kind != PropKind.Vent;
+                bool stands = prop.Kind != PropKind.Vent && prop.Kind != PropKind.Plate;
                 if (stands) sprite.sortingOrder = FootOrder(prop.Position.Y - prop.Radius * 0.5f);
                 float rise = prop.Kind == PropKind.Pillar || prop.Kind == PropKind.Crystal || prop.Kind == PropKind.Banner ? Mathf.Clamp01((Time.time - known.Born) / PillarRiseSeconds) : 1;
                 float shake = known.Struck >= 0 && Time.time - known.Struck < 0.15f ? Mathf.Sin(Time.time * 80) * 0.05f : 0;
                 sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y - (1 - rise) * prop.Radius, 0);
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
-                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : 0;
+                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit);
                 // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone
                 // the lit crystal's glow hid its own circle).
-                sprite.color = lit > 0 ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
+                sprite.color = lit > 0 && prop.Kind == PropKind.Crystal ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
             }
             foreach (int id in _propSprites.Keys.Where(id => !_propsSeen.Contains(id)).ToList())
             {

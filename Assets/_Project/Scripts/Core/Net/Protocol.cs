@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.128.0";
+        public const string Version = "0.129.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1255,8 +1255,9 @@ namespace Game.Core
     // health it has left in 255ths (255 for one that cannot be broken).
     public readonly struct PropState
     {
-        public PropState(int id, PropKind kind, Vec2 position, float radius, byte health)
+        public PropState(int id, PropKind kind, Vec2 position, float radius, byte health, byte mark = 0)
         {
+            Mark = mark;
             Id = id;
             Kind = kind;
             Position = position;
@@ -1269,6 +1270,27 @@ namespace Game.Core
         public Vec2 Position { get; }
         public float Radius { get; }
         public byte Health { get; }
+        // A gimmick's thing (0.129.0, World.PropMark): lit in the low bit, its place in the order (1 up) above it for a
+        // player who has the boss's clue, else 0.
+        public byte Mark { get; }
+        public bool Lit => (Mark & 1) != 0;
+        public int Order => Mark >> 1;
+    }
+
+    // A sleeping boss's gimmick under way (0.129.0, Docs/BossEncounters.md 3절): the step it is on and what of it is
+    // done. The steps themselves are in its arena's row, which both sides load.
+    public readonly struct GimmickState
+    {
+        public GimmickState(int boss, byte step, byte done)
+        {
+            Boss = boss;
+            Step = step;
+            Done = done;
+        }
+
+        public int Boss { get; }
+        public byte Step { get; }
+        public byte Done { get; }
     }
 
     // Clients move projectiles on by their velocity between snapshots, so they are drawn where they really are.
@@ -1493,6 +1515,8 @@ namespace Game.Core
         // What stands in the bosses' arenas in view (R2).
         public IReadOnlyList<PropState> Props { get; set; } = NoProps;
         public static readonly IReadOnlyList<PropState> NoProps = new PropState[0];
+        public IReadOnlyList<GimmickState> Gimmicks { get; set; } = NoGimmicks;
+        public static readonly IReadOnlyList<GimmickState> NoGimmicks = new GimmickState[0];
 
         public byte[] Encode() => Protocol.Build(MessageType.Snapshot, w =>
         {
@@ -1639,6 +1663,14 @@ namespace Game.Core
                 w.WriteNear(prop.Position, Self.Position);
                 w.Write((byte)Math.Clamp((int)MathF.Round(prop.Radius * 32), 0, 255));
                 w.Write(prop.Health);
+                w.Write(prop.Mark);
+            }
+            w.Write((byte)Math.Min(Gimmicks.Count, 255));
+            foreach (var gimmick in Gimmicks.Take(255))
+            {
+                w.Write(gimmick.Boss);
+                w.Write(gimmick.Step);
+                w.Write(gimmick.Done);
             }
         });
 
@@ -1772,8 +1804,11 @@ namespace Game.Core
             }
             var props = new List<PropState>();
             for (int count = r.ReadByte(); count > 0; count--)
-                props.Add(new PropState(r.ReadInt32(), (PropKind)r.ReadByte(), r.ReadNear(position), r.ReadByte() / 32f, r.ReadByte()));
-            return new SnapshotMessage(tick, self, entities, projectiles, hazards, events, clock, sleepers, rift, defense, dayMinutes) { Props = props };
+                props.Add(new PropState(r.ReadInt32(), (PropKind)r.ReadByte(), r.ReadNear(position), r.ReadByte() / 32f, r.ReadByte(), r.ReadByte()));
+            var gimmicks = new List<GimmickState>();
+            for (int count = r.ReadByte(); count > 0; count--)
+                gimmicks.Add(new GimmickState(r.ReadInt32(), r.ReadByte(), r.ReadByte()));
+            return new SnapshotMessage(tick, self, entities, projectiles, hazards, events, clock, sleepers, rift, defense, dayMinutes) { Props = props, Gimmicks = gimmicks };
         });
     }
 }

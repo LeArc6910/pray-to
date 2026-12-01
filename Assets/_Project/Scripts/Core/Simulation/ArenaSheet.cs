@@ -69,6 +69,44 @@ namespace Game.Core
         Ambush,
         // Only at dawn by the game's clock (Docs/EndgameBosses.md N10).
         Dawn,
+        // Its steps done one after another (Docs/BossEncounters.md 3절, arenas.csv trigger "plates:3:order>light:4").
+        Gimmick,
+    }
+
+    // A kind of step of a gimmick (Docs/BossEncounters.md 3절, World.BossGimmick).
+    public enum GimmickKind : byte
+    {
+        // Things to break (eggs, banners, veins by its arena's idea).
+        Props,
+        // Plates to step on and light, in their order with :order.
+        Plates,
+        // Lamps to light by hand ([켜기]), in their order with :order.
+        Light,
+        // Bells to strike till they ring.
+        Strike,
+        // Something laid at its middle (the item named).
+        Bait,
+        // Picked foes beaten one at a time.
+        Duel,
+        // Wedges to mine with a pickaxe.
+        Wedge,
+    }
+
+    // One step of a gimmick: what, how many, whether in order, and for a bait the item.
+    public sealed class GimmickStep
+    {
+        internal GimmickStep(GimmickKind kind, int count, bool ordered = false, string item = "")
+        {
+            Kind = kind;
+            Count = count;
+            Ordered = ordered;
+            Item = item ?? "";
+        }
+
+        public GimmickKind Kind { get; }
+        public int Count { get; }
+        public bool Ordered { get; }
+        public string Item { get; }
     }
 
     public enum BossEntrance : byte
@@ -110,8 +148,11 @@ namespace Game.Core
     public sealed class ArenaDefinition
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
-            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "", bool lair = false)
+            string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "", bool lair = false,
+            IReadOnlyList<GimmickStep> steps = null, int clue = 0)
         {
+            Steps = steps ?? new GimmickStep[0];
+            Clue = clue;
             Lair = lair;
             Trigger = trigger;
             Offer = offer ?? "";
@@ -151,6 +192,11 @@ namespace Game.Core
         public string Offer { get; }
         // Met in a lair of its own through a door in its field arena (A4), from WorldGenerator.LairVersion.
         public bool Lair { get; }
+        // With wake Gimmick: its steps in turn (arenas.csv trigger, joined by >).
+        public IReadOnlyList<GimmickStep> Steps { get; }
+        // The story step that gives its clue (arenas.csv clue): a player on it or past it sees the order its things go
+        // in. 0: everyone does.
+        public int Clue { get; }
     }
 
     public sealed class ArenaData
@@ -217,6 +263,33 @@ namespace Game.Core
         // The longest a boss's words may be (letters): one or two lines on a phone held upright.
         public const int LongestWords = 48;
 
+        public const int MostSteps = 3;
+
+        // "plates:3:order>light:4>props:3": a gimmick's steps.
+        internal static List<GimmickStep> StepsOf(string text)
+        {
+            var steps = new List<GimmickStep>();
+            foreach (string part in text.Split('>'))
+            {
+                var bits = part.Trim().Split(':');
+                var kind = SheetValues.ParseEnum<GimmickKind>(bits[0].Trim(), "trigger");
+                if (kind == GimmickKind.Bait)
+                {
+                    if (bits.Length != 2 || bits[1].Trim().Length == 0) throw new FormatException("bait 걸음은 bait:<아이템>입니다.");
+                    steps.Add(new GimmickStep(kind, 1, item: bits[1].Trim()));
+                    continue;
+                }
+                if (bits.Length < 2 || bits.Length > 3) throw new FormatException($"걸음 '{part}'는 종류:개수[:order]입니다.");
+                int count = TriggerOf(bits[1].Trim());
+                bool ordered = bits.Length == 3;
+                if (ordered && (bits[2].Trim() != "order" || kind != GimmickKind.Plates && kind != GimmickKind.Light))
+                    throw new FormatException("순서(:order)는 plates와 light 걸음에만 씁니다.");
+                steps.Add(new GimmickStep(kind, count, ordered));
+            }
+            if (steps.Count > MostSteps) throw new FormatException($"걸음은 {MostSteps}개까지입니다.");
+            return steps;
+        }
+
         static int TriggerOf(string text)
         {
             if (!int.TryParse(text, out int count) || count < 1 || count > 8) throw new FormatException("trigger는 1~8개입니다.");
@@ -247,6 +320,8 @@ namespace Game.Core
                             if (seconds < 0 || seconds > LongestEntrance) throw new FormatException($"seconds는 0~{LongestEntrance}초입니다.");
                             if (again < 0 || again > seconds) throw new FormatException("again은 0초부터 seconds까지입니다.");
                             string say = row["say"], fall = row["fall"];
+                            var wake = row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake");
+                            if (wake == BossWake.Gimmick && row["trigger"].Length == 0) throw new FormatException("wake Gimmick에는 trigger 걸음이 있어야 합니다.");
                             if (say.Length > LongestWords || fall.Length > LongestWords) throw new FormatException($"say와 fall은 {LongestWords}자까지입니다.");
                             arenas.Add(new ArenaDefinition(
                                 boss,
@@ -259,10 +334,12 @@ namespace Game.Core
                                 say,
                                 fall,
                                 row["shape"].Length == 0 ? ArenaForm.Round : SheetValues.ParseEnum<ArenaForm>(row["shape"], "shape"),
-                                row["wake"].Length == 0 ? BossWake.Near : SheetValues.ParseEnum<BossWake>(row["wake"], "wake"),
-                                row["trigger"].Length == 0 ? 0 : TriggerOf(row["trigger"]),
+                                wake,
+                                wake == BossWake.Gimmick || row["trigger"].Length == 0 ? 0 : TriggerOf(row["trigger"]),
                                 row["offer"],
-                                row["lair"] == "yes"));
+                                row["lair"] == "yes",
+                                wake == BossWake.Gimmick ? StepsOf(row["trigger"]) : null,
+                                row["clue"].Length == 0 ? 0 : SheetValues.ParseNumber(row["clue"], "clue")));
                         }
                         catch (FormatException e)
                         {

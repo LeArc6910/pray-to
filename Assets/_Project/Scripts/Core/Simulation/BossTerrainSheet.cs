@@ -58,6 +58,12 @@ namespace Game.Core
         Clone,
         Puddle,
         Gate,
+        // A gimmick's (Docs/BossEncounters.md 3절, World.BossGimmick), standing while its boss sleeps: a plate lit by
+        // stepping on it, a lamp lit by hand, a bell that rings when struck, a wedge mined with a pickaxe.
+        Plate,
+        Lamp,
+        Bell,
+        Wedge,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

@@ -150,6 +150,14 @@ namespace Game.Core
         {
             if (!prop.Breakable || prop.Health <= 0) return;
             prop.Health -= damage;
+            // A gimmick's bell rings and stays (World.BossGimmick).
+            if (prop.Health <= 0 && prop.Kind == PropKind.Bell)
+            {
+                prop.Health = 0;
+                prop.Lit = true;
+                _events.Add(new SimEvent(SimEventType.Impact, prop.Owner, amount: 1, position: prop.Position));
+                return;
+            }
             if (prop.Health <= 0)
             {
                 _props.Remove(prop);
@@ -164,7 +172,8 @@ namespace Game.Core
         // Every breakable thing touching a circle takes the hit (a skill's burst, a shot).
         void HitProps(Vec2 centre, float radius, float damage)
         {
-            foreach (var prop in _props.Where(p => p.Breakable && Vec2.Distance(p.Position, centre) <= radius + p.Radius).ToList()) StrikeProp(prop, damage);
+            // A wedge only to a pickaxe (World.BossGimmick).
+            foreach (var prop in _props.Where(p => p.Breakable && p.Kind != PropKind.Wedge && Vec2.Distance(p.Position, centre) <= radius + p.Radius).ToList()) StrikeProp(prop, damage);
         }
 
         // A swing: every breakable thing in its arc (its damage rolled only when one is there, so nothing else rolls
@@ -172,9 +181,11 @@ namespace Game.Core
         bool SwingProps(Player player, float reach, float arc, Func<float> damage)
         {
             bool hit = false;
-            foreach (var prop in _props.Where(p => p.Breakable && Combat.InArc(player.Position, player.Facing, p.Position, p.Radius, reach, arc)).ToList())
+            bool pickaxe = HoldsPickaxe(player);
+            foreach (var prop in _props.Where(p => p.Breakable && (p.Kind != PropKind.Wedge || pickaxe) && Combat.InArc(player.Position, player.Facing, p.Position, p.Radius, reach, arc)).ToList())
             {
-                StrikeProp(prop, damage());
+                // A wedge is mined a blow at a time, whatever the pickaxe.
+                StrikeProp(prop, prop.Kind == PropKind.Wedge ? 1 : damage());
                 hit = true;
             }
             return hit;

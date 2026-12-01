@@ -954,8 +954,11 @@ namespace Game.Client
             Chest,
             Anvil,
             Station,
-            // A sleeping boss's altar within reach (A3, arenas.csv wake Summon).
+            // A sleeping boss's altar within reach (A3, arenas.csv wake Summon), or the middle of one whose gimmick asks a
+            // bait (BE2).
             Altar,
+            // An unlit lamp of a sleeping boss's gimmick within reach (BE2): [켜기].
+            Lamp,
         }
 
         // Asked by every button's label each OnGUI pass, so worked out once a frame.
@@ -982,6 +985,7 @@ namespace Game.Client
             if (!_client.Riding && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
             if (!_client.Riding && _client.PoiNear() != null) return Meeting.Poi;
             if (!_client.Riding && _client.AltarNear() != null) return Meeting.Altar;
+            if (!_client.Riding && _client.LampNear() != null) return Meeting.Lamp;
             if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.DungeonThingNear() != null || _client.GateNear() is DungeonGate near && World.GateOpen(_client.Map, near) || _client.ExitNear() != null)) return Meeting.Dungeon;
             if (_client.Chest.IsOpen) return Meeting.Chest;
             if (_client.NearAnvil) return Meeting.Anvil;
@@ -1006,6 +1010,7 @@ namespace Game.Client
                 case Meeting.Poi: return UsePoi();
                 case Meeting.Dungeon: return UseDungeon();
                 case Meeting.Altar: return UseAltar();
+                case Meeting.Lamp: return KindleLamp();
                 case Meeting.Chest: return OpenEncounter(GameScreen.Chest);
                 case Meeting.Anvil: return OpenEncounter(GameScreen.Anvil);
                 case Meeting.Station: return OpenEncounter(GameScreen.Station);
@@ -1107,33 +1112,96 @@ namespace Game.Client
             if (_client.Riding || _client.AltarNear() is not EntityView boss) return;
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2f, 0));
             if (screen.z < 0) return;
-            string offer = boss.Boss.Arena.Offer;
-            string name = offer.Length == 0 ? "" : _client.Loot?.FindMaterial(offer)?.Name ?? offer;
-            string text = name.Length == 0 ? "제단에 불 밝히기" : $"제단에 바치기 · {name} (처음은 없이)";
+            string text;
+            if (_client.GimmickStepOf(boss) is GimmickStep bait)
+                text = $"미끼 놓기 · {ItemName(bait.Item)}";
+            else
+            {
+                string offer = boss.Boss.Arena.Offer;
+                string name = offer.Length == 0 ? "" : ItemName(offer);
+                text = name.Length == 0 ? "제단에 불 밝히기" : $"제단에 바치기 · {name} (처음은 없이)";
+            }
             text += MeetHint(Meeting.Altar);
             float width = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length);
             if (Ui.WorldButton(Ui.FromScreen(screen), text, width)) UseAltar();
         }
 
-        // Over a boss asleep among the things that wake it: how many are left standing ("알 2/3").
+        string ItemName(string id) =>
+            _client.Loot?.Materials.FirstOrDefault(m => m.Id == id)?.Name ?? _client.Loot?.Consumables.FirstOrDefault(c => c.Id == id)?.Name ?? id;
+
+        // [켜기] by a sleeping boss's lamp (BE2): lit after a second standing by it, the host decides.
+        internal bool KindleLamp()
+        {
+            if (_client == null || _client.IsDead || _client.LampNear() is not PropState lamp) return false;
+            Sounds.Play(Sound.Click);
+            SendToHost(_client.KindleCommand(lamp));
+            return true;
+        }
+
+        void DrawLampButton()
+        {
+            if (_client.Riding || _client.LampNear() is not PropState lamp) return;
+            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(lamp.Position.X, lamp.Position.Y + 1.2f, 0));
+            if (screen.z < 0) return;
+            string text = "켜기" + MeetHint(Meeting.Lamp);
+            if (Ui.WorldButton(Ui.FromScreen(screen), text, 40 + 12 * text.Length)) KindleLamp();
+        }
+
+        // Over a boss asleep among the things that wake it: how far along ("알 부수기 2/3"; a gimmick's step and which of
+        // its steps, "발판 밟기 1/3 (걸음 1/2)"), and over each thing of an ordered step its place, for one with the clue.
         void DrawTriggerCount()
         {
             foreach (var boss in _client.Others())
             {
-                if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant || boss.Boss?.Arena?.Wake != BossWake.Trigger) continue;
+                if (boss.Kind != EntityKind.Boss || boss.BossState != BossState.Dormant) continue;
+                var arena = boss.Boss?.Arena;
+                if (arena == null || arena.Wake != BossWake.Trigger && arena.Wake != BossWake.Gimmick) continue;
                 if (Vec2.Distance(boss.Position, _client.Position) > 24) continue;
-                var arena = boss.Boss.Arena;
-                int total = Math.Max(1, arena.Trigger > 0 ? arena.Trigger : 3);
-                var kind = arena.Kind == ArenaKind.Mine ? PropKind.Vein : arena.Kind == ArenaKind.Warcamp ? PropKind.Banner : PropKind.Egg;
-                int left = _client.Props().Count(p => p.Kind == kind && Vec2.Distance(p.Position, boss.Position) <= 20);
-                string what = kind == PropKind.Vein ? "광맥" : kind == PropKind.Banner ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : "알";
+                string text;
+                if (arena.Wake == BossWake.Gimmick)
+                {
+                    if (_client.GimmickOf(boss.Id) is not GimmickState gimmick || _client.GimmickStepOf(boss) is not GimmickStep step) continue;
+                    text = $"{StepName(arena, step)} {gimmick.Done}/{World.StepTotal(step)}";
+                    if (step.Ordered) text += " · 순서대로";
+                    if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
+                }
+                else
+                {
+                    int total = Math.Max(1, arena.Trigger > 0 ? arena.Trigger : 3);
+                    var kind = arena.Kind == ArenaKind.Mine ? PropKind.Vein : arena.Kind == ArenaKind.Warcamp ? PropKind.Banner : PropKind.Egg;
+                    int left = _client.Props().Count(p => p.Kind == kind && Vec2.Distance(p.Position, boss.Position) <= 20);
+                    text = $"{BreakName(arena)} 부수기 {total - left}/{total}";
+                }
                 Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2.4f, 0));
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);
-                string text = $"{what} 부수기 {total - left}/{total}";
-                GUI.Box(new Rect(point.x - 70, point.y - 12, 140, 24), text);
+                float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
+                GUI.Box(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
+            }
+            // The order of an ordered step's things, over each (the host sends it only to those with the clue).
+            foreach (var prop in _client.Props())
+            {
+                if (prop.Order == 0 || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + 0.9f, 0));
+                if (screen.z < 0) continue;
+                var point = Ui.FromScreen(screen);
+                GUI.Box(new Rect(point.x - 12, point.y - 12, 24, 24), prop.Order.ToString());
             }
         }
+
+        static string BreakName(ArenaDefinition arena) =>
+            arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : "알";
+
+        string StepName(ArenaDefinition arena, GimmickStep step) => step.Kind switch
+        {
+            GimmickKind.Plates => "발판 밟기",
+            GimmickKind.Light => "등불 켜기",
+            GimmickKind.Strike => "종 울리기",
+            GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
+            GimmickKind.Duel => "결투",
+            GimmickKind.Wedge => "쐐기 캐기 (곡괭이)",
+            _ => BreakName(arena) + " 부수기",
+        };
 
         // ---- Dungeons (World.Dungeon.cs, 묶음 5a) ----
 
@@ -2118,6 +2186,7 @@ namespace Game.Client
                 DrawPoiButton();
                 DrawDungeonButtons();
                 DrawAltarButton();
+                DrawLampButton();
                 DrawTriggerCount();
                 DrawBedButton();
                 DrawRiftButton();
