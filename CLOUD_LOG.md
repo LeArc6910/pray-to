@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 현황판 페이지 (Docs/Dashboard.md)
+
+- **바뀐 것**: 총괄이 하위 세션 상태를 `Docs/Coordinator.md` 표로만 관리해 사람이 한눈에 볼 곳이 없어서 현황판 페이지를 만들었다(https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH). 세션 카드 14개(상태, 컨텍스트·비용 막대, 진행 요약, 끝난 일, 답이 필요한 것, 세션 링크, 세션이 만든 페이지 링크), 문서 탭(Docs의 .md 110개 목록, 100KB 이하 문서는 페이지 안에서 본문을 읽고 큰 것은 GitHub 링크), 답 적기와 "새 세션에서 이어하기" 요청(db의 `answers`·`requests`), 체크하면 총괄 세션에 바로 `send_message`(보는 사람의 Claude Code Remote 커넥터, mcp 능력). 저장소가 비공개라 페이지가 원문을 못 읽어 문서 본문을 db에 묶어 넣었다(files 능력은 프로젝트 id가 없어 못 씀). 페이지 소스 `DevTools/Dashboard/dashboard.html`, 문서 칸 데이터를 만드는 `DevTools/Dashboard/make_docs.py`, 컬렉션과 갱신 방법 `Docs/Dashboard.md`, `Docs/Coordinator.md` 맨 위에 URL 한 줄, `Docs/INDEX.md`·`Docs/Commands.md`에 한 줄씩.
+- **요청 대조**: 1단계 세션 카드(이름·상태·컨텍스트/비용 막대·링크·요약·끝난 일·답 필요) 됨, 세션 출처는 Coordinator 표와 list_sessions(옛 총괄 아래 세션 포함). 문서 목록·보기 됨(Docs/*.md, 세션 페이지 8개는 링크로. Concept 문서는 EndgameBossConcepts.md 하나). 2단계 답 저장·이어하기 요청 됨. send_message 직접 호출은 가능(조사 결과, mcp 능력)하지만 사람 화면에서 실제로 눌러 본 시험은 아직 없음. db 권한(보기 읽기, 기여자는 답·요청만 쓰기)은 ArtifactData as_level로 확인. 360폭 화면은 헤드리스 Chromium에 가짜 db로 그려 가로 넘침 없음 확인. Docs/Dashboard.md, Coordinator URL 됨.
+- **로컬에서 할 일**: 없음(Unity와 무관)
+- **로컬 확인**: [ ]
+
 ## 2026-12-01 18:20 인수인계 새 세션 셋과 Coordinator 표
 
 - **바뀐 것**: `Docs/Coordinator.md` 표에 시나리오 이어받기·엔드게임 보스 구현·균열 디펜스 구현 새 세션 id를 더하고, 보스 패턴·필살기를 보관 상태와 남은 사람 결정(왕관의 별자리, 점검표)으로 고쳤다.

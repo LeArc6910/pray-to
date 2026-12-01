@@ -226,4 +226,6 @@ dotnet run --project DevTools/ArtPreview -- --only townlooks
 python3 DevTools/PassiveTree/build.py Assets/_Project/Data/Classes/passives.csv /tmp/tree.png
 # N점으로 모을 수 있는 키스톤 최대(정확히, scipy 필요: pip install scipy). Docs/PassiveTreeP1c.md
 python3 DevTools/PassiveTree/keystones.py Assets/_Project/Data/Classes/passives.csv 49,59
+# 현황판 문서 칸 데이터(docIndex/list, docBodies/p*)를 만든다. 올리는 법은 Docs/Dashboard.md
+python3 DevTools/Dashboard/make_docs.py /tmp/dash
 ```

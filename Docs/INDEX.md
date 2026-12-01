@@ -28,6 +28,7 @@
 | ContentAudit.md | 아이템·몬스터·보스 콘텐츠 점검 처리 기록 | 끝남 | 18 |
 | Coordinator.md | 총괄 관리 세션 인수인계와 열린 하위 세션 표 | 진행 | 5 |
 | Crafting.md | 채굴·건설·제작 규칙과 시트 | 참고 | 31 |
+| Dashboard.md | 현황판 URL과 db 컬렉션·갱신 방법 | 진행 | 3 |
 | CrossPlay.md | PC·휴대폰·웹 같은 방 플레이 준비와 지도 일치 | 참고 | 3 |
 | Defense.md | 하루 한 번 기지 방어 미션 규칙 | 참고 | 7 |
 | Design.md | 게임 설계 문서(기획과 기술 원칙) | 참고 | 26 |

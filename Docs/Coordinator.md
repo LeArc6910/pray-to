@@ -1,6 +1,8 @@
 # 총괄 관리 세션 인수인계 (2026-12-01)
 
-현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 월 10:17 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(현황판 URL은 완성되면 여기에 적는다).
+현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`)
+
+현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 월 10:17 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
 
 사람 결정(2026-11-29): 총괄 관리는 Sonnet 새 세션이 맡는다(긴 대화의 토큰을 아끼려고). 이 문서는 그 세션이 처음 읽을 것이다. 자세한 규칙은 `CLAUDE.md`(특히 "작업 분담", "토큰 아끼기", "규칙")가 먼저다.
 

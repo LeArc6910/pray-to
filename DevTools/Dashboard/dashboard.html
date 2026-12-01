@@ -1,0 +1,377 @@
+<title>pray-to 현황판</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--ink:#1d1f23;--muted:#62666d;--line:#e2e0da;
+  --accent:#3b5bdb;--accent-ink:#ffffff;--bar:#e9e7e1;
+  --ok:#2b8a3e;--run:#1c7ed6;--ask:#d9480f;--warn:#e8590c;
+  --ctx:#4c6ef5;--cost:#c2255c;--soft:#f1f0eb;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141518;--card:#1d1f23;--ink:#e8e8e6;--muted:#a0a3a9;--line:#30333a;
+  --accent:#7b93ff;--accent-ink:#0d0f14;--bar:#2b2e35;
+  --ok:#69db7c;--run:#4dabf7;--ask:#ff8a50;--warn:#ffa94d;
+  --ctx:#7b93ff;--cost:#f06595;--soft:#24272d;
+}}
+:root[data-theme="dark"]{
+  --bg:#141518;--card:#1d1f23;--ink:#e8e8e6;--muted:#a0a3a9;--line:#30333a;
+  --accent:#7b93ff;--accent-ink:#0d0f14;--bar:#2b2e35;
+  --ok:#69db7c;--run:#4dabf7;--ask:#ff8a50;--warn:#ffa94d;
+  --ctx:#7b93ff;--cost:#f06595;--soft:#24272d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:22px;margin:0 0 2px}
+h2{font-size:17px;margin:28px 0 10px}
+.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
+.tabs button,.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:20px}
+.tile span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+@media (max-width:400px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.card.needs{border-color:var(--ask)}
+.head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.name{font-weight:700;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+.badge{flex:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
+.badge.s-진행{color:var(--run)}.badge.s-완료{color:var(--ok)}.badge.s-답{color:var(--ask)}
+.meter{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.track{height:8px;background:var(--bar);border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px}
+.fill.ctx{background:var(--ctx)}.fill.cost{background:var(--cost)}
+.fill.hot{background:var(--warn)}
+.num{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.card p{margin:0;overflow-wrap:anywhere}
+.label{font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+ul.list{margin:0;padding-left:18px}
+ul.list li{overflow-wrap:anywhere}
+.need{background:var(--soft);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.need .q{font-weight:600;overflow-wrap:anywhere}
+.ans{font-size:13px;color:var(--muted);border-left:3px solid var(--ok);padding-left:8px;overflow-wrap:anywhere}
+textarea,input[type=text]{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+textarea{min-height:60px;resize:vertical}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.links{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+a{color:var(--accent)}
+.msg{font-size:12px;color:var(--muted)}
+.msg.err{color:var(--ask)}
+.docs{display:grid;grid-template-columns:280px 1fr;gap:12px}
+@media (max-width:760px){.docs{grid-template-columns:1fr}.doclist{max-height:45vh}}
+.doclist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;max-height:75vh;overflow:auto}
+.doclist button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;color:var(--ink);padding:8px;border-radius:8px;cursor:pointer}
+.doclist button:hover,.doclist button[aria-current="true"]{background:var(--soft)}
+.doclist small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.docgroup{font-size:12px;font-weight:700;color:var(--muted);padding:10px 8px 4px}
+.reader{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.reader table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}
+.reader th,.reader td{border:1px solid var(--line);padding:4px 8px;font-size:13px}
+.reader pre{overflow-x:auto;background:var(--soft);padding:10px;border-radius:8px;font-size:13px}
+.reader code{font-size:13px}
+.reader h1{font-size:20px}.reader h2{font-size:17px}.reader h3{font-size:15px}
+.reqs .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.empty{color:var(--muted);padding:20px;text-align:center}
+.hidden{display:none!important}
+</style>
+
+<div class="wrap">
+  <h1>pray-to 현황판</h1>
+  <div class="sub" id="updated">불러오는 중…</div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="sessions">세션</button>
+    <button role="tab" aria-selected="false" data-tab="docs">문서</button>
+    <button role="tab" aria-selected="false" data-tab="inbox">보낸 답·요청</button>
+  </div>
+
+  <section id="tab-sessions">
+    <div class="summary" id="summary"></div>
+    <div class="filters" id="filters"></div>
+    <div class="grid" id="cards"><div class="empty">세션 정보를 불러오는 중…</div></div>
+  </section>
+
+  <section id="tab-docs" class="hidden">
+    <div class="docs">
+      <div>
+        <input type="text" id="docsearch" placeholder="문서 찾기" aria-label="문서 찾기">
+        <div class="doclist" id="doclist" style="margin-top:8px"><div class="empty">불러오는 중…</div></div>
+      </div>
+      <article class="reader" id="reader"><div class="empty">왼쪽 목록에서 문서를 고르세요.</div></article>
+    </div>
+  </section>
+
+  <section id="tab-inbox" class="hidden reqs">
+    <h2 style="margin-top:4px">이어하기 요청</h2>
+    <div id="reqlist"><div class="empty">없음</div></div>
+    <h2>남긴 답</h2>
+    <div id="anslist"><div class="empty">없음</div></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const httpsOnly = u => typeof u === "string" && /^https:\/\//.test(u);
+const fmtK = n => n >= 1e6 ? (n/1e6).toFixed(2) + "M" : n >= 1000 ? Math.round(n/1000) + "k" : String(n||0);
+const fmtTime = v => { if (!v) return ""; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString("ko-KR", {month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}); };
+const STATUS = ["답 필요","진행","완료"];
+
+let db = null, user = null, mcp = null, mcpOk = false;
+let sessions = [], answers = [], requests = [], docs = [], meta = {};
+let filter = "전체";
+const COORD_DEFAULT = "session_01SfAJxmuDaehJqcKrNeXqmU";
+
+// 탭
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  ["sessions","docs","inbox"].forEach(t => $("#tab-"+t).classList.toggle("hidden", t !== b.dataset.tab));
+}));
+
+function renderSummary() {
+  const box = $("#summary"); box.replaceChildren();
+  const cost = sessions.reduce((a,s)=>a+(+s.cost||0),0);
+  const items = [
+    [sessions.length + "개", "세션"],
+    [sessions.filter(s=>s.status==="진행").length + "개", "진행"],
+    [sessions.filter(s=>s.status==="답 필요").length + "개", "답 필요"],
+    ["$" + cost.toFixed(0), "비용 합계"],
+  ];
+  for (const [v,l] of items) { const t = el("div","tile"); t.append(el("b",null,v), el("span",null,l)); box.append(t); }
+  const f = $("#filters"); f.replaceChildren();
+  for (const k of ["전체", ...STATUS]) {
+    const c = el("button","chip",k); c.setAttribute("aria-pressed", String(filter===k));
+    c.onclick = () => { filter = k; renderSessions(); }; f.append(c);
+  }
+}
+
+function meter(label, ratio, text, cls) {
+  const m = el("div","meter"); m.append(el("span",null,label));
+  const tr = el("div","track"); const fi = el("div","fill "+cls);
+  fi.style.width = Math.max(0, Math.min(1, ratio||0))*100 + "%";
+  if (cls==="ctx" && ratio > 0.8) fi.classList.add("hot");
+  tr.append(fi); m.append(tr, el("span","num",text)); return m;
+}
+
+let deferred = false;
+function renderSessions() {
+  // 답을 쓰는 중이면 다시 그리지 않고 칸을 벗어날 때 그린다
+  const a = document.activeElement;
+  if (a && a.tagName === "TEXTAREA" && $("#cards").contains(a) && a.value) {
+    if (!deferred) { deferred = true; a.addEventListener("blur", () => { deferred = false; setTimeout(renderSessions, 200); }, {once:true}); }
+    return;
+  }
+  renderSummary();
+  const box = $("#cards"); box.replaceChildren();
+  const maxCost = Math.max(1, ...sessions.map(s=>+s.cost||0));
+  const list = sessions.filter(s => filter==="전체" || s.status===filter)
+    .sort((a,b)=> (STATUS.indexOf(a.status)-STATUS.indexOf(b.status)) || ((a.order??99)-(b.order??99)));
+  if (!list.length) { box.append(el("div","empty", sessions.length ? "이 상태의 세션이 없습니다." : "아직 세션 정보가 없습니다. 총괄 세션이 채웁니다.")); return; }
+  for (const s of list) {
+    const c = el("div","card"); if (s.status==="답 필요") c.classList.add("needs");
+    const h = el("div","head"); h.append(el("div","name",s.name||s.id));
+    h.append(el("span","badge s-"+(s.status||"진행").split(" ")[0], s.status||"진행")); c.append(h);
+    const used = +s.ctxUsed||0, max = +s.ctxMax||0;
+    c.append(meter("컨텍스트", max? used/max : 0, max? `${fmtK(used)} / ${fmtK(max)}` : "모름", "ctx"));
+    c.append(meter("비용", (+s.cost||0)/maxCost, s.cost!=null && s.cost!=="" ? "$"+(+s.cost).toFixed(2) : "모름", "cost"));
+    if (s.summary) { c.append(el("div","label","진행 요약")); c.append(el("p",null,s.summary)); }
+    if (Array.isArray(s.done) && s.done.length) {
+      c.append(el("div","label","끝난 일")); const ul = el("ul","list");
+      s.done.forEach(d => ul.append(el("li",null,d))); c.append(ul);
+    }
+    if (Array.isArray(s.needs) && s.needs.length) {
+      c.append(el("div","label","답이 필요한 것"));
+      s.needs.forEach((q,i) => c.append(needBox(s,q,i)));
+    }
+    const links = el("div","links");
+    const sid = s.sessionId || s.id;
+    if (/^session_[A-Za-z0-9]+$/.test(sid)) { const a = el("a",null,"세션 열기"); a.href = "https://claude.ai/code/"+sid; a.target="_blank"; a.rel="noopener"; links.append(a); }
+    (s.artifacts||[]).forEach(ar => { if (httpsOnly(ar.url)) { const a = el("a",null,ar.title||"페이지"); a.href=ar.url; a.target="_blank"; a.rel="noopener"; links.append(a); } });
+    c.append(links);
+    c.append(continueBox(s));
+    if (s.updated) c.append(el("div","msg","갱신 "+fmtTime(s.updated)));
+    box.append(c);
+  }
+}
+
+function needBox(s, q, i) {
+  const b = el("div","need"); b.append(el("div","q",q));
+  answers.filter(a => a.sessionId===(s.id) && a.item===q).forEach(a => {
+    b.append(el("div","ans", `${a.text}  — ${a.by||""} ${fmtTime(a.at)}${a.read?" · 총괄이 읽음":""}`));
+  });
+  if (!db) return b;
+  const ta = el("textarea"); ta.placeholder = "답을 적으세요"; ta.setAttribute("aria-label", q);
+  const row = el("div","row"); const btn = el("button","btn","답 저장");
+  const direct = el("label","msg"); const cb = el("input"); cb.type="checkbox";
+  direct.append(cb, document.createTextNode(" 총괄 세션에 바로 보내기"));
+  if (!mcpOk) direct.classList.add("hidden");
+  const msg = el("span","msg");
+  btn.onclick = async () => {
+    const text = ta.value.trim(); if (!text) { msg.textContent = "답을 적어 주세요."; return; }
+    btn.disabled = true; msg.className = "msg"; msg.textContent = "저장 중…";
+    try {
+      const by = await whoAmI();
+      await db.collection("answers").add({sessionId:s.id, sessionName:s.name||"", item:q, text, at:new Date().toISOString(), by, read:false});
+      ta.value = ""; msg.textContent = "저장했습니다. 총괄 세션이 읽어 전합니다.";
+      if (cb.checked) await sendDirect(`[현황판 답] ${s.name}\n질문: ${q}\n답: ${text}`, msg);
+    } catch (e) { msg.className="msg err"; msg.textContent = "저장 실패: " + (e && e.code || e); }
+    btn.disabled = false;
+  };
+  row.append(btn, direct); b.append(ta, row, msg); return b;
+}
+
+function continueBox(s) {
+  const wrap = el("div"); if (!db) return wrap;
+  const open = el("button","btn ghost","새 세션에서 이어하기");
+  const form = el("div","need hidden");
+  const ta = el("textarea"); ta.placeholder = "덧붙일 말(비워도 됩니다)"; ta.setAttribute("aria-label","이어하기 메모");
+  const row = el("div","row"); const send = el("button","btn","요청 남기기"); const cancel = el("button","btn ghost","닫기");
+  const direct = el("label","msg"); const cb = el("input"); cb.type="checkbox";
+  direct.append(cb, document.createTextNode(" 총괄 세션에 바로 보내기")); if (!mcpOk) direct.classList.add("hidden");
+  const msg = el("span","msg");
+  const pending = requests.filter(r => r.sessionId===s.id && r.status!=="done");
+  if (pending.length) wrap.append(el("div","msg", `이어하기 요청 ${pending.length}건 (${pending.map(r=>r.status==="new"?"대기":r.status).join(", ")})`));
+  open.onclick = () => { form.classList.remove("hidden"); open.classList.add("hidden"); };
+  cancel.onclick = () => { form.classList.add("hidden"); open.classList.remove("hidden"); };
+  send.onclick = async () => {
+    send.disabled = true; msg.className="msg"; msg.textContent = "저장 중…";
+    try {
+      const by = await whoAmI(); const note = ta.value.trim();
+      await db.collection("requests").add({type:"continue", sessionId:s.id, sessionName:s.name||"", note, status:"new", at:new Date().toISOString(), by});
+      msg.textContent = "요청을 남겼습니다. 총괄 세션이 새 세션을 엽니다."; ta.value = "";
+      if (cb.checked) await sendDirect(`[현황판 이어하기 요청] ${s.name} (${s.id})${note?"\n메모: "+note:""}\n현황판 requests 컬렉션에도 남겼습니다.`, msg);
+    } catch (e) { msg.className="msg err"; msg.textContent = "저장 실패: " + (e && e.code || e); }
+    send.disabled = false;
+  };
+  row.append(send, cancel, direct); form.append(ta, row, msg); wrap.append(open, form); return wrap;
+}
+
+async function whoAmI() { try { return user ? await user.name() : ""; } catch { return ""; } }
+
+async function sendDirect(text, msg) {
+  if (!mcp) return;
+  const target = meta.coordinator || COORD_DEFAULT;
+  try {
+    await mcp.callTool("Claude Code Remote", "send_message", {session_id: target, message: text});
+    msg.textContent += " 총괄 세션에도 보냈습니다.";
+  } catch (e) {
+    msg.className = "msg err";
+    msg.textContent += " (바로 보내기는 안 됨: " + (e && e.code || "오류") + ". 저장한 기록으로 전달됩니다.)";
+  }
+}
+
+function renderInbox() {
+  const rl = $("#reqlist"); rl.replaceChildren();
+  const rs = [...requests].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  if (!rs.length) rl.append(el("div","empty","없음"));
+  rs.forEach(r => { const d = el("div","item");
+    d.append(el("div",null,`${r.sessionName||r.sessionId} · ${r.status==="new"?"대기":r.status}`));
+    if (r.note) d.append(el("div","msg",r.note));
+    d.append(el("div","msg",`${r.by||""} ${fmtTime(r.at)}${r.newSessionId?" → "+r.newSessionId:""}`)); rl.append(d); });
+  const al = $("#anslist"); al.replaceChildren();
+  const as = [...answers].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  if (!as.length) al.append(el("div","empty","없음"));
+  as.forEach(a => { const d = el("div","item");
+    d.append(el("div","msg",`${a.sessionName||a.sessionId} · ${a.item}`));
+    d.append(el("div",null,a.text));
+    d.append(el("div","msg",`${a.by||""} ${fmtTime(a.at)}${a.read?" · 총괄이 읽음":""}`)); al.append(d); });
+}
+
+// 문서
+let currentDoc = null, packCache = {};
+function renderDocList() {
+  const box = $("#doclist"); box.replaceChildren();
+  const q = $("#docsearch").value.trim().toLowerCase();
+  const list = docs.filter(d => !q || (d.title+" "+d.path+" "+(d.purpose||"")).toLowerCase().includes(q));
+  if (!list.length) { box.append(el("div","empty", docs.length ? "맞는 문서가 없습니다." : "아직 문서 목록이 없습니다.")); return; }
+  const groups = {};
+  list.forEach(d => (groups[d.group||"문서"] ||= []).push(d));
+  const order = ["진행","콘셉트","세션 페이지","참고","문서"];
+  Object.keys(groups).sort((a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99).forEach(g => {
+    box.append(el("div","docgroup",g));
+    groups[g].sort((a,b)=>(a.order??999)-(b.order??999) || a.title.localeCompare(b.title)).forEach(d => {
+      const b = el("button"); b.append(el("span",null,d.title));
+      b.append(el("small",null,[d.path, d.sizeKB?d.sizeKB+"KB":"", d.purpose].filter(Boolean).join(" · ")));
+      if (currentDoc===d.id) b.setAttribute("aria-current","true");
+      b.onclick = () => openDoc(d); box.append(b);
+    });
+  });
+}
+$("#docsearch").addEventListener("input", renderDocList);
+
+function sanitize(html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  t.content.querySelectorAll("script,style,iframe,object,embed,form,link,meta,img").forEach(n => n.remove());
+  t.content.querySelectorAll("*").forEach(n => {
+    for (const a of [...n.attributes]) {
+      if (/^on/i.test(a.name) || a.name==="style") n.removeAttribute(a.name);
+      if (a.name==="href") { if (!httpsOnly(a.value) && !a.value.startsWith("#")) n.removeAttribute("href"); else { n.setAttribute("target","_blank"); n.setAttribute("rel","noopener"); } }
+      if (a.name==="src") n.removeAttribute("src");
+    }
+  });
+  return t;
+}
+
+async function openDoc(d) {
+  currentDoc = d.id; renderDocList();
+  const r = $("#reader"); r.replaceChildren(el("div","empty","불러오는 중…"));
+  if (window.matchMedia("(max-width:760px)").matches) r.scrollIntoView({behavior:"smooth", block:"start"});
+  const head = el("div");
+  head.append(el("h1",null,d.title));
+  head.append(el("div","sub",[d.path, d.status, d.sizeKB?d.sizeKB+"KB":"", d.session].filter(Boolean).join(" · ")));
+  const links = el("div","links"); links.style.margin = "6px 0 12px";
+  if (httpsOnly(d.url)) { const a = el("a",null, d.kind==="artifact" ? "페이지 열기" : "GitHub에서 원문 보기"); a.href=d.url; a.target="_blank"; a.rel="noopener"; links.append(a); }
+  head.append(links);
+  let body = "";
+  if (d.kind !== "artifact" && db) {
+    try {
+      if (d.pack) {
+        if (!packCache[d.pack]) { const snap = await db.doc("docBodies/"+d.pack).get(); packCache[d.pack] = snap.exists ? (snap.data().bodies || {}) : {}; }
+        body = packCache[d.pack][d.id] || "";
+      }
+    } catch (e) { body = ""; head.append(el("div","msg err","본문을 읽지 못했습니다: "+(e&&e.code||e))); }
+  }
+  if (currentDoc !== d.id) return;
+  r.replaceChildren(head);
+  if (body) {
+    const div = el("div");
+    if (window.marked) div.append(sanitize(marked.parse(body)).content);
+    else { const pre = el("pre",null,body); pre.style.whiteSpace="pre-wrap"; div.append(pre); }
+    r.append(div);
+  } else if (d.purpose) {
+    r.append(el("p",null,d.purpose));
+    r.append(el("p","msg", d.kind==="artifact" ? "세션이 만든 페이지입니다. 위 링크로 엽니다." : "본문은 현황판에 넣지 않은 문서입니다(큰 참고 문서). 위 링크로 봅니다."));
+  }
+}
+
+// 시작
+(async () => {
+  const timer = setTimeout(() => { if (!sessions.length) { $("#cards").replaceChildren(el("div","empty","데이터를 불러오지 못했습니다. 로그인했는지 확인하세요.")); $("#updated").textContent = "연결 안 됨"; } }, 10000);
+  db = await claude.use("db");
+  user = await claude.use("user");
+  if (!db) { clearTimeout(timer); $("#updated").textContent = "데이터에 연결할 수 없습니다(로그인 필요)."; $("#cards").replaceChildren(el("div","empty","로그인한 사람만 볼 수 있습니다.")); return; }
+  const err = e => { clearTimeout(timer); $("#updated").textContent = "불러오기 오류: " + (e && e.code || e); };
+  db.collection("sessions").onSnapshot(s => { clearTimeout(timer); sessions = s.docs.map(d => ({id:d.id, ...d.data()})); renderSessions(); }, err);
+  db.collection("answers").onSnapshot(s => { answers = s.docs.map(d => ({id:d.id, ...d.data()})); renderSessions(); renderInbox(); }, ()=>{});
+  db.collection("requests").onSnapshot(s => { requests = s.docs.map(d => ({id:d.id, ...d.data()})); renderSessions(); renderInbox(); }, ()=>{});
+  db.doc("docIndex/list").onSnapshot(s => { docs = s.exists ? (s.data().items || []) : []; packCache = {}; renderDocList(); }, ()=>{});
+  db.doc("meta/info").onSnapshot(s => { meta = s.exists ? s.data() : {}; $("#updated").textContent = meta.updatedAt ? "총괄이 갱신한 때: " + fmtTime(meta.updatedAt) + (meta.note ? " · " + meta.note : "") : "갱신 기록 없음"; }, ()=>{});
+  // 바로 보내기(선택): 보는 사람이 Claude Code Remote 연결을 허락했을 때만
+  mcp = await claude.use("mcp");
+  // 허락 창은 첫 호출(체크하고 저장할 때) 뜨므로 여기서 부르지 않는다. 실패하면 저장한 기록으로 전달된다.
+  mcpOk = !!mcp;
+  if (mcpOk) renderSessions();
+})();
+})();
+</script>
