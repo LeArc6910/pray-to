@@ -338,8 +338,9 @@ namespace Game.Client
             {
                 Object.Destroy(_propSprites[id].gameObject);
                 _propSprites.Remove(id);
+                bool goneQueen = _propLooks.TryGetValue(id, out var goneLook) && goneLook == GimmickLook.Queen;
                 _propLooks.Remove(id);
-                _propsLit.Remove(id);
+                bool goneUnlit = !_propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
                 if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent)
                 {
@@ -357,7 +358,24 @@ namespace Game.Client
                         _wedgeSounds++;
                     }
                     // A gimmick's lamps, plates and bells are cleared away when their step is done, without a crash.
-                    else if (gone.Kind == PropKind.Lamp || gone.Kind == PropKind.Plate || gone.Kind == PropKind.Bell) { }
+                    // The last one of a step is cleared the moment it catches, never seen lit: it is heard here.
+                    else if (gone.Kind == PropKind.Lamp)
+                    {
+                        if (goneUnlit)
+                        {
+                            Hear(Sound.LampLight, at, 0.9f);
+                            _lampSounds++;
+                        }
+                    }
+                    else if (gone.Kind == PropKind.Bell)
+                    {
+                        if (goneUnlit)
+                        {
+                            Hear(goneQueen ? Sound.CrystalChime : Sound.BellToll, at);
+                            _bellSounds++;
+                        }
+                    }
+                    else if (gone.Kind == PropKind.Plate) { }
                     else Hear(Sound.PillarCrash, at, stunned ? 1 : 0.6f);
                     if (gone.Kind == PropKind.Pillar && stunned) Hear(Sound.CoreExposed, at, 0.9f);
                 }
