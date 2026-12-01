@@ -62,7 +62,9 @@ textarea{min-height:60px;resize:vertical}
 .btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .btn.ghost{background:transparent;color:var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
-.links{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+.btn.big{font-size:16px;font-weight:600;padding:11px 20px;text-decoration:none;display:inline-block}
+.btn.ghost{text-decoration:none}
+.links{align-items:center;display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
 a{color:var(--accent)}
 .msg{font-size:12px;color:var(--muted)}
 .msg.err{color:var(--ask)}
@@ -196,8 +198,8 @@ function renderSessions() {
     }
     const links = el("div","links");
     const sid = s.sessionId || s.id;
-    if (/^session_[A-Za-z0-9]+$/.test(s.successor||"")) { const a = el("a",null,"새 세션 열기(이어받음)"); a.href = "https://claude.ai/code/"+s.successor; a.target="_blank"; a.rel="noopener"; links.append(a); }
-    if (/^session_[A-Za-z0-9]+$/.test(sid)) { const a = el("a",null,s.successor ? "옛 세션(보관)" : "세션 열기"); a.href = "https://claude.ai/code/"+sid; a.target="_blank"; a.rel="noopener"; links.append(a); }
+    if (/^session_[A-Za-z0-9]+$/.test(s.successor||"")) { const a = el("a","btn big","새 세션 열기(이어받음)"); a.href = "https://claude.ai/code/"+s.successor; a.target="_blank"; a.rel="noopener noreferrer"; a.onclick = (e)=>{ e.preventDefault(); window.open(a.href,"_blank","noopener,noreferrer"); }; links.append(a); }
+    if (/^session_[A-Za-z0-9]+$/.test(sid)) { const a = el("a",s.successor ? "btn ghost" : "btn big", s.successor ? "옛 세션(보관)" : "세션 열기"); a.href = "https://claude.ai/code/"+sid; a.target="_blank"; a.rel="noopener noreferrer"; a.onclick = (e)=>{ e.preventDefault(); window.open(a.href,"_blank","noopener,noreferrer"); }; links.append(a); }
     (s.artifacts||[]).forEach(ar => { if (httpsOnly(ar.url)) { const a = el("a",null,ar.title||"페이지"); a.href=ar.url; a.target="_blank"; a.rel="noopener"; links.append(a); } });
     c.append(links);
     c.append(continueBox(s));
