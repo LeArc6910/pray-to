@@ -11115,7 +11115,7 @@ async function electromancer(browser) {
     // Slots: 연쇄 번개, 전류 사슬, 과부하, 피뢰침.
     await game.send('classes storm_caller; xp 400000; teach 5; classes storm_caller 0,7,4,8; goto wild; heal; mana 1000');
     await game.wait(600);
-    await game.send('scene electro; monsters hold');
+    await game.send('scene electro; monsters hold; face 1 0');
     await game.wait(600);
     const press = async (slot, key) => {
       if (game.touch) await game.send(`skill ${slot}`);
@@ -11163,7 +11163,7 @@ async function electromancer(browser) {
     check(/ok resetskills$/.test(reply || ''), `${name}: 스킬 초기화 (${reply})`);
     reply = await game.send('learn thunder_storm');
     check(/ok learn thunder_storm 1/.test(reply || ''), `${name}: 천둥 폭풍을 배운다 (${reply})`);
-    await game.send('scene electro; monsters hold; mana 1000');
+    await game.send('scene electro; monsters hold; face 1 0; mana 1000');
     s = await game.until(t => t.ultimate === 'thunder_storm', 3000);
     check(!!s, `${name}: 필살기 칸이 천둥 폭풍으로 바뀐다`);
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
