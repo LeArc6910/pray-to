@@ -581,6 +581,12 @@ namespace Game.Core
                 int level = player.Level;
                 int one = Leveling.TotalFor(level + 1) - Leveling.TotalFor(level);
                 GainExperience(player, (int)MathF.Round(one * RiftClearLevelShare * run.Stage * share));
+                // A calling item of the level's band, two from stage 6 (BE5, World.BossCall).
+                if (Loot?.FindMaterial(CallBandFor(run.Level)) is MaterialDefinition call)
+                {
+                    player.Inventory.AddMaterial(call, run.Stage >= CallTwoFromStage ? 2 : 1);
+                    player.InventoryVersion++;
+                }
             }
             _events.Add(new SimEvent(SimEventType.Rift, player.Id, amount: RiftRewardEvent + items, position: player.Position));
         }

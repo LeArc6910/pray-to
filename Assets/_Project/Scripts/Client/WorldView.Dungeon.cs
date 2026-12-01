@@ -101,6 +101,10 @@ namespace Game.Client
                     string locked = e.Target >= 0 && e.Target < _client.Gates.Count ? _client.Gates[e.Target].Lair?.Arena?.Locked : null;
                     ShowBanner(string.IsNullOrEmpty(locked) ? "굴 문이 꿈쩍하지 않는다 — 이 굴 이야기를 먼저 들어야 한다(이야기 목표를 따라가자)" : locked);
                     break;
+                // BE5: a felled lair boss's door, for one with nothing that calls it.
+                case World.DungeonUncalled:
+                    if (mine) ShowBanner("굴 문이 열리지 않는다 — 이 보스를 부를 부름 아이템이 있어야 한다");
+                    break;
                 case World.DungeonFull:
                     if (mine) ShowBanner("던전 자리가 모두 찼다: 다른 던전이 빌 때까지 기다려야 한다");
                     break;

@@ -218,6 +218,8 @@ dotnet run --project DevTools/ArtPreview -- --only gimmick
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
 # BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
+# 웹 점검 구역 bosscall(PC·휴대폰, BE5): 개미귀신·파수꾼을 쓰러뜨린 셈 치고(Playtest `boss <id> fell`) 빈자리에서 아이템 없이 [부르기] 거절, 문양석으로 파수꾼 부르기 3초 뒤 깸. `goto callspot <id>`, json `callSpots`·`callNear`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscall
 # 웹 점검 구역 riftdef(PC·휴대폰): 마을 길잡이 돌 곁 [균열] 창, 레벨 50·1단계 [열기], 들어가서 [도전], 1번째 물결과 따라가기 줄
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
 # 웹 점검 구역 bosstalk(PC·휴대폰): 보스 대사(발두인이 깰 때 이름 카드 아래 말, 쓰러질 때 마지막 말, 짐승 보스는 말 없음)

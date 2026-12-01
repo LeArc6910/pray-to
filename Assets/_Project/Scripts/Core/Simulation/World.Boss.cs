@@ -85,8 +85,6 @@ namespace Game.Core
         readonly List<Boss> _bosses = new List<Boss>();
         readonly List<Hazard> _hazards = new List<Hazard>();
         readonly List<Projectile> _projectiles = new List<Projectile>();
-        readonly List<(BossDefinition Definition, ArenaShape Arena, int Ticks)> _bossRespawns =
-            new List<(BossDefinition Definition, ArenaShape Arena, int Ticks)>();
 
         public IReadOnlyList<Boss> Bosses => _bosses;
         public IReadOnlyList<Hazard> Hazards => _hazards;
@@ -155,22 +153,15 @@ namespace Game.Core
 
         void UpdateBosses()
         {
-            for (int i = _bossRespawns.Count - 1; i >= 0; i--)
-            {
-                var respawn = _bossRespawns[i];
-                if (--respawn.Ticks > 0)
-                {
-                    _bossRespawns[i] = respawn;
-                    continue;
-                }
-                _bossRespawns.RemoveAt(i);
-                PlaceBoss(respawn.Definition, respawn.Arena);
-            }
+            UpdateCallSpots();
 
             foreach (var boss in _bosses)
             {
                 if (!boss.IsDead) UpdateBoss(boss);
             }
+            // A boss felled before, set back by a wipe, goes back to its empty place (BE5): it is not met by its
+            // gimmick again.
+            foreach (var boss in _bosses.Where(b => !b.IsDead && b.State == BossState.Dormant && b.Dismissed).ToList()) LeaveForCallSpot(boss);
         }
 
         void UpdateBoss(Boss boss)
@@ -187,6 +178,7 @@ namespace Game.Core
             if (fighters.Count == 0)
             {
                 ResetBoss(boss);
+                boss.Dismissed = Felled(boss.Definition.Id);
                 return;
             }
             ShutOut(boss);
@@ -1328,11 +1320,10 @@ namespace Game.Core
         {
             foreach (var boss in _bosses.Where(b => b.IsDead).ToList())
             {
-                ClearAttacksFrom(boss);
                 SettleLair(boss);
-                _bosses.Remove(boss);
-                // One felled in its lair (A4) is met again by going in again, not in the pocket's rock.
-                if (!Map.InPocket(boss.Home)) _bossRespawns.Add((boss.Definition, boss.Arena, Ticks(_config.BossRespawnSeconds)));
+                // Felled, it does not come back of itself: its place waits empty for a calling (BE5, World.BossCall).
+                NoteFelled(boss);
+                LeaveForCallSpot(boss);
             }
         }
 

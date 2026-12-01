@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -6487,6 +6487,41 @@ const OwnEntrances = [
 ];
 
 // ---------------------------------------------------------------- 보스 기믹 (BE2, Docs/BossEncounters.md 3절)
+// BE5: a felled boss leaves an empty place in its arena; [부르기] there spends a calling item (here the warden's sigil)
+// and after a 3-second gathering it comes awake. Without one the button says so and nothing is spent.
+async function bosscall(browser) {
+  for (const [name, profile] of [['pc', Profiles.pc], ['phone', Profiles.phone]]) {
+    note(`\n## 보스 부르기 (${name})\n`);
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('equip void_sword void_helmet void_armor void_boots; bosses wake; boss cave_warden fell; boss antlion fell; heal; clear; goto callspot antlion');
+    await game.wait(1500);
+    let s = await game.state();
+    check(/cave_warden:away/.test(s.callSpots || '') && !/cave_warden/.test(s.bosses || ''), `${name}: 쓰러뜨린 파수꾼은 자리만 남는다 (${s.callSpots})`);
+    check(s.callNear === true, `${name}: 빈자리 곁에 [부르기] (${s.callNear})`);
+    const refused = await game.press(/^부르기/);
+    await game.wait(800);
+    s = await game.state();
+    check(refused && /antlion:away/.test(s.callSpots || ''), `${name}: 부름 아이템 없이는 오지 않는다 (${s.callSpots})`);
+    await game.shot(`bosscall-${name}-none`, '개미지옥의 빈자리: "부르기 · 부름 아이템 필요"와 거절 알림');
+    await game.send('give warden_sigil 1; heal; goto callspot cave_warden');
+    await game.wait(1200);
+    await game.shot(`bosscall-${name}-spot`, '파수꾼의 빈자리: 희미한 원, "무너진 신전의 파수꾼의 빈자리", [부르기 · 파수꾼 문양석]');
+    const pressed = await game.press(/^부르기/);
+    await game.wait(700);
+    s = await game.state();
+    check(pressed && /cave_warden:calling/.test(s.callSpots || ''), `${name}: [부르기]로 모이기 시작 (${s.callSpots})`);
+    await game.shot(`bosscall-${name}-calling`, '부르는 중: 밝아지는 원과 "부름이 울린다" 알림');
+    await game.wait(3200);
+    s = await game.state();
+    const warden = (s.bosses || '').split(' ').find(b => b.startsWith('cave_warden')) || '';
+    check(warden && !/:Dormant:/.test(warden), `${name}: 3초 뒤 파수꾼이 깨어 온다 (${warden})`);
+    await game.shot(`bosscall-${name}-come`, '불려 온 파수꾼(짧은 등장)');
+    await game.context.close();
+  }
+}
+
 // A gimmick's steps done one after another while the boss sleeps: here the queen given "light:2>plates:3:order" by the
 // playtest (no shipped arena has one yet). Lamps lit by [켜기] (a click on the PC, a tap on the phone), then plates
 // stepped on in the order shown over them; one out of turn puts them out; the last wakes her. The HUD says the step.
@@ -11324,7 +11359,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -116,6 +116,8 @@ namespace Game.Core
         public bool Offer(int playerId, int bossId)
         {
             var player = FindPlayer(playerId);
+            // A felled boss's empty place: [부르기] (BE5, World.BossCall).
+            if (FindCallSpot(bossId) is BossCallSpot spot) return player != null && !player.IsDead && CallBoss(player, spot);
             var boss = _bosses.FirstOrDefault(b => b.Id == bossId && !b.IsDead);
             if (player == null || player.IsDead || boss == null || boss.State != BossState.Dormant) return false;
             if (Vec2.Distance(player.Position, boss.Home) > AltarReach + boss.Definition.Radius) return false;

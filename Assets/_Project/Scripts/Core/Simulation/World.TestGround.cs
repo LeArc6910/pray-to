@@ -197,11 +197,12 @@ namespace Game.Core
         {
             var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
             if (boss != null) return boss.Home;
-            foreach (var respawn in _bossRespawns) if (respawn.Definition.Id == id) return respawn.Arena.Middle;
+            foreach (var respawn in _callSpots) if (respawn.Definition.Id == id) return respawn.Arena.Middle;
             return null;
         }
 
-        // The boss back in its arena now, asleep and whole: one felled comes back at once, one awake goes back to sleep.
+        // The boss back in its arena now, asleep and whole: one waiting at its empty place (BE5) comes back at once, one
+        // awake goes back to sleep.
         public bool ReviveBoss(string id)
         {
             var boss = _bosses.FirstOrDefault(b => b.Definition.Id == id);
@@ -210,11 +211,11 @@ namespace Game.Core
                 if (!boss.IsDead) ResetBoss(boss);
                 return true;
             }
-            for (int i = 0; i < _bossRespawns.Count; i++)
+            for (int i = 0; i < _callSpots.Count; i++)
             {
-                var respawn = _bossRespawns[i];
+                var respawn = _callSpots[i];
                 if (respawn.Definition.Id != id) continue;
-                _bossRespawns.RemoveAt(i);
+                _callSpots.RemoveAt(i);
                 PlaceBoss(respawn.Definition, respawn.Arena);
                 return true;
             }

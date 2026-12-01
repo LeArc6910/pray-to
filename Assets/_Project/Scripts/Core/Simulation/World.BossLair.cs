@@ -21,7 +21,7 @@ namespace Game.Core
             _dungeons[slot] = dungeon;
             Biomes.SetPocket(slot, gate.Biome);
             DungeonVersion++;
-            PlaceBoss(gate.Lair, shape);
+            PlaceLairBoss(gate.Lair, shape);
             return dungeon;
         }
 

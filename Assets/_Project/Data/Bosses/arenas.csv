@@ -1,13 +1,13 @@
-boss,arena,appear,entrance,seconds,again,title,say,fall,shape,wake,trigger,offer,lair,clue
-cave_warden,Ruin,Wait,Awaken,4.2,1.4,무너진 신전의 파수꾼,,,Pillars,Gimmick,plates:4,,,2
-crystal_queen,Nest,Descend,Cocoon,3.6,1.4,수정 둥지의 여왕,,,Pillars,Gimmick,strike:4>props:3,,,6
-lava_titan,Caldera,Lurk,Erupt,4.0,1.2,끓는 분지의 거인,,,Moat,Gimmick,wedge:4,,yes,29
-void_lord,Altar,Summon,Rift,3.8,1.2,제단이 부른 것,문은 열린다. 저 너머의 것이 굶주렸다.,나를 쓰러뜨려도... 문 너머는... 끝이 없다.,Ring,Gimmick,light:3,,yes,32
-tide_serpent,Flooded,Lurk,Surface,3.6,1.2,잠긴 홀의 주인,,,Islands,Gimmick,light:3,,,34
-antlion,Pit,Lurk,Ambush,3.8,1.3,모래 구덩이의 턱,,,Funnel,Gimmick,bait:miner_bait,,,16
-mad_general,Warcamp,March,Kneel,3.8,1.1,끝나지 않은 전쟁,진군하라! 왕께서 보고 계신다!,왕이시여... 이제야... 쉬겠습니다.,Gorge,Gimmick,duel:3>props:3,,,20
-crown_wraith,Chapel,Summon,Manifest,3.8,1.2,가라앉은 왕관,왕관은... 왕에게로... 돌아가야 한다.,왕이여... 왕관을... 지키지 못했나이다.,Pillars,Gimmick,light:4:order,,yes,23
-vein_eater,Mine,Lurk,Burrow,3.2,1.2,갱도를 삼킨 무쇠 두더지,,,Warren,Gimmick,props:3,,yes,35
-shrine_samurai,Dojo,Wait,Seated,3.6,1.2,꽃 지는 신전의 낭인,노래를 새길 자. 칼로 묻겠다.,문을 연 자들의 죄를 잊지 마라.,Gorge,Gimmick,light:5:order>strike:1,,,36
-black_knight,Hall,March,Stride,4.6,1.4,저주받은 근위기사단장,그날 베지 못한 것을 오늘 베겠노라.,카일... 네가 옳았는지... 보겠노라.,Gorge,Gimmick,duel:3,,yes,
-silk_mother,Web,Descend,Thread,3.4,1.2,납골당에 둥지를 튼 어미,,,Tiers,Gimmick,props:4,,yes,
+boss,arena,appear,entrance,seconds,again,title,say,fall,shape,wake,trigger,offer,lair,clue,call
+cave_warden,Ruin,Wait,Awaken,4.2,1.4,무너진 신전의 파수꾼,,,Pillars,Gimmick,plates:4,,,2,call_iron|warden_sigil
+crystal_queen,Nest,Descend,Cocoon,3.6,1.4,수정 둥지의 여왕,,,Pillars,Gimmick,strike:4>props:3,,,6,call_iron
+lava_titan,Caldera,Lurk,Erupt,4.0,1.2,끓는 분지의 거인,,,Moat,Gimmick,wedge:4,,yes,29,call_mithril
+void_lord,Altar,Summon,Rift,3.8,1.2,제단이 부른 것,문은 열린다. 저 너머의 것이 굶주렸다.,나를 쓰러뜨려도... 문 너머는... 끝이 없다.,Ring,Gimmick,light:3,,yes,32,call_obsidian
+tide_serpent,Flooded,Lurk,Surface,3.6,1.2,잠긴 홀의 주인,,,Islands,Gimmick,light:3,,,34,call_mithril
+antlion,Pit,Lurk,Ambush,3.8,1.3,모래 구덩이의 턱,,,Funnel,Gimmick,bait:miner_bait,,,16,call_iron
+mad_general,Warcamp,March,Kneel,3.8,1.1,끝나지 않은 전쟁,진군하라! 왕께서 보고 계신다!,왕이시여... 이제야... 쉬겠습니다.,Gorge,Gimmick,duel:3>props:3,,,20,call_iron
+crown_wraith,Chapel,Summon,Manifest,3.8,1.2,가라앉은 왕관,왕관은... 왕에게로... 돌아가야 한다.,왕이여... 왕관을... 지키지 못했나이다.,Pillars,Gimmick,light:4:order,,yes,23,call_mithril
+vein_eater,Mine,Lurk,Burrow,3.2,1.2,갱도를 삼킨 무쇠 두더지,,,Warren,Gimmick,props:3,,yes,35,call_obsidian
+shrine_samurai,Dojo,Wait,Seated,3.6,1.2,꽃 지는 신전의 낭인,노래를 새길 자. 칼로 묻겠다.,문을 연 자들의 죄를 잊지 마라.,Gorge,Gimmick,light:5:order>strike:1,,,36,call_obsidian
+black_knight,Hall,March,Stride,4.6,1.4,저주받은 근위기사단장,그날 베지 못한 것을 오늘 베겠노라.,카일... 네가 옳았는지... 보겠노라.,Gorge,Gimmick,duel:3,,yes,,call_void
+silk_mother,Web,Descend,Thread,3.4,1.2,납골당에 둥지를 튼 어미,,,Tiers,Gimmick,props:4,,yes,,call_void

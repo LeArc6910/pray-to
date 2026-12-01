@@ -160,6 +160,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(1, player.Records[(RecordKind.Rift, World.RiftClearsRecord)]);
             Assert.Greater(player.Inventory.Items.Count(i => i != null), bagBefore, "the chest's gear in the bag");
             Assert.Greater(player.Experience, experience);
+            // One calling item of the level's band (BE5, World.BossCall), two only from stage 6.
+            Assert.AreEqual(1, player.Inventory.CountOf(world.Loot.FindMaterial(World.CallBandFor(run.Level))), "a calling item");
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Rift && e.Amount == World.RiftCleared));
 
             // Back at the portal when the end's time is up, the slot back to rock.
@@ -181,6 +183,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(RiftPhase.Lost, run.Phase);
             Assert.IsEmpty(run.Monsters);
             Assert.IsFalse(player.Records.ContainsKey((RecordKind.Rift, World.RiftStageRecord)));
+            Assert.IsTrue(World.CallBands.All(c => player.Inventory.CountOf(world.Loot.FindMaterial(c)) == 0), "no calling item for a lost run");
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Rift && e.Amount == World.RiftFailed));
         }
 

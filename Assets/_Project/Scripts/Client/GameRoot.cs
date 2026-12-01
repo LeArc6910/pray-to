@@ -1101,7 +1101,10 @@ namespace Game.Client
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2f, 0));
             if (screen.z < 0) return;
             string text;
-            if (_client.GimmickStepOf(boss) is GimmickStep bait)
+            if (boss.BossAway)
+                // A felled boss's empty place (BE5): what calls it back, or what it needs.
+                text = World.CallItemIn(_client.Bag, _client.Loot, boss.Boss) is MaterialDefinition call ? $"부르기 · {call.Name}" : "부르기 · 부름 아이템 필요";
+            else if (_client.GimmickStepOf(boss) is GimmickStep bait)
                 text = $"미끼 놓기 · {ItemName(bait.Item)}";
             else
             {

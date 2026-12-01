@@ -393,9 +393,9 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void DefeatedBossesComeBackLater()
+        public void DefeatedBossesStayAwayUntilCalled()
         {
-            var world = Arena(out var boss, Bosses.With(Attack("circle", damage: 1, radius: "1", count: "1"), health: 10), new WorldConfig { EnemyTarget = 0, BossRespawnSeconds = 5 });
+            var world = Arena(out var boss, Bosses.With(Attack("circle", damage: 1, radius: "1", count: "1"), health: 10));
             var player = world.AddPlayer("a", Gear.Wearing("iron_sword"));
             Walk(world, player, Home + new Vec2(0, -2), facing: new Vec2(0, 1));
 
@@ -406,10 +406,11 @@ namespace Game.Core.Tests
 
             world.SetAttacking(player.Id, false);
             Walk(world, player, Spawn);
-            Run(world, 5);
-            var again = world.Bosses.Single();
-            Assert.AreEqual(BossState.Dormant, again.State);
-            Assert.AreEqual(Home, again.Position);
+            Run(world, 60);
+            // No coming back of itself (BE5, World.BossCall): its empty place waits for a calling item.
+            Assert.AreEqual(0, world.Bosses.Count);
+            Assert.IsTrue(world.Felled(boss.Definition.Id));
+            Assert.AreEqual(Home, world.CallSpots.Single().Home);
         }
 
         // Ring: safe close to the boss, hurt out to its edge, safe again beyond it.

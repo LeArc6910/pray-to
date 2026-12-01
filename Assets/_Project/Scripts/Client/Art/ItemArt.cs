@@ -1394,6 +1394,13 @@ namespace Game.Client
                 case "support_leech": return RampedOwn(Gem15, Ramp.Of("#C83C5A"));
                 case "rift_key": return RampedOwn(Gem15, Ramp.Of("#7A44E8"));
                 case "rift_shard": return RampedOwn(Gem15, Ramp.Of("#E86ED8"));
+                // Calling items (BE5): a plain gem in their band's colour until BE7 draws them.
+                case "call_iron": return RampedOwn(Gem15, Ramp.Of("#A8ACB4"));
+                case "call_mithril": return RampedOwn(Gem15, Ramp.Of("#8CD8F0"));
+                case "call_obsidian": return RampedOwn(Gem15, Ramp.Of("#4A3A5E"));
+                case "call_void": return RampedOwn(Gem15, Ramp.Of("#6A3CC8"));
+                case "call_stardust": return RampedOwn(Gem15, Ramp.Of("#F4E8B0"));
+                case "warden_sigil": return RampedOwn(Gem15, Ramp.Of("#B8A27A"));
                 case "pearl": return RampedOwn(Gem15, Ramp.Of("#EDE6DA"));
                 case "serpent_scale": return RampedOwn(Gem15, Ramp.Of("#2E8C9A"));
                 case "amber": return RampedOwn(Gem15, Ramp.Of("#E8A030"));

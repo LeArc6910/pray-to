@@ -149,8 +149,9 @@ namespace Game.Core
     {
         internal ArenaDefinition(string boss, ArenaKind kind, BossAppearance appearance, BossEntrance entrance, float seconds, float again, string title,
             string say = "", string fall = "", ArenaForm shape = ArenaForm.Round, BossWake wake = BossWake.Near, int trigger = 0, string offer = "", bool lair = false,
-            IReadOnlyList<GimmickStep> steps = null, int clue = 0, string locked = "")
+            IReadOnlyList<GimmickStep> steps = null, int clue = 0, string locked = "", IReadOnlyList<string> calls = null)
         {
+            Calls = calls ?? new string[0];
             Steps = steps ?? new GimmickStep[0];
             Clue = clue;
             Locked = locked ?? "";
@@ -198,6 +199,9 @@ namespace Game.Core
         // The story step that gives its clue (arenas.csv clue): a player on it or past it sees the order its things go
         // in. 0: everyone does.
         public int Clue { get; }
+        // What calls it back once it has been felled in the world (arenas.csv call, BE5, World.BossCall): its level
+        // band's item (or a higher band's) and any item only it takes (the warden's sigil). Empty: it cannot be called.
+        public IReadOnlyList<string> Calls { get; }
         // What its shut door says to one who has not heard the clue yet (arenas.csv locked, EB0), or "" for the common words.
         public string Locked { get; }
     }
@@ -344,7 +348,8 @@ namespace Game.Core
                                 row["lair"] == "yes",
                                 wake == BossWake.Gimmick ? StepsOf(row["trigger"]) : null,
                                 row["clue"].Length == 0 ? 0 : SheetValues.ParseNumber(row["clue"], "clue"),
-                                row["locked"]));
+                                row["locked"],
+                                row["call"].Length == 0 ? null : row["call"].Split('|').Select(c => c.Trim()).Where(c => c.Length > 0).ToList()));
                         }
                         catch (FormatException e)
                         {

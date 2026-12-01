@@ -323,7 +323,7 @@ namespace Game.Core
             try { parsed = ArenaSheet.StepsOf(steps); }
             catch (FormatException) { return false; }
             boss.Definition.Arena = new ArenaDefinition(arena.Boss, arena.Kind, arena.Appearance, arena.Entrance, arena.Seconds, arena.Again, arena.Title,
-                arena.Say, arena.Fall, arena.Shape, BossWake.Gimmick, 0, arena.Offer, arena.Lair, parsed, clue);
+                arena.Say, arena.Fall, arena.Shape, BossWake.Gimmick, 0, arena.Offer, arena.Lair, parsed, clue, arena.Locked, arena.Calls);
             ResetBoss(boss);
             return true;
         }

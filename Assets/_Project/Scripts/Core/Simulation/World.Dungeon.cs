@@ -183,6 +183,8 @@ namespace Game.Core
         public const int DungeonSealed = 18;
         // A lair's door does not open to one who has not heard what lies behind it (BE4, Docs/BossEncounters.md 4절).
         public const int DungeonUnheard = 19;
+        // BE5: a felled lair boss's door opens only to one who holds what calls it (World.LairUncalled).
+        public const int DungeonUncalled = 20;
 
         // A room's pack comes when a living player is this near its box (so it stands there before they see in).
         public const float DungeonWakeReach = 12;
@@ -385,6 +387,8 @@ namespace Game.Core
                 var record = RecordOf(DungeonFor(_gates[gate])?.KeyFor(_gates[gate].Biome) ?? GateKey(gate));
                 record.Entered = Math.Max(record.Entered, entered);
             }
+            // The bosses felled in the save wait at their empty places (BE5).
+            SettleFelled();
         }
 
         // ---- Going in and out ----
@@ -406,6 +410,11 @@ namespace Game.Core
             if (LairUnheard(player, gate))
             {
                 _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, target: gateIndex, amount: DungeonUnheard, position: gate.Center));
+                return false;
+            }
+            if (LairUncalled(player, gate))
+            {
+                _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, target: gateIndex, amount: DungeonUncalled, position: gate.Center));
                 return false;
             }
             if (OpenDungeon(gate) == null)
@@ -481,12 +490,13 @@ namespace Game.Core
             _groundLoot.RemoveAll(l => Inside(l.Position));
             _hazards.RemoveAll(h => Inside(h.Position));
             _projectiles.RemoveAll(p => Inside(p.Position));
-            // A lair's boss goes with it (A4); the next one in finds it asleep again.
+            // A lair's boss goes with it (A4); the next one in finds it asleep again, or its empty place once felled (BE5).
             foreach (var boss in _bosses.Where(b => Inside(b.Home)).ToList())
             {
                 ClearAttacksFrom(boss);
                 _bosses.Remove(boss);
             }
+            _callSpots.RemoveAll(s => Inside(s.Home));
             DungeonPocket.Clear(Map, dungeon.Slot);
             DungeonVersion++;
         }

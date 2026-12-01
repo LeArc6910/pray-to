@@ -501,6 +501,9 @@ namespace Game.Client
         readonly Dictionary<int, Mark> _marks = new Dictionary<int, Mark>();
         readonly Dictionary<int, SpriteRenderer> _projectiles = new Dictionary<int, SpriteRenderer>();
         readonly Dictionary<int, Drop> _drops = new Dictionary<int, Drop>();
+        // A felled boss's empty place (BE5, World.BossCall): a faint ring in its arena's middle, bright while called.
+        readonly Dictionary<int, (SpriteRenderer Ring, Vector3 Position, string Name)> _callSpots = new Dictionary<int, (SpriteRenderer, Vector3, string)>();
+        static readonly Color CallSpotColor = new Color(0.72f, 0.6f, 1f);
         readonly Dictionary<int, (BossState State, int Phase, string Name)> _bossesSeen = new Dictionary<int, (BossState, int, string)>();
         // Each boss seen awake by its id, for its last word as it falls (WorldView.Entrance.cs BossFallWords).
         readonly Dictionary<int, BossDefinition> _bossKinds = new Dictionary<int, BossDefinition>();
@@ -866,6 +869,10 @@ namespace Game.Client
             {
                 if (body.Sleeping) Label(body.Position + new Vector3(0.3f, body.Top + 0.8f + 0.1f * Mathf.Sin(Time.time * 2), 0), "Zz", SleepLabel);
             }
+            foreach (var spot in _callSpots.Values)
+            {
+                if (Vector3.Distance(spot.Position, _self.Position) < 6) Label(spot.Position + new Vector3(0, 0.9f, 0), spot.Name + "의 빈자리", CallSpotColor);
+            }
             foreach (var drop in _drops.Values)
             {
                 if (Vector3.Distance(drop.Position, _self.Position) < 4) Label(drop.Position + new Vector3(0, 0.5f, 0), drop.Name, drop.Color);
@@ -1036,6 +1043,11 @@ namespace Game.Client
                     DrawDrop(view);
                     continue;
                 }
+                if (view.Kind == EntityKind.Boss && view.BossAway)
+                {
+                    DrawCallSpot(view);
+                    continue;
+                }
                 if (!_others.TryGetValue(view.Id, out var body))
                 {
                     body = view.Kind == EntityKind.Boss ? MakeBody(BodyKind.Boss, view.Boss.Id, view.Id, view.Radius, BossColor)
@@ -1195,6 +1207,31 @@ namespace Game.Client
                 _gone.Add(pair.Key);
             }
             foreach (int id in _gone) _drops.Remove(id);
+            _gone.Clear();
+            foreach (var pair in _callSpots)
+            {
+                if (_seen.Contains(pair.Key)) continue;
+                Object.Destroy(pair.Value.Ring.gameObject);
+                _gone.Add(pair.Key);
+            }
+            foreach (int id in _gone) _callSpots.Remove(id);
+        }
+
+        void DrawCallSpot(EntityView view)
+        {
+            if (!_callSpots.TryGetValue(view.Id, out var spot))
+            {
+                var position = new Vector3(view.Position.X, view.Position.Y, 0);
+                var ring = Renderer(_root.transform, "CallSpot", Shapes.Circle, Faded(CallSpotColor, 0.2f));
+                ring.transform.localPosition = position;
+                ring.sortingOrder = -12;
+                spot = (ring, position, view.Boss.Name);
+                _callSpots[view.Id] = spot;
+            }
+            // Asleep nowhere: a slow breath of light; gathering: brighter and quicker, growing to its size.
+            float breath = Mathf.Sin(Time.time * (view.BossCalling ? 8 : 1.5f) + view.Id);
+            spot.Ring.color = Faded(CallSpotColor, view.BossCalling ? 0.45f + 0.15f * breath : 0.16f + 0.06f * breath);
+            spot.Ring.transform.localScale = Vector3.one * (view.BossCalling ? view.Radius * 2.2f : 1.2f + 0.1f * breath);
         }
 
         static Color Faded(Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
@@ -2281,6 +2318,18 @@ namespace Game.Client
                 // Come late to a fight under way: its fog wall keeps them out (Docs/BossEncounters.md 2절).
                 case SimEventType.BossShut:
                     if (e.Target == _client.PlayerId) ShowBanner("싸움 중 — 들어갈 수 없다");
+                    break;
+                // BE5: [부르기] at a felled boss's empty place.
+                case SimEventType.BossCall:
+                    if (e.Amount == World.CallRefused)
+                    {
+                        if (e.Target == _client.PlayerId) ShowBanner("이 부름으로는 깨어나지 않는다 — 이 보스를 부를 부름 아이템이 있어야 한다");
+                        break;
+                    }
+                    var called = new Vector3(e.Position.X, e.Position.Y, 0);
+                    Hear(Sound.Thunder, called, 0.6f);
+                    AddFlash(called, 3f, CallSpotColor, FlashKind.Ring);
+                    if (Vector3.Distance(called, _self.Position) < 24) ShowBanner($"부름이 울린다 — {World.CallSeconds:0}초 뒤 보스가 온다");
                     break;
                 case SimEventType.PhaseChanged:
                     PhaseShown(e);

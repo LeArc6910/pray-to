@@ -862,6 +862,13 @@ namespace Game.Core
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
                     Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks)));
+            // A felled boss's empty place (BE5, World.BossCall) goes as the boss asleep, its phase field saying it is away
+            // or being called, so the view draws no body and offers [부르기].
+            bosses = bosses.Concat(World.CallSpots
+                .Where(s => InView(s.Home, s.Definition.Radius))
+                .Select(s => new EntityState(
+                    s.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, s.Definition), s.Home, new Vec2(0, -1), s.Definition.Health, s.Definition.Health,
+                    (byte)BossState.Dormant, World.CallSpotField(s))));
             var minions = World.Minions
                 .Where(m => InView(m.Position))
                 .Select(m => new EntityState(

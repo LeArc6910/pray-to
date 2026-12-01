@@ -63,7 +63,12 @@ namespace Game.Core
             int attack = kind == EntityKind.Monster && monster != null ? (phase & Protocol.PhaseMask) >> World.EnemyAttackShift : 0;
             MonsterAttack = attack >= 1 && attack <= monster.Attacks.Count ? monster.Attacks[attack - 1] : null;
             bool entering = kind == EntityKind.Boss && (BossState)(state & 0x0F) == BossState.Enter;
-            BossAttack = kind == EntityKind.Boss && boss != null && !entering ? AttackAt(boss, (phase & Protocol.PhaseMask) >> World.BossAttackShift)?.ForPhase(Phase) : null;
+            // A sleeping boss carries no attack: the field says instead whether it is a felled boss's empty place (BE5).
+            bool sleeping = kind == EntityKind.Boss && (BossState)(state & 0x0F) == BossState.Dormant;
+            int away = sleeping ? (phase & Protocol.PhaseMask) >> World.BossAttackShift : 0;
+            BossAway = away == World.CallAway || away == World.CallGathering;
+            BossCalling = away == World.CallGathering;
+            BossAttack = kind == EntityKind.Boss && boss != null && !entering && !sleeping ? AttackAt(boss, (phase & Protocol.PhaseMask) >> World.BossAttackShift)?.ForPhase(Phase) : null;
             EntersAgain = entering && (phase & Protocol.PhaseMask) >> World.BossAttackShift == World.EntranceAgain;
             Status = (byte)(phase >> 6);
             DropBase = dropBase;
@@ -118,6 +123,9 @@ namespace Game.Core
         public BossAttack BossAttack { get; }
         // A boss coming in (BossState.Enter) the short way: it has come in before in this world.
         public bool EntersAgain { get; }
+        // A felled boss's empty place (BE5, World.BossCall): no body, [부르기]; and whether someone has called it.
+        public bool BossAway { get; }
+        public bool BossCalling { get; }
         // A monster's or boss's burn stacks (the flame under it grows with them).
         public int BurnStacks { get; }
         // A boss in its rage (R2, BossRage).
@@ -516,7 +524,7 @@ namespace Game.Core
         {
             foreach (var e in Others())
                 if (e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant
-                    && (e.Boss?.Arena?.Wake == BossWake.Summon || GimmickStepOf(e)?.Kind == GimmickKind.Bait)
+                    && (e.Boss?.Arena?.Wake == BossWake.Summon || GimmickStepOf(e)?.Kind == GimmickKind.Bait || e.BossAway && !e.BossCalling)
                     && Vec2.Distance(e.Position, Position) <= World.AltarReach + e.Boss.Radius) return e;
             return null;
         }

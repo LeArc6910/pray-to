@@ -130,7 +130,7 @@ namespace Game.Core
     public sealed partial class World
     {
         // The bestiary, for the host's world: whatever the sheets have to find.
-        IReadOnlyList<BossDefinition> BossDefinitions => _bosses.Select(b => b.Definition).Concat(_bossRespawns.Select(r => r.Definition)).Distinct().ToList();
+        IReadOnlyList<BossDefinition> BossDefinitions => _bosses.Select(b => b.Definition).Concat(_callSpots.Select(r => r.Definition)).Distinct().ToList();
 
         public IReadOnlyList<(RecordKind Kind, string Id, string Name)> RecordEntries(RecordGroup group) =>
             Records.Entries(group, _monsters, BossDefinitions, Loot, Tiles);

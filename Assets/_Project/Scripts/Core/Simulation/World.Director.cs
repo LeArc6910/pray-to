@@ -301,7 +301,7 @@ namespace Game.Core
         {
             foreach (var boss in _bosses)
                 if (boss.Arena.Holds(at, ArenaQuiet)) return true;
-            foreach (var respawn in _bossRespawns)
+            foreach (var respawn in _callSpots)
                 if (respawn.Arena.Holds(at, ArenaQuiet)) return true;
             foreach (var place in Places)
                 if (Vec2.Distance(at, place.Center) <= place.Radius + PlaceQuiet) return true;

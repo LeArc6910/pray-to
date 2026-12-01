@@ -836,6 +836,9 @@ namespace Game.Core
         // The stars fell (World.Starfall.cs, Docs/LevelCap60.md LC2): one for each site, at its middle; Amount is how many
         // sites. Everyone's screen shows a banner.
         Starfall,
+        // Target, a player, called the felled boss of the empty place Source (World.BossCall, Docs/BossEncounters.md 5절):
+        // Amount CallBegun as its gathering starts, CallRefused with nothing in the bag that calls it.
+        BossCall,
     }
 
     public readonly struct SimEvent
@@ -958,6 +961,8 @@ namespace Game.Core
         // it is underground or in the air before a burrow or a leap comes down.
         public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || Away;
         public bool Away => State == BossState.Telegraph && Attack != null && (Attack.GoesAway || Attack.Shape == AttackShape.Clone);
+        // Set back by a wipe in a world that had felled it before (BE5): it goes back to its empty place (World.BossCall).
+        internal bool Dismissed { get; set; }
 
         internal Vec2 ChargeDirection { get; set; }
         // Where its charge set off (a charge that leaves ground lays it along the run, World.EndCharge).

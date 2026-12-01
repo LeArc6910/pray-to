@@ -46,6 +46,7 @@ namespace Game.Client
     //   spawn <monster> <dx> <dy> [health]                         boss <id> hurt <fraction of its health> | use <attack> | strike
     //   bosses hold|wake          (asleep whoever walks in)        boss <id> sleep | enter [again]   (its entrance, arenas.csv)
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
+    //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
     //   goto arena <id> edge      just inside the lower rim of that boss's arena (BE7: where its fog wall stands)
@@ -532,6 +533,8 @@ namespace Game.Client
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
                     else if (words[2] == "sleep") world.ForceSleep(boss);
+                    // boss <id> fell: felled in this world now, gone to its empty place to be called (BE5, World.BossCall).
+                    else if (words[2] == "fell") world.ForceFell(boss);
                     // boss <id> gimmick <steps> [clue]: its arena's wake a gimmick of these steps (BE2, arenas.csv trigger
                     // form, "plates:3:order>light:2"), asleep at its first step; clue, the story step that shows the order.
                     else if (words[2] == "gimmick" && (words.Length < 4 || !world.ForceGimmick(boss, words[3], words.Length > 4 ? (int)Float(words[4]) : 0)))
@@ -1329,6 +1332,12 @@ namespace Game.Client
                     to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - before, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
                     if (boss.Definition.Arena?.Wake == BossWake.Gimmick && !world.BossesHold) wakeThere = boss;
+                    break;
+                // goto callspot <id>: by a felled boss's empty place, in reach of [부르기] (BE5).
+                case "callspot":
+                    var callSpot = world.CallSpots.FirstOrDefault(s => s.Definition.Id == words[2]) ?? throw new ArgumentException($"no empty place of '{words[2]}'");
+                    to = Nearest(map, TileMap.Cell(callSpot.Home.X), TileMap.Cell(callSpot.Home.Y) - 2, (x, y) => Walkable(map, x, y))
+                        ?? throw new InvalidOperationException("no floor in the arena");
                     break;
                 // Beside the door to a boss's lair in its field arena (A4).
                 case "lairdoor":
@@ -3197,6 +3206,9 @@ namespace Game.Client
                 json.Field("wakeRule", nearBoss?.Definition.Arena?.Wake.ToString());
                 json.Field("triggersLeft", nearBoss == null ? 0 : world.TriggersLeft(nearBoss));
                 json.Field("altarNear", root.LocalClient?.AltarNear() != null);
+                // BE5: the felled bosses' empty places (id:away|calling) and whether [부르기] is in reach.
+                json.Field("callSpots", string.Join(" ", world.CallSpots.Select(s => $"{s.Definition.Id}:{(s.Calling ? "calling" : "away")}")));
+                json.Field("callNear", root.LocalClient?.AltarNear() is EntityView calledNear && calledNear.BossAway);
                 // Its gimmick (BE2): the step it is on, how much of it is done, its things standing and lit, the order
                 // shown over them on this screen, and whether a lamp's [켜기] is in reach.
                 json.Field("gimmickStep", nearBoss == null || World.StepNow(nearBoss) == null ? -1 : nearBoss.GimmickStep);

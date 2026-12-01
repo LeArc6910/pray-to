@@ -14,8 +14,6 @@ namespace Game.Core
         public int ZoneLevel { get; set; } = 1;
         // The zone level rises by one every this many tiles from the spawn, so tougher monsters live further out.
         public float ZoneRing { get; set; } = 30;
-        // A defeated boss returns to its arena after this long.
-        public float BossRespawnSeconds { get; set; } = 120;
         // Lays each biome's forage on the floor every day (World.Forage.cs). Off unless asked: the game's host turns it
         // on; tests and sims count what lies on the floor without it.
         public bool Forage { get; set; }

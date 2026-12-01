@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 06:50 BE5 보스 다시 부르기(부름 아이템 다섯·문양석, 빈자리 [부르기])
+
+- **바뀐 것**: `Docs/BossEncounters.md` 5절·7절 BE5. 한 번 쓰러진 보스는 저절로 되살아나지 않고(`BossRespawnSeconds` 지움) 아레나 가운데에 빈자리(`World.BossCall.cs`의 `BossCallSpot`)가 남는다. 처치 기록은 세계 기록 `boss:<id>`라 저장에 남는다. 빈자리 곁 [부르기]가 부름 아이템 하나를 쓰고 3초 뒤 보스가 깬 채로 온다. 부른 뒤 전멸하면 빈자리로 돌아간다. 처치 기록 있는 굴 보스의 문은 부름 아이템이 있을 때만 열린다(`DungeonUncalled` 띠). 아이템 여섯(`materials.csv`: `call_iron`~`call_stardust`, `warden_sigil` 작업대 조합), `arenas.csv` 새 열 `call`. 균열 방어 성공 상자에 레벨 띠의 부름 아이템 1(6단계부터 2). 프로토콜 0.132.0(빈자리를 Dormant 보스로 보냄).
+- **요청 대조**: 부름 아이템 다섯·문양석 코드·데이터 됨(그림은 임시 보석 색, BE7 몫). 부름 자리 [부르기] 코드·화면(빈자리 고리·이름, 거절·부름 띠, 소리) 됨. 되살아남 지움·굴 다시 들어가기 막음 됨. 균열 성공 상자 됨. 저장: 처치 기록이 세계 저장에 남고 불러오면 빈자리(`TheWorldsSaveKeepsWhoWasFelled`). 테스트 `BossCallTests` 7개 + 기존 둘 고침, 전체 1608 통과, Unity·WebGL 컴파일 오류 0. Playtest 장면 `boss <id> fell`·`goto callspot <id>`, 웹 점검 구역 `bosscall`. 문서: BossEncounters·BossArenaGuide(`call` 열)·Commands. **빠진 것**: 쌓기 한도 10은 재료에 한도가 없어 두지 않음, 안내 목표 없음, PlayMode `Screens` 사진 없음(웹 점검으로 대신), `playtest.js` 확인 없음(`sweep.js`만).
+- **로컬에서 할 일**: 명령 한 줄 다시 돌리기(새 `.cs` 두 개의 `.meta`). 플레이 확인은 웹 점검이 대신.
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 06:50 W1 넷째 묶음 인수인계
 
 - **바뀐 것**: `Docs/ClassW1/README.md` 진행 절에 소환사 끝, 그림·소리 채움, 남은 것 목록을 적었다. 다음 세션이 이 목록에서 시작한다
