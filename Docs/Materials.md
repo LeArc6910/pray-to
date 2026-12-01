@@ -21,6 +21,7 @@
 | 보스 패턴·필살기 | 필살기 점검표 | https://claude.ai/artifact/FdzpUJ6sY4oeLThXWB7XNE | 필살기별 사람 의견(`Docs/FinisherReview.md`~`4`) | `session_01SfAJxhwkX62aaUywr9zHbG` |
 | 보스 아레나 | 보스 아레나 검토 | https://claude.ai/artifact/PaqRLggivTfTFnGNiueZFX | 아레나 모양·A1~A5 검토(`Docs/BossArenaGuide.md`) | 엔드게임 세션 `session_01SfAJxhVtX2x9Q4KyUagESH`(A 묶음과 EB0이 이어짐) |
 | 엔드게임 보스 | 엔드게임 보스 검토 | https://claude.ai/artifact/VwW6srpmcDWw39RqkzEBtn | 엔드게임 보스 6종 검토(`Docs/EndgameBosses.md`, `RedDragon.md`) | 위와 같음 |
+| 보스 조우 | 보스 조우 기믹 검토 | https://claude.ai/artifact/CX8df6TJPCcceFfd1TWbDh | 보스 기믹 등장·단서 퀘스트·균열 부름 아이템 고를 것 1~7과 보스별 의견(`Docs/BossEncounters.md`) | 위와 같음 |
 | 현황판 | pray-to 현황판 | https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH | 세션 카드, 문서 보기, 답 적기(`Docs/Dashboard.md`) | 총괄 |
 
 기획 문서(`Docs/`의 기획안·점검표)는 `Docs/INDEX.md`가 목록이다. 이 표는 아티팩트와, 세션 사이에 오가는 자료를 모은 것이다.

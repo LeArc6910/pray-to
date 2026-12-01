@@ -12,6 +12,7 @@
 | BiomeRework.md | 생물군계 다시 짜기 설계 제안과 사람 선택 | 끝남 | 309 |
 | Biomes.md | 생물군계(구역별 바닥·벽·몬스터) 배치 | 참고 | 43 |
 | BossArenaGuide.md | 보스 아레나 개편 결과를 보스별로 정리 | 참고 | 8 |
+| BossEncounters.md | 보스 조우 기믹·단서 퀘스트·균열 부름 아이템 기획안(BE1~BE7) | 진행 | 23 |
 | BossArenas.md | 보스 등장 방식과 아레나 모양 기획안(A1~A5) | 진행 | 34 |
 | BossFinishers.md | 보스 2·3페이즈 필살기 기획안(F1~F3) | 진행 | 41 |
 | BossLeftovers.md | 보스 재설계에서 빠진 패턴 마무리 | 끝남 | 7 |
