@@ -53,6 +53,15 @@ void_armor,공허 갑옷,chest,40,,Armor+96~112;MaxHealth+85~105,3,100
 void_boots,공허 장화,boots,40,,Armor+38~46,2,100
 void_ring,공허 반지,ring,40,,MaxHealth+80~95,1,60
 void_amulet,공허 목걸이,amulet,40,,Damage+18~22%,1,60
+# 6단계: 스타더스트(2026-12-01, Docs/LevelCap60.md LC1): 공허 × 1.95(무기)·× 1.84(방어도·생명력), 착용 45
+stardust_sword,스타더스트 검,weapon,50,melee,Damage+172~199,3,28
+stardust_bow,스타더스트 활,weapon,50,ranged,Damage+140~164;AttackSpeed+5%,3,28
+stardust_staff,스타더스트 지팡이,weapon,50,magic,Damage+140~164;Magic:Damage+55%;AttackSpeed-15%,3,28
+stardust_helmet,스타더스트 투구,helmet,50,,Armor+103~121,2,100
+stardust_armor,스타더스트 갑옷,chest,50,,Armor+177~206;MaxHealth+156~193,3,100
+stardust_boots,스타더스트 장화,boots,50,,Armor+70~85,2,100
+stardust_ring,스타더스트 반지,ring,50,,MaxHealth+147~175,1,60
+stardust_amulet,스타더스트 목걸이,amulet,50,,Damage+27~32%,1,60
 
 # 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
 copper_dagger,구리 단검,weapon,1,melee,Damage+2~4;CritChance+8,3,27,,,,,,,,,,dagger
@@ -95,6 +104,14 @@ void_crossbow,공허 석궁,weapon,40,ranged,Damage+158~185,3,27,,,,,,,,,,crossb
 void_boomerang,공허 부메랑,weapon,40,ranged,Damage+61~71,3,27,,,,,,,,,,throwing
 void_wand,공허 완드,weapon,40,magic,Damage+35~41;Magic:Damage+50%,3,27,,,,,,,,,,wand
 void_orb,공허 오브,weapon,40,magic,Damage+86~101;Magic:Damage+50%,3,27,,,,,,,,,,orb
+stardust_dagger,스타더스트 단검,weapon,50,melee,Damage+103~119;CritChance+8,3,27,,,,,,,,,,dagger
+stardust_greatsword,스타더스트 대검,weapon,50,melee,Damage+292~337,3,27,,,,,,,,,,greatsword
+stardust_spear,스타더스트 창,weapon,50,melee,Damage+197~228,3,27,,,,,,,,,,spear
+stardust_hammer,스타더스트 망치,weapon,50,melee,Damage+326~378,3,27,,,,,,,,,,hammer
+stardust_crossbow,스타더스트 석궁,weapon,50,ranged,Damage+308~361,3,27,,,,,,,,,,crossbow
+stardust_boomerang,스타더스트 부메랑,weapon,50,ranged,Damage+119~138,3,27,,,,,,,,,,throwing
+stardust_wand,스타더스트 완드,weapon,50,magic,Damage+68~80;Magic:Damage+55%,3,27,,,,,,,,,,wand
+stardust_orb,스타더스트 오브,weapon,50,magic,Damage+168~197;Magic:Damage+55%,3,27,,,,,,,,,,orb
 
 # 전설: 보스만 떨어뜨린다(legendary, chance%). 정해진 능력치, 소켓은 모두 열려 있다
 warden_maul,수호자의 바위망치,weapon,10,melee,Damage+28~34;Armor+8~10;AttackSpeed-10%,2,0,,cave_warden,25,,warden,,,,,hammer
@@ -208,7 +225,7 @@ riftfang_bow,균열 송곳니 활,weapon,40,ranged,Damage+93~110;AttackSpeed+5%,
 brink_ring,끝자락 반지,ring,40,,MaxHealth+105~123,1,0,,elite,10,35,,low_health:40/40/25,,,#B48CFF
 silk_hood,비단 두건,helmet,40,,Armor+73~86,2,0,,elite,10,35,,kill_heal:4,,,#E8E0D0
 rift_locket,균열 목걸이,amulet,40,,Damage+21~25%,1,0,,elite,10,35,,ward_damage:25;roll_ward:12/3/6,,,#8CE8FF
-# 보스 세트의 새 조각: 다음 구간 광석 × 1.575(마지막 구간 보스는 공허 × 1.65)
+# 보스 세트의 새 조각: 다음 구간 광석 × 1.575, 착용은 다음 구간 시작(마지막 구간 보스는 스타더스트 × 1.65, 착용 55. 발두인·아라네는 2026-12-01 LC1부터 스타더스트 × 1.575, 착용 50)
 warden_helm,수호자의 돌투구,helmet,10,,Armor+12~14;HealthRegen+1,2,0,,cave_warden,25,,warden
 antlion_carapace,개미귀신 껍질 갑옷,chest,20,,Armor+43~51;MaxHealth+41~48;MoveSpeed+4%,2,0,,antlion,25,,antlion
 queen_shroud,여왕의 실 망토,chest,20,,Armor+43~51;MaxHealth+41~48;CritChance+3,2,0,,crystal_queen,25,,queen
@@ -223,9 +240,9 @@ sakura_blade,벚꽃 검,weapon,40,melee,Damage+138~162;AttackSpeed+10%,2,0,,shri
 samurai_helm,검귀의 투구,helmet,40,,Armor+88~104;CritChance+3,2,0,,shrine_samurai,25,,samurai
 petal_boots,꽃잎 장화,boots,40,,Armor+61~71;MoveSpeed+6%,2,0,,shrine_samurai,25,,samurai
 lord_crown,군주의 왕관,helmet,40,,Armor+88~104;MaxMana+30,2,0,,void_lord,25,,voidlord
-knight_greatsword,흑철 대검,weapon,45,melee,Damage+245~287;AttackSpeed-10%,2,0,,black_knight,25,,knight,,,,,greatsword
-knight_helm,흑철 투구,helmet,45,,Armor+93~109;HealthRegen+2,2,0,,black_knight,25,,knight
-knight_plate,흑철 갑옷,chest,45,,Armor+158~185;MaxHealth+144~169;HealthRegen+3,2,0,,black_knight,25,,knight
-mother_staff,실 잣는 지팡이,weapon,45,magic,Damage+118~139;Magic:Damage+61%;AttackSpeed-15%;MaxMana+30,2,0,,silk_mother,25,,mother
-mother_robe,거미 비단 옷,chest,45,,Armor+158~185;MaxHealth+144~169;HealthRegen+3,2,0,,silk_mother,25,,mother
-mother_ring,어미의 반지,ring,45,,MaxHealth+133~156;ManaRegen+3,1,0,,silk_mother,25,,mother
+knight_greatsword,흑철 대검,weapon,50,melee,Damage+460~531;AttackSpeed-10%,2,0,,black_knight,25,,knight,,,,,greatsword
+knight_helm,흑철 투구,helmet,50,,Armor+162~191;HealthRegen+2,2,0,,black_knight,25,,knight
+knight_plate,흑철 갑옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen+3,2,0,,black_knight,25,,knight
+mother_staff,실 잣는 지팡이,weapon,50,magic,Damage+220~258;Magic:Damage+67%;AttackSpeed-15%;MaxMana+30,2,0,,silk_mother,25,,mother
+mother_robe,거미 비단 옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen+3,2,0,,silk_mother,25,,mother
+mother_ring,어미의 반지,ring,50,,MaxHealth+232~276;ManaRegen+3,1,0,,silk_mother,25,,mother

@@ -110,6 +110,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(1, DamageBands.BandOfLevel(9));
             Assert.AreEqual(2, DamageBands.BandOfLevel(10));
             Assert.AreEqual(5, DamageBands.BandOfLevel(48));
+            Assert.AreEqual(6, DamageBands.BandOfLevel(50));
+            Assert.AreEqual(6, DamageBands.BandOfLevel(60), "60 is still stardust");
         }
 
         [Test]
@@ -154,7 +156,7 @@ namespace Game.Core.Tests
             // Whatever band a kind comes from, a rift brings its hit up to the void band's, more each tier.
             var rows = Table.Where(r => r.Group == "균열").ToList();
             Assert.AreEqual(World.RiftKinds(Monsters.Shipped.Monsters).Count, rows.Count);
-            Assert.IsTrue(rows.All(r => r.Band == DamageBands.Bands && r.Meets));
+            Assert.IsTrue(rows.All(r => r.Band == DamageBands.RiftBand && r.Meets));
             var wisp = Monsters.Shipped.Find("void_wisp");
             Assert.AreEqual(World.RiftPowerAt(1, wisp) * 2, World.RiftPowerAt(5, wisp), 0.001f, "twice as hard by the fifth tier");
         }

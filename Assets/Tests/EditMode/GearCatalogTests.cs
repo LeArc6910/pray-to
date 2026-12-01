@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     public class GearCatalogTests
     {
         static readonly LootData Data = Gear.Data;
-        static readonly string[] Bands = { "copper", "iron", "mithril", "obsidian", "void" };
+        static readonly string[] Bands = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
 
         // The middle of the flat stats that make a piece good: a weapon's damage, armour's armour and health, a ring's health.
         static float MainOf(ItemBase b) => b.Implicits.Where(m => m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None
@@ -22,7 +22,7 @@ namespace Game.Core.Tests
 
         static ItemBase Ore(int band, string piece) => Data.FindBase($"{Bands[band - 1]}_{piece}");
 
-        static int BandOf(ItemBase b) => b.Level >= 45 ? 5 : DamageBands.BandOfLevel(b.Level);
+        static int BandOf(ItemBase b) => DamageBands.BandOfLevel(b.Level);
 
         [Test]
         public void TheShippedSheetsReadCleanAndNameRealMonstersAndClasses()
@@ -86,7 +86,7 @@ namespace Game.Core.Tests
                 int band = DamageBands.BandOfLevel(boss.Level);
                 foreach (var b in Data.Bases.Where(b => b.Legendary == boss.Id))
                 {
-                    var next = Ore(System.Math.Min(5, band + 1), Piece(b));
+                    var next = Ore(System.Math.Min(DamageBands.Bands, band + 1), Piece(b));
                     var main = b.Implicits.Where(m => m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None && (m.Stat == StatType.Damage || m.Stat == StatType.Armor)).ToList();
                     var oreMain = next.Implicits.Where(m => main.Any(x => x.Stat == m.Stat) && m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None).ToList();
                     if (main.Count == 0 || oreMain.Count == 0) continue;

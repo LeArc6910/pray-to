@@ -264,7 +264,7 @@ namespace Game.Core
                     if (row["band"].Length > 0)
                     {
                         int band = SheetValues.ParseNumber(row["band"], "band");
-                        if (band < 1 || band > DamageBands.Bands) throw new FormatException($"band는 1~{DamageBands.Bands}입니다(1 구리 … 5 공허).");
+                        if (band < 1 || band > DamageBands.Bands) throw new FormatException($"band는 1~{DamageBands.Bands}입니다(1 구리 … 5 공허, 6 스타더스트).");
                         monsters[monsters.Count - 1].Band = band;
                     }
                 }

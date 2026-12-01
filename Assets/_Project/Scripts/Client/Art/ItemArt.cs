@@ -28,8 +28,8 @@ namespace Game.Client
 
         // ---- Gear ----
 
-        // Tiers by item level (item_bases.csv): copper, iron, mithril, obsidian, void.
-        static Ramp Metal(int level) => Ramp.Of(level >= 40 ? "#B48CFF" : level >= 30 ? "#6E5A9E" : level >= 20 ? "#7CD2E2" : level >= 10 ? "#B4BECC" : "#D27C46");
+        // Tiers by item level (item_bases.csv): copper, iron, mithril, obsidian, void, stardust (silvery blue, Docs/LevelCap60.md).
+        static Ramp Metal(int level) => Ramp.Of(level >= 50 ? "#B4D2F4" : level >= 40 ? "#B48CFF" : level >= 30 ? "#6E5A9E" : level >= 20 ? "#7CD2E2" : level >= 10 ? "#B4BECC" : "#D27C46");
 
         static readonly string[] Sword =
         {
@@ -1285,6 +1285,10 @@ namespace Game.Client
                 case "glow_spore": return Ramped(Spores, Ramp.Of("#5FE0C8"));
                 case "ice_crystal": return Ramped(Shard, Ramp.Of("#9CDCFF"));
                 case "void_bar": return Bar(Ramp.Of("#9A74F0"));
+                // The sixth tier (2026-12-01, Docs/LevelCap60.md): silvery blue, a star's cold light. A first look until the art pass.
+                case "stardust_ore": return PixelImage.FromRows(RockAnd(Ramp.Of("#C4DCFF")), OreChunk).Outlined(Outline);
+                case "stardust_bar": return Bar(Ramp.Of("#A8C8F0"));
+                case "star_shard": return Ramped(Shard, Ramp.Of("#E8F0FF"));
                 case "void_essence": return RampedOwn(Gem15, Ramp.Of("#C8A8FF"));
                 case "slime_gel": return Ramped(Goo, Ramp.Of("#8CD94D"));
                 // Hunting trophies (2026-11-27, Docs/Gear.md): a hide, a shell, a stinger, a hank of silk, a scale.

@@ -169,7 +169,7 @@ namespace Game.Core
 
         // A rift monster's hits against its sheet at a tier, before the fierce affix and a guardian's share.
         public static float RiftPowerAt(int tier, MonsterDefinition kind) =>
-            (RiftPower + RiftPowerPerTier * (tier - 1)) * DamageBands.HealthOf(DamageBands.Bands) / DamageBands.HealthOf(kind.Band);
+            (RiftPower + RiftPowerPerTier * (tier - 1)) * DamageBands.HealthOf(DamageBands.RiftBand) / DamageBands.HealthOf(kind.Band);
 
         void SpawnRiftMonster(MonsterDefinition kind, float health, float power, float speed, int rank)
         {
@@ -182,7 +182,7 @@ namespace Game.Core
                 if (!Map.InBounds(TileMap.Cell(at.X), TileMap.Cell(at.Y)) || Collision.Overlaps(Map, at, kind.Radius)) continue;
                 var enemy = SpawnEnemy(kind, at);
                 enemy.MaxHealth = enemy.Health = kind.Health * health;
-                enemy.Power = power * DamageBands.HealthOf(DamageBands.Bands) / DamageBands.HealthOf(kind.Band);
+                enemy.Power = power * DamageBands.HealthOf(DamageBands.RiftBand) / DamageBands.HealthOf(kind.Band);
                 enemy.SpeedScale = speed;
                 enemy.Rift = rank;
                 rift.Monsters.Add(enemy);

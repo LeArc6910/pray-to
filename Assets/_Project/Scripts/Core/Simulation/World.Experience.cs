@@ -8,18 +8,18 @@ namespace Game.Core
     // and gear that asks for a level before it can be worn.
     public static class Leveling
     {
-        public const int MaxLevel = 50;
+        public const int MaxLevel = 60; // 50 until 2026-12-01 (Docs/LevelCap60.md LC1)
         // Maximum health each level past the first adds.
         public const int HealthPerLevel = 3;
         // Percent more damage (basic attacks, skills and summons alike) each level past the first adds.
         public const int DamagePerLevel = 1;
-        // A step: every StepLevels levels (10, 20, 30, 40, 50: where the next tier of gear opens) the character
+        // A step: every StepLevels levels (10, 20, ... 60: where the next tier of gear opens) the character
         // jumps by this much health and percent damage on top, as much as ten ordinary levels.
         public const int StepLevels = 10;
         public const int StepHealth = 30;
         public const int StepDamage = 10;
 
-        // How many steps the level has climbed: 0 below level 10, 5 at the top.
+        // How many steps the level has climbed: 0 below level 10, 6 at the top.
         public static int StepsAt(int level) => Math.Clamp(level, 1, MaxLevel) / StepLevels;
 
         // What the level alone adds: maximum health, and percent more damage.

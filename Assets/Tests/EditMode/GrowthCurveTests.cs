@@ -46,9 +46,13 @@ namespace Game.Core.Tests
             Assert.AreEqual(10, Leveling.NextStep(1));
             Assert.AreEqual(20, Leveling.NextStep(10));
             Assert.AreEqual(50, Leveling.NextStep(49));
-            Assert.AreEqual(0, Leveling.NextStep(50));
+            Assert.AreEqual(60, Leveling.NextStep(50), "the cap is 60 (Docs/LevelCap60.md)");
+            Assert.AreEqual(0, Leveling.NextStep(60));
+            Assert.AreEqual(60, Leveling.MaxLevel);
+            Assert.AreEqual(6, Leveling.StepsAt(60));
             Assert.AreEqual("레벨 성장 생명력 +57 · 피해 +19% · 다음 계단 Lv 20", Leveling.Summary(10));
-            Assert.AreEqual("레벨 성장 생명력 +297 · 피해 +99%", Leveling.Summary(50));
+            Assert.AreEqual("레벨 성장 생명력 +297 · 피해 +99% · 다음 계단 Lv 60", Leveling.Summary(50));
+            Assert.AreEqual("레벨 성장 생명력 +357 · 피해 +119%", Leveling.Summary(60));
         }
 
         [Test]
@@ -65,10 +69,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(first.Damage * 1.19f, tenth.Damage, 0.01f, "the step at level 10");
             // Skills grow with it too: they are worked out from the same damage.
             Assert.AreEqual(first.DamageFor(SkillTag.Magic | SkillTag.Fire) * 1.19f, tenth.DamageFor(SkillTag.Magic | SkillTag.Fire), 0.01f);
-            // A character at the top level hits about twice as hard and has about four times the health of a new one, before gear.
+            // A character at the top level (60 since 2026-12-01) hits about 2.2 times as hard and has about four and a half times the health of a new one, before gear.
             var top = PlayerStats.From(sword, level: Leveling.MaxLevel);
-            Assert.That(top.Damage / first.Damage, Is.InRange(1.9f, 2.2f));
-            Assert.That(top.MaxHealth / first.MaxHealth, Is.InRange(3.5f, 4.5f));
+            Assert.That(top.Damage / first.Damage, Is.InRange(2.0f, 2.4f));
+            Assert.That(top.MaxHealth / first.MaxHealth, Is.InRange(4.0f, 5.0f));
         }
 
         [Test]

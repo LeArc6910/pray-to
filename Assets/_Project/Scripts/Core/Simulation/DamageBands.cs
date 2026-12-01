@@ -6,35 +6,37 @@ namespace Game.Core
 {
     // What one hit takes off a player (Docs/Difficulty.md, 2026-11-25, the owner's request: "적어도 한방에 체력이 20퍼센트
     // 이상 … 그 레벨대의 장비를 충분히 갖추면 5퍼센트 정도"). Every monster and boss belongs to a band, one for each tier of
-    // gear (copper, iron, mithril, obsidian, void), and armor is weighed against the band of what struck: a full common
+    // gear (copper, iron, mithril, obsidian, void, stardust: Docs/LevelCap60.md), and armor is weighed against the band of what struck: a full common
     // set of the band's helmet, chest and boots takes a hit down to 1 / (1 + GearGuard), the set of the band below to
     // about twice that, no armor not at all. Armor counts as the square of its share of the band's, so a band's gear is
     // what keeps its monsters off and the gear of the band below gives way fast (the gate between bands).
     public static class DamageBands
     {
-        public const int Bands = 5;
-        public static readonly string[] TierNames = { "copper", "iron", "mithril", "obsidian", "void" };
-        public static readonly string[] BandNames = { "구리", "철", "미스릴", "흑요석", "공허" };
+        public const int Bands = 6;
+        // The band the rift's monsters are weighed in, whatever its tier (World.Rift.cs): the void, where it was made.
+        public const int RiftBand = 5;
+        public static readonly string[] TierNames = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
+        public static readonly string[] BandNames = { "구리", "철", "미스릴", "흑요석", "공허", "스타더스트" };
 
         // The armor of each tier's helmet, chest and boots, common, at the middle of their rolls rounded down (item_bases.csv): the
         // armor a band's monsters are weighed against. DifficultyTests checks these against the sheet.
-        static readonly float[] BandArmor = { 13, 29, 59, 113, 207 };
+        static readonly float[] BandArmor = { 13, 29, 59, 113, 207, 380 };
 
         // Full band armor divides a hit by 1 + GearGuard (3.5): 20% bare is about 5% in the band's gear.
         public const float GearGuard = 2.5f;
 
         // The level a band's monsters are weighed at (Docs/Difficulty.md): where the band's fields and dungeons are met.
         // A boss is weighed at its own level + 1.
-        static readonly int[] BandLevels = { 5, 13, 23, 32, 42 };
+        static readonly int[] BandLevels = { 5, 13, 23, 32, 42, 54 };
 
         // The maximum health of a character at the band's level in the band's full common set (sword, helmet, chest,
         // boots, ring, amulet at the middle of their rolls), no class: what a band's hits are made against. The rift
         // scales its monsters by it (World.Rift.cs). DifficultyTests checks these against the sheet.
-        static readonly float[] BandHealth = { 125, 193, 278, 382, 525 };
+        static readonly float[] BandHealth = { 125, 193, 278, 382, 525, 744 };
 
         public static int Clamp(int band) => Math.Clamp(band, 1, Bands);
 
-        // The band of a level: its tens, copper below 10 (a level 23 boss is a mithril boss).
+        // The band of a level: its tens, copper below 10 (a level 23 boss is a mithril boss), 60 still stardust.
         public static int BandOfLevel(int level) => Clamp(level / 10 + 1);
 
         public static float ArmorOf(int band) => BandArmor[Clamp(band) - 1];
@@ -372,7 +374,7 @@ namespace Game.Core
 
             // A rift's monsters at its first tier, in the void band (World.Rift.cs).
             foreach (var monster in World.RiftKinds(monsters.Monsters))
-                Add(DamageBands.Bands, DamageBands.LevelOf(DamageBands.Bands), "균열", monster.Name, "1단계 보통 한 방", HitKind.Normal, true,
+                Add(DamageBands.RiftBand, DamageBands.LevelOf(DamageBands.RiftBand), "균열", monster.Name, "1단계 보통 한 방", HitKind.Normal, true,
                     monster.Damage * DamageBands.UsualPercent(monster) / 100f * World.RiftPowerAt(1, monster));
             return rows;
         }
@@ -380,7 +382,7 @@ namespace Game.Core
         static Item Middle(ItemBase itemBase) => new Item(itemBase, itemBase.Level, itemBase.IsLegendary ? Rarity.Legendary : Rarity.Common,
             itemBase.Implicits.Select(r => new Modifier(r.Stat, r.Kind, (r.Min + r.Max) / 2, r.Tags)).ToList(), Array.Empty<ItemAffix>(), 0);
 
-        static int BandOfGear(ItemBase itemBase) => DamageBands.BandOfLevel(Math.Min(itemBase.Level, 40));
+        static int BandOfGear(ItemBase itemBase) => DamageBands.BandOfLevel(itemBase.Level);
 
         static float Guard(ItemBase itemBase) => itemBase.Implicits.Where(m => m.Kind == ModifierKind.Flat && m.Tags == SkillTag.None)
             .Sum(m => m.Stat == StatType.Armor ? 2 * (m.Min + m.Max) : m.Stat == StatType.MaxHealth ? m.Min + m.Max : 0);
