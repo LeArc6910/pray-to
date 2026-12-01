@@ -835,7 +835,7 @@ namespace Game.Core
                 .Where(b => !b.IsDead && InView(b.Position, b.Definition.Radius))
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
-                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: b.Raging ? BossFlags.Raging : (byte)0));
+                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks)));
             var minions = World.Minions
                 .Where(m => InView(m.Position))
                 .Select(m => new EntityState(
@@ -849,7 +849,7 @@ namespace Game.Core
                 .Take(Math.Max(0, _config.MaxEntitiesPerSnapshot - shownSoFar.Count))
                 .Select(e => new EntityState(
                     e.Id, EntityKind.Monster, IndexOf(_monsters.Monsters, e.Definition), e.Position, e.Facing, e.Health, e.MaxHealth, World.EnemyStateByte(e),
-                    Protocol.WithStatus(World.EnemyPhaseField(e), e.Afflictions.Bits), World.EliteField(e), World.EnemyAim(e)));
+                    Protocol.WithStatus(World.EnemyPhaseField(e), e.Afflictions.Bits), World.EliteField(e), World.EnemyAim(e), BossFlags.WithStacks(0, e.Afflictions.BurnStacks)));
             var drops = World.GroundLoot
                 .Where(l => InView(l.Position) && l.For(viewer.Id, World.Tick))
                 .OrderBy(l => Distance(l.Position))

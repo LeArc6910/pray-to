@@ -678,5 +678,30 @@ namespace Game.Client
                 return (int)(h & 0x7fffffff);
             }
         }
-    }
+    
+        // The flame under a monster with burn stacks (W1 화염술사): tongues that lick up and down; the view scales it
+        // with the stacks.
+        public const int BurnFrames = 3;
+
+        public static PixelImage BurnFlame(int frame)
+        {
+            const int width = 16, height = 12;
+            var image = new PixelImage(width, height);
+            var hot = Rgba.Hex("#FFE07A");
+            var main = Rgba.Hex("#FF8A3C");
+            var deep = Rgba.Hex("#C8401E");
+            for (int x = 1; x < width - 1; x++)
+            {
+                // Each tongue rises and falls a step out of time with its neighbours.
+                int edge = Math.Min(x, width - 1 - x);
+                int reach = Math.Min(height - 2, 3 + edge + ((x * 5 + frame * 3) % 4)) - (x % 3 == 1 ? 2 : 0);
+                for (int y = height - 1; y >= height - reach && y >= 0; y--)
+                {
+                    int up = height - 1 - y;
+                    image[x, y] = up >= reach - 1 ? deep.WithAlpha(180) : up < reach / 3 ? deep : (up + x + frame) % 3 == 0 ? hot : main;
+                }
+            }
+            return image;
+        }
+}
 }

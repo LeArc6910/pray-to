@@ -49,10 +49,10 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam", "iron_skin", "blade_storm" }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             // A stand-in ultimate to try the slot with (Docs/ClassW0.md W0b) until W1 brings each class's two.
             CollectionAssert.AreEqual(new[] { "earth_splitter" }, Warrior.Ultimates.Select(s => s.Id));
-            // The pyromancer of W1 (Docs/ClassW1/pyromancer.md): eleven skills and its ultimate.
+            // The pyromancer of W1 (Docs/ClassW1/pyromancer.md): eleven skills and its two ultimates.
             CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "ignite", "meteor", "flame_burst", "flame_shield", "fire_pillar", "combustion", "inferno" }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
-            CollectionAssert.AreEqual(new[] { "meteor_shower" }, FireMage.Ultimates.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "meteor_shower", "phoenix_descent" }, FireMage.Ultimates.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain" }, Archer.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian" }, Summoner.Skills.Select(s => s.Id));
             // Each class's skills open up at the same levels; the first is the free basic skill.

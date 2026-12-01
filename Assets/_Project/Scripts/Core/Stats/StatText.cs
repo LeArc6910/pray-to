@@ -99,6 +99,7 @@ namespace Game.Core
         {
             var parts = new List<string>();
             int damage = (int)Math.Round(skill.Damage * SkillRules.DamageScale(rank) * SkillSupports.DamageFactor(skill, supports));
+            string HitOf(int share) => stats == null ? $"{share}%" : $"{Points(stats.ForSkill(skill).DamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * share / 100f)} ({share}%)";
             string Hit(string percent) => stats == null ? percent : $"{Points(stats.ForSkill(skill).DamageFor(stats.ContextFor(skill) | SkillSupports.Tags(supports)) * damage / 100f)} ({percent})";
             string duration = Number(SkillRules.DurationTicks(skill, rank, stats?.SkillDurationFor(skill.Tags) ?? 0) * SkillSupports.DurationFactor(supports) / World.TicksPerSecond);
             float radius = SkillSupports.Radius(skill, supports);
@@ -117,7 +118,13 @@ namespace Game.Core
                 case SkillKind.Buff:
                     var effects = skill.Modifiers.Select(StatText.Describe).ToList();
                     if (skill.Grants != SkillTag.None) effects.Add($"모든 공격에 {StatText.TagNames(skill.Grants)} 태그");
+                    if (skill.Rule == SkillRuleNames.FlameShield)
+                    {
+                        effects.Add($"받는 피해 {Math.Round(World.ShieldLess * 100)}% 감소");
+                        effects.Add($"때린 적에게 화상 {World.ShieldStacks}층");
+                    }
                     parts.Add($"{duration}초 동안 {string.Join(", ", effects)}");
+                    if (skill.Damage > 0) parts.Add($"둘레 {Number(radius)}칸 적에게 초마다 피해 {HitOf(damage)}");
                     break;
                 case SkillKind.Summon:
                     parts.Add($"{count}마리 · {duration}초");
@@ -127,6 +134,19 @@ namespace Game.Core
                 case SkillKind.Dash:
                     parts.Add($"{Number(skill.Range)}칸 돌진");
                     if (skill.Damage > 0) parts.Add($"지나는 적에게 피해 {Hit($"{damage}%")}");
+                    break;
+                case SkillKind.Zone when skill.Rule == SkillRuleNames.Phoenix:
+                    parts.Add($"{Number(skill.Range)}칸 갔다 돌아오며 피해 {Hit($"{damage}%")} × 2");
+                    parts.Add($"폭 {Number(radius * 2)}칸");
+                    parts.Add($"지나간 길 {duration}초 동안 화상");
+                    parts.Add($"돌아오면 생명력 {Math.Round(World.PhoenixHeal * 100)}% 회복");
+                    break;
+                case SkillKind.Zone when skill.Rule == SkillRuleNames.Pillar:
+                    int burst = (int)Math.Round(damage * World.PillarBurst);
+                    parts.Add($"{Number(World.PillarDelay)}초 뒤 피해 {HitOf(burst)}");
+                    parts.Add($"이어서 {duration}초 동안 0.5초마다 (합 {HitOf(damage)})");
+                    parts.Add($"둘레 {Number(radius)}칸");
+                    parts.Add($"사거리 {Number(skill.Range)}칸");
                     break;
                 case SkillKind.Zone:
                     parts.Add($"피해 합 {Hit($"{damage}%")}");

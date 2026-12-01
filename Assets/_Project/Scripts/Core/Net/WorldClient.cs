@@ -39,6 +39,7 @@ namespace Game.Core
             byte flags = 0)
         {
             Raging = kind == EntityKind.Boss && (flags & BossFlags.Raging) != 0;
+            BurnStacks = kind == EntityKind.Monster || kind == EntityKind.Boss ? BossFlags.StacksOf(flags) : 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -117,6 +118,8 @@ namespace Game.Core
         public BossAttack BossAttack { get; }
         // A boss coming in (BossState.Enter) the short way: it has come in before in this world.
         public bool EntersAgain { get; }
+        // A monster's or boss's burn stacks (the flame under it grows with them).
+        public int BurnStacks { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 

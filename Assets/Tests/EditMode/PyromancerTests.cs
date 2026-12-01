@@ -62,6 +62,12 @@ namespace Game.Core.Tests
             Assert.AreEqual(5, shower.Area, 0.01f);
             Assert.AreEqual(SkillRuleNames.Ignite, Classes.Skill("ignite").Rule);
             Assert.AreEqual(SkillRuleNames.Combust, Classes.Skill("combustion").Rule);
+            Assert.AreEqual(SkillRuleNames.Pillar, Classes.Skill("fire_pillar").Rule);
+            Assert.AreEqual(SkillRuleNames.FlameShield, Classes.Skill("flame_shield").Rule);
+            var phoenix = Classes.Skill("phoenix_descent");
+            Assert.IsTrue(phoenix.IsUltimate);
+            Assert.AreEqual(SkillRuleNames.Phoenix, phoenix.Rule);
+            Assert.AreEqual(2, Pyromancer.Ultimates.Count(), "유성우 and 불사조 강림");
             Assert.AreEqual(3, Classes.Skill("inferno").Stacks);
             Assert.IsTrue(Classes.Skill("flame_shield").Defensive);
         }
@@ -193,6 +199,107 @@ namespace Game.Core.Tests
             Assert.AreEqual(12, events.Count(e => e.Type == SimEventType.Burst && e.Source == player.Id && e.Amount == ClassRules.UltimateSlot), "twelve meteors");
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.Hit && e.Target == dummy.Id && e.Cause == ClassRules.UltimateSlot + 1));
             Assert.AreEqual(0, world.ZoneCount);
+        }
+
+        [Test]
+        public void CombustionStrikesTheMonsterAimedAt()
+        {
+            var world = Room();
+            var player = PyromancerWith(world, "inferno", "combustion");
+            var near = world.SpawnEnemy(Dummy, player.Position + new Vec2(1.5f, 0));
+            var aimed = world.SpawnEnemy(Dummy, player.Position + new Vec2(-5, 0));
+            var events = new List<SimEvent>();
+            Use(world, player, "combustion", new Vec2(-5, 0));
+            events.AddRange(world.TakeEvents());
+            Assert.IsTrue(events.Any(e => e.Type == SimEventType.Hit && e.Target == aimed.Id), "the one aimed at");
+            Assert.IsFalse(events.Any(e => e.Type == SimEventType.Hit && e.Target == near.Id), "not the nearest");
+        }
+
+        [Test]
+        public void ThePillarRisesAMomentLaterWithMostOfItsDamageAtOnce()
+        {
+            var world = Room();
+            var player = PyromancerWith(world, "fire_pillar");
+            var dummy = world.SpawnEnemy(Dummy, player.Position + new Vec2(4, 0));
+            var skill = Classes.Skill("fire_pillar");
+            Use(world, player, "fire_pillar", new Vec2(4, 0));
+            var early = Run(world, World.PillarDelay - 0.1f);
+            Assert.IsFalse(early.Any(e => e.Type == SimEventType.Hit && e.Target == dummy.Id), "nothing before it rises");
+            var events = Run(world, skill.Duration + 0.6f);
+            var hits = events.Where(e => e.Type == SimEventType.Hit && e.Target == dummy.Id && e.Cause == 1).ToList();
+            Assert.AreEqual((int)(skill.Duration / World.ZoneBeat) + 1, hits.Count, "the burst, then a strike a beat");
+            Assert.That(hits[0].Amount, Is.GreaterThan(hits[1].Amount * 5), "most of it in the first strike");
+            Assert.AreEqual(0, world.ZoneCount);
+        }
+
+        [Test]
+        public void TheFlameShieldLessensBlowsBurnsWhoeverStrikesAndScorchesAround()
+        {
+            var world = Room();
+            var player = PyromancerWith(world, "flame_shield");
+            var dummy = world.SpawnEnemy(Dummy, player.Position + new Vec2(1, 0));
+            int bare = world.Hurt(player, dummy, 100);
+            player.Health = player.Stats.MaxHealth;
+            Use(world, player, "flame_shield");
+            Assert.AreEqual(1, world.ZoneCount, "the ring about them");
+            int shielded = world.Hurt(player, dummy, 100);
+            Assert.That(shielded, Is.LessThan(bare), "lessened");
+            Assert.AreEqual(World.ShieldStacks, dummy.Afflictions.BurnStacks, "the striker burns");
+            float before = dummy.Health;
+            var events = Run(world, 1.1f);
+            Assert.That(events.Count(e => e.Type == SimEventType.Hit && e.Target == dummy.Id && e.Cause == 1), Is.GreaterThanOrEqualTo(2), "a strike each half second");
+            Assert.That(dummy.Health, Is.LessThan(before));
+            Run(world, Classes.Skill("flame_shield").Duration);
+            Assert.AreEqual(0, world.ZoneCount, "gone with the buff");
+        }
+
+        [Test]
+        public void ThePhoenixFliesOutAndBackStrikingTwiceAndHealsAtTheEnd()
+        {
+            var world = Room(40);
+            var player = world.AddPlayer("a", Gear.Wearing("mithril_sword"), Pyromancer);
+            var phoenix = Classes.Skill("phoenix_descent");
+            player.Experience = Leveling.TotalFor(phoenix.Level);
+            Assert.IsTrue(world.LearnSkill(player.Id, phoenix), "learned at its level");
+            Assert.AreEqual(phoenix, player.Ultimate);
+            player.Mana = 1000;
+            player.Health = player.Stats.MaxHealth * 0.5f;
+            var dummy = world.SpawnEnemy(Dummy, player.Position + new Vec2(6, 0));
+            var aside = world.SpawnEnemy(Dummy, player.Position + new Vec2(0, 6));
+            Assert.IsTrue(world.UseUltimate(player.Id, new Vec2(1, 0)));
+            Assert.AreEqual(1, world.FirebirdCount);
+            var events = Run(world, World.PhoenixFlight + 0.2f);
+            Assert.AreEqual(2, events.Count(e => e.Type == SimEventType.Hit && e.Target == dummy.Id && e.Cause == ClassRules.UltimateSlot + 1), "out and back");
+            Assert.IsFalse(events.Any(e => e.Type == SimEventType.Hit && e.Target == aside.Id), "only its path");
+            Assert.AreEqual(0, world.FirebirdCount);
+            Assert.That(player.Health, Is.EqualTo(player.Stats.MaxHealth * (0.5f + World.PhoenixHeal)).Within(1f), "heals at the end");
+            Assert.IsTrue(events.Any(e => e.Type == SimEventType.Healed && e.Source == player.Id));
+            Assert.That(dummy.Afflictions.BurnStacks, Is.GreaterThan(0), "its path burns");
+            Run(world, phoenix.Duration);
+            Assert.AreEqual(0, world.ZoneCount, "the path goes out");
+        }
+
+        [Test]
+        public void TheLordOfHellfireStrikesStackedTargetsHarderAndCritsStack()
+        {
+            var lord = Classes.Shipped.FindPassive("int_k1");
+            var effects = new GearEffects(lord.Effects);
+            Assert.AreEqual(25, effects.VsStacked, 0.01f);
+            Assert.AreEqual(3, effects.VsStackedAt);
+            Assert.AreEqual(2, effects.CritStacks);
+            Assert.AreEqual(1.25f, effects.DealtFactor(1, 1, false, false, true, false, true), 0.001f);
+            Assert.AreEqual(1f, effects.DealtFactor(1, 1, false, false, true, false, false), 0.001f);
+        }
+
+        [Test]
+        public void MonstersCarryTheirStacksOnTheWire()
+        {
+            for (int stacks = 0; stacks <= Afflictions.MaxStacks; stacks++)
+            {
+                byte flags = BossFlags.WithStacks(BossFlags.Raging, stacks);
+                Assert.AreEqual(stacks, BossFlags.StacksOf(flags));
+                Assert.AreNotEqual(0, flags & BossFlags.Raging);
+            }
         }
     }
 }

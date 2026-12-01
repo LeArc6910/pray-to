@@ -222,6 +222,7 @@ namespace Game.Core
             UpdateMinions();
             UpdateZones();
             UpdateCryomancy();
+            UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
             UpdateIcicles();
@@ -688,6 +689,8 @@ namespace Game.Core
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
+            // 화염 방패 lessens the blow and burns the striker (World.Pyromancy.cs).
+            if (armor) amount = ShieldTaken(player, source, amount);
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);

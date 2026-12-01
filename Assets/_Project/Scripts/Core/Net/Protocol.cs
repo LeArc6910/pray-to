@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.129.0";
+        public const string Version = "0.130.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1237,7 +1237,7 @@ namespace Game.Core
         // loose single shots: the id of the player they are aimed at (World.EnemyAim).
         public int Aim { get; }
 
-        // A boss's marks (0.120.0, R2): BossFlags.Raging. 0 for any other.
+        // A boss's marks (0.120.0, R2): BossFlags.Raging; a monster's or boss's burn stacks above it (0.130.0).
         public byte Flags { get; }
 
         public EntityState WithElite(int elite) => new EntityState(Id, Kind, Type, Position, Facing, Health, MaxHealth, State, Phase, elite, Aim, Flags);
@@ -1249,6 +1249,11 @@ namespace Game.Core
     public static class BossFlags
     {
         public const byte Raging = 1;
+        // A monster's or boss's burn stacks (0.130.0, W1 화염술사) in the bits above the mark: 0 to 7.
+        const int StackShift = 1;
+        const int StackMask = 7;
+        public static byte WithStacks(byte flags, int stacks) => (byte)(flags | (Math.Clamp(stacks, 0, StackMask) << StackShift));
+        public static int StacksOf(byte flags) => (flags >> StackShift) & StackMask;
     }
 
     // Something standing in a boss's arena (0.120.0, R2, BossProp): its kind, where, how big, and how much of its

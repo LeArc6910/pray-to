@@ -43,6 +43,8 @@ namespace Game.Client
             public SpriteRenderer HealthFill;
             // A ring while a buff runs, in the buff's colour.
             public SpriteRenderer Aura;
+            // The flame under a monster or boss with burn stacks; made the first time it burns.
+            public SpriteRenderer Burn;
             // Sizes of the swing and the buff ring, in pixels (EffectArt).
             public int SwingDiameter;
             public int AuraDiameter;
@@ -1095,6 +1097,7 @@ namespace Game.Client
                 }
                 if (view.Kind == EntityKind.Monster && view.EnemyState == EnemyState.Charge) glow = Faded(ChargeColor, 0.45f);
                 (tint, glow) = StatusLook(view.Status, tint, glow);
+                ShowBurnStacks(body, view);
                 // A rift's monsters glow violet; its guardian more, and has a name.
                 if (view.Kind == EntityKind.Monster && view.Phase == World.DefenseMonster && glow.a < 0.01f) glow = Faded(DefenseColor, 0.2f);
                 else if (view.Kind == EntityKind.Monster && view.Phase >= World.RiftMonster && glow.a < 0.01f)
@@ -3676,6 +3679,30 @@ namespace Game.Client
         static Color BodyColor(Body body) => new Color32(body.Color.R, body.Color.G, body.Color.B, 255);
 
         // Burning flickers orange over a body; chilled tints it icy blue. A telegraph's glow wins over the burn.
+        // A pyromancer's burn stacks on a monster or boss: a flame at its feet, bigger and brighter for each stack.
+        static void ShowBurnStacks(Body body, EntityView view)
+        {
+            int stacks = view.BurnStacks;
+            if (stacks <= 0)
+            {
+                if (body.Burn != null) body.Burn.enabled = false;
+                return;
+            }
+            if (body.Burn == null)
+            {
+                body.Burn = Renderer(body.Root, "Burn", null, Color.white);
+                body.Burn.transform.localPosition = new Vector3(0, -body.Feet + 3f / Sprites.PixelsPerUnit, 0);
+            }
+            body.Burn.enabled = true;
+            int frame = Mathf.FloorToInt(Time.time * 8 + view.Id) % EffectArt.BurnFrames;
+            body.Burn.sprite = Sprites.Centered($"fx/burn/{frame}", () => EffectArt.BurnFlame(frame));
+            float share = Mathf.Clamp01(stacks / (float)Afflictions.MaxStacks);
+            float width = body.Diameter * (0.55f + 0.6f * share);
+            body.Burn.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
+            body.Burn.color = new Color(1, 1, 1, 0.55f + 0.4f * share);
+            body.Burn.sortingOrder = body.Shape.sortingOrder + 1;
+        }
+
         static (Color Tint, Color Glow) StatusLook(byte status, Color tint, Color glow)
         {
             if ((status & StatusBits.Chilled) != 0) tint *= ChillTint;

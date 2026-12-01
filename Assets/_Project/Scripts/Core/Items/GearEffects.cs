@@ -31,6 +31,10 @@ namespace Game.Core
         WardDamage,
         // A critical hit chills (slows) the target for A seconds (Docs/ClassW0.md P1b, 영구 동토).
         CritChill,
+        // A% more damage to a target with B burn stacks or more (업화의 군주; any burning target while no pyromancer plays).
+        VsStacked,
+        // A critical hit lays A burn stacks (업화의 군주; a burn of A×10% of the hit while no pyromancer plays).
+        CritStacks,
     }
 
     public readonly struct GearEffect
@@ -61,6 +65,8 @@ namespace Game.Core
             ("vs_chilled", GearEffectKind.VsChilled, 1),
             ("ward_damage", GearEffectKind.WardDamage, 1),
             ("crit_chill", GearEffectKind.CritChill, 1),
+            ("vs_stacked", GearEffectKind.VsStacked, 2),
+            ("crit_stacks", GearEffectKind.CritStacks, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -91,6 +97,8 @@ namespace Game.Core
             GearEffectKind.FirstStrike => $"생명력이 가득한 적에게 피해 {N(A)}% 더",
             GearEffectKind.CritBurn => $"치명타가 적을 불태움(피해의 {N(A)}%)",
             GearEffectKind.VsBurning => $"불타는 적에게 피해 {N(A)}% 더",
+            GearEffectKind.VsStacked => $"화상 {N(B)}층 이상인 적에게 피해 {N(A)}% 더",
+            GearEffectKind.CritStacks => $"치명타가 화상 {N(A)}층을 쌓음",
             GearEffectKind.VsChilled => $"느려진 적에게 피해 {N(A)}% 더",
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
@@ -132,6 +140,11 @@ namespace Game.Core
                     case GearEffectKind.VsChilled: VsChilled += effect.A; break;
                     case GearEffectKind.WardDamage: WardDamage += effect.A; break;
                     case GearEffectKind.CritChill: CritChill = Math.Max(CritChill, effect.A); break;
+                    case GearEffectKind.VsStacked:
+                        VsStacked += effect.A;
+                        VsStackedAt = VsStackedAt > 0 ? Math.Min(VsStackedAt, (int)effect.B) : Math.Max(1, (int)effect.B);
+                        break;
+                    case GearEffectKind.CritStacks: CritStacks += (int)effect.A; break;
                 }
                 Any = true;
             }
@@ -153,11 +166,14 @@ namespace Game.Core
         public float VsChilled { get; }
         public float WardDamage { get; }
         public float CritChill { get; }
+        public float VsStacked { get; }
+        public int VsStackedAt { get; }
+        public int CritStacks { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 
         // How much more a blow of the player's deals for what the effects ask of the moment.
-        public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled)
+        public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false)
         {
             float more = 0;
             if (Low(health, maxHealth)) more += LowHealthMore;
@@ -165,6 +181,7 @@ namespace Game.Core
             if (targetFull) more += FirstStrike;
             if (targetBurning) more += VsBurning;
             if (targetChilled) more += VsChilled;
+            if (targetStacked) more += VsStacked;
             return 1 + more / 100f;
         }
 

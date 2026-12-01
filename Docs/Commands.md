@@ -142,7 +142,7 @@ node DevTools/WebPlaytest/sweep.js --wait
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 별이 떨어진 곳(LC2): 알림, 광맥, 별 몬스터 무리. Playtest 장면 `scene starfall`, `goto starfall [n]`, JSON `starfall`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only starfall
-# 화염술사(W1): 지옥불로 화상 층 점, 점화로 터뜨리기, 불타는 땅, 유성우(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`
+# 화염술사(W1): 지옥불로 화상 층 점·발밑 불꽃, 점화, 불타는 땅, 유성우, 불기둥·연소·화염 방패, 불사조 강림(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`, 필살기 바꾸기 `unlearn <id>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
 # 빙결술사(W1): 서리 고리로 냉기 층 점, 동결로 얼림, 서리 폭발로 깨기, 얼음벽, 절대영도(PC, 휴대폰 작은 화면). Playtest 장면 `scene cryo`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cryomancer

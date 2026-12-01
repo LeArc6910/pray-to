@@ -99,7 +99,7 @@ wfire1,불꽃 깃든 무기,7,-3,int3,FireDamage+3;Fire:Damage+5%,,,fire_mage
 int4,업화,8,-3,wfire1,Fire:Damage+20%,notable,,fire_mage
 int9,화염 숙련,10,-4,int4,Fire:SkillRank+1,notable,,fire_mage
 int30,불길,11,-4,int9,Fire:Damage+8%,,,fire_mage
-int_k1,업화의 군주,12,-5,int30,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_burning:25;crit_burn:20,fire_mage
+int_k1,업화의 군주,12,-5,int30,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_stacked:25/3;crit_stacks:2,fire_mage
 int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller|cryomancer
 int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller|cryomancer
 int17,깊은 샘,9,0,int16,ManaRegen+2;Magic:Damage+6%,notable,,fire_mage|storm_caller|cryomancer

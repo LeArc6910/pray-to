@@ -129,6 +129,8 @@ namespace Game.Core
         public const string Homing = "homing";
         // As the buff runs out it bursts around its caster (EndReach, its damage EndShare of the weapon's). 터지는 방패.
         public const string EndBurst = "end_burst";
+        // 화염 방패 lessens blows by HardenLess instead, with no fire about its owner. 불꽃 갑옷.
+        public const string Harden = "harden";
         // Three pillars in a line toward the aim. 기둥 셋.
         public const string Line = "line";
         // Monsters within PullReach are drawn to the middle (not bosses). 빨아들이는 기둥.
@@ -171,6 +173,7 @@ namespace Game.Core
         public const int EndShare = 300;
         public const float PullReach = 3f;
         public const float HeartShare = 0.02f;
+        public const float HardenLess = 0.2f;
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -183,6 +186,7 @@ namespace Game.Core
             [KeepHalf] = "층을 절반 남긴다",
             [Homing] = "가까운 적을 따라간다",
             [EndBurst] = "끝날 때 둘레 2.5칸 300%",
+            [Harden] = "받는 피해 20% 감소, 둘레 불 없음",
             [Line] = "일직선으로 셋",
             [Pull] = "둘레 3칸 적을 가운데로 끈다",
             [MoreStacks] = "옮긴 층 +1",

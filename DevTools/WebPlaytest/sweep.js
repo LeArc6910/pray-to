@@ -10928,6 +10928,41 @@ async function pyromancer(browser) {
     check(!!s, `${name}: 유성우를 쓴다`);
     await game.wait(2500);
     await game.shot(`pyro-meteors-${name}`, '유성우: 겨눈 곳 둘레에 유성이 떨어진다');
+
+    // The rest as the document has them (2026-12-01): 불기둥 rises late and hard, 연소 strikes the one aimed at, 화염
+    // 방패 burns about the player, the flame under a monster grows with its stacks, 불사조 강림 flies out and back.
+    // Slots: 지옥불, 불기둥, 연소, 화염 방패.
+    await game.send('classes fire_mage 10,8,9,7; heal; mana 1000; scene pyro; monsters hold');
+    await game.wait(800);
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.burnStacksClient >= 3, 3000);
+    check(!!s, `${name}: 화면이 몬스터의 화상 층을 안다 (${s ? s.burnStacksClient : '안 옴'})`);
+    await game.shot(`pyro-flames-${name}`, '지옥불 뒤: 슬라임 발밑 불꽃이 층만큼 크다');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.zones >= 1, 2000);
+    check(!!s, `${name}: 불기둥이 세워진다`);
+    await game.wait(500);
+    await game.shot(`pyro-pillar-${name}`, '불기둥: 0.6초 뒤 솟아 크게 친다');
+    await game.wait(2200);
+    await press(2, 'KeyR');
+    await press(3, 'KeyF');
+    s = await game.until(t => t.zones >= 1, 2000);
+    check(!!s, `${name}: 화염 방패가 둘레를 태운다`);
+    await game.shot(`pyro-shield-${name}`, '화염 방패: 몸 둘레 불꽃 고리');
+
+    await game.send('unlearn meteor_shower');
+    reply = await game.send('learn phoenix_descent');
+    check(/ok learn phoenix_descent 1/.test(reply || ''), `${name}: 불사조 강림을 배운다 (${reply})`);
+    await game.until(t => t.ultimate === 'phoenix_descent', 3000);
+    await game.send('mana 1000; hurt 40');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.firebirds === 1, 3000);
+    check(!!s, `${name}: 불새가 날아간다`);
+    await game.wait(400);
+    await game.shot(`pyro-phoenix-${name}`, '불사조 강림: 불새가 겨눈 쪽으로 날아갔다 돌아온다');
+    s = await game.until(t => t.firebirds === 0, 4000);
+    check(!!s, `${name}: 불새가 돌아온다`);
     await game.context.close();
   }
 }

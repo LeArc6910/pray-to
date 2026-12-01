@@ -31,6 +31,12 @@ namespace Game.Core
         public const string Ignite = "ignite";
         // Strikes the nearest enemy where the player aims and passes its burn stacks to every enemy within the radius.
         public const string Combust = "combust";
+        // A zone that rises after a moment and strikes hardest first (불기둥).
+        public const string Pillar = "pillar";
+        // A buff that lessens blows taken, sets stacks on whoever strikes and burns what stands close (화염 방패).
+        public const string FlameShield = "flame_shield";
+        // A zone that is a firebird out along the aim and back, its path burning after it (불사조 강림).
+        public const string Phoenix = "phoenix";
 
         // Freezes every monster with frost stacks around (its radius) at once, longer the more stacks (동결).
         public const string Freeze = "freeze";
@@ -46,9 +52,21 @@ namespace Game.Core
         // duration (빙하; bosses are only walled).
         public const string Glacier = "glacier";
 
-        static readonly string[] All = { Ignite, Combust, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier };
+        static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
+
+        public static string List => string.Join(", ", All);
+
+        // The kind of skill each rule is for.
+        public static SkillKind KindOf(string rule) => rule switch
+        {
+            Pillar => SkillKind.Zone,
+            Phoenix => SkillKind.Zone,
+            FlameShield => SkillKind.Buff,
+            ChillAura => SkillKind.Buff,
+            _ => SkillKind.Nova,
+        };
     }
 
     public sealed class SkillDefinition
@@ -724,8 +742,9 @@ namespace Game.Core
                     Need(skill.Duration > 0, "duration");
                     break;
             }
-            if (!SkillRuleNames.Known(skill.Rule)) throw new FormatException($"rule '{skill.Rule}'은 없는 규칙입니다({SkillRuleNames.Ignite}, {SkillRuleNames.Combust}).");
-            if (skill.Rule.Length > 0 && skill.Kind != SkillKind.Nova && skill.Kind != SkillKind.Buff) throw new FormatException("rule은 지금 nova와 buff 스킬에만 적습니다.");
+            if (!SkillRuleNames.Known(skill.Rule)) throw new FormatException($"rule '{skill.Rule}'은 없는 규칙입니다({SkillRuleNames.List}).");
+            if (skill.Rule.Length > 0 && skill.Kind != SkillRuleNames.KindOf(skill.Rule)) throw new FormatException($"rule '{skill.Rule}'은 {SkillRuleNames.KindOf(skill.Rule).ToString().ToLowerInvariant()} 스킬에만 적습니다.");
+            if (skill.Rule == SkillRuleNames.FlameShield && skill.Damage > 0 && skill.Radius <= 0) throw new FormatException("화염 방패의 damage는 radius와 함께 적습니다.");
             if (skill.Stacks > Afflictions.MaxStacks) throw new FormatException($"stacks는 1에서 {Afflictions.MaxStacks} 사이입니다.");
             if (skill.Area < 0) throw new FormatException("area는 0 이상입니다.");
             if (skill.IsBasic && skill.Level > 1) throw new FormatException("클래스의 첫 스킬(기본 스킬)은 level이 1이어야 합니다.");

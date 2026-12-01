@@ -14,11 +14,12 @@ burning_ground,불타는 땅,fire_mage,zone,magic|fire,600,15,27,2,,8,5,,,,겨�
 ignite,점화,fire_mage,nova,magic|fire,640,12,30,6,,,,,,,둘레 6칸에서 화상 층이 있는 적을 모두 터뜨린다. 층마다 피해의 5분의 1을 주고 층을 지운다,11,,,name=번지는 점화;rule=spread,name=남는 불;rule=keep_half;damage=-30,,,,ignite
 meteor,유성,fire_mage,projectile,magic|fire,460,10,45,2.6,8,11,,,,,느리지만 큰 불덩이를 날려 넓게 터뜨린다,15,,,name=유성 둘;count=2;damage=-35,name=충돌구;zone=4
 flame_burst,불꽃 세례,fire_mage,projectile,magic|fire,150,6,24,1,13,9,,3,,,불덩이 셋을 부채꼴로 날린다,19,,,name=부채 다섯;count=5;damage=-30,name=따라가는 불;rule=homing;damage=-15
-flame_shield,화염 방패,fire_mage,buff,fire,,27,30,,,,8,,Armor+30%,,8초 동안 몸을 불꽃으로 감싸 받는 피해를 줄인다. 효과가 끝난 뒤 대기가 돈다,23,,,name=불꽃 갑옷;Armor+30%,name=터지는 방패;rule=end_burst,,yes
-fire_pillar,불기둥,fire_mage,zone,magic|fire,990,14,38,1.2,,8,2,,,,겨눈 곳에 불기둥을 세워 2초 동안 태운다,28,,,name=기둥 셋;rule=line;damage=-40,name=빨아들이는 기둥;rule=pull
-combustion,연소,fire_mage,nova,magic|fire,630,12,30,4,,8,,,,,가장 가까운 적을 치고 그 적의 화상 층을 둘레 4칸 적 모두에게 옮긴다,32,,,name=큰 불;rule=more_stacks,name=태워 없애기;rule=consume,,,,combust
+flame_shield,화염 방패,fire_mage,buff,magic|fire,40,27,30,1.2,,,8,,,,8초 동안 몸을 불꽃으로 감싸 받는 피해를 10% 줄이고 때린 적에게 화상 2층을 준다. 둘레 1.2칸 적은 초마다 불탄다. 효과가 끝난 뒤 대기가 돈다,23,,,name=불꽃 갑옷;rule=harden,name=터지는 방패;rule=end_burst,,yes,,flame_shield
+fire_pillar,불기둥,fire_mage,zone,magic|fire,990,14,38,1.2,,8,2,,,,겨눈 곳에 0.6초 뒤 불기둥이 솟아 크게 치고 2초 동안 더 태운다,28,,,name=기둥 셋;rule=line;damage=-40,name=빨아들이는 기둥;rule=pull,,,,pillar
+combustion,연소,fire_mage,nova,magic|fire,630,12,30,4,,8,,,,,겨눈 적(겨눈 곳이 없으면 가장 가까운 적)을 치고 그 적의 화상 층을 둘레 4칸 적 모두에게 옮긴다,32,,,name=큰 불;rule=more_stacks,name=태워 없애기;rule=consume,,,,combust
 inferno,지옥불,fire_mage,nova,magic|fire,1160,15,68,3.5,,,,,,,넓은 둘레를 크게 태우고 화상 층을 셋 쌓는다,37,,,name=불바다;zone=5,name=응축된 지옥;radius=2;damage=60,,,,,3
 meteor_shower,유성우,fire_mage,zone,magic|fire,12000,90,50,1.8,,10,6,,,,(필살기) 6초 동안 겨눈 곳 둘레 5칸에 유성 열둘을 떨어뜨린다. 맞은 적은 화상 층이 가득 찬다,42,,yes,,,1.0,,,,5,5
+phoenix_descent,불사조 강림,fire_mage,zone,magic|fire,2600,90,50,1,,12,4,,,,(필살기) 불새가 12칸 앞까지 날아갔다 돌아오며 길 위의 적을 두 번 친다. 지나간 길은 4초 동안 화상 층을 쌓고 돌아오면 생명력 20%를 되찾는다,42,,yes,,,1.2,,,phoenix
 volley,연발 사격,archer,projectile,ranged,70,4,12,,16,9,,5,,,부채꼴로 화살 다섯 발을 한꺼번에 쏜다,1
 eagle_eye,매의 눈,archer,buff,ranged,,14,15,,,,6,,Ranged:Damage+25%;CritChance+8,,잠시 원거리 피해와 치명타 확률이 오른다,3
 gale_step,질풍 걸음,archer,dash,ranged,0,6,10,,,4.5,,,,,바라보는 쪽으로 재빨리 몸을 옮긴다,5

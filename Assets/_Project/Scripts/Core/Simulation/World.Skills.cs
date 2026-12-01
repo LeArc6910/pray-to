@@ -261,7 +261,7 @@ namespace Game.Core
                     }
                     if (skill.Rule == SkillRuleNames.Combust)
                     {
-                        Combust(player, skill, damage, critical, slot + 1);
+                        Combust(player, skill, damage, critical, slot + 1, aim);
                         break;
                     }
                     if (skill.Rule == SkillRuleNames.Freeze)
@@ -293,7 +293,11 @@ namespace Game.Core
                     break;
                 case SkillKind.Buff:
                     // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
-                    if (slot < player.Skills.Count) player.StartBuff(slot);
+                    if (slot < player.Skills.Count)
+                    {
+                        player.StartBuff(slot);
+                        if (skill.Rule == SkillRuleNames.FlameShield) LightShield(player, skill, slot);
+                    }
                     ShareBuff(player, skill);
                     break;
                 case SkillKind.Summon:

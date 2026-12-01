@@ -81,6 +81,8 @@
 | `first_strike:A` | 생명력이 가득한 적에게 A% 더 |
 | `crit_burn:A` | 치명타가 피해의 A%만큼 불태움 |
 | `vs_burning:A`, `vs_chilled:A` | 불타는·느려진 적에게 A% 더 |
+| `vs_stacked:A/B` | 화상 B층 이상인 적에게 A% 더(화염술사가 없으면 불타는 적 모두) |
+| `crit_stacks:A` | 치명타가 화상 A층을 쌓음(화염술사가 없으면 피해의 A×10% 화상) |
 | `ward_damage:A` | 보호막이 있는 동안 A% 더 |
 | `crit_chill:A` | 치명타가 적을 A초 느리게(가장 긴 것, 특성 `int_k5` 영구 동토, `Docs/PassiveTreeP1b.md`) |
 

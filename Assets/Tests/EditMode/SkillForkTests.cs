@@ -125,13 +125,17 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, dummy.Afflictions.BurnStacks, "열 방출: two stacks a hit");
 
             var plainWorld = Room();
-            var plain = PyromancerWith(plainWorld, Gear.Wearing("obsidian_sword", "obsidian_armor"), "flame_shield");
+            var plain = PyromancerWith(plainWorld, "flame_shield");
+            var plainStriker = plainWorld.SpawnEnemy(Dummy, plain.Position + new Vec2(1, 0));
             Use(plainWorld, plain, "flame_shield");
             var armoredWorld = Room();
-            var armored = PyromancerWith(armoredWorld, Gear.Wearing("obsidian_sword", "obsidian_armor"), "flame_shield");
+            var armored = PyromancerWith(armoredWorld, "flame_shield");
+            var armoredStriker = armoredWorld.SpawnEnemy(Dummy, armored.Position + new Vec2(1, 0));
             Assert.IsTrue(armoredWorld.ChooseFork(armored.Id, Classes.Skill("flame_shield"), 1));
             Use(armoredWorld, armored, "flame_shield");
-            Assert.Greater(armored.Stats.Armor, plain.Stats.Armor, "불꽃 갑옷 adds its armor while on");
+            Assert.Less(armoredWorld.Hurt(armored, armoredStriker, 100), plainWorld.Hurt(plain, plainStriker, 100), "불꽃 갑옷 lessens blows more");
+            Assert.AreEqual(1, plainWorld.ZoneCount, "the plain shield burns about");
+            Assert.AreEqual(0, armoredWorld.ZoneCount, "불꽃 갑옷 has no fire about");
         }
 
         [Test]

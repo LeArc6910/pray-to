@@ -38,6 +38,7 @@ namespace Game.Client
     //   give <material> <count>   potion <consumable> <count>   drink <consumable>   mana <amount>   heal   hurt <amount>
     //   equip <base> ...          clear (the monsters nearby fall)   xp <amount>   learn <skill> (a point, as the button would)   resetskills
     //   teach [rank]              every skill of the player's classes at the rank, no points needed
+    //   unlearn <skill id>        forgets the skill (an ultimate, to learn the class's other one)
     //   classes <id,id> [order]   other classes at once, no workbench needed; order: which of their skills in each slot
     //   hearts <person> <n>       that many hearts with the person (merchant, blacksmith, fisher)
     //   spawn <monster> <dx> <dy> [health]                         boss <id> hurt <fraction of its health> | use <attack> | strike
@@ -412,6 +413,13 @@ namespace Game.Client
                     var forked = root.ClassSheet.Skills.FirstOrDefault(k => k.Id == words[1]) ?? throw new ArgumentException($"no skill '{words[1]}'");
                     return world.ChooseFork(player.Id, forked, Int(words[2])) ? $"ok fork {forked.Id} {words[2]}" : $"ok fork refused {forked.Id}";
                 }
+                // Forgets one skill (an ultimate, so the class's other one can be learned in the same check).
+                case "unlearn":
+                    var forgotten = root.ClassSheet.Skills.FirstOrDefault(k => k.Id == words[1]) ?? throw new ArgumentException($"no skill '{words[1]}'");
+                    player.SkillRanks.Remove(forgotten);
+                    player.Forks.Remove(forgotten);
+                    player.InventoryVersion++;
+                    return $"ok unlearn {forgotten.Id}";
                 case "classes":
                     var chosen = ClassRules.Choose(root.ClassSheet, words[1].Split(','), ClassRules.DefaultMaxClasses);
                     if (chosen.Count == 0) throw new ArgumentException($"no classes '{words[1]}'");
@@ -3092,6 +3100,11 @@ namespace Game.Client
                 // Rank-5 forks (W1 갈림길): those picked on the host and as the client has them, "skill:1|2" comma between.
                 json.Field("forks", string.Join(",", player.Forks.OrderBy(f => f.Key.Index).Select(f => $"{f.Key.Id}:{f.Value}")));
                 json.Field("clientForks", string.Join(",", root.ClassSheet.Skills.Where(k => root.LocalClient?.ForkChoiceOf(k) > 0).Select(k => $"{k.Id}:{root.LocalClient.ForkChoiceOf(k)}")));
+                // As the screen has them (the flame under a monster grows with them), the firebirds out (불사조 강림), and
+                // the player's health share (it heals when the bird is home).
+                json.Field("burnStacksClient", root.LocalClient?.Others().Where(v => v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss).Select(v => v.BurnStacks).DefaultIfEmpty(0).Max() ?? 0);
+                json.Field("firebirds", world.FirebirdCount);
+                json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.
                 json.Field("lifeClasses", string.Join(",", player.LifeClasses.Select(c => c.Id)));
                 json.Field("lifeClassLevels", string.Join(",", player.LifeClasses.Select(c => player.LifeClassLevel(c))));
