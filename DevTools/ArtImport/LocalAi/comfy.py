@@ -136,9 +136,10 @@ if __name__ == "__main__":
         prompt = open(sys.argv[3] if len(sys.argv) > 3 and not sys.argv[3].isdigit() else os.path.join(HERE, "prompt.txt"), encoding="utf-8").read().strip()
         seeds = [int(s) for s in sys.argv[3:] if s.isdigit()]
         lora = float(os.environ.get("LORA", "0.8"))
+        wh = int(os.environ.get("WH", "1024"))
         for s in seeds:
             t = time.time()
-            print(run(t2i(prompt, s, lora), f"{sys.argv[2]}_{s}"), f"{time.time() - t:.1f}s", flush=True)
+            print(run(t2i(prompt, s, lora, wh, wh), f"{sys.argv[2]}_{s}"), f"{time.time() - t:.1f}s", flush=True)
     elif mode == "angle":
         name = upload(sys.argv[2])
         t = time.time()

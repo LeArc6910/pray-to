@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>보스 그림 정면 컨셉 고르기</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: -apple-system, "Malgun Gothic", sans-serif; background: #1b1b22; color: #eee; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color: #999; margin-top: 0; }
+  .boss { border: 1px solid #333; border-radius: 10px; padding: 16px; margin-bottom: 22px; background: #22222c; }
+  .boss h2 { margin: 0 0 2px 0; font-size: 18px; }
+  .boss .doc { color: #888; font-size: 13px; margin-bottom: 12px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; }
+  .card { border: 3px solid transparent; border-radius: 8px; padding: 6px; cursor: pointer; background: #111; text-align: center; }
+  .card img { display: block; width: 180px; height: 180px; object-fit: contain; image-rendering: pixelated; background: #ddd; border-radius: 4px; }
+  .card .label { font-size: 12px; color: #aaa; margin-top: 4px; }
+  .card.picked { border-color: #4caf50; background: #16281a; }
+  .card.picked .label { color: #8ee08e; }
+  .status { position: sticky; top: 0; background: #1b1b22; padding: 10px 0; margin-bottom: 10px; border-bottom: 1px solid #333; z-index: 5; }
+  .status .count { font-weight: bold; }
+  .status .done { color: #4caf50; }
+  .status .left { color: #e0a84c; }
+  button#reset { margin-left: 16px; background: #442; color: #eee; border: 1px solid #654; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>엔드게임 + 엔딩 뒤 보스 9종 — 정면 컨셉 고르기</h1>
+<p class="sub">보스마다 후보 중 마음에 드는 그림 하나를 누르면 저절로 저장됩니다(이 브라우저에만, localStorage). 아직 다음 단계(여러 각도·부위 지도)는 하지 않습니다.</p>
+<div class="status">
+  진행: <span class="count"><span id="doneCount">0</span>/<span id="totalCount">9</span></span>
+  <span id="doneList" class="done"></span>
+  <button id="reset">고른 것 모두 지우기</button>
+</div>
+<div id="bosses"></div>
+
+<script>
+const BOSSES = [
+  { id: "plague_marshal", name: "E1 역병 군단장 모르비스", doc: "갑옷 입은 쥐 떼 장수, 투구·망토·창. 8방향 48px RD 시안 예정", seeds: [101,102,103,104] },
+  { id: "royal_colossus", name: "E2 왕국 거신 아스트라", doc: "고정 몸 거신, 가슴 시계판(96px 넘는 큰 그림 — 작은 시안 추가로 확인함)", seeds: [101,102,103,104] },
+  { id: "gate_twins", name: "E3 검은 성 문지기 서리와 잿불", doc: "투구·망토·한손검 한 몸(서리·잿불은 칠만 다르게)", seeds: [101,102,103,104] },
+  { id: "hero_kyle", name: "E5 용사 카일", doc: "칼 든 전투 몸짓(찌르기·베기·납도·무릎)", seeds: [101,102,103,104] },
+  { id: "old_demon_king", name: "E6 옛 마왕", doc: "어른 마왕, 8방향 64px", seeds: [101,102,103,104] },
+  { id: "void_devourer", name: "E7 문 너머의 포식자 (머리)", doc: "화면보다 커서 부위 조각, 머리만 8방향 — 작은 시안으로 구도 확인함", seeds: [101,102,103,104] },
+  { id: "black_hydra", name: "검은 물의 어미 히드라 (엔딩 뒤)", doc: "머리 여럿의 물 괴물, 거대 — 아직 상세 기획 전, 컨셉 수준", seeds: [101,102,103,104] },
+  { id: "fallen_apostle", name: "검은 날개의 사도 (엔딩 뒤)", doc: "검은 날개 천사, 탄막+근접, 사람 크기", seeds: [101,102,103,104] },
+  { id: "red_dragon", name: "붉은 별의 용 (EB8, 이름 가칭)", doc: "엎드린 거대한 용, 부위 아홉 — 작은 시안으로 구도 확인함", seeds: [101,102,103,104] },
+];
+
+const KEY = "boss_concept_picks";
+function loadPicks() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function savePicks(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {} }
+
+let picks = loadPicks();
+
+function render() {
+  const root = document.getElementById("bosses");
+  root.innerHTML = "";
+  for (const b of BOSSES) {
+    const section = document.createElement("div");
+    section.className = "boss";
+    const title = document.createElement("h2");
+    title.textContent = b.name;
+    const doc = document.createElement("div");
+    doc.className = "doc";
+    doc.textContent = b.doc;
+    const cards = document.createElement("div");
+    cards.className = "cards";
+    for (const seed of b.seeds) {
+      const card = document.createElement("div");
+      card.className = "card" + (picks[b.id] === seed ? " picked" : "");
+      const img = document.createElement("img");
+      img.src = `../out/boss_concepts/${b.id}_${seed}.png`;
+      img.loading = "lazy";
+      const label = document.createElement("div");
+      label.className = "label";
+      label.textContent = "시드 " + seed + (picks[b.id] === seed ? " · 고름" : "");
+      card.appendChild(img);
+      card.appendChild(label);
+      card.addEventListener("click", () => {
+        picks[b.id] = seed;
+        savePicks(picks);
+        render();
+      });
+      cards.appendChild(card);
+    }
+    section.appendChild(title);
+    section.appendChild(doc);
+    section.appendChild(cards);
+    root.appendChild(section);
+  }
+  const doneCount = Object.keys(picks).filter(k => BOSSES.some(b => b.id === k)).length;
+  document.getElementById("doneCount").textContent = doneCount;
+  document.getElementById("totalCount").textContent = BOSSES.length;
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (confirm("고른 것을 모두 지울까요?")) {
+    picks = {};
+    savePicks(picks);
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

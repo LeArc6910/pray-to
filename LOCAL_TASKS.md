@@ -2609,3 +2609,14 @@ DevTools/Local/setup.sh --commit
 - 로컬 main이 origin/main과 갈라져(43 앞, 242 뒤) pull이 실패하고 감시가 옛 코드를 시험하고 있었다. 43커밋은 `backup-local-43` 브랜치(로컬, bff13014)에 두고 `origin/main`으로 reset했다. 그 안의 `.cs.meta` 4개는 이미 같은 GUID로 main에 있었다. `InitTestScene*` 임시 파일은 지웠다
 - 이어서 `setup.ps1 -Commit`으로 최신 코드를 시험했다(위 18:17 항목, `cf7ffd7e`). EditMode 1개, PlayMode 21개, 화면 장면 15개 실패
 - **감시는 꺼 두었다(사용자 요청). 로그인해도 켜지지 않는다.** 푸시해도 로컬 시험이 저절로 돌지 않으므로, 필요하면 사용자가 로컬 세션에 요청한다
+
+### 2026-12-02 엔드게임+엔딩 뒤 보스 9종 정면 컨셉 시안과 고르기 페이지
+
+- 사람 요청(2026-12-02): 엔드게임 보스 6종(`Docs/EndgameBosses.md`)·엔딩 뒤 보스 2종(`Docs/PostEndingBosses.md`)·레드 드래곤(`Docs/RedDragon.md`)의 로컬 AI 정면 컨셉 시안을 만들고, 보스마다 하나씩 고를 수 있는 웹 페이지를 만들라는 것. **이번은 정면 컨셉 고르기까지**(여러 각도·부위 지도는 다음 단계)
+- **한 일**: `F:\Comfy-Desktop\gpu-lock.json` 잡고(새로 받은 모델 없음, 기존 Z-Image-Turbo + 도트 LoRA), 헤드리스 ComfyUI 포트 8197. 프롬프트 9개를 새로 씀(`DevTools/ArtImport/LocalAi/boss_concepts/*_prompt.txt`, 문서의 외형 설명을 영어로 옮김). `comfy.py t2i`로 보스마다 시드 101~104, 1024×1024 4장씩(장당 약 4초, `LORA=1.0`). 고정 몸인 왕국 거신(E2)·화면보다 큰 포식자 머리(E7)·엎드린 전체가 될 레드 드래곤(EB8)은 "작은 시안 먼저"에 맞춰 512px 3장(`WH=512`, `_small` 접두)으로 구도만 먼저 보고 나서 1024 4장을 뽑았다. `comfy.py`에 `WH` 환경변수를 더함(기본 1024, 기존 호출은 그대로)
+- 9종: 역병 군단장 모르비스(`plague_marshal`), 왕국 거신 아스트라(`royal_colossus`), 서리와 잿불(`gate_twins`, 한 몸만 — 칠 색만 다르게 하는 것은 다음 단계), 용사 카일(`hero_kyle`), 옛 마왕(`old_demon_king`), 포식자 머리(`void_devourer`), 검은 물의 어미 히드라(`black_hydra`, 아직 상세 기획 전이라 "머리 여럿·거대" 컨셉 수준), 검은 날개의 사도(`fallen_apostle`), 붉은 별의 용(`red_dragon`, EB8, 이름 가칭) — 각 4장, 모두 `DevTools/ArtImport/LocalAi/out/boss_concepts/`
+- **고르기 페이지**: `DevTools/ArtImport/LocalAi/boss_pick_page/index.html`(정적, 서버 없이 `localStorage`에 저장). `.claude/launch.json`에 `boss-concept-pick`(포트 8766, `DevTools/ArtImport/LocalAi` 전체를 서빙) 등록. **브라우저에서 `http://127.0.0.1:8766/boss_pick_page/` 열면 됨**(이 컴퓨터에서 `DevTools/Local/setup.ps1`처럼 명령 한 줄은 아니고, VS Code 같은 도구의 "`boss-concept-pick` 미리보기 시작"으로 켠다. 또는 저장소 루트에서 `python -m http.server 8766 --bind 127.0.0.1 --directory DevTools/ArtImport/LocalAi` 실행 뒤 그 주소)
+- 확인: 앱 내장 브라우저로 페이지를 열어 9종 모두 그림이 뜨고 누르면 초록 테두리로 선택되며 "진행 N/9" 숫자가 느는 것을 봄. 스크린샷으로 전체(E1~EB8) 레이아웃 확인
+- GPU: 끝나고 ComfyUI 끄고(`/exit` 안 먹어 프로세스 종료) `gpu-lock.json` 지움
+- 남은 것(다음 단계): 사람이 보스마다 하나 고르면, 고른 시드로 **여러 각도**(`angle` 모드, Qwen-Image-Edit + Multiple-Angles LoRA)와 **부위 지도**(보스마다 `*_rows.py`)를 만드는 것. 서리와 잿불은 고른 뒤 잿불 색 변형도 한 번 더 뽑아야 함. 히드라는 아직 기획이 덜 됐으니(`Docs/PostEndingBosses.md`) 시나리오·보스 기획 세션이 머리 수 등을 정하면 그때 다시 그릴 수도 있음
+- GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
