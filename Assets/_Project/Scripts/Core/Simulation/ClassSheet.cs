@@ -57,8 +57,8 @@ namespace Game.Core
             int level = 1,
             int slot = 0,
             bool ultimate = false,
-            IReadOnlyList<Modifier> forkA = null,
-            IReadOnlyList<Modifier> forkB = null,
+            SkillFork forkA = null,
+            SkillFork forkB = null,
             float guard = 0,
             bool defensive = false,
             float minCooldown = 0,
@@ -74,8 +74,8 @@ namespace Game.Core
             Guard = guard;
             Slot = slot;
             IsUltimate = ultimate;
-            ForkA = forkA ?? Array.Empty<Modifier>();
-            ForkB = forkB ?? Array.Empty<Modifier>();
+            ForkA = forkA;
+            ForkB = forkB;
             Mana = mana;
             Level = Math.Max(1, level);
             Id = id;
@@ -133,10 +133,12 @@ namespace Game.Core
         // and goes up to SkillRules.UltimateRanks (Docs/ClassOverhaul.md, 필살기).
         public bool IsUltimate { get; }
         // The two ways rank 5 may branch (skills.csv fork_a, fork_b; Docs/ProgressionReview.md P2). Read and checked
-        // since W0; what picking one does comes with each class's skills (W1 on).
-        public IReadOnlyList<Modifier> ForkA { get; }
-        public IReadOnlyList<Modifier> ForkB { get; }
-        public bool HasFork => ForkA.Count > 0 && ForkB.Count > 0;
+        // since W0; one is picked once the skill is at rank 5 (World.ChooseFork) and kept until a skill reset (W1).
+        public SkillFork ForkA { get; }
+        public SkillFork ForkB { get; }
+        public bool HasFork => ForkA != null && ForkB != null;
+        // The fork a pick names (1 ㄱ, 2 ㄴ; anything else none).
+        public SkillFork ForkOf(int choice) => choice == 1 ? ForkA : choice == 2 ? ForkB : null;
         // The highest rank points can raise it to.
         public int MaxRank => IsUltimate ? SkillRules.UltimateRanks : SkillRules.MaxRank;
 
@@ -607,10 +609,10 @@ namespace Game.Core
                     if (!ultimate && (slot < 1 || slot >= ClassRules.MaxSkillsPerClass))
                         throw new FormatException($"slot은 1에서 {ClassRules.MaxSkillsPerClass - 1} 사이입니다(필살기만 {ClassRules.MaxSkillsPerClass}).");
                     if (!ultimate && owner.Skills.Any(s => s.Slot == slot)) throw new FormatException($"'{owner.Id}'의 slot {slot}이 이미 있습니다.");
-                    var forkA = FixedModifiers(row["fork_a"]);
-                    var forkB = FixedModifiers(row["fork_b"]);
-                    if ((forkA.Count > 0) != (forkB.Count > 0)) throw new FormatException("fork_a와 fork_b는 둘 다 적거나 둘 다 비웁니다.");
-                    if (ultimate && forkA.Count > 0) throw new FormatException("필살기에는 갈림길이 없습니다.");
+                    var forkA = SkillFork.Parse(row["fork_a"], FixedModifiers);
+                    var forkB = SkillFork.Parse(row["fork_b"], FixedModifiers);
+                    if ((forkA != null) != (forkB != null)) throw new FormatException("fork_a와 fork_b는 둘 다 적거나 둘 다 비웁니다.");
+                    if (ultimate && forkA != null) throw new FormatException("필살기에는 갈림길이 없습니다.");
 
                     var skill = new SkillDefinition(
                         id,

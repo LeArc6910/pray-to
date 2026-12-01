@@ -314,6 +314,16 @@ async function playPc(browser, profile) {
   await game.page.waitForTimeout(700);
   check((await state(game)).zones === 1, '불타는 땅이 깔린다');
   await shot(game, profile, 'pyro-zone', '화염술사: 불타는 땅(겨눈 곳에 0.5초마다 불꽃)');
+  // Rank-5 forks (W1 갈림길): every skill at rank 5, 지옥불's ㄱ 불바다 leaves burning ground where it struck. The screen's
+  // buttons are checked in sweep.js forks.
+  await send(game, 'teach 5; fork inferno 1; classes fire_mage 2,10,4,3; mana 1000; heal');
+  await game.page.waitForTimeout(400);
+  const zonesBefore = (await state(game)).zones;
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(600);
+  const forked = await state(game);
+  check(/inferno:1/.test(forked.forks || '') && forked.zones > zonesBefore, `갈림 불바다: 지옥불이 땅을 남긴다 (${forked.forks}, 땅 ${zonesBefore}→${forked.zones})`);
+  await shot(game, profile, 'pyro-fork', '화염술사 갈림 불바다: 지옥불 자리에 불타는 땅');
   await game.context.close();
 }
 

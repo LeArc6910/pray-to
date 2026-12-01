@@ -29,6 +29,8 @@ namespace Game.Core
             public SkillTag Tags;
             public int TicksLeft;
             public int BeatIn;
+            // Ground a fork left where its skill landed (World.LeaveZone): it stays put and has no rules of its own.
+            public bool Lingering;
         }
 
         readonly List<Zone> _zones = new List<Zone>();
@@ -55,7 +57,8 @@ namespace Game.Core
                 afflictions.Burn(dealt * BurnShare, Ticks(BurnSeconds), player.Id);
                 return;
             }
-            int stacks = SkillOfCause(player, cause)?.Stacks ?? 1;
+            var skill = SkillOfCause(player, cause);
+            int stacks = skill != null ? player.StacksOf(skill) : HeavyBrandOn(player) ? 2 : 1;
             afflictions.Stack(stacks, StackBiteOf(player), Ticks(StackSeconds), player.Id);
             ShowStacks(player, afflictions.BurnStacks);
         }
@@ -74,25 +77,40 @@ namespace Game.Core
         // stacks go out. Those with none are not struck.
         void Ignite(Player player, SkillDefinition skill, float damage, bool critical, int cause)
         {
-            float radius = SkillSupports.Radius(skill, player.SupportsOf(skill));
+            float radius = player.RadiusOf(skill);
             var tags = player.ContextFor(skill);
             foreach (var enemy in _enemies.ToList())
             {
                 int stacks = enemy.Afflictions.BurnStacks;
                 if (enemy.IsDead || stacks == 0 || Vec2.Distance(enemy.Position, player.Position) > radius + enemy.Definition.Radius) continue;
                 HitEnemy(player, enemy, damage * stacks / Afflictions.MaxStacks, critical, player.Position, tags, cause, knockback: false);
-                enemy.Afflictions.ClearStacks();
+                Spend(enemy.Afflictions, stacks);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: cause - 1, position: enemy.Position));
+                // 번지는 점화: those near what went off catch two stacks.
+                if (!player.Forked(skill, SkillForkRules.Spread)) continue;
+                foreach (var other in _enemies)
+                {
+                    if (other.IsDead || other == enemy || Vec2.Distance(other.Position, enemy.Position) > SkillForkRules.SpreadReach + other.Definition.Radius) continue;
+                    other.Afflictions.Stack(2, StackBiteOf(player), Ticks(StackSeconds), player.Id);
+                }
             }
             foreach (var boss in _bosses)
             {
                 int stacks = boss.Afflictions.BurnStacks;
                 if (boss.IsDead || stacks == 0 || Vec2.Distance(boss.Position, player.Position) > radius + boss.Definition.Radius) continue;
                 HitBoss(player, boss, damage * stacks / Afflictions.MaxStacks, critical, tags, cause);
-                boss.Afflictions.ClearStacks();
+                Spend(boss.Afflictions, stacks);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: cause - 1, position: boss.Position));
             }
             ShowStacks(player, 0);
+
+            // 남는 불: half the stacks (rounded down) stay.
+            void Spend(Afflictions afflictions, int had)
+            {
+                afflictions.ClearStacks();
+                if (player.Forked(skill, SkillForkRules.KeepHalf) && had / 2 > 0)
+                    afflictions.Stack(had / 2, StackBiteOf(player), Ticks(StackSeconds), player.Id);
+            }
         }
 
         // 연소: strikes the nearest monster within the range, then gives every other monster within the radius of it as
@@ -119,7 +137,17 @@ namespace Game.Core
 
             int stacks = (enemy?.Afflictions ?? boss.Afflictions).BurnStacks;
             if (stacks == 0) return;
-            float radius = SkillSupports.Radius(skill, player.SupportsOf(skill));
+            // 태워 없애기: nothing passed on, each stack strikes once more as hard.
+            if (player.Forked(skill, SkillForkRules.Consume))
+            {
+                float more = damage * stacks;
+                if (enemy != null && !enemy.IsDead) HitEnemy(player, enemy, more, critical, player.Position, tags, cause, knockback: false);
+                else if (boss != null && !boss.IsDead) HitBoss(player, boss, more, critical, tags, cause);
+                return;
+            }
+            // 큰 불: one more each.
+            if (player.Forked(skill, SkillForkRules.MoreStacks)) stacks = Math.Min(Afflictions.MaxStacks, stacks + 1);
+            float radius = player.RadiusOf(skill);
             float bite = StackBiteOf(player);
             foreach (var other in _enemies)
             {
@@ -147,18 +175,27 @@ namespace Game.Core
             if (offset.Length > skill.Range) offset = offset.Normalized * skill.Range;
             int beats = Math.Max(1, (int)Math.Round(skill.Duration / ZoneBeat));
             float damage = RollSkill(player, skill, out bool critical);
-            _zones.Add(new Zone
+            var centre = player.Position + offset;
+            // 기둥 셋: three in a line toward the aim, from the first.
+            int count = player.Forked(skill, SkillForkRules.Line) ? 3 : 1;
+            var along = offset.LengthSquared > 1e-6f ? offset.Normalized : player.Facing;
+            float gap = player.RadiusOf(skill) * 2;
+            for (int i = 0; i < count; i++)
             {
-                OwnerId = player.Id,
-                Cause = slot + 1,
-                Skill = skill,
-                Centre = player.Position + offset,
-                Damage = damage / beats,
-                Critical = critical,
-                Tags = player.ContextFor(skill),
-                TicksLeft = player.DurationFor(skill),
-                BeatIn = 0,
-            });
+                _zones.Add(new Zone
+                {
+                    OwnerId = player.Id,
+                    Cause = slot + 1,
+                    Skill = skill,
+                    Centre = centre + along * gap * (i - (count - 1) / 2f),
+                    Damage = damage / beats,
+                    Critical = critical,
+                    Tags = player.ContextFor(skill),
+                    TicksLeft = player.DurationFor(skill),
+                    BeatIn = 0,
+                });
+            }
+            if (player.Forked(skill, SkillForkRules.Pull)) Pull(centre, SkillForkRules.PullReach);
         }
 
         // Once a tick: every zone strikes on its beat, and goes when its time is out (or its owner did).
@@ -176,6 +213,9 @@ namespace Game.Core
                 zone.TicksLeft--;
                 if (zone.BeatIn-- > 0) continue;
                 zone.BeatIn = Ticks(ZoneBeat) - 1;
+                var fork = zone.Lingering ? null : owner.ForkOf(zone.Skill);
+                // 걸으며 태우기: the ground keeps under its caster's feet.
+                if (fork?.Rule == SkillForkRules.Follow) zone.Centre = owner.Position;
                 var at = zone.Centre;
                 if (zone.Skill.Area > 0)
                 {
@@ -183,8 +223,13 @@ namespace Game.Core
                     float reach = MathF.Sqrt(_random.NextFloat()) * zone.Skill.Area;
                     at = zone.Centre + new Vec2(MathF.Cos(angle), MathF.Sin(angle)) * reach;
                 }
-                float radius = SkillSupports.Radius(zone.Skill, owner.SupportsOf(zone.Skill));
+                float radius = owner.RadiusOf(zone.Skill);
                 HitArea(owner, at, radius, zone.Damage, zone.Critical, zone.Cause, zone.Tags);
+                // 용암 웅덩이: what stands in it is slowed.
+                if (fork?.Rule == SkillForkRules.Slow)
+                    foreach (var enemy in _enemies)
+                        if (!enemy.IsDead && Vec2.Distance(enemy.Position, at) <= radius + enemy.Definition.Radius)
+                            enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(ZoneBeat) + 1);
                 _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: zone.Cause - 1, position: at));
             }
         }

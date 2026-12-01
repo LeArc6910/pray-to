@@ -302,7 +302,7 @@ namespace Game.Core
                 if (player == null || pair.Value.SentInventory == player.InventoryVersion) continue;
                 pair.Value.SentInventory = player.InventoryVersion;
                 var passives = player.Passives.Select(p => IndexOf(_classes?.Passives, p)).Where(i => i >= 0).ToList();
-                var skills = player.SkillRanks.Select(p => (p.Key.Index, p.Value)).OrderBy(p => p.Index).ToList();
+                var skills = player.SkillRanks.Select(p => (p.Key.Index, SkillForkPacking.Pack(p.Value, player.ForkChoiceOf(p.Key)))).OrderBy(p => p.Index).ToList();
                 var stories = player.StorySteps.Select(p => (World.Npcs?.IndexOf(World.Npcs.Find(p.Key)) ?? -1, p.Value)).Where(p => p.Item1 >= 0).ToList();
                 var supports = player.Supports.SelectMany(p => p.Value.Select(gem => (p.Key.Index, IndexOf(_loot.Materials, gem)))).Where(p => p.Item2 >= 0).ToList();
                 Send(pair.Key, new InventoryMessage(player.Equipment, player.Inventory, passives, skills, stories, supports).Encode(_loot), reliable: true);
@@ -730,6 +730,9 @@ namespace Game.Core
                     break;
                 case InventoryCommand.ResetSkills:
                     World.ResetSkills(player.Id);
+                    break;
+                case InventoryCommand.Fork:
+                    if (_classes != null && command.Index < _classes.Skills.Count) World.ChooseFork(player.Id, _classes.Skills[command.Index], command.Item);
                     break;
                 case InventoryCommand.LearnSkill:
                     if (_classes != null && command.Index < _classes.Skills.Count) World.LearnSkill(player.Id, _classes.Skills[command.Index]);

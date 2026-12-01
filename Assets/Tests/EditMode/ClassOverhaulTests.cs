@@ -41,7 +41,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(11, ClassRules.AllSkillsFor(new[] { knight }).Count, "the ultimates have a slot of their own");
             var forked = knight.Skills.Single(s => s.Id == "k5");
             Assert.IsTrue(forked.HasFork);
-            Assert.AreEqual(StatType.Damage, forked.ForkA.Single().Stat);
+            Assert.AreEqual(StatType.Damage, forked.ForkA.Modifiers.Single().Stat);
             Assert.IsFalse(knight.Skills[0].HasFork);
             // A save's old class turns into the new one; a known id stays itself.
             Assert.AreSame(knight, ClassRules.Migrate(data, "warrior"));

@@ -1478,6 +1478,7 @@ namespace Game.Core
             {
                 var projectile = flying[i];
                 if (!_projectiles.Contains(projectile)) continue;
+                Steer(projectile);
                 projectile.Position += projectile.Velocity * TickSeconds;
                 // A monster's shot may come off the wall or turn back there (World.MonsterAttacks.cs).
                 bool wall = Collision.Overlaps(Map, projectile.Position, projectile.Radius * 0.5f);

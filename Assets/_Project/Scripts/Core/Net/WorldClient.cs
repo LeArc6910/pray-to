@@ -809,7 +809,7 @@ namespace Game.Core
 
         byte[] CharacterBytes() => CharacterSave.Write(Equipment, Bag, Experience, ClaimedGoals, Passives.Select(p => p.Id),
             Friendships.Select(pair => (pair.Key, pair.Value.Points, pair.Value.TalkedDay, pair.Value.GiftedDay, pair.Value.RequestDay, pair.Value.HeartGifts)),
-            LifeExperience, SkillRanks.Select(pair => (pair.Key.Id, pair.Value)), StorySteps.Select(pair => (pair.Key, pair.Value)),
+            LifeExperience, SkillRanks.Select(pair => (pair.Key.Id, SkillForkPacking.Pack(pair.Value, ForkChoiceOf(pair.Key)))), StorySteps.Select(pair => (pair.Key, pair.Value)),
             Supports.SelectMany(pair => pair.Value.Select(gem => (pair.Key.Id, gem.Id))),
             Records.Select(pair => (pair.Key.Kind.ToString(), pair.Key.Id, pair.Value)), Achievements, Pet?.Id,
             PetExperience.Select(pair => (pair.Key, pair.Value)), LifePerks, PetNames.Select(pair => (pair.Key, pair.Value)),
@@ -1635,8 +1635,11 @@ namespace Game.Core
         {
             if (Status != ClientStatus.Playing || IsDead || slot < 0 || slot >= Skills.Count || CooldownLeft(slot) > 0 || !HasManaFor(slot)) return null;
             var skill = Skills[slot];
-            int cooldown = SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)));
-            int duration = (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)));
+            var fork = ForkOf(skill);
+            int cooldown = Math.Max(1, SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)))
+                + (int)Math.Round((fork?.Cooldown ?? 0) * World.TicksPerSecond));
+            int duration = Math.Max(0, (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)))
+                + (int)Math.Round((fork?.Duration ?? 0) * World.TicksPerSecond));
             _cooldowns[slot] = SkillRules.WaitTicks(skill, cooldown, duration) + (int)Math.Ceiling(HostTick - _skillsTick);
             Mana -= ManaCost(Skills[slot]);
             return new SkillCommandMessage(slot, aim).Encode();
@@ -1740,6 +1743,19 @@ namespace Game.Core
         readonly Dictionary<SkillDefinition, int> _skillRanks = new Dictionary<SkillDefinition, int>();
 
         public int RankOf(SkillDefinition skill) => skill != null && _skillRanks.TryGetValue(skill, out int rank) ? rank : 0;
+
+        // The fork picked for each skill at rank 5 (1 ㄱ, 2 ㄴ; World.ChooseFork), as the host last said.
+        readonly Dictionary<SkillDefinition, int> _skillForks = new Dictionary<SkillDefinition, int>();
+
+        public int ForkChoiceOf(SkillDefinition skill) => skill != null && _skillForks.TryGetValue(skill, out int fork) ? fork : 0;
+
+        public SkillFork ForkOf(SkillDefinition skill) => skill?.ForkOf(ForkChoiceOf(skill));
+
+        // Whether a fork may be picked for the skill now: it has two, is at its top rank and none is picked.
+        public bool CanFork(SkillDefinition skill) => skill != null && skill.HasFork && RankOf(skill) >= SkillRules.MaxRank && ForkChoiceOf(skill) == 0;
+
+        public byte[] ChooseForkCommand(SkillDefinition skill, int choice) =>
+            new InventoryCommandMessage(InventoryCommand.Fork, choice, index: ItemCodec.Index(_classes.Skills, skill)).Encode();
 
         public int SkillPoints => SkillRules.PointsLeft(Level, _skillRanks);
 
@@ -2142,9 +2158,12 @@ namespace Game.Core
             var passives = _classes?.Passives;
             Passives = message.Passives.Where(i => passives != null && i < passives.Count).Select(i => passives[i]).ToList();
             _skillRanks.Clear();
-            foreach (var (skill, rank) in message.Skills)
+            _skillForks.Clear();
+            foreach (var (skill, packed) in message.Skills)
             {
-                if (_classes != null && skill < _classes.Skills.Count) _skillRanks[_classes.Skills[skill]] = rank;
+                if (_classes == null || skill >= _classes.Skills.Count) continue;
+                _skillRanks[_classes.Skills[skill]] = SkillForkPacking.RankOf(packed);
+                if (SkillForkPacking.ForkOf(packed) > 0) _skillForks[_classes.Skills[skill]] = SkillForkPacking.ForkOf(packed);
             }
             _supports.Clear();
             foreach (var (skill, gem) in message.Supports)

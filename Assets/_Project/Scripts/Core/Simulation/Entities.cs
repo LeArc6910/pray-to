@@ -103,6 +103,44 @@ namespace Game.Core
         // known skill. They stay with the character when its classes change.
         public Dictionary<SkillDefinition, int> SkillRanks { get; } = new Dictionary<SkillDefinition, int>();
 
+        // The fork picked for a skill at rank 5 (1 ㄱ, 2 ㄴ; Docs/ClassW1/README.md 갈림길): kept until a skill reset.
+        public Dictionary<SkillDefinition, int> Forks { get; } = new Dictionary<SkillDefinition, int>();
+
+        public int ForkChoiceOf(SkillDefinition skill) => skill != null && Forks.TryGetValue(skill, out int fork) ? fork : 0;
+
+        // What the picked fork makes of the skill, or null.
+        public SkillFork ForkOf(SkillDefinition skill) => skill?.ForkOf(ForkChoiceOf(skill));
+
+        // Whether the skill went the way with this rule (SkillForkRules).
+        public bool Forked(SkillDefinition skill, string rule) => ForkOf(skill)?.Rule == rule;
+
+        // The skill's reach, projectiles, monsters gone through and stacks after its supports and fork.
+        public float RadiusOf(SkillDefinition skill)
+        {
+            float radius = SkillSupports.Radius(skill, SupportsOf(skill));
+            var fork = ForkOf(skill);
+            if (fork == null || fork.Radius <= 0) return radius;
+            return skill.Radius > 0 ? radius * fork.Radius / skill.Radius : fork.Radius;
+        }
+
+        public int CountOf(SkillDefinition skill)
+        {
+            int count = SkillSupports.Count(skill, SupportsOf(skill));
+            var fork = ForkOf(skill);
+            return fork == null || fork.Count <= 0 ? count : count + fork.Count - skill.Count;
+        }
+
+        public int PiercesOf(SkillDefinition skill) => SkillSupports.Pierces(SupportsOf(skill)) + (ForkOf(skill)?.Pierce ?? 0);
+
+        public int StacksOf(SkillDefinition skill)
+        {
+            var fork = ForkOf(skill);
+            return fork != null && fork.Stacks > 0 ? fork.Stacks : skill.Stacks;
+        }
+
+        // The fork's share of each hit (1 with none).
+        public float ForkDamage(SkillDefinition skill) => ForkOf(skill)?.DamageFactor ?? 1;
+
         // How far through each person's story the player is: the last step done, by person id (World.CompleteStory).
         public Dictionary<string, int> StorySteps { get; } = new Dictionary<string, int>();
 
@@ -126,7 +164,8 @@ namespace Game.Core
         public int PowerOf(SkillDefinition skill) => SkillRules.Power(RankOf(skill), Stats, skill);
 
         internal int CooldownFor(SkillDefinition skill) =>
-            SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)));
+            Math.Max(1, SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)))
+                + (int)Math.Round((ForkOf(skill)?.Cooldown ?? 0) * World.TicksPerSecond));
 
         // From use to ready: a defensive skill's cooldown starts once its effect is over (SkillRules.WaitTicks).
         internal int WaitFor(SkillDefinition skill) => SkillRules.WaitTicks(skill, CooldownFor(skill), DurationFor(skill));
@@ -143,12 +182,17 @@ namespace Game.Core
                 : NoSupports;
 
         // The tags a skill hits with: its own, what buffs grant and the elements its supports add.
-        public SkillTag ContextFor(SkillDefinition skill) => Stats.ContextFor(skill) | SkillSupports.Tags(SupportsOf(skill));
+        public SkillTag ContextFor(SkillDefinition skill) => Stats.ContextFor(skill) | SkillSupports.Tags(SupportsOf(skill)) | (SharedTicks > 0 ? SharedTags : SkillTag.None);
+
+        // Tags an ally's buff shares for a while (나누는 불, SkillForkRules.Share).
+        internal SkillTag SharedTags { get; set; }
+        internal int SharedTicks { get; set; }
 
         public int ManaCost(SkillDefinition skill) => SkillSupports.ManaCost(skill, SupportsOf(skill));
 
         internal int DurationFor(SkillDefinition skill) =>
-            (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)));
+            Math.Max(0, (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)))
+                + (int)Math.Round((ForkOf(skill)?.Duration ?? 0) * World.TicksPerSecond));
 
         public bool Knows(SkillDefinition skill) => RankOf(skill) > 0;
 
@@ -373,6 +417,7 @@ namespace Game.Core
             }
             if (UltimateCooldown > 0) UltimateCooldown--;
             if (GuardTicks > 0) GuardTicks--;
+            if (SharedTicks > 0 && --SharedTicks == 0) SharedTags = SkillTag.None;
             for (int slot = 0; slot < Skills.Count; slot++)
             {
                 if (_cooldowns[slot] > 0) _cooldowns[slot]--;
@@ -398,7 +443,11 @@ namespace Game.Core
             {
                 if (HasBuff(slot)) buffs.Add(Skills[slot]);
             }
-            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), Blessing?.Buff);
+            // A buff's fork adds its modifiers while it is on (skills.csv fork_a, fork_b).
+            IEnumerable<Modifier> blessing = Blessing?.Buff;
+            var forked = buffs.Select(ForkOf).Where(f => f != null && f.Modifiers.Count > 0).SelectMany(f => f.Modifiers).ToList();
+            if (forked.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(forked).ToList();
+            Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), blessing);
             if (!IsDead) Health = healthShare * Stats.MaxHealth;
             Mana = manaShare * Stats.MaxMana;
         }

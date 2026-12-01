@@ -7,17 +7,17 @@ ground_slam,대지 강타,warrior,nova,melee,300,8,30,2.8,,,,,,,땅을 내리쳐
 iron_skin,강철 피부,warrior,buff,,,20,15,,,,8,,Armor+50%;HealthRegen+4,,잠시 방어도와 생명력 재생이 오른다,12
 blade_storm,칼날 폭풍,warrior,nova,melee,480,10,40,3.2,,,,,,,칼날을 휘몰아 넓은 둘레를 크게 벤다,18
 earth_splitter,대지 가르기,warrior,nova,melee,900,90,40,4.5,,,,,,,(시험용 필살기 W0b) 땅을 갈라 아주 넓은 둘레를 크게 친다. 쓰는 동안 잠깐 다치지 않는다,20,,yes,,,1.2
-fireball,화염구,fire_mage,projectile,magic|fire,130,2,8,1.2,12,10,,,,,겨눈 쪽으로 불덩이를 날려 닿은 곳을 터뜨린다,1
-flame_brand,불꽃 부여,fire_mage,buff,fire,,24,22,,,,8,,,fire,잠시 기본 공격과 모든 스킬에 화염 태그가 붙는다,3
-fire_ring,화염 고리,fire_mage,nova,magic|fire,350,9,27,2.4,,,,,,,둘레를 불길로 태운다,5
-burning_ground,불타는 땅,fire_mage,zone,magic|fire,600,15,27,2,,8,5,,,,겨눈 곳의 땅을 5초 동안 태운다. 0.5초마다 안의 적을 친다,8
-ignite,점화,fire_mage,nova,magic|fire,640,12,30,6,,,,,,,둘레 6칸에서 화상 층이 있는 적을 모두 터뜨린다. 층마다 피해의 5분의 1을 주고 층을 지운다,11,,,,,,,,ignite
-meteor,유성,fire_mage,projectile,magic|fire,460,10,45,2.6,8,11,,,,,느리지만 큰 불덩이를 날려 넓게 터뜨린다,15
-flame_burst,불꽃 세례,fire_mage,projectile,magic|fire,150,6,24,1,13,9,,3,,,불덩이 셋을 부채꼴로 날린다,19
-flame_shield,화염 방패,fire_mage,buff,fire,,27,30,,,,8,,Armor+30%,,8초 동안 몸을 불꽃으로 감싸 받는 피해를 줄인다. 효과가 끝난 뒤 대기가 돈다,23,,,,,,yes
-fire_pillar,불기둥,fire_mage,zone,magic|fire,990,14,38,1.2,,8,2,,,,겨눈 곳에 불기둥을 세워 2초 동안 태운다,28
-combustion,연소,fire_mage,nova,magic|fire,630,12,30,4,,8,,,,,가장 가까운 적을 치고 그 적의 화상 층을 둘레 4칸 적 모두에게 옮긴다,32,,,,,,,,combust
-inferno,지옥불,fire_mage,nova,magic|fire,1160,15,68,3.5,,,,,,,넓은 둘레를 크게 태우고 화상 층을 셋 쌓는다,37,,,,,,,,,3
+fireball,화염구,fire_mage,projectile,magic|fire,130,2,8,1.2,12,10,,,,,겨눈 쪽으로 불덩이를 날려 닿은 곳을 터뜨린다,1,,,name=불씨 셋;rule=shards,name=큰 불덩이;damage=120;cooldown=2.5;radius=2
+flame_brand,불꽃 부여,fire_mage,buff,fire,,24,22,,,,8,,,fire,잠시 기본 공격과 모든 스킬에 화염 태그가 붙는다,3,,,name=불타는 무기;rule=heavy_brand,name=나누는 불;rule=share
+fire_ring,화염 고리,fire_mage,nova,magic|fire,350,9,27,2.4,,,,,,,둘레를 불길로 태운다,5,,,name=불꽃 파도;radius=4;damage=-10,name=열 방출;stacks=2
+burning_ground,불타는 땅,fire_mage,zone,magic|fire,600,15,27,2,,8,5,,,,겨눈 곳의 땅을 5초 동안 태운다. 0.5초마다 안의 적을 친다,8,,,name=용암 웅덩이;rule=slow;duration=3,name=걸으며 태우기;rule=follow;duration=1
+ignite,점화,fire_mage,nova,magic|fire,640,12,30,6,,,,,,,둘레 6칸에서 화상 층이 있는 적을 모두 터뜨린다. 층마다 피해의 5분의 1을 주고 층을 지운다,11,,,name=번지는 점화;rule=spread,name=남는 불;rule=keep_half;damage=-30,,,,ignite
+meteor,유성,fire_mage,projectile,magic|fire,460,10,45,2.6,8,11,,,,,느리지만 큰 불덩이를 날려 넓게 터뜨린다,15,,,name=유성 둘;count=2;damage=-35,name=충돌구;zone=4
+flame_burst,불꽃 세례,fire_mage,projectile,magic|fire,150,6,24,1,13,9,,3,,,불덩이 셋을 부채꼴로 날린다,19,,,name=부채 다섯;count=5;damage=-30,name=따라가는 불;rule=homing;damage=-15
+flame_shield,화염 방패,fire_mage,buff,fire,,27,30,,,,8,,Armor+30%,,8초 동안 몸을 불꽃으로 감싸 받는 피해를 줄인다. 효과가 끝난 뒤 대기가 돈다,23,,,name=불꽃 갑옷;Armor+30%,name=터지는 방패;rule=end_burst,,yes
+fire_pillar,불기둥,fire_mage,zone,magic|fire,990,14,38,1.2,,8,2,,,,겨눈 곳에 불기둥을 세워 2초 동안 태운다,28,,,name=기둥 셋;rule=line;damage=-40,name=빨아들이는 기둥;rule=pull
+combustion,연소,fire_mage,nova,magic|fire,630,12,30,4,,8,,,,,가장 가까운 적을 치고 그 적의 화상 층을 둘레 4칸 적 모두에게 옮긴다,32,,,name=큰 불;rule=more_stacks,name=태워 없애기;rule=consume,,,,combust
+inferno,지옥불,fire_mage,nova,magic|fire,1160,15,68,3.5,,,,,,,넓은 둘레를 크게 태우고 화상 층을 셋 쌓는다,37,,,name=불바다;zone=5,name=응축된 지옥;radius=2;damage=60,,,,,3
 meteor_shower,유성우,fire_mage,zone,magic|fire,12000,90,50,1.8,,10,6,,,,(필살기) 6초 동안 겨눈 곳 둘레 5칸에 유성 열둘을 떨어뜨린다. 맞은 적은 화상 층이 가득 찬다,42,,yes,,,1.0,,,,5,5
 volley,연발 사격,archer,projectile,ranged,70,4,12,,16,9,,5,,,부채꼴로 화살 다섯 발을 한꺼번에 쏜다,1
 eagle_eye,매의 눈,archer,buff,ranged,,14,15,,,,6,,Ranged:Damage+25%;CritChance+8,,잠시 원거리 피해와 치명타 확률이 오른다,3

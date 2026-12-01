@@ -104,10 +104,26 @@ namespace Game.Core
             foreach (var gem in player.Supports.Values.SelectMany(g => g)) player.Inventory.AddMaterial(gem, 1);
             player.Supports.Clear();
             player.SkillRanks.Clear();
+            player.Forks.Clear();
             player.LearnBasics(player.Classes);
             player.ChangeKit(player.Classes, null);
             player.InventoryVersion++;
             _events.Add(new SimEvent(SimEventType.SkillLearned, player.Id, target: 0, amount: 0));
+            return true;
+        }
+
+        // Picks one of the skill's two forks (1 ㄱ, 2 ㄴ) once it is at rank 5 (Docs/ClassW1/README.md 갈림길). The pick
+        // stays until a skill reset (README 답 4 가). False when the skill has no fork, is not at its top rank or already
+        // went one way.
+        public bool ChooseFork(int playerId, SkillDefinition skill, int choice)
+        {
+            var player = FindPlayer(playerId);
+            if (player == null || skill == null || !skill.HasFork || (choice != 1 && choice != 2)) return false;
+            if (player.RankOf(skill) < SkillRules.MaxRank || player.ForkChoiceOf(skill) != 0) return false;
+            player.Forks[skill] = choice;
+            player.RefreshStats();
+            player.InventoryVersion++;
+            _events.Add(new SimEvent(SimEventType.SkillLearned, player.Id, target: skill.Index + 1, amount: player.RankOf(skill)));
             return true;
         }
 
@@ -159,13 +175,20 @@ namespace Game.Core
 
         // Puts back the ranks a character save held; unknown ids are dropped. A save from before skill points knows
         // only its classes' first skills and has every point of its level to spend.
+        // Each rank may carry the fork picked (SkillForkPacking); one picked below the top rank is dropped.
         public static void RestoreSkills(Player player, ClassData classes, IEnumerable<(string Id, int Rank)> ranks)
         {
             player.SkillRanks.Clear();
-            foreach (var (id, rank) in ranks)
+            player.Forks.Clear();
+            foreach (var (id, packed) in ranks)
             {
                 var skill = classes?.Skills.FirstOrDefault(s => s.Id == id);
-                if (skill != null && rank > 0 && !SkillRules.OtherUltimateKnown(skill, player.Knows)) player.SkillRanks[skill] = Math.Min(rank, skill.MaxRank);
+                int rank = SkillForkPacking.RankOf(packed), fork = SkillForkPacking.ForkOf(packed);
+                if (skill != null && rank > 0 && !SkillRules.OtherUltimateKnown(skill, player.Knows))
+                {
+                    player.SkillRanks[skill] = Math.Min(rank, skill.MaxRank);
+                    if (skill.HasFork && fork > 0 && player.SkillRanks[skill] >= SkillRules.MaxRank) player.Forks[skill] = fork;
+                }
             }
             player.LearnBasics(player.Classes);
             player.ChangeKit(player.Classes, player.SkillOrder);
@@ -241,7 +264,8 @@ namespace Game.Core
                         Combust(player, skill, damage, critical, slot + 1);
                         break;
                     }
-                    HitArea(player, player.Position, SkillSupports.Radius(skill, player.SupportsOf(skill)), damage, critical, slot + 1, player.ContextFor(skill));
+                    HitArea(player, player.Position, player.RadiusOf(skill), damage, critical, slot + 1, player.ContextFor(skill));
+                    LeaveZone(player, skill, slot + 1, player.Position, damage, critical, player.ContextFor(skill));
                     break;
                 case SkillKind.Projectile:
                     Fire(player, skill, slot);
@@ -249,6 +273,7 @@ namespace Game.Core
                 case SkillKind.Buff:
                     // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
                     if (slot < player.Skills.Count) player.StartBuff(slot);
+                    ShareBuff(player, skill);
                     break;
                 case SkillKind.Summon:
                     Summon(player, skill, slot);
@@ -279,7 +304,7 @@ namespace Game.Core
             bool critical = false;
             float damage = skill.Damage > 0 ? RollSkill(player, skill, out critical) : 0;
             var tags = player.ContextFor(skill);
-            float reach = SkillSupports.Radius(skill, player.SupportsOf(skill));
+            float reach = player.RadiusOf(skill);
             var doors = DoorsFor(player);
             for (float gone = 0; gone < skill.Range; gone += DashStep)
             {
@@ -311,14 +336,14 @@ namespace Game.Core
             var context = player.ContextFor(skill);
             critical = _random.Chance(stats.CritChanceFor(context) / 100f);
             return stats.DamageFor(context) * skill.Damage / 100f * SkillRules.DamageScale(player.PowerOf(skill)) * SkillSupports.DamageFactor(skill, player.SupportsOf(skill))
-                * (critical ? stats.CritDamageFor(context) / 100f : 1f);
+                * player.ForkDamage(skill) * (critical ? stats.CritDamageFor(context) / 100f : 1f);
         }
 
         // One projectile where the player faces, or a volley fanned out around that.
         void Fire(Player player, SkillDefinition skill, int slot)
         {
             float damage = RollSkill(player, skill, out bool critical);
-            int count = SkillSupports.Count(skill, player.SupportsOf(skill));
+            int count = player.CountOf(skill);
             for (int i = 0; i < count; i++)
             {
                 float degrees = (i - (count - 1) / 2f) * VolleySpread;
@@ -335,7 +360,7 @@ namespace Game.Core
                     friendly: true,
                     tags: player.ContextFor(skill),
                     skill: skill,
-                    critical: critical) { PiercesLeft = SkillSupports.Pierces(player.SupportsOf(skill)) });
+                    critical: critical) { PiercesLeft = player.PiercesOf(skill) });
             }
         }
 
@@ -350,7 +375,7 @@ namespace Game.Core
         void Summon(Player player, SkillDefinition skill, int slot)
         {
             DismissMinions(m => m.OwnerId == player.Id && m.Slot == slot);
-            int count = SkillSupports.Count(skill, player.SupportsOf(skill));
+            int count = player.CountOf(skill);
             for (int i = 0; i < count; i++)
             {
                 var position = player.Position + WaitOffset(i, count);
@@ -415,7 +440,7 @@ namespace Game.Core
                 }
 
                 minion.TargetId = 0;
-                var home = owner.Position + WaitOffset(minion.Index, SkillSupports.Count(skill, owner.SupportsOf(skill)));
+                var home = owner.Position + WaitOffset(minion.Index, owner.CountOf(skill));
                 var toHome = home - minion.Position;
                 float distance = toHome.Length;
                 if (distance < 0.05f) continue;
@@ -534,9 +559,14 @@ namespace Game.Core
             if (returns && ended && !touching) return true;
 
             if (projectile.Skill?.Radius > 0) _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: projectile.Cause, position: at));
-            float burst = projectile.Skill == null ? projectile.Burst : SkillSupports.Radius(projectile.Skill, owner.SupportsOf(projectile.Skill));
+            float burst = projectile.Skill == null ? projectile.Burst : owner.RadiusOf(projectile.Skill);
             HitArea(owner, at, Math.Max(burst, projectile.Radius), projectile.Damage, projectile.Critical, projectile.Cause + 1,
                 projectile.Tags, pierced.Count > 0 ? pierced : null, projectile.Skill == null ? projectile.More : 0);
+            if (projectile.Skill != null)
+            {
+                ThrowShards(owner, projectile, at);
+                LeaveZone(owner, projectile.Skill, projectile.Cause + 1, at, projectile.Damage, projectile.Critical, projectile.Tags);
+            }
             return true;
         }
 

@@ -541,6 +541,12 @@ namespace Game.Client
             if (skill.IsUltimate)
                 GUILayout.Label(Ui.Wrap(_client.Ultimate == skill ? $"필살기 칸에 들어 있다 ({Controls.UltimateKeyName} · 큰 단추)"
                     : rank > 0 ? "필살기 칸은 하나: 첫 클래스의 필살기가 들어간다" : $"필살기: 둘 중 하나만 배운다 · 재사용 {skill.Cooldown:0}초", GUI.skin.label, _textWidth));
+            // The rank-5 fork, above the numbers: at the top rank picking it is what is left to do.
+            if (skill.HasFork)
+            {
+                GUILayout.Space(4);
+                DrawForks(skill);
+            }
             GUILayout.Space(6);
             // This rank and the next side by side (4-3: 숫자 설명, 다음 단계 비교), a part a line: what changes in green.
             var now = SkillText.Numbers(skill, power, _client.Stats, supports).Split(new[] { " · " }, StringSplitOptions.None);
@@ -799,6 +805,38 @@ namespace Game.Client
             GUILayout.Space(6);
         }
 
+        // The two ways the skill may go at its top rank (W1, Docs/ClassW1/README.md 갈림길): each a button with its name
+        // and a line of what it does. Picked once at rank 5, kept until the skills are reset ([되돌리기]). Side by side
+        // when the pane is wide, one above the other on a phone held upright.
+        void DrawForks(SkillDefinition skill)
+        {
+            if (!skill.HasFork) return;
+            int chosen = _client.ForkChoiceOf(skill);
+            bool open = _client.CanFork(skill);
+            string title = chosen > 0 ? "갈림길: 골랐다 (되돌리기로 다시 고른다)"
+                : open ? "갈림길: 하나를 고른다 (되돌리기 전까지)" : $"갈림길: {SkillRules.MaxRank}단계에서 하나를 고른다";
+            Write(Room(18), title, UiSkin.Gold);
+            bool side = _textWidth >= 300;
+            float width = side ? Mathf.Floor((_textWidth - 6) / 2) : _textWidth;
+            float summary = Mathf.Max(TextHeight(skill.ForkA.Summary, width - 4), TextHeight(skill.ForkB.Summary, width - 4)) + 2;
+            float block = GrowthButton + 2 + summary;
+            var area = Room(side ? block : block * 2 + 6);
+            for (int choice = 1; choice <= 2; choice++)
+            {
+                var fork = skill.ForkOf(choice);
+                float x = side ? area.x + (choice - 1) * (width + 6) : area.x;
+                float y = side ? area.y : area.y + (choice - 1) * (block + 6);
+                string mark = choice == 1 ? "ㄱ" : "ㄴ";
+                GUI.enabled = open;
+                if (Ui.Button(new Rect(x, y, width, GrowthButton), $"{mark} {fork.Name}" + (chosen == choice ? " (고름)" : ""), $"갈림 {mark}",
+                        GUI.skin.button, open ? Ui.Look.Primary : Ui.Look.Normal, chosen: chosen == choice))
+                    Send(_client.ChooseForkCommand(skill, choice), Sound.Click);
+                GUI.enabled = true;
+                Write(new Rect(x + 2, y + GrowthButton + 2, width - 4, summary), fork.Summary,
+                    chosen == choice ? Good : chosen > 0 ? UiSkin.Muted : Ink, wrap: true);
+            }
+        }
+
         // "2단계", or "2+1단계" when the passive tree or gear add a rank to it.
         string RankText(SkillDefinition skill)
         {
@@ -818,6 +856,9 @@ namespace Game.Client
             if (rank > 0 && rank < skill.MaxRank) text += $"\n다음 단계: {SkillText.Numbers(skill, power + 1, _client.Stats, supports)}";
             var gems = _client.GemsIn(skill);
             if (gems.Count > 0) text += $"\n변형: {string.Join(", ", gems.Select(g => g.Name))}";
+            var fork = _client.ForkOf(skill);
+            if (fork != null) text += $"\n갈림: {fork.Name} ({fork.Summary})";
+            else if (_client.CanFork(skill)) text += "\n갈림길을 고를 수 있다";
             return text;
         }
     }

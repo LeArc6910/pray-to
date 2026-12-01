@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates gimmick title ultimate pyromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10890,6 +10890,50 @@ async function pyromancer(browser) {
   }
 }
 
+// Rank-5 forks (W1, Docs/ClassW1/README.md 갈림길, 2026-12-01): a pyromancer with every skill at rank 5 opens the skill
+// screen, picks 화염구 and its ㄴ 큰 불덩이 by a real click or tap; the pick reaches the host and comes back, the other
+// way shuts, and a reset (되돌리기) opens it again. PC, a phone upright and a phone on its side.
+async function forks(browser) {
+  for (const name of ['pc', 'phone', 'phone-wide']) {
+    const profile = Profiles[name];
+    note(`\n## 갈림길 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'fire_mage');
+    }
+    await game.wait(1000);
+    await game.send('classes fire_mage; xp 400000; teach 5; goto wild; heal');
+    await game.wait(600);
+    await game.send('screen 스킬');
+    await game.wait(800);
+    await game.press('화염구');
+    await game.wait(800);
+    await game.shot(`forks-open-${name}`, '[스킬] 화염구 5단계: 갈림길 ㄱ 불씨 셋 / ㄴ 큰 불덩이, 고를 수 있다');
+    await game.press('갈림 ㄴ');
+    let s = await game.until(t => /fireball:2/.test(t.forks || '') && /fireball:2/.test(t.clientForks || ''), 3000);
+    check(!!s, `${name}: 갈림 ㄴ을 누르면 호스트와 화면이 큰 불덩이를 안다 (${s ? s.forks : '안 옴'})`);
+    await game.wait(500);
+    await game.shot(`forks-picked-${name}`, '큰 불덩이 (고름), 두 단추가 잠기고 설명이 초록');
+    await game.press('갈림 ㄱ');
+    await game.wait(600);
+    s = await game.state();
+    check(/fireball:2/.test(s.forks || '') && !/fireball:1/.test(s.forks || ''), `${name}: 고른 뒤에는 다른 갈래로 바꿀 수 없다 (${s.forks})`);
+    await game.send('give coin 100000');
+    await game.wait(400);
+    // On a phone the picked skill is a sheet over the list: back to the list, where [되돌리기] is.
+    if ((await game.find('목록으로')).length) await game.press('목록으로');
+    await game.wait(400);
+    check(await game.press(/^되돌리기/), `${name}: [되돌리기]를 누른다`);
+    s = await game.until(t => !/fireball/.test(t.forks || '') && !/fireball/.test(t.clientForks || ''), 3000);
+    check(!!s, `${name}: 되돌리기가 갈림도 지운다 (${s ? `'${s.forks}'` : '안 옴'})`);
+    await game.context.close();
+  }
+}
+
 // Boss gates (Docs/LevelCurve.md XP2): at the warden's cap the experience bar shows the seal and the guide's box what
 // lets it in; passing the gate lets it in at once. PC and a small phone.
 async function gates(browser) {
@@ -10919,7 +10963,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

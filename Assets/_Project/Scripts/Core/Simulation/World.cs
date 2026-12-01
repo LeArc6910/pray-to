@@ -269,6 +269,7 @@ namespace Game.Core
 
         void UpdatePlayer(Player player)
         {
+            EndBuffs(player);
             player.TickSkills();
             TickMechanic(player);
             RunCrafting(player);

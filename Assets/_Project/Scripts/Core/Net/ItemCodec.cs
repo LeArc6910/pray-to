@@ -242,6 +242,8 @@ namespace Game.Core
         Offer,
         // Lights a lamp of a sleeping boss's gimmick by hand (World.Kindle, Docs/BossEncounters.md 3절): Item the lamp's id.
         Kindle,
+        // Picks one of a rank-5 skill's two forks (World.ChooseFork): Index the skill sheet index, Item 1 (ㄱ) or 2 (ㄴ).
+        Fork,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

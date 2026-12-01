@@ -82,7 +82,8 @@ namespace Game.Core
         public IReadOnlyList<(string Npc, int Points, int TalkedDay, int GiftedDay, int RequestDay, int HeartGifts)> Friendships { get; }
         // Experience in each life skill, in LifeSkill order (empty for a save from before them).
         public IReadOnlyList<int> LifeExperience { get; }
-        // The skills it learned and their ranks, by id (World.RestoreSkills puts back what the sheet still has).
+        // The skills it learned and their ranks, by id (World.RestoreSkills puts back what the sheet still has). Each rank
+        // carries the fork picked above it (SkillForkPacking; a save from before forks reads as none).
         public IReadOnlyList<(string Id, int Rank)> SkillRanks { get; }
         // The last story step done with each person, by person id.
         public IReadOnlyList<(string Npc, int Step)> Stories { get; }

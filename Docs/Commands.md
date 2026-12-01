@@ -142,6 +142,8 @@ node DevTools/WebPlaytest/sweep.js --wait
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 화염술사(W1): 지옥불로 화상 층 점, 점화로 터뜨리기, 불타는 땅, 유성우(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
+# 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only forks
 # 보스 필살기 하나를 실제 속도 GIF로(시계를 1/8로 느리게 찍고 프레임 간격을 게임 시간에 맞춤, PC 가로 640). --still이면 휴대폰 세로 정지 사진도
 node DevTools/WebPlaytest/clip.js --boss lava_titan --attack fire_rain --name after --out /tmp/clip --still [--wait <커밋>]
 # 여러 필살기를 한꺼번에(보스:공격:페이즈:초, 이름은 <boss>-p<페이즈>-<attack>.gif). 페이즈 2·3은 체력을 깎아 맞추고 울부짖음·막간을 넘긴 뒤 찍는다

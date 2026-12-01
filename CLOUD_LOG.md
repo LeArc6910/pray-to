@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 W1 5단계 갈림길 틀과 화염술사 갈림길
+
+- **바뀐 것**: `Docs/ClassW1/README.md`의 5단계 갈림길을 만들었다(사람: "일단 문서 그대로 구현").
+  - 데이터: `skills.csv`의 `fork_a`·`fork_b` 칸을 `SkillFork`로 읽는다(`name=…;damage=…;cooldown=…;radius=…;count=…;stacks=…;pierce=…;zone=…;rule=…`, `=` 없는 것은 수정치). 규칙 이름은 `SkillForkRules`
+  - 규칙: 5단계에 ㄱ·ㄴ 중 하나를 한 번 고르고, 스킬 초기화로만 바꾼다(`World.ChooseFork`, `ResetSkills`가 지움). 호스트만 바꾼다
+  - 저장·통신: 고른 것은 단계 바이트 위 두 비트(`SkillForkPacking`). 옛 저장은 "안 고름"으로 읽혀 저장 판 번호는 그대로
+  - 화면: 스킬 창 자세히 보기에 갈림 두 단추(`Ui.Button`, 넓으면 나란히, 좁으면 위아래, 휴대폰 시트에서도), 툴팁에 고른 갈림
+  - 화염술사 스킬 10의 갈림길 스물 모두(`World.Forks.cs`: 파편 셋, 따라가는 불, 나누는 불, 터지는 방패, 기둥 셋, 빨아들이는 기둥, 번지는 점화, 남는 불, 큰 불, 태워 없애기, 남는 땅 등)
+  - 확인: `dotnet test` 1524 통과, UnityCompileCheck(WebGL 포함) 통과, `--hits` 모든 줄 목표 안
+- **요청 대조**:
+  - 갈림 틀: 코드·데이터·저장·통신·화면·시험(`SkillForkTests` 7)·Playtest 명령 `fork`·상태 `forks`/`clientForks`·`sweep.js forks`(PC·휴대폰 세로·가로)·`playtest.js` 지옥불 ㄱ 확인·문서(Codebase, Commands, Playtest, pyromancer.md, ClassW1 README, NextTasks)까지 했다
+  - 화염술사 갈림길: 했다. 문서와 다른 것: 불꽃 갑옷은 받는 피해 −20% 대신 방어 +30%, 유성 둘은 한꺼번에 떨어짐
+  - 빙결술사: **아직 안 했다**(이 세션에서 이어서 하거나 다음 세션, NextTasks에 적음)
+  - 웹 점검: 배포 뒤 `--only pyromancer,forks`는 이 커밋 뒤에 돌린다
+- **로컬에서 할 일**: 새 파일 `SkillForks.cs`, `World.Forks.cs`, `SkillForkTests.cs`의 `.meta`를 Unity가 만들면 커밋. 손맛 확인: 화염술사 5단계에서 갈림 하나 고르고 써 보기
 ## 2026-12-01 스킬 창 필살기 상세·대기 초 표기
 
 - **바뀐 것**: 사람이 "유성우 3렙을 찍으니까 스킬창에서 유성우 클릭시 정보가 안나와", "대기시간은 분:초가 아니라 그냥 초로(90초면 90)"라 했다.
