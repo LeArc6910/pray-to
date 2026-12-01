@@ -28,7 +28,7 @@
 | 엔드게임 보스 6종 구현 | `session_01SfAJxhVtX2x9Q4KyUagESH` | 작업 중(LC1 레벨 상한 60부터, 묶음마다 보고) |
 | 균열 디펜스 구현 | `session_01SfAJxjwEps7bPEzEDNYjJR` | 작업 중(D1부터, LC1 뒤 레벨 파일 확인) |
 | 성장 시스템 | 새 `session_01SfAJxhS7K1z7b2xTNtsaHs`(옛 `...ijwtCTcMTTBHgve69` 보관) | 새 세션이 이어받음(진행 대기). 이어 할 일은 `Docs/ClassOverhaul.md`·`ProgressionReview.md` |
-| 보스 패턴·필살기 | 새 `session_01SfAJxhwkX62aaUywr9zHbG`(옛 `...hHwBhTDyBmJzSZ4ga` 보관) | 새 세션이 이어받음(요약만, 진행 대기). 남은 일은 필살기별 개선(`FinisherReview.md` 33행) + 사람 결정 둘: 왕관의 별자리 빈도(감옥 조건 풀기 / 수정 여왕 3페이즈 앞당기기), 필살기 점검표 재검토(`Docs/FinisherReview*.md`) |
+| 보스 패턴·필살기 | 새 `session_01SfAJxhwkX62aaUywr9zHbG`(옛 `...hHwBhTDyBmJzSZ4ga` 보관) | 새 세션이 이어받음(요약만, 진행 대기). 필살기 개선 18건은 4차까지 끝남(`FinisherReview.md` 33행은 낡은 문구, 정정 대기). 남은 것은 사람 결정 둘: 왕관의 별자리 빈도((가) 별자리 선행 조건에서 감옥 사용 조건 풀기 / (나) 수정 여왕 3페이즈를 길게, `FinisherReview3.md` 69행), 필살기 점검표(아티팩트 FdzpUJ…) 새 의견 |
 | 마을 배치 | 새 `session_01SfAJxmDWPaznCQaLigfF3w`(옛 `...kCxNW1dHrBFPhZpue` 보관) | 새 세션이 이어받음(진행 대기, 소품 답·사용량 퍼센트 대기) |
 | 보관됨 | 보스 아레나(`...kc1xGbx211rkpyWdL`, 안내서 `Docs/BossArenaGuide.md`), 엔드게임 보스 기획, 균열 디펜스 기획, 시나리오, 이펙트 점검 | 이펙트 점검의 로컬 PlayMode 실패 일곱은 `LOCAL_TASKS.md` 200단계 |
 
