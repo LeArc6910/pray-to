@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 09:25 마을 배치 넘겨주기 문서
+
+- 바뀐 것: `Docs/TownLayout.md` 7절에 워프 포인트 마법진과 "넘겨줄 것"(로컬 206단계, 사람 답을 기다리는 소품 작업, 알려진 흠)을 적음. 총괄이 마을 배치를 새 세션에 넘기라고 해서
+- 요청 대조: 문서만. 코드 변화 없음
+- 로컬에서 할 일: 없음(206단계 그대로)
+- 로컬 확인: [ ]
+
 ## 2026-12-01 현황판 페이지 (Docs/Dashboard.md)
 
 - **바뀐 것**: 총괄이 하위 세션 상태를 `Docs/Coordinator.md` 표로만 관리해 사람이 한눈에 볼 곳이 없어서 현황판 페이지를 만들었다(https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH). 세션 카드 14개(상태, 컨텍스트·비용 막대, 진행 요약, 끝난 일, 답이 필요한 것, 세션 링크, 세션이 만든 페이지 링크), 문서 탭(Docs의 .md 110개 목록, 100KB 이하 문서는 페이지 안에서 본문을 읽고 큰 것은 GitHub 링크), 답 적기와 "새 세션에서 이어하기" 요청(db의 `answers`·`requests`), 체크하면 총괄 세션에 바로 `send_message`(보는 사람의 Claude Code Remote 커넥터, mcp 능력). 저장소가 비공개라 페이지가 원문을 못 읽어 문서 본문을 db에 묶어 넣었다(files 능력은 프로젝트 id가 없어 못 씀). 페이지 소스 `DevTools/Dashboard/dashboard.html`, 문서 칸 데이터를 만드는 `DevTools/Dashboard/make_docs.py`, 컬렉션과 갱신 방법 `Docs/Dashboard.md`, `Docs/Coordinator.md` 맨 위에 URL 한 줄, `Docs/INDEX.md`·`Docs/Commands.md`에 한 줄씩.
