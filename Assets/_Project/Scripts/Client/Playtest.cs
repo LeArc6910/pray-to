@@ -1309,7 +1309,8 @@ namespace Game.Client
                 case "boss":
                     var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[2]) ?? world.OpenLairOf(words[2])) ?? throw new ArgumentException($"no boss '{words[2]}' standing");
                     // Out of an ambusher's reach (A3), or it would rise before the scene is set.
-                    int before = boss.Definition.Arena?.Wake == BossWake.Ambush ? (int)MathF.Ceiling(World.AmbushReach + boss.Definition.Radius + 1.5f) : 4;
+                    // The antlion's funnel drags one at its middle in: stood off as far as an ambusher's reach.
+                    int before = boss.Definition.Arena?.Wake == BossWake.Ambush || boss.Arena.Form == ArenaForm.Funnel ? (int)MathF.Ceiling(World.AmbushReach + boss.Definition.Radius + 1.5f) : 4;
                     to = Nearest(map, TileMap.Cell(boss.Home.X), TileMap.Cell(boss.Home.Y) - before, (x, y) => Walkable(map, x, y))
                         ?? throw new InvalidOperationException("no floor in the arena");
                     if (boss.Definition.Arena?.Wake == BossWake.Gimmick && !world.BossesHold) wakeThere = boss;

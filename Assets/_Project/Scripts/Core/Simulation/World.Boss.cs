@@ -133,6 +133,8 @@ namespace Game.Core
             boss.PillarTaughtTick = -1;
             boss.EdgeTick = -1;
             CalmDown(boss);
+            // A duelist of its gimmick still standing (woken by other means) leaves with the duel (BE3·BE4).
+            EndDuel(boss);
             PlaceProps(boss);
             _events.Add(new SimEvent(SimEventType.BossAwake, boss.Id));
             // It comes in first (arenas.csv): a moment in which it neither attacks nor can be hurt. The host decides
