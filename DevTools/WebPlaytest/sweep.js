@@ -3731,6 +3731,9 @@ async function riftbuild(browser) {
     check(start.riftInside && start.riftPlaced === 0, `${where}: 균열 안, 준비 중 (${start.rift})`);
     const texts = await game.allText();
     check(/도전 뒤에는 거둘 수 없다/.test(texts), `${where}: [놓기] 줄에 "도전 뒤에는 거둘 수 없다"`);
+    // On PC the aim follows the mouse, which sits over the column on the right: hold it up, toward the free tile
+    // the scene stands the player before (not the tower's keep).
+    await game.send('face 0 1');
     check(await game.press('riftPlacestone'), `${where}: [놓기: 돌] 단추`);
     const placed = await game.until(s => s.riftPlaced === 1, 3000);
     check(!!placed, `${where}: 돌을 놓으면 균열의 설치물 1 (${placed && placed.riftPlaced})`);
@@ -3738,6 +3741,7 @@ async function riftbuild(browser) {
     check(await game.press('riftChallenge'), `${where}: [도전]`);
     const on = await game.until(s => s.rift && !/Prep/.test(s.rift), 3000);
     check(!!on && on.riftPlaced === 1, `${where}: 도전 뒤에도 놓은 것은 남는다 (${on && on.riftPlaced})`);
+    await game.send('face off');
     const after = await game.allText();
     check(/놓은 것은 끝나면 사라진다/.test(after), `${where}: 도전 뒤 줄은 "놓은 것은 끝나면 사라진다"`);
     await game.context.close();
