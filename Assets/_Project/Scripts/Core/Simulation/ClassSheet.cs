@@ -42,8 +42,11 @@ namespace Game.Core
         public const string IceWall = "ice_wall";
         // Freezes every monster around for its duration after the hit (절대영도).
         public const string DeepCold = "deep_cold";
+        // A half ring of ice in front traps the monsters within its radius, then breaks on them for its damage after its
+        // duration (빙하; bosses are only walled).
+        public const string Glacier = "glacier";
 
-        static readonly string[] All = { Ignite, Combust, Freeze, Shatter, ChillAura, IceWall, DeepCold };
+        static readonly string[] All = { Ignite, Combust, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
     }
@@ -684,6 +687,9 @@ namespace Game.Core
             if (skill.Count < 1 || skill.Count > MaxCount) throw new FormatException($"count는 1에서 {MaxCount} 사이여야 합니다.");
             switch (skill.Kind)
             {
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Glacier:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
+                    break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.IceWall:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
                     break;

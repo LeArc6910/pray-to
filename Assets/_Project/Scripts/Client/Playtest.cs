@@ -36,7 +36,7 @@ namespace Game.Client
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
     //   clock [day] <hour>        weather clear|rain|storm|fog      speed <host ticks a step>
     //   give <material> <count>   potion <consumable> <count>   drink <consumable>   mana <amount>   heal   hurt <amount>
-    //   equip <base> ...          clear (the monsters nearby fall)   xp <amount>   learn <skill> (a point, as the button would)
+    //   equip <base> ...          clear (the monsters nearby fall)   xp <amount>   learn <skill> (a point, as the button would)   resetskills
     //   teach [rank]              every skill of the player's classes at the rank, no points needed
     //   classes <id,id> [order]   other classes at once, no workbench needed; order: which of their skills in each slot
     //   hearts <person> <n>       that many hearts with the person (merchant, blacksmith, fisher)
@@ -402,6 +402,10 @@ namespace Game.Client
                 case "learn":
                     var skill = root.ClassSheet.Skills.FirstOrDefault(k => k.Id == words[1]) ?? throw new ArgumentException($"no skill '{words[1]}'");
                     return world.LearnSkill(player.Id, skill) ? $"ok learn {skill.Id} {player.RankOf(skill)}" : $"ok learn refused {skill.Id}";
+                case "resetskills":
+                    // resetskills: the skill reset for coin (the screen's 모두 되돌리기), given the coin first.
+                    player.Inventory.AddMaterial(loot.FindMaterial("coin"), SkillRules.SpentPoints(player.SkillRanks) * SkillRules.ResetCoinsPerPoint);
+                    return world.ResetSkills(player.Id) ? "ok resetskills" : "ok resetskills refused";
                 case "fork":
                 {
                     // fork <skill> <1|2>: picks a rank-5 fork on the host (W1 갈림길; the screen's own buttons are 갈림 ㄱ/ㄴ).

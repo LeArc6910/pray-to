@@ -274,6 +274,11 @@ namespace Game.Core
                         ShatterAround(player, skill, damage, critical, slot + 1);
                         break;
                     }
+                    if (skill.Rule == SkillRuleNames.Glacier)
+                    {
+                        RaiseGlacier(player, skill, aim, damage, critical, slot + 1);
+                        break;
+                    }
                     if (skill.Rule == SkillRuleNames.IceWall)
                     {
                         RaiseWall(player, skill, aim, slot + 1);

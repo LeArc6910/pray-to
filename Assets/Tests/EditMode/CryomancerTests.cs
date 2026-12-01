@@ -176,6 +176,33 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheGlacierTrapsWhatIsInFrontThenBreaksOnIt()
+        {
+            var world = Room(40);
+            var player = world.AddPlayer("a", Gear.Wearing("mithril_sword"), Cryomancer);
+            var glacier = Classes.Skill("glacier");
+            Assert.IsTrue(glacier.IsUltimate);
+            player.Experience = Leveling.TotalFor(glacier.Level);
+            Assert.IsTrue(world.LearnSkill(player.Id, glacier));
+            Assert.IsFalse(world.LearnSkill(player.Id, Classes.Skill("absolute_zero")), "one of the two ultimates");
+            player.Mana = 1000;
+            var ahead = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(2, 0)));
+            var behind = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(-2, 0)));
+            Assert.IsTrue(world.UseUltimate(player.Id, new Vec2(1, 0)));
+            Assert.IsTrue(ahead.Afflictions.Frozen);
+            Assert.IsFalse(behind.Afflictions.Frozen, "only the half in front");
+            Assert.Greater(world.IceCount, 4, "a half ring of ice");
+            Assert.AreEqual(1, world.GlacierCount);
+            float health = ahead.Health, back = behind.Health;
+            Run(world, 4);
+            Assert.AreEqual(0, world.GlacierCount);
+            Assert.Less(ahead.Health, health, "it breaks on what it trapped");
+            Assert.AreEqual(back, behind.Health);
+            Run(world, 2);
+            Assert.AreEqual(0, world.IceCount, "the ice goes");
+        }
+
+        [Test]
         public void WithoutACryomancerColdChillsAsBefore()
         {
             var world = Room();

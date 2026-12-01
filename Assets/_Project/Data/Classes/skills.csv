@@ -49,3 +49,4 @@ frost_spirit,냉기 정령,cryomancer,summon,magic|cold|summon,130,30,45,,6,7,15
 chill_aura,한기,cryomancer,buff,magic|cold,40,27,38,3.5,,,10,,,,10초 동안 둘레 적에게 초당 피해를 주고 냉기 층을 쌓는다,32,,,name=겨울의 손;radius=5;damage=-100,name=얼어붙는 심장;rule=heart,,,,chill_aura,,,
 snowstorm,눈보라,cryomancer,zone,magic|cold,930,15,68,3.6,,0,4,,,,4초 동안 내 둘레에 눈보라를 일으켜 0.5초마다 치고 냉기 층을 쌓는다,37,,,name=움직이는 눈보라;rule=follow;damage=-20,name=빙하기;rule=end_freeze,,,,,,,
 absolute_zero,절대영도,cryomancer,nova,magic|cold,4000,90,50,7,,,3,,,,(필살기) 둘레 7칸 적을 모두 크게 치고 3초 얼린다. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.2,,,deep_cold,,,
+glacier,빙하,cryomancer,nova,magic|cold,4600,90,50,3,,,3,,,,(필살기) 앞 3칸 반원의 적을 얼음벽으로 3초 가둔 뒤 부순다. 보스는 막히기만 한다. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.0,,,glacier,,,

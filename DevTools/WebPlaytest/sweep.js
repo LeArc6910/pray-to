@@ -10989,6 +10989,24 @@ async function cryomancer(browser) {
     check(!!s, `${name}: 절대영도가 둘레를 얼린다 (${s ? s.frozen : '안 옴'})`);
     await game.wait(400);
     await game.shot(`cryo-zero-${name}`, '절대영도: 둘레 슬라임이 모두 언다');
+
+    // 빙하 (the other ultimate): only one of the two is learned, so a reset, then 빙하 on fresh slimes in front.
+    reply = await game.send('learn glacier');
+    check(/refused/.test(reply || ''), `${name}: 절대영도를 배운 채로는 빙하를 못 배운다 (${reply})`);
+    reply = await game.send('resetskills');
+    check(/ok resetskills$/.test(reply || ''), `${name}: 스킬 초기화 (${reply})`);
+    reply = await game.send('learn glacier');
+    check(/ok learn glacier 1/.test(reply || ''), `${name}: 빙하를 배운다 (${reply})`);
+    await game.send('scene cryo; monsters hold; mana 1000');
+    s = await game.until(t => t.ultimate === 'glacier', 3000);
+    check(!!s, `${name}: 필살기 칸이 빙하로 바뀐다`);
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.frozen >= 1 && t.ice >= 4, 3000);
+    check(!!s, `${name}: 빙하가 앞 반원을 가두고 얼린다 (${s ? `${s.frozen}마리, 얼음 ${s.ice}칸` : '안 옴'})`);
+    await game.wait(400);
+    await game.shot(`cryo-glacier-${name}`, '빙하: 앞 반원에 얼음 호, 안의 슬라임이 언다');
     await game.context.close();
   }
 }

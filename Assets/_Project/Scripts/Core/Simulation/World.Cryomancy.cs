@@ -40,6 +40,21 @@ namespace Game.Core
 
         readonly List<IceBlock> _ice = new List<IceBlock>();
 
+        // 빙하 waiting to break: who raised it, where and which way, and what it strikes for when it does.
+        sealed class Glacier
+        {
+            public int OwnerId, Cause, TicksLeft;
+            public SkillDefinition Skill;
+            public Vec2 Centre, Facing;
+            public float Damage;
+            public bool Critical;
+        }
+
+        readonly List<Glacier> _glaciers = new List<Glacier>();
+
+        // How many glaciers wait to break (the tests and the playtests).
+        public int GlacierCount => _glaciers.Count;
+
         // How many tiles of ice stand now, and how many monsters were shattered (the tests and the playtests).
         public int IceCount => _ice.Count;
         public int Shatters { get; private set; }
@@ -222,6 +237,66 @@ namespace Game.Core
             }
         }
 
+        // 빙하: every monster in the half circle in front (the radius, toward the aim) is frozen for the duration and a
+        // half ring of ice stands just past the radius; when the duration is out it breaks on what is in the half circle,
+        // bosses included (they are only walled meanwhile).
+        void RaiseGlacier(Player player, SkillDefinition skill, Vec2 aim, float damage, bool critical, int cause)
+        {
+            var facing = aim.IsFinite && aim.LengthSquared > 1e-6f ? aim.Normalized : player.Facing;
+            float radius = player.RadiusOf(skill);
+            int ticks = player.DurationFor(skill);
+            foreach (var enemy in EnemiesNear(player.Position, radius))
+            {
+                if (!InFront(player.Position, facing, enemy.Position)) continue;
+                if (enemy.Definition.Resist(SkillTag.Cold) >= Immune) continue;
+                enemy.Afflictions.Freeze(Math.Max(1, ticks), Ticks(ThawSeconds));
+            }
+            var cells = new List<(int X, int Y)>();
+            float ring = radius + 0.5f;
+            int steps = Math.Max(8, (int)Math.Ceiling(MathF.PI * ring * 2));
+            float baseAngle = MathF.Atan2(facing.Y, facing.X);
+            for (int i = 0; i <= steps; i++)
+            {
+                float angle = baseAngle - MathF.PI / 2 + MathF.PI * i / steps;
+                var at = player.Position + new Vec2(MathF.Cos(angle), MathF.Sin(angle)) * ring;
+                var cell = (TileMap.Cell(at.X), TileMap.Cell(at.Y));
+                if (!cells.Contains(cell)) cells.Add(cell);
+            }
+            foreach (var (x, y) in cells)
+            {
+                if (!Map.InBounds(x, y) || Map.IsEdge(x, y) || Map[x, y] != TileType.Floor || Occupied(x, y)) continue;
+                SetTile(x, y, TileType.Wall);
+                _ice.Add(new IceBlock { X = x, Y = y, TicksLeft = ticks + 1, OwnerId = player.Id, Cause = cause, Skill = skill });
+            }
+            _glaciers.Add(new Glacier
+            {
+                OwnerId = player.Id, Cause = cause, TicksLeft = ticks, Skill = skill,
+                Centre = player.Position, Facing = facing, Damage = damage, Critical = critical,
+            });
+        }
+
+        static bool InFront(Vec2 from, Vec2 facing, Vec2 at)
+        {
+            var d = at - from;
+            return d.X * facing.X + d.Y * facing.Y >= -0.25f;
+        }
+
+        // A glacier breaking: its damage on everything in its half circle (and a little past, where the ice stood).
+        void BreakGlacier(Player owner, Glacier glacier)
+        {
+            float reach = owner.RadiusOf(glacier.Skill) + 1f;
+            var tags = owner.ContextFor(glacier.Skill);
+            foreach (var enemy in EnemiesNear(glacier.Centre, reach))
+                if (InFront(glacier.Centre, glacier.Facing, enemy.Position))
+                    HitEnemy(owner, enemy, glacier.Damage, glacier.Critical, glacier.Centre, tags, glacier.Cause);
+            foreach (var boss in _bosses.ToList())
+            {
+                if (boss.IsDead || Vec2.Distance(boss.Position, glacier.Centre) > reach + boss.Definition.Radius) continue;
+                if (InFront(glacier.Centre, glacier.Facing, boss.Position)) HitBoss(owner, boss, glacier.Damage, glacier.Critical, tags, glacier.Cause);
+            }
+            _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: glacier.Cause - 1, position: glacier.Centre + glacier.Facing * owner.RadiusOf(glacier.Skill) * 0.5f));
+        }
+
         // Whether anyone or anything stands on the tile (ice is not raised under them).
         bool Occupied(int x, int y)
         {
@@ -236,6 +311,14 @@ namespace Game.Core
         void UpdateCryomancy()
         {
             bool second = Tick % TicksPerSecond == 0;
+            for (int i = _glaciers.Count - 1; i >= 0; i--)
+            {
+                var glacier = _glaciers[i];
+                if (--glacier.TicksLeft > 0) continue;
+                _glaciers.RemoveAt(i);
+                var owner = FindPlayer(glacier.OwnerId);
+                if (owner != null) BreakGlacier(owner, glacier);
+            }
             for (int i = _ice.Count - 1; i >= 0; i--)
             {
                 var ice = _ice[i];

@@ -13,6 +13,20 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 빙결술사 필살기 둘째 빙하
+
+- **바뀐 것**: 부모 세션이 덧붙인 범위("빙결술사 필살기도 둘 다 넣는다")를 따라 빙하를 넣었다(`Docs/ClassW1/cryomancer.md` 필살기 표).
+  - 규칙 `glacier`(`World.Cryomancy.cs`):
+    - 겨눈 쪽 반원 3칸의 적을 3초 얼리고, 반지름 3.5칸에 얼음벽 호를 세운다.
+    - 3초 뒤 반원 안을 4600%로 부순다.
+    - 보스는 얼지 않고 막히기만 하다가, 부술 때 같이 맞는다.
+  - 필살기 둘 중 하나만 배우는 틀은 이미 있었다(`SkillRules.OtherUltimateKnown`). 화염술사 불사조 강림은 부모 세션이 넣는다고 해서 건드리지 않았다.
+  - Playtest 명령 `resetskills`를 새로 넣었다. 스킬 초기화이고, 드는 금화는 먼저 준다.
+  - 확인: 관련 시험, UnityCompileCheck(WebGL 포함), `--hits` 모든 줄이 목표 안. `dotnet test` 1543 통과.
+- **요청 대조**:
+  - 빙하: 코드, 데이터, 시험(`TheGlacierTrapsWhatIsInFrontThenBreaksOnIt`), `sweep.js cryomancer`의 빙하 단계와 사진 `cryo-glacier`, 문서(cryomancer.md 구현 상태, Playtest.md 명령)까지 했다.
+  - 불사조 강림과 화염술사의 줄인 것: 부모 세션 몫이라 **안 했다**.
+- **로컬에서 할 일**: 없음. 손맛 확인으로 빙하를 써 본다.
 ## 2026-12-01 BE3·BE4 웹 점검 뒤 고침
 
 - **바뀐 것**: `7155e6c` 배포에서 `sweep.js --only arenas,gimmick`을 돌렸다. `gimmick`은 모두 통과했다. `arenas`는 통과 152, 실패 9였고 깨우기·굴 문 장면은 모두 통과했다. 실패는 입장 연출 장면의 개미귀신 셋, 발두인 다섯, 시구레 하나(입장 중 장판 1)다.
