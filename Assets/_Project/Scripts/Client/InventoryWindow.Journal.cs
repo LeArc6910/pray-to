@@ -484,10 +484,10 @@ namespace Game.Client
 
         void DrawGoalsPage()
         {
-            if (_client.Rift.Open)
+            if (_client.Rift.Open && _client.Rift.IsInside)
             {
-                var rift = new Note { Tag = "지금", Title = $"공허 균열 {_client.Rift.Tier}단계", Icon = MapIcons.Skull, IconColor = new Color(0.55f, 0.3f, 0.85f), Accent = new Color(0.45f, 0.25f, 0.7f) };
-                rift.Lines.Add(($"남은 적 {_client.Rift.MonstersLeft} · {_client.Rift.SecondsLeft / 60}:{_client.Rift.SecondsLeft % 60:00}", InkDark));
+                var rift = new Note { Tag = "지금", Title = $"균열 방어 Lv {_client.Rift.Level} · {_client.Rift.Stage}단계", Icon = MapIcons.Skull, IconColor = new Color(0.55f, 0.3f, 0.85f), Accent = new Color(0.45f, 0.25f, 0.7f) };
+                rift.Lines.Add(($"{_client.Rift.Wave}/{World.RiftWaves} 물결 · 남은 적 {_client.Rift.MonstersLeft} · 탑 {_client.Rift.TowerPercent}%", InkDark));
                 DrawNote(rift);
             }
             if (_client.Defense.Active)

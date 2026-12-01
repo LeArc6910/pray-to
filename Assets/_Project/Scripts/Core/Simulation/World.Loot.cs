@@ -94,7 +94,9 @@ namespace Game.Core
                 return;
             }
             int before = _groundLoot.Count;
-            DropFromMonster(enemy, killer);
+            // A rift defense's wave gives its own way: the gear is in the chest at the end (World.RiftDefense.cs).
+            if (enemy.Rift == RiftMonster || enemy.Rift == RiftGuardian) DropFromRiftMonster(enemy, killer);
+            else DropFromMonster(enemy, killer);
             Own(before, killer, Tick + Ticks(KillerLootSeconds));
         }
 
@@ -213,6 +215,9 @@ namespace Game.Core
                 {
                     if (_random.Next(100) < legendary.LegendaryChance) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
                 }
+                // Rift shards for each fighter, the rift defense's way in (Docs/RiftDefense.md 5절).
+                if (owner != null && Loot.Materials.FirstOrDefault(m => m.Id == RiftShard) is MaterialDefinition shard)
+                    for (int i = 0; i < ShardsForFighter(definition.Level); i++) DropMaterial(shard, Scatter(boss.Position, 2));
                 DropCoins(definition.DropLevel * BossCoinsPerLevel, Scatter(boss.Position, 2));
                 Own(before, owner, long.MaxValue);
             }

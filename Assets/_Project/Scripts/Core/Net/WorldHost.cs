@@ -429,6 +429,7 @@ namespace Game.Core
                     RecordKind.Boss => IndexOf(_bosses?.Bosses, _bosses?.Bosses.FirstOrDefault(b => b.Id == pair.Key.Id)),
                     RecordKind.Found => IndexOf(_loot?.Materials, _loot?.Materials.FirstOrDefault(m => m.Id == pair.Key.Id)),
                     RecordKind.Dungeon => World.Tiles?.Terrain?.Dungeons?.IndexOfKey(pair.Key.Id) ?? -1,
+                    RecordKind.Rift => Array.IndexOf(World.RiftRecordIds, pair.Key.Id),
                     _ => IndexOf(_loot?.Bases, _loot?.Bases.FirstOrDefault(b => b.Id == pair.Key.Id)),
                 };
                 if (index >= 0) records.Add((pair.Key.Kind, index, pair.Value));
@@ -525,7 +526,6 @@ namespace Game.Core
             Visited |= save.Visited;
             World.Restore(save.Tiles, save.Crops.Select(c => (c.Crop, c.X, c.Y, c.Grown, c.WetLeft)), save.ProgressLevel, save.Chests, save.Beds, save.Locks);
             World.RestoreClock(save.Clock);
-            World.RestoreRiftTier(save.RiftTier);
             World.RestoreDefense(save.DefenseLevel, save.DefenseDay);
             foreach (var m in save.Machines) World.RestoreMachine(m.X, m.Y, m.Direction, m.Timer, m.Carried, m.Progress, m.Input, m.Output, m.Settings, m.Recipe,
                 m.Affection, m.PettedDay);
@@ -658,8 +658,17 @@ namespace Game.Core
                 case InventoryCommand.ResetPassives:
                     World.ResetPassives(player.Id);
                     break;
-                case InventoryCommand.OpenRift:
-                    World.OpenRift(player.Id);
+                case InventoryCommand.RiftOpen:
+                    World.OpenRiftDefense(player.Id, command.Item, command.Index);
+                    break;
+                case InventoryCommand.RiftEnter:
+                    World.EnterRiftDefense(player.Id);
+                    break;
+                case InventoryCommand.RiftReady:
+                    World.RiftReady(player.Id, command.Item != 0);
+                    break;
+                case InventoryCommand.RiftChallenge:
+                    World.RiftChallenge(player.Id);
                     break;
                 case InventoryCommand.StartDefense:
                     World.StartDefense(player.Id);
@@ -790,6 +799,23 @@ namespace Game.Core
             World.SetAttacking(sender.Player.Id, input.Attacking);
         }
 
+        // The rift defense as the viewer sees it: the portal they stand at, and the run they are in or by.
+        RiftState RiftFor(Player viewer)
+        {
+            var inside = World.RiftAt(viewer.Position);
+            var atPortal = World.RiftAtPortal(viewer.Position);
+            var run = inside ?? atPortal;
+            byte flags = (byte)((World.RiftPortalNear(viewer.Position) != null ? RiftState.AtPortalFlag : 0)
+                | (atPortal != null ? RiftState.RunAtPortalFlag : 0)
+                | (inside != null ? RiftState.InsideFlag : 0)
+                | (inside != null && inside.IsReady(viewer.Id) ? RiftState.ReadyFlag : 0));
+            if (run == null) return new RiftState(flags, 0, 0, RiftPhase.Prep, 0, 0, 0, 0, 0, 0, RiftAffix.None);
+            var players = World.PlayersIn(run.Dungeon).ToList();
+            return new RiftState(flags, run.Level, run.Stage, run.Phase, run.Wave, run.MonstersLeft,
+                (int)Math.Ceiling(run.TicksLeft / (float)World.TicksPerSecond), run.TowerMax <= 0 ? 0 : (int)Math.Ceiling(run.TowerHealth / run.TowerMax * 100),
+                players.Count(p => run.IsReady(p.Id)), players.Count, run.Affix);
+        }
+
         SnapshotMessage Snapshot(Player viewer)
         {
             float Distance(Vec2 position) => Vec2.Distance(position, viewer.Position);
@@ -909,9 +935,7 @@ namespace Game.Core
                 .OrderBy(e => e.Type == SimEventType.Attack ? 2 : e.Type == SimEventType.Hit ? 1 : 0)
                 .Take(_config.MaxEventsPerSnapshot)
                 .ToList();
-            var open = World.ActiveRift;
-            var rift = new RiftState(World.RiftTier, open?.Tier ?? 0, open?.Wave ?? 0, open?.MonstersLeft ?? 0,
-                (int)((open?.TicksLeft ?? 0) / World.TicksPerSecond), open?.Affixes ?? RiftAffix.None);
+            var rift = RiftFor(viewer);
             var defending = World.ActiveDefense;
             var defense = new DefenseState(World.DefenseLevel, World.DefendedToday, defending?.Level ?? 0, defending?.Wave ?? 0, defending?.MonstersLeft ?? 0,
                 defending == null ? 0 : (int)Math.Ceiling(defending.StoneHealth / defending.MaxStoneHealth * 100));

@@ -286,7 +286,7 @@ namespace Game.Core.Tests
         {
             var world = Shop(out var player, out _);
             player.Inventory.AddMaterial(Coin, 1000);
-            var key = Row("rift_key");
+            var key = Row("rift_shard");
             Assert.AreEqual(3, key.Hearts);
             Assert.IsFalse(world.Buy(player.Id, key, 1), "not friends enough yet");
 

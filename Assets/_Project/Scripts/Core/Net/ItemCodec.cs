@@ -158,8 +158,8 @@ namespace Game.Core
         // Takes the passive tree point at Index (World.AllocatePassive), and gives every point back (World.ResetPassives).
         AllocatePassive,
         ResetPassives,
-        // Opens a void rift at the altar near (World.OpenRift).
-        OpenRift,
+        // Opens a rift defense at the portal near (World.OpenRiftDefense): Item the level, Index the stage.
+        RiftOpen,
         // Sets the assembler ahead to the recipe at Index, or stops it when Item is 0 (World.SetRecipe).
         SetRecipe,
         // At an anvil, with the item's id in Item (World.Refining.cs).
@@ -244,6 +244,11 @@ namespace Game.Core
         Kindle,
         // Picks one of a rank-5 skill's two forks (World.ChooseFork): Index the skill sheet index, Item 1 (ㄱ) or 2 (ㄴ).
         Fork,
+        // The rift defense (World.RiftDefense.cs): go into the run standing at the portal near; ready (Item 1) or not
+        // (Item 0) inside before the challenge; take the challenge.
+        RiftEnter,
+        RiftReady,
+        RiftChallenge,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

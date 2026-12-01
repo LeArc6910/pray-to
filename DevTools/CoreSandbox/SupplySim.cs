@@ -44,8 +44,10 @@ namespace CoreSandbox
                 foreach (var (thing, _) in request.Rewards) Add(from, thing as MaterialDefinition, "부탁·이야기 보답");
             }
             Add(from, loot.FindMaterial(World.Essence), "장비 분해");
-            // Rift shards from rifts (World.Rift.cs), and the pets' eggs from the monsters they hatch from (Pets).
-            Add(from, loot.FindMaterial(World.RiftShard), "균열");
+            // Rift shards from the bosses (World.Loot.cs), old keys from old saves, and the pets' eggs from the monsters
+            // they hatch from (Pets).
+            Add(from, loot.FindMaterial(World.RiftShard), "보스");
+            Add(from, loot.FindMaterial(World.RiftKey), "옛 저장");
             foreach (var pet in Pets.All) Add(from, loot.FindMaterial(pet.EggId), "사냥");
 
             // What takes each.
@@ -75,7 +77,8 @@ namespace CoreSandbox
             foreach (var pet in Pets.All) Add(to, loot.FindMaterial(pet.EggId), "펫");
             foreach (var step in story?.Steps ?? Array.Empty<StoryStep>()) if (step.Goal == StoryGoal.Have) Add(to, step.Material, "이야기");
             Add(to, loot.FindMaterial(World.Bait), "낚시");
-            // What the code takes by id: rift keys open rifts, coins buy, ammo feeds turrets, crystals sit in skills.
+            // What the code takes by id: shards (and old keys) open rift defenses, coins buy, ammo feeds turrets, crystals sit in skills.
+            Add(to, loot.FindMaterial(World.RiftShard), "균열");
             Add(to, loot.FindMaterial(World.RiftKey), "균열");
             Add(to, loot.FindMaterial("coin"), "상점");
             foreach (var material in loot.Materials.Where(World.IsAmmo)) Add(to, material, "기지 방어");

@@ -13,6 +13,20 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 균열 방어 D1 (`Docs/RiftDefense.md` 9·12절)
+- **바뀐 것**: 옛 공허 균열(제단 곁 물결·단계·열쇠, `World.Rift.cs`)을 균열 방어로 갈았다. 마을·왕국·항구·광산 마을의 길잡이 돌이나 균열 관문 곁에서 [균열] 창으로 레벨(보스를 잡은 레벨, 50·60은 처음부터)과 단계 1~10을 고르고 균열 조각(1~4개)을 내면 주머니 칸에 균열 맵(네 갈래 입구, 가운데 수호탑)이 깔리고 들어간다. 안에서 [준비]·[도전], 파도 10(마지막은 수호자), 탑이 버티면 끝 상자(단계 표 `rift_stages.csv`)가 가방에, 무너지면 늦게 온 사람까지 머문 파도만큼 몫. 보스는 싸운 사람마다 조각 2~4개를 떨어뜨린다. 옛 열쇠는 열 때 조각 5개로 바뀌고, 상점·부탁·선물의 열쇠는 조각으로 바꿨다. 관문 만들기 값은 공허석 주괴 2·강화 정수 5. 저장 형식은 그대로(옛 단계 칸은 0으로 쓰고 읽어 버림). 시뮬레이션 `--rift <레벨> <단계까지>`를 새로 짰다
+- **요청 대조**(코디네이터 전달, 사람 승인 2026-12-01 "진행해"):
+  - 균열 성공 상자: 코드 됨(`World.RiftDefense.cs`), 시험 `TenWavesBeatenGiveTheChestAndTheStage`
+  - 보스 조각 입장: 코드 됨(`World.Loot.cs`, `OpenRiftDefense`), 시험 `ShardsAtAPortalOpenARunInThePocket`. 조각 드롭만 따로 보는 시험은 없다(보스 드롭 시험이 지나간다)
+  - 50~60레벨 처음부터 열림: 됨, 시험 `ALevelOpensWithItsBossAndTheLastOnesAreOpenFromTheStart`
+  - 저장: 기록(`RecordKind.Rift` clears·stage)은 캐릭터 기록으로 남는다. 진행 중인 판은 저장하지 않는다(던전과 같음)
+  - 안내 목표: `goals.csv`의 rift_altar·rift 줄을 새 흐름으로 고쳤다. D5의 "균열 방어 1단계 깨기" 다듬기는 남음
+  - Playtest 장면: `rift`(관문과 조각), `riftdef`(열고 들어감), `riftwave`(도전 뒤 첫 파도), PlayMode `ARiftDraws` 사진 `rift`
+  - 웹 점검: 구역 `riftdef`(PC·휴대폰), `playtest.js`는 `riftwave`. 배포 뒤 돌려 보지는 않았다
+  - 문서: `RiftDefense.md` 12절(진행)·13절(시트 형식), `Codebase.md`, `Commands.md`
+  - 빠진 것: 설치물(D2), 균형(D3: 균열 몬스터의 한 방 목표 검사를 빼 두었다, 40·45레벨은 1~2%로 약함, 경험치 몫), 새 기계·맵 모양 나머지(D4), 화면 다듬기(D5), 별 전설 `rift_star`, 그림·소리(관문·탑은 옛 제단 그림을 그대로 씀)
+- **로컬에서 할 일**: `git pull` 뒤 명령 한 줄. 새 파일(`World.RiftDefense.cs`, `RiftDefenseGenerator.cs`, `RiftStageSheet.cs`, `GameRoot.Rift.cs`, `rift_stages.csv`)의 `.meta`가 생기고, `SceneSetup`이 `riftStages` 시트를 씬에 넣는다. 지운 `World.Rift.cs`의 `.meta`는 클라우드가 함께 지웠다. PlayMode `ARiftDraws` 사진 `rift`에 [준비]·[도전] 단추나 따라가기 줄의 파도가 보이는지
+
 ## 2026-12-02 03:19 시나리오 번호표에 엔딩 뒤 보스 id
 - **바뀐 것**: 엔드게임 보스 세션이 정한 id를 `Docs/Scenario.md` 4.11절 61·63단계에 채웠다(`black_hydra`, `fallen_apostle`). 59단계 붉은 별의 용 id는 아직 없어 비워 둠.
 - **요청 대조**: id 반영 완료. 시트는 EB7 묶음에서.

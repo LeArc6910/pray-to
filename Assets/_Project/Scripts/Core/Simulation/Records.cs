@@ -14,6 +14,8 @@ namespace Game.Core
         Gear,
         // Runs through a dungeon to its end chest, by the dungeon's key (World.Dungeon.cs, 묶음 5b).
         Dungeon,
+        // Rift defense (World.RiftDefense.cs): "clears" counts the runs beaten, "stage" holds the highest stage beaten.
+        Rift,
     }
 
     // The groups the bestiary shows and the achievements count in.

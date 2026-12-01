@@ -577,18 +577,23 @@ namespace Game.Core
             foreach (var status in message.Dungeons)
             {
                 int slot = status.Slot;
-                if (slot < 0 || slot >= _dungeons.Length || status.Gate >= Gates.Count) continue;
+                // A rift defense's slot (World.RiftDefense.cs): its portal is no gate of the world, so it is made here.
+                bool rift = status.Definition == World.RiftDefinition;
+                if (slot < 0 || slot >= _dungeons.Length || !rift && status.Gate >= Gates.Count) continue;
                 seen[slot] = true;
-                var gate = Gates[status.Gate];
                 var have = _dungeons[slot];
-                var definition = status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
+                var gate = !rift ? Gates[status.Gate]
+                    : have != null && have.Gate.Rift && have.Gate.Index == status.Gate ? have.Gate : new DungeonGate(status.Gate, 0, 0, Biome.Abyss, rift: true);
+                var definition = !rift && status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
                 if (have == null || have.Gate != gate || have.Serial != status.Serial || have.Seed != status.Seed || have.Definition != definition)
                 {
-                    var layout = gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
+                    var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed)
+                        : gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
                         : definition != null
                         ? DungeonGenerator.Lay(Map, slot, status.Seed, definition, gate.Biome, _tiles.Terrain)
                         : DungeonPocket.Carve(Map, slot, status.Seed);
-                    _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout, definition?.KeyFor(gate.Biome));
+                    _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
+                        rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome));
                     Biomes.SetPocket(slot, gate.Biome);
                     _rebuiltSlots.Add(slot);
                 }
@@ -664,15 +669,26 @@ namespace Game.Core
         public bool Sleeping => (SelfStatus & StatusBits.Sleeping) != 0;
         // How many players are lying in their beds, and this player's bed (null without one).
         public int Sleepers { get; private set; }
-        // The world's void rifts as the host last said (World.Rift.cs).
+        // The rift defense as the host last told this player (World.RiftDefense.cs).
         public RiftState Rift { get; private set; }
 
-        // Beside an altar with a key and no rift open: may open one.
-        public bool CanOpenRift =>
-            !IsDead && !Rift.Open && Map != null && Map.Near(Position, TileType.RiftAltar, World.StationReach)
-            && _loot?.FindMaterial(World.RiftKey) is MaterialDefinition key && Bag.CountOf(key) > 0;
+        // At a portal (a town's waypoint, a rift gate) with no run standing there: the [균열] button opens the choosing window.
+        public bool CanOpenRift => !IsDead && Rift.AtPortal && !Rift.RunAtPortal && !Rift.IsInside;
+        // A run stands at the portal: the button goes in.
+        public bool CanEnterRift => !IsDead && Rift.RunAtPortal && !Rift.IsInside;
+        // Inside before the challenge.
+        public bool RiftPreparing => Rift.IsInside && Rift.Phase == RiftPhase.Prep;
 
-        public byte[] OpenRiftCommand() => new InventoryCommandMessage(InventoryCommand.OpenRift, 0).Encode();
+        // The levels this player may open (a boss of each felled, or 50 to 60), and the shards held (old keys as five).
+        public IEnumerable<int> RiftLevelsOpen => World.RiftLevels.Select(r => r.Level).Where(level => World.RiftLevelOpen(Records, level));
+        public int RiftShards =>
+            (_loot?.FindMaterial(World.RiftShard) is MaterialDefinition shard ? Bag.CountOf(shard) : 0)
+            + (_loot?.FindMaterial(World.RiftKey) is MaterialDefinition key ? Bag.CountOf(key) * World.ShardsPerKey : 0);
+
+        public byte[] OpenRiftCommand(int level, int stage) => new InventoryCommandMessage(InventoryCommand.RiftOpen, level, index: stage).Encode();
+        public byte[] EnterRiftCommand() => new InventoryCommandMessage(InventoryCommand.RiftEnter, 0).Encode();
+        public byte[] RiftReadyCommand(bool ready) => new InventoryCommandMessage(InventoryCommand.RiftReady, ready ? 1 : 0).Encode();
+        public byte[] RiftChallengeCommand() => new InventoryCommandMessage(InventoryCommand.RiftChallenge, 0).Encode();
 
         // The world's base defense as of the last snapshot (World.Defense.cs).
         public DefenseState Defense { get; private set; }
@@ -1372,6 +1388,7 @@ namespace Game.Core
                                 RecordKind.Boss => _bosses != null && index < _bosses.Bosses.Count ? _bosses.Bosses[index].Id : null,
                                 RecordKind.Found => _loot != null && index < _loot.Materials.Count ? _loot.Materials[index].Id : null,
                                 RecordKind.Dungeon => DungeonSheet.KeyOfIndex(index),
+                                RecordKind.Rift => index < World.RiftRecordIds.Length ? World.RiftRecordIds[index] : null,
                                 _ => _loot != null && index < _loot.Bases.Count ? _loot.Bases[index].Id : null,
                             };
                             if (id != null) held.Item1[(kind, id)] = count;

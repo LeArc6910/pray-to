@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer cryomancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick title ultimate pyromancer cryomancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -3679,22 +3679,40 @@ async function defense(browser) {
   await game.shot('defense-button', '단추로 시작한 기지 방어');
   await game.context.close();
 
-  const rift = await open(browser, run, Profiles.pc, url);
-  await rift.startSolo();
-  await rift.wait(1200);
-  await rift.send('goto biome Cave');
-  await clearRoom(rift, 3, 3);
-  // As a player who reached the rift would be: level 40, skills learned.
-  await rift.send('xp 21300; teach 3; equip void_sword void_helmet void_armor void_boots; heal; give rift_key 1; build RiftAltar 0 1');
-  await rift.wait(800);
-  check(await rift.press(/^균열 열기/), '제단 곁에 [균열 열기] 단추');
-  const opened = await rift.until(r => !!r.rift, 3000);
-  check(!!opened, `단추를 누르면 균열이 열린다 (${opened && opened.rift})`);
-  const line = (await rift.texts()).hud.join(' ');
-  check(/공허 균열 1단계: /.test(line), `목표 목록에 균열 단계·물결·시간·접사 (${(line.match(/공허 균열[^|]*/) || [''])[0]})`);
-  await rift.wait(3000);
-  await rift.shot('rift-button', '단추로 연 균열');
-  await rift.context.close();
+}
+
+// ---------------------------------------------------------------- 균열 방어 (Docs/RiftDefense.md D1)
+// A rift gate beside the player and shards: [균열] opens the window, level 50 stage 1, [열기] takes them in; [도전]
+// starts the waves; the tracker shows wave, monsters, seconds and the tower. On a PC with the mouse and on a phone by
+// touch.
+async function riftdef(browser) {
+  note('\n## 균열 방어 (PC, 휴대폰)\n');
+  for (const profile of [Profiles.pc, Profiles.phone]) {
+    const where = profile === Profiles.pc ? 'PC' : '휴대폰';
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('goto biome Cave');
+    await clearRoom(game, 3, 3);
+    await game.send('xp 21300; teach 3; equip void_sword void_helmet void_armor void_boots; heal; give rift_shard 10; build RiftAltar 0 1');
+    await game.wait(800);
+    check(await game.press(/^균열/), `${where}: 균열 관문 곁에 [균열] 단추`);
+    await game.wait(500);
+    await game.shot(`riftdef-window-${profile.name}`, `${where}: 균열 고르기 창(레벨·단계·비용·보상)`);
+    check(await game.press('riftLevel50'), `${where}: 창에 50레벨 단추`);
+    check(await game.press('riftStage1'), `${where}: 창에 1단계 단추`);
+    check(await game.press('riftOpen'), `${where}: [열기]`);
+    const inside = await game.until(r => r.riftInside, 5000);
+    check(!!inside, `${where}: 열면 균열 안으로 들어간다 (${inside && inside.rift})`);
+    check(await game.press('riftChallenge'), `${where}: 안에서 [도전]`);
+    const wave = await game.until(r => r.rift && / Wave wave 1 /.test(r.rift), 9000);
+    check(!!wave, `${where}: 도전하면 5초 뒤 첫 물결 (${wave && wave.rift})`);
+    const hud = (await game.texts()).hud.join(' ');
+    check(/균열 방어 Lv 50 · 1단계/.test(hud), `${where}: 목표 목록에 균열 단계·물결·탑 (${(hud.match(/균열 방어[^|]*/) || [''])[0]})`);
+    await game.wait(3000);
+    await game.shot(`riftdef-wave-${profile.name}`, `${where}: 첫 물결이 탑으로 온다`);
+    await game.context.close();
+  }
 }
 
 // ---------------------------------------------------------------- 저장과 불러오기, 내보내기·가져오기 (7·38·49·50단계)
@@ -11145,7 +11163,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

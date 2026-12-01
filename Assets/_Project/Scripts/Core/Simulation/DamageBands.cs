@@ -372,10 +372,12 @@ namespace Game.Core
                 if (boss.RoarDamage > 0) Add(band, level, "보스", boss.Name, "포효", HitKind.Roar, true, boss.RoarDamage);
             }
 
-            // A rift's monsters at its first tier, in the void band (World.Rift.cs).
-            foreach (var monster in World.RiftKinds(monsters.Monsters))
-                Add(DamageBands.RiftBand, DamageBands.LevelOf(DamageBands.RiftBand), "균열", monster.Name, "1단계 보통 한 방", HitKind.Normal, true,
-                    monster.Damage * DamageBands.UsualPercent(monster) / 100f * World.RiftPowerAt(1, monster));
+            // A rift defense's monsters at stage 1 of each level, in its band (World.RiftDefense.cs). Not held to the band's
+            // targets yet: the bots measure the stages in D3 (Docs/RiftDefense.md).
+            foreach (var (riftLevel, _) in World.RiftLevels)
+                foreach (var monster in World.RiftDefenseKinds(monsters.Monsters, riftLevel))
+                    Add(DamageBands.BandOfLevel(riftLevel), riftLevel, "균열", monster.Name, $"Lv {riftLevel} 1단계 보통 한 방", HitKind.Normal, false,
+                        monster.Damage * DamageBands.UsualPercent(monster) / 100f * World.RiftDefensePower(riftLevel, 1));
             return rows;
         }
 

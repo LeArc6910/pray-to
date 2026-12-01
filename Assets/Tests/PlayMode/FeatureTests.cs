@@ -199,16 +199,18 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
-        // A rift opened at an altar with a key.
+        // A rift defense opened at a rift gate with shards, gone into and challenged: the tower and the first wave.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator ARiftDraws()
         {
             yield return Start();
             var altar = Near(0, 1);
             Lay((altar.X, altar.Y, TileType.RiftAltar));
-            Give(World.RiftKey, 1);
-            Assert.IsTrue(World.OpenRift(Player.Id), "The rift did not open at the altar.");
-            yield return new WaitForSecondsRealtime(SceneSeconds);
+            Give(World.RiftShard, 10);
+            Assert.IsTrue(World.OpenRiftDefense(Player.Id, 50, 1), "The rift did not open at the gate.");
+            yield return new WaitForSecondsRealtime(World.EnterSeconds + 0.5f);
+            Assert.IsTrue(World.RiftChallenge(Player.Id), "The challenge was refused inside.");
+            yield return new WaitForSecondsRealtime(World.RiftStartSeconds + SceneSeconds);
             yield return Screens.Take("rift");
             Assert.IsTrue(_root.Playing);
         }

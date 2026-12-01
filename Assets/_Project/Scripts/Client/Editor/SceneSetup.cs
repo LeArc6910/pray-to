@@ -86,6 +86,7 @@ namespace Game.Client.Editor
             sheets.shop = Sheet(NpcsFolder + NpcSheet.ShopFile);
             sheets.requests = Sheet(NpcsFolder + NpcSheet.RequestsFile);
             sheets.events = Sheet(WorldFolder + DayEventSheet.File);
+            sheets.riftStages = Sheet(WorldFolder + RiftStageSheet.File);
             sheets.places = Sheet(StoryFolder + StorySheet.PlacesFile);
             sheets.characters = Sheet(StoryFolder + StorySheet.CharactersFile);
             sheets.townsfolk = Sheet(StoryFolder + TownsfolkSheet.File);

@@ -75,5 +75,5 @@ obsidian_pickaxe,흑요석 곡괭이 만들기,공허석은 흑요석 곡괭이 
 void_ore,공허석 광석 캐기,용암 아레나에서 굴을 따라가면 보랏빛 별이 박힌 공허의 심연이다,have:void_ore:3,xp:120,
 void_lord,공허의 군주 쓰러뜨리기,지도(M)의 붉은 고리가 심연 아레나다. 맞으면 느려지니 흑요석 장비와 음식을 챙긴다,boss:void_lord,healing_potion:6,공허의 군주는 공허의 심연 깊은 곳 어딘가에 있다고 한다. 지도의 옅은 붉은 원 안을 뒤진다. 맞으면 느려지니 흑요석 장비와 음식을 챙긴다
 void_gear,공허 장비 하나 만들기,화로에서 공허석 주괴를 녹이고 작업대에서 공허의 정수와 함께 만든다,have:void_sword|have:void_bow|have:void_staff|have:void_helmet|have:void_armor|have:void_boots,xp:300,
-rift_altar,균열 제단 세우기,작업대에서 공허석 주괴 4·강화 정수 10으로 만든다. 열쇠는 모루에서 공허의 정수로 만든다,place:RiftAltar,rift_key:1,
-rift,공허 균열 1단계 닫기,제단 곁에서 [균열 열기]. 5분 안에 물결 셋과 수호자를 잡으면 보상이 떨어지고 다음 단계가 열린다,rift:2,essence:10,
+rift_altar,균열 관문 세우기,작업대에서 공허석 주괴 2·강화 정수 5로 만든다. 마을 길잡이 돌 곁에서도 균열을 열 수 있다,place:RiftAltar,rift_shard:5,
+rift,균열 방어 1단계 막기,마을 길잡이 돌이나 균열 관문 곁에서 [균열]. 보스가 주는 균열 조각을 내고 들어가 탑을 파도 열 번 지키면 보상 상자가 가방에 들어온다,rift:1,essence:10,

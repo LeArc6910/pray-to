@@ -288,11 +288,11 @@ async function playPc(browser, profile) {
 
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'equip void_sword void_helmet void_armor void_boots; heal; scene rift');
-  await game.page.waitForTimeout(5000);
+  await send(game, 'equip void_sword void_helmet void_armor void_boots; heal; scene riftwave');
+  await game.page.waitForTimeout(4000);
   const rift = await state(game);
-  check(!!rift.rift, `균열이 열린다 (${rift.rift})`);
-  await shot(game, profile, 'rift', '공허 균열');
+  check(!!rift.rift && rift.riftInside && /wave 1/.test(rift.rift), `균열 방어: 안에서 첫 물결 (${rift.rift})`);
+  await shot(game, profile, 'rift', '균열 방어 첫 물결');
   await game.context.close();
 
   // Where the stars fell (LC2, Docs/LevelCap60.md): the stars fall and the first site has its veins and star monsters.

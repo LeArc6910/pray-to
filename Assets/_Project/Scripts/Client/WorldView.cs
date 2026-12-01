@@ -2702,9 +2702,12 @@ namespace Game.Client
                     ShowFishing(e);
                     break;
                 case SimEventType.Rift:
-                    // A rift opened, was beaten or ran out.
-                    Sounds.Play(e.Amount == World.RiftOpened ? Sound.Roar : e.Amount == World.RiftCleared ? Sound.Victory : Sound.Down);
-                    ShowBanner(e.Amount == World.RiftOpened ? "공허 균열이 열렸다!" : e.Amount == World.RiftCleared ? "균열을 닫았다! 제단에 보상이 떨어졌다" : "균열이 닫혀 버렸다");
+                    // A rift defense opened, challenged, a wave, beaten, lost, or a player's chest (GameRoot.RiftBanner).
+                    if (GameRoot.RiftBanner(e, _client.PlayerId) is not string riftText) break;
+                    // Only the opener hears it open, and only those inside a run its waves (the events go to everyone).
+                    if (e.Amount == World.RiftOpened ? e.Source != _client.PlayerId : e.Amount < World.RiftRewardEvent && _client.DungeonHere == null) break;
+                    Sounds.Play(e.Amount == World.RiftCleared ? Sound.Victory : e.Amount == World.RiftFailed ? Sound.Down : e.Amount >= World.RiftRewardEvent ? Sound.LevelUp : Sound.Roar);
+                    ShowBanner(riftText);
                     AddFlash(new Vector3(e.Position.X, e.Position.Y, 0), 3, RiftColor, FlashKind.Ring);
                     break;
                 case SimEventType.LifeLevel:

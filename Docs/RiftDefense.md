@@ -155,7 +155,7 @@
 
 | 묶음 | 내용 |
 |---|---|
-| D1 | 틀: 관문·고르기(보스로 레벨, 단계 1~10)·조각 입장·주머니 맵 한 모양(네 갈래)·수호탑·[도전]·파도 10·성공/실패·끝 상자(단계 표). 옛 균열 물결·열쇠 제거와 옮기기 |
+| D1 (끝, 2026-12-01) | 틀: 관문·고르기(보스로 레벨, 단계 1~10)·조각 입장·주머니 맵 한 모양(네 갈래)·수호탑·[도전]·파도 10·성공/실패·끝 상자(단계 표). 옛 균열 물결·열쇠 제거와 옮기기 |
 | D2 | 설치물: 주머니 놓기, 길 막힘 → 가장 싼 벽 부수기, 길 곁 설치물 치기, 균열 튼튼함, 끝나면 사라짐, 도전 뒤 회수 금지, 터치 놓기 |
 | D3 | 균형: `--riftdef` 봇으로 단계마다 시간·성공률·포탑 몫·소모 기계 수·시간당 기대값을 재고 표를 맞춤. 호스트 틱 시간 |
 | D4 | 새 기계 다섯(박격포·수리 기둥·강화/공허/스타더스트 포탑, 스타더스트 포탑은 LC1 뒤)과 포탄, 맵 모양 나머지 셋·생물군계 모습 |
@@ -202,3 +202,33 @@
 - **순서**: D1은 A4 뒤(정함). LC1은 EB1 앞이고 D1과 겹치는 파일이 적다. 둘 중 먼저 끝난 쪽에 맞춰 다른 쪽이 표를 잇는다(D1이 먼저면 50~60 잠금, LC1이 먼저면 D1이 처음부터 60까지)
 
 **경험치(2026-11-30, `Docs/LevelCurve.md` 11절)**: 사람이 레벨은 균열에서 올리기로 했다. 파도 몬스터 경험치 단계마다 +10%, 판을 깨면 그 레벨 한 레벨의 단계 × 15% 경험치(10단계 150%). D1·D3에서 넣고 잰다.
+
+## 12. 진행 (2026-12-01)
+
+**D1 끝**: `Core/Simulation/World.RiftDefense.cs`(옛 `World.Rift.cs`를 갈음: `RiftRun`, 관문 `RiftPortalNear`(마을·왕국·항구·광산 마을의 길잡이 돌, 균열 관문 칸), 열기 `OpenRiftDefense`(조각 값, 옛 열쇠는 5조각으로), 들어가기 `EnterRiftDefense`, `RiftReady`·`RiftChallenge`, 파도 10(마지막에 수호자), 수호탑, 이김/짐, 끝 상자는 가방에, 기록 `RecordKind.Rift`의 `clears`·`stage`), 맵 `Core/World/RiftDefenseGenerator.cs`(주머니 칸 한 모양, 네 갈래 입구, 가운데 탑), 단계 표 `Core/World/RiftStageSheet.cs`, 보스 조각 드롭(`World.Loot.cs`, 싸운 사람마다 `ShardsForFighter`). 클라이언트 `Client/GameRoot.Rift.cs`(창, [준비]·[도전], 따라가기 줄, 알림). 시험 `RiftTests`, 장면 `rift`·`riftdef`·`riftwave`, 웹 점검 구역 `riftdef`, 시뮬레이션 `--rift <레벨> <단계까지>`.
+
+**D1에서 남긴 것(D3로)**
+- 균열 몬스터의 한 방 무게는 피해 단계 표에서 목표 검사를 빼 두었다(`DamageBands`의 균열 줄 Checked=false). 40·45레벨 1단계는 단계 목표(5~7%)보다 약한 1~2%다. 봇으로 재고 맞춘다
+- 경험치 몫(`RiftExperiencePerStage`, `RiftClearLevelShare`)도 D3에서 잰다
+- 첫 봇 결과(`--rift 50 2 42 --players 2 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage`): 1단계 7/10 물결, 2단계 6/10에서 탑이 무너짐. 설치물(D2) 없이 몸으로만 막은 값이다
+- 균열 알림(`SimEventType.Rift`)은 모두에게 가고 클라이언트가 거른다
+- 별 전설(`rift_star`)은 아직 없다(LC 묶음과 함께)
+- 포털 마을에서 G 키는 길잡이 돌(순간 이동)이 먼저다. 균열은 단추로 연다
+
+## 13. 단계 표 시트 형식 (`Assets/_Project/Data/World/rift_stages.csv`)
+
+한 줄이 한 단계(1~10). 읽는 코드는 `Core/World/RiftStageSheet.cs`, 게임은 `GameSheets.riftStages`(`SceneSetup`이 넣는다)로 읽고, 시트를 못 읽으면 `RiftStageSheet.Default`(같은 값)로 논다.
+
+| 열 | 뜻 |
+|---|---|
+| stage | 단계 1~10 |
+| health | 몬스터 체력 배수(레벨 기준에 곱함) |
+| damage | 몬스터 피해 배수 |
+| count | 한 파도의 마릿수 배수 |
+| elite_percent | 파도에서 정예로 나오는 몫(100분율) |
+| gear | 끝 상자의 장비 개수(사람마다) |
+| rare | 그중 희귀 이상 개수 |
+| epic | 그중 영웅 이상 개수 |
+| runes | 룬·보조 결정 개수 |
+| old_affix | true면 옛 균열 속성 넷 중 하나가 붙는다(7단계부터) |
+| bonus_percent | 속성이 붙은 단계의 보상 더 주기(100분율) |

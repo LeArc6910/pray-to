@@ -22,7 +22,7 @@ namespace CoreSandbox
     // --tell-delay <seconds> for bots that walk out of a blow with no floor mark (warn none) that much later
     // add --classes <class,class> to --fight or --boss to give the bots classes; they use every skill when it is ready
     // dotnet run -- --farm [minutes] [crop]          a plot of soil kept by a sprinkler and a harvester: harvest an hour
-    // dotnet run -- --rift [tiers] [seed]             bots open void rifts tier after tier (--players, --gear, --classes)
+    // dotnet run -- --rift [level] [stages] [seed]     bots hold a rift defense stage after stage (--players, --gear, --classes)
     // dotnet run -- --defense [levels] [seed]        bots hold a ward stone level after level (--turrets <n>, --players, --gear, --classes)
     // add --rank <1-5> for the bots' skill ranks, --level <n> for their level (and only the skills open by then)
     // and --build (with --level) to spend the level's skill and passive points and set crystals as a player would
@@ -214,7 +214,7 @@ namespace CoreSandbox
                     break;
                 case "--rift":
                     var riftMonsters = LoadMonsters();
-                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 5), Seed(2), players, gear, LoadClasses(classIds), dodge);
+                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge);
                     break;
                 case "--defense":
                     int turrets = 0;
@@ -319,7 +319,7 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --fight [seconds] [seed] [--gear copper_sword,copper_armor] [--classes warrior,fire_mage] [--no-dodge]");
                     Console.WriteLine("       dotnet run -- --boss [seconds] [seed] [--players 2] [--reaction 0.25] [--gear ...] [--classes ...] [--no-dodge] [--no-roll] [--roll-miss 0.3] [--boss-id crystal_queen]");
                     Console.WriteLine("       dotnet run -- --farm [minutes] [crop]");
-                    Console.WriteLine("       dotnet run -- --rift [tiers] [seed] [--players 2] [--gear ...] [--classes ...]");
+                    Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...]");
                     Console.WriteLine("       dotnet run -- --economy");
                     Console.WriteLine("       dotnet run -- --factory [minutes]");
                     Console.WriteLine("       dotnet run -- --hour [minutes] [seed,seed,...] [map size] [--gen 1|2|3|4|5|6|7]");

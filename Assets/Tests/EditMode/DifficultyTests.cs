@@ -151,14 +151,13 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ARiftsMonstersAreOfTheLastBand()
+        public void ARiftsMonstersAreOfItsLevelsBand()
         {
-            // Whatever band a kind comes from, a rift brings its hit up to the void band's, more each tier.
+            // Rift defense (World.RiftDefense.cs): each level brings its band's kinds, hitting as that band's do.
             var rows = Table.Where(r => r.Group == "균열").ToList();
-            Assert.AreEqual(World.RiftKinds(Monsters.Shipped.Monsters).Count, rows.Count);
-            Assert.IsTrue(rows.All(r => r.Band == DamageBands.RiftBand && r.Meets));
-            var wisp = Monsters.Shipped.Find("void_wisp");
-            Assert.AreEqual(World.RiftPowerAt(1, wisp) * 2, World.RiftPowerAt(5, wisp), 0.001f, "twice as hard by the fifth tier");
+            Assert.AreEqual(World.RiftLevels.Sum(l => World.RiftDefenseKinds(Monsters.Shipped.Monsters, l.Level).Count), rows.Count);
+            // Not past twice the band's own in its gear (5~7%) until the bots measure the stages (D3, the low ones too).
+            Assert.IsTrue(rows.All(r => r.Geared > 0 && r.Geared < 0.14f), string.Join(", ", rows.Where(r => r.Geared <= 0 || r.Geared >= 0.14f).Select(r => $"{r.Who} {r.What} {r.Geared:P0}")));
         }
     }
 

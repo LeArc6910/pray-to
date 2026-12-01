@@ -116,6 +116,8 @@ namespace Game.Core
             // A dungeon room's pack made for a party gives each more (B5a, World.DungeonParty).
             if (PackOf(enemy) is Pack pack && pack.Players > 1) amount = (int)MathF.Round(amount * DungeonParty(DungeonExperiencePerPlayer, pack.Players));
             if (FullMoonNight) amount = amount * FullMoonExperiencePercent / 100;
+            // A rift defense's wave gives more for each stage (World.RiftDefense.cs).
+            amount = RiftExperience(enemy, amount);
             foreach (var player in _players)
             {
                 if (!player.IsDead && Vec2.Distance(player.Position, enemy.Position) <= Leveling.ShareRange)

@@ -439,6 +439,8 @@ namespace Game.Core
         DungeonInstance OpenDungeon(DungeonGate gate)
         {
             if (DungeonOf(gate) is DungeonInstance standing) return standing;
+            // A rift's portal leads only to its run while that stands (World.RiftDefense.cs).
+            if (gate.Rift) return null;
             int slot = Array.IndexOf(_dungeons, null);
             if (slot < 0) return null;
             if (gate.Lair != null) return OpenLair(gate, slot);
@@ -474,6 +476,7 @@ namespace Game.Core
             bool Inside(Vec2 at) => DungeonPocket.SlotAt(Map, at) == dungeon.Slot;
             foreach (int id in dungeon.PackIds) _packs.Remove(id);
             _bossAway.Remove(dungeon.Slot);
+            _riftRuns.RemoveAll(r => r.Dungeon == dungeon);
             _enemies.RemoveAll(e => Inside(e.Position));
             _groundLoot.RemoveAll(l => Inside(l.Position));
             _hazards.RemoveAll(h => Inside(h.Position));
@@ -495,8 +498,10 @@ namespace Game.Core
             // Going in by a gate, or out by a door: stepping off it stops it.
             if (player.DungeonGoal >= 0)
             {
-                var gate = player.DungeonGoal < _gates.Count ? _gates[player.DungeonGoal] : null;
-                if (gate == null || Vec2.Distance(player.Position, gate.Center) > GateReach + 0.3f || player.Riding)
+                var gate = GateAt(player.DungeonGoal);
+                // A rift's portal is a town's waypoint or a rift gate: as far as one stands from either (RiftAtPortal).
+                float reach = GateReach + (gate?.Rift == true ? StationReach : 0) + 0.3f;
+                if (gate == null || Vec2.Distance(player.Position, gate.Center) > reach || player.Riding)
                 {
                     BreakDungeonCharge(player);
                     return;
@@ -508,7 +513,7 @@ namespace Game.Core
                 return;
             }
             if (--player.DungeonTicks > 0) return;
-            if (player.DungeonGoal >= 0) ArriveInDungeon(player, _gates[player.DungeonGoal]);
+            if (player.DungeonGoal >= 0) ArriveInDungeon(player, GateAt(player.DungeonGoal));
             else if (DungeonAt(player.Position) is DungeonInstance dungeon) LeaveTo(player, dungeon.Gate);
         }
 
@@ -535,6 +540,7 @@ namespace Game.Core
             }
             player.Position = Collision.Resolve(Map, dungeon.Layout.Entrance, PlayerRadius);
             player.Corrections++;
+            ArrivedInRift(player, dungeon);
             EndFishing(player, FishingReeled);
             player.Sleeping = false;
             _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonEntered, position: player.Position));

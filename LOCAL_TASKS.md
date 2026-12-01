@@ -1337,6 +1337,13 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-02 균열 방어 D1 받기 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftDefense.cs`·`Assets/_Project/Scripts/Core/World/RiftDefenseGenerator.cs`·`Assets/_Project/Scripts/Core/World/RiftStageSheet.cs`·`Assets/_Project/Scripts/Client/GameRoot.Rift.cs`·`Assets/_Project/Data/World/rift_stages.csv`의 `.meta`가 생기고, `SceneSetup`이 `GameSheets.riftStages`를 채운다
+- 왜: 클라우드는 `.meta`와 씬을 만들지 않는다. 새 시트가 씬에 들어가야 게임이 단계 표를 시트로 읽는다(못 읽으면 같은 값의 기본 표로 논다)
+- 기대: EditMode 모두 통과(`RiftTests` 아홉), Console에 컴파일 오류 없음. PlayMode `ARiftDraws` 사진 `rift`에 균열 안의 수호탑과 첫 파도
+- 사람에게(사진으로 알 수 없는 것): 마을 길잡이 돌 곁 [균열] 창이 휴대폰에서 누르기 편한지, 파도 알림·끝 상자의 느낌. 균형은 D3에서 맞추므로 지금은 어렵거나 쉬워도 괜찮다
+
 ### 2026-12-01 레벨 상한 60·스타더스트 구간(LC1)과 별이 떨어진 곳(LC2) 받기 (로컬 세션)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`)을 돌려 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.Starfall.cs`·`Assets/_Project/Scripts/Client/Playtest.Starfall.cs`·`Assets/Tests/EditMode/StarfallTests.cs`의 `.meta`가 생기면 커밋한다

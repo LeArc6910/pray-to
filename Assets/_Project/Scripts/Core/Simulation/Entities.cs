@@ -495,8 +495,10 @@ namespace Game.Core
         // like a boss's, it gives nothing when it falls, so a caller left alive is not a farm (2026-11-29).
         public bool Called { get; internal set; }
         public float Damage => Definition.Damage * Power * (Empowered ? 1 + EmpowerShare : 1);
-        // The band of gear its hits are weighed against (Difficulty): its kind's, a rift's the last.
-        public int Band => Rift != 0 ? DamageBands.RiftBand : Definition.Band;
+        // A rift defense's monster that goes for the tower and turns on nobody (World.RiftDefense.cs).
+        public bool Charges { get; internal set; }
+        // The band of gear its hits are weighed against (Difficulty): its kind's, a ward stone defense's the void one.
+        public int Band => Rift == World.DefenseMonster ? DamageBands.RiftBand : Definition.Band;
         public float Speed => Definition.Speed * SpeedScale * RushScale * (Empowered ? 1 + EmpowerShare : 1);
         // A raid's monster running in until it reaches someone (World.Director.cs, B5c): its pace against its own, so
         // the band reaches the player RaidRunSeconds after its howl. 1 otherwise; a split's young do not take it on.

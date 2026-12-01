@@ -79,7 +79,7 @@ namespace Game.Core
         public bool StartDefense(int playerId)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || ActiveDefense != null || ActiveRift != null || DefendedToday) return false;
+            if (player == null || player.IsDead || ActiveDefense != null || DefendedToday) return false;
             var stone = NearestTile(player.Position, TileType.WardStone, StationReach);
             if (stone == null) return false;
             DefenseDay = Today;

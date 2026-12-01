@@ -241,7 +241,7 @@ namespace Game.Core
             UpdateMachines();
             SeparateEnemies();
             UpdateClock();
-            UpdateRift();
+            UpdateRiftDefense();
             UpdateDefense();
             UpdateWeather();
             UpdateDungeons();
@@ -479,13 +479,14 @@ namespace Game.Core
                     // for the stone and breaks in.
                     bool walledOut = enemy.Rift == DefenseMonster && _flow.DistanceAt(TileMap.Cell(enemy.Position.X), TileMap.Cell(enemy.Position.Y)) == FlowField.Unreached;
                     var nearest = walledOut ? null : _players
-                        .Where(p => !p.IsDead && Vec2.Distance(p.Position, enemy.Position) <= (NoticeReach(enemy) ?? definition.Aggro * AggroScale) && !InSafePlace(p.Position) && !Unheeded(enemy, p))
+                        .Where(p => !p.IsDead && Vec2.Distance(p.Position, enemy.Position) <= (RiftNoticeReach(enemy) ?? NoticeReach(enemy) ?? definition.Aggro * AggroScale) && !InSafePlace(p.Position) && !Unheeded(enemy, p))
                         .OrderBy(p => Vec2.Distance(p.Position, enemy.Position))
                         .FirstOrDefault();
                     if (nearest == null)
                     {
                         // One that came for the ward stone goes on for it; a pack's that strayed goes home, a wanderer
-                        // goes on its way.
+                        // goes on its way. One of a rift defense's waves walks on for the tower (World.RiftDefense.cs).
+                        if (MarchOnTower(enemy)) break;
                         MarchOnStone(enemy);
                         IdleAbout(enemy);
                         break;
@@ -498,7 +499,7 @@ namespace Game.Core
                 case EnemyState.Chase:
                     // A player in a place of the story is out of reach: the monster gives up.
                     if (target == null || target.IsDead || Vec2.Distance(target.Position, enemy.Position) > definition.Aggro * LoseInterest
-                        || InSafePlace(target.Position))
+                        || InSafePlace(target.Position) || RiftGivesUp(enemy, target))
                     {
                         enemy.State = EnemyState.Idle;
                         break;

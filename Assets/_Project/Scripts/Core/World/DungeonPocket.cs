@@ -9,8 +9,9 @@ namespace Game.Core
     // from the seed, so where they are is never sent or saved.
     public sealed class DungeonGate
     {
-        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false, BossDefinition lair = null)
+        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false, BossDefinition lair = null, bool rift = false)
         {
+            Rift = rift;
             Lair = lair;
             Cellar = cellar;
             Index = index;
@@ -31,6 +32,8 @@ namespace Game.Core
         public bool Cellar { get; }
         // A boss's lair (A4, LairGenerator): its door in the field arena leads to the boss alone.
         public BossDefinition Lair { get; }
+        // A rift defense's portal (World.RiftDefense.cs): made for one run, never one of the world's gates.
+        public bool Rift { get; }
         public Vec2 Center => TileMap.Center(X, Y);
     }
 
@@ -72,6 +75,13 @@ namespace Game.Core
         // whoever steps to it on to the rest room's. Null without one.
         public (int X, int Y)? ShortcutFrom { get; internal set; }
         public (int X, int Y)? ShortcutTo { get; internal set; }
+
+        // ---- What RiftDefenseGenerator lays (Docs/RiftDefense.md, D1); null and empty for any other dungeon. ----
+
+        // The tower's lower left tile (two by two), and the mouths the waves come out of, in the order they open.
+        public (int X, int Y)? RiftTower { get; internal set; }
+        public IReadOnlyList<(int X, int Y)> RiftMouths { get; internal set; } = Array.Empty<(int, int)>();
+        public Vec2 RiftTowerCenter => RiftTower is (int x, int y) ? new Vec2(x + 1, y + 1) : default;
 
         public DungeonRoom Room(char letter) => Nodes.FirstOrDefault(n => n.Letter == letter);
 

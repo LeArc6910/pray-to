@@ -92,7 +92,7 @@ namespace Game.Core
     public sealed class GuideFacts
     {
         public GuideFacts(Func<string, int> countOf, Func<TileType, bool> hasTile, bool hasCrop, float distanceFromSpawn, int level = 1,
-            int passives = 0, Func<LifeSkill, int> lifeLevel = null, int riftTier = 1, int hearts = 0, int skillsSpent = 0, int topRank = 0,
+            int passives = 0, Func<LifeSkill, int> lifeLevel = null, int riftStage = 1, int hearts = 0, int skillsSpent = 0, int topRank = 0,
             int classes = 0, Func<string, int> bossesFelled = null, bool hasPet = false, bool hasRune = false, bool didRequest = false,
             Func<string, bool> found = null, bool hasStone = false, bool railFixed = false, Rarity bestRarity = Rarity.Common,
             Func<ItemSlot, int> gearLevel = null)
@@ -111,7 +111,7 @@ namespace Game.Core
             TopRank = topRank;
             Passives = passives;
             LifeLevel = lifeLevel ?? (_ => 1);
-            RiftTier = riftTier;
+            RiftStage = riftStage;
             Hearts = hearts;
             Level = level;
             CountOf = countOf;
@@ -155,11 +155,11 @@ namespace Game.Core
         public bool HasCrop { get; }
         public float DistanceFromSpawn { get; }
         public int Level { get; }
-        // Passive tree points taken, each life skill's level, the highest rift tier the world may open, and the most
+        // Passive tree points taken, each life skill's level, the highest rift defense stage beaten (0 for none), and the most
         // hearts the player has with anyone.
         public int Passives { get; }
         public Func<LifeSkill, int> LifeLevel { get; }
-        public int RiftTier { get; }
+        public int RiftStage { get; }
         public int Hearts { get; }
         // Skill points spent, and the highest rank of any learned skill (Docs/Classes.md, 스킬 포인트와 단계).
         public int SkillsSpent { get; }
@@ -191,7 +191,7 @@ namespace Game.Core
                 _ => client.Pois.Any(p => client.PoiOpened(p.Index) && FoundKind(p) == kind),
             };
             return new GuideFacts(CountOf, HasTile, client.Crops.Count > 0, Vec2.Distance(client.Position, client.Spawn), client.Level,
-                client.Passives.Count, client.LifeLevel, Math.Max(1, client.Rift.Unlocked), hearts,
+                client.Passives.Count, client.LifeLevel, client.Records.TryGetValue((RecordKind.Rift, World.RiftStageRecord), out int riftStage) ? riftStage : 0, hearts,
                 SkillRules.SpentPoints(client.SkillRanks), client.SkillRanks.Values.DefaultIfEmpty(0).Max(), client.Classes.Count,
                 id => client.Records.TryGetValue((RecordKind.Boss, id), out int felled) ? felled : 0,
                 client.Pet != null, client.Equipment.Items.Any(i => i.Sockets.Any(r => r != null)),
@@ -234,7 +234,7 @@ namespace Game.Core
                 _ => world.Pois.Any(p => world.Opened(p.Index) && FoundKind(p) == kind),
             };
             return new GuideFacts(CountOf, HasTile, world.Crops.Count > 0, Vec2.Distance(player.Position, world.Spawn), player.Level,
-                player.Passives.Count, skill => World.LifeLevel(player, skill), world.RiftTier, hearts,
+                player.Passives.Count, skill => World.LifeLevel(player, skill), player.Records.TryGetValue((RecordKind.Rift, World.RiftStageRecord), out int riftStage) ? riftStage : 0, hearts,
                 SkillRules.SpentPoints(player.SkillRanks), player.SkillRanks.Values.DefaultIfEmpty(0).Max(), player.Classes.Count,
                 id => player.Records.TryGetValue((RecordKind.Boss, id), out int felled) ? felled : 0,
                 player.Pet != null, player.Equipment.Items.Any(i => i.Sockets.Any(r => r != null)),
@@ -325,7 +325,7 @@ namespace Game.Core
                     "level" => facts.Level,
                     "passive" => facts.Passives,
                     "life" => Enum.TryParse<LifeSkill>(condition.Id, true, out var skill) ? facts.LifeLevel(skill) : -1,
-                    "rift" => facts.RiftTier,
+                    "rift" => facts.RiftStage,
                     "friend" => facts.Hearts,
                     "skills" => facts.SkillsSpent,
                     "rank" => facts.TopRank,
@@ -352,7 +352,7 @@ namespace Game.Core
             "level" => facts.Level >= condition.Count,
             "passive" => facts.Passives >= condition.Count,
             "life" => Enum.TryParse<LifeSkill>(condition.Id, true, out var skill) && facts.LifeLevel(skill) >= condition.Count,
-            "rift" => facts.RiftTier >= condition.Count,
+            "rift" => facts.RiftStage >= condition.Count,
             "friend" => facts.Hearts >= condition.Count,
             "skills" => facts.SkillsSpent >= condition.Count,
             "rank" => facts.TopRank >= condition.Count,

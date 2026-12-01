@@ -27,7 +27,8 @@ dotnet run --project DevTools/CoreSandbox -- --mapstats 1,2,3
 # 어느 시스템이 어느 시스템에 재료를 주는지, 고립된 재료(Docs/Systems.md)
 dotnet run --project DevTools/CoreSandbox -- --supply
 dotnet run --project DevTools/CoreSandbox -- --defense 6 42 --gear iron_sword,iron_helmet,iron_armor,iron_boots --classes warrior --turrets 3
-dotnet run --project DevTools/CoreSandbox -- --rift 7 42 --players 2 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
+# 균열 방어(Docs/RiftDefense.md): 봇이 레벨 50의 1~3단계를 차례로 막는다. 칸: 막음·걸린 시간·물결·남은 탑·사망·받은 피해·속성
+dotnet run --project DevTools/CoreSandbox -- --rift 50 3 42 --players 2 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword
@@ -213,6 +214,8 @@ dotnet run --project DevTools/ArtPreview -- --only gimmick
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
 # BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
+# 웹 점검 구역 riftdef(PC·휴대폰): 마을 길잡이 돌 곁 [균열] 창, 레벨 50·1단계 [열기], 들어가서 [도전], 1번째 물결과 따라가기 줄
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
 # 웹 점검 구역 bosstalk(PC·휴대폰): 보스 대사(발두인이 깰 때 이름 카드 아래 말, 쓰러질 때 마지막 말, 짐승 보스는 말 없음)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosstalk
 # 웹 점검 구역 order(PC·휴대폰): 공명 순서·왕관의 빛·알 막간·별자리, 군기·호령 표적·환영 창진·군단 막간·일제 사격

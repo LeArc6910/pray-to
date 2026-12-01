@@ -185,7 +185,8 @@ namespace Game.Core
                 w.Write(Math.Max(0, playedSeconds));
                 w.Write((ushort)visited);
                 w.Write(world.Clock);
-                w.Write(world.RiftTier);
+                // The old rift's tier (format 9 to now): read and let go since the rift defense (2026-12-01).
+                w.Write(0);
                 w.Write(world.DefenseLevel);
                 w.Write(world.DefenseDay);
                 w.Write(world.ProgressLevel);

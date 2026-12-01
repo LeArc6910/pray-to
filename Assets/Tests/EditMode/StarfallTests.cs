@@ -148,12 +148,5 @@ namespace Game.Core.Tests
             Assert.IsFalse(again.World.TakeEvents().Any(e => e.Type == SimEventType.Starfall));
         }
 
-        [Test]
-        public void RiftsKeepToTheVoid()
-        {
-            var kinds = World.RiftKinds(Monsters.Shipped.Monsters);
-            Assert.IsTrue(kinds.All(m => m.Band <= DamageBands.RiftBand), string.Join(", ", kinds.Where(m => m.Band > DamageBands.RiftBand).Select(m => m.Id)));
-            Assert.IsTrue(kinds.Any(m => m.Id == "void_wisp"));
-        }
     }
 }

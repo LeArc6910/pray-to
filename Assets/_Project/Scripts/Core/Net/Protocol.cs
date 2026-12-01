@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.130.0";
+        public const string Version = "0.131.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -581,7 +581,7 @@ namespace Game.Core
         public int Deaths { get; }
 
         public static DungeonStatus Of(DungeonInstance d) => new DungeonStatus(d.Slot, d.Gate.Index, d.Serial, d.Seed, d.State, d.Level,
-            d.Definition?.Index ?? NoDefinition, d.Flags, d.ClearedRooms, d.UsedThings, d.Started, d.ClearSeconds, d.Deaths);
+            d.Gate.Rift ? World.RiftDefinition : d.Definition?.Index ?? NoDefinition, d.Flags, d.ClearedRooms, d.UsedThings, d.Started, d.ClearSeconds, d.Deaths);
     }
 
     // The dungeons standing in the pocket (World.Dungeon.cs, 묶음 5a·5b): for each, its slot, gate, how often it had been
@@ -1129,26 +1129,45 @@ namespace Game.Core
         Minion,
     }
 
-    // The world's void rifts (World.Rift.cs): the tier it may open, and the open rift if any (Tier 0 when none).
+    // The rift defense as one player sees it (World.RiftDefense.cs): whether they stand at a portal (and a run
+    // stands there to go into), and the run they are in or by, if any (Stage 0 when none).
     public readonly struct RiftState
     {
-        public RiftState(int unlocked, int tier, int wave, int monstersLeft, int secondsLeft, RiftAffix affixes)
+        public const byte AtPortalFlag = 1, RunAtPortalFlag = 2, InsideFlag = 4, ReadyFlag = 8;
+
+        public RiftState(byte flags, int level, int stage, RiftPhase phase, int wave, int monstersLeft, int secondsLeft, int towerPercent,
+            int ready, int inside, RiftAffix affix)
         {
-            Unlocked = unlocked;
-            Tier = tier;
+            Flags = flags;
+            Level = level;
+            Stage = stage;
+            Phase = phase;
             Wave = wave;
             MonstersLeft = monstersLeft;
             SecondsLeft = secondsLeft;
-            Affixes = affixes;
+            TowerPercent = towerPercent;
+            Ready = ready;
+            Inside = inside;
+            Affix = affix;
         }
 
-        public int Unlocked { get; }
-        public int Tier { get; }
+        public byte Flags { get; }
+        public int Level { get; }
+        public int Stage { get; }
+        public RiftPhase Phase { get; }
         public int Wave { get; }
         public int MonstersLeft { get; }
         public int SecondsLeft { get; }
-        public RiftAffix Affixes { get; }
-        public bool Open => Tier > 0;
+        public int TowerPercent { get; }
+        // Of the players in the run, how many are ready, and how many there are.
+        public int Ready { get; }
+        public int Inside { get; }
+        public RiftAffix Affix { get; }
+        public bool AtPortal => (Flags & AtPortalFlag) != 0;
+        public bool RunAtPortal => (Flags & RunAtPortalFlag) != 0;
+        public bool IsInside => (Flags & InsideFlag) != 0;
+        public bool IsReady => (Flags & ReadyFlag) != 0;
+        public bool Open => Stage > 0;
     }
 
     // The world's base defense (World.Defense.cs): the level it defends at next, whether it was done today, and the
@@ -1529,12 +1548,17 @@ namespace Game.Core
             w.Write(Clock);
             w.Write((byte)DayMinutes);
             w.Write((byte)Math.Clamp(Sleepers, 0, 255));
-            w.Write((byte)Rift.Unlocked);
-            w.Write((byte)Rift.Tier);
+            w.Write(Rift.Flags);
+            w.Write((byte)Rift.Level);
+            w.Write((byte)Rift.Stage);
+            w.Write((byte)Rift.Phase);
             w.Write((byte)Rift.Wave);
             w.Write((byte)Math.Clamp(Rift.MonstersLeft, 0, 255));
             w.Write((ushort)Math.Clamp(Rift.SecondsLeft, 0, ushort.MaxValue));
-            w.Write((byte)Rift.Affixes);
+            w.Write((byte)Math.Clamp(Rift.TowerPercent, 0, 100));
+            w.Write((byte)Rift.Ready);
+            w.Write((byte)Rift.Inside);
+            w.Write((byte)Rift.Affix);
             w.Write((byte)Defense.Unlocked);
             w.Write(Defense.DoneToday);
             w.Write((byte)Defense.Level);
@@ -1685,7 +1709,8 @@ namespace Game.Core
             long clock = r.ReadInt64();
             int dayMinutes = r.ReadByte();
             int sleepers = r.ReadByte();
-            var rift = new RiftState(r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadUInt16(), (RiftAffix)r.ReadByte());
+            var rift = new RiftState(r.ReadByte(), r.ReadByte(), r.ReadByte(), (RiftPhase)r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadUInt16(), r.ReadByte(),
+                r.ReadByte(), r.ReadByte(), (RiftAffix)r.ReadByte());
             var defense = new DefenseState(r.ReadByte(), r.ReadBoolean(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
             int corrections = r.ReadInt32();
             var position = r.ReadVec2();

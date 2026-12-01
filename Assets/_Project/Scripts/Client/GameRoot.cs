@@ -301,6 +301,8 @@ namespace Game.Client
             // The days from their sheet; a build from before it (no sheet) keeps the ones in code.
             var days = sheets.LoadEvents();
             if (days.Events.Count > 0) World.DayEvents = days;
+            // Rift defense's stages; an empty sheet keeps the ones in code (RiftStageSheet.Default).
+            RiftStageSheet.Use(sheets.LoadRiftStages());
             _chosenClasses.RemoveAll(id => !_classes.Classes.Any(c => c.Id == id));
             var errors = new List<string>(_loot.Errors);
             errors.AddRange(_monsters.Errors);
@@ -522,30 +524,6 @@ namespace Game.Client
         DayPhase? _dayPhase;
 
         // Lies down in the player's own bed, or gets up: the button over the bed, for a finger or the mouse.
-        // Opens a void rift: the button over the nearest altar while the player has a key and none is open.
-        void DrawRiftButton()
-        {
-            if (!_client.CanOpenRift) return;
-            (int X, int Y)? altar = null;
-            float best = float.MaxValue;
-            int cx = TileMap.Cell(_client.Position.X), cy = TileMap.Cell(_client.Position.Y);
-            for (int y = cy - 3; y <= cy + 3; y++)
-            {
-                for (int x = cx - 3; x <= cx + 3; x++)
-                {
-                    if (!_client.Map.InBounds(x, y) || _client.Map[x, y] != TileType.RiftAltar) continue;
-                    float d = Vec2.Distance(_client.Position, TileMap.Center(x, y));
-                    if (d < best) (altar, best) = ((x, y), d);
-                }
-            }
-            if (altar is not (int ax, int ay)) return;
-            Vector3 screen = _camera.WorldToScreenPoint(new Vector3(ax + 0.5f, ay + 1.35f, 0));
-            if (screen.z < 0) return;
-            if (!Ui.WorldButton(Ui.FromScreen(screen), $"균열 열기 ({_client.Rift.Unlocked}단계)", 140)) return;
-            Sounds.Play(Sound.Click);
-            SendToHost(_client.OpenRiftCommand());
-        }
-
         // Starts the day's base defense: the button over the nearest ward stone.
         void DrawDefenseButton()
         {
@@ -965,6 +943,8 @@ namespace Game.Client
             Altar,
             // An unlit lamp of a sleeping boss's gimmick within reach (BE2): [켜기].
             Lamp,
+            // A rift defense's portal (GameRoot.Rift.cs): the window, or into the run standing there.
+            Rift,
         }
 
         // Asked by every button's label each OnGUI pass, so worked out once a frame.
@@ -993,6 +973,7 @@ namespace Game.Client
             if (!_client.Riding && _client.AltarNear() != null) return Meeting.Altar;
             if (!_client.Riding && _client.LampNear() != null) return Meeting.Lamp;
             if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.DungeonThingNear() != null || _client.GateNear() is DungeonGate near && World.GateOpen(_client.Map, near) || _client.ExitNear() != null)) return Meeting.Dungeon;
+            if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.CanOpenRift || _client.CanEnterRift)) return Meeting.Rift;
             if (_client.Chest.IsOpen) return Meeting.Chest;
             if (_client.NearAnvil) return Meeting.Anvil;
             var map = _client.Map;
@@ -1017,6 +998,7 @@ namespace Game.Client
                 case Meeting.Dungeon: return UseDungeon();
                 case Meeting.Altar: return UseAltar();
                 case Meeting.Lamp: return KindleLamp();
+                case Meeting.Rift: return UseRift();
                 case Meeting.Chest: return OpenEncounter(GameScreen.Chest);
                 case Meeting.Anvil: return OpenEncounter(GameScreen.Anvil);
                 case Meeting.Station: return OpenEncounter(GameScreen.Station);
@@ -2199,6 +2181,8 @@ namespace Game.Client
                 if (!(_storyScreen?.TalkOpen ?? false)) DrawStationButtons();
                 _storyScreen?.DrawWorldButtons(_camera);
                 DrawDefenseButton();
+                DrawRiftPrepButtons();
+                DrawRiftWindow();
                 if (!(_storyScreen?.TalkOpen ?? false))
                 {
                     SkillBar.Draw(_client);
@@ -2850,13 +2834,7 @@ namespace Game.Client
         List<string> DrawTracker()
         {
             var entries = new List<(string Title, string Text)>();
-            if (_client.Rift.Open)
-            {
-                var rift = _client.Rift;
-                string wave = rift.Wave > World.RiftWaves ? "수호자" : $"{rift.Wave}/{World.RiftWaves} 물결";
-                entries.Add(($"공허 균열 {rift.Tier}단계", $"{wave} · 남은 적 {rift.MonstersLeft} · {rift.SecondsLeft / 60}:{rift.SecondsLeft % 60:00}"
-                    + (Ui.Short ? "" : $"\n{World.AffixNames(rift.Affixes)}")));
-            }
+            if (RiftTrackerEntry() is (string, string) riftEntry) entries.Add(riftEntry);
             if (_client.Defense.Active)
             {
                 var defense = _client.Defense;

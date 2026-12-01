@@ -2508,9 +2508,29 @@ namespace Game.Client
                 case "rift":
                     var altar = Near(0, 1);
                     Lay((altar.X, altar.Y, TileType.RiftAltar));
-                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftKey), 1);
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
                     player.InventoryVersion++;
-                    if (!world.OpenRift(player.Id)) throw new InvalidOperationException("the rift did not open");
+                    break;
+                case "riftdef":
+                    // A rift defense of level 50, stage 1, opened at a gate beside the player and gone into
+                    // (World.RiftDefense.cs): the player stands by the tower, before the challenge.
+                    var gateTile = Near(0, 1);
+                    Lay((gateTile.X, gateTile.Y, TileType.RiftAltar));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
+                    player.InventoryVersion++;
+                    if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
+                    for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
+                    break;
+                case "riftwave":
+                    // The same, challenged and at its first wave.
+                    var waveGate = Near(0, 1);
+                    Lay((waveGate.X, waveGate.Y, TileType.RiftAltar));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
+                    player.InventoryVersion++;
+                    if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
+                    for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
+                    if (!world.RiftChallenge(player.Id)) throw new InvalidOperationException("the challenge was refused");
+                    for (int i = World.Ticks(World.RiftStartSeconds + 0.3f); i > 0; i--) world.Step();
                     break;
                 case "roll":
                     // Room to roll three times east and then a wall to roll into (World.Roll.cs).
@@ -3502,7 +3522,9 @@ namespace Game.Client
                 json.Field("machines", string.Join(" ", machines.Select(m => $"{m.Kind}{(world.IsPowered(m) ? "+" : "")}{(m.Enabled ? "" : "-off")}")));
                 json.Field("bosses", string.Join(" ", world.Bosses.Select(b => $"{b.Definition.Id}:{b.Health:0}/{b.MaxHealth:0}:p{b.Phase}:{b.State}:{b.Attack?.Id ?? "-"}:{(b.State == BossState.Telegraph && b.Attack != null ? World.TellOf(b.Attack.Shape).ToString() : "-")}")));
                 json.Field("defense", world.ActiveDefense == null ? null : $"wave {world.ActiveDefense.Wave} stone {world.ActiveDefense.StoneHealth:0}/{world.ActiveDefense.MaxStoneHealth:0}");
-                json.Field("rift", world.ActiveRift == null ? null : $"tier {world.ActiveRift.Tier} wave {world.ActiveRift.Wave}");
+                var riftRun = world.RiftRuns.FirstOrDefault();
+                json.Field("rift", riftRun == null ? null : $"level {riftRun.Level} stage {riftRun.Stage} {riftRun.Phase} wave {riftRun.Wave} tower {riftRun.TowerHealth:0}/{riftRun.TowerMax:0} left {riftRun.MonstersLeft}");
+                json.Field("riftInside", riftRun != null && world.RiftAt(player.Position) == riftRun);
             }
             return json.Close('}');
         }
