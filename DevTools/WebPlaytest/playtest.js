@@ -378,7 +378,7 @@ async function playPc(browser, profile) {
   // owner. The whole check is sweep.js summoner.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'classes summoner; xp 400000; teach 5; classes summoner 1,4,7,6; heal; mana 1000; scene summoner; monsters hold');
+  await send(game, 'classes summoner; xp 400000; teach 5; classes summoner 0,3,6,5; heal; mana 1000; scene summoner; monsters hold');
   await game.page.waitForTimeout(800);
   await game.page.mouse.move(1000, 360);
   for (const key of ['q', 'e', 'r']) {

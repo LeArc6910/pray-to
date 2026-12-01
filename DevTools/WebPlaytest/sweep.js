@@ -11195,7 +11195,7 @@ async function summoner(browser) {
     }
     await game.wait(1000);
     // Slots: 정령 부르기, 마수 부르기, 환수 부르기, 정령 폭발.
-    await game.send('classes summoner; xp 400000; teach 5; classes summoner 1,4,7,6; goto wild; heal; mana 1000');
+    await game.send('classes summoner; xp 400000; teach 5; classes summoner 0,3,6,5; goto wild; heal; mana 1000');
     await game.wait(600);
     await game.send('scene summoner; monsters hold');
     await game.wait(400);
