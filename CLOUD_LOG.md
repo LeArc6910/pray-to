@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 W1 대기 상한·방어 스킬 규칙
+
+- **바뀐 것**: `Docs/SkillBalance.md` "대기 감소 상한과 방어 스킬"의 구현. `SkillRules.CooldownTicks`가 단계·재사용 회복·결정(가속)을 곱한 뒤 시트 대기의 50% 아래로 내려가지 않게 자르고(`MaxCooldownCut`), 시트 열 `defensive`(효과가 끝난 뒤 대기가 돈다: 쓰면 대기 = 지속 + 대기)와 `min_cooldown`(초, 죽음 막기 스킬 60초 바닥)을 읽는다. 호스트(`Player.CooldownFor`·`WaitFor`), 클라이언트 예측(`WorldClient.SkillCommand`), 스킬 설명 글이 같은 함수를 쓴다. 시험 `CooldownCapTests` 셋
+- **요청 대조**: W1 첫 묶음 1번(대기 규칙) — 코드·시트 열·시험·문서(`Docs/Classes.md`) 됨. 시트에 `defensive`·`min_cooldown`을 적는 것은 각 클래스 스킬을 옮길 때(화염 방패부터). 화면 변화 없음이라 Playtest 장면 없음. 2번(네 클래스)은 다음 커밋들
+- **로컬에서 할 일**: 없음
+- **로컬 확인**:
+
 ## 2026-12-01 23:30 W1 검토 답 반영(기사 고침)
 
 - **바뀐 것**: 검토 페이지의 사람 답을 문서에 적었다. `Docs/ClassW1/README.md` 사람이 고를 것: 1~6 모두 (가), 보스 제어는 일반 적보다 약하고 짧게. `Docs/ClassW1/knight.md`: 결의를 모두 쓰는 것은 필살기만, 막기 자세 방패 180°·80%(없으면 120°·60%), 대지 강타는 결의 최대 5(하나마다 +20%, 최대 피해 1600%는 그대로)

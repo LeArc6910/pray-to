@@ -1606,8 +1606,10 @@ namespace Game.Core
         public byte[] SkillCommand(int slot, Vec2 aim)
         {
             if (Status != ClientStatus.Playing || IsDead || slot < 0 || slot >= Skills.Count || CooldownLeft(slot) > 0 || !HasManaFor(slot)) return null;
-            _cooldowns[slot] = (int)Math.Round(SkillRules.CooldownTicks(Skills[slot], PowerOf(Skills[slot]), Stats.CooldownRecoveryFor(Skills[slot].Tags))
-                * SkillSupports.CooldownFactor(SupportsOf(Skills[slot]))) + (int)Math.Ceiling(HostTick - _skillsTick);
+            var skill = Skills[slot];
+            int cooldown = SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)));
+            int duration = (int)Math.Round(SkillRules.DurationTicks(skill, PowerOf(skill), Stats.SkillDurationFor(skill.Tags)) * SkillSupports.DurationFactor(SupportsOf(skill)));
+            _cooldowns[slot] = SkillRules.WaitTicks(skill, cooldown, duration) + (int)Math.Ceiling(HostTick - _skillsTick);
             Mana -= ManaCost(Skills[slot]);
             return new SkillCommandMessage(slot, aim).Encode();
         }

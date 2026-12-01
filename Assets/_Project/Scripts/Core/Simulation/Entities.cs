@@ -126,7 +126,10 @@ namespace Game.Core
         public int PowerOf(SkillDefinition skill) => SkillRules.Power(RankOf(skill), Stats, skill);
 
         internal int CooldownFor(SkillDefinition skill) =>
-            Math.Max(1, (int)Math.Round(SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags)) * SkillSupports.CooldownFactor(SupportsOf(skill))));
+            SkillRules.CooldownTicks(skill, PowerOf(skill), Stats.CooldownRecoveryFor(skill.Tags), SkillSupports.CooldownFactor(SupportsOf(skill)));
+
+        // From use to ready: a defensive skill's cooldown starts once its effect is over (SkillRules.WaitTicks).
+        internal int WaitFor(SkillDefinition skill) => SkillRules.WaitTicks(skill, CooldownFor(skill), DurationFor(skill));
 
         // The crystals set into each learned skill, in the order they went in (Docs/Classes.md, 스킬 변형), and what
         // they make of the skill.
@@ -325,7 +328,7 @@ namespace Game.Core
             if (slot >= 0) _cooldowns[slot] = 0;
         }
 
-        internal void StartCooldown(int slot) => _cooldowns[slot] = CooldownFor(Skills[slot]);
+        internal void StartCooldown(int slot) => _cooldowns[slot] = WaitFor(Skills[slot]);
 
         // Using a buff again starts its time over.
         internal void StartBuff(int slot)

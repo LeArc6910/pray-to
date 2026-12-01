@@ -138,7 +138,8 @@ namespace Game.Core
             if (added != SkillTag.None) parts.Add($"{StatText.TagNames(added)} 태그");
             int mana = SkillSupports.ManaCost(skill, supports);
             if (mana > 0) parts.Add($"마나 {mana}");
-            parts.Add($"재사용 {Number(SkillRules.CooldownTicks(skill, rank, stats?.CooldownRecoveryFor(skill.Tags) ?? 0) * SkillSupports.CooldownFactor(supports) / World.TicksPerSecond)}초");
+            parts.Add($"재사용 {Number(SkillRules.CooldownTicks(skill, rank, stats?.CooldownRecoveryFor(skill.Tags) ?? 0, SkillSupports.CooldownFactor(supports)) / (float)World.TicksPerSecond)}초"
+                + (skill.Defensive ? "(효과가 끝난 뒤)" : ""));
             return string.Join(" · ", parts);
         }
 

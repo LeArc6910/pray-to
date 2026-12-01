@@ -44,8 +44,12 @@ namespace Game.Core
             bool ultimate = false,
             IReadOnlyList<Modifier> forkA = null,
             IReadOnlyList<Modifier> forkB = null,
-            float guard = 0)
+            float guard = 0,
+            bool defensive = false,
+            float minCooldown = 0)
         {
+            Defensive = defensive;
+            MinCooldown = minCooldown;
             Guard = guard;
             Slot = slot;
             IsUltimate = ultimate;
@@ -120,6 +124,12 @@ namespace Game.Core
         // An ultimate's moment untouchable as it is used (skills.csv guard, seconds; Docs/ClassW0.md W0b), 0 for none.
         public float Guard { get; }
         public int GuardTicks => World.Ticks(Guard);
+        // A defensive skill (skills.csv defensive: a block, less damage taken, armor, a shield, immunity, a wall) whose
+        // cooldown starts only once its effect is over (Docs/SkillBalance.md, 대기 감소 상한과 방어 스킬).
+        public bool Defensive { get; }
+        // The shortest its cooldown gets however much is taken off it (skills.csv min_cooldown, seconds): 60 for the
+        // skills that keep their user from dying. 0 for none past the common cap.
+        public float MinCooldown { get; }
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -270,8 +280,22 @@ namespace Game.Core
 
         public static float DamageScale(int power) => 1 + DamagePerRank * Above(power);
 
-        public static int CooldownTicks(SkillDefinition skill, int power, float recovery = 0) =>
-            Math.Max(1, (int)Math.Round(skill.CooldownTicks * (1 - CooldownPerRank * Above(power)) / (1 + Math.Max(0, recovery) / 100)));
+        // The most all that shortens a cooldown together may take off it (ranks, recovery, crystals, runes, a support's
+        // haste): never under half the sheet's (2026-12-01, Docs/SkillBalance.md).
+        public const float MaxCooldownCut = 0.5f;
+
+        // Ticks of the skill's cooldown: its ranks and recovery, times what its crystals make of it (factor), cut by at
+        // most MaxCooldownCut and never under its MinCooldown.
+        public static int CooldownTicks(SkillDefinition skill, int power, float recovery = 0, float factor = 1)
+        {
+            float scale = (1 - CooldownPerRank * Above(power)) / (1 + Math.Max(0, recovery) / 100) * Math.Max(0, factor);
+            int ticks = (int)Math.Round(skill.CooldownTicks * Math.Max(1 - MaxCooldownCut, scale));
+            if (skill.MinCooldown > 0) ticks = Math.Max(ticks, World.Ticks(Math.Min(skill.MinCooldown, skill.Cooldown)));
+            return Math.Max(1, ticks);
+        }
+
+        // Ticks from using it to its being ready: a defensive skill's cooldown waits for its effect (duration ticks) to end.
+        public static int WaitTicks(SkillDefinition skill, int cooldown, int duration) => skill.Defensive ? cooldown + Math.Max(0, duration) : cooldown;
 
         public static int DurationTicks(SkillDefinition skill, int power, float bonus = 0) =>
             (int)Math.Round(skill.DurationTicks * (1 + DurationPerRank * Above(power) + Math.Max(0, bonus) / 100));
@@ -583,7 +607,9 @@ namespace Game.Core
                         ultimate,
                         forkA,
                         forkB,
-                        row["guard"].Length > 0 ? Number(row, "guard") : 0);
+                        row["guard"].Length > 0 ? Number(row, "guard") : 0,
+                        IsYes(row["defensive"]),
+                        Number(row, "min_cooldown"));
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -640,6 +666,8 @@ namespace Game.Core
             if (skill.IsUltimate && skill.Kind == SkillKind.Buff) throw new FormatException("필살기는 buff일 수 없습니다(필살기 칸에는 버프 시간이 없다).");
             if (skill.Guard < 0 || skill.Guard > MaxGuard) throw new FormatException($"guard는 0에서 {MaxGuard}초 사이여야 합니다.");
             if (skill.Guard > 0 && !skill.IsUltimate) throw new FormatException("guard는 필살기에만 적습니다.");
+            if (skill.MinCooldown < 0 || skill.MinCooldown > skill.Cooldown) throw new FormatException("min_cooldown은 0에서 cooldown 사이입니다.");
+            if (skill.Defensive && skill.Duration <= 0) throw new FormatException("defensive 스킬은 duration이 있어야 합니다(효과가 끝난 뒤 대기가 돈다).");
         }
 
         // Classes and skills always give the same amount, so their modifiers are written without a range.
