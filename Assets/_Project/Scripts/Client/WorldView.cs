@@ -2249,6 +2249,10 @@ namespace Game.Client
             if (Vector3.Distance(at, _self.Position) < 6) _shake = Mathf.Max(_shake, WeaponFeel.Of(HeroStyle.Orb).Burst);
         }
 
+        float _starfallShown = -100;
+        // Starfall banners shown (LC2, the playtest's "starfall").
+        public int StarfallsShown { get; private set; }
+
         void Show(SimEvent e)
         {
             // The things to find in the rooms (WorldView.Pois.cs).
@@ -2260,6 +2264,16 @@ namespace Game.Client
                     break;
                 case SimEventType.Rage:
                     if (Find(e.Source) is { } raging) ShowRage(e, raging.Root.localPosition);
+                    break;
+                // The stars fell (World.Starfall.cs): one event for each site, so the banner only once.
+                case SimEventType.Starfall:
+                    if (Time.time - _starfallShown > 5)
+                    {
+                        _starfallShown = Time.time;
+                        StarfallsShown++;
+                        ShowBanner("별이 떨어졌다! 깊은 곳에 별이 떨어진 곳이 생겼다");
+                        Sounds.Play(Sound.Thunder, 0.8f);
+                    }
                     break;
                 // Come late to a fight under way: its fog wall keeps them out (Docs/BossEncounters.md 2절).
                 case SimEventType.BossShut:

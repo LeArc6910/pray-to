@@ -829,14 +829,24 @@ namespace Game.Client
             },
         };
 
+        // The star monsters' borrowed shapes (Docs/LevelCap60.md LC2): the kind whose extra colours they take.
+        static readonly Dictionary<string, string> StarTwins = new Dictionary<string, string>
+        {
+            ["star_wisp"] = "void_wisp",
+            ["comet_stalker"] = "sand_scorpion",
+            ["meteor_golem"] = "magma_slime",
+        };
+
         // Monsters face right; the view flips them to face left. Seen from behind their eyes are hidden; a pose reshapes
         // them about their middle, standing on the same feet (Reshaped).
         public static PixelImage Monster(string id, Rgba color, int frame, MonsterView view = MonsterView.Side, MonsterPose pose = MonsterPose.Idle)
         {
             var ramp = Ramp.Of(color);
             var colors = RampColors(ramp);
-            if (Extras.TryGetValue(id, out var extra) || BigExtras.TryGetValue(id, out extra) || BiomeExtras.TryGetValue(id, out extra) || IceSandExtras.TryGetValue(id, out extra)
-                || CrystalLakeExtras.TryGetValue(id, out extra) || LavaVoidExtras.TryGetValue(id, out extra))
+            // The star monsters (LC2) take the extra colours of the shape they borrow (below) until drawn.
+            string twin = StarTwins.TryGetValue(id, out var borrowed) ? borrowed : id;
+            if (Extras.TryGetValue(twin, out var extra) || BigExtras.TryGetValue(twin, out extra) || BiomeExtras.TryGetValue(twin, out extra) || IceSandExtras.TryGetValue(twin, out extra)
+                || CrystalLakeExtras.TryGetValue(twin, out extra) || LavaVoidExtras.TryGetValue(twin, out extra))
             {
                 foreach (var pair in extra) colors[pair.Key] = pair.Value;
             }
@@ -870,6 +880,10 @@ namespace Game.Client
                 "demon_caster" => DemonCaster,
                 "silk_spiderling" => Spiderling,
                 "crystal_hatchling" => Spiderling,
+                // The star monsters (Docs/LevelCap60.md LC2) borrow the void's shapes in their own colours until drawn.
+                "star_wisp" => EyeWisp,
+                "comet_stalker" => Scorpion,
+                "meteor_golem" => MagmaBlob,
                 _ => Slime,
             };
             // The big kinds redrawn from the local image models' pictures (MonsterPictureArt, 2026-11-29).

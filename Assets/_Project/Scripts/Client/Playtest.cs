@@ -615,6 +615,9 @@ namespace Game.Client
                     return "b3 " + CrystalLakeJson(root);
                 case "b4":
                     return "b4 " + LavaVoidJson(root);
+                // Where the stars fell (LC2, Playtest.Starfall.cs).
+                case "starfall":
+                    return "starfall " + StarfallJson(root);
                 // The rest of B1 (묶음 B1c, Docs/BiomeRework.md): "b1c" the camp trapdoor nearest the player (shut or open on
                 // the host and the screen, its band, the button), the lairs (their mid-boss, awake or felled), the gates'
                 // dungeons and their light colours, and what a charge smashed; "b1c fell" fells the nearest camp's band (its
@@ -1082,6 +1085,17 @@ namespace Game.Client
                     to = TileMap.Center(prop.X, prop.Y + prop.Dy);
                     root.AimHeld = true;
                     root.HeldAim = new Vec2(0, -prop.Dy);
+                    break;
+                }
+                // In the nth site where the stars fell (LC2, World.Starfall.cs; "scene starfall" makes them fall first): on
+                // open floor near its middle.
+                case "starfall":
+                {
+                    int nthSite = words.Length > 2 ? Int(words[2]) : 0;
+                    var fallenSite = world.StarfallRooms.Skip(nthSite).FirstOrDefault()
+                        ?? throw new InvalidOperationException($"no starfall site {nthSite}: a world of rooms has them");
+                    to = Nearest(map, fallenSite.X, fallenSite.Y, (x, y) => Walkable(map, x, y) && !Game.Core.Collision.Overlaps(map, TileMap.Center(x, y), World.PlayerRadius))
+                        ?? fallenSite.Center;
                     break;
                 }
                 // Just outside the nth nearest hunting ground (version 8, Docs/HuntingGrounds.md), on its spawn side.
@@ -1972,6 +1986,8 @@ namespace Game.Client
         {
             // The lava fields' and the abyss's (Playtest.LavaVoid.cs, B4b).
             if (LavaVoidScene(root, scene)) return;
+            // Where the stars fell (Playtest.Starfall.cs, LC2).
+            if (StarfallScene(root, scene)) return;
             var world = root.HostWorld;
             var player = root.HostPlayer;
             var loot = root.LootSheet;

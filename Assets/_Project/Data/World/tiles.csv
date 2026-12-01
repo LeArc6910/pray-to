@@ -19,6 +19,7 @@ Bed,침대,1,bed,1,,,,,,
 Sprinkler,스프링클러,1,sprinkler,1,,,,,,
 Harvester,수확기,1,harvester,1,,,,,,
 VoidOre,공허석 광맥,24,void_ore,1,,,yes,1.5,#9A6CFF,30
+StardustOre,스타더스트 광맥,30,stardust_ore,1,star_shard,10,yes,1.5,#C4DCFF,30
 StoneFloor,돌 바닥,2,stone_floor,1,,,,,,
 BrickFloor,벽돌 바닥,2,brick_floor,1,,,,,,
 GlowFloor,빛 타일,2,glow_floor,1,,,,2.5,#8FE8D8,

@@ -37,7 +37,7 @@ void_bar,공허석 주괴,,화로에서 공허석 광석 둘을 녹여 만든다
 void_essence,공허의 정수,,공허의 군주가 남긴 일렁이는 정수. 공허 장비를 만들 때 쓴다,,,
 stardust_ore,스타더스트 광석,,별이 떨어진 곳의 은빛 광맥에서 캔다. 포식자가 삼키다 흘린 별 조각이 굳은 쇠. 흑요석 곡괭이 이상이어야 캐진다,,210,
 stardust_bar,스타더스트 주괴,,화로에서 스타더스트 광석 둘을 녹여 만든다. 스타더스트 장비의 재료,,,
-star_shard,별 조각,,별이 떨어진 곳의 별 몬스터가 떨군다. 아직 식지 않은 별빛. 스타더스트 장비를 만들 때 쓴다,,,
+star_shard,별 조각,,별이 떨어진 곳의 별 몬스터가 떨군다. 아직 식지 않은 별빛. 스타더스트 장비를 만들 때 쓴다,,,,star_wisp:20|comet_stalker:20|stardust_slime:10|meteor_golem:30
 stone_floor,돌 바닥,StoneFloor,바닥에 까는 돌판. 위로 다닐 수 있고 그 위에 무엇이든 세울 수 있다. 곡괭이로만 걷어 낸다,,,
 brick_floor,벽돌 바닥,BrickFloor,붉은 벽돌을 깐 바닥. 돌 바닥과 같다,,,
 glow_floor,빛 타일,GlowFloor,빛 포자를 박은 바닥. 은은하게 둘레를 밝힌다,,,
@@ -185,3 +185,5 @@ shadow_silk,그림자 비단,,공허의 심연의 추적자가 떨군다. 그림
 void_lens,공허 수정체,,공허의 눈과 분열체가 떨군다. 공허 눈 세트의 재료,,,,void_eye:30|void_splitter:60|void_wisp:20
 spider_silk,거미 비단,,아라네의 새끼 거미가 떨군다. 거미 비단 세트의 재료,,,,silk_spiderling:20
 rift_ichor,균열 정수,,균열의 몬스터가 떨군다. 균열 정수 세트의 재료,,,,rift:12
+comet_core,혜성 핵,,별이 떨어진 곳의 혜성 추적자와 운석 골렘이 떨군다. 혜성 조각 세트의 재료,,,,comet_stalker:30|meteor_golem:40
+nebula_silk,성운 실,,별이 떨어진 곳의 별똥 정령과 별가루 슬라임이 떨군다. 성운 비단 세트의 재료,,,,star_wisp:30|stardust_slime:12

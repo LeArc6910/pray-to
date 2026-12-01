@@ -371,6 +371,9 @@ namespace Game.Core
         Stable,
         Palace,
         MarketStall,
+        // The sixth step's ore (Docs/LevelCap60.md LC2): no generator lays it; it is where the stars fell, round a deep
+        // room of the abyss, the ice caves and the mushroom forest once the void lord is down (World.Starfall.cs).
+        StardustOre,
     }
 
     // The dressing of the story's places (Docs/Story.md, 장소 꾸밈): what it is, how many tiles it stands on.

@@ -1,5 +1,15 @@
 # 웹 플레이 시험 (클라우드가 대신 해 보기)
 
+## 별이 떨어진 곳 (`starfall`, 2026-12-01)
+
+`Docs/LevelCap60.md` LC2를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only starfall`. PC와 휴대폰 세로에서, 스타더스트 검·갑옷을 입고:
+
+1. `starfall`로 떨어지기 전(`fallen` false)과 자리(심연·얼음·버섯 하나씩, 방의 월드에만)를 본다
+2. `scene starfall`(공허의 군주를 쓰러뜨린 것처럼 지금 별이 떨어진다): 알림이 한 번 뜨는지(`bannersShown` 1). 사진 `starfall-banner`
+3. 자리마다 `goto starfall <n>`(그 방 가운데 빈 바닥): 둘레 바위에 스타더스트 광맥(`veins`), 무리가 별 몬스터(`packs`의 `place` starfall)이고 첫 무리를 정예가 이끄는지, 별 몬스터가 6단계(`band`)이고 그려지는지. 사진 `starfall-abyss`·`starfall-ice`·`starfall-mushroom`
+
+명령: `scene starfall`, `goto starfall [n]`, `starfall`(JSON: 떨어짐, 자리 안인지, 진행 레벨, 생물군계, 12칸 안의 광맥 수, 알림 수, 자리마다 생물군계·가운데·반지름·거리, 24칸 안 자리의 무리마다 id·place·자리 번호·정예, 24칸 안 몬스터마다 종·단계·정예·생명력·거리·그려졌는지). 사람에게는 별이 떨어질 때의 소리(천둥)만 묻는다
+
 ## 시험장 (`testground`, 2026-11-26)
 
 `Docs/TestGround.md`를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only testground,title`. PC와 휴대폰 세로에서, 새 캐릭터로:

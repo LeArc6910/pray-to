@@ -63,3 +63,7 @@ void_mote,공허 티끌,4,52,78,0,3.0,0.24,9,0.4,0.45,0.8,0,8,2,2,void_ore,10,,,
 star_slime,별빛 슬라임,4,150,72,10,2.2,0.42,8,0.5,0.55,1.1,0,22,8,8,void_ore,25,,,,,#2E2A62,abyss,lightning:50|cold:25,cold,,swarm,deathburst:4:30,always,45,m,,4
 shadow_stalker,그림자 추적자,4,420,57,25,3.0,0.45,10,0.6,0.5,1.0,0,30,12,12,void_ore,45,,,,,#2C1C4E,abyss,cold:50,,,heavy,,,80,m,,4
 gate_warden,공허의 문지기,4,900,165,30,1.0,1.3,12,1,1.0,2.4,0,100,30,30,void_ore,100,,,,,#3E2E5E,,lightning:50|cold:25,cold,,heavy,dormant:4.5,,100,xl,,4
+star_wisp,별똥 정령,5,380,155,18,2.2,0.33,10,7,0.7,1.5,0,30,12,12,stardust_ore,25,ranged,10,4.5,,#C4DCFF,,fire:25|cold:25,lightning,,shooter,,,65,s,,6
+comet_stalker,혜성 추적자,5,680,135,45,3.0,0.45,10,0.6,0.5,1.0,0,30,12,12,stardust_ore,25,charge,,,14,#F0A060,,fire:50,,,heavy,,,,m,,6
+stardust_slime,별가루 슬라임,5,290,158,18,2.2,0.42,8,0.5,0.55,1.1,0,22,8,8,stardust_ore,25,,,,,#8AA8E0,,fire:25|cold:25,cold,,swarm,deathburst:4:30,always,45,m,,6
+meteor_golem,운석 골렘,5,620,190,45,1.8,0.45,9,0.6,0.6,1.3,0,40,12,12,stardust_ore,40,melee,,,,#6A6070,,fire:75|cold:25,fire,,bruiser,trail:fire:3,,80,m,,6

@@ -140,6 +140,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
+# 별이 떨어진 곳(LC2): 알림, 광맥, 별 몬스터 무리. Playtest 장면 `scene starfall`, `goto starfall [n]`, JSON `starfall`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only starfall
 # 화염술사(W1): 지옥불로 화상 층 점, 점화로 터뜨리기, 불타는 땅, 유성우(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
 # 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`

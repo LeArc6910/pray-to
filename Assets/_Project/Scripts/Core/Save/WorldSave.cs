@@ -32,7 +32,9 @@ namespace Game.Core
         // 17 (2026-11-25, Docs/TitleRework.md 4-2): when it was made (seconds since 1970, from the caller), the seconds
         // played in it, and the biomes its players have stood in (BiomeVisits), in the head after SavedAt, so the world
         // list reads them without the rest (ReadSummary).
-        public const int FormatVersion = 17;
+        // 18 (2026-12-01, Docs/LevelCap60.md LC2): whether the stars have fallen (World.StarsFallen), last. Before it, a
+        // world whose progress level reached 40 has them fall again when it loads (the veins come as new tile changes).
+        public const int FormatVersion = 18;
         // How long each crop took to grow before format 7, in seconds, so a crop from then comes back as far along.
         static readonly Dictionary<string, float> SecondsBeforeDays = new Dictionary<string, float>
         {
@@ -124,6 +126,8 @@ namespace Game.Core
         public IReadOnlyList<(int Gate, int Entered)> DungeonEntries { get; private set; }
         // Each dungeon's record (World.DungeonRecords); empty for a save from before format 16.
         public IReadOnlyList<DungeonRecord> DungeonRecords { get; private set; }
+        // Whether the stars have fallen (World.Starfall.cs); false for a save from before format 18.
+        public bool StarsFallen { get; private set; }
 
         public sealed class SavedMachine
         {
@@ -291,6 +295,7 @@ namespace Game.Core
                     w.Write(record.LastClearDay);
                     w.Write(record.Clears);
                 }
+                w.Write(world.StarsFallen);
             }
             return stream.ToArray();
         }
@@ -453,12 +458,13 @@ namespace Game.Core
                 var records = new List<DungeonRecord>();
                 for (int count = version >= 16 ? r.ReadInt32() : 0; count > 0; count--)
                     records.Add(new DungeonRecord(r.ReadString(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32()));
+                bool starsFallen = version >= 18 && r.ReadBoolean();
                 return new WorldSave(seed, savedAt, clock, riftTier, Math.Max(1, progress), tiles, crops, chests, machines, warnings, beds,
                     defenseLevel, defenseDay, locks)
                 {
                     CreatedAt = createdAt, PlayedSeconds = played, Visited = visited,
                     Width = width, Height = height, Generator = generator, OpenedPois = opened, Prayers = prayers, LastCamps = camps, FixedRails = rails, DungeonEntries = entries,
-                    DungeonRecords = records,
+                    DungeonRecords = records, StarsFallen = starsFallen,
                 };
 
                 void Add<T>(T definition, Action<T> add, string id) where T : class

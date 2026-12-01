@@ -724,6 +724,7 @@ namespace Game.Client
             if (_map[x, y] == TileType.MithrilOre) return Palette.MithrilOre;
             if (_map[x, y] == TileType.ObsidianOre) return new Color32(110, 70, 150, 255);
             if (_map[x, y] == TileType.VoidOre) return new Color32(180, 140, 255, 255);
+            if (_map[x, y] == TileType.StardustOre) return new Color32(196, 220, 255, 255);
             if (TileMap.IsPaving(_map[x, y])) return new Color32(150, 138, 120, 255);
             if (TileMap.IsDoor(_map[x, y])) return new Color32(170, 120, 70, 255);
             // The rooms' own tiles (Docs/WorldRework.md 방의 역할): a cracked wall shows as a paler wall, so a short cut

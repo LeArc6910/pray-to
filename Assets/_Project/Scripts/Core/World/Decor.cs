@@ -285,7 +285,7 @@ namespace Game.Core
         // The cave's own rock: the walls, ore and the rooms' walls.
         static bool Natural(TileType type) =>
             type == TileType.Wall || type == TileType.CopperOre || type == TileType.IronOre || type == TileType.MithrilOre
-            || type == TileType.ObsidianOre || type == TileType.VoidOre || TileMap.IsRoomWall(type)
+            || type == TileType.ObsidianOre || type == TileType.VoidOre || type == TileType.StardustOre || TileMap.IsRoomWall(type)
             // The biomes' own props (and the right half of a wide one): cover grows up to their feet.
             || BiomeProps.Is(type) || BiomeLandmarks.Is(type) || type == TileType.MushroomTree || type == TileType.StructurePart;
 

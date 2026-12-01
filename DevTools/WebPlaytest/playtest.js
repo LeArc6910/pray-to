@@ -295,6 +295,18 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'rift', '공허 균열');
   await game.context.close();
 
+  // Where the stars fell (LC2, Docs/LevelCap60.md): the stars fall and the first site has its veins and star monsters.
+  // The whole check is sweep.js starfall.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'equip stardust_sword stardust_armor; heal; scene starfall; goto starfall 0');
+  await game.page.waitForTimeout(3000);
+  await send(game, 'monsters hold');
+  const star = await ask(game, 'starfall');
+  check(star.fallen && star.inSite && star.veins > 0, `별이 떨어진 곳에 광맥이 있다 (${star.veins}칸)`);
+  await shot(game, profile, 'starfall', '별이 떨어진 곳');
+  await game.context.close();
+
   // The pyromancer (W1, Docs/ClassW1/pyromancer.md): E 지옥불 stacks burn, R 점화 sets them off, F 불타는 땅 where the
   // mouse aims. The whole check is sweep.js pyromancer.
   game = await open(browser, profile);

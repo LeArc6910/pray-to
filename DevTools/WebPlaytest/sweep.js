@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates gimmick title ultimate pyromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10240,6 +10240,48 @@ async function b4mobs(browser) {
   }
 }
 
+// Where the stars fell (2026-12-01, Docs/LevelCap60.md LC2, Docs/Playtest.md starfall), on a PC and a phone held upright:
+// the stars fall (the banner once), a site in each of the abyss, the ice caves and the mushroom forest, stardust veins in
+// the rock round it, and its packs the star monsters' (band 6) under an elite, each drawn. How the fall sounds is the
+// person's.
+async function starfall(browser) {
+  const stars = ['star_wisp', 'comet_stalker', 'stardust_slime', 'meteor_golem'];
+  for (const name of ['pc', 'phone']) {
+    const profile = Profiles[name];
+    note(`\n## 별이 떨어진 곳 (${name === 'pc' ? 'PC' : '휴대폰 세로'})\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo();
+    }
+    await game.wait(1200);
+    await game.send('equip stardust_sword; equip stardust_armor; heal; probe on; xp 60000');
+    const before = await game.ask('starfall');
+    check(!before.fallen && before.sites.length > 0, `${name}: 별이 떨어지기 전 (떨어짐 ${before.fallen}, 자리 ${before.sites.map(s => s.biome).join(', ')})`);
+    await game.send('scene starfall');
+    const fell = (await game.until(s => s.bannersShown > 0, 4000, () => game.ask('starfall'))) || await game.ask('starfall');
+    check(fell.fallen && fell.bannersShown === 1, `${name}: 별이 떨어지고 알림이 한 번 뜬다 (${fell.bannersShown})`);
+    await game.shot('starfall-banner', '별이 떨어졌다! 알림');
+    for (let n = 0; n < fell.sites.length; n++) {
+      await game.send(`clear; goto starfall ${n}`);
+      const here = (await game.until(s => s.packs.length > 0 && s.monsters.length > 0, 6000, () => game.ask('starfall'))) || await game.ask('starfall');
+      await game.send('monsters hold');
+      const site = fell.sites[n];
+      check(here.inSite && here.veins >= 4, `${name}: ${site.biome}의 별이 떨어진 곳에 스타더스트 광맥 (${here.veins}칸, 안 ${here.inSite})`);
+      check(here.packs.length > 0 && here.packs.every(p => p.place === 'starfall') && here.packs.some(p => p.slot === 0 && p.elite !== 'None'),
+        `${name}: ${site.biome}의 무리가 별 몬스터이고 정예가 이끈다 (${here.packs.map(p => `${p.id}/${p.elite}`).join(', ')})`);
+      const near = here.monsters.filter(m => stars.includes(m.kind));
+      check(near.length > 0 && near.every(m => m.band === 6 && m.drawn), `${name}: 별 몬스터는 6단계이고 그려진다 (${near.map(m => `${m.kind}${m.drawn ? '' : '(안 그려짐)'}`).join(', ')})`);
+      await game.shot(`starfall-${site.biome.toLowerCase()}`, `${site.biome}의 별이 떨어진 곳: 광맥과 별 몬스터`);
+    }
+    await game.send('monsters hold; clear');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 시작화면·캐릭터와 월드 고르기·로딩·허브 (T3, Docs/TitleRework.md)
 // The title drifting over the caves, its words with no box (and the keys moving through them on a PC), a character made
 // with a look of its own and the dice, a world made with a seed, the loading screen (its picture, stage, bar and tip),
@@ -10963,7 +11005,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -44,7 +44,7 @@ namespace Game.Core.Tests
         [Test]
         public void EveryBandHasTwoCraftedSixPieceSetsWithAClassAndEveryBossAThreePieceSet()
         {
-            for (int band = 1; band <= 5; band++)
+            for (int band = 1; band <= DamageBands.Bands; band++)
             {
                 var crafted = Data.Sets.Where(s => Data.Bases.Any(b => b.Set == s && !b.IsLegendary && BandOf(b) == band)).ToList();
                 Assert.AreEqual(2, crafted.Count, $"band {band}");

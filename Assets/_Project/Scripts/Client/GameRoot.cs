@@ -160,6 +160,8 @@ namespace Game.Client
         // B4b: steam vents seen hissing and bursting, plates giving way, falls, plates back, plates cracking now, and the
         // abyss's lights dimmed (WorldView.LavaVoid.cs).
         internal int VentsShown => _view?.VentsShown ?? 0;
+        // LC2: the starfall banners shown (WorldView).
+        internal int StarfallsShown => _view?.StarfallsShown ?? 0;
         internal int VentBurstsShown => _view?.VentBurstsShown ?? 0;
         internal int CrumblesShown => _view?.CrumblesShown ?? 0;
         internal int FallsShown => _view?.FallsShown ?? 0;

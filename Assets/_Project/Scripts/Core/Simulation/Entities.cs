@@ -791,6 +791,9 @@ namespace Game.Core
         // Source, a boss whose fight is under way, turned Target away at its fog wall (Docs/BossEncounters.md 2절): only
         // those who stood at its arena when it woke fight it. Their screen shows a short banner.
         BossShut,
+        // The stars fell (World.Starfall.cs, Docs/LevelCap60.md LC2): one for each site, at its middle; Amount is how many
+        // sites. Everyone's screen shows a banner.
+        Starfall,
     }
 
     public readonly struct SimEvent

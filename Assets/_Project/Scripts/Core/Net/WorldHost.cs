@@ -533,6 +533,7 @@ namespace Game.Core
             World.RestorePois(save.OpenedPois, save.Prayers, save.LastCamps);
             World.RestoreRails(save.FixedRails);
             World.RestoreDungeons(save.DungeonRecords, save.DungeonEntries);
+            World.RestoreStarfall(save.StarsFallen);
         }
 
         void Apply(Player player, InventoryCommandMessage command)

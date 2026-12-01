@@ -204,6 +204,18 @@ rift_armor,균열 정수 갑옷,chest,40,,Armor+110~129;MaxHealth+101~118,3,0,,,
 rift_boots,균열 정수 장화,boots,40,,Armor+44~52,2,0,,,,35,rift,,,,#5AE8D2
 rift_ring,균열 정수 반지,ring,40,,MaxHealth+93~109,1,0,,,,35,rift,,,,#5AE8D2
 rift_amulet,균열 정수 목걸이,amulet,40,,Damage+19~24%,1,0,,,,35,rift,,,,#5AE8D2
+comet_weapon,혜성 조각 검,weapon,50,melee,Damage+198~229,3,0,,,,45,comet,,,,#F0A060
+comet_helmet,혜성 조각 투구,helmet,50,,Armor+118~139,2,0,,,,45,comet,,,,#F0A060
+comet_armor,혜성 조각 갑옷,chest,50,,Armor+204~237;MaxHealth+179~222,3,0,,,,45,comet,,,,#F0A060
+comet_boots,혜성 조각 장화,boots,50,,Armor+81~98,2,0,,,,45,comet,,,,#F0A060
+comet_ring,혜성 조각 반지,ring,50,,MaxHealth+169~201,1,0,,,,45,comet,,,,#F0A060
+comet_amulet,혜성 조각 목걸이,amulet,50,,Damage+31~37%,1,0,,,,45,comet,,,,#F0A060
+nebula_weapon,성운 비단 활,weapon,50,ranged,Damage+161~189;AttackSpeed+5%,3,0,,,,45,nebula,,,,#9AB8FF
+nebula_helmet,성운 비단 투구,helmet,50,,Armor+118~139,2,0,,,,45,nebula,,,,#9AB8FF
+nebula_armor,성운 비단 갑옷,chest,50,,Armor+204~237;MaxHealth+179~222,3,0,,,,45,nebula,,,,#9AB8FF
+nebula_boots,성운 비단 장화,boots,50,,Armor+81~98,2,0,,,,45,nebula,,,,#9AB8FF
+nebula_ring,성운 비단 반지,ring,50,,MaxHealth+169~201,1,0,,,,45,nebula,,,,#9AB8FF
+nebula_amulet,성운 비단 목걸이,amulet,50,,Damage+31~37%,1,0,,,,45,nebula,,,,#9AB8FF
 # 정예 고유(legendary=elite): 그 구간 정예가 떨군다. 광석 × 1.3과 특이 기능
 chief_fang,우두머리의 송곳니 목걸이,amulet,1,,Damage+4~5%,1,0,,elite,10,1,,kill_heal:5,,,#E8D2A0
 champion_spikes,챔피언의 가시 장화,boots,1,,Armor+3~4,2,0,,elite,10,1,,thorns:40,,,#A07050
@@ -225,6 +237,10 @@ riftfang_bow,균열 송곳니 활,weapon,40,ranged,Damage+93~110;AttackSpeed+5%,
 brink_ring,끝자락 반지,ring,40,,MaxHealth+105~123,1,0,,elite,10,35,,low_health:40/40/25,,,#B48CFF
 silk_hood,비단 두건,helmet,40,,Armor+73~86,2,0,,elite,10,35,,kill_heal:4,,,#E8E0D0
 rift_locket,균열 목걸이,amulet,40,,Damage+21~25%,1,0,,elite,10,35,,ward_damage:25;roll_ward:12/3/6,,,#8CE8FF
+comet_maul,혜성 망치,weapon,50,melee,Damage+424~491,3,0,,elite,10,45,,crit_burn:50,,,#F0A060,hammer
+starfall_crown,별비 왕관,helmet,50,,Armor+134~157,2,0,,elite,10,45,,kill_heal:5,,,#C4DCFF
+nebula_mantle,성운 망토,chest,50,,Armor+230~268;MaxHealth+203~251,3,0,,elite,10,45,,thorns:80,,,#9AB8FF
+meteor_band,운석 반지,ring,50,,MaxHealth+191~228,1,0,,elite,10,45,,vs_burning:30,,,#6A6070
 # 보스 세트의 새 조각: 다음 구간 광석 × 1.575, 착용은 다음 구간 시작(마지막 구간 보스는 스타더스트 × 1.65, 착용 55. 발두인·아라네는 2026-12-01 LC1부터 스타더스트 × 1.575, 착용 50)
 warden_helm,수호자의 돌투구,helmet,10,,Armor+12~14;HealthRegen+1,2,0,,cave_warden,25,,warden
 antlion_carapace,개미귀신 껍질 갑옷,chest,20,,Armor+43~51;MaxHealth+41~48;MoveSpeed+4%,2,0,,antlion,25,,antlion

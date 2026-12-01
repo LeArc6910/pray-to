@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // Where the stars fell (Docs/LevelCap60.md LC2): once the void lord is down (the world's ProgressLevel reaches
+    // StarfallLevel, the start of chapter 6) stars fall into one deep room each of the void abyss, the ice caves and the
+    // mushroom forest. The rock round each such room turns in places to stardust veins, and its packs are the star
+    // monsters' (packs.csv place "starfall"), led by an elite every day. The rooms are picked from the world's own rooms
+    // by its seed, so the map the generator made does not change (no generator version) and worlds made before this
+    // get them too; the veins are tile changes like any dug or built tile, saved and sent to clients as those are.
+    public sealed partial class World
+    {
+        // The progress level (a boss's drop level) at which the stars fall: the void lord's.
+        public const int StarfallLevel = 40;
+        // Only rooms this deep or deeper (ZoneLevelAt), else the biome's deepest.
+        public const int StarfallZone = 4;
+        // The biomes a star falls into, one room each.
+        public static readonly Biome[] StarfallBiomes = { Biome.Abyss, Biome.Ice, Biome.Mushroom };
+        // packs.csv place of the star monsters' packs.
+        public const string StarfallPlace = "starfall";
+        // Of the rock tiles touching a site's floor within its radius plus this, how many in a hundred turn to stardust.
+        public const int StarfallReach = 2;
+        public const int StarfallVeinPercent = 40;
+
+        readonly List<RoomNode> _starfallRooms = new List<RoomNode>();
+
+        // Whether the stars have fallen in this world (saved, WorldSave format 18).
+        public bool StarsFallen { get; private set; }
+
+        // The rooms where the stars fall (or fell): empty in a world of caves.
+        public IReadOnlyList<RoomNode> StarfallRooms => _starfallRooms;
+
+        public bool IsStarfallRoom(RoomNode room) => room != null && _starfallRooms.Contains(room);
+
+        // Whether a spot is within a site where the stars have fallen.
+        public bool InStarfall(Vec2 at) => StarsFallen && _starfallRooms.Any(r => Vec2.Distance(at, r.Center) <= r.Radius + StarfallReach);
+
+        void SetStarfall(RoomGraph rooms)
+        {
+            _starfallRooms.Clear();
+            if (rooms == null) return;
+            foreach (var biome in StarfallBiomes)
+            {
+                var own = _packRooms.Where(n => n.Biome == biome).ToList();
+                if (own.Count == 0) continue;
+                var deep = own.Where(n => ZoneLevelAt(n.Center) >= StarfallZone).ToList();
+                if (deep.Count == 0)
+                {
+                    int deepest = own.Max(n => ZoneLevelAt(n.Center));
+                    deep = own.Where(n => ZoneLevelAt(n.Center) == deepest).ToList();
+                }
+                var random = new GameRandom(_forageSeed + (ulong)biome * 0x9E3779B97F4A7C15UL, stream: 61);
+                _starfallRooms.Add(deep.OrderBy(n => n.Index).ElementAt(random.Next(deep.Count)));
+            }
+        }
+
+        // Called every step: the stars fall once the progress level reaches StarfallLevel.
+        void CheckStarfall()
+        {
+            if (StarsFallen || ProgressLevel < StarfallLevel || _starfallRooms.Count == 0) return;
+            FallStars();
+        }
+
+        // The stars fall now: the rock round each site turns to stardust in places, its packs are mustered anew as the
+        // star monsters', and everyone is told.
+        internal void FallStars()
+        {
+            if (StarsFallen) return;
+            StarsFallen = true;
+            foreach (var room in _starfallRooms)
+            {
+                foreach (var (x, y) in StarfallVeins(room)) SetTile(x, y, TileType.StardustOre);
+                // Today's packs there go; the star monsters come in their place (World.Muster).
+                foreach (var pack in _roomPacks.Values.Where(p => p.Room == room && !p.Active)) pack.Day = -1;
+                _events.Add(new SimEvent(SimEventType.Starfall, 0, 0, _starfallRooms.Count, position: room.Center));
+            }
+        }
+
+        // The rock a star turns to stardust at a site: rock (or a room's wall) touching floor, within its radius plus
+        // StarfallReach of its middle, by each tile's own hash.
+        List<(int X, int Y)> StarfallVeins(RoomNode room)
+        {
+            var veins = new List<(int, int)>();
+            int reach = room.Radius + StarfallReach;
+            for (int y = room.Y - reach; y <= room.Y + reach; y++)
+            {
+                for (int x = room.X - reach; x <= room.X + reach; x++)
+                {
+                    if (!Map.InBounds(x, y) || Map.IsEdge(x, y)) continue;
+                    var type = Map[x, y];
+                    if (type != TileType.Wall && !TileMap.IsRoomWall(type)) continue;
+                    if (Vec2.Distance(TileMap.Center(x, y), room.Center) > reach) continue;
+                    if (!TouchesFloor(x, y)) continue;
+                    ulong hash = unchecked(_forageSeed * 0xBF58476D1CE4E5B9UL + (ulong)(y * Map.Width + x) * 0x94D049BB133111EBUL);
+                    if ((int)(new GameRandom(hash, stream: 62).NextUInt() % 100) < StarfallVeinPercent) veins.Add((x, y));
+                }
+            }
+            return veins;
+        }
+
+        bool TouchesFloor(int x, int y)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if ((dx != 0 || dy != 0) && Map.InBounds(x + dx, y + dy) && Map[x + dx, y + dy] == TileType.Floor) return true;
+            return false;
+        }
+
+        // A world loaded from a save: whether its stars had fallen (the veins come back with its changed tiles).
+        internal void RestoreStarfall(bool fallen) => StarsFallen = fallen;
+    }
+}

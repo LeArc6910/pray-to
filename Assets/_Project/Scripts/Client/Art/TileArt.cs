@@ -22,6 +22,8 @@ namespace Game.Client
         // The arena floors past the eighth (ArenaIndex): an arena's floor is drawn once for each kind of arena, in the
         // slots a kind's biomes would take.
         ArenaMore,
+        // Where the stars fell (World.Starfall.cs): silvery blue with bright sparkles.
+        StardustOre,
     }
 
     // The cave tiles, 16 pixels a tile, seen from above and a little in front like Core Keeper: a wall shows its
@@ -34,7 +36,7 @@ namespace Game.Client
         public const int Size = 16;
         public const int Variants = 4;
         const int Masks = 16;
-        const int Kinds = 12;
+        const int Kinds = 13;
         // Every kind is drawn once for each biome, in that biome's colours (Docs/Biomes.md).
         public static readonly int Biomes = System.Enum.GetValues(typeof(Biome)).Length;
         // Neighbour bits: which sides are rock.
@@ -64,7 +66,7 @@ namespace Game.Client
 
         public static bool IsRock(TileType type) =>
             type == TileType.Wall || type == TileType.CopperOre || type == TileType.IronOre || type == TileType.MithrilOre
-            || type == TileType.ObsidianOre || type == TileType.VoidOre || TileMap.IsRoomWall(type);
+            || type == TileType.ObsidianOre || type == TileType.VoidOre || type == TileType.StardustOre || TileMap.IsRoomWall(type);
 
         // Rounded cave corners (Docs/ArtPipeline.md 둥근 모서리, 2026-11-11): a square corner is cut or filled by a
         // three-pixel step. Where rock sticks out into open floor (its two sides and the diagonal open) the corner is
@@ -124,6 +126,7 @@ namespace Game.Client
                 TileType.MithrilOre => GroundKind.MithrilOre,
                 TileType.ObsidianOre => GroundKind.ObsidianOre,
                 TileType.VoidOre => GroundKind.VoidOre,
+                TileType.StardustOre => GroundKind.StardustOre,
                 TileType.Lava => GroundKind.Lava,
                 // A rock stands in a pool of lava (묶음 B4a): the lava runs under it.
                 TileType.LavaRock => GroundKind.Lava,
@@ -179,6 +182,7 @@ namespace Game.Client
                 GroundKind.Lava => Lava(mask, variant),
                 GroundKind.VoidOre => Ore(Rock(mask, variant, rock), mask, variant, Ramp.Of("#B48CFF"), sparkle: true),
                 GroundKind.Water => Water(mask, variant, biome),
+                GroundKind.StardustOre => Ore(Rock(mask, variant, rock), mask, variant, Ramp.Of("#C4DCFF"), sparkle: true),
                 _ => Ore(Rock(mask, variant, rock), mask, variant, Ramp.Of("#A9BDD6"), sparkle: true),
             };
         }

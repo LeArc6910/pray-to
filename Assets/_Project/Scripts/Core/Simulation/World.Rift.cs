@@ -163,8 +163,10 @@ namespace Game.Core
         // rift's waves pour out of its mouth (World.Sizes.cs).
         public static List<MonsterDefinition> RiftKinds(IReadOnlyList<MonsterDefinition> monsters)
         {
-            int deepest = monsters.Max(m => m.Level);
-            return monsters.Where(m => m.Level >= deepest - 1 && !m.Big).ToList();
+            // Never the star monsters past the rifts' band (Docs/LevelCap60.md LC2): a rift stays the void's.
+            var kinds = monsters.Where(m => m.Band <= DamageBands.RiftBand).ToList();
+            int deepest = kinds.Max(m => m.Level);
+            return kinds.Where(m => m.Level >= deepest - 1 && !m.Big).ToList();
         }
 
         // A rift monster's hits against its sheet at a tier, before the fierce affix and a guardian's share.

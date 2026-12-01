@@ -196,6 +196,7 @@ namespace Game.Core
             }
             // A spore cloud stays where its monster fell or went off (a puffball's blast, World.BiomeMonsters.cs).
             foreach (var dead in _enemies.Where(e => e.IsDead)) _hazards.RemoveAll(h => h.Source == dead.Id && h.Shape != HazardShape.Balm);
+            CheckStarfall();
             NotePackFalls();
             NotePaceFalls();
             _enemies.RemoveAll(e => e.IsDead);

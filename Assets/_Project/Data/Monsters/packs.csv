@@ -45,3 +45,6 @@ abyss_eyes,abyss,3,60,star_slime:3|void_eye:2,,
 abyss_splitter,abyss,3,35,star_slime:3|abyss_stalker:0-1|void_splitter:1,,
 abyss_stalkers,abyss,3,50,star_slime:3|abyss_stalker:2|void_wisp:0-1,,
 abyss_shadow,abyss,3,50,star_slime:3|abyss_stalker:1|shadow_stalker:1,,
+starfall_wisps,,5,100,stardust_slime:3|star_wisp:1-2,,starfall
+starfall_comets,,5,60,stardust_slime:3|comet_stalker:2,,starfall
+starfall_golems,,5,50,stardust_slime:3|meteor_golem:1|star_wisp:0-1,,starfall
