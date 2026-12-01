@@ -36,7 +36,7 @@ namespace Game.Client
             var items = new List<Item>();
             var skills = classes.Classes.SelectMany(c => c.Skills).ToDictionary(s => s.Id);
             items.Add(Skill("s1_fireball", skills["fireball"], floor, Fireball));
-            items.Add(Skill("s2_frost_ring", skills["frost_ring"], floor, FrostRing));
+            items.Add(Skill("s2_frost_ring", skills["rime_ring"], floor, FrostRing));
             items.Add(Skill("s3_thunderclap", skills["thunderclap"], floor, Thunderclap));
             items.Add(Skill("s4_whirlwind", skills["whirlwind"], floor, Whirlwind));
             items.Add(Skill("s5_meteor", skills["meteor"], floor, Meteor));

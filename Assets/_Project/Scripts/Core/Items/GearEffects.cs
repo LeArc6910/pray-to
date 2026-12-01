@@ -35,6 +35,12 @@ namespace Game.Core
         VsStacked,
         // A critical hit lays A burn stacks (업화의 군주; a burn of A×10% of the hit while no pyromancer plays).
         CritStacks,
+        // Paralysis chances A% higher (천둥의 사슬, 100 doubles them; Docs/ClassW1/electromancer.md).
+        ParalyzeMore,
+        // A% more damage to a paralysed target (천둥의 사슬).
+        VsParalyzed,
+        // A% more damage to a target burning, chilled and shocked at once (원소 폭주).
+        VsTriple,
     }
 
     public readonly struct GearEffect
@@ -67,6 +73,9 @@ namespace Game.Core
             ("crit_chill", GearEffectKind.CritChill, 1),
             ("vs_stacked", GearEffectKind.VsStacked, 2),
             ("crit_stacks", GearEffectKind.CritStacks, 1),
+            ("paralyze_more", GearEffectKind.ParalyzeMore, 1),
+            ("vs_paralyzed", GearEffectKind.VsParalyzed, 1),
+            ("vs_triple", GearEffectKind.VsTriple, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -99,6 +108,9 @@ namespace Game.Core
             GearEffectKind.VsBurning => $"불타는 적에게 피해 {N(A)}% 더",
             GearEffectKind.VsStacked => $"화상 {N(B)}층 이상인 적에게 피해 {N(A)}% 더",
             GearEffectKind.CritStacks => $"치명타가 화상 {N(A)}층을 쌓음",
+            GearEffectKind.ParalyzeMore => $"마비 확률 {N(A)}% 더",
+            GearEffectKind.VsParalyzed => $"마비된 적에게 피해 {N(A)}% 더",
+            GearEffectKind.VsTriple => $"화상·냉기·감전이 함께 걸린 적에게 피해 {N(A)}% 더",
             GearEffectKind.VsChilled => $"느려진 적에게 피해 {N(A)}% 더",
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
@@ -145,6 +157,9 @@ namespace Game.Core
                         VsStackedAt = VsStackedAt > 0 ? Math.Min(VsStackedAt, (int)effect.B) : Math.Max(1, (int)effect.B);
                         break;
                     case GearEffectKind.CritStacks: CritStacks += (int)effect.A; break;
+                    case GearEffectKind.ParalyzeMore: ParalyzeMore += effect.A; break;
+                    case GearEffectKind.VsParalyzed: VsParalyzed += effect.A; break;
+                    case GearEffectKind.VsTriple: VsTriple += effect.A; break;
                 }
                 Any = true;
             }
@@ -169,11 +184,15 @@ namespace Game.Core
         public float VsStacked { get; }
         public int VsStackedAt { get; }
         public int CritStacks { get; }
+        public float ParalyzeMore { get; }
+        public float VsParalyzed { get; }
+        public float VsTriple { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 
         // How much more a blow of the player's deals for what the effects ask of the moment.
-        public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false)
+        public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false,
+            bool targetParalyzed = false, bool targetTriple = false)
         {
             float more = 0;
             if (Low(health, maxHealth)) more += LowHealthMore;
@@ -182,6 +201,8 @@ namespace Game.Core
             if (targetBurning) more += VsBurning;
             if (targetChilled) more += VsChilled;
             if (targetStacked) more += VsStacked;
+            if (targetParalyzed) more += VsParalyzed;
+            if (targetTriple) more += VsTriple;
             return 1 + more / 100f;
         }
 

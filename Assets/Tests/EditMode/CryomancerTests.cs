@@ -203,19 +203,15 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void WithoutACryomancerColdChillsAsBefore()
+        public void OnlyTheCryomancerCarriesCold()
         {
-            var world = Room();
-            var player = world.AddPlayer("a", Gear.Wearing("mithril_sword"), Classes.Shipped.Find("storm_caller"));
-            player.Experience = Leveling.TotalFor(40);
-            World.TeachAll(player, SkillRules.MaxRank);
-            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(0, -1)));
-            int slot = player.Skills.ToList().FindIndex(s => s.Id == "frost_ring");
-            Assume.That(slot, Is.GreaterThanOrEqualTo(0));
-            player.Mana = 1000;
-            Assert.IsTrue(world.UseSkill(player.Id, slot, default));
-            Assert.Greater(dummy.Afflictions.ChillTicks, 0);
-            Assert.AreEqual(0, dummy.Afflictions.FrostStacks);
+            // The storm caller's frost ring went when it became the electromancer, so cold without frost stacks
+            // (the old rule for other classes) has no skill left to show it; this keeps that true until one returns.
+            foreach (var cls in Classes.Shipped.Classes)
+            {
+                if (cls.Id == "cryomancer") continue;
+                Assert.IsFalse(cls.Skills.Any(s => (s.Tags & SkillTag.Cold) != 0), cls.Id);
+            }
         }
     }
 }

@@ -32,12 +32,19 @@ life_spring,생명의 샘,summoner,heal,summon,30,18,25,,,,,,,,최대 생명력�
 spirit_horde,정령 무리,summoner,summon,summon|magic,40,22,35,,6,7,12,4,,,약한 정령 넷을 한꺼번에 부른다,8
 spirit_blast,정령 폭발,summoner,nova,summon|magic,200,7,18,2.6,,,,,,,둘레에 정령의 힘을 터뜨린다,12
 guardian,수호 정령,summoner,summon,summon|magic,220,30,40,,6,7,20,1,,,센 정령 하나를 오래 부른다,18
-chain_lightning,연쇄 번개,storm_caller,projectile,magic|lightning,110,2,8,,14,10,,,,,겨눈 쪽으로 번개를 쏜다. 맞은 적에게서 둘레 적 둘에게 튄다,1
-frost_ring,서리 고리,storm_caller,nova,magic|cold,130,6,15,2.2,,,,,,,둘레를 얼려 적을 치고 느리게 한다,3
-ice_lance,얼음 창,storm_caller,projectile,magic|cold,170,3,12,,18,11,,,,,빠른 얼음 창을 날려 맞은 적을 느리게 한다,5
-storm_mantle,폭풍 두르기,storm_caller,buff,lightning|cold,,18,20,,,,8,,Lightning:Damage+30%;Cold:Damage+30%;MoveSpeed+10%,,잠시 번개·냉기 피해와 이동 속도가 오른다,8
-thunderclap,천둥,storm_caller,nova,magic|lightning,140,8,20,2.6,,,,,,,둘레에 벼락을 내리친다,12
-blizzard,눈보라,storm_caller,nova,magic|cold,480,10,45,3.6,,,,,,,넓은 둘레를 얼려 크게 친다,18
+chain_lightning,연쇄 번개,storm_caller,projectile,magic|lightning,180,3,12,,14,10,,,,,겨눈 쪽으로 번개를 쏜다. 맞은 적에게서 둘레 적 둘에게 튄다,1,,,name=긴 사슬;rule=long_chain,name=굵은 번개;rule=heavy_bolt;damage=80,,,,,,,
+static_charge,전하,storm_caller,buff,lightning,,24,22,,,,8,,,lightning,8초 동안 기본 공격에 번개가 실려 둘레 적 하나에게 30%가 튄다,3,,,name=충전 완드;rule=charge_wand,name=나누는 전하;rule=share,,,,,,,
+lightning_leap,번개 도약,storm_caller,dash,magic|lightning,80,10,18,1.5,,4,,,,,앞으로 4칸 순간이동한다. 떠난 자리와 닿은 자리 둘레 1.5칸을 친다,5,,,name=두 번 도약;rule=double_blink,name=남는 전하;rule=static_trail,,,,blink,,,
+thunderclap,천둥,storm_caller,nova,magic|lightning,450,12,30,2.6,,,,,,,둘레에 벼락을 내리친다. 맞은 적마다 튄다,8,,,name=벼락 셋;rule=three_bolts,name=천둥 충격;rule=thunder_shock;damage=-20,,,,,,,
+overload,과부하,storm_caller,nova,magic|lightning,580,12,33,6,,,,,,,둘레 6칸의 감전·마비된 적을 터뜨려 그 둘레 2칸을 친다,11,,,name=연쇄 과부하;rule=chain_overload,name=쌓아 두기;rule=stored_charge,,,,overload,,,
+ball_lightning,번개 구,storm_caller,projectile,magic|lightning,490,10,33,2,4,8,,,,,천천히 나는 번개 구를 쏜다. 0.4초마다 둘레 2칸을 치고 끝에서 터진다,15,,,name=멈춘 구;rule=still_orb,name=구 셋;count=3;damage=-50;radius=1.4,,,,orb,,,
+storm_mantle,폭풍 두르기,storm_caller,buff,lightning,,27,30,,,,8,,Lightning:Damage+35%;MoveSpeed+15%,,8초 동안 번개 피해와 이동 속도가 오른다,19,,,name=폭풍의 눈;rule=storm_eye,name=번개 걸음;MoveSpeed+15%;rule=lightning_walk,,,,,,,
+current_chain,전류 사슬,storm_caller,nova,magic|lightning,370,18,38,4,,8,1.2,,,,겨눈 적과 둘레 4칸 적 넷을 사슬로 묶어 1.2초 마비시킨다(보스 빼고),23,,,name=긴 묶음;rule=long_bind;damage=-100,name=당기는 사슬;rule=pull_chain,,,,chain_bind,,,
+lightning_rod,피뢰침,storm_caller,zone,magic|lightning,1620,21,42,3,,6,10,,,,겨눈 곳에 피뢰침을 세운다. 10초 동안 1초마다 둘레 3칸 적 하나에 벼락(감전된 적이 있으면 둘),28,,,name=두 개;rule=two_rods;cooldown=6,name=끌어오는 침;rule=drawing_rod,,,,rod,,,
+static_field,정전기장,storm_caller,buff,lightning,,30,38,3,,,10,,,,10초 동안 둘레 3칸 적이 맞을 때 감전되고 15% 확률로 마비된다,32,,,name=넓은 장;radius=5,name=되흐름;rule=backflow,,,,static_field,,,
+thunderfall,낙뢰,storm_caller,zone,magic|lightning,350,14,60,1.5,,8,1.5,5,,,겨눈 곳 4칸 안에 0.3초 사이로 큰 번개 다섯을 떨어뜨린다,37,,,name=모인 낙뢰;rule=gathered,name=폭풍 구름;rule=storm_cloud,,,,thunderfall,,4,
+thunder_god,뇌신 강림,storm_caller,zone,magic|lightning,4480,90,50,2,,,8,,,,(필살기) 8초 동안 번개를 둘러 이동이 빨라지고 0.25초마다 둘레 2칸 적을 친다. 맞은 적마다 셋에 튄다. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.0,,,thunder_god,,,
+thunder_storm,천둥 폭풍,storm_caller,zone,magic|lightning,35000,90,50,1.2,,10,5,,,,(필살기) 겨눈 곳 둘레 7칸에 5초 동안 0.1초마다 벼락을 떨어뜨린다. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.2,,,thunder_storm,,7,
 ice_bolt,얼음 화살,cryomancer,projectile,magic|cold,120,2,6,,14,10,,,,,겨눈 쪽으로 얼음 화살을 날린다. 맞은 적에게 냉기 층 1,1,,,name=얼음 파편;rule=shards,name=서리 화살;stacks=2;damage=-25,,,,,,,
 rime_ring,서리 고리,cryomancer,nova,magic|cold,260,9,22,2.2,,,,,,,둘레를 얼려 적을 치고 냉기 층 1,3,,,name=서리 파동;radius=4;damage=-10,name=얼리는 고리;stacks=2,,,,,,,
 ice_armor,얼음 갑옷,cryomancer,buff,cold,,32,22,,,,10,,Armor+40%,,10초 동안 얼음을 둘러 받는 피해를 줄인다. 효과가 끝난 뒤 대기가 돈다,5,,,name=얼음 껍질;Armor+30%,name=냉기 오라;rule=frost_aura,,yes,,,,,

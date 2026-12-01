@@ -23,7 +23,7 @@ namespace Game.Core
             "fire_mage" => "화염 마법사",
             "archer" => "궁수",
             "summoner" => "소환사",
-            "storm_caller" => "폭풍술사",
+            "storm_caller" => "전격술사",
             "cryomancer" => "빙결술사",
             _ => id,
         };

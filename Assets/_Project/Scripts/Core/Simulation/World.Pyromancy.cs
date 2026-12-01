@@ -215,6 +215,7 @@ namespace Game.Core
                 LaunchFirebird(player, skill, slot, aim);
                 return;
             }
+            if (PlaceStorm(player, skill, slot, aim)) return;
             Vec2 offset = aim.IsFinite && aim.Length > 1f ? aim : player.Facing * skill.Range * ZoneNearShare;
             if (offset.Length > skill.Range) offset = offset.Normalized * skill.Range;
             int beats = Math.Max(1, (int)Math.Round(skill.Duration / ZoneBeat));

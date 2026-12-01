@@ -273,7 +273,16 @@ namespace Game.Core
         // How fast the player may move now: slower while chilled.
         public float MoveSpeed => Afflictions.Rooted ? 0
             : Stats.MoveSpeed * (Afflictions.Chilled ? World.PlayerChillSpeed : 1) * (Afflictions.Snared ? World.PlayerSnareSpeed : 1)
-                * (Afflictions.Wading ? World.PlayerWadeSpeed : 1);
+                * (Afflictions.Wading ? World.PlayerWadeSpeed : 1) * (ThunderGodTicks > 0 ? 1 + World.ThunderGodSpeed : 1);
+        // An electromancer's own timers (World.Electromancy.cs): 뇌신 강림 still on, the cause a full charge was spent
+        // on and how long its two jumps more hold, 두 번 도약's second leap, and 충전 완드's swings.
+        internal int ThunderGodTicks { get; set; }
+        internal int ChargedCause { get; set; }
+        internal int ChargedTicks { get; set; }
+        internal int BlinkAgainTicks { get; set; }
+        internal int BlinkSlot { get; set; } = -1;
+        internal int WandSwings { get; set; }
+        internal int EyeBeat { get; set; }
         // The last food eaten while its buff lasts, and the ticks it has left. Falling does not end it.
         public ConsumableDefinition Food { get; private set; }
         public int FoodTicks { get; private set; }
@@ -1427,5 +1436,8 @@ namespace Game.Core
         // A basic attack's: how much harder than a plain one it hits (a finisher's), for the elements it adds.
         public float More { get; }
         internal int RemainingTicks { get; set; }
+        // 번개 구: ticks to its next strike, and to where it stops (멈춘 구; 0 when it does not).
+        internal int Beat { get; set; }
+        internal int StopIn { get; set; }
     }
 }

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer cryomancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick title ultimate pyromancer cryomancer electromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -4012,15 +4012,15 @@ async function touch(browser) {
 }
 
 
-// ---------------------------------------------------------------- 궁수·소환사·폭풍술사 스킬, 스킬 아이콘 (74단계)
+// ---------------------------------------------------------------- 궁수·소환사·전격술사 스킬, 스킬 아이콘 (74단계)
 async function skills(browser) {
-  note('\n## 궁수·소환사·폭풍술사의 스킬 여섯 (PC)\n');
+  note('\n## 궁수·소환사·전격술사의 스킬 여섯 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
   await game.send('goto biome Cave');
   await clearRoom(game, 6, 4);
-  for (const [cls, name] of [['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '폭풍술사']]) {
+  for (const [cls, name] of [['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']]) {
     await game.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await game.wait(800);
     let inv = await game.inventory();
@@ -4069,7 +4069,8 @@ const SkillKinds = {
   fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', meteor: 'shot', flame_burst: 'shot', inferno: 'nova',
   volley: 'shot', eagle_eye: 'buff', gale_step: 'dash', power_shot: 'shot', explosive_arrow: 'shot', arrow_rain: 'shot',
   spirits: 'summon', spirit_pact: 'buff', life_spring: 'heal', spirit_horde: 'summon', spirit_blast: 'nova', guardian: 'summon',
-  chain_lightning: 'shot', frost_ring: 'nova', ice_lance: 'shot', storm_mantle: 'buff', thunderclap: 'nova', blizzard: 'nova',
+  chain_lightning: 'shot', static_charge: 'buff', lightning_leap: 'dash', thunderclap: 'nova', overload: 'nova', ball_lightning: 'shot',
+  storm_mantle: 'buff', current_chain: 'nova', lightning_rod: 'zone', static_field: 'buff', thunderfall: 'zone',
 };
 
 // The state asked again and again (every 50 ms or so) until it passes the test; the last one asked when it never does.
@@ -4184,7 +4185,7 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
 
 async function skillfx(browser) {
   note('\n## 스킬 서른 가지의 이펙트 (PC)\n');
-  const classes = [['warrior', '전사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '폭풍술사']];
+  const classes = [['warrior', '전사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -11082,6 +11083,88 @@ async function cryomancer(browser) {
   }
 }
 
+// The electromancer (W1, Docs/ClassW1/electromancer.md, 2026-12-01): 연쇄 번개 jumps along the slimes, shocks them and
+// gathers charge (yellow dots under the mana), 전류 사슬 binds (paralyses) the nearest, 과부하 bursts on the shocked,
+// 피뢰침 stands and strikes; then the two ultimates, one at a time (뇌신 강림, then after a reset 천둥 폭풍).
+// PC by keys and the mouse, a small phone by its buttons.
+async function electromancer(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 전격술사 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'storm_caller');
+    }
+    await game.wait(1000);
+    // Slots: 연쇄 번개, 전류 사슬, 과부하, 피뢰침.
+    await game.send('classes storm_caller; xp 400000; teach 5; classes storm_caller 0,7,4,8; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene electro; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.shocked >= 2 && t.mechanicClient >= 1, 3000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'charge', `${name}: 연쇄 번개가 튀며 감전시키고 전하를 모은다 (감전 ${seen.shocked}마리, 전하 ${seen.mechanicClient})`);
+    check(!!seen.mechanicShown, `${name}: 마나 아래 전하 점(노랑)`);
+    await game.shot(`electro-chain-${name}`, '연쇄 번개 뒤: 줄지은 슬라임이 감전되고, 마나 아래 노란 전하 점');
+    await game.send('mana 1000');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.paralyzed >= 1, 1500);
+    check(!!s, `${name}: 전류 사슬이 묶어 마비시킨다 (${s ? s.paralyzed : '안 옴'}마리)`);
+    await game.shot(`electro-bind-${name}`, '전류 사슬: 가까운 슬라임들이 사슬에 묶여 멈춤');
+    await game.send('mana 1000');
+    await press(2, 'KeyR');
+    await game.wait(250);
+    await game.shot(`electro-overload-${name}`, '과부하: 감전된 슬라임마다 번개가 터짐');
+    await game.send('mana 1000');
+    await press(3, 'KeyF');
+    s = await game.until(t => t.storms >= 1, 2000);
+    check(!!s, `${name}: 피뢰침이 선다 (${s ? s.storms : '안 옴'})`);
+    await game.wait(1100);
+    await game.shot(`electro-rod-${name}`, '피뢰침: 꽂힌 자리에서 둘레 슬라임에 벼락');
+
+    let reply = await game.send('learn thunder_god');
+    check(/ok learn thunder_god 1/.test(reply || ''), `${name}: 뇌신 강림을 배운다 (${reply})`);
+    reply = await game.send('learn thunder_storm');
+    check(/refused/.test(reply || ''), `${name}: 뇌신 강림을 배운 채로는 천둥 폭풍을 못 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'thunder_god', 3000);
+    await game.send('mana 1000');
+    const before = (await game.state()).storms || 0;
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1 && t.storms > before, 3000);
+    check(!!s, `${name}: 뇌신 강림이 번개를 두른다 (폭풍 ${s ? s.storms : '안 옴'})`);
+    await game.wait(600);
+    await game.shot(`electro-god-${name}`, '뇌신 강림: 둘레에 번개, 둘레 슬라임에 튐');
+
+    reply = await game.send('resetskills');
+    check(/ok resetskills$/.test(reply || ''), `${name}: 스킬 초기화 (${reply})`);
+    reply = await game.send('learn thunder_storm');
+    check(/ok learn thunder_storm 1/.test(reply || ''), `${name}: 천둥 폭풍을 배운다 (${reply})`);
+    await game.send('scene electro; monsters hold; mana 1000');
+    s = await game.until(t => t.ultimate === 'thunder_storm', 3000);
+    check(!!s, `${name}: 필살기 칸이 천둥 폭풍으로 바뀐다`);
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed >= 1 && t.storms >= 1, 2500);
+    check(!!s, `${name}: 천둥 폭풍이 겨눈 곳에 벼락을 퍼붓는다 (${s ? s.storms : '안 옴'})`);
+    await game.wait(700);
+    await game.shot(`electro-storm-${name}`, '천둥 폭풍: 겨눈 곳 둘레에 벼락이 쏟아짐');
+    await game.context.close();
+  }
+}
+
 // Rank-5 forks (W1, Docs/ClassW1/README.md 갈림길, 2026-12-01): a pyromancer with every skill at rank 5 opens the skill
 // screen, picks 화염구 and its ㄴ 큰 불덩이 by a real click or tap; the pick reaches the host and comes back, the other
 // way shuts, and a reset (되돌리기) opens it again. PC, a phone upright and a phone on its side.
@@ -11163,7 +11246,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, electromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

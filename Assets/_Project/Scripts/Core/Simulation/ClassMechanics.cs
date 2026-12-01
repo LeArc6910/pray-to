@@ -53,12 +53,17 @@ namespace Game.Core
         public const string BurnStack = "burn_stack";
         // The cryomancer's (W1): the frost stacks of what they last struck (World.Frost sets it), gone with them.
         public const string FrostStack = "frost_stack";
+        // The electromancer's (W1): charge, one a lightning jump up to MaxCharge, kept until a lightning skill spends
+        // it (World.Electromancy.cs).
+        public const string Charge = "charge";
+        public const int MaxCharge = 5;
 
         static readonly ClassMechanic[] Rules =
         {
             new ClassMechanic(TestCharge, "충전(시험)", 10, hurt: 1, fallSeconds: 4),
             new ClassMechanic(BurnStack, "화상 층", Afflictions.MaxStacks, fallSeconds: World.StackSeconds),
             new ClassMechanic(FrostStack, "냉기 층", Afflictions.MaxFrost, fallSeconds: World.FrostStackSeconds),
+            new ClassMechanic(Charge, "전하", MaxCharge),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

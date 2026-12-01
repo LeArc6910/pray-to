@@ -157,7 +157,8 @@ namespace Game.Client
         {
             "fireball" or "flame_brand" or "fire_ring" or "meteor" or "flame_burst" or "inferno" or "explosive_arrow" => "sfx_fire",
             "frost_ring" or "ice_lance" or "blizzard" => "sfx_ice",
-            "chain_lightning" or "thunderclap" or "storm_mantle" => "sfx_zap",
+            "chain_lightning" or "static_charge" or "lightning_leap" or "thunderclap" or "overload" or "ball_lightning" or "storm_mantle"
+                or "current_chain" or "lightning_rod" or "static_field" or "thunderfall" or "thunder_god" or "thunder_storm" => "sfx_zap",
             _ => null,
         };
 

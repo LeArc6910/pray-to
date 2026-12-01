@@ -356,6 +356,23 @@ async function playPc(browser, profile) {
   await game.page.waitForTimeout(400);
   check((await state(game)).shatters >= 1, '서리 폭발이 언 적을 깬다');
   await game.context.close();
+
+  // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬
+  // paralyses. The whole check is sweep.js electromancer.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes storm_caller; xp 400000; teach 5; classes storm_caller 0,7,4,8; heal; mana 1000; scene electro; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(500);
+  const charged = await state(game);
+  check(charged.mechanic === 'charge' && charged.shocked >= 2 && charged.mechanicValue >= 1, `연쇄 번개가 튀며 감전시키고 전하를 모은다 (감전 ${charged.shocked}, 전하 ${charged.mechanicValue})`);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(300);
+  check((await state(game)).paralyzed >= 1, '전류 사슬이 묶어 마비시킨다');
+  await shot(game, profile, 'electro-bind', '전격술사: 감전된 슬라임 줄과 사슬에 묶인 슬라임');
+  await game.context.close();
 }
 
 // The playtest's JSON answer to a command.

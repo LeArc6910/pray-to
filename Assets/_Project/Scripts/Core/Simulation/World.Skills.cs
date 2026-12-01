@@ -250,6 +250,7 @@ namespace Game.Core
             // The skill itself rides as the target (its index + 1), so others draw the right one.
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
             FeedMechanic(player, MechanicHook.Skill);
+            SpendCharge(player, skill, slot);
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -284,12 +285,14 @@ namespace Game.Core
                         RaiseWall(player, skill, aim, slot + 1);
                         break;
                     }
+                    if (ElectroNova(player, skill, damage, critical, slot + 1, aim)) break;
                     HitArea(player, player.Position, player.RadiusOf(skill), damage, critical, slot + 1, player.ContextFor(skill));
                     LeaveZone(player, skill, slot + 1, player.Position, damage, critical, player.ContextFor(skill));
                     if (skill.Rule == SkillRuleNames.DeepCold) FreezeAll(player.Position, player.RadiusOf(skill), player.DurationFor(skill));
                     break;
                 case SkillKind.Projectile:
-                    Fire(player, skill, slot);
+                    if (skill.Rule == SkillRuleNames.Orb) LaunchOrbs(player, skill, slot, aim);
+                    else Fire(player, skill, slot);
                     break;
                 case SkillKind.Buff:
                     // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
@@ -304,7 +307,8 @@ namespace Game.Core
                     Summon(player, skill, slot);
                     break;
                 case SkillKind.Dash:
-                    Dash(player, skill, slot);
+                    if (skill.Rule == SkillRuleNames.Blink) Blink(player, skill, slot);
+                    else Dash(player, skill, slot);
                     break;
                 case SkillKind.Zone:
                     PlaceZone(player, skill, slot, aim);
@@ -560,6 +564,7 @@ namespace Game.Core
         // gone.
         bool FlyFriendly(Projectile projectile, bool ended)
         {
+            if (projectile.Skill?.Rule == SkillRuleNames.Orb) return FlyOrb(projectile, ended);
             var owner = FindPlayer(projectile.Source);
             if (owner == null) return true;
             var at = projectile.Position;
@@ -651,6 +656,7 @@ namespace Game.Core
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns) GearAfterHit(player, enemy.Afflictions, amount, critical);
+            if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
             Afflict(player, enemy, tags, amount, damage, critical, cause, chained);
             if (enemy.IsDead && (tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
         }
@@ -673,6 +679,7 @@ namespace Game.Core
             }
             else if (!thorns) GearAfterHit(player, boss.Afflictions, amount, critical);
             Leech(player, cause, amount);
+            if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);
         }
 

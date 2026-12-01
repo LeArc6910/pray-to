@@ -12,6 +12,7 @@ namespace Game.Core.Tests
             "id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level\n" +
             "test_brand,불칼,brander,buff,fire,,24,22,,,,8,,,fire,,1\n").Classes[0];
         static readonly ClassDefinition StormCaller = Classes.Shipped.Find("storm_caller");
+        static readonly ClassDefinition Cryomancer = Classes.Shipped.Find("cryomancer");
         static readonly MonsterDefinition Dummy = Monsters.Dummy;
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
         static readonly MonsterDefinition IceSlime = Monsters.Shipped.Find("ice_slime");
@@ -158,9 +159,9 @@ namespace Game.Core.Tests
 
             // Ice slimes shrug off the chill too.
             var world = Room();
-            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), StormCaller));
+            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Cryomancer));
             var slime = world.SpawnEnemy(IceSlime, player.Position + new Vec2(1.5f, 0));
-            world.UseSkill(player.Id, Slot(player, "frost_ring"), Vec2.Zero);
+            world.UseSkill(player.Id, Slot(player, "rime_ring"), Vec2.Zero);
             Assert.Less(slime.Health, IceSlime.Health);
             Assert.IsFalse(slime.Afflictions.Chilled, "immune at 75");
 
@@ -228,12 +229,12 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheStormCallerBringsBothElements()
+        public void TheElectromancerBringsLightning()
         {
-            CollectionAssert.AreEqual(new[] { "chain_lightning", "frost_ring", "ice_lance", "storm_mantle", "thunderclap", "blizzard" },
-                StormCaller.Skills.Select(s => s.Id));
-            Assert.IsTrue((Classes.Skill("chain_lightning").Tags & SkillTag.Lightning) != 0);
-            Assert.IsTrue((Classes.Skill("frost_ring").Tags & SkillTag.Cold) != 0);
+            // 전격술사 (Docs/ClassW1/electromancer.md): eleven skills and two ultimates, all lightning.
+            CollectionAssert.AreEqual(new[] { "chain_lightning", "static_charge", "lightning_leap", "thunderclap", "overload", "ball_lightning", "storm_mantle",
+                "current_chain", "lightning_rod", "static_field", "thunderfall", "thunder_god", "thunder_storm" }, StormCaller.Skills.Select(s => s.Id));
+            Assert.IsTrue(StormCaller.Skills.All(s => (s.Tags & SkillTag.Lightning) != 0));
             foreach (string id in new[] { "frost_staff", "storm_bow" })
             {
                 var recipe = Gear.Data.Recipes.Single(r => r.Item?.Id == id);

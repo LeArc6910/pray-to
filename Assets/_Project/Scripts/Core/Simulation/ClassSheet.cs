@@ -52,7 +52,28 @@ namespace Game.Core
         // duration (빙하; bosses are only walled).
         public const string Glacier = "glacier";
 
-        static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier };
+        // The electromancer's (Docs/ClassW1/electromancer.md, World.Electromancy.cs).
+        // A dash that is a leap: straight to the end of its range, striking around where it left and where it lands (번개 도약).
+        public const string Blink = "blink";
+        // Bursts every shocked or paralysed monster around (its radius), striking those near each (과부하).
+        public const string Overload = "overload";
+        // A slow projectile that strikes around it every OrbBeat as it goes and bursts at its end (번개 구).
+        public const string Orb = "orb";
+        // Chains the monster nearest the aim and those within its radius of it, paralysing them its duration (전류 사슬).
+        public const string ChainBind = "chain_bind";
+        // A rod where the player aims: once a second a bolt on a monster within its radius, two while one is shocked (피뢰침).
+        public const string Rod = "rod";
+        // A buff: while on, monsters around its caster struck by anyone are shocked and may be paralysed (정전기장).
+        public const string StaticField = "static_field";
+        // Its count of great bolts ThunderfallGap apart, each somewhere within its area of the aim (낙뢰).
+        public const string Thunderfall = "thunderfall";
+        // The ultimate that is its caster wrapped in lightning: faster, striking around them every ThunderGodBeat (뇌신 강림).
+        public const string ThunderGod = "thunder_god";
+        // The ultimate that rains a bolt somewhere within its area of the aim every ThunderStormBeat (천둥 폭풍).
+        public const string ThunderStorm = "thunder_storm";
+
+        static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
+            Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -65,6 +86,13 @@ namespace Game.Core
             Phoenix => SkillKind.Zone,
             FlameShield => SkillKind.Buff,
             ChillAura => SkillKind.Buff,
+            Blink => SkillKind.Dash,
+            Orb => SkillKind.Projectile,
+            Rod => SkillKind.Zone,
+            Thunderfall => SkillKind.Zone,
+            ThunderGod => SkillKind.Zone,
+            ThunderStorm => SkillKind.Zone,
+            StaticField => SkillKind.Buff,
             _ => SkillKind.Nova,
         };
     }
@@ -707,6 +735,12 @@ namespace Game.Core
             {
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Glacier:
                     Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.ChainBind:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Range > 0 && skill.Duration > 0, "damage, radius, range, duration");
+                    break;
+                case SkillKind.Buff when skill.Rule == SkillRuleNames.StaticField:
+                    Need(skill.Duration > 0 && skill.Radius > 0, "duration, radius");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.IceWall:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");

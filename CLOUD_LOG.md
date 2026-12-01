@@ -13,6 +13,23 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 03:27 전격술사(W1 넷째 묶음, 폭풍술사 자리)
+- **바뀐 것**: `Docs/ClassW1/electromancer.md` 표대로 전격술사를 넣었다. 클래스 id `storm_caller`는 저장 호환으로 두고 이름·스킬을 바꿨다(서리 고리·얼음 창·눈보라는 빠짐). 규칙은 `World.Electromancy.cs`:
+  - 차례 튀기(튐마다 +10%, 마비 10%+5%, 전하 +1).
+  - 전하 5(노란 점, 가득이면 깜빡임). 가득이면 다음 번개 스킬이 둘 더 튄다.
+  - 감전 3초(동료의 일격이 20% 튄다), 마비 0.4초(3초에 한 번).
+  - 스킬 11·갈림 22·필살기 둘(뇌신 강림·천둥 폭풍, 둘 중 하나).
+  - 키스톤 두 줄(`paralyze_more`·`vs_paralyzed`·`vs_triple`).
+  - 시험 `ElectromancerTests` 19개. 폭풍술사 전제였던 `ElementTests`·`CryomancerTests` 한 개씩 고침(냉기를 가진 다른 클래스가 이제 없다).
+  - Playtest `scene electro`와 상태 `shocked`·`paralyzed`·`storms`, 웹 점검 `electromancer`, `playtest.js` 짧은 확인.
+- **요청 대조**:
+  - 표 그대로 넣기: 됨. 다르게 한 것(차례 튀기, 두 번 도약 대기, 끌어오는 침, 모인 낙뢰 2칸 등)은 문서 구현 상태 절에 적음.
+  - 대기 초 단위(90): 됨.
+  - 필살기 둘 중 하나만: 됨(시험·웹 점검).
+  - 필살기를 스킬 창에서 누르면 정보: 원래 되던 것을 코드로 확인(목록 카드 → 자세히 보기, "둘 중 하나만 배운다" 안내).
+  - 시험·Playtest 장면·웹 점검·문서(README·NextTasks·Commands·Playtest·Codebase): 됨.
+  - 빠진 것: 감전·마비의 화면 표시(번개 줄만 보임), 새 스킬 id의 전용 이펙트(`SkillFx`, 기본 모양으로 나옴), 보스 공격 준비 늦춤(R4와 함께).
+- **로컬에서 할 일**: 없음(새 .cs 두 파일의 `.meta`는 Unity를 열 때 생김. 커밋)
 ## 2026-12-02 엔딩 뒤 보스 둘(히드라·타천사) 기획안 (엔드게임 보스)
 
 - **바뀐 것**: 요청 기록뿐이던 `Docs/PostEndingBosses.md`를 기획안으로 키웠다(앞 엔드게임 보스와 같은 틀: 시트 시안, 기믹, 기술 표, 필살기 둘, 협동·혼자, 각성, 드랍, 그림·소리, 새 엔진 기능 N27~N34, 묶음 EB9·EB10, 봇 기준, 사람이 고를 것 여섯). 히드라 `black_hydra`: 몸은 물줄기가 흐르는 동안 맞지 않고, 벤 머리는 창(협동 8초·혼자 12초) 안에 모두 못 베면 둘로 자라며(상한 7/9), 모두 베면 물줄기가 끊겨 10초 동안 몸을 때린다. 3페이즈 필살기도 머리를 모두 베면 끊긴다. 타천사 `fallen_apostle`: 바닥에 박힌 깃이 다음 돌진의 길(탄이 칼의 예고), 석등이 순간이동 자리를 미리 밝힘, 날개 감싸기 막기, 템포 0.75|0.65. 순서는 이야기대로 EB8 → EB9 → EB10. `Docs/EndgameBosses.md` 5절 표에 두 줄, 로컬 ComfyUI 시안 프롬프트 둘(`DevTools/ArtImport/LocalAi/black_hydra_prompt.txt`·`fallen_apostle_prompt.txt`), `LOCAL_TASKS.md`에 시안 항목

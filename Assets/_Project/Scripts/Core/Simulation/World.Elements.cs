@@ -48,6 +48,14 @@ namespace Game.Core
         internal int ThawTicks { get; set; }
         // Damage share the hit that shatters it adds past World.ShatterShare (깊은 동결).
         internal float ShatterExtra { get; set; }
+        // An electromancer's marks (W1, Docs/ClassW1/electromancer.md): shocked a while after their lightning, and
+        // paralysed (standing still, its wind-up held) for a moment, no more than once in ParalyzeGuard by chance.
+        // Neither is on the wire (no bits left), so only the host knows them.
+        public bool Shocked => ShockTicks > 0;
+        internal int ShockTicks { get; set; }
+        public bool Paralyzed => ParalyzedTicks > 0;
+        internal int ParalyzedTicks { get; set; }
+        internal int ParalyzeGuard { get; set; }
 
         // As the network carries it (EntityState.Status). Snared is only in a player's own state (the entities' phase
         // byte has room for two marks).
@@ -68,6 +76,9 @@ namespace Game.Core
             WadeTicks = 0;
             RootTicks = 0;
             PoisonTicks = 0;
+            ShockTicks = 0;
+            ParalyzedTicks = 0;
+            ParalyzeGuard = 0;
         }
 
         // A new burn replaces the old one when it has more damage still to deal.
@@ -139,6 +150,9 @@ namespace Game.Core
             if (SnareTicks > 0) SnareTicks--;
             if (WadeTicks > 0) WadeTicks--;
             if (RootTicks > 0) RootTicks--;
+            if (ShockTicks > 0) ShockTicks--;
+            if (ParalyzedTicks > 0) ParalyzedTicks--;
+            if (ParalyzeGuard > 0) ParalyzeGuard--;
             if (BurnTicks <= 0) return 0;
             BurnTicks--;
             if (BurnTicks == 0) BurnStacks = 0;
@@ -257,6 +271,11 @@ namespace Game.Core
         // Those hits do not jump again.
         void Chain(Player player, int fromId, Vec2 from, float damage, bool critical, SkillTag tags, int cause)
         {
+            if (player.Mechanic?.Id == ClassMechanics.Charge)
+            {
+                ElectroChain(player, fromId, from, damage, critical, tags, cause);
+                return;
+            }
             var targets = _enemies
                 .Where(e => !e.IsDead && e.Id != fromId && Vec2.Distance(e.Position, from) <= ChainRange + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, from))
@@ -329,7 +348,7 @@ namespace Game.Core
         bool SkipsTick(Enemy enemy)
         {
             var afflictions = enemy.Afflictions;
-            if (afflictions.Frozen) return true;
+            if (afflictions.Frozen || afflictions.Paralyzed) return true;
             int skip = Math.Max(afflictions.ChillTicks > 0 ? ChillSkip : 0, Math.Min(afflictions.FrostStacks, ChillSkip));
             return Tick % ChillCycle < skip;
         }

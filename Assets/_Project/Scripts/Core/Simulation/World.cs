@@ -221,6 +221,7 @@ namespace Game.Core
             UpdateBosses();
             UpdateMinions();
             UpdateZones();
+            UpdateElectromancy();
             UpdateCryomancy();
             UpdateFirebirds();
             UpdateAfflictions();
@@ -340,6 +341,7 @@ namespace Game.Core
             player.LastAttackTick = Tick;
             player.AttackRecovery = finisher ? interval * FinisherRecoveryPercent / 100 : interval;
             player.AttackCooldown = player.AttackRecovery;
+            ChargeSwing(player);
             _events.Insert(at, new SimEvent(SimEventType.Attack, player.Id, amount: (int)kind + ComboStride * step, direction: player.Facing));
         }
 

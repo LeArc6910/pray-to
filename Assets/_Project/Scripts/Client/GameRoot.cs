@@ -2619,6 +2619,14 @@ namespace Game.Client
             MechanicShown = track;
             var lit = new Color(1f, 0.78f, 0.3f, previous.a);
             var dark = new Color(0.2f, 0.17f, 0.12f, 0.85f * previous.a);
+            // The electromancer's charge: lightning yellow, flickering white while full (the next lightning skill spends it).
+            if (mechanic.Id == ClassMechanics.Charge)
+            {
+                bool full = value >= mechanic.Max;
+                float flash = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f) : 0;
+                lit = Color.Lerp(new Color(1f, 0.95f, 0.3f, previous.a), new Color(1f, 1f, 1f, previous.a), flash);
+                dark = new Color(0.16f, 0.16f, 0.1f, 0.85f * previous.a);
+            }
             float dot = track.height;
             if (mechanic.Max * (dot + 2) <= track.width)
             {

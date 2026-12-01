@@ -161,6 +161,67 @@ namespace Game.Core
         // A ring of ice around the monster nearest the aim instead (not bosses). 얼음 감옥.
         public const string Prison = "prison";
 
+        // The electromancer's (Docs/ClassW1/electromancer.md, World.Electromancy.cs).
+        // Jumps LongChainJumps times for LongChainShare each. 긴 사슬.
+        public const string LongChain = "long_chain";
+        // Does not jump; its own hit may paralyse (HeavyBoltParalyze). 굵은 번개.
+        public const string HeavyBolt = "heavy_bolt";
+        // While the buff is on, every WandSwings basic attacks add a charge. 충전 완드.
+        public const string ChargeWand = "charge_wand";
+        // Leaps once more within BlinkAgainSeconds before its cooldown starts. 두 번 도약.
+        public const string DoubleBlink = "double_blink";
+        // Leaves shocking ground where it left (StaticTrailSeconds, TrailShare of the weapon each beat). 남는 전하.
+        public const string StaticTrail = "static_trail";
+        // Three bolts at random within its radius instead (ThreeBoltsReach each, ThreeBoltsShare of it). 벼락 셋.
+        public const string ThreeBolts = "three_bolts";
+        // Paralyses what it struck for ThunderShockSeconds, sure (not bosses). 천둥 충격.
+        public const string ThunderShock = "thunder_shock";
+        // A monster a burst shocks anew bursts too, half as hard, OverloadAgainSeconds later (once). 연쇄 과부하.
+        public const string ChainOverload = "chain_overload";
+        // Spends all charge, StoredChargeShare more each. 쌓아 두기.
+        public const string StoredCharge = "stored_charge";
+        // Stays at the aim for StillOrbSeconds. 멈춘 구.
+        public const string StillOrb = "still_orb";
+        // While the buff is on, monsters within StormEyeReach take StormEyeShare of the weapon every half second. 폭풍의 눈.
+        public const string StormEye = "storm_eye";
+        // While the buff is on, rolling shocks what it passes. 번개 걸음.
+        public const string LightningWalk = "lightning_walk";
+        // Paralyses LongBindSeconds longer and strikes nothing. 긴 묶음.
+        public const string LongBind = "long_bind";
+        // Draws the chained to the middle (not bosses). 당기는 사슬.
+        public const string PullChain = "pull_chain";
+        // Two rods may stand at once. 두 개.
+        public const string TwoRods = "two_rods";
+        // The rod also strikes everything within its radius every half second, RodDrawShare of the weapon. 끌어오는 침.
+        public const string DrawingRod = "drawing_rod";
+        // Instead of paralysing, a monster struck in the field passes BackflowShare on to the nearest other. 되흐름.
+        public const string Backflow = "backflow";
+        // All five bolts on the aim, GatheredRadius each. 모인 낙뢰.
+        public const string Gathered = "gathered";
+        // A cloud over its caster for StormCloudSeconds, a bolt every second on the nearest monster. 폭풍 구름.
+        public const string StormCloud = "storm_cloud";
+
+        public const int LongChainJumps = 5;
+        public const float LongChainShare = 0.35f;
+        public const float HeavyBoltParalyze = 0.2f;
+        public const int WandSwings = 5;
+        public const float BlinkAgainSeconds = 3f;
+        public const float StaticTrailSeconds = 3f;
+        public const int TrailShare = 30;
+        public const float ThreeBoltsReach = 1.2f;
+        public const float ThreeBoltsShare = 160f / 140f;
+        public const float ThunderShockSeconds = 0.5f;
+        public const float OverloadAgainSeconds = 0.3f;
+        public const float StoredChargeShare = 0.2f;
+        public const float StillOrbSeconds = 4f;
+        public const float StormEyeReach = 2f;
+        public const int StormEyeShare = 30;
+        public const float LongBindSeconds = 0.8f;
+        public const int RodDrawShare = 30;
+        public const float BackflowShare = 0.2f;
+        public const float GatheredRadius = 2f;
+        public const float StormCloudSeconds = 4f;
+
         public const float ShardShare = 0.4f;
         public const float FrostAuraReach = 2f;
         public const float EndSpikesShare = 0.5f;
@@ -201,6 +262,25 @@ namespace Game.Core
             [EndSpikes] = "끝날 때 가시가 솟아 절반 더",
             [Spiked] = "닿은 적에게 층 1과 50%",
             [Prison] = "겨눈 적 둘레를 3초 가둔다(보스 빼고)",
+            [LongChain] = "튐 2 → 5, 튐 피해 50 → 35%",
+            [HeavyBolt] = "튀지 않고 마비 확률 2배",
+            [ChargeWand] = "켜진 동안 기본 공격 다섯 번마다 전하 +1",
+            [DoubleBlink] = "3초 안에 한 번 더",
+            [StaticTrail] = "떠난 자리에 3초 감전 장판(0.5초마다 30%)",
+            [ThreeBolts] = "둘레 무작위 셋(각 1.2칸 160%)",
+            [ThunderShock] = "0.5초 마비 확정(보스 빼고)",
+            [ChainOverload] = "새로 감전된 적이 0.3초 뒤 한 번 더(절반)",
+            [StoredCharge] = "전하를 모두 써서 하나마다 +20%",
+            [StillOrb] = "겨눈 곳에 4초 머문다",
+            [StormEye] = "둘레 2칸 적을 0.5초마다 30%",
+            [LightningWalk] = "구른 길이 감전",
+            [LongBind] = "마비 +0.8초, 피해 없음",
+            [PullChain] = "적을 가운데로 끈다(보스 빼고)",
+            [TwoRods] = "둘까지 세운다",
+            [DrawingRod] = "둘레 적 모두 0.5초마다 30%",
+            [Backflow] = "마비 대신 맞을 때 20%가 튄다",
+            [Gathered] = "다섯이 한 점(반지름 2칸)",
+            [StormCloud] = "4초 동안 나를 따라 1초마다 하나",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

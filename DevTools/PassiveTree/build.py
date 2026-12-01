@@ -184,12 +184,12 @@ strand(b, 'int20', -SIDE.get(b, 20), 5, [('int3', '불씨', 'Fire:Damage+10%'), 
 c = strand(b, 'int20', 0, 5, [('int12', '명상', 'CooldownRecovery+10%'), ('int16', '마나 샘', 'MaxMana+20;Magic:Damage+5%'), ('int17', '깊은 샘', 'ManaRegen+2;Magic:Damage+6%', 'notable')], path=M + '|' + S)
 add('int18', '흐르는 마나', spot(b, 8, -7), c, 'ManaRegen+1;Magic:Damage+5%', path=M)
 add('int19', '주문 다듬기', spot(b, 8, 7), c, 'Magic:Damage+6%;CooldownRecovery+4%', path=S)
-fork(b, 'int18', -15, 9, ('int_k2', '원소 폭주', 'Fire:Damage+20%;Cold:Damage+20%;Lightning:Damage+20%;MaxMana-30;MaxHealth-10%', 'keystone'), path=M)
+fork(b, 'int18', -15, 9, ('int_k2', '원소 폭주', 'Fire:Damage+10%;Cold:Damage+10%;Lightning:Damage+10%;MaxMana-30;MaxHealth-10%', 'keystone', 'vs_triple:40'), path=M)
 fork(b, 'int18', -5, 9, ('int_k4', '마나 순환', 'ManaRegen+3;MaxHealth-10%', 'keystone', 'kill_mana:6'))
 fork(b, 'int19', 5, 9, ('int_k3', '시간 왜곡', 'CooldownRecovery+20%;SkillDuration-25%', 'keystone'), path=S)
 fork(b, 'int19', 15, 9, ('int_k5', '영구 동토', 'Cold:Damage+20%;Fire:Damage-30%', 'keystone', 'crit_chill:2;vs_chilled:25'))
 strand(b, 'int20', SIDE.get(b, 20), 5, [('int7', '전류', 'Lightning:Damage+10%'), ('int5', '서리', 'Cold:Damage+10%'), ('int8', '벼락', 'Lightning:Damage+20%;AttackSpeed+3%', 'notable'),
-                           ('int11', '번개 숙련', 'Lightning:SkillRank+1', 'notable'), *more('int_k6'), ('int_k6', '천둥의 사슬', 'Lightning:Damage*25%;CritChance+3;Cold:Damage-30%', 'keystone')], path=S)
+                           ('int11', '번개 숙련', 'Lightning:SkillRank+1', 'notable'), *more('int_k6'), ('int_k6', '천둥의 사슬', 'CritChance+3;Cold:Damage-30%', 'keystone', 'paralyze_more:100;vs_paralyzed:25')], path=S)
 
 # ---- 민첩 (south-east): shooting, criticals, speed. -: toward 지능, +: toward 탐험.
 b = 'dex'

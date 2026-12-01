@@ -108,7 +108,7 @@ int19,주문 다듬기,10,1,int17,Magic:Damage+6%;CooldownRecovery+4%,,,storm_ca
 int31,원소 섞기,11,-3,int18,Fire:Damage+5%;Cold:Damage+5%,,,fire_mage
 int32,원소 흐름,13,-3,int31,Lightning:Damage+5%;Magic:Damage+4%,,,fire_mage
 int33,넘치는 힘,14,-4,int32,Magic:Damage+8%,,,fire_mage
-int_k2,원소 폭주,16,-4,int33,Fire:Damage+20%;Cold:Damage+20%;Lightning:Damage+20%;MaxMana-30;MaxHealth-10%,keystone,,fire_mage
+int_k2,원소 폭주,16,-4,int33,Fire:Damage+10%;Cold:Damage+10%;Lightning:Damage+10%;MaxMana-30;MaxHealth-10%,keystone,vs_triple:40,fire_mage
 int34,마나 물길,12,-1,int18,ManaRegen+1,,,
 int35,맑은 정신,13,-1,int34,MaxMana+15,,,
 int36,돌아오는 마나,14,-1,int35,ManaRegen+1;Magic:Damage+4%,,,
@@ -126,7 +126,7 @@ int5,서리,7,3,int7,Cold:Damage+10%,,,storm_caller|cryomancer
 int8,벼락,8,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller|cryomancer
 int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller|cryomancer
 int43,번개 줄기,11,4,int11,Lightning:Damage+8%,,,storm_caller|cryomancer
-int_k6,천둥의 사슬,12,5,int43,Lightning:Damage*25%;CritChance+3;Cold:Damage-30%,keystone,,storm_caller|cryomancer
+int_k6,천둥의 사슬,12,5,int43,CritChance+3;Cold:Damage-30%,keystone,paralyze_more:100;vs_paralyzed:25,storm_caller|cryomancer
 dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer
 dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer
 dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer
