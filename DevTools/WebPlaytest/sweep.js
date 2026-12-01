@@ -10266,9 +10266,9 @@ async function starfall(browser) {
     check(fell.fallen && fell.bannersShown === 1, `${name}: 별이 떨어지고 알림이 한 번 뜬다 (${fell.bannersShown})`);
     await game.shot('starfall-banner', '별이 떨어졌다! 알림');
     for (let n = 0; n < fell.sites.length; n++) {
-      await game.send(`clear; goto starfall ${n}`);
-      const here = (await game.until(s => s.packs.length > 0 && s.monsters.length > 0, 6000, () => game.ask('starfall'))) || await game.ask('starfall');
-      await game.send('monsters hold');
+      // Held before going in: the sixth band's elites would otherwise have the player down before the picture.
+      await game.send(`monsters hold; heal; clear; goto starfall ${n}`);
+      const here = (await game.until(s => s.packs.length > 0 && s.monsters.length > 0 && s.monsters.every(m => m.drawn), 10000, () => game.ask('starfall'))) || await game.ask('starfall');
       const site = fell.sites[n];
       check(here.inSite && here.veins >= 4, `${name}: ${site.biome}의 별이 떨어진 곳에 스타더스트 광맥 (${here.veins}칸, 안 ${here.inSite})`);
       check(here.packs.length > 0 && here.packs.every(p => p.place === 'starfall') && here.packs.some(p => p.slot === 0 && p.elite !== 'None'),

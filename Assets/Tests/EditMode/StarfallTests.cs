@@ -52,6 +52,30 @@ namespace Game.Core.Tests
                     Enumerable.Range(room.X - room.Radius - World.StarfallReach, 2 * (room.Radius + World.StarfallReach) + 1)
                         .Any(x => world.Map.InBounds(x, y) && world.Map[x, y] == TileType.StardustOre));
                 Assert.IsTrue(near, $"stardust round room {room.Index}");
+                int own = Enumerable.Range(room.Y - room.Radius - World.StarfallSearch, 2 * (room.Radius + World.StarfallSearch) + 1).Sum(y =>
+                    Enumerable.Range(room.X - room.Radius - World.StarfallSearch, 2 * (room.Radius + World.StarfallSearch) + 1)
+                        .Count(x => world.Map.InBounds(x, y) && world.Map[x, y] == TileType.StardustOre));
+                Assert.That(own, Is.GreaterThanOrEqualTo(World.StarfallMinVeins), $"enough stardust at room {room.Index} ({room.Biome}, radius {room.Radius})");
+            }
+        }
+
+        // Big round rooms have little rock near their middle, small ones open into wide caves: every site still gets
+        // its share of stardust, whatever the seed.
+        [TestCase(2UL)]
+        [TestCase(3UL)]
+        [TestCase(5UL)]
+        [TestCase(11UL)]
+        public void EverySiteGetsEnoughStardust(ulong seed)
+        {
+            var world = Rooms(seed).World;
+            world.FallStars();
+            foreach (var room in world.StarfallRooms)
+            {
+                int reach = room.Radius + World.StarfallSearch, own = 0;
+                for (int y = room.Y - reach; y <= room.Y + reach; y++)
+                    for (int x = room.X - reach; x <= room.X + reach; x++)
+                        if (world.Map.InBounds(x, y) && world.Map[x, y] == TileType.StardustOre) own++;
+                Assert.That(own, Is.GreaterThanOrEqualTo(World.StarfallMinVeins), $"seed {seed} {room.Biome} radius {room.Radius}");
             }
         }
 

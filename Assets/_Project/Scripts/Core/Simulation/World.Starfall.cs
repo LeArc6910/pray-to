@@ -79,25 +79,61 @@ namespace Game.Core
         }
 
         // The rock a star turns to stardust at a site: rock (or a room's wall) touching floor, within its radius plus
-        // StarfallReach of its middle, by each tile's own hash.
+        // StarfallReach of its middle, by each tile's own hash. A big round room has little rock that near, and a small
+        // room may open into a wide cave, so when that gives fewer than StarfallMinVeins the touching rock further out
+        // (up to StarfallSearch past the radius) comes next, nearest first; and if the room has still too little rock
+        // round it, the star's shards lie on its open floor (tiles with floor all round, so no way is shut).
+        public const int StarfallMinVeins = 12;
+        public const int StarfallSearch = 8;
+
         List<(int X, int Y)> StarfallVeins(RoomNode room)
         {
             var veins = new List<(int, int)>();
-            int reach = room.Radius + StarfallReach;
-            for (int y = room.Y - reach; y <= room.Y + reach; y++)
+            var further = new List<(int X, int Y, float Distance, uint Hash)>();
+            var open = new List<(int X, int Y, uint Hash)>();
+            int reach = room.Radius + StarfallReach, search = room.Radius + StarfallSearch;
+            for (int y = room.Y - search; y <= room.Y + search; y++)
             {
-                for (int x = room.X - reach; x <= room.X + reach; x++)
+                for (int x = room.X - search; x <= room.X + search; x++)
                 {
                     if (!Map.InBounds(x, y) || Map.IsEdge(x, y)) continue;
+                    float distance = Vec2.Distance(TileMap.Center(x, y), room.Center);
+                    if (distance > search) continue;
+                    ulong seed = unchecked(_forageSeed * 0xBF58476D1CE4E5B9UL + (ulong)(y * Map.Width + x) * 0x94D049BB133111EBUL);
+                    uint hash = new GameRandom(seed, stream: 62).NextUInt();
                     var type = Map[x, y];
+                    if (type == TileType.Floor)
+                    {
+                        if (distance >= 2 && distance <= room.Radius - 1 && FloorAllRound(x, y)) open.Add((x, y, hash));
+                        continue;
+                    }
                     if (type != TileType.Wall && !TileMap.IsRoomWall(type)) continue;
-                    if (Vec2.Distance(TileMap.Center(x, y), room.Center) > reach) continue;
                     if (!TouchesFloor(x, y)) continue;
-                    ulong hash = unchecked(_forageSeed * 0xBF58476D1CE4E5B9UL + (ulong)(y * Map.Width + x) * 0x94D049BB133111EBUL);
-                    if ((int)(new GameRandom(hash, stream: 62).NextUInt() % 100) < StarfallVeinPercent) veins.Add((x, y));
+                    if (distance <= reach && (int)(hash % 100) < StarfallVeinPercent) veins.Add((x, y));
+                    else further.Add((x, y, distance, hash));
                 }
             }
+            foreach (var t in further.OrderBy(t => t.Distance).ThenBy(t => t.Hash))
+            {
+                if (veins.Count >= StarfallMinVeins) break;
+                veins.Add((t.X, t.Y));
+            }
+            // Shards on the floor: no two side by side, so each stands alone in the open.
+            foreach (var t in open.OrderBy(t => t.Hash))
+            {
+                if (veins.Count >= StarfallMinVeins) break;
+                if (veins.Any(v => Math.Abs(v.Item1 - t.X) <= 1 && Math.Abs(v.Item2 - t.Y) <= 1)) continue;
+                veins.Add((t.X, t.Y));
+            }
             return veins;
+        }
+
+        bool FloorAllRound(int x, int y)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (!Map.InBounds(x + dx, y + dy) || Map[x + dx, y + dy] != TileType.Floor) return false;
+            return true;
         }
 
         bool TouchesFloor(int x, int y)

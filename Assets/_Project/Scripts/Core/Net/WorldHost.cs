@@ -896,6 +896,8 @@ namespace Game.Core
             var shown = new HashSet<int>(entities.Select(e => e.Id));
             var events = _pendingEvents
                 .Where(e => shown.Contains(e.Source) || shown.Contains(e.Target) || e.Type == SimEventType.Morning || e.Type == SimEventType.Rift
+                    // The stars falling (World.Starfall.cs) is told to everyone, wherever they stand.
+                    || e.Type == SimEventType.Starfall
                     || e.Type == SimEventType.Died && e.Position.LengthSquared > 0 && InView(e.Position)
                     || e.Type == SimEventType.MonsterFx && InView(e.Position)
                     // A mark no one laid landing (an icicle, a steam vent's burst: Source 0) is told to whoever sees where.

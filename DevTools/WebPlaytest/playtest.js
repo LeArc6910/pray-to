@@ -299,9 +299,8 @@ async function playPc(browser, profile) {
   // The whole check is sweep.js starfall.
   game = await open(browser, profile);
   await startSolo(game);
-  await send(game, 'equip stardust_sword stardust_armor; heal; scene starfall; goto starfall 0');
+  await send(game, 'equip stardust_sword stardust_armor; heal; monsters hold; scene starfall; goto starfall 0');
   await game.page.waitForTimeout(3000);
-  await send(game, 'monsters hold');
   const star = await ask(game, 'starfall');
   check(star.fallen && star.inSite && star.veins > 0, `별이 떨어진 곳에 광맥이 있다 (${star.veins}칸)`);
   await shot(game, profile, 'starfall', '별이 떨어진 곳');

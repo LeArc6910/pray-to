@@ -36,10 +36,16 @@ namespace Game.Client
                     .Field("elite", monster.Elite.ToString()).Field("health", monster.Health).Field("maxHealth", monster.MaxHealth)
                     .Field("distance", Vec2.Distance(monster.Position, player.Position)).Field("drawn", drawn != null).Close('}')));
             }
-            int ux = TileMap.Cell(player.Position.X), uy = TileMap.Cell(player.Position.Y), veins = 0;
-            for (int y = uy - 12; y <= uy + 12; y++)
-                for (int x = ux - 12; x <= ux + 12; x++)
-                    if (world.Map.InBounds(x, y) && world.Map[x, y] == TileType.StardustOre) veins++;
+            // The stardust of the site nearest the player, out as far as a star's shards reach (World.StarfallSearch).
+            int veins = 0;
+            var nearest = world.StarfallRooms.OrderBy(r => Vec2.Distance(r.Center, player.Position)).FirstOrDefault();
+            if (nearest != null)
+            {
+                int reach = nearest.Radius + World.StarfallSearch;
+                for (int y = nearest.Y - reach; y <= nearest.Y + reach; y++)
+                    for (int x = nearest.X - reach; x <= nearest.X + reach; x++)
+                        if (world.Map.InBounds(x, y) && world.Map[x, y] == TileType.StardustOre) veins++;
+            }
             var packs = new Json('[');
             foreach (var pack in world.Packs.Where(p => p.Roster.Count > 0 && world.IsStarfallRoom(p.Room) && Vec2.Distance(p.Room.Center, player.Position) < 24))
                 packs.Item(new RawJson(new Json('{').Field("id", pack.Definition.Id).Field("place", pack.Definition.Place ?? "")
