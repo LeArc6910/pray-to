@@ -228,6 +228,10 @@
 
 **BE6 → BE5 → BE7 인수인계**: BE6은 `story.csv`에 보스마다 단서 대사와 `hint`(위 표의 단계 번호)를 넣는다. 시나리오 세션(`Docs/Scenario.md`)과 번호를 맞추고, 발두인·아라네 단계(6-1·6-2)가 생기면 `clue`를 채운다. BE5는 균열 방어 D1(`Docs/RiftDefense.md`)이 들어온 뒤(`git log`로 확인) 부름 아이템 다섯·문양석, 처치 기록 있는 보스는 부름으로만. BE7은 Fable로 기믹 소품(`GroundArt.Gimmick`)·꾸밈·안개벽·미끼 그림.
 
+**남은 웹 점검 실패(2026-12-01, `a340566d` 점검)**: `sweep.js --only arenas` 통과 136, 실패 10.
+- 개미귀신 입장 셋: 입장 중 `report`(Playtest 상태 보고)가 "Index was out of range" 예외를 내 상태가 비어 읽힌다("Enter 상태 (undefined)"). 끝 상태는 Dormant(플레이어가 쓰러져 초기화). Core 재현(깔때기 견본, `ForceEntrance`)은 Enter 114틱으로 바르다. `Playtest.cs` `case "report"` 안에서 개미귀신이 입장 중일 때만 넘치는 인덱스를 찾는다(배치 명령의 어느 줄에서든 예외가 나면 `error`로 찍히므로 `bosses wake; boss antlion enter` 쪽도 의심)
+- 발두인 다섯·모르그(입장 중 장판 3)·그룸(다시 볼 때 이름 카드)은 앞 점검에서는 통과했다. 레벨 1 플레이어가 앞 보스의 남은 장판에 쓰러지는 흔들림으로 보인다(발두인 "쓰러짐 true"). 장면 사이에 `heal`과 장판 비우기를 더 단단히 하는 것이 먼저
+
 순서: BE1 → BE2 → BE3·BE4 → BE6 → BE5(균열 방어 D1 뒤) → BE7. 엔드게임 여섯은 EB 묶음마다 이 틀로 만든다. 웹 점검 구역 `bosses`에 기믹 장면을 더하고(`Client/Playtest.cs`), PlayMode `Screens`에 아레나 사진.
 
 - **옛 월드**: 생성기 13판 이하 월드는 아레나 모양은 그대로, 꾸밈 소품은 없으니 기믹은 **지금 소품으로 대신**(알·깃발 자리에 발판·등불을 놓아 준다, 8절 ⑤)
