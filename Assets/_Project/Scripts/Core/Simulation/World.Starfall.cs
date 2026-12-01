@@ -51,6 +51,10 @@ namespace Game.Core
                     int deepest = own.Max(n => ZoneLevelAt(n.Center));
                     deep = own.Where(n => ZoneLevelAt(n.Center) == deepest).ToList();
                 }
+                // Not a room whose middle a waypoint or a road keeps clear of packs (Clear): its camp would have no
+                // ground, as long as the biome has another.
+                var open = deep.Where(n => !NearRoad(n.X, n.Y)).ToList();
+                if (open.Count > 0) deep = open;
                 var random = new GameRandom(_forageSeed + (ulong)biome * 0x9E3779B97F4A7C15UL, stream: 61);
                 _starfallRooms.Add(deep.OrderBy(n => n.Index).ElementAt(random.Next(deep.Count)));
             }

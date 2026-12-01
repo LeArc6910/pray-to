@@ -79,6 +79,25 @@ namespace Game.Core.Tests
             }
         }
 
+        // A deep abyss room often has a waypoint in its middle, kept clear of packs: the site's camp still has ground
+        // (once its leader found none near the middle and the camp was left unmade).
+        [TestCase(1UL)]
+        [TestCase(3UL)]
+        [TestCase(8UL)]
+        [TestCase(15UL)]
+        public void EverySitesCampIsMade(ulong seed)
+        {
+            var world = Rooms(seed).World;
+            world.FallStars();
+            foreach (var room in world.StarfallRooms)
+            {
+                var pack = world.RoomPack(room, 0);
+                Assert.That(pack.Roster.Count, Is.GreaterThan(0), $"seed {seed} {room.Biome} radius {room.Radius}");
+                Assert.AreNotEqual(EliteRank.None, pack.Elite);
+                Assert.AreEqual(World.StarfallPlace, pack.Definition.Place);
+            }
+        }
+
         [Test]
         public void TheSitesPacksAreTheStarMonsters()
         {

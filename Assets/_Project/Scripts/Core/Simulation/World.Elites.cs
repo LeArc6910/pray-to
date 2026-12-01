@@ -240,20 +240,46 @@ namespace Game.Core
                 head = bigSpot == null ? new List<Vec2>() : new List<Vec2> { bigSpot.Value };
                 if (head.Count == 0)
                 {
-                    // No room for it after all: an M leader of the pack.
+                    // No room for it after all: an M leader of the pack, placed as one below (head left empty here
+                    // would leave the whole camp unmade).
                     lead = LeaderKind(pack.Definition);
                     for (int i = 0; i < pack.Roster.Count; i++)
                         if (pack.Roster[i].Big) pack.Roster[i] = lead;
+                    head = null;
                 }
             }
             else head = null;
             head ??= Fits(middle) ? new List<Vec2> { middle } : Spread(middle, new List<Vec2>(), 1, random, Fits);
+            // A middle kept clear (a waypoint's, a road's: Clear) further than Spread looks: the fitting tile of the room
+            // nearest it.
+            if (head.Count == 0 && NearestFit(room, middle, Fits) is { } nearest) head.Add(nearest);
             if (head.Count == 0) return;
             var marks = _rooms.Marks.Where(m => m.Room == room.Index && m.Kind == RoomMarkKind.Monster).Select(m => TileMap.Center(m.X, m.Y)).ToList();
             pack.Spots.Add(head[0]);
             float clear = lead.Big ? lead.Radius + MonsterSizes.SlimRadius + MonsterSizes.PackGap : PackSpacingMin;
             pack.Spots.AddRange(Spread(head[0], marks, pack.Roster.Count - 1, random, at => Fits(at) && Vec2.Distance(at, head[0]) >= Math.Max(PackSpacingMin, clear)));
             Crowd(pack, middle, random);
+        }
+
+        // The tile of a room nearest a spot that fits, or null.
+        static Vec2? NearestFit(RoomNode room, Vec2 near, Func<Vec2, bool> fits)
+        {
+            Vec2? best = null;
+            float bestDistance = float.MaxValue;
+            for (int y = room.Y - room.Radius - 1; y <= room.Y + room.Radius + 1; y++)
+            {
+                for (int x = room.X - room.Radius - 1; x <= room.X + room.Radius + 1; x++)
+                {
+                    var at = TileMap.Center(x, y);
+                    float distance = Vec2.Distance(at, near);
+                    if (distance < bestDistance && fits(at))
+                    {
+                        best = at;
+                        bestDistance = distance;
+                    }
+                }
+            }
+            return best;
         }
 
         // What a leader's minions are when the pack's own run out, and what it calls: the pack's swarm (its first kind),
