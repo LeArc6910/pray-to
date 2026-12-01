@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.132.0";
+        public const string Version = "0.133.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1273,6 +1273,11 @@ namespace Game.Core
         const int StackMask = 7;
         public static byte WithStacks(byte flags, int stacks) => (byte)(flags | (Math.Clamp(stacks, 0, StackMask) << StackShift));
         public static int StacksOf(byte flags) => (flags >> StackShift) & StackMask;
+        // Lightning's marks on a monster or boss (0.133.0, W1 전격술사): 감전 and 마비, so the client can show them.
+        public const byte Shocked = 16;
+        public const byte Paralyzed = 32;
+        public static byte WithElectric(byte flags, Afflictions afflictions)
+            => (byte)(flags | (afflictions.Shocked ? Shocked : 0) | (afflictions.Paralyzed ? Paralyzed : 0));
     }
 
     // Something standing in a boss's arena (0.120.0, R2, BossProp): its kind, where, how big, and how much of its

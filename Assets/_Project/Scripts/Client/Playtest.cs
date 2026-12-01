@@ -3186,6 +3186,9 @@ namespace Game.Client
                 // As the screen has them (the flame under a monster grows with them), the firebirds out (불사조 강림), and
                 // the player's health share (it heals when the bird is home).
                 json.Field("burnStacksClient", root.LocalClient?.Others().Where(v => v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss).Select(v => v.BurnStacks).DefaultIfEmpty(0).Max() ?? 0);
+                // Lightning's marks as the screen has them (the sparks over a monster): how many shocked, how many paralysed.
+                json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
+                json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
                 json.Field("firebirds", world.FirebirdCount);
                 json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.

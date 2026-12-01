@@ -45,6 +45,8 @@ namespace Game.Client
             public SpriteRenderer Aura;
             // The flame under a monster or boss with burn stacks; made the first time it burns.
             public SpriteRenderer Burn;
+            // Sparks over a monster or boss that is 감전 or 마비; made the first time lightning marks it.
+            public SpriteRenderer Shock;
             // Sizes of the swing and the buff ring, in pixels (EffectArt).
             public int SwingDiameter;
             public int AuraDiameter;
@@ -1110,6 +1112,9 @@ namespace Game.Client
                 if (view.Kind == EntityKind.Monster && view.EnemyState == EnemyState.Charge) glow = Faded(ChargeColor, 0.45f);
                 (tint, glow) = StatusLook(view.Status, tint, glow);
                 ShowBurnStacks(body, view);
+                ShowShock(body, view);
+                // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
+                if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // A rift's monsters glow violet; its guardian more, and has a name.
                 if (view.Kind == EntityKind.Monster && view.Phase == World.DefenseMonster && glow.a < 0.01f) glow = Faded(DefenseColor, 0.2f);
                 else if (view.Kind == EntityKind.Monster && view.Phase >= World.RiftMonster && glow.a < 0.01f)
@@ -3753,6 +3758,26 @@ namespace Game.Client
             body.Burn.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
             body.Burn.color = new Color(1, 1, 1, 0.55f + 0.4f * share);
             body.Burn.sortingOrder = body.Shape.sortingOrder + 1;
+        }
+
+        // Lightning's marks (W1 전격술사): sparks jumping over the body while 감전, more and brighter while 마비.
+        static void ShowShock(Body body, EntityView view)
+        {
+            if (!view.Shocked && !view.Paralyzed)
+            {
+                if (body.Shock != null) body.Shock.enabled = false;
+                return;
+            }
+            if (body.Shock == null) body.Shock = Renderer(body.Root, "Shock", null, Color.white);
+            body.Shock.enabled = true;
+            // Paralysis crackles faster.
+            int frame = Mathf.FloorToInt(Time.time * (view.Paralyzed ? 14 : 7) + view.Id) % EffectArt.ShockFrames;
+            body.Shock.sprite = Sprites.Centered($"fx/shock/{frame}", () => EffectArt.ShockSpark(frame));
+            float width = body.Diameter * (view.Paralyzed ? 1.2f : 0.9f);
+            body.Shock.transform.localPosition = new Vector3(0, body.Diameter * 0.15f, 0);
+            body.Shock.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
+            body.Shock.color = new Color(1, 1, 1, view.Paralyzed ? 1f : 0.7f);
+            body.Shock.sortingOrder = body.Shape.sortingOrder + 2;
         }
 
         static (Color Tint, Color Glow) StatusLook(byte status, Color tint, Color glow)

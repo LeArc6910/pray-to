@@ -11201,12 +11201,15 @@ async function electromancer(browser) {
     const seen = s || (await game.state());
     check(!!s && s.mechanic === 'charge', `${name}: 연쇄 번개가 튀며 감전시키고 전하를 모은다 (감전 ${seen.shocked}마리, 전하 ${seen.mechanicClient})`);
     check(!!seen.mechanicShown, `${name}: 마나 아래 전하 점(노랑)`);
-    await game.shot(`electro-chain-${name}`, '연쇄 번개 뒤: 줄지은 슬라임이 감전되고, 마나 아래 노란 전하 점');
+    check(seen.shockedClient >= 1, `${name}: 화면이 감전을 안다 (${seen.shockedClient}마리, 슬라임 위 노란 불꽃)`);
+    await game.shot(`electro-chain-${name}`, '연쇄 번개 뒤: 줄지은 슬라임이 감전되어 노란 불꽃이 튀고, 마나 아래 노란 전하 점');
     await game.send('mana 1000');
     await press(1, 'KeyE');
     s = await game.until(t => t.paralyzed >= 1, 1500);
     check(!!s, `${name}: 전류 사슬이 묶어 마비시킨다 (${s ? s.paralyzed : '안 옴'}마리)`);
-    await game.shot(`electro-bind-${name}`, '전류 사슬: 가까운 슬라임들이 사슬에 묶여 멈춤');
+    const held = await game.until(t => t.paralyzedClient >= 1, 1000);
+    check(!!held, `${name}: 화면이 마비를 안다 (${held ? held.paralyzedClient : '안 옴'}마리, 노랗게 번쩍이고 불꽃이 큼)`);
+    await game.shot(`electro-bind-${name}`, '전류 사슬: 가까운 슬라임들이 사슬에 묶여 멈추고 노랗게 번쩍임');
     await game.send('mana 1000');
     await press(2, 'KeyR');
     await game.wait(250);

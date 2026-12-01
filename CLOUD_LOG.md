@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 08:30 W1 마비·감전 화면 표시, 로컬·사람 확인 옮겨 적기
+
+- **바뀐 것**: 감전·마비가 호스트에만 있어 화면에서 알 수 없었다. 몬스터·보스 상태의 플래그 바이트에 남은 비트 둘(`BossFlags.Shocked`·`Paralyzed`)을 쓰고 통신을 0.133.0으로 올렸다. `EntityView.Shocked`·`Paralyzed`를 받아 `WorldView.ShowShock`이 몸 위에 노란 불꽃(`EffectArt.ShockSpark`, 4프레임)을 그린다. 마비면 불꽃이 더 크고 빠르며 몸이 노랗게 번쩍인다(멈춘 까닭이 보이게). 그리고 W1 넷째 묶음 인수인계의 로컬 `.meta` 넷과 사람 확인(소환수 움직임, 새 스킬 소리, 손맛)을 `LOCAL_TASKS.md`로 옮겼다
+- **요청 대조**: (1) `.meta` 4개·소환수 움직임·소리·손맛 → `LOCAL_TASKS.md` 새 항목 됨. (2) 마비·감전 화면 표시: 코드(Core 통신, 클라이언트 그림) 됨, 시험 `TheWireCarriesShockAndParalysisBesideTheBurnStacks` 됨(전체 1609 통과), Unity·WebGL 컴파일 오류 0, Playtest 필드 `shockedClient`·`paralyzedClient`, 웹 점검 `electromancer`에 확인 둘, 문서 `Docs/ClassW1/README.md`·`electromancer.md`. 저장은 바뀔 것 없음(상태는 저장하지 않음). **빠진 것**: PlayMode `Screens` 사진 없음(웹 점검 사진으로 대신), 안내 목표 없음(표시만 바뀜). 보스는 마비되지 않으므로 보스 위에는 감전 불꽃만 뜬다
+- **로컬에서 할 일**: `LOCAL_TASKS.md` "W1 넷째 묶음(소환사·스킬 효과·소리)과 마비·감전 표시 받기"
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 08:00 BE7 부름 아이템·문양석 그림, 기믹 소리 다섯
 
 - **바뀐 것**: ① 부름 아이템 다섯(`call_iron`·`call_mithril`·`call_obsidian`·`call_void`·`call_stardust`)과 파수꾼 문양석(`warden_sigil`)이 임시 보석 그림 대신 제 도트 그림을 쓴다(`ItemArt.Calling`: 띠 금속의 굽은 뿔나팔, 나팔 입 안의 빛으로 띠를 가름. 문양석은 금빛 문양이 새겨진 돌판). ② 소리 다섯: `LampLight`·`BellToll`·`WedgeStrike`·`WedgeSnap`·`FogWall`(`SoundArt.cs`). 등불이 켜질 때, 종을 치고 울릴 때(여왕의 첨탑은 `CrystalChime`), 쐐기를 치고 뽑을 때, 안개벽이 설 때 난다(`WorldView.Ground.cs`, `WorldView.FogWall.cs`). 걸음이 끝나 등불·발판·종이 치워질 때 잘못 나던 기둥 무너지는 소리는 뺐다. ③ 시안 명령 `--only sounds` 새로 더함, `--only gimmick` 시트에 아이콘 여섯. ④ 웹 점검 `gimmick`에 등불·안개 소리 확인과 가방 사진(`gimmick-*-callitems`)

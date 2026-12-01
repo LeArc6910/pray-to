@@ -1337,6 +1337,17 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-02 클래스 개편 W1 넷째 묶음(소환사·스킬 효과·소리)과 마비·감전 표시 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 넷의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Summoning.cs`, `Assets/Tests/EditMode/SummonerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Kits.cs`, `Assets/_Project/Scripts/Client/Art/SoundArtKits.cs`
+- 왜: 클라우드는 `.meta`를 만들지 않는다. `SummonerTests`가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과(`SummonerTests`, `ElectromancerTests`의 새 시험 `TheWireCarriesShockAndParalysisBesideTheBurnStacks`), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.133.0
+- 관련 커밋: `8c3ec0a`(효과 31), `ba49472`(소리 38), 소환사 커밋들(`Docs/ClassW1/README.md` 진행 절), 마비·감전 표시(Show shock and paralysis …)
+- (사람) 소환사로 정령·마수·환영을 불러 소환수가 스스로 적을 찾아 치고, 멀어지면 따라오는 움직임이 자연스러운지(멈칫하거나 겹쳐 떨리지 않는지)
+- (사람) 새 스킬 소리(화염술사·전격술사·빙결술사, 대지 가르기, 소환사 7개)를 귀로: 성격에 맞는지, 너무 크거나 날카롭지 않은지(전격의 지지직, 빙결의 높은 음), 연달아 쓰는 얼음 화살·번개 도약이 거슬리지 않는지. 클라우드는 숫자로만 확인했다
+- (사람) 손맛: 새 스킬 효과의 세기와 길이, 전격술사로 감전된 몬스터 위 노란 불꽃과 마비된 몬스터의 노란 번쩍임이 잘 읽히는지(너무 시끄럽지 않은지)
+- 결과: (비어 있음)
+
 ### 2026-12-02 균열 방어 D1 받기 (로컬 세션)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftDefense.cs`·`Assets/_Project/Scripts/Core/World/RiftDefenseGenerator.cs`·`Assets/_Project/Scripts/Core/World/RiftStageSheet.cs`·`Assets/_Project/Scripts/Client/GameRoot.Rift.cs`·`Assets/_Project/Data/World/rift_stages.csv`의 `.meta`가 생기고, `SceneSetup`이 `GameSheets.riftStages`를 채운다

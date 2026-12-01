@@ -703,5 +703,34 @@ namespace Game.Client
             }
             return image;
         }
+
+        // Sparks over a monster that lightning left 감전 or 마비 (W1 전격술사): three short jagged bolts about the
+        // body that jump to new places each frame; the view brightens and grows them for paralysis.
+        public const int ShockFrames = 4;
+
+        public static PixelImage ShockSpark(int frame)
+        {
+            const int size = 16;
+            var image = new PixelImage(size, size);
+            var hot = Rgba.Hex("#FFFBD0");
+            var main = Rgba.Hex("#FFE14A");
+            var deep = Rgba.Hex("#7FD4FF");
+            // Where each of the three bolts starts, by frame: never the same corner twice running.
+            int[,] starts = { { 2, 3, 11, 1, 6, 10 }, { 9, 2, 1, 8, 12, 9 }, { 4, 1, 12, 5, 2, 11 }, { 11, 4, 3, 9, 8, 12 } };
+            for (int bolt = 0; bolt < 3; bolt++)
+            {
+                int x = starts[frame % ShockFrames, bolt * 2], y = starts[frame % ShockFrames, bolt * 2 + 1];
+                int dx = (bolt + frame) % 2 == 0 ? 1 : -1;
+                for (int step = 0; step < 4; step++)
+                {
+                    if (x < 0 || x >= size || y < 0 || y >= size) break;
+                    image[x, y] = step == 0 ? hot : step == 3 ? deep : main;
+                    // A zigzag: down one, then aside one, turning back halfway.
+                    if (step % 2 == 0) y++;
+                    else x += step == 1 ? dx : -dx;
+                }
+            }
+            return image;
+        }
 }
 }
