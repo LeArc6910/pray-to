@@ -196,7 +196,8 @@ function renderSessions() {
     }
     const links = el("div","links");
     const sid = s.sessionId || s.id;
-    if (/^session_[A-Za-z0-9]+$/.test(sid)) { const a = el("a",null,"세션 열기"); a.href = "https://claude.ai/code/"+sid; a.target="_blank"; a.rel="noopener"; links.append(a); }
+    if (/^session_[A-Za-z0-9]+$/.test(s.successor||"")) { const a = el("a",null,"새 세션 열기(이어받음)"); a.href = "https://claude.ai/code/"+s.successor; a.target="_blank"; a.rel="noopener"; links.append(a); }
+    if (/^session_[A-Za-z0-9]+$/.test(sid)) { const a = el("a",null,s.successor ? "옛 세션(보관)" : "세션 열기"); a.href = "https://claude.ai/code/"+sid; a.target="_blank"; a.rel="noopener"; links.append(a); }
     (s.artifacts||[]).forEach(ar => { if (httpsOnly(ar.url)) { const a = el("a",null,ar.title||"페이지"); a.href=ar.url; a.target="_blank"; a.rel="noopener"; links.append(a); } });
     c.append(links);
     c.append(continueBox(s));
