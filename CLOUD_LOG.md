@@ -13,6 +13,28 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-01 W1 화염술사 (화상 층·장판·점화·연소·유성우)
+
+- **바뀐 것**: `Docs/ClassW1/pyromancer.md` 표 그대로 화염 마법사를 화염술사로 바꿨다(id `fire_mage` 그대로라 저장 호환). 사람이 "일단 문서 그대로 구현"(2026-12-01)이라 했다.
+  - 화상 층: `Afflictions` 5층·4초, 층마다 화염 무기 피해 8%/초(`World.Pyromancy.cs`)
+  - 장치: 점 5개 `burn_stack`
+  - 스킬 시트 새 칸: `rule`(ignite·combust), `stacks`, `area`
+  - 새 종류 `zone`: 겨눈 곳 장판, 0.5초마다 침
+  - 스킬: 화염구~지옥불 11과 필살기 유성우(6초 동안 반지름 5칸에 유성 12)
+  - 팀에 화염술사가 있으면 누구의 화염이든 층을 쌓는다. 없으면 옛 화상. 터뜨리기는 화염술사만(README 답 1)
+  - 옛 시험(Class·Aim·Element·Mechanic·Net·Hunting·SkillPoint)은 새 수치·순서에 맞췄다. 옛 화상 시험은 화염술사가 아닌 시험용 클래스로 잰다
+  - 확인: `dotnet test` 1506 통과, UnityCompileCheck(WebGL 포함) 통과, `--hits` 모든 줄 목표 안
+- **요청 대조**:
+  - 대기 상한·방어 스킬: 앞 항목에서 끝냈다
+  - 화염술사:
+    - 코드·시트·시험(`PyromancerTests` 8), Playtest `scene pyro`(상태에 `zones`·`burnStacks`), `playtest.js`, `sweep.js pyromancer`(PC·휴대폰 작은 화면), 문서(`pyromancer.md` 구현 상태, README 진행, Classes, Commands, NextTasks)까지 했다. 저장 형식 변화는 없다
+    - 빠진 것: 갈림길 둘(고르는 틀 없음), 화염 방패의 받는 피해 −10%·둘레 불(방어 +30%로 대신), 불기둥 0.6초 지연, 연소는 겨눈 적 대신 가장 가까운 적, 불사조 강림, 적 발밑 불꽃 크기 그림
+  - 보스 원소 제어: 넣지 않았다(요청대로). 사람 메모 "보스 CC는 일반 적보다 약하고 짧게"를 README·pyromancer.md에 적었다
+  - 빙결술사·전격술사·소환사: **아직 안 했다**. README 진행에 다음 순서로 적었다
+  - 웹 점검: 배포 뒤 `sweep.js --only pyromancer`는 이 세션에서 돌리지 않았다
+- **로컬에서 할 일**: 새 파일 `World.Pyromancy.cs`, `PyromancerTests.cs`의 `.meta`를 Unity가 만들면 커밋. 손맛 확인: 화염술사로 지옥불→점화, 불타는 땅, 유성우(T)
+- **로컬 확인**: [ ]
+
 ## 2026-12-01 보스 조우 BE2 기믹 틀
 
 - **바뀐 것**: "BE2 진행해"에 따라 `Docs/BossEncounters.md` 3절의 기믹 틀을 만들었다. 보스는 아직 하나도 옮기지 않았다(시트 그대로, BE3·BE4가 건다).

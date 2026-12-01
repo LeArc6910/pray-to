@@ -49,11 +49,14 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam", "iron_skin", "blade_storm" }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             // A stand-in ultimate to try the slot with (Docs/ClassW0.md W0b) until W1 brings each class's two.
             CollectionAssert.AreEqual(new[] { "earth_splitter" }, Warrior.Ultimates.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "meteor", "flame_burst", "inferno" }, FireMage.Skills.Select(s => s.Id));
+            // The pyromancer of W1 (Docs/ClassW1/pyromancer.md): eleven skills and its ultimate.
+            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "ignite", "meteor", "flame_burst", "flame_shield", "fire_pillar", "combustion", "inferno" }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
+            CollectionAssert.AreEqual(new[] { "meteor_shower" }, FireMage.Ultimates.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain" }, Archer.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian" }, Summoner.Skills.Select(s => s.Id));
             // Each class's skills open up at the same levels; the first is the free basic skill.
-            foreach (var owner in new[] { Warrior, FireMage, Archer, Summoner })
+            foreach (var owner in new[] { Warrior, Archer, Summoner })
             {
                 CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Where(s => !s.IsUltimate).Select(s => s.Level), owner.Id);
                 Assert.IsTrue(owner.Skills[0].IsBasic);
@@ -65,9 +68,9 @@ namespace Game.Core.Tests
         public void SkillsDescribeTheirNumbers()
         {
             Assert.AreEqual("피해 150% · 둘레 1.8칸 · 마나 10 · 재사용 4초", SkillText.Numbers(Classes.Skill("whirlwind")));
-            Assert.AreEqual("피해 120% · 사거리 10칸 · 폭발 1.2칸 · 마나 5 · 재사용 1.5초", SkillText.Numbers(Classes.Skill("fireball")));
+            Assert.AreEqual("피해 130% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
             Assert.AreEqual("6초 동안 근접 피해 30% 증가, 공격 속도 15% 증가 · 마나 15 · 재사용 15초", SkillText.Numbers(Classes.Skill("war_cry")));
-            Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 15 · 재사용 16초", SkillText.Numbers(Classes.Skill("flame_brand")));
+            Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
             Assert.AreEqual("최대 생명력 20% 증가, 근접 피해 10% 증가", SkillText.Passive(Warrior));
             Assert.AreEqual("피해 70% × 5발 · 사거리 9칸 · 마나 12 · 재사용 4초", SkillText.Numbers(Classes.Skill("volley")));
             Assert.AreEqual("2마리 · 15초 · 한 번에 피해 40% · 7칸 안의 적 · 마나 25 · 재사용 18초", SkillText.Numbers(Classes.Skill("spirits")));
@@ -216,10 +219,10 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "fireball"), new Vec2(1, 0)));
             var events = Run(world, World.TicksPerSecond);
 
-            // The staff's lowest roll is 3, raised by its own magic 30% and the fire mage's fire 15%: 3 × 145% × 120%
-            // = 5.2, or 7.8 on a crit. Everything in the burst takes the same roll (and the same burn after it).
+            // The staff's lowest roll is 3, raised by its own magic 30% and the fire mage's fire 15%: 3 × 145% × 130%
+            // = 5.7, or 8.5 on a crit (fireball 130%, W1). Everything in the burst takes the same roll (and the same burn after it).
             int dealt = events.First(e => e.Type == SimEventType.Hit && e.Target == target.Id).Amount;
-            Assert.That(dealt, Is.EqualTo(5).Or.EqualTo(8));
+            Assert.That(dealt, Is.EqualTo(6).Or.EqualTo(8));
             Assert.AreEqual(target.Health, beside.Health);
             Assert.AreEqual(Dummy.Health, behind.Health);
             Assert.AreEqual(friend.Stats.MaxHealth, friend.Health);
@@ -449,7 +452,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(bare * 1.2f, two.Stats.MaxHealth, 0.01f, "the warrior's whole 20% with another class");
             // Two skills of each until a player picks.
             CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, two.Skills.Select(s => s.Id));
-            Assert.AreEqual(12, ClassRules.AllSkillsFor(two.Classes).Count, "twelve to learn and pick the four from");
+            Assert.AreEqual(17, ClassRules.AllSkillsFor(two.Classes).Count, "the warrior's six and the pyromancer's eleven to pick the four from");
         }
 
         [Test]
@@ -462,7 +465,7 @@ namespace Game.Core.Tests
             int cooling = player.CooldownTicks(0);
 
             // Indexes into every skill the two have: the warrior's six (whirlwind 0, war_cry 1, ...), then the fire
-            // mage's (fireball 6, flame_brand 7, fire_ring 8, meteor 9, ...).
+            // pyromancer's (fireball 6, flame_brand 7, fire_ring 8, burning_ground 9, ignite 10, meteor 11, ...).
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 6, 0, 7, 1 }));
             CollectionAssert.AreEqual(new[] { "fireball", "whirlwind", "flame_brand", "war_cry" }, player.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { 6, 0, 7, 1 }, player.SkillOrder);
@@ -470,7 +473,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, player.CooldownTicks(0));
 
             // A skill not in the slots can take one: meteor in place of war_cry.
-            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 6, 0, 7, 9 }));
+            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 6, 0, 7, 11 }));
             CollectionAssert.AreEqual(new[] { "fireball", "whirlwind", "flame_brand", "meteor" }, player.Skills.Select(s => s.Id));
             Assert.AreEqual(Slot(player, "meteor"), 3);
             Assert.Greater(player.CooldownTicks(3), 0, "a skill new to the slots starts cooling down");

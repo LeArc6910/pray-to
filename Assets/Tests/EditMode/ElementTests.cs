@@ -7,6 +7,10 @@ namespace Game.Core.Tests
     public class ElementTests
     {
         static readonly ClassDefinition FireMage = Classes.Shipped.Find("fire_mage");
+        // A fire brand with no pyromancer about: the plain burn, not burn stacks (W1, Docs/ClassW1/README.md 답 1).
+        static readonly ClassDefinition Brander = ClassSheet.Parse("id,name,description,passive,weapon\nbrander,불칼잡이,,,melee\n",
+            "id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level\n" +
+            "test_brand,불칼,brander,buff,fire,,24,22,,,,8,,,fire,,1\n").Classes[0];
         static readonly ClassDefinition StormCaller = Classes.Shipped.Find("storm_caller");
         static readonly MonsterDefinition Dummy = Monsters.Dummy;
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
@@ -49,9 +53,9 @@ namespace Game.Core.Tests
         public void FireBurnsForAShareOfTheHitOverThreeSeconds()
         {
             var world = Room();
-            var player = Learned(world.AddPlayer("a", Gear.Wearing("mithril_sword"), FireMage));
+            var player = Learned(world.AddPlayer("a", Gear.Wearing("mithril_sword"), Brander));
             var dummy = world.SpawnEnemy(Dummy, player.Position + new Vec2(0, -1));
-            world.UseSkill(player.Id, Slot(player, "flame_brand"), Vec2.Zero);
+            Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "test_brand"), Vec2.Zero));
 
             var events = AttackOnce(world, player);
             int dealt = events.Single(e => e.Type == SimEventType.Hit && e.Target == dummy.Id).Amount;

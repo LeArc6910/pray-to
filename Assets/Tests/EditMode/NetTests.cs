@@ -749,9 +749,9 @@ namespace Game.Core.Tests
             var both = new[] { Classes.Shipped.Find("fire_mage"), Classes.Shipped.Find("warrior") };
             foreach (var skill in both.SelectMany(c => c.Skills)) player.SkillRanks[skill] = 1;
             player.InventoryVersion++;
-            // Indexes into every skill the two have: the fire mage's six (fireball 0, flame_brand 1, ...), then the
-            // warrior's (whirlwind 6, war_cry 7, ...).
-            session.Send(1, alice.ClassCommand(both, new[] { 7, 6, 1, 0 }));
+            // Indexes into every skill the two have: the pyromancer's eleven (fireball 0, flame_brand 1, ...), then the
+            // warrior's (whirlwind 11, war_cry 12, ...).
+            session.Send(1, alice.ClassCommand(both, new[] { 12, 11, 1, 0 }));
             session.Tick(4);
             CollectionAssert.AreEqual(new[] { "war_cry", "whirlwind", "flame_brand", "fireball" }, alice.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(player.Skills, alice.Skills);
@@ -760,7 +760,7 @@ namespace Game.Core.Tests
             // Coming back with the same character, classes and order keeps them.
             var bob = new WorldClient("key2", "밥", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "fire_mage", "warrior" }, Tiles.Shipped)
             {
-                JoinSkillOrder = new[] { 7, 6, 1, 0 },
+                JoinSkillOrder = new[] { 12, 11, 1, 0 },
                 Character = alice.SaveCharacter(),
             };
             session.Host.Receive(2, bob.JoinMessage());

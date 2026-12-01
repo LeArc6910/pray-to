@@ -18,6 +18,21 @@ namespace Game.Core
         Dash,
         // Gives back that percent of the player's most health.
         Heal,
+        // Sets the ground burning where the player aims, up to its range (W1, 불타는 땅·불기둥·유성우): every half
+        // second for its duration it strikes everything within its radius, its damage (the whole of it) shared out over
+        // those strikes. With an area, each strike falls on a spot of its own somewhere within the area.
+        Zone,
+    }
+
+    // What a skill does past its kind (skills.csv rule, W1): called by name, as gear effects are.
+    public static class SkillRuleNames
+    {
+        // Sets off every burn stack around (its radius) and clears them: the damage a stack, five stacks the whole.
+        public const string Ignite = "ignite";
+        // Strikes the nearest enemy where the player aims and passes its burn stacks to every enemy within the radius.
+        public const string Combust = "combust";
+
+        public static bool Known(string rule) => string.IsNullOrEmpty(rule) || rule == Ignite || rule == Combust;
     }
 
     public sealed class SkillDefinition
@@ -46,8 +61,14 @@ namespace Game.Core
             IReadOnlyList<Modifier> forkB = null,
             float guard = 0,
             bool defensive = false,
-            float minCooldown = 0)
+            float minCooldown = 0,
+            string rule = "",
+            int stacks = 1,
+            float area = 0)
         {
+            Rule = rule ?? "";
+            Stacks = Math.Max(1, stacks);
+            Area = area;
             Defensive = defensive;
             MinCooldown = minCooldown;
             Guard = guard;
@@ -130,6 +151,12 @@ namespace Game.Core
         // The shortest its cooldown gets however much is taken off it (skills.csv min_cooldown, seconds): 60 for the
         // skills that keep their user from dying. 0 for none past the common cap.
         public float MinCooldown { get; }
+        // Its rule past its kind (skills.csv rule, SkillRuleNames), empty for none.
+        public string Rule { get; }
+        // Burn stacks each of its fire hits adds while a pyromancer is about (skills.csv stacks, 1 unless written).
+        public int Stacks { get; }
+        // A zone's spread (skills.csv area): each strike falls somewhere within it. 0: every strike on the same spot.
+        public float Area { get; }
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -609,7 +636,10 @@ namespace Game.Core
                         forkB,
                         row["guard"].Length > 0 ? Number(row, "guard") : 0,
                         IsYes(row["defensive"]),
-                        Number(row, "min_cooldown"));
+                        Number(row, "min_cooldown"),
+                        row["rule"],
+                        row["stacks"].Length > 0 ? Whole(row, "stacks") : 1,
+                        Number(row, "area"));
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -659,7 +689,16 @@ namespace Game.Core
                 case SkillKind.Heal:
                     Need(skill.Damage > 0 && skill.Damage <= 100, "damage(1~100, 최대 생명력의 %)");
                     break;
+                case SkillKind.Zone:
+                    Need(skill.Damage > 0 && skill.Radius > 0, "damage, radius");
+                    Need(skill.Range > 0, "range");
+                    Need(skill.Duration > 0, "duration");
+                    break;
             }
+            if (!SkillRuleNames.Known(skill.Rule)) throw new FormatException($"rule '{skill.Rule}'은 없는 규칙입니다({SkillRuleNames.Ignite}, {SkillRuleNames.Combust}).");
+            if (skill.Rule.Length > 0 && skill.Kind != SkillKind.Nova) throw new FormatException("rule은 지금 nova 스킬에만 적습니다.");
+            if (skill.Stacks > Afflictions.MaxStacks) throw new FormatException($"stacks는 1에서 {Afflictions.MaxStacks} 사이입니다.");
+            if (skill.Area < 0) throw new FormatException("area는 0 이상입니다.");
             if (skill.IsBasic && skill.Level > 1) throw new FormatException("클래스의 첫 스킬(기본 스킬)은 level이 1이어야 합니다.");
             if (skill.IsUltimate && skill.Class.Skills.Count == 0) throw new FormatException("클래스의 첫 스킬은 필살기일 수 없습니다.");
             // The ultimate's slot has no buff timer of its own (W0b); a buff ultimate comes with its class's rules (W1 on).

@@ -195,7 +195,7 @@ namespace Game.Core
 
             player.Mana -= player.ManaCost(skill);
             player.StartCooldown(slot);
-            Perform(player, skill, slot);
+            Perform(player, skill, slot, aim);
             return true;
         }
 
@@ -216,13 +216,13 @@ namespace Game.Core
             player.GuardTicks = Math.Max(player.GuardTicks, skill.GuardTicks);
             player.Ultimates++;
             _events.Add(new SimEvent(SimEventType.UltimateUsed, player.Id, target: skill.Index + 1, direction: player.Facing));
-            Perform(player, skill, ClassRules.UltimateSlot);
+            Perform(player, skill, ClassRules.UltimateSlot, aim);
             return true;
         }
 
         // What a skill does as it is used, from the slot it is in (the ultimate's is ClassRules.UltimateSlot): its hits
         // carry the slot + 1 as their Cause.
-        void Perform(Player player, SkillDefinition skill, int slot)
+        void Perform(Player player, SkillDefinition skill, int slot, Vec2 aim = default)
         {
             // The skill itself rides as the target (its index + 1), so others draw the right one.
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
@@ -231,6 +231,16 @@ namespace Game.Core
             {
                 case SkillKind.Nova:
                     float damage = RollSkill(player, skill, out bool critical);
+                    if (skill.Rule == SkillRuleNames.Ignite)
+                    {
+                        Ignite(player, skill, damage, critical, slot + 1);
+                        break;
+                    }
+                    if (skill.Rule == SkillRuleNames.Combust)
+                    {
+                        Combust(player, skill, damage, critical, slot + 1);
+                        break;
+                    }
                     HitArea(player, player.Position, SkillSupports.Radius(skill, player.SupportsOf(skill)), damage, critical, slot + 1, player.ContextFor(skill));
                     break;
                 case SkillKind.Projectile:
@@ -245,6 +255,9 @@ namespace Game.Core
                     break;
                 case SkillKind.Dash:
                     Dash(player, skill, slot);
+                    break;
+                case SkillKind.Zone:
+                    PlaceZone(player, skill, slot, aim);
                     break;
                 case SkillKind.Heal:
                     float healed = Math.Min(player.Stats.MaxHealth - player.Health,

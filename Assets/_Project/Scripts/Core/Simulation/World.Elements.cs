@@ -32,6 +32,11 @@ namespace Game.Core
         internal int PoisonTicks { get; set; }
         internal float PoisonBite { get; set; }
         internal int PoisonSource { get; set; }
+        // A pyromancer's burn stacks (W1, Docs/ClassW1/pyromancer.md 화상 누적): 0 to MaxStacks, each burning for a share of
+        // its lighter's fire damage a second; they go when the burn does.
+        public const int MaxStacks = 5;
+        public int BurnStacks { get; internal set; }
+        internal float StackBite { get; set; }
 
         // As the network carries it (EntityState.Status). Snared is only in a player's own state (the entities' phase
         // byte has room for two marks).
@@ -41,6 +46,7 @@ namespace Game.Core
         internal void Clear()
         {
             BurnTicks = 0;
+            BurnStacks = 0;
             BurnOwed = 0;
             ChillTicks = 0;
             SnareTicks = 0;
@@ -58,6 +64,25 @@ namespace Game.Core
             BurnSource = source;
         }
 
+        // Adds stacks (up to MaxStacks) and burns anew for ticks: every stack bites perStack a tick, the last lighter's.
+        internal void Stack(int add, float perStack, int ticks, int source)
+        {
+            BurnStacks = Math.Clamp(BurnStacks + Math.Max(0, add), 0, MaxStacks);
+            StackBite = perStack;
+            BurnPerTick = BurnStacks * StackBite;
+            BurnTicks = ticks;
+            BurnSource = source;
+        }
+
+        // Puts out the stacks (점화 sets them off), and the burn they kept.
+        internal void ClearStacks()
+        {
+            if (BurnStacks == 0) return;
+            BurnStacks = 0;
+            BurnTicks = 0;
+            BurnPerTick = 0;
+        }
+
         // One tick of burn: the damage it deals now, reported every ReportTicks (World.TickBurn).
         internal float TickBurn()
         {
@@ -67,6 +92,7 @@ namespace Game.Core
             if (RootTicks > 0) RootTicks--;
             if (BurnTicks <= 0) return 0;
             BurnTicks--;
+            if (BurnTicks == 0) BurnStacks = 0;
             BurnOwed += BurnPerTick;
             return BurnPerTick;
         }
@@ -166,8 +192,7 @@ namespace Game.Core
         {
             if (enemy.IsDead) return;
             var definition = enemy.Definition;
-            if ((tags & SkillTag.Fire) != 0 && definition.Resist(SkillTag.Fire) < Immune)
-                enemy.Afflictions.Burn(dealt * BurnShare, Ticks(BurnSeconds), player.Id);
+            if ((tags & SkillTag.Fire) != 0 && definition.Resist(SkillTag.Fire) < Immune) Scorch(player, enemy.Afflictions, dealt, cause);
             if ((tags & SkillTag.Cold) != 0 && definition.Resist(SkillTag.Cold) < Immune)
                 enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(ChillSeconds));
             if ((tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
@@ -176,7 +201,7 @@ namespace Game.Core
         void AfflictBoss(Player player, Boss boss, SkillTag tags, int dealt, float damage, bool critical, int cause)
         {
             if (boss.IsDead) return;
-            if ((tags & SkillTag.Fire) != 0) boss.Afflictions.Burn(dealt * BurnShare, Ticks(BurnSeconds), player.Id);
+            if ((tags & SkillTag.Fire) != 0) Scorch(player, boss.Afflictions, dealt, cause);
             if ((tags & SkillTag.Lightning) != 0) Chain(player, boss.Id, boss.Position, damage, critical, tags, cause);
         }
 

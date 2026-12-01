@@ -29,6 +29,7 @@ namespace Game.Client
     //   scene combo|machines|defense|rift|skylight|set|roll   (roll: a lane of floor east of the player, a wall 8 tiles on)
     //   scene ice|quicksand       a lane of that floor east of the player, a wall 12 tiles on (PlayerMotor)
     //   scene pack                five slimes east of the player as one pack (World.Gather), most of them out of its sight
+    //   scene pyro                five tough slimes two to three tiles east, for the pyromancer's stacks and zones (W1)
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
     //   clock [day] <hour>        weather clear|rain|storm|fog      speed <host ticks a step>
@@ -1978,6 +1979,12 @@ namespace Game.Client
 
             switch (scene)
             {
+                // The pyromancer (W1, Docs/ClassW1/pyromancer.md): five tough slimes bunched two to three tiles east, to
+                // stack, set off and pass burn stacks on, and to set burning ground under (sweep.js pyromancer).
+                case "pyro":
+                    foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 1f), (2.5f, -1f), (3.2f, 0.5f), (3.2f, -0.5f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap
                 // (the warden's level and three) with three fifths of a level sealed; "unseal" passes the next gate, so
                 // the seal comes in.
@@ -3033,6 +3040,9 @@ namespace Game.Client
                 json.Field("mechanicValue", player.MechanicValue);
                 json.Field("mechanicClient", root.MechanicValue);
                 json.Field("mechanicShown", GameRoot.MechanicShown.width > 0);
+                // The pyromancer's (W1): burning ground now, and the most burn stacks on any monster.
+                json.Field("zones", world.ZoneCount);
+                json.Field("burnStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.BurnStacks).DefaultIfEmpty(0).Max());
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.
                 json.Field("lifeClasses", string.Join(",", player.LifeClasses.Select(c => c.Id)));
                 json.Field("lifeClassLevels", string.Join(",", player.LifeClasses.Select(c => player.LifeClassLevel(c))));

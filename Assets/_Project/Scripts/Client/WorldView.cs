@@ -2941,6 +2941,12 @@ namespace Game.Client
             }
             switch (skill.Kind)
             {
+                case SkillKind.Nova when skill.Rule.Length > 0:
+                case SkillKind.Zone:
+                    // 점화·연소 and burning ground strike elsewhere: their bursts (SimEventType.Burst) are drawn where.
+                    Cast(caster);
+                    AddFlash(caster.Position, caster.Diameter, color, FlashKind.Sparkles);
+                    break;
                 case SkillKind.Nova:
                     // Arms flung wide and a full turn on the spot.
                     Start(caster, Motion.Spin);

@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
+// Sections: menu gates gimmick title ultimate pyromancer testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10817,6 +10817,65 @@ async function ultimate(browser) {
   }
 }
 
+// The pyromancer (W1, Docs/ClassW1/pyromancer.md, 2026-12-01): 지옥불 stacks burn and shows the stacks as dots under
+// the mana, 점화 sets them off, 불타는 땅 burns where aimed, 유성우 (the ultimate) rains on a spread. PC by keys and the
+// mouse, a small phone by its buttons (a skill button alone aims at the nearest foe).
+async function pyromancer(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 화염술사 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'fire_mage');
+    }
+    await game.wait(1000);
+    // Slots: 화염 고리, 지옥불, 점화, 불타는 땅.
+    await game.send('classes fire_mage; xp 400000; teach; classes fire_mage 2,10,4,3; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene pyro; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(500);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(1, 'KeyE');
+    let s = await game.until(t => t.burnStacks >= 3 && t.mechanicClient >= 3, 3000);
+    check(!!s && s.mechanic === 'burn_stack', `${name}: 지옥불이 화상 층 셋을 쌓는다 (${s ? `${s.burnStacks}층, 점 ${s.mechanicClient}` : '안 옴'})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 화상 층 점`);
+    await game.shot(`pyro-stacks-${name}`, '지옥불 뒤: 슬라임 발밑 불꽃, 마나 아래 화상 층 점 3/5');
+    await press(0, 'KeyQ');
+    s = await game.state();
+    check(s.burnStacks >= 4, `${name}: 화염 고리가 층을 더한다 (${s.burnStacks})`);
+    await press(2, 'KeyR');
+    s = await game.until(t => t.burnStacks === 0, 2000);
+    check(!!s, `${name}: 점화가 층을 모두 터뜨린다`);
+    await game.shot(`pyro-ignite-${name}`, '점화: 층 있던 슬라임마다 터짐');
+    await press(3, 'KeyF');
+    s = await game.until(t => t.zones === 1, 2000);
+    check(!!s, `${name}: 불타는 땅이 깔린다`);
+    await game.wait(1200);
+    await game.shot(`pyro-zone-${name}`, '불타는 땅: 겨눈 곳에 0.5초마다 불꽃');
+
+    let reply = await game.send('learn meteor_shower');
+    check(/ok learn meteor_shower 1/.test(reply || ''), `${name}: 유성우를 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'meteor_shower', 3000);
+    await game.send('mana 1000');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 유성우를 쓴다`);
+    await game.wait(2500);
+    await game.shot(`pyro-meteors-${name}`, '유성우: 겨눈 곳 둘레에 유성이 떨어진다');
+    await game.context.close();
+  }
+}
+
 // Boss gates (Docs/LevelCurve.md XP2): at the warden's cap the experience bar shows the seal and the guide's box what
 // lets it in; passing the gate lets it in at once. PC and a small phone.
 async function gates(browser) {
@@ -10846,7 +10905,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

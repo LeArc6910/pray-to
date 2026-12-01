@@ -294,6 +294,27 @@ async function playPc(browser, profile) {
   check(!!rift.rift, `균열이 열린다 (${rift.rift})`);
   await shot(game, profile, 'rift', '공허 균열');
   await game.context.close();
+
+  // The pyromancer (W1, Docs/ClassW1/pyromancer.md): E 지옥불 stacks burn, R 점화 sets them off, F 불타는 땅 where the
+  // mouse aims. The whole check is sweep.js pyromancer.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes fire_mage; xp 400000; teach; classes fire_mage 2,10,4,3; heal; scene pyro; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(600);
+  const stacked = await state(game);
+  check(stacked.mechanic === 'burn_stack' && stacked.burnStacks >= 3 && stacked.mechanicClient >= 3, `지옥불이 화상 층 셋을 쌓고 점으로 보인다 (${stacked.burnStacks}, 점 ${stacked.mechanicClient})`);
+  await shot(game, profile, 'pyro-stacks', '화염술사: 지옥불 뒤 화상 층 점(마나 아래)');
+  await game.page.keyboard.press('r');
+  await game.page.waitForTimeout(600);
+  check((await state(game)).burnStacks === 0, '점화가 층을 모두 터뜨린다');
+  await game.page.keyboard.press('f');
+  await game.page.waitForTimeout(700);
+  check((await state(game)).zones === 1, '불타는 땅이 깔린다');
+  await shot(game, profile, 'pyro-zone', '화염술사: 불타는 땅(겨눈 곳에 0.5초마다 불꽃)');
+  await game.context.close();
 }
 
 // The playtest's JSON answer to a command.

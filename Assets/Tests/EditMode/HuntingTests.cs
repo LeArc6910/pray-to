@@ -90,7 +90,7 @@ namespace Game.Core.Tests
                 new EntityState[0], new ProjectileState[0], new HazardState[0], new SimEvent[0]).Encode());
             Assert.AreEqual(37.5f, snapshot.Self.Mana);
             Assert.AreEqual(140, snapshot.Self.MaxMana);
-            Assert.IsTrue(SkillText.Numbers(Classes.Skill("meteor")).Contains("마나 30"));
+            Assert.IsTrue(SkillText.Numbers(Classes.Skill("meteor")).Contains("마나 45"));
             Assert.IsTrue(Classes.Shipped.Skills.All(s => s.Mana > 0), "every skill has a cost");
         }
 

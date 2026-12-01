@@ -48,10 +48,14 @@ namespace Game.Core
     {
         public const string None = "none";
         public const string TestCharge = "test_charge";
+        // The pyromancer's (W1): the burn stacks of what they last struck (World.Scorch sets it), fading a stack every
+        // four seconds as the stacks themselves do.
+        public const string BurnStack = "burn_stack";
 
         static readonly ClassMechanic[] Rules =
         {
             new ClassMechanic(TestCharge, "충전(시험)", 10, hurt: 1, fallSeconds: 4),
+            new ClassMechanic(BurnStack, "화상 층", Afflictions.MaxStacks, fallSeconds: World.StackSeconds),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

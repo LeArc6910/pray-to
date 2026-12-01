@@ -251,7 +251,12 @@ namespace Game.Core.Tests
             var table = new Table("fire_mage");
             var world = table.World;
             var player = table.Player;
+            player.Experience = Leveling.TotalFor(15);
             World.TeachAll(player, 1);
+            // Meteor is past the first four since W1 (Lv 15): put it in the last slot.
+            int meteor = ClassRules.AllSkillsFor(player.Classes).FindIndex(s => s.Id == "meteor");
+            player.ChangeKit(player.Classes, new List<int> { 0, 1, 2, meteor });
+            foreach (var each in player.Skills) player.ClearCooldown(each);
             player.Mana = player.Stats.MaxMana;
             int slot = player.Skills.ToList().FindIndex(s => s.Id == "meteor");
             Assert.GreaterOrEqual(slot, 0);

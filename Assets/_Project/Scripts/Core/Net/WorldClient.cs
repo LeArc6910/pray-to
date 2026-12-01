@@ -1721,6 +1721,7 @@ namespace Game.Core
         public SkillDefinition SkillOf(int playerId, int slot)
         {
             if (playerId != PlayerId && _seenSlots.TryGetValue(playerId, out var seen) && seen.TryGetValue(slot, out var used)) return used;
+            if (playerId == PlayerId && slot == ClassRules.UltimateSlot) return Ultimate;
             var skills = playerId == PlayerId ? Skills : ClassRules.SkillsFor(ClassesOf(playerId));
             return slot >= 0 && slot < skills.Count ? skills[slot] : null;
         }

@@ -219,6 +219,7 @@ namespace Game.Core
             UpdateElites();
             UpdateBosses();
             UpdateMinions();
+            UpdateZones();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
             UpdateIcicles();

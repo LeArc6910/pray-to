@@ -418,7 +418,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.RemoveSupport(player.Id, fireball, 1), "the middle one out");
             CollectionAssert.AreEqual(new[] { SupportKind.Power, SupportKind.Multi }, player.SupportsOf(fireball));
             Assert.AreEqual(2, player.Inventory.CountOf(Crystal("support_haste")));
-            StringAssert.Contains("마나 9", SkillText.Numbers(fireball, 5, null, player.SupportsOf(fireball)), "the numbers count the crystals");
+            StringAssert.Contains("마나 14", SkillText.Numbers(fireball, 5, null, player.SupportsOf(fireball)), "the numbers count the crystals");
         }
 
         // Through: a power shot goes on through the first monsters in its line, softer after each.
@@ -519,9 +519,12 @@ namespace Game.Core.Tests
                 var world = Room();
                 var player = world.AddPlayer("a", null, owner);
                 world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(1.5f, 0));
-                AtLevel(player, 18);
-                foreach (var skill in owner.Skills.Skip(1).Where(s => !s.IsUltimate)) Assert.IsTrue(world.LearnSkill(player.Id, skill), skill.Id);
-                Assert.AreEqual(17 - 5, player.SkillPoints);
+                // The last skill's level (18, or 37 for the pyromancer of W1).
+                var learned = owner.Skills.Skip(1).Where(s => !s.IsUltimate).ToList();
+                int level = owner.Skills.Where(s => !s.IsUltimate).Max(s => s.Level);
+                AtLevel(player, level);
+                foreach (var skill in learned) Assert.IsTrue(world.LearnSkill(player.Id, skill), skill.Id);
+                Assert.AreEqual(level - 1 - learned.Count, player.SkillPoints);
                 var all = ClassRules.AllSkillsFor(player.Classes);
                 for (int first = 0; first < all.Count; first += 4)
                 {
