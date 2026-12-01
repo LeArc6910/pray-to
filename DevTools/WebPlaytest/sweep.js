@@ -11043,9 +11043,11 @@ async function cryomancer(browser) {
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
     if (game.touch) await game.press('필살기');
     else await game.page.keyboard.press('KeyT');
-    s = await game.until(t => t.frozen >= 1 && t.ice >= 4, 3000);
-    check(!!s, `${name}: 빙하가 앞 반원을 가두고 얼린다 (${s ? `${s.frozen}마리, 얼음 ${s.ice}칸` : '안 옴'})`);
-    await game.wait(400);
+    // The ring stands only on bare floor, so a narrow passage takes fewer tiles of it.
+    s = await game.until(t => t.frozen >= 1 && t.ice >= 1, 2500);
+    const seen = s || (await game.state());
+    check(!!s, `${name}: 빙하가 앞 반원을 가두고 얼린다 (${seen.frozen}마리, 얼음 ${seen.ice}칸, 필살기 ${seen.ultimatesUsed}번)`);
+    await game.wait(150);
     await game.shot(`cryo-glacier-${name}`, '빙하: 앞 반원에 얼음 호, 안의 슬라임이 언다');
     await game.context.close();
   }
@@ -11073,6 +11075,13 @@ async function forks(browser) {
     await game.wait(800);
     await game.press('화염구');
     await game.wait(800);
+    // A phone on its side has a short detail pane: the fork buttons are past its bottom, where a player scrolls.
+    for (let i = 0; i < 6 && !(await game.find('갈림 ㄴ')).some(b => b.shown); i++) {
+      const box = await game.canvas();
+      await game.page.mouse.move(box.left + box.width * 0.82, box.top + box.height * 0.7);
+      await game.page.mouse.wheel(0, 200);
+      await game.wait(300);
+    }
     await game.shot(`forks-open-${name}`, '[스킬] 화염구 5단계: 갈림길 ㄱ 불씨 셋 / ㄴ 큰 불덩이, 고를 수 있다');
     await game.press('갈림 ㄴ');
     let s = await game.until(t => /fireball:2/.test(t.forks || '') && /fireball:2/.test(t.clientForks || ''), 3000);
