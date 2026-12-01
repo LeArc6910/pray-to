@@ -105,6 +105,7 @@ a{color:var(--accent)}
   <section id="tab-docs" class="hidden">
     <div class="docs">
       <div>
+        <div class="filters" id="doccats" style="margin-bottom:8px"></div>
         <input type="text" id="docsearch" placeholder="문서 찾기" aria-label="문서 찾기">
         <div class="doclist" id="doclist" style="margin-top:8px"><div class="empty">불러오는 중…</div></div>
       </div>
@@ -324,17 +325,34 @@ function renderInbox() {
 
 // 문서
 let currentDoc = null, packCache = {};
+const DOC_CATS = ["전체","기획안","컨셉안","검토·점검","아티팩트","규칙·참고","운영·기록"];
+let docCat = "전체";
+function docCategory(d) {
+  if (d.kind === "artifact") return "아티팩트";
+  const t = d.title || "", pu = d.purpose || "";
+  if (/Concept/i.test(t)) return "컨셉안";
+  if (/^(Coordinator|NextTasks|INDEX|Workflow|Commands|Playtest|WebDemo|NativeBuild|Release|Automation|Codebase|HumanChecklist)$/.test(t)) return "운영·기록";
+  if (/Review|Audit|Fixes|Leftovers|Research/i.test(t)) return "검토·점검";
+  if (/기획안|Rework|Redesign/i.test(pu + " " + t) || d.group === "진행") return "기획안";
+  return "규칙·참고";
+}
 function renderDocList() {
   const box = $("#doclist"); box.replaceChildren();
+  const cats = $("#doccats"); cats.replaceChildren();
   const q = $("#docsearch").value.trim().toLowerCase();
-  const list = docs.filter(d => !q || (d.title+" "+d.path+" "+(d.purpose||"")).toLowerCase().includes(q));
+  const matched = docs.filter(d => !q || (d.title+" "+d.path+" "+(d.purpose||"")).toLowerCase().includes(q));
+  DOC_CATS.forEach(c => {
+    const n = c === "전체" ? matched.length : matched.filter(d => docCategory(d) === c).length;
+    const b = el("button","chip", c + " " + n); b.setAttribute("aria-pressed", String(docCat === c));
+    b.onclick = () => { docCat = c; renderDocList(); }; cats.append(b);
+  });
+  const list = matched.filter(d => docCat === "전체" || docCategory(d) === docCat);
   if (!list.length) { box.append(el("div","empty", docs.length ? "맞는 문서가 없습니다." : "아직 문서 목록이 없습니다.")); return; }
   const groups = {};
-  list.forEach(d => (groups[d.group||"문서"] ||= []).push(d));
-  const order = ["진행","콘셉트","세션 페이지","참고","문서"];
-  Object.keys(groups).sort((a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99).forEach(g => {
-    box.append(el("div","docgroup",g));
-    groups[g].sort((a,b)=>(a.order??999)-(b.order??999) || a.title.localeCompare(b.title)).forEach(d => {
+  list.forEach(d => (groups[docCategory(d)] ||= []).push(d));
+  Object.keys(groups).sort((x,y)=>DOC_CATS.indexOf(x)-DOC_CATS.indexOf(y)).forEach(g => {
+    if (docCat === "전체") box.append(el("div","docgroup",g));
+    groups[g].sort((x,y)=>(x.order??999)-(y.order??999) || x.title.localeCompare(y.title)).forEach(d => {
       const b = el("button"); b.append(el("span",null,d.title));
       b.append(el("small",null,[d.path, d.sizeKB?d.sizeKB+"KB":"", d.purpose].filter(Boolean).join(" · ")));
       if (currentDoc===d.id) b.setAttribute("aria-current","true");
