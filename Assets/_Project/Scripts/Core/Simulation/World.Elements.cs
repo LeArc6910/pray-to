@@ -46,6 +46,9 @@ namespace Game.Core
         public bool Frozen => FrozenTicks > 0;
         internal int FrozenTicks { get; set; }
         internal int ThawTicks { get; set; }
+        // Stunned (환수왕, World.Summoning.cs): it does nothing, as frozen, with no ice.
+        public bool Stunned => StunTicks > 0;
+        internal int StunTicks { get; set; }
         // Damage share the hit that shatters it adds past World.ShatterShare (깊은 동결).
         internal float ShatterExtra { get; set; }
         // An electromancer's marks (W1, Docs/ClassW1/electromancer.md): shocked a while after their lightning, and
@@ -72,6 +75,7 @@ namespace Game.Core
             FrostTicks = 0;
             FrozenTicks = 0;
             ThawTicks = 0;
+            StunTicks = 0;
             SnareTicks = 0;
             WadeTicks = 0;
             RootTicks = 0;
@@ -145,6 +149,7 @@ namespace Game.Core
         {
             if (ChillTicks > 0) ChillTicks--;
             if (FrozenTicks > 0) FrozenTicks--;
+            if (StunTicks > 0) StunTicks--;
             if (ThawTicks > 0) ThawTicks--;
             if (FrostTicks > 0 && --FrostTicks == 0) FrostStacks = 0;
             if (SnareTicks > 0) SnareTicks--;
@@ -348,7 +353,7 @@ namespace Game.Core
         bool SkipsTick(Enemy enemy)
         {
             var afflictions = enemy.Afflictions;
-            if (afflictions.Frozen || afflictions.Paralyzed) return true;
+            if (afflictions.Frozen || afflictions.Paralyzed || afflictions.Stunned) return true;
             int skip = Math.Max(afflictions.ChillTicks > 0 ? ChillSkip : 0, Math.Min(afflictions.FrostStacks, ChillSkip));
             return Tick % ChillCycle < skip;
         }

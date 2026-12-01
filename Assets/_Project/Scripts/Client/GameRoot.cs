@@ -2604,11 +2604,17 @@ namespace Game.Client
         static GUIStyle _mechanicStyle;
         internal static Rect MechanicShown { get; private set; }
 
+        // Spirits, beasts, phantoms (World.BranchOf's bits 1, 2, 4), as their summons are drawn (CreatureArt.MinionColor).
+        static readonly Color[] BranchColors = { new Color(0.45f, 0.9f, 0.8f), new Color(0.66f, 0.45f, 0.29f), new Color(0.6f, 0.42f, 0.88f) };
+
         static void DrawMechanic(Rect row, ClassMechanic mechanic, int value)
         {
             _mechanicStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0), wordWrap = false };
             Ui.Text(_mechanicStyle, 10, bold: true);
-            var words = new GUIContent($"{mechanic.Name} {value}");
+            // The summoner's resonance is three branches, not a count: a dot for each, lit in its summons' colour.
+            bool branches = mechanic.Id == ClassMechanics.SummonBranches;
+            int shown = branches ? ((value & 1) + ((value >> 1) & 1) + ((value >> 2) & 1)) : value;
+            var words = new GUIContent(branches ? $"{mechanic.Name} {shown}/3" : $"{mechanic.Name} {value}");
             float label = Mathf.Min(row.width * 0.45f, _mechanicStyle.CalcSize(words).x + 6);
             var previous = GUI.color;
             GUI.color = new Color(1f, 0.85f, 0.5f, previous.a);
@@ -2628,6 +2634,25 @@ namespace Game.Client
                 dark = new Color(0.16f, 0.16f, 0.1f, 0.85f * previous.a);
             }
             float dot = track.height;
+            if (branches)
+            {
+                bool all = shown == 3;
+                float glow = all ? 0.75f + 0.25f * Mathf.Sin(Time.time * 6) : 0;
+                for (int i = 0; i < 3; i++)
+                {
+                    var cell = new Rect(track.x + i * (dot + 4), track.y, dot, dot);
+                    if (all)
+                    {
+                        GUI.color = new Color(1f, 0.95f, 0.7f, 0.6f * glow * previous.a);
+                        GUI.DrawTexture(new Rect(cell.x - 1, cell.y - 1, cell.width + 2, cell.height + 2), Texture2D.whiteTexture);
+                    }
+                    var color = BranchColors[i];
+                    GUI.color = (value & (1 << i)) != 0 ? new Color(color.r, color.g, color.b, previous.a) : dark;
+                    GUI.DrawTexture(cell, Texture2D.whiteTexture);
+                }
+                GUI.color = previous;
+                return;
+            }
             if (mechanic.Max * (dot + 2) <= track.width)
             {
                 for (int i = 0; i < mechanic.Max; i++)

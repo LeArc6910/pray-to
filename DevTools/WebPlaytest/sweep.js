@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer cryomancer electromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11177,6 +11177,72 @@ async function electromancer(browser) {
   }
 }
 
+// The summoner (W1, Docs/ClassW1/summoner.md, 2026-12-01): summons move on their own (World.Summoning.cs): 정령,
+// 마수 and 환수 called with slimes four to six tiles east go after them away from their owner, the three branches light
+// 공명's three dots under the mana; the ultimate 환수왕 in the skill screen shows its panel when pressed, and is cast.
+// PC by keys and the mouse, a small phone by its buttons.
+async function summoner(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 소환사 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'summoner');
+    }
+    await game.wait(1000);
+    // Slots: 정령 부르기, 마수 부르기, 환수 부르기, 정령 폭발.
+    await game.send('classes summoner; xp 400000; teach 5; classes summoner 1,4,7,6; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene summoner; monsters hold');
+    await game.wait(400);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(0, 'KeyQ');
+    await game.send('mana 1000');
+    await press(1, 'KeyE');
+    await game.send('mana 1000');
+    await press(2, 'KeyR');
+    let s = await game.until(t => t.branches === 7 && t.mechanicClient === 7, 3000);
+    check(!!s && s.mechanic === 'summon_branches', `${name}: 세 갈래를 부르면 공명이 셋 (${s ? `${s.minions}마리, 갈래 ${s.branches}` : '안 옴'})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 공명 세 점`);
+    s = await game.until(t => t.minionsAtEnemy >= 2 && t.minionFar >= 2.5, 6000);
+    const seen = s || (await game.state());
+    check(!!s, `${name}: 소환수가 주인에게서 떨어져 슬라임을 찾아간다 (적 곁 ${seen.minionsAtEnemy}마리, 가장 먼 ${(+seen.minionFar).toFixed(1)}칸)`);
+    await game.shot(`summoner-hunt-${name}`, '소환수(정령 청록·마수 갈색·환수 보라)가 주인을 떠나 동쪽 슬라임에 붙어 싸운다, 마나 아래 세 점이 빛난다');
+
+    // The ultimate in the skill screen: pressing it shows its panel (사람 결정: 필살기를 눌러도 정보가 나온다).
+    let reply = await game.send('learn phantom_king');
+    check(/ok learn phantom_king 1/.test(reply || ''), `${name}: 환수왕을 배운다 (${reply})`);
+    await bagTab(game, '스킬');
+    await game.wait(300);
+    check(await game.press('환수왕'), `${name}: 스킬 창에서 [환수왕]을 누른다`);
+    s = await game.until(t => t.growth.skill === 'phantom_king', 2000);
+    check(!!s, `${name}: 누른 필살기가 판에 나온다 (${(await game.state()).growth.skill})`);
+    await game.shot(`summoner-ultimate-info-${name}`, '스킬 창: 환수왕의 판(재사용 초, 필살기 칸 안내)');
+    await closeBag(game);
+    await game.send('bag off; mana 1000');
+    await game.wait(300);
+    s = await game.until(t => t.ultimate === 'phantom_king', 3000);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 환수왕을 부른다`);
+    await game.wait(500);
+    await game.shot(`summoner-king-${name}`, '환수왕: 왕관 쓴 큰 보라 환수가 나와 슬라임을 친다');
+    reply = await game.send('learn spirit_legion');
+    check(/refused/.test(reply || ''), `${name}: 환수왕을 배운 채로는 정령 군세를 못 배운다 (${reply})`);
+    await game.context.close();
+  }
+}
+
 // Rank-5 forks (W1, Docs/ClassW1/README.md 갈림길, 2026-12-01): a pyromancer with every skill at rank 5 opens the skill
 // screen, picks 화염구 and its ㄴ 큰 불덩이 by a real click or tap; the pick reaches the host and comes back, the other
 // way shuts, and a reset (되돌리기) opens it again. PC, a phone upright and a phone on its side.
@@ -11258,7 +11324,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, electromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

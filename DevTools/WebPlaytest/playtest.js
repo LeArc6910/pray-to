@@ -373,6 +373,24 @@ async function playPc(browser, profile) {
   check((await state(game)).paralyzed >= 1, '전류 사슬이 묶어 마비시킨다');
   await shot(game, profile, 'electro-bind', '전격술사: 감전된 슬라임 줄과 사슬에 묶인 슬라임');
   await game.context.close();
+
+  // The summoner (W1, Docs/ClassW1/summoner.md): Q 정령, E 마수, R 환수 go after slimes on their own, away from their
+  // owner. The whole check is sweep.js summoner.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes summoner; xp 400000; teach 5; classes summoner 1,4,7,6; heal; mana 1000; scene summoner; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  for (const key of ['q', 'e', 'r']) {
+    await game.page.keyboard.press(key);
+    await game.page.waitForTimeout(300);
+    await send(game, 'mana 1000');
+  }
+  await game.page.waitForTimeout(3500);
+  const summoned = await state(game);
+  check(summoned.branches === 7 && summoned.minionsAtEnemy >= 2, `소환수가 스스로 적을 찾아간다 (갈래 ${summoned.branches}, 적 곁 ${summoned.minionsAtEnemy}, 가장 먼 ${summoned.minionFar})`);
+  await shot(game, profile, 'summoner-hunt', '소환사: 정령·마수·환수가 주인을 떠나 슬라임과 싸운다');
+  await game.context.close();
 }
 
 // The playtest's JSON answer to a command.

@@ -72,8 +72,27 @@ namespace Game.Core
         // The ultimate that rains a bolt somewhere within its area of the aim every ThunderStormBeat (천둥 폭풍).
         public const string ThunderStorm = "thunder_storm";
 
+        // The summoner's (W1, Docs/ClassW1/summoner.md; World.Summoning.cs). A summon's rule is its branch: spirits (fast
+        // and many, six at most), the beast (one in front), the phantom (one, big and strong); the guardian follows an
+        // ally; the phantom king (환수왕) and the legion (정령 군세) are the ultimates.
+        public const string Spirit = "spirit";
+        public const string Beast = "beast";
+        public const string Phantom = "phantom";
+        public const string Guardian = "guardian";
+        public const string PhantomKing = "phantom_king";
+        public const string Legion = "legion";
+        // Bursts around each summon out (정령 폭발), around its caster with none.
+        public const string SpiritBlast = "spirit_blast";
+        // Changes places with the summon nearest the aim (자리 바꾸기).
+        public const string Swap = "swap";
+        // Every summon rushes the monster aimed at and strikes it once (군주의 명령).
+        public const string Command = "command";
+        // A buff that hurries the summons' blows and steps (야성).
+        public const string Wild = "wild";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
-            Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm };
+            Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
+            Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -93,6 +112,13 @@ namespace Game.Core
             ThunderGod => SkillKind.Zone,
             ThunderStorm => SkillKind.Zone,
             StaticField => SkillKind.Buff,
+            Wild => SkillKind.Buff,
+            Spirit => SkillKind.Summon,
+            Beast => SkillKind.Summon,
+            Phantom => SkillKind.Summon,
+            Guardian => SkillKind.Summon,
+            PhantomKing => SkillKind.Summon,
+            Legion => SkillKind.Summon,
             _ => SkillKind.Nova,
         };
     }
@@ -744,6 +770,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.IceWall:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Swap:
+                    Need(skill.Range > 0 && skill.Radius > 0, "range, radius");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Command:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0, "damage, range, radius");
                     break;
                 case SkillKind.Nova:
                     Need(skill.Damage > 0 && skill.Radius > 0, "damage, radius");

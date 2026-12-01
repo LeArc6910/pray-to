@@ -212,7 +212,7 @@ namespace Game.Core.Tests
             player.Health = 10;
 
             Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "life_spring"), Vec2.Zero));
-            float expected = 10 + player.Stats.MaxHealth * 0.30f * SkillRules.DamageScale(3);
+            float expected = 10 + player.Stats.MaxHealth * 0.38f * SkillRules.DamageScale(3);
             Assert.AreEqual(expected, player.Health, 1.01f);
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Healed && e.Source == player.Id));
 

@@ -321,6 +321,45 @@ namespace Game.Client
                 c.Wisp(8, 9, big: true);
                 c.Crown(8, 2);
             },
+            ["beast_call"] = c =>
+            {
+                c.Wisp(8, 9, big: true);
+                c.Line(3, 3, 5, 6, c.Ramp.Light);
+                c.Line(13, 3, 11, 6, c.Ramp.Light);
+            },
+            ["phantom_call"] = c =>
+            {
+                c.Wisp(8, 8, big: true);
+                c.Ring(8, 8, 6, c.Ramp.Light);
+            },
+            ["swap"] = c =>
+            {
+                c.Arrow(2, 5, 13, 5);
+                c.Arrow(14, 11, 3, 11);
+            },
+            ["wild"] = c =>
+            {
+                c.Wisp(6, 9);
+                c.UpArrow(12, 3, small: true);
+                c.Burst(12, 11, 3);
+            },
+            ["command"] = c =>
+            {
+                c.Wisp(4, 11, small: true);
+                c.Wisp(8, 13, small: true);
+                c.Arrow(3, 13, 13, 3, thick: true);
+            },
+            ["phantom_king"] = c =>
+            {
+                c.Wisp(8, 10, big: true);
+                c.Crown(8, 1);
+                c.Ring(8, 10, 7, c.Ramp.Light);
+            },
+            ["spirit_legion"] = c =>
+            {
+                for (int y = 3; y <= 13; y += 5)
+                    for (int x = 3; x <= 13; x += 5) c.Wisp(x, y, small: true);
+            },
             // Storm caller
             ["chain_lightning"] = c =>
             {

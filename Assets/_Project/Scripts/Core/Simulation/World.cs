@@ -456,6 +456,8 @@ namespace Game.Core
                 enemy.Knockback *= KnockbackDecay;
             }
             TickMonster(enemy);
+            // 울부짖음 draws it to the beast (World.Summoning.cs).
+            if (Taunted(enemy)) return;
             if (MonstersHold && (enemy.State == EnemyState.Idle || enemy.State == EnemyState.Chase)) return;
             // A pack's alarm, its leash and the way home, and a wanderer's (World.Packs.cs).
             if ((enemy.PackId != 0 || enemy.Wanders) && PackTick(enemy)) return;
@@ -694,6 +696,8 @@ namespace Game.Core
             if (armor) amount = GearTaken(player, source, amount);
             // 화염 방패 lessens the blow and burns the striker (World.Pyromancy.cs).
             if (armor) amount = ShieldTaken(player, source, amount);
+            // A guardian spirit and a swap's ward (World.Summoning.cs).
+            if (armor) amount = GuardTaken(player, amount);
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);

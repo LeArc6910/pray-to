@@ -222,6 +222,44 @@ namespace Game.Core
         public const float GatheredRadius = 2f;
         public const float StormCloudSeconds = 4f;
 
+        // The summoner's (W1, Docs/ClassW1/summoner.md; World.Summoning.cs).
+        // The spirits strike with fire. 불꽃 정령.
+        public const string FireSpirits = "fire_spirits";
+        // Allies within ShareReach have their summons strike harder too while it is on. 나누는 결속.
+        public const string SharePact = "share_pact";
+        // While it is on, BondShare of what the summons deal heals their caster. 생명 결속.
+        public const string LifeBond = "life_bond";
+        // A pool stays where it was used, healing who stands in it a share a second. 샘터.
+        public const string SpringPool = "spring_pool";
+        // The summons out stay SpiritWaterSeconds longer. 정령의 물.
+        public const string SpiritWater = "spirit_water";
+        // Monsters at the beast take ThornShare of the weapon's damage a second. 가시 가죽.
+        public const string ThornHide = "thorn_hide";
+        // As it comes, monsters within HowlReach go for the beast for HowlSeconds. 울부짖음.
+        public const string Howl = "howl";
+        // Each burst out around it as it goes. 흩어지는 무리.
+        public const string Scatter = "scatter";
+        // The spirits are spent in the burst, each striking twice as hard. 희생.
+        public const string Sacrifice = "sacrifice";
+        // Allies where it burst are healed. 치유 폭발.
+        public const string HealingBlast = "healing_blast";
+        // The phantom flies and strikes one monster within WingReach from afar. 날개 환수.
+        public const string Winged = "winged";
+        // The way the caster went strikes. 정령 길.
+        public const string SpiritPath = "spirit_path";
+        // Allies too may be swapped with, and are warded a moment. 지키는 바꾸기.
+        public const string GuardSwap = "guard_swap";
+        // The guardian takes one big blow for its ally and is gone. 막아서는 정령.
+        public const string Interpose = "interpose";
+        // The summons' blows hurry more. 광폭.
+        public const string Frenzy = "frenzy";
+        // With three summons or more out they strike harder too. 무리 본능.
+        public const string PackInstinct = "pack_instinct";
+        // Each summon goes for the monster nearest it and strikes about it. 흩어지는 명령.
+        public const string ScatterCommand = "scatter_command";
+        // Twice on a monster low on health. 처형 명령.
+        public const string Execute = "execute";
+
         public const float ShardShare = 0.4f;
         public const float FrostAuraReach = 2f;
         public const float EndSpikesShare = 0.5f;
@@ -281,6 +319,24 @@ namespace Game.Core
             [Backflow] = "마비 대신 맞을 때 20%가 튄다",
             [Gathered] = "다섯이 한 점(반지름 2칸)",
             [StormCloud] = "4초 동안 나를 따라 1초마다 하나",
+            [FireSpirits] = "화염 태그",
+            [SharePact] = "둘레 5칸 동료의 소환수도",
+            [LifeBond] = "소환수 피해의 2%가 내 생명력",
+            [SpringPool] = "그 자리 6초 샘, 안에서 초당 9%",
+            [SpiritWater] = "나와 있는 소환수 지속 +3초",
+            [ThornHide] = "마수에 붙은 적에게 초당 50%",
+            [Howl] = "부를 때 둘레 4칸 적이 3초 마수를 노린다",
+            [Scatter] = "사라질 때 저마다 둘레 1.5칸 100%",
+            [Sacrifice] = "정령을 없애고 터뜨려 하나마다 +100%",
+            [HealingBlast] = "터진 곳 동료 생명력 7.5%",
+            [Winged] = "날아다니며 6칸 안 적을 0.8초마다",
+            [SpiritPath] = "지나간 길 120%",
+            [GuardSwap] = "동료와도 바꾸고 1.5초 보호막 22%",
+            [Interpose] = "큰 피해 한 번을 막고 사라진다",
+            [Frenzy] = "공격 속도 +60%",
+            [PackInstinct] = "소환수 셋 이상이면 피해 +20%",
+            [ScatterCommand] = "소환수마다 가까운 적, 둘레 1.2칸",
+            [Execute] = "생명력 30% 아래 적에게 2배",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

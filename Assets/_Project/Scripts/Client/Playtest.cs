@@ -33,6 +33,7 @@ namespace Game.Client
     //   scene pyro                five tough slimes two to three tiles east, for the pyromancer's stacks and zones (W1)
     //   scene cryo                four tough slimes one and a half to two tiles east, for the cryomancer's frost (W1)
     //   scene electro             six tough slimes in a loose line two to seven tiles east, for the electromancer's jumps (W1)
+    //   scene summoner           six tough slimes four to six tiles east, for the summons to go after on their own
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
     //   clock [day] <hour>        weather clear|rain|storm|fog      speed <host ticks a step>
@@ -2047,6 +2048,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (3f, 0.8f), (4f, -0.6f), (5f, 0.4f), (6f, -0.8f), (7f, 0.6f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
+                // summons wander, for them to go after on their own (sweep.js summoner).
+                case "summoner":
+                    foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1.2f), (4.5f, -1.2f), (5.5f, 0.6f), (5.5f, -0.6f), (6f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap
                 // (the warden's level and three) with three fifths of a level sealed; "unseal" passes the next gate, so
                 // the seal comes in.
@@ -3130,6 +3137,12 @@ namespace Game.Client
                 json.Field("frostStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.FrostStacks).DefaultIfEmpty(0).Max());
                 json.Field("frozen", world.Enemies.Count(e => !e.IsDead && e.Afflictions.Frozen));
                 json.Field("shatters", world.Shatters);
+                // The summons (World.Summoning.cs): how many, how far the farthest is from its owner, how many stand
+                // at an enemy, and the summoner's branches out (bits 1 spirits, 2 beasts, 4 phantoms).
+                json.Field("minions", world.Minions.Count);
+                json.Field("minionFar", world.Minions.Select(m => world.FindPlayer(m.OwnerId) is Player o ? Vec2.Distance(m.Position, o.Position) : 0f).DefaultIfEmpty(0).Max());
+                json.Field("minionsAtEnemy", world.Minions.Count(m => world.Enemies.Any(e => !e.IsDead && Vec2.Distance(e.Position, m.Position) < e.Definition.Radius + 1.2f)));
+                json.Field("branches", player.SummonBranches);
                 json.Field("ice", world.IceCount);
                 // The electromancer's (W1): how many monsters are shocked and paralysed now, and its storms (rods, fields,
                 // thunderfall, the ultimates) standing.

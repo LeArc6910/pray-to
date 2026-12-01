@@ -41,6 +41,8 @@ namespace Game.Core
         VsParalyzed,
         // A% more damage to a target burning, chilled and shocked at once (원소 폭주).
         VsTriple,
+        // The summoner's resonance comes with two branches out at A% (군주의 명령, Docs/ClassW1/summoner.md).
+        PairResonance,
     }
 
     public readonly struct GearEffect
@@ -76,6 +78,7 @@ namespace Game.Core
             ("paralyze_more", GearEffectKind.ParalyzeMore, 1),
             ("vs_paralyzed", GearEffectKind.VsParalyzed, 1),
             ("vs_triple", GearEffectKind.VsTriple, 1),
+            ("pair_resonance", GearEffectKind.PairResonance, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -114,6 +117,7 @@ namespace Game.Core
             GearEffectKind.VsChilled => $"느려진 적에게 피해 {N(A)}% 더",
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
+            GearEffectKind.PairResonance => $"소환수 갈래 둘이면 공명 {N(A)}%",
             _ => Kind.ToString(),
         };
     }
@@ -160,6 +164,7 @@ namespace Game.Core
                     case GearEffectKind.ParalyzeMore: ParalyzeMore += effect.A; break;
                     case GearEffectKind.VsParalyzed: VsParalyzed += effect.A; break;
                     case GearEffectKind.VsTriple: VsTriple += effect.A; break;
+                    case GearEffectKind.PairResonance: PairResonance = Math.Max(PairResonance, effect.A); break;
                 }
                 Any = true;
             }
@@ -183,6 +188,7 @@ namespace Game.Core
         public float CritChill { get; }
         public float VsStacked { get; }
         public int VsStackedAt { get; }
+        public float PairResonance { get; }
         public int CritStacks { get; }
         public float ParalyzeMore { get; }
         public float VsParalyzed { get; }

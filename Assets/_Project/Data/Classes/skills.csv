@@ -26,12 +26,19 @@ gale_step,질풍 걸음,archer,dash,ranged,0,6,10,,,4.5,,,,,바라보는 쪽으�
 power_shot,강궁,archer,projectile,ranged,260,5,20,,24,13,,,,,활시위를 끝까지 당겨 아주 빠르고 센 화살 한 발을 쏜다,8
 explosive_arrow,폭발 화살,archer,projectile,ranged|fire,200,6,18,1.8,18,11,,,,,닿은 곳을 터뜨리는 화살을 쏜다,12
 arrow_rain,화살 비,archer,projectile,ranged,130,7,30,,16,9,,8,,,화살 여덟 발을 넓게 쏟아붓는다,18
-spirits,정령 부르기,summoner,summon,summon|magic,40,18,25,,6,7,15,2,,,정령 둘을 불러 곁에서 함께 싸우게 한다,1
-spirit_pact,영혼 결속,summoner,buff,summon,,16,15,,,,8,,Summon:Damage+40%,,잠시 소환수의 피해가 크게 오른다,3
-life_spring,생명의 샘,summoner,heal,summon,30,18,25,,,,,,,,최대 생명력의 일부를 채운다,5
-spirit_horde,정령 무리,summoner,summon,summon|magic,40,22,35,,6,7,12,4,,,약한 정령 넷을 한꺼번에 부른다,8
-spirit_blast,정령 폭발,summoner,nova,summon|magic,200,7,18,2.6,,,,,,,둘레에 정령의 힘을 터뜨린다,12
-guardian,수호 정령,summoner,summon,summon|magic,220,30,40,,6,7,20,1,,,센 정령 하나를 오래 부른다,18
+spirits,정령 부르기,summoner,summon,summon|magic,65,27,38,,6,7,15,2,,,정령 둘을 불러 곁에서 스스로 싸우게 한다,1,,,name=불꽃 정령;count=3;damage=-20;rule=fire_spirits,name=머무는 정령;duration=15;damage=-15,,,,spirit,,,
+spirit_pact,영혼 결속,summoner,buff,summon,,24,22,,,,8,,Summon:Damage+40%,,잠시 소환수의 피해가 크게 오른다,3,,,name=나누는 결속;rule=share_pact,name=생명 결속;rule=life_bond,,,,,,,
+life_spring,생명의 샘,summoner,heal,summon,38,27,38,5,,,,,,,나와 둘레 5칸 동료의 생명력을 채운다,5,,,name=샘터;rule=spring_pool,name=정령의 물;rule=spirit_water,,,,,,,
+beast_call,마수 부르기,summoner,summon,summon|magic,120,36,45,1.2,5,7,20,1,,,마수를 불러 둘레를 할퀴게 한다,8,,,name=가시 가죽;rule=thorn_hide,name=울부짖음;rule=howl,,,,beast,,,
+spirit_horde,정령 무리,summoner,summon,summon|magic,40,33,52,,6,7,12,4,,,약한 정령 넷을 한꺼번에 부른다,11,,,name=큰 무리;count=6;damage=-30,name=흩어지는 무리;rule=scatter,,,,spirit,,,
+spirit_blast,정령 폭발,summoner,nova,summon|magic,510,10,27,2.6,,,,,,,소환수마다 그 자리에서 터뜨린다. 없으면 내 둘레,15,,,name=희생;rule=sacrifice,name=치유 폭발;rule=healing_blast,,,,spirit_blast,,,
+phantom_call,환수 부르기,summoner,summon,summon|magic,230,45,68,2,4,7,25,1,,,환수를 불러 넓게 내리치게 한다,19,,,name=날개 환수;rule=winged;damage=-48,name=거대 환수;radius=3;damage=40;cooldown=15,,,,phantom,,,
+swap,자리 바꾸기,summoner,nova,summon|magic,,12,15,1.5,,10,,,,,표시한 곳 가까운 소환수와 자리를 바꾸고 둘레를 느리게 한다,23,,,name=정령 길;rule=spirit_path,name=지키는 바꾸기;rule=guard_swap,,,,swap,,,
+guardian,수호 정령,summoner,summon,summon|magic,250,45,60,,6,7,20,1,,,수호 정령이 동료(없으면 나)를 따라다니며 지키고 싸운다,28,,,name=두 수호;count=2;damage=-35,name=막아서는 정령;rule=interpose,,,,guardian,,,
+wild,야성,summoner,buff,summon,,30,30,,,,10,,,,잠시 소환수가 빨리 치고 빨리 움직인다,32,,,name=광폭;duration=-4;rule=frenzy,name=무리 본능;rule=pack_instinct,,,,wild,,,
+command,군주의 명령,summoner,nova,summon|magic,200,15,45,1.2,,10,,,,,소환수 여섯까지 표시한 곳의 적에게 달려들게 한다,37,,,name=흩어지는 명령;rule=scatter_command,name=처형 명령;rule=execute,,,,command,,,
+phantom_king,환수왕,summoner,summon,summon|magic,230,90,50,3,4,8,12,1,,,(필살기) 환수왕이 내려와 둘레 4칸을 700%로 치고 1초 기절시킨 뒤 매초 3칸을 230%로 친다,42,,yes,,,1.2,,,phantom_king,,,
+spirit_legion,정령 군세,summoner,summon,summon|magic,470,90,50,6,6,6,3,1,,,(필살기) 정령 서른이 앞쪽 반원 6칸을 3초 동안 휩쓸어 0.3초마다 470%로 친다,42,,yes,,,1.0,,,legion,,,
 chain_lightning,연쇄 번개,storm_caller,projectile,magic|lightning,180,3,12,,14,10,,,,,겨눈 쪽으로 번개를 쏜다. 맞은 적에게서 둘레 적 둘에게 튄다,1,,,name=긴 사슬;rule=long_chain,name=굵은 번개;rule=heavy_bolt;damage=80,,,,,,,
 static_charge,전하,storm_caller,buff,lightning,,24,22,,,,8,,,lightning,8초 동안 기본 공격에 번개가 실려 둘레 적 하나에게 30%가 튄다,3,,,name=충전 완드;rule=charge_wand,name=나누는 전하;rule=share,,,,,,,
 lightning_leap,번개 도약,storm_caller,dash,magic|lightning,80,10,18,1.5,,4,,,,,앞으로 4칸 순간이동한다. 떠난 자리와 닿은 자리 둘레 1.5칸을 친다,5,,,name=두 번 도약;rule=double_blink,name=남는 전하;rule=static_trail,,,,blink,,,

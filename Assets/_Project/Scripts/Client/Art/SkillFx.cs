@@ -83,6 +83,7 @@ namespace Game.Client
             "fireball", "flame_brand", "fire_ring", "meteor", "flame_burst", "inferno",
             "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain",
             "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian",
+            "beast_call", "phantom_call", "swap", "wild", "command", "phantom_king", "spirit_legion",
             "chain_lightning", "frost_ring", "ice_lance", "storm_mantle", "thunderclap", "blizzard",
             Roll, RollSlide, RollBlink,
         };
@@ -734,9 +735,13 @@ namespace Game.Client
                 case "spirits":
                 case "spirit_horde":
                 case "guardian":
+                case "beast_call":
+                case "phantom_call":
+                case "phantom_king":
+                case "spirit_legion":
                 {
-                    int count = skill == "spirits" ? 2 : skill == "spirit_horde" ? 4 : 1;
-                    int circle = skill == "spirits" ? 40 : skill == "spirit_horde" ? 52 : 46;
+                    int count = skill == "spirits" ? 2 : skill == "spirit_horde" ? 4 : skill == "spirit_legion" ? 8 : 1;
+                    int circle = skill == "spirits" ? 40 : skill == "spirit_horde" ? 52 : skill == "phantom_king" ? 60 : skill == "spirit_legion" ? 64 : 46;
                     Gather(o, FxRamp.Spirit, t, A, circle * 0.5f, 6, seed, cy: 2);
                     // The rune circle opens on the ground, turns, and fades.
                     Ring(o, FxRamp.Spirit, t, 0.04f, circle / 2f, 1, 0.1f, 0.14f, ground: true);
@@ -748,7 +753,7 @@ namespace Game.Client
                         // The floor inside the circle takes the spirits' colour while it is open.
                         Put(o, FxShape.Wash, FxRamp.Spirit, SkillFxArt.Step4(circle), seed & 3, 0, 0, alpha, 0, true);
                         Put(o, FxShape.Rune, FxRamp.Spirit, circle, (int)(t * 16) % 16, 0, 0, alpha, 0, true);
-                        if (skill == "guardian") Put(o, FxShape.Broken, FxRamp.Spirit, circle + 8, SkillFxArt.BrokenFrame(1, 6, (int)(t * 8)), 0, 0, alpha, 0, true);
+                        if (skill == "guardian" || skill == "phantom_king") Put(o, FxShape.Broken, FxRamp.Spirit, circle + 8, SkillFxArt.BrokenFrame(1, 6, (int)(t * 8)), 0, 0, alpha, 0, true);
                     }
                     // Wisps wind up out of it to where the spirits wait (World.WaitOffset).
                     if (In(t, A, 0.55f))
@@ -757,7 +762,7 @@ namespace Game.Client
                         for (int i = 0; i < count; i++)
                         {
                             float end = 135 + i * 360f / count, angle = end - 300 * (1 - Out(u)), distance = 14 * Out(u);
-                            Put(o, FxShape.Wisp, FxRamp.Spirit, skill == "guardian" ? 9 : 5, (int)(t * 12) + i, Cos(angle) * distance, 2 + Sin(angle) * distance + 6 * u, alpha, angle + 90);
+                            Put(o, FxShape.Wisp, FxRamp.Spirit, skill == "guardian" || skill == "phantom_king" || skill == "beast_call" ? 9 : 5, (int)(t * 12) + i, Cos(angle) * distance, 2 + Sin(angle) * distance + 6 * u, alpha, angle + 90);
                         }
                     }
                     if (skill == "guardian" && In(t, A, 0.5f))
@@ -771,6 +776,7 @@ namespace Game.Client
                     return 0.95f;
                 }
                 case "spirit_pact":
+                case "wild":
                 {
                     Gather(o, FxRamp.Spirit, t, A, 18, 6, seed);
                     int spirits = c.Points == null ? 0 : c.Points.Length / 2;
@@ -821,6 +827,8 @@ namespace Game.Client
                     return 0.9f;
                 }
                 case "spirit_blast":
+                case "swap":
+                case "command":
                 {
                     // Wisps wind in to the caster, then burst out to the true reach.
                     const float lead = 0.14f;

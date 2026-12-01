@@ -729,12 +729,91 @@ namespace Game.Client
             },
         };
 
-        // A spirit in its skill's colour. It faces right; the view flips it to face left.
-        public static PixelImage Minion(Rgba color, int frame)
+        // The summoner's three branches (World.BranchOf) each look their own: spirits a round wisp in the skill's
+        // colour, beasts a brown wolf low on four legs, phantoms a horned purple ghost, the phantom king crowned.
+        static readonly string[][] Beast =
+        {
+            new[]
+            {
+                "........L.L.",
+                ".......LMLM.",
+                "m.....LMMMeM",
+                ".m.LLLMMMMMd",
+                "..MMMMMMMMm.",
+                "..MMMMMMMm..",
+                "..mM.mm.Mm..",
+                "..m..m...m..",
+            },
+            new[]
+            {
+                "........L.L.",
+                ".......LMLM.",
+                ".m....LMMMeM",
+                "m..LLLMMMMMd",
+                "..MMMMMMMMm.",
+                "..MMMMMMMm..",
+                "..mM..mmM...",
+                ".m....m..m..",
+            },
+        };
+
+        static readonly string[][] Phantom =
+        {
+            new[]
+            {
+                "L........L",
+                ".L.LLLL.L.",
+                "..LMMMMML.",
+                ".LMeMMeMm.",
+                ".MMeMMeMm.",
+                ".MMMMMMMm.",
+                "..mMMMMm..",
+                "...mMMm...",
+                "....mm....",
+            },
+            new[]
+            {
+                "L........L",
+                ".L.LLLL.L.",
+                "..LMMMMML.",
+                ".LMeMMeMm.",
+                ".MMeMMeMm.",
+                ".MMMMMMMm.",
+                "..mMMMMm..",
+                "..mMMm....",
+                "...mm.....",
+            },
+        };
+
+        static readonly string[] Crown = { "..g.gg.g..", "..gggggg.." };
+        static readonly Rgba CrownGold = Rgba.Hex("#F2C94C");
+        static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0");
+
+        // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
+        public static Rgba MinionColor(string skill, Rgba color) =>
+            skill == "beast_call" ? BeastBrown : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
+
+        // A summon in its branch's look. It faces right; the view flips it to face left.
+        public static PixelImage Minion(string skill, Rgba color, int frame)
         {
             var ramp = Ramp.Of(color);
-            return PixelImage.FromRows(RampColors(ramp), Spirit[frame % Spirit.Length]).Outlined(ramp.Outline);
+            var colors = RampColors(ramp);
+            string[] rows;
+            if (skill == "beast_call") rows = Beast[frame % Beast.Length];
+            else if (skill == "phantom_king")
+            {
+                colors['g'] = CrownGold;
+                var body = Phantom[frame % Phantom.Length];
+                rows = new string[Crown.Length + body.Length];
+                Crown.CopyTo(rows, 0);
+                body.CopyTo(rows, Crown.Length);
+            }
+            else if (skill == "phantom_call") rows = Phantom[frame % Phantom.Length];
+            else rows = Spirit[frame % Spirit.Length];
+            return PixelImage.FromRows(colors, rows).Outlined(ramp.Outline);
         }
+
+        public static PixelImage Minion(Rgba color, int frame) => Minion(null, color, frame);
 
         static readonly Dictionary<string, Dictionary<char, Rgba>> Extras = new Dictionary<string, Dictionary<char, Rgba>>
         {

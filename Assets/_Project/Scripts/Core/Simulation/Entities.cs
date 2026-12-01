@@ -187,6 +187,10 @@ namespace Game.Core
         // Tags an ally's buff shares for a while (나누는 불, SkillForkRules.Share).
         internal SkillTag SharedTags { get; set; }
         internal int SharedTicks { get; set; }
+        // An ally's 영혼 결속 shared (나누는 결속, SkillForkRules.SharePact): ticks the summons strike harder.
+        internal int PactTicks { get; set; }
+        // The summoner's branches out (World.Summoning.cs): bit 1 spirits, 2 the beast, 4 the phantom.
+        public int SummonBranches { get; internal set; }
 
         public int ManaCost(SkillDefinition skill) => SkillSupports.ManaCost(skill, SupportsOf(skill));
 
@@ -427,6 +431,7 @@ namespace Game.Core
             if (UltimateCooldown > 0) UltimateCooldown--;
             if (GuardTicks > 0) GuardTicks--;
             if (SharedTicks > 0 && --SharedTicks == 0) SharedTags = SkillTag.None;
+            if (PactTicks > 0) PactTicks--;
             for (int slot = 0; slot < Skills.Count; slot++)
             {
                 if (_cooldowns[slot] > 0) _cooldowns[slot]--;
@@ -621,10 +626,15 @@ namespace Game.Core
         // How many times it has called its minions (RiftAffix.Summon), and the ticks to its next frost burst.
         internal int Summons { get; set; }
         internal int FrostTicks { get; set; }
+        // 울부짖음 (World.Summoning.cs): ticks it goes for the beast instead, and the beast.
+        internal int TauntTicks { get; set; }
+        internal int TauntBy { get; set; }
     }
 
-    // A spirit a summon skill called. It follows its player, goes after enemies near them and lasts the skill's
-    // duration; nothing can hurt it. Its hits count as the player's. See Docs/Classes.md.
+    // A spirit a summon skill called. It moves on its own (World.Summoning.cs): it goes after the monsters near it,
+    // wanders about its player (or the ally it guards) when there are none, comes back when it strays and is put beside
+    // them when it is far. It lasts the skill's duration; nothing can hurt it. Its hits count as the player's. See
+    // Docs/Classes.md and Docs/ClassW1/summoner.md.
     public sealed class Minion
     {
         internal Minion(int id, int ownerId, int slot, SkillDefinition skill, int index, Vec2 position)
@@ -652,6 +662,27 @@ namespace Game.Core
         public int TargetId { get; internal set; }
 
         internal int AttackCooldown { get; set; }
+        // Its own way of moving: how fast and which way it goes, where it is wandering to and for how long more, and
+        // whether it is on its way back to its player after straying too far.
+        public Vec2 Velocity { get; internal set; }
+        internal Vec2 WanderPoint { get; set; }
+        internal int WanderTicks { get; set; }
+        internal bool Returning { get; set; }
+        // The player a guardian (수호 정령) follows and shields: its caster or an ally.
+        public int WardId { get; internal set; }
+        // 군주의 명령: the monster it rushes, the blow it brings and the ticks left to reach it.
+        internal int OrderTarget { get; set; }
+        internal float OrderDamage { get; set; }
+        internal bool OrderCritical { get; set; }
+        internal int OrderTicks { get; set; }
+        internal SkillDefinition OrderSkill { get; set; }
+        internal int OrderCause { get; set; }
+        // 정령 군세: where the sweep began and the way it goes, and the ticks to its next beat (the first spirit's).
+        internal Vec2 Anchor { get; set; }
+        internal Vec2 AnchorFacing { get; set; }
+        internal int PulseTicks { get; set; }
+        // 가시 가죽: ticks to the next sting.
+        internal int ThornTicks { get; set; }
     }
 
     public enum SimEventType : byte

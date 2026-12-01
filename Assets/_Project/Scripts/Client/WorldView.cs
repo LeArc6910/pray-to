@@ -1040,7 +1040,7 @@ namespace Game.Client
                 {
                     body = view.Kind == EntityKind.Boss ? MakeBody(BodyKind.Boss, view.Boss.Id, view.Id, view.Radius, BossColor)
                         : view.Kind == EntityKind.Monster ? MakeBody(BodyKind.Monster, view.Monster.Id, view.Id, view.Radius, ColorOf(view.Monster))
-                        : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, view.Skill.Id, view.Id, view.Radius, Sprites.ToRgba(Palette.Of(view.Skill.Tags)))
+                        : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, view.Skill.Id, view.Id, view.Radius, CreatureArt.MinionColor(view.Skill.Id, Sprites.ToRgba(Palette.Of(view.Skill.Tags))))
                         : MakeBody(BodyKind.Player, "player", view.Id, view.Radius, OtherTunics[view.Id % OtherTunics.Length]);
                     _others[view.Id] = body;
                 }
@@ -3532,7 +3532,7 @@ namespace Game.Client
             Func<PixelImage> draw = body.Kind switch
             {
                 BodyKind.Monster => () => CreatureArt.Monster(body.Id, body.Color, frame),
-                BodyKind.Minion => () => CreatureArt.Minion(body.Color, frame),
+                BodyKind.Minion => () => CreatureArt.Minion(body.Id, body.Color, frame),
                 _ => () => CreatureArt.Boss(body.Id, body.Color, frame),
             };
             body.Shape.sprite = Sprites.Standing(key, draw);

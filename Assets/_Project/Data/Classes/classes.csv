@@ -2,6 +2,6 @@ id,name,description,passive,weapon,role,mechanic,old
 warrior,전사,단단한 몸으로 앞에서 싸운다. 근접 공격이 강하다,MaxHealth+20%;Melee:Damage+10%,melee,tank,test_charge,
 fire_mage,화염술사,불로 멀리서 적을 태우고 화상 층을 쌓아 터뜨린다. 화염 피해가 강하다,Fire:Damage+15%,magic,damage,burn_stack,
 archer,궁수,멀리서 화살을 퍼붓는다. 원거리 공격이 강하다,Ranged:Damage+15%;Ranged:AttackSpeed+10%,ranged,damage,,
-summoner,소환사,정령을 불러 함께 싸운다. 소환수가 강하다,Summon:Damage+20%;MaxHealth+10%,magic,damage,,
+summoner,소환사,정령을 불러 함께 싸운다. 소환수가 강하다,Summon:Damage+20%;MaxHealth+10%,magic,damage,summon_branches,
 storm_caller,전격술사,번개를 튀겨 무리를 치고 전하를 모아 더 멀리 튀긴다. 튄 번개가 적을 마비시킨다,Lightning:Damage+15%,magic,control,charge,
 cryomancer,빙결술사,냉기 층을 쌓아 적을 얼리고 언 적을 깨뜨린다. 냉기 피해가 강하다,Cold:Damage+15%,magic,control,frost_stack,

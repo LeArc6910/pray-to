@@ -80,7 +80,7 @@ sum_k5,정령 빙의,5,-13,sum33,Melee:Damage*20%;MaxHealth+10%;Summon:Damage-40
 sum34,호령,6,-9,sum12,Summon:Damage+8%,,,summoner
 sum35,정령 무리,6,-10,sum34,Summon:Damage+6%,,,summoner
 sum36,군주의 위엄,7,-11,sum35,Summon:Damage+10%,,,summoner
-sum_k1,군주의 명령,7,-13,sum36,Summon:SkillRank+1;Summon:Damage+20%;MaxHealth-15%,keystone,,summoner
+sum_k1,군주의 명령,7,-13,sum36,Summon:SkillRank+1;Summon:Damage+20%;MaxHealth-15%,keystone,pair_resonance:20,summoner
 sum37,받침대,7,-8,sum12,Summon:Damage+6%,,,
 sum38,단단한 포신,8,-9,sum37,Summon:Damage+5%;Armor+4%,,,
 sum39,포대 손질,8,-10,sum38,Summon:Damage+8%,,,

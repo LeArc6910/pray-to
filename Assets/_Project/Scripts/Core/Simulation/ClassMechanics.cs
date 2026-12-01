@@ -57,6 +57,9 @@ namespace Game.Core
         // it (World.Electromancy.cs).
         public const string Charge = "charge";
         public const int MaxCharge = 5;
+        // The summoner's (W1): the branches of summons out, a bit each (1 spirits, 2 the beast, 4 the phantom), set by
+        // World.UpdateMinions every tick; shown as three dots under the bars.
+        public const string SummonBranches = "summon_branches";
 
         static readonly ClassMechanic[] Rules =
         {
@@ -64,6 +67,7 @@ namespace Game.Core
             new ClassMechanic(BurnStack, "화상 층", Afflictions.MaxStacks, fallSeconds: World.StackSeconds),
             new ClassMechanic(FrostStack, "냉기 층", Afflictions.MaxFrost, fallSeconds: World.FrostStackSeconds),
             new ClassMechanic(Charge, "전하", MaxCharge),
+            new ClassMechanic(SummonBranches, "공명", 7),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

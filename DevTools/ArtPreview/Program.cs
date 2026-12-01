@@ -788,6 +788,12 @@ namespace Game.Client
             creatures.Add(CreatureArt.Monster("unknown", Rgba.Hex("#D05050"), 0));
             creatures.Add(CreatureArt.Minion(Rgba.Hex("#73E6CC"), 0));
             creatures.Add(CreatureArt.Minion(Rgba.Hex("#73E6CC"), 1));
+            creatures.Add(CreatureArt.Minion("beast_call", CreatureArt.MinionColor("beast_call", Rgba.Hex("#73E6CC")), 0));
+            creatures.Add(CreatureArt.Minion("beast_call", CreatureArt.MinionColor("beast_call", Rgba.Hex("#73E6CC")), 1));
+            creatures.Add(CreatureArt.Minion("phantom_call", CreatureArt.MinionColor("phantom_call", Rgba.Hex("#73E6CC")), 0));
+            creatures.Add(CreatureArt.Minion("phantom_call", CreatureArt.MinionColor("phantom_call", Rgba.Hex("#73E6CC")), 1));
+            creatures.Add(CreatureArt.Minion("phantom_king", CreatureArt.MinionColor("phantom_king", Rgba.Hex("#73E6CC")), 0));
+            creatures.Add(CreatureArt.Minion("phantom_king", CreatureArt.MinionColor("phantom_king", Rgba.Hex("#73E6CC")), 1));
             creatures.Add(CreatureArt.Boss("cave_warden", BossColor, 0));
             creatures.Add(CreatureArt.Boss("cave_warden", BossColor, 1));
             creatures.Add(CreatureArt.Boss("crystal_queen", BossColor, 0));

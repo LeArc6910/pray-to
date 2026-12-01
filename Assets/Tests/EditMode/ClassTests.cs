@@ -54,9 +54,11 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
             CollectionAssert.AreEqual(new[] { "meteor_shower", "phoenix_descent" }, FireMage.Ultimates.Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain" }, Archer.Skills.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "spirit_horde", "spirit_blast", "guardian" }, Summoner.Skills.Select(s => s.Id));
+            // The summoner of W1 (Docs/ClassW1/summoner.md).
+            CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "beast_call", "spirit_horde", "spirit_blast", "phantom_call", "swap", "guardian", "wild", "command" }, Summoner.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "phantom_king", "spirit_legion" }, Summoner.Ultimates.Select(s => s.Id));
             // Each class's skills open up at the same levels; the first is the free basic skill.
-            foreach (var owner in new[] { Warrior, Archer, Summoner })
+            foreach (var owner in new[] { Warrior, Archer })
             {
                 CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Where(s => !s.IsUltimate).Select(s => s.Level), owner.Id);
                 Assert.IsTrue(owner.Skills[0].IsBasic);
@@ -73,7 +75,7 @@ namespace Game.Core.Tests
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
             Assert.AreEqual("최대 생명력 20% 증가, 근접 피해 10% 증가", SkillText.Passive(Warrior));
             Assert.AreEqual("피해 70% × 5발 · 사거리 9칸 · 마나 12 · 재사용 4초", SkillText.Numbers(Classes.Skill("volley")));
-            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 40% · 7칸 안의 적 · 마나 25 · 재사용 18초", SkillText.Numbers(Classes.Skill("spirits")));
+            Assert.AreEqual("2마리 · 15초 · 한 번에 피해 65% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
         }
 
         [Test]
@@ -381,10 +383,11 @@ namespace Game.Core.Tests
                 Run(world, 3);
             }
             Assert.AreEqual(moved.X, player.Position.X, 0.01f);
-            Run(world, World.TicksPerSecond);
-            Assert.IsTrue(world.Minions.All(m => Vec2.Distance(m.Position, player.Position) < 1.2f), "waiting around the player");
+            // They catch up and drift loosely around the player, each on its own.
+            Run(world, World.TicksPerSecond * 3);
+            Assert.IsTrue(world.Minions.All(m => Vec2.Distance(m.Position, player.Position) < World.WanderFar + 1), "near the player");
 
-            var events = Run(world, player.Skills[slot].DurationTicks - World.TicksPerSecond * 2);
+            var events = Run(world, player.Skills[slot].DurationTicks - World.TicksPerSecond * 4);
             Assert.IsEmpty(world.Minions);
             CollectionAssert.AreEquivalent(first, events.Where(e => e.Type == SimEventType.Died).Select(e => e.Source));
         }

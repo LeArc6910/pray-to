@@ -135,7 +135,7 @@ namespace Game.Client
                 case SkillKind.Heal:
                     Cast(caster);
                     follow = caster;
-                    if (skill.Id == "spirit_pact") context.Points = (float[])SpiritsNear(caster, feet)?.Clone();
+                    if (skill.Id == "spirit_pact" || skill.Id == "wild") context.Points = (float[])SpiritsNear(caster, feet)?.Clone();
                     break;
                 case SkillKind.Dash:
                     Start(caster, Motion.Thrust);
