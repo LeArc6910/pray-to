@@ -282,7 +282,10 @@ function doneBox(s) {
       const sid = s.sessionId || s.id;
       if (!done && mcp && /^session_[A-Za-z0-9]+$/.test(sid)) {
         try { await mcp.callTool("Claude Code Remote", "archive_session", {session_id: sid}); m.textContent = "완료 처리하고 세션을 보관했습니다."; }
-        catch (e2) { m.className = "msg err"; m.textContent = "완료로 저장했지만 세션 보관은 안 됨: " + (e2 && e2.code || "오류") + ". 총괄에게 보관을 요청해 주세요."; }
+        catch (e2) {
+          try { await db.collection("requests").add({type:"archive", sessionId:sid, sessionName:s.name||"", note:"완료 처리됨, 세션 보관 요청", status:"new", at:new Date().toISOString(), by: await whoAmI()}); m.textContent = "완료로 저장했습니다. 커넥터를 못 불러 보관은 총괄에게 요청으로 남겼습니다(총괄이 다음 확인 때 보관)."; }
+          catch (e3) { m.className = "msg err"; m.textContent = "완료로 저장했지만 보관 요청은 못 남김. 총괄에게 말해 주세요."; }
+        }
       }
     } catch (e) { m.className = "msg err"; m.textContent = "저장 실패: " + (e && e.message || e) + " (총괄에게 완료 처리를 요청해 주세요)"; b.disabled = false; }
   };

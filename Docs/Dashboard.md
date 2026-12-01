@@ -27,3 +27,8 @@ URL: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (비공개, 주인만 열
 ## 바로 보내기
 
 페이지는 보는 사람의 "Claude Code Remote" 커넥터로 `send_message`를 직접 부를 수 있다(mcp 능력). 답·요청을 저장할 때 "총괄 세션에 바로 보내기"를 체크하면 `meta/info.coordinator` 세션에 바로 간다. 처음 한 번 허락 창이 뜨고, 거절·커넥터 없음·실패면 db 기록만 남는다(총괄은 2·3번으로 처리). 실제 호출은 아직 사람 화면에서 시험하지 않았다.
+
+
+## 보관 요청 처리(2026-12-01)
+
+현황판 "완료 처리 + 세션 보관"은 상태를 완료로 저장한 뒤 커넥터로 보관을 시도한다. 커넥터를 못 불러오면(사람 화면에 "이 커넥터를 불러올 수 없습니다") `requests`에 `type:"archive"`, `status:"new"` 문서가 남는다. 총괄은 확인 때 이 요청을 찾아 `archive_session`을 부르고 `status`를 `done`으로 바꾼다.
