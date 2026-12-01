@@ -199,7 +199,7 @@ namespace Game.Client
     // pitch, and filtered noise, each shaped by a quick attack and a decay, in the manner of 8-bit consoles. No audio
     // files, so they reach the web demo directly and the preview tool (DevTools/ArtPreview) writes them out as WAV.
     // Mono, at SampleRate.
-    static class SoundArt
+    static partial class SoundArt
     {
         public const int SampleRate = 22050;
         // Every sound is scaled so its loudest sample is this times its own Level, leaving room to mix.
@@ -1133,13 +1133,11 @@ namespace Game.Client
 
                 // ---- Summoner: bells, breath and voices ----
                 case "spirits":
-                case "phantom_call":
                     Arpeggio(parts, Wave.Sine, 0.07f, 0.4f, 0.3f, 784, 988, 1175, 1568);
                     parts.Add(Noise(0, 0.6f, 0.25f, 0.9f, attack: 0.2f, decay: 2, seed: 67));
                     level = 0.6f;
                     break;
                 case "spirit_pact":
-                case "wild":
                     // Two bells a fifth apart and a slow pulse binding them.
                     Bell(parts, 0, 0.8f, 440, 0.4f);
                     Bell(parts, 0, 0.8f, 660, 0.3f);
@@ -1153,7 +1151,6 @@ namespace Game.Client
                     level = 0.6f;
                     break;
                 case "spirit_horde":
-                case "spirit_legion":
                     // Many little bells scattered.
                     var notes = new[] { 1047f, 1319, 1568, 1175, 1760, 1397, 2093 };
                     for (int k = 0; k < notes.Length; k++) Bell(parts, k * 0.065f, 0.4f, notes[k], 0.25f);
@@ -1161,8 +1158,6 @@ namespace Game.Client
                     level = 0.6f;
                     break;
                 case "spirit_blast":
-                case "swap":
-                case "command":
                     // A ghostly rise bursting.
                     parts.Add(Tone(Wave.Sine, 0, 0.3f, 300, 900, 0.4f, attack: 0.05f, decay: 1, vibrato: 0.08f, vibratoRate: 12));
                     parts.Add(Noise(0.22f, 0.4f, 0.8f, 0.3f, decay: 3, seed: 69));
@@ -1170,8 +1165,6 @@ namespace Game.Client
                     level = 0.85f;
                     break;
                 case "guardian":
-                case "beast_call":
-                case "phantom_king":
                     // A low choir and a bell: something great answering.
                     foreach (var (pitch, volume) in new[] { (220f, 0.3f), (277f, 0.25f), (330f, 0.22f) })
                         parts.Add(Tone(Wave.Sine, 0, 1, pitch, pitch, volume, attack: 0.15f, decay: 1, vibrato: 0.015f, vibratoRate: 5));
@@ -1222,7 +1215,8 @@ namespace Game.Client
                     level = 0.8f;
                     break;
                 default:
-                    return null;
+                    // The newer kits (SoundArtKits.cs); null if it has none there either.
+                    return KitSkill(id);
             }
             return Mix(parts, level);
         }

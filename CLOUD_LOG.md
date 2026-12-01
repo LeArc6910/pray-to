@@ -13,6 +13,12 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 06:40 스킬 효과음 38개(새 스킬 31개, 소환사 겹친 소리 7개)
+
+- **바뀐 것**: 자기 소리가 없던 스킬 31개(대지 가르기, 화염술사 7, 전격술사 10, 빙결술사 13)의 효과음을 `SoundArtKits.cs`(새 파일, `SoundArt`의 partial)에 합성했다. `SoundArt.cs`는 `partial`로 바꾸고 `Skill`의 `default`가 `KitSkill(id)`로 넘기게만 했다. 화염은 불꽃 소리와 폭발, 전격은 지지직과 벼락(`Zap` 도우미), 빙결은 얼음 조각(`Shard` 도우미)과 찬바람, 대지 가르기는 낮은 울림과 갈라지는 소리. 필살기는 1.25~1.7초·세기 1, 나머지는 0.24~1초·세기 0.55~0.95로 기존 스킬 소리와 같은 범위다. 그리고 그림 단계의 같은 검사가 소환사 스킬 7개(`phantom_call`, `swap`, `command`, `guardian`·`beast_call`·`phantom_king` 묶음, `wild`, `spirit_legion`)를 "sounds the same as"로도 잡고 있었다. 한 소리를 둘셋이 나눠 쓰던 것이라 `beast_call`(으르렁과 할큄), `phantom_call`(먼 뿔피리와 발소리), `phantom_king`(낮은 합창과 큰 종, 착지), `wild`(빨라지는 북과 울음), `spirit_legion`(쏟아지는 종과 화음), `swap`(내려갔다 올라오는 음), `command`(두 음 뿔피리)에 따로 소리를 만들었다. `spirits`·`spirit_pact`·`spirit_horde`·`spirit_blast`·`guardian`은 그대로다
+- **요청 대조**: 31개 고유 효과음 코드 됨, 검사는 손대지 않음. `dotnet run --project DevTools/ArtPreview` 전체 종료 코드 0(소리 없음 0건, 같은 소리 0건), `out/sounds/skills`의 wav 65개를 숫자로 훑음(새 38개: 0.24~1.70초, 최고 세기 0.38~0.70, 가장 큰 순간이 뜻한 자리), `dotnet build DevTools/UnityCompileCheck`와 WebGL 빌드 확인 경고 0·오류 0. 요청에 없던 것: 소환사 7개 소리 나누기(같은 검사를 통과시키려면 필요했다). **빠진 것**: 귀로 듣지 못했다(숫자로만 확인). Playtest 장면·문서는 바뀔 것이 없어 손대지 않았다
+- **로컬에서 할 일**: 명령 한 줄을 다시 돌려 `SoundArtKits.cs.meta`를 만들고 커밋한다. 사람이 귀로 확인: 네 클래스의 새 스킬 소리가 성격에 맞는지, 너무 크거나 날카롭지 않은지(특히 전격의 지지직, 빙결의 높은 음), 연달아 쓰는 스킬(얼음 화살, 번개 도약)이 거슬리지 않는지, 소환사 7개가 전과 달라진 것이 괜찮은지.
+- **로컬 확인**: [ ]
 ## 2026-12-02 05:55 재료 아이콘 셋(혜성 핵, 성운 실, 가라앉은 왕관)
 
 - **바뀐 것**: `ItemArt.cs`에 도형 셋을 더했다. `CometCore`(꼬리가 오른쪽 위로 흐르는 얼음 덩이, 하늘색), `NebulaSilk`(가닥이 엇갈린 실타래와 별빛 두 점, 보랏빛), `Crown`(세 뿔 왕관, 띠에 붉은 보석). `comet_core`·`nebula_silk`는 자기 그림이 없어 기본 돌 그림이 나왔고, `sunken_crown`은 `colossus_core`와 같은 금빛 보석이었다(거신의 핵은 보석 그대로 둠). 왜: core-tests의 "Draw the pixel art" 단계가 `art lint twins: 3 (baseline 0)`으로 실패하고 있었다. 기준선 숫자는 올리지 않았다.

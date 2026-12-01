@@ -1,0 +1,414 @@
+using System.Collections.Generic;
+
+namespace Game.Client
+{
+    // The sounds of the skills added with the full fire mage, storm caller and cryomancer kits and the warrior's
+    // second ultimate, and of the summoner's calls that used to share one sound between two or three skills
+    // (2026-12-01). SoundArt.Skill falls through to here for an id it does not know itself.
+    static partial class SoundArt
+    {
+        static float[] KitSkill(string id)
+        {
+            var parts = new List<Part>();
+            float level;
+            switch (id)
+            {
+                // ---- Warrior ----
+                case "earth_splitter":
+                    // The blow, the ground tearing open along a line, and a long rumble dying away.
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 95, 24, 1, decay: 2.5f));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.18f, 210, 60, 0.5f, decay: 5));
+                    parts.Add(Noise(0, 0.1f, 0.8f, 0.5f, decay: 6, seed: 301));
+                    parts.Add(Noise(0.05f, 1.2f, 1, 0.05f, attack: 0.05f, decay: 2, seed: 302));
+                    parts.Add(Tone(Wave.Saw, 0.1f, 0.9f, 46, 30, 0.35f, attack: 0.05f, decay: 2, vibrato: 0.12f, vibratoRate: 11));
+                    Crackle(parts, 0.12f, 0.7f, 8, 0.55f, 303);
+                    level = 1;
+                    break;
+
+                // ---- Summoner: the calls that used to share a sound with another ----
+                case "beast_call":
+                    // A growl rising to a snarl, and claws raking.
+                    parts.Add(Tone(Wave.Saw, 0, 0.5f, 70, 120, 0.5f, attack: 0.08f, decay: 1.5f, vibrato: 0.12f, vibratoRate: 26));
+                    parts.Add(Tone(Wave.Square, 0, 0.5f, 140, 240, 0.15f, attack: 0.08f, decay: 1.5f, vibrato: 0.12f, vibratoRate: 26));
+                    parts.Add(Noise(0, 0.5f, 0.4f, 0.3f, attack: 0.08f, decay: 1.5f, seed: 460));
+                    foreach (float at in new[] { 0.4f, 0.46f, 0.52f })
+                        parts.Add(Noise(at, 0.09f, 0.6f, 0.8f, attack: 0.01f, decay: 4, seed: 461 + (int)(at * 100)));
+                    level = 0.75f;
+                    break;
+                case "phantom_call":
+                    // A hollow horn from far off, a ghostly voice sliding up to meet it, and a heavy footfall.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.7f, 147, 147, 0.4f, attack: 0.12f, decay: 1.5f, vibrato: 0.02f, vibratoRate: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 220, 221, 0.25f, attack: 0.12f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Sine, 0.15f, 0.5f, 440, 880, 0.2f, attack: 0.1f, decay: 1.5f, vibrato: 0.06f, vibratoRate: 7));
+                    parts.Add(Noise(0, 0.7f, 0.25f, 0.9f, attack: 0.25f, decay: 2, seed: 465));
+                    parts.Add(Tone(Wave.Sine, 0.55f, 0.25f, 100, 40, 0.5f, decay: 4));
+                    level = 0.7f;
+                    break;
+                case "phantom_king":
+                    // A low choir an octave down, a great bell, and the king landing.
+                    foreach (var (pitch, volume) in new[] { (110f, 0.35f), (165f, 0.28f), (220f, 0.22f), (262f, 0.18f) })
+                        parts.Add(Tone(Wave.Sine, 0, 1.3f, pitch, pitch, volume, attack: 0.2f, decay: 1, vibrato: 0.015f, vibratoRate: 5));
+                    parts.Add(Tone(Wave.Saw, 0, 1.2f, 55, 55, 0.2f, attack: 0.2f, decay: 1));
+                    Bell(parts, 0.15f, 1.1f, 440, 0.35f);
+                    Bell(parts, 0.15f, 1.1f, 659, 0.2f);
+                    parts.Add(Tone(Wave.Sine, 0.6f, 0.6f, 85, 28, 0.9f, decay: 3));
+                    parts.Add(Noise(0.6f, 0.4f, 0.8f, 0.08f, decay: 3, seed: 466));
+                    level = 1;
+                    break;
+                case "wild":
+                    // A quick heartbeat of drums speeding up under a short howl.
+                    foreach (float at in new[] { 0f, 0.16f, 0.29f, 0.39f, 0.47f, 0.54f })
+                        parts.Add(Tone(Wave.Sine, at, 0.12f, 170, 70, 0.6f, decay: 5));
+                    parts.Add(Tone(Wave.Triangle, 0.1f, 0.55f, 392, 660, 0.3f, attack: 0.08f, decay: 1.5f, vibrato: 0.04f, vibratoRate: 9));
+                    parts.Add(Noise(0.1f, 0.5f, 0.2f, 0.6f, attack: 0.15f, decay: 2, seed: 467));
+                    level = 0.65f;
+                    break;
+                case "spirit_legion":
+                    // A whole host: bells tumbling over each other faster and faster, on a swelling chord.
+                    var host = new[] { 1047f, 1319, 1568, 1175, 1760, 1397, 2093, 1568, 2349, 1760, 2637, 2093, 3136, 2349 };
+                    float when = 0;
+                    for (int k = 0; k < host.Length; k++)
+                    {
+                        Bell(parts, when, 0.4f, host[k], 0.22f);
+                        when += 0.09f - 0.004f * k;
+                    }
+                    foreach (var (pitch, volume) in new[] { (262f, 0.25f), (392f, 0.2f), (523f, 0.15f) })
+                        parts.Add(Tone(Wave.Sine, 0, 1.2f, pitch, pitch, volume, attack: 0.5f, decay: 1, vibrato: 0.015f, vibratoRate: 5));
+                    parts.Add(Noise(0, 1.2f, 0.3f, 0.9f, attack: 0.5f, decay: 1.5f, seed: 468));
+                    level = 0.9f;
+                    break;
+                case "swap":
+                    // Gone here, there at once: a note sliding down, its mirror sliding up, and a soft pop.
+                    parts.Add(Tone(Wave.Sine, 0, 0.16f, 1200, 300, 0.4f, decay: 2, vibrato: 0.06f, vibratoRate: 30));
+                    parts.Add(Tone(Wave.Sine, 0.14f, 0.16f, 300, 1200, 0.4f, decay: 2, vibrato: 0.06f, vibratoRate: 30));
+                    parts.Add(Noise(0.13f, 0.06f, 0.5f, 0.5f, decay: 6, seed: 469));
+                    parts.Add(Noise(0.2f, 0.3f, 0.2f, 0.9f, attack: 0.02f, decay: 3, seed: 470));
+                    level = 0.6f;
+                    break;
+                case "command":
+                    // A two-note horn call, and the spirits answering.
+                    parts.Add(Tone(Wave.Saw, 0, 0.16f, 294, 294, 0.3f, attack: 0.02f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.16f, 294, 294, 0.3f, attack: 0.02f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Saw, 0.18f, 0.4f, 440, 440, 0.3f, attack: 0.02f, decay: 2, vibrato: 0.01f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.18f, 0.4f, 440, 440, 0.3f, attack: 0.02f, decay: 2));
+                    foreach (float at in new[] { 0.34f, 0.4f, 0.46f }) Bell(parts, at, 0.3f, 1175 + at * 1500, 0.15f);
+                    level = 0.7f;
+                    break;
+
+                // ---- Fire mage: the rest of the kit ----
+                case "burning_ground":
+                    // A whump as the ground catches, then a low steady burn with embers popping.
+                    parts.Add(Tone(Wave.Sine, 0, 0.2f, 160, 70, 0.6f, decay: 4));
+                    parts.Add(Noise(0, 0.9f, 0.9f, 0.12f, attack: 0.08f, decay: 1.5f, seed: 310));
+                    parts.Add(Noise(0.05f, 0.85f, 0.25f, 0.6f, attack: 0.1f, decay: 1.5f, seed: 311));
+                    Crackle(parts, 0.15f, 0.7f, 6, 0.3f, 312);
+                    level = 0.75f;
+                    break;
+                case "ignite":
+                    // A sharp spark, a breath drawn in, and every ember bursting at once.
+                    parts.Add(Noise(0, 0.03f, 0.7f, 0.95f, attack: 0.001f, decay: 8, seed: 313));
+                    parts.Add(Noise(0.02f, 0.2f, 0.4f, 0.5f, attack: 0.18f, decay: 0.3f, seed: 314));
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.2f, 240, 900, 0.25f, attack: 0.1f, decay: 0.5f));
+                    parts.Add(Noise(0.22f, 0.35f, 1, 0.3f, attack: 0.002f, decay: 4, seed: 315));
+                    parts.Add(Tone(Wave.Sine, 0.22f, 0.3f, 150, 50, 0.8f, decay: 4));
+                    Crackle(parts, 0.24f, 0.2f, 4, 0.4f, 316);
+                    level = 0.9f;
+                    break;
+                case "flame_shield":
+                    // Fire wrapping round: a whoosh closing in and a warm hum that stays.
+                    parts.Add(Noise(0, 0.45f, 0.8f, 0.35f, attack: 0.12f, decay: 2.5f, seed: 317));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.4f, 520, 260, 0.3f, attack: 0.05f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.25f, 0.6f, 196, 196, 0.35f, attack: 0.1f, decay: 2, vibrato: 0.03f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Sine, 0.25f, 0.6f, 294, 294, 0.22f, attack: 0.1f, decay: 2, vibrato: 0.03f, vibratoRate: 6));
+                    Crackle(parts, 0.3f, 0.4f, 3, 0.2f, 318);
+                    level = 0.65f;
+                    break;
+                case "fire_pillar":
+                    // A rumble under the feet, then the column roaring straight up.
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 50, 75, 0.5f, attack: 0.1f, decay: 0.5f, vibrato: 0.1f, vibratoRate: 14));
+                    parts.Add(Noise(0.25f, 0.7f, 1, 0.3f, attack: 0.03f, decay: 2.5f, seed: 319));
+                    parts.Add(Tone(Wave.Saw, 0.25f, 0.6f, 90, 360, 0.35f, attack: 0.02f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.25f, 0.5f, 300, 1400, 0.2f, attack: 0.02f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Sine, 0.25f, 0.3f, 110, 40, 0.7f, decay: 4));
+                    Crackle(parts, 0.4f, 0.45f, 4, 0.3f, 320);
+                    level = 0.95f;
+                    break;
+                case "combustion":
+                    // One hard bang on the target and the fire leaping outward from it.
+                    parts.Add(Noise(0, 0.07f, 1, 0.8f, attack: 0.001f, decay: 6, seed: 321));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 130, 40, 0.9f, decay: 4));
+                    parts.Add(Noise(0.06f, 0.5f, 0.7f, 0.22f, attack: 0.1f, decay: 2.5f, seed: 322));
+                    parts.Add(Tone(Wave.Triangle, 0.06f, 0.4f, 180, 520, 0.25f, attack: 0.05f, decay: 2));
+                    Crackle(parts, 0.1f, 0.4f, 5, 0.35f, 323);
+                    level = 0.9f;
+                    break;
+                case "meteor_shower":
+                    // Four whistles falling one after another, each ending in its own crash.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float at = 0.26f * k;
+                        parts.Add(Tone(Wave.Sine, at, 0.3f, 2100 - 150 * k, 500, 0.22f, attack: 0.05f, decay: 0.8f));
+                        parts.Add(Tone(Wave.Sine, at + 0.28f, 0.35f, 100 - 8 * k, 32, 0.8f, decay: 3.5f));
+                        parts.Add(Noise(at + 0.28f, 0.3f, 0.8f, 0.14f, decay: 4, seed: 324 + k));
+                    }
+                    Crackle(parts, 0.35f, 1, 6, 0.3f, 329);
+                    level = 1;
+                    break;
+                case "phoenix_descent":
+                    // The firebird's cry, falling, over the rush of its wings out and back.
+                    parts.Add(Tone(Wave.Saw, 0, 0.5f, 1500, 2300, 0.22f, attack: 0.03f, decay: 1.2f, vibrato: 0.04f, vibratoRate: 22));
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 1500, 2300, 0.3f, attack: 0.03f, decay: 1.2f, vibrato: 0.04f, vibratoRate: 22));
+                    parts.Add(Tone(Wave.Sine, 0.45f, 0.5f, 2300, 900, 0.3f, decay: 2, vibrato: 0.05f, vibratoRate: 18));
+                    parts.Add(Noise(0.1f, 0.6f, 1, 0.3f, attack: 0.25f, decay: 1.5f, seed: 330));
+                    parts.Add(Noise(0.7f, 0.6f, 1, 0.22f, attack: 0.25f, decay: 2, seed: 331));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 1.1f, 80, 55, 0.4f, attack: 0.2f, decay: 1.5f));
+                    Crackle(parts, 0.3f, 0.9f, 6, 0.25f, 332);
+                    level = 1;
+                    break;
+
+                // ---- Storm caller: the rest of the kit ----
+                case "static_charge":
+                    // A hum winding up and three little snaps of static.
+                    parts.Add(Tone(Wave.Saw, 0, 0.5f, 120, 360, 0.25f, attack: 0.05f, decay: 1, vibrato: 0.03f, vibratoRate: 55));
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 600, 1800, 0.15f, attack: 0.05f, decay: 1));
+                    foreach (float at in new[] { 0.2f, 0.33f, 0.43f })
+                        parts.Add(Noise(at, 0.025f, 0.6f, 0.95f, attack: 0.001f, decay: 8, seed: 340 + (int)(at * 100)));
+                    level = 0.6f;
+                    break;
+                case "lightning_leap":
+                    // A crack where the caster stood, a zip through the air, a crack where they land.
+                    Zap(parts, 0, 0.07f, 0.8f, 345);
+                    parts.Add(Tone(Wave.Square, 0.04f, 0.14f, 500, 3200, 0.2f, attack: 0.01f, decay: 1, vibrato: 0.2f, vibratoRate: 70));
+                    Zap(parts, 0.18f, 0.1f, 1, 346);
+                    parts.Add(Tone(Wave.Sine, 0.18f, 0.25f, 140, 50, 0.6f, decay: 4));
+                    level = 0.8f;
+                    break;
+                case "overload":
+                    // A whine climbing until it breaks, and the charge going off all round.
+                    parts.Add(Tone(Wave.Square, 0, 0.3f, 300, 2600, 0.2f, attack: 0.1f, decay: 0.3f, vibrato: 0.15f, vibratoRate: 45));
+                    parts.Add(Tone(Wave.Saw, 0, 0.3f, 75, 160, 0.3f, attack: 0.1f, decay: 0.3f));
+                    Zap(parts, 0.3f, 0.12f, 1, 347);
+                    Crackle(parts, 0.32f, 0.3f, 6, 0.8f, 348);
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.35f, 110, 38, 0.8f, decay: 3.5f));
+                    level = 0.95f;
+                    break;
+                case "ball_lightning":
+                    // A slow throbbing orb, spitting sparks as it drifts.
+                    parts.Add(Tone(Wave.Saw, 0, 0.9f, 82, 96, 0.4f, attack: 0.1f, decay: 1.2f, vibrato: 0.06f, vibratoRate: 9));
+                    parts.Add(Tone(Wave.Square, 0, 0.9f, 164, 192, 0.15f, attack: 0.1f, decay: 1.2f, vibrato: 0.25f, vibratoRate: 48));
+                    parts.Add(Tone(Wave.Sine, 0, 0.9f, 900, 1100, 0.12f, attack: 0.1f, decay: 1.2f, vibrato: 0.1f, vibratoRate: 9));
+                    Crackle(parts, 0.1f, 0.7f, 5, 0.45f, 349);
+                    level = 0.7f;
+                    break;
+                case "current_chain":
+                    // Five links snapping shut one after another, each a step higher, then a held buzz.
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float at = 0.07f * k;
+                        parts.Add(Noise(at, 0.03f, 0.7f, 0.9f, attack: 0.001f, decay: 8, seed: 350 + k));
+                        parts.Add(Tone(Wave.Square, at, 0.07f, 700 + 220 * k, 600 + 220 * k, 0.2f, decay: 4, vibrato: 0.2f, vibratoRate: 80));
+                    }
+                    parts.Add(Tone(Wave.Saw, 0.35f, 0.4f, 150, 140, 0.3f, attack: 0.01f, decay: 2, vibrato: 0.04f, vibratoRate: 60));
+                    parts.Add(Noise(0.35f, 0.4f, 0.25f, 0.9f, decay: 2, seed: 356));
+                    level = 0.7f;
+                    break;
+                case "lightning_rod":
+                    // Iron driven into the ground, ringing, and the first bolt finding it.
+                    parts.Add(Noise(0, 0.03f, 0.6f, 0.7f, decay: 7, seed: 357));
+                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 180, 70, 0.5f, decay: 5));
+                    Bell(parts, 0, 0.7f, 1245, 0.35f);
+                    Bell(parts, 0.02f, 0.6f, 1865, 0.2f);
+                    Zap(parts, 0.3f, 0.09f, 0.8f, 358);
+                    parts.Add(Tone(Wave.Square, 0.3f, 0.2f, 2400, 500, 0.15f, decay: 3, vibrato: 0.3f, vibratoRate: 65));
+                    level = 0.7f;
+                    break;
+                case "static_field":
+                    // A wide, dry fizz spreading out, with a mains hum under it.
+                    parts.Add(Noise(0, 0.8f, 0.4f, 0.95f, attack: 0.25f, decay: 1.5f, seed: 359));
+                    parts.Add(Tone(Wave.Saw, 0, 0.8f, 100, 100, 0.3f, attack: 0.15f, decay: 1.5f, vibrato: 0.015f, vibratoRate: 50));
+                    parts.Add(Tone(Wave.Square, 0, 0.8f, 200, 200, 0.08f, attack: 0.15f, decay: 1.5f, vibrato: 0.3f, vibratoRate: 37));
+                    Crackle(parts, 0.15f, 0.6f, 7, 0.3f, 360);
+                    level = 0.6f;
+                    break;
+                case "thunderfall":
+                    // Five strikes in a row, each a crack and a boom.
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float at = 0.14f * k;
+                        Zap(parts, at, 0.06f, 0.9f - 0.05f * k, 361 + k);
+                        parts.Add(Tone(Wave.Sine, at, 0.3f, 105 - 9 * k, 34, 0.6f, decay: 4));
+                    }
+                    parts.Add(Noise(0.5f, 0.8f, 0.9f, 0.05f, attack: 0.1f, decay: 2, seed: 367));
+                    level = 1;
+                    break;
+                case "thunder_god":
+                    // A great clap, a low chord swelling with power, and lightning crawling over it.
+                    Zap(parts, 0, 0.1f, 1, 368);
+                    parts.Add(Tone(Wave.Sine, 0, 0.6f, 80, 30, 0.8f, decay: 3));
+                    foreach (var (pitch, volume) in new[] { (110f, 0.35f), (165f, 0.28f), (220f, 0.22f) })
+                        parts.Add(Tone(Wave.Saw, 0.1f, 1.3f, pitch, pitch * 1.06f, volume, attack: 0.3f, decay: 1, vibrato: 0.02f, vibratoRate: 50));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 1.3f, 440, 880, 0.15f, attack: 0.3f, decay: 1));
+                    Crackle(parts, 0.3f, 1, 8, 0.5f, 369);
+                    level = 1;
+                    break;
+                case "thunder_storm":
+                    // Wind and rain closing in, rolling thunder, and bolts landing here and there.
+                    parts.Add(Noise(0, 1.7f, 0.5f, 0.6f, attack: 0.3f, decay: 1, seed: 370));
+                    parts.Add(Noise(0, 1.7f, 1, 0.04f, attack: 0.2f, decay: 1, seed: 371));
+                    parts.Add(Tone(Wave.Sine, 0, 1.6f, 55, 40, 0.5f, attack: 0.2f, decay: 1, vibrato: 0.15f, vibratoRate: 7));
+                    foreach (float at in new[] { 0.2f, 0.55f, 0.75f, 1.15f })
+                    {
+                        Zap(parts, at, 0.07f, 0.8f, 372 + (int)(at * 20));
+                        parts.Add(Tone(Wave.Sine, at, 0.35f, 100, 35, 0.6f, decay: 3.5f));
+                    }
+                    level = 1;
+                    break;
+
+                // ---- Cryomancer: glass, cracks and cold wind ----
+                case "ice_bolt":
+                    // A short glassy dart and a tick of ice.
+                    parts.Add(Tone(Wave.Sine, 0, 0.16f, 1900, 2700, 0.35f, decay: 2.5f));
+                    parts.Add(Noise(0, 0.14f, 0.3f, 0.9f, attack: 0.01f, decay: 3, seed: 380));
+                    Shard(parts, 0.12f, 3520, 0.35f, 381);
+                    level = 0.55f;
+                    break;
+                case "rime_ring":
+                    // Frost racing outward over the ground: a rising hiss and brittle little cracks.
+                    parts.Add(Noise(0, 0.5f, 0.6f, 0.9f, attack: 0.03f, decay: 2.5f, seed: 382));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.4f, 900, 1800, 0.2f, decay: 2));
+                    foreach (float at in new[] { 0.05f, 0.14f, 0.21f, 0.3f })
+                        Shard(parts, at, 2093 + at * 3000, 0.22f, 383 + (int)(at * 100));
+                    parts.Add(Tone(Wave.Sine, 0, 0.15f, 220, 110, 0.3f, decay: 4));
+                    level = 0.6f;
+                    break;
+                case "ice_armor":
+                    // Plates of ice locking on one by one, then a clear ring.
+                    foreach (float at in new[] { 0f, 0.1f, 0.2f })
+                    {
+                        parts.Add(Noise(at, 0.04f, 0.6f, 0.6f, decay: 7, seed: 390 + (int)(at * 10)));
+                        parts.Add(Tone(Wave.Triangle, at, 0.08f, 500 + at * 1500, 420 + at * 1500, 0.35f, decay: 4));
+                    }
+                    Bell(parts, 0.3f, 0.7f, 1568, 0.35f);
+                    Bell(parts, 0.3f, 0.7f, 2349, 0.2f);
+                    level = 0.6f;
+                    break;
+                case "ice_field":
+                    // The ground freezing over: a groan of ice and a creeping crackle.
+                    parts.Add(Tone(Wave.Sine, 0, 0.8f, 180, 120, 0.4f, attack: 0.05f, decay: 2, vibrato: 0.06f, vibratoRate: 13));
+                    parts.Add(Noise(0, 0.9f, 0.35f, 0.85f, attack: 0.15f, decay: 1.5f, seed: 393));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.7f, 2600, 2100, 0.1f, attack: 0.1f, decay: 2));
+                    for (int k = 0; k < 6; k++) Shard(parts, 0.08f + 0.12f * k, 2800 - 150 * k, 0.2f, 394 + k);
+                    level = 0.65f;
+                    break;
+                case "deep_freeze":
+                    // Everything stopping at once: a falling whoosh cut off by one hard crack and a held high note.
+                    parts.Add(Noise(0, 0.22f, 0.8f, 0.5f, attack: 0.15f, decay: 0.5f, seed: 400));
+                    parts.Add(Tone(Wave.Sine, 0, 0.22f, 1400, 500, 0.3f, attack: 0.05f, decay: 0.5f));
+                    parts.Add(Noise(0.22f, 0.05f, 1, 0.85f, attack: 0.001f, decay: 6, seed: 401));
+                    parts.Add(Tone(Wave.Sine, 0.22f, 0.2f, 150, 60, 0.6f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0.22f, 0.6f, 2794, 2794, 0.25f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Sine, 0.22f, 0.6f, 3729, 3729, 0.15f, decay: 3));
+                    level = 0.8f;
+                    break;
+                case "frost_spear":
+                    // Heavier than the lance: a thrown weight of ice whistling and punching through twice.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.3f, 700, 1500, 0.3f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 2000, 2600, 0.2f, decay: 2));
+                    parts.Add(Noise(0, 0.3f, 0.5f, 0.6f, attack: 0.02f, decay: 2.5f, seed: 402));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.12f, 240, 90, 0.5f, decay: 5));
+                    Shard(parts, 0.2f, 2637, 0.4f, 403);
+                    parts.Add(Tone(Wave.Sine, 0.32f, 0.12f, 200, 80, 0.4f, decay: 5));
+                    Shard(parts, 0.32f, 3136, 0.3f, 404);
+                    level = 0.7f;
+                    break;
+                case "shatter":
+                    // Frozen things bursting: a thump and a spray of glass falling.
+                    parts.Add(Noise(0, 0.08f, 1, 0.9f, attack: 0.001f, decay: 5, seed: 405));
+                    parts.Add(Tone(Wave.Sine, 0, 0.25f, 170, 55, 0.7f, decay: 4));
+                    var glass = new[] { 4186f, 3136, 3729, 2637, 3322, 2349, 2794, 1976 };
+                    for (int k = 0; k < glass.Length; k++) Shard(parts, 0.03f + 0.045f * k, glass[k], 0.3f - 0.02f * k, 406 + k);
+                    parts.Add(Noise(0.05f, 0.45f, 0.3f, 0.95f, decay: 3, seed: 415));
+                    level = 0.85f;
+                    break;
+                case "ice_wall":
+                    // Five blocks thudding up out of the ground in a row.
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float at = 0.08f * k;
+                        parts.Add(Tone(Wave.Sine, at, 0.14f, 150 + 12 * k, 70, 0.6f, decay: 4));
+                        parts.Add(Noise(at, 0.05f, 0.5f, 0.5f, decay: 6, seed: 416 + k));
+                        parts.Add(Tone(Wave.Triangle, at, 0.1f, 1300 + 120 * k, 1500 + 120 * k, 0.15f, decay: 4));
+                    }
+                    Bell(parts, 0.4f, 0.4f, 2093, 0.2f);
+                    level = 0.75f;
+                    break;
+                case "frost_spirit":
+                    // A cold little voice answering: glass chimes running down and a breath of wind.
+                    Arpeggio(parts, Wave.Sine, 0.08f, 0.4f, 0.3f, 2093, 1568, 1319, 1047);
+                    Arpeggio(parts, Wave.Triangle, 0.08f, 0.3f, 0.1f, 4186, 3136, 2637, 2093);
+                    parts.Add(Noise(0, 0.7f, 0.3f, 0.8f, attack: 0.25f, decay: 2, seed: 421));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.4f, 660, 990, 0.2f, attack: 0.08f, decay: 2, vibrato: 0.05f, vibratoRate: 8));
+                    level = 0.6f;
+                    break;
+                case "chill_aura":
+                    // A thin cold breath and a shivering high drone.
+                    parts.Add(Noise(0, 0.8f, 0.5f, 0.7f, attack: 0.3f, decay: 1.5f, seed: 422));
+                    parts.Add(Tone(Wave.Sine, 0, 0.8f, 1760, 1740, 0.2f, attack: 0.2f, decay: 1.5f, vibrato: 0.012f, vibratoRate: 16));
+                    parts.Add(Tone(Wave.Sine, 0, 0.8f, 2637, 2600, 0.12f, attack: 0.2f, decay: 1.5f, vibrato: 0.012f, vibratoRate: 19));
+                    parts.Add(Tone(Wave.Sine, 0, 0.6f, 330, 290, 0.2f, attack: 0.2f, decay: 1.5f));
+                    level = 0.55f;
+                    break;
+                case "snowstorm":
+                    // Close and thick: a gusting low wind, shorter than the blizzard, with hail ticking in it.
+                    parts.Add(Noise(0, 1, 1, 0.12f, attack: 0.15f, decay: 1.2f, seed: 423));
+                    parts.Add(Noise(0.25f, 0.6f, 0.6f, 0.4f, attack: 0.2f, decay: 1.5f, seed: 424));
+                    parts.Add(Tone(Wave.Sine, 0, 0.9f, 420, 560, 0.18f, attack: 0.15f, decay: 1.2f, vibrato: 0.12f, vibratoRate: 4));
+                    for (int k = 0; k < 7; k++)
+                        parts.Add(Noise(0.1f + 0.11f * k + k % 3 * 0.02f, 0.02f, 0.3f, 0.95f, attack: 0.001f, decay: 8, seed: 425 + k));
+                    level = 0.75f;
+                    break;
+                case "absolute_zero":
+                    // All sound drawn down into silence, then the world cracking white.
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 2400, 300, 0.3f, attack: 0.05f, decay: 0.5f));
+                    parts.Add(Noise(0, 0.5f, 0.6f, 0.5f, attack: 0.4f, decay: 0.3f, seed: 432));
+                    parts.Add(Noise(0.55f, 0.08f, 1, 0.9f, attack: 0.001f, decay: 6, seed: 433));
+                    parts.Add(Tone(Wave.Sine, 0.55f, 0.7f, 85, 28, 1, decay: 3));
+                    parts.Add(Noise(0.55f, 0.9f, 0.5f, 0.9f, attack: 0.01f, decay: 2.5f, seed: 434));
+                    foreach (var (pitch, volume) in new[] { (2093f, 0.25f), (3136f, 0.2f), (4186f, 0.12f) })
+                        parts.Add(Tone(Wave.Sine, 0.55f, 1.1f, pitch, pitch, volume, decay: 2));
+                    for (int k = 0; k < 5; k++) Shard(parts, 0.62f + 0.09f * k, 3729 - 300 * k, 0.25f, 435 + k);
+                    level = 1;
+                    break;
+                case "glacier":
+                    // A wall of ice grinding up, holding, and then breaking apart.
+                    parts.Add(Tone(Wave.Saw, 0, 0.6f, 55, 95, 0.4f, attack: 0.1f, decay: 1, vibrato: 0.1f, vibratoRate: 17));
+                    parts.Add(Noise(0, 0.6f, 1, 0.07f, attack: 0.1f, decay: 1, seed: 440));
+                    Crackle(parts, 0.05f, 0.5f, 5, 0.4f, 441);
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.5f, 1976, 1976, 0.15f, attack: 0.1f, decay: 2));
+                    parts.Add(Noise(0.85f, 0.1f, 1, 0.8f, attack: 0.001f, decay: 5, seed: 442));
+                    parts.Add(Tone(Wave.Sine, 0.85f, 0.5f, 100, 30, 1, decay: 3));
+                    for (int k = 0; k < 6; k++) Shard(parts, 0.88f + 0.06f * k, 3520 - 280 * k, 0.3f - 0.03f * k, 443 + k);
+                    parts.Add(Noise(0.9f, 0.5f, 0.4f, 0.1f, decay: 3, seed: 450));
+                    level = 1;
+                    break;
+                default:
+                    return null;
+            }
+            return Mix(parts, level);
+        }
+
+        // A stroke of lightning close by: a white crack and a buzzing fall.
+        static void Zap(List<Part> parts, float start, float seconds, float volume, int seed)
+        {
+            parts.Add(Noise(start, seconds, volume, 0.95f, attack: 0.001f, decay: 6, seed: seed));
+            parts.Add(Tone(Wave.Square, start, seconds * 1.5f, 2600, 400, volume * 0.25f, decay: 3, vibrato: 0.3f, vibratoRate: 70));
+        }
+
+        // A splinter of ice: a tick and a tiny glass note.
+        static void Shard(List<Part> parts, float start, float pitch, float volume, int seed)
+        {
+            parts.Add(Noise(start, 0.02f, volume, 0.95f, attack: 0.001f, decay: 8, seed: seed));
+            parts.Add(Tone(Wave.Sine, start, 0.12f, pitch, pitch * 0.98f, volume * 0.7f, decay: 5));
+        }
+    }
+}
