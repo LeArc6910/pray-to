@@ -258,6 +258,12 @@ namespace Game.Client
             return _propLooks[prop.Id] = GroundArt.LookOf(near);
         }
 
+        // The gimmicks' things already lit when last looked at, so the moment one catches (or rings) is heard once.
+        readonly HashSet<int> _propsLit = new HashSet<int>();
+        int _lampSounds, _bellSounds, _wedgeSounds, _fogSounds;
+        /// <summary>How many of the gimmicks' own sounds were asked for (lamp, bell, wedge, fog), for the playtest.</summary>
+        public string GimmickSounds => $"lamp:{_lampSounds} bell:{_bellSounds} wedge:{_wedgeSounds} fog:{_fogSounds}";
+
         void DrawProps(List<EntityView> bosses)
         {
             _propsSeen.Clear();
@@ -279,6 +285,8 @@ namespace Game.Client
                     sprite.sortingOrder = 35;
                     _propSprites[prop.Id] = sprite;
                     _propsKnown[prop.Id] = (Time.time, prop.Kind, prop.Position, prop.Health, -1);
+                    // One met already lit makes no sound.
+                    if (prop.Lit) _propsLit.Add(prop.Id);
                     // A pillar grinds up out of the floor in a burst of dust (R2b).
                     if (prop.Kind == PropKind.Pillar)
                     {
@@ -289,6 +297,26 @@ namespace Game.Client
                     if (prop.Kind == PropKind.Banner) Hear(Sound.BannerPlant, new Vector3(prop.Position.X, prop.Position.Y, 0), 0.8f);
                 }
                 var known = _propsKnown[prop.Id];
+                var propAt = new Vector3(prop.Position.X, prop.Position.Y, 0);
+                bool caught = prop.Lit && _propsLit.Add(prop.Id);
+                if (!prop.Lit) _propsLit.Remove(prop.Id);
+                // BE7: a lamp catching; a bell tolling (the queen's spire chimes as her crystals do), knocked dully by
+                // the blows before the one that rings it; a pick on the titan's wedge.
+                if (caught && prop.Kind == PropKind.Lamp)
+                {
+                    Hear(Sound.LampLight, propAt, 0.9f);
+                    _lampSounds++;
+                }
+                else if (prop.Kind == PropKind.Bell && (caught || prop.Health < known.Health))
+                {
+                    Hear(LookOf(prop, bosses) == GimmickLook.Queen ? Sound.CrystalChime : Sound.BellToll, propAt, caught ? 1 : 0.45f);
+                    _bellSounds++;
+                }
+                else if (prop.Kind == PropKind.Wedge && prop.Health < known.Health)
+                {
+                    Hear(Sound.WedgeStrike, propAt, 0.8f);
+                    _wedgeSounds++;
+                }
                 if (prop.Health < known.Health) known.Struck = Time.time;
                 known.Health = prop.Health;
                 _propsKnown[prop.Id] = known;
@@ -311,6 +339,7 @@ namespace Game.Client
                 Object.Destroy(_propSprites[id].gameObject);
                 _propSprites.Remove(id);
                 _propLooks.Remove(id);
+                _propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
                 if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent)
                 {
@@ -322,6 +351,13 @@ namespace Game.Client
                     else if (gone.Kind == PropKind.Crystal) Hear(Sound.CrystalShatter, at, 0.9f);
                     else if (gone.Kind == PropKind.Egg) Hear(Sound.EggCrack, at, 0.9f);
                     else if (gone.Kind == PropKind.Banner) Hear(Sound.BannerFall, at, 0.9f);
+                    else if (gone.Kind == PropKind.Wedge)
+                    {
+                        Hear(Sound.WedgeSnap, at, 0.9f);
+                        _wedgeSounds++;
+                    }
+                    // A gimmick's lamps, plates and bells are cleared away when their step is done, without a crash.
+                    else if (gone.Kind == PropKind.Lamp || gone.Kind == PropKind.Plate || gone.Kind == PropKind.Bell) { }
                     else Hear(Sound.PillarCrash, at, stunned ? 1 : 0.6f);
                     if (gone.Kind == PropKind.Pillar && stunned) Hear(Sound.CoreExposed, at, 0.9f);
                 }

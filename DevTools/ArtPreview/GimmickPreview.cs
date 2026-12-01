@@ -59,6 +59,9 @@ namespace Game.Client
             for (int i = 0; i < 28; i++) Put(GroundArt.FogWall((i + 1) % 4, i % 3), 4 + i * 8, y + (i % 2) * 2, red);
             y += 42;
             Put(ItemArt.MinerBait, 6, y);
+            // The calling items and the sigil stone (BE5's), in a row beside the bait.
+            var calls = new[] { "call_iron", "call_mithril", "call_obsidian", "call_void", "call_stardust", "warden_sigil" };
+            for (int i = 0; i < calls.Length; i++) Put(ItemArt.Calling(calls[i]), 30 + i * 22, y);
             Png.Save(SkillFxPreview.Scaled(sheet, 4), Path.Combine(folder, "sheet.png"));
             Png.Save(sheet, Path.Combine(folder, "small.png"));
             return true;

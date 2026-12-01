@@ -167,6 +167,14 @@ namespace Game.Client
         // wind-up) and going off (lower and longer than a heavy blow).
         FinisherGather,
         FinisherRelease,
+        // BE7 (2026-12-02, Docs/BossEncounters.md 7): a gimmick's lamp catching (a spark and the flame taking), its
+        // bronze bell tolling, a pick on the titan's chained wedge and the wedge torn free (the chain falling slack),
+        // and the fog wall standing up round a woken boss (a low breath).
+        LampLight,
+        BellToll,
+        WedgeStrike,
+        WedgeSnap,
+        FogWall,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -960,6 +968,58 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Sine, 0.58f, 0.5f, 48, 26, 0.26f, attack: 0.04f, decay: 2.5f));
                     parts.Add(Noise(0.58f, 0.4f, 0.7f, 0.03f, attack: 0.04f, decay: 2.5f, seed: 183));
                     level = 1;
+                    break;
+                case Sound.LampLight:
+                    // 0.5 s: the spark, the flame taking with a soft rush and a crackle, and a warm note rising as it glows.
+                    parts.Add(Noise(0, 0.025f, 0.5f, 0.9f, attack: 0.0005f, decay: 8, seed: 191));
+                    parts.Add(Noise(0.03f, 0.36f, 0.8f, 0.12f, attack: 0.06f, decay: 3, seed: 192));
+                    parts.Add(Noise(0.06f, 0.2f, 0.25f, 0.45f, attack: 0.03f, decay: 4, seed: 193));
+                    parts.Add(Tone(Wave.Sine, 0.04f, 0.42f, 392, 523, 0.32f, attack: 0.05f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Sine, 0.12f, 0.36f, 784, 784, 0.14f, attack: 0.03f, decay: 3));
+                    level = 0.5f;
+                    break;
+                case Sound.BellToll:
+                    // 1.3 s of bronze: the clapper's knock, then the hum, the prime (two a hair apart, so it beats), the
+                    // minor third that makes a bell a bell, the fifth and the octave dying sooner the higher they are.
+                    parts.Add(Noise(0, 0.03f, 0.5f, 0.7f, attack: 0.0005f, decay: 7, seed: 194));
+                    parts.Add(Tone(Wave.Sine, 0, 1.3f, 196, 195, 0.7f, attack: 0.003f, decay: 2.2f));
+                    parts.Add(Tone(Wave.Sine, 0, 1.2f, 392, 391, 0.6f, attack: 0.002f, decay: 2.6f));
+                    parts.Add(Tone(Wave.Sine, 0, 1.2f, 394.5f, 393.5f, 0.3f, attack: 0.002f, decay: 2.6f));
+                    parts.Add(Tone(Wave.Sine, 0, 1, 470, 469, 0.4f, attack: 0.002f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0, 0.8f, 588, 587, 0.3f, attack: 0.002f, decay: 3.5f));
+                    parts.Add(Tone(Wave.Sine, 0, 0.6f, 784, 783, 0.28f, attack: 0.001f, decay: 4));
+                    parts.Add(Tone(Wave.Sine, 0, 0.35f, 1178, 1175, 0.14f, attack: 0.001f, decay: 5));
+                    level = 0.6f;
+                    break;
+                case Sound.WedgeStrike:
+                    // 0.25 s: the pick on iron (a hard knock and two thin partials), then three links of the chain rattling.
+                    parts.Add(Noise(0, 0.03f, 0.8f, 0.9f, attack: 0.0005f, decay: 7, seed: 195));
+                    parts.Add(Tone(Wave.Square, 0, 0.16f, 1480, 1460, 0.28f, attack: 0.001f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.22f, 2217, 2200, 0.25f, attack: 0.001f, decay: 5));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.1f, 240, 150, 0.5f, attack: 0.001f, decay: 5));
+                    parts.Add(Noise(0.07f, 0.03f, 0.3f, 0.95f, attack: 0.001f, decay: 6, seed: 196));
+                    parts.Add(Noise(0.12f, 0.03f, 0.25f, 0.95f, attack: 0.001f, decay: 6, seed: 197));
+                    parts.Add(Noise(0.18f, 0.04f, 0.2f, 0.95f, attack: 0.001f, decay: 6, seed: 198));
+                    level = 0.55f;
+                    break;
+                case Sound.WedgeSnap:
+                    // 0.7 s: the wedge torn out (a crack and the iron's cry bending down), the weight let go under it,
+                    // and the chain running slack link by link, each fainter.
+                    parts.Add(Noise(0, 0.05f, 1, 0.9f, attack: 0.0005f, decay: 5, seed: 199));
+                    parts.Add(Tone(Wave.Square, 0, 0.2f, 880, 420, 0.4f, attack: 0.001f, decay: 4));
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 110, 42, 0.9f, attack: 0.002f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.5f, 1568, 1175, 0.12f, attack: 0.002f, decay: 4));
+                    for (int link = 0; link < 6; link++)
+                        parts.Add(Noise(0.12f + link * 0.07f, 0.035f, 0.45f - link * 0.05f, 0.95f, attack: 0.001f, decay: 6, seed: 200 + link));
+                    level = 0.8f;
+                    break;
+                case Sound.FogWall:
+                    // 1 s, quiet: a breath swelling and dying away, a hollow note sinking under it and a thin one above.
+                    parts.Add(Noise(0, 1, 0.8f, 0.06f, attack: 0.45f, decay: 2, seed: 206));
+                    parts.Add(Noise(0.1f, 0.8f, 0.3f, 0.3f, attack: 0.4f, decay: 2.5f, seed: 207));
+                    parts.Add(Tone(Wave.Sine, 0, 1, 147, 98, 0.5f, attack: 0.3f, decay: 2, vibrato: 0.01f, vibratoRate: 4));
+                    parts.Add(Tone(Wave.Sine, 0.15f, 0.8f, 440, 415, 0.1f, attack: 0.3f, decay: 2.5f, vibrato: 0.006f, vibratoRate: 5));
+                    level = 0.5f;
                     break;
                 case Sound.Sting:
                     parts.Add(Noise(0, 0.07f, 0.8f, 0.92f, attack: 0.001f, decay: 7, seed: 67));

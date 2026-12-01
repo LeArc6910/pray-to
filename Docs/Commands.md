@@ -214,6 +214,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id antlion --ge
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id mad_general --gear iron_sword,iron_armor,iron_helmet,iron_boots,iron_ring,iron_amulet --classes warrior,fire_mage --reaction 0.5 --level 17 --build
 # BE7: 기믹 소품(문양 발판·등불·석등·촛대와 비친 왕관·공허 화로·종·수정 첨탑·쐐기), 안개벽, 미끼 그림만(gimmick/sheet.png, small.png)
 dotnet run --project DevTools/ArtPreview -- --only gimmick
+# 효과음만 WAV로(sounds/<이름>.wav, 길이·세기 검사 포함). 전체 그리기 없이 새 소리를 뽑아 볼 때
+dotnet run --project DevTools/ArtPreview -- --only sounds
 # 웹 점검 구역 gimmick(PC·휴대폰, BE2, Docs/BossEncounters.md 3절): 여왕에게 "light:2>plates:3:order"를 걸어 [켜기]로 등불 둘, 순서 숫자대로 발판 셋(PC는 틀린 순서도), 마지막에 깸. Playtest 명령 `boss <id> gimmick <걸음> [단서 단계]`·`goto gimmick <n>`, 상태 `gimmickStep`·`gimmickDone`·`gimmickThings`·`gimmickLit`·`gimmickOrderShown`·`lampNear`. BE7: 상태 `gimmickLooksShown`(보스 모습을 입은 소품 수)·`fogWallShown`(안개벽 조각 수)·`fogWallDx`·`fogWallDy`(가장 가까운 조각을 아레나 안에서 보는 자리), 명령 `goto arena <id> edge`(아레나 아래쪽 가장자리 안), 사진 `gimmick-*-fog`(여왕)·`gimmick-pc-fog-general`(장군 진영)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only gimmick
 # BE3·BE4: 열두 보스가 모두 기믹으로 깬다. Playtest `goto boss <id>`는 기믹 보스를 깨운다(`bosses hold`면 잠든 채, 기믹을 볼 때는 `goto arena`). 구역 arenas가 깨우기(기믹)와 단서 없는 굴 문(`journey 1` 뒤 [굴 들어가기]가 안 열림)을 본다

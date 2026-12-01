@@ -917,6 +917,120 @@ namespace Game.Client
 
         public static PixelImage MinerBait => Ramped(BaitBundle, Ramp.Of("#B89060"));
 
+        // The calling items (BE5's, drawn in BE7): a war horn of the band's metal, bound in gold, a bone mouthpiece.
+        // What sounds in its mouth tells the band apart: nothing (iron), a cold light (mithril), embers (obsidian),
+        // a violet eye (void), a star (stardust). 'g' is that light, 'G' its dim edge.
+        static readonly string[] CallHorn =
+        {
+            ".........LLLLL.",
+            "........LGGGGGM",
+            "........LGgggGm",
+            "........LMGGGMm",
+            ".........LMMMm.",
+            ".........yyyY..",
+            ".........LMMm..",
+            "........LMMMm..",
+            "......LLMMMmd..",
+            "...yLLMMMMmd...",
+            "ssYyMMMmmdd....",
+            "sHHYmmdd.......",
+        };
+
+        // The motes round the mouth of the higher horns: void's drift, stardust's twinkle.
+        static readonly string[] CallHornVoid =
+        {
+            "....g....LLLLL.",
+            "........LGGGGGM",
+            "........LGgwgGm",
+            "..G.....LMGGGMm",
+            ".........LMMMm.",
+            ".........yyyY..",
+            ".........LMMm.g",
+            "........LMMMm..",
+            "......LLMMMmd..",
+            "...yLLMMMMmd...",
+            "ssYyMMMmmdd....",
+            "sHHYmmdd.......",
+        };
+
+        static readonly string[] CallHornStar =
+        {
+            "...w.....LLLLL.",
+            "..wgw...LgggggM",
+            "...w....LgwwwgM",
+            "........LMgggMm",
+            ".........LMMMm.",
+            ".........yyyY..",
+            ".........LMMm.w",
+            "........LMMMm..",
+            "......LLMMMmd..",
+            "...yLLMMMMmd...",
+            "ssYyMMMmmdd....",
+            "sHHYmmdd.......",
+        };
+
+        static PixelImage Horn(string[] rows, string metal, string glow, string dim)
+        {
+            var ramp = Ramp.Of(metal);
+            var colors = new Dictionary<char, Rgba>(Common)
+            {
+                ['L'] = ramp.Light,
+                ['M'] = ramp.Main,
+                ['m'] = ramp.Shade,
+                ['d'] = ramp.Dark,
+                ['g'] = Rgba.Hex(glow),
+                ['G'] = Rgba.Hex(dim),
+            };
+            return PixelImage.FromRows(colors, rows).Outlined(Outline);
+        }
+
+        // The warden's sigil stone: a slab off the ruin with the plates' rune cut in it and lit, a sliver of rift
+        // shard set at its foot (the recipe: a rift shard and stone).
+        static readonly string[] SigilStone =
+        {
+            "...LLLLLL...",
+            "..LMMMMMMm..",
+            ".LMMMggMMMm.",
+            ".LMMgMMgMMm.",
+            ".LMgMwwMgMm.",
+            ".LMgMwwMgMm.",
+            ".LMMgMMgMMm.",
+            ".LMMMggMMMm.",
+            ".LMMMMgMMMm.",
+            ".MMmMMgMMmm.",
+            ".MmMMGGMMmd.",
+            ".mmmGvvGmdd.",
+            "..mdddddd...",
+        };
+
+        static PixelImage Sigil()
+        {
+            var ramp = Ramp.Of("#8E8894");
+            var colors = new Dictionary<char, Rgba>(Common)
+            {
+                ['L'] = ramp.Light,
+                ['M'] = ramp.Main,
+                ['m'] = ramp.Shade,
+                ['d'] = ramp.Dark,
+                ['g'] = Rgba.Hex("#F2CC5C"),
+                ['G'] = Rgba.Hex("#7A4CC8"),
+                ['v'] = Rgba.Hex("#C8A8FF"),
+            };
+            return PixelImage.FromRows(colors, rows: SigilStone).Outlined(Outline);
+        }
+
+        /// <summary>The calling items' and the sigil stone's icons by id (null for any other id), for the preview too.</summary>
+        public static PixelImage Calling(string id) => id switch
+        {
+            "call_iron" => Horn(CallHorn, "#A8ACB4", "#2A2420", "#3A3632"),
+            "call_mithril" => Horn(CallHorn, "#6CCEE2", "#DFFBFF", "#2E7E92"),
+            "call_obsidian" => Horn(CallHorn, "#54446E", "#FF9A3C", "#B8442A"),
+            "call_void" => Horn(CallHornVoid, "#8A5CE6", "#E0B8FF", "#3A1C6E"),
+            "call_stardust" => Horn(CallHornStar, "#E8DCA8", "#FFF6C8", "#B89A4A"),
+            "warden_sigil" => Sigil(),
+            _ => null,
+        };
+
         // A cluster of three upright crystals (ice crystal, 2026-11-11: it shared the stone's picture).
         static readonly string[] Shard =
         {
@@ -1395,12 +1509,12 @@ namespace Game.Client
                 case "rift_key": return RampedOwn(Gem15, Ramp.Of("#7A44E8"));
                 case "rift_shard": return RampedOwn(Gem15, Ramp.Of("#E86ED8"));
                 // Calling items (BE5): a plain gem in their band's colour until BE7 draws them.
-                case "call_iron": return RampedOwn(Gem15, Ramp.Of("#A8ACB4"));
-                case "call_mithril": return RampedOwn(Gem15, Ramp.Of("#8CD8F0"));
-                case "call_obsidian": return RampedOwn(Gem15, Ramp.Of("#4A3A5E"));
-                case "call_void": return RampedOwn(Gem15, Ramp.Of("#6A3CC8"));
-                case "call_stardust": return RampedOwn(Gem15, Ramp.Of("#F4E8B0"));
-                case "warden_sigil": return RampedOwn(Gem15, Ramp.Of("#B8A27A"));
+                case "call_iron":
+                case "call_mithril":
+                case "call_obsidian":
+                case "call_void":
+                case "call_stardust":
+                case "warden_sigil": return Calling(material.Id);
                 case "pearl": return RampedOwn(Gem15, Ramp.Of("#EDE6DA"));
                 case "serpent_scale": return RampedOwn(Gem15, Ramp.Of("#2E8C9A"));
                 case "amber": return RampedOwn(Gem15, Ramp.Of("#E8A030"));

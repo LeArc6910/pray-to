@@ -6578,6 +6578,9 @@ async function gimmick(browser) {
       s = await game.state();
       check(pressed && (n === 1 ? s.gimmickLit === 1 : s.gimmickStep === 1), `${name}: [켜기]로 등불 ${n} 켬 (켜짐 ${s.gimmickLit}, 걸음 ${s.gimmickStep})`);
     }
+    // BE7: each lamp catching is heard in its own sound.
+    const heard = kind => Number((new RegExp(`${kind}:(\\d+)`).exec(s.gimmickSounds || '') || [])[1] || 0);
+    check(heard('lamp') >= 2, `${name}: 등불 둘이 켜지는 소리 (${s.gimmickSounds})`);
     check(s.gimmickThings === 3 && s.gimmickOrderShown === 3, `${name}: 둘째 걸음, 발판 셋에 순서 표시 (${s.gimmickThings}개, 표시 ${s.gimmickOrderShown})`);
     await game.shot(`gimmick-${name}-plates`, '발판 셋과 그 위의 순서 숫자, "발판 밟기 0/3 · 순서대로 (걸음 2/2)"');
     if (name === 'pc') {
@@ -6599,6 +6602,7 @@ async function gimmick(browser) {
     if (!s.lair) {
       // Rock round an arena needs none, so only its ways in stand in fog (at least one).
       check((s.fogWallShown || 0) >= 1, `${name}: 싸움이 시작되면 아레나로 드는 길에 안개벽이 선다 (${s.fogWallShown})`);
+      check(heard('fog') >= 1, `${name}: 안개벽이 서는 소리 (${s.gimmickSounds})`);
       if (s.fogWallDx !== undefined) await game.send(`heal; goto ${s.fogWallDx} ${s.fogWallDy}`);
       await game.wait(700);
       await game.shot(`gimmick-${name}-fog`, '깨어난 여왕의 아레나로 드는 길에 선 안개벽(아레나 안에서 본 모습)');
@@ -6615,6 +6619,11 @@ async function gimmick(browser) {
         await game.shot(`gimmick-${name}-fog-general`, '깨어난 장군의 진영으로 드는 길에 선 붉은 안개벽');
       }
     }
+    // BE7: the calling items' and the sigil stone's own pictures, in the bag.
+    await game.send('bosses hold; heal; clear; give call_iron 1; give call_mithril 1; give call_obsidian 1; give call_void 1; give call_stardust 1; give warden_sigil 1');
+    await openScreen(game, '가방');
+    await game.wait(700);
+    await game.shot(`gimmick-${name}-callitems`, '가방의 부름 아이템 다섯(뿔나팔: 철·미스릴·흑요석·공허·별가루)과 파수꾼 문양석');
     await game.context.close();
   }
 }

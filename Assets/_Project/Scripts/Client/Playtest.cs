@@ -3361,6 +3361,7 @@ namespace Game.Client
                 json.Field("floor", fighting == null ? 0 : World.FloorRadius(fighting));
                 json.Field("edgeShown", root.EdgeShown);
                 json.Field("fogWallShown", root.FogWallShown);
+                json.Field("gimmickSounds", root.GimmickSounds);
                 // Where to stand to see the wisp nearest the player, from the player, for "goto <dx> <dy>": a floor tile a few tiles
                 // in from it toward the arena's middle (standing on the wisp hid it under the player, 2026-12-01).
                 if (root.LocalClient != null && root.FogWallNear(root.LocalClient.Position) is var (fogAt, fogMiddle))

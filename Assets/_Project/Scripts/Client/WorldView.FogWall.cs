@@ -113,6 +113,12 @@ namespace Game.Client
             var ring = new FogRing { Root = new GameObject("FogWall"), Tint = FogTint(boss.Boss.Id), Shape = shape };
             ring.Root.transform.SetParent(_root.transform, false);
             PlaceFog(ring);
+            // The fog standing up is heard where the boss is, if any of it stands (BE7).
+            if (ring.Wisps.Count > 0)
+            {
+                Hear(Sound.FogWall, new Vector3(boss.Position.X, boss.Position.Y, 0), 0.8f);
+                _fogSounds++;
+            }
             return ring;
         }
 
