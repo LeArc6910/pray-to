@@ -264,15 +264,26 @@ function continueBox(s) {
 function doneBox(s) {
   const wrap = el("div","row"); wrap.style.margin = "8px 0";
   const done = s.status === "완료";
-  const b = el("button","btn ghost", done ? "진행으로 되돌리기" : "완료 처리");
+  const b = el("button","btn ghost", done ? "진행으로 되돌리기" : "완료 처리 + 세션 보관");
   const m = el("span","msg","");
   b.onclick = async () => {
+    if (!done && !b.dataset.armed) {
+      b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 완료 + 보관"; m.textContent = "보관된 세션은 읽기 전용이 됩니다.";
+      setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = "완료 처리 + 세션 보관"; m.textContent = ""; } }, 5000);
+      return;
+    }
+    delete b.dataset.armed;
     b.disabled = true; m.className = "msg"; m.textContent = "저장 중…";
     try {
       const ref = db.collection("sessions").doc(s.id);
       const data = {status: done ? "진행" : "완료", updated: new Date().toISOString()};
       if (ref.update) await ref.update(data); else await ref.set(data, {merge:true});
       m.textContent = "저장됨";
+      const sid = s.sessionId || s.id;
+      if (!done && mcp && /^session_[A-Za-z0-9]+$/.test(sid)) {
+        try { await mcp.callTool("Claude Code Remote", "archive_session", {session_id: sid}); m.textContent = "완료 처리하고 세션을 보관했습니다."; }
+        catch (e2) { m.className = "msg err"; m.textContent = "완료로 저장했지만 세션 보관은 안 됨: " + (e2 && e2.code || "오류") + ". 총괄에게 보관을 요청해 주세요."; }
+      }
     } catch (e) { m.className = "msg err"; m.textContent = "저장 실패: " + (e && e.message || e) + " (총괄에게 완료 처리를 요청해 주세요)"; b.disabled = false; }
   };
   wrap.append(b, m); return wrap;
