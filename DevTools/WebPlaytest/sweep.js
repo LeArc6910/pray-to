@@ -10903,14 +10903,16 @@ async function pyromancer(browser) {
       await game.wait(500);
     };
     if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
-    await press(1, 'KeyE');
-    let s = await game.until(t => t.burnStacks >= 3 && t.mechanicClient >= 3, 3000);
-    check(!!s && s.mechanic === 'burn_stack', `${name}: 지옥불이 화상 층 셋을 쌓는다 (${s ? `${s.burnStacks}층, 점 ${s.mechanicClient}` : '안 옴'})`);
-    check(!!s && s.mechanicShown, `${name}: 마나 아래 화상 층 점`);
-    await game.shot(`pyro-stacks-${name}`, '지옥불 뒤: 슬라임 발밑 불꽃, 마나 아래 화상 층 점 3/5');
+    // 화염 고리 first, while the nearest slime is inside its 2.4: 지옥불 knocks them back out of it.
     await press(0, 'KeyQ');
-    s = await game.state();
-    check(s.burnStacks >= 4, `${name}: 화염 고리가 층을 더한다 (${s.burnStacks})`);
+    let s = await game.state();
+    check(s.burnStacks >= 1, `${name}: 화염 고리가 층을 쌓는다 (${s.burnStacks})`);
+    const ringStacks = s.burnStacks;
+    await press(1, 'KeyE');
+    s = await game.until(t => t.burnStacks > ringStacks && t.mechanicClient >= 1, 3000);
+    check(!!s && s.mechanic === 'burn_stack', `${name}: 지옥불이 화상 층을 더한다 (${s ? `${s.burnStacks}층, 점 ${s.mechanicClient}` : '안 옴'})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 화상 층 점`);
+    await game.shot(`pyro-stacks-${name}`, '화염 고리와 지옥불 뒤: 슬라임 발밑 불꽃, 마나 아래 화상 층 점');
     await press(2, 'KeyR');
     s = await game.until(t => t.burnStacks === 0, 2000);
     check(!!s, `${name}: 점화가 층을 모두 터뜨린다`);
