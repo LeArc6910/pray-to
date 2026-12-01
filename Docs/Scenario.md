@@ -266,9 +266,9 @@
 | 55~58 | 엔딩 A·B·C·D | 55 queen, 56 lu, 57 lu, 58 captain | 말 + 마무리 글 | `next` 59. 틀은 4.12절 |
 | **59** | 붉은 별 | temple_keeper | boss:(EB8 id) | 진행: 58 끝, `?54=` 줄 넷 |
 | 60 | 별이 돌아간 밤 | harbor_master | 말 | |
-| **61** | 호수의 머리들 | harbor_master | boss:(히드라 id) | |
+| **61** | 호수의 머리들 | harbor_master | boss:black_hydra | |
 | 62 | 끊긴 물줄기 | harbor_master | 말 | |
-| **63** | 검은 날개 | temple_keeper | boss:(타천사 id) | |
+| **63** | 검은 날개 | temple_keeper | boss:fallen_apostle | |
 | 64 | 지워진 이름 | temple_keeper | 말 | `next` end |
 
 - 번호는 **정해졌다**(2026-12-01, 보스 조우 세션에 알림). 데이터는 엔드게임 구현 세션이 EB 묶음 때 넣는다. 번호를 바꿔야 하면 이 표와 `Docs/BossEncounters.md`의 단서 번호를 함께 고친다
