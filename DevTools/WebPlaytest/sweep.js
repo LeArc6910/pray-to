@@ -6514,9 +6514,10 @@ async function gimmick(browser) {
     check(!/crystal_queen:\d+\/\d+:p1:Dormant/.test(s.bosses || ''), `${name}: 마지막 걸음으로 여왕이 깬다 (${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
     // BE7: a fight under way in the open world stands in its fog wall (a lair's door is shut instead).
     if (!s.lair) {
-      check((s.fogWallShown || 0) >= 8, `${name}: 싸움이 시작되면 아레나 둘레에 안개벽이 선다 (${s.fogWallShown})`);
-      await game.send('goto arena crystal_queen edge');
-      await game.wait(500);
+      // Rock round an arena needs none, so only its ways in stand in fog (at least one).
+      check((s.fogWallShown || 0) >= 1, `${name}: 싸움이 시작되면 아레나로 드는 길에 안개벽이 선다 (${s.fogWallShown})`);
+      if (s.fogWallDx !== undefined) await game.send(`heal; goto ${s.fogWallDx} ${s.fogWallDy}`);
+      await game.wait(700);
       await game.shot(`gimmick-${name}-fog`, '깨어난 여왕의 아레나 둘레에 선 안개벽');
     }
     await game.context.close();

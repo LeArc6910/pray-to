@@ -3282,6 +3282,9 @@ namespace Game.Client
                 json.Field("floor", fighting == null ? 0 : World.FloorRadius(fighting));
                 json.Field("edgeShown", root.EdgeShown);
                 json.Field("fogWallShown", root.FogWallShown);
+                // Where its first wisp stands from the player, for "goto <dx> <dy>".
+                if (root.FogWallAt is Vec2 fogAt && root.LocalClient != null)
+                    json.Field("fogWallDx", (int)MathF.Round(fogAt.X - root.LocalClient.Position.X)).Field("fogWallDy", (int)MathF.Round(fogAt.Y - root.LocalClient.Position.Y));
                 json.Field("gimmickLooksShown", root.GimmickLooksShown);
                 json.Field("vents", world.Props.Count(p => p.Kind == PropKind.Vent));
                 json.Field("propsShown", root.PropsShown);

@@ -17,6 +17,8 @@ namespace Game.Client
             public Color Tint;
             public float Shown;
             public bool Seen;
+            public ArenaShape Shape;
+            public float Looked;
         }
 
         readonly Dictionary<int, FogRing> _fogRings = new Dictionary<int, FogRing>();
@@ -26,6 +28,10 @@ namespace Game.Client
 
         const float FogFadeSeconds = 0.6f;
         const float FogAlpha = 0.5f;
+        const float FogLookSeconds = 2;
+
+        // For the playtests: where the first wisp stands.
+        public Vec2? FogWallAt => _fogRings.Values.Where(r => r.Wisps.Count > 0).Select(r => (Vec2?)new Vec2(r.Wisps[0].transform.localPosition.x, r.Wisps[0].transform.localPosition.y)).FirstOrDefault();
 
         static Color FogTint(string boss) => boss switch
         {
@@ -54,6 +60,8 @@ namespace Game.Client
                     ring = _fogRings[boss.Id] = RaiseFog(boss, shape);
                 }
                 ring.Seen = true;
+                // A wall dug through opens a new way in: the ring is looked over again now and then.
+                if (Time.time - ring.Looked > FogLookSeconds) PlaceFog(ring);
             }
             float step = Time.deltaTime / FogFadeSeconds;
             foreach (int id in _fogRings.Keys.ToList())
@@ -91,25 +99,39 @@ namespace Game.Client
             return best;
         }
 
-        // A wisp on each open tile just outside the arena (every other one, the wisps are wider than a tile).
+        // A wisp on each open tile just outside the arena (every other one, the wisps are wider than a tile). Rock
+        // round an arena needs none: only the ways in stand in fog.
         FogRing RaiseFog(EntityView boss, ArenaShape shape)
         {
-            var ring = new FogRing { Root = new GameObject("FogWall"), Tint = FogTint(boss.Boss.Id) };
+            var ring = new FogRing { Root = new GameObject("FogWall"), Tint = FogTint(boss.Boss.Id), Shape = shape };
             ring.Root.transform.SetParent(_root.transform, false);
+            PlaceFog(ring);
+            return ring;
+        }
+
+        void PlaceFog(FogRing ring)
+        {
+            ring.Looked = Time.time;
+            var shape = ring.Shape;
             var map = _client.Map;
             var (x0, y0, x1, y1) = shape.Box;
+            int used = 0;
             for (int y = y0 - 1; y <= y1 + 1; y++)
                 for (int x = x0 - 1; x <= x1 + 1; x++)
                 {
                     if (!map.InBounds(x, y) || map.IsSolid(x, y) || Inside(shape, x, y)) continue;
                     if (!Inside(shape, x - 1, y) && !Inside(shape, x + 1, y) && !Inside(shape, x, y - 1) && !Inside(shape, x, y + 1)) continue;
-                    if (((x + y) & 1) != 0 && ring.Wisps.Count > 0 && !Lone(shape, map, x, y)) continue;
-                    var wisp = Renderer(ring.Root.transform, "Wisp", null, Color.clear);
+                    if (((x + y) & 1) != 0 && !Lone(shape, map, x, y)) continue;
+                    if (used == ring.Wisps.Count) ring.Wisps.Add(Renderer(ring.Root.transform, "Wisp", null, Color.clear));
+                    var wisp = ring.Wisps[used++];
                     wisp.transform.localPosition = new Vector3(x + 0.5f, y + 0.5f, 0);
                     wisp.sortingOrder = FootOrder(y + 0.2f);
-                    ring.Wisps.Add(wisp);
                 }
-            return ring;
+            for (int k = ring.Wisps.Count - 1; k >= used; k--)
+            {
+                Object.Destroy(ring.Wisps[k].gameObject);
+                ring.Wisps.RemoveAt(k);
+            }
         }
 
         static bool Inside(ArenaShape shape, int x, int y) => shape.Holds(new Vec2(x + 0.5f, y + 0.5f), 0);
