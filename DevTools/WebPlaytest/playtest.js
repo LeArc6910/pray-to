@@ -295,6 +295,17 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'rift', '균열 방어 첫 물결');
   await game.context.close();
 
+  // D2: stone and a turret in the bag, on the run's open floor before the challenge (the whole check is sweep.js
+  // riftbuild).
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'equip void_sword void_helmet void_armor void_boots; heal; scene riftbuild');
+  await game.page.waitForTimeout(1500);
+  const build = await state(game);
+  check(build.riftInside && /Prep/.test(build.rift || '') && build.riftPlaced === 0, `균열 설치: 준비 중 안에 섰다 (${build.rift})`);
+  await shot(game, profile, 'riftbuild', '균열 안 [놓기] 줄');
+  await game.context.close();
+
   // Where the stars fell (LC2, Docs/LevelCap60.md): the stars fall and the first site has its veins and star monsters.
   // The whole check is sweep.js starfall.
   game = await open(browser, profile);

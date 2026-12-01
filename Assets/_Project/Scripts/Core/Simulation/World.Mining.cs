@@ -77,7 +77,8 @@ namespace Game.Core
             if (Tiles == null) return null;
             var (x, y) = DigAhead(player.Position, player.Facing);
             // In the pocket nothing is dug but a dungeon's hidden room's cracked wall (World.Dungeon.cs).
-            if (Map.IsEdge(x, y) && !IsDungeonCrack(x, y) || Map[x, y] == TileType.Lava) return null;
+            // And a rift's placed things before its challenge (World.RiftBuild.cs).
+            if (Map.IsEdge(x, y) && !IsDungeonCrack(x, y) && !RiftTakesBack(x, y) || Map[x, y] == TileType.Lava) return null;
             // A laid floor or a door only comes up to a pickaxe, so swinging at monsters in a base never takes it up.
             if ((TileMap.IsPaving(Map[x, y]) || TileMap.IsDoor(Map[x, y])) && !HoldsPickaxe(player)) return null;
             // A locked door comes up only to whoever locked it (World.LockDoor).
@@ -133,9 +134,12 @@ namespace Game.Core
             if (StrikeDungeonCrack(x, y, broken)) return;
             var machine = MachineAt(x, y);
             if (machine != null) Empty(machine, player);
+            var placedIn = RiftPlacedRun(x, y);
+            int placedSize = SizeOf(Map[x, y]);
             // A harvest prop leaves its spent form, to grow back at dawn (World.Harvest.cs).
             if (HarvestProps.IsGrown(tile.Tile)) Spend(x, y, tile.Tile);
             else ClearTile(x, y);
+            if (placedIn != null) RiftForget(placedIn, x, y, placedSize);
             // A wide prop goes with both its tiles; a spore sac bursts into the cloud a spore monster leaves (it fills
             // the monsters in it and does nothing to players: World.MonsterAttacks' Deathcloud).
             if (BiomeProps.Wide(tile.Tile) && Map[x + 1, y] == TileType.StructurePart) ClearTile(x + 1, y);
@@ -171,7 +175,7 @@ namespace Game.Core
             var (x, y) = paving ? TileAhead(player.Position, player.Facing) : PlaceAhead(player.Position, player.Facing);
             if (SizeOf(material.Places.Value) > 1) return PlaceBig(player, material, x, y);
             var under = Map[x, y];
-            if (Map.IsEdge(x, y) || !TileMap.IsGround(under) || under == material.Places || CropAt(x, y) != null) return false;
+            if (!CanBuildAt(x, y, material.Places.Value) || !TileMap.IsGround(under) || under == material.Places || CropAt(x, y) != null) return false;
             if ((!paving && _players.Any(p => !p.IsDead && Touches(p.Position, PlayerRadius, x, y)))
                 || _enemies.Any(e => !e.IsDead && Touches(e.Position, e.Definition.Radius, x, y))
                 || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, x, y) || b.Arena.Holds(TileMap.Center(x, y), 1)))
@@ -183,6 +187,7 @@ namespace Game.Core
             if (TileMap.IsPaving(under) && Tiles?.Find(under) is TileDefinition laid) player.Inventory.AddMaterial(laid.Material, laid.Count);
             player.InventoryVersion++;
             SetTile(x, y, material.Places.Value);
+            RiftPlacedTiles(new[] { (x, y) });
             var machine = MachineAt(x, y);
             if (machine != null) machine.Direction = Machine.DirectionOf(player.Facing);
             if (material.Places == TileType.Bed) ClaimBed(player, x, y);
@@ -208,7 +213,7 @@ namespace Game.Core
             var tiles = Footprint(ox, oy, size).ToList();
             foreach (var (tx, ty) in tiles)
             {
-                if (!Map.InBounds(tx, ty) || Map.IsEdge(tx, ty) || !TileMap.IsGround(Map[tx, ty]) || CropAt(tx, ty) != null) return false;
+                if (!Map.InBounds(tx, ty) || !CanBuildAt(tx, ty, kind) || !TileMap.IsGround(Map[tx, ty]) || CropAt(tx, ty) != null) return false;
                 if (_players.Any(p => !p.IsDead && Touches(p.Position, PlayerRadius, tx, ty))
                     || _enemies.Any(e => !e.IsDead && Touches(e.Position, e.Definition.Radius, tx, ty))
                     || _bosses.Any(b => Touches(b.Position, b.Definition.Radius, tx, ty) || b.Arena.Holds(TileMap.Center(tx, ty), 1)))
@@ -220,6 +225,7 @@ namespace Game.Core
                 if (TileMap.IsPaving(Map[tx, ty]) && Tiles?.Find(Map[tx, ty]) is TileDefinition laid) player.Inventory.AddMaterial(laid.Material, laid.Count);
                 SetTile(tx, ty, tx == ox && ty == oy ? kind : TileType.MachinePart);
             }
+            RiftPlacedTiles(tiles);
             player.InventoryVersion++;
             var machine = MachineAt(ox, oy);
             if (machine != null) machine.Direction = direction;

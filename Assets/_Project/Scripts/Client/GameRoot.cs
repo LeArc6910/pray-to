@@ -422,7 +422,7 @@ namespace Game.Client
                 _map.ResetSlots(slots);
             }
             bool bag = _screens.Current == GameScreen.Bag;
-            _view.ShowTarget = bag || (_hotbar != null && _hotbar.PointsAtGround);
+            _view.ShowTarget = bag || (_hotbar != null && _hotbar.PointsAtGround) || RiftBuilding;
             _view.TargetSoil = bag && _inventory.PointsAtSoil || _hotbar != null && _hotbar.PointsAtSoil;
             // A hammer's tap now and then while something is being made by hand (2026-11-09).
             if (_client.Crafting != null && Time.time >= _hammerAt)
@@ -2185,6 +2185,7 @@ namespace Game.Client
                 _storyScreen?.DrawWorldButtons(_camera);
                 DrawDefenseButton();
                 DrawRiftPrepButtons();
+                DrawRiftBuildButtons();
                 DrawRiftWindow();
                 if (!(_storyScreen?.TalkOpen ?? false))
                 {

@@ -485,6 +485,7 @@ namespace Game.Core
             bool Inside(Vec2 at) => DungeonPocket.SlotAt(Map, at) == dungeon.Slot;
             foreach (int id in dungeon.PackIds) _packs.Remove(id);
             _bossAway.Remove(dungeon.Slot);
+            foreach (var run in _riftRuns.Where(r => r.Dungeon == dungeon)) ClearRiftPlacements(run);
             _riftRuns.RemoveAll(r => r.Dungeon == dungeon);
             _enemies.RemoveAll(e => Inside(e.Position));
             _groundLoot.RemoveAll(l => Inside(l.Position));

@@ -26,7 +26,7 @@ namespace Game.Client
     //   touch on|off              report (JSON: the player, the time, the monsters, the machines, the screen)
     //   test ...                  the test ground's panel (Playtest.TestGround.cs, Docs/TestGround.md), only there
     // In a solo game:
-    //   scene combo|machines|defense|rift|skylight|set|roll   (roll: a lane of floor east of the player, a wall 8 tiles on)
+    //   scene combo|machines|defense|rift|riftdef|riftbuild|riftwave|skylight|set|roll   (roll: a lane of floor east of the player, a wall 8 tiles on)
     //   scene ice|quicksand       a lane of that floor east of the player, a wall 12 tiles on (PlayerMotor)
     //   scene pack                five slimes east of the player as one pack (World.Gather), most of them out of its sight
     //   fork <skill> <1|2>        picks the skill's rank-5 fork (ㄱ or ㄴ) on the host, as 갈림 ㄱ/ㄴ in the skill screen
@@ -2544,6 +2544,28 @@ namespace Game.Client
                     if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
                     for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
                     break;
+                case "riftbuild":
+                    // The same with stone and a turret in the bag, stood on the run's open floor facing a free tile
+                    // (Docs/RiftDefense.md D2: [놓기] in the rift's column).
+                    var buildGate = Near(0, 1);
+                    Lay((buildGate.X, buildGate.Y, TileType.RiftAltar));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
+                    if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
+                    for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
+                    var buildRun = world.RiftRuns.Single();
+                    var buildLayout = buildRun.Dungeon.Layout;
+                    var buildSpot = buildLayout.Rooms
+                        .SelectMany(r => Enumerable.Range(r.Left, r.W).SelectMany(x => Enumerable.Range(r.Bottom, r.H).Select(y => (X: x, Y: y))))
+                        .Where(t => world.Map[t.X, t.Y] == TileType.Floor && world.Map[t.X, t.Y - 1] == TileType.Floor && world.Map[t.X, t.Y + 1] == TileType.Floor
+                            && World.RiftPlaceable(buildLayout, t.X, t.Y) && World.RiftPlaceable(buildLayout, t.X, t.Y + 1))
+                        .OrderBy(t => Vec2.Distance(TileMap.Center(t.X, t.Y), buildRun.Tower))
+                        .First();
+                    player.Position = TileMap.Center(buildSpot.X, buildSpot.Y - 1);
+                    player.Facing = new Vec2(0, 1);
+                    player.Inventory.AddMaterial(loot.FindMaterial("stone"), 10);
+                    player.Inventory.AddMaterial(loot.FindMaterial("turret"), 2);
+                    player.InventoryVersion++;
+                    break;
                 case "riftwave":
                     // The same, challenged and at its first wave.
                     var waveGate = Near(0, 1);
@@ -3569,6 +3591,7 @@ namespace Game.Client
                 var riftRun = world.RiftRuns.FirstOrDefault();
                 json.Field("rift", riftRun == null ? null : $"level {riftRun.Level} stage {riftRun.Stage} {riftRun.Phase} wave {riftRun.Wave} tower {riftRun.TowerHealth:0}/{riftRun.TowerMax:0} left {riftRun.MonstersLeft}");
                 json.Field("riftInside", riftRun != null && world.RiftAt(player.Position) == riftRun);
+                json.Field("riftPlaced", riftRun?.PlacedCount ?? 0);
             }
             return json.Close('}');
         }

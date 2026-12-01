@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -215,6 +216,192 @@ namespace Game.Core.Tests
             Run(world, World.EnterSeconds + 0.2f);
             Assert.AreEqual(3, run.Joined[late.Id]);
             Assert.AreEqual(1, run.Party, "the tower stays as it was challenged");
+        }
+    
+        // D2 (Docs/RiftDefense.md 6절): what is put down in a run.
+        static readonly MaterialDefinition Stone = Gear.Data.FindMaterial("stone");
+        static readonly MaterialDefinition TurretItem = Gear.Data.FindMaterial("turret");
+
+        // The run's open floor tiles that may take something, with a floor below to stand on, nearest the tower first.
+        static List<(int X, int Y)> Spots(World world, RiftRun run) =>
+            run.Dungeon.Layout.Rooms
+                .SelectMany(r => Enumerable.Range(r.Left, r.W).SelectMany(x => Enumerable.Range(r.Bottom, r.H).Select(y => (X: x, Y: y))))
+                .Distinct()
+                .Where(t => world.Map[t.X, t.Y] == TileType.Floor && world.Map[t.X, t.Y - 1] == TileType.Floor
+                    && World.RiftPlaceable(run.Dungeon.Layout, t.X, t.Y))
+                .OrderBy(t => Vec2.Distance(TileMap.Center(t.X, t.Y), run.Tower))
+                .ToList();
+
+        // Stands the player below (x, y), facing it, and puts the material there.
+        static bool PutAt(World world, Player player, MaterialDefinition material, int x, int y)
+        {
+            player.Position = TileMap.Center(x, y - 1);
+            player.Facing = new Vec2(0, 1);
+            player.Inventory.AddMaterial(material);
+            return world.PlaceTile(player.Id, material) && world.Map[x, y] == material.Places;
+        }
+
+        static void Swing(World world, Player player, int x, int y, float seconds)
+        {
+            player.Position = TileMap.Center(x, y - 1);
+            player.Facing = new Vec2(0, 1);
+            for (int i = World.Ticks(seconds); i > 0; i--)
+            {
+                player.Attacking = true;
+                world.Step();
+            }
+            player.Attacking = false;
+        }
+
+        static RiftRun Opened(World world, Player player, int level = 50)
+        {
+            Assert.IsTrue(world.OpenRiftDefense(player.Id, level, 1));
+            Run(world, World.EnterSeconds + 0.2f);
+            return world.RiftRuns.Single();
+        }
+
+        [Test]
+        public void ThingsGoOnARunsFloorButNotByTheTowerOrTheMouths()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var layout = run.Dungeon.Layout;
+            var (tx, ty) = layout.RiftTower.Value;
+            Assert.IsFalse(World.RiftPlaceable(layout, tx - 1, ty), "beside the tower");
+            Assert.IsFalse(World.RiftPlaceable(layout, tx + 3, ty), "two from the tower's square");
+            foreach (var (mx, my) in layout.RiftMouths) Assert.IsFalse(World.RiftPlaceable(layout, mx + 3, my), "by a mouth");
+
+            var spot = Spots(world, run).First();
+            Assert.IsTrue(PutAt(world, player, Stone, spot.X, spot.Y));
+            Assert.IsTrue(world.RiftPlaced(spot.X, spot.Y));
+            Assert.AreEqual(1, run.PlacedCount);
+            // A bed is not put down in a rift.
+            var bed = Gear.Data.Materials.First(m => m.Places == TileType.Bed);
+            var other = Spots(world, run).First(t => Vec2.Distance(TileMap.Center(t.X, t.Y), TileMap.Center(spot.X, spot.Y)) > 3);
+            Assert.IsFalse(PutAt(world, player, bed, other.X, other.Y));
+            // A turret is a machine there like anywhere, and lasts the level's blows.
+            var turretSpot = Spots(world, run).First(t => Vec2.Distance(TileMap.Center(t.X, t.Y), TileMap.Center(spot.X, spot.Y)) > 3);
+            Assert.IsTrue(PutAt(world, player, TurretItem, turretSpot.X, turretSpot.Y));
+            Assert.IsNotNull(world.MachineAt(turretSpot.X, turretSpot.Y));
+            Assert.Greater(run.Blow, 1);
+            Assert.AreEqual(World.RiftHits(TileType.Turret) * run.Blow, world.RiftHealthOf(run, TileType.Turret), 1e-3f);
+            Assert.Greater(world.RiftHealthOf(run, TileType.IronWall), world.RiftHealthOf(run, TileType.Wall));
+        }
+
+        [Test]
+        public void ThePocketOutsideARunTakesNothing()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var spot = Spots(world, run).First();
+            run.Phase = RiftPhase.Won;
+            Assert.IsFalse(PutAt(world, player, Stone, spot.X, spot.Y), "not once the run is over");
+        }
+
+        [Test]
+        public void APickaxeTakesThingsBackOnlyBeforeTheChallenge()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var digger = world.AddPlayer("digger", Gear.Wearing("iron_pickaxe"));
+            digger.Position = player.Position;
+            var spots = Spots(world, run);
+            var first = spots[0];
+            var second = spots.First(t => System.Math.Abs(t.X - first.X) > 2);
+            Assert.IsTrue(PutAt(world, player, Stone, first.X, first.Y));
+            Assert.IsTrue(PutAt(world, player, Stone, second.X, second.Y));
+            player.Position = TileMap.Center(spots.Last().X, spots.Last().Y);
+            Swing(world, digger, first.X, first.Y, 6);
+            Assert.AreEqual(TileType.Floor, world.Map[first.X, first.Y]);
+            Assert.AreEqual(1, digger.Inventory.CountOf(Stone), "taken back as it was");
+            Assert.AreEqual(1, run.PlacedCount);
+            Assert.IsFalse(world.ChangedTiles().Any(c => c.X == first.X && c.Y == first.Y), "nothing left of it for a new map");
+
+            Assert.IsTrue(world.RiftReady(digger.Id, true));
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            Assert.IsTrue(world.RiftLocked(second.X, second.Y));
+            Swing(world, digger, second.X, second.Y, 6);
+            Assert.AreEqual(TileType.Wall, world.Map[second.X, second.Y], "not after the challenge");
+        }
+
+        [Test]
+        public void WhatWasPutDownGoesWithTheRun()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var spots = Spots(world, run);
+            var wall = spots[0];
+            var turret = spots.First(t => System.Math.Abs(t.X - wall.X) > 2 || System.Math.Abs(t.Y - wall.Y) > 2);
+            Assert.IsTrue(PutAt(world, player, Stone, wall.X, wall.Y));
+            Assert.IsTrue(PutAt(world, player, TurretItem, turret.X, turret.Y));
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            run.TowerHealth = 0;
+            Run(world, 1);
+            Assert.AreEqual(RiftPhase.Lost, run.Phase);
+            Assert.AreEqual(TileType.Floor, world.Map[wall.X, wall.Y]);
+            Assert.AreEqual(TileType.Floor, world.Map[turret.X, turret.Y]);
+            Assert.IsNull(world.MachineAt(turret.X, turret.Y));
+            Assert.AreEqual(0, run.PlacedCount);
+            Assert.IsFalse(world.ChangedTiles().Any(c => world.Map.InPocket(c.Y)), "nothing of the run kept for a save or a join");
+        }
+
+        [Test]
+        public void ShutInTheWavesBreakTheCheapestWall()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var (tx, ty) = run.Dungeon.Layout.RiftTower.Value;
+            // A ring of stone three out from the tower's square, iron on its left half: no way in but through it.
+            int keep = World.RiftTowerKeep + 1;
+            var ring = new List<(int X, int Y)>();
+            for (int x = tx - keep; x <= tx + 1 + keep; x++)
+                for (int y = ty - keep; y <= ty + 1 + keep; y++)
+                    if ((x == tx - keep || x == tx + 1 + keep || y == ty - keep || y == ty + 1 + keep) && world.Map[x, y] == TileType.Floor)
+                        ring.Add((x, y));
+            var iron = Gear.Data.FindMaterial("iron_wall");
+            foreach (var (x, y) in ring)
+            {
+                var material = x < tx ? iron : Stone;
+                player.Inventory.AddMaterial(material);
+                // Stood inside the ring, facing out, so the tile ahead is the ring's.
+                // A corner from outside, straight on.
+                bool corner = (x == tx - keep || x == tx + 1 + keep) && (y == ty - keep || y == ty + 1 + keep);
+                var inside = new Vec2(System.Math.Clamp(x, tx - keep + 1, tx + keep) + 0.5f, System.Math.Clamp(y, ty - keep + 1, ty + keep) + 0.5f);
+                var facing = corner ? new Vec2(0, y < ty ? 1 : -1) : (TileMap.Center(x, y) - inside).Normalized;
+                player.Position = TileMap.Center(x, y) - facing;
+                player.Facing = facing;
+                world.PlaceTile(player.Id, material);
+            }
+            Assume.That(ring.All(t => world.Map[t.X, t.Y] != TileType.Floor), "the ring closed: " + string.Join(" ", ring.Where(t => world.Map[t.X, t.Y] == TileType.Floor).Select(t => $"{t.X - tx},{t.Y - ty}:{World.RiftPlaceable(run.Dungeon.Layout, t.X, t.Y)}")));
+            int placed = run.PlacedCount;
+            player.Position = TileMap.Center(tx - 1, ty);
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            Run(world, World.RiftStartSeconds + 40);
+            var broken = ring.Where(t => world.Map[t.X, t.Y] == TileType.Floor).ToList();
+            Assert.IsNotEmpty(broken, "a way broken through");
+            Assert.Less(run.PlacedCount, placed);
+            Assert.IsTrue(broken.All(t => t.X >= tx), "through stone, not iron");
+        }
+
+        [Test]
+        public void TheWavesStrikeATurretBesideTheirWay()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var mouth = run.Dungeon.Layout.RiftMouths[0];
+            // On the straight way from a mouth to the tower, out of the mouth's keep.
+            var spot = Spots(world, run)
+                .OrderBy(t => Vec2.Distance(TileMap.Center(t.X, t.Y), TileMap.Center(mouth.X, mouth.Y)))
+                .First();
+            Assert.IsTrue(PutAt(world, player, TurretItem, spot.X, spot.Y));
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            var events = new List<SimEvent>();
+            for (int i = World.Ticks(World.RiftStartSeconds + 30); i > 0 && world.Map[spot.X, spot.Y] == TileType.Turret; i--)
+            {
+                world.Step();
+                events.AddRange(world.TakeEvents());
+            }
+            Assert.IsTrue(world.Map[spot.X, spot.Y] != TileType.Turret || world.DamageOn(spot.X, spot.Y) > 0, "struck");
         }
     }
 }

@@ -2080,6 +2080,15 @@ namespace Game.Core
         public byte[] CraftCommand(Recipe recipe, int times = 1) =>
             new InventoryCommandMessage(InventoryCommand.Craft, times, index: ItemCodec.Index(_loot.Recipes, recipe)).Encode();
 
+        // Whether a thing may go on the tile as the screen knows it: anywhere off the world's edge, and in the pocket the
+        // open floor of the rift run the player is in while it is on (World.RiftPlaceable, Docs/RiftDefense.md 6절).
+        public bool CanBuildAt(int x, int y) => Map != null && Map.InBounds(x, y) && (!Map.IsEdge(x, y) || RiftBuildable(x, y));
+
+        public bool RiftBuildable(int x, int y) =>
+            Rift.IsInside && Rift.Phase != RiftPhase.Won && Rift.Phase != RiftPhase.Lost && Map.InPocket(y)
+            && DungeonAt(TileMap.Center(x, y)) is DungeonInstance dungeon && dungeon == DungeonHere
+            && World.RiftPlaceable(dungeon.Layout, x, y);
+
         // With a notice when the tile it would go on is not open floor, so a refused [놓기] is not silent (the host
         // decides, World.PlaceTile).
         public byte[] PlaceCommand(MaterialDefinition material)
@@ -2088,7 +2097,9 @@ namespace Game.Core
             {
                 var (fx, fy) = World.TileAhead(Position, Facing);
                 var (x, y) = TileMap.IsPaving(material.Places.Value) ? (fx, fy) : World.PlaceAhead(Position, Facing);
-                if (!Map.InBounds(x, y) || Map.IsEdge(x, y) || !TileMap.IsGround(Map[x, y]) || Map[x, y] == material.Places)
+                if (Map.InBounds(x, y) && Map.IsEdge(x, y) && RiftBuildable(x, y) && !World.RiftPlaceableKind(material.Places.Value))
+                    _notices.Add($"{material.Name}: 균열에는 놓지 못한다");
+                else if (!CanBuildAt(x, y) || !TileMap.IsGround(Map[x, y]) || Map[x, y] == material.Places)
                 {
                     // The tile right ahead is open but the body is in it, and the one after is not: step back.
                     bool tooClose = (x, y) != (fx, fy) && Map.InBounds(fx, fy) && TileMap.IsGround(Map[fx, fy]);

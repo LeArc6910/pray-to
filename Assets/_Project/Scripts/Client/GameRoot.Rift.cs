@@ -133,6 +133,50 @@ namespace Game.Client
             }
         }
 
+        // What the bag holds that can go down in a run (World.RiftPlaceableKind): walls, doors, machines.
+        System.Collections.Generic.List<MaterialDefinition> RiftPlaceables() =>
+            _client.Bag.Materials
+                .Where(pair => pair.Value > 0 && pair.Key.Places is TileType kind && World.RiftPlaceableKind(kind))
+                .Select(pair => pair.Key)
+                .OrderBy(material => material.Name)
+                .Take(Ui.Short ? 3 : 5)
+                .ToList();
+
+        // Inside a run that is on, with something to put down: the [놓기] column (6절, D2). A finger taps it, the mouse
+        // clicks it; the frame on the ground shows where it goes.
+        internal bool RiftBuilding => _client.Rift.IsInside && _client.Rift.Open && _client.Rift.Phase != RiftPhase.Won
+            && _client.Rift.Phase != RiftPhase.Lost && !_client.IsDead && _riftPlaceables > 0;
+        int _riftPlaceables;
+
+        void DrawRiftBuildButtons()
+        {
+            var rift = _client.Rift;
+            if (!rift.IsInside || !rift.Open || rift.Phase == RiftPhase.Won || rift.Phase == RiftPhase.Lost || _client.IsDead)
+            {
+                _riftPlaceables = 0;
+                return;
+            }
+            var things = RiftPlaceables();
+            _riftPlaceables = things.Count;
+            if (things.Count == 0) return;
+            var info = Ui.InfoArea(0);
+            float top = Mathf.Max(info.y, Ui.InfoBottom) + 38 + (rift.Phase == RiftPhase.Prep ? 76 : 0);
+            var note = new Rect(Ui.MinimapArea.xMax - 160, top, 160, 20);
+            string said = rift.Phase == RiftPhase.Prep ? "도전 뒤에는 거둘 수 없다" : "놓은 것은 끝나면 사라진다";
+            GUI.Label(note, Ui.Wrap(said, GUI.skin.label, note.width));
+            for (int i = 0; i < things.Count; i++)
+            {
+                var material = things[i];
+                var cell = new Rect(note.x, note.yMax + 2 + i * 34, 160, 30);
+                Controls.Block(cell);
+                if (Ui.Button(cell, $"놓기: {material.Name} {_client.Bag.CountOf(material)}", $"riftPlace{material.Id}"))
+                {
+                    Sounds.Play(Sound.Place);
+                    SendToHost(_client.PlaceCommand(material));
+                }
+            }
+        }
+
         // The tracker's line for a run the player is in.
         (string Title, string Text)? RiftTrackerEntry()
         {
@@ -141,7 +185,7 @@ namespace Game.Client
             string title = $"균열 방어 Lv {rift.Level} · {rift.Stage}단계";
             string text = rift.Phase switch
             {
-                RiftPhase.Prep => $"준비 {rift.Ready}/{rift.Inside} · [도전]으로 시작",
+                RiftPhase.Prep => $"준비 {rift.Ready}/{rift.Inside} · 벽과 포탑을 놓고 [도전]",
                 RiftPhase.Between => $"다음 {rift.Wave + 1}/{World.RiftWaves} 물결까지 {rift.SecondsLeft}초 · 탑 {rift.TowerPercent}%",
                 RiftPhase.Wave => $"{rift.Wave}/{World.RiftWaves} 물결 · 남은 적 {rift.MonstersLeft} · {rift.SecondsLeft}초 · 탑 {rift.TowerPercent}%",
                 RiftPhase.Won => $"막아냈다! 보상은 가방에 · {rift.SecondsLeft}초 뒤 돌아감",

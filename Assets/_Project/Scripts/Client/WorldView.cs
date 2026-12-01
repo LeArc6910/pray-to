@@ -463,7 +463,7 @@ namespace Game.Client
             var map = _client.Map;
             int size = TargetSoil ? 1 : Mathf.Max(1, TargetSize);
             if (size > 1) (x, y) = World.BigOrigin(x, y, _client.Facing, size);
-            bool open = World.Footprint(x, y, size).All(t => map.InBounds(t.X, t.Y) && !map.IsEdge(t.X, t.Y) && TileMap.IsGround(map[t.X, t.Y]));
+            bool open = World.Footprint(x, y, size).All(t => _client.CanBuildAt(t.X, t.Y) && TileMap.IsGround(map[t.X, t.Y]));
             _target.transform.localPosition = new Vector3(x + size / 2f, y + size / 2f, 0);
             _target.transform.localScale = new Vector3(size, size, 1);
             _target.color = open ? new Color(1, 1, 1, 0.6f + 0.25f * Mathf.Sin(Time.time * 4)) : new Color(1, 0.35f, 0.3f, 0.8f);

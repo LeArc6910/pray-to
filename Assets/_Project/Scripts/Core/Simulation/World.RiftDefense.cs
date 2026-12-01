@@ -73,6 +73,12 @@ namespace Game.Core
         internal List<Enemy> Monsters { get; } = new List<Enemy>();
         internal long DownTicks { get; set; }
         internal FlowField Flow { get; set; }
+        internal bool FlowDirty { get; set; }
+        // The tiles players put down in it (World.RiftBuild.cs), each tile of a big machine.
+        internal HashSet<int> Placed { get; } = new HashSet<int>();
+        public int PlacedCount => Placed.Count;
+        // One of the level's monsters' blows on a placed thing (World.RiftBlowFor).
+        public float Blow { get; internal set; } = 1;
         public int MonstersLeft => Monsters.Count(m => !m.IsDead);
         public bool Over => Phase == RiftPhase.Won || Phase == RiftPhase.Lost;
         public bool IsReady(int playerId) => Ready.Contains(playerId);
@@ -242,13 +248,8 @@ namespace Game.Core
             var row = RiftStageSheet.Current.Of(stage);
             var affix = row.OldAffix ? OldAffixes[_random.Next(OldAffixes.Length)] : RiftAffix.None;
             var run = new RiftRun(dungeon, level, stage, player.Id, affix);
-            var tower = layout.RiftTower.Value;
-            var beside = new List<Vec2>();
-            for (int y = tower.Y - 1; y <= tower.Y + 2; y++)
-                for (int x = tower.X - 1; x <= tower.X + 2; x++)
-                    if (Map.InBounds(x, y) && !Map.IsSolid(x, y)) beside.Add(TileMap.Center(x, y));
-            run.Flow = new FlowField(Map);
-            run.Flow.Build(beside, DungeonPocket.Inner * 2);
+            run.Blow = RiftBlowFor(level);
+            BuildRiftFlow(run);
             run.TowerMax = run.TowerHealth = TowerHealthFor(level, 1);
             _riftRuns.Add(run);
             _events.Add(new SimEvent(SimEventType.Rift, player.Id, amount: RiftOpened, position: gate.Center));
@@ -340,6 +341,7 @@ namespace Game.Core
         void UpdateRiftRun(RiftRun run)
         {
             run.Monsters.RemoveAll(m => m.IsDead || !_enemies.Contains(m));
+            if (!run.Over) UpdateRiftFlow(run);
             switch (run.Phase)
             {
                 case RiftPhase.Prep:
@@ -486,9 +488,15 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Attack, enemy.Id, direction: enemy.Facing));
                 return true;
             }
+            // A machine beside the way is struck on the way past (6절 길 곁 설치물).
+            if (RiftMachineInReach(run, enemy) is (int mx, int my)) return StrikePlaced(enemy, mx, my);
             var direction = gap < 1.5f ? toTower.Normalized : run.Flow.DirectionFrom(enemy.Position);
             if (direction.LengthSquared < 1e-6f) direction = toTower.Normalized;
             enemy.Facing = direction;
+            // The way leads through a placed wall: it is broken (the field chose it as the cheapest).
+            var probe = enemy.Position + direction * (enemy.Definition.Radius + 0.45f);
+            int bx = TileMap.Cell(probe.X), by = TileMap.Cell(probe.Y);
+            if (RiftBarrier(run, bx, by)) return StrikePlaced(enemy, bx, by);
             enemy.Position = Collision.Move(Map, enemy.Position, enemy.Definition.Radius, direction * (enemy.Speed * TickSeconds), monster: true);
             return true;
         }
@@ -506,6 +514,8 @@ namespace Game.Core
         {
             run.Phase = won ? RiftPhase.Won : RiftPhase.Lost;
             run.TicksLeft = Ticks(RiftEndSeconds);
+            // What was put down goes, won or lost (6절).
+            ClearRiftPlacements(run);
             foreach (var monster in run.Monsters) monster.Health = 0;
             _enemies.RemoveAll(e => run.Monsters.Contains(e));
             run.Monsters.Clear();

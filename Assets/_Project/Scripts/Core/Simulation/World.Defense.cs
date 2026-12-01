@@ -102,7 +102,7 @@ namespace Game.Core
         // A tile a player built that blocks monsters (a wall, a door, a machine; not a chest with something in it, as
         // digging leaves those too): monsters come for the ward stone break through these when there is no way round.
         public bool BuiltBarrier(int x, int y) =>
-            Map.InBounds(x, y) && !Map.IsEdge(x, y) && Map.BlocksMonsters(x, y) && _changedTiles.TryGetValue(y * Map.Width + x, out var built) && built == Map[x, y]
+            Map.InBounds(x, y) && (!Map.IsEdge(x, y) || RiftPlaced(x, y)) && Map.BlocksMonsters(x, y) && _changedTiles.TryGetValue(y * Map.Width + x, out var built) && built == Map[x, y]
             && Map[x, y] != TileType.WardStone && (ChestAt(x, y) is not Inventory chest || IsEmpty(chest));
 
         // A Dug event's Amount when a crack was mended (2026-11-09).
@@ -135,7 +135,8 @@ namespace Game.Core
         public const float StructureShare = 0.3f;
 
         // A monster's blow on a built tile: it cracks like a wall being dug, and gives way at its hardness ×
-        // BarrierHealthPerHardness. What it was drops there, and whatever a machine held.
+        // BarrierHealthPerHardness. What it was drops there, and whatever a machine held. In a rift it lasts the
+        // level's blows instead (World.RiftHits) and, broken, is simply gone with what was in it (6절).
         internal void DamageBarrier(Enemy enemy, int x, int y)
         {
             // A blow on a big machine's part is a blow on the machine.
@@ -143,7 +144,9 @@ namespace Game.Core
             var tile = Tiles?.Find(Map[x, y]);
             float hardness = Math.Max(1, tile?.Hardness ?? 1);
             int key = y * Map.Width + x;
-            float damage = _wallDamage.GetValueOrDefault(key) + enemy.Damage * StructureShare / BarrierHealthPerHardness;
+            var rift = RiftPlacedRun(x, y);
+            float health = rift != null ? RiftHealthOf(rift, Map[x, y]) : hardness * BarrierHealthPerHardness;
+            float damage = _wallDamage.GetValueOrDefault(key) + enemy.Damage * StructureShare * hardness / health;
             bool broken = damage >= hardness - 1e-4f;
             int dug = broken ? DugThrough : Math.Clamp((int)MathF.Round(damage / hardness * 100), 1, DugThrough - 1);
             _events.Add(new SimEvent(SimEventType.Dug, enemy.Id, amount: dug, position: TileMap.Center(x, y)));
@@ -153,6 +156,13 @@ namespace Game.Core
                 return;
             }
             _wallDamage.Remove(key);
+            if (rift != null)
+            {
+                int size = SizeOf(Map[x, y]);
+                ClearTile(x, y);
+                RiftForget(rift, x, y, size);
+                return;
+            }
             var at = TileMap.Center(x, y);
             var machine = MachineAt(x, y);
             if (machine != null)
@@ -165,7 +175,7 @@ namespace Game.Core
             }
             ClearTile(x, y);
             for (int i = 0; tile?.Material != null && i < tile.Count; i++) DropMaterial(tile.Material, Scatter(at));
-            BuildDefenseFlow();
+            if (ActiveDefense != null) BuildDefenseFlow();
         }
 
         void UpdateDefense()

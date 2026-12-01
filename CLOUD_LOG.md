@@ -13,6 +13,23 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 07:10 균열 방어 D2: 설치물(놓기, 길 막기와 부수기, 길 곁 공격, 튼튼함, 끝나면 사라짐)
+
+- **바뀐 것**: `Docs/RiftDefense.md` 6절·9절 D2를 넣었다. 새 파일 `Core/Simulation/World.RiftBuild.cs`가 맡는다. 판이 끝나기 전에는 그 판 칸의 바닥에 가방의 벽·문·철벽·포탑·테슬라탑·발전기·전선대를 놓는다. 탑에서 2칸, 입구에서 5칸, 나가는 문 곁은 빼고, 침대·상자·바닥재는 못 놓는다. [도전] 전에는 곡괭이로 거두고 뒤에는 못 거둔다. 튼튼함은 그 레벨 몬스터의 한 방을 몇 번 버티는지로 잰다(벽 12, 문 8, 철벽 30, 포탑 15 등). `FlowField`에 칸 값(`Cost`)을 더해 무게 있는 길을 깐다. 돌아갈 길이 있으면 돌아가고, 막히면 가장 싼 벽을 부순다. 몬스터는 길 곁(몸 1칸, 쏘는 몬스터는 사거리) 기계를 친다. 판이 끝나거나 칸이 닫히면 놓은 것은 안의 것과 함께 사라지고, 저장·합류에도 남지 않는다. 클라이언트는 `WorldClient.CanBuildAt`로 놓기 판정과 땅 틀을 균열 칸에서도 맞춘다. `GameRoot.Rift.cs`에는 [놓기] 줄을 더했다(`Ui.Button`, 마우스와 터치, "도전 뒤에는 거둘 수 없다"). 왜: D2 묶음.
+- **요청 대조**:
+  - 가방의 것 놓기: 됨(코드, 시험 `ThingsGoOnARunsFloorButNotByTheTowerOrTheMouths`, `ThePocketOutsideARunTakesNothing`)
+  - 막히면 가장 싼 벽 부수기: 됨(`ShutInTheWavesBreakTheCheapestWall`, 돌과 철벽 고리에서 돌 쪽이 뚫림)
+  - 길 곁 설치물 공격: 됨(`TheWavesStrikeATurretBesideTheirWay`)
+  - 균열 튼튼함: 됨(`RiftHits`·`RiftBlowFor`)
+  - 끝나면 사라짐: 됨(`WhatWasPutDownGoesWithTheRun`)
+  - [도전] 뒤 회수 불가: 됨(`APickaxeTakesThingsBackOnlyBeforeTheChallenge`)
+  - 터치 배치: 됨([놓기] 줄은 `riftPlace<재료 id>` 단추)
+  - Playtest 장면 `riftbuild`, JSON `riftPlaced`, `sweep.js --only riftbuild`(PC·휴대폰), `playtest.js` 장면 확인: 됨
+  - 문서: RiftDefense.md 12절(D2 끝, D3로 넘길 것), Codebase.md, Commands.md
+  - 검사: `dotnet test DevTools/Game.Core.Tests` 1614 통과(BE5 위로 다시 얹은 뒤), `dotnet build DevTools/UnityCompileCheck` 경고 0, WebGL 클라이언트 빌드 통과
+  - **빠진 것**: 웹 점검은 돌리지 않았다(배포 빌드가 있어야 한다). 늦게 들어온 사람 화면에는 그 전에 놓인 것이 안 보일 수 있다(칸을 시드로 다시 깔기 때문, D3로). D3(밸런스, 경험치 몫)는 하지 않았다.
+- **로컬에서 할 일**: 명령 한 줄을 다시 돌려 `World.RiftBuild.cs.meta`를 만들고 커밋한다. 배포 뒤 `node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild,riftdef`. 균열 안에서 벽을 둘러 막았을 때 몬스터가 벽을 부수는지 플레이로 본다.
+
 ## 2026-12-02 06:50 BE5 보스 다시 부르기(부름 아이템 다섯·문양석, 빈자리 [부르기])
 
 - **바뀐 것**: `Docs/BossEncounters.md` 5절·7절 BE5. 한 번 쓰러진 보스는 저절로 되살아나지 않고(`BossRespawnSeconds` 지움) 아레나 가운데에 빈자리(`World.BossCall.cs`의 `BossCallSpot`)가 남는다. 처치 기록은 세계 기록 `boss:<id>`라 저장에 남는다. 빈자리 곁 [부르기]가 부름 아이템 하나를 쓰고 3초 뒤 보스가 깬 채로 온다. 부른 뒤 전멸하면 빈자리로 돌아간다. 처치 기록 있는 굴 보스의 문은 부름 아이템이 있을 때만 열린다(`DungeonUncalled` 띠). 아이템 여섯(`materials.csv`: `call_iron`~`call_stardust`, `warden_sigil` 작업대 조합), `arenas.csv` 새 열 `call`. 균열 방어 성공 상자에 레벨 띠의 부름 아이템 1(6단계부터 2). 프로토콜 0.132.0(빈자리를 Dormant 보스로 보냄).

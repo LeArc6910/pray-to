@@ -222,6 +222,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscall
 # 웹 점검 구역 riftdef(PC·휴대폰): 마을 길잡이 돌 곁 [균열] 창, 레벨 50·1단계 [열기], 들어가서 [도전], 1번째 물결과 따라가기 줄
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
+# 웹 점검 구역 riftbuild(PC 마우스·휴대폰 터치, D2): Playtest 장면 `scene riftbuild`(균열 안 준비 중, 돌·포탑), [놓기: 돌]로 설치물 1, [도전] 뒤에도 남고 "놓은 것은 끝나면 사라진다". JSON `riftPlaced`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 # 웹 점검 구역 bosstalk(PC·휴대폰): 보스 대사(발두인이 깰 때 이름 카드 아래 말, 쓰러질 때 마지막 말, 짐승 보스는 말 없음)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosstalk
 # 웹 점검 구역 order(PC·휴대폰): 공명 순서·왕관의 빛·알 막간·별자리, 군기·호령 표적·환영 창진·군단 막간·일제 사격

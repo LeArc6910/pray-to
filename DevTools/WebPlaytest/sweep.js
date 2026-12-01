@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -3711,6 +3711,35 @@ async function riftdef(browser) {
     check(/균열 방어 Lv 50 · 1단계/.test(hud), `${where}: 목표 목록에 균열 단계·물결·탑 (${(hud.match(/균열 방어[^|]*/) || [''])[0]})`);
     await game.wait(3000);
     await game.shot(`riftdef-wave-${profile.name}`, `${where}: 첫 물결이 탑으로 온다`);
+    await game.context.close();
+  }
+}
+
+// ---------------------------------------------------------------- 균열 설치 (Docs/RiftDefense.md D2)
+// Inside a run before the challenge with stone and a turret: the column's [놓기] puts them on the floor ahead (the
+// mouse on a PC, a finger on a phone); after [도전] they stay and the column says so; the run's end takes them.
+async function riftbuild(browser) {
+  note('\n## 균열 설치 (PC, 휴대폰)\n');
+  for (const profile of [Profiles.pc, Profiles.phone]) {
+    const where = profile === Profiles.pc ? 'PC' : '휴대폰';
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('xp 21300; equip void_sword void_helmet void_armor void_boots; heal; scene riftbuild');
+    await game.wait(1200);
+    const start = await game.state();
+    check(start.riftInside && start.riftPlaced === 0, `${where}: 균열 안, 준비 중 (${start.rift})`);
+    const texts = await game.allText();
+    check(/도전 뒤에는 거둘 수 없다/.test(texts), `${where}: [놓기] 줄에 "도전 뒤에는 거둘 수 없다"`);
+    check(await game.press('riftPlacestone'), `${where}: [놓기: 돌] 단추`);
+    const placed = await game.until(s => s.riftPlaced === 1, 3000);
+    check(!!placed, `${where}: 돌을 놓으면 균열의 설치물 1 (${placed && placed.riftPlaced})`);
+    await game.shot(`riftbuild-placed-${profile.name}`, `${where}: 균열 바닥에 놓은 돌`);
+    check(await game.press('riftChallenge'), `${where}: [도전]`);
+    const on = await game.until(s => s.rift && !/Prep/.test(s.rift), 3000);
+    check(!!on && on.riftPlaced === 1, `${where}: 도전 뒤에도 놓은 것은 남는다 (${on && on.riftPlaced})`);
+    const after = await game.allText();
+    check(/놓은 것은 끝나면 사라진다/.test(after), `${where}: 도전 뒤 줄은 "놓은 것은 끝나면 사라진다"`);
     await game.context.close();
   }
 }
@@ -11359,7 +11388,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

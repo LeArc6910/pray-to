@@ -215,6 +215,23 @@
 - 별 전설(`rift_star`)은 아직 없다(LC 묶음과 함께)
 - 포털 마을에서 G 키는 길잡이 돌(순간 이동)이 먼저다. 균열은 단추로 연다
 
+**D2 끝**(설치물): `Core/Simulation/World.RiftBuild.cs`(새 파일, `World`의 partial).
+- 놓기: 판이 끝나기 전(준비·사이·물결) 그 판의 칸 바닥에 가방의 벽·문·철벽·포탑·테슬라탑·발전기·전선대를 놓는다(`CanBuildAt`, `RiftPlaceable`). 탑의 네모에서 2칸, 입구 가운데에서 5칸, 나가는 문 곁 1칸 안은 안 된다. 침대·상자·잠긴 문·바닥재·밭은 못 놓는다(`RiftPlaceableKind`). 놓은 칸은 `RiftRun.Placed`에 적는다(큰 기계는 칸마다).
+- 거두기: [도전] 전(준비)에는 곡괭이로 캐면 그대로 돌아온다. 도전 뒤에는 캐지지 않는다(`RiftTakesBack`, 화면용 `RiftLocked`).
+- 튼튼함: 단단함 대신 그 레벨 몬스터의 한 방(`RiftBlowFor` = 레벨 종류 평균 피해 × 구역 배수 × `StructureShare`)을 몇 번 버티는지로 잰다(`RiftHits`: 벽 12, 문 8, 철벽 30, 포탑·테슬라 15, 발전기 10, 전선대 5).
+- 길과 부수기: 흐름장(`FlowField`)에 `Cost`를 더해 무게 있는 최단 길(다익스트라)로 깐다. 놓인 막힘은 남은 방 수 × 2걸음의 값이라, 돌아갈 길이 있으면 돌아가고 없으면 가장 싼 벽을 부순다(`RiftBreakCost`). 놓을 때·부서질 때 바로, 물결 중에는 15틱마다 다시 깐다.
+- 길 곁: 몸에서 1칸(쏘는 몬스터는 사거리) 안의 놓인 기계를 먼저 친다(`RiftMachineInReach`, `StrikePlaced`).
+- 끝: 이기든 지든, 칸이 닫히든 놓은 것은 모두 사라지고 안의 탄·연료도 함께 간다(`ClearRiftPlacements`). 부서지면 아무것도 떨구지 않는다. 저장·합류 스냅숏(`_changedTiles`)에도 남기지 않는다.
+- 화면: `WorldClient.CanBuildAt`·`RiftBuildable`(놓기 판정과 땅의 틀), `GameRoot.Rift.cs`의 [놓기] 줄(가방의 놓을 것 최대 5개, 휴대폰 3개, `riftPlace<재료 id>`, 준비 중 "도전 뒤에는 거둘 수 없다", 그 뒤 "놓은 것은 끝나면 사라진다"). 단축 칸·가방의 [놓기]도 그대로 된다.
+- 시험 `RiftTests`(놓기 자리, 판 밖, 거두기, 끝, 막히면 싼 벽, 길 곁 포탑), 장면 `riftbuild`, 웹 점검 구역 `riftbuild`(PC 마우스, 휴대폰 터치), `playtest.js`의 장면 확인.
+
+**D2에서 남긴 것(D3로)**
+- 늦게 들어온 사람은 칸을 시드로 다시 까므로, 들어오기 전에 놓인 것이 그 사람 화면에 안 보일 수 있다(호스트에는 있다). 놓인 칸을 합류 때 따로 보내는 일이 남았다
+- "돌아가는 길이 곧은 길의 2배를 넘으면 부순다"는 값으로만 어림했다(한 방 = 2걸음). 봇으로 재고 `RiftStepsPerHit`를 맞춘다
+- 물결 중에도 놓을 수 있다(6절은 준비 중 놓기만 적었다). 막을지 D3에서 정한다
+- 포탑 피해는 아직 월드 값 그대로다. 균열 단계에 맞춘 포탑 세기와 스타더스트 포탑은 D3·D4
+- 놓은 수(`RiftRun.PlacedCount`)는 화면에 보내지 않는다(통신 필드 없음)
+
 ## 13. 단계 표 시트 형식 (`Assets/_Project/Data/World/rift_stages.csv`)
 
 한 줄이 한 단계(1~10). 읽는 코드는 `Core/World/RiftStageSheet.cs`, 게임은 `GameSheets.riftStages`(`SceneSetup`이 넣는다)로 읽고, 시트를 못 읽으면 `RiftStageSheet.Default`(같은 값)로 논다.
