@@ -6537,7 +6537,19 @@ async function gimmick(browser) {
       check((s.fogWallShown || 0) >= 1, `${name}: 싸움이 시작되면 아레나로 드는 길에 안개벽이 선다 (${s.fogWallShown})`);
       if (s.fogWallDx !== undefined) await game.send(`heal; goto ${s.fogWallDx} ${s.fogWallDy}`);
       await game.wait(700);
-      await game.shot(`gimmick-${name}-fog`, '깨어난 여왕의 아레나 둘레에 선 안개벽');
+      await game.shot(`gimmick-${name}-fog`, '깨어난 여왕의 아레나로 드는 길에 선 안개벽(아레나 안에서 본 모습)');
+    }
+    // BE7: a walled gorge of the open world (the general's camp) stands in fog at its ways in too.
+    if (name === 'pc') {
+      await game.send('heal; clear; goto boss mad_general');
+      await game.wait(1800);
+      s = await game.state();
+      if (!s.lair) {
+        check((s.fogWallShown || 0) >= 1, `${name}: 장군이 깨면 진영으로 드는 길에 안개벽이 선다 (${s.fogWallShown})`);
+        if (s.fogWallDx !== undefined) await game.send(`heal; goto ${s.fogWallDx} ${s.fogWallDy}`);
+        await game.wait(900);
+        await game.shot(`gimmick-${name}-fog-general`, '깨어난 장군의 진영으로 드는 길에 선 붉은 안개벽');
+      }
     }
     await game.context.close();
   }

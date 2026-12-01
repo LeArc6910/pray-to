@@ -116,7 +116,7 @@ namespace Game.Client
         internal int PropsShownOf(PropKind kind) => _view?.PropsShownOf(kind) ?? 0;
         // BE7: the fog wall round a fight under way, and gimmick things in their boss's own look.
         internal int FogWallShown => _view?.FogWallShown ?? 0;
-        internal Vec2? FogWallAt => _view?.FogWallAt;
+        internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
         // R3: threads, walls of water and drags drawn now.

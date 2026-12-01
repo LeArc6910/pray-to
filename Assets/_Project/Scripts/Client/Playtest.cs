@@ -3314,9 +3314,16 @@ namespace Game.Client
                 json.Field("floor", fighting == null ? 0 : World.FloorRadius(fighting));
                 json.Field("edgeShown", root.EdgeShown);
                 json.Field("fogWallShown", root.FogWallShown);
-                // Where its first wisp stands from the player, for "goto <dx> <dy>".
-                if (root.FogWallAt is Vec2 fogAt && root.LocalClient != null)
-                    json.Field("fogWallDx", (int)MathF.Round(fogAt.X - root.LocalClient.Position.X)).Field("fogWallDy", (int)MathF.Round(fogAt.Y - root.LocalClient.Position.Y));
+                // Where to stand to see the wisp nearest the player, from the player, for "goto <dx> <dy>": a floor tile a few tiles
+                // in from it toward the arena's middle (standing on the wisp hid it under the player, 2026-12-01).
+                if (root.LocalClient != null && root.FogWallNear(root.LocalClient.Position) is var (fogAt, fogMiddle))
+                {
+                    var inward = fogMiddle - fogAt;
+                    var look = fogAt + inward * (Math.Min(3f, inward.Length) / Math.Max(0.01f, inward.Length));
+                    var lookTile = Nearest(world.Map, TileMap.Cell(look.X), TileMap.Cell(look.Y), (x, y) => Walkable(world.Map, x, y));
+                    var stand = lookTile is Vec2 tile ? tile : look;
+                    json.Field("fogWallDx", (int)MathF.Round(stand.X - root.LocalClient.Position.X)).Field("fogWallDy", (int)MathF.Round(stand.Y - root.LocalClient.Position.Y));
+                }
                 json.Field("gimmickLooksShown", root.GimmickLooksShown);
                 json.Field("vents", world.Props.Count(p => p.Kind == PropKind.Vent));
                 json.Field("propsShown", root.PropsShown);

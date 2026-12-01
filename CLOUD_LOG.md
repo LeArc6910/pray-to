@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 07:10 BE7 안개벽이 사진에서 보이게
+
+- **바뀐 것**: 원인 셋을 고쳤다(`Docs/BossEncounters.md` 7절 '안개벽 고침'). ① 바위로 둘러싸인 아레나는 드는 길 입구에 하나 걸러 조각을 놓아 여왕은 1개뿐 → 바깥 열린 칸이 14개 이하면 드는 길의 모든 칸을 3칸 깊이까지 채움(`WorldView.FogWall.cs` `PlaceFog`). ② `FogAlpha` 0.5에 그림 자체 반투명이 겹쳐 틴트의 약 1/4 → 0.9. ③ 점검이 조각 위에 서서 플레이어가 가림 → `fogWallDx/Dy`는 가장 가까운 조각에서 아레나 가운데 쪽 3칸 안 바닥(`WorldView.FogWallNear`, `GameRoot.FogWallNear`). 웹 점검 `gimmick`에 장군 진영 안개 사진(`gimmick-pc-fog-general`)을 더함. 문서 `Docs/BossEncounters.md`에 남아 있던 병합 충돌 표시(`<<<<<<<`·`>>>>>>>`)를 지우고 양쪽 내용(BE6 만든 것, BE7 만든 것)을 살림
+- **요청 대조**: 원인 파악 ○(셋). 고침 ○(코드). 여왕·장군 두 아레나 사진 확인은 이 커밋 배포의 `--only gimmick` 결과로(총괄 보고에 적음). 규칙(BE1)은 바꾸지 않음 ○. Core 바뀐 것 없음. 새 `.cs` 없음(`.meta` 할 일 없음). 문서 ○(BossEncounters 7절, Commands 213줄)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 03:27 전격술사(W1 넷째 묶음, 폭풍술사 자리)
 - **바뀐 것**: `Docs/ClassW1/electromancer.md` 표대로 전격술사를 넣었다. 클래스 id `storm_caller`는 저장 호환으로 두고 이름·스킬을 바꿨다(서리 고리·얼음 창·눈보라는 빠짐). 규칙은 `World.Electromancy.cs`:
   - 차례 튀기(튐마다 +10%, 마비 10%+5%, 전하 +1).
