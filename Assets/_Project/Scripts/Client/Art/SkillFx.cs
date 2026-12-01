@@ -96,10 +96,10 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
-        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill));
+        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill));
 
         public static bool HasLoop(string skill) =>
-            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle";
+            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill);
 
         // The colours of a skill with no element of its own.
         public static FxRamp MainOf(string skill, bool fire, bool cold, bool lightning)
@@ -350,6 +350,7 @@ namespace Game.Client
         {
             // The weapon arts' (SkillFx.Arts.cs).
             if (IsArt(skill)) return ArtCast(skill, c, t, o);
+            if (IsKit(skill)) return KitCast(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -995,6 +996,7 @@ namespace Game.Client
 
         static void Shot(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            if (IsKit(skill)) { KitShot(skill, c, t, o); return; }
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1123,6 +1125,7 @@ namespace Game.Client
 
         static float Hit(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            if (IsKit(skill)) return KitHit(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1228,6 +1231,7 @@ namespace Game.Client
 
         static void Loop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            if (IsKit(skill)) { KitLoop(skill, c, t, o); return; }
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             switch (skill)
             {
