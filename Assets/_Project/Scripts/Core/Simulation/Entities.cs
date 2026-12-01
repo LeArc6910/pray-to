@@ -130,7 +130,7 @@ namespace Game.Core
             return fork == null || fork.Count <= 0 ? count : count + fork.Count - skill.Count;
         }
 
-        public int PiercesOf(SkillDefinition skill) => SkillSupports.Pierces(SupportsOf(skill)) + (ForkOf(skill)?.Pierce ?? 0);
+        public int PiercesOf(SkillDefinition skill) => SkillSupports.Pierces(SupportsOf(skill)) + skill.Pierce + (ForkOf(skill)?.Pierce ?? 0);
 
         public int StacksOf(SkillDefinition skill)
         {

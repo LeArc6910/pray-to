@@ -150,7 +150,20 @@ namespace Game.Core
         // As it ends it freezes everything in it. 빙하기.
         public const string EndFreeze = "end_freeze";
 
+        // While the buff is on, monsters within FrostAuraReach take a frost stack a second. 냉기 오라.
+        public const string FrostAura = "frost_aura";
+        // As the ground ends spikes rise in it, EndSpikesShare of its whole. 솟는 가시.
+        public const string EndSpikes = "end_spikes";
+        // The wall strikes and frosts what touches it. 가시 벽.
+        public const string Spiked = "spiked";
+        // A ring of ice around the monster nearest the aim instead (not bosses). 얼음 감옥.
+        public const string Prison = "prison";
+
         public const float ShardShare = 0.4f;
+        public const float FrostAuraReach = 2f;
+        public const float EndSpikesShare = 0.5f;
+        public const int SpikedShare = 50;
+        public const float PrisonSeconds = 3f;
         public const float ShareReach = 5f;
         public const float ShareSeconds = 6f;
         public const float SpreadReach = 2f;
@@ -180,6 +193,10 @@ namespace Game.Core
             [Fallback] = "언 적이 없으면 내 둘레를 친다",
             [Heart] = "둘레에서 언 적이 깨질 때 생명력 2%",
             [EndFreeze] = "끝나면 안의 적 모두 얼림",
+            [FrostAura] = "켜진 동안 둘레 2칸 적에게 초당 층 1",
+            [EndSpikes] = "끝날 때 가시가 솟아 절반 더",
+            [Spiked] = "닿은 적에게 층 1과 50%",
+            [Prison] = "겨눈 적 둘레를 3초 가둔다(보스 빼고)",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

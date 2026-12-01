@@ -272,6 +272,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `classes <id,id> [순서]` | 작업대와 레벨의 클래스 칸 없이 바로 그 클래스로(순서: 칸마다 클래스 스킬 목록의 몇 번째). 새 캐릭터는 클래스가 없어서(2026-11-09) `startSolo`가 안내 봇이 아니면 `classes warrior,fire_mage`를 보낸다 |
 | `learn <스킬>`, `teach [단계]` | 포인트로 스킬 하나 배우기(단추와 같은 규칙), 클래스의 모든 스킬을 그 단계로 가르치기(포인트 없이) |
 | `fork <스킬> <1\|2>` | 5단계 갈림길 ㄱ(1)·ㄴ(2) 고르기(단추와 같은 규칙, 고른 뒤엔 `refused`). 상태의 `forks`(호스트)·`clientForks`(클라이언트)에 `id:n` |
+| `scene cryo` | 빙결술사(W1): 동쪽 1.5~2칸 튼튼한 슬라임 넷(서리 고리 안). 상태의 `frostStacks`(가장 많은 냉기 층)·`frozen`(언 적 수)·`shatters`(깬 수)·`ice`(얼음벽 칸) |
 | `report` | 상태 한 줄(JSON) |
 | `solo <이름> keep` | 저장본을 지우지 않고 이어서 시작한다 |
 | `probe on`, `buttons` | 마지막 프레임에 그린 단추마다 글자, 줄(앞에 쓴 이름), 화면 위치(점), 눌리는지, 목록에서 보이는지(JSON). 스킬 칸·물약·구르기·퀵슬롯도 `skill N`, `potion`, `roll`, `quick N`으로 |

@@ -31,6 +31,7 @@ namespace Game.Client
     //   scene pack                five slimes east of the player as one pack (World.Gather), most of them out of its sight
     //   fork <skill> <1|2>        picks the skill's rank-5 fork (ㄱ or ㄴ) on the host, as 갈림 ㄱ/ㄴ in the skill screen
     //   scene pyro                five tough slimes two to three tiles east, for the pyromancer's stacks and zones (W1)
+    //   scene cryo                four tough slimes one and a half to two tiles east, for the cryomancer's frost (W1)
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
     //   clock [day] <hour>        weather clear|rain|storm|fog      speed <host ticks a step>
@@ -2013,6 +2014,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 1f), (2.5f, -1f), (3.2f, 0.5f), (3.2f, -0.5f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The cryomancer (W1, Docs/ClassW1/cryomancer.md): four tough slimes close east, inside 서리 고리's
+                // reach, to stack frost on, freeze, shatter and wall off (sweep.js cryomancer).
+                case "cryo":
+                    foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.8f), (1.7f, -0.8f), (2f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap
                 // (the warden's level and three) with three fifths of a level sealed; "unseal" passes the next gate, so
                 // the seal comes in.
@@ -3071,6 +3078,12 @@ namespace Game.Client
                 // The pyromancer's (W1): burning ground now, and the most burn stacks on any monster.
                 json.Field("zones", world.ZoneCount);
                 json.Field("burnStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.BurnStacks).DefaultIfEmpty(0).Max());
+                // The cryomancer's (W1): the most frost stacks on any monster, how many stand frozen, how many were
+                // shattered, and the tiles of ice standing.
+                json.Field("frostStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.FrostStacks).DefaultIfEmpty(0).Max());
+                json.Field("frozen", world.Enemies.Count(e => !e.IsDead && e.Afflictions.Frozen));
+                json.Field("shatters", world.Shatters);
+                json.Field("ice", world.IceCount);
                 // Rank-5 forks (W1 갈림길): those picked on the host and as the client has them, "skill:1|2" comma between.
                 json.Field("forks", string.Join(",", player.Forks.OrderBy(f => f.Key.Index).Select(f => $"{f.Key.Id}:{f.Value}")));
                 json.Field("clientForks", string.Join(",", root.ClassSheet.Skills.Where(k => root.LocalClient?.ForkChoiceOf(k) > 0).Select(k => $"{k.Id}:{root.LocalClient.ForkChoiceOf(k)}")));

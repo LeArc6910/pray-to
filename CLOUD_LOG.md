@@ -13,6 +13,24 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 W1 빙결술사(직업 6)
+
+- **바뀐 것**: `Docs/ClassW1/cryomancer.md` 표대로 빙결술사를 만들었다(사람: "일단 문서 그대로 구현").
+  - 냉기 층: 빙결술사가 있으면 냉기 피해가 층을 쌓고(3초), 셋이면 1.5초 얼고 4초 녹는 동안은 다시 얼지 않는다. 언 적은 움직이지도 치지도 못하고, 언 적을 처음 친 한 방은 +50%(파쇄). 빙결술사가 없으면 옛 둔화 그대로(`Afflictions.Frost`·`Freeze`·`Shatter`)
+  - 규칙(`World.Cryomancy.cs`): 깊은 결빙(층 수만큼 얼림), 파쇄(언 적을 깨고 둘레 2칸), 얼음 벽(바닥에 잠시 벽 5칸, 시간이 다 되면 바닥으로), 냉기 오라(켜진 동안 초당 층), 절대영도(필살기, 둘레 7칸 모두 얼림, 보스 빼고)
+  - 스킬 11과 필살기, 갈림길 스물둘 모두(얼음 파편, 연쇄 파쇄, 언 적 없이도, 얼어붙는 심장, 빙하기, 솟는 가시, 가시 벽, 얼음 감옥 등). 얼음 갑옷은 대기 32초·방어 스킬
+  - 시트: 스킬 칸 `pierce` 새로, `rule`을 buff에도, zone은 range 비우면 발밑. 직업 선택에 빙결술사, 패시브 나무는 폭풍술사 길을 같이 쓴다
+  - 확인: `dotnet test` 1536 통과, UnityCompileCheck(WebGL 포함) 통과, `--hits` 모든 줄 목표 안
+- **요청 대조**:
+  - 빙결술사: 코드·데이터·시험(`CryomancerTests` 9)·Playtest 장면 `scene cryo`·상태 `frostStacks`/`frozen`/`shatters`/`ice`·`sweep.js cryomancer`(PC·작은 휴대폰)·`playtest.js` 얼림 확인·문서(cryomancer.md 구현 상태, ClassW1 README, NextTasks, Codebase, Commands, Playtest)까지 했다
+  - 얼음 갑옷 32초·방어: 했다
+  - 보스 냉기 둔화: **안 했다**(요청대로 R4 때, cryomancer.md에 적음)
+  - 알려진 빈 곳: 얼음 벽이 선 채 저장하면 벽이 남는다, 얼음 벽을 캘 수 있다(cryomancer.md)
+  - 전격술사·소환사: **안 했다**(다음 세션, NextTasks)
+  - 웹 점검: 배포 뒤 `--only pyromancer,forks,cryomancer`는 이 커밋 뒤에 돌린다
+- **로컬에서 할 일**: 새 파일 `World.Cryomancy.cs`, `CryomancerTests.cs`의 `.meta`를 Unity가 만들면 커밋. 직업 고르기 창에 여섯 직업이 휴대폰 세로에서 들어가는지 보기. 손맛 확인: 빙결술사로 셋 쌓아 얼리고 깨뜨리기, 얼음 벽
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 02:10 별이 떨어진 곳 (LC2)
 
 - **바뀐 것**: `Docs/LevelCap60.md` 6절 LC2(자세한 숫자는 8절). 스타더스트 광석이 나는 곳과 6단계 몬스터를 더했다.

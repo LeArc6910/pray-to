@@ -144,6 +144,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only starfall
 # 화염술사(W1): 지옥불로 화상 층 점, 점화로 터뜨리기, 불타는 땅, 유성우(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
+# 빙결술사(W1): 서리 고리로 냉기 층 점, 동결로 얼림, 서리 폭발로 깨기, 얼음벽, 절대영도(PC, 휴대폰 작은 화면). Playtest 장면 `scene cryo`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cryomancer
 # 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only forks
 # 보스 필살기 하나를 실제 속도 GIF로(시계를 1/8로 느리게 찍고 프레임 간격을 게임 시간에 맞춤, PC 가로 640). --still이면 휴대폰 세로 정지 사진도

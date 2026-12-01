@@ -91,20 +91,20 @@ sum8,맺은 약속,7,-6,sum7,SkillDuration+12%,notable,,summoner
 sum13,오랜 부름,8,-7,sum8,SkillDuration+8%;Summon:Damage+5%,,,summoner
 sum40,긴 약속,9,-8,sum13,SkillDuration+8%,,,summoner
 sum_k2,영원한 계약,10,-9,sum40,SkillDuration+40%;CooldownRecovery-15%,keystone,,summoner
-int1,집중,2,0,start,Magic:Damage+6%;MaxMana+15,,,fire_mage|storm_caller
-int2,주문 연구,4,0,int1,Magic:Damage+6%;ManaRegen+1,,,fire_mage|storm_caller
-int20,비전,5,0,int2,Magic:Damage+10%;MaxMana+10,notable,,fire_mage|storm_caller
+int1,집중,2,0,start,Magic:Damage+6%;MaxMana+15,,,fire_mage|storm_caller|cryomancer
+int2,주문 연구,4,0,int1,Magic:Damage+6%;ManaRegen+1,,,fire_mage|storm_caller|cryomancer
+int20,비전,5,0,int2,Magic:Damage+10%;MaxMana+10,notable,,fire_mage|storm_caller|cryomancer
 int3,불씨,6,-2,int20,Fire:Damage+10%,,,fire_mage
 wfire1,불꽃 깃든 무기,7,-3,int3,FireDamage+3;Fire:Damage+5%,,,fire_mage
 int4,업화,8,-3,wfire1,Fire:Damage+20%,notable,,fire_mage
 int9,화염 숙련,10,-4,int4,Fire:SkillRank+1,notable,,fire_mage
 int30,불길,11,-4,int9,Fire:Damage+8%,,,fire_mage
 int_k1,업화의 군주,12,-5,int30,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_burning:25;crit_burn:20,fire_mage
-int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller
-int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller
-int17,깊은 샘,9,0,int16,ManaRegen+2;Magic:Damage+6%,notable,,fire_mage|storm_caller
+int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller|cryomancer
+int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller|cryomancer
+int17,깊은 샘,9,0,int16,ManaRegen+2;Magic:Damage+6%,notable,,fire_mage|storm_caller|cryomancer
 int18,흐르는 마나,10,-1,int17,ManaRegen+1;Magic:Damage+5%,,,fire_mage
-int19,주문 다듬기,10,1,int17,Magic:Damage+6%;CooldownRecovery+4%,,,storm_caller
+int19,주문 다듬기,10,1,int17,Magic:Damage+6%;CooldownRecovery+4%,,,storm_caller|cryomancer
 int31,원소 섞기,11,-3,int18,Fire:Damage+5%;Cold:Damage+5%,,,fire_mage
 int32,원소 흐름,13,-3,int31,Lightning:Damage+5%;Magic:Damage+4%,,,fire_mage
 int33,넘치는 힘,14,-4,int32,Magic:Damage+8%,,,fire_mage
@@ -113,20 +113,20 @@ int34,마나 물길,12,-1,int18,ManaRegen+1,,,
 int35,맑은 정신,13,-1,int34,MaxMana+15,,,
 int36,돌아오는 마나,14,-1,int35,ManaRegen+1;Magic:Damage+4%,,,
 int_k4,마나 순환,16,-1,int36,ManaRegen+3;MaxHealth-10%,keystone,kill_mana:6,
-int37,시곗바늘,12,1,int19,CooldownRecovery+5%,,,storm_caller
-int38,느린 모래,13,1,int37,SkillDuration+6%,,,storm_caller
-int39,시간 다루기,14,1,int38,CooldownRecovery+6%;Magic:Damage+4%,,,storm_caller
-int_k3,시간 왜곡,16,1,int39,CooldownRecovery+20%;SkillDuration-25%,keystone,,storm_caller
+int37,시곗바늘,12,1,int19,CooldownRecovery+5%,,,storm_caller|cryomancer
+int38,느린 모래,13,1,int37,SkillDuration+6%,,,storm_caller|cryomancer
+int39,시간 다루기,14,1,int38,CooldownRecovery+6%;Magic:Damage+4%,,,storm_caller|cryomancer
+int_k3,시간 왜곡,16,1,int39,CooldownRecovery+20%;SkillDuration-25%,keystone,,storm_caller|cryomancer
 int40,찬 바람,11,3,int19,Cold:Damage+8%,,,
 int41,얼음 결정,13,3,int40,Cold:Damage+6%;Magic:Damage+3%,,,
 int42,얼어붙은 땅,14,4,int41,Cold:Damage+10%,,,
 int_k5,영구 동토,16,4,int42,Cold:Damage+20%;Fire:Damage-30%,keystone,crit_chill:2;vs_chilled:25,
-int7,전류,6,2,int20,Lightning:Damage+10%,,,storm_caller
-int5,서리,7,3,int7,Cold:Damage+10%,,,storm_caller
-int8,벼락,8,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller
-int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller
-int43,번개 줄기,11,4,int11,Lightning:Damage+8%,,,storm_caller
-int_k6,천둥의 사슬,12,5,int43,Lightning:Damage*25%;CritChance+3;Cold:Damage-30%,keystone,,storm_caller
+int7,전류,6,2,int20,Lightning:Damage+10%,,,storm_caller|cryomancer
+int5,서리,7,3,int7,Cold:Damage+10%,,,storm_caller|cryomancer
+int8,벼락,8,3,int5,Lightning:Damage+20%;AttackSpeed+3%,notable,,storm_caller|cryomancer
+int11,번개 숙련,10,4,int8,Lightning:SkillRank+1,notable,,storm_caller|cryomancer
+int43,번개 줄기,11,4,int11,Lightning:Damage+8%,,,storm_caller|cryomancer
+int_k6,천둥의 사슬,12,5,int43,Lightning:Damage*25%;CritChance+3;Cold:Damage-30%,keystone,,storm_caller|cryomancer
 dex1,날렵함,1,2,start,AttackSpeed+4%,,,archer
 dex2,겨누기,2,3,dex1,Ranged:Damage+8%,,,archer
 dex4,명사수,2,4,dex2,Ranged:Damage+12%;CritChance+2,notable,,archer

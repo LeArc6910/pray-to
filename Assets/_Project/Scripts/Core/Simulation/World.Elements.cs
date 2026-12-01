@@ -9,7 +9,8 @@ namespace Game.Core
     public sealed class Afflictions
     {
         public bool Burning => BurnTicks > 0;
-        public bool Chilled => ChillTicks > 0;
+        // Slowed by cold: the old chill, a cryomancer's frost stacks, or frozen outright (the wire's one mark for all three).
+        public bool Chilled => ChillTicks > 0 || FrostStacks > 0 || FrozenTicks > 0;
 
         internal float BurnPerTick { get; set; }
         internal int BurnTicks { get; set; }
@@ -37,6 +38,16 @@ namespace Game.Core
         public const int MaxStacks = 5;
         public int BurnStacks { get; internal set; }
         internal float StackBite { get; set; }
+        // A cryomancer's frost stacks (W1, Docs/ClassW1/cryomancer.md 냉기 누적): 0 to MaxFrost, gone FrostStackSeconds after
+        // the last cold hit. The third freezes (FrozenTicks), after which ThawTicks keep it from freezing again by stacks.
+        public const int MaxFrost = 3;
+        public int FrostStacks { get; internal set; }
+        internal int FrostTicks { get; set; }
+        public bool Frozen => FrozenTicks > 0;
+        internal int FrozenTicks { get; set; }
+        internal int ThawTicks { get; set; }
+        // Damage share the hit that shatters it adds past World.ShatterShare (깊은 동결).
+        internal float ShatterExtra { get; set; }
 
         // As the network carries it (EntityState.Status). Snared is only in a player's own state (the entities' phase
         // byte has room for two marks).
@@ -49,6 +60,10 @@ namespace Game.Core
             BurnStacks = 0;
             BurnOwed = 0;
             ChillTicks = 0;
+            FrostStacks = 0;
+            FrostTicks = 0;
+            FrozenTicks = 0;
+            ThawTicks = 0;
             SnareTicks = 0;
             WadeTicks = 0;
             RootTicks = 0;
@@ -83,10 +98,44 @@ namespace Game.Core
             BurnPerTick = 0;
         }
 
+        // Adds frost stacks and renews them for ticks. Returns whether they reached MaxFrost while it may freeze (not
+        // thawing): then the stacks go and the caller freezes it.
+        internal bool Frost(int add, int ticks)
+        {
+            if (Frozen) return false;
+            int cap = ThawTicks > 0 ? MaxFrost - 1 : MaxFrost;
+            FrostStacks = Math.Clamp(FrostStacks + Math.Max(0, add), 0, cap);
+            FrostTicks = ticks;
+            return FrostStacks >= MaxFrost;
+        }
+
+        // Frozen for ticks (stacks gone), then thawTicks more before stacks may freeze it again.
+        internal void Freeze(int ticks, int thawTicks, float extra = 0)
+        {
+            FrostStacks = 0;
+            FrostTicks = 0;
+            FrozenTicks = Math.Max(FrozenTicks, ticks);
+            ThawTicks = FrozenTicks + thawTicks;
+            ShatterExtra = extra;
+        }
+
+        // The first blow on something frozen breaks the ice: returns the damage share it adds, 0 if not frozen.
+        internal float Shatter(float share)
+        {
+            if (!Frozen) return 0;
+            FrozenTicks = 0;
+            float more = share + ShatterExtra;
+            ShatterExtra = 0;
+            return more;
+        }
+
         // One tick of burn: the damage it deals now, reported every ReportTicks (World.TickBurn).
         internal float TickBurn()
         {
             if (ChillTicks > 0) ChillTicks--;
+            if (FrozenTicks > 0) FrozenTicks--;
+            if (ThawTicks > 0) ThawTicks--;
+            if (FrostTicks > 0 && --FrostTicks == 0) FrostStacks = 0;
             if (SnareTicks > 0) SnareTicks--;
             if (WadeTicks > 0) WadeTicks--;
             if (RootTicks > 0) RootTicks--;
@@ -193,8 +242,7 @@ namespace Game.Core
             if (enemy.IsDead) return;
             var definition = enemy.Definition;
             if ((tags & SkillTag.Fire) != 0 && definition.Resist(SkillTag.Fire) < Immune) Scorch(player, enemy.Afflictions, dealt, cause);
-            if ((tags & SkillTag.Cold) != 0 && definition.Resist(SkillTag.Cold) < Immune)
-                enemy.Afflictions.ChillTicks = Math.Max(enemy.Afflictions.ChillTicks, Ticks(ChillSeconds));
+            if ((tags & SkillTag.Cold) != 0 && definition.Resist(SkillTag.Cold) < Immune) Frost(player, enemy, cause);
             if ((tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
         }
 
@@ -277,7 +325,14 @@ namespace Game.Core
         }
 
         // A chilled monster skips some ticks altogether, moving and winding up more slowly.
-        bool SkipsTick(Enemy enemy) => enemy.Afflictions.Chilled && Tick % ChillCycle < ChillSkip;
+        // Frost stacks skip one tick in five a stack; frozen, every tick (W1, 빙결술사).
+        bool SkipsTick(Enemy enemy)
+        {
+            var afflictions = enemy.Afflictions;
+            if (afflictions.Frozen) return true;
+            int skip = Math.Max(afflictions.ChillTicks > 0 ? ChillSkip : 0, Math.Min(afflictions.FrostStacks, ChillSkip));
+            return Tick % ChillCycle < skip;
+        }
 
         // A monster or boss whose attacks carry an element burns or chills the player it hits.
         void AfflictPlayer(Player player, int sourceId, int dealt)

@@ -32,7 +32,20 @@ namespace Game.Core
         // Strikes the nearest enemy where the player aims and passes its burn stacks to every enemy within the radius.
         public const string Combust = "combust";
 
-        public static bool Known(string rule) => string.IsNullOrEmpty(rule) || rule == Ignite || rule == Combust;
+        // Freezes every monster with frost stacks around (its radius) at once, longer the more stacks (동결).
+        public const string Freeze = "freeze";
+        // Shatters every frozen monster around, bursting on those near each (서리 폭발).
+        public const string Shatter = "shatter";
+        // A buff that strikes and frosts the monsters around its caster every second while on (한기).
+        public const string ChillAura = "chill_aura";
+        // A wall of ice across the way ahead for its duration (얼음벽).
+        public const string IceWall = "ice_wall";
+        // Freezes every monster around for its duration after the hit (절대영도).
+        public const string DeepCold = "deep_cold";
+
+        static readonly string[] All = { Ignite, Combust, Freeze, Shatter, ChillAura, IceWall, DeepCold };
+
+        public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
     }
 
     public sealed class SkillDefinition
@@ -64,8 +77,10 @@ namespace Game.Core
             float minCooldown = 0,
             string rule = "",
             int stacks = 1,
-            float area = 0)
+            float area = 0,
+            int pierce = 0)
         {
+            Pierce = Math.Max(0, pierce);
             Rule = rule ?? "";
             Stacks = Math.Max(1, stacks);
             Area = area;
@@ -159,6 +174,8 @@ namespace Game.Core
         public int Stacks { get; }
         // A zone's spread (skills.csv area): each strike falls somewhere within it. 0: every strike on the same spot.
         public float Area { get; }
+        // Monsters its projectiles go through (skills.csv pierce), besides crystals' and a fork's.
+        public int Pierce { get; }
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -641,7 +658,8 @@ namespace Game.Core
                         Number(row, "min_cooldown"),
                         row["rule"],
                         row["stacks"].Length > 0 ? Whole(row, "stacks") : 1,
-                        Number(row, "area"));
+                        Number(row, "area"),
+                        row["pierce"].Length > 0 ? Whole(row, "pierce") : 0);
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -666,6 +684,9 @@ namespace Game.Core
             if (skill.Count < 1 || skill.Count > MaxCount) throw new FormatException($"count는 1에서 {MaxCount} 사이여야 합니다.");
             switch (skill.Kind)
             {
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.IceWall:
+                    Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
                 case SkillKind.Nova:
                     Need(skill.Damage > 0 && skill.Radius > 0, "damage, radius");
                     break;
@@ -676,7 +697,7 @@ namespace Game.Core
                     break;
                 case SkillKind.Buff:
                     Need(skill.Duration > 0, "duration");
-                    Need(skill.Modifiers.Count > 0 || skill.Grants != SkillTag.None, "modifiers나 grants 중 하나");
+                    Need(skill.Modifiers.Count > 0 || skill.Grants != SkillTag.None || skill.Rule.Length > 0, "modifiers나 grants(또는 rule) 중 하나");
                     break;
                 case SkillKind.Summon:
                     Need(skill.Damage > 0, "damage");
@@ -692,13 +713,13 @@ namespace Game.Core
                     Need(skill.Damage > 0 && skill.Damage <= 100, "damage(1~100, 최대 생명력의 %)");
                     break;
                 case SkillKind.Zone:
+                    // range 0 (blank): at its caster's feet.
                     Need(skill.Damage > 0 && skill.Radius > 0, "damage, radius");
-                    Need(skill.Range > 0, "range");
                     Need(skill.Duration > 0, "duration");
                     break;
             }
             if (!SkillRuleNames.Known(skill.Rule)) throw new FormatException($"rule '{skill.Rule}'은 없는 규칙입니다({SkillRuleNames.Ignite}, {SkillRuleNames.Combust}).");
-            if (skill.Rule.Length > 0 && skill.Kind != SkillKind.Nova) throw new FormatException("rule은 지금 nova 스킬에만 적습니다.");
+            if (skill.Rule.Length > 0 && skill.Kind != SkillKind.Nova && skill.Kind != SkillKind.Buff) throw new FormatException("rule은 지금 nova와 buff 스킬에만 적습니다.");
             if (skill.Stacks > Afflictions.MaxStacks) throw new FormatException($"stacks는 1에서 {Afflictions.MaxStacks} 사이입니다.");
             if (skill.Area < 0) throw new FormatException("area는 0 이상입니다.");
             if (skill.IsBasic && skill.Level > 1) throw new FormatException("클래스의 첫 스킬(기본 스킬)은 level이 1이어야 합니다.");

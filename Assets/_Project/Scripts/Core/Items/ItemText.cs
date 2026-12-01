@@ -24,6 +24,7 @@ namespace Game.Core
             "archer" => "궁수",
             "summoner" => "소환사",
             "storm_caller" => "폭풍술사",
+            "cryomancer" => "빙결술사",
             _ => id,
         };
 

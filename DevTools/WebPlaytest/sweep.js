@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick title ultimate pyromancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick title ultimate pyromancer cryomancer forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10932,6 +10932,67 @@ async function pyromancer(browser) {
   }
 }
 
+// The cryomancer (W1, Docs/ClassW1/cryomancer.md, 2026-12-01): 서리 고리 stacks frost and shows the stacks as dots
+// under the mana, 동결 (its ㄱ 깊은 동결, two seconds) freezes those with stacks, 서리 폭발 shatters them, 얼음벽 stands
+// ice in the way, 절대영도 (the ultimate) freezes all around. PC by keys and the mouse, a small phone by its buttons.
+async function cryomancer(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 빙결술사 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'cryomancer');
+    }
+    await game.wait(1000);
+    // Slots: 서리 고리, 동결, 서리 폭발, 얼음벽.
+    await game.send('classes cryomancer; xp 400000; teach 5; fork deep_freeze 1; classes cryomancer 1,4,6,7; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene cryo; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.frostStacks >= 1 && t.mechanicClient >= 1, 3000);
+    check(!!s && s.mechanic === 'frost_stack', `${name}: 서리 고리가 냉기 층을 쌓는다 (${s ? `${s.frostStacks}층, 점 ${s.mechanicClient}` : '안 옴'})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 냉기 층 점`);
+    await game.shot(`cryo-frost-${name}`, '서리 고리 뒤: 슬라임이 하늘색으로 물들고, 마나 아래 냉기 층 점');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.frozen >= 1, 1500);
+    check(!!s, `${name}: 동결이 층 있는 슬라임을 얼린다 (${s ? s.frozen : '안 옴'})`);
+    await game.shot(`cryo-freeze-${name}`, '동결: 언 슬라임(하늘색, 멈춤)');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.shatters >= 1, 1500);
+    check(!!s, `${name}: 서리 폭발이 언 슬라임을 깬다 (${s ? s.shatters : '안 옴'})`);
+    await game.shot(`cryo-shatter-${name}`, '서리 폭발: 언 슬라임마다 터짐');
+    await game.send('mana 1000');
+    await press(3, 'KeyF');
+    s = await game.until(t => t.ice >= 1, 2000);
+    check(!!s, `${name}: 얼음벽이 선다 (${s ? s.ice : '안 옴'}칸)`);
+    await game.wait(300);
+    await game.shot(`cryo-wall-${name}`, '얼음벽: 앞에 벽 칸(슬라임이 선 칸은 비운다)');
+
+    let reply = await game.send('learn absolute_zero');
+    check(/ok learn absolute_zero 1/.test(reply || ''), `${name}: 절대영도를 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'absolute_zero', 3000);
+    await game.send('mana 1000');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1 && t.frozen >= 1, 3000);
+    check(!!s, `${name}: 절대영도가 둘레를 얼린다 (${s ? s.frozen : '안 옴'})`);
+    await game.wait(400);
+    await game.shot(`cryo-zero-${name}`, '절대영도: 둘레 슬라임이 모두 언다');
+    await game.context.close();
+  }
+}
+
 // Rank-5 forks (W1, Docs/ClassW1/README.md 갈림길, 2026-12-01): a pyromancer with every skill at rank 5 opens the skill
 // screen, picks 화염구 and its ㄴ 큰 불덩이 by a real click or tap; the pick reaches the host and comes back, the other
 // way shuts, and a reset (되돌리기) opens it again. PC, a phone upright and a phone on its side.
@@ -11005,7 +11066,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, title, ultimate, pyromancer, cryomancer, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

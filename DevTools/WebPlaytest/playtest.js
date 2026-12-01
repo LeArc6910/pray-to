@@ -337,6 +337,26 @@ async function playPc(browser, profile) {
   check(/inferno:1/.test(forked.forks || '') && forked.zones > zonesBefore, `갈림 불바다: 지옥불이 땅을 남긴다 (${forked.forks}, 땅 ${zonesBefore}→${forked.zones})`);
   await shot(game, profile, 'pyro-fork', '화염술사 갈림 불바다: 지옥불 자리에 불타는 땅');
   await game.context.close();
+
+  // The cryomancer (W1, Docs/ClassW1/cryomancer.md): Q 서리 고리 stacks frost, E 동결 freezes, R 서리 폭발 shatters.
+  // The whole check is sweep.js cryomancer.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes cryomancer; xp 400000; teach 5; fork deep_freeze 1; classes cryomancer 1,4,6,7; heal; scene cryo; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const frosted = await state(game);
+  check(frosted.mechanic === 'frost_stack' && frosted.frostStacks >= 1, `서리 고리가 냉기 층을 쌓는다 (${frosted.frostStacks}, 점 ${frosted.mechanicClient})`);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(300);
+  check((await state(game)).frozen >= 1, '동결이 층 있는 적을 얼린다');
+  await shot(game, profile, 'cryo-freeze', '빙결술사: 동결로 언 슬라임');
+  await game.page.keyboard.press('r');
+  await game.page.waitForTimeout(400);
+  check((await state(game)).shatters >= 1, '서리 폭발이 언 적을 깬다');
+  await game.context.close();
 }
 
 // The playtest's JSON answer to a command.

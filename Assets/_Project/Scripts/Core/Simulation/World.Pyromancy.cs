@@ -207,6 +207,7 @@ namespace Game.Core
                 var owner = FindPlayer(zone.OwnerId);
                 if (owner == null || zone.TicksLeft <= 0)
                 {
+                    if (owner != null) EndZone(owner, zone);
                     _zones.RemoveAt(i);
                     continue;
                 }

@@ -51,11 +51,14 @@ namespace Game.Core
         // The pyromancer's (W1): the burn stacks of what they last struck (World.Scorch sets it), fading a stack every
         // four seconds as the stacks themselves do.
         public const string BurnStack = "burn_stack";
+        // The cryomancer's (W1): the frost stacks of what they last struck (World.Frost sets it), gone with them.
+        public const string FrostStack = "frost_stack";
 
         static readonly ClassMechanic[] Rules =
         {
             new ClassMechanic(TestCharge, "충전(시험)", 10, hurt: 1, fallSeconds: 4),
             new ClassMechanic(BurnStack, "화상 층", Afflictions.MaxStacks, fallSeconds: World.StackSeconds),
+            new ClassMechanic(FrostStack, "냉기 층", Afflictions.MaxFrost, fallSeconds: World.FrostStackSeconds),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

@@ -264,8 +264,24 @@ namespace Game.Core
                         Combust(player, skill, damage, critical, slot + 1);
                         break;
                     }
+                    if (skill.Rule == SkillRuleNames.Freeze)
+                    {
+                        FreezeAround(player, skill, damage, critical, slot + 1);
+                        break;
+                    }
+                    if (skill.Rule == SkillRuleNames.Shatter)
+                    {
+                        ShatterAround(player, skill, damage, critical, slot + 1);
+                        break;
+                    }
+                    if (skill.Rule == SkillRuleNames.IceWall)
+                    {
+                        RaiseWall(player, skill, aim, slot + 1);
+                        break;
+                    }
                     HitArea(player, player.Position, player.RadiusOf(skill), damage, critical, slot + 1, player.ContextFor(skill));
                     LeaveZone(player, skill, slot + 1, player.Position, damage, critical, player.ContextFor(skill));
+                    if (skill.Rule == SkillRuleNames.DeepCold) FreezeAll(player.Position, player.RadiusOf(skill), player.DurationFor(skill));
                     break;
                 case SkillKind.Projectile:
                     Fire(player, skill, slot);
@@ -602,6 +618,13 @@ namespace Game.Core
             if (enemy.IsDead || enemy.Away) return;
             // Gear's effects (World.GearEffects.cs); a blow given back by thorns is not grown again.
             if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
+            // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
+            float shattered = enemy.Afflictions.Shatter(ShatterShare);
+            if (shattered > 0)
+            {
+                damage *= 1 + shattered;
+                Shattered(player, enemy);
+            }
             int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), enemy.Definition.Armor);
             enemy.Health -= amount;
             enemy.LastTags = tags;
