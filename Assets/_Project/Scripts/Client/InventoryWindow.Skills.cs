@@ -115,7 +115,8 @@ namespace Game.Client
             }
             var lay = LaySkills(body);
             var all = ClassRules.AllSkillsFor(_client.Classes);
-            if (_skillPicked != null && !all.Contains(_skillPicked)) _skillPicked = null;
+            // The ultimates are not slot skills (AllSkillsFor leaves them out) but are picked from the same list.
+            if (_skillPicked != null && !all.Contains(_skillPicked) && !(_skillPicked.IsUltimate && _client.Classes.Contains(_skillPicked.Class))) _skillPicked = null;
             _skillPicked ??= _client.Skills.FirstOrDefault() ?? all.FirstOrDefault();
             if (_placing != null && (_client.RankOf(_placing) == 0 || !all.Contains(_placing))) _placing = null;
             if (_swapSlot >= _client.Skills.Count) _swapSlot = -1;

@@ -128,6 +128,12 @@ namespace Game.Core
                     parts.Add($"{Number(skill.Range)}칸 돌진");
                     if (skill.Damage > 0) parts.Add($"지나는 적에게 피해 {Hit($"{damage}%")}");
                     break;
+                case SkillKind.Zone:
+                    parts.Add($"피해 합 {Hit($"{damage}%")}");
+                    parts.Add($"{duration}초 동안 0.5초마다");
+                    parts.Add(skill.Area > 0 ? $"반지름 {Number(skill.Area)}칸 안 아무 데나 둘레 {Number(radius)}칸" : $"둘레 {Number(radius)}칸");
+                    parts.Add($"사거리 {Number(skill.Range)}칸");
+                    break;
                 case SkillKind.Heal:
                     parts.Add(stats == null ? $"최대 생명력의 {damage}% 회복" : $"생명력 {Points(stats.MaxHealth * damage / 100f)} 회복 (최대의 {damage}%)");
                     break;

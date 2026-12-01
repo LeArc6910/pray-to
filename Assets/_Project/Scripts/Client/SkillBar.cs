@@ -219,7 +219,7 @@ namespace Game.Client
                 float share = Mathf.Clamp01(client.UltimateCooldownShare);
                 Fill(new Rect(area.x, area.y, area.width, area.height * share), new Color(0, 0, 0, 0.5f));
                 int seconds = Mathf.CeilToInt(left);
-                GUI.Label(area, seconds >= 60 ? $"{seconds / 60}:{seconds % 60:00}" : seconds.ToString(), _timeStyle);
+                GUI.Label(area, seconds.ToString(), _timeStyle);
             }
             // Gold rim, beating while ready (steady with less motion); a thin dull one while it waits.
             float beat = Settings.ReduceMotion ? 1 : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * 3));

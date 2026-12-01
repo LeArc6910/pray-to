@@ -8514,6 +8514,12 @@ async function growth(browser) {
     if (narrow) check(!!s && s.growth.sheet, '휴대폰 세로: 고른 스킬이 목록 위 시트로');
     await shot('skill-picked', '고른 스킬: 지금·다음 단계, [올리기]·[칸에 넣기], 변형 결정');
     if (narrow) check(await game.press('목록으로'), '[목록으로]로 목록에 돌아간다');
+    // An ultimate's card picks it too (AllSkillsFor leaves ultimates out; the pick once fell back to a slot skill).
+    check(await game.press('대지 가르기', /^대지 가르기/), '필살기 대지 가르기 카드(줄)를 누른다');
+    s = await game.until(t => t.growth.skill === 'earth_splitter', 3000);
+    check(!!s, `누른 필살기가 판에 남는다 (${(await game.state()).growth.skill})`);
+    await shot('skill-ultimate', '고른 필살기: 숫자와 [배우기]');
+    if (narrow) await game.press('목록으로', undefined, { quiet: true });
     check(await game.press('변형', '회전베기'), '회전베기의 [변형]');
     check(await game.press(/^확산의 결정 끼우기/), '[확산의 결정 끼우기]');
     check(!!(await game.until(i => /whirlwind:support_area/.test(i.supports), 3000, game.inventory)), '확산의 결정이 회전베기에 들어간다');
