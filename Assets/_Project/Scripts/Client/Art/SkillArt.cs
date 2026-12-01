@@ -367,6 +367,86 @@ namespace Game.Client
                 c.Line(9, 8, 13, 6, c.Ramp.Light);
                 c.Dot(14, 5, c.Ramp.Light);
             },
+            ["static_charge"] = c =>
+            {
+                c.Ring(8, 8, 6, c.Ramp.Shade);
+                c.Bolt(5, 3, 9, 13, small: true);
+                c.Dot(3, 3, c.Ramp.Light);
+                c.Dot(13, 3, c.Ramp.Light);
+                c.Dot(3, 13, c.Ramp.Light);
+                c.Dot(13, 13, c.Ramp.Light);
+            },
+            ["lightning_leap"] = c =>
+            {
+                c.Chevrons(2, 8);
+                c.Bolt(9, 2, 12, 14, small: true);
+            },
+            ["overload"] = c =>
+            {
+                c.Ring(8, 8, 7, c.Ramp.Shade);
+                c.Burst(8, 8, 5);
+            },
+            ["ball_lightning"] = c =>
+            {
+                c.Disc(8, 8, 4, c.Ramp.Main);
+                c.Disc(7, 7, 2, c.Ramp.Light);
+                c.Dot(7, 7, White);
+                c.Line(13, 3, 11, 5, c.Ramp.Light);
+                c.Line(3, 3, 5, 5, c.Ramp.Light);
+                c.Line(2, 13, 4, 11, c.Ramp.Light);
+                c.Line(14, 12, 12, 11, c.Ramp.Light);
+            },
+            ["current_chain"] = c =>
+            {
+                c.Ring(4, 8, 2, c.Ramp.Main);
+                c.Ring(8, 8, 2, c.Ramp.Light);
+                c.Ring(12, 8, 2, c.Ramp.Main);
+                c.Line(2, 12, 6, 14, c.Ramp.Shade);
+                c.Line(10, 14, 14, 12, c.Ramp.Shade);
+                c.Dot(8, 3, White);
+            },
+            ["lightning_rod"] = c =>
+            {
+                c.Line(8, 4, 8, 14, SteelDark);
+                c.Line(9, 5, 9, 13, Steel);
+                c.Line(6, 14, 10, 14, SteelDark);
+                c.Dot(8, 3, White);
+                c.Arc(8, 4, 3, 0, 180, c.Ramp.Light);
+                c.Arc(8, 4, 5, 20, 160, c.Ramp.Shade);
+            },
+            ["static_field"] = c =>
+            {
+                c.Ring(8, 8, 6, c.Ramp.Main);
+                c.Ring(8, 8, 3, c.Ramp.Shade);
+                c.Dot(8, 8, White);
+                c.Dot(5, 4, c.Ramp.Light);
+                c.Dot(11, 6, c.Ramp.Light);
+                c.Dot(4, 10, c.Ramp.Light);
+                c.Dot(11, 11, c.Ramp.Light);
+            },
+            ["thunderfall"] = c =>
+            {
+                c.Cloud(8, 4);
+                c.Bolt(6, 6, 9, 13, small: true);
+                c.Line(3, 14, 13, 14, c.Ramp.Shade);
+                c.Dot(5, 13, c.Ramp.Light);
+                c.Dot(12, 13, c.Ramp.Light);
+            },
+            ["thunder_god"] = c =>
+            {
+                c.Ring(8, 9, 6, c.Ramp.Shade);
+                c.Bolt(5, 4, 9, 14);
+                c.Crown(8, 1);
+            },
+            ["thunder_storm"] = c =>
+            {
+                c.Cloud(5, 4);
+                c.Cloud(11, 6);
+                c.Line(4, 8, 3, 13, c.Ramp.Light);
+                c.Line(10, 10, 9, 14, c.Ramp.Light);
+                c.Line(14, 10, 13, 13, c.Ramp.Main);
+                c.Dot(3, 14, White);
+            },
             ["frost_ring"] = c =>
             {
                 c.Ring(8, 8, 6, c.Ramp.Main);
