@@ -13,6 +13,12 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 06:50 W1 넷째 묶음 인수인계
+
+- **바뀐 것**: `Docs/ClassW1/README.md` 진행 절에 소환사 끝, 그림·소리 채움, 남은 것 목록을 적었다. 다음 세션이 이 목록에서 시작한다
+- **요청 대조**: 전격술사 됨(코드·저장·문서, `electromancer.md`). 소환사 됨(코드·테스트·문서, `summoner.md`). 소환수 독자 행동 됨(스스로 적을 찾아 치고, 멀어지면 따라옴, `World.Summoning.cs`). 그림·소리 검사는 하위 세션이 채웠다(아이콘, 효과 31, 재료 아이콘 3, 소리 38). **빠진 것**: 환수왕 그림 크기, 소환사 스킬 7개는 빌린 그림·효과를 씀, 마비·감전 화면 표시 없음, 보스 제어는 R4와 함께
+- **로컬에서 할 일**: 명령 한 줄 다시 실행해 `World.Summoning.cs`, `SummonerTests.cs`, `SkillFx.Kits.cs`, `SoundArtKits.cs`의 `.meta`를 만들고 커밋. 사람: 소환수 움직임이 자연스러운지, 새 스킬 소리와 손맛
+- **로컬 확인**: [ ]
 ## 2026-12-02 06:40 스킬 효과음 38개(새 스킬 31개, 소환사 겹친 소리 7개)
 
 - **바뀐 것**: 자기 소리가 없던 스킬 31개(대지 가르기, 화염술사 7, 전격술사 10, 빙결술사 13)의 효과음을 `SoundArtKits.cs`(새 파일, `SoundArt`의 partial)에 합성했다. `SoundArt.cs`는 `partial`로 바꾸고 `Skill`의 `default`가 `KitSkill(id)`로 넘기게만 했다. 화염은 불꽃 소리와 폭발, 전격은 지지직과 벼락(`Zap` 도우미), 빙결은 얼음 조각(`Shard` 도우미)과 찬바람, 대지 가르기는 낮은 울림과 갈라지는 소리. 필살기는 1.25~1.7초·세기 1, 나머지는 0.24~1초·세기 0.55~0.95로 기존 스킬 소리와 같은 범위다. 그리고 그림 단계의 같은 검사가 소환사 스킬 7개(`phantom_call`, `swap`, `command`, `guardian`·`beast_call`·`phantom_king` 묶음, `wild`, `spirit_legion`)를 "sounds the same as"로도 잡고 있었다. 한 소리를 둘셋이 나눠 쓰던 것이라 `beast_call`(으르렁과 할큄), `phantom_call`(먼 뿔피리와 발소리), `phantom_king`(낮은 합창과 큰 종, 착지), `wild`(빨라지는 북과 울음), `spirit_legion`(쏟아지는 종과 화음), `swap`(내려갔다 올라오는 음), `command`(두 음 뿔피리)에 따로 소리를 만들었다. `spirits`·`spirit_pact`·`spirit_horde`·`spirit_blast`·`guardian`은 그대로다
