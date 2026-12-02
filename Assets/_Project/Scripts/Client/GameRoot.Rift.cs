@@ -165,7 +165,9 @@ namespace Game.Client
             // D8: after the challenge the party has only so many puts (the stage's spares, World.RiftPutsOpen).
             string said = rift.Phase == RiftPhase.Prep ? "도전 뒤에는 거둘 수 없다"
                 : rift.PutsLeft > 0 ? $"더 놓기 {rift.PutsLeft}개 · 끝나면 사라진다" : "이 판에 더 놓을 몫을 다 썼다";
-            GUI.Label(note, Ui.Wrap(said, GUI.skin.label, note.width));
+            string wrapped = Ui.Wrap(said, GUI.skin.label, note.width);
+            note.height = Mathf.Max(note.height, GUI.skin.label.CalcHeight(new GUIContent(wrapped), note.width));
+            GUI.Label(note, wrapped);
             if (!World.RiftPutsOpen(rift.Phase, rift.PutsLeft)) return;
             for (int i = 0; i < things.Count; i++)
             {
