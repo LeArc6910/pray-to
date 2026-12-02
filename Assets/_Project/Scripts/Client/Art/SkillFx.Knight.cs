@@ -152,6 +152,8 @@ namespace Game.Client
                     // The throw: a sweep of the arm the way faced. The shield itself flies as the host's projectile
                     // (World.ThrowShield), striking as it reaches each.
                     if (In(t, 0, 0.14f)) Put(o, FxShape.Crescent, Steel, 12, 80, 0, Body, 1 - U(t, 0, 0.14f), face);
+                    // The empty hand catches the light as the shield leaves it.
+                    if (In(t, 0.1f, 0.2f)) Put(o, FxShape.Glint, Gold, 6, 1, dx * 8, Body + dy * 8, 1 - U(t, 0.1f, 0.2f));
                     return 0.2f;
                 }
                 case "bulwark":
