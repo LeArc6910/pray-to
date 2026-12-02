@@ -11386,6 +11386,8 @@ async function berserker(browser) {
     // Half the health gone, so the chain's blow sets 광폭화 off (its look, WorldView.ShowPassiveCue).
     const whole = await game.state();
     await game.send(`heal ${Math.round(whole.maxHealth * 0.5)}`);
+    // A phone aims where it faces: hold the aim east, at the far slime, as the PC's mouse does.
+    if (game.touch) await game.send('face 1 0');
     await game.wait(200);
     const before = await game.state();
     await press(3, 'KeyF');
@@ -11393,6 +11395,7 @@ async function berserker(browser) {
     check(!!s, `${name}: 사슬 끌기를 쓴다 (분노 ${before.mechanicClient} → ${s ? s.mechanicClient : '그대로'})`);
     s = await game.until(t => t.passiveCues > before.passiveCues, 1500);
     check(!!s, `${name}: 생명이 반일 때 광폭화가 보인다 (${before.passiveCues} → ${s ? s.passiveCues : '그대로'})`);
+    if (game.touch) await game.send('face off');
     await game.wait(300);
     await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려오고, 광폭화의 붉은 기운');
     await press(1, 'KeyE');
