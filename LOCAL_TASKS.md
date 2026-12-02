@@ -1339,11 +1339,11 @@ DevTools/Local/setup.sh --commit
 
 ### 2026-12-02 클래스 개편 W1 일곱째 묶음(버서커) 받기 (로컬 세션 + 사람)
 
-- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Berserker.cs`, `Assets/Tests/EditMode/BerserkerTests.cs`
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Berserker.cs`, `Assets/Tests/EditMode/BerserkerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Berserker.cs`(2026-12-02 그림·효과·소리 커밋에서 더함)
 - 왜: 클라우드는 `.meta`를 만들지 않는다. `BerserkerTests`가 Unity EditMode에서도 도는지 본다
 - 기대: EditMode 모두 통과(`BerserkerTests` 열일곱), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.136.0
 - 관련 커밋: Add the berserker … (CLOUD_LOG 2026-12-02 버서커 항목)
-- (사람) 버서커 해 보기: 생명력을 깎아 치는 맛이 무섭기보다 신나는지(흡혈로 되찾는 속도), 분노 막대가 붉게 차고 빠지는 게 보이는지, 회오리를 켜고 끄는 "켬"이 헷갈리지 않는지, 사슬 끌기·도약 강타 손맛, 휴대폰에서 도약(겨눈 쪽)을 터치로 쓰기 쉬운지. 그림·효과·소리는 아직 다른 스킬 것을 빌려 쓴다(뒤따른 커밋에서 바뀐다)
+- (사람) 버서커 해 보기: 생명력을 깎아 치는 맛이 무섭기보다 신나는지(흡혈로 되찾는 속도), 분노 막대가 붉게 차고 빠지는 게 보이는지, 회오리를 켜고 끄는 "켬"이 헷갈리지 않는지, 사슬 끌기·도약 강타 손맛, 휴대폰에서 도약(겨눈 쪽)을 터치. 버서커 새 효과·소리(2026-12-02): 피의 베기·분쇄의 붉은 호가 적의 예고 빨강과 헷갈리지 않는지, 회오리 칼날이 눈에 거슬리지 않는지, 타격·함성·사슬 소리가 무겁게 들리고 시끄럽지 않은지로 쓰기 쉬운지. 그림·효과·소리는 아직 다른 스킬 것을 빌려 쓴다(뒤따른 커밋에서 바뀐다)
 
 ### 2026-12-02 클래스 개편 W1 여섯째 묶음(프리스트)과 레인저 덫·자세 고침 받기 (로컬 세션 + 사람)
 

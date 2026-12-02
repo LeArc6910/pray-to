@@ -147,6 +147,8 @@ namespace Game.Client
         Sand,
         // The priest's light: white with a warm cream edge, paler and less yellow than the gold beside it.
         Holy,
+        // The berserker's blood: a dark crimson with iron in it, deeper than the red of an enemy's mark.
+        Blood,
     }
 
     static partial class SkillFxArt
@@ -172,6 +174,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#A84AC0"), Rgba.Hex("#F07CD0"), Rgba.Hex("#FFC0E8"), Rgba.Hex("#FFF4FF") },
             new[] { Rgba.Hex("#8A6A32"), Rgba.Hex("#C8A050"), Rgba.Hex("#E8CC84"), Rgba.Hex("#FFF0C0") },
             new[] { Rgba.Hex("#C09A58"), Rgba.Hex("#F4DFA0"), Rgba.Hex("#FFF7DC"), Rgba.Hex("#FFFFFF") },
+            new[] { Rgba.Hex("#5E1018"), Rgba.Hex("#A01C26"), Rgba.Hex("#D23A3A"), Rgba.Hex("#F2A898") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

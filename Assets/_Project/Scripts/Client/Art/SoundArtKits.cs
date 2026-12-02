@@ -582,6 +582,126 @@ namespace Game.Client
                     level = 1f;
                     break;
 
+                // ---------------- berserker (Docs/ClassW1/berserker.md): heavy, rough, iron and breath ----------------
+                case "blood_slash":
+                    // A wide heavy swing: a low whoosh, the blade's rasp, a wet bite at its end.
+                    parts.Add(Noise(0, 0.22f, 0.7f, 0.8f, attack: 0.05f, decay: 2, seed: 530));
+                    parts.Add(Tone(Wave.Saw, 0.02f, 0.18f, 420, 150, 0.3f, attack: 0.02f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.12f, 0.16f, 130, 55, 0.8f, decay: 3));
+                    parts.Add(Noise(0.12f, 0.12f, 0.45f, 0.35f, decay: 4, seed: 531));
+                    level = 0.8f;
+                    break;
+                case "berserk_cry":
+                    // A roar from the chest: low rough voices beating against each other, breath over them, the floor under.
+                    parts.Add(Tone(Wave.Saw, 0, 0.7f, 92, 118, 0.5f, attack: 0.03f, decay: 1.5f, vibrato: 0.05f, vibratoRate: 23));
+                    parts.Add(Tone(Wave.Saw, 0, 0.7f, 97, 110, 0.4f, attack: 0.03f, decay: 1.5f, vibrato: 0.04f, vibratoRate: 17));
+                    parts.Add(Tone(Wave.Square, 0, 0.6f, 46, 58, 0.35f, attack: 0.03f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 70, 34, 0.7f, decay: 2));
+                    parts.Add(Noise(0, 0.6f, 0.4f, 0.6f, attack: 0.04f, decay: 1.5f, seed: 532));
+                    level = 0.95f;
+                    break;
+                case "leap_strike":
+                    // Off the floor with a grunt of air, then the whole weight coming down.
+                    parts.Add(Noise(0, 0.2f, 0.4f, 0.85f, attack: 0.06f, decay: 2, seed: 533));
+                    parts.Add(Tone(Wave.Sine, 0, 0.2f, 140, 260, 0.25f, attack: 0.02f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.42f, 95, 30, 1f, decay: 3));
+                    parts.Add(Noise(0.2f, 0.34f, 0.7f, 0.1f, decay: 3, seed: 534));
+                    Crackle(parts, 0.26f, 0.3f, 7, 0.3f, 535);
+                    level = 0.95f;
+                    break;
+                case "bloodthirst":
+                    // Two beats of a heart and a breath drawn in through the teeth.
+                    parts.Add(Tone(Wave.Sine, 0, 0.14f, 85, 48, 0.9f, decay: 4));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.18f, 75, 42, 1f, decay: 3.5f));
+                    parts.Add(Noise(0.05f, 0.4f, 0.3f, 0.9f, attack: 0.25f, decay: 1, seed: 536));
+                    parts.Add(Tone(Wave.Saw, 0.1f, 0.34f, 150, 210, 0.14f, attack: 0.12f, decay: 2));
+                    level = 0.7f;
+                    break;
+                case "berserk_whirl":
+                    // The axe going round: four low whooshes one into the next, iron humming through them.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        parts.Add(Noise(k * 0.13f, 0.17f, 0.6f, 0.82f, attack: 0.06f, decay: 2, seed: 537 + k));
+                        parts.Add(Tone(Wave.Saw, k * 0.13f, 0.15f, 190, 300, 0.16f, attack: 0.05f, decay: 2));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0, 0.6f, 60, 75, 0.4f, attack: 0.05f, decay: 1.5f));
+                    level = 0.8f;
+                    break;
+                case "ignore_pain":
+                    // Iron set: a dull clang with no ring to it, a short hard breath out.
+                    parts.Add(Tone(Wave.Square, 0, 0.2f, 210, 190, 0.35f, decay: 4));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.3f, 318, 300, 0.3f, decay: 3.5f));
+                    parts.Add(Tone(Wave.Sine, 0, 0.22f, 110, 60, 0.7f, decay: 3));
+                    parts.Add(Noise(0.06f, 0.24f, 0.35f, 0.7f, attack: 0.03f, decay: 2.5f, seed: 541));
+                    level = 0.75f;
+                    break;
+                case "crush":
+                    // The chop coming down: a short rasp, a blow that cracks, stone falling after it.
+                    parts.Add(Noise(0, 0.1f, 0.5f, 0.7f, attack: 0.03f, decay: 2, seed: 542));
+                    parts.Add(Tone(Wave.Sine, 0.09f, 0.34f, 120, 34, 1f, decay: 3));
+                    parts.Add(Tone(Wave.Square, 0.09f, 0.08f, 260, 90, 0.4f, decay: 4));
+                    parts.Add(Noise(0.09f, 0.22f, 0.8f, 0.15f, decay: 3.5f, seed: 543));
+                    Crackle(parts, 0.13f, 0.34f, 9, 0.4f, 544);
+                    level = 0.95f;
+                    break;
+                case "frenzy":
+                    // A passive's cue: a quick rising growl.
+                    parts.Add(Tone(Wave.Saw, 0, 0.26f, 80, 150, 0.4f, attack: 0.03f, decay: 2, vibrato: 0.05f, vibratoRate: 26));
+                    parts.Add(Noise(0, 0.22f, 0.25f, 0.6f, attack: 0.05f, decay: 2, seed: 545));
+                    level = 0.55f;
+                    break;
+                case "chain_pull":
+                    // The chain thrown, its links rattling out, the hook biting and iron dragged back over stone.
+                    parts.Add(Noise(0, 0.12f, 0.4f, 0.75f, attack: 0.03f, decay: 2, seed: 546));
+                    for (int k = 0; k < 9; k++)
+                    {
+                        float at = 0.02f + k * 0.045f;
+                        parts.Add(Tone(Wave.Square, at, 0.035f, 1250 + 330 * (k % 3), 980 + 210 * (k % 2), 0.16f, decay: 5));
+                        parts.Add(Noise(at, 0.03f, 0.2f, 0.05f, decay: 5, seed: 547 + k));
+                    }
+                    parts.Add(Tone(Wave.Triangle, 0.14f, 0.12f, 520, 330, 0.4f, decay: 4));
+                    parts.Add(Noise(0.2f, 0.36f, 0.5f, 0.3f, attack: 0.05f, decay: 1.5f, seed: 556));
+                    parts.Add(Tone(Wave.Saw, 0.2f, 0.36f, 70, 55, 0.3f, attack: 0.05f, decay: 1.5f, vibrato: 0.08f, vibratoRate: 31));
+                    level = 0.8f;
+                    break;
+                case "last_stand":
+                    // The foot stamped down and a low iron note held: not one step back.
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 90, 36, 1f, decay: 3));
+                    parts.Add(Noise(0, 0.14f, 0.5f, 0.2f, decay: 4, seed: 557));
+                    parts.Add(Tone(Wave.Saw, 0.05f, 0.6f, 73, 73, 0.3f, attack: 0.05f, decay: 1.2f, vibrato: 0.02f, vibratoRate: 9));
+                    parts.Add(Tone(Wave.Triangle, 0.05f, 0.6f, 110, 110, 0.35f, attack: 0.05f, decay: 1.2f));
+                    parts.Add(Tone(Wave.Triangle, 0.05f, 0.5f, 220, 219, 0.15f, attack: 0.05f, decay: 2));
+                    level = 0.85f;
+                    break;
+                case "slaughter":
+                    // A passive's cue: one short wet cut.
+                    parts.Add(Noise(0, 0.1f, 0.6f, 0.6f, attack: 0.02f, decay: 3, seed: 558));
+                    parts.Add(Tone(Wave.Saw, 0, 0.1f, 600, 220, 0.25f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.05f, 0.12f, 110, 60, 0.6f, decay: 4));
+                    level = 0.6f;
+                    break;
+                case "blood_frenzy":
+                    // The ultimate: a blow in the chest, then a roar that climbs and does not stop, a heart hammering under it.
+                    parts.Add(Tone(Wave.Sine, 0, 0.4f, 100, 30, 1f, decay: 2.5f));
+                    parts.Add(Noise(0, 0.3f, 0.6f, 0.2f, decay: 3, seed: 559));
+                    parts.Add(Tone(Wave.Saw, 0.05f, 1.1f, 80, 150, 0.45f, attack: 0.08f, decay: 1, vibrato: 0.06f, vibratoRate: 24));
+                    parts.Add(Tone(Wave.Saw, 0.05f, 1.1f, 86, 139, 0.35f, attack: 0.08f, decay: 1, vibrato: 0.05f, vibratoRate: 19));
+                    parts.Add(Tone(Wave.Square, 0.05f, 1f, 40, 75, 0.3f, attack: 0.08f, decay: 1));
+                    for (int k = 0; k < 5; k++) parts.Add(Tone(Wave.Sine, 0.3f + k * 0.17f, 0.12f, 82, 44, 0.6f, decay: 4));
+                    parts.Add(Noise(0.05f, 1.1f, 0.35f, 0.7f, attack: 0.2f, decay: 1, seed: 560));
+                    level = 1f;
+                    break;
+                case "ground_rift":
+                    // The ultimate: the blade driven in, then the floor tearing open away from it, stone grinding and breaking.
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 85, 26, 1f, decay: 2.5f));
+                    parts.Add(Noise(0, 0.25f, 0.8f, 0.12f, decay: 3.5f, seed: 561));
+                    parts.Add(Tone(Wave.Square, 0, 0.08f, 300, 110, 0.35f, decay: 4));
+                    parts.Add(Noise(0.1f, 1f, 0.55f, 0.25f, attack: 0.1f, decay: 1.2f, seed: 562));
+                    parts.Add(Tone(Wave.Saw, 0.1f, 1f, 48, 36, 0.4f, attack: 0.1f, decay: 1.2f, vibrato: 0.1f, vibratoRate: 37));
+                    Crackle(parts, 0.12f, 0.95f, 22, 0.45f, 563);
+                    level = 1f;
+                    break;
+
                 default:
                     return null;
             }
