@@ -268,7 +268,7 @@ namespace Game.Client.Tests
         {
             yield return Start();
             World.GainExperience(Player, Leveling.TotalFor(9));
-            foreach (string id in new[] { "war_cry", "charge", "whirlwind", "flame_brand" }) World.LearnSkill(Player.Id, _root.ClassSheet.Skills.First(s => s.Id == id));
+            foreach (string id in new[] { "shield_bash", "block_stance", "taunt", "flame_brand" }) World.LearnSkill(Player.Id, _root.ClassSheet.Skills.First(s => s.Id == id));
             yield return new WaitForSecondsRealtime(1);
             _root.ShowBag("스킬");
             yield return new WaitForSecondsRealtime(SceneSeconds);
@@ -319,7 +319,7 @@ namespace Game.Client.Tests
         }
 
         // The growth screens laid out anew (Docs/UiRework.md U4): a warrior and fire mage of level 12 with skills learned
-        // and raised, a crystal in the whirlwind, points spent on the tree's left and a pet; the skills' cards and the
+        // and raised, a crystal in the shield bash, points spent on the tree's left and a pet; the skills' cards and the
         // picked skill's panel, the tree on its night, the character's sheet; then on a touch screen the same three. A
         // picture of each.
         [UnityTest, Category(Screens.Category)]
@@ -328,11 +328,11 @@ namespace Game.Client.Tests
             yield return Start();
             World.MonstersHold = true;
             World.GainExperience(Player, Leveling.TotalFor(12));
-            foreach (string id in new[] { "war_cry", "war_cry", "charge", "whirlwind", "whirlwind", "flame_brand" })
+            foreach (string id in new[] { "block_stance", "block_stance", "taunt", "shield_bash", "guardian_oath", "flame_brand" })
                 World.LearnSkill(Player.Id, _root.ClassSheet.Skills.First(s => s.Id == id));
             Give("support_area", 1);
             Give("support_leech", 1);
-            Assert.IsTrue(World.AddSupport(Player.Id, _root.ClassSheet.Skills.First(s => s.Id == "whirlwind"), Material("support_area")), "The crystal goes into the whirlwind.");
+            Assert.IsTrue(World.AddSupport(Player.Id, _root.ClassSheet.Skills.First(s => s.Id == "shield_bash"), Material("support_area")), "The crystal goes into the shield bash.");
             foreach (string id in new[] { "str1", "str2", "str3", "str5", "dex1", "int1" })
                 Assert.IsTrue(World.AllocatePassive(Player.Id, _root.ClassSheet.FindPassive(id)), $"The tree's {id} is learned.");
             Give("slime_egg", 1);

@@ -49,7 +49,7 @@ namespace Game.Core.Tests
         static readonly Vec2 Right = new Vec2(1, 0);
 
         [Test]
-        public void EveryKindToFightWithHasItsArtAndThePickaxeNone()
+        public void EveryKindToFightWithHasItsArtAndThePickaxeAndShieldNone()
         {
             CollectionAssert.IsEmpty(Gear.Data.Errors);
             var expected = new Dictionary<string, WeaponArtKind>
@@ -60,7 +60,7 @@ namespace Game.Core.Tests
             };
             foreach (var kind in Gear.Data.WeaponKinds)
             {
-                if (kind.Id == "pickaxe")
+                if (kind.Id == "pickaxe" || kind.Id == "shield") // a shield's use is the knight's block
                 {
                     Assert.IsNull(kind.Art);
                     continue;

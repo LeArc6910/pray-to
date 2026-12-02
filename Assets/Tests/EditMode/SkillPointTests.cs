@@ -38,11 +38,11 @@ namespace Game.Core.Tests
             var world = Room();
             var player = world.AddPlayer("a", null, Warrior, FireMage);
 
-            CollectionAssert.AreEqual(new[] { "whirlwind", "fireball" }, player.Skills.Select(s => s.Id));
-            Assert.AreEqual(1, player.RankOf(Skill("whirlwind")));
-            Assert.IsFalse(player.Knows(Skill("war_cry")));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "fireball" }, player.Skills.Select(s => s.Id));
+            Assert.AreEqual(1, player.RankOf(Skill("shield_bash")));
+            Assert.IsFalse(player.Knows(Skill("block_stance")));
             Assert.AreEqual(0, player.SkillPoints, "level 1 has none; the basic skills cost nothing");
-            Assert.IsFalse(world.LearnSkill(player.Id, Skill("war_cry")));
+            Assert.IsFalse(world.LearnSkill(player.Id, Skill("block_stance")));
         }
 
         [Test]
@@ -53,24 +53,24 @@ namespace Game.Core.Tests
             AtLevel(player, 3);
             Assert.AreEqual(2, player.SkillPoints, "a point a level past the first");
 
-            Assert.IsFalse(world.LearnSkill(player.Id, Skill("charge")), "charge waits for level 5");
+            Assert.IsFalse(world.LearnSkill(player.Id, Skill("taunt")), "taunt waits for level 5");
             Assert.IsFalse(world.LearnSkill(player.Id, Skill("fireball")), "not one of the player's classes");
-            Assert.IsTrue(world.LearnSkill(player.Id, Skill("war_cry")));
+            Assert.IsTrue(world.LearnSkill(player.Id, Skill("block_stance")));
             var events = world.TakeEvents();
 
-            Assert.AreEqual(1, player.RankOf(Skill("war_cry")));
+            Assert.AreEqual(1, player.RankOf(Skill("block_stance")));
             Assert.AreEqual(1, player.SkillPoints);
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry" }, player.Skills.Select(s => s.Id), "a learned skill takes a free slot");
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance" }, player.Skills.Select(s => s.Id), "a learned skill takes a free slot");
             Assert.AreEqual(0, player.CooldownTicks(1), "and is ready at once");
             var learned = events.Single(e => e.Type == SimEventType.SkillLearned);
             Assert.AreEqual(player.Id, learned.Source);
-            Assert.AreSame(Skill("war_cry"), Classes.Shipped.Skills[learned.Target - 1]);
+            Assert.AreSame(Skill("block_stance"), Classes.Shipped.Skills[learned.Target - 1]);
             Assert.AreEqual(1, learned.Amount);
 
-            Assert.IsTrue(world.LearnSkill(player.Id, Skill("whirlwind")), "the basic skill can rise too");
-            Assert.AreEqual(2, player.RankOf(Skill("whirlwind")));
+            Assert.IsTrue(world.LearnSkill(player.Id, Skill("shield_bash")), "the basic skill can rise too");
+            Assert.AreEqual(2, player.RankOf(Skill("shield_bash")));
             Assert.AreEqual(0, player.SkillPoints);
-            Assert.IsFalse(world.LearnSkill(player.Id, Skill("war_cry")), "no point left");
+            Assert.IsFalse(world.LearnSkill(player.Id, Skill("block_stance")), "no point left");
         }
 
         [Test]
@@ -79,31 +79,31 @@ namespace Game.Core.Tests
             var world = Room();
             var player = world.AddPlayer("a", null, Warrior);
             AtLevel(player, 30);
-            for (int i = 0; i < 6; i++) world.LearnSkill(player.Id, Skill("whirlwind"));
-            Assert.AreEqual(SkillRules.MaxRank, player.RankOf(Skill("whirlwind")));
+            for (int i = 0; i < 6; i++) world.LearnSkill(player.Id, Skill("shield_bash"));
+            Assert.AreEqual(SkillRules.MaxRank, player.RankOf(Skill("shield_bash")));
 
-            foreach (string id in new[] { "war_cry", "charge", "ground_slam", "iron_skin" }) Assert.IsTrue(world.LearnSkill(player.Id, Skill(id)), id);
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam" }, player.Skills.Select(s => s.Id), "the fifth waits outside the slots");
-            Assert.IsTrue(player.Knows(Skill("iron_skin")));
+            foreach (string id in new[] { "block_stance", "taunt", "charge", "guardian_oath" }) Assert.IsTrue(world.LearnSkill(player.Id, Skill(id)), id);
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge" }, player.Skills.Select(s => s.Id), "the fifth waits outside the slots");
+            Assert.IsTrue(player.Knows(Skill("guardian_oath")));
 
             var all = ClassRules.AllSkillsFor(player.Classes);
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 4, 0, 1, 2 }));
-            Assert.AreEqual("iron_skin", player.Skills[0].Id, "a learned skill can be swapped in");
+            Assert.AreEqual("guardian_oath", player.Skills[0].Id, "a learned skill can be swapped in");
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 5, 0, 1, 2 }));
-            Assert.AreNotEqual("blade_storm", player.Skills[0].Id, "one not learned cannot");
+            Assert.AreNotEqual("whirlwind", player.Skills[0].Id, "one not learned cannot");
             Assert.AreEqual(29 - 4 - 4, player.SkillPoints);
-            Assert.AreEqual(6, all.Count);
+            Assert.AreEqual(11, all.Count);
         }
 
         [Test]
         public void RanksRaiseDamageAndShortenCooldowns()
         {
-            var whirlwind = Skill("whirlwind");
+            var whirlwind = Skill("shield_bash");
             Assert.AreEqual(1f, SkillRules.DamageScale(1));
             Assert.AreEqual(1.6f, SkillRules.DamageScale(5), 1e-5f);
             Assert.AreEqual(whirlwind.CooldownTicks, SkillRules.CooldownTicks(whirlwind, 1));
             Assert.AreEqual((int)System.Math.Round(whirlwind.CooldownTicks * 0.8f), SkillRules.CooldownTicks(whirlwind, 5));
-            var warCry = Skill("war_cry");
+            var warCry = Skill("block_stance");
             Assert.AreEqual((int)System.Math.Round(warCry.DurationTicks * 1.4f), SkillRules.DurationTicks(warCry, 5));
 
             int HitWith(int rank)
@@ -112,7 +112,7 @@ namespace Game.Core.Tests
                 var player = world.AddPlayer("a", null, Warrior);
                 player.SkillRanks[whirlwind] = rank;
                 var dummy = world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(1, 0));
-                world.UseSkill(player.Id, 0, Vec2.Zero);
+                world.UseSkill(player.Id, 0, new Vec2(1, 0));
                 Assert.AreEqual(SkillRules.CooldownTicks(whirlwind, rank), player.CooldownTicks(0));
                 return world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Target == dummy.Id && !e.Critical).Sum(e => e.Amount);
             }
@@ -127,30 +127,30 @@ namespace Game.Core.Tests
             var world = Room();
             var player = world.AddPlayer("a", null, Warrior);
             AtLevel(player, 5);
-            world.LearnSkill(player.Id, Skill("war_cry"));
-            world.LearnSkill(player.Id, Skill("war_cry"));
+            world.LearnSkill(player.Id, Skill("block_stance"));
+            world.LearnSkill(player.Id, Skill("block_stance"));
             int x = TileMap.Cell(player.Position.X) + 1, y = TileMap.Cell(player.Position.Y);
             world.Map[x, y] = TileType.Workbench;
             player.Inventory.AddMaterial(Gear.Data.FindMaterial(World.Coin), 2 * ClassRules.ChangeCoins(player.Level));
 
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { FireMage }, null));
             CollectionAssert.AreEqual(new[] { "fireball" }, player.Skills.Select(s => s.Id));
-            Assert.AreEqual(2, player.RankOf(Skill("war_cry")), "the warrior's ranks wait for the warrior");
+            Assert.AreEqual(2, player.RankOf(Skill("block_stance")), "the warrior's ranks wait for the warrior");
             Assert.AreEqual(2, player.SkillPoints, "and still count as spent");
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior }, null));
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance" }, player.Skills.Select(s => s.Id));
 
             var ranks = player.SkillRanks.Select(p => (p.Key.Id, p.Value)).Append(("gone_skill", 3));
             var saved = CharacterSave.Read(CharacterSave.Write(new Equipment(), new Inventory(), player.Experience, skillRanks: ranks), Gear.Data);
-            CollectionAssert.Contains(saved.SkillRanks, ("war_cry", 2));
+            CollectionAssert.Contains(saved.SkillRanks, ("block_stance", 2));
 
             var again = Room().AddPlayer("b", null, Warrior);
             again.Experience = saved.Experience;
             World.RestoreSkills(again, Classes.Shipped, saved.SkillRanks);
-            Assert.AreEqual(2, again.RankOf(Skill("war_cry")));
-            Assert.AreEqual(1, again.RankOf(Skill("whirlwind")));
+            Assert.AreEqual(2, again.RankOf(Skill("block_stance")));
+            Assert.AreEqual(1, again.RankOf(Skill("shield_bash")));
             Assert.AreEqual(2, again.SkillPoints, "the unknown skill is dropped");
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry" }, again.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance" }, again.Skills.Select(s => s.Id));
         }
 
         [Test]
@@ -179,7 +179,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "charge"), new Vec2(1, 0)));
             var events = world.TakeEvents();
 
-            Assert.AreEqual(start.X + Skill("charge").Range, player.Position.X, 0.3f, "it went its range");
+            Assert.Less(player.Position.X, dummy.Position.X, "the shield stops at the first it meets");
+            Assert.Greater(player.Position.X, start.X + 1, "after rushing up to it");
             Assert.AreEqual(start.Y, player.Position.Y, 1e-3f);
             Assert.AreEqual(1, events.Count(e => e.Type == SimEventType.Hit && e.Target == dummy.Id), "struck once on the way");
         }
@@ -228,9 +229,9 @@ namespace Game.Core.Tests
             var world = new World(Maps.Room(30), TileMap.Center(15, 15), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
             var player = world.AddPlayer("a", null, Warrior);
             AtLevel(player, 6);
-            world.LearnSkill(player.Id, Skill("war_cry"));
-            world.LearnSkill(player.Id, Skill("war_cry"));
-            world.LearnSkill(player.Id, Skill("charge"));
+            world.LearnSkill(player.Id, Skill("block_stance"));
+            world.LearnSkill(player.Id, Skill("block_stance"));
+            world.LearnSkill(player.Id, Skill("taunt"));
             Assert.AreEqual(2, player.SkillPoints);
             Assert.IsFalse(world.ResetSkills(player.Id), "no coins");
 
@@ -239,8 +240,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ResetSkills(player.Id));
             Assert.AreEqual(100 - 3 * SkillRules.ResetCoinsPerPoint, player.Inventory.CountOf(coin), "ten coins a point spent");
             Assert.AreEqual(5, player.SkillPoints);
-            CollectionAssert.AreEqual(new[] { "whirlwind" }, player.Skills.Select(s => s.Id), "only the free basic skill is left");
-            Assert.AreEqual(1, player.RankOf(Skill("whirlwind")));
+            CollectionAssert.AreEqual(new[] { "shield_bash" }, player.Skills.Select(s => s.Id), "only the free basic skill is left");
+            Assert.AreEqual(1, player.RankOf(Skill("shield_bash")));
             Assert.IsFalse(world.ResetSkills(player.Id), "nothing left to forget");
         }
 
@@ -294,21 +295,21 @@ namespace Game.Core.Tests
         {
             var world = LootRoom();
             var player = world.AddPlayer("a", null, Warrior);
-            var whirlwind = Skill("whirlwind");
+            var whirlwind = Skill("shield_bash");
             Assert.IsFalse(world.AddSupport(player.Id, whirlwind, Crystal("support_area")), "none in the bag");
             player.Inventory.AddMaterial(Crystal("support_area"), 1);
             player.Inventory.AddMaterial(Crystal("support_multi"), 1);
             Assert.IsFalse(world.AddSupport(player.Id, whirlwind, Crystal("support_multi")), "more projectiles do nothing for a nova");
-            Assert.IsFalse(world.AddSupport(player.Id, Skill("war_cry"), Crystal("support_area")), "not learned");
+            Assert.IsFalse(world.AddSupport(player.Id, Skill("block_stance"), Crystal("support_area")), "not learned");
 
             Assert.IsTrue(world.AddSupport(player.Id, whirlwind, Crystal("support_area")));
             CollectionAssert.AreEqual(new[] { SupportKind.Area }, player.SupportsOf(whirlwind));
             Assert.AreEqual(0, player.Inventory.CountOf(Crystal("support_area")));
-            Assert.AreEqual(12, player.ManaCost(whirlwind), "20% more mana");
+            Assert.AreEqual(11, player.ManaCost(whirlwind), "20% more mana");
 
             // A dummy just past the plain reach is hit only with the wider whirl.
-            var dummy = world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(whirlwind.Radius + 0.4f + 0.3f, 0));
-            Assert.IsTrue(world.UseSkill(player.Id, 0, Vec2.Zero));
+            var dummy = world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(whirlwind.Radius + 0.4f + 0.15f, 0));
+            Assert.IsTrue(world.UseSkill(player.Id, 0, new Vec2(1, 0)));
             Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Hit && e.Target == dummy.Id));
 
             Assert.IsTrue(world.RemoveSupport(player.Id, whirlwind, 0));
@@ -359,8 +360,8 @@ namespace Game.Core.Tests
         [Test]
         public void CrystalsAreOfferedOnlyWhereTheyHelp()
         {
-            Assert.IsFalse(SkillSupports.Fits(Skill("war_cry"), SupportKind.Power));
-            Assert.IsTrue(SkillSupports.Fits(Skill("war_cry"), SupportKind.Haste));
+            Assert.IsFalse(SkillSupports.Fits(Skill("block_stance"), SupportKind.Power));
+            Assert.IsTrue(SkillSupports.Fits(Skill("block_stance"), SupportKind.Haste));
             Assert.IsFalse(SkillSupports.Fits(Skill("gale_step"), SupportKind.Power));
             Assert.IsFalse(SkillSupports.Fits(Skill("spirits"), SupportKind.Haste));
             Assert.IsTrue(SkillSupports.Fits(Skill("spirits"), SupportKind.Power));
@@ -456,8 +457,8 @@ namespace Game.Core.Tests
         {
             var world = LootRoom();
             var player = world.AddPlayer("a", null, Warrior);
-            var cry = Skill("war_cry");
-            var whirlwind = Skill("whirlwind");
+            var cry = Skill("block_stance");
+            var whirlwind = Skill("shield_bash");
             World.TeachAll(player, 1);
             int plain = player.DurationFor(cry);
             player.Inventory.AddMaterial(Crystal("support_duration"), 1);
@@ -470,7 +471,7 @@ namespace Game.Core.Tests
             world.SpawnEnemy(Monsters.Dummy, player.Position + new Vec2(1, 0));
             player.Health = 10;
             player.ClearCooldown(whirlwind);
-            Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "whirlwind"), Vec2.Zero));
+            Assert.IsTrue(world.UseSkill(player.Id, Slot(player, "shield_bash"), new Vec2(1, 0)));
             int dealt = world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Source == player.Id).Sum(e => e.Amount);
             Assert.Greater(dealt, 0);
             Assert.AreEqual(10 + dealt * SkillSupports.LeechShare, player.Health, 0.01f);
@@ -482,9 +483,9 @@ namespace Game.Core.Tests
         {
             var player = LootRoom().AddPlayer("a", null, Warrior);
             AtLevel(player, 4);
-            World.RestoreSkills(player, Classes.Shipped, new[] { ("whirlwind", 1), ("war_cry", 1) });
-            World.RestoreSupports(player, Classes.Shipped, Gear.Data, new[] { ("war_cry", "support_power") });
-            Assert.IsEmpty(player.SupportsOf(Skill("war_cry")));
+            World.RestoreSkills(player, Classes.Shipped, new[] { ("shield_bash", 1), ("block_stance", 1) });
+            World.RestoreSupports(player, Classes.Shipped, Gear.Data, new[] { ("block_stance", "support_power") });
+            Assert.IsEmpty(player.SupportsOf(Skill("block_stance")));
             Assert.AreEqual(1, player.Inventory.CountOf(Crystal("support_power")));
         }
 
@@ -494,17 +495,17 @@ namespace Game.Core.Tests
             var world = LootRoom();
             var player = world.AddPlayer("a", null, Warrior);
             AtLevel(player, 4);
-            world.LearnSkill(player.Id, Skill("war_cry"));
+            world.LearnSkill(player.Id, Skill("block_stance"));
             player.Inventory.AddMaterial(Crystal("support_haste"), 1);
-            Assert.IsTrue(world.AddSupport(player.Id, Skill("war_cry"), Crystal("support_haste")));
+            Assert.IsTrue(world.AddSupport(player.Id, Skill("block_stance"), Crystal("support_haste")));
 
             var saved = CharacterSave.Read(CharacterSave.Write(new Equipment(), new Inventory(), player.Experience,
                 skillRanks: player.SkillRanks.Select(p => (p.Key.Id, p.Value)), supports: player.Supports.SelectMany(p => p.Value.Select(gem => (p.Key.Id, gem.Id)))), Gear.Data);
-            CollectionAssert.Contains(saved.Supports, ("war_cry", "support_haste"));
+            CollectionAssert.Contains(saved.Supports, ("block_stance", "support_haste"));
             var again = LootRoom().AddPlayer("b", null, Warrior);
             World.RestoreSkills(again, Classes.Shipped, saved.SkillRanks);
             World.RestoreSupports(again, Classes.Shipped, Gear.Data, saved.Supports);
-            CollectionAssert.AreEqual(new[] { SupportKind.Haste }, again.SupportsOf(Skill("war_cry")));
+            CollectionAssert.AreEqual(new[] { SupportKind.Haste }, again.SupportsOf(Skill("block_stance")));
 
             player.Inventory.AddMaterial(Gear.Data.FindMaterial("coin"), 50);
             Assert.IsTrue(world.ResetSkills(player.Id));

@@ -30,6 +30,22 @@ namespace Game.Core.Tests
 
         static int Slot(Player player, string skillId) => player.Skills.ToList().FindIndex(s => s.Id == skillId);
 
+        // The knight's numbers as the sheet gives them (Docs/ClassW1/knight.md).
+        const string WarCryNumbers = "8초 동안 방어도 30% 증가, 근접 피해 25% 증가 · 마나 22 · 재사용 26초";
+        const string KnightPassive = "최대 생명력 20% 증가, 방어도 15% 증가";
+
+        // These skills first in the slots, the rest after in the classes' order.
+        static Player Kit(Player player, params string[] ids)
+        {
+            var natural = ClassRules.AllSkillsFor(player.Classes);
+            var order = ids.Select(id => natural.FindIndex(s => s.Id == id)).ToList();
+            order.AddRange(Enumerable.Range(0, natural.Count).Where(i => !order.Contains(i) && !natural[i].IsPassive)
+                .Take(ClassRules.SkillSlots - order.Count));
+            player.ChangeKit(player.Classes, order);
+            foreach (var skill in player.Skills) player.ClearCooldown(skill);
+            return player;
+        }
+
         // Every skill of the player's classes learned at rank 1, as a character that has spent its points would.
         static Player Learned(Player player)
         {
@@ -46,9 +62,10 @@ namespace Game.Core.Tests
         public void ShippedSheetsLoad()
         {
             Assert.IsTrue(Classes.Shipped.Success, string.Join("\n", Classes.Shipped.Errors));
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "charge", "ground_slam", "iron_skin", "blade_storm" }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
-            // A stand-in ultimate to try the slot with (Docs/ClassW0.md W0b) until W1 brings each class's two.
-            CollectionAssert.AreEqual(new[] { "earth_splitter" }, Warrior.Ultimates.Select(s => s.Id));
+            // The knight of W1 (Docs/ClassW1/knight.md; class id warrior): eleven skills and its two ultimates.
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "guardian_oath", "whirlwind", "counter_strike", "iron_skin", "shield_throw", "war_cry", "ground_slam" }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, Warrior.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
+            CollectionAssert.AreEqual(new[] { "bulwark", "judgement_sword" }, Warrior.Ultimates.Select(s => s.Id));
             // The pyromancer of W1 (Docs/ClassW1/pyromancer.md): eleven skills and its two ultimates.
             CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "ignite", "meteor", "flame_burst", "flame_shield", "fire_pillar", "combustion", "inferno" }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
@@ -63,7 +80,6 @@ namespace Game.Core.Tests
             // Each class's skills open up at the same levels; the first is the free basic skill.
             foreach (var owner in new[] { Warrior })
             {
-                CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Where(s => !s.IsUltimate).Select(s => s.Level), owner.Id);
                 Assert.IsTrue(owner.Skills[0].IsBasic);
                 Assert.IsFalse(owner.Skills[1].IsBasic);
             }
@@ -72,11 +88,11 @@ namespace Game.Core.Tests
         [Test]
         public void SkillsDescribeTheirNumbers()
         {
-            Assert.AreEqual("피해 150% · 둘레 1.8칸 · 마나 10 · 재사용 4초", SkillText.Numbers(Classes.Skill("whirlwind")));
+            Assert.AreEqual("피해 250% · 둘레 1.8칸 · 마나 15 · 재사용 6초", SkillText.Numbers(Classes.Skill("whirlwind")));
             Assert.AreEqual("피해 130% · 사거리 10칸 · 폭발 1.2칸 · 마나 8 · 재사용 2초", SkillText.Numbers(Classes.Skill("fireball")));
-            Assert.AreEqual("6초 동안 근접 피해 30% 증가, 공격 속도 15% 증가 · 마나 15 · 재사용 15초", SkillText.Numbers(Classes.Skill("war_cry")));
+            Assert.AreEqual(WarCryNumbers, SkillText.Numbers(Classes.Skill("war_cry")));
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
-            Assert.AreEqual("최대 생명력 20% 증가, 근접 피해 10% 증가", SkillText.Passive(Warrior));
+            Assert.AreEqual(KnightPassive, SkillText.Passive(Warrior));
             Assert.AreEqual("피해 110% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
             Assert.AreEqual("2마리 · 15초 · 한 번에 피해 65% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
         }
@@ -133,8 +149,8 @@ namespace Game.Core.Tests
             var mageFirst = Learned(world.AddPlayer("b", null, FireMage, Warrior));
             var classless = Learned(world.AddPlayer("c", null));
 
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, warriorFirst.Skills.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "whirlwind", "war_cry" }, mageFirst.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, warriorFirst.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "shield_bash", "block_stance" }, mageFirst.Skills.Select(s => s.Id));
             Assert.IsEmpty(classless.Skills);
             Assert.IsFalse(world.UseSkill(classless.Id, 0, Vec2.Zero));
         }
@@ -146,7 +162,7 @@ namespace Game.Core.Tests
             var mage = PlayerStats.From(Gear.Wearing("copper_sword"), new[] { FireMage });
 
             Assert.AreEqual(120, warrior.MaxHealth, 0.001f);
-            Assert.AreEqual(4 * 1.1f, warrior.Damage, 0.001f, "a sword swing is melee");
+            Assert.AreEqual(4, warrior.Damage, 0.001f, "the knight's passive is health and armour, not damage");
             Assert.AreEqual(4, mage.Damage, 0.001f, "fire damage does nothing for a plain sword swing");
             Assert.AreEqual(4 * 1.15f, mage.DamageFor(mage.ContextFor(Classes.Skill("fireball"))), 0.001f);
         }
@@ -161,17 +177,17 @@ namespace Game.Core.Tests
 
             Assert.AreEqual(SkillTag.Melee, plain.AttackTags);
             Assert.AreEqual(SkillTag.Melee | SkillTag.Fire, branded.AttackTags);
-            Assert.AreEqual(4 * 1.1f, plain.DamageFor(plain.ContextFor(whirlwind)), 0.001f);
-            // The warrior's melee 10% and the fire mage's fire 15% now both count.
-            Assert.AreEqual(4 * 1.25f, branded.DamageFor(branded.ContextFor(whirlwind)), 0.001f);
-            Assert.AreEqual(4 * 1.25f, branded.Damage, 0.001f);
+            Assert.AreEqual(4, plain.DamageFor(plain.ContextFor(whirlwind)), 0.001f);
+            // The fire mage's fire 15% now counts for a melee skill.
+            Assert.AreEqual(4 * 1.15f, branded.DamageFor(branded.ContextFor(whirlwind)), 0.001f);
+            Assert.AreEqual(4 * 1.15f, branded.Damage, 0.001f);
         }
 
         [Test]
         public void WhirlwindHitsEveryoneAroundOnce()
         {
             var world = Room();
-            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Warrior));
+            var player = Kit(Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Warrior)), "whirlwind");
             var near = new[] { new Vec2(1.2f, 0), new Vec2(-1.2f, 0), new Vec2(0, 1.5f) }
                 .Select(offset => world.SpawnEnemy(Slime, player.Position + offset))
                 .ToList();
@@ -181,9 +197,9 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.UseSkill(player.Id, slot, Vec2.Zero));
             var events = world.TakeEvents();
 
-            // 4 × 110% (warrior) × 150% = 6.6, or 9.9 on a crit; one roll for every target.
+            // 4 × 250% = 10, or 15 on a crit; one roll for every target.
             int dealt = Slime.Health - (int)near[0].Health;
-            Assert.That(dealt, Is.EqualTo(7).Or.EqualTo(10));
+            Assert.That(dealt, Is.EqualTo(10).Or.EqualTo(15));
             foreach (var enemy in near) Assert.AreEqual(Slime.Health - dealt, enemy.Health);
             Assert.AreEqual(Slime.Health, far.Health);
             Assert.AreEqual(3, events.Count(e => e.Type == SimEventType.Hit && e.Source == player.Id));
@@ -195,8 +211,8 @@ namespace Game.Core.Tests
         {
             var world = Room();
             var player = Learned(world.AddPlayer("a", null, Warrior));
-            int whirlwind = Slot(player, "whirlwind");
-            int warCry = Slot(player, "war_cry");
+            int whirlwind = Slot(player, "shield_bash");
+            int warCry = Slot(player, "block_stance");
 
             Assert.IsTrue(world.UseSkill(player.Id, whirlwind, Vec2.Zero));
             Assert.IsFalse(world.UseSkill(player.Id, whirlwind, Vec2.Zero), "still cooling down");
@@ -257,30 +273,29 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void WarCryLastsItsDuration()
+        public void IronSkinLastsItsDuration()
         {
             var world = Room();
-            var player = Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Warrior));
-            int slot = Slot(player, "war_cry");
+            var player = Kit(Learned(world.AddPlayer("a", Gear.Wearing("copper_sword"), Warrior)), "iron_skin");
+            int slot = Slot(player, "iron_skin");
+            float regen = player.Stats.HealthRegen;
 
             Assert.IsTrue(world.UseSkill(player.Id, slot, Vec2.Zero));
             Assert.IsTrue(player.HasBuff(slot));
-            Assert.AreEqual(4 * 1.4f, player.Stats.Damage, 0.001f, "warrior 10% and war cry 30% melee");
-            Assert.AreEqual(2 * 1.15f, player.Stats.AttacksPerSecond, 0.001f);
+            Assert.AreEqual(regen + 6, player.Stats.HealthRegen, 0.001f, "HealthRegen+6");
 
             Run(world, player.Skills[slot].DurationTicks);
 
             Assert.IsFalse(player.HasBuff(slot));
-            Assert.AreEqual(4 * 1.1f, player.Stats.Damage, 0.001f);
-            Assert.AreEqual(2, player.Stats.AttacksPerSecond, 0.001f);
+            Assert.AreEqual(regen, player.Stats.HealthRegen, 0.001f);
         }
 
         [Test]
         public void FallingEndsBuffs()
         {
             var world = Room(14, Monsters.Brute);
-            var player = Learned(world.AddPlayer("a", null, Warrior));
-            int slot = Slot(player, "war_cry");
+            var player = Kit(Learned(world.AddPlayer("a", null, Warrior)), "iron_skin");
+            int slot = Slot(player, "iron_skin");
             world.UseSkill(player.Id, slot, Vec2.Zero);
             world.SpawnEnemy(Monsters.Brute.Monsters[0], player.Position + new Vec2(1, 0));
 
@@ -288,8 +303,8 @@ namespace Game.Core.Tests
 
             Assert.IsTrue(player.IsDead);
             Assert.IsFalse(player.HasBuff(slot));
-            Assert.AreEqual(1.1f, player.Stats.Damage, 0.001f);
-            Assert.IsFalse(world.UseSkill(player.Id, Slot(player, "whirlwind"), Vec2.Zero), "the fallen cannot use skills");
+            Assert.AreEqual(1, player.Stats.Damage, 0.001f);
+            Assert.IsFalse(world.UseSkill(player.Id, Slot(player, "shield_bash"), Vec2.Zero), "the fallen cannot use skills");
         }
 
         [Test]
@@ -457,8 +472,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(bare * 1.2f, one.Stats.MaxHealth, 0.01f, "MaxHealth+20%");
             Assert.AreEqual(bare * 1.2f, two.Stats.MaxHealth, 0.01f, "the warrior's whole 20% with another class");
             // Two skills of each until a player picks.
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, two.Skills.Select(s => s.Id));
-            Assert.AreEqual(17, ClassRules.AllSkillsFor(two.Classes).Count, "the warrior's six and the pyromancer's eleven to pick the four from");
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, two.Skills.Select(s => s.Id));
+            Assert.AreEqual(22, ClassRules.AllSkillsFor(two.Classes).Count, "the knight's eleven and the pyromancer's eleven to pick the four from");
         }
 
         [Test]
@@ -466,26 +481,26 @@ namespace Game.Core.Tests
         {
             var world = Room();
             var player = Learned(world.AddPlayer("a", null, Warrior, FireMage));
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
-            world.UseSkill(player.Id, Slot(player, "whirlwind"), Vec2.Zero);
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
+            world.UseSkill(player.Id, Slot(player, "shield_bash"), Vec2.Zero);
             int cooling = player.CooldownTicks(0);
 
-            // Indexes into every skill the two have: the warrior's six (whirlwind 0, war_cry 1, ...), then the fire
-            // pyromancer's (fireball 6, flame_brand 7, fire_ring 8, burning_ground 9, ignite 10, meteor 11, ...).
-            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 6, 0, 7, 1 }));
-            CollectionAssert.AreEqual(new[] { "fireball", "whirlwind", "flame_brand", "war_cry" }, player.Skills.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { 6, 0, 7, 1 }, player.SkillOrder);
-            Assert.AreEqual(cooling, player.CooldownTicks(1), "whirlwind's cooldown went with it");
+            // Indexes into every skill the two have: the knight's eleven (shield_bash 0, block_stance 1, ...), then the
+            // pyromancer's (fireball 11, flame_brand 12, fire_ring 13, burning_ground 14, ignite 15, meteor 16, ...).
+            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 11, 0, 12, 1 }));
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "block_stance" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { 11, 0, 12, 1 }, player.SkillOrder);
+            Assert.AreEqual(cooling, player.CooldownTicks(1), "the shield bash's cooldown went with it");
             Assert.AreEqual(0, player.CooldownTicks(0));
 
-            // A skill not in the slots can take one: meteor in place of war_cry.
-            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 6, 0, 7, 11 }));
-            CollectionAssert.AreEqual(new[] { "fireball", "whirlwind", "flame_brand", "meteor" }, player.Skills.Select(s => s.Id));
+            // A skill not in the slots can take one: meteor in place of block_stance.
+            Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 11, 0, 12, 16 }));
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "meteor" }, player.Skills.Select(s => s.Id));
             Assert.AreEqual(Slot(player, "meteor"), 3);
             Assert.Greater(player.CooldownTicks(3), 0, "a skill new to the slots starts cooling down");
 
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 0, 0, 1, 2 }), "the same skill twice: the defaults");
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
         }
 
         [Test]
@@ -510,7 +525,7 @@ namespace Game.Core.Tests
             CollectionAssert.IsEmpty(player.Skills, "no class, no skills: basic attacks only");
 
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior }, null), "the first, with no workbench and no coins");
-            CollectionAssert.AreEqual(new[] { "whirlwind" }, player.Skills.Select(s => s.Id), "its first skill comes with it");
+            CollectionAssert.AreEqual(new[] { "shield_bash" }, player.Skills.Select(s => s.Id), "its first skill comes with it");
             Assert.AreEqual(0, player.SkillPoints, "and costs no point");
             Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "one slot at level 1");
 
@@ -520,7 +535,7 @@ namespace Game.Core.Tests
             int version = player.InventoryVersion;
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { Warrior, FireMage }, null), "a second at level 25, free");
             Assert.Greater(player.InventoryVersion, version, "the new first skill's rank goes out with the bag though no coins changed hands");
-            CollectionAssert.AreEqual(new[] { "whirlwind", "fireball" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "fireball" }, player.Skills.Select(s => s.Id));
             player.Experience = Leveling.TotalFor(50);
             Assert.IsFalse(world.ChangeClasses(player.Id, new[] { Warrior, FireMage, Archer }, null), "two at most");
             Assert.AreEqual(2, player.Classes.Count);
@@ -536,16 +551,16 @@ namespace Game.Core.Tests
             Assert.IsFalse(world.ChangeClasses(player.Id, new[] { FireMage }, null), "giving the warrior up: no workbench near");
             Assert.AreSame(Warrior, player.Classes.Single());
 
-            world.UseSkill(player.Id, Slot(player, "war_cry"), Vec2.Zero);
-            Assert.IsTrue(player.HasBuff(Slot(player, "war_cry")));
+            world.UseSkill(player.Id, Slot(player, "block_stance"), Vec2.Zero);
+            Assert.IsTrue(player.HasBuff(Slot(player, "block_stance")));
             // Taking a class into the open second slot is free anywhere (2026-11-09).
             var coin = Gear.Data.FindMaterial(World.Coin);
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { FireMage, Warrior }, null), "a second class, free, no workbench");
             Assert.AreEqual(0, player.Inventory.CountOf(coin));
             // Only learned skills take slots: of the fire mage's, the free fireball; the warrior's fill the rest.
-            CollectionAssert.AreEqual(new[] { "fireball", "whirlwind", "war_cry", "charge" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "block_stance", "taunt" }, player.Skills.Select(s => s.Id));
             Assert.AreEqual(Classes.Skill("fireball").CooldownTicks, player.CooldownTicks(0), "a new skill starts as if just used");
-            Assert.IsTrue(player.HasBuff(2), "war cry stayed, buff and all");
+            Assert.IsTrue(player.HasBuff(2), "the block stance stayed, buff and all");
 
             // Giving one up for another is a change: beside a workbench, for coins (2026-11-09).
             int x = TileMap.Cell(player.Position.X) + 1;

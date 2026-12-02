@@ -35,6 +35,8 @@ namespace Game.Client
     //   scene electro             six tough slimes in a loose line two to seven tiles east, for the electromancer's jumps (W1)
     //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks and traps (W1)
     //   scene berserker          four tough slimes, three right ahead and one five tiles east, for the berserker (W1)
+    //   scene knight              three tough slimes right ahead and two four tiles east, for the knight (W1): they strike
+    //                             back, so blocks, taunts and resolve can be seen (spare copper_shield for the shield's arc)
     //   scene summoner           six tough slimes four to six tiles east, for the summons to go after on their own
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
@@ -2077,6 +2079,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f), (5f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The knight (Docs/ClassW1/knight.md): three tough slimes right ahead (1.5 tiles east) to bash, block and
+                // whirl at, two four tiles east for 도발 and 방패 던지기 to reach (sweep.js knight).
+                case "knight":
+                    foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f), (4f, 0.6f), (4f, -0.6f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -2102,7 +2110,7 @@ namespace Game.Client
                 {
                     var warrior = root.ClassSheet.Find("warrior");
                     if (!player.Classes.Contains(warrior)) player.ChangeKit(new[] { warrior }, null);
-                    var splitter = root.ClassSheet.Skills.First(k => k.Id == "earth_splitter");
+                    var splitter = root.ClassSheet.Skills.First(k => k.Id == "judgement_sword");
                     world.PassGatesTo(player, splitter.Level);
                     if (player.Level < splitter.Level) world.GainExperience(player, Leveling.TotalFor(splitter.Level) - player.Experience);
                     if (!player.Knows(splitter)) world.LearnSkill(player.Id, splitter);
@@ -3221,6 +3229,13 @@ namespace Game.Client
                 // The berserker's (W1): whirling, the harm 고통 무시 put off, and how many slots' buffs are on.
                 json.Field("whirling", player.Berserk.WhirlTicks > 0);
                 json.Field("berserkPain", player.Berserk.Pain);
+                // The knight's (W1): the stance up, a shield in either weapon slot, the monsters and bosses drawn to the
+                // player by 도발, and the allies an oath links.
+                json.Field("blocking", player.Knight.BlockTicks > 0);
+                json.Field("shieldHeld", World.HasShield(player));
+                json.Field("tauntedByMe", world.Enemies.Count(e => !e.IsDead && e.TauntTicks > 0 && e.TauntBy == player.Id)
+                    + world.Bosses.Count(b => !b.IsDead && b.TauntTicks > 0 && b.TauntBy == player.Id));
+                json.Field("oathLinks", player.Knight.OathTicks > 0 ? player.Knight.OathAllies.Count : 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);

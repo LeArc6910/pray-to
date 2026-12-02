@@ -16,7 +16,7 @@ str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior
 str31,큰 걸음,-10,2,str16,MaxHealth+5%,,,warrior
 str32,두꺼운 목,-12,2,str31,MaxHealth+4%;Armor+5%,,,warrior
 str33,거구,-13,2,str32,MaxHealth+6%,,,warrior
-str_k1,거인,-14,3,str33,MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%,keystone,,warrior
+str_k1,거인,-14,3,str33,MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%,keystone,block_longer:0.3,warrior
 str34,발 디딤,-10,0,str16,Melee:Damage+6%,,,
 str35,칼 뽑기,-12,0,str34,Melee:Damage+5%;CritChance+1,,,
 str36,한 호흡,-13,0,str35,Melee:Damage+8%,,,
@@ -30,7 +30,7 @@ str13,굵은 뼈,-7,-3,str8,MaxHealth+6%,,,
 str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
-str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,thorns:30,
+str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,block_reflect:30,
 grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest
 grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest
 grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest
@@ -39,7 +39,7 @@ grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,
 grd13,버틸 힘,-8,-7,grd6,Armor+10%,,,
 grd30,굳은 성벽,-9,-8,grd13,Armor+10%,,,
-grd_k1,철벽,-10,-9,grd30,Armor*30%;Damage-10%,keystone,,
+grd_k1,철벽,-10,-9,grd30,Armor*30%;Damage-10%,keystone,resolve_more:2,
 grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest
 grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest
 grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest

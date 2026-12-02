@@ -243,6 +243,8 @@ namespace Game.Core
         public bool Blessed => Graces.Count > 0;
         // The berserker's timers and pools (World.Berserker.cs).
         internal BerserkerState Berserk { get; } = new BerserkerState();
+        // The knight's timers (World.Knight.cs).
+        internal KnightState Knight { get; } = new KnightState();
 
         // One a level past the first; a class's first skill's first rank is free.
         public int SkillPoints => SkillRules.PointsLeft(Level, SkillRanks);
@@ -430,6 +432,14 @@ namespace Game.Core
             bool wasOn = HasBuff(slot);
             _buffTicks[slot] = DurationFor(Skills[slot]);
             if (!wasOn) RefreshStats();
+        }
+
+        // 기사: a buff whose time is not the sheet's (막기 자세 with 거인 or 버티기).
+        internal void SetBuffTicks(int slot, int ticks)
+        {
+            bool wasOn = HasBuff(slot);
+            _buffTicks[slot] = Math.Max(0, ticks);
+            if (wasOn != HasBuff(slot)) RefreshStats();
         }
 
         // A buff turned off before its time (저격 자세 used again).

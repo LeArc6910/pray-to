@@ -52,6 +52,7 @@ copper_crossbow,copper_crossbow,1,copper_bar:3|stone:3,Workbench
 copper_boomerang,copper_boomerang,1,copper_bar:3|stone:3,Workbench
 copper_wand,copper_wand,1,copper_bar:3|slime_gel:2,Workbench
 copper_orb,copper_orb,1,copper_bar:3|slime_gel:2,Workbench
+copper_shield,copper_shield,1,copper_bar:3|stone:3,Workbench
 iron_dagger,iron_dagger,1,iron_bar:4|warden_core:1,Workbench
 iron_greatsword,iron_greatsword,1,iron_bar:6|warden_core:1,Workbench
 iron_spear,iron_spear,1,iron_bar:4|warden_core:1,Workbench
@@ -60,6 +61,7 @@ iron_crossbow,iron_crossbow,1,iron_bar:4|warden_core:1,Workbench
 iron_boomerang,iron_boomerang,1,iron_bar:4|warden_core:1,Workbench
 iron_wand,iron_wand,1,iron_bar:4|warden_core:1,Workbench
 iron_orb,iron_orb,1,iron_bar:4|warden_core:1,Workbench
+iron_shield,iron_shield,1,iron_bar:4|warden_core:1,Workbench
 mithril_dagger,mithril_dagger,1,mithril_bar:4|queen_heart:1,Workbench
 mithril_greatsword,mithril_greatsword,1,mithril_bar:6|queen_heart:1,Workbench
 mithril_spear,mithril_spear,1,mithril_bar:4|queen_heart:1,Workbench

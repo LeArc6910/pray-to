@@ -6,12 +6,12 @@ namespace Game.Core.Tests
 {
     // The ultimate slot (Docs/ClassW0.md W0b): the learned ultimate goes in a slot of its own, with a long cooldown from
     // the sheet that runs while fallen too, a moment untouchable (guard) and an event the user's screen plays a cut-in
-    // for. The warrior's earth_splitter is a stand-in to try the frame with until W1 brings the real ones.
+    // for. The knight's judgement_sword (W1) tries the frame.
     public class UltimateTests
     {
         static readonly ClassDefinition Warrior = Classes.Shipped.Find("warrior");
         static readonly ClassDefinition FireMage = Classes.Shipped.Find("fire_mage");
-        static SkillDefinition Splitter => Classes.Skill("earth_splitter");
+        static SkillDefinition Splitter => Classes.Skill("judgement_sword");
 
         static World Room(int size = 30) =>
             new World(Maps.Room(size), TileMap.Center(size / 2, size / 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });

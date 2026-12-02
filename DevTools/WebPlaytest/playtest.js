@@ -417,6 +417,24 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'berserker-slash', '버서커: 피의 베기와 마나 아래 붉은 분노');
   await game.context.close();
 
+  // The knight (W1, Docs/ClassW1/knight.md, class id warrior): Q 방패 밀치기 fills resolve (gold dots under the mana),
+  // R 도발 draws the slimes. The whole check is sweep.js knightclass.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; heal; mana 1000; scene knight; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const resolved = await state(game);
+  check(resolved.mechanic === 'resolve' && resolved.mechanicValue >= 1, `방패 밀치기가 맞히고 결의가 찬다 (결의 ${resolved.mechanicValue})`);
+  await game.page.keyboard.press('r');
+  await game.page.waitForTimeout(400);
+  const taunting = await state(game);
+  check(taunting.tauntedByMe >= 3, `도발이 둘레의 슬라임을 끈다 (${taunting.tauntedByMe})`);
+  await shot(game, profile, 'knight-resolve', '기사: 방패 밀치기와 도발, 마나 아래 금빛 결의 점');
+  await game.context.close();
+
   // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬
   // paralyses. The whole check is sweep.js electromancer.
   game = await open(browser, profile);
