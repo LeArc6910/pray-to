@@ -235,6 +235,8 @@ namespace Game.Core
         public const string SpiritWater = "spirit_water";
         // Monsters at the beast take ThornShare of the weapon's damage a second. 가시 가죽.
         public const string ThornHide = "thorn_hide";
+        // One walking giant with health that strikes all within IceGiantReach and draws them. 얼음 거인 (냉기 정령).
+        public const string IceGiant = "ice_giant";
         // As it comes, monsters within HowlReach go for the beast for HowlSeconds. 울부짖음.
         public const string Howl = "howl";
         // Each burst out around it as it goes. 흩어지는 무리.
@@ -405,6 +407,7 @@ namespace Game.Core
             [SpiritWater] = "나와 있는 소환수 지속 +3초",
             [ThornHide] = "마수에 붙은 적에게 초당 50%",
             [Howl] = "부를 때 둘레 4칸 적이 3초 마수를 노린다",
+            [IceGiant] = "거인 하나가 1.5초마다 둘레 2칸을 치고 맞은 적을 끈다",
             [Scatter] = "사라질 때 저마다 둘레 1.5칸 100%",
             [Sacrifice] = "정령을 없애고 터뜨려 하나마다 +100%",
             [HealingBlast] = "터진 곳 동료 생명력 7.5%",
@@ -454,7 +457,7 @@ namespace Game.Core
             [BloodWhirl] = "앞 대신 둘레 전부(피해 -20%)",
             [DeepWound] = "맞은 적이 3초 동안 피해의 60% 출혈(대기 +1초)",
             [BloodCry] = "켜진 동안 흡혈 +1%p",
-            [MadCry] = "둘레 3칸 적을 밀친다(보스 제외)",
+            [MadCry] = "둘레 3칸 적이 2초 겁먹어 달아난다(보스 제외)",
             [QuakeLeap] = "범위 3칸에 0.5초 기절",
             [DoubleLeap] = "4초 안에 한 번 더 뛸 수 있다(생명력 없이)",
             [ThirstingBlade] = "켜진 동안 피의 베기 대기 절반",

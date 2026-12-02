@@ -45,6 +45,9 @@ namespace Game.Core
         PairResonance,
         // A% more damage to a target with the full five mark stacks (사냥꾼의 눈, Docs/ClassW1/ranger.md).
         VsMarked,
+        // 광전사의 피 (W1 R4 뒤, Docs/ClassW1/berserker.md): B% more damage at full rage for a berserker, under A% health
+        // for anyone else.
+        BerserkBlood,
     }
 
     public readonly struct GearEffect
@@ -82,6 +85,7 @@ namespace Game.Core
             ("vs_triple", GearEffectKind.VsTriple, 1),
             ("pair_resonance", GearEffectKind.PairResonance, 1),
             ("vs_marked", GearEffectKind.VsMarked, 1),
+            ("berserk_blood", GearEffectKind.BerserkBlood, 2),
         };
 
         public static GearEffect Parse(string text)
@@ -122,6 +126,7 @@ namespace Game.Core
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
             GearEffectKind.PairResonance => $"소환수 갈래 둘이면 공명 {N(A)}%",
+            GearEffectKind.BerserkBlood => $"분노가 가득하면(광전사가 아니면 생명력 {N(A)}% 아래면) 피해 {N(B)}% 더",
             _ => Kind.ToString(),
         };
     }
@@ -170,6 +175,10 @@ namespace Game.Core
                     case GearEffectKind.VsTriple: VsTriple += effect.A; break;
                     case GearEffectKind.VsMarked: VsMarked += effect.A; break;
                     case GearEffectKind.PairResonance: PairResonance = Math.Max(PairResonance, effect.A); break;
+                    case GearEffectKind.BerserkBlood:
+                        BloodBelow = Math.Max(BloodBelow, effect.A);
+                        BloodMore += effect.B;
+                        break;
                 }
                 Any = true;
             }
@@ -199,14 +208,18 @@ namespace Game.Core
         public float VsParalyzed { get; }
         public float VsTriple { get; }
         public float VsMarked { get; }
+        public float BloodBelow { get; }
+        public float BloodMore { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 
         // How much more a blow of the player's deals for what the effects ask of the moment.
         public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false,
-            bool targetParalyzed = false, bool targetTriple = false, bool targetMarked = false)
+            bool targetParalyzed = false, bool targetTriple = false, bool targetMarked = false, bool rages = false, bool fullRage = false)
         {
             float more = 0;
+            // 광전사의 피: full rage for one with rage, low health for the rest.
+            if (BloodMore > 0 && (rages ? fullRage : maxHealth > 0 && health < maxHealth * BloodBelow / 100f)) more += BloodMore;
             if (Low(health, maxHealth)) more += LowHealthMore;
             if (warded) more += WardDamage;
             if (targetFull) more += FirstStrike;

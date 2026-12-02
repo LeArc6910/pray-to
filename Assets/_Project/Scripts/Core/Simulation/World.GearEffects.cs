@@ -66,7 +66,8 @@ namespace Game.Core
             bool stacked = effects.VsStacked > 0 && afflictions.Burning
                 && (afflictions.BurnStacks >= effects.VsStackedAt || afflictions.BurnStacks == 0);
             return effects.DealtFactor(player.Health, player.Stats.MaxHealth, player.Ward > 0, health >= maxHealth, afflictions.Burning, afflictions.Chilled, stacked,
-                afflictions.Paralyzed, afflictions.Burning && afflictions.Chilled && afflictions.Shocked, afflictions.MarkStacks >= Afflictions.MaxMark);
+                afflictions.Paralyzed, afflictions.Burning && afflictions.Chilled && afflictions.Shocked, afflictions.MarkStacks >= Afflictions.MaxMark,
+                IsBerserker(player), IsBerserker(player) && player.MechanicValue >= ClassMechanics.RageMax);
         }
 
         // 업화의 군주's crit stacks with no pyromancer about: each stack a burn of this share of the hit.

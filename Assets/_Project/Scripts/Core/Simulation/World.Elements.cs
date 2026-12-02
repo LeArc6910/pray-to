@@ -67,6 +67,23 @@ namespace Game.Core
         public bool Marked => MarkStacks > 0;
         internal int MarkTicks { get; set; }
         internal bool MarkExposed { get; set; }
+        // Afraid (광기의 함성, W1 R4 뒤, Docs/ClassW1/berserker.md): a monster runs from FearFrom and strikes no one.
+        public bool Feared => FearTicks > 0;
+        internal int FearTicks { get; set; }
+        internal Vec2 FearFrom { get; set; }
+        // A boss's control (W1 README 고를 것 3 가: weaker and shorter than on other monsters, World.BossControl.cs):
+        // slowed by SlowShare a while, then SlowGuard keeps another off; HoldTicks put off its next wind-up a moment,
+        // then HoldGuard keeps another off.
+        public bool Slowed => SlowTicks > 0;
+        internal int SlowTicks { get; set; }
+        internal float SlowShare { get; set; }
+        internal int SlowGuard { get; set; }
+        internal float SlowDebt { get; set; }
+        public bool Held => HoldTicks > 0;
+        internal int HoldTicks { get; set; }
+        internal int HoldGuard { get; set; }
+        // What the wire's one daunted mark shows (BossFlags.Daunted): afraid, or a boss slowed or held.
+        public bool Daunted => Feared || Slowed || Held;
 
         // As the network carries it (EntityState.Status). Snared is only in a player's own state (the entities' phase
         // byte has room for two marks).
@@ -94,6 +111,13 @@ namespace Game.Core
             MarkStacks = 0;
             MarkTicks = 0;
             MarkExposed = false;
+            FearTicks = 0;
+            SlowTicks = 0;
+            SlowShare = 0;
+            SlowGuard = 0;
+            SlowDebt = 0;
+            HoldTicks = 0;
+            HoldGuard = 0;
         }
 
         // A new burn replaces the old one when it has more damage still to deal.
@@ -169,6 +193,10 @@ namespace Game.Core
             if (ShockTicks > 0) ShockTicks--;
             if (ParalyzedTicks > 0) ParalyzedTicks--;
             if (ParalyzeGuard > 0) ParalyzeGuard--;
+            if (FearTicks > 0) FearTicks--;
+            if (SlowTicks > 0 && --SlowTicks == 0) SlowShare = 0;
+            if (SlowGuard > 0) SlowGuard--;
+            if (HoldGuard > 0) HoldGuard--;
             if (MarkTicks > 0 && --MarkTicks == 0)
             {
                 MarkStacks = 0;
@@ -285,6 +313,7 @@ namespace Game.Core
         {
             if (boss.IsDead) return;
             if ((tags & SkillTag.Fire) != 0) Scorch(player, boss.Afflictions, dealt, cause);
+            if ((tags & SkillTag.Cold) != 0) FrostBoss(player, boss, cause);
             if ((tags & SkillTag.Lightning) != 0) Chain(player, boss.Id, boss.Position, damage, critical, tags, cause);
         }
 

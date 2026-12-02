@@ -26,6 +26,9 @@ namespace Game.Core
     // damage. The class heals and shields PriestHealBonus more (its passive, priest.md 패시브).
     public sealed partial class World
     {
+        // 빛의 사슬 on a boss: slowed this much for this long (priest.md, R4 뒤 구현).
+        public const float PriestBossSlowShare = 0.25f;
+        public const float PriestBossSlowSeconds = 0.5f;
         public const float PriestHealBonus = 1.15f;
         public const float FaithBoost = 1.6f;
         public const float HolyPerFaith = 0.03f;
@@ -402,13 +405,13 @@ namespace Game.Core
                     if (life) _lifeChains[enemy.Id] = ticks;
                 }
             }
-            // A boss is not bound, only slowed (priest.md: 보스는 느려짐).
+            // A boss is not bound, only slowed PriestBossSlowSeconds (priest.md: 보스는 느려짐; World.BossControl.cs).
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
                 _events.Add(new SimEvent(SimEventType.Chained, player.Id, boss.Id));
                 HitBoss(player, boss, damage, critical, tags, slot + 1);
-                boss.Afflictions.ChillTicks = Math.Max(boss.Afflictions.ChillTicks, ticks);
+                SlowBoss(boss, PriestBossSlowShare, PriestBossSlowSeconds);
                 if (life) _lifeChains[boss.Id] = ticks;
             }
         }

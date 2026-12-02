@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11368,6 +11368,72 @@ async function berserker(browser) {
   }
 }
 
+// Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
+// scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
+// frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
+// buttons.
+async function bosscontrol(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 보스 제어 ${name} (W1 R4 뒤)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'berserker');
+    }
+    await game.wait(1000);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    // 함성 forked to 광기의 함성 in the first slot.
+    await game.send('classes berserker; xp 400000; teach 5; fork berserk_cry 2; classes berserker 1,0,2,4; goto wild; heal; face 1 0');
+    await game.wait(600);
+    await game.send('scene bosscontrol; monsters hold');
+    let s = await game.until(t => t.bossState && !['Dormant', 'Roar', 'Enter'].includes(t.bossState), 8000);
+    check(!!s, `${name}: 동굴 수호자가 깨어 싸운다 (${s ? s.bossState : '안 깸'})`);
+    await game.send('heal');
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.feared >= 1, 1500);
+    check(!!s, `${name}: 광기의 함성에 슬라임이 겁먹는다 (${s ? s.feared : '안 옴'}마리)`);
+    const seen = await game.until(t => t.dauntedClient >= 1, 1000);
+    check(!!seen, `${name}: 화면이 겁먹음을 안다 (${seen ? seen.dauntedClient : '안 옴'}, 짙은 보라로 깜박임)`);
+    await game.wait(300);
+    await game.shot(`bosscontrol-fear-${name}`, '광기의 함성: 슬라임이 보라로 깜박이며 달아나고, 보스는 그대로');
+
+    await game.send('classes cryomancer; xp 400000; teach 5; heal; mana 1000');
+    let reply = await game.send('learn absolute_zero');
+    check(/ok learn absolute_zero 1/.test(reply || ''), `${name}: 절대영도를 배운다 (${reply})`);
+    await game.until(t => t.ultimate === 'absolute_zero', 3000);
+    await game.send('mana 1000');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.bossesSlowed >= 1, 3000);
+    check(!!s, `${name}: 절대영도가 보스를 느리게 한다(얼리지 않음) (${s ? s.bossesSlowed : '안 옴'})`);
+    s = await game.until(t => t.dauntedClient >= 1, 1000);
+    check(!!s, `${name}: 화면이 느려진 보스를 안다 (차가운 파랑)`);
+    await game.wait(200);
+    await game.shot(`bosscontrol-slow-${name}`, '절대영도 뒤: 보스가 파랗게 물들어 느리게 움직인다');
+
+    // 마수 부르기 forked to 울부짖음: the beast howls as it comes, and the slimes by it go to strike it.
+    await game.send('classes summoner; xp 400000; teach 5; fork beast_call 2; classes summoner 3; heal; mana 1000');
+    await game.send('spawn slime 1.5 0 50000; spawn slime 1.5 1 50000; spawn slime 1.5 -1 50000');
+    await game.wait(300);
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.struckMinions >= 1, 2000);
+    check(!!s, `${name}: 마수에게 생명력이 있다 (${s ? s.struckMinions : '안 옴'})`);
+    s = await game.until(t => t.minionHealth < 1, 6000);
+    check(!!s, `${name}: 끌려간 슬라임이 마수를 친다 (생명 ${s ? s.minionHealth.toFixed(2) : '그대로'})`);
+    await game.shot(`bosscontrol-beast-${name}`, '울부짖음: 슬라임들이 마수에게 몰려 친다');
+    await game.context.close();
+  }
+}
+
 // The electromancer (W1, Docs/ClassW1/electromancer.md, 2026-12-01): 연쇄 번개 jumps along the slimes, shocks them and
 // gathers charge (yellow dots under the mana), 전류 사슬 binds (paralyses) the nearest, 과부하 bursts on the shocked,
 // 피뢰침 stands and strikes; then the two ultimates, one at a time (뇌신 강림, then after a reset 천둥 폭풍).
@@ -11600,7 +11666,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

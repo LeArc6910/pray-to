@@ -43,6 +43,7 @@ namespace Game.Core
             Shocked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Shocked) != 0;
             Paralyzed = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Paralyzed) != 0;
             Marked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Marked) != 0;
+            Daunted = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Daunted) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -136,6 +137,8 @@ namespace Game.Core
         public bool Paralyzed { get; }
         // A monster or boss a ranger marked: a sight over it.
         public bool Marked { get; }
+        // A monster afraid (광기의 함성) or a boss slowed or held (W1 R4 뒤 보스 제어): a dark haze over it.
+        public bool Daunted { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 

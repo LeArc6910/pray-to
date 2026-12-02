@@ -133,6 +133,8 @@ namespace Game.Core
                 enemy.Afflictions.Freeze(Ticks(seconds), Ticks(ThawSeconds), deep ? ShatterShare : 0);
                 _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: cause - 1, position: enemy.Position));
             }
+            // A boss is not frozen: slowed a while instead (World.BossControl.cs).
+            if (!burst) FreezeBosses(player, player.RadiusOf(skill));
             ShowFrost(player, 0);
         }
 
@@ -174,14 +176,16 @@ namespace Game.Core
             }
         }
 
-        // 절대영도 and 빙하기: every monster within the radius is frozen for ticks, whatever its stacks (not bosses).
-        void FreezeAll(Vec2 at, float radius, int ticks)
+        // 절대영도 and 빙하기: every monster within the radius is frozen for ticks, whatever its stacks. A boss is slowed by
+        // bossShare for bossSeconds instead (sure: past its guard, World.BossControl.cs).
+        void FreezeAll(Vec2 at, float radius, int ticks, float bossShare, float bossSeconds, bool sure = false)
         {
             foreach (var enemy in EnemiesNear(at, radius))
             {
                 if (enemy.Definition.Resist(SkillTag.Cold) >= Immune) continue;
                 enemy.Afflictions.Freeze(Math.Max(1, ticks), Ticks(ThawSeconds));
             }
+            foreach (var boss in BossesNear(at, radius)) SlowBoss(boss, bossShare, bossSeconds, sure);
         }
 
         // A zone's end: 솟는 가시 strikes once more in it, 빙하기 freezes what is in it.
@@ -197,7 +201,7 @@ namespace Game.Core
                 HitArea(owner, zone.Centre, radius, zone.Damage * beats * SkillForkRules.EndSpikesShare, zone.Critical, zone.Cause, zone.Tags);
                 _events.Add(new SimEvent(SimEventType.Burst, owner.Id, amount: zone.Cause - 1, position: zone.Centre));
             }
-            if (fork.Rule == SkillForkRules.EndFreeze) FreezeAll(zone.Centre, radius, Ticks(FreezeSeconds));
+            if (fork.Rule == SkillForkRules.EndFreeze) FreezeAll(zone.Centre, radius, Ticks(FreezeSeconds), BossFrostShare, BossGlacierSeconds);
         }
 
         // 얼음벽: a line of ice WallLength long across the way, WallAhead in front of the aim's direction, on bare floor

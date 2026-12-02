@@ -219,12 +219,14 @@ namespace Game.Core
                         if (KeepClear && boss.Attack.Warning != AttackWarning.Strong && MarksLeft(boss, finisher: true)) break;
                         // Nor before a breath after a finisher has landed (finisher review 4): it may close in meanwhile.
                         if (boss.Attack.Warning != AttackWarning.Strong && Catching(boss)) break;
+                        // Held (an electromancer's), it waits a moment before it winds up (World.BossControl.cs).
+                        if (HeldBack(boss)) break;
                         // A finisher is named first and laid a moment after (Announce).
                         if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
-                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * TickSeconds));
+                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds));
                     break;
 
                 case BossState.Announce:
@@ -240,6 +242,7 @@ namespace Game.Core
                     // Named, it holds its name up until the marks of the blows before it are over (finisher review 3):
                     // a finisher is never laid over another's danger.
                     if (--boss.StateTicks <= 0 && (KeepClear && MarksLeft(boss, finisher: false) || Gathering(boss))) boss.StateTicks = 1;
+                    else if (boss.StateTicks <= 0 && HeldBack(boss)) boss.StateTicks = 1;
                     else if (boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
                     break;
 
@@ -279,6 +282,8 @@ namespace Game.Core
                         Volley(boss, boss.Attack, boss.VolleyAngle);
                         _events.Add(new SimEvent(SimEventType.Attack, boss.Id, direction: Vec2.FromAngle(boss.VolleyAngle)));
                     }
+                    // Slowed, it rests longer (World.BossControl.cs).
+                    if (boss.State == BossState.Recover && Lags(boss)) break;
                     if (--boss.StateTicks > 0) break;
                     // Its interlude comes as the roar ends (R4a).
                     if (boss.State == BossState.Roar && boss.InterludeNext && boss.Definition.Interlude != null)
@@ -1201,6 +1206,9 @@ namespace Game.Core
                 return;
             }
             bool blocked = offLane || Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
+            // Into a cryomancer's ice wall (얼음벽, W1 R4 뒤): the ice it ran into breaks and the charge stops there, no
+            // run after it (World.BossControl.cs).
+            if (blocked && BreakIce(boss)) boss.ChargesLeft = 0;
             if (--boss.StateTicks > 0 && !blocked) return;
             EndCharge(boss, attack, boss.ChargeFrom);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 6));

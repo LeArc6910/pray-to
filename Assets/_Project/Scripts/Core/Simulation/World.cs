@@ -457,7 +457,8 @@ namespace Game.Core
                 enemy.Knockback *= KnockbackDecay;
             }
             TickMonster(enemy);
-            // 울부짖음 draws it to the beast (World.Summoning.cs).
+            // 광기의 함성 makes it run (World.BossControl.cs), 울부짖음 draws it to the beast (World.Summoning.cs).
+            if (Feared(enemy)) return;
             if (Taunted(enemy)) return;
             if (MonstersHold && (enemy.State == EnemyState.Idle || enemy.State == EnemyState.Chase)) return;
             // A pack's alarm, its leash and the way home, and a wanderer's (World.Packs.cs).
@@ -673,7 +674,7 @@ namespace Game.Core
         internal void Hurt(Enemy enemy, Player by, float damage, SkillTag tags = SkillTag.None) => HitEnemy(by, enemy, damage, false, by.Position, tags);
 
         // For the tests and playtests: the player's hit on the boss, as a blow of theirs would land (its noto counter answers).
-        internal void Hurt(Boss boss, Player by, float damage) => HitBoss(by, boss, damage, false, SkillTag.None);
+        internal void Hurt(Boss boss, Player by, float damage, SkillTag tags = SkillTag.None) => HitBoss(by, boss, damage, false, tags);
 
         internal void Hurt(Boss boss, int amount)
         {

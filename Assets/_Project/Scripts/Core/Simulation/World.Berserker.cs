@@ -73,9 +73,9 @@ namespace Game.Core
         public const float BleedShare = 0.6f;
         public const float BleedSeconds = 3;
         public const float BleedBeatSeconds = 0.5f;
-        // 광기의 함성: how far it throws the monsters around (R4's fear stands in for this later).
+        // 광기의 함성: monsters this near are afraid this long (bosses are not, World.BossControl.cs).
         public const float MadCryReach = 3;
-        public const float MadCryPush = 3;
+        public const float MadCrySeconds = 2;
         // 도약 강타: guarded in the air, 지진 도약's stun, 연속 도약's wait.
         public const float LeapGuardSeconds = 0.4f;
         public const float QuakeStunSeconds = 0.5f;
@@ -242,8 +242,7 @@ namespace Game.Core
                         foreach (var enemy in _enemies)
                         {
                             if (enemy.IsDead || enemy.Away || Vec2.Distance(enemy.Position, player.Position) > MadCryReach + enemy.Definition.Radius) continue;
-                            var away = enemy.Position - player.Position;
-                            enemy.Knockback = Knock(enemy, away.LengthSquared > 1e-6f ? away.Normalized : player.Facing, KnockbackSpeed * MadCryPush);
+                            Scare(enemy, player.Position, Ticks(MadCrySeconds));
                         }
                     ShareBuff(player, skill);
                     return true;

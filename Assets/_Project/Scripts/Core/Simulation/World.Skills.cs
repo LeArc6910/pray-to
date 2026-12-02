@@ -314,7 +314,7 @@ namespace Game.Core
                     }
                     HitArea(player, player.Position, player.RadiusOf(skill), damage, critical, slot + 1, player.ContextFor(skill));
                     LeaveZone(player, skill, slot + 1, player.Position, damage, critical, player.ContextFor(skill));
-                    if (skill.Rule == SkillRuleNames.DeepCold) FreezeAll(player.Position, player.RadiusOf(skill), player.DurationFor(skill));
+                    if (skill.Rule == SkillRuleNames.DeepCold) FreezeAll(player.Position, player.RadiusOf(skill), player.DurationFor(skill), BossDeepColdShare, BossDeepColdSeconds, sure: true);
                     break;
                 case SkillKind.Projectile:
                     if (skill.Rule == SkillRuleNames.Orb) LaunchOrbs(player, skill, slot, aim);

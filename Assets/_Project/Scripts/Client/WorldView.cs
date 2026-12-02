@@ -1117,6 +1117,10 @@ namespace Game.Client
                 ShowMark(body, view);
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
+                // Daunted (W1 R4 뒤): an afraid monster flickers a dark violet; a slowed or held boss is tinted a cold blue.
+                if (view.Daunted && view.Kind == EntityKind.Monster && glow.a < 0.3f)
+                    glow = new Color(0.35f, 0.1f, 0.45f, 0.3f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 12)));
+                else if (view.Daunted && view.Kind == EntityKind.Boss) tint *= new Color(0.75f, 0.85f, 1f, 1f);
                 // A rift's monsters glow violet; its guardian more, and has a name.
                 if (view.Kind == EntityKind.Monster && view.Phase == World.DefenseMonster && glow.a < 0.01f) glow = Faded(DefenseColor, 0.2f);
                 else if (view.Kind == EntityKind.Monster && view.Phase >= World.RiftMonster && glow.a < 0.01f)

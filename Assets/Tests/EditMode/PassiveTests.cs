@@ -69,7 +69,7 @@ namespace Game.Core.Tests
             player.Experience = Leveling.TotalFor(50);
             World.RestorePassives(player, Data, new[] { "str1", "str2", "str4", "str5", "str6", "str7", "str15", "str30", "str_k2", "str3", "str11", "str16", "str31", "str32", "str33", "str_k1" });
             player.RefreshStats();
-            Assert.Greater(player.Stats.Effects.LowHealthMore, 0, "광전사의 피: more damage at low health");
+            Assert.Greater(player.Stats.Effects.BloodMore, 0, "광전사의 피: more damage at low health (full rage for a berserker)");
             Assert.AreEqual(2, player.Passives.Count(p => p.Keystone));
         }
 

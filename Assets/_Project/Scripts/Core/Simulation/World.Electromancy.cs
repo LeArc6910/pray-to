@@ -219,10 +219,18 @@ namespace Game.Core
             }
         }
 
-        // A boss is shocked too, but never paralysed (Docs/ClassW1/electromancer.md, R4 뒤 구현).
+        // A boss is shocked too, but never paralysed: by the same chance its next wind-up is put off BossHoldSeconds
+        // instead, no more than once in World.BossHoldGuardSeconds (Docs/ClassW1/electromancer.md, R4 뒤 구현).
+        public const float BossHoldSeconds = 0.2f;
+        public const float ChainBindBossSeconds = 0.3f;
+
         void ElectrifyBoss(Player player, Boss boss, SkillTag tags)
         {
-            if (IsElectromancer(player) && (tags & SkillTag.Lightning) != 0 && !boss.IsDead) Shock(boss.Afflictions);
+            if (!IsElectromancer(player) || (tags & SkillTag.Lightning) == 0 || boss.IsDead) return;
+            Shock(boss.Afflictions);
+            if (boss.Afflictions.HoldGuard > 0 || boss.Invulnerable) return;
+            float more = player.Stats.Effects.ParalyzeMore;
+            if (_random.Chance(ParalyzeChance * (1 + more / 100f))) HoldBoss(boss, BossHoldSeconds);
         }
 
         // Lightning from what was struck to the one nearest monster in reach.
@@ -372,6 +380,12 @@ namespace Game.Core
         {
             float radius = player.RadiusOf(skill);
             var centre = player.Position + AimWithin(player, skill, aim);
+            // A boss in it is not bound: its next wind-up is put off a moment (World.BossControl.cs).
+            foreach (var boss in BossesNear(centre, radius))
+            {
+                _events.Add(new SimEvent(SimEventType.Chained, player.Id, boss.Id));
+                HoldBoss(boss, ChainBindBossSeconds);
+            }
             var first = _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, centre) <= radius + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, centre)).FirstOrDefault();
             if (first == null) return;
