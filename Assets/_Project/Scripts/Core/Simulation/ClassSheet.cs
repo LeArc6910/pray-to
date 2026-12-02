@@ -219,6 +219,32 @@ namespace Game.Core
         // (ultimate) A storm of smoke that hides and cuts (연막 폭풍).
         public const string SmokeStorm = "smoke_storm";
 
+        // Samurai (사무라이, World.Samurai.cs).
+        // Draws and cuts a line ahead, harder for the sheath (발도).
+        public const string Iaido = "iaido";
+        // Sheathes the sword: the sheath fills fast a while (납도 자세).
+        public const string Sheathe = "sheathe";
+        // Three quick cuts ahead (잔월).
+        public const string WaningMoon = "waning_moon";
+        // Cuts ahead and steps back (물러나 베기).
+        public const string RetreatSlash = "retreat_slash";
+        // A moment's parry that answers the blow (간파).
+        public const string Foresight = "foresight";
+        // Cuts through a line, passing along it (질풍참).
+        public const string GaleSlash = "gale_slash";
+        // Cuts all round and leaves them bleeding (벚꽃 베기).
+        public const string BlossomCut = "blossom_cut";
+        // More crits and a faster sheath a while (명경지수).
+        public const string StillWater = "still_water";
+        // Three draws in a row (삼단 발도).
+        public const string TripleDraw = "triple_draw";
+        // A while every draw is a full one (무념).
+        public const string NoMind = "no_mind";
+        // (ultimate) One long line cut very hard (일섬).
+        public const string Issen = "issen";
+        // (ultimate) Petals that cut all round a while (천본앵).
+        public const string Senbonzakura = "senbonzakura";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -226,7 +252,8 @@ namespace Game.Core
             HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace,
             BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift,
             ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword,
-            VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm };
+            VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm,
+            Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -286,6 +313,12 @@ namespace Game.Core
             ShadowStep => SkillKind.Dash,
             ShadowClone => SkillKind.Summon,
             EvasionMastery => SkillKind.Passive,
+            Sheathe => SkillKind.Buff,
+            Foresight => SkillKind.Buff,
+            StillWater => SkillKind.Buff,
+            NoMind => SkillKind.Buff,
+            RetreatSlash => SkillKind.Dash,
+            GaleSlash => SkillKind.Dash,
             _ => SkillKind.Nova,
         };
     }

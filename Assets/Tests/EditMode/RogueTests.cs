@@ -279,6 +279,15 @@ namespace Game.Core.Tests
             Assert.AreNotEqual(EnemyState.Chase, slime.State, "blind");
             Run(world, 2.5f);
             Assert.AreEqual(player.Id, slime.TargetId, "sees again");
+
+            // One mid-blow, beside the rogue, loses its mark too (the web check: the slimes that had come struck on).
+            var striker = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(0, 1));
+            (striker.TargetId, striker.State) = (player.Id, EnemyState.Windup);
+            Assert.IsTrue(Use(world, player, "smoke_bomb"));
+            Assert.AreEqual(EnemyState.Idle, striker.State);
+            Assert.AreEqual(0, striker.TargetId);
+            Run(world, 1.5f);
+            Assert.AreNotEqual(player.Id, striker.TargetId, "blind");
         }
 
         [Test]

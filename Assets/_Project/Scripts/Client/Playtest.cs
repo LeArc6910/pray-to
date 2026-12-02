@@ -2091,6 +2091,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.3f, 0f), (3.5f, 0.8f), (3.5f, -0.8f), (4f, 0f), (4.5f, 0.6f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The samurai (Docs/ClassW2/samurai.md): a tough slime two tiles ahead on the line of a draw, and three
+                // more round about for 벚꽃 베기 and 천본앵 (sweep.js samuraiclass).
+                case "samuraiclass":
+                    foreach (var (dx, dy) in new[] { (2f, 0f), (3.5f, 0f), (1.5f, 1.5f), (1.5f, -1.5f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3303,6 +3309,8 @@ namespace Game.Client
                 json.Field("concealed", player.Concealed);
                 json.Field("hiddenClient", local != null && local.SelfHidden);
                 json.Field("chasingMe", world.Enemies.Count(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle));
+                // The samurai's (W2): the sheath and 잔심 on the host.
+                json.Field("iai", player.Mechanic?.Id == ClassMechanics.Iai ? player.MechanicValue : -1);
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
                 json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));

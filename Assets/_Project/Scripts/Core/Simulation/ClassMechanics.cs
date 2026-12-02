@@ -80,6 +80,10 @@ namespace Game.Core
         // shown as a thin violet bar.
         public const string Stealth = "stealth";
         public const int StealthMax = 60;
+        // The samurai's sheath (World.Samurai.cs): filled by waiting with the sword put away, spent whole by a draw;
+        // shown as five cherry dots.
+        public const string Iai = "iai";
+        public const int IaiMax = 5;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -93,6 +97,7 @@ namespace Game.Core
             new ClassMechanic(Rage, "분노", RageMax, hurt: 1),
             new ClassMechanic(Resolve, "결의", ResolveCap),
             new ClassMechanic(Stealth, "은신", StealthMax),
+            new ClassMechanic(Iai, "납도", IaiMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

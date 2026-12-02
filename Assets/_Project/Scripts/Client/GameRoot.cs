@@ -2661,6 +2661,14 @@ namespace Game.Client
                 lit = Color.Lerp(new Color(1f, 1f, 1f, previous.a), new Color(1f, 0.86f, 0.45f, previous.a), glow);
                 dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
             }
+            // The samurai's sheath: cherry-pink dots, shimmering while full (the next draw is sure to crit).
+            if (mechanic.Id == ClassMechanics.Iai)
+            {
+                bool full = value >= mechanic.Max;
+                float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f) : 0;
+                lit = Color.Lerp(new Color(1f, 0.6f, 0.75f, previous.a), new Color(1f, 0.92f, 0.96f, previous.a), glow);
+                dark = new Color(0.2f, 0.1f, 0.13f, 0.85f * previous.a);
+            }
             // The rogue's hiding: a violet bar, always a bar (sixty tenths are too many to be dots).
             if (stealth)
             {

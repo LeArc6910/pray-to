@@ -400,6 +400,19 @@ namespace Game.Core
         public const string CounterInstinct = "counter_instinct";
         public const string MarkJump = "mark_jump";
         public const string DeathSentence = "death_sentence";
+        // 사무라이 (W2, Docs/ClassW2/samurai.md): World.Samurai reads these.
+        public const string IaiMastery = "iai_mastery";
+        public const string QuietSheath = "quiet_sheath";
+        public const string SheathCounter = "sheath_counter";
+        public const string MoonShadow = "moon_shadow";
+        public const string FarRetreat = "far_retreat";
+        public const string ReturnCut = "return_cut";
+        public const string CounterFlash = "counter_flash";
+        public const string GaleWake = "gale_wake";
+        public const string PetalStorm = "petal_storm";
+        public const string MirrorBlade = "mirror_blade";
+        public const string FinalDraw = "final_draw";
+        public const string FlowingBlade = "flowing_blade";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -564,6 +577,18 @@ namespace Game.Core
             [CounterInstinct] = "구른 뒤 2초 안 첫 타가 치명타",
             [MarkJump] = "표식된 적이 죽으면 6칸 안 적에게 옮는다",
             [DeathSentence] = "받는 피해 +25% → +40%, 5초",
+            [IaiMastery] = "납도 점마다 +30% → +45%",
+            [QuietSheath] = "자세 동안 느려지지 않는다",
+            [SheathCounter] = "자세 동안 맞으면 납도 +1",
+            [MoonShadow] = "마지막 베기가 맞으면 납도 +1",
+            [FarRetreat] = "3칸 → 5칸 물러난다",
+            [ReturnCut] = "피해 +30%, 납도 +3",
+            [CounterFlash] = "되받기 150% → 400%",
+            [GaleWake] = "지나간 뒤 납도 +2",
+            [PetalStorm] = "출혈 60% → 120%",
+            [MirrorBlade] = "그동안 치명타 피해 +40%",
+            [FinalDraw] = "마지막 한 번 피해 2배",
+            [FlowingBlade] = "그동안 이동 속도 +25%",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

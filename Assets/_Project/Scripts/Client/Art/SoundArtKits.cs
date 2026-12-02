@@ -797,11 +797,39 @@ namespace Game.Client
                     level = 0.7f;
                     break;
                 }
+                // ---- Samurai (Docs/ClassW2/samurai.md): stand-ins until the sound pass (W2 README 남은 것). A clean
+                // ring of steel and a short swish, pitched apart per skill so no two are the same. ----
+                case "iaido":
+                case "sheathe":
+                case "waning_moon":
+                case "retreat_slash":
+                case "foresight":
+                case "gale_slash":
+                case "blossom_cut":
+                case "still_water":
+                case "flying_swallow":
+                case "triple_draw":
+                case "no_mind":
+                case "issen":
+                case "senbonzakura":
+                {
+                    int n = Array.IndexOf(Samurai, id);
+                    parts.Add(Noise(0, 0.08f + 0.01f * n, 0.45f, 0.5f, attack: 0.005f, decay: 6, seed: 950 + n));
+                    parts.Add(Tone(Wave.Sine, 0.01f, 0.35f, 1500 + 90 * n, 1300 + 80 * n, 0.22f, decay: 4));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.18f, 300 + 12 * n, 200, 0.2f, attack: 0.01f, decay: 5));
+                    level = 0.7f;
+                    break;
+                }
                 default:
                     return null;
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Samurai =
+        {
+            "iaido", "sheathe", "waning_moon", "retreat_slash", "foresight", "gale_slash", "blossom_cut", "still_water", "flying_swallow", "triple_draw", "no_mind", "issen", "senbonzakura",
+        };
 
         static readonly string[] Rogue =
         {

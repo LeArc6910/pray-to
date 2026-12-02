@@ -175,6 +175,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscontrol
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
 # 도적(W2, Docs/ClassW2/rogue.md): 은신(반투명 보라·보라 막대)·숨은 동안 못 알아챔·급소 찌르기로 풀림·연막탄·그림자 걸음·암습·그림자 처형
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only rogue
+# 사무라이(W2, Docs/ClassW2/samurai.md): 납도 벚꽃 점·발도·납도 자세·삼단 발도·무념·일섬·천본앵
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only samuraiclass
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner

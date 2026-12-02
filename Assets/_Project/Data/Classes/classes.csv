@@ -8,3 +8,4 @@ storm_caller,전격술사,번개를 튀겨 무리를 치고 전하를 모아 더
 cryomancer,빙결술사,냉기 층을 쌓아 적을 얼리고 언 적을 깨뜨린다. 냉기 피해가 강하다,Cold:Damage+15%,magic,control,frost_stack,
 berserker,버서커,스킬에 마나 대신 생명력을 쓰고 분노를 쌓는다. 근접 흡혈로 되찬다,MaxHealth+15%;Melee:Damage+10%,melee,damage,rage,
 rogue,도적,숨어서 다가가 등 뒤를 찌른다. 은신에서 친 첫 타와 뒤치기가 강하다,Melee:Damage+10%;CritChance+5,melee,damage,stealth,
+samurai,사무라이,칼을 거두고 기다렸다가 한 번에 벤다. 납도가 찰수록 다음 발도가 세다,Melee:Damage+5%;CritChance+8,melee,damage,iai,

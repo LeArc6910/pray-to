@@ -1,17 +1,17 @@
 id,name,x,y,links,stats,kind,effects,path
 # 특성 트리(Docs/ClassW0.md P1·P1b, DevTools/PassiveTree/build.py가 만든다). 갈래 여섯을 시작점 둘레에: 지능(동) 민첩(남동) 탐험(남서) 힘(서) 수호(북서) 소환(북동). 이웃 갈래 사이의 br_ 점이 다리. kind는 start·notable·keystone(규칙을 뒤집는 큰 점, 대가가 있다). effects는 장비 효과 문법(Docs/Gear.md). path는 그 점이 추천 길에 있는 클래스 id(|로 나눔)
 start,시작,0,0,,,start,,
-str1,단련,-2,0,start,MaxHealth+5%,,,warrior|berserker|rogue
-str2,근력,-4,0,str1,Melee:Damage+8%,,,warrior|berserker|rogue
-str4,강철 피부,-5,0,str2,MaxHealth+10%;Armor+10%,notable,,warrior|berserker|rogue
-str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior|berserker|rogue
-str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker|rogue
-str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue
-str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker|rogue
-str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker|rogue
-str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue
-str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker|rogue
-str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker|rogue
+str1,단련,-2,0,start,MaxHealth+5%,,,warrior|berserker|rogue|samurai
+str2,근력,-4,0,str1,Melee:Damage+8%,,,warrior|berserker|rogue|samurai
+str4,강철 피부,-5,0,str2,MaxHealth+10%;Armor+10%,notable,,warrior|berserker|rogue|samurai
+str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior|berserker|rogue|samurai
+str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai
+str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue|samurai
+str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai
+str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker|rogue|samurai
+str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue|samurai
+str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker|rogue|samurai
+str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker|rogue|samurai
 str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior
 str31,큰 걸음,-10,2,str16,MaxHealth+5%,,,warrior
 str32,두꺼운 목,-12,2,str31,MaxHealth+4%;Armor+5%,,,warrior

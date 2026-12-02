@@ -387,7 +387,8 @@ namespace Game.Core
             {
                 if (enemy.IsDead || Vec2.Distance(enemy.Position, player.Position) > radius + enemy.Definition.Radius) continue;
                 _blinded[enemy.Id] = Math.Max(_blinded.TryGetValue(enemy.Id, out int left) ? left : 0, blind);
-                if (enemy.State == EnemyState.Chase)
+                // Chasing or mid-blow, it loses its mark (a blow being wound up is not landed).
+                if (enemy.State == EnemyState.Chase || enemy.State == EnemyState.Windup || enemy.State == EnemyState.Recover)
                 {
                     enemy.State = EnemyState.Idle;
                     enemy.TargetId = 0;

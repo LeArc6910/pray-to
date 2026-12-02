@@ -226,6 +226,7 @@ namespace Game.Core
             UpdateBerserker();
             UpdateKnight();
             UpdateRogue();
+            UpdateSamurai();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -697,6 +698,8 @@ namespace Game.Core
             if (dodge && Dodges(player, source)) return 0;
             // A sword's guard turns the blow aside and answers it (World.WeaponArts.cs).
             if (dodge && Parries(player)) return 0;
+            // The samurai's 간파 (World.Samurai.cs).
+            if (armor && source != 0 && SamuraiParries(player, source)) return 0;
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
@@ -737,6 +740,7 @@ namespace Game.Core
             ClearBerserk(player);
             ClearKnight(player);
             ClearRogue(player);
+            ClearSamurai(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

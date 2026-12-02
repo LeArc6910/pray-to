@@ -263,6 +263,7 @@ namespace Game.Core
             if (PerformBerserker(player, skill, slot, aim)) return;
             if (PerformKnight(player, skill, slot, aim)) return;
             if (PerformRogue(player, skill, slot, aim)) return;
+            if (PerformSamurai(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -544,6 +545,8 @@ namespace Game.Core
             // The berserker's rage, 광폭화, 처형자, 처형 사슬 (World.Berserker.cs).
             if (!thorns) damage *= BerserkerDealt(player, enemy.Id, enemy.Health, enemy.MaxHealth, cause);
             // 죽음의 표식 for anyone; the rogue's hiding and stabs in the back (World.Rogue.cs).
+            // 잔심 and 무념 (World.Samurai.cs).
+            if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, enemy.Id, enemy.Position, enemy.Facing, enemy.Health, enemy.MaxHealth, false, cause, ref critical);
             else if (_deathMarks.TryGetValue(enemy.Id, out var marked)) damage *= 1 + marked.Share;
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
@@ -564,6 +567,7 @@ namespace Game.Core
             if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
             if (!thorns) KnightStruck(player);
             if (!thorns) RogueStruck(player, enemy.Id, amount, cause);
+            if (!thorns) SamuraiStruck(player);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
             if (enemy.IsDead)
@@ -593,6 +597,7 @@ namespace Game.Core
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
+            if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             int amount = Combat.Mitigate(damage, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor)));
@@ -602,6 +607,7 @@ namespace Game.Core
             if (!thorns) FeedMechanic(player, MechanicHook.Strike);
             if (!thorns) KnightStruck(player);
             if (!thorns) RogueStruck(player, boss.Id, amount, cause);
+            if (!thorns) SamuraiStruck(player);
             if (boss.IsDead)
             {
                 GearKill(player);

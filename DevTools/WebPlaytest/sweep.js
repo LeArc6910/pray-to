@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11601,6 +11601,10 @@ async function rogue(browser) {
     s = await game.state();
     check(s.concealed, `${name}: 그림자 걸음 뒤에도 숨어 있다`);
     await game.shot(`rogue-step-${name}`, '그림자 걸음: 슬라임의 등 뒤로');
+    // Turned back toward the slime it stepped behind (west of the player): the mouse on PC, the stick's facing on a phone.
+    if (game.touch) await game.send('face -1 0');
+    else await game.page.mouse.move(profile.context.viewport.width * 0.25, profile.context.viewport.height / 2);
+    await game.wait(100);
     await press(2, 'KeyR');
     s = await game.until(t => !t.concealed, 1000);
     check(!!s, `${name}: 암습이 나간다(숨은 동안에만, 쓰면 풀린다)`);
@@ -11616,6 +11620,73 @@ async function rogue(browser) {
     check(!!s, `${name}: 그림자 처형을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
     await game.wait(300);
     await game.shot(`rogue-execution-${name}`, '그림자 처형: 적에서 적으로 순간이동하며 벤다');
+    await game.context.close();
+  }
+}
+
+// The samurai (W2, Docs/ClassW2/samurai.md, 2026-12-02): waiting fills the sheath (cherry dots under the mana), 납도
+// 자세 fills it fast, 발도 spends it all on the line ahead (sure to crit at five), 벚꽃 베기 and 삼단 발도, then the
+// ultimates 일섬 and 천본앵. PC by keys and the mouse, a small phone by its buttons.
+async function samuraiclass(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 사무라이 ${name} (W2)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'samurai');
+    }
+    await game.wait(1000);
+    // Slots: 발도, 납도 자세, 벚꽃 베기, 삼단 발도.
+    await game.send('classes samurai; xp 400000; teach 5; classes samurai 0,1,6,9; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene samuraiclass; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    let s = await game.until(t => t.iai >= 2, 4000);
+    const seen = s || (await game.state());
+    check(!!s && seen.mechanic === 'iai', `${name}: 가만히 있으면 납도가 찬다 (납도 ${seen.iai}, 장치 ${seen.mechanic})`);
+    check(!!seen.mechanicShown, `${name}: 마나 아래 벚꽃 점`);
+    await game.shot(`samurai-sheath-${name}`, '납도: 마나 아래 분홍 벚꽃 점이 찬다');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.iai >= 5, 2000);
+    check(!!s, `${name}: 납도 자세로 납도가 빨리 다 찬다 (${s ? s.iai : (await game.state()).iai})`);
+    await game.shot(`samurai-stance-${name}`, '납도 자세: 다섯 점이 다 차 반짝인다');
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.iai === 0, 1000);
+    check(!!s, `${name}: 발도가 납도를 모두 쓴다`);
+    await game.wait(80);
+    await game.shot(`samurai-draw-${name}`, '발도: 앞 일직선을 한 번에 벤다(납도 5, 치명)');
+    await press(2, 'KeyR');
+    await game.wait(120);
+    await game.shot(`samurai-blossom-${name}`, '벚꽃 베기: 둘레를 베고 출혈');
+    await game.send('mana 1000');
+    await press(3, 'KeyF');
+    await game.wait(150);
+    await game.shot(`samurai-triple-${name}`, '삼단 발도: 앞 일직선을 세 번');
+
+    for (const ultimate of ['issen', 'senbonzakura']) {
+      if (ultimate === 'senbonzakura') await game.send('unlearn issen');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      const before = (await game.state()).ultimatesUsed || 0;
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      s = await game.until(t => (t.ultimatesUsed || 0) > before, 3000);
+      check(!!s, `${name}: ${ultimate}를 쓴다`);
+      await game.wait(ultimate === 'issen' ? 200 : 900);
+      await game.shot(`samurai-${ultimate}-${name}`, ultimate === 'issen' ? '일섬: 앞 열 칸을 한 줄로' : '천본앵: 발밑 꽃잎이 0.25초마다 벤다');
+      await game.wait(2500);
+    }
     await game.context.close();
   }
 }
@@ -11928,7 +11999,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

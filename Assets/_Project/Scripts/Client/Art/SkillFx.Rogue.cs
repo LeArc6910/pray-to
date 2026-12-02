@@ -24,6 +24,7 @@ namespace Game.Client
         };
 
         // The skill whose effect is drawn for this one.
-        static string Lender(string skill) => skill != null && Borrowed.TryGetValue(skill, out string lender) ? lender : skill;
+        static string Lender(string skill) =>
+            skill != null && (Borrowed.TryGetValue(skill, out string lender) || SamuraiBorrowed.TryGetValue(skill, out lender)) ? lender : skill;
     }
 }
