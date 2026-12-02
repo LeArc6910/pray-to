@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Client
@@ -773,11 +774,39 @@ namespace Game.Client
                     level = 1f;
                     break;
 
+                // ---- Rogue (Docs/ClassW2/rogue.md): stand-ins until the sound pass (W2 README 남은 것). A quick hiss of
+                // a blade and a soft low breath, pitched apart per skill so no two are the same. ----
+                case "vital_stab":
+                case "stealth":
+                case "poison_coat":
+                case "shadow_step":
+                case "smoke_bomb":
+                case "fan_of_knives":
+                case "rend":
+                case "shadow_clone":
+                case "assassinate":
+                case "evasion_mastery":
+                case "death_mark":
+                case "shadow_execution":
+                case "smoke_storm":
+                {
+                    int n = Array.IndexOf(Rogue, id);
+                    parts.Add(Noise(0, 0.12f + 0.01f * n, 0.5f, 0.55f, attack: 0.01f, decay: 4, seed: 900 + n));
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.2f, 900 + 70 * n, 600 + 50 * n, 0.25f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 120 + 6 * n, 80, 0.3f, attack: 0.05f, decay: 3));
+                    level = 0.7f;
+                    break;
+                }
                 default:
                     return null;
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Rogue =
+        {
+            "vital_stab", "stealth", "poison_coat", "shadow_step", "smoke_bomb", "fan_of_knives", "rend", "shadow_clone", "assassinate", "evasion_mastery", "death_mark", "shadow_execution", "smoke_storm",
+        };
 
         // A stroke of lightning close by: a white crack and a buzzing fall.
         static void Zap(List<Part> parts, float start, float seconds, float volume, int seed)

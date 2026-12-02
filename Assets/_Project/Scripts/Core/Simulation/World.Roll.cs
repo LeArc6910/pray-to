@@ -41,6 +41,7 @@ namespace Game.Core
             player.Rolls++;
             player.AttackCooldown = 0;
             RaiseWard(player);
+            RogueRolled(player);
             _events.Add(new SimEvent(SimEventType.Rolled, player.Id, direction: player.RollDirection));
             return true;
         }

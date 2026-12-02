@@ -640,7 +640,7 @@ namespace Game.Core
             if (enemy.AlertTicks > 0 && --enemy.AlertTicks == 0 && enemy.State == EnemyState.Idle && !enemy.Returning)
             {
                 var player = FindPlayer(enemy.AlertTarget);
-                if (player != null && !player.IsDead && !InSafePlace(player.Position))
+                if (player != null && !player.IsDead && !InSafePlace(player.Position) && !HiddenFrom(enemy, player))
                 {
                     enemy.TargetId = player.Id;
                     enemy.State = EnemyState.Chase;

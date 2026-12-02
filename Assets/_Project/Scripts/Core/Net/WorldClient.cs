@@ -47,6 +47,7 @@ namespace Game.Core
             HolyShielded = kind == EntityKind.Player && (flags & PlayerFlags.HolyShield) != 0;
             Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
             Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
+            Hidden = kind == EntityKind.Player && (flags & PlayerFlags.Hidden) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -148,6 +149,7 @@ namespace Game.Core
         public bool HolyShielded { get; }
         public bool Angel { get; }
         public bool Graced { get; }
+        public bool Hidden { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 
@@ -700,6 +702,7 @@ namespace Game.Core
         public bool SelfHolyShielded { get; private set; }
         public bool SelfAngel { get; private set; }
         public bool SelfGraced { get; private set; }
+        public bool SelfHidden { get; private set; }
         // How many players are lying in their beds, and this player's bed (null without one).
         public int Sleepers { get; private set; }
         // The rift defense as the host last told this player (World.RiftDefense.cs).
@@ -2441,6 +2444,7 @@ namespace Game.Core
             SelfHolyShielded = (holy & PlayerFlags.HolyShield) != 0;
             SelfAngel = (holy & PlayerFlags.Angel) != 0;
             SelfGraced = (holy & PlayerFlags.Blessed) != 0;
+            SelfHidden = (holy & PlayerFlags.Hidden) != 0;
             buffsChanged |= pet != Pet;
             Pet = pet;
             Experience = self.Experience;

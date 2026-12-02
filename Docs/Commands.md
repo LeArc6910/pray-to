@@ -173,6 +173,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only berserker
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscontrol
 # 기사(W1, 클래스 id warrior): 방패 밀치기로 결의 채우기, 도발(둘레 셋), 보조 칸 방패, 막기 자세, 회전베기, 결의 10의 금빛 테두리, 성벽(PC, 휴대폰 작은 화면). Playtest 장면 `scene knight`. 구역 이름 `knight`는 흑기사 보스가 쓴다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
+# 도적(W2, Docs/ClassW2/rogue.md): 은신(반투명 보라·보라 막대)·숨은 동안 못 알아챔·급소 찌르기로 풀림·연막탄·그림자 걸음·암습·그림자 처형
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only rogue
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner

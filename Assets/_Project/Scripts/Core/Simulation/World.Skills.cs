@@ -216,6 +216,8 @@ namespace Game.Core
             if (skill.IsPassive) return false;
             // The berserker pays in health and rage (World.Berserker.cs).
             if (!CanPayBerserker(player, skill, slot)) return false;
+            // The rogue's 암습 only from hiding (World.Rogue.cs).
+            if (!CanUseRogue(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -260,6 +262,7 @@ namespace Game.Core
             if (PerformPriest(player, skill, slot, aim)) return;
             if (PerformBerserker(player, skill, slot, aim)) return;
             if (PerformKnight(player, skill, slot, aim)) return;
+            if (PerformRogue(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -540,6 +543,9 @@ namespace Game.Core
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
             // The berserker's rage, 광폭화, 처형자, 처형 사슬 (World.Berserker.cs).
             if (!thorns) damage *= BerserkerDealt(player, enemy.Id, enemy.Health, enemy.MaxHealth, cause);
+            // 죽음의 표식 for anyone; the rogue's hiding and stabs in the back (World.Rogue.cs).
+            if (!thorns) damage *= RogueDealt(player, enemy.Id, enemy.Position, enemy.Facing, enemy.Health, enemy.MaxHealth, false, cause, ref critical);
+            else if (_deathMarks.TryGetValue(enemy.Id, out var marked)) damage *= 1 + marked.Share;
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -557,6 +563,7 @@ namespace Game.Core
             LifeChained(player, enemy.Id, amount);
             if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
             if (!thorns) KnightStruck(player);
+            if (!thorns) RogueStruck(player, enemy.Id, amount, cause);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
             if (enemy.IsDead)
@@ -586,12 +593,15 @@ namespace Game.Core
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
+            if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
+            else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             int amount = Combat.Mitigate(damage, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor)));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);
             if (!thorns) FeedMechanic(player, MechanicHook.Strike);
             if (!thorns) KnightStruck(player);
+            if (!thorns) RogueStruck(player, boss.Id, amount, cause);
             if (boss.IsDead)
             {
                 GearKill(player);

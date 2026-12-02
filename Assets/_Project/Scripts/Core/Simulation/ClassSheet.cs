@@ -194,13 +194,39 @@ namespace Game.Core
         // (ultimate) Spends all resolve on a great sword from the sky (심판의 검).
         public const string JudgementSword = "judgement_sword";
 
+        // Rogue (도적, World.Rogue.cs). Stabs the front, twice as hard from behind (급소 찌르기).
+        public const string VitalStab = "vital_stab";
+        // Hides a while: monsters lose them, the first blow from hiding lands harder (은신).
+        public const string Stealth = "stealth";
+        // Blows poison what they strike for a while (독 바르기).
+        public const string PoisonCoat = "poison_coat";
+        // Steps behind the nearest enemy ahead (그림자 걸음).
+        public const string ShadowStep = "shadow_step";
+        // A burst of smoke: monsters lose their targets and notice no one a while (연막탄).
+        public const string SmokeBomb = "smoke_bomb";
+        // Cuts the front and leaves a wound that bleeds and stacks (출혈).
+        public const string Rend = "rend";
+        // A shadow that draws the monsters around (그림자 분신).
+        public const string ShadowClone = "shadow_clone";
+        // Only from hiding: a great stab that kills a weakened monster outright (암습).
+        public const string Assassinate = "assassinate";
+        // (passive) A roll hides a moment (회피 숙련).
+        public const string EvasionMastery = "evasion_mastery";
+        // One enemy takes more from everyone a while (죽음의 표식).
+        public const string DeathMark = "death_mark";
+        // (ultimate) Strikes six from behind one after another (그림자 처형).
+        public const string ShadowExecution = "shadow_execution";
+        // (ultimate) A storm of smoke that hides and cuts (연막 폭풍).
+        public const string SmokeStorm = "smoke_storm";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
             HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer,
             HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace,
             BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift,
-            ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword };
+            ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword,
+            VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -255,6 +281,11 @@ namespace Game.Core
             GuardianOath => SkillKind.Buff,
             IronSkin => SkillKind.Buff,
             RallyingCry => SkillKind.Buff,
+            Stealth => SkillKind.Buff,
+            PoisonCoat => SkillKind.Buff,
+            ShadowStep => SkillKind.Dash,
+            ShadowClone => SkillKind.Summon,
+            EvasionMastery => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -950,6 +981,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.ShieldThrow:
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Count > 0, "damage, range, count");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.DeathMark:
+                    Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.SmokeStorm || skill.Rule == SkillRuleNames.SmokeBomb:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
                     break;
                 case SkillKind.Passive:
                     if (skill.IsUltimate) throw new FormatException("필살기는 패시브일 수 없습니다.");

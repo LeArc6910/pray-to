@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.142.0";
+        public const string Version = "0.143.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1270,9 +1270,11 @@ namespace Game.Core
         public const byte HolyShield = 1;
         public const byte Angel = 2;
         public const byte Blessed = 4;
+        // 0.142.0: a rogue in hiding (W2), drawn see-through on every screen.
+        public const byte Hidden = 8;
 
         public static byte Of(Player player)
-            => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0));
+            => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0) | (player.Concealed ? Hidden : 0));
     }
 
     // Something standing in a boss's arena (0.120.0, R2, BossProp): its kind, where, how big, and how much of its

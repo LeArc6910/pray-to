@@ -76,6 +76,10 @@ namespace Game.Core
         public const string Resolve = "resolve";
         public const int ResolveMax = 10;
         public const int ResolveCap = 12;
+        // The rogue's stealth (World.Rogue.cs): the tenths of a second left hidden (StealthMax at most), set every tick;
+        // shown as a thin violet bar.
+        public const string Stealth = "stealth";
+        public const int StealthMax = 60;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -88,6 +92,7 @@ namespace Game.Core
             new ClassMechanic(Faith, "신앙", FaithMax),
             new ClassMechanic(Rage, "분노", RageMax, hurt: 1),
             new ClassMechanic(Resolve, "결의", ResolveCap),
+            new ClassMechanic(Stealth, "은신", StealthMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

@@ -567,6 +567,9 @@ namespace Game.Core
         {
             // A taunt (기사 도발) draws every blow that picks one person, whatever way it picks.
             if (boss.TauntTicks > 0 && fighters.FirstOrDefault(p => p.Id == boss.TauntBy) is Player taunter) return taunter;
+            // The hidden (도적 은신) are passed over, unless every fighter hides (World.Rogue.cs).
+            var seen = fighters.Where(p => !Hidden(p)).ToList();
+            if (seen.Count > 0 && seen.Count < fighters.Count) fighters = seen;
             switch (mode)
             {
                 case AttackTarget.Farthest:

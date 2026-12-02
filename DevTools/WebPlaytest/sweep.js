@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11536,6 +11536,90 @@ async function knightclass(browser) {
   }
 }
 
+// The rogue (W2, Docs/ClassW2/rogue.md, 2026-12-02): 은신 hides (the body see-through violet on the screen, a violet
+// bar under the mana) and the slimes let go do not notice; 급소 찌르기 from hiding strikes and the hiding ends; seen
+// again, the slimes come; 연막탄 blinds them; then 은신 → 그림자 걸음 behind one → 암습, and the ultimate 그림자 처형.
+// PC by keys and the mouse, a small phone by its buttons.
+async function rogue(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 도적 ${name} (W2)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'rogue');
+    }
+    await game.wait(1000);
+    // Slots: 급소 찌르기, 은신, 연막탄, 출혈.
+    await game.send('classes rogue; xp 400000; teach 5; classes rogue 0,1,4,6; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene rogue; monsters hold; face 1 0');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(1, 'KeyE');
+    let s = await game.until(t => t.concealed && t.hiddenClient, 1500);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'stealth', `${name}: 은신이 숨는다 (호스트 ${seen.concealed}, 화면 ${seen.hiddenClient}, 은신 ${seen.mechanicClient})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 보라 은신 막대`);
+    await game.send('monsters go');
+    await game.wait(1000);
+    s = await game.state();
+    check(s.concealed && s.chasingMe === 0, `${name}: 숨은 동안 슬라임이 알아채지 못한다 (쫓는 수 ${s.chasingMe})`);
+    await game.shot(`rogue-hidden-${name}`, '은신: 반투명 보라로 숨은 몸, 마나 아래 보라 막대, 슬라임은 제자리');
+    await game.send('monsters hold');
+    await press(0, 'KeyQ');
+    s = await game.until(t => !t.concealed, 1000);
+    check(!!s, `${name}: 숨은 채 급소 찌르기로 치면 은신이 풀린다`);
+    await game.wait(100);
+    await game.shot(`rogue-stab-${name}`, '급소 찌르기: 은신 첫 타(치명), 몸이 다시 또렷하다');
+    await game.send('monsters go');
+    s = await game.until(t => t.chasingMe >= 2, 3000);
+    check(!!s, `${name}: 드러나면 슬라임이 알아챈다 (${s ? s.chasingMe : (await game.state()).chasingMe})`);
+    await press(2, 'KeyR');
+    s = await game.until(t => t.chasingMe === 0, 1000);
+    check(!!s, `${name}: 연막탄이 슬라임의 눈을 가린다 (${s ? 0 : (await game.state()).chasingMe})`);
+    await game.wait(150);
+    await game.shot(`rogue-smoke-${name}`, '연막탄: 둘레 슬라임이 표적을 잃는다');
+    await game.send('monsters hold; heal');
+    await press(3, 'KeyF');
+    await game.wait(150);
+    await game.shot(`rogue-rend-${name}`, '출혈: 앞을 베어 상처');
+
+    // 은신 → 그림자 걸음 → 암습.
+    await game.send('classes rogue 1,3,8,4; mana 1000; face 1 0');
+    await game.wait(400);
+    await press(0, 'KeyQ');
+    await press(1, 'KeyE');
+    s = await game.state();
+    check(s.concealed, `${name}: 그림자 걸음 뒤에도 숨어 있다`);
+    await game.shot(`rogue-step-${name}`, '그림자 걸음: 슬라임의 등 뒤로');
+    await press(2, 'KeyR');
+    s = await game.until(t => !t.concealed, 1000);
+    check(!!s, `${name}: 암습이 나간다(숨은 동안에만, 쓰면 풀린다)`);
+    await game.wait(120);
+    await game.shot(`rogue-assassinate-${name}`, '암습: 숨은 채 크게 찌른다');
+
+    const reply = await game.send('learn shadow_execution');
+    check(/ok learn shadow_execution 1/.test(reply || ''), `${name}: 그림자 처형을 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'shadow_execution', 3000);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 그림자 처형을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
+    await game.wait(300);
+    await game.shot(`rogue-execution-${name}`, '그림자 처형: 적에서 적으로 순간이동하며 벤다');
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -11844,7 +11928,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -225,6 +225,7 @@ namespace Game.Core
             UpdatePriest();
             UpdateBerserker();
             UpdateKnight();
+            UpdateRogue();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -271,6 +272,8 @@ namespace Game.Core
             // The trap rooms' bands, and the pacing director (World.Traps.cs, World.Director.cs).
             UpdateTraps();
             UpdateDirector();
+            // Those who struck from hiding this tick come out (World.Rogue.cs).
+            RevealRogues();
         }
 
         void UpdatePlayer(Player player)
@@ -486,7 +489,7 @@ namespace Game.Core
                     // for the stone and breaks in.
                     bool walledOut = enemy.Rift == DefenseMonster && _flow.DistanceAt(TileMap.Cell(enemy.Position.X), TileMap.Cell(enemy.Position.Y)) == FlowField.Unreached;
                     var nearest = walledOut ? null : _players
-                        .Where(p => !p.IsDead && Vec2.Distance(p.Position, enemy.Position) <= (RiftNoticeReach(enemy) ?? NoticeReach(enemy) ?? definition.Aggro * AggroScale) && !InSafePlace(p.Position) && !Unheeded(enemy, p))
+                        .Where(p => !p.IsDead && Vec2.Distance(p.Position, enemy.Position) <= (RiftNoticeReach(enemy) ?? NoticeReach(enemy) ?? definition.Aggro * AggroScale) && !InSafePlace(p.Position) && !Unheeded(enemy, p) && !HiddenFrom(enemy, p))
                         .OrderBy(p => Vec2.Distance(p.Position, enemy.Position))
                         .FirstOrDefault();
                     if (nearest == null)
@@ -506,7 +509,7 @@ namespace Game.Core
                 case EnemyState.Chase:
                     // A player in a place of the story is out of reach: the monster gives up.
                     if (target == null || target.IsDead || Vec2.Distance(target.Position, enemy.Position) > definition.Aggro * LoseInterest
-                        || InSafePlace(target.Position) || RiftGivesUp(enemy, target))
+                        || InSafePlace(target.Position) || RiftGivesUp(enemy, target) || HiddenFrom(enemy, target))
                     {
                         enemy.State = EnemyState.Idle;
                         break;
@@ -733,6 +736,7 @@ namespace Game.Core
             ClearHoly(player);
             ClearBerserk(player);
             ClearKnight(player);
+            ClearRogue(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

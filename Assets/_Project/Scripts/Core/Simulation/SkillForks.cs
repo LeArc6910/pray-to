@@ -379,6 +379,28 @@ namespace Game.Core
         public const string Aftershock = "aftershock";
         public const string Fissure = "fissure";
 
+        // 도적 (W2, Docs/ClassW2/rogue.md): World.Rogue reads these.
+        public const string TwinStab = "twin_stab";
+        public const string WeakSpot = "weak_spot";
+        public const string ShadowSprint = "shadow_sprint";
+        public const string DeepShadow = "deep_shadow";
+        public const string Virulent = "virulent";
+        public const string SpreadingVenom = "spreading_venom";
+        public const string Ambush = "ambush";
+        public const string DoubleStep = "double_step";
+        public const string ThickSmoke = "thick_smoke";
+        public const string ToxicSmoke = "toxic_smoke";
+        public const string PoisonBlades = "poison_blades";
+        public const string Lacerate = "lacerate";
+        public const string Hemorrhage = "hemorrhage";
+        public const string CloneVanish = "clone_vanish";
+        public const string Reaper = "reaper";
+        public const string VanishAgain = "vanish_again";
+        public const string LongShadow = "long_shadow";
+        public const string CounterInstinct = "counter_instinct";
+        public const string MarkJump = "mark_jump";
+        public const string DeathSentence = "death_sentence";
+
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
             [Shards] = "터진 뒤 파편 셋",
@@ -522,6 +544,26 @@ namespace Game.Core
             [FuryCry] = "나에게만 근접 피해 +50%·공격 속도 +20%",
             [Aftershock] = "1초 뒤 같은 자리에 50%가 두 번 더",
             [Fissure] = "앞으로 6칸 줄, 피해 +30%, 기절 없음",
+            [TwinStab] = "두 번 찌른다(각 -30%)",
+            [WeakSpot] = "등 뒤에서 2배 → 2.6배",
+            [ShadowSprint] = "숨은 동안 이동 속도 +30%",
+            [DeepShadow] = "2초 더, 은신 첫 타 피해 +50% → +80%",
+            [Virulent] = "독 40% → 70%",
+            [SpreadingVenom] = "독 든 적이 죽으면 2.5칸 안 적에게 옮는다",
+            [Ambush] = "도착하면 1초 숨는다",
+            [DoubleStep] = "3초 안에 한 번 더 걷는다",
+            [ThickSmoke] = "연기가 3초 남아 안의 동료 모두 숨는다",
+            [ToxicSmoke] = "맞은 적에게 독(그 타격의 300%를 3초)",
+            [PoisonBlades] = "맞은 적에게 독(타격의 40%를 3초)",
+            [Lacerate] = "상처 최대 3겹 → 5겹",
+            [Hemorrhage] = "상처 있는 적은 남은 출혈의 150%를 한 번에",
+            [CloneVanish] = "분신을 부르면 2초 숨는다",
+            [Reaper] = "즉사 기준 35% → 50%",
+            [VanishAgain] = "처치하면 2초 다시 숨는다",
+            [LongShadow] = "구른 뒤 은신 0.5초 → 1.5초",
+            [CounterInstinct] = "구른 뒤 2초 안 첫 타가 치명타",
+            [MarkJump] = "표식된 적이 죽으면 6칸 안 적에게 옮는다",
+            [DeathSentence] = "받는 피해 +25% → +40%, 5초",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

@@ -1,0 +1,29 @@
+using System.Collections.Generic;
+
+namespace Game.Client
+{
+    // The rogue's skills (Docs/ClassW2/rogue.md): until the art pass each borrows the effect of a skill that does much
+    // the same (a stab, a dash, a cloud, a volley). The list is in the rogue document's 구현 상태 and the W2 README's 남은 것.
+    static partial class SkillFx
+    {
+        static readonly Dictionary<string, string> Borrowed = new Dictionary<string, string>
+        {
+            ["vital_stab"] = "blood_slash",
+            ["stealth"] = "iron_skin",
+            ["poison_coat"] = "flame_brand",
+            ["shadow_step"] = "charge",
+            ["smoke_bomb"] = "frost_ring",
+            ["fan_of_knives"] = "volley",
+            ["rend"] = "crush",
+            ["shadow_clone"] = "guardian",
+            ["assassinate"] = "leap_strike",
+            ["evasion_mastery"] = "frenzy",
+            ["death_mark"] = "thunderclap",
+            ["shadow_execution"] = "blade_storm",
+            ["smoke_storm"] = "blizzard",
+        };
+
+        // The skill whose effect is drawn for this one.
+        static string Lender(string skill) => skill != null && Borrowed.TryGetValue(skill, out string lender) ? lender : skill;
+    }
+}

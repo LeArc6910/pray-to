@@ -95,14 +95,17 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
-        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill) || IsPrayer(skill) || IsRage(skill) || IsOath(skill));
+        public static bool Knows(string skill) => (skill = Lender(skill)) != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill) || IsPrayer(skill) || IsRage(skill) || IsOath(skill));
 
-        public static bool HasLoop(string skill) =>
+        public static bool HasLoop(string skill) => HasOwnLoop(Lender(skill));
+
+        static bool HasOwnLoop(string skill) =>
             skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill) || HuntLoops(skill) || PrayerLoops(skill) || RageLoops(skill) || OathLoops(skill);
 
         // The colours of a skill with no element of its own.
         public static FxRamp MainOf(string skill, bool fire, bool cold, bool lightning)
         {
+            skill = Lender(skill);
             if (fire) return FxRamp.Fire;
             if (cold) return FxRamp.Cold;
             if (lightning) return FxRamp.Bolt;
@@ -115,6 +118,7 @@ namespace Game.Client
         public static bool Stamps(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (t < 0) return true;
+            skill = Lender(skill);
             switch (program)
             {
                 case FxProgram.Cast:
@@ -349,6 +353,7 @@ namespace Game.Client
 
         static float Cast(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            skill = Lender(skill);
             // The weapon arts' (SkillFx.Arts.cs).
             if (IsArt(skill)) return ArtCast(skill, c, t, o);
             if (IsKit(skill)) return KitCast(skill, c, t, o);
@@ -1133,6 +1138,7 @@ namespace Game.Client
 
         static float Hit(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            skill = Lender(skill);
             if (IsKit(skill)) return KitHit(skill, c, t, o);
             if (IsHunt(skill)) return HuntHit(skill, c, t, o);
             if (IsPrayer(skill)) return PrayerHit(skill, c, t, o);
@@ -1243,6 +1249,7 @@ namespace Game.Client
 
         static void Loop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
+            skill = Lender(skill);
             if (IsKit(skill)) { KitLoop(skill, c, t, o); return; }
             if (IsHunt(skill)) { HuntLoop(skill, c, t, o); return; }
             if (IsPrayer(skill)) { PrayerLoop(skill, c, t, o); return; }

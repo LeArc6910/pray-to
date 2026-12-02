@@ -235,9 +235,9 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: at));
         }
 
-        // The summons monsters go for and strike: the beast, and 냉기 정령 forked 얼음 거인.
+        // The summons monsters go for and strike: the beast, the rogue's shadow clone, and 냉기 정령 forked 얼음 거인.
         static bool DrawsMonsters(Player owner, SkillDefinition skill) =>
-            skill.Rule == SkillRuleNames.Beast || owner.Forked(skill, SkillForkRules.IceGiant);
+            skill.Rule == SkillRuleNames.Beast || skill.Rule == SkillRuleNames.ShadowClone || owner.Forked(skill, SkillForkRules.IceGiant);
 
         // 울부짖음: monsters near the beast go for it a while (bosses do not heed it).
         void Howl(Minion beast)

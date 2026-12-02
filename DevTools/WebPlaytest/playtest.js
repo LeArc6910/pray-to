@@ -445,6 +445,23 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'knight-resolve', '기사: 방패 밀치기와 도발, 마나 아래 금빛 결의 점');
   await game.context.close();
 
+  // The rogue (W2, Docs/ClassW2/rogue.md): E 은신 hides (see-through violet, a violet bar under the mana), and the
+  // slimes do not notice; Q 급소 찌르기 from hiding strikes and the hiding ends. The whole check is sweep.js rogue.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes rogue; xp 400000; teach 5; classes rogue 0,1,4,6; heal; mana 1000; scene rogue; monsters hold; face 1 0');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(400);
+  const hiding = await state(game);
+  check(hiding.mechanic === 'stealth' && hiding.concealed && hiding.hiddenClient, `은신이 숨는다 (호스트 ${hiding.concealed}, 화면 ${hiding.hiddenClient}, 은신 ${hiding.mechanicValue})`);
+  await shot(game, profile, 'rogue-hidden', '도적: 반투명 보라로 숨은 몸과 마나 아래 보라 은신 막대');
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  check(!(await state(game)).concealed, '숨은 채 찌르면 은신이 풀린다');
+  await game.context.close();
+
   // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬
   // paralyses. The whole check is sweep.js electromancer.
   game = await open(browser, profile);

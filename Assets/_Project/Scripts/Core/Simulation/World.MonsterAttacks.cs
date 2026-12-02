@@ -337,7 +337,7 @@ namespace Game.Core
             var ambush = AmbushOf(enemy);
             var near = _players
                 .Where(p => !p.IsDead && Gap(enemy, p) <= ambush.RangeMax && !InSafePlace(p.Position) && OpenToMonsters(enemy.Position, p.Position, enemy.Definition.Radius)
-                    && !OffShore(enemy, p.Position))
+                    && !OffShore(enemy, p.Position) && !HiddenFrom(enemy, p))
                 .OrderBy(p => Vec2.Distance(p.Position, enemy.Position))
                 .FirstOrDefault();
             if (near == null) return;
@@ -461,7 +461,7 @@ namespace Game.Core
             {
                 case EnemyState.Chase:
                     enemy.Attack = null;
-                    if (target == null || target.IsDead || Vec2.Distance(target.Position, enemy.Position) > definition.Aggro * LoseInterest || InSafePlace(target.Position))
+                    if (target == null || target.IsDead || Vec2.Distance(target.Position, enemy.Position) > definition.Aggro * LoseInterest || InSafePlace(target.Position) || HiddenFrom(enemy, target))
                     {
                         enemy.State = EnemyState.Idle;
                         break;

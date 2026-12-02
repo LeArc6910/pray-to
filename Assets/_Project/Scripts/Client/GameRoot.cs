@@ -2619,7 +2619,9 @@ namespace Game.Client
             // The summoner's resonance is three branches, not a count: a dot for each, lit in its summons' colour.
             bool branches = mechanic.Id == ClassMechanics.SummonBranches;
             int shown = branches ? ((value & 1) + ((value >> 1) & 1) + ((value >> 2) & 1)) : value;
-            var words = new GUIContent(branches ? $"{mechanic.Name} {shown}/3" : $"{mechanic.Name} {value}");
+            // The rogue's hiding is tenths of a second left, shown as seconds.
+            bool stealth = mechanic.Id == ClassMechanics.Stealth;
+            var words = new GUIContent(branches ? $"{mechanic.Name} {shown}/3" : stealth ? $"{mechanic.Name} {value / 10f:0.0}" : $"{mechanic.Name} {value}");
             float label = Mathf.Min(row.width * 0.45f, _mechanicStyle.CalcSize(words).x + 6);
             var previous = GUI.color;
             GUI.color = new Color(1f, 0.85f, 0.5f, previous.a);
@@ -2658,6 +2660,16 @@ namespace Game.Client
                 float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f) : 0;
                 lit = Color.Lerp(new Color(1f, 1f, 1f, previous.a), new Color(1f, 0.86f, 0.45f, previous.a), glow);
                 dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
+            }
+            // The rogue's hiding: a violet bar, always a bar (sixty tenths are too many to be dots).
+            if (stealth)
+            {
+                GUI.color = new Color(0.12f, 0.08f, 0.18f, 0.85f * previous.a);
+                GUI.DrawTexture(track, Texture2D.whiteTexture);
+                GUI.color = new Color(0.7f, 0.45f, 1f, previous.a);
+                GUI.DrawTexture(new Rect(track.x, track.y, track.width * Mathf.Clamp01(value / (float)mechanic.Max), track.height), Texture2D.whiteTexture);
+                GUI.color = previous;
+                return;
             }
             float dot = track.height;
             // The knight's resolve: gold dots, ten (twelve once past ten, 철벽), a glowing border round them all while

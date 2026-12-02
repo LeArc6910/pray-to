@@ -2085,6 +2085,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f), (4f, 0.6f), (4f, -0.6f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The rogue (Docs/ClassW2/rogue.md): a tough slime right ahead to stab, and four more three to four
+                // tiles east, near enough to notice one who is not hidden (sweep.js rogue).
+                case "rogue":
+                    foreach (var (dx, dy) in new[] { (1.3f, 0f), (3.5f, 0.8f), (3.5f, -0.8f), (4f, 0f), (4.5f, 0.6f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3292,6 +3298,11 @@ namespace Game.Client
                 json.Field("tauntedByMe", world.Enemies.Count(e => !e.IsDead && e.TauntTicks > 0 && e.TauntBy == player.Id)
                     + world.Bosses.Count(b => !b.IsDead && b.TauntTicks > 0 && b.TauntBy == player.Id));
                 json.Field("oathLinks", player.Knight.OathTicks > 0 ? player.Knight.OathAllies.Count : 0);
+                // The rogue's (W2): hidden on the host and as the client was told (PlayerFlags.Hidden), and the
+                // monsters after the player (noticed and chasing or striking).
+                json.Field("concealed", player.Concealed);
+                json.Field("hiddenClient", local != null && local.SelfHidden);
+                json.Field("chasingMe", world.Enemies.Count(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle));
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
                 json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
