@@ -213,5 +213,50 @@ namespace Game.Core.Tests
                 Assert.IsFalse(cls.Skills.Any(s => (s.Tags & SkillTag.Cold) != 0), cls.Id);
             }
         }
+
+        // 영구 동토 (int_k5, Docs/ClassW1/cryomancer.md 키스톤): a sure crit for the test, then with a cryomancer about
+        // every critical swing adds a frost stack; without one it only chills as before.
+        static void PermafrostCertain(Player player)
+        {
+            player.Passives.Add(Classes.Shipped.FindPassive("int_k5"));
+            player.Passives.Add(new PassiveNode("test_crit", "test", 0, 0,
+                new[] { ModifierSyntax.Parse("CritChance+100").Roll(new GameRandom(1)) }, false, false));
+            player.RefreshStats();
+        }
+
+        static Enemy SwingAt(World world, Player player)
+        {
+            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(1.1f, 0)));
+            world.MovePlayer(player.Id, player.Position, new Vec2(1, 0), 1);
+            world.SetAttacking(player.Id, true);
+            var spot = dummy.Position;
+            for (int i = 0; i < World.Ticks(0.6f); i++)
+            {
+                world.Step();
+                world.TakeEvents();
+                dummy.Position = spot;
+                dummy.Knockback = Vec2.Zero;
+            }
+            return dummy;
+        }
+
+        [Test]
+        public void PermafrostCritsAddAFrostStackWithACryomancerAbout()
+        {
+            var world = Room();
+            var player = CryomancerWith(world);
+            PermafrostCertain(player);
+            var dummy = SwingAt(world, player);
+            Assert.That(dummy.Afflictions.FrostStacks > 0 || dummy.Afflictions.Frozen, "a crit adds a stack");
+            Assert.AreEqual(0, dummy.Afflictions.ChillTicks, "stacks instead of the old chill");
+
+            var plain = Room();
+            var knight = plain.AddPlayer("k", Gear.Wearing("mithril_sword"), Classes.Shipped.Find("warrior"));
+            PermafrostCertain(knight);
+            var other = SwingAt(plain, knight);
+            Assert.AreEqual(0, other.Afflictions.FrostStacks, "no cryomancer: no stacks");
+            Assert.Greater(other.Afflictions.ChillTicks, 0, "the crit chills instead");
+            Assert.IsTrue(other.Afflictions.Chilled);
+        }
     }
 }

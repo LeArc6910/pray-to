@@ -60,6 +60,24 @@ R4는 2026-11-28에 끝났다. 아래는 모두 2026-12-02에 만들었다(`Worl
 
 ## 키스톤을 행동에 걸기 (`Docs/PassiveTreeP1b.md`에서 능력치로 대신해 둔 것)
 
+**모두 됨(2026-12-02 확인)**. 아래 열하나는 시트(`passives.csv`의 효과 열)와 규칙에 걸려 있고, 능력치로 대신하던 것(천둥의 사슬 번개 ×25%, 사냥꾼의 눈 성한 적 40%, 불굴 가시 30%, 원소 폭주 세 원소 +20%)은 이미 걷어냈다(이중 적용 없음). 이 세션에서 새로 만든 것은 영구 동토의 "치명타가 냉기 층"뿐이다.
+
+| 키스톤 | 시트 효과 | 규칙 | 시험 |
+|---|---|---|---|
+| 거인 | `block_longer:0.3` | `World.Knight` 막기 자세 | `KnightTests` |
+| 불굴 | `block_reflect:30` | 막은 피해 되돌림 | `KnightTests` |
+| 철벽 | `resolve_more:2` | 결의 최대 12 | `KnightTests` |
+| 천둥의 사슬 | `paralyze_more:100;vs_paralyzed:25` | `World.Electromancy`, `GearEffects.DealtFactor` | `ElectromancerTests` |
+| 원소 폭주 | 세 원소 +10%, `vs_triple:40` | `DealtFactor` | `ElectromancerTests` |
+| 광전사의 피 | `berserk_blood:50/30` | 분노 100(버서커)·생명력 50% 아래(그 밖) | `R4AfterTests` |
+| 사냥꾼의 눈 | `vs_marked:40` | 표식 5층 | `RangerTests.TheHuntersEyeStrikesFullyMarkedTargetsHarder`(2026-12-02) |
+| 업화의 군주 | `vs_stacked:25/3;crit_stacks:2` | 화상 3층·치명타 층 | `PyromancerTests` |
+| 영구 동토 | `crit_chill:2;vs_chilled:25` | 빙결술사가 있으면 치명타가 냉기 층 1(2026-12-02, `World.CritFrosts`), 없으면 2초 느리게 | `CryomancerTests.PermafrostCrits…` |
+| 군주의 명령 | `pair_resonance:20` | 갈래 둘이면 공명 20%(`World.MinionFactor`) | `SummonerTests.TheLordsCommandResonatesWithTwoBranches`(2026-12-02) |
+| 끈질긴 생명 | `kill_heal:3` + 넘친 치유 30% | `World.PriestHeal`(`TenaciousLife`) | `PriestTests` |
+
+(옛 목록)
+
 - 거인(막기): 막기 자세 시간 +0.3초
 - 불굴(막기): 가시 30% → 막은 피해의 30%를 되돌림
 - 철벽(막기): 결의 최대 +2

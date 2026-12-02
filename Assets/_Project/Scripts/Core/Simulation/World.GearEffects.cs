@@ -87,7 +87,9 @@ namespace Game.Core
                 }
                 else afflictions.Burn(dealt * effects.CritStacks * CritStackBurn, Ticks(BurnSeconds), player.Id);
             }
-            if (critical && effects.CritChill > 0 && dealt > 0) afflictions.ChillTicks = Math.Max(afflictions.ChillTicks, Ticks(effects.CritChill));
+            // 영구 동토: with a cryomancer about the crit adds a frost stack instead (World.CritFrost), else it chills.
+            if (critical && effects.CritChill > 0 && dealt > 0 && !CryomancerAbout)
+                afflictions.ChillTicks = Math.Max(afflictions.ChillTicks, Ticks(effects.CritChill));
         }
 
         // The player felled something: heals and mana for the kill.

@@ -570,6 +570,7 @@ namespace Game.Core
             else if (!thorns)
             {
                 GearAfterHit(player, enemy.Afflictions, amount, critical);
+                if (CritFrosts(player, critical, amount) && enemy.Definition.Resist(SkillTag.Cold) < Immune) Frost(player, enemy, 0);
                 MarkHit(player, enemy.Id, enemy.Afflictions, tags);
             }
             if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
@@ -600,6 +601,7 @@ namespace Game.Core
             else if (!thorns)
             {
                 GearAfterHit(player, boss.Afflictions, amount, critical);
+                if (CritFrosts(player, critical, amount)) FrostBoss(player, boss, 0);
                 MarkHit(player, boss.Id, boss.Afflictions, tags);
             }
             Leech(player, cause, amount);

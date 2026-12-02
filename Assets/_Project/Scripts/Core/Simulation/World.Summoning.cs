@@ -547,7 +547,7 @@ namespace Game.Core
 
         // How much more a summon's blow deals: the summoner's resonance (all three branches out, or two with 군주의
         // 명령), 무리 본능 with enough out, and an ally's shared 영혼 결속.
-        float MinionFactor(Player owner)
+        internal float MinionFactor(Player owner)
         {
             float factor = 1f;
             if (owner.Mechanic?.Id == ClassMechanics.SummonBranches)

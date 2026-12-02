@@ -81,6 +81,10 @@ namespace Game.Core
             ShowFrost(player, afflictions.Frozen ? Afflictions.MaxFrost : afflictions.FrostStacks);
         }
 
+        // 영구 동토 (passives.csv int_k5 crit_chill) while a cryomancer plays: a critical hit adds one frost stack.
+        bool CritFrosts(Player player, bool critical, int dealt) =>
+            critical && dealt > 0 && player.Stats.Effects.CritChill > 0 && CryomancerAbout;
+
         // The cryomancer's bar shows the stacks of what they last struck.
         static void ShowFrost(Player player, int stacks)
         {

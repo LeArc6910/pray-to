@@ -173,6 +173,21 @@ namespace Game.Core.Tests
             Assert.AreEqual(7, player.MechanicValue, "three dots");
         }
 
+        // 군주의 명령 (sum_k1 pair_resonance:20): two branches out resonate for 20% instead of 8%.
+        [Test]
+        public void TheLordsCommandResonatesWithTwoBranches()
+        {
+            var world = Room();
+            var player = SummonerWith(world, "spirits", "beast_call");
+            Use(world, player, "spirits");
+            Use(world, player, "beast_call");
+            world.Step();
+            Assert.AreEqual(World.ResonancePair, world.MinionFactor(player), 1e-4f, "two without the keystone");
+            player.Passives.Add(Classes.Shipped.FindPassive("sum_k1"));
+            player.RefreshStats();
+            Assert.AreEqual(1.2f, world.MinionFactor(player), 1e-4f, "two with it");
+        }
+
         [Test]
         public void NoMoreThanSixSpiritsAtOnce()
         {

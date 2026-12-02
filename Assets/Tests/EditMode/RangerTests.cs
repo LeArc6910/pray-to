@@ -226,5 +226,16 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, a.MarkStacks);
             Assert.AreEqual(0.2f, Afflictions.MaxMark * World.MarkShare, 1e-6f, "five stacks: a fifth more");
         }
+
+        // 사냥꾼의 눈 (dex_k3): 40% more on a monster with all five marks, nothing on a full-health one any more.
+        [Test]
+        public void TheHuntersEyeStrikesFullyMarkedTargetsHarder()
+        {
+            var eye = new GearEffects(Classes.Shipped.FindPassive("dex_k3").Effects);
+            Assert.AreEqual(40, eye.VsMarked, 0.01f);
+            Assert.AreEqual(0, eye.FirstStrike, 0.01f, "no longer the full-health bonus");
+            Assert.AreEqual(1.4f, eye.DealtFactor(1, 1, false, true, false, false, targetMarked: true), 1e-4f);
+            Assert.AreEqual(1f, eye.DealtFactor(1, 1, false, true, false, false, targetMarked: false), 1e-4f);
+        }
     }
 }
