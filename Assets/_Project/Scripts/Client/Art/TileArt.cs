@@ -1825,24 +1825,135 @@ namespace Game.Client
             ".oooo......oooo.",
             ".____......____.");
 
+        // D4's machines. The three better turrets keep the iron turret's round footprint (the barrel is drawn on
+        // top), each told by its metal and outline: mithril a blue silver ring with cyan studs, void a black body
+        // with a violet ring and claws at the corners, stardust a gold star with white glints.
+        static readonly PixelImage MithrilTurretBase = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
+            {
+                ['L'] = Rgba.Hex("#E6F6FF"),
+                ['M'] = Rgba.Hex("#A4CDEC"),
+                ['m'] = Rgba.Hex("#6C9AC8"),
+                ['d'] = Rgba.Hex("#3F5E8A"),
+                ['e'] = Rgba.Hex("#5CF0FF"),
+            },
+            "................",
+            "................",
+            "................",
+            ".....oooooo.....",
+            "...ooLLLLLLoo...",
+            "..oeLLMMMMLLeo..",
+            "..oLMMmmmmMMLo..",
+            "..oLMmkkkkmMLo..",
+            "..oLMmkkkkmMLo..",
+            "..oMMMmmmmMMMo..",
+            "..oemMMMMMMmeo..",
+            "...oommmmmmoo...",
+            "....dddddddd....",
+            ".....oooooo.....",
+            "....________....",
+            "................");
+
+        static readonly PixelImage VoidTurretBase = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
+            {
+                ['b'] = Rgba.Hex("#2C2040"),
+                ['B'] = Rgba.Hex("#1E1630"),
+                ['V'] = Rgba.Hex("#B07CFF"),
+                ['v'] = Rgba.Hex("#6A40B4"),
+                ['d'] = Rgba.Hex("#140E22"),
+            },
+            "................",
+            "................",
+            "..o..........o..",
+            "..ovoooooooovo..",
+            "...ovbbbbbbvo...",
+            "..obbvVVVVvbbo..",
+            "..obvVbbbbVvbo..",
+            "..obVbkkkkbVbo..",
+            "..obVbkkkkbVbo..",
+            "..obvVbbbbVvbo..",
+            "..oBbvVVVVvbBo..",
+            "...ovBBBBBBvo...",
+            "..ovoddddddovo..",
+            "..o..oooooo..o..",
+            "....________....",
+            "................");
+
+        static readonly PixelImage StardustTurretBase = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
+            {
+                ['Y'] = Rgba.Hex("#FFE07A"),
+                ['y'] = Rgba.Hex("#E8B43C"),
+                ['G'] = Rgba.Hex("#B07A1C"),
+                ['s'] = Rgba.Hex("#FFF4C0"),
+                ['W'] = Rgba.Hex("#FFFFFF"),
+            },
+            "................",
+            "................",
+            ".......oo.......",
+            ".....ooWYoo.....",
+            "...ooYYYYYYoo...",
+            "..oYYsWssssYYo..",
+            "..oYsYYyyyysYo..",
+            ".oWYsykkkkysYYo.",
+            ".oYYsykkkkysYGo.",
+            "..oYsyyyyyysGo..",
+            "..oyYssssWsyGo..",
+            "...ooyyyyGGoo...",
+            "....GGGGGGGG....",
+            ".....oooooo.....",
+            "....________....",
+            "................");
+
+        // A mortar: a squat square bed of obsidian, wider than a turret, round a thick collar and a wide bore.
+        static readonly PixelImage MortarBase = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
+            {
+                ['H'] = Rgba.Hex("#7C7692"),
+                ['O'] = Rgba.Hex("#4C4660"),
+                ['P'] = Rgba.Hex("#353044"),
+                ['Q'] = Rgba.Hex("#221E2C"),
+                ['r'] = Rgba.Hex("#E87834"),
+            },
+            "................",
+            "................",
+            "...oooooooooo...",
+            "..oHHHHHHHHHHo..",
+            ".oHOOOooooOOOPo.",
+            ".oHOOoHHHHoOOPo.",
+            ".oHOoHkkkkPoOPo.",
+            ".oHOoHkkkkPoOPo.",
+            ".oHOoHkkkkPoOPo.",
+            ".oHOOoPPPPoOOPo.",
+            ".oOOOOooooOOOPo.",
+            ".oPrPPPPPPPPrPo.",
+            "..oQQQQQQQQQQo..",
+            "...oooooooooo...",
+            "..____________..",
+            "................");
+
+        // A repair pillar: a steel post on the tesla tower's base, green lamps up it and a white head with a green cross.
+        static readonly PixelImage RepairPillarTile = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
+            {
+                ['W'] = Rgba.Hex("#F4FFF6"),
+                ['e'] = Rgba.Hex("#8CFFB0"),
+                ['E'] = Rgba.Hex("#30C46C"),
+            },
+            ".....oooooo.....",
+            "....oWWeEWWo....",
+            "....oeEEEEEo....",
+            "....oEEEEEEo....",
+            "....oWWEEWWo....",
+            ".....oooooo.....",
+            "......oMmo......",
+            ".....oeMmEo.....",
+            "......oMmo......",
+            ".....oeMmEo.....",
+            "....ooMMmmoo....",
+            "...oLLLLLLLLo...",
+            "..oLMMMMMMMMmo..",
+            "..oDDDDDDDDDDo..",
+            "...oooooooooo...",
+            "...__________...");
+
         // A tesla tower: a copper coil wound round a steel post on a broad base, a glowing ball on top.
-        static PixelImage Tinted(PixelImage image, string hex, float share = 0.4f)
-        {
-            var tint = Rgba.Hex(hex);
-            var copy = image.Copy();
-            for (int y = 0; y < copy.Height; y++)
-                for (int x = 0; x < copy.Width; x++)
-                    if (copy.IsSet(x, y)) copy[x, y] = copy[x, y].Mix(tint, share).WithAlpha(copy[x, y].A);
-            return copy;
-        }
-
-        static PixelImage _mithrilTurret, _voidTurret, _stardustTurret, _mortar, _repairPillar;
-        static PixelImage MithrilTurretBase => _mithrilTurret ??= Tinted(TurretBase, "#9CC8E8");
-        static PixelImage VoidTurretBase => _voidTurret ??= Tinted(TurretBase, "#9A6CE0");
-        static PixelImage StardustTurretBase => _stardustTurret ??= Tinted(TurretBase, "#FFE07A");
-        static PixelImage MortarBase => _mortar ??= Tinted(TurretBase, "#3A2E3E", 0.5f);
-        static PixelImage RepairPillarTile => _repairPillar ??= Tinted(TeslaTowerTile, "#7CF0A0");
-
         static readonly PixelImage TeslaTowerTile = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
             {
                 ['c'] = Rgba.Hex("#D6783F"),

@@ -1377,7 +1377,7 @@ DevTools/Local/setup.sh --commit
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftMachines.cs`·`Assets/Tests/EditMode/RiftMachineTests.cs`의 `.meta`가 생기면 커밋한다
 - 기대: EditMode 모두 통과(`RiftMachineTests` 여섯), Console에 컴파일 오류 없음
-- 사람에게(사진으로 알 수 없는 것): 박격포 포탄이 떨어지는 소리(지금은 `Boom` 빌려 씀)와 착탄의 손맛, 수리 기둥 초록 빔이 거슬리지 않는지. 새 기계 다섯의 그림은 임시(포탑 바탕을 물들임)이고 진짜 그림은 따로 온다
+- 사람에게(사진으로 알 수 없는 것): 박격포 발사(`MortarFire`, 낮은 퉁)와 착탄(`MortarBlast`) 소리·손맛, 수리 기둥 초록 빔과 초마다 나는 `RepairBeam` 소리가 거슬리지 않는지. 새 기계 다섯의 그림은 진짜 그림으로 바뀌었다(2026-12-02)
 - 결과: (비어 있음)
 
 ### 2026-12-02 균열 방어 D1 받기 (로컬 세션)

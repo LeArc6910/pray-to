@@ -2839,6 +2839,7 @@ namespace Game.Client
                         var mend = muzzle + along * length;
                         AddTracer(muzzle + new Vector3(0, 0.6f, 0), mend, RepairBeam);
                         AddFlash(mend, 0.5f, RepairBeam, FlashKind.Sparkles);
+                        Hear(Sound.RepairBeam, mend, 0.35f);
                         break;
                     }
                     if (shotKind == 4)
@@ -2856,8 +2857,8 @@ namespace Game.Client
                         AddFlash(landing, World.MortarBlast, FireShot, FlashKind.Ring);
                         AddFlash(landing, 0.6f, FireShot, FlashKind.Impact);
                         _turretAim[TileMap.Cell(e.Position.Y) * _client.Map.Width + TileMap.Cell(e.Position.X)] = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
-                        Hear(Sound.Shoot, muzzle, 0.7f);
-                        Hear(Sound.Boom, landing, 0.6f);
+                        Hear(Sound.MortarFire, muzzle, 0.7f);
+                        Hear(Sound.MortarBlast, landing, 0.7f);
                         break;
                     }
                     AddTracer(muzzle + along * 0.4f, muzzle + along * length, shotColor);

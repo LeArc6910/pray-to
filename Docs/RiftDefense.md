@@ -255,7 +255,7 @@
 - 튼튼함(`RiftHits`): 새 포탑 셋 15, 박격포 12, 수리 기둥 10
 - 맵 모양 넷(`RiftShape`, `RiftDefenseGenerator.ShapeFor(씨앗)`, 따로 굴리는 흐름이라 옛 네 갈래 씨앗은 그대로): 네 갈래(`Cross`), 협곡(`Canyon`, 남북 협곡이 두 갈래씩 굽이진다), 다리 섬(`Islands`, 호수 위 섬과 다리 셋 → **입구 셋**, 8단계 이상도 셋), 성벽 고리(`Ring`, 성벽 고리에 대각선 문 넷). 모든 입구에서 탑까지 몬스터가 걸을 수 있다(시험)
 - 모습(`BiomeFor(레벨)`): ~25 동굴, 30~35 얼음, 40 용암, 45 심연, 50~ 수정(별이 떨어진 곳 대신 수정. 별 생물군계가 생기면 바꾼다). 관문과 칸의 생물군계(`Biomes.SetPocket`)를 호스트·클라이언트가 같이 쓴다
-- 화면: 포탄(포물선 줄, 착탄 고리·불꽃, `Boom` 소리), 수리 빔(초록 줄·반짝이), 새 포탑의 포신·조준, 넣기 판정(`InventoryWindow.Takes`). 새 칸 그림은 포탑 바탕·테슬라 탑을 물들인 임시 그림(`TileArt.Tinted`)이고 진짜 그림·소리는 Fable 하위 세션에 맡겼다
+- 화면: 포탄(포물선 줄, 착탄 고리·불꽃, `MortarFire`·`MortarBlast` 소리), 수리 빔(초록 줄·반짝이, 조용한 `RepairBeam` 소리), 새 포탑의 포신·조준, 넣기 판정(`InventoryWindow.Takes`). 새 칸 그림은 `TileArt`의 진짜 그림 다섯(미스릴 푸른 은빛·청록 못, 공허 검정에 보라 고리·모서리 발톱, 스타더스트 금빛 별·흰 반짝임, 박격포 흑요석 네모 받침에 굵은 포구, 수리 기둥 흰 머리에 초록 십자)이다(2026-12-02, 임시로 물들인 그림을 바꿈)
 - 시험 `RiftMachineTests`(만들기·놓기, 등급 비율, 박격포, 수리 기둥, 모양 넷의 길, 씨앗·레벨). 장면 `riftmachines`(탑 둘레에 새 기계, 탄·포탄·연료, 도전), `riftcross`·`riftcanyon`·`riftislands`·`riftring`(그 모양 다음 씨앗으로 `RiftShapeNext`). 웹 점검 구역 `riftmachines`(PC·휴대폰, 모양 넷 사진). 상태 `riftShape`·`riftBiome`·`riftShells`·`riftAmmo`
 
 **D4에서 남긴 것(D5로)**
