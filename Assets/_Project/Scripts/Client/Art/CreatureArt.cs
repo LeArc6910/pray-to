@@ -1093,6 +1093,9 @@ namespace Game.Client
                 BossPose.Roar => SpiderArt.ScreechRise + frame % 4,
                 _ => frame,
             }, 1),
+            // The fallen apostle of the forgotten sanctum (2026-12-03): drawn procedurally, no part map yet
+            // (Docs/ArtSources.md "사도 그림 적용은 미룸"). Uses BossPose directly, so no WorldView.FallenApostle.cs.
+            "fallen_apostle" => FallenApostleArt.Draw(view, pose, frame),
             _ => Warden(color, frame, view, pose),
         };
 

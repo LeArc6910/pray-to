@@ -432,8 +432,11 @@ namespace Game.Client
                     return true;
                 case "hero":
                     return HeroPreview.Write(folder, TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) == 0;
+                case "fallen_apostle":
+                    FallenApostle(folder, arena);
+                    return true;
                 default:
-                    Console.Error.WriteLine($"--only {name}: general, warden, antlion, crystal_queen, spider, knight, samurai, vein_eater, hero, entrances or arenas");
+                    Console.Error.WriteLine($"--only {name}: general, warden, antlion, crystal_queen, spider, knight, samurai, vein_eater, hero, fallen_apostle, entrances or arenas");
                     return false;
             }
         }

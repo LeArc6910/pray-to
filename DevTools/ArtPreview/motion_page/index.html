@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>보스 모션 미리보기</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: -apple-system, "Malgun Gothic", sans-serif; background: #1b1b22; color: #eee; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p.sub { color: #999; margin-top: 0; max-width: 760px; line-height: 1.5; }
+  .boss { border: 1px solid #333; border-radius: 10px; padding: 16px; margin-bottom: 22px; background: #22222c; }
+  .boss h2 { margin: 0 0 4px 0; font-size: 18px; }
+  .boss .doc { color: #888; font-size: 13px; margin-bottom: 14px; line-height: 1.5; }
+  .pics { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .pic { background: #111; border-radius: 8px; padding: 10px; text-align: center; }
+  .pic img { display: block; image-rendering: pixelated; background: #ddd; border-radius: 4px; max-width: 100%; }
+  .pic .label { font-size: 12px; color: #aaa; margin-top: 6px; }
+  .grid-help { font-size: 12px; color: #888; margin-top: 8px; }
+  .missing { color: #e0a84c; font-size: 13px; padding: 10px; }
+</style>
+</head>
+<body>
+<h1>보스 모션 미리보기</h1>
+<p class="sub">Unity 없이 <code>DevTools/ArtPreview</code>(헤드리스 픽셀아트 렌더러)로 뽑은 보스 모션입니다. 격자는 가로가 몸짓(가만히·전조·타격·돌진·울부짖음), 세로가 보는 방향(정면·앞옆·옆·뒤옆·뒤)입니다. 새로 뽑으려면 <code>dotnet run --project DevTools/ArtPreview -- --only &lt;이름&gt;</code>을 돌린 뒤 이 페이지를 새로고침하세요.</p>
+
+<div class="boss">
+  <h2>검은 날개의 사도 (fallen_apostle)</h2>
+  <div class="doc">
+    1차 시험 구현(2026-12-03). 아직 실제 AI 그림의 부위 지도는 없고, 코드로 직접 그린 임시 그림입니다(날개·로브·칼을 가진 사람 모양). 공격마다 다른 몸짓은 아직 없고, 엔진의 다섯 가지 몸짓(가만히·전조·타격·돌진·울부짖음)만 씁니다.
+  </div>
+  <div class="pics">
+    <div class="pic">
+      <img src="../out/anim/fallen_apostle.gif" alt="fallen_apostle motion grid" width="600">
+      <div class="label">움직이는 격자 (fallen_apostle.gif)</div>
+      <div class="grid-help">가로: 가만히 · 전조 · 타격 · 돌진 · 울부짖음&nbsp;&nbsp;|&nbsp;&nbsp;세로: 정면 · 앞옆 · 옆 · 뒤옆 · 뒤</div>
+    </div>
+    <div class="pic">
+      <img src="../out/anim/fallen_apostle_sheet.png" alt="fallen_apostle still sheet" width="300">
+      <div class="label">정지 시트 (fallen_apostle_sheet.png)</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

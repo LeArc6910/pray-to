@@ -2636,3 +2636,13 @@ DevTools/Local/setup.sh --commit
 - 확인: `dotnet test DevTools/Game.Core.Tests`(`K:\dotnet`, `DOTNET_ROLL_FORWARD=LatestMajor`로 net8.0 테스트 호스트를 10.0 런타임에 올림) 1470 통과, 112개 실패는 기존에도 있던 무관한 것(월드 생성 결정성·함정방·떠돌이 상인, 보스 관련 실패 0). Unity 쪽 `.cs`는 건드리지 않아 컴파일 확인 생략
 - CSV를 파이썬으로 이어 붙일 때 마지막 줄바꿈이 없어 한 줄이 합쳐지는 사고가 한 번 있었다(바로 고침) — 다음에 CSV에 행을 더할 때는 합쳐지지 않았는지 `awk -F',' '{print NR": "NF}'`로 열 수를 확인하는 게 안전하다
 - GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
+
+### 2026-12-03 사도(fallen_apostle) 임시 그림·몸짓과 모션 미리보기 페이지 (로컬 세션, 사람 허락으로 코드까지)
+
+- 사람 요청: "이어서 하고 모션까지 전부 만들면 모션들 gif로 모아서 웹 페이지에서 볼 수 있도록" — 전투 로직 1차 시험에 이어 그림까지
+- 진짜 AI 그림(부위 지도)은 분량이 너무 커서(보스 하나당 1500~2000줄, 사람이 스크린샷 보며 부위를 맞추는 손 작업) 이번엔 **코드로 직접 그리는 절차적 그림**을 넣었다: `Assets/_Project/Scripts/Client/Art/FallenApostleArt.cs`(로브·검은 날개·후광·칼, 다섯 시점 × 엔진의 다섯 몸짓 `BossPose`). `CreatureArt.cs` 보스 그리기 switch에 한 줄 등록만 하면 됐다(`WorldView.cs`의 공용 보스 경로가 위치·크기를 자동으로 잡아 줘서 `WorldView.FallenApostle.cs`는 안 만들어도 됨 — 이름별 `AnimateX`가 있는 다른 보스들과 다른 점)
+- 모션 미리보기: `DevTools/ArtPreview`에 `FallenApostleMotions.cs`를 더해 `--only fallen_apostle`로 `anim/fallen_apostle.gif`(5×5 격자: 가로 몸짓, 세로 시점)와 정지 시트를 뽑는다. 보는 페이지 `DevTools/ArtPreview/motion_page/index.html`, `.claude/launch.json`에 `boss-motion-preview`(포트 8767) 등록. 앱 내장 브라우저로 열어 격자가 뜨고 움직이는 것을 확인함
+- 확인: `dotnet build DevTools/ArtPreview` 오류 0(그림 코드가 Unity 타입을 안 써서 이 프로젝트가 그대로 컴파일해 봐 줌). Unity 에디터 실제 컴파일·PlayMode는 안 함(감시 꺼짐)
+- 자세한 것은 `Docs/PostEndingBosses.md` 2026-12-03 항목에 더함
+- 남은 것: 진짜 AI 그림(부위 지도)으로 교체, N31~N34 정확한 기믹, 10시드 밸런스, PlayMode·웹 점검
+- GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
