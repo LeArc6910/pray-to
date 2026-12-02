@@ -154,6 +154,21 @@ namespace Game.Client
             "hH........",
         };
 
+        // A kite shield seen from the front: a rim of the tier's metal, its face lit from the upper left, a gold cross.
+        static readonly string[] ShieldRows =
+        {
+            ".dddddddd.",
+            "dLLMyMMMmd",
+            "dLMMyMMmmd",
+            "dLMMyMMmmd",
+            "dyyyyyyYYd",
+            "dMMMyMmmmd",
+            ".dMMyMmmd.",
+            ".dMMyMmmd.",
+            "..dMYmmd..",
+            "...dddd...",
+        };
+
         static readonly string[] Hammer =
         {
             "....LLLL..",
@@ -398,6 +413,7 @@ namespace Game.Client
             "greatsword" => Greatsword,
             "spear" => Spear,
             "hammer" => Hammer,
+            "shield" => ShieldRows,
             "crossbow" => Crossbow,
             "throwing" => Boomerang,
             "wand" => Wand,

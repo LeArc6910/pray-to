@@ -25,6 +25,8 @@ namespace Game.Client
         static readonly Ramp BeastRamp = Ramp.Of("#C08A58"), PhantomRamp = Ramp.Of("#A67CEB"), WildRamp = Ramp.Of("#F0703C"), HawkRamp = Ramp.Of("#C09A5C");
         // The berserker's icons: a dark blood red beside bare iron, apart from the warrior's pale steel and gold.
         static readonly Ramp BloodRamp = Ramp.Of("#B8242C");
+        // The knight's gold.
+        static readonly Ramp OathRamp = Ramp.Of("#E8B84A");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -223,20 +225,124 @@ namespace Game.Client
                 c.Sword(8, 14, 8, 6);
                 c.Arc(8, 7, 6, 200, 340, c.Ramp.Light);
             },
-            // The ground split under a blade driven into it.
-            ["judgement_sword"] = c =>
-            {
-                c.Sword(8, 1, 8, 8);
-                c.Line(1, 10, 6, 10, Rock);
-                c.Line(10, 10, 14, 10, Rock);
-                c.Line(2, 11, 5, 11, Rock.Scale(0.7f));
-                c.Line(11, 11, 13, 11, Rock.Scale(0.7f));
-                c.Line(8, 9, 7, 11, c.Ramp.Light);
-                c.Line(7, 11, 9, 12, c.Ramp.Light);
-                c.Line(9, 12, 8, 14, c.Ramp.Light);
-                c.Dot(4, 8, c.Ramp.Main);
-                c.Dot(12, 7, c.Ramp.Main);
-            },
+            // Knight (Docs/ClassW1/knight.md): pale steel and gold
+            // The shield driven forward, the blow going out of its face.
+            ["shield_bash"] = c => c.Rows(1, 1, OathRamp,
+                "..............",
+                ".ttttttt......",
+                ".twsMsst...L..",
+                ".twsMsst..L...",
+                ".tMMMMMt....LL",
+                ".tssMsst.LLL..",
+                ".tssMsst....LL",
+                ".tssMsSt..L...",
+                "..tsMSt....L..",
+                "..tsMSt.......",
+                "...tMt........",
+                "....t........."),
+            // A shield rimmed in gold held square, a blow glancing off it.
+            ["block_stance"] = c => c.Rows(1, 1, OathRamp,
+                "..............",
+                "..LLLLLLLLL...",
+                "..LwssMsssL...",
+                "..LwssMsssL.y.",
+                "..LMMMMMMML..y",
+                "..LsssMsstLyy.",
+                "..LsssMsstL..y",
+                "..LsssMsttL.y.",
+                "...LssMstL....",
+                "...LssMttL....",
+                "....LsMtL.....",
+                ".....LML......",
+                "......L......."),
+            // A challenge: every line drawn in to it.
+            ["taunt"] = c => c.Rows(1, 1, OathRamp,
+                "s.....LL.....s",
+                ".s....LL....s.",
+                "..s...LL...s..",
+                "......LL......",
+                "......MM......",
+                "......MM......",
+                "......MM......",
+                "......SS......",
+                "..............",
+                "......LL......",
+                "..s...MM...s..",
+                ".s..........s.",
+                "s............s"),
+            // The knight's shield and a smaller one it is sworn to, a gold line between them.
+            ["guardian_oath"] = c => c.Rows(1, 1, OathRamp,
+                "..............",
+                "ttttttt.......",
+                "twsMsst.......",
+                "twsMsst.......",
+                "tMMMMMt.......",
+                "tssMsst.L.....",
+                "tssMsst..L....",
+                ".tsMst....L...",
+                ".tsMst..LLLLL.",
+                "..tMt...LwMSL.",
+                "...t....LMMML.",
+                ".........LML..",
+                "..........L..."),
+            // From behind the shield the blade comes back across.
+            ["counter_strike"] = c => c.Rows(1, 1, OathRamp,
+                ".........LLLL.",
+                ".......LLM...s",
+                "......LM....sw",
+                ".....LM....sws",
+                ".....L....sws.",
+                ".........sws..",
+                "tttttt..sws...",
+                "twsMst.tws....",
+                "twsMsttyt.....",
+                "tMMMMt.y......",
+                "tssMst........",
+                ".tsMt.........",
+                "..tt.........."),
+            // A round shield turning through the air.
+            ["shield_throw"] = c => c.Rows(1, 1, OathRamp,
+                "..............",
+                "......tttt....",
+                "....ttwwsstt..",
+                "...twwsssssst.",
+                "LL.twssMMssst.",
+                "..tswsMLLMsstt",
+                "L.tsssMLLMsstt",
+                "...tsssMMsstt.",
+                "LL.tssssssttt.",
+                "....ttsstttt..",
+                "......tttt...."),
+            // A wall with its battlements, the gold shield set in it.
+            ["bulwark"] = c => c.Rows(1, 1, OathRamp,
+                "..............",
+                "ss.ss.ss.ss.ss",
+                "st.st.st.st.st",
+                "ssssssssssssss",
+                "tttLLLLLLLLttt",
+                "sstLwMMMMSLsts",
+                "sstLwMMMMSLsts",
+                "tttLMMMMMSLttt",
+                "stsLMMMMSSLsst",
+                "sts.LMMSSL.sst",
+                "tttt.LMSL.tttt",
+                "ssts..LL..stss",
+                "tttttttttttttt"),
+            // A sword of light come down point first, the floor lit round it.
+            ["judgement_sword"] = c => c.Rows(1, 1, OathRamp,
+                "......y.......",
+                "......y.......",
+                "...LLLLLLL....",
+                ".....MwM......",
+                ".L...MwM...L..",
+                "..L..MwM..L...",
+                ".....MwM......",
+                ".....MwM......",
+                ".....MwM......",
+                "..S..MwM..S...",
+                ".SSLLLwLLLSS..",
+                "..SSLLLLLSS...",
+                "....SSSSS....."),
             // Fire mage
             ["fireball"] = c => c.Orb(9, 7, 3, trail: true),
             ["flame_brand"] = c =>

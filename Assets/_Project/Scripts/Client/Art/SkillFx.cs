@@ -95,10 +95,10 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
-        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill) || IsPrayer(skill) || IsRage(skill));
+        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill) || IsPrayer(skill) || IsRage(skill) || IsOath(skill));
 
         public static bool HasLoop(string skill) =>
-            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill) || HuntLoops(skill) || PrayerLoops(skill) || RageLoops(skill);
+            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill) || HuntLoops(skill) || PrayerLoops(skill) || RageLoops(skill) || OathLoops(skill);
 
         // The colours of a skill with no element of its own.
         public static FxRamp MainOf(string skill, bool fire, bool cold, bool lightning)
@@ -356,6 +356,7 @@ namespace Game.Client
             if (IsHunt(skill)) return HuntCast(skill, c, t, o);
             if (IsPrayer(skill)) return PrayerCast(skill, c, t, o);
             if (IsRage(skill)) return RageCast(skill, c, t, o);
+            if (IsOath(skill)) return OathCast(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1136,6 +1137,7 @@ namespace Game.Client
             if (IsHunt(skill)) return HuntHit(skill, c, t, o);
             if (IsPrayer(skill)) return PrayerHit(skill, c, t, o);
             if (IsRage(skill)) return RageHit(skill, c, t, o);
+            if (IsOath(skill)) return OathHit(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1245,6 +1247,7 @@ namespace Game.Client
             if (IsHunt(skill)) { HuntLoop(skill, c, t, o); return; }
             if (IsPrayer(skill)) { PrayerLoop(skill, c, t, o); return; }
             if (IsRage(skill)) { RageLoop(skill, c, t, o); return; }
+            if (IsOath(skill)) { OathLoop(skill, c, t, o); return; }
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             switch (skill)
             {

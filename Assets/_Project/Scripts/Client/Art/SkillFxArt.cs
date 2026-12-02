@@ -55,7 +55,8 @@ namespace Game.Client
         Shadow,
         // A dashed line along +x, size its length, four frames walking along it.
         Tether,
-        // A sword's blade pointing +x, size its length.
+        // A sword's blade pointing +x, size its length. Frame 1 is a great sword of light: a broad blade with a pale
+        // core, a cross guard and a grip.
         Blade,
         // A leaf, two frames.
         Leaf,
@@ -119,6 +120,13 @@ namespace Game.Client
         // Sand pouring: a streak of grains along +x, thick at its head and scattering behind. Size its length,
         // frames 0 to 3 the grains running.
         Grains,
+
+        // ---- the knight's (Docs/ClassW1/knight.md) ----
+
+        // A shield. Frame 0 a kite shield seen from the front, size its height: a rim, a face lit from the upper left
+        // and a gold cross. Frame 1 the same in light alone (a ward: its rim and cross, the face thin). Frames 2 and 3
+        // a round shield seen flat as it spins through the air, size its diameter, its gleam on one side then the other.
+        Shield,
     }
 
     // An element's colours, dark to core.
@@ -219,7 +227,7 @@ namespace Game.Client
                 case FxShape.Scorch: return Scorch(r, size, frame);
                 case FxShape.Shadow: return Shadow(size);
                 case FxShape.Tether: return Tether(r, size, frame);
-                case FxShape.Blade: return Blade(r, size);
+                case FxShape.Blade: return frame == 1 ? GreatBlade(r, size) : Blade(r, size);
                 case FxShape.Leaf: return Leaf(r, frame);
                 case FxShape.Burst: return Burst(Ramp5(ramp), size, frame);
                 case FxShape.Pall: return Pall(size, frame);
@@ -237,6 +245,7 @@ namespace Game.Client
                 case FxShape.Beam: return Beam(Ramp5(ramp), size, frame);
                 case FxShape.Spear: return Spear(Ramp5(ramp), size, frame);
                 case FxShape.Grains: return Grains(Ramp5(ramp), size, frame);
+                case FxShape.Shield: return Shield(r, size, frame);
                 default: return null;
             }
         }
@@ -797,6 +806,75 @@ namespace Game.Client
                 image[x, 2] = x >= length - 2 ? r[3] : r[2];
                 if (x < length - 2) image[x, 1] = r[1];
                 if (x < length - 3) image[x, 3] = r[0];
+            }
+            return image;
+        }
+
+        static PixelImage GreatBlade(Rgba[] r, int length)
+        {
+            length = Math.Max(16, length);
+            int grip = Math.Max(4, length / 7), guard = grip + 1;
+            var image = new PixelImage(length, 11);
+            for (int x = 0; x < grip; x++) image[x, 5] = x == 0 ? r[3] : r[1];
+            image[0, 4] = image[0, 6] = r[2];
+            for (int y = 0; y < 11; y++)
+            {
+                image[guard - 1, y] = y == 0 || y == 10 ? r[3] : r[2];
+                if (y >= 2 && y <= 8) image[guard, y] = r[1];
+            }
+            for (int x = guard + 1; x < length; x++)
+            {
+                // Three wide a side, drawn in to the point over the last sixth.
+                int left = length - 1 - x, half = Math.Min(3, (left + 1) / 2);
+                for (int y = 5 - half; y <= 5 + half; y++)
+                    image[x, y] = y == 5 ? Rgba.White : Math.Abs(y - 5) == half && half > 0 ? r[1] : y < 5 ? r[3] : r[2];
+            }
+            return image;
+        }
+
+        static readonly Rgba ShieldGold = Rgba.Hex("#F2CC5C"), ShieldGoldDark = Rgba.Hex("#B88A2A");
+
+        static PixelImage Shield(Rgba[] r, int size, int frame)
+        {
+            if (frame >= 2)
+            {
+                // Thrown: a disc, a darker rim, a gold boss, a gleam across one half.
+                int d = Math.Clamp(size, 5, 24) | 1;
+                var disc = new PixelImage(d, d);
+                float half = d / 2f;
+                for (int y = 0; y < d; y++)
+                {
+                    for (int x = 0; x < d; x++)
+                    {
+                        float dx = x + 0.5f - half, dy = y + 0.5f - half, far = (float)Math.Sqrt(dx * dx + dy * dy);
+                        if (far > half) continue;
+                        bool lit = frame == 2 ? dx + dy < -1 : dx - dy > 1;
+                        disc[x, y] = far > half - 1.2f ? r[0] : far < 1.6f ? ShieldGold : far < 2.6f && d >= 11 ? ShieldGoldDark : lit ? r[3] : r[2];
+                    }
+                }
+                return disc;
+            }
+            int tall = Math.Clamp(size, 7, 32), wide = Math.Max(5, tall * 3 / 4) | 1, cx = wide / 2;
+            var image = new PixelImage(wide, tall);
+            bool ward = frame == 1;
+            // Straight sides down to three fifths of its height, then drawn in to a point.
+            int straight = tall * 3 / 5, bar = Math.Max(1, tall / 3);
+            int HalfAt(int y) => y < straight ? cx : (int)Math.Round(cx * (1 - (y - straight + 1) / (float)(tall - straight)));
+            for (int y = 0; y < tall; y++)
+            {
+                int half = HalfAt(y);
+                for (int x = cx - half; x <= cx + half; x++)
+                {
+                    bool rim = y == 0 || x == cx - half || x == cx + half || y == tall - 1 || HalfAt(y + 1) < Math.Abs(x - cx);
+                    bool cross = x == cx || y == bar;
+                    if (ward)
+                    {
+                        image[x, y] = rim ? r[3] : cross ? r[2] : ((x + y) & 1) == 0 ? A(r[2], 90) : Rgba.Clear;
+                        continue;
+                    }
+                    image[x, y] = rim ? (x < cx && y < straight ? r[2] : r[0]) : cross ? (x <= cx && y <= bar ? ShieldGold : ShieldGoldDark)
+                        : x < cx && y < bar ? r[3] : x < cx || y < bar ? r[2] : r[1];
+                }
             }
             return image;
         }

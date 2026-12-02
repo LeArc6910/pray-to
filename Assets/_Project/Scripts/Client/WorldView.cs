@@ -2971,8 +2971,8 @@ namespace Game.Client
                     var at = new Vector3(e.Position.X, e.Position.Y, 0);
                     LastSkillBurst = e.Position;
                     SkillBursts++;
-                    if (HasSkillFx(burst)) ShowBurstFx(burst, at, e.Source == _client.PlayerId);
                     if (burst.Id == "chain_pull") ChainCaught(e.Source, at);
+                    if (HasSkillFx(burst)) ShowBurstFx(burst, at, e.Source == _client.PlayerId);
                     // A skill with no effect of its own: fire goes off as the rework's blast (F2), the rest as before.
                     else if ((burst.Tags & SkillTag.Fire) != 0 && Feel.SkillFx) Explode(at, Mathf.Max(0.5f, burst.Radius), FxRamp.Fire);
                     else AddFlash(at, Mathf.Max(0.4f, burst.Radius), Palette.Of(burst.Tags | GrantedTags(e.Source)), FlashKind.Burst);

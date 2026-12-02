@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Game.Client
 {
-    // The effects of the full kits (2026-12: the warrior's test finisher, the fire mage's, the storm caller's and the
+    // The effects of the full kits (2026-12: the fire mage's, the storm caller's and the
     // cryomancer's skills beyond the first six of each). Same rules as the rest of SkillFx: a short gathering, the blow,
     // what is left; nothing keeps state. A zone's effect is cast where the caster stands (WorldView.ShowSkillFx), so
     // those draw the sending of it (a thrown seed, a called cloud), toward Dir; what lies on the floor after is the
@@ -12,7 +12,6 @@ namespace Game.Client
     {
         static readonly HashSet<string> Kit = new HashSet<string>
         {
-            "judgement_sword",
             "burning_ground", "ignite", "flame_shield", "fire_pillar", "combustion", "meteor_shower", "phoenix_descent",
             "static_charge", "lightning_leap", "overload", "ball_lightning", "current_chain", "lightning_rod", "static_field",
             "thunderfall", "thunder_god", "thunder_storm",
@@ -84,43 +83,6 @@ namespace Game.Client
             const float A = Lead;
             switch (skill)
             {
-                // ---------------- warrior ----------------
-                case "judgement_sword":
-                {
-                    // One great split runs out both ways along the blow, glowing from below, and slabs are heaved up
-                    // along it over their shadows; lesser cracks branch off it, a wave of dust goes to the true reach.
-                    Gather(o, FxRamp.Dust, t, A, R * 0.5f, 10, seed, cy: 2);
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        for (int j = 0; j < 3; j++)
-                        {
-                            float born = A + j * 0.04f, far = 14 + j * 24;
-                            if (!In(t, born, 1.2f)) continue;
-                            int cooled = t - born < 0.35f ? 0 : t - born < 0.75f ? 1 : 2;
-                            float alpha = U(1.2f - t, 0, 0.3f), bend = (Rnd(seed, j + side + 1, 54) - 0.5f) * 6;
-                            Put(o, FxShape.Crack, FxRamp.Fire, 28, SkillFxArt.SplitFrame(j + seed + side, cooled), side * dx * far - dy * bend, side * dy * far + dx * bend, alpha, face + (side < 0 ? 180 : 0), true);
-                            // Branches off it, cold stone.
-                            float turn = face + (side < 0 ? 180 : 0) + ((j & 1) == 0 ? 52 : -52);
-                            Put(o, FxShape.Crack, FxRamp.Dust, 20, SkillFxArt.SplitFrame(j + seed, 2), side * dx * far + Cos(turn) * 12, side * dy * far + Sin(turn) * 12, alpha, turn, true);
-                            // A slab thrown up where the split passes.
-                            float p = (t - born) / 0.5f;
-                            if (p >= 1) continue;
-                            float sx = side * dx * (far + 4) - dy * (j - 1) * 5, sy = side * dy * (far + 4) + dx * (j - 1) * 5;
-                            Put(o, FxShape.Shadow, FxRamp.Smoke, 6, 0, sx, sy - 1, 0.7f, 0, true);
-                            Put(o, FxShape.Chunk, FxRamp.Dust, 6, 4 + ((j + side) & 3), sx, sy + 4 * (14 + 4 * j) * p * (1 - p));
-                        }
-                    }
-                    if (In(t, A, A + 0.08f)) FxLayers.Light(o, FxRamp.Fire, R * 1.4f, 1, 0, 0, 3);
-                    if (In(t, A, 0.9f)) FxLayers.Light(o, FxRamp.Fire, R * 1.2f, 0.7f * (1 - U(t, 0.4f, 0.9f)));
-                    FxLayers.Ball(o, FxRamp.Dust, t, A, R * 0.3f, seed, 0, 2);
-                    FxLayers.Shock(o, FxRamp.Dust, t, A, R / 1.3f, 0, 0, 0.34f, true);
-                    Ring(o, m, t, A, R, 3, 0.14f, 0.4f);
-                    FxLayers.Embers(o, FxRamp.Fire, 8, t, A + 0.04f, R * 0.5f, seed, life: 0.36f);
-                    Fly(o, FxShape.Chunk, FxRamp.Dust, 3, 0, 8, t, A, 0.46f, 8, R * 0.9f, seed, hop: 12);
-                    Puffs(o, FxRamp.Dust, 10, t, 0.3f, 1.1f, R * 0.7f, R * 0.95f, seed, 8, 0.5f);
-                    return 1.2f;
-                }
-
                 // ---------------- fire mage ----------------
                 case "burning_ground":
                 {

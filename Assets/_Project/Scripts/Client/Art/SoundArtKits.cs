@@ -13,15 +13,86 @@ namespace Game.Client
             float level;
             switch (id)
             {
-                // ---- Warrior ----
+                // ---- Knight (Docs/ClassW1/knight.md): iron struck and ringing, and under the oaths a low warm note ----
+                case "shield_bash":
+                    // A short push of air, then the flat of the shield landing: a dull thud with iron in it.
+                    parts.Add(Noise(0, 0.07f, 0.35f, 0.75f, attack: 0.03f, decay: 2, seed: 570));
+                    parts.Add(Tone(Wave.Sine, 0.06f, 0.22f, 150, 52, 1, decay: 4));
+                    parts.Add(Noise(0.06f, 0.09f, 0.7f, 0.35f, decay: 5, seed: 571));
+                    Bell(parts, 0.06f, 0.28f, 410, 0.3f);
+                    level = 0.9f;
+                    break;
+                case "block_stance":
+                    // The shield brought up and set: leather creaking short, one firm knock of iron.
+                    parts.Add(Noise(0, 0.08f, 0.3f, 0.85f, attack: 0.03f, decay: 2, seed: 572));
+                    parts.Add(Tone(Wave.Triangle, 0.05f, 0.1f, 240, 180, 0.6f, decay: 5));
+                    Bell(parts, 0.05f, 0.35f, 620, 0.4f);
+                    level = 0.6f;
+                    break;
+                case "taunt":
+                    // The sword beaten twice on the shield, and a short shout behind it.
+                    for (int k = 0; k < 2; k++)
+                    {
+                        parts.Add(Noise(k * 0.14f, 0.04f, 0.6f, 0.5f, decay: 6, seed: 573 + k));
+                        Bell(parts, k * 0.14f, 0.3f, 480 + 40 * k, 0.45f);
+                    }
+                    parts.Add(Tone(Wave.Saw, 0.26f, 0.34f, 150, 200, 0.4f, attack: 0.04f, decay: 2, vibrato: 0.04f, vibratoRate: 18));
+                    parts.Add(Tone(Wave.Square, 0.26f, 0.34f, 300, 400, 0.12f, attack: 0.04f, decay: 2, vibrato: 0.04f, vibratoRate: 18));
+                    level = 0.8f;
+                    break;
+                case "guardian_oath":
+                    // An oath: a low note held, a fifth laid over it, and one small bell as it is sealed.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.8f, 196, 196, 0.5f, attack: 0.08f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Sine, 0.12f, 0.7f, 294, 294, 0.4f, attack: 0.08f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Sine, 0.24f, 0.6f, 392, 392, 0.3f, attack: 0.06f, decay: 2));
+                    Bell(parts, 0.4f, 0.6f, 1176, 0.25f);
+                    level = 0.6f;
+                    break;
+                case "counter_strike":
+                    // The blow caught, a knock, and at once the blade back across: a quick bright whoosh that ends in a ring.
+                    parts.Add(Noise(0, 0.03f, 0.6f, 0.5f, decay: 6, seed: 575));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.06f, 300, 220, 0.5f, decay: 5));
+                    parts.Add(Noise(0.05f, 0.16f, 0.6f, 0.6f, attack: 0.05f, decay: 2.5f, seed: 576));
+                    parts.Add(Tone(Wave.Saw, 0.05f, 0.14f, 500, 1300, 0.2f, attack: 0.03f, decay: 2));
+                    Bell(parts, 0.14f, 0.4f, 930, 0.35f);
+                    level = 0.85f;
+                    break;
+                case "shield_throw":
+                    // The shield let go and turning: a whoosh that flutters as it spins, a clang where it strikes.
+                    parts.Add(Noise(0, 0.5f, 0.45f, 0.7f, attack: 0.04f, decay: 1.2f, seed: 577));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.5f, 260, 340, 0.3f, attack: 0.03f, decay: 1.2f, vibrato: 0.2f, vibratoRate: 22));
+                    parts.Add(Noise(0.2f, 0.04f, 0.6f, 0.45f, decay: 6, seed: 578));
+                    Bell(parts, 0.2f, 0.5f, 700, 0.45f);
+                    Bell(parts, 0.2f, 0.4f, 1050, 0.25f);
+                    level = 0.8f;
+                    break;
+                case "bulwark":
+                    // A wall set down: shields locking one after another, a deep note under them, a chord of iron ringing on.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        parts.Add(Noise(k * 0.07f, 0.04f, 0.5f, 0.45f, decay: 6, seed: 579 + k));
+                        parts.Add(Tone(Wave.Triangle, k * 0.07f, 0.08f, 200 + 30 * k, 150 + 30 * k, 0.4f, decay: 5));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.28f, 1.1f, 82, 62, 0.9f, attack: 0.03f, decay: 2));
+                    Bell(parts, 0.3f, 1.2f, 392, 0.4f);
+                    Bell(parts, 0.34f, 1.1f, 588, 0.3f);
+                    Bell(parts, 0.38f, 1, 784, 0.22f);
+                    parts.Add(Noise(0.28f, 0.5f, 0.35f, 0.1f, attack: 0.02f, decay: 3, seed: 583));
+                    level = 1;
+                    break;
                 case "judgement_sword":
-                    // The blow, the ground tearing open along a line, and a long rumble dying away.
-                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 95, 24, 1, decay: 2.5f));
-                    parts.Add(Tone(Wave.Triangle, 0, 0.18f, 210, 60, 0.5f, decay: 5));
-                    parts.Add(Noise(0, 0.1f, 0.8f, 0.5f, decay: 6, seed: 301));
-                    parts.Add(Noise(0.05f, 1.2f, 1, 0.05f, attack: 0.05f, decay: 2, seed: 302));
-                    parts.Add(Tone(Wave.Saw, 0.1f, 0.9f, 46, 30, 0.35f, attack: 0.05f, decay: 2, vibrato: 0.12f, vibratoRate: 11));
-                    Crackle(parts, 0.12f, 0.7f, 8, 0.55f, 303);
+                    // Light drawn up, a breath of quiet, then the sword coming down: a falling shriek, the blow, and a
+                    // bright chord ringing over the rumble.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.34f, 440, 1320, 0.3f, attack: 0.1f, decay: 1));
+                    parts.Add(Noise(0, 0.34f, 0.2f, 0.9f, attack: 0.2f, decay: 1, seed: 584));
+                    parts.Add(Tone(Wave.Saw, 0.38f, 0.12f, 1800, 300, 0.3f, attack: 0.01f, decay: 1));
+                    parts.Add(Tone(Wave.Sine, 0.5f, 0.8f, 100, 30, 1, decay: 2.5f));
+                    parts.Add(Noise(0.5f, 0.12f, 0.8f, 0.4f, decay: 5, seed: 585));
+                    parts.Add(Noise(0.52f, 0.9f, 0.5f, 0.06f, attack: 0.04f, decay: 2.5f, seed: 586));
+                    Bell(parts, 0.5f, 1.2f, 523, 0.45f);
+                    Bell(parts, 0.52f, 1.1f, 784, 0.35f);
+                    Bell(parts, 0.54f, 1, 1047, 0.25f);
+                    Crackle(parts, 0.56f, 0.5f, 6, 0.4f, 587);
                     level = 1;
                     break;
 

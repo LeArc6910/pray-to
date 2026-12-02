@@ -13,7 +13,7 @@
 - 철갑의 "밀리지 않는다"는 아직 없다(2초마다 결의 +1만).
 - 화면은 철벽을 모른다: 결의가 10을 넘어야 12칸으로 보인다.
 - 옛 전사 스킬(전투 함성, 돌진, 칼날 폭풍, 대지 가르기)은 시트에서 빠졌다. 옛 저장의 단계는 없는 스킬이라 버려진다.
-- 그림·소리는 새로 만들지 않았다. 필요한 id: `shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`의 아이콘(`SkillArt`)·효과(`SkillFx`)·소리(`SoundArtKits`), `copper_shield`·`iron_shield` 아이템 그림과 손에 든 방패 모습. 지금은 종류별 기본 아이콘과 옛 효과로 보인다. `judgement_sword`는 옛 `earth_splitter`의 그림·효과·소리를 임시로 쓴다. `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
+- 그림·소리(2026-12-02): 스킬 여덟(`shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`, `judgement_sword`)의 아이콘(`SkillArt`)·효과(`SkillFx.Knight.cs`)·소리(`SoundArtKits`)와 방패 아이템 그림(`ItemArt.ShieldRows`)이 있다. 색은 옅은 강철과 금. 없는 것: 손에 든 방패 모습, 방패 던지기 원반이 적 사이를 나는 모습(맞은 자리마다 튕기는 원반만 보인다). `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
 - 게임 안 화면(웹 점검)에서는 아직 보지 않았다.
 
 ## 고유 장치: 결의
