@@ -214,7 +214,14 @@ namespace CoreSandbox
                     break;
                 case "--rift":
                     var riftMonsters = LoadMonsters();
-                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge);
+                    int riftTurrets = 0;
+                    int riftTurretsFlag = Array.IndexOf(args, "--turrets");
+                    if (riftTurretsFlag >= 0)
+                    {
+                        riftTurrets = int.Parse(args[riftTurretsFlag + 1]);
+                        args = args.Where((_, i) => i != riftTurretsFlag && i != riftTurretsFlag + 1).ToArray();
+                    }
+                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge, riftTurrets);
                     break;
                 case "--defense":
                     int turrets = 0;

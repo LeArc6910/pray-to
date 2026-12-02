@@ -232,6 +232,20 @@
 - 포탑 피해는 아직 월드 값 그대로다. 균열 단계에 맞춘 포탑 세기와 스타더스트 포탑은 D3·D4
 - 놓은 수(`RiftRun.PlacedCount`)는 화면에 보내지 않는다(통신 필드 없음)
 
+**D3 끝**(균형, 2026-12-02)
+- 정한 것(문서 추천안): 물결 중에는 놓지 못한다. 준비·사이에만 놓는다(`RiftBuildRun`이 Prep·Between 밖이면 null, 클라이언트 `RiftBuildable`과 [놓기] 줄도 같다). 시험 `ThingsGoDownBetweenWavesButNotInOne`
+- 늦게 들어온 사람: 클라이언트가 칸을 시드로 다시 깔 때(`WorldClient.ApplyDungeons`) 이미 받은 놓인 칸(`_builtTiles`) 중 그 칸 안의 것을 다시 입힌다(`LayBuiltTiles`). 호스트의 TileChanges가 Dungeons보다 먼저 와서 지워지던 것을 막았다. WorldHost·Client를 잇는 시험은 아직 없다
+- 포탑 피해: 균열 안에서는 `max(월드 값, 그 레벨 종류 평균 생명력 × 구역 배수 × RiftTurretShare 0.5)`(`TurretDamageAt`). 테슬라도 같은 바탕. 레벨 10 봇에서 포탑 처치 몫은 약 35%
+- 경험치: 파도 몬스터는 밭의 `RiftExperienceShare`(4)퍼센트(단계마다 +10%), 깨면 한 레벨의 단계 × 15%. 레벨 10 봇 1단계는 약 18% 레벨(`--rift 10 1 42 --players 2 --turrets 8 --level 10 --build`). 기준은 5단계 ≈ 한 레벨
+- 봇(`RiftSim`): `--turrets N`(탄 채운 포탑), `--level L --build`(열린 레벨·보스 기록·설치), `RIFT_TRACE=1`(물결별). 레벨 10, 봇 둘, 포탑 8: 1단계 막음(약 8분, 탑 97~99%, 사망 0). 2~10단계는 포탑만으로는 못 막는다(탑이 빨리 무너짐)
+- 피해 구간 균열 줄: `--hits`로는 1단계 평소 한 방이 모두 15% 이하라 Checked를 켤 수 있어 보이나, 켜지 않았다(D4)
+- 균열 알림은 그대로 모두에게 가고 클라이언트가 거른다. 별 전설 `rift_star`는 LC 묶음과 함께(D4 이후). 포털 마을의 G 키는 길잡이 돌이 먼저, 균열은 단추로 연다(그대로)
+
+**D3에서 남긴 것(D4로)**
+- 레벨 50 장비(void)는 포탑 6개로도 1단계를 못 막는다: 레벨 50 균형은 안 맞췄다
+- 2~10단계는 벽·테슬라·발전기를 쓰는 봇이 없어 못 쟀다. 미로 봇으로 `RiftStepsPerHit`도 맞춘다
+- 호스트 틱 시간, 시간당 기대값 표, 피해 구간 균열 줄 Checked, 알림을 안에 있는 사람에게만 보내기
+
 ## 13. 단계 표 시트 형식 (`Assets/_Project/Data/World/rift_stages.csv`)
 
 한 줄이 한 단계(1~10). 읽는 코드는 `Core/World/RiftStageSheet.cs`, 게임은 `GameSheets.riftStages`(`SceneSetup`이 넣는다)로 읽고, 시트를 못 읽으면 `RiftStageSheet.Default`(같은 값)로 논다.

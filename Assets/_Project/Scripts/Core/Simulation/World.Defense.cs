@@ -322,7 +322,7 @@ namespace Game.Core
             Add(turret.Input, ammo, -1);
             var tags = ammo.Id == FireAmmo ? SkillTag.Fire : ammo.Id == FrostAmmo ? SkillTag.Cold : SkillTag.None;
             int kind = ammo.Id == FireAmmo ? 2 : ammo.Id == FrostAmmo ? 1 : 0;
-            TurretHit(at, target, TurretDamage, tags, kind);
+            TurretHit(at, target, TurretDamageAt(at), tags, kind);
         }
 
         // A tesla tower runs only on power (machines.csv power_only): when its time is up it throws a bolt at the nearest
@@ -339,7 +339,7 @@ namespace Game.Core
             for (int leap = 0; target != null && leap <= TeslaLeaps; leap++)
             {
                 struck.Add(target);
-                TurretHit(from, target, TurretDamage * TeslaDamagePercent / 100f, SkillTag.Lightning, 3);
+                TurretHit(from, target, TurretDamageAt(from) * TeslaDamagePercent / 100f, SkillTag.Lightning, 3);
                 from = target.Position;
                 target = _enemies
                     .Where(e => !e.IsDead && !e.Away && !struck.Contains(e) && Vec2.Distance(e.Position, from) <= TeslaLeap + MonsterSizes.Beyond(e.Definition.Radius))

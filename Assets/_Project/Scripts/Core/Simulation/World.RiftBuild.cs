@@ -22,6 +22,20 @@ namespace Game.Core
         // How far the field reaches by cost: across the slot and through a good many walls.
         const int RiftFlowReach = DungeonPocket.Inner * 16;
 
+        // D3: in a rift a turret's shot is this share of a monster's health at the rift's level (before the stage's
+        // multiplier, which turrets do not get: 6절), so a built turret keeps its share of the kills at every level.
+        public const float RiftTurretShare = 0.5f;
+
+        // What one turret (or tesla) shot hits for at a spot: the world's flat damage, or in a rift's slot the level's share.
+        float TurretDamageAt(Vec2 at)
+        {
+            if (RiftAt(at) is not RiftRun run) return TurretDamage;
+            var kinds = RiftDefenseKinds(_monsters.Monsters, run.Level);
+            if (kinds.Count == 0) return TurretDamage;
+            float health = (float)kinds.Average(m => m.Health) * (1 + ZoneHealthStep * (RiftZone(run.Level) - 1));
+            return Math.Max(TurretDamage, health * RiftTurretShare);
+        }
+
         // How many of the level's monster blows a placed thing takes (6절 설치물 튼튼함).
         public static int RiftHits(TileType tile) => tile switch
         {
@@ -53,12 +67,13 @@ namespace Game.Core
             return true;
         }
 
-        // The run whose slot the tile is in, while things may be put down there (not after it ended), or null.
+        // The run whose slot the tile is in, while things may be put down there (D3: getting ready or between waves, not in
+        // a wave nor after it ended), or null.
         RiftRun RiftBuildRun(int x, int y)
         {
             if (!Map.InBounds(x, y) || !Map.InPocket(y)) return null;
             var run = RiftAt(TileMap.Center(x, y));
-            return run == null || run.Over || !RiftPlaceable(run.Dungeon.Layout, x, y) ? null : run;
+            return run == null || run.Phase != RiftPhase.Prep && run.Phase != RiftPhase.Between || !RiftPlaceable(run.Dungeon.Layout, x, y) ? null : run;
         }
 
         // Where a player may build: anywhere off the world's edge, and in the pocket a rift's open floor.

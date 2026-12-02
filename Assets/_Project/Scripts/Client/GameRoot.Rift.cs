@@ -144,14 +144,14 @@ namespace Game.Client
 
         // Inside a run that is on, with something to put down: the [놓기] column (6절, D2). A finger taps it, the mouse
         // clicks it; the frame on the ground shows where it goes.
-        internal bool RiftBuilding => _client.Rift.IsInside && _client.Rift.Open && _client.Rift.Phase != RiftPhase.Won
-            && _client.Rift.Phase != RiftPhase.Lost && !_client.IsDead && _riftPlaceables > 0;
+        internal bool RiftBuilding => _client.Rift.IsInside && _client.Rift.Open
+            && (_client.Rift.Phase == RiftPhase.Prep || _client.Rift.Phase == RiftPhase.Between) && !_client.IsDead && _riftPlaceables > 0;
         int _riftPlaceables;
 
         void DrawRiftBuildButtons()
         {
             var rift = _client.Rift;
-            if (!rift.IsInside || !rift.Open || rift.Phase == RiftPhase.Won || rift.Phase == RiftPhase.Lost || _client.IsDead)
+            if (!rift.IsInside || !rift.Open || (rift.Phase != RiftPhase.Prep && rift.Phase != RiftPhase.Between) || _client.IsDead)
             {
                 _riftPlaceables = 0;
                 return;

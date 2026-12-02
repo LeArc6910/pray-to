@@ -403,5 +403,23 @@ namespace Game.Core.Tests
             }
             Assert.IsTrue(world.Map[spot.X, spot.Y] != TileType.Turret || world.DamageOn(spot.X, spot.Y) > 0, "struck");
         }
+
+        // D3 (6절): the doc's pick is to build before the challenge and between waves, not while a wave is on.
+        [Test]
+        public void ThingsGoDownBetweenWavesButNotInOne()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var spots = Spots(world, run);
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            Run(world, World.RiftStartSeconds + 2);
+            Assert.AreEqual(RiftPhase.Wave, run.Phase);
+            Assert.IsFalse(PutAt(world, player, Stone, spots[0].X, spots[0].Y), "not in a wave");
+            KillWave(world, run);
+            Run(world, 1);
+            Assert.AreEqual(RiftPhase.Between, run.Phase);
+            Assert.IsTrue(PutAt(world, player, Stone, spots[0].X, spots[0].Y), "between waves");
+            Assert.IsTrue(world.RiftLocked(spots[0].X, spots[0].Y), "and kept after the challenge");
+        }
     }
 }

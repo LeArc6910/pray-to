@@ -609,6 +609,7 @@ namespace Game.Core
                         rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome));
                     Biomes.SetPocket(slot, gate.Biome);
                     _rebuiltSlots.Add(slot);
+                    if (rift) LayBuiltTiles(slot);
                 }
                 // The run's progress: the doors it opened and the chests opened, laid over the seed's tiles.
                 bool moved = have.Flags != status.Flags || have.UsedThings != status.Used;
@@ -2086,11 +2087,11 @@ namespace Game.Core
             new InventoryCommandMessage(InventoryCommand.Craft, times, index: ItemCodec.Index(_loot.Recipes, recipe)).Encode();
 
         // Whether a thing may go on the tile as the screen knows it: anywhere off the world's edge, and in the pocket the
-        // open floor of the rift run the player is in while it is on (World.RiftPlaceable, Docs/RiftDefense.md 6절).
+        // open floor of the rift run the player is in while it is made ready or between waves (World.RiftPlaceable, Docs/RiftDefense.md 6절).
         public bool CanBuildAt(int x, int y) => Map != null && Map.InBounds(x, y) && (!Map.IsEdge(x, y) || RiftBuildable(x, y));
 
         public bool RiftBuildable(int x, int y) =>
-            Rift.IsInside && Rift.Phase != RiftPhase.Won && Rift.Phase != RiftPhase.Lost && Map.InPocket(y)
+            Rift.IsInside && (Rift.Phase == RiftPhase.Prep || Rift.Phase == RiftPhase.Between) && Map.InPocket(y)
             && DungeonAt(TileMap.Center(x, y)) is DungeonInstance dungeon && dungeon == DungeonHere
             && World.RiftPlaceable(dungeon.Layout, x, y);
 
@@ -2258,6 +2259,18 @@ namespace Game.Core
             if (indexes.Count == 0) return new List<ClassDefinition>();
             if (_classes == null || indexes.Any(i => i >= _classes.Classes.Count)) throw new InvalidDataException("The host names a class this client does not know.");
             return indexes.Select(i => _classes.Classes[i]).ToList();
+        }
+
+        // A rift slot laid from its seed forgets what was put down in it before this client came (the host's tile changes
+        // arrive first): lay those again over the fresh slot.
+        void LayBuiltTiles(int slot)
+        {
+            var (left, bottom, w, h) = DungeonPocket.Box(Map, slot);
+            foreach (var pair in _builtTiles)
+            {
+                int x = pair.Key % Map.Width, y = pair.Key / Map.Width;
+                if (x >= left && x < left + w && y >= bottom && y < bottom + h) Map[x, y] = pair.Value;
+            }
         }
 
         void ApplyTileChanges(TileChangesMessage message)

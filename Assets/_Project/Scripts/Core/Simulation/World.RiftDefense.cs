@@ -128,6 +128,9 @@ namespace Game.Core
         // wave's monster 10% more for each stage past the first.
         public const float RiftClearLevelShare = 0.15f;
         public const int RiftExperiencePerStage = 10;
+        // D3: a wave monster gives this percent of the field's experience (RiftSim at level 10: stage 1 comes to about 18% of a
+        // level with the 15% clear share; LevelCurve.md 11절 wants five stages to a level, ten to two).
+        public const int RiftExperienceShare = 4;
         // A dungeon status's Definition for a rift's slot (DungeonStatus), and the gate number its portal is given: past
         // every gate of the world, one for each slot.
         public const int RiftDefinition = 254;
@@ -622,9 +625,9 @@ namespace Game.Core
             if (_random.Chance(CoinChance * 0.5f)) DropCoins(1 + level / CoinLevels + _random.Next(level / CoinLevels + 1), Scatter(enemy.Position));
         }
 
-        // A wave monster's experience: 10% more for each stage past the first.
+        // A wave monster's experience: RiftExperienceShare percent of the field's, 10% more for each stage past the first.
         int RiftExperience(Enemy enemy, int amount) =>
-            RiftOf(enemy) is RiftRun run ? amount * (100 + RiftExperiencePerStage * (run.Stage - 1)) / 100 : amount;
+            RiftOf(enemy) is RiftRun run ? amount * RiftExperienceShare * (100 + RiftExperiencePerStage * (run.Stage - 1)) / 10000 : amount;
 
         // The tile of the type nearest the position within reach, or null.
         (int X, int Y)? NearestTile(Vec2 position, TileType type, float reach)

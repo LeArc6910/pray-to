@@ -13,6 +13,19 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 균열 방어 D3: 균형(포탑 세기·경험치·물결 중 놓기·늦은 입장)
+
+- 무엇을: (1) 물결 중에는 놓지 못하게(Core `RiftBuildRun`, 클라 `RiftBuildable`·[놓기] 줄). (2) 늦게 들어온 사람의 화면에서 놓인 칸이 지워지던 것을 `WorldClient.LayBuiltTiles`로 다시 입힘. (3) 균열 안 포탑·테슬라 피해를 `TurretDamageAt`(레벨 종류 평균 생명력 × 구역 × 0.5)로. (4) 파도 몬스터 경험치 `RiftExperienceShare`(4%). (5) 봇 `RiftSim`에 `--turrets`·`--level --build`·`RIFT_TRACE`. (6) 문서 `RiftDefense.md` 12절·`Commands.md`
+- 왜: 설치물(D2) 뒤 균형을 봇으로 재고 맞추려고. 레벨 10 봇 둘·포탑 8: 1단계 막음(탑 97~99%, 사망 0), 경험치 약 18% 레벨
+- 요청 대조:
+  - 웨이브 중 설치·늦은 입장 가시성(문서 추천안): 코드·시험(`ThingsGoDownBetweenWavesButNotInOne`)·문서 됨. 늦은 입장은 WorldHost↔Client 통합 시험 없음
+  - 포탑 세기·경험치·봇 결과: 됨(표는 문서 12절). 2~10단계와 레벨 50은 포탑만 쓰는 봇이라 못 맞춤(D4로)
+  - 피해 구간 균열 줄 Checked: 안 켬(D4). 균열 알림 거르기: 안 함(그대로 모두에게). 별 전설 `rift_star`: 안 함(LC 묶음). G 키: 그대로(문서에 적음)
+  - Playtest 장면·웹 점검: 새 장면 안 더함(기존 `riftbuild`는 준비 중 [놓기]를 그대로 보임). 물결 중 [놓기]가 사라지는 것은 사진으로 안 봄
+- 확인: `dotnet test` 1616 통과, Unity 컴파일 확인(일반·WebGL) 오류 0
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-02 10:15 소환사 그림 받기: 로컬 할 일에 `.meta` 하나 더
 
 - 무엇을: c56638c(환수왕·소환사 스킬 7개 그림)가 만든 `SkillFx.Summoner.cs`의 `.meta`를 `LOCAL_TASKS.md` "W1 넷째 묶음 … 받기" 항목에 더했다. 코드 변경 없음
