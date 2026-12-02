@@ -2644,5 +2644,6 @@ DevTools/Local/setup.sh --commit
 - 모션 미리보기: `DevTools/ArtPreview`에 `FallenApostleMotions.cs`를 더해 `--only fallen_apostle`로 `anim/fallen_apostle.gif`(5×5 격자: 가로 몸짓, 세로 시점)와 정지 시트를 뽑는다. 보는 페이지 `DevTools/ArtPreview/motion_page/index.html`, `.claude/launch.json`에 `boss-motion-preview`(포트 8767) 등록. 앱 내장 브라우저로 열어 격자가 뜨고 움직이는 것을 확인함
 - 확인: `dotnet build DevTools/ArtPreview` 오류 0(그림 코드가 Unity 타입을 안 써서 이 프로젝트가 그대로 컴파일해 봐 줌). Unity 에디터 실제 컴파일·PlayMode는 안 함(감시 꺼짐)
 - 자세한 것은 `Docs/PostEndingBosses.md` 2026-12-03 항목에 더함
-- 남은 것: 진짜 AI 그림(부위 지도)으로 교체, N31~N34 정확한 기믹, 10시드 밸런스, PlayMode·웹 점검
+- **이어서 같은 날**: 사람 요청으로 절차적 그림을 버리고 진짜 AI 그림으로 바꿈. 정면 컨셉을 다섯 시점으로 돌려 `to_sprite.py 96 40 112`로 줄이고 `png_to_rows.py`(새 범용 도구, PNG 다섯 장 → `Rows.cs`)로 `FallenApostleArt.Rows.cs`를 만들어 `FallenApostleArt.cs`가 baked 그림을 쓰게 고쳤다. 뒷모습이 망토 같다는 지적 → 프롬프트 수정 → 그래도 정면이 날개·로브가 겹쳐 망토 같다는 지적 → **정면 컨셉 자체를 다시 뽑음**(날개를 몸 옆으로 들어 펼치고 로브와 안 겹치게, 발 보이게)으로 해결. 모든 시점에서 날개와 흰 로브가 뚜렷이 나뉘는 것을 확인함
+- 남은 것: 부위 지도(팔·날개를 공격마다 따로 움직이기), N31~N34 정확한 기믹, 10시드 밸런스, PlayMode·웹 점검
 - GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
