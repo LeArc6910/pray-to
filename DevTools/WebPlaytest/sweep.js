@@ -11478,7 +11478,7 @@ async function knightclass(browser) {
     await game.wait(400);
     const shots = (await game.state()).kindShots;
     await press(0, 'KeyQ');
-    s = await game.until(t => t.kindShots > shots && t.lastShotLook === 'Boomerang', 1500);
+    s = await game.until(t => t.kindShots > shots && t.lastShotLook === 'Shield', 1500);
     check(!!s, `${name}: 방패 던지기의 방패가 날아간다 (${s ? s.lastShotLook : (await game.state()).lastShotLook})`);
     await game.wait(120);
     await game.shot(`knightclass-throw-${name}`, '방패 던지기: 방패가 돌며 날아가 슬라임 사이를 튕긴다');
@@ -11538,6 +11538,8 @@ async function bosscontrol(browser) {
     const seen = await game.until(t => t.dauntedClient >= 1, 1000);
     check(!!seen, `${name}: 화면이 겁먹음을 안다 (${seen ? seen.dauntedClient : '안 옴'}, 짙은 보라로 깜박임)`);
     const shaking = await game.until(t => t.trembling >= 1, 1000);
+    const marked = await game.until(t => t.dauntMarks >= 1, 1000);
+    check(!!marked, `${name}: 겁먹은 슬라임 머리 위에 겁먹음 표시가 뜬다 (${marked ? marked.dauntMarks : '안 옴'})`);
     check(!!shaking, `${name}: 겁먹은 슬라임이 떤다 (${shaking ? shaking.trembling : '안 떪'})`);
     await game.wait(300);
     await game.shot(`bosscontrol-fear-${name}`, '광기의 함성: 슬라임이 보라로 깜박이며 달아나고, 보스는 그대로');
@@ -11569,6 +11571,8 @@ async function bosscontrol(browser) {
     check(!!s, `${name}: 끌려간 슬라임이 마수를 친다 (생명 ${s ? s.minionHealth.toFixed(2) : '그대로'})`);
     s = await game.until(t => t.minionHealthClient < 1, 1500);
     check(!!s, `${name}: 화면이 마수의 생명 막대를 안다 (${s ? s.minionHealthClient.toFixed(2) : '안 옴'})`);
+    s = await game.until(t => t.summonHurts >= 1, 1500);
+    check(!!s, `${name}: 마수가 맞으면 맞는 소리가 난다 (${s ? s.summonHurts : '안 옴'}번)`);
     await game.shot(`bosscontrol-beast-${name}`, '울부짖음: 슬라임들이 마수에게 몰려 치고, 마수 위에 생명 막대');
     await game.context.close();
   }

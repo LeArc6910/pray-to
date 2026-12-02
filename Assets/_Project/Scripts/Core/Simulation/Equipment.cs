@@ -312,6 +312,8 @@ namespace Game.Core
         Boomerang,
         Orb,
         Spark,
+        // 방패 던지기's shield: a round shield seen from above, spinning (World.FlyShield).
+        Shield,
     }
 
     public sealed class BasicAttack

@@ -47,7 +47,12 @@ namespace Game.Client
             public SpriteRenderer Burn;
             // Sparks over a monster or boss that is 감전 or 마비; made the first time lightning marks it.
             public SpriteRenderer Shock;
+            // Over the head of an afraid monster (a "!" and cold sweat) or a slowed boss (an hourglass of ice).
+            public SpriteRenderer Daunt;
             public SpriteRenderer Mark;
+            // A summon's share of health last frame and when its hurt sound last played.
+            public float MinionShare;
+            public float MinionHurtAt;
             public SpriteRenderer Bubble;
             public SpriteRenderer Halo;
             public SpriteRenderer Grace;
@@ -1061,7 +1066,7 @@ namespace Game.Client
                 {
                     body = view.Kind == EntityKind.Boss ? MakeBody(BodyKind.Boss, view.Boss.Id, view.Id, view.Radius, BossColor)
                         : view.Kind == EntityKind.Monster ? MakeBody(BodyKind.Monster, view.Monster.Id, view.Id, view.Radius, ColorOf(view.Monster))
-                        : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, view.Skill.Id, view.Id, view.Radius, CreatureArt.MinionColor(view.Skill.Id, Sprites.ToRgba(Palette.Of(view.Skill.Tags))))
+                        : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, CreatureArt.MinionLook(view.Skill.Id, view.MinionHealth > 0), view.Id, view.Radius, CreatureArt.MinionColor(view.Skill.Id, Sprites.ToRgba(Palette.Of(view.Skill.Tags))))
                         : MakeBody(BodyKind.Player, "player", view.Id, view.Radius, OtherTunics[view.Id % OtherTunics.Length]);
                     _others[view.Id] = body;
                 }
@@ -1121,6 +1126,7 @@ namespace Game.Client
                 ShowBurnStacks(body, view);
                 ShowShock(body, view);
                 ShowMark(body, view);
+                ShowDaunt(body, view);
                 if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
@@ -1181,6 +1187,14 @@ namespace Game.Client
                 }
                 // A summon monsters strike shows its health (0.139.0); one that only lasts its time shows none.
                 bool minionBar = view.MinionHealth > 0;
+                // A summon struck: a small knock, not more than one in a seventh of a second.
+                if (minionBar && body.MinionShare > 0 && view.MinionHealth < body.MinionShare - 0.004f && Time.time - body.MinionHurtAt > 0.14f)
+                {
+                    body.MinionHurtAt = Time.time;
+                    Hear(Sound.SummonHurt, body.Position, 0.6f);
+                    SummonHurtsHeard++;
+                }
+                if (minionBar) body.MinionShare = view.MinionHealth;
                 Place(body, view.Position, view.Facing, minionBar ? view.MinionHealth : view.Health, minionBar ? 1 : view.MaxHealth, tint, glow, deltaTime, pulse,
                     showHealth: view.Kind != EntityKind.Boss && (view.Kind != EntityKind.Minion || minionBar),
                     weapon: view.Weapon);
@@ -2207,7 +2221,7 @@ namespace Game.Client
                     if (look != ShotLook.Plain)
                     {
                         sprite = ShotSprite(look);
-                        arrow = look == ShotLook.Bolt || look == ShotLook.Boomerang;
+                        arrow = look == ShotLook.Bolt || look == ShotLook.Boomerang || look == ShotLook.Shield;
                         _shotLooks[projectile.Id] = (look, color, projectile.Radius);
                         KindShotsShown++;
                         LastShotLook = look;
@@ -2220,7 +2234,7 @@ namespace Game.Client
                     _projectiles[projectile.Id] = renderer;
                 }
                 renderer.transform.localPosition = new Vector3(projectile.Position.X, projectile.Position.Y, 0);
-                if (projectile.Friendly && projectile.Look == ShotLook.Boomerang)
+                if (projectile.Friendly && (projectile.Look == ShotLook.Boomerang || projectile.Look == ShotLook.Shield))
                     renderer.transform.localRotation = Quaternion.Euler(0, 0, -(Time.time * 1080 + projectile.Id * 47) % 360);
                 // A skill's projectile is drawn by the skill's own effect instead (WorldView.SkillFx); the plain one
                 // stays, unseen, for its light.
@@ -2282,6 +2296,7 @@ namespace Game.Client
             ShotLook.Boomerang => Sprites.Centered("shot/boomerang", () => ItemArt.BoomerangShot),
             ShotLook.Orb => Sprites.Centered("shot/orbshot", () => ItemArt.OrbShot),
             ShotLook.Spark => Sprites.Centered("shot/spark", () => ItemArt.Spark),
+            ShotLook.Shield => Sprites.Centered("shot/shield", () => ItemArt.ShieldShot),
             _ => OrbSprite,
         };
 
@@ -2546,6 +2561,16 @@ namespace Game.Client
                     ShowMonsterEvent(e);
                     break;
                 case SimEventType.Impact:
+                    if (e.Target == 0 && e.Amount == World.IceBreakImpact)
+                    {
+                        // Ice broken by a boss's charge (World.BreakIce): shards, a crack of ice, a small jolt.
+                        var ice = new Vector3(e.Position.X, e.Position.Y, 0);
+                        Chips(ice, Vector3.up, FxRamp.Cold, 6, 14, 360);
+                        Hear(Sound.IceBreak, ice, 0.9f);
+                        IceBreaksHeard++;
+                        if (Vector3.Distance(ice, _self.Position) <= ShakeRange) _shake = Mathf.Max(_shake, 0.2f);
+                        break;
+                    }
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
                     var source = Find(e.Source);
@@ -3847,6 +3872,41 @@ namespace Game.Client
             body.Shock.sortingOrder = body.Shape.sortingOrder + 2;
         }
 
+        // Daunted (W1 R4 뒤): over an afraid monster's head a "!" between drops of cold sweat, over a slowed or held
+        // boss an hourglass of ice running down.
+        public static int DauntMarksShown { get; private set; }
+        public static int SummonHurtsHeard { get; private set; }
+        public static int IceBreaksHeard { get; private set; }
+
+        static void ShowDaunt(Body body, EntityView view)
+        {
+            bool boss = view.Kind == EntityKind.Boss;
+            if (!view.Daunted || !boss && view.Kind != EntityKind.Monster)
+            {
+                if (body.Daunt != null) body.Daunt.enabled = false;
+                return;
+            }
+            if (body.Daunt == null)
+            {
+                body.Daunt = Renderer(body.Root, "Daunt", null, Color.white);
+                DauntMarksShown++;
+            }
+            body.Daunt.enabled = true;
+            if (boss)
+            {
+                int frame = Mathf.FloorToInt(Time.time * 3) % EffectArt.SlowFrames;
+                body.Daunt.sprite = Sprites.Centered($"fx/slow/{frame}", () => EffectArt.SlowMark(frame));
+            }
+            else
+            {
+                int frame = Mathf.FloorToInt(Time.time * 8 + view.Id) % EffectArt.FearFrames;
+                body.Daunt.sprite = Sprites.Centered($"fx/fear/{frame}", () => EffectArt.FearMark(frame));
+            }
+            // Above the health bar; a boss's sits by its shoulder, clear of its name.
+            body.Daunt.transform.localPosition = boss ? new Vector3(body.Diameter * 0.5f, body.Top + 0.1f, 0) : new Vector3(0, body.Top + 0.6f, 0);
+            body.Daunt.sortingOrder = 20001;
+        }
+
         // The ranger's mark (W1 레인저): a red sight over the body, slowly breathing.
         static void ShowMark(Body body, EntityView view)
         {
@@ -4437,7 +4497,7 @@ namespace Game.Client
             foreach (var pair in _projectiles)
             {
                 var shot = pair.Value;
-                if (shot.sprite == ArrowSprite || _shotLooks.TryGetValue(pair.Key, out var kindShot) && kindShot.Look is ShotLook.Bolt or ShotLook.Boomerang) continue;
+                if (shot.sprite == ArrowSprite || _shotLooks.TryGetValue(pair.Key, out var kindShot) && kindShot.Look is ShotLook.Bolt or ShotLook.Boomerang or ShotLook.Shield) continue;
                 var at = shot.transform.localPosition;
                 _lights.Add(new LightSource(new Vec2(at.x, at.y), ShotLight, 0.8f, ShotLightColor(pair.Key, shot), tints: true));
             }

@@ -1165,22 +1165,23 @@ namespace Game.Client
                 "DDDDSMMMMSDDDD",
                 ".DD..SMMS..DD.",
                 "......SS......"),
-            // A host of spirits pouring out in ranks across a quarter of the icon.
-            ["spirit_legion"] = c =>
-            {
-                for (int rank = 0; rank < 3; rank++)
-                {
-                    int r = 5 + rank * 4, count = 2 + rank;
-                    c.Arc(1, 14, r - 2, 270, 360, c.Ramp.Shade);
-                    for (int i = 0; i < count; i++)
-                    {
-                        double angle = (i + 0.5) / count * Math.PI / 2;
-                        int x = 1 + (int)Math.Round(Math.Cos(angle) * r), y = 14 - (int)Math.Round(Math.Sin(angle) * r);
-                        c.Disc(x, y, 1, rank == 2 ? c.Ramp.Light : c.Ramp.Main);
-                        c.Dot(x, y, Outline);
-                    }
-                }
-            },
+            // A host of spirits in three ranks: two small and dim at the back, two behind the leader's shoulders,
+            // the leader large and bright in front.
+            ["spirit_legion"] = c => c.Rows(1, 1, c.Ramp,
+                "..SS..SS......",
+                ".SSSSSSSS.....",
+                ".SkSSSkSS.....",
+                ".S.S.S.S.MMM..",
+                "...MMM..MMMMM.",
+                "..MMMMM.MkMkM.",
+                "..MkMkM.MMMMM.",
+                "..MMMMM.M.M.M.",
+                "..M.MLLLLL....",
+                "....LLwLLLL...",
+                "....LkLLkLL...",
+                "....LLLLLLL...",
+                "....LLLLLLL...",
+                "....L.LL.LL..."),
             // Storm caller
             ["chain_lightning"] = c =>
             {

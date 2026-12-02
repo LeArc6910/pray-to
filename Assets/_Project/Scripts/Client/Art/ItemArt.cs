@@ -1900,6 +1900,22 @@ namespace Game.Client
             "dMmd......",
             ".dd.......");
 
+        // 방패 던지기's shield in flight, seen from above: a round shield, a dark rim, a steel face lit from the upper
+        // left, a gold boss and four gold rivets off the middle so the spin shows; the view spins it as it flies.
+        public static readonly PixelImage ShieldShot = PixelImage.FromRows(new Dictionary<char, Rgba>(ArrowColors)
+            { ['L'] = Rgba.Hex("#F0F4FA"), ['d'] = Rgba.Hex("#3A4252"), ['y'] = Rgba.Hex("#FFD24A"), ['Y'] = Rgba.Hex("#B8860B"), ['r'] = Rgba.Hex("#C8423A") },
+            "...ddddd...",
+            ".ddLLMMMdd.",
+            ".dLLyMMMMd.",
+            "dLLMMMMrrmd",
+            "dLMMMyyMrmd",
+            "dMMMyyYMMmd",
+            "dMrMMYYMmmd",
+            "dMrrMMMmmmd",
+            ".dMMMMymmd.",
+            ".ddMmmmmdd.",
+            "...ddddd...");
+
         // An orb's shot: a bigger ball inside a faint ring of its glow, in white and greys for the view to tint.
         public static readonly PixelImage OrbShot = MakeOrbShot();
 

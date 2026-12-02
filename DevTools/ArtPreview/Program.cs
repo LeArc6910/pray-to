@@ -74,6 +74,12 @@ namespace Game.Client
                 return HazardPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "hazard"),
                     TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "w1")
+            {
+                // --only w1: the W1 growth's small pictures on one sheet (out/w1/, W1Preview).
+                return W1Preview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w1"),
+                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree().Skills.FirstOrDefault(skill => skill.Id == "spirit_legion")) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "shot")
             {
                 // --only shot: the enemies' shots by element, flying and ending (out/shot/, ShotPreview).

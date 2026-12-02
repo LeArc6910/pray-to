@@ -2227,6 +2227,19 @@ namespace Game.Client
                     Dot(image, grip.X, grip.Y, GripRed);
                     return true;
                 }
+                case "shield":
+                {
+                    // A round shield held by its grip behind the boss: a dark rim, the tier's metal lit on the side
+                    // away from the hand's turn, a gold boss. Round, so it reads the same at every angle of the arm.
+                    var c = At(2.2f);
+                    Line(image, c.X, c.Y, c.X, c.Y, 4.6f, gear.Shade);
+                    Line(image, c.X, c.Y, c.X, c.Y, 3.7f, gear.Main);
+                    Line(image, c.X - 1.1f, c.Y - 1.1f, c.X - 1.1f, c.Y - 1.1f, 1.9f, gear.Light);
+                    Line(image, c.X, c.Y, c.X, c.Y, 1.3f, Gold);
+                    Dot(image, c.X - 0.5f, c.Y - 0.5f, White);
+                    Dot(image, c.X + 0.6f, c.Y + 0.6f, GoldDark);
+                    return true;
+                }
                 case "throwing":
                 {
                     // A boomerang: two arms bent at the elbow, held by one of them.

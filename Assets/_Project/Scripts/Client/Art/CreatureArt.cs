@@ -869,6 +869,61 @@ namespace Game.Client
         static readonly Rgba Mantle = Rgba.Hex("#4A2C82"), MantleDark = Rgba.Hex("#2E1A58");
         static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0"), HawkTawny = Rgba.Hex("#B08650");
 
+        // 냉기 정령 forked 얼음 거인 (W1 소환사): a walking giant of ice, two steps. Broad shoulders with shards
+        // standing on them, a small head sunk between, heavy fists, a crack down the chest. 'c' the shards' white,
+        // 'k' the crack.
+        static readonly string[][] IceGiant =
+        {
+            new[]
+            {
+                "......cLLL......",
+                ".....LwwMMm.....",
+                ".....LMMeMem....",
+                ".c...mMMMMMm.c..",
+                "LLLcLLmmmmmLLcL.",
+                "LwMMMLLLLLLMMMm.",
+                "LMMMMMwMMMMMMMm.",
+                "LMMmMMMMMkMmMMm.",
+                "MMMmMMMMkMMmMMm.",
+                "MMm.mMMMMkm.MMm.",
+                "MMm.mMMkMMm.MMm.",
+                "LMm.mMMMMMm.LMm.",
+                "MMm..mMMMm..MMm.",
+                "mm..LMm.LMm..mm.",
+                "....MMm.MMm.....",
+                "....MMm.MMm.....",
+                "...LMMm.LMMm....",
+                "...mmmm.mmmm....",
+            },
+            new[]
+            {
+                "................",
+                "......cLLL......",
+                ".....LwwMMm.....",
+                ".c...LMMeMem.c..",
+                "LLLcLmMMMMMmLcL.",
+                "LwMMMLmmmmmMMMm.",
+                "LMMMMMwLLLMMMMm.",
+                "LMMmMMMMMkMmMMm.",
+                "MMMmMMMMkMMmMMm.",
+                "MMm.mMMMMkm.MMm.",
+                ".MMmmMMkMMm.MMm.",
+                ".LMmmMMMMMm..MMm",
+                ".MMm.mMMMm...LMm",
+                ".mm.LMm..LMm.MMm",
+                "....MMm..MMm..mm",
+                "....MMm.LMMm....",
+                "...LMMm.mmmm....",
+                "...mmmm.........",
+            },
+        };
+
+        // Whether a summon of this skill with health of its own is drawn as its fork's body: 냉기 정령's 얼음 거인 is
+        // the only frost spirit monsters can strike (World.TargetedSummon), so health tells it apart on the wire.
+        public const string IceGiantId = "ice_giant";
+
+        public static string MinionLook(string skill, bool hasHealth) => skill == "frost_spirit" && hasHealth ? IceGiantId : skill;
+
         // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
         public static Rgba MinionColor(string skill, Rgba color) =>
             skill == "beast_call" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
@@ -897,6 +952,12 @@ namespace Game.Client
                 rows = Hawk[frame % Hawk.Length];
             }
             else if (skill == "phantom_call") rows = Phantom[frame % Phantom.Length];
+            else if (skill == IceGiantId)
+            {
+                colors['c'] = Rgba.Hex("#FFFFFF");
+                colors['k'] = ramp.Dark;
+                rows = IceGiant[frame % IceGiant.Length];
+            }
             else rows = Spirit[frame % Spirit.Length];
             return PixelImage.FromRows(colors, rows).Outlined(ramp.Outline);
         }

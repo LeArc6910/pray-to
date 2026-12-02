@@ -11,11 +11,11 @@ namespace Game.Client
         public const int SnareSize = 22;
         public const int SpringSize = 32;
 
-        static readonly Rgba SnareIron = new Rgba(70, 64, 60, 240);
-        static readonly Rgba SnareIronLight = new Rgba(140, 132, 122, 245);
-        static readonly Rgba SnareIronDark = new Rgba(30, 26, 26, 245);
+        static readonly Rgba SnareIron = new Rgba(112, 106, 100, 250);
+        static readonly Rgba SnareIronLight = new Rgba(188, 180, 168, 255);
+        static readonly Rgba SnareIronDark = new Rgba(40, 34, 34, 250);
         static readonly Rgba SnareGlint = new Rgba(236, 230, 210, 255);
-        static readonly Rgba SnarePlate = new Rgba(108, 80, 50, 235);
+        static readonly Rgba SnarePlate = new Rgba(150, 62, 48, 245);
         static readonly Rgba SnareRope = new Rgba(150, 120, 76, 230);
 
         public static PixelImage Snare(int frame)
@@ -38,7 +38,9 @@ namespace Game.Client
                         if (r > 0.9f && !point) continue;
                         image[x, y] = tooth / 3 == frame && point ? SnareGlint : dy < 0 ? SnareIronLight : SnareIron;
                     }
-                    else if (r > 0.66f) image[x, y] = SnareIronDark;
+                    // The jaws' bar: lit on the far side, with a dark line inside it so the ring stands off the ground.
+                    else if (r > 0.7f) image[x, y] = dy < 0 ? SnareIron : SnareIronDark;
+                    else if (r > 0.62f) image[x, y] = SnareIronDark;
                     else if (r < 0.1f) image[x, y] = SnareGlint;
                     else if (r < 0.3f) image[x, y] = r > 0.25f ? SnareIronDark : PixelNoise.Value(x, y, 911) > 0.7f ? SnareIronLight : SnarePlate;
                     else if (Math.Abs(Math.Sin(angle * 2)) < 0.12f) image[x, y] = SnareRope;
@@ -46,11 +48,13 @@ namespace Game.Client
             return image;
         }
 
-        static readonly Rgba SpringRim = new Rgba(60, 120, 190, 200);
-        static readonly Rgba SpringMain = new Rgba(90, 160, 220, 90);
+        static readonly Rgba SpringRim = new Rgba(96, 176, 240, 235);
+        static readonly Rgba SpringMain = new Rgba(58, 146, 228, 135);
         static readonly Rgba SpringRipple = new Rgba(190, 230, 255, 170);
+        static readonly Rgba SpringDeep = new Rgba(34, 104, 206, 165);
+        static readonly Rgba HolyGlow = new Rgba(255, 248, 204, 120);
         static readonly Rgba HolyRim = new Rgba(250, 226, 140, 215);
-        static readonly Rgba HolyMain = new Rgba(255, 244, 190, 70);
+        static readonly Rgba HolyMain = new Rgba(255, 232, 140, 62);
         static readonly Rgba HolyRipple = new Rgba(255, 255, 236, 180);
 
         public static PixelImage Spring(int frame, bool holy)
@@ -83,9 +87,11 @@ namespace Game.Client
                     else if (holy && (Math.Abs(dx) < 1 && Math.Abs(dy) < 4.6f || Math.Abs(dy) < 1 && Math.Abs(dx) < 4.6f))
                         // The sign at its middle: a small cross of light, its heart brightest.
                         image[x, y] = Math.Abs(dx) < 1 && Math.Abs(dy) < 1 ? new Rgba(255, 255, 255, 235) : ripple;
-                    else if (holy) image[x, y] = PixelNoise.Value(x, y, 917 + frame) > 0.965f ? ripple : main;
+                    // Light wells up at its middle: a warmer, fuller glow inside a third of the way out.
+                    else if (holy) image[x, y] = PixelNoise.Value(x, y, 917 + frame) > 0.965f ? ripple : r < 0.36f ? HolyGlow : main;
                     // Water: a glint of sky on the near-left, shifting a pixel with the ripple.
-                    else image[x, y] = dy < -3 && dx < -2 && Math.Abs(r - 0.55f) < 0.04f && ((x + frame) & 3) != 0 ? soft : main;
+                    // The water is deeper at its middle.
+                    else image[x, y] = dy < -3 && dx < -2 && Math.Abs(r - 0.55f) < 0.04f && ((x + frame) & 3) != 0 ? soft : r < 0.34f ? SpringDeep : main;
                 }
             return image;
         }

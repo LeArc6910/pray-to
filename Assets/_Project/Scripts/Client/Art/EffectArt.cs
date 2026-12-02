@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Client
 {
@@ -731,6 +732,64 @@ namespace Game.Client
                 }
             }
             return image;
+        }
+
+        // Over the head of a monster made afraid (광기의 함성, W1 R4 뒤): a pale face-high "!" between two drops of cold
+        // sweat that fly off to the sides and fall, in the dark violet the body flickers in. Four frames.
+        public const int FearFrames = 4;
+
+        public static PixelImage FearMark(int frame)
+        {
+            var image = new PixelImage(11, 9);
+            var pale = Rgba.Hex("#F0DCFF");
+            var main = Rgba.Hex("#B070E8");
+            var deep = Rgba.Hex("#4A1E78");
+            frame %= FearFrames;
+            // The "!": a bar and a dot, outlined dark so it stands on any ground; it shakes a pixel on odd frames.
+            int bx = 5 + (frame % 2 == 1 ? 1 : 0);
+            image.Fill(bx - 1, 0, 3, 9, deep);
+            image.Fill(bx, 1, 1, 4, pale);
+            image[bx, 5] = main;
+            image[bx, 7] = pale;
+            image[bx, 6] = deep;
+            // The drops: out and down a pixel each frame, gone on the last.
+            if (frame < 3)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    int x = 5 + side * (3 + frame), y = 2 + frame;
+                    if (x < 0 || x > 10) continue;
+                    image[x, y] = main;
+                    image[x, y + 1] = pale;
+                    if (y + 2 < 9) image[x, y + 2] = deep;
+                    image[x, y - 1] = deep;
+                }
+            }
+            return image;
+        }
+
+        // Over a boss that is slowed or whose blow is put off (W1 R4 뒤): a small hourglass of ice, its sand running
+        // down over four frames, in the cold blue the boss is tinted.
+        public const int SlowFrames = 4;
+
+        public static PixelImage SlowMark(int frame)
+        {
+            var colors = new Dictionary<char, Rgba>
+            {
+                ['d'] = Rgba.Hex("#1E3A5C"),
+                ['M'] = Rgba.Hex("#7FC4F0"),
+                ['L'] = Rgba.Hex("#E4F6FF"),
+                ['g'] = Rgba.Hex("#3E6E9C"),
+                ['s'] = Rgba.Hex("#FFFFFF"),
+            };
+            string[][] frames =
+            {
+                new[] { "ddddddd", "dLMMMMd", ".dsssd.", ".dsssd.", "..dsd..", "...d...", "..dgd..", ".dgggd.", ".dgggd.", "dLMMMMd", "ddddddd" },
+                new[] { "ddddddd", "dLMMMMd", ".dgggd.", ".dsssd.", "..dsd..", "...s...", "..dgd..", ".dgggd.", ".dgssd.", "dLMMMMd", "ddddddd" },
+                new[] { "ddddddd", "dLMMMMd", ".dgggd.", ".dgsgd.", "..dsd..", "...d...", "..dsd..", ".dgsgd.", ".dsssd.", "dLMMMMd", "ddddddd" },
+                new[] { "ddddddd", "dLMMMMd", ".dgggd.", ".dgggd.", "..dgd..", "...s...", "..dgd..", ".dsssd.", ".dsssd.", "dLMMMMd", "ddddddd" },
+            };
+            return PixelImage.FromRows(colors, frames[frame % SlowFrames]);
         }
 
         // The ranger's mark over a monster (W1 레인저): a red sight, a ring broken by four ticks pointing in, a dot at the

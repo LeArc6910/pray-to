@@ -3310,6 +3310,10 @@ namespace Game.Client
                 json.Field("minionHealth", world.Minions.Where(m => m.Struck).Select(m => m.Health / m.MaxHealth).DefaultIfEmpty(1).Min());
                 // What the view draws as the summon's bar (0.139.0): the lowest share among the summons it sees with health.
                 json.Field("minionHealthClient", root.LocalClient?.Others().Where(v => v.MinionHealth > 0).Select(v => v.MinionHealth).DefaultIfEmpty(1).Min() ?? 1);
+                // W1 pictures and sounds (0.141.0): marks drawn over afraid monsters and slowed bosses, summons heard struck, ice heard breaking.
+                json.Field("dauntMarks", WorldView.DauntMarksShown);
+                json.Field("summonHurts", WorldView.SummonHurtsHeard);
+                json.Field("iceBreaks", WorldView.IceBreaksHeard);
                 json.Field("firebirds", world.FirebirdCount);
                 json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.

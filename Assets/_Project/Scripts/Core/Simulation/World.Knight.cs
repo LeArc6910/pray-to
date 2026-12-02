@@ -486,7 +486,7 @@ namespace Game.Core
             var shield = new Projectile(_nextId++, player.Id, slot + 1, player.Position, player.Facing * ShieldSpeed, ShieldRadius, 0,
                 Ticks(ShieldMostSeconds), friendly: true, tags: flight.Tags, critical: critical)
             {
-                Look = ShotLook.Boomerang,
+                Look = ShotLook.Shield,
                 Shield = flight,
             };
             _projectiles.Add(shield);

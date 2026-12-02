@@ -109,6 +109,7 @@ namespace Game.Client
             ShotLook.Boomerang => ItemArt.BoomerangShot,
             ShotLook.Orb => ItemArt.OrbShot,
             ShotLook.Spark => ItemArt.Spark,
+            ShotLook.Shield => ItemArt.ShieldShot,
             _ => attack.Kind == BasicAttackKind.Arrow ? ItemArt.Arrow : ItemArt.Orb,
         };
 

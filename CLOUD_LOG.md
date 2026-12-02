@@ -13,6 +13,28 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 03:50 W1 성장 남은 그림·소리(방패, 겁먹음·느려짐 표시, 얼음 거인, 정령 군세)
+
+- **바뀐 것**(규칙 0.141.0):
+  - 손에 든 방패: 주 무기 칸에 방패를 들면 손에 둥근 방패가 보인다(`HeroArt.Shaped`의 `shield`)
+  - 방패 던지기: 부메랑 그림 대신 제 원반이 돌며 난다(`ShotLook.Shield`, `ItemArt.ShieldShot`, `World.ThrowShield`)
+  - 겁먹은 몹 머리 위에 느낌표와 땀방울, 느려진 보스 곁에 얼음 모래시계(`EffectArt.FearMark`·`SlowMark`, `WorldView.ShowDaunt`). 보라 깜박임·떨림·파란 물듦은 그대로
+  - 얼음 거인이 냉기 정령 그림을 빌리지 않고 제 몸으로 나온다(`CreatureArt.IceGiant`, 생명력이 있는 냉기 소환수)
+  - 정령 군세 아이콘을 세 줄로 선 정령 무리로 다시 그림(`SkillArt`)
+  - 덫·샘 다듬기: 덫은 쇠 이빨이 밝고 붉은 발판, 샘은 색이 짙고 성스러운 샘은 가운데가 빛난다(`GroundArt.Marks.cs`)
+  - 소리 둘: 소환수가 맞을 때(`Sound.SummonHurt`, 생명 막대가 줄 때), 보스 돌진에 얼음이 깨질 때(`Sound.IceBreak`와 얼음 조각, `World.IceBreakImpact`)
+- **왜**: `Docs/ClassW1/README.md`의 기사·프리스트 줄에 남아 있던 그림 목록
+- **확인**: `dotnet test` 1718 통과, Unity·WebGL 컴파일 통과, `ArtPreview --only w1`(새 명령, `out/w1/sheet.png`)로 그려 사진을 열어 봄, 그림 전체 검사와 `--only sounds` 통과. 웹 점검 결과는 다음 항목
+- **요청 대조**:
+  1. 손에 든 방패: 코드·문서 됨. 빠짐: 보조 칸에 둔 방패는 그리지 않는다(스냅숏에 보조 칸 무기가 없음). Playtest 장면 없음(미리보기 사진만)
+  2. 방패 원반: 코드·웹 점검(`knightclass`가 `lastShotLook === 'Shield'`를 봄)·문서 됨
+  3. 겁먹음·느려짐 표시: 코드·Playtest 상태(`dauntMarks`)·웹 점검(`bosscontrol` 겁먹음 표시)·문서 됨. 빠짐: 보스 모래시계는 따로 세는 확인이 없고 사진으로만 본다
+  4. 얼음 거인 몸: 코드·문서 됨. 빠짐: 웹 점검 사진 장면 없음(미리보기 사진만)
+  5. 정령 군세 아이콘: 됨(쌍둥이 아이콘 검사 통과)
+  6. 덫·샘 다듬기: 됨(미리보기 사진)
+  7. 소리 둘: 코드·Playtest 상태(`summonHurts`, `iceBreaks`)·웹 점검(`bosscontrol` 마수 맞는 소리)·문서 됨. 빠짐: 얼음 깨짐은 웹 점검 장면이 없다
+  - 저장·안내 목표: 해당 없음(그림·소리뿐)
+- **로컬에서 할 일**: 명령 한 줄은 다시 돌릴 필요 없음(새 `.cs`는 `DevTools/`뿐이라 `.meta` 없음). 사람이 들어 볼 것: 소환수 맞는 소리와 얼음 깨지는 소리의 크기·느낌, 방패 원반이 도는 모습
 ## 2026-12-03 03:40 방패 던지기 손 효과가 끝에 비어 CI 그림 점검이 막히던 것
 
 - **바뀐 것**: `SkillFx.Knight.cs` 방패 던지기 손 효과 끝(0.1~0.2초)에 손끝 번쩍임을 더했다. 31cc71f(방패가 날아가는 투사체가 됨)에서 손 효과가 0.2초로 줄며 끝 무렵에 그린 것이 없어 `ArtPreview` 효과 점검("nothing drawn at its start or its end")이 실패했고, 그 뒤 main의 Core tests가 모두 빨강이라 Unity 컴파일 확인 단계가 건너뛰어졌다

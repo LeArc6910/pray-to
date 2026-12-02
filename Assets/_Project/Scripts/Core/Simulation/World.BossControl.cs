@@ -143,6 +143,8 @@ namespace Game.Core
 
         // How far past its edge a charging boss breaks the ice before it.
         const float IceBreakReach = 1.2f;
+        // The Impact amount that says ice broke there (the view cracks it and plays ice breaking, not a boss's boom).
+        public const int IceBreakImpact = 6;
 
         // A boss's charge stopped against a wall: the ice there (얼음벽, 얼음 감옥, 빙하) breaks back to floor. Returns
         // whether any did.
@@ -159,7 +161,7 @@ namespace Game.Core
                 if (Map[ice.X, ice.Y] == TileType.Wall) SetTile(ice.X, ice.Y, TileType.Floor);
                 _ice.RemoveAt(i);
                 broke = true;
-                _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 3, position: centre));
+                _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: IceBreakImpact, position: centre));
             }
             return broke;
         }

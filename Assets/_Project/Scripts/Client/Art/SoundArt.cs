@@ -181,6 +181,10 @@ namespace Game.Client
         MortarFire,
         MortarBlast,
         RepairBeam,
+        // W1 (2026-12-02): a summon struck (a short hollow knock with a small yelp falling, softer than a player's
+        // hurt), and ice breaking before a boss's charge (a heavy crack, then shards ringing down).
+        SummonHurt,
+        IceBreak,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -1074,6 +1078,22 @@ namespace Game.Client
                     parts.Add(Noise(0, 0.06f, 1, 0.18f, attack: 0.003f, decay: 6, seed: 7));
                     parts.Add(Tone(Wave.Triangle, 0, 0.05f, 120, 80, 0.4f, decay: 6));
                     level = 0.35f;
+                    break;
+                case Sound.SummonHurt:
+                    parts.Add(Tone(Wave.Triangle, 0, 0.06f, 300, 170, 0.6f, attack: 0.001f, decay: 6));
+                    parts.Add(Noise(0, 0.035f, 0.5f, 0.5f, decay: 8, seed: 71));
+                    parts.Add(Tone(Wave.Sine, 0.03f, 0.12f, 780, 430, 0.3f, attack: 0.004f, decay: 4, vibrato: 0.04f, vibratoRate: 24));
+                    level = 0.4f;
+                    break;
+                case Sound.IceBreak:
+                    // The crack: a low thump and a burst of bright noise; then three shards ringing, each lower.
+                    parts.Add(Tone(Wave.Sine, 0, 0.14f, 170, 60, 0.8f, attack: 0.001f, decay: 5));
+                    parts.Add(Noise(0, 0.3f, 0.9f, 0.97f, attack: 0.001f, decay: 5, seed: 72));
+                    parts.Add(Noise(0.02f, 0.12f, 0.5f, 0.6f, decay: 6, seed: 73));
+                    parts.Add(Tone(Wave.Sine, 0.05f, 0.12f, 3600, 2900, 0.25f, decay: 6));
+                    parts.Add(Tone(Wave.Sine, 0.13f, 0.14f, 2900, 2200, 0.2f, decay: 6));
+                    parts.Add(Tone(Wave.Sine, 0.23f, 0.18f, 2300, 1700, 0.16f, decay: 5));
+                    level = 0.6f;
                     break;
             }
             return Mix(parts, level);
