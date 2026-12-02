@@ -782,5 +782,90 @@ namespace Game.Client
 
             bool Lit(Rgba colour) => colour.A == 255;
         }
+
+        // The priest's holy shield over a player (W1 사제): a pale gold bubble, its rim bright on top and its middle
+        // nearly clear, so the body still shows through.
+        public static PixelImage HolyBubble()
+        {
+            const int size = 24;
+            var image = new PixelImage(size, size);
+            var rim = Rgba.Hex("#FFE9A8");
+            var hot = Rgba.Hex("#FFFFFF");
+            var deep = Rgba.Hex("#C9962E");
+            float c = (size - 1) / 2f;
+            for (int x = 0; x < size; x++)
+            {
+                for (int y = 0; y < size; y++)
+                {
+                    float dx = x - c, dy = y - c;
+                    float r = MathF.Sqrt(dx * dx + dy * dy);
+                    if (r > 11.4f) continue;
+                    if (r >= 10.3f) image[x, y] = dy < 0 ? rim : deep.WithAlpha(220);
+                    else if (r >= 9.2f) image[x, y] = rim.WithAlpha(110);
+                    else image[x, y] = rim.WithAlpha(34);
+                }
+            }
+            // A glint on the upper left of the bubble.
+            image[6, 5] = image[7, 5] = image[5, 6] = hot;
+            image[5, 7] = hot.WithAlpha(180);
+            return image;
+        }
+
+        // The guardian angel over a player (W1 사제): a gold halo with two small white wings.
+        public static PixelImage AngelHalo()
+        {
+            var image = new PixelImage(16, 8);
+            var gold = Rgba.Hex("#FFD54A");
+            var hot = Rgba.Hex("#FFF6C8");
+            var deep = Rgba.Hex("#9A6A12");
+            var wing = Rgba.Hex("#F4F7FF");
+            var shade = Rgba.Hex("#A9B6D8");
+            // The halo: a flat ring in the middle.
+            string[] halo =
+            {
+                "..DGGGD..",
+                ".GH...GG.",
+                ".DG...GD.",
+                "..DGGGD..",
+            };
+            for (int y = 0; y < halo.Length; y++)
+            for (int x = 0; x < halo[y].Length; x++)
+            {
+                char ch = halo[y][x];
+                if (ch == 'G') image[x + 3, y + 2] = gold;
+                else if (ch == 'H') image[x + 3, y + 2] = hot;
+                else if (ch == 'D') image[x + 3, y + 2] = deep;
+            }
+            // Two wings beside it, feathers pointing out and up.
+            string[] left =
+            {
+                "ww...",
+                "www..",
+                ".wwws",
+                "..ss.",
+            };
+            for (int y = 0; y < left.Length; y++)
+            for (int x = 0; x < left[y].Length; x++)
+            {
+                char ch = left[y][x];
+                if (ch == '.') continue;
+                var colour = ch == 'w' ? wing : shade;
+                image[x, y + 1] = colour;
+                image[15 - x, y + 1] = colour;
+            }
+            return image;
+        }
+
+        // A blessing on a player (W1 사제): a small four-pointed gold star that circles them.
+        public static PixelImage GraceMote()
+        {
+            var image = new PixelImage(5, 5);
+            var gold = Rgba.Hex("#FFD54A");
+            var hot = Rgba.Hex("#FFFFFF");
+            image[2, 0] = image[2, 4] = image[0, 2] = image[4, 2] = gold.WithAlpha(200);
+            image[2, 1] = image[2, 3] = image[1, 2] = image[3, 2] = gold;
+            image[2, 2] = hot;
+            return image;
+        }
 }
 }

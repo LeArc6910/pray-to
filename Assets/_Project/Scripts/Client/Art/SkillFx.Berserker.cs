@@ -126,7 +126,7 @@ namespace Game.Client
                     if (In(t, 0, life))
                     {
                         float outU = U(t, 0, 0.14f), backU = U(t, 0.2f, life);
-                        float length = ChainReach * Out(outU) * (1 - backU * backU);
+                        float length = (c.Length > 0 ? Math.Max(8, c.Length - 8) : ChainReach) * Out(outU) * (1 - backU * backU);
                         float alpha = t < 0.4f ? 1 : 1 - (t - 0.4f) / 0.1f;
                         // Links: small iron rings laid end to end, every other one seen edge on (darker, smaller).
                         int links = (int)(length / 6);

@@ -3217,10 +3217,15 @@ namespace Game.Client
                 // The priest's (W1): holy ground standing, the shield on the player, and whether an aura or stance is on.
                 json.Field("holyFields", world.HolyFieldCount);
                 json.Field("holyShield", player.HolyShield);
+                // The holy marks the client draws on the player (1 shield, 2 angel, 4 blessing; PlayerFlags).
+                var local = root.LocalClient;
+                json.Field("holyMarksClient", local == null ? 0 : (local.SelfHolyShielded ? 1 : 0) | (local.SelfAngel ? 2 : 0) | (local.SelfGraced ? 4 : 0));
                 json.Field("toggleOn", player.Skills.Select((k, i) => (k, i)).Any(t => t.k != null && SkillRuleNames.IsToggle(t.k.Rule) && player.HasBuff(t.i)));
                 // The berserker's (W1): whirling, the harm 고통 무시 put off, and how many slots' buffs are on.
                 json.Field("whirling", player.Berserk.WhirlTicks > 0);
                 json.Field("berserkPain", player.Berserk.Pain);
+                // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
+                json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);

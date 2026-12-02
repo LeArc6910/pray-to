@@ -48,6 +48,9 @@ namespace Game.Client
             // Sparks over a monster or boss that is 감전 or 마비; made the first time lightning marks it.
             public SpriteRenderer Shock;
             public SpriteRenderer Mark;
+            public SpriteRenderer Bubble;
+            public SpriteRenderer Halo;
+            public SpriteRenderer Grace;
             // Sizes of the swing and the buff ring, in pixels (EffectArt).
             public int SwingDiameter;
             public int AuraDiameter;
@@ -646,6 +649,7 @@ namespace Game.Client
             _self.Style = _client.Look;
             _self.Sleeping = _client.Sleeping;
             DrawPet(_client.PlayerId, _self, _client.Pet, deltaTime);
+            ShowHoly(_self, _client.PlayerId, _client.SelfHolyShielded, _client.SelfAngel, _client.SelfGraced);
             ShowSnare();
             Footsteps(_self.Position - _self.LastPosition);
             StreamChunks(_self.Position);
@@ -1115,6 +1119,7 @@ namespace Game.Client
                 ShowBurnStacks(body, view);
                 ShowShock(body, view);
                 ShowMark(body, view);
+                if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // A rift's monsters glow violet; its guardian more, and has a name.
@@ -2538,6 +2543,9 @@ namespace Game.Client
                 case SimEventType.SkillUsed:
                     ShowSkill(e);
                     break;
+                case SimEventType.PassiveCue:
+                    ShowPassiveCue(e);
+                    break;
                 case SimEventType.UltimateUsed:
                     // The user's screen plays the cut-in; everyone near only feels it (Docs/ClassW0.md W0b).
                     if (e.Source == _client.PlayerId) UltimateCutscene.Play(_client.SkillNamed(e.Target));
@@ -2891,11 +2899,12 @@ namespace Game.Client
                     }
                     break;
                 case SimEventType.Chained:
-                    // A jagged line of light from what was struck to where the lightning jumped.
+                    // A jagged line of light from what was struck to where the lightning jumped (Amount 1: the priest's
+                    // golden chain of light, World.LightChainMark).
                     var from = Find(e.Source);
                     var to = Find(e.Target);
                     if (from == null || to == null) break;
-                    if (Feel.SkillFx) ShowChainFx(from.Position, to.Position);
+                    if (Feel.SkillFx) ShowChainFx(from.Position, to.Position, e.Amount == World.LightChainMark);
                     else Bolt(from.Position + new Vector3(0, 0.3f, 0), to.Position + new Vector3(0, 0.3f, 0));
                     break;
                 case SimEventType.Healed:
@@ -2929,6 +2938,7 @@ namespace Game.Client
                     LastSkillBurst = e.Position;
                     SkillBursts++;
                     if (HasSkillFx(burst)) ShowBurstFx(burst, at, e.Source == _client.PlayerId);
+                    if (burst.Id == "chain_pull") ChainCaught(e.Source, at);
                     // A skill with no effect of its own: fire goes off as the rework's blast (F2), the rest as before.
                     else if ((burst.Tags & SkillTag.Fire) != 0 && Feel.SkillFx) Explode(at, Mathf.Max(0.5f, burst.Radius), FxRamp.Fire);
                     else AddFlash(at, Mathf.Max(0.4f, burst.Radius), Palette.Of(burst.Tags | GrantedTags(e.Source)), FlashKind.Burst);
@@ -3806,6 +3816,50 @@ namespace Game.Client
             body.Mark.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
             body.Mark.color = new Color(1, 1, 1, 0.85f);
             body.Mark.sortingOrder = body.Shape.sortingOrder + 3;
+        }
+
+        // The priest's marks on a player (W1 사제), on allies and on oneself: a gold bubble while the holy shield holds,
+        // a halo with wings while the guardian angel watches, and a gold star circling one who carries a blessing.
+        static void ShowHoly(Body body, int id, bool shield, bool angel, bool graced)
+        {
+            float px = Sprites.PixelsPerUnit / 16f;
+            if (shield)
+            {
+                if (body.Bubble == null) body.Bubble = Renderer(body.Root, "HolyBubble", null, Color.white);
+                body.Bubble.enabled = true;
+                body.Bubble.sprite = Sprites.Centered("fx/holy_bubble", EffectArt.HolyBubble);
+                float width = body.Diameter * (1.45f + 0.04f * Mathf.Sin(Time.time * 3 + id));
+                body.Bubble.transform.localPosition = new Vector3(0, body.Diameter * 0.35f, 0);
+                body.Bubble.transform.localScale = Vector3.one * (width * px * 16f / 24f);
+                body.Bubble.color = new Color(1, 1, 1, 0.75f + 0.15f * Mathf.Sin(Time.time * 4 + id));
+                body.Bubble.sortingOrder = body.Shape.sortingOrder + 2;
+            }
+            else if (body.Bubble != null) body.Bubble.enabled = false;
+            if (angel)
+            {
+                if (body.Halo == null) body.Halo = Renderer(body.Root, "AngelHalo", null, Color.white);
+                body.Halo.enabled = true;
+                body.Halo.sprite = Sprites.Centered("fx/angel_halo", EffectArt.AngelHalo);
+                float bob = 0.06f * body.Diameter * Mathf.Sin(Time.time * 2.5f + id);
+                body.Halo.transform.localPosition = new Vector3(0, body.Diameter * 1.25f + bob, 0);
+                body.Halo.transform.localScale = Vector3.one * (body.Diameter * px);
+                body.Halo.color = Color.white;
+                body.Halo.sortingOrder = body.Shape.sortingOrder + 3;
+            }
+            else if (body.Halo != null) body.Halo.enabled = false;
+            if (graced)
+            {
+                if (body.Grace == null) body.Grace = Renderer(body.Root, "Grace", null, Color.white);
+                body.Grace.enabled = true;
+                body.Grace.sprite = Sprites.Centered("fx/grace", EffectArt.GraceMote);
+                float angle = Time.time * 2.2f + id;
+                body.Grace.transform.localPosition = new Vector3(Mathf.Cos(angle) * body.Diameter * 0.6f,
+                    body.Diameter * (0.45f + 0.18f * Mathf.Sin(angle)), 0);
+                body.Grace.transform.localScale = Vector3.one * (body.Diameter * 0.35f * px * 16f / 5f);
+                body.Grace.color = new Color(1, 1, 1, 0.7f + 0.3f * Mathf.Abs(Mathf.Sin(Time.time * 6 + id)));
+                body.Grace.sortingOrder = body.Shape.sortingOrder + (Mathf.Sin(angle) > 0 ? -1 : 3);
+            }
+            else if (body.Grace != null) body.Grace.enabled = false;
         }
 
         static (Color Tint, Color Glow) StatusLook(byte status, Color tint, Color glow)

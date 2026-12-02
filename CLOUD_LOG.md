@@ -13,6 +13,27 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 15:50 프리스트 남은 것(빛의 사슬·동료 표시·끈질긴 생명), 버서커 고칠 것 셋
+
+- **바뀐 것**:
+  - 빛의 사슬 전용 효과: 호스트가 `Chained` 사건 Amount에 `World.LightChainMark`(1)를 실으면 화면이 번개 대신 금빛 사슬(`SkillFx.LightChainLink`)을 그리고 번개 소리를 내지 않는다
+  - 동료·나 위 보호막·천사·축복 표시: 스냅숏 플레이어 깃발 `PlayerFlags`(1 보호막, 2 천사, 4 축복). 프로토콜 0.136.0 → 0.137.0(새 사건 종류와 깃발). `EntityView.HolyShielded`·`Angel`·`Graced`, `WorldClient.SelfHolyShielded` 등, `WorldView.ShowHoly`가 금빛 방울·날개 후광·도는 금빛 별을 그린다(`EffectArt.HolyBubble`·`AngelHalo`·`GraceMote`)
+  - 끈질긴 생명: 규칙은 a250fbb부터 `PriestHeal`에 걸려 있었다(문서만 "아직"이라 적혀 있었다). 시험과 별하늘 카드 글("남을 치유하고 넘친 몫의 30%가 나에게")을 더했다
+  - 버서커 사슬 줄: 사슬 끌기 Burst가 물린 자리에 오고 `WorldView.ChainCaught`가 시전 효과의 길이를 그 자리로 줄인다(맞은 게 없으면 6칸)
+  - 버서커 패시브 둘: 새 사건 `SimEventType.PassiveCue`(Target = 스킬 번호+1). 광폭화는 잃은 생명 3할 이상에서 한 단계 깊어질 때, 학살은 처치마다. 화면 `WorldView.ShowPassiveCue`가 그 스킬의 효과와 소리를 튼다(같은 스킬은 0.35초에 한 번)
+  - 도약 강타 아이콘을 굵은 선으로 다시 그렸다
+  - 시험 다섯(`PriestTests` 셋, `BerserkerTests` 둘), Playtest 상태 `holyMarksClient`·`passiveCues`, `sweep.js` 확인 둘(priest: 화면이 보호막 표시를 받는다, berserker: 생명 반에서 광폭화가 보인다)
+- **왜**: 부모 세션이 맡긴 프리스트 남은 것과 버서커 고칠 것(흐린 아이콘, 늘 6칸인 사슬 줄, 게임에서 안 나오는 패시브 효과)
+- **확인**: `dotnet test` 1664 통과, `dotnet build DevTools/UnityCompileCheck` 오류 0. WebGL 컴파일은 이 컨테이너에서 WebGL DLL 다운로드가 끊겨 Actions에 맡겼다. ArtPreview 전체 exit 0(새 신성 표시 그림 셋을 넣기 전 실행), `skills.png`에서 새 도약 강타 아이콘을 눈으로 봄. CI: 5c3bbd8·d8784bf는 "Draw the pixel art"만 실패(아이콘이 없던 때), fc6a0de는 "Check local setup scripts"까지 모두 통과. 로컬에서 LFS 그림이 없어 멈췄던 로컬 스크립트 시험은 Actions에서 통과한다. 웹 점검 `berserker`(fc6a0de) 통과 12·실패 0
+- **요청 대조**:
+  - 1 프리스트 남은 것: 빛의 사슬 효과 됨, 동료 위 보호막·천사·축복 표시 됨(통신·화면·Playtest 상태·웹 점검), 끈질긴 생명 됨(규칙은 이미 있었고 시험·카드 글 더함), 소환사 효과 게임 안 확인은 배포 뒤 `sweep.js --only summoner`로(아래 결과 칸). 저장: 해당 없음(깃발은 통신만). 새 그림은 작아서 Fable에 맡기지 않았다
+  - 2 버서커: 아이콘·사슬 줄·패시브 둘 됨. 배포 뒤 웹 점검 사진으로 다시 본다
+  - 3 CI: 위 확인 줄
+  - 기사: 건드리지 않음
+  - 문서: `Docs/ClassW1/priest.md`·`berserker.md` 구현 상태, `README.md` 남은 것, `Docs/Codebase.md`
+- **로컬에서 할 일**: 새 파일 없음(`.meta` 없음). 플레이로 볼 것: 동료에게 보호막·수호 천사·축복을 걸었을 때 표시가 거슬리지 않는지, 광폭화·학살 소리가 너무 잦지 않은지
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 20:20 버서커 스킬 열셋의 아이콘·효과·소리, 피 색
 
 - **바뀐 것**: 버서커 스킬 열셋에 자기 아이콘(`SkillArt.cs`, 색 띠 `BloodRamp`), 효과(새 파일 `Client/Art/SkillFx.Berserker.cs`와 `SkillFx.cs`·`SkillFx.Ranger.cs`의 분기), 소리(`SoundArtKits.cs`)를 줬다. 효과 색 띠 `FxRamp.Blood`(짙은 피빛 빨강)를 더했다(`SkillFxArt.cs`, `SkillFxArt.Layers.cs`). 피의 베기는 붉은 호(160°), 분쇄는 좁은 호(90°)와 깨지는 파편, 회오리는 켜 둔 동안 몸 둘레를 도는 칼날 넷, 도약 강타는 착지 충격파, 사슬 끌기는 겨눈 쪽 쇠고리 줄, 함성은 퍼지는 고리, 피의 광란은 몸의 붉은 불꽃, 대지 가르기는 겨눈 쪽 땅의 갈라진 줄, 고통 무시·최후의 저항·피의 갈증은 짧은 자기 버프 효과다

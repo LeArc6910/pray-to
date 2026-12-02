@@ -887,6 +887,10 @@ namespace Game.Core
         // Target, a player, called the felled boss of the empty place Source (World.BossCall, Docs/BossEncounters.md 5절):
         // Amount CallBegun as its gathering starts, CallRefused with nothing in the bag that calls it.
         BossCall,
+        // Source, a player, felt a passive of theirs take hold (World.CuePassive: 광폭화 past another tenth of health
+        // lost, 학살 on a kill): Target is its sheet index + 1, Direction where they face. Passives have no slot, so this
+        // is how a screen shows their look and plays their sound.
+        PassiveCue,
     }
 
     public readonly struct SimEvent

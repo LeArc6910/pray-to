@@ -378,6 +378,9 @@ namespace Game.Core
             AddFaith(player, 1);
         }
 
+        // The Amount of a Chained event from 빛의 사슬 (lightning's chains say 0), so a client draws a chain of light.
+        public const int LightChainMark = 1;
+
         void LightChain(Player player, SkillDefinition skill, int slot, Vec2 aim)
         {
             float damage = RollSkill(player, skill, out bool critical);
@@ -395,7 +398,7 @@ namespace Game.Core
                     .OrderBy(e => Vec2.Distance(e.Position, first.Position)).ThenBy(e => e.Id).Take(Math.Max(0, player.CountOf(skill) - 1)));
                 foreach (var enemy in bound)
                 {
-                    _events.Add(new SimEvent(SimEventType.Chained, enemy == first ? player.Id : first.Id, enemy.Id));
+                    _events.Add(new SimEvent(SimEventType.Chained, enemy == first ? player.Id : first.Id, enemy.Id, amount: LightChainMark));
                     HitEnemy(player, enemy, damage, critical, first.Position, tags, slot + 1, knockback: false);
                     if (enemy.IsDead) continue;
                     Paralyze(enemy, ticks);
@@ -406,7 +409,7 @@ namespace Game.Core
             foreach (var boss in _bosses)
             {
                 if (boss.IsDead || boss.State == BossState.Dormant || Vec2.Distance(boss.Position, centre) > radius + boss.Definition.Radius) continue;
-                _events.Add(new SimEvent(SimEventType.Chained, player.Id, boss.Id));
+                _events.Add(new SimEvent(SimEventType.Chained, player.Id, boss.Id, amount: LightChainMark));
                 HitBoss(player, boss, damage, critical, tags, slot + 1);
                 boss.Afflictions.ChillTicks = Math.Max(boss.Afflictions.ChillTicks, ticks);
                 if (life) _lifeChains[boss.Id] = ticks;

@@ -11277,12 +11277,14 @@ async function priest(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.holyShield > 0, 1500);
     check(!!s, `${name}: 보호막이 걸린다 (${s ? s.holyShield.toFixed(0) : '안 옴'})`);
+    s = await game.until(t => (t.holyMarksClient & 1) !== 0, 1500);
+    check(!!s, `${name}: 화면이 보호막 표시(금빛 방울)를 받는다`);
     await game.send('mana 1000');
     await press(2, 'KeyR');
     s = await game.until(t => t.holyFields >= 1 && t.springsClient >= 1, 1500);
     check(!!s, `${name}: 치유의 샘이 놓이고 화면에 보인다 (${s ? s.springsClient : '안 옴'})`);
     await game.wait(300);
-    await game.shot(`priest-spring-${name}`, '보호막과 치유의 샘: 땅에 금빛 고리');
+    await game.shot(`priest-spring-${name}`, '보호막과 치유의 샘: 몸에 금빛 방울, 땅에 금빛 고리');
     await press(3, 'KeyF');
     s = await game.until(t => t.toggleOn, 1500);
     check(!!s, `${name}: 신앙의 오라가 켜진다`);
@@ -11345,12 +11347,18 @@ async function berserker(browser) {
     await game.wait(300);
     await game.shot(`berserker-whirl-${name}`, '회오리: 둘레를 돌며 베는 모습, 칸에 "켬"');
     await game.wait(2000);
+    // Half the health gone, so the chain's blow sets 광폭화 off (its look, WorldView.ShowPassiveCue).
+    const whole = await game.state();
+    await game.send(`heal ${Math.round(whole.maxHealth * 0.5)}`);
+    await game.wait(200);
     const before = await game.state();
     await press(3, 'KeyF');
     s = await game.until(t => t.mechanicClient > before.mechanicClient, 1500);
     check(!!s, `${name}: 사슬 끌기를 쓴다 (분노 ${before.mechanicClient} → ${s ? s.mechanicClient : '그대로'})`);
+    s = await game.until(t => t.passiveCues > before.passiveCues, 1500);
+    check(!!s, `${name}: 생명이 반일 때 광폭화가 보인다 (${before.passiveCues} → ${s ? s.passiveCues : '그대로'})`);
     await game.wait(300);
-    await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려온다');
+    await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려오고, 광폭화의 붉은 기운');
     await press(1, 'KeyE');
     await game.wait(500);
     await game.shot(`berserker-leap-${name}`, '도약 강타: 겨눈 곳에 내려찍기');

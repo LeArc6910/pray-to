@@ -475,7 +475,9 @@ namespace Game.Client
             : $"{GrowthArt.KindName(node)} · {(node.Keystone ? "키스톤" : node.Notable ? "큰 점" : "작은 점")}{(node.OnPathOf(_client.Classes) ? " · 추천 길" : "")}";
 
         // Its stats, then what it does like gear (a keystone's effects, Docs/ClassW0.md P1).
-        static IEnumerable<string> NodeStats(PassiveNode node) => node.Modifiers.Select(StatText.Describe).Concat(node.Effects.Select(e => e.Describe()));
+        // 끈질긴 생명's spill of healing lives in the rules (World.PriestHeal), not in its effects, so it is said here.
+        static IEnumerable<string> NodeStats(PassiveNode node) => node.Modifiers.Select(StatText.Describe).Concat(node.Effects.Select(e => e.Describe()))
+            .Concat(node.Id == World.TenaciousLife ? new[] { $"남을 치유하고 넘친 몫의 {Mathf.RoundToInt(World.TenaciousShare * 100)}%가 나에게" } : Array.Empty<string>());
 
         string NodeText(PassiveNode node) => $"{node.Name} ({NodeKind(node)})\n{string.Join("\n", NodeStats(node))}\n{NodeState(node)}";
 

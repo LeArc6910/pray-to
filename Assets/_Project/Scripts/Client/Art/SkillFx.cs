@@ -130,7 +130,7 @@ namespace Game.Client
                     return alive;
                 }
                 case FxProgram.Hit: return t < Hit(skill, c, t, o);
-                case FxProgram.Chain: return t < Chain(c, t, o);
+                case FxProgram.Chain: return t < (skill == "light_chain" ? LightChainLink(c, t, o) : Chain(c, t, o));
                 case FxProgram.Shot:
                     Shot(skill, c, t, o);
                     return true;

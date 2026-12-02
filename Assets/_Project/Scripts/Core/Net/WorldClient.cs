@@ -43,6 +43,9 @@ namespace Game.Core
             Shocked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Shocked) != 0;
             Paralyzed = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Paralyzed) != 0;
             Marked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Marked) != 0;
+            HolyShielded = kind == EntityKind.Player && (flags & PlayerFlags.HolyShield) != 0;
+            Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
+            Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -136,6 +139,10 @@ namespace Game.Core
         public bool Paralyzed { get; }
         // A monster or boss a ranger marked: a sight over it.
         public bool Marked { get; }
+        // A player under the priest's shield, guarded by the angel, or carrying a blessing (W1 사제): marks over them.
+        public bool HolyShielded { get; }
+        public bool Angel { get; }
+        public bool Graced { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 
@@ -684,6 +691,10 @@ namespace Game.Core
         // The player's own burning and chilled marks (StatusBits).
         public byte SelfStatus { get; private set; }
         public bool Sleeping => (SelfStatus & StatusBits.Sleeping) != 0;
+        // The priest's marks on oneself (W1 사제), from one's own entity in the snapshot.
+        public bool SelfHolyShielded { get; private set; }
+        public bool SelfAngel { get; private set; }
+        public bool SelfGraced { get; private set; }
         // How many players are lying in their beds, and this player's bed (null without one).
         public int Sleepers { get; private set; }
         // The rift defense as the host last told this player (World.RiftDefense.cs).
@@ -2488,6 +2499,10 @@ namespace Game.Core
             buffsChanged |= Leveling.LevelFor(self.Experience) != Level;
             var me = snapshot.Entities.FirstOrDefault(e => e.Id == PlayerId);
             var pet = me.Id == PlayerId ? PlayerPhase.PetOf(me.Phase) : Pet;
+            byte holy = me.Id == PlayerId ? me.Flags : (byte)0;
+            SelfHolyShielded = (holy & PlayerFlags.HolyShield) != 0;
+            SelfAngel = (holy & PlayerFlags.Angel) != 0;
+            SelfGraced = (holy & PlayerFlags.Blessed) != 0;
             buffsChanged |= pet != Pet;
             Pet = pet;
             Experience = self.Experience;
