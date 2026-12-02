@@ -456,36 +456,143 @@ namespace Game.Core
             StrikeArc(player, player.RadiusOf(skill), wide ? 360 : CounterArc, damage, critical, slot + 1, player.ContextFor(skill));
         }
 
-        // 방패 던지기: struck at once (it does not fly as a projectile): the first ahead within range, then the nearest
-        // not yet struck within BounceReach of the last, so many in all; coming back it strikes the first again.
+        // 방패 던지기: the shield flies (a friendly projectile the knight's code steers, World.FlyShield) to the first
+        // ahead within range, strikes it on arrival, then on to the nearest not yet struck within BounceReach of the
+        // last, so many in all; then back by the first, striking it again, to the knight's hand. With none ahead it
+        // flies out the range and back striking nothing.
         void ThrowShield(Player player, SkillDefinition skill, int slot)
         {
             float damage = RollSkill(player, skill, out bool critical);
             bool heavy = player.Forked(skill, SkillForkRules.HeavyShield);
-            int count = heavy ? 1 : Math.Max(1, player.CountOf(skill));
-            var tags = player.ContextFor(skill);
-            var struck = new List<int>();
             var first = Targets().Where(t => Combat.InArc(player.Position, player.Facing, t.Position, t.Radius, skill.Range, ThrowArc))
                 .OrderBy(t => Vec2.Distance(t.Position, player.Position)).ThenBy(t => t.Id).FirstOrDefault();
-            if (first.Id == 0)
+            var flight = new ShieldFlight
             {
-                _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: player.Position + player.Facing * skill.Range));
+                Player = player,
+                Damage = damage,
+                Critical = critical,
+                Heavy = heavy,
+                Count = heavy ? 1 : Math.Max(1, player.CountOf(skill)),
+                Tags = player.ContextFor(skill),
+                Slot = slot,
+                First = first.Id,
+                Target = first.Id,
+                Point = player.Position + player.Facing * skill.Range,
+            };
+            var shield = new Projectile(_nextId++, player.Id, slot + 1, player.Position, player.Facing * ShieldSpeed, ShieldRadius, 0,
+                Ticks(ShieldMostSeconds), friendly: true, tags: flight.Tags, critical: critical)
+            {
+                Look = ShotLook.Boomerang,
+                Shield = flight,
+            };
+            _projectiles.Add(shield);
+        }
+
+        // 방패 던지기's flight: how fast, how big it is drawn, and how long at most before it is gone.
+        public const float ShieldSpeed = 18;
+        const float ShieldRadius = 0.3f;
+        const float ShieldMostSeconds = 6;
+
+        internal sealed class ShieldFlight
+        {
+            internal Player Player;
+            internal float Damage;
+            internal bool Critical;
+            internal bool Heavy;
+            internal int Count;
+            internal SkillTag Tags;
+            internal int Slot;
+            internal int First;
+            // Whom it flies at now (0 for Point, the end of its range when none was ahead), whom it has struck,
+            // whether it is coming back by the first and whether it is on its way to the hand.
+            internal int Target;
+            internal Vec2 Point;
+            internal readonly List<int> Struck = new List<int>();
+            internal bool Back;
+            internal bool Home;
+        }
+
+        // One tick of the shield's flight; true once it is back in the hand (or its knight gone).
+        bool FlyShield(Projectile shield)
+        {
+            var flight = shield.Shield;
+            var player = flight.Player;
+            if (player.IsDead || !_players.Contains(player) || --shield.RemainingTicks <= 0) return true;
+            float step = ShieldSpeed * TickSeconds;
+            Vec2 to;
+            float reach;
+            if (flight.Home)
+            {
+                to = player.Position;
+                reach = PlayerRadius;
+            }
+            else if (flight.Target == 0)
+            {
+                to = flight.Point;
+                reach = 0;
+            }
+            else
+            {
+                var target = Targets().FirstOrDefault(t => t.Id == flight.Target);
+                if (target.Id == 0)
+                {
+                    // Felled or gone before the shield came: on to the next, or back.
+                    NextShieldTarget(flight, shield.Position);
+                    return false;
+                }
+                to = target.Position;
+                reach = target.Radius;
+            }
+            var way = to - shield.Position;
+            float distance = way.Length;
+            if (distance > step + reach)
+            {
+                shield.Velocity = way * (ShieldSpeed / distance);
+                shield.Position += shield.Velocity * TickSeconds;
+                return false;
+            }
+            shield.Position = distance > reach ? shield.Position + way * ((distance - reach) / distance) : shield.Position;
+            if (flight.Home) return true;
+            if (flight.Target == 0)
+            {
+                _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: flight.Slot, position: flight.Point));
+                flight.Home = true;
+                return false;
+            }
+            StrikeTarget(player, flight.Target, flight.Damage, flight.Critical, flight.Tags, flight.Slot + 1);
+            if (flight.Heavy && FindEnemy(flight.Target) is Enemy stunned && !stunned.IsDead)
+                stunned.Afflictions.StunTicks = Math.Max(stunned.Afflictions.StunTicks, Ticks(HeavyShieldStunSeconds));
+            _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: flight.Slot, position: to));
+            if (flight.Back) flight.Home = true;
+            else
+            {
+                flight.Struck.Add(flight.Target);
+                NextShieldTarget(flight, to);
+            }
+            return false;
+        }
+
+        // After a strike on the way out: the nearest not yet struck within BounceReach while there are bounces left,
+        // else back by the first (if it still stands), else home.
+        void NextShieldTarget(ShieldFlight flight, Vec2 from)
+        {
+            if (!flight.Back && flight.Struck.Count < flight.Count)
+            {
+                var next = Targets().Where(t => !flight.Struck.Contains(t.Id) && Vec2.Distance(t.Position, from) <= BounceReach + t.Radius)
+                    .OrderBy(t => Vec2.Distance(t.Position, from)).ThenBy(t => t.Id).FirstOrDefault();
+                if (next.Id != 0)
+                {
+                    flight.Target = next.Id;
+                    return;
+                }
+            }
+            if (!flight.Back && flight.First != 0 && Targets().Any(t => t.Id == flight.First))
+            {
+                flight.Back = true;
+                flight.Target = flight.First;
                 return;
             }
-            var at = first;
-            for (int i = 0; i < count && at.Id != 0; i++)
-            {
-                StrikeTarget(player, at.Id, damage, critical, tags, slot + 1);
-                struck.Add(at.Id);
-                if (heavy && FindEnemy(at.Id) is Enemy stunned && !stunned.IsDead)
-                    stunned.Afflictions.StunTicks = Math.Max(stunned.Afflictions.StunTicks, Ticks(HeavyShieldStunSeconds));
-                _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: at.Position));
-                var from = at.Position;
-                at = Targets().Where(t => !struck.Contains(t.Id) && Vec2.Distance(t.Position, from) <= BounceReach + t.Radius)
-                    .OrderBy(t => Vec2.Distance(t.Position, from)).ThenBy(t => t.Id).FirstOrDefault();
-            }
-            // Coming back.
-            StrikeTarget(player, first.Id, damage, critical, tags, slot + 1);
+            flight.Home = true;
         }
 
         // Every living monster and boss as (id, where, how big); the default has id 0.

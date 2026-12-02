@@ -11418,8 +11418,8 @@ async function berserker(browser) {
 
 // The knight (W1, Docs/ClassW1/knight.md, 2026-12-02; class id warrior, zone "knightclass" since "knight" is the black
 // knight's): 방패 밀치기 pushes and fills resolve (gold dots under the mana), 막기 자세 raises the guard, 도발 draws the
-// slimes, then they strike and the blocks fill resolve; a shield in the spare slot (180°·80%); 회전베기; then the
-// ultimate 성벽 spends all the resolve on shields. PC by keys and the mouse, a small phone by its buttons.
+// slimes, then they strike and the blocks fill resolve; a shield in the spare slot (180°·80%); 회전베기; 방패 던지기's
+// shield in the air; then the ultimate 성벽 spends all the resolve on shields. PC by keys and the mouse, a small phone by its buttons.
 async function knightclass(browser) {
   for (const name of ['pc', 'phone-small']) {
     const profile = Profiles[name];
@@ -11470,6 +11470,15 @@ async function knightclass(browser) {
     await press(3, 'KeyF');
     await game.wait(250);
     await game.shot(`knightclass-spin-${name}`, '회전베기: 둘레를 벤다');
+    // 방패 던지기 flies (2026-12-02): the host's shield is a projectile drawn turning, not a blow struck at once.
+    await game.send('classes warrior 8,1,2,5; mana 1000; face 1 0');
+    await game.wait(400);
+    const shots = (await game.state()).kindShots;
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.kindShots > shots && t.lastShotLook === 'Boomerang', 1500);
+    check(!!s, `${name}: 방패 던지기의 방패가 날아간다 (${s ? s.lastShotLook : (await game.state()).lastShotLook})`);
+    await game.wait(120);
+    await game.shot(`knightclass-throw-${name}`, '방패 던지기: 방패가 돌며 날아가 슬라임 사이를 튕긴다');
 
     await game.send('mechanic 10');
     s = await game.until(t => t.mechanicClient === 10, 2000);

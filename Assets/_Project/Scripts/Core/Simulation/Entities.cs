@@ -1549,5 +1549,7 @@ namespace Game.Core
         // 번개 구: ticks to its next strike, and to where it stops (멈춘 구; 0 when it does not).
         internal int Beat { get; set; }
         internal int StopIn { get; set; }
+        // 방패 던지기's shield: steered by the knight's code instead of flying straight (World.FlyShield).
+        internal World.ShieldFlight Shield { get; set; }
     }
 }

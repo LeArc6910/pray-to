@@ -493,6 +493,10 @@ namespace Game.Core.Tests
             var fourth = Biter(world, player, new Vec2(8, -3));
             float a = first.Health, b = second.Health, c = third.Health, d = fourth.Health;
             Use(world, player, "shield_throw");
+            Assert.AreEqual(a, first.Health, "it flies: nothing struck the moment it leaves the hand");
+            Assert.IsTrue(world.Projectiles.Any(p => p.Friendly && p.Source == player.Id), "the shield is in the air");
+            Run(world, 1.5f);
+            Assert.IsFalse(world.Projectiles.Any(p => p.Friendly && p.Source == player.Id), "back in the hand");
             Assert.Less(second.Health, b);
             Assert.Less(third.Health, c);
             Assert.AreEqual(d, fourth.Health, "three in all");
@@ -500,11 +504,14 @@ namespace Game.Core.Tests
 
             Fork(player, "shield_throw", 2);
             Use(world, player, "shield_throw");
+            Run(world, 0.3f);
             Assert.Greater(first.Afflictions.StunTicks, 0, "묵직한 방패 stuns");
+            Run(world, 1.5f);
 
             Fork(player, "shield_throw", 1);
             d = fourth.Health;
             Use(world, player, "shield_throw");
+            Run(world, 1.5f);
             Assert.Less(fourth.Health, d, "튀는 방패 goes on");
         }
 

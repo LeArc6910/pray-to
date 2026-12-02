@@ -22,8 +22,6 @@ namespace Game.Client
 
         const FxRamp Steel = FxRamp.Steel, Gold = FxRamp.Gold;
 
-        // How far the thrown shield goes when it finds no one (skills.csv: 7 tiles), in pixels.
-        const float ThrowReach = 112;
 
         // Iron on iron: a glint, a small ring and sparks thrown back.
         static void Clang(List<FxStamp> o, float t, float from, int seed, float cx, float cy, float cone = 360, float toward = 0)
@@ -151,25 +149,10 @@ namespace Game.Client
                 }
                 case "shield_throw":
                 {
-                    // The shield leaves the hand turning, goes out the way faced and comes back to it. Whom it
-                    // strikes on the way is the hit's.
-                    const float life = 0.62f;
-                    if (In(t, 0, life))
-                    {
-                        float reach = c.Length > 0 ? Math.Max(24, c.Length) : ThrowReach * 0.6f;
-                        float u = t / life, far = 8 + reach * (float)Math.Sin(Math.PI * Math.Min(1, u * 1.02f));
-                        float x = dx * far, y = Body + dy * far;
-                        for (int k = 3; k >= 1; k--)
-                        {
-                            float was = 8 + reach * (float)Math.Sin(Math.PI * Math.Max(0, u - k * 0.035f));
-                            Put(o, FxShape.Edge, Steel, 10 - k * 2, 1, dx * was, Body + dy * was, 0.5f - k * 0.12f);
-                        }
-                        Put(o, FxShape.Shield, Steel, 11, 2 + ((int)(t / 0.05f) & 1), x, y);
-                        if (((int)(t / 0.05f) & 1) == 0) Put(o, FxShape.Glint, Gold, 5, 0, x - 2, y + 2, 0.8f);
-                    }
+                    // The throw: a sweep of the arm the way faced. The shield itself flies as the host's projectile
+                    // (World.ThrowShield), striking as it reaches each.
                     if (In(t, 0, 0.14f)) Put(o, FxShape.Crescent, Steel, 12, 80, 0, Body, 1 - U(t, 0, 0.14f), face);
-                    if (In(t, life - 0.08f, life + 0.1f)) Put(o, FxShape.Glint, Gold, 7, 1, dx * 8, Body + dy * 8, 1 - U(t, life, life + 0.1f));
-                    return life + 0.1f;
+                    return 0.2f;
                 }
                 case "bulwark":
                 {

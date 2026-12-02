@@ -9,11 +9,11 @@
 클래스 id는 그대로 `warrior`이고 이름만 기사다. 표의 피해·대기·비용 그대로 넣고 사람 결정을 따랐다. 규칙은 `Core/Simulation/World.Knight.cs`(상태 `Player.Knight`), 시험 `KnightTests`(26), Playtest `scene knight`, 웹 점검 `knightclass`(`knight`는 흑기사 보스 구역이 이미 쓴다). 장치 `resolve`(`ClassMechanics.Resolve`, 0~10, 철벽이면 12): 맞으면 +1(0.5초에 한 번), 막으면 +2, 도발당한 적에게 맞으면 +1 더, 5초 쉬면 초당 1씩 준다. 결의 하나마다 받는 피해 2% 감소(맞는 순간 가진 결의로 센다). 막기는 앞 120°에서 60%, 방패(무기 종류 `shield`, 주무기든 보조 칸이든)를 들면 앞 180°에서 80%. 방패는 `copper_shield`·`iron_shield`로 만들 수 있다(`item_bases.csv`, `recipes.csv`, `weapon_kinds.csv`). 도발은 기존 `Taunt`로 몬스터 3초, 보스는 그 절반(지속 시간은 다른 스킬처럼 단계로 늘어난다), 도전장은 하나를 6초, 그 적이 기사에게 주는 피해 -20%, 함성 도발은 둘레 6칸에 4초 방어도 -15%. 키스톤: 거인은 막기 +0.3초(`BlockLonger`), 불굴은 막은 피해의 30%를 되돌린다(`BlockReflect`, 옛 가시 30을 바꿨다), 철벽은 결의 최대 +2(`ResolveMore`). 화면은 마나 아래 금빛 점 10개(10을 넘으면 12개), 가득 차면 금빛 테두리가 뛴다.
 
 문서와 다른 것(다음에 고칠 수 있는 것):
-- 방패 던지기는 날아가지 않고 그 자리에서 바로 맞힌다(첫 적, 4칸 안의 다음 적들, 돌아오며 첫 적 한 번 더).
+- 방패 던지기는 날아간다(2026-12-02, `World.FlyShield`): 방패가 초당 18칸으로 첫 적에게 날아가 닿을 때 맞히고, 4칸 안의 다음 적으로 튕기고, 돌아오며 첫 적을 한 번 더 맞힌 뒤 손으로 온다. 앞에 아무도 없으면 사거리 끝까지 갔다 돌아온다. 화면에는 아군 투사체(모양 `Boomerang`, 도는 원반)로 보내고, 방패 그림은 아직 부메랑을 빌린다
 - 철갑의 "밀리지 않는다"는 아직 없다(2초마다 결의 +1만).
 - 화면은 철벽을 모른다: 결의가 10을 넘어야 12칸으로 보인다.
 - 옛 전사 스킬(전투 함성, 돌진, 칼날 폭풍, 대지 가르기)은 시트에서 빠졌다. 옛 저장의 단계는 없는 스킬이라 버려진다.
-- 그림·소리(2026-12-02): 스킬 여덟(`shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`, `judgement_sword`)의 아이콘(`SkillArt`)·효과(`SkillFx.Knight.cs`)·소리(`SoundArtKits`)와 방패 아이템 그림(`ItemArt.ShieldRows`)이 있다. 색은 옅은 강철과 금. 없는 것: 손에 든 방패 모습, 방패 던지기 원반이 적 사이를 나는 모습(맞은 자리마다 튕기는 원반만 보인다). `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
+- 그림·소리(2026-12-02): 스킬 여덟(`shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`, `judgement_sword`)의 아이콘(`SkillArt`)·효과(`SkillFx.Knight.cs`)·소리(`SoundArtKits`)와 방패 아이템 그림(`ItemArt.ShieldRows`)이 있다. 색은 옅은 강철과 금. 없는 것: 손에 든 방패 모습, 날아가는 방패의 제 그림(지금은 부메랑 모양을 빌려 돈다. 시전 효과는 팔 휘두름만 남겼다). `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
 - 게임 안 화면(웹 점검)에서는 아직 보지 않았다.
 
 ## 고유 장치: 결의

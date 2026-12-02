@@ -1483,6 +1483,11 @@ namespace Game.Core
             {
                 var projectile = flying[i];
                 if (!_projectiles.Contains(projectile)) continue;
+                if (projectile.Shield != null)
+                {
+                    if (FlyShield(projectile)) _projectiles.Remove(projectile);
+                    continue;
+                }
                 Steer(projectile);
                 projectile.Position += projectile.Velocity * TickSeconds;
                 // A monster's shot may come off the wall or turn back there (World.MonsterAttacks.cs).
