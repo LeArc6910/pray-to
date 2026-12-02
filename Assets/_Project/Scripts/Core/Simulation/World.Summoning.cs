@@ -545,6 +545,11 @@ namespace Game.Core
             return null;
         }
 
+        // A summon's health on the wire (0.139.0, EntityState.State): 0 for one monsters cannot strike, else its share
+        // of its most in 255ths, at least 1 while it stands (WorldClient.EntityView.MinionHealth).
+        public static byte MinionHealthByte(Minion minion) =>
+            !minion.Struck ? (byte)0 : (byte)Math.Clamp((int)MathF.Ceiling(minion.Health / minion.MaxHealth * 255f), 1, 255);
+
         // How much more a summon's blow deals: the summoner's resonance (all three branches out, or two with 군주의
         // 명령), 무리 본능 with enough out, and an ally's shared 영혼 결속.
         internal float MinionFactor(Player owner)

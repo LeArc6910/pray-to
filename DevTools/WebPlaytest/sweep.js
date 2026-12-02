@@ -11553,7 +11553,9 @@ async function bosscontrol(browser) {
     check(!!s, `${name}: 마수에게 생명력이 있다 (${s ? s.struckMinions : '안 옴'})`);
     s = await game.until(t => t.minionHealth < 1, 6000);
     check(!!s, `${name}: 끌려간 슬라임이 마수를 친다 (생명 ${s ? s.minionHealth.toFixed(2) : '그대로'})`);
-    await game.shot(`bosscontrol-beast-${name}`, '울부짖음: 슬라임들이 마수에게 몰려 친다');
+    s = await game.until(t => t.minionHealthClient < 1, 1500);
+    check(!!s, `${name}: 화면이 마수의 생명 막대를 안다 (${s ? s.minionHealthClient.toFixed(2) : '안 옴'})`);
+    await game.shot(`bosscontrol-beast-${name}`, '울부짖음: 슬라임들이 마수에게 몰려 치고, 마수 위에 생명 막대');
     await game.context.close();
   }
 }

@@ -3308,6 +3308,8 @@ namespace Game.Client
                 json.Field("dauntedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Daunted) ?? 0);
                 json.Field("struckMinions", world.Minions.Count(m => m.Struck));
                 json.Field("minionHealth", world.Minions.Where(m => m.Struck).Select(m => m.Health / m.MaxHealth).DefaultIfEmpty(1).Min());
+                // What the view draws as the summon's bar (0.139.0): the lowest share among the summons it sees with health.
+                json.Field("minionHealthClient", root.LocalClient?.Others().Where(v => v.MinionHealth > 0).Select(v => v.MinionHealth).DefaultIfEmpty(1).Min() ?? 1);
                 json.Field("firebirds", world.FirebirdCount);
                 json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.

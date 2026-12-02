@@ -105,6 +105,8 @@ namespace Game.Core
         public float Health { get; }
         public float MaxHealth { get; }
         public byte State { get; }
+        // A summon's share of its health (0.139.0, World.MinionHealthByte), or -1 for one that has none (lasts its time).
+        public float MinionHealth => Kind == EntityKind.Minion && State > 0 ? State / 255f : -1;
         // A monster's state byte (World.EnemyStateByte): its state, the warning of the attack it winds up, and marks.
         public EnemyState EnemyState => (EnemyState)(State & World.EnemyStateMask);
         public Tell EnemyTell => (Tell)((State >> World.EnemyTellShift) & 7);

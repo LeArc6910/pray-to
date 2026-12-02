@@ -113,6 +113,44 @@ namespace Game.Core.Tests
 
         // ---- The beast and 울부짖음 (summoner) ----
 
+        // A struck summon's health goes on the wire (0.139.0) so the view draws its bar, also to one who joins after
+        // it was summoned; a summon that only lasts its time sends none.
+        [Test]
+        public void ASummonsHealthReachesALateJoiner()
+        {
+            Assert.AreEqual(0, World.MinionHealthByte(new Minion(1, 1, 0, Classes.Skill("spirits"), 0, Vec2.Zero)), "none: no bar");
+            var host = new WorldHost(7, Monsters.Shipped, Gear.Data, null, new WorldConfig { EnemyTarget = 0 }, Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
+            var first = new WorldClient("k1", "a", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "summoner" }, Tiles.Shipped);
+            host.Receive(1, first.JoinMessage());
+            host.Tick();
+            host.TakeOutgoing();
+            var world = host.World;
+            var player = world.Players.Single();
+            player.Experience = Leveling.TotalFor(45);
+            World.TeachAll(player, SkillRules.MaxRank);
+            var natural = ClassRules.AllSkillsFor(player.Classes);
+            var order = new List<int> { natural.FindIndex(sk => sk.Id == "beast_call") };
+            order.AddRange(Enumerable.Range(0, natural.Count).Where(i => !order.Contains(i) && !natural[i].IsPassive).Take(ClassRules.SkillSlots - 1));
+            player.ChangeKit(player.Classes, order);
+            Fork(world, player, "beast_call", 2);
+            Use(world, player, "beast_call");
+            var beast = world.Minions.Single(m => m.Skill.Id == "beast_call");
+            Assert.IsTrue(beast.Struck);
+            beast.Health = beast.MaxHealth * 0.4f;
+
+            var late = new WorldClient("k2", "b", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "warrior" }, Tiles.Shipped);
+            host.Receive(2, late.JoinMessage());
+            for (int i = 0; i < 3; i++)
+            {
+                host.Tick();
+                foreach (var message in host.TakeOutgoing())
+                    if (message.Connection == 2) late.Receive(message.Data);
+                late.AdvanceRenderClock(World.TickSeconds);
+            }
+            var seen = late.Others().Single(e => e.Id == beast.Id);
+            Assert.AreEqual(beast.Health / beast.MaxHealth, seen.MinionHealth, 0.01f, "the late joiner sees its health");
+        }
+
         [Test]
         public void AHowledMonsterGoesForTheBeastStrikesItAndTheSpentBeastGoes()
         {

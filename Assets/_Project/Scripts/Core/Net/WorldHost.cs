@@ -873,7 +873,7 @@ namespace Game.Core
             var minions = World.Minions
                 .Where(m => InView(m.Position))
                 .Select(m => new EntityState(
-                    m.Id, EntityKind.Minion, IndexOf(_classes?.Skills, m.Skill), m.Position, m.Facing, m.TicksLeft, m.Skill.DurationTicks, 0));
+                    m.Id, EntityKind.Minion, IndexOf(_classes?.Skills, m.Skill), m.Position, m.Facing, m.TicksLeft, m.Skill.DurationTicks, World.MinionHealthByte(m)));
             var shownSoFar = players.Concat(bosses).Concat(minions).ToList();
             var enemies = World.Enemies
                 // One under the ground for a burrow or gone for a shadow step is not there to be seen; one that lives

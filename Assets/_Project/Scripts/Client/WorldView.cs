@@ -1175,8 +1175,10 @@ namespace Game.Client
                     if (view.BossState != BossState.Dormant) ActiveBoss = view;
                     BossInSight = view.Boss.Id;
                 }
-                Place(body, view.Position, view.Facing, view.Health, view.MaxHealth, tint, glow, deltaTime, pulse,
-                    showHealth: view.Kind != EntityKind.Boss && view.Kind != EntityKind.Minion,
+                // A summon monsters strike shows its health (0.139.0); one that only lasts its time shows none.
+                bool minionBar = view.MinionHealth > 0;
+                Place(body, view.Position, view.Facing, minionBar ? view.MinionHealth : view.Health, minionBar ? 1 : view.MaxHealth, tint, glow, deltaTime, pulse,
+                    showHealth: view.Kind != EntityKind.Boss && (view.Kind != EntityKind.Minion || minionBar),
                     weapon: view.Weapon);
                 if (view.Kind == EntityKind.Boss) BossExtras(body, view);
                 if (view.Kind == EntityKind.Monster) MonsterExtras(body, view);
