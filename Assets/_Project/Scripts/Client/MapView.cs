@@ -773,7 +773,7 @@ namespace Game.Client
             if (_map[x, y] == TileType.MerchantStall || _map[x, y] == TileType.SmithStall || _map[x, y] == TileType.FisherHut || _map[x, y] == TileType.AlchemyTable
                 || _map[x, y] == TileType.RoyalStall || _map[x, y] == TileType.DemonStall || _map[x, y] == TileType.OreStall || _map[x, y] == TileType.WandererStall)
                 return new Color32(220, 90, 100, 255);
-            if (_map[x, y] == TileType.WardStone || _map[x, y] == TileType.TeslaTower) return new Color32(140, 224, 255, 255);
+            if (_map[x, y] == TileType.WardStone || _map[x, y] == TileType.TeslaTower || _map[x, y] == TileType.RepairPillar) return new Color32(140, 224, 255, 255);
             if (World.IsPowerNode(_map[x, y]) || _map[x, y] == TileType.Lever) return Palette.Drill;
             if (_map[x, y] == TileType.Bed) return new Color32(80, 130, 220, 255);
             if (_map[x, y] == TileType.Sprinkler) return new Color32(90, 150, 230, 255);

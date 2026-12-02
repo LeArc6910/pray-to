@@ -234,6 +234,7 @@ namespace Game.Client
             TileType.Smelter => SmelterBody(),
             TileType.Generator => GeneratorBody(),
             TileType.Turret => TurretBody(),
+            _ when World.IsLoadedShooter(type) => TurretBody(),
             TileType.Assembler => AssemblerBody(),
             TileType.ArcFurnace => ArcFurnaceBody(),
             _ when RaisedMachines.Contains(type) => Raised(TileArt.Object(type), RaiseOf(type)),
@@ -249,6 +250,7 @@ namespace Game.Client
         {
             TileType.Drill, TileType.Smelter, TileType.Generator, TileType.Turret, TileType.Keg, TileType.PreservesJar, TileType.Assembler,
             TileType.ArcFurnace, TileType.Coop, TileType.Barn, TileType.AlchemyTable, TileType.TeslaTower,
+            TileType.Mortar, TileType.RepairPillar, TileType.MithrilTurret, TileType.VoidTurret, TileType.StardustTurret,
             TileType.Arm, TileType.Harvester,
         };
 
@@ -286,7 +288,7 @@ namespace Game.Client
             TileType.Drill => 4,
             TileType.Smelter => 6,
             TileType.Generator => 4,
-            TileType.Turret => 2.5f,
+            _ when World.IsLoadedShooter(type) => 2.5f,
             TileType.Assembler => 4,
             TileType.ArcFurnace => 6,
             _ => RaiseOf(type),
@@ -480,6 +482,7 @@ namespace Game.Client
             TileType.Pot, TileType.Banner, TileType.WardStone, TileType.RiftAltar,
             TileType.Drill, TileType.Smelter, TileType.Generator, TileType.Turret, TileType.Keg, TileType.PreservesJar, TileType.Assembler,
             TileType.ArcFurnace, TileType.Coop, TileType.Barn, TileType.AlchemyTable, TileType.TeslaTower,
+            TileType.Mortar, TileType.RepairPillar, TileType.MithrilTurret, TileType.VoidTurret, TileType.StardustTurret,
         };
 
         // A wall block: its top face over its tile (shifted up by its height, so a wall in front hides this one's foot)

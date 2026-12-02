@@ -2586,6 +2586,45 @@ namespace Game.Client
                     player.Inventory.AddMaterial(loot.FindMaterial("turret"), 2);
                     player.InventoryVersion++;
                     break;
+                case "riftmachines":
+                case "riftcross":
+                case "riftcanyon":
+                case "riftislands":
+                case "riftring":
+                {
+                    // D4 (Docs/RiftDefense.md): a level 50 rift of the named shape (riftmachines: any), and for riftmachines
+                    // the new machines laid round the tower, loaded and powered, and challenged so the first wave meets them.
+                    var shapeGate = Near(0, 1);
+                    Lay((shapeGate.X, shapeGate.Y, TileType.RiftAltar));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
+                    player.InventoryVersion++;
+                    if (scene != "riftmachines")
+                        world.RiftShapeNext(scene == "riftcross" ? RiftShape.Cross : scene == "riftcanyon" ? RiftShape.Canyon : scene == "riftislands" ? RiftShape.Islands : RiftShape.Ring);
+                    if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
+                    for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
+                    if (scene != "riftmachines") break;
+                    var machineRun = world.RiftRuns.Single();
+                    var (tx, ty) = machineRun.Dungeon.Layout.RiftTower.Value;
+                    var kit = new (int Dx, int Dy, TileType Kind)[]
+                    {
+                        (-4, 0, TileType.Mortar), (5, 1, TileType.Mortar), (-4, 3, TileType.StardustTurret), (5, -2, TileType.VoidTurret),
+                        (0, -4, TileType.MithrilTurret), (1, 5, TileType.RepairPillar), (3, 5, TileType.Generator), (-2, 5, TileType.Wall),
+                    };
+                    foreach (var (dx, dy, kind) in kit)
+                    {
+                        int x = tx + dx, y = ty + dy;
+                        if (world.Map[x, y] != TileType.Floor || !World.RiftPlaceable(machineRun.Dungeon.Layout, x, y)) continue;
+                        Lay((x, y, kind));
+                        world.RiftPlacedForTest(x, y);
+                        if (kind == TileType.Mortar) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Shell), 20) }, none);
+                        else if (World.IsTurret(kind)) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Ammo), 40) }, none);
+                        else if (kind == TileType.Generator) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial("slime_gel"), 20) }, none);
+                    }
+                    machineRun.TowerHealth = machineRun.TowerMax * 0.6f;
+                    if (!world.RiftChallenge(player.Id)) throw new InvalidOperationException("the challenge was refused");
+                    for (int i = World.Ticks(World.RiftStartSeconds + 0.3f); i > 0; i--) world.Step();
+                    break;
+                }
                 case "riftwave":
                     // The same, challenged and at its first wave.
                     var waveGate = Near(0, 1);
@@ -3636,6 +3675,12 @@ namespace Game.Client
                 json.Field("rift", riftRun == null ? null : $"level {riftRun.Level} stage {riftRun.Stage} {riftRun.Phase} wave {riftRun.Wave} tower {riftRun.TowerHealth:0}/{riftRun.TowerMax:0} left {riftRun.MonstersLeft}");
                 json.Field("riftInside", riftRun != null && world.RiftAt(player.Position) == riftRun);
                 json.Field("riftPlaced", riftRun?.PlacedCount ?? 0);
+                json.Field("riftShape", riftRun?.Dungeon.Layout.RiftShape.ToString());
+                json.Field("riftBiome", riftRun?.Dungeon.Layout.Biome.ToString());
+                // D4: shells left in the run's mortars, ammo in its turrets of every tier (both fall as they shoot).
+                var riftMachines = riftRun == null ? new List<Machine>() : world.Machines.Where(m => riftRun.Placed.Contains(m.Y * world.Map.Width + m.X)).ToList();
+                json.Field("riftShells", riftMachines.Where(m => m.Kind == TileType.Mortar).Sum(m => m.Input.Values.Sum()));
+                json.Field("riftAmmo", riftMachines.Where(m => World.IsTurret(m.Kind)).Sum(m => m.Input.Values.Sum()));
             }
             return json.Close('}');
         }

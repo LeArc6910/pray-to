@@ -882,6 +882,12 @@ namespace Game.Client
             TileType.WaterWheel => WaterWheelStand,
             TileType.SolarPanel => SolarPanelTile,
             TileType.TeslaTower => TeslaTowerTile,
+            // D4 (Docs/RiftDefense.md): stand-ins tinted from the turret's base and the tesla tower's until their own are drawn.
+            TileType.MithrilTurret => MithrilTurretBase,
+            TileType.VoidTurret => VoidTurretBase,
+            TileType.StardustTurret => StardustTurretBase,
+            TileType.Mortar => MortarBase,
+            TileType.RepairPillar => RepairPillarTile,
             TileType.Skylight => SkylightTile,
             _ => null,
         };
@@ -1820,6 +1826,23 @@ namespace Game.Client
             ".____......____.");
 
         // A tesla tower: a copper coil wound round a steel post on a broad base, a glowing ball on top.
+        static PixelImage Tinted(PixelImage image, string hex, float share = 0.4f)
+        {
+            var tint = Rgba.Hex(hex);
+            var copy = image.Copy();
+            for (int y = 0; y < copy.Height; y++)
+                for (int x = 0; x < copy.Width; x++)
+                    if (copy.IsSet(x, y)) copy[x, y] = copy[x, y].Mix(tint, share).WithAlpha(copy[x, y].A);
+            return copy;
+        }
+
+        static PixelImage _mithrilTurret, _voidTurret, _stardustTurret, _mortar, _repairPillar;
+        static PixelImage MithrilTurretBase => _mithrilTurret ??= Tinted(TurretBase, "#9CC8E8");
+        static PixelImage VoidTurretBase => _voidTurret ??= Tinted(TurretBase, "#9A6CE0");
+        static PixelImage StardustTurretBase => _stardustTurret ??= Tinted(TurretBase, "#FFE07A");
+        static PixelImage MortarBase => _mortar ??= Tinted(TurretBase, "#3A2E3E", 0.5f);
+        static PixelImage RepairPillarTile => _repairPillar ??= Tinted(TeslaTowerTile, "#7CF0A0");
+
         static readonly PixelImage TeslaTowerTile = PixelImage.FromRows(new Dictionary<char, Rgba>(MetalPalette)
             {
                 ['c'] = Rgba.Hex("#D6783F"),

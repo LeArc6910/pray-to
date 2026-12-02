@@ -297,7 +297,7 @@ namespace Game.Core
         public const int TeslaLeaps = 2;
         const float TeslaLeap = 3;
         // A TurretShot event's Amount is its length × 10 plus TurretShotKind × what it was: 0 plain, 1 frost, 2 fire,
-        // 3 lightning.
+        // 3 lightning, 4 a mortar's shell (it bursts where it lands, MortarBlast), 5 a repair pillar's mending beam.
         public const int TurretShotKind = 1000;
 
         // The nearest monster in range a shot from here can reach (never a boss).
@@ -322,7 +322,7 @@ namespace Game.Core
             Add(turret.Input, ammo, -1);
             var tags = ammo.Id == FireAmmo ? SkillTag.Fire : ammo.Id == FrostAmmo ? SkillTag.Cold : SkillTag.None;
             int kind = ammo.Id == FireAmmo ? 2 : ammo.Id == FrostAmmo ? 1 : 0;
-            TurretHit(at, target, TurretDamageAt(at), tags, kind);
+            TurretHit(at, target, TurretDamageAt(at, TurretTier(turret.Kind)), tags, kind);
         }
 
         // A tesla tower runs only on power (machines.csv power_only): when its time is up it throws a bolt at the nearest
@@ -339,7 +339,7 @@ namespace Game.Core
             for (int leap = 0; target != null && leap <= TeslaLeaps; leap++)
             {
                 struck.Add(target);
-                TurretHit(from, target, TurretDamageAt(from) * TeslaDamagePercent / 100f, SkillTag.Lightning, 3);
+                TurretHit(from, target, TurretDamageAt(TileMap.Center(tower.X, tower.Y), TeslaTier) * TeslaDamagePercent / 100f, SkillTag.Lightning, 3);
                 from = target.Position;
                 target = _enemies
                     .Where(e => !e.IsDead && !e.Away && !struck.Contains(e) && Vec2.Distance(e.Position, from) <= TeslaLeap + MonsterSizes.Beyond(e.Definition.Radius))
@@ -355,9 +355,16 @@ namespace Game.Core
             var toTarget = target.Position - from;
             _events.Add(new SimEvent(SimEventType.TurretShot, 0, amount: (int)(toTarget.Length * 10) + TurretShotKind * kind, direction: toTarget.Normalized,
                 position: from));
+            TurretStrike(target, toTarget.Normalized, damage, tags);
+        }
+
+        // The damage of a turret's (or a mortar's blast's) hit on one monster, a little push along the way, and a frost
+        // hit's chill or a fire hit's burn.
+        void TurretStrike(Enemy target, Vec2 push, float damage, SkillTag tags)
+        {
             int amount = Combat.Mitigate(damage * ElementFactor(target.Definition, tags), target.Definition.Armor);
             target.Health -= amount;
-            target.Knockback = Knock(target, toTarget.Normalized, KnockbackSpeed * 0.5f);
+            target.Knockback = Knock(target, push, KnockbackSpeed * 0.5f);
             _events.Add(new SimEvent(SimEventType.Hit, 0, target.Id, amount));
             if (!target.IsDead)
             {

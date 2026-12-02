@@ -610,14 +610,14 @@ namespace Game.Core
                 var definition = !rift && status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
                 if (have == null || have.Gate != gate || have.Serial != status.Serial || have.Seed != status.Seed || have.Definition != definition)
                 {
-                    var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed)
+                    var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed, status.Level)
                         : gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
                         : definition != null
                         ? DungeonGenerator.Lay(Map, slot, status.Seed, definition, gate.Biome, _tiles.Terrain)
                         : DungeonPocket.Carve(Map, slot, status.Seed);
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
                         rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome));
-                    Biomes.SetPocket(slot, gate.Biome);
+                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Biome);
                     _rebuiltSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);
                 }

@@ -146,6 +146,12 @@ ammo,ammo,10,iron_bar:1|copper_ore:2,Workbench
 frost_ammo,frost_ammo,10,iron_bar:1|ice_crystal:1,Workbench
 fire_ammo,fire_ammo,10,iron_bar:1|fire_pepper:1,Workbench
 tesla_tower,tesla_tower,1,circuit:3|copper_wire:6|mithril_bar:2,Workbench
+mortar,mortar,1,turret:1|obsidian_bar:2|circuit:2,Workbench
+shell,shell,5,ammo:3|slime_gel:1,Workbench
+repair_pillar,repair_pillar,1,circuit:2|mithril_bar:2|glow_spore:4,Workbench
+mithril_turret,mithril_turret,1,turret:1|mithril_bar:3|circuit:2,Workbench
+void_turret,void_turret,1,mithril_turret:1|void_bar:3|circuit:3,Workbench
+stardust_turret,stardust_turret,1,void_turret:1|stardust_bar:3|circuit:4,Workbench
 bait,bait,4,slime_gel:1|mushroom_spore:1,Workbench
 miner_bait,miner_bait,1,bait:2|copper_ore:3,Workbench
 warden_sigil,warden_sigil,1,rift_shard:1|stone:10,Workbench

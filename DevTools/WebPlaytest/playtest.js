@@ -306,6 +306,16 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'riftbuild', '균열 안 [놓기] 줄');
   await game.context.close();
 
+  // D4: the new machines round the tower, challenged (the whole check is sweep.js riftmachines).
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'equip void_sword void_helmet void_armor void_boots; heal; scene riftmachines');
+  await game.page.waitForTimeout(4000);
+  const riftKit = await state(game);
+  check(riftKit.riftInside && riftKit.riftPlaced >= 6 && !!riftKit.riftShape, `균열 새 기계: 탑 둘레에 놓였다 (${riftKit.riftPlaced}, ${riftKit.riftShape}, ${riftKit.riftBiome})`);
+  await shot(game, profile, 'riftmachines', '균열 새 기계(박격포·포탑 등급·수리 기둥)');
+  await game.context.close();
+
   // Where the stars fell (LC2, Docs/LevelCap60.md): the stars fall and the first site has its veins and star monsters.
   // The whole check is sweep.js starfall.
   game = await open(browser, profile);

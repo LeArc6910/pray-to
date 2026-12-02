@@ -1373,6 +1373,13 @@ DevTools/Local/setup.sh --commit
 - (사람) 손맛: 새 스킬 효과의 세기와 길이, 전격술사로 감전된 몬스터 위 노란 불꽃과 마비된 몬스터의 노란 번쩍임이 잘 읽히는지(너무 시끄럽지 않은지)
 - 결과: (비어 있음)
 
+### 2026-12-02 균열 방어 D4 받기: 새 기계·맵 모양 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftMachines.cs`·`Assets/Tests/EditMode/RiftMachineTests.cs`의 `.meta`가 생기면 커밋한다
+- 기대: EditMode 모두 통과(`RiftMachineTests` 여섯), Console에 컴파일 오류 없음
+- 사람에게(사진으로 알 수 없는 것): 박격포 포탄이 떨어지는 소리(지금은 `Boom` 빌려 씀)와 착탄의 손맛, 수리 기둥 초록 빔이 거슬리지 않는지. 새 기계 다섯의 그림은 임시(포탑 바탕을 물들임)이고 진짜 그림은 따로 온다
+- 결과: (비어 있음)
+
 ### 2026-12-02 균열 방어 D1 받기 (로컬 세션)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftDefense.cs`·`Assets/_Project/Scripts/Core/World/RiftDefenseGenerator.cs`·`Assets/_Project/Scripts/Core/World/RiftStageSheet.cs`·`Assets/_Project/Scripts/Client/GameRoot.Rift.cs`·`Assets/_Project/Data/World/rift_stages.csv`의 `.meta`가 생기고, `SceneSetup`이 `GameSheets.riftStages`를 채운다

@@ -26,14 +26,17 @@ namespace Game.Core
         // multiplier, which turrets do not get: 6절), so a built turret keeps its share of the kills at every level.
         public const float RiftTurretShare = 0.5f;
 
-        // What one turret (or tesla) shot hits for at a spot: the world's flat damage, or in a rift's slot the level's share.
-        float TurretDamageAt(Vec2 at)
+        // What one turret (or tesla, or mortar) shot of the tier hits for at a spot (6절 강화): in the world the flat
+        // damage, a half more for each tier up; in a rift's slot the level's share of a monster's health, cut to
+        // TierShortfall for each tier the machine is below the level's (RiftTier).
+        internal float TurretDamageAt(Vec2 at, int tier = 0)
         {
-            if (RiftAt(at) is not RiftRun run) return TurretDamage;
+            float flat = TurretDamage * (1 + WorldTierStep * Math.Max(0, tier));
+            if (RiftAt(at) is not RiftRun run) return flat;
             var kinds = RiftDefenseKinds(_monsters.Monsters, run.Level);
-            if (kinds.Count == 0) return TurretDamage;
+            if (kinds.Count == 0) return flat;
             float health = (float)kinds.Average(m => m.Health) * (1 + ZoneHealthStep * (RiftZone(run.Level) - 1));
-            return Math.Max(TurretDamage, health * RiftTurretShare);
+            return Math.Max(TurretDamage, health * RiftTurretShare * MathF.Pow(TierShortfall, Math.Max(0, RiftTier(run.Level) - tier)));
         }
 
         // How many of the level's monster blows a placed thing takes (6절 설치물 튼튼함).
@@ -44,6 +47,9 @@ namespace Game.Core
             TileType.IronWall => 30,
             TileType.Turret => 15,
             TileType.TeslaTower => 15,
+            TileType.MithrilTurret or TileType.VoidTurret or TileType.StardustTurret => 15,
+            TileType.Mortar => 12,
+            TileType.RepairPillar => 10,
             TileType.Generator => 10,
             TileType.PowerPole => 5,
             _ => 10,
@@ -209,6 +215,9 @@ namespace Game.Core
 
         // How far a tile is broken (its hardness's worth when it gives way).
         internal float DamageOn(int x, int y) => _wallDamage.GetValueOrDefault(y * Map.Width + x);
+
+        // Breaks a tile partway, in its hardness's worth (the tests' stand-in for a monster's blows).
+        internal void Wound(int x, int y, float amount) => _wallDamage[y * Map.Width + x] = DamageOn(x, y) + amount;
 
         // A blow on a placed thing, at the monster's own pace.
         bool StrikePlaced(Enemy enemy, int x, int y)

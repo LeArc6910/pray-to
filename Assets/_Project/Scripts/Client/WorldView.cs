@@ -1548,9 +1548,9 @@ namespace Game.Client
                     : machine.Kind == TileType.Conveyor ? BeltSprite(false, machine.Direction, BeltArt.Feed(_beltAt, machine.X, machine.Y, machine.Direction), machine.On ? beltFrame : 0)
                     : machine.Kind == TileType.FastConveyor ? BeltSprite(true, machine.Direction, BeltArt.Feed(_beltAt, machine.X, machine.Y, machine.Direction), machine.On ? fastFrame : 0)
                     : machine.Kind == TileType.UndergroundBelt ? HoodSprite(machine.Direction, machine.On ? beltFrame : 0)
-                    : machine.Kind == TileType.PowerPole || machine.Kind == TileType.SolarPanel || machine.Kind == TileType.TeslaTower ? null
+                    : machine.Kind == TileType.PowerPole || machine.Kind == TileType.SolarPanel || machine.Kind == TileType.TeslaTower || machine.Kind == TileType.RepairPillar ? null
                     : machine.Kind == TileType.WaterWheel ? WheelSprite
-                    : machine.Kind == TileType.Turret ? TurretBarrelSprite
+                    : World.IsLoadedShooter(machine.Kind) ? TurretBarrelSprite
                     : machine.Kind == TileType.Splitter ? SplitterSprite
                     : machine.Kind == TileType.Arm ? ArmSprite
                     : machine.Kind == TileType.Sprinkler ? SprinklerSprite
@@ -1582,7 +1582,7 @@ namespace Game.Client
                     // A water wheel turns while there is water beside it.
                     : machine.Kind == TileType.WaterWheel ? (machine.On && machine.Progress > 0 ? -Time.time * 90 % 360 : 0)
                     // A turret points where it last shot.
-                    : machine.Kind == TileType.Turret ? _turretAim.GetValueOrDefault(key, 90)
+                    : World.IsLoadedShooter(machine.Kind) ? _turretAim.GetValueOrDefault(key, 90)
                     // A belt is drawn the way it lies (BeltArt), a big machine as it stands.
                     : size > 1 || World.IsBelt(machine.Kind) ? 0
                     : machine.Direction * 90 + swing;
@@ -2136,6 +2136,8 @@ namespace Game.Client
         static readonly Color FrostShot = new Color(0.55f, 0.85f, 1f, 0.9f);
         static readonly Color FireShot = new Color(1f, 0.5f, 0.2f, 0.9f);
         static readonly Color BoltShot = new Color(0.65f, 0.9f, 1f, 0.95f);
+        static readonly Color ShellTrail = new Color(0.85f, 0.8f, 0.7f, 0.85f);
+        static readonly Color RepairBeam = new Color(0.55f, 1f, 0.7f, 0.8f);
         static readonly Color WireColor = new Color(0.78f, 0.45f, 0.2f, 0.85f);
         static readonly Color PowerLabel = new Color(1f, 0.85f, 0.45f);
 
@@ -2829,6 +2831,33 @@ namespace Game.Client
                         AddTracer(c, d, shotColor);
                         AddFlash(d, 0.35f, shotColor, FlashKind.Impact);
                         Hear(Sound.Zap, muzzle, 0.6f);
+                        break;
+                    }
+                    if (shotKind == 5)
+                    {
+                        // A repair pillar's beam: a soft green line to what it mends, and a few sparkles there.
+                        var mend = muzzle + along * length;
+                        AddTracer(muzzle + new Vector3(0, 0.6f, 0), mend, RepairBeam);
+                        AddFlash(mend, 0.5f, RepairBeam, FlashKind.Sparkles);
+                        break;
+                    }
+                    if (shotKind == 4)
+                    {
+                        // A mortar's shell: an arc of short streaks over the walls, and a ring of fire where it bursts.
+                        var landing = muzzle + along * length;
+                        var last = muzzle + new Vector3(0, 0.4f, 0);
+                        for (int i = 1; i <= 6; i++)
+                        {
+                            float t = i / 6f;
+                            var point = Vector3.Lerp(muzzle, landing, t) + new Vector3(0, Mathf.Sin(t * Mathf.PI) * Mathf.Min(3, length * 0.35f), 0);
+                            if (i % 2 == 1) AddTracer(last, point, ShellTrail);
+                            last = point;
+                        }
+                        AddFlash(landing, World.MortarBlast, FireShot, FlashKind.Ring);
+                        AddFlash(landing, 0.6f, FireShot, FlashKind.Impact);
+                        _turretAim[TileMap.Cell(e.Position.Y) * _client.Map.Width + TileMap.Cell(e.Position.X)] = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
+                        Hear(Sound.Shoot, muzzle, 0.7f);
+                        Hear(Sound.Boom, landing, 0.6f);
                         break;
                     }
                     AddTracer(muzzle + along * 0.4f, muzzle + along * length, shotColor);
