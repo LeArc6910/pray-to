@@ -8,6 +8,9 @@
 #   angle LoRA: a face's expression, Docs/NpcPortraits.md)
 #   python -I comfy.py anima <out_prefix> <prompt file> <seed> [<seed> ...]   (Anima, the anime model of circlestone-labs,
 #   as the owner's batch UI sets it up; MODEL=anima-aesthetic-v1.1.safetensors for the other one on this PC)
+#   python -I comfy.py i2v <input.png> <out_prefix> <seed> "<motion prompt>"   (Wan2.2 I2V A14B GGUF, two-stage
+#   high/low noise + 4-step lightning LoRAs; WH=512 size, LEN=49 frames, STEPS=4, SHIFT=5.0; saves every decoded
+#   frame as its own PNG, out/<out_prefix>_00001.png ...)
 import json, os, sys, time, urllib.request, urllib.parse, uuid
 
 HOST = os.environ.get("COMFY", "http://127.0.0.1:8190")
@@ -119,6 +122,38 @@ def anima(prompt, seed, model="anima-base-v1.0.safetensors", w=1024, h=1024, ste
     }
 
 
+def i2v(image_name, prompt, seed, w=512, h=512, length=49, steps=4, shift=5.0):
+    # Wan2.2 I2V A14B (GGUF, two-stage high/low noise MoE + 4-step lightning LoRAs), a motion comparison
+    # (사람 요청 2026-12-03: 코드만 몸짓 vs 코드+영상 참고 vs 영상 프레임 그대로). Saves every decoded frame as a
+    # separate PNG (out/<prefix>_00001.png ...), so frames can be picked without muxing a video file.
+    neg = "static, blurry, low quality, worst quality, deformed, extra limbs, watermark, text, jpeg artifacts"
+    return {
+        "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_M.gguf"}},
+        "2": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_M.gguf"}},
+        "3": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": "wan2.2_i2v_lightning_4steps_seko_v1_high.safetensors", "strength_model": 1.0}},
+        "4": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["2", 0], "lora_name": "wan2.2_i2v_lightning_4steps_seko_v1_low.safetensors", "strength_model": 1.0}},
+        "5": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["3", 0], "shift": shift}},
+        "6": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["4", 0], "shift": shift}},
+        "7": {"class_type": "CLIPLoader", "inputs": {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default"}},
+        "8": {"class_type": "VAELoader", "inputs": {"vae_name": "wan_2.1_vae.safetensors"}},
+        "9": {"class_type": "LoadImage", "inputs": {"image": image_name}},
+        "10": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": prompt}},
+        "11": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["7", 0], "text": neg}},
+        "12": {"class_type": "WanImageToVideo", "inputs": {"positive": ["10", 0], "negative": ["11", 0], "vae": ["8", 0],
+                                                             "start_image": ["9", 0], "width": w, "height": h, "length": length, "batch_size": 1}},
+        "13": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["5", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["12", 2],
+                                                              "add_noise": "enable", "noise_seed": seed, "steps": steps, "cfg": 1.0,
+                                                              "sampler_name": "euler", "scheduler": "simple", "start_at_step": 0, "end_at_step": steps // 2,
+                                                              "return_with_leftover_noise": "enable"}},
+        "14": {"class_type": "KSamplerAdvanced", "inputs": {"model": ["6", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["13", 0],
+                                                              "add_noise": "disable", "noise_seed": seed, "steps": steps, "cfg": 1.0,
+                                                              "sampler_name": "euler", "scheduler": "simple", "start_at_step": steps // 2, "end_at_step": steps,
+                                                              "return_with_leftover_noise": "disable"}},
+        "15": {"class_type": "VAEDecode", "inputs": {"samples": ["14", 0], "vae": ["8", 0]}},
+        "16": {"class_type": "SaveImage", "inputs": {"images": ["15", 0], "filename_prefix": "i2v"}},
+    }
+
+
 def upload(path):
     boundary = uuid.uuid4().hex
     name = os.path.basename(path)
@@ -154,3 +189,13 @@ if __name__ == "__main__":
         for seed in [int(x) for x in sys.argv[4:]]:
             t = time.time()
             print(run(anima(prompt, seed, model), f"{sys.argv[2]}_{seed}"), f"{time.time() - t:.1f}s", flush=True)
+    elif mode == "i2v":
+        # python -I comfy.py i2v <input.png> <out_prefix> <seed> "<motion prompt>"   (WH=512 size, LEN=49 frames,
+        # STEPS=4 sampler steps, SHIFT=5.0 ModelSamplingSD3; frames land as out/<out_prefix>_NNNNN.png)
+        name = upload(sys.argv[2])
+        wh = int(os.environ.get("WH", "512"))
+        length = int(os.environ.get("LEN", "49"))
+        steps = int(os.environ.get("STEPS", "4"))
+        shift = float(os.environ.get("SHIFT", "5.0"))
+        t = time.time()
+        print(run(i2v(name, sys.argv[5], int(sys.argv[4]), wh, wh, length, steps, shift), sys.argv[3]), f"{time.time() - t:.1f}s", flush=True)
