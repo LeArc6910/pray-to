@@ -10,7 +10,7 @@ namespace Game.Client
         static readonly Dictionary<string, string> DruidBorrowed = new Dictionary<string, string>
         {
             ["thorn_vine"] = "ice_field",
-            ["wolf_form"] = "wild",
+            ["wolf_form"] = "berserk_whirl",
             ["bear_form"] = "taunt",
             ["regrowth_rain"] = "life_spring",
             ["claw"] = "counter_strike",

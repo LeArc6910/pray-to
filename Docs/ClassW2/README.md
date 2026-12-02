@@ -53,7 +53,7 @@
 | 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
 |---|---|---|---|
 | thorn_vine 가시 덩굴 | ice_field | 가시 줄기 | 잎 바스락+나무 두드림(높이 0) |
-| wolf_form 늑대 변신 | wild | 늑대 머리 | 〃(1) |
+| wolf_form 늑대 변신 | berserk_whirl | 늑대 머리 | 〃(1) |
 | bear_form 곰 변신 | taunt | 곰 머리 | 〃(2) |
 | regrowth_rain 재생의 비 | life_spring | 구름과 빗방울 | 〃(3) |
 | claw 할퀴기 | counter_strike | 잎 초록 자리 그림 | 〃(4) |
