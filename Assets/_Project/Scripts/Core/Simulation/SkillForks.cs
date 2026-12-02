@@ -436,6 +436,19 @@ namespace Game.Core
         public const string RendingClaw = "rending_claw";
         public const string ThornRoots = "thorn_roots";
         public const string SpikedHide = "spiked_hide";
+        // Monk (World.Monk.cs).
+        public const string GatherKi = "gather_ki";
+        public const string LightBody = "light_body";
+        public const string FirmBody = "firm_body";
+        public const string AfterimageBurst = "afterimage_burst";
+        public const string HeavyReturn = "heavy_return";
+        public const string MountainFall = "mountain_fall";
+        public const string KiBody = "ki_body";
+        public const string DeepKi = "deep_ki";
+        public const string StompStep = "stomp_step";
+        public const string PushingWave = "pushing_wave";
+        public const string FlowingBody = "flowing_body";
+        public const string ReturningKi = "returning_ki";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -633,6 +646,18 @@ namespace Game.Core
             [RendingClaw] = "맞은 적에게 독(100%를 3초)",
             [ThornRoots] = "묶인 적에게 독(150%를 3초)",
             [SpikedHide] = "나를 친 몬스터에게 받은 피해의 30%",
+            [GatherKi] = "맞으면 기 +1 → +2",
+            [LightBody] = "피하면 대기가 바로 돌아온다",
+            [FirmBody] = "그동안 방어도 +40%",
+            [AfterimageBurst] = "잔상이 사라질 때 둘레 2칸을 150%로 친다",
+            [HeavyReturn] = "되돌림 200% → 350%",
+            [MountainFall] = "맞은 몬스터 1초 기절",
+            [KiBody] = "맞히면 기 +2",
+            [DeepKi] = "기마다 +40% → +60%",
+            [StompStep] = "둘레 1.5칸도 같이 친다",
+            [PushingWave] = "맞은 몬스터를 2칸 밀어낸다",
+            [FlowingBody] = "그동안 이동 속도 +20%",
+            [ReturningKi] = "맞은 적마다 기 +1(셋까지)",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

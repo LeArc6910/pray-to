@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     {
         static readonly MonsterDefinition Slime = Monsters.Shipped.Find("slime");
         static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void" };
-        static readonly string[] Kinds = { "sword", "dagger", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "staff", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "boomerang", "staff", "wand", "orb" };
 
         static World Room(int size = 20) =>
             new World(Maps.Room(size), TileMap.Center(size / 2, size / 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
@@ -40,7 +40,7 @@ namespace Game.Core.Tests
         public void EveryWeaponHasAKindAndEveryStepHasAllElevenFromOre()
         {
             CollectionAssert.IsEmpty(Gear.Data.Errors);
-            Assert.AreEqual(13, Gear.Data.WeaponKinds.Count, "eleven to fight with, the knight's shield and the pickaxe");
+            Assert.AreEqual(14, Gear.Data.WeaponKinds.Count, "twelve to fight with, the knight's shield and the pickaxe");
             foreach (var weapon in Gear.Data.Bases.Where(b => b.Slot == ItemSlot.Weapon))
                 Assert.IsTrue(Gear.Data.WeaponKinds.Contains(weapon.Kind), weapon.Id);
             foreach (string tier in Tiers)

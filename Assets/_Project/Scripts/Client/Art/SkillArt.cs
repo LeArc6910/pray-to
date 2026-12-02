@@ -35,6 +35,8 @@ namespace Game.Client
         static readonly Ramp SoulRamp = Ramp.Of("#7EDCA8");
         // The druid's leaf green.
         static readonly Ramp LeafRamp = Ramp.Of("#6FB848");
+        // The monk's ki amber.
+        static readonly Ramp KiRamp = Ramp.Of("#E8963C");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -82,7 +84,7 @@ namespace Game.Client
         {
             string tint = kind switch
             {
-                WeaponArtKind.Backstep or WeaponArtKind.Pierce or WeaponArtKind.Whirl => "#D9B860",
+                WeaponArtKind.Backstep or WeaponArtKind.Pierce or WeaponArtKind.Whirl or WeaponArtKind.Flurry => "#D9B860",
                 WeaponArtKind.Wave or WeaponArtKind.Barrage or WeaponArtKind.Gravity => "#B07CF0",
                 _ => "#B8C8DC",
             };
@@ -142,6 +144,11 @@ namespace Game.Client
                     for (int i = 0; i < 5; i++) c.Dot(4 + i * 2, 4 + (i * 5) % 9, i % 2 == 0 ? ramp.Light : Rgba.Hex("#FFD45A"));
                     c.Dot(3, 12, ramp.Main);
                     c.Dot(12, 12, ramp.Main);
+                    break;
+                case WeaponArtKind.Flurry:
+                    // Stand-in: three fists in a row with blow lines.
+                    for (int i = 0; i < 3; i++) { c.Disc(5 + i * 3, 5 + i * 3, 2, i == 2 ? ramp.Light : ramp.Main); c.Line(2 + i * 3, 4 + i * 3, 3 + i * 3, 5 + i * 3, ramp.Shade); }
+                    c.Dot(13, 13, Rgba.Hex("#FFE080"));
                     break;
                 case WeaponArtKind.Gravity:
                     c.Disc(8, 8, 3, Rgba.Hex("#2A1650"));
@@ -900,6 +907,20 @@ namespace Game.Client
                 ".....r..r.....",
                 "....r....r....",
                 ".............."),
+            // Monk (Docs/ClassW2/monk.md): stand-in pictures in ki amber, plain shapes, until the art pass (W2b README 남은 것).
+            ["flurry_fist"] = c => { c.Disc(5, 6, 2, KiRamp.Main); c.Disc(9, 8, 2, KiRamp.Light); c.Line(1, 6, 3, 6, KiRamp.Shade); c.Line(5, 9, 7, 9, KiRamp.Shade); c.Dot(12, 8, Gold); },
+            ["deflect"] = c => { c.Arc(8, 8, 5, -60, 60, KiRamp.Light); c.Arrow(2, 4, 7, 7); c.Arrow(9, 9, 13, 13); },
+            ["beckon"] = c => { c.Disc(8, 8, 2, KiRamp.Main); c.Ring(8, 8, 5, KiRamp.Shade); c.Chevrons(2, 8); c.Dot(13, 8, Gold); },
+            ["afterimage_step"] = c => { c.Disc(4, 9, 2, KiRamp.Shade); c.Disc(8, 8, 2, KiRamp.Main); c.Disc(12, 7, 2, KiRamp.Light); },
+            ["redirect"] = c => { c.Arc(7, 8, 5, 90, 270, KiRamp.Light); c.Arrow(7, 3, 13, 3); c.Arrow(2, 13, 7, 13); },
+            ["iron_mountain"] = c => { c.Line(3, 13, 8, 3, KiRamp.Main); c.Line(8, 3, 13, 13, KiRamp.Main); c.Line(3, 13, 13, 13, KiRamp.Shade); c.Arrow(1, 8, 6, 8, thick: true); },
+            ["whirlwind_kick"] = c => { c.Ring(8, 8, 5, KiRamp.Shade); c.Arc(8, 8, 5, 200, 340, KiRamp.Light); c.Arc(8, 8, 3, 20, 160, KiRamp.Main); c.Dot(8, 8, Gold); },
+            ["collapse_fist"] = c => { c.Disc(7, 8, 3, KiRamp.Main); c.Burst(11, 8, 3); c.Line(1, 8, 3, 8, KiRamp.Shade); },
+            ["ki_wave"] = c => { c.Line(2, 8, 13, 8, KiRamp.Light); c.Line(2, 7, 13, 7, KiRamp.Main); c.Line(2, 9, 13, 9, KiRamp.Main); c.Disc(3, 8, 2, Gold); },
+            ["flow_stance"] = c => { c.Arc(8, 8, 5, 0, 180, KiRamp.Main); c.Arc(8, 8, 5, 180, 360, KiRamp.Shade); c.UpArrow(8, 3, small: true); },
+            ["ki_burst"] = c => { c.Burst(8, 8, 5); c.Disc(8, 8, 2, Gold); },
+            ["hundred_fists"] = c => { for (int i = 0; i < 4; i++) c.Disc(4 + i * 2, 4 + (i % 2) * 6, 1, i % 2 == 0 ? KiRamp.Light : KiRamp.Main); c.Disc(11, 8, 2, Gold); c.Ring(11, 8, 3, KiRamp.Shade); },
+            ["shadowless_step"] = c => { c.Disc(8, 8, 2, KiRamp.Light); c.Ring(8, 8, 4, KiRamp.Shade); c.Dot(2, 3, KiRamp.Main); c.Dot(13, 3, KiRamp.Main); c.Dot(2, 13, KiRamp.Main); c.Dot(13, 13, KiRamp.Main); c.Crown(8, 1); },
             // Rogue (Docs/ClassW2/rogue.md): stand-in pictures in shadow violet until the art pass (W2 README 남은 것).
             ["vital_stab"] = c => c.Rows(1, 1, ShadeRamp,
                 "..............",

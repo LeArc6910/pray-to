@@ -11,3 +11,4 @@ rogue,도적,숨어서 다가가 등 뒤를 찌른다. 은신에서 친 첫 타�
 samurai,사무라이,칼을 거두고 기다렸다가 한 번에 벤다. 납도가 찰수록 다음 발도가 세다,Melee:Damage+5%;CritChance+8,melee,damage,iai,
 necromancer,네크로맨서,죽은 몬스터의 영혼을 모아 해골을 일으키고 저주한다. 시체가 많을수록 강하다,Magic:Damage+10%;MaxHealth+5%,magic,damage,souls,
 druid,드루이드,늑대·곰으로 변신하며 칸 넷이 바뀐다. 사람일 때는 덩굴과 비로 돕는다,MaxHealth+10%;HealthRegen+2,magic,support,forms,
+monk,무도가,아슬아슬하게 피해 기를 모으고 그 기로 세게 치거나 둘레 적을 나에게 묶는다,MaxHealth+15%;MoveSpeed+5%,melee,tank,ki,

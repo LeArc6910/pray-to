@@ -54,7 +54,7 @@ namespace Game.Core.Tests
             CollectionAssert.IsEmpty(Gear.Data.Errors);
             var expected = new Dictionary<string, WeaponArtKind>
             {
-                ["sword"] = WeaponArtKind.Parry, ["dagger"] = WeaponArtKind.Vital, ["greatsword"] = WeaponArtKind.Charge, ["spear"] = WeaponArtKind.Dash,
+                ["sword"] = WeaponArtKind.Parry, ["dagger"] = WeaponArtKind.Vital, ["gauntlet"] = WeaponArtKind.Flurry, ["greatsword"] = WeaponArtKind.Charge, ["spear"] = WeaponArtKind.Dash,
                 ["hammer"] = WeaponArtKind.Slam, ["bow"] = WeaponArtKind.Backstep, ["crossbow"] = WeaponArtKind.Pierce, ["throwing"] = WeaponArtKind.Whirl,
                 ["staff"] = WeaponArtKind.Wave, ["wand"] = WeaponArtKind.Barrage, ["orb"] = WeaponArtKind.Gravity,
             };

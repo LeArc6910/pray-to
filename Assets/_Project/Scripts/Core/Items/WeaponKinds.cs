@@ -142,6 +142,8 @@ namespace Game.Core
         Barrage,
         // Orb: a well Reach ahead that draws monsters in for Time, then bursts within Radius.
         Gravity,
+        // Gauntlet: Count blows, evenly over Time, in the arc ahead Reach long and Arc wide, Power in all; no push.
+        Flurry,
     }
 
     public sealed class WeaponArt
@@ -192,16 +194,17 @@ namespace Game.Core
                 Number("art_arc"), Number("art_time"), (int)Number("art_count"), Number("art_stun"), row["art_description"]);
             if (art.Power <= 0 || art.Cooldown <= 0) throw new FormatException("art_power와 art_cooldown은 0보다 커야 합니다.");
             bool needsReach = kind == WeaponArtKind.Parry || kind == WeaponArtKind.Vital || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Dash
-                || kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Gravity;
+                || kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Gravity
+                || kind == WeaponArtKind.Flurry;
             if (needsReach && art.Reach <= 0) throw new FormatException($"{row["art"]}에는 art_reach가 있어야 합니다.");
             bool needsRadius = kind == WeaponArtKind.Dash || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Gravity;
             if (needsRadius && art.Radius <= 0) throw new FormatException($"{row["art"]}에는 art_radius가 있어야 합니다.");
             bool needsTime = kind == WeaponArtKind.Parry || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce
-                || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Gravity;
+                || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Gravity || kind == WeaponArtKind.Flurry;
             if (needsTime && art.Time <= 0) throw new FormatException($"{row["art"]}에는 art_time이 있어야 합니다.");
-            bool needsCount = kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage;
+            bool needsCount = kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Flurry;
             if (needsCount && art.Count <= 0) throw new FormatException($"{row["art"]}에는 art_count가 있어야 합니다.");
-            if ((kind == WeaponArtKind.Parry || kind == WeaponArtKind.Vital || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Wave) && (art.Arc <= 0 || art.Arc > 360))
+            if ((kind == WeaponArtKind.Parry || kind == WeaponArtKind.Vital || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Flurry) && (art.Arc <= 0 || art.Arc > 360))
                 throw new FormatException("art_arc는 0~360입니다.");
             return art;
 

@@ -73,6 +73,7 @@ namespace Game.Client
                 WeaponArtKind.Wave => new List<Moment> { new(ArtPhase.Strike, 0.05f), new(ArtPhase.Strike, 0.14f), new(ArtPhase.Strike, 0.24f), new(ArtPhase.Strike, 0.36f) },
                 WeaponArtKind.Barrage => new List<Moment> { new(ArtPhase.Start, 0.04f), new(ArtPhase.Start, 0.33f), new(ArtPhase.Start, 0.56f), new(ArtPhase.Start, 0.78f) },
                 WeaponArtKind.Gravity => new List<Moment> { new(ArtPhase.Start, 0.3f, well), new(ArtPhase.Start, 1.2f, well), new(ArtPhase.Strike, 0.08f, well), new(ArtPhase.Strike, 0.3f, well) },
+                WeaponArtKind.Flurry => new List<Moment> { new(ArtPhase.Start, 0.05f), new(ArtPhase.Start, 0.15f), new(ArtPhase.Strike, 0.03f), new(ArtPhase.Strike, 0.1f) },
                 _ => new List<Moment>(),
             };
         }
@@ -86,6 +87,7 @@ namespace Game.Client
                 case WeaponArtKind.Parry:
                 case WeaponArtKind.Charge:
                 case WeaponArtKind.Wave:
+                case WeaponArtKind.Flurry:
                     c.Radius = (art.Reach + World.PlayerRadius) * T;
                     break;
                 case WeaponArtKind.Slam:

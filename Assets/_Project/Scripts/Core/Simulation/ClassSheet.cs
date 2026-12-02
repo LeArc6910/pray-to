@@ -293,6 +293,34 @@ namespace Game.Core
         // (ultimate) A dragon a while: harder blows, fire for its swing (용의 각성).
         public const string DragonAwakening = "dragon_awakening";
 
+        // Monk (무도가, World.Monk.cs, Docs/ClassW2/monk.md).
+        // Strikes an arc ahead so many times; ki if any landed (연환권).
+        public const string FlurryFist = "flurry_fist";
+        // A moment in which blows are evaded for ki (흘려보내기).
+        public const string Deflect = "deflect";
+        // Taunts around, a second longer for each ki spent (도발의 손짓).
+        public const string Beckon = "beckon";
+        // Blinks ahead; monsters near the old spot chase an afterimage (잔영 걸음).
+        public const string AfterimageStep = "afterimage_step";
+        // A moment in which an evaded blow is sent back at another enemy (받아넘기기).
+        public const string Redirect = "redirect";
+        // Throws the body ahead, striking and pushing along the way (철산고).
+        public const string IronMountain = "iron_mountain";
+        // Strikes all round (선풍각).
+        public const string WhirlwindKick = "whirlwind_kick";
+        // Spends ki on one hard blow ahead that stuns (붕권).
+        public const string CollapseFist = "collapse_fist";
+        // Spends ki on a line ahead (기공파).
+        public const string KiWave = "ki_wave";
+        // Quicker blows a while; basic hits fill ki (연격 자세).
+        public const string FlowStance = "flow_stance";
+        // Spends all ki on a blast all round (기 폭발).
+        public const string KiBurst = "ki_burst";
+        // (ultimate) Many blows ahead over two seconds, unhurt (백열권).
+        public const string HundredFists = "hundred_fists";
+        // (ultimate) Five seconds of evading, taunting around and answering every blow (무영보).
+        public const string ShadowlessStep = "shadowless_step";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -303,7 +331,8 @@ namespace Game.Core
             VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm,
             Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura,
             SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest,
-            WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening };
+            WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening,
+            FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -380,6 +409,11 @@ namespace Game.Core
             NoMind => SkillKind.Buff,
             RetreatSlash => SkillKind.Dash,
             GaleSlash => SkillKind.Dash,
+            Deflect => SkillKind.Buff,
+            Redirect => SkillKind.Buff,
+            FlowStance => SkillKind.Buff,
+            AfterimageStep => SkillKind.Dash,
+            IronMountain => SkillKind.Dash,
             _ => SkillKind.Nova,
         };
     }
@@ -1087,7 +1121,7 @@ namespace Game.Core
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.GroundRift:
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0, "damage, range, radius");
                     break;
-                case SkillKind.Nova when skill.Rule == SkillRuleNames.KnightTaunt || skill.Rule == SkillRuleNames.Bulwark:
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.KnightTaunt || skill.Rule == SkillRuleNames.Bulwark || skill.Rule == SkillRuleNames.Beckon:
                     Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.ShieldThrow:

@@ -118,7 +118,8 @@ namespace Game.Client
 
         public static HeroStyle StyleOf(HeroWeapon kind, string shape) => shape switch
         {
-            "dagger" => HeroStyle.Dagger,
+            // The gauntlet jabs like the dagger until its own strikes (stand-in, Docs/ClassW2/monk.md).
+            "dagger" or "gauntlet" => HeroStyle.Dagger,
             "greatsword" => HeroStyle.Greatsword,
             "spear" => HeroStyle.Spear,
             "hammer" => HeroStyle.Hammer,
@@ -2147,6 +2148,15 @@ namespace Game.Client
             }
             switch (gear.Shape)
             {
+                case "gauntlet":
+                {
+                    // A plated fist round the hand: a broad short block, its knuckles light, a gold band at the wrist.
+                    Thick(-0.6f, 1.6f, 1.25f, gear.Shade);
+                    Thick(-0.4f, 1.4f, 1f, gear.Main);
+                    fine(1.6f, -1f, 1.6f, 1f, gear.Light);
+                    fine(-0.8f, -1.2f, -0.8f, 1.2f, Gold);
+                    return true;
+                }
                 case "dagger":
                 {
                     // A short blade, a small guard.

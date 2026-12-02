@@ -8,6 +8,7 @@
 | 사무라이 | [samurai.md](samurai.md) | 딜(근접 단일) | 납도 0~5(벚꽃 점 5) | 없음(새 클래스) | 됨(2026-12-02) |
 | 네크로맨서 | [necromancer.md](necromancer.md) | 딜·소환(시체) | 영혼 0~10(옅은 초록 점 10) | 없음(새 클래스) | 됨(2026-12-02) |
 | 드루이드 | [druid.md](druid.md) | 지원(약)·변신 | 형태(사람·늑대·곰·나무 정령·용, 초록 칸 넷과 이름, 몸 빛깔) | 없음(새 클래스) | 됨(2026-12-02) |
+| 무도가 | [monk.md](monk.md) | 탱(회피) | 기 0~10(주황 점 열, 5부터 밝음) | 없음(새 클래스), 새 무기 건틀릿 | 됨(2026-12-02) |
 
 ## 진행
 
@@ -20,6 +21,7 @@
 - 2026-12-02: 드루이드 구현(규칙·시험 12·통신 0.148.0, 형태가 칸을 바꿈(`KitMessage`에 사람 칸 순서 `HomeOrder`), 형태 칸·이름·몸 빛깔, Playtest `scene druid`, 웹 점검 `druid`). 아이콘·효과·소리는 자리 것이다.
 - 2026-12-02: 웹 점검 `necromancer` 통과 20·실패 0(f7a91e84 이후 배포), `druid` 통과 16·실패 0(dd047e69, pc·phone-small). 형태 칸·이름·몸 빛깔이 사진에 보인다. 곰·나무 정령·용 빛깔은 잘 보이고, 늑대의 푸른 잿빛은 옅어 사람 몸과 거의 같다(몸 그림이 생기면 풀린다).
 - W2 묶음 2(네크로맨서·드루이드) 끝. 다음은 W2b(`Docs/ClassOverhaul.md` 7절).
+- 2026-12-02: W2b 묶음 1(무도가 → 결계술사) 시작. 무도가 구현(규칙·시험 14·통신 0.149.0, 새 무기 건틀릿과 무기 기술 질풍 연타, 기 점 열, Playtest `scene monk`, 웹 점검 `monk`). 아이콘·효과·소리·건틀릿 동작은 자리 것이다.
 
 ## 남은 것
 
@@ -29,6 +31,7 @@
   - 네크로맨서: 아이콘 13(`SoulRamp`)·효과 13(`SkillFx.Necromancer.cs` `NecromancerBorrowed`)·소리 13 모두 자리 것. 시체 그림 없음(호스트만 안다), 해골·해골 마법사·군단 해골은 정령 몸을 뼈 빛(`CreatureArt.BoneWhite`)으로 칠해 쓴다, 영혼이 날아드는 효과 없음
   - 드루이드: 아이콘 13(`LeafRamp`)·효과 13(`SkillFx.Druid.cs` `DruidBorrowed`)·소리 13 모두 자리 것. 늑대·곰·나무 정령·용 몸 그림이 없어 사람 몸에 빛깔만 입힌다(`WorldView.FormLook`: 늑대 푸른 잿빛, 곰 갈색, 나무 정령 초록, 용 붉음). 변신 소리와 무리 사냥 늑대의 제 몸도 없다(늑대는 마수 몸에 `CreatureArt.BeastBrown`).
   - 드루이드 타협(코드): 변신 중 스킬을 배우거나 칸을 바꾸면 사람으로 돌아온다. 형태가 바뀌면 클라이언트는 칸의 재사용 대기 표시를 처음부터 다시 받는다(호스트 값은 그대로).
+  - 무도가: 아이콘 13(`KiRamp`)·효과 13(`SkillFx.Monk.cs` `MonkBorrowed`)·소리 13 모두 자리 것. 건틀릿 제 동작이 없어 단검 동작을 빌린다(`HeroArt.StyleOf`). 건틀릿 무기·아이템 그림과 질풍 연타 효과는 자리 그림. 회피 순간(흘려보내기·무영보) 잔상 효과 없음.
 
 ### 네크로맨서 빌림 대조표
 
@@ -65,3 +68,21 @@
 | nature_wrath 자연의 분노 | thunderfall | 잎 초록 자리 그림 | 〃(10) |
 | ancient_treant 고대 나무 정령 | bulwark | 잎 초록 자리 그림 | 〃(11) |
 | dragon_awakening 용의 각성 | phoenix_descent | 잎 초록 자리 그림 | 〃(12) |
+
+### 무도가 빌림 대조표
+
+| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
+|---|---|---|---|
+| flurry_fist 연환권 | counter_strike | 주먹 셋 | 둔탁한 타격+숨(높이 0) |
+| deflect 흘려보내기 | iron_skin | 비낀 손 | 〃(1) |
+| beckon 도발의 손짓 | taunt | 손짓 | 〃(2) |
+| afterimage_step 잔영 걸음 | charge | 잔상 셋 | 〃(3) |
+| redirect 받아넘기기 | frenzy | 굽은 화살 | 〃(4) |
+| iron_mountain 철산고 | leap_strike | 어깨 | 〃(5) |
+| whirlwind_kick 선풍각 | berserk_whirl | 고리 | 〃(6) |
+| collapse_fist 붕권 | crush | 큰 주먹 | 〃(7) |
+| ki_wave 기공파 | power_shot | 기 줄기 | 〃(8) |
+| flow_stance 연격 자세 | war_cry | 물결 | 〃(9) |
+| ki_burst 기 폭발 | ground_slam | 터짐 | 〃(10) |
+| hundred_fists 백열권 | blade_storm | 주먹 여럿 | 〃(11) |
+| shadowless_step 무영보 | thunderclap | 그림자 발 | 〃(12) |

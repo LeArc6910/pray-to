@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11854,6 +11854,78 @@ async function druid(browser) {
   }
 }
 
+// The monk (W2b, Docs/ClassW2/monk.md, 2026-12-02): the gauntlet's 질풍 연타 (V, five blows), 연환권 filling ki,
+// the ki dots under the mana, 받아넘기기 then 붕권 spending ki, and the ultimates 백열권 and 무영보. Icons, effects and
+// sounds are borrowed stand-ins until Fable's. PC by keys, a small phone by its buttons.
+async function monk(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 무도가 ${name} (W2b)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'monk');
+    }
+    await game.wait(1000);
+    // Slots: 연환권, 받아넘기기, 붕권, 기 폭발.
+    await game.send('classes monk; xp 400000; teach 5; classes monk 0,4,7,10; goto wild; equip copper_gauntlet; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene monk; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.7, profile.context.viewport.height / 2);
+    await game.wait(300);
+    let s = await game.state();
+    check(s.art === 'Flurry', `${name}: 건틀릿의 기술은 질풍 연타 (${s.art})`);
+    if (game.touch) await game.press('art');
+    else await game.page.keyboard.press('KeyV');
+    await game.wait(200);
+    await game.shot(`monk-flurry-${name}`, '건틀릿 질풍 연타: 앞에 빠른 주먹 다섯 번(단검 동작 자리표시)');
+    await game.wait(600);
+
+    const before = (await game.state()).ki;
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.ki > before, 2000);
+    check(!!s, `${name}: 연환권이 맞히면 기가 찬다 (${before} → ${s ? s.ki : (await game.state()).ki})`);
+    check(!!(s || (await game.state())).mechanicShown, `${name}: 마나 아래 기 점`);
+    await game.send('mechanic 10');
+    await game.wait(300);
+    await game.shot(`monk-ki-${name}`, '기 10: 마나 아래 주황 점이 차고 5 이상은 밝다');
+    await press(1, 'KeyE');
+    await game.wait(100);
+    await game.shot(`monk-redirect-${name}`, '받아넘기기 자세(분노 효과 자리표시)');
+    await game.wait(700);
+    s = await game.state();
+    const kiBefore = s.ki;
+    await press(2, 'KeyR');
+    s = await game.until(t => t.ki < kiBefore, 2000);
+    check(!!s, `${name}: 붕권이 기를 쓴다 (${kiBefore} → ${s ? s.ki : (await game.state()).ki})`);
+    await game.wait(100);
+    await game.shot(`monk-collapse-${name}`, '붕권: 앞 좁은 부채꼴 강타(분쇄 효과 자리표시)');
+
+    for (const [ultimate, look] of [['hundred_fists', '백열권: 2초 동안 앞을 빠르게 친다(칼날 폭풍 효과 자리표시)'], ['shadowless_step', '무영보: 둘레를 치고 5초 회피(천둥 효과 자리표시)']]) {
+      if (ultimate === 'shadowless_step') await game.send('unlearn hundred_fists');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      await game.wait(350);
+      await game.shot(`monk-${ultimate}-${name}`, look);
+      await game.send('ultimate ready');
+      await game.wait(300);
+    }
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -12162,7 +12234,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

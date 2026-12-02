@@ -61,6 +61,7 @@ namespace Game.Client
                 case WeaponArtKind.Parry:
                 case WeaponArtKind.Charge:
                 case WeaponArtKind.Wave:
+                case WeaponArtKind.Flurry:
                     context.Radius = (art.Reach + World.PlayerRadius) * px;
                     break;
                 case WeaponArtKind.Slam:

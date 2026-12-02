@@ -112,6 +112,21 @@ namespace Game.Client
         // The kinds of weapon (Docs/Weapons.md) by shape until their own drawings (묶음 B): a short blade, a broad one,
         // a spear's head on a long haft, a hammer's block, a crossbow's prod on its stock, a boomerang's bend, a
         // wand's small stone and an orb in its holder.
+        // A plated fist, knuckles forward, the band of its cuff below.
+        static readonly string[] Gauntlet =
+        {
+            "..........",
+            "...LLLL...",
+            "..LMMMML..",
+            "..MmMmMM..",
+            "..MMMMMm..",
+            "..mMMMmm..",
+            "...mMMm...",
+            "...yyyy...",
+            "...mmmm...",
+            "..........",
+        };
+
         static readonly string[] Dagger =
         {
             "..........",
@@ -410,6 +425,7 @@ namespace Game.Client
         static string[] WeaponRows(ItemBase item) => item.Kind?.Id switch
         {
             "dagger" => Dagger,
+            "gauntlet" => Gauntlet,
             "greatsword" => Greatsword,
             "spear" => Spear,
             "hammer" => Hammer,

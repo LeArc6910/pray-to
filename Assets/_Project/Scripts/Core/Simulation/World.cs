@@ -227,6 +227,7 @@ namespace Game.Core
             UpdateKnight();
             UpdateRogue();
             UpdateSamurai();
+            UpdateMonk();
             UpdateNecromancer();
             UpdateDruid();
             UpdateFirebirds();
@@ -745,6 +746,7 @@ namespace Game.Core
             ClearKnight(player);
             ClearRogue(player);
             ClearSamurai(player);
+            ClearMonk(player);
             ClearNecromancer(player);
             ClearDruid(player);
             player.Afflictions.Clear();

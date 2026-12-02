@@ -63,8 +63,9 @@ stardust_boots,스타더스트 장화,boots,50,,Armor+70~85,2,100
 stardust_ring,스타더스트 반지,ring,50,,MaxHealth+147~175,1,60
 stardust_amulet,스타더스트 목걸이,amulet,50,,Damage+27~32%,1,60
 
-# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
+# 무기 종류(2026-11-27, Docs/Weapons.md): 구간마다 광석 무기 11종. 같은 구간의 초당 피해가 비슷하게 피해를 적었다(검 × 단검 0.6, 건틀릿 0.5, 대검 1.7, 창 1.15, 망치 1.9 / 활 × 석궁 2.2, 부메랑 0.85 / 지팡이 × 완드 0.49, 오브 1.2)
 copper_dagger,구리 단검,weapon,1,melee,Damage+2~4;CritChance+8,3,27,,,,,,,,,,dagger
+copper_gauntlet,구리 건틀릿,weapon,1,melee,Damage+2~3,3,27,,,,,,,,,,gauntlet
 copper_greatsword,구리 대검,weapon,1,melee,Damage+7~10,3,27,,,,,,,,,,greatsword
 copper_spear,구리 창,weapon,1,melee,Damage+5~7,3,27,,,,,,,,,,spear
 copper_hammer,구리 망치,weapon,1,melee,Damage+8~11,3,27,,,,,,,,,,hammer
@@ -74,6 +75,7 @@ copper_wand,구리 완드,weapon,1,magic,Damage+1~3;Magic:Damage+30%,3,27,,,,,,,
 copper_orb,구리 오브,weapon,1,magic,Damage+4~6;Magic:Damage+30%,3,27,,,,,,,,,,orb
 copper_shield,구리 방패,weapon,1,melee,Damage+2~3;Armor+3~5,3,20,,,,,,,,,,shield
 iron_dagger,철 단검,weapon,10,melee,Damage+5~7;CritChance+8,3,27,,,,,,,,,,dagger
+iron_gauntlet,철 건틀릿,weapon,10,melee,Damage+5~6,3,27,,,,,,,,,,gauntlet
 iron_greatsword,철 대검,weapon,10,melee,Damage+15~20,3,27,,,,,,,,,,greatsword
 iron_spear,철 창,weapon,10,melee,Damage+10~14,3,27,,,,,,,,,,spear
 iron_hammer,철 망치,weapon,10,melee,Damage+17~23,3,27,,,,,,,,,,hammer
@@ -83,6 +85,7 @@ iron_wand,철 완드,weapon,10,magic,Damage+3~5;Magic:Damage+35%,3,27,,,,,,,,,,w
 iron_orb,철 오브,weapon,10,magic,Damage+8~12;Magic:Damage+35%,3,27,,,,,,,,,,orb
 iron_shield,철 방패,weapon,10,melee,Damage+4~6;Armor+7~10,3,20,,,,,,,,,,shield
 mithril_dagger,미스릴 단검,weapon,20,melee,Damage+13~16;CritChance+8,3,27,,,,,,,,,,dagger
+mithril_gauntlet,미스릴 건틀릿,weapon,20,melee,Damage+11~13,3,27,,,,,,,,,,gauntlet
 mithril_greatsword,미스릴 대검,weapon,20,melee,Damage+36~44,3,27,,,,,,,,,,greatsword
 mithril_spear,미스릴 창,weapon,20,melee,Damage+24~30,3,27,,,,,,,,,,spear
 mithril_hammer,미스릴 망치,weapon,20,melee,Damage+40~49,3,27,,,,,,,,,,hammer
@@ -91,6 +94,7 @@ mithril_boomerang,미스릴 부메랑,weapon,20,ranged,Damage+14~19,3,27,,,,,,,,
 mithril_wand,미스릴 완드,weapon,20,magic,Damage+8~11;Magic:Damage+40%,3,27,,,,,,,,,,wand
 mithril_orb,미스릴 오브,weapon,20,magic,Damage+20~26;Magic:Damage+40%,3,27,,,,,,,,,,orb
 obsidian_dagger,흑요석 단검,weapon,30,melee,Damage+26~31;CritChance+8,3,27,,,,,,,,,,dagger
+obsidian_gauntlet,흑요석 건틀릿,weapon,30,melee,Damage+22~26,3,27,,,,,,,,,,gauntlet
 obsidian_greatsword,흑요석 대검,weapon,30,melee,Damage+75~88,3,27,,,,,,,,,,greatsword
 obsidian_spear,흑요석 창,weapon,30,melee,Damage+51~60,3,27,,,,,,,,,,spear
 obsidian_hammer,흑요석 망치,weapon,30,melee,Damage+84~99,3,27,,,,,,,,,,hammer
@@ -99,6 +103,7 @@ obsidian_boomerang,흑요석 부메랑,weapon,30,ranged,Damage+31~37,3,27,,,,,,,
 obsidian_wand,흑요석 완드,weapon,30,magic,Damage+17~21;Magic:Damage+45%,3,27,,,,,,,,,,wand
 obsidian_orb,흑요석 오브,weapon,30,magic,Damage+43~52;Magic:Damage+45%,3,27,,,,,,,,,,orb
 void_dagger,공허 단검,weapon,40,melee,Damage+53~61;CritChance+8,3,27,,,,,,,,,,dagger
+void_gauntlet,공허 건틀릿,weapon,40,melee,Damage+44~51,3,27,,,,,,,,,,gauntlet
 void_greatsword,공허 대검,weapon,40,melee,Damage+150~173,3,27,,,,,,,,,,greatsword
 void_spear,공허 창,weapon,40,melee,Damage+101~117,3,27,,,,,,,,,,spear
 void_hammer,공허 망치,weapon,40,melee,Damage+167~194,3,27,,,,,,,,,,hammer
@@ -107,6 +112,7 @@ void_boomerang,공허 부메랑,weapon,40,ranged,Damage+61~71,3,27,,,,,,,,,,thro
 void_wand,공허 완드,weapon,40,magic,Damage+35~41;Magic:Damage+50%,3,27,,,,,,,,,,wand
 void_orb,공허 오브,weapon,40,magic,Damage+86~101;Magic:Damage+50%,3,27,,,,,,,,,,orb
 stardust_dagger,스타더스트 단검,weapon,50,melee,Damage+103~119;CritChance+8,3,27,,,,,,,,,,dagger
+stardust_gauntlet,스타더스트 건틀릿,weapon,50,melee,Damage+86~100,3,27,,,,,,,,,,gauntlet
 stardust_greatsword,스타더스트 대검,weapon,50,melee,Damage+292~337,3,27,,,,,,,,,,greatsword
 stardust_spear,스타더스트 창,weapon,50,melee,Damage+197~228,3,27,,,,,,,,,,spear
 stardust_hammer,스타더스트 망치,weapon,50,melee,Damage+326~378,3,27,,,,,,,,,,hammer

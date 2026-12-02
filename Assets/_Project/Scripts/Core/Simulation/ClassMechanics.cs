@@ -88,6 +88,11 @@ namespace Game.Core
         // skills; shown as ten pale green dots. Gone on death.
         public const string Souls = "souls";
         public const int SoulsMax = 10;
+        // The monk's ki (World.Monk.cs): filled by evading blows and by landing 연환권, spent by 붕권, 기공파, 기 폭발 and
+        // 도발의 손짓; falls one every three seconds without a gain. Shown as ten gold dots.
+        public const string Ki = "ki";
+        public const int KiMax = 10;
+        public const float KiFallSeconds = 3f;
         // The druid's form (World.Druid.cs, DruidForms): 0 a person, 1 wolf, 2 bear, 3 treant, 4 dragon. It never falls.
         public const string Forms = "forms";
 
@@ -106,6 +111,7 @@ namespace Game.Core
             new ClassMechanic(Iai, "납도", IaiMax),
             new ClassMechanic(Souls, "영혼", SoulsMax),
             new ClassMechanic(Forms, "형태", DruidForms.Dragon),
+            new ClassMechanic(Ki, "기", KiMax, fallSeconds: KiFallSeconds),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

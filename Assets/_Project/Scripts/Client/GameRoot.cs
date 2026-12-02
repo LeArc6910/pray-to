@@ -2664,6 +2664,13 @@ namespace Game.Client
                 lit = Color.Lerp(new Color(1f, 1f, 1f, previous.a), new Color(1f, 0.86f, 0.45f, previous.a), glow);
                 dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
             }
+            // The monk's ki: ten amber dots, brighter from five on (붕권 and 기공파 take five at most).
+            if (mechanic.Id == ClassMechanics.Ki)
+            {
+                bool high = value >= World.CollapseKi;
+                lit = high ? new Color(1f, 0.72f, 0.28f, previous.a) : new Color(0.9f, 0.56f, 0.22f, previous.a);
+                dark = new Color(0.2f, 0.13f, 0.07f, 0.85f * previous.a);
+            }
             // The samurai's sheath: cherry-pink dots, shimmering while full (the next draw is sure to crit).
             if (mechanic.Id == ClassMechanics.Iai)
             {

@@ -167,6 +167,18 @@ namespace Game.Core
                     }
                     if (active.Done >= art.Count) player.Art = null;
                     break;
+                case WeaponArtKind.Flurry:
+                    // Count blows, evenly over Time, in the arc ahead; none pushes, so the monster stays in reach.
+                    while (active.Done < art.Count && active.Age >= (active.Done + 1) * time / art.Count)
+                    {
+                        active.Done++;
+                        var aim = active.Aim;
+                        var origin = player.Position;
+                        ArtEvent(player, active, ArtPhase.Strike, origin + aim * (art.Reach / 2));
+                        ArtStrike(player, active, (at, radius) => Combat.InArc(origin, aim, at, radius, art.Reach, art.Arc), art.Power / art.Count, origin, push: 0, line: false);
+                    }
+                    if (active.Done >= art.Count) player.Art = null;
+                    break;
                 case WeaponArtKind.Barrage:
                     while (active.Done < art.Count && active.Age >= active.Done * time / art.Count)
                     {

@@ -273,6 +273,7 @@ namespace Game.Core
             if (PerformSamurai(player, skill, slot, aim)) return;
             if (PerformNecromancer(player, skill, slot, aim)) return;
             if (PerformDruid(player, skill, slot, aim)) return;
+            if (PerformMonk(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -579,6 +580,7 @@ namespace Game.Core
             if (!thorns) KnightStruck(player);
             if (!thorns) RogueStruck(player, enemy.Id, amount, cause);
             if (!thorns) SamuraiStruck(player);
+            if (!thorns) MonkStruck(player, cause);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
             if (enemy.IsDead)
@@ -622,6 +624,7 @@ namespace Game.Core
             if (!thorns) KnightStruck(player);
             if (!thorns) RogueStruck(player, boss.Id, amount, cause);
             if (!thorns) SamuraiStruck(player);
+            if (!thorns) MonkStruck(player, cause);
             if (boss.IsDead)
             {
                 GearKill(player);

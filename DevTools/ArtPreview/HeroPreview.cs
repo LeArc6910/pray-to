@@ -64,7 +64,7 @@ namespace Game.Client
             var weapons = new[] { HeroWeapon.Sword, HeroWeapon.Bow, HeroWeapon.Staff, HeroWeapon.Pick, HeroWeapon.None };
             // The four of old and bare hands, then the kinds with motions of their own (HeroStyle, Docs/Weapons.md 묶음 B).
             var gears = weapons.Select(HeroGear.Plain)
-                .Concat(new[] { "dagger", "greatsword", "spear", "hammer", "crossbow", "throwing", "wand", "orb" }.Select(HeroGear.PlainKind)).ToList();
+                .Concat(new[] { "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "wand", "orb" }.Select(HeroGear.PlainKind)).ToList();
             foreach (var gear in gears)
             {
                 var weapon = gear.Style;

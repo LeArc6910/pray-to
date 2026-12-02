@@ -1,22 +1,22 @@
 id,name,x,y,links,stats,kind,effects,path
 # 특성 트리(Docs/ClassW0.md P1·P1b, DevTools/PassiveTree/build.py가 만든다). 갈래 여섯을 시작점 둘레에: 지능(동) 민첩(남동) 탐험(남서) 힘(서) 수호(북서) 소환(북동). 이웃 갈래 사이의 br_ 점이 다리. kind는 start·notable·keystone(규칙을 뒤집는 큰 점, 대가가 있다). effects는 장비 효과 문법(Docs/Gear.md). path는 그 점이 추천 길에 있는 클래스 id(|로 나눔)
 start,시작,0,0,,,start,,
-str1,단련,-2,0,start,MaxHealth+5%,,,warrior|berserker|rogue|samurai
-str2,근력,-4,0,str1,Melee:Damage+8%,,,warrior|berserker|rogue|samurai
-str4,강철 피부,-5,0,str2,MaxHealth+10%;Armor+10%,notable,,warrior|berserker|rogue|samurai
-str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior|berserker|rogue|samurai
-str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai
-str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue|samurai
-str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai
-str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker|rogue|samurai
-str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue|samurai
-str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker|rogue|samurai
-str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker|rogue|samurai
-str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior
-str31,큰 걸음,-10,2,str16,MaxHealth+5%,,,warrior
-str32,두꺼운 목,-12,2,str31,MaxHealth+4%;Armor+5%,,,warrior
-str33,거구,-13,2,str32,MaxHealth+6%,,,warrior
-str_k1,거인,-14,3,str33,MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%,keystone,block_longer:0.3,warrior
+str1,단련,-2,0,start,MaxHealth+5%,,,warrior|berserker|rogue|samurai|monk
+str2,근력,-4,0,str1,Melee:Damage+8%,,,warrior|berserker|rogue|samurai|monk
+str4,강철 피부,-5,0,str2,MaxHealth+10%;Armor+10%,notable,,warrior|berserker|rogue|samurai|monk
+str5,베기 연습,-6,2,str4,Melee:Damage+8%,,,warrior|berserker|rogue|samurai|monk
+str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai|monk
+str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker|rogue|samurai|monk
+str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker|rogue|samurai|monk
+str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker|rogue|samurai|monk
+str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker|rogue|samurai|monk
+str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker|rogue|samurai|monk
+str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker|rogue|samurai|monk
+str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior|monk
+str31,큰 걸음,-10,2,str16,MaxHealth+5%,,,warrior|monk
+str32,두꺼운 목,-12,2,str31,MaxHealth+4%;Armor+5%,,,warrior|monk
+str33,거구,-13,2,str32,MaxHealth+6%,,,warrior|monk
+str_k1,거인,-14,3,str33,MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%,keystone,block_longer:0.3,warrior|monk
 str34,발 디딤,-10,0,str16,Melee:Damage+6%,,,
 str35,칼 뽑기,-12,0,str34,Melee:Damage+5%;CritChance+1,,,
 str36,한 호흡,-13,0,str35,Melee:Damage+8%,,,
@@ -31,9 +31,9 @@ str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
 str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,block_reflect:30,
-grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid
-grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid
-grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid
+grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid|monk
+grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid|monk
+grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid|monk
 grd3,방패의 마음,-4,-4,grd4,Armor+10%,,,
 grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,

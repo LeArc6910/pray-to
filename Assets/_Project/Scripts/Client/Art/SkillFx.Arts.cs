@@ -302,6 +302,28 @@ namespace Game.Client
                     Ring(o, FxRamp.Sand, t, 0, R, 2, 0.08f, 0.24f, 0, 0, true);
                     FxLayers.Shock(o, FxRamp.Sand, t, 0, R / 1.3f, 0, 0, 0.24f, true);
                     return 0.3f;
+                // ---------------- gauntlet ----------------
+                case "art_flurry_start":
+                {
+                    // Stand-in (Fable redraws): the fists wind up, a short gold flare at the hands.
+                    const float life = 0.2f;
+                    if (!In(t, 0, life)) return life;
+                    float u = U(t, 0, life);
+                    Put(o, FxShape.Crescent, FxRamp.Sand, 7, 100, dx * 3, Body + dy * 3, 0.8f * (1 - u), face);
+                    FxLayers.Light(o, FxRamp.Sand, 16, 0.5f * (1 - u), dx * 4, Body, 2);
+                    return life;
+                }
+                case "art_flurry":
+                {
+                    // Stand-in: each blow is a quick crescent at the reach with a glint where it lands.
+                    const float life = 0.18f;
+                    if (!In(t, 0, life)) return life;
+                    float u = U(t, 0, life), hx = dx * R * 0.8f, hy = Body + dy * R * 0.8f;
+                    Put(o, FxShape.Smear, FxRamp.Sand, Math.Max(4, (int)R), 100, 0, Body, 0.9f * (1 - u), face);
+                    if (t < 0.08f) Put(o, FxShape.Glint, FxRamp.Sand, 7, 1, hx, hy);
+                    FxLayers.Light(o, FxRamp.Sand, 14, 0.5f * (1 - u), hx, hy - Body, 2);
+                    return life;
+                }
                 // ---------------- staff ----------------
                 case "art_wave":
                 {

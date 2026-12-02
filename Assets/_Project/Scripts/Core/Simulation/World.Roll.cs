@@ -66,9 +66,15 @@ namespace Game.Core
         {
             // An ultimate's guard (World.UseUltimate): every blow passes through, untold.
             if (player.Guarded) return true;
+            // The monk's evading stances (World.Monk.cs).
+            if (MonkEvades(player, source)) return true;
             if (!player.Dodging) return false;
             player.Dodges++;
-            if (!player.Dodged) _events.Add(new SimEvent(SimEventType.Dodged, source, player.Id));
+            if (!player.Dodged)
+            {
+                _events.Add(new SimEvent(SimEventType.Dodged, source, player.Id));
+                MonkRolled(player);
+            }
             player.Dodged = true;
             return true;
         }

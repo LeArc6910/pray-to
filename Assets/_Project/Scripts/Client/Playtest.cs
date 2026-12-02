@@ -2111,6 +2111,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.8f, 0f), (2.4f, 0.8f), (2.4f, -0.8f), (3.5f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The monk (Docs/ClassW2/monk.md): four tough slimes close ahead for the gauntlet's flurry, 연타권, 붕권,
+                // 흘려보내기 and 손짓 to draw (sweep.js monk).
+                case "monk":
+                    foreach (var (dx, dy) in new[] { (1.3f, 0f), (1.8f, 0.7f), (1.8f, -0.7f), (2.6f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3333,6 +3339,8 @@ namespace Game.Client
                 json.Field("corpses", world.Corpses.Count);
                 json.Field("cursed", world.Cursed.Count());
                 json.Field("myMinions", world.Minions.Count(m => m.OwnerId == player.Id));
+                // The monk's (W2b): ki on the host.
+                json.Field("ki", player.Mechanic?.Id == ClassMechanics.Ki ? player.MechanicValue : -1);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
                 json.Field("form", (int)player.Form);
                 json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);

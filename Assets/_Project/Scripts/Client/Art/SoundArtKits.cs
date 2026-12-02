@@ -866,11 +866,39 @@ namespace Game.Client
                     level = 0.65f;
                     break;
                 }
+                // ---- Monk (Docs/ClassW2/monk.md): stand-ins until the sound pass (W2b README 남은 것). A dull thump of a
+                // fist and a short breath of air, pitched apart per skill so no two are the same. ----
+                case "flurry_fist":
+                case "deflect":
+                case "beckon":
+                case "afterimage_step":
+                case "redirect":
+                case "iron_mountain":
+                case "whirlwind_kick":
+                case "collapse_fist":
+                case "ki_wave":
+                case "flow_stance":
+                case "ki_burst":
+                case "hundred_fists":
+                case "shadowless_step":
+                {
+                    int n = Array.IndexOf(Monk, id);
+                    parts.Add(Tone(Wave.Sine, 0, 0.16f, 130 + 12 * n, 70 + 6 * n, 0.4f, attack: 0.004f, decay: 9));
+                    parts.Add(Noise(0, 0.12f + 0.01f * n, 0.4f, 0.35f, attack: 0.005f, decay: 7, seed: 1200 + n));
+                    parts.Add(Tone(Wave.Triangle, 0.04f, 0.12f, 700 + 35 * n, 560, 0.05f, attack: 0.01f, decay: 7));
+                    level = 0.65f;
+                    break;
+                }
                 default:
                     return null;
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Monk =
+        {
+            "flurry_fist", "deflect", "beckon", "afterimage_step", "redirect", "iron_mountain", "whirlwind_kick", "collapse_fist", "ki_wave", "flow_stance", "ki_burst", "hundred_fists", "shadowless_step",
+        };
 
         static readonly string[] Druid =
         {

@@ -181,6 +181,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only samuraiclass
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only necromancer
 # 드루이드(W2, Docs/ClassW2/druid.md): 늑대 변신이 칸을 늑대 칸으로 바꿈·같은 스킬로 돌아옴·곰 칸·고대 나무 정령·용의 각성, 형태마다 몸 빛깔
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only druid
+# 무도가(W2b, Docs/ClassW2/monk.md): 건틀릿 질풍 연타·연환권으로 기 채움·기 점·받아넘기기·붕권이 기를 씀·백열권·무영보
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only monk
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner

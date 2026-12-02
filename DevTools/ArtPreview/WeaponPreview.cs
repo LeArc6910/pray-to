@@ -12,7 +12,7 @@ namespace Game.Client
     {
         const int Scale = 3;
         static readonly Rgba Tunic = Rgba.Hex("#3F7FD8");
-        static readonly string[] Kinds = { "sword", "dagger", "greatsword", "spear", "hammer", "bow", "crossbow", "throwing", "staff", "wand", "orb" };
+        static readonly string[] Kinds = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "bow", "crossbow", "throwing", "staff", "wand", "orb" };
 
         public static void Write(string output, LootData loot)
         {
@@ -102,7 +102,7 @@ namespace Game.Client
         // out/weapons_combo.png: a row a kind with motions of its own, side on: for each of the three combo steps the
         // frame a chained blow starts from, the one before the blow, the blow, the hold after it and the way home,
         // with the step's length and the time to its blow (the attack's time between blows from weapon_kinds.csv).
-        static readonly string[] Own = { "sword", "dagger", "greatsword", "spear", "hammer", "crossbow", "throwing", "wand", "orb" };
+        static readonly string[] Own = { "sword", "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "throwing", "wand", "orb" };
 
         static void WriteCombos(string output, LootData loot)
         {
