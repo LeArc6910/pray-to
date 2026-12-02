@@ -1,12 +1,18 @@
 id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce,health,rage
 # 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. slot은 1~11(비우면 적힌 순서), ultimate=yes는 필살기(slot 12, 둘 중 하나만 배운다, 1~3단계). fork_a·fork_b는 5단계 갈림길(능력치). 열은 Docs/Classes.md guard는 필살기의 잠깐 무적(초, 0~3, 필살기에만).
-whirlwind,회전베기,warrior,nova,melee,150,4,10,1.8,,,,,,,둘레의 적을 모두 벤다,1
-war_cry,전투 함성,warrior,buff,,,15,15,,,,6,,Melee:Damage+30%;AttackSpeed+15%,,잠시 근접 피해와 공격 속도가 오른다,3
-charge,돌진,warrior,dash,melee,120,7,15,0.9,,4.5,,,,,바라보는 쪽으로 달려들며 길의 적을 친다,5
-ground_slam,대지 강타,warrior,nova,melee,300,8,30,2.8,,,,,,,땅을 내리쳐 넓은 둘레의 적을 크게 친다. 재사용 대기가 길다,8
-iron_skin,강철 피부,warrior,buff,,,20,15,,,,8,,Armor+50%;HealthRegen+4,,잠시 방어도와 생명력 재생이 오른다,12
-blade_storm,칼날 폭풍,warrior,nova,melee,480,10,40,3.2,,,,,,,칼날을 휘몰아 넓은 둘레를 크게 벤다,18
-earth_splitter,대지 가르기,warrior,nova,melee,900,90,40,4.5,,,,,,,(시험용 필살기 W0b) 땅을 갈라 아주 넓은 둘레를 크게 친다. 쓰는 동안 잠깐 다치지 않는다,20,,yes,,,1.2
+shield_bash,방패 밀치기,warrior,nova,melee,230,4.5,9,1.4,,,,,,,앞 90°의 적을 치고 2칸 밀친다. 맞히면 결의 +1,1,,,name=방패 강타;rule=shield_slam;damage=40,name=넓은 밀치기;rule=wide_bash;radius=2,,,,shield_bash,,,,,
+block_stance,막기 자세,warrior,buff,,,6,8,,,,0.6,,,,0.6초 동안 앞 120°에서 오는 피해를 60% 막는다(방패면 180°·80%). 막으면 결의 +2,3,,,name=되받아치기;rule=riposte,name=버티기;rule=hold_block;cooldown=4,,yes,,block_stance,,,,,
+taunt,도발,warrior,nova,,0,18,15,4,,,3,,,,둘레 4칸의 적이 3초 동안 나를 노린다(보스는 1.5초). 도발된 적이 나를 칠 때마다 결의 +1,5,,,name=도전장;rule=challenge,name=함성 도발;rule=roaring_taunt;radius=6,,,,taunt,,,,,
+charge,방패 돌진,warrior,dash,melee,140,12,22,0.9,,4,,,,,방패를 앞세워 4칸 달려 처음 부딪힌 적을 1초 기절시킨다(보스는 피해만). 길의 적도 친다,8,,,name=돌파;rule=breakthrough,name=지키러 가기;rule=rush_to_ally,,,,shield_charge,,,,,
+guardian_oath,수호의 맹세,warrior,buff,,,30,30,,,8,8,,,,겨눈 쪽 동료 하나와 8초 이어져 그 동료가 받는 피해의 30%를 대신 받는다. 혼자면 결의 +3과 받는 피해 -10%,11,,,name=굳은 맹세;rule=firm_oath,name=맹세의 사슬;rule=oath_chain,,,,guardian_oath,,,,,
+whirlwind,회전베기,warrior,nova,melee,250,6,15,1.8,,,,,,,둘레의 적을 모두 벤다,15,,,name=회오리;rule=cyclone_spin,name=결의 베기;rule=resolve_cleave,,,,spin_slash,,,,,
+counter_strike,반격,warrior,nova,melee,250,9,22,1.8,,,,,,,앞 120°의 적을 되친다. 방어도 10마다 피해가 크게 오른다,19,,,name=응징;rule=retribution,name=넓은 반격;rule=wide_counter;radius=2.4;damage=-25,,,,counter_strike,,,,,
+iron_skin,강철 피부,warrior,buff,,,30,22,,,,8,,Armor+60%;HealthRegen+6,,8초 동안 방어도와 생명력 재생이 오른다,23,,,name=철갑;rule=ironclad,name=가시 갑옷;rule=spiked_armor,,,,iron_skin,,,,,
+shield_throw,방패 던지기,warrior,nova,melee,250,9,27,,,7,,3,,,방패가 적 셋 사이를 튀고 돌아오며 한 번 더 친다,28,,,name=튀는 방패;rule=bouncing_shield;count=6;damage=-20,name=묵직한 방패;rule=heavy_shield;damage=60,,,,shield_throw,,,,,
+war_cry,결의의 함성,warrior,buff,,,26,22,5,,,8,,Armor+30%;Melee:Damage+25%,,둘레 5칸 동료 모두(나 포함) 8초 동안 방어도와 근접 피해가 오른다. 결의가 3 이상이면 3을 써서 효과 1.5배,32,,,name=전장의 깃발;rule=battle_banner;duration=4,name=분노의 함성;rule=fury_cry,,,,rallying_cry,,,,,
+ground_slam,대지 강타,warrior,nova,melee,650,12,45,3,,,1,,,,넓은 둘레를 크게 치고 1초 기절시킨다(보스는 피해만). 결의를 최대 5 써서 하나마다 피해 +20%,37,,,name=여진;rule=aftershock,name=균열;rule=fissure;damage=30,,,,earth_slam,,,,,
+bulwark,성벽,warrior,nova,,0,90,50,6,,,6,,,,(필살기) 결의를 모두 써서 나와 둘레 6칸 동료에게 6초 보호막(최대 생명력의 10% + 결의 하나마다 4%). 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.2,,,bulwark,,,,,
+judgement_sword,심판의 검,warrior,nova,melee,1700,90,50,3.5,,4,1.5,,,,(필살기) 결의를 모두 써서 앞 4칸에 빛의 검을 내리꽂는다. 둘레 3.5칸에 1.5초 기절(보스는 피해만). 결의 하나마다 피해 +10%,42,,yes,,,1.0,,,judgement_sword,,,,,
 fireball,화염구,fire_mage,projectile,magic|fire,130,2,8,1.2,12,10,,,,,겨눈 쪽으로 불덩이를 날려 닿은 곳을 터뜨린다,1,,,name=불씨 셋;rule=shards,name=큰 불덩이;damage=120;cooldown=2.5;radius=2
 flame_brand,불꽃 부여,fire_mage,buff,fire,,24,22,,,,8,,,fire,잠시 기본 공격과 모든 스킬에 화염 태그가 붙는다,3,,,name=불타는 무기;rule=heavy_brand,name=나누는 불;rule=share
 fire_ring,화염 고리,fire_mage,nova,magic|fire,350,9,27,2.4,,,,,,,둘레를 불길로 태운다,5,,,name=불꽃 파도;radius=4;damage=-10,name=열 방출;stacks=2

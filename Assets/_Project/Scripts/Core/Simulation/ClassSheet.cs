@@ -167,12 +167,40 @@ namespace Game.Core
         // (ultimate) Splits the ground in a line ahead, which bursts again a moment later (대지 가르기).
         public const string GroundRift = "ground_rift";
 
+        // Knight (기사, World.Knight.cs). Bashes the front and pushes back, a resolve point on a hit (방패 밀치기).
+        public const string ShieldBash = "shield_bash";
+        // Blocks a share of blows from the front for a moment (막기 자세).
+        public const string BlockStance = "block_stance";
+        // Monsters and bosses around turn on the knight (도발).
+        public const string KnightTaunt = "taunt";
+        // Rushes ahead and stuns the first one met (방패 돌진).
+        public const string ShieldCharge = "shield_charge";
+        // Takes a share of an ally's damage for a while (수호의 맹세).
+        public const string GuardianOath = "guardian_oath";
+        // Cuts all around (회전베기).
+        public const string SpinSlash = "spin_slash";
+        // Strikes the front, harder the more armour (반격).
+        public const string CounterStrike = "counter_strike";
+        // More armour and regeneration for a while (강철 피부).
+        public const string IronSkin = "iron_skin";
+        // The shield bounces between enemies and comes back (방패 던지기).
+        public const string ShieldThrow = "shield_throw";
+        // Armour and melee damage for the allies around (결의의 함성).
+        public const string RallyingCry = "rallying_cry";
+        // A wide slam that stuns, stronger with resolve spent (대지 강타).
+        public const string EarthSlam = "earth_slam";
+        // (ultimate) Spends all resolve on shields for the team (성벽).
+        public const string Bulwark = "bulwark";
+        // (ultimate) Spends all resolve on a great sword from the sky (심판의 검).
+        public const string JudgementSword = "judgement_sword";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
             HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer,
             HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace,
-            BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift };
+            BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift,
+            ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -222,6 +250,11 @@ namespace Game.Core
             LastStand => SkillKind.Buff,
             BerserkFrenzy => SkillKind.Passive,
             Slaughter => SkillKind.Passive,
+            BlockStance => SkillKind.Buff,
+            ShieldCharge => SkillKind.Dash,
+            GuardianOath => SkillKind.Buff,
+            IronSkin => SkillKind.Buff,
+            RallyingCry => SkillKind.Buff,
             _ => SkillKind.Nova,
         };
     }
@@ -911,6 +944,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.GroundRift:
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0, "damage, range, radius");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.KnightTaunt || skill.Rule == SkillRuleNames.Bulwark:
+                    Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.ShieldThrow:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Count > 0, "damage, range, count");
                     break;
                 case SkillKind.Passive:
                     if (skill.IsUltimate) throw new FormatException("필살기는 패시브일 수 없습니다.");

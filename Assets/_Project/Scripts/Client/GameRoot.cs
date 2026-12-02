@@ -2660,6 +2660,28 @@ namespace Game.Client
                 dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
             }
             float dot = track.height;
+            // The knight's resolve: gold dots, ten (twelve once past ten, 철벽), a glowing border round them all while
+            // full (ten or more: the most it takes less, and the ultimates are at their strongest).
+            if (mechanic.Id == ClassMechanics.Resolve)
+            {
+                int count = value > ClassMechanics.ResolveMax ? ClassMechanics.ResolveCap : ClassMechanics.ResolveMax;
+                float step = Mathf.Min(dot + 2, track.width / count);
+                float size = Mathf.Max(2, step - 2);
+                bool full = value >= ClassMechanics.ResolveMax;
+                if (full)
+                {
+                    float glow = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 6f);
+                    GUI.color = new Color(1f, 0.9f, 0.45f, 0.7f * glow * previous.a);
+                    GUI.DrawTexture(new Rect(track.x - 2, track.y - 2, count * step + 2, size + 4), Texture2D.whiteTexture);
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    GUI.color = i < value ? new Color(1f, 0.8f, 0.25f, previous.a) : new Color(0.2f, 0.17f, 0.1f, previous.a);
+                    GUI.DrawTexture(new Rect(track.x + i * step, track.y + (dot - size) / 2, size, size), Texture2D.whiteTexture);
+                }
+                GUI.color = previous;
+                return;
+            }
             if (branches)
             {
                 bool all = shown == 3;

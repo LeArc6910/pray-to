@@ -48,6 +48,12 @@ namespace Game.Core
         // 광전사의 피 (W1 R4 뒤, Docs/ClassW1/berserker.md): B% more damage at full rage for a berserker, under A% health
         // for anyone else.
         BerserkBlood,
+        // The knight's block stance lasts A seconds longer (거인, Docs/ClassW1/knight.md).
+        BlockLonger,
+        // A blow the knight blocks sends A% of what was blocked back to the one that struck (불굴).
+        BlockReflect,
+        // The knight's resolve holds A more at most (철벽).
+        ResolveMore,
     }
 
     public readonly struct GearEffect
@@ -71,6 +77,9 @@ namespace Game.Core
             ("kill_mana", GearEffectKind.KillMana, 1),
             ("roll_ward", GearEffectKind.RollWard, 3),
             ("thorns", GearEffectKind.Thorns, 1),
+            ("block_longer", GearEffectKind.BlockLonger, 1),
+            ("block_reflect", GearEffectKind.BlockReflect, 1),
+            ("resolve_more", GearEffectKind.ResolveMore, 1),
             ("low_health", GearEffectKind.LowHealth, 3),
             ("first_strike", GearEffectKind.FirstStrike, 1),
             ("crit_burn", GearEffectKind.CritBurn, 1),
@@ -127,6 +136,9 @@ namespace Game.Core
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
             GearEffectKind.PairResonance => $"소환수 갈래 둘이면 공명 {N(A)}%",
             GearEffectKind.BerserkBlood => $"분노가 가득하면(광전사가 아니면 생명력 {N(A)}% 아래면) 피해 {N(B)}% 더",
+            GearEffectKind.BlockLonger => $"(기사) 막기 자세 {N(A)}초 더",
+            GearEffectKind.BlockReflect => $"(기사) 막은 피해의 {N(A)}%를 그 적에게 되돌림",
+            GearEffectKind.ResolveMore => $"(기사) 결의 최대 +{N(A)}",
             _ => Kind.ToString(),
         };
     }
@@ -179,6 +191,9 @@ namespace Game.Core
                         BloodBelow = Math.Max(BloodBelow, effect.A);
                         BloodMore += effect.B;
                         break;
+                    case GearEffectKind.BlockLonger: BlockLonger += effect.A; break;
+                    case GearEffectKind.BlockReflect: BlockReflect += effect.A; break;
+                    case GearEffectKind.ResolveMore: ResolveMore += (int)effect.A; break;
                 }
                 Any = true;
             }
@@ -210,6 +225,9 @@ namespace Game.Core
         public float VsMarked { get; }
         public float BloodBelow { get; }
         public float BloodMore { get; }
+        public float BlockLonger { get; }
+        public float BlockReflect { get; }
+        public int ResolveMore { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 

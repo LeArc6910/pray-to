@@ -1413,6 +1413,14 @@ DevTools/Local/setup.sh --commit
   - 빠진 것: 마을 화면의 PlayMode `Screens` 장면은 만들지 않았다(웹 점검 `towns` 구역 사진으로 대신). 필요하면 클라우드가 더한다
   - (사람) 새 월드를 만들어 새벽 마을·왕도(사각 성)·철의 골짜기·안개 항구를 걸어 보기: 길과 성문으로 드나들기 편한지, 성벽·탑·밭이 어색하지 않은지, 생물군계마다 모습(얼음·모래·용암)이 그 땅다운지, 광장의 워프 마법진이 밟고 서는 바닥 무늬로 읽히는지
 
+### 2026-12-02 클래스 개편 W1 기사와 "R4 뒤" 규칙 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 넷의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Knight.cs`, `Assets/_Project/Scripts/Core/Simulation/World.BossControl.cs`, `Assets/Tests/EditMode/KnightTests.cs`, `Assets/Tests/EditMode/R4AfterTests.cs`
+- 왜: 클라우드는 `.meta`를 만들지 않는다. `KnightTests`·`R4AfterTests`가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.137.0
+- 관련 커밋: Add the knight … / Merge the deferred monster and boss control rules (CLOUD_LOG 2026-12-02 기사 항목)
+- (사람) 기사 해 보기: 막기 자세로 막는 손맛(방패를 보조 칸에 넣었을 때와 뺐을 때), 도발로 끈 몹이 나에게 오는 게 분명한지, 결의 금빛 점이 차고 빠지는 게 보이는지, 성벽·심판의 검의 무게감. 버서커 광기의 함성에 몹이 달아나는 모습, 느려진 보스(파랑)가 너무 쉬워지지 않는지
+
 ## 결과 보고
 
 명령 한 줄이 실행할 때마다 아래에 결과를 덧붙인다. 플레이 확인 결과는 사람이(또는 로컬 세션이) 날짜와 함께 적는다.

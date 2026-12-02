@@ -398,11 +398,11 @@ namespace Game.Core.Tests
             session.Send(1, alice.ClassCommand(new[] { Classes.Shipped.Find("fire_mage"), Classes.Shipped.Find("warrior") }, null));
             session.Tick(4);
             CollectionAssert.AreEqual(new[] { "fire_mage", "warrior" }, alice.Classes.Select(c => c.Id));
-            Assert.AreEqual(1, alice.RankOf(Classes.Skill("whirlwind")), "the client hears the new class's first skill is learned, though no coins changed hands");
-            CollectionAssert.AreEqual(new[] { "fireball", "whirlwind" }, alice.Skills.Select(s => s.Id), "a new character knows each class's first skill");
+            Assert.AreEqual(1, alice.RankOf(Classes.Skill("shield_bash")), "the client hears the new class's first skill is learned, though no coins changed hands");
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash" }, alice.Skills.Select(s => s.Id), "a new character knows each class's first skill");
             CollectionAssert.AreEqual(alice.Skills, session.Host.World.FindPlayer(alice.PlayerId).Skills);
             session.Teach(alice);
-            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "whirlwind", "war_cry" }, alice.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "shield_bash", "block_stance" }, alice.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(alice.Skills, session.Host.World.FindPlayer(alice.PlayerId).Skills);
             Assert.AreEqual(host.Stats.MaxHealth, alice.Stats.MaxHealth, 0.001f, "the warrior passive counts on the client too");
             CollectionAssert.AreEqual(alice.Classes, bob.ClassesOf(alice.PlayerId));
@@ -750,10 +750,10 @@ namespace Game.Core.Tests
             foreach (var skill in both.SelectMany(c => c.Skills)) player.SkillRanks[skill] = 1;
             player.InventoryVersion++;
             // Indexes into every skill the two have: the pyromancer's eleven (fireball 0, flame_brand 1, ...), then the
-            // warrior's (whirlwind 11, war_cry 12, ...).
+            // knight's (shield_bash 11, block_stance 12, ...).
             session.Send(1, alice.ClassCommand(both, new[] { 12, 11, 1, 0 }));
             session.Tick(4);
-            CollectionAssert.AreEqual(new[] { "war_cry", "whirlwind", "flame_brand", "fireball" }, alice.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball" }, alice.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(player.Skills, alice.Skills);
             CollectionAssert.AreEqual(new[] { "fire_mage", "warrior" }, alice.ClassesOf(alice.PlayerId).Select(c => c.Id), "the roster too");
 
@@ -766,7 +766,7 @@ namespace Game.Core.Tests
             session.Host.Receive(2, bob.JoinMessage());
             session.Host.Tick();
             foreach (var message in session.Host.TakeOutgoing().Where(m => m.Connection == 2)) bob.Receive(message.Data);
-            CollectionAssert.AreEqual(new[] { "war_cry", "whirlwind", "flame_brand", "fireball" }, bob.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball" }, bob.Skills.Select(s => s.Id));
         }
 
         [Test]
@@ -778,26 +778,26 @@ namespace Game.Core.Tests
             var player = session.Host.World.FindPlayer(alice.PlayerId);
             session.Tick(2);
             Assert.AreEqual(0, alice.SkillPoints);
-            Assert.AreEqual(1, alice.RankOf(Classes.Skill("whirlwind")));
-            Assert.IsFalse(alice.CanRaise(Classes.Skill("war_cry")));
+            Assert.AreEqual(1, alice.RankOf(Classes.Skill("shield_bash")));
+            Assert.IsFalse(alice.CanRaise(Classes.Skill("block_stance")));
 
             player.Experience = Leveling.TotalFor(4);
             session.Tick(2);
             Assert.AreEqual(3, alice.SkillPoints);
-            Assert.IsTrue(alice.CanRaise(Classes.Skill("war_cry")));
-            Assert.IsFalse(alice.CanRaise(Classes.Skill("charge")), "level 5");
-            session.Send(1, alice.LearnSkillCommand(Classes.Skill("war_cry")));
+            Assert.IsTrue(alice.CanRaise(Classes.Skill("block_stance")));
+            Assert.IsFalse(alice.CanRaise(Classes.Skill("taunt")), "level 5");
+            session.Send(1, alice.LearnSkillCommand(Classes.Skill("block_stance")));
             session.Tick(2);
 
-            Assert.AreEqual(1, alice.RankOf(Classes.Skill("war_cry")));
+            Assert.AreEqual(1, alice.RankOf(Classes.Skill("block_stance")));
             Assert.AreEqual(2, alice.SkillPoints);
-            CollectionAssert.AreEqual(new[] { "whirlwind", "war_cry" }, alice.Skills.Select(s => s.Id), "the host's new slot reached the client");
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance" }, alice.Skills.Select(s => s.Id), "the host's new slot reached the client");
             session.Send(1, alice.SkillCommand(1, Vec2.Zero));
             session.Tick(2);
-            Assert.AreEqual("war_cry", bob.SkillOf(alice.PlayerId, 1).Id, "others learn the slot from the skill used");
+            Assert.AreEqual("block_stance", bob.SkillOf(alice.PlayerId, 1).Id, "others learn the slot from the skill used");
 
             var saved = CharacterSave.Read(alice.SaveCharacter(), Gear.Data);
-            CollectionAssert.Contains(saved.SkillRanks, ("war_cry", 1));
+            CollectionAssert.Contains(saved.SkillRanks, ("block_stance", 1));
         }
 
         [Test]

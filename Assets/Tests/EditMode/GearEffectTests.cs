@@ -81,7 +81,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(plain, PlayerStats.From(Wearing(), new[] { Archer }).MaxHealth + 0, 0.01f, "the blade gives an archer no health");
             Assert.Greater(warrior, PlayerStats.From(Wearing(), new[] { Warrior }).MaxHealth + 49, "a warrior gets the blade's +50");
             Assert.AreEqual(archer, PlayerStats.From(Wearing(), new[] { Archer }).MaxHealth, 0.01f);
-            Assert.IsTrue(ItemText.Describe(Piece("heal_blade"), classes: new[] { "warrior" }).Any(l => l.Contains("전사 보너스") && l.Contains("(적용)")));
+            Assert.IsTrue(ItemText.Describe(Piece("heal_blade"), classes: new[] { "warrior" }).Any(l => l.Contains("기사 보너스") && l.Contains("(적용)")));
         }
 
         [Test]

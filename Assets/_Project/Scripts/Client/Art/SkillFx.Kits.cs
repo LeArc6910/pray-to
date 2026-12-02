@@ -12,7 +12,7 @@ namespace Game.Client
     {
         static readonly HashSet<string> Kit = new HashSet<string>
         {
-            "earth_splitter",
+            "judgement_sword",
             "burning_ground", "ignite", "flame_shield", "fire_pillar", "combustion", "meteor_shower", "phoenix_descent",
             "static_charge", "lightning_leap", "overload", "ball_lightning", "current_chain", "lightning_rod", "static_field",
             "thunderfall", "thunder_god", "thunder_storm",
@@ -85,7 +85,7 @@ namespace Game.Client
             switch (skill)
             {
                 // ---------------- warrior ----------------
-                case "earth_splitter":
+                case "judgement_sword":
                 {
                     // One great split runs out both ways along the blow, glowing from below, and slabs are heaved up
                     // along it over their shadows; lesser cracks branch off it, a wave of dust goes to the true reach.

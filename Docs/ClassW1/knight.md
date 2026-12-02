@@ -4,6 +4,18 @@
 
 공통 규칙(단계 오름, 초당 배율 읽는 법, 결정 허용, 필살기 단계)은 `Docs/ClassW1/README.md`. 스킬 이름과 하는 일은 `Docs/ClassSkills.md`, 클래스 룬은 `Docs/RunesCrystals.md`의 같은 이름 절.
 
+## 구현 상태 (2026-12-02)
+
+클래스 id는 그대로 `warrior`이고 이름만 기사다. 표의 피해·대기·비용 그대로 넣고 사람 결정을 따랐다. 규칙은 `Core/Simulation/World.Knight.cs`(상태 `Player.Knight`), 시험 `KnightTests`(26), Playtest `scene knight`, 웹 점검 `knightclass`(`knight`는 흑기사 보스 구역이 이미 쓴다). 장치 `resolve`(`ClassMechanics.Resolve`, 0~10, 철벽이면 12): 맞으면 +1(0.5초에 한 번), 막으면 +2, 도발당한 적에게 맞으면 +1 더, 5초 쉬면 초당 1씩 준다. 결의 하나마다 받는 피해 2% 감소(맞는 순간 가진 결의로 센다). 막기는 앞 120°에서 60%, 방패(무기 종류 `shield`, 주무기든 보조 칸이든)를 들면 앞 180°에서 80%. 방패는 `copper_shield`·`iron_shield`로 만들 수 있다(`item_bases.csv`, `recipes.csv`, `weapon_kinds.csv`). 도발은 기존 `Taunt`로 몬스터 3초, 보스는 그 절반(지속 시간은 다른 스킬처럼 단계로 늘어난다), 도전장은 하나를 6초, 그 적이 기사에게 주는 피해 -20%, 함성 도발은 둘레 6칸에 4초 방어도 -15%. 키스톤: 거인은 막기 +0.3초(`BlockLonger`), 불굴은 막은 피해의 30%를 되돌린다(`BlockReflect`, 옛 가시 30을 바꿨다), 철벽은 결의 최대 +2(`ResolveMore`). 화면은 마나 아래 금빛 점 10개(10을 넘으면 12개), 가득 차면 금빛 테두리가 뛴다.
+
+문서와 다른 것(다음에 고칠 수 있는 것):
+- 방패 던지기는 날아가지 않고 그 자리에서 바로 맞힌다(첫 적, 4칸 안의 다음 적들, 돌아오며 첫 적 한 번 더).
+- 철갑의 "밀리지 않는다"는 아직 없다(2초마다 결의 +1만).
+- 화면은 철벽을 모른다: 결의가 10을 넘어야 12칸으로 보인다.
+- 옛 전사 스킬(전투 함성, 돌진, 칼날 폭풍, 대지 가르기)은 시트에서 빠졌다. 옛 저장의 단계는 없는 스킬이라 버려진다.
+- 그림·소리는 새로 만들지 않았다. 필요한 id: `shield_bash`, `block_stance`, `taunt`, `guardian_oath`, `counter_strike`, `shield_throw`, `bulwark`의 아이콘(`SkillArt`)·효과(`SkillFx`)·소리(`SoundArtKits`), `copper_shield`·`iron_shield` 아이템 그림과 손에 든 방패 모습. 지금은 종류별 기본 아이콘과 옛 효과로 보인다. `judgement_sword`는 옛 `earth_splitter`의 그림·효과·소리를 임시로 쓴다. `charge`·`whirlwind`·`iron_skin`·`war_cry`·`ground_slam`은 옛 그림을 그대로 쓴다(갈래 모습은 없다).
+- 게임 안 화면(웹 점검)에서는 아직 보지 않았다.
+
 ## 고유 장치: 결의
 
 - **쌓기**: 맞으면 +1(0.5초에 한 번까지), 막기 자세로 막으면 +2, 방패 밀치기를 맞히면 +1. 최대 **10**. 싸움에서 5초 벗어나면 초당 1씩 준다

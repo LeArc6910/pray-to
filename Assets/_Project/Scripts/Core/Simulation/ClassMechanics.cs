@@ -70,6 +70,12 @@ namespace Game.Core
         // second after 4 seconds out of a fight. Each point is 0.3% more damage.
         public const string Rage = "rage";
         public const int RageMax = 100;
+        // The knight's resolve (World.Knight.cs): 1 a blow taken (once each half second), 2 a block, 1 a shield bash hit;
+        // up to ResolveMax (ResolveCap with the keystone 철벽), falling 1 a second after 5 seconds out of a fight. Each
+        // point is 2% less damage taken.
+        public const string Resolve = "resolve";
+        public const int ResolveMax = 10;
+        public const int ResolveCap = 12;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -81,6 +87,7 @@ namespace Game.Core
             new ClassMechanic(Mark, "표식 층", Afflictions.MaxMark),
             new ClassMechanic(Faith, "신앙", FaithMax),
             new ClassMechanic(Rage, "분노", RageMax, hurt: 1),
+            new ClassMechanic(Resolve, "결의", ResolveCap),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

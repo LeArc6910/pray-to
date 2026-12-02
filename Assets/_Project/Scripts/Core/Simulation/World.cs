@@ -224,6 +224,7 @@ namespace Game.Core
             UpdateRanger();
             UpdatePriest();
             UpdateBerserker();
+            UpdateKnight();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -700,6 +701,8 @@ namespace Game.Core
             if (armor) amount = ShieldTaken(player, source, amount);
             // A guardian spirit and a swap's ward (World.Summoning.cs).
             if (armor) amount = GuardTaken(player, amount);
+            // The knight's block, resolve and oath, before a shield takes what is left (World.Knight.cs).
+            if (armor) amount = KnightTaken(player, source, amount);
             // A priest's care: less taken, then their shield (World.Priest.cs).
             if (armor) amount = HolyTaken(player, amount);
             // 냉정한 분노 and 고통 무시 (World.Berserker.cs).
@@ -729,6 +732,7 @@ namespace Game.Core
             player.ClearBuffs();
             ClearHoly(player);
             ClearBerserk(player);
+            ClearKnight(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

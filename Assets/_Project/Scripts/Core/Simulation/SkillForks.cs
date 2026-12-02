@@ -355,6 +355,30 @@ namespace Game.Core
         public const string BloodFestival = "blood_festival";
         public const string Executioner = "executioner";
 
+        // 기사 (W1, Docs/ClassW1/knight.md): World.Knight reads these.
+        public const string ShieldSlam = "shield_slam";
+        public const string WideBash = "wide_bash";
+        public const string Riposte = "riposte";
+        public const string HoldBlock = "hold_block";
+        public const string Challenge = "challenge";
+        public const string RoaringTaunt = "roaring_taunt";
+        public const string Breakthrough = "breakthrough";
+        public const string RushToAlly = "rush_to_ally";
+        public const string FirmOath = "firm_oath";
+        public const string OathChain = "oath_chain";
+        public const string CycloneSpin = "cyclone_spin";
+        public const string ResolveCleave = "resolve_cleave";
+        public const string Retribution = "retribution";
+        public const string WideCounter = "wide_counter";
+        public const string Ironclad = "ironclad";
+        public const string SpikedArmor = "spiked_armor";
+        public const string BouncingShield = "bouncing_shield";
+        public const string HeavyShield = "heavy_shield";
+        public const string BattleBanner = "battle_banner";
+        public const string FuryCry = "fury_cry";
+        public const string Aftershock = "aftershock";
+        public const string Fissure = "fissure";
+
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
             [Shards] = "터진 뒤 파편 셋",
@@ -476,6 +500,28 @@ namespace Game.Core
             [AutoStand] = "쓰지 않아도 죽을 때 저절로(대기 120초)",
             [BloodFestival] = "처치마다 분노 +10",
             [Executioner] = "생명력 20% 아래 적에게 피해 +40%",
+            [ShieldSlam] = "밀치지 않고 0.8초 기절(보스 빼고), 피해 +40%",
+            [WideBash] = "180°·2칸, 맞힌 적마다 결의 +1(최대 3)",
+            [Riposte] = "막으면 앞 1.6칸을 200%로 되친다",
+            [HoldBlock] = "최대 3초 유지, 초당 마나 4, 걷기 50%(대기 +4초)",
+            [Challenge] = "한 적(보스 포함) 6초, 그 적이 주는 피해 -20%",
+            [RoaringTaunt] = "반지름 6칸, 도발된 적의 방어도 -15% 4초",
+            [Breakthrough] = "멈추지 않고 꿰뚫으며 길의 적 모두 0.5초 기절",
+            [RushToAlly] = "동료 쪽이면 그 앞에 서고 둘이 3초 보호막 10%",
+            [FirmOath] = "대신 받는 몫 50%, 이어진 동안 방어도 +30%",
+            [OathChain] = "둘레 4칸 동료 모두와 저마다 20%",
+            [CycloneSpin] = "1.5초 돌며 걷는다(0.3초마다, 합 300%)",
+            [ResolveCleave] = "결의 2를 써서 피해 2배",
+            [Retribution] = "직전 3초 동안 막은 피해를 더한다",
+            [WideCounter] = "둘레 2.4칸, 피해 -25%",
+            [Ironclad] = "밀리지 않고 2초마다 결의 +1",
+            [SpikedArmor] = "나를 친 적에게 내 방어도의 100%를 되돌린다",
+            [BouncingShield] = "튀는 수 3 → 6, 피해 -20%",
+            [HeavyShield] = "튀지 않고 첫 적 1.5초 기절, 피해 +60%",
+            [BattleBanner] = "깃발 자리 4칸 안에 12초",
+            [FuryCry] = "나에게만 근접 피해 +50%·공격 속도 +20%",
+            [Aftershock] = "1초 뒤 같은 자리에 50%가 두 번 더",
+            [Fissure] = "앞으로 6칸 줄, 피해 +30%, 기절 없음",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

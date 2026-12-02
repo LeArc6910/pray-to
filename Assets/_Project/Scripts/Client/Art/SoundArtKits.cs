@@ -14,7 +14,7 @@ namespace Game.Client
             switch (id)
             {
                 // ---- Warrior ----
-                case "earth_splitter":
+                case "judgement_sword":
                     // The blow, the ground tearing open along a line, and a long rumble dying away.
                     parts.Add(Tone(Wave.Sine, 0, 0.7f, 95, 24, 1, decay: 2.5f));
                     parts.Add(Tone(Wave.Triangle, 0, 0.18f, 210, 60, 0.5f, decay: 5));

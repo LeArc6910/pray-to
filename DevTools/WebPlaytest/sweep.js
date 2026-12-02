@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -3791,7 +3791,7 @@ async function save(browser) {
   await game.wait(300);
   await game.shot('menu-saved', '나간 뒤 savetest의 월드 목록(이어하기)');
   const menuText = await game.allText();
-  check(/savetest의 클래스: 전사 \+ 화염 마법사/.test(menuText), '메뉴가 저장된 캐릭터의 클래스를 보인다(savetest의 클래스: 전사 + 화염 마법사)');
+  check(/savetest의 클래스: 기사 \+ 화염 마법사/.test(menuText), '메뉴가 저장된 캐릭터의 클래스를 보인다(savetest의 클래스: 기사 + 화염 마법사)');
   check((await game.find(/^\[[ \d]\] /)).length === 0, '저장된 캐릭터는 메뉴에서 클래스 단추가 없다(게임 안에서 바꾼다)');
   await game.startSolo('savetest', true);
   await game.wait(1500);
@@ -4098,6 +4098,7 @@ async function skills(browser) {
 // skillfx off) is pictured once for each class's first skill, for setting side by side. Then a few on a phone held
 // upright, where an area must still fit the narrow screen.
 const SkillKinds = {
+  shield_bash: 'nova', block_stance: 'buff', taunt: 'nova', guardian_oath: 'buff', counter_strike: 'nova', shield_throw: 'nova',
   whirlwind: 'nova', war_cry: 'buff', charge: 'dash', ground_slam: 'nova', iron_skin: 'buff', blade_storm: 'nova',
   fireball: 'shot', flame_brand: 'buff', fire_ring: 'nova', meteor: 'shot', flame_burst: 'shot', inferno: 'nova',
   volley: 'shot', eagle_eye: 'buff', gale_step: 'dash', power_shot: 'shot', explosive_arrow: 'shot', arrow_rain: 'shot',
@@ -4218,7 +4219,7 @@ async function castSkillFx(game, cls, name, id, slot, withOld, spiritsSlot) {
 
 async function skillfx(browser) {
   note('\n## 스킬 서른 가지의 이펙트 (PC)\n');
-  const classes = [['warrior', '전사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
+  const classes = [['warrior', '기사'], ['fire_mage', '화염 마법사'], ['archer', '궁수'], ['summoner', '소환사'], ['storm_caller', '전격술사']];
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
@@ -4267,7 +4268,7 @@ async function skillfx(browser) {
   await phone.wait(800);
   await phone.send('goto wild');
   await clearRoom(phone, 7, 5);
-  for (const [cls, name, order] of [['warrior', '전사', '4,5,0,1'], ['fire_mage', '화염 마법사', '4,5,0,1'], ['storm_caller', '폭풍술사', '4,5,0,1']]) {
+  for (const [cls, name, order] of [['warrior', '기사', '4,5,0,1'], ['fire_mage', '화염 마법사', '4,5,0,1'], ['storm_caller', '폭풍술사', '4,5,0,1']]) {
     await phone.send(`classes ${cls}; xp 21300; teach 2; heal; clear`);
     await phone.wait(600);
     await phone.send(`classes ${cls} ${order}; teach 2`);
@@ -5831,21 +5832,21 @@ async function firstRun(browser, profile, hourLong) {
   check(await game.press('탱 1'), '클래스 카드 위에 역할 띠([전체]·[탱 1]·[딜 3]·[제어 1])가 있다');
   await game.wait(400);
   const tanks = (await game.find('고르기')).length;
-  check(tanks === 1, `[탱 1]을 누르면 탱 카드(전사) 하나만 남는다 (${tanks})`);
+  check(tanks === 1, `[탱 1]을 누르면 탱 카드(기사) 하나만 남는다 (${tanks})`);
   await game.shot('class-roles', '역할 띠로 거른 클래스 카드(탱)');
   await game.press('전체');
   await game.wait(400);
   // Its six skills before picking (2026-11-09).
-  check(await game.press('미리보기', /^전사:/), '클래스마다 [미리보기]가 있다');
+  check(await game.press('미리보기', /^기사:/), '클래스마다 [미리보기]가 있다');
   await game.wait(500);
-  check(/전투 함성 · Lv 3부터/.test(await game.allText()), '미리보기에 그 클래스의 스킬과 열리는 레벨이 나온다(전투 함성 · Lv 3부터)');
-  await game.shot('class-preview', '전사 미리보기');
-  check(await game.press('고르기', /^전사:/), '가방 [스킬] 탭에 클래스마다 [고르기]가 있다');
+  check(/막기 자세 · Lv 3부터/.test(await game.allText()), '미리보기에 그 클래스의 스킬과 열리는 레벨이 나온다(막기 자세 · Lv 3부터)');
+  await game.shot('class-preview', '기사 미리보기');
+  check(await game.press('고르기', /^기사:/), '가방 [스킬] 탭에 클래스마다 [고르기]가 있다');
   await game.wait(800);
   const picked = (await game.inventory()).classes;
-  check(picked === 'warrior', `전사를 고르면 클래스가 된다 (${picked})`);
+  check(picked === 'warrior', `기사를 고르면 클래스가 된다 (${picked})`);
   check((await game.find('고르기')).length === 0, '레벨 1에는 하나만: 고른 뒤에는 [고르기]가 없다');
-  await game.shot('class-picked', '전사를 고른 [스킬] 탭');
+  await game.shot('class-picked', '기사를 고른 [스킬] 탭');
   await closeBag(game);
   await passed(at('class'), '클래스 고르기');
 
@@ -8622,27 +8623,27 @@ async function growth(browser) {
     await game.wait(400);
     await shot('skills', '[스킬]: 칸 줄, 포인트, 클래스마다 스킬(카드 또는 줄)');
     await fits('[스킬]');
-    check(await game.press('배우기', '전투 함성'), '[전투 함성]의 [배우기]');
-    check(!!(await game.until(i => /war_cry:1/.test(i.ranks), 3000, game.inventory)), '전투 함성을 배운다');
-    check(await game.press('올리기', '전투 함성'), '[전투 함성]의 [올리기]');
-    check(!!(await game.until(i => /war_cry:2/.test(i.ranks), 3000, game.inventory)), '전투 함성이 2단계');
+    check(await game.press('배우기', '막기 자세'), '[막기 자세]의 [배우기]');
+    check(!!(await game.until(i => /block_stance:1/.test(i.ranks), 3000, game.inventory)), '막기 자세를 배운다');
+    check(await game.press('올리기', '막기 자세'), '[막기 자세]의 [올리기]');
+    check(!!(await game.until(i => /block_stance:2/.test(i.ranks), 3000, game.inventory)), '막기 자세가 2단계');
     if (narrow) await game.press('목록으로', undefined, { quiet: true });
-    check(await game.press('회전베기', /^회전베기/), '회전베기 카드(줄)를 누른다');
-    let s = await game.until(t => t.growth.skill === 'whirlwind', 3000);
+    check(await game.press('방패 밀치기', /^방패 밀치기/), '방패 밀치기 카드(줄)를 누른다');
+    let s = await game.until(t => t.growth.skill === 'shield_bash', 3000);
     check(!!s, `누른 스킬이 판에 나온다 (${(await game.state()).growth.skill})`);
     if (narrow) check(!!s && s.growth.sheet, '휴대폰 세로: 고른 스킬이 목록 위 시트로');
     await shot('skill-picked', '고른 스킬: 지금·다음 단계, [올리기]·[칸에 넣기], 변형 결정');
     if (narrow) check(await game.press('목록으로'), '[목록으로]로 목록에 돌아간다');
     // An ultimate's card picks it too (AllSkillsFor leaves ultimates out; the pick once fell back to a slot skill).
-    check(await game.press('대지 가르기', /^대지 가르기/), '필살기 대지 가르기 카드(줄)를 누른다');
-    s = await game.until(t => t.growth.skill === 'earth_splitter', 3000);
+    check(await game.press('심판의 검', /^심판의 검/), '필살기 심판의 검 카드(줄)를 누른다');
+    s = await game.until(t => t.growth.skill === 'judgement_sword', 3000);
     check(!!s, `누른 필살기가 판에 남는다 (${(await game.state()).growth.skill})`);
     await shot('skill-ultimate', '고른 필살기: 숫자와 [배우기]');
     if (narrow) await game.press('목록으로', undefined, { quiet: true });
-    check(await game.press('변형', '회전베기'), '회전베기의 [변형]');
+    check(await game.press('변형', '방패 밀치기'), '방패 밀치기의 [변형]');
     check(await game.press(/^확산의 결정 끼우기/), '[확산의 결정 끼우기]');
-    check(!!(await game.until(i => /whirlwind:support_area/.test(i.supports), 3000, game.inventory)), '확산의 결정이 회전베기에 들어간다');
-    await shot('skill-crystal', '회전베기에 끼운 결정과 [빼기]');
+    check(!!(await game.until(i => /shield_bash:support_area/.test(i.supports), 3000, game.inventory)), '확산의 결정이 방패 밀치기에 들어간다');
+    await shot('skill-crystal', '방패 밀치기에 끼운 결정과 [빼기]');
     check(await game.press('빼기'), '[빼기]');
     check(!!(await game.until(i => !i.supports, 3000, game.inventory)), '결정이 가방으로 돌아온다');
     if (narrow) await game.press('목록으로', undefined, { quiet: true });
@@ -8657,7 +8658,7 @@ async function growth(browser) {
     check(!!swapped && swapped.skills.split(',')[1] === order.split(',')[0], `두 칸이 바뀐다 (${order} → ${swapped && swapped.skills})`);
     if (narrow) await game.press('목록으로', undefined, { quiet: true });
     // [바꾸기]: more learned than slots, a slot filled from the rest.
-    await game.press('배우기', '돌진');
+    await game.press('배우기', '도발');
     await game.press('배우기', '불꽃 부여');
     order = (await game.inventory()).skills;
     check(await game.press('바꾸기'), '칸 아래 [바꾸기]');
@@ -10914,7 +10915,7 @@ async function towns(browser) {
   }
 }
 
-// The ultimate slot (Docs/ClassW0.md W0b, 2026-11-30): a warrior learns the stand-in ultimate (대지 가르기) and uses
+// The ultimate slot (Docs/ClassW0.md W0b, 2026-11-30): a knight (class id warrior) learns 심판의 검 and uses
 // it by T on the PC and its big button over the skills on phones. The cut-in plays on this screen (in, hold, out), the
 // long cooldown starts on the host and the button, and blows pass through for its guard.
 async function ultimate(browser) {
@@ -10932,11 +10933,11 @@ async function ultimate(browser) {
       await game.startSolo('playtest', false, 'warrior');
     }
     await game.wait(1000);
-    await game.send('xp 20000; goto wild; heal');
+    await game.send('xp 400000; goto wild; heal');
     await game.wait(800);
-    let reply = await game.send('learn earth_splitter');
-    check(/ok learn earth_splitter 1/.test(reply || ''), `${name}: 대지 가르기를 배운다 (${reply})`);
-    let s = await game.until(t => t.ultimate === 'earth_splitter', 3000);
+    let reply = await game.send('learn judgement_sword');
+    check(/ok learn judgement_sword 1/.test(reply || ''), `${name}: 심판의 검을 배운다 (${reply})`);
+    let s = await game.until(t => t.ultimate === 'judgement_sword', 3000);
     check(!!s, `${name}: 필살기 칸에 들어간다`);
     await game.wait(500);
     const buttons = (await game.buttons()).filter(b => b.shown);
@@ -10958,7 +10959,7 @@ async function ultimate(browser) {
     // A phone's report may come after the one second it lasts: counted, and its name read while it is up.
     s = await game.until(t => t.cutIns >= 1, 2000);
     check(!!s, `${name}: 내 화면에 컷신이 나온다 (${s ? `${s.cutIns}번, ${s.cutIn || '끝남'}` : '없음'})`);
-    if (s && s.cutIn) check(s.cutInName === '대지 가르기', `${name}: 컷신에 필살기 이름 (${s.cutInName})`);
+    if (s && s.cutIn) check(s.cutInName === '심판의 검', `${name}: 컷신에 필살기 이름 (${s.cutInName})`);
     await game.wait(200);
     await game.shot(`ultimate-cutin-${name}`, '컷신: 클래스 색 붓 띠와 이름, 확대');
     s = await game.state();
@@ -10973,11 +10974,11 @@ async function ultimate(browser) {
     s = await game.state();
     check(s.ultimatesUsed === 1 && s.cutIns === 1, `${name}: 대기 중에는 다시 쓰지 못한다 (${s.ultimatesUsed}, 컷신 ${s.cutIns})`);
 
-    // The class's own rule (W0c): the warrior's stand-in charge, its dots under the mana.
+    // The class's own rule (W0c): the knight's resolve, gold dots under the mana (Docs/ClassW1/knight.md).
     await game.send('mechanic 6');
     s = await game.until(t => t.mechanicClient === 6, 3000);
-    check(!!s && s.mechanic === 'test_charge' && s.mechanicShown, `${name}: 생명력·마나 아래 장치 점 (${s ? `${s.mechanic} ${s.mechanicClient} ${s.mechanicShown}` : '안 옴'})`);
-    await game.shot(`mechanic-${name}`, '마나 아래 고유 장치(충전 시험) 점 6/10');
+    check(!!s && s.mechanic === 'resolve' && s.mechanicShown, `${name}: 생명력·마나 아래 장치 점 (${s ? `${s.mechanic} ${s.mechanicClient} ${s.mechanicShown}` : '안 옴'})`);
+    await game.shot(`mechanic-${name}`, '마나 아래 기사의 결의 금빛 점 6/10');
 
     // The life classes (W0d): picked on the [생활] screen (2026-11-30), two free slots.
     check(await openScreen(game, '생활'), `${name}: [생활] 화면이 열린다`);
@@ -11368,6 +11369,79 @@ async function berserker(browser) {
   }
 }
 
+// The knight (W1, Docs/ClassW1/knight.md, 2026-12-02; class id warrior, zone "knightclass" since "knight" is the black
+// knight's): 방패 밀치기 pushes and fills resolve (gold dots under the mana), 막기 자세 raises the guard, 도발 draws the
+// slimes, then they strike and the blocks fill resolve; a shield in the spare slot (180°·80%); 회전베기; then the
+// ultimate 성벽 spends all the resolve on shields. PC by keys and the mouse, a small phone by its buttons.
+async function knightclass(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 기사 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'warrior');
+    }
+    await game.wait(1000);
+    // Slots: 방패 밀치기, 막기 자세, 도발, 회전베기.
+    await game.send('classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene knight; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.mechanicClient >= 1, 3000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'resolve', `${name}: 방패 밀치기가 맞히고 결의가 찬다 (결의 ${seen.mechanicClient})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 금빛 결의 점`);
+    await game.shot(`knightclass-bash-${name}`, '방패 밀치기: 앞의 슬라임이 밀리고 마나 아래 금빛 결의 점');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.tauntedByMe >= 3, 1500);
+    check(!!s, `${name}: 도발이 둘레의 슬라임을 끈다 (${s ? s.tauntedByMe : (await game.state()).tauntedByMe})`);
+    await game.shot(`knightclass-taunt-${name}`, '도발: 둘레 4칸의 슬라임이 나를 노린다');
+    await game.send('spare copper_shield');
+    s = await game.until(t => t.shieldHeld, 1500);
+    check(!!s, `${name}: 보조 칸의 구리 방패를 든다`);
+    const before = await game.state();
+    await game.send('monsters go');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.blocking, 1000);
+    check(!!s, `${name}: 막기 자세를 세운다`);
+    await game.shot(`knightclass-block-${name}`, '막기 자세: 방패를 앞세우고(방패 180°) 슬라임의 공격을 막는다');
+    s = await game.until(t => t.mechanicClient > before.mechanicClient, 2500);
+    check(!!s, `${name}: 맞고 막으며 결의가 오른다 (${before.mechanicClient} → ${s ? s.mechanicClient : '그대로'})`);
+    await game.send('monsters hold; heal');
+    await press(3, 'KeyF');
+    await game.wait(250);
+    await game.shot(`knightclass-spin-${name}`, '회전베기: 둘레를 벤다');
+
+    await game.send('mechanic 10');
+    s = await game.until(t => t.mechanicClient === 10, 2000);
+    await game.wait(200);
+    await game.shot(`knightclass-full-${name}`, '결의 10: 금빛 점이 다 차고 둘레가 빛난다');
+    const reply = await game.send('learn bulwark');
+    check(/ok learn bulwark 1/.test(reply || ''), `${name}: 성벽을 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'bulwark', 3000);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 성벽을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
+    s = await game.until(t => t.mechanicClient === 0, 2000);
+    check(!!s, `${name}: 성벽이 결의를 모두 쓴다`);
+    await game.wait(400);
+    await game.shot(`knightclass-bulwark-${name}`, '성벽: 나와 둘레 동료에게 큰 보호막');
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -11666,7 +11740,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, knightclass, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

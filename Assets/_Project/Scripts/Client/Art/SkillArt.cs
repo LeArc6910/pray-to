@@ -224,7 +224,7 @@ namespace Game.Client
                 c.Arc(8, 7, 6, 200, 340, c.Ramp.Light);
             },
             // The ground split under a blade driven into it.
-            ["earth_splitter"] = c =>
+            ["judgement_sword"] = c =>
             {
                 c.Sword(8, 1, 8, 8);
                 c.Line(1, 10, 6, 10, Rock);

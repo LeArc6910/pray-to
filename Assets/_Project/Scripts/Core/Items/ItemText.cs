@@ -19,7 +19,7 @@ namespace Game.Core
         // The Korean names of the class ids gear names (classes.csv), so the text needs no sheet.
         public static string ClassName(string id) => id switch
         {
-            "warrior" => "전사",
+            "warrior" => "기사",
             "fire_mage" => "화염 마법사",
             "archer" => "레인저",
             "summoner" => "소환사",

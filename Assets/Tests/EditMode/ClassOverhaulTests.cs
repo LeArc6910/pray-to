@@ -127,7 +127,7 @@ namespace Game.Core.Tests
             player.Experience = old.Experience;
             World.RestoreSkills(player, Classes.Shipped, old.SkillRanks);
             World.RestoreSupports(player, Classes.Shipped, Gear.Data, old.Supports);
-            Assert.AreEqual(1, player.RankOf(Classes.Skill("whirlwind")));
+            Assert.AreEqual(1, player.RankOf(Classes.Skill("shield_bash")));
             Assert.AreEqual(1, player.RankOf(Classes.Skill("fireball")));
             Assert.AreEqual(0, player.RankOf(Classes.Skill("war_cry")));
             Assert.AreEqual(29, player.SkillPoints, "all of level 30's");

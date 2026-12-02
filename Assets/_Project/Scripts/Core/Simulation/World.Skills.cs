@@ -259,6 +259,7 @@ namespace Game.Core
             SpendCharge(player, skill, slot);
             if (PerformPriest(player, skill, slot, aim)) return;
             if (PerformBerserker(player, skill, slot, aim)) return;
+            if (PerformKnight(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -546,7 +547,7 @@ namespace Game.Core
                 damage *= 1 + shattered;
                 Shattered(player, enemy);
             }
-            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), SunderedArmor(enemy.Id, enemy.Definition.Armor));
+            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, enemy.Definition.Armor)));
             enemy.Health -= amount;
             enemy.LastTags = tags;
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
@@ -555,6 +556,7 @@ namespace Game.Core
             if (!thorns) BerserkerHit(player, amount, false, cause, tags);
             LifeChained(player, enemy.Id, amount);
             if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
+            if (!thorns) KnightStruck(player);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
             if (enemy.IsDead)
@@ -583,11 +585,12 @@ namespace Game.Core
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
-            int amount = Combat.Mitigate(damage, SunderedArmor(boss.Id, boss.Definition.Armor));
+            int amount = Combat.Mitigate(damage, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor)));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);
             if (!thorns) FeedMechanic(player, MechanicHook.Strike);
+            if (!thorns) KnightStruck(player);
             if (boss.IsDead)
             {
                 GearKill(player);

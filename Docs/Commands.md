@@ -159,6 +159,9 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only priest
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only berserker
 # 보스 제어(W1 R4 뒤): 광기의 함성에 겁먹은 슬라임(보라 깜박임), 절대영도로 느려진 동굴 수호자(파랑), 울부짖음에 끌려가 마수를 치는 슬라임(PC, 휴대폰 작은 화면). Playtest 장면 `scene bosscontrol`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscontrol
+# 기사(W1, 클래스 id warrior): 방패 밀치기로 결의 채우기, 도발(둘레 셋), 보조 칸 방패, 막기 자세, 회전베기, 결의 10의 금빛 테두리, 성벽(PC, 휴대폰 작은 화면). Playtest 장면 `scene knight`. 구역 이름 `knight`는 흑기사 보스가 쓴다
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
+dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
 # 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`
