@@ -145,7 +145,7 @@ add('start', '시작', (0, 0), '', kind='start')
 b = 'str'
 strand(b, 'start', 0, 1.7, [('str1', '단련', 'MaxHealth+5%'), ('str2', '근력', 'Melee:Damage+8%'), ('str4', '강철 피부', 'MaxHealth+10%;Armor+10%', 'notable')], path=W)
 strand(b, 'str4', -SIDE.get(b, 20), 5, [('str5', '베기 연습', 'Melee:Damage+8%'), ('str6', '빠른 손', 'Melee:AttackSpeed+6%'), ('str7', '광전사', 'Melee:Damage+15%;AttackSpeed+5%', 'notable'),
-                           ('str15', '칼날 춤', 'Melee:AttackSpeed+6%'), *more('str_k2'), ('str_k2', '광전사의 피', 'Armor-30%', 'keystone', 'low_health:50/30/0')], path=W)
+                           ('str15', '칼날 춤', 'Melee:AttackSpeed+6%'), *more('str_k2'), ('str_k2', '광전사의 피', 'Armor-30%', 'keystone', 'berserk_blood:50/30')], path=W)
 c = strand(b, 'str4', 0, 5, [('str3', '두꺼운 가죽', 'Armor+8%;Melee:Damage+4%'), ('str11', '무기 숙련', 'Melee:SkillRank+1', 'notable'), ('str16', '짓누르기', 'Melee:Damage+10%')], path=W)
 fork(b, c, -10, 8, ('str_k1', '거인', 'MaxHealth*25%;MoveSpeed-10%;AttackSpeed-5%', 'keystone'), path=W)
 fork(b, c, 0, 8, ('str_k4', '일섬', 'Melee:Damage+10%;AttackSpeed-10%', 'keystone', 'first_strike:60'))

@@ -67,7 +67,7 @@ deep_freeze,동결,cryomancer,nova,magic|cold,250,18,30,5,,,,,,,둘레 5칸에�
 frost_spear,얼음 창,cryomancer,projectile,magic|cold,290,6,18,,18,11,,,,,적 둘을 꿰뚫는 얼음 창을 날린다,15,,,name=창 셋;count=3;damage=-40,name=거대 창;damage=100;cooldown=4.5;pierce=99,,,,,,,2
 shatter,서리 폭발,cryomancer,nova,magic|cold,520,10,33,5,,,,,,,둘레 5칸의 언 적을 깨뜨려 그 둘레 2칸까지 터뜨린다,19,,,name=연쇄 파쇄;rule=chain_shatter,name=언 적 없이도;rule=fallback,,,,shatter,,,
 ice_wall,얼음벽,cryomancer,nova,cold,0,24,38,,,5,6,,,,앞에 6초 동안 얼음벽 다섯 칸을 세워 길을 막는다,23,,,name=가시 벽;rule=spiked,name=얼음 감옥;rule=prison,,,,ice_wall,,,
-frost_spirit,냉기 정령,cryomancer,summon,magic|cold|summon,130,30,45,,6,7,15,1,,,냉기 정령을 불러 15초 동안 함께 싸우게 한다,28,,,name=정령 둘;count=2;damage=-35,name=얼음 거인;damage=60,,,,,,,
+frost_spirit,냉기 정령,cryomancer,summon,magic|cold|summon,130,30,45,,6,7,15,1,,,냉기 정령을 불러 15초 동안 함께 싸우게 한다,28,,,name=정령 둘;count=2;damage=-35,name=얼음 거인;damage=60;rule=ice_giant,,,,,,,
 chill_aura,한기,cryomancer,buff,magic|cold,40,27,38,3.5,,,10,,,,10초 동안 둘레 적에게 초당 피해를 주고 냉기 층을 쌓는다,32,,,name=겨울의 손;radius=5;damage=-100,name=얼어붙는 심장;rule=heart,,,,chill_aura,,,
 snowstorm,눈보라,cryomancer,zone,magic|cold,930,15,68,3.6,,0,4,,,,4초 동안 내 둘레에 눈보라를 일으켜 0.5초마다 치고 냉기 층을 쌓는다,37,,,name=움직이는 눈보라;rule=follow;damage=-20,name=빙하기;rule=end_freeze,,,,,,,
 absolute_zero,절대영도,cryomancer,nova,magic|cold,4000,90,50,7,,,3,,,,(필살기) 둘레 7칸 적을 모두 크게 치고 3초 얼린다. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.2,,,deep_cold,,,

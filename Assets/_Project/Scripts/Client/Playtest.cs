@@ -2083,6 +2083,17 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1.2f), (4.5f, -1.2f), (5.5f, 0.6f), (5.5f, -0.6f), (6f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // Boss control (W1 R4 뒤, Docs/ClassW1/README.md): the cave warden, tough, four tiles east in a small arena of
+                // its own, and three tough slimes right ahead for 광기의 함성 to scare (sweep.js bosscontrol).
+                case "bosscontrol":
+                {
+                    var warden = root.BossSheet?.Bosses.FirstOrDefault(b => b.Id == "cave_warden") ?? throw new ArgumentException("no boss 'cave_warden'");
+                    var standing = world.PlaceBoss(warden, player.Position + new Vec2(4, 0), 6);
+                    standing.MaxHealth = standing.Health = 500000;
+                    foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
+                }
                 // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap
                 // (the warden's level and three) with three fifths of a level sealed; "unseal" passes the next gate, so
                 // the seal comes in.
@@ -3224,6 +3235,14 @@ namespace Game.Client
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
+                // W1 R4 뒤: monsters afraid (광기의 함성), bosses slowed or held, as the client shows them daunted, and the
+                // summons that can be struck (beast, ice giant) with the least health share among them.
+                json.Field("feared", world.Enemies.Count(e => !e.IsDead && e.Afflictions.Feared));
+                json.Field("bossesSlowed", world.Bosses.Count(b => !b.IsDead && b.Afflictions.Slowed));
+                json.Field("bossesHeld", world.Bosses.Count(b => !b.IsDead && b.Afflictions.Held));
+                json.Field("dauntedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Daunted) ?? 0);
+                json.Field("struckMinions", world.Minions.Count(m => m.Struck));
+                json.Field("minionHealth", world.Minions.Where(m => m.Struck).Select(m => m.Health / m.MaxHealth).DefaultIfEmpty(1).Min());
                 json.Field("firebirds", world.FirebirdCount);
                 json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
                 // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.

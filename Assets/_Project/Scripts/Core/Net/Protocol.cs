@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.136.0";
+        public const string Version = "0.137.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1278,8 +1278,11 @@ namespace Game.Core
         public const byte Paralyzed = 32;
         // The ranger's mark on it (0.134.0, W1 레인저), so the client can draw the reticle.
         public const byte Marked = 64;
+        // Daunted (0.137.0, W1 R4 뒤): a monster afraid (광기의 함성), or a boss slowed or its wind-up held. The last bit.
+        public const byte Daunted = 128;
         public static byte WithAfflictions(byte flags, Afflictions afflictions)
-            => (byte)(flags | (afflictions.Shocked ? Shocked : 0) | (afflictions.Paralyzed ? Paralyzed : 0) | (afflictions.Marked ? Marked : 0));
+            => (byte)(flags | (afflictions.Shocked ? Shocked : 0) | (afflictions.Paralyzed ? Paralyzed : 0) | (afflictions.Marked ? Marked : 0)
+                | (afflictions.Daunted ? Daunted : 0));
     }
 
     // Something standing in a boss's arena (0.120.0, R2, BossProp): its kind, where, how big, and how much of its

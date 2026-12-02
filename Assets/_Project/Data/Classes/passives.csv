@@ -9,7 +9,7 @@ str6,빠른 손,-7,3,str5,Melee:AttackSpeed+6%,,,warrior|berserker
 str7,광전사,-9,3,str6,Melee:Damage+15%;AttackSpeed+5%,notable,,warrior|berserker
 str15,칼날 춤,-10,4,str7,Melee:AttackSpeed+6%,,,warrior|berserker
 str30,칼끝 세우기,-11,4,str15,Melee:Damage+6%;AttackSpeed+3%,,,warrior|berserker
-str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,low_health:50/30/0,warrior|berserker
+str_k2,광전사의 피,-12,5,str30,Armor-30%,keystone,berserk_blood:50/30,warrior|berserker
 str3,두꺼운 가죽,-7,0,str4,Armor+8%;Melee:Damage+4%,,,warrior|berserker
 str11,무기 숙련,-8,0,str3,Melee:SkillRank+1,notable,,warrior|berserker
 str16,짓누르기,-9,0,str11,Melee:Damage+10%,,,warrior

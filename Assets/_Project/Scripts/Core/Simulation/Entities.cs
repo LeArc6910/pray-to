@@ -675,6 +675,8 @@ namespace Game.Core
         // 울부짖음 (World.Summoning.cs): ticks it goes for the beast instead, and the beast.
         internal int TauntTicks { get; set; }
         internal int TauntBy { get; set; }
+        // Ticks until a taunted monster strikes the summon it went for, once it reaches it.
+        internal int TauntStrikeTicks { get; set; }
     }
 
     // A spirit a summon skill called. It moves on its own (World.Summoning.cs): it goes after the monsters near it,
@@ -704,6 +706,11 @@ namespace Game.Core
         public Vec2 Position { get; internal set; }
         public Vec2 Facing { get; internal set; } = new Vec2(0, -1);
         public int TicksLeft { get; internal set; }
+        // A summon monsters go for (the beast, the ice giant; W1 R4 뒤) has health and goes when it is spent; 0 for
+        // one that cannot be struck.
+        public float Health { get; internal set; }
+        public float MaxHealth { get; internal set; }
+        public bool Struck => MaxHealth > 0;
         // The enemy or boss it is after, or 0.
         public int TargetId { get; internal set; }
 

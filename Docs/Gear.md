@@ -78,6 +78,7 @@
 | `roll_ward:A/B/C` | 구르면 B초 동안 최대 생명력 A%의 보호막, C초마다 한 번 |
 | `thorns:A` | 맞은 피해의 A%를 때린 몬스터·보스에게 되돌림 |
 | `low_health:A/B/C` | 생명력 A% 아래면 주는 피해 B% 더, 받는 피해 C% 덜(덜 받기는 모두 합쳐 50%까지) |
+| `berserk_blood:A/B` | 광전사는 분노가 가득(100)할 때, 다른 클래스는 생명력 A% 아래일 때 주는 피해 B% 더(키스톤 광전사의 피, `Docs/ClassW1/berserker.md`) |
 | `first_strike:A` | 생명력이 가득한 적에게 A% 더 |
 | `crit_burn:A` | 치명타가 피해의 A%만큼 불태움 |
 | `vs_burning:A`, `vs_chilled:A` | 불타는·느려진 적에게 A% 더 |

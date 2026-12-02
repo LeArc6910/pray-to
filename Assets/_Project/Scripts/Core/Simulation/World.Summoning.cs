@@ -63,6 +63,16 @@ namespace Game.Core
         const float ThornTouch = 0.3f;
         public const float HowlReach = 4f;
         public const float HowlSeconds = 3f;
+        // The beast and the ice giant are struck (W1 R4 뒤): health a share of their caster's, and the monsters their
+        // blows land on go for them this long.
+        public const float StruckHealthShare = 0.6f;
+        public const float BeastHoldSeconds = 1.5f;
+        // 얼음 거인 (냉기 정령's fork): one giant striking all within IceGiantReach every IceGiantSeconds, drawing them.
+        public const float IceGiantReach = 2f;
+        public const float IceGiantSeconds = 1.5f;
+        public const float IceGiantHoldSeconds = 2f;
+        // The least time between a taunted monster's blows on a summon.
+        const float TauntStrikeLeast = 0.5f;
         public const float ScatterReach = 1.5f;
         public const float ScatterShare = 100f;
         public const float BlastReach = 1.6f;
@@ -152,6 +162,11 @@ namespace Game.Core
                     var ward = FindPlayer(minion.WardId);
                     if (ward != null) minion.Position = ward.Position + offset;
                 }
+                if (DrawsMonsters(player, skill))
+                {
+                    minion.MaxHealth = player.Stats.MaxHealth * StruckHealthShare;
+                    minion.Health = minion.MaxHealth;
+                }
                 _minions.Add(minion);
                 if (skill.Rule == SkillRuleNames.PhantomKing) OpenKing(player, skill, slot, minion);
                 if (skill.Rule == SkillRuleNames.Beast && player.Forked(skill, SkillForkRules.Howl)) Howl(minion);
@@ -219,18 +234,32 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: at));
         }
 
+        // The summons monsters go for and strike: the beast, and 냉기 정령 forked 얼음 거인.
+        static bool DrawsMonsters(Player owner, SkillDefinition skill) =>
+            skill.Rule == SkillRuleNames.Beast || owner.Forked(skill, SkillForkRules.IceGiant);
+
         // 울부짖음: monsters near the beast go for it a while (bosses do not heed it).
         void Howl(Minion beast)
         {
             foreach (var enemy in _enemies)
             {
                 if (enemy.IsDead || enemy.Away || Vec2.Distance(enemy.Position, beast.Position) > HowlReach + enemy.Definition.Radius) continue;
-                enemy.TauntTicks = Ticks(HowlSeconds);
-                enemy.TauntBy = beast.Id;
+                Taunt(enemy, beast.Id, Ticks(HowlSeconds));
             }
         }
 
-        // A taunted monster walks to the beast that howled and does nothing else. Returns whether it was.
+        // The taunt: the monster goes for byId (a summon here) for ticks, renewing a shorter one, and does nothing
+        // else (World.Taunted). Never a boss: bosses are not Enemy. One afraid heeds nothing.
+        internal void Taunt(Enemy enemy, int byId, int ticks)
+        {
+            if (enemy == null || enemy.IsDead || enemy.Afflictions.Feared) return;
+            if (enemy.TauntBy != byId) enemy.TauntStrikeTicks = 0;
+            enemy.TauntTicks = enemy.TauntBy == byId ? Math.Max(enemy.TauntTicks, ticks) : ticks;
+            enemy.TauntBy = byId;
+        }
+
+        // A taunted monster walks to the summon that drew it and, once there, strikes it as often as it would strike
+        // a player (its wind-up, then its wind-up and rest). Returns whether it was taunted.
         bool Taunted(Enemy enemy)
         {
             if (enemy.TauntTicks <= 0) return false;
@@ -241,11 +270,42 @@ namespace Game.Core
                 enemy.TauntTicks = 0;
                 return false;
             }
+            var definition = enemy.Definition;
             var to = beast.Position - enemy.Position;
-            float gap = to.Length - enemy.Definition.Radius - MinionRadius;
-            if (gap > 0.1f)
-                enemy.Position = Collision.Move(Map, enemy.Position, enemy.Definition.Radius, to.Normalized * Math.Min(gap, enemy.Definition.Speed * TickSeconds), monster: true);
+            if (to.LengthSquared > 1e-6f) enemy.Facing = to.Normalized;
+            float gap = to.Length - definition.Radius - MinionRadius;
+            int windup = Ticks(definition.Windup);
+            if (gap > Math.Max(0.1f, definition.Reach))
+            {
+                enemy.Position = Collision.Move(Map, enemy.Position, definition.Radius, to.Normalized * Math.Min(gap, enemy.Speed * TickSeconds), monster: true);
+                enemy.TauntStrikeTicks = Math.Max(enemy.TauntStrikeTicks, windup);
+                return true;
+            }
+            if (!beast.Struck) return true;
+            if (enemy.TauntStrikeTicks == 0) enemy.TauntStrikeTicks = windup;
+            if (--enemy.TauntStrikeTicks > 0) return true;
+            enemy.TauntStrikeTicks = Ticks(Math.Max(definition.Windup + definition.Cooldown, TauntStrikeLeast));
+            _events.Add(new SimEvent(SimEventType.Attack, enemy.Id, direction: enemy.Facing));
+            HurtMinion(beast, enemy);
             return true;
+        }
+
+        // A monster's blow on a summon: its damage less its caster's armour; spent, the summon goes.
+        void HurtMinion(Minion minion, Enemy enemy)
+        {
+            var owner = FindPlayer(minion.OwnerId);
+            float armor = owner?.Stats.Armor ?? 0;
+            int amount = DamageBands.Taken(enemy.Damage, armor, enemy.Band);
+            minion.Health -= amount;
+            _events.Add(new SimEvent(SimEventType.Hit, enemy.Id, minion.Id, amount));
+            if (minion.Health <= 0) DismissMinions(m => m.Id == minion.Id);
+        }
+
+        // The beast's and the giant's blows draw the monsters they land on for a while.
+        void DrawStruck(Minion minion, Vec2 centre, float radius, int ticks)
+        {
+            foreach (var enemy in _enemies)
+                if (!enemy.IsDead && !enemy.Away && Vec2.Distance(enemy.Position, centre) <= radius + enemy.Definition.Radius) Taunt(enemy, minion.Id, ticks);
         }
 
         void DismissMinions(Predicate<Minion> which)
@@ -510,7 +570,7 @@ namespace Game.Core
                 SkillRuleNames.Guardian => GuardianSeconds,
                 SkillRuleNames.PhantomKing => KingSeconds,
                 SkillRuleNames.Hawk => HawkSeconds,
-                _ => MinionAttackSeconds,
+                _ => owner.Forked(skill, SkillForkRules.IceGiant) ? IceGiantSeconds : MinionAttackSeconds,
             };
             minion.AttackCooldown = Math.Max(1, Ticks(seconds / AttackPace(owner)));
             _events.Add(new SimEvent(SimEventType.Attack, minion.Id, direction: minion.Facing));
@@ -523,6 +583,13 @@ namespace Game.Core
             {
                 var centre = skill.Rule == SkillRuleNames.Phantom ? at : minion.Position;
                 HitArea(owner, centre, owner.RadiusOf(skill), damage, critical, cause, tags);
+                if (skill.Rule == SkillRuleNames.Beast) DrawStruck(minion, centre, owner.RadiusOf(skill), Ticks(BeastHoldSeconds));
+                return;
+            }
+            if (owner.Forked(skill, SkillForkRules.IceGiant))
+            {
+                HitArea(owner, minion.Position, IceGiantReach, damage, critical, cause, tags);
+                DrawStruck(minion, minion.Position, IceGiantReach, Ticks(IceGiantHoldSeconds));
                 return;
             }
             if (skill.Rule == SkillRuleNames.Hawk) damage *= HawkDive(minion, owner, targetId, at);
