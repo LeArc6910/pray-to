@@ -211,8 +211,13 @@ namespace Game.Core
                 // And its room's leash, when they are big too (a slime king's big slimes).
                 enemy.BoundCenter = from.BoundCenter;
                 enemy.BoundRadius = from.BoundRadius;
-                enemy.TargetId = from.TargetId;
-                if (FindPlayer(from.TargetId) != null) enemy.State = EnemyState.Chase;
+                // A half of a smoke-blinded one is blind as long (W2 rogue) and marks no one.
+                if (_blinded.TryGetValue(from.Id, out int blind)) _blinded[enemy.Id] = blind;
+                else
+                {
+                    enemy.TargetId = from.TargetId;
+                    if (FindPlayer(from.TargetId) != null) enemy.State = EnemyState.Chase;
+                }
             }
             _queuedMonsters.Clear();
 

@@ -626,7 +626,7 @@ namespace Game.Core
         void Provoked(Enemy enemy, Player by)
         {
             // A dormant one (B2) wakes when struck whether or not it came with a pack: it notices no one further off.
-            if (by == null || enemy.IsDead || enemy.State != EnemyState.Idle || enemy.Returning || enemy.Rift != 0
+            if (by == null || enemy.IsDead || enemy.State != EnemyState.Idle || _blinded.ContainsKey(enemy.Id) || enemy.Returning || enemy.Rift != 0
                 || enemy.PackId == 0 && !enemy.Definition.Has(MonsterTraitKind.Dormant) && !enemy.Definition.Has(MonsterTraitKind.Mimic)) return;
             enemy.TargetId = by.Id;
             enemy.State = EnemyState.Chase;

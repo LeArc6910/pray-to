@@ -381,14 +381,18 @@ namespace Game.Core
         {
             float damage = RollSkill(player, skill, out bool critical);
             float radius = player.RadiusOf(skill);
-            var struck = StrikeArc(player, radius, 360, damage, critical, slot + 1, player.ContextFor(skill), knockback: false);
             int blind = Ticks(SmokeBlindSeconds);
+            // Blinded before the blow, so one it wakes is not provoked and a slime it splits leaves blind halves.
+            foreach (var enemy in _enemies)
+                if (!enemy.IsDead && Vec2.Distance(enemy.Position, player.Position) <= radius + enemy.Definition.Radius)
+                    _blinded[enemy.Id] = Math.Max(_blinded.TryGetValue(enemy.Id, out int left) ? left : 0, blind);
+            var struck = StrikeArc(player, radius, 360, damage, critical, slot + 1, player.ContextFor(skill), knockback: false);
             foreach (var enemy in _enemies)
             {
-                if (enemy.IsDead || Vec2.Distance(enemy.Position, player.Position) > radius + enemy.Definition.Radius) continue;
-                _blinded[enemy.Id] = Math.Max(_blinded.TryGetValue(enemy.Id, out int left) ? left : 0, blind);
-                // Chasing or mid-blow, it loses its mark (a blow being wound up is not landed).
-                if (enemy.State == EnemyState.Chase || enemy.State == EnemyState.Windup || enemy.State == EnemyState.Recover)
+                if (enemy.IsDead || !_blinded.ContainsKey(enemy.Id)) continue;
+                // Whatever it was at (chasing, winding up, mid-leap, resting after a blow), it loses its mark and a blow
+                // begun is not landed (the web check: slimes mid-pounce kept theirs).
+                if (enemy.State != EnemyState.Idle || enemy.TargetId != 0)
                 {
                     enemy.State = EnemyState.Idle;
                     enemy.TargetId = 0;

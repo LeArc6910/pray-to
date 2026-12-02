@@ -288,6 +288,19 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, striker.TargetId);
             Run(world, 1.5f);
             Assert.AreNotEqual(player.Id, striker.TargetId, "blind");
+
+            // Mid-pounce too, and a slime the smoke kills leaves blind halves.
+            var leaper = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(-1, 0));
+            (leaper.TargetId, leaper.State) = (player.Id, EnemyState.Charge);
+            var weak = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(0, -1.5f));
+            (weak.TargetId, weak.State, weak.Health) = (player.Id, EnemyState.Chase, 1);
+            player.SetCooldown(SlotOf(player, "smoke_bomb"), 0);
+            player.Mana = 100;
+            Assert.IsTrue(Use(world, player, "smoke_bomb"));
+            Assert.AreEqual(EnemyState.Idle, leaper.State);
+            Assert.IsTrue(weak.IsDead);
+            Run(world, 1.5f);
+            Assert.IsFalse(world.Enemies.Any(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle), "none chase");
         }
 
         [Test]
