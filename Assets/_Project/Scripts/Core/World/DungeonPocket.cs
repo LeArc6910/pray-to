@@ -81,6 +81,8 @@ namespace Game.Core
         // The tower's lower left tile (two by two), and the mouths the waves come out of, in the order they open.
         public (int X, int Y)? RiftTower { get; internal set; }
         public IReadOnlyList<(int X, int Y)> RiftMouths { get; internal set; } = Array.Empty<(int, int)>();
+        // Which of the four maps it is (7절, D4).
+        public RiftShape RiftShape { get; internal set; }
         public Vec2 RiftTowerCenter => RiftTower is (int x, int y) ? new Vec2(x + 1, y + 1) : default;
 
         public DungeonRoom Room(char letter) => Nodes.FirstOrDefault(n => n.Letter == letter);

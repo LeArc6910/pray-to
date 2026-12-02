@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -3744,6 +3744,42 @@ async function riftbuild(browser) {
     await game.send('face off');
     const after = await game.allText();
     check(/놓은 것은 끝나면 사라진다/.test(after), `${where}: 도전 뒤 줄은 "놓은 것은 끝나면 사라진다"`);
+    await game.context.close();
+  }
+}
+
+// D4 (Docs/RiftDefense.md): the new machines round the tower of a level 50 rift, challenged: the mortar lobs shells over
+// the walls (shells fall), the turrets of each tier shoot (ammo falls), the repair pillar mends the tower on the
+// generator's power. Then the four shapes, each laid from its seed, with the level's look (50: Crystal).
+async function riftmachines(browser) {
+  note('\n## 균열 새 기계와 맵 모양 (PC, 휴대폰)\n');
+  for (const profile of [Profiles.pc, Profiles.phone]) {
+    const where = profile === Profiles.pc ? 'PC' : '휴대폰';
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('xp 21300; equip void_sword void_helmet void_armor void_boots; heal; scene riftmachines');
+    await game.wait(1000);
+    const start = await game.state();
+    check(start.riftInside && start.riftPlaced >= 6, `${where}: 균열 안에 새 기계들 (${start.riftPlaced}, ${start.rift})`);
+    await game.shot(`riftmachines-laid-${profile.name}`, `${where}: 탑 둘레의 박격포·포탑 세 등급·수리 기둥`);
+    const shot = await game.until(s => s.riftShells < start.riftShells, 20000);
+    check(!!shot, `${where}: 박격포가 포탄을 쏜다 (${start.riftShells} → ${shot && shot.riftShells})`);
+    await game.shot(`riftmachines-shell-${profile.name}`, `${where}: 포탄 궤적과 착탄 불꽃, 수리 빔`);
+    const fired = await game.until(s => s.riftAmmo < start.riftAmmo, 15000);
+    check(!!fired, `${where}: 포탑들이 쏜다 (${start.riftAmmo} → ${fired && fired.riftAmmo})`);
+    await game.context.close();
+  }
+  // Each shape in its own new game: a rift's pocket stays taken until its run ends.
+  for (const [scene, shape] of [['riftcross', 'Cross'], ['riftcanyon', 'Canyon'], ['riftislands', 'Islands'], ['riftring', 'Ring']]) {
+    const game = await open(browser, run, Profiles.pc, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send(`xp 21300; heal; scene ${scene}`);
+    await game.wait(1200);
+    const s = await game.state();
+    check(s.riftInside && s.riftShape === shape && s.riftBiome === 'Crystal', `${scene}: ${shape} 모양, 50레벨은 수정 모습 (${s.riftShape}, ${s.riftBiome})`);
+    await game.shot(`riftshape-${shape.toLowerCase()}`, `${shape} 모양 균열 탑 둘레`);
     await game.context.close();
   }
 }
@@ -11278,12 +11314,14 @@ async function priest(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.holyShield > 0, 1500);
     check(!!s, `${name}: 보호막이 걸린다 (${s ? s.holyShield.toFixed(0) : '안 옴'})`);
+    s = await game.until(t => (t.holyMarksClient & 1) !== 0, 1500);
+    check(!!s, `${name}: 화면이 보호막 표시(금빛 방울)를 받는다`);
     await game.send('mana 1000');
     await press(2, 'KeyR');
     s = await game.until(t => t.holyFields >= 1 && t.springsClient >= 1, 1500);
     check(!!s, `${name}: 치유의 샘이 놓이고 화면에 보인다 (${s ? s.springsClient : '안 옴'})`);
     await game.wait(300);
-    await game.shot(`priest-spring-${name}`, '보호막과 치유의 샘: 땅에 금빛 고리');
+    await game.shot(`priest-spring-${name}`, '보호막과 치유의 샘: 몸에 금빛 방울, 땅에 금빛 고리');
     await press(3, 'KeyF');
     s = await game.until(t => t.toggleOn, 1500);
     check(!!s, `${name}: 신앙의 오라가 켜진다`);
@@ -11346,12 +11384,21 @@ async function berserker(browser) {
     await game.wait(300);
     await game.shot(`berserker-whirl-${name}`, '회오리: 둘레를 돌며 베는 모습, 칸에 "켬"');
     await game.wait(2000);
+    // Half the health gone, so the chain's blow sets 광폭화 off (its look, WorldView.ShowPassiveCue).
+    const whole = await game.state();
+    await game.send(`heal ${Math.round(whole.maxHealth * 0.5)}`);
+    // A phone aims where it faces: hold the aim east, at the far slime, as the PC's mouse does.
+    if (game.touch) await game.send('face 1 0');
+    await game.wait(200);
     const before = await game.state();
     await press(3, 'KeyF');
     s = await game.until(t => t.mechanicClient > before.mechanicClient, 1500);
     check(!!s, `${name}: 사슬 끌기를 쓴다 (분노 ${before.mechanicClient} → ${s ? s.mechanicClient : '그대로'})`);
+    s = await game.until(t => t.passiveCues > before.passiveCues, 1500);
+    check(!!s, `${name}: 생명이 반일 때 광폭화가 보인다 (${before.passiveCues} → ${s ? s.passiveCues : '그대로'})`);
+    if (game.touch) await game.send('face off');
     await game.wait(300);
-    await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려온다');
+    await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려오고, 광폭화의 붉은 기운');
     await press(1, 'KeyE');
     await game.wait(500);
     await game.shot(`berserker-leap-${name}`, '도약 강타: 겨눈 곳에 내려찍기');
@@ -11740,7 +11787,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, knightclass, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

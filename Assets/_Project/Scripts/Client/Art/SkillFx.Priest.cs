@@ -468,5 +468,32 @@ namespace Game.Client
                 Put(o, FxShape.Dot, i == 0 ? Holy : FxRamp.Gold, 1, 3, Cos(i * 120 + t * 40) * 11, 2 + 20 * u, 0.8f * (1 - u));
             }
         }
+
+        // 빛의 사슬 binding one enemy to the next (the host's Chained events): not lightning's zigzag but a straight
+        // golden tether that snaps taut, a ring of light where it holds, and links that fade as it lets go.
+        static float LightChainLink(in FxContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.55f;
+            float hx = (float)Math.Cos(c.Dir) * c.Length / 2, hy = (float)Math.Sin(c.Dir) * c.Length / 2, face = c.Dir * Deg;
+            float reach = Out(U(t, 0, 0.1f)), fade = 1 - U(t, 0.35f, life);
+            if (In(t, 0, life))
+            {
+                float length = c.Length * reach;
+                // The tether grows from the near end to the far one.
+                float mx = -hx + (float)Math.Cos(c.Dir) * length / 2, my = -hy + (float)Math.Sin(c.Dir) * length / 2;
+                Put(o, FxShape.Tether, Holy, SkillFxArt.Step4(Math.Max(4, length)), (int)(t * 24) & 3, mx, my + 6, fade, face);
+                int links = Math.Max(1, (int)(length / 10));
+                for (int k = 1; k < links; k++)
+                {
+                    float f = (float)k / links * reach;
+                    Put(o, FxShape.Edge, FxRamp.Gold, 5, 1, -hx + 2 * hx * f, -hy + 2 * hy * f + 6, fade * 0.9f, face);
+                }
+                FxLayers.Light(o, FxRamp.Gold, 18, 0.5f * fade, hx, hy + 6, 3);
+            }
+            if (In(t, 0.08f, life)) Ring(o, FxRamp.Gold, t, 0.08f, 9, 1, 0.2f, life - 0.08f, hx, hy + 6);
+            if (In(t, 0.08f, 0.2f)) Put(o, FxShape.Glint, Holy, 9, t < 0.14f ? 2 : 1, hx, hy + 6);
+            FxLayers.Embers(o, FxRamp.Gold, 4, t, 0.08f, 10, c.Seed, hx, hy + 6, life: 0.3f);
+            return life;
+        }
     }
 }

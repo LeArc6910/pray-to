@@ -15,9 +15,9 @@
 
 ## 2026-12-02 23:40 기사와 "R4 뒤" 몬스터·보스 규칙
 
-- **바뀐 것**: 전사(`warrior`)를 기사로 바꿨다(`World.Knight.cs`): 결의 0~10(하나마다 받는 피해 −2%), 스킬 11과 갈림 모두, 필살기 성벽·심판의 검, 키스톤 거인·불굴·철벽을 행동에, 새 무기 종류 방패(구리·철, 보조 칸이면 막기 180°·80%). 도발 바탕은 `Taunt(Enemy|Boss, 누구, 틱)`(플레이어도 끌고, 보스는 `PickTarget`이 도발한 사람을 고른다). "R4 뒤" 규칙: 광기의 함성 겁먹음(밀치기 대신), 마수·얼음 거인 생명력과 표적 끌기·울부짖음, 얼음벽에 막히는 보스 돌진, 보스 느려짐(냉기 3층 25%·절대영도 60%·빛의 사슬)·공격 준비 늦춤(번개 0.2초·사슬 0.3초, `World.BossControl.cs`), 광전사의 피를 분노 100 조건으로. 통신 0.137.0(`BossFlags` 마지막 비트 `Daunted`)
+- **바뀐 것**: 전사(`warrior`)를 기사로 바꿨다(`World.Knight.cs`): 결의 0~10(하나마다 받는 피해 −2%), 스킬 11과 갈림 모두, 필살기 성벽·심판의 검, 키스톤 거인·불굴·철벽을 행동에, 새 무기 종류 방패(구리·철, 보조 칸이면 막기 180°·80%). 도발 바탕은 `Taunt(Enemy|Boss, 누구, 틱)`(플레이어도 끌고, 보스는 `PickTarget`이 도발한 사람을 고른다). "R4 뒤" 규칙: 광기의 함성 겁먹음(밀치기 대신), 마수·얼음 거인 생명력과 표적 끌기·울부짖음, 얼음벽에 막히는 보스 돌진, 보스 느려짐(냉기 3층 25%·절대영도 60%·빛의 사슬)·공격 준비 늦춤(번개 0.2초·사슬 0.3초, `World.BossControl.cs`), 광전사의 피를 분노 100 조건으로. 통신 0.138.0(`BossFlags` 마지막 비트 `Daunted`)
 - **왜**: R4는 2026-11-28에 끝났는데 README가 "R4 커밋은 아직 없다"고 적어 이 일들이 멈춰 있었다(README 바로잡음). 결정 표 3번 (가): 보스 제어는 일반 적보다 약하고 짧게, 끝나면 잠시 다시 걸리지 않는다
-- **확인**: `dotnet test DevTools/Game.Core.Tests` 1698 모두 통과, `dotnet build DevTools/UnityCompileCheck`와 WebGL 빌드 오류 0, `node --check` sweep.js·playtest.js 통과. 웹 점검은 아직 돌리지 않았다
+- **확인**: `dotnet test DevTools/Game.Core.Tests` 1709 모두 통과(main 합친 뒤), `dotnet build DevTools/UnityCompileCheck`와 WebGL 빌드 오류 0, `node --check` sweep.js·playtest.js 통과. 웹 점검은 아직 돌리지 않았다
 - **요청 대조**:
   - 1 기사 스킬 세트(도발과 갈림 둘, 방패와 함께): 코드·시험(`KnightTests`)·Playtest `scene knight`·웹 점검 `knightclass`·문서(`knight.md` 구현 상태) 됨. 문서와 다른 것: 방패 던지기는 날아가지 않고 바로 맞음, 철갑 "밀리지 않음" 빠짐, 지속이 스킬 단계로 늘어남(도발 5단계 4.2초)
   - 2 몬스터 표적·움직임(도발, 함성 겁먹음, 마수 끌기·울부짖음, 얼음 거인 끌기, 얼음벽과 보스 돌진): 코드·시험(`R4AfterTests`)·Playtest `scene bosscontrol`·웹 점검 `bosscontrol`·각 직업 문서 됨. 빠진 것: 소환수 생명력이 스냅숏에 없어 생명 막대가 안 보임, 얼음 거인은 걷지 않고 떠다님(피해 208%, 문서 200%)
@@ -26,6 +26,70 @@
   - 저장: 클래스 id 그대로라 저장 형식 바뀜 없음. 옛 전사 스킬(칼날 폭풍·대지 가르기)은 지웠다. 안내 목표: 해당 없음
   - 그림·소리(Fable): 이번 묶음에서는 그리지 않았다(README "남은 것"에 목록)
 - **로컬에서 할 일**: `LOCAL_TASKS.md` "W1 기사와 R4 뒤 규칙 받기"(`.meta` 넷, 기사·겁먹음·느려진 보스 손맛)
+- **로컬 확인**: [ ]
+
+## 2026-12-02 16:40 웹 점검: 휴대폰 사슬 끌기를 동쪽으로 겨눈다
+
+- **바뀐 것**: `sweep.js` berserker가 휴대폰에서 사슬 끌기 전에 `face 1 0`으로 동쪽(먼 슬라임)을 겨누고 끝나면 푼다
+- **왜**: ba35b39 배포 뒤 `sweep.js --only berserker,priest,summoner`가 통과 47·실패 1. 실패는 phone-small "생명이 반일 때 광폭화가 보인다"뿐이었다. 휴대폰은 바라보는 쪽으로 쏘므로 사슬이 슬라임을 맞히지 못했다(사진: 슬라임이 제자리). PC는 같은 확인이 통과(0 → 1), 슬라임이 앞으로 끌려온 사진. 프리스트는 두 화면 모두 "화면이 보호막 표시를 받는다" 통과, 사진에 몸 둘레 금빛 방울. 소환사는 두 화면 모두 통과(소환 셋이 슬라임에 붙음)
+- **요청 대조**: 15:50 항목의 웹 점검 결과 칸. 소환사 효과 게임 안 확인: 웹 점검 통과와 사진으로 됨(소리는 사람 몫)
+- **로컬에서 할 일**: 없음
+## 2026-12-02 21:45 균열 새 기계 Playtest 장면 고침(웹 점검 실패 일곱)
+
+- **바뀐 것**: 장면 `riftmachines`가 `Build`로 기계를 놓았는데, 균열 주머니는 월드 가장자리라 `Build`가 아무것도 놓지 않았다(놓은 수만 셌다). 새 `World.RiftLayForTest`가 칸을 직접 놓고 그 판의 것으로 센다. 탑 생명 60%는 도전이 탑을 다시 채운 뒤로 옮겼다(수리 빔이 보이게). `sweep.js riftmachines`의 맵 모양 넷은 판마다 새 게임으로 연다(한 판이 끝나기 전에는 주머니가 비지 않아 둘째부터 "the rift did not open")
+- **왜**: 638427c 배포 뒤 `sweep.js --only riftmachines`가 통과 3·실패 7(포탄·탄약 0 → 줄지 않음, Canyon·Islands·Ring 열리지 않음)
+- **확인**: `dotnet test --filter Rift` 29 통과, UnityCompileCheck·WebGL 오류 0, `node --check sweep.js`. 고친 뒤 웹 점검은 아직
+- **요청 대조**: D4 웹 점검 구역을 고쳤다. 다시 돌린 결과는 이 항목에 없다(다음 세션이나 부모가 `--only riftmachines`로)
+- **로컬에서 할 일**: 없음(새 파일 없음)
+- **로컬 확인**: [ ]
+
+## 2026-12-02 21:30 균열 방어 D4 기계 다섯의 도트 그림과 소리
+
+- **바뀐 것**: `TileArt`에서 임시로 물들여 두었던(`Tinted`) 다섯 칸을 진짜 그림으로 바꿨다(16×16, `MetalPalette`에 색 몇 개를 더한 `FromRows`, 포탑 바탕·테슬라 탑과 같은 방식). 미스릴 포탑(푸른 은빛 고리에 청록 못), 공허 포탑(검은 몸에 보라 고리, 모서리 발톱), 스타더스트 포탑(금빛 별 모양에 흰 반짝임), 박격포(포탑보다 넓은 흑요석 네모 받침, 굵은 테와 넓은 포구, 주황 못), 수리 기둥(테슬라 탑의 받침 위 강철 기둥, 초록 등, 흰 머리에 초록 십자). `Tinted`와 캐시 필드는 지웠다. 소리 셋을 `SoundArt`에 더했다: `MortarFire`(0.3초, 낮게 떨어지는 퉁과 연기), `MortarBlast`(0.6초, 날카로운 터짐·깊은 울림·부스러기), `RepairBeam`(0.28초, 5도 벌어진 부드러운 사인 두 음, 세기 0.3). `WorldView`의 TurretShot 종류 4는 `Shoot`+`Boom` 대신 `MortarFire`(포구)+`MortarBlast`(착탄), 종류 5는 고치는 자리에서 `RepairBeam`을 0.35 세기로 낸다
+- **왜**: D4에서 그림·소리를 임시로 두고 따로 맡긴 몫. 등급이 바탕만 봐도 구별되게, 수리 빔은 초마다 나므로 짧고 조용하게
+- **확인**: `dotnet run --project DevTools/ArtPreview`의 `sheet.png`에서 다섯 칸을 잘라 눈으로 봄(수리 기둥 십자가 덩어리로 보여 한 번 고침). `--only sounds` 길이·세기 검사 통과(mortarfire 0.30초 peak 0.49, mortarblast 0.60초 peak 0.59, repairbeam 0.28초 peak 0.21·rms 0.068로 `heal`의 절반 아래). `dotnet build DevTools/UnityCompileCheck` 오류 0, WebGL 컴파일 오류 0. Core는 바꾸지 않아 `dotnet test`는 돌리지 않았다
+- **요청 대조**:
+  - 그림 다섯: 코드 됨, 문서(`Docs/RiftDefense.md` 화면 줄) 됨. 포신을 얹은 모습은 시트의 바탕과 포신을 따로 보고 판단했고, 게임 화면 사진(웹 구역 `riftmachines`)으로는 **아직 보지 않음**
+  - 소리 셋: 코드·WorldView 연결 됨. 귀로는 듣지 못함(파형 숫자만 확인), 사람 확인으로 넘김
+  - 저장·안내 목표·Playtest 장면: 해당 없음(그림·소리만, 장면 `riftmachines`가 이미 다섯 칸을 놓는다)
+  - 웹 점검: **빠짐**(배포 뒤 `sweep.js --only riftmachines`는 부모 세션 몫)
+- **로컬에서 할 일**: 없음(새 파일 없음). 사람에게: `LOCAL_TASKS.md` "균열 방어 D4 받기"의 소리·손맛 줄
+- **로컬 확인**: [ ]
+
+## 2026-12-02 21:00 균열 방어 D4: 새 기계 다섯·포탄, 맵 모양 넷·레벨별 모습
+
+- **바뀐 것**: 균열 방어 D4(`Docs/RiftDefense.md` 12절 "D4 끝"). 새 칸 다섯(박격포 `Mortar`, 수리 기둥 `RepairPillar`, 강화·공허·스타더스트 포탑)과 포탄 `shell`을 시트(`machines`·`tiles`·`materials`·`recipes`)와 새 파일 `Core/Simulation/World.RiftMachines.cs`에 넣었다. 포탑 등급: 균열 안에서는 레벨의 등급보다 한 등급 낮을 때마다 피해 60%(레벨 50에서 철 포탑은 스타더스트의 0.6³), 월드에서는 한 등급마다 +50%. 박격포는 4~12칸 고리의 무리에 벽 너머 2칸 폭발, 수리 기둥은 전력으로 5칸 안 놓은 것·기계·철벽과 수호탑을 초당 1% 고친다. 맵은 네 갈래 말고 협곡·다리 섬(입구 셋)·성벽 고리를 더했고(`RiftShape`, 씨앗의 따로 굴린 흐름이라 옛 네 갈래는 그대로), 모습은 레벨 구간 생물군계(`BiomeFor`: 동굴·얼음·용암·심연·수정)를 호스트·클라이언트가 같이 쓴다. 화면: 포탄 궤적·착탄 고리, 수리 빔, 새 포탑 포신·조준, 넣기 판정, 임시 그림(물들인 포탑 바탕·테슬라 탑)
+- **왜**: D4 묶음(새 기계, 포탄, 맵 모양 나머지 셋·생물군계 모습). 레벨 50~60에서 철 포탑만으로는 모자라게 해 더 좋은 기계를 만들어 가져가게 한다(6절 강화)
+- **확인**: `dotnet test --filter RiftMachineTests` 6 통과, 앞서 전체 1659 통과(시험 파일 더하기 전). `dotnet build DevTools/UnityCompileCheck` 오류 0, WebGL 컴파일 오류 0, `node --check` sweep.js·playtest.js
+- **요청 대조**:
+  - 새 기계 다섯: 코드·시트·시험·장면(`riftmachines`)·웹 구역(`riftmachines`)·문서 됨. 진짜 그림·소리는 Fable 하위 세션에 맡김(아직 임시 그림)
+  - 포탄: 됨(석탄이 없어 슬라임 젤로 만든다, 문서에 적음)
+  - 맵 모양 셋·생물군계 모습: 됨, 장면 `riftcross|riftcanyon|riftislands|riftring`, 시험(입구 수, 모든 입구에서 탑까지 길). 50레벨 이상은 별 생물군계 대신 수정 모습
+  - 스타더스트 포탑 LC1 뒤: `stardust_bar`가 있어 바로 만들 수 있음
+  - D3에서 남긴 것(봇 2~10단계·레벨 50 균형·`RiftStepsPerHit`, 틱 시간, 시간당 기대값, 피해 구간 Checked, 안에 있는 사람에게만 알림, `rift_star`, 늦게 들어오기 통합 시험): **빠짐**, D5로 넘김(`Docs/RiftDefense.md` "D4에서 남긴 것")
+  - 웹 점검: 아직 배포 뒤 `--only riftmachines`를 돌리지 않았다
+- **로컬에서 할 일**: `LOCAL_TASKS.md` "균열 방어 D4 받기"(`.meta` 둘, 명령 한 줄)
+- **로컬 확인**: [ ]
+
+## 2026-12-02 15:50 프리스트 남은 것(빛의 사슬·동료 표시·끈질긴 생명), 버서커 고칠 것 셋
+
+- **바뀐 것**:
+  - 빛의 사슬 전용 효과: 호스트가 `Chained` 사건 Amount에 `World.LightChainMark`(1)를 실으면 화면이 번개 대신 금빛 사슬(`SkillFx.LightChainLink`)을 그리고 번개 소리를 내지 않는다
+  - 동료·나 위 보호막·천사·축복 표시: 스냅숏 플레이어 깃발 `PlayerFlags`(1 보호막, 2 천사, 4 축복). 프로토콜 0.136.0 → 0.137.0(새 사건 종류와 깃발). `EntityView.HolyShielded`·`Angel`·`Graced`, `WorldClient.SelfHolyShielded` 등, `WorldView.ShowHoly`가 금빛 방울·날개 후광·도는 금빛 별을 그린다(`EffectArt.HolyBubble`·`AngelHalo`·`GraceMote`)
+  - 끈질긴 생명: 규칙은 a250fbb부터 `PriestHeal`에 걸려 있었다(문서만 "아직"이라 적혀 있었다). 시험과 별하늘 카드 글("남을 치유하고 넘친 몫의 30%가 나에게")을 더했다
+  - 버서커 사슬 줄: 사슬 끌기 Burst가 물린 자리에 오고 `WorldView.ChainCaught`가 시전 효과의 길이를 그 자리로 줄인다(맞은 게 없으면 6칸)
+  - 버서커 패시브 둘: 새 사건 `SimEventType.PassiveCue`(Target = 스킬 번호+1). 광폭화는 잃은 생명 3할 이상에서 한 단계 깊어질 때, 학살은 처치마다. 화면 `WorldView.ShowPassiveCue`가 그 스킬의 효과와 소리를 튼다(같은 스킬은 0.35초에 한 번)
+  - 도약 강타 아이콘을 굵은 선으로 다시 그렸다
+  - 시험 다섯(`PriestTests` 셋, `BerserkerTests` 둘), Playtest 상태 `holyMarksClient`·`passiveCues`, `sweep.js` 확인 둘(priest: 화면이 보호막 표시를 받는다, berserker: 생명 반에서 광폭화가 보인다)
+- **왜**: 부모 세션이 맡긴 프리스트 남은 것과 버서커 고칠 것(흐린 아이콘, 늘 6칸인 사슬 줄, 게임에서 안 나오는 패시브 효과)
+- **확인**: `dotnet test` 1664 통과, `dotnet build DevTools/UnityCompileCheck` 오류 0. WebGL 컴파일은 이 컨테이너에서 WebGL DLL 다운로드가 끊겨 Actions에 맡겼다. ArtPreview 전체 exit 0(새 신성 표시 그림 셋을 넣기 전 실행), `skills.png`에서 새 도약 강타 아이콘을 눈으로 봄. CI: 5c3bbd8·d8784bf는 "Draw the pixel art"만 실패(아이콘이 없던 때), fc6a0de는 "Check local setup scripts"까지 모두 통과. 로컬에서 LFS 그림이 없어 멈췄던 로컬 스크립트 시험은 Actions에서 통과한다. 웹 점검 `berserker`(fc6a0de) 통과 12·실패 0
+- **요청 대조**:
+  - 1 프리스트 남은 것: 빛의 사슬 효과 됨, 동료 위 보호막·천사·축복 표시 됨(통신·화면·Playtest 상태·웹 점검), 끈질긴 생명 됨(규칙은 이미 있었고 시험·카드 글 더함), 소환사 효과 게임 안 확인은 배포 뒤 `sweep.js --only summoner`로(아래 결과 칸). 저장: 해당 없음(깃발은 통신만). 새 그림은 작아서 Fable에 맡기지 않았다
+  - 2 버서커: 아이콘·사슬 줄·패시브 둘 됨. 배포 뒤 웹 점검 사진으로 다시 본다
+  - 3 CI: 위 확인 줄
+  - 기사: 건드리지 않음
+  - 문서: `Docs/ClassW1/priest.md`·`berserker.md` 구현 상태, `README.md` 남은 것, `Docs/Codebase.md`
+- **로컬에서 할 일**: 새 파일 없음(`.meta` 없음). 플레이로 볼 것: 동료에게 보호막·수호 천사·축복을 걸었을 때 표시가 거슬리지 않는지, 광폭화·학살 소리가 너무 잦지 않은지
 - **로컬 확인**: [ ]
 
 ## 2026-12-02 20:20 버서커 스킬 열셋의 아이콘·효과·소리, 피 색

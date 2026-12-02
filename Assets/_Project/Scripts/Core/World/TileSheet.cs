@@ -235,6 +235,7 @@ namespace Game.Core
             TileType.Filter, TileType.Generator, TileType.Lever, TileType.Assembler, TileType.BigAssembler, TileType.BigSmelter, TileType.PowerPole, TileType.FastConveyor, TileType.UndergroundBelt,
             TileType.Keg, TileType.PreservesJar, TileType.Coop, TileType.CrabPot,
             TileType.Turret, TileType.Barn, TileType.ArcFurnace, TileType.WaterWheel, TileType.SolarPanel, TileType.TeslaTower, TileType.Fold,
+            TileType.Mortar, TileType.RepairPillar, TileType.MithrilTurret, TileType.VoidTurret, TileType.StardustTurret,
         };
 
         static List<MachineDefinition> ParseMachines(string csv, List<string> errors)

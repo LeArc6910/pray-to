@@ -2605,6 +2605,45 @@ namespace Game.Client
                     player.Inventory.AddMaterial(loot.FindMaterial("turret"), 2);
                     player.InventoryVersion++;
                     break;
+                case "riftmachines":
+                case "riftcross":
+                case "riftcanyon":
+                case "riftislands":
+                case "riftring":
+                {
+                    // D4 (Docs/RiftDefense.md): a level 50 rift of the named shape (riftmachines: any), and for riftmachines
+                    // the new machines laid round the tower, loaded and powered, and challenged so the first wave meets them.
+                    var shapeGate = Near(0, 1);
+                    Lay((shapeGate.X, shapeGate.Y, TileType.RiftAltar));
+                    player.Inventory.AddMaterial(loot.FindMaterial(World.RiftShard), 10);
+                    player.InventoryVersion++;
+                    if (scene != "riftmachines")
+                        world.RiftShapeNext(scene == "riftcross" ? RiftShape.Cross : scene == "riftcanyon" ? RiftShape.Canyon : scene == "riftislands" ? RiftShape.Islands : RiftShape.Ring);
+                    if (!world.OpenRiftDefense(player.Id, 50, 1)) throw new InvalidOperationException("the rift did not open");
+                    for (int i = World.Ticks(World.EnterSeconds + 0.3f); i > 0; i--) world.Step();
+                    if (scene != "riftmachines") break;
+                    var machineRun = world.RiftRuns.Single();
+                    var (tx, ty) = machineRun.Dungeon.Layout.RiftTower.Value;
+                    var kit = new (int Dx, int Dy, TileType Kind)[]
+                    {
+                        (-4, 0, TileType.Mortar), (5, 1, TileType.Mortar), (-4, 3, TileType.StardustTurret), (5, -2, TileType.VoidTurret),
+                        (0, -4, TileType.MithrilTurret), (1, 5, TileType.RepairPillar), (3, 5, TileType.Generator), (-2, 5, TileType.Wall),
+                    };
+                    foreach (var (dx, dy, kind) in kit)
+                    {
+                        int x = tx + dx, y = ty + dy;
+                        if (world.Map[x, y] != TileType.Floor || !World.RiftPlaceable(machineRun.Dungeon.Layout, x, y)) continue;
+                        world.RiftLayForTest(x, y, kind);
+                        if (kind == TileType.Mortar) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Shell), 20) }, none);
+                        else if (World.IsTurret(kind)) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Ammo), 40) }, none);
+                        else if (kind == TileType.Generator) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial("slime_gel"), 20) }, none);
+                    }
+                    if (!world.RiftChallenge(player.Id)) throw new InvalidOperationException("the challenge was refused");
+                    // The challenge sets the tower whole; worn after it so the repair pillar has it to mend.
+                    machineRun.TowerHealth = machineRun.TowerMax * 0.6f;
+                    for (int i = World.Ticks(World.RiftStartSeconds + 0.3f); i > 0; i--) world.Step();
+                    break;
+                }
                 case "riftwave":
                     // The same, challenged and at its first wave.
                     var waveGate = Near(0, 1);
@@ -3236,6 +3275,9 @@ namespace Game.Client
                 // The priest's (W1): holy ground standing, the shield on the player, and whether an aura or stance is on.
                 json.Field("holyFields", world.HolyFieldCount);
                 json.Field("holyShield", player.HolyShield);
+                // The holy marks the client draws on the player (1 shield, 2 angel, 4 blessing; PlayerFlags).
+                var local = root.LocalClient;
+                json.Field("holyMarksClient", local == null ? 0 : (local.SelfHolyShielded ? 1 : 0) | (local.SelfAngel ? 2 : 0) | (local.SelfGraced ? 4 : 0));
                 json.Field("toggleOn", player.Skills.Select((k, i) => (k, i)).Any(t => t.k != null && SkillRuleNames.IsToggle(t.k.Rule) && player.HasBuff(t.i)));
                 // The berserker's (W1): whirling, the harm 고통 무시 put off, and how many slots' buffs are on.
                 json.Field("whirling", player.Berserk.WhirlTicks > 0);
@@ -3247,6 +3289,8 @@ namespace Game.Client
                 json.Field("tauntedByMe", world.Enemies.Count(e => !e.IsDead && e.TauntTicks > 0 && e.TauntBy == player.Id)
                     + world.Bosses.Count(b => !b.IsDead && b.TauntTicks > 0 && b.TauntBy == player.Id));
                 json.Field("oathLinks", player.Knight.OathTicks > 0 ? player.Knight.OathAllies.Count : 0);
+                // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
+                json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
@@ -3665,6 +3709,12 @@ namespace Game.Client
                 json.Field("rift", riftRun == null ? null : $"level {riftRun.Level} stage {riftRun.Stage} {riftRun.Phase} wave {riftRun.Wave} tower {riftRun.TowerHealth:0}/{riftRun.TowerMax:0} left {riftRun.MonstersLeft}");
                 json.Field("riftInside", riftRun != null && world.RiftAt(player.Position) == riftRun);
                 json.Field("riftPlaced", riftRun?.PlacedCount ?? 0);
+                json.Field("riftShape", riftRun?.Dungeon.Layout.RiftShape.ToString());
+                json.Field("riftBiome", riftRun?.Dungeon.Layout.Biome.ToString());
+                // D4: shells left in the run's mortars, ammo in its turrets of every tier (both fall as they shoot).
+                var riftMachines = riftRun == null ? new List<Machine>() : world.Machines.Where(m => riftRun.Placed.Contains(m.Y * world.Map.Width + m.X)).ToList();
+                json.Field("riftShells", riftMachines.Where(m => m.Kind == TileType.Mortar).Sum(m => m.Input.Values.Sum()));
+                json.Field("riftAmmo", riftMachines.Where(m => World.IsTurret(m.Kind)).Sum(m => m.Input.Values.Sum()));
             }
             return json.Close('}');
         }

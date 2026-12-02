@@ -238,7 +238,16 @@ namespace Game.Core
                     RunCrabPot(machine);
                     break;
                 case TileType.Turret:
+                case TileType.MithrilTurret:
+                case TileType.VoidTurret:
+                case TileType.StardustTurret:
                     RunTurret(machine);
+                    break;
+                case TileType.Mortar:
+                    RunMortar(machine);
+                    break;
+                case TileType.RepairPillar:
+                    RunRepairPillar(machine);
                     break;
                 case TileType.TeslaTower:
                     RunTesla(machine);
@@ -390,7 +399,7 @@ namespace Game.Core
         // Machines a player can fill by hand ([넣기]): what they make things from.
         public static bool LoadsByHand(TileType kind) =>
             IsSmelter(kind) || kind == TileType.Harvester || kind == TileType.Keg || kind == TileType.PreservesJar || IsAssembler(kind) || kind == TileType.Generator
-            || kind == TileType.Coop || kind == TileType.Barn || kind == TileType.Fold || kind == TileType.CrabPot || kind == TileType.Turret;
+            || kind == TileType.Coop || kind == TileType.Barn || kind == TileType.Fold || kind == TileType.CrabPot || IsLoadedShooter(kind);
 
         // Puts up to count of the player's material into the machine ahead, as much of it as the machine takes, the way
         // a belt would. Returns how many went in.
@@ -772,7 +781,8 @@ namespace Game.Core
                 TileType.Assembler or TileType.BigAssembler => target.Recipe != null && target.Recipe.Ingredients.Any(i => i.Material == material.Kind),
                 TileType.Coop or TileType.Barn or TileType.Fold => material.Id == HouseOf(target.Kind).Animal || material.Id == Feed,
                 TileType.CrabPot => material.Id == Bait,
-                TileType.Turret => IsAmmo(material),
+                TileType.Turret or TileType.MithrilTurret or TileType.VoidTurret or TileType.StardustTurret => IsAmmo(material),
+                TileType.Mortar => material.Id == Shell,
                 _ => false,
             };
         }
@@ -824,7 +834,11 @@ namespace Game.Core
                         Add(target.Input, material, 1);
                         return true;
                     case TileType.Turret:
-                        if (!IsAmmo(material) || Count(target.Input) >= target.Definition.Capacity) return false;
+                    case TileType.MithrilTurret:
+                    case TileType.VoidTurret:
+                    case TileType.StardustTurret:
+                    case TileType.Mortar:
+                        if (!ShooterTakes(target.Kind, material) || Count(target.Input) >= target.Definition.Capacity) return false;
                         Add(target.Input, material, 1);
                         return true;
                     case TileType.Coop:

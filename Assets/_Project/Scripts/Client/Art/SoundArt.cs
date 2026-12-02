@@ -175,6 +175,12 @@ namespace Game.Client
         WedgeStrike,
         WedgeSnap,
         FogWall,
+        // D4 (2026-12-02): a mortar letting a shell go (a low hollow thump out of the tube), the shell bursting
+        // (a deep crack and rubble), and a repair pillar's beam (a soft glint; it comes every second, so it is
+        // short, quiet and round).
+        MortarFire,
+        MortarBlast,
+        RepairBeam,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -1020,6 +1026,30 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Sine, 0, 1, 147, 98, 0.5f, attack: 0.3f, decay: 2, vibrato: 0.01f, vibratoRate: 4));
                     parts.Add(Tone(Wave.Sine, 0.15f, 0.8f, 440, 415, 0.1f, attack: 0.3f, decay: 2.5f, vibrato: 0.006f, vibratoRate: 5));
                     level = 0.5f;
+                    break;
+                case Sound.MortarFire:
+                    // 0.3 s: the tube's hollow "toong" falling, a thud of air under it and a short puff of smoke.
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 190, 62, 0.9f, attack: 0.002f, decay: 4));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.16f, 380, 120, 0.3f, attack: 0.002f, decay: 6));
+                    parts.Add(Noise(0, 0.12f, 0.6f, 0.1f, attack: 0.001f, decay: 6, seed: 211));
+                    parts.Add(Noise(0.03f, 0.2f, 0.18f, 0.5f, attack: 0.02f, decay: 4, seed: 212));
+                    level = 0.7f;
+                    break;
+                case Sound.MortarBlast:
+                    // 0.7 s: a sharp crack, a deep body sinking, and rubble rattling down after.
+                    parts.Add(Noise(0, 0.05f, 0.9f, 0.8f, attack: 0.001f, decay: 6, seed: 213));
+                    parts.Add(Noise(0, 0.6f, 1, 0.08f, attack: 0.002f, decay: 3.5f, seed: 214));
+                    parts.Add(Tone(Wave.Sine, 0, 0.55f, 80, 28, 0.9f, attack: 0.002f, decay: 3));
+                    for (int bit = 0; bit < 4; bit++)
+                        parts.Add(Noise(0.22f + bit * 0.09f, 0.05f, 0.22f - bit * 0.04f, 0.6f, attack: 0.002f, decay: 6, seed: 215 + bit));
+                    level = 0.85f;
+                    break;
+                case Sound.RepairBeam:
+                    // 0.28 s, quiet: two soft sine glints a fifth apart, slow to come in, with a faint shimmer on top.
+                    parts.Add(Tone(Wave.Sine, 0, 0.26f, 784, 800, 0.5f, attack: 0.04f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.06f, 0.22f, 1175, 1190, 0.3f, attack: 0.03f, decay: 3.5f));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.14f, 2349, 2349, 0.06f, attack: 0.02f, decay: 5));
+                    level = 0.3f;
                     break;
                 case Sound.Sting:
                     parts.Add(Noise(0, 0.07f, 0.8f, 0.92f, attack: 0.001f, decay: 7, seed: 67));

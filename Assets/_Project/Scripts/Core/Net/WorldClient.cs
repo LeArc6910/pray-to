@@ -44,6 +44,9 @@ namespace Game.Core
             Paralyzed = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Paralyzed) != 0;
             Marked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Marked) != 0;
             Daunted = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Daunted) != 0;
+            HolyShielded = kind == EntityKind.Player && (flags & PlayerFlags.HolyShield) != 0;
+            Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
+            Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -139,6 +142,10 @@ namespace Game.Core
         public bool Marked { get; }
         // A monster afraid (광기의 함성) or a boss slowed or held (W1 R4 뒤 보스 제어): a dark haze over it.
         public bool Daunted { get; }
+        // A player under the priest's shield, guarded by the angel, or carrying a blessing (W1 사제): marks over them.
+        public bool HolyShielded { get; }
+        public bool Angel { get; }
+        public bool Graced { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 
@@ -606,14 +613,14 @@ namespace Game.Core
                 var definition = !rift && status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
                 if (have == null || have.Gate != gate || have.Serial != status.Serial || have.Seed != status.Seed || have.Definition != definition)
                 {
-                    var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed)
+                    var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed, status.Level)
                         : gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
                         : definition != null
                         ? DungeonGenerator.Lay(Map, slot, status.Seed, definition, gate.Biome, _tiles.Terrain)
                         : DungeonPocket.Carve(Map, slot, status.Seed);
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
                         rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome));
-                    Biomes.SetPocket(slot, gate.Biome);
+                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Biome);
                     _rebuiltSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);
                 }
@@ -687,6 +694,10 @@ namespace Game.Core
         // The player's own burning and chilled marks (StatusBits).
         public byte SelfStatus { get; private set; }
         public bool Sleeping => (SelfStatus & StatusBits.Sleeping) != 0;
+        // The priest's marks on oneself (W1 사제), from one's own entity in the snapshot.
+        public bool SelfHolyShielded { get; private set; }
+        public bool SelfAngel { get; private set; }
+        public bool SelfGraced { get; private set; }
         // How many players are lying in their beds, and this player's bed (null without one).
         public int Sleepers { get; private set; }
         // The rift defense as the host last told this player (World.RiftDefense.cs).
@@ -2491,6 +2502,10 @@ namespace Game.Core
             buffsChanged |= Leveling.LevelFor(self.Experience) != Level;
             var me = snapshot.Entities.FirstOrDefault(e => e.Id == PlayerId);
             var pet = me.Id == PlayerId ? PlayerPhase.PetOf(me.Phase) : Pet;
+            byte holy = me.Id == PlayerId ? me.Flags : (byte)0;
+            SelfHolyShielded = (holy & PlayerFlags.HolyShield) != 0;
+            SelfAngel = (holy & PlayerFlags.Angel) != 0;
+            SelfGraced = (holy & PlayerFlags.Blessed) != 0;
             buffsChanged |= pet != Pet;
             Pet = pet;
             Experience = self.Experience;

@@ -4,12 +4,12 @@
 
 ## 구현 상태 (2026-12-02, 여섯째 묶음)
 
-표의 피해·대기·비용 그대로 넣었다. 규칙은 `Core/Simulation/World.Priest.cs`, 시험 `PriestTests`(16), Playtest `scene priest`, 웹 점검 `priest`. 장치 `faith`(최대 5, `ClassMechanics.Faith`), 새 태그 `SkillTag.Holy`(신성, 피해가 신앙 하나마다 +3%). 동료 버프는 `Player.Graces`(키 하나에 하나, 다시 걸면 바뀜), 보호막 `Player.HolyShield`, 수호 천사 `AngelTicks`, 면역 `ImmuneTicks`. 신앙의 오라는 레인저 저격 자세와 같은 켜고 끄기(`SkillRuleNames.IsToggle`, 끌 때는 `SkillUsed`에 치명 표시, 마나를 돌려주지 않는다). 치유의 샘·천상의 은총의 장판은 `World.GroundMarks()`로 스냅숏 소품(`PropKind.Spring`, Mark 1이 신성)에 실려 화면에 금빛 고리로 보인다. 패시브 트리 수호 갈래 열두 칸에 `priest` 길을 붙였다.
+표의 피해·대기·비용 그대로 넣었다. 규칙은 `Core/Simulation/World.Priest.cs`, 시험 `PriestTests`(18), Playtest `scene priest`, 웹 점검 `priest`. 장치 `faith`(최대 5, `ClassMechanics.Faith`), 새 태그 `SkillTag.Holy`(신성, 피해가 신앙 하나마다 +3%). 동료 버프는 `Player.Graces`(키 하나에 하나, 다시 걸면 바뀜), 보호막 `Player.HolyShield`, 수호 천사 `AngelTicks`, 면역 `ImmuneTicks`. 신앙의 오라는 레인저 저격 자세와 같은 켜고 끄기(`SkillRuleNames.IsToggle`, 끌 때는 `SkillUsed`에 치명 표시, 마나를 돌려주지 않는다). 치유의 샘·천상의 은총의 장판은 `World.GroundMarks()`로 스냅숏 소품(`PropKind.Spring`, Mark 1이 신성)에 실려 화면에 금빛 고리로 보인다. 패시브 트리 수호 갈래 열두 칸에 `priest` 길을 붙였다.
 
 문서와 다른 것(다음에 고칠 수 있는 것):
-- 동료에게 걸린 보호막·수호 천사·축복은 화면에 따로 보이지 않는다(스냅숏 플레이어 깃발이 아직 없다). 신앙 점은 흰색, 가득이면 금빛으로 깜박인다.
-- 스킬 열셋의 아이콘(`SkillArt`)·효과(`SkillFx.Priest.cs`)·소리(`SoundArtKits`)가 있다(2026-12-02). 색은 흰색·금빛의 신성 띠(`FxRamp.Holy`), 신성 태그 색은 `Palette.Of`·`SkillArt.ColorOf`의 크림빛. 치유·보호막·수호 천사·대치유·부활의 빛·치유의 샘·천상의 은총은 호스트가 알리는 자리(Burst: 동료 위, 장판의 박자)에 자기 효과를 그린다. 신앙의 오라는 켜 둔 동안 발밑 금빛 고리(Loop). 빛의 사슬이 적 사이를 건너뛰는 줄은 아직 연쇄 번개 그림을 빌린다(`WorldView.ShowChainFx`가 한 가지만 그린다). 동료 위 보호막·천사·축복이 남아 있는 동안의 표시도 아직 없다.
-- 키스톤 끈질긴 생명의 "넘친 치유 30%가 나에게"는 아직 걸지 않았다.
+- 동료와 나에게 걸린 보호막·수호 천사·축복이 화면에 보인다(2026-12-02, 프로토콜 0.137.0): 스냅숏 플레이어 깃발 `PlayerFlags`(1 보호막, 2 천사, 4 축복)를 `EntityView.HolyShielded`·`Angel`·`Graced`와 `WorldClient.SelfHolyShielded`·`SelfAngel`·`SelfGraced`가 받고, `WorldView.ShowHoly`가 몸 위에 금빛 방울(`EffectArt.HolyBubble`)·날개 달린 후광(`AngelHalo`)·도는 금빛 별(`GraceMote`)을 그린다. 웹 점검 `priest`가 `holyMarksClient`로 본다. 신앙 점은 흰색, 가득이면 금빛으로 깜박인다.
+- 스킬 열셋의 아이콘(`SkillArt`)·효과(`SkillFx.Priest.cs`)·소리(`SoundArtKits`)가 있다(2026-12-02). 색은 흰색·금빛의 신성 띠(`FxRamp.Holy`), 신성 태그 색은 `Palette.Of`·`SkillArt.ColorOf`의 크림빛. 치유·보호막·수호 천사·대치유·부활의 빛·치유의 샘·천상의 은총은 호스트가 알리는 자리(Burst: 동료 위, 장판의 박자)에 자기 효과를 그린다. 신앙의 오라는 켜 둔 동안 발밑 금빛 고리(Loop). 빛의 사슬이 적 사이를 건너뛰는 줄은 제 그림이다(2026-12-02): 호스트가 `Chained` 사건의 Amount에 `World.LightChainMark`를 실어 보내면 `ShowChainFx`가 번개 대신 `SkillFx.LightChainLink`(곧게 자라는 금빛 사슬, 끝에 금빛 고리·반짝임)를 그리고 번개 소리를 내지 않는다.
+- 키스톤 끈질긴 생명의 "넘친 치유 30%가 나에게"는 처음 묶음부터 `PriestHeal`에 걸려 있었다(`World.TenaciousLife`·`TenaciousShare`). 2026-12-02에 시험(`TenaciousLifeGivesThePriestAShareOfWhatSpillsOver`)과 별하늘 카드 글("남을 치유하고 넘친 몫의 30%가 나에게", `InventoryWindow.NodeStats`)을 더했다.
 - 몬스터 표적 규칙은 그대로. 빛의 사슬의 보스 느려짐은 됨(2026-12-02, R4 뒤 묶음): 맞은 보스가 0.5초 25% 느려진다(빙결술사와 같은 `SlowBoss`, 끝난 뒤 2초는 다시 걸리지 않음). 시험 `R4AfterTests`, Playtest `scene bosscontrol`, 웹 점검 `bosscontrol`. 보스 제어는 `World.BossControl.cs` 한 곳(느려짐 몫 하나 `SlowBoss`, 공격 준비 늦춤 하나 `HoldBoss`).
 
 공통 규칙(단계 오름, 초당 배율 읽는 법, 결정 허용, 필살기 단계)은 `Docs/ClassW1/README.md`. 스킬 이름과 하는 일은 `Docs/ClassSkills.md`, 클래스 룬은 `Docs/RunesCrystals.md`의 같은 이름 절.

@@ -238,14 +238,14 @@ namespace Game.Core
             player.Inventory.TakeMaterial(Loot.FindMaterial(RiftShard), cost);
             player.InventoryVersion++;
 
-            var gate = new DungeonGate(RiftGateBase + slot, TileMap.Cell(portal.X), TileMap.Cell(portal.Y), Biome.Abyss, rift: true);
+            var gate = new DungeonGate(RiftGateBase + slot, TileMap.Cell(portal.X), TileMap.Cell(portal.Y), RiftDefenseGenerator.BiomeFor(level), rift: true);
             var record = RecordOf(RiftRecordKey);
             int serial = record.Entered++;
             ulong seed = DungeonPocket.SeedFor(_forageSeed, RiftRecordKey, serial);
-            var layout = RiftDefenseGenerator.Lay(Map, slot, seed);
+            var layout = RiftDefenseGenerator.Lay(Map, slot, seed, level);
             var dungeon = new DungeonInstance(slot, gate, serial, seed, level, layout, RiftRecordKey);
             _dungeons[slot] = dungeon;
-            Biomes.SetPocket(slot, Biome.Abyss);
+            Biomes.SetPocket(slot, layout.Biome);
             DungeonVersion++;
 
             var row = RiftStageSheet.Current.Of(stage);

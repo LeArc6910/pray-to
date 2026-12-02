@@ -26,3 +26,8 @@ ArcFurnace,2,20,6,yes
 WaterWheel,1,1,4
 SolarPanel,1,1,3
 TeslaTower,1.5,1,4,yes
+Mortar,3,20,2
+RepairPillar,1,1,3,yes
+MithrilTurret,1,20,2
+VoidTurret,1,20,2
+StardustTurret,1,20,2

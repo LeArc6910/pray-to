@@ -182,6 +182,47 @@ namespace Game.Client
             return exact;
         }
 
+        // A passive taking hold (SimEventType.PassiveCue: 광폭화, 학살): its own small look on the body and its sound,
+        // no name floating up. Not more often than PassiveCueSeconds for one player's one passive (a whirl's kills).
+        const float PassiveCueSeconds = 0.35f;
+        readonly Dictionary<(int, int), float> _passiveCues = new Dictionary<(int, int), float>();
+        public int PassiveCues { get; private set; }
+
+        void ShowPassiveCue(SimEvent e)
+        {
+            var skill = _client.SkillNamed(e.Target);
+            var body = Find(e.Source);
+            if (skill == null || body == null) return;
+            var key = (e.Source, e.Target);
+            if (_passiveCues.TryGetValue(key, out float last) && Time.time - last < PassiveCueSeconds) return;
+            _passiveCues[key] = Time.time;
+            PassiveCues++;
+            bool mine = e.Source == _client.PlayerId;
+            if (HasSkillFx(skill))
+                AddFx(FxProgram.Cast, skill.Id, body.Position - new Vector3(0, body.Feet, 0),
+                    new FxContext { Dir = e.Direction.Angle, Main = MainRamp(skill, SkillTag.None) }, mine, body);
+            Sounds.PlaySkillAt(skill.Id, body.Position, _self.Position, mine ? 0.7f : 0.5f);
+        }
+
+        // 사슬 끌기 caught something at `at`: the chain thrown a moment ago reaches only that far, not its whole range
+        // (the host's Burst is where the hook bit, World.ChainPull). With several caught, the farthest.
+        void ChainCaught(int caster, Vector3 at)
+        {
+            var body = Find(caster);
+            if (body == null) return;
+            for (int i = _fx.Count - 1; i >= 0; i--)
+            {
+                var fx = _fx[i];
+                if (fx.Program != FxProgram.Cast || fx.Skill != "chain_pull" || fx.Age > 0.3f || Vector3.Distance(fx.At, body.Position) > 3f) continue;
+                var along = at - fx.At;
+                float length = along.magnitude * Sprites.PixelsPerUnit;
+                if (length <= fx.Context.Length) return;
+                fx.Context.Length = length;
+                fx.Context.Dir = Mathf.Atan2(along.y, along.x);
+                return;
+            }
+        }
+
         // A burst where a skill's projectile lands (the host says where).
         void ShowBurstFx(SkillDefinition skill, Vector3 at, bool mine)
         {
@@ -202,13 +243,13 @@ namespace Game.Client
                 Main = SkillFx.MainOf(skill, false, false, false),
             }, mine: true);
 
-        // Lightning's jump between two bodies.
-        void ShowChainFx(Vector3 from, Vector3 to)
+        // Lightning's jump between two bodies, or the priest's chain of light binding them (holy).
+        void ShowChainFx(Vector3 from, Vector3 to, bool holy = false)
         {
             var along = to - from;
-            AddFx(FxProgram.Chain, "chain_lightning", (from + to) / 2,
+            AddFx(FxProgram.Chain, holy ? "light_chain" : "chain_lightning", (from + to) / 2,
                 new FxContext { Length = along.magnitude * Sprites.PixelsPerUnit, Dir = Mathf.Atan2(along.y, along.x) }, mine: true, light: 2.5f);
-            Hear(Sound.Zap, to, 0.5f);
+            if (!holy) Hear(Sound.Zap, to, 0.5f);
         }
 
         // A player's projectile as its skill draws it. False for one that is no skill's (a bow's arrow, a staff's bolt),

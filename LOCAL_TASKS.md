@@ -1373,6 +1373,13 @@ DevTools/Local/setup.sh --commit
 - (사람) 손맛: 새 스킬 효과의 세기와 길이, 전격술사로 감전된 몬스터 위 노란 불꽃과 마비된 몬스터의 노란 번쩍임이 잘 읽히는지(너무 시끄럽지 않은지)
 - 결과: (비어 있음)
 
+### 2026-12-02 균열 방어 D4 받기: 새 기계·맵 모양 (로컬 세션)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftMachines.cs`·`Assets/Tests/EditMode/RiftMachineTests.cs`의 `.meta`가 생기면 커밋한다
+- 기대: EditMode 모두 통과(`RiftMachineTests` 여섯), Console에 컴파일 오류 없음
+- 사람에게(사진으로 알 수 없는 것): 박격포 발사(`MortarFire`, 낮은 퉁)와 착탄(`MortarBlast`) 소리·손맛, 수리 기둥 초록 빔과 초마다 나는 `RepairBeam` 소리가 거슬리지 않는지. 새 기계 다섯의 그림은 진짜 그림으로 바뀌었다(2026-12-02)
+- 결과: (비어 있음)
+
 ### 2026-12-02 균열 방어 D1 받기 (로컬 세션)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 새 파일 `Assets/_Project/Scripts/Core/Simulation/World.RiftDefense.cs`·`Assets/_Project/Scripts/Core/World/RiftDefenseGenerator.cs`·`Assets/_Project/Scripts/Core/World/RiftStageSheet.cs`·`Assets/_Project/Scripts/Client/GameRoot.Rift.cs`·`Assets/_Project/Data/World/rift_stages.csv`의 `.meta`가 생기고, `SceneSetup`이 `GameSheets.riftStages`를 채운다
@@ -1417,7 +1424,7 @@ DevTools/Local/setup.sh --commit
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 넷의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Knight.cs`, `Assets/_Project/Scripts/Core/Simulation/World.BossControl.cs`, `Assets/Tests/EditMode/KnightTests.cs`, `Assets/Tests/EditMode/R4AfterTests.cs`
 - 왜: 클라우드는 `.meta`를 만들지 않는다. `KnightTests`·`R4AfterTests`가 Unity EditMode에서도 도는지 본다
-- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.137.0
+- 기대: EditMode 모두 통과, Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.138.0
 - 관련 커밋: Add the knight … / Merge the deferred monster and boss control rules (CLOUD_LOG 2026-12-02 기사 항목)
 - (사람) 기사 해 보기: 막기 자세로 막는 손맛(방패를 보조 칸에 넣었을 때와 뺐을 때), 도발로 끈 몹이 나에게 오는 게 분명한지, 결의 금빛 점이 차고 빠지는 게 보이는지, 성벽·심판의 검의 무게감. 버서커 광기의 함성에 몹이 달아나는 모습, 느려진 보스(파랑)가 너무 쉬워지지 않는지
 

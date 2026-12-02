@@ -30,6 +30,8 @@ namespace Game.Core
         // 처형 사슬: the one pulled, and the ticks its next skill blow is doubled.
         internal int ExecuteTarget;
         internal int ExecuteTicks;
+        // 광폭화: the tenths of health lost last told to the screens (PassiveCue), so each new tenth is told once.
+        internal int FrenzyShown;
 
         internal void Clear()
         {
@@ -46,6 +48,7 @@ namespace Game.Core
             LeapSlot = -1;
             ExecuteTarget = 0;
             ExecuteTicks = 0;
+            FrenzyShown = 0;
         }
     }
 
@@ -104,6 +107,8 @@ namespace Game.Core
         public const float FrenzyStep = 0.06f;
         public const float FrenzyMost = 0.48f;
         public const float FrenzyRankShare = 0.15f;
+        // 광폭화 is shown from this many tenths of health lost.
+        public const int FrenzyCueSteps = 3;
         public const float DeathsDoorHealth = 0.3f;
         public const int DeathsDoorSpeed = 20;
         public const float ColdFuryLess = 0.03f;
@@ -397,15 +402,21 @@ namespace Game.Core
             }
             foreach (var enemy in pulled)
             {
+                // The burst is where the hook bit (before the haul), so a client draws the chain only that far.
+                var caught = enemy.Position;
                 var spot = front + player.Facing * enemy.Definition.Radius;
                 var offset = spot - enemy.Position;
                 if (offset.LengthSquared > 1e-6f) enemy.Position = Collision.Move(Map, enemy.Position, enemy.Definition.Radius, offset, monster: true);
-                _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: enemy.Position));
+                _events.Add(new SimEvent(SimEventType.Burst, player.Id, amount: slot, position: caught));
                 HitEnemy(player, enemy, damage, critical, player.Position, tags, cause, knockback: false);
                 if (!enemy.IsDead) enemy.Afflictions.StunTicks = Math.Max(enemy.Afflictions.StunTicks, Ticks(PullStunSeconds));
                 MarkExecution(player, skill, enemy.Id);
             }
         }
+
+        // A passive taking hold, for the screens (SimEventType.PassiveCue).
+        void CuePassive(Player player, SkillDefinition skill) =>
+            _events.Add(new SimEvent(SimEventType.PassiveCue, player.Id, target: skill.Index + 1, direction: player.Facing));
 
         void MarkExecution(Player player, SkillDefinition skill, int targetId)
         {
@@ -457,6 +468,10 @@ namespace Game.Core
                 float lost = 1 - player.Health / Math.Max(1, player.Stats.MaxHealth);
                 int steps = Math.Clamp((int)(lost * 10 + 1e-4f), 0, 10);
                 float more = Math.Min(FrenzyMost, FrenzyStep * steps) * (1 + FrenzyRankShare * (player.RankOf(frenzy) - 1));
+                // Told from the third tenth on, once per tenth newly lost (healing back lets it be told again).
+                var shown = player.Berserk;
+                if (steps > shown.FrenzyShown && steps >= FrenzyCueSteps) CuePassive(player, frenzy);
+                shown.FrenzyShown = steps;
                 if (player.Forked(frenzy, SkillForkRules.ColdFury)) more *= 0.5f;
                 factor *= 1 + more;
             }
@@ -532,6 +547,7 @@ namespace Game.Core
             if (BuffOn(player, SkillRuleNames.Bloodthirst) >= 0) LeechHeal(player, max * ThirstKillShare);
             var slaughter = KnownRule(player, SkillRuleNames.Slaughter);
             if (slaughter == null) return;
+            CuePassive(player, slaughter);
             player.ShortenCooldowns(Ticks(SlaughterSeconds));
             LeechHeal(player, max * SlaughterShare * (1 + FrenzyRankShare * (player.RankOf(slaughter) - 1)));
             if (player.Forked(slaughter, SkillForkRules.BloodFestival))

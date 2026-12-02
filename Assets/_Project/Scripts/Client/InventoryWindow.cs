@@ -456,7 +456,7 @@ namespace Game.Client
             TileType.Assembler or TileType.BigAssembler => machine.Recipe != null && machine.Recipe.Ingredients.Any(i => i.Material == material.Kind),
             TileType.Coop or TileType.Barn or TileType.Fold => material.Id == World.HouseOf(machine.Kind).Animal || material.Id == World.Feed,
             TileType.CrabPot => material.Id == World.Bait,
-            TileType.Turret => World.IsAmmo(material),
+            _ when World.IsLoadedShooter(machine.Kind) => World.ShooterTakes(machine.Kind, material),
             TileType.Harvester => _client.CropFrom(material) != null,
             _ => _client.ProcessesOf(machine.Kind).Any(r => r.Ingredients.Any(i => i.Material == material.Kind)),
         };

@@ -297,6 +297,43 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheChainsBurstIsWhereItBitSoTheLineStopsThere()
+        {
+            var world = Room();
+            var player = With(world, "chain_pull");
+            var far = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(4, 0)));
+            var bit = far.Position;
+            world.TakeEvents();
+            Assert.IsTrue(Use(world, player, "chain_pull", new Vec2(1, 0)));
+            var burst = world.TakeEvents().Single(e => e.Type == SimEventType.Burst && e.Source == player.Id);
+            Assert.AreEqual(bit.X, burst.Position.X, 0.01f, "where the chain caught it, not where it was pulled to");
+        }
+
+        [Test]
+        public void FrenzyAndSlaughterCueTheirLookWhenTheyWork()
+        {
+            var world = Room();
+            var player = With(world);
+            var dummy = Sturdy(world.SpawnEnemy(Dummy, player.Position + new Vec2(1, 0)));
+            var frenzy = Classes.Skill("frenzy");
+            world.TakeEvents();
+            player.Health = player.Stats.MaxHealth * 0.9f;
+            Blow(world, player, dummy);
+            Assert.IsFalse(world.TakeEvents().Any(e => e.Type == SimEventType.PassiveCue), "a tenth lost is too little to show");
+            player.Health = player.Stats.MaxHealth * 0.6f;
+            Blow(world, player, dummy);
+            var cue = world.TakeEvents().Single(e => e.Type == SimEventType.PassiveCue);
+            Assert.AreEqual(frenzy.Index + 1, cue.Target);
+            Blow(world, player, dummy);
+            Assert.IsFalse(world.TakeEvents().Any(e => e.Type == SimEventType.PassiveCue), "not again at the same step");
+
+            var weak = world.SpawnEnemy(Dummy, player.Position + new Vec2(1, 0));
+            weak.Health = 1;
+            world.Hurt(weak, player, 100, SkillTag.None);
+            Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.PassiveCue && e.Target == Classes.Skill("slaughter").Index + 1));
+        }
+
+        [Test]
         public void CrushBreaksArmor()
         {
             var world = Room();

@@ -374,6 +374,13 @@ namespace Game.Core
         // The sixth step's ore (Docs/LevelCap60.md LC2): no generator lays it; it is where the stars fell, round a deep
         // room of the abyss, the ice caves and the mushroom forest once the void lord is down (World.Starfall.cs).
         StardustOre,
+        // The rift defense's machines (Docs/RiftDefense.md 6절, D4): a mortar that lobs shells over walls, a pillar that
+        // mends what is placed near it on power, and the turret's three higher tiers. 251 of the byte's 256 are now used.
+        Mortar,
+        RepairPillar,
+        MithrilTurret,
+        VoidTurret,
+        StardustTurret,
     }
 
     // The dressing of the story's places (Docs/Story.md, 장소 꾸밈): what it is, how many tiles it stands on.

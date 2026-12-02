@@ -293,6 +293,51 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TenaciousLifeGivesThePriestAShareOfWhatSpillsOver()
+        {
+            var world = Room();
+            var priest = PriestWith(world, "heal");
+            var ally = Ally(world, priest);
+            ally.Health = ally.Stats.MaxHealth - 1;
+            priest.Health = priest.Stats.MaxHealth / 2;
+            float before = priest.Health;
+            Use(world, priest, "heal", new Vec2(2, 0));
+            Assert.AreEqual(before, priest.Health, 0.01f, "without the keystone the spill is lost");
+
+            priest.Passives.Add(Classes.Shipped.FindPassive(World.TenaciousLife));
+            priest.RefreshStats();
+            priest.Health = priest.Stats.MaxHealth / 2;
+            before = priest.Health;
+            ally.Health = ally.Stats.MaxHealth - 1;
+            Use(world, priest, "heal", new Vec2(2, 0));
+            Assert.Greater(priest.Health, before + 1);
+        }
+
+        [Test]
+        public void TheHolyMarksGoOutWithThePlayer()
+        {
+            var world = Room();
+            var priest = PriestWith(world, "holy_shield", "guardian_angel", "blessing");
+            var ally = Ally(world, priest);
+            Assert.AreEqual(0, PlayerFlags.Of(ally));
+            Use(world, priest, "holy_shield", new Vec2(2, 0));
+            Use(world, priest, "guardian_angel", new Vec2(2, 0));
+            Use(world, priest, "blessing");
+            Assert.AreEqual(PlayerFlags.HolyShield | PlayerFlags.Angel | PlayerFlags.Blessed, PlayerFlags.Of(ally));
+        }
+
+        [Test]
+        public void TheLightChainTellsTheViewItIsHoly()
+        {
+            var world = Room();
+            var priest = PriestWith(world, "light_chain");
+            Sturdy(world.SpawnEnemy(Dummy, priest.Position + new Vec2(3, 0)));
+            world.TakeEvents();
+            Use(world, priest, "light_chain", new Vec2(3, 0));
+            Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Chained && e.Amount == World.LightChainMark));
+        }
+
+        [Test]
         public void LightChainBindsMonsters()
         {
             var world = Room();
