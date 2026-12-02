@@ -2620,3 +2620,9 @@ DevTools/Local/setup.sh --commit
 - GPU: 끝나고 ComfyUI 끄고(`/exit` 안 먹어 프로세스 종료) `gpu-lock.json` 지움
 - 남은 것(다음 단계): 사람이 보스마다 하나 고르면, 고른 시드로 **여러 각도**(`angle` 모드, Qwen-Image-Edit + Multiple-Angles LoRA)와 **부위 지도**(보스마다 `*_rows.py`)를 만드는 것. 서리와 잿불은 고른 뒤 잿불 색 변형도 한 번 더 뽑아야 함. 히드라는 아직 기획이 덜 됐으니(`Docs/PostEndingBosses.md`) 시나리오·보스 기획 세션이 머리 수 등을 정하면 그때 다시 그릴 수도 있음
 - GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
+
+### 2026-12-03 보스 9종 정면 컨셉, 사람이 고름
+
+- 사람이 `boss_pick_page`에서 9종 모두 골랐다: 모르비스(`plague_marshal`) 103 · 왕국 거신(`royal_colossus`) 104 · 서리와 잿불(`gate_twins`) 104 · 용사 카일(`hero_kyle`) 102 · 옛 마왕(`old_demon_king`) 103 · 포식자 머리(`void_devourer`) 103 · 검은 물의 어미 히드라(`black_hydra`) 103 · 검은 날개의 사도(`fallen_apostle`) 101 · 붉은 별의 용(`red_dragon`) 104
+- 고른 그림을 `DevTools/ArtImport/LocalAi/out/boss_concepts/<id>_chosen.png`로 복사해 두었다(저장소 밖, `.gitignore`). 자세한 기록은 `Docs/ArtSources.md` "엔드게임+엔딩 뒤 보스 9종 정면 컨셉"에 더함(진행 상태로 바꿈, `Docs/INDEX.md`도 고침)
+- 남은 것: 보스마다 여러 각도(`comfy.py angle`)와 부위 지도(`*_rows.py`), 서리와 잿불의 잿불 색 변형. 이건 다음 로컬 AI 작업 차례
