@@ -3309,6 +3309,9 @@ namespace Game.Client
                 json.Field("concealed", player.Concealed);
                 json.Field("hiddenClient", local != null && local.SelfHidden);
                 json.Field("chasingMe", world.Enemies.Count(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle));
+                // Of those, the ones within a smoke bomb's reach (3.5 tiles and their body): the rogue's smoke check.
+                json.Field("chasingNear", world.Enemies.Count(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle
+                    && Vec2.Distance(e.Position, player.Position) <= 3.5f + e.Definition.Radius));
                 // The samurai's (W2): the sheath and 잔심 on the host.
                 json.Field("iai", player.Mechanic?.Id == ClassMechanics.Iai ? player.MechanicValue : -1);
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).

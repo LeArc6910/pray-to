@@ -11586,9 +11586,10 @@ async function rogue(browser) {
     await game.send('monsters go');
     s = await game.until(t => t.chasingMe >= 2, 3000);
     check(!!s, `${name}: 드러나면 슬라임이 알아챈다 (${s ? s.chasingMe : (await game.state()).chasingMe})`);
+    // Only those in the smoke (3.5 tiles) are blinded; one still coming from further off is not.
     await press(2, 'KeyR');
-    s = await game.until(t => t.chasingMe === 0, 1000);
-    check(!!s, `${name}: 연막탄이 슬라임의 눈을 가린다 (${s ? 0 : (await game.state()).chasingMe})`);
+    s = await game.until(t => t.chasingNear === 0, 1000);
+    { const t = s || await game.state(); check(!!s, `${name}: 연막탄이 둘레 슬라임의 눈을 가린다 (안 ${t.chasingNear}, 모두 ${t.chasingMe})`); }
     await game.wait(150);
     await game.shot(`rogue-smoke-${name}`, '연막탄: 둘레 슬라임이 표적을 잃는다');
     await game.send('monsters hold; heal');
