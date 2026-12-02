@@ -39,7 +39,8 @@ namespace Game.Client
                         image[x, y] = tooth / 3 == frame && point ? SnareGlint : dy < 0 ? SnareIronLight : SnareIron;
                     }
                     else if (r > 0.66f) image[x, y] = SnareIronDark;
-                    else if (r < 0.3f) image[x, y] = PixelNoise.Value(x, y, 911) > 0.7f ? SnareIronLight : SnarePlate;
+                    else if (r < 0.1f) image[x, y] = SnareGlint;
+                    else if (r < 0.3f) image[x, y] = r > 0.25f ? SnareIronDark : PixelNoise.Value(x, y, 911) > 0.7f ? SnareIronLight : SnarePlate;
                     else if (Math.Abs(Math.Sin(angle * 2)) < 0.12f) image[x, y] = SnareRope;
                 }
             return image;
@@ -60,16 +61,31 @@ namespace Game.Client
             var rim = holy ? HolyRim : SpringRim;
             var main = holy ? HolyMain : SpringMain;
             var ripple = holy ? HolyRipple : SpringRipple;
-            float wave = 0.2f + frame * 0.2f;
+            var soft = new Rgba(ripple.R, ripple.G, ripple.B, (byte)(ripple.A / 2));
+            float wave = 0.2f + frame * 0.2f, second = wave > 0.5f ? wave - 0.45f : wave + 0.4f;
             for (int y = 0; y < SpringSize; y++)
                 for (int x = 0; x < SpringSize; x++)
                 {
                     float dx = x - c, dy = y - c;
                     float r = (float)Math.Sqrt(dx * dx + dy * dy) / (SpringSize / 2f);
                     if (r > 1) continue;
-                    if (r > 0.9f) image[x, y] = rim;
+                    double angle = Math.Atan2(dy, dx);
+                    if (r > 0.9f)
+                    {
+                        // The rim: lit on the far side; the holy one carries eight bright studs, the water one a
+                        // gap of foam that walks round with the frames.
+                        bool stud = holy ? Math.Cos(angle * 8) > 0.86f : Math.Cos(angle * 3 + frame * Math.PI / 2) > 0.93f;
+                        image[x, y] = stud ? ripple : dy < 0 ? rim : new Rgba((byte)(rim.R * 4 / 5), (byte)(rim.G * 4 / 5), (byte)(rim.B * 4 / 5), rim.A);
+                    }
+                    else if (r > 0.82f) image[x, y] = soft;
                     else if (Math.Abs(r - wave) < 0.05f) image[x, y] = ripple;
-                    else image[x, y] = holy && PixelNoise.Value(x, y, 917 + frame) > 0.97f ? ripple : main;
+                    else if (Math.Abs(r - second) < 0.035f && r < 0.8f) image[x, y] = soft;
+                    else if (holy && (Math.Abs(dx) < 1 && Math.Abs(dy) < 4.6f || Math.Abs(dy) < 1 && Math.Abs(dx) < 4.6f))
+                        // The sign at its middle: a small cross of light, its heart brightest.
+                        image[x, y] = Math.Abs(dx) < 1 && Math.Abs(dy) < 1 ? new Rgba(255, 255, 255, 235) : ripple;
+                    else if (holy) image[x, y] = PixelNoise.Value(x, y, 917 + frame) > 0.965f ? ripple : main;
+                    // Water: a glint of sky on the near-left, shifting a pixel with the ripple.
+                    else image[x, y] = dy < -3 && dx < -2 && Math.Abs(r - 0.55f) < 0.04f && ((x + frame) & 3) != 0 ? soft : main;
                 }
             return image;
         }

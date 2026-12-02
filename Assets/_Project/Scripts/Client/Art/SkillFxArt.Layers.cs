@@ -27,6 +27,8 @@ namespace Game.Client
             new[] { Rgba.Hex("#5E5E5E"), Rgba.Hex("#333333") },
             new[] { Rgba.Hex("#7A3AA8"), Rgba.Hex("#3F2468") },
             new[] { Rgba.Hex("#6E4E28"), Rgba.Hex("#3E2A18") },
+            // Holy: its shadows turn to a warm rose brown, never grey.
+            new[] { Rgba.Hex("#A8743E"), Rgba.Hex("#6A4030") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

@@ -31,6 +31,7 @@ namespace Game.Client
             if ((tags & SkillTag.Cold) != 0) return Rgba.Hex("#8CD9FF");
             if ((tags & SkillTag.Lightning) != 0) return Rgba.Hex("#FFF266");
             if ((tags & SkillTag.Summon) != 0) return Rgba.Hex("#73E6CC");
+            if ((tags & SkillTag.Holy) != 0) return Rgba.Hex("#FFF0B4");
             if ((tags & SkillTag.Magic) != 0) return Rgba.Hex("#BF8CFF");
             if ((tags & SkillTag.Melee) != 0) return Rgba.Hex("#E6E6F2");
             return Rgba.Hex("#FFCC59");
@@ -516,6 +517,152 @@ namespace Game.Client
                 c.Arrow(5, 6, 5, 14);
                 c.Arrow(11, 6, 11, 14);
             },
+            // Priest (Docs/ClassW1/priest.md): white and gold
+            ["holy_bolt"] = c => c.Rows(1, 3, c.Ramp,
+                "..........w...",
+                ".........wLw..",
+                "..y.......wLw.",
+                "....yyyyyLLLLw",
+                ".yyyyLLLLLwwww",
+                "....yyyyyLLLLw",
+                "..y.......wLw.",
+                ".........wLw..",
+                "..........w..."),
+            ["heal"] = c =>
+            {
+                // The green cross of mending, in a soft halo of light.
+                c.Arc(8, 8, 6, 200, 340, c.Ramp.Light);
+                c.Arc(8, 8, 6, 20, 160, c.Ramp.Light);
+                c.Cross(8, 8, Heal);
+                c.Dot(8, 8, White);
+                c.Dot(13, 3, White);
+                c.Dot(3, 12, White);
+            },
+            ["blessing"] = c =>
+            {
+                // A hand of light is not readable at this size: an arrow up between two stars says "stronger".
+                c.UpArrow(8, 2);
+                foreach (var (x, y) in new[] { (3, 5), (13, 9) })
+                {
+                    c.Line(x - 1, y, x + 1, y, Gold);
+                    c.Line(x, y - 1, x, y + 1, Gold);
+                    c.Dot(x, y, White);
+                }
+                c.Line(4, 13, 12, 13, Gold);
+            },
+            ["holy_shield"] = c =>
+            {
+                c.Shield(8, 8);
+                c.Line(8, 5, 8, 10, White);
+                c.Line(6, 7, 10, 7, White);
+                c.Dot(13, 3, Gold);
+                c.Dot(2, 4, Gold);
+            },
+            ["purify"] = c =>
+            {
+                // A clear drop and what it washed away going up as sparks.
+                c.Drop(7, 3);
+                foreach (var (x, y) in new[] { (12, 4), (3, 6) })
+                {
+                    c.Line(x - 1, y, x + 1, y, c.Ramp.Light);
+                    c.Line(x, y - 1, x, y + 1, c.Ramp.Light);
+                    c.Dot(x, y, White);
+                }
+                c.Dot(12, 10, Gold);
+                c.Line(4, 13, 11, 13, c.Ramp.Shade);
+            },
+            ["holy_spring"] = c => c.Rows(2, 2, c.Ramp,
+                ".....w......",
+                "....wLw.....",
+                ".....w..y...",
+                "..y....yLy..",
+                ".yLy....y...",
+                "..y.........",
+                ".yyyyyyyyyy.",
+                "yLLLwwLLLLLy",
+                "yLwwLLLLwwLy",
+                ".yLLLLLLLLy.",
+                "..yyyyyyyy.."),
+            ["holy_nova"] = c =>
+            {
+                c.Burst(8, 8, 6);
+                c.Ring(8, 8, 4, Gold);
+                c.Disc(8, 8, 2, c.Ramp.Light);
+                c.Dot(8, 8, White);
+                c.Dot(7, 7, White);
+            },
+            ["guardian_angel"] = c => c.Rows(1, 2, c.Ramp,
+                ".....yyyy.....",
+                "....y....y....",
+                ".....yyyy.....",
+                "L............L",
+                "LL....ww....LL",
+                "MLL..wLLw..LLM",
+                "MMLL.wLLw.LLMM",
+                ".MMLLLwwLLLMM.",
+                "..MMLLLLLLMM..",
+                "...SM.LL.MS...",
+                ".....S..S....."),
+            ["faith_aura"] = c =>
+            {
+                // A circle on the ground with the cross of the faith standing in it.
+                c.Arc(8, 10, 6, 0, 360, Gold);
+                c.Arc(8, 10, 4, 200, 340, c.Ramp.Shade);
+                c.Line(8, 2, 8, 11, c.Ramp.Light);
+                c.Line(5, 5, 11, 5, c.Ramp.Light);
+                c.Dot(8, 5, White);
+                c.Dot(8, 3, White);
+            },
+            ["light_chain"] = c =>
+            {
+                // Three links of light running up to a spark.
+                c.Ring(3, 12, 2, Gold);
+                c.Ring(7, 8, 2, c.Ramp.Light);
+                c.Ring(11, 4, 2, Gold);
+                c.Dot(5, 10, White);
+                c.Dot(9, 6, White);
+                c.Dot(13, 2, White);
+                c.Dot(13, 6, c.Ramp.Light);
+                c.Dot(9, 2, c.Ramp.Light);
+            },
+            ["great_heal"] = c =>
+            {
+                // The cross of mending grown large, a ring carrying it out, two small ones beside it.
+                c.Ring(8, 8, 6, c.Ramp.Light);
+                c.Cross(8, 8, Heal);
+                c.Line(8, 5, 8, 11, White);
+                c.Line(5, 8, 11, 8, White);
+                c.Cross(2, 3, Heal, small: true);
+                c.Cross(13, 12, Heal, small: true);
+            },
+            ["resurrection"] = c => c.Rows(2, 1, c.Ramp,
+                "....yyyy....",
+                "...y....y...",
+                "....yyyy....",
+                ".....ww.....",
+                "L...wLLw...L",
+                ".L..wLLw..L.",
+                "..LwwLLwwL..",
+                "....wLLw....",
+                "....wLLw....",
+                "...MwLLwM...",
+                "..MM.ww.MM..",
+                ".yyyyyyyyyy.",
+                "..yyyyyyyy.."),
+            ["heavens_grace"] = c => c.Rows(1, 1, c.Ramp,
+                "...www..www...",
+                "..wLLLwwLLLw..",
+                ".wLLLLLLLLLLw.",
+                "..wwLLLLLLww..",
+                "....y.yy.y....",
+                "...y..yy..y...",
+                "...y..yy..y...",
+                "..y...yy...y..",
+                "..y...yy...y..",
+                ".y....yy....y.",
+                ".y...wyyw...y.",
+                "....wLLLLw....",
+                ".....wwww....."),
             // Ranger (Docs/ClassW1/ranger.md)
             ["hunters_mark"] = c =>
             {
@@ -610,10 +757,12 @@ namespace Game.Client
             },
             ["spirit_horde"] = c =>
             {
-                c.Wisp(4, 5, small: true);
-                c.Wisp(11, 4, small: true);
-                c.Wisp(4, 11, small: true);
-                c.Wisp(11, 11, small: true);
+                // A host: one large spirit leading, smaller ones crowding behind it.
+                c.Wisp(3, 4, small: true);
+                c.Wisp(12, 4, small: true);
+                c.Wisp(3, 10, small: true);
+                c.Wisp(12, 10, small: true);
+                c.Wisp(8, 7);
             },
             ["spirit_blast"] = c =>
             {

@@ -458,6 +458,130 @@ namespace Game.Client
                     Bell(parts, 0.34f, 0.9f, 1319, 0.25f);
                     level = 1;
                     break;
+                // ---- Priest (Docs/ClassW1/priest.md): light. Healing is soft bells; the nova and heaven's grace are a choir. ----
+                case "holy_bolt":
+                    // A bright dart: a quick rising note and one small bell.
+                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 1100, 1900, 0.4f, attack: 0.005f, decay: 3));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.1f, 550, 950, 0.25f, decay: 4));
+                    parts.Add(Noise(0, 0.14f, 0.2f, 0.9f, attack: 0.005f, decay: 4, seed: 510));
+                    Bell(parts, 0.04f, 0.35f, 1568, 0.3f);
+                    level = 0.55f;
+                    break;
+                case "heal":
+                    // Three soft bells going up over a warm breath.
+                    parts.Add(Tone(Wave.Sine, 0, 0.55f, 392, 392, 0.25f, attack: 0.1f, decay: 1.5f));
+                    Bell(parts, 0, 0.5f, 784, 0.3f);
+                    Bell(parts, 0.09f, 0.5f, 988, 0.28f);
+                    Bell(parts, 0.18f, 0.6f, 1175, 0.3f);
+                    level = 0.5f;
+                    break;
+                case "blessing":
+                    // A word spoken over the party: a held fifth and a run of bells up to the octave.
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 330, 330, 0.25f, attack: 0.08f, decay: 1.2f, vibrato: 0.01f, vibratoRate: 5));
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 494, 494, 0.18f, attack: 0.1f, decay: 1.2f));
+                    for (int k = 0; k < 4; k++) Bell(parts, 0.06f + 0.07f * k, 0.5f, new[] { 659f, 831, 988, 1319 }[k], 0.26f);
+                    level = 0.55f;
+                    break;
+                case "holy_shield":
+                    // A shell closing: a swell that rises and locks on two glassy notes.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.22f, 300, 620, 0.35f, attack: 0.04f, decay: 1));
+                    parts.Add(Noise(0, 0.22f, 0.25f, 0.85f, attack: 0.1f, decay: 2, seed: 511));
+                    Bell(parts, 0.2f, 0.6f, 1047, 0.35f);
+                    Bell(parts, 0.2f, 0.5f, 1568, 0.22f);
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.14f, 150, 110, 0.4f, decay: 4));
+                    level = 0.6f;
+                    break;
+                case "purify":
+                    // A clean wash of air and three high drops of glass.
+                    parts.Add(Noise(0, 0.5f, 0.35f, 0.92f, attack: 0.15f, decay: 2, seed: 512));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 900, 1500, 0.15f, attack: 0.08f, decay: 2));
+                    for (int k = 0; k < 3; k++) Bell(parts, 0.1f + 0.09f * k, 0.45f, new[] { 1760f, 2093, 2637 }[k], 0.24f);
+                    level = 0.5f;
+                    break;
+                case "holy_spring":
+                    // Water welling up, bright, and two bells over it.
+                    foreach (float at in new[] { 0f, 0.08f, 0.15f, 0.23f }) parts.Add(Tone(Wave.Sine, at, 0.07f, 620 + at * 900, 1250 + at * 900, 0.28f, decay: 5));
+                    parts.Add(Noise(0, 0.4f, 0.15f, 0.8f, attack: 0.1f, decay: 2, seed: 513));
+                    Bell(parts, 0.12f, 0.5f, 784, 0.28f);
+                    Bell(parts, 0.24f, 0.6f, 1175, 0.28f);
+                    level = 0.55f;
+                    break;
+                case "holy_nova":
+                    // The loud one: a breath in, a deep thump, and a chord of voices thrown wide with a bell on top.
+                    parts.Add(Noise(0, 0.1f, 0.3f, 0.9f, attack: 0.08f, decay: 1, seed: 514));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.3f, 130, 48, 0.9f, decay: 3));
+                    parts.Add(Noise(0.1f, 0.35f, 0.55f, 0.5f, attack: 0.003f, decay: 3, seed: 515));
+                    foreach (float note in new[] { 392f, 494, 587, 784 })
+                    {
+                        parts.Add(Tone(Wave.Saw, 0.1f, 0.6f, note, note, 0.11f, attack: 0.02f, decay: 2, vibrato: 0.012f, vibratoRate: 6));
+                        parts.Add(Tone(Wave.Sine, 0.1f, 0.6f, note, note, 0.2f, attack: 0.02f, decay: 2, vibrato: 0.012f, vibratoRate: 6));
+                    }
+                    Bell(parts, 0.1f, 0.7f, 1568, 0.35f);
+                    Bell(parts, 0.16f, 0.6f, 2349, 0.18f);
+                    level = 0.9f;
+                    break;
+                case "guardian_angel":
+                    // Wings opening on the air and three voices holding one soft chord.
+                    for (int k = 0; k < 2; k++) parts.Add(Noise(0.02f + 0.16f * k, 0.14f, 0.35f - 0.1f * k, 0.3f, attack: 0.05f, decay: 3, seed: 516 + k));
+                    foreach (float note in new[] { 523f, 659, 784 }) parts.Add(Tone(Wave.Sine, 0.08f, 0.75f, note, note, 0.2f, attack: 0.12f, decay: 1.5f, vibrato: 0.012f, vibratoRate: 5.5f));
+                    Bell(parts, 0.3f, 0.6f, 2093, 0.2f);
+                    level = 0.6f;
+                    break;
+                case "faith_aura":
+                    // A low hum settling in, a fifth over it, one bell to say it is lit.
+                    parts.Add(Tone(Wave.Sine, 0, 0.75f, 196, 196, 0.4f, attack: 0.15f, decay: 1, vibrato: 0.01f, vibratoRate: 4));
+                    parts.Add(Tone(Wave.Triangle, 0.05f, 0.7f, 294, 294, 0.2f, attack: 0.15f, decay: 1, vibrato: 0.01f, vibratoRate: 4));
+                    Bell(parts, 0.14f, 0.6f, 880, 0.3f);
+                    Bell(parts, 0.14f, 0.5f, 1319, 0.14f);
+                    level = 0.5f;
+                    break;
+                case "light_chain":
+                    // Links running out: four bright ticks climbing, a zip of light, and a ring where it catches.
+                    for (int k = 0; k < 4; k++)
+                    {
+                        parts.Add(Tone(Wave.Square, 0.04f * k, 0.03f, 1200 + 260 * k, 1300 + 260 * k, 0.14f, decay: 6));
+                        parts.Add(Noise(0.04f * k, 0.02f, 0.3f, 0.9f, attack: 0.001f, decay: 8, seed: 518 + k));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.2f, 900, 2400, 0.3f, attack: 0.01f, decay: 2));
+                    Bell(parts, 0.18f, 0.5f, 1976, 0.32f);
+                    Bell(parts, 0.18f, 0.4f, 2960, 0.14f);
+                    level = 0.65f;
+                    break;
+                case "great_heal":
+                    // The heal's bells, more of them and wider, over a full warm chord.
+                    parts.Add(Tone(Wave.Sine, 0, 0.9f, 262, 262, 0.28f, attack: 0.12f, decay: 1.2f));
+                    parts.Add(Tone(Wave.Sine, 0, 0.9f, 392, 392, 0.22f, attack: 0.14f, decay: 1.2f, vibrato: 0.01f, vibratoRate: 5));
+                    for (int k = 0; k < 5; k++) Bell(parts, 0.05f + 0.075f * k, 0.6f, new[] { 523f, 659, 784, 1047, 1319 }[k], 0.26f);
+                    parts.Add(Noise(0, 0.6f, 0.15f, 0.9f, attack: 0.2f, decay: 2, seed: 522));
+                    level = 0.7f;
+                    break;
+                case "resurrection":
+                    // The ultimate: voices swelling from nothing, a light climbing through them, bells at the top.
+                    foreach (float note in new[] { 262f, 392, 523, 659 })
+                    {
+                        parts.Add(Tone(Wave.Sine, 0, 1.15f, note, note, 0.22f, attack: 0.3f, decay: 1, vibrato: 0.012f, vibratoRate: 5.5f));
+                        parts.Add(Tone(Wave.Saw, 0, 1.15f, note, note, 0.07f, attack: 0.35f, decay: 1, vibrato: 0.012f, vibratoRate: 5.5f));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.5f, 400, 1568, 0.2f, attack: 0.1f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Sine, 0.12f, 0.3f, 110, 55, 0.6f, attack: 0.02f, decay: 3));
+                    for (int k = 0; k < 3; k++) Bell(parts, 0.5f + 0.1f * k, 0.6f, new[] { 1047f, 1568, 2093 }[k], 0.3f);
+                    parts.Add(Noise(0.1f, 0.8f, 0.2f, 0.9f, attack: 0.3f, decay: 1.5f, seed: 523));
+                    level = 0.85f;
+                    break;
+                case "heavens_grace":
+                    // The ultimate: the sky opening. A deep strike, a wide chord of voices, and bells coming down like light.
+                    parts.Add(Tone(Wave.Sine, 0, 0.4f, 110, 40, 1f, decay: 2.5f));
+                    parts.Add(Noise(0, 0.5f, 0.5f, 0.45f, attack: 0.004f, decay: 2.5f, seed: 524));
+                    foreach (float note in new[] { 294f, 440, 587, 880 })
+                    {
+                        parts.Add(Tone(Wave.Saw, 0.04f, 1.1f, note, note, 0.1f, attack: 0.08f, decay: 1, vibrato: 0.012f, vibratoRate: 6));
+                        parts.Add(Tone(Wave.Sine, 0.04f, 1.1f, note, note, 0.2f, attack: 0.08f, decay: 1, vibrato: 0.012f, vibratoRate: 6));
+                    }
+                    for (int k = 0; k < 5; k++) Bell(parts, 0.2f + 0.11f * k, 0.6f, new[] { 2349f, 1760, 1480, 1175, 880 }[k], 0.3f);
+                    parts.Add(Noise(0.1f, 0.9f, 0.22f, 0.92f, attack: 0.3f, decay: 1.5f, seed: 525));
+                    level = 1f;
+                    break;
+
                 default:
                     return null;
             }

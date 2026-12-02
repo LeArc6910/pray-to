@@ -145,6 +145,8 @@ namespace Game.Client
         // warm yellow of the antlion's sand.
         Crystal,
         Sand,
+        // The priest's light: white with a warm cream edge, paler and less yellow than the gold beside it.
+        Holy,
     }
 
     static partial class SkillFxArt
@@ -169,6 +171,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#5E5E5E"), Rgba.Hex("#A8A8A8"), Rgba.Hex("#E0E0E0"), Rgba.Hex("#FFFFFF") },
             new[] { Rgba.Hex("#A84AC0"), Rgba.Hex("#F07CD0"), Rgba.Hex("#FFC0E8"), Rgba.Hex("#FFF4FF") },
             new[] { Rgba.Hex("#8A6A32"), Rgba.Hex("#C8A050"), Rgba.Hex("#E8CC84"), Rgba.Hex("#FFF0C0") },
+            new[] { Rgba.Hex("#C09A58"), Rgba.Hex("#F4DFA0"), Rgba.Hex("#FFF7DC"), Rgba.Hex("#FFFFFF") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];
