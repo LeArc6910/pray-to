@@ -77,6 +77,8 @@ namespace Game.Client
             public float LungeReach = 1;
             // Knocked back by a blow: time left and which way, and how far (in lunges).
             public float KnockTime;
+            // Afraid (광기의 함성, W1 R4 뒤): the body shakes a pixel side to side.
+            public bool Trembling;
             public Vector2 Knock;
             public float KnockReach = 1;
             // The step of a player's basic attack combo (World.ComboStepOf) and how long its strike pose lasts.
@@ -1123,6 +1125,8 @@ namespace Game.Client
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // Daunted (W1 R4 뒤): an afraid monster flickers a dark violet; a slowed or held boss is tinted a cold blue.
+                // An afraid monster also trembles a pixel side to side, so it reads as afraid and not only as hit.
+                body.Trembling = view.Daunted && view.Kind == EntityKind.Monster;
                 if (view.Daunted && view.Kind == EntityKind.Monster && glow.a < 0.3f)
                     glow = new Color(0.35f, 0.1f, 0.45f, 0.3f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 12)));
                 else if (view.Daunted && view.Kind == EntityKind.Boss) tint *= new Color(0.75f, 0.85f, 1f, 1f);
@@ -2291,6 +2295,8 @@ namespace Game.Client
         public float LastBlowShake { get; private set; }
         public float LastBlowStop { get; private set; }
         public int KindShotsShown { get; private set; }
+        // For the playtests: bodies shaking afraid now (광기의 함성).
+        public int TremblingShown => _others.Values.Count(b => b.Trembling);
         // One's own basic attacks let go with a sound to hear, and swings drawn with an arc to see (the weapon audit's
         // web half, 2026-11-28: the sword's feel had made both nothing).
         public int OwnAttackSounds { get; private set; }
@@ -3403,6 +3409,9 @@ namespace Game.Client
 
         // Puts a body where it is this frame: picks its sprite (the way it faces, a step of its walk), tints it
         // (grey when dormant or dead) and lays the glow over it for flashes, then the swing and health bar.
+        // How far an afraid body shakes each way: a pixel.
+        static float TremblePixel => 1f / Sprites.PixelsPerUnit;
+
         void Place(Body body, Vec2 position, Vec2 facing, float health, float maxHealth, Color tint, Color glow, float deltaTime, float pulse = 0, bool showHealth = true,
             ItemBase weapon = null)
         {
@@ -3439,6 +3448,7 @@ namespace Game.Client
             // Knocked back by a blow: out and back the other way.
             float knock = body.KnockTime > 0 ? Mathf.Sin(body.KnockTime / KnockSeconds * Mathf.PI) * LungeDistance * body.KnockReach : 0;
             var offset = (Vector3)(body.Lunge * lean + body.Knock * knock);
+            if (body.Trembling && !dead) offset.x += Mathf.Sin(Time.time * 60 + body.Position.x * 13) > 0 ? TremblePixel : -TremblePixel;
             body.KnockTime = Mathf.Max(0, body.KnockTime - deltaTime);
             body.Shape.transform.localPosition = new Vector3(0, -body.Feet, 0) + offset;
             body.Glow.transform.localPosition = body.Shape.transform.localPosition;

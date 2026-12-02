@@ -11534,6 +11534,8 @@ async function bosscontrol(browser) {
     check(!!s, `${name}: 광기의 함성에 슬라임이 겁먹는다 (${s ? s.feared : '안 옴'}마리)`);
     const seen = await game.until(t => t.dauntedClient >= 1, 1000);
     check(!!seen, `${name}: 화면이 겁먹음을 안다 (${seen ? seen.dauntedClient : '안 옴'}, 짙은 보라로 깜박임)`);
+    const shaking = await game.until(t => t.trembling >= 1, 1000);
+    check(!!shaking, `${name}: 겁먹은 슬라임이 떤다 (${shaking ? shaking.trembling : '안 떪'})`);
     await game.wait(300);
     await game.shot(`bosscontrol-fear-${name}`, '광기의 함성: 슬라임이 보라로 깜박이며 달아나고, 보스는 그대로');
 
