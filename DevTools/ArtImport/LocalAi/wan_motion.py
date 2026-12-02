@@ -1,4 +1,4 @@
-# A motion clip from a still (Docs/ArtSources.md 로컬 영상 모델로 몸짓, 2026-12-02): Wan 2.2 I2V 14B (GGUF Q4, Apache-2.0)
+# A motion clip from a still (Docs/MotionVideo.md, 2026-12-02): Wan 2.2 I2V 14B (GGUF Q4, Apache-2.0)
 # with the 4-step Lightning LoRAs in a local ComfyUI, from a first picture (and a last one, if given) to numbered frames.
 # Models, in ComfyUI's model folders: Wan2.2-I2V-A14B-{High,Low}Noise-Q4_K_M.gguf, the two Lightning LoRAs (LORAS below),
 # umt5_xxl_fp8_e4m3fn_scaled.safetensors, wan_2.1_vae.safetensors. ComfyUI listens on COMFY as for comfy.py.

@@ -61,6 +61,7 @@
 | Loot.md | 아이템 생성 순서와 데이터 시트 작성법 | 참고 | 21 |
 | MonsterPatterns.md | 일반 몬스터 패턴 표 | 참고 | 29 |
 | MonsterWarnings.md | 일반 몬스터 경고 표시 정리 | 진행 | 6 |
+| MotionVideo.md | 로컬 영상 모델로 모션 만드는 방법, 나중에 바꿀 모션 표 | 참고 | 10 |
 | Multiplayer.md | 호스트 권한 멀티플레이 구조 | 참고 | 14 |
 | NativeBuild.md | PC·휴대폰 네이티브 빌드 계획 | 참고 | 9 |
 | NewBosses.md | 엔드게임 새 보스 컨셉 기획안 | 진행 | 35 |

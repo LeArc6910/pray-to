@@ -1,4 +1,4 @@
-# Frames of a clip on a flat green key -> game pixels (Docs/ArtSources.md 로컬 영상 모델로 몸짓, 2026-12-02). Each <cell>
+# Frames of a clip on a flat green key -> game pixels (Docs/MotionVideo.md, 2026-12-02). Each <cell>
 # by <cell> block of a frame is one game pixel: the key is unmixed from it (the green above the other channels is the
 # key's share, so a soft edge keeps the body's own colour), it stays if the body covers half of it, and it takes the
 # nearest of the colours the old frames use. Loose specks go.
