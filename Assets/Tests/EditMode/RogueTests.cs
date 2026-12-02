@@ -295,10 +295,17 @@ namespace Game.Core.Tests
             // Past the first zone a felled slime splits (World.MonsterDied): its halves come between ticks, blind too.
             var weak = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(0, -1.5f));
             (weak.TargetId, weak.State, weak.Health, weak.ZoneLevels) = (player.Id, EnemyState.Windup, 1, 1);
+            // At the very edge the blow reaches (the rogue's body counts), it is struck and blinded both.
+            var slimeKind = Monsters.Shipped.Find("slime");
+            var edge = world.SpawnEnemy(slimeKind, player.Position + new Vec2(3.5f + slimeKind.Radius + World.PlayerRadius - 0.05f, 0));
+            (edge.TargetId, edge.State) = (player.Id, EnemyState.Windup);
+            float edgeHealth = edge.Health;
             player.SetCooldown(SlotOf(player, "smoke_bomb"), 0);
             player.Mana = 100;
             Assert.IsTrue(Use(world, player, "smoke_bomb"));
             Assert.AreEqual(EnemyState.Idle, leaper.State);
+            Assert.Less(edge.Health, edgeHealth, "edge struck");
+            Assert.AreEqual(EnemyState.Idle, edge.State, "edge blind");
             Assert.IsTrue(weak.IsDead);
             Run(world, 0.2f);
             Assert.AreEqual(2, world.Enemies.Count(e => !e.IsDead && e.Small), "halves");

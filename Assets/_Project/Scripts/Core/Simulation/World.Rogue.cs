@@ -385,9 +385,10 @@ namespace Game.Core
             float damage = RollSkill(player, skill, out bool critical);
             float radius = player.RadiusOf(skill);
             int blind = Ticks(SmokeBlindSeconds);
-            // Blinded before the blow, so one it wakes is not provoked and a slime it splits leaves blind halves.
+            // Blinded before the blow, so one it wakes is not provoked and a slime it splits leaves blind halves. As far as
+            // the blow reaches (StrikeArc counts the rogue's body too: the web check saw an edge slime struck but not blind).
             foreach (var enemy in _enemies)
-                if (!enemy.IsDead && Vec2.Distance(enemy.Position, player.Position) <= radius + enemy.Definition.Radius)
+                if (!enemy.IsDead && Vec2.Distance(enemy.Position, player.Position) <= radius + enemy.Definition.Radius + PlayerRadius)
                     _blinded[enemy.Id] = Math.Max(_blinded.TryGetValue(enemy.Id, out int left) ? left : 0, blind);
             var struck = StrikeArc(player, radius, 360, damage, critical, slot + 1, player.ContextFor(skill), knockback: false);
             foreach (var enemy in _enemies)

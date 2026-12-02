@@ -11586,12 +11586,23 @@ async function rogue(browser) {
     await game.send('monsters go');
     s = await game.until(t => t.chasingMe >= 2, 3000);
     check(!!s, `${name}: 드러나면 슬라임이 알아챈다 (${s ? s.chasingMe : (await game.state()).chasingMe})`);
-    // Only those in the smoke (3.5 tiles) are blinded; one still coming from further off is not.
-    const smokeBefore = await game.state();
+    // Only those in the smoke (3.5 tiles, the rogue's body and theirs) are blinded; one coming from further off is not.
+    // monstersNear: "me<id> <id>:<state>:t<target>:<dist>:<health>[:small][:blind] ...".
+    const parseNear = t => Object.fromEntries(String(t.monstersNear || '').split(' ').filter(x => /^\d+:/.test(x))
+      .map(x => { const f = x.split(':'); return [f[0], { state: f[1], dist: +f[3], blind: f.includes('blind') }]; }));
+    const smokeBefore = parseNear(await game.state());
     await press(2, 'KeyR');
-    s = await game.until(t => t.chasingNear === 0, 1000);
-    { const after = await game.state(); note(`${name}: 연막탄 앞 [${smokeBefore.monstersNear}] 뒤 [${after.monstersNear}]`); }
-    { const t = s || await game.state(); check(!!s, `${name}: 연막탄이 둘레 슬라임의 눈을 가린다 (안 ${t.chasingNear}, 모두 ${t.chasingMe}${t.chasersNear ? ': ' + t.chasersNear : ''})`); }
+    let missed = [];
+    s = await game.until(t => {
+      const after = parseNear(t);
+      // Each one well inside before (3.85 tiles) is blind and idle now (or fell); no blind one goes for anyone.
+      missed = Object.entries(smokeBefore).filter(([id, m]) => m.dist <= 3.85 && after[id] && !(after[id].blind && after[id].state === 'Idle'))
+        .map(([id]) => `${id}:${after[id].state}`)
+        .concat(Object.entries(after).filter(([, m]) => m.blind && m.state !== 'Idle').map(([id, m]) => `${id}:${m.state}:blind`));
+      return Object.keys(smokeBefore).some(id => smokeBefore[id].dist <= 3.85) && missed.length === 0;
+    }, 1000);
+    { const after = await game.state(); note(`${name}: 연막탄 앞 [${Object.keys(smokeBefore).join(' ')}] 뒤 [${after.monstersNear}]`); }
+    check(!!s, `${name}: 연막탄이 둘레 슬라임의 눈을 가린다 (놓친 것 ${missed.length ? missed.join(' ') : '없음'})`);
     await game.wait(150);
     await game.shot(`rogue-smoke-${name}`, '연막탄: 둘레 슬라임이 표적을 잃는다');
     await game.send('monsters hold; heal');
