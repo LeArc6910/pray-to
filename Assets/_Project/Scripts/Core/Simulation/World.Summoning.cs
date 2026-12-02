@@ -455,10 +455,14 @@ namespace Game.Core
 
             float blend = Math.Min(1f, MinionSteer * TickSeconds);
             minion.Velocity += (want - minion.Velocity) * blend;
-            minion.Position += minion.Velocity * TickSeconds;
+            // 얼음 거인 walks: walls stop it as they stop a player (the owner's doors open to it). Other summons float.
+            if (Walks(minion, owner)) minion.Position = Collision.Move(Map, minion.Position, MinionRadius, minion.Velocity * TickSeconds, passable: DoorsFor(owner));
+            else minion.Position += minion.Velocity * TickSeconds;
             if (face.LengthSquared > 1e-6f) minion.Facing = face.Normalized;
             else if (minion.Velocity.LengthSquared > 0.04f) minion.Facing = minion.Velocity.Normalized;
         }
+
+        static bool Walks(Minion minion, Player owner) => owner.Forked(minion.Skill, SkillForkRules.IceGiant);
 
         // A loose drift around the leader: a spot picked at random near them, held a moment, then another. One left far
         // behind hurries.

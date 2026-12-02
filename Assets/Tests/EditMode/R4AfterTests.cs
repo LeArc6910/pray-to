@@ -222,6 +222,23 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheIceGiantWalksAndWallsStopIt()
+        {
+            var world = Room();
+            var player = Playing(world, "cryomancer", "frost_spirit");
+            Fork(world, player, "frost_spirit", 2);
+            player.Position = new Vec2(2.5f, player.Position.Y);
+            Use(world, player, "frost_spirit");
+            var giant = world.Minions.Single(m => m.Skill.Id == "frost_spirit");
+            // Against the west wall (tile 0), heading into it.
+            giant.Position = new Vec2(1 + World.MinionRadius + 0.05f, player.Position.Y + 1);
+            giant.Velocity = new Vec2(-6, 0);
+            Run(world, 0.2f);
+            Assert.IsFalse(Collision.Overlaps(world.Map, giant.Position, World.MinionRadius - 0.01f), "the wall stops it");
+            Assert.GreaterOrEqual(giant.Position.X, 1 + World.MinionRadius - 0.01f);
+        }
+
+        [Test]
         public void ABossChargeIntoAnIceWallBreaksItAndStops()
         {
             var world = Room(50);
