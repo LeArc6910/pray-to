@@ -72,11 +72,11 @@ namespace Game.Core
             new RiftStage(3, 1.43f, 1.2f, 1.22f, 13, 7, 0, 0, 2, false, 0),
             new RiftStage(4, 1.71f, 1.3f, 1.33f, 17, 8, 1, 0, 3, false, 0),
             new RiftStage(5, 2.04f, 1.4f, 1.44f, 21, 10, 1, 0, 4, false, 0),
-            new RiftStage(6, 2.44f, 1.5f, 1.56f, 25, 12, 2, 0, 5, false, 0),
-            new RiftStage(7, 2.92f, 1.6f, 1.67f, 28, 14, 2, 0, 6, true, 10),
-            new RiftStage(8, 3.49f, 1.7f, 1.78f, 32, 16, 3, 0, 7, true, 10),
-            new RiftStage(9, 4.18f, 1.8f, 1.89f, 36, 18, 3, 1, 8, true, 10),
-            new RiftStage(10, 5.00f, 1.9f, 2.00f, 40, 21, 4, 1, 10, true, 10),
+            new RiftStage(6, 2.12f, 1.6f, 1.47f, 22, 12, 2, 0, 5, false, 0),
+            new RiftStage(7, 2.20f, 1.8f, 1.50f, 23, 14, 2, 0, 6, true, 10),
+            new RiftStage(8, 2.28f, 2.0f, 1.53f, 24, 16, 3, 0, 7, true, 10),
+            new RiftStage(9, 2.36f, 2.2f, 1.56f, 25, 18, 3, 1, 8, true, 10),
+            new RiftStage(10, 2.44f, 2.4f, 1.60f, 26, 21, 4, 1, 10, true, 10),
         }, Array.Empty<string>());
 
         // The table the game plays by: the sheet once the game read it (GameRoot), else Default. The same on the host

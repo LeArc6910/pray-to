@@ -109,13 +109,14 @@ namespace CoreSandbox
         public static string ClassNames(ClassDefinition[] classes) => classes.Length == 0 ? "없음" : string.Join(" + ", classes.Select(c => c.Name));
 
         // reaction: the seconds a telegraph is up before the bot steps out of it (--reaction, as --boss has it).
-        internal static void Drive(World world, Player player, FlowField toEnemies, bool dodge, float reaction = 0.25f)
+        // may: which monsters the bot goes for (a rift guard's, those near the tower), all when null.
+        internal static void Drive(World world, Player player, FlowField toEnemies, bool dodge, float reaction = 0.25f, Func<Enemy, bool> may = null)
         {
             if (player.IsDead) return;
             // One under the ground cannot be hit: the bot goes for what it can reach (and steps off marks meanwhile).
             // One that mends or rouses the rest is gone for first when it is near (BotPilot.First), else the nearest.
-            var nearestOf = world.Enemies.Where(e => !e.Away).OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
-            var target = world.Enemies.Where(e => !e.Away)
+            var nearestOf = world.Enemies.Where(e => !e.Away && (may == null || may(e))).OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
+            var target = world.Enemies.Where(e => !e.Away && (may == null || may(e)))
                 .OrderBy(e => BotPilot.First(e) && Vec2.Distance(e.Position, player.Position) < 6 ? 0 : 1)
                 .ThenBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
             if (target == null)

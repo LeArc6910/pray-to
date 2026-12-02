@@ -62,9 +62,34 @@ namespace Game.Core.Tests
             Assert.AreEqual(3, World.ShardsForFighter(25));
             Assert.AreEqual(4, World.ShardsForFighter(40));
             Assert.AreEqual(10, RiftStageSheet.Default.Stages.Count);
-            Assert.AreEqual(5f, RiftStageSheet.Default.Of(10).Health, 0.001f);
             Assert.IsTrue(RiftStageSheet.Default.Of(7).OldAffix);
             Assert.IsFalse(RiftStageSheet.Default.Of(6).OldAffix);
+        }
+
+        // The shipped sheet and the stand-in the game plays with when it cannot read it are the same table (D6 tuned
+        // 6~10: the load grows gently past 5 and the blows harder, so gear and machines rather than numbers decide).
+        [Test]
+        public void TheShippedSheetIsTheDefaultAndItsLoadGrowsGentlyPastFive()
+        {
+            var shipped = RiftStageSheet.Parse(System.IO.File.ReadAllText(RepoFile.Find("Assets/_Project/Data/World/" + RiftStageSheet.File)));
+            Assert.IsTrue(shipped.Success, string.Join("; ", shipped.Errors));
+            Assert.AreEqual(RiftStageSheet.Default.Count, shipped.Count);
+            for (int s = 1; s <= shipped.Count; s++)
+            {
+                RiftStage a = shipped.Of(s), b = RiftStageSheet.Default.Of(s);
+                Assert.AreEqual((b.Health, b.Damage, b.Count, b.ElitePercent, b.Gear, b.Rare, b.Epic, b.Runes, b.OldAffix, b.BonusPercent),
+                    (a.Health, a.Damage, a.Count, a.ElitePercent, a.Gear, a.Rare, a.Epic, a.Runes, a.OldAffix, a.BonusPercent), $"stage {s}");
+            }
+            // What a wave weighs (health × count × elites at ChampionHealth): every stage heavier than the one before,
+            // and past 5 by less than a fifth a stage, as the bots found the cliff there (Docs/RiftDefense.md 12절 D6).
+            static float Load(RiftStage r) => r.Health * r.Count * (1 + (World.ChampionHealth - 1) * r.ElitePercent / 100f);
+            for (int s = 2; s <= shipped.Count; s++)
+            {
+                float grow = Load(shipped.Of(s)) / Load(shipped.Of(s - 1));
+                Assert.Greater(grow, 1, $"stage {s}");
+                if (s > 5) Assert.Less(grow, 1.2f, $"stage {s}");
+                Assert.GreaterOrEqual(shipped.Of(s).Damage, shipped.Of(s - 1).Damage, $"stage {s}");
+            }
         }
 
         [Test]
@@ -258,6 +283,18 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.OpenRiftDefense(player.Id, level, 1));
             Run(world, World.EnterSeconds + 0.2f);
             return world.RiftRuns.Single();
+        }
+
+        // A placed thing lasts the same number of the stage's blows at any stage, as the tower does (D6).
+        [Test]
+        public void APlacedThingLastsTheStagesBlows()
+        {
+            var low = Portal(out var a, shards: 10);
+            var lowRun = Challenged(low, a, 50, 1);
+            var high = Portal(out var b, shards: 10);
+            var highRun = Challenged(high, b, 50, 10);
+            Assert.AreEqual(lowRun.Blow * RiftStageSheet.Current.Of(10).Damage / RiftStageSheet.Current.Of(1).Damage, highRun.Blow, 1e-3f);
+            Assert.AreEqual(highRun.TowerMax / lowRun.TowerMax, highRun.Blow / lowRun.Blow, 1e-3f, "machines and the tower alike");
         }
 
         [Test]

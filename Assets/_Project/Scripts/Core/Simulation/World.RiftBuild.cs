@@ -38,7 +38,7 @@ namespace Game.Core
             if (RiftAt(at) is not RiftRun run) return flat;
             var kinds = RiftDefenseKinds(_monsters.Monsters, run.Level);
             if (kinds.Count == 0) return flat;
-            float health = (float)kinds.Average(m => m.Health) * (1 + ZoneHealthStep * (RiftZone(run.Level) - 1));
+            float health = (float)kinds.Average(m => m.Health * (1 + ZoneHealthStep * (RiftZone(run.Level, m) - 1)));
             return Math.Max(TurretDamage, health * RiftTurretShare * MathF.Pow(TierShortfall, Math.Max(0, RiftTier(run.Level) - tier)));
         }
 
@@ -148,8 +148,8 @@ namespace Game.Core
         float RiftBlowFor(int level)
         {
             var kinds = RiftDefenseKinds(_monsters.Monsters, level);
-            float hit = kinds.Count > 0 ? (float)kinds.Average(m => m.Damage) : 10;
-            return Math.Max(1, hit * (1 + ZonePowerStep * (RiftZone(level) - 1)) * StructureShare);
+            float hit = kinds.Count > 0 ? (float)kinds.Average(m => m.Damage * (1 + ZonePowerStep * (RiftZone(level, m) - 1))) : 10 * (1 + ZonePowerStep * (RiftZone(level) - 1));
+            return Math.Max(1, hit * StructureShare);
         }
 
         // A placed thing's whole health in a rift.

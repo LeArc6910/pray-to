@@ -11,16 +11,22 @@ namespace CoreSandbox
     static class RiftSim
     {
         public static void Run(LootData loot, MonsterData monsters, TileData tiles, int level, int maxStage, ulong seed, int players, string[] gear,
-            ClassDefinition[] classes, bool dodge, int turrets = 0, bool kit = false, int maze = 0)
+            ClassDefinition[] classes, bool dodge, int turrets = 0, bool kit = false, int maze = 0, int better = 0, int guard = 0)
         {
             Kit = kit;
+            Better = better;
+            Guard = guard;
+            // Each player brings machines of their own: a kit for every two (D6).
+            Crew = (Math.Max(1, players) + 1) / 2;
             Maze = maze;
             if (kit && turrets == 0) turrets = 8;
             if (!World.RiftLevels.Any(l => l.Level == level)) throw new ArgumentException($"레벨 {level}은 균열 레벨이 아니다: {string.Join(", ", World.RiftLevels.Select(l => l.Level))}");
             Console.WriteLine($"균열 방어 Lv {level}: seed = {seed}, 봇 {players}명, 장비 {string.Join(", ", gear)}, 클래스 {FightSim.ClassNames(classes)}, 피하기 {(dodge ? "켬" : "끔")}");
-            if (kit) Console.WriteLine($"  기계 세트(단계 s): {TurretIds[World.RiftTier(level)]} {turrets}+2(s-1), 박격포 2+(s-1)/2, 번개 탑 2+(s-1)/3, 발전기 그 절반+1, 수리 기둥 1{(maze > 0 ? $", 미로 벽 {maze}" : "")}");
+            if (kit) Console.WriteLine($"  기계 세트(단계 s){(Crew > 1 ? $" ×{Crew}(둘마다 한 벌)" : "")}: {TurretIds[World.RiftTier(level)]} {turrets}+2(s-1), 박격포 2+(s-1)/2, 번개 탑 2+(s-1)/3, 발전기 그 절반+1, 수리 기둥 1{(maze > 0 ? $", 미로 벽 {maze}" : "")}");
+            if (better > 0) Console.WriteLine($"  좋은 장비 {better}단계(HitTable.WearingBetter: 1 사냥 세트, 2 + 정예 고유, 3 + 보스 장비), 무기는 --gear의 것");
+            if (guard > 0) Console.WriteLine($"  지키기: 탑에서 {guard}칸 안의 몬스터만 상대하고, 없으면 탑 곁으로 돌아옴");
             Console.WriteLine("단계  막음   걸린 시간  물결   탑    사망  받은 피해  포탑 처치  접사");
-            for (int stage = 1; stage <= Math.Min(maxStage, World.MaxRiftStage); stage++)
+            for (int stage = int.TryParse(Environment.GetEnvironmentVariable("RIFT_FROM"), out int from) ? Math.Max(1, from) : 1; stage <= Math.Min(maxStage, World.MaxRiftStage); stage++)
                 RunStage(loot, monsters, tiles, level, stage, seed, players, gear, classes, dodge, turrets);
         }
 
@@ -48,10 +54,11 @@ namespace CoreSandbox
             var bots = new List<(Player Player, SkillBot Skills)>();
             for (int i = 0; i < players; i++)
             {
-                var equipment = new Equipment();
+                var equipment = Better > 0 ? HitTable.WearingBetter(loot, DamageBands.BandOfLevel(level), Better) ?? new Equipment() : new Equipment();
                 foreach (string id in gear)
                 {
                     var itemBase = loot.FindBase(id);
+                    if (Better > 0 && itemBase.Slot != ItemSlot.Weapon) continue;
                     equipment.Equip(generator.RollItem(itemBase, itemBase.Level, Rarity.Common, random));
                 }
                 var player = world.AddPlayer("bot" + (i + 1), equipment, classes);
@@ -91,7 +98,17 @@ namespace CoreSandbox
                 if (tick % 10 == 0) toEnemies.Build(run.Monsters.Where(m => !m.IsDead).Select(e => e.Position), 64);
                 foreach (var (player, skills) in bots)
                 {
-                    FightSim.Drive(world, player, toEnemies, dodge);
+                    // A player down gets up at the entrance at once (the [일어나기] button) rather than lying there for
+                    // DownSeconds: with everyone down that long the run is lost (D6).
+                    if (player.IsDead) world.GetUp(player.Id);
+                    if (Guard > 0 && !player.IsDead && !run.Monsters.Any(m => !m.IsDead && Vec2.Distance(m.Position, run.Tower) <= Guard))
+                    {
+                        // --guard: nothing near the tower, so back beside it rather than off after the far ones.
+                        var home = Beside(world, run) - player.Position;
+                        world.SetAttacking(player.Id, false);
+                        if (home.Length > 1.5f) RollBot.Move(world, player, home.Normalized, home.Normalized, Vec2.Zero, false);
+                    }
+                    else FightSim.Drive(world, player, toEnemies, dodge, may: Guard > 0 ? m => Vec2.Distance(m.Position, run.Tower) <= Guard : null);
                     var nearest = run.Monsters.Where(m => !m.IsDead).OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
                     skills.Use(world, nearest?.Position ?? player.Position, nearest != null && Vec2.Distance(nearest.Position, player.Position) < 8);
                 }
@@ -139,9 +156,13 @@ namespace CoreSandbox
         static int Maze;
         // The kit grows with the stage, as a base's factory would feed a harder run: two more turrets a stage, a mortar each
         // second stage, a tesla tower (and a generator for each two) each third.
-        static int KitTurrets(int turrets, int stage) => turrets + 2 * (stage - 1);
-        static int KitMortars(int stage) => 2 + (stage - 1) / 2;
-        static int KitTeslas(int stage) => 2 + (stage - 1) / 3;
+        static int KitTurrets(int turrets, int stage) => (turrets + 2 * (stage - 1)) * Crew;
+        static int KitMortars(int stage) => (2 + (stage - 1) / 2) * Crew;
+        static int KitTeslas(int stage) => (2 + (stage - 1) / 3) * Crew;
+        static int Crew = 1;
+        static int Better;
+        // --guard R: bots fight only what is within R tiles of the tower, as players holding it (0: everything).
+        static int Guard;
         static int KitGenerators(int stage) => (KitTeslas(stage) + 2) / 2;
         static int StageNow;
         static readonly string[] TurretIds = { "turret", "mithril_turret", "void_turret", "stardust_turret" };

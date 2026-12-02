@@ -34,6 +34,8 @@ dotnet run --project DevTools/CoreSandbox -- --rift 10 1 42 --players 2 --turret
 # 기계 세트 봇(D5): --kit은 단계마다 등급 포탑·박격포·테슬라·발전기·수리 기둥을 놓고 채운다. --maze N은 돌벽 미로 N개까지. 단계마다 틱 시간과 시간당 기대값 줄
 dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 2 --kit --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 dotnet run --project DevTools/CoreSandbox -- --rift 50 6 43 --players 2 --kit --maze 40 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
+# D6: 세트는 두 사람마다 한 벌. --guard R(탑 R칸 안만 상대, 없으면 탑 곁으로), --better 1~3(무기 말고 좋은 장비), RIFT_FROM=s(s단계부터만). 결과 표는 Docs/RiftDefense.md 12절 D6
+RIFT_FROM=5 dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 4 --kit --guard 10 --better 3 --turrets 16 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword

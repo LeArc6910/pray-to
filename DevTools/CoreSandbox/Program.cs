@@ -230,7 +230,21 @@ namespace CoreSandbox
                         riftMaze = int.Parse(args[riftMazeFlag + 1]);
                         args = args.Where((_, i) => i != riftMazeFlag && i != riftMazeFlag + 1).ToArray();
                     }
-                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge, riftTurrets, riftKit, riftMaze);
+                    int riftBetter = 0;
+                    int riftBetterFlag = Array.IndexOf(args, "--better");
+                    if (riftBetterFlag >= 0)
+                    {
+                        riftBetter = int.Parse(args[riftBetterFlag + 1]);
+                        args = args.Where((_, i) => i != riftBetterFlag && i != riftBetterFlag + 1).ToArray();
+                    }
+                    int riftGuard = 0;
+                    int riftGuardFlag = Array.IndexOf(args, "--guard");
+                    if (riftGuardFlag >= 0)
+                    {
+                        riftGuard = int.Parse(args[riftGuardFlag + 1]);
+                        args = args.Where((_, i) => i != riftGuardFlag && i != riftGuardFlag + 1).ToArray();
+                    }
+                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge, riftTurrets, riftKit, riftMaze, riftBetter, riftGuard);
                     break;
                 case "--defense":
                     int turrets = 0;
@@ -335,7 +349,7 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --fight [seconds] [seed] [--gear copper_sword,copper_armor] [--classes warrior,fire_mage] [--no-dodge]");
                     Console.WriteLine("       dotnet run -- --boss [seconds] [seed] [--players 2] [--reaction 0.25] [--gear ...] [--classes ...] [--no-dodge] [--no-roll] [--roll-miss 0.3] [--boss-id crystal_queen]");
                     Console.WriteLine("       dotnet run -- --farm [minutes] [crop]");
-                    Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...] [--turrets N] [--kit] [--maze N]");
+                    Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...] [--turrets N] [--kit] [--maze N] [--better 1-3] [--guard R]");
                     Console.WriteLine("       dotnet run -- --economy");
                     Console.WriteLine("       dotnet run -- --factory [minutes]");
                     Console.WriteLine("       dotnet run -- --hour [minutes] [seed,seed,...] [map size] [--gen 1|2|3|4|5|6|7]");

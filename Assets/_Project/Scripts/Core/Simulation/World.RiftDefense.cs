@@ -122,6 +122,10 @@ namespace Game.Core
         public const float TowerHealShare = 0.1f;
         // More of them for each player past the first (8절 인원).
         public const float RiftCountPerPlayer = 0.35f;
+        // Each player past the first adds this much to a wave monster's health (D6). Less than a dungeon's
+        // (DungeonHealthPerPlayer 1), as the waves grow by RiftCountPerPlayer too: all the health of a wave then grows
+        // about as the party does (2 → ×1.69, 4 → ×3.59), where the dungeon's share made four players' waves ×8.2.
+        public const float RiftHealthPerPlayer = 0.25f;
         // A failed run gives this share of what its waves earned, without the rarities promised (7절).
         public const float RiftFailShare = 0.4f;
         // Beating it gives each this share of a level's experience for each stage (Docs/LevelCurve.md 11절), and every
@@ -251,7 +255,9 @@ namespace Game.Core
             var row = RiftStageSheet.Current.Of(stage);
             var affix = row.OldAffix ? OldAffixes[_random.Next(OldAffixes.Length)] : RiftAffix.None;
             var run = new RiftRun(dungeon, level, stage, player.Id, affix);
-            run.Blow = RiftBlowFor(level);
+            // A placed thing lasts its RiftHits of this stage's blows, as the tower follows the stage's damage (D6: at
+            // stage 1's blow a turret fell in six hits at stage 10 and the machines, not the numbers, made the cliff).
+            run.Blow = RiftBlowFor(level) * row.Damage;
             BuildRiftFlow(run);
             run.TowerMax = run.TowerHealth = TowerHealthFor(level, 1, stage);
             _riftRuns.Add(run);
@@ -392,12 +398,15 @@ namespace Game.Core
         }
 
         // The kinds that come at a level (3절 몬스터 구간): the level's band's own (BandOfLevel: 10-15 iron … 50-60
-        // stardust), none of the big bodies (they would fill a way); with fewer than three, the bands under it too.
+        // stardust), none of the big bodies (they would fill a way); with fewer than three, the band just under it too
+        // (D6: 40-45 has one kind of its own and took every older band's down to the slimes), else every band under it.
         public static List<MonsterDefinition> RiftDefenseKinds(IReadOnlyList<MonsterDefinition> monsters, int level)
         {
             int band = DamageBands.BandOfLevel(level);
             var own = monsters.Where(m => !m.Big && m.Band == band).ToList();
             if (own.Count >= 3) return own;
+            var next = monsters.Where(m => !m.Big && (m.Band == band || m.Band == band - 1)).ToList();
+            if (next.Count >= 3) return next;
             var under = monsters.Where(m => !m.Big && m.Band <= band).ToList();
             return under.Count > 0 ? under : monsters.Where(m => !m.Big).ToList();
         }
@@ -406,9 +415,14 @@ namespace Game.Core
         // (8절): the band's first level is zone 1, and each 5 levels past it one more (10 → 1, 15 → 2, 60 → 3).
         public static int RiftZone(int level) => 1 + Math.Max(0, level - 10 * (DamageBands.BandOfLevel(level) - 1)) / 5;
 
+        // The zone of one kind at the level: a kind of an older band (RiftDefenseKinds' fallback) one deeper, as it
+        // would stand at the far end of its own band (D6), so the band's first rift hits as its field does.
+        public static int RiftZone(int level, MonsterDefinition kind) =>
+            RiftZone(level) + (kind != null && kind.Band < DamageBands.BandOfLevel(level) ? 1 : 0);
+
         // A rift monster's hits against its sheet at a level and stage, before an elite's or the fierce affix's.
-        public static float RiftDefensePower(int level, int stage) =>
-            (1 + ZonePowerStep * (RiftZone(level) - 1)) * RiftStageSheet.Current.Of(stage).Damage;
+        public static float RiftDefensePower(int level, int stage, MonsterDefinition kind = null) =>
+            (1 + ZonePowerStep * (RiftZone(level, kind) - 1)) * RiftStageSheet.Current.Of(stage).Damage;
 
         // How many monsters a wave brings (8절): 8 and one more each wave, by the stage's count and the party; the fifth
         // only elites (twice a field elite group, six); the tenth its guardians and six to go with them.
@@ -462,8 +476,8 @@ namespace Game.Core
                 var at = TileMap.Center(mouth.X, mouth.Y) + new Vec2(_random.NextFloat() * 5 - 2.5f, _random.NextFloat() * 5 - 2.5f);
                 if (Collision.Overlaps(Map, at, kind.Radius)) continue;
                 var enemy = SpawnEnemy(kind, at);
-                ToughenForZone(enemy, RiftZone(run.Level));
-                float health = row.Health * DungeonParty(DungeonHealthPerPlayer, run.Party) * ((run.Affix & RiftAffix.Tough) != 0 && rank == RiftGuardian ? ToughShare : 1);
+                ToughenForZone(enemy, RiftZone(run.Level, kind));
+                float health = row.Health * DungeonParty(RiftHealthPerPlayer, run.Party) * ((run.Affix & RiftAffix.Tough) != 0 && rank == RiftGuardian ? ToughShare : 1);
                 enemy.MaxHealth = enemy.Health = enemy.MaxHealth * health;
                 enemy.Power *= row.Damage;
                 enemy.Rift = rank;

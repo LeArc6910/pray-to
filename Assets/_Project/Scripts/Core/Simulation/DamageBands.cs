@@ -17,7 +17,7 @@ namespace Game.Core
         public const int RiftBand = 5;
 
         // The rift levels whose stage-1 hits the hit table holds to the band's targets (HitTable, D5).
-        public static readonly int[] RiftCheckedLevels = { 20, 30, 50 };
+        public static readonly int[] RiftCheckedLevels = { 20, 30, 40, 50 };
         public static readonly string[] TierNames = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
         public static readonly string[] BandNames = { "구리", "철", "미스릴", "흑요석", "공허", "스타더스트" };
 
@@ -376,14 +376,14 @@ namespace Game.Core
             }
 
             // A rift defense's monsters at stage 1 of each level, in its band (World.RiftDefense.cs). Held to the band's targets
-            // at the levels in RiftCheckedLevels (D5): a band's first rift, where the field's first zone is held too. The
-            // second rift of a band hits a zone step harder, as the field's deeper zone does; at 10 four kinds sit a tenth of a
-            // point over, 40 mixes the older bands' kinds and 60 is still above stardust's target (Docs/RiftDefense.md 12절).
+            // at the levels in RiftCheckedLevels (D5, 40 in D6): a band's first rift, where the field's first zone is held too.
+            // The second rift of a band hits a zone step harder, as the field's deeper zone does; at 10 four kinds sit a tenth
+            // of a point over; 60 is the last rift, a zone past stardust's deepest field on purpose (Docs/RiftDefense.md 12절).
             foreach (var (riftLevel, _) in World.RiftLevels)
                 foreach (var monster in World.RiftDefenseKinds(monsters.Monsters, riftLevel))
                     Add(DamageBands.BandOfLevel(riftLevel), riftLevel, "균열", monster.Name, $"Lv {riftLevel} 1단계 보통 한 방", DamageBands.KindOf(monster),
                         DamageBands.RiftCheckedLevels.Contains(riftLevel),
-                        monster.Damage * DamageBands.UsualPercent(monster) / 100f * World.RiftDefensePower(riftLevel, 1));
+                        monster.Damage * DamageBands.UsualPercent(monster) / 100f * World.RiftDefensePower(riftLevel, 1, monster));
             return rows;
         }
 
