@@ -904,6 +904,22 @@ namespace Game.Client
             ".mmmmddd..",
         };
 
+        // A mortar shell (D4): a round ball of dark iron, a gleam on its upper left, a fuse out of the top that is
+        // already burning.
+        static readonly string[] MortarShell =
+        {
+            ".......y..",
+            "......ywr.",
+            "......hy..",
+            ".....h....",
+            "..LMMHM...",
+            ".LwMMMMm..",
+            ".LMMMMmm..",
+            ".MMMMmmd..",
+            ".MMmmmdd..",
+            "..mmddd...",
+        };
+
         static readonly string[] Goo =
         {
             "....L.....",
@@ -1587,6 +1603,7 @@ namespace Game.Client
                 case "milk": return RampedOwn(Jar, Ramp.Of("#F6F2E8"));
                 case "cheese": return Ramped(Goo, Ramp.Of("#F2D060"));
                 case "ammo": return Ramped(Seeds, Ramp.Of("#D8B050"));
+                case "shell": return Ramped(MortarShell, Ramp.Of("#5A6474"));
                 case "frost_ammo": return Ramped(Seeds, Ramp.Of("#8CD8FF"));
                 case "fire_ammo": return Ramped(Seeds, Ramp.Of("#FF7A3C"));
                 case "feed": return Ramped(Seeds, Ramp.Of("#D8B070"));

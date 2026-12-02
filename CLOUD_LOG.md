@@ -13,6 +13,15 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 00:30 포탄 그림: 돌과 쌍둥이였던 것을 따로 그림
+
+- **바뀐 것**: `ItemArt`에 박격포 포탄 `shell` 전용 도트 그림(`MortarShell`, 어두운 쇠 공에 왼쪽 위 반짝임, 위로 나온 심지와 불꽃). 다른 재료처럼 줄 그림을 `Ramped`로 칠한다(쇠 색 `#5A6474`, 불꽃·심지는 공통 팔레트)
+- **왜**: 포탄(D4, 638427c)이 그림이 없어 기본값인 돌 그림을 써서 그림 검사가 "쌍둥이 1"(`재료 stone = 재료 shell`)로 실패했고 CI `Core tests`가 그때부터 빨갰다
+- **확인**: `dotnet run --project DevTools/ArtPreview`(전체) 코드 0, 린트 쌍둥이 0(기준 0)·나머지도 기준 그대로. `dotnet test` 1710 통과
+- **요청 대조**: 포탄 전용 그림 됨. 그림 검사 코드 0 됨. 테스트 됨. 문서: 명령·구역이 바뀌지 않아 `Docs/Commands.md`는 그대로. 저장·안내 목표·Playtest 장면: 해당 없음(그림만 바뀜, `riftmachines` 장면이 이미 포탄을 보여 준다). 웹 점검은 돌리지 않음(빠짐: 가방 속 포탄 아이콘을 사진으로 보지는 않았다)
+- **로컬에서 할 일**: 없음(새 파일 없음)
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 23:50 웹 점검: 균열 D5 뒤 riftdef·riftbuild·riftmachines
 
 - **바뀐 것**: 기록만. ad4da57 배포 뒤 `sweep.js --only riftdef,riftbuild,riftmachines`가 통과 40·실패 0, 에러 없음. D4에서 고친(e6cfe09) `riftmachines`도 main에서 통과(PC·휴대폰 새 기계 8, 박격포·포탑 발사, 모양 넷). 사진 `pc-riftmachines-shell-pc`·`phone-riftmachines-laid-phone`을 열어 봄: 기계 그림·HUD 정상
