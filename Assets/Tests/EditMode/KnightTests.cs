@@ -465,12 +465,19 @@ namespace Game.Core.Tests
             float regen = player.Stats.HealthRegen;
             Use(world, player, "iron_skin");
             Assert.Greater(player.Stats.HealthRegen, regen);
+            var at = player.Position;
+            world.Affect(player, HitEffect.Push, 2, at - East);
+            Assert.Greater(Vec2.Distance(at, player.Position), 1, "without 철갑 the push moves them");
+            player.Position = at;
 
             Fork(player, "iron_skin", 1);
             player.MechanicValue = 0;
             Use(world, player, "iron_skin");
             Run(world, 4.1f);
             Assert.AreEqual(2, player.MechanicValue, "철갑: a point every two seconds");
+            var stood = player.Position;
+            world.Affect(player, HitEffect.Push, 2, stood - East);
+            Assert.AreEqual(stood, player.Position, "철갑: a blow's push does not move the knight");
 
             Fork(player, "iron_skin", 2);
             player.Equip(Gear.Plain("copper_armor"));

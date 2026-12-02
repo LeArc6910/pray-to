@@ -456,6 +456,10 @@ namespace Game.Core
             StrikeArc(player, player.RadiusOf(skill), wide ? 360 : CounterArc, damage, critical, slot + 1, player.ContextFor(skill));
         }
 
+        // 철갑 (강철 피부 ㄱ): while it lasts, a blow's push does not move the knight (World.Affect).
+        static bool Steadfast(Player player) =>
+            BuffOn(player, SkillRuleNames.IronSkin) is int iron && iron >= 0 && player.Forked(player.Skills[iron], SkillForkRules.Ironclad);
+
         // 방패 던지기: the shield flies (a friendly projectile the knight's code steers, World.FlyShield) to the first
         // ahead within range, strikes it on arrival, then on to the nearest not yet struck within BounceReach of the
         // last, so many in all; then back by the first, striking it again, to the knight's hand. With none ahead it
@@ -840,7 +844,7 @@ namespace Game.Core
                 if (state.ChallengeTicks > 0 && --state.ChallengeTicks == 0) state.ChallengeId = 0;
                 if (state.OathTicks > 0 && --state.OathTicks == 0) state.OathAllies.Clear();
                 Cyclone(player);
-                if (BuffOn(player, SkillRuleNames.IronSkin) is int iron && iron >= 0 && player.Forked(player.Skills[iron], SkillForkRules.Ironclad))
+                if (Steadfast(player))
                 {
                     if (++state.IronTicks >= Ticks(IroncladSeconds))
                     {

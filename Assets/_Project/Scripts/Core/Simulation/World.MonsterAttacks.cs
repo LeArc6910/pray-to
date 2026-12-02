@@ -1054,7 +1054,7 @@ namespace Game.Core
         // ---- Pieces of the hazard and projectile engine (called from World.Boss.cs) ----
 
         // What a blow does besides its damage.
-        void Affect(Player player, HitEffect effect, float amount, Vec2 from, int source = 0, float blow = 0)
+        internal void Affect(Player player, HitEffect effect, float amount, Vec2 from, int source = 0, float blow = 0)
         {
             // A blow rolled through (World.Roll.cs) neither roots nor pushes, as it does no damage.
             if (player.IsDead || player.Dodging || player.Guarded || player.Riding) return;
@@ -1064,6 +1064,8 @@ namespace Game.Core
                     player.Afflictions.RootTicks = Math.Max(player.Afflictions.RootTicks, Ticks(amount));
                     break;
                 case HitEffect.Push:
+                    // 철갑 holds the knight where they stand.
+                    if (Steadfast(player)) break;
                     var away = player.Position - from;
                     if (away.LengthSquared < 1e-6f) break;
                     // The host moves them and their client is told where they are now.
