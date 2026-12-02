@@ -329,6 +329,30 @@ namespace Game.Core
         public const float HeartShare = 0.02f;
         public const float HardenLess = 0.2f;
 
+        // 버서커 (W1, Docs/ClassW1/berserker.md): World.Berserker reads these.
+        public const string BloodWhirl = "blood_whirl";
+        public const string DeepWound = "deep_wound";
+        public const string BloodCry = "blood_cry";
+        public const string MadCry = "mad_cry";
+        public const string QuakeLeap = "quake_leap";
+        public const string DoubleLeap = "double_leap";
+        public const string ThirstingBlade = "thirsting_blade";
+        public const string BloodFeast = "blood_feast";
+        public const string BloodWind = "blood_wind";
+        public const string BladeFinale = "blade_finale";
+        public const string DeepIgnore = "deep_ignore";
+        public const string Repay = "repay";
+        public const string ArmorBreak = "armor_break";
+        public const string BoneBreak = "bone_break";
+        public const string DeathsDoor = "deaths_door";
+        public const string ColdFury = "cold_fury";
+        public const string HookSpin = "hook_spin";
+        public const string ExecutionChain = "execution_chain";
+        public const string Undying = "undying";
+        public const string AutoStand = "auto_stand";
+        public const string BloodFestival = "blood_festival";
+        public const string Executioner = "executioner";
+
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
             [Shards] = "터진 뒤 파편 셋",
@@ -427,6 +451,28 @@ namespace Game.Core
             [LifeChain] = "묶인 적을 동료가 치면 그 피해의 3%가 생명력",
             [BreathOfLife] = "쓰러진 동료 하나를 25%로 일으킨다",
             [VeilOfLight] = "회복 대신 6초 보호막 37%",
+            [BloodWhirl] = "앞 대신 둘레 전부(피해 -20%)",
+            [DeepWound] = "맞은 적이 3초 동안 피해의 60% 출혈(대기 +1초)",
+            [BloodCry] = "켜진 동안 흡혈 +1%p",
+            [MadCry] = "둘레 3칸 적을 밀친다(보스 제외)",
+            [QuakeLeap] = "범위 3칸에 0.5초 기절",
+            [DoubleLeap] = "4초 안에 한 번 더 뛸 수 있다(생명력 없이)",
+            [ThirstingBlade] = "켜진 동안 피의 베기 대기 절반",
+            [BloodFeast] = "넘친 회복이 보호막(최대 15%)",
+            [BloodWind] = "3초로 늘고 그동안 흡혈 두 배",
+            [BladeFinale] = "끝날 때 둘레 3.2칸 300%",
+            [DeepIgnore] = "40% 대신 60%를 미룬다",
+            [Repay] = "끝날 때 남은 몫을 둘레 2.5칸에 피해로",
+            [ArmorBreak] = "방어도 감소가 3번까지 쌓인다(최대 60%)",
+            [BoneBreak] = "맞은 적이 0.8초 기절(보스 빼고, 대기 +3초)",
+            [DeathsDoor] = "생명력 30% 아래면 공격 속도 +20%",
+            [ColdFury] = "피해 증가 절반, 잃은 10%마다 받는 피해 -3%",
+            [HookSpin] = "둘레 4칸 적을 모두 끌어온다(피해 -50%)",
+            [ExecutionChain] = "3초 안의 다음 스킬 피해 두 배",
+            [Undying] = "버틴 뒤 3초 흡혈 세 배",
+            [AutoStand] = "쓰지 않아도 죽을 때 저절로(대기 120초)",
+            [BloodFestival] = "처치마다 분노 +10",
+            [Executioner] = "생명력 20% 아래 적에게 피해 +40%",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

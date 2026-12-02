@@ -278,6 +278,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `scene electro` | 전격술사(W1): 동쪽 2~7칸에 느슨한 줄로 튼튼한 슬라임 여섯(튀는 거리 안). 상태의 `shocked`(감전된 적 수)·`paralyzed`(마비된 적 수)·`storms`(피뢰침·장·낙뢰·필살기가 선 수) |
 | `scene ranger` | 레인저(W1): 동쪽 3~6칸 튼튼한 슬라임 넷. 상태의 `markStacks`(가장 많은 표식 층)·`markedClient`(클라이언트에 표식이 보이는 적 수)·`snares`(놓인 덫 수)·`snaresClient`/`springsClient`(클라이언트에 보이는 덫·샘 수)·`toggleOn`(자세·오라가 켜졌는지) |
 | `scene priest` | 프리스트(W1): 동쪽 4칸 튼튼한 슬라임 셋. 상태의 `mechanic`이 `faith`, `holyFields`(신성 장판 수)·`holyShield`(보호막 양)·`springsClient`·`toggleOn` |
+| `scene berserker` | 버서커(W1): 바로 앞(동쪽 1.5칸) 튼튼한 슬라임 셋과 5칸 하나(사슬 끌기). 상태의 `mechanic`이 `rage`, `whirling`(회오리 도는 중)·`berserkPain`(고통 무시가 미룬 피해)·`buffsOn`(켜진 칸 수) |
 | `report` | 상태 한 줄(JSON) |
 | `solo <이름> keep` | 저장본을 지우지 않고 이어서 시작한다 |
 | `probe on`, `buttons` | 마지막 프레임에 그린 단추마다 글자, 줄(앞에 쓴 이름), 화면 위치(점), 눌리는지, 목록에서 보이는지(JSON). 스킬 칸·물약·구르기·퀵슬롯도 `skill N`, `potion`, `roll`, `quick N`으로 |

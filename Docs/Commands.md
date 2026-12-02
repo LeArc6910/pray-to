@@ -155,6 +155,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only electromancer
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ranger
 # 프리스트(W1): 치유와 신앙 점, 보호막, 치유의 샘(금빛 고리), 신앙의 오라 켜고 끄기, 천상의 은총(PC, 휴대폰 작은 화면). Playtest 장면 `scene priest`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only priest
+# 버서커(W1): 피의 베기 생명력 비용과 붉은 분노 막대, 회오리(칸에 "켬"), 사슬 끌기, 도약 강타, 피의 광란(PC, 휴대폰 작은 화면). Playtest 장면 `scene berserker`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only berserker
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
 # 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`

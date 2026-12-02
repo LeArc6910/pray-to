@@ -403,6 +403,20 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'priest-heal', '프리스트: 치유와 보호막, 마나 아래 신앙 점');
   await game.context.close();
 
+  // The berserker (W1, Docs/ClassW1/berserker.md): Q 피의 베기 costs health and fills rage. The whole check is
+  // sweep.js berserker.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes berserker; xp 400000; teach 5; classes berserker 0,2,4,8; heal; scene berserker; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const raged = await state(game);
+  check(raged.mechanic === 'rage' && raged.mechanicValue >= 5 && raged.healthShare < 1, `피의 베기가 생명력을 쓰고 분노가 찬다 (생명 ${raged.healthShare.toFixed(2)}, 분노 ${raged.mechanicValue})`);
+  await shot(game, profile, 'berserker-slash', '버서커: 피의 베기와 마나 아래 붉은 분노');
+  await game.context.close();
+
   // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬
   // paralyses. The whole check is sweep.js electromancer.
   game = await open(browser, profile);

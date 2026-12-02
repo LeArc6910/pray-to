@@ -34,6 +34,7 @@ namespace Game.Client
     //   scene cryo                four tough slimes one and a half to two tiles east, for the cryomancer's frost (W1)
     //   scene electro             six tough slimes in a loose line two to seven tiles east, for the electromancer's jumps (W1)
     //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks and traps (W1)
+    //   scene berserker          four tough slimes, three right ahead and one five tiles east, for the berserker (W1)
     //   scene summoner           six tough slimes four to six tiles east, for the summons to go after on their own
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
@@ -2070,6 +2071,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1f), (4.5f, -1f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The berserker (Docs/ClassW1/berserker.md): three tough slimes right ahead (1.5 tiles east) for 피의 베기 and
+                // 회오리, one five tiles east for 사슬 끌기 to drag in (sweep.js berserker).
+                case "berserker":
+                    foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f), (5f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3211,6 +3218,10 @@ namespace Game.Client
                 json.Field("holyFields", world.HolyFieldCount);
                 json.Field("holyShield", player.HolyShield);
                 json.Field("toggleOn", player.Skills.Select((k, i) => (k, i)).Any(t => t.k != null && SkillRuleNames.IsToggle(t.k.Rule) && player.HasBuff(t.i)));
+                // The berserker's (W1): whirling, the harm 고통 무시 put off, and how many slots' buffs are on.
+                json.Field("whirling", player.Berserk.WhirlTicks > 0);
+                json.Field("berserkPain", player.Berserk.Pain);
+                json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
                 json.Field("firebirds", world.FirebirdCount);

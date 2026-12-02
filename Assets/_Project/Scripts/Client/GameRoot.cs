@@ -2644,6 +2644,13 @@ namespace Game.Client
                 lit = new Color(1f, 0.32f, 0.26f, previous.a);
                 dark = new Color(0.2f, 0.1f, 0.1f, 0.85f * previous.a);
             }
+            // The berserker's rage: blood red, brighter from LeechHighRage on (the leech grows there).
+            if (mechanic.Id == ClassMechanics.Rage)
+            {
+                bool high = value >= World.LeechHighRage;
+                lit = high ? new Color(1f, 0.22f, 0.18f, previous.a) : new Color(0.78f, 0.16f, 0.14f, previous.a);
+                dark = new Color(0.18f, 0.06f, 0.06f, 0.85f * previous.a);
+            }
             // The priest's faith: white, glowing gold while full (the next heal, shield or buff spends it).
             if (mechanic.Id == ClassMechanics.Faith)
             {

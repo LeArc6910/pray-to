@@ -165,6 +165,14 @@ namespace Game.Core
             if (added != SkillTag.None) parts.Add($"{StatText.TagNames(added)} 태그");
             int mana = SkillSupports.ManaCost(skill, supports);
             if (mana > 0) parts.Add($"마나 {mana}");
+            // The berserker pays in health and rage (World.Berserker.cs); a passive is never used, so has no cooldown.
+            if (skill.HealthCost > 0) parts.Add($"생명력 {Number(skill.HealthCost)}%");
+            if (skill.RageCost > 0) parts.Add($"분노 {skill.RageCost}");
+            if (skill.IsPassive)
+            {
+                parts.Add("패시브: 배우면 늘 켜진다");
+                return string.Join(" · ", parts);
+            }
             parts.Add($"재사용 {Number(SkillRules.CooldownTicks(skill, rank, stats?.CooldownRecoveryFor(skill.Tags) ?? 0, SkillSupports.CooldownFactor(supports)) / (float)World.TicksPerSecond)}초"
                 + (skill.Defensive ? "(효과가 끝난 뒤)" : ""));
             return string.Join(" · ", parts);

@@ -91,7 +91,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(37.5f, snapshot.Self.Mana);
             Assert.AreEqual(140, snapshot.Self.MaxMana);
             Assert.IsTrue(SkillText.Numbers(Classes.Skill("meteor")).Contains("마나 45"));
-            Assert.IsTrue(Classes.Shipped.Skills.All(s => s.Mana > 0), "every skill has a cost");
+            // The berserker pays in health or rage instead (World.Berserker.cs), and a passive is never used.
+            Assert.IsTrue(Classes.Shipped.Skills.All(s => s.Mana > 0 || s.HealthCost > 0 || s.RageCost > 0 || s.IsPassive || (s.IsUltimate && s.Class?.Id == "berserker")), "every skill has a cost");
         }
 
         [Test]

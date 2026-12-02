@@ -22,6 +22,8 @@ namespace Game.Core
         // second for its duration it strikes everything within its radius, its damage (the whole of it) shared out over
         // those strikes. With an area, each strike falls on a spot of its own somewhere within the area.
         Zone,
+        // Always on once learned and takes no slot (W1 버서커 광폭화·학살): its rule works from World.Berserker.
+        Passive,
     }
 
     // What a skill does past its kind (skills.csv rule, W1): called by name, as gear effects are.
@@ -137,11 +139,40 @@ namespace Game.Core
         // Those used again while on to go off (World.UseSkill).
         public static bool IsToggle(string rule) => rule == SniperStance || rule == FaithAura;
 
+        // 버서커 (W1, Docs/ClassW1/berserker.md): every skill has a rule, so World.Berserker picks it up by name.
+        // Cleaves the arc ahead, leeching more than the class's own (피의 베기).
+        public const string BloodSlash = "blood_slash";
+        // Attack speed and melee damage up (함성).
+        public const string BerserkCry = "berserk_cry";
+        // Leaps to where the player aims and lands a blow around (도약 강타).
+        public const string LeapStrike = "leap_strike";
+        // More leech, health back on each kill (피의 갈증).
+        public const string Bloodthirst = "bloodthirst";
+        // Spins while walking, striking all around every quarter second (회오리).
+        public const string BerserkWhirl = "berserk_whirl";
+        // Puts off part of the harm taken, taking it bit by bit (고통 무시).
+        public const string IgnorePain = "ignore_pain";
+        // Strikes the arc ahead and wears down the struck one's armour (분쇄).
+        public const string Crush = "crush";
+        // (passive) More damage the less health is left (광폭화).
+        public const string BerserkFrenzy = "berserk_frenzy";
+        // Drags the first enemy along a line to the player, or the player to a boss (사슬 끌기).
+        public const string ChainPull = "chain_pull";
+        // Holds on at 1 health once against a deadly blow (최후의 저항).
+        public const string LastStand = "last_stand";
+        // (passive) Cooldowns and health back on each kill (학살).
+        public const string Slaughter = "slaughter";
+        // (ultimate) Cannot fall below 1 health, faster and leeching more, skills free of health (피의 광란).
+        public const string BloodFrenzy = "blood_frenzy";
+        // (ultimate) Splits the ground in a line ahead, which bursts again a moment later (대지 가르기).
+        public const string GroundRift = "ground_rift";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
             HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer,
-            HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace };
+            HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace,
+            BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -184,6 +215,13 @@ namespace Game.Core
             GreatHeal => SkillKind.Heal,
             Resurrection => SkillKind.Heal,
             HeavensGrace => SkillKind.Zone,
+            BerserkCry => SkillKind.Buff,
+            Bloodthirst => SkillKind.Buff,
+            BerserkWhirl => SkillKind.Buff,
+            IgnorePain => SkillKind.Buff,
+            LastStand => SkillKind.Buff,
+            BerserkFrenzy => SkillKind.Passive,
+            Slaughter => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -218,9 +256,13 @@ namespace Game.Core
             string rule = "",
             int stacks = 1,
             float area = 0,
-            int pierce = 0)
+            int pierce = 0,
+            float health = 0,
+            int rage = 0)
         {
             Pierce = Math.Max(0, pierce);
+            HealthCost = health;
+            RageCost = rage;
             Rule = rule ?? "";
             Stacks = Math.Max(1, stacks);
             Area = area;
@@ -316,6 +358,12 @@ namespace Game.Core
         public float Area { get; }
         // Monsters its projectiles go through (skills.csv pierce), besides crystals' and a fork's.
         public int Pierce { get; }
+        // Percent of the most health it costs to use (skills.csv health, 버서커): it cannot be used at that or less.
+        public float HealthCost { get; }
+        // Rage it spends (skills.csv rage, 버서커 고통 무시·최후의 저항): it cannot be used with less.
+        public int RageCost { get; }
+        // Always on once learned, never in a slot (SkillKind.Passive).
+        public bool IsPassive => Kind == SkillKind.Passive;
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -569,7 +617,8 @@ namespace Game.Core
 
         // Every skill the chosen classes have, each class's in sheet order, the classes in the order chosen: what the
         // slots are filled from.
-        // Ultimates are left out: they have a slot of their own.
+        // Ultimates are left out: they have a slot of their own. Passives are in (they are learned and forked from the
+        // same list) but SkillsFor never slots them.
         public static List<SkillDefinition> AllSkillsFor(IEnumerable<ClassDefinition> classes) => classes.SelectMany(c => c.Skills.Where(s => !s.IsUltimate)).ToList();
 
         // The class from the sheet a saved class id stands for now: the same id, or the class whose old column
@@ -586,8 +635,8 @@ namespace Game.Core
             if (list.Count == 0) return new List<SkillDefinition>();
             known ??= _ => true;
             int share = Math.Max(1, SkillSlots / list.Count);
-            var skills = list.SelectMany(c => c.Skills.Where(s => !s.IsUltimate && known(s)).Take(share)).Take(SkillSlots).ToList();
-            skills.AddRange(AllSkillsFor(list).Where(s => known(s) && !skills.Contains(s)).Take(SkillSlots - skills.Count));
+            var skills = list.SelectMany(c => c.Skills.Where(s => !s.IsUltimate && !s.IsPassive && known(s)).Take(share)).Take(SkillSlots).ToList();
+            skills.AddRange(AllSkillsFor(list).Where(s => !s.IsPassive && known(s) && !skills.Contains(s)).Take(SkillSlots - skills.Count));
             return skills;
         }
 
@@ -598,8 +647,10 @@ namespace Game.Core
         {
             var all = AllSkillsFor(classes);
             known ??= _ => true;
-            int knownCount = all.Count(known);
-            return IsOrder(order, all.Count) && order.Count == Math.Min(SkillSlots, knownCount) && order.All(i => known(all[i]))
+            // A passive (버서커 광폭화·학살) is on once known and never takes a slot.
+            bool Slottable(SkillDefinition s) => !s.IsPassive && known(s);
+            int knownCount = all.Count(Slottable);
+            return IsOrder(order, all.Count) && order.Count == Math.Min(SkillSlots, knownCount) && order.All(i => Slottable(all[i]))
                 ? order.Select(i => all[i]).ToList()
                 : SkillsFor(classes, known);
         }
@@ -799,7 +850,9 @@ namespace Game.Core
                         row["rule"],
                         row["stacks"].Length > 0 ? Whole(row, "stacks") : 1,
                         Number(row, "area"),
-                        row["pierce"].Length > 0 ? Whole(row, "pierce") : 0);
+                        row["pierce"].Length > 0 ? Whole(row, "pierce") : 0,
+                        Number(row, "health"),
+                        row["rage"].Length > 0 ? Whole(row, "rage") : 0);
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -822,6 +875,8 @@ namespace Game.Core
             if (skill.Cooldown <= 0) throw new FormatException("cooldown은 0보다 커야 합니다.");
             if (skill.Mana < 0 || skill.Mana > PlayerStats.BaseMana) throw new FormatException($"mana는 0에서 {PlayerStats.BaseMana} 사이여야 합니다.");
             if (skill.Count < 1 || skill.Count > MaxCount) throw new FormatException($"count는 1에서 {MaxCount} 사이여야 합니다.");
+            if (skill.HealthCost < 0 || skill.HealthCost >= 50) throw new FormatException("health는 0 이상 50 미만(최대 생명력의 %)입니다.");
+            if (skill.RageCost < 0 || skill.RageCost > 100) throw new FormatException("rage는 0에서 100 사이여야 합니다.");
             switch (skill.Kind)
             {
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Glacier:
@@ -847,6 +902,18 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Swap:
                     Need(skill.Range > 0 && skill.Radius > 0, "range, radius");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.ChainPull:
+                    Need(skill.Damage > 0 && skill.Range > 0, "damage, range");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.BloodFrenzy:
+                    Need(skill.Duration > 0, "duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.GroundRift:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0, "damage, range, radius");
+                    break;
+                case SkillKind.Passive:
+                    if (skill.IsUltimate) throw new FormatException("필살기는 패시브일 수 없습니다.");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Command:
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0, "damage, range, radius");

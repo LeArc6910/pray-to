@@ -66,6 +66,10 @@ namespace Game.Core
         // The priest's faith (World.Priest.cs): filled by healing and boons, spent whole on the next.
         public const string Faith = "faith";
         public const int FaithMax = 5;
+        // The berserker's rage (World.Berserker.cs): 2 for each 1% of health a skill spends, 1 a blow taken; it falls 5 a
+        // second after 4 seconds out of a fight. Each point is 0.3% more damage.
+        public const string Rage = "rage";
+        public const int RageMax = 100;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -76,6 +80,7 @@ namespace Game.Core
             new ClassMechanic(SummonBranches, "공명", 7),
             new ClassMechanic(Mark, "표식 층", Afflictions.MaxMark),
             new ClassMechanic(Faith, "신앙", FaithMax),
+            new ClassMechanic(Rage, "분노", RageMax, hurt: 1),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

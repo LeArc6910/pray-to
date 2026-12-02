@@ -241,6 +241,8 @@ namespace Game.Core
         internal int RenewFrom { get; set; }
         internal float RenewShare { get; set; }
         public bool Blessed => Graces.Count > 0;
+        // The berserker's timers and pools (World.Berserker.cs).
+        internal BerserkerState Berserk { get; } = new BerserkerState();
 
         // One a level past the first; a class's first skill's first rank is free.
         public int SkillPoints => SkillRules.PointsLeft(Level, SkillRanks);
@@ -413,6 +415,14 @@ namespace Game.Core
         }
 
         internal void StartCooldown(int slot) => _cooldowns[slot] = WaitFor(Skills[slot]);
+
+        // 버서커: a cooldown set outright (최후의 저항 저절로, 연속 도약) and every cooldown cut short (학살).
+        internal void SetCooldown(int slot, int ticks) => _cooldowns[slot] = Math.Max(0, ticks);
+
+        internal void ShortenCooldowns(int ticks)
+        {
+            for (int slot = 0; slot < _cooldowns.Length; slot++) _cooldowns[slot] = Math.Max(0, _cooldowns[slot] - ticks);
+        }
 
         // Using a buff again starts its time over.
         internal void StartBuff(int slot)

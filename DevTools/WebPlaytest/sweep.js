@@ -11305,6 +11305,69 @@ async function priest(browser) {
   }
 }
 
+// The berserker (W1, Docs/ClassW1/berserker.md, 2026-12-02): 피의 베기 costs health and fills rage (a red bar under the
+// mana), 도약 강타 jumps, 회오리 spins (the slot reads "켬" while on), 사슬 끌기 drags the far slime in; then the
+// ultimate 피의 광란. PC by keys and the mouse, a small phone by its buttons.
+async function berserker(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 버서커 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'berserker');
+    }
+    await game.wait(1000);
+    // Slots: 피의 베기, 도약 강타, 회오리, 사슬 끌기.
+    await game.send('classes berserker; xp 400000; teach 5; classes berserker 0,2,4,8; goto wild; heal');
+    await game.wait(600);
+    await game.send('scene berserker; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    const fresh = await game.state();
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.mechanicClient >= 5, 3000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'rage', `${name}: 피의 베기가 생명력을 쓰고 분노가 찬다 (생명 ${fresh.healthShare.toFixed(2)} → ${seen.healthShare.toFixed(2)}, 분노 ${seen.mechanicClient})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 붉은 분노 막대`);
+    await game.shot(`berserker-slash-${name}`, '피의 베기: 앞을 크게 베고 마나 아래 붉은 분노');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.whirling && t.buffsOn >= 1, 1500);
+    check(!!s, `${name}: 회오리가 돈다(칸에 "켬")`);
+    await game.wait(300);
+    await game.shot(`berserker-whirl-${name}`, '회오리: 둘레를 돌며 베는 모습, 칸에 "켬"');
+    await game.wait(2000);
+    const before = await game.state();
+    await press(3, 'KeyF');
+    s = await game.until(t => t.mechanicClient > before.mechanicClient, 1500);
+    check(!!s, `${name}: 사슬 끌기를 쓴다 (분노 ${before.mechanicClient} → ${s ? s.mechanicClient : '그대로'})`);
+    await game.wait(300);
+    await game.shot(`berserker-chain-${name}`, '사슬 끌기: 먼 슬라임이 앞으로 끌려온다');
+    await press(1, 'KeyE');
+    await game.wait(500);
+    await game.shot(`berserker-leap-${name}`, '도약 강타: 겨눈 곳에 내려찍기');
+
+    const reply = await game.send('learn blood_frenzy');
+    check(/ok learn blood_frenzy 1/.test(reply || ''), `${name}: 피의 광란을 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'blood_frenzy', 3000);
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 피의 광란을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
+    await game.wait(600);
+    await game.shot(`berserker-frenzy-${name}`, '피의 광란: 붉은 기운');
+    await game.context.close();
+  }
+}
+
 // The electromancer (W1, Docs/ClassW1/electromancer.md, 2026-12-01): 연쇄 번개 jumps along the slimes, shocks them and
 // gathers charge (yellow dots under the mana), 전류 사슬 binds (paralyses) the nearest, 과부하 bursts on the shocked,
 // 피뢰침 stands and strikes; then the two ultimates, one at a time (뇌신 강림, then after a reset 천둥 폭풍).
@@ -11537,7 +11600,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -1656,7 +1656,10 @@ namespace Game.Core
         public float CooldownLeft(int slot) => SkillTimeLeft(_cooldowns, slot);
 
         // Whether the mana the host last said is enough for the skill in the slot.
-        public bool HasManaFor(int slot) => slot >= 0 && slot < Skills.Count && Mana >= ManaCost(Skills[slot]);
+        // Mana enough, and for a berserker's skill health above its cost and rage enough (World.Berserker.cs; 피의 광란's
+        // free skills are the host's to know, so they look short of health a while).
+        public bool HasManaFor(int slot) => slot >= 0 && slot < Skills.Count && Mana >= ManaCost(Skills[slot])
+            && (Skills[slot].HealthCost <= 0 || Health > MaxHealth * Skills[slot].HealthCost / 100f) && MechanicValue >= Skills[slot].RageCost;
 
         public float BuffLeft(int slot) => SkillTimeLeft(_buffs, slot);
 

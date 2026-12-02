@@ -1,4 +1,4 @@
-id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce
+id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce,health,rage
 # 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. slot은 1~11(비우면 적힌 순서), ultimate=yes는 필살기(slot 12, 둘 중 하나만 배운다, 1~3단계). fork_a·fork_b는 5단계 갈림길(능력치). 열은 Docs/Classes.md guard는 필살기의 잠깐 무적(초, 0~3, 필살기에만).
 whirlwind,회전베기,warrior,nova,melee,150,4,10,1.8,,,,,,,둘레의 적을 모두 벤다,1
 war_cry,전투 함성,warrior,buff,,,15,15,,,,6,,Melee:Damage+30%;AttackSpeed+15%,,잠시 근접 피해와 공격 속도가 오른다,3
@@ -85,3 +85,16 @@ light_chain,빛의 사슬,priest,nova,magic|holy,370,18,33,3,,10,2,3,,,겨눈 �
 great_heal,대치유,priest,heal,holy,75,45,75,20,,,4,,,,20칸 안 팀 모두의 생명력을 최대 75% 채우고 4초 동안 받는 피해를 20% 줄인다,37,,,name=되살리는 숨;rule=breath_of_life;cooldown=45,name=빛의 장막;rule=veil_of_light,,,,great_heal,,,
 resurrection,부활의 빛,priest,heal,holy,60,120,50,20,,,,,,,(필살기) 20칸 안 쓰러진 동료를 생명력 60%로 일으키고 팀 모두 2초 다치지 않는다. 혼자면 생명력을 모두 채우고 6초 받는 피해 -30%,42,,yes,,,1.5,,,resurrection,,,
 heavens_grace,천상의 은총,priest,zone,magic|holy,330,90,50,6,,10,10,,,,(필살기) 겨눈 곳 둘레 6칸에 10초 동안 빛을 내린다. 안의 동료는 초당 6% 차고 적은 초당 330%를 입는다,42,,yes,,,1.0,,,heavens_grace,,,
+blood_slash,피의 베기,berserker,nova,melee,260,4.5,0,1.6,,,,,,,생명력을 써서 앞 160°를 크게 벤다. 이 스킬의 흡혈은 4%,1,,,name=피의 소용돌이;rule=blood_whirl;damage=-20,name=깊은 상처;rule=deep_wound;cooldown=1,,,,blood_slash,,,,4.5,
+berserk_cry,함성,berserker,buff,,,22,0,,,,6,,AttackSpeed+20%;Melee:Damage+20%,,6초 동안 공격 속도와 근접 피해가 20% 오른다,3,,,name=피의 함성;rule=blood_cry,name=광기의 함성;rule=mad_cry,,,,berserk_cry,,,,6,
+leap_strike,도약 강타,berserker,nova,melee,140,10,0,2,,5,,,,,겨눈 곳으로 뛰어올라 내려찍는다. 뛰는 동안 맞지 않는다,5,,,name=지진 도약;rule=quake_leap;radius=3,name=연속 도약;rule=double_leap,,,,leap_strike,,,,6,
+bloodthirst,피의 갈증,berserker,buff,,,27,0,,,,8,,,,8초 동안 흡혈 +2%p. 처치마다 생명력 2%,8,,,name=갈증의 칼날;rule=thirsting_blade,name=피의 잔치;rule=blood_feast,,,,bloodthirst,,,,3,
+berserk_whirl,회오리,berserker,buff,melee,590,14,0,2.2,,,2,,MoveSpeed-30%,,2초 동안 돌며 걷는다. 둘레 2.2칸을 0.25초마다 벤다,11,,,name=피바람;rule=blood_wind;duration=3,name=칼날 폭풍;rule=blade_finale,,,,berserk_whirl,,,,9,
+ignore_pain,고통 무시,berserker,buff,,,27,0,,,,6,,,,6초 동안 받는 피해의 40%를 4초에 나눠 받는다. 생명력 대신 분노 20을 쓴다,15,,,name=무시;rule=deep_ignore,name=되갚기;rule=repay,,yes,,ignore_pain,,,,,20
+crush,분쇄,berserker,nova,melee,650,10,0,1.8,,,6,,,,앞 90°를 내리쳐 맞은 적의 방어도를 6초 동안 30% 깎는다,19,,,name=갑옷 부수기;rule=armor_break;damage=-20,name=뼈 부수기;rule=bone_break;cooldown=3,,,,crush,,,,7.5,
+frenzy,광폭화,berserker,passive,,,1,0,,,,,,,,(패시브) 잃은 생명력 10%마다 피해 +6%(최대 +48%). 배우면 늘 켜지고 칸을 차지하지 않는다,23,,,name=죽음 앞에서;rule=deaths_door,name=냉정한 분노;rule=cold_fury,,,,berserk_frenzy,,,
+chain_pull,사슬 끌기,berserker,nova,melee,420,15,0,0.6,,6,,,,,사슬을 던져 첫 적을 앞으로 끌고 0.5초 기절시킨다. 보스에게는 내가 끌려간다,28,,,name=갈고리 회전;rule=hook_spin;radius=4;damage=-50,name=처형 사슬;rule=execution_chain,,,,chain_pull,,,,4.5,
+last_stand,최후의 저항,berserker,buff,,,68,0,,,,10,,,,10초 동안 죽을 피해를 받으면 생명력 1로 버티고 2초 다치지 않는다(한 번). 분노 30을 쓴다,32,,,name=불사;rule=undying,name=저절로;rule=auto_stand,,yes,,last_stand,,,,,30
+slaughter,학살,berserker,passive,,,1,0,,,,,,,,(패시브) 처치마다 모든 스킬 대기 -0.5초와 생명력 3%. 배우면 늘 켜진다,37,,,name=피의 축제;rule=blood_festival,name=처형자;rule=executioner,,,,slaughter,,,
+blood_frenzy,피의 광란,berserker,nova,,0,90,0,,,,8,,AttackSpeed+60%,,(필살기) 8초 동안 생명력이 1 아래로 내려가지 않고 공격 속도 +60%와 흡혈 8%. 스킬이 생명력을 쓰지 않는다,42,,yes,,,1.0,,,blood_frenzy,,,
+ground_rift,대지 가르기,berserker,nova,melee,3600,90,0,0.75,,10,0.8,,,,(필살기) 앞으로 10칸 땅을 쪼개 0.8초 기절시키고 1.5초 뒤 갈라진 곳이 한 번 더 터진다(1200%),42,,yes,,,1.2,,,ground_rift,,,

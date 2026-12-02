@@ -68,7 +68,7 @@ namespace Game.Core
             player.SkillRanks[skill] = player.RankOf(skill) + 1;
             // An ultimate just learned is ready at once, as a skill just learned is.
             if (learned && skill.IsUltimate && player.Ultimate == skill) player.UltimateCooldown = 0;
-            if (learned && !skill.IsUltimate && player.Skills.Count < ClassRules.SkillSlots)
+            if (learned && !skill.IsUltimate && !skill.IsPassive && player.Skills.Count < ClassRules.SkillSlots)
             {
                 var natural = ClassRules.AllSkillsFor(player.Classes);
                 var order = player.SkillOrder.Concat(new[] { natural.IndexOf(skill) }).ToList();
@@ -212,10 +212,15 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, critical: true, direction: player.Facing));
                 return true;
             }
+            // A passive (버서커 광폭화, 학살) works from being known and is never used.
+            if (skill.IsPassive) return false;
+            // The berserker pays in health and rage (World.Berserker.cs).
+            if (!CanPayBerserker(player, skill, slot)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
             player.Mana -= player.ManaCost(skill);
+            PayBerserker(player, skill, slot);
             player.StartCooldown(slot);
             Perform(player, skill, slot, aim);
             return true;
@@ -230,10 +235,12 @@ namespace Game.Core
             var player = FindPlayer(playerId);
             var skill = player?.Ultimate;
             if (player == null || skill == null || player.IsDead || player.Riding || player.UltimateCooldown > 0) return false;
+            if (!CanPayBerserker(player, skill, ClassRules.UltimateSlot)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
             player.Mana -= player.ManaCost(skill);
+            PayBerserker(player, skill, ClassRules.UltimateSlot);
             player.UltimateCooldown = player.CooldownFor(skill);
             player.GuardTicks = Math.Max(player.GuardTicks, skill.GuardTicks);
             player.Ultimates++;
@@ -251,6 +258,7 @@ namespace Game.Core
             FeedMechanic(player, MechanicHook.Skill);
             SpendCharge(player, skill, slot);
             if (PerformPriest(player, skill, slot, aim)) return;
+            if (PerformBerserker(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -498,13 +506,13 @@ namespace Game.Core
         // Every enemy and boss touching the circle takes the hit, but those in skip; hit ones join skip.
         // A basic attack's arrow or bolt (elements > 0, its finisher's more) also strikes with the weapon's elements.
         void HitArea(Player player, Vec2 centre, float radius, float damage, bool critical, int cause, SkillTag tags, HashSet<int> skip = null,
-            float elements = 0)
+            float elements = 0, bool knockback = true)
         {
             foreach (var enemy in _enemies.ToList())
             {
                 if (enemy.IsDead || Vec2.Distance(enemy.Position, centre) > radius + enemy.Definition.Radius) continue;
                 if (skip != null && !skip.Add(enemy.Id)) continue;
-                HitEnemy(player, enemy, damage, critical, centre, tags, cause);
+                HitEnemy(player, enemy, damage, critical, centre, tags, cause, knockback);
                 if (elements > 0) AddElements(player, enemy, null, critical, elements);
             }
             foreach (var boss in _bosses)
@@ -529,6 +537,8 @@ namespace Game.Core
             if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
             // The ranger's marks (World.Ranger.cs).
             if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
+            // The berserker's rage, 광폭화, 처형자, 처형 사슬 (World.Berserker.cs).
+            if (!thorns) damage *= BerserkerDealt(player, enemy.Id, enemy.Health, enemy.MaxHealth, cause);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -536,12 +546,13 @@ namespace Game.Core
                 damage *= 1 + shattered;
                 Shattered(player, enemy);
             }
-            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), enemy.Definition.Armor);
+            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), SunderedArmor(enemy.Id, enemy.Definition.Armor));
             enemy.Health -= amount;
             enemy.LastTags = tags;
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
             _events.Add(new SimEvent(SimEventType.Hit, player.Id, enemy.Id, amount, critical, cause: cause, tags: tags));
             Leech(player, cause, amount);
+            if (!thorns) BerserkerHit(player, amount, false, cause, tags);
             LifeChained(player, enemy.Id, amount);
             if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
@@ -551,6 +562,7 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.Died, enemy.Id));
                 DropFrom(enemy, player);
                 GearKill(player);
+                BerserkerKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)
@@ -570,7 +582,8 @@ namespace Game.Core
             if (boss.IsDead || boss.Invulnerable || !boss.CountedFor.Contains(player.Id)) return;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
-            int amount = Combat.Mitigate(damage, boss.Definition.Armor);
+            if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
+            int amount = Combat.Mitigate(damage, SunderedArmor(boss.Id, boss.Definition.Armor));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);
@@ -578,6 +591,7 @@ namespace Game.Core
             if (boss.IsDead)
             {
                 GearKill(player);
+                BerserkerKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)
@@ -586,6 +600,7 @@ namespace Game.Core
                 MarkHit(player, boss.Id, boss.Afflictions, tags);
             }
             Leech(player, cause, amount);
+            if (!thorns) BerserkerHit(player, amount, true, cause, tags);
             LifeChained(player, boss.Id, amount);
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);

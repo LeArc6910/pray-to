@@ -259,11 +259,13 @@ M4에서 만든 클래스 조합 규칙과 시트 작성법이다. 코드는 `As
 |---|---|
 | id, name | id와 화면 이름 |
 | class | 이 스킬을 주는 클래스의 id |
-| kind | `nova`(내 둘레), `projectile`(겨눈 쪽으로 날아감), `buff`(나에게 걸림), `summon`(소환수를 부름) |
+| kind | `nova`(내 둘레), `projectile`(겨눈 쪽으로 날아감), `buff`(나에게 걸림), `summon`(소환수를 부름), `passive`(배우면 늘 켜진다. 칸에 넣지 않고 쓸 수 없다, 2026-12-02 버서커) |
 | tags | 스킬의 태그. `melee`, `magic`, `fire` 등을 `\|`로 |
 | damage | 피해 %. `nova`, `projectile`, `summon`(소환수가 한 번 칠 때)에 필요하다 |
 | cooldown | 재사용 대기(초) |
 | mana | (선택) 쓸 때 드는 마나. 비우면 0, 많아야 100(기본 최대 마나). 이 열이 없는 옛 시트도 읽는다 |
+| health | (선택) 쓸 때 드는 생명력 %(최대 생명력 기준). 남은 생명력이 비용보다 많아야 쓸 수 있다. 버서커가 쓴다 |
+| rage | (선택) 쓸 때 드는 분노(클래스 자원 `rage`). 버서커가 쓴다 |
 | radius | `nova`의 범위, `projectile`이 터지는 범위(칸). 0이면 맞은 하나만 친다 |
 | speed, range | `projectile`의 초당 속도와 최대 거리(칸). `summon`은 소환수의 초당 속도와, 플레이어에게서 몇 칸 안의 적을 칠지 |
 | duration | `buff`의 지속 시간, `summon`의 소환수가 머무는 시간(초) |
