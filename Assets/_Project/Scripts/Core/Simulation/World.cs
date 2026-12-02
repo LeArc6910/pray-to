@@ -227,6 +227,7 @@ namespace Game.Core
             UpdateKnight();
             UpdateRogue();
             UpdateSamurai();
+            UpdateNecromancer();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -741,6 +742,7 @@ namespace Game.Core
             ClearKnight(player);
             ClearRogue(player);
             ClearSamurai(player);
+            ClearNecromancer(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

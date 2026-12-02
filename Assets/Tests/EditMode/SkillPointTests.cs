@@ -535,6 +535,8 @@ namespace Game.Core.Tests
                     {
                         player.ClearCooldown(player.Skills[slot]);
                         player.Mana = player.Stats.MaxMana;
+                        // The necromancer's skills may cost souls (with no corpse about).
+                        if (player.Mechanic?.Id == ClassMechanics.Souls) player.MechanicValue = ClassMechanics.SoulsMax;
                         Assert.IsTrue(world.UseSkill(player.Id, slot, new Vec2(1, 0)), player.Skills[slot].Id);
                         Run(world, 2);
                     }

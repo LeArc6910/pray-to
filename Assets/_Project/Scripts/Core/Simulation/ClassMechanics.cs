@@ -84,6 +84,10 @@ namespace Game.Core
         // shown as five cherry dots.
         public const string Iai = "iai";
         public const int IaiMax = 5;
+        // The necromancer's souls (World.Necromancer.cs): one for each monster that falls near (three for a boss), spent by
+        // skills; shown as ten pale green dots. Gone on death.
+        public const string Souls = "souls";
+        public const int SoulsMax = 10;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -98,6 +102,7 @@ namespace Game.Core
             new ClassMechanic(Resolve, "결의", ResolveCap),
             new ClassMechanic(Stealth, "은신", StealthMax),
             new ClassMechanic(Iai, "납도", IaiMax),
+            new ClassMechanic(Souls, "영혼", SoulsMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

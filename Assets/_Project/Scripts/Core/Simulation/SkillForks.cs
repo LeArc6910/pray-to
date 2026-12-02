@@ -413,6 +413,22 @@ namespace Game.Core
         public const string MirrorBlade = "mirror_blade";
         public const string FinalDraw = "final_draw";
         public const string FlowingBlade = "flowing_blade";
+        // 네크로맨서 (W2, Docs/ClassW2/necromancer.md): World.Necromancer reads these.
+        public const string SoulHunt = "soul_hunt";
+        public const string RichSouls = "rich_souls";
+        public const string SharedSouls = "shared_souls";
+        public const string BoneWarrior = "bone_warrior";
+        public const string WidePrison = "wide_prison";
+        public const string Enfeeble = "enfeeble";
+        public const string SoulCurse = "soul_curse";
+        public const string PlagueCorpse = "plague_corpse";
+        public const string SoulArmor = "soul_armor";
+        public const string HungryDrain = "hungry_drain";
+        public const string FrostMage = "frost_mage";
+        public const string ThickPlague = "thick_plague";
+        public const string SoulPlague = "soul_plague";
+        public const string UndeadLord = "undead_lord";
+        public const string EndlessDead = "endless_dead";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -589,6 +605,21 @@ namespace Game.Core
             [MirrorBlade] = "그동안 치명타 피해 +40%",
             [FinalDraw] = "마지막 한 번 피해 2배",
             [FlowingBlade] = "그동안 이동 속도 +25%",
+            [SoulHunt] = "영혼 화살로 처치하면 영혼 +1 더",
+            [RichSouls] = "영혼마다 생명력 4% → 6%",
+            [SharedSouls] = "6칸 안 동료도 채운 생명력의 절반",
+            [BoneWarrior] = "해골 피해 +50%",
+            [WidePrison] = "그 적 둘레 2칸 몬스터도 가둔다",
+            [Enfeeble] = "저주 동안 몬스터가 느려진다(보스 2초)",
+            [SoulCurse] = "저주받은 적이 죽으면 영혼 +1 더",
+            [PlagueCorpse] = "맞은 적에게 독(타격의 100%를 3초)",
+            [SoulArmor] = "영혼마다 3% → 6%",
+            [HungryDrain] = "회복 15% → 30%",
+            [FrostMage] = "냉기로 친다",
+            [ThickPlague] = "독 300% → 500%",
+            [SoulPlague] = "맞은 적마다 영혼 +1(셋까지)",
+            [UndeadLord] = "소환수 피해 +30% → +60%",
+            [EndlessDead] = "해골 20초 → 40초",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

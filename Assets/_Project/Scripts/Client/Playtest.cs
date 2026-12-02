@@ -2097,6 +2097,14 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (3.5f, 0f), (1.5f, 1.5f), (1.5f, -1.5f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The necromancer (Docs/ClassW2/necromancer.md): three weak slimes ahead to fell for corpses and souls,
+                // and three tough ones a little further for the curse, the drain, the plague and the skeletons (sweep.js necromancer).
+                case "necromancer":
+                    foreach (var (dx, dy) in new[] { (2f, 0.5f), (2f, -0.5f), (2.5f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 1);
+                    foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1f), (4.5f, -1f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3314,6 +3322,11 @@ namespace Game.Client
                     .Select(e => $"{e.Id}:{e.State}:t{e.TargetId}:{Vec2.Distance(e.Position, player.Position):0.0}:{e.Health:0}{(e.Small ? ":small" : "")}{(world.Blinded(e.Id) ? ":blind" : "")}")));
                 // The samurai's (W2): the sheath and 잔심 on the host.
                 json.Field("iai", player.Mechanic?.Id == ClassMechanics.Iai ? player.MechanicValue : -1);
+                // The necromancer's (W2): souls on the host, the corpses lying about, the cursed, and the player's own summons.
+                json.Field("souls", player.Mechanic?.Id == ClassMechanics.Souls ? player.MechanicValue : -1);
+                json.Field("corpses", world.Corpses.Count);
+                json.Field("cursed", world.Cursed.Count());
+                json.Field("myMinions", world.Minions.Count(m => m.OwnerId == player.Id));
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
                 json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));

@@ -237,7 +237,8 @@ namespace Game.Core
 
         // The summons monsters go for and strike: the beast, the rogue's shadow clone, and 냉기 정령 forked 얼음 거인.
         static bool DrawsMonsters(Player owner, SkillDefinition skill) =>
-            skill.Rule == SkillRuleNames.Beast || skill.Rule == SkillRuleNames.ShadowClone || owner.Forked(skill, SkillForkRules.IceGiant);
+            skill.Rule == SkillRuleNames.Beast || skill.Rule == SkillRuleNames.ShadowClone || owner.Forked(skill, SkillForkRules.IceGiant)
+            || skill.Rule == SkillRuleNames.RaiseSkeleton || skill.Rule == SkillRuleNames.ArmyOfDead;
 
         // 울부짖음: monsters near the beast go for it a while (bosses do not heed it).
         void Howl(Minion beast)
@@ -434,7 +435,8 @@ namespace Game.Core
                 {
                     var to = at - minion.Position;
                     face = to;
-                    float reach = minion.Skill.Rule == SkillRuleNames.Phantom && owner.Forked(skill, SkillForkRules.Winged) ? WingReach - 1 : MinionReach;
+                    float reach = minion.Skill.Rule == SkillRuleNames.Phantom && owner.Forked(skill, SkillForkRules.Winged) ? WingReach - 1
+                        : minion.Skill.Rule == SkillRuleNames.SkeletonMage ? SkeletonMageReach : MinionReach;
                     float gap = to.Length - radius - MinionRadius;
                     if (gap > reach) want = to.Normalized * speed;
                     else if (minion.AttackCooldown == 0) Strike(minion, owner, target, at);
@@ -571,6 +573,7 @@ namespace Game.Core
             if (wild != null && owner.Forked(wild, SkillForkRules.PackInstinct) && _minions.Count(m => m.OwnerId == owner.Id) >= PackInstinctAt)
                 factor *= PackInstinct;
             if (owner.PactTicks > 0) factor *= PactShare;
+            factor *= NecromancerMinionFactor(owner);
             return factor * LifeMinionFactor(owner);
         }
 
@@ -588,7 +591,8 @@ namespace Game.Core
         }
 
         SkillTag MinionTags(Player owner, SkillDefinition skill) =>
-            owner.ContextFor(skill) | (owner.Forked(skill, SkillForkRules.FireSpirits) ? SkillTag.Fire : SkillTag.None);
+            owner.ContextFor(skill) | (owner.Forked(skill, SkillForkRules.FireSpirits) ? SkillTag.Fire : SkillTag.None)
+            | (owner.Forked(skill, SkillForkRules.FrostMage) ? SkillTag.Cold : SkillTag.None);
 
         // A summon's blow: the skill's share of its player's damage for the skill's tags (and any a buff grants), as
         // the player has it now. The beast and the phantoms strike all around where they hit; the rest one target.
@@ -607,6 +611,7 @@ namespace Game.Core
             minion.AttackCooldown = Math.Max(1, Ticks(seconds / AttackPace(owner)));
             _events.Add(new SimEvent(SimEventType.Attack, minion.Id, direction: minion.Facing));
             float damage = RollSkill(owner, skill, out bool critical) * MinionFactor(owner);
+            if (owner.Forked(skill, SkillForkRules.BoneWarrior)) damage *= BoneWarrior;
             var tags = MinionTags(owner, skill);
             int cause = minion.Slot + 1;
             bool area = skill.Rule == SkillRuleNames.Beast || skill.Rule == SkillRuleNames.PhantomKing

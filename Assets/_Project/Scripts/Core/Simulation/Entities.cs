@@ -242,6 +242,7 @@ namespace Game.Core
         // The rogue's timers (World.Rogue.cs), and whether monsters and bosses cannot see them now (sent: PlayerFlags.Hidden).
         internal RogueState Rogue { get; } = new RogueState();
         internal SamuraiState Samurai { get; } = new SamuraiState();
+        internal NecromancerState Necromancer { get; } = new NecromancerState();
         public bool Concealed { get; internal set; }
 
         // One a level past the first; a class's first skill's first rank is free.

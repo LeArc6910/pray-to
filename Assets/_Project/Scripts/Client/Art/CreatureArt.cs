@@ -868,6 +868,8 @@ namespace Game.Client
         static readonly Rgba CrownGold = Rgba.Hex("#F2C94C"), CrownShade = Rgba.Hex("#B8862E"), CrownStone = Rgba.Hex("#E0483A");
         static readonly Rgba Mantle = Rgba.Hex("#4A2C82"), MantleDark = Rgba.Hex("#2E1A58");
         static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0"), HawkTawny = Rgba.Hex("#B08650");
+        // The necromancer's skeletons (stand-in: the spirit body in bone white until the art pass, W2 README 남은 것).
+        static readonly Rgba BoneWhite = Rgba.Hex("#E2DCC8");
 
         // 냉기 정령 forked 얼음 거인 (W1 소환사): a walking giant of ice, two steps. Broad shoulders with shards
         // standing on them, a small head sunk between, heavy fists, a crack down the chest. 'c' the shards' white,
@@ -926,7 +928,8 @@ namespace Game.Client
 
         // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
         public static Rgba MinionColor(string skill, Rgba color) =>
-            skill == "beast_call" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
+            skill == "beast_call" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple
+            : skill == "raise_skeleton" || skill == "skeleton_mage" || skill == "army_of_dead" ? BoneWhite : color;
 
         // A summon in its branch's look. It faces right; the view flips it to face left. The picture's size is the
         // size it has on screen (WorldView.Animate), so the king stands as large as it is drawn.

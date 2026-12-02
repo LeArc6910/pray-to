@@ -218,6 +218,8 @@ namespace Game.Core
             if (!CanPayBerserker(player, skill, slot)) return false;
             // The rogue's 암습 only from hiding (World.Rogue.cs).
             if (!CanUseRogue(player, skill)) return false;
+            // The necromancer's skills that spend souls (World.Necromancer.cs).
+            if (!CanUseNecromancer(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -264,6 +266,7 @@ namespace Game.Core
             if (PerformKnight(player, skill, slot, aim)) return;
             if (PerformRogue(player, skill, slot, aim)) return;
             if (PerformSamurai(player, skill, slot, aim)) return;
+            if (PerformNecromancer(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -549,6 +552,8 @@ namespace Game.Core
             if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, enemy.Id, enemy.Position, enemy.Facing, enemy.Health, enemy.MaxHealth, false, cause, ref critical);
             else if (_deathMarks.TryGetValue(enemy.Id, out var marked)) damage *= 1 + marked.Share;
+            // 저주 for anyone (World.Necromancer.cs).
+            damage *= CurseFactor(enemy.Id);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -576,6 +581,7 @@ namespace Game.Core
                 DropFrom(enemy, player);
                 GearKill(player);
                 BerserkerKill(player);
+                NecromancerKill(player, cause);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)
@@ -600,6 +606,7 @@ namespace Game.Core
             if (!thorns) damage *= SamuraiDealt(player, cause);
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
+            damage *= CurseFactor(boss.Id);
             int amount = Combat.Mitigate(damage, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor)));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
@@ -612,6 +619,7 @@ namespace Game.Core
             {
                 GearKill(player);
                 BerserkerKill(player);
+                NecromancerKill(player, cause);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)

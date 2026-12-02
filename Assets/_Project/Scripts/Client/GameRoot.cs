@@ -2669,6 +2669,14 @@ namespace Game.Client
                 lit = Color.Lerp(new Color(1f, 0.6f, 0.75f, previous.a), new Color(1f, 0.92f, 0.96f, previous.a), glow);
                 dark = new Color(0.2f, 0.1f, 0.13f, 0.85f * previous.a);
             }
+            // The necromancer's souls: pale soul-green dots, flickering like cold flames while full.
+            if (mechanic.Id == ClassMechanics.Souls)
+            {
+                bool full = value >= mechanic.Max;
+                float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0;
+                lit = Color.Lerp(new Color(0.5f, 0.88f, 0.66f, previous.a), new Color(0.85f, 1f, 0.92f, previous.a), glow);
+                dark = new Color(0.08f, 0.16f, 0.12f, 0.85f * previous.a);
+            }
             // The rogue's hiding: a violet bar, always a bar (sixty tenths are too many to be dots).
             if (stealth)
             {

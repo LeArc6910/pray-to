@@ -820,11 +820,39 @@ namespace Game.Client
                     level = 0.7f;
                     break;
                 }
+                // ---- Necromancer (Docs/ClassW2/necromancer.md): stand-ins until the sound pass (W2 README 남은 것). A hollow
+                // breath and a low bony rattle, pitched apart per skill so no two are the same. ----
+                case "soul_bolt":
+                case "soul_drink":
+                case "raise_skeleton":
+                case "bone_prison":
+                case "curse":
+                case "corpse_explosion":
+                case "bone_armor":
+                case "life_drain":
+                case "skeleton_mage":
+                case "plague":
+                case "lord_of_dead":
+                case "army_of_dead":
+                case "soul_harvest":
+                {
+                    int n = Array.IndexOf(Necromancer, id);
+                    parts.Add(Noise(0, 0.18f + 0.01f * n, 0.35f, 0.45f, attack: 0.04f, decay: 3, seed: 1000 + n));
+                    parts.Add(Tone(Wave.Sine, 0, 0.4f, 220 + 18 * n, 140 + 10 * n, 0.25f, attack: 0.05f, decay: 3));
+                    parts.Add(Tone(Wave.Square, 0.03f, 0.12f, 480 + 25 * n, 360, 0.08f, attack: 0.005f, decay: 8));
+                    level = 0.65f;
+                    break;
+                }
                 default:
                     return null;
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Necromancer =
+        {
+            "soul_bolt", "soul_drink", "raise_skeleton", "bone_prison", "curse", "corpse_explosion", "bone_armor", "life_drain", "skeleton_mage", "plague", "lord_of_dead", "army_of_dead", "soul_harvest",
+        };
 
         static readonly string[] Samurai =
         {

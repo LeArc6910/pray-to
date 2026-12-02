@@ -245,6 +245,32 @@ namespace Game.Core
         // (ultimate) Petals that cut all round a while (천본앵).
         public const string Senbonzakura = "senbonzakura";
 
+        // Necromancer (네크로맨서, World.Necromancer.cs).
+        // Spends every soul for health and mana (영혼 흡수).
+        public const string SoulDrink = "soul_drink";
+        // Raises skeletons from corpses, a soul each where there are none (해골 일으키기).
+        public const string RaiseSkeleton = "raise_skeleton";
+        // Locks the nearest enemy ahead in bone: struck and stunned (뼈 감옥).
+        public const string BonePrison = "bone_prison";
+        // The enemies around a spot take more from everyone a while (저주).
+        public const string Curse = "curse";
+        // Bursts the corpses near a spot, or a soul there (시체 폭발).
+        public const string CorpseExplosion = "corpse_explosion";
+        // A shield that grows with the souls (뼈 갑옷).
+        public const string BoneArmor = "bone_armor";
+        // Strikes a line ahead and heals by what it took (생명 흡수).
+        public const string LifeDrain = "life_drain";
+        // Two souls for a skeleton that strikes from afar (해골 마법사).
+        public const string SkeletonMage = "skeleton_mage";
+        // Strikes around and poisons; the poison spreads (역병).
+        public const string Plague = "plague";
+        // (passive) More skeletons, stronger summons (망자의 왕).
+        public const string LordOfDead = "lord_of_dead";
+        // (ultimate) A skeleton from every corpse and soul (망자의 군단).
+        public const string ArmyOfDead = "army_of_dead";
+        // (ultimate) Strikes all round every half second and heals (영혼 수확).
+        public const string SoulHarvest = "soul_harvest";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -253,7 +279,8 @@ namespace Game.Core
             BloodSlash, BerserkCry, LeapStrike, Bloodthirst, BerserkWhirl, IgnorePain, Crush, BerserkFrenzy, ChainPull, LastStand, Slaughter, BloodFrenzy, GroundRift,
             ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword,
             VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm,
-            Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura };
+            Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura,
+            SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -314,6 +341,12 @@ namespace Game.Core
             ShadowClone => SkillKind.Summon,
             EvasionMastery => SkillKind.Passive,
             Sheathe => SkillKind.Buff,
+            SoulDrink => SkillKind.Heal,
+            RaiseSkeleton => SkillKind.Summon,
+            BoneArmor => SkillKind.Buff,
+            SkeletonMage => SkillKind.Summon,
+            LordOfDead => SkillKind.Passive,
+            ArmyOfDead => SkillKind.Summon,
             Foresight => SkillKind.Buff,
             StillWater => SkillKind.Buff,
             NoMind => SkillKind.Buff,
@@ -1014,6 +1047,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.ShieldThrow:
                     Need(skill.Damage > 0 && skill.Range > 0 && skill.Count > 0, "damage, range, count");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.BonePrison:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Duration > 0, "damage, range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Curse:
+                    Need(skill.Radius > 0 && skill.Range > 0 && skill.Duration > 0, "radius, range, duration");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.DeathMark:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");

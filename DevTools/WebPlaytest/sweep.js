@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11708,6 +11708,81 @@ async function samuraiclass(browser) {
   }
 }
 
+// The necromancer (W2, Docs/ClassW2/necromancer.md, 2026-12-02): 생명 흡수 fells the weak slimes ahead, which leave
+// corpses and souls (pale green dots under the mana); 해골 일으키기 raises a skeleton from a corpse, 저주 marks the
+// tough slimes, 시체 폭발 bursts what corpses are left, then the ultimates 망자의 군단 and 영혼 수확. PC by keys and
+// the mouse, a small phone by its buttons.
+async function necromancer(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 네크로맨서 ${name} (W2)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'necromancer');
+    }
+    await game.wait(1000);
+    // Slots: 생명 흡수, 해골 일으키기, 저주, 시체 폭발.
+    await game.send('classes necromancer; xp 400000; teach 5; classes necromancer 7,2,4,5; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene necromancer; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await game.wait(300);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.souls >= 1 && t.corpses >= 1, 2000);
+    const seen = s || (await game.state());
+    check(!!s && seen.mechanic === 'souls', `${name}: 생명 흡수로 쓰러뜨린 슬라임이 시체와 영혼을 남긴다 (영혼 ${seen.souls}, 시체 ${seen.corpses}, 장치 ${seen.mechanic})`);
+    check(!!seen.mechanicShown, `${name}: 마나 아래 영혼 점`);
+    await game.shot(`necromancer-souls-${name}`, '생명 흡수: 앞 일직선을 꿰뚫고, 마나 아래 옅은 초록 영혼 점이 찬다');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.myMinions >= 1, 1500);
+    check(!!s, `${name}: 해골 일으키기로 해골이 선다 (소환수 ${s ? s.myMinions : (await game.state()).myMinions})`);
+    await game.wait(300);
+    await game.shot(`necromancer-skeleton-${name}`, '해골 일으키기: 시체 자리에 뼈빛 해골(자리표시: 정령 몸)');
+    await game.send('mana 1000');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.cursed >= 1, 1500);
+    check(!!s, `${name}: 저주가 겨눈 곳 둘레 적에 걸린다 (저주 ${s ? s.cursed : (await game.state()).cursed})`);
+    await game.shot(`necromancer-curse-${name}`, '저주: 겨눈 곳 둘레 3칸');
+    await game.send('mana 1000');
+    const before = await game.state();
+    await press(3, 'KeyF');
+    s = await game.until(t => t.corpses < before.corpses || t.souls < before.souls, 1500);
+    check(!!s, `${name}: 시체 폭발이 시체(없으면 영혼)를 쓴다 (시체 ${before.corpses}→${s ? s.corpses : '?'}, 영혼 ${before.souls}→${s ? s.souls : '?'})`);
+    await game.wait(80);
+    await game.shot(`necromancer-blast-${name}`, '시체 폭발: 시체 자리에서 터진다');
+
+    for (const ultimate of ['army_of_dead', 'soul_harvest']) {
+      if (ultimate === 'soul_harvest') await game.send('unlearn army_of_dead');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      const used = (await game.state()).ultimatesUsed || 0;
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      s = await game.until(t => (t.ultimatesUsed || 0) > used, 3000);
+      check(!!s, `${name}: ${ultimate}를 쓴다`);
+      if (ultimate === 'army_of_dead') {
+        s = await game.until(t => t.myMinions >= 4, 1500);
+        check(!!s, `${name}: 망자의 군단이 해골을 넷 넘게 일으킨다 (${s ? s.myMinions : (await game.state()).myMinions})`);
+      }
+      await game.wait(ultimate === 'army_of_dead' ? 300 : 900);
+      await game.shot(`necromancer-${ultimate}-${name}`, ultimate === 'army_of_dead' ? '망자의 군단: 해골 무리가 둘레에 선다' : '영혼 수확: 0.5초마다 둘레 6칸을 친다');
+      await game.wait(2500);
+    }
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -12016,7 +12091,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

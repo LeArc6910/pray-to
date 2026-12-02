@@ -177,6 +177,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only rogue
 # 사무라이(W2, Docs/ClassW2/samurai.md): 납도 벚꽃 점·발도·납도 자세·삼단 발도·무념·일섬·천본앵
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only samuraiclass
+# 네크로맨서(W2, Docs/ClassW2/necromancer.md): 생명 흡수로 시체·영혼, 해골 일으키기·저주·시체 폭발·망자의 군단·영혼 수확
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only necromancer
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
