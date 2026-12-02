@@ -78,8 +78,8 @@ namespace Game.Core.Tests
             for (int s = 1; s <= shipped.Count; s++)
             {
                 RiftStage a = shipped.Of(s), b = RiftStageSheet.Default.Of(s);
-                Assert.AreEqual((b.Health, b.Damage, b.Count, b.ElitePercent, b.Gear, b.Rare, b.Epic, b.Runes, b.OldAffix, b.BonusPercent),
-                    (a.Health, a.Damage, a.Count, a.ElitePercent, a.Gear, a.Rare, a.Epic, a.Runes, a.OldAffix, a.BonusPercent), $"stage {s}");
+                Assert.AreEqual((b.Health, b.Damage, b.Count, b.ElitePercent, b.Gear, b.Rare, b.Epic, b.Runes, b.OldAffix, b.BonusPercent, b.Rebuilds),
+                    (a.Health, a.Damage, a.Count, a.ElitePercent, a.Gear, a.Rare, a.Epic, a.Runes, a.OldAffix, a.BonusPercent, a.Rebuilds), $"stage {s}");
             }
             // What a wave weighs (health × count × elites at ChampionHealth): every stage heavier than the one before,
             // and past 5 by less than a fifth a stage, as the bots found the cliff there (Docs/RiftDefense.md 12절 D6).
@@ -90,6 +90,7 @@ namespace Game.Core.Tests
                 Assert.Greater(grow, 1, $"stage {s}");
                 if (s > 5) Assert.Less(grow, 1.2f, $"stage {s}");
                 Assert.GreaterOrEqual(shipped.Of(s).Damage, shipped.Of(s - 1).Damage, $"stage {s}");
+                Assert.Greater(shipped.Of(s).Rebuilds, shipped.Of(s - 1).Rebuilds, $"stage {s}");
             }
         }
 
@@ -484,6 +485,40 @@ namespace Game.Core.Tests
             Assert.AreEqual(RiftPhase.Between, run.Phase);
             Assert.IsTrue(PutAt(world, player, Stone, spots[0].X, spots[0].Y), "between waves");
             Assert.IsTrue(world.RiftLocked(spots[0].X, spots[0].Y), "and kept after the challenge");
+        }
+
+        // D8 (Docs/RiftDefense.md 12절): before the challenge as much goes down as the bags hold; after it the party has the
+        // stage's puts for each player, one taken by each thing put down between waves, and none past them.
+        [Test]
+        public void AfterTheChallengeThePartyHasOnlyTheStagesPuts()
+        {
+            var world = Portal(out var player);
+            var run = Opened(world, player);
+            var spots = Spots(world, run);
+            for (int i = 0; i < 3; i++) Assert.IsTrue(PutAt(world, player, Stone, spots[i].X, spots[i].Y), $"getting ready {i}");
+            Assert.IsTrue(world.RiftChallenge(player.Id));
+            Assert.AreEqual(RiftStageSheet.Current.Of(run.Stage).Rebuilds * run.Party, run.PutsLeft, "the stage's puts, the three before not counted");
+            Assert.Greater(run.PutsLeft, 0);
+            run.PutsLeft = 2;
+            Assert.AreEqual(RiftPhase.Between, run.Phase);
+            Assert.IsTrue(PutAt(world, player, Stone, spots[3].X, spots[3].Y));
+            Assert.AreEqual(1, run.PutsLeft);
+            Assert.IsTrue(PutAt(world, player, Stone, spots[4].X, spots[4].Y));
+            Assert.AreEqual(0, run.PutsLeft);
+            Assert.IsFalse(PutAt(world, player, Stone, spots[5].X, spots[5].Y), "none past the puts");
+            Assert.AreEqual(1, player.Inventory.CountOf(Stone), "and the stone stays in the bag");
+            Assert.IsFalse(World.RiftPutsOpen(RiftPhase.Between, 0));
+            Assert.IsTrue(World.RiftPutsOpen(RiftPhase.Prep, 0));
+            Assert.IsFalse(World.RiftPutsOpen(RiftPhase.Wave, 5));
+        }
+
+        // Every stage gives at least a turret ring's worth again, and none a bagful (D7: 350 machines held stage 10).
+        [Test]
+        public void EveryStageHoldsSomePutsButNotABagful()
+        {
+            for (int stage = 1; stage <= World.MaxRiftStage; stage++)
+                Assert.GreaterOrEqual(RiftStageSheet.Default.Of(stage).Rebuilds, 10, $"stage {stage}: at least a turret ring again");
+            Assert.Less(RiftStageSheet.Default.Of(10).Rebuilds, 60, "a bag of machines does not hold the tenth stage");
         }
     
         // Over the wire (D5): a player who comes in late sees what was put down before, and a run's waves are told only

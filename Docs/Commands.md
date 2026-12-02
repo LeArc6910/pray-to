@@ -36,7 +36,7 @@ dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 2 --kit -
 dotnet run --project DevTools/CoreSandbox -- --rift 50 6 43 --players 2 --kit --maze 40 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # D6: 세트는 두 사람마다 한 벌. --guard R(탑 R칸 안만 상대, 없으면 탑 곁으로), --better 1~3(무기 말고 좋은 장비), RIFT_FROM=s(s단계부터만). 결과 표는 Docs/RiftDefense.md 12절 D6
 RIFT_FROM=5 dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 4 --kit --guard 10 --better 3 --turrets 16 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
-# D7: --rebuild(물결 사이마다 부서진 설치물을 같은 자리에 다시 놓기, RIFT_SPARES=k면 처음 놓은 것의 k벌까지), --choke(기계를 몬스터 길에서 2칸 넘게 떼어 놓기), RIFT_SHEET=<csv>(시험 단계 표). 씨앗 여럿은 rift-seeds.sh(빌드 먼저). 결과 표는 Docs/RiftDefense.md 12절 D7
+# D7: --rebuild(물결 사이마다 부서진 설치물을 같은 자리에 다시 놓기. D8부터 판의 몫 rebuilds × 인원까지, RIFT_SPARES=k면 처음 놓은 것의 k벌로 더 적게), --choke(기계를 몬스터 길에서 2칸 넘게 떼어 놓기), RIFT_SHEET=<csv>(시험 단계 표). 씨앗 여럿은 rift-seeds.sh(빌드 먼저). 결과 표는 Docs/RiftDefense.md 12절 D7
 dotnet build DevTools/CoreSandbox -c Release
 RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
@@ -245,7 +245,7 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosscall
 # 웹 점검 구역 riftdef(PC·휴대폰): 마을 길잡이 돌 곁 [균열] 창, 레벨 50·1단계 [열기], 들어가서 [도전], 1번째 물결과 따라가기 줄
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
-# 웹 점검 구역 riftbuild(PC 마우스·휴대폰 터치, D2): Playtest 장면 `scene riftbuild`(균열 안 준비 중, 돌·포탑), [놓기: 돌]로 설치물 1, [도전] 뒤에도 남고 "놓은 것은 끝나면 사라진다". JSON `riftPlaced`
+# 웹 점검 구역 riftbuild(PC 마우스·휴대폰 터치, D2): Playtest 장면 `scene riftbuild`(균열 안 준비 중, 돌·포탑), [놓기: 돌]로 설치물 1, [도전] 뒤에도 남고 "끝나면 사라진다", 남은 몫 "더 놓기 n개"(D8). JSON `riftPlaced`·`riftPutsLeft`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 # 웹 점검 구역 riftmachines(PC·휴대폰, D4): 장면 `scene riftmachines`(레벨 50 균열 탑 둘레에 박격포·포탑 세 등급·수리 기둥·발전기, 도전), 포탄·탄환이 줄어드는지(`riftShells`·`riftAmmo`), 그리고 `scene riftcross|riftcanyon|riftislands|riftring` 모양 넷 사진(`riftShape`, 50레벨 `riftBiome` Crystal)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines

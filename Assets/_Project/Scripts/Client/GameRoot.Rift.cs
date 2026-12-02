@@ -162,8 +162,11 @@ namespace Game.Client
             var info = Ui.InfoArea(0);
             float top = Mathf.Max(info.y, Ui.InfoBottom) + 38 + (rift.Phase == RiftPhase.Prep ? 76 : 0);
             var note = new Rect(Ui.MinimapArea.xMax - 160, top, 160, 20);
-            string said = rift.Phase == RiftPhase.Prep ? "도전 뒤에는 거둘 수 없다" : "놓은 것은 끝나면 사라진다";
+            // D8: after the challenge the party has only so many puts (the stage's spares, World.RiftPutsOpen).
+            string said = rift.Phase == RiftPhase.Prep ? "도전 뒤에는 거둘 수 없다"
+                : rift.PutsLeft > 0 ? $"더 놓기 {rift.PutsLeft}개 · 끝나면 사라진다" : "이 판에 더 놓을 몫을 다 썼다";
             GUI.Label(note, Ui.Wrap(said, GUI.skin.label, note.width));
+            if (!World.RiftPutsOpen(rift.Phase, rift.PutsLeft)) return;
             for (int i = 0; i < things.Count; i++)
             {
                 var material = things[i];

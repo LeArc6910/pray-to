@@ -813,7 +813,7 @@ namespace Game.Core
             var players = World.PlayersIn(run.Dungeon).ToList();
             return new RiftState(flags, run.Level, run.Stage, run.Phase, run.Wave, run.MonstersLeft,
                 (int)Math.Ceiling(run.TicksLeft / (float)World.TicksPerSecond), run.TowerMax <= 0 ? 0 : (int)Math.Ceiling(run.TowerHealth / run.TowerMax * 100),
-                players.Count(p => run.IsReady(p.Id)), players.Count, run.Affix);
+                players.Count(p => run.IsReady(p.Id)), players.Count, run.Affix, run.PutsLeft);
         }
 
         SnapshotMessage Snapshot(Player viewer)

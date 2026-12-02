@@ -2109,11 +2109,12 @@ namespace Game.Core
             new InventoryCommandMessage(InventoryCommand.Craft, times, index: ItemCodec.Index(_loot.Recipes, recipe)).Encode();
 
         // Whether a thing may go on the tile as the screen knows it: anywhere off the world's edge, and in the pocket the
-        // open floor of the rift run the player is in while it is made ready or between waves (World.RiftPlaceable, Docs/RiftDefense.md 6절).
+        // open floor of the rift run the player is in while it is made ready or between waves while the party has puts left
+        // (World.RiftPlaceable, World.RiftPutsOpen, Docs/RiftDefense.md 6절).
         public bool CanBuildAt(int x, int y) => Map != null && Map.InBounds(x, y) && (!Map.IsEdge(x, y) || RiftBuildable(x, y));
 
         public bool RiftBuildable(int x, int y) =>
-            Rift.IsInside && (Rift.Phase == RiftPhase.Prep || Rift.Phase == RiftPhase.Between) && Map.InPocket(y)
+            Rift.IsInside && World.RiftPutsOpen(Rift.Phase, Rift.PutsLeft) && Map.InPocket(y)
             && DungeonAt(TileMap.Center(x, y)) is DungeonInstance dungeon && dungeon == DungeonHere
             && World.RiftPlaceable(dungeon.Layout, x, y);
 
@@ -2125,7 +2126,9 @@ namespace Game.Core
             {
                 var (fx, fy) = World.TileAhead(Position, Facing);
                 var (x, y) = TileMap.IsPaving(material.Places.Value) ? (fx, fy) : World.PlaceAhead(Position, Facing);
-                if (Map.InBounds(x, y) && Map.IsEdge(x, y) && RiftBuildable(x, y) && !World.RiftPlaceableKind(material.Places.Value))
+                if (Map.InBounds(x, y) && Map.IsEdge(x, y) && Rift.IsInside && Rift.Phase == RiftPhase.Between && Rift.PutsLeft <= 0)
+                    _notices.Add($"{material.Name}: 이 판에 다시 놓을 몫을 다 썼다");
+                else if (Map.InBounds(x, y) && Map.IsEdge(x, y) && RiftBuildable(x, y) && !World.RiftPlaceableKind(material.Places.Value))
                     _notices.Add($"{material.Name}: 균열에는 놓지 못한다");
                 else if (!CanBuildAt(x, y) || !TileMap.IsGround(Map[x, y]) || Map[x, y] == material.Places)
                 {

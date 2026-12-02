@@ -3743,7 +3743,10 @@ async function riftbuild(browser) {
     check(!!on && on.riftPlaced === 1, `${where}: 도전 뒤에도 놓은 것은 남는다 (${on && on.riftPlaced})`);
     await game.send('face off');
     const after = await game.allText();
-    check(/놓은 것은 끝나면 사라진다/.test(after), `${where}: 도전 뒤 줄은 "놓은 것은 끝나면 사라진다"`);
+    check(/놓은 것은 끝나면 사라진다|끝나면 사라진다/.test(after), `${where}: 도전 뒤 줄은 "끝나면 사라진다"`);
+    // D8: after the challenge the party has the stage's puts for each player (1단계 한 사람 15), and the row says so.
+    check(on && on.riftPutsLeft > 0 && new RegExp(`더 놓기 ${on.riftPutsLeft}개`).test(after), `${where}: 도전 뒤 줄에 남은 몫 "더 놓기 ${on && on.riftPutsLeft}개"`);
+    await game.shot(`riftbuild-puts-${profile.name}`, `${where}: 도전 뒤 [놓기] 줄의 남은 몫`);
     await game.context.close();
   }
 }

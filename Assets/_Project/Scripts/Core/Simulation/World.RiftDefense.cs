@@ -77,6 +77,9 @@ namespace Game.Core
         // The tiles players put down in it (World.RiftBuild.cs), each tile of a big machine.
         internal HashSet<int> Placed { get; } = new HashSet<int>();
         public int PlacedCount => Placed.Count;
+        // What the party may still put down after the challenge (D8: the stage's Rebuilds for each player, from one pool);
+        // before it, as much as the bags hold.
+        public int PutsLeft { get; internal set; }
         // One of the level's monsters' blows on a placed thing (World.RiftBlowFor).
         public float Blow { get; internal set; } = 1;
         public int MonstersLeft => Monsters.Count(m => !m.IsDead);
@@ -328,6 +331,7 @@ namespace Game.Core
             if (inside.Any(p => p != player && !run.Ready.Contains(p.Id))) return false;
             run.Party = Math.Max(1, inside.Count);
             run.TowerMax = run.TowerHealth = TowerHealthFor(run.Level, run.Party, run.Stage);
+            run.PutsLeft = RiftStageSheet.Current.Of(run.Stage).Rebuilds * run.Party;
             run.Phase = RiftPhase.Between;
             run.TicksLeft = Ticks(RiftStartSeconds);
             DungeonVersion++;

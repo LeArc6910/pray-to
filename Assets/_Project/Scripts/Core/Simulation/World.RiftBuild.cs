@@ -77,13 +77,20 @@ namespace Game.Core
         }
 
         // The run whose slot the tile is in, while things may be put down there (D3: getting ready or between waves, not in
-        // a wave nor after it ended), or null.
+        // a wave nor after it ended; D8: between waves only while the party has puts left), or null.
         RiftRun RiftBuildRun(int x, int y)
         {
             if (!Map.InBounds(x, y) || !Map.InPocket(y)) return null;
             var run = RiftAt(TileMap.Center(x, y));
-            return run == null || run.Phase != RiftPhase.Prep && run.Phase != RiftPhase.Between || !RiftPlaceable(run.Dungeon.Layout, x, y) ? null : run;
+            return run == null || !RiftPutsOpen(run) || !RiftPlaceable(run.Dungeon.Layout, x, y) ? null : run;
         }
+
+        // Whether a run takes another thing now (the host and the screen ask the same): any number while it is being made
+        // ready, between waves while the party's puts last.
+        public static bool RiftPutsOpen(RiftPhase phase, int putsLeft) =>
+            phase == RiftPhase.Prep || phase == RiftPhase.Between && putsLeft > 0;
+
+        static bool RiftPutsOpen(RiftRun run) => RiftPutsOpen(run.Phase, run.PutsLeft);
 
         // Where a player may build: anywhere off the world's edge, and in the pocket a rift's open floor.
         bool CanBuildAt(int x, int y, TileType kind) =>
@@ -100,13 +107,20 @@ namespace Game.Core
         public bool RiftPlaced(int x, int y) => RiftPlacedRun(x, y) != null;
 
         // Something was put down: counted as the run's, and the waves' way laid again.
+        // One thing (a big machine's tiles together) put down after the challenge takes one of the party's puts.
         void RiftPlacedTiles(IEnumerable<(int X, int Y)> tiles)
         {
+            RiftRun counted = null;
             foreach (var (x, y) in tiles)
             {
                 if (!Map.InPocket(y) || !(RiftAt(TileMap.Center(x, y)) is RiftRun run)) continue;
                 run.Placed.Add(y * Map.Width + x);
                 run.FlowDirty = true;
+                if (run.Phase == RiftPhase.Between && counted != run)
+                {
+                    counted = run;
+                    run.PutsLeft = Math.Max(0, run.PutsLeft - 1);
+                }
             }
         }
 

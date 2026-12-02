@@ -3718,6 +3718,8 @@ namespace Game.Client
                 json.Field("rift", riftRun == null ? null : $"level {riftRun.Level} stage {riftRun.Stage} {riftRun.Phase} wave {riftRun.Wave} tower {riftRun.TowerHealth:0}/{riftRun.TowerMax:0} left {riftRun.MonstersLeft}");
                 json.Field("riftInside", riftRun != null && world.RiftAt(player.Position) == riftRun);
                 json.Field("riftPlaced", riftRun?.PlacedCount ?? 0);
+                // D8: what the party may still put down after the challenge.
+                json.Field("riftPutsLeft", riftRun?.PutsLeft ?? 0);
                 json.Field("riftShape", riftRun?.Dungeon.Layout.RiftShape.ToString());
                 json.Field("riftBiome", riftRun?.Dungeon.Layout.Biome.ToString());
                 // D4: shells left in the run's mortars, ammo in its turrets of every tier (both fall as they shoot).

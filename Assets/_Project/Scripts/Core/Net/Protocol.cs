@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.139.0";
+        public const string Version = "0.140.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1136,7 +1136,7 @@ namespace Game.Core
         public const byte AtPortalFlag = 1, RunAtPortalFlag = 2, InsideFlag = 4, ReadyFlag = 8;
 
         public RiftState(byte flags, int level, int stage, RiftPhase phase, int wave, int monstersLeft, int secondsLeft, int towerPercent,
-            int ready, int inside, RiftAffix affix)
+            int ready, int inside, RiftAffix affix, int putsLeft = 0)
         {
             Flags = flags;
             Level = level;
@@ -1149,6 +1149,7 @@ namespace Game.Core
             Ready = ready;
             Inside = inside;
             Affix = affix;
+            PutsLeft = putsLeft;
         }
 
         public byte Flags { get; }
@@ -1163,6 +1164,8 @@ namespace Game.Core
         public int Ready { get; }
         public int Inside { get; }
         public RiftAffix Affix { get; }
+        // What the party may still put down after the challenge (RiftRun.PutsLeft).
+        public int PutsLeft { get; }
         public bool AtPortal => (Flags & AtPortalFlag) != 0;
         public bool RunAtPortal => (Flags & RunAtPortalFlag) != 0;
         public bool IsInside => (Flags & InsideFlag) != 0;
@@ -1581,6 +1584,7 @@ namespace Game.Core
             w.Write((byte)Rift.Ready);
             w.Write((byte)Rift.Inside);
             w.Write((byte)Rift.Affix);
+            w.Write((ushort)Math.Clamp(Rift.PutsLeft, 0, ushort.MaxValue));
             w.Write((byte)Defense.Unlocked);
             w.Write(Defense.DoneToday);
             w.Write((byte)Defense.Level);
@@ -1732,7 +1736,7 @@ namespace Game.Core
             int dayMinutes = r.ReadByte();
             int sleepers = r.ReadByte();
             var rift = new RiftState(r.ReadByte(), r.ReadByte(), r.ReadByte(), (RiftPhase)r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadUInt16(), r.ReadByte(),
-                r.ReadByte(), r.ReadByte(), (RiftAffix)r.ReadByte());
+                r.ReadByte(), r.ReadByte(), (RiftAffix)r.ReadByte(), r.ReadUInt16());
             var defense = new DefenseState(r.ReadByte(), r.ReadBoolean(), r.ReadByte(), r.ReadByte(), r.ReadByte(), r.ReadByte());
             int corrections = r.ReadInt32();
             var position = r.ReadVec2();

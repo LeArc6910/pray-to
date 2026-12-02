@@ -13,6 +13,20 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 02:30 균열 방어 다시 놓기 상한(D8)
+
+- **바뀐 것**: [도전] 뒤(물결 사이)에 놓을 수 있는 수를 판마다 묶었다. 단계 표 `rift_stages.csv`에 `rebuilds` 열(한 사람 몫 15~41, 단계마다 오름), 판의 몫 = rebuilds × 인원(`RiftRun.PutsLeft`, `World.RiftPutsOpen`). 준비 중에는 그대로 무제한. 통신 0.140.0(`RiftState.PutsLeft`), [놓기] 줄 "더 놓기 n개 · 끝나면 사라진다"/"이 판에 더 놓을 몫을 다 썼다", 거절 알림. 봇 `--rebuild`는 이제 판의 몫까지
+- **왜**: D7에서 예비가 무제한이면 2명 보통 장비도 7~10단계 26/32를 막아 난이도 측정이 무의미했다. 재료 값(스타더스트 포탑 하나에 막대 3·회로 10)은 한 판에는 무겁지만 모아 두면 막지 못해서 규칙으로 뒀다(`Docs/RiftDefense.md` 12절 D8)
+- **확인**: `dotnet test` 1720 통과(새 시험 `AfterTheChallengeThePartyHasOnlyTheStagesPuts`, `EveryStageHoldsSomePutsButNotABagful`). Unity·WebGL 컴파일 통과. 봇(레벨 50, 씨앗 8개, 7~10단계): 4명 좋은 장비 29/32, 2명 보통 15/32(무제한 때 26/32). 시간당 기대값 표를 12절 D8에 적음
+- **요청 대조**:
+  - 재료 비용으로 막히는지 확인: 됨(막히지 않음, 수치는 문서)
+  - 상한 규칙: Core·데이터 시트(`rebuilds`, yes/no 불리언 그대로)·시험 됨. GameRandom·시각은 쓰지 않음
+  - 봇 표 재측정·시간당 기대치: 됨(`Docs/RiftDefense.md` 12절 D8, 13절 열 설명, `Docs/Commands.md`)
+  - 화면·Playtest: [놓기] 줄 문구, 상태 `riftPutsLeft`, 웹 점검 구역 `riftbuild`에 남은 몫 확인과 사진. 몫을 다 쓴 화면은 웹 점검에 없다(Core 시험만)
+  - 안내 목표: 바꿀 것 없음(`rift` 목표 그대로)
+- **로컬에서 할 일**: 없음(시트 열만 늘어 에디터 작업 없음)
+- **로컬 확인**: [ ]
+
 ## 2026-12-03 01:40 웹 점검: 기사·보스 제어(방패 비행, 소환수 생명 막대, 겁먹음 떨림)
 
 - **바뀐 것**: 문서만. 앞 넷(소환수 생명 막대, 방패 던지기 비행, 철갑, 얼음 거인 걷기, 겁먹음 떨림)의 배포 뒤 점검 결과를 README에 적음

@@ -25,7 +25,7 @@ namespace CoreSandbox
             if (kit && turrets == 0) turrets = 8;
             if (!World.RiftLevels.Any(l => l.Level == level)) throw new ArgumentException($"레벨 {level}은 균열 레벨이 아니다: {string.Join(", ", World.RiftLevels.Select(l => l.Level))}");
             Console.WriteLine($"균열 방어 Lv {level}: seed = {seed}, 봇 {players}명, 장비 {string.Join(", ", gear)}, 클래스 {FightSim.ClassNames(classes)}, 피하기 {(dodge ? "켬" : "끔")}");
-            if (Rebuild) Console.WriteLine("  다시 놓기: 물결 사이마다 부서진 설치물을 같은 자리에 다시 놓음(가방의 여분)");
+            if (Rebuild) Console.WriteLine("  다시 놓기: 물결 사이마다 부서진 설치물을 같은 자리에 다시 놓음(가방의 여분, 판의 몫 rebuilds × 인원까지)");
             if (Choke) Console.WriteLine("  길목 배치: 입구에서 탑까지의 길과 탑 둘레에서 2칸 넘게 떨어진 자리에만 기계를 놓음(지나가는 몬스터가 못 치게)");
             if (kit) Console.WriteLine($"  기계 세트(단계 s){(Crew > 1 ? $" ×{Crew}(둘마다 한 벌)" : "")}: {TurretIds[World.RiftTier(level)]} {turrets}+2(s-1), 박격포 2+(s-1)/2, 번개 탑 2+(s-1)/3, 발전기 그 절반+1, 수리 기둥 1{(maze > 0 ? $", 미로 벽 {maze}" : "")}");
             if (better > 0) Console.WriteLine($"  좋은 장비 {better}단계(HitTable.WearingBetter: 1 사냥 세트, 2 + 정예 고유, 3 + 보스 장비), 무기는 --gear의 것");
@@ -276,7 +276,8 @@ namespace CoreSandbox
             if (opener.IsDead) world.GetUp(opener.Id);
             var (position, facing) = (opener.Position, opener.Facing);
             Rebuilding = true;
-            // RIFT_SPARES=k: the bag holds k more of the whole first lay-out (else as many as it takes).
+            // RIFT_SPARES=k: the bag holds k more of the whole first lay-out (else as many as the run's puts allow: D8 caps
+            // what goes down after the challenge at the stage's rebuilds for each player, RiftRun.PutsLeft).
             int spares = int.TryParse(Environment.GetEnvironmentVariable("RIFT_SPARES"), out int k) ? k * Laid.Count : int.MaxValue;
             foreach (var (spot, id, load, amount, tile) in Laid)
                 if (Rebuilt < spares && world.Map[spot.X, spot.Y] != tile && PutOne(world, loot, opener, spot, id, load, amount)) Rebuilt++;
