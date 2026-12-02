@@ -1339,7 +1339,7 @@ DevTools/Local/setup.sh --commit
 
 ### 2026-12-02 클래스 개편 W1 넷째 묶음(소환사·스킬 효과·소리)과 마비·감전 표시 받기 (로컬 세션 + 사람)
 
-- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 넷의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Summoning.cs`, `Assets/Tests/EditMode/SummonerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Kits.cs`, `Assets/_Project/Scripts/Client/Art/SoundArtKits.cs`
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 다섯의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Summoning.cs`, `Assets/Tests/EditMode/SummonerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Kits.cs`, `Assets/_Project/Scripts/Client/Art/SoundArtKits.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Summoner.cs`(2026-12-02 소환사 그림)
 - 왜: 클라우드는 `.meta`를 만들지 않는다. `SummonerTests`가 Unity EditMode에서도 도는지 본다
 - 기대: EditMode 모두 통과(`SummonerTests`, `ElectromancerTests`의 새 시험 `TheWireCarriesShockAndParalysisBesideTheBurnStacks`), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.133.0
 - 관련 커밋: `8c3ec0a`(효과 31), `ba49472`(소리 38), 소환사 커밋들(`Docs/ClassW1/README.md` 진행 절), 마비·감전 표시(Show shock and paralysis …)
