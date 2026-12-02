@@ -138,6 +138,9 @@ namespace Game.Core
         static bool Hidden(Player player) => player != null && player.Concealed;
 
         // A monster does not notice this player: they hide, or a smoke bomb blinded it.
+        // For the playtests: a smoke bomb has this one blind now.
+        internal bool Blinded(int enemyId) => _blinded.ContainsKey(enemyId);
+
         bool HiddenFrom(Enemy enemy, Player player) => Hidden(player) || _blinded.ContainsKey(enemy.Id);
 
         // How much harder a blow lands for the marks and the rogue's ways (HitEnemy, HitBoss; not for what ticks on).

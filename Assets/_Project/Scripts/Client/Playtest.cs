@@ -3315,6 +3315,9 @@ namespace Game.Client
                 json.Field("chasersNear", string.Join(" ", world.Enemies.Where(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle
                     && Vec2.Distance(e.Position, player.Position) <= 3.5f + e.Definition.Radius)
                     .Select(e => $"{e.Id}:{e.Definition.Id}:{e.State}:{Vec2.Distance(e.Position, player.Position):0.0}")));
+                // Every monster within five tiles: id, state, whom it marks, how far, health, a split half, blind.
+                json.Field("monstersNear", $"me{player.Id} " + string.Join(" ", world.Enemies.Where(e => !e.IsDead && Vec2.Distance(e.Position, player.Position) <= 5)
+                    .Select(e => $"{e.Id}:{e.State}:t{e.TargetId}:{Vec2.Distance(e.Position, player.Position):0.0}:{e.Health:0}{(e.Small ? ":small" : "")}{(world.Blinded(e.Id) ? ":blind" : "")}")));
                 // The samurai's (W2): the sheath and 잔심 on the host.
                 json.Field("iai", player.Mechanic?.Id == ClassMechanics.Iai ? player.MechanicValue : -1);
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).

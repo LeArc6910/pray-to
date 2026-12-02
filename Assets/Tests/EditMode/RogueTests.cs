@@ -292,14 +292,17 @@ namespace Game.Core.Tests
             // Mid-pounce too, and a slime the smoke kills leaves blind halves.
             var leaper = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(-1, 0));
             (leaper.TargetId, leaper.State) = (player.Id, EnemyState.Charge);
+            // Past the first zone a felled slime splits (World.MonsterDied): its halves come between ticks, blind too.
             var weak = world.SpawnEnemy(Monsters.Shipped.Find("slime"), player.Position + new Vec2(0, -1.5f));
-            (weak.TargetId, weak.State, weak.Health) = (player.Id, EnemyState.Chase, 1);
+            (weak.TargetId, weak.State, weak.Health, weak.ZoneLevels) = (player.Id, EnemyState.Windup, 1, 1);
             player.SetCooldown(SlotOf(player, "smoke_bomb"), 0);
             player.Mana = 100;
             Assert.IsTrue(Use(world, player, "smoke_bomb"));
             Assert.AreEqual(EnemyState.Idle, leaper.State);
             Assert.IsTrue(weak.IsDead);
-            Run(world, 1.5f);
+            Run(world, 0.2f);
+            Assert.AreEqual(2, world.Enemies.Count(e => !e.IsDead && e.Small), "halves");
+            Run(world, 1.3f);
             Assert.IsFalse(world.Enemies.Any(e => !e.IsDead && e.TargetId == player.Id && e.State != EnemyState.Idle), "none chase");
         }
 
