@@ -137,7 +137,11 @@
 - **순서 EB8 → EB9 → EB10 (추천)**: 이야기 사슬(59 용 → 61 히드라 → 63 타천사)과 같다. 이야기는 만들지 않은 첫 보스 단계에서 기다리므로(EB0 `needs`) 타천사를 먼저 만들어도 이야기로는 용·히드라 뒤에야 열린다(아레나로는 먼저 싸울 수 있다). 엔진으로는 타천사가 가볍지만(새 기능이 모두 S) 히드라는 N1·N3·N24·N26 위에 서므로 EB8 뒤가 맞다
 - 이야기 줄 59~64(`story.csv`)는 EB7(엔딩) 묶음에서 넣는다. 61·63의 `needs`는 위 id
 - 크기 어림: EB9 두 세션, EB10 한 세션
-- **구현은 로컬 시안을 받은 뒤**(사람 결정 2026-12-01). 시안 프롬프트: `DevTools/ArtImport/LocalAi/black_hydra_prompt.txt`, `fallen_apostle_prompt.txt`
+- **구현은 로컬 시안을 받은 뒤**(사람 결정 2026-12-01). 시안 프롬프트: `DevTools/ArtImport/LocalAi/boss_concepts/black_hydra_prompt.txt`, `fallen_apostle_prompt.txt`
+- **사도(fallen_apostle) 1차 시험 구현(2026-12-03, 로컬 세션, 사람 허락으로 코드까지)**: 정면 컨셉을 고른 뒤 "전투 로직까지 한 종만 시험 삼아 전부 해보자"는 사람 요청으로 시트만 먼저 넣었다. `bosses.csv`·`boss_attacks.csv`(공격 10개: 깃 부채·박힌 깃 쫓는 돌진·세 번 베기·깃 고리·석등 내려찍기·날개 돌진·깃 비·흰 깃·필살기 둘)·`arenas.csv`(아레나 `Sanctum`, 입장 `Manifest` 재사용, 깨우기 `light:6:order`)에 행을 더하고 `places.csv`의 `old_temple` 수를 2→3으로 늘려 신전 세 번째 자리를 만들었다(아레나 `old_temple:3`). CoreSandbox 봇 전투(시드 1·3·5, Lv60 공허 장비)로 126~345초에 처치(설계 목표 150~210초, 완전한 10시드 다단계 조정은 아직). **N31(박힌 탄 추적)·N32(막기)·N33(석등 예고)·N34(공중 무적)은 구현하지 않고 기존 모양(burst·charge·cone·ring·leap·mark·bands·cross)만으로 근사했다** — 정확한 기믹은 그대로 남아 있다
+  - **그림·몸짓은 아직 없다.** 이 게임의 보스 그림은 전부 "AI 그림을 64px 안팎으로 줄이고 부위(팔·다리·날개 등)를 코드로 나눠 애니메이션하는" 방식이라(보스 하나당 1500~2000줄, 예: `CrownWraithArt.cs`+`.Rows.cs`+`WorldView.CrownWraith.cs`), 스크린샷을 보며 부위 경계를 맞추는 반복 작업이 필요하다(자동화가 어렵다, 2026-12-03 조사). 지금은 코드에 "fallen_apostle"에 대한 그림 분기가 없어 안전한 기본 외형(`Warden` 폴백)으로 보인다 — 깨지지 않지만 고유한 생김새는 아니다. 사도의 8방향 각도 그림(정면+네 각도)은 `DevTools/ArtImport/LocalAi/out/boss_concepts/fallen_apostle_*.png`에 이미 있으니, 다음 단계는 `to_sprite.py`로 줄이고 `crown_wraith_rows.py`(사람 몸 형태라 가장 가까운 틀)를 본떠 부위 지도와 `FallenApostleArt.cs`를 만드는 것
+  - 테스트: 새 보스는 Core의 공용 보스 시험(`Assets/Tests/EditMode/BossSheetTests.cs`·`BossFightTests.cs`가 `Bosses.Shipped.Bosses`를 모두 순회)에 자동으로 들어가 검증됨. `dotnet test DevTools/Game.Core.Tests` 1470 통과(기존에도 있던 무관한 실패 112개는 그대로, 보스 관련 실패 0). PlayMode 장면 테스트·`Docs/Commands.md`의 웹 점검 구역·Playtest.cs `boss fallen_apostle` 장면은 아직 안 만듦(그림이 없어 의미가 적음)
+  - 남은 것: N31~N34 정확한 기믹, 10시드 다인원 밸런스, PlayMode·웹 점검, 그림(위), 히드라(EB9)는 손대지 않음(기획이 덜 끝남)
 
 ### 봇 전투로 잴 기준
 

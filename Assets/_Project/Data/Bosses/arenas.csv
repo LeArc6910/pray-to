@@ -11,3 +11,4 @@ vein_eater,Mine,Lurk,Burrow,3.2,1.2,갱도를 삼킨 무쇠 두더지,,,Warren,G
 shrine_samurai,Dojo,Wait,Seated,3.6,1.2,꽃 지는 신전의 낭인,노래를 새길 자. 칼로 묻겠다.,문을 연 자들의 죄를 잊지 마라.,Gorge,Gimmick,light:5:order>strike:1,,,36
 black_knight,Hall,March,Stride,4.6,1.4,저주받은 근위기사단장,그날 베지 못한 것을 오늘 베겠노라.,카일... 네가 옳았는지... 보겠노라.,Gorge,Gimmick,duel:3,,yes,
 silk_mother,Web,Descend,Thread,3.4,1.2,납골당에 둥지를 튼 어미,,,Tiers,Gimmick,props:4,,yes,
+fallen_apostle,Sanctum,Descend,Manifest,3.6,1.2,지워진 이름을 심판하는 자,,,Gorge,Gimmick,light:6:order,,,

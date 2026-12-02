@@ -2625,4 +2625,14 @@ DevTools/Local/setup.sh --commit
 
 - 사람이 `boss_pick_page`에서 9종 모두 골랐다: 모르비스(`plague_marshal`) 103 · 왕국 거신(`royal_colossus`) 104 · 서리와 잿불(`gate_twins`) 104 · 용사 카일(`hero_kyle`) 102 · 옛 마왕(`old_demon_king`) 103 · 포식자 머리(`void_devourer`) 103 · 검은 물의 어미 히드라(`black_hydra`) 103 · 검은 날개의 사도(`fallen_apostle`) 101 · 붉은 별의 용(`red_dragon`) 104
 - 고른 그림을 `DevTools/ArtImport/LocalAi/out/boss_concepts/<id>_chosen.png`로 복사해 두었다(저장소 밖, `.gitignore`). 자세한 기록은 `Docs/ArtSources.md` "엔드게임+엔딩 뒤 보스 9종 정면 컨셉"에 더함(진행 상태로 바꿈, `Docs/INDEX.md`도 고침)
-- 남은 것: 보스마다 여러 각도(`comfy.py angle`)와 부위 지도(`*_rows.py`), 서리와 잿불의 잿불 색 변형. 이건 다음 로컬 AI 작업 차례
+- 남은 것: 보스마다 부위 지도(`*_rows.py`), 서리와 잿불의 잿불 색 변형. 이건 다음 로컬 AI 작업 차례
+
+### 2026-12-03 보스 9종 여러 각도 생성 + 사도(fallen_apostle) 전투 로직 1차 시험 (로컬 세션, 사람 허락으로 코드까지)
+
+- 사람 요청: "저번처럼 해줘. 몸짓, 이펙트까지 이 세션에서 진행해보자" — 지난번 보스들(물살 뱀 등)처럼 그림+전투까지 해 달라는 것. 조사해 보니 지난번과 달리 이번 9종은 전투 로직(시트·공격·페이즈) 자체가 하나도 없어서, 사람에게 범위를 확인받았다(하나만 전부 해보기로, 코디네이터 세션도 같은 뜻을 전함)
+- **여러 각도**: 9종 모두 `comfy.py angle`로 네 각도 추가(헤드리스 포트 8198, `gpu-lock.json` 04:xx~05:xx 사람 없이 잡고 끄고 지움). `Docs/ArtSources.md`에 적음
+- **사도(fallen_apostle) 전투 로직**: `Docs/PostEndingBosses.md` 2026-12-03 항목에 자세히 적음. 요약: `bosses.csv`·`boss_attacks.csv`(공격 10개)·`arenas.csv`·`places.csv`(old_temple 2→3)에 행 추가, CoreSandbox 봇 전투로 체력·피해 1차 조정(시드 1·3·5 모두 처치, 126~345초). N31~N34(박힌 탄·막기·석등 예고·공중 무적)는 구현하지 않고 기존 공격 모양으로 근사
+- **그림은 아직 안 붙임**: 보스 그림이 전부 "AI 그림 → 부위 분할 코드"(보스 하나당 1500~2000줄, 사람이 스크린샷 보며 부위를 맞추는 손작업 필요) 방식이라는 것을 다시 확인했고, 사도는 지금 기본 폴백 외형으로 뜬다(깨지지 않음). 8방향 각도 그림은 준비돼 있으니 다음 세션이 `to_sprite.py` + 부위 지도로 이어 받으면 된다
+- 확인: `dotnet test DevTools/Game.Core.Tests`(`K:\dotnet`, `DOTNET_ROLL_FORWARD=LatestMajor`로 net8.0 테스트 호스트를 10.0 런타임에 올림) 1470 통과, 112개 실패는 기존에도 있던 무관한 것(월드 생성 결정성·함정방·떠돌이 상인, 보스 관련 실패 0). Unity 쪽 `.cs`는 건드리지 않아 컴파일 확인 생략
+- CSV를 파이썬으로 이어 붙일 때 마지막 줄바꿈이 없어 한 줄이 합쳐지는 사고가 한 번 있었다(바로 고침) — 다음에 CSV에 행을 더할 때는 합쳐지지 않았는지 `awk -F',' '{print NR": "NF}'`로 열 수를 확인하는 게 안전하다
+- GitHub: 작성자 LeArc6910, 영어 커밋, AI 도구 표시 없음
