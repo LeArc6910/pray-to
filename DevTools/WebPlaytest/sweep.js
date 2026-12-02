@@ -11544,7 +11544,7 @@ async function bosscontrol(browser) {
     await game.shot(`bosscontrol-slow-${name}`, '절대영도 뒤: 보스가 파랗게 물들어 느리게 움직인다');
 
     // 마수 부르기 forked to 울부짖음: the beast howls as it comes, and the slimes by it go to strike it.
-    await game.send('resetskills; classes summoner; xp 400000; teach 5; fork beast_call 2; classes summoner 3; heal; mana 1000');
+    await game.send('resetskills; classes summoner; xp 400000; teach 5; fork beast_call 2; classes summoner 3,0,1,5; heal; mana 1000');
     // kept: the warden's ground would put field slimes off it.
     await game.send('spawn slime 1.5 0 50000 kept; spawn slime 1.5 1 50000 kept; spawn slime 1.5 -1 50000 kept');
     await game.wait(300);

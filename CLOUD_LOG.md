@@ -13,6 +13,15 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 18:10 웹 점검: 보스 제어의 마수 칸
+
+- **바뀐 것**: `sweep.js` bosscontrol이 소환사 칸을 `3,0,1,5`(마수 부르기가 첫 칸)로 준다.
+- **왜**: 3918128 배포 뒤 `--only knightclass,bosscontrol`이 통과 30·실패 4. 남은 넷은 마수 둘(PC·휴대폰). 칸 순서가 `3` 하나라 칸 수와 맞지 않아 무시됐고(`ClassRules.SkillsFor`), 첫 칸의 정령이 나와 맞을 수 있는 소환수가 없었다(따로 돌린 시험: minions 2, struckMinions 0).
+- **확인**: `node --check`. 배포 뒤 두 구역을 다시 돈다
+- **요청 대조**: W1 기사·R4 뒤 묶음의 웹 점검 칸(기사 PC·휴대폰, 겁먹음, 절대영도 보스 느려짐은 3918128에서 통과)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 17:50 웹 점검: 보스 제어 장면을 깨우고, 기사를 휴대폰에서 동쪽으로
 
 - **바뀐 것**: (1) main을 합칠 때 `sweep.js`의 구역 표 `Sections`에서 `knightclass`·`bosscontrol`이 빠져 `--only`가 아무것도 돌리지 않던 것을 되돌렸다(2b15d1b). (2) `scene bosscontrol`이 동굴 수호자를 바로 깨운다(`World.Wake`를 internal로, 깬 뒤 생명력 500000). 장면의 슬라임과 `spawn … kept`로 부른 슬라임은 보스의 것처럼(`FromBoss`) 보스 마당에서 밀려나지 않는다. (3) `bosscontrol`이 클래스를 바꾸기 전에 `resetskills`로 포인트를 되돌린다(버서커가 쓴 포인트 때문에 절대영도 배우기가 거절됐다). (4) `knightclass`가 휴대폰에서 `face 1 0`으로 슬라임 쪽을 본다.
