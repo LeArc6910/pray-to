@@ -33,6 +33,7 @@ namespace Game.Client
     //   scene pyro                five tough slimes two to three tiles east, for the pyromancer's stacks and zones (W1)
     //   scene cryo                four tough slimes one and a half to two tiles east, for the cryomancer's frost (W1)
     //   scene electro             six tough slimes in a loose line two to seven tiles east, for the electromancer's jumps (W1)
+    //   scene ranger              four tough slimes three to six tiles east, for the ranger's marks and traps (W1)
     //   scene summoner           six tough slimes four to six tiles east, for the summons to go after on their own
     //   scene elite               a mushroom soldiers' leader with fire and guard and three slime minions east of the player,
     //                             and three fierce champion beetles west of it (World.MakeEliteHere), all held still
@@ -2057,6 +2058,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (3f, 0.8f), (4f, -0.6f), (5f, 0.4f), (6f, -0.8f), (7f, 0.6f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The ranger (W1, Docs/ClassW1/ranger.md): four tough slimes three to six tiles east, past where a dash
+                // lands, to stack marks on, mark with 사냥꾼의 표식 and spring traps under (sweep.js ranger).
+                case "ranger":
+                    foreach (var (dx, dy) in new[] { (3f, 0f), (4f, 0.8f), (5f, -0.8f), (6f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3187,6 +3194,10 @@ namespace Game.Client
                 // the player's health share (it heals when the bird is home).
                 json.Field("burnStacksClient", root.LocalClient?.Others().Where(v => v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss).Select(v => v.BurnStacks).DefaultIfEmpty(0).Max() ?? 0);
                 // Lightning's marks as the screen has them (the sparks over a monster): how many shocked, how many paralysed.
+                // The ranger's (W1): the most mark stacks on any monster, how many the client shows marked, traps set.
+                json.Field("markStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.MarkStacks).DefaultIfEmpty(0).Max());
+                json.Field("markedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Marked) ?? 0);
+                json.Field("snares", world.SnareCount);
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
                 json.Field("firebirds", world.FirebirdCount);

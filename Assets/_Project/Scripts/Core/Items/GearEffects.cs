@@ -43,6 +43,8 @@ namespace Game.Core
         VsTriple,
         // The summoner's resonance comes with two branches out at A% (군주의 명령, Docs/ClassW1/summoner.md).
         PairResonance,
+        // A% more damage to a target with the full five mark stacks (사냥꾼의 눈, Docs/ClassW1/ranger.md).
+        VsMarked,
     }
 
     public readonly struct GearEffect
@@ -79,6 +81,7 @@ namespace Game.Core
             ("vs_paralyzed", GearEffectKind.VsParalyzed, 1),
             ("vs_triple", GearEffectKind.VsTriple, 1),
             ("pair_resonance", GearEffectKind.PairResonance, 1),
+            ("vs_marked", GearEffectKind.VsMarked, 1),
         };
 
         public static GearEffect Parse(string text)
@@ -114,6 +117,7 @@ namespace Game.Core
             GearEffectKind.ParalyzeMore => $"마비 확률 {N(A)}% 더",
             GearEffectKind.VsParalyzed => $"마비된 적에게 피해 {N(A)}% 더",
             GearEffectKind.VsTriple => $"화상·냉기·감전이 함께 걸린 적에게 피해 {N(A)}% 더",
+            GearEffectKind.VsMarked => $"표식 5층인 적에게 피해 {N(A)}% 더",
             GearEffectKind.VsChilled => $"느려진 적에게 피해 {N(A)}% 더",
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
@@ -164,6 +168,7 @@ namespace Game.Core
                     case GearEffectKind.ParalyzeMore: ParalyzeMore += effect.A; break;
                     case GearEffectKind.VsParalyzed: VsParalyzed += effect.A; break;
                     case GearEffectKind.VsTriple: VsTriple += effect.A; break;
+                    case GearEffectKind.VsMarked: VsMarked += effect.A; break;
                     case GearEffectKind.PairResonance: PairResonance = Math.Max(PairResonance, effect.A); break;
                 }
                 Any = true;
@@ -193,12 +198,13 @@ namespace Game.Core
         public float ParalyzeMore { get; }
         public float VsParalyzed { get; }
         public float VsTriple { get; }
+        public float VsMarked { get; }
 
         public bool Low(float health, float maxHealth) => LowHealthBelow > 0 && maxHealth > 0 && health < maxHealth * LowHealthBelow / 100f;
 
         // How much more a blow of the player's deals for what the effects ask of the moment.
         public float DealtFactor(float health, float maxHealth, bool warded, bool targetFull, bool targetBurning, bool targetChilled, bool targetStacked = false,
-            bool targetParalyzed = false, bool targetTriple = false)
+            bool targetParalyzed = false, bool targetTriple = false, bool targetMarked = false)
         {
             float more = 0;
             if (Low(health, maxHealth)) more += LowHealthMore;
@@ -209,6 +215,7 @@ namespace Game.Core
             if (targetStacked) more += VsStacked;
             if (targetParalyzed) more += VsParalyzed;
             if (targetTriple) more += VsTriple;
+            if (targetMarked) more += VsMarked;
             return 1 + more / 100f;
         }
 

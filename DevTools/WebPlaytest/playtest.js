@@ -368,6 +368,23 @@ async function playPc(browser, profile) {
   check((await state(game)).shatters >= 1, '서리 폭발이 언 적을 깬다');
   await game.context.close();
 
+  // The ranger (W1, Docs/ClassW1/ranger.md): Q 사냥꾼의 표식 marks full, E 덫 sets a trap. The whole check is
+  // sweep.js ranger.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes archer; xp 400000; teach 5; classes archer 1,4,2; heal; mana 1000; scene ranger; monsters hold');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const marked = await state(game);
+  check(marked.mechanic === 'mark' && marked.markStacks >= 5 && marked.markedClient >= 1, `사냥꾼의 표식이 표적을 다섯 겹 표시한다 (${marked.markStacks}, 화면 ${marked.markedClient}, 점 ${marked.mechanicClient})`);
+  await shot(game, profile, 'ranger-mark', '레인저: 사냥꾼의 표식이 붙은 슬라임');
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(300);
+  check((await state(game)).snares >= 1, '덫이 발밑에 놓인다');
+  await game.context.close();
+
   // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬
   // paralyses. The whole check is sweep.js electromancer.
   game = await open(browser, profile);

@@ -135,7 +135,7 @@ dex8,급소 노리기,6,5,dex3,CritDamage+10;Ranged:Damage+4%,,,archer
 dex10,급소,7,6,dex8,CritChance+3;CritDamage+20,notable,,archer
 dex18,첫 화살,8,7,dex10,CritChance+2;Ranged:Damage+5%,,,archer
 dex30,노려보기,9,8,dex18,CritChance+2,,,archer
-dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,first_strike:40,archer
+dex_k3,사냥꾼의 눈,10,9,dex30,CritChance+8;Damage-10%,keystone,vs_marked:40,archer
 dex13,긴 시위,3,6,dex4,Ranged:Damage+8%,,,archer
 dex11,연사,4,7,dex13,Ranged:SkillRank+1,notable,,archer
 dex17,화살 세례,5,8,dex11,Ranged:AttackSpeed+8%;Ranged:Damage+6%,notable,,archer

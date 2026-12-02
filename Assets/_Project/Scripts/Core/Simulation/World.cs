@@ -221,6 +221,7 @@ namespace Game.Core
             UpdateZones();
             UpdateElectromancy();
             UpdateCryomancy();
+            UpdateRanger();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -356,9 +357,9 @@ namespace Game.Core
             var stats = player.Stats;
             var shot = stats.Attack;
             bool critical = _random.Chance(stats.CritChance / 100f);
-            float damage = stats.Damage * (critical ? stats.CritDamage / 100f : 1f) * (finisher ? FinisherDamagePercent / 100f : 1);
+            float damage = stats.Damage * (critical ? stats.CritDamage / 100f : 1f) * (finisher ? FinisherDamagePercent / 100f : 1) * ShotMore(player);
             var direction = player.Facing;
-            int flight = Ticks(shot.Range / shot.Speed);
+            int flight = Ticks(shot.Range * RangeFactor(player) / shot.Speed);
             var projectile = new Projectile(
                 _nextId++,
                 player.Id,

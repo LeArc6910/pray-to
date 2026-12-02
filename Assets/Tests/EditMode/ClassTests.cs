@@ -53,12 +53,15 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "ignite", "meteor", "flame_burst", "flame_shield", "fire_pillar", "combustion", "inferno" }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, FireMage.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
             CollectionAssert.AreEqual(new[] { "meteor_shower", "phoenix_descent" }, FireMage.Ultimates.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { "volley", "eagle_eye", "gale_step", "power_shot", "explosive_arrow", "arrow_rain" }, Archer.Skills.Select(s => s.Id));
+            // The ranger of W1 (Docs/ClassW1/ranger.md).
+            CollectionAssert.AreEqual(new[] { "volley", "hunters_mark", "gale_step", "power_shot", "trap", "eagle_eye", "explosive_arrow", "piercing_arrow", "hunting_hawk", "sniper_stance", "arrow_rain" }, Archer.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 11, 15, 19, 23, 28, 32, 37 }, Archer.Skills.Where(s => !s.IsUltimate).Select(s => s.Level));
+            CollectionAssert.AreEqual(new[] { "arrow_storm", "sky_piercer" }, Archer.Ultimates.Select(s => s.Id));
             // The summoner of W1 (Docs/ClassW1/summoner.md).
             CollectionAssert.AreEqual(new[] { "spirits", "spirit_pact", "life_spring", "beast_call", "spirit_horde", "spirit_blast", "phantom_call", "swap", "guardian", "wild", "command" }, Summoner.Skills.Where(s => !s.IsUltimate).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "phantom_king", "spirit_legion" }, Summoner.Ultimates.Select(s => s.Id));
             // Each class's skills open up at the same levels; the first is the free basic skill.
-            foreach (var owner in new[] { Warrior, Archer })
+            foreach (var owner in new[] { Warrior })
             {
                 CollectionAssert.AreEqual(new[] { 1, 3, 5, 8, 12, 18 }, owner.Skills.Where(s => !s.IsUltimate).Select(s => s.Level), owner.Id);
                 Assert.IsTrue(owner.Skills[0].IsBasic);
@@ -74,7 +77,7 @@ namespace Game.Core.Tests
             Assert.AreEqual("6초 동안 근접 피해 30% 증가, 공격 속도 15% 증가 · 마나 15 · 재사용 15초", SkillText.Numbers(Classes.Skill("war_cry")));
             Assert.AreEqual("8초 동안 모든 공격에 화염 태그 · 마나 22 · 재사용 24초", SkillText.Numbers(Classes.Skill("flame_brand")));
             Assert.AreEqual("최대 생명력 20% 증가, 근접 피해 10% 증가", SkillText.Passive(Warrior));
-            Assert.AreEqual("피해 70% × 5발 · 사거리 9칸 · 마나 12 · 재사용 4초", SkillText.Numbers(Classes.Skill("volley")));
+            Assert.AreEqual("피해 110% × 5발 · 사거리 9칸 · 마나 18 · 재사용 6초", SkillText.Numbers(Classes.Skill("volley")));
             Assert.AreEqual("2마리 · 15초 · 한 번에 피해 65% · 7칸 안의 적 · 마나 38 · 재사용 27초", SkillText.Numbers(Classes.Skill("spirits")));
         }
 

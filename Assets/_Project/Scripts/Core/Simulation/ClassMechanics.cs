@@ -60,6 +60,9 @@ namespace Game.Core
         // The summoner's (W1): the branches of summons out, a bit each (1 spirits, 2 the beast, 4 the phantom), set by
         // World.UpdateMinions every tick; shown as three dots under the bars.
         public const string SummonBranches = "summon_branches";
+        // The ranger's (W1): the mark stacks on what they marked (World.Ranger.cs sets it every tick), shown as five
+        // green dots.
+        public const string Mark = "mark";
 
         static readonly ClassMechanic[] Rules =
         {
@@ -68,6 +71,7 @@ namespace Game.Core
             new ClassMechanic(FrostStack, "냉기 층", Afflictions.MaxFrost, fallSeconds: World.FrostStackSeconds),
             new ClassMechanic(Charge, "전하", MaxCharge),
             new ClassMechanic(SummonBranches, "공명", 7),
+            new ClassMechanic(Mark, "표식 층", Afflictions.MaxMark),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

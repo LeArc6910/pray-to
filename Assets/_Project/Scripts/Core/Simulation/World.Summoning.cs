@@ -410,6 +410,9 @@ namespace Game.Core
             float range = minion.Skill.Range;
             bool Near(Vec2 position, float radius) =>
                 Vec2.Distance(position, leader.Position) <= range + radius && Vec2.Distance(position, minion.Position) <= range + StrayMargin + radius;
+            // 사냥 매 goes for its owner's marks first (World.Ranger.cs).
+            var marked = HawkTarget(minion, FindPlayer(minion.OwnerId), Near);
+            if (marked != null) return marked.Value;
 
             (int, Vec2, float) best = (0, default, 0);
             float bestDistance = float.MaxValue;
@@ -505,6 +508,7 @@ namespace Game.Core
                 SkillRuleNames.Phantom => owner.Forked(skill, SkillForkRules.Winged) ? MinionAttackSeconds : PhantomSeconds,
                 SkillRuleNames.Guardian => GuardianSeconds,
                 SkillRuleNames.PhantomKing => KingSeconds,
+                SkillRuleNames.Hawk => HawkSeconds,
                 _ => MinionAttackSeconds,
             };
             minion.AttackCooldown = Math.Max(1, Ticks(seconds / AttackPace(owner)));
@@ -520,6 +524,7 @@ namespace Game.Core
                 HitArea(owner, centre, owner.RadiusOf(skill), damage, critical, cause, tags);
                 return;
             }
+            if (skill.Rule == SkillRuleNames.Hawk) damage *= HawkDive(minion, owner, targetId, at);
             HitOne(owner, targetId, damage, critical, minion.Position, tags, cause);
         }
 

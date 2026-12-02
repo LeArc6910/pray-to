@@ -861,7 +861,7 @@ namespace Game.Core
                 .Where(b => !b.IsDead && InView(b.Position, b.Definition.Radius))
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
-                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: BossFlags.WithElectric(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));
+                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));
             // A felled boss's empty place (BE5, World.BossCall) goes as the boss asleep, its phase field saying it is away
             // or being called, so the view draws no body and offers [부르기].
             bosses = bosses.Concat(World.CallSpots
@@ -882,7 +882,7 @@ namespace Game.Core
                 .Take(Math.Max(0, _config.MaxEntitiesPerSnapshot - shownSoFar.Count))
                 .Select(e => new EntityState(
                     e.Id, EntityKind.Monster, IndexOf(_monsters.Monsters, e.Definition), e.Position, e.Facing, e.Health, e.MaxHealth, World.EnemyStateByte(e),
-                    Protocol.WithStatus(World.EnemyPhaseField(e), e.Afflictions.Bits), World.EliteField(e), World.EnemyAim(e), BossFlags.WithElectric(BossFlags.WithStacks(0, e.Afflictions.BurnStacks), e.Afflictions)));
+                    Protocol.WithStatus(World.EnemyPhaseField(e), e.Afflictions.Bits), World.EliteField(e), World.EnemyAim(e), BossFlags.WithAfflictions(BossFlags.WithStacks(0, e.Afflictions.BurnStacks), e.Afflictions)));
             var drops = World.GroundLoot
                 .Where(l => InView(l.Position) && l.For(viewer.Id, World.Tick))
                 .OrderBy(l => Distance(l.Position))

@@ -90,9 +90,26 @@ namespace Game.Core
         // A buff that hurries the summons' blows and steps (야성).
         public const string Wild = "wild";
 
+        // The ranger's (Docs/ClassW1/ranger.md, World.Ranger.cs).
+        // Marks the monster nearest the aim with every stack at once (사냥꾼의 표식).
+        public const string HuntersMark = "hunters_mark";
+        // A trap at its caster's feet that strikes and binds what steps on it (덫).
+        public const string Trap = "trap";
+        // An arrow through everything, softer by PierceFalloff each (꿰뚫는 화살).
+        public const string Piercing = "piercing";
+        // A hawk that strikes every HawkSeconds, going for its owner's marks first (사냥 매).
+        public const string Hawk = "hawk";
+        // A buff turned on and off: arrows reach further and strike harder after standing still (저격 자세).
+        public const string SniperStance = "sniper_stance";
+        // The ultimate that rains arrows on the aim, twice as hard on marks (화살 폭풍).
+        public const string ArrowStorm = "arrow_storm";
+        // The ultimate that is one arrow through all, harder for each mark stack (천공의 일시).
+        public const string SkyPiercer = "sky_piercer";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
-            Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild };
+            Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
+            HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -119,6 +136,11 @@ namespace Game.Core
             Guardian => SkillKind.Summon,
             PhantomKing => SkillKind.Summon,
             Legion => SkillKind.Summon,
+            Piercing => SkillKind.Projectile,
+            SkyPiercer => SkillKind.Projectile,
+            Hawk => SkillKind.Summon,
+            SniperStance => SkillKind.Buff,
+            ArrowStorm => SkillKind.Zone,
             _ => SkillKind.Nova,
         };
     }
@@ -770,6 +792,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.IceWall:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.HuntersMark:
+                    Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Trap:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Swap:
                     Need(skill.Range > 0 && skill.Radius > 0, "range, radius");

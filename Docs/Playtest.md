@@ -276,6 +276,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `scene summoner` | 소환사(W1): 동쪽 4~6칸 튼튼한 슬라임 여섯(소환수가 떠도는 범위 밖). 상태의 `minions`(소환수 수)·`minionFar`(주인에게서 가장 먼 칸)·`minionsAtEnemy`(적 곁의 소환수)·`branches`(갈래 비트 1 정령·2 마수·4 환수) |
 | `scene cryo` | 빙결술사(W1): 동쪽 1.5~2칸 튼튼한 슬라임 넷(서리 고리 안). 상태의 `frostStacks`(가장 많은 냉기 층)·`frozen`(언 적 수)·`shatters`(깬 수)·`ice`(얼음벽 칸) |
 | `scene electro` | 전격술사(W1): 동쪽 2~7칸에 느슨한 줄로 튼튼한 슬라임 여섯(튀는 거리 안). 상태의 `shocked`(감전된 적 수)·`paralyzed`(마비된 적 수)·`storms`(피뢰침·장·낙뢰·필살기가 선 수) |
+| `scene ranger` | 레인저(W1): 동쪽 3~6칸 튼튼한 슬라임 넷. 상태의 `markStacks`(가장 많은 표식 층)·`markedClient`(클라이언트에 표식이 보이는 적 수)·`snares`(놓인 덫 수) |
 | `report` | 상태 한 줄(JSON) |
 | `solo <이름> keep` | 저장본을 지우지 않고 이어서 시작한다 |
 | `probe on`, `buttons` | 마지막 프레임에 그린 단추마다 글자, 줄(앞에 쓴 이름), 화면 위치(점), 눌리는지, 목록에서 보이는지(JSON). 스킬 칸·물약·구르기·퀵슬롯도 `skill N`, `potion`, `roll`, `quick N`으로 |

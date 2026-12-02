@@ -21,7 +21,7 @@ namespace Game.Core
         {
             "warrior" => "전사",
             "fire_mage" => "화염 마법사",
-            "archer" => "궁수",
+            "archer" => "레인저",
             "summoner" => "소환사",
             "storm_caller" => "전격술사",
             "cryomancer" => "빙결술사",

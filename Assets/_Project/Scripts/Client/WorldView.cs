@@ -47,6 +47,7 @@ namespace Game.Client
             public SpriteRenderer Burn;
             // Sparks over a monster or boss that is 감전 or 마비; made the first time lightning marks it.
             public SpriteRenderer Shock;
+            public SpriteRenderer Mark;
             // Sizes of the swing and the buff ring, in pixels (EffectArt).
             public int SwingDiameter;
             public int AuraDiameter;
@@ -1113,6 +1114,7 @@ namespace Game.Client
                 (tint, glow) = StatusLook(view.Status, tint, glow);
                 ShowBurnStacks(body, view);
                 ShowShock(body, view);
+                ShowMark(body, view);
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // A rift's monsters glow violet; its guardian more, and has a name.
@@ -3778,6 +3780,24 @@ namespace Game.Client
             body.Shock.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
             body.Shock.color = new Color(1, 1, 1, view.Paralyzed ? 1f : 0.7f);
             body.Shock.sortingOrder = body.Shape.sortingOrder + 2;
+        }
+
+        // The ranger's mark (W1 레인저): a red sight over the body, slowly breathing.
+        static void ShowMark(Body body, EntityView view)
+        {
+            if (!view.Marked)
+            {
+                if (body.Mark != null) body.Mark.enabled = false;
+                return;
+            }
+            if (body.Mark == null) body.Mark = Renderer(body.Root, "Mark", null, Color.white);
+            body.Mark.enabled = true;
+            body.Mark.sprite = Sprites.Centered("fx/mark", EffectArt.MarkReticle);
+            float width = body.Diameter * (1.15f + 0.08f * Mathf.Sin(Time.time * 5 + view.Id));
+            body.Mark.transform.localPosition = new Vector3(0, body.Diameter * 0.15f, 0);
+            body.Mark.transform.localScale = Vector3.one * (width * Sprites.PixelsPerUnit / 16f);
+            body.Mark.color = new Color(1, 1, 1, 0.85f);
+            body.Mark.sortingOrder = body.Shape.sortingOrder + 3;
         }
 
         static (Color Tint, Color Glow) StatusLook(byte status, Color tint, Color glow)

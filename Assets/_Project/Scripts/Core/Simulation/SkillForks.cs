@@ -260,6 +260,40 @@ namespace Game.Core
         // Twice on a monster low on health. 처형 명령.
         public const string Execute = "execute";
 
+        // The ranger's (Docs/ClassW1/ranger.md, World.Ranger.cs).
+        // The volley's arrows fly one behind another down one line. 집중 사격.
+        public const string Focus = "focus";
+        // Blows on the mark are critical World.ExposeCrit more often. 약점 노출.
+        public const string Expose = "expose";
+        // Up to MultiMarks monsters marked at once, each to MultiMarkCap stacks. 여러 표식.
+        public const string MultiMark = "multi_mark";
+        // Three arrows back toward where the dash began. 물러나며 쏘기.
+        public const string RetreatShot = "retreat_shot";
+        // The next basic attack within WindSeconds strikes harder. 바람 타기.
+        public const string RideWind = "ride_wind";
+        // Goes through, only World.PierceSoften softer each. 관통.
+        public const string PierceShot = "pierce_shot";
+        // Up to twice as hard for having stood still before it (a second for all). 조준.
+        public const string Aimed = "aimed";
+        // Bursts wider and does not bind. 폭발 덫.
+        public const string BlastTrap = "blast_trap";
+        // Marks what steps on it with every stack. 표식 덫.
+        public const string MarkTrap = "mark_trap";
+        // The buff's ranged damage twice over on the mark. 매의 시야.
+        public const string HawkSight = "hawk_sight";
+        // Harder, not softer, for each gone through. 모이는 힘.
+        public const string Gathering = "gathering";
+        // Splits in three at the first monster it meets. 갈래 화살.
+        public const string Split = "split";
+        // Every World.DiveSeconds a dive on the mark, much harder, stunning. 급강하.
+        public const string Dive = "dive";
+        // Half the stance's damage while moving. 걸으며 겨누기.
+        public const string WalkingAim = "walking_aim";
+        // Allies near have harder ranged blows while the stance is on. 사냥터.
+        public const string HuntingGround = "hunting_ground";
+        // The rain is fire. 불화살 비.
+        public const string FireRain = "fire_rain";
+
         public const float ShardShare = 0.4f;
         public const float FrostAuraReach = 2f;
         public const float EndSpikesShare = 0.5f;
@@ -337,6 +371,22 @@ namespace Game.Core
             [PackInstinct] = "소환수 셋 이상이면 피해 +20%",
             [ScatterCommand] = "소환수마다 가까운 적, 둘레 1.2칸",
             [Execute] = "생명력 30% 아래 적에게 2배",
+            [Focus] = "한 줄로 모아 쏜다",
+            [Expose] = "표식된 적에게 모두의 치명타 확률 +15",
+            [MultiMark] = "적 셋까지 표식, 저마다 3층까지",
+            [RetreatShot] = "떠난 쪽으로 화살 셋(각 80%)",
+            [RideWind] = "2초 안의 다음 기본 공격 +40%",
+            [PierceShot] = "셋을 꿰뚫고 하나마다 20% 약해진다",
+            [Aimed] = "쏘기 전 멈춰 있던 만큼 더(1초에 2배)",
+            [BlastTrap] = "묶지 않고 둘레 2칸이 터진다",
+            [MarkTrap] = "밟은 적에게 표식 5층",
+            [HawkSight] = "표식된 적에게 원거리 피해 증가 2배",
+            [Gathering] = "꿰뚫을 때마다 10% 세진다",
+            [Split] = "처음 맞은 적에서 셋으로 갈라진다(각 60%)",
+            [Dive] = "5초마다 표식된 적에게 급강하 400%, 0.5초 기절",
+            [WalkingAim] = "움직여도 피해 증가의 절반",
+            [HuntingGround] = "둘레 4칸 동료의 원거리 피해 +20%",
+            [FireRain] = "화염 태그",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

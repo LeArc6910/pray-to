@@ -151,6 +151,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only pyromancer
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cryomancer
 # 전격술사(W1): 연쇄 번개로 감전·전하 점, 전류 사슬로 마비, 과부하, 피뢰침, 뇌신 강림, 초기화 뒤 천둥 폭풍(PC, 휴대폰 작은 화면). Playtest 장면 `scene electro`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only electromancer
+# 레인저(W1): 사냥꾼의 표식 다섯 겹과 붉은 고리·점, 덫, 연발 사격, 저격 자세, 화살 폭풍(PC, 휴대폰 작은 화면). Playtest 장면 `scene ranger`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ranger
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner
 # 5단계 갈림길: 스킬 창에서 화염구 ㄴ을 고르고, 다시 못 바꾸고, 초기화로 풀린다(PC, 휴대폰 세로·가로). Playtest 명령 `fork <스킬> <1|2>`

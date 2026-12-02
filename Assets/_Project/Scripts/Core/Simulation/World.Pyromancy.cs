@@ -235,7 +235,8 @@ namespace Game.Core
                     Centre = centre + along * gap * (i - (count - 1) / 2f),
                     Damage = damage / beats,
                     Critical = critical,
-                    Tags = player.ContextFor(skill),
+                    // 불화살 비: the rain burns as fire does.
+                    Tags = player.ContextFor(skill) | (player.Forked(skill, SkillForkRules.FireRain) ? SkillTag.Fire : SkillTag.None),
                     TicksLeft = player.DurationFor(skill),
                     BeatIn = 0,
                 };

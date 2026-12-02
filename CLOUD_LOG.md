@@ -13,6 +13,19 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 11:30 레인저(W1 다섯째 묶음): 표식·덫·저격 자세·매
+
+- 무엇을: 궁수(`archer`)를 레인저로 바꿨다. 스킬 11 + 필살기 둘(`skills.csv` 13줄, 갈림 16 `SkillForks.cs`), 장치 표식(`ClassMechanics.Mark`, 한 몬스터에 원거리 타격마다 1층·최대 5층·8초, 층마다 모두의 피해 +4%), 규칙은 새 파일 `World.Ranger.cs`(사냥꾼의 표식·다중 표식, 덫 `Snare` 최대 셋·묶기, 저격 자세 켜고 끄기와 마나 소모, 질풍 걸음 뒤 물러서며 쏘기·바람 타기, 꿰뚫는 화살·쪼개지는 화살, 사냥 매 급강하, 천공의 일시). 패시브 `vs_marked`(5층 적에게 +40%). 통신 0.134.0: `BossFlags.Marked`(몬스터·보스의 표식이 화면에 보인다), 몸 위 붉은 조준 고리 `EffectArt.MarkReticle`, 마나 아래 붉은 점
+- 왜: 상위 세션 요청 "순서: 레인저 → 사제 → 광전사 → 기사"(`Docs/ClassW1/README.md` 남은 것)
+- 확인: `dotnet test` 1625 통과(새 `RangerTests` 10), Unity 쪽·WebGL 컴파일 오류 0, 로컬 스크립트 시험 통과
+- 요청 대조:
+  - 레인저 코드·데이터: 됨. 문서와 다른 것 다섯(조준은 1초 서 있기, 천공의 일시 모으기 없음, 불화살 비는 불 꼬리표만, 장판 0.5초, 자세 소모가 회복보다 작음)은 `Docs/ClassW1/ranger.md` 구현 상태에 적음
+  - 저장: 클래스 id `archer` 그대로라 옛 저장 호환. 새 저장 필드 없음
+  - 안내 목표: 없음(클래스 이름만 바뀜)
+  - Playtest 장면: 됨(`scene ranger`, 상태 `markStacks`·`markedClient`·`snares`), `playtest.js` 짧은 확인, `sweep.js ranger`(PC·휴대폰 작은 화면)
+  - 문서: `ranger.md`·`README.md`·`Codebase.md`·`Commands.md`·`Playtest.md`
+  - 빠진 것: 새 스킬 일곱의 아이콘·효과·소리(지금은 궁수 것을 빌림, Fable 하위 세션에 맡김), 웹 점검 사진은 배포 뒤 확인, 사제·광전사·기사는 시작 안 함
+- 로컬에서 할 일: `LOCAL_TASKS.md` "W1 다섯째 묶음(레인저) 받기"(`.meta` 둘과 사람 손맛)
 ## 2026-12-02 균열 방어 D3: 균형(포탑 세기·경험치·물결 중 놓기·늦은 입장)
 
 - 무엇을: (1) 물결 중에는 놓지 못하게(Core `RiftBuildRun`, 클라 `RiftBuildable`·[놓기] 줄). (2) 늦게 들어온 사람의 화면에서 놓인 칸이 지워지던 것을 `WorldClient.LayBuiltTiles`로 다시 입힘. (3) 균열 안 포탑·테슬라 피해를 `TurretDamageAt`(레벨 종류 평균 생명력 × 구역 × 0.5)로. (4) 파도 몬스터 경험치 `RiftExperienceShare`(4%). (5) 봇 `RiftSim`에 `--turrets`·`--level --build`·`RIFT_TRACE`. (6) 문서 `RiftDefense.md` 12절·`Commands.md`

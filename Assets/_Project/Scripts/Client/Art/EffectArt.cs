@@ -732,5 +732,39 @@ namespace Game.Client
             }
             return image;
         }
+
+        // The ranger's mark over a monster (W1 레인저): a red sight, a ring broken by four ticks pointing in, a dot at the
+        // middle. One frame; the view pulses it.
+        public static PixelImage MarkReticle()
+        {
+            const int size = 16;
+            var image = new PixelImage(size, size);
+            var main = Rgba.Hex("#FF4A3D");
+            var hot = Rgba.Hex("#FFD2C8");
+            var deep = Rgba.Hex("#8A1A16");
+            float c = (size - 1) / 2f;
+            for (int x = 0; x < size; x++)
+            {
+                for (int y = 0; y < size; y++)
+                {
+                    float dx = x - c, dy = y - c;
+                    float r = MathF.Sqrt(dx * dx + dy * dy);
+                    bool gap = Math.Abs(dx) < 1.5f || Math.Abs(dy) < 1.5f;
+                    if (r >= 5.6f && r < 6.8f && !gap) image[x, y] = main;
+                    else if (r >= 6.8f && r < 7.6f && !gap) image[x, y] = deep.WithAlpha(200);
+                }
+            }
+            // Four ticks across the gaps, pointing in.
+            for (int t = 0; t < 4; t++)
+            {
+                image[7, t] = image[8, t] = t == 3 ? hot : main;
+                image[7, size - 1 - t] = image[8, size - 1 - t] = t == 3 ? hot : main;
+                image[t, 7] = image[t, 8] = t == 3 ? hot : main;
+                image[size - 1 - t, 7] = image[size - 1 - t, 8] = t == 3 ? hot : main;
+            }
+            image[7, 7] = image[8, 8] = hot;
+            image[7, 8] = image[8, 7] = main;
+            return image;
+        }
 }
 }

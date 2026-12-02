@@ -42,6 +42,7 @@ namespace Game.Core
             BurnStacks = kind == EntityKind.Monster || kind == EntityKind.Boss ? BossFlags.StacksOf(flags) : 0;
             Shocked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Shocked) != 0;
             Paralyzed = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Paralyzed) != 0;
+            Marked = (kind == EntityKind.Monster || kind == EntityKind.Boss) && (flags & BossFlags.Marked) != 0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -133,6 +134,8 @@ namespace Game.Core
         // A monster or boss lightning left 감전 (others' blows jump from it) or 마비 (it stands still): sparks over it.
         public bool Shocked { get; }
         public bool Paralyzed { get; }
+        // A monster or boss a ranger marked: a sight over it.
+        public bool Marked { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 

@@ -20,12 +20,19 @@ combustion,연소,fire_mage,nova,magic|fire,630,12,30,4,,8,,,,,겨눈 적(겨눈
 inferno,지옥불,fire_mage,nova,magic|fire,1160,15,68,3.5,,,,,,,넓은 둘레를 크게 태우고 화상 층을 셋 쌓는다,37,,,name=불바다;zone=5,name=응축된 지옥;radius=2;damage=60,,,,,3
 meteor_shower,유성우,fire_mage,zone,magic|fire,12000,90,50,1.8,,10,6,,,,(필살기) 6초 동안 겨눈 곳 둘레 5칸에 유성 열둘을 떨어뜨린다. 맞은 적은 화상 층이 가득 찬다,42,,yes,,,1.0,,,,5,5
 phoenix_descent,불사조 강림,fire_mage,zone,magic|fire,2600,90,50,1,,12,4,,,,(필살기) 불새가 12칸 앞까지 날아갔다 돌아오며 길 위의 적을 두 번 친다. 지나간 길은 4초 동안 화상 층을 쌓고 돌아오면 생명력 20%를 되찾는다,42,,yes,,,1.2,,,phoenix
-volley,연발 사격,archer,projectile,ranged,70,4,12,,16,9,,5,,,부채꼴로 화살 다섯 발을 한꺼번에 쏜다,1
-eagle_eye,매의 눈,archer,buff,ranged,,14,15,,,,6,,Ranged:Damage+25%;CritChance+8,,잠시 원거리 피해와 치명타 확률이 오른다,3
-gale_step,질풍 걸음,archer,dash,ranged,0,6,10,,,4.5,,,,,바라보는 쪽으로 재빨리 몸을 옮긴다,5
-power_shot,강궁,archer,projectile,ranged,260,5,20,,24,13,,,,,활시위를 끝까지 당겨 아주 빠르고 센 화살 한 발을 쏜다,8
-explosive_arrow,폭발 화살,archer,projectile,ranged|fire,200,6,18,1.8,18,11,,,,,닿은 곳을 터뜨리는 화살을 쏜다,12
-arrow_rain,화살 비,archer,projectile,ranged,130,7,30,,16,9,,8,,,화살 여덟 발을 넓게 쏟아붓는다,18
+volley,연발 사격,archer,projectile,ranged,110,6,18,,16,9,,5,,,부채꼴로 화살 다섯 발을 한꺼번에 쏜다,1,,,name=집중 사격;rule=focus;damage=-20,name=넓은 부채;count=8;damage=-30,,,,,,,
+hunters_mark,사냥꾼의 표식,archer,nova,ranged,,15,12,,,12,10,,,,겨눈 곳 가까운 적 하나에 표식 5층을 바로 건다(10초),3,,,name=약점 노출;rule=expose,name=여러 표식;rule=multi_mark,,,,hunters_mark,,,
+gale_step,질풍 걸음,archer,dash,ranged,0,9,15,,,4.5,,,,,바라보는 쪽으로 재빨리 몸을 옮긴다,5,,,name=물러나며 쏘기;rule=retreat_shot,name=바람 타기;rule=ride_wind;cooldown=-1.5,,,,,,,
+power_shot,강궁,archer,projectile,ranged,370,7.5,30,,24,13,,,,,활시위를 끝까지 당겨 아주 빠르고 센 화살 한 발을 쏜다,8,,,name=관통;rule=pierce_shot;pierce=3,name=조준;rule=aimed,,,,,,,
+trap,덫,archer,nova,ranged,250,12,18,1,,,30,,,,발밑에 덫을 놓는다(셋까지 30초). 밟은 적을 치고 2초 묶는다(보스는 피해만),11,,,name=폭발 덫;rule=blast_trap;radius=2;damage=150,name=표식 덫;rule=mark_trap,,,,trap,,,
+eagle_eye,매의 눈,archer,buff,ranged,,21,22,,,,8,,Ranged:Damage+30%;CritChance+10,,8초 동안 원거리 피해와 치명타 확률이 오른다,15,,,name=매의 시야;rule=hawk_sight,name=속사;Ranged:Damage-30%;Ranged:AttackSpeed+35%,,,,,,,
+explosive_arrow,폭발 화살,archer,projectile,ranged|fire,470,9,27,1.8,18,11,,,,,닿은 곳을 터뜨리는 화살을 쏜다,19,,,name=파편 화살;rule=shards,name=불타는 땅;zone=3,,,,,,,
+piercing_arrow,꿰뚫는 화살,archer,projectile,ranged,510,9,33,,22,14,,,,,모든 적을 꿰뚫는 화살을 쏜다. 하나 꿰뚫을 때마다 20% 약해진다,23,,,name=모이는 힘;rule=gathering,name=갈래 화살;rule=split,,,,piercing,,,99
+hunting_hawk,사냥 매,archer,summon,summon,130,38,45,,7,8,20,1,,,매를 불러 20초 동안 0.7초마다 적을 쪼게 한다. 표식된 적을 먼저 노린다,28,,,name=매 둘;count=2;damage=-35,name=급강하;rule=dive,,,,hawk,,,
+sniper_stance,저격 자세,archer,buff,ranged,,1,10,,,,600,,,,켜고 끈다. 켜진 동안 마나가 초당 1 줄고 화살 사거리 +40%. 1초 멈춰 있으면 원거리 피해 +40%,32,,,name=사냥터;rule=hunting_ground,name=걸으며 겨누기;rule=walking_aim,,,,sniper_stance,,,
+arrow_rain,화살 비,archer,zone,ranged,780,12,45,3,,9,2,,,,겨눈 곳 둘레 3칸에 2초 동안 화살을 쏟아붓는다,37,,,name=불화살 비;rule=fire_rain,name=모인 비;radius=1.8;damage=60,,,,,,,
+arrow_storm,화살 폭풍,archer,zone,ranged,4200,90,50,6,,10,4,,,,(필살기) 겨눈 곳 둘레 6칸에 4초 동안 화살을 퍼붓는다. 표식된 적에게 2배. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.0,,,arrow_storm,,,
+sky_piercer,천공의 일시,archer,projectile,ranged,4100,90,50,,30,20,,,,,(필살기) 모든 적을 꿰뚫고 화면을 가로지르는 화살 한 발. 표식 층마다 +10%. 쓰는 동안 잠깐 다치지 않는다,42,,yes,,,1.4,,,sky_piercer,,,99
 spirits,정령 부르기,summoner,summon,summon|magic,65,27,38,,6,7,15,2,,,정령 둘을 불러 곁에서 스스로 싸우게 한다,1,,,name=불꽃 정령;count=3;damage=-20;rule=fire_spirits,name=머무는 정령;duration=15;damage=-15,,,,spirit,,,
 spirit_pact,영혼 결속,summoner,buff,summon,,24,22,,,,8,,Summon:Damage+40%,,잠시 소환수의 피해가 크게 오른다,3,,,name=나누는 결속;rule=share_pact,name=생명 결속;rule=life_bond,,,,,,,
 life_spring,생명의 샘,summoner,heal,summon,38,27,38,5,,,,,,,나와 둘레 5칸 동료의 생명력을 채운다,5,,,name=샘터;rule=spring_pool,name=정령의 물;rule=spirit_water,,,,,,,

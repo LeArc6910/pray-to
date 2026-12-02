@@ -11,8 +11,8 @@ namespace Game.Core.Tests
     {
         static readonly ClassDefinition Warrior = Classes.Shipped.Find("warrior");
         static readonly ClassDefinition FireMage = Classes.Shipped.Find("fire_mage");
-        // No rule of its own since the pyromancer took burn stacks (W1).
-        static readonly ClassDefinition Archer = Classes.Shipped.Find("archer");
+        // A class with no rule of its own: every shipped class has one since the ranger took marks (W1).
+        static readonly ClassDefinition Plain = new ClassDefinition("plain", "무직", "", new Modifier[0], SkillTag.Melee);
 
         static World Room(int size = 30) =>
             new World(Maps.Room(size), TileMap.Center(size / 2, size / 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
@@ -30,7 +30,7 @@ namespace Game.Core.Tests
         public void TheSheetNamesOnlyKnownRules()
         {
             Assert.AreEqual(ClassMechanics.TestCharge, Warrior.Mechanic);
-            Assert.IsNull(ClassMechanics.Find(Archer.Mechanic), "a blank mechanic is no rule");
+            Assert.IsNull(ClassMechanics.Find(Plain.Mechanic), "a blank mechanic is no rule");
             Assert.IsNull(ClassMechanics.Find(ClassMechanics.None));
             const string skills = "id,name,class,kind,tags,damage,cooldown,radius,speed,range,duration,modifiers,grants,description\nk1,k1,k,nova,fire,50,2,1,,,,,,\n";
             Assert.IsTrue(ClassSheet.Parse("id,name,description,passive,weapon,mechanic\nk,기사,,,melee,none\n", skills).Success);
@@ -64,7 +64,7 @@ namespace Game.Core.Tests
         public void AClassWithoutARuleHasNothingAndGivingTheRuleUpEmptiesIt()
         {
             var world = Room();
-            var mage = world.AddPlayer("m", null, Archer);
+            var mage = world.AddPlayer("m", null, Plain);
             Assert.IsNull(mage.Mechanic);
             world.Hurt(mage, 1);
             Assert.AreEqual(0, mage.MechanicValue);
@@ -73,7 +73,7 @@ namespace Game.Core.Tests
             world.Hurt(player, 1);
             world.Hurt(player, 1);
             Assert.AreEqual(2, player.MechanicValue);
-            player.ChangeKit(new[] { Archer }, null);
+            player.ChangeKit(new[] { Plain }, null);
             Run(world, 1);
             Assert.AreEqual(0, player.MechanicValue);
         }

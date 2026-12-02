@@ -215,6 +215,13 @@ namespace Game.Core
         public int MechanicValue { get; internal set; }
         internal int MechanicIdle { get; set; }
 
+        // The ranger's (World.Ranger): the monsters they mark, ticks they have stood still and where they stood, and
+        // 바람 타기's ticks left.
+        internal List<int> MarkTargets { get; } = new List<int>();
+        internal int StillTicks { get; set; }
+        internal Vec2 StillSpot { get; set; }
+        internal int WindTicks { get; set; }
+
         // One a level past the first; a class's first skill's first rank is free.
         public int SkillPoints => SkillRules.PointsLeft(Level, SkillRanks);
 
@@ -393,6 +400,14 @@ namespace Game.Core
             bool wasOn = HasBuff(slot);
             _buffTicks[slot] = DurationFor(Skills[slot]);
             if (!wasOn) RefreshStats();
+        }
+
+        // A buff turned off before its time (저격 자세 used again).
+        internal void EndBuff(int slot)
+        {
+            if (!HasBuff(slot)) return;
+            _buffTicks[slot] = 0;
+            RefreshStats();
         }
 
         // A new food's buff replaces the one before.
@@ -683,6 +698,8 @@ namespace Game.Core
         internal int PulseTicks { get; set; }
         // 가시 가죽: ticks to the next sting.
         internal int ThornTicks { get; set; }
+        // 급강하: ticks to the hawk's next dive.
+        internal int DiveTicks { get; set; }
     }
 
     public enum SimEventType : byte
@@ -1449,6 +1466,8 @@ namespace Game.Core
         // How many times it has come off crystal (World.Glance, B3b), and whether a prism's shot has broken into three.
         internal int Glanced { get; set; }
         internal bool Refracted { get; set; }
+        // 갈래 화살: it has split (or is one of the split).
+        internal bool Split { get; set; }
         // What its hit does besides damage (MonsterAttack.Effect).
         internal HitEffect Effect { get; set; }
         internal float EffectAmount { get; set; }

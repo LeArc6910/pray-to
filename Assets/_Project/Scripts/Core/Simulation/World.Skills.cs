@@ -277,6 +277,8 @@ namespace Game.Core
                         break;
                     }
                     if (ElectroNova(player, skill, damage, critical, slot + 1, aim)) break;
+                    // The ranger's (World.Ranger.cs).
+                    if (RangerNova(player, skill, slot, aim, damage, critical)) break;
                     // The summoner's (World.Summoning.cs).
                     if (skill.Rule == SkillRuleNames.SpiritBlast)
                     {
@@ -302,6 +304,8 @@ namespace Game.Core
                     else Fire(player, skill, slot);
                     break;
                 case SkillKind.Buff:
+                    // 저격 자세 used while on goes off.
+                    if (ToggleStance(player, skill, slot)) break;
                     // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
                     if (slot < player.Skills.Count)
                     {
@@ -316,7 +320,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Dash:
                     if (skill.Rule == SkillRuleNames.Blink) Blink(player, skill, slot);
-                    else Dash(player, skill, slot);
+                    else
+                    {
+                        var start = player.Position;
+                        Dash(player, skill, slot);
+                        AfterDash(player, skill, slot, start);
+                    }
                     break;
                 case SkillKind.Zone:
                     PlaceZone(player, skill, slot, aim);
@@ -376,21 +385,25 @@ namespace Game.Core
         // One projectile where the player faces, or a volley fanned out around that.
         void Fire(Player player, SkillDefinition skill, int slot)
         {
-            float damage = RollSkill(player, skill, out bool critical);
+            float damage = RollSkill(player, skill, out bool critical) * AimedMore(player, skill);
             int count = player.CountOf(skill);
+            // 집중 사격: the volley one behind another down one line instead of fanned out.
+            bool focus = player.Forked(skill, SkillForkRules.Focus);
+            float radius = skill.Rule == SkillRuleNames.SkyPiercer ? SkyPiercerRadius : SkillProjectileRadius;
             for (int i = 0; i < count; i++)
             {
-                float degrees = (i - (count - 1) / 2f) * VolleySpread;
+                float degrees = focus ? 0 : (i - (count - 1) / 2f) * VolleySpread;
                 var direction = Rotate(player.Facing, degrees * MathF.PI / 180f);
+                float behind = focus ? i * 0.35f : 0;
                 _projectiles.Add(new Projectile(
                     _nextId++,
                     player.Id,
                     slot,
-                    player.Position + direction * PlayerRadius,
+                    player.Position + direction * (PlayerRadius - behind),
                     direction * skill.Speed,
-                    SkillProjectileRadius,
+                    radius,
                     damage,
-                    Ticks(skill.Range / skill.Speed),
+                    Ticks(skill.Range * RangeFactor(player) / skill.Speed),
                     friendly: true,
                     tags: player.ContextFor(skill),
                     skill: skill,
@@ -455,7 +468,8 @@ namespace Game.Core
                     projectile.Skill == null ? projectile.More : 0);
                 if (returns) return false;
                 projectile.PiercesLeft--;
-                projectile.Damage *= SkillSupports.PierceFalloff;
+                projectile.Damage *= PierceFalloffOf(owner, projectile);
+                SplitArrow(owner, projectile);
                 return false;
             }
             // Back in the thrower's hand it is simply caught.
@@ -505,6 +519,8 @@ namespace Game.Core
             if (enemy.IsDead || enemy.Away) return;
             // Gear's effects (World.GearEffects.cs); a blow given back by thorns is not grown again.
             if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
+            // The ranger's marks (World.Ranger.cs).
+            if (!thorns) damage *= MarkDealt(player, enemy.Afflictions, enemy.Position, tags, cause, ref critical);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -528,7 +544,11 @@ namespace Game.Core
                 GearKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
-            else if (!thorns) GearAfterHit(player, enemy.Afflictions, amount, critical);
+            else if (!thorns)
+            {
+                GearAfterHit(player, enemy.Afflictions, amount, critical);
+                MarkHit(player, enemy.Id, enemy.Afflictions, tags);
+            }
             if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
             Afflict(player, enemy, tags, amount, damage, critical, cause, chained);
             if (enemy.IsDead && (tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
@@ -540,6 +560,7 @@ namespace Game.Core
             // Only its fighters reach it: a blow from beyond its fog wall dies on it (Docs/BossEncounters.md 2절).
             if (boss.IsDead || boss.Invulnerable || !boss.CountedFor.Contains(player.Id)) return;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
+            if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             int amount = Combat.Mitigate(damage, boss.Definition.Armor);
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
@@ -550,7 +571,11 @@ namespace Game.Core
                 GearKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
-            else if (!thorns) GearAfterHit(player, boss.Afflictions, amount, critical);
+            else if (!thorns)
+            {
+                GearAfterHit(player, boss.Afflictions, amount, critical);
+                MarkHit(player, boss.Id, boss.Afflictions, tags);
+            }
             Leech(player, cause, amount);
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);

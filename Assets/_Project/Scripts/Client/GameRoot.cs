@@ -2638,6 +2638,12 @@ namespace Game.Client
                 lit = Color.Lerp(new Color(1f, 0.95f, 0.3f, previous.a), new Color(1f, 1f, 1f, previous.a), flash);
                 dark = new Color(0.16f, 0.16f, 0.1f, 0.85f * previous.a);
             }
+            // The ranger's mark: the sight's red, the five lit when it is full.
+            if (mechanic.Id == ClassMechanics.Mark)
+            {
+                lit = new Color(1f, 0.32f, 0.26f, previous.a);
+                dark = new Color(0.2f, 0.1f, 0.1f, 0.85f * previous.a);
+            }
             float dot = track.height;
             if (branches)
             {

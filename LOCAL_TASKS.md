@@ -1337,6 +1337,15 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-02 클래스 개편 W1 다섯째 묶음(레인저) 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Ranger.cs`, `Assets/Tests/EditMode/RangerTests.cs`
+- 왜: 클라우드는 `.meta`를 만들지 않는다. `RangerTests`가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과(`RangerTests` 열), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.134.0
+- 관련 커밋: Add the ranger … (CLOUD_LOG 2026-12-02 레인저 항목)
+- (사람) 레인저로 쏘아 보기: 표식이 쌓일 때 몬스터 위 붉은 조준 고리와 마나 아래 붉은 점이 잘 읽히는지, 저격 자세의 마나 소모가 느껴지는지, 질풍 걸음 ㄱ 물러서며 쏘기의 손맛
+- 결과: (비어 있음)
+
 ### 2026-12-02 클래스 개편 W1 넷째 묶음(소환사·스킬 효과·소리)과 마비·감전 표시 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 다섯의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Summoning.cs`, `Assets/Tests/EditMode/SummonerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Kits.cs`, `Assets/_Project/Scripts/Client/Art/SoundArtKits.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Summoner.cs`(2026-12-02 소환사 그림)

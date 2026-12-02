@@ -139,11 +139,11 @@ namespace Game.Core.Tests
         public void TheWireCarriesShockAndParalysisBesideTheBurnStacks()
         {
             var a = new Afflictions();
-            byte none = BossFlags.WithElectric(BossFlags.WithStacks(BossFlags.Raging, 3), a);
+            byte none = BossFlags.WithAfflictions(BossFlags.WithStacks(BossFlags.Raging, 3), a);
             Assert.AreEqual(0, none & (BossFlags.Shocked | BossFlags.Paralyzed));
             a.ShockTicks = 10;
             a.ParalyzedTicks = 4;
-            byte both = BossFlags.WithElectric(BossFlags.WithStacks(BossFlags.Raging, 3), a);
+            byte both = BossFlags.WithAfflictions(BossFlags.WithStacks(BossFlags.Raging, 3), a);
             Assert.AreNotEqual(0, both & BossFlags.Shocked);
             Assert.AreNotEqual(0, both & BossFlags.Paralyzed);
             Assert.AreEqual(3, BossFlags.StacksOf(both), "the burn stacks are left as they were");

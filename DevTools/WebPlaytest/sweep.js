@@ -11172,6 +11172,64 @@ async function cryomancer(browser) {
   }
 }
 
+// The ranger (W1, Docs/ClassW1/ranger.md, 2026-12-02): 사냥꾼의 표식 marks the slime nearest the aim five deep (a red
+// reticle on it, red dots under the mana), 덫 sets a trap underfoot, 연발 사격 adds to the mark, 저격 자세 goes on and off;
+// then the ultimate 화살 폭풍. PC by keys and the mouse, a small phone by its buttons.
+async function ranger(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 레인저 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'archer');
+    }
+    await game.wait(1000);
+    // Slots: 사냥꾼의 표식, 덫, 연발 사격, 저격 자세.
+    await game.send('classes archer; xp 400000; teach 5; classes archer 1,4,0,9; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene ranger; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.markStacks >= 5 && t.markedClient >= 1 && t.mechanicClient >= 5, 3000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'mark', `${name}: 사냥꾼의 표식이 다섯 겹 (${seen.markStacks}층, 화면 ${seen.markedClient}마리, 점 ${seen.mechanicClient})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 표식 층 점`);
+    await game.shot(`ranger-mark-${name}`, '사냥꾼의 표식: 슬라임 위 붉은 조준 고리, 마나 아래 붉은 점 다섯');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.snares >= 1, 1500);
+    check(!!s, `${name}: 덫이 발밑에 놓인다 (${s ? s.snares : '안 옴'})`);
+    await game.send('mana 1000');
+    await press(2, 'KeyR');
+    await game.wait(300);
+    await game.shot(`ranger-volley-${name}`, '덫(발밑)과 연발 사격의 부채꼴 화살');
+    await press(3, 'KeyF');
+    await game.wait(300);
+    await game.shot(`ranger-stance-${name}`, '저격 자세를 켠 모습');
+
+    const reply = await game.send('learn arrow_storm');
+    check(/ok learn arrow_storm 1/.test(reply || ''), `${name}: 화살 폭풍을 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'arrow_storm', 3000);
+    await game.send('mana 1000');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 화살 폭풍을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
+    await game.wait(400);
+    await game.shot(`ranger-storm-${name}`, '화살 폭풍: 겨눈 곳에 넓은 화살 비');
+    await game.context.close();
+  }
+}
+
 // The electromancer (W1, Docs/ClassW1/electromancer.md, 2026-12-01): 연쇄 번개 jumps along the slimes, shocks them and
 // gathers charge (yellow dots under the mana), 전류 사슬 binds (paralyses) the nearest, 과부하 bursts on the shocked,
 // 피뢰침 stands and strikes; then the two ultimates, one at a time (뇌신 강림, then after a reset 천둥 폭풍).
@@ -11404,7 +11462,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

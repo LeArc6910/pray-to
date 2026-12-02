@@ -59,6 +59,14 @@ namespace Game.Core
         public bool Paralyzed => ParalyzedTicks > 0;
         internal int ParalyzedTicks { get; set; }
         internal int ParalyzeGuard { get; set; }
+        // A ranger's mark (W1, Docs/ClassW1/ranger.md 표식): 0 to MaxMark stacks, each making every blow on it
+        // World.MarkShare harder, gone World.MarkSeconds after the last that renewed it. Exposed (약점 노출): blows on it
+        // are critical more often.
+        public const int MaxMark = 5;
+        public int MarkStacks { get; internal set; }
+        public bool Marked => MarkStacks > 0;
+        internal int MarkTicks { get; set; }
+        internal bool MarkExposed { get; set; }
 
         // As the network carries it (EntityState.Status). Snared is only in a player's own state (the entities' phase
         // byte has room for two marks).
@@ -83,6 +91,9 @@ namespace Game.Core
             ShockTicks = 0;
             ParalyzedTicks = 0;
             ParalyzeGuard = 0;
+            MarkStacks = 0;
+            MarkTicks = 0;
+            MarkExposed = false;
         }
 
         // A new burn replaces the old one when it has more damage still to deal.
@@ -158,6 +169,11 @@ namespace Game.Core
             if (ShockTicks > 0) ShockTicks--;
             if (ParalyzedTicks > 0) ParalyzedTicks--;
             if (ParalyzeGuard > 0) ParalyzeGuard--;
+            if (MarkTicks > 0 && --MarkTicks == 0)
+            {
+                MarkStacks = 0;
+                MarkExposed = false;
+            }
             if (BurnTicks <= 0) return 0;
             BurnTicks--;
             if (BurnTicks == 0) BurnStacks = 0;
