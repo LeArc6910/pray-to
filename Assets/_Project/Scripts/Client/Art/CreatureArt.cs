@@ -928,7 +928,7 @@ namespace Game.Client
 
         // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
         public static Rgba MinionColor(string skill, Rgba color) =>
-            skill == "beast_call" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple
+            skill == "beast_call" || skill == "pack_hunt" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple
             : skill == "raise_skeleton" || skill == "skeleton_mage" || skill == "army_of_dead" ? BoneWhite : color;
 
         // A summon in its branch's look. It faces right; the view flips it to face left. The picture's size is the

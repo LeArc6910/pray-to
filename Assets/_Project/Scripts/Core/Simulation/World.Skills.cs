@@ -68,10 +68,11 @@ namespace Game.Core
             player.SkillRanks[skill] = player.RankOf(skill) + 1;
             // An ultimate just learned is ready at once, as a skill just learned is.
             if (learned && skill.IsUltimate && player.Ultimate == skill) player.UltimateCooldown = 0;
-            if (learned && !skill.IsUltimate && !skill.IsPassive && player.Skills.Count < ClassRules.SkillSlots)
+            // A druid's form skills go into no person's slot (World.Druid.cs); a druid in a form comes back first.
+            if (learned && !skill.IsUltimate && !skill.IsPassive && !skill.IsFormSkill && player.HomeOrder.Count < ClassRules.SkillSlots)
             {
                 var natural = ClassRules.AllSkillsFor(player.Classes);
-                var order = player.SkillOrder.Concat(new[] { natural.IndexOf(skill) }).ToList();
+                var order = player.HomeOrder.Concat(new[] { natural.IndexOf(skill) }).ToList();
                 player.ChangeKit(player.Classes, order);
                 player.ClearCooldown(skill);
             }
@@ -182,7 +183,7 @@ namespace Game.Core
                 }
             }
             player.LearnBasics(player.Classes);
-            player.ChangeKit(player.Classes, player.SkillOrder);
+            player.ChangeKit(player.Classes, player.HomeOrder);
             player.InventoryVersion++;
         }
 
@@ -192,7 +193,7 @@ namespace Game.Core
         {
             foreach (var skill in ClassRules.AllSkillsFor(player.Classes)) player.SkillRanks[skill] = Math.Clamp(rank, 1, SkillRules.MaxRank);
             // The slots stay as they are when they are full; otherwise the defaults fill them.
-            player.ChangeKit(player.Classes, player.SkillOrder);
+            player.ChangeKit(player.Classes, player.HomeOrder);
             foreach (var skill in player.Skills) player.ClearCooldown(skill);
             player.InventoryVersion++;
         }
@@ -212,6 +213,8 @@ namespace Game.Core
                 _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, critical: true, direction: player.Facing));
                 return true;
             }
+            // A druid's shift used in its form: back to a person (World.Druid.cs).
+            if (ShiftBack(player, skill, slot)) return true;
             // A passive (버서커 광폭화, 학살) works from being known and is never used.
             if (skill.IsPassive) return false;
             // The berserker pays in health and rage (World.Berserker.cs).
@@ -220,6 +223,8 @@ namespace Game.Core
             if (!CanUseRogue(player, skill)) return false;
             // The necromancer's skills that spend souls (World.Necromancer.cs).
             if (!CanUseNecromancer(player, skill)) return false;
+            // The druid's forms keep some skills from being used (World.Druid.cs).
+            if (!CanUseDruid(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -267,6 +272,7 @@ namespace Game.Core
             if (PerformRogue(player, skill, slot, aim)) return;
             if (PerformSamurai(player, skill, slot, aim)) return;
             if (PerformNecromancer(player, skill, slot, aim)) return;
+            if (PerformDruid(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -582,6 +588,7 @@ namespace Game.Core
                 GearKill(player);
                 BerserkerKill(player);
                 NecromancerKill(player, cause);
+                DruidKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)
@@ -620,6 +627,7 @@ namespace Game.Core
                 GearKill(player);
                 BerserkerKill(player);
                 NecromancerKill(player, cause);
+                DruidKill(player);
                 FeedMechanic(player, MechanicHook.Kill);
             }
             else if (!thorns)

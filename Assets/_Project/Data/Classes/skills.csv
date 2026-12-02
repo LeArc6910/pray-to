@@ -1,4 +1,4 @@
-id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce,health,rage
+id,name,class,kind,tags,damage,cooldown,mana,radius,speed,range,duration,count,modifiers,grants,description,level,slot,ultimate,fork_a,fork_b,guard,defensive,min_cooldown,rule,stacks,area,pierce,health,rage,form
 # 같은 클래스의 스킬은 적힌 순서다. 첫 줄이 기본 스킬(1레벨, 공짜). level은 배울 수 있는 캐릭터 레벨. slot은 1~11(비우면 적힌 순서), ultimate=yes는 필살기(slot 12, 둘 중 하나만 배운다, 1~3단계). fork_a·fork_b는 5단계 갈림길(능력치). 열은 Docs/Classes.md guard는 필살기의 잠깐 무적(초, 0~3, 필살기에만).
 shield_bash,방패 밀치기,warrior,nova,melee,230,4.5,9,1.4,,,,,,,앞 90°의 적을 치고 2칸 밀친다. 맞히면 결의 +1,1,,,name=방패 강타;rule=shield_slam;damage=40,name=넓은 밀치기;rule=wide_bash;radius=2,,,,shield_bash,,,,,
 block_stance,막기 자세,warrior,buff,,,6,8,,,,0.6,,,,0.6초 동안 앞 120°에서 오는 피해를 60% 막는다(방패면 180°·80%). 막으면 결의 +2,3,,,name=되받아치기;rule=riposte,name=버티기;rule=hold_block;cooldown=4,,yes,,block_stance,,,,,
@@ -143,3 +143,16 @@ plague,역병,necromancer,nova,magic,100,14,28,3.5,,,3,,,,둘레 3.5칸에 100%�
 lord_of_dead,망자의 왕,necromancer,passive,,,1,0,,,,,,,,(패시브) 해골 다섯까지·소환수 피해 +30%·해골 생명력 +30%. 배우면 늘 켜지고 칸을 차지하지 않는다,37,,,name=언데드 군주;rule=undead_lord,name=끝없는 죽음;rule=endless_dead,,,,lord_of_dead,,,,,
 army_of_dead,망자의 군단,necromancer,summon,summon|magic,150,90,40,,5,8,10,1,,,(필살기) 10칸 안 시체와 영혼 모두로 해골을 일으킨다(넷에서 열둘). 10초 싸운다,42,,yes,,,1.2,,,army_of_dead,,,,,
 soul_harvest,영혼 수확,necromancer,nova,magic,3000,90,40,6,,,3,,,,(필살기) 3초 동안 0.5초마다 둘레 6칸을 친다(500%씩). 준 피해의 20%를 채우고 처치하면 영혼 +1 더,42,,yes,,,1.0,,,soul_harvest,,,,,
+thorn_vine,가시 덩굴,druid,zone,magic,150,3,8,1.5,,7,1.5,,,,겨눈 곳(7칸 안)에 가시 덩굴이 1.5초 돋아 둘레 1.5칸을 친다,1,,,name=넓은 덩굴;radius=2.2,name=질긴 덩굴;duration=1,,,,,,,,,
+wolf_form,늑대 변신,druid,buff,,,1.5,10,,,,1,,,,늑대가 되어 칸이 늑대 스킬로 바뀐다(이동 +25%·공격 속도 +30%). 다시 쓰면 사람,3,,,name=날쌘 늑대;rule=swift_wolf,name=피 맛;rule=blood_wolf,,,,wolf_form,,,,,
+bear_form,곰 변신,druid,buff,,,1.5,10,5,,,3,,,,곰이 되어 칸이 곰 스킬로 바뀐다(생명력 +40%·방어도 +50%). 될 때 둘레 5칸 적이 3초 나를 노린다. 다시 쓰면 사람,5,,,name=포효하는 곰;radius=8,name=동굴 곰;rule=cave_bear,,,,bear_form,,,,,
+regrowth_rain,재생의 비,druid,heal,,15,12,20,6,,,5,,,,나와 둘레 6칸 동료가 5초에 걸쳐 최대 생명력 15%를 채운다,8,,,name=넓은 비;radius=9,name=긴 비;duration=3,,,,regrowth_rain,,,,,
+claw,할퀴기,druid,nova,melee,60,3,8,1.8,,,,3,,,(늑대) 앞 둘레 1.8칸을 세 번 할퀸다(각 60%),11,,,name=네 번 할퀴기;count=4,name=찢는 발톱;rule=rending_claw,,,,claw,,,,,,wolf
+maul,내려찍기,druid,nova,melee,220,7,12,2.5,,,1.5,,,,(곰) 둘레 2.5칸에 220%와 기절 1.5초(보스는 느리게),15,,,name=큰 내려찍기;radius=3.5,name=깊은 내려찍기;duration=1,,,,maul,,,,,,bear
+entangling_roots,얽매는 뿌리,druid,nova,magic,60,14,20,2.5,,8,3,,,,겨눈 곳(8칸 안) 둘레 2.5칸 적을 치고 3초 묶는다(보스는 느리게),19,,,name=넓은 뿌리;radius=3.5,name=가시 뿌리;rule=thorn_roots,,,,entangling_roots,,,,,
+pack_howl,무리의 울음,druid,buff,,,20,20,6,,,8,,MoveSpeed+15%;AttackSpeed+15%,,(늑대) 나와 둘레 6칸 동료의 이동·공격 속도가 8초 오른다,23,,,name=긴 울음;duration=4,name=사냥의 울음;Damage+15%,,,,pack_howl,,,,,,wolf
+pack_hunt,무리 사냥,druid,summon,summon,80,25,25,,5,7,15,2,,,(늑대) 늑대 둘을 15초 부른다,28,,,name=큰 무리;count=3,name=긴 사냥;duration=10,,,,,,,,,,wolf
+thick_hide,두꺼운 가죽,druid,buff,,,18,15,,,,8,,,,(곰) 8초 동안 받는 피해 -30%,32,,,name=오래가는 가죽;duration=4,name=가시 가죽;rule=spiked_hide,,yes,,thick_hide,,,,,,bear
+nature_wrath,자연의 분노,druid,zone,magic,600,20,35,4,,8,3,,,,겨눈 곳(8칸 안) 둘레 4칸에 3초 동안 600%를 나눠 친다,37,,,name=넓은 분노;radius=5.5,name=긴 분노;duration=2,,,,,,,,,
+ancient_treant,고대 나무 정령,druid,nova,,0,90,40,6,,,12,,,,(필살기) 12초 나무 정령이 된다(받는 피해 -40%). 둘레 6칸 적을 3초 도발하고 동료가 초당 생명력 2%를 채운다,42,,yes,,,1.0,,,ancient_treant,,,,,
+dragon_awakening,용의 각성,druid,nova,,0,90,40,3,,,10,,,,(필살기) 10초 용이 된다. 피해 +60%·기본 공격이 3칸 불길. 재생의 비는 나가지 않는다,42,,yes,,,1.2,,,dragon_awakening,,,,,

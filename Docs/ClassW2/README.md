@@ -7,7 +7,7 @@
 | 도적 | [rogue.md](rogue.md) | 딜(폭발) | 은신 남은 시간(보라 막대), 숨은 몸은 반투명 | 없음(새 클래스) | 됨(2026-12-02) |
 | 사무라이 | [samurai.md](samurai.md) | 딜(근접 단일) | 납도 0~5(벚꽃 점 5) | 없음(새 클래스) | 됨(2026-12-02) |
 | 네크로맨서 | [necromancer.md](necromancer.md) | 딜·소환(시체) | 영혼 0~10(옅은 초록 점 10) | 없음(새 클래스) | 됨(2026-12-02) |
-| 드루이드 | - | | | | 다음 세션 |
+| 드루이드 | [druid.md](druid.md) | 지원(약)·변신 | 형태(사람·늑대·곰·나무 정령·용, 초록 칸 넷과 이름, 몸 빛깔) | 없음(새 클래스) | 됨(2026-12-02) |
 
 ## 진행
 
@@ -17,7 +17,8 @@
 - 2026-12-02: 사무라이 구현(규칙·시험 11·통신 0.144.0·벚꽃 점 다섯·Playtest `scene samuraiclass`·웹 점검 `samuraiclass`). 아이콘·효과·소리는 자리 것.
 - 2026-12-02: 사무라이 웹 점검 `samuraiclass` 통과(pc·phone-small). 도적 연막탄은 덮치던(`Charge`) 슬라임을 놓쳐 다시 고침(0.145.0, 가만히 있지 않던 몬스터 모두). 0.146.0: 눈 가림 범위를 친 범위(도적 몸 포함)와 맞춤. 웹 점검은 연기 안에 있던 몬스터마다 가려졌는지 본다(`monstersNear`). 도적 웹 점검 `rogue` 통과 20·실패 0(pc·phone-small, 6846089).
 - 2026-12-02: 네크로맨서 구현(규칙·시험 16·통신 0.147.0·영혼 점 열·Playtest `scene necromancer`·웹 점검 `necromancer`). 아이콘·효과·소리는 자리 것.
-- 다음: 드루이드. 틀은 도적·사무라이와 같다(`World.<클래스>.cs`, `PerformX`를 `World.Skills.cs`에 걸기, 시험, `SkillFx.<클래스>.cs` 빌림 표, Playtest 장면, sweep 구역).
+- 2026-12-02: 드루이드 구현(규칙·시험 12·통신 0.148.0, 형태가 칸을 바꿈(`KitMessage`에 사람 칸 순서 `HomeOrder`), 형태 칸·이름·몸 빛깔, Playtest `scene druid`, 웹 점검 `druid`). 아이콘·효과·소리는 자리 것이다.
+- W2 묶음 2(네크로맨서·드루이드) 끝. 다음은 W2b(`Docs/ClassOverhaul.md` 7절).
 
 ## 남은 것
 
@@ -25,6 +26,8 @@
   - 도적: 아이콘 13·효과 13(`SkillFx.Rogue.cs` `Borrowed`)·소리 13 모두 자리 것, 연기 장판 바닥 그림 없음, 숨은 몸의 무기·이름표는 반투명이 아니다
   - 사무라이: 아이콘 13(`BlossomRamp`)·효과 13(`SkillFx.Samurai.cs` `SamuraiBorrowed`)·소리 13 모두 자리 것, 일섬·천본앵 컷신 없음
   - 네크로맨서: 아이콘 13(`SoulRamp`)·효과 13(`SkillFx.Necromancer.cs` `NecromancerBorrowed`)·소리 13 모두 자리 것. 시체 그림 없음(호스트만 안다), 해골·해골 마법사·군단 해골은 정령 몸을 뼈 빛(`CreatureArt.BoneWhite`)으로 칠해 쓴다, 영혼이 날아드는 효과 없음
+  - 드루이드: 아이콘 13(`LeafRamp`)·효과 13(`SkillFx.Druid.cs` `DruidBorrowed`)·소리 13 모두 자리 것. 늑대·곰·나무 정령·용 몸 그림이 없어 사람 몸에 빛깔만 입힌다(`WorldView.FormLook`: 늑대 푸른 잿빛, 곰 갈색, 나무 정령 초록, 용 붉음). 변신 소리와 무리 사냥 늑대의 제 몸도 없다(늑대는 마수 몸에 `CreatureArt.BeastBrown`).
+  - 드루이드 타협(코드): 변신 중 스킬을 배우거나 칸을 바꾸면 사람으로 돌아온다. 형태가 바뀌면 클라이언트는 칸의 재사용 대기 표시를 처음부터 다시 받는다(호스트 값은 그대로).
 
 ### 네크로맨서 빌림 대조표
 
@@ -43,3 +46,21 @@
 | lord_of_dead 망자의 왕 | frenzy | 왕관 해골 | 〃(10) |
 | army_of_dead 망자의 군단 | spirit_legion | 해골 셋 | 〃(11) |
 | soul_harvest 영혼 수확 | blizzard | 낫 | 〃(12) |
+
+### 드루이드 빌림 대조표
+
+| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
+|---|---|---|---|
+| thorn_vine 가시 덩굴 | ice_field | 가시 줄기 | 잎 바스락+나무 두드림(높이 0) |
+| wolf_form 늑대 변신 | wild | 늑대 머리 | 〃(1) |
+| bear_form 곰 변신 | taunt | 곰 머리 | 〃(2) |
+| regrowth_rain 재생의 비 | life_spring | 구름과 빗방울 | 〃(3) |
+| claw 할퀴기 | counter_strike | 잎 초록 자리 그림 | 〃(4) |
+| maul 내려찍기 | ground_slam | 잎 초록 자리 그림 | 〃(5) |
+| entangling_roots 얽매는 뿌리 | rime_ring | 잎 초록 자리 그림 | 〃(6) |
+| pack_howl 무리의 울음 | war_cry | 잎 초록 자리 그림 | 〃(7) |
+| pack_hunt 무리 사냥 | beast_call | 잎 초록 자리 그림 | 〃(8) |
+| thick_hide 두꺼운 가죽 | iron_skin | 잎 초록 자리 그림 | 〃(9) |
+| nature_wrath 자연의 분노 | thunderfall | 잎 초록 자리 그림 | 〃(10) |
+| ancient_treant 고대 나무 정령 | bulwark | 잎 초록 자리 그림 | 〃(11) |
+| dragon_awakening 용의 각성 | phoenix_descent | 잎 초록 자리 그림 | 〃(12) |

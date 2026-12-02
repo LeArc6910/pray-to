@@ -2105,6 +2105,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1f), (4.5f, -1f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The druid (Docs/ClassW2/druid.md): four tough slimes close ahead for the claws, the maul and the roots,
+                // and for the bear's and the treant's taunt to draw (sweep.js druid).
+                case "druid":
+                    foreach (var (dx, dy) in new[] { (1.8f, 0f), (2.4f, 0.8f), (2.4f, -0.8f), (3.5f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3327,6 +3333,10 @@ namespace Game.Client
                 json.Field("corpses", world.Corpses.Count);
                 json.Field("cursed", world.Cursed.Count());
                 json.Field("myMinions", world.Minions.Count(m => m.OwnerId == player.Id));
+                // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
+                json.Field("form", (int)player.Form);
+                json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);
+                json.Field("slotSkills", string.Join(",", player.Skills.Select(k => k.Id)));
                 // The passives' looks the view has shown (광폭화, 학살: WorldView.ShowPassiveCue).
                 json.Field("passiveCues", root.View?.PassiveCues ?? 0);
                 json.Field("buffsOn", player.Skills.Select((k, i) => (k, i)).Count(t => t.k != null && player.HasBuff(t.i)));

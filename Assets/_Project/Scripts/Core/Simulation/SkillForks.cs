@@ -429,6 +429,13 @@ namespace Game.Core
         public const string SoulPlague = "soul_plague";
         public const string UndeadLord = "undead_lord";
         public const string EndlessDead = "endless_dead";
+        // Druid (World.Druid.cs).
+        public const string SwiftWolf = "swift_wolf";
+        public const string BloodWolf = "blood_wolf";
+        public const string CaveBear = "cave_bear";
+        public const string RendingClaw = "rending_claw";
+        public const string ThornRoots = "thorn_roots";
+        public const string SpikedHide = "spiked_hide";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -620,6 +627,12 @@ namespace Game.Core
             [SoulPlague] = "맞은 적마다 영혼 +1(셋까지)",
             [UndeadLord] = "소환수 피해 +30% → +60%",
             [EndlessDead] = "해골 20초 → 40초",
+            [SwiftWolf] = "늑대일 때 이동 속도 +15% 더",
+            [BloodWolf] = "늑대일 때 처치하면 최대 생명력 3%",
+            [CaveBear] = "곰일 때 최대 생명력 +20% 더",
+            [RendingClaw] = "맞은 적에게 독(100%를 3초)",
+            [ThornRoots] = "묶인 적에게 독(150%를 3초)",
+            [SpikedHide] = "나를 친 몬스터에게 받은 피해의 30%",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

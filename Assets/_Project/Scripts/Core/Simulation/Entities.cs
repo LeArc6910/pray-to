@@ -243,6 +243,16 @@ namespace Game.Core
         internal RogueState Rogue { get; } = new RogueState();
         internal SamuraiState Samurai { get; } = new SamuraiState();
         internal NecromancerState Necromancer { get; } = new NecromancerState();
+        // The druid's form (DruidForms: 0 a person) and its timers (World.Druid.cs). Sent: PlayerFlags, and the
+        // mechanic's value for a druid.
+        public byte Form { get; internal set; }
+        internal DruidState Druid { get; } = new DruidState();
+        // The person's slots while a wolf or a bear has its own (null as a person): what is saved and what the skill
+        // window shows (Docs/ClassW2/druid.md).
+        IReadOnlyList<int> _homeOrder;
+        public IReadOnlyList<int> HomeOrder => _homeOrder ?? SkillOrder;
+        // Cooldowns of skills out of the slots for a form's, still running, so going back and forth skips none.
+        readonly Dictionary<SkillDefinition, int> _stashedCooldowns = new Dictionary<SkillDefinition, int>();
         public bool Concealed { get; internal set; }
 
         // One a level past the first; a class's first skill's first rank is free.
@@ -262,6 +272,8 @@ namespace Game.Core
         // skills go in the slots.
         internal void ChangeKit(IReadOnlyList<ClassDefinition> classes, IReadOnlyList<int> order)
         {
+            // A druid's form ends first (Docs/ClassW2/druid.md): its slots go back to the person's.
+            if (Form != 0) EndForm();
             LearnBasics(classes);
             var skills = ClassRules.SkillsFor(classes, order, Knows);
             var cooldowns = new int[skills.Count];
@@ -279,6 +291,49 @@ namespace Game.Core
             _cooldowns = cooldowns;
             _buffTicks = buffs;
             KitVersion++;
+            RefreshStats();
+        }
+
+        // A druid's form's slots (World.Druid.cs): the skills going out keep their cooldowns aside, running; those
+        // coming in take theirs, or none. Buffs of the skills going out end. The person's order is kept (HomeOrder).
+        internal void SwapKit(IReadOnlyList<SkillDefinition> skills)
+        {
+            if (_homeOrder == null) _homeOrder = SkillOrder;
+            var cooldowns = new int[skills.Count];
+            var buffs = new int[skills.Count];
+            var old = Skills.ToList();
+            for (int slot = 0; slot < old.Count; slot++)
+                if (!skills.Contains(old[slot]) && _cooldowns[slot] > 0) _stashedCooldowns[old[slot]] = _cooldowns[slot];
+            for (int slot = 0; slot < skills.Count; slot++)
+            {
+                int at = old.IndexOf(skills[slot]);
+                cooldowns[slot] = at >= 0 ? _cooldowns[at] : _stashedCooldowns.TryGetValue(skills[slot], out int left) ? left : 0;
+                buffs[slot] = at >= 0 ? _buffTicks[at] : 0;
+                _stashedCooldowns.Remove(skills[slot]);
+            }
+            Skills = skills.ToList();
+            var natural = ClassRules.AllSkillsFor(Classes);
+            SkillOrder = Skills.Select(s => natural.IndexOf(s)).ToList();
+            _cooldowns = cooldowns;
+            _buffTicks = buffs;
+            KitVersion++;
+            RefreshStats();
+        }
+
+        // Back to a person: the person's slots again, if a form had its own.
+        internal void EndForm()
+        {
+            if (_homeOrder != null)
+            {
+                var natural = ClassRules.AllSkillsFor(Classes);
+                var home = _homeOrder.Where(i => i >= 0 && i < natural.Count).Select(i => natural[i]).ToList();
+                Form = 0;
+                SwapKit(home);
+                _homeOrder = null;
+            }
+            Form = 0;
+            if (Mechanic?.Id == ClassMechanics.Forms) MechanicValue = 0;
+            Druid.Clear();
             RefreshStats();
         }
 
@@ -487,6 +542,11 @@ namespace Game.Core
             if (GuardTicks > 0) GuardTicks--;
             if (SharedTicks > 0 && --SharedTicks == 0) SharedTags = SkillTag.None;
             if (PactTicks > 0) PactTicks--;
+            if (_stashedCooldowns.Count > 0)
+            {
+                foreach (var skill in _stashedCooldowns.Keys.ToList())
+                    if (--_stashedCooldowns[skill] <= 0) _stashedCooldowns.Remove(skill);
+            }
             for (int slot = 0; slot < Skills.Count; slot++)
             {
                 if (_cooldowns[slot] > 0) _cooldowns[slot]--;
@@ -517,7 +577,10 @@ namespace Game.Core
             var forked = buffs.Select(ForkOf).Where(f => f != null && f.Modifiers.Count > 0).SelectMany(f => f.Modifiers).ToList();
             if (forked.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(forked).ToList();
             if (Graces.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(Graces.SelectMany(g => g.Modifiers)).ToList();
+            // A druid's form (World.Druid.cs): its numbers, and its own basic attack.
+            if (Form != 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(DruidForms.ModifiersFor(this)).ToList();
             Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), blessing);
+            if (Form != 0) DruidForms.Strike(this, Stats);
             if (!IsDead) Health = healthShare * Stats.MaxHealth;
             Mana = manaShare * Stats.MaxMana;
         }

@@ -843,11 +843,39 @@ namespace Game.Client
                     level = 0.65f;
                     break;
                 }
+                // ---- Druid (Docs/ClassW2/druid.md): stand-ins until the sound pass (W2 README 남은 것). A rustle of leaves
+                // and a low woody knock, pitched apart per skill so no two are the same. ----
+                case "thorn_vine":
+                case "wolf_form":
+                case "bear_form":
+                case "regrowth_rain":
+                case "claw":
+                case "maul":
+                case "entangling_roots":
+                case "pack_howl":
+                case "pack_hunt":
+                case "thick_hide":
+                case "nature_wrath":
+                case "ancient_treant":
+                case "dragon_awakening":
+                {
+                    int n = Array.IndexOf(Druid, id);
+                    parts.Add(Noise(0, 0.22f + 0.01f * n, 0.3f, 0.5f, attack: 0.02f, decay: 4, seed: 1100 + n));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.3f, 160 + 14 * n, 110 + 8 * n, 0.3f, attack: 0.01f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0.05f, 0.15f, 620 + 30 * n, 520, 0.06f, attack: 0.01f, decay: 6));
+                    level = 0.65f;
+                    break;
+                }
                 default:
                     return null;
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Druid =
+        {
+            "thorn_vine", "wolf_form", "bear_form", "regrowth_rain", "claw", "maul", "entangling_roots", "pack_howl", "pack_hunt", "thick_hide", "nature_wrath", "ancient_treant", "dragon_awakening",
+        };
 
         static readonly string[] Necromancer =
         {

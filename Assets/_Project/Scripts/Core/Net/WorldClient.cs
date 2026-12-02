@@ -48,6 +48,7 @@ namespace Game.Core
             Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
             Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
             Hidden = kind == EntityKind.Player && (flags & PlayerFlags.Hidden) != 0;
+            Form = kind == EntityKind.Player ? PlayerFlags.FormOf(flags) : (byte)0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
@@ -150,6 +151,8 @@ namespace Game.Core
         public bool Angel { get; }
         public bool Graced { get; }
         public bool Hidden { get; }
+        // A druid's form (DruidForms), drawn as the beast.
+        public byte Form { get; }
         // A boss in its rage (R2, BossRage).
         public bool Raging { get; }
 
@@ -703,6 +706,8 @@ namespace Game.Core
         public bool SelfAngel { get; private set; }
         public bool SelfGraced { get; private set; }
         public bool SelfHidden { get; private set; }
+        // This player's druid form (DruidForms), from the snapshot.
+        public byte SelfForm { get; private set; }
         // How many players are lying in their beds, and this player's bed (null without one).
         public int Sleepers { get; private set; }
         // The rift defense as the host last told this player (World.RiftDefense.cs).
@@ -830,6 +835,11 @@ namespace Game.Core
         // Which of the classes' skills is in each slot, as the host has them.
         public IReadOnlyList<int> SkillOrder { get; private set; } = Array.Empty<int>();
 
+        // The person's slots and their order (a druid in a wolf's or a bear's slots keeps them aside, Player.HomeOrder):
+        // what the skill window shows and changes, and what is saved and remembered.
+        public IReadOnlyList<SkillDefinition> HomeSkills { get; private set; } = Array.Empty<SkillDefinition>();
+        public IReadOnlyList<int> HomeSkillOrder { get; private set; } = Array.Empty<int>();
+
         // Goes up whenever the classes or the order change, so the screen can keep them.
         public int KitVersion { get; private set; }
 
@@ -837,12 +847,14 @@ namespace Game.Core
         public byte[] ClassCommand(IReadOnlyList<ClassDefinition> classes, IReadOnlyList<int> order) =>
             new KitMessage(MessageType.ClassCommand, classes.Select(c => _classes.Classes.ToList().IndexOf(c)).Where(i => i >= 0).ToList(), order).Encode();
 
-        void ApplyKit(IReadOnlyList<int> classes, IReadOnlyList<int> order)
+        void ApplyKit(IReadOnlyList<int> classes, IReadOnlyList<int> order, IReadOnlyList<int> home = null)
         {
             Classes = ClassesAt(classes);
             Skills = ClassRules.Slotted(Classes, order);
             var natural = ClassRules.AllSkillsFor(Classes);
             SkillOrder = Skills.Select(s => natural.IndexOf(s)).ToList();
+            HomeSkills = home == null ? Skills : ClassRules.Slotted(Classes, home);
+            HomeSkillOrder = HomeSkills.Select(s => natural.IndexOf(s)).ToList();
             _cooldowns = new int[Skills.Count];
             _buffs = new int[Skills.Count];
             RefreshStats();
@@ -868,7 +880,7 @@ namespace Game.Core
             Supports.SelectMany(pair => pair.Value.Select(gem => (pair.Key.Id, gem.Id))),
             Records.Select(pair => (pair.Key.Kind.ToString(), pair.Key.Id, pair.Value)), Achievements, Pet?.Id,
             PetExperience.Select(pair => (pair.Key, pair.Value)), PetNames.Select(pair => (pair.Key, pair.Value)),
-            Classes.Select(c => c.Id), SkillOrder, JourneyStep, JourneyTaken,
+            Classes.Select(c => c.Id), HomeSkillOrder, JourneyStep, JourneyTaken,
             Waypoints.Select(i => Story?.Places[i].Id).Where(id => id != null).Concat(OpenStones.Select(s => World.StoneId(s.Biome))),
             StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited,
             GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience);
@@ -1318,7 +1330,7 @@ namespace Game.Core
                         break;
                     case MessageType.Kit:
                         var kit = KitMessage.Decode(data, MessageType.Kit);
-                        ApplyKit(kit.Classes, kit.SkillOrder);
+                        ApplyKit(kit.Classes, kit.SkillOrder, kit.HomeOrder);
                         break;
                     case MessageType.Roster:
                         var roster = RosterMessage.Decode(data);
@@ -2445,6 +2457,7 @@ namespace Game.Core
             SelfAngel = (holy & PlayerFlags.Angel) != 0;
             SelfGraced = (holy & PlayerFlags.Blessed) != 0;
             SelfHidden = (holy & PlayerFlags.Hidden) != 0;
+            SelfForm = PlayerFlags.FormOf(holy);
             buffsChanged |= pet != Pet;
             Pet = pet;
             Experience = self.Experience;

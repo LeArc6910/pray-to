@@ -117,9 +117,9 @@ namespace Game.Client
             var all = ClassRules.AllSkillsFor(_client.Classes);
             // The ultimates are not slot skills (AllSkillsFor leaves them out) but are picked from the same list.
             if (_skillPicked != null && !all.Contains(_skillPicked) && !(_skillPicked.IsUltimate && _client.Classes.Contains(_skillPicked.Class))) _skillPicked = null;
-            _skillPicked ??= _client.Skills.FirstOrDefault() ?? all.FirstOrDefault();
+            _skillPicked ??= _client.HomeSkills.FirstOrDefault() ?? all.FirstOrDefault();
             if (_placing != null && (_client.RankOf(_placing) == 0 || !all.Contains(_placing))) _placing = null;
-            if (_swapSlot >= _client.Skills.Count) _swapSlot = -1;
+            if (_swapSlot >= _client.HomeSkills.Count) _swapSlot = -1;
             if (_skillPicked == null) _skillSheet = false;
 
             bool sheet = !lay.Side && _skillSheet;
@@ -146,7 +146,7 @@ namespace Game.Client
 
         void DrawSlotBar(SkillLayout lay)
         {
-            var skills = _client.Skills;
+            var skills = _client.HomeSkills;
             var all = ClassRules.AllSkillsFor(_client.Classes);
             int learned = all.Count(s => _client.RankOf(s) > 0);
             var e = Event.current;
@@ -225,8 +225,8 @@ namespace Game.Client
         void Place(SkillDefinition skill, int slot)
         {
             var all = ClassRules.AllSkillsFor(_client.Classes);
-            var order = _client.SkillOrder.ToList();
-            int at = _client.Skills.ToList().IndexOf(skill);
+            var order = _client.HomeSkillOrder.ToList();
+            int at = _client.HomeSkills.ToList().IndexOf(skill);
             _placing = null;
             if (at == slot || slot >= order.Count) return;
             if (at >= 0) (order[at], order[slot]) = (order[slot], order[at]);
@@ -439,7 +439,7 @@ namespace Game.Client
         void DrawSwapChoices()
         {
             var all = ClassRules.AllSkillsFor(_client.Classes);
-            var unused = all.Where(s => _client.RankOf(s) > 0 && !_client.Skills.Contains(s)).ToList();
+            var unused = all.Where(s => _client.RankOf(s) > 0 && !s.IsFormSkill && !_client.HomeSkills.Contains(s)).ToList();
             GUILayout.Label(Fit($"{_swapSlot + 1}번 칸({(Controls.UsingTouch ? $"{_swapSlot + 1}" : Controls.SkillKeyName(_swapSlot))})에 넣을 배운 스킬을 고른다", _textWidth));
             foreach (var skill in unused)
             {
@@ -447,7 +447,7 @@ namespace Game.Client
                 Icon(Sprites.Icon(skill));
                 if (WrapButton($"{_swapSlot + 1}번 칸에: {skill.Name}", _textWidth - IconRoom))
                 {
-                    var order = _client.SkillOrder.ToList();
+                    var order = _client.HomeSkillOrder.ToList();
                     order[_swapSlot] = all.IndexOf(skill);
                     _swapSlot = -1;
                     Send(_client.ClassCommand(_client.Classes, order), Sound.Click);
@@ -528,16 +528,18 @@ namespace Game.Client
             GUI.enabled = _client.CanRaise(skill);
             if (Ui.Button(new Rect(buttons.x, buttons.y, learnWidth, buttons.height), rank >= skill.MaxRank ? "최고" : rank > 0 ? "올리기" : "배우기", Ui.Look.Primary))
                 Send(_client.LearnSkillCommand(skill), Sound.Click);
-            bool inSlot = _client.Skills.Contains(skill);
+            bool inSlot = _client.HomeSkills.Contains(skill);
             // An ultimate has its own slot (Docs/ClassW0.md W0b): no [칸에 넣기].
-            GUI.enabled = rank > 0 && !skill.IsUltimate && (!inSlot || _client.Skills.Count > 1);
-            if (!skill.IsUltimate && Ui.Button(new Rect(buttons.x + learnWidth + 6, buttons.y, Mathf.Min(120, buttons.width - learnWidth - 6), buttons.height), _placing == skill ? "그만" : "칸에 넣기"))
+            GUI.enabled = rank > 0 && !skill.IsUltimate && !skill.IsFormSkill && (!inSlot || _client.HomeSkills.Count > 1);
+            if (!skill.IsUltimate && !skill.IsFormSkill && Ui.Button(new Rect(buttons.x + learnWidth + 6, buttons.y, Mathf.Min(120, buttons.width - learnWidth - 6), buttons.height), _placing == skill ? "그만" : "칸에 넣기"))
             {
                 _placing = _placing == skill ? null : skill;
                 _swapSlot = -1;
             }
             GUI.enabled = true;
-            if (inSlot) GUILayout.Label(Fit($"{_client.Skills.ToList().IndexOf(skill) + 1}번 칸에 들어 있다", _textWidth));
+            if (inSlot) GUILayout.Label(Fit($"{_client.HomeSkills.ToList().IndexOf(skill) + 1}번 칸에 들어 있다", _textWidth));
+            // A druid's form skill (Docs/ClassW2/druid.md): in the form's slots, never a person's.
+            if (skill.IsFormSkill) GUILayout.Label(Fit($"{DruidForms.Name(skill.Form)} 형태 칸 스킬", _textWidth));
             if (skill.IsUltimate)
                 GUILayout.Label(Ui.Wrap(_client.Ultimate == skill ? $"필살기 칸에 들어 있다 ({Controls.UltimateKeyName} · 큰 단추)"
                     : rank > 0 ? "필살기 칸은 하나: 첫 클래스의 필살기가 들어간다" : $"필살기: 둘 중 하나만 배운다 · 재사용 {skill.Cooldown:0}초", GUI.skin.label, _textWidth));

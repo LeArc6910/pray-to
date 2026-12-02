@@ -646,6 +646,7 @@ namespace Game.Client
             SetDepthOrigin(selfPosition.Y);
             var (selfTint, selfGlow) = StatusLook(_client.SelfStatus, Color.white, Color.clear);
             if (_client.SelfHidden) selfTint = HiddenLook(selfTint);
+            if (_client.SelfForm != 0) selfTint = FormLook(_client.SelfForm, selfTint);
             if (rolled)
             {
                 StartRoll(_self, _client.RollDirection, _client.PreviousPosition, _client.PlayerId,
@@ -1130,6 +1131,7 @@ namespace Game.Client
                 ShowDaunt(body, view);
                 if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 if (view.IsPlayer && view.Hidden) tint = HiddenLook(tint);
+                if (view.IsPlayer && view.Form != 0) tint = FormLook(view.Form, tint);
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // Daunted (W1 R4 뒤): an afraid monster flickers a dark violet; a slowed or held boss is tinted a cold blue.
@@ -3429,6 +3431,17 @@ namespace Game.Client
 
         // A rogue in hiding (W2, Docs/ClassW2/rogue.md): see-through and violet on every screen.
         static Color HiddenLook(Color tint) => new Color(tint.r * 0.7f, tint.g * 0.5f, tint.b, 0.4f);
+
+        // A druid's form (Docs/ClassW2/druid.md), until the beasts have their own bodies (Fable): the person tinted
+        // the beast's colour — a wolf grey-blue, a bear brown, a treant green, a dragon red.
+        static Color FormLook(int form, Color tint) => tint * (form switch
+        {
+            DruidForms.Wolf => new Color(0.65f, 0.72f, 0.9f, 1f),
+            DruidForms.Bear => new Color(0.75f, 0.5f, 0.3f, 1f),
+            DruidForms.Treant => new Color(0.45f, 0.85f, 0.4f, 1f),
+            DruidForms.Dragon => new Color(1f, 0.45f, 0.3f, 1f),
+            _ => Color.white,
+        });
 
         void Place(Body body, Vec2 position, Vec2 facing, float health, float maxHealth, Color tint, Color glow, float deltaTime, float pulse = 0, bool showHealth = true,
             ItemBase weapon = null)

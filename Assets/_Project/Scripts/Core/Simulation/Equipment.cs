@@ -133,12 +133,12 @@ namespace Game.Core
 
         // The weapon in hand's kind (fists when empty) and what its basic attack does.
         public WeaponKind Kind { get; }
-        public BasicAttack Attack { get; }
+        public BasicAttack Attack { get; internal set; }
         // The numbers as though the spare weapon were in hand (null without one): a skill of the spare's branch draws
         // on these (ForSkill).
         public PlayerStats Spare { get; private set; }
         // Tags of the basic attack: the weapon's, or melee when bare-handed, plus whatever buffs grant.
-        public SkillTag AttackTags { get; }
+        public SkillTag AttackTags { get; internal set; }
         // Tags buffs add to every attack and skill.
         public SkillTag GrantedTags { get; }
         // What the worn gear and its sets do besides their stats (Docs/Gear.md).

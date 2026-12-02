@@ -739,7 +739,7 @@ namespace Game.Client
             _kitSeen = _client.KitVersion;
             _chosenClasses.Clear();
             _chosenClasses.AddRange(_client.Classes.Select(c => c.Id));
-            if (!_testGround) Prefs.Set(SkillOrderKey, string.Join(",", _chosenClasses) + "|" + string.Join(",", _client.SkillOrder));
+            if (!_testGround) Prefs.Set(SkillOrderKey, string.Join(",", _chosenClasses) + "|" + string.Join(",", _client.HomeSkillOrder));
         }
 
         // "skillorder4": since the class overhaul (Docs/ClassW0.md, 2026-11-29) each class has up to twelve skills and
@@ -2621,7 +2621,10 @@ namespace Game.Client
             int shown = branches ? ((value & 1) + ((value >> 1) & 1) + ((value >> 2) & 1)) : value;
             // The rogue's hiding is tenths of a second left, shown as seconds.
             bool stealth = mechanic.Id == ClassMechanics.Stealth;
-            var words = new GUIContent(branches ? $"{mechanic.Name} {shown}/3" : stealth ? $"{mechanic.Name} {value / 10f:0.0}" : $"{mechanic.Name} {value}");
+            // The druid's form is a name, not a count (Docs/ClassW2/druid.md).
+            bool forms = mechanic.Id == ClassMechanics.Forms;
+            var words = new GUIContent(branches ? $"{mechanic.Name} {shown}/3" : stealth ? $"{mechanic.Name} {value / 10f:0.0}"
+                : forms ? $"{mechanic.Name} {DruidForms.Name(value)}" : $"{mechanic.Name} {value}");
             float label = Mathf.Min(row.width * 0.45f, _mechanicStyle.CalcSize(words).x + 6);
             var previous = GUI.color;
             GUI.color = new Color(1f, 0.85f, 0.5f, previous.a);
@@ -2676,6 +2679,18 @@ namespace Game.Client
                 float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f) : 0;
                 lit = Color.Lerp(new Color(0.5f, 0.88f, 0.66f, previous.a), new Color(0.85f, 1f, 0.92f, previous.a), glow);
                 dark = new Color(0.08f, 0.16f, 0.12f, 0.85f * previous.a);
+            }
+            // The druid's form: one leaf-green block for the form taken (wolf, bear, treant, dragon), dark as a person.
+            if (forms)
+            {
+                float cell = Mathf.Min(track.height + 2, track.width / 4);
+                for (int i = 1; i <= 4; i++)
+                {
+                    GUI.color = i == value ? new Color(0.55f, 0.9f, 0.4f, previous.a) : new Color(0.1f, 0.18f, 0.08f, 0.85f * previous.a);
+                    GUI.DrawTexture(new Rect(track.x + (i - 1) * cell, track.y, cell - 2, track.height), Texture2D.whiteTexture);
+                }
+                GUI.color = previous;
+                return;
             }
             // The rogue's hiding: a violet bar, always a bar (sixty tenths are too many to be dots).
             if (stealth)

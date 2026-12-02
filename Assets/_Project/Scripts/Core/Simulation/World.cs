@@ -228,6 +228,7 @@ namespace Game.Core
             UpdateRogue();
             UpdateSamurai();
             UpdateNecromancer();
+            UpdateDruid();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -714,6 +715,8 @@ namespace Game.Core
             if (armor) amount = HolyTaken(player, amount);
             // 냉정한 분노 and 고통 무시 (World.Berserker.cs).
             if (armor) amount = BerserkerTaken(player, amount);
+            // 두꺼운 가죽 and the treant (World.Druid.cs).
+            if (armor) amount = DruidTaken(player, source, amount);
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);
@@ -743,6 +746,7 @@ namespace Game.Core
             ClearRogue(player);
             ClearSamurai(player);
             ClearNecromancer(player);
+            ClearDruid(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

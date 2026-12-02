@@ -31,9 +31,9 @@ str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
 str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,block_reflect:30,
-grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer
-grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer
-grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer
+grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid
+grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid
+grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid
 grd3,방패의 마음,-4,-4,grd4,Armor+10%,,,
 grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,
@@ -55,24 +55,24 @@ grd37,북소리,-4,-9,grd12,SkillDuration+6%,,,
 grd38,함성,-4,-11,grd37,SkillDuration+5%;HealthRegen+1,,,
 grd39,전장의 가락,-4,-12,grd38,SkillDuration+8%,,,
 grd_k4,전장의 노래,-5,-13,grd39,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
-grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer
-grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer
-grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer
-grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer
-grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest|necromancer
-grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest|necromancer
-sum1,교감,1,-2,start,Summon:Damage+8%;MaxMana+10,,,summoner|necromancer
-sum2,부름,2,-3,sum1,Summon:Damage+8%,,,summoner|necromancer
-sum3,정령의 벗,2,-4,sum2,Summon:Damage+12%;MaxHealth+5%,notable,,summoner|necromancer
+grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer|druid
+grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid
+grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer|druid
+grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid
+grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest|necromancer|druid
+grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest|necromancer|druid
+sum1,교감,1,-2,start,Summon:Damage+8%;MaxMana+10,,,summoner|necromancer|druid
+sum2,부름,2,-3,sum1,Summon:Damage+8%,,,summoner|necromancer|druid
+sum3,정령의 벗,2,-4,sum2,Summon:Damage+12%;MaxHealth+5%,notable,,summoner|necromancer|druid
 sum9,정령의 숨,1,-6,sum3,HealthRegen+1;MaxMana+10,,,
 sum10,빛의 결속,1,-8,sum9,Summon:Damage+8%;HealthRegen+1,notable,,
 sum14,넋 거두기,2,-9,sum10,MaxMana+15;Summon:Damage+5%,,,
 sum15,혼불,2,-10,sum14,Summon:Damage+8%,,,
 sum30,넋 부르기,2,-12,sum15,Summon:Damage+6%;MaxMana+5,,,
 sum_k3,영혼 수확,3,-13,sum30,MaxHealth-10%,keystone,kill_heal:2;kill_mana:6,
-sum4,정령 군주,3,-6,sum3,Summon:SkillRank+1;SkillDuration+10%,notable,,summoner|necromancer
-sum6,무리의 힘,4,-7,sum4,Summon:Damage+12%,,,summoner|necromancer
-sum12,정령왕의 벗,5,-8,sum6,Summon:Damage+10%;MaxHealth+5%,notable,,summoner|necromancer
+sum4,정령 군주,3,-6,sum3,Summon:SkillRank+1;SkillDuration+10%,notable,,summoner|necromancer|druid
+sum6,무리의 힘,4,-7,sum4,Summon:Damage+12%,,,summoner|necromancer|druid
+sum12,정령왕의 벗,5,-8,sum6,Summon:Damage+10%;MaxHealth+5%,notable,,summoner|necromancer|druid
 sum31,정령 맞이,4,-10,sum12,Summon:Damage+5%;MaxHealth+2%,,,
 sum32,깃드는 힘,4,-11,sum31,Melee:Damage+5%,,,
 sum33,하나 되기,4,-12,sum32,MaxHealth+4%;Summon:Damage+4%,,,

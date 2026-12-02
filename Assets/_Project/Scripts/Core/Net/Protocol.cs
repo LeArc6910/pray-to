@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.147.0";
+        public const string Version = "0.148.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1013,25 +1013,29 @@ namespace Game.Core
     // host telling them the classes and order they have now (MessageType.Kit). See Docs/Classes.md.
     public sealed class KitMessage
     {
-        public KitMessage(MessageType type, IReadOnlyList<int> classes, IReadOnlyList<int> skillOrder)
+        public KitMessage(MessageType type, IReadOnlyList<int> classes, IReadOnlyList<int> skillOrder, IReadOnlyList<int> homeOrder = null)
         {
             Type = type;
             Classes = classes ?? Array.Empty<int>();
             SkillOrder = skillOrder ?? Array.Empty<int>();
+            HomeOrder = homeOrder ?? SkillOrder;
         }
 
         public MessageType Type { get; }
         public IReadOnlyList<int> Classes { get; }
         public IReadOnlyList<int> SkillOrder { get; }
+        // 0.148.0: the person's order of a druid in a wolf's or a bear's slots (Player.HomeOrder); else SkillOrder.
+        public IReadOnlyList<int> HomeOrder { get; }
 
         public byte[] Encode() => Protocol.Build(Type, w =>
         {
             Protocol.WriteIndexes(w, Classes);
             Protocol.WriteIndexes(w, SkillOrder);
+            Protocol.WriteIndexes(w, HomeOrder);
         });
 
         public static KitMessage Decode(byte[] data, MessageType type) =>
-            Protocol.Read(data, type, r => new KitMessage(type, Protocol.ReadIndexes(r), Protocol.ReadIndexes(r)));
+            Protocol.Read(data, type, r => new KitMessage(type, Protocol.ReadIndexes(r), Protocol.ReadIndexes(r), Protocol.ReadIndexes(r)));
     }
 
     public sealed class RefusedMessage
@@ -1272,9 +1276,15 @@ namespace Game.Core
         public const byte Blessed = 4;
         // 0.143.0: a rogue in hiding (W2), drawn see-through on every screen.
         public const byte Hidden = 8;
+        // 0.148.0: a druid's form (DruidForms, 0–4) in the bits above, drawn on every screen.
+        public const int FormShift = 4;
+        public const byte FormMask = 0x70;
 
         public static byte Of(Player player)
-            => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0) | (player.Concealed ? Hidden : 0));
+            => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0) | (player.Concealed ? Hidden : 0)
+                | ((player.Form << FormShift) & FormMask));
+
+        public static byte FormOf(byte flags) => (byte)((flags & FormMask) >> FormShift);
     }
 
     // Something standing in a boss's arena (0.120.0, R2, BossProp): its kind, where, how big, and how much of its

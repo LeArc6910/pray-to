@@ -296,7 +296,7 @@ namespace Game.Core
                 var player = pair.Value.Player;
                 if (player == null || pair.Value.SentKit == player.KitVersion) continue;
                 pair.Value.SentKit = player.KitVersion;
-                Send(pair.Key, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder).Encode(), reliable: true);
+                Send(pair.Key, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder, player.HomeOrder).Encode(), reliable: true);
             }
             foreach (var pair in _connections)
             {
@@ -1134,7 +1134,7 @@ namespace Game.Core
             var ids = request.Classes.Where(i => _classes != null && i >= 0 && i < _classes.Classes.Count).Select(i => _classes.Classes[i].Id);
             var classes = ClassRules.Choose(_classes, ids, _config.MaxClasses);
             bool changed = World.ChangeClasses(player.Id, classes, request.SkillOrder);
-            Send(connection, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder).Encode(), reliable: true);
+            Send(connection, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder, player.HomeOrder).Encode(), reliable: true);
             if (_connections.TryGetValue(connection, out var sent)) sent.SentKit = player.KitVersion;
             if (changed) BroadcastRoster();
         }

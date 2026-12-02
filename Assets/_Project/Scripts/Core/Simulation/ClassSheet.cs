@@ -271,6 +271,28 @@ namespace Game.Core
         // (ultimate) Strikes all round every half second and heals (영혼 수확).
         public const string SoulHarvest = "soul_harvest";
 
+        // Druid (드루이드, World.Druid.cs).
+        // Becomes a wolf, the slots turning to the wolf's skills; again, a person (늑대 변신).
+        public const string WolfForm = "wolf_form";
+        // Becomes a bear, taunting around (곰 변신).
+        public const string BearForm = "bear_form";
+        // Health over a while to the druid and allies around (재생의 비).
+        public const string RegrowthRain = "regrowth_rain";
+        // (wolf) Strikes ahead so many times (할퀴기).
+        public const string Claw = "claw";
+        // (bear) Strikes around and stuns (내려찍기).
+        public const string Maul = "maul";
+        // Strikes and holds the enemies around a spot (얽매는 뿌리).
+        public const string EntanglingRoots = "entangling_roots";
+        // (wolf) Quicker allies around a while (무리의 울음).
+        public const string PackHowl = "pack_howl";
+        // (bear) Less taken a while (두꺼운 가죽).
+        public const string ThickHide = "thick_hide";
+        // (ultimate) A treant a while: taunts, takes less, mends allies around (고대 나무 정령).
+        public const string AncientTreant = "ancient_treant";
+        // (ultimate) A dragon a while: harder blows, fire for its swing (용의 각성).
+        public const string DragonAwakening = "dragon_awakening";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -280,7 +302,8 @@ namespace Game.Core
             ShieldBash, BlockStance, KnightTaunt, ShieldCharge, GuardianOath, SpinSlash, CounterStrike, IronSkin, ShieldThrow, RallyingCry, EarthSlam, Bulwark, JudgementSword,
             VitalStab, Stealth, PoisonCoat, ShadowStep, SmokeBomb, Rend, ShadowClone, Assassinate, EvasionMastery, DeathMark, ShadowExecution, SmokeStorm,
             Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura,
-            SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest };
+            SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest,
+            WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -342,6 +365,11 @@ namespace Game.Core
             EvasionMastery => SkillKind.Passive,
             Sheathe => SkillKind.Buff,
             SoulDrink => SkillKind.Heal,
+            WolfForm => SkillKind.Buff,
+            BearForm => SkillKind.Buff,
+            RegrowthRain => SkillKind.Heal,
+            PackHowl => SkillKind.Buff,
+            ThickHide => SkillKind.Buff,
             RaiseSkeleton => SkillKind.Summon,
             BoneArmor => SkillKind.Buff,
             SkeletonMage => SkillKind.Summon,
@@ -388,8 +416,10 @@ namespace Game.Core
             float area = 0,
             int pierce = 0,
             float health = 0,
-            int rage = 0)
+            int rage = 0,
+            byte form = 0)
         {
+            Form = form;
             Pierce = Math.Max(0, pierce);
             HealthCost = health;
             RageCost = rage;
@@ -494,6 +524,10 @@ namespace Game.Core
         public int RageCost { get; }
         // Always on once learned, never in a slot (SkillKind.Passive).
         public bool IsPassive => Kind == SkillKind.Passive;
+        // The druid's form whose slots it goes in (skills.csv form: 1 wolf, 2 bear), or 0 for a skill of the person's
+        // slots (Docs/ClassW2/druid.md). One of a form never goes in the person's slots.
+        public byte Form { get; }
+        public bool IsFormSkill => Form != 0;
     }
 
     // What a combat class does in a party (Docs/ClassOverhaul.md 2절).
@@ -765,8 +799,8 @@ namespace Game.Core
             if (list.Count == 0) return new List<SkillDefinition>();
             known ??= _ => true;
             int share = Math.Max(1, SkillSlots / list.Count);
-            var skills = list.SelectMany(c => c.Skills.Where(s => !s.IsUltimate && !s.IsPassive && known(s)).Take(share)).Take(SkillSlots).ToList();
-            skills.AddRange(AllSkillsFor(list).Where(s => !s.IsPassive && known(s) && !skills.Contains(s)).Take(SkillSlots - skills.Count));
+            var skills = list.SelectMany(c => c.Skills.Where(s => !s.IsUltimate && !s.IsPassive && !s.IsFormSkill && known(s)).Take(share)).Take(SkillSlots).ToList();
+            skills.AddRange(AllSkillsFor(list).Where(s => !s.IsPassive && !s.IsFormSkill && known(s) && !skills.Contains(s)).Take(SkillSlots - skills.Count));
             return skills;
         }
 
@@ -778,7 +812,8 @@ namespace Game.Core
             var all = AllSkillsFor(classes);
             known ??= _ => true;
             // A passive (버서커 광폭화·학살) is on once known and never takes a slot.
-            bool Slottable(SkillDefinition s) => !s.IsPassive && known(s);
+            // A druid form's skill goes in that form's slots only (World.Druid.cs).
+            bool Slottable(SkillDefinition s) => !s.IsPassive && !s.IsFormSkill && known(s);
             int knownCount = all.Count(Slottable);
             return IsOrder(order, all.Count) && order.Count == Math.Min(SkillSlots, knownCount) && order.All(i => Slottable(all[i]))
                 ? order.Select(i => all[i]).ToList()
@@ -982,7 +1017,8 @@ namespace Game.Core
                         Number(row, "area"),
                         row["pierce"].Length > 0 ? Whole(row, "pierce") : 0,
                         Number(row, "health"),
-                        row["rage"].Length > 0 ? Whole(row, "rage") : 0);
+                        row["rage"].Length > 0 ? Whole(row, "rage") : 0,
+                        FormOf(row["form"]));
                     Validate(skill);
                     skill.Index = skills.Count;
                     owner.Add(skill);
@@ -993,6 +1029,15 @@ namespace Game.Core
         }
 
         // Each kind needs its own columns filled in; the rest may stay blank.
+        // skills.csv form: blank for the person's slots, wolf or bear for a druid form's.
+        static byte FormOf(string text) => text switch
+        {
+            "" => 0,
+            "wolf" => DruidForms.Wolf,
+            "bear" => DruidForms.Bear,
+            _ => throw new FormatException($"form '{text}'은 없는 형태입니다(wolf, bear)."),
+        };
+
         static void Validate(SkillDefinition skill)
         {
             string kind = skill.Kind.ToString().ToLowerInvariant();
@@ -1059,6 +1104,12 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.SmokeStorm || skill.Rule == SkillRuleNames.SmokeBomb:
                     Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Maul || skill.Rule == SkillRuleNames.EntanglingRoots:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.AncientTreant || skill.Rule == SkillRuleNames.DragonAwakening:
+                    Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
                     break;
                 case SkillKind.Passive:
                     if (skill.IsUltimate) throw new FormatException("필살기는 패시브일 수 없습니다.");

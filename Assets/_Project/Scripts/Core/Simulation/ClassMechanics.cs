@@ -88,6 +88,8 @@ namespace Game.Core
         // skills; shown as ten pale green dots. Gone on death.
         public const string Souls = "souls";
         public const int SoulsMax = 10;
+        // The druid's form (World.Druid.cs, DruidForms): 0 a person, 1 wolf, 2 bear, 3 treant, 4 dragon. It never falls.
+        public const string Forms = "forms";
 
         static readonly ClassMechanic[] Rules =
         {
@@ -103,6 +105,7 @@ namespace Game.Core
             new ClassMechanic(Stealth, "은신", StealthMax),
             new ClassMechanic(Iai, "납도", IaiMax),
             new ClassMechanic(Souls, "영혼", SoulsMax),
+            new ClassMechanic(Forms, "형태", DruidForms.Dragon),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

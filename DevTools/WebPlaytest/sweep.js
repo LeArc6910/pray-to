@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11783,6 +11783,77 @@ async function necromancer(browser) {
   }
 }
 
+// The druid (W2, Docs/ClassW2/druid.md, 2026-12-02): 늑대 변신 swaps the slots for the wolf's (할퀴기 in the
+// second), the same button turns back to a person; 곰 변신 then the bear's slots and 내려찍기; then the ultimates 고대
+// 나무 정령 and 용의 각성, each a form a while. Until the beasts have bodies the person is tinted the form's colour
+// (자리표시). PC by keys, a small phone by its buttons.
+async function druid(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 드루이드 ${name} (W2)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'druid');
+    }
+    await game.wait(1000);
+    // Slots: 늑대 변신, 곰 변신, 휘감는 뿌리, 가시 덩굴.
+    await game.send('classes druid; xp 400000; teach 5; classes druid 1,2,6,0; goto wild; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene druid; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.7, profile.context.viewport.height / 2);
+    await game.wait(300);
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.form === 1 && t.formSeen === 1, 2000);
+    const wolf = s || (await game.state());
+    check(!!s && /^wolf_form,claw/.test(wolf.slotSkills || ''), `${name}: 늑대 변신이 칸을 늑대 칸으로 바꾼다 (형태 ${wolf.form}/${wolf.formSeen}, 칸 ${wolf.slotSkills})`);
+    check(!!wolf.mechanicShown, `${name}: 마나 아래 형태 칸`);
+    await press(1, 'KeyE');
+    await game.wait(150);
+    await game.shot(`druid-wolf-${name}`, '늑대 형태: 몸이 회청색(자리표시), 할퀴기, 칸이 늑대 칸, 마나 아래 형태 "늑대"');
+    await game.wait(1400);
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.form === 0 && /^wolf_form,bear_form/.test(t.slotSkills || ''), 2000);
+    check(!!s, `${name}: 같은 단추로 사람으로 돌아오고 사람 칸이 돌아온다 (${s ? s.slotSkills : (await game.state()).slotSkills})`);
+    await game.send('mana 1000');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.form === 2 && t.formSeen === 2, 2000);
+    check(!!s && /^bear_form,maul/.test(s.slotSkills || ''), `${name}: 곰 변신이 칸을 곰 칸으로 바꾼다 (${s ? s.slotSkills : (await game.state()).slotSkills})`);
+    await press(1, 'KeyE');
+    await game.wait(150);
+    await game.shot(`druid-bear-${name}`, '곰 형태: 몸이 갈색(자리표시), 내려찍기가 둘레를 기절시킨다');
+    await game.wait(1400);
+    await press(0, 'KeyQ');
+    await game.until(t => t.form === 0, 2000);
+
+    for (const [ultimate, form, look] of [['ancient_treant', 3, '고대 나무 정령: 몸이 초록(자리표시), 둘레 동료를 채우고 적을 끈다'], ['dragon_awakening', 4, '용의 각성: 몸이 붉은빛(자리표시), 기본 공격이 3칸 불길']]) {
+      if (ultimate === 'dragon_awakening') await game.send('unlearn ancient_treant');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      s = await game.until(t => t.form === form && t.formSeen === form, 3000);
+      check(!!s, `${name}: ${ultimate}로 형태 ${form}이 된다 (${s ? s.form : (await game.state()).form})`);
+      if (!game.touch) await game.page.mouse.click(profile.context.viewport.width * 0.7, profile.context.viewport.height / 2);
+      await game.wait(400);
+      await game.shot(`druid-${ultimate}-${name}`, look);
+      await game.send('ultimate ready');
+      await game.wait(300);
+    }
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -12091,7 +12162,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
