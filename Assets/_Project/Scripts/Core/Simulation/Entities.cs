@@ -672,7 +672,7 @@ namespace Game.Core
         // How many times it has called its minions (RiftAffix.Summon), and the ticks to its next frost burst.
         internal int Summons { get; set; }
         internal int FrostTicks { get; set; }
-        // 울부짖음 (World.Summoning.cs): ticks it goes for the beast instead, and the beast.
+        // Taunted (World.Summoning.cs Taunted): ticks it goes for someone else, and who (a beast's or a player's id).
         internal int TauntTicks { get; set; }
         internal int TauntBy { get; set; }
     }
@@ -1003,6 +1003,9 @@ namespace Game.Core
         public BossState State { get; internal set; }
         public int StateTicks { get; internal set; }
         public int TargetId { get; internal set; }
+        // Taunted by a player (기사 도발, World.Summoning.cs Taunt): ticks its blows go for them, and who.
+        internal int TauntTicks { get; set; }
+        internal int TauntBy { get; set; }
         public BossAttack Attack { get; internal set; }
         public bool IsDead => Health <= 0;
         // Out of reach asleep (only its waking starts the fight, Docs/BossEncounters.md 2절), while it roars, and while

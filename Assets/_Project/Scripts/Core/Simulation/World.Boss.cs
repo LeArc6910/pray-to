@@ -173,6 +173,7 @@ namespace Game.Core
             }
 
             KeepFighters(boss);
+            if (boss.TauntTicks > 0) boss.TauntTicks--;
             var fighters = Fighters(boss);
             // All its fighters fallen or gone: back to the start at once (2절 전멸 리셋).
             if (fighters.Count == 0)
@@ -558,6 +559,8 @@ namespace Game.Core
 
         Player PickTarget(Boss boss, AttackTarget mode, List<Player> fighters)
         {
+            // A taunt (기사 도발) draws every blow that picks one person, whatever way it picks.
+            if (boss.TauntTicks > 0 && fighters.FirstOrDefault(p => p.Id == boss.TauntBy) is Player taunter) return taunter;
             switch (mode)
             {
                 case AttackTarget.Farthest:

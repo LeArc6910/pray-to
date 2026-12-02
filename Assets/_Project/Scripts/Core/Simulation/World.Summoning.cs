@@ -230,7 +230,9 @@ namespace Game.Core
             }
         }
 
-        // A taunted monster walks to the beast that howled and does nothing else. Returns whether it was.
+        // A taunted monster (W1, Docs/ClassW1/README.md R4 뒤 구현): drawn by a beast that howled (or a beast or giant
+        // that holds the front), it walks to it and does nothing else; drawn by a player (기사 도발), it goes for that
+        // player as for anyone it noticed, and fights them. Returns whether it is held by a beast (and so moved here).
         bool Taunted(Enemy enemy)
         {
             if (enemy.TauntTicks <= 0) return false;
@@ -238,6 +240,13 @@ namespace Game.Core
             var beast = _minions.FirstOrDefault(m => m.Id == enemy.TauntBy);
             if (beast == null)
             {
+                var player = FindPlayer(enemy.TauntBy);
+                if (player != null && !player.IsDead)
+                {
+                    enemy.TargetId = player.Id;
+                    if (enemy.State == EnemyState.Idle) enemy.State = EnemyState.Chase;
+                    return false;
+                }
                 enemy.TauntTicks = 0;
                 return false;
             }
@@ -246,6 +255,22 @@ namespace Game.Core
             if (gap > 0.1f)
                 enemy.Position = Collision.Move(Map, enemy.Position, enemy.Definition.Radius, to.Normalized * Math.Min(gap, enemy.Definition.Speed * TickSeconds), monster: true);
             return true;
+        }
+
+        // Draws a monster to someone (a player or a minion, by id) for these ticks; a longer draw is not cut short.
+        internal static void Taunt(Enemy enemy, int byId, int ticks)
+        {
+            if (enemy.TauntTicks > ticks && enemy.TauntBy != byId) return;
+            enemy.TauntTicks = ticks;
+            enemy.TauntBy = byId;
+        }
+
+        // Draws a boss to a player for these ticks: its next blows that pick one person pick them (PickTarget).
+        internal static void Taunt(Boss boss, int playerId, int ticks)
+        {
+            if (boss.TauntTicks > ticks && boss.TauntBy != playerId) return;
+            boss.TauntTicks = ticks;
+            boss.TauntBy = playerId;
         }
 
         void DismissMinions(Predicate<Minion> which)
