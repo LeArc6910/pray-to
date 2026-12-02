@@ -204,6 +204,14 @@ namespace Game.Core
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || player.Riding || slot < 0 || slot >= player.Skills.Count || player.CooldownTicks(slot) > 0) return false;
             var skill = player.Skills[slot];
+            // One that is switched on and off (저격 자세, 신앙의 오라) used while on goes off: free, no cooldown, and
+            // the event says so (Critical), so screens show it going off rather than going on again.
+            if (SkillRuleNames.IsToggle(skill.Rule) && player.HasBuff(slot))
+            {
+                player.EndBuff(slot);
+                _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, critical: true, direction: player.Facing));
+                return true;
+            }
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -242,6 +250,7 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
             FeedMechanic(player, MechanicHook.Skill);
             SpendCharge(player, skill, slot);
+            if (PerformPriest(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -304,8 +313,6 @@ namespace Game.Core
                     else Fire(player, skill, slot);
                     break;
                 case SkillKind.Buff:
-                    // 저격 자세 used while on goes off.
-                    if (ToggleStance(player, skill, slot)) break;
                     // An ultimate is never a buff (ClassData checks it): the slot has no buff timer.
                     if (slot < player.Skills.Count)
                     {
@@ -379,7 +386,7 @@ namespace Game.Core
             var context = player.ContextFor(skill);
             critical = _random.Chance(stats.CritChanceFor(context) / 100f);
             return stats.DamageFor(context) * skill.Damage / 100f * SkillRules.DamageScale(player.PowerOf(skill)) * SkillSupports.DamageFactor(skill, player.SupportsOf(skill))
-                * player.ForkDamage(skill) * (critical ? stats.CritDamageFor(context) / 100f : 1f);
+                * player.ForkDamage(skill) * HolyFactor(player, skill) * (critical ? stats.CritDamageFor(context) / 100f : 1f);
         }
 
         // One projectile where the player faces, or a volley fanned out around that.
@@ -483,6 +490,7 @@ namespace Game.Core
             {
                 ThrowShards(owner, projectile, at);
                 LeaveZone(owner, projectile.Skill, projectile.Cause + 1, at, projectile.Damage, projectile.Critical, projectile.Tags);
+                HolyBoltEnded(owner, projectile, at);
             }
             return true;
         }
@@ -534,6 +542,7 @@ namespace Game.Core
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
             _events.Add(new SimEvent(SimEventType.Hit, player.Id, enemy.Id, amount, critical, cause: cause, tags: tags));
             Leech(player, cause, amount);
+            LifeChained(player, enemy.Id, amount);
             if (!thorns && !chained) FeedMechanic(player, MechanicHook.Strike);
             // A pack's monster struck before it noticed anyone wakes its pack (World.Packs.cs).
             Provoked(enemy, player);
@@ -577,6 +586,7 @@ namespace Game.Core
                 MarkHit(player, boss.Id, boss.Afflictions, tags);
             }
             Leech(player, cause, amount);
+            LifeChained(player, boss.Id, amount);
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);
         }

@@ -16,7 +16,7 @@ namespace Game.Client
         {
             Directory.CreateDirectory(folder);
             const int Width = 216;
-            var sheet = new PixelImage(Width, 560);
+            var sheet = new PixelImage(Width, 680);
             for (int ty = 0; ty < sheet.Height; ty++)
                 for (int tx = 0; tx < sheet.Width; tx++)
                     sheet[tx, ty] = floor[tx % floor.Width, ty % floor.Height];
@@ -68,6 +68,14 @@ namespace Game.Client
             Put(GroundArt.Ground(HazardShape.Crack, true, 80, 16, 2, 1), 126, y + 34);
             Put(GroundArt.Ground(HazardShape.Water, false, 32, 32, 1, 0), 176, y + 44);
             y += 80;
+            // Marks a player lays (GroundArt.Marks): the ranger's trap, then a summoner's spring and a priest's, four
+            // frames each.
+            for (int f = 0; f < F; f++) Put(GroundArt.Snare(f), 8 + f * 30, y);
+            y += 28;
+            for (int f = 0; f < F; f++) Put(GroundArt.Spring(f, false), 6 + f * 38, y);
+            y += 38;
+            for (int f = 0; f < F; f++) Put(GroundArt.Spring(f, true), 6 + f * 38, y);
+            y += 40;
 
             var cut = new PixelImage(Width, y);
             cut.Draw(sheet, 0, 0);

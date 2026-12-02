@@ -64,6 +64,10 @@ namespace Game.Core
         Lamp,
         Bell,
         Wedge,
+        // Not a boss's: marks a player laid on the ground (World.GroundMarks), drawn flat and walked over. The ranger's
+        // trap, and a spring (the summoner's, the priest's 치유의 샘 and 천상의 은총; mark 1 for the priest's light).
+        Snare,
+        Spring,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

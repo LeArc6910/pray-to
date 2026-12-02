@@ -222,6 +222,26 @@ namespace Game.Core
         internal Vec2 StillSpot { get; set; }
         internal int WindTicks { get; set; }
 
+        // A priest's care (World.Priest): their faith's part healed toward the next point; the boons on them (축복, the
+        // aura), the shield (보호막) and whose, what is taken less (대치유) and how long, the angel over them, the
+        // immunity (정화) and the heal spread over seconds (지속 치유).
+        internal float FaithHealed { get; set; }
+        internal List<Grace> Graces { get; } = new List<Grace>();
+        public float HolyShield { get; internal set; }
+        internal int HolyShieldTicks { get; set; }
+        internal int ShieldFrom { get; set; }
+        internal int ShieldSlot { get; set; }
+        internal float ShieldBurst { get; set; }
+        internal float TakenLess { get; set; }
+        internal int TakenLessTicks { get; set; }
+        public int AngelTicks { get; internal set; }
+        internal bool AngelTouch { get; set; }
+        public int ImmuneTicks { get; internal set; }
+        internal int RenewTicks { get; set; }
+        internal int RenewFrom { get; set; }
+        internal float RenewShare { get; set; }
+        public bool Blessed => Graces.Count > 0;
+
         // One a level past the first; a class's first skill's first rank is free.
         public int SkillPoints => SkillRules.PointsLeft(Level, SkillRanks);
 
@@ -476,6 +496,7 @@ namespace Game.Core
             IEnumerable<Modifier> blessing = Blessing?.Buff;
             var forked = buffs.Select(ForkOf).Where(f => f != null && f.Modifiers.Count > 0).SelectMany(f => f.Modifiers).ToList();
             if (forked.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(forked).ToList();
+            if (Graces.Count > 0) blessing = (blessing ?? Enumerable.Empty<Modifier>()).Concat(Graces.SelectMany(g => g.Modifiers)).ToList();
             Stats = PlayerStats.From(Equipment, Classes, buffs, Food, Level, Passives, Pet == null ? null : Pets.ModifiersAt(Pet, PetLevel), blessing);
             if (!IsDead) Health = healthShare * Stats.MaxHealth;
             Mana = manaShare * Stats.MaxMana;

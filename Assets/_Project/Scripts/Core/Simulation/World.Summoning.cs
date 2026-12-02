@@ -96,6 +96,7 @@ namespace Game.Core
         // 샘터: ground that heals players in it a while (생명의 샘 ㄱ).
         sealed class Spring
         {
+            public int Id;
             public int OwnerId;
             public int Slot;
             public Vec2 Centre;
@@ -839,17 +840,19 @@ namespace Game.Core
                 HealPlayer(ally, ally.Stats.MaxHealth * share);
             }
             if (player.Forked(skill, SkillForkRules.SpringPool))
-                _springs.Add(new Spring { OwnerId = player.Id, Slot = slot, Centre = player.Position, TicksLeft = Ticks(SpringSeconds), BeatIn = Ticks(1) });
+                _springs.Add(new Spring { Id = _nextId++, OwnerId = player.Id, Slot = slot, Centre = player.Position, TicksLeft = Ticks(SpringSeconds), BeatIn = Ticks(1) });
             if (player.Forked(skill, SkillForkRules.SpiritWater))
                 foreach (var minion in _minions)
                     if (minion.OwnerId == player.Id) minion.TicksLeft += Ticks(SpiritWaterSeconds);
         }
 
-        void HealPlayer(Player player, float amount)
+        // How much it filled.
+        float HealPlayer(Player player, float amount)
         {
             float healed = Math.Max(0, Math.Min(player.Stats.MaxHealth - player.Health, amount));
             player.Health += healed;
             _events.Add(new SimEvent(SimEventType.Healed, player.Id, amount: (int)Math.Round(healed)));
+            return healed;
         }
 
         void UpdateSprings()

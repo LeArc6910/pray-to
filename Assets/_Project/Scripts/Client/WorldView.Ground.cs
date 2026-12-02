@@ -278,6 +278,12 @@ namespace Game.Client
                     DrawPitProp(prop);
                     continue;
                 }
+                // A player's trap or spring lies flat on the floor (2026-12-02: a trap laid was not seen till it went off).
+                if (prop.Kind == PropKind.Snare || prop.Kind == PropKind.Spring)
+                {
+                    DrawGroundMark(prop);
+                    continue;
+                }
                 if (!_propSprites.TryGetValue(prop.Id, out var sprite))
                 {
                     sprite = Renderer(_root.transform, "Prop", PropSprite(prop.Kind, 0), Color.white);
@@ -342,7 +348,7 @@ namespace Game.Client
                 _propLooks.Remove(id);
                 bool goneUnlit = !_propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
-                if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent)
+                if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Snare && gone.Kind != PropKind.Spring)
                 {
                     var at = new Vector3(gone.At.X, gone.At.Y, 0);
                     Impact(at, gone.Kind == PropKind.Pillar ? 0.9f : 0.5f);
@@ -382,6 +388,30 @@ namespace Game.Client
                 _propsKnown.Remove(id);
             }
         }
+
+        // A trap or a spring a player laid: flat under everyone, a spring stretched to its reach, faded in.
+        void DrawGroundMark(PropState prop)
+        {
+            bool snare = prop.Kind == PropKind.Snare;
+            bool holy = prop.Mark == 1;
+            if (!_propSprites.TryGetValue(prop.Id, out var sprite))
+            {
+                sprite = Renderer(_root.transform, snare ? "Snare" : "Spring", MarkSprite(snare, holy, 0), Color.white);
+                sprite.sortingOrder = snare ? 33 : 32;
+                _propSprites[prop.Id] = sprite;
+                _propsKnown[prop.Id] = (Time.time, prop.Kind, prop.Position, prop.Health, -1);
+            }
+            int frame = Mathf.FloorToInt(Time.time * (snare ? 3 : 5) + prop.Id) % GroundArt.Frames;
+            sprite.sprite = MarkSprite(snare, holy, frame);
+            sprite.transform.localPosition = new Vector3(prop.Position.X, prop.Position.Y, 0);
+            float across = snare ? 1 : prop.Radius * 2 * Sprites.PixelsPerUnit / (float)GroundArt.SpringSize;
+            float grown = Mathf.Clamp01((Time.time - _propsKnown[prop.Id].Born) / 0.3f);
+            sprite.transform.localScale = new Vector3(across * grown, across * grown, 1);
+        }
+
+        static Sprite MarkSprite(bool snare, bool holy, int frame) => snare
+            ? Sprites.Get($"fx/mark/snare/{frame}", () => GroundArt.Snare(frame), new Vector2(0.5f, 0.5f))
+            : Sprites.Get($"fx/mark/spring/{(holy ? "holy" : "water")}/{frame}", () => GroundArt.Spring(frame, holy), new Vector2(0.5f, 0.5f));
 
         // A standing sand pit: the ground picture of a pit its size, under everyone.
         void DrawPitProp(PropState prop)

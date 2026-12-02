@@ -11208,13 +11208,21 @@ async function ranger(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.snares >= 1, 1500);
     check(!!s, `${name}: 덫이 발밑에 놓인다 (${s ? s.snares : '안 옴'})`);
+    // Before it springs the trap is on screen too (a ground mark in the snapshot, 2026-12-02).
+    s = await game.until(t => t.snaresClient >= 1, 1500);
+    check(!!s, `${name}: 터지기 전의 덫이 화면에 보인다 (${s ? s.snaresClient : '안 옴'})`);
     await game.send('mana 1000');
     await press(2, 'KeyR');
     await game.wait(300);
     await game.shot(`ranger-volley-${name}`, '덫(발밑)과 연발 사격의 부채꼴 화살');
     await press(3, 'KeyF');
-    await game.wait(300);
-    await game.shot(`ranger-stance-${name}`, '저격 자세를 켠 모습');
+    s = await game.until(t => t.toggleOn, 1500);
+    check(!!s, `${name}: 저격 자세가 켜진다`);
+    await game.shot(`ranger-stance-${name}`, '저격 자세를 켠 모습(휴대폰 칸에 "켬")');
+    await press(3, 'KeyF');
+    s = await game.until(t => !t.toggleOn, 1500);
+    check(!!s, `${name}: 다시 누르면 저격 자세가 꺼진다`);
+    await game.shot(`ranger-stance-off-${name}`, '저격 자세를 끈 모습: 회색 "해제" 글자, 스킬 효과 없음');
 
     const reply = await game.send('learn arrow_storm');
     check(/ok learn arrow_storm 1/.test(reply || ''), `${name}: 화살 폭풍을 배운다 (${reply})`);
@@ -11226,6 +11234,73 @@ async function ranger(browser) {
     check(!!s, `${name}: 화살 폭풍을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
     await game.wait(400);
     await game.shot(`ranger-storm-${name}`, '화살 폭풍: 겨눈 곳에 넓은 화살 비');
+    await game.context.close();
+  }
+}
+
+// The priest (W1, Docs/ClassW1/priest.md, 2026-12-02): hurt, 치유 fills the player back and gathers faith (white dots
+// under the mana), 보호막 puts a shield on, 치유의 샘 lays holy ground (a gold ring the client shows), 신앙의 오라 goes
+// on and off; then the ultimate 천상의 은총. PC by keys and the mouse, a small phone by its buttons.
+async function priest(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 프리스트 ${name} (W1)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'priest');
+    }
+    await game.wait(1000);
+    // Slots: 치유, 보호막, 치유의 샘, 신앙의 오라.
+    await game.send('classes priest; xp 400000; teach 5; classes priest 1,3,5,8; goto wild; mana 1000');
+    await game.wait(600);
+    await game.send('scene priest; monsters hold');
+    await game.wait(600);
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.75, profile.context.viewport.height / 2);
+    await game.send('heal 20');
+    await game.wait(300);
+    const hurt = await game.state();
+    await press(0, 'KeyQ');
+    let s = await game.until(t => t.healthShare > hurt.healthShare + 0.1 && t.mechanicClient >= 1, 3000);
+    const seen = s || (await game.state());
+    check(!!s && s.mechanic === 'faith', `${name}: 치유가 생명력을 채우고 신앙이 쌓인다 (${hurt.healthShare.toFixed(2)} → ${seen.healthShare.toFixed(2)}, 신앙 ${seen.mechanicClient})`);
+    check(!!s && s.mechanicShown, `${name}: 마나 아래 신앙 점`);
+    await game.shot(`priest-heal-${name}`, '치유: 내 몸에 빛, 마나 아래 흰 신앙 점');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.holyShield > 0, 1500);
+    check(!!s, `${name}: 보호막이 걸린다 (${s ? s.holyShield.toFixed(0) : '안 옴'})`);
+    await game.send('mana 1000');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.holyFields >= 1 && t.springsClient >= 1, 1500);
+    check(!!s, `${name}: 치유의 샘이 놓이고 화면에 보인다 (${s ? s.springsClient : '안 옴'})`);
+    await game.wait(300);
+    await game.shot(`priest-spring-${name}`, '보호막과 치유의 샘: 땅에 금빛 고리');
+    await press(3, 'KeyF');
+    s = await game.until(t => t.toggleOn, 1500);
+    check(!!s, `${name}: 신앙의 오라가 켜진다`);
+    await game.shot(`priest-aura-${name}`, '신앙의 오라를 켠 모습(칸에 "켬")');
+    await press(3, 'KeyF');
+    s = await game.until(t => !t.toggleOn, 1500);
+    check(!!s, `${name}: 다시 누르면 오라가 꺼진다`);
+
+    const reply = await game.send('learn heavens_grace');
+    check(/ok learn heavens_grace 1/.test(reply || ''), `${name}: 천상의 은총을 배운다 (${reply})`);
+    s = await game.until(t => t.ultimate === 'heavens_grace', 3000);
+    await game.send('mana 1000');
+    if (game.touch) await game.press('필살기');
+    else await game.page.keyboard.press('KeyT');
+    s = await game.until(t => t.ultimatesUsed === 1, 3000);
+    check(!!s, `${name}: 천상의 은총을 쓴다 (${s ? s.ultimatesUsed : '안 옴'})`);
+    await game.wait(600);
+    await game.shot(`priest-grace-${name}`, '천상의 은총: 넓은 금빛 장판');
     await game.context.close();
   }
 }
@@ -11462,7 +11537,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, title, ultimate, pyromancer, cryomancer, electromancer, ranger, priest, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

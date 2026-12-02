@@ -222,6 +222,7 @@ namespace Game.Core
             UpdateElectromancy();
             UpdateCryomancy();
             UpdateRanger();
+            UpdatePriest();
             UpdateFirebirds();
             UpdateAfflictions();
             // The ice cave's falling icicles (World.IceSand.cs), laid before the hazards land this tick.
@@ -697,6 +698,8 @@ namespace Game.Core
             if (armor) amount = ShieldTaken(player, source, amount);
             // A guardian spirit and a swap's ward (World.Summoning.cs).
             if (armor) amount = GuardTaken(player, amount);
+            // A priest's care: less taken, then their shield (World.Priest.cs).
+            if (armor) amount = HolyTaken(player, amount);
             BreakRecall(player);
             BreakDungeonCharge(player);
             EndFishing(player, FishingReeled);
@@ -708,6 +711,8 @@ namespace Game.Core
             FeedMechanic(player, MechanicHook.Hurt);
             // The test ground's log, and "죽지 않기" keeping the player at 1 (nothing in an ordinary world).
             NoteHitOnPlayer(player, source, cause, damage, amount, armor, kind);
+            // 수호 천사 keeps them standing once.
+            if (player.IsDead && player.AngelTicks > 0) SaveByAngel(player);
             if (!player.IsDead) return amount;
 
             player.Health = 0;
@@ -716,6 +721,7 @@ namespace Game.Core
             player.Attacking = false;
             player.HealTicks = 0;
             player.ClearBuffs();
+            ClearHoly(player);
             player.Afflictions.Clear();
             // With others in the world there is time for one of them to come (DownSeconds, World.Revive).
             player.RespawnTicks = Ticks(_players.Count > 1 ? Math.Max(DownSeconds, _config.RespawnSeconds) : _config.RespawnSeconds);

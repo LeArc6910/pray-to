@@ -2064,6 +2064,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (3f, 0f), (4f, 0.8f), (5f, -0.8f), (6f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The priest (Docs/ClassW1/priest.md): three tough slimes four tiles east, for 신성 폭발 and the light of
+                // 천상의 은총 to fall on, out of the way of the heals and shields (sweep.js priest).
+                case "priest":
+                    foreach (var (dx, dy) in new[] { (4f, 0f), (4.5f, 1f), (4.5f, -1f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3198,6 +3204,13 @@ namespace Game.Client
                 json.Field("markStacks", world.Enemies.Where(e => !e.IsDead).Select(e => e.Afflictions.MarkStacks).DefaultIfEmpty(0).Max());
                 json.Field("markedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Marked) ?? 0);
                 json.Field("snares", world.SnareCount);
+                // Marks on the ground as the client has them (World.GroundMarks): traps, and springs (holy or water).
+                json.Field("snaresClient", root.LocalClient?.Props().Count(p => p.Kind == PropKind.Snare) ?? 0);
+                json.Field("springsClient", root.LocalClient?.Props().Count(p => p.Kind == PropKind.Spring) ?? 0);
+                // The priest's (W1): holy ground standing, the shield on the player, and whether an aura or stance is on.
+                json.Field("holyFields", world.HolyFieldCount);
+                json.Field("holyShield", player.HolyShield);
+                json.Field("toggleOn", player.Skills.Select((k, i) => (k, i)).Any(t => t.k != null && SkillRuleNames.IsToggle(t.k.Rule) && player.HasBuff(t.i)));
                 json.Field("shockedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Shocked) ?? 0);
                 json.Field("paralyzedClient", root.LocalClient?.Others().Count(v => (v.Kind == EntityKind.Monster || v.Kind == EntityKind.Boss) && v.Paralyzed) ?? 0);
                 json.Field("firebirds", world.FirebirdCount);

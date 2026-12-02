@@ -949,6 +949,8 @@ namespace Game.Core
             var props = World.Props.Where(p => InView(p.Position, p.Radius))
                 .Select(p => new PropState(p.Id, p.Kind, p.Position, p.Radius, p.Breakable ? (byte)Math.Clamp((int)MathF.Ceiling(p.Health / p.MaxHealth * 255), 0, 255) : (byte)255,
                     World.PropMark(p, viewer)))
+                .Concat(World.GroundMarks().Where(m => InView(m.At, m.Radius))
+                    .Select(m => new PropState(m.Id, m.Kind, m.At, m.Radius, 255, m.Mark)))
                 .ToList();
             // The gimmicks under way of the sleeping bosses in view (Docs/BossEncounters.md 3절): the step and what of it is done.
             var gimmicks = World.Bosses.Where(b => !b.IsDead && World.StepNow(b) != null && InView(b.Position, b.Definition.Radius))

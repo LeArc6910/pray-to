@@ -294,6 +294,27 @@ namespace Game.Core
         // The rain is fire. 불화살 비.
         public const string FireRain = "fire_rain";
 
+        // The priest's (Docs/ClassW1/priest.md, World.Priest.cs).
+        public const string PiercingLight = "piercing_light";
+        public const string LightOrb = "light_orb";
+        public const string Renew = "renew";
+        public const string OverflowWard = "overflow_ward";
+        public const string LoneBlessing = "lone_blessing";
+        public const string ReflectWard = "reflect_ward";
+        public const string DoubleWard = "double_ward";
+        public const string CleansingLight = "cleansing_light";
+        public const string FollowingSpring = "following_spring";
+        public const string SearingSpring = "searing_spring";
+        public const string Judgement = "judgement";
+        public const string RingOfLight = "ring_of_light";
+        public const string ManyAngels = "many_angels";
+        public const string AngelTouch = "angel_touch";
+        public const string BattleAura = "battle_aura";
+        public const string WideAura = "wide_aura";
+        public const string LifeChain = "life_chain";
+        public const string BreathOfLife = "breath_of_life";
+        public const string VeilOfLight = "veil_of_light";
+
         public const float ShardShare = 0.4f;
         public const float FrostAuraReach = 2f;
         public const float EndSpikesShare = 0.5f;
@@ -387,6 +408,25 @@ namespace Game.Core
             [WalkingAim] = "움직여도 피해 증가의 절반",
             [HuntingGround] = "둘레 4칸 동료의 원거리 피해 +20%",
             [FireRain] = "화염 태그",
+            [PiercingLight] = "적·동료를 모두 꿰뚫는다",
+            [LightOrb] = "터지며 둘레 1.5칸 적, 동료 생명력 6%",
+            [Renew] = "6초 동안 나눠서 60%",
+            [OverflowWard] = "넘친 만큼 보호막(최대 30%)",
+            [LoneBlessing] = "겨눈 쪽 동료 하나에 피해 +35%",
+            [ReflectWard] = "깨질 때 둘레 2칸 200%",
+            [DoubleWard] = "가까운 동료 둘에",
+            [CleansingLight] = "지운 효과마다 생명력 8% 더",
+            [FollowingSpring] = "나를 따라온다",
+            [SearingSpring] = "안의 적 초당 40%",
+            [Judgement] = "밀치지 않고 1초 기절",
+            [RingOfLight] = "2초 뒤 한 번 더 50%",
+            [ManyAngels] = "둘레 동료 모두",
+            [AngelTouch] = "막을 때 2초 무적도",
+            [BattleAura] = "재생 대신 방어도 +25%",
+            [WideAura] = "효과 -30%",
+            [LifeChain] = "묶인 적을 동료가 치면 그 피해의 3%가 생명력",
+            [BreathOfLife] = "쓰러진 동료 하나를 25%로 일으킨다",
+            [VeilOfLight] = "회복 대신 6초 보호막 37%",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

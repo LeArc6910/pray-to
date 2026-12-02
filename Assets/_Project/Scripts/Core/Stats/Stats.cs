@@ -41,6 +41,8 @@ namespace Game.Core
         Fire = 1 << 4,
         Cold = 1 << 5,
         Lightning = 1 << 6,
+        // Light (the priest's): not an element, it only grows with faith (World.Priest.cs).
+        Holy = 1 << 7,
     }
 
     public enum ModifierKind

@@ -63,6 +63,9 @@ namespace Game.Core
         // The ranger's (W1): the mark stacks on what they marked (World.Ranger.cs sets it every tick), shown as five
         // green dots.
         public const string Mark = "mark";
+        // The priest's faith (World.Priest.cs): filled by healing and boons, spent whole on the next.
+        public const string Faith = "faith";
+        public const int FaithMax = 5;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -72,6 +75,7 @@ namespace Game.Core
             new ClassMechanic(Charge, "전하", MaxCharge),
             new ClassMechanic(SummonBranches, "공명", 7),
             new ClassMechanic(Mark, "표식 층", Afflictions.MaxMark),
+            new ClassMechanic(Faith, "신앙", FaithMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

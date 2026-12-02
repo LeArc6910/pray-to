@@ -175,7 +175,7 @@ namespace Game.Client
                 if (buff > 0)
                 {
                     GUI.color = color;
-                    GUI.Label(new Rect(area.x + Inner, area.yMax - Inner - 22, area.width - Inner * 2, 18), Mathf.CeilToInt(buff) + "초", _keyStyle);
+                    GUI.Label(new Rect(area.x + Inner, area.yMax - Inner - 22, area.width - Inner * 2, 18), (SkillRuleNames.IsToggle(skill.Rule) ? "켬" : Mathf.CeilToInt(buff) + "초"), _keyStyle);
                     GUI.color = previous;
                 }
 

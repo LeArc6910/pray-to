@@ -2644,6 +2644,14 @@ namespace Game.Client
                 lit = new Color(1f, 0.32f, 0.26f, previous.a);
                 dark = new Color(0.2f, 0.1f, 0.1f, 0.85f * previous.a);
             }
+            // The priest's faith: white, glowing gold while full (the next heal, shield or buff spends it).
+            if (mechanic.Id == ClassMechanics.Faith)
+            {
+                bool full = value >= mechanic.Max;
+                float glow = full ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f) : 0;
+                lit = Color.Lerp(new Color(1f, 1f, 1f, previous.a), new Color(1f, 0.86f, 0.45f, previous.a), glow);
+                dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
+            }
             float dot = track.height;
             if (branches)
             {

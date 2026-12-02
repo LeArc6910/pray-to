@@ -106,10 +106,42 @@ namespace Game.Core
         // The ultimate that is one arrow through all, harder for each mark stack (천공의 일시).
         public const string SkyPiercer = "sky_piercer";
 
+        // The priest's (Docs/ClassW1/priest.md, World.Priest.cs), the first skills aimed at allies.
+        // A bolt that strikes monsters and mends the allies it passes through (빛의 화살).
+        public const string HolyBolt = "holy_bolt";
+        // Mends the ally nearest the aim, or its caster with none (치유).
+        public const string Mend = "mend";
+        // The allies around grow stronger for a while (축복).
+        public const string Bless = "bless";
+        // A shield of the ally's most health on the ally nearest the aim (보호막).
+        public const string HolyWard = "holy_ward";
+        // Clears burning, chill, snares and poison from the allies around, keeps them clear a while, and mends (정화).
+        public const string Purify = "purify";
+        // A spring on the ground that mends the allies in it each second (치유의 샘).
+        public const string HolySpring = "holy_spring";
+        // Strikes the monsters around and pushes them off; mends the allies around (신성 폭발).
+        public const string HolyNova = "holy_nova";
+        // The ally nearest the aim does not die to the next deadly blow while it lasts (수호 천사).
+        public const string Angel = "angel";
+        // Turned on and off: the allies around regain health and mana while it drains its caster's (신앙의 오라).
+        public const string FaithAura = "faith_aura";
+        // Binds the monster nearest the aim and the nearest ones around it, and strikes them (빛의 사슬).
+        public const string LightChain = "light_chain";
+        // Mends the whole team in reach, who take less for a while (대치유).
+        public const string GreatHeal = "great_heal";
+        // The ultimate that raises the fallen and guards the team; alone it fills its caster (부활의 빛).
+        public const string Resurrection = "resurrection";
+        // The ultimate that is a field of light: allies mend, monsters burn (천상의 은총).
+        public const string HeavensGrace = "heavens_grace";
+
+        // Those used again while on to go off (World.UseSkill).
+        public static bool IsToggle(string rule) => rule == SniperStance || rule == FaithAura;
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
-            HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer };
+            HuntersMark, Trap, Piercing, Hawk, SniperStance, ArrowStorm, SkyPiercer,
+            HolyBolt, Mend, Bless, HolyWard, Purify, HolySpring, HolyNova, Angel, FaithAura, LightChain, GreatHeal, Resurrection, HeavensGrace };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -141,6 +173,17 @@ namespace Game.Core
             Hawk => SkillKind.Summon,
             SniperStance => SkillKind.Buff,
             ArrowStorm => SkillKind.Zone,
+            HolyBolt => SkillKind.Projectile,
+            Mend => SkillKind.Heal,
+            Bless => SkillKind.Buff,
+            HolyWard => SkillKind.Buff,
+            Purify => SkillKind.Buff,
+            HolySpring => SkillKind.Zone,
+            Angel => SkillKind.Buff,
+            FaithAura => SkillKind.Buff,
+            GreatHeal => SkillKind.Heal,
+            Resurrection => SkillKind.Heal,
+            HeavensGrace => SkillKind.Zone,
             _ => SkillKind.Nova,
         };
     }
@@ -795,6 +838,9 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.HuntersMark:
                     Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.LightChain:
+                    Need(skill.Damage > 0 && skill.Radius > 0 && skill.Range > 0 && skill.Duration > 0 && skill.Count > 0, "damage, radius, range, duration, count");
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.Trap:
                     Need(skill.Damage > 0 && skill.Radius > 0 && skill.Duration > 0, "damage, radius, duration");

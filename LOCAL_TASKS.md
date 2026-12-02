@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-02 클래스 개편 W1 여섯째 묶음(프리스트)과 레인저 덫·자세 고침 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 셋의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Priest.cs`, `Assets/Tests/EditMode/PriestTests.cs`, `Assets/_Project/Scripts/Client/Art/GroundArt.Marks.cs`
+- 왜: 클라우드는 `.meta`를 만들지 않는다. `PriestTests`가 Unity EditMode에서도 도는지 본다
+- 기대: EditMode 모두 통과(`PriestTests` 열여섯), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.135.0
+- 관련 커밋: Add the priest … (CLOUD_LOG 2026-12-02 프리스트 항목)
+- (사람) 둘이서 프리스트 해 보기: 동료를 치유·보호막·수호 천사로 지키는 손맛, 신앙 점이 다섯일 때 다음 치유가 커지는 게 느껴지는지, 신앙의 오라를 켜고 끌 때 "켬"·"해제"가 헷갈리지 않는지. 레인저 덫이 땅에 보이는지(쇠 이빨 고리)
+
 ### 2026-12-02 클래스 개편 W1 다섯째 묶음(레인저) 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Ranger.cs`, `Assets/Tests/EditMode/RangerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Ranger.cs`(새 스킬 일곱의 효과, 뒤따른 커밋)

@@ -8,6 +8,7 @@ order = []
 pos = {}
 
 W, M, F, A, S = 'warrior', 'fire_mage', 'archer', 'summoner', 'storm_caller'
+P = 'priest'
 
 # Branch angles on the screen (y grows down, so the angle turns clockwise): 지능 east, then round the clock.
 ANGLE = {'int': 0, 'dex': 60, 'exp': 120, 'str': 180, 'grd': 240, 'sum': 300}
@@ -154,15 +155,15 @@ strand(b, 'str4', SIDE.get(b, 20), 5, [('str8', '숨 고르기', 'HealthRegen+1;
 
 # ---- 수호 (north-west): armour, wards, healing. -: toward 힘, +: toward 소환.
 b = 'grd'
-strand(b, 'start', 0, 1.7, [('grd1', '방비', 'Armor+6%'), ('grd2', '굳은 다짐', 'MaxHealth+4%'), ('grd4', '수호자', 'Armor+12%;MaxHealth+5%', 'notable')], path=W + '|' + A)
+strand(b, 'start', 0, 1.7, [('grd1', '방비', 'Armor+6%'), ('grd2', '굳은 다짐', 'MaxHealth+4%'), ('grd4', '수호자', 'Armor+12%;MaxHealth+5%', 'notable')], path=W + '|' + A + '|' + P)
 strand(b, 'grd4', -SIDE.get(b, 20), 5, [('grd3', '방패의 마음', 'Armor+10%'), ('grd5', '단단한 뜻', 'Armor+8%;MaxHealth+3%'), ('grd6', '성채', 'Armor+12%;HealthRegen+1', 'notable'),
                            ('grd13', '버틸 힘', 'Armor+10%'), *more('grd_k1'), ('grd_k1', '철벽', 'Armor*30%;Damage-10%', 'keystone')])
-c = strand(b, 'grd4', 0, 5, [('grd10', '보호막 다루기', 'MaxHealth+4%'), ('grd11', '빛의 방패', 'Armor+6%', '', 'roll_ward:6/2/8'), ('grd12', '방벽', 'MaxHealth+6%;Armor+6%', 'notable')])
+c = strand(b, 'grd4', 0, 5, [('grd10', '보호막 다루기', 'MaxHealth+4%'), ('grd11', '빛의 방패', 'Armor+6%', '', 'roll_ward:6/2/8'), ('grd12', '방벽', 'MaxHealth+6%;Armor+6%', 'notable')], path=P)
 fork(b, c, -10, 8, ('grd_k3', '수호자의 맹세', 'MoveSpeed-5%', 'keystone', 'roll_ward:15/4/6;ward_damage:20'))
 fork(b, c, 0, 8, ('grd_k5', '희생의 결계', 'MaxHealth-10%', 'keystone', 'roll_ward:10/3/5;ward_damage:30'))
 fork(b, c, 10, 8, ('grd_k4', '전장의 노래', 'SkillDuration+30%;HealthRegen+3;Damage-10%', 'keystone'))
 strand(b, 'grd4', SIDE.get(b, 20), 5, [('grd7', '보호의 손', 'HealthRegen+1'), ('grd8', '돌보는 손길', 'HealthRegen+1;MaxHealth+3%'), ('grd9', '되살아남', 'HealthRegen+2', 'notable'),
-                          ('grd15', '숨 돌리기', 'HealthRegen+1;MaxHealth+3%'), *more('grd_k2'), ('grd_k2', '끈질긴 생명', 'HealthRegen+6;MaxMana-20', 'keystone', 'kill_heal:3')], path=A)
+                          ('grd15', '숨 돌리기', 'HealthRegen+1;MaxHealth+3%'), *more('grd_k2'), ('grd_k2', '끈질긴 생명', 'HealthRegen+6;MaxMana-20', 'keystone', 'kill_heal:3')], path=A + '|' + P)
 
 # ---- 소환 (north-east): spirits, things set down, souls. -: toward 수호, +: toward 지능.
 b = 'sum'

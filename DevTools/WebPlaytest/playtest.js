@@ -382,7 +382,25 @@ async function playPc(browser, profile) {
   await shot(game, profile, 'ranger-mark', '레인저: 사냥꾼의 표식이 붙은 슬라임');
   await game.page.keyboard.press('e');
   await game.page.waitForTimeout(300);
-  check((await state(game)).snares >= 1, '덫이 발밑에 놓인다');
+  const trapped = await state(game);
+  check(trapped.snares >= 1 && trapped.snaresClient >= 1, `덫이 발밑에 놓이고 화면에 보인다 (${trapped.snares}, 화면 ${trapped.snaresClient})`);
+  await game.context.close();
+
+  // The priest (W1, Docs/ClassW1/priest.md): hurt, Q 치유 fills back and gathers faith, E 보호막 shields. The whole
+  // check is sweep.js priest.
+  game = await open(browser, profile);
+  await startSolo(game);
+  await send(game, 'classes priest; xp 400000; teach 5; classes priest 1,3,5,8; mana 1000; scene priest; monsters hold; heal 20');
+  await game.page.waitForTimeout(800);
+  await game.page.mouse.move(1000, 360);
+  await game.page.keyboard.press('q');
+  await game.page.waitForTimeout(400);
+  const healed = await state(game);
+  check(healed.mechanic === 'faith' && healed.mechanicValue >= 1 && healed.healthShare > 0.2, `치유가 채우고 신앙이 쌓인다 (생명 ${healed.healthShare.toFixed(2)}, 신앙 ${healed.mechanicValue})`);
+  await game.page.keyboard.press('e');
+  await game.page.waitForTimeout(300);
+  check((await state(game)).holyShield > 0, '보호막이 걸린다');
+  await shot(game, profile, 'priest-heal', '프리스트: 치유와 보호막, 마나 아래 신앙 점');
   await game.context.close();
 
   // The electromancer (W1, Docs/ClassW1/electromancer.md): Q 연쇄 번개 jumps, shocks and charges, E 전류 사슬

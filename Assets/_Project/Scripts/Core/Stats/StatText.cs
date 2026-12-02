@@ -39,6 +39,7 @@ namespace Game.Core
             SkillTag.Fire => "화염",
             SkillTag.Cold => "냉기",
             SkillTag.Lightning => "번개",
+            SkillTag.Holy => "신성",
             _ => tag.ToString(),
         };
 

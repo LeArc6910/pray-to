@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 16:30 프리스트(W1 여섯째 묶음)와 레인저 후속 셋(덫 보이기, 자세 끄기, "켬")
+
+- 무엇을: 프리스트 클래스(`classes.csv` 한 줄, `skills.csv` 열세 줄, 갈림 열아홉 `SkillForks.cs`)와 규칙 `World.Priest.cs`(신앙 `faith` 최대 5, 신성 태그 `SkillTag.Holy`, 치유·축복·보호막·정화·치유의 샘·신성 폭발·수호 천사·신앙의 오라·빛의 사슬·대치유, 필살기 부활의 빛·천상의 은총, 빛의 화살이 지나가며 동료 치유). 동료 버프 `Player.Graces`, 보호막·천사·면역은 `Player`, 받는 피해는 `World.HurtPlayer`가 `HolyTaken`·`SaveByAngel`로 거른다. 패시브 트리 수호 갈래 열두 칸에 `priest` 길. 레인저 후속: (a) 놓인 덫과 샘·신성 장판을 `World.GroundMarks()`로 스냅숏 소품(`PropKind.Snare`·`Spring`)에 실어 화면 땅에 그린다(`GroundArt.Marks.cs`, `WorldView.DrawGroundMark`). (b) 켜고 끄는 스킬(저격 자세·신앙의 오라)은 `World.UseSkill`이 끄고, 끌 때는 회색 "해제" 글자와 딸깍 소리만 낸다(스킬 효과·소리 없음). (c) 켜 둔 칸은 남은 시간 대신 "켬". 신앙 점은 흰색(가득이면 금빛). 통신 0.135.0
+- 왜: 상위 세션 요청(프리스트 → 버서커 → 기사 순서의 첫째, 레인저 후속 고칠 것 셋)
+- 확인: `dotnet test` 1642 통과(새 `PriestTests` 16), `dotnet build DevTools/UnityCompileCheck` 오류 0, WebGL 컴파일 오류 0, `ArtPreview --only ground`(덫·샘 줄을 눈으로 봄). 웹 점검은 배포 뒤 `--only priest,ranger`로 본다(다음 항목에 결과)
+- 요청 대조:
+  - 프리스트 스킬 세트: 됨(코드·시험·Playtest `scene priest`·웹 점검 `priest`·문서 `priest.md` 구현 상태·`Codebase.md`·`Commands.md`·`Playtest.md`). 저장: 새 클래스라 기존 저장 형식 그대로(클래스 id·단계 바이트). 안내 목표: 해당 없음
+  - 레인저 (a) 덫이 터지기 전 안 보임: 됨(스냅숏 소품, 웹 점검 `ranger`에 `snaresClient` 확인 더함)
+  - 레인저 (b) 자세를 끌 때 효과 없음: 됨(회색 "해제", 웹 점검에 끄기 확인과 사진 더함)
+  - 레인저 (c) 휴대폰 자세 칸 "837초": 됨("켬")
+  - 소환사 효과 확인·정령 군세 아이콘: 빠짐(이 세션에서 못 함, README 남은 것)
+  - 그림·효과·소리(Fable): 이 커밋 뒤 하위 세션에 맡긴다. 지금 프리스트 스킬 열셋은 다른 스킬의 아이콘·효과·소리를 빌린다. 동료 위 보호막·천사·축복 표시도 아직 없음
+- 로컬에서 할 일: `LOCAL_TASKS.md` "W1 여섯째 묶음(프리스트)" 항목(새 파일 셋의 `.meta`, 둘이서 프리스트 해 보기)
+- 로컬 확인: 
+
 ## 2026-12-02 12:40 레인저 새 스킬 일곱의 아이콘·효과·소리, 매의 몸
 
 - 무엇을: 궁수 것을 빌리던 일곱(`hunters_mark`, `trap`, `piercing_arrow`, `hunting_hawk`, `sniper_stance`, `arrow_storm`, `sky_piercer`)에 자기 모습을 줬다. 아이콘 일곱(`SkillArt.cs`), 효과는 새 파일 `SkillFx.Ranger.cs`(시전·날아가는 화살·타격·저격 자세 유지, `SkillFx.cs`의 분기에 연결), 소리 일곱(`SoundArtKits.cs`), 매의 몸 두 프레임(`CreatureArt.Minion`의 `hunting_hawk`, 황갈색). 표식 고리 `EffectArt.MarkReticle`에 어두운 테두리를 둘러 붉거나 밝은 몬스터 위에서도 읽히게 했다. 미리보기(`SkillFxPreview`)는 투사체가 아니면서 떨어진 곳을 치는 스킬(`SkillFx.StrikesElsewhere`: 표식·덫·매·화살 폭풍·화살 비)의 타격을 시전 뒤에 이어 보여 준다

@@ -2989,6 +2989,14 @@ namespace Game.Client
             var skill = _client.SkillNamed(e.Target) ?? _client.SkillOf(e.Source, e.Amount);
             var caster = Find(e.Source);
             if (skill == null || caster == null) return;
+            // A stance or aura switched off (World.UseSkill, marked critical): a quiet grey word and a click, none of
+            // the skill's own look or sound, so turning it off never reads as using it again.
+            if (e.Critical && SkillRuleNames.IsToggle(skill.Rule))
+            {
+                _floating.Add(new Floating { Position = caster.Position + new Vector3(0, 0.4f, 0), Text = skill.Name + " 해제", Color = new Color(0.62f, 0.62f, 0.62f, 0.85f) });
+                Hear(Sound.Click, caster.Position, 0.5f);
+                return;
+            }
             _castTags[e.Source] = (skill.Tags | skill.Grants, Time.time);
             var color = Palette.Of(skill.Tags | skill.Grants | GrantedTags(e.Source));
             _floating.Add(new Floating { Position = caster.Position + new Vector3(0, 0.4f, 0), Text = skill.Name, Color = color });

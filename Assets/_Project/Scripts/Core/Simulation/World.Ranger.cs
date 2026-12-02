@@ -61,6 +61,7 @@ namespace Game.Core
         // A trap on the ground: whose, from which slot, its blow rolled when it was laid.
         sealed class Snare
         {
+            public int Id;
             public int OwnerId;
             public int Slot;
             public SkillDefinition Skill;
@@ -225,6 +226,7 @@ namespace Game.Core
         {
             _snares.Add(new Snare
             {
+                Id = _nextId++,
                 OwnerId = player.Id,
                 Slot = slot,
                 Skill = skill,
@@ -368,15 +370,6 @@ namespace Game.Core
                 if (found && near(position, radius)) return (id, position, radius);
             }
             return null;
-        }
-
-        // Turns 저격 자세 on or off: used while on, it goes off (the mana given back).
-        bool ToggleStance(Player player, SkillDefinition skill, int slot)
-        {
-            if (skill.Rule != SkillRuleNames.SniperStance || slot >= player.Skills.Count || !player.HasBuff(slot)) return false;
-            player.EndBuff(slot);
-            player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + player.ManaCost(skill));
-            return true;
         }
 
         // Once a tick: how long each ranger has stood still, the stance's mana, the wind, the marks let go, the dots

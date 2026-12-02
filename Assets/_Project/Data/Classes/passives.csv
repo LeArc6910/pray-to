@@ -31,18 +31,18 @@ str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
 str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,thorns:30,
-grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner
-grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner
-grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner
+grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest
+grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest
+grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest
 grd3,방패의 마음,-4,-4,grd4,Armor+10%,,,
 grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,
 grd13,버틸 힘,-8,-7,grd6,Armor+10%,,,
 grd30,굳은 성벽,-9,-8,grd13,Armor+10%,,,
 grd_k1,철벽,-10,-9,grd30,Armor*30%;Damage-10%,keystone,,
-grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,
-grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,
-grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,
+grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest
+grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest
+grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest
 grd31,맹세의 빛,-7,-8,grd12,Armor+6%,,,
 grd32,굳센 결의,-8,-9,grd31,MaxHealth+4%,,,
 grd33,빛의 방벽,-8,-10,grd32,Armor+6%;MaxHealth+2%,,,
@@ -55,12 +55,12 @@ grd37,북소리,-4,-9,grd12,SkillDuration+6%,,,
 grd38,함성,-4,-11,grd37,SkillDuration+5%;HealthRegen+1,,,
 grd39,전장의 가락,-4,-12,grd38,SkillDuration+8%,,,
 grd_k4,전장의 노래,-5,-13,grd39,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
-grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner
-grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner
-grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner
-grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner
-grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner
-grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner
+grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest
+grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest
+grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest
+grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest
+grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest
+grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest
 sum1,교감,1,-2,start,Summon:Damage+8%;MaxMana+10,,,summoner
 sum2,부름,2,-3,sum1,Summon:Damage+8%,,,summoner
 sum3,정령의 벗,2,-4,sum2,Summon:Damage+12%;MaxHealth+5%,notable,,summoner
