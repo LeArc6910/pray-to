@@ -13,6 +13,15 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 21:45 균열 새 기계 Playtest 장면 고침(웹 점검 실패 일곱)
+
+- **바뀐 것**: 장면 `riftmachines`가 `Build`로 기계를 놓았는데, 균열 주머니는 월드 가장자리라 `Build`가 아무것도 놓지 않았다(놓은 수만 셌다). 새 `World.RiftLayForTest`가 칸을 직접 놓고 그 판의 것으로 센다. 탑 생명 60%는 도전이 탑을 다시 채운 뒤로 옮겼다(수리 빔이 보이게). `sweep.js riftmachines`의 맵 모양 넷은 판마다 새 게임으로 연다(한 판이 끝나기 전에는 주머니가 비지 않아 둘째부터 "the rift did not open")
+- **왜**: 638427c 배포 뒤 `sweep.js --only riftmachines`가 통과 3·실패 7(포탄·탄약 0 → 줄지 않음, Canyon·Islands·Ring 열리지 않음)
+- **확인**: `dotnet test --filter Rift` 29 통과, UnityCompileCheck·WebGL 오류 0, `node --check sweep.js`. 고친 뒤 웹 점검은 아직
+- **요청 대조**: D4 웹 점검 구역을 고쳤다. 다시 돌린 결과는 이 항목에 없다(다음 세션이나 부모가 `--only riftmachines`로)
+- **로컬에서 할 일**: 없음(새 파일 없음)
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 21:30 균열 방어 D4 기계 다섯의 도트 그림과 소리
 
 - **바뀐 것**: `TileArt`에서 임시로 물들여 두었던(`Tinted`) 다섯 칸을 진짜 그림으로 바꿨다(16×16, `MetalPalette`에 색 몇 개를 더한 `FromRows`, 포탑 바탕·테슬라 탑과 같은 방식). 미스릴 포탑(푸른 은빛 고리에 청록 못), 공허 포탑(검은 몸에 보라 고리, 모서리 발톱), 스타더스트 포탑(금빛 별 모양에 흰 반짝임), 박격포(포탑보다 넓은 흑요석 네모 받침, 굵은 테와 넓은 포구, 주황 못), 수리 기둥(테슬라 탑의 받침 위 강철 기둥, 초록 등, 흰 머리에 초록 십자). `Tinted`와 캐시 필드는 지웠다. 소리 셋을 `SoundArt`에 더했다: `MortarFire`(0.3초, 낮게 떨어지는 퉁과 연기), `MortarBlast`(0.6초, 날카로운 터짐·깊은 울림·부스러기), `RepairBeam`(0.28초, 5도 벌어진 부드러운 사인 두 음, 세기 0.3). `WorldView`의 TurretShot 종류 4는 `Shoot`+`Boom` 대신 `MortarFire`(포구)+`MortarBlast`(착탄), 종류 5는 고치는 자리에서 `RepairBeam`을 0.35 세기로 낸다

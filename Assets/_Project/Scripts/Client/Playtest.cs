@@ -2614,14 +2614,14 @@ namespace Game.Client
                     {
                         int x = tx + dx, y = ty + dy;
                         if (world.Map[x, y] != TileType.Floor || !World.RiftPlaceable(machineRun.Dungeon.Layout, x, y)) continue;
-                        Lay((x, y, kind));
-                        world.RiftPlacedForTest(x, y);
+                        world.RiftLayForTest(x, y, kind);
                         if (kind == TileType.Mortar) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Shell), 20) }, none);
                         else if (World.IsTurret(kind)) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial(World.Ammo), 40) }, none);
                         else if (kind == TileType.Generator) world.RestoreMachine(x, y, 0, 0, null, 0, new[] { (loot.FindMaterial("slime_gel"), 20) }, none);
                     }
-                    machineRun.TowerHealth = machineRun.TowerMax * 0.6f;
                     if (!world.RiftChallenge(player.Id)) throw new InvalidOperationException("the challenge was refused");
+                    // The challenge sets the tower whole; worn after it so the repair pillar has it to mend.
+                    machineRun.TowerHealth = machineRun.TowerMax * 0.6f;
                     for (int i = World.Ticks(World.RiftStartSeconds + 0.3f); i > 0; i--) world.Step();
                     break;
                 }

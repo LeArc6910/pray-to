@@ -3770,19 +3770,18 @@ async function riftmachines(browser) {
     check(!!fired, `${where}: 포탑들이 쏜다 (${start.riftAmmo} → ${fired && fired.riftAmmo})`);
     await game.context.close();
   }
-  const game = await open(browser, run, Profiles.pc, url);
-  await game.startSolo();
-  await game.wait(1200);
+  // Each shape in its own new game: a rift's pocket stays taken until its run ends.
   for (const [scene, shape] of [['riftcross', 'Cross'], ['riftcanyon', 'Canyon'], ['riftislands', 'Islands'], ['riftring', 'Ring']]) {
-    await game.send(`xp 21300; heal; goto spawn; scene ${scene}`);
+    const game = await open(browser, run, Profiles.pc, url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send(`xp 21300; heal; scene ${scene}`);
     await game.wait(1200);
     const s = await game.state();
     check(s.riftInside && s.riftShape === shape && s.riftBiome === 'Crystal', `${scene}: ${shape} 모양, 50레벨은 수정 모습 (${s.riftShape}, ${s.riftBiome})`);
     await game.shot(`riftshape-${shape.toLowerCase()}`, `${shape} 모양 균열 탑 둘레`);
-    await game.send('dungeon menu');
-    await game.wait(800);
+    await game.context.close();
   }
-  await game.context.close();
 }
 
 // ---------------------------------------------------------------- 저장과 불러오기, 내보내기·가져오기 (7·38·49·50단계)

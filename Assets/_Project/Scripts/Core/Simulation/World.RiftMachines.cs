@@ -145,7 +145,12 @@ namespace Game.Core
                 record.Entered++;
         }
 
-        // The playtest's machines laid straight down in a run: counted as the run's like a player's.
-        internal void RiftPlacedForTest(int x, int y) => RiftPlacedTiles(new[] { (x, y) });
+        // The playtest's machines laid straight down in a run (the pocket is the world's edge, which Build leaves alone):
+        // counted as the run's like a player's.
+        internal void RiftLayForTest(int x, int y, TileType kind)
+        {
+            SetTile(x, y, kind);
+            RiftPlacedTiles(new[] { (x, y) });
+        }
     }
 }
