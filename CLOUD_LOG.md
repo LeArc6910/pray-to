@@ -13,6 +13,15 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 23:50 웹 점검: 균열 D5 뒤 riftdef·riftbuild·riftmachines
+
+- **바뀐 것**: 기록만. ad4da57 배포 뒤 `sweep.js --only riftdef,riftbuild,riftmachines`가 통과 40·실패 0, 에러 없음. D4에서 고친(e6cfe09) `riftmachines`도 main에서 통과(PC·휴대폰 새 기계 8, 박격포·포탑 발사, 모양 넷). 사진 `pc-riftmachines-shell-pc`·`phone-riftmachines-laid-phone`을 열어 봄: 기계 그림·HUD 정상
+- **왜**: D5 요청 6(새 균열 구역만 웹 점검, riftmachines 다시 확인)
+- **확인**: 위 웹 점검. CI `Core tests`는 실패인데 원인은 그림 검사 "쌍둥이 1"(`재료 stone = 재료 shell`, D4의 포탄이 돌 그림을 빌림)로 411c576부터 같다. D5 탓이 아니다. 포탄 그림은 그림 몫으로 남김
+- **요청 대조**: 6 웹 점검 됨. 사람에게 맡길 것: 균열 소리·손맛(이미 `LOCAL_TASKS.md` "균열 방어 D4 받기"에 있음)
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 23:30 균열 방어 D5: 기계 세트 봇, 단계 균형, 알림 거르기, 별 전설
 
 - **바뀐 것**: 봇 `--rift ... --kit [--maze N]`(`RiftSim`)이 단계마다 등급 포탑·박격포·테슬라·발전기·수리 기둥을 놓고 채우고, 단계마다 틱 시간·시간당 기대값을 찍는다. 수호탑 생명력이 단계 피해 배수를 따른다(`TowerHealthFor(level, party, stage)`). `RiftStepsPerHit` 2 → 5. 피해 표의 균열 줄을 몬스터 본래 구분으로 바꾸고 20·30·50레벨을 Checked(`DamageBands.RiftCheckedLevels`). `WorldHost`가 균열 소식을 그 균열 안의 사람에게만 보낸다. 별 전설 다섯(`rift_star`, 55레벨 이상). 시험 `ALateComerSeesWhatWasPutDownAndOnlyThoseInsideHearTheWaves`
