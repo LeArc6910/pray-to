@@ -114,7 +114,8 @@ namespace Game.Core
         // them standing in it, World.SeenBefore).
         public const float NearArena = 8;
 
-        void Wake(Boss boss)
+        // Internal for the playtests' scenes (scene bosscontrol): a boss woken at once, whatever its rule.
+        internal void Wake(Boss boss)
         {
             var definition = boss.Definition;
             // Its fighters are the players at its arena as it wakes, and only they (Docs/BossEncounters.md 2절): its

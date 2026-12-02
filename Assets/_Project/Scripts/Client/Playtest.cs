@@ -506,6 +506,8 @@ namespace Game.Client
                     var enemy = world.SpawnEnemy(root.MonsterSheet.Find(words[1]) ?? throw new ArgumentException($"no monster '{words[1]}'"),
                         player.Position + new Vec2(Float(words[2]), Float(words[3])));
                     if (words.Length > 4) enemy.MaxHealth = enemy.Health = Float(words[4]);
+                    // spawn <monster> <dx> <dy> <health> kept: it may stand on a boss's ground, as a boss's own does.
+                    if (words.Length > 5 && words[5] == "kept") enemy.FromBoss = true;
                     return null;
                 case "boss":
                     var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[1]) ?? world.OpenLairOf(words[1])) ?? throw new ArgumentException($"no boss '{words[1]}' standing");
@@ -2097,9 +2099,13 @@ namespace Game.Client
                 {
                     var warden = root.BossSheet?.Bosses.FirstOrDefault(b => b.Id == "cave_warden") ?? throw new ArgumentException("no boss 'cave_warden'");
                     var standing = world.PlaceBoss(warden, player.Position + new Vec2(4, 0), 6);
+                    // The warden wakes by its plates; here at once, the player its fighter. Its health after the waking,
+                    // which counts it anew.
+                    world.Wake(standing);
                     standing.MaxHealth = standing.Health = 500000;
+                    // As a boss's own: a field monster on a boss's ground is put off it (KeepOutOfBossGrounds).
                     foreach (var (dx, dy) in new[] { (1.5f, 0f), (1.7f, 0.9f), (1.7f, -0.9f) })
-                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000).FromBoss = true;
                     return;
                 }
                 // Boss gates (Docs/LevelCurve.md XP2): "sealed" puts the player back before the first gate, at its cap

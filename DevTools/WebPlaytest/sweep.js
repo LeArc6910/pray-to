@@ -11436,7 +11436,8 @@ async function knightclass(browser) {
     // Slots: 방패 밀치기, 막기 자세, 도발, 회전베기.
     await game.send('classes warrior; xp 400000; teach 5; classes warrior 0,1,2,5; goto wild; heal; mana 1000');
     await game.wait(600);
-    await game.send('scene knight; monsters hold');
+    // Facing the slimes (east): a phone has no mouse to aim 방패 밀치기 with.
+    await game.send('scene knight; monsters hold; face 1 0');
     await game.wait(600);
     const press = async (slot, key) => {
       if (game.touch) await game.send(`skill ${slot}`);
@@ -11527,7 +11528,8 @@ async function bosscontrol(browser) {
     await game.wait(300);
     await game.shot(`bosscontrol-fear-${name}`, '광기의 함성: 슬라임이 보라로 깜박이며 달아나고, 보스는 그대로');
 
-    await game.send('classes cryomancer; xp 400000; teach 5; heal; mana 1000');
+    // The berserker's ranks spent the points: reset first, so the cryomancer's ultimate has one to take.
+    await game.send('resetskills; classes cryomancer; xp 400000; teach 5; heal; mana 1000');
     let reply = await game.send('learn absolute_zero');
     check(/ok learn absolute_zero 1/.test(reply || ''), `${name}: 절대영도를 배운다 (${reply})`);
     await game.until(t => t.ultimate === 'absolute_zero', 3000);
@@ -11542,8 +11544,9 @@ async function bosscontrol(browser) {
     await game.shot(`bosscontrol-slow-${name}`, '절대영도 뒤: 보스가 파랗게 물들어 느리게 움직인다');
 
     // 마수 부르기 forked to 울부짖음: the beast howls as it comes, and the slimes by it go to strike it.
-    await game.send('classes summoner; xp 400000; teach 5; fork beast_call 2; classes summoner 3; heal; mana 1000');
-    await game.send('spawn slime 1.5 0 50000; spawn slime 1.5 1 50000; spawn slime 1.5 -1 50000');
+    await game.send('resetskills; classes summoner; xp 400000; teach 5; fork beast_call 2; classes summoner 3; heal; mana 1000');
+    // kept: the warden's ground would put field slimes off it.
+    await game.send('spawn slime 1.5 0 50000 kept; spawn slime 1.5 1 50000 kept; spawn slime 1.5 -1 50000 kept');
     await game.wait(300);
     await press(0, 'KeyQ');
     s = await game.until(t => t.struckMinions >= 1, 2000);

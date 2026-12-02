@@ -13,6 +13,15 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 17:50 웹 점검: 보스 제어 장면을 깨우고, 기사를 휴대폰에서 동쪽으로
+
+- **바뀐 것**: (1) main을 합칠 때 `sweep.js`의 구역 표 `Sections`에서 `knightclass`·`bosscontrol`이 빠져 `--only`가 아무것도 돌리지 않던 것을 되돌렸다(2b15d1b). (2) `scene bosscontrol`이 동굴 수호자를 바로 깨운다(`World.Wake`를 internal로, 깬 뒤 생명력 500000). 장면의 슬라임과 `spawn … kept`로 부른 슬라임은 보스의 것처럼(`FromBoss`) 보스 마당에서 밀려나지 않는다. (3) `bosscontrol`이 클래스를 바꾸기 전에 `resetskills`로 포인트를 되돌린다(버서커가 쓴 포인트 때문에 절대영도 배우기가 거절됐다). (4) `knightclass`가 휴대폰에서 `face 1 0`으로 슬라임 쪽을 본다.
+- **왜**: 411c576 배포 뒤 `sweep.js --only knightclass,bosscontrol`이 통과 16·실패 18. 기사 PC는 모두 통과. 보스 제어는 동굴 수호자가 발판으로 깨는 보스(Gimmick)라 장면에서 깨지 않았고, 장면의 슬라임은 `KeepOutOfBossGrounds`가 마당 밖으로 옮겼다(사진 `pc-bosscontrol-fear-pc.png`: 보스는 잠들고 슬라임은 멀리). 기사 휴대폰은 캐릭터가 서쪽을 보고 밀치기가 빗나갔다(결의 0).
+- **확인**: `dotnet build DevTools/UnityCompileCheck` 오류 0, `dotnet test --filter R4After|Boss` 272 통과, `node --check`. 배포 뒤 같은 두 구역을 다시 돈다(결과는 다음 항목).
+- **요청 대조**: W1 기사·R4 뒤 묶음의 웹 점검 칸. 규칙·Core 시험은 23:40 항목, 그림·소리는 17:20 항목
+- **로컬에서 할 일**: 없음(새 파일 없음)
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 17:20 기사 스킬 아이콘·효과·소리와 방패 그림
 
 - **바뀐 것**: 기사 스킬 여덟(방패 밀치기·막기 자세·도발·수호의 맹세·반격·방패 던지기·성벽·심판의 검)에 제 그림을 줬다. 색은 옅은 강철과 금.
