@@ -234,6 +234,10 @@ namespace Game.Client
             int tier = z < 36 ? 0 : z < 58 ? 1 : 2;
             float pt = UiSkin.Pt;
             bool touch = Controls.UsingTouch;
+            // A press over what lies on the sky ([-] [+] [◇], the drawer, the card) is theirs: a big star whose middle
+            // is clear of them but whose edge runs under them took the press first ([-] after zooming in on a PC,
+            // 2026-12-02 sweep), being drawn before them.
+            bool pressOnCover = e.isMouse && Covered(e.mousePosition);
             GUI.BeginGroup(view);
             _lineClip = new Rect(0, 0, view.width, view.height);
             var local = new Rect(0, 0, view.width, view.height);
@@ -340,7 +344,7 @@ namespace Game.Client
                 if (Covered(new Vector2(hit.center.x + view.x, hit.center.y + view.y))) continue;
                 Ui.Probe(node.Name, hit);
                 if (hit.Contains(e.mousePosition) && !touch && !_treeDragging) hovered = node;
-                if (!GUI.Button(hit, GUIContent.none, GUIStyle.none)) continue;
+                if (pressOnCover || !GUI.Button(hit, GUIContent.none, GUIStyle.none)) continue;
                 UiMotion.Confirm();
                 if (node.IsStart) _pickedPassive = null;
                 else if (_pickedPassive == node && _client.CanAllocate(node)) Send(_client.AllocatePassiveCommand(node), Sound.LevelUp);

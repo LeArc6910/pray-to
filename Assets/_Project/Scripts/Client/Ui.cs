@@ -284,13 +284,14 @@ namespace Game.Client
         // as a person would. Kept only while a playtest asks (Probing), and only in repaints, when the rects are real.
         internal readonly struct Drawn
         {
-            public Drawn(string label, string row, Rect rect, bool enabled, bool shown)
+            public Drawn(string label, string row, Rect rect, bool enabled, bool shown, Rect pane = default)
             {
                 Label = label;
                 Row = row;
                 Rect = rect;
                 Enabled = enabled;
                 Shown = shown;
+                Pane = pane;
             }
 
             public string Label { get; }
@@ -299,6 +300,10 @@ namespace Game.Client
             public Rect Rect { get; }
             public bool Enabled { get; }
             public bool Shown { get; }
+            // The innermost scrolling list it was drawn in (points; empty when none): a playtest scrolls toward a
+            // button not shown with the wheel over this list (a short landscape screen's list need not be under the
+            // screen's middle).
+            public Rect Pane { get; }
         }
 
         internal static bool Probing { get; set; }
@@ -603,7 +608,9 @@ namespace Game.Client
             for (int i = start; i < Drawing.Count; i++)
             {
                 var drawn = Drawing[i];
-                if (!view.Contains(drawn.Rect.center)) Drawing[i] = new Drawn(drawn.Label, drawn.Row, drawn.Rect, drawn.Enabled, false);
+                // The innermost list keeps it (an outer list's EndScrollView comes after the inner one's).
+                var pane = drawn.Pane.width > 0 ? drawn.Pane : view;
+                if (!view.Contains(drawn.Rect.center)) Drawing[i] = new Drawn(drawn.Label, drawn.Row, drawn.Rect, drawn.Enabled, false, pane);
                 // One half scrolled out shows only its part in the view, and only that part takes a press (the 2026-11-29
                 // sweep on a phone held sideways counted the last row's half-hidden buttons as off the screen).
                 // Less than three quarters of it in the view, it is one to scroll to first, not shown.
@@ -612,8 +619,9 @@ namespace Game.Client
                     var part = Rect.MinMaxRect(Mathf.Max(view.xMin, drawn.Rect.xMin), Mathf.Max(view.yMin, drawn.Rect.yMin),
                         Mathf.Min(view.xMax, drawn.Rect.xMax), Mathf.Min(view.yMax, drawn.Rect.yMax));
                     bool most = part.width * part.height >= 0.75f * drawn.Rect.width * drawn.Rect.height;
-                    Drawing[i] = new Drawn(drawn.Label, drawn.Row, most ? part : drawn.Rect, drawn.Enabled, drawn.Shown && most);
+                    Drawing[i] = new Drawn(drawn.Label, drawn.Row, most ? part : drawn.Rect, drawn.Enabled, drawn.Shown && most, pane);
                 }
+                else Drawing[i] = new Drawn(drawn.Label, drawn.Row, drawn.Rect, drawn.Enabled, drawn.Shown, pane);
             }
         }
 

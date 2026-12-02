@@ -8830,11 +8830,14 @@ async function growth(browser) {
     check(s.growth.zoom > zoom + 1, `${game.touch ? '두 손가락을 벌리면' : '휠을 올리면'} 확대된다 (${Math.round(zoom)} → ${Math.round(s.growth.zoom)})`);
     await shot('tree-zoomed', '확대한 트리(점 아래 이름)');
     zoom = s.growth.zoom;
+    // The numbers and the picked point told: a star under the strip once took the press (2026-12-02).
     check(await game.press('축소'), '[-] 축소');
-    check((await game.state()).growth.zoom < zoom, '[-]로 작아진다');
-    zoom = (await game.state()).growth.zoom;
+    s = await game.state();
+    check(s.growth.zoom < zoom, `[-]로 작아진다 (${Math.round(zoom)} → ${Math.round(s.growth.zoom)}, 고른 점 ${s.growth.passive || '없음'})`);
+    zoom = s.growth.zoom;
     check(await game.press('확대'), '[+] 확대');
-    check((await game.state()).growth.zoom > zoom, '[+]로 커진다');
+    s = await game.state();
+    check(s.growth.zoom > zoom, `[+]로 커진다 (${Math.round(zoom)} → ${Math.round(s.growth.zoom)})`);
     check(await game.press('가운데로'), '[◇] 가운데로');
     await shot('tree-centred', '가운데로 돌아온 트리');
     check(await game.press('지금 배울 수 있는 점'), '서랍 머리를 누르면 접힌다');

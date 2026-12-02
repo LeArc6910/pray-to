@@ -211,10 +211,15 @@ function helpers(game) {
       }
       const hidden = all.find(b => !b.shown);
       if (!hidden) break;
-      // Scroll toward it with the wheel over the middle of the screen in its column: below the middle, down.
+      // Scroll toward it with the wheel over its own list (Ui.Drawn.Pane), else over the middle of the screen in its
+      // column: below the middle, down. A phone on its side (740x360) has the skill's detail list in the lower half
+      // only, and a wheel at the screen's middle missed it (the [확산의 결정 끼우기] failure, 2026-12-02).
       const box = await h.canvas();
-      const middle = box.top + box.height / 2;
-      await page.mouse.move(hidden.cx, middle);
+      const pane = hidden.pane && hidden.pane[2] > 0 && hidden.pane[3] > 0 ? hidden.pane : null;
+      const sx = box.width / (hidden.screen.width || box.width), sy = box.height / (hidden.screen.height || box.height);
+      const middle = pane ? box.top + (pane[1] + pane[3] / 2) * sy : box.top + box.height / 2;
+      const x = pane ? box.left + Math.min(Math.max(hidden.cx, (pane[0] + 2) * sx + box.left), (pane[0] + pane[2] - 2) * sx + box.left) : hidden.cx;
+      await page.mouse.move(x, middle);
       await page.mouse.wheel(0, hidden.cy > middle ? 200 : -200);
       scrolled = true;
       await h.frames();

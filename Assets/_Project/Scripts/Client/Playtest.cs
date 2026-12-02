@@ -2955,7 +2955,7 @@ namespace Game.Client
             var list = new Json('[');
             foreach (var drawn in Ui.LastDrawn)
             {
-                list.Item(new Json('{').Field("label", drawn.Label).Field("row", drawn.Row.Replace('\n', ' ')).Field("rect", Rect(drawn.Rect)).Field("enabled", drawn.Enabled).Field("shown", drawn.Shown).Raw('}'));
+                list.Item(new Json('{').Field("label", drawn.Label).Field("row", drawn.Row.Replace('\n', ' ')).Field("rect", Rect(drawn.Rect)).Field("enabled", drawn.Enabled).Field("shown", drawn.Shown).Field("pane", Rect(drawn.Pane)).Raw('}'));
             }
             if (root.Playing && !root.BagOpen && !root.MapOpen && !root.Talking)
             {
