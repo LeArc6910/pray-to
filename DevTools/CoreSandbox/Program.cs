@@ -222,7 +222,9 @@ namespace CoreSandbox
                         args = args.Where((_, i) => i != riftTurretsFlag && i != riftTurretsFlag + 1).ToArray();
                     }
                     bool riftKit = args.Contains("--kit");
-                    args = args.Where(a => a != "--kit").ToArray();
+                    RiftSim.Choke = args.Contains("--choke");
+                    RiftSim.Rebuild = args.Contains("--rebuild");
+                    args = args.Where(a => a != "--kit" && a != "--choke" && a != "--rebuild").ToArray();
                     int riftMaze = 0;
                     int riftMazeFlag = Array.IndexOf(args, "--maze");
                     if (riftMazeFlag >= 0)

@@ -13,6 +13,9 @@ namespace CoreSandbox
         public static void Run(LootData loot, MonsterData monsters, TileData tiles, int level, int maxStage, ulong seed, int players, string[] gear,
             ClassDefinition[] classes, bool dodge, int turrets = 0, bool kit = false, int maze = 0, int better = 0, int guard = 0)
         {
+            // RIFT_SHEET=<csv>: play a trial stage table (D7), else the shipped sheet.
+            string sheet = Environment.GetEnvironmentVariable("RIFT_SHEET") ?? "Assets/_Project/Data/World/rift_stages.csv";
+            if (System.IO.File.Exists(sheet)) RiftStageSheet.Use(RiftStageSheet.Parse(System.IO.File.ReadAllText(sheet)));
             Kit = kit;
             Better = better;
             Guard = guard;
@@ -22,6 +25,8 @@ namespace CoreSandbox
             if (kit && turrets == 0) turrets = 8;
             if (!World.RiftLevels.Any(l => l.Level == level)) throw new ArgumentException($"레벨 {level}은 균열 레벨이 아니다: {string.Join(", ", World.RiftLevels.Select(l => l.Level))}");
             Console.WriteLine($"균열 방어 Lv {level}: seed = {seed}, 봇 {players}명, 장비 {string.Join(", ", gear)}, 클래스 {FightSim.ClassNames(classes)}, 피하기 {(dodge ? "켬" : "끔")}");
+            if (Rebuild) Console.WriteLine("  다시 놓기: 물결 사이마다 부서진 설치물을 같은 자리에 다시 놓음(가방의 여분)");
+            if (Choke) Console.WriteLine("  길목 배치: 입구에서 탑까지의 길과 탑 둘레에서 2칸 넘게 떨어진 자리에만 기계를 놓음(지나가는 몬스터가 못 치게)");
             if (kit) Console.WriteLine($"  기계 세트(단계 s){(Crew > 1 ? $" ×{Crew}(둘마다 한 벌)" : "")}: {TurretIds[World.RiftTier(level)]} {turrets}+2(s-1), 박격포 2+(s-1)/2, 번개 탑 2+(s-1)/3, 발전기 그 절반+1, 수리 기둥 1{(maze > 0 ? $", 미로 벽 {maze}" : "")}");
             if (better > 0) Console.WriteLine($"  좋은 장비 {better}단계(HitTable.WearingBetter: 1 사냥 세트, 2 + 정예 고유, 3 + 보스 장비), 무기는 --gear의 것");
             if (guard > 0) Console.WriteLine($"  지키기: 탑에서 {guard}칸 안의 몬스터만 상대하고, 없으면 탑 곁으로 돌아옴");
@@ -73,6 +78,8 @@ namespace CoreSandbox
             foreach (var (player, _) in bots.Skip(1)) world.EnterRiftDefense(player.Id);
             for (int i = World.Ticks(World.EnterSeconds + 0.5f); i > 0; i--) world.Step();
             var run = world.RiftRuns.Single();
+            Laid.Clear();
+            Rebuilt = 0;
             var mazeReport = Maze > 0 ? BuildMaze(world, loot, run, opener, Maze) : "";
             StageNow = stage;
             var turretSpots = Put(world, loot, run, opener, Kit ? KitTurrets(turrets, stage) : turrets);
@@ -87,13 +94,16 @@ namespace CoreSandbox
             long ticks = World.Ticks(World.RiftStartSeconds + World.RiftWaves * (World.RiftWaveSeconds + World.RiftBetweenSeconds) + 300);
             long tick = 0;
             int lastWave = -1;
+            var lastPhase = run.Phase;
             for (; tick < ticks && !run.Over; tick++)
             {
                 if (Environment.GetEnvironmentVariable("RIFT_TRACE") != null && run.Wave != lastWave)
                 {
                     lastWave = run.Wave;
-                    Console.WriteLine($"    t={tick / 20}s wave {run.Wave} phase {run.Phase} tower {run.TowerHealth:0}/{run.TowerMax:0} monsters {run.MonstersLeft} bots {string.Join(",", bots.Select(b => $"{b.Player.Health:0}@{Vec2.Distance(b.Player.Position, run.Tower):0}"))}");
+                    Console.WriteLine($"    t={tick / 20}s wave {run.Wave} phase {run.Phase} tower {run.TowerHealth:0}/{run.TowerMax:0} monsters {run.MonstersLeft} placed {run.PlacedCount} kills {kills} turret {turretKills} deaths {deaths} bots {string.Join(",", bots.Select(b => $"{b.Player.Health:0}@{Vec2.Distance(b.Player.Position, run.Tower):0}"))}");
                 }
+                if (Rebuild && run.Phase == RiftPhase.Between && lastPhase != RiftPhase.Between) PutBack(world, loot, opener, run);
+                lastPhase = run.Phase;
                 if (tick % 100 == 50 && (turretSpots.Count > 0 || Kits.Count > 0)) Feed(world, loot, opener, turretSpots);
                 if (tick % 10 == 0) toEnemies.Build(run.Monsters.Where(m => !m.IsDead).Select(e => e.Position), 64);
                 foreach (var (player, skills) in bots)
@@ -136,7 +146,7 @@ namespace CoreSandbox
             // won, with a minute for the gate, getting ready and walking back.
             var row = RiftStageSheet.Current.Of(stage);
             double perHour = won ? 3600 / (tick / (double)World.TicksPerSecond + 60) : 0;
-            Console.WriteLine($"      틱 평균 {watch.Elapsed.TotalMilliseconds / Math.Max(1, stepped):0.00}ms 최대 {worstTick:0.0}ms, 시간당 장비 {row.Gear * perHour:0} (희귀 {row.Rare * perHour:0.0}, 영웅 {row.Epic * perHour:0.0}, 룬 {row.Runes * perHour:0}), 조각 {World.RiftCost(stage) * perHour:0.0}{mazeReport}{(Kit || Maze > 0 ? $", 놓은 포탑 {turretSpots.Count}·기계 {Kits.Count}, 처음 설치물 칸 {placedAtStart}" : "")}");
+            Console.WriteLine($"      틱 평균 {watch.Elapsed.TotalMilliseconds / Math.Max(1, stepped):0.00}ms 최대 {worstTick:0.0}ms, 시간당 장비 {row.Gear * perHour:0} (희귀 {row.Rare * perHour:0.0}, 영웅 {row.Epic * perHour:0.0}, 룬 {row.Runes * perHour:0}), 조각 {World.RiftCost(stage) * perHour:0.0}{mazeReport}{(Kit || Maze > 0 ? $", 놓은 포탑 {turretSpots.Count}·기계 {Kits.Count}, 처음 설치물 칸 {placedAtStart}{(Rebuild ? $", 다시 놓음 {Rebuilt}" : "")}" : "")}");
         }
 
         // An open tile next to the tower to stand on (the tower's own square is solid).
@@ -167,8 +177,62 @@ namespace CoreSandbox
         static int StageNow;
         static readonly string[] TurretIds = { "turret", "mithril_turret", "void_turret", "stardust_turret" };
 
+        // --choke (D7): machines set back from the waves' way, as a player lays out a killing lane: off every mouth's
+        // walk to the tower (and the tower's own ring, where the waves crowd) by more than a tile, so a monster walking
+        // past cannot strike them, yet near enough to shoot down the lane over the open tile between.
+        public static bool Choke;
+        const int LaneGap = 2, TowerCrowd = 4, LaneReach = 5;
+
+        // The tiles of each mouth's shortest walk to the tower, widened by a tile (the waves walk abreast).
+        static HashSet<(int X, int Y)> Lanes(World world, RiftRun run)
+        {
+            var map = world.Map;
+            var tower = run.Dungeon.Layout.RiftTower.Value;
+            var far = new Dictionary<(int, int), int>();
+            var queue = new Queue<(int X, int Y)>();
+            for (int y = tower.Y - 1; y <= tower.Y + 2; y++)
+                for (int x = tower.X - 1; x <= tower.X + 2; x++)
+                    if (!map.IsSolid(x, y)) { far[(x, y)] = 0; queue.Enqueue((x, y)); }
+            var steps = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+            while (queue.Count > 0)
+            {
+                var (x, y) = queue.Dequeue();
+                foreach (var (dx, dy) in steps)
+                {
+                    int nx = x + dx, ny = y + dy;
+                    if (!map.InBounds(nx, ny) || far.ContainsKey((nx, ny)) || map.BlocksMonsters(nx, ny)) continue;
+                    far[(nx, ny)] = far[(x, y)] + 1;
+                    queue.Enqueue((nx, ny));
+                }
+            }
+            var lane = new HashSet<(int X, int Y)>();
+            foreach (var mouth in run.Dungeon.Layout.RiftMouths)
+            {
+                if (!far.ContainsKey(mouth)) continue;
+                var at = mouth;
+                while (far[at] > 0)
+                {
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++) lane.Add((at.X + dx, at.Y + dy));
+                    at = steps.Select(d => (at.X + d.Item1, at.Y + d.Item2)).Where(far.ContainsKey).OrderBy(t => far[t]).First();
+                }
+            }
+            return lane;
+        }
+
         // Every open floor tile of the slot a thing may go on, nearest the tower first.
         static List<(int X, int Y)> Spots(World world, RiftRun run)
+        {
+            var all = AllSpots(world, run);
+            if (!Choke) return all;
+            var lane = Lanes(world, run);
+            var tower = run.Dungeon.Layout.RiftTower.Value;
+            int Gap((int X, int Y) t) => lane.Count == 0 ? 99 : lane.Min(l => Math.Max(Math.Abs(l.X - t.X), Math.Abs(l.Y - t.Y)));
+            return all.Where(t => Math.Max(Math.Abs(t.X - tower.X), Math.Abs(t.Y - tower.Y)) > TowerCrowd)
+                .Select(t => (Spot: t, Gap: Gap(t))).Where(t => t.Gap >= LaneGap && t.Gap <= LaneReach).Select(t => t.Spot).ToList();
+        }
+
+        static List<(int X, int Y)> AllSpots(World world, RiftRun run)
         {
             var layout = run.Dungeon.Layout;
             return layout.Rooms
@@ -196,7 +260,28 @@ namespace CoreSandbox
                 opener.Inventory.AddMaterial(loot.FindMaterial(load), amount);
                 world.LoadMachine(opener.Id, loot.FindMaterial(load), amount);
             }
+            if (!Rebuilding) Laid.Add((spot, id, load, amount, world.Map[spot.X, spot.Y]));
             return true;
+        }
+
+        // --rebuild (D7): between waves the opener puts down again, from spares in the bag, whatever the last wave broke,
+        // on the same tile, as a player holding a late stage does. Counts what went back down.
+        public static bool Rebuild;
+        static bool Rebuilding;
+        static int Rebuilt;
+        static readonly List<((int X, int Y) Spot, string Id, string Load, int Amount, TileType Tile)> Laid = new List<((int X, int Y), string, string, int, TileType)>();
+
+        static void PutBack(World world, LootData loot, Player opener, RiftRun run)
+        {
+            if (opener.IsDead) world.GetUp(opener.Id);
+            var (position, facing) = (opener.Position, opener.Facing);
+            Rebuilding = true;
+            // RIFT_SPARES=k: the bag holds k more of the whole first lay-out (else as many as it takes).
+            int spares = int.TryParse(Environment.GetEnvironmentVariable("RIFT_SPARES"), out int k) ? k * Laid.Count : int.MaxValue;
+            foreach (var (spot, id, load, amount, tile) in Laid)
+                if (Rebuilt < spares && world.Map[spot.X, spot.Y] != tile && PutOne(world, loot, opener, spot, id, load, amount)) Rebuilt++;
+            Rebuilding = false;
+            (opener.Position, opener.Facing) = (position, facing);
         }
 
         // Walking length from each mouth to the tower over open floor (placed walls block), or -1 where one is shut.
@@ -229,7 +314,7 @@ namespace CoreSandbox
         static string BuildMaze(World world, LootData loot, RiftRun run, Player opener, int walls)
         {
             var straight = MouthLengths(world, run);
-            var candidates = Spots(world, run).Where(t => Vec2.Distance(TileMap.Center(t.X, t.Y), run.Tower) < 20).ToList();
+            var candidates = AllSpots(world, run).Where(t => Vec2.Distance(TileMap.Center(t.X, t.Y), run.Tower) < 20).ToList();
             var wall = loot.FindMaterial("stone");
             int put = 0;
             for (; put < walls; put++)

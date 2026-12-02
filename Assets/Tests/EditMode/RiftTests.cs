@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -194,6 +195,32 @@ namespace Game.Core.Tests
             Run(world, World.RiftEndSeconds + 0.5f);
             Assert.IsFalse(world.InPocket(player.Position));
             Assert.IsEmpty(world.RiftRuns);
+        }
+
+        // D7: the swarm brings a fifth more a wave in a rift (not the field's half), and a tough guardian is tougher by
+        // ToughShare once, not twice (Docs/RiftDefense.md 12절 D7).
+        [Test]
+        public void TheSwarmAndTheToughGuardianWeighOnce()
+        {
+            var row = RiftStageSheet.Current.Of(7);
+            Assert.Less(World.RiftSwarmShare, World.SwarmShare);
+            Assert.AreEqual(Math.Max(1, (int)MathF.Round(9 * row.Count * World.RiftSwarmShare)), World.RiftWaveCount(1, row, 1, RiftAffix.Swarm));
+
+            float Guardian(RiftAffix affix)
+            {
+                var world = Portal(out var player);
+                world.RiftAffixNext = affix;
+                var run = Challenged(world, player, 50, 7);
+                Assert.AreEqual(affix, run.Affix);
+                Run(world, World.RiftStartSeconds + 0.2f);
+                for (int wave = 1; wave < World.RiftWaves; wave++)
+                {
+                    KillWave(world, run);
+                    Run(world, World.RiftBetweenSeconds + 0.2f);
+                }
+                return run.Monsters.Where(m => m.Rift == World.RiftGuardian).Max(m => m.MaxHealth);
+            }
+            Assert.AreEqual(World.ToughShare, Guardian(RiftAffix.Tough) / Guardian(RiftAffix.Swift), 1e-3f);
         }
 
         [Test]

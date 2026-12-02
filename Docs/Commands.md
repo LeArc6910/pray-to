@@ -36,6 +36,9 @@ dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 2 --kit -
 dotnet run --project DevTools/CoreSandbox -- --rift 50 6 43 --players 2 --kit --maze 40 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # D6: 세트는 두 사람마다 한 벌. --guard R(탑 R칸 안만 상대, 없으면 탑 곁으로), --better 1~3(무기 말고 좋은 장비), RIFT_FROM=s(s단계부터만). 결과 표는 Docs/RiftDefense.md 12절 D6
 RIFT_FROM=5 dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 4 --kit --guard 10 --better 3 --turrets 16 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
+# D7: --rebuild(물결 사이마다 부서진 설치물을 같은 자리에 다시 놓기, RIFT_SPARES=k면 처음 놓은 것의 k벌까지), --choke(기계를 몬스터 길에서 2칸 넘게 떼어 놓기), RIFT_SHEET=<csv>(시험 단계 표). 씨앗 여럿은 rift-seeds.sh(빌드 먼저). 결과 표는 Docs/RiftDefense.md 12절 D7
+dotnet build DevTools/CoreSandbox -c Release
+RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword

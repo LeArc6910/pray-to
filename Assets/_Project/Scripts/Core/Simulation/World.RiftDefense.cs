@@ -253,7 +253,8 @@ namespace Game.Core
             DungeonVersion++;
 
             var row = RiftStageSheet.Current.Of(stage);
-            var affix = row.OldAffix ? OldAffixes[_random.Next(OldAffixes.Length)] : RiftAffix.None;
+            var affix = RiftAffixNext ?? (row.OldAffix ? OldAffixes[_random.Next(OldAffixes.Length)] : RiftAffix.None);
+            RiftAffixNext = null;
             var run = new RiftRun(dungeon, level, stage, player.Id, affix);
             // A placed thing lasts its RiftHits of this stage's blows, as the tower follows the stage's damage (D6: at
             // stage 1's blow a turret fell in six hits at stage 10 and the machines, not the numbers, made the cliff).
@@ -426,9 +427,17 @@ namespace Game.Core
 
         // How many monsters a wave brings (8절): 8 and one more each wave, by the stage's count and the party; the fifth
         // only elites (twice a field elite group, six); the tenth its guardians and six to go with them.
+        // The swarm affix's share more monsters a wave (D7): a field elite's swarm brings half as many again minions
+        // (SwarmShare), but on every wave of a rift that was the heaviest of the four by far: bots held 5 of 56 swarm
+        // runs of stages 7 to 10 against more than half of the others (Docs/RiftDefense.md 12절 D7).
+        public const float RiftSwarmShare = 1.2f;
+
+        // The tests' pick of the next run's affix in place of the roll.
+        internal RiftAffix? RiftAffixNext;
+
         public static int RiftWaveCount(int wave, RiftStage stage, int party, RiftAffix affix)
         {
-            float scale = stage.Count * DungeonParty(RiftCountPerPlayer, party) * ((affix & RiftAffix.Swarm) != 0 ? 1.5f : 1);
+            float scale = stage.Count * DungeonParty(RiftCountPerPlayer, party) * ((affix & RiftAffix.Swarm) != 0 ? RiftSwarmShare : 1);
             int baseCount = wave == 5 || wave >= RiftWaves ? 6 : 8 + wave;
             return Math.Max(1, (int)MathF.Round(baseCount * scale));
         }
@@ -477,7 +486,8 @@ namespace Game.Core
                 if (Collision.Overlaps(Map, at, kind.Radius)) continue;
                 var enemy = SpawnEnemy(kind, at);
                 ToughenForZone(enemy, RiftZone(run.Level, kind));
-                float health = row.Health * DungeonParty(RiftHealthPerPlayer, run.Party) * ((run.Affix & RiftAffix.Tough) != 0 && rank == RiftGuardian ? ToughShare : 1);
+                // A tough guardian's share comes once, from MakeElite's affix below (D7: it was here as well, ×2.25).
+                float health = row.Health * DungeonParty(RiftHealthPerPlayer, run.Party);
                 enemy.MaxHealth = enemy.Health = enemy.MaxHealth * health;
                 enemy.Power *= row.Damage;
                 enemy.Rift = rank;
