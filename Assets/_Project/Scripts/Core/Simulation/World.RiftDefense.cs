@@ -253,7 +253,7 @@ namespace Game.Core
             var run = new RiftRun(dungeon, level, stage, player.Id, affix);
             run.Blow = RiftBlowFor(level);
             BuildRiftFlow(run);
-            run.TowerMax = run.TowerHealth = TowerHealthFor(level, 1);
+            run.TowerMax = run.TowerHealth = TowerHealthFor(level, 1, stage);
             _riftRuns.Add(run);
             _events.Add(new SimEvent(SimEventType.Rift, player.Id, amount: RiftOpened, position: gate.Center));
             ChargeInto(player, gate);
@@ -266,9 +266,12 @@ namespace Game.Core
         public const string RiftStageRecord = "stage";
         public static readonly string[] RiftRecordIds = { RiftClearsRecord, RiftStageRecord };
 
-        // The tower's health for the rift's level and party (8절 탑).
-        public static float TowerHealthFor(int level, int party) =>
-            (PlayerStats.BaseHealth + Leveling.HealthAt(level) + DamageBands.HealthOf(DamageBands.BandOfLevel(level))) * TowerHealthPlayers * Math.Max(1, party);
+        // The tower's health for the rift's level, party and stage (8절 탑). It grows with the stage's damage (D5): the
+        // waves' blows on it are that much heavier, so it takes as many of them at stage 10 as at 1 and the stage's
+        // weight comes from the monsters' numbers and health, which the machines answer.
+        public static float TowerHealthFor(int level, int party, int stage = 1) =>
+            (PlayerStats.BaseHealth + Leveling.HealthAt(level) + DamageBands.HealthOf(DamageBands.BandOfLevel(level))) * TowerHealthPlayers * Math.Max(1, party)
+            * RiftStageSheet.Current.Of(stage).Damage;
 
         // A player at the portal of a standing run goes in (late ones too, 7절): EnterSeconds, as at a gate.
         public bool EnterRiftDefense(int playerId)
@@ -317,7 +320,7 @@ namespace Game.Core
             var inside = PlayersIn(run.Dungeon).ToList();
             if (inside.Any(p => p != player && !run.Ready.Contains(p.Id))) return false;
             run.Party = Math.Max(1, inside.Count);
-            run.TowerMax = run.TowerHealth = TowerHealthFor(run.Level, run.Party);
+            run.TowerMax = run.TowerHealth = TowerHealthFor(run.Level, run.Party, run.Stage);
             run.Phase = RiftPhase.Between;
             run.TicksLeft = Ticks(RiftStartSeconds);
             DungeonVersion++;

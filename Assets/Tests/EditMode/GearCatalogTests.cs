@@ -38,7 +38,7 @@ namespace Game.Core.Tests
             foreach (var b in Data.Bases.Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(b.ClassId), b.Id);
             foreach (var bonus in Data.Sets.SelectMany(s => s.AllBonuses).Where(b => b.ClassId.Length > 0)) Assert.IsTrue(classes.Contains(bonus.ClassId), bonus.ClassId);
             var bosses = new HashSet<string>(Bosses.Shipped.Bosses.Select(b => b.Id));
-            foreach (var b in Data.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != "rift")) Assert.IsTrue(bosses.Contains(b.Legendary), b.Id);
+            foreach (var b in Data.Bases.Where(b => b.IsLegendary && !b.IsEliteUnique && b.Legendary != World.RiftLegendaries && b.Legendary != World.RiftStarLegendaries)) Assert.IsTrue(bosses.Contains(b.Legendary), b.Id);
         }
 
         [Test]

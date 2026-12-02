@@ -15,8 +15,11 @@ namespace Game.Core
         // Nothing within this many tiles of the tower's square, or of a mouth's middle.
         public const int RiftTowerKeep = 2;
         public const int RiftMouthKeep = 5;
-        // A blow on a placed thing in the flow field's reckoning: this many steps of walking round instead.
-        public const int RiftStepsPerHit = 2;
+        // A blow on a placed thing in the flow field's reckoning: this many steps of walking round instead. D5's maze bot
+        // (CoreSandbox --rift --maze) measured the straight walk from a mouth to the tower at 39~76 steps (about 60), so a
+        // stone wall (12 blows) is worth about one straight walk: the waves walk round until the way is twice the straight
+        // one, then break through (7절 위험).
+        public const int RiftStepsPerHit = 5;
         // How often the waves' way is laid again while a run is on, in ticks (and at once when a thing goes up or down).
         const int RiftFlowInterval = 15;
         // How far the field reaches by cost: across the slot and through a good many walls.

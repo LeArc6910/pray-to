@@ -221,7 +221,16 @@ namespace CoreSandbox
                         riftTurrets = int.Parse(args[riftTurretsFlag + 1]);
                         args = args.Where((_, i) => i != riftTurretsFlag && i != riftTurretsFlag + 1).ToArray();
                     }
-                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge, riftTurrets);
+                    bool riftKit = args.Contains("--kit");
+                    args = args.Where(a => a != "--kit").ToArray();
+                    int riftMaze = 0;
+                    int riftMazeFlag = Array.IndexOf(args, "--maze");
+                    if (riftMazeFlag >= 0)
+                    {
+                        riftMaze = int.Parse(args[riftMazeFlag + 1]);
+                        args = args.Where((_, i) => i != riftMazeFlag && i != riftMazeFlag + 1).ToArray();
+                    }
+                    RiftSim.Run(data, riftMonsters, LoadTiles(data), Number(1, 50), Number(2, 3), Seed(3), players, gear, LoadClasses(classIds), dodge, riftTurrets, riftKit, riftMaze);
                     break;
                 case "--defense":
                     int turrets = 0;
@@ -326,7 +335,7 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --fight [seconds] [seed] [--gear copper_sword,copper_armor] [--classes warrior,fire_mage] [--no-dodge]");
                     Console.WriteLine("       dotnet run -- --boss [seconds] [seed] [--players 2] [--reaction 0.25] [--gear ...] [--classes ...] [--no-dodge] [--no-roll] [--roll-miss 0.3] [--boss-id crystal_queen]");
                     Console.WriteLine("       dotnet run -- --farm [minutes] [crop]");
-                    Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...]");
+                    Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...] [--turrets N] [--kit] [--maze N]");
                     Console.WriteLine("       dotnet run -- --economy");
                     Console.WriteLine("       dotnet run -- --factory [minutes]");
                     Console.WriteLine("       dotnet run -- --hour [minutes] [seed,seed,...] [map size] [--gen 1|2|3|4|5|6|7]");

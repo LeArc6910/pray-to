@@ -145,6 +145,11 @@ abyssal_harpoon,심해의 작살,weapon,30,ranged,Damage+125~147;ColdDamage+37~4
 scale_mail,뱀비늘 갑옷,chest,30,,Armor+83~97;MaxHealth+75~88;HealthRegen+2,2,0,,tide_serpent,25,,serpent
 rift_scepter,끝없는 균열의 홀,weapon,48,magic,Damage+140~157;Magic:Damage+50%;CritChance+5,3,0,,rift,1,,,,,,,orb
 rift_loop,끝없는 고리,ring,48,,Damage+15~18%;MaxHealth+80~95;CooldownRecovery+8~10%,1,0,,rift,1
+star_pilgrim_hood,별빛 순례자의 두건,helmet,55,,Armor+118~139;MaxHealth+90~105;CritChance+4,2,0,,rift_star,4,,,,,,#F2D27A
+star_pilgrim_robe,별빛 순례자의 옷,chest,55,,Armor+204~237;MaxHealth+180~222;HealthRegen+5,3,0,,rift_star,4,,,,,,#F2D27A
+star_pilgrim_treads,별빛 순례자의 신,boots,55,,Armor+80~98;MoveSpeed+12%;MaxHealth+68~78,2,0,,rift_star,4,,,,,,#F2D27A
+star_rift_edge,별빛 균열 칼날,weapon,55,melee,Damage+198~229;CritChance+7;CritDamage+50,3,0,,rift_star,4,,,,,,#F2D27A
+star_rift_eye,별빛 균열의 눈,amulet,55,,Damage+33%;MaxHealth+135~150;AttackSpeed+12%;MaxMana+60;ManaRegen+4,1,0,,rift_star,4,,,,,,#F2D27A
 # 사냥 재료 세트(2026-11-27, Docs/Gear.md): 그 구간 광석 장비 × 1.15, 작업대에서 광석 제작법 + 사냥 재료
 beetle_weapon,딱정벌레 껍질 검,weapon,1,melee,Damage+5~6,3,0,,,,1,beetle,,,,#6E8A4A
 beetle_helmet,딱정벌레 껍질 투구,helmet,1,,Armor+4~5,2,0,,,,1,beetle,,,,#6E8A4A

@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-02 23:30 균열 방어 D5: 기계 세트 봇, 단계 균형, 알림 거르기, 별 전설
+
+- **바뀐 것**: 봇 `--rift ... --kit [--maze N]`(`RiftSim`)이 단계마다 등급 포탑·박격포·테슬라·발전기·수리 기둥을 놓고 채우고, 단계마다 틱 시간·시간당 기대값을 찍는다. 수호탑 생명력이 단계 피해 배수를 따른다(`TowerHealthFor(level, party, stage)`). `RiftStepsPerHit` 2 → 5. 피해 표의 균열 줄을 몬스터 본래 구분으로 바꾸고 20·30·50레벨을 Checked(`DamageBands.RiftCheckedLevels`). `WorldHost`가 균열 소식을 그 균열 안의 사람에게만 보낸다. 별 전설 다섯(`rift_star`, 55레벨 이상). 시험 `ALateComerSeesWhatWasPutDownAndOnlyThoseInsideHearTheWaves`
+- **왜**: `Docs/RiftDefense.md` 12절 "D4에서 남긴 것". 결과 표와 남긴 것은 같은 절 "D5 끝"
+- **확인**: `dotnet test` 1710 통과. `--hits` 모든 줄 목표 안. `dotnet build DevTools/UnityCompileCheck`·WebGL 오류 0. 봇: 레벨 50 2명 1~5단계 막음, 6단계 9/10, 7~10단계 못 막음. 레벨 10 1~2단계. 틱 평균 0.15~0.65ms
+- **요청 대조**:
+  - 1 봇(벽·테슬라·발전기·미로·새 기계)·2~10단계·레벨 50 균형·`RiftStepsPerHit`: 됨. 7~10단계는 봇으로 못 막는다(D6으로, 문서에 적음)
+  - 2 틱 시간·시간당 기대값·Checked: 됨(Checked는 20·30·50레벨만, 나머지 까닭은 문서)
+  - 3 알림 거르기·`rift_star`·늦게 들어오기 시험: 됨(코드·시험·데이터). 저장: 해당 없음(새 데이터는 아이템 시트)
+  - 4 그림·소리: Fable이 21:30 항목에서 올림. 소리는 사람 몫
+  - 5 화면 다듬기·안내 목표·Playtest 장면: 안내 목표 `rift`는 이미 있음. 새 화면이 없어 장면은 더하지 않음(빠짐: 화면 다듬기는 하지 않았다)
+  - 6 웹 점검: 이 커밋 배포 뒤 `riftdef`·`riftbuild`·`riftmachines`(결과는 다음 항목)
+- **로컬에서 할 일**: 없음(새 파일 없음)
+- **로컬 확인**: [ ]
+
 ## 2026-12-02 18:10 웹 점검: 보스 제어의 마수 칸
 
 - **바뀐 것**: `sweep.js` bosscontrol이 소환사 칸을 `3,0,1,5`(마수 부르기가 첫 칸)로 준다.

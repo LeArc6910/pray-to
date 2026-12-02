@@ -2774,7 +2774,8 @@ namespace Game.Client
                 case SimEventType.Rift:
                     // A rift defense opened, challenged, a wave, beaten, lost, or a player's chest (GameRoot.RiftBanner).
                     if (GameRoot.RiftBanner(e, _client.PlayerId) is not string riftText) break;
-                    // Only the opener hears it open, and only those inside a run its waves (the events go to everyone).
+                    // The host sends the opening and a chest only to that player and a run's waves only to those inside it
+                    // (WorldHost, D5); the same rule here keeps an older host's events from showing.
                     if (e.Amount == World.RiftOpened ? e.Source != _client.PlayerId : e.Amount < World.RiftRewardEvent && _client.DungeonHere == null) break;
                     Sounds.Play(e.Amount == World.RiftCleared ? Sound.Victory : e.Amount == World.RiftFailed ? Sound.Down : e.Amount >= World.RiftRewardEvent ? Sound.LevelUp : Sound.Roar);
                     ShowBanner(riftText);

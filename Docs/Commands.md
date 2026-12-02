@@ -31,6 +31,9 @@ dotnet run --project DevTools/CoreSandbox -- --defense 6 42 --gear iron_sword,ir
 dotnet run --project DevTools/CoreSandbox -- --rift 50 3 42 --players 2 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # 같은 줄에 --turrets N(탄을 채운 포탑 N개)·--level L --build(레벨 L 균열을 열고 설치물을 놓음). 물결별은 RIFT_TRACE=1
 dotnet run --project DevTools/CoreSandbox -- --rift 10 1 42 --players 2 --turrets 8 --level 10 --build --gear iron_sword,iron_helmet,iron_armor,iron_boots --classes warrior,fire_mage
+# 기계 세트 봇(D5): --kit은 단계마다 등급 포탑·박격포·테슬라·발전기·수리 기둥을 놓고 채운다. --maze N은 돌벽 미로 N개까지. 단계마다 틱 시간과 시간당 기대값 줄
+dotnet run --project DevTools/CoreSandbox -- --rift 50 10 42 --players 2 --kit --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
+dotnet run --project DevTools/CoreSandbox -- --rift 50 6 43 --players 2 --kit --maze 40 --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword

@@ -133,7 +133,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.RiftReady(other.Id, true));
             Assert.IsTrue(world.RiftChallenge(player.Id));
             Assert.AreEqual(2, run.Party);
-            Assert.AreEqual(World.TowerHealthFor(50, 2), run.TowerMax, 0.01f);
+            Assert.AreEqual(World.TowerHealthFor(50, 2, run.Stage), run.TowerMax, 0.01f);
             Run(world, World.RiftStartSeconds + 0.2f);
             Assert.AreEqual(1, run.Wave);
             Assert.AreEqual(World.RiftWaveCount(1, RiftStageSheet.Current.Of(1), 2, run.Affix), run.Monsters.Count);
@@ -421,5 +421,71 @@ namespace Game.Core.Tests
             Assert.IsTrue(PutAt(world, player, Stone, spots[0].X, spots[0].Y), "between waves");
             Assert.IsTrue(world.RiftLocked(spots[0].X, spots[0].Y), "and kept after the challenge");
         }
-    }
+    
+        // Over the wire (D5): a player who comes in late sees what was put down before, and a run's waves are told only
+        // to those inside it, not to a player out in the world.
+        [Test]
+        public void ALateComerSeesWhatWasPutDownAndOnlyThoseInsideHearTheWaves()
+        {
+            var host = new WorldHost(3, Monsters.Shipped, Gear.Data, new HostConfig { MapSize = 512, MapVersion = WorldGenerator.RoomVersion }, new WorldConfig { EnemyTarget = 0 },
+                Bosses.Shipped, Classes.Shipped, Tiles.Shipped, story: Tales.Shipped);
+            var alice = new WorldClient("key-a", "앨리스", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped };
+            var bob = new WorldClient("key-b", "밥", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped };
+            var carol = new WorldClient("key-c", "캐럴", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, null, Tiles.Shipped) { Story = Tales.Shipped };
+            var joined = new List<WorldClient>();
+            void Pass(float seconds)
+            {
+                for (int i = World.Ticks(seconds); i >= 0; i--)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing())
+                        if (message.Connection >= 1 && (int)message.Connection <= joined.Count) joined[(int)message.Connection - 1].Receive(message.Data);
+                    foreach (var client in joined) client.AdvanceRenderClock(World.TickSeconds);
+                }
+            }
+            var world = host.World;
+            world.MonstersHold = true;
+            joined.Add(alice);
+            host.Receive(1, alice.JoinMessage());
+            joined.Add(carol);
+            host.Receive(2, carol.JoinMessage());
+            Pass(0.2f);
+            var a = world.FindPlayer(alice.PlayerId);
+            // A portal beside where Alice stands (a village's guide stone would do the same).
+            int px = TileMap.Cell(a.Position.X), py = TileMap.Cell(a.Position.Y) + 1;
+            world.Map[px, py] = TileType.RiftAltar;
+            a.Inventory.AddMaterial(Shard, 1);
+            Assert.IsNotNull(world.RiftPortalNear(a.Position), "a portal");
+            Assert.IsTrue(world.OpenRiftDefense(a.Id, 50, 1));
+            Pass(World.EnterSeconds + 0.3f);
+            var run = world.RiftRuns.Single();
+            var spot = Spots(world, run).First();
+            Assert.IsTrue(PutAt(world, a, Stone, spot.X, spot.Y));
+            a.Corrections++;
+            Pass(0.3f);
+            Assert.AreEqual(TileType.Wall, alice.Map[spot.X, spot.Y], "the opener sees it");
+
+            // Bob joins now and goes in through the same portal: the stone is there for him too.
+            joined.Add(bob);
+            host.Receive(3, bob.JoinMessage());
+            Pass(0.2f);
+            var b = world.FindPlayer(bob.PlayerId);
+            b.Position = TileMap.Center(px, py - 1);
+            b.Corrections++;
+            Assert.IsTrue(world.EnterRiftDefense(b.Id));
+            Pass(World.EnterSeconds + 0.3f);
+            Assert.IsNotNull(bob.DungeonHere, "Bob is in the run's slot");
+            Assert.AreEqual(TileType.Wall, bob.Map[spot.X, spot.Y], "the late comer sees what was put down before him");
+
+            // The first wave: told to Alice and Bob inside, not to Carol out in the world.
+            foreach (var client in joined) client.TakeEvents();
+            Assert.IsTrue(world.RiftReady(b.Id, true));
+            Assert.IsTrue(world.RiftChallenge(a.Id));
+            Pass(World.RiftStartSeconds + 0.5f);
+            bool HeardWave(WorldClient client) => client.TakeEvents().Any(e => e.Type == SimEventType.Rift && e.Amount == World.RiftWaveEvent + 1);
+            Assert.IsTrue(HeardWave(alice), "Alice hears the first wave");
+            Assert.IsTrue(HeardWave(bob), "and Bob");
+            Assert.IsFalse(HeardWave(carol), "Carol, outside, does not");
+        }
+}
 }

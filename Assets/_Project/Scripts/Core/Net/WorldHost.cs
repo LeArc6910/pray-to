@@ -929,7 +929,10 @@ namespace Game.Core
             // among the entities, but its fall (which carries where) still reaches whoever could see it ("○○ 처치!").
             var shown = new HashSet<int>(entities.Select(e => e.Id));
             var events = _pendingEvents
-                .Where(e => shown.Contains(e.Source) || shown.Contains(e.Target) || e.Type == SimEventType.Morning || e.Type == SimEventType.Rift
+                .Where(e => shown.Contains(e.Source) && e.Type != SimEventType.Rift || shown.Contains(e.Target) && e.Type != SimEventType.Rift || e.Type == SimEventType.Morning
+                    // A rift defense's turns (Docs/RiftDefense.md 8절, D5): its opening and a chest only to that player, its
+                    // waves, win and loss (from no one, at the tower) only to those in that run's part of the pocket.
+                    || e.Type == SimEventType.Rift && (e.Source != 0 ? e.Source == viewer.Id : World.AreaOf(e.Position) == area)
                     // The stars falling (World.Starfall.cs) is told to everyone, wherever they stand.
                     || e.Type == SimEventType.Starfall
                     || e.Type == SimEventType.Died && e.Position.LengthSquared > 0 && InView(e.Position)
