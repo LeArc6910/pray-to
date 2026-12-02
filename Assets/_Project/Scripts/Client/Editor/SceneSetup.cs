@@ -79,8 +79,8 @@ namespace Game.Client.Editor
             sheets.classes = Sheet(ClassesFolder + ClassSheet.ClassesFile);
             sheets.skills = Sheet(ClassesFolder + ClassSheet.SkillsFile);
             sheets.passives = Sheet(ClassesFolder + ClassSheet.PassivesFile);
-            sheets.lifeClasses = Sheet(ClassesFolder + LifeClassRules.ClassesFile);
-            sheets.lifeSkills = Sheet(ClassesFolder + LifeClassRules.SkillsFile);
+            sheets.lifeSkills = Sheet(ClassesFolder + LifeSkillSheet.SkillsFile);
+            sheets.lifePassives = Sheet(ClassesFolder + LifeSkillSheet.PassivesFile);
             sheets.goals = Sheet(GuideFolder + GuideSheet.File);
             sheets.npcs = Sheet(NpcsFolder + NpcSheet.NpcsFile);
             sheets.shop = Sheet(NpcsFolder + NpcSheet.ShopFile);

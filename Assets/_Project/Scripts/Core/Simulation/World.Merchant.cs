@@ -80,16 +80,14 @@ namespace Game.Core
 
         // What a person pays for one: the row's price, more for silver or gold (MaterialDefinition.Quality), more with
         // each heart, and for a crop more on the day of the harvest festival.
-        // What the life skill perks add to a sale (World.Life.cs): crops for the farmer who took "좋은 값", dishes for the
-        // cook who took "요리 상인" or "별미" (percent of the price).
-        int PerkPricePercent(Player player, ShopEntry entry)
+        // What the life skills add to a sale (World.Life.cs): crops by crop_price, dishes (made at a furnace) by
+        // dish_price, percent of the price.
+        int LifePricePercent(Player player, ShopEntry entry)
         {
-            if (entry.Material != null && HasPerk(player, LifeSkill.Farming, 0, 2) && Tiles?.Crops.Any(c => c.HarvestMaterial?.Id == entry.Material.Id) == true) return 120;
+            if (entry.Material != null && Tiles?.Crops.Any(c => c.HarvestMaterial?.Id == entry.Material.Id) == true)
+                return 100 + (int)LifeBonus(player, LifeEffect.CropPrice);
             if (entry.Consumable != null && Loot?.Recipes.Any(r => r.Consumable == entry.Consumable && r.Station == TileType.Furnace) == true)
-            {
-                if (HasPerk(player, LifeSkill.Cooking, 1, 2)) return 150;
-                if (HasPerk(player, LifeSkill.Cooking, 0, 2)) return 125;
-            }
+                return 100 + (int)LifeBonus(player, LifeEffect.DishPrice);
             return 100;
         }
 
@@ -430,7 +428,7 @@ namespace Game.Core
             {
                 for (int i = 0; i < count; i++) player.Inventory.TakeConsumable(entry.Consumable);
             }
-            player.Inventory.AddMaterial(coin, SellPrice(entry, friendship.Hearts, sold?.Quality ?? 0, Today) * PerkPricePercent(player, entry) / 100 * count);
+            player.Inventory.AddMaterial(coin, SellPrice(entry, friendship.Hearts, sold?.Quality ?? 0, Today) * LifePricePercent(player, entry) / 100 * count);
             player.InventoryVersion++;
             return true;
         }

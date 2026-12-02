@@ -864,11 +864,10 @@ namespace Game.Core
             LifeExperience, SkillRanks.Select(pair => (pair.Key.Id, SkillForkPacking.Pack(pair.Value, ForkChoiceOf(pair.Key)))), StorySteps.Select(pair => (pair.Key, pair.Value)),
             Supports.SelectMany(pair => pair.Value.Select(gem => (pair.Key.Id, gem.Id))),
             Records.Select(pair => (pair.Key.Kind.ToString(), pair.Key.Id, pair.Value)), Achievements, Pet?.Id,
-            PetExperience.Select(pair => (pair.Key, pair.Value)), LifePerks, PetNames.Select(pair => (pair.Key, pair.Value)),
+            PetExperience.Select(pair => (pair.Key, pair.Value)), PetNames.Select(pair => (pair.Key, pair.Value)),
             Classes.Select(c => c.Id), SkillOrder, JourneyStep, JourneyTaken,
             Waypoints.Select(i => Story?.Places[i].Id).Where(id => id != null).Concat(OpenStones.Select(s => World.StoneId(s.Biome))),
             StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited,
-            LifeClasses.Select(c => c.Id), LifeSheet.Classes.Select(c => (c.Id, LifeClassExperienceOf(c))),
             GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience);
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
@@ -1015,69 +1014,8 @@ namespace Game.Core
 
         public int LifeLevel(LifeSkill skill) => LifeSkills.LevelOf(LifeExperience[(int)skill]);
 
-        // The life classes (Docs/ClassW0.md W0d): the sheet, those chosen and each one's experience, from the save until
-        // the host tells.
-        public LifeClassData LifeSheet => _classes?.Life ?? LifeClassData.Empty;
-        public IReadOnlyList<LifeClassDefinition> LifeClasses
-        {
-            get
-            {
-                if (_lifeClasses == null) ReadLifeClasses();
-                return _lifeClasses;
-            }
-        }
-
-        public int LifeClassExperienceOf(LifeClassDefinition life)
-        {
-            if (_lifeClassExperience == null) ReadLifeClasses();
-            return life != null && _lifeClassExperience.TryGetValue(life.Id, out int amount) ? amount : 0;
-        }
-
-        public int LifeClassLevel(LifeClassDefinition life) => LifeClassRules.LevelOf(LifeClassExperienceOf(life));
-
-        List<LifeClassDefinition> _lifeClasses;
-        Dictionary<string, int> _lifeClassExperience;
-
-        void ReadLifeClasses()
-        {
-            _lifeClasses = new List<LifeClassDefinition>();
-            _lifeClassExperience = new Dictionary<string, int>();
-            if (Character == null || Character.Length == 0 || _loot == null) return;
-            try
-            {
-                var saved = CharacterSave.Read(Character, _loot);
-                _lifeClasses = saved.LifeClasses.Select(id => LifeSheet.Find(id)).Where(c => c != null).Distinct().Take(LifeClassRules.Slots).ToList();
-                foreach (var (id, amount) in saved.LifeClassExperience) _lifeClassExperience[id] = amount;
-            }
-            catch (System.IO.InvalidDataException)
-            {
-            }
-        }
-
-        // The message that sets the life classes (none, one or two); the host decides, and charges for one given up.
-        public byte[] ChooseLifeClassesCommand(IReadOnlyList<LifeClassDefinition> classes) =>
-            new InventoryCommandMessage(InventoryCommand.ChooseLifeClasses, classes.Count > 0 ? classes[0].Index + 1 : 0,
-                index: classes.Count > 1 ? classes[1].Index + 1 : 0).Encode();
-
-        // The life skill perks picked (LifeSkills.PerkIndex order): from the save, and as the host tells.
-        public int[] LifePerks => _perks ??= ReadPerks();
-
-        int[] _perks;
-
-        int[] ReadPerks()
-        {
-            var perks = new int[LifeSkills.Count * LifeSkills.PerkTiers];
-            if (Character == null || Character.Length == 0 || _loot == null) return perks;
-            try
-            {
-                var saved = CharacterSave.Read(Character, _loot).LifePerks;
-                for (int i = 0; i < perks.Length && i < saved.Count; i++) perks[i] = saved[i];
-            }
-            catch (System.IO.InvalidDataException)
-            {
-            }
-            return perks;
-        }
+        // The life skills' sheet (Docs/LifeSkills.md): names, bonuses and passives for the view.
+        public LifeSkillData LifeSheet => _classes?.Life ?? LifeSkillData.Empty;
 
         public byte[] RepairCommand() => new InventoryCommandMessage(InventoryCommand.Repair, 0).Encode();
 
@@ -1136,9 +1074,6 @@ namespace Game.Core
         public (int X, int Y)? DoorAhead() => Map == null ? null : World.DoorAhead(Map, Position, Facing);
 
         public byte[] StopCraftCommand() => new InventoryCommandMessage(InventoryCommand.StopCraft, 0).Encode();
-
-        public byte[] ChoosePerkCommand(LifeSkill skill, int tier, int choice) =>
-            new InventoryCommandMessage(InventoryCommand.ChoosePerk, choice, index: LifeSkills.PerkIndex(skill, tier)).Encode();
 
         // The people, to name and trade with them (World.Merchant.cs).
         public NpcData Npcs { get; set; }
@@ -1443,11 +1378,6 @@ namespace Game.Core
                         var lifeMessage = LifeMessage.Decode(data);
                         var experience = lifeMessage.Experience;
                         for (int i = 0; i < LifeExperience.Length && i < experience.Count; i++) LifeExperience[i] = experience[i];
-                        for (int i = 0; i < LifePerks.Length && i < lifeMessage.Perks.Count; i++) LifePerks[i] = lifeMessage.Perks[i];
-                        var lifeSheet = LifeSheet;
-                        _lifeClasses = lifeMessage.Classes.Where(i => i < lifeSheet.Classes.Count).Select(i => lifeSheet.Classes[i]).ToList();
-                        _lifeClassExperience = lifeMessage.ClassExperience.Where(p => p.Class < lifeSheet.Classes.Count)
-                            .ToDictionary(p => lifeSheet.Classes[p.Class].Id, p => p.Experience);
                         break;
                     case MessageType.Friendships:
                         var friendships = FriendshipsMessage.Decode(data);

@@ -199,8 +199,9 @@ namespace Game.Core
         Hatch,
         // Asks the person within reach to move into a free room (World.Invite).
         Invite,
-        // Picks a life skill perk (World.ChoosePerk): Index is LifeSkills.PerkIndex, Item the choice.
-        ChoosePerk,
+        // Was the life skill perk pick, gone with the life skill passives (2026-12-02); kept so the commands after it keep
+        // their numbers. The host ignores it.
+        RetiredChoosePerk,
         // Mends the cracked built tile ahead (World.Repair).
         Repair,
         // Pets the animals of the coop, barn or fold ahead (World.PetAnimals).
@@ -235,9 +236,8 @@ namespace Game.Core
         EquipSpare,
         UnequipSpare,
         SwapWeapons,
-        // The life classes (World.ChooseLifeClasses, Docs/ClassW0.md W0d): Item the first's sheet index + 1, Index the
-        // second's (0 for none).
-        ChooseLifeClasses,
+        // Was the life class pick, gone with the life classes (2026-12-02, Docs/LifeSkills.md); kept like RetiredChoosePerk.
+        RetiredChooseLifeClasses,
         // An offering at a boss's altar (World.Offer, Docs/BossArenas.md A3): Item the boss's id. Also a gimmick's bait.
         Offer,
         // Lights a lamp of a sleeping boss's gimmick by hand (World.Kindle, Docs/BossEncounters.md 3절): Item the lamp's id.

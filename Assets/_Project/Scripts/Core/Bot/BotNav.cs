@@ -54,7 +54,7 @@ namespace Game.Core
             float speed = Math.Max(0.5f, player.MoveSpeed);
             WalkTicks = Math.Max(1, (int)MathF.Round(World.TicksPerSecond / speed));
             SwingTicks = Math.Max(1, (int)MathF.Round(World.TicksPerSecond / Math.Max(0.1f, player.Stats.AttacksPerSecond)));
-            DigPower = Math.Max(0.1f, World.DigPowerOf(player));
+            DigPower = Math.Max(0.1f, World.DigPowerWith(player));
             int best = -1;
             foreach (var item in player.Equipment.Items) if (item.Base.IsPickaxe) best = Math.Max(best, item.Base.Level);
             foreach (var item in player.Inventory.Items) if (item.Base.IsPickaxe) best = Math.Max(best, item.Base.Level);

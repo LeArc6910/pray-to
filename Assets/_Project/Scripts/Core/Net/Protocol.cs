@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.141.0";
+        public const string Version = "0.142.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -387,50 +387,25 @@ namespace Game.Core
     // client keeps it in its character save.
     public sealed class LifeMessage
     {
-        public LifeMessage(IReadOnlyList<int> experience, IReadOnlyList<int> perks = null, IReadOnlyList<int> classes = null,
-            IReadOnlyList<(int Class, int Experience)> classExperience = null)
+        public LifeMessage(IReadOnlyList<int> experience)
         {
             Experience = experience;
-            Perks = perks ?? Array.Empty<int>();
-            Classes = classes ?? Array.Empty<int>();
-            ClassExperience = classExperience ?? Array.Empty<(int, int)>();
         }
 
-        // The life classes chosen and every grown one's experience, by sheet index (Docs/ClassW0.md W0d).
-        public IReadOnlyList<int> Classes { get; }
-        public IReadOnlyList<(int Class, int Experience)> ClassExperience { get; }
-
+        // Experience in each life skill (LifeSkill order, Docs/LifeSkills.md).
         public IReadOnlyList<int> Experience { get; }
-        // The life skill perks picked (LifeSkills.PerkIndex order, 2026-11-09).
-        public IReadOnlyList<int> Perks { get; }
 
         public byte[] Encode() => Protocol.Build(MessageType.Life, w =>
         {
             w.Write((byte)Experience.Count);
             foreach (int experience in Experience) w.Write(experience);
-            w.Write((byte)Perks.Count);
-            foreach (int perk in Perks) w.Write((byte)perk);
-            w.Write((byte)Classes.Count);
-            foreach (int index in Classes) w.Write((byte)index);
-            w.Write((byte)ClassExperience.Count);
-            foreach (var (index, amount) in ClassExperience)
-            {
-                w.Write((byte)index);
-                w.Write(amount);
-            }
         });
 
         public static LifeMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Life, r =>
         {
             var list = new List<int>();
             for (int n = r.ReadByte(); n > 0; n--) list.Add(r.ReadInt32());
-            var perks = new List<int>();
-            for (int n = r.ReadByte(); n > 0; n--) perks.Add(r.ReadByte());
-            var classes = new List<int>();
-            for (int n = r.ReadByte(); n > 0; n--) classes.Add(r.ReadByte());
-            var grown = new List<(int, int)>();
-            for (int n = r.ReadByte(); n > 0; n--) grown.Add((r.ReadByte(), r.ReadInt32()));
-            return new LifeMessage(list, perks, classes, grown);
+            return new LifeMessage(list);
         });
     }
 

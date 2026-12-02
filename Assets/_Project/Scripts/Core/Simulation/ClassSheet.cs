@@ -508,8 +508,8 @@ namespace Game.Core
             Passives = passives ?? Array.Empty<PassiveNode>();
         }
 
-        // The life classes (Docs/ClassW0.md W0d, LifeClassSheet); empty without their sheets.
-        public LifeClassData Life { get; internal set; } = LifeClassData.Empty;
+        // The life skills and their passives (Docs/LifeSkills.md, LifeSkillSheet); empty without their sheets.
+        public LifeSkillData Life { get; internal set; } = LifeSkillData.Empty;
 
         // The passive tree in sheet order; the network names points by their index here. Empty without the sheet.
         public IReadOnlyList<PassiveNode> Passives { get; }
@@ -713,13 +713,13 @@ namespace Game.Core
         public const float MaxGuard = 3;
 
         // Without passivesCsv (an older asset) there is no passive tree.
-        public static ClassData Parse(string classesCsv, string skillsCsv, string passivesCsv = null, string lifeClassesCsv = null, string lifeSkillsCsv = null)
+        public static ClassData Parse(string classesCsv, string skillsCsv, string passivesCsv = null, string lifeSkillsCsv = null, string lifePassivesCsv = null)
         {
             var errors = new List<string>();
             var classes = ParseClasses(classesCsv, errors);
             var skills = ParseSkills(skillsCsv, classes, errors);
             var passives = string.IsNullOrWhiteSpace(passivesCsv) ? new List<PassiveNode>() : ParsePassives(passivesCsv, errors);
-            var life = LifeClassSheet.Parse(lifeClassesCsv, lifeSkillsCsv);
+            var life = LifeSkillSheet.Parse(lifeSkillsCsv, lifePassivesCsv);
             errors.AddRange(life.Errors);
             return new ClassData(classes, skills, errors, passives) { Life = life };
         }

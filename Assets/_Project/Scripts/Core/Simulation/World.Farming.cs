@@ -102,6 +102,7 @@ namespace Game.Core
             player.Inventory.TakeMaterial(crop.Seed);
             player.InventoryVersion++;
             PlantCrop(crop, x, y);
+            GainLifeExperience(player, LifeSkill.Farming, 1);
             return true;
         }
 
@@ -256,15 +257,13 @@ namespace Game.Core
             bool again = definition.Regrows && crop.Grown >= definition.GrowTicks - definition.RegrowTicks;
             bool fertile = Map[crop.X, crop.Y] == TileType.FertileSoil;
             int seeds = Reap(crop, out int count);
-            // By hand: the farming skill may give one more, and grows by the days the crop took.
-            int level = LifeLevel(player, LifeSkill.Farming);
-            int bonus = LifeSkills.Bonus(level, LifeSkills.ExtraCropPercent)
-                + (HasPerk(player, LifeSkill.Farming, 0, 1) ? 15 : 0) + (HasPerk(player, LifeSkill.Farming, 1, 2) ? 25 : 0);
-            if (bonus > 0 && _random.Chance(Math.Min(100, bonus) / 100f)) count++;
-            if (HasPerk(player, LifeSkill.Farming, 1, 1) && definition.Seed != null && _random.Chance(0.25f)) seeds++;
-            var harvested = QualityOf(definition.HarvestMaterial, level, fertile);
+            // By hand: the farming skill may give more (a chance of one, or more past 100%), a seed, a better quality
+            // (a step every 5 levels, Docs/LifeSkills.md), and grows by the days the crop took.
+            count = LifeMore(player, LifeEffect.ExtraCrop, count);
+            if (definition.Seed != null && LifeChance(player, LifeEffect.SeedChance)) seeds++;
+            int quality = Math.Min(10, 1 + (LifeLevel(player, LifeSkill.Farming) - 1) / 5);
+            var harvested = QualityOf(definition.HarvestMaterial, quality, fertile);
             GainLifeExperience(player, LifeSkill.Farming, (int)Math.Round(6 * (again ? definition.RegrowDays : definition.GrowDays)));
-            LifeAction(player, LifeClassRules.Herb);
             if (definition.HarvestMaterial != null) player.Inventory.AddMaterial(harvested, count);
             else player.Inventory.AddConsumable(definition.HarvestConsumable, count);
             player.Inventory.AddMaterial(definition.Seed, seeds);

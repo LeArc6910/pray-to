@@ -1,0 +1,47 @@
+id,name,skill,level,effect,value,description
+# 생활 스킬 패시브(Docs/LifeSkills.md). 스킬마다 20·40·60·80·100레벨에 하나씩 저절로 열린다. effect는 효과 이름(Docs/Classes.md 생활 스킬 절), value는 % (fish_hold는 초, move_speed는 %)
+hone,싼 강화,smithing,20,refine_discount,15,모루 일의 정수 값 -15%
+salvage,더 많은 정수,smithing,40,salvage_bonus,25,분해할 때 정수 +25%
+deft_hands,손재주,smithing,60,craft_rarity,15,만든 장비가 15% 확률로 고급 등급
+craftsmanship,장인 정신,smithing,80,refine_discount,20,모루 일의 정수 값 -20% 더
+master_smith,명장,smithing,100,craft_rarity,30,만든 장비가 30% 확률 더 고급 등급
+bumper_crop,풍작,farming,20,extra_crop,15,손으로 거둘 때 하나 더 나올 확률 +15%
+good_price,좋은 값,farming,40,crop_price,20,상인이 작물을 20% 비싸게 산다
+seed_saver,씨앗 받기,farming,60,seed_chance,25,거둘 때 25% 확률로 씨앗 하나
+big_harvest,큰 수확,farming,80,extra_crop,25,손으로 거둘 때 하나 더 나올 확률 +25%
+earth_hands,대지의 손,farming,100,extra_crop,30,손으로 거둘 때 하나 더 나올 확률 +30%
+patient_hands,느긋한 손,fishing,20,fish_hold,1,입질 뒤 낚아챌 시간 +1초
+treasure_hunter,보물 사냥꾼,fishing,40,fish_treasure,100,보물이 두 배로 잘 걸린다
+bait_master,미끼 장인,fishing,60,bait_keep,50,미끼가 절반은 남는다
+big_fish,대어,fishing,80,fish_double,20,두 마리 낚일 확률 +20%
+sea_eye,바다의 눈,fishing,100,fishing,20,입질 20% 빨리 · 잡는 칸 20% 넓게
+generous_cook,넉넉한 솜씨,cooking,20,extra_dish,15,요리할 때 하나 더 나올 확률 +15%
+dish_merchant,요리 상인,cooking,40,dish_price,25,상인이 요리를 25% 비싸게 산다
+lasting_meal,오래가는 음식,cooking,60,food_time,50,음식 버프가 50% 오래간다
+feast,잔치,cooking,80,extra_dish,25,요리할 때 하나 더 나올 확률 +25%
+delicacy,별미,cooking,100,dish_price,25,상인이 요리를 25% 더 비싸게 산다
+spare_parts,부품 아끼기,machinery,20,machine_extra,15,기계를 만들 때 하나 더 나올 확률 +15%
+turret_care,포탑 손질,machinery,40,turret_damage,15,이 월드의 포탑 피해 +15%
+ample_assembly,넉넉한 조립,machinery,60,machine_extra,25,기계를 만들 때 하나 더 나올 확률 +25%
+base_turrets,기지 포탑 강화,machinery,80,turret_damage,25,이 월드의 포탑 피해 +25%
+machine_master,기계 장인,machinery,100,machine_extra,30,기계를 만들 때 하나 더 나올 확률 +30%
+ample_brew,넉넉한 조합,alchemy,20,brew_extra,15,물약을 만들 때 하나 더 나올 확률 +15%
+quick_draught,빠른 손,alchemy,40,potion_cooldown,20,물약 재사용 대기 -20%
+strong_potion,강한 물약,alchemy,60,potion_power,20,물약이 채우는 양 +20%
+big_cauldron,큰 솥,alchemy,80,brew_extra,25,물약을 만들 때 하나 더 나올 확률 +25%
+elixir,엘릭서,alchemy,100,potion_cooldown,30,물약 재사용 대기 -30% 더
+quick_pick,날쌘 곡괭이,mining,20,dig_speed,15,캐는 속도 +15%
+miner,광부,mining,40,ore_extra,25,광맥에서 25% 확률로 광석 하나 더
+gem_eye,보석 눈,mining,60,ore_rune,3,광맥을 캘 때 3% 확률로 룬
+rich_vein,광맥 부자,mining,80,ore_extra,50,광맥에서 50% 확률로 광석 하나 더
+mountain_mover,산을 옮기는 손,mining,100,dig_speed,30,캐는 속도 +30%
+quick_recall,빠른 귀환,exploring,20,recall_speed,30,귀환 시간 -30%
+treasure_sense,보물 감지,exploring,40,find_double,20,찾을 것의 보상이 20% 확률로 두 번
+wind_step,바람 걸음,exploring,60,move_speed,3,이동 속도 +3%
+long_road,먼 길,exploring,80,recall_speed,30,귀환 시간 -30% 더
+treasure_seeker,길잡이 별,exploring,100,find_double,30,찾을 것의 보상이 두 번 나올 확률 +30%
+nimble_strings,손놀림,puppetry,20,minion_damage,10,소환수와 펫의 피해 +10%
+pet_care,펫 돌보기,puppetry,40,pet_exp,50,펫이 받는 경험치 +50%
+sturdy_doll,단단한 인형,puppetry,60,minion_health,30,소환수 체력 +30%
+giant_doll,큰 인형,puppetry,80,minion_damage,20,소환수와 펫의 피해 +20%
+doll_legion,인형 군단,puppetry,100,minion_health,50,소환수 체력 +50%

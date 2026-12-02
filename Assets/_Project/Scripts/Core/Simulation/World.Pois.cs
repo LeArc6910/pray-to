@@ -110,6 +110,9 @@ namespace Game.Core
             return best;
         }
 
+        // Exploring experience for opening a thing to find or praying at a shrine (Docs/LifeSkills.md).
+        public const int FindExperience = 20;
+
         // Whether it gives now: a chest or cart not yet opened, a shrine the player has not prayed at today.
         public bool CanUse(Poi poi, Player player) => poi.Definition.Again switch
         {
@@ -134,6 +137,7 @@ namespace Game.Core
                 if (!_prayed.TryGetValue(player.Name, out var days)) _prayed[player.Name] = days = new Dictionary<int, int>();
                 days[index] = Calendar.Day(Clock);
                 Grant(player, poi);
+                GainLifeExperience(player, LifeSkill.Exploring, FindExperience);
                 _events.Add(new SimEvent(SimEventType.Blessed, player.Id, amount: index, position: poi.Center));
             }
             // A trap room's chest shuts the room and calls its bands first (World.Traps.cs); it opens once they fell.
@@ -146,7 +150,13 @@ namespace Game.Core
                 var owners = definition.PerPlayer
                     ? _players.Where(p => !p.IsDead && (p == player || Vec2.Distance(p.Position, poi.Center) <= ChestShareReach)).ToList()
                     : new List<Player> { player };
-                foreach (var owner in owners) Grant(owner, poi);
+                foreach (var owner in owners)
+                {
+                    Grant(owner, poi);
+                    // The explorer's find_double: the reward once more.
+                    if (LifeChance(owner, LifeEffect.FindDouble)) Grant(owner, poi);
+                }
+                GainLifeExperience(player, LifeSkill.Exploring, FindExperience);
                 _events.Add(new SimEvent(SimEventType.PoiOpened, player.Id, amount: index, position: poi.Center));
             }
             PoiVersion++;

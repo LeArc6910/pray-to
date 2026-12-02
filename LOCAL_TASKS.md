@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-02 생활 스킬 아홉 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). `GameSheets`에 새 시트 `life_passives.csv`가 붙고 지운 `life_classes.csv`는 빠진다. 새 시트 `Assets/_Project/Data/Classes/life_passives.csv`의 `.meta`가 생기면 커밋한다
+- 왜: 생활 클래스를 없애고 생활 스킬 아홉(레벨 보너스, 20레벨마다 패시브)으로 바꿨다(`Docs/LifeSkills.md`). 클라우드는 `.asset`·`.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`LifeTests`), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.142.0
+- 관련 커밋: Replace the life classes with nine life skills … (CLOUD_LOG 2026-12-03 02:11)
+- (사람) 옛 저장으로 들어가 생활 경험치가 이어지는지(옛 10레벨이 30레벨쯤), [생활] 탭 아홉 줄이 휴대폰에서 읽기 좋은지, 레벨업 소리와 패시브 알림이 너무 잦거나 드물지 않은지(밭 하루, 낚시 몇 번에 몇 레벨)
+
 ### 2026-12-02 클래스 개편 W1 일곱째 묶음(버서커) 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Berserker.cs`, `Assets/Tests/EditMode/BerserkerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Berserker.cs`(2026-12-02 그림·효과·소리 커밋에서 더함)

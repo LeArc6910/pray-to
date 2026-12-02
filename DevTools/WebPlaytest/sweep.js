@@ -3190,19 +3190,17 @@ async function life(browser) {
   const up = await game.until(s => !s.dead, 9000);
   check(!!up && near(up, bedSide), '쓰러지면 침대 곁에서 일어난다');
   const inv = await game.inventory();
-  note(`  - 생활 기술 경험치(농사, 낚시, 채굴, 요리): ${inv.life}`);
+  note(`  - 생활 스킬 경험치(농사, 낚시, 채굴, 요리, 대장장이, 기계, 연금술, 탐험, 인형술): ${inv.life}`);
 
-  // A special perk at mining level 5 (2026-11-09), picked on the [생활] screen (2026-11-30).
-  await game.send('lifexp mining 1000');
-  await game.wait(800);
+  // Mining's first passive opens by itself at level 20 (Docs/LifeSkills.md, 2026-12-02): nothing to pick.
+  await game.send('lifexp mining 1900');
+  const mined = await game.until(t => (t.lifeLevels || '').split(',')[2] === '20', 3000);
+  check(!!mined, `채굴 20레벨 (${(await game.state()).lifeLevels})`);
   await bagTab(game, '생활');
-  const pickPerk = (await game.find('고르기', '날쌘 곡괭이'))[0];
-  check(!!pickPerk, '채굴 5레벨이면 [생활]에 특별 혜택 [고르기]가 보인다');
-  if (pickPerk) await game.press('고르기', '날쌘 곡괭이');
-  await game.wait(800);
-  const perks = ((await game.inventory()).perks || '').split(',').map(Number);
-  check(perks[4] === 2, `날쌘 곡괭이를 고른다 (${perks.join(',')})`);
-  await game.shot('life-perk', '고른 생활 기술 혜택');
+  await game.press('자세히 채굴');
+  await game.wait(600);
+  check((await game.allText()).includes('날쌘 곡괭이'), '[생활]의 채굴 패시브에 날쌘 곡괭이가 보인다');
+  await game.shot('life-passive', '채굴 20: 열린 패시브 날쌘 곡괭이');
   await closeBag(game);
 
   // A pen (2026-11-09, Docs/Animals.md): fences round the tiles in front of a coop let the hen out to graze, and it
@@ -8626,6 +8624,53 @@ async function encounter(browser) {
 // drawer, the sky dragged and zoomed by the wheel or two fingers and [+]/[-], back to the middle, [모두 되돌리기]) and the
 // character's sheet with a pet and a life skill's perk; on a PC, a small phone held upright and a small phone held
 // sideways. Photos of each.
+// The life skills (Docs/LifeSkills.md, 2026-12-02): nine rows on [생활] for everyone, each with its level, its bar, what
+// its level gives and the passive next; [자세히] shows that skill's five passives (lit once open). Reaching level 20 by
+// doing the work tells the passive in a banner. PC, a small phone upright and lying down.
+async function lifeskills(browser) {
+  for (const profileName of ['pc', 'phone-small', 'phone-wide-small']) {
+    const profile = Profiles[profileName];
+    const { width, height } = profile.context.viewport;
+    note(`\n## 생활 스킬 ${profileName} ${width}×${height}\n`);
+    const game = await open(browser, run, profile, url);
+    check(await game.startSolo(), '혼자 하기가 시작된다');
+    await game.wait(1500);
+    const shot = (name, caption) => game.shot(`lifeskills-${profileName}-${name}`, `${profileName}: ${caption}`);
+    // Mining at 40, cooking at 12, exploring at 100 (all five open); smithing just short of 20.
+    await game.send('lifexp mining 7800; lifexp cooking 660; lifexp exploring 49500; lifexp smithing 1895; clear');
+    let s = await game.until(t => t.lifeLevels === '1,1,40,12,19,1,1,100,1', 3000);
+    check(!!s, `생활 레벨이 호스트에 (${(await game.state()).lifeLevels})`);
+    check(!!s && Math.abs(s.lifeSpeed - 12.9) < 0.05, `탐험 100이 걸음을 빠르게 (${s && s.lifeSpeed}%)`);
+    check(await openScreen(game, '생활'), '[생활] 화면이 열린다');
+    await game.wait(500);
+    const buttons = (await game.buttons()).filter(b => /^자세히 /.test(b.label));
+    check(buttons.length === 9, `아홉 줄에 [자세히] (${buttons.map(b => b.label.slice(4)).join(',')})`);
+    const outside = (await game.buttons()).filter(b => b.shown).filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5);
+    check(outside.length === 0, `단추가 화면 너비 안 (${outside.map(b => b.label).slice(0, 4).join(', ') || '모두'})`);
+    if (game.touch) {
+      const small = buttons.filter(b => b.shown && b.rect[3] < 39.5);
+      check(small.length === 0, `[자세히]가 손가락 크기 (${small.map(b => Math.round(b.rect[3])).join(',') || '모두'})`);
+    }
+    let text = await game.allText();
+    check(text.includes('생활 스킬') && text.includes('인형술') && text.includes('기계'), '생활 스킬 아홉 가지가 보인다');
+    check(/패시브 2\/5/.test(text), `채굴 40은 패시브 2/5`);
+    await shot('list', '[생활]: 아홉 줄(레벨, 막대, 보너스, 다음 패시브)');
+    check(await game.press('자세히 채굴'), '채굴의 [자세히]');
+    await game.wait(500);
+    text = await game.allText();
+    check(text.includes('날쌘 곡괭이') && text.includes('광부') && text.includes('산을 옮기는 손'), '채굴 패시브 다섯이 보인다');
+    check(/캐는 속도/.test(text), '지금 받는 효과가 보인다');
+    await shot('mining', '채굴 40: 패시브 둘이 열려 밝고 셋은 흐리다');
+    // Smithing crosses 20 by work: the level-up banner names the passive now open.
+    await game.send('lifegain smithing 10');
+    s = await game.until(t => /패시브/.test(t.banner || ''), 4000, game.texts);
+    check(!!s && /대장장이 20/.test(s.banner) && /싼 강화/.test(s.banner), `20레벨 알림에 열린 패시브 (${s ? s.banner : '없음'})`);
+    await shot('levelup', '대장장이 20레벨: 패시브 [싼 강화] 알림');
+    await game.press('창 닫기');
+    await game.context.close();
+  }
+}
+
 async function growth(browser) {
   for (const profileName of ['pc', 'phone-small', 'phone-wide-small']) {
     const profile = Profiles[profileName];
@@ -8646,12 +8691,12 @@ async function growth(browser) {
       const out = shown.filter(b => b.rect[0] < -0.5 || b.rect[1] < -0.5 || b.rect[0] + b.rect[2] > width + 0.5 || b.rect[1] + b.rect[3] > height + 0.5);
       check(out.length === 0, `${what}: 단추가 화면 안 (${out.map(b => b.label).slice(0, 4).join(', ') || '모두'})`);
       if (!game.touch) return;
-      const words = /^(배우기|올리기|최고|변형|빼기|고르기|미리보기|바꾸기|그만|칸에 넣기|목록으로|되돌리기|모두 되돌리기|지금 배울 수 있는 점|확대|축소|가운데로|이름 짓기|추천)|끼우기|: /;
+      const words = /^(배우기|올리기|최고|변형|빼기|고르기|미리보기|바꾸기|그만|칸에 넣기|목록으로|되돌리기|모두 되돌리기|지금 배울 수 있는 점|확대|축소|가운데로|이름 짓기|추천|자세히)|끼우기|: /;
       const small = shown.filter(b => words.test(b.label) && b.rect[3] < 39.5);
       check(small.length === 0, `${what}: 손가락 단추 40점 이상 (${small.map(b => `${b.label} ${Math.round(b.rect[3])}`).slice(0, 4).join(', ') || '모두'})`);
     };
     // A pet first, hatched from the bag (Docs/Animals.md), and what the screens need.
-    await game.send('xp 9000; give support_area 1; give support_leech 1; give coin 500; give slime_egg 1; lifexp mining 1000; clear');
+    await game.send('xp 9000; give support_area 1; give support_leech 1; give coin 500; give slime_egg 1; lifexp mining 1900; clear');
     await game.wait(1000);
     await bagTab(game, '재료·제작');
     check(await game.press('부화', '말랑한 알'), '말랑한 알의 [부화]');
@@ -8805,7 +8850,7 @@ async function growth(browser) {
     await shot('character', '캐릭터: 큰 주인공 그림과 착용 칸, 레벨, 능력치 묶음, 펫');
     await fits('[캐릭터]');
     const text = await game.allText();
-    check(/생명력 \d+/.test(text) && /초당 공격/.test(text) && !text.includes('생활 기술') && !text.includes('생활 클래스'), '능력치 묶음이 보이고 생활은 [생활] 탭으로 빠졌다');
+    check(/생명력 \d+/.test(text) && /초당 공격/.test(text) && !text.includes('생활 스킬'), '능력치 묶음이 보이고 생활은 [생활] 탭으로 빠졌다');
     check(await game.press('추천', '펫') && (await game.press('이름 짓기', '펫')), '펫의 [추천]과 [이름 짓기]');
     check(!!(await game.until(i => i.petName && i.petName !== '말랑이', 2000, game.inventory)), '펫에 이름이 붙는다');
 
@@ -8813,18 +8858,17 @@ async function growth(browser) {
     check(await game.press('생활'), '[생활] 탭을 누른다');
     check(!!(await game.until(t => t.window === '생활', 3000)), '[생활] 화면이 열린다');
     await game.wait(400);
-    await shot('life', '생활: 생활 클래스 고르기와 레벨, 생활 기술과 혜택');
+    await shot('life', '생활: 생활 스킬 아홉 줄(레벨, 막대, 보너스, 다음 패시브)과 고른 스킬의 패시브');
     await fits('[생활]');
     const lifeText = await game.allText();
-    check(lifeText.includes('생활 클래스') && lifeText.includes('생활 기술'), '생활 클래스와 생활 기술이 보인다');
-    check(await game.press('고르기', '요리사'), '요리사의 [고르기]');
-    check(!!(await game.until(t => t.lifeClasses === 'chef', 3000)), '생활 클래스 요리사를 고른다');
-    check(await game.press('고르기', '날쌘 곡괭이'), '채굴 5레벨 혜택 [고르기]');
-    const perks = await game.until(i => (i.perks || '').split(',').map(Number)[4] === 2, 3000, game.inventory);
-    check(!!perks, '날쌘 곡괭이를 고른다');
-    await shot('life-perk', '요리사와 혜택을 고른 [생활]');
-    check(await game.press('빼기', '요리사'), '요리사의 [빼기]');
-    check(!!(await game.until(t => t.lifeClasses === '', 3000)), '빼면 빈 칸(공짜)');
+    check(lifeText.includes('생활 스킬') && !lifeText.includes('생활 클래스'), '생활 스킬이 보이고 생활 클래스는 없다');
+    const details = (await game.buttons()).filter(b => /^자세히 /.test(b.label));
+    check(details.length === 9, `생활 스킬 아홉 줄에 [자세히] (${details.length})`);
+    check(await game.press('자세히 채굴'), '채굴의 [자세히]');
+    await game.wait(400);
+    const miningText = await game.allText();
+    check(miningText.includes('날쌘 곡괭이') && miningText.includes('산을 옮기는 손'), '채굴의 패시브 다섯이 보인다');
+    await shot('life-passives', '채굴을 고른 [생활]: 20레벨 패시브가 열려 밝다');
     await game.press('창 닫기');
     check(!!(await game.until(t => t.window === '', 3000)), '[창 닫기]로 닫힌다');
     await game.context.close();
@@ -11018,16 +11062,6 @@ async function ultimate(browser) {
     s = await game.until(t => t.mechanicClient === 6, 3000);
     check(!!s && s.mechanic === 'resolve' && s.mechanicShown, `${name}: 생명력·마나 아래 장치 점 (${s ? `${s.mechanic} ${s.mechanicClient} ${s.mechanicShown}` : '안 옴'})`);
     await game.shot(`mechanic-${name}`, '마나 아래 기사의 결의 금빛 점 6/10');
-
-    // The life classes (W0d): picked on the [생활] screen (2026-11-30), two free slots.
-    check(await openScreen(game, '생활'), `${name}: [생활] 화면이 열린다`);
-    await game.wait(400);
-    check(await game.press('고르기', '요리사'), `${name}: 요리사의 [고르기]`);
-    s = await game.until(t => t.lifeClasses === 'chef', 3000);
-    check(!!s, `${name}: 생활 클래스 요리사를 고른다 (${(await game.state()).lifeClasses})`);
-    await game.send('lifeclass chef cook 30');
-    await game.wait(600);
-    await game.shot(`lifeclass-${name}`, '[생활]: 생활 클래스 1/2, 요리사 레벨과 막대, 열린 스킬');
     await game.context.close();
   }
 }
@@ -11810,7 +11844,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

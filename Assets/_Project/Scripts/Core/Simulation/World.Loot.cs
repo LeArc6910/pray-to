@@ -358,27 +358,30 @@ namespace Game.Core
             // A map scrap: the reader's own map marks the nearest thing to find they have not seen (MapView).
             if (consumable.ReadsMap) _events.Add(new SimEvent(SimEventType.MapRead, player.Id, position: player.Position));
 
+            // The alchemist's potion_power fills more from what is not food.
+            float potion = consumable.IsFood ? 1 : (100 + LifeBonus(player, LifeEffect.PotionPower)) / 100f;
             if (consumable.IsFood)
             {
-                player.Eat(consumable);
+                player.Eat(consumable, LifeBonus(player, LifeEffect.FoodTime));
                 _events.Add(new SimEvent(SimEventType.Ate, player.Id, amount: Loot?.Consumables.ToList().IndexOf(consumable) ?? -1));
             }
             if (consumable.RestoresMana)
             {
                 float before = player.Mana;
-                player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + player.Stats.MaxMana * consumable.Heal / 100f);
+                player.Mana = Math.Min(player.Stats.MaxMana, player.Mana + player.Stats.MaxMana * consumable.Heal / 100f * potion);
                 _events.Add(new SimEvent(SimEventType.ManaRestored, player.Id, target: Loot?.Consumables.ToList().IndexOf(consumable) ?? -1,
                     amount: (int)MathF.Round(player.Mana - before)));
             }
             else if (consumable.Heal > 0)
             {
                 int ticks = Ticks(consumable.Seconds);
-                float amount = player.Stats.MaxHealth * consumable.Heal / 100f;
+                float amount = player.Stats.MaxHealth * consumable.Heal / 100f * potion;
                 player.HealPerTick = amount / ticks;
                 player.HealTicks = ticks;
                 _events.Add(new SimEvent(SimEventType.Healed, player.Id, amount: (int)MathF.Round(amount)));
             }
-            player.ConsumableCooldown = Ticks(consumable.Cooldown);
+            player.ConsumableCooldown = consumable.IsFood ? Ticks(consumable.Cooldown)
+                : Math.Max(1, (int)(Ticks(consumable.Cooldown) * (1 - LifeSkills.CutOf(LifeBonus(player, LifeEffect.PotionCooldown)))));
             player.InventoryVersion++;
             return true;
         }

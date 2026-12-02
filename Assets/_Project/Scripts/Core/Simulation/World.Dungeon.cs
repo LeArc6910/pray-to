@@ -150,6 +150,8 @@ namespace Game.Core
         public const float GateReach = 2.2f;
         public const float ExitReach = 1.8f;
         public const float EnterSeconds = 1.5f;
+        // Exploring experience for each who is in a dungeon when it is cleared (Docs/LifeSkills.md).
+        public const int DungeonExperience = 60;
         public const float LeaveSeconds = 1.5f;
         public const float MenuLeaveSeconds = 3;
         public const float EmptySeconds = 60;
@@ -936,7 +938,7 @@ namespace Game.Core
             foreach (var owner in _players.Where(p => DungeonAt(p.Position) == dungeon))
             {
                 Record(owner, RecordKind.Dungeon, dungeon.Key);
-                LifeAction(owner, LifeClassRules.Dungeon);
+                GainLifeExperience(owner, LifeSkill.Exploring, DungeonExperience);
             }
             dungeon.Flags |= flags;
             dungeon.State = DungeonState.Done;

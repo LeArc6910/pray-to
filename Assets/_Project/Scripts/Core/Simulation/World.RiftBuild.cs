@@ -32,7 +32,10 @@ namespace Game.Core
         // What one turret (or tesla, or mortar) shot of the tier hits for at a spot (6절 강화): in the world the flat
         // damage, a half more for each tier up; in a rift's slot the level's share of a monster's health, cut to
         // TierShortfall for each tier the machine is below the level's (RiftTier).
-        internal float TurretDamageAt(Vec2 at, int tier = 0)
+        // The engineer's turret_damage (the best among the players) adds to either.
+        internal float TurretDamageAt(Vec2 at, int tier = 0) => BaseTurretDamageAt(at, tier) * (100 + BestLifeEffect(LifeEffect.TurretDamage)) / 100f;
+
+        float BaseTurretDamageAt(Vec2 at, int tier)
         {
             float flat = TurretDamage * (1 + WorldTierStep * Math.Max(0, tier));
             if (RiftAt(at) is not RiftRun run) return flat;

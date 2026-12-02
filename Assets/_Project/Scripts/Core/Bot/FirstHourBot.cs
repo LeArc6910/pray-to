@@ -636,7 +636,7 @@ namespace Game.Core
             {
                 Doing = "낚시";
                 Memory.Busy();
-                int level = World.LifeLevel(_player, LifeSkill.Fishing);
+                float level = _world.LifeBonus(_player, LifeEffect.Fishing);
                 if (line.BiteTicks > 0 && World.InCatchZone(World.GaugeAt(line.BiteElapsed, line.Difficulty), line.Difficulty, level) && _world.Fish(_player.Id)) Memory.Refresh();
                 return;
             }

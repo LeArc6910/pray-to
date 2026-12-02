@@ -19,7 +19,7 @@ namespace Game.Core
         // 10: the support crystals in each skill (Docs/Classes.md, 스킬 변형), by ids, one pair a crystal (up to three a
         // skill since 2026-11-09, in slot order). 11: the records of the bestiary and the achievements had (Records.cs).
         // 12: the pet that follows it (Pets.cs), by id. 13: each pet's experience (Pets.LevelOf), by pet id. 14: the
-        // life skill perks picked (LifeSkills.PerkIndex order, 0 none). 15: the names given to pets (Pets.CleanName), by
+        // life skill perks picked (dropped since 2026-12-02; written empty). 15: the names given to pets (Pets.CleanName), by
         // pet id. 16: its classes, by id in the order picked, and its skill order (Player.SkillOrder), so the menu
         // starts it with them (2026-11-09). 17: the main story's step, whether it was taken, and the waypoints open
         // to it by place id (Docs/Story.md, 2026-11-10). 18: the answers given where the story asked, by step index
@@ -29,7 +29,8 @@ namespace Game.Core
         // 21: the look's gender in its bit 24 (CharacterLook.Gender, Docs/Gender.md); the same four bytes, so a save of
         // format 20 opens as the man it was drawn as. 22: the class overhaul (Docs/ClassOverhaul.md 5절, Docs/ClassW0.md):
         // nothing new is written, but a save of an older format comes back reshaped (ReshapeForOverhaul). 23: the life
-        // classes chosen and each life class's experience, by id, last (Docs/ClassW0.md W0d). 24: the last boss gate
+        // classes chosen and each life class's experience, by id (Docs/ClassW0.md W0d; since 2026-12-02 written empty and
+        // the experience read into the life skills, Docs/LifeSkills.md). 24: the last boss gate
         // passed, by boss id ("" for none), and the experience sealed at the level cap (World.Gates.cs, Docs/LevelCurve.md
         // XP2), last; a save from before comes back with the gates its level and felled bosses are past.
         public const int FormatVersion = 24;
@@ -37,10 +38,29 @@ namespace Game.Core
         // The format the class overhaul came in.
         public const int OverhaulVersion = 22;
 
+        // An old life class's experience (format 23, 2026-12-02) added to the life skill it became (Docs/LifeSkills.md,
+        // 옛 저장 옮기기); one with no skill of its own is dropped.
+        internal static void FoldLifeClass(List<int> life, string id, int amount)
+        {
+            LifeSkill? skill = id switch
+            {
+                "alchemist" => LifeSkill.Alchemy,
+                "puppeteer" => LifeSkill.Puppetry,
+                "engineer" => LifeSkill.Machinery,
+                "chef" => LifeSkill.Cooking,
+                "blacksmith" => LifeSkill.Smithing,
+                "explorer" => LifeSkill.Exploring,
+                _ => null,
+            };
+            if (skill == null || amount <= 0) return;
+            while (life.Count <= (int)skill.Value) life.Add(0);
+            life[(int)skill.Value] = (int)Math.Min(int.MaxValue, (long)life[(int)skill.Value] + amount);
+        }
+
         CharacterSave(Equipment equipment, Inventory bag, int experience, List<string> warnings, List<string> claimed = null, List<string> passives = null,
             List<(string, int, int, int, int, int)> friendships = null, List<int> life = null, List<(string, int)> skills = null, List<(string, int)> stories = null, List<(string, string)> supports = null,
             List<(string, string, int)> records = null, List<string> achievements = null, string pet = "", List<(string, int)> petExperience = null,
-            List<int> lifePerks = null, List<(string, string)> petNames = null, List<string> classes = null, List<int> skillOrder = null,
+            List<(string, string)> petNames = null, List<string> classes = null, List<int> skillOrder = null,
             int journeyStep = 0, bool journeyTaken = false, List<string> waypoints = null, List<(int, int)> storyChoices = null,
             List<(string, int, bool)> sideStories = null)
         {
@@ -52,7 +72,6 @@ namespace Game.Core
             Classes = classes ?? new List<string>();
             SkillOrder = skillOrder ?? new List<int>();
             PetNames = petNames ?? new List<(string, string)>();
-            LifePerks = lifePerks ?? new List<int>();
             Pet = pet ?? "";
             PetExperience = petExperience ?? new List<(string, int)>();
             Records = records ?? new List<(string, string, int)>();
@@ -97,7 +116,6 @@ namespace Game.Core
         public string Pet { get; }
         // Each pet's experience, by pet id.
         public IReadOnlyList<(string Pet, int Experience)> PetExperience { get; }
-        public IReadOnlyList<int> LifePerks { get; }
         // The names the player gave their pets, by pet id.
         public IReadOnlyList<(string Pet, string Name)> PetNames { get; }
         // The classes it plays, by id in the order picked (empty for saves from before format 16), and its skills'
@@ -123,9 +141,6 @@ namespace Game.Core
         public int Visited { get; private set; }
         // The format it was written in.
         public int Version { get; private set; }
-        // The life classes chosen and each life class's experience, by id (none before format 23).
-        public IReadOnlyList<string> LifeClasses { get; private set; } = Array.Empty<string>();
-        public IReadOnlyList<(string Id, int Experience)> LifeClassExperience { get; private set; } = Array.Empty<(string, int)>();
         // The last boss gate passed, by boss id, and the experience sealed (none before format 24).
         public string GatePassed { get; private set; } = "";
         public int SealedExperience { get; private set; }
@@ -136,11 +151,10 @@ namespace Game.Core
             IEnumerable<int> life = null, IEnumerable<(string Id, int Rank)> skillRanks = null, IEnumerable<(string Npc, int Step)> stories = null,
             IEnumerable<(string Skill, string Gem)> supports = null, IEnumerable<(string Kind, string Id, int Count)> records = null,
             IEnumerable<string> achievements = null, string pet = null, IEnumerable<(string Pet, int Experience)> petExperience = null,
-            IEnumerable<int> lifePerks = null, IEnumerable<(string Pet, string Name)> petNames = null, IEnumerable<string> classes = null,
+            IEnumerable<(string Pet, string Name)> petNames = null, IEnumerable<string> classes = null,
             IEnumerable<int> skillOrder = null, int journeyStep = 0, bool journeyTaken = false, IEnumerable<string> waypoints = null,
             IEnumerable<(int Step, int Choice)> storyChoices = null, IEnumerable<(string Chain, int Step, bool Taken)> sideStories = null,
             CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
-            IEnumerable<string> lifeClasses = null, IEnumerable<(string Id, int Experience)> lifeClassExperience = null,
             string gatePassed = null, int sealedExperience = 0)
         {
             using var stream = new MemoryStream();
@@ -217,9 +231,8 @@ namespace Game.Core
                     w.Write(id);
                     w.Write(amount);
                 }
-                var perks = (lifePerks ?? Enumerable.Empty<int>()).ToList();
-                w.Write((byte)perks.Count);
-                foreach (int perk in perks) w.Write((byte)perk);
+                // The life skill perks of format 14, gone since 2026-12-02 (Docs/LifeSkills.md): none.
+                w.Write((byte)0);
                 var names = (petNames ?? Enumerable.Empty<(string, string)>()).Where(p => !string.IsNullOrEmpty(p.Item2)).ToList();
                 w.Write((byte)names.Count);
                 foreach (var (id, name) in names)
@@ -258,16 +271,10 @@ namespace Game.Core
                 w.Write(createdAt);
                 w.Write(lastPlayedAt);
                 w.Write((ushort)visited);
-                var lives = (lifeClasses ?? Enumerable.Empty<string>()).Take(LifeClassRules.Slots).ToList();
-                w.Write((byte)lives.Count);
-                foreach (string id in lives) w.Write(id);
-                var grownLives = (lifeClassExperience ?? Enumerable.Empty<(string, int)>()).Where(p => p.Item2 > 0).Take(byte.MaxValue).ToList();
-                w.Write((byte)grownLives.Count);
-                foreach (var (id, amount) in grownLives)
-                {
-                    w.Write(id);
-                    w.Write(amount);
-                }
+                // The life classes of format 23 and their experience, gone since 2026-12-02 (folded into the life skills,
+                // Docs/LifeSkills.md): none.
+                w.Write((byte)0);
+                w.Write((byte)0);
                 w.Write(gatePassed ?? "");
                 w.Write(Math.Max(0, sealedExperience));
             }
@@ -367,8 +374,8 @@ namespace Game.Core
                 string pet = version >= 12 ? r.ReadString() : "";
                 var grown = new List<(string, int)>();
                 for (int count = version >= 13 ? r.ReadByte() : 0; count > 0; count--) grown.Add((r.ReadString(), r.ReadInt32()));
-                var perks = new List<int>();
-                for (int count = version >= 14 ? r.ReadByte() : 0; count > 0; count--) perks.Add(r.ReadByte());
+                // The life skill perks once picked (format 14) are dropped: the same come back as passives (Docs/LifeSkills.md).
+                for (int count = version >= 14 ? r.ReadByte() : 0; count > 0; count--) r.ReadByte();
                 var names = new List<(string, string)>();
                 for (int count = version >= 15 ? r.ReadByte() : 0; count > 0; count--) names.Add((r.ReadString(), Pets.CleanName(r.ReadString())));
                 var kit = new List<string>();
@@ -388,15 +395,14 @@ namespace Game.Core
                 long created = version >= 20 ? r.ReadInt64() : 0;
                 long lastPlayed = version >= 20 ? r.ReadInt64() : 0;
                 int visited = version >= 20 ? r.ReadUInt16() : 0;
-                var lifeClasses = new List<string>();
-                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClasses.Add(r.ReadString());
-                var lifeClassExperience = new List<(string, int)>();
-                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) lifeClassExperience.Add((r.ReadString(), r.ReadInt32()));
+                // The life classes once chosen (format 23) mean nothing now; their experience goes to the life skills.
+                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) r.ReadString();
+                for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) FoldLifeClass(life, r.ReadString(), r.ReadInt32());
                 string gatePassed = version >= GateVersion ? r.ReadString() : "";
                 int sealedExperience = version >= GateVersion ? Math.Max(0, r.ReadInt32()) : 0;
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
-                    grown, perks, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
+                    grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
                 {
                     Look = look,
                     PlayedSeconds = double.IsNaN(played) || double.IsInfinity(played) ? 0 : Math.Max(0, played),
@@ -405,8 +411,6 @@ namespace Game.Core
                     Visited = visited,
                     Version = version,
                     Reshaped = reshaped,
-                    LifeClasses = lifeClasses,
-                    LifeClassExperience = lifeClassExperience,
                     GatePassed = gatePassed,
                     SealedExperience = sealedExperience,
                 };

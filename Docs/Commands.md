@@ -153,6 +153,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
+# 생활 스킬 아홉(2026-12-02, Docs/LifeSkills.md): [생활]의 아홉 줄과 [자세히], 패시브, 20레벨 알림(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `lifexp <스킬> <경험치>`(알림 없이), `lifegain <스킬> <경험치>`(그 일을 한 것처럼), JSON `lifeLevels`·`lifeSpeed`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only lifeskills
 # 별이 떨어진 곳(LC2): 알림, 광맥, 별 몬스터 무리. Playtest 장면 `scene starfall`, `goto starfall [n]`, JSON `starfall`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only starfall
 # 화염술사(W1): 지옥불로 화상 층 점·발밑 불꽃, 점화, 불타는 땅, 유성우, 불기둥·연소·화염 방패, 불사조 강림(PC, 휴대폰 작은 화면). Playtest 장면 `scene pyro`, 필살기 바꾸기 `unlearn <id>`

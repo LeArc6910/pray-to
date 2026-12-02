@@ -57,7 +57,7 @@ namespace Game.Core
                 if (fishing.BiteTicks > 0)
                 {
                     int at = Math.Clamp(reportedTicks ?? fishing.BiteElapsed, 0, fishing.BiteElapsed);
-                    if (InCatchZone(GaugeAt(at, fishing.Difficulty), fishing.Difficulty, LifeLevel(player, LifeSkill.Fishing))) Land(player);
+                    if (InCatchZone(GaugeAt(at, fishing.Difficulty), fishing.Difficulty, LifeBonus(player, LifeEffect.Fishing))) Land(player);
                     else EndFishing(player, FishingEscaped);
                 }
                 else
@@ -70,12 +70,12 @@ namespace Game.Core
             var (x, y) = TileAhead(player.Position, player.Facing);
             if (!Map.InBounds(x, y) || Map[x, y] != TileType.Water) return false;
             int wait = Ticks(BiteMinSeconds) + _random.Next(Ticks(BiteMaxSeconds - BiteMinSeconds) + 1);
-            wait = Math.Max(1, wait * (100 - LifeSkills.Bonus(LifeLevel(player, LifeSkill.Fishing), LifeSkills.BitePercent)) / 100);
+            wait = Math.Max(1, (int)(wait * (1 - LifeSkills.CutOf(LifeBonus(player, LifeEffect.Fishing)))));
             var bait = player.Inventory.Materials.Keys.FirstOrDefault(m => m.Id == Bait);
             if (bait != null)
             {
                 // The bait master's bait stays on the hook half the time.
-                if (!(HasPerk(player, LifeSkill.Fishing, 1, 2) && _random.Chance(0.5f))) player.Inventory.TakeMaterial(bait, 1);
+                if (!LifeChance(player, LifeEffect.BaitKeep)) player.Inventory.TakeMaterial(bait, 1);
                 player.InventoryVersion++;
                 wait = Math.Max(1, wait * BaitWaitPercent / 100);
             }
@@ -99,7 +99,7 @@ namespace Game.Core
                 // The fish is chosen as it bites, so the gauge can go at its speed.
                 fishing.Catch = PickFish(fishing.X, fishing.Y);
                 fishing.Difficulty = Difficulty(fishing.Catch);
-                fishing.BiteTicks = Ticks(BiteSeconds + (HasPerk(player, LifeSkill.Fishing, 0, 1) ? 1 : 0));
+                fishing.BiteTicks = Ticks(BiteSeconds + LifeBonus(player, LifeEffect.FishHold));
                 fishing.BiteElapsed = 0;
                 _events.Add(new SimEvent(SimEventType.Fishing, player.Id, amount: FishingBite + 16 * fishing.Difficulty, position: fishing.Spot));
                 return;
@@ -140,11 +140,11 @@ namespace Game.Core
         public static int CenterTicks(int difficulty) => Math.Max(2, Ticks(1.8f - 0.2f * Math.Clamp(difficulty, 1, MaxDifficulty))) / 4;
 
         // Half the width of the catch zone in the middle of the gauge: narrower for a harder fish, wider with the
-        // fishing skill.
-        public static float CatchHalfWidth(int difficulty, int fishingLevel) =>
-            (0.24f - 0.03f * Math.Clamp(difficulty, 1, MaxDifficulty)) * (100 + LifeSkills.Bonus(fishingLevel, LifeSkills.ZonePercent)) / 100f;
+        // fishing bonus (percent, World.LifeBonus of LifeEffect.Fishing), never past the whole gauge.
+        public static float CatchHalfWidth(int difficulty, float fishingPercent) =>
+            Math.Min(0.45f, (0.24f - 0.03f * Math.Clamp(difficulty, 1, MaxDifficulty)) * (100 + Math.Max(0, fishingPercent)) / 100f);
 
-        public static bool InCatchZone(float gauge, int difficulty, int fishingLevel) => Math.Abs(gauge - 0.5f) <= CatchHalfWidth(difficulty, fishingLevel);
+        public static bool InCatchZone(float gauge, int difficulty, float fishingPercent) => Math.Abs(gauge - 0.5f) <= CatchHalfWidth(difficulty, fishingPercent);
 
         // A fish of the water's biome, night fish among them at night, or of the plain cave where that biome has none.
         MaterialDefinition PickFish(int x, int y)
@@ -165,7 +165,7 @@ namespace Game.Core
             bool contest = EventToday == DayEvent.FishingContest;
             if (fish != null)
             {
-                float twice = DoubleCatchChance + (HasPerk(player, LifeSkill.Fishing, 1, 1) ? 0.2f : 0);
+                float twice = DoubleCatchChance + LifeSkills.ChanceOf(LifeBonus(player, LifeEffect.FishDouble));
                 player.Inventory.AddMaterial(fish, _random.Chance(twice) ? 2 : 1);
                 player.InventoryVersion++;
                 GainLifeExperience(player, LifeSkill.Fishing, (3 + 2 * fishing.Difficulty) * (contest ? 2 : 1));
@@ -173,7 +173,7 @@ namespace Game.Core
             EndFishing(player, FishingCaught);
             if (fish == null) return;
             // Treasure: a rune of about the player's level, or a little chest of coins.
-            int chance = (TreasurePercent + fishing.Difficulty) * (fishing.Baited ? 2 : 1) * (HasPerk(player, LifeSkill.Fishing, 0, 2) ? 2 : 1);
+            int chance = (int)((TreasurePercent + fishing.Difficulty) * (fishing.Baited ? 2 : 1) * (100 + LifeBonus(player, LifeEffect.FishTreasure)) / 100f);
             if (_random.Next(100) < chance)
             {
                 var runes = Loot?.Runes.Where(r => r.Level <= player.Level + 5).ToList();

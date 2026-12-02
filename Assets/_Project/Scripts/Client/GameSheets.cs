@@ -44,9 +44,9 @@ namespace Game.Client
         public TextAsset classes;
         public TextAsset skills;
         public TextAsset passives;
-        // The life classes (Docs/ClassW0.md W0d); without them (an older asset) there are none.
-        public TextAsset lifeClasses;
+        // The life skills and their passives (Docs/LifeSkills.md); without them (an older asset) life gives no bonus.
         public TextAsset lifeSkills;
+        public TextAsset lifePassives;
         public TextAsset goals;
         public TextAsset npcs;
         public TextAsset shop;
@@ -89,7 +89,7 @@ namespace Game.Client
             return data;
         }
 
-        public ClassData LoadClasses() => ClassSheet.Parse(Text(classes), Text(skills), Text(passives), Text(lifeClasses), Text(lifeSkills));
+        public ClassData LoadClasses() => ClassSheet.Parse(Text(classes), Text(skills), Text(passives), Text(lifeSkills), Text(lifePassives));
 
         // Without the sheet (an asset made before it existed) there are no goals.
         public GuideData LoadGuide(LootData loot) => GuideSheet.Parse(Text(goals), loot);

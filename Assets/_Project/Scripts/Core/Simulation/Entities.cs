@@ -59,17 +59,11 @@ namespace Game.Core
         public List<PassiveNode> Passives { get; } = new List<PassiveNode>();
         // Experience in each life skill (LifeSkill order), and a count that goes up when any changes.
         public int[] LifeExperience { get; } = new int[LifeSkills.Count];
-        // Each skill's perk picked at each tier (LifeSkills.PerkIndex): 0 none, 1 or 2.
-        public int[] LifePerks { get; } = new int[LifeSkills.Count * LifeSkills.PerkTiers];
+        // How much faster the exploring skill makes the player walk, percent (World.RefreshLifeBonuses).
+        public float LifeSpeedPercent { get; internal set; }
         // What the player is making by hand that takes time (World.StartCrafting), or null.
         public CraftJob Crafting { get; internal set; }
         public int LifeVersion { get; internal set; }
-        // The life classes chosen (Docs/ClassW0.md W0d, two at most) and every life class's experience by id, kept while
-        // it is not chosen.
-        public List<LifeClassDefinition> LifeClasses { get; } = new List<LifeClassDefinition>();
-        public Dictionary<string, int> LifeClassExperience { get; } = new Dictionary<string, int>();
-        public int LifeClassExperienceOf(LifeClassDefinition life) => life != null && LifeClassExperience.TryGetValue(life.Id, out int amount) ? amount : 0;
-        public int LifeClassLevel(LifeClassDefinition life) => LifeClassRules.LevelOf(LifeClassExperienceOf(life));
 
         // The bestiary (Records.cs): how many of each kind of thing felled or held, the achievements had, and a
         // counter that moves whenever either changes. RecordedInventory is the inventory version last looked through.
@@ -308,7 +302,8 @@ namespace Game.Core
         // How fast the player may move now: slower while chilled.
         public float MoveSpeed => Afflictions.Rooted ? 0
             : Stats.MoveSpeed * (Afflictions.Chilled ? World.PlayerChillSpeed : 1) * (Afflictions.Snared ? World.PlayerSnareSpeed : 1)
-                * (Afflictions.Wading ? World.PlayerWadeSpeed : 1) * (ThunderGodTicks > 0 ? 1 + World.ThunderGodSpeed : 1);
+                * (Afflictions.Wading ? World.PlayerWadeSpeed : 1) * (ThunderGodTicks > 0 ? 1 + World.ThunderGodSpeed : 1)
+                * (1 + LifeSpeedPercent / 100f);
         // An electromancer's own timers (World.Electromancy.cs): 뇌신 강림 still on, the cause a full charge was spent
         // on and how long its two jumps more hold, 두 번 도약's second leap, and 충전 완드's swings.
         internal int ThunderGodTicks { get; set; }
@@ -450,11 +445,11 @@ namespace Game.Core
             RefreshStats();
         }
 
-        // A new food's buff replaces the one before.
-        internal void Eat(ConsumableDefinition food)
+        // A new food's buff replaces the one before; percent longer with the cook's food_time.
+        internal void Eat(ConsumableDefinition food, float longerPercent = 0)
         {
             Food = food;
-            FoodTicks = food.BuffTicks;
+            FoodTicks = (int)(food.BuffTicks * (100 + Math.Max(0, longerPercent)) / 100f);
             RefreshStats();
         }
 
@@ -800,7 +795,7 @@ namespace Game.Core
         // Source, a player, gave a gift (Amount World.Disliked to World.Loved) or talked (World.Talked) to the person
         // at Position (World.Merchant.cs).
         Npc,
-        // Source, a player, reached a new level of a life skill: Amount is the skill × 16 + the level (World.Life.cs).
+        // Source, a player, reached a new level of a life skill: Amount is the skill × 128 + the level (World.Life.cs).
         LifeLevel,
         // A base defense started (Amount World.DefenseStarted), was held (DefenseWon) or lost (DefenseLost) at the ward
         // stone at Position (World.Defense.cs).
@@ -892,9 +887,6 @@ namespace Game.Core
         // Source, a player, used the ultimate Target (its sheet index + 1) toward Direction (World.UseUltimate, Docs/ClassW0.md
         // W0b): the user's screen plays its cut-in, everyone else's only shakes. Its effect comes as a SkillUsed beside it.
         UltimateUsed,
-        // Source, a player, reached a new level of a life class (World.LifeAction, Docs/ClassW0.md W0d): Amount is the
-        // class's sheet index × 16 + the level, at Position.
-        LifeClassLevel,
         // Source, a boss whose fight is under way, turned Target away at its fog wall (Docs/BossEncounters.md 2절): only
         // those who stood at its arena when it woke fight it. Their screen shows a short banner.
         BossShut,
@@ -947,8 +939,7 @@ namespace Game.Core
             || type == SimEventType.LifeLevel || type == SimEventType.Defense || type == SimEventType.TurretShot
             || type == SimEventType.AnimalsPetted || type == SimEventType.Trampled || type == SimEventType.MovedIn
             || type == SimEventType.MonsterFx || type == SimEventType.PoiOpened || type == SimEventType.Blessed
-            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art
-            || type == SimEventType.LifeClassLevel;
+            || type == SimEventType.Ambush || type == SimEventType.Trap || type == SimEventType.Dungeon || type == SimEventType.Art;
     }
 
     public enum BossState : byte

@@ -153,6 +153,8 @@ namespace Game.Core
             // The map as made, before anything is dug or built: what a joiner's own should come out as (Docs/CrossPlay.md).
             MapPrintMade = MapPrint.Of(_generated.Map, _generated.Biomes);
             World = new World(_generated.Map, _generated.Spawn, monsters, seed, worldConfig, loot, tiles, _generated.Biomes);
+            // The life skills' bonuses and passives (Docs/LifeSkills.md).
+            if (classes?.Life != null) World.LifeSheet = classes.Life;
             // Each boss in its own arena, in sheet order: the first near the spawn, the next in the deep zone.
             // A boss with a place (bosses.csv place, 2026-11-10) waits in the arena beside it, when the world has it.
             var caveBosses = bosses?.Bosses.Where(b => b.Place == null).ToList() ?? new List<BossDefinition>();
@@ -319,10 +321,7 @@ namespace Game.Core
                     {
                         pair.Value.SentLife = pair.Value.Player.LifeVersion;
                         var lifeOwner = pair.Value.Player;
-                        var lifeSheet = _classes?.Life;
-                        Send(pair.Key, new LifeMessage(lifeOwner.LifeExperience, lifeOwner.LifePerks,
-                            lifeOwner.LifeClasses.Select(c => c.Index).ToList(),
-                            lifeSheet == null ? null : lifeSheet.Classes.Select(c => (c.Index, lifeOwner.LifeClassExperienceOf(c))).Where(p => p.Item2 > 0).ToList()).Encode(), reliable: true);
+                        Send(pair.Key, new LifeMessage(lifeOwner.LifeExperience).Encode(), reliable: true);
                     }
                     if (pair.Value.SentRecords != pair.Value.Player.RecordsVersion)
                     {
@@ -390,8 +389,6 @@ namespace Game.Core
             if (saved != null) World.RestorePassives(player, _classes, saved.Passives);
             if (saved != null) World.RestoreFriendships(player, saved.Friendships);
             if (saved != null) World.RestoreLifeExperience(player, saved.LifeExperience);
-            if (saved != null) World.RestoreLifePerks(player, saved.LifePerks);
-            if (saved != null) World.RestoreLifeClasses(player, _classes?.Life, saved.LifeClasses, saved.LifeClassExperience);
             if (saved != null) World.RestoreSkills(player, _classes, saved.SkillRanks);
             if (saved != null) World.RestoreStories(player, saved.Stories);
             if (saved != null) World.RestoreSupports(player, _classes, _loot, saved.Supports);
@@ -618,24 +615,6 @@ namespace Game.Core
                     break;
                 case InventoryCommand.Repair:
                     World.Repair(player.Id);
-                    break;
-                case InventoryCommand.ChooseLifeClasses:
-                {
-                    var sheet = _classes?.Life;
-                    if (sheet == null) break;
-                    var picked = new List<LifeClassDefinition>();
-                    foreach (int at in new[] { command.Item, command.Index })
-                    {
-                        if (at <= 0) continue;
-                        if (at > sheet.Classes.Count) return;
-                        picked.Add(sheet.Classes[at - 1]);
-                    }
-                    World.ChooseLifeClasses(player.Id, picked);
-                    break;
-                }
-                case InventoryCommand.ChoosePerk:
-                    // Index: LifeSkills.PerkIndex; item: the choice (1 or 2).
-                    World.ChoosePerk(player.Id, (LifeSkill)(command.Index / LifeSkills.PerkTiers), command.Index % LifeSkills.PerkTiers, command.Item);
                     break;
                 case InventoryCommand.ClaimGoal:
                     if (_guide != null && command.Index < _guide.Goals.Count) World.ClaimGoal(player.Id, _guide.Goals[command.Index], command.Index);

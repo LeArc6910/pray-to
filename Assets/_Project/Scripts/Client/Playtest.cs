@@ -373,10 +373,17 @@ namespace Game.Client
                     root.HostTicksPerStep = Mathf.Clamp(Int(words[1]), 0, 60);
                     return null;
                 case "lifexp":
-                    // lifexp <farming|fishing|mining|cooking> <experience>: sets a life skill's experience.
+                    // lifexp <farming|fishing|mining|cooking|smithing|machinery|alchemy|exploring|puppetry> <experience>:
+                    // sets a life skill's experience on the host (its bonuses with it, no level-up notice).
                     var lifeSkill = (LifeSkill)Enum.Parse(typeof(LifeSkill), words[1], ignoreCase: true);
-                    player.LifeExperience[(int)lifeSkill] = Int(words[2]);
-                    player.LifeVersion++;
+                    var lifeAll = player.LifeExperience.ToArray();
+                    lifeAll[(int)lifeSkill] = Int(words[2]);
+                    world.RestoreLifeExperience(player, lifeAll);
+                    return null;
+                case "lifegain":
+                    // lifegain <skill> <experience>: as doing the skill's work would, so a new level gives its notice
+                    // (and a passive's at every 20th).
+                    world.GainLifeExperience(player, (LifeSkill)Enum.Parse(typeof(LifeSkill), words[1], ignoreCase: true), Int(words[2]));
                     return null;
                 case "experience":
                     // Experience as if from monsters: the player's and, with a pet, the pet's (World.GainExperience). The
@@ -922,15 +929,6 @@ namespace Game.Client
                     return null;
                 case "skill":
                     return root.UseSkill(Int(words[1])) ? null : $"error skill {words[1]}: not ready";
-                case "lifeclass":
-                    // lifeclass <id,id> [action count]: the life classes set on the host (free), then that much of an action.
-                    var lives = words[1] == "none" ? new List<LifeClassDefinition>()
-                        : words[1].Split(',').Select(id => root.ClassSheet.Life.Find(id) ?? throw new ArgumentException($"no life class '{id}'")).ToList();
-                    player.LifeClasses.Clear();
-                    player.LifeClasses.AddRange(lives);
-                    player.LifeVersion++;
-                    if (words.Length > 3) world.LifeAction(player, words[2], Int(words[3]));
-                    return null;
                 case "mechanic":
                     // mechanic <value>: the class's own rule's state set on the host (the checks fill it to see the dots).
                     player.MechanicValue = Math.Clamp(Int(words[1]), 0, player.Mechanic?.Max ?? 0);
@@ -3030,7 +3028,6 @@ namespace Game.Client
                 .Field("friends", Counts(player.Friendships.Select(f => new KeyValuePair<string, int>(f.Key, f.Value.Points)), id => id))
                 .Field("stories", Counts(player.StorySteps, id => id))
                 .Field("life", string.Join(",", player.LifeExperience))
-                .Field("perks", string.Join(",", player.LifePerks))
                 .Close('}');
         }
 
@@ -3316,9 +3313,10 @@ namespace Game.Client
                 json.Field("iceBreaks", WorldView.IceBreaksHeard);
                 json.Field("firebirds", world.FirebirdCount);
                 json.Field("healthShare", player.Stats.MaxHealth > 0 ? player.Health / player.Stats.MaxHealth : 0);
-                // The life classes (Docs/ClassW0.md W0d): those chosen on the host (ids, comma between) and each one's level.
-                json.Field("lifeClasses", string.Join(",", player.LifeClasses.Select(c => c.Id)));
-                json.Field("lifeClassLevels", string.Join(",", player.LifeClasses.Select(c => player.LifeClassLevel(c))));
+                // The life skills (Docs/LifeSkills.md): each one's level on the host, in the enum's order, and the walking
+                // speed exploring gives.
+                json.Field("lifeLevels", string.Join(",", Enumerable.Range(0, LifeSkills.Count).Select(i => World.LifeLevel(player, (LifeSkill)i))));
+                json.Field("lifeSpeed", player.LifeSpeedPercent);
                 json.Field("day", world.Today);
                 json.Field("clock", Calendar.Text(world.Clock));
                 json.Field("clockTicks", world.Clock);
@@ -3376,7 +3374,7 @@ namespace Game.Client
                 var line = player.Fishing;
                 if (line != null)
                 {
-                    int fishing = LifeSkills.LevelOf(player.LifeExperience[(int)LifeSkill.Fishing]);
+                    float fishing = world.LifeBonus(player, LifeEffect.Fishing);
                     float gauge = World.GaugeAt(line.BiteElapsed, line.Difficulty);
                     json.Field("fishing", line.BiteTicks > 0 ? (World.InCatchZone(gauge, line.Difficulty, fishing) ? "bite in" : "bite out") : "wait");
                 }

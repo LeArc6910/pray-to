@@ -1,34 +1,41 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Game.Core
 {
-    // The skills of everyday life (Docs/LifeSkills.md): each grows with what is done by hand, never by machines, and
-    // makes that work go a little better.
+    // The skills of everyday life (Docs/LifeSkills.md): everyone has all nine, each grows with what is done by hand,
+    // never by machines; every level gives a little bonus and every 20th opens a passive (life_skills.csv,
+    // life_passives.csv). The numbers are kept in saves, so a new skill goes at the end.
     public enum LifeSkill
     {
         Farming,
         Fishing,
         Mining,
         Cooking,
+        Smithing,
+        Machinery,
+        Alchemy,
+        Exploring,
+        Puppetry,
     }
 
     public static class LifeSkills
     {
-        public const int Count = 4;
-        public const int MaxLevel = 10;
-        // Per level above the first: the chance of one more crop from a hand harvest, how much sooner a fish bites and
-        // how much wider the catch zone of the reel gauge is, and how much faster walls give way (percent).
-        public const int ExtraCropPercent = 5;
-        public const int BitePercent = 4;
-        public const int ZonePercent = 5;
-        public const int DigPercent = 4;
-        // And the chance of one more of a dish cooked by hand.
-        public const int ExtraDishPercent = 5;
+        public const int Count = 9;
+        public const int MaxLevel = 100;
+        // A passive opens at every multiple of this.
+        public const int PassiveEvery = 20;
+        // The most a chance comes to, and the most a cut (of essence, cooldown or recall time) takes away, percent.
+        public const float MaxChance = 100;
+        public const float MaxCut = 80;
 
-        // Experience to have reached the level: 0, 100, 300, 600 … 4500 for level 10. A few hours of one kind of work
-        // reach the top (DevTools/CoreSandbox --economy).
-        public static int TotalFor(int level) => 50 * (Math.Clamp(level, 1, MaxLevel) - 1) * Math.Clamp(level, 1, MaxLevel);
+        // Experience to have reached the level: 0, 10, 30, 60 … 1900 for 20, 49500 for 100.
+        public static int TotalFor(int level)
+        {
+            int at = Math.Clamp(level, 1, MaxLevel);
+            return 5 * (at - 1) * at;
+        }
 
         public static int LevelOf(int experience)
         {
@@ -37,105 +44,102 @@ namespace Game.Core
             return level;
         }
 
+        // How far the experience is from its level to the next, 0..1 (1 at the top).
+        public static float Progress(int experience)
+        {
+            int level = LevelOf(experience);
+            if (level >= MaxLevel) return 1;
+            int from = TotalFor(level), to = TotalFor(level + 1);
+            return Math.Clamp((experience - from) / (float)(to - from), 0, 1);
+        }
+
+        // The name when the sheet has none for it.
         public static string Name(LifeSkill skill) => skill switch
         {
             LifeSkill.Farming => "농사",
             LifeSkill.Fishing => "낚시",
+            LifeSkill.Mining => "채굴",
             LifeSkill.Cooking => "요리",
-            _ => "채굴",
+            LifeSkill.Smithing => "대장장이",
+            LifeSkill.Machinery => "기계",
+            LifeSkill.Alchemy => "연금술",
+            LifeSkill.Exploring => "탐험",
+            _ => "인형술",
         };
 
-        // ---- Special perks (2026-11-09): at PerkLevels[tier] a player picks one of two for each skill, for good ----
-
-        public static readonly int[] PerkLevels = { 5, 10 };
-        public const int PerkTiers = 2;
-
-        // Where a skill's pick at a tier is kept in Player.LifePerks: 0 none, 1 the first, 2 the second.
-        public static int PerkIndex(LifeSkill skill, int tier) => (int)skill * PerkTiers + tier;
-
-        public static (string Name, string Text) PerkOf(LifeSkill skill, int tier, int choice) => (skill, tier, choice) switch
-        {
-            (LifeSkill.Farming, 0, 1) => ("풍작", "직접 거둘 때 하나 더 나올 확률 +15%"),
-            (LifeSkill.Farming, 0, 2) => ("좋은 값", "상인이 작물을 20% 비싸게 산다"),
-            (LifeSkill.Farming, 1, 1) => ("씨앗 받기", "거둘 때 25% 확률로 씨앗 하나"),
-            (LifeSkill.Farming, 1, 2) => ("큰 수확", "직접 거둘 때 하나 더 나올 확률 +25%"),
-            (LifeSkill.Fishing, 0, 1) => ("느긋한 손", "입질 뒤 낚아챌 시간 +1초"),
-            (LifeSkill.Fishing, 0, 2) => ("보물 사냥꾼", "보물이 두 배로 잘 걸린다"),
-            (LifeSkill.Fishing, 1, 1) => ("대어", "두 마리 낚일 확률 +20%"),
-            (LifeSkill.Fishing, 1, 2) => ("미끼 장인", "미끼가 절반은 남는다"),
-            (LifeSkill.Mining, 0, 1) => ("광부", "광맥에서 25% 확률로 광석 하나 더"),
-            (LifeSkill.Mining, 0, 2) => ("날쌘 곡괭이", "캐는 속도 +15%"),
-            (LifeSkill.Mining, 1, 1) => ("보석 눈", "광맥을 캘 때 3% 확률로 룬"),
-            (LifeSkill.Mining, 1, 2) => ("광맥 부자", "광맥에서 50% 확률로 광석 하나 더"),
-            (LifeSkill.Cooking, 0, 1) => ("넉넉한 솜씨", "요리할 때 하나 더 나올 확률 +15%"),
-            (LifeSkill.Cooking, 0, 2) => ("요리 상인", "상인이 요리를 25% 비싸게 산다"),
-            (LifeSkill.Cooking, 1, 1) => ("잔치", "요리할 때 하나 더 나올 확률 +25%"),
-            _ => ("별미", "상인이 요리를 50% 비싸게 산다"),
-        };
-
-        // What a level is worth as a bonus: nothing at level 1.
-        public static int Bonus(int level, int percent) => (Math.Clamp(level, 1, MaxLevel) - 1) * percent;
-
-        // What the skill's level gives, for the view.
-        public static string Perk(LifeSkill skill, int level) => skill switch
-        {
-            LifeSkill.Farming => $"직접 거둘 때 {Bonus(level, ExtraCropPercent)}% 확률로 하나 더",
-            LifeSkill.Fishing => $"입질 {Bonus(level, BitePercent)}% 빨리 · 잡는 칸 {Bonus(level, ZonePercent)}% 넓게",
-            LifeSkill.Cooking => $"요리할 때 {Bonus(level, ExtraDishPercent)}% 확률로 하나 더",
-            _ => $"캐는 속도 +{Bonus(level, DigPercent)}%",
-        };
+        // What the sum of an effect does to the number it changes: a chance or a raise as a fraction to add (capped),
+        // a cut as a fraction to take away (capped).
+        public static float ChanceOf(float percent) => Math.Clamp(percent, 0, MaxChance) / 100f;
+        public static float CutOf(float percent) => Math.Clamp(percent, 0, MaxCut) / 100f;
     }
 
     public sealed partial class World
     {
+        // The life skills' bonuses and passives; without the sheets (most tests) life gives experience and no bonus.
+        public LifeSkillData LifeSheet { get; set; } = LifeSkillData.Empty;
+
         public static int LifeLevel(Player player, LifeSkill skill) => LifeSkills.LevelOf(player.LifeExperience[(int)skill]);
 
-        // Whether the player picked that perk of the skill at that tier (LifeSkills.PerkOf).
-        public static bool HasPerk(Player player, LifeSkill skill, int tier, int choice) => player.LifePerks[LifeSkills.PerkIndex(skill, tier)] == choice;
+        // The sum of an effect for the player, percent (or seconds, for fish_hold): the level bonuses that are of it and
+        // the passives open that are.
+        public float LifeBonus(Player player, LifeEffect effect) => player == null ? 0 : LifeSheet.BonusOf(skill => LifeLevel(player, skill), effect);
 
-        // Picks a perk of a skill at a tier the player's level has reached and has not picked yet. False otherwise.
-        public bool ChoosePerk(int playerId, LifeSkill skill, int tier, int choice)
+        // Whether a chance of the effect comes up for the player.
+        bool LifeChance(Player player, LifeEffect effect)
         {
-            var player = FindPlayer(playerId);
-            if (player == null || tier < 0 || tier >= LifeSkills.PerkTiers || choice < 1 || choice > 2) return false;
-            int index = LifeSkills.PerkIndex(skill, tier);
-            if (player.LifePerks[index] != 0 || LifeLevel(player, skill) < LifeSkills.PerkLevels[tier]) return false;
-            player.LifePerks[index] = choice;
-            player.LifeVersion++;
-            return true;
+            float chance = LifeSkills.ChanceOf(LifeBonus(player, effect));
+            return chance > 0 && _random.Chance(chance);
         }
 
-        // Puts back the perks a character save remembered.
-        public static void RestoreLifePerks(Player player, System.Collections.Generic.IReadOnlyList<int> perks)
+        // A count made bigger by an effect: the whole part always, the rest by chance (100 + 150% of 2 is 5).
+        int LifeMore(Player player, LifeEffect effect, int count)
         {
-            for (int i = 0; i < player.LifePerks.Length && i < perks.Count; i++) player.LifePerks[i] = Math.Clamp(perks[i], 0, 2);
-            player.LifeVersion++;
+            float more = count * LifeBonus(player, effect) / 100f;
+            int whole = (int)more;
+            return count + whole + (more - whole > 0 && _random.Chance(more - whole) ? 1 : 0);
         }
 
-        // Adds experience to a life skill; a LifeLevel event when it reaches a new level (Amount: skill × 16 + level).
+        // Adds experience to a life skill; a LifeLevel event when it reaches a new level (Amount: skill × 128 + level).
         internal void GainLifeExperience(Player player, LifeSkill skill, int amount)
         {
-            if (amount <= 0) return;
+            if (player == null || amount <= 0) return;
             int before = LifeLevel(player, skill);
-            player.LifeExperience[(int)skill] = Math.Min(LifeSkills.TotalFor(LifeSkills.MaxLevel), player.LifeExperience[(int)skill] + amount);
+            player.LifeExperience[(int)skill] = (int)Math.Min(LifeSkills.TotalFor(LifeSkills.MaxLevel), (long)player.LifeExperience[(int)skill] + amount);
             player.LifeVersion++;
             int after = LifeLevel(player, skill);
-            if (after > before) _events.Add(new SimEvent(SimEventType.LifeLevel, player.Id, amount: (int)skill * 16 + after, position: player.Position));
+            if (after <= before) return;
+            _events.Add(new SimEvent(SimEventType.LifeLevel, player.Id, amount: (int)skill * 128 + after, position: player.Position));
+            RefreshLifeBonuses(player);
         }
 
         // Puts back what a character save remembered.
-        public static void RestoreLifeExperience(Player player, System.Collections.Generic.IReadOnlyList<int> experience)
+        public void RestoreLifeExperience(Player player, IReadOnlyList<int> experience)
         {
             for (int i = 0; i < LifeSkills.Count && i < experience.Count; i++)
             {
                 player.LifeExperience[i] = Math.Clamp(experience[i], 0, LifeSkills.TotalFor(LifeSkills.MaxLevel));
             }
             player.LifeVersion++;
+            RefreshLifeBonuses(player);
+        }
+
+        // What the player keeps from the life skills between changes (the walking speed of exploring).
+        internal void RefreshLifeBonuses(Player player)
+        {
+            player.LifeSpeedPercent = LifeBonus(player, LifeEffect.MoveSpeed);
         }
 
         // How much a wall is dug by one swing: 1, more with mining speed and the mining skill.
-        internal static float DigPowerOf(Player player) =>
-            (100 + player.Stats.MiningSpeed) / 100f * (100 + LifeSkills.Bonus(LifeLevel(player, LifeSkill.Mining), LifeSkills.DigPercent)
-                + (HasPerk(player, LifeSkill.Mining, 0, 2) ? 15 : 0)) / 100f;
+        internal float DigPowerOf(Player player) => DigPowerWith(player, LifeBonus(player, LifeEffect.DigSpeed));
+
+        // The same with the mining skill's speed given (percent); a bot reckons without it.
+        internal static float DigPowerWith(Player player, float lifePercent = 0) =>
+            (100 + player.Stats.MiningSpeed) / 100f * (100 + lifePercent) / 100f;
+
+        // What an essence cost comes to after the smith's cut, at least 1 when it was any.
+        internal int RefineCost(Player player, int cost) => Discounted(cost, LifeBonus(player, LifeEffect.RefineDiscount));
+
+        // The most of an effect among the players in the world, for what has no owner (turrets).
+        internal float BestLifeEffect(LifeEffect effect) => _players.Count == 0 ? 0 : _players.Max(p => LifeBonus(p, effect));
     }
 }

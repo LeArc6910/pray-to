@@ -2815,30 +2815,18 @@ namespace Game.Client
                     AddFlash(new Vector3(e.Position.X, e.Position.Y, 0), 3, RiftColor, FlashKind.Ring);
                     break;
                 case SimEventType.LifeLevel:
-                    // A life skill grew a level.
-                    var skill = (LifeSkill)(e.Amount / 16);
-                    var grower = new Vector3(e.Position.X, e.Position.Y + 0.9f, 0);
-                    _floating.Add(new Floating { Position = grower, Text = $"{LifeSkills.Name(skill)} {e.Amount % 16}", Color = LevelColor });
-                    AddFlash(grower, 1, LevelColor, FlashKind.Sparkles);
-                    if (e.Source == _client.PlayerId) Sounds.Play(Sound.LevelUp);
-                    // A level that opens a special perk: say where to pick it.
-                    if (e.Source == _client.PlayerId && Array.IndexOf(LifeSkills.PerkLevels, e.Amount % 16) >= 0)
-                        ShowBanner($"{LifeSkills.Name(skill)} {e.Amount % 16}레벨! [캐릭터] 화면에서 특별 혜택을 고른다");
-                    break;
-                case SimEventType.LifeClassLevel:
                 {
-                    // A life class grew a level (Docs/ClassW0.md W0d).
-                    var sheet = _client.LifeSheet;
-                    int index = e.Amount / 16;
-                    if (index >= sheet.Classes.Count) break;
-                    var life = sheet.Classes[index];
-                    var lifeAt = new Vector3(e.Position.X, e.Position.Y + 0.9f, 0);
-                    _floating.Add(new Floating { Position = lifeAt, Text = $"{life.Name} {e.Amount % 16}", Color = LevelColor });
-                    AddFlash(lifeAt, 1, LevelColor, FlashKind.Sparkles);
+                    // A life skill grew a level (Amount: skill × 128 + level); every 20th opens a passive (Docs/LifeSkills.md).
+                    var skill = (LifeSkill)(e.Amount / 128);
+                    int lifeLevel = e.Amount % 128;
+                    string skillName = _client.LifeSheet.Find(skill)?.Name ?? LifeSkills.Name(skill);
+                    var grower = new Vector3(e.Position.X, e.Position.Y + 0.9f, 0);
+                    _floating.Add(new Floating { Position = grower, Text = $"{skillName} {lifeLevel}", Color = LevelColor });
+                    AddFlash(grower, 1, LevelColor, FlashKind.Sparkles);
                     if (e.Source != _client.PlayerId) break;
                     Sounds.Play(Sound.LevelUp);
-                    var opened = life.Skills.FirstOrDefault(s => s.Level == e.Amount % 16);
-                    if (opened != null) ShowBanner($"{life.Name} {e.Amount % 16}레벨! 생활 스킬 [{opened.Name}]이 열렸다");
+                    var opened = _client.LifeSheet.PassiveAt(skill, lifeLevel);
+                    if (opened != null) ShowBanner($"{skillName} {lifeLevel}레벨! 패시브 [{opened.Name}]이 열렸다: {opened.Description}");
                     break;
                 }
                 case SimEventType.Rain:
@@ -4557,14 +4545,14 @@ namespace Game.Client
             const float width = 140, height = 14;
             var bar = new Rect(point.x - width / 2, point.y - height / 2, width, height);
             int difficulty = _client.FishingDifficulty;
-            float half = World.CatchHalfWidth(difficulty, _client.LifeLevel(LifeSkill.Fishing));
+            float half = World.CatchHalfWidth(difficulty, _client.LifeSheet.BonusOf(_client.LifeLevel, LifeEffect.Fishing));
             float marker = World.GaugeAt(_client.BiteTicksSeen, difficulty);
             var previous = GUI.color;
             GUI.color = GaugeBack;
             GUI.DrawTexture(new Rect(bar.x - 2, bar.y - 2, bar.width + 4, bar.height + 4), Texture2D.whiteTexture);
             GUI.color = GaugeZone;
             GUI.DrawTexture(new Rect(bar.x + bar.width * (0.5f - half), bar.y, bar.width * half * 2, bar.height), Texture2D.whiteTexture);
-            GUI.color = World.InCatchZone(marker, difficulty, _client.LifeLevel(LifeSkill.Fishing)) ? Color.white : new Color(1, 0.6f, 0.5f);
+            GUI.color = World.InCatchZone(marker, difficulty, _client.LifeSheet.BonusOf(_client.LifeLevel, LifeEffect.Fishing)) ? Color.white : new Color(1, 0.6f, 0.5f);
             GUI.DrawTexture(new Rect(bar.x + bar.width * marker - 2, bar.y - 4, 4, bar.height + 8), Texture2D.whiteTexture);
             GUI.color = previous;
             Shadowed(new Rect(point.x - 120, bar.yMax + 4, 240, 20), "초록 칸에서 낚아채기!", Color.white, _labelStyle);

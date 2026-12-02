@@ -17,6 +17,15 @@ namespace Game.Core
         public const int UnsocketEssence = 1;
         // Essence for moving an upgrade onto newer gear (TransferUpgrade).
         public const int TransferEssence = 2;
+        // Smithing experience for each piece of anvil work (Docs/LifeSkills.md).
+        public const int AnvilExperience = 12;
+
+        // An essence cost after the smith's cut (percent, World.LifeBonus of refine_discount), at least 1 when it was any.
+        public static int Discounted(int cost, float percent) =>
+            cost <= 0 ? cost : Math.Max(1, (int)Math.Ceiling(cost * (1 - LifeSkills.CutOf(percent)) - 1e-4f));
+
+        // The essence of breaking down with the smith's bonus (percent).
+        public static int SalvageWith(int value, float percent) => (int)Math.Floor(value * (100 + Math.Max(0, percent)) / 100f + 1e-4f);
 
         MaterialDefinition EssenceMaterial => Loot?.FindMaterial(Essence);
 
@@ -49,6 +58,7 @@ namespace Game.Core
             var cost = UpgradeCost(item, Loot);
             if (cost == null) return false;
             var (essence, metal, metalCount) = cost.Value;
+            essence = RefineCost(player, essence);
             if (player.Inventory.CountOf(EssenceMaterial) < essence || metal != null && player.Inventory.CountOf(metal) < metalCount) return false;
             player.Inventory.TakeMaterial(EssenceMaterial, essence);
             if (metal != null) player.Inventory.TakeMaterial(metal, metalCount);
@@ -63,7 +73,7 @@ namespace Game.Core
             var (player, item, worn) = Refinable(playerId, itemId);
             if (item == null || worn || EssenceMaterial == null) return false;
             player.Inventory.Remove(item);
-            player.Inventory.AddMaterial(EssenceMaterial, SalvageValue(item));
+            player.Inventory.AddMaterial(EssenceMaterial, SalvageWith(SalvageValue(item), LifeBonus(player, LifeEffect.SalvageBonus)));
             foreach (var rune in item.TakeRunes()) player.Inventory.AddRune(rune);
             Refined(player, false);
             return true;
@@ -73,8 +83,9 @@ namespace Game.Core
         public bool UnsocketItem(int playerId, int itemId)
         {
             var (player, item, worn) = Refinable(playerId, itemId);
-            if (item == null || !item.Sockets.Any(r => r != null) || player.Inventory.CountOf(EssenceMaterial) < UnsocketEssence) return false;
-            player.Inventory.TakeMaterial(EssenceMaterial, UnsocketEssence);
+            int cost = RefineCost(player, UnsocketEssence);
+            if (item == null || !item.Sockets.Any(r => r != null) || player.Inventory.CountOf(EssenceMaterial) < cost) return false;
+            player.Inventory.TakeMaterial(EssenceMaterial, cost);
             foreach (var rune in item.TakeRunes()) player.Inventory.AddRune(rune);
             Refined(player, worn);
             return true;
@@ -84,7 +95,7 @@ namespace Game.Core
         public bool RerollItem(int playerId, int itemId)
         {
             var (player, item, worn) = Refinable(playerId, itemId);
-            int cost = RerollCost(item);
+            int cost = RefineCost(player, RerollCost(item));
             if (item == null || cost == 0 || _lootGenerator == null || player.Inventory.CountOf(EssenceMaterial) < cost) return false;
             player.Inventory.TakeMaterial(EssenceMaterial, cost);
             item.SetAffixes(_lootGenerator.RerollAffixes(item, _random));
@@ -108,8 +119,9 @@ namespace Game.Core
             var (player, item, _) = Refinable(playerId, itemId);
             if (item == null) return false;
             var source = UpgradeSource(item, player.Equipment.Items.Concat(player.Inventory.Items));
-            if (source == null || player.Inventory.CountOf(EssenceMaterial) < TransferEssence) return false;
-            player.Inventory.TakeMaterial(EssenceMaterial, TransferEssence);
+            int cost = RefineCost(player, TransferEssence);
+            if (source == null || player.Inventory.CountOf(EssenceMaterial) < cost) return false;
+            player.Inventory.TakeMaterial(EssenceMaterial, cost);
             item.Upgrade = source.Upgrade;
             source.Upgrade = 0;
             Refined(player, true);
@@ -127,7 +139,7 @@ namespace Game.Core
 
         void Refined(Player player, bool worn)
         {
-            LifeAction(player, LifeClassRules.Anvil);
+            GainLifeExperience(player, LifeSkill.Smithing, AnvilExperience);
             if (worn) player.RefreshStats();
             player.InventoryVersion++;
         }

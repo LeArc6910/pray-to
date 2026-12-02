@@ -209,23 +209,24 @@ namespace Game.Client
 
         Vector2 _lifeLeftScroll, _lifeRightScroll;
 
-        // The life classes at the left and the life skills at the right, or one under the other on a narrow screen.
+        // The nine life skills at the left and the chosen one's passives at the right, or one under the other on a
+        // narrow screen (Docs/LifeSkills.md, 2026-12-02).
         void DrawLifeScreen(Rect body)
         {
             var (left, right, split) = LaySheet(body);
             if (split)
             {
                 TouchPanes(left, ref _lifeLeftScroll, right, ref _lifeRightScroll);
-                _lifeLeftScroll = Pane(left, _lifeLeftScroll, DrawLifeClasses);
-                _lifeRightScroll = Pane(right, _lifeRightScroll, DrawLifeSkills);
+                _lifeLeftScroll = Pane(left, _lifeLeftScroll, DrawLifeSkills);
+                _lifeRightScroll = Pane(right, _lifeRightScroll, DrawLifePassives);
                 return;
             }
             Ui.TouchScroll(body, ref _lifeRightScroll);
             _lifeRightScroll = Pane(body, _lifeRightScroll, () =>
             {
-                DrawLifeClasses();
-                GUILayout.Space(10);
                 DrawLifeSkills();
+                GUILayout.Space(10);
+                DrawLifePassives();
             });
         }
 
@@ -260,115 +261,74 @@ namespace Game.Client
             }
         }
 
-        // The life classes (Docs/ClassW0.md W0d, the frame): "생활 클래스 N/2", then each of the six with its level and bar
-        // to the next, the actions it grows from, its six skills (lit from their level; what they do comes in W1), and
-        // [고르기] into a free slot or [빼기]. Giving one up for another costs LifeClassRules.ChangeCoins.
-        void DrawLifeClasses()
-        {
-            var sheet = _client.LifeSheet;
-            if (sheet.Classes.Count == 0) return;
-            var chosen = _client.LifeClasses;
-            GUILayout.Space(6);
-            var head = Room(22);
-            Write(head, $"생활 클래스 {chosen.Count}/{LifeClassRules.Slots}", UiSkin.Gold);
-            Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
-            GUILayout.Label(Ui.Wrap($"전투 클래스와 따로 둘을 고른다. 그 클래스의 일을 하면 자란다(1~{LifeClassRules.MaxLevel}). 빈 칸은 공짜, 바꾸면 금화 {LifeClassRules.ChangeCoins}", GUI.skin.label, _textWidth));
-            GUILayout.Space(4);
-            foreach (var life in sheet.Classes)
-            {
-                bool mine = chosen.Contains(life);
-                int experience = _client.LifeClassExperienceOf(life);
-                int level = LifeClassRules.LevelOf(experience);
-                bool top = level >= LifeClassRules.MaxLevel;
-                int into = experience - LifeClassRules.TotalFor(level);
-                int span = top ? 1 : LifeClassRules.TotalFor(level + 1) - LifeClassRules.TotalFor(level);
-                Ui.Row(life.Name);
-                var line = Room(GrowthButton);
-                float buttonWidth = 72;
-                Write(new Rect(line.x, line.y, 110, line.height), $"{life.Name} {level}", mine ? Good : Ink);
-                UiSkin.Bar(new Rect(line.x + 110, line.y + (line.height - 14) / 2, Mathf.Max(40, line.width - 110 - buttonWidth - 6), 14),
-                    top ? 1 : into / (float)Math.Max(1, span), top ? "최고" : $"{into}/{span}", textSize: 12, experience: true);
-                var button = new Rect(line.xMax - buttonWidth, line.y, buttonWidth, line.height);
-                if (mine)
-                {
-                    if (Ui.Button(button, "빼기"))
-                        Send(_client.ChooseLifeClassesCommand(chosen.Where(c => c != life).ToList()), Sound.Click);
-                }
-                else
-                {
-                    GUI.enabled = chosen.Count < LifeClassRules.Slots;
-                    if (Ui.Button(button, "고르기", Ui.Look.Primary))
-                        Send(_client.ChooseLifeClassesCommand(chosen.Concat(new[] { life }).ToList()), Sound.Learn);
-                    GUI.enabled = true;
-                }
-                string actions = string.Join("·", life.Actions.Select(LifeActionName));
-                string skills = string.Join(", ", life.Skills.Select(s => level >= s.Level ? s.Name : $"{s.Name}(Lv {s.Level})"));
-                GUILayout.Label(Ui.Wrap($"{life.Description} · 자라는 일: {actions}\n스킬: {skills}", GUI.skin.label, _textWidth));
-                GUILayout.Space(4);
-            }
-        }
+        LifeSkill _lifeChosen = LifeSkill.Smithing;
 
-        static string LifeActionName(string action) => action switch
-        {
-            LifeClassRules.Brew => "물약 만들기",
-            LifeClassRules.Herb => "작물 거두기",
-            LifeClassRules.Doll => "인형 만들기",
-            LifeClassRules.Machine => "기계 만들기",
-            LifeClassRules.Cook => "요리",
-            LifeClassRules.Anvil => "모루 일",
-            LifeClassRules.Explore => "새 땅 밝히기",
-            LifeClassRules.Dungeon => "던전 깨기",
-            _ => action,
-        };
-
-        // Each life skill's level and bar to the next, what it gives, and its special perks: picked, or two to pick from
-        // once the level is reached (World.Life.cs, 2026-11-09).
+        // A row for each life skill in the sheet's order: its name and level, the bar to the next, what its level gives
+        // now and the passive that comes next. [자세히] shows its passives at the right (below on a narrow screen).
         void DrawLifeSkills()
         {
+            var sheet = _client.LifeSheet;
             GUILayout.Space(6);
             var head = Room(22);
-            Write(head, "생활 기술", UiSkin.Gold);
+            Write(head, "생활 스킬", UiSkin.Gold);
             Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
+            GUILayout.Label(Ui.Wrap($"그 일을 하면 자란다(1~{LifeSkills.MaxLevel}). 레벨마다 보너스, {LifeSkills.PassiveEvery}레벨마다 패시브가 저절로 열린다", GUI.skin.label, _textWidth));
             GUILayout.Space(4);
-            foreach (LifeSkill skill in Enum.GetValues(typeof(LifeSkill)))
+            foreach (var definition in sheet.Skills)
             {
+                var skill = definition.Skill;
                 int experience = _client.LifeExperience[(int)skill];
                 int level = LifeSkills.LevelOf(experience);
                 bool top = level >= LifeSkills.MaxLevel;
                 int into = experience - LifeSkills.TotalFor(level);
                 int span = top ? 1 : LifeSkills.TotalFor(level + 1) - LifeSkills.TotalFor(level);
-                string next = top ? "최고" : $"{into}/{span}";
-                var line = Room(20);
-                string title = $"{LifeSkills.Name(skill)} {level}";
-                Write(new Rect(line.x, line.y, 110, line.height), title, Ink);
-                UiSkin.Bar(new Rect(line.x + 110, line.y + 3, Mathf.Max(40, line.width - 110), line.height - 6), top ? 1 : into / (float)Math.Max(1, span), next, textSize: 12, experience: true);
-                GUILayout.Label(Fit($"{LifeSkills.Name(skill)} {level} ({next}) · {LifeSkills.Perk(skill, level)}", _textWidth));
-                for (int tier = 0; tier < LifeSkills.PerkTiers; tier++)
+                bool chosen = skill == _lifeChosen;
+                Ui.Row(definition.Name);
+                var line = Room(GrowthButton);
+                float buttonWidth = 64, nameWidth = 96;
+                Write(new Rect(line.x, line.y, nameWidth, line.height), $"{definition.Name} {level}", chosen ? UiSkin.Gold : Ink);
+                UiSkin.Bar(new Rect(line.x + nameWidth, line.y + (line.height - 14) / 2, Mathf.Max(40, line.width - nameWidth - buttonWidth - 6), 14),
+                    top ? 1 : into / (float)Math.Max(1, span), top ? "최고" : $"{into}/{span}", textSize: 12, experience: true);
+                if (Ui.Button(new Rect(line.xMax - buttonWidth, line.y, buttonWidth, line.height), "자세히", $"자세히 {definition.Name}", chosen ? Ui.Look.Primary : Ui.Look.Normal))
                 {
-                    int picked = _client.LifePerks[LifeSkills.PerkIndex(skill, tier)];
-                    int at = LifeSkills.PerkLevels[tier];
-                    if (picked != 0)
-                    {
-                        var (name, text) = LifeSkills.PerkOf(skill, tier, picked);
-                        GUILayout.Label(Fit($"  {at}레벨 혜택: {name} - {text}", _textWidth));
-                        continue;
-                    }
-                    if (level < at) continue;
-                    GUILayout.Label(Fit($"  {at}레벨 혜택을 하나 고른다(바꿀 수 없다)", _textWidth));
-                    for (int choice = 1; choice <= 2; choice++)
-                    {
-                        var (name, text) = LifeSkills.PerkOf(skill, tier, choice);
-                        float width = _textWidth - 80;
-                        string words = $"  {name}: {text}";
-                        Ui.Row(words);
-                        var row = Room(Mathf.Max(GrowthButton, TextHeight(words, width)) + 2);
-                        Write(new Rect(row.x, row.y, width, row.height), words, Good, wrap: true);
-                        if (Ui.Button(new Rect(row.xMax - 72, row.y + (row.height - GrowthButton) / 2, 72, GrowthButton), "고르기", Ui.Look.Primary))
-                            Send(_client.ChoosePerkCommand(skill, tier, choice), Sound.Learn);
-                    }
+                    _lifeChosen = skill;
+                    _lifeRightScroll = Vector2.zero;
                 }
-                GUILayout.Space(6);
+                var next = definition.Passives.FirstOrDefault(p => p.Level > level);
+                string bonus = LifeText.Of(definition.Bonus, definition.BonusAt(level));
+                string open = definition.Passives.Count(p => p.Level <= level) is int count && count > 0 ? $" · 패시브 {count}/{definition.Passives.Count}" : "";
+                string coming = next == null ? "" : $" · 다음: {next.Name}(Lv {next.Level})";
+                GUILayout.Label(Ui.Wrap($"{bonus}{open}{coming}", GUI.skin.label, _textWidth));
+                GUILayout.Space(4);
             }
+        }
+
+        // The chosen skill: how it grows, what its level gives, its five passives (lit once open) and what all its
+        // effects come to now.
+        void DrawLifePassives()
+        {
+            var definition = _client.LifeSheet.Find(_lifeChosen);
+            if (definition == null) return;
+            int level = _client.LifeLevel(_lifeChosen);
+            GUILayout.Space(6);
+            var head = Room(22);
+            Write(head, $"{definition.Name} {level} · 패시브", UiSkin.Gold);
+            Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
+            GUILayout.Label(Ui.Wrap($"{definition.Description}. 레벨마다 {LifeText.Of(definition.Bonus, definition.PerLevel / 10f)}", GUI.skin.label, _textWidth));
+            GUILayout.Space(4);
+            foreach (var passive in definition.Passives)
+            {
+                bool open = level >= passive.Level;
+                string words = $"{passive.Level}  {passive.Name}: {passive.Description}";
+                Ui.Row(words);
+                var row = Room(TextHeight(words, _textWidth) + 4);
+                if (Event.current.type == EventType.Repaint && open) Fill(new Rect(row.x, row.y, 3, row.height), Good);
+                Write(new Rect(row.x + 8, row.y, row.width - 8, row.height), words, open ? Good : Quiet, wrap: true);
+            }
+            GUILayout.Space(6);
+            var effects = new[] { definition.Bonus }.Concat(definition.Passives.Select(p => p.Effect)).Distinct();
+            string now = string.Join(", ", effects.Select(e => LifeText.Of(e, _client.LifeSheet.BonusOf(_client.LifeLevel, e))));
+            GUILayout.Label(Ui.Wrap($"지금: {now}", GUI.skin.label, _textWidth));
         }
 
         // The pet (Docs/Animals.md 펫 키우기): its picture, level and bar to the next, what it gives now, and its name.

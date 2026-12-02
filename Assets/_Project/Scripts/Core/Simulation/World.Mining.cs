@@ -151,12 +151,12 @@ namespace Game.Core
             // A third of its hardness, at least one: plain rock 1, ore and harder rock more.
             GainLifeExperience(player, LifeSkill.Mining, Math.Max(1, (tile.Hardness + 2) / 3));
             player.Inventory.AddMaterial(tile.Material, tile.Count);
-            // The mining perks (World.Life.cs): more from a vein, now and then a rune in it.
+            // The mining passives (World.Life.cs): more from a vein, now and then a rune in it.
             if (tile.Tile.ToString().EndsWith("Ore"))
             {
-                int extra = (HasPerk(player, LifeSkill.Mining, 0, 1) && _random.Chance(0.25f) ? 1 : 0) + (HasPerk(player, LifeSkill.Mining, 1, 2) && _random.Chance(0.5f) ? 1 : 0);
+                int extra = LifeMore(player, LifeEffect.OreExtra, 1) - 1;
                 if (extra > 0) player.Inventory.AddMaterial(tile.Material, extra);
-                if (HasPerk(player, LifeSkill.Mining, 1, 1) && _random.Chance(0.03f) && _lootGenerator?.RollRune(Math.Max(1, player.Level), _random) is RuneDefinition rune)
+                if (LifeChance(player, LifeEffect.OreRune) && _lootGenerator?.RollRune(Math.Max(1, player.Level), _random) is RuneDefinition rune)
                     player.Inventory.AddRune(rune);
             }
             if (tile.Extra != null && tile.ExtraChance > 0 && _random.Chance(tile.ExtraChance / 100f)) player.Inventory.AddMaterial(tile.Extra);
@@ -191,6 +191,7 @@ namespace Game.Core
             var machine = MachineAt(x, y);
             if (machine != null) machine.Direction = Machine.DirectionOf(player.Facing);
             if (material.Places == TileType.Bed) ClaimBed(player, x, y);
+            if (IsMachineMaterial(material)) GainLifeExperience(player, LifeSkill.Machinery, 2);
             return true;
         }
 
@@ -229,8 +230,13 @@ namespace Game.Core
             player.InventoryVersion++;
             var machine = MachineAt(ox, oy);
             if (machine != null) machine.Direction = direction;
+            if (IsMachineMaterial(material)) GainLifeExperience(player, LifeSkill.Machinery, 2);
             return true;
         }
+
+        // Whether the material is placed as a machine (tiles.csv machines) or a turret: what machinery is about.
+        bool IsMachineMaterial(MaterialDefinition material) =>
+            material?.Places is TileType kind && (Tiles?.Machine(kind) != null || IsTurret(kind) || kind == TileType.Mortar);
 
         // Clears a broken tile to floor; a big machine's every tile goes with it.
         void ClearTile(int x, int y)
@@ -325,18 +331,29 @@ namespace Game.Core
                         left -= take;
                     }
                 }
-                if (recipe.Item != null) player.Inventory.TryAdd(Register(_lootGenerator.RollItem(recipe.Item, recipe.Item.Level, Rarity.Common, _random)));
+                int ingredients = recipe.Ingredients.Sum(i => i.Count);
+                if (recipe.Item != null)
+                {
+                    // Gear teaches smithing, and the smith's hand now and then makes it magic.
+                    var rarity = LifeChance(player, LifeEffect.CraftRarity) ? Rarity.Uncommon : Rarity.Common;
+                    player.Inventory.TryAdd(Register(_lootGenerator.RollItem(recipe.Item, recipe.Item.Level, rarity, _random)));
+                    GainLifeExperience(player, LifeSkill.Smithing, 4 + ingredients);
+                }
                 if (recipe.Consumable != null)
                 {
-                    // Cooking at a furnace teaches the skill, and the skill may make one more.
-                    int bonus = LifeSkills.Bonus(LifeLevel(player, LifeSkill.Cooking), LifeSkills.ExtraDishPercent)
-                        + (HasPerk(player, LifeSkill.Cooking, 0, 1) ? 15 : 0) + (HasPerk(player, LifeSkill.Cooking, 1, 1) ? 25 : 0);
-                    int extra = bonus > 0 && _random.Chance(bonus / 100f) ? 1 : 0;
-                    player.Inventory.AddConsumable(recipe.Consumable, recipe.Count + extra);
-                    if (recipe.Station == TileType.Furnace) GainLifeExperience(player, LifeSkill.Cooking, 2 + recipe.Ingredients.Sum(i => i.Count));
-                    LifeAction(player, recipe.Station == TileType.Furnace ? LifeClassRules.Cook : LifeClassRules.Brew);
+                    // Cooking at a furnace teaches cooking, anything else made to drink or use alchemy; the skill may
+                    // make more (Docs/LifeSkills.md).
+                    bool cooking = recipe.Station == TileType.Furnace;
+                    player.Inventory.AddConsumable(recipe.Consumable, LifeMore(player, cooking ? LifeEffect.ExtraDish : LifeEffect.BrewExtra, recipe.Count));
+                    GainLifeExperience(player, cooking ? LifeSkill.Cooking : LifeSkill.Alchemy, (cooking ? 2 : 4) + ingredients);
                 }
-                if (recipe.Material != null) player.Inventory.AddMaterial(recipe.Material, recipe.Count);
+                if (recipe.Material != null)
+                {
+                    // A machine (what is placed and works as one) teaches machinery, and the skill may make more.
+                    bool machine = IsMachineMaterial(recipe.Material);
+                    player.Inventory.AddMaterial(recipe.Material, machine ? LifeMore(player, LifeEffect.MachineExtra, recipe.Count) : recipe.Count);
+                    if (machine) GainLifeExperience(player, LifeSkill.Machinery, 4 + ingredients);
+                }
             }
             if (made > 0) player.InventoryVersion++;
             return made;

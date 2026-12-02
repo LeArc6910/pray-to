@@ -192,7 +192,8 @@ namespace Game.Core
         // A recall scroll: home after RecallSeconds, unless a hit breaks it off first.
         void StartRecall(Player player)
         {
-            player.RecallTicks = Ticks(RecallSeconds);
+            // Sooner with the explorer's recall_speed.
+            player.RecallTicks = Math.Max(1, (int)(Ticks(RecallSeconds) * (1 - LifeSkills.CutOf(LifeBonus(player, LifeEffect.RecallSpeed)))));
             _events.Add(new SimEvent(SimEventType.Recall, player.Id, amount: RecallStarted, position: player.Position));
         }
 

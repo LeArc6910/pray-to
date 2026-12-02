@@ -559,7 +559,9 @@ namespace CoreSandbox
             var data = ClassSheet.Parse(
                 File.ReadAllText(Path.Combine(folder, ClassSheet.ClassesFile)),
                 File.ReadAllText(Path.Combine(folder, ClassSheet.SkillsFile)),
-                File.ReadAllText(Path.Combine(folder, ClassSheet.PassivesFile)));
+                File.ReadAllText(Path.Combine(folder, ClassSheet.PassivesFile)),
+                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.SkillsFile)),
+                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.PassivesFile)));
             foreach (string error in data.Errors) Console.Error.WriteLine(error);
             if (!data.Success) Environment.Exit(1);
             return data;
@@ -572,7 +574,9 @@ namespace CoreSandbox
             var data = ClassSheet.Parse(
                 File.ReadAllText(Path.Combine(folder, ClassSheet.ClassesFile)),
                 File.ReadAllText(Path.Combine(folder, ClassSheet.SkillsFile)),
-                File.ReadAllText(Path.Combine(folder, ClassSheet.PassivesFile)));
+                File.ReadAllText(Path.Combine(folder, ClassSheet.PassivesFile)),
+                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.SkillsFile)),
+                File.ReadAllText(Path.Combine(folder, LifeSkillSheet.PassivesFile)));
             foreach (string error in data.Errors) Console.Error.WriteLine(error);
             if (!data.Success) Environment.Exit(1);
             var unknown = ids.Where(id => data.Classes.All(c => c.Id != id)).ToList();

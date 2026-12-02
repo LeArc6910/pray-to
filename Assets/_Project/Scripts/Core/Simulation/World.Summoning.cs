@@ -137,6 +137,7 @@ namespace Game.Core
         void Summon(Player player, SkillDefinition skill, int slot, Vec2 aim)
         {
             DismissMinions(m => m.OwnerId == player.Id && m.Slot == slot);
+            GainLifeExperience(player, LifeSkill.Puppetry, SummonExperience);
             if (skill.Rule == SkillRuleNames.Legion)
             {
                 SummonLegion(player, skill, slot);
@@ -164,7 +165,7 @@ namespace Game.Core
                 }
                 if (DrawsMonsters(player, skill))
                 {
-                    minion.MaxHealth = player.Stats.MaxHealth * StruckHealthShare;
+                    minion.MaxHealth = player.Stats.MaxHealth * StruckHealthShare * (100 + LifeBonus(player, LifeEffect.MinionHealth)) / 100f;
                     minion.Health = minion.MaxHealth;
                 }
                 _minions.Add(minion);
@@ -570,8 +571,14 @@ namespace Game.Core
             if (wild != null && owner.Forked(wild, SkillForkRules.PackInstinct) && _minions.Count(m => m.OwnerId == owner.Id) >= PackInstinctAt)
                 factor *= PackInstinct;
             if (owner.PactTicks > 0) factor *= PactShare;
-            return factor;
+            return factor * LifeMinionFactor(owner);
         }
+
+        // The puppeteer's minion_damage, for summons and pets.
+        internal float LifeMinionFactor(Player owner) => (100 + LifeBonus(owner, LifeEffect.MinionDamage)) / 100f;
+
+        // Puppetry experience for each calling of summons (Docs/LifeSkills.md).
+        public const int SummonExperience = 3;
 
         static int Bits(int value)
         {

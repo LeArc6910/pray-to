@@ -26,24 +26,79 @@ namespace Game.Core.Tests
             return world;
         }
 
+        static LifeSkillData Sheet => Classes.Shipped.Life;
+
+        // The pond with the shipped life sheets, so levels give their bonuses.
+        static World LivelyPond(out Player player, Equipment wearing = null)
+        {
+            var world = Pond(out player, wearing);
+            world.LifeSheet = Sheet;
+            return world;
+        }
+
         [Test]
         public void LevelsTakeMoreExperienceEachTime()
         {
             Assert.AreEqual(0, LifeSkills.TotalFor(1));
-            Assert.AreEqual(100, LifeSkills.TotalFor(2));
-            Assert.AreEqual(300, LifeSkills.TotalFor(3));
-            Assert.AreEqual(4500, LifeSkills.TotalFor(10));
-            Assert.AreEqual(1, LifeSkills.LevelOf(99));
-            Assert.AreEqual(2, LifeSkills.LevelOf(100));
-            Assert.AreEqual(10, LifeSkills.LevelOf(999999));
-            Assert.AreEqual(0, LifeSkills.Bonus(1, LifeSkills.DigPercent), "nothing at level 1");
-            Assert.AreEqual(36, LifeSkills.Bonus(10, LifeSkills.DigPercent));
+            Assert.AreEqual(10, LifeSkills.TotalFor(2));
+            Assert.AreEqual(450, LifeSkills.TotalFor(10));
+            Assert.AreEqual(1900, LifeSkills.TotalFor(20));
+            Assert.AreEqual(49500, LifeSkills.TotalFor(LifeSkills.MaxLevel));
+            Assert.AreEqual(1, LifeSkills.LevelOf(9));
+            Assert.AreEqual(2, LifeSkills.LevelOf(10));
+            Assert.AreEqual(LifeSkills.MaxLevel, LifeSkills.LevelOf(int.MaxValue));
+            Assert.AreEqual(0.5f, LifeSkills.Progress(LifeSkills.TotalFor(5) + 25), 0.001f, "halfway from 5 (200) to 6 (300)");
+            Assert.AreEqual(1, LifeSkills.Progress(int.MaxValue));
+        }
+
+        [Test]
+        public void TheShippedSheetsHaveNineSkillsWithAPassiveEveryTwentyLevels()
+        {
+            Assert.IsTrue(Sheet.Success, string.Join("\n", Sheet.Errors));
+            Assert.AreEqual(LifeSkills.Count, Sheet.Skills.Count);
+            CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(LifeSkill)), Sheet.Skills.Select(s => s.Skill));
+            Assert.AreEqual(LifeSkill.Smithing, Sheet.Skills[0].Skill, "the order the person gave: 대장장이 first");
+            foreach (var skill in Sheet.Skills)
+            {
+                CollectionAssert.AreEqual(new[] { 20, 40, 60, 80, 100 }, skill.Passives.Select(p => p.Level), skill.Name);
+                Assert.Greater(skill.PerLevel, 0, skill.Name);
+                Assert.AreEqual(0, skill.BonusAt(1), "nothing at level 1");
+            }
+            Assert.AreEqual(45, Sheet.Passives.Count);
+            Assert.AreEqual(39.6f, Sheet.Find(LifeSkill.Mining).BonusAt(100), 0.001f);
+        }
+
+        [Test]
+        public void ABadSheetSaysWhatIsWrong()
+        {
+            var data = LifeSkillSheet.Parse("id,name,bonus,per_level,description\nmining,채굴,dig_speed,4,\nsinging,노래,dig_speed,1,\nfarming,농사,luck,1,\n",
+                "id,name,skill,level,effect,value,description\na,가,mining,20,dig_speed,10,\nb,나,mining,30,dig_speed,10,\nc,다,mining,20,ore_extra,5,\nd,라,fishing,40,fishing,5,\n");
+            Assert.AreEqual(1, data.Skills.Count);
+            Assert.AreEqual(1, data.Passives.Count);
+            Assert.AreEqual(5, data.Errors.Count, string.Join("\n", data.Errors));
+            Assert.AreEqual("extra_crop", LifeSkillSheet.NameOf(LifeEffect.ExtraCrop));
+            Assert.IsTrue(LifeSkillSheet.TryParseEffect("fish_hold", out var hold) && hold == LifeEffect.FishHold);
+            Assert.IsFalse(LifeSkillSheet.TryParseEffect("fishhold", out _));
+        }
+
+        [Test]
+        public void BonusesAddUpFromLevelsAndOpenPassives()
+        {
+            var world = LivelyPond(out var player);
+            Assert.AreEqual(0, world.LifeBonus(player, LifeEffect.DigSpeed), "level 1 gives nothing");
+            player.LifeExperience[(int)LifeSkill.Mining] = LifeSkills.TotalFor(19);
+            Assert.AreEqual(18 * 0.4f, world.LifeBonus(player, LifeEffect.DigSpeed), 0.001f);
+            player.LifeExperience[(int)LifeSkill.Mining] = LifeSkills.TotalFor(20);
+            Assert.AreEqual(19 * 0.4f + 15, world.LifeBonus(player, LifeEffect.DigSpeed), 0.001f, "날쌘 곡괭이 opens at 20");
+            player.LifeExperience[(int)LifeSkill.Mining] = LifeSkills.TotalFor(100);
+            Assert.AreEqual(39.6f + 15 + 30, world.LifeBonus(player, LifeEffect.DigSpeed), 0.001f, "and 산을 옮기는 손 at 100");
+            Assert.AreEqual(25 + 50, world.LifeBonus(player, LifeEffect.OreExtra), 0.001f, "광부 and 광맥 부자 add up");
         }
 
         [Test]
         public void DiggingTeachesMiningAndMiningDigsFaster()
         {
-            var world = Pond(out var player, Gear.Wearing("copper_pickaxe"));
+            var world = LivelyPond(out var player, Gear.Wearing("copper_pickaxe"));
             world.Map[8, 10] = TileType.Wall;
             Face(world, player, 8, 10, new Vec2(0, 1));
             for (int i = 0; i < 40 && world.Map[8, 10] == TileType.Wall; i++)
@@ -54,40 +109,74 @@ namespace Game.Core.Tests
             Assert.AreEqual(TileType.Floor, world.Map[8, 10]);
             Assert.AreEqual(1, player.LifeExperience[(int)LifeSkill.Mining], "plain rock: a third of its hardness 3");
 
-            float before = World.DigPowerOf(player);
+            float before = world.DigPowerOf(player);
+            Assert.AreEqual(World.DigPowerWith(player), before, 0.001f, "nothing yet at level 1");
             player.LifeExperience[(int)LifeSkill.Mining] = LifeSkills.TotalFor(10);
-            Assert.AreEqual(before * 1.36f, World.DigPowerOf(player), 0.001f);
+            Assert.AreEqual(before * 1.036f, world.DigPowerOf(player), 0.001f);
         }
 
         [Test]
-        public void APerkIsPickedOnceAtItsLevelAndKeptInTheSave()
+        public void ReachingALevelIsAnEventAndAPassiveOpensEveryTwenty()
         {
-            var world = Pond(out var player);
-            Assert.IsFalse(world.ChoosePerk(player.Id, LifeSkill.Mining, 0, 2), "not before level 5");
-            player.LifeExperience[(int)LifeSkill.Mining] = LifeSkills.TotalFor(5);
-            float before = World.DigPowerOf(player);
-            Assert.IsTrue(world.ChoosePerk(player.Id, LifeSkill.Mining, 0, 2));
-            Assert.Greater(World.DigPowerOf(player), before, "the quick pickaxe digs faster");
-            Assert.IsFalse(world.ChoosePerk(player.Id, LifeSkill.Mining, 0, 1), "kept for good");
-            Assert.IsFalse(world.ChoosePerk(player.Id, LifeSkill.Mining, 1, 1), "level 10's not yet");
-
-            var saved = CharacterSave.Read(CharacterSave.Write(new Equipment(), new Inventory(), 0, lifePerks: player.LifePerks), Gear.Data);
-            Assert.AreEqual(2, saved.LifePerks[LifeSkills.PerkIndex(LifeSkill.Mining, 0)]);
-            var other = Pond(out var again);
-            World.RestoreLifePerks(again, saved.LifePerks);
-            Assert.IsTrue(World.HasPerk(again, LifeSkill.Mining, 0, 2));
-        }
-
-        [Test]
-        public void ReachingALevelIsAnEvent()
-        {
-            var world = Pond(out var player);
-            world.GainLifeExperience(player, LifeSkill.Farming, 99);
+            var world = LivelyPond(out var player);
+            world.GainLifeExperience(player, LifeSkill.Farming, 9);
             Assert.IsFalse(world.TakeEvents().Any(e => e.Type == SimEventType.LifeLevel));
             world.GainLifeExperience(player, LifeSkill.Farming, 1);
             var level = world.TakeEvents().Single(e => e.Type == SimEventType.LifeLevel);
-            Assert.AreEqual((int)LifeSkill.Farming * 16 + 2, level.Amount);
+            Assert.AreEqual((int)LifeSkill.Farming * 128 + 2, level.Amount);
             Assert.AreEqual(2, World.LifeLevel(player, LifeSkill.Farming));
+
+            world.GainLifeExperience(player, LifeSkill.Puppetry, LifeSkills.TotalFor(20));
+            var up = world.TakeEvents().Single(e => e.Type == SimEventType.LifeLevel);
+            Assert.AreEqual((int)LifeSkill.Puppetry * 128 + 20, up.Amount, "several levels at once say the last");
+            Assert.AreEqual("손놀림", Sheet.PassiveAt(LifeSkill.Puppetry, 20).Name);
+            Assert.AreEqual(1, Sheet.OpenAt(LifeSkill.Puppetry, 20).Count());
+
+            world.GainLifeExperience(player, LifeSkill.Exploring, int.MaxValue);
+            Assert.AreEqual(LifeSkills.TotalFor(LifeSkills.MaxLevel), player.LifeExperience[(int)LifeSkill.Exploring], "no further than the top");
+            Assert.AreEqual(9.9f + 3, player.LifeSpeedPercent, 0.001f, "the explorer walks faster: level 100 and 바람 걸음");
+        }
+
+        [Test]
+        public void TheSmithPaysLessEssenceAndBreaksDownForMore()
+        {
+            Assert.AreEqual(9, World.Discounted(10, 15));
+            Assert.AreEqual(1, World.Discounted(1, 80), "at least one");
+            Assert.AreEqual(2, World.Discounted(10, 500), "no more than 80% off");
+            Assert.AreEqual(0, World.Discounted(0, 50));
+            Assert.AreEqual(5, World.SalvageWith(4, 25));
+            Assert.AreEqual(4, World.SalvageWith(4, 0));
+        }
+
+        [Test]
+        public void APotionFillsMoreAndAFoodLastsLongerWithTheirSkills()
+        {
+            var world = LivelyPond(out var player);
+            var potion = Gear.Data.Consumables.First(c => c.Heal > 0 && !c.IsFood && !c.RestoresMana);
+            player.Health = 1;
+            player.Inventory.AddConsumable(potion, 2);
+            Assert.IsTrue(world.UseConsumable(player.Id, potion));
+            float plain = player.HealPerTick;
+            int wait = player.ConsumableCooldown;
+
+            player.ConsumableCooldown = 0;
+            player.LifeExperience[(int)LifeSkill.Alchemy] = LifeSkills.TotalFor(40);
+            Assert.IsTrue(world.UseConsumable(player.Id, potion));
+            Assert.AreEqual(plain * (100 + 19.5f) / 100f, player.HealPerTick, 0.01f, "level 40's 19.5% more");
+            Assert.AreEqual((int)(wait * 0.8f), player.ConsumableCooldown, 1, "빠른 손: a fifth less waiting");
+        }
+
+        [Test]
+        public void OldLifeClassesFoldIntoTheirSkills()
+        {
+            var life = new List<int> { 5, 0, 7 };
+            CharacterSave.FoldLifeClass(life, "chef", 100);
+            CharacterSave.FoldLifeClass(life, "puppeteer", 30);
+            CharacterSave.FoldLifeClass(life, "nobody", 30);
+            Assert.AreEqual(LifeSkills.Count, life.Count);
+            Assert.AreEqual(100, life[(int)LifeSkill.Cooking]);
+            Assert.AreEqual(30, life[(int)LifeSkill.Puppetry]);
+            Assert.AreEqual(5 + 0 + 7 + 100 + 30, life.Sum(), "the unknown one dropped");
         }
 
         [Test]
@@ -96,9 +185,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, World.GaugeAt(0, 1), 0.001f);
             Assert.AreEqual(0.5f, World.GaugeAt(World.CenterTicks(1), 1), 0.05f);
             Assert.AreEqual(0.5f, World.GaugeAt(World.CenterTicks(5), 5), 0.1f);
-            Assert.Less(World.CatchHalfWidth(5, 1), World.CatchHalfWidth(1, 1));
-            Assert.Greater(World.CatchHalfWidth(5, 10), World.CatchHalfWidth(5, 1), "the fishing skill widens it");
-            Assert.IsFalse(World.InCatchZone(0, 1, 10), "the very edge never catches");
+            Assert.Less(World.CatchHalfWidth(5, 0), World.CatchHalfWidth(1, 0));
+            Assert.Greater(World.CatchHalfWidth(5, 30), World.CatchHalfWidth(5, 0), "the fishing skill widens it");
+            Assert.LessOrEqual(World.CatchHalfWidth(1, 10000), 0.45f, "never the whole gauge");
+            Assert.IsFalse(World.InCatchZone(0, 1, 60), "the very edge never catches");
         }
 
         static void Bite(World world, Player player)
@@ -193,8 +283,8 @@ namespace Game.Core.Tests
                 foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
             }
             Assert.AreEqual(400, host.World.Players.Single().LifeExperience[(int)LifeSkill.Mining]);
-            Assert.AreEqual(2, client.LifeLevel(LifeSkill.Farming));
-            CollectionAssert.AreEqual(new[] { 120, 0, 400, 30 }, CharacterSave.Read(client.SaveCharacter(), Gear.Data).LifeExperience);
+            Assert.AreEqual(5, client.LifeLevel(LifeSkill.Farming), "120 is past 100 (level 5)");
+            CollectionAssert.AreEqual(new[] { 120, 0, 400, 30, 0, 0, 0, 0, 0 }, CharacterSave.Read(client.SaveCharacter(), Gear.Data).LifeExperience, "all nine kept");
         }
     
         [Test]

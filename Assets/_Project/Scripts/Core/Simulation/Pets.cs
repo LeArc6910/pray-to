@@ -108,6 +108,10 @@ namespace Game.Core
 
     public sealed partial class World
     {
+        // Puppetry experience for a pet's level and for hatching a pet new to the player (Docs/LifeSkills.md).
+        public const int PetLevelExperience = 30;
+        public const int HatchExperience = 30;
+
         // The egg's pet follows the player from now on; the pet they had goes back into its egg in the bag.
         public bool Hatch(int playerId, MaterialDefinition egg)
         {
@@ -120,6 +124,8 @@ namespace Game.Core
                 var old = Loot?.Materials.FirstOrDefault(m => m.Id == player.Pet.EggId);
                 if (old != null) player.Inventory.AddMaterial(old, 1);
             }
+            // A pet new to the player is the puppeteer's work; swapping back to one had before is not.
+            if (player.PetExperience.TryAdd(pet.Id, 0)) GainLifeExperience(player, LifeSkill.Puppetry, HatchExperience);
             player.Pet = pet;
             player.RefreshStats();
             player.InventoryVersion++;
@@ -142,6 +148,8 @@ namespace Game.Core
         void FeedPet(Player player, int amount)
         {
             if (player.Pet == null || amount <= 0) return;
+            // More with the puppeteer's pet_exp.
+            amount = (int)(amount * (100 + LifeBonus(player, LifeEffect.PetExp)) / 100f);
             int before = player.PetLevel;
             player.PetExperience.TryGetValue(player.Pet.Id, out int had);
             int now = Math.Min(had + amount, Pets.TotalFor(Pets.MaxLevel));
@@ -151,6 +159,7 @@ namespace Game.Core
             if (player.PetLevel == before) return;
             player.RefreshStats();
             _events.Add(new SimEvent(SimEventType.PetLevelUp, player.Id, target: Pets.IndexOf(player.Pet), amount: player.PetLevel));
+            GainLifeExperience(player, LifeSkill.Puppetry, PetLevelExperience);
         }
 
         // A monster with an egg sometimes leaves it where it fell.
@@ -169,7 +178,7 @@ namespace Game.Core
             var target = _enemies.Where(e => !e.IsDead && !e.Away && Vec2.Distance(e.Position, player.Position) <= Pets.BiteReach + e.Definition.Radius)
                 .OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
             if (target == null) return;
-            HitEnemy(player, target, player.Stats.DamageFor(SkillTag.Melee) * Pets.BiteShareAt(player.PetLevel), false, player.Position, SkillTag.None, knockback: false);
+            HitEnemy(player, target, player.Stats.DamageFor(SkillTag.Melee) * Pets.BiteShareAt(player.PetLevel) * LifeMinionFactor(player), false, player.Position, SkillTag.None, knockback: false);
         }
     }
 }
