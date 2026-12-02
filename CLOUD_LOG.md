@@ -13,6 +13,7 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+<<<<<<< HEAD
 ## 2026-12-02 12:10 레인저 웹 점검과 다음 세션 인수인계
 
 - 무엇을: `5c3bbd8` 배포에서 `sweep.js --only ranger` 통과 10·실패 0(PC, 휴대폰 작은 화면). 사진으로 슬라임 위 붉은 조준 고리, 마나 아래 "표식 층 5" 붉은 점 다섯, 화살 폭풍의 노란 원을 확인. 앞 커밋 `81cecb9`는 `Docs/ClassW1/README.md`에 다음 세션(프리스트부터) 인수인계만 적었다(그 커밋에 이 기록을 빠뜨려 여기 함께 적는다)
@@ -21,6 +22,25 @@
   - 레인저: 됨(코드·Playtest·웹 점검·문서). 빠진 것: 새 스킬 일곱의 그림·효과·소리(Fable 하위 세션 진행 중), 휴대폰 사진에서 켜고 끄는 저격 자세 칸에 남은 시간 "837초"가 보인다(켜고 끄는 버프는 시간을 숨기는 게 낫다, 다음에 고칠 것)
   - 프리스트·광전사·기사: 빠짐, 시작 안 함(README 인수인계)
 - 로컬에서 할 일: 없음(앞 항목 그대로)
+=======
+## 2026-12-02 10:26 레인저 새 스킬 일곱의 아이콘·효과·소리, 매의 몸
+
+- 무엇을: 궁수 것을 빌리던 일곱(`hunters_mark`, `trap`, `piercing_arrow`, `hunting_hawk`, `sniper_stance`, `arrow_storm`, `sky_piercer`)에 자기 모습을 줬다. 아이콘 일곱(`SkillArt.cs`), 효과는 새 파일 `SkillFx.Ranger.cs`(시전·날아가는 화살·타격·저격 자세 유지, `SkillFx.cs`의 분기에 연결), 소리 일곱(`SoundArtKits.cs`), 매의 몸 두 프레임(`CreatureArt.Minion`의 `hunting_hawk`, 황갈색). 표식 고리 `EffectArt.MarkReticle`에 어두운 테두리를 둘러 붉거나 밝은 몬스터 위에서도 읽히게 했다. 미리보기(`SkillFxPreview`)는 투사체가 아니면서 떨어진 곳을 치는 스킬(`SkillFx.StrikesElsewhere`: 표식·덫·매·화살 폭풍·화살 비)의 타격을 시전 뒤에 이어 보여 준다
+- 같이 고친 것: `arrow_rain`이 개편에서 장판(zone)이 되면서 `--only skillfx` 검사("끝에 아무것도 안 그려짐")에 걸리고 있었다. 시전에 위로 올라가는 화살 셋을 더해 통과시켰다
+- 왜: 상위 세션 요청(레인저 항목의 "빠진 것")
+- 확인: `dotnet run --project DevTools/ArtPreview`(전체, 아이콘·소리 검사 포함) 통과, `--only skillfx` 통과(프레임표를 눈으로 봄), `dotnet build DevTools/UnityCompileCheck` 오류 0, WebGL 컴파일 오류 0, `dotnet test` 1626 통과
+- 요청 대조:
+  - 아이콘 일곱: 됨
+  - 효과 일곱: 됨(시전 일곱, 날아가는 모습 둘, 타격 여섯, 유지 하나)
+  - 소리 일곱: 됨(귀로는 못 들음, 길이·세기 검사만)
+  - 매의 몸: 됨
+  - 표식 고리 다듬기(선택): 됨(어두운 테두리)
+  - 저장·안내 목표: 해당 없음(그림·소리만)
+  - Playtest 장면·웹 점검: 더하지 않음. 기존 `scene ranger`·`sweep.js ranger`가 같은 스킬을 쓴다. 배포 뒤 사진은 이 세션에서 보지 않았다
+  - 문서: `Docs/ClassW1/ranger.md` 구현 상태 한 줄
+  - 빠진 것: 놓인 덫이 터지기 전까지 화면에 안 보임(화면 쪽 상태에 덫 목록이 없어 코드 쪽 일), 저격 자세를 끌 때 전용 효과 없음(켤 때와 같음), 화살 폭풍 장판 가장자리는 박자마다 잠깐씩만 보임
+- 로컬에서 할 일: `LOCAL_TASKS.md` "W1 다섯째 묶음(레인저) 받기"에 `SkillFx.Ranger.cs`의 `.meta`와 소리 듣기를 더했다
+>>>>>>> 7d02a18 (Give the ranger's seven new skills their own icons, effects and sounds)
 - 로컬 확인: [ ]
 
 ## 2026-12-02 11:30 레인저(W1 다섯째 묶음): 표식·덫·저격 자세·매

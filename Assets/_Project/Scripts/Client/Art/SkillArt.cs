@@ -22,7 +22,7 @@ namespace Game.Client
         static readonly Rgba Rock = Rgba.Hex("#6E5248");
         static readonly Rgba Heal = Rgba.Hex("#74F07E");
         // The summoner's branches (CreatureArt.MinionColor): the beasts' brown, the phantoms' violet; and the heat of 야성.
-        static readonly Ramp BeastRamp = Ramp.Of("#C08A58"), PhantomRamp = Ramp.Of("#A67CEB"), WildRamp = Ramp.Of("#F0703C");
+        static readonly Ramp BeastRamp = Ramp.Of("#C08A58"), PhantomRamp = Ramp.Of("#A67CEB"), WildRamp = Ramp.Of("#F0703C"), HawkRamp = Ramp.Of("#C09A5C");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -515,6 +515,81 @@ namespace Game.Client
                 c.Arrow(13, 1, 13, 9);
                 c.Arrow(5, 6, 5, 14);
                 c.Arrow(11, 6, 11, 14);
+            },
+            // Ranger (Docs/ClassW1/ranger.md)
+            ["hunters_mark"] = c =>
+            {
+                // A red sight in four pieces, closed on a point.
+                var red = Rgba.Hex("#D8483A");
+                c.Ring(8, 8, 5, red);
+                foreach (var (x, y) in new[] { (8, 3), (8, 13), (3, 8), (13, 8) }) c.Dot(x, y, Outline);
+                c.Line(8, 1, 8, 4, c.Ramp.Light);
+                c.Line(8, 12, 8, 14, c.Ramp.Light);
+                c.Line(1, 8, 4, 8, c.Ramp.Light);
+                c.Line(12, 8, 14, 8, c.Ramp.Light);
+                c.Disc(8, 8, 1, red);
+                c.Dot(8, 8, White);
+            },
+            ["trap"] = c => c.Rows(2, 4, c.Ramp,
+                ".s..s..s..s.",
+                ".ss.ss.ss.ss",
+                "tsssssssssst",
+                "t..........t",
+                "t....yy....t",
+                ".t..yLLy..t.",
+                "..tt.yy.tt..",
+                "....tttt...."),
+            ["piercing_arrow"] = c =>
+            {
+                // One arrow gone through two things standing in a row.
+                c.Line(5, 3, 5, 6, c.Ramp.Shade);
+                c.Line(5, 10, 5, 13, c.Ramp.Shade);
+                c.Line(10, 3, 10, 6, c.Ramp.Shade);
+                c.Line(10, 10, 10, 13, c.Ramp.Shade);
+                c.Arrow(1, 8, 14, 8, thick: true);
+                c.Dot(5, 7, White);
+                c.Dot(10, 7, White);
+            },
+            ["hunting_hawk"] = c => c.Rows(2, 3, HawkRamp,
+                "..SM........",
+                ".SMML.......",
+                ".SMMML......",
+                "..MMMLL.LL..",
+                "S.SMMMMLLwky",
+                ".SMMMMMMLLL.",
+                "..SSMMLLL...",
+                "....SSM.....",
+                ".....y.y...."),
+            ["sniper_stance"] = c =>
+            {
+                // A sight with its lines right across, and a steady point.
+                c.Ring(8, 8, 4, c.Ramp.Main);
+                c.Line(8, 1, 8, 14, c.Ramp.Shade);
+                c.Line(1, 8, 14, 8, c.Ramp.Shade);
+                c.Ring(8, 8, 4, c.Ramp.Light);
+                c.Disc(8, 8, 1, White);
+            },
+            ["arrow_storm"] = c =>
+            {
+                // Arrows driven down on the wind.
+                c.Line(1, 3, 5, 1, c.Ramp.Shade);
+                c.Line(9, 1, 13, 2, c.Ramp.Shade);
+                c.Line(1, 9, 3, 13, c.Ramp.Shade);
+                c.Arrow(2, 3, 7, 10);
+                c.Arrow(6, 1, 11, 8);
+                c.Arrow(9, 6, 14, 13);
+                c.Arrow(4, 8, 8, 14);
+            },
+            ["sky_piercer"] = c =>
+            {
+                // One arrow straight up through a ring of sky, in light.
+                c.Ring(8, 9, 5, c.Ramp.Shade);
+                c.Line(7, 14, 7, 5, White);
+                c.Line(9, 14, 9, 5, White);
+                c.Arrow(8, 14, 8, 1, thick: true);
+                c.Line(4, 4, 2, 2, c.Ramp.Light);
+                c.Line(12, 4, 14, 2, c.Ramp.Light);
+                c.Dot(8, 1, White);
             },
             // Summoner
             ["spirits"] = c =>

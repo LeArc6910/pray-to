@@ -95,10 +95,10 @@ namespace Game.Client
         const float RollTime = 0.3f;
 
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
-        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill));
+        public static bool Knows(string skill) => skill != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill));
 
         public static bool HasLoop(string skill) =>
-            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill);
+            skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill) || HuntLoops(skill);
 
         // The colours of a skill with no element of its own.
         public static FxRamp MainOf(string skill, bool fire, bool cold, bool lightning)
@@ -106,7 +106,7 @@ namespace Game.Client
             if (fire) return FxRamp.Fire;
             if (cold) return FxRamp.Cold;
             if (lightning) return FxRamp.Bolt;
-            return skill == "volley" || skill == "gale_step" || skill == "power_shot" || skill == "arrow_rain" || skill == "explosive_arrow" ? FxRamp.Wind : FxRamp.Steel;
+            return skill == "volley" || skill == "gale_step" || skill == "power_shot" || skill == "arrow_rain" || skill == "explosive_arrow" || skill == "piercing_arrow" || skill == "arrow_storm" || skill == "sky_piercer" ? FxRamp.Wind : FxRamp.Steel;
         }
 
         // Adds this moment's pieces to the list. False once the effect is over (a Shot or a Loop never is).
@@ -351,6 +351,7 @@ namespace Game.Client
             if (IsArt(skill)) return ArtCast(skill, c, t, o);
             if (IsKit(skill)) return KitCast(skill, c, t, o);
             if (IsCall(skill)) return CallCast(skill, c, t, o);
+            if (IsHunt(skill)) return HuntCast(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -714,6 +715,13 @@ namespace Game.Client
                     }
                     Fly(o, FxShape.Streak, m, strong ? 10 : 7, 1, skill == "arrow_rain" ? 8 : strong ? 6 : 5, t, 0.04f, 0.2f, 4, strong ? 22 : 16, seed,
                         cx: hx, cy: hy, aimed: true, cone: skill == "arrow_rain" ? 100 : strong ? 40 : 70, toward: face, rise: skill == "arrow_rain" ? 8 : 0);
+                    // The rain is a zone now (the ranger's rework): its arrows are seen climbing away until it starts to fall.
+                    if (skill == "arrow_rain")
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float u = U(t, 0.02f * i, 0.3f), angle = 90 + (i - 1) * 14;
+                            Put(o, FxShape.Arrow, m, 9, 0, hx + Cos(angle) * (6 + 44 * Out(u)), hy + Sin(angle) * (6 + 44 * Out(u)), 1 - u * u, angle);
+                        }
                     return 0.3f;
                 }
                 case "eagle_eye":
@@ -990,6 +998,7 @@ namespace Game.Client
         static void Shot(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (IsKit(skill)) { KitShot(skill, c, t, o); return; }
+            if (IsHunt(skill)) { HuntShot(skill, c, t, o); return; }
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1119,6 +1128,7 @@ namespace Game.Client
         static float Hit(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (IsKit(skill)) return KitHit(skill, c, t, o);
+            if (IsHunt(skill)) return HuntHit(skill, c, t, o);
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;
@@ -1225,6 +1235,7 @@ namespace Game.Client
         static void Loop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (IsKit(skill)) { KitLoop(skill, c, t, o); return; }
+            if (IsHunt(skill)) { HuntLoop(skill, c, t, o); return; }
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             switch (skill)
             {

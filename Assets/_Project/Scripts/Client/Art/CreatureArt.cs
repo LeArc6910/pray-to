@@ -758,6 +758,35 @@ namespace Game.Client
             },
         };
 
+        // The ranger's hawk (hunting_hawk): on the wing, two beats. 'c' its pale breast, 'g' beak and claws.
+        static readonly string[][] Hawk =
+        {
+            new[]
+            {
+                "..mM........",
+                ".mMML.......",
+                ".mMMML......",
+                "..MMMLL..LL.",
+                "m.mMMMMLLMeg",
+                ".mMMMMMMcMM.",
+                "..mmMMccc...",
+                "....mmc.....",
+                ".....g.g....",
+            },
+            new[]
+            {
+                "............",
+                "............",
+                ".........LL.",
+                "m..LLLLLLMeg",
+                ".mMMMMMMcMM.",
+                "..mMMMMccc..",
+                "..mMMMmc....",
+                "...mMm.g.g..",
+                "....m.......",
+            },
+        };
+
         static readonly string[][] Phantom =
         {
             new[]
@@ -838,11 +867,11 @@ namespace Game.Client
 
         static readonly Rgba CrownGold = Rgba.Hex("#F2C94C"), CrownShade = Rgba.Hex("#B8862E"), CrownStone = Rgba.Hex("#E0483A");
         static readonly Rgba Mantle = Rgba.Hex("#4A2C82"), MantleDark = Rgba.Hex("#2E1A58");
-        static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0");
+        static readonly Rgba BeastBrown = Rgba.Hex("#A8744A"), PhantomPurple = Rgba.Hex("#9A6CE0"), HawkTawny = Rgba.Hex("#B08650");
 
         // The colour a summon is drawn and lit in: its branch's, or its skill's for spirits.
         public static Rgba MinionColor(string skill, Rgba color) =>
-            skill == "beast_call" ? BeastBrown : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
+            skill == "beast_call" ? BeastBrown : skill == "hunting_hawk" ? HawkTawny : skill == "phantom_call" || skill == "phantom_king" ? PhantomPurple : color;
 
         // A summon in its branch's look. It faces right; the view flips it to face left. The picture's size is the
         // size it has on screen (WorldView.Animate), so the king stands as large as it is drawn.
@@ -860,6 +889,12 @@ namespace Game.Client
                 colors['c'] = Mantle;
                 colors['C'] = MantleDark;
                 rows = PhantomKing[frame % PhantomKing.Length];
+            }
+            else if (skill == "hunting_hawk")
+            {
+                colors['c'] = Rgba.Hex("#F0E2C0");
+                colors['g'] = CrownGold;
+                rows = Hawk[frame % Hawk.Length];
             }
             else if (skill == "phantom_call") rows = Phantom[frame % Phantom.Length];
             else rows = Spirit[frame % Spirit.Length];

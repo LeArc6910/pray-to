@@ -29,6 +29,8 @@ namespace Game.Client
             public float Reach;
             public float Duration;
             public float CastLife;
+            // A strike away from the caster that is no projectile (SkillFx.StrikesElsewhere): how long it shows, after the cast.
+            public float StrikeLife;
             public FxContext Context;
             public PixelImage Hero;
             public PixelImage Slime;
@@ -233,9 +235,27 @@ namespace Game.Client
                 scene.CastLife = Math.Max(life, after);
                 scene.Duration = Math.Max(life, land + Math.Max(after, skill.Id == "chain_lightning" ? 0.4f : 0));
             }
+            else if (SkillFx.StrikesElsewhere(skill.Id))
+            {
+                float after = 0;
+                none.Clear();
+                while (SkillFx.Stamps(FxProgram.Hit, skill.Id, StrikeContext(scene), after, none) && after < 5) after += 0.01f;
+                scene.StrikeLife = after;
+                scene.Duration = life + after;
+            }
             else scene.Duration = life + (SkillFx.HasLoop(skill.Id) ? 1.2f : 0);
             for (float t = 0; t < scene.Duration; t += 0.02f) scene.MostAtOnce = Math.Max(scene.MostAtOnce, Count(scene, t));
             return scene;
+        }
+
+        // As the game's burst: the skill's own radius in pixels, no lift.
+        static FxContext StrikeContext(Scene scene)
+        {
+            var context = scene.Context;
+            context.Radius = scene.Skill.Radius * Tile;
+            context.Lift = 0;
+            context.Seed = 11;
+            return context;
         }
 
         // Pieces drawn as sprites: a light (FxShape.Light) is none, it goes to the light map.
@@ -269,6 +289,12 @@ namespace Game.Client
             }
             if (t < scene.CastLife || skill.Kind == SkillKind.Projectile) Take(FxProgram.Cast, scene.Context, t, 0, 0);
             else if (SkillFx.HasLoop(skill.Id)) Take(FxProgram.Loop, scene.Context, t, 0, 0);
+            else if (scene.StrikeLife > 0)
+            {
+                // The storm falls round where it was cast; the mark, the hawk and a sprung trap strike a little ahead.
+                bool wide = skill.Radius > 2;
+                Take(FxProgram.Hit, StrikeContext(scene), t - scene.CastLife, wide ? 0 : 30, wide ? 0 : 8);
+            }
             if (skill.Kind == SkillKind.Projectile)
             {
                 int count = Math.Max(1, skill.Count);

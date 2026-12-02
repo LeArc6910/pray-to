@@ -391,6 +391,73 @@ namespace Game.Client
                     parts.Add(Noise(0.9f, 0.5f, 0.4f, 0.1f, decay: 3, seed: 450));
                     level = 1;
                     break;
+
+                // ---- Ranger (Docs/ClassW1/ranger.md): the hunt ----
+                case "hunters_mark":
+                    // A sight clicking shut on the prey: two ticks closing in and a cold high note.
+                    parts.Add(Noise(0, 0.03f, 0.5f, 0.9f, attack: 0.001f, decay: 8, seed: 480));
+                    parts.Add(Noise(0.09f, 0.03f, 0.7f, 0.9f, attack: 0.001f, decay: 8, seed: 481));
+                    parts.Add(Tone(Wave.Square, 0.09f, 0.08f, 1400, 1900, 0.12f, decay: 4));
+                    Bell(parts, 0.16f, 0.5f, 1976, 0.3f);
+                    Bell(parts, 0.16f, 0.4f, 2960, 0.12f);
+                    level = 0.55f;
+                    break;
+                case "trap":
+                    // A spring wound back with a ratchet, and the catch dropping home.
+                    for (int k = 0; k < 4; k++) parts.Add(Noise(0.05f * k, 0.025f, 0.35f + 0.08f * k, 0.85f, attack: 0.001f, decay: 8, seed: 482 + k));
+                    parts.Add(Tone(Wave.Saw, 0, 0.22f, 180, 320, 0.15f, attack: 0.02f, decay: 1, vibrato: 0.1f, vibratoRate: 22));
+                    parts.Add(Noise(0.24f, 0.05f, 0.9f, 0.6f, attack: 0.001f, decay: 6, seed: 486));
+                    parts.Add(Tone(Wave.Triangle, 0.24f, 0.25f, 880, 820, 0.35f, decay: 5));
+                    parts.Add(Tone(Wave.Sine, 0.24f, 0.12f, 160, 90, 0.5f, decay: 4));
+                    level = 0.65f;
+                    break;
+                case "piercing_arrow":
+                    // A tight, hard twang and a thin whistle that keeps going.
+                    Twang(parts, 0, 0.7f, 487);
+                    parts.Add(Tone(Wave.Sine, 0.03f, 0.45f, 3200, 1500, 0.3f, attack: 0.01f, decay: 2));
+                    parts.Add(Noise(0.03f, 0.4f, 0.4f, 0.85f, attack: 0.01f, decay: 2.5f, seed: 488));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.1f, 700, 240, 0.5f, decay: 5));
+                    level = 0.7f;
+                    break;
+                case "hunting_hawk":
+                    // A hawk's scream falling, twice, and its wings beating in.
+                    parts.Add(Tone(Wave.Saw, 0, 0.32f, 2500, 1700, 0.3f, attack: 0.02f, decay: 1.5f, vibrato: 0.05f, vibratoRate: 32));
+                    parts.Add(Tone(Wave.Sine, 0, 0.32f, 2500, 1700, 0.3f, attack: 0.02f, decay: 1.5f, vibrato: 0.05f, vibratoRate: 32));
+                    parts.Add(Tone(Wave.Saw, 0.36f, 0.22f, 2300, 1500, 0.2f, attack: 0.02f, decay: 2, vibrato: 0.05f, vibratoRate: 32));
+                    for (int k = 0; k < 3; k++) parts.Add(Noise(0.3f + 0.11f * k, 0.09f, 0.45f - 0.1f * k, 0.25f, attack: 0.03f, decay: 3, seed: 489 + k));
+                    level = 0.6f;
+                    break;
+                case "sniper_stance":
+                    // A boot set down, the string drawn slow and creaking, and a breath held on one quiet note.
+                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 110, 60, 0.7f, decay: 4));
+                    parts.Add(Noise(0, 0.08f, 0.4f, 0.2f, attack: 0.001f, decay: 5, seed: 492));
+                    parts.Add(Tone(Wave.Saw, 0.08f, 0.4f, 70, 125, 0.22f, attack: 0.08f, decay: 0.5f, vibrato: 0.2f, vibratoRate: 26));
+                    parts.Add(Tone(Wave.Sine, 0.4f, 0.5f, 1175, 1175, 0.22f, attack: 0.06f, decay: 2));
+                    parts.Add(Noise(0.4f, 0.03f, 0.3f, 0.9f, attack: 0.001f, decay: 8, seed: 493));
+                    level = 0.55f;
+                    break;
+                case "arrow_storm":
+                    // (ultimate) A horn of wind, the whole quiver loosed in a rattle of strings, and the air full of whistling.
+                    parts.Add(Noise(0, 1.3f, 0.7f, 0.35f, attack: 0.25f, decay: 1, seed: 494));
+                    parts.Add(Tone(Wave.Sine, 0, 1.2f, 300, 700, 0.2f, attack: 0.2f, decay: 1, vibrato: 0.08f, vibratoRate: 7));
+                    for (int k = 0; k < 6; k++) Twang(parts, 0.1f + 0.07f * k, 0.5f, 495 + k);
+                    for (int k = 0; k < 9; k++) parts.Add(Tone(Wave.Sine, 0.45f + 0.085f * k, 0.28f, 2600 - 130 * (k % 5), 1000, 0.16f, decay: 2));
+                    parts.Add(Tone(Wave.Triangle, 0.1f, 0.5f, 196, 196, 0.35f, attack: 0.02f, decay: 2));
+                    parts.Add(Tone(Wave.Triangle, 0.1f, 0.5f, 294, 294, 0.25f, attack: 0.02f, decay: 2));
+                    level = 0.95f;
+                    break;
+                case "sky_piercer":
+                    // (ultimate) Everything drawn to a point and held, then one crack and a note of light climbing out of hearing.
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 300, 1500, 0.3f, attack: 0.1f, decay: 0.5f));
+                    parts.Add(Noise(0, 0.3f, 0.4f, 0.6f, attack: 0.25f, decay: 0.3f, seed: 501));
+                    parts.Add(Noise(0.3f, 0.07f, 1, 0.95f, attack: 0.001f, decay: 6, seed: 502));
+                    parts.Add(Tone(Wave.Triangle, 0.3f, 0.35f, 420, 70, 1, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.9f, 1760, 3520, 0.3f, decay: 2, vibrato: 0.01f, vibratoRate: 11));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.9f, 2637, 5274, 0.14f, decay: 2.5f));
+                    parts.Add(Noise(0.34f, 0.8f, 0.45f, 0.75f, attack: 0.01f, decay: 2.5f, seed: 503));
+                    Bell(parts, 0.34f, 0.9f, 1319, 0.25f);
+                    level = 1;
+                    break;
                 default:
                     return null;
             }

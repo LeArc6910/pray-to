@@ -795,6 +795,8 @@ namespace Game.Client
             creatures.Add(CreatureArt.Minion(Rgba.Hex("#73E6CC"), 1));
             creatures.Add(CreatureArt.Minion("beast_call", CreatureArt.MinionColor("beast_call", Rgba.Hex("#73E6CC")), 0));
             creatures.Add(CreatureArt.Minion("beast_call", CreatureArt.MinionColor("beast_call", Rgba.Hex("#73E6CC")), 1));
+            creatures.Add(CreatureArt.Minion("hunting_hawk", CreatureArt.MinionColor("hunting_hawk", Rgba.Hex("#73E6CC")), 0));
+            creatures.Add(CreatureArt.Minion("hunting_hawk", CreatureArt.MinionColor("hunting_hawk", Rgba.Hex("#73E6CC")), 1));
             creatures.Add(CreatureArt.Minion("phantom_call", CreatureArt.MinionColor("phantom_call", Rgba.Hex("#73E6CC")), 0));
             creatures.Add(CreatureArt.Minion("phantom_call", CreatureArt.MinionColor("phantom_call", Rgba.Hex("#73E6CC")), 1));
             creatures.Add(CreatureArt.Minion("phantom_king", CreatureArt.MinionColor("phantom_king", Rgba.Hex("#73E6CC")), 0));

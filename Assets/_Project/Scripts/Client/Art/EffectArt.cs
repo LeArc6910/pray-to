@@ -764,7 +764,23 @@ namespace Game.Client
             }
             image[7, 7] = image[8, 8] = hot;
             image[7, 8] = image[8, 7] = main;
+            // A dark edge wherever the red meets nothing (inside the ring, round the ticks and the dot), so the sight
+            // still reads over a red or a pale monster.
+            var edge = Rgba.Hex("#2A0A0C").WithAlpha(210);
+            var rim = new System.Collections.Generic.List<(int X, int Y)>();
+            for (int x = 0; x < size; x++)
+            {
+                for (int y = 0; y < size; y++)
+                {
+                    if (image[x, y].A != 0) continue;
+                    bool beside = (x > 0 && Lit(image[x - 1, y])) || (x < size - 1 && Lit(image[x + 1, y])) || (y > 0 && Lit(image[x, y - 1])) || (y < size - 1 && Lit(image[x, y + 1]));
+                    if (beside) rim.Add((x, y));
+                }
+            }
+            foreach (var (x, y) in rim) image[x, y] = edge;
             return image;
+
+            bool Lit(Rgba colour) => colour.A == 255;
         }
 }
 }

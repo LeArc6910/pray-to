@@ -1339,11 +1339,11 @@ DevTools/Local/setup.sh --commit
 
 ### 2026-12-02 클래스 개편 W1 다섯째 묶음(레인저) 받기 (로컬 세션 + 사람)
 
-- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Ranger.cs`, `Assets/Tests/EditMode/RangerTests.cs`
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일 둘의 `.meta`가 생기면 커밋한다: `Assets/_Project/Scripts/Core/Simulation/World.Ranger.cs`, `Assets/Tests/EditMode/RangerTests.cs`, `Assets/_Project/Scripts/Client/Art/SkillFx.Ranger.cs`(새 스킬 일곱의 효과, 뒤따른 커밋)
 - 왜: 클라우드는 `.meta`를 만들지 않는다. `RangerTests`가 Unity EditMode에서도 도는지 본다
 - 기대: EditMode 모두 통과(`RangerTests` 열), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음. 통신 0.134.0
 - 관련 커밋: Add the ranger … (CLOUD_LOG 2026-12-02 레인저 항목)
-- (사람) 레인저로 쏘아 보기: 표식이 쌓일 때 몬스터 위 붉은 조준 고리와 마나 아래 붉은 점이 잘 읽히는지, 저격 자세의 마나 소모가 느껴지는지, 질풍 걸음 ㄱ 물러서며 쏘기의 손맛
+- (사람) 레인저로 쏘아 보기: 표식이 쌓일 때 몬스터 위 붉은 조준 고리와 마나 아래 붉은 점이 잘 읽히는지, 저격 자세의 마나 소모가 느껴지는지, 질풍 걸음 ㄱ 물러서며 쏘기의 손맛. 새 스킬 일곱의 소리(표식 찰칵, 덫 태엽, 매 울음, 저격 자세 숨 고르기, 필살기 둘)가 귀에 거슬리지 않는지
 - 결과: (비어 있음)
 
 ### 2026-12-02 클래스 개편 W1 넷째 묶음(소환사·스킬 효과·소리)과 마비·감전 표시 받기 (로컬 세션 + 사람)
