@@ -148,6 +148,10 @@ namespace Game.Client
         // lit), size its width. Frames 2 and 3 a rib standing out of the floor, its tip curving to +x or -x, size its
         // height. Frame 4 a hand of bone reaching up.
         Bone,
+        // The druid's growing things (SkillFxArt.Druid, the Sprig kinds): a leaf blade pointing +x, a thorned vine
+        // along +x, a root tapering to +x, a paw print with its toes up, and a claw's curved cut along +x. Size its
+        // length (a paw's width).
+        Sprig,
     }
 
     // An element's colours, dark to core.
@@ -282,6 +286,7 @@ namespace Game.Client
                 case FxShape.Cut: return Cut(r, size, frame);
                 case FxShape.Moon: return Moon(r, size, frame);
                 case FxShape.Bone: return Bone(r, size, frame);
+                case FxShape.Sprig: return Sprig(r, size, frame);
                 default: return null;
             }
         }

@@ -1166,27 +1166,165 @@ namespace Game.Client
                     parts.Add(Tone(Wave.Triangle, 0, 1.2f, 82, 82, 0.4f, attack: 0.1f, decay: 1.2f));
                     level = 0.85f;
                     break;
-                // ---- Druid (Docs/ClassW2/druid.md): stand-ins until the sound pass (W2 README 남은 것). A rustle of leaves
-                // and a low woody knock, pitched apart per skill so no two are the same. ----
+                // ---- Druid (Docs/ClassW2/druid.md): leaves, wood and beasts. Each skill its own sound: what grows
+                // rustles and creaks, what claws swishes, and each form has its voice (a howl, a growl, a creak, a roar). ----
                 case "thorn_vine":
+                {
+                    // A vine whips out of the floor: a quick rising rustle, a snap, small thorny ticks after.
+                    parts.Add(Noise(0, 0.16f, 0.4f, 0.4f, attack: 0.03f, decay: 4, seed: 1100));
+                    parts.Add(Tone(Wave.Triangle, 0.02f, 0.12f, 240, 520, 0.22f, attack: 0.01f, decay: 5));
+                    parts.Add(Noise(0.12f, 0.04f, 0.5f, 0.15f, decay: 8, seed: 1101));
+                    parts.Add(Tone(Wave.Square, 0.17f, 0.03f, 900, 700, 0.07f, decay: 9));
+                    parts.Add(Tone(Wave.Square, 0.23f, 0.03f, 1050, 800, 0.05f, decay: 9));
+                    level = 0.65f;
+                    break;
+                }
                 case "wolf_form":
+                {
+                    // Leaves whirl in, then the wolf's voice: a howl that climbs, holds and falls away.
+                    parts.Add(Noise(0, 0.28f, 0.32f, 0.5f, attack: 0.1f, decay: 3, seed: 1110));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.22f, 330, 610, 0.34f, attack: 0.06f, decay: 0.4f, vibrato: 0.012f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Sine, 0.42f, 0.5f, 610, 430, 0.34f, attack: 0.002f, decay: 2.2f, vibrato: 0.02f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.2f, 0.7f, 660, 860, 0.07f, attack: 0.08f, decay: 2.5f, vibrato: 0.02f, vibratoRate: 6));
+                    parts.Add(Noise(0.2f, 0.6f, 0.08f, 0.6f, attack: 0.1f, decay: 2, seed: 1111));
+                    level = 0.7f;
+                    break;
+                }
                 case "bear_form":
+                {
+                    // The bear lands heavy and growls: a thud, then a low rough voice with a rattle in it.
+                    parts.Add(Noise(0, 0.2f, 0.3f, 0.5f, attack: 0.08f, decay: 3, seed: 1120));
+                    parts.Add(Tone(Wave.Sine, 0.18f, 0.2f, 110, 48, 0.55f, decay: 4));
+                    parts.Add(Noise(0.18f, 0.12f, 0.4f, 0.8f, decay: 5, seed: 1121));
+                    parts.Add(Tone(Wave.Saw, 0.26f, 0.6f, 92, 64, 0.3f, attack: 0.08f, decay: 1.6f, vibrato: 0.09f, vibratoRate: 27));
+                    parts.Add(Tone(Wave.Pulse, 0.26f, 0.55f, 138, 96, 0.1f, attack: 0.1f, decay: 2, vibrato: 0.08f, vibratoRate: 23));
+                    parts.Add(Noise(0.26f, 0.55f, 0.16f, 0.75f, attack: 0.1f, decay: 2, seed: 1122));
+                    level = 0.75f;
+                    break;
+                }
                 case "regrowth_rain":
+                {
+                    // A soft rain over the pack: a long hush of drops and three gentle rising notes of healing.
+                    parts.Add(Noise(0, 1.0f, 0.22f, 0.3f, attack: 0.15f, decay: 1.5f, seed: 1130));
+                    for (int i = 0; i < 7; i++)
+                        parts.Add(Tone(Wave.Sine, 0.08f + 0.11f * i, 0.05f, 1500 + 230 * ((i * 5) % 7), 1100, 0.06f, decay: 8));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.4f, 392, 392, 0.14f, attack: 0.04f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.4f, 494, 494, 0.14f, attack: 0.04f, decay: 3));
+                    parts.Add(Tone(Wave.Sine, 0.5f, 0.55f, 587, 587, 0.15f, attack: 0.04f, decay: 2.5f));
+                    level = 0.65f;
+                    break;
+                }
                 case "claw":
+                {
+                    // Three claws through the air, one after another, and a small snarl under them.
+                    for (int i = 0; i < 3; i++)
+                    {
+                        parts.Add(Noise(0.045f * i, 0.07f, 0.45f, 0.25f, attack: 0.012f, decay: 6, seed: 1140 + i));
+                        parts.Add(Tone(Wave.Sine, 0.045f * i, 0.07f, 1900 - 150 * i, 800, 0.08f, attack: 0.01f, decay: 6));
+                    }
+                    parts.Add(Tone(Wave.Saw, 0, 0.16f, 210, 150, 0.12f, attack: 0.01f, decay: 4, vibrato: 0.06f, vibratoRate: 30));
+                    level = 0.65f;
+                    break;
+                }
                 case "maul":
+                {
+                    // The paw comes down: a short wind, then a heavy blow that shakes the floor and tears.
+                    parts.Add(Noise(0, 0.14f, 0.3f, 0.6f, attack: 0.1f, decay: 2, seed: 1150));
+                    parts.Add(Tone(Wave.Sine, 0.14f, 0.3f, 130, 40, 0.6f, decay: 4));
+                    parts.Add(Noise(0.14f, 0.2f, 0.5f, 0.8f, decay: 5, seed: 1151));
+                    parts.Add(Noise(0.16f, 0.1f, 0.3f, 0.2f, decay: 6, seed: 1152));
+                    parts.Add(Tone(Wave.Saw, 0.1f, 0.3f, 120, 80, 0.16f, attack: 0.03f, decay: 3, vibrato: 0.08f, vibratoRate: 25));
+                    level = 0.8f;
+                    break;
+                }
                 case "entangling_roots":
+                {
+                    // The floor splits and roots creak up: a low rumble, wood bending in three strained steps.
+                    parts.Add(Noise(0, 0.5f, 0.3f, 0.85f, attack: 0.05f, decay: 2.5f, seed: 1160));
+                    parts.Add(Tone(Wave.Sine, 0, 0.4f, 70, 50, 0.3f, attack: 0.03f, decay: 3));
+                    parts.Add(Tone(Wave.Pulse, 0.08f, 0.12f, 150, 205, 0.13f, attack: 0.02f, decay: 2, vibrato: 0.05f, vibratoRate: 38));
+                    parts.Add(Tone(Wave.Pulse, 0.22f, 0.12f, 185, 250, 0.13f, attack: 0.02f, decay: 2, vibrato: 0.05f, vibratoRate: 41));
+                    parts.Add(Tone(Wave.Pulse, 0.36f, 0.16f, 220, 320, 0.13f, attack: 0.02f, decay: 2.5f, vibrato: 0.05f, vibratoRate: 44));
+                    parts.Add(Noise(0.5f, 0.04f, 0.3f, 0.3f, decay: 8, seed: 1161));
+                    level = 0.7f;
+                    break;
+                }
                 case "pack_howl":
+                {
+                    // The pack answers: two voices howl a fifth apart, the second a little late, long and ringing.
+                    parts.Add(Tone(Wave.Sine, 0, 0.2f, 300, 520, 0.3f, attack: 0.05f, decay: 0.4f, vibrato: 0.012f, vibratoRate: 5.5f));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.7f, 520, 470, 0.3f, attack: 0.002f, decay: 1.8f, vibrato: 0.022f, vibratoRate: 5.5f));
+                    parts.Add(Tone(Wave.Sine, 0.14f, 0.2f, 450, 780, 0.2f, attack: 0.05f, decay: 0.4f, vibrato: 0.012f, vibratoRate: 6.5f));
+                    parts.Add(Tone(Wave.Sine, 0.34f, 0.6f, 780, 700, 0.2f, attack: 0.002f, decay: 2, vibrato: 0.022f, vibratoRate: 6.5f));
+                    parts.Add(Tone(Wave.Triangle, 0.05f, 0.8f, 1040, 940, 0.04f, attack: 0.1f, decay: 2));
+                    parts.Add(Noise(0, 0.8f, 0.07f, 0.6f, attack: 0.1f, decay: 2, seed: 1170));
+                    level = 0.7f;
+                    break;
+                }
                 case "pack_hunt":
+                {
+                    // A short bark to call, then paws drumming out over the floor.
+                    parts.Add(Tone(Wave.Saw, 0, 0.09f, 380, 250, 0.26f, attack: 0.005f, decay: 4, vibrato: 0.05f, vibratoRate: 30));
+                    parts.Add(Noise(0, 0.08f, 0.3f, 0.5f, decay: 5, seed: 1180));
+                    parts.Add(Tone(Wave.Saw, 0.13f, 0.08f, 430, 270, 0.2f, attack: 0.005f, decay: 4, vibrato: 0.05f, vibratoRate: 30));
+                    for (int i = 0; i < 6; i++)
+                    {
+                        parts.Add(Tone(Wave.Sine, 0.24f + 0.055f * i, 0.05f, 150 - 6 * i, 80, 0.26f - 0.03f * i, decay: 7));
+                        parts.Add(Noise(0.24f + 0.055f * i, 0.03f, 0.16f - 0.02f * i, 0.6f, decay: 8, seed: 1181 + i));
+                    }
+                    level = 0.7f;
+                    break;
+                }
                 case "thick_hide":
+                {
+                    // Bark closes over the skin: plates knock into place one by one, the last one deep.
+                    for (int i = 0; i < 4; i++)
+                    {
+                        parts.Add(Tone(Wave.Triangle, 0.055f * i, 0.06f, 520 - 70 * i, 380 - 60 * i, 0.26f, decay: 8));
+                        parts.Add(Noise(0.055f * i, 0.025f, 0.3f, 0.35f, decay: 9, seed: 1190 + i));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.24f, 0.25f, 170, 120, 0.4f, decay: 4));
+                    parts.Add(Noise(0.24f, 0.2f, 0.2f, 0.55f, attack: 0.01f, decay: 4, seed: 1195));
+                    level = 0.7f;
+                    break;
+                }
                 case "nature_wrath":
+                {
+                    // A storm of leaves and thorns: wind rising and swirling, the ground humming under it.
+                    parts.Add(Noise(0, 0.7f, 0.42f, 0.45f, attack: 0.25f, decay: 1.5f, seed: 1200));
+                    parts.Add(Noise(0.1f, 0.6f, 0.2f, 0.15f, attack: 0.2f, decay: 2, seed: 1201));
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 380, 760, 0.1f, attack: 0.2f, decay: 1.5f, vibrato: 0.06f, vibratoRate: 4));
+                    parts.Add(Tone(Wave.Triangle, 0, 0.6f, 82, 110, 0.3f, attack: 0.1f, decay: 2));
+                    for (int i = 0; i < 5; i++)
+                        parts.Add(Tone(Wave.Square, 0.2f + 0.09f * i, 0.03f, 1100 + 120 * ((i * 3) % 5), 800, 0.05f, decay: 9));
+                    level = 0.75f;
+                    break;
+                }
                 case "ancient_treant":
+                {
+                    // An old tree wakes: a long slow creak of the trunk, deep knocks of wood, leaves settling after.
+                    parts.Add(Tone(Wave.Sine, 0, 0.9f, 62, 46, 0.4f, attack: 0.1f, decay: 1.5f));
+                    parts.Add(Tone(Wave.Pulse, 0.05f, 0.5f, 105, 190, 0.15f, attack: 0.1f, decay: 1, vibrato: 0.06f, vibratoRate: 34));
+                    parts.Add(Tone(Wave.Pulse, 0.5f, 0.35f, 190, 130, 0.13f, attack: 0.02f, decay: 2, vibrato: 0.06f, vibratoRate: 29));
+                    parts.Add(Tone(Wave.Triangle, 0.3f, 0.12f, 190, 120, 0.4f, decay: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.52f, 0.12f, 150, 95, 0.4f, decay: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.78f, 0.25f, 118, 70, 0.5f, decay: 4));
+                    parts.Add(Noise(0.78f, 0.2f, 0.3f, 0.8f, decay: 5, seed: 1210));
+                    parts.Add(Noise(0.2f, 1.0f, 0.2f, 0.4f, attack: 0.3f, decay: 2, seed: 1211));
+                    level = 0.8f;
+                    break;
+                }
                 case "dragon_awakening":
                 {
-                    int n = Array.IndexOf(Druid, id);
-                    parts.Add(Noise(0, 0.22f + 0.01f * n, 0.3f, 0.5f, attack: 0.02f, decay: 4, seed: 1100 + n));
-                    parts.Add(Tone(Wave.Triangle, 0, 0.3f, 160 + 14 * n, 110 + 8 * n, 0.3f, attack: 0.01f, decay: 5));
-                    parts.Add(Tone(Wave.Sine, 0.05f, 0.15f, 620 + 30 * n, 520, 0.06f, attack: 0.01f, decay: 6));
-                    level = 0.65f;
+                    // The dragon wakes: fire draws in, then a roar that starts high, breaks and rolls on low.
+                    parts.Add(Noise(0, 0.25f, 0.3f, 0.6f, attack: 0.2f, decay: 1, seed: 1220));
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.4f, 140, 36, 0.6f, decay: 3));
+                    parts.Add(Noise(0.2f, 1.0f, 0.5f, 0.7f, attack: 0.03f, decay: 2, seed: 1221));
+                    parts.Add(Tone(Wave.Saw, 0.22f, 0.25f, 300, 170, 0.3f, attack: 0.03f, decay: 0.6f, vibrato: 0.1f, vibratoRate: 31));
+                    parts.Add(Tone(Wave.Saw, 0.45f, 0.75f, 170, 70, 0.32f, attack: 0.002f, decay: 2, vibrato: 0.12f, vibratoRate: 24));
+                    parts.Add(Tone(Wave.Pulse, 0.22f, 0.9f, 228, 100, 0.12f, attack: 0.04f, decay: 2, vibrato: 0.1f, vibratoRate: 19));
+                    parts.Add(Noise(0.3f, 0.9f, 0.2f, 0.25f, attack: 0.1f, decay: 2.5f, seed: 1222));
+                    level = 0.85f;
                     break;
                 }
                 default:
@@ -1194,11 +1332,6 @@ namespace Game.Client
             }
             return Mix(parts, level);
         }
-
-        static readonly string[] Druid =
-        {
-            "thorn_vine", "wolf_form", "bear_form", "regrowth_rain", "claw", "maul", "entangling_roots", "pack_howl", "pack_hunt", "thick_hide", "nature_wrath", "ancient_treant", "dragon_awakening",
-        };
 
         static readonly string[] Necromancer =
         {

@@ -31,6 +31,8 @@ namespace Game.Client
             public SpriteRenderer Glow;
             // Makes the white picture of the frame just set, when the animation leaves it until it is shown (WhiteOf).
             public System.Func<Sprite> White;
+            // A druid's form (DruidForms; 0 a person): drawn as the beast's own body (DruidFormArt).
+            public int Form;
             public SpriteRenderer Shadow;
             // What a player holds to the mouth (a bottle, food), drawn at the hand while they drink; and the weapon
             // in hand, which is part of the body's own picture (HeroArt), with its kind and colours.
@@ -646,7 +648,7 @@ namespace Game.Client
             SetDepthOrigin(selfPosition.Y);
             var (selfTint, selfGlow) = StatusLook(_client.SelfStatus, Color.white, Color.clear);
             if (_client.SelfHidden) selfTint = HiddenLook(selfTint);
-            if (_client.SelfForm != 0) selfTint = FormLook(_client.SelfForm, selfTint);
+            _self.Form = _client.SelfForm;
             if (rolled)
             {
                 StartRoll(_self, _client.RollDirection, _client.PreviousPosition, _client.PlayerId,
@@ -1133,7 +1135,7 @@ namespace Game.Client
                 ShowDaunt(body, view);
                 if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 if (view.IsPlayer && view.Hidden) tint = HiddenLook(tint);
-                if (view.IsPlayer && view.Form != 0) tint = FormLook(view.Form, tint);
+                body.Form = view.IsPlayer ? view.Form : 0;
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
                 // Daunted (W1 R4 뒤): an afraid monster flickers a dark violet; a slowed or held boss is tinted a cold blue.
@@ -3441,17 +3443,6 @@ namespace Game.Client
         // A rogue in hiding (W2, Docs/ClassW2/rogue.md): see-through and violet on every screen.
         static Color HiddenLook(Color tint) => new Color(tint.r * 0.7f, tint.g * 0.5f, tint.b, 0.4f);
 
-        // A druid's form (Docs/ClassW2/druid.md), until the beasts have their own bodies (Fable): the person tinted
-        // the beast's colour — a wolf grey-blue, a bear brown, a treant green, a dragon red.
-        static Color FormLook(int form, Color tint) => tint * (form switch
-        {
-            DruidForms.Wolf => new Color(0.65f, 0.72f, 0.9f, 1f),
-            DruidForms.Bear => new Color(0.75f, 0.5f, 0.3f, 1f),
-            DruidForms.Treant => new Color(0.45f, 0.85f, 0.4f, 1f),
-            DruidForms.Dragon => new Color(1f, 0.45f, 0.3f, 1f),
-            _ => Color.white,
-        });
-
         void Place(Body body, Vec2 position, Vec2 facing, float health, float maxHealth, Color tint, Color glow, float deltaTime, float pulse = 0, bool showHealth = true,
             ItemBase weapon = null)
         {
@@ -3706,6 +3697,9 @@ namespace Game.Client
         // A player: one of eight ways, in the motion and frame of what they are doing with what they hold (HeroArt).
         // The picture is cut from the hero's canvas and stands on its feet point; its white twin waits until a flash
         // shows it.
+        // How long a beast's step is shown before the other (DruidFormArt.Steps).
+        const float FormStepSeconds = 0.16f;
+
         void AnimateHero(Body body, Vec2 facing, float deltaTime, bool dead, bool moving)
         {
             // Down, and up again: the fall plays once and its last frame is held; a player first seen down is already
@@ -3721,6 +3715,27 @@ namespace Game.Client
             var (look, left) = Sectors[SectorOf(facing)];
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
+            // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person: side, front or
+            // back, two steps while it walks, the second step held through a strike. Down, they are a person again.
+            if (!dead && DruidFormArt.Has(body.Form) && move != HeroMove.Fall && move != HeroMove.Rise)
+            {
+                int form = body.Form;
+                bool second = moving ? (int)(body.Walked / FormStepSeconds) % 2 == 1 : body.StrikeTime > 0;
+                int step = second ? 1 : 0;
+                int formCode = -2 - ((((form * 8 + (int)look) * 2) + step) * 2 + (left ? 1 : 0));
+                if (formCode != body.Frame)
+                {
+                    body.Frame = formCode;
+                    string formKey = $"druidform/{form}/{look}/{step}";
+                    Func<PixelImage> beast = () => DruidFormArt.Canvas(form, look, step);
+                    body.Shape.sprite = Sprites.Anchored(formKey, beast, DruidFormArt.FeetX, DruidFormArt.FeetY);
+                    body.White = () => Sprites.Anchored(formKey + "/white", () => beast().Silhouette(), DruidFormArt.FeetX, DruidFormArt.FeetY);
+                    body.Shape.flipX = left;
+                    body.Glow.flipX = left;
+                    body.Top = -body.Feet + DruidFormArt.Tall(form) / (float)Sprites.PixelsPerUnit;
+                }
+                return;
+            }
             // Down or drinking, the weapon is put away.
             var gear = dead || move == HeroMove.Rise || move == HeroMove.Drink ? HeroGear.None : body.Gear;
             int code = (((int)move * 8 + (int)look) * 128 + frame) * 4 + (left ? 1 : 0) + (blink ? 2 : 0);

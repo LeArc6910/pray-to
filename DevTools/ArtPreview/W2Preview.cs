@@ -31,6 +31,7 @@ namespace Game.Client
         static bool WriteMore(string folder, PixelImage floor, ClassData classes)
         {
             WriteNecromancer(folder, floor);
+            WriteDruid(folder, floor);
             return true;
         }
     }

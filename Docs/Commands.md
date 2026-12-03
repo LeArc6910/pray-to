@@ -96,7 +96,7 @@ dotnet run --project DevTools/ArtPreview -- --only monsterfx
 dotnet run --project DevTools/ArtPreview -- --only shot
 # W1 성장 남은 그림 한 장: out/w1/sheet.png(방패 원반, 방패 든 기사, 겁먹음·느려짐 표시, 얼음 거인, 정령 군세 아이콘, 덫·샘)
 dotnet run --project DevTools/ArtPreview -- --only w1
-# W2 클래스 그림(도적·사무라이·네크로맨서·드루이드): out/w2/icons.png(클래스마다 아이콘 열셋, 6배)·icons_1x.png, 생활 스킬 아홉과 패시브 45: life.png·life_1x.png(스킬마다 한 줄)
+# W2 클래스 그림(도적·사무라이·네크로맨서·드루이드): out/w2/icons.png(클래스마다 아이콘 열셋, 6배)·icons_1x.png, 생활 스킬 아홉과 패시브 45: life.png·life_1x.png(스킬마다 한 줄), 해골·시체: necromancer.png, 드루이드 형태 몸(늑대·곰·나무 정령·용): druid_forms.png
 dotnet run --project DevTools/ArtPreview -- --only w2
 # 스킬 아이콘만(out/skills.png): 그림이 없거나 쌍둥이면 실패. W2b(무도가·결계술사·음유시인·시간술사) 아이콘을 고칠 때 쓴다
 dotnet run --project DevTools/ArtPreview -- --only skills
