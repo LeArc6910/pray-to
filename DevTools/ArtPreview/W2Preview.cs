@@ -28,6 +28,10 @@ namespace Game.Client
             return WriteMore(folder, floor, classes);
         }
 
-        static bool WriteMore(string folder, PixelImage floor, ClassData classes) => true;
+        static bool WriteMore(string folder, PixelImage floor, ClassData classes)
+        {
+            WriteNecromancer(folder, floor);
+            return true;
+        }
     }
 }

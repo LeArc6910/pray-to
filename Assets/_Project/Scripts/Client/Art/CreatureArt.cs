@@ -961,6 +961,7 @@ namespace Game.Client
                 colors['k'] = ramp.Dark;
                 rows = IceGiant[frame % IceGiant.Length];
             }
+            else if ((rows = SkeletonRows(skill, frame)) != null) SkeletonColors(skill, colors, ramp);
             else rows = Spirit[frame % Spirit.Length];
             return PixelImage.FromRows(colors, rows).Outlined(ramp.Outline);
         }

@@ -141,6 +141,13 @@ namespace Game.Client
         // A crescent moon round +x, size its radius, frame how many degrees wide: full in the middle and drawn out
         // to a point at each end, its bright edge the outer one.
         Moon,
+
+        // ---- the necromancer's (Docs/ClassW2/necromancer.md; drawn in SkillFx.Necromancer.cs) ----
+
+        // A bone. Frame 0 a long bone along +x, size its length. Frames 1 and 5 a skull from the front (5 with its eyes
+        // lit), size its width. Frames 2 and 3 a rib standing out of the floor, its tip curving to +x or -x, size its
+        // height. Frame 4 a hand of bone reaching up.
+        Bone,
     }
 
     // An element's colours, dark to core.
@@ -274,6 +281,7 @@ namespace Game.Client
                 case FxShape.Petal: return Petal(r, size, frame);
                 case FxShape.Cut: return Cut(r, size, frame);
                 case FxShape.Moon: return Moon(r, size, frame);
+                case FxShape.Bone: return Bone(r, size, frame);
                 default: return null;
             }
         }

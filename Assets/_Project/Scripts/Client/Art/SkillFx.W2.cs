@@ -28,6 +28,7 @@ namespace Game.Client
         {
             if (ShadeOwn.Contains(skill)) { ShadeShot(skill, c, t, o); return true; }
             if (skill == "flying_swallow") { BlossomShot(skill, c, t, o); return true; }
+            if (skill == "soul_bolt") { SoulShot(skill, c, t, o); return true; }
             return false;
         }
 

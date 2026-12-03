@@ -1044,29 +1044,128 @@ namespace Game.Client
                     }
                     level = 1f;
                     break;
-                // ---- Necromancer (Docs/ClassW2/necromancer.md): stand-ins until the sound pass (W2 README 남은 것). A hollow
-                // breath and a low bony rattle, pitched apart per skill so no two are the same. ----
+                // ---- Necromancer (Docs/ClassW2/necromancer.md): a hollow breath and a low wavering moan for the souls,
+                // dry knocks pitched like sticks for the bones, and nothing bright but the small cold ring of a soul let go ----
                 case "soul_bolt":
-                case "soul_drink":
-                case "raise_skeleton":
-                case "bone_prison":
-                case "curse":
-                case "corpse_explosion":
-                case "bone_armor":
-                case "life_drain":
-                case "skeleton_mage":
-                case "plague":
-                case "lord_of_dead":
-                case "army_of_dead":
-                case "soul_harvest":
-                {
-                    int n = Array.IndexOf(Necromancer, id);
-                    parts.Add(Noise(0, 0.18f + 0.01f * n, 0.35f, 0.45f, attack: 0.04f, decay: 3, seed: 1000 + n));
-                    parts.Add(Tone(Wave.Sine, 0, 0.4f, 220 + 18 * n, 140 + 10 * n, 0.25f, attack: 0.05f, decay: 3));
-                    parts.Add(Tone(Wave.Square, 0.03f, 0.12f, 480 + 25 * n, 360, 0.08f, attack: 0.005f, decay: 8));
+                    // A soul let fly: a quick hollow whoosh, a thin wail falling away behind it.
+                    parts.Add(Noise(0, 0.16f, 0.4f, 0.6f, attack: 0.02f, decay: 3, seed: 1000));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 620, 300, 0.5f, attack: 0.01f, decay: 3, vibrato: 0.05f, vibratoRate: 22));
+                    parts.Add(Tone(Wave.Triangle, 0.02f, 0.2f, 310, 180, 0.25f, decay: 4));
                     level = 0.65f;
                     break;
-                }
+                case "soul_drink":
+                    // Souls drawn in and swallowed: a breath sucked inward, a moan climbing, one soft gulp at the end.
+                    parts.Add(Noise(0, 0.6f, 0.35f, 0.8f, attack: 0.45f, decay: 1, seed: 1001));
+                    parts.Add(Tone(Wave.Sine, 0.05f, 0.6f, 150, 330, 0.45f, attack: 0.3f, decay: 1.5f, vibrato: 0.04f, vibratoRate: 9));
+                    parts.Add(Tone(Wave.Sine, 0.62f, 0.14f, 240, 110, 0.6f, decay: 5));
+                    Bell(parts, 0.66f, 0.4f, 880, 0.15f);
+                    level = 0.6f;
+                    break;
+                case "raise_skeleton":
+                    // The ground breaking and bones knocking together as they stand: a low crumble, four dry knocks rising.
+                    parts.Add(Noise(0, 0.3f, 0.5f, 0.9f, attack: 0.03f, decay: 2, seed: 1002));
+                    parts.Add(Tone(Wave.Sine, 0, 0.25f, 90, 60, 0.6f, attack: 0.02f, decay: 3));
+                    for (int k = 0; k < 4; k++)
+                    {
+                        parts.Add(Tone(Wave.Triangle, 0.14f + k * 0.07f, 0.05f, 520 + 130 * k, 430 + 110 * k, 0.5f, attack: 0.001f, decay: 8));
+                        parts.Add(Noise(0.14f + k * 0.07f, 0.02f, 0.3f, 0.2f, decay: 8, seed: 1010 + k));
+                    }
+                    level = 0.7f;
+                    break;
+                case "bone_prison":
+                    // Ribs driven up out of the floor round the foe and shut: a scrape upward, three hard knocks close together.
+                    parts.Add(Noise(0, 0.14f, 0.5f, 0.35f, attack: 0.08f, decay: 2, seed: 1003));
+                    parts.Add(Tone(Wave.Saw, 0, 0.14f, 140, 320, 0.25f, attack: 0.05f, decay: 2));
+                    for (int k = 0; k < 3; k++)
+                    {
+                        parts.Add(Tone(Wave.Square, 0.14f + k * 0.045f, 0.06f, 380 - 60 * k, 300 - 50 * k, 0.4f, attack: 0.001f, decay: 7));
+                        parts.Add(Noise(0.14f + k * 0.045f, 0.03f, 0.45f, 0.3f, decay: 7, seed: 1014 + k));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.23f, 0.2f, 120, 70, 0.6f, decay: 4));
+                    level = 0.75f;
+                    break;
+                case "curse":
+                    // A curse spoken: two low notes a tritone apart, wavering sourly, under a whisper.
+                    parts.Add(Tone(Wave.Saw, 0, 0.55f, 147, 139, 0.3f, attack: 0.06f, decay: 2, vibrato: 0.03f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.08f, 0.5f, 208, 196, 0.4f, attack: 0.06f, decay: 2, vibrato: 0.05f, vibratoRate: 7));
+                    parts.Add(Noise(0.02f, 0.4f, 0.25f, 0.3f, attack: 0.1f, decay: 2, seed: 1004));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.35f, 416, 370, 0.15f, attack: 0.05f, decay: 3, vibrato: 0.06f, vibratoRate: 11));
+                    level = 0.6f;
+                    break;
+                case "corpse_explosion":
+                    // A wet burst and a deep thump, then the bones it threw clattering down.
+                    parts.Add(Noise(0, 0.22f, 0.9f, 0.7f, decay: 4, seed: 1005));
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 130, 42, 1, decay: 4));
+                    parts.Add(Noise(0, 0.06f, 0.6f, 0.2f, decay: 6, seed: 1018));
+                    for (int k = 0; k < 4; k++)
+                        parts.Add(Tone(Wave.Triangle, 0.2f + k * 0.065f + (k & 1) * 0.02f, 0.04f, 900 - 110 * k, 760 - 100 * k, 0.3f - 0.05f * k, attack: 0.001f, decay: 8));
+                    level = 0.95f;
+                    break;
+                case "bone_armor":
+                    // Bones called round the body and locked: quick knocks one after another, a hollow note under them.
+                    for (int k = 0; k < 5; k++)
+                        parts.Add(Tone(Wave.Triangle, k * 0.055f, 0.05f, 700 + (k % 3) * 140, 600 + (k % 3) * 120, 0.45f, attack: 0.001f, decay: 8));
+                    parts.Add(Noise(0, 0.3f, 0.2f, 0.4f, attack: 0.05f, decay: 2, seed: 1006));
+                    parts.Add(Tone(Wave.Sine, 0.26f, 0.4f, 165, 165, 0.5f, attack: 0.02f, decay: 3));
+                    parts.Add(Tone(Wave.Square, 0.26f, 0.12f, 330, 330, 0.12f, decay: 6));
+                    level = 0.6f;
+                    break;
+                case "life_drain":
+                    // Life pulled down a line: a steady sour hum, a pulse beating in it, the pitch climbing as it fills.
+                    parts.Add(Tone(Wave.Saw, 0, 0.7f, 110, 165, 0.25f, attack: 0.08f, decay: 1.5f, vibrato: 0.02f, vibratoRate: 14));
+                    parts.Add(Tone(Wave.Sine, 0, 0.7f, 220, 330, 0.4f, attack: 0.08f, decay: 1.5f));
+                    for (int k = 0; k < 4; k++) parts.Add(Tone(Wave.Sine, 0.1f + k * 0.14f, 0.1f, 95, 60, 0.6f, attack: 0.01f, decay: 5));
+                    parts.Add(Noise(0, 0.6f, 0.2f, 0.7f, attack: 0.2f, decay: 1.5f, seed: 1007));
+                    level = 0.6f;
+                    break;
+                case "skeleton_mage":
+                    // Bones stacking up one on another, then the staff's light waking: knocks rising, a cold ring held.
+                    for (int k = 0; k < 5; k++)
+                        parts.Add(Tone(Wave.Triangle, 0.05f + k * 0.09f, 0.05f, 440 + 90 * k, 380 + 80 * k, 0.4f, attack: 0.001f, decay: 8));
+                    parts.Add(Noise(0, 0.5f, 0.2f, 0.85f, attack: 0.1f, decay: 2, seed: 1008));
+                    Bell(parts, 0.55f, 0.6f, 740, 0.4f);
+                    parts.Add(Tone(Wave.Sine, 0.55f, 0.5f, 370, 392, 0.3f, attack: 0.05f, decay: 2, vibrato: 0.03f, vibratoRate: 8));
+                    level = 0.6f;
+                    break;
+                case "plague":
+                    // Sickness let out over the ground: a long low hiss, wet bubbles breaking in it, a drone sinking.
+                    parts.Add(Noise(0, 1.0f, 0.4f, 0.55f, attack: 0.15f, decay: 1.5f, seed: 1009));
+                    parts.Add(Tone(Wave.Saw, 0, 0.9f, 98, 82, 0.25f, attack: 0.1f, decay: 1.5f, vibrato: 0.04f, vibratoRate: 5));
+                    for (int k = 0; k < 5; k++)
+                        parts.Add(Tone(Wave.Sine, 0.12f + k * 0.15f + (k & 1) * 0.04f, 0.07f, 260 + 70 * ((k * 3) % 4), 420 + 90 * ((k * 3) % 4), 0.35f, attack: 0.01f, decay: 6));
+                    level = 0.6f;
+                    break;
+                case "lord_of_dead":
+                    // A crown of bone taken up: a deep slow chord in fifths, hollow, and a far knell.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.9f, 73, 73, 0.6f, attack: 0.1f, decay: 1.2f));
+                    parts.Add(Tone(Wave.Saw, 0.08f, 0.8f, 110, 110, 0.2f, attack: 0.12f, decay: 1.5f, vibrato: 0.02f, vibratoRate: 5));
+                    parts.Add(Tone(Wave.Sine, 0.16f, 0.7f, 147, 147, 0.4f, attack: 0.1f, decay: 1.5f));
+                    Bell(parts, 0.3f, 0.7f, 294, 0.45f);
+                    parts.Add(Noise(0, 0.5f, 0.2f, 0.9f, attack: 0.2f, decay: 2, seed: 1019));
+                    level = 0.7f;
+                    break;
+                case "army_of_dead":
+                    // The whole floor giving up its dead: a long rumble, many bones rattling over each other, a moan of many.
+                    parts.Add(Noise(0, 1.1f, 0.6f, 0.92f, attack: 0.2f, decay: 1.2f, seed: 1020));
+                    parts.Add(Tone(Wave.Sine, 0, 1.1f, 58, 48, 0.7f, attack: 0.15f, decay: 1.2f));
+                    for (int k = 0; k < 10; k++)
+                        parts.Add(Tone(Wave.Triangle, 0.2f + k * 0.075f + ((k * 7) % 3) * 0.015f, 0.04f, 480 + 95 * ((k * 5) % 7), 400 + 85 * ((k * 5) % 7), 0.3f, attack: 0.001f, decay: 8));
+                    parts.Add(Tone(Wave.Saw, 0.3f, 0.8f, 131, 175, 0.15f, attack: 0.2f, decay: 1.5f, vibrato: 0.05f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Saw, 0.36f, 0.75f, 139, 165, 0.12f, attack: 0.2f, decay: 1.5f, vibrato: 0.04f, vibratoRate: 7.5f));
+                    level = 0.9f;
+                    break;
+                case "soul_harvest":
+                    // The scythe swung round twice and the souls it cuts loose crying out: two long sweeps of air, wails rising.
+                    for (int k = 0; k < 2; k++)
+                    {
+                        parts.Add(Noise(k * 0.4f, 0.34f, 0.6f, 0.5f, attack: 0.16f, decay: 3, seed: 1021 + k));
+                        parts.Add(Tone(Wave.Sine, k * 0.4f, 0.34f, 900 - 100 * k, 380, 0.15f, attack: 0.12f, decay: 3));
+                    }
+                    for (int k = 0; k < 3; k++)
+                        parts.Add(Tone(Wave.Sine, 0.5f + k * 0.2f, 0.5f, 330 + 60 * k, 520 + 90 * k, 0.3f, attack: 0.1f, decay: 2, vibrato: 0.06f, vibratoRate: 10 + 2 * k));
+                    parts.Add(Tone(Wave.Triangle, 0, 1.2f, 82, 82, 0.4f, attack: 0.1f, decay: 1.2f));
+                    level = 0.85f;
+                    break;
                 // ---- Druid (Docs/ClassW2/druid.md): stand-ins until the sound pass (W2 README 남은 것). A rustle of leaves
                 // and a low woody knock, pitched apart per skill so no two are the same. ----
                 case "thorn_vine":

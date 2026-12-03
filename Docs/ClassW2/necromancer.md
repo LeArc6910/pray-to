@@ -19,7 +19,8 @@
   - 뼈 감옥(damage·range·duration)과 저주(radius·range·duration)는 시트 검사에 제 칸을 따로 둔다(피해 없는 노바)
   - 망자의 왕은 패시브라 칸에 없다. 배웠는지는 `KnownRule`로 본다
 - 빌려 쓴 것(그림·소리, Fable 몫): `Docs/ClassW2/README.md`의 대조표
-- 빠진 것: 시체 그림(바닥의 뼈 무더기), 해골·해골 마법사의 몸 그림(소환수 그림을 뼈 빛으로 칠해 쓴다), 영혼이 날아드는 효과
+- 그림·소리(2026-12-03): 스킬 열세 개가 제 효과(`SkillFx.Necromancer.cs`, 뼈 조각은 `FxShape.Bone`)와 제 소리(`SoundArtKits.cs` 강령술사 구역)를 갖는다. 해골 병사·해골 마법사는 제 몸 그림(`CreatureArt.Necromancer.cs`, 두 걸음)으로 선다. 시체의 뼈 무더기 그림 세 가지(`CreatureArt.Corpse`)도 그려 두었다. 미리보기는 `W2Preview.WriteNecromancer`(out/w2/necromancer.png)
+- 빠진 것: 시체는 그림만 있고 화면에 놓이지 않는다(시체가 통신에 실려야 한다). 영혼 화살이 날아가는 모습(`SoulShot`)은 그려 두었지만 `SkillFx.Shot`에 아직 이어지지 않았다. 처치 때 영혼이 날아드는 효과는 없다(영혼 흡수를 쓸 때 모여드는 것만 있다)
 
 ## 고유 장치: 영혼
 
