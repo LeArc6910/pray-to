@@ -6,7 +6,7 @@
 
 ## 구현 상태
 
-됨(2026-12-03, 통신 0.152.0). 규칙 `Core/Simulation/World.Chrono.cs`, 시험 `ChronomancerTests`(19), Playtest `scene chrono`, 웹 점검 `chronoclass`. 아이콘(`SandRamp` 모래빛)·효과·소리는 자리 것이다. 효과 빌림(`SkillFx.Chrono.cs` `ChronoBorrowed`): 시간 화살←성스러운 화살, 가속←축복, 되감기←치유, 감속장·정지←서리 고리, 잔상·모래시계·가속장←신앙의 오라, 시간 도약←돌진, 예지←신성 방패, 노화←영혼 폭발, 시간 정지←수호천사, 회귀←성스러운 샘. 장판(감속장·가속장)의 바닥 그림, 되감기의 지나온 길, 예지의 표시는 없다(사진으로는 빌린 효과만 보인다).
+됨(2026-12-03, 통신 0.152.0). 규칙 `Core/Simulation/World.Chrono.cs`, 시험 `ChronomancerTests`(19), Playtest `scene chrono`, 웹 점검 `chronoclass`. 아이콘(`SandRamp` 모래빛)·효과·소리는 2026-12-03에 제 것으로 바꿨다(`SkillArt.W2b.cs`·`SkillFx.W2b.cs`·`SoundArt.W2b.cs`). 감속장·가속장·시간 정지는 지속 시간 동안 바닥 그림이 남는다(`WorldView.W2b.cs`). 느려진 몬스터 표시·잔상 그림자·예지 표시·지나온 길·화면 빛은 스냅숏에 상태가 없어 남았다(`README.md` 남은 것).
 
 문서와 다르게 한 것:
 - 예지의 규칙·스킬 id는 `premonition`이다(사무라이의 `foresight` 규칙과 겹쳐서).

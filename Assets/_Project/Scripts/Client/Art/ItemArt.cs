@@ -112,32 +112,34 @@ namespace Game.Client
         // The kinds of weapon (Docs/Weapons.md) by shape until their own drawings (묶음 B): a short blade, a broad one,
         // a spear's head on a long haft, a hammer's block, a crossbow's prod on its stock, a boomerang's bend, a
         // wand's small stone and an orb in its holder.
-        // A plated fist, knuckles forward, the band of its cuff below.
+        // A plated fist seen from its back, knuckles up: three studs on the knuckles, the plates of the fingers and
+        // the back of the hand, the thumb at the side, a gold band and the flared cuff below.
         static readonly string[] Gauntlet =
         {
-            "..........",
-            "...LLLL...",
-            "..LMMMML..",
-            "..MmMmMM..",
-            "..MMMMMm..",
+            "..L.L.L...",
+            ".LMLMLMm..",
+            ".LMMMMMm..",
+            ".MmMmMmmL.",
+            ".LMMMMMmMm",
+            ".MMMMMMmm.",
             "..mMMMmm..",
-            "...mMMm...",
-            "...yyyy...",
-            "...mmmm...",
-            "..........",
+            "..yyyyyy..",
+            ".LMMMMMmm.",
+            ".mmmmmmmm.",
         };
 
-        // A lute (stand-in, Docs/ClassW2/bard.md): a pear-shaped wooden body, its sound hole, the neck up to the pegs.
+        // A lute: the round bowl low on the left with its rose, the light belly, the neck up to the right and the
+        // peg box bent back with two metal pegs.
         static readonly string[] Lute =
         {
-            "........Mm",
-            ".......hM.",
+            ".......Mh.",
+            "......mhHM",
             "......hH..",
             ".....hH...",
             "..hhhH....",
             ".hHHHHh...",
-            "hHHmmHHh..",
-            "hHHmmHHh..",
+            "hHHhhHHh..",
+            "hHhmmhHh..",
             ".hHHHHh...",
             "..hhhh....",
         };

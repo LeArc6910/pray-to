@@ -96,6 +96,8 @@ dotnet run --project DevTools/ArtPreview -- --only shot
 dotnet run --project DevTools/ArtPreview -- --only w1
 # W2 클래스 그림(도적·사무라이·네크로맨서·드루이드): out/w2/icons.png(클래스마다 아이콘 열셋, 6배)·icons_1x.png, 생활 스킬 아홉과 패시브 45: life.png·life_1x.png(스킬마다 한 줄)
 dotnet run --project DevTools/ArtPreview -- --only w2
+# 스킬 아이콘만(out/skills.png): 그림이 없거나 쌍둥이면 실패. W2b(무도가·결계술사·음유시인·시간술사) 아이콘을 고칠 때 쓴다
+dotnet run --project DevTools/ArtPreview -- --only skills
 # 보스 고유 이펙트(E6): out/bossfx/<보스>.png·_gray(줄마다 이펙트 하나, 밑에 타격 도형), report.txt(조각·빛 수). 한 이펙트 72조각·빛 3개를 넘으면 실패. 웹 점검은 sweep.js --only bossfx
 dotnet run --project DevTools/ArtPreview -- --only bossfx
 # R1b 그림 한 장(out/r1b/sheet.png·_gray): 시구레 납도 자세 여덟 방향과 벚꽃 표지, 발두인 투구 벗은 다섯 방향·자세와 떨어진 투구, 붉은·푸른 색 표지

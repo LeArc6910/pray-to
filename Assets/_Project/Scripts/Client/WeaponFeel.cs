@@ -66,6 +66,8 @@ namespace Game.Client
             HeroStyle.Crossbow => new WeaponFeel(heavy: 1.2f, stop: 1.3f, lunge: -1.2f, knock: 1.3f, kick: 0.04f),
             HeroStyle.Boomerang => new WeaponFeel(stop: 0.8f, lunge: 0.8f, knock: 0.8f),
             HeroStyle.Wand => new WeaponFeel(heavy: 0.5f, stop: 0.4f, lunge: 0.4f, knock: 0.5f, volume: 0.6f),
+            HeroStyle.Gauntlet => new WeaponFeel(heavy: 0.7f, stop: 0.7f, lunge: 1f, knock: 0.5f, arc: 0.6f, thin: 0.6f, volume: 0.8f),
+            HeroStyle.Lute => new WeaponFeel(heavy: 0.6f, stop: 0.5f, lunge: 0.3f, knock: 0.6f, volume: 0.7f),
             HeroStyle.Orb => new WeaponFeel(lunge: 0.7f, burst: 0.05f),
             _ => Sword,
         };

@@ -169,8 +169,19 @@ namespace Game.Client
                     return Cast("ground_slam", c, t + Lead, o) - Lead;
                 // ---------------- lute ----------------
                 case "art_resound":
-                    // Stand-in (Fable redraws, Docs/ClassW2/bard.md): the priest's holy nova at the lute's reach.
-                    return Cast("holy_nova", c, t, o);
+                {
+                    // The chord struck: a flash at the strings, three rings of sound running out to the reach one
+                    // after another with arcs of it thrown to the sides, notes flung out and drifting up over the
+                    // circle, and a soft violet circle left on the ground where the song lifts the party.
+                    if (In(t, 0, 0.14f)) Put(o, FxShape.Glint, FxRamp.Violet, 11, 2, 0, Body, 1 - U(t, 0, 0.14f));
+                    FxLayers.Light(o, FxRamp.Violet, R * 0.9f, 0.6f * (1 - U(t, 0, 0.5f)), 0, 0, 3);
+                    for (int k = 0; k < 3; k++) Sound(o, FxRamp.Violet, t, k * 0.1f, R, 1 - k * 0.2f);
+                    Fly(o, FxShape.Sign, FxRamp.Violet, 1, SkillFxArt.SignNote, 5, t, 0.02f, 0.5f, R * 0.25f, R * 0.9f, seed, 6, 0, 0, Body);
+                    Notes(o, FxRamp.Violet, 6, t, 0.2f, 0.85f, R * 0.7f, 16, seed + 3);
+                    if (In(t, 0.1f, 0.85f))
+                        Put(o, FxShape.Broken, FxRamp.Violet, SkillFxArt.Even(2 * R), SkillFxArt.BrokenFrame(1, 4, (int)(t * 6)), 0, 0, 0.6f * (1 - U(t, 0.55f, 0.85f)), 0, true);
+                    return 0.85f;
+                }
                 // ---------------- bow ----------------
                 case "art_backstep":
                 {
@@ -309,23 +320,30 @@ namespace Game.Client
                 // ---------------- gauntlet ----------------
                 case "art_flurry_start":
                 {
-                    // Stand-in (Fable redraws): the fists wind up, a short gold flare at the hands.
+                    // The fists drawn back: breath pulled in to the hands as short gold lines, a glint on the
+                    // knuckles, the ground lit under the stance.
                     const float life = 0.2f;
                     if (!In(t, 0, life)) return life;
                     float u = U(t, 0, life);
-                    Put(o, FxShape.Crescent, FxRamp.Sand, 7, 100, dx * 3, Body + dy * 3, 0.8f * (1 - u), face);
-                    FxLayers.Light(o, FxRamp.Sand, 16, 0.5f * (1 - u), dx * 4, Body, 2);
+                    Gather(o, FxRamp.Gold, t, life, 12, 6, seed, dx * 3, Body + dy * 3);
+                    Put(o, FxShape.Glint, FxRamp.Gold, 9, 1, dx * 4, Body + dy * 4, 0.5f + 0.5f * u);
+                    Put(o, FxShape.Sign, FxRamp.Gold, 1, SkillFxArt.SignFist, dx * 4, Body + dy * 4, 0.4f + 0.6f * u);
+                    FxLayers.Light(o, FxRamp.Gold, 16, 0.5f * u, dx * 4, 0, 2);
                     return life;
                 }
                 case "art_flurry":
                 {
-                    // Stand-in: each blow is a quick crescent at the reach with a glint where it lands.
-                    const float life = 0.18f;
+                    // Each of the five blows: a fist shot out to a different place in the cone (high, low, to
+                    // either side by turns), its streak behind it, and a star where it lands.
+                    const float life = 0.2f;
                     if (!In(t, 0, life)) return life;
-                    float u = U(t, 0, life), hx = dx * R * 0.8f, hy = Body + dy * R * 0.8f;
-                    Put(o, FxShape.Smear, FxRamp.Sand, Math.Max(4, (int)R), 100, 0, Body, 0.9f * (1 - u), face);
-                    if (t < 0.08f) Put(o, FxShape.Glint, FxRamp.Sand, 7, 1, hx, hy);
-                    FxLayers.Light(o, FxRamp.Sand, 14, 0.5f * (1 - u), hx, hy - Body, 2);
+                    float u = U(t, 0, life);
+                    float aim = face + (Rnd(seed, 1, 3) - 0.5f) * 70, far = R * (0.65f + 0.3f * Rnd(seed, 2, 3));
+                    float hx = Cos(aim) * far, hy = Body + Sin(aim) * far * 0.8f;
+                    Punch(o, t, 0, hx, hy, aim);
+                    if (In(t, 0.05f, life)) Put(o, FxShape.Glint, FxRamp.Gold, 9, 2, hx + Cos(aim) * 4, hy + Sin(aim) * 4, 1 - U(t, 0.1f, life));
+                    Fly(o, FxShape.Dot, FxRamp.Gold, 2, 2, 3, t, 0.05f, 0.15f, 1, 8, seed, 3, 0, hx, hy, cone: 90, toward: aim);
+                    FxLayers.Light(o, FxRamp.Gold, 14, 0.5f * (1 - u), hx, hy - Body, 2);
                     return life;
                 }
                 // ---------------- staff ----------------

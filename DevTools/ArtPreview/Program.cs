@@ -58,6 +58,16 @@ namespace Game.Client
                 var preview = FindFolder(Path.Combine("DevTools", "ArtPreview"));
                 return GapCheck.Write(Path.Combine(preview, "out", "anim"), Path.GetFullPath(Path.Combine(preview, "..", ".."))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "skills")
+            {
+                // --only skills: just the skills' icons (out/skills.png), with the checks for a missing or a twin picture.
+                string iconFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
+                var sheets = ClassSheet.Parse(File.ReadAllText(Path.Combine(iconFolder, ClassSheet.ClassesFile)), File.ReadAllText(Path.Combine(iconFolder, ClassSheet.SkillsFile)));
+                string iconOut = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out");
+                Directory.CreateDirectory(iconOut);
+                Save(Skills(sheets, out bool iconsFine), Path.Combine(iconOut, "skills.png"), 6);
+                return iconsFine ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "skillfx")
             {
                 // --only skillfx: just the skills' effects (out/skillfx/, SkillFxPreview).

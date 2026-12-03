@@ -8,7 +8,7 @@ namespace Game.Client
     // Each is a dark tile in the skill's colour (its tags, as Palette.Of colours its effects) with a picture made of a
     // few shapes: rings, bursts, flames, arrows, bolts, snowflakes, spirits. A skill without a picture of its own is
     // drawn by its kind, so a new row in the sheet still gets an icon.
-    static class SkillArt
+    static partial class SkillArt
     {
         public const int Size = 16;
 
@@ -62,7 +62,7 @@ namespace Game.Client
             var ramp = Ramp.Of(ColorOf(skill.Tags | skill.Grants));
             var image = Tile(ramp);
             var c = new Canvas(image, ramp);
-            if (!Pictures.TryGetValue(skill.Id, out var draw)) draw = ByKind(skill.Kind);
+            if (!Pictures.TryGetValue(skill.Id, out var draw) && !W2bPictures.TryGetValue(skill.Id, out draw)) draw = ByKind(skill.Kind);
             draw(c);
             return image;
         }
@@ -152,17 +152,33 @@ namespace Game.Client
                     c.Dot(12, 12, ramp.Main);
                     break;
                 case WeaponArtKind.Flurry:
-                    // Stand-in: three fists in a row with blow lines.
-                    for (int i = 0; i < 3; i++) { c.Disc(5 + i * 3, 5 + i * 3, 2, i == 2 ? ramp.Light : ramp.Main); c.Line(2 + i * 3, 4 + i * 3, 3 + i * 3, 5 + i * 3, ramp.Shade); }
-                    c.Dot(13, 13, Rgba.Hex("#FFE080"));
+                    // A plated fist driven in from the left, two afterimages of it behind, the blow's star ahead.
+                    c.Disc(4, 4, 2, ramp.Shade);
+                    c.Disc(6, 11, 2, ramp.Shade);
+                    c.Line(1, 4, 2, 4, ramp.Shade);
+                    c.Line(1, 11, 3, 11, ramp.Shade);
+                    c.Disc(9, 7, 3, ramp.Main);
+                    c.Line(7, 5, 10, 5, ramp.Light);
+                    c.Line(12, 6, 12, 9, ramp.Light);
+                    c.Line(9, 6, 9, 9, ramp.Shade);
+                    c.Line(2, 7, 5, 7, ramp.Main);
+                    c.Line(3, 8, 5, 8, ramp.Shade);
+                    c.Dot(14, 7, Rgba.Hex("#FFFFFF"));
+                    c.Dot(14, 5, Rgba.Hex("#FFE080"));
+                    c.Dot(14, 9, Rgba.Hex("#FFE080"));
+                    c.Dot(15, 7, Rgba.Hex("#FFE080"));
                     break;
                 case WeaponArtKind.Resound:
-                    // Stand-in: a note in the middle of two rings of sound.
-                    c.Ring(8, 8, 6, ramp.Shade);
-                    c.Ring(8, 8, 4, ramp.Main);
-                    c.Disc(7, 10, 1, ramp.Light);
-                    c.Line(8, 5, 8, 10, ramp.Light);
-                    c.Dot(9, 5, ramp.Light);
+                    // The lute's round body and neck, and its sound going out from it in two arcs.
+                    c.Disc(6, 10, 3, ramp.Main);
+                    c.Dot(6, 10, ramp.Shade);
+                    c.Line(8, 8, 12, 4, ramp.Light);
+                    c.Dot(13, 3, ramp.Light);
+                    c.Dot(13, 4, ramp.Shade);
+                    c.Arc(6, 10, 6, -60, 30, ramp.Light);
+                    c.Arc(6, 10, 6, 120, 210, ramp.Light);
+                    c.Dot(2, 3, Rgba.Hex("#FFFFFF"));
+                    c.Dot(13, 13, Rgba.Hex("#FFFFFF"));
                     break;
                 case WeaponArtKind.Gravity:
                     c.Disc(8, 8, 3, Rgba.Hex("#2A1650"));
@@ -177,7 +193,7 @@ namespace Game.Client
         }
 
         // Whether the skill has a picture of its own rather than its kind's (ArtPreview checks the shipped ones do).
-        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id);
+        public static bool HasOwnPicture(SkillDefinition skill) => Pictures.ContainsKey(skill.Id) || W2bPictures.ContainsKey(skill.Id);
 
         // The tile: rounded corners, a dark fill of the colour lighter toward the top, and a bright top edge.
         static PixelImage Tile(Ramp ramp)
@@ -921,62 +937,6 @@ namespace Game.Client
                 "....rwrrwr....",
                 ".....oooo.....",
                 "......oy......"),
-            // Monk (Docs/ClassW2/monk.md): stand-in pictures in ki amber, plain shapes, until the art pass (W2b README 남은 것).
-            ["flurry_fist"] = c => { c.Disc(5, 6, 2, KiRamp.Main); c.Disc(9, 8, 2, KiRamp.Light); c.Line(1, 6, 3, 6, KiRamp.Shade); c.Line(5, 9, 7, 9, KiRamp.Shade); c.Dot(12, 8, Gold); },
-            ["deflect"] = c => { c.Arc(8, 8, 5, -60, 60, KiRamp.Light); c.Arrow(2, 4, 7, 7); c.Arrow(9, 9, 13, 13); },
-            ["beckon"] = c => { c.Disc(8, 8, 2, KiRamp.Main); c.Ring(8, 8, 5, KiRamp.Shade); c.Chevrons(2, 8); c.Dot(13, 8, Gold); },
-            ["afterimage_step"] = c => { c.Disc(4, 9, 2, KiRamp.Shade); c.Disc(8, 8, 2, KiRamp.Main); c.Disc(12, 7, 2, KiRamp.Light); },
-            ["redirect"] = c => { c.Arc(7, 8, 5, 90, 270, KiRamp.Light); c.Arrow(7, 3, 13, 3); c.Arrow(2, 13, 7, 13); },
-            ["iron_mountain"] = c => { c.Line(3, 13, 8, 3, KiRamp.Main); c.Line(8, 3, 13, 13, KiRamp.Main); c.Line(3, 13, 13, 13, KiRamp.Shade); c.Arrow(1, 8, 6, 8, thick: true); },
-            ["whirlwind_kick"] = c => { c.Ring(8, 8, 5, KiRamp.Shade); c.Arc(8, 8, 5, 200, 340, KiRamp.Light); c.Arc(8, 8, 3, 20, 160, KiRamp.Main); c.Dot(8, 8, Gold); },
-            ["collapse_fist"] = c => { c.Disc(7, 8, 3, KiRamp.Main); c.Burst(11, 8, 3); c.Line(1, 8, 3, 8, KiRamp.Shade); },
-            ["ki_wave"] = c => { c.Line(2, 8, 13, 8, KiRamp.Light); c.Line(2, 7, 13, 7, KiRamp.Main); c.Line(2, 9, 13, 9, KiRamp.Main); c.Disc(3, 8, 2, Gold); },
-            ["flow_stance"] = c => { c.Arc(8, 8, 5, 0, 180, KiRamp.Main); c.Arc(8, 8, 5, 180, 360, KiRamp.Shade); c.UpArrow(8, 3, small: true); },
-            ["ki_burst"] = c => { c.Burst(8, 8, 5); c.Disc(8, 8, 2, Gold); },
-            ["hundred_fists"] = c => { for (int i = 0; i < 4; i++) c.Disc(4 + i * 2, 4 + (i % 2) * 6, 1, i % 2 == 0 ? KiRamp.Light : KiRamp.Main); c.Disc(11, 8, 2, Gold); c.Ring(11, 8, 3, KiRamp.Shade); },
-            ["shadowless_step"] = c => { c.Disc(8, 8, 2, KiRamp.Light); c.Ring(8, 8, 4, KiRamp.Shade); c.Dot(2, 3, KiRamp.Main); c.Dot(13, 3, KiRamp.Main); c.Dot(2, 13, KiRamp.Main); c.Dot(13, 13, KiRamp.Main); c.Crown(8, 1); },
-            // Bard (Docs/ClassW2/bard.md): stand-in pictures in song lilac, plain shapes, until the art pass (W2b README 남은 것).
-            ["sound_note"] = c => { c.Disc(6, 11, 2, SongRamp.Light); c.Line(8, 3, 8, 11, SongRamp.Main); c.Line(8, 3, 12, 5, SongRamp.Main); },
-            ["war_song"] = c => { c.Disc(5, 11, 2, SongRamp.Main); c.Line(7, 4, 7, 11, SongRamp.Light); c.Line(10, 3, 14, 13, Rgba.Hex("#E06048")); c.Line(14, 3, 10, 13, Rgba.Hex("#E06048")); },
-            ["guard_song"] = c => { c.Shield(9, 8); c.Disc(3, 12, 1, SongRamp.Light); c.Line(4, 6, 4, 12, SongRamp.Light); },
-            ["discord"] = c => { c.Burst(8, 8, 4); c.Line(2, 4, 14, 12, SongRamp.Shade); c.Line(2, 12, 14, 4, SongRamp.Main); },
-            ["lullaby"] = c => { c.Arc(8, 8, 5, 60, 300, SongRamp.Light); c.Dot(12, 4, Gold); c.Dot(13, 7, Gold); c.Dot(11, 11, SongRamp.Main); },
-            ["gale_song"] = c => { c.Chevrons(2, 8); c.Disc(11, 11, 2, SongRamp.Light); c.Line(13, 4, 13, 11, SongRamp.Main); },
-            ["encore"] = c => { c.Disc(5, 11, 2, SongRamp.Main); c.Disc(11, 11, 2, SongRamp.Light); c.Line(7, 4, 7, 11, SongRamp.Main); c.Line(13, 4, 13, 11, SongRamp.Light); c.Line(7, 4, 13, 4, Gold); },
-            ["echo"] = c => { c.Disc(3, 8, 2, SongRamp.Light); c.Arc(3, 8, 5, -45, 45, SongRamp.Main); c.Arc(3, 8, 8, -40, 40, SongRamp.Main); c.Arc(3, 8, 11, -35, 35, SongRamp.Shade); },
-            ["ballad"] = c => { c.UpArrow(8, 3, small: false); c.Disc(4, 12, 1, SongRamp.Light); c.Disc(12, 12, 1, SongRamp.Light); },
-            ["harmony"] = c => { c.Disc(5, 11, 2, SongRamp.Main); c.Disc(10, 9, 2, SongRamp.Light); c.Line(7, 3, 7, 11, SongRamp.Main); c.Line(12, 1, 12, 9, SongRamp.Light); c.Line(7, 3, 12, 1, SongRamp.Shade); },
-            ["calm_song"] = c => { c.Disc(8, 8, 4, SongRamp.Shade); c.Ring(8, 8, 6, SongRamp.Light); c.Line(8, 5, 8, 11, Rgba.Hex("#7CE08C")); c.Line(5, 8, 11, 8, Rgba.Hex("#7CE08C")); },
-            ["grand_chorus"] = c => { for (int i = 0; i < 3; i++) { c.Disc(3 + i * 5, 12 - i, 1, SongRamp.Light); c.Line(4 + i * 5, 5 - i, 4 + i * 5, 12 - i, SongRamp.Main); } c.Crown(8, 0); },
-            ["requiem"] = c => { c.Disc(8, 9, 5, SongRamp.Shade); c.Ring(8, 9, 6, SongRamp.Main); c.Disc(7, 11, 1, Gold); c.Line(8, 5, 8, 11, Gold); c.Crown(8, 0); },
-            // Chronomancer (Docs/ClassW2/chronomancer.md): stand-in pictures in hourglass sand, plain shapes, until the art pass (W2b README 남은 것).
-            ["time_bolt"] = c => { c.Line(2, 8, 9, 8, SandRamp.Shade); c.Disc(11, 8, 2, SandRamp.Light); c.Line(11, 6, 11, 8, SandRamp.Shade); },
-            ["haste"] = c => { c.Chevrons(2, 8); c.Ring(11, 8, 3, SandRamp.Light); c.Line(11, 8, 11, 6, SandRamp.Main); },
-            ["rewind"] = c => { c.Arc(8, 8, 5, 40, 320, SandRamp.Light); c.Line(3, 4, 3, 8, SandRamp.Main); c.Line(3, 8, 7, 8, SandRamp.Main); c.Dot(8, 8, Gold); },
-            ["slow_field"] = c => { c.Disc(8, 8, 5, SandRamp.Shade); c.Ring(8, 8, 6, SandRamp.Main); c.Line(8, 8, 8, 4, SandRamp.Light); c.Line(8, 8, 11, 8, SandRamp.Light); },
-            ["afterimage"] = c => { c.Disc(5, 8, 3, SandRamp.Shade); c.Disc(10, 8, 3, SandRamp.Light); c.Dot(10, 7, Gold); },
-            ["stasis"] = c => { c.Ring(8, 8, 6, SandRamp.Light); c.Line(4, 4, 12, 12, SandRamp.Main); c.Line(12, 4, 4, 12, SandRamp.Main); c.Disc(8, 8, 1, Gold); },
-            ["time_leap"] = c => { c.Disc(3, 12, 2, SandRamp.Shade); c.Arc(8, 12, 5, 180, 360, SandRamp.Main); c.Disc(13, 12, 2, SandRamp.Light); },
-            ["premonition"] = c => { c.Disc(8, 8, 3, SandRamp.Main); c.Ring(8, 8, 5, SandRamp.Light); c.Disc(8, 8, 1, Gold); c.Line(2, 8, 4, 8, SandRamp.Light); c.Line(12, 8, 14, 8, SandRamp.Light); },
-            ["aging"] = c => { c.Disc(8, 8, 4, SandRamp.Shade); c.Line(5, 5, 11, 11, SandRamp.Main); c.Line(5, 11, 8, 8, SandRamp.Light); c.Dot(12, 4, SandRamp.Light); },
-            ["hourglass"] = c => { c.Line(4, 2, 12, 2, SandRamp.Shade); c.Line(4, 14, 12, 14, SandRamp.Shade); c.Line(5, 3, 11, 13, SandRamp.Main); c.Line(11, 3, 5, 13, SandRamp.Main); c.Disc(8, 12, 1, SandRamp.Light); c.Dot(8, 5, SandRamp.Light); },
-            ["haste_field"] = c => { c.Ring(8, 8, 6, SandRamp.Main); c.Chevrons(4, 8); c.Dot(8, 2, Gold); },
-            ["time_stop"] = c => { c.Disc(8, 9, 5, SandRamp.Shade); c.Ring(8, 9, 6, SandRamp.Light); c.Line(6, 6, 6, 12, Gold); c.Line(10, 6, 10, 12, Gold); c.Crown(8, 0); },
-            ["regression"] = c => { c.Arc(8, 9, 5, 20, 340, SandRamp.Light); c.Line(3, 5, 3, 9, Gold); c.Line(3, 9, 7, 9, Gold); c.Disc(8, 9, 1, SandRamp.Main); c.Crown(8, 0); },
-            // Warden (Docs/ClassW2/warden.md): stand-in pictures in ward sky blue, plain shapes, until the art pass (W2b README 남은 것).
-            ["ward_bolt"] = c => { c.Line(2, 8, 10, 8, WardRamp.Shade); c.Disc(11, 8, 2, WardRamp.Light); c.Ring(11, 8, 3, WardRamp.Main); },
-            ["protect_sign"] = c => { c.Shield(8, 8); c.Ring(8, 8, 6, WardRamp.Light); },
-            ["raise_barrier"] = c => { for (int y = 3; y <= 12; y++) { c.Dot(7, y, WardRamp.Main); c.Dot(8, y, WardRamp.Light); c.Dot(9, y, WardRamp.Shade); } c.Chevrons(2, 8); },
-            ["recall_wards"] = c => { c.Ring(8, 8, 6, WardRamp.Shade); c.Arrow(13, 3, 9, 7); c.Arrow(3, 13, 7, 9); c.Disc(8, 8, 1, Gold); },
-            ["reflect_veil"] = c => { c.Arc(6, 8, 6, -60, 60, WardRamp.Light); c.Arrow(13, 5, 9, 7); c.Arrow(9, 9, 13, 12); },
-            ["seal_circle"] = c => { c.Ring(8, 8, 6, WardRamp.Main); c.Ring(8, 8, 3, WardRamp.Light); c.Line(5, 5, 11, 11, WardRamp.Shade); c.Line(11, 5, 5, 11, WardRamp.Shade); },
-            ["drawing_ward"] = c => { c.Ring(8, 8, 5, WardRamp.Main); c.Arrow(1, 8, 5, 8); c.Arrow(15, 8, 11, 8); c.Dot(8, 8, Gold); },
-            ["resonance"] = c => { c.Disc(8, 8, 2, WardRamp.Light); c.Arc(8, 8, 4, 0, 360, WardRamp.Main); c.Arc(8, 8, 6, 30, 150, WardRamp.Shade); c.Arc(8, 8, 6, 210, 330, WardRamp.Shade); },
-            ["ward_burst"] = c => { c.Ring(8, 8, 6, WardRamp.Shade); c.Burst(8, 8, 4); c.Disc(8, 8, 1, WardRamp.Light); },
-            ["dual_ward"] = c => { c.Ring(6, 8, 4, WardRamp.Main); c.Ring(10, 8, 4, WardRamp.Light); },
-            ["guardian_circle"] = c => { c.Disc(8, 8, 6, WardRamp.Shade); c.Ring(8, 8, 6, WardRamp.Light); c.UpArrow(8, 4, small: true); },
-            ["sanctuary"] = c => { c.Disc(8, 9, 5, WardRamp.Main); c.Ring(8, 9, 6, Gold); c.Crown(8, 1); },
-            ["net_of_heaven"] = c => { for (int i = 2; i <= 14; i += 3) { c.Line(i, 2, i, 14, WardRamp.Main); c.Line(2, i, 14, i, WardRamp.Shade); } c.Disc(8, 8, 2, WardRamp.Light); c.Crown(8, 0); },
             // Rogue (Docs/ClassW2/rogue.md): shadow violet (drawn 2026-12-03).
             ["vital_stab"] = c => c.Rows(1, 1, ShadeRamp,
                 "..............",
@@ -3402,7 +3362,7 @@ namespace Game.Client
             }
 
             // Rows of characters: L M S D the skill's shades, s and t steel, w white, k dark, y gold, r red, g leaf green,
-            // n wood brown, b bone, o orange.
+            // n wood brown, b bone, o orange, G healing green.
             // A picture in another colour's shades than the skill's (a summon's branch): L, M, S, D of that ramp.
             public void Rows(int left, int top, Ramp ramp, params string[] rows)
             {
@@ -3434,6 +3394,7 @@ namespace Game.Client
                             'n' => Wood,
                             'b' => Rgba.Hex("#E8E0C8"),
                             'o' => Rgba.Hex("#F08A3C"),
+                            'G' => Heal,
                             _ => null,
                         };
                         if (color is Rgba set) Dot(left + x, top + y, set);

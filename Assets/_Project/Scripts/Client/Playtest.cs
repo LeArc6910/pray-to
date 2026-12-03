@@ -3374,6 +3374,10 @@ namespace Game.Client
                 json.Field("wallsShown", root.View?.WallsShown ?? 0);
                 json.Field("circlesShown", root.View?.CirclesShown ?? 0);
                 json.Field("signsShown", root.View?.SignsShown ?? 0);
+                // The W2b marks the view draws: the owner's ward pips, wards seen breaking, and standing fields (slow, haste, time stop).
+                json.Field("wardPipsShown", root.View?.WardPipsShown ?? 0);
+                json.Field("wardBreaks", root.View?.WardBreaks ?? 0);
+                json.Field("standingShown", root.View?.StandingShown ?? 0);
                 json.Field("wardStops", root.View?.WardStops ?? 0);
                 // The monk's (W2b): ki on the host.
                 json.Field("ki", player.Mechanic?.Id == ClassMechanics.Ki ? player.MechanicValue : -1);

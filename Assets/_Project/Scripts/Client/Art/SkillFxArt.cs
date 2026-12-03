@@ -127,6 +127,8 @@ namespace Game.Client
         // and a gold cross. Frame 1 the same in light alone (a ward: its rim and cross, the face thin). Frames 2 and 3
         // a round shield seen flat as it spins through the air, size its diameter, its gleam on one side then the other.
         Shield,
+        // A small sign (SkillFxArt.Signs.cs): frame which one (SignNote and on), size 1 as drawn or 2 doubled.
+        Sign,
     }
 
     // An element's colours, dark to core.
@@ -256,6 +258,7 @@ namespace Game.Client
                 case FxShape.Spear: return Spear(Ramp5(ramp), size, frame);
                 case FxShape.Grains: return Grains(Ramp5(ramp), size, frame);
                 case FxShape.Shield: return Shield(r, size, frame);
+                case FxShape.Sign: return Sign(r, size, frame);
                 default: return null;
             }
         }

@@ -6,7 +6,7 @@
 
 ## 구현 상태
 
-됨(2026-12-03, 통신 0.151.0). 규칙 `Core/Simulation/World.Bard.cs`, 시험 `BardTests`(11), Playtest `scene bard`, 웹 점검 `bardclass`. 아이콘·효과·소리·류트 그림과 동작은 자리 것이다(빌림 대조표는 `README.md`). 문서와 다르게 한 것: 마나가 바닥나 노래가 꺼지는 경우는 45레벨 재생(초당 약 7)이 노래 소모(초당 2)보다 커서 시험에서 뺐다(규칙은 남아 있다). 박자 순간의 밝아짐은 클라이언트가 호스트 틱(`WorldClient.HostTick`)으로 그린다.
+됨(2026-12-03, 통신 0.151.0). 규칙 `Core/Simulation/World.Bard.cs`, 시험 `BardTests`(11), Playtest `scene bard`, 웹 점검 `bardclass`. 아이콘·효과·소리·류트 그림과 동작(`HeroStyle.Lute` 타현)은 2026-12-03에 제 것으로 바꿨다(남은 것은 `README.md`). 문서와 다르게 한 것: 마나가 바닥나 노래가 꺼지는 경우는 45레벨 재생(초당 약 7)이 노래 소모(초당 2)보다 커서 시험에서 뺐다(규칙은 남아 있다). 박자 순간의 밝아짐은 클라이언트가 호스트 틱(`WorldClient.HostTick`)으로 그린다.
 
 ## 새 무기: 류트
 

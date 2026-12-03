@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- The warden's wards on the screen (W2b, Docs/ClassW2/warden.md). Stand-ins in plain smooth shapes until the
-    // art pass (W2b README 남은 것): a wall is a sky-blue bar across the way, a circle a tinted disc with a bright rim, a
+    // ---- The warden's wards on the screen (W2b, Docs/ClassW2/warden.md), in plain smooth shapes (their breaking, the
+    // panes round a sign's bearer and the pips of a warden's wards are WorldView.W2b.cs): a wall is a sky-blue bar across the way, a circle a tinted disc with a bright rim, a
     // sign a ring round its bearer's feet, the sanctuary a gold-white disc (brighter while nothing reaches in), the net a
     // pale violet one. The less of a ward's health is left, the fainter it is drawn. ----
     sealed partial class WorldView
@@ -81,6 +81,7 @@ namespace Game.Client
                     case WardKind.Sign:
                     {
                         signs++;
+                        SignGlow(ward);
                         var at = BearerAt(ward.Bearer, ward.At);
                         float size = World.PlayerRadius * 2 + 0.7f;
                         fill.sprite = Shapes.Circle;
@@ -121,6 +122,7 @@ namespace Game.Client
                 Object.Destroy(gone.Edge.gameObject);
                 _wardViews.Remove(id);
             }
+            DrawWardPips(_client.Wards());
             WardsShown = _wardSeen.Count;
             WallsShown = walls;
             CirclesShown = circles;
@@ -141,6 +143,7 @@ namespace Game.Client
             if (amount == World.WardBrokenBurst)
             {
                 AddFlash(at, 1f, WardBlue, FlashKind.Burst);
+                WardBroke(at);
                 Hear(Sound.Boom, at, 0.5f);
             }
             else

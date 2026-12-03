@@ -11961,7 +11961,9 @@ async function chronoclass(browser) {
     await press(0, 'KeyQ');
     s = await game.until(t => t.timeFields > 0 && t.timeSlowed > 0, 2500);
     check(!!s, `${name}: 감속장이 몬스터를 느리게 한다 (${JSON.stringify(s ? { f: s.timeFields, n: s.timeSlowed } : null)})`);
-    await game.shot(`chrono-slow_field-${name}`, '감속장: 겨눈 곳 3칸(서리 고리 자리표시)');
+    s = await game.until(t => t.standingShown >= 1, 2000) || await game.state();
+    check(s.standingShown >= 1, `${name}: 감속장이 바닥 그림으로 남는다 (${s.standingShown})`);
+    await game.shot(`chrono-slow_field-${name}`, '감속장: 겨눈 곳 3칸에 느린 시계 바닥 그림');
     await game.send('mechanic 100');
     await press(1, 'KeyE');
     await game.wait(100);
@@ -11977,7 +11979,7 @@ async function chronoclass(browser) {
     check(s.sand < before, `${name}: 가속이 모래를 쓴다 (${before} → ${s.sand})`);
     await game.shot(`chrono-haste-${name}`, '가속: 겨눈 쪽 동료(없으면 나)의 대기 3초(축복 자리표시)');
 
-    for (const [ultimate, look] of [['time_stop', '시간 정지: 둘레 12칸 몬스터가 5초 멈춘다(수호천사 자리표시)'], ['regression', '회귀: 팀을 10초 전의 좋은 쪽으로(성스러운 샘 자리표시)']]) {
+    for (const [ultimate, look] of [['time_stop', '시간 정지: 둘레 12칸 몬스터가 5초 멈춘다(멈춘 시계 바닥 그림)'], ['regression', '회귀: 팀을 10초 전의 좋은 쪽으로(성스러운 샘 자리표시)']]) {
       if (ultimate === 'regression') await game.send('unlearn time_stop');
       const reply = await game.send(`learn ${ultimate}`);
       check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
@@ -12107,6 +12109,7 @@ async function wardenclass(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
     check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
+    check(s.wardPipsShown >= 1, `${name}: 주인 발밑에 결계 수 점 (${s.wardPipsShown})`);
     // The wall last: it stands 8 s, so it is fresh when the shooter is let go.
     await press(0, 'KeyQ');
     s = await game.until(t => t.wallsShown >= 1, 2000) || await game.state();

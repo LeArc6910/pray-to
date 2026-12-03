@@ -32,6 +32,8 @@ namespace Game.Client
         Boomerang,
         Wand,
         Orb,
+        Gauntlet,
+        Lute,
     }
 
     // What the hero is doing. The three attacks are the steps of the basic-attack combo (World.ComboSteps) and differ
@@ -118,8 +120,9 @@ namespace Game.Client
 
         public static HeroStyle StyleOf(HeroWeapon kind, string shape) => shape switch
         {
-            // The gauntlet jabs like the dagger until its own strikes (stand-in, Docs/ClassW2/monk.md).
-            "dagger" or "gauntlet" => HeroStyle.Dagger,
+            "dagger" => HeroStyle.Dagger,
+            "gauntlet" => HeroStyle.Gauntlet,
+            "lute" => HeroStyle.Lute,
             "greatsword" => HeroStyle.Greatsword,
             "spear" => HeroStyle.Spear,
             "hammer" => HeroStyle.Hammer,
@@ -603,9 +606,9 @@ namespace Game.Client
 
         static HeroWeapon FamilyOf(HeroStyle style) => style switch
         {
-            HeroStyle.Dagger or HeroStyle.Greatsword or HeroStyle.Boomerang => HeroWeapon.Sword,
+            HeroStyle.Dagger or HeroStyle.Greatsword or HeroStyle.Boomerang or HeroStyle.Gauntlet => HeroWeapon.Sword,
             HeroStyle.Crossbow => HeroWeapon.Bow,
-            HeroStyle.Spear or HeroStyle.Wand or HeroStyle.Orb => HeroWeapon.Staff,
+            HeroStyle.Spear or HeroStyle.Wand or HeroStyle.Orb or HeroStyle.Lute => HeroWeapon.Staff,
             HeroStyle.Hammer => HeroWeapon.Pick,
             _ => (HeroWeapon)style,
         };
@@ -2150,11 +2153,22 @@ namespace Game.Client
             {
                 case "gauntlet":
                 {
-                    // A plated fist round the hand: a broad short block, its knuckles light, a gold band at the wrist.
-                    Thick(-0.6f, 1.6f, 1.25f, gear.Shade);
-                    Thick(-0.4f, 1.4f, 1f, gear.Main);
-                    fine(1.6f, -1f, 1.6f, 1f, gear.Light);
-                    fine(-0.8f, -1.2f, -0.8f, 1.2f, Gold);
+                    // A plated fist round the hand, bigger than the hand it covers: a flared cuff behind a gold
+                    // band, the back of the hand in plates, and a row of three light knuckle studs out in front.
+                    Thick(-2.6f, -1.2f, 1.5f, gear.Shade);
+                    fine(-2.6f, -1.6f, -2.6f, 1.6f, gear.Main);
+                    fine(-1.1f, -1.5f, -1.1f, 1.5f, Gold);
+                    Thick(-0.4f, 2f, 1.7f, gear.Shade);
+                    Thick(-0.2f, 1.8f, 1.35f, gear.Main);
+                    fine(0.7f, -1.3f, 0.7f, 1.3f, gear.Shade);
+                    fine(-0.2f, 0.9f, 1.6f, 0.9f, gear.Light);
+                    foreach (float across in new[] { -1.2f, 0f, 1.2f })
+                    {
+                        var stud = At(2.9f, across);
+                        Dot(image, stud.X, stud.Y, gear.Light);
+                    }
+                    var middle = At(3.5f);
+                    Dot(image, middle.X, middle.Y, White);
                     return true;
                 }
                 case "dagger":
@@ -2285,14 +2299,33 @@ namespace Game.Client
                 }
                 case "lute":
                 {
-                    // Stand-in (Fable redraws, Docs/ClassW2/bard.md): a pear-shaped wooden body at the hand, a dark
-                    // sound hole, a thin neck with light strings and a metal head.
-                    Thick(-1.6f, 2.4f, 1.7f, WoodDark);
-                    Thick(-1.3f, 2.1f, 1.35f, Wood);
-                    Dot(image, At(0.6f).X, At(0.6f).Y, WoodDark);
-                    Thick(2.4f, 7.2f, 0.45f, WoodDark);
-                    fine(-1f, 0, 7.2f, 0, gear.Light);
-                    Bar(At(7.2f, -0.8f), At(7.2f, 0.8f), 0.5f, gear.Main);
+                    // A lute held by the neck's foot: a round bowl below the hand narrowing to its shoulders (the
+                    // pear), a light belly with the dark rose in it and the bridge under, the neck with its
+                    // strings, and the peg box bent back at the top with its metal pegs.
+                    Thick(-3.4f, -0.6f, 2.5f, WoodDark);
+                    Thick(-0.6f, 1.6f, 1.7f, WoodDark);
+                    Thick(-3.2f, -0.8f, 2.05f, Wood);
+                    Thick(-0.8f, 1.4f, 1.25f, Wood);
+                    var belly = At(-2.6f, 0.9f);
+                    Dot(image, belly.X, belly.Y, Wood.Mix(White, 0.35f));
+                    var rose = At(-1.4f);
+                    Line(image, rose.X, rose.Y, rose.X, rose.Y, 0.8f, WoodDark);
+                    fine(-3.6f, -1f, -3.6f, 1f, gear.Shade);
+                    Thick(1.6f, 7f, 0.5f, WoodDark);
+                    fine(-3.6f, 0, 7f, 0, gear.Light);
+                    Bar(At(7f), At(8.4f, -1.6f), 0.55f, WoodDark);
+                    foreach (float along in new[] { 7.5f, 8.3f })
+                    {
+                        var peg = At(along, -0.4f - (along - 7f));
+                        Dot(image, peg.X + 0.8f, peg.Y, gear.Main);
+                    }
+                    if (pose.Glow > 0.5f)
+                    {
+                        var ring = At(-1.4f, 2.6f);
+                        Dot(image, ring.X, ring.Y, gear.Gem.Mix(White, 0.4f));
+                        ring = At(-1.4f, -2.6f);
+                        Dot(image, ring.X, ring.Y, gear.Gem.Mix(White, 0.4f));
+                    }
                     return true;
                 }
                 default:

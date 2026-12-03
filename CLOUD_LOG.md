@@ -13,6 +13,16 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 15:50 W2b 그림·소리 2부: 무도가·결계술사·음유시인·시간술사, 건틀릿·류트
+
+- **바뀐 것**: 네 클래스의 아이콘·효과·소리가 다른 스킬 것을 빌린 자리 것이라 사진에서 스킬이 구별되지 않았다. 아이콘 52개(`Art/SkillArt.W2b.cs`), 효과 52개(`Art/SkillFx.W2b.cs`, 새 조각 `FxShape.Sign`과 `Art/SkillFxArt.Signs.cs`), 소리 52개(`Art/SoundArt.W2b.cs`)를 제 것으로 바꾸고 빌림 사전 넷을 비웠다. 건틀릿·류트는 든 그림과 제 동작(`HeroStyle.Gauntlet` 잽·크로스·어퍼컷, `HeroStyle.Lute` 타현), 손맛 수치(`WeaponFeel`), 아이템 그림, 무기 기술 아이콘과 효과(질풍 연타·공명)를 새로 넣었다. 월드 표시(`WorldView.W2b.cs`): 결계 주인 발밑의 결계 수 점, 인 받은 몸 둘레 빛, 결계가 깨질 때 파편, 감속장·가속장·시간 정지의 지속 시간 동안 남는 바닥 그림. 미리보기 `--only skills`(아이콘만)를 더했다(`Docs/Commands.md`). 1부 커밋(888aa72)과 겹친 `SkillArt.cs`·`SkillFx.cs`는 양쪽을 살려 합쳤다.
+- **요청 대조**:
+  - ① 아이콘 13개씩 네 클래스: 됨. `--only skills` 쌍둥이·빠짐 검사 통과, 사진 확인.
+  - ② 효과: 스킬 52개 제 효과 됨(`--only skillfx` 통과, 사진 확인). 결계 수 점·인 받은 이의 빛·깨짐 파편 됨. 시간술사 영역 바닥 그림 됨(감속장·가속장·시간 정지). **빠짐**: 느려진 몬스터 표시, 잔상 그림자, 예지 표시(걸린 동안), 되감기·시간 도약의 지나온 길, 시간 정지의 화면 전체 빛, 결계 최대 수의 빈 칸, 음유시인 노래가 켜진 동안의 음표·박자 반짝임·잠든 몬스터 표시, 무도가 회피 잔상. 모두 스냅숏에 상태가 없어서다(쓴 순간의 효과만 있다). `Docs/ClassW2/README.md` 남은 것에 적었다.
+  - ③ 소리 52개: 됨(`--only sounds` 통과). 귀로 듣는 확인은 사람 몫.
+  - ④ 건틀릿·류트 무기 그림: 든 모습·공격 동작·아이템 그림 됨. 무기 감사(`--only weaponaudit`) 122종 중 빠진 것 0. **빠짐**: 건틀릿 왼손 그림(오른손만 그린다).
+  - 저장·안내 목표: 해당 없음(그림·소리만). Playtest 상태에 `wardPipsShown`·`wardBreaks`·`standingShown`을 더하고 웹 점검 `wardenclass`(결계 수 점)·`chronoclass`(감속장 바닥 그림)에 확인을 넣었다. PlayMode 화면 시험은 더하지 않았다. 문서: `Docs/ClassW2/README.md`(진행·남은 것·대조표), 클래스 문서 넷, `Docs/Commands.md`.
+- **로컬에서 할 일**: 명령 한 줄을 다시 돌려 새 파일(`SkillArt.W2b.cs`, `SkillFx.W2b.cs`, `SkillFxArt.Signs.cs`, `SoundArt.W2b.cs`, `WorldView.W2b.cs`)의 `.meta`를 커밋한다. 사람: 건틀릿·류트의 손맛과 네 클래스 스킬 소리를 들어 본다.
 ## 2026-12-03 16:10 W2 그림 1부 ④: 생활 스킬 아홉과 패시브 45개 아이콘, 패시브 열림 소리
 
 - **바뀐 것**: 생활 스킬 9개와 패시브 45개에 제 아이콘을 그렸다(`SkillArt.cs`의 `LifePictures`, 키는 두 시트의 `id`). 스킬마다 색이 다르다(대장장이 주황, 농사 초록, 낚시 파랑, 요리 빨강, 기계 회청, 연금술 보라, 채굴 청록, 탐험 노랑, 인형술 분홍). 캐릭터 창의 생활 스킬 줄과 패시브 줄 앞에 아이콘이 붙고(안 열린 패시브는 흐리게), 스킬 줄 높이가 PC에서 28 → 34로 늘었다(`InventoryWindow.Character.cs`, `Sprites.Icon`). 패시브가 열리는 레벨에 닿으면 레벨업 소리 대신 새 소리 `Sound.LifePassive`가 난다(`SoundArt.cs`, `WorldView.cs`의 `LifeLevel`). 미리보기 `ArtPreview --only w2`가 `out/w2/life.png`도 그리고, 전체 그림 검사가 생활 아이콘의 빠짐·쌍둥이도 잡는다

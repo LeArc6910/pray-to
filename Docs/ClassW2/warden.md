@@ -124,7 +124,7 @@
 1. 시트: `classes.csv`(warden, staff, ward), `skills.csv` 13줄, `passives.csv`, `ClassMechanics.Ward`(Max 100).
 2. Core: `World.Ward.cs`(결계 목록·세우기·거두기·폭발·만료·내구 차오름), 동료 피해 경로에 인·공명·성역(`HolyShield` 옆), 몬스터 길찾기·투사체에 벽, 진의 묶임·느려짐(이미 있는 `Afflictions`), 반사막(투사체 되돌리기).
 3. 통신: 스냅숏에 결계 목록(새 메시지 또는 엔티티 종류), 버전 올림.
-4. 화면·자리 것: 결계 그림(하늘색 원·선·몸 빛), 내구 막대, 아이콘 13·효과 13(빌림 `SkillFx.Warden.cs`)·소리 13, README 대조표.
+4. 화면·자리 것: 결계 그림(하늘색 원·선·몸 빛), 내구 막대, 아이콘 13·효과 13·소리 13(2026-12-03에 제 것으로: `SkillArt.W2b.cs`·`SkillFx.W2b.cs`·`SoundArt.W2b.cs`), 결계 수 점·인 받은 몸 빛·깨짐 파편(`WorldView.W2b.cs`). 남은 것은 README.
 5. Playtest `scene warden`(슬라임 넷과 동료 하나), 상태 `ward`·`wards`, 웹 점검 `warden`.
 
 ## 구현 상태 (2026-12-02, 통신 0.150.0)

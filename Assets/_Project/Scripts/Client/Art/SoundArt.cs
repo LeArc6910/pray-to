@@ -1337,8 +1337,8 @@ namespace Game.Client
                     level = 0.8f;
                     break;
                 default:
-                    // The newer kits (SoundArtKits.cs); null if it has none there either.
-                    return KitSkill(id);
+                    // The newer kits (SoundArt.W2b.cs, SoundArtKits.cs); null if it has none there either.
+                    return W2bSkill(id) ?? KitSkill(id);
             }
             return Mix(parts, level);
         }

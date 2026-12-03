@@ -17,8 +17,112 @@ namespace Game.Client
             HeroStyle.Crossbow => Loose(rest, step),
             HeroStyle.Boomerang => Throw(rest, step),
             HeroStyle.Wand => Flick(rest, step),
+            HeroStyle.Gauntlet => step == 2 ? FistUppercut(rest) : Jab(rest, step == 1),
+            HeroStyle.Lute => Strum(rest, step),
             _ => Push(rest, step),
         };
+
+        // Gauntlet (0.25 s between attacks): a straight jab of the plated fist with the other up on guard, a cross
+        // from the other shoulder with the hips turned into it, and an uppercut off a dip of the knees that lifts
+        // the feet from the ground.
+        static Clip Jab(Pose rest, bool cross)
+        {
+            var guard = With(rest, (ref Pose p) =>
+            {
+                p.HandR = cross ? V(3.5f, 5, 10) : V(4.5f, -1.5f, 9.5f);
+                p.HandL = cross ? V(-4.5f, -2, 9.5f) : V(-3, 3.5f, 10.5f);
+                p.Yaw = 0;
+                p.Pitch = 10;
+                p.Twist = cross ? 25 : -25;
+                p.Lean = -0.5f;
+                p.Drop = 0.5f;
+            });
+            var struck = With(rest, (ref Pose p) =>
+            {
+                p.HandR = cross ? V(4, 0.5f, 10) : V(2.5f, 10, 9.5f);
+                p.HandL = cross ? V(-1.5f, 10, 9.5f) : V(-3.5f, 1.5f, 10.5f);
+                p.Yaw = 0;
+                p.Pitch = 0;
+                p.Twist = cross ? -35 : 30;
+                p.Lean = 2.5f;
+                p.Drop = 1;
+                p.FootL = cross ? V(-3, 4, 0) : V(-3, -2, 0);
+                p.FootR = cross ? V(3, -2, 0) : V(3, 4, 0);
+            });
+            return Build(rest,
+                St(0.02f, guard, Ease.Out, Beat.Swing, least: 2),
+                St(0.02f, struck, Ease.In, Beat.Strike, chain: true, least: 2),
+                St(0.04f, With(struck, (ref Pose p) => { p.Lean = 2; if (cross) p.HandL.F -= 1.5f; else p.HandR.F -= 1.5f; })),
+                St(0.1f, rest, Ease.Both, least: 3));
+        }
+
+        static Clip FistUppercut(Pose rest)
+        {
+            var dipped = With(rest, (ref Pose p) =>
+            {
+                p.HandR = V(4.5f, 1, 4.5f);
+                p.HandL = V(-3.5f, 3, 10);
+                p.Yaw = 0;
+                p.Pitch = 35;
+                p.Twist = -30;
+                p.Drop = 2.5f;
+                p.Lean = 1;
+                p.Nod = 1;
+            });
+            var risen = With(rest, (ref Pose p) =>
+            {
+                p.HandR = V(2.5f, 7, 15.5f);
+                p.HandL = V(-4.5f, -1, 8);
+                p.Yaw = 0;
+                p.Pitch = 80;
+                p.Twist = 35;
+                p.Hop = 2.5f;
+                p.Lean = 1.5f;
+                p.FootR = V(3, 3, 1.5f);
+                p.FootL = V(-3, -1, 0.5f);
+            });
+            return Build(rest,
+                St(0.03f, dipped, Ease.Out, Beat.Swing, least: 2),
+                St(0.025f, risen, Ease.In, Beat.Strike, chain: true, least: 2),
+                St(0.05f, With(risen, (ref Pose p) => { p.Hop = 2; p.HandR.U -= 1; })),
+                St(0.11f, rest, Ease.Both, least: 3));
+        }
+
+        // Lute (0.45 s between attacks): the lute swung up across the body and a stroke down over the strings (the
+        // note flies as the hand comes down), the stroke back up from the other side, and for the third a chord with
+        // the lute lifted high and brought down on a hop.
+        static Clip Strum(Pose rest, int step)
+        {
+            bool up = step == 1, chord = step == 2;
+            var held = With(rest, (ref Pose p) =>
+            {
+                p.HandR = chord ? V(2, 1, 14.5f) : up ? V(3, 5, 7) : V(3.5f, 4, 10);
+                p.HandL = chord ? V(-3, 2, 12) : V(-3.5f, 4.5f, up ? 11 : 9);
+                p.Yaw = 0;
+                p.Pitch = chord ? 85 : up ? 40 : 75;
+                p.Twist = up ? -15 : 15;
+                p.Glow = 0.5f;
+                p.Hop = chord ? 2 : 0;
+                p.Lean = chord ? -1 : 0;
+            });
+            var sounded = With(rest, (ref Pose p) =>
+            {
+                p.HandR = chord ? V(3, 5, 7.5f) : up ? V(3.5f, 4.5f, 10) : V(3, 6, 7.5f);
+                p.HandL = chord ? V(-4, 5, 10.5f) : V(-3.5f, 5, up ? 8.5f : 10.5f);
+                p.Yaw = 0;
+                p.Pitch = chord ? 25 : up ? 75 : 40;
+                p.Twist = up ? 15 : -15;
+                p.Glow = 1;
+                p.Lean = chord ? 2 : 1;
+                p.Drop = chord ? 1.5f : 0;
+                p.FootL = V(-3, chord ? 3 : 1.5f, 0);
+            });
+            return Build(rest,
+                St(chord ? 0.07f : 0.04f, held, Ease.Out, Beat.Swing, least: 2),
+                St(0.03f, sounded, Ease.In, Beat.Strike, chain: true, least: 2),
+                St(0.08f, With(sounded, (ref Pose p) => { p.Glow = 0.4f; p.HandR.U += up ? 1 : -1; })),
+                St(0.2f, rest, Ease.Both, least: 4));
+        }
 
         // Dagger (0.31 s between attacks): a quick stab from the hip, a backhand stab from the other side, and a
         // spin on the heel with the blade out.

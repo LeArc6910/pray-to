@@ -13,11 +13,11 @@
 - 철산고는 몸통 박치기 폭을 시트 반경 1.2칸으로 두었다(대시에 피해가 있으면 반경이 있어야 한다).
 - 도발의 손짓은 피해 없는 둘레 기술이라 시트 확인의 예외(기사 도발·철벽과 같은 줄)에 넣었다.
 
-자리 것(Fable 몫, `Docs/ClassW2/README.md` 무도가 빌림 대조표):
-- 아이콘 13: `SkillArt`의 기 주황(`KiRamp`) 자리 그림.
-- 효과 13: `SkillFx.Monk.cs` `MonkBorrowed`에서 다른 스킬의 효과를 빌린다.
-- 소리 13: `SoundArtKits`의 둔탁한 타격+숨소리(높이 0~12).
-- 건틀릿 동작: 단검 동작(`HeroStyle.Dagger`)을 빌린다. 무기 그림(`HeroArt` 철판 주먹, `ItemArt.Gauntlet`)은 자리로 새로 그렸다. 질풍 연타 효과(`art_flurry_start`, `art_flurry`)도 자리 것이다.
+그림·소리(2026-12-03, 제 것):
+- 아이콘 13: `SkillArt.W2b.cs`(기 주황 `KiRamp`).
+- 효과 13: `SkillFx.W2b.cs`. 빌림 없음(`MonkBorrowed`는 비었다).
+- 소리 13: `SoundArt.W2b.cs`.
+- 건틀릿: 제 동작(`HeroStyle.Gauntlet`: 잽·크로스·어퍼컷, `HeroArt.Kinds.cs`), 든 그림(오른손만), 아이템 그림, 질풍 연타 효과(`art_flurry_start`, `art_flurry`) 모두 제 것. 남은 것은 README.
 - 기 점 열 개는 마나 아래(`GameRoot.DrawMechanic`, 주황, 5 이상이면 밝음).
 
 ## 새 무기: 건틀릿

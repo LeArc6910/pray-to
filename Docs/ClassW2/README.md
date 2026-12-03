@@ -33,6 +33,7 @@
 - 2026-12-03: W2b 묶음 2(음유시인 → 시간술사) 시작. 음유시인 구현(규칙·시험 11·통신 0.151.0, 새 무기 류트와 무기 기술 공명, 노래 켜고 끄기·박자 배율·불협화음·자장가·메아리·발라드·대합창·진혼곡, 연보라 박자 점, Playtest `scene bard`, 웹 점검 `bardclass`). 아이콘·효과·소리·류트 그림은 자리 것이다.
 - 2026-12-03: 음유시인 웹 점검 `--only bardclass`(07f93f2) 통과 14·실패 0(pc·phone-small). 박자 점(연보라), 노래 켬 표시, 진혼곡 둘레 7칸 고리와 피해 숫자가 사진에 보인다. 효과는 빌린 것이라 노래마다 구별은 잘 안 된다(자리 효과).
 - 2026-12-03: 시간술사 구현(규칙·시험 19·통신 0.152.0, 모래 차오름·스킬별 모래값, 호스트만 아는 10초 기억(저장 안 함, 시간술사가 있을 때만), 시간 느려짐(`SkipsTick`)·받는 피해 증가, 감속장·가속장, 잔상 재타격, 예지 회피, 되감기·회귀, 호박빛 모래 막대, Playtest `scene chrono`, 웹 점검 `chronoclass`). 아이콘·효과·소리는 자리 것이다. W2b 묶음 2 끝. 웹 점검 `--only chronoclass`(d307bcc1): 12 통과·실패 0, 사진 확인(모래 막대·휴대폰 세로 배치·시간 정지 이름표 정상, 장판 바닥 그림은 남은 것).
+- 2026-12-03: W2b 그림·소리 2부. 무도가·결계술사·음유시인·시간술사의 아이콘 52·효과 52·소리 52를 제 것으로 바꾸고, 건틀릿·류트의 든 그림·공격 동작·아이템 그림·무기 기술 효과, 결계 수 점·인 빛·깨짐 파편, 시간 장판 바닥 그림을 넣었다. 못 한 것은 아래 남은 것.
 
 ## 남은 것
 
@@ -42,10 +43,10 @@
   - 네크로맨서: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Necromancer.cs` `NecromancerBorrowed`)·소리 13은 자리 것. 시체 그림 없음(호스트만 안다), 해골·해골 마법사·군단 해골은 정령 몸을 뼈 빛(`CreatureArt.BoneWhite`)으로 칠해 쓴다, 영혼이 날아드는 효과 없음
   - 드루이드: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Druid.cs` `DruidBorrowed`)·소리 13은 자리 것. 늑대·곰·나무 정령·용 몸 그림이 없어 사람 몸에 빛깔만 입힌다(`WorldView.FormLook`: 늑대 푸른 잿빛, 곰 갈색, 나무 정령 초록, 용 붉음). 변신 소리와 무리 사냥 늑대의 제 몸도 없다(늑대는 마수 몸에 `CreatureArt.BeastBrown`).
   - 드루이드 타협(코드): 변신 중 스킬을 배우거나 칸을 바꾸면 사람으로 돌아온다. 형태가 바뀌면 클라이언트는 칸의 재사용 대기 표시를 처음부터 다시 받는다(호스트 값은 그대로).
-  - 무도가: 아이콘 13(`KiRamp`)·효과 13(`SkillFx.Monk.cs` `MonkBorrowed`)·소리 13 모두 자리 것. 건틀릿 제 동작이 없어 단검 동작을 빌린다(`HeroArt.StyleOf`). 건틀릿 무기·아이템 그림과 질풍 연타 효과는 자리 그림. 회피 순간(흘려보내기·무영보) 잔상 효과 없음.
-  - 결계술사: 아이콘 13(`WardRamp`)·효과 13(`SkillFx.Warden.cs` `WardenBorrowed`)·소리 13 모두 자리 것. 결계 그림은 매끈한 도형(`WorldView.Wards.cs`: 벽은 하늘색 막대와 흰 심, 진은 원과 테, 인은 발밑 고리, 성역 금빛, 천라지망 보랏빛)이다. 결계 수 점, 결계가 깨지는 조각 효과, 인 받은 몸 빛이 없다.
-  - 음유시인: 아이콘 13(`SongRamp`)·효과 13(`SkillFx.Bard.cs` `BardBorrowed`)·소리 13(뜯는 현) 모두 자리 것. 류트 제 동작이 없어 지팡이 동작을 빌린다(`HeroArt.MotionOf`). 류트 무기·아이템 그림과 공명 효과(신성 폭발 빌림)는 자리 그림. 노래가 켜진 동안 머리 위 음표·둘레 물결, 박자 맞춘 순간의 반짝임 효과, 잠든 몬스터 표시(Zz)가 없다.
-  - 시간술사: 아이콘 13(`SandRamp`)·효과 13(`SkillFx.Chrono.cs` `ChronoBorrowed`)·소리 13(째깍·모래 한숨) 모두 자리 것. 감속장·가속장의 바닥 그림, 느려진 몬스터 표시, 잔상 그림자, 예지 표시, 되감기·시간 도약의 지나온 길, 시간 정지의 화면 빛이 없다.
+  - 무도가: 아이콘 13·효과 13·소리 13은 제 것(2026-12-03, `SkillArt.W2b.cs`·`SkillFx.W2b.cs`·`SoundArt.W2b.cs`). 건틀릿은 제 그림과 제 동작(`HeroStyle.Gauntlet`: 잽·크로스·어퍼컷)이고 질풍 연타도 제 효과다. 남은 것: 건틀릿은 오른손만 그린다(왼손 그림 없음), 회피 순간(흘려보내기·무영보)에 몸 뒤로 남는 잔상 없음(회피 사실이 스냅숏에 없다).
+  - 결계술사: 아이콘 13·효과 13·소리 13은 제 것(2026-12-03). 결계 수 점(주인 발밑, `WorldView.W2b.cs` `DrawWardPips`), 인 받은 몸 둘레 빛(`SignGlow`), 결계가 깨질 때 파편(`mark_ward_break`)도 넣었다. 남은 것: 결계 수 점은 선 결계 수만 보이고 최대 수(빈 칸)는 없다(최대 수가 스냅숏에 없다). 벽·진 자체는 여전히 매끈한 도형(`WorldView.Wards.cs`).
+  - 음유시인: 아이콘 13·효과 13·소리 13(뜯는 현, 노래마다 가락)은 제 것(2026-12-03). 류트는 제 그림과 제 동작(`HeroStyle.Lute`: 타현)이고 공명도 제 효과다. 남은 것: 노래가 켜진 동안 머리 위 음표(켠 순간 효과만 있다), 박자 맞춘 순간의 반짝임, 잠든 몬스터 표시(Zz). 셋 다 스냅숏에 상태가 없다.
+  - 시간술사: 아이콘 13·효과 13·소리 13(째깍·모래)은 제 것(2026-12-03). 감속장·가속장·시간 정지는 지속 시간 동안 바닥 그림이 남는다(`WorldView.W2b.cs` `MarkField`, 1초마다 다시 그림). 남은 것(호스트만 아는 상태라 스냅숏에 더해야 한다): 느려진 몬스터 표시, 잔상 그림자(몸 뒤), 예지 표시(걸린 동안), 되감기·시간 도약의 지나온 길(쓴 순간 효과만 있다), 시간 정지의 화면 전체 빛(바닥 시계와 멈춘 먼지만). 장판이 일찍 사라져도 그림은 제 시간까지 남는다.
 
 ### 네크로맨서 빌림 대조표
 
@@ -83,75 +84,6 @@
 | ancient_treant 고대 나무 정령 | bulwark | 잎 초록 자리 그림 | 〃(11) |
 | dragon_awakening 용의 각성 | phoenix_descent | 잎 초록 자리 그림 | 〃(12) |
 
-### 무도가 빌림 대조표
+### 무도가·결계술사·음유시인·시간술사
 
-| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
-|---|---|---|---|
-| flurry_fist 연환권 | counter_strike | 주먹 셋 | 둔탁한 타격+숨(높이 0) |
-| deflect 흘려보내기 | iron_skin | 비낀 손 | 〃(1) |
-| beckon 도발의 손짓 | taunt | 손짓 | 〃(2) |
-| afterimage_step 잔영 걸음 | charge | 잔상 셋 | 〃(3) |
-| redirect 받아넘기기 | frenzy | 굽은 화살 | 〃(4) |
-| iron_mountain 철산고 | leap_strike | 어깨 | 〃(5) |
-| whirlwind_kick 선풍각 | berserk_whirl | 고리 | 〃(6) |
-| collapse_fist 붕권 | crush | 큰 주먹 | 〃(7) |
-| ki_wave 기공파 | power_shot | 기 줄기 | 〃(8) |
-| flow_stance 연격 자세 | war_cry | 물결 | 〃(9) |
-| ki_burst 기 폭발 | ground_slam | 터짐 | 〃(10) |
-| hundred_fists 백열권 | blade_storm | 주먹 여럿 | 〃(11) |
-| shadowless_step 무영보 | thunderclap | 그림자 발 | 〃(12) |
-
-### 결계술사 빌림 대조표
-
-| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
-|---|---|---|---|
-| ward_bolt 결계탄 | holy_bolt | 하늘색 자리 그림 | 유리 종+낮은 울림(높이 0) |
-| protect_sign 보호의 인 | holy_shield | 〃 | 〃(1) |
-| raise_barrier 방벽 세우기 | ice_wall | 〃 | 〃(2) |
-| recall_wards 결계 거두기 | holy_nova | 〃 | 〃(3) |
-| reflect_veil 반사막 | block_stance | 〃 | 〃(4) |
-| seal_circle 봉인진 | rime_ring | 〃 | 〃(5) |
-| drawing_ward 끌어들이는 결계 | taunt | 〃 | 〃(6) |
-| resonance 공명 | faith_aura | 〃 | 〃(7) |
-| ward_burst 결계 폭발 | spirit_blast | 〃 | 〃(8) |
-| dual_ward 이중 결계(패시브) | faith_aura | 〃 | 〃(12) |
-| guardian_circle 수호진 | holy_spring | 〃 | 〃(9) |
-| sanctuary 성역 | guardian_angel | 〃 | 〃(10) |
-| net_of_heaven 천라지망 | absolute_zero | 〃 | 〃(11) |
-
-### 음유시인 빌림 대조표
-
-| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
-|---|---|---|---|
-| sound_note 음표 | holy_bolt | 연보라 자리 그림 | 뜯는 현(높이 0) |
-| war_song 전쟁의 노래 | faith_aura | 〃 | 〃(1) |
-| guard_song 보호의 노래 | holy_shield | 〃 | 〃(2) |
-| discord 불협화음 | spirit_blast | 〃 | 〃(3) |
-| lullaby 자장가 | rime_ring | 〃 | 〃(4) |
-| gale_song 질풍의 노래 | faith_aura | 〃 | 〃(5) |
-| encore 앙코르 | blessing | 〃 | 〃(6) |
-| echo 메아리 | purify | 〃 | 〃(7) |
-| ballad 영웅의 발라드 | blessing | 〃 | 〃(8) |
-| harmony 화음(패시브) | faith_aura | 〃 | 〃(9) |
-| calm_song 고요의 노래 | heal | 〃 | 〃(10) |
-| grand_chorus 대합창 | guardian_angel | 〃 | 〃(11) |
-| requiem 진혼곡 | holy_spring | 〃 | 〃(12) |
-| 류트 공명(무기 기술) | holy_nova | 자리 그림(`SkillArt` Resound) | — |
-
-### 시간술사 빌림 대조표
-
-| 스킬 | 효과를 빌린 스킬 | 아이콘(자리) | 소리(자리) |
-|---|---|---|---|
-| time_bolt 시간 화살 | holy_bolt | 모래빛 자리 그림 | 째깍·모래(높이 0) |
-| haste 가속 | blessing | 〃 | 〃(1) |
-| rewind 되감기 | heal | 〃 | 〃(2) |
-| slow_field 감속장 | rime_ring | 〃 | 〃(3) |
-| afterimage 잔상 | faith_aura | 〃 | 〃(4) |
-| stasis 정지 | rime_ring | 〃 | 〃(5) |
-| time_leap 시간 도약 | charge | 〃 | 〃(6) |
-| premonition 예지 | holy_shield | 〃 | 〃(7) |
-| aging 노화 | spirit_blast | 〃 | 〃(8) |
-| hourglass 모래시계(패시브) | faith_aura | 〃 | 〃(9) |
-| haste_field 가속장 | faith_aura | 〃 | 〃(10) |
-| time_stop 시간 정지 | guardian_angel | 〃 | 〃(11) |
-| regression 회귀 | holy_spring | 〃 | 〃(12) |
+빌림 없음(2026-12-03). 아이콘 `SkillArt.W2b.cs`, 효과 `SkillFx.W2b.cs`(조각 `SkillFxArt.Signs.cs`), 소리 `SoundArt.W2b.cs`, 월드 표시 `WorldView.W2b.cs`. 미리보기는 `--only skills`·`skillfx`·`sounds`·`weapons`.

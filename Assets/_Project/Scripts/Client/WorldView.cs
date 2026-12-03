@@ -684,9 +684,10 @@ namespace Game.Client
             AnnouncePlace();
             DrawChickens();
             SwingDoors();
-            DrawMarks();
+            DrawStanding();
             DrawArenaGround();
             DrawWards();
+            DrawStanding();
             DrawPois(deltaTime);
             DrawTravel(deltaTime);
             _rendered = 3;
