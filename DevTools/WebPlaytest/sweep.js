@@ -2840,14 +2840,16 @@ async function bossplain(browser) {
       const plain = awake.bossPlain.split(',').filter(a => a);
       check(plain.length > 0, `${BossNames[id]}: 평타 목록 (${plain.join(' ')})`);
       for (const attack of plain) {
-        await game.send('heal; clear');
-        await game.wait(1500);
+        // Back in the arena each time: a blow can knock the player out of it, and a boss then takes no orders.
+        await game.send(`heal; clear; goto boss ${id}`);
+        await game.wait(1200);
         await game.send(`heal; boss ${id} use ${attack}`);
-        const s = await game.until(t => t.bossState === 'Telegraph' && t.bossAttack === attack && (t.bossTell || (t.marksShown || 0) > 0), 1500)
-          || await game.state();
-        const marks = s.marksShown || 0;
-        check(s.bossTell === true, `${BossNames[id]} ${attack}: 전조 동안 몸이 전조 색으로 빛난다 (빛 ${s.bossTell}, 표시 ${marks}, ${s.bossState}:${s.bossAttack})`);
+        const s = await game.until(t => t.bossState === 'Telegraph' && t.bossTell, 1500) || await game.state();
+        check(s.bossTell === true, `${BossNames[id]} ${attack}: 전조 동안 몸이 전조 색으로 빛난다 (빛 ${s.bossTell}, ${s.bossState}:${s.bossAttack})`);
         if (OnceUnmarked.includes(`${id}:${attack}`)) {
+          // The marks come a moment after the wind-up starts (the warden section waits 0.7 of the telegraph).
+          const m = await game.until(t => (t.marksShown || 0) > 0, 1500) || await game.state();
+          const marks = m.marksShown || 0;
           check(marks > 0, `${BossNames[id]} ${attack}: 예전에 숨겼던 평타도 바닥 표시가 보인다 (표시 ${marks})`);
           if (id === 'cave_warden' || profile === Profiles.phone) await game.shot(`bossplain-${id}-${attack}`, `${BossNames[id]} ${attack} 전조: 바닥 표시와 몸의 빛`);
         }
