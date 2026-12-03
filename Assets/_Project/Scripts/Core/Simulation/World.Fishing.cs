@@ -98,7 +98,7 @@ namespace Game.Core
                 if (--fishing.WaitTicks > 0) return;
                 // The fish is chosen as it bites, so the gauge can go at its speed.
                 fishing.Catch = PickFish(fishing.X, fishing.Y);
-                fishing.Difficulty = Difficulty(fishing.Catch);
+                fishing.Difficulty = FishDifficulty(fishing.Catch);
                 fishing.BiteTicks = Ticks(BiteSeconds + LifeBonus(player, LifeEffect.FishHold));
                 fishing.BiteElapsed = 0;
                 _events.Add(new SimEvent(SimEventType.Fishing, player.Id, amount: FishingBite + 16 * fishing.Difficulty, position: fishing.Spot));
@@ -111,7 +111,7 @@ namespace Game.Core
         public const int MaxDifficulty = 5;
 
         // How hard a fish is to land, 1 to 5: by how deep its water is, one more for a night fish.
-        public static int Difficulty(MaterialDefinition fish)
+        public static int FishDifficulty(MaterialDefinition fish)
         {
             if (fish == null) return 1;
             int depth = fish.Fish switch
@@ -224,7 +224,7 @@ namespace Game.Core
         public Vec2 Stand { get; }
         internal int WaitTicks { get; set; }
         internal int BiteTicks { get; set; }
-        // How long the bite has gone on, the fish on the line and how hard it is (World.Difficulty).
+        // How long the bite has gone on, the fish on the line and how hard it is (World.FishDifficulty).
         internal int BiteElapsed { get; set; }
         internal MaterialDefinition Catch { get; set; }
         public int Difficulty { get; internal set; } = 1;

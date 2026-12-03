@@ -1,0 +1,4 @@
+difficulty,name,health,damage
+easy,쉬움,1.0,1.0
+normal,보통,1.5,1.1
+hard,어려움,2.5,1.3

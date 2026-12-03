@@ -199,7 +199,7 @@ namespace Game.Core
                 enemy.Power = small ? from.Power * SplitPower : definition != from.Definition ? 1 + ZonePowerStep * from.ZoneLevels : from.Power;
                 // Of another kind (a big slime's halves): that kind's own health, as its zone makes it.
                 enemy.MaxHealth = enemy.Health = small ? Math.Max(1, from.MaxHealth * SplitHealth)
-                    : definition != from.Definition ? definition.Health * (1 + ZoneHealthStep * from.ZoneLevels)
+                    : definition != from.Definition ? MonsterHealth(definition) * (1 + ZoneHealthStep * from.ZoneLevels)
                     : from.MaxHealth;
                 enemy.Small = small;
                 // A big one's halves stay of its pack (its share of the reward, its room), one more than the roster.

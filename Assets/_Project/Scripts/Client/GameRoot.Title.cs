@@ -74,11 +74,20 @@ namespace Game.Client
         string _newWorld;
         ulong _newWorldSeed;
         string _newWorldSeedTyped = "";
+        // How hard the new world is (Docs/Difficulty.md 난이도 고르기): chosen on the page, kept in the world's save once
+        // it is played; the page starts at easy each time.
+        WorldDifficulty _newWorldDifficulty = WorldDifficulty.Easy;
+        WorldDifficulty _makeDifficulty = WorldDifficulty.Easy;
 
         // The new world's seed as its row shows it: the number, or the words typed for it.
         internal string NewWorldSeedLabel => _newWorld == null ? "" : NewWorld.SeedLabel(_newWorldSeedTyped, _newWorldSeed);
+        // The difficulty chosen on the new world page, and the new world's (the playtests read them).
+        internal WorldDifficulty MakeDifficulty => _makeDifficulty;
+        internal string NewWorldDifficulty => _newWorld == null ? "" : DifficultyText.Key(_newWorldDifficulty);
         // The seed of the world being started when it is one made on the page (StartHosting).
         ulong? _startSeed;
+        // ...and its difficulty (a world with a save keeps the one in it).
+        WorldDifficulty _startDifficulty;
         // The world picked on the list.
         string _pickedWorld = "";
         // The making pages.
@@ -972,7 +981,7 @@ namespace Game.Client
             {
                 var rect = GUILayoutUtility.GetRect(_menuColumn, ListRowHeight);
                 string name = _newWorld;
-                string seed = NewWorldSeedLabel;
+                string seed = NewWorldSeedLabel + " · " + DifficultyText.Name(_newWorldDifficulty);
                 if (ListRow(rect, name, _pickedWorld == name, true, false, out _, (r, s) =>
                     WorldFace(r, s, name, Strings.T("title.new_world_line", "새 월드 · 아직 들어가지 않았다"), string.Format(Strings.T("title.seed_line", "시드 {0}"), seed), Biome.Cave, false)))
                     Later(() => PressWorld(name));
@@ -993,7 +1002,7 @@ namespace Game.Client
                 }
                 else
                 {
-                    line = string.Format(Strings.T("title.world_line", "{0}일째 · {1}"), summary.Day, TitleDraw.Played(summary.PlayedSeconds));
+                    line = string.Format(Strings.T("title.world_line", "{0}일째 · {1}"), summary.Day, TitleDraw.Played(summary.PlayedSeconds)) + " · " + DifficultyText.Name(summary.Difficulty);
                     // This character's map of it: it has been there.
                     been = _beenWorlds.Contains(name);
                     more = TitleDraw.Ago(summary.LastPlayedAt) + (been ? " · " + Strings.T("title.been", "가 본 월드") : "");
@@ -1042,6 +1051,7 @@ namespace Game.Client
             }
             _worldName = _pickedWorld;
             _startSeed = _pickedWorld == _newWorld ? _newWorldSeed : (ulong?)null;
+            _startDifficulty = _pickedWorld == _newWorld ? _newWorldDifficulty : WorldDifficulty.Easy;
             NewLook = CharacterName == _newCharacter ? _newCharacterLook : CharacterLook.Default;
             switch (_hostKind)
             {
@@ -1064,6 +1074,7 @@ namespace Game.Client
             RefreshSaves();
             _makeWorldName = FreeWorldName();
             _makeSeed = "";
+            _makeDifficulty = WorldDifficulty.Easy;
             _makeWorldError = "";
             Open(MenuPage.MakeWorld);
         }
@@ -1096,10 +1107,33 @@ namespace Game.Client
             _makeSeed = TitleDraw.Field(new Rect(seedRow.x + label, seedRow.y + 3, _menuColumn - label, seedRow.height - 6), _makeSeed, NewWorld.SeedLength,
                 Strings.T("title.seed_field", "시드 칸"), Strings.T("title.seed_hint", "비우면 무작위"));
             GUILayout.Space(4);
+            // How hard the world is, for good (Docs/Difficulty.md 난이도 고르기): three buttons and what the chosen one does.
+            DifficultyRow(label);
+            GUILayout.Space(4);
             // How long a day takes in the worlds this player opens or hosts; joiners go by the host's (Docs/Time.md).
             DayLengthRow();
             GUILayout.Space(6);
             PageNote(Strings.T("title.seed_note", "같은 시드를 적으면 같은 동굴이 만들어진다. 숫자가 아니면 글자로 셈한다. 하루 길이는 설정에서도 바꾼다"));
+        }
+
+        // The difficulty's row: its name on the left, a button for each difficulty (the chosen one lit), and under them the
+        // chosen one's multipliers. The buttons share what the label leaves, so they fit a phone held upright.
+        void DifficultyRow(float label)
+        {
+            var row = GUILayoutUtility.GetRect(_menuColumn, RowHeight);
+            TitleDraw.Text(new Rect(row.x, row.y, label, row.height), Strings.T("title.difficulty", "난이도"), 13, TitleDraw.Ink);
+            var all = DifficultySheet.All;
+            float gap = 4;
+            float each = (row.width - label - gap * (all.Count - 1)) / all.Count;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var difficulty = all[i];
+                var rect = new Rect(row.x + label + i * (each + gap), row.y, each, row.height);
+                if (Item(rect, DifficultyText.Name(difficulty), _smallItem, Ui.Look.Text, "난이도: " + DifficultyText.Key(difficulty), chosen: _makeDifficulty == difficulty))
+                    Later(() => _makeDifficulty = difficulty);
+            }
+            GUILayout.Space(2);
+            PageNote(DifficultyText.Line(_makeDifficulty) + Strings.T("title.difficulty_note", ". 만든 뒤에는 바꿀 수 없다"));
         }
 
         void DayLengthRow()
@@ -1128,6 +1162,7 @@ namespace Game.Client
             // Nine digits when left to chance (NewWorld.RandomSeed), what was typed otherwise.
             _newWorldSeed = NewWorld.Seed(_makeSeed, NewWorld.RandomSeed((ulong)DateTime.UtcNow.Ticks));
             _newWorldSeedTyped = _makeSeed;
+            _newWorldDifficulty = _makeDifficulty;
             _pickedWorld = name;
             Open(MenuPage.Worlds);
         }
@@ -1260,6 +1295,12 @@ namespace Game.Client
 
         void DrawSettingsPage()
         {
+            // In a world: how hard it is (the host's choice, kept in its save; Docs/Difficulty.md 난이도 고르기).
+            if (_client != null)
+            {
+                Heading(Strings.T("menu.world_group", "이 월드"));
+                PageNote(string.Format(Strings.T("menu.difficulty", "난이도: {0}"), DifficultyText.Line(_client.Difficulty)));
+            }
             Heading(Strings.T("menu.sound_group", "소리"));
             // Each press turns it up a quarter, and from full back to off. The menu plays the cave's tune, so the
             // change is heard at once.
@@ -1360,7 +1401,7 @@ namespace Game.Client
         internal IEnumerable<string> CharacterRows => _characterList.Select(c => c.Summary == null ? $"{c.Name}|broken|{c.Broken}|"
             : $"{c.Name}|Lv {c.Summary.Level}|{TitleDraw.Played(c.Summary.PlayedSeconds)} · {TitleDraw.Ago(c.Summary.LastPlayedAt)}|{c.Summary.Look.Packed:x6}");
         internal IEnumerable<string> WorldRows => _worldList.Select(w => w.Summary == null ? $"{w.Name}|broken|{w.Broken}"
-            : $"{w.Name}|{w.Summary.Day}|{TitleDraw.Played(w.Summary.PlayedSeconds)} · {TitleDraw.Ago(w.Summary.LastPlayedAt)}");
+            : $"{w.Name}|{w.Summary.Day}|{TitleDraw.Played(w.Summary.PlayedSeconds)} · {TitleDraw.Ago(w.Summary.LastPlayedAt)}|{DifficultyText.Key(w.Summary.Difficulty)}");
         internal CharacterLook MakingLook => _makeLook;
 
         // Opens a page of the title by name (main, characters, make, worlds, newworld, together, saves, settings, keys); false

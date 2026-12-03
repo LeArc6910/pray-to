@@ -13,8 +13,10 @@ namespace CoreSandbox
     {
         public static void Run(LootData loot, MonsterData monsters, BossData bosses, string which)
         {
-            var rows = HitTable.Build(loot, monsters, bosses);
+            var level = DifficultySheet.Current.Of(Program.Difficulty);
+            var rows = HitTable.Build(loot, monsters, bosses, level.Damage);
             int only = Band(which);
+            if (level.Damage != 1) Console.WriteLine($"난이도 {level.Name}: 모든 공격 {level.Damage:0.##}배(목표는 쉬움의 것 그대로)");
             Console.WriteLine("한 방이 최대 생명력에서 가져가는 몫(Docs/Difficulty.md). 맨몸 / 앞 단계 장비 / 제 단계 장비(보통 등급 여섯 부위, 가운데 값),");
             Console.WriteLine("몬스터는 단계의 기준 레벨, 보스는 보스 레벨 + 1. 클래스 없음(전사는 생명력 +20%)");
             Console.WriteLine("방어: 받는 몫 = 바닥 + (1 − 바닥) / (1 + k × 비율^p), 비율 = 방어도 ÷ 단계 방어도 (Docs/ArmorCurve.md)");

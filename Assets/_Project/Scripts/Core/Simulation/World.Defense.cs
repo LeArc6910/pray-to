@@ -225,7 +225,7 @@ namespace Game.Core
                     if (!Map.InBounds(TileMap.Cell(at.X), TileMap.Cell(at.Y)) || Collision.Overlaps(Map, at, kind.Radius)
                         || _toStoneThrough.DistanceAt(TileMap.Cell(at.X), TileMap.Cell(at.Y)) == FlowField.Unreached) continue;
                     var enemy = SpawnEnemy(kind, at);
-                    enemy.MaxHealth = enemy.Health = kind.Health * health;
+                    enemy.MaxHealth = enemy.Health = MonsterHealth(kind) * health;
                     enemy.Power = power;
                     enemy.Rift = DefenseMonster;
                     defense.Monsters.Add(enemy);

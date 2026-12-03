@@ -33,7 +33,7 @@ namespace CoreSandbox
                     last = bot;
                     seen.Look(bot.World, bot.Player);
                     fell.Look(bot);
-                }, mapSize: mapSize, mapVersion: mapVersion, director: Program.Director);
+                }, mapSize: mapSize, mapVersion: mapVersion, director: Program.Director, difficulty: Program.Difficulty);
                 elites.Add($"- 시드 {seed}: {seen.Summary(run.Ticks)}");
                 falls.Add($"- 시드 {seed}: {fell.Summary(run.Memory)}");
                 // The things to find it used on its way (묶음 3a) and what they gave, beside the coins it holds at the end.

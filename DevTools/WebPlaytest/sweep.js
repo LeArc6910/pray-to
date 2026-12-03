@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -6585,6 +6585,56 @@ async function time(browser) {
   await game.context.close();
 }
 
+// ---------------------------------------------------------------- 난이도 고르기 (2026-12-03, Docs/Difficulty.md 난이도 고르기)
+// The new world page has a row of three difficulties (쉬움, 보통, 어려움), the chosen one lit and its multipliers under
+// them; the world is made at the one chosen, its row in the list says so, the host and the client both play at it, and
+// the settings page in the game shows it. On a PC, a phone upright and a small phone on its side.
+async function difficulty(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide-small']) {
+    note(`\n## 난이도 고르기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.toWorldList();
+    await game.press('새 월드');
+    let t = await game.until(r => r.title && r.title.page === 'makeworld', 5000);
+    check(!!t && t.title.makeDifficulty === 'easy', `${profileName}: 새 월드 화면은 쉬움에서 시작한다 (${t && t.title.makeDifficulty})`);
+    const rows = [];
+    for (const key of ['easy', 'normal', 'hard']) rows.push(...(await game.find(`난이도: ${key}`)).filter(b => b.shown));
+    check(rows.length === 3, `${profileName}: 난이도 단추가 셋 보인다 (${rows.map(b => b.label).join(', ')})`);
+    const out = rows.filter(b => b.rect[0] < -0.5 || b.rect[0] + b.rect[2] > b.screen.width + 0.5 || b.rect[1] + b.rect[3] > b.screen.height + 0.5);
+    check(out.length === 0, `${profileName}: 난이도 단추가 화면 안에 들어간다 (${out.map(b => b.label).join(', ') || '모두 안'})`);
+    await game.press('난이도: hard');
+    t = await game.until(r => r.title && r.title.makeDifficulty === 'hard', 3000);
+    check(!!t, `${profileName}: [어려움]을 누르면 어려움이 골라진다`);
+    const written = ((await game.texts()).written || []).join(' ');
+    check(/몬스터 체력 2\.5배 · 공격력 1\.3배/.test(written), `${profileName}: 고른 난이도의 배율이 설명에 보인다 (${(written.match(/어려움[^.]*/) || [''])[0]})`);
+    await game.shot(`difficulty-make-${profileName}`, '새 월드 화면: 난이도 [어려움]을 고르고 배율 설명');
+    await game.press('난이도: normal');
+    t = await game.until(r => r.title && r.title.makeDifficulty === 'normal', 3000);
+    check(!!t && /몬스터 체력 1\.5배 · 공격력 1\.1배/.test(((await game.texts()).written || []).join(' ')), `${profileName}: [보통]으로 바꾸면 설명도 1.5배·1.1배`);
+    await game.press('난이도: hard');
+    await game.until(r => r.title && r.title.makeDifficulty === 'hard', 3000);
+    await game.press('만들기');
+    t = await game.until(r => r.title && r.title.page === 'worlds', 5000);
+    check(!!t && t.title.newWorldDifficulty === 'hard', `${profileName}: 만든 월드가 어려움으로 남는다 (${t && t.title.newWorldDifficulty})`);
+    await game.shot(`difficulty-list-${profileName}`, '월드 목록: 새 월드 줄에 시드와 어려움');
+    await game.press('혼자 하기');
+    check(!!(await game.until(r => r.playing, 30000)), `${profileName}: 어려움 월드로 들어간다`);
+    await game.wait(1200);
+    const s = await game.state();
+    check(s.difficulty === 'hard' && s.clientDifficulty === 'hard', `${profileName}: 호스트와 화면 모두 어려움 (${s.difficulty}, ${s.clientDifficulty})`);
+    await game.send('monsters hold');
+    if (game.touch) await game.press('메뉴');
+    else await game.page.keyboard.press('Escape');
+    await game.until(r => r.hub, 3000);
+    await game.press('설정', '메뉴');
+    await game.wait(600);
+    const inGame = ((await game.texts()).written || []).join(' ');
+    check(/난이도: 어려움 — 몬스터 체력 2\.5배 · 공격력 1\.3배/.test(inGame), `${profileName}: 게임 안 설정 화면에 이 월드의 난이도 (${(inGame.match(/난이도:[^.]*/) || [''])[0]})`);
+    await game.shot(`difficulty-settings-${profileName}`, '게임 안 설정 화면 위의 「이 월드」 난이도');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 아레나 컨셉과 입장 연출 (2026-11-17, Docs/Bosses.md)
 // Every boss's arena is dressed to its own idea (arenas.csv): a picture of each with the boss held asleep, and the
 // report says its kind and that it is dressed. Then the entrances: the four with a motion of their own are photographed
@@ -12564,7 +12614,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

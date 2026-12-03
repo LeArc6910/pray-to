@@ -238,3 +238,13 @@ tip.worlds,지은 것과 상자는 월드에 남는다,What you build and your c
 tip.guide,[목표 안내]를 따라가면 처음 할 일을 알려 준다,Follow the [Goal guide] to learn what to do first
 tip.motion,설정의 [움직임: 줄이기]는 흔들림과 흐르는 배경을 멈춘다,[Motion: Reduced] in the settings stops shaking and the drifting background
 tip.daylength,하루 길이는 새 월드를 만들 때와 설정에서 바꾼다,Day length is set when making a world and in the settings
+# World difficulty (Docs/Difficulty.md 난이도 고르기, 2026-12-03): the names and what each does to the monsters.
+difficulty.easy,쉬움,Easy
+difficulty.normal,보통,Normal
+difficulty.hard,어려움,Hard
+difficulty.as_sheet,몬스터 체력·공격력 그대로,Monster health and damage as they are
+difficulty.effect,몬스터 체력 {0}배 · 공격력 {1}배,Monster health ×{0} · damage ×{1}
+title.difficulty,난이도,Difficulty
+title.difficulty_note,. 만든 뒤에는 바꿀 수 없다,. It cannot be changed once the world is made
+menu.difficulty,난이도: {0},Difficulty: {0}
+menu.world_group,이 월드,This world

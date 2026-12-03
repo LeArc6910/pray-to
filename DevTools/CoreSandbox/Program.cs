@@ -39,6 +39,7 @@ namespace CoreSandbox
     // dotnet run -- --pace [minutes] [seeds]          the pacing director's rhythm: a bot roaming a world of rooms, its tension
     //                                                 as a curve, the states, what was sent (--gear, --classes, --level; Docs/WorldRework.md)
     // add --no-director anywhere for the director not acting (as before it was made)
+    // add --difficulty <easy|normal|hard> to --hour or --hits for a world of that difficulty (Docs/Difficulty.md 난이도 고르기)
     // dotnet run -- --mapstats [seeds] [map size]     the map as numbers: rock, lumps, open floor, each biome, rooms, time (Docs/WorldRework.md)
     // add --gen <1|2|3|4|5|6|7> to --flow, --hour or --mapstats for the generator's version (--mapstats shows both without it;
     // the others play what a new world is made with, WorldGenerator.NewWorldVersion)
@@ -48,6 +49,8 @@ namespace CoreSandbox
         static bool NoPacks;
         // --no-director: the pacing director does not act (World.Director.cs, 묶음 4b), as before it was made.
         public static bool Director = true;
+        // --difficulty <easy|normal|hard>: the world's difficulty (Docs/Difficulty.md 난이도 고르기), for --hour and --hits.
+        public static WorldDifficulty Difficulty = WorldDifficulty.Easy;
 
         static void Main(string[] args)
         {
@@ -55,6 +58,16 @@ namespace CoreSandbox
             args = args.Where(a => a != "--no-packs").ToArray();
             Director = !args.Contains("--no-director");
             args = args.Where(a => a != "--no-director").ToArray();
+            int difficultyFlag = Array.IndexOf(args, "--difficulty");
+            if (difficultyFlag >= 0)
+            {
+                if (difficultyFlag + 1 >= args.Length || !Enum.TryParse(args[difficultyFlag + 1], true, out Difficulty))
+                {
+                    Console.WriteLine("--difficulty 뒤에는 easy, normal, hard 가운데 하나를 적는다");
+                    return;
+                }
+                args = args.Where((_, i) => i != difficultyFlag && i != difficultyFlag + 1).ToArray();
+            }
             int itemRarity = 0;
             int rarityFlag = Array.IndexOf(args, "--rarity");
             if (rarityFlag >= 0)
@@ -354,11 +367,11 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --rift [level] [stages] [seed] [--players 2] [--gear ...] [--classes ...] [--turrets N] [--kit] [--maze N] [--better 1-3] [--guard R]");
                     Console.WriteLine("       dotnet run -- --economy");
                     Console.WriteLine("       dotnet run -- --factory [minutes]");
-                    Console.WriteLine("       dotnet run -- --hour [minutes] [seed,seed,...] [map size] [--gen 1|2|3|4|5|6|7]");
+                    Console.WriteLine("       dotnet run -- --hour [minutes] [seed,seed,...] [map size] [--gen 1|2|3|4|5|6|7] [--difficulty easy|normal|hard]");
                     Console.WriteLine("       dotnet run -- --flow [seeds] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --loadtime [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --mapstats [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
-                    Console.WriteLine("       dotnet run -- --hits [1-5|copper|iron|mithril|obsidian|void|all]");
+                    Console.WriteLine("       dotnet run -- --hits [1-5|copper|iron|mithril|obsidian|void|all] [--difficulty easy|normal|hard]");
                     Console.WriteLine("       dotnet run -- --pace [minutes] [seeds] [--gear ...] [--classes ...] [--level 8] [--no-director]");
                     break;
             }

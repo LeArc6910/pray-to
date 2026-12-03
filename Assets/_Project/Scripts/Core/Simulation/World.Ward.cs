@@ -499,7 +499,7 @@ namespace Game.Core
                 if (ward.Kind != WardKind.Wall) continue;
                 if (!SegmentsCross(from, projectile.Position, ward.At, ward.End)
                     && Combat.DistanceToSegment(projectile.Position, ward.At, ward.End) > WallThickness / 2 + projectile.Radius * 0.5f) continue;
-                ward.Health -= projectile.Damage;
+                ward.Health -= BossBlow(projectile.Source, projectile.Damage);
                 _events.Add(new SimEvent(SimEventType.Burst, ward.Owner, amount: WardStoppedBurst, position: projectile.Position));
                 if (ward.Health <= 0) BreakWard(ward);
                 return true;

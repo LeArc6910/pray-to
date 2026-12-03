@@ -140,6 +140,13 @@ async function playPc(browser, profile) {
   await game.page.mouse.move(900, 360);
   await game.page.mouse.click(900, 360);
   await shot(game, profile, 'solo', '혼자 하기 첫 화면(HUD, 마나 막대, 스킬·퀵슬롯)');
+  // Difficulty (Docs/Difficulty.md 난이도 고르기): a world started without the page is easy, the host and the screen
+  // agree; the playtest command makes it hard (the page itself is sweep.js difficulty).
+  const easy = await state(game);
+  check(easy.difficulty === 'easy' && easy.clientDifficulty === 'easy', `난이도를 고르지 않은 월드는 쉬움 (${easy.difficulty}, ${easy.clientDifficulty})`);
+  await send(game, 'difficulty hard');
+  check((await state(game)).difficulty === 'hard', '시험 명령으로 월드 난이도를 어려움으로 바꾼다');
+  await send(game, 'difficulty easy');
 
   const before = await state(game);
   await game.page.keyboard.down('d');

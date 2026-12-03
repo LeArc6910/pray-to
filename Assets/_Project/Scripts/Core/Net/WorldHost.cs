@@ -406,7 +406,7 @@ namespace Game.Core
             _connections[connection] = new Connection { Player = player, SentKit = player.KitVersion };
 
             var map = _generated.Map;
-            Send(connection, new WelcomeMessage(player.Id, _seed, map.Width, map.Height, World.Spawn, ClassIndexes(player), player.SkillOrder, _generated.Version, MapPrintMade).Encode(),
+            Send(connection, new WelcomeMessage(player.Id, _seed, map.Width, map.Height, World.Spawn, ClassIndexes(player), player.SkillOrder, _generated.Version, MapPrintMade, World.Difficulty).Encode(),
                 reliable: true);
             foreach (byte[] message in TileChangesMessage.EncodeAll(World.ChangedTiles())) Send(connection, message, reliable: true);
             var crops = World.Crops.Select(c => CropEntry(new CropChange(c.X, c.Y, c))).ToList();
@@ -531,6 +531,7 @@ namespace Game.Core
             World.RestoreRails(save.FixedRails);
             World.RestoreDungeons(save.DungeonRecords, save.DungeonEntries);
             World.RestoreStarfall(save.StarsFallen);
+            World.RestoreDifficulty(save.Difficulty);
         }
 
         void Apply(Player player, InventoryCommandMessage command)
@@ -847,7 +848,7 @@ namespace Game.Core
             bosses = bosses.Concat(World.CallSpots
                 .Where(s => InView(s.Home, s.Definition.Radius))
                 .Select(s => new EntityState(
-                    s.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, s.Definition), s.Home, new Vec2(0, -1), s.Definition.Health, s.Definition.Health,
+                    s.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, s.Definition), s.Home, new Vec2(0, -1), World.BossHealth(s.Definition), World.BossHealth(s.Definition),
                     (byte)BossState.Dormant, World.CallSpotField(s))));
             var minions = World.Minions
                 .Where(m => InView(m.Position))

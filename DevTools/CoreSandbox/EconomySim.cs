@@ -49,7 +49,7 @@ namespace CoreSandbox
                 {
                     var fish = group.Where(m => !m.FishAtNight || night).ToList();
                     if (fish.Count == 0 || night && fish.All(m => !m.FishAtNight)) continue;
-                    float seconds = wait + (float)fish.Average(m => World.CenterTicks(World.Difficulty(m))) / World.TicksPerSecond + 0.5f;
+                    float seconds = wait + (float)fish.Average(m => World.CenterTicks(World.FishDifficulty(m))) / World.TicksPerSecond + 0.5f;
                     float perHour = 3600 / seconds * 1.12f;
                     float price = (float)fish.Average(m => Best(m).Value);
                     // A person buys at most DailySellLimit of each kind a day (2026-11-11, the content audit: the table

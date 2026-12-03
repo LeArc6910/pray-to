@@ -756,6 +756,9 @@ namespace Game.Core
 
         // Minutes of play a day takes in this world (the host's choice).
         public int DayMinutes { get; private set; } = Calendar.BaseDayMinutes;
+        // How hard the host's world is (World.Difficulty.cs), as its Welcome said; for the menu and the journal to show.
+        public WorldDifficulty Difficulty { get; private set; }
+        public DifficultyLevel DifficultyLevel => DifficultySheet.Current.Of(Difficulty);
 
         // Beside their own bed in the evening or at night, so they may lie down (World.Sleep says the same).
         public bool CanSleep =>
@@ -2315,6 +2318,7 @@ namespace Game.Core
             PlayerId = welcome.PlayerId;
             Seed = welcome.Seed;
             Generator = welcome.Generator;
+            Difficulty = welcome.Difficulty;
             var made = Made;
             Made = null;
             if (made != null && made.Seed == welcome.Seed && made.Map.Width == welcome.Width && made.Map.Height == welcome.Height && made.Version == welcome.Generator)

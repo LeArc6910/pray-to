@@ -45,6 +45,9 @@ dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword
 dotnet run --project DevTools/CoreSandbox -- --supports 60 --gear iron_sword
 # 새 캐릭터의 첫 한 시간을 안내대로(상태와 길찾기로 움직이는 봇, Docs/Playtest.md). 시드마다 지표 표와 막힘 보고서
 dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
+# 같은 첫 한 시간과 한 방 표를 보통·어려움 월드로(Docs/Difficulty.md 난이도 고르기). --difficulty는 --hour·--hits에 붙는다. 한 방 표의 목표는 쉬움의 것 그대로라 보통·어려움은 ✗가 나온다
+dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8 --difficulty hard
+dotnet run --project DevTools/CoreSandbox -- --hits --difficulty normal
 # 보스 도착 레벨(Docs/LevelCurve.md XP1·XP2): 같은 봇이 모르그까지(수호자·개미귀신·여왕·모르그) 가며 보스 목표가 왔을 때·쓰러뜨렸을 때 레벨. 한 시드 1분쯤. --no-gates로 관문(상한·봉인) 끄기
 dotnet run --project DevTools/CoreSandbox -- --journey 300 1,2,3,4
 # 디버그 빌드(dotnet run)는 한 시드에 10분 넘게 걸린다. Release로 빌드해 시드마다 따로 돌리면 한 시드 40초쯤. JOURNEY_TRACE=<목표 id>면 그 목표 동안 30초마다 레벨·경험치·쓰러짐·하는 일·건너뛴 목표를 찍는다(XP3a)
@@ -159,6 +162,8 @@ node DevTools/WebPlaytest/playtest.js --wait
 node DevTools/WebPlaytest/sweep.js --wait
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
+# 월드 난이도(Docs/Difficulty.md 난이도 고르기): 새 월드 만들기의 난이도 단추 셋(쉬움 처음 켜짐, 어려움·보통을 누르면 배수 설명이 바뀜), 만든 월드가 어려움, 호스트·클라이언트 난이도, 게임 안 [설정]의 "난이도: 어려움 — …"을 PC·휴대폰·작은 가로 휴대폰에서. 사진 difficulty-make·list·settings-*
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only difficulty
 # 생활 스킬 아홉(2026-12-02, Docs/LifeSkills.md): [생활]의 아홉 줄과 [자세히], 패시브, 20레벨 알림(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `lifexp <스킬> <경험치>`(알림 없이), `lifegain <스킬> <경험치>`(그 일을 한 것처럼), JSON `lifeLevels`·`lifeSpeed`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only lifeskills
 # 별이 떨어진 곳(LC2): 알림, 광맥, 별 몬스터 무리. Playtest 장면 `scene starfall`, `goto starfall [n]`, JSON `starfall`

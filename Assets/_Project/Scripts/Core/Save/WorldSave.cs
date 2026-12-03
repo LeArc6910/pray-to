@@ -34,7 +34,9 @@ namespace Game.Core
         // list reads them without the rest (ReadSummary).
         // 18 (2026-12-01, Docs/LevelCap60.md LC2): whether the stars have fallen (World.StarsFallen), last. Before it, a
         // world whose progress level reached 40 has them fall again when it loads (the veins come as new tile changes).
-        public const int FormatVersion = 18;
+        // 19 (2026-12-03, Docs/Difficulty.md 난이도 고르기): the world's difficulty (WorldDifficulty) as a byte, at the end of
+        // the head after the progress level, so the world list shows it. Before it, a world is easy.
+        public const int FormatVersion = 19;
         // How long each crop took to grow before format 7, in seconds, so a crop from then comes back as far along.
         static readonly Dictionary<string, float> SecondsBeforeDays = new Dictionary<string, float>
         {
@@ -90,6 +92,8 @@ namespace Game.Core
         // Which generator made the map (WorldGenerator.CaveVersion, RoomVersion): a world saved before there were two
         // is the caves of version 1, and goes on as them.
         public int Generator { get; private set; } = WorldGenerator.CaveVersion;
+        // How hard the world is (World.Difficulty.cs); easy for a save from before format 19.
+        public WorldDifficulty Difficulty { get; private set; }
         // Seconds since 1970 when it was saved, as the caller counted them: when it was last played. Nothing grows by it: a
         // closed world waits.
         public long SavedAt { get; }
@@ -190,6 +194,7 @@ namespace Game.Core
                 w.Write(world.DefenseLevel);
                 w.Write(world.DefenseDay);
                 w.Write(world.ProgressLevel);
+                w.Write((byte)world.Difficulty);
 
                 // A trap's grates still down go as the floor they fell on (World.SavedTiles).
                 var tiles = world.SavedTiles();
@@ -310,7 +315,7 @@ namespace Game.Core
                 using var r = new BinaryReader(new MemoryStream(data ?? Array.Empty<byte>()), Encoding.UTF8);
                 var head = ReadHead(r);
                 return new WorldSummary(name ?? "", head.Version, head.Seed, head.Width, head.Height, head.Generator, head.Clock, head.CreatedAt, head.Played,
-                    head.SavedAt, head.Visited, head.Progress);
+                    head.SavedAt, head.Visited, head.Progress, head.Difficulty);
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)
             {
@@ -319,7 +324,7 @@ namespace Game.Core
         }
 
         static (int Version, ulong Seed, int Width, int Height, int Generator, long SavedAt, long CreatedAt, double Played, int Visited, long Clock, int RiftTier,
-            int DefenseLevel, int DefenseDay, int Progress) ReadHead(BinaryReader r)
+            int DefenseLevel, int DefenseDay, int Progress, WorldDifficulty Difficulty) ReadHead(BinaryReader r)
         {
             int version = SavedItems.ReadHeader(r, Magic, FormatVersion, "월드");
             ulong seed = r.ReadUInt64();
@@ -337,7 +342,9 @@ namespace Game.Core
             int defenseLevel = version >= 9 ? r.ReadInt32() : 1;
             int defenseDay = version >= 9 ? r.ReadInt32() : 0;
             int progress = r.ReadInt32();
-            return (version, seed, width, height, generator, savedAt, createdAt, played, visited, clock, riftTier, defenseLevel, defenseDay, Math.Max(1, progress));
+            var difficulty = version >= 19 ? DifficultySheet.FromByte(r.ReadByte()) : WorldDifficulty.Easy;
+            return (version, seed, width, height, generator, savedAt, createdAt, played, visited, clock, riftTier, defenseLevel, defenseDay, Math.Max(1, progress),
+                difficulty);
         }
 
         // Throws InvalidDataException when the data is not a world save this game can read. Chests need the loot
@@ -348,7 +355,7 @@ namespace Game.Core
             try
             {
                 using var r = new BinaryReader(new MemoryStream(data ?? Array.Empty<byte>()), Encoding.UTF8);
-                var (version, seed, width, height, generator, savedAt, createdAt, played, visited, clock, riftTier, defenseLevel, defenseDay, progress) = ReadHead(r);
+                var (version, seed, width, height, generator, savedAt, createdAt, played, visited, clock, riftTier, defenseLevel, defenseDay, progress, difficulty) = ReadHead(r);
 
                 var names = new List<string>();
                 for (int count = r.ReadUInt16(); count > 0; count--) names.Add(r.ReadString());
@@ -465,7 +472,7 @@ namespace Game.Core
                 {
                     CreatedAt = createdAt, PlayedSeconds = played, Visited = visited,
                     Width = width, Height = height, Generator = generator, OpenedPois = opened, Prayers = prayers, LastCamps = camps, FixedRails = rails, DungeonEntries = entries,
-                    DungeonRecords = records, StarsFallen = starsFallen,
+                    DungeonRecords = records, StarsFallen = starsFallen, Difficulty = difficulty,
                 };
 
                 void Add<T>(T definition, Action<T> add, string id) where T : class

@@ -283,7 +283,9 @@ namespace Game.Core
         public const float TankHealth = 0.6f;
 
         // A field elite's hits (World.Elites.cs): a leader's, a big (L) leader's, a champion's.
-        public static IReadOnlyList<HitRow> Build(LootData loot, MonsterData monsters, BossData bosses)
+        // damage: how many times its sheet's damage every blow deals, a world difficulty's (DifficultyLevel.Damage, CoreSandbox
+        // --hits --difficulty); the targets stay the easy game's.
+        public static IReadOnlyList<HitRow> Build(LootData loot, MonsterData monsters, BossData bosses, float damage = 1f)
         {
             var rows = new List<HitRow>();
             const int Bands = DamageBands.Bands;
@@ -313,6 +315,7 @@ namespace Game.Core
 
             void Add(int band, int level, string group, string who, string what, HitKind kind, bool check, float raw)
             {
+                raw *= damage;
                 var bare = Player(level, 0);
                 var below = band > 1 ? Player(level, band - 1) : null;
                 var geared = Player(level, band);

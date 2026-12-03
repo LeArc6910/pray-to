@@ -95,6 +95,9 @@ namespace Game.Core
         public Boss PlaceBoss(BossDefinition definition, ArenaShape arena)
         {
             var boss = new Boss(_nextId++, definition, arena);
+            // The world's difficulty (World.Difficulty.cs).
+            boss.Health = boss.MaxHealth = BossHealth(definition);
+            _bossIds.Add(boss.Id);
             _bosses.Add(boss);
             SetTriggers(boss);
             return boss;
@@ -125,7 +128,7 @@ namespace Game.Core
             boss.CountedFor.Clear();
             boss.Fallen.Clear();
             foreach (var p in counted) boss.CountedFor.Add(p.Id);
-            boss.MaxHealth = definition.Health * (1 + definition.HealthPerPlayer / 100f * (players - 1));
+            boss.MaxHealth = BossHealth(definition) * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;
             boss.TaughtTick = -1;
@@ -1297,8 +1300,8 @@ namespace Game.Core
         void ResetBoss(Boss boss)
         {
             ClearAttacksFrom(boss);
-            boss.Health = boss.Definition.Health;
-            boss.MaxHealth = boss.Definition.Health;
+            boss.Health = BossHealth(boss.Definition);
+            boss.MaxHealth = BossHealth(boss.Definition);
             boss.Phase = 1;
             boss.Position = boss.Home;
             boss.Attack = null;

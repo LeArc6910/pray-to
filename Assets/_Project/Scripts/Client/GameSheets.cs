@@ -55,6 +55,8 @@ namespace Game.Client
         public TextAsset events;
         // Rift defense's stages (rift_stages.csv, Docs/RiftDefense.md).
         public TextAsset riftStages;
+        // The world's difficulties (difficulty.csv, Docs/Difficulty.md 난이도 고르기).
+        public TextAsset difficulty;
         // The story: its places, people and steps (Docs/Story.md, 2026-11-10).
         public TextAsset places;
         public TextAsset characters;
@@ -97,6 +99,7 @@ namespace Game.Client
         // Without the sheets (an asset made before they existed) there is no one.
         public DayEventData LoadEvents() => DayEventSheet.Parse(Text(events));
         public RiftStageData LoadRiftStages() => RiftStageSheet.Parse(Text(riftStages));
+        public DifficultyData LoadDifficulty() => DifficultySheet.Parse(Text(difficulty));
         public StoryData LoadStory(LootData loot, BossData bosses)
         {
             var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses);

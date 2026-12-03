@@ -27,6 +27,8 @@ namespace Game.Core
         // and the quiet after a peak. Off unless asked: the game's host and the bots that play as it turn it on; tests
         // and sims count without it.
         public bool Director { get; set; }
+        // How hard the world is (World.Difficulty.cs): chosen when it is made and kept in its save; easy unless chosen.
+        public WorldDifficulty Difficulty { get; set; }
     }
 
     // The host's simulation. It steps at a fixed TicksPerSecond and is the only thing that changes game state;
@@ -137,6 +139,9 @@ namespace Game.Core
         public Enemy SpawnEnemy(MonsterDefinition definition, Vec2 position)
         {
             var enemy = new Enemy(_nextId++, definition, position);
+            // The world's difficulty (World.Difficulty.cs): its health and its blows, before anything else multiplies them.
+            enemy.MaxHealth = enemy.Health = MonsterHealth(definition);
+            enemy.Fierce = MonsterDamageScale;
             _enemies.Add(enemy);
             return enemy;
         }
@@ -710,6 +715,8 @@ namespace Game.Core
             if (dodge && Parries(player)) return 0;
             // The samurai's 간파 (World.Samurai.cs).
             if (armor && source != 0 && SamuraiParries(player, source)) return 0;
+            // A boss's blow, times the world's difficulty (a monster's is already, Enemy.Fierce); not a burn or a share.
+            if (armor) damage = BossBlow(source, damage);
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
@@ -889,7 +896,7 @@ namespace Game.Core
         {
             int extra = Math.Max(0, zone - 1);
             if (extra == 0) return;
-            enemy.MaxHealth = enemy.Health = enemy.Definition.Health * (1 + ZoneHealthStep * extra);
+            enemy.MaxHealth = enemy.Health = MonsterHealth(enemy.Definition) * (1 + ZoneHealthStep * extra);
             enemy.Power = 1 + ZonePowerStep * extra;
             enemy.ZoneLevels = extra;
         }

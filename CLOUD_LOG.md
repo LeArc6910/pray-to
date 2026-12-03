@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 22:30 월드 난이도: 새 월드를 만들 때 쉬움·보통·어려움을 고른다(0.154.0, 저장 19판)
+
+- **바뀐 것**: 지금까지의 게임을 쉬움으로 두고, 새 월드 만들기에서 난이도를 고르게 했다. 배수는 새 시트 `Data/World/difficulty.csv`(쉬움 1·1, 보통 체력 1.5·공격력 1.1, 어려움 2.5·1.3)이다. 이 시트는 `GameSheets.difficulty`와 `SceneSetup`에 연결했다. 규칙은 Core `World.Difficulty.cs` 한 곳에 있다. 모든 몬스터는 `SpawnEnemy`에서 생기므로 생명력은 거기서 곱한다(들판·정예·던전·균열·소환·분열·이벤트·부하). 보스·끝판 보스는 `PlaceBoss`에서 곱한다. 공격력은 두 곳에서 곱한다. 몬스터의 모든 공격은 `Enemy.Fierce`를 거치고, 보스의 한 방은 `BossBlow`를 거친다(플레이어, 수호자 벽). 생명력을 절대값으로 다시 정하는 곳(구역, 분열 반쪽, 잠든 몬스터)도 같은 함수를 쓴다. 월드 저장은 19판이며 머리에 한 바이트를 더했고, 옛 저장은 쉬움으로 연다. `WelcomeMessage` 끝에 난이도를 실었다(0.154.0). 화면은 세 곳에 더했다. 새 월드 만들기에 `Ui.Button` 단추 셋과 배수 설명("만든 뒤에는 바꿀 수 없다")을 두었다. 월드 목록 줄과 게임 안 [설정]의 "이 월드"에는 난이도 이름이 붙는다. 이 일과 함께 이름이 겹친 낚시 함수를 `FishDifficulty`로 바꿨다. CoreSandbox `--hour`·`--hits`에 `--difficulty`를 더했다(`BotRun.FirstHour`와 `HitTable.Build`에 선택 인자)
+- **요청 대조**:
+  - 지금 난이도 = 쉬움: 됨(쉬움 1·1, 옛 저장도 쉬움, 시험 `TheDifficultyIsSavedAndAnOldSaveIsEasy`)
+  - 맵을 만들 때 고르기: 됨(새 월드 만들기의 단추 셋, PC·터치 모두 `Ui.Button`). 장면 명령 `difficulty`, Playtest 상태 `difficulty`·`clientDifficulty`·`makeDifficulty`·`newWorldDifficulty`. 웹 점검 `difficulty`(PC·휴대폰·작은 가로 휴대폰)와 `playtest.js` PC 확인을 더했다. 배포 뒤 돌린 결과는 아래 줄에 적는다
+  - 보통 체력 1.5배·공격력 1.1배, 어려움 2.5배·1.3배: 됨(시트, 시험 `EveryMonsterHasItsHealthAndBlowsMultiplied` 12종 × 3난이도, 보스 `ABossHasMoreHealth…`, 분열 `ABigSlimesHalves…`)
+  - 모든 몬스터: 일반·정예·보스·끝판 보스·던전·균열·소환·분열·이벤트·부하는 됨. 아래는 **곱하지 않는다**: 땅의 피해(고드름·틈), 보스 소품, 보스 탄이 거는 상태 이상의 양(피해는 곱한다), 보스 공격이 소환수·부하에게 주는 피해. 도감(`InventoryWindow.Journal.cs`)의 숫자도 시트 원래 값 그대로다
+  - 저장·협동: 됨(호스트가 정하고 손님은 받기만, 시험 `AJoinerIsToldTheHostsDifficulty`). 안내 목표: 해당 없음
+  - 문서: `Docs/Design.md`(월드 난이도), `Docs/Difficulty.md`(난이도 고르기, 봇 점검 표), `Docs/Codebase.md`(시트 목록·파일), `Docs/Commands.md`(시뮬레이션·웹 점검)
+  - 시뮬레이션: `--hits`는 쉬움 목표 밖 0줄, 보통 109줄, 어려움 318줄이다. **어려움에서는 보스 필살기를 제 단계 장비로 맞아도 115~117%라 쓰러진다**(쉬움 90%, 보통 98~99%). 정한 배수가 그대로 낸 결과라 고치지 않았다. --hour(시드 1~8, 보통·어려움) 결과는 돌리는 중이라 다음 항목에 적는다
+  - PlayMode 화면 시험(Unity): 새 장면은 더하지 않았다(웹 점검으로 본다)
+- **로컬에서 할 일**: 명령 한 줄을 다시 돌려 `GameSheets.difficulty`를 연결하고 새 파일 다섯의 `.meta`를 커밋한다(`LOCAL_TASKS.md` "2026-12-03 월드 난이도 받기"). 사람: 어려움에서 체력 2.5배가 단단하게 느껴지는지, 지루하게 오래 때리게 되는지
+- **로컬 확인**: [ ]
+
 ## 2026-12-03 21:50 보스·몬스터 바닥 경고가 아예 그려지지 않던 회귀 고침
 
 - **바뀐 것**: 12-03 06:35 커밋 b4fb31af(수도승·결계술사·음유시인·시간술사 그림·소리)를 합치면서 `WorldView.Render`의 `DrawMarks()` 호출이 `DrawStanding()`으로 바뀌어, 그 뒤로 보스와 일반 몬스터의 바닥 경고 표시(조준선·사거리)가 웹·휴대폰·PC 모두에서 하나도 그려지지 않았다(소리도). 웹 점검 `warden`·`bossplain`에서 모든 공격의 `marksShown`이 0, 사진에도 바닥 표시가 없어서 찾았다. 호출을 되살렸다(`DrawStanding()`은 원래대로 한 번만)

@@ -55,8 +55,9 @@ namespace Game.Core
     public sealed class WorldSummary
     {
         public WorldSummary(string name, int version, ulong seed, int width, int height, int generator, long clock, long createdAt, double playedSeconds,
-            long lastPlayedAt, int visited, int progressLevel)
+            long lastPlayedAt, int visited, int progressLevel, WorldDifficulty difficulty = WorldDifficulty.Easy)
         {
+            Difficulty = difficulty;
             Name = name ?? "";
             Version = version;
             Seed = seed;
@@ -91,5 +92,7 @@ namespace Game.Core
         public Biome? Deepest => BiomeVisits.Deepest(Visited);
         // The drop level the bosses beaten have raised it to (World.ProgressLevel).
         public int ProgressLevel { get; }
+        // How hard it is (World.Difficulty.cs); easy before format 19.
+        public WorldDifficulty Difficulty { get; }
     }
 }

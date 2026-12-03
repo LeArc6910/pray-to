@@ -305,6 +305,8 @@ namespace Game.Client
             if (days.Events.Count > 0) World.DayEvents = days;
             // Rift defense's stages; an empty sheet keeps the ones in code (RiftStageSheet.Default).
             RiftStageSheet.Use(sheets.LoadRiftStages());
+            // The world's difficulties; an empty sheet keeps the ones in code (DifficultySheet.Default).
+            DifficultySheet.Use(sheets.LoadDifficulty());
             _chosenClasses.RemoveAll(id => !_classes.Classes.Any(c => c.Id == id));
             var errors = new List<string>(_loot.Errors);
             errors.AddRange(_monsters.Errors);
@@ -1742,10 +1744,13 @@ namespace Game.Client
             _loader = null;
             _starting = default;
             var made = generated.Copy();
+            // A saved world's difficulty is the one in its save (WorldHost.Restore); a new one's was chosen on its page.
+            var difficulty = world?.Difficulty ?? _startDifficulty;
+            _startDifficulty = WorldDifficulty.Easy;
             _host = new WorldHost(seed, _monsters, _loot,
                 new HostConfig { MapSize = size, MapVersion = version },
                 bosses: _bosses, classes: _classes, tiles: _tiles, guide: _guide, npcs: _npcs,
-                worldConfig: new WorldConfig { Forage = true, DayMinutes = Settings.DayMinutes, QuickRest = Settings.QuickRest, Director = true }, story: _story,
+                worldConfig: new WorldConfig { Forage = true, DayMinutes = Settings.DayMinutes, QuickRest = Settings.QuickRest, Director = true, Difficulty = difficulty }, story: _story,
                 generated: generated);
             if (world != null)
             {

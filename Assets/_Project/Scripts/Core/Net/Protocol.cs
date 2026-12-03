@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.153.0";
+        public const string Version = "0.154.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -965,8 +965,9 @@ namespace Game.Core
     public sealed class WelcomeMessage
     {
         public WelcomeMessage(int playerId, ulong seed, int width, int height, Vec2 spawn, IReadOnlyList<int> classes = null, IReadOnlyList<int> skillOrder = null,
-            int generator = WorldGenerator.CaveVersion, ulong mapPrint = 0)
+            int generator = WorldGenerator.CaveVersion, ulong mapPrint = 0, WorldDifficulty difficulty = WorldDifficulty.Easy)
         {
+            Difficulty = difficulty;
             MapPrint = mapPrint;
             Generator = generator;
             SkillOrder = skillOrder ?? Array.Empty<int>();
@@ -986,6 +987,8 @@ namespace Game.Core
         public int Generator { get; }
         // The host's map as made (Core MapPrint.Of), so a joiner whose own came out otherwise asks for it. 0: not said.
         public ulong MapPrint { get; }
+        // How hard the host's world is (World.Difficulty.cs), for the joiner to see (0.154.0).
+        public WorldDifficulty Difficulty { get; }
         public Vec2 Spawn { get; }
         // The classes the host accepted, as indexes into the class sheet.
         public IReadOnlyList<int> Classes { get; }
@@ -1003,10 +1006,12 @@ namespace Game.Core
             Protocol.WriteIndexes(w, SkillOrder);
             w.Write((byte)Generator);
             w.Write(MapPrint);
+            w.Write((byte)Difficulty);
         });
 
         public static WelcomeMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Welcome, r =>
-            new WelcomeMessage(r.ReadInt32(), r.ReadUInt64(), r.ReadInt32(), r.ReadInt32(), r.ReadVec2(), Protocol.ReadIndexes(r), Protocol.ReadIndexes(r), r.ReadByte(), r.ReadUInt64()));
+            new WelcomeMessage(r.ReadInt32(), r.ReadUInt64(), r.ReadInt32(), r.ReadInt32(), r.ReadVec2(), Protocol.ReadIndexes(r), Protocol.ReadIndexes(r), r.ReadByte(), r.ReadUInt64(),
+                DifficultySheet.FromByte(r.ReadByte())));
     }
 
     // A player asking for other classes (indexes into the class sheet) or another order of their skills; and the

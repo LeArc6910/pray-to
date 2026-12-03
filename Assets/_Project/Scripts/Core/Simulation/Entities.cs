@@ -631,7 +631,9 @@ namespace Game.Core
         // Called in a fight by an elite or by a monster's summon (World.Elites.CallMinions, MonsterAttackShape.Summon):
         // like a boss's, it gives nothing when it falls, so a caller left alive is not a farm (2026-11-29).
         public bool Called { get; internal set; }
-        public float Damage => Definition.Damage * Power * (Empowered ? 1 + EmpowerShare : 1);
+        public float Damage => Definition.Damage * Power * Fierce * (Empowered ? 1 + EmpowerShare : 1);
+        // The world's difficulty on its blows (World.Difficulty.cs), set as it comes; 1 on easy.
+        public float Fierce { get; internal set; } = 1;
         // A rift defense's monster that goes for the tower and turns on nobody (World.RiftDefense.cs).
         public bool Charges { get; internal set; }
         // The band of gear its hits are weighed against (Difficulty): its kind's, a ward stone defense's the void one.
