@@ -2843,17 +2843,27 @@ async function bossplain(browser) {
         // Back in the arena each time: a blow can knock the player out of it, and a boss then takes no orders.
         await game.send(`heal; clear; goto boss ${id}`);
         await game.wait(1200);
-        await game.send(`heal; boss ${id} use ${attack}`);
-        const s = await game.until(t => t.bossState === 'Telegraph' && t.bossTell, 1500) || await game.state();
-        check(s.bossTell === true, `${BossNames[id]} ${attack}: 전조 동안 몸이 전조 색으로 빛난다 (빛 ${s.bossTell}, ${s.bossState}:${s.bossAttack})`);
-        if (OnceUnmarked.includes(`${id}:${attack}`)) {
-          // The marks come a moment after the wind-up starts (the warden section waits 0.7 of the telegraph).
-          const m = await game.until(t => (t.marksShown || 0) > 0, 1500) || await game.state();
-          const marks = m.marksShown || 0;
+        // Time at a quarter: the wind-up is short (0.6~0.9 s) and a poll takes about half a second.
+        await game.send(`heal; timescale 0.25; boss ${id} use ${attack}`);
+        // One poll for both: the wind-up is short, so the glow and the marks are watched together and
+        // whatever was seen at any moment of it counts.
+        const needMarks = OnceUnmarked.includes(`${id}:${attack}`);
+        let tell = false, marks = 0, seen = '';
+        const s = await game.until(t => {
+          if (t.bossState === 'Telegraph') {
+            tell = tell || t.bossTell === true;
+            marks = Math.max(marks, t.marksShown || 0);
+            seen = seen || `${t.bossState}:${t.bossAttack}`;
+          }
+          return tell && (!needMarks || marks > 0);
+        }, 5000) || await game.state();
+        check(tell, `${BossNames[id]} ${attack}: 전조 동안 몸이 전조 색으로 빛난다 (빛 ${tell}, ${seen || `${s.bossState}:${s.bossAttack}`})`);
+        if (needMarks) {
           check(marks > 0, `${BossNames[id]} ${attack}: 예전에 숨겼던 평타도 바닥 표시가 보인다 (표시 ${marks})`);
           if (id === 'cave_warden' || profile === Profiles.phone) await game.shot(`bossplain-${id}-${attack}`, `${BossNames[id]} ${attack} 전조: 바닥 표시와 몸의 빛`);
         }
         check(!s.warningSign, `${BossNames[id]} ${attack}: 평타라 경고 표지는 없다 (${s.warningSign})`);
+        await game.send('timescale 1');
       }
       await game.send('heal; clear');
     }
