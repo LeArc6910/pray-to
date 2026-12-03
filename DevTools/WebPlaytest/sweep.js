@@ -11648,8 +11648,10 @@ async function rogue(browser) {
     }, 1000);
     { const after = await game.state(); note(`${name}: 연막탄 앞 [${Object.keys(smokeBefore).join(' ')}] 뒤 [${after.monstersNear}]`); }
     check(!!s, `${name}: 연막탄이 둘레 슬라임의 눈을 가린다 (놓친 것 ${missed.length ? missed.join(' ') : '없음'})`);
+    { const t = await game.until(u => u.smokeShown >= 1, 1000) || await game.state();
+      check(t.smokeShown >= 1, `${name}: 연막이 지속 시간 내내 구름으로 남는다 (${t.smokeShown})`); }
     await game.wait(150);
-    await game.shot(`rogue-smoke-${name}`, '연막탄: 둘레 슬라임이 표적을 잃는다');
+    await game.shot(`rogue-smoke-${name}`, '연막탄: 둘레 슬라임이 표적을 잃고, 연기 구름이 끝날 때까지 남는다');
     await game.send('monsters hold; heal');
     await press(3, 'KeyF');
     await game.wait(150);
@@ -11786,7 +11788,10 @@ async function necromancer(browser) {
     const seen = s || (await game.state());
     check(!!s && seen.mechanic === 'souls', `${name}: 생명 흡수로 쓰러뜨린 슬라임이 시체와 영혼을 남긴다 (영혼 ${seen.souls}, 시체 ${seen.corpses}, 장치 ${seen.mechanic})`);
     check(!!seen.mechanicShown, `${name}: 마나 아래 영혼 점`);
-    await game.shot(`necromancer-souls-${name}`, '생명 흡수: 앞 일직선을 꿰뚫고, 마나 아래 옅은 초록 영혼 점이 찬다');
+    { const t = await game.until(u => u.corpsesShown >= 1 && u.soulsShown >= 1, 1500) || await game.state();
+      check(t.corpsesShown >= 1, `${name}: 시체가 쓰러진 자리에 그려진다 (${t.corpsesShown})`);
+      check(t.soulsShown >= 1, `${name}: 영혼이 강령술사에게 날아온다 (${t.soulsShown})`); }
+    await game.shot(`necromancer-souls-${name}`, '생명 흡수: 앞 일직선을 꿰뚫고, 쓰러진 자리에 뼈 무더기, 영혼이 날아와 마나 아래 초록 점이 찬다');
     await press(1, 'KeyE');
     s = await game.until(t => t.myMinions >= 1, 1500);
     check(!!s, `${name}: 해골 일으키기로 해골이 선다 (소환수 ${s ? s.myMinions : (await game.state()).myMinions})`);
@@ -11964,6 +11969,13 @@ async function monk(browser) {
       else await game.page.keyboard.press('KeyT');
       await game.wait(350);
       await game.shot(`monk-${ultimate}-${name}`, look);
+      if (ultimate === 'shadowless_step') {
+        await game.send('monsters go');
+        const t = await game.until(u => u.dodgeGhostsShown >= 1, 4500) || await game.state();
+        check(t.dodgeGhostsShown >= 1, `${name}: 무영보 중 피한 공격에 회피 잔상 (${t.dodgeGhostsShown})`);
+        await game.shot(`monk-dodge-${name}`, '회피: 몸 뒤로 금빛 잔상 둘이 옆으로 비껴 흩어진다');
+        await game.send('monsters hold; heal');
+      }
       await game.send('ultimate ready');
       await game.wait(300);
     }
@@ -12008,7 +12020,9 @@ async function chronoclass(browser) {
     check(!!s, `${name}: 감속장이 몬스터를 느리게 한다 (${JSON.stringify(s ? { f: s.timeFields, n: s.timeSlowed } : null)})`);
     s = await game.until(t => t.standingShown >= 1, 2000) || await game.state();
     check(s.standingShown >= 1, `${name}: 감속장이 바닥 그림으로 남는다 (${s.standingShown})`);
-    await game.shot(`chrono-slow_field-${name}`, '감속장: 겨눈 곳 3칸에 느린 시계 바닥 그림');
+    s = await game.until(t => t.timeSlowShown >= 1, 1500) || await game.state();
+    check(s.timeSlowShown >= 1, `${name}: 느려진 몬스터 머리 위에 시계 (${s.timeSlowShown})`);
+    await game.shot(`chrono-slow_field-${name}`, '감속장: 겨눈 곳 3칸에 느린 시계 바닥 그림, 느려진 슬라임 머리 위 작은 시계');
     await game.send('mechanic 100');
     await press(1, 'KeyE');
     await game.wait(100);
@@ -12033,10 +12047,34 @@ async function chronoclass(browser) {
       if (game.touch) await game.press('필살기');
       else await game.page.keyboard.press('KeyT');
       await game.wait(350);
+      if (ultimate === 'time_stop') {
+        const t = await game.until(u => u.timeVeilShown, 1500) || await game.state();
+        check(!!t.timeVeilShown, `${name}: 시간 정지 동안 화면 전체에 옅은 모래빛`);
+      }
       await game.shot(`chrono-${ultimate}-${name}`, look);
       await game.send('ultimate ready');
       await game.wait(300);
     }
+    // The second set (2026-12-03, the marks): 시간 도약, 잔상, 예지, 되감기.
+    await game.send('classes chronomancer 6,4,7,2; heal; mana 1000; mechanic 100');
+    await game.wait(500);
+    s = await game.state();
+    const trails = s.trailsShown;
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.trailsShown > trails, 2000) || await game.state();
+    check(s.trailsShown > trails, `${name}: 시간 도약이 지나온 길에 모래 자국 (${trails} → ${s.trailsShown})`);
+    await game.shot(`chrono-time_leap-${name}`, '시간 도약: 출발점의 시계와 지나온 길의 모래 알갱이');
+    await game.send('mechanic 100; mana 1000');
+    await press(1, 'KeyE');
+    s = await game.until(t => t.afterimagesShown >= 1, 2000) || await game.state();
+    check(s.afterimagesShown >= 1, `${name}: 잔상이 몸 뒤에 남는다 (${s.afterimagesShown})`);
+    await game.wait(300);
+    await game.shot(`chrono-afterimage-${name}`, '잔상: 몸 모양의 모래빛 그림자가 뒤에 남는다');
+    await game.send('mechanic 100; mana 1000');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.foresightShown >= 1, 2000) || await game.state();
+    check(s.foresightShown >= 1, `${name}: 예지가 머리 위 눈 표시로 보인다 (${s.foresightShown})`);
+    await game.shot(`chrono-premonition-${name}`, '예지: 머리 위에 눈 표시');
     await game.context.close();
   }
 }
@@ -12081,6 +12119,8 @@ async function bardclass(browser) {
     s = await game.until(t => /war_song/.test(t.songs || ''), 2000);
     check(!!s, `${name}: 전쟁의 노래가 켜진다 (${(s || await game.state()).songs})`);
     check(!!(s || (await game.state())).mechanicShown, `${name}: 마나 아래 박자 점`);
+    { const t = await game.until(u => u.notesShown >= 1, 1500) || await game.state();
+      check(t.notesShown >= 1, `${name}: 노래가 켜진 동안 머리 위 음표 (${t.notesShown})`); }
     await game.send('mechanic 4');
     await game.wait(300);
     await game.shot(`bard-beat-${name}`, '박자 4: 마나 아래 연보라 점 넷, 노래 하나 켜짐');
@@ -12091,11 +12131,14 @@ async function bardclass(browser) {
     await press(2, 'KeyR');
     s = await game.until(t => t.lulled > 0, 2000);
     check(!!s, `${name}: 자장가가 몬스터를 재운다 (${(s || await game.state()).lulled})`);
+    { const t = await game.until(u => u.zzShown >= 1, 1500) || await game.state();
+      check(t.zzShown >= 1, `${name}: 잠든 몬스터 위 Zz (${t.zzShown})`); }
     await game.shot(`bard-lullaby-${name}`, '자장가: 둘레 5칸이 잠든다(서리 고리 자리표시)');
     await game.wait(400);
     await press(3, 'KeyF');
     await game.wait(150);
     await game.shot(`bard-echo-${name}`, '메아리: 가까운 적에서 셋까지 튄다(정화 자리표시)');
+    note(`${name}: 박자에 맞은 기술 번쩍임 ${(await game.state()).beatsShown}번 (박자는 운이라 확인하지 않는다)`);
 
     for (const [ultimate, look] of [['grand_chorus', '대합창: 팀 모두 10초 강화(수호천사 자리표시)'], ['requiem', '진혼곡: 1초마다 둘레 7칸을 친다(성스러운 샘 자리표시)']]) {
       if (ultimate === 'requiem') await game.send('unlearn grand_chorus');
@@ -12155,6 +12198,7 @@ async function wardenclass(browser) {
     s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
     check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
     check(s.wardPipsShown >= 1, `${name}: 주인 발밑에 결계 수 점 (${s.wardPipsShown})`);
+    check(s.wardSlotsShown >= 1, `${name}: 아직 세울 수 있는 결계 자리가 어두운 점으로 (${s.wardSlotsShown})`);
     // The wall last: it stands 8 s, so it is fresh when the shooter is let go.
     await press(0, 'KeyQ');
     s = await game.until(t => t.wallsShown >= 1, 2000) || await game.state();

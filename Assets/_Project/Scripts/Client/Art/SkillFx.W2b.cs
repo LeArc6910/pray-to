@@ -28,6 +28,12 @@ namespace Game.Client
         // on whoever bears a sign, a slowing or a quickening field's floor, time stopped round its caster.
         public const string MarkWardBreak = "mark_ward_break", MarkWardSign = "mark_ward_sign", MarkSlowField = "mark_slow_field",
             MarkHasteField = "mark_haste_field", MarkTimeStop = "mark_time_stop";
+        // The classes' marks from the snapshot (World.Shown.cs, WorldView.Shown.cs). Those over a head are drawn from the
+        // feet lifted by c.Lift (the body's height); a ghost is the body's own picture, lifted to its middle.
+        public const string MarkTimeSlowed = "mark_time_slowed", MarkAfterimage = "mark_afterimage", MarkForesight = "mark_foresight",
+            MarkTimeTrail = "mark_time_trail", MarkSong = "mark_song", MarkBeat = "mark_beat", MarkAsleep = "mark_asleep", MarkDodge = "mark_dodge",
+            MarkSmoke = "mark_smoke", MarkSoul = "mark_soul";
+        public const float AfterimageSeconds = 0.5f;
         // How long one drawing of a standing mark lasts: the view draws it again as it ends.
         public const float MarkSeconds = 1f;
 
@@ -87,6 +93,91 @@ namespace Game.Client
                         Put(o, FxShape.Dot, Hours, 1, 2, Cos(a) * far, Body + Sin(a) * far * 0.7f, 0.5f + 0.4f * Rnd(93, i, 3));
                     }
                     return MarkSeconds;
+                }
+                case MarkTimeSlowed:
+                {
+                    // Slowed by time: a small clock over the head, its hand dragging backwards, sand hanging by it.
+                    Dial(o, t, 0, 6, 0.85f, 1, 2, true);
+                    Put(o, FxShape.Dot, Hours, 1, 2, 7, 4 + 3 * Sin(t * 90), 0.6f);
+                    return MarkSeconds;
+                }
+                case MarkForesight:
+                {
+                    // 예지: an open eye over the head, glowing as it watches, a glint now and then.
+                    float beat = Frac(t * 1.5f);
+                    Put(o, Sg, Hours, 1, SkillFxArt.SignEye, 0, 7 + Sin(t * 180), 0.75f + 0.25f * Sin(t * 360));
+                    Put(o, FxShape.Glint, Hours, 3, 0, 5, 10, 0.8f * (1 - beat));
+                    return MarkSeconds;
+                }
+                case MarkAfterimage:
+                    // 잔상: the body left behind a moment, in sand, thinning out.
+                    Put(o, FxShape.Ghost, Hours, 1, 0, 0, 0, 0.45f * (1 - U(t, 0, AfterimageSeconds)));
+                    return AfterimageSeconds;
+                case MarkDodge:
+                {
+                    // A blow turned aside: the body slipped out to either side and gone, a puff of ki at the feet.
+                    float u = U(t, 0, 0.35f);
+                    Put(o, FxShape.Ghost, Ki, 1, 0, -10 * Out(u), 0, 0.5f * (1 - u));
+                    Put(o, FxShape.Ghost, Ki, 1, 0, 10 * Out(u), 0, 0.35f * (1 - u));
+                    Put(o, FxShape.Glint, Ki, 5, 0, 0, 2, 0.8f * (1 - u));
+                    return 0.4f;
+                }
+                case MarkTimeTrail:
+                {
+                    // The way a rewind or a leap took: sand dots along it from the start to here, fading out from the
+                    // start, the back sign where it began.
+                    float dx = Cos(c.Dir * 57.29578f), dy = Sin(c.Dir * 57.29578f), L = c.Length;
+                    int count = Math.Max(3, (int)(L / 6));
+                    float fade = 1 - U(t, 0, 0.6f);
+                    for (int i = 0; i <= count; i++)
+                    {
+                        float back = L * i / count;
+                        Put(o, FxShape.Dot, Hours, 1, 2, -dx * back, Body - dy * back, fade * (0.9f - 0.5f * i / count), 0, false);
+                    }
+                    Put(o, Sg, Hours, 1, SkillFxArt.SignBack, -dx * L, Body + 8 - dy * L, fade);
+                    Dial(o, t, -dx * L, -dy * L, 0.5f * fade, 1, 10, true, true);
+                    return 0.6f;
+                }
+                case MarkSong:
+                    // A song on: notes rising over the head, one or two at a time.
+                    Notes(o, Song, Math.Max(2, c.Seed % 2 + 2), t, 0, MarkSeconds, 7, 12, 94, 0, 0);
+                    return MarkSeconds;
+                case MarkBeat:
+                {
+                    // Struck on the beat: a bright glint at the body and a ring of sound out from it.
+                    float u = U(t, 0, 0.35f);
+                    Put(o, FxShape.Glint, Song, 7, 0, 0, Body + 2, 1 - u);
+                    Sound(o, Song, t, 0, 16, 0.8f);
+                    return 0.35f;
+                }
+                case MarkAsleep:
+                    // Sleeping a lullaby: Z after Z drifting up from the head.
+                    Float(o, Sg, Song, 1, SkillFxArt.SignZ, 2, t, 0, MarkSeconds, 3, 10, 95, 3, 0);
+                    return MarkSeconds;
+                case MarkSmoke:
+                {
+                    // A smoke cloud as long as it stands: grey puffs swelling over it, one wave after another, its edge
+                    // faint on the floor.
+                    for (int k = 0; k < 3; k++)
+                        Puffs(o, FxRamp.Smoke, 8, t, -0.5f + k * 0.5f, 0.5f + k * 0.5f, R * 0.15f, R * 0.85f, 96 + k * 7, 9, 0.5f, 0, 4, 5);
+                    Put(o, FxShape.Broken, FxRamp.Smoke, SkillFxArt.Even(2 * R), SkillFxArt.BrokenFrame(1, 6, (int)(t * 2) & 7), 0, 0, 0.35f, 0, true);
+                    return MarkSeconds;
+                }
+                case MarkSoul:
+                {
+                    // A soul from a death to the necromancer: a wisp on a curling path, quicker as it nears, a glint as
+                    // it arrives.
+                    float dx = Cos(c.Dir * 57.29578f), dy = Sin(c.Dir * 57.29578f), L = c.Length;
+                    float u = U(t, 0, 0.6f), along = L * u * u;
+                    float swing = Sin(u * 180) * 10 * (c.Seed % 2 == 0 ? 1 : -1);
+                    float x = dx * along - dy * swing, y = Body + dy * along + dx * swing;
+                    if (u < 1)
+                    {
+                        Put(o, FxShape.Wisp, FxRamp.Soul, 5, (int)(t * 12) & 3, x, y, 0.9f, c.Dir * 57.29578f);
+                        Put(o, FxShape.Dot, FxRamp.Soul, 1, 2, x - dx * 5, y - dy * 5, 0.5f);
+                    }
+                    Put(o, FxShape.Glint, FxRamp.Soul, 5, 0, dx * L, Body + dy * L, In(t, 0.55f, 0.75f) ? 1 - U(t, 0.55f, 0.75f) : 0);
+                    return 0.75f;
                 }
             }
             return 0;

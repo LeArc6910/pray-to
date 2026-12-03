@@ -226,7 +226,6 @@ namespace Game.Client
         // A burst where a skill's projectile lands (the host says where).
         void ShowBurstFx(SkillDefinition skill, Vector3 at, bool mine)
         {
-            MarkField(skill, at, mine);
             AddFx(FxProgram.Hit, skill.Id, at, new FxContext { Radius = skill.Radius * Sprites.PixelsPerUnit, Main = MainRamp(skill, SkillTag.None) }, mine, light: skill.Radius + 2.5f);
         }
 

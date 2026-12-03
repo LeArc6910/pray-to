@@ -302,6 +302,13 @@ namespace Game.Core.Tests
             Assert.AreEqual(5, Vec2.Distance(start, chrono.Position), 0.3f);
             Assert.AreEqual(World.Ticks(11), chrono.CooldownTicks(SlotOf(chrono, "stasis")), 1);
             Assert.AreEqual(World.Ticks(5), chrono.CooldownTicks(SlotOf(chrono, "aging")), 1);
+            // Shown only (World.Shown.cs): the path it leapt, from where it stood to where it landed, over for a moment.
+            var trail = world.Shown().Single(m => m.Kind == ShownKind.TimeTrail);
+            Assert.AreEqual(chrono.Id, trail.Subject);
+            Assert.AreEqual(0, Vec2.Distance(start, trail.At), 1e-3f);
+            Assert.AreEqual(0, Vec2.Distance(chrono.Position, trail.To), 1e-3f);
+            Run(world, World.TrailSeconds + 0.1f);
+            Assert.IsFalse(world.Shown().Any(m => m.Kind == ShownKind.TimeTrail), "the trail is gone once over");
         }
 
         [Test]

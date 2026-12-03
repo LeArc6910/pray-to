@@ -1900,6 +1900,16 @@ namespace Game.Client
             var armL = new PixelImage(Size, Size);
             Arm(armL, rig.ShoulderL.X, rig.ShoulderL.Y, rig.HandL.X, rig.HandL.Y, colors);
             layers.Add((ArmDepth(rig.ShoulderL, rig.HandL), 1, armL));
+            // Gauntlets are a pair: the other plated fist on the left hand, pointing the way the forearm does, under
+            // the hand as the right one is.
+            if (gear.Shape == "gauntlet" && pose.Empty < 0.99f)
+            {
+                float dx = rig.HandL.X - rig.ShoulderL.X, dy = rig.HandL.Y - rig.ShoulderL.Y, length = MathF.Sqrt(dx * dx + dy * dy);
+                var fistL = new PixelImage(Size, Size);
+                if (length > 0.01f) Weapon(fistL, gear, rig.HandL.X, rig.HandL.Y, dx / length, dy / length, 1, pose, 0, 0);
+                else Weapon(fistL, gear, rig.HandL.X, rig.HandL.Y, 0, 1, 1, pose, 0, 0);
+                layers.Add((ArmDepth(rig.ShoulderL, rig.HandL), 0, fistL));
+            }
 
             // On each side of the body the weapon goes under the arms, so the hand closes over its grip; the arms far
             // one first.

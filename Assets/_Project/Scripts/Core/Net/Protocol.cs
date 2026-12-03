@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.152.0";
+        public const string Version = "0.153.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1581,6 +1581,10 @@ namespace Game.Core
         public static readonly IReadOnlyList<GimmickState> NoGimmicks = new GimmickState[0];
         public IReadOnlyList<WardState> Wards { get; set; } = NoWards;
         public static readonly IReadOnlyList<WardState> NoWards = new WardState[0];
+        // The classes' marks (World.Shown.cs), drawn only: ShownMost at most.
+        public IReadOnlyList<ShownState> Shown { get; set; } = NoShown;
+        public static readonly IReadOnlyList<ShownState> NoShown = new ShownState[0];
+        public const int ShownMost = 96;
 
         public byte[] Encode() => Protocol.Build(MessageType.Snapshot, w =>
         {
@@ -1754,6 +1758,19 @@ namespace Game.Core
                 w.Write(ward.Bearer);
                 w.Write(ward.Health);
             }
+            w.Write((byte)Math.Min(Shown.Count, ShownMost));
+            foreach (var mark in Shown.Take(ShownMost))
+            {
+                w.Write((byte)mark.Kind);
+                w.Write(mark.Serial);
+                w.Write(mark.Subject);
+                if (ShownState.Placed(mark.Kind)) w.WriteNear(mark.At, Self.Position);
+                if (ShownState.Travels(mark.Kind)) w.WriteNear(mark.To, Self.Position);
+                if (ShownState.Wide(mark.Kind)) w.Write((byte)Math.Clamp((int)MathF.Round(mark.Radius * 8), 0, 255));
+                w.Write(Protocol.Ticks(mark.Left));
+                w.Write(Protocol.Ticks(mark.Span));
+                w.Write(mark.Value);
+            }
         });
 
         public static SnapshotMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Snapshot, r =>
@@ -1895,8 +1912,19 @@ namespace Game.Core
             for (int count = r.ReadByte(); count > 0; count--)
                 wards.Add(new WardState(r.ReadInt32(), (WardKind)r.ReadByte(), r.ReadInt32(), r.ReadNear(position), r.ReadNear(position), r.ReadByte() / 32f,
                     r.ReadInt32(), r.ReadByte()));
+            var shown = new List<ShownState>();
+            for (int count = r.ReadByte(); count > 0; count--)
+            {
+                var kind = (ShownKind)r.ReadByte();
+                int serial = r.ReadInt32(), subject = r.ReadInt32();
+                var at = ShownState.Placed(kind) ? r.ReadNear(position) : default;
+                var to = ShownState.Travels(kind) ? r.ReadNear(position) : default;
+                float radius = ShownState.Wide(kind) ? r.ReadByte() / 8f : 0;
+                int left = r.ReadUInt16(), span = r.ReadUInt16();
+                shown.Add(new ShownState(kind, serial, subject, at, to, radius, left, span, r.ReadByte()));
+            }
             return new SnapshotMessage(tick, self, entities, projectiles, hazards, events, clock, sleepers, rift, defense, dayMinutes)
-                { Props = props, Gimmicks = gimmicks, Wards = wards };
+                { Props = props, Gimmicks = gimmicks, Wards = wards, Shown = shown };
         });
     }
 }

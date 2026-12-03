@@ -377,6 +377,7 @@ namespace Game.Core
                 }
             }
             if (!evaded) return false;
+            Pass(ShownKind.Dodge, player.Id, player.Position, ticks: Ticks(DodgeShownSeconds));
             player.Dodges++;
             _events.Add(new SimEvent(SimEventType.Dodged, source, player.Id));
             return true;

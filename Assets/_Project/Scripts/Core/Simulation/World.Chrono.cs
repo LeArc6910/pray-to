@@ -235,6 +235,7 @@ namespace Game.Core
                 Restore(target, moment, false);
                 if (!stay && CanRewindTo(target, moment))
                 {
+                    Pass(ShownKind.TimeTrail, target.Id, target.Position, moment.Position, ticks: Ticks(TrailSeconds));
                     target.Position = moment.Position;
                     target.Corrections++;
                 }
@@ -318,7 +319,11 @@ namespace Game.Core
                 if (Vec2.Distance(next, player.Position) < 1e-4f) break;
                 player.Position = next;
             }
-            if (Vec2.Distance(start, player.Position) > 1e-4f) player.Corrections++;
+            if (Vec2.Distance(start, player.Position) > 1e-4f)
+            {
+                player.Corrections++;
+                Pass(ShownKind.TimeTrail, player.Id, start, player.Position, ticks: Ticks(TrailSeconds));
+            }
             int longest = -1;
             for (int s = 0; s < player.Skills.Count; s++)
                 if (s != slot && player.CooldownTicks(s) > 0 && (longest < 0 || player.CooldownTicks(s) > player.CooldownTicks(longest))) longest = s;
@@ -385,6 +390,7 @@ namespace Game.Core
             int ticks = player.DurationFor(skill);
             float radius = player.RadiusOf(skill);
             StopAround(player.Position, radius, ticks);
+            Pass(ShownKind.TimeStop, player.Id, player.Position, radius: radius, ticks: ticks);
             foreach (var boss in _bosses)
                 if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius)
                 {

@@ -3378,6 +3378,19 @@ namespace Game.Client
                 json.Field("wardPipsShown", root.View?.WardPipsShown ?? 0);
                 json.Field("wardBreaks", root.View?.WardBreaks ?? 0);
                 json.Field("standingShown", root.View?.StandingShown ?? 0);
+                json.Field("wardSlotsShown", root.View?.WardSlotsShown ?? 0);
+                json.Field("smokeShown", root.View?.SmokeShown ?? 0);
+                json.Field("timeSlowShown", root.View?.TimeSlowShown ?? 0);
+                json.Field("afterimagesShown", root.View?.AfterimagesShown ?? 0);
+                json.Field("foresightShown", root.View?.ForesightShown ?? 0);
+                json.Field("notesShown", root.View?.NotesShown ?? 0);
+                json.Field("zzShown", root.View?.ZzShown ?? 0);
+                json.Field("corpsesShown", root.View?.CorpsesShown ?? 0);
+                json.Field("trailsShown", root.View?.TrailsShown ?? 0);
+                json.Field("beatsShown", root.View?.BeatsShown ?? 0);
+                json.Field("dodgeGhostsShown", root.View?.DodgeGhostsShown ?? 0);
+                json.Field("soulsShown", root.View?.SoulsShown ?? 0);
+                json.Field("timeVeilShown", root.View?.TimeVeilShown ?? false);
                 json.Field("wardStops", root.View?.WardStops ?? 0);
                 // The monk's (W2b): ki on the host.
                 json.Field("ki", player.Mechanic?.Id == ClassMechanics.Ki ? player.MechanicValue : -1);

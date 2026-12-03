@@ -90,11 +90,11 @@ namespace Game.Core
             foreach (var player in _players)
             {
                 if (!IsNecromancer(player) || player.IsDead) continue;
-                if (player == killer || Vec2.Distance(player.Position, enemy.Position) <= SoulReach) AddSouls(player, 1);
+                if (player == killer || Vec2.Distance(player.Position, enemy.Position) <= SoulReach) SoulFrom(player, enemy.Position, 1);
             }
             if (_curses.TryGetValue(enemy.Id, out var curse))
             {
-                if (curse.Souls) AddSouls(FindPlayer(curse.Owner), 1);
+                if (curse.Souls) SoulFrom(FindPlayer(curse.Owner), enemy.Position, 1);
                 _curses.Remove(enemy.Id);
             }
         }
@@ -106,8 +106,16 @@ namespace Game.Core
             if (_corpses.Count > CorpseCap) _corpses.RemoveRange(0, _corpses.Count - CorpseCap);
             foreach (var player in _players)
                 if (IsNecromancer(player) && (boss.CountedFor.Contains(player.Id) || Vec2.Distance(player.Position, boss.Position) <= SoulReach))
-                    AddSouls(player, BossSouls);
+                    SoulFrom(player, boss.Position, BossSouls);
             _curses.Remove(boss.Id);
+        }
+
+        // Souls from a death: given, and shown flying to the necromancer (display only).
+        void SoulFrom(Player player, Vec2 at, int souls)
+        {
+            if (!IsNecromancer(player) || player.IsDead) return;
+            AddSouls(player, souls);
+            Pass(ShownKind.Soul, player.Id, at, player.Position, ticks: Ticks(SoulSeconds), value: (byte)souls);
         }
 
         // A kill by one of the player's blows (HitEnemy, HitBoss): 영혼 사냥 and 영혼 수확 give one more.

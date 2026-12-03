@@ -103,6 +103,7 @@ namespace Game.Core
             }
             player.MechanicValue = Math.Min(ClassMechanics.BeatMax, player.MechanicValue + 1);
             player.MechanicIdle = 0;
+            Pass(ShownKind.Beat, player.Id, player.Position, ticks: Ticks(BeatSeconds), value: (byte)player.MechanicValue);
             return 1 + player.MechanicValue * BeatStep;
         }
 

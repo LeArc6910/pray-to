@@ -943,8 +943,14 @@ namespace Game.Core
             var wards = World.Wards.Where(w => InView((w.At + w.End) * 0.5f, w.Radius + (w.End - w.At).Length * 0.5f))
                 .Select(w => new WardState(w.Id, w.Kind, w.Owner, w.At, w.End, w.Radius, w.Bearer, (byte)Math.Clamp((int)MathF.Ceiling(w.HealthShare * 100), 0, 100)))
                 .ToList();
+            // The classes' marks in view (World.Shown.cs): those on a body by the body, the rest by where they are.
+            var marks = World.Shown()
+                .Where(m => m.Subject == viewer.Id || shown.Contains(m.Subject) && !ShownState.Placed(m.Kind)
+                    || ShownState.Placed(m.Kind) && (InView(m.At, m.Radius + 1) || ShownState.Travels(m.Kind) && InView(m.To, 1)))
+                .Take(SnapshotMessage.ShownMost)
+                .ToList();
             return new SnapshotMessage(World.Tick, self, entities, projectiles, hazards, events, World.Clock, World.Sleepers, rift, defense, World.DayMinutes)
-                { Props = props, Gimmicks = gimmicks, Wards = wards };
+                { Props = props, Gimmicks = gimmicks, Wards = wards, Shown = marks };
         }
 
         // The most of the bosses' ground (lava, water, cracks, rock) a snapshot carries (R2: a boss lays six at most).

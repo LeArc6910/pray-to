@@ -409,6 +409,7 @@ namespace Game.Core
                 foreach (var (id, amount) in struck) Poison(player, id, amount * ToxicSmokeShare, slot + 1, false);
             if (player.Forked(skill, SkillForkRules.ThickSmoke))
                 _smokes.Add((player.Id, player.Position, radius, Ticks(ThickSmokeSeconds) + player.DurationFor(skill) - Ticks(skill.Duration)));
+            else Pass(ShownKind.Smoke, player.Id, player.Position, radius: radius, ticks: blind);
         }
 
         void Rend(Player player, SkillDefinition skill, int slot)
