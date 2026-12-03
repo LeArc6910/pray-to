@@ -774,29 +774,142 @@ namespace Game.Client
                     level = 1f;
                     break;
 
-                // ---- Rogue (Docs/ClassW2/rogue.md): stand-ins until the sound pass (W2 README 남은 것). A quick hiss of
-                // a blade and a soft low breath, pitched apart per skill so no two are the same. ----
+                // ---- Rogue (Docs/ClassW2/rogue.md): a knife's short hiss and tick, breath and smoke under it. Quiet where
+                // the knight rings: nothing here is a bell except the one small note of a blade's edge. ----
                 case "vital_stab":
+                    // One thrust: a short tight hiss, the point going in with a tick, a small high edge of steel.
+                    parts.Add(Noise(0, 0.06f, 0.5f, 0.8f, attack: 0.02f, decay: 3, seed: 900));
+                    parts.Add(Tone(Wave.Saw, 0, 0.06f, 700, 1500, 0.15f, attack: 0.02f, decay: 3));
+                    parts.Add(Noise(0.06f, 0.04f, 0.7f, 0.45f, decay: 7, seed: 901));
+                    parts.Add(Tone(Wave.Sine, 0.06f, 0.1f, 190, 90, 0.6f, decay: 5));
+                    Bell(parts, 0.06f, 0.22f, 2100, 0.18f);
+                    level = 0.75f;
+                    break;
                 case "stealth":
+                    // Going out: a breath drawn in and hushed, the air closing over, a low note sinking away.
+                    parts.Add(Noise(0, 0.5f, 0.45f, 0.3f, attack: 0.12f, decay: 2.5f, seed: 902));
+                    parts.Add(Noise(0.05f, 0.3f, 0.2f, 0.85f, attack: 0.1f, decay: 3, seed: 903));
+                    parts.Add(Tone(Wave.Sine, 0, 0.55f, 330, 110, 0.35f, attack: 0.05f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Triangle, 0.1f, 0.4f, 660, 240, 0.12f, attack: 0.08f, decay: 3));
+                    level = 0.5f;
+                    break;
                 case "poison_coat":
+                    // The blade drawn through the vial: a thin scrape of steel, then three wet drops, each lower.
+                    parts.Add(Noise(0, 0.2f, 0.3f, 0.9f, attack: 0.08f, decay: 2, seed: 904));
+                    parts.Add(Tone(Wave.Saw, 0, 0.2f, 1800, 2600, 0.08f, attack: 0.08f, decay: 2));
+                    for (int k = 0; k < 3; k++)
+                    {
+                        parts.Add(Tone(Wave.Sine, 0.24f + k * 0.11f, 0.07f, 520 - 90 * k, 1050 - 150 * k, 0.45f, decay: 4));
+                        parts.Add(Noise(0.24f + k * 0.11f, 0.02f, 0.25f, 0.5f, decay: 6, seed: 905 + k));
+                    }
+                    parts.Add(Tone(Wave.Sine, 0.22f, 0.4f, 140, 120, 0.2f, attack: 0.1f, decay: 2, vibrato: 0.05f, vibratoRate: 9));
+                    level = 0.6f;
+                    break;
                 case "shadow_step":
-                case "smoke_bomb":
-                case "fan_of_knives":
-                case "rend":
-                case "shadow_clone":
-                case "assassinate":
-                case "evasion_mastery":
-                case "death_mark":
-                case "shadow_execution":
-                case "smoke_storm":
-                {
-                    int n = Array.IndexOf(Rogue, id);
-                    parts.Add(Noise(0, 0.12f + 0.01f * n, 0.5f, 0.55f, attack: 0.01f, decay: 4, seed: 900 + n));
-                    parts.Add(Tone(Wave.Sine, 0.02f, 0.2f, 900 + 70 * n, 600 + 50 * n, 0.25f, decay: 5));
-                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 120 + 6 * n, 80, 0.3f, attack: 0.05f, decay: 3));
+                    // Gone and there: the air sucked in where the body was, a gap, and a soft thump as it comes out.
+                    parts.Add(Noise(0, 0.12f, 0.5f, 0.4f, attack: 0.1f, decay: 0.5f, seed: 908));
+                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 220, 880, 0.3f, attack: 0.08f, decay: 1));
+                    parts.Add(Tone(Wave.Sine, 0.16f, 0.14f, 170, 60, 0.7f, decay: 4));
+                    parts.Add(Noise(0.16f, 0.14f, 0.5f, 0.6f, decay: 4, seed: 909));
+                    Bell(parts, 0.2f, 0.2f, 1700, 0.14f);
                     level = 0.7f;
                     break;
-                }
+                case "smoke_bomb":
+                    // A clay shell cracks at the feet, a dull pop, and smoke pours out in a long soft hiss.
+                    parts.Add(Noise(0, 0.03f, 0.8f, 0.7f, decay: 7, seed: 910));
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.16f, 130, 48, 0.9f, decay: 4));
+                    parts.Add(Noise(0.04f, 1.1f, 0.5f, 0.4f, attack: 0.06f, decay: 1.6f, seed: 911));
+                    parts.Add(Noise(0.04f, 0.5f, 0.2f, 0.9f, attack: 0.04f, decay: 3, seed: 912));
+                    level = 0.75f;
+                    break;
+                case "fan_of_knives":
+                    // Five knives off the hand one after another: five thin whistles climbing, each with its own tick of steel.
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float at = k * 0.035f;
+                        parts.Add(Noise(at, 0.07f, 0.35f, 0.9f, attack: 0.01f, decay: 3, seed: 913 + k));
+                        parts.Add(Tone(Wave.Sine, at, 0.09f, 1500 + 160 * k, 2300 + 200 * k, 0.14f, attack: 0.01f, decay: 3));
+                    }
+                    parts.Add(Noise(0, 0.2f, 0.3f, 0.5f, attack: 0.06f, decay: 2, seed: 918));
+                    level = 0.65f;
+                    break;
+                case "rend":
+                    // Torn, not cut: a rough ripping rasp, a second pull across it, and something wet falling after.
+                    parts.Add(Noise(0, 0.16f, 0.7f, 0.55f, attack: 0.03f, decay: 2, seed: 919));
+                    parts.Add(Tone(Wave.Saw, 0, 0.16f, 260, 120, 0.3f, attack: 0.02f, decay: 2, vibrato: 0.3f, vibratoRate: 46));
+                    parts.Add(Noise(0.09f, 0.14f, 0.55f, 0.7f, attack: 0.03f, decay: 2.5f, seed: 920));
+                    Crackle(parts, 0.02f, 0.22f, 9, 0.4f, 921);
+                    parts.Add(Tone(Wave.Sine, 0.2f, 0.1f, 300, 140, 0.4f, decay: 4));
+                    parts.Add(Noise(0.2f, 0.12f, 0.35f, 0.3f, decay: 4, seed: 922));
+                    level = 0.8f;
+                    break;
+                case "shadow_clone":
+                    // The shadow stands up: a low hollow note split into two a little apart, beating, and a hush of smoke.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.6f, 147, 147, 0.4f, attack: 0.06f, decay: 2));
+                    parts.Add(Tone(Wave.Triangle, 0.12f, 0.5f, 147, 156, 0.4f, attack: 0.06f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.12f, 0.4f, 440, 468, 0.15f, attack: 0.05f, decay: 2.5f));
+                    parts.Add(Noise(0, 0.4f, 0.35f, 0.35f, attack: 0.1f, decay: 2.5f, seed: 923));
+                    parts.Add(Tone(Wave.Sine, 0.1f, 0.12f, 300, 600, 0.2f, attack: 0.03f, decay: 3));
+                    level = 0.6f;
+                    break;
+                case "assassinate":
+                    // Out of hiding: a held breath let go, one hard hiss, the blow deep and final, and a long thin edge ringing off.
+                    parts.Add(Noise(0, 0.08f, 0.3f, 0.3f, attack: 0.06f, decay: 1, seed: 924));
+                    parts.Add(Noise(0.07f, 0.07f, 0.75f, 0.85f, attack: 0.02f, decay: 3, seed: 925));
+                    parts.Add(Tone(Wave.Saw, 0.07f, 0.07f, 500, 1900, 0.2f, attack: 0.02f, decay: 2));
+                    parts.Add(Tone(Wave.Sine, 0.14f, 0.34f, 140, 38, 1, decay: 3.5f));
+                    parts.Add(Noise(0.14f, 0.1f, 0.8f, 0.4f, decay: 5, seed: 926));
+                    Bell(parts, 0.14f, 0.5f, 1560, 0.25f);
+                    Bell(parts, 0.16f, 0.45f, 2340, 0.12f);
+                    level = 0.95f;
+                    break;
+                case "evasion_mastery":
+                    // A slip aside: one quick soft swish of cloth, nothing else.
+                    parts.Add(Noise(0, 0.14f, 0.4f, 0.65f, attack: 0.05f, decay: 2.5f, seed: 927));
+                    parts.Add(Tone(Wave.Sine, 0, 0.12f, 500, 900, 0.12f, attack: 0.04f, decay: 2.5f));
+                    level = 0.4f;
+                    break;
+                case "death_mark":
+                    // The mark set: a dry click, then two low notes a half step apart, the second lower: a sentence passed.
+                    parts.Add(Noise(0, 0.025f, 0.6f, 0.8f, decay: 7, seed: 928));
+                    parts.Add(Tone(Wave.Square, 0, 0.03f, 1200, 800, 0.2f, decay: 6));
+                    parts.Add(Tone(Wave.Triangle, 0.08f, 0.3f, 233, 233, 0.5f, attack: 0.02f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Triangle, 0.3f, 0.6f, 220, 220, 0.55f, attack: 0.02f, decay: 2, vibrato: 0.02f, vibratoRate: 6));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.6f, 110, 110, 0.4f, attack: 0.02f, decay: 2));
+                    parts.Add(Noise(0.3f, 0.5f, 0.2f, 0.25f, attack: 0.1f, decay: 2, seed: 929));
+                    level = 0.65f;
+                    break;
+                case "shadow_execution":
+                    // The light goes out: a deep drop and a rush of dark air, then six cuts, quick and quickening, and one last edge ringing.
+                    parts.Add(Tone(Wave.Sine, 0, 0.5f, 160, 34, 0.9f, attack: 0.02f, decay: 2));
+                    parts.Add(Noise(0, 0.5f, 0.5f, 0.22f, attack: 0.15f, decay: 2, seed: 930));
+                    for (int k = 0; k < 6; k++)
+                    {
+                        float at = 0.3f + 0.6f * (1 - (float)Math.Pow(1 - k / 6f, 1.6f));
+                        parts.Add(Noise(at, 0.07f, 0.6f, 0.85f, attack: 0.015f, decay: 3, seed: 931 + k));
+                        parts.Add(Tone(Wave.Saw, at, 0.06f, 700 + 120 * k, 1700 + 200 * k, 0.16f, attack: 0.015f, decay: 3));
+                        parts.Add(Tone(Wave.Sine, at + 0.04f, 0.08f, 180, 80, 0.4f, decay: 5));
+                    }
+                    Bell(parts, 0.92f, 0.6f, 1760, 0.3f);
+                    parts.Add(Tone(Wave.Sine, 0.92f, 0.5f, 110, 55, 0.5f, decay: 3));
+                    level = 1f;
+                    break;
+                case "smoke_storm":
+                    // A great burst and the smoke turning: a deep thump, a long rolling roar of air that swells and falls,
+                    // and knives flicking inside it.
+                    parts.Add(Tone(Wave.Sine, 0, 0.3f, 120, 36, 1, decay: 3));
+                    parts.Add(Noise(0, 0.05f, 0.8f, 0.6f, decay: 6, seed: 937));
+                    parts.Add(Noise(0.04f, 1.5f, 0.6f, 0.3f, attack: 0.25f, decay: 1.4f, seed: 938));
+                    parts.Add(Noise(0.04f, 1.2f, 0.25f, 0.8f, attack: 0.3f, decay: 2, seed: 939));
+                    parts.Add(Tone(Wave.Saw, 0.04f, 1.4f, 62, 50, 0.3f, attack: 0.2f, decay: 1.5f, vibrato: 0.2f, vibratoRate: 5));
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float at = 0.3f + k * 0.21f;
+                        parts.Add(Noise(at, 0.05f, 0.4f, 0.9f, attack: 0.01f, decay: 4, seed: 940 + k));
+                        parts.Add(Tone(Wave.Sine, at, 0.07f, 1900 - 130 * k, 2600 - 100 * k, 0.12f, decay: 4));
+                    }
+                    level = 1f;
+                    break;
                 // ---- Samurai (Docs/ClassW2/samurai.md): stand-ins until the sound pass (W2 README 남은 것). A clean
                 // ring of steel and a short swish, pitched apart per skill so no two are the same. ----
                 case "iaido":
