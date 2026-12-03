@@ -46,7 +46,7 @@ namespace Game.Client
         DragSpot _dragFrom;
         Vector2 _dragDown;
         Vector2 _dragAt;
-        float _dragDownTime;
+        float _dragDownTime, _dragStill;
 
         // The thing being dragged and where from; null while nothing is.
         internal object Dragging { get; private set; }
@@ -78,6 +78,8 @@ namespace Game.Client
             if (e.type == EventType.Repaint)
             {
                 _spots.Clear();
+                // The press is seen resting while the pointer stays put between frames (see the hold below).
+                if (_dragArmed && (PointerPoints - _dragDown).magnitude <= DragStart) _dragStill = Time.unscaledTime;
                 // A release the window did not see (it closed, or the pointer left the game) ends the drag.
                 if ((Dragging != null || _dragArmed) && !Ui.Held) DragCancel();
                 return;
@@ -93,7 +95,7 @@ namespace Game.Client
                         _dragArmed = true;
                         _dragFrom = from;
                         _dragDown = _dragAt = point;
-                        _dragDownTime = Time.unscaledTime;
+                        _dragDownTime = _dragStill = Time.unscaledTime;
                     }
                     break;
                 case EventType.MouseDrag:
@@ -114,13 +116,19 @@ namespace Game.Client
                         {
                             _dragFrom = again;
                             _dragDown = _dragAt = at;
-                            _dragDownTime = Time.unscaledTime;
+                            _dragDownTime = _dragStill = Time.unscaledTime;
                         }
                         else _dragArmed = false;
                         break;
                     }
-                    if (moved.magnitude <= DragStart) break;
-                    bool rested = Time.unscaledTime - _dragDownTime >= HoldSeconds;
+                    if (moved.magnitude <= DragStart)
+                    {
+                        _dragStill = Time.unscaledTime;
+                        break;
+                    }
+                    // Held: the pointer was last seen still a hold after the press, not merely a slow frame later (a slow
+                    // phone or the headless web check can take longer than the hold between two frames of a quick swipe).
+                    bool rested = _dragStill - _dragDownTime >= HoldSeconds;
                     bool sideways = Mathf.Abs(moved.x) > Mathf.Abs(moved.y);
                     if (Controls.UsingTouch && !rested && !sideways)
                     {
@@ -348,6 +356,15 @@ namespace Game.Client
                     Send(_client.EquipSpareCommand(item.Id), Sound.Click);
                     break;
                 case DragKind.Quick:
+                    // Already in that slot: leave it (Hotbar.Put on its own slot takes it out, the card's toggle).
+                    int already = from.Thing switch
+                    {
+                        Item held => _hotbar.SlotOf(held),
+                        ConsumableDefinition held => _hotbar.SlotOf(held),
+                        MaterialDefinition held => _hotbar.SlotOf(held),
+                        _ => -1,
+                    };
+                    if (already == to.Index) break;
                     switch (from.Thing)
                     {
                         case Item gear: _hotbar.Put(gear, to.Index); break;
@@ -423,8 +440,11 @@ namespace Game.Client
                 if (Event.current.type == EventType.Repaint)
                 {
                     UiSkin.SlotFrame(area, null);
-                    GUI.color = new Color(1, 1, 1, 0.6f * previous.a);
-                    GUI.Label(area, (i + 1).ToString(), CenterStyle);
+                    var icon = _hotbar.IconAt(i);
+                    if (icon != null) Sprites.DrawInGui(new Rect(area.x + area.width * 0.15f, area.y + area.height * 0.15f, area.width * 0.7f, area.height * 0.7f), icon);
+                    GUI.color = new Color(1, 1, 1, (icon != null ? 0.9f : 0.6f) * previous.a);
+                    GUI.Label(icon != null ? new Rect(area.x + 3, area.y + 1, area.width, 16) : area, (i + 1).ToString(),
+                        icon != null ? GUI.skin.label : CenterStyle);
                     GUI.color = previous;
                 }
                 Spot(DragKind.Quick, i, null, area, source: false);

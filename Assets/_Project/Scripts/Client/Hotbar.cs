@@ -344,6 +344,9 @@ namespace Game.Client
         }
 
         // What is in each slot by name ("" for an empty one), comma-separated, for the playtests.
+        // What slot n shows (its icon, null when empty), for the strip of quick slots shown while dragging (InventoryWindow.Drag).
+        public Sprite IconAt(int slot) => slot < 0 || slot >= Slots || _entries[slot].IsEmpty ? null : Describe(_entries[slot]).Icon;
+
         public string SlotNames() => string.Join(",", _entries.Select(e => e.IsEmpty ? "" : Describe(e).Name));
 
         // Puts it in that slot (Docs/UiRework.md U6, the bag's card): whatever was there comes off, and it leaves the
