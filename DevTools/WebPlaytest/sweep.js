@@ -12713,8 +12713,13 @@ async function bagdrag(browser) {
     if (game.touch) {
       const before = await slots();
       const any = await cell(/^구리 반지/, '소지품');
+      let mid = '';
       if (any) await game.drag(any.cx, any.cy, 0, -120, 100);
-      check((await slots()).join() === before.join() && (await game.state()).dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다`);
+      const after = await slots();
+      const dragging = (await game.state()).dragging;
+      mid = `${any ? `${Math.round(any.cx)},${Math.round(any.cy)}` : '칸 없음'}; 끄는 것 "${dragging}"; 바뀐 칸 ${after.map((id, i) => id !== before[i] ? `${i}:${before[i]}→${id}` : '').filter(Boolean).join(' ')}`;
+      check(after.join() === before.join() && dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다 (${mid})`);
+      await game.shot(`bagdrag-swipe-${profileName}`, '위로 민 뒤');
     }
     await game.shot(`bagdrag-end-${profileName}`, '끌어 놓기 시험 뒤의 가방');
     await game.context.close();

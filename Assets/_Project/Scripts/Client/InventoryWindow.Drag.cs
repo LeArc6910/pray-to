@@ -79,7 +79,10 @@ namespace Game.Client
             {
                 _spots.Clear();
                 // The press is seen resting while the pointer stays put between frames (see the hold below).
-                if (_dragArmed && (PointerPoints - _dragDown).magnitude <= DragStart) _dragStill = Time.unscaledTime;
+                // On a touch screen the finger is read as it is this frame (Controls), not from the last mouse event IMGUI
+                // was given, which a slow frame leaves behind where the swipe began.
+                var now = Controls.UsingTouch && Controls.FingerCount > 0 ? Controls.FingerAt(0) : PointerPoints;
+                if (_dragArmed && (now - _dragDown).magnitude <= DragStart) _dragStill = Time.unscaledTime;
                 // A release the window did not see (it closed, or the pointer left the game) ends the drag.
                 if ((Dragging != null || _dragArmed) && !Ui.Held) DragCancel();
                 return;
