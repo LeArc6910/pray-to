@@ -20,7 +20,7 @@ namespace Game.Client
 
         // The ranger's skills (and the rain, a zone since the rework) that are no projectile and still strike away from the caster (the host says where):
         // the preview tool stages that strike after the cast.
-        public static bool StrikesElsewhere(string skill) => skill == "hunters_mark" || skill == "trap" || skill == "hunting_hawk" || skill == "arrow_storm" || skill == "arrow_rain" || PrayerStrikesElsewhere(skill) || RageStrikesElsewhere(skill) || OathStrikesElsewhere(skill);
+        public static bool StrikesElsewhere(string skill) => skill == "hunters_mark" || skill == "trap" || skill == "hunting_hawk" || skill == "arrow_storm" || skill == "arrow_rain" || PrayerStrikesElsewhere(skill) || RageStrikesElsewhere(skill) || OathStrikesElsewhere(skill) || W2StrikesElsewhere(skill);
 
         static float HuntCast(string skill, in FxContext c, float t, List<FxStamp> o)
         {

@@ -23,5 +23,37 @@ namespace Game.Client
             ["army_of_dead"] = "spirit_legion",
             ["soul_harvest"] = "blizzard",
         };
+
+        // ---- this class's own effects (SkillFx.W2.cs): a skill named here is drawn below and no longer borrows ----
+
+        static readonly HashSet<string> SoulOwn = new HashSet<string>
+        {
+        };
+
+        // Buffs and stances whose cue stays while they run.
+        static bool SoulLoops(string skill) => false;
+
+        // Skills that are no projectile and still strike away from the caster (the host says where).
+        static bool SoulStrikesElsewhere(string skill) => false;
+
+        static float SoulCast(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static float SoulHit(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static void SoulLoop(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+        }
     }
 }

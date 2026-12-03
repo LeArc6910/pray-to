@@ -157,6 +157,12 @@ namespace Game.Client
         Holy,
         // The berserker's blood: a dark crimson with iron in it, deeper than the red of an enemy's mark.
         Blood,
+        // The W2 classes' (Docs/ClassW2): the rogue's shadow violet, smokier and darker than the void's; the samurai's
+        // cherry pink; the necromancer's pale soul green; the druid's leaf green, yellower than healing's.
+        Shade,
+        Blossom,
+        Soul,
+        Leaf,
     }
 
     static partial class SkillFxArt
@@ -183,6 +189,10 @@ namespace Game.Client
             new[] { Rgba.Hex("#8A6A32"), Rgba.Hex("#C8A050"), Rgba.Hex("#E8CC84"), Rgba.Hex("#FFF0C0") },
             new[] { Rgba.Hex("#C09A58"), Rgba.Hex("#F4DFA0"), Rgba.Hex("#FFF7DC"), Rgba.Hex("#FFFFFF") },
             new[] { Rgba.Hex("#5E1018"), Rgba.Hex("#A01C26"), Rgba.Hex("#D23A3A"), Rgba.Hex("#F2A898") },
+            new[] { Rgba.Hex("#3A2A5E"), Rgba.Hex("#6A4CB0"), Rgba.Hex("#A488E0"), Rgba.Hex("#E0D2FA") },
+            new[] { Rgba.Hex("#B04A72"), Rgba.Hex("#E87A9E"), Rgba.Hex("#FFB8CC"), Rgba.Hex("#FFF0F4") },
+            new[] { Rgba.Hex("#2E7A5A"), Rgba.Hex("#5CC890"), Rgba.Hex("#A8F0C8"), Rgba.Hex("#F0FFF6") },
+            new[] { Rgba.Hex("#3A6A20"), Rgba.Hex("#6FB848"), Rgba.Hex("#B4E070"), Rgba.Hex("#F4FFC8") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

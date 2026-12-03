@@ -23,5 +23,37 @@ namespace Game.Client
             ["ancient_treant"] = "bulwark",
             ["dragon_awakening"] = "phoenix_descent",
         };
+
+        // ---- this class's own effects (SkillFx.W2.cs): a skill named here is drawn below and no longer borrows ----
+
+        static readonly HashSet<string> LeafOwn = new HashSet<string>
+        {
+        };
+
+        // Buffs and stances whose cue stays while they run.
+        static bool LeafLoops(string skill) => false;
+
+        // Skills that are no projectile and still strike away from the caster (the host says where).
+        static bool LeafStrikesElsewhere(string skill) => false;
+
+        static float LeafCast(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static float LeafHit(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static void LeafLoop(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+        }
     }
 }

@@ -94,6 +94,8 @@ dotnet run --project DevTools/ArtPreview -- --only monsterfx
 dotnet run --project DevTools/ArtPreview -- --only shot
 # W1 성장 남은 그림 한 장: out/w1/sheet.png(방패 원반, 방패 든 기사, 겁먹음·느려짐 표시, 얼음 거인, 정령 군세 아이콘, 덫·샘)
 dotnet run --project DevTools/ArtPreview -- --only w1
+# W2 클래스 그림(도적·사무라이·네크로맨서·드루이드): out/w2/icons.png(클래스마다 아이콘 열셋, 6배)·icons_1x.png
+dotnet run --project DevTools/ArtPreview -- --only w2
 # 보스 고유 이펙트(E6): out/bossfx/<보스>.png·_gray(줄마다 이펙트 하나, 밑에 타격 도형), report.txt(조각·빛 수). 한 이펙트 72조각·빛 3개를 넘으면 실패. 웹 점검은 sweep.js --only bossfx
 dotnet run --project DevTools/ArtPreview -- --only bossfx
 # R1b 그림 한 장(out/r1b/sheet.png·_gray): 시구레 납도 자세 여덟 방향과 벚꽃 표지, 발두인 투구 벗은 다섯 방향·자세와 떨어진 투구, 붉은·푸른 색 표지

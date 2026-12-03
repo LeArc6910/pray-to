@@ -80,6 +80,12 @@ namespace Game.Client
                 return W1Preview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w1"),
                     TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree().Skills.FirstOrDefault(skill => skill.Id == "spirit_legion")) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "w2")
+            {
+                // --only w2: the W2 classes' icons, bodies and marks (out/w2/, W2Preview).
+                return W2Preview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w2"),
+                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree()) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "shot")
             {
                 // --only shot: the enemies' shots by element, flying and ending (out/shot/, ShotPreview).

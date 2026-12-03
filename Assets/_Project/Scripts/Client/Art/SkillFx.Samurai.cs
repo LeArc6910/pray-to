@@ -23,5 +23,37 @@ namespace Game.Client
             ["issen"] = "thunderclap",
             ["senbonzakura"] = "blizzard",
         };
+
+        // ---- this class's own effects (SkillFx.W2.cs): a skill named here is drawn below and no longer borrows ----
+
+        static readonly HashSet<string> BlossomOwn = new HashSet<string>
+        {
+        };
+
+        // Buffs and stances whose cue stays while they run.
+        static bool BlossomLoops(string skill) => false;
+
+        // Skills that are no projectile and still strike away from the caster (the host says where).
+        static bool BlossomStrikesElsewhere(string skill) => false;
+
+        static float BlossomCast(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static float BlossomHit(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            switch (skill)
+            {
+                default: return 0;
+            }
+        }
+
+        static void BlossomLoop(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+        }
     }
 }

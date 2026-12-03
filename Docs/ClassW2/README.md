@@ -37,10 +37,10 @@
 ## 남은 것
 
 - 그림·소리(Fable): 새 스킬의 아이콘은 자리 그림, 효과는 비슷한 스킬 것을 빌려 쓴다. 빌린 목록은 각 문서의 구현 상태 절.
-  - 도적: 아이콘 13·효과 13(`SkillFx.Rogue.cs` `Borrowed`)·소리 13 모두 자리 것, 연기 장판 바닥 그림 없음, 숨은 몸의 무기·이름표는 반투명이 아니다
-  - 사무라이: 아이콘 13(`BlossomRamp`)·효과 13(`SkillFx.Samurai.cs` `SamuraiBorrowed`)·소리 13 모두 자리 것, 일섬·천본앵 컷신 없음
-  - 네크로맨서: 아이콘 13(`SoulRamp`)·효과 13(`SkillFx.Necromancer.cs` `NecromancerBorrowed`)·소리 13 모두 자리 것. 시체 그림 없음(호스트만 안다), 해골·해골 마법사·군단 해골은 정령 몸을 뼈 빛(`CreatureArt.BoneWhite`)으로 칠해 쓴다, 영혼이 날아드는 효과 없음
-  - 드루이드: 아이콘 13(`LeafRamp`)·효과 13(`SkillFx.Druid.cs` `DruidBorrowed`)·소리 13 모두 자리 것. 늑대·곰·나무 정령·용 몸 그림이 없어 사람 몸에 빛깔만 입힌다(`WorldView.FormLook`: 늑대 푸른 잿빛, 곰 갈색, 나무 정령 초록, 용 붉음). 변신 소리와 무리 사냥 늑대의 제 몸도 없다(늑대는 마수 몸에 `CreatureArt.BeastBrown`).
+  - 도적: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Rogue.cs` `Borrowed`)·소리 13은 자리 것, 연기 장판 바닥 그림 없음, 숨은 몸의 무기·이름표는 반투명이 아니다
+  - 사무라이: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Samurai.cs` `SamuraiBorrowed`)·소리 13은 자리 것, 일섬·천본앵 컷신 없음
+  - 네크로맨서: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Necromancer.cs` `NecromancerBorrowed`)·소리 13은 자리 것. 시체 그림 없음(호스트만 안다), 해골·해골 마법사·군단 해골은 정령 몸을 뼈 빛(`CreatureArt.BoneWhite`)으로 칠해 쓴다, 영혼이 날아드는 효과 없음
+  - 드루이드: 아이콘 13은 제 그림(2026-12-03)·효과 13(`SkillFx.Druid.cs` `DruidBorrowed`)·소리 13은 자리 것. 늑대·곰·나무 정령·용 몸 그림이 없어 사람 몸에 빛깔만 입힌다(`WorldView.FormLook`: 늑대 푸른 잿빛, 곰 갈색, 나무 정령 초록, 용 붉음). 변신 소리와 무리 사냥 늑대의 제 몸도 없다(늑대는 마수 몸에 `CreatureArt.BeastBrown`).
   - 드루이드 타협(코드): 변신 중 스킬을 배우거나 칸을 바꾸면 사람으로 돌아온다. 형태가 바뀌면 클라이언트는 칸의 재사용 대기 표시를 처음부터 다시 받는다(호스트 값은 그대로).
   - 무도가: 아이콘 13(`KiRamp`)·효과 13(`SkillFx.Monk.cs` `MonkBorrowed`)·소리 13 모두 자리 것. 건틀릿 제 동작이 없어 단검 동작을 빌린다(`HeroArt.StyleOf`). 건틀릿 무기·아이템 그림과 질풍 연타 효과는 자리 그림. 회피 순간(흘려보내기·무영보) 잔상 효과 없음.
   - 결계술사: 아이콘 13(`WardRamp`)·효과 13(`SkillFx.Warden.cs` `WardenBorrowed`)·소리 13 모두 자리 것. 결계 그림은 매끈한 도형(`WorldView.Wards.cs`: 벽은 하늘색 막대와 흰 심, 진은 원과 테, 인은 발밑 고리, 성역 금빛, 천라지망 보랏빛)이다. 결계 수 점, 결계가 깨지는 조각 효과, 인 받은 몸 빛이 없다.

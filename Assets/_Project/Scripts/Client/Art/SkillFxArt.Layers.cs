@@ -31,6 +31,11 @@ namespace Game.Client
             new[] { Rgba.Hex("#A8743E"), Rgba.Hex("#6A4030") },
             // Blood: down into a wine dark, never brown.
             new[] { Rgba.Hex("#7A1422"), Rgba.Hex("#3E0C18") },
+            // Shade, Blossom, Soul, Leaf (the W2 classes').
+            new[] { Rgba.Hex("#3F2A78"), Rgba.Hex("#1E1430") },
+            new[] { Rgba.Hex("#A03A6A"), Rgba.Hex("#5A2040") },
+            new[] { Rgba.Hex("#2A6A6A"), Rgba.Hex("#163E3E") },
+            new[] { Rgba.Hex("#4A5A1E"), Rgba.Hex("#2A3414") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];
