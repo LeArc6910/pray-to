@@ -11953,7 +11953,8 @@ async function wardenclass(browser) {
       else await game.page.keyboard.press(key);
       await game.wait(300);
     };
-    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.68, profile.context.viewport.height / 2);
+    // The wall goes where the mouse points (a key) or 3 tiles ahead (a button): short of the shooter, 5.5 tiles out.
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.6, profile.context.viewport.height / 2);
     let s = await game.until(t => t.ward >= 60, 8000) || await game.state();
     check(s.mechanic === 'ward', `${name}: 결계술사의 자원은 내구 (${s.mechanic})`);
     check(s.ward >= 60, `${name}: 내구가 시간에 따라 찬다 (${s.ward})`);
@@ -11961,18 +11962,19 @@ async function wardenclass(browser) {
     await game.send('mechanic 100');
     await game.wait(200);
 
+    await press(1, 'KeyE');
+    s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
+    check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
+    // The wall last: it stands 8 s, so it is fresh when the shooter is let go.
     await press(0, 'KeyQ');
     s = await game.until(t => t.wallsShown >= 1, 2000) || await game.state();
     check(s.wards >= 1 && s.wardsSeen >= 1, `${name}: 방벽이 서고 스냅숏에 실린다 (호스트 ${s.wards}, 클라이언트 ${s.wardsSeen})`);
     check(s.wallsShown >= 1, `${name}: 방벽이 화면에 그려진다 (${s.wallsShown})`);
     check(s.ward < 100, `${name}: 방벽이 내구를 쓴다 (${s.ward})`);
-    await press(1, 'KeyE');
-    s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
-    check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
     await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 수정 가시 버섯은 벽 너머');
 
     await game.send('monsters go');
-    s = await game.until(t => t.wardStops >= 1, 10000) || await game.state();
+    s = await game.until(t => t.wardStops >= 1, 7000) || await game.state();
     check(s.wardStops >= 1, `${name}: 수정 가시 버섯의 가시가 방벽에 막힌다 (${s.wardStops})`);
     await game.shot(`warden-block-${name}`, '풀린 수정 가시 버섯의 가시가 벽에 부딪혀 흰 불꽃');
 
