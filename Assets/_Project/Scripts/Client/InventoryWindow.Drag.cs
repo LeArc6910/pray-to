@@ -34,6 +34,7 @@ namespace Game.Client
 
         const float DragStart = 6;
         const float HoldSeconds = 0.25f;
+        const int HoldFrames = 3;
         const float JumpLimit = 48;
         // How far over the finger the dragged thing is drawn, so the finger does not hide it.
         const float FingerLift = 36;
@@ -47,6 +48,8 @@ namespace Game.Client
         Vector2 _dragDown;
         Vector2 _dragAt;
         float _dragDownTime, _dragStill;
+        // Frames drawn with the press resting since it went down: a hold is a few frames, not one slow frame (below).
+        int _dragStillFrames;
 
         // The thing being dragged and where from; null while nothing is.
         internal object Dragging { get; private set; }
@@ -86,7 +89,11 @@ namespace Game.Client
                 // On a touch screen the finger is read as it is this frame (Controls), not from the last mouse event IMGUI
                 // was given, which a slow frame leaves behind where the swipe began.
                 var now = Controls.UsingTouch && Controls.FingerCount > 0 ? Controls.FingerAt(0) : PointerPoints;
-                if (_dragArmed && (now - _dragDown).magnitude <= DragStart) _dragStill = Time.unscaledTime;
+                if (_dragArmed && (now - _dragDown).magnitude <= DragStart)
+                {
+                    _dragStill = Time.unscaledTime;
+                    _dragStillFrames++;
+                }
                 // A release the window did not see (it closed, or the pointer left the game) ends the drag.
                 if ((Dragging != null || _dragArmed) && !Ui.Held) DragCancel();
                 return;
@@ -103,6 +110,7 @@ namespace Game.Client
                         _dragFrom = from;
                         _dragDown = _dragAt = point;
                         _dragDownTime = _dragStill = Time.unscaledTime;
+                        _dragStillFrames = 0;
                     }
                     break;
                 case EventType.MouseDrag:
@@ -124,6 +132,7 @@ namespace Game.Client
                             _dragFrom = again;
                             _dragDown = _dragAt = at;
                             _dragDownTime = _dragStill = Time.unscaledTime;
+                            _dragStillFrames = 0;
                         }
                         else _dragArmed = false;
                         break;
@@ -135,7 +144,9 @@ namespace Game.Client
                     }
                     // Held: the pointer was last seen still a hold after the press, not merely a slow frame later (a slow
                     // phone or the headless web check can take longer than the hold between two frames of a quick swipe).
-                    bool rested = _dragStill - _dragDownTime >= HoldSeconds;
+                    // 2026-12-04: one slow frame (0.37 s in the headless web check) with the finger seen still let a
+                    // quick flick drag, so the rest must also be seen over a few frames.
+                    bool rested = _dragStill - _dragDownTime >= HoldSeconds && _dragStillFrames >= HoldFrames;
                     bool sideways = Mathf.Abs(moved.x) > Mathf.Abs(moved.y);
                     if (Controls.UsingTouch && !rested && !sideways)
                     {
@@ -144,7 +155,7 @@ namespace Game.Client
                         break;
                     }
                     _dragArmed = false;
-                    DragWhy = $"moved {moved.x:0},{moved.y:0} rested {_dragStill - _dragDownTime:0.00} fingers {Controls.FingerCount} touch {Controls.UsingTouch}";
+                    DragWhy = $"moved {moved.x:0},{moved.y:0} rested {_dragStill - _dragDownTime:0.00} over {_dragStillFrames} frames, fingers {Controls.FingerCount} touch {Controls.UsingTouch}";
                     Dragging = _dragFrom.Thing;
                     _dragAt = at;
                     // The square pressed is let go, so it does not count the release as a press.
