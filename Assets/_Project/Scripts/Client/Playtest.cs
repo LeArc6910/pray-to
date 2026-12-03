@@ -2121,7 +2121,10 @@ namespace Game.Client
                 // three ahead stops (a spore shooter's sacs are lobbed over it; slimes would break the wall first: its
                 // health is the ward times a share of the most life);
                 // then "wardenmobs", four tough slimes about the barrier's place for the seal to bind (sweep.js wardenclass).
+                // The floor five wide from the player to past the shooter is cleared first, so the map's rock does not hide it.
                 case "warden":
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -1; dx <= 8; dx++) world.Build(px + dx, py + dy, TileType.Floor);
                     Spawn("crystal_shooter", player.Position + new Vec2(5.5f, 0.3f), 50000);
                     return;
                 case "wardenmobs":
