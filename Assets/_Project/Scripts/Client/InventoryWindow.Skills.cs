@@ -308,13 +308,15 @@ namespace Game.Client
             // and a second at 25 (the class overhaul); a pick into an open slot is free, anywhere.
             int classSlots = ClassRules.SlotsAt(_client.Level);
             int nextSlot = ClassRules.NextSlotLevel(_client.Level);
+            // The kept sets first, above a second class's cards: a narrow phone's list is long, and the sets are the
+            // part used again and again.
+            if (_client.Classes.Count > 0) DrawSkillSets();
             if (_client.Classes.Count < classSlots) DrawClassCards(classSlots);
             else
                 GUILayout.Label(Fit(nextSlot > 0
                     ? $"클래스 {_client.Classes.Count}/{ClassRules.DefaultMaxClasses} · 레벨 {nextSlot}에 하나 더 고를 수 있다"
                     : $"클래스 {_client.Classes.Count}/{ClassRules.DefaultMaxClasses}", _textWidth));
             if (_client.Classes.Count == 0) return;
-            DrawSkillSets();
 
             float gap = 8;
             float cardHeight = Controls.UsingTouch ? 112 : 100;

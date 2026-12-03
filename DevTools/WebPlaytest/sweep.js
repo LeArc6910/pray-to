@@ -12740,7 +12740,7 @@ async function skillrows(browser) {
       await game.until(s => s.playing, 25000);
       await game.wait(800);
     } else {
-      await game.startSolo('playtest', false, 'skillrows');
+      await game.startSolo('playtest', false, 'summoner');
     }
     await game.wait(1000);
     await game.send('classes summoner; xp 400000; teach 5; goto wild; heal; mana 1000');
@@ -12803,11 +12803,12 @@ async function skillrows(browser) {
     await closeBag(game);
 
     // In a fight: the summon calls itself, and a set will not load.
+    // Asked at once, while the slimes are still there (the spirits soon clear them, and the fight is over).
     await game.send('scene summoner; monsters hold; mana 1000');
-    let s = await game.until(t => t.minions >= 2, 5000);
-    check(!!s, `${name}: 자동 정령 부르기가 싸움에서 저절로 나온다 (${(await game.state()).minions}마리)`);
     const reply = await game.send('skillset load 1');
     check(/error/.test(reply || ''), `${name}: 싸우는 중에는 세트를 불러올 수 없다 (${reply})`);
+    let s = await game.until(t => t.minions >= 2, 5000);
+    check(!!s, `${name}: 자동 정령 부르기가 싸움에서 저절로 나온다 (${(await game.state()).minions}마리)`);
     await game.shot(`skillrows-auto-${name}`, '싸움: 누르지 않았는데 정령 둘이 나와 슬라임과 싸운다, 1번 칸 구석에 "자동"');
     await game.context.close();
   }
