@@ -3226,6 +3226,8 @@ namespace Game.Client
             json.Field("quick", root.QuickNames);
             // The bag's drag (Docs/UiRework.md 가방 칸과 끌어 놓기): the thing held under the pointer by name, or "".
             json.Field("dragging", root.Dragging);
+            // How the last drag began ("moved 0,-30 rested 0.00 fingers 1 touch True"), to tell a swipe from a hold.
+            json.Field("dragWhy", root.DragWhy);
             // The HUD (U7): the buffs' names, what felled the player (when known).
             json.Field("buffs", GameRoot.BuffNames);
             json.Field("deathCause", root.DeathCause);

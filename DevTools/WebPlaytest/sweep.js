@@ -12713,11 +12713,29 @@ async function bagdrag(browser) {
     if (game.touch) {
       const before = await slots();
       const any = await cell(/^구리 반지/, '소지품');
-      let mid = '';
-      if (any) await game.drag(any.cx, any.cy, 0, -120, 100);
+      // Moved by hand, a frame of the game after each step as on a phone (without them the slow headless page sees the
+      // swipe as one jump, which Ui reads as a tap where the finger lifted, the worn ring square here), and the hand
+      // looked at halfway up.
+      let halfway = '';
+      if (any) {
+        const cdp = await game.context.newCDPSession(game.page);
+        const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: any.cx, y }] });
+        await touch('touchStart', any.cy);
+        // A quick flick: 30 pixels a frame, the first at once (the headless frames are slow, so a finger moved less
+        // per frame would rest longer than the hold between them and rightly drag).
+        for (let i = 1; i <= 4; i++) {
+          await touch('touchMove', any.cy - 30 * i);
+          await game.frames(1);
+          if (i === 2) halfway = (await game.state()).dragging;
+        }
+        await game.page.waitForTimeout(100);
+        await touch('touchEnd');
+        await game.page.waitForTimeout(400);
+      }
       const after = await slots();
-      const dragging = (await game.state()).dragging;
-      mid = `${any ? `${Math.round(any.cx)},${Math.round(any.cy)}` : '칸 없음'}; 끄는 것 "${dragging}"; 바뀐 칸 ${after.map((id, i) => id !== before[i] ? `${i}:${before[i]}→${id}` : '').filter(Boolean).join(' ')}`;
+      const late = await game.state();
+      const dragging = late.dragging;
+      const mid = `왜 "${late.dragWhy}"; ${any ? `${Math.round(any.cx)},${Math.round(any.cy)}` : '칸 없음'}; 중간에 끄는 것 "${halfway}"; 끝에 "${dragging}"; 바뀐 칸 ${after.map((id, i) => id !== before[i] ? `${i}:${before[i]}→${id}` : '').filter(Boolean).join(' ')}`;
       check(after.join() === before.join() && dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다 (${mid})`);
       await game.shot(`bagdrag-swipe-${profileName}`, '위로 민 뒤');
     }

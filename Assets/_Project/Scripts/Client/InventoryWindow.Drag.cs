@@ -64,6 +64,10 @@ namespace Game.Client
         float _dragNoteUntil;
 
         // Why the last drop was refused ("반지 칸에 맞지 않는다"), for a few seconds over the bag.
+        // How the last drag began, for the web check (moved points, rested seconds, fingers, touch): a swipe that drags
+        // shows which rule let it.
+        internal string DragWhy { get; private set; } = "";
+
         internal string DragNote => Time.unscaledTime < _dragNoteUntil ? _dragNote : null;
 
         static Vector2 PointerPoints => Ui.ToPoints(new Rect(Event.current.mousePosition, Vector2.zero)).position;
@@ -140,6 +144,7 @@ namespace Game.Client
                         break;
                     }
                     _dragArmed = false;
+                    DragWhy = $"moved {moved.x:0},{moved.y:0} rested {_dragStill - _dragDownTime:0.00} fingers {Controls.FingerCount} touch {Controls.UsingTouch}";
                     Dragging = _dragFrom.Thing;
                     _dragAt = at;
                     // The square pressed is let go, so it does not count the release as a press.
