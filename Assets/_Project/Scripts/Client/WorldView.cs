@@ -2829,8 +2829,9 @@ namespace Game.Client
                     _floating.Add(new Floating { Position = grower, Text = $"{skillName} {lifeLevel}", Color = LevelColor });
                     AddFlash(grower, 1, LevelColor, FlashKind.Sparkles);
                     if (e.Source != _client.PlayerId) break;
-                    Sounds.Play(Sound.LevelUp);
+                    // A passive opening has its own bells instead of the level's run (2026-12-03).
                     var opened = _client.LifeSheet.PassiveAt(skill, lifeLevel);
+                    Sounds.Play(opened != null ? Sound.LifePassive : Sound.LevelUp);
                     if (opened != null) ShowBanner($"{skillName} {lifeLevel}레벨! 패시브 [{opened.Name}]이 열렸다: {opened.Description}");
                     break;
                 }

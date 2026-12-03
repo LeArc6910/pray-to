@@ -140,6 +140,16 @@ namespace Game.Client
 
         static Sprite MakeIcon(SkillDefinition skill) => Remember(skill, Centered("skill/" + skill.Id, () => SkillArt.Icon(skill)));
 
+        // A life skill's icon and a life passive's, on the skill's colour (the [생활] screen, SkillArt.Life).
+        public static Sprite Icon(LifeSkillDefinition skill) => skill == null ? null : Known(skill) ?? MakeIcon(skill);
+
+        public static Sprite Icon(LifePassiveDefinition passive) => passive == null ? null : Known(passive) ?? MakeIcon(passive);
+
+        static Sprite MakeIcon(LifeSkillDefinition skill) => Remember(skill, Centered("life/" + skill.Id, () => SkillArt.Life(skill.Skill, skill.Id)));
+
+        static Sprite MakeIcon(LifePassiveDefinition passive) =>
+            Remember(passive, Centered("life/passive/" + passive.Id, () => SkillArt.Life(passive.Skill, passive.Id)));
+
         static Sprite Known(object definition) => Icons.TryGetValue(definition, out var sprite) && sprite != null ? sprite : null;
 
         static Sprite Remember(object definition, Sprite sprite) => Icons[definition] = sprite;

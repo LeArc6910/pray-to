@@ -263,6 +263,9 @@ namespace Game.Client
 
         LifeSkill _lifeChosen = LifeSkill.Smithing;
 
+        // A life icon on the screen: SkillArt's 16 dots at twice, as the skill pages draw theirs.
+        const float LifeIcon = 32;
+
         // A row for each life skill in the sheet's order: its name and level, the bar to the next, what its level gives
         // now and the passive that comes next. [자세히] shows its passives at the right (below on a narrow screen).
         void DrawLifeSkills()
@@ -284,12 +287,14 @@ namespace Game.Client
                 int span = top ? 1 : LifeSkills.TotalFor(level + 1) - LifeSkills.TotalFor(level);
                 bool chosen = skill == _lifeChosen;
                 Ui.Row(definition.Name);
-                var line = Room(GrowthButton);
-                float buttonWidth = 64, nameWidth = 96;
-                Write(new Rect(line.x, line.y, nameWidth, line.height), $"{definition.Name} {level}", chosen ? UiSkin.Gold : Ink);
-                UiSkin.Bar(new Rect(line.x + nameWidth, line.y + (line.height - 14) / 2, Mathf.Max(40, line.width - nameWidth - buttonWidth - 6), 14),
+                // Its icon (SkillArt.Life, twice its 16 dots) leads the row; the row is at least as tall as the icon.
+                var line = Room(Mathf.Max(GrowthButton, LifeIcon + 2));
+                float buttonWidth = 64, nameWidth = 96, lead = LifeIcon + 6;
+                Picture(new Rect(line.x, line.y, LifeIcon, line.height), Sprites.Icon(definition), 2);
+                Write(new Rect(line.x + lead, line.y, nameWidth, line.height), $"{definition.Name} {level}", chosen ? UiSkin.Gold : Ink);
+                UiSkin.Bar(new Rect(line.x + lead + nameWidth, line.y + (line.height - 14) / 2, Mathf.Max(40, line.width - lead - nameWidth - buttonWidth - 6), 14),
                     top ? 1 : into / (float)Math.Max(1, span), top ? "최고" : $"{into}/{span}", textSize: 12, experience: true);
-                if (Ui.Button(new Rect(line.xMax - buttonWidth, line.y, buttonWidth, line.height), "자세히", $"자세히 {definition.Name}", chosen ? Ui.Look.Primary : Ui.Look.Normal))
+                if (Ui.Button(new Rect(line.xMax - buttonWidth, line.y + (line.height - GrowthButton) / 2, buttonWidth, GrowthButton), "자세히", $"자세히 {definition.Name}", chosen ? Ui.Look.Primary : Ui.Look.Normal))
                 {
                     _lifeChosen = skill;
                     _lifeRightScroll = Vector2.zero;
@@ -312,6 +317,7 @@ namespace Game.Client
             int level = _client.LifeLevel(_lifeChosen);
             GUILayout.Space(6);
             var head = Room(22);
+            Picture(new Rect(head.xMax - 20, head.y, 16, 18), Sprites.Icon(definition), 1);
             Write(head, $"{definition.Name} {level} · 패시브", UiSkin.Gold);
             Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
             GUILayout.Label(Ui.Wrap($"{definition.Description}. 레벨마다 {LifeText.Of(definition.Bonus, definition.PerLevel / 10f)}", GUI.skin.label, _textWidth));
@@ -321,9 +327,18 @@ namespace Game.Client
                 bool open = level >= passive.Level;
                 string words = $"{passive.Level}  {passive.Name}: {passive.Description}";
                 Ui.Row(words);
-                var row = Room(TextHeight(words, _textWidth) + 4);
-                if (Event.current.type == EventType.Repaint && open) Fill(new Rect(row.x, row.y, 3, row.height), Good);
-                Write(new Rect(row.x + 8, row.y, row.width - 8, row.height), words, open ? Good : Quiet, wrap: true);
+                // Its icon at the left (dim until it opens), the words beside it.
+                float lead = 8 + LifeIcon + 6;
+                var row = Room(Mathf.Max(LifeIcon, TextHeight(words, _textWidth - lead)) + 4);
+                if (Event.current.type == EventType.Repaint)
+                {
+                    if (open) Fill(new Rect(row.x, row.y, 3, row.height), Good);
+                    var before = GUI.color;
+                    if (!open) GUI.color = new Color(before.r, before.g, before.b, before.a * 0.45f);
+                    Picture(new Rect(row.x + 8, row.y, LifeIcon, row.height), Sprites.Icon(passive), 2);
+                    GUI.color = before;
+                }
+                Write(new Rect(row.x + lead, row.y, row.width - lead, row.height), words, open ? Good : Quiet, wrap: true);
             }
             GUILayout.Space(6);
             var effects = new[] { definition.Bonus }.Concat(definition.Passives.Select(p => p.Effect)).Distinct();

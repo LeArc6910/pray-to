@@ -185,6 +185,9 @@ namespace Game.Client
         // hurt), and ice breaking before a boss's charge (a heavy crack, then shards ringing down).
         SummonHurt,
         IceBreak,
+        // A life skill's passive opening (every 20th level, Docs/LifeSkills.md): a small hand bell rung twice going
+        // up, and a soft glint over it (2026-12-03).
+        LifePassive,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -492,6 +495,15 @@ namespace Game.Client
                 case Sound.Dash:
                     parts.Add(Noise(0, 0.28f, 0.7f, 0.35f, attack: 0.03f, decay: 2.5f, seed: 13));
                     parts.Add(Tone(Wave.Triangle, 0, 0.25f, 180, 620, 0.35f, decay: 2));
+                    level = 0.6f;
+                    break;
+                case Sound.LifePassive:
+                    // A quick pluck up a fifth into two bells a fourth apart (G5, C6), and a high glint as they ring out.
+                    parts.Add(Tone(Wave.Triangle, 0, 0.07f, 523, 784, 0.3f, decay: 4));
+                    Bell(parts, 0.06f, 0.4f, 784, 0.4f);
+                    Bell(parts, 0.18f, 0.55f, 1047, 0.42f);
+                    parts.Add(Tone(Wave.Triangle, 0.18f, 0.5f, 523, 523, 0.14f, decay: 2.5f));
+                    parts.Add(Tone(Wave.Sine, 0.3f, 0.3f, 2093, 2093, 0.12f, attack: 0.03f, decay: 3, vibrato: 0.006f, vibratoRate: 9));
                     level = 0.6f;
                     break;
                 case Sound.Learn:
