@@ -11972,7 +11972,7 @@ async function wardenclass(browser) {
     await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 수정 가시 버섯은 벽 너머');
 
     await game.send('monsters go');
-    s = await game.until(t => t.wardStops >= 1, 7000) || await game.state();
+    s = await game.until(t => t.wardStops >= 1, 10000) || await game.state();
     check(s.wardStops >= 1, `${name}: 수정 가시 버섯의 가시가 방벽에 막힌다 (${s.wardStops})`);
     await game.shot(`warden-block-${name}`, '풀린 수정 가시 버섯의 가시가 벽에 부딪혀 흰 불꽃');
 

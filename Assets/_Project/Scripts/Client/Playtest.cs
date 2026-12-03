@@ -2117,12 +2117,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.3f, 0f), (1.8f, 0.7f), (1.8f, -0.7f), (2.6f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
-                // The warden (Docs/ClassW2/warden.md): a crystal shooter seven east whose straight thorns the barrier raised
+                // The warden (Docs/ClassW2/warden.md): a crystal shooter five and a half east whose straight thorns the barrier raised
                 // three ahead stops (a spore shooter's sacs are lobbed over it; slimes would break the wall first: its
                 // health is the ward times a share of the most life);
                 // then "wardenmobs", four tough slimes about the barrier's place for the seal to bind (sweep.js wardenclass).
                 case "warden":
-                    Spawn("crystal_shooter", player.Position + new Vec2(7f, 0.3f), 50000);
+                    Spawn("crystal_shooter", player.Position + new Vec2(5.5f, 0.3f), 50000);
                     return;
                 case "wardenmobs":
                     foreach (var (dx, dy) in new[] { (3.2f, 0f), (3.6f, 0.7f), (3.6f, -0.7f), (4.2f, 0f) })
