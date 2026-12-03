@@ -11927,8 +11927,8 @@ async function monk(browser) {
 }
 
 // The warden (W2b, Docs/ClassW2/warden.md, 2026-12-02): durability filling under the mana, 방벽 세우기 raising a wall
-// three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the spore shooter let go: its spores spark on the
-// wall; slimes close ahead and 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
+// three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the crystal shooter let go: its thorns spark on
+// the wall (a spore shooter's sacs are lobbed over it); slimes close ahead and 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
 // 천라지망 (violet). The wards are stand-in shapes, the icons, effects and sounds borrowed until Fable's. PC by keys, a
 // small phone by its buttons. (The zone is wardenclass: warden is the cave warden's.)
 async function wardenclass(browser) {
@@ -11969,12 +11969,12 @@ async function wardenclass(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
     check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
-    await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 가시 버섯은 벽 너머');
+    await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 수정 가시 버섯은 벽 너머');
 
     await game.send('monsters go');
     s = await game.until(t => t.wardStops >= 1, 7000) || await game.state();
-    check(s.wardStops >= 1, `${name}: 가시 버섯의 포자가 방벽에 막힌다 (${s.wardStops})`);
-    await game.shot(`warden-block-${name}`, '풀린 가시 버섯의 포자가 벽에 부딪혀 흰 불꽃');
+    check(s.wardStops >= 1, `${name}: 수정 가시 버섯의 가시가 방벽에 막힌다 (${s.wardStops})`);
+    await game.shot(`warden-block-${name}`, '풀린 수정 가시 버섯의 가시가 벽에 부딪혀 흰 불꽃');
 
     // The slimes for the seal, close ahead where it lands, held.
     await game.send('monsters hold; scene wardenmobs; heal; mechanic 100');
