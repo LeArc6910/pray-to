@@ -939,7 +939,12 @@ namespace Game.Core
             var gimmicks = World.Bosses.Where(b => !b.IsDead && World.StepNow(b) != null && InView(b.Position, b.Definition.Radius))
                 .Select(b => new GimmickState(b.Id, (byte)b.GimmickStep, (byte)Math.Clamp(b.GimmickDone, 0, 255)))
                 .ToList();
-            return new SnapshotMessage(World.Tick, self, entities, projectiles, hazards, events, World.Clock, World.Sleepers, rift, defense, World.DayMinutes) { Props = props, Gimmicks = gimmicks };
+            // The wardens' wards in view (Docs/ClassW2/warden.md): a wall by its middle and half its length.
+            var wards = World.Wards.Where(w => InView((w.At + w.End) * 0.5f, w.Radius + (w.End - w.At).Length * 0.5f))
+                .Select(w => new WardState(w.Id, w.Kind, w.Owner, w.At, w.End, w.Radius, w.Bearer, (byte)Math.Clamp((int)MathF.Ceiling(w.HealthShare * 100), 0, 100)))
+                .ToList();
+            return new SnapshotMessage(World.Tick, self, entities, projectiles, hazards, events, World.Clock, World.Sleepers, rift, defense, World.DayMinutes)
+                { Props = props, Gimmicks = gimmicks, Wards = wards };
         }
 
         // The most of the bosses' ground (lava, water, cracks, rock) a snapshot carries (R2: a boss lays six at most).

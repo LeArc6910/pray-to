@@ -2117,6 +2117,13 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.3f, 0f), (1.8f, 0.7f), (1.8f, -0.7f), (2.6f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The warden (Docs/ClassW2/warden.md): four tough slimes four to five tiles east, behind where the barrier
+                // goes up three ahead, and a spore shooter seven east whose spores the wall stops (sweep.js wardenclass).
+                case "warden":
+                    foreach (var (dx, dy) in new[] { (4.2f, 0f), (4.6f, 0.8f), (4.6f, -0.8f), (5.2f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    Spawn("spore_shooter", player.Position + new Vec2(7f, 0.3f), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3339,6 +3346,16 @@ namespace Game.Client
                 json.Field("corpses", world.Corpses.Count);
                 json.Field("cursed", world.Cursed.Count());
                 json.Field("myMinions", world.Minions.Count(m => m.OwnerId == player.Id));
+                // The warden's (W2b): durability on the host, the wards on the host and in the client's snapshot and drawn
+                // (walls, circles, signs), and the monsters' shots a wall has stopped as the view saw them.
+                json.Field("ward", player.Mechanic?.Id == ClassMechanics.Ward ? player.MechanicValue : -1);
+                json.Field("wards", world.Wards.Count);
+                json.Field("wardsSeen", root.LocalClient?.Wards().Count ?? -1);
+                json.Field("wardsShown", root.View?.WardsShown ?? 0);
+                json.Field("wallsShown", root.View?.WallsShown ?? 0);
+                json.Field("circlesShown", root.View?.CirclesShown ?? 0);
+                json.Field("signsShown", root.View?.SignsShown ?? 0);
+                json.Field("wardStops", root.View?.WardStops ?? 0);
                 // The monk's (W2b): ki on the host.
                 json.Field("ki", player.Mechanic?.Id == ClassMechanics.Ki ? player.MechanicValue : -1);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.

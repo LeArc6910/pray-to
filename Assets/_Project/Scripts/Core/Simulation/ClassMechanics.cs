@@ -93,6 +93,10 @@ namespace Game.Core
         public const string Ki = "ki";
         public const int KiMax = 10;
         public const float KiFallSeconds = 3f;
+        // The warden's ward (World.Ward.cs): 100 at first and on rising, put into each ward raised and back from one that
+        // runs out or is taken back (not from one broken); fills 4 a second while no ward stands. A light blue bar.
+        public const string Ward = "ward";
+        public const int WardMax = 100;
         // The druid's form (World.Druid.cs, DruidForms): 0 a person, 1 wolf, 2 bear, 3 treant, 4 dragon. It never falls.
         public const string Forms = "forms";
 
@@ -112,6 +116,7 @@ namespace Game.Core
             new ClassMechanic(Souls, "영혼", SoulsMax),
             new ClassMechanic(Forms, "형태", DruidForms.Dragon),
             new ClassMechanic(Ki, "기", KiMax, fallSeconds: KiFallSeconds),
+            new ClassMechanic(Ward, "결계 내구", WardMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

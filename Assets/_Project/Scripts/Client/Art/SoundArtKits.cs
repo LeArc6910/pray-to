@@ -866,6 +866,29 @@ namespace Game.Client
                     level = 0.65f;
                     break;
                 }
+                // ---- Warden (Docs/ClassW2/warden.md): stand-ins until the sound pass (W2b README 남은 것). A glassy chime
+                // of a ward going up over a soft hum, pitched apart per skill so no two are the same. ----
+                case "ward_bolt":
+                case "protect_sign":
+                case "raise_barrier":
+                case "recall_wards":
+                case "reflect_veil":
+                case "seal_circle":
+                case "drawing_ward":
+                case "resonance":
+                case "ward_burst":
+                case "guardian_circle":
+                case "sanctuary":
+                case "net_of_heaven":
+                case "dual_ward":
+                {
+                    int n = Array.IndexOf(Warden, id);
+                    parts.Add(Tone(Wave.Triangle, 0, 0.3f, 880 + 40 * n, 860 + 40 * n, 0.22f, attack: 0.005f, decay: 6));
+                    parts.Add(Tone(Wave.Sine, 0.02f, 0.28f, 1320 + 60 * n, 1300 + 60 * n, 0.12f, attack: 0.01f, decay: 7));
+                    parts.Add(Tone(Wave.Sine, 0, 0.35f, 180 + 10 * n, 150 + 8 * n, 0.2f, attack: 0.03f, decay: 5));
+                    level = 0.6f;
+                    break;
+                }
                 // ---- Monk (Docs/ClassW2/monk.md): stand-ins until the sound pass (W2b README 남은 것). A dull thump of a
                 // fist and a short breath of air, pitched apart per skill so no two are the same. ----
                 case "flurry_fist":
@@ -894,6 +917,11 @@ namespace Game.Client
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Warden =
+        {
+            "ward_bolt", "protect_sign", "raise_barrier", "recall_wards", "reflect_veil", "seal_circle", "drawing_ward", "resonance", "ward_burst", "guardian_circle", "sanctuary", "net_of_heaven", "dual_ward",
+        };
 
         static readonly string[] Monk =
         {

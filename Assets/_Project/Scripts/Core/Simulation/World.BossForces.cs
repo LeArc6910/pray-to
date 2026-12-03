@@ -129,7 +129,7 @@ namespace Game.Core
             {
                 if (player.IsDead || Vec2.Distance(player.Position, centre) > radius) continue;
                 player.Position = PitStep(Map, player.Position, centre, radius, DoorsFor(player));
-                if (bites && Vec2.Distance(player.Position, centre) <= PitCore + PlayerRadius) HurtPlayer(player, source, bite, cause);
+                if (bites && Vec2.Distance(player.Position, centre) <= PitCore + PlayerRadius) HurtPlayer(player, source, bite, cause, ground: true);
             }
         }
 

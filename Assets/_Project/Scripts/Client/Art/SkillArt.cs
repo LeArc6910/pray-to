@@ -37,6 +37,8 @@ namespace Game.Client
         static readonly Ramp LeafRamp = Ramp.Of("#6FB848");
         // The monk's ki amber.
         static readonly Ramp KiRamp = Ramp.Of("#E8963C");
+        // The warden's ward sky blue.
+        static readonly Ramp WardRamp = Ramp.Of("#7CC8F0");
 
         // The skill's colour, the same choice as Palette.Of(SkillTag) makes for its effects.
         public static Rgba ColorOf(SkillTag tags)
@@ -921,6 +923,20 @@ namespace Game.Client
             ["ki_burst"] = c => { c.Burst(8, 8, 5); c.Disc(8, 8, 2, Gold); },
             ["hundred_fists"] = c => { for (int i = 0; i < 4; i++) c.Disc(4 + i * 2, 4 + (i % 2) * 6, 1, i % 2 == 0 ? KiRamp.Light : KiRamp.Main); c.Disc(11, 8, 2, Gold); c.Ring(11, 8, 3, KiRamp.Shade); },
             ["shadowless_step"] = c => { c.Disc(8, 8, 2, KiRamp.Light); c.Ring(8, 8, 4, KiRamp.Shade); c.Dot(2, 3, KiRamp.Main); c.Dot(13, 3, KiRamp.Main); c.Dot(2, 13, KiRamp.Main); c.Dot(13, 13, KiRamp.Main); c.Crown(8, 1); },
+            // Warden (Docs/ClassW2/warden.md): stand-in pictures in ward sky blue, plain shapes, until the art pass (W2b README 남은 것).
+            ["ward_bolt"] = c => { c.Line(2, 8, 10, 8, WardRamp.Shade); c.Disc(11, 8, 2, WardRamp.Light); c.Ring(11, 8, 3, WardRamp.Main); },
+            ["protect_sign"] = c => { c.Shield(8, 8); c.Ring(8, 8, 6, WardRamp.Light); },
+            ["raise_barrier"] = c => { for (int y = 3; y <= 12; y++) { c.Dot(7, y, WardRamp.Main); c.Dot(8, y, WardRamp.Light); c.Dot(9, y, WardRamp.Shade); } c.Chevrons(2, 8); },
+            ["recall_wards"] = c => { c.Ring(8, 8, 6, WardRamp.Shade); c.Arrow(13, 3, 9, 7); c.Arrow(3, 13, 7, 9); c.Disc(8, 8, 1, Gold); },
+            ["reflect_veil"] = c => { c.Arc(6, 8, 6, -60, 60, WardRamp.Light); c.Arrow(13, 5, 9, 7); c.Arrow(9, 9, 13, 12); },
+            ["seal_circle"] = c => { c.Ring(8, 8, 6, WardRamp.Main); c.Ring(8, 8, 3, WardRamp.Light); c.Line(5, 5, 11, 11, WardRamp.Shade); c.Line(11, 5, 5, 11, WardRamp.Shade); },
+            ["drawing_ward"] = c => { c.Ring(8, 8, 5, WardRamp.Main); c.Arrow(1, 8, 5, 8); c.Arrow(15, 8, 11, 8); c.Dot(8, 8, Gold); },
+            ["resonance"] = c => { c.Disc(8, 8, 2, WardRamp.Light); c.Arc(8, 8, 4, 0, 360, WardRamp.Main); c.Arc(8, 8, 6, 30, 150, WardRamp.Shade); c.Arc(8, 8, 6, 210, 330, WardRamp.Shade); },
+            ["ward_burst"] = c => { c.Ring(8, 8, 6, WardRamp.Shade); c.Burst(8, 8, 4); c.Disc(8, 8, 1, WardRamp.Light); },
+            ["dual_ward"] = c => { c.Ring(6, 8, 4, WardRamp.Main); c.Ring(10, 8, 4, WardRamp.Light); },
+            ["guardian_circle"] = c => { c.Disc(8, 8, 6, WardRamp.Shade); c.Ring(8, 8, 6, WardRamp.Light); c.UpArrow(8, 4, small: true); },
+            ["sanctuary"] = c => { c.Disc(8, 9, 5, WardRamp.Main); c.Ring(8, 9, 6, Gold); c.Crown(8, 1); },
+            ["net_of_heaven"] = c => { for (int i = 2; i <= 14; i += 3) { c.Line(i, 2, i, 14, WardRamp.Main); c.Line(2, i, 14, i, WardRamp.Shade); } c.Disc(8, 8, 2, WardRamp.Light); c.Crown(8, 0); },
             // Rogue (Docs/ClassW2/rogue.md): stand-in pictures in shadow violet until the art pass (W2 README 남은 것).
             ["vital_stab"] = c => c.Rows(1, 1, ShadeRamp,
                 "..............",

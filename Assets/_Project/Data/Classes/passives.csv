@@ -31,33 +31,33 @@ str14,거인의 핏줄,-9,-3,str13,MaxHealth+8%;Melee:Damage+6%,notable,,
 str17,분쇄,-10,-4,str14,Melee:Damage+10%;CritDamage+10,,,
 str40,버티는 몸,-11,-4,str17,Armor+8%;MaxHealth+3%,,,
 str_k3,불굴,-12,-5,str40,Armor+30%;Damage-10%,keystone,block_reflect:30,
-grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid|monk
-grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid|monk
-grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid|monk
+grd1,방비,-1,-2,start,Armor+6%,,,warrior|summoner|priest|necromancer|druid|monk|warden
+grd2,굳은 다짐,-2,-3,grd1,MaxHealth+4%,,,warrior|summoner|priest|necromancer|druid|monk|warden
+grd4,수호자,-2,-4,grd2,Armor+12%;MaxHealth+5%,notable,,warrior|summoner|priest|necromancer|druid|monk|warden
 grd3,방패의 마음,-4,-4,grd4,Armor+10%,,,
 grd5,단단한 뜻,-6,-5,grd3,Armor+8%;MaxHealth+3%,,,
 grd6,성채,-7,-6,grd5,Armor+12%;HealthRegen+1,notable,,
 grd13,버틸 힘,-8,-7,grd6,Armor+10%,,,
 grd30,굳은 성벽,-9,-8,grd13,Armor+10%,,,
 grd_k1,철벽,-10,-9,grd30,Armor*30%;Damage-10%,keystone,resolve_more:2,
-grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest
-grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest
-grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest
+grd10,보호막 다루기,-3,-6,grd4,MaxHealth+4%,,,priest|warden
+grd11,빛의 방패,-4,-7,grd10,Armor+6%,,roll_ward:6/2/8,priest|warden
+grd12,방벽,-5,-8,grd11,MaxHealth+6%;Armor+6%,notable,,priest|warden
 grd31,맹세의 빛,-7,-8,grd12,Armor+6%,,,
 grd32,굳센 결의,-8,-9,grd31,MaxHealth+4%,,,
 grd33,빛의 방벽,-8,-10,grd32,Armor+6%;MaxHealth+2%,,,
 grd_k3,수호자의 맹세,-9,-11,grd33,MoveSpeed-5%,keystone,roll_ward:15/4/6;ward_damage:20,
-grd34,결계 다루기,-5,-9,grd12,Armor+5%;HealthRegen+1,,,
-grd35,나누는 힘,-6,-10,grd34,MaxHealth+4%,,,
-grd36,희생의 각오,-7,-11,grd35,Armor+8%,,,
-grd_k5,희생의 결계,-7,-13,grd36,MaxHealth-10%,keystone,roll_ward:10/3/5;ward_damage:30,
+grd34,결계 다루기,-5,-9,grd12,Armor+5%;HealthRegen+1,,,warden
+grd35,나누는 힘,-6,-10,grd34,MaxHealth+4%,,,warden
+grd36,희생의 각오,-7,-11,grd35,Armor+8%,,,warden
+grd_k5,희생의 결계,-7,-13,grd36,MaxHealth-10%,keystone,roll_ward:10/3/5;ward_damage:30,warden
 grd37,북소리,-4,-9,grd12,SkillDuration+6%,,,
 grd38,함성,-4,-11,grd37,SkillDuration+5%;HealthRegen+1,,,
 grd39,전장의 가락,-4,-12,grd38,SkillDuration+8%,,,
 grd_k4,전장의 노래,-5,-13,grd39,SkillDuration+30%;HealthRegen+3;Damage-10%,keystone,,
-grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer|druid
-grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid
-grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer|druid
+grd7,보호의 손,-1,-6,grd4,HealthRegen+1,,,summoner|priest|necromancer|druid|warden
+grd8,돌보는 손길,-1,-8,grd7,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid|warden
+grd9,되살아남,-2,-9,grd8,HealthRegen+2,notable,,summoner|priest|necromancer|druid|warden
 grd15,숨 돌리기,-2,-10,grd9,HealthRegen+1;MaxHealth+3%,,,summoner|priest|necromancer|druid
 grd40,맑은 숨,-2,-12,grd15,HealthRegen+1;MaxHealth+2%,,,summoner|priest|necromancer|druid
 grd_k2,끈질긴 생명,-3,-13,grd40,HealthRegen+6;MaxMana-20,keystone,kill_heal:3,summoner|priest|necromancer|druid
@@ -91,17 +91,17 @@ sum8,맺은 약속,7,-6,sum7,SkillDuration+12%,notable,,summoner
 sum13,오랜 부름,8,-7,sum8,SkillDuration+8%;Summon:Damage+5%,,,summoner
 sum40,긴 약속,9,-8,sum13,SkillDuration+8%,,,summoner
 sum_k2,영원한 계약,10,-9,sum40,SkillDuration+40%;CooldownRecovery-15%,keystone,,summoner
-int1,집중,2,0,start,Magic:Damage+6%;MaxMana+15,,,fire_mage|storm_caller|cryomancer
-int2,주문 연구,4,0,int1,Magic:Damage+6%;ManaRegen+1,,,fire_mage|storm_caller|cryomancer
-int20,비전,5,0,int2,Magic:Damage+10%;MaxMana+10,notable,,fire_mage|storm_caller|cryomancer
+int1,집중,2,0,start,Magic:Damage+6%;MaxMana+15,,,fire_mage|storm_caller|cryomancer|warden
+int2,주문 연구,4,0,int1,Magic:Damage+6%;ManaRegen+1,,,fire_mage|storm_caller|cryomancer|warden
+int20,비전,5,0,int2,Magic:Damage+10%;MaxMana+10,notable,,fire_mage|storm_caller|cryomancer|warden
 int3,불씨,6,-2,int20,Fire:Damage+10%,,,fire_mage
 wfire1,불꽃 깃든 무기,7,-3,int3,FireDamage+3;Fire:Damage+5%,,,fire_mage
 int4,업화,8,-3,wfire1,Fire:Damage+20%,notable,,fire_mage
 int9,화염 숙련,10,-4,int4,Fire:SkillRank+1,notable,,fire_mage
 int30,불길,11,-4,int9,Fire:Damage+8%,,,fire_mage
 int_k1,업화의 군주,12,-5,int30,Fire:Damage+20%;Cold:Damage-30%,keystone,vs_stacked:25/3;crit_stacks:2,fire_mage
-int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller|cryomancer
-int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller|cryomancer
+int12,명상,6,0,int20,CooldownRecovery+10%,,,fire_mage|storm_caller|cryomancer|warden
+int16,마나 샘,8,0,int12,MaxMana+20;Magic:Damage+5%,,,fire_mage|storm_caller|cryomancer|warden
 int17,깊은 샘,9,0,int16,ManaRegen+2;Magic:Damage+6%,notable,,fire_mage|storm_caller|cryomancer
 int18,흐르는 마나,10,-1,int17,ManaRegen+1;Magic:Damage+5%,,,fire_mage
 int19,주문 다듬기,10,1,int17,Magic:Damage+6%;CooldownRecovery+4%,,,storm_caller|cryomancer

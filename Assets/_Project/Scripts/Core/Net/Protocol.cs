@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.149.0";
+        public const string Version = "0.150.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1329,6 +1329,32 @@ namespace Game.Core
         public byte Done { get; }
     }
 
+    // A warden's ward in view (0.150.0, Docs/ClassW2/warden.md): what kind, whose, where (a wall runs from At to End,
+    // a circle sits at At with its radius, a sign follows its bearer) and how much of its health is left, in percent.
+    public readonly struct WardState
+    {
+        public WardState(int id, WardKind kind, int owner, Vec2 at, Vec2 end, float radius, int bearer, byte health)
+        {
+            Id = id;
+            Kind = kind;
+            Owner = owner;
+            At = at;
+            End = end;
+            Radius = radius;
+            Bearer = bearer;
+            Health = health;
+        }
+
+        public int Id { get; }
+        public WardKind Kind { get; }
+        public int Owner { get; }
+        public Vec2 At { get; }
+        public Vec2 End { get; }
+        public float Radius { get; }
+        public int Bearer { get; }
+        public byte Health { get; }
+    }
+
     // Clients move projectiles on by their velocity between snapshots, so they are drawn where they really are.
     public readonly struct ProjectileState
     {
@@ -1553,6 +1579,8 @@ namespace Game.Core
         public static readonly IReadOnlyList<PropState> NoProps = new PropState[0];
         public IReadOnlyList<GimmickState> Gimmicks { get; set; } = NoGimmicks;
         public static readonly IReadOnlyList<GimmickState> NoGimmicks = new GimmickState[0];
+        public IReadOnlyList<WardState> Wards { get; set; } = NoWards;
+        public static readonly IReadOnlyList<WardState> NoWards = new WardState[0];
 
         public byte[] Encode() => Protocol.Build(MessageType.Snapshot, w =>
         {
@@ -1714,6 +1742,18 @@ namespace Game.Core
                 w.Write(gimmick.Step);
                 w.Write(gimmick.Done);
             }
+            w.Write((byte)Math.Min(Wards.Count, 255));
+            foreach (var ward in Wards.Take(255))
+            {
+                w.Write(ward.Id);
+                w.Write((byte)ward.Kind);
+                w.Write(ward.Owner);
+                w.WriteNear(ward.At, Self.Position);
+                w.WriteNear(ward.End, Self.Position);
+                w.Write((byte)Math.Clamp((int)MathF.Round(ward.Radius * 32), 0, 255));
+                w.Write(ward.Bearer);
+                w.Write(ward.Health);
+            }
         });
 
         public static SnapshotMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Snapshot, r =>
@@ -1851,7 +1891,12 @@ namespace Game.Core
             var gimmicks = new List<GimmickState>();
             for (int count = r.ReadByte(); count > 0; count--)
                 gimmicks.Add(new GimmickState(r.ReadInt32(), r.ReadByte(), r.ReadByte()));
-            return new SnapshotMessage(tick, self, entities, projectiles, hazards, events, clock, sleepers, rift, defense, dayMinutes) { Props = props, Gimmicks = gimmicks };
+            var wards = new List<WardState>();
+            for (int count = r.ReadByte(); count > 0; count--)
+                wards.Add(new WardState(r.ReadInt32(), (WardKind)r.ReadByte(), r.ReadInt32(), r.ReadNear(position), r.ReadNear(position), r.ReadByte() / 32f,
+                    r.ReadInt32(), r.ReadByte()));
+            return new SnapshotMessage(tick, self, entities, projectiles, hazards, events, clock, sleepers, rift, defense, dayMinutes)
+                { Props = props, Gimmicks = gimmicks, Wards = wards };
         });
     }
 }

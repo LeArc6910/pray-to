@@ -228,6 +228,7 @@ namespace Game.Core
             UpdateRogue();
             UpdateSamurai();
             UpdateMonk();
+            UpdateWarden();
             UpdateNecromancer();
             UpdateDruid();
             UpdateFirebirds();
@@ -248,6 +249,8 @@ namespace Game.Core
             UpdateCrops();
             UpdateMachines();
             SeparateEnemies();
+            // A warden's walls keep monsters back (World.Ward.cs).
+            KeepOffWards();
             UpdateClock();
             UpdateRiftDefense();
             UpdateDefense();
@@ -693,11 +696,13 @@ namespace Game.Core
         // out from what got through, World.Through). A blow (dodge) passes through a player in
         // the unhurt ticks of a roll (World.Roll.cs); a burn already on them does not.
         // kind names a hit that is no attack (a burn, a poison's bite, a fall) for the test ground's log (World.TestGround.cs).
-        int HurtPlayer(Player player, int source, float damage, int cause = 0, bool armor = true, bool dodge = true, string kind = null)
+        int HurtPlayer(Player player, int source, float damage, int cause = 0, bool armor = true, bool dodge = true, string kind = null, bool ground = false)
         {
             if (player.IsDead) return 0;
             // Nothing touches one riding a minecart (World.Travel.cs).
             if (player.Riding) return 0;
+            // Nothing either in a warden's sanctuary's first moment, a boss's ground too (World.Ward.cs).
+            if (WardUnhurt(player)) return 0;
             if (dodge && Dodges(player, source)) return 0;
             // A sword's guard turns the blow aside and answers it (World.WeaponArts.cs).
             if (dodge && Parries(player)) return 0;
@@ -714,6 +719,8 @@ namespace Game.Core
             if (armor) amount = KnightTaken(player, source, amount);
             // A priest's care: less taken, then their shield (World.Priest.cs).
             if (armor) amount = HolyTaken(player, amount);
+            // A warden's 공명, signs, sanctuary and guardian circle; not a boss's ground (World.Ward.cs).
+            if (armor) amount = WardTaken(player, amount, ground);
             // 냉정한 분노 and 고통 무시 (World.Berserker.cs).
             if (armor) amount = BerserkerTaken(player, amount);
             // 두꺼운 가죽 and the treant (World.Druid.cs).
@@ -747,6 +754,7 @@ namespace Game.Core
             ClearRogue(player);
             ClearSamurai(player);
             ClearMonk(player);
+            ClearWarden(player);
             ClearNecromancer(player);
             ClearDruid(player);
             player.Afflictions.Clear();

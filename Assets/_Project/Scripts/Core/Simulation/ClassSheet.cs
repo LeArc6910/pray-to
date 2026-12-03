@@ -321,6 +321,34 @@ namespace Game.Core
         // (ultimate) Five seconds of evading, taunting around and answering every blow (무영보).
         public const string ShadowlessStep = "shadowless_step";
 
+        // Warden (결계술사, World.Ward.cs, Docs/ClassW2/warden.md).
+        // A bolt that shields the allies where it lands (결계탄).
+        public const string WardBolt = "ward_bolt";
+        // A sign on an ally that takes their blows first (보호의 인).
+        public const string ProtectSign = "protect_sign";
+        // A wall monsters and their shots do not pass (방벽 세우기).
+        public const string RaiseBarrier = "raise_barrier";
+        // Takes the wards back, striking round each (결계 거두기).
+        public const string RecallWards = "recall_wards";
+        // Turns shots ahead back at their shooters a moment (반사막).
+        public const string ReflectVeil = "reflect_veil";
+        // A circle that roots monsters stepping in (봉인진).
+        public const string SealCircle = "seal_circle";
+        // Monsters in the wards come after the warden (끌어들이는 결계).
+        public const string DrawingWard = "drawing_ward";
+        // Allies in the wards take less a while (공명).
+        public const string Resonance = "resonance";
+        // Bursts the wards (결계 폭발).
+        public const string WardBurst = "ward_burst";
+        // (passive) One ward more, tougher (이중 결계).
+        public const string DualWard = "dual_ward";
+        // A circle that mends allies and slows enemies (수호진).
+        public const string GuardianCircle = "guardian_circle";
+        // (ultimate) Unhurt a moment, then a ward over all in it (성역).
+        public const string Sanctuary = "sanctuary";
+        // (ultimate) Gathers, roots and bursts the enemies around (천라지망).
+        public const string NetOfHeaven = "net_of_heaven";
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -332,7 +360,12 @@ namespace Game.Core
             Iaido, Sheathe, WaningMoon, RetreatSlash, Foresight, GaleSlash, BlossomCut, StillWater, TripleDraw, NoMind, Issen, Senbonzakura,
             SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest,
             WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening,
-            FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep };
+            FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep,
+            WardBolt, ProtectSign, RaiseBarrier, RecallWards, ReflectVeil, SealCircle, DrawingWard, Resonance, WardBurst, DualWard, GuardianCircle, Sanctuary, NetOfHeaven };
+
+        // The warden's novas, which take only what their rules read (World.Ward.cs).
+        public static bool IsWardNova(string rule) => rule == ProtectSign || rule == RaiseBarrier || rule == RecallWards || rule == ReflectVeil
+            || rule == SealCircle || rule == DrawingWard || rule == Resonance || rule == WardBurst || rule == GuardianCircle || rule == Sanctuary || rule == NetOfHeaven;
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Array.IndexOf(All, rule) >= 0;
 
@@ -414,6 +447,8 @@ namespace Game.Core
             FlowStance => SkillKind.Buff,
             AfterimageStep => SkillKind.Dash,
             IronMountain => SkillKind.Dash,
+            WardBolt => SkillKind.Projectile,
+            DualWard => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -1144,6 +1179,9 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.AncientTreant || skill.Rule == SkillRuleNames.DragonAwakening:
                     Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
+                    break;
+                case SkillKind.Nova when SkillRuleNames.IsWardNova(skill.Rule):
+                    Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");
                     break;
                 case SkillKind.Passive:
                     if (skill.IsUltimate) throw new FormatException("필살기는 패시브일 수 없습니다.");

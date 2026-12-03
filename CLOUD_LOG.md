@@ -13,6 +13,27 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-03 11:00 결계술사 구현 (W2b 첫 묶음 2/2)
+
+- **바뀐 것**: `Docs/ClassW2/warden.md`대로 결계술사를 만들었다.
+  - 시트: `classes.csv`, `skills.csv` 13줄, `passives.csv`(수호 길 grd10→…→grd_k5에 `warden`)
+  - 규칙: `World.Ward.cs`
+    - 내구 0~100이 차오른다. 결계를 세우면 내구를 넣고, 거두면 남은 몫이 돌아오며, 깨지면 아무것도 돌아오지 않는다
+    - 벽은 몸을 밀어내고 몬스터·보스 투사체를 막는다. 반사막은 투사체를 되돌리고, 봉인진은 묶는다
+    - 인·공명·수호진·성역은 동료가 받는 피해를 먼저 받는다
+    - 땅 장판 피해(`HurtPlayer`의 `ground: true`)는 결계가 받지 않고 성역 무적만 막는다
+  - 통신 0.150.0: 스냅숏에 결계 목록 `Wards`(`WardState`). 늦게 들어온 클라이언트도 본다(시험 있음)
+  - 화면: 하늘색 내구 막대와 결계 자리 도형(`WorldView.Wards.cs`: 벽 막대, 진 원, 인 고리, 성역 금빛, 천라지망 보랏빛). 깨짐·막힘 불꽃
+  - 자리 아이콘 13(`WardRamp`), 빌린 효과(`SkillFx.Warden.cs`), 자리 소리 13
+  - 시험 `WardenTests` 11. Playtest `scene warden`, 웹 점검 `wardenclass`(`warden`은 동굴 수호자 구역이 이미 쓰고 있다)
+- **요청 대조**:
+  - ② Core 규칙·시트(불리언 yes/no)·GameRandom·통신 버전·늦게 들어오기 시험·`WardenTests`: 됨. 문서와 다르게 줄인 것은 `warden.md` "구현 상태"에 적었다(수호진 느려짐은 냉기, 되돌림은 내구 점, 성역 단계는 필살기 단계)
+  - ③ 아이콘·효과·소리: 자리 것으로 됨. CI 그림 검사(쌍둥이·빠진 아이콘·빈 효과·무기 감사)가 통과한다. 대조표와 "남은 것"은 README에 있다
+  - ④ Playtest 장면·웹 점검 `wardenclass`: 만들었다. 배포 뒤 `--only wardenclass` 결과와 사진 확인은 다음 항목에 적는다
+  - 빠진 것: 결계 수 점(내구 막대만 있다), 인 받은 몸 빛, 장면의 동료(가시 버섯으로 대신한다), 결계가 깨지는 조각 효과
+- **로컬에서 할 일**: Unity가 새 파일(`World.Ward.cs`, `WorldView.Wards.cs`, `SkillFx.Warden.cs`, `WardenTests.cs`)의 `.meta`를 만들면 커밋한다. 그 밖에는 없다
+- **로컬 확인**: [ ]
+
 ## 2026-12-03 10:20 무도가 웹 점검 통과 기록
 
 - **바뀐 것**: `--only monk` 결과는 통과 12·실패 0(77b4286d 배포, pc·phone-small). `Docs/ClassW2/README.md` 진행에 적었다. 코드는 바뀌지 않음

@@ -243,6 +243,7 @@ namespace Game.Core
         internal RogueState Rogue { get; } = new RogueState();
         internal SamuraiState Samurai { get; } = new SamuraiState();
         internal MonkState Monk { get; } = new MonkState();
+        internal WardenState Warden { get; } = new WardenState();
         internal NecromancerState Necromancer { get; } = new NecromancerState();
         // The druid's form (DruidForms: 0 a person) and its timers (World.Druid.cs). Sent: PlayerFlags, and the
         // mechanic's value for a druid.

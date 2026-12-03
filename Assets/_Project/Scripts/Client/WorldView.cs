@@ -686,6 +686,7 @@ namespace Game.Client
             SwingDoors();
             DrawMarks();
             DrawArenaGround();
+            DrawWards();
             DrawPois(deltaTime);
             DrawTravel(deltaTime);
             _rendered = 3;
@@ -2992,6 +2993,12 @@ namespace Game.Client
                     AddFlash(drinker.Position, drinker.Diameter, Palette.Heal, FlashKind.Sparkles);
                     break;
                 case SimEventType.Burst:
+                    // A warden's ward broken or a shot stopped on a wall (World.Ward.cs).
+                    if (e.Amount == World.WardBrokenBurst || e.Amount == World.WardStoppedBurst)
+                    {
+                        WardBurst(e.Amount, e.Position);
+                        break;
+                    }
                     var burst = _client.SkillOf(e.Source, e.Amount);
                     if (burst == null) break;
                     var at = new Vector3(e.Position.X, e.Position.Y, 0);

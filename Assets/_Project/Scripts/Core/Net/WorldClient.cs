@@ -1830,6 +1830,8 @@ namespace Game.Core
 
         // What stands in the bosses' arenas in view, as of the last snapshot (R2).
         public IReadOnlyList<PropState> Props() => _snapshots.Count == 0 ? SnapshotMessage.NoProps : _snapshots[_snapshots.Count - 1].Props;
+        // The wardens' wards in view (Docs/ClassW2/warden.md).
+        public IReadOnlyList<WardState> Wards() => _snapshots.Count == 0 ? SnapshotMessage.NoWards : _snapshots[_snapshots.Count - 1].Wards;
 
         // A boss's edge as the screen draws it (R2, BossEdge): its arena's middle (the nearest arena), the arena's
         // radius and where the open floor ends; null when it has none yet.

@@ -89,7 +89,7 @@ namespace Game.Core
                 if (player.IsDead || !InEdge(boss, player.Position)) continue;
                 if (edge.Kind == EdgeKind.Lava || edge.Kind == EdgeKind.Water) player.Afflictions.WadeTicks = Math.Max(player.Afflictions.WadeTicks, Ticks(SnareSeconds));
                 if (edge.Kind == EdgeKind.Web) player.Afflictions.SnareTicks = Math.Max(player.Afflictions.SnareTicks, Ticks(SnareSeconds));
-                if (bites) HurtPlayer(player, boss.Id, damage, 0);
+                if (bites) HurtPlayer(player, boss.Id, damage, 0, ground: true);
             }
         }
 
@@ -178,7 +178,7 @@ namespace Game.Core
                 if (player.IsDead || !pool.Contains(player.Position, PlayerRadius)) continue;
                 if (pool.Shape == HazardShape.Lava && OnRock(pool.Source, player.Position)) continue;
                 if (wades) player.Afflictions.WadeTicks = Math.Max(player.Afflictions.WadeTicks, Ticks(SnareSeconds));
-                if (bites) HurtPlayer(player, pool.Source, pool.Damage, pool.Cause);
+                if (bites) HurtPlayer(player, pool.Source, pool.Damage, pool.Cause, ground: true);
             }
         }
 

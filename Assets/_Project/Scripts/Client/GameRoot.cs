@@ -2664,6 +2664,13 @@ namespace Game.Client
                 lit = Color.Lerp(new Color(1f, 1f, 1f, previous.a), new Color(1f, 0.86f, 0.45f, previous.a), glow);
                 dark = new Color(0.18f, 0.18f, 0.2f, 0.85f * previous.a);
             }
+            // The warden's ward: sky blue, dim below what a sign costs (a raising skill takes what is there).
+            if (mechanic.Id == ClassMechanics.Ward)
+            {
+                bool enough = value >= World.SignWard;
+                lit = enough ? new Color(0.55f, 0.82f, 0.98f, previous.a) : new Color(0.36f, 0.56f, 0.7f, previous.a);
+                dark = new Color(0.07f, 0.12f, 0.18f, 0.85f * previous.a);
+            }
             // The monk's ki: ten amber dots, brighter from five on (붕권 and 기공파 take five at most).
             if (mechanic.Id == ClassMechanics.Ki)
             {

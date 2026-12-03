@@ -449,6 +449,22 @@ namespace Game.Core
         public const string PushingWave = "pushing_wave";
         public const string FlowingBody = "flowing_body";
         public const string ReturningKi = "returning_ki";
+        // Warden (World.Ward.cs).
+        public const string ThickBolt = "thick_bolt";
+        public const string BoltReturn = "bolt_return";
+        public const string HardSign = "hard_sign";
+        public const string TwinSign = "twin_sign";
+        public const string LongBarrier = "long_barrier";
+        public const string ThornBarrier = "thorn_barrier";
+        public const string ThriftyRecall = "thrifty_recall";
+        public const string RoundVeil = "round_veil";
+        public const string TightSeal = "tight_seal";
+        public const string PullingWard = "pulling_ward";
+        public const string DeepResonance = "deep_resonance";
+        public const string RingingResonance = "ringing_resonance";
+        public const string ChainBurst = "chain_burst";
+        public const string EmberWard = "ember_ward";
+        public const string FirmGuard = "firm_guard";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -658,6 +674,21 @@ namespace Game.Core
             [PushingWave] = "맞은 몬스터를 2칸 밀어낸다",
             [FlowingBody] = "그동안 이동 속도 +20%",
             [ReturningKi] = "맞은 적마다 기 +1(셋까지)",
+            [ThickBolt] = "보호막 30% → 50%",
+            [BoltReturn] = "맞히면 내구 +5",
+            [HardSign] = "넣은 내구의 1.5배를 체력으로",
+            [TwinSign] = "나에게도 같은 인(내구는 한 번만)",
+            [LongBarrier] = "길이 3칸 → 5칸",
+            [ThornBarrier] = "벽을 친 몬스터가 친 피해의 30%를 돌려받는다",
+            [ThriftyRecall] = "돌려받는 내구 +20%",
+            [RoundVeil] = "앞 120° → 둘레 전체",
+            [TightSeal] = "묶임 1.5초 → 2.5초",
+            [PullingWard] = "끌린 몬스터를 결계 한가운데로 1칸 당긴다",
+            [DeepResonance] = "받는 피해 −20% → −30%",
+            [RingingResonance] = "그동안 결계가 초당 체력 2%를 되찾는다",
+            [ChainBurst] = "결계가 없으면 나 둘레에서 200%",
+            [EmberWard] = "가장 최근 결계 하나는 남긴다",
+            [FirmGuard] = "진이 받는 몫 30% → 50%",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

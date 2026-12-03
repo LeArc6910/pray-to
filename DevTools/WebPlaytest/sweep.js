@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11926,6 +11926,87 @@ async function monk(browser) {
   }
 }
 
+// The warden (W2b, Docs/ClassW2/warden.md, 2026-12-02): durability filling under the mana, 방벽 세우기 raising a wall
+// three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the monsters let go: the slimes stop at the wall
+// and the spore shooter's spores spark on it; 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
+// 천라지망 (violet). The wards are stand-in shapes, the icons, effects and sounds borrowed until Fable's. PC by keys, a
+// small phone by its buttons. (The zone is wardenclass: warden is the cave warden's.)
+async function wardenclass(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 결계술사 ${name} (W2b)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'warden');
+    }
+    await game.wait(1000);
+    // Slots: 방벽 세우기, 보호의 인, 봉인진, 반사막.
+    await game.send('classes warden; xp 400000; teach 5; classes warden 2,1,5,4; goto wild; equip copper_staff; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene warden; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch || !key) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.68, profile.context.viewport.height / 2);
+    let s = await game.until(t => t.ward >= 60, 8000) || await game.state();
+    check(s.mechanic === 'ward', `${name}: 결계술사의 자원은 내구 (${s.mechanic})`);
+    check(s.ward >= 60, `${name}: 내구가 시간에 따라 찬다 (${s.ward})`);
+    check(!!s.mechanicShown, `${name}: 마나 아래 내구 막대`);
+    await game.send('mechanic 100');
+    await game.wait(200);
+
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.wallsShown >= 1, 2000) || await game.state();
+    check(s.wards >= 1 && s.wardsSeen >= 1, `${name}: 방벽이 서고 스냅숏에 실린다 (호스트 ${s.wards}, 클라이언트 ${s.wardsSeen})`);
+    check(s.wallsShown >= 1, `${name}: 방벽이 화면에 그려진다 (${s.wallsShown})`);
+    check(s.ward < 100, `${name}: 방벽이 내구를 쓴다 (${s.ward})`);
+    await press(1, 'KeyE');
+    s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
+    check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
+    await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 슬라임과 가시 버섯은 벽 너머');
+
+    await game.send('monsters go');
+    s = await game.until(t => t.wardStops >= 1, 7000) || await game.state();
+    check(s.wardStops >= 1, `${name}: 가시 버섯의 포자가 방벽에 막힌다 (${s.wardStops})`);
+    await game.shot(`warden-block-${name}`, '풀린 슬라임이 벽 앞에서 멈추고 포자가 벽에 부딪혀 흰 불꽃');
+
+    await game.send('mechanic 100');
+    await press(2, 'KeyR');
+    s = await game.until(t => t.circlesShown >= 1, 2000) || await game.state();
+    check(s.circlesShown >= 1, `${name}: 봉인진이 원으로 보인다 (${s.circlesShown})`);
+    await game.wait(200);
+    await game.shot(`warden-seal-${name}`, '봉인진: 벽 앞 슬라임 위 하늘색 원(빙결 고리 효과 자리표시), 슬라임 기절');
+
+    await game.send('mechanic 100');
+    await press(3, null);
+    await game.wait(150);
+    await game.shot(`warden-veil-${name}`, '반사막: 앞의 막(막기 자세 효과 자리표시)');
+    await game.send('monsters hold');
+
+    for (const [ultimate, look] of [['sanctuary', '성역: 발밑 금빛 원(수호천사 효과 자리표시), 처음 3초 무적'], ['net_of_heaven', '천라지망: 넓은 보랏빛 원(절대영도 효과 자리표시), 안의 적이 느려진다']]) {
+      if (ultimate === 'net_of_heaven') await game.send('unlearn sanctuary');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      await game.send('mana 1000; mechanic 100');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      s = await game.until(t => t.circlesShown >= 1, 2000) || await game.state();
+      await game.wait(250);
+      await game.shot(`warden-${ultimate}-${name}`, look);
+      await game.send('ultimate ready');
+      await game.wait(300);
+    }
+    await game.context.close();
+  }
+}
+
 // Boss control and the rules held until after R4 (W1, Docs/ClassW1/README.md R4 뒤 구현, 2026-12-02): 광기의 함성
 // scares the slimes ahead (they run, a dark violet flicker), 절대영도 slows the cave warden (a cold blue tint, not
 // frozen), and the beast's 울부짖음 draws the slimes to strike it (its health falls). PC by keys, a small phone by its
@@ -12234,7 +12315,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

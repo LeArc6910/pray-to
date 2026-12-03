@@ -225,6 +225,8 @@ namespace Game.Core
             if (!CanUseNecromancer(player, skill)) return false;
             // The druid's forms keep some skills from being used (World.Druid.cs).
             if (!CanUseDruid(player, skill)) return false;
+            // A warden's skills that raise a ward need some ward (World.Ward.cs).
+            if (!CanUseWarden(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -245,6 +247,7 @@ namespace Game.Core
             var skill = player?.Ultimate;
             if (player == null || skill == null || player.IsDead || player.Riding || player.UltimateCooldown > 0) return false;
             if (!CanPayBerserker(player, skill, ClassRules.UltimateSlot)) return false;
+            if (!CanUseWarden(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -274,6 +277,7 @@ namespace Game.Core
             if (PerformNecromancer(player, skill, slot, aim)) return;
             if (PerformDruid(player, skill, slot, aim)) return;
             if (PerformMonk(player, skill, slot, aim)) return;
+            if (PerformWarden(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -514,6 +518,7 @@ namespace Game.Core
                 ThrowShards(owner, projectile, at);
                 LeaveZone(owner, projectile.Skill, projectile.Cause + 1, at, projectile.Damage, projectile.Critical, projectile.Tags);
                 HolyBoltEnded(owner, projectile, at);
+                WardBoltEnded(owner, projectile, at, touching);
             }
             return true;
         }

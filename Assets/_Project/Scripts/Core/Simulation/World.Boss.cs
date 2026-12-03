@@ -1473,7 +1473,7 @@ namespace Game.Core
             {
                 if (player.IsDead || !pool.Contains(player.Position, PlayerRadius)) continue;
                 if (pool.Shape == HazardShape.Web) player.Afflictions.SnareTicks = Math.Max(player.Afflictions.SnareTicks, Ticks(SnareSeconds));
-                else HurtPlayer(player, pool.Source, pool.Damage, pool.Cause);
+                else HurtPlayer(player, pool.Source, pool.Damage, pool.Cause, ground: true);
             }
         }
 
@@ -1492,7 +1492,14 @@ namespace Game.Core
                     continue;
                 }
                 Steer(projectile);
+                var from = projectile.Position;
                 projectile.Position += projectile.Velocity * TickSeconds;
+                // A warden's wall and 반사막 (World.Ward.cs).
+                if (WardStops(projectile, from))
+                {
+                    _projectiles.Remove(projectile);
+                    continue;
+                }
                 // A monster's shot may come off the wall or turn back there (World.MonsterAttacks.cs).
                 bool wall = Collision.Overlaps(Map, projectile.Position, projectile.Radius * 0.5f);
                 // Crystal turns any shot, a player's too (World.CrystalLake.cs, B3b).
