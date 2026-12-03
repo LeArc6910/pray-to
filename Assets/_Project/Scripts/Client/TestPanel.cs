@@ -258,7 +258,7 @@ namespace Game.Client
         static readonly (string Id, string Name)[] WeaponKinds =
         {
             ("sword", "검"), ("dagger", "단검"), ("gauntlet", "건틀릿"), ("greatsword", "대검"), ("spear", "창"), ("hammer", "망치"),
-            ("bow", "활"), ("crossbow", "석궁"), ("boomerang", "부메랑"), ("staff", "지팡이"), ("wand", "완드"), ("orb", "오브"),
+            ("bow", "활"), ("crossbow", "석궁"), ("boomerang", "부메랑"), ("staff", "지팡이"), ("lute", "류트"), ("wand", "완드"), ("orb", "오브"),
         };
         static readonly Rarity[] Rarities = { Rarity.Common, Rarity.Uncommon, Rarity.Rare, Rarity.Epic };
         static readonly (TestKit.Roll Roll, string Name)[] Rolls = { (TestKit.Roll.Low, "낮은 값"), (TestKit.Roll.Middle, "가운데"), (TestKit.Roll.High, "높은 값") };

@@ -97,6 +97,11 @@ namespace Game.Core
                     ArtEvent(player, active, ArtPhase.Strike, player.Position);
                     ArtStrike(player, active, (at, radius) => Combat.InArc(player.Position, facing, at, radius, art.Reach, art.Arc), art.Power, player.Position, push: WavePush);
                     return true;
+                case WeaponArtKind.Resound:
+                    ArtEvent(player, active, ArtPhase.Strike, player.Position);
+                    ArtStrike(player, active, (at, radius) => Vec2.Distance(player.Position, at) <= art.Radius + radius, art.Power, player.Position, push: 0);
+                    Resound(player, art);
+                    return true;
             }
             // The rest go on over ticks (UpdateArt).
             player.Art = active;

@@ -269,6 +269,7 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.SkillUsed, player.Id, target: skill.Index + 1, amount: slot, direction: player.Facing));
             FeedMechanic(player, MechanicHook.Skill);
             SpendCharge(player, skill, slot);
+            player.Bard.Boost = BeatBoost(player);
             if (PerformPriest(player, skill, slot, aim)) return;
             if (PerformBerserker(player, skill, slot, aim)) return;
             if (PerformKnight(player, skill, slot, aim)) return;
@@ -278,6 +279,7 @@ namespace Game.Core
             if (PerformDruid(player, skill, slot, aim)) return;
             if (PerformMonk(player, skill, slot, aim)) return;
             if (PerformWarden(player, skill, slot, aim)) return;
+            if (PerformBard(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -413,7 +415,7 @@ namespace Game.Core
             var context = player.ContextFor(skill);
             critical = _random.Chance(stats.CritChanceFor(context) / 100f);
             return stats.DamageFor(context) * skill.Damage / 100f * SkillRules.DamageScale(player.PowerOf(skill)) * SkillSupports.DamageFactor(skill, player.SupportsOf(skill))
-                * player.ForkDamage(skill) * HolyFactor(player, skill) * (critical ? stats.CritDamageFor(context) / 100f : 1f);
+                * player.ForkDamage(skill) * HolyFactor(player, skill) * player.Bard.Boost * (critical ? stats.CritDamageFor(context) / 100f : 1f);
         }
 
         // One projectile where the player faces, or a volley fanned out around that.
@@ -566,6 +568,7 @@ namespace Game.Core
             else if (_deathMarks.TryGetValue(enemy.Id, out var marked)) damage *= 1 + marked.Share;
             // 저주 for anyone (World.Necromancer.cs).
             damage *= CurseFactor(enemy.Id);
+            damage *= Wake(enemy);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -573,7 +576,7 @@ namespace Game.Core
                 damage *= 1 + shattered;
                 Shattered(player, enemy);
             }
-            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, enemy.Definition.Armor)));
+            int amount = Combat.Mitigate(damage * ElementFactor(enemy.Definition, tags) * TakenShare(enemy, from), DiscordArmor(enemy.Id, RoaredArmor(enemy.Id, SunderedArmor(enemy.Id, enemy.Definition.Armor))));
             enemy.Health -= amount;
             enemy.LastTags = tags;
             if (knockback) enemy.Knockback = Knock(enemy, (enemy.Position - from).Normalized, KnockbackSpeed * push);
@@ -621,7 +624,7 @@ namespace Game.Core
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
-            int amount = Combat.Mitigate(damage, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor)));
+            int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor))));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
             if (!thorns) Counter(boss, player);

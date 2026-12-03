@@ -97,6 +97,11 @@ namespace Game.Core
         // runs out or is taken back (not from one broken); fills 4 a second while no ward stands. A light blue bar.
         public const string Ward = "ward";
         public const int WardMax = 100;
+        // The bard's beat (World.Bard.cs): a skill used on the beat (once a second, BeatWindow either side) adds one, up
+        // to four; one used off it empties it; falls one every three seconds without a beat. Shown as four lilac dots.
+        public const string Beat = "beat";
+        public const int BeatMax = 4;
+        public const float BeatFallSeconds = 3f;
         // The druid's form (World.Druid.cs, DruidForms): 0 a person, 1 wolf, 2 bear, 3 treant, 4 dragon. It never falls.
         public const string Forms = "forms";
 
@@ -117,6 +122,7 @@ namespace Game.Core
             new ClassMechanic(Forms, "형태", DruidForms.Dragon),
             new ClassMechanic(Ki, "기", KiMax, fallSeconds: KiFallSeconds),
             new ClassMechanic(Ward, "결계 내구", WardMax),
+            new ClassMechanic(Beat, "연주 박자", BeatMax, fallSeconds: BeatFallSeconds),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

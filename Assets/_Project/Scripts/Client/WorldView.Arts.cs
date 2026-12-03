@@ -70,6 +70,9 @@ namespace Game.Client
                     context.Radius = art.Radius * px;
                     context.Length = art.Time;
                     break;
+                case WeaponArtKind.Resound:
+                    context.Radius = art.Radius * px;
+                    break;
                 case WeaponArtKind.Barrage:
                     context.Length = art.Time;
                     break;

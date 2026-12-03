@@ -167,6 +167,10 @@ namespace Game.Client
                 case "art_slam":
                     // The blow is the warrior's ground slam at the hammer's reach.
                     return Cast("ground_slam", c, t + Lead, o) - Lead;
+                // ---------------- lute ----------------
+                case "art_resound":
+                    // Stand-in (Fable redraws, Docs/ClassW2/bard.md): the priest's holy nova at the lute's reach.
+                    return Cast("holy_nova", c, t, o);
                 // ---------------- bow ----------------
                 case "art_backstep":
                 {

@@ -13,3 +13,4 @@ necromancer,네크로맨서,죽은 몬스터의 영혼을 모아 해골을 일�
 druid,드루이드,늑대·곰으로 변신하며 칸 넷이 바뀐다. 사람일 때는 덩굴과 비로 돕는다,MaxHealth+10%;HealthRegen+2,magic,support,forms,
 monk,무도가,아슬아슬하게 피해 기를 모으고 그 기로 세게 치거나 둘레 적을 나에게 묶는다,MaxHealth+15%;MoveSpeed+5%,melee,tank,ki,
 warden,결계술사,결계를 세워 동료를 지키고 몬스터를 막는다. 결계 내구를 넣어 세우고 깨지기 전에 거두면 돌아온다,MaxHealth+10%;Armor+10%,magic,tank,ward,
+bard,음유시인,노래로 둘레 동료를 북돋우고 류트 음파로 싸운다. 박자에 맞춰 쓰면 세지고 이어 맞추면 더 세진다,ManaRegen+2;MoveSpeed+5%,magic,support,beat,

@@ -2562,7 +2562,7 @@ namespace Game.Client
                 GUILayout.Space(2);
                 if (mechanic != null)
                 {
-                    DrawMechanic(GUILayoutUtility.GetRect(width, MechanicBarHeight, GUILayout.ExpandWidth(true)), mechanic, _client.MechanicValue);
+                    DrawMechanic(GUILayoutUtility.GetRect(width, MechanicBarHeight, GUILayout.ExpandWidth(true)), mechanic, _client.MechanicValue, _client.HostTick);
                     GUILayout.Space(2);
                 }
                 float progress = Leveling.Progress(_client.Experience);
@@ -2612,7 +2612,7 @@ namespace Game.Client
         // Spirits, beasts, phantoms (World.BranchOf's bits 1, 2, 4), as their summons are drawn (CreatureArt.MinionColor).
         static readonly Color[] BranchColors = { new Color(0.45f, 0.9f, 0.8f), new Color(0.66f, 0.45f, 0.29f), new Color(0.6f, 0.42f, 0.88f) };
 
-        static void DrawMechanic(Rect row, ClassMechanic mechanic, int value)
+        static void DrawMechanic(Rect row, ClassMechanic mechanic, int value, double hostTick = -1)
         {
             _mechanicStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0), wordWrap = false };
             Ui.Text(_mechanicStyle, 10, bold: true);
@@ -2670,6 +2670,14 @@ namespace Game.Client
                 bool enough = value >= World.SignWard;
                 lit = enough ? new Color(0.55f, 0.82f, 0.98f, previous.a) : new Color(0.36f, 0.56f, 0.7f, previous.a);
                 dark = new Color(0.07f, 0.12f, 0.18f, 0.85f * previous.a);
+            }
+            // The bard's beat: four lilac dots; on the beat (the host's whole second, World.OnBeat) the dark ones light a
+            // little, so the player sees when to play (Docs/ClassW2/bard.md).
+            if (mechanic.Id == ClassMechanics.Beat)
+            {
+                bool beat = hostTick >= 0 && World.OnBeat((long)hostTick);
+                lit = new Color(0.8f, 0.62f, 0.98f, previous.a);
+                dark = beat ? new Color(0.42f, 0.3f, 0.56f, 0.95f * previous.a) : new Color(0.13f, 0.09f, 0.18f, 0.85f * previous.a);
             }
             // The monk's ki: ten amber dots, brighter from five on (붕권 and 기공파 take five at most).
             if (mechanic.Id == ClassMechanics.Ki)

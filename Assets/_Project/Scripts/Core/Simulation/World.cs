@@ -217,6 +217,7 @@ namespace Game.Core
             RemoveOffGround();
             UpdateElites();
             UpdateBosses();
+            UpdateBard();
             UpdateMinions();
             UpdateZones();
             UpdateElectromancy();
@@ -755,6 +756,7 @@ namespace Game.Core
             ClearSamurai(player);
             ClearMonk(player);
             ClearWarden(player);
+            ClearBard(player);
             ClearNecromancer(player);
             ClearDruid(player);
             player.Afflictions.Clear();

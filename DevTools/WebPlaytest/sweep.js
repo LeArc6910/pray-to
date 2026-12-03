@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11926,6 +11926,80 @@ async function monk(browser) {
   }
 }
 
+// The bard (W2b, Docs/ClassW2/bard.md, 2026-12-03): the lute's 공명 (V), the beat's lilac dots under the mana, 전쟁의
+// 노래 switched on (a song on, the beat counting up), 불협화음, 자장가 putting the slimes to sleep, 메아리 leaping, and
+// the ultimates 대합창 and 진혼곡. Icons, effects and sounds are borrowed stand-ins until Fable's. PC by keys, a
+// small phone by its buttons.
+async function bardclass(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 음유시인 ${name} (W2b)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'bard');
+    }
+    await game.wait(1000);
+    // Slots: 전쟁의 노래, 불협화음, 자장가, 메아리.
+    await game.send('classes bard; xp 400000; teach 5; classes bard 1,3,4,7; goto wild; equip copper_lute; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene bard; monsters hold; face 1 0');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.7, profile.context.viewport.height / 2);
+    await game.wait(300);
+    let s = await game.state();
+    check(s.art === 'Resound', `${name}: 류트의 기술은 공명 (${s.art})`);
+    if (game.touch) await game.press('art');
+    else await game.page.keyboard.press('KeyV');
+    await game.wait(200);
+    await game.shot(`bard-resound-${name}`, '류트 공명: 둘레를 치고 노래를 잠깐 세게(신성 폭발 자리표시)');
+    await game.wait(600);
+
+    await press(0, 'KeyQ');
+    s = await game.until(t => /war_song/.test(t.songs || ''), 2000);
+    check(!!s, `${name}: 전쟁의 노래가 켜진다 (${(s || await game.state()).songs})`);
+    check(!!(s || (await game.state())).mechanicShown, `${name}: 마나 아래 박자 점`);
+    await game.send('mechanic 4');
+    await game.wait(300);
+    await game.shot(`bard-beat-${name}`, '박자 4: 마나 아래 연보라 점 넷, 노래 하나 켜짐');
+    await press(1, 'KeyE');
+    await game.wait(100);
+    await game.shot(`bard-discord-${name}`, '불협화음: 둘레 4칸(영혼 폭발 자리표시)');
+    await game.wait(500);
+    await press(2, 'KeyR');
+    s = await game.until(t => t.lulled > 0, 2000);
+    check(!!s, `${name}: 자장가가 몬스터를 재운다 (${(s || await game.state()).lulled})`);
+    await game.shot(`bard-lullaby-${name}`, '자장가: 둘레 5칸이 잠든다(서리 고리 자리표시)');
+    await game.wait(400);
+    await press(3, 'KeyF');
+    await game.wait(150);
+    await game.shot(`bard-echo-${name}`, '메아리: 가까운 적에서 셋까지 튄다(정화 자리표시)');
+
+    for (const [ultimate, look] of [['grand_chorus', '대합창: 팀 모두 10초 강화(수호천사 자리표시)'], ['requiem', '진혼곡: 1초마다 둘레 7칸을 친다(성스러운 샘 자리표시)']]) {
+      if (ultimate === 'requiem') await game.send('unlearn grand_chorus');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      await game.wait(350);
+      if (ultimate === 'requiem') check(!!(await game.until(t => t.requiem, 1500)), `${name}: 진혼곡이 이어진다`);
+      await game.shot(`bard-${ultimate}-${name}`, look);
+      await game.send('ultimate ready');
+      await game.wait(300);
+    }
+    await game.context.close();
+  }
+}
+
 // The warden (W2b, Docs/ClassW2/warden.md, 2026-12-02): durability filling under the mana, 방벽 세우기 raising a wall
 // three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the crystal shooter let go: its thorns spark on
 // the wall (a spore shooter's sacs are lobbed over it); slimes close ahead and 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
@@ -12318,7 +12392,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

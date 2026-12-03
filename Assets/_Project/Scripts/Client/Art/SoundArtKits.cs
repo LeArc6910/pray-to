@@ -866,6 +866,29 @@ namespace Game.Client
                     level = 0.65f;
                     break;
                 }
+                // ---- Bard (Docs/ClassW2/bard.md): stand-ins until the sound pass (W2b README 남은 것). A plucked string, a
+                // short bright attack and its fifth ringing after, pitched apart per skill so no two are the same. ----
+                case "sound_note":
+                case "war_song":
+                case "guard_song":
+                case "discord":
+                case "lullaby":
+                case "gale_song":
+                case "encore":
+                case "echo":
+                case "ballad":
+                case "harmony":
+                case "calm_song":
+                case "grand_chorus":
+                case "requiem":
+                {
+                    int n = Array.IndexOf(Bard, id);
+                    parts.Add(Tone(Wave.Triangle, 0, 0.35f, 330 + 22 * n, 326 + 22 * n, 0.3f, attack: 0.002f, decay: 8));
+                    parts.Add(Tone(Wave.Sine, 0.03f, 0.4f, 495 + 33 * n, 492 + 33 * n, 0.14f, attack: 0.004f, decay: 6));
+                    parts.Add(Noise(0, 0.03f, 0.15f, 0.25f, attack: 0.001f, decay: 20, seed: 1300 + n));
+                    level = 0.6f;
+                    break;
+                }
                 // ---- Warden (Docs/ClassW2/warden.md): stand-ins until the sound pass (W2b README 남은 것). A glassy chime
                 // of a ward going up over a soft hum, pitched apart per skill so no two are the same. ----
                 case "ward_bolt":
@@ -917,6 +940,11 @@ namespace Game.Client
             }
             return Mix(parts, level);
         }
+
+        static readonly string[] Bard =
+        {
+            "sound_note", "war_song", "guard_song", "discord", "lullaby", "gale_song", "encore", "echo", "ballad", "harmony", "calm_song", "grand_chorus", "requiem",
+        };
 
         static readonly string[] Warden =
         {

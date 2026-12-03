@@ -127,6 +127,21 @@ namespace Game.Client
             "..........",
         };
 
+        // A lute (stand-in, Docs/ClassW2/bard.md): a pear-shaped wooden body, its sound hole, the neck up to the pegs.
+        static readonly string[] Lute =
+        {
+            "........Mm",
+            ".......hM.",
+            "......hH..",
+            ".....hH...",
+            "..hhhH....",
+            ".hHHHHh...",
+            "hHHmmHHh..",
+            "hHHmmHHh..",
+            ".hHHHHh...",
+            "..hhhh....",
+        };
+
         static readonly string[] Dagger =
         {
             "..........",
@@ -436,6 +451,7 @@ namespace Game.Client
             "orb" => OrbRows,
             "bow" => Bow,
             "staff" => Staff,
+            "lute" => Lute,
             _ => (item.Tags & SkillTag.Ranged) != 0 ? Bow : (item.Tags & SkillTag.Magic) != 0 ? Staff : Sword,
         };
 

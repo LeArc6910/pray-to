@@ -74,6 +74,7 @@ namespace Game.Client
                 WeaponArtKind.Barrage => new List<Moment> { new(ArtPhase.Start, 0.04f), new(ArtPhase.Start, 0.33f), new(ArtPhase.Start, 0.56f), new(ArtPhase.Start, 0.78f) },
                 WeaponArtKind.Gravity => new List<Moment> { new(ArtPhase.Start, 0.3f, well), new(ArtPhase.Start, 1.2f, well), new(ArtPhase.Strike, 0.08f, well), new(ArtPhase.Strike, 0.3f, well) },
                 WeaponArtKind.Flurry => new List<Moment> { new(ArtPhase.Start, 0.05f), new(ArtPhase.Start, 0.15f), new(ArtPhase.Strike, 0.03f), new(ArtPhase.Strike, 0.1f) },
+                WeaponArtKind.Resound => new List<Moment> { new(ArtPhase.Strike, 0.05f), new(ArtPhase.Strike, 0.15f), new(ArtPhase.Strike, 0.3f), new(ArtPhase.Strike, 0.5f) },
                 _ => new List<Moment>(),
             };
         }
@@ -95,6 +96,9 @@ namespace Game.Client
                 case WeaponArtKind.Gravity:
                     c.Radius = art.Radius * T;
                     c.Length = art.Time;
+                    break;
+                case WeaponArtKind.Resound:
+                    c.Radius = art.Radius * T;
                     break;
                 case WeaponArtKind.Barrage:
                     c.Length = art.Time;
@@ -147,7 +151,7 @@ namespace Game.Client
             var scene = new SkillFxPreview.Scene { Width = W, Height = H, HeroX = heroX, HeroY = HeroY, Slime = slime };
             var move = moment.Phase == ArtPhase.Strike && moment.Time < 0.2f ? HeroMove.Attack3 : HeroMove.Stand;
             scene.Hero = HeroArt.Draw(Look.Side, move, 0, HeroGear.PlainKind(kind.Id), Rgba.Hex("#3F7FD8"));
-            foreach (float x in art.Kind == WeaponArtKind.Whirl || art.Kind == WeaponArtKind.Slam ? new[] { -20f, 24f, 0f } : new[] { 22f, 50f, 84f, 120f })
+            foreach (float x in art.Kind == WeaponArtKind.Whirl || art.Kind == WeaponArtKind.Slam || art.Kind == WeaponArtKind.Resound ? new[] { -20f, 24f, 0f } : new[] { 22f, 50f, 84f, 120f })
                 scene.Slimes.Add((HeroX + (int)x + (art.Kind == WeaponArtKind.Backstep ? 32 : 0), HeroY + (x == 0 ? -30 : 0)));
             var image = new PixelImage(W, H);
             for (int y = 0; y < H; y += floor.Height)

@@ -137,7 +137,7 @@ namespace Game.Core
         public const string HeavensGrace = "heavens_grace";
 
         // Those used again while on to go off (World.UseSkill).
-        public static bool IsToggle(string rule) => rule == SniperStance || rule == FaithAura;
+        public static bool IsToggle(string rule) => rule == SniperStance || rule == FaithAura || IsSong(rule);
 
         // 버서커 (W1, Docs/ClassW1/berserker.md): every skill has a rule, so World.Berserker picks it up by name.
         // Cleaves the arc ahead, leeching more than the class's own (피의 베기).
@@ -349,6 +349,32 @@ namespace Game.Core
         // (ultimate) Gathers, roots and bursts the enemies around (천라지망).
         public const string NetOfHeaven = "net_of_heaven";
 
+        // Bard (음유시인, World.Bard.cs, Docs/ClassW2/bard.md).
+        // A note shot (음표) is the usual projectile; these are the rest.
+        // Songs, switched on and off: allies around get damage, armor, speed, or mending (전쟁·보호·질풍·고요의 노래).
+        public const string WarSong = "war_song";
+        public const string GuardSong = "guard_song";
+        public const string GaleSong = "gale_song";
+        public const string CalmSong = "calm_song";
+        // Strikes around and lowers armor a while, bosses' too (불협화음).
+        public const string Discord = "discord";
+        // Monsters around sleep until struck; bosses slow (자장가).
+        public const string Lullaby = "lullaby";
+        // The songs on stronger a while, or the last one back on (앙코르).
+        public const string Encore = "encore";
+        // A blow that jumps from one enemy to the next (메아리).
+        public const string Echo = "echo";
+        // One ally strikes harder and faster a while (영웅의 발라드).
+        public const string Ballad = "ballad";
+        // (passive) Two songs at once (화음).
+        public const string Harmony = "harmony";
+        // (ultimate) The whole team stronger a while (대합창).
+        public const string GrandChorus = "grand_chorus";
+        // (ultimate) Beats that strike and weaken enemies around and mend allies (진혼곡).
+        public const string Requiem = "requiem";
+
+        public static bool IsSong(string rule) => rule == WarSong || rule == GuardSong || rule == GaleSong || rule == CalmSong;
+
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
             Blink, Overload, Orb, ChainBind, Rod, StaticField, Thunderfall, ThunderGod, ThunderStorm,
             Spirit, Beast, Phantom, Guardian, PhantomKing, Legion, SpiritBlast, Swap, Command, Wild,
@@ -361,7 +387,8 @@ namespace Game.Core
             SoulDrink, RaiseSkeleton, BonePrison, Curse, CorpseExplosion, BoneArmor, LifeDrain, SkeletonMage, Plague, LordOfDead, ArmyOfDead, SoulHarvest,
             WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening,
             FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep,
-            WardBolt, ProtectSign, RaiseBarrier, RecallWards, ReflectVeil, SealCircle, DrawingWard, Resonance, WardBurst, DualWard, GuardianCircle, Sanctuary, NetOfHeaven };
+            WardBolt, ProtectSign, RaiseBarrier, RecallWards, ReflectVeil, SealCircle, DrawingWard, Resonance, WardBurst, DualWard, GuardianCircle, Sanctuary, NetOfHeaven,
+            WarSong, GuardSong, GaleSong, CalmSong, Discord, Lullaby, Encore, Echo, Ballad, Harmony, GrandChorus, Requiem };
 
         // The warden's novas, which take only what their rules read (World.Ward.cs).
         public static bool IsWardNova(string rule) => rule == ProtectSign || rule == RaiseBarrier || rule == RecallWards || rule == ReflectVeil
@@ -449,6 +476,13 @@ namespace Game.Core
             IronMountain => SkillKind.Dash,
             WardBolt => SkillKind.Projectile,
             DualWard => SkillKind.Passive,
+            WarSong => SkillKind.Buff,
+            GuardSong => SkillKind.Buff,
+            GaleSong => SkillKind.Buff,
+            CalmSong => SkillKind.Buff,
+            Encore => SkillKind.Buff,
+            Ballad => SkillKind.Buff,
+            Harmony => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -1179,6 +1213,15 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.AncientTreant || skill.Rule == SkillRuleNames.DragonAwakening:
                     Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Lullaby:
+                    Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Echo:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Radius > 0 && skill.Count > 0, "damage, range, radius, count");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.GrandChorus:
+                    Need(skill.Duration > 0, "duration");
                     break;
                 case SkillKind.Nova when SkillRuleNames.IsWardNova(skill.Rule):
                     Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");

@@ -27,6 +27,6 @@ namespace Game.Client
         static string Lender(string skill) =>
             skill != null && (Borrowed.TryGetValue(skill, out string lender) || SamuraiBorrowed.TryGetValue(skill, out lender)
                 || NecromancerBorrowed.TryGetValue(skill, out lender) || DruidBorrowed.TryGetValue(skill, out lender)
-                || MonkBorrowed.TryGetValue(skill, out lender) || WardenBorrowed.TryGetValue(skill, out lender)) ? lender : skill;
+                || MonkBorrowed.TryGetValue(skill, out lender) || WardenBorrowed.TryGetValue(skill, out lender) || BardBorrowed.TryGetValue(skill, out lender)) ? lender : skill;
     }
 }

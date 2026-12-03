@@ -56,7 +56,7 @@ namespace Game.Core.Tests
             {
                 ["sword"] = WeaponArtKind.Parry, ["dagger"] = WeaponArtKind.Vital, ["gauntlet"] = WeaponArtKind.Flurry, ["greatsword"] = WeaponArtKind.Charge, ["spear"] = WeaponArtKind.Dash,
                 ["hammer"] = WeaponArtKind.Slam, ["bow"] = WeaponArtKind.Backstep, ["crossbow"] = WeaponArtKind.Pierce, ["throwing"] = WeaponArtKind.Whirl,
-                ["staff"] = WeaponArtKind.Wave, ["wand"] = WeaponArtKind.Barrage, ["orb"] = WeaponArtKind.Gravity,
+                ["staff"] = WeaponArtKind.Wave, ["lute"] = WeaponArtKind.Resound, ["wand"] = WeaponArtKind.Barrage, ["orb"] = WeaponArtKind.Gravity,
             };
             foreach (var kind in Gear.Data.WeaponKinds)
             {

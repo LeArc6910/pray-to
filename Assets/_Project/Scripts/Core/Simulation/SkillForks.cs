@@ -465,6 +465,16 @@ namespace Game.Core
         public const string ChainBurst = "chain_burst";
         public const string EmberWard = "ember_ward";
         public const string FirmGuard = "firm_guard";
+        // Bard (World.Bard.cs).
+        public const string Fervor = "fervor";
+        public const string LifeTune = "life_tune";
+        public const string DeepDiscord = "deep_discord";
+        public const string Dream = "dream";
+        public const string WindStep = "wind_step";
+        public const string Ovation = "ovation";
+        public const string RingingEcho = "ringing_echo";
+        public const string TwoHeroes = "two_heroes";
+        public const string ClearSong = "clear_song";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
@@ -689,6 +699,15 @@ namespace Game.Core
             [ChainBurst] = "결계가 없으면 나 둘레에서 200%",
             [EmberWard] = "가장 최근 결계 하나는 남긴다",
             [FirmGuard] = "진이 받는 몫 30% → 50%",
+            [Fervor] = "피해 +15% → +25%, 둘레 4칸",
+            [LifeTune] = "최대 생명력 +10%도",
+            [DeepDiscord] = "방어도 −30% → −45%",
+            [Dream] = "자는 몬스터를 깨우는 첫 타격 +50%",
+            [WindStep] = "이동 속도 +10% → +20%",
+            [Ovation] = "쓸 때 노래 둘레 동료 생명력 10%",
+            [RingingEcho] = "튀어도 줄지 않는다",
+            [TwoHeroes] = "그다음 가까운 동료 하나도",
+            [ClearSong] = "2초마다 동료의 상태 이상을 씻는다",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

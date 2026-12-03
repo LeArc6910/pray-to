@@ -144,6 +144,8 @@ namespace Game.Core
         Gravity,
         // Gauntlet: Count blows, evenly over Time, in the arc ahead Reach long and Arc wide, Power in all; no push.
         Flurry,
+        // Lute: strikes within Radius around for Power, no push; the allies in it strike harder for Time.
+        Resound,
     }
 
     public sealed class WeaponArt
@@ -197,10 +199,12 @@ namespace Game.Core
                 || kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Wave || kind == WeaponArtKind.Gravity
                 || kind == WeaponArtKind.Flurry;
             if (needsReach && art.Reach <= 0) throw new FormatException($"{row["art"]}에는 art_reach가 있어야 합니다.");
-            bool needsRadius = kind == WeaponArtKind.Dash || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Gravity;
+            bool needsRadius = kind == WeaponArtKind.Dash || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Gravity
+                || kind == WeaponArtKind.Resound;
             if (needsRadius && art.Radius <= 0) throw new FormatException($"{row["art"]}에는 art_radius가 있어야 합니다.");
             bool needsTime = kind == WeaponArtKind.Parry || kind == WeaponArtKind.Charge || kind == WeaponArtKind.Slam || kind == WeaponArtKind.Pierce
-                || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Gravity || kind == WeaponArtKind.Flurry;
+                || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Gravity || kind == WeaponArtKind.Flurry
+                || kind == WeaponArtKind.Resound;
             if (needsTime && art.Time <= 0) throw new FormatException($"{row["art"]}에는 art_time이 있어야 합니다.");
             bool needsCount = kind == WeaponArtKind.Backstep || kind == WeaponArtKind.Whirl || kind == WeaponArtKind.Barrage || kind == WeaponArtKind.Flurry;
             if (needsCount && art.Count <= 0) throw new FormatException($"{row["art"]}에는 art_count가 있어야 합니다.");

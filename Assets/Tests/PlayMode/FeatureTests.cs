@@ -545,7 +545,7 @@ namespace Game.Client.Tests
         public IEnumerator EachWeaponKindStrikesItsOwnWay()
         {
             yield return Start();
-            foreach (var kind in new[] { "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "boomerang", "wand", "orb" })
+            foreach (var kind in new[] { "dagger", "gauntlet", "greatsword", "spear", "hammer", "crossbow", "boomerang", "lute", "wand", "orb" })
             {
                 Playtest.Run(_root, $"heal; hero iron_{kind} 1 0");
                 yield return new WaitForSecondsRealtime(1.4f);

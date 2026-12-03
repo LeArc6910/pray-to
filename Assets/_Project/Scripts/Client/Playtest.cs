@@ -2131,6 +2131,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (3.2f, 0f), (3.6f, 0.7f), (3.6f, -0.7f), (4.2f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The bard (Docs/ClassW2/bard.md): four tough slimes two to three east, within 불협화음's and 자장가's four
+                // and five round the player, for 음표, 메아리 and the songs to be seen on (sweep.js bardclass).
+                case "bard":
+                    foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 0.8f), (2.5f, -0.8f), (3.2f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3365,6 +3371,12 @@ namespace Game.Client
                 json.Field("wardStops", root.View?.WardStops ?? 0);
                 // The monk's (W2b): ki on the host.
                 json.Field("ki", player.Mechanic?.Id == ClassMechanics.Ki ? player.MechanicValue : -1);
+                // The bard's (W2b): the beat on the host, the songs on, 앙코르 and 진혼곡 still going, the monsters asleep.
+                json.Field("beat", player.Mechanic?.Id == ClassMechanics.Beat ? player.MechanicValue : -1);
+                json.Field("songs", string.Join(",", player.Bard.Songs.Select(g => player.Skills.ElementAtOrDefault(g.Slot)?.Id ?? "?")));
+                json.Field("encore", player.Bard.EncoreTicks > 0);
+                json.Field("requiem", player.Bard.RequiemTicks > 0);
+                json.Field("lulled", world.Lulled);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
                 json.Field("form", (int)player.Form);
                 json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);

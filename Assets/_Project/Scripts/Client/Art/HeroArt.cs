@@ -111,7 +111,7 @@ namespace Game.Client
         public static HeroWeapon MotionOf(string kind) => kind switch
         {
             "bow" or "crossbow" => HeroWeapon.Bow,
-            "staff" or "wand" or "orb" or "spear" => HeroWeapon.Staff,
+            "staff" or "wand" or "orb" or "spear" or "lute" => HeroWeapon.Staff,
             "pickaxe" or "hammer" => HeroWeapon.Pick,
             _ => HeroWeapon.Sword,
         };
@@ -2281,6 +2281,18 @@ namespace Game.Client
                     Bar(At(3.2f, -1.4f), At(3.2f, 1.4f), 0.5f, gear.Main);
                     Dot(image, ring.X, ring.Y, gear.Shade);
                     Stone(At(5.8f), 2.3f, 1.8f);
+                    return true;
+                }
+                case "lute":
+                {
+                    // Stand-in (Fable redraws, Docs/ClassW2/bard.md): a pear-shaped wooden body at the hand, a dark
+                    // sound hole, a thin neck with light strings and a metal head.
+                    Thick(-1.6f, 2.4f, 1.7f, WoodDark);
+                    Thick(-1.3f, 2.1f, 1.35f, Wood);
+                    Dot(image, At(0.6f).X, At(0.6f).Y, WoodDark);
+                    Thick(2.4f, 7.2f, 0.45f, WoodDark);
+                    fine(-1f, 0, 7.2f, 0, gear.Light);
+                    Bar(At(7.2f, -0.8f), At(7.2f, 0.8f), 0.5f, gear.Main);
                     return true;
                 }
                 default:
