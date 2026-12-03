@@ -548,6 +548,9 @@ namespace Game.Client
                     else if (words[2] == "puddles" && !world.ForcePuddles(boss, words.Length > 3 ? (int)Float(words[3]) : World.MostPuddles)) throw new ArgumentException($"'{words[1]}' is not fighting");
                     // boss <id> webs [n]: n webs lie across its floor now, as its drops leave them (finisher review 2).
                     else if (words[2] == "webs" && !world.ForceWebs(boss, words.Length > 3 ? (int)Float(words[3]) : 5)) throw new ArgumentException($"'{words[1]}' leaves no webs that stay");
+                    // boss <id> join: the player counted among its fighters again, as one at its waking (a blow that
+                    // knocked them out of the arena takes them off it; 2026-12-03 web check bossplain).
+                    else if (words[2] == "join") world.JoinFight(boss, player);
                     // boss <id> use <attack> [named]: laid now, or (a finisher) named a second first as when chosen.
                     else if (words[2] == "use" && !world.ForceAttack(boss, words[3], words.Length > 4 && words[4] == "named")) throw new ArgumentException($"'{words[1]}' cannot use '{words[3]}' now (awake, someone in the arena?)");
                     // Its entrance (arenas.csv, 2026-11-17): asleep again, or coming in now (the whole way, or "again").
