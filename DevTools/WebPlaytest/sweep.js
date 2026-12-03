@@ -12625,7 +12625,6 @@ async function gates(browser) {
   }
 }
 
-<<<<<<< Updated upstream
 // ---------------------------------------------------------------- 가방 칸과 끌어 놓기 (2026-12-03)
 // The bag's slots drawn ahead of time (Inventory.Layout) and things dragged between them, onto the worn slots, the quick
 // slots and the discard strip: with the mouse on PC, and with a finger resting first on a phone (Docs/UiRework.md 가방 칸과
@@ -12718,7 +12717,10 @@ async function bagdrag(browser) {
       check((await slots()).join() === before.join() && (await game.state()).dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다`);
     }
     await game.shot(`bagdrag-end-${profileName}`, '끌어 놓기 시험 뒤의 가방');
-=======
+    await game.context.close();
+  }
+}
+
 // The eight skill slots (2026-12-03, Docs/Design.md 스킬 칸 여덟): two rows of four, one shown at a time. PC: holding
 // left Shift shows row B with ⇧ keys, the wheel flips the row; phone: the [⇄] button ("스킬 줄") above the skills flips
 // it. The [스킬] window: eight slots in rows A and B, [자동 켜기] for a summon, the three sets (saved any time, loaded
@@ -12795,16 +12797,11 @@ async function skillrows(browser) {
     const reply = await game.send('skillset load 1');
     check(/error/.test(reply || ''), `${name}: 싸우는 중에는 세트를 불러올 수 없다 (${reply})`);
     await game.shot(`skillrows-auto-${name}`, '싸움: 누르지 않았는데 정령 둘이 나와 슬라임과 싸운다, 1번 칸 구석에 "자동"');
->>>>>>> Stashed changes
     await game.context.close();
   }
 }
 
-<<<<<<< Updated upstream
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
-=======
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, skillrows, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
->>>>>>> Stashed changes
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

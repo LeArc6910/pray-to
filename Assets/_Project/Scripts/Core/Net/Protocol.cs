@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.155.0";
+        public const string Version = "0.156.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1034,7 +1034,7 @@ namespace Game.Core
         public IReadOnlyList<int> SkillOrder { get; }
         // 0.148.0: the person's order of a druid in a wolf's or a bear's slots (Player.HomeOrder); else SkillOrder.
         public IReadOnlyList<int> HomeOrder { get; }
-        // 0.155.0 (eight slots, 2026-12-03): the skills on auto (Player.AutoSkills) and the kept layouts (Player.SkillSets),
+        // 0.156.0 (eight slots, 2026-12-03): the skills on auto (Player.AutoSkills) and the kept layouts (Player.SkillSets),
         // as indexes into ClassRules.AllSkillsFor of the classes; a layout with no slots is none.
         public IReadOnlyList<int> Auto { get; }
         public IReadOnlyList<(IReadOnlyList<int> Slots, IReadOnlyList<int> Auto)> Sets { get; }
