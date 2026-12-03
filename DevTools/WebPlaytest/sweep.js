@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -1008,8 +1008,9 @@ async function tempo(browser) {
 }
 
 // ---------------------------------------------------------------- 광맥 포식자 그룸 (2026-11-12, Docs/Bosses.md)
-// Most of its attacks lay nothing on the ground and give no glow: only its wind-up shows them. The strongest show their
-// area and a warning sign over it. Each attack is called once: a picture mid wind-up and one as it lands.
+// Every attack shows its reach on the ground and the boss glows as it winds up (2026-12-03, Docs/Bosses.md 경고 표시: once
+// most of them were read from its wind-up alone); a thrown rock and a call lay nothing, so only the glow is checked. The
+// strongest add a warning sign. Each attack is called once: a picture mid wind-up and one as it lands.
 async function veineater(browser) {
   note('\n## 광맥 포식자 그룸 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -1021,19 +1022,19 @@ async function veineater(browser) {
   check(!!woke, `철곡 광산촌 곁 아레나에서 깨면 "광맥 포식자 그룸 등장" 배너나 이름 카드 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
   await game.shot('vein-awake', '깨어난 그룸');
-  // [attack, name, telegraph seconds, strong]
+  // [attack, name, telegraph seconds, strong: true (mark and sign), 'marked' (mark only) or 'glow' (nothing on the ground)]
   const uses = [
-    ['claw', '드릴 발톱(뒤로 젖히며 드릴을 든다)', 0.8, false],
-    ['rock_throw', '바위 던지기(웅크려 바위를 들어 올린다)', 0.9, false],
-    ['tunnel_rush', '굴착 돌진(머리를 낮추고 땅을 긁는다)', 1.0, false],
+    ['claw', '드릴 발톱(뒤로 젖히며 드릴을 든다)', 0.8, 'marked'],
+    ['rock_throw', '바위 던지기(웅크려 바위를 들어 올린다, 몸이 빛난다)', 0.9, 'glow'],
+    ['tunnel_rush', '굴착 돌진(머리를 낮추고 땅을 긁는다)', 1.0, 'marked'],
     ['burrow', '땅속 습격(땅으로 들어가 흙더미가 달려온다, 경고)', 1.6, true],
     // A rain since 2026-11-29 (Docs/FinisherReview.md): rocks one after another round where the player stands.
     ['cave_in', '갱도 붕괴(주먹을 들고 천장에서 바위가 하나씩 쏟아진다, 경고)', 1.2, true],
-    ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, false],
-    ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, false],
+    ['spike_line', '종유석 솟기(드릴을 땅에 박는다)', 0.9, 'marked'],
+    ['frenzy', '광폭 연속 돌진(붉어지고 김을 뿜는다)', 0.9, 'marked'],
     // A plain heavy blow since 2026-11-29 (사람 결정: 그룸 필살기는 페이즈당 하나).
     ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, 'marked'],
-    ['call_beetles', '딱정벌레 부르기(천장을 향해 포효)', 0.9, false],
+    ['call_beetles', '딱정벌레 부르기(천장을 향해 포효, 몸이 빛난다)', 0.9, 'glow'],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
@@ -1045,8 +1046,8 @@ async function veineater(browser) {
     const shown = s.marksShown || 0;
     // 'marked': a plain blow marked on the floor, no warning sign (the quake since 2026-11-29).
     if (strong === 'marked') check(shown > 0 && !s.warningSign, `${name}: 바닥 표시만, 경고 표지 없음 (표시 ${shown}, 표지 ${s.warningSign})`);
-    else if (strong) check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
-    else check(shown === 0 && !s.warningSign, `${name}: 바닥 표시도 경고 표지도 없다, 모션만 (표시 ${shown}, 표지 ${s.warningSign})`);
+    else if (strong === 'glow') check(s.bossTell && !s.warningSign, `${name}: 몸이 전조 색으로 빛나고 경고 표지 없음 (빛 ${s.bossTell}, 표지 ${s.warningSign})`);
+    else check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
     if (attack === 'cave_in') {
       // The rocks keep coming, several marked at once, for seconds (count 20 at six a second).
       const later = await game.until(t => (t.marksShown || 0) >= 3, 2500);
@@ -1267,7 +1268,7 @@ async function warden(browser) {
   // [attack, name, telegraph seconds, strong]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 1.0, false],
-    ['sweep', '휩쓸기(한 주먹을 뒤로 크게 젖힘, 바닥 표시 없음)', 0.9, false],
+    ['sweep', '휩쓸기(한 주먹을 뒤로 크게 젖힘, 부채꼴 바닥 표시)', 0.9, false],
     ['rock_burst', '돌 파편(팔로 핵을 감쌈)', 0.6, false],
     ['quake', '바위 솟기(한 발을 높이 듦, 발밑에 기둥)', 1.1, false],
     ['charge', '돌진(머리를 낮춤)', 1.0, false],
@@ -1282,7 +1283,7 @@ async function warden(browser) {
     await game.send(`heal; boss cave_warden use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
-    if (attack !== 'rock_burst' && attack !== 'sweep') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
+    if (attack !== 'rock_burst') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`warden-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
@@ -1335,7 +1336,7 @@ async function queen(browser) {
   await game.shot('queen-awake', '깨어난 수정 거미 여왕');
   // [attack, name, telegraph seconds, marked, strong]
   const uses = [
-    ['bite', '물어뜯기(몸을 세우고 앞다리를 쳐듦, 바닥 표시 없음)', 0.7, false, false],
+    ['bite', '물어뜯기(몸을 세우고 앞다리를 쳐듦, 부채꼴 바닥 표시)', 0.7, true, false],
     ['crystal_rain', '수정 비(왕관에 빛을 모아 천장으로)', 1.2, true, false],
     ['shard_ring', '수정 가시(웅크려 결정을 세움)', 0.6, false, false],
     ['pounce', '덮치기(납작 엎드림)', 0.9, true, false],
@@ -1399,7 +1400,7 @@ async function antlion(browser) {
   await game.shot('antlion-awake', '깨어난 개미귀신');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['bite', '물어뜯기(턱을 크게 벌림, 바닥 표시 없음)', 0.6, false, false],
+    ['bite', '물어뜯기(턱을 크게 벌림, 부채꼴 바닥 표시)', 0.6, false, true],
     ['sand_jet', '모래 분사(머리를 모래에 묻음)', 0.7, false, true],
     ['pit', '개미지옥(몸을 흔들며 모래를 긁음)', 0.9, false, true],
     ['sand_trail', '모래 물결(머리를 낮게 앞으로)', 0.6, false, true],
@@ -1456,7 +1457,7 @@ async function serpent(browser) {
   await game.shot('serpent-awake', '깨어난 물살 뱀');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['tail_sweep', '꼬리 휩쓸기(꼬리를 물 밖으로 치켜듦, 바닥 표시 없음)', 0.6, false, false],
+    ['tail_sweep', '꼬리 휩쓸기(꼬리를 물 밖으로 치켜듦, 부채꼴 바닥 표시)', 0.6, false, true],
     ['water_jet', '물줄기(머리를 젖히고 목이 부풂)', 0.7, false, true],
     ['bubble_burst', '물방울(온몸이 부풂)', 0.8, false, true],
     ['tidal_trail', '밀물(머리를 바닥에 박음)', 0.7, false, true],
@@ -1511,7 +1512,7 @@ async function voidlord(browser) {
   await game.shot('voidlord-awake', '깨어난 공허의 군주');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 바닥 표시 없음)', 0.8, false, false],
+    ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 부채꼴 바닥 표시)', 0.8, false, true],
     ['beam', '공허 광선(구슬을 앞으로 내밀어 부풀림)', 0.9, false, true],
     ['void_ring', '공허 고리(팔과 망토를 펼침)', 0.6, false, false],
     ['blink', '순간이동(사라졌다가 마지막 자리로 내려꽂힘)', 1.1, false, true],
@@ -1641,7 +1642,7 @@ async function titan(browser) {
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 0.9, false, true],
-    ['fire_wave', '불꽃 휩쓸기(팔을 머리 뒤로 치켜들고 몸을 젖힘, 바닥 표시 없음)', 0.8, false, false],
+    ['fire_wave', '불꽃 휩쓸기(팔을 머리 뒤로 치켜들고 몸을 젖힘, 부채꼴 바닥 표시)', 0.8, false, true],
     ['meteor', '유성 낙하(두 팔을 V로 들고 심장이 타오름)', 1.2, false, true],
     ['magma_ring', '용암 고리(심장을 끌어안고 웅크림)', 0.5, false, false],
     ['eruption', '분출구(웅크려 한 주먹을 높이, 분출구가 없으면 발밑)', 0.8, false, true],
@@ -2813,6 +2814,50 @@ async function leftover(browser) {
   }
 }
 
+
+// ---------------------------------------------------------------- 보스 평타 경고 (2026-12-03, Docs/Bosses.md 경고 표시)
+// Every boss attack shows its warning again, plain blows too: the owner found the cave warden's unmarked sweep too hard
+// to read. On a PC every boss calls each of its plain blows (bossPlain: no warning sign) and each must glow its tell and,
+// but for the few that lay nothing (a thrown rock, a call), mark its reach; on a phone the cave warden's.
+const OnceUnmarked = ['cave_warden:sweep', 'crystal_queen:bite', 'lava_titan:fire_wave', 'void_lord:grasp', 'tide_serpent:tail_sweep',
+  'antlion:bite', 'vein_eater:claw', 'vein_eater:tunnel_rush', 'vein_eater:spike_line', 'vein_eater:frenzy', 'silk_mother:fang'];
+const BossNames = { cave_warden: '동굴 수호자', crystal_queen: '수정 거미 여왕', lava_titan: '용암 거인', void_lord: '공허의 군주',
+  tide_serpent: '물살 뱀', antlion: '개미귀신', mad_general: '모르그', crown_wraith: '망령', vein_eater: '그룸', shrine_samurai: '시구레',
+  black_knight: '흑기사', silk_mother: '아라네' };
+async function bossplain(browser) {
+  for (const [profile, bosses] of [[Profiles.pc, Object.keys(BossNames)], [Profiles.phone, ['cave_warden']]]) {
+    note(`\n## 보스 평타 경고 (${profile.name})\n`);
+    const game = await open(browser, run, profile, url);
+    await game.startSolo();
+    await game.wait(1200);
+    for (const id of bosses) {
+      await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+      await game.send(`heal; goto boss ${id}`);
+      const awake = await game.until(t => t.bossState && t.bossState !== 'Dormant' && t.bossState !== 'Enter' && (t.bossPlain || '') !== '', 15000);
+      check(!!awake, `${BossNames[id]}: 깨어나 싸움에 들어간다 (${awake ? awake.bossState : '안 깸'})`);
+      if (!awake) continue;
+      await game.wait(1500);
+      const plain = awake.bossPlain.split(',').filter(a => a);
+      check(plain.length > 0, `${BossNames[id]}: 평타 목록 (${plain.join(' ')})`);
+      for (const attack of plain) {
+        await game.send('heal; clear');
+        await game.wait(1500);
+        await game.send(`heal; boss ${id} use ${attack}`);
+        const s = await game.until(t => t.bossState === 'Telegraph' && t.bossAttack === attack && (t.bossTell || (t.marksShown || 0) > 0), 1500)
+          || await game.state();
+        const marks = s.marksShown || 0;
+        check(s.bossTell === true, `${BossNames[id]} ${attack}: 전조 동안 몸이 전조 색으로 빛난다 (빛 ${s.bossTell}, 표시 ${marks}, ${s.bossState}:${s.bossAttack})`);
+        if (OnceUnmarked.includes(`${id}:${attack}`)) {
+          check(marks > 0, `${BossNames[id]} ${attack}: 예전에 숨겼던 평타도 바닥 표시가 보인다 (표시 ${marks})`);
+          if (id === 'cave_warden' || profile === Profiles.phone) await game.shot(`bossplain-${id}-${attack}`, `${BossNames[id]} ${attack} 전조: 바닥 표시와 몸의 빛`);
+        }
+        check(!s.warningSign, `${BossNames[id]} ${attack}: 평타라 경고 표지는 없다 (${s.warningSign})`);
+      }
+      await game.send('heal; clear');
+    }
+    await game.context.close();
+  }
+}
 // ---------------------------------------------------------------- 실 잣는 어미 아라네 (2026-11-13, Docs/Bosses.md)
 // A spider that takes the arena piece by piece. Its fangs are announced by its body alone (no mark, no sign); the rest
 // are marked through a wind-up of their own; the thread drop and the eight legs show a warning sign too. Its silk and
@@ -2832,7 +2877,7 @@ async function spider(browser) {
   // [attack, name, telegraph seconds, marked on the ground, warning sign, what it leaves on the floor]
   const uses = [
     // (2026-11-25, B5b: the unwarned ones 0.2 s shorter, Docs/Bosses.md 구르기 뒤 다시 맞추기)
-    ['fang', '독니 찌르기(앞다리를 쳐들고 몸을 세움, 바닥 표시 없음)', 0.6, false, false, 0],
+    ['fang', '독니 찌르기(앞다리를 쳐들고 몸을 세움, 부채꼴 바닥 표시)', 0.6, true, false, 0],
     ['leg_stab', '앞다리 연타(앞다리를 머리 뒤로 젖힘, 거미줄 파문이 이어진다)', 0.8, true, false, 0],
     ['web_shot', '거미줄 뿜기(배를 등 위로 세움, 거미줄이 남는다)', 0.9, true, false, 3],
     ['pounce', '덮치기(납작 엎드림)', 0.8, true, false, 0],
@@ -12463,7 +12508,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

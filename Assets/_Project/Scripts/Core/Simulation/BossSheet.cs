@@ -107,7 +107,8 @@ namespace Game.Core
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
     // before: its area on the ground and the boss glowing the colour of its Tell. Hidden lays nothing on the ground
-    // and gives no glow: only the boss's own wind-up shows it is coming (as Don't Starve's bosses do). Strong is for
+    // and gives no glow: only the wind-up shows it is coming; it is now an ordinary monster's alone (no boss attack is
+    // Hidden since 2026-12-03, Docs/Bosses.md 경고 표시). Strong is for
     // the few blows that hurt most: the area on the ground and a warning sign over the boss.
     public enum AttackWarning : byte
     {
@@ -1090,15 +1091,17 @@ namespace Game.Core
             _ => throw new FormatException($"gait은 비우거나 burst여야 합니다('{cell}')."),
         };
 
-        // The warn column: blank as before (marked on the ground), none (only the boss's wind-up shows it) or strong.
+        // The warn column: blank (marked on the ground), strong, doom, near or far. Every boss attack shows its reach,
+        // plain blows too (2026-12-03, Docs/Bosses.md 경고 표시): none, which once left a plain blow to the boss's
+        // wind-up alone, is no longer taken, so no boss can lose its marks again by a sheet edit.
         static AttackWarning Warning(string cell) => cell switch
         {
             "" => AttackWarning.Marked,
-            "none" => AttackWarning.Hidden,
             "strong" or "doom" => AttackWarning.Strong,
             "near" => AttackWarning.Near,
             "far" => AttackWarning.Far,
-            _ => throw new FormatException($"warn은 비우거나 none, strong, doom, near, far 가운데 하나여야 합니다('{cell}')."),
+            "none" => throw new FormatException("보스 공격은 모두 경고를 보입니다. warn에 none은 쓸 수 없습니다(2026-12-03)."),
+            _ => throw new FormatException($"warn은 비우거나 strong, doom, near, far 가운데 하나여야 합니다('{cell}')."),
         };
 
         // The pool column: blank, or what a circle leaves behind and for how long, as web:6 or venom:4.5. Only the

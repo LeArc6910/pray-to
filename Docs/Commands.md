@@ -286,9 +286,11 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only mirror
 # R3·R4 남은 패턴(Docs/BossLeftovers.md): 모래 분수, 물살 뱀 웅덩이·물줄기, 망령 교차 돌진·창 부채, 군주 되돌아오는 고리·휘는 별
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only leftover
-# 바닥 표시 없는 평타를 사람처럼 늦게 읽는 봇(Docs/BossLeftovers.md 3): 표시 없는(warn none) 공격만 걸어 피하기 반응을 0.3초 늦게
+# 바닥 표시 없는 평타를 사람처럼 늦게 읽는 봇(Docs/BossLeftovers.md 3): 표시 없는(warn none) 공격만 걸어 피하기 반응을 0.3초 늦게. 2026-12-03부터 보스 공격은 모두 표시가 있어 보스에는 걸리지 않는다
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id lava_titan --gear mithril_sword,mithril_armor,mithril_helmet,mithril_boots,mithril_ring,mithril_amulet --classes warrior,fire_mage --reaction 0.5 --level 25 --build --tell-delay 0.3
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only forces
+# 보스 평타 경고(2026-12-03, Docs/Bosses.md 경고 단계): 열두 보스(휴대폰은 동굴 수호자)의 필살기가 아닌 공격마다 예고 중 경고(바닥 표시나 빛)가 보이는지. 예전에 표시가 없던 평타는 바닥 표시까지
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bossplain
 ```
 
 ```

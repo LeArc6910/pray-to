@@ -3538,6 +3538,11 @@ namespace Game.Client
                 json.Field("bossPhase", fighting?.Phase ?? 0);
                 json.Field("bossState", fighting?.State.ToString() ?? "");
                 json.Field("bossAttack", fighting?.Attack?.Id ?? "");
+                // Every boss attack shows its warning, plain blows too (2026-12-03, Docs/Bosses.md 경고 표시): the boss's
+                // plain blows (no warning sign: not a finisher) for the web check to call one by one, and whether the
+                // boss glows its tell as it winds up.
+                json.Field("bossPlain", fighting == null ? "" : string.Join(",", fighting.Definition.Attacks.Where(a => a.Warning != AttackWarning.Strong && a.Weight > 0).Select(a => a.Id)));
+                json.Field("bossTell", root.BossTellShown);
                 json.Field("bossTelegraph", fighting?.Attack?.Telegraph ?? 0);
                 json.Field("bossChargesLeft", fighting?.ChargesLeft ?? 0);
                 // R1b (2026-11-28): how much longer than its telegraph the boss's last mark waits (a late blow), whether its

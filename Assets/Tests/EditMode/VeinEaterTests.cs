@@ -48,12 +48,13 @@ namespace Game.Core.Tests
         {
             var eater = Bosses.Shipped.Find("vein_eater");
             Assert.AreEqual("iron_valley", eater.Place);
-            Assert.AreEqual(AttackWarning.Hidden, eater.Attacks.Single(a => a.Id == "claw").Warning);
+            // Its claw is marked on the ground like every boss's plain blow (2026-12-03, Docs/Bosses.md 경고 표시).
+            Assert.AreEqual(AttackWarning.Marked, eater.Attacks.Single(a => a.Id == "claw").Warning);
             Assert.AreEqual(AttackWarning.Strong, eater.Attacks.Single(a => a.Id == "burrow").Warning);
-            // Only the few strongest carry a warning; the rest are read from the boss's wind-up.
+            // Only the few strongest carry the warning sign over the mark.
             var strong = eater.Attacks.Where(a => a.Warning == AttackWarning.Strong).ToList();
             Assert.That(strong.Count, Is.InRange(2, 4));
-            Assert.That(strong.Min(a => BossHits.Takes(eater, a)), Is.GreaterThan(eater.Attacks.Where(a => a.Warning == AttackWarning.Hidden).Max(a => BossHits.Takes(eater, a))));
+            Assert.That(strong.Min(a => BossHits.Takes(eater, a)), Is.GreaterThan(eater.Attacks.Where(a => a.Warning == AttackWarning.Marked).Max(a => BossHits.Takes(eater, a))));
             // Every phase brings attacks of its own.
             for (int phase = 2; phase <= eater.PhaseCount; phase++)
                 Assert.IsTrue(eater.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
@@ -65,13 +66,15 @@ namespace Game.Core.Tests
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 3 })), boss.Id);
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 2, 3 })), boss.Id);
                 Assert.AreEqual(2, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong), boss.Id);
-                Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong || a.Warning == AttackWarning.Hidden), boss.Id);
-                // A plain blow read off the wind-up alone (2026-11-28, Docs/BossRedesign.md 9): at most one, a quick
-                // cone straight from the boss.
-                var unmarked = boss.Attacks.Where(a => a.Warning == AttackWarning.Hidden).ToList();
-                Assert.That(unmarked.Count, Is.LessThanOrEqualTo(1), boss.Id);
-                Assert.IsTrue(unmarked.All(a => a.Shape == AttackShape.Cone && DamageBands.KindOf(a) == HitKind.Quick), boss.Id);
+                Assert.IsTrue(boss.Attacks.All(a => a.Warning == AttackWarning.Marked || a.Warning == AttackWarning.Strong), boss.Id);
             }
+            // Every boss's every attack shows its reach, plain blows too (2026-12-03, Docs/Bosses.md 경고 표시: the owner
+            // found the cave warden's unmarked sweep too hard to read), and the sheet no longer takes none.
+            foreach (var boss in Bosses.Shipped.Bosses)
+                Assert.IsTrue(boss.Attacks.All(a => a.Warning != AttackWarning.Hidden), $"{boss.Id}: {string.Join(", ", boss.Attacks.Where(a => a.Warning == AttackWarning.Hidden).Select(a => a.Id))}");
+            var none = Bosses.Parse(Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10\n", Header + "dummy,a,공격,,cone,nearest,1,30,,4,90,,,,,1,1,,none\n");
+            Assert.IsFalse(none.Success);
+            Assert.IsTrue(none.Errors.Any(e => e.Contains("none")), string.Join(" / ", none.Errors));
             var wrong = Bosses.Parse(Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10\n", Header + "dummy,a,공격,,circle,nearest,1,30,2,,,,1,,,1,1,,loud\n");
             Assert.IsFalse(wrong.Success);
             Assert.IsTrue(wrong.Errors.Any(e => e.Contains("warn")), string.Join(" / ", wrong.Errors));
@@ -119,7 +122,7 @@ namespace Game.Core.Tests
         [Test]
         public void AFrenzyChargesThreeTimesInARow()
         {
-            var world = Arena(out var boss, With("dummy,a,광폭 연속 돌진,,charge,nearest,0.8,30,,7,,2,3,,16,2,1,,none\n"));
+            var world = Arena(out var boss, With("dummy,a,광폭 연속 돌진,,charge,nearest,0.8,30,,7,,2,3,,16,2,1,,\n"));
             var player = world.AddPlayer("a", null);
             Walk(world, player, Home + new Vec2(0, -4));
 
@@ -140,7 +143,7 @@ namespace Game.Core.Tests
         public void TheViewKnowsWhichAttackTheBossIsOnAndHowPlainlyItsAreasAreShown()
         {
             var definition = With(
-                "dummy,a,할퀴기,,cone,nearest,1,30,,4,90,,,,,1,1,,none\n" +
+                "dummy,a,할퀴기,,cone,nearest,1,30,,4,90,,,,,1,1,,\n" +
                 "dummy,b,땅속 습격,,burrow,nearest,1.5,50,2.5,,,,,,,1,0,,strong\n");
             var world = Arena(out var boss, definition);
             var player = world.AddPlayer("a", null);
@@ -153,7 +156,7 @@ namespace Game.Core.Tests
                 World.BossStateByte(boss), Protocol.WithStatus(field, 0));
             Assert.AreEqual(1, view.Phase);
             Assert.AreEqual("a", view.BossAttack.Id);
-            Assert.AreEqual(AttackWarning.Hidden, view.BossAttack.Warning);
+            Assert.AreEqual(AttackWarning.Marked, view.BossAttack.Warning);
 
             // Asleep, a boss is on no attack.
             var sleeper = Arena(out var asleep, definition);

@@ -38,6 +38,9 @@ namespace Game.Client
         // warning sign shows over a boss.
         public int MarksShown => _marks.Values.Count(m => m.State.Warning != AttackWarning.Hidden && !IsPool(m.State) && !m.State.FromMonster);
         public bool WarningShown => _others.Values.Any(b => b.Sign != null && b.Sign.enabled);
+        // Whether the boss in the fight glows its tell's colour while it winds up (2026-12-03, Docs/Bosses.md 경고 표시:
+        // every boss attack, plain blows too, glows and marks its reach).
+        public bool BossTellShown => ActiveBoss is EntityView view && view.BossState == BossState.Telegraph && !Unmarked(view);
 
         // How far the last frame got (1 entities, 2 past them, 3 past the marks, 4 past the events), and how each boss
         // body is drawn: where, its sprite and its colour, for the playtests to see why a boss would not show.

@@ -49,10 +49,10 @@ namespace Game.Core.Tests
             var mother = Bosses.Shipped.Find("silk_mother");
             Assert.AreEqual("old_temple:2", mother.Place);
             Assert.AreEqual(43, mother.Level);
-            // Its fangs are read from its body alone; its two finishers carry the warning sign (2026-11-29: the eight legs
+            // Its fangs are marked like every boss's plain blow (2026-12-03, Docs/Bosses.md 경고 표시); its two finishers carry the warning sign (2026-11-29: the eight legs
             // a plain heavy blow now), and so does the ring that follows the thread drop (B5b: it lands with it, and is
             // never chosen alone); the rest are marked. The web burst comes only after a thread drop.
-            Assert.AreEqual(AttackWarning.Hidden, mother.Attacks.Single(a => a.Id == "fang").Warning);
+            Assert.AreEqual(AttackWarning.Marked, mother.Attacks.Single(a => a.Id == "fang").Warning);
             CollectionAssert.AreEquivalent(new[] { "thread_drop", "web_burst", "silk_net" }, mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
             Assert.AreEqual("silk_net", mother.Attacks.Single(a => a.Id == "thread_drop").FollowUp.Id);
             Assert.AreEqual(0, mother.Attacks.Single(a => a.Id == "silk_net").Weight);
