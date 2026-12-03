@@ -2679,6 +2679,13 @@ namespace Game.Client
                 lit = new Color(0.8f, 0.62f, 0.98f, previous.a);
                 dark = beat ? new Color(0.42f, 0.3f, 0.56f, 0.95f * previous.a) : new Color(0.13f, 0.09f, 0.18f, 0.85f * previous.a);
             }
+            // The chronomancer's sand: hourglass amber, paler below 15 (시간 도약, the cheapest, takes 15; Docs/ClassW2/chronomancer.md).
+            if (mechanic.Id == ClassMechanics.Sand)
+            {
+                bool enough = value >= 15;
+                lit = enough ? new Color(0.98f, 0.8f, 0.42f, previous.a) : new Color(0.7f, 0.58f, 0.36f, previous.a);
+                dark = new Color(0.17f, 0.14f, 0.08f, 0.85f * previous.a);
+            }
             // The monk's ki: ten amber dots, brighter from five on (붕권 and 기공파 take five at most).
             if (mechanic.Id == ClassMechanics.Ki)
             {

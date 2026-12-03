@@ -400,6 +400,8 @@ namespace Game.Core
             var afflictions = enemy.Afflictions;
             if (afflictions.Frozen || afflictions.Paralyzed || afflictions.Stunned) return true;
             int skip = Math.Max(afflictions.ChillTicks > 0 ? ChillSkip : 0, Math.Min(afflictions.FrostStacks, ChillSkip));
+            // Slowed by time (World.Chrono.cs): the stronger of it and the cold.
+            skip = Math.Max(skip, TimeSkip(enemy.Id));
             return Tick % ChillCycle < skip;
         }
 

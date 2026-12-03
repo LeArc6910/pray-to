@@ -187,6 +187,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only monk
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only wardenclass
 # 음유시인(W2b, Docs/ClassW2/bard.md): 류트 공명·박자 점·전쟁의 노래·불협화음·자장가·메아리·대합창·진혼곡
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bardclass
+# 시간술사(W2b, Docs/ClassW2/chronomancer.md): 모래 막대·감속장·정지·노화·가속·시간 정지·회귀
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only chronoclass
 dotnet test DevTools/Game.Core.Tests --filter KnightTests
 # 소환사(W1): 정령·마수·환수가 스스로 적을 찾아감, 공명 점 셋, 스킬창의 필살기 판, 환수왕(PC, 휴대폰 작은 화면). Playtest 장면 `scene summoner`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only summoner

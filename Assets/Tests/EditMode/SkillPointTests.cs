@@ -537,6 +537,8 @@ namespace Game.Core.Tests
                         player.Mana = player.Stats.MaxMana;
                         // The necromancer's skills may cost souls (with no corpse about).
                         if (player.Mechanic?.Id == ClassMechanics.Souls) player.MechanicValue = ClassMechanics.SoulsMax;
+                        // The chronomancer's may cost sand, spent faster here than it fills.
+                        if (player.Mechanic?.Id == ClassMechanics.Sand) player.MechanicValue = ClassMechanics.SandMax;
                         Assert.IsTrue(world.UseSkill(player.Id, slot, new Vec2(1, 0)), player.Skills[slot].Id);
                         Run(world, 2);
                     }

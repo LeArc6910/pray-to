@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -11926,6 +11926,74 @@ async function monk(browser) {
   }
 }
 
+// The chronomancer (W2b, Docs/ClassW2/chronomancer.md, 2026-12-03): sand's amber bar under the mana, 감속장 slowing the
+// slimes, 정지 holding them, 노화 striking one and slowing it long, 가속, and the ultimates 시간 정지 and 회귀. Icons,
+// effects and sounds are borrowed stand-ins until Fable's. PC by keys, a small phone by its buttons.
+async function chronoclass(browser) {
+  for (const name of ['pc', 'phone-small']) {
+    const profile = Profiles[name];
+    note(`\n## 시간술사 ${name} (W2b)\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'chronomancer');
+    }
+    await game.wait(1000);
+    // Slots: 감속장, 정지, 노화, 가속.
+    await game.send('classes chronomancer; xp 400000; teach 5; classes chronomancer 3,5,8,1; goto wild; equip copper_orb; heal; mana 1000');
+    await game.wait(600);
+    await game.send('scene chrono; monsters hold; face 1 0; mechanic 100');
+    const press = async (slot, key) => {
+      if (game.touch) await game.send(`skill ${slot}`);
+      else await game.page.keyboard.press(key);
+      await game.wait(300);
+    };
+    if (!game.touch) await game.page.mouse.move(profile.context.viewport.width * 0.58, profile.context.viewport.height / 2);
+    await game.wait(300);
+    let s = await game.state();
+    check(s.sand >= 0, `${name}: 시간술사의 모래 (${s.sand})`);
+    check(!!s.mechanicShown, `${name}: 마나 아래 모래 막대`);
+    await game.shot(`chrono-sand-${name}`, '모래: 마나 아래 호박빛 막대');
+
+    await press(0, 'KeyQ');
+    s = await game.until(t => t.timeFields > 0 && t.timeSlowed > 0, 2500);
+    check(!!s, `${name}: 감속장이 몬스터를 느리게 한다 (${JSON.stringify(s ? { f: s.timeFields, n: s.timeSlowed } : null)})`);
+    await game.shot(`chrono-slow_field-${name}`, '감속장: 겨눈 곳 3칸(서리 고리 자리표시)');
+    await game.send('mechanic 100');
+    await press(1, 'KeyE');
+    await game.wait(100);
+    await game.shot(`chrono-stasis-${name}`, '정지: 둘레 4칸 몬스터가 멈춘다(서리 고리 자리표시)');
+    await game.send('mechanic 100');
+    await press(2, 'KeyR');
+    await game.wait(150);
+    await game.shot(`chrono-aging-${name}`, '노화: 가장 가까운 하나를 치고 오래 느리게(영혼 폭발 자리표시)');
+    await game.send('mechanic 100');
+    const before = (await game.state()).sand;
+    await press(3, 'KeyF');
+    s = await game.state();
+    check(s.sand < before, `${name}: 가속이 모래를 쓴다 (${before} → ${s.sand})`);
+    await game.shot(`chrono-haste-${name}`, '가속: 겨눈 쪽 동료(없으면 나)의 대기 3초(축복 자리표시)');
+
+    for (const [ultimate, look] of [['time_stop', '시간 정지: 둘레 12칸 몬스터가 5초 멈춘다(수호천사 자리표시)'], ['regression', '회귀: 팀을 10초 전의 좋은 쪽으로(성스러운 샘 자리표시)']]) {
+      if (ultimate === 'regression') await game.send('unlearn time_stop');
+      const reply = await game.send(`learn ${ultimate}`);
+      check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
+      await game.until(t => t.ultimate === ultimate, 3000);
+      await game.send('mana 1000');
+      if (game.touch) await game.press('필살기');
+      else await game.page.keyboard.press('KeyT');
+      await game.wait(350);
+      await game.shot(`chrono-${ultimate}-${name}`, look);
+      await game.send('ultimate ready');
+      await game.wait(300);
+    }
+    await game.context.close();
+  }
+}
+
 // The bard (W2b, Docs/ClassW2/bard.md, 2026-12-03): the lute's 공명 (V), the beat's lilac dots under the mana, 전쟁의
 // 노래 switched on (a song on, the beat counting up), 불협화음, 자장가 putting the slimes to sleep, 메아리 leaping, and
 // the ultimates 대합창 and 진혼곡. Icons, effects and sounds are borrowed stand-ins until Fable's. PC by keys, a
@@ -12392,7 +12460,7 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

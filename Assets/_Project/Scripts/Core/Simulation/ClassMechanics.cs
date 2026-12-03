@@ -104,6 +104,10 @@ namespace Game.Core
         public const float BeatFallSeconds = 3f;
         // The druid's form (World.Druid.cs, DruidForms): 0 a person, 1 wolf, 2 bear, 3 treant, 4 dragon. It never falls.
         public const string Forms = "forms";
+        // The chronomancer's sand (World.Chrono.cs): half at first and on rising, 3 a second and 2 a skill's blow, spent by
+        // the skills that bend time for allies. An amber bar.
+        public const string Sand = "sand";
+        public const int SandMax = 100;
 
         static readonly ClassMechanic[] Rules =
         {
@@ -123,6 +127,7 @@ namespace Game.Core
             new ClassMechanic(Ki, "기", KiMax, fallSeconds: KiFallSeconds),
             new ClassMechanic(Ward, "결계 내구", WardMax),
             new ClassMechanic(Beat, "연주 박자", BeatMax, fallSeconds: BeatFallSeconds),
+            new ClassMechanic(Sand, "시간 모래", SandMax),
         };
 
         public static IReadOnlyList<ClassMechanic> All => Rules;

@@ -68,6 +68,8 @@ namespace Game.Core
             if (player.Guarded) return true;
             // The monk's evading stances (World.Monk.cs).
             if (MonkEvades(player, source)) return true;
+            // 예지 (World.Chrono.cs).
+            if (Foresees(player, source)) return true;
             if (!player.Dodging) return false;
             player.Dodges++;
             if (!player.Dodged)

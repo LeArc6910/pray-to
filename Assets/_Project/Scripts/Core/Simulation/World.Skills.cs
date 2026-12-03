@@ -227,6 +227,8 @@ namespace Game.Core
             if (!CanUseDruid(player, skill)) return false;
             // A warden's skills that raise a ward need some ward (World.Ward.cs).
             if (!CanUseWarden(player, skill)) return false;
+            // A chronomancer's skills that spend sand (World.Chrono.cs).
+            if (!CanUseChrono(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -248,6 +250,8 @@ namespace Game.Core
             if (player == null || skill == null || player.IsDead || player.Riding || player.UltimateCooldown > 0) return false;
             if (!CanPayBerserker(player, skill, ClassRules.UltimateSlot)) return false;
             if (!CanUseWarden(player, skill)) return false;
+            // A chronomancer's skills that spend sand (World.Chrono.cs).
+            if (!CanUseChrono(player, skill)) return false;
             if (player.Mana < player.ManaCost(skill)) return false;
             if (aim.IsFinite && aim.LengthSquared > 1e-6f) player.Facing = aim.Normalized;
 
@@ -280,6 +284,7 @@ namespace Game.Core
             if (PerformMonk(player, skill, slot, aim)) return;
             if (PerformWarden(player, skill, slot, aim)) return;
             if (PerformBard(player, skill, slot, aim)) return;
+            if (PerformChrono(player, skill, slot, aim)) return;
             switch (skill.Kind)
             {
                 case SkillKind.Nova:
@@ -555,6 +560,7 @@ namespace Game.Core
         {
             // One under the ground is out of reach; a guard turns most of a blow from its front (World.MonsterAttacks.cs).
             if (enemy.IsDead || enemy.Away) return;
+            float given = damage;
             // Gear's effects (World.GearEffects.cs); a blow given back by thorns is not grown again.
             if (!thorns) damage *= GearDealt(player, enemy.Health, enemy.MaxHealth, enemy.Afflictions);
             // The ranger's marks (World.Ranger.cs).
@@ -569,6 +575,8 @@ namespace Game.Core
             // 저주 for anyone (World.Necromancer.cs).
             damage *= CurseFactor(enemy.Id);
             damage *= Wake(enemy);
+            // 끈적한 시간 and 시듦 (World.Chrono.cs).
+            damage *= TimeTaken(enemy.Id);
             // 깨기: the first blow on a frozen monster, anyone's, strikes harder and breaks the ice (World.Cryomancy.cs).
             float shattered = enemy.Afflictions.Shatter(ShatterShare);
             if (shattered > 0)
@@ -610,6 +618,8 @@ namespace Game.Core
             if (!thorns) Electrify(player, enemy, damage, critical, tags, cause, chained);
             Afflict(player, enemy, tags, amount, damage, critical, cause, chained);
             if (enemy.IsDead && (tags & SkillTag.Lightning) != 0 && !chained) Chain(player, enemy.Id, enemy.Position, damage, critical, tags, cause);
+            // The chronomancer's sand, 시간 화살's slow and 잔상 (World.Chrono.cs).
+            if (!thorns) ChronoStruck(player, enemy, null, given, critical, tags, cause);
         }
 
         // A boss takes the hit less its armor, burns, and passes lightning on; an invulnerable one takes nothing.
@@ -617,6 +627,7 @@ namespace Game.Core
         {
             // Only its fighters reach it: a blow from beyond its fog wall dies on it (Docs/BossEncounters.md 2절).
             if (boss.IsDead || boss.Invulnerable || !boss.CountedFor.Contains(player.Id)) return;
+            float given = damage;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);
             if (!thorns) damage *= BerserkerDealt(player, boss.Id, boss.Health, boss.MaxHealth, cause);
@@ -624,6 +635,7 @@ namespace Game.Core
             if (!thorns) damage *= RogueDealt(player, boss.Id, boss.Position, boss.Facing, boss.Health, boss.MaxHealth, true, cause, ref critical);
             else if (_deathMarks.TryGetValue(boss.Id, out var marked)) damage *= 1 + marked.Share;
             damage *= CurseFactor(boss.Id);
+            damage *= TimeTaken(boss.Id);
             int amount = Combat.Mitigate(damage, DiscordArmor(boss.Id, RoaredArmor(boss.Id, SunderedArmor(boss.Id, boss.Definition.Armor))));
             DamageBoss(boss, player.Id, amount, critical, cause, tags);
             // Struck in its noto stance, it answers (World.Counter); a thorn's sting is not a blow.
@@ -652,6 +664,7 @@ namespace Game.Core
             LifeChained(player, boss.Id, amount);
             if (!thorns) ElectrifyBoss(player, boss, tags);
             AfflictBoss(player, boss, tags, amount, damage, critical, cause);
+            if (!thorns) ChronoStruck(player, null, boss, given, critical, tags, cause);
         }
 
         // A skill with the drinking crystal heals its player a share of what it dealt (cause is its slot + 1).

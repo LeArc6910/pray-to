@@ -889,6 +889,29 @@ namespace Game.Client
                     level = 0.6f;
                     break;
                 }
+                // ---- Chronomancer (Docs/ClassW2/chronomancer.md): stand-ins until the sound pass (W2b README 남은 것). A
+                // clock's tick and a falling sigh of sand, pitched apart per skill so no two are the same. ----
+                case "time_bolt":
+                case "haste":
+                case "rewind":
+                case "slow_field":
+                case "afterimage":
+                case "stasis":
+                case "time_leap":
+                case "premonition":
+                case "aging":
+                case "hourglass":
+                case "haste_field":
+                case "time_stop":
+                case "regression":
+                {
+                    int n = Array.IndexOf(Chrono, id);
+                    parts.Add(Noise(0, 0.02f, 0.3f, 0.35f, attack: 0.001f, decay: 30, seed: 1400 + n));
+                    parts.Add(Tone(Wave.Sine, 0.01f, 0.3f, 880 - 25 * n, 860 - 25 * n, 0.16f, attack: 0.002f, decay: 9));
+                    parts.Add(Tone(Wave.Triangle, 0.06f, 0.45f, 420 + 18 * n, 300 + 18 * n, 0.12f, attack: 0.03f, decay: 4));
+                    level = 0.6f;
+                    break;
+                }
                 // ---- Warden (Docs/ClassW2/warden.md): stand-ins until the sound pass (W2b README 남은 것). A glassy chime
                 // of a ward going up over a soft hum, pitched apart per skill so no two are the same. ----
                 case "ward_bolt":
@@ -944,6 +967,11 @@ namespace Game.Client
         static readonly string[] Bard =
         {
             "sound_note", "war_song", "guard_song", "discord", "lullaby", "gale_song", "encore", "echo", "ballad", "harmony", "calm_song", "grand_chorus", "requiem",
+        };
+
+        static readonly string[] Chrono =
+        {
+            "time_bolt", "haste", "rewind", "slow_field", "afterimage", "stasis", "time_leap", "premonition", "aging", "hourglass", "haste_field", "time_stop", "regression",
         };
 
         static readonly string[] Warden =

@@ -373,6 +373,34 @@ namespace Game.Core
         // (ultimate) Beats that strike and weaken enemies around and mend allies (진혼곡).
         public const string Requiem = "requiem";
 
+        // Chronomancer (World.Chrono.cs, Docs/ClassW2/chronomancer.md).
+        // A shot that slows what it strikes (시간 화살).
+        public const string TimeBolt = "time_bolt";
+        // One ally's cooldowns shorter (가속).
+        public const string Haste = "haste";
+        // One ally back to a few seconds ago: health, place, afflictions (되감기).
+        public const string Rewind = "rewind";
+        // Ground that slows monsters (감속장).
+        public const string SlowField = "slow_field";
+        // Each blow struck again a while (잔상).
+        public const string Afterimage = "afterimage";
+        // Monsters around stand still a moment (정지장).
+        public const string Stasis = "stasis";
+        // A leap ahead and another skill's cooldown shorter (시간 도약).
+        public const string TimeLeap = "time_leap";
+        // One ally passes through the next blow (예지).
+        public const string Premonition = "premonition";
+        // One enemy struck and slowed long (노화).
+        public const string Aging = "aging";
+        // (passive) Sand fills faster and costs less (모래시계).
+        public const string Hourglass = "hourglass";
+        // Ground that runs allies' cooldowns faster (가속장).
+        public const string HasteField = "haste_field";
+        // (ultimate) Monsters around stand still a long moment (시간 정지).
+        public const string TimeStop = "time_stop";
+        // (ultimate) The whole team back to the best of ten seconds ago (회귀).
+        public const string Regression = "regression";
+
         public static bool IsSong(string rule) => rule == WarSong || rule == GuardSong || rule == GaleSong || rule == CalmSong;
 
         static readonly string[] All = { Ignite, Combust, Pillar, FlameShield, Phoenix, Freeze, Shatter, ChillAura, IceWall, DeepCold, Glacier,
@@ -388,7 +416,8 @@ namespace Game.Core
             WolfForm, BearForm, RegrowthRain, Claw, Maul, EntanglingRoots, PackHowl, ThickHide, AncientTreant, DragonAwakening,
             FlurryFist, Deflect, Beckon, AfterimageStep, Redirect, IronMountain, WhirlwindKick, CollapseFist, KiWave, FlowStance, KiBurst, HundredFists, ShadowlessStep,
             WardBolt, ProtectSign, RaiseBarrier, RecallWards, ReflectVeil, SealCircle, DrawingWard, Resonance, WardBurst, DualWard, GuardianCircle, Sanctuary, NetOfHeaven,
-            WarSong, GuardSong, GaleSong, CalmSong, Discord, Lullaby, Encore, Echo, Ballad, Harmony, GrandChorus, Requiem };
+            WarSong, GuardSong, GaleSong, CalmSong, Discord, Lullaby, Encore, Echo, Ballad, Harmony, GrandChorus, Requiem,
+            TimeBolt, Haste, Rewind, SlowField, Afterimage, Stasis, TimeLeap, Premonition, Aging, Hourglass, HasteField, TimeStop, Regression };
 
         // The warden's novas, which take only what their rules read (World.Ward.cs).
         public static bool IsWardNova(string rule) => rule == ProtectSign || rule == RaiseBarrier || rule == RecallWards || rule == ReflectVeil
@@ -483,6 +512,9 @@ namespace Game.Core
             Encore => SkillKind.Buff,
             Ballad => SkillKind.Buff,
             Harmony => SkillKind.Passive,
+            TimeBolt => SkillKind.Projectile,
+            Afterimage => SkillKind.Buff,
+            Hourglass => SkillKind.Passive,
             _ => SkillKind.Nova,
         };
     }
@@ -1222,6 +1254,23 @@ namespace Game.Core
                     break;
                 case SkillKind.Nova when skill.Rule == SkillRuleNames.GrandChorus:
                     Need(skill.Duration > 0, "duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Haste || skill.Rule == SkillRuleNames.Premonition || skill.Rule == SkillRuleNames.TimeLeap:
+                    Need(skill.Range > 0, "range");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Rewind:
+                    Need(skill.Range > 0 && skill.Duration > 0, "range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.SlowField:
+                    Need(skill.Radius > 0 && skill.Range > 0 && skill.Duration > 0, "radius, range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Stasis || skill.Rule == SkillRuleNames.HasteField || skill.Rule == SkillRuleNames.TimeStop:
+                    Need(skill.Radius > 0 && skill.Duration > 0, "radius, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Aging:
+                    Need(skill.Damage > 0 && skill.Range > 0 && skill.Duration > 0, "damage, range, duration");
+                    break;
+                case SkillKind.Nova when skill.Rule == SkillRuleNames.Regression:
                     break;
                 case SkillKind.Nova when SkillRuleNames.IsWardNova(skill.Rule):
                     Need(skill.Range > 0 || skill.Radius > 0, "range나 radius");

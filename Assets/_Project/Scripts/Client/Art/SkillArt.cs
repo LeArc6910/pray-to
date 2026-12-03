@@ -39,6 +39,8 @@ namespace Game.Client
         static readonly Ramp KiRamp = Ramp.Of("#E8963C");
         // The bard's song lilac.
         static readonly Ramp SongRamp = Ramp.Of("#C89CF0");
+        // The chronomancer's hourglass sand.
+        static readonly Ramp SandRamp = Ramp.Of("#E8C878");
         // The warden's ward sky blue.
         static readonly Ramp WardRamp = Ramp.Of("#7CC8F0");
 
@@ -947,6 +949,20 @@ namespace Game.Client
             ["calm_song"] = c => { c.Disc(8, 8, 4, SongRamp.Shade); c.Ring(8, 8, 6, SongRamp.Light); c.Line(8, 5, 8, 11, Rgba.Hex("#7CE08C")); c.Line(5, 8, 11, 8, Rgba.Hex("#7CE08C")); },
             ["grand_chorus"] = c => { for (int i = 0; i < 3; i++) { c.Disc(3 + i * 5, 12 - i, 1, SongRamp.Light); c.Line(4 + i * 5, 5 - i, 4 + i * 5, 12 - i, SongRamp.Main); } c.Crown(8, 0); },
             ["requiem"] = c => { c.Disc(8, 9, 5, SongRamp.Shade); c.Ring(8, 9, 6, SongRamp.Main); c.Disc(7, 11, 1, Gold); c.Line(8, 5, 8, 11, Gold); c.Crown(8, 0); },
+            // Chronomancer (Docs/ClassW2/chronomancer.md): stand-in pictures in hourglass sand, plain shapes, until the art pass (W2b README 남은 것).
+            ["time_bolt"] = c => { c.Line(2, 8, 9, 8, SandRamp.Shade); c.Disc(11, 8, 2, SandRamp.Light); c.Line(11, 6, 11, 8, SandRamp.Shade); },
+            ["haste"] = c => { c.Chevrons(2, 8); c.Ring(11, 8, 3, SandRamp.Light); c.Line(11, 8, 11, 6, SandRamp.Main); },
+            ["rewind"] = c => { c.Arc(8, 8, 5, 40, 320, SandRamp.Light); c.Line(3, 4, 3, 8, SandRamp.Main); c.Line(3, 8, 7, 8, SandRamp.Main); c.Dot(8, 8, Gold); },
+            ["slow_field"] = c => { c.Disc(8, 8, 5, SandRamp.Shade); c.Ring(8, 8, 6, SandRamp.Main); c.Line(8, 8, 8, 4, SandRamp.Light); c.Line(8, 8, 11, 8, SandRamp.Light); },
+            ["afterimage"] = c => { c.Disc(5, 8, 3, SandRamp.Shade); c.Disc(10, 8, 3, SandRamp.Light); c.Dot(10, 7, Gold); },
+            ["stasis"] = c => { c.Ring(8, 8, 6, SandRamp.Light); c.Line(4, 4, 12, 12, SandRamp.Main); c.Line(12, 4, 4, 12, SandRamp.Main); c.Disc(8, 8, 1, Gold); },
+            ["time_leap"] = c => { c.Disc(3, 12, 2, SandRamp.Shade); c.Arc(8, 12, 5, 180, 360, SandRamp.Main); c.Disc(13, 12, 2, SandRamp.Light); },
+            ["premonition"] = c => { c.Disc(8, 8, 3, SandRamp.Main); c.Ring(8, 8, 5, SandRamp.Light); c.Disc(8, 8, 1, Gold); c.Line(2, 8, 4, 8, SandRamp.Light); c.Line(12, 8, 14, 8, SandRamp.Light); },
+            ["aging"] = c => { c.Disc(8, 8, 4, SandRamp.Shade); c.Line(5, 5, 11, 11, SandRamp.Main); c.Line(5, 11, 8, 8, SandRamp.Light); c.Dot(12, 4, SandRamp.Light); },
+            ["hourglass"] = c => { c.Line(4, 2, 12, 2, SandRamp.Shade); c.Line(4, 14, 12, 14, SandRamp.Shade); c.Line(5, 3, 11, 13, SandRamp.Main); c.Line(11, 3, 5, 13, SandRamp.Main); c.Disc(8, 12, 1, SandRamp.Light); c.Dot(8, 5, SandRamp.Light); },
+            ["haste_field"] = c => { c.Ring(8, 8, 6, SandRamp.Main); c.Chevrons(4, 8); c.Dot(8, 2, Gold); },
+            ["time_stop"] = c => { c.Disc(8, 9, 5, SandRamp.Shade); c.Ring(8, 9, 6, SandRamp.Light); c.Line(6, 6, 6, 12, Gold); c.Line(10, 6, 10, 12, Gold); c.Crown(8, 0); },
+            ["regression"] = c => { c.Arc(8, 9, 5, 20, 340, SandRamp.Light); c.Line(3, 5, 3, 9, Gold); c.Line(3, 9, 7, 9, Gold); c.Disc(8, 9, 1, SandRamp.Main); c.Crown(8, 0); },
             // Warden (Docs/ClassW2/warden.md): stand-in pictures in ward sky blue, plain shapes, until the art pass (W2b README 남은 것).
             ["ward_bolt"] = c => { c.Line(2, 8, 10, 8, WardRamp.Shade); c.Disc(11, 8, 2, WardRamp.Light); c.Ring(11, 8, 3, WardRamp.Main); },
             ["protect_sign"] = c => { c.Shield(8, 8); c.Ring(8, 8, 6, WardRamp.Light); },

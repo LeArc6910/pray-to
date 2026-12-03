@@ -474,6 +474,19 @@ namespace Game.Core
         public const string Ovation = "ovation";
         public const string RingingEcho = "ringing_echo";
         public const string TwoHeroes = "two_heroes";
+        // Chronomancer (World.Chrono.cs).
+        public const string WideHaste = "wide_haste";
+        public const string DeepHaste = "deep_haste";
+        public const string StayRewind = "stay_rewind";
+        public const string StickyTime = "sticky_time";
+        public const string TwinImage = "twin_image";
+        public const string FarLeap = "far_leap";
+        public const string LeapSlow = "leap_slow";
+        public const string TwiceSeen = "twice_seen";
+        public const string WideForesight = "wide_foresight";
+        public const string WideAging = "wide_aging";
+        public const string Wither = "wither";
+        public const string FollowField = "follow_field";
         public const string ClearSong = "clear_song";
 
         static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
@@ -708,6 +721,18 @@ namespace Game.Core
             [RingingEcho] = "튀어도 줄지 않는다",
             [TwoHeroes] = "그다음 가까운 동료 하나도",
             [ClearSong] = "2초마다 동료의 상태 이상을 씻는다",
+            [WideHaste] = "둘레 5칸 동료 모두 2초씩",
+            [DeepHaste] = "대기 −3초 → −5초",
+            [StayRewind] = "자리는 두고 생명력 10% 더",
+            [StickyTime] = "안의 적이 받는 피해 +15%",
+            [TwinImage] = "잔상 40% → 70%",
+            [FarLeap] = "5칸 → 8칸",
+            [LeapSlow] = "떠난 자리 둘레 3칸 몬스터 2초 느려짐",
+            [TwiceSeen] = "두 번까지 피한다",
+            [WideForesight] = "둘레 5칸 동료 모두 한 번씩",
+            [WideAging] = "그 적 둘레 3칸 적 모두",
+            [Wither] = "노화 동안 받는 피해 +20%",
+            [FollowField] = "장판이 나를 따라다닌다",
         };
 
         public static bool Known(string rule) => string.IsNullOrEmpty(rule) || Texts.ContainsKey(rule);

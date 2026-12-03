@@ -2137,6 +2137,12 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 0.8f), (2.5f, -0.8f), (3.2f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
+                // The chronomancer (Docs/ClassW2/chronomancer.md): four tough slimes two to three east, inside 감속장's three
+                // and 정지's four, for 시간 화살, 노화 and the fields to be seen on (sweep.js chronoclass).
+                case "chrono":
+                    foreach (var (dx, dy) in new[] { (2f, 0f), (2.5f, 0.8f), (2.5f, -0.8f), (3.2f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
+                    return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
                 case "summoner":
@@ -3377,6 +3383,11 @@ namespace Game.Client
                 json.Field("encore", player.Bard.EncoreTicks > 0);
                 json.Field("requiem", player.Bard.RequiemTicks > 0);
                 json.Field("lulled", world.Lulled);
+                // The chronomancer's (W2b): sand on the host, the time fields up, the monsters slowed by time, a blow foreseen.
+                json.Field("sand", player.Mechanic?.Id == ClassMechanics.Sand ? player.MechanicValue : -1);
+                json.Field("timeFields", world.TimeFields);
+                json.Field("timeSlowed", world.TimeSlowed);
+                json.Field("foreseen", player.Chrono.Foreseen);
                 // The druid's (W2): the form on the host and in the client's snapshot, and the skills in the slots now.
                 json.Field("form", (int)player.Form);
                 json.Field("formSeen", root.LocalClient != null ? root.LocalClient.SelfForm : -1);
