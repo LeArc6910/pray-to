@@ -1014,6 +1014,7 @@ namespace Game.Client
             if (IsHunt(skill)) { HuntShot(skill, c, t, o); return; }
             if (IsPrayer(skill)) { PrayerShot(skill, c, t, o); return; }
             if (IsW2b(skill)) { W2bShot(skill, c, t, o); return; }
+            if (IsW2(skill) && W2Shot(skill, c, t, o)) return;
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), face = c.Dir * Deg;
             int seed = c.Seed;
             var m = c.Main;

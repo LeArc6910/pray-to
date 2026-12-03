@@ -23,6 +23,13 @@ namespace Game.Client
         static float W2Hit(string skill, in FxContext c, float t, List<FxStamp> o) =>
             ShadeOwn.Contains(skill) ? ShadeHit(skill, c, t, o) : BlossomOwn.Contains(skill) ? BlossomHit(skill, c, t, o) : SoulOwn.Contains(skill) ? SoulHit(skill, c, t, o) : LeafHit(skill, c, t, o);
 
+        /// <summary>The skill's own thing in flight. False when its class draws none, and the shared shot is drawn instead.</summary>
+        static bool W2Shot(string skill, in FxContext c, float t, List<FxStamp> o)
+        {
+            if (ShadeOwn.Contains(skill)) { ShadeShot(skill, c, t, o); return true; }
+            return false;
+        }
+
         static void W2Loop(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (ShadeOwn.Contains(skill)) ShadeLoop(skill, c, t, o);
