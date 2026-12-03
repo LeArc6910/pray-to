@@ -125,6 +125,8 @@ namespace Game.Client
             {
                 var area = new Rect(columnX, doll.y + 4 + line * (cell + CellGap), cell, cell);
                 var item = slot is ItemSlot worn ? _client.Equipment[worn] : _client.Equipment.Spare;
+                if (slot is ItemSlot place) Spot(DragKind.Worn, (int)place, item, area);
+                else Spot(DragKind.Spare, 0, item, area);
                 if (item == null)
                 {
                     EmptyCell(area, slot is ItemSlot empty ? ItemText.SlotName(empty) : ItemText.SpareName);

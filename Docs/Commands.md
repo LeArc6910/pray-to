@@ -188,6 +188,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only knightclass
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only rogue
 # 사무라이(W2, Docs/ClassW2/samurai.md): 납도 벚꽃 점·발도·납도 자세·삼단 발도·무념·일섬·천본앵
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only samuraiclass
+# 가방 칸과 끌어 놓기(2026-12-03): PC·휴대폰에서 칸 옮기기, 반지 끼고 벗기, 물약을 투구 칸에(거절), 퀵슬롯 칸·버리기 칸, 탭은 고르기, 휴대폰 위아래 밀기는 스크롤
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bagdrag,bag
 # 네크로맨서(W2, Docs/ClassW2/necromancer.md): 생명 흡수로 시체·영혼, 해골 일으키기·저주·시체 폭발·망자의 군단·영혼 수확
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only necromancer
 # 드루이드(W2, Docs/ClassW2/druid.md): 늑대 변신이 칸을 늑대 칸으로 바꿈·같은 스킬로 돌아옴·곰 칸·고대 나무 정령·용의 각성, 형태마다 몸 빛깔

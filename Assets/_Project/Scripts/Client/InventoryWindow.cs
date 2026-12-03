@@ -428,6 +428,8 @@ namespace Game.Client
         {
             _slotStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0), wordWrap = true };
             Ui.Text(_slotStyle, 12);
+            // Named for the playtests, which drag a thing here (Playtest.cs "bag drag").
+            Ui.Probe("빈 " + slot, area);
             UiSkin.SlotFrame(area, null);
             var previous = GUI.color;
             GUI.color = new Color(1, 1, 1, 0.35f * previous.a);
@@ -805,7 +807,8 @@ namespace Game.Client
 
         // A chest's or the bag's things as rows, each with the button that moves it to the other side ([꺼내기], [넣기]).
         // Stacks move whole.
-        void DrawContents(Inventory contents, string action, Func<Item, byte[]> moveItem, Func<StackKind, object, byte[]> moveStack)
+        // drag: what a row dragged out of here is (a chest's or the bag's, InventoryWindow.Drag.cs), or null for none.
+        void DrawContents(Inventory contents, string action, Func<Item, byte[]> moveItem, Func<StackKind, object, byte[]> moveStack, DragKind? drag = null)
         {
             if (contents.Items.Count == 0 && contents.Runes.Count == 0 && contents.Consumables.Count == 0 && contents.Materials.Count == 0)
             {
@@ -818,6 +821,7 @@ namespace Game.Client
                 ItemLabel(item);
                 if (Ui.LayoutButton(action, GUILayout.Width(64))) Send(moveItem(item), Sound.Click);
                 GUILayout.EndHorizontal();
+                if (drag is DragKind from) Spot(from, -1, item, GUILayoutUtility.GetLastRect(), target: false);
             }
             void Stack(StackKind kind, object definition, Sprite icon, string name, int count, string description)
             {
@@ -826,6 +830,7 @@ namespace Game.Client
                 TipLabel(new GUIContent(Fit($"{name} ×{count}", _nameWidth), description), GUILayout.Width(_nameWidth));
                 if (Ui.LayoutButton(action, GUILayout.Width(64))) Send(moveStack(kind, definition), Sound.Click);
                 GUILayout.EndHorizontal();
+                if (drag is DragKind from) Spot(from, -1, definition, GUILayoutUtility.GetLastRect(), target: false);
             }
             foreach (var pair in contents.Consumables.ToList()) Stack(StackKind.Consumable, pair.Key, Sprites.Icon(pair.Key), pair.Key.Name, pair.Value, pair.Key.Description);
             foreach (var pair in contents.Materials.ToList()) Stack(StackKind.Material, pair.Key, Sprites.Icon(pair.Key), pair.Key.Name, pair.Value, pair.Key.Description);

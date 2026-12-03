@@ -104,6 +104,7 @@ namespace Game.Client
     //                             opens the old tab names on the screen that has them now (U2; 상인 and 상자 the shop and
     //                             chest windows, U3). An encounter window shuts at once with nothing of its kind in reach
     //   bag filter <chip>         (U6) the bag's kind chip: 전체 장비 재료 먹을것 놓을것; "screen 설정" the settings (U7)
+    //   bag move <from> <to>      a bag slot's thing to another slot (0 first), as a drag would; "inventory" bagSlots shows them
     //   tracker fold|unfold       (U7) the goal list folded by hand, as [목표 접기]/[목표 펴기] would
     //   talk merchant             (U3) the talk of the stall keeper in reach, as her button or G would
     //   roll                      the dodge roll, as its key or button would (the way walked, or faced)
@@ -964,6 +965,8 @@ namespace Game.Client
                     if (words[1] == "on" || words[1] == "off") root.BagOpen = words[1] == "on";
                     // bag filter <전체|장비|재료|먹을것|놓을것>: the bag's kind chip (U6).
                     else if (words[1] == "filter") return root.SetBagFilter(words[2]) ? null : $"error bag filter: no chip '{words[2]}'";
+                    // bag move <from> <to>: a slot's thing to another slot (0 first), as a drag would.
+                    else if (words[1] == "move") root.MoveBagSlot(Int(words[2]), Int(words[3]));
                     else root.ShowBag(words[1]);
                     return null;
                 case "tracker":
@@ -3055,6 +3058,15 @@ namespace Game.Client
                 .Field("written", Strings(Ui.LastWritten))
                 .Close('}');
 
+        static string Slots(Inventory bag) => string.Join(",", bag.Layout.Select(thing => thing switch
+        {
+            Item item => item.Base.Id,
+            RuneDefinition rune => rune.Id,
+            ConsumableDefinition consumable => consumable.Id,
+            MaterialDefinition material => material.Id,
+            _ => "",
+        }));
+
         static string Inventory(Player player, WorldClient client)
         {
             var items = new Json('[');
@@ -3069,6 +3081,10 @@ namespace Game.Client
             return new Json('{')
                 .Field("items", items.Raw(']'))
                 .Field("worn", worn.Raw('}'))
+                // The bag's slots in order (Inventory.Layout): the item base or the stack's id, "" for an empty slot; the
+                // host's, and the client's as it was sent.
+                .Field("bagSlots", Slots(player.Inventory))
+                .Field("shownSlots", client != null ? Slots(client.Bag) : "")
                 .Field("materials", Counts(player.Inventory.Materials, m => m.Id))
                 .Field("consumables", Counts(player.Inventory.Consumables, c => c.Id))
                 .Field("runes", player.Inventory.Runes.Values.Sum())
@@ -3187,6 +3203,8 @@ namespace Game.Client
             json.Field("card", root.BagCard);
             // What each quick slot holds, by name ("철 검,,횃불,..."), for the card's [퀵슬롯 N] (U6).
             json.Field("quick", root.QuickNames);
+            // The bag's drag (Docs/UiRework.md 가방 칸과 끌어 놓기): the thing held under the pointer by name, or "".
+            json.Field("dragging", root.Dragging);
             // The HUD (U7): the buffs' names, what felled the player (when known).
             json.Field("buffs", GameRoot.BuffNames);
             json.Field("deathCause", root.DeathCause);

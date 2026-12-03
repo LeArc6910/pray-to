@@ -344,6 +344,16 @@ namespace Game.Client
             return new Rect(rect.position + offset + moved, rect.size);
         }
 
+        // Points on the whole screen back to the current group or list: ToPoints undone, for something drawn where the
+        // pointer is (a dragged thing, InventoryWindow.Drag.cs).
+        internal static Vector2 FromPoints(Vector2 points)
+        {
+            var offset = GUIUtility.GUIToScreenPoint(Vector2.zero) - _rootOffset;
+            var inset = Inset;
+            var moved = new Vector2(Mathf.Round(inset.Left * Scale) / Scale, Mathf.Round(inset.Top * Scale) / Scale);
+            return points - offset - moved;
+        }
+
         // GUIToScreenPoint at the top of the GUI, read once the matrix is set each OnGUI.
         static Vector2 _rootOffset;
 

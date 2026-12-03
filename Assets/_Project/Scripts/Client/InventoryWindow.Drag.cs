@@ -1,0 +1,452 @@
+using System.Collections.Generic;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Client
+{
+    // Dragging things between the bag's slots, the worn slots, the quick slots, the discard strip and a chest
+    // (Docs/UiRework.md 가방 칸과 끌어 놓기). A press that moves less than DragStart points is still a press (it picks the
+    // thing and shows its card); past that the thing follows the pointer, the places that take it light up and the
+    // rest go dark, and letting go there sends the same command the card's button would. On a touch screen a finger
+    // moved up or down at once scrolls the list as before: it drags only after resting HoldSeconds, or moved sideways.
+    //
+    // The places are written down as they are drawn, in points on the whole screen (Ui.ToPoints), each with the list
+    // it shows in (Clip), so a press, move or release is matched against what the last repaint showed.
+    sealed partial class InventoryWindow
+    {
+        internal enum DragKind { Bag, Worn, Spare, Quick, Discard, Chest, Stash }
+
+        internal struct DragSpot
+        {
+            public DragKind Kind;
+            // The bag slot, the worn ItemSlot or the quick slot.
+            public int Index;
+            // What is there (an Item, a rune, a consumable or a material), or null.
+            public object Thing;
+            public Rect Rect;
+            public Rect Clip;
+            public bool Source;
+            public bool Target;
+
+            public bool Contains(Vector2 point) => Rect.Contains(point) && (Clip.width <= 0 || Clip.Contains(point));
+            public bool Shown => Clip.width <= 0 || Clip.Overlaps(Rect);
+        }
+
+        const float DragStart = 6;
+        const float HoldSeconds = 0.25f;
+        const float JumpLimit = 48;
+        // How far over the finger the dragged thing is drawn, so the finger does not hide it.
+        const float FingerLift = 36;
+
+        List<DragSpot> _spots = new List<DragSpot>();
+        bool _drawingSpots;
+        Rect _spotClip;
+
+        bool _dragArmed;
+        DragSpot _dragFrom;
+        Vector2 _dragDown;
+        Vector2 _dragAt;
+        float _dragDownTime;
+
+        // The thing being dragged and where from; null while nothing is.
+        internal object Dragging { get; private set; }
+        internal DragKind DraggedFrom => _dragFrom.Kind;
+        internal string DraggingName => Dragging switch
+        {
+            Item item => ItemText.Name(item),
+            RuneDefinition rune => rune.Name,
+            ConsumableDefinition consumable => consumable.Name,
+            MaterialDefinition material => material.Name,
+            _ => null,
+        };
+
+        string _dragNote;
+        float _dragNoteUntil;
+
+        // Why the last drop was refused ("반지 칸에 맞지 않는다"), for a few seconds over the bag.
+        internal string DragNote => Time.unscaledTime < _dragNoteUntil ? _dragNote : null;
+
+        static Vector2 PointerPoints => Ui.ToPoints(new Rect(Event.current.mousePosition, Vector2.zero)).position;
+
+        // Before the window's lists: takes the press, move and release of a drag, and at a repaint starts writing down
+        // the places afresh.
+        void DragBegin()
+        {
+            var e = Event.current;
+            _drawingSpots = true;
+            _spotClip = Rect.zero;
+            if (e.type == EventType.Repaint)
+            {
+                _spots.Clear();
+                // A release the window did not see (it closed, or the pointer left the game) ends the drag.
+                if ((Dragging != null || _dragArmed) && !Ui.Held) DragCancel();
+                return;
+            }
+            switch (e.type)
+            {
+                case EventType.MouseDown:
+                    DragCancel();
+                    if (e.button != 0) break;
+                    var point = PointerPoints;
+                    if (SpotAt(point, source: true) is DragSpot from)
+                    {
+                        _dragArmed = true;
+                        _dragFrom = from;
+                        _dragDown = _dragAt = point;
+                        _dragDownTime = Time.unscaledTime;
+                    }
+                    break;
+                case EventType.MouseDrag:
+                    if (Dragging != null)
+                    {
+                        _dragAt = PointerPoints;
+                        e.Use();
+                        break;
+                    }
+                    if (!_dragArmed) break;
+                    var at = PointerPoints;
+                    var moved = at - _dragDown;
+                    // A jump at once is the pointer catching up with a tap elsewhere (a phone's touch, as Ui.TouchScroll
+                    // has it): the press starts from there.
+                    if (moved.magnitude > JumpLimit)
+                    {
+                        if (SpotAt(at, source: true) is DragSpot again)
+                        {
+                            _dragFrom = again;
+                            _dragDown = _dragAt = at;
+                            _dragDownTime = Time.unscaledTime;
+                        }
+                        else _dragArmed = false;
+                        break;
+                    }
+                    if (moved.magnitude <= DragStart) break;
+                    bool rested = Time.unscaledTime - _dragDownTime >= HoldSeconds;
+                    bool sideways = Mathf.Abs(moved.x) > Mathf.Abs(moved.y);
+                    if (Controls.UsingTouch && !rested && !sideways)
+                    {
+                        // Up or down at once: the list scrolls (Ui.TouchScroll), as before.
+                        _dragArmed = false;
+                        break;
+                    }
+                    _dragArmed = false;
+                    Dragging = _dragFrom.Thing;
+                    _dragAt = at;
+                    // The square pressed is let go, so it does not count the release as a press.
+                    GUIUtility.hotControl = 0;
+                    Sounds.Play(Sound.Click);
+                    e.Use();
+                    break;
+                case EventType.MouseUp:
+                    if (Dragging != null)
+                    {
+                        _dragAt = PointerPoints;
+                        Drop(SpotAt(_dragAt, source: false));
+                        DragCancel();
+                        e.Use();
+                    }
+                    _dragArmed = false;
+                    break;
+            }
+        }
+
+        // After the window's lists: the places lit or darkened and the thing at the pointer, over everything else.
+        void DragEnd()
+        {
+            _drawingSpots = false;
+            if (Dragging == null || Event.current.type != EventType.Repaint) return;
+            var target = SpotAt(_dragAt, source: false);
+            var previous = GUI.color;
+            foreach (var spot in _spots)
+            {
+                if (!spot.Target || !spot.Shown) continue;
+                bool here = target is DragSpot t && t.Kind == spot.Kind && t.Index == spot.Index && t.Rect == spot.Rect;
+                var (ok, _) = Accepts(_dragFrom, spot);
+                var rect = Local(VisiblePart(spot));
+                if (ok)
+                {
+                    GUI.color = new Color(1f, 0.9f, 0.45f, (here ? 0.35f : 0.14f) * previous.a);
+                    GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                    GUI.color = new Color(1f, 0.9f, 0.45f, (here ? 1f : 0.7f) * previous.a);
+                    Frame(new Rect(rect.x - 1, rect.y - 1, rect.width + 2, rect.height + 2), here ? 3 : 2);
+                }
+                else if (spot.Kind != DragKind.Bag || !ReferenceEquals(spot.Thing, Dragging))
+                {
+                    GUI.color = new Color(0, 0, 0, 0.5f * previous.a);
+                    GUI.DrawTexture(rect, Texture2D.whiteTexture);
+                }
+            }
+            GUI.color = previous;
+            // The thing itself at the pointer, over the finger on a touch screen.
+            var icon = IconOf(Dragging);
+            if (icon != null)
+            {
+                float size = Controls.UsingTouch ? 48 : 40;
+                var center = Ui.FromPoints(_dragAt) - new Vector2(0, Controls.UsingTouch ? FingerLift : 0);
+                GUI.color = new Color(1, 1, 1, 0.9f * previous.a);
+                Sprites.DrawInGui(new Rect(center.x - size / 2, center.y - size / 2, size, size), icon);
+                GUI.color = previous;
+            }
+        }
+
+        void DragCancel()
+        {
+            _dragArmed = false;
+            Dragging = null;
+        }
+
+        // The list the places drawn next are in (its rect in the current group), so a place scrolled out of it is not
+        // matched; Rect.zero for none.
+        void SpotClip(Rect list) => _spotClip = list.width > 0 ? Ui.ToPoints(list) : Rect.zero;
+
+        void Spot(DragKind kind, int index, object thing, Rect area, bool source = true, bool target = true)
+        {
+            if (!_drawingSpots || Event.current.type != EventType.Repaint) return;
+            _spots.Add(new DragSpot
+            {
+                Kind = kind, Index = index, Thing = thing, Rect = Ui.ToPoints(area), Clip = _spotClip,
+                Source = source && thing != null, Target = target,
+            });
+        }
+
+        DragSpot? SpotAt(Vector2 point, bool source)
+        {
+            // The last written first: what is drawn over the rest (the discard strip over the chips).
+            // Between repaints these are what the last one drew; at a repaint, DragEnd asks once all are written.
+            var spots = _spots;
+            for (int i = spots.Count - 1; i >= 0; i--)
+            {
+                var spot = spots[i];
+                if ((source ? spot.Source : spot.Target) && spot.Contains(point)) return spot;
+            }
+            return null;
+        }
+
+        static Rect VisiblePart(DragSpot spot)
+        {
+            if (spot.Clip.width <= 0) return spot.Rect;
+            return Rect.MinMaxRect(Mathf.Max(spot.Rect.xMin, spot.Clip.xMin), Mathf.Max(spot.Rect.yMin, spot.Clip.yMin),
+                Mathf.Min(spot.Rect.xMax, spot.Clip.xMax), Mathf.Min(spot.Rect.yMax, spot.Clip.yMax));
+        }
+
+        static Rect Local(Rect points) => new Rect(Ui.FromPoints(points.position), points.size);
+
+        static Sprite IconOf(object thing) => thing switch
+        {
+            Item item => Sprites.Icon(item.Base),
+            RuneDefinition rune => Sprites.Icon(rune),
+            ConsumableDefinition consumable => Sprites.Icon(consumable),
+            MaterialDefinition material => Sprites.Icon(material),
+            _ => null,
+        };
+
+        void Drop(DragSpot? target)
+        {
+            if (target is not DragSpot to) return;
+            var (ok, why) = Accepts(_dragFrom, to);
+            if (!ok)
+            {
+                if (why != null)
+                {
+                    _dragNote = why;
+                    _dragNoteUntil = Time.unscaledTime + 3;
+                    Sounds.Play(Sound.Warning);
+                }
+                return;
+            }
+            DoDrop(_dragFrom, to);
+        }
+
+        // Whether what is dragged from from can be let go on to, and why not (null for no word: back where it was).
+        internal (bool Ok, string Why) Accepts(DragSpot from, DragSpot to)
+        {
+            var thing = from.Thing;
+            var item = thing as Item;
+            switch (to.Kind)
+            {
+                case DragKind.Bag:
+                    if (from.Kind == DragKind.Bag) return (from.Index != to.Index, null);
+                    if (from.Kind == DragKind.Worn || from.Kind == DragKind.Spare)
+                    {
+                        if (to.Thing == null) return _client.Bag.IsFull ? (false, "가방이 가득 찼다") : (true, null);
+                        if (to.Thing is Item other && Fits(other, from.Kind == DragKind.Spare ? (ItemSlot?)null : (ItemSlot)from.Index, out string why))
+                            return why == null ? (true, null) : (false, why);
+                        return (false, "빈 칸이나 같은 자리의 장비에 놓는다");
+                    }
+                    return (false, null);
+                case DragKind.Worn:
+                    if (from.Kind == DragKind.Spare) return ((ItemSlot)to.Index == ItemSlot.Weapon, (ItemSlot)to.Index == ItemSlot.Weapon ? null : "보조 무기는 무기 칸으로만 바꾼다");
+                    if (from.Kind == DragKind.Worn) return (false, null);
+                    if (from.Kind != DragKind.Bag) return (false, null);
+                    if (item == null) return (false, "장비만 낄 수 있다");
+                    {
+                        bool fits = Fits(item, (ItemSlot)to.Index, out string why);
+                        return (fits && why == null, fits ? why : $"{ItemText.SlotName((ItemSlot)to.Index)} 칸에 맞지 않는다");
+                    }
+                case DragKind.Spare:
+                    if (from.Kind == DragKind.Worn) return ((ItemSlot)from.Index == ItemSlot.Weapon, (ItemSlot)from.Index == ItemSlot.Weapon ? null : "보조 칸에는 무기만 낀다");
+                    if (from.Kind != DragKind.Bag) return (false, null);
+                    if (item == null || item.Base.Slot != ItemSlot.Weapon) return (false, "보조 칸에는 무기만 낀다");
+                    {
+                        Fits(item, null, out string why);
+                        return (why == null, why);
+                    }
+                case DragKind.Quick:
+                    if (from.Kind != DragKind.Bag || _hotbar == null) return (false, null);
+                    return CanQuick(thing) ? (true, null) : (false, "퀵슬롯에 넣을 수 없다");
+                case DragKind.Discard:
+                    if (from.Kind != DragKind.Bag) return (false, "착용한 것은 벗은 뒤에 버린다");
+                    return item != null ? (true, null) : (false, "장비만 버릴 수 있다");
+                case DragKind.Chest:
+                    return (from.Kind == DragKind.Stash, null);
+                case DragKind.Stash:
+                    return (from.Kind == DragKind.Chest, null);
+            }
+            return (false, null);
+        }
+
+        // Whether the item goes in the worn slot (null: the spare), and, if it does, why it cannot yet (its level).
+        bool Fits(Item item, ItemSlot? slot, out string why)
+        {
+            why = null;
+            if (item.Base.Slot != (slot ?? ItemSlot.Weapon)) return false;
+            if (item.Base.RequiredLevel > _client.Level) why = $"Lv{item.Base.RequiredLevel}부터 낄 수 있다";
+            return true;
+        }
+
+        // What a quick slot holds: gear, consumables, and the materials that build, are planted or are tools (as the
+        // card's quick slots, BagCard.Quick).
+        bool CanQuick(object thing) => thing switch
+        {
+            Item => true,
+            ConsumableDefinition => true,
+            MaterialDefinition material => material.Places != null || _client.CropFrom(material) != null || IsTool(material),
+            _ => false,
+        };
+
+        void DoDrop(DragSpot from, DragSpot to)
+        {
+            var item = from.Thing as Item;
+            switch (to.Kind)
+            {
+                case DragKind.Bag when from.Kind == DragKind.Bag:
+                    Send(_client.MoveSlotCommand(from.Index, to.Index), Sound.Click);
+                    break;
+                case DragKind.Bag when to.Thing is Item other:
+                    Send(from.Kind == DragKind.Spare ? _client.EquipSpareCommand(other.Id) : _client.EquipCommand(other.Id), Sound.Click);
+                    break;
+                case DragKind.Bag:
+                    Send(from.Kind == DragKind.Spare ? _client.UnequipSpareCommand(to.Index) : _client.UnequipCommand((ItemSlot)from.Index, to.Index), Sound.Click);
+                    break;
+                case DragKind.Worn when from.Kind == DragKind.Spare:
+                case DragKind.Spare when from.Kind == DragKind.Worn:
+                    Send(_client.SwapWeaponsCommand(), Sound.Click);
+                    break;
+                case DragKind.Worn:
+                    Send(_client.EquipCommand(item.Id), Sound.Click);
+                    break;
+                case DragKind.Spare:
+                    Send(_client.EquipSpareCommand(item.Id), Sound.Click);
+                    break;
+                case DragKind.Quick:
+                    switch (from.Thing)
+                    {
+                        case Item gear: _hotbar.Put(gear, to.Index); break;
+                        case ConsumableDefinition consumable: _hotbar.Put(consumable, to.Index); break;
+                        case MaterialDefinition material: _hotbar.Put(material, to.Index); break;
+                    }
+                    Sounds.Play(Sound.Click);
+                    break;
+                case DragKind.Discard:
+                    Send(_client.DiscardCommand(item.Id), Sound.Click);
+                    if (_picked == item.Id) _picked = 0;
+                    break;
+                case DragKind.Chest:
+                    Send(item != null ? _client.StoreItemCommand(item.Id) : _client.StoreStackCommand(StackOf(from.Thing), from.Thing), Sound.Click);
+                    break;
+                case DragKind.Stash:
+                    Send(item != null ? _client.TakeItemCommand(item.Id) : _client.TakeStackCommand(StackOf(from.Thing), from.Thing), Sound.Click);
+                    break;
+            }
+        }
+
+        static StackKind StackOf(object thing) => thing switch
+        {
+            RuneDefinition => StackKind.Rune,
+            ConsumableDefinition => StackKind.Consumable,
+            _ => StackKind.Material,
+        };
+
+        // While something is dragged near the top or bottom of the list, the list scrolls that way.
+        void DragAutoScroll(Rect list, ref Vector2 scroll)
+        {
+            if (Dragging == null || Event.current.type != EventType.Repaint) return;
+            var points = Ui.ToPoints(list);
+            const float edge = 28, speed = 360;
+            float step = speed * Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            if (_dragAt.x < points.xMin || _dragAt.x > points.xMax) return;
+            if (_dragAt.y < points.yMin + edge && _dragAt.y > points.yMin - edge) scroll.y = Mathf.Max(0, scroll.y - step);
+            else if (_dragAt.y > points.yMax - edge && _dragAt.y < points.yMax + edge) scroll.y += step;
+        }
+
+        // An empty slot of the bag: a well, named "빈 칸 n" (from 1) for the playtests, that takes what is dragged.
+        bool EmptySlot(Rect area, int slot)
+        {
+            Ui.Probe($"빈 칸 {slot + 1}", area);
+            if (Event.current.type == EventType.Repaint) UiSkin.SlotFrame(area, null);
+            Spot(DragKind.Bag, slot, null, area);
+            return false;
+        }
+
+        // While something is dragged, the row of chips gives way to the six quick slots and a red strip to throw it away:
+        // drop targets in sight on every screen (the hotbar itself is under the window on a phone).
+        // The strip's places in the row of chips: the six quick slots square from the left, the discard strip the rest
+        // (none when narrower than 40 points). LayoutTests checks it fits each screen.
+        internal static (Rect[] Quick, Rect Bin) DragStripLayout(Rect row)
+        {
+            float size = Mathf.Min(row.height, 48);
+            const float gap = 4;
+            var quick = new Rect[Hotbar.Slots];
+            for (int i = 0; i < quick.Length; i++) quick[i] = new Rect(row.x + i * (size + gap), row.y, size, row.height);
+            var bin = Rect.MinMaxRect(row.x + Hotbar.Slots * (size + gap), row.y, row.xMax, row.yMax);
+            return (quick, bin.width >= 40 ? bin : Rect.zero);
+        }
+
+        void DrawDragStrip(Rect row)
+        {
+            Ui.Row("끌기");
+            var (quick, bin) = DragStripLayout(row);
+            var previous = GUI.color;
+            for (int i = 0; i < quick.Length; i++)
+            {
+                var area = quick[i];
+                Ui.Probe($"퀵슬롯 칸 {i + 1}", area);
+                if (Event.current.type == EventType.Repaint)
+                {
+                    UiSkin.SlotFrame(area, null);
+                    GUI.color = new Color(1, 1, 1, 0.6f * previous.a);
+                    GUI.Label(area, (i + 1).ToString(), CenterStyle);
+                    GUI.color = previous;
+                }
+                Spot(DragKind.Quick, i, null, area, source: false);
+            }
+            if (bin.width <= 0) return;
+            Ui.Probe("버리기 칸", bin);
+            if (Event.current.type == EventType.Repaint)
+            {
+                GUI.color = new Color(0.55f, 0.12f, 0.1f, 0.85f * previous.a);
+                GUI.DrawTexture(bin, Texture2D.whiteTexture);
+                GUI.color = new Color(1f, 0.55f, 0.5f, previous.a);
+                Frame(bin, 2);
+                GUI.color = previous;
+                GUI.Label(bin, Ui.Wrap("여기에 놓으면 버린다", CenterStyle, bin.width), CenterStyle);
+            }
+            Spot(DragKind.Discard, 0, null, bin, source: false);
+        }
+
+        static GUIStyle _centerStyle;
+        static GUIStyle CenterStyle => _centerStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip };
+
+        // For the playtests (Playtest.cs, "bag drag"): what is dragged, and the places as the last repaint drew them.
+        internal IReadOnlyList<DragSpot> DragSpots => _spots;
+    }
+}

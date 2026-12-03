@@ -32,9 +32,12 @@ namespace Game.Core
         // classes chosen and each life class's experience, by id (Docs/ClassW0.md W0d; since 2026-12-02 written empty and
         // the experience read into the life skills, Docs/LifeSkills.md). 24: the last boss gate
         // passed, by boss id ("" for none), and the experience sealed at the level cap (World.Gates.cs, Docs/LevelCurve.md
-        // XP2), last; a save from before comes back with the gates its level and felled bosses are past.
-        public const int FormatVersion = 24;
+        // XP2), last; a save from before comes back with the gates its level and felled bosses are past. 25: the bag's
+        // slots (Inventory.Layout, Docs/UiRework.md 가방 칸): the occupied ones, each its number, kind and the carried item's
+        // place or the stack's id, last; a save from before fills the slots in order.
+        public const int FormatVersion = 25;
         public const int GateVersion = 24;
+        public const int LayoutVersion = 25;
         // The format the class overhaul came in.
         public const int OverhaulVersion = 22;
 
@@ -277,8 +280,81 @@ namespace Game.Core
                 w.Write((byte)0);
                 w.Write(gatePassed ?? "");
                 w.Write(Math.Max(0, sealedExperience));
+                WriteLayout(w, bag);
             }
             return stream.ToArray();
+        }
+
+        enum SlotKind : byte { Item = 1, Rune = 2, Consumable = 3, Material = 4 }
+
+        static void WriteLayout(BinaryWriter w, Inventory bag)
+        {
+            var layout = bag.Layout;
+            var filled = Enumerable.Range(0, layout.Count).Where(slot => layout[slot] != null).ToList();
+            w.Write((ushort)filled.Count);
+            foreach (int slot in filled)
+            {
+                w.Write((ushort)slot);
+                switch (layout[slot])
+                {
+                    case Item item:
+                        w.Write((byte)SlotKind.Item);
+                        int index = 0;
+                        while (index < bag.Items.Count && !ReferenceEquals(bag.Items[index], item)) index++;
+                        w.Write((ushort)index);
+                        break;
+                    case RuneDefinition rune:
+                        w.Write((byte)SlotKind.Rune);
+                        w.Write(rune.Id);
+                        break;
+                    case ConsumableDefinition consumable:
+                        w.Write((byte)SlotKind.Consumable);
+                        w.Write(consumable.Id);
+                        break;
+                    case MaterialDefinition material:
+                        w.Write((byte)SlotKind.Material);
+                        w.Write(material.Id);
+                        break;
+                }
+            }
+        }
+
+        // Things gone from the sheets, or a slot past what the grid can grow to, are skipped: the bag puts what the
+        // layout leaves out in the first empty slots (Inventory.Arrange).
+        static void ReadLayout(BinaryReader r, Inventory bag, List<Item> carried, LootData loot)
+        {
+            var layout = new List<object>();
+            for (int count = r.ReadUInt16(); count > 0; count--)
+            {
+                int slot = r.ReadUInt16();
+                var kind = (SlotKind)r.ReadByte();
+                object thing;
+                switch (kind)
+                {
+                    case SlotKind.Item:
+                        int index = r.ReadUInt16();
+                        thing = index < carried.Count ? carried[index] : null;
+                        break;
+                    case SlotKind.Rune:
+                        string rune = r.ReadString();
+                        thing = loot?.Runes.FirstOrDefault(x => x.Id == rune);
+                        break;
+                    case SlotKind.Consumable:
+                        string consumable = r.ReadString();
+                        thing = loot?.Consumables.FirstOrDefault(x => x.Id == consumable);
+                        break;
+                    case SlotKind.Material:
+                        string material = r.ReadString();
+                        thing = loot?.Materials.FirstOrDefault(x => x.Id == material);
+                        break;
+                    default:
+                        throw new InvalidDataException($"No bag slot kind {(int)kind}.");
+                }
+                if (thing == null || slot > 4 * Inventory.Slots) continue;
+                while (layout.Count <= slot) layout.Add(null);
+                layout[slot] = thing;
+            }
+            bag.Arrange(layout);
         }
 
         // Throws InvalidDataException when the data is not a character save this game can read.
@@ -319,10 +395,17 @@ namespace Game.Core
                     else if (!bag.TryAdd(item)) warnings.Add($"가방이 가득 차서 {item.Base.Name}을(를) 버렸습니다.");
                 }
                 int carried = r.ReadUInt16();
+                // As written, with a null for one that could not be read, so the layout's places still match.
+                var carriedItems = new List<Item>();
                 for (int i = 0; i < carried; i++)
                 {
                     var item = loot == null ? SavedItems.Skip(r) : SavedItems.Read(r, loot, warnings);
-                    if (item != null && !bag.TryAdd(item)) warnings.Add($"가방이 가득 차서 {item.Base.Name}을(를) 버렸습니다.");
+                    if (item != null && !bag.TryAdd(item))
+                    {
+                        warnings.Add($"가방이 가득 차서 {item.Base.Name}을(를) 버렸습니다.");
+                        item = null;
+                    }
+                    carriedItems.Add(item);
                 }
                 foreach (var (id, count) in SavedItems.ReadCounts(r))
                 {
@@ -400,6 +483,8 @@ namespace Game.Core
                 for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) FoldLifeClass(life, r.ReadString(), r.ReadInt32());
                 string gatePassed = version >= GateVersion ? r.ReadString() : "";
                 int sealedExperience = version >= GateVersion ? Math.Max(0, r.ReadInt32()) : 0;
+                if (version >= LayoutVersion) ReadLayout(r, bag, carriedItems, loot);
+                else bag.Arrange(null);
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)

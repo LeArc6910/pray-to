@@ -1878,10 +1878,14 @@ namespace Game.Core
         public byte[] EquipCommand(int itemId) => new InventoryCommandMessage(InventoryCommand.Equip, itemId).Encode();
         // The second weapon (Docs/Weapons.md, 무기 두 벌).
         public byte[] EquipSpareCommand(int itemId) => new InventoryCommandMessage(InventoryCommand.EquipSpare, itemId).Encode();
-        public byte[] UnequipSpareCommand() => new InventoryCommandMessage(InventoryCommand.UnequipSpare, 0).Encode();
+        // at: the bag slot to drop it into (a drag), or -1 for the first empty one.
+        public byte[] UnequipSpareCommand(int at = -1) => new InventoryCommandMessage(InventoryCommand.UnequipSpare, 0, index: at + 1).Encode();
         public byte[] SwapWeaponsCommand() => new InventoryCommandMessage(InventoryCommand.SwapWeapons, 0).Encode();
 
-        public byte[] UnequipCommand(ItemSlot slot) => new InventoryCommandMessage(InventoryCommand.Unequip, 0, slot).Encode();
+        public byte[] UnequipCommand(ItemSlot slot, int at = -1) => new InventoryCommandMessage(InventoryCommand.Unequip, 0, slot, at + 1).Encode();
+
+        // What is in bag slot from to slot to, trading places with what is there (Inventory.Move).
+        public byte[] MoveSlotCommand(int from, int to) => new InventoryCommandMessage(InventoryCommand.MoveSlot, from, index: to).Encode();
 
         public byte[] InsertRuneCommand(int itemId, RuneDefinition rune) =>
             new InventoryCommandMessage(InventoryCommand.InsertRune, itemId, index: ItemCodec.Index(_loot.Runes, rune)).Encode();

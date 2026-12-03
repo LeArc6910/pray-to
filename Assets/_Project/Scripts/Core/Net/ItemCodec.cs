@@ -68,7 +68,8 @@ namespace Game.Core
             return item;
         }
 
-        // A bag or a chest: its items, then its runes, consumables and materials by sheet index and count.
+        // A bag or a chest: its items, then its runes, consumables and materials by sheet index and count, then the
+        // slots they sit in (WriteLayout).
         public static void WriteBag(BinaryWriter w, Inventory bag, LootData data)
         {
             w.Write((byte)bag.Items.Count);
@@ -76,6 +77,71 @@ namespace Game.Core
             WriteStacks(w, bag.Runes, data.Runes);
             WriteStacks(w, bag.Consumables, data.Consumables);
             WriteStacks(w, bag.Materials, data.Materials);
+            WriteLayout(w, bag, data);
+        }
+
+        // What sits in a bag's slot, as the layout is written: by the item's place in Items or a sheet index.
+        enum SlotKind : byte { Item = 1, Rune = 2, Consumable = 3, Material = 4 }
+
+        // The occupied slots only: their count, then each one's number, kind and index.
+        static void WriteLayout(BinaryWriter w, Inventory bag, LootData data)
+        {
+            var layout = bag.Layout;
+            var filled = Enumerable.Range(0, layout.Count).Where(slot => layout[slot] != null).ToList();
+            w.Write((ushort)filled.Count);
+            foreach (int slot in filled)
+            {
+                w.Write((ushort)slot);
+                switch (layout[slot])
+                {
+                    case Item item:
+                        w.Write((byte)SlotKind.Item);
+                        w.Write((ushort)IndexOf(bag.Items, item));
+                        break;
+                    case RuneDefinition rune:
+                        w.Write((byte)SlotKind.Rune);
+                        w.Write((ushort)Index(data.Runes, rune));
+                        break;
+                    case ConsumableDefinition consumable:
+                        w.Write((byte)SlotKind.Consumable);
+                        w.Write((ushort)Index(data.Consumables, consumable));
+                        break;
+                    case MaterialDefinition material:
+                        w.Write((byte)SlotKind.Material);
+                        w.Write((ushort)Index(data.Materials, material));
+                        break;
+                }
+            }
+        }
+
+        static void ReadLayout(BinaryReader r, Inventory bag, LootData loot)
+        {
+            var layout = new List<object>();
+            for (int count = r.ReadUInt16(); count > 0; count--)
+            {
+                int slot = r.ReadUInt16();
+                var kind = (SlotKind)r.ReadByte();
+                int index = r.ReadUInt16();
+                object thing = kind switch
+                {
+                    SlotKind.Item => At(bag.Items, index),
+                    SlotKind.Rune => At(loot.Runes, index),
+                    SlotKind.Consumable => At(loot.Consumables, index),
+                    SlotKind.Material => At(loot.Materials, index),
+                    _ => throw new InvalidDataException($"No bag slot kind {(int)kind}."),
+                };
+                if (slot > 4 * Inventory.Slots) throw new InvalidDataException("A bag slot past the grid.");
+                while (layout.Count <= slot) layout.Add(null);
+                layout[slot] = thing;
+            }
+            bag.Arrange(layout);
+        }
+
+        static int IndexOf(IReadOnlyList<Item> items, Item item)
+        {
+            for (int i = 0; i < items.Count; i++)
+                if (ReferenceEquals(items[i], item)) return i;
+            throw new InvalidDataException("A bag slot holds an item the bag does not carry.");
         }
 
         public static Inventory ReadBag(BinaryReader r, LootData loot)
@@ -89,6 +155,7 @@ namespace Game.Core
             foreach (var (rune, amount) in ReadStacks(r, loot.Runes)) bag.AddRune(rune, amount);
             foreach (var (consumable, amount) in ReadStacks(r, loot.Consumables)) bag.AddConsumable(consumable, amount);
             foreach (var (material, amount) in ReadStacks(r, loot.Materials)) bag.AddMaterial(material, amount);
+            ReadLayout(r, bag, loot);
             return bag;
         }
 
@@ -249,6 +316,10 @@ namespace Game.Core
         RiftEnter,
         RiftReady,
         RiftChallenge,
+        // Moves what is in bag slot Item to slot Index, trading places with what is there (World.MoveBagSlot, a drag
+        // in the bag). Unequip and UnequipSpare take Index as the bag slot + 1 to drop the piece into (0: the first
+        // empty one).
+        MoveSlot,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

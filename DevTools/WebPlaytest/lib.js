@@ -352,6 +352,41 @@ function helpers(game) {
     return !!(await h.until(r => r.playing, 30000));
   };
 
+  // A thing dragged from (x, y) to where target() says once the drag is going (the bag's drag strip shows only then):
+  // the mouse held and moved on PC; on a touch screen a finger resting rest ms first (a finger moved up or down at once
+  // scrolls the list instead, Docs/UiRework.md 가방 칸과 끌어 놓기). during(), if given, runs mid-drag over the target
+  // (a picture, the report). Gives what target() gave, or null with no target.
+  h.dragTo = async (x, y, target, { rest = 400, during } = {}) => {
+    const cdp = game.touch ? await game.context.newCDPSession(page) : null;
+    const move = async (mx, my) => {
+      if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: mx, y: my }] });
+      else await page.mouse.move(mx, my);
+      await page.waitForTimeout(40);
+    };
+    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+    }
+    await h.frames();
+    await page.waitForTimeout(game.touch ? rest : 60);
+    // A first step sideways past the start distance, then the target looked up while held.
+    await move(x + 6, y + 2);
+    await move(x + 14, y + 4);
+    await h.frames();
+    const to = await target();
+    if (to) {
+      for (let i = 1; i <= 8; i++) await move(x + 14 + ((to.cx - x - 14) * i) / 8, y + 4 + ((to.cy - y - 4) * i) / 8);
+      await h.frames();
+      if (during) await during();
+    }
+    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.mouse.up();
+    await h.frames();
+    await page.waitForTimeout(400);
+    return to || null;
+  };
+
   // A finger on the screen at (x, y) moved by (dx, dy) over a second, through the DevTools protocol.
   h.drag = async (x, y, dx, dy, hold = 800) => {
     const cdp = await game.context.newCDPSession(page);

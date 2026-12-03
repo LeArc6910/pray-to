@@ -131,20 +131,24 @@ namespace Game.Client
             _page = _bagPage;
             var area = Area;
             Controls.Block(area);
+            DragBegin();
             UiMotion.BeginWindow(ScreenStack.MotionKey(screen), area, UiKind.Bag);
             var inside = UiSkin.Window(area, UiKind.Bag, "가방" + ScreenStack.KeyHint(screen), UiIcons.Bag, out var head);
             DrawCoins(head, UiSkin.CloseRect(head).x - 6, UiKind.Bag);
             if (UiSkin.CloseButton(head))
             {
                 _screens.Close();
+                DragCancel();
+                DragEnd();
                 UiMotion.EndWindow();
                 return;
             }
-            // A quick slot's word ("퀵슬롯이 가득 찼다") over the rest, for its moment.
-            if (_hotbar != null && _hotbar.ShowsMessage)
+            // A quick slot's word ("퀵슬롯이 가득 찼다"), or why a drop was refused, over the rest, for its moment.
+            string word = DragNote ?? (_hotbar != null && _hotbar.ShowsMessage ? _hotbar.Message : null);
+            if (word != null)
             {
                 var line = new Rect(inside.x, inside.y, inside.width, 20);
-                GUI.Label(line, Ui.Wrap(_hotbar.Message, GUI.skin.label, inside.width));
+                GUI.Label(line, Ui.Wrap(word, GUI.skin.label, inside.width));
                 inside = Rect.MinMaxRect(inside.x, line.yMax + 2, inside.xMax, inside.yMax);
             }
             bool gear = _page == Page.Gear;
@@ -159,7 +163,8 @@ namespace Game.Client
                 _bagPage = chosen;
                 _page = chosen;
             }
-            if (gear)
+            if (gear && Dragging != null) DrawDragStrip(Rect.MinMaxRect(parts.Chips[0].x, parts.Sort.y, parts.Sort.xMax, parts.Sort.yMax));
+            else if (gear)
             {
                 Ui.Row("분류");
                 for (int i = 0; i < FilterNames.Length; i++)
@@ -171,8 +176,8 @@ namespace Game.Client
                         _scroll[(int)Page.Gear] = Vector2.zero;
                     }
                 }
-                // Gear in slot order, the best first (Inventory.Sort).
-                GUI.enabled = _client.Bag.Items.Count > 1;
+                // Gear in slot order, the best first, then the stacks, packed from the first slot (Inventory.Sort).
+                GUI.enabled = _client.Bag.Layout.Count(thing => thing != null) > 0;
                 if (Ui.Button(parts.Sort, "정렬")) Send(_client.SortBagCommand(), Sound.Click);
                 GUI.enabled = true;
                 Ui.Row("");
@@ -189,15 +194,19 @@ namespace Game.Client
             _recipeWidth = _textWidth - IconRoom - 120;
             int page = (int)_page;
             Wheel(rows);
+            DragAutoScroll(rows, ref _scroll[page]);
             Ui.TouchScroll(rows, ref _scroll[page]);
+            SpotClip(rows);
             GUILayout.BeginArea(rows);
             _scroll[page] = Ui.BeginScrollView(_scroll[page], GUILayout.ExpandHeight(true));
             if (gear) DrawBagGrid();
             else DrawMaterialsPage();
             Ui.EndScrollView();
             GUILayout.EndArea();
+            SpotClip(Rect.zero);
             _rows = rows;
             if (card != null && parts.Card.height > 0) DrawCard(card, parts.Card);
+            DragEnd();
             UiMotion.EndWindow();
             DrawTooltip(area, area.x >= TooltipWidth + 20);
         }
@@ -257,6 +266,8 @@ namespace Game.Client
                     if (item == null) EmptyCell(area, i < slots.Length ? ItemText.SlotName(slots[i]) : ItemText.SpareName);
                     else if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), item.Upgrade > 0 ? $"+{item.Upgrade}" : null, Palette.Of(item.Rarity), _picked == item.Id, ItemTooltip(item)))
                         Pick(item.Id, null);
+                    if (i < slots.Length) Spot(DragKind.Worn, (int)slots[i], item, area);
+                    else Spot(DragKind.Spare, 0, item, area);
                 }
             }
             else
@@ -268,72 +279,77 @@ namespace Game.Client
             var items = _client.Bag.Items.ToList();
             float wait = _client.ConsumableCooldownLeft;
             GUILayout.Label(Fit($"소지품 {items.Count}/{Inventory.Capacity}" + (wait > 0 ? $" · 소모품은 {Mathf.CeilToInt(wait)}초 뒤에" : ""), _textWidth));
+            // The bag's slots in order (Inventory.Layout): on [전체] every slot, the empty ones too, so things can be
+            // dragged into them (Docs/UiRework.md 가방 칸과 끌어 놓기); under a chip only what it shows, in slot order.
             var cells = new List<Func<Rect, bool>>();
             bool Shows(BagFilter kind) => _filter == BagFilter.All || _filter == kind;
-            if (Shows(BagFilter.Gear))
+            var layout = _client.Bag.Layout;
+            for (int slot = 0; slot < layout.Count; slot++)
             {
-                foreach (var item in items)
+                int at = slot;
+                switch (layout[slot])
                 {
-                    bool wearable = item.Base.RequiredLevel <= _client.Level;
-                    cells.Add(area =>
-                    {
-                        if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), wearable ? null : $"Lv{item.Base.RequiredLevel}", Palette.Of(item.Rarity), _picked == item.Id,
-                            ItemTooltip(item), dim: !wearable))
-                            Pick(item.Id, null);
-                        return true;
-                    });
-                }
-                // The rest of the bag's room, as empty wells (4-1: 빈 칸 그리기), only while gear alone is shown.
-                if (_filter == BagFilter.Gear)
-                    for (int i = items.Count; i < Inventory.Capacity; i++) cells.Add(area => Empty(area));
-            }
-            if (Shows(BagFilter.Food))
-            {
-                foreach (var (consumable, number) in _client.Bag.Consumables.ToList())
-                {
-                    cells.Add(area =>
-                    {
-                        if (Cell(area, Sprites.Icon(consumable), $"{consumable.Name} ×{number}", number.ToString(), Palette.Potion, _pickedConsumable == consumable, consumable.Description))
-                            Pick(0, consumable);
-                        return true;
-                    });
-                }
-            }
-            if (Shows(BagFilter.Gear))
-            {
-                foreach (var (rune, number) in _client.Bag.Runes.ToList())
-                {
-                    var tooltip = RuneText(rune);
-                    cells.Add(area =>
-                    {
-                        if (Cell(area, Sprites.Icon(rune), $"{rune.Name} ×{number}", number.ToString(), Palette.Rune, _selectedRune == rune, $"{rune.Name}\n{tooltip}"))
+                    case null:
+                        if (_filter == BagFilter.All) cells.Add(area => EmptySlot(area, at));
+                        break;
+                    case Item item when Shows(BagFilter.Gear):
+                        bool wearable = item.Base.RequiredLevel <= _client.Level;
+                        cells.Add(area =>
                         {
-                            _selectedRune = _selectedRune == rune ? null : rune;
-                            Sounds.Play(Sound.Click);
-                        }
-                        return true;
-                    });
+                            if (Cell(area, Sprites.Icon(item.Base), ItemText.Name(item), wearable ? null : $"Lv{item.Base.RequiredLevel}", Palette.Of(item.Rarity), _picked == item.Id,
+                                ItemTooltip(item), dim: !wearable))
+                                Pick(item.Id, null);
+                            Spot(DragKind.Bag, at, item, area);
+                            return true;
+                        });
+                        break;
+                    case ConsumableDefinition consumable when Shows(BagFilter.Food):
+                        int number = _client.Bag.CountOf(consumable);
+                        cells.Add(area =>
+                        {
+                            if (Cell(area, Sprites.Icon(consumable), $"{consumable.Name} ×{number}", number.ToString(), Palette.Potion, _pickedConsumable == consumable, consumable.Description))
+                                Pick(0, consumable);
+                            Spot(DragKind.Bag, at, consumable, area);
+                            return true;
+                        });
+                        break;
+                    case RuneDefinition rune when Shows(BagFilter.Gear):
+                        int runes = _client.Bag.CountOf(rune);
+                        var tooltip = RuneText(rune);
+                        cells.Add(area =>
+                        {
+                            if (Cell(area, Sprites.Icon(rune), $"{rune.Name} ×{runes}", runes.ToString(), Palette.Rune, _selectedRune == rune, $"{rune.Name}\n{tooltip}"))
+                            {
+                                _selectedRune = _selectedRune == rune ? null : rune;
+                                Sounds.Play(Sound.Click);
+                            }
+                            Spot(DragKind.Bag, at, rune, area);
+                            return true;
+                        });
+                        break;
+                    case MaterialDefinition material when Shows(KindOf(material)):
+                        int count = _client.Bag.CountOf(material);
+                        string wanted = NeededText(material);
+                        bool locked = _hotbar?.IsLocked(material) ?? false;
+                        cells.Add(area =>
+                        {
+                            // A goal's material carries the badge (as a tab with points to spend does); a locked one says so.
+                            if (Cell(area, Sprites.Icon(material), $"{material.Name} ×{count}{(wanted != null ? " · 필요" : "")}{(locked ? " · 잠금" : "")}",
+                                locked ? $"잠{count}" : count.ToString(), Palette.Material, _pickedMaterial == material,
+                                $"{material.Name} ×{count}\n{material.Description}{(wanted != null ? "\n" + wanted : "")}{(locked ? "\n잠금: [상자에 넣기]가 두고 간다" : "")}"))
+                                PickMaterial(material);
+                            if (wanted != null && Event.current.type == EventType.Repaint) Badge(area);
+                            Spot(DragKind.Bag, at, material, area);
+                            return true;
+                        });
+                        break;
                 }
             }
-            foreach (var (material, count) in _client.Bag.Materials.ToList())
-            {
-                if (!Shows(KindOf(material))) continue;
-                string wanted = NeededText(material);
-                bool locked = _hotbar?.IsLocked(material) ?? false;
-                cells.Add(area =>
-                {
-                    // A goal's material carries the badge (as a tab with points to spend does); a locked one says so.
-                    if (Cell(area, Sprites.Icon(material), $"{material.Name} ×{count}{(wanted != null ? " · 필요" : "")}{(locked ? " · 잠금" : "")}",
-                        locked ? $"잠{count}" : count.ToString(), Palette.Material, _pickedMaterial == material,
-                        $"{material.Name} ×{count}\n{material.Description}{(wanted != null ? "\n" + wanted : "")}{(locked ? "\n잠금: [상자에 넣기]가 두고 간다" : "")}"))
-                        PickMaterial(material);
-                    if (wanted != null && Event.current.type == EventType.Repaint) Badge(area);
-                    return true;
-                });
-            }
+            if (_filter == BagFilter.All && items.Count == 0 && cells.Count == layout.Count && layout.All(thing => thing == null))
+                GUILayout.Label(Fit("가방이 비었다", _textWidth));
             if (cells.Count == 0)
             {
-                GUILayout.Label(Fit(_filter == BagFilter.All ? "가방이 비었다" : $"{FilterNames[(int)_filter]}: 가진 것이 없다", _textWidth));
+                GUILayout.Label(Fit($"{FilterNames[(int)_filter]}: 가진 것이 없다", _textWidth));
                 return;
             }
             // The last row filled out with empty wells, so the grid reads as a bag's squares.

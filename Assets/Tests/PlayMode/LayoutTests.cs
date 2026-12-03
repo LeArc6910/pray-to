@@ -596,6 +596,15 @@ namespace Game.Client.Tests
                         if (chip.width < 44) problems.Add($"{what}: 칩이 좁다 {chip}");
                     }
                     if (parts.List.height < 100) problems.Add($"{what}: 목록이 낮다 {parts.List}");
+                    // While something is dragged the chips' row holds the six quick slots and the discard strip
+                    // (InventoryWindow.Drag.cs): inside the window, a finger tall, the strip there and clear of them.
+                    var strip = InventoryWindow.DragStripLayout(Rect.MinMaxRect(parts.Chips[0].x, parts.Sort.y, parts.Sort.xMax, parts.Sort.yMax));
+                    foreach (var place in strip.Quick.Append(strip.Bin))
+                    {
+                        if (place.xMax > inside.xMax + 0.5f || place.height < finger) problems.Add($"{what}: 끌기 줄 칸이 창 밖이거나 낮다 {place}");
+                        if (touch && place.width < finger) problems.Add($"{what}: 끌기 줄 칸이 손가락보다 좁다 {place}");
+                    }
+                    if (strip.Bin.width < 40) problems.Add($"{what}: 버리기 칸이 없다 {strip.Bin}");
                     if (card > 0 && parts.Card.height < 60) problems.Add($"{what}: 카드가 낮다 {parts.Card}");
                     if (parts.Rail != (height < 480)) problems.Add($"{what}: 낮은 화면에서만 탭 레일 ({parts.Rail})");
                 }

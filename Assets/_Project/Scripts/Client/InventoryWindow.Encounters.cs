@@ -519,15 +519,27 @@ namespace Game.Client
                 return;
             }
             var (first, second) = Split(inside, 0.5f);
+            // A row dragged from one side to the other is taken out or put in, as its button does (InventoryWindow.Drag.cs);
+            // each side is a place to let go, named for the playtests.
+            DragBegin();
             PaneTouch(first, second);
+            Ui.Probe("상자 칸", first);
+            Spot(DragKind.Chest, 0, null, first, source: false);
+            Ui.Probe("가방 칸", second);
+            Spot(DragKind.Stash, 0, null, second, source: false);
+            SpotClip(first);
             _thingScroll = Pane(first, _thingScroll, () =>
-                DrawContents(chest, "꺼내기", item => _client.TakeItemCommand(item.Id), (kind, definition) => _client.TakeStackCommand(kind, definition)),
+                DrawContents(chest, "꺼내기", item => _client.TakeItemCommand(item.Id), (kind, definition) => _client.TakeStackCommand(kind, definition), DragKind.Chest),
                 $"상자 ({chest.Items.Count}/{Inventory.Capacity})");
+            SpotClip(second);
             _bagScroll = Pane(second, _bagScroll, () =>
             {
                 DrawStash();
-                DrawContents(_client.Bag, "넣기", item => _client.StoreItemCommand(item.Id), (kind, definition) => _client.StoreStackCommand(kind, definition));
+                DrawContents(_client.Bag, "넣기", item => _client.StoreItemCommand(item.Id), (kind, definition) => _client.StoreStackCommand(kind, definition), DragKind.Stash);
             }, $"가방 ({_client.Bag.Items.Count}/{Inventory.Capacity})");
+            SpotClip(Rect.zero);
+            if (DragNote != null) GUI.Label(new Rect(inside.x, inside.yMax - 22, inside.width, 22), Ui.Wrap(DragNote, GUI.skin.label, inside.width));
+            DragEnd();
         }
 
         // ---- 작업대 ----

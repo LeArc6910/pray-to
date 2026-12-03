@@ -1602,6 +1602,10 @@ namespace Game.Client
         internal bool SetBagFilter(string name) => _inventory != null && _inventory.SetFilter(name);
         internal string BagCard => _inventory?.CardTitle ?? "";
         internal string QuickNames => _hotbar?.SlotNames() ?? "";
+        // What is being dragged in the bag or a chest (InventoryWindow.Drag.cs), by name, or "".
+        internal string Dragging => _inventory?.DraggingName ?? "";
+        // A bag slot's thing moved to another, through the client to the host, as a drag would (MoveSlotCommand).
+        internal void MoveBagSlot(int from, int to) => SendToHost(_client.MoveSlotCommand(from, to));
 
         internal void ShowScreen(GameScreen screen) => _screens.Show(screen);
 

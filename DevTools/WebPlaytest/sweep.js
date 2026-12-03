@@ -12625,7 +12625,103 @@ async function gates(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+// ---------------------------------------------------------------- 가방 칸과 끌어 놓기 (2026-12-03)
+// The bag's slots drawn ahead of time (Inventory.Layout) and things dragged between them, onto the worn slots, the quick
+// slots and the discard strip: with the mouse on PC, and with a finger resting first on a phone (Docs/UiRework.md 가방 칸과
+// 끌어 놓기).
+async function bagdrag(browser) {
+  for (const profileName of ['pc', 'phone']) {
+    note(`\n## 가방 칸과 끌어 놓기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await clearRoom(game, 2, 2);
+    await game.send('drop item copper_ring common; drop item copper_sword common; drop potion healing_potion');
+    await game.wait(1500);
+    let inv = await game.inventory();
+    const slots = () => game.inventory().then(i => i.bagSlots.split(','));
+    check((await slots()).length >= 40, `${profileName}: 가방이 칸 40개를 미리 둔다 (${(await slots()).length})`);
+    await bagTab(game, '장비');
+    await game.send('bag filter 전체');
+    await game.wait(400);
+    const cell = async (label, row) => (await game.find(label, row)).find(b => b.shown);
+    await game.shot(`bagdrag-grid-${profileName}`, '가방: 빈 칸까지 그린 격자');
+
+    // A ring into an empty slot further down: it moves there, the slot it left is empty.
+    let ring = await cell(/^구리 반지/, '소지품');
+    let from = (await slots()).indexOf('copper_ring');
+    let empty = (await slots()).findIndex((id, i) => id === '' && i > from + 1);
+    const emptyCell = await cell(`빈 칸 ${empty + 1}`);
+    check(!!ring && !!emptyCell, `${profileName}: 구리 반지 칸과 빈 칸 ${empty + 1}이 보인다`);
+    if (ring && emptyCell) {
+      await game.dragTo(ring.cx, ring.cy, async () => emptyCell, {
+        during: async () => {
+          check((await game.state()).dragging === '구리 반지', `${profileName}: 끄는 동안 구리 반지가 손에 있다`);
+          await game.shot(`bagdrag-moving-${profileName}`, '구리 반지를 빈 칸으로 끄는 중(받는 칸이 밝다, 위에 퀵슬롯·버리기 줄)');
+        },
+      });
+      const after = await slots();
+      check(after[empty] === 'copper_ring' && after[from] === '', `${profileName}: 끌어 놓으면 반지가 칸 ${empty + 1}로 옮겨진다 (${from + 1} → ${after.indexOf('copper_ring') + 1})`);
+    }
+
+    // Onto the worn ring slot: worn. Then back from the worn slot into an empty bag slot: taken off there.
+    ring = await cell(/^구리 반지/, '소지품');
+    const wornRing = await cell('빈 반지');
+    if (ring && wornRing) {
+      await game.dragTo(ring.cx, ring.cy, async () => wornRing);
+      check((await game.inventory()).worn.Ring === 'copper_ring', `${profileName}: 반지 칸에 끌어 놓으면 낀다`);
+    } else check(false, `${profileName}: 구리 반지와 빈 반지 칸이 보인다`);
+    const worn = await cell(/^구리 반지/, '착용');
+    empty = (await slots()).findIndex((id, i) => id === '' && i > 2);
+    const back = await cell(`빈 칸 ${empty + 1}`);
+    if (worn && back) {
+      await game.dragTo(worn.cx, worn.cy, async () => back);
+      inv = await game.inventory();
+      check(!inv.worn.Ring && inv.bagSlots.split(',')[empty] === 'copper_ring', `${profileName}: 낀 반지를 가방 칸 ${empty + 1}에 끌어 놓으면 벗어 그 칸에 들어간다`);
+    } else check(false, `${profileName}: 낀 반지와 빈 칸이 보인다`);
+
+    // A potion onto the helmet slot is refused, with the reason.
+    const potion = await cell(/^치유 물약|물약/, '소지품');
+    const helmet = await cell('빈 투구');
+    if (potion && helmet) {
+      const before = await slots();
+      await game.dragTo(potion.cx, potion.cy, async () => helmet);
+      check((await game.allText()).includes('장비만 낄 수 있다'), `${profileName}: 물약을 투구 칸에 놓으면 "장비만 낄 수 있다"`);
+      check((await slots()).join() === before.join(), `${profileName}: 거절되면 제자리`);
+      await game.shot(`bagdrag-refused-${profileName}`, '물약을 투구 칸에 놓아 거절된 말');
+    }
+
+    // The potion into quick slot 3 (the strip that shows while dragging).
+    const potion2 = await cell(/물약/, '소지품');
+    if (potion2) {
+      await game.dragTo(potion2.cx, potion2.cy, async () => cell('퀵슬롯 칸 3', '끌기'));
+      const quick = (await game.state()).quick.split(',');
+      check(/물약/.test(quick[2] || ''), `${profileName}: 끌기 줄의 퀵슬롯 칸 3에 놓으면 물약이 퀵슬롯 3에 (${quick.join('|')})`);
+    }
+
+    // The sword onto the red strip: thrown away.
+    const swords = (await game.inventory()).items.filter(i => i.base === 'copper_sword').length;
+    const sword = await cell(/^구리 검/, '소지품');
+    if (sword) {
+      await game.dragTo(sword.cx, sword.cy, async () => cell('버리기 칸', '끌기'));
+      check((await game.inventory()).items.filter(i => i.base === 'copper_sword').length === swords - 1, `${profileName}: 버리기 줄에 놓으면 구리 검을 버린다`);
+    }
+
+    // A tap still picks (no drag under 6 points), and on a phone a quick swipe up the grid scrolls, not drags.
+    check(await pick(game, /^구리 반지/), `${profileName}: 칸을 탭하면 여전히 고른다`);
+    check((await game.state()).card !== '', `${profileName}: 고른 칸의 카드가 뜬다`);
+    if (game.touch) {
+      const before = await slots();
+      const any = await cell(/^구리 반지/, '소지품');
+      if (any) await game.drag(any.cx, any.cy, 0, -120, 100);
+      check((await slots()).join() === before.join() && (await game.state()).dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다`);
+    }
+    await game.shot(`bagdrag-end-${profileName}`, '끌어 놓기 시험 뒤의 가방');
+    await game.context.close();
+  }
+}
+
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

@@ -542,13 +542,13 @@ namespace Game.Core
                     World.EquipItem(player.Id, command.Item);
                     break;
                 case InventoryCommand.Unequip:
-                    World.UnequipItem(player.Id, command.Slot);
+                    World.UnequipItem(player.Id, command.Slot, command.Index - 1);
                     break;
                 case InventoryCommand.EquipSpare:
                     World.EquipSpare(player.Id, command.Item);
                     break;
                 case InventoryCommand.UnequipSpare:
-                    World.UnequipSpare(player.Id);
+                    World.UnequipSpare(player.Id, command.Index - 1);
                     break;
                 case InventoryCommand.SwapWeapons:
                     World.SwapWeapons(player.Id);
@@ -710,6 +710,9 @@ namespace Game.Core
                     break;
                 case InventoryCommand.Invite:
                     World.Invite(player.Id);
+                    break;
+                case InventoryCommand.MoveSlot:
+                    World.MoveBagSlot(player.Id, command.Item, command.Index);
                     break;
                 case InventoryCommand.SortBag:
                     player.Inventory.Sort();

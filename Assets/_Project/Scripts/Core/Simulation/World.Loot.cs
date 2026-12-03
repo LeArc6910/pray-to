@@ -275,13 +275,23 @@ namespace Game.Core
             return true;
         }
 
-        public bool UnequipItem(int playerId, ItemSlot slot)
+        // Takes the item off into the bag: into slot at when it is empty (dropped there), or the first empty one.
+        public bool UnequipItem(int playerId, ItemSlot slot, int at = -1)
         {
             var player = FindPlayer(playerId);
             var item = player?.Equipment[slot];
             if (item == null || player.IsDead || player.Inventory.IsFull) return false;
             player.Unequip(slot);
-            player.Inventory.TryAdd(item);
+            player.Inventory.TryAdd(item, at);
+            return true;
+        }
+
+        // Moves what is in bag slot from to slot to, trading places with what is there (Inventory.Move).
+        public bool MoveBagSlot(int playerId, int from, int to)
+        {
+            var player = FindPlayer(playerId);
+            if (player == null || !player.Inventory.Move(from, to)) return false;
+            player.InventoryVersion++;
             return true;
         }
 
@@ -296,13 +306,13 @@ namespace Game.Core
             return true;
         }
 
-        public bool UnequipSpare(int playerId)
+        public bool UnequipSpare(int playerId, int at = -1)
         {
             var player = FindPlayer(playerId);
             var item = player?.Equipment.Spare;
             if (item == null || player.IsDead || player.Inventory.IsFull) return false;
             player.UnequipSpare();
-            player.Inventory.TryAdd(item);
+            player.Inventory.TryAdd(item, at);
             return true;
         }
 
