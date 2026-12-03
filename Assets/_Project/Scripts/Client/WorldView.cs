@@ -686,7 +686,7 @@ namespace Game.Client
             AnnouncePlace();
             DrawChickens();
             SwingDoors();
-            DrawStanding();
+            DrawMarks();
             DrawArenaGround();
             DrawWards();
             DrawStanding();
