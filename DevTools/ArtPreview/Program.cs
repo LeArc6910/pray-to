@@ -68,10 +68,11 @@ namespace Game.Client
                 Save(Skills(sheets, out bool iconsFine), Path.Combine(iconOut, "skills.png"), 6);
                 return iconsFine ? 0 : 1;
             }
-            if (args.Length == 2 && args[0] == "--only" && args[1] == "skillfx")
+            if ((args.Length == 2 || args.Length == 3) && args[0] == "--only" && args[1] == "skillfx")
             {
-                // --only skillfx: just the skills' effects (out/skillfx/, SkillFxPreview).
-                return WriteSkillFx(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out")) ? 0 : 1;
+                // --only skillfx [class]: just the skills' effects (out/skillfx/, SkillFxPreview), of one class when
+                // it is named (the whole set holds every class's frames and needs several GB).
+                return WriteSkillFx(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out"), args.Length == 3 ? args[2] : null) ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "fxmock")
             {
@@ -435,7 +436,7 @@ namespace Game.Client
                 HeroArt.Draw(Look.Side, HeroMove.Stand, 0, HeroGear.Plain(HeroWeapon.Sword), Rgba.Hex("#4D7FD9")));
         }
 
-        static bool WriteSkillFx(string output)
+        static bool WriteSkillFx(string output, string onlyClass = null)
         {
             string classFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
             var classes = ClassSheet.Parse(File.ReadAllText(Path.Combine(classFolder, ClassSheet.ClassesFile)), File.ReadAllText(Path.Combine(classFolder, ClassSheet.SkillsFile)));
@@ -444,7 +445,7 @@ namespace Game.Client
                 foreach (string error in classes.Errors) Console.Error.WriteLine(error);
                 return false;
             }
-            return SkillFxPreview.Write(Path.Combine(output, "skillfx"), classes, TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), Rgba.Hex("#6FCF5A"));
+            return SkillFxPreview.Write(Path.Combine(output, "skillfx"), classes, TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), Rgba.Hex("#6FCF5A"), onlyClass);
         }
 
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };

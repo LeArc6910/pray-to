@@ -38,7 +38,7 @@ namespace Game.Client
             public int MostAtOnce;
         }
 
-        public static bool Write(string folder, ClassData classes, PixelImage floor, Rgba slimeColor)
+        public static bool Write(string folder, ClassData classes, PixelImage floor, Rgba slimeColor, string onlyClass = null)
         {
             Directory.CreateDirectory(folder);
             bool fine = true;
@@ -46,6 +46,7 @@ namespace Game.Client
             report.AppendLine("skill            cast s  whole s  most pieces");
             foreach (var cls in classes.Classes)
             {
+                if (onlyClass != null && cls.Id != onlyClass) continue;
                 var scenes = cls.Skills.Select(skill => Make(skill, slimeColor)).ToList();
                 var rows = new List<List<PixelImage>>();
                 var frames = new List<(Rgba[] Pixels, int Centiseconds)>();
