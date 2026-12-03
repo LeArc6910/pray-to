@@ -11927,8 +11927,8 @@ async function monk(browser) {
 }
 
 // The warden (W2b, Docs/ClassW2/warden.md, 2026-12-02): durability filling under the mana, 방벽 세우기 raising a wall
-// three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the monsters let go: the slimes stop at the wall
-// and the spore shooter's spores spark on it; 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
+// three ahead (a sky-blue bar), 보호의 인 a ring round the feet, then the spore shooter let go: its spores spark on the
+// wall; slimes close ahead and 봉인진 a circle on them, 반사막, and the ultimates 성역 (gold) and
 // 천라지망 (violet). The wards are stand-in shapes, the icons, effects and sounds borrowed until Fable's. PC by keys, a
 // small phone by its buttons. (The zone is wardenclass: warden is the cave warden's.)
 async function wardenclass(browser) {
@@ -11969,14 +11969,16 @@ async function wardenclass(browser) {
     await press(1, 'KeyE');
     s = await game.until(t => t.signsShown >= 1, 2000) || await game.state();
     check(s.signsShown >= 1, `${name}: 보호의 인이 발밑 고리로 보인다 (${s.signsShown})`);
-    await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 슬라임과 가시 버섯은 벽 너머');
+    await game.shot(`warden-wall-${name}`, '방벽(하늘색 막대, 흰 심)과 보호의 인(발밑 고리). 가시 버섯은 벽 너머');
 
     await game.send('monsters go');
     s = await game.until(t => t.wardStops >= 1, 7000) || await game.state();
     check(s.wardStops >= 1, `${name}: 가시 버섯의 포자가 방벽에 막힌다 (${s.wardStops})`);
-    await game.shot(`warden-block-${name}`, '풀린 슬라임이 벽 앞에서 멈추고 포자가 벽에 부딪혀 흰 불꽃');
+    await game.shot(`warden-block-${name}`, '풀린 가시 버섯의 포자가 벽에 부딪혀 흰 불꽃');
 
-    await game.send('mechanic 100');
+    // The slimes for the seal, close ahead where it lands, held.
+    await game.send('monsters hold; scene wardenmobs; heal; mechanic 100');
+    await game.wait(300);
     await press(2, 'KeyR');
     s = await game.until(t => t.circlesShown >= 1, 2000) || await game.state();
     check(s.circlesShown >= 1, `${name}: 봉인진이 원으로 보인다 (${s.circlesShown})`);
@@ -11987,7 +11989,6 @@ async function wardenclass(browser) {
     await press(3, null);
     await game.wait(150);
     await game.shot(`warden-veil-${name}`, '반사막: 앞의 막(막기 자세 효과 자리표시)');
-    await game.send('monsters hold');
 
     for (const [ultimate, look] of [['sanctuary', '성역: 발밑 금빛 원(수호천사 효과 자리표시), 처음 3초 무적'], ['net_of_heaven', '천라지망: 넓은 보랏빛 원(절대영도 효과 자리표시), 안의 적이 느려진다']]) {
       if (ultimate === 'net_of_heaven') await game.send('unlearn sanctuary');

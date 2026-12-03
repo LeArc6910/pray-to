@@ -2117,12 +2117,15 @@ namespace Game.Client
                     foreach (var (dx, dy) in new[] { (1.3f, 0f), (1.8f, 0.7f), (1.8f, -0.7f), (2.6f, 0f) })
                         Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
-                // The warden (Docs/ClassW2/warden.md): four tough slimes four to five tiles east, behind where the barrier
-                // goes up three ahead, and a spore shooter seven east whose spores the wall stops (sweep.js wardenclass).
+                // The warden (Docs/ClassW2/warden.md): a spore shooter seven east whose spores the barrier raised three ahead
+                // stops (slimes would break the wall first: its health is the ward times a share of the most life);
+                // then "wardenmobs", four tough slimes about the barrier's place for the seal to bind (sweep.js wardenclass).
                 case "warden":
-                    foreach (var (dx, dy) in new[] { (4.2f, 0f), (4.6f, 0.8f), (4.6f, -0.8f), (5.2f, 0f) })
-                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     Spawn("spore_shooter", player.Position + new Vec2(7f, 0.3f), 50000);
+                    return;
+                case "wardenmobs":
+                    foreach (var (dx, dy) in new[] { (3.2f, 0f), (3.6f, 0.7f), (3.6f, -0.7f), (4.2f, 0f) })
+                        Spawn("slime", player.Position + new Vec2(dx, dy), 50000);
                     return;
                 // The summoner (Docs/ClassW1/summoner.md): six tough slimes four to six tiles east, past where the
                 // summons wander, for them to go after on their own (sweep.js summoner).
