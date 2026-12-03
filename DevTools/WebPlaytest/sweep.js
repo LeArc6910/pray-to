@@ -12722,7 +12722,7 @@ async function bagdrag(browser) {
 }
 
 // The eight skill slots (2026-12-03, Docs/Design.md 스킬 칸 여덟): two rows of four, one shown at a time. PC: holding
-// left Shift shows row B with ⇧ keys, the wheel flips the row; phone: the [⇄] button ("스킬 줄") above the skills flips
+// left Shift shows row B with ↑ keys, the wheel flips the row; phone: the [A→B] button ("스킬 줄") above the skills flips
 // it. The [스킬] window: eight slots in rows A and B, [자동 켜기] for a summon, the three sets (saved any time, loaded
 // out of a fight only). A summon on auto calls itself once slimes come near.
 async function skillrows(browser) {
@@ -12742,19 +12742,19 @@ async function skillrows(browser) {
     await game.wait(800);
     let inv = await game.inventory();
     check((inv.skills || '').split(',').length === 8, `${name}: 다 배운 소환사의 칸이 여덟 (${inv.skills})`);
-    check(/^Q,E,R,F,⇧Q,⇧E,⇧R,⇧F$/.test(inv.skillKeys || ''), `${name}: 칸 글쇠 Q E R F / ⇧Q ⇧E ⇧R ⇧F (${inv.skillKeys})`);
+    check(/^Q,E,R,F,↑Q,↑E,↑R,↑F$/.test(inv.skillKeys || ''), `${name}: 칸 글쇠 Q E R F / ↑Q ↑E ↑R ↑F (${inv.skillKeys})`);
     check(!inv.skillRowB, `${name}: 처음은 A줄`);
-    await game.shot(`skillrows-a-${name}`, '스킬바: A줄 넷(정령 부르기부터), 옆이나 위에 [A ⇄] 단추');
+    await game.shot(`skillrows-a-${name}`, '스킬바: A줄 넷(정령 부르기부터), 옆이나 위에 [A→B] 단추');
 
     if (game.touch) {
-      check(await game.press('스킬 줄'), `${name}: [⇄] 단추를 누른다`);
+      check(await game.press('스킬 줄'), `${name}: [A→B] 단추를 누른다`);
     } else {
       await game.page.mouse.move(profile.context.viewport.width * 0.6, profile.context.viewport.height * 0.4);
       await game.page.keyboard.down('ShiftLeft');
       await game.wait(300);
       inv = await game.inventory();
       check(!!inv.skillRowB, `${name}: Shift를 누르는 동안 B줄`);
-      await game.shot(`skillrows-shift-${name}`, '스킬바: Shift를 누른 동안 B줄 넷, 글쇠가 ⇧Q ⇧E ⇧R ⇧F');
+      await game.shot(`skillrows-shift-${name}`, '스킬바: Shift를 누른 동안 B줄 넷, 글쇠가 ↑Q ↑E ↑R ↑F');
       await game.page.keyboard.up('ShiftLeft');
       await game.wait(200);
       inv = await game.inventory();
@@ -12763,8 +12763,8 @@ async function skillrows(browser) {
     }
     await game.wait(300);
     inv = await game.inventory();
-    check(!!inv.skillRowB, `${name}: ${game.touch ? '[⇄]' : '휠'}로 B줄이 된다`);
-    await game.shot(`skillrows-b-${name}`, '스킬바: B줄 넷(5~8번 칸), [B ⇄]');
+    check(!!inv.skillRowB, `${name}: ${game.touch ? '[A→B]' : '휠'}로 B줄이 된다`);
+    await game.shot(`skillrows-b-${name}`, '스킬바: B줄 넷(5~8번 칸), [B→A]');
     await game.send('skillrow a');
 
     // The [스킬] window: rows A and B, [자동 켜기] on 정령 부르기, the sets.
@@ -12776,14 +12776,21 @@ async function skillrows(browser) {
     await game.wait(600);
     inv = await game.inventory();
     check(/spirits/.test(inv.autoSkills || '') && /spirits/.test(inv.clientAuto || ''), `${name}: 정령 부르기가 자동 (호스트 ${inv.autoSkills}, 화면 ${inv.clientAuto})`);
+    // A narrow phone shows the picked skill in place of the list; the set rows sit under the list.
+    const backToList = async () => {
+      if ((await game.find('목록으로')).some(b => b.shown)) { await game.press('목록으로'); await game.wait(300); }
+    };
+    await backToList();
     check(await game.press('세트 저장 1'), `${name}: [세트 저장 1]을 누른다`);
     await game.wait(500);
     inv = await game.inventory();
     check(/^8,-,-$/.test(inv.clientSkillSets || ''), `${name}: 세트 1에 여덟 칸이 남는다 (${inv.clientSkillSets})`);
     await game.shot(`skillrows-window-${name}`, '스킬 창: 칸 줄 A·B 여덟(1번 칸에 "자동"), 불러오기/저장 세트 1~3, 고른 스킬 판의 [자동 끄기]');
     // Off again on the host, then the set brings it back.
-    await game.send('autoskill spirits off');
-    await game.wait(300);
+    // Out of a fight: the wild's monsters gone and held, so the loaded set is allowed.
+    await game.send('monsters hold; clear; autoskill spirits off');
+    await game.wait(800);
+    check(!(await game.inventory()).inCombat, `${name}: 둘레에 몬스터가 없어 싸우는 중이 아니다`);
     check(await game.press('세트 불러오기 1'), `${name}: 싸움 밖에서 [세트 불러오기 1]을 누른다`);
     await game.wait(500);
     inv = await game.inventory();

@@ -55,7 +55,7 @@ namespace Game.Client
             return new Rect((Ui.Width - width) / 2 + slot * (KeySize + Gap), Ui.Height - Margin - KeySize, KeySize, KeySize);
         }
 
-        // The [⇄] button that flips rows A and B, with more than four skills: on touch over the skills' block (over the
+        // The [A→B] button that flips rows A and B, with more than four skills: on touch over the skills' block (over the
         // roll on a low screen, where the lines under the minimap come down to the block); on PC right of the roll.
         public static Rect RowArea(int skills)
         {
@@ -169,7 +169,7 @@ namespace Game.Client
             Ui.Text(_keyStyle, 12, bold: true);
 
             int count = client.Skills.Count;
-            // The row shown (A, or B while Shift is held or after [⇄]); its four go in the bar's four places.
+            // The row shown (A, or B while Shift is held or after [A→B]); its four go in the bar's four places.
             int start = count > ClassRules.RowSlots ? Controls.SkillRowStart : 0;
             for (int place = 0; place < Shown(count); place++)
             {
@@ -272,12 +272,12 @@ namespace Game.Client
             }
         }
 
-        // The [⇄] button: which row is shown, and a tap or click flips it. Known to the playtests as "스킬 줄".
+        // The [A→B] button: which row is shown, and a tap or click flips it. Known to the playtests as "스킬 줄".
         static void DrawRow(Rect area)
         {
             Controls.Block(area);
             bool b = Controls.SkillRowB;
-            if (Ui.Button(area, (b ? "B" : "A") + "\n⇄", "스킬 줄")) Controls.FlipSkillRow();
+            if (Ui.Button(area, b ? "B\n→A" : "A\n→B", "스킬 줄")) Controls.FlipSkillRow();
             if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
                 DrawTooltip($"스킬 {(b ? "B" : "A")}줄을 보는 중. 눌러서(또는 마우스 휠) 바꾼다. {KeyBindings.Name(KeyAction.SkillRow)}를 누르는 동안은 B줄", area);
         }

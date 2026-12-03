@@ -939,7 +939,7 @@ namespace Game.Client
                     return null;
                 case "skill":
                     return root.UseSkill(Int(words[1])) ? null : $"error skill {words[1]}: not ready";
-                // The eight slots (2026-12-03): skillrow a|b shows that row of the bar (as [⇄] or the wheel does);
+                // The eight slots (2026-12-03): skillrow a|b shows that row of the bar (as [A→B] or the wheel does);
                 // autoskill <id> on|off on the host; skillset save|load <1-3> on the host (load refused in a fight).
                 case "skillrow":
                     Controls.SetSkillRow(words[1] == "b");

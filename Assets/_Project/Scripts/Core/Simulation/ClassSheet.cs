@@ -865,7 +865,7 @@ namespace Game.Core
         // class overhaul (Docs/ClassOverhaul.md, 2026-11-29; three before).
         public const int DefaultMaxClasses = 2;
         // Eight slots in two rows of four, A and B (2026-12-03, Docs/Classes.md 스킬 칸): the screen shows one row at a
-        // time (Shift on a PC, the [⇄] button on a phone), the host keeps all eight.
+        // time (Shift on a PC, the [A→B] button on a phone), the host keeps all eight.
         public const int SkillSlots = 8;
         public const int RowSlots = 4;
         // The slot layouts a player keeps aside in the skill window and loads out of a fight (World.LoadSkillSet).

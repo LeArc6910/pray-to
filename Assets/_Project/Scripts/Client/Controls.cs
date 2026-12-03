@@ -321,7 +321,7 @@ namespace Game.Client
         }
 
         // The key letter for a skill slot, for the skill bar: Q E R F for row A, and with the row key's mark for row B
-        // (⇧Q while the row key is left Shift, 2026-12-03).
+        // (↑Q while the row key is left Shift, 2026-12-03).
         public static string SkillKeyName(int slot)
         {
             if (slot < 0 || slot >= ClassRules.SkillSlots) return "";
@@ -329,19 +329,19 @@ namespace Game.Client
             return slot < ClassRules.RowSlots ? key : RowKeyMark + key;
         }
 
-        // What row B's slots carry before their letter: ⇧ for a Shift key, else the key's own name and a plus.
+        // What row B's slots carry before their letter: ↑ for a Shift key, else the key's own name and a plus.
         public static string RowKeyMark
         {
             get
             {
                 var key = KeyBindings.KeyFor(KeyAction.SkillRow);
                 if (key == UnityEngine.InputSystem.Key.None) return "B";
-                return key == UnityEngine.InputSystem.Key.LeftShift || key == UnityEngine.InputSystem.Key.RightShift ? "⇧" : KeyBindings.Name(KeyAction.SkillRow) + "+";
+                return key == UnityEngine.InputSystem.Key.LeftShift || key == UnityEngine.InputSystem.Key.RightShift ? "↑" : KeyBindings.Name(KeyAction.SkillRow) + "+";
             }
         }
 
         // ---- The two rows of four skill slots (ClassRules.RowSlots, Docs/Classes.md 스킬 칸, 2026-12-03) ----
-        // Row B shows while the row key is held (left Shift) and flips over with the mouse wheel or the [⇄] button,
+        // Row B shows while the row key is held (left Shift) and flips over with the mouse wheel or the [A→B] button,
         // which on touch screens sits over the skill buttons. The host keeps all eight; this only picks which four the
         // bar shows and the keys press.
         static bool _rowFlipped;

@@ -89,7 +89,7 @@ namespace Game.Client.Tests
         static List<string> FixedPartProblems(string name, float width, float height, bool touch)
         {
             var problems = new List<string>();
-            // Eight: two rows of four, one shown, and the [⇄] that flips them (2026-12-03).
+            // Eight: two rows of four, one shown, and the [A→B] that flips them (2026-12-03).
             foreach (int skills in new[] { 1, 2, 3, 4, 6, 8 })
             {
                 Ui.SizeOverride = new Vector2(width, height);
@@ -101,7 +101,7 @@ namespace Game.Client.Tests
                 keys.Add(("무기", SkillBar.WeaponArea(skills)));
                 keys.Add(("무기 기술", SkillBar.ArtArea(skills)));
                 keys.Add(("구르기", SkillBar.RollArea(skills)));
-                if (skills > ClassRules.RowSlots) keys.Add(("스킬 줄 [⇄]", SkillBar.RowArea(skills)));
+                if (skills > ClassRules.RowSlots) keys.Add(("스킬 줄 [A→B]", SkillBar.RowArea(skills)));
                 var quick = Enumerable.Range(0, Hotbar.Slots).Select(slot => ($"퀵슬롯 {slot}", Hotbar.Area(slot, skills))).ToList();
                 // The time and place lines: up to four small lines (an online room's code the fourth).
                 var top = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea), ("시간·장소 줄", Ui.InfoArea(60)) };
