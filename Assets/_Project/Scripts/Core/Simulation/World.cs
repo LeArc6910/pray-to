@@ -194,6 +194,7 @@ namespace Game.Core
             foreach (var player in _players)
             {
                 UpdatePlayer(player);
+                UseAutoSkills(player);
                 RecordHoldings(player);
                 PetBites(player);
             }

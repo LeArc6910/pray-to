@@ -149,8 +149,8 @@ namespace Game.Core.Tests
             var mageFirst = Learned(world.AddPlayer("b", null, FireMage, Warrior));
             var classless = Learned(world.AddPlayer("c", null));
 
-            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, warriorFirst.Skills.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "shield_bash", "block_stance" }, mageFirst.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "fireball", "flame_brand", "fire_ring", "burning_ground" }, warriorFirst.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "shield_bash", "block_stance", "taunt", "charge" }, mageFirst.Skills.Select(s => s.Id));
             Assert.IsEmpty(classless.Skills);
             Assert.IsFalse(world.UseSkill(classless.Id, 0, Vec2.Zero));
         }
@@ -471,9 +471,9 @@ namespace Game.Core.Tests
             float bare = Learned(world.AddPlayer("c", null)).Stats.MaxHealth;
             Assert.AreEqual(bare * 1.2f, one.Stats.MaxHealth, 0.01f, "MaxHealth+20%");
             Assert.AreEqual(bare * 1.2f, two.Stats.MaxHealth, 0.01f, "the warrior's whole 20% with another class");
-            // Two skills of each until a player picks.
-            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, two.Skills.Select(s => s.Id));
-            Assert.AreEqual(22, ClassRules.AllSkillsFor(two.Classes).Count, "the knight's eleven and the pyromancer's eleven to pick the four from");
+            // Four skills of each (the eight slots, 2026-12-03) until a player picks.
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "fireball", "flame_brand", "fire_ring", "burning_ground" }, two.Skills.Select(s => s.Id));
+            Assert.AreEqual(22, ClassRules.AllSkillsFor(two.Classes).Count, "the knight's eleven and the pyromancer's eleven to pick the eight from");
         }
 
         [Test]
@@ -481,26 +481,29 @@ namespace Game.Core.Tests
         {
             var world = Room();
             var player = Learned(world.AddPlayer("a", null, Warrior, FireMage));
-            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "fireball", "flame_brand", "fire_ring", "burning_ground" }, player.Skills.Select(s => s.Id));
             world.UseSkill(player.Id, Slot(player, "shield_bash"), Vec2.Zero);
             int cooling = player.CooldownTicks(0);
 
             // Indexes into every skill the two have: the knight's eleven (shield_bash 0, block_stance 1, ...), then the
             // pyromancer's (fireball 11, flame_brand 12, fire_ring 13, burning_ground 14, ignite 15, meteor 16, ...).
+            // Four picked of the eight slots: they go in front and the defaults fill the rest (as an old save's four do).
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 11, 0, 12, 1 }));
-            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "block_stance" }, player.Skills.Select(s => s.Id));
-            CollectionAssert.AreEqual(new[] { 11, 0, 12, 1 }, player.SkillOrder);
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "block_stance", "taunt", "charge", "fire_ring", "burning_ground" },
+                player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { 11, 0, 12, 1, 2, 3, 13, 14 }, player.SkillOrder);
             Assert.AreEqual(cooling, player.CooldownTicks(1), "the shield bash's cooldown went with it");
             Assert.AreEqual(0, player.CooldownTicks(0));
 
             // A skill not in the slots can take one: meteor in place of block_stance.
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 11, 0, 12, 16 }));
-            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "meteor" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "flame_brand", "meteor", "block_stance", "taunt", "charge", "fire_ring" },
+                player.Skills.Select(s => s.Id));
             Assert.AreEqual(Slot(player, "meteor"), 3);
             Assert.Greater(player.CooldownTicks(3), 0, "a skill new to the slots starts cooling down");
 
             Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, new[] { 0, 0, 1, 2 }), "the same skill twice: the defaults");
-            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "fireball", "flame_brand" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "fireball", "flame_brand", "fire_ring", "burning_ground" }, player.Skills.Select(s => s.Id));
         }
 
         [Test]
@@ -558,7 +561,8 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ChangeClasses(player.Id, new[] { FireMage, Warrior }, null), "a second class, free, no workbench");
             Assert.AreEqual(0, player.Inventory.CountOf(coin));
             // Only learned skills take slots: of the fire mage's, the free fireball; the warrior's fill the rest.
-            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "block_stance", "taunt" }, player.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "shield_bash", "block_stance", "taunt", "charge", "guardian_oath", "whirlwind", "counter_strike" },
+                player.Skills.Select(s => s.Id));
             Assert.AreEqual(Classes.Skill("fireball").CooldownTicks, player.CooldownTicks(0), "a new skill starts as if just used");
             Assert.IsTrue(player.HasBuff(2), "the block stance stayed, buff and all");
 

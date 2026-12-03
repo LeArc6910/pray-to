@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 namespace Game.Client
 {
     // Keyboard and mouse: WASD or arrow keys to move, the mouse to aim, left button or space to attack (held to keep
-    // swinging), Q E R F for the skill slots, C to drink a potion, left Shift to roll, G to meet what is in reach, and the
+    // swinging), Q E R F for the skill slots, C to drink a potion, left Shift for the second row of skills, Z to roll, G to meet what is in reach, and the
     // screens' keys: Tab (or I) the bag, K skills, P passives, U the character, J the journal, M the map (those keys can
     // be changed in the menu, KeyBindings). Touch: two sticks that appear where a finger lands. The
     // left half moves; the right half attacks for as long as it is held and aims where it is pulled. Pressed without
@@ -180,6 +180,8 @@ namespace Game.Client
                     if (!UsingTouch) foreach (var area in _ultimateButtons) _ultimateTapped |= area.Contains(point);
                 }
             }
+            // The wheel flips the skill rows (2026-12-03), anywhere but over the UI.
+            if (mouse != null && !Typing && !_mouseOverUi && Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f) _rowWheel = true;
             // The right button is the weapon art (Docs/Weapons.md 묶음 C), anywhere but over the UI.
             if (mouse != null && !Typing && mouse.rightButton.wasPressedThisFrame && !_mouseOverUi) _artTapped = true;
             if (mouse == null || !mouse.leftButton.isPressed) _artClicked = false;
@@ -318,20 +320,64 @@ namespace Game.Client
             return pressed;
         }
 
-        // The key letter for a skill slot, for the skill bar.
-        public static string SkillKeyName(int slot) => slot < SkillKeyCount ? KeyBindings.Name(KeyAction.Skill1 + slot) : "";
+        // The key letter for a skill slot, for the skill bar: Q E R F for row A, and with the row key's mark for row B
+        // (⇧Q while the row key is left Shift, 2026-12-03).
+        public static string SkillKeyName(int slot)
+        {
+            if (slot < 0 || slot >= ClassRules.SkillSlots) return "";
+            string key = KeyBindings.Name(KeyAction.Skill1 + slot % ClassRules.RowSlots);
+            return slot < ClassRules.RowSlots ? key : RowKeyMark + key;
+        }
 
-        const int SkillKeyCount = 4;
+        // What row B's slots carry before their letter: ⇧ for a Shift key, else the key's own name and a plus.
+        public static string RowKeyMark
+        {
+            get
+            {
+                var key = KeyBindings.KeyFor(KeyAction.SkillRow);
+                if (key == UnityEngine.InputSystem.Key.None) return "B";
+                return key == UnityEngine.InputSystem.Key.LeftShift || key == UnityEngine.InputSystem.Key.RightShift ? "⇧" : KeyBindings.Name(KeyAction.SkillRow) + "+";
+            }
+        }
+
+        // ---- The two rows of four skill slots (ClassRules.RowSlots, Docs/Classes.md 스킬 칸, 2026-12-03) ----
+        // Row B shows while the row key is held (left Shift) and flips over with the mouse wheel or the [⇄] button,
+        // which on touch screens sits over the skill buttons. The host keeps all eight; this only picks which four the
+        // bar shows and the keys press.
+        static bool _rowFlipped;
+        static bool _rowWheel;
+
+        public static bool SkillRowB => _rowFlipped ^ KeyBindings.Held(KeyAction.SkillRow);
+
+        // The first slot of the row shown.
+        public static int SkillRowStart => SkillRowB ? ClassRules.RowSlots : 0;
+
+        public static void FlipSkillRow() => _rowFlipped = !_rowFlipped;
+
+        // For the playtests: row A or B, the row key let go.
+        internal static void SetSkillRow(bool b) => _rowFlipped = b;
+
+        // Whether the mouse wheel turned over the world this frame (the screens have their own scrolling, so the
+        // caller drops it while one is open).
+        public static bool TakeRowWheel()
+        {
+            bool turned = _rowWheel;
+            _rowWheel = false;
+            return turned;
+        }
 
         // Every skill slot asked for this frame, by key or by a tapped button, in the order pressed as far as one
-        // frame can tell. Keys pressed together all count.
+        // frame can tell. Keys pressed together all count. The keys press the row shown (Q is slot 5 while row B is);
+        // a tapped button knows its own slot.
         public static List<int> TakeSkillPresses()
         {
             var slots = new List<int>(_skillTaps);
             _skillTaps.Clear();
-            for (int slot = 0; slot < SkillKeyCount; slot++)
+            int start = SkillRowStart;
+            for (int key = 0; key < ClassRules.RowSlots; key++)
             {
-                if (KeyBindings.Pressed(KeyAction.Skill1 + slot) && !slots.Contains(slot)) slots.Add(slot);
+                int slot = start + key;
+                if (KeyBindings.Pressed(KeyAction.Skill1 + key) && !slots.Contains(slot)) slots.Add(slot);
             }
             return slots;
         }

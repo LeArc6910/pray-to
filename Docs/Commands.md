@@ -282,6 +282,9 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftdef
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 # 웹 점검 구역 riftmachines(PC·휴대폰, D4): 장면 `scene riftmachines`(레벨 50 균열 탑 둘레에 박격포·포탑 세 등급·수리 기둥·발전기, 도전), 포탄·탄환이 줄어드는지(`riftShells`·`riftAmmo`), 그리고 `scene riftcross|riftcanyon|riftislands|riftring` 모양 넷 사진(`riftShape`, 50레벨 `riftBiome` Crystal)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
+# 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ⇧Q ⇧E ⇧R ⇧F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [⇄], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
+
 # 웹 점검 구역 bosstalk(PC·휴대폰): 보스 대사(발두인이 깰 때 이름 카드 아래 말, 쓰러질 때 마지막 말, 짐승 보스는 말 없음)
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only bosstalk
 # 웹 점검 구역 order(PC·휴대폰): 공명 순서·왕관의 빛·알 막간·별자리, 군기·호령 표적·환영 창진·군단 막간·일제 사격

@@ -74,7 +74,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void RanksStopAtFiveAndSlotsAtFour()
+        public void RanksStopAtFiveAndLearnedSkillsFillTheSlots()
         {
             var world = Room();
             var player = world.AddPlayer("a", null, Warrior);
@@ -83,7 +83,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(SkillRules.MaxRank, player.RankOf(Skill("shield_bash")));
 
             foreach (string id in new[] { "block_stance", "taunt", "charge", "guardian_oath" }) Assert.IsTrue(world.LearnSkill(player.Id, Skill(id)), id);
-            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge" }, player.Skills.Select(s => s.Id), "the fifth waits outside the slots");
+            CollectionAssert.AreEqual(new[] { "shield_bash", "block_stance", "taunt", "charge", "guardian_oath" }, player.Skills.Select(s => s.Id),
+                "the fifth takes a slot of row B (eight slots, 2026-12-03)");
             Assert.IsTrue(player.Knows(Skill("guardian_oath")));
 
             var all = ClassRules.AllSkillsFor(player.Classes);
@@ -531,7 +532,8 @@ namespace Game.Core.Tests
                 {
                     var order = Enumerable.Range(0, 4).Select(i => (first + i) % all.Count).ToArray();
                     Assert.IsTrue(world.ChangeClasses(player.Id, player.Classes, order));
-                    for (int slot = 0; slot < player.Skills.Count; slot++)
+                    // The four picked (row A); the defaults that fill row B come round in their own window.
+                    for (int slot = 0; slot < Math.Min(ClassRules.RowSlots, player.Skills.Count); slot++)
                     {
                         player.ClearCooldown(player.Skills[slot]);
                         player.Mana = player.Stats.MaxMana;

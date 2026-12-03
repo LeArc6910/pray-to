@@ -402,7 +402,8 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "fireball", "shield_bash" }, alice.Skills.Select(s => s.Id), "a new character knows each class's first skill");
             CollectionAssert.AreEqual(alice.Skills, session.Host.World.FindPlayer(alice.PlayerId).Skills);
             session.Teach(alice);
-            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "shield_bash", "block_stance" }, alice.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "fireball", "flame_brand", "fire_ring", "burning_ground", "shield_bash", "block_stance", "taunt", "charge" },
+                alice.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(alice.Skills, session.Host.World.FindPlayer(alice.PlayerId).Skills);
             Assert.AreEqual(host.Stats.MaxHealth, alice.Stats.MaxHealth, 0.001f, "the warrior passive counts on the client too");
             CollectionAssert.AreEqual(alice.Classes, bob.ClassesOf(alice.PlayerId));
@@ -413,7 +414,7 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(new[] { "warrior" }, carol.Classes.Select(c => c.Id));
             Assert.AreEqual(1, carol.Skills.Count, "only the basic skill until points are spent");
             strict.Teach(carol);
-            Assert.AreEqual(4, carol.Skills.Count, "four of the six learned fill the slots");
+            Assert.AreEqual(8, carol.Skills.Count, "eight of the eleven learned fill the slots");
         }
 
         [Test]
@@ -753,7 +754,8 @@ namespace Game.Core.Tests
             // knight's (shield_bash 11, block_stance 12, ...).
             session.Send(1, alice.ClassCommand(both, new[] { 12, 11, 1, 0 }));
             session.Tick(4);
-            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball" }, alice.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball", "fire_ring", "burning_ground", "taunt", "charge" },
+                alice.Skills.Select(s => s.Id));
             CollectionAssert.AreEqual(player.Skills, alice.Skills);
             CollectionAssert.AreEqual(new[] { "fire_mage", "warrior" }, alice.ClassesOf(alice.PlayerId).Select(c => c.Id), "the roster too");
 
@@ -766,7 +768,44 @@ namespace Game.Core.Tests
             session.Host.Receive(2, bob.JoinMessage());
             session.Host.Tick();
             foreach (var message in session.Host.TakeOutgoing().Where(m => m.Connection == 2)) bob.Receive(message.Data);
-            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball" }, bob.Skills.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "block_stance", "shield_bash", "flame_brand", "fireball", "fire_ring", "burning_ground", "taunt", "charge" },
+                bob.Skills.Select(s => s.Id));
+        }
+
+        [Test]
+        public void AutoSkillsAndSkillSetsReachTheClientAndComeBackWithTheCharacter()
+        {
+            var session = new Session();
+            var alice = session.Join(1, "앨리스", Protocol.Version, "warrior", "fire_mage");
+            session.Teach(alice);
+            var block = Classes.Skill("block_stance");
+            session.Send(1, alice.AutoSkillCommand(block, true));
+            session.Send(1, alice.AutoSkillCommand(Classes.Skill("shield_bash"), true));
+            session.Send(1, alice.SaveSkillSetCommand(1));
+            session.Tick(4);
+            var host = session.Host.World.FindPlayer(alice.PlayerId);
+            Assert.IsTrue(host.IsAuto(block));
+            Assert.IsTrue(alice.IsAuto(block), "the client hears it in the kit");
+            Assert.IsFalse(alice.IsAuto(Classes.Skill("shield_bash")), "an attack never");
+            Assert.IsNull(alice.SkillSets[0]);
+            CollectionAssert.AreEqual(host.Skills, alice.SkillSets[1].Slots);
+            Assert.IsFalse(alice.InCombat);
+
+            session.Send(1, alice.AutoSkillCommand(block, false));
+            session.Send(1, alice.LoadSkillSetCommand(1));
+            session.Tick(4);
+            Assert.IsTrue(alice.IsAuto(block), "the set loaded brings its toggles back");
+
+            var bob = new WorldClient("key2", "밥", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "warrior", "fire_mage" }, Tiles.Shipped)
+            {
+                JoinSkillOrder = alice.SkillOrder,
+                Character = alice.SaveCharacter(),
+            };
+            session.Host.Receive(2, bob.JoinMessage());
+            session.Host.Tick();
+            foreach (var message in session.Host.TakeOutgoing().Where(m => m.Connection == 2)) bob.Receive(message.Data);
+            Assert.IsTrue(bob.IsAuto(block), "the toggle comes back with the character");
+            Assert.IsNotNull(bob.SkillSets[1]);
         }
 
         [Test]

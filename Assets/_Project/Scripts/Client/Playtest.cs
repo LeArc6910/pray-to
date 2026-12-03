@@ -939,6 +939,18 @@ namespace Game.Client
                     return null;
                 case "skill":
                     return root.UseSkill(Int(words[1])) ? null : $"error skill {words[1]}: not ready";
+                // The eight slots (2026-12-03): skillrow a|b shows that row of the bar (as [⇄] or the wheel does);
+                // autoskill <id> on|off on the host; skillset save|load <1-3> on the host (load refused in a fight).
+                case "skillrow":
+                    Controls.SetSkillRow(words[1] == "b");
+                    return null;
+                case "autoskill":
+                    var automatic = root.ClassSheet.Skills.FirstOrDefault(k => k.Id == words[1]) ?? throw new ArgumentException($"no skill '{words[1]}'");
+                    return world.SetAutoSkill(player.Id, automatic, words.Length < 3 || words[2] != "off") ? null : $"error autoskill {words[1]}";
+                case "skillset":
+                    int set = Int(words[2]) - 1;
+                    bool done = words[1] == "save" ? world.SaveSkillSet(player.Id, set) : world.LoadSkillSet(player.Id, set);
+                    return done ? $"ok skillset {words[1]} {words[2]}" : $"error skillset {words[1]} {words[2]}";
                 case "mechanic":
                     // mechanic <value>: the class's own rule's state set on the host (the checks fill it to see the dots).
                     player.MechanicValue = Math.Clamp(Int(words[1]), 0, player.Mechanic?.Max ?? 0);
@@ -3018,11 +3030,11 @@ namespace Game.Client
             if (root.Playing && !root.BagOpen && !root.MapOpen && !root.Talking)
             {
                 int skills = root.SkillCount;
-                for (int slot = 0; slot <= skills; slot++)
-                {
-                    string label = slot == skills ? "potion" : $"skill {slot}";
-                    list.Item(new Json('{').Field("label", label).Field("rect", Rect(OnScreen(SkillBar.Area(slot, skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
-                }
+                // The row shown of the eight slots (2026-12-03): "skill <slot>" for its four, at the bar's four places.
+                int start = skills > ClassRules.RowSlots ? Controls.SkillRowStart : 0;
+                for (int place = 0; place < SkillBar.Shown(skills) && start + place < skills; place++)
+                    list.Item(new Json('{').Field("label", $"skill {start + place}").Field("rect", Rect(OnScreen(SkillBar.Area(place, skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
+                list.Item(new Json('{').Field("label", "potion").Field("rect", Rect(OnScreen(SkillBar.Area(skills, skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "roll").Field("rect", Rect(OnScreen(SkillBar.RollArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "swap").Field("rect", Rect(OnScreen(SkillBar.WeaponArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
                 list.Item(new Json('{').Field("label", "art").Field("rect", Rect(OnScreen(SkillBar.ArtArea(skills)))).Field("enabled", true).Field("shown", true).Raw('}'));
@@ -3090,6 +3102,15 @@ namespace Game.Client
                 .Field("runes", player.Inventory.Runes.Values.Sum())
                 .Field("classes", string.Join(",", player.Classes.Select(c => c.Id)))
                 .Field("skills", string.Join(",", player.Skills.Select(s => s.Id)))
+                // The eight slots (2026-12-03): the bar's row, the keys it shows, the skills on auto and the kept sets,
+                // the host's and the client's (what the window and the bar draw).
+                .Field("skillRowB", Controls.SkillRowB)
+                .Field("skillKeys", string.Join(",", Enumerable.Range(0, ClassRules.SkillSlots).Select(Controls.SkillKeyName)))
+                .Field("autoSkills", string.Join(",", player.AutoSkills.Select(s => s.Id).OrderBy(id => id)))
+                .Field("clientAuto", string.Join(",", (client?.AutoSkills ?? Array.Empty<SkillDefinition>()).Select(s => s.Id).OrderBy(id => id)))
+                .Field("skillSets", string.Join(",", player.SkillSets.Select(k => k == null ? "-" : k.Slots.Count.ToString())))
+                .Field("clientSkillSets", client == null ? "" : string.Join(",", client.SkillSets.Select(k => k == null ? "-" : k.Slots.Count.ToString())))
+                .Field("inCombat", client?.InCombat ?? false)
                 .Field("ranks", string.Join(",", player.SkillRanks.OrderBy(p => p.Key.Index).Select(p => $"{p.Key.Id}:{p.Value}")))
                 .Field("skillPoints", player.SkillPoints)
                 .Field("supports", string.Join(",", player.Supports.SelectMany(p => p.Value.Select(gem => $"{p.Key.Id}:{gem.Id}"))))

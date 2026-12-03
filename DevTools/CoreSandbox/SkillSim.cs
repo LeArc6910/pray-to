@@ -156,7 +156,8 @@ namespace CoreSandbox
             if (supports != null) player.Supports[skill] = supports.ToList();
             var all = ClassRules.AllSkillsFor(player.Classes);
             var order = new List<int> { all.IndexOf(skill) };
-            order.AddRange(Enumerable.Range(0, all.Count).Where(i => !order.Contains(i)).Take(ClassRules.SkillSlots - 1));
+            // The rest of the slots filled with the class's other slottable skills: an order the kit keeps must fill them all.
+            order.AddRange(Enumerable.Range(0, all.Count).Where(i => !order.Contains(i) && !all[i].IsPassive && !all[i].IsFormSkill).Take(ClassRules.SkillSlots - 1));
             player.ChangeKit(player.Classes, order);
             player.ClearCooldown(skill);
             player.Facing = new Vec2(1, 0);

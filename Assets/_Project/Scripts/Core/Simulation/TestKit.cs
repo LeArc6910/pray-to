@@ -161,7 +161,8 @@ namespace Game.Core
         {
             int learning = open.Count(s => !s.IsBasic);
             int left = Math.Max(0, level - 1 - learning);
-            return Math.Clamp(1 + left / ClassRules.SkillSlots, 1, SkillRules.MaxRank);
+            // Spread over a row of four (ClassRules.RowSlots): the slots a player leans on, as before there were eight.
+            return Math.Clamp(1 + left / ClassRules.RowSlots, 1, SkillRules.MaxRank);
         }
 
         // How much a passive point is worth to a fighter, by what it gives: damage and speed first, then crits,

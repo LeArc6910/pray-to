@@ -1018,12 +1018,15 @@ namespace Game.Core
     // host telling them the classes and order they have now (MessageType.Kit). See Docs/Classes.md.
     public sealed class KitMessage
     {
-        public KitMessage(MessageType type, IReadOnlyList<int> classes, IReadOnlyList<int> skillOrder, IReadOnlyList<int> homeOrder = null)
+        public KitMessage(MessageType type, IReadOnlyList<int> classes, IReadOnlyList<int> skillOrder, IReadOnlyList<int> homeOrder = null,
+            IReadOnlyList<int> auto = null, IReadOnlyList<(IReadOnlyList<int> Slots, IReadOnlyList<int> Auto)> sets = null)
         {
             Type = type;
             Classes = classes ?? Array.Empty<int>();
             SkillOrder = skillOrder ?? Array.Empty<int>();
             HomeOrder = homeOrder ?? SkillOrder;
+            Auto = auto ?? Array.Empty<int>();
+            Sets = sets ?? Array.Empty<(IReadOnlyList<int>, IReadOnlyList<int>)>();
         }
 
         public MessageType Type { get; }
@@ -1031,16 +1034,36 @@ namespace Game.Core
         public IReadOnlyList<int> SkillOrder { get; }
         // 0.148.0: the person's order of a druid in a wolf's or a bear's slots (Player.HomeOrder); else SkillOrder.
         public IReadOnlyList<int> HomeOrder { get; }
+        // 0.155.0 (eight slots, 2026-12-03): the skills on auto (Player.AutoSkills) and the kept layouts (Player.SkillSets),
+        // as indexes into ClassRules.AllSkillsFor of the classes; a layout with no slots is none.
+        public IReadOnlyList<int> Auto { get; }
+        public IReadOnlyList<(IReadOnlyList<int> Slots, IReadOnlyList<int> Auto)> Sets { get; }
 
         public byte[] Encode() => Protocol.Build(Type, w =>
         {
             Protocol.WriteIndexes(w, Classes);
             Protocol.WriteIndexes(w, SkillOrder);
             Protocol.WriteIndexes(w, HomeOrder);
+            Protocol.WriteIndexes(w, Auto);
+            w.Write((byte)Sets.Count);
+            foreach (var (slots, auto) in Sets)
+            {
+                Protocol.WriteIndexes(w, slots ?? Array.Empty<int>());
+                Protocol.WriteIndexes(w, auto ?? Array.Empty<int>());
+            }
         });
 
         public static KitMessage Decode(byte[] data, MessageType type) =>
-            Protocol.Read(data, type, r => new KitMessage(type, Protocol.ReadIndexes(r), Protocol.ReadIndexes(r), Protocol.ReadIndexes(r)));
+            Protocol.Read(data, type, r =>
+            {
+                var classes = Protocol.ReadIndexes(r);
+                var order = Protocol.ReadIndexes(r);
+                var home = Protocol.ReadIndexes(r);
+                var auto = Protocol.ReadIndexes(r);
+                var sets = new List<(IReadOnlyList<int>, IReadOnlyList<int>)>();
+                for (int count = r.ReadByte(); count > 0; count--) sets.Add((Protocol.ReadIndexes(r), Protocol.ReadIndexes(r)));
+                return new KitMessage(type, classes, order, home, auto, sets);
+            });
     }
 
     public sealed class RefusedMessage

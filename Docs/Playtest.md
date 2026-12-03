@@ -160,7 +160,9 @@ node DevTools/WebPlaytest/sweep.js --only menu,npc,touch
 - **휴대폰 세로·가로, 터치**: 탭하면 터치 화면이 되는지, 왼쪽 스틱을 끌어 걷기, 스킬 단추, 공격 스틱, 미니맵 아래 [가방] 단추, 기계 장면
 - 확인마다 게임의 상태(위치, 마나, 맞은 몬스터 수, 기계의 전력, 날씨·행사, 방어·균열)를 읽어 통과·실패를 적는다. 브라우저 콘솔의 에러와 예외는 모두 모은다
 
-`sweep.js --only roll`(2026-11-21, 구르기): PC는 왼쪽 Shift, 휴대폰 세로·가로는 구르기 단추 탭으로 구른다. 단추가 화면 안에 있고 다른 단추와 겹치지 않는지(휴대폰은 48점인지), 바라보는 쪽으로 3.2칸쯤 가는지, 다시 쓰기 시간 안의 둘째 누름이 안 먹는지, 벽 앞에서 서는지, 구르기 3틱째의 타격은 지나가고("회피") 12틱째의 타격은 맞는지를 상태 보고로 확인한다. 사진: 단추와 스킬 단추(`roll-button`, 세로·가로), 구르는 중, 벽 앞, PC에서는 검·활·지팡이의 모습. 손맛과 단추가 엄지에 닿는지는 사람에게.
+`sweep.js --only roll`(2026-11-21, 구르기): PC는 Z(2026-12-03 전에는 왼쪽 Shift), 휴대폰 세로·가로는 구르기 단추 탭으로 구른다. 단추가 화면 안에 있고 다른 단추와 겹치지 않는지(휴대폰은 48점인지), 바라보는 쪽으로 3.2칸쯤 가는지, 다시 쓰기 시간 안의 둘째 누름이 안 먹는지, 벽 앞에서 서는지, 구르기 3틱째의 타격은 지나가고("회피") 12틱째의 타격은 맞는지를 상태 보고로 확인한다. 사진: 단추와 스킬 단추(`roll-button`, 세로·가로), 구르는 중, 벽 앞, PC에서는 검·활·지팡이의 모습. 손맛과 단추가 엄지에 닿는지는 사람에게.
+`sweep.js --only skillrows`(2026-12-03, 스킬 칸 여덟): PC·작은 휴대폰 세로·가로. 글쇠가 Q E R F ⇧Q ⇧E ⇧R ⇧F인지, 처음은 A줄, PC는 Shift를 누르는 동안 B줄·떼면 A줄·휠로 B줄, 휴대폰은 [⇄] 탭. [스킬] 창에서 정령 소환을 칸 1에 넣고 [자동 켜기]·[세트 저장 1], 자동을 끈 뒤 [세트 불러오기 1]로 자동이 돌아오는지, 소환술사 장면에서 자동으로 정령이 둘 이상 나오는지, 싸우는 중 세트 불러오기가 거절되는지.
+
 
 ## 처음 10분과 처음 한 시간 (2026-11-09)
 
@@ -273,6 +275,7 @@ dotnet run --project DevTools/CoreSandbox -- --hour 60 1,2,3,4,5,6,7,8
 | `spare <무기 id\|none>`, `swap` | 보조 무기 끼우기·빼기, 무기 바꾸기(X 키·단추와 같은 길). 상태 보고의 `weapon`·`spare`·`weaponKind`, 단추 목록의 `swap`. `sweep.js --only weapons` |
 | `art`, `art up`, `art ready` | 손에 든 무기의 기술(V·단추와 같은 길), 모은 것 떼기, 모든 종류의 대기 비우기. 상태의 `art`·`artTicks`·`artClientSeconds`·`artGoing`·`artsShown`·`lastArt`, 단추 목록의 `art`. `sweep.js --only arts` |
 | `roll`, `rollhit <양> <틱>`, `scene roll` | 구르기(키나 단추를 누른 것처럼. 걷는 쪽, 없으면 바라보는 쪽), 다음 구르기의 그 틱째에 들어오는 타격(무적 안팎 확인), 동쪽으로 구를 바닥 줄과 8칸 앞의 벽. 상태 보고의 `rolls`·`dodges`(호스트가 받은 구르기, 흘린 타격), `rolling`·`dodging`, `rollsShown`·`dodgesShown`(화면이 보인 것). `sweep.js --only roll` |
+| `skillrow a\|b`, `autoskill <id> on\|off`, `skillset save\|load <1-3>` | 스킬 칸 여덟(2026-12-03): 보이는 줄 바꾸기, 칸에 든 소환·강화 스킬의 자동 켜고 끄기, 세트 저장·불러오기(싸우는 중 불러오기는 `error skillset`). 상태 보고에 `skillRowB`, `skillKeys`, `autoSkills`, `clientAuto`, `skillSets`, `clientSkillSets`, `inCombat` |
 | `attack on\|off [x y]`, `skill <칸>`, `touch on\|off`, `bag on\|off\|<탭 이름>` | 조작. `bag 재료·제작`처럼 옛 가방 탭 이름을 주면 그 탭이 지금 있는 곳을 연다(장비·재료·제작·상자·상인은 가방, 스킬·특성·캐릭터·일지·지도는 제 화면, U2). `bag off`는 그 가운데 열린 화면을 닫는다 |
 | `screen <이름>\|off\|hub` | 화면을 이름으로 연다(가방, 스킬, 특성, 캐릭터, 일지, 지도. `skills`처럼 영어도. U5부터 일지의 쪽 이름 목표·이야기·소문·도감·업적은 일지를 그 쪽으로 연다), `off`는 닫기, `hub`는 터치 [메뉴] 허브. 상태 보고의 `window`(열린 화면 이름, 없으면 빈 글), `hub`, `meet`(G가 지금 할 일), `bagPage`, `talking`, `ui.window`(열린 화면의 자리) |
 | `screen 상점\|상자\|작업대\|모루`, `talk merchant`, `scene encounter` | (2026-11-22, `Docs/UiRework.md` U3) 만남 화면을 이름으로 연다(`shop`·`chest`·`station`·`anvil`도). 그 물건이 손 닿는 곳에 없으면 다음 프레임에 닫힌다. `bag 상인`·`bag 대장장이`처럼 상인 이름·역할은 상점, `bag 상자`는 상자 창이다. `talk merchant`는 손 닿는 상인과 말한다(단추나 G처럼). `scene encounter`는 둘레에 바닥을 깔고 서쪽에 상자, 동쪽에 작업대, 북쪽 두 칸에 모루를 놓고 돌·구리 광석·강화 정수·철 주괴를 준다. 상태 보고의 `talking`, `talkTyping`(대사가 아직 찍히는 중), `talkLine`("2/5"), `portrait`("merchant:Happy", 없으면 빈 글), `shopTab`(사기·팔기·선물·부탁·이야기), `shopkeeper`(손 닿는 상인 이름), `ui.talk`(대화 상자 자리). `report.bag`은 만남 화면도 참이다(가방이던 탭이라서), `bag off`는 그것도 닫는다 |

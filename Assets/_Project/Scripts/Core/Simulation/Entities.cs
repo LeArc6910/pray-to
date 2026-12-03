@@ -255,6 +255,24 @@ namespace Game.Core
         // window shows (Docs/ClassW2/druid.md).
         IReadOnlyList<int> _homeOrder;
         public IReadOnlyList<int> HomeOrder => _homeOrder ?? SkillOrder;
+        // The skills that use themselves when ready in a fight (ClassRules.CanAuto, World.UseAutoSkills, 2026-12-03).
+        readonly HashSet<SkillDefinition> _autoSkills = new HashSet<SkillDefinition>();
+        public IReadOnlyCollection<SkillDefinition> AutoSkills => _autoSkills;
+        public bool IsAuto(SkillDefinition skill) => skill != null && _autoSkills.Contains(skill);
+        // The slot layouts kept aside in the skill window (ClassRules.SkillSets; World.SaveSkillSet), null where none is.
+        readonly SkillSet[] _skillSets = new SkillSet[ClassRules.SkillSets];
+        public IReadOnlyList<SkillSet> SkillSets => _skillSets;
+
+        internal void SetAuto(SkillDefinition skill, bool on)
+        {
+            if (on ? _autoSkills.Add(skill) : _autoSkills.Remove(skill)) KitVersion++;
+        }
+
+        internal void SetSkillSet(int index, SkillSet set)
+        {
+            _skillSets[index] = set;
+            KitVersion++;
+        }
         // Cooldowns of skills out of the slots for a form's, still running, so going back and forth skips none.
         readonly Dictionary<SkillDefinition, int> _stashedCooldowns = new Dictionary<SkillDefinition, int>();
         public bool Concealed { get; internal set; }
@@ -294,6 +312,8 @@ namespace Game.Core
             SkillOrder = skills.Select(s => natural.IndexOf(s)).ToList();
             _cooldowns = cooldowns;
             _buffTicks = buffs;
+            // Only skills of the classes kept and known may stay on auto.
+            _autoSkills.RemoveWhere(s => !natural.Contains(s) || !Knows(s) || !ClassRules.CanAuto(s));
             KitVersion++;
             RefreshStats();
         }

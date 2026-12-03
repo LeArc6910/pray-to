@@ -229,7 +229,7 @@ namespace Game.Client
                 Cell("방어 빌드", false, () => Run(root, $"test level {_level} defense")),
             }, Ui.Look.Primary);
             Note("포인트만 받기: 스킬과 특성을 비우고 그 레벨의 포인트를 준다(직접 찍는다). 공격·방어 빌드: 열린 스킬을 다 배우고 특성과 결정을 다 쓴다(방어는 생명력·방어·재생 먼저).", width);
-            Heading("클래스 (최대 3)");
+            Heading($"클래스 (최대 {ClassRules.DefaultMaxClasses})");
             var all = root.ClassSheet.Classes;
             var mine = player.Classes.Select(c => c.Id).ToList();
             Grid("클래스", width, 110, all.Select(c => Cell(c.Name, mine.Contains(c.Id), () =>

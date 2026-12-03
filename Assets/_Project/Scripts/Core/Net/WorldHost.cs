@@ -296,7 +296,7 @@ namespace Game.Core
                 var player = pair.Value.Player;
                 if (player == null || pair.Value.SentKit == player.KitVersion) continue;
                 pair.Value.SentKit = player.KitVersion;
-                Send(pair.Key, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder, player.HomeOrder).Encode(), reliable: true);
+                Send(pair.Key, KitFor(player).Encode(), reliable: true);
             }
             foreach (var pair in _connections)
             {
@@ -400,10 +400,12 @@ namespace Game.Core
             GivePickaxe(player);
             // The skills in the order the player keeps them in.
             World.ChangeClasses(player.Id, player.Classes, join.SkillOrder);
+            // Its auto skills and kept layouts (format 25); none from an older save.
+            if (saved != null) World.RestoreSkillLayout(player, _classes, saved.AutoSkills, saved.SkillSets);
             // Someone coming back to a world where they have a bed starts beside it (the client snaps there).
             World.SendHome(player);
             player.Look = CharacterLook.Unpack(join.Look).Packed;
-            _connections[connection] = new Connection { Player = player, SentKit = player.KitVersion };
+            _connections[connection] = new Connection { Player = player, SentKit = player.AutoSkills.Count > 0 || player.SkillSets.Any(s => s != null) ? -1 : player.KitVersion };
 
             var map = _generated.Map;
             Send(connection, new WelcomeMessage(player.Id, _seed, map.Width, map.Height, World.Spawn, ClassIndexes(player), player.SkillOrder, _generated.Version, MapPrintMade, World.Difficulty).Encode(),
@@ -723,6 +725,15 @@ namespace Game.Core
                     break;
                 case InventoryCommand.ResetSkills:
                     World.ResetSkills(player.Id);
+                    break;
+                case InventoryCommand.AutoSkill:
+                    if (_classes != null && command.Index < _classes.Skills.Count) World.SetAutoSkill(player.Id, _classes.Skills[command.Index], command.Item != 0);
+                    break;
+                case InventoryCommand.SaveSkillSet:
+                    World.SaveSkillSet(player.Id, command.Item);
+                    break;
+                case InventoryCommand.LoadSkillSet:
+                    World.LoadSkillSet(player.Id, command.Item);
                     break;
                 case InventoryCommand.Fork:
                     if (_classes != null && command.Index < _classes.Skills.Count) World.ChooseFork(player.Id, _classes.Skills[command.Index], command.Item);
@@ -1117,6 +1128,17 @@ namespace Game.Core
             return (byte)bits;
         }
 
+        // The player's classes, slots, auto skills and kept layouts (KitMessage), the skills as indexes into AllSkillsFor.
+        KitMessage KitFor(Player player)
+        {
+            var natural = ClassRules.AllSkillsFor(player.Classes);
+            List<int> Natural(IEnumerable<SkillDefinition> skills) => skills.Select(s => natural.IndexOf(s)).Where(i => i >= 0).ToList();
+            var sets = player.SkillSets.Select(set => set == null
+                ? ((IReadOnlyList<int>)Array.Empty<int>(), (IReadOnlyList<int>)Array.Empty<int>())
+                : ((IReadOnlyList<int>)Natural(set.Slots), (IReadOnlyList<int>)Natural(set.Auto))).ToList();
+            return new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder, player.HomeOrder, Natural(player.AutoSkills), sets);
+        }
+
         List<int> ClassIndexes(Player player) => player.Classes.Select(c => IndexOf(_classes?.Classes, c)).ToList();
 
         // How plainly the attack that laid a hazard is announced (a roar's blast, cause 0, is marked).
@@ -1149,7 +1171,7 @@ namespace Game.Core
             var ids = request.Classes.Where(i => _classes != null && i >= 0 && i < _classes.Classes.Count).Select(i => _classes.Classes[i].Id);
             var classes = ClassRules.Choose(_classes, ids, _config.MaxClasses);
             bool changed = World.ChangeClasses(player.Id, classes, request.SkillOrder);
-            Send(connection, new KitMessage(MessageType.Kit, ClassIndexes(player), player.SkillOrder, player.HomeOrder).Encode(), reliable: true);
+            Send(connection, KitFor(player).Encode(), reliable: true);
             if (_connections.TryGetValue(connection, out var sent)) sent.SentKit = player.KitVersion;
             if (changed) BroadcastRoster();
         }

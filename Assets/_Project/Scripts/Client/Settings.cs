@@ -270,6 +270,8 @@ namespace Game.Client
         WeaponArt,
         // The ultimate slot (Docs/ClassW0.md W0b): T, since V is the weapon art.
         Ultimate,
+        // Held, the skill keys press row B (slots 5 to 8, 2026-12-03): left Shift, so the roll went to Z.
+        SkillRow,
     }
 
     // Which key does what, changed in the menu and kept on this device (Prefs, by key name). Every action has
@@ -279,8 +281,8 @@ namespace Game.Client
         public static readonly KeyAction[] Actions = (KeyAction[])Enum.GetValues(typeof(KeyAction));
         static readonly Key[] Defaults =
         {
-            Key.Q, Key.E, Key.R, Key.F, Key.C, Key.Tab, Key.M, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.G, Key.LeftShift,
-            Key.K, Key.P, Key.J, Key.U, Key.X, Key.V, Key.T,
+            Key.Q, Key.E, Key.R, Key.F, Key.C, Key.Tab, Key.M, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.G, Key.Z,
+            Key.K, Key.P, Key.J, Key.U, Key.X, Key.V, Key.T, Key.LeftShift,
         };
         static readonly Key[] Fixed =
         {
@@ -301,6 +303,14 @@ namespace Game.Client
         public static string Name(KeyAction action) => KeyFor(action) == Key.None ? "-" : KeyName(KeyFor(action));
 
         public static bool IsBound(Key key) => Array.IndexOf(Keys, key) >= 0;
+
+        // Whether the action's key is down now (the skill row key is held). Nothing counts while a key is being chosen.
+        public static bool Held(KeyAction action)
+        {
+            var keyboard = Keyboard.current;
+            var key = KeyFor(action);
+            return keyboard != null && Capturing == null && !Controls.Typing && key != Key.None && keyboard[key].isPressed;
+        }
 
         // Whether the action's key went down this frame. Nothing counts while a key is being chosen.
         public static bool Pressed(KeyAction action)
@@ -328,6 +338,7 @@ namespace Game.Client
             KeyAction.SwapWeapon => "무기 바꾸기",
             KeyAction.WeaponArt => "무기 기술",
             KeyAction.Ultimate => "필살기",
+            KeyAction.SkillRow => "스킬 B줄(누르는 동안)",
             _ => $"퀵슬롯 {action - KeyAction.Hotbar1 + 1}",
         };
 

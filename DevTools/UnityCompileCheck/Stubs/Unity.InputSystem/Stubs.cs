@@ -25,6 +25,10 @@ namespace UnityEngine.InputSystem.Controls
     {
     }
 
+    public class DeltaControl : Vector2Control
+    {
+    }
+
     public class IntegerControl : InputControl<int>
     {
     }
@@ -99,6 +103,8 @@ namespace UnityEngine.InputSystem
         NumpadEnter,
         T,
         F1,
+        Z,
+        RightShift,
     }
 
     public class InputDevice
@@ -145,5 +151,6 @@ namespace UnityEngine.InputSystem
         public ButtonControl leftButton { get; protected set; }
         public ButtonControl rightButton { get; protected set; }
         public Vector2Control position { get; protected set; }
+        public DeltaControl scroll { get; protected set; }
     }
 }

@@ -30,9 +30,16 @@ namespace Game.Client
         static GUIStyle _timeStyle;
         static GUIStyle _keyStyle;
 
-        // Slot `skills` (one past the last skill) is the potion.
+        // How many skill slots the bar lays out: one row of four at most (2026-12-03: eight slots in rows A and B, one
+        // shown at a time).
+        public static int Shown(int skills) => Mathf.Min(skills, ClassRules.RowSlots);
+
+        // Slot `skills` (one past the last skill shown) is the potion. Slots are places on the bar, 0 to 3, whichever
+        // row is shown.
         public static Rect Area(int slot, int skills)
         {
+            if (slot >= skills) slot = Shown(skills);
+            skills = Shown(skills);
             if (Controls.UsingTouch)
             {
                 int columns = Mathf.Min(2, skills);
@@ -46,6 +53,17 @@ namespace Game.Client
             int count = skills + 1;
             float width = count * KeySize + (count - 1) * Gap;
             return new Rect((Ui.Width - width) / 2 + slot * (KeySize + Gap), Ui.Height - Margin - KeySize, KeySize, KeySize);
+        }
+
+        // The [⇄] button that flips rows A and B, with more than four skills: on touch over the skills' block (over the
+        // roll on a low screen, where the lines under the minimap come down to the block); on PC right of the roll.
+        public static Rect RowArea(int skills)
+        {
+            var roll = RollArea(skills);
+            if (!Controls.UsingTouch) return new Rect(roll.xMax + Gap, roll.y, RollSize, RollSize);
+            if (Ui.Short) return new Rect(roll.x, roll.y - Gap - RollSize, RollSize, RollSize);
+            var first = Area(0, skills);
+            return new Rect(first.x, first.y - Gap - RollSize, RollSize, RollSize);
         }
 
         // The dodge roll's slot.
@@ -119,7 +137,12 @@ namespace Game.Client
                 var ultimate = UltimateArea(skills);
                 bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, ultimate.xMin), Mathf.Min(bounds.yMin, ultimate.yMin), Mathf.Max(bounds.xMax, ultimate.xMax), Mathf.Max(bounds.yMax, ultimate.yMax));
             }
-            for (int slot = 0; slot < skills; slot++)
+            if (skills > ClassRules.RowSlots)
+            {
+                var row = RowArea(skills);
+                bounds = Rect.MinMaxRect(Mathf.Min(bounds.xMin, row.xMin), Mathf.Min(bounds.yMin, row.yMin), Mathf.Max(bounds.xMax, row.xMax), Mathf.Max(bounds.yMax, row.yMax));
+            }
+            for (int slot = 0; slot < Shown(skills); slot++)
             {
                 var area = Area(slot, skills);
                 bounds = Rect.MinMaxRect(
@@ -146,10 +169,21 @@ namespace Game.Client
             Ui.Text(_keyStyle, 12, bold: true);
 
             int count = client.Skills.Count;
-            for (int slot = 0; slot < count; slot++)
+            // The row shown (A, or B while Shift is held or after [⇄]); its four go in the bar's four places.
+            int start = count > ClassRules.RowSlots ? Controls.SkillRowStart : 0;
+            for (int place = 0; place < Shown(count); place++)
             {
+                int slot = start + place;
+                var area = Area(place, count);
+                Ui.Probe($"스킬 단추 {place + 1}", area);
+                if (slot >= count)
+                {
+                    // Row B with fewer than four: the empty places stay, so the buttons do not move.
+                    if (Controls.UsingTouch) Controls.Block(area);
+                    Panel(area, new Color(0.5f, 0.5f, 0.5f));
+                    continue;
+                }
                 var skill = client.Skills[slot];
-                var area = Area(slot, count);
                 if (Controls.UsingTouch)
                 {
                     Controls.Block(area);
@@ -178,6 +212,9 @@ namespace Game.Client
                     GUI.Label(new Rect(area.x + Inner, area.yMax - Inner - 22, area.width - Inner * 2, 18), (SkillRuleNames.IsToggle(skill.Rule) ? "켬" : Mathf.CeilToInt(buff) + "초"), _keyStyle);
                     GUI.color = previous;
                 }
+                // On auto (the host uses it when it is ready in a fight): a small mark in the lower right corner.
+                if (client.IsAuto(skill))
+                    GUI.Label(new Rect(area.xMax - Inner - 26, area.yMax - Inner - 18, 26, 16), "자동", _keyStyle);
 
                 if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
                 {
@@ -188,6 +225,7 @@ namespace Game.Client
                         + SkillText.WeaponNote(skill, client.Stats), area);
                 }
             }
+            if (count > ClassRules.RowSlots) DrawRow(RowArea(count));
             DrawPotion(client, Area(count, count));
             DrawRoll(client, RollArea(count));
             DrawWeapons(client, WeaponArea(count));
@@ -232,6 +270,16 @@ namespace Game.Client
                     + $"{SkillText.Numbers(skill, client.PowerOf(skill), client.Stats, client.SupportsOf(skill))}"
                     + (skill.Guard > 0 ? $"\n쓰는 동안 {skill.Guard:0.#}초 다치지 않는다" : ""), area);
             }
+        }
+
+        // The [⇄] button: which row is shown, and a tap or click flips it. Known to the playtests as "스킬 줄".
+        static void DrawRow(Rect area)
+        {
+            Controls.Block(area);
+            bool b = Controls.SkillRowB;
+            if (Ui.Button(area, (b ? "B" : "A") + "\n⇄", "스킬 줄")) Controls.FlipSkillRow();
+            if (!Controls.UsingTouch && area.Contains(Event.current.mousePosition))
+                DrawTooltip($"스킬 {(b ? "B" : "A")}줄을 보는 중. 눌러서(또는 마우스 휠) 바꾼다. {KeyBindings.Name(KeyAction.SkillRow)}를 누르는 동안은 B줄", area);
         }
 
         static Color ToColor(Rgba c) => new Color(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);

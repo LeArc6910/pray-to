@@ -32,10 +32,18 @@ namespace Game.Core
         // classes chosen and each life class's experience, by id (Docs/ClassW0.md W0d; since 2026-12-02 written empty and
         // the experience read into the life skills, Docs/LifeSkills.md). 24: the last boss gate
         // passed, by boss id ("" for none), and the experience sealed at the level cap (World.Gates.cs, Docs/LevelCurve.md
+<<<<<<< Updated upstream
         // XP2), last; a save from before comes back with the gates its level and felled bosses are past. 25: the bag's
         // slots (Inventory.Layout, Docs/UiRework.md 가방 칸): the occupied ones, each its number, kind and the carried item's
         // place or the stack's id, last; a save from before fills the slots in order.
         public const int FormatVersion = 25;
+=======
+        // XP2), last; a save from before comes back with the gates its level and felled bosses are past. 25: the skills on
+        // auto and the three kept slot layouts (each its slots and its auto skills), by skill id (Docs/Classes.md 스킬 칸,
+        // 2026-12-03), last; an older save's order of four comes back as the A row, nothing on auto.
+        public const int FormatVersion = 25;
+        public const int LayoutVersion = 25;
+>>>>>>> Stashed changes
         public const int GateVersion = 24;
         public const int LayoutVersion = 25;
         // The format the class overhaul came in.
@@ -147,6 +155,23 @@ namespace Game.Core
         // The last boss gate passed, by boss id, and the experience sealed (none before format 24).
         public string GatePassed { get; private set; } = "";
         public int SealedExperience { get; private set; }
+        // The skills on auto and the kept slot layouts, by skill id (none before format 25).
+        public IReadOnlyList<string> AutoSkills { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<(IReadOnlyList<string> Slots, IReadOnlyList<string> Auto)> SkillSets { get; private set; } =
+            Array.Empty<(IReadOnlyList<string>, IReadOnlyList<string>)>();
+
+        static void WriteIds(BinaryWriter w, IReadOnlyList<string> ids)
+        {
+            w.Write((byte)Math.Min(ids.Count, byte.MaxValue));
+            foreach (string id in ids.Take(byte.MaxValue)) w.Write(id ?? "");
+        }
+
+        static List<string> ReadIds(BinaryReader r)
+        {
+            var ids = new List<string>();
+            for (int count = r.ReadByte(); count > 0; count--) ids.Add(r.ReadString());
+            return ids;
+        }
         public IReadOnlyList<string> Warnings { get; }
 
         public static byte[] Write(Equipment equipment, Inventory bag, int experience = 0, IEnumerable<string> claimedGoals = null,
@@ -158,7 +183,8 @@ namespace Game.Core
             IEnumerable<int> skillOrder = null, int journeyStep = 0, bool journeyTaken = false, IEnumerable<string> waypoints = null,
             IEnumerable<(int Step, int Choice)> storyChoices = null, IEnumerable<(string Chain, int Step, bool Taken)> sideStories = null,
             CharacterLook? look = null, double playedSeconds = 0, long createdAt = 0, long lastPlayedAt = 0, int visited = 0,
-            string gatePassed = null, int sealedExperience = 0)
+            string gatePassed = null, int sealedExperience = 0, IEnumerable<string> autoSkills = null,
+            IReadOnlyList<(IReadOnlyList<string> Slots, IReadOnlyList<string> Auto)> skillSets = null)
         {
             using var stream = new MemoryStream();
             using (var w = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
@@ -280,7 +306,18 @@ namespace Game.Core
                 w.Write((byte)0);
                 w.Write(gatePassed ?? "");
                 w.Write(Math.Max(0, sealedExperience));
+<<<<<<< Updated upstream
                 WriteLayout(w, bag);
+=======
+                WriteIds(w, (autoSkills ?? Enumerable.Empty<string>()).ToList());
+                var sets = skillSets ?? Array.Empty<(IReadOnlyList<string>, IReadOnlyList<string>)>();
+                w.Write((byte)Math.Min(sets.Count, ClassRules.SkillSets));
+                foreach (var (slots, auto) in sets.Take(ClassRules.SkillSets))
+                {
+                    WriteIds(w, slots ?? Array.Empty<string>());
+                    WriteIds(w, auto ?? Array.Empty<string>());
+                }
+>>>>>>> Stashed changes
             }
             return stream.ToArray();
         }
@@ -483,8 +520,14 @@ namespace Game.Core
                 for (int count = version >= 23 ? r.ReadByte() : 0; count > 0; count--) FoldLifeClass(life, r.ReadString(), r.ReadInt32());
                 string gatePassed = version >= GateVersion ? r.ReadString() : "";
                 int sealedExperience = version >= GateVersion ? Math.Max(0, r.ReadInt32()) : 0;
+<<<<<<< Updated upstream
                 if (version >= LayoutVersion) ReadLayout(r, bag, carriedItems, loot);
                 else bag.Arrange(null);
+=======
+                var autoSkills = version >= LayoutVersion ? ReadIds(r) : new List<string>();
+                var skillSets = new List<(IReadOnlyList<string>, IReadOnlyList<string>)>();
+                for (int count = version >= LayoutVersion ? r.ReadByte() : 0; count > 0; count--) skillSets.Add((ReadIds(r), ReadIds(r)));
+>>>>>>> Stashed changes
                 bool reshaped = version < OverhaulVersion && ReshapeForOverhaul(kit, ranks, order, passives, warnings);
                 return new CharacterSave(equipment, bag, experience, warnings, claimed, passives, friendships, life, ranks, stories, supports, records, achievements, pet,
                     grown, names, kit, order, journeyStep, journeyTaken, waypoints, answers, sides)
@@ -498,6 +541,8 @@ namespace Game.Core
                     Reshaped = reshaped,
                     GatePassed = gatePassed,
                     SealedExperience = sealedExperience,
+                    AutoSkills = autoSkills,
+                    SkillSets = skillSets,
                 };
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)

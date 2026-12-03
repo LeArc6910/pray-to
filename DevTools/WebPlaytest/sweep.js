@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -5820,7 +5820,7 @@ async function firstRun(browser, profile, hourLong) {
   };
   // Mines a tunnel: the nearest wall beside, else a step toward open floor, until `enough` says stop.
   // With `prefer` (a tile type) it digs that first, and with none beside it goes to the next one (`onNone`).
-  // The dodge roll toward (dx, dy): the way held and the roll pressed (PC: left Shift; phone: the roll button).
+  // The dodge roll toward (dx, dy): the way held and the roll pressed (PC: Z, Shift is the second row of skills since 2026-12-03; phone: the roll button).
   const roll = async (dx, dy) => {
     const d = Math.hypot(dx, dy) || 1;
     if (game.touch) {
@@ -5834,7 +5834,7 @@ async function firstRun(browser, profile, hourLong) {
     if (Math.abs(dx) > d * 0.38) keys.push(key[`${Math.sign(dx)},0`]);
     if (Math.abs(dy) > d * 0.38) keys.push(key[`0,${Math.sign(dy)}`]);
     for (const k of keys) await game.page.keyboard.down(k);
-    await game.page.keyboard.press('ShiftLeft');
+    await game.page.keyboard.press('KeyZ');
     await game.wait(350);
     for (const k of keys) await game.page.keyboard.up(k);
   };
@@ -7025,7 +7025,7 @@ async function hero(browser) {
 }
 
 // ---------------------------------------------------------------- 구르기 (월드 다시 짜기 4a, Docs/Combat.md 구르기)
-// The dodge roll by its real key (PC: left Shift) and its real button (phone: a tap on "roll"): it moves the hero
+// The dodge roll by its real key (PC: Z) and its real button (phone: a tap on "roll"): it moves the hero
 // its distance, does not come again inside its cooldown, lets a blow through in its first moment and not after, and
 // stops at a wall. The button's place on a phone held upright and sideways is photographed with four skills beside
 // it, and checked against every other button drawn.
@@ -7205,7 +7205,7 @@ async function arts(browser) {
 async function roll(browser) {
   for (const name of ['pc', 'phone', 'phone-wide']) {
     const profile = Profiles[name];
-    note(`\n## 구르기 (${name === 'pc' ? 'PC, Shift' : name === 'phone' ? '휴대폰 세로, 단추' : '휴대폰 가로, 단추'})\n`);
+    note(`\n## 구르기 (${name === 'pc' ? 'PC, Z' : name === 'phone' ? '휴대폰 세로, 단추' : '휴대폰 가로, 단추'})\n`);
     const game = await open(browser, run, profile, url);
     if (game.touch) {
       await game.startThroughMenu();
@@ -7223,7 +7223,7 @@ async function roll(browser) {
     await game.wait(600);
     const press = async () => {
       if (game.touch) return game.press('roll');
-      await game.page.keyboard.press('ShiftLeft');
+      await game.page.keyboard.press('KeyZ');
       return true;
     };
 
@@ -12625,6 +12625,7 @@ async function gates(browser) {
   }
 }
 
+<<<<<<< Updated upstream
 // ---------------------------------------------------------------- 가방 칸과 끌어 놓기 (2026-12-03)
 // The bag's slots drawn ahead of time (Inventory.Layout) and things dragged between them, onto the worn slots, the quick
 // slots and the discard strip: with the mouse on PC, and with a finger resting first on a phone (Docs/UiRework.md 가방 칸과
@@ -12717,11 +12718,93 @@ async function bagdrag(browser) {
       check((await slots()).join() === before.join() && (await game.state()).dragging === '', `${profileName}: 손가락을 바로 위로 밀면 끌지 않고 목록이 움직인다`);
     }
     await game.shot(`bagdrag-end-${profileName}`, '끌어 놓기 시험 뒤의 가방');
+=======
+// The eight skill slots (2026-12-03, Docs/Design.md 스킬 칸 여덟): two rows of four, one shown at a time. PC: holding
+// left Shift shows row B with ⇧ keys, the wheel flips the row; phone: the [⇄] button ("스킬 줄") above the skills flips
+// it. The [스킬] window: eight slots in rows A and B, [자동 켜기] for a summon, the three sets (saved any time, loaded
+// out of a fight only). A summon on auto calls itself once slimes come near.
+async function skillrows(browser) {
+  for (const name of ['pc', 'phone-small', 'phone-wide-small']) {
+    const profile = Profiles[name];
+    note(`\n## 스킬 칸 여덟 ${name}\n`);
+    const game = await open(browser, run, profile, url);
+    if (game.touch) {
+      await game.startThroughMenu();
+      await game.until(s => s.playing, 25000);
+      await game.wait(800);
+    } else {
+      await game.startSolo('playtest', false, 'skillrows');
+    }
+    await game.wait(1000);
+    await game.send('classes summoner; xp 400000; teach 5; goto wild; heal; mana 1000');
+    await game.wait(800);
+    let inv = await game.inventory();
+    check((inv.skills || '').split(',').length === 8, `${name}: 다 배운 소환사의 칸이 여덟 (${inv.skills})`);
+    check(/^Q,E,R,F,⇧Q,⇧E,⇧R,⇧F$/.test(inv.skillKeys || ''), `${name}: 칸 글쇠 Q E R F / ⇧Q ⇧E ⇧R ⇧F (${inv.skillKeys})`);
+    check(!inv.skillRowB, `${name}: 처음은 A줄`);
+    await game.shot(`skillrows-a-${name}`, '스킬바: A줄 넷(정령 부르기부터), 옆이나 위에 [A ⇄] 단추');
+
+    if (game.touch) {
+      check(await game.press('스킬 줄'), `${name}: [⇄] 단추를 누른다`);
+    } else {
+      await game.page.mouse.move(profile.context.viewport.width * 0.6, profile.context.viewport.height * 0.4);
+      await game.page.keyboard.down('ShiftLeft');
+      await game.wait(300);
+      inv = await game.inventory();
+      check(!!inv.skillRowB, `${name}: Shift를 누르는 동안 B줄`);
+      await game.shot(`skillrows-shift-${name}`, '스킬바: Shift를 누른 동안 B줄 넷, 글쇠가 ⇧Q ⇧E ⇧R ⇧F');
+      await game.page.keyboard.up('ShiftLeft');
+      await game.wait(200);
+      inv = await game.inventory();
+      check(!inv.skillRowB, `${name}: Shift를 떼면 A줄로`);
+      await game.page.mouse.wheel(0, 120);
+    }
+    await game.wait(300);
+    inv = await game.inventory();
+    check(!!inv.skillRowB, `${name}: ${game.touch ? '[⇄]' : '휠'}로 B줄이 된다`);
+    await game.shot(`skillrows-b-${name}`, '스킬바: B줄 넷(5~8번 칸), [B ⇄]');
+    await game.send('skillrow a');
+
+    // The [스킬] window: rows A and B, [자동 켜기] on 정령 부르기, the sets.
+    await bagTab(game, '스킬');
+    await game.wait(300);
+    check(await game.press('스킬 칸 1'), `${name}: 스킬 창에서 1번 칸(정령 부르기)을 누른다`);
+    await game.wait(300);
+    check(await game.press('자동 켜기'), `${name}: [자동 켜기]를 누른다`);
+    await game.wait(600);
+    inv = await game.inventory();
+    check(/spirits/.test(inv.autoSkills || '') && /spirits/.test(inv.clientAuto || ''), `${name}: 정령 부르기가 자동 (호스트 ${inv.autoSkills}, 화면 ${inv.clientAuto})`);
+    check(await game.press('세트 저장 1'), `${name}: [세트 저장 1]을 누른다`);
+    await game.wait(500);
+    inv = await game.inventory();
+    check(/^8,-,-$/.test(inv.clientSkillSets || ''), `${name}: 세트 1에 여덟 칸이 남는다 (${inv.clientSkillSets})`);
+    await game.shot(`skillrows-window-${name}`, '스킬 창: 칸 줄 A·B 여덟(1번 칸에 "자동"), 불러오기/저장 세트 1~3, 고른 스킬 판의 [자동 끄기]');
+    // Off again on the host, then the set brings it back.
+    await game.send('autoskill spirits off');
+    await game.wait(300);
+    check(await game.press('세트 불러오기 1'), `${name}: 싸움 밖에서 [세트 불러오기 1]을 누른다`);
+    await game.wait(500);
+    inv = await game.inventory();
+    check(/spirits/.test(inv.autoSkills || ''), `${name}: 세트를 불러오면 자동이 돌아온다 (${inv.autoSkills})`);
+    await closeBag(game);
+
+    // In a fight: the summon calls itself, and a set will not load.
+    await game.send('scene summoner; monsters hold; mana 1000');
+    let s = await game.until(t => t.minions >= 2, 5000);
+    check(!!s, `${name}: 자동 정령 부르기가 싸움에서 저절로 나온다 (${(await game.state()).minions}마리)`);
+    const reply = await game.send('skillset load 1');
+    check(/error/.test(reply || ''), `${name}: 싸우는 중에는 세트를 불러올 수 없다 (${reply})`);
+    await game.shot(`skillrows-auto-${name}`, '싸움: 누르지 않았는데 정령 둘이 나와 슬라임과 싸운다, 1번 칸 구석에 "자동"');
+>>>>>>> Stashed changes
     await game.context.close();
   }
 }
 
+<<<<<<< Updated upstream
 const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+=======
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, skillrows, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall };
+>>>>>>> Stashed changes
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

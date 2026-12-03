@@ -84,19 +84,24 @@ namespace Game.Client.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
 
-        // The checks for one screen, at one to four skills: every fixed part inside the screen's safe area (Ui.Width ×
+        // The checks for one screen, at one to eight skills: every fixed part inside the screen's safe area (Ui.Width ×
         // Ui.Height) and clear of the others.
         static List<string> FixedPartProblems(string name, float width, float height, bool touch)
         {
             var problems = new List<string>();
-            foreach (int skills in new[] { 1, 2, 3, 4 })
+            // Eight: two rows of four, one shown, and the [⇄] that flips them (2026-12-03).
+            foreach (int skills in new[] { 1, 2, 3, 4, 6, 8 })
             {
                 Ui.SizeOverride = new Vector2(width, height);
                 Ui.HudHeight = 160;
                 Controls.ForceTouch(touch);
                 float safeWidth = Ui.Width, safeHeight = Ui.Height;
-                var keys = Enumerable.Range(0, skills + 1).Select(slot => ($"스킬 {slot}", SkillBar.Area(slot, skills))).ToList();
+                // The row's places, then the potion's.
+                var keys = Enumerable.Range(0, SkillBar.Shown(skills)).Append(skills).Select(slot => ($"스킬 {slot}", SkillBar.Area(slot, skills))).ToList();
+                keys.Add(("무기", SkillBar.WeaponArea(skills)));
+                keys.Add(("무기 기술", SkillBar.ArtArea(skills)));
                 keys.Add(("구르기", SkillBar.RollArea(skills)));
+                if (skills > ClassRules.RowSlots) keys.Add(("스킬 줄 [⇄]", SkillBar.RowArea(skills)));
                 var quick = Enumerable.Range(0, Hotbar.Slots).Select(slot => ($"퀵슬롯 {slot}", Hotbar.Area(slot, skills))).ToList();
                 // The time and place lines: up to four small lines (an online room's code the fourth).
                 var top = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea), ("시간·장소 줄", Ui.InfoArea(60)) };

@@ -38,8 +38,9 @@ namespace Game.Client
         // Where the skills screen's parts go in the area under the tabs (also for the play mode layout tests).
         internal readonly struct SkillLayout
         {
-            public SkillLayout(Rect bar, Rect slots, Rect points, Rect list, Rect detail, bool side, bool cards, int perRow, bool stacked, float slot)
+            public SkillLayout(Rect bar, Rect slots, Rect points, Rect list, Rect detail, bool side, bool cards, int perRow, bool stacked, float slot, bool oneRow)
             {
+                OneRow = oneRow;
                 Bar = bar;
                 Slots = slots;
                 Points = points;
@@ -66,9 +67,13 @@ namespace Game.Client
             // [바꾸기] under each slot (a phone held upright), not beside it.
             public bool Stacked { get; }
             public float Slot { get; }
+            // All eight slots side by side (a wide enough window); else row A over row B.
+            public bool OneRow { get; }
         }
 
         const float SwapWidth = 60;
+        // Between row A and row B of the slots.
+        const float RowGap = 6;
 
         internal static SkillLayout LaySkills(Rect body)
         {
@@ -77,19 +82,28 @@ namespace Game.Client
             float cell = slot + 4 + SwapWidth;
             bool wide = body.width >= 4 * (cell + 8) + 250;
             Rect slots, points, bar;
+            // Eight slots (2026-12-03): side by side where they fit, else row A over row B, so a phone on its side keeps
+            // room for the list.
+            int slots8 = ClassRules.SkillSlots;
             if (wide)
             {
                 float height = Mathf.Max(slot, button);
-                slots = new Rect(body.x, body.y, 4 * (cell + 8) - 8, height);
+                bool one = body.width >= slots8 * (cell + 8) + 250;
+                int across = one ? slots8 : ClassRules.RowSlots;
+                slots = new Rect(body.x, body.y, across * (cell + 8) - 8, one ? height : 2 * height + RowGap);
                 points = Rect.MinMaxRect(slots.xMax + 12, body.y, body.xMax, body.y + height);
-                bar = new Rect(body.x, body.y, body.width, height);
+                bar = new Rect(body.x, body.y, body.width, slots.height);
+                return Finish(body, bar, slots, points, false, slot, one);
             }
-            else
-            {
-                slots = new Rect(body.x, body.y, body.width, slot + 4 + button);
-                points = new Rect(body.x, slots.yMax + 6, body.width, button);
-                bar = Rect.MinMaxRect(body.x, body.y, body.xMax, points.yMax);
-            }
+            bool oneRow = body.width >= slots8 * (slot + 16) + (slots8 - 1) * 8;
+            slots = new Rect(body.x, body.y, body.width, oneRow ? slot + 4 + button : 2 * (slot + 4 + button) + RowGap);
+            points = new Rect(body.x, slots.yMax + 6, body.width, button);
+            bar = Rect.MinMaxRect(body.x, body.y, body.xMax, points.yMax);
+            return Finish(body, bar, slots, points, true, slot, oneRow);
+        }
+
+        static SkillLayout Finish(Rect body, Rect bar, Rect slots, Rect points, bool stacked, float slot, bool oneRow)
+        {
             var rest = Rect.MinMaxRect(body.x, bar.yMax + (Ui.Short ? 6 : 10), body.xMax, body.yMax);
             bool side = body.width >= 640;
             Rect list = rest, detail = rest;
@@ -103,7 +117,7 @@ namespace Game.Client
             float least = Controls.UsingTouch ? 128 : 118;
             bool cards = side && !Ui.Short && inner >= 3 * least;
             int perRow = !cards ? 1 : inner >= 6 * least ? 6 : 3;
-            return new SkillLayout(bar, slots, points, list, detail, side, cards, perRow, !wide, slot);
+            return new SkillLayout(bar, slots, points, list, detail, side, cards, perRow, stacked, slot, oneRow);
         }
 
         void DrawSkillsScreen(Rect body)
@@ -179,6 +193,8 @@ namespace Game.Client
                     Write(new Rect(cell.x + 3, cell.yMax - 15, 20, 14), key, Ink, shadow: true);
                     if (skill != null && _client.PowerOf(skill) > 1)
                         Write(new Rect(cell.x, cell.y + 1, cell.width - 3, 14), SkillBar.RankMark(_client.PowerOf(skill)), new Color(1f, 0.85f, 0.4f), align: TextAnchor.UpperRight, shadow: true);
+                    if (skill != null && _client.IsAuto(skill))
+                        Write(new Rect(cell.x, cell.yMax - 15, cell.width - 3, 14), "자동", new Color(0.6f, 0.95f, 0.7f), align: TextAnchor.UpperRight, shadow: true);
                     if (_placing != null && skill != null)
                     {
                         float breath = UiMotion.Reduced ? 1 : 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 6);
@@ -204,21 +220,26 @@ namespace Game.Client
         }
 
         // Where a slot and its [바꾸기] go in the bar: beside each other, or [바꾸기] under the slot on a phone held upright.
+        // Slots 1 to 4 are row A, 5 to 8 row B under it.
         internal static (Rect Cell, Rect Swap) SlotRects(SkillLayout lay, int slot)
         {
             float button = GrowthButton;
             float size = lay.Slot;
+            int across = lay.OneRow ? ClassRules.SkillSlots : ClassRules.RowSlots;
+            int column = slot % across;
+            float rowHeight = lay.OneRow ? lay.Slots.height : (lay.Slots.height - RowGap) / 2;
+            float top = lay.Slots.y + slot / across * (rowHeight + RowGap);
             if (lay.Stacked)
             {
-                float width = (lay.Slots.width - 3 * 8) / 4;
-                float x = lay.Slots.x + slot * (width + 8);
+                float width = (lay.Slots.width - (across - 1) * 8) / across;
+                float x = lay.Slots.x + column * (width + 8);
                 float swapWidth = Mathf.Min(width, 76);
-                var cell = new Rect(Mathf.Round(x + (width - size) / 2), lay.Slots.y, size, size);
+                var cell = new Rect(Mathf.Round(x + (width - size) / 2), top, size, size);
                 return (cell, new Rect(Mathf.Round(x + (width - swapWidth) / 2), cell.yMax + 4, swapWidth, button));
             }
-            float left = lay.Slots.x + slot * (size + 4 + SwapWidth + 8);
-            var beside = new Rect(left, lay.Slots.y + (lay.Slots.height - size) / 2, size, size);
-            return (beside, new Rect(beside.xMax + 4, lay.Slots.y + (lay.Slots.height - button) / 2, SwapWidth, button));
+            float left = lay.Slots.x + column * (size + 4 + SwapWidth + 8);
+            var beside = new Rect(left, top + (rowHeight - size) / 2, size, size);
+            return (beside, new Rect(beside.xMax + 4, top + (rowHeight - button) / 2, SwapWidth, button));
         }
 
         // The skill into the slot: swapped with the slot's when it is in another slot already, else in its place.
@@ -293,6 +314,7 @@ namespace Game.Client
                     ? $"클래스 {_client.Classes.Count}/{ClassRules.DefaultMaxClasses} · 레벨 {nextSlot}에 하나 더 고를 수 있다"
                     : $"클래스 {_client.Classes.Count}/{ClassRules.DefaultMaxClasses}", _textWidth));
             if (_client.Classes.Count == 0) return;
+            DrawSkillSets();
 
             float gap = 8;
             float cardHeight = Controls.UsingTouch ? 112 : 100;
@@ -513,6 +535,34 @@ namespace Game.Client
             }
         }
 
+        // The kept layouts (ClassRules.SkillSets, 2026-12-03): all eight slots and their [자동], saved any time and loaded
+        // out of a fight only. In a fight the screen just flips between rows A and B.
+        void DrawSkillSets()
+        {
+            GUILayout.Space(4);
+            bool fighting = _client.InCombat;
+            float gap = 6;
+            float label = 64;
+            float width = Mathf.Floor((_textWidth - label - gap * ClassRules.SkillSets) / ClassRules.SkillSets);
+            var load = Room(GrowthButton);
+            // Short faces ("세트 1") so three fit a phone's narrow list; the playtests press them by their whole names.
+            Write(new Rect(load.x, load.y, label, load.height), "불러오기", Color.white, align: TextAnchor.MiddleLeft);
+            for (int i = 0; i < ClassRules.SkillSets; i++)
+            {
+                GUI.enabled = _client.SkillSets[i] != null && !fighting;
+                if (Ui.Button(new Rect(load.x + label + gap + i * (width + gap), load.y, width, load.height), _client.SkillSets[i] == null ? "비어 있음" : $"세트 {i + 1}", $"세트 불러오기 {i + 1}"))
+                    Send(_client.LoadSkillSetCommand(i), Sound.Click);
+            }
+            GUI.enabled = true;
+            GUILayout.Space(4);
+            var save = Room(GrowthButton);
+            Write(new Rect(save.x, save.y, label, save.height), "저장", Color.white, align: TextAnchor.MiddleLeft);
+            for (int i = 0; i < ClassRules.SkillSets; i++)
+                if (Ui.Button(new Rect(save.x + label + gap + i * (width + gap), save.y, width, save.height), $"세트 {i + 1}", $"세트 저장 {i + 1}"))
+                    Send(_client.SaveSkillSetCommand(i), Sound.Click);
+            if (fighting) GUILayout.Label(Fit("싸우는 중에는 불러올 수 없다 (A·B줄만 바꾼다)", _textWidth));
+        }
+
         void DrawSkillDetailBody(SkillDefinition skill)
         {
             int rank = _client.RankOf(skill);
@@ -538,6 +588,15 @@ namespace Game.Client
             }
             GUI.enabled = true;
             if (inSlot) GUILayout.Label(Fit($"{_client.HomeSkills.ToList().IndexOf(skill) + 1}번 칸에 들어 있다", _textWidth));
+            // [자동]: a summon or harmless buff in a slot uses itself when ready in a fight (ClassRules.CanAuto, 2026-12-03).
+            if (inSlot && ClassRules.CanAuto(skill))
+            {
+                var auto = Room(GrowthButton);
+                bool on = _client.IsAuto(skill);
+                if (Ui.Button(new Rect(auto.x, auto.y, Mathf.Min(160, auto.width), auto.height), on ? "자동 끄기" : "자동 켜기", on ? Ui.Look.Primary : Ui.Look.Normal))
+                    Send(_client.AutoSkillCommand(skill, !on), Sound.Click);
+                GUILayout.Label(Fit(on ? "싸움 중 준비되면 저절로 쓴다" : "소환·강화 스킬은 자동으로 쓸 수 있다", _textWidth));
+            }
             // A druid's form skill (Docs/ClassW2/druid.md): in the form's slots, never a person's.
             if (skill.IsFormSkill) GUILayout.Label(Fit($"{DruidForms.Name(skill.Form)} 형태 칸 스킬", _textWidth));
             if (skill.IsUltimate)

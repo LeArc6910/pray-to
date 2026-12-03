@@ -864,7 +864,14 @@ namespace Game.Core
         // How many classes a player may mix unless the host says otherwise (HostConfig.MaxClasses). Two since the
         // class overhaul (Docs/ClassOverhaul.md, 2026-11-29; three before).
         public const int DefaultMaxClasses = 2;
-        public const int SkillSlots = 4;
+        // Eight slots in two rows of four, A and B (2026-12-03, Docs/Classes.md 스킬 칸): the screen shows one row at a
+        // time (Shift on a PC, the [⇄] button on a phone), the host keeps all eight.
+        public const int SkillSlots = 8;
+        public const int RowSlots = 4;
+        // The slot layouts a player keeps aside in the skill window and loads out of a fight (World.LoadSkillSet).
+        public const int SkillSets = 3;
+        // How near a living monster or boss keeps a player in a fight (World.InCombat), tiles.
+        public const float CombatRange = 12;
         // Each class brings up to this many skills (eleven and the ultimate's slot, Docs/ClassOverhaul.md); the player
         // learns them with skill points and picks which SkillSlots of the learned ones go in the slots.
         public const int MaxSkillsPerClass = 12;
@@ -926,8 +933,8 @@ namespace Game.Core
             data?.Classes.FirstOrDefault(c => c.Id == id) ?? data?.Classes.FirstOrDefault(c => c.Old.Contains(id));
 
         // The skills in the slots unless the player picks: the known ones (all of them when known is null, as for
-        // another player's view), each class's first skills, an equal share of the slots each (two each for two
-        // classes; one each for three), class by class, then the next known ones to fill what is left.
+        // another player's view), each class's first skills, an equal share of the slots each (four each for two
+        // classes), class by class, then the next known ones to fill what is left.
         public static List<SkillDefinition> SkillsFor(IEnumerable<ClassDefinition> classes, Func<SkillDefinition, bool> known = null)
         {
             var list = classes.ToList();
@@ -950,10 +957,24 @@ namespace Game.Core
             // A druid form's skill goes in that form's slots only (World.Druid.cs).
             bool Slottable(SkillDefinition s) => !s.IsPassive && !s.IsFormSkill && known(s);
             int knownCount = all.Count(Slottable);
-            return IsOrder(order, all.Count) && order.Count == Math.Min(SkillSlots, knownCount) && order.All(i => Slottable(all[i]))
-                ? order.Select(i => all[i]).ToList()
-                : SkillsFor(classes, known);
+            int full = Math.Min(SkillSlots, knownCount);
+            // An order of a whole row of four, when more are known (one saved with the four slots before 2026-12-03, or
+            // picked then), keeps its skills in front and the defaults fill the rest, so an old save comes back with its
+            // four as row A. Any other length that is not every slot is no order (the defaults, as before).
+            bool row = order != null && order.Count == RowSlots && full > RowSlots;
+            if (!IsOrder(order, all.Count) || order.Count != full && !row || !order.All(i => Slottable(all[i]))) return SkillsFor(classes, known);
+            var skills = order.Select(i => all[i]).ToList();
+            skills.AddRange(SkillsFor(classes, known).Concat(all.Where(Slottable)).Where(s => !skills.Contains(s)).Distinct()
+                .Take(full - skills.Count));
+            return skills;
         }
+
+        // Whether a skill may be used by itself when it is ready (World.UseAutoSkills, 2026-12-03): a summon, or a buff
+        // that strikes nothing; never a druid's shift into a form, nor anything that attacks.
+        public static bool CanAuto(SkillDefinition skill) =>
+            skill != null && !skill.IsUltimate && !skill.IsPassive && !skill.IsFormSkill
+            && (skill.Kind == SkillKind.Summon || skill.Kind == SkillKind.Buff && skill.Damage == 0
+                && skill.Rule != SkillRuleNames.WolfForm && skill.Rule != SkillRuleNames.BearForm);
 
         // Exactly the skills the order names (as the host has put them in the slots), or the defaults when it is no
         // order: how a client reads the kit the host sends.

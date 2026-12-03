@@ -895,7 +895,10 @@ namespace Game.Client
             var quick = Controls.TakeHotbarPresses();
             bool machine = Controls.MachinePressed();
             bool advance = Controls.AdvancePressed();
+            bool wheel = Controls.TakeRowWheel();
             if (_screens.Current != GameScreen.None || _screens.HubOpen) return;
+            // The wheel over the world flips the skill rows (2026-12-03): only with a second row to flip to.
+            if (wheel && _client.Skills.Count > ClassRules.RowSlots) Controls.FlipSkillRow();
             // While a talk is up, G, Space and Enter go to it (Docs/UiRework.md 4-2): the rest of the line, then the next.
             if (_storyScreen != null && _storyScreen.TalkOpen && (machine || advance))
             {

@@ -316,10 +316,18 @@ namespace Game.Core
         RiftEnter,
         RiftReady,
         RiftChallenge,
+<<<<<<< Updated upstream
         // Moves what is in bag slot Item to slot Index, trading places with what is there (World.MoveBagSlot, a drag
         // in the bag). Unequip and UnequipSpare take Index as the bag slot + 1 to drop the piece into (0: the first
         // empty one).
         MoveSlot,
+=======
+        // A skill (Index into the class sheet) put on auto (Item 1) or taken off (0); World.SetAutoSkill, 0.155.0.
+        AutoSkill,
+        // The slots kept as layout Item (World.SaveSkillSet), or that layout put back (World.LoadSkillSet), 0.155.0.
+        SaveSkillSet,
+        LoadSkillSet,
+>>>>>>> Stashed changes
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is

@@ -864,6 +864,44 @@ namespace Game.Core
             KitVersion++;
         }
 
+        // The skills on auto and the kept layouts (Player.AutoSkills, Player.SkillSets), as the host last said.
+        readonly HashSet<SkillDefinition> _autoSkills = new HashSet<SkillDefinition>();
+        readonly SkillSet[] _skillSets = new SkillSet[ClassRules.SkillSets];
+        public IReadOnlyCollection<SkillDefinition> AutoSkills => _autoSkills;
+        public IReadOnlyList<SkillSet> SkillSets => _skillSets;
+        public bool IsAuto(SkillDefinition skill) => skill != null && _autoSkills.Contains(skill);
+
+        void ApplyLayout(IReadOnlyList<int> auto, IReadOnlyList<(IReadOnlyList<int> Slots, IReadOnlyList<int> Auto)> sets)
+        {
+            var natural = ClassRules.AllSkillsFor(Classes);
+            List<SkillDefinition> Skills(IReadOnlyList<int> indexes) => (indexes ?? Array.Empty<int>()).Where(i => i >= 0 && i < natural.Count).Select(i => natural[i]).ToList();
+            _autoSkills.Clear();
+            foreach (var skill in Skills(auto)) _autoSkills.Add(skill);
+            for (int i = 0; i < _skillSets.Length; i++)
+                _skillSets[i] = sets != null && i < sets.Count && sets[i].Slots.Count > 0 ? new SkillSet(Skills(sets[i].Slots), Skills(sets[i].Auto)) : null;
+            KitVersion++;
+        }
+
+        public byte[] AutoSkillCommand(SkillDefinition skill, bool on) =>
+            new InventoryCommandMessage(InventoryCommand.AutoSkill, on ? 1 : 0, index: ItemCodec.Index(_classes.Skills, skill)).Encode();
+
+        public byte[] SaveSkillSetCommand(int index) => new InventoryCommandMessage(InventoryCommand.SaveSkillSet, index).Encode();
+
+        public byte[] LoadSkillSetCommand(int index) => new InventoryCommandMessage(InventoryCommand.LoadSkillSet, index).Encode();
+
+        // In a fight as the last snapshot shows it (World.InCombat): a living monster or boss within ClassRules.CombatRange.
+        // The host decides; this only greys the skill window's [불러오기] out.
+        public bool InCombat
+        {
+            get
+            {
+                if (_snapshots.Count == 0) return false;
+                float reach = ClassRules.CombatRange * ClassRules.CombatRange;
+                return _snapshots[_snapshots.Count - 1].Entities.Any(e => (e.Kind == EntityKind.Monster || e.Kind == EntityKind.Boss) && e.Health > 0
+                    && (e.Position - Position).LengthSquared <= reach);
+            }
+        }
+
         // What to save as this player's character: gear and bag as of the host's last inventory message, or null
         // before the first one. now: the caller's clock in seconds since 1970, kept as when it was last played (and made,
         // the first time); 0 leaves those as they were.
@@ -886,7 +924,10 @@ namespace Game.Core
             Classes.Select(c => c.Id), HomeSkillOrder, JourneyStep, JourneyTaken,
             Waypoints.Select(i => Story?.Places[i].Id).Where(id => id != null).Concat(OpenStones.Select(s => World.StoneId(s.Biome))),
             StoryChoices.Select(pair => (pair.Key, pair.Value)), SideStories(), Look, PlayedSeconds, CreatedAt, LastPlayedAt, Visited,
-            GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience);
+            GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience,
+            _autoSkills.Select(s => s.Id), _skillSets.Select(set => set == null
+                ? ((IReadOnlyList<string>)Array.Empty<string>(), (IReadOnlyList<string>)Array.Empty<string>())
+                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList());
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1334,6 +1375,7 @@ namespace Game.Core
                     case MessageType.Kit:
                         var kit = KitMessage.Decode(data, MessageType.Kit);
                         ApplyKit(kit.Classes, kit.SkillOrder, kit.HomeOrder);
+                        ApplyLayout(kit.Auto, kit.Sets);
                         break;
                     case MessageType.Roster:
                         var roster = RosterMessage.Decode(data);
