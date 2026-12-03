@@ -129,6 +129,18 @@ namespace Game.Client
         Shield,
         // A small sign (SkillFxArt.Signs.cs): frame which one (SignNote and on), size 1 as drawn or 2 doubled.
         Sign,
+
+        // ---- the samurai's (Docs/ClassW2/samurai.md) ----
+
+        // A cherry petal in the element's colours, size 3 to 5; frames 0 to 3 are it tumbling (broad, turned, edge
+        // on, turned the other way).
+        Petal,
+        // The line a cut leaves along +x, size its length: a blade of light with a point at each end and full in the
+        // middle. Frame its thickness (1 to 3), +4 fading (no white core), +8 nearly gone (thinned to a pattern).
+        Cut,
+        // A crescent moon round +x, size its radius, frame how many degrees wide: full in the middle and drawn out
+        // to a point at each end, its bright edge the outer one.
+        Moon,
     }
 
     // An element's colours, dark to core.
@@ -259,6 +271,9 @@ namespace Game.Client
                 case FxShape.Grains: return Grains(Ramp5(ramp), size, frame);
                 case FxShape.Shield: return Shield(r, size, frame);
                 case FxShape.Sign: return Sign(r, size, frame);
+                case FxShape.Petal: return Petal(r, size, frame);
+                case FxShape.Cut: return Cut(r, size, frame);
+                case FxShape.Moon: return Moon(r, size, frame);
                 default: return null;
             }
         }
@@ -910,6 +925,88 @@ namespace Game.Client
                 image[1, 0] = light;
                 image[1, 1] = dark;
                 image[0, 1] = light;
+            }
+            return image;
+        }
+
+        static readonly string[][] SmallPetals =
+        {
+            new[] { " LC", "MLL", "DM " },
+            new[] { " L ", "MLC", " M " },
+            new[] { "   ", "MLC", "   " },
+            new[] { "ML ", "LLC", " MD" },
+        };
+
+        static readonly string[][] Petals =
+        {
+            new[] { " MLC ", "MLLLC", "DMLL ", " DM  " },
+            new[] { "  L  ", " MLC ", "MLLC ", " DM  " },
+            new[] { "     ", "DMLLC", " DM  ", "     " },
+            new[] { " LC  ", "MLLC ", "DMLL ", " DML " },
+        };
+
+        static PixelImage Petal(Rgba[] r, int size, int frame)
+        {
+            var rows = (size <= 3 ? SmallPetals : Petals)[frame & 3];
+            var image = new PixelImage(rows[0].Length, rows.Length);
+            for (int y = 0; y < rows.Length; y++)
+            {
+                for (int x = 0; x < rows[y].Length; x++)
+                {
+                    char c = rows[y][x];
+                    if (c != ' ') image[x, y] = c == 'C' ? r[3] : c == 'L' ? r[2] : c == 'M' ? r[1] : r[0];
+                }
+            }
+            return image;
+        }
+
+        static PixelImage Cut(Rgba[] r, int length, int frame)
+        {
+            int half = Math.Clamp(frame & 3, 1, 3), faded = Math.Clamp(frame >> 2, 0, 2);
+            length = Math.Max(4, length);
+            var image = new PixelImage(length, 2 * half + 1);
+            for (int x = 0; x < length; x++)
+            {
+                float u = (x + 0.5f) / length;
+                // Full through the middle, a long point at each end.
+                float wide = (half + 0.4f) * Math.Min(1, (float)Math.Sin(u * Math.PI) * 1.6f);
+                for (int y = -half; y <= half; y++)
+                {
+                    float off = Math.Abs(y);
+                    if (off > wide) continue;
+                    if (faded == 2 && ((x + y) & 1) == 0) continue;
+                    int shade = off == 0 ? 3 : off <= wide * 0.55f ? 2 : off <= wide - 0.8f ? 1 : 0;
+                    // The lower side a shade darker, as a blade lit from above.
+                    if (y > 0 && shade > 0 && shade < 3) shade--;
+                    if (faded > 0) shade = Math.Max(0, shade - 1);
+                    image[x, half + y] = r[shade];
+                }
+            }
+            return image;
+        }
+
+        static PixelImage Moon(Rgba[] r, int radius, int degrees)
+        {
+            int size = 2 * (radius + 1) + 2;
+            var image = new PixelImage(size, size);
+            float centre = size / 2f, span = degrees / 2f, thick = Math.Clamp(radius / 4f, 3, 9);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x + 0.5f - centre, v = centre - (y + 0.5f);
+                    float angle = (float)(Math.Atan2(v, u) * 180 / Math.PI);
+                    if (Math.Abs(angle) > span) continue;
+                    float along = (angle + span) / (2 * span);
+                    float wide = thick * (float)Math.Pow(Math.Sin(along * Math.PI), 0.7);
+                    float off = (float)Math.Sqrt(u * u + v * v) - radius;
+                    if (off > 0.5f || off < -wide - 0.35f) continue;
+                    float across = -off / Math.Max(1, wide);
+                    if (across < 0.3f) image[x, y] = r[3];
+                    else if (across < 0.6f) image[x, y] = r[2];
+                    else if (across < 0.88f) image[x, y] = r[1];
+                    else if (((x + y) & 1) == 0) image[x, y] = A(r[0], 180);
+                }
             }
             return image;
         }

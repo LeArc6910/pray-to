@@ -10,7 +10,7 @@
 
 - 문서와 다르게 정한 것: 질풍참 시트 줄의 범위를 6으로 적었다(돌진 종류는 범위가 0이면 시트에서 빠진다). 간파는 몸으로 받는 타격(갑옷이 막는 쪽, 친 사람이 있는 것)만 막는다. 바닥·이어지는 피해는 막지 않는다
 - 화면: 벚꽃 점 다섯(`GameRoot.DrawMechanic`, 다 차면 반짝임)
-- 자리 것(그림·소리, Fable 몫): 아이콘 13은 `SkillArt`의 자리 그림(`BlossomRamp`), 소리 13은 `SoundArtKits`의 자리 소리, 효과 13은 `Art/SkillFx.Samurai.cs`의 `SamuraiBorrowed`로 빌린다 — 발도→blood_slash, 납도 자세→iron_skin, 잔월→crush, 물러나 베기→charge, 간파→war_cry, 질풍참→leap_strike, 벚꽃 베기→frost_ring, 명경지수→frenzy, 비연→volley, 삼단 발도→blade_storm, 무념→flame_brand, 일섬→thunderclap, 천본앵→blizzard. 일섬의 "화면이 멈춘 듯 어두워지고 흰 한 줄", 천본앵의 "분홍 꽃잎이 화면을 덮는다" 컷신은 아직 없다
+- 그림·소리: 아이콘 13은 `SkillArt`(`BlossomRamp`). 효과 13은 제 것(2026-12-03, `Art/SkillFx.Samurai.cs`의 `BlossomOwn`·`BlossomCast`·`BlossomHit`·`BlossomLoop`, 벚꽃 분홍과 강철). 새 모양 셋(`SkillFxArt`의 `Petal` 꽃잎, `Cut` 양끝이 가는 베기 선, `Moon` 좌우 같은 초승달). 발도 가는 한 줄, 납도 자세는 칼이 들어가는 반짝임과 모이는 기(자세 동안 발밑 고리), 잔월 초승달 셋, 물러나 베기는 떠난 자리의 초승달과 잔상, 간파 조여드는 눈(되받아칠 때 엇갈린 두 줄), 질풍참 지나간 길의 긴 선과 바람 칼날, 벚꽃 베기 한 바퀴와 꽃 모양 다섯 잎, 명경지수 물방울과 물결, 비연 제비 모양 칼날, 삼단 발도 부채꼴 세 줄, 무념 조여드는 고리와 오르는 숨, 일섬 어두워진 길 위의 흰 한 줄이 멈췄다가 터지는 베인 자국, 천본앵 소용돌이치는 꽃잎과 3초 동안 남아 베는 꽃보라. 소리 13도 스킬마다 제 것(`SoundArtKits`). 남은 것: 비연이 날아가는 동안의 그림(`BlossomShot`)은 `SkillFx.Shot`에 2차 클래스 자리가 없어 아직 불리지 않는다. 일섬·천본앵의 화면 전체 컷신(화면 멈춤, 화면을 덮는 꽃잎)은 아직 없고 효과 안에서만 흉내 낸다
 
 ## 고유 장치: 납도
 

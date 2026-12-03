@@ -27,6 +27,7 @@ namespace Game.Client
         static bool W2Shot(string skill, in FxContext c, float t, List<FxStamp> o)
         {
             if (ShadeOwn.Contains(skill)) { ShadeShot(skill, c, t, o); return true; }
+            if (skill == "flying_swallow") { BlossomShot(skill, c, t, o); return true; }
             return false;
         }
 
