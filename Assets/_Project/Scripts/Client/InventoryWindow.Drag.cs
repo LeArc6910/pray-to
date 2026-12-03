@@ -49,7 +49,7 @@ namespace Game.Client
         Vector2 _dragAt;
         float _dragDownTime, _dragStill;
         // Frames drawn with the press resting since it went down: a hold is a few frames, not one slow frame (below).
-        int _dragStillFrames;
+        int _dragStillFrames, _dragStillFrame, _dragDownFrame;
 
         // The thing being dragged and where from; null while nothing is.
         internal object Dragging { get; private set; }
@@ -92,7 +92,9 @@ namespace Game.Client
                 if (_dragArmed && (now - _dragDown).magnitude <= DragStart)
                 {
                     _dragStill = Time.unscaledTime;
-                    _dragStillFrames++;
+                    // Frames, not repaints (the window can repaint more than once a frame).
+                    if (_dragStillFrame != Time.frameCount) _dragStillFrames++;
+                    _dragStillFrame = Time.frameCount;
                 }
                 // A release the window did not see (it closed, or the pointer left the game) ends the drag.
                 if ((Dragging != null || _dragArmed) && !Ui.Held) DragCancel();
@@ -111,6 +113,7 @@ namespace Game.Client
                         _dragDown = _dragAt = point;
                         _dragDownTime = _dragStill = Time.unscaledTime;
                         _dragStillFrames = 0;
+                        _dragDownFrame = _dragStillFrame = Time.frameCount;
                     }
                     break;
                 case EventType.MouseDrag:
@@ -133,6 +136,7 @@ namespace Game.Client
                             _dragDown = _dragAt = at;
                             _dragDownTime = _dragStill = Time.unscaledTime;
                             _dragStillFrames = 0;
+                            _dragDownFrame = _dragStillFrame = Time.frameCount;
                         }
                         else _dragArmed = false;
                         break;
@@ -155,7 +159,7 @@ namespace Game.Client
                         break;
                     }
                     _dragArmed = false;
-                    DragWhy = $"moved {moved.x:0},{moved.y:0} rested {_dragStill - _dragDownTime:0.00} over {_dragStillFrames} frames, fingers {Controls.FingerCount} touch {Controls.UsingTouch}";
+                    DragWhy = $"moved {moved.x:0},{moved.y:0} rested {_dragStill - _dragDownTime:0.00} over {_dragStillFrames} frames ({Time.frameCount - _dragDownFrame} since down), fingers {Controls.FingerCount} touch {Controls.UsingTouch}";
                     Dragging = _dragFrom.Thing;
                     _dragAt = at;
                     // The square pressed is let go, so it does not count the release as a press.
