@@ -83,8 +83,9 @@ namespace Game.Client
             if (args.Length == 2 && args[0] == "--only" && args[1] == "w2")
             {
                 // --only w2: the W2 classes' icons, bodies and marks (out/w2/, W2Preview).
-                return W2Preview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w2"),
-                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree()) ? 0 : 1;
+                string w2 = Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "w2");
+                bool icons = W2Preview.Write(w2, TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), LoadClassesWithTree());
+                return W2Preview.WriteLife(w2, LoadLife()) && icons ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "shot")
             {
@@ -357,6 +358,8 @@ namespace Game.Client
                 return 1;
             }
             Save(Skills(classes, out bool skillsFine), Path.Combine(output, "skills.png"), 6);
+            // The nine life skills and their passives (W2Preview.Life): a missing or twin icon fails the run like a class icon does.
+            if (!W2Preview.WriteLife(Path.Combine(output, "w2"), LoadLife())) skillsFine = false;
             if (!skillsFine) return 1;
             var effects = Effects(out bool effectsFine);
             Save(effects, Path.Combine(output, "effects.png"), 3);
@@ -1601,6 +1604,12 @@ namespace Game.Client
             WorldGenerator.Generate(1, WorldGenerator.GameSize, WorldGenerator.GameSize, story, WorldArenaSheet(monsters), WorldGenerator.RoomVersion, terrain);
 
         // The classes, skills and passive tree, for the growth screens' pictures (UiPreview.Growth.cs).
+        static LifeSkillData LoadLife()
+        {
+            string folder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
+            return LifeSkillSheet.Parse(File.ReadAllText(Path.Combine(folder, LifeSkillSheet.SkillsFile)), File.ReadAllText(Path.Combine(folder, LifeSkillSheet.PassivesFile)));
+        }
+
         static ClassData LoadClassesWithTree()
         {
             string folder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Classes"));
