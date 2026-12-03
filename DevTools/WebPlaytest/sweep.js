@@ -2842,11 +2842,20 @@ async function bossplain(browser) {
       for (const attack of plain) {
         // Back in the arena each time: a blow can knock the player out of it, and a boss then takes no orders.
         // Counted again too: a blow that knocked the player out of the arena took them off its fighters.
-        await game.send(`heal; clear; goto boss ${id}`);
-        await game.wait(1200);
-        await game.send(`boss ${id} join`);
-        // Time at a quarter: the wind-up is short (0.6~0.9 s) and a poll takes about half a second.
-        await game.send(`heal; timescale 0.25; boss ${id} use ${attack}`);
+        // A boss left alone goes back to sleep: it is let wake again, and a refused order is tried again.
+        for (let tries = 0; tries < 4; tries++) {
+          await game.send(`heal; clear; goto boss ${id}`);
+          await game.until(t => t.bossState && t.bossState !== 'Dormant' && t.bossState !== 'Enter', 15000);
+          await game.wait(600);
+          await game.send(`boss ${id} join`);
+          // Time at a quarter: the wind-up is short (0.6~0.9 s) and a poll takes about half a second.
+          const errors = run.errors.length;
+          const answer = await game.send(`heal; timescale 0.25; boss ${id} use ${attack}`);
+          if (!answer.some(l => l.startsWith('error'))) break;
+          await game.send('timescale 1');
+          if (tries < 3) run.errors.length = errors;
+          await game.wait(1500);
+        }
         // One poll for both: the wind-up is short, so the glow and the marks are watched together and
         // whatever was seen at any moment of it counts.
         const needMarks = OnceUnmarked.includes(`${id}:${attack}`);
