@@ -11746,7 +11746,7 @@ async function necromancer(browser) {
     s = await game.until(t => t.myMinions >= 1, 1500);
     check(!!s, `${name}: 해골 일으키기로 해골이 선다 (소환수 ${s ? s.myMinions : (await game.state()).myMinions})`);
     await game.wait(300);
-    await game.shot(`necromancer-skeleton-${name}`, '해골 일으키기: 시체 자리에 뼈빛 해골(자리표시: 정령 몸)');
+    await game.shot(`necromancer-skeleton-${name}`, '해골 일으키기: 시체 자리에 뼈빛 해골(제 몸)');
     await game.send('mana 1000');
     await press(2, 'KeyR');
     s = await game.until(t => t.cursed >= 1, 1500);
@@ -11818,7 +11818,7 @@ async function druid(browser) {
     check(!!wolf.mechanicShown, `${name}: 마나 아래 형태 칸`);
     await press(1, 'KeyE');
     await game.wait(150);
-    await game.shot(`druid-wolf-${name}`, '늑대 형태: 몸이 회청색(자리표시), 할퀴기, 칸이 늑대 칸, 마나 아래 형태 "늑대"');
+    await game.shot(`druid-wolf-${name}`, '늑대 형태: 은빛 늑대 몸, 할퀴기, 칸이 늑대 칸, 마나 아래 형태 "늑대"');
     await game.wait(1400);
     await press(0, 'KeyQ');
     s = await game.until(t => t.form === 0 && /^wolf_form,bear_form/.test(t.slotSkills || ''), 2000);
@@ -11829,12 +11829,12 @@ async function druid(browser) {
     check(!!s && /^bear_form,maul/.test(s.slotSkills || ''), `${name}: 곰 변신이 칸을 곰 칸으로 바꾼다 (${s ? s.slotSkills : (await game.state()).slotSkills})`);
     await press(1, 'KeyE');
     await game.wait(150);
-    await game.shot(`druid-bear-${name}`, '곰 형태: 몸이 갈색(자리표시), 내려찍기가 둘레를 기절시킨다');
+    await game.shot(`druid-bear-${name}`, '곰 형태: 갈색 곰 몸, 내려찍기가 둘레를 기절시킨다');
     await game.wait(1400);
     await press(0, 'KeyQ');
     await game.until(t => t.form === 0, 2000);
 
-    for (const [ultimate, form, look] of [['ancient_treant', 3, '고대 나무 정령: 몸이 초록(자리표시), 둘레 동료를 채우고 적을 끈다'], ['dragon_awakening', 4, '용의 각성: 몸이 붉은빛(자리표시), 기본 공격이 3칸 불길']]) {
+    for (const [ultimate, form, look] of [['ancient_treant', 3, '고대 나무 정령: 나무 정령 몸, 둘레 동료를 채우고 적을 끈다'], ['dragon_awakening', 4, '용의 각성: 붉은 용 몸, 기본 공격이 3칸 불길']]) {
       if (ultimate === 'dragon_awakening') await game.send('unlearn ancient_treant');
       const reply = await game.send(`learn ${ultimate}`);
       check(new RegExp(`ok learn ${ultimate} 1`).test(reply || ''), `${name}: ${ultimate}를 배운다 (${reply})`);
