@@ -494,7 +494,8 @@ namespace Game.Client
         void DrawTooltip(Rect window, bool besideWindow)
         {
             var pointer = Event.current.mousePosition;
-            bool hovering = !string.IsNullOrEmpty(_hover) && _rows.Contains(pointer);
+            // None while a thing is dragged: it would cover the thing and its price at the pointer.
+            bool hovering = !string.IsNullOrEmpty(_hover) && _rows.Contains(pointer) && Dragging == null;
             // Nothing while nothing is hovered: the card that stood beside the bag saying how to see one is gone (U6).
             if (!hovering) return;
             string text = _hover;

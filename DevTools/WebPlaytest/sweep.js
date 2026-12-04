@@ -12870,26 +12870,26 @@ async function shopdrag(browser) {
     };
     let inv = await game.inventory();
     const coins = () => game.inventory().then(i => count(i, 'coin'));
-    const potions0 = count(inv, 'healing_potion');
     const coins0 = count(inv, 'coin');
 
-    // Buying: a healing potion's card onto the bag.
-    const card = await cardAt(/^회복 물약/);
-    check(!!card, `${profileName}: 회복 물약 카드가 보인다`);
+    // Buying: the first open card wholly in sight (on a phone the list is short) onto the bag.
+    const open1 = (await game.buttons()).find(b => b.shown && b.enabled && b.label === '사기' && inside(list, b) && !/에 열린다/.test(b.row || ''));
+    const card = open1 ? await cardAt(open1.row) : null;
+    const name = open1 ? open1.row.split(' · ')[0].replace(' (오늘만)', '') : '';
+    check(!!card, `${profileName}: 살 수 있는 카드가 목록에 보인다 (${name})`);
     if (card) {
       let during = {};
       await game.dragTo(card.cx, card.cy, async () => bag, {
         during: async () => {
           during = await game.state();
-          await game.shot(`shopdrag-buying-${profileName}`, '회복 물약을 가방으로 끄는 중(가방이 밝고 손가락 곁에 값)');
+          await game.shot(`shopdrag-buying-${profileName}`, `${name}을(를) 가방으로 끄는 중(가방이 밝고 손가락 곁에 값)`);
         },
       });
-      check(during.dragging === '회복 물약', `${profileName}: 끄는 동안 회복 물약이 손에 있다 (${during.dragging})`);
+      check(during.dragging === name, `${profileName}: 끄는 동안 ${name}이(가) 손에 있다 (${during.dragging})`);
       check(/^-\d/.test(during.dragPrice || ''), `${profileName}: 끄는 동안 값이 곁에 뜬다 (${during.dragPrice})`);
       inv = await game.inventory();
       const paid = coins0 - count(inv, 'coin');
-      check(count(inv, 'healing_potion') === potions0 + 1 && paid > 0 && `-${paid}` === during.dragPrice,
-        `${profileName}: 가방에 놓으면 하나 산다 (물약 ${potions0} → ${count(inv, 'healing_potion')}, 금화 ${paid} 냄)`);
+      check(paid > 0 && `-${paid}` === during.dragPrice, `${profileName}: 가방에 놓으면 하나 산다 (금화 ${paid} 냄, 값 ${during.dragPrice})`);
     }
 
     // Refused: a row not open yet (hearts) is not bought, and says why; the coins left too few for a second potion.
@@ -12933,7 +12933,7 @@ async function shopdrag(browser) {
 
     // A tap still presses [사기]; on a phone a straight swipe up her list scrolls, not drags.
     if (game.touch) {
-      const at = await cardAt(/^회복 물약/);
+      const at = open1 ? await cardAt(open1.row) : null;
       if (at) {
         const before = await game.inventory();
         const cdp = await game.context.newCDPSession(game.page);

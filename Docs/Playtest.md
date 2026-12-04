@@ -5,7 +5,7 @@
 `Docs/UiRework.md`의 상점 끌어 놓기를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only shopdrag`. PC와 휴대폰 세로에서 상인 노점 곁에 금화 30·별 수박 2·돌 5를 주고 상점 창을 열어:
 
 - `상점 칸`과 `가방 칸`이 둘 다 보이고 겹치지 않는다
-- 회복 물약 카드를 가방 칸으로 끌면 끄는 동안 `dragging`이 회복 물약, `dragPrice`가 `-N`이고(`shopdrag-buying`) 놓으면 하나 사고 금화 N이 준다
+- 목록에 다 보이는 첫 살 수 있는 카드(휴대폰은 목록이 짧다)를 가방 칸으로 끌면 끄는 동안 `dragging`이 그 물건, `dragPrice`가 `-N`이고(`shopdrag-buying`) 놓으면 하나 사고 금화 N이 준다
 - 호감으로 잠긴 줄을 가방에 놓으면 거절되고 "…에 열린다"가 보인다(`shopdrag-refused`, 목록에 보일 때만). `shop drop buy rift_shard`도 거절
 - 별 수박 칸을 상점 칸으로 끌면 `dragPrice`가 `+N`이고(`shopdrag-selling`) 놓으면 하나 팔고 금화 N을 받는다
 - 돌을 상점 칸에 놓으면 거절되고 "사지 않는다"가 보인다(`shopdrag-stone`)
