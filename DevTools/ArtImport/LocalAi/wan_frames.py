@@ -1,4 +1,4 @@
-# Frames of a clip on a flat green key -> game pixels (Docs/MotionVideo.md, 2026-12-02). Each <cell>
+# Frames of a clip on a flat green or magenta key -> game pixels (Docs/MotionVideo.md, 2026-12-02). Each <cell>
 # by <cell> block of a frame is one game pixel: the key is unmixed from it (the green above the other channels is the
 # key's share, so a soft edge keeps the body's own colour), it stays if the body covers half of it, and it takes the
 # nearest of the colours the old frames use. Loose specks go.
@@ -8,13 +8,15 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-KEY = np.array([0, 177, 64], float)
-
 
 def unmix(rgb, key):
-    """Cover (0..1) of the body and its colour, the key's share taken out."""
-    spill = rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2])
-    share = np.clip(spill / max(1.0, key[1] - max(key[0], key[2])), 0, 1)
+    """Cover (0..1) of the body and its colour, the key's share taken out. The key is green (green over red and blue)
+    or magenta (red and blue over green), told by the key colour itself."""
+    if key[1] >= min(key[0], key[2]):
+        spill, most = rgb[..., 1] - np.maximum(rgb[..., 0], rgb[..., 2]), key[1] - max(key[0], key[2])
+    else:
+        spill, most = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], min(key[0], key[2]) - key[1]
+    share = np.clip(spill / max(1.0, most), 0, 1)
     cover = 1 - share
     body = np.where(cover[..., None] > 0.05, (rgb - share[..., None] * key) / np.maximum(cover[..., None], 0.05), 0)
     return cover, np.clip(body, 0, 255)

@@ -1,0 +1,16 @@
+slam Side_rest - 49 11
+sweep Side_rest - 49 11
+punch Side_rest - 49 11
+gouge Side_rest - 33 11
+stomp Side_rest - 33 11
+burst Side_rest - 33 11
+uppercut Side_rest - 33 11
+pound Side_rest - 49 11
+gather Side_rest - 49 11
+roar Side_rest - 33 11
+charge Side_rest - 33 11
+idle Side_rest Side_rest 17 11
+walk Side_Walk_00 Side_Walk_00 25 11
+enter Side_Enter_00 Side_Enter_51 49 11
+die Side_Die_00 Side_Die_29 33 11
+stun Side_Stun_00 - 33 11

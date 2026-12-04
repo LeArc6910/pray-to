@@ -2683,3 +2683,12 @@ DevTools/Local/setup.sh --commit
 - 도구 둘을 넣었다: `DevTools/ArtImport/LocalAi/wan_motion.py`, `wan_frames.py`. 받은 모델과 방법은 `Docs/ArtSources.md` 로컬 영상 모델로 몸짓
 - 남은 것: 사람이 고르면 앞옆·뒤옆·뒤 모습을 만들고 `.cs`에 넣는 일(클라우드). 정면 내려찍기는 바닥에 흰 조각이 남아 있다
 - 사람 판단(2026-12-02): 내려찍기가 아주 자연스러워졌다. **적용은 미룬다.** 방법을 `Docs/MotionVideo.md`에 적었다. 앞으로 모션은 이 방법으로 만들거나, 코드로 임시 모션을 만들어 두고 나중에 한꺼번에 바꾼다. 시작 그림과 비교 GIF를 만드는 `wan_key.py`, `motion_gif.py`와 쓴 글(`motion_2026-12-02/`)도 올렸다
+
+### 2026-12-05 동굴 수호자 모션을 로컬 영상 모델로 (코드 연결은 클라우드에)
+
+- 요청(총괄 세션 통해 사람): 첫 보스 동굴 수호자의 모든 모션을 영상으로 뽑아, 지금보다 나은 것만 바꾸기. 전후 비교 페이지를 사람에게 보였다
+- 옆모습으로 16개(공격 11, 서 있기·걷기·등장·쓰러짐·기절)를 뽑고, 정면으로 돌아선 7개는 두 토막으로 다시 뽑았다. **고른 것: 내려찍기(내려찍기·낙반), 발밑 내려치기(충격파), 등장.** 한 주먹 내려치기도 좋지만 쓰는 공격이 없어 뺐다. 나머지는 지금 코드 그대로(까닭은 비교 페이지와 `Docs/MotionVideo.md` 2절)
+- 고른 것을 다섯 방향 모두 뽑았다. 뒤·뒤옆은 처음에 몸을 돌려 앞을 봐서, 글에서 핵을 빼고 들어 올린 자세에서 나눠 다시 뽑았다
+- 게임의 장 수·때리는 순간에 맞춘 장면 520장(104장 × 5방향)을 `DevTools/ArtImport/LocalAi/warden_video/`에 올렸다. 새 도구 `wan_bake.py`, 자주색 배경(`KEY=magenta`)
+- **클라우드에 맡김**: 로컬은 `.cs`를 고치지 않아 게임에는 아직 안 들어갔다. `Docs/MotionVideo.md` 7절대로 `WardenArt`에 잇고, 데이터 파일은 `python -I DevTools/ArtImport/LocalAi/wan_bake.py --from-png DevTools/ArtImport/LocalAi/warden_video Assets/_Project/Scripts/Client/Art/WardenArt.cs Assets/_Project/Scripts/Client/Art/WardenArt.Video.cs WardenArt WardenPose 112 100 8 6`로 만든다(약 950KB). 웹 데모 크기를 재고, `ArtPreview -- --only warden`과 웹 점검 보스 구역을 본다
+- GPU: 포트 8198, `gpu-lock.json`을 네 번 잡고(01:25~02:37) 매번 끄고 지웠다

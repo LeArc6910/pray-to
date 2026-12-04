@@ -2,11 +2,12 @@
 # SIZE square of flat green, in the middle across and its last row <foot> game pixels above the bottom. Every still of one
 # clip must come from frames of one size. Prints where the game frame's corner lands in the pixels wan_frames.py gives back
 # (below zero: that much of the frame is cut off), so the new frames can be laid over the old ones.
-#   python -I wan_key.py <cell> <foot> <out.png> <frame.png>      (SIZE=640)
+#   python -I wan_key.py <cell> <foot> <out.png> <frame.png>      (SIZE=640, KEY=green or magenta)
 import os, sys
 from PIL import Image
 
-KEY = (0, 177, 64)
+# The key: green, or magenta (KEY=magenta) for a body with green in it, such as moss.
+KEY = {"green": (0, 177, 64), "magenta": (255, 0, 255)}[os.environ.get("KEY", "green")]
 SIZE = int(os.environ.get("SIZE", "640"))
 
 if __name__ == "__main__":

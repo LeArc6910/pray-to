@@ -4,6 +4,7 @@
 
 ## 남은 일
 
+- **동굴 수호자 영상 모션 넣기**(`Docs/MotionVideo.md` 7절, 2026-12-05 로컬이 장면을 올림): `warden_video/`로 `WardenArt.Video.cs`를 만들고 `WardenArt.Render`에 잇는다. 내려찍기·발밑 내려치기·등장
 - **영상 모델 모션 한꺼번에 바꾸기**(`Docs/MotionVideo.md`, 2026-12-02 사람이 미룸): 모션은 코드로 임시로 만들어 두고 그 문서 8절 표에 적는다. 사람이 하자고 할 때 로컬이 모션을 만들고 클라우드가 코드에 넣는다
 - **보스 등장 방식·아레나 모양**(`Docs/BossArenas.md`, 2026-11-29 기획안, 7절 모두 추천대로 정함): R4가 끝나면 새 세션에서 A1부터. 모두 끝나면 정리 문서 `Docs/BossArenaGuide.md`(BossArenas.md 6절 "마무리 문서")
 - **새 보스와 시나리오**(`Docs/NewBosses.md` 여섯 채택, `Docs/Scenario.md`·`Docs/ScenarioCast.md`, 9절 모두 정함): 1~5장 대사·새 단계 34~36·모르그 본 이야기·보스 대사 연출·대사 표정·대화 스크립트(`Docs/DialogueScript.md`, 6·7장·엔딩은 초안)는 끝(2026-11-30). 남은 것: 6·7장 단계·고르기 ③·엔딩 넷·엔딩 다시 고르기·엔딩 뒤 인물 자리(새 보스 구현과 함께, 구현 기획은 다른 세션)
