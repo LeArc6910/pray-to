@@ -2666,3 +2666,13 @@ DevTools/Local/setup.sh --commit
 - 용(`red_dragon`): "거의 똑바로 위에서 내려다보는 시점, 화면 가장자리까지 꽉 채움"으로 고쳐(`red_dragon_prompt_v2.txt`) 날아오르는 자세 대신 화면을 채우는 위에서 본 구도로 바뀜
 - 셋 다 다섯 시점(정면+네 각도)을 새로 돌려 검토 페이지(아티팩트)에 올렸다. `out/boss_concepts/<id>_chosen.png`와 `<id>_fl|ls|bl|bk.png`를 새 그림으로 덮어씀(저장소 밖)
 - GitHub: 새 프롬프트 파일 4개만 커밋
+
+### 2026-12-05 히드라 머리 개수·용 걷는 자세 다시 고침
+
+- 사람 지적: "히드라 머리 개수가 너무 방향마다 달라... 용은 앞발을 들고 서있는 모습이 아닌 네발로 다니는 형태로 해줘. 둘 다 처음 고른 시안 기준으로 할 필요 없이 8방향 일관성 있는 세트로 생성해줘"
+- 히드라(`black_hydra`): 프롬프트에 "정확히 네 개, 왼쪽 둘 오른쪽 둘, 서로 안 가림"을 반복해 박아 넣음(`black_hydra_prompt_v4.txt`, 시드 104) → 다섯 시점 전부 머리 네 개가 뚜렷이 보임
+- 용(`red_dragon`): 네 발로 걷는 정면 그림(`red_dragon_prompt_v3.txt`/`v4.txt`)은 잘 나왔지만, `comfy.py angle`로 다른 각도를 뽑으면 뒤옆·옆에서 절반 정도 "날아오르는" 자세로 되돌아감(앞옆·뒤는 성공). 여러 시드(3·9·13)로도 못 고쳐서, 각도 전환 대신 **다섯 시점을 시점 문구만 바꾼 같은 프롬프트로 독립적으로 t2i 생성**하는 방식으로 바꿈 — 자세는 일관되게 걷는 모습이지만 카메라가 실제로 도는 느낌은 약함(거의 같은 옆모습). `Docs/RedDragon.md` 9절(몸은 아레나에 거의 고정, 8방향이 꼭 필요한 건 머리·목뿐)과 맞아 이 절충을 받아들임
+- 완성한 다섯 시점을 `out/boss_concepts/black_hydra_chosen.png`류, `red_dragon_chosen.png`류로 정리하고 "보스 그림 검토" 아티팩트에 다시 올림. GPU(포트 8199) 끄고 `gpu-lock.json` 지움
+- 자세한 것은 `Docs/ArtSources.md` 2026-12-05 항목
+- 남은 것: 검토 아티팩트에 사람이 직접 적어 둔 메모(localStorage라 내가 못 읽음) 확인은 다음에 사람이 알려 주기로 함. 포식자(`void_devourer`)·사도(`fallen_apostle`)·하이드라·용 모두 다섯 시점이 정리됐으니, 앞으로는 `to_sprite.py` → 부위 지도(또는 `png_to_rows.py` 통짜 굽기)로 실제 게임 에셋으로 옮기는 단계가 남음
+- GitHub: 새 프롬프트 파일(`black_hydra_prompt_v4.txt`, `red_dragon_prompt_v3.txt`, `red_dragon_prompt_v4.txt`, `red_dragon_{front,fl,ls,bl,bk}_prompt.txt`)과 `Docs/ArtSources.md`만 커밋(아티팩트는 claude.ai 개인 링크)
