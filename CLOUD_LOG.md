@@ -13,6 +13,21 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-04 06:30 상점 끌어 놓기: 끌어서 사고팔기
+
+- **바뀐 것**: 사람 말 "상점도 드래그 앤 드롭으로 구입 및 판매할 수 있게 해줘". 상점 창의 [사기]·[팔기] 탭에서 카드를 가방 칸에 놓으면 하나 사고(`BuyCommand(entry, 1)`), 가방 칸의 물건을 상점 목록에 놓으면 하나 판다(묶음 `SellCommand`, 장비 `SellItemCommand`). 통신 명령은 원래 단추의 것이라 통신 판은 그대로다. 거절 규칙은 Core 한 곳(`World.WhyNotBuy`·`WhyNotSell`·`SellEntryOf`)에 두고 호스트의 `Buy`·`Sell`·`SellItem`도 같은 함수로 거절한다. 창은 같은 함수로 받는 칸을 밝히거나 어둡게 하고 거절 까닭을 3초 보인다. 끄는 동안 아이콘 곁에 금화와 값(`-20`, `+40`, 거절이면 붉게). Playtest 명령 `shop drop buy|sell <id>`와 보고의 `dragPrice`. 기존 단추는 그대로.
+- **요청 대조**:
+  - 목록 → 가방 = 구입, 가방 → 목록 = 판매: 코드 됨(`InventoryWindow.Drag.cs` `DragKind.Goods`·`Wares`, `DrawShop`). 입은 장비는 상점 창에 안 보여 끌 수 없다(Core는 "입은 장비는 벗어야 판다"로 거절).
+  - 기존 규칙(돈 부족·가방 가득·묶음)과 거절 까닭, 받는 쪽 어둡게: 됨. 상점은 묶음만 팔아 가방이 가득 차서 거절되는 일은 없다(Core 주석과 문서에 적음).
+  - 규칙은 Core 한 곳, Client는 요청만, 호스트가 판단: 됨.
+  - 끄는 동안 값 표시와 받는 곳 밝히기: 됨(`DrawDragPrice`).
+  - PC·터치, 작은 화면에서 목록과 가방 둘 다: 끌기 규칙은 가방과 같은 것을 쓴다. 560점 아래에서는 위아래로 쌓인다. 웹 점검이 두 칸이 보이고 겹치지 않는지 본다.
+  - 시험: Core `MerchantTests.TheShopsDragRulesAreTheHostsOwn`(거절 경로 포함), PlayMode `FeatureTests` 상점 장면에 끌어 사고팔기와 사진 `encounter-shop-drag`, 웹 `sweep.js --only shopdrag`(PC·휴대폰). `playtest.js`에는 상점 시험이 없어 더하지 않았다(새 단추가 없어 `Ui.Button` 해당 없음).
+  - 저장: 바뀌는 것 없음. 안내 목표: 해당 없음.
+  - 문서: `Docs/Design.md`, `Codebase.md`, `Commands.md`, `Playtest.md`, `UiRework.md`(새 절 "상점 끌어 놓기").
+- **로컬에서 할 일**: 없음(새 파일 없음, `.meta` 없음). PlayMode 시험에서 `encounter-shop-drag` 사진이 나오는지 확인. 손맛(값 표시 크기, 휴대폰에서 손가락에 가리지 않는지)은 사람이 실제 기기에서 볼 것.
+- **로컬 확인**: [ ]
+
 ## 2026-12-04 05:10 가방 끌어 놓기: 멈춤은 몇 프레임에 걸쳐 본다
 
 - **바뀐 것**: 위 항목(04:20)의 고침 뒤에도 웹 점검의 휴대폰에서 빠르게 위로 민 손가락이 끌기가 되었다. 끌기가 시작된 이유를 적는 진단(`DragWhy`, 시험 상태 `dragWhy`, 커밋 "Report why a bag drag began")으로 보니 "moved 0,-30 rested 0.37"이었다. 누른 뒤 느린 프레임 하나(0.37초) 동안 손가락이 아직 제자리로 보여 0.25초 멈춤으로 셌다. 이제 멈춤은 0.25초이면서 세 프레임 넘게 보여야 한다(`HoldFrames`). 첫 판은 다시 그리기 횟수를 세어 한 프레임에 여러 번 그려지면 셋을 채웠으므로("over 3 frames"인데 0.36초), 프레임 번호(`Time.frameCount`)로 센다. `sweep.js`의 위로 밀기는 한 걸음마다 게임에 한 프레임을 주고(그러지 않으면 느린 화면이 민 손가락을 한 번의 뜀으로 받아 뗀 자리의 탭이 된다), 중간과 끝의 끄는 것과 끌기 이유를 적는다. `Docs/UiRework.md`의 규칙 글도 고쳤다.

@@ -12832,7 +12832,132 @@ async function skillrows(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows };
+// The shop by drag and drop (Docs/UiRework.md 상점 끌어 놓기): a card of hers onto the bag buys one, a bag cell onto her
+// list sells one, the price at the pointer while dragged, refusals in the host's words; on a phone both panes show and a
+// straight swipe up her list scrolls, not drags.
+async function shopdrag(browser) {
+  for (const profileName of ['pc', 'phone']) {
+    note(`\n## 상점 끌어 놓기 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('goto near MerchantStall; give coin 30; give star_melon 2; give stone 5');
+    await game.wait(800);
+    check(await bagTab(game, '상인'), `${profileName}: 상점 창이 열린다`);
+    if ((await game.state()).shopTab !== '사기') await game.press('사기', undefined, { quiet: true });
+    await game.wait(400);
+    const box = await game.canvas();
+    const area = async label => (await game.find(label)).find(b => b.shown);
+    const list = await area('상점 칸');
+    const bag = await area('가방 칸');
+    const inside = (b, p) => {
+      const sx = box.width / b.screen.width;
+      return Math.abs(p.cx - b.cx) <= (b.rect[2] * sx) / 2 && Math.abs(p.cy - b.cy) <= (b.rect[3] * sx) / 2;
+    };
+    check(!!list && !!bag, `${profileName}: 상점 목록과 가방이 함께 보인다`);
+    if (!list || !bag) {
+      await game.shot(`shopdrag-missing-${profileName}`, '상점 칸이나 가방 칸이 없다');
+      await game.context.close();
+      continue;
+    }
+    check(!inside(list, bag) && !inside(bag, list), `${profileName}: 두 칸이 겹치지 않는다`);
+    // A card's left end (its icon), where a drag begins: its [사기] button's row, at the list's left.
+    const cardAt = async row => {
+      const button = (await game.find('사기', row)).find(b => b.shown);
+      if (!button) return null;
+      const sx = box.width / list.screen.width;
+      return { cx: list.cx - (list.rect[2] * sx) / 2 + 26 * sx, cy: button.cy };
+    };
+    let inv = await game.inventory();
+    const coins = () => game.inventory().then(i => count(i, 'coin'));
+    const potions0 = count(inv, 'healing_potion');
+    const coins0 = count(inv, 'coin');
+
+    // Buying: a healing potion's card onto the bag.
+    const card = await cardAt(/^회복 물약/);
+    check(!!card, `${profileName}: 회복 물약 카드가 보인다`);
+    if (card) {
+      let during = {};
+      await game.dragTo(card.cx, card.cy, async () => bag, {
+        during: async () => {
+          during = await game.state();
+          await game.shot(`shopdrag-buying-${profileName}`, '회복 물약을 가방으로 끄는 중(가방이 밝고 손가락 곁에 값)');
+        },
+      });
+      check(during.dragging === '회복 물약', `${profileName}: 끄는 동안 회복 물약이 손에 있다 (${during.dragging})`);
+      check(/^-\d/.test(during.dragPrice || ''), `${profileName}: 끄는 동안 값이 곁에 뜬다 (${during.dragPrice})`);
+      inv = await game.inventory();
+      const paid = coins0 - count(inv, 'coin');
+      check(count(inv, 'healing_potion') === potions0 + 1 && paid > 0 && `-${paid}` === during.dragPrice,
+        `${profileName}: 가방에 놓으면 하나 산다 (물약 ${potions0} → ${count(inv, 'healing_potion')}, 금화 ${paid} 냄)`);
+    }
+
+    // Refused: a row not open yet (hearts) is not bought, and says why; the coins left too few for a second potion.
+    const locked = (await game.buttons()).find(b => b.shown && b.label === '사기' && /에 열린다/.test(b.row || '') && inside(list, b));
+    if (!locked) note(`${profileName}: 잠긴 줄이 목록에 보이지 않아 끌어 보지 못했다(명령으로만 확인)`);
+    else {
+      const sx = box.width / list.screen.width;
+      const before = await coins();
+      await game.dragTo(list.cx - (list.rect[2] * sx) / 2 + 26 * sx, locked.cy, async () => bag);
+      const text = await game.allText();
+      check(/에 열린다/.test(text) && (await coins()) === before, `${profileName}: 잠긴 줄을 가방에 놓으면 거절되고 까닭을 말한다`);
+      await game.shot(`shopdrag-refused-${profileName}`, '잠긴 줄을 가방에 놓아 거절된 말');
+    }
+    const poor = (await game.send('shop drop buy rift_shard')).join(' ');
+    check(/refused .*열린다/.test(poor), `${profileName}: 호감이 모자란 줄은 명령으로도 거절 (${poor})`);
+
+    // Selling: a star melon cell onto her list; stone she does not buy.
+    const melon = (await game.find(/^별 수박 ×/)).find(b => b.shown && inside(bag, b));
+    check(!!melon, `${profileName}: 가방 칸에 별 수박이 보인다`);
+    if (melon) {
+      const before = await game.inventory();
+      let during = {};
+      await game.dragTo(melon.cx, melon.cy, async () => list, {
+        during: async () => {
+          during = await game.state();
+          await game.shot(`shopdrag-selling-${profileName}`, '별 수박을 상점 목록으로 끄는 중(목록이 밝고 받을 값)');
+        },
+      });
+      const after = await game.inventory();
+      check(/^\+\d/.test(during.dragPrice || ''), `${profileName}: 파는 동안 받을 값이 뜬다 (${during.dragPrice})`);
+      check(count(after, 'star_melon') === count(before, 'star_melon') - 1 && `+${count(after, 'coin') - count(before, 'coin')}` === during.dragPrice,
+        `${profileName}: 목록에 놓으면 하나 판다 (별 수박 ${count(before, 'star_melon')} → ${count(after, 'star_melon')}, 금화 ${count(after, 'coin') - count(before, 'coin')} 받음)`);
+    }
+    const stone = (await game.find(/^돌 ×/)).find(b => b.shown && inside(bag, b));
+    if (stone) {
+      const before = count(await game.inventory(), 'stone');
+      await game.dragTo(stone.cx, stone.cy, async () => list);
+      check(count(await game.inventory(), 'stone') === before && /사지 않는다/.test(await game.allText()), `${profileName}: 상인이 사지 않는 돌은 거절되고 까닭을 말한다`);
+      await game.shot(`shopdrag-stone-${profileName}`, '돌을 목록에 놓아 거절된 말');
+    } else check(false, `${profileName}: 가방 칸에 돌이 보인다`);
+
+    // A tap still presses [사기]; on a phone a straight swipe up her list scrolls, not drags.
+    if (game.touch) {
+      const at = await cardAt(/^회복 물약/);
+      if (at) {
+        const before = await game.inventory();
+        const cdp = await game.context.newCDPSession(game.page);
+        const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: at.cx, y }] });
+        await touch('touchStart', at.cy);
+        let halfway = '';
+        for (let i = 1; i <= 4; i++) {
+          await touch('touchMove', at.cy - 30 * i);
+          await game.frames(1);
+          if (i === 2) halfway = (await game.state()).dragging;
+        }
+        await game.page.waitForTimeout(100);
+        await touch('touchEnd');
+        await game.page.waitForTimeout(400);
+        const after = await game.inventory();
+        check(halfway === '' && count(after, 'coin') === count(before, 'coin'), `${profileName}: 목록을 바로 위로 밀면 끌지 않고 사지도 않는다 (중간 "${halfway}")`);
+      }
+    }
+    await game.shot(`shopdrag-end-${profileName}`, '상점 끌어 놓기 시험 뒤');
+    await game.context.close();
+  }
+}
+
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

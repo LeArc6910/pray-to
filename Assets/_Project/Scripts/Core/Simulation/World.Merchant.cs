@@ -387,16 +387,57 @@ namespace Game.Core
             }
         }
 
+        // ---- The rules of a trade, in one place (Docs/UiRework.md 상점 끌어 놓기) ----
+        // The host's Buy, Sell and SellItem refuse by these, and a client asks them first to say why a drag onto the bag
+        // or the shop is refused (the same words), so the two cannot differ. Each gives null when the trade goes.
+
+        // Why count of a row cannot be bought: not on sale today (onSale: in the person's shop today), not open at these
+        // hearts, or too few coins for count of them at the day's price. The shop sells only stacks (materials and
+        // consumables), which always find a slot (Inventory.Layout grows a row), so a full bag does not refuse.
+        public static string WhyNotBuy(ShopEntry entry, bool onSale, int hearts, int coins, int count, int day)
+        {
+            if (entry == null || entry.Buy <= 0 || !onSale) return "오늘은 팔지 않는다";
+            if (hearts < entry.Hearts) return $"호감 {entry.Hearts}에 열린다";
+            int price = BuyPrice(entry, hearts, day) * Math.Clamp(count, 1, MaxTrade);
+            if (coins < price) return $"금화가 모자란다 (금화 {price})";
+            return null;
+        }
+
+        // The person's row that buys the thing (a silver or gold material by its kind), or null when they do not buy it.
+        public static ShopEntry SellEntryOf(NpcData npcs, NpcDefinition npc, object thing)
+        {
+            if (npcs == null || npc == null || thing == null || thing is Item) return null;
+            var kind = thing is MaterialDefinition m ? m.Kind : thing;
+            return npcs.Shop.FirstOrDefault(e => e.Thing == kind && e.Sell > 0 && e.Npc == npc);
+        }
+
+        // Why the thing cannot be sold to the person: gear only to one who buys gear and only from the bag (have 1, worn
+        // 0); a material or consumable only by its row (entry, SellEntryOf), while the player has some (have) and the
+        // person still takes some today (left, World.SellLeft).
+        public static string WhyNotSell(NpcDefinition npc, ShopEntry entry, object thing, int have, int left)
+        {
+            if (npc == null || thing == null) return "팔 것이 없다";
+            if (thing is Item)
+            {
+                if (!npc.BuysGear) return "장비는 사지 않는다";
+                return have > 0 ? null : "입은 장비는 벗어야 판다";
+            }
+            if (entry == null) return "이 사람은 사지 않는다";
+            if (have <= 0) return "가방에 없다";
+            if (left <= 0) return "오늘은 그만 산다";
+            return null;
+        }
+
         // Buys count of a row on sale today, for coins. False when it is not on sale, not open to them yet, or they
         // cannot pay.
         public bool Buy(int playerId, ShopEntry entry, int count)
         {
             var at = AtMerchant(playerId);
             var coin = CoinMaterial;
-            if (at == null || coin == null || entry == null || entry.Npc != at.Value.Npc || !ShopFor(Npcs, Today, at.Value.Npc, ShopBiome(at.Value.Player, at.Value.Npc)).Contains(entry))
-                return false;
+            if (at == null || coin == null) return false;
             var (player, _, friendship) = at.Value;
-            if (friendship.Hearts < entry.Hearts) return false;
+            bool onSale = entry != null && entry.Npc == at.Value.Npc && ShopFor(Npcs, Today, at.Value.Npc, ShopBiome(player, at.Value.Npc)).Contains(entry);
+            if (WhyNotBuy(entry, onSale, friendship.Hearts, player.Inventory.CountOf(coin), count, Today) != null) return false;
             count = Math.Clamp(count, 1, MaxTrade);
             int price = BuyPrice(entry, friendship.Hearts, Today) * count;
             if (player.Inventory.CountOf(coin) < price) return false;
@@ -413,15 +454,14 @@ namespace Game.Core
         {
             var at = AtMerchant(playerId);
             var coin = CoinMaterial;
-            var kind = thing is MaterialDefinition m ? m.Kind : thing;
-            var entry = at == null ? null : Npcs?.Shop.FirstOrDefault(e => e.Thing == kind && e.Sell > 0 && e.Npc == at.Value.Npc);
-            if (at == null || coin == null || entry == null) return false;
-            var (player, _, friendship) = at.Value;
+            if (at == null || coin == null || thing is Item) return false;
+            var (player, npc, friendship) = at.Value;
+            var entry = SellEntryOf(Npcs, npc, thing);
             // A silver or gold one sells as itself, for more.
-            var sold = thing as MaterialDefinition ?? entry.Material;
-            int have = entry.Material != null ? player.Inventory.CountOf(sold) : player.Inventory.CountOf(entry.Consumable);
+            var sold = thing as MaterialDefinition ?? entry?.Material;
+            int have = entry == null ? 0 : entry.Material != null ? player.Inventory.CountOf(sold) : player.Inventory.CountOf(entry.Consumable);
+            if (WhyNotSell(npc, entry, thing, have, SellLeft(entry)) != null) return false;
             count = Math.Min(Math.Min(Math.Clamp(count, 1, MaxTrade), have), SellLeft(entry));
-            if (count <= 0) return false;
             _soldToday[entry] = SoldToday(entry) + count;
             if (entry.Material != null) player.Inventory.TakeMaterial(sold, count);
             else
@@ -438,10 +478,11 @@ namespace Game.Core
         {
             var at = AtMerchant(playerId);
             var coin = CoinMaterial;
-            if (at == null || coin == null || !at.Value.Npc.BuysGear) return false;
-            var (player, _, friendship) = at.Value;
+            if (at == null || coin == null) return false;
+            var (player, npc, friendship) = at.Value;
             var item = player.Inventory.Items.FirstOrDefault(i => i.Id == itemId);
-            if (item == null) return false;
+            // Only gear in the bag sells: worn gear is not in Items (and an id worn or gone is refused alike).
+            if (WhyNotSell(npc, null, item ?? (object)player.Equipment.Items.FirstOrDefault(i => i.Id == itemId), item != null ? 1 : 0, 0) != null) return false;
             player.Inventory.Remove(item);
             player.Inventory.AddMaterial(coin, ItemValue(item, friendship.Hearts));
             player.InventoryVersion++;

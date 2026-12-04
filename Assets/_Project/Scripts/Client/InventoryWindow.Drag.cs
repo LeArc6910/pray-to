@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -10,11 +11,18 @@ namespace Game.Client
     // rest go dark, and letting go there sends the same command the card's button would. On a touch screen a finger
     // moved up or down at once scrolls the list as before: it drags only after resting HoldSeconds, or moved sideways.
     //
+    // In the shop window (Docs/UiRework.md 상점 끌어 놓기) a row of her goods let go on the bag's pane is bought, one, as
+    // [사기] buys it, and a thing of the bag let go on her list is sold, one, as [팔기] sells it; the price goes by the
+    // pointer while it is dragged, and a refusal says why in the words of the host's own rule (World.WhyNotBuy,
+    // World.WhyNotSell).
+    //
     // The places are written down as they are drawn, in points on the whole screen (Ui.ToPoints), each with the list
     // it shows in (Clip), so a press, move or release is matched against what the last repaint showed.
     sealed partial class InventoryWindow
     {
-        internal enum DragKind { Bag, Worn, Spare, Quick, Discard, Chest, Stash }
+        // Goods: a row of the shop's list (a ShopEntry), and the list as a place to sell to; Wares: a thing of the bag
+        // beside the shop, and the bag's pane as a place to buy into.
+        internal enum DragKind { Bag, Worn, Spare, Quick, Discard, Chest, Stash, Goods, Wares }
 
         internal struct DragSpot
         {
@@ -60,6 +68,7 @@ namespace Game.Client
             RuneDefinition rune => rune.Name,
             ConsumableDefinition consumable => consumable.Name,
             MaterialDefinition material => material.Name,
+            ShopEntry entry => entry.Name,
             _ => null,
         };
 
@@ -216,6 +225,7 @@ namespace Game.Client
                 GUI.color = new Color(1, 1, 1, 0.9f * previous.a);
                 Sprites.DrawInGui(new Rect(center.x - size / 2, center.y - size / 2, size, size), icon);
                 GUI.color = previous;
+                DrawDragPrice(new Rect(center.x - size / 2, center.y - size / 2, size, size));
             }
         }
 
@@ -223,6 +233,7 @@ namespace Game.Client
         {
             _dragArmed = false;
             Dragging = null;
+            DragPriceText = "";
         }
 
         // The list the places drawn next are in (its rect in the current group), so a place scrolled out of it is not
@@ -267,6 +278,7 @@ namespace Game.Client
             RuneDefinition rune => Sprites.Icon(rune),
             ConsumableDefinition consumable => Sprites.Icon(consumable),
             MaterialDefinition material => Sprites.Icon(material),
+            ShopEntry entry => entry.Material != null ? Sprites.Icon(entry.Material) : Sprites.Icon(entry.Consumable),
             _ => null,
         };
 
@@ -331,6 +343,18 @@ namespace Game.Client
                     return (from.Kind == DragKind.Stash, null);
                 case DragKind.Stash:
                     return (from.Kind == DragKind.Chest, null);
+                case DragKind.Goods:
+                    if (from.Kind != DragKind.Wares) return (false, null);
+                    {
+                        string why = WhyNotSell(thing);
+                        return (why == null, why);
+                    }
+                case DragKind.Wares:
+                    if (from.Kind != DragKind.Goods) return (false, null);
+                    {
+                        string why = WhyNotBuy(thing as ShopEntry);
+                        return (why == null, why);
+                    }
             }
             return (false, null);
         }
@@ -406,7 +430,125 @@ namespace Game.Client
                 case DragKind.Stash:
                     Send(item != null ? _client.TakeItemCommand(item.Id) : _client.TakeStackCommand(StackOf(from.Thing), from.Thing), Sound.Click);
                     break;
+                // One a drag, as the cards' first buttons: [팔기] (or [팔기 N] for gear) and [사기].
+                case DragKind.Goods:
+                    if (item != null)
+                    {
+                        Send(_client.SellItemCommand(item), Sound.Pickup);
+                        if (_picked == item.Id) _picked = 0;
+                    }
+                    else Send(_client.SellCommand(from.Thing, 1), Sound.Buy);
+                    break;
+                case DragKind.Wares:
+                    Send(_client.BuyCommand((ShopEntry)from.Thing, 1), Sound.Buy);
+                    break;
             }
+        }
+
+        // ---- The shop (Docs/UiRework.md 상점 끌어 놓기) ----
+
+        // The stall keeper whose shop is drawn (DrawShop), or null.
+        NpcDefinition _shopNpc;
+
+        int ShopDay => Calendar.Day(_client.Clock);
+
+        int CoinsInBag()
+        {
+            var coin = _client.Bag.Materials.Keys.FirstOrDefault(m => m.Id == World.Coin);
+            return coin == null ? 0 : _client.Bag.CountOf(coin);
+        }
+
+        // Why one of the row cannot be bought now, by the host's rule; null when it can.
+        string WhyNotBuy(ShopEntry entry)
+        {
+            if (_shopNpc == null) return "곁에 상인이 없다";
+            int hearts = _client.HeartsWith(_shopNpc);
+            return World.WhyNotBuy(entry, entry != null && _client.ShopTodayOf(_shopNpc).Contains(entry), hearts, CoinsInBag(), 1, ShopDay);
+        }
+
+        // Why the bag's thing cannot be sold to her now, by the host's rule; null when it can.
+        string WhyNotSell(object thing)
+        {
+            if (_shopNpc == null) return "곁에 상인이 없다";
+            if (thing is Item item) return World.WhyNotSell(_shopNpc, null, item, _client.Bag.Items.Contains(item) ? 1 : 0, 0);
+            var entry = World.SellEntryOf(_client.Npcs, _shopNpc, thing);
+            int have = thing switch
+            {
+                ConsumableDefinition consumable => _client.Bag.CountOf(consumable),
+                MaterialDefinition material => _client.Bag.CountOf(material),
+                _ => 0,
+            };
+            return World.WhyNotSell(_shopNpc, entry, thing, have, entry == null ? 0 : _client.SellLeft(entry));
+        }
+
+        // What one costs (buying) or brings (selling) as the cards show it, or -1 when she does not trade it.
+        int TradePrice(object thing, bool buying)
+        {
+            if (_shopNpc == null || thing == null) return -1;
+            int hearts = _client.HeartsWith(_shopNpc);
+            if (buying) return thing is ShopEntry entry ? World.BuyPrice(entry, hearts, ShopDay) : -1;
+            if (thing is Item item) return _shopNpc.BuysGear ? World.ItemValue(item, hearts) : -1;
+            var row = World.SellEntryOf(_client.Npcs, _shopNpc, thing);
+            return row == null ? -1 : World.SellPrice(row, hearts, (thing as MaterialDefinition)?.Quality ?? 0, ShopDay);
+        }
+
+        // The price beside the dragged thing ("-20" to pay, "+8" to be paid; "" for none), for the playtests too.
+        internal string DragPriceText { get; private set; } = "";
+
+        static GUIStyle _priceStyle;
+
+        // The price at the pointer, by the dragged thing's icon (iconRect, in the window's points): gold while the trade
+        // goes, red while it would be refused.
+        void DrawDragPrice(Rect iconRect)
+        {
+            DragPriceText = "";
+            bool buying = _dragFrom.Kind == DragKind.Goods;
+            if (!buying && _dragFrom.Kind != DragKind.Wares) return;
+            int price = TradePrice(Dragging, buying);
+            if (price < 0) return;
+            DragPriceText = (buying ? "-" : "+") + price.ToString("N0");
+            bool ok = (buying ? WhyNotBuy(Dragging as ShopEntry) : WhyNotSell(Dragging)) == null;
+            _priceStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0) };
+            Ui.Text(_priceStyle, 12, bold: true);
+            var coin = UiSkin.IconSize(UiIcons.Coin);
+            float width = _priceStyle.CalcSize(new GUIContent(DragPriceText)).x;
+            float total = coin.x + 3 + width + 8;
+            // At the right of the icon, or at its left where the screen ends.
+            float screenRight = Ui.FromPoints(new Vector2(Ui.Width, 0)).x;
+            float x = iconRect.xMax + 2 + total <= screenRight ? iconRect.xMax + 2 : iconRect.x - 2 - total;
+            var box = new Rect(x, iconRect.center.y - 11, total, 22);
+            var previous = GUI.color;
+            GUI.color = new Color(0.08f, 0.06f, 0.05f, 0.85f * previous.a);
+            GUI.DrawTexture(box, Texture2D.whiteTexture);
+            var tint = ok ? new Color(1f, 0.85f, 0.4f) : new Color(0.95f, 0.45f, 0.4f);
+            GUI.color = previous;
+            UiSkin.Icon(new Rect(box.x + 4, box.center.y - coin.y / 2, coin.x, coin.y), UiIcons.Coin, ok ? new Color(0.95f, 0.75f, 0.25f) : tint);
+            _priceStyle.normal.textColor = tint;
+            GUI.Label(new Rect(box.x + 4 + coin.x + 3, box.y, width + 2, box.height), DragPriceText, _priceStyle);
+        }
+
+        // For the playtests ("shop drop"): the drag's own rule and command, as letting the row go on the bag (buying) or
+        // the bag's thing on her list (selling) would. Gives why it was refused, or null.
+        internal string ShopDrop(bool buying, object thing)
+        {
+            var from = new DragSpot { Kind = buying ? DragKind.Goods : DragKind.Wares, Index = -1, Thing = thing, Source = true };
+            var to = new DragSpot { Kind = buying ? DragKind.Wares : DragKind.Goods, Target = true };
+            var (ok, why) = Accepts(from, to);
+            if (!ok) return why ?? "받지 않는다";
+            DoDrop(from, to);
+            return null;
+        }
+
+        // The shop's row or the bag's thing by id, for ShopDrop.
+        internal object ShopThing(bool buying, string id)
+        {
+            if (_client.NpcNear() is var near && near != null) _shopNpc = near.Value.Npc;
+            if (_shopNpc == null) return null;
+            if (buying) return _client.ShopTodayOf(_shopNpc).FirstOrDefault(e => (e.Material?.Id ?? e.Consumable.Id) == id)
+                ?? _client.Npcs.Shop.FirstOrDefault(e => e.Npc == _shopNpc && (e.Material?.Id ?? e.Consumable?.Id) == id);
+            return (object)_client.Bag.Items.FirstOrDefault(i => i.Base.Id == id)
+                ?? (object)_client.Bag.Consumables.Keys.FirstOrDefault(c => c.Id == id)
+                ?? _client.Bag.Materials.Keys.FirstOrDefault(m => m.Id == id);
         }
 
         static StackKind StackOf(object thing) => thing switch

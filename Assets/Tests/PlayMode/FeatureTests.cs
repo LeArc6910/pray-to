@@ -513,6 +513,22 @@ namespace Game.Client.Tests
                 Assert.AreEqual(GameScreen.Shop, _root.OpenScreen, "\"bag 상인\" opens her shop.");
                 Assert.IsFalse(_root.Talking, "The shop takes the talk's place.");
                 yield return Screens.Take("encounter-shop");
+                // Her row let go on the bag buys one, a thing of the bag let go on her list sells one, by the drag's own
+                // rule (Docs/UiRework.md 상점 끌어 놓기); stone she does not buy, and says so.
+                Player.Inventory.AddMaterial(Material(World.Coin), 60);
+                Player.Inventory.AddMaterial(Material("stone"), 3);
+                Player.InventoryVersion++;
+                yield return new WaitForSecondsRealtime(0.4f);
+                var potion = _root.LootSheet.Consumables.First(c => c.Id == "healing_potion");
+                int potions = Player.Inventory.CountOf(potion);
+                Assert.IsNull(_root.ShopDrop(true, "healing_potion"), "A potion's row let go on the bag was refused.");
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.AreEqual(potions + 1, Player.Inventory.CountOf(potion), "The drag bought one potion.");
+                Assert.IsNull(_root.ShopDrop(false, "healing_potion"), "The potion let go on her list was refused.");
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.AreEqual(potions, Player.Inventory.CountOf(potion), "The drag sold the potion back.");
+                StringAssert.Contains("사지 않는다", _root.ShopDrop(false, "stone"), "Stone was not refused with its reason.");
+                yield return Screens.Take("encounter-shop-drag");
                 _root.ShowScreen(GameScreen.None);
 
                 // A person of the story: the child's talk, her portrait.

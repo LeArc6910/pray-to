@@ -1608,6 +1608,14 @@ namespace Game.Client
         // What is being dragged in the bag or a chest (InventoryWindow.Drag.cs), by name, or "".
         internal string Dragging => _inventory?.DraggingName ?? "";
         internal string DragWhy => _inventory?.DragWhy ?? "";
+        internal string DragPrice => _inventory != null && _inventory.DraggingName != null ? _inventory.DragPriceText : "";
+        // The shop window's drag let go, by its own rule (InventoryWindow.ShopDrop): why it was refused, or null.
+        internal string ShopDrop(bool buying, string id)
+        {
+            if (_inventory == null) return "가방이 없다";
+            var thing = _inventory.ShopThing(buying, id);
+            return thing == null ? $"{id}이(가) 없다" : _inventory.ShopDrop(buying, thing);
+        }
         // A bag slot's thing moved to another, through the client to the host, as a drag would (MoveSlotCommand).
         internal void MoveBagSlot(int from, int to) => SendToHost(_client.MoveSlotCommand(from, to));
 

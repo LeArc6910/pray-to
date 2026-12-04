@@ -105,6 +105,8 @@ namespace Game.Client
     //                             chest windows, U3). An encounter window shuts at once with nothing of its kind in reach
     //   bag filter <chip>         (U6) the bag's kind chip: 전체 장비 재료 먹을것 놓을것; "screen 설정" the settings (U7)
     //   bag move <from> <to>      a bag slot's thing to another slot (0 first), as a drag would; "inventory" bagSlots shows them
+    //   shop drop buy|sell <id>   the shop window's drag let go (Docs/UiRework.md 상점 끌어 놓기): one of her row <id> onto the
+    //                             bag, or the bag's <id> onto her list, by the drag's own rule; "ok" or "refused <why>"
     //   tracker fold|unfold       (U7) the goal list folded by hand, as [목표 접기]/[목표 펴기] would
     //   talk merchant             (U3) the talk of the stall keeper in reach, as her button or G would
     //   roll                      the dodge roll, as its key or button would (the way walked, or faced)
@@ -981,6 +983,10 @@ namespace Game.Client
                     else if (words[1] == "move") root.MoveBagSlot(Int(words[2]), Int(words[3]));
                     else root.ShowBag(words[1]);
                     return null;
+                case "shop":
+                    // shop drop buy|sell <id>: as a drag let go in the shop window, by the same rule and command.
+                    if (words.Length < 4 || words[1] != "drop" || (words[2] != "buy" && words[2] != "sell")) return "error shop: shop drop buy|sell <id>";
+                    return root.ShopDrop(words[2] == "buy", words[3]) is string refused ? $"refused {refused}" : "ok";
                 case "tracker":
                     // tracker fold|unfold: the goal list folded by hand or not ([목표 접기], U7).
                     GameRoot.TrackerFoldedByHand = words[1] == "fold";
@@ -3228,6 +3234,8 @@ namespace Game.Client
             json.Field("dragging", root.Dragging);
             // How the last drag began ("moved 0,-30 rested 0.00 fingers 1 touch True"), to tell a swipe from a hold.
             json.Field("dragWhy", root.DragWhy);
+            // The price beside a shop drag ("-20" to pay, "+8" to be paid), or "" (Docs/UiRework.md 상점 끌어 놓기).
+            json.Field("dragPrice", root.DragPrice);
             // The HUD (U7): the buffs' names, what felled the player (when known).
             json.Field("buffs", GameRoot.BuffNames);
             json.Field("deathCause", root.DeathCause);

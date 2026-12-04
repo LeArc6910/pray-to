@@ -297,6 +297,63 @@ namespace Game.Core.Tests
             Assert.AreEqual(1000 - World.BuyPrice(key, 5), player.Inventory.CountOf(Coin));
         }
 
+        // The rules a drag onto the bag or the shop asks first (Docs/UiRework.md 상점 끌어 놓기) are the host's own: each
+        // refusal gives its words, and the host refuses the same trade.
+        [Test]
+        public void TheShopsDragRulesAreTheHostsOwn()
+        {
+            var world = Shop(out var player, out _);
+            var potion = Row("healing_potion");
+            var today = World.ShopFor(People.Shipped, world.Today, Merchant);
+            int price = World.BuyPrice(potion, 0, world.Today);
+            player.Inventory.AddMaterial(Coin, price * 5 - 1);
+            int coins = player.Inventory.CountOf(Coin);
+
+            // Buying: one goes, five of them cost more than there is.
+            Assert.IsNull(World.WhyNotBuy(potion, today.Contains(potion), 0, coins, 1, world.Today));
+            Assert.AreEqual($"금화가 모자란다 (금화 {price * 5})", World.WhyNotBuy(potion, true, 0, coins, 5, world.Today));
+            Assert.IsFalse(world.Buy(player.Id, potion, 5), "five at once are too dear");
+            Assert.AreEqual(coins, player.Inventory.CountOf(Coin), "nothing taken when refused");
+            Assert.IsTrue(world.Buy(player.Id, potion, 1));
+            Assert.AreEqual(coins - price, player.Inventory.CountOf(Coin));
+            // Not open at these hearts, and not on sale today.
+            var key = Row("rift_shard");
+            Assert.AreEqual($"호감 {key.Hearts}에 열린다", World.WhyNotBuy(key, true, 0, 9999, 1, world.Today));
+            var missing = People.Shipped.Shop.First(e => e.Daily && e.Hearts == 0 && !today.Contains(e));
+            Assert.AreEqual("오늘은 팔지 않는다", World.WhyNotBuy(missing, false, 0, 9999, 1, world.Today));
+            Assert.AreEqual("오늘은 팔지 않는다", World.WhyNotBuy(null, false, 0, 9999, 1, world.Today), "no row is refused too");
+
+            // Selling a stack: by the person's row, while there are some and she still takes some today.
+            Assert.IsNull(World.SellEntryOf(People.Shipped, Merchant, Stone));
+            Assert.AreEqual("이 사람은 사지 않는다", World.WhyNotSell(Merchant, null, Stone, 5, 20));
+            player.Inventory.AddMaterial(Stone, 5);
+            Assert.IsFalse(world.Sell(player.Id, Stone, 1));
+            var minnowRow = World.SellEntryOf(People.Shipped, Merchant, Minnow);
+            Assert.AreSame(Row("cave_minnow"), minnowRow);
+            Assert.AreEqual("가방에 없다", World.WhyNotSell(Merchant, minnowRow, Minnow, 0, 20));
+            Assert.IsFalse(world.Sell(player.Id, Minnow, 1), "none in the bag");
+            Assert.AreEqual("오늘은 그만 산다", World.WhyNotSell(Merchant, minnowRow, Minnow, 3, 0));
+            player.Inventory.AddMaterial(Minnow, 3);
+            Assert.IsNull(World.WhyNotSell(Merchant, minnowRow, Minnow, 3, world.SellLeft(minnowRow)));
+            coins = player.Inventory.CountOf(Coin);
+            Assert.IsTrue(world.Sell(player.Id, Minnow, 1), "a drag sells one, as [팔기] does");
+            Assert.AreEqual(coins + World.SellPrice(minnowRow, 0, 0, world.Today), player.Inventory.CountOf(Coin));
+            Assert.AreEqual(2, player.Inventory.CountOf(Minnow));
+
+            // Gear: from the bag to one who buys gear; worn gear is refused with its words.
+            Assert.IsTrue(Merchant.BuysGear);
+            var item = new LootGenerator(Gear.Data).RollItem(1, new GameRandom(5));
+            player.Equipment.Equip(item);
+            Assert.AreEqual("입은 장비는 벗어야 판다", World.WhyNotSell(Merchant, null, item, 0, 0));
+            Assert.IsFalse(world.SellItem(player.Id, item.Id), "worn gear does not sell");
+            var fisher = People.Shipped.Npcs.First(n => !n.BuysGear);
+            Assert.AreEqual("장비는 사지 않는다", World.WhyNotSell(fisher, null, item, 1, 0));
+            var spare = new LootGenerator(Gear.Data).RollItem(1, new GameRandom(6));
+            Assert.IsTrue(player.Inventory.TryAdd(spare));
+            Assert.IsNull(World.WhyNotSell(Merchant, null, spare, 1, 0));
+            Assert.IsTrue(world.SellItem(player.Id, spare.Id));
+        }
+
         [Test]
         public void FarFromTheStallNothingHappens()
         {

@@ -278,7 +278,7 @@ namespace Game.Client
 
         // The bag's things as a grid of squares (to look at beside a shop's list: their counts, and a card when the pointer
         // or a finger rests on one). `materialsOnly` for a station's pane.
-        void BagGrid(bool materialsOnly = false)
+        void BagGrid(bool materialsOnly = false, DragKind? drag = null)
         {
             float cell = Controls.UsingTouch ? 46 : 40;
             var items = materialsOnly ? new List<Item>() : _client.Bag.Items.ToList();
@@ -292,12 +292,29 @@ namespace Game.Client
             }
             var grid = Grid(count, cell);
             int index = 0;
+            // Beside the shop each cell is a thing to drag onto her list (to sell); the pane itself takes what is bought.
+            void Source(Rect at, object thing)
+            {
+                if (drag != null) Spot(drag.Value, index - 1, thing, at, target: false);
+            }
             foreach (var item in items)
-                Cell(CellAt(grid, index++, cell), Sprites.Icon(item.Base), ItemText.Name(item), null, Palette.Of(item.Rarity), false, ItemTooltip(item));
+            {
+                var at = CellAt(grid, index++, cell);
+                Cell(at, Sprites.Icon(item.Base), ItemText.Name(item), null, Palette.Of(item.Rarity), false, ItemTooltip(item));
+                Source(at, item);
+            }
             foreach (var (consumable, number) in consumables)
-                Cell(CellAt(grid, index++, cell), Sprites.Icon(consumable), $"{consumable.Name} ×{number}", number.ToString(), Palette.Potion, false, consumable.Description);
+            {
+                var at = CellAt(grid, index++, cell);
+                Cell(at, Sprites.Icon(consumable), $"{consumable.Name} ×{number}", number.ToString(), Palette.Potion, false, consumable.Description);
+                Source(at, consumable);
+            }
             foreach (var (material, number) in materials)
-                Cell(CellAt(grid, index++, cell), Sprites.Icon(material), $"{material.Name} ×{number}", number.ToString(), Palette.Material, false, $"{material.Name} ×{number}\n{material.Description}");
+            {
+                var at = CellAt(grid, index++, cell);
+                Cell(at, Sprites.Icon(material), $"{material.Name} ×{number}", number.ToString(), Palette.Material, false, $"{material.Name} ×{number}\n{material.Description}");
+                Source(at, material);
+            }
         }
 
         // ---- 상점 ----
@@ -325,7 +342,20 @@ namespace Game.Client
             }
             var rest = Rect.MinMaxRect(inside.x, tabs.yMax + 6, inside.xMax, inside.yMax);
             var (list, bag) = Split(rest, 0.6f);
+            // A row of hers dragged onto the bag is bought, a thing of the bag dragged onto her list is sold, one a drag
+            // (InventoryWindow.Drag.cs); each pane is a place to let go in the tabs that trade, named for the playtests.
+            _shopNpc = npc;
+            bool trading = _shopMode == ShopMode.Buy || _shopMode == ShopMode.Sell;
+            DragBegin();
             PaneTouch(list, bag);
+            if (trading)
+            {
+                Ui.Probe("상점 칸", list);
+                Spot(DragKind.Goods, 0, null, list, source: false);
+                Ui.Probe("가방 칸", bag);
+                Spot(DragKind.Wares, 0, null, bag, source: false);
+            }
+            SpotClip(list);
             _thingScroll = Pane(list, _thingScroll, () =>
             {
                 if (_shopMode == ShopMode.Buy) DrawBuyingCards(npc, hearts, coins);
@@ -334,7 +364,11 @@ namespace Game.Client
                 else if (_shopMode == ShopMode.Request) DrawRequest(npc);
                 else DrawStoryTab(npc, hearts);
             });
-            _bagScroll = Pane(bag, _bagScroll, () => BagGrid(), $"가방 {_client.Bag.Items.Count}/{Inventory.Capacity}");
+            SpotClip(bag);
+            _bagScroll = Pane(bag, _bagScroll, () => BagGrid(drag: trading ? DragKind.Wares : (DragKind?)null), $"가방 {_client.Bag.Items.Count}/{Inventory.Capacity}");
+            SpotClip(Rect.zero);
+            if (DragNote != null) GUI.Label(new Rect(inside.x, inside.yMax - 22, inside.width, 22), Ui.Wrap(DragNote, GUI.skin.label, inside.width));
+            DragEnd();
         }
 
         static GUIStyle _keeperName, _keeperLine;
@@ -416,6 +450,8 @@ namespace Game.Client
                 var icon = entry.Material != null ? Sprites.Icon(entry.Material) : Sprites.Icon(entry.Consumable);
                 var room = Card(icon, entry.Material != null ? Palette.Material : Palette.Potion, entry.Name, sub, row, open ? price : -1, 100,
                     open ? (Color?)null : new Color(0.95f, 0.45f, 0.4f), description, dim: !open);
+                // The card is a thing to drag onto the bag (a row not open yet too: the drop says why it is refused).
+                Spot(DragKind.Goods, entries.IndexOf(entry), entry, GUILayoutUtility.GetLastRect(), target: false);
                 float x = 0;
                 GUI.enabled = enabled && open && coins >= price;
                 if (CardButton(room, ref x, 56, "사기", Ui.Look.Primary)) Send(_client.BuyCommand(entry, 1), Sound.Buy);
