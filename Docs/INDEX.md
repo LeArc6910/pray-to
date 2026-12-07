@@ -51,6 +51,7 @@
 | Gender.md | 성별 선택과 외모 차이, 저장·통신 | 참고 | 4 |
 | Guide.md | HUD 목표 안내(다음에 할 일) | 참고 | 22 |
 | Harvest.md | 수확 오브젝트(버섯 등) 생성 규칙 | 참고 | 3 |
+| HintText.md | 안내 문구 줄이기 조사와 수정 방안(A/B/C) | 진행 | 13 |
 | HudLook.md | 퀘스트 창과 HUD 꾸미기 시안 결정 | 끝남 | 2 |
 | HumanChecklist.md | 사람이 직접 확인할 것 체크리스트 | 참고 | 29 |
 | HuntingGrounds.md | 몬스터 분포와 사냥터 규칙 | 참고 | 3 |
