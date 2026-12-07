@@ -91,6 +91,7 @@
 | Strings.md | 화면 문자열 시트 형식 | 참고 | 4 |
 | Systems.md | 시스템 공급표 | 참고 | 9 |
 | TestGround.md | 시험장 규칙 | 참고 | 8 |
+| TermReview.md | 어색한 게임 용어 후보 54개와 사람 선택 화면(db `picks`), 바꿀 때 규칙 | 진행 | 17 |
 | Time.md | 시간 체계(하루, 계절 대신 생물군계) | 참고 | 14 |
 | TitleRework.md | 시작화면·캐릭터 고르기·메뉴·로딩 개편 | 끝남 | 38 |
 | TownLayout.md | 마을·왕도 배치 다시 짜기(T1~T5) | 진행 | 27 |
