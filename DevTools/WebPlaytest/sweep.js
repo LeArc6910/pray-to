@@ -513,6 +513,7 @@ async function basics(browser) {
   await game.press('놓기', '작업대 ×');
   check((await game.look(1, 0)).tile === 'Workbench', '작업대를 놓는다');
   await game.send('give copper_ore 12');
+  await game.send('give copper_bar 6');
   await game.wait(300);
   const swordsBefore = items(await game.inventory(), 'copper_sword');
   // The copper sword is the workbench's (U6: the bag keeps what is made by hand): its window by [작업대 열기] over it.
