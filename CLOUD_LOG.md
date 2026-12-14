@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-15 02:45 안내 문구 줄이기: 안 B 구현(처음 한 번 + [?], 퀘스트 중심)
+
+- **바뀐 것**: 사람이 고른 안 B를 메인 퀘스트 중심으로 넣었다. 새 `Client/Hints.cs`가 본 안내를 기기에 기억한다(`hints.seen`, 설정 `settings.hints` 모두/처음만/끄기). 목표 힌트는 그 목표가 처음 시작될 때 한 번만 보이고, 높이가 낮은 화면에서도 빠지지 않으며, 목표 줄을 누르면 다시 보인다. goals.csv에 `hint_touch` 칸을 더해 PC·휴대폰 조작을 나눴고, 힌트·소문을 모두 60자 안으로 줄였다(`Goal.HowTo`). 창 안 설명(생명, 상점 하트, 선물, 모루, 특성, 기술 자동·칸, 직업 고르기·바꾸기, 제작대, 지도)은 처음 한 번 펼쳐 보이고 다음부터는 [?]로 접어 둔다. 일지의 로딩 팁 목록은 [도움말 보기]로 접었다. 목표 상자에서 상인 부탁은 따라갈 때만, 보답 줄은 뺐다. 저장 창 설명을 한 줄로, 밟기 배너는 처음 한 번만. 설정에 [안내 문구]와 [안내 다시 보기]를 더했다.
+- **요청 대조**: 코드 됨(Core `GuideSheet`, Client 창들). 저장 됨(기기 설정 파일, `Docs/Saving.md`). 안내 목표 됨(goals.csv 힌트 79개 60자 이내, 기기별 5개, 테스트 `HintsAreShortAndSayTheDevicesButtons`). Playtest는 콘솔 명령 `hints once|all|off|forget`과 글자 보고 `hints`만 더했고 새 장면은 없다. 웹 점검 `hints` 구역 됨. 문서 됨(`HintText.md` 4절, Guide·Playtest·Commands·Saving·INDEX). 빠진 것: 밟기 말고 다른 상황 배너의 꼬리말 줄이기, goals.csv 순서 다시 보기(한 목표가 한 기능만 소개), PlayMode 화면 사진 장면 추가. `HintText.md` 4절에 적었다.
+- **로컬에서 할 일**: 없음(새 `Hints.cs`의 .meta는 Unity를 열 때 생기니 커밋만)
+- **로컬 확인**: [ ]
+
 ## 2026-12-08 주간 점검 비용 줄 추가
 
 - **바뀐 것**: `Docs/Coordinator.md` 비용 표 아래에 한 주 비교 줄을 더했다(총괄 $41.9, 용어 점검 $3.7, 안내 문구 조사 $5.3).

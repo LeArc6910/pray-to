@@ -436,7 +436,7 @@ namespace Game.Client
             var (home, fault) = near != null ? HousingOf(npc, near.Value.X, near.Value.Y) : (false, null);
             if (home) GUILayout.Label(Fit($"기지의 방에 산다: 말 걸기와 선물로 오르는 호감이 {Housing.FriendshipBonus}배다.", _textWidth));
             else if (fault != null) GUILayout.Label(Fit($"이사: {fault}", _textWidth));
-            GUILayout.Label(Fit($"호감이 오를 때마다 사는 값은 {World.HeartPercent}% 싸지고 파는 값은 {World.HeartPercent}% 비싸진다.", _textWidth));
+            HowTo("shop.hearts", $"호감이 오를 때마다 사는 값은 {World.HeartPercent}% 싸지고 파는 값은 {World.HeartPercent}% 비싸진다.", _textWidth);
             var enabled = GUI.enabled;
             var entries = _client.ShopTodayOf(npc).ToList();
             foreach (var entry in entries.Where(e => hearts >= e.Hearts).Concat(entries.Where(e => hearts < e.Hearts)))
@@ -520,7 +520,7 @@ namespace Game.Client
                 GUILayout.Label(Fit("오늘은 선물을 주었다. 내일 또 줄 수 있다.", _textWidth));
                 return;
             }
-            GUILayout.Label(Fit("하루에 하나. 좋아하는 것을 주면 호감이 크게 오른다.", _textWidth));
+            HowTo("gift", "하루에 하나. 좋아하는 것을 주면 호감이 크게 오른다.", _textWidth);
             foreach (var pair in _client.Bag.Consumables.ToList())
             {
                 var room = Card(Sprites.Icon(pair.Key), Palette.Potion, $"{pair.Key.Name} ×{pair.Value}", First(pair.Key.Description), $"{pair.Key.Name} ×{pair.Value}", -1, 60, tooltip: pair.Key.Description);
@@ -694,7 +694,8 @@ namespace Game.Client
                 {
                     var essence = _client.Loot?.FindMaterial(World.Essence);
                     int have = essence == null ? 0 : _client.Bag.CountOf(essence);
-                    GUILayout.Label(Fit($"장비를 고르면 여기서 강화, 강화 옮기기, 분해, 룬 빼기, 접사 다시 굴리기를 한다. 강화 정수 {have}개", _textWidth));
+                    GUILayout.Label(Fit($"장비를 고른다. 강화 정수 {have}개", _textWidth));
+                    HowTo("anvil", "고른 장비를 여기서 강화하고, 강화를 옮기고, 분해하고, 룬을 빼고, 접사를 다시 굴린다.", _textWidth);
                     return;
                 }
                 DrawAnvilWork();

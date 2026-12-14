@@ -270,6 +270,20 @@ namespace Game.Client
             return Ui.Wrap(text, GUI.skin.label, width);
         }
 
+        // A window's how-to (Hints, Docs/HintText.md 안 B): written out the first time with [접기] beside it, after that a
+        // [?] at the end of the line before it shows it again. The playtests press "도움말 <id>".
+        void HowTo(string id, string text, float width)
+        {
+            float button = Controls.UsingTouch ? Ui.TouchButtonHeight : 24;
+            bool open = Hints.Open(id);
+            GUILayout.BeginHorizontal();
+            if (open) GUILayout.Label(Fit(text, width - button - 6), GUILayout.Width(width - button - 6));
+            else GUILayout.FlexibleSpace();
+            var rect = GUILayoutUtility.GetRect(button, button, GUILayout.Width(button), GUILayout.Height(button));
+            if (Ui.Button(rect, open ? "-" : "?", "도움말 " + id)) Hints.Toggle(id);
+            GUILayout.EndHorizontal();
+        }
+
         // Scrolls the open page by whole lines per notch while the pointer is over the window.
         void Wheel(Rect area)
         {
@@ -700,7 +714,7 @@ namespace Game.Client
             if (plain.Count == 0) return;
             // The rest are only kept: they are in the [장비] tab's grid under [재료], where a picked one can be locked.
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Fit($"다른 재료 {plain.Count}가지는 [장비] 탭의 [재료]에서 본다", _textWidth - 104), GUILayout.Width(_textWidth - 104));
+            GUILayout.Label(Fit($"다른 재료 {plain.Count}가지", _textWidth - 104), GUILayout.Width(_textWidth - 104));
             if (Ui.LayoutButton("재료 보기", GUILayout.Width(96)))
             {
                 _bagPage = Page.Gear;
@@ -920,7 +934,7 @@ namespace Game.Client
             }
             else
             {
-                GUILayout.Label(Fit("작업대·화로·모루에서 만드는 것은 그 곁의 [작업대 열기]·[화로 열기]·[모루 열기]로 연 창에서 만든다", _textWidth));
+                HowTo("craft.stations", "작업대·화로·모루에서 만드는 것은 그 곁의 [작업대 열기]·[화로 열기]·[모루 열기]로 연 창에서 만든다", _textWidth);
             }
         }
 

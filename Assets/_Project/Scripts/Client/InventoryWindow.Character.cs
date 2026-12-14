@@ -277,7 +277,7 @@ namespace Game.Client
             var head = Room(22);
             Write(head, "생활 스킬", UiSkin.Gold);
             Fill(new Rect(head.x, head.yMax - 1, head.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
-            GUILayout.Label(Ui.Wrap($"그 일을 하면 자란다(1~{LifeSkills.MaxLevel}). 레벨마다 보너스, {LifeSkills.PassiveEvery}레벨마다 패시브가 저절로 열린다", GUI.skin.label, _textWidth));
+            HowTo("life", $"그 일을 하면 자란다(1~{LifeSkills.MaxLevel}). 레벨마다 보너스, {LifeSkills.PassiveEvery}레벨마다 패시브가 저절로 열린다", _textWidth);
             GUILayout.Space(4);
             foreach (var definition in sheet.Skills)
             {
@@ -385,7 +385,7 @@ namespace Game.Client
             UiSkin.Bar(new Rect(x, card.y + 24, card.xMax - x, 14), top ? 1 : into / (float)Math.Max(1, span), next, textSize: 12, experience: true);
             float gaveHeight = Mathf.Min(34, TextHeight(gives, card.xMax - x));
             Write(new Rect(x, card.y + 42, card.xMax - x, gaveHeight), gives, Good, wrap: true);
-            GUILayout.Label(Fit($"펫 {called} {kind}Lv {level} ({next}) · {gives}. 함께 싸우면 자란다", _textWidth));
+            GUILayout.Label(Fit($"펫 {called} {kind}Lv {level} ({next}) · {gives}", _textWidth));
             // Its name (2026-11-09): typed, or one suggested (a phone may have no keyboard up). The field stands just left
             // of [이름 짓기] (the playtests click it there).
             if (_petNameFor != pet.Id)

@@ -601,10 +601,10 @@ namespace Game.Client
             _treeSideScroll = Pane(inner, _treeSideScroll, () =>
             {
                 DrawTreePoints(Room(48), false);
-                GUILayout.Label(Fit("시작점이나 배운 점과 이어진 점을 배운다. 끌어서 옮기고 휠로 확대한다", _textWidth));
+                HowTo("passives", Controls.UsingTouch ? "시작점이나 배운 점과 이어진 점을 배운다. 끌어서 옮기고 두 손가락으로 확대한다" : "시작점이나 배운 점과 이어진 점을 배운다. 끌어서 옮기고 휠로 확대한다", _textWidth);
                 GUILayout.Space(6);
                 if (_pickedPassive != null) DrawNodeCard(Room(NodeCardHeight(_pickedPassive, _textWidth)), _pickedPassive);
-                else GUILayout.Label(Fit("점을 누르면 여기에 설명이 나온다. 한 번 더 누르면 배운다", _textWidth));
+                else GUILayout.Label(Fit(Hints.Open("passives.pick") ? "점을 누르면 여기에 설명이 나온다. 한 번 더 누르면 배운다" : "점을 고른다", _textWidth));
                 GUILayout.Space(8);
                 if (_client.Passives.Count > 0)
                 {

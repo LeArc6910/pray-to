@@ -507,7 +507,7 @@ namespace Game.Client
                 {
                     string progress = GuideProgress.Progress(goal, GuideFacts.Of(_client));
                     note.Title = $"지금: {goal.Text}{(progress != null ? $" ({progress})" : "")}";
-                    note.Lines.Add((Settings.Rumors ? goal.Rumor : goal.Hint, InkFaint));
+                    note.Lines.Add((goal.HowTo(Controls.UsingTouch, Settings.Rumors), InkFaint));
                     if (goal.Rewards.Count > 0) note.Lines.Add(($"보상: {goal.RewardText}", InkGreen));
                     note.Share = ShareOf(progress);
                     note.BarText = progress ?? "";
@@ -585,9 +585,16 @@ namespace Game.Client
             if (!any) PageLine("만난 사람에게 말을 걸면 그날의 부탁을 알려 준다", InkFaint);
 
             // The loading screen's help again, all of it (Docs/TitleRework.md 4-4: tips can be read again in the journal).
+            // Folded until asked for (Docs/HintText.md 안 B): the goals page is for goals.
             PageHeading(Strings.T("journal.help", "도움말"));
-            for (int i = 0; i < Tips.Count; i++) PageLine("· " + Tips.Text(i), InkDark);
+            var fold = Room(GrowthButton + 4);
+            string label = _journalHelpOpen ? Strings.T("journal.help_hide", "도움말 접기") : $"{Strings.T("journal.help_show", "도움말 보기")} ({Tips.Count})";
+            if (Ui.Button(new Rect(fold.x + 4, fold.y + 2, Mathf.Min(fold.width - 8, 200), GrowthButton), label)) _journalAfter = () => _journalHelpOpen = !_journalHelpOpen;
+            if (_journalHelpOpen)
+                for (int i = 0; i < Tips.Count; i++) PageLine("· " + Tips.Text(i), InkDark);
         }
+
+        bool _journalHelpOpen;
 
         IReadOnlyList<NpcDefinition> People => _client.Npcs?.Npcs ?? (IReadOnlyList<NpcDefinition>)Array.Empty<NpcDefinition>();
 

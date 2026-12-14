@@ -33,8 +33,9 @@ namespace Game.Core
     // conditions).
     public sealed class Goal
     {
-        internal Goal(string id, string text, string hint, IReadOnlyList<GoalCondition> conditions, IReadOnlyList<GoalReward> rewards = null, string rumor = null)
+        internal Goal(string id, string text, string hint, IReadOnlyList<GoalCondition> conditions, IReadOnlyList<GoalReward> rewards = null, string rumor = null, string hintTouch = null)
         {
+            HintTouch = string.IsNullOrEmpty(hintTouch) ? hint : hintTouch;
             Rumor = string.IsNullOrEmpty(rumor) ? hint : rumor;
             Id = id;
             Text = text;
@@ -46,12 +47,18 @@ namespace Game.Core
         public string Id { get; }
         public string Text { get; }
         public string Hint { get; }
+        // The hint on a touch screen, where it names other buttons (goals.csv hint_touch, Docs/HintText.md). The hint
+        // itself where the sheet has none.
+        public string HintTouch { get; }
         // The hint as hearsay, shown instead when rumours guide (goals.csv rumor, 묶음 4c): no marker to walk to. The
         // hint itself where the sheet has none.
         public string Rumor { get; }
         public IReadOnlyList<GoalCondition> Conditions { get; }
         // What the host gives the first time the goal is done (goals.csv reward), maybe nothing.
         public IReadOnlyList<GoalReward> Rewards { get; }
+
+        // What the goal box and the journal say about how: the rumour when rumours guide, else the hint for the device.
+        public string HowTo(bool touch, bool rumors) => rumors && Rumor != Hint ? Rumor : touch ? HintTouch : Hint;
 
         // "구리 광석 6 · 회복 물약 2 · 경험치 50", or empty.
         public string RewardText => string.Join(" · ", Rewards.Select(r => r.Text));
@@ -397,7 +404,7 @@ namespace Game.Core
                     if (text.Length == 0) throw new FormatException("'text' 칸이 비어 있습니다.");
                     var conditions = row["done"].Split('|').Select(part => Condition(part.Trim(), loot)).ToList();
                     var rewards = row["reward"].Length == 0 ? new List<GoalReward>() : row["reward"].Split('|').Select(part => Reward(part.Trim(), loot)).ToList();
-                    goals.Add(new Goal(id, text, row["hint"], conditions, rewards, row["rumor"]));
+                    goals.Add(new Goal(id, text, row["hint"], conditions, rewards, row["rumor"], row["hint_touch"]));
                 }
                 catch (FormatException e)
                 {

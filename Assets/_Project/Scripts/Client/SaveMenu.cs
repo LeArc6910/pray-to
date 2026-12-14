@@ -52,8 +52,8 @@ namespace Game.Client
             GUILayout.Label("저장본 (이 기기)");
             GUILayout.Label(Ui.Wrap(
                 SaveTransfer.InBrowser
-                    ? "캐릭터와 월드를 파일로 내려받아 두거나 다른 기기로 옮긴다. 브라우저 데이터를 지우면 웹의 저장본도 사라지니 가끔 [전부 내보내기]로 남겨 둔다."
-                    : "캐릭터와 월드를 파일로 내보내 두거나 다른 기기로 옮긴다.", label, width));
+                    ? "파일로 내려받거나 다른 기기로 옮긴다. 브라우저 데이터를 지우면 웹 저장본도 사라진다."
+                    : "파일로 내보내거나 다른 기기로 옮긴다.", label, width));
             GUILayout.BeginHorizontal();
             if (Ui.LayoutButton("전부 내보내기")) Act(() => Export(_keys, "전부 " + DateTime.Now.ToString("yyyy-MM-dd HHmm")));
             if (Ui.LayoutButton(_folderOpen ? "가져오기 닫기" : "가져오기")) Act(Import);
@@ -125,7 +125,7 @@ namespace Game.Client
         {
             GUILayout.Space(6);
             GUILayout.Label("클라우드 저장");
-            GUILayout.Label(Ui.Wrap("아이디와 비밀번호로 이 기기의 저장본을 클라우드에 올려 두고 다른 기기(웹·PC·휴대폰)에서 받는다. 받을 때 이미 있는 저장본을 바꾸게 되면 먼저 묻는다.", GUI.skin.label, width));
+            GUILayout.Label(Ui.Wrap("아이디와 비밀번호로 올려 두고 다른 기기에서 받는다.", GUI.skin.label, width));
             bool busy = _uploading != null || _downloading != null;
             GUI.enabled = !busy;
             GUILayout.BeginHorizontal();

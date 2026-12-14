@@ -2612,6 +2612,8 @@ namespace Game.Client
                     if (!_trampleHintShown && Vector3.Distance(trampled, _self.Position) < 12)
                     {
                         _trampleHintShown = true;
+                        // Once on this device (Docs/HintText.md 안 B), not once a session.
+                        if (Hints.FirstTime("trample"))
                         ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 둘레 {World.ScarecrowReach}칸을 지킨다");
                     }
                     break;

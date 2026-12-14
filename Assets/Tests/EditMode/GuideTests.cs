@@ -117,6 +117,29 @@ namespace Game.Core.Tests
             Assert.Greater(copperGear.Conditions.Count, 1, "any of several items");
         }
 
+        // Docs/HintText.md 안 B: a goal's how-to fits a line or two, and on a phone it names the phone's buttons.
+        [Test]
+        public void HintsAreShortAndSayTheDevicesButtons()
+        {
+            foreach (var goal in Guide.Shipped.Goals)
+                foreach (string text in new[] { goal.Hint, goal.HintTouch, goal.Rumor })
+                    Assert.LessOrEqual(text.Length, 60, $"{goal.Id}: {text}");
+            foreach (var goal in Guide.Shipped.Goals)
+            {
+                StringAssert.DoesNotContain("휴대폰", goal.Hint, goal.Id);
+                StringAssert.DoesNotContain("PC는", goal.HintTouch, goal.Id);
+            }
+            StringAssert.Contains("[메뉴]", Shipped("class").HowTo(touch: true, rumors: false));
+            StringAssert.Contains("K", Shipped("class").HowTo(touch: false, rumors: true), "no rumour: the hint");
+
+            var sheet = GuideSheet.Parse("id,text,hint,hint_touch,done,reward,rumor\na,가,키로,탭으로,place:Workbench,,\nb,나,키로,,place:Workbench,,소문\n", Gear.Data);
+            Assert.IsTrue(sheet.Success, string.Join("\n", sheet.Errors));
+            Assert.AreEqual("탭으로", sheet.Goals[0].HowTo(true, false));
+            Assert.AreEqual("키로", sheet.Goals[0].HowTo(false, false));
+            Assert.AreEqual("키로", sheet.Goals[1].HowTo(true, false), "no hint_touch: the hint");
+            Assert.AreEqual("소문", sheet.Goals[1].HowTo(true, true));
+        }
+
         [Test]
         public void TheGoalListShowsHowFarAlong()
         {

@@ -71,7 +71,15 @@ namespace Game.Client
         // when its current goal came up, for showing the hint a while.
         GuideProgress _guideProgress;
         float _guideClock;
-        float _goalShownAt;
+        float _goalShownAt = float.NegativeInfinity;
+
+        // A goal's how-to shows for GoalHintSeconds the first time it comes (Docs/HintText.md 안 B), or again when
+        // its line in the goal box is clicked or tapped.
+        void ShowGoalHint(bool asked)
+        {
+            var goal = _guideProgress?.Current;
+            _goalShownAt = goal != null && (asked || Hints.FirstTime("goal." + goal.Id)) ? Time.time : float.NegativeInfinity;
+        }
         // Class ids in the order picked; the first one's skills take the first slots. Both to start with, so a new
         // player sees what mixing does.
         // The classes the character joins with: a saved character's own; none for a new one, who picks in the game
@@ -828,7 +836,7 @@ namespace Game.Client
                 // The host gives the reward once, if it sees the goal met too.
                 if (goal.Rewards.Count > 0 && !_client.ClaimedGoals.Contains(goal.Id)) SendToHost(_client.ClaimGoalCommand(IndexOfGoal(goal)));
             }
-            _goalShownAt = Time.time;
+            ShowGoalHint(false);
             if (!_testGround) Prefs.Set(PassedKey, string.Join(",", _guideProgress.Passed));
             // Turned off in the menu, goals still count and bring their rewards, but nothing is said.
             if (!Settings.Guide) return;
@@ -870,7 +878,7 @@ namespace Game.Client
                     : new GuideProgress(_guide, GuideProgress.FromCount(_guide, Prefs.Get(GuideKey, 0)));
             }
             _guideClock = GuideCheckSeconds;
-            _goalShownAt = Time.time;
+            ShowGoalHint(false);
             if (_inventory != null) _inventory.Guide = _guideProgress;
         }
 
@@ -2100,6 +2108,8 @@ namespace Game.Client
             // pet's name field on a screen now gone does not keep taking keys.
             if (_dropFocus || _screens.Version != _screensSeen)
             {
+                // What a screen showed for the first time has been read; its how-to folds to [?] next time (Hints).
+                if (_screens.Version != _screensSeen) Hints.EndShowing();
                 GUIUtility.keyboardControl = 0;
                 _dropFocus = false;
                 _screensSeen = _screens.Version;
@@ -2539,7 +2549,8 @@ namespace Game.Client
                     if (_client.PassivePoints > 0) points.Add(Whole($"특성 포인트 {_client.PassivePoints}"));
                     // Where to spend them (U2): the skills and passives screens' keys, or the hub on a phone.
                     string where = Controls.UsingTouch ? "[메뉴]에서" : $"{KeyBindings.Name(KeyAction.Skills)}·{KeyBindings.Name(KeyAction.Passives)}";
-                    if (points.Count > 0) all.Add(($"{string.Join(" · ", points)} ({where})", true));
+                    // On a phone the [메뉴] button wears a badge, so the line says only what is waiting.
+                    if (points.Count > 0) all.Add((string.Join(" · ", points) + (Controls.UsingTouch ? "" : $" ({where})"), true));
                 }
             }
 
@@ -3051,7 +3062,7 @@ namespace Game.Client
                 string text = goal.Text + progress;
                 if (goal.Rewards.Count > 0 && !Ui.Short) text += $"\n보상: {goal.RewardText}";
                 // With rumours (묶음 4c) the hint as hearsay: no marker to walk to.
-                if (!Ui.Short && Time.time - _goalShownAt < GoalHintSeconds) text += $"\n{(Settings.Rumors ? goal.Rumor : goal.Hint)}";
+                if (Time.time - _goalShownAt < GoalHintSeconds) text += $"\n{goal.HowTo(Controls.UsingTouch, Settings.Rumors)}";
                 entries.Add(($"목표 {_guideProgress.Done + 1}/{_guideProgress.Total}", text));
             }
             // At the level cap (Docs/LevelCurve.md XP2): the boss whose gate lets the sealed experience in.
@@ -3074,13 +3085,14 @@ namespace Game.Client
                 var step = _client.StoryStepOf(npc);
                 if (step == null || _client.HeartsWith(npc) < step.Hearts) continue;
                 if (follow) trackedAt = entries.Count;
-                entries.Add(($"이야기: {npc.Name} — {step.Title}", Needs(step) + (Ui.Short ? "" : $"\n보답: {step.RewardText}")));
+                entries.Add(($"이야기: {npc.Name} — {step.Title}", Needs(step)));
             }
             foreach (var npc in everyone)
             {
                 bool follow = tracked == "request:" + npc.Id;
                 if (!follow && entries.Count(e => e.Title.StartsWith("이야기") || e.Title.StartsWith("부탁")) >= people) continue;
-                if (!_client.Friendships.ContainsKey(npc.Id) || _client.RequestDoneToday(npc)) continue;
+                // Requests stay in the journal unless followed (Docs/HintText.md): the box keeps to what is being done.
+                if (!follow || !_client.Friendships.ContainsKey(npc.Id) || _client.RequestDoneToday(npc)) continue;
                 var request = _client.RequestOf(npc);
                 if (request == null) continue;
                 if (follow) trackedAt = entries.Count;
@@ -3090,7 +3102,7 @@ namespace Game.Client
                     string name = n.Thing is MaterialDefinition material ? material.Name : ((ConsumableDefinition)n.Thing).Name;
                     return $"{name} {Math.Min(have, n.Count)}/{n.Count}";
                 });
-                entries.Add(($"부탁: {npc.Name}", string.Join(" · ", needs) + (Ui.Short ? "" : $"\n보답: {request.RewardText}")));
+                entries.Add(($"부탁: {npc.Name}", string.Join(" · ", needs)));
             }
             var shown = new List<string>();
             if (entries.Count == 0)
@@ -3195,6 +3207,13 @@ namespace Game.Client
             {
                 var (title, text, reward, titleHeight, textHeight, rewardHeight, room, progress, icon) = laid[i];
                 var iconSize = UiSkin.IconSize(icon);
+                if (title.StartsWith("목표 ") && Time.time - _goalShownAt >= GoalHintSeconds)
+                {
+                    var again = new Rect(column, y, frame.xMax - column - (canFold && i == 0 ? toggle + 4 : 0), titleHeight + textHeight);
+                    Ui.Probe("목표 힌트", again);
+                    Controls.Block(again);
+                    if (GUI.Button(again, GUIContent.none, GUIStyle.none)) ShowGoalHint(true);
+                }
                 UiSkin.Icon(new Rect(column + (iconRoom - 5 - iconSize.x) / 2, y + 2, iconSize.x, iconSize.y), icon, new Color(1f, 0.85f, 0.45f));
                 float x = column + iconRoom;
                 ShadowLabel(new Rect(x, y, room, titleHeight), title, _trackerTitle, new Color(1f, 0.85f, 0.4f));

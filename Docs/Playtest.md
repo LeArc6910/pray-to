@@ -1,5 +1,17 @@
 # 웹 플레이 시험 (클라우드가 대신 해 보기)
 
+## 안내 문구 처음 한 번 (`hints`, 2026-12-14)
+
+`Docs/HintText.md` 안 B를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only hints,npc,basics`. PC와 휴대폰 가로에서 새 캐릭터로:
+
+- 처음 나온 목표(돌 10개)에 그 기기의 하는 법이 붙는다(PC "2로 곡괭이", 휴대폰 "공격 스틱"). "PC는·휴대폰은"이 섞이지 않는다(`hints-goal-*`)
+- [특성]을 처음 열면 하는 법이 펼쳐져 있고(texts의 `hints`에 `passives`, `hints-window-first-*`), 닫고 다시 열면 접혀 [?](`도움말 passives`)만 있다(`hints-window-again-*`). [?]를 누르면 다시 펼쳐진다
+- 일지의 도움말은 [도움말 보기 (n)]로 접혀 있다
+- `hints forget`(메뉴의 [안내 다시 보기]) 뒤에는 다시 처음처럼 펼쳐진다
+- `npc`: 따라가지 않는 상인의 부탁은 목표 상자에 없다(일지에서 본다)
+
+Playtest 명령 `hints once|all|off|forget`.
+
 ## 상점 끌어 놓기 (`shopdrag`, 2026-12-04)
 
 `Docs/UiRework.md`의 상점 끌어 놓기를 웹에서 본다. `node DevTools/WebPlaytest/sweep.js --only shopdrag`. PC와 휴대폰 세로에서 상인 노점 곁에 금화 30·별 수박 2·돌 5를 주고 상점 창을 열어:

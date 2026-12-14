@@ -990,6 +990,8 @@ namespace Game.Client
             float hintTop = top + (legend.Length + lay.Columns - 1) / lay.Columns * (lay.Chip + 4) + 6;
             float bottom = Mathf.Min(lay.View.yMax, area.y + Mathf.Max(area.height + 70, 140)) - 8;
             if (bottom - hintTop < 30) return;
+            // Once (Hints, Docs/HintText.md 안 B); [안내 다시 보기] in the menu brings it back.
+            if (!Hints.Open("map")) return;
             _chipText.normal.textColor = new Color(0.43f, 0.33f, 0.21f);
             _chipText.wordWrap = true;
             string hint = Controls.UsingTouch ? "끌어서 옮기고 두 손가락으로 확대. 표시를 누르면 자세히." : "끌어서 옮기고 휠로 확대. 표시를 누르면 자세히.";

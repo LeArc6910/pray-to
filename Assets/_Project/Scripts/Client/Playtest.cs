@@ -466,6 +466,11 @@ namespace Game.Client
                     // guide <goal id>: every guide goal before it passed (GameRoot.GuideUpTo).
                     root.GuideUpTo(words[1]);
                     return null;
+                case "hints":
+                    // hints once|all|off|forget: the menu's [안내 문구] and [안내 다시 보기] (Docs/HintText.md 안 B).
+                    if (words[1] == "forget") Hints.Forget();
+                    else Hints.Current = words[1] == "all" ? Hints.Mode.All : words[1] == "off" ? Hints.Mode.Off : Hints.Mode.Once;
+                    return null;
                 case "hearts":
                     var person = world.Npcs?.Find(words[1]) ?? throw new ArgumentException($"no person '{words[1]}'");
                     World.FriendshipOf(player, person).Points = Math.Clamp(Int(words[2]), 0, World.MaxHearts) * World.PointsPerHeart;
@@ -3074,6 +3079,7 @@ namespace Game.Client
                 .Field("floating", Strings(root.FloatingTexts))
                 .Field("status", root.Status)
                 .Field("written", Strings(Ui.LastWritten))
+                .Field("hints", Strings(Hints.OpenNow))
                 .Close('}');
 
         static string Slots(Inventory bag) => string.Join(",", bag.Layout.Select(thing => thing switch

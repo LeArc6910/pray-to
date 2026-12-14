@@ -3339,9 +3339,10 @@ async function npc(browser) {
   await game.press('부탁');
   await game.shot('shop-request', '[부탁]');
   await closeBag(game);
-  // Met now, the merchant's request for today is in the goal list with how much of it the bag holds.
+  // Met now, the merchant's request for today stays in the journal; the goal box shows it only when followed
+  // (2026-12-14, Docs/HintText.md 안 B).
   const listed = (await game.texts()).hud.find(l => /^부탁: 상인/.test(l));
-  check(!!listed && /\d+\/\d+/.test(listed), `만난 상인의 오늘 부탁이 목표 목록에 진행도와 함께 (${listed || '없음'})`);
+  check(!listed, `따라가지 않는 상인의 부탁은 목표 목록에 없다 (${listed || '없음'})`);
   // The merchant's story: its first step opens at a heart, shows in the goal list, and [건네기] hands it in.
   await game.send('hearts merchant 1; give iron_bar 5; give stone 30');
   await game.wait(800);
@@ -4194,6 +4195,52 @@ async function skills(browser) {
   await game.shot('skills-icons', '[스킬] 탭의 스킬 아이콘');
   await game.send('bag off');
   await game.context.close();
+}
+
+// ---------------------------------------------------------------- 안내 문구 처음 한 번 (2026-12-14, Docs/HintText.md 안 B)
+// A goal's how-to shows the first time, in the device's words; a window's how-to is written out the first time the
+// window opens and folds to [?] after; the journal's help is folded; [안내 다시 보기] (hints forget) brings them back.
+async function hints(browser) {
+  for (const profile of [Profiles.pc, Profiles['phone-wide']]) {
+    note(`\n## 안내 문구 처음 한 번 (${profile.name})\n`);
+    const game = await open(browser, run, profile, url);
+    check(await game.startSolo(), `${profile.name}: 혼자 하기가 시작된다`);
+    await game.wait(1500);
+    const hud = ((await game.texts()).hud || []).join(' | ');
+    const how = profile.touch ? '공격 스틱' : '2로 곡괭이';
+    check(hud.includes(how), `${profile.name}: 처음 나온 목표에 기기에 맞는 하는 법 "${how}" (${(hud.match(/목표 2[^|]*/) || [''])[0]})`);
+    check(!/PC는|휴대폰은/.test(hud), `${profile.name}: 목표 힌트에 두 기기의 조작이 섞이지 않는다`);
+    check(!/^부탁:/m.test(((await game.texts()).hud || []).join('\n')), `${profile.name}: 따라가지 않는 부탁은 목표 상자에 없다`);
+    await game.shot(`hints-goal-${profile.name}`, '처음 목표와 하는 법');
+
+    await bagTab(game, '특성');
+    await game.wait(800);
+    check(((await game.texts()).hints || []).includes('passives'), `${profile.name}: 특성 화면을 처음 열면 하는 법이 펼쳐져 있다`);
+    await game.shot(`hints-window-first-${profile.name}`, '처음 연 특성 화면');
+    await closeBag(game);
+    await game.wait(400);
+    await bagTab(game, '특성');
+    await game.wait(800);
+    check(!((await game.texts()).hints || []).includes('passives') && (await game.find('도움말 passives')).length > 0, `${profile.name}: 다시 열면 접혀 있고 [?]만 있다`);
+    await game.shot(`hints-window-again-${profile.name}`, '다시 연 특성 화면([?])');
+    check(await game.press('도움말 passives'), `${profile.name}: [?]를 누른다`);
+    await game.wait(300);
+    check(((await game.texts()).hints || []).includes('passives'), `${profile.name}: [?]를 누르면 다시 펼쳐진다`);
+    await closeBag(game);
+    await game.wait(400);
+
+    await bagTab(game, '일지');
+    await game.wait(800);
+    check((await game.find(/^도움말 보기/)).length > 0, `${profile.name}: 일지의 도움말은 [도움말 보기]로 접혀 있다`);
+    await closeBag(game);
+    await game.send('hints forget');
+    await game.wait(300);
+    await bagTab(game, '특성');
+    await game.wait(800);
+    check(((await game.texts()).hints || []).includes('passives'), `${profile.name}: [안내 다시 보기] 뒤에는 다시 처음처럼 펼쳐진다`);
+    await closeBag(game);
+    await game.context.close();
+  }
 }
 
 // ---------------------------------------------------------------- 스킬 서른 가지의 이펙트 (2026-11-21, Docs/SkillEffects.md)
@@ -12957,7 +13004,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows };
+const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

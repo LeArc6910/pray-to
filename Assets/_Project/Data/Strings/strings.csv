@@ -11,6 +11,12 @@ menu.sound,효과음,Sound
 menu.music,음악,Music
 menu.devinfo,개발 정보,Dev info
 menu.guide,목표 안내,Goal guide
+menu.hints,안내 문구,Hints
+menu.hints_again,안내 다시 보기,Show hints again
+menu.hints_again_do,처음부터,Reset
+hints.once,처음만,First time
+hints.all,모두,Always
+hints.off,끄기,Off
 menu.rumors,길 안내,Directions
 menu.rumors_on,소문,Rumours
 menu.rumors_off,화살표,Arrows
@@ -93,6 +99,8 @@ biome.mushroom,버섯 숲,Mushroom Wood
 biome.sand,모래 동굴,Sand Cave
 hub.leave_ask,저장하고 시작 화면으로 나간다,Save and go back to the title
 journal.help,도움말,Help
+journal.help_show,도움말 보기,Show help
+journal.help_hide,도움말 접기,Hide help
 load.next_tip,다음 도움말,Next tip
 look.eyes,눈,Eyes
 look.hair,머리 모양,Hair

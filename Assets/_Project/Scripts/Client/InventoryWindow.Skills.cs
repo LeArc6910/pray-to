@@ -597,7 +597,7 @@ namespace Game.Client
                 bool on = _client.IsAuto(skill);
                 if (Ui.Button(new Rect(auto.x, auto.y, Mathf.Min(160, auto.width), auto.height), on ? "자동 끄기" : "자동 켜기", on ? Ui.Look.Primary : Ui.Look.Normal))
                     Send(_client.AutoSkillCommand(skill, !on), Sound.Click);
-                GUILayout.Label(Fit(on ? "싸움 중 준비되면 저절로 쓴다" : "소환·강화 스킬은 자동으로 쓸 수 있다", _textWidth));
+                HowTo("skill.auto", "자동을 켜면 싸움 중 준비될 때 저절로 쓴다. 소환·강화 스킬만 된다", _textWidth);
             }
             // A druid's form skill (Docs/ClassW2/druid.md): in the form's slots, never a person's.
             if (skill.IsFormSkill) GUILayout.Label(Fit($"{DruidForms.Name(skill.Form)} 형태 칸 스킬", _textWidth));
@@ -650,7 +650,7 @@ namespace Game.Client
             Fill(new Rect(title.x, title.yMax - 1, title.width, 1), new Color(UiSkin.Gold.r, UiSkin.Gold.g, UiSkin.Gold.b, 0.3f));
             if (rank == 0)
             {
-                GUILayout.Label(Fit("배우면 결정 칸이 열린다(1단계에 한 칸, 3단계에 둘, 5단계에 셋)", _textWidth));
+                HowTo("skill.slots", "배우면 결정 칸이 열린다(1단계에 한 칸, 3단계에 둘, 5단계에 셋)", _textWidth);
                 return;
             }
             float button = GrowthButton;
@@ -736,9 +736,9 @@ namespace Game.Client
         // passive, its first skills, [고르기] (free) and [미리보기]. The first at the start, more as the level opens slots.
         void DrawClassCards(int slots)
         {
-            GUILayout.Label(Fit(_client.Classes.Count == 0
-                ? $"클래스를 하나 고른다(무료). 그 클래스의 첫 스킬을 바로 쓴다. 레벨 {ClassRules.SlotLevels[1]}에 둘째를 더 고른다(최대 {ClassRules.DefaultMaxClasses}). 고른 뒤 다른 것으로 바꾸려면 작업대 곁에서 금화를 낸다"
-                : $"클래스 칸이 열렸다({_client.Classes.Count}/{slots}): 하나 더 고른다(무료)", _textWidth));
+            GUILayout.Label(Fit(_client.Classes.Count == 0 ? "클래스를 하나 고른다(무료)" : $"클래스 칸이 열렸다({_client.Classes.Count}/{slots}): 하나 더 고른다(무료)", _textWidth));
+            if (_client.Classes.Count == 0)
+                HowTo("class.pick", $"그 클래스의 첫 스킬을 바로 쓴다. 레벨 {ClassRules.SlotLevels[1]}에 둘째를 더 고른다(최대 {ClassRules.DefaultMaxClasses}). 고른 뒤 바꾸려면 작업대 곁에서 금화를 낸다", _textWidth);
             float button = GrowthButton;
             var options = _client.AllClasses.Where(c => !_client.Classes.Contains(c)).ToList();
             RoleFilter(options);
@@ -822,9 +822,8 @@ namespace Game.Client
             Write(band, "클래스 바꾸기", UiSkin.Gold);
             bool near = _client.Map != null && _client.Map.Near(_client.Position, TileType.Workbench, World.StationReach);
             int changeCoins = ClassRules.ChangeCoins(_client.Level);
-            GUILayout.Label(Fit(near
-                ? $"클래스 바꾸기(고른 순서대로 칸을 채운다. 고른 클래스를 내주면 금화 {changeCoins}, 순서만 바꾸기는 무료. 배운 스킬은 남는다)"
-                : $"고른 클래스를 다른 것으로 바꾸려면 작업대 곁에서(금화 {changeCoins}). 빈 칸에 더하기는 어디서나 무료", _textWidth));
+            GUILayout.Label(Fit(near ? $"고른 클래스를 내주면 금화 {changeCoins}, 순서만 바꾸기는 무료" : $"바꾸려면 작업대 곁에서(금화 {changeCoins})", _textWidth));
+            HowTo("class.change", "고른 순서대로 칸을 채운다. 배운 스킬은 남는다. 빈 칸에 더하기는 어디서나 무료", _textWidth);
             _pickedClasses ??= _client.Classes.Select(c => c.Id).ToList();
             int most = Math.Max(classSlots, _client.Classes.Count);
             float button = GrowthButton;
@@ -877,7 +876,7 @@ namespace Game.Client
             int chosen = _client.ForkChoiceOf(skill);
             bool open = _client.CanFork(skill);
             string title = chosen > 0 ? "갈림길: 골랐다 (되돌리기로 다시 고른다)"
-                : open ? "갈림길: 하나를 고른다 (되돌리기 전까지)" : $"갈림길: {SkillRules.MaxRank}단계에서 하나를 고른다";
+                : open ? "갈림길: 둘 중 하나를 고른다" : $"갈림길: {SkillRules.MaxRank}단계에서 하나를 고른다";
             Write(Room(18), title, UiSkin.Gold);
             bool side = _textWidth >= 300;
             float width = side ? Mathf.Floor((_textWidth - 6) / 2) : _textWidth;

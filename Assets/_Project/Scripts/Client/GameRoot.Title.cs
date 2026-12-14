@@ -1337,6 +1337,10 @@ namespace Game.Client
             Heading(Strings.T("menu.play_group", "플레이"));
             // The goals for new players in the HUD; met goals still count while it is off (Settings.Guide).
             if (SettingRow(Strings.T("menu.guide", "목표 안내"), Strings.OnOff(Settings.Guide))) Later(() => Settings.Guide = !Settings.Guide);
+            // How-to text (Hints, Docs/HintText.md 안 B): written out the first time only (the default), always, or only
+            // behind [?]; and every how-to once more from the start.
+            if (SettingRow(Strings.T("menu.hints", "안내 문구"), Hints.Name(Hints.Current))) Later(() => Hints.Current = Hints.Next(Hints.Current));
+            if (SettingRow(Strings.T("menu.hints_again", "안내 다시 보기"), Strings.T("menu.hints_again_do", "처음부터"))) Later(Hints.Forget);
             // Rumours or arrows, and slow or quick rest (묶음 4c, the person's call 2026-11-21: on, with the old way a
             // press away). Rest is the host's: it holds in the worlds this player opens or hosts.
             if (SettingRow(Strings.T("menu.rumors", "길 안내"), Settings.Rumors ? Strings.T("menu.rumors_on", "소문") : Strings.T("menu.rumors_off", "화살표")))
