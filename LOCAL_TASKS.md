@@ -2676,3 +2676,14 @@ DevTools/Local/setup.sh --commit
 - 자세한 것은 `Docs/ArtSources.md` 2026-12-05 항목
 - 남은 것: 검토 아티팩트에 사람이 직접 적어 둔 메모(localStorage라 내가 못 읽음) 확인은 다음에 사람이 알려 주기로 함. 포식자(`void_devourer`)·사도(`fallen_apostle`)·하이드라·용 모두 다섯 시점이 정리됐으니, 앞으로는 `to_sprite.py` → 부위 지도(또는 `png_to_rows.py` 통짜 굽기)로 실제 게임 에셋으로 옮기는 단계가 남음
 - GitHub: 새 프롬프트 파일(`black_hydra_prompt_v4.txt`, `red_dragon_prompt_v3.txt`, `red_dragon_prompt_v4.txt`, `red_dragon_{front,fl,ls,bl,bk}_prompt.txt`)과 `Docs/ArtSources.md`만 커밋(아티팩트는 claude.ai 개인 링크)
+
+### 2026-12-15 히드라 머리 3개·용 어색하지 않은 각도 후보군 생성
+
+- 사람 요청: "히드라는 어느 각도에서든 머리 3개가 나올때까지, 용은 어느 각도에서든 어색하지 않을때까지 생성해서 직접 판단해서 유효한 것으로 보이는 후보군 남겨놔"
+- 히드라: 머리 수가 4개에서 3개로 기획이 바뀐 것으로 보여(`black_hydra_prompt_v5.txt`) 그에 맞춰 다시 뽑음. 지난번 용과 같은 문제(각도-편집이 "뒤" 시점에서 머리 수를 흔듦)가 재현돼, 다섯 시점을 독립 t2i로 생성하는 방식으로 두 시드(102, 103) 모두 다섯 시점 전부 머리 3개로 일관되게 뽑음 — 둘 다 자연스러워 후보 둘 다 남김
+- 용: 지난번(2026-12-05) 완성한 세트를 후보 1로 유지. 새 시드(105)로 후보 2를 만들었는데 "뒤" 시점이 뒷다리로 선 자세로 되돌아감 — "뒤" 전용 프롬프트를 두 번 고쳐도(비스듬히 위에서, 거의 수직으로 내려다보며 낮게 웅크린 자세 강조) 개선 안 됨, "뒤" 각도 자체가 이 모델에서 괴물이 두 다리로 서서 날개를 펼치는 구도로 쏠리는 경향이 강함(용·히드라 공통 패턴으로 보임). 다른 시드(103)로 "뒤"만 따로 뽑아 웅크린 자세가 나온 것을 후보 2의 "뒤"에 붙여 완성(나머지 넷은 105, "뒤"만 103)
+- GPU(포트 8200) 끄고 `gpu-lock.json` 지움
+- "보스 그림 검토" 아티팩트에 히드라·용 각각 후보 1·2를 나란히 올림(`black_hydra_c1/c2`, `red_dragon_c1/c2`). 최종 선택은 사람이 직접 보고 고르도록 남겨 둠
+- 자세한 것은 `Docs/ArtSources.md` 2026-12-15 항목
+- 남은 것: 사람이 후보 중 하나씩 고르면 `to_sprite.py`로 게임 크기로 줄이고 부위 지도(또는 `png_to_rows.py` 통짜 굽기)로 옮기는 단계
+- GitHub: 새 프롬프트 파일(`black_hydra_prompt_v5.txt`, `black_hydra_{front,fl,ls,bl,bk}_prompt_v5.txt`, `red_dragon_bk_prompt_v2.txt`, `red_dragon_bk_prompt_v3.txt`)과 `Docs/ArtSources.md`만 커밋(아티팩트는 claude.ai 개인 링크)
