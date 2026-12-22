@@ -228,6 +228,8 @@ node DevTools/WebPlaytest/clip.js --list lava_titan:fire_rain:3:5,black_knight:l
 node DevTools/WebPlaytest/clip.js --side before.gif after.gif compare.gif
 # 보스의 공격마다 실제 속도 GIF(경고 → 터짐 → 피하는 자리, 플레이어 위에 "나" 표시: 빨강 위험·초록 안전, 아래에 피하는 법 한 줄). 보스마다 들어가는 법과 공격 목록은 파일 위의 Bosses에 더한다
 node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--wait <커밋>] --out /tmp/patterns
+# 왕실 거신: 늘 도는 바늘 때문에 플레이어가 바닥 위험을 앞서 보고 걷는다(move: plan, 상태의 floor). hands·held·ring·second_hand는 공격 없이 바닥 장치만
+node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
 
 # Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
 

@@ -31,7 +31,8 @@ const View = { x: 190, y: 30, width: 900, height: 660 };
 
 // A boss: how to stand before it awake, how to bring it to a phase, and its attacks. An attack's `move` is what the
 // player does a moment after the warning: 'out' the nearest way out of every warning, 'green' to the green ground,
-// 'stay' nothing. `react` that moment, `wind` the warning's seconds, `seconds` how long the GIF is, `say` its line.
+// 'stay' nothing, 'plan' a walk clear of every mark, turning hand and shot there is (steer; `near` how far from the boss
+// they like to be). No `id` is the boss left to itself, `setup` what is sent first. `react` that moment, `wind` the warning's seconds, `seconds` how long the GIF is, `say` its line.
 const Bosses = {
   hero_kyle: {
     enter: async game => {
@@ -73,7 +74,120 @@ const Bosses = {
       { id: 'last_day', name: '필살기: 마왕성의 마지막 날', from: 3, wind: 2.4, seconds: 7.0, move: 'green', react: 0.5, say: '일곱 칼이 모두 비켜 가는 초록 자리에 선다' },
     ],
   },
+  royal_colossus: {
+    enter: async game => {
+      const id = 'royal_colossus';
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'patterns', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1200);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      await game.wait(2000);
+      for (const n of [1, 2, 3]) {
+        await game.send(`heal; goto gimmick ${n}`);
+        await game.wait(700);
+        await game.press(/^끊기/);
+        await game.until(t => t.gimmickThings === 3 - n || t.gimmickLit === n || !/royal_colossus:[^ ]*:Dormant/.test(t.bosses || ''), 5000, game.state);
+      }
+      await game.until(t => /royal_colossus:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 15000, game.state);
+    },
+    phase: { 2: 0.35, 3: 0.26 },
+    attacks: [
+      { file: 'hands', name: '늘 도는 시침과 분침', from: 1, seconds: 7.0, move: 'plan', near: [4, 7], say: '바늘과 같은 쪽으로 걷다가 틈으로 빠진다' },
+      { file: 'held', name: '바늘 멈추기', from: 1, seconds: 4.0, move: 'stay', setup: 'goto holdplate 1', say: '파란 숫자 판을 밟고 있으면 바늘 하나가 멈춘다' },
+      { file: 'ring', name: '도는 바깥 고리', from: 1, seconds: 4.0, move: 'stay', setup: 'goto ring', say: '고리 위에 서면 저절로 실려 간다' },
+      { id: 'hour_bell', name: '정각의 종', from: 1, wind: 1.2, seconds: 2.8, move: 'plan', near: [3, 7], say: '거신 발밑 빈 원 안으로 붙는다' },
+      { id: 'arm_slam', name: '내려찍기', from: 1, wind: 1.2, seconds: 2.6, move: 'plan', near: [4, 8], say: '빨간 원 밖으로 나간다' },
+      { id: 'cog_shot', name: '톱니 쏘기', from: 1, wind: 0.9, seconds: 2.6, move: 'plan', near: [5, 8], fan: 80, say: '부채꼴 옆으로 돌거나 톱니 사이로 빠진다' },
+      { id: 'wind_back', name: '거꾸로 감기', from: 2, wind: 1.2, seconds: 5.0, move: 'plan', near: [4, 7], say: '맞지 않는다. 바늘과 고리가 반대로 돌기 시작한다' },
+      { id: 'noon_bell', name: '필살기: 정오의 종', from: 2, wind: 2.8, seconds: 6.2, move: 'noon', react: 0.5, say: '먼저 터질 조각 옆에 섰다가, 터지면 그 자리로 옮긴다' },
+      { file: 'second_hand', name: '초침', from: 3, seconds: 7.0, move: 'plan', near: [3.5, 6], say: '바늘이 셋이 된다. 빠른 초침은 멈출 수 없다' },
+      { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.8, seconds: 5.6, move: 'green', react: 0.6, say: '회색으로 멈춘 동안 초록 줄 위로 간다' },
+    ],
+  },
 };
+
+// What the state's `floor` says: marks and turning lines round the player, and shots.
+function readFloor(text) {
+  const marks = [], shots = [];
+  for (const word of (text || '').split(' ').filter(Boolean)) {
+    const [shape, ...n] = word.split(':');
+    const v = n.map(Number);
+    if (shape === 'Shot') shots.push({ x: v[0], y: v[1], vx: v[2], vy: v[3], radius: v[4] });
+    else marks.push({ shape, x: v[0], y: v[1], way: v[2], size: v[3], width: v[4], left: v[5], rate: v[6] });
+  }
+  return { marks, shots };
+}
+
+// Whether a spot (from where the player is now) is struck t seconds on.
+function struckAt(floor, x, y, t) {
+  const me = 0.5;
+  for (const s of floor.shots) if (Math.hypot(x - s.x - s.vx * t, y - s.y - s.vy * t) < s.radius + me) return true;
+  for (const m of floor.marks) {
+    const dx = x - m.x, dy = y - m.y, far = Math.hypot(dx, dy);
+    if (m.shape === 'Sweep') {
+      if (t < m.left) continue;
+      const a = (m.way + m.rate * (t - Math.max(0, m.left))) * Math.PI / 180;
+      const along = dx * Math.cos(a) + dy * Math.sin(a), across = Math.abs(dx * Math.sin(a) - dy * Math.cos(a));
+      if (along > -me && along < m.size + me && across < m.width / 2 + me) return true;
+      continue;
+    }
+    if (t < m.left - 0.06 || t > m.left + 0.12) continue;
+    if (m.shape === 'Circle' && far < m.size + me) return true;
+    if (m.shape === 'Ring' && far < m.size + me && far > m.width - me) return true;
+    if (m.shape === 'Cone' && far < m.size + me) {
+      const off = Math.abs(((Math.atan2(dy, dx) * 180 / Math.PI - m.way) % 360 + 540) % 360 - 180);
+      if (off < m.width / 2 + 8) return true;
+    }
+  }
+  return false;
+}
+
+// The way to walk: of sixteen, each for a while and then standing, the one struck least and latest over what is seen
+// coming, not through the boss or the wall, and near where they like to be.
+function steer(floor, boss, near, last) {
+  const Speed = 5, Step = 0.06, Look = 2.4;
+  let best = [0, 0], least = Infinity;
+  const ways = [[0, 0]];
+  for (let k = 0; k < 8; k++) ways.push([Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
+  for (const way of ways) for (const length of way[0] || way[1] ? [0.25, 0.6, 1, 1.5] : [0]) for (const then of [0, 1]) {
+    let cost = length * 0.15 + (way[0] === last[0] && way[1] === last[1] ? 0 : 0.12), x = 0, y = 0;
+    for (let t = 0; t < Look; t += Step) {
+      if (t < length) { x += way[0] * Speed * Step; y += way[1] * Speed * Step; }
+      // Then standing, or on round the boss with its hands.
+      else if (then) {
+        const bx = x - boss[0], by = y - boss[1], r = Math.hypot(bx, by) || 1;
+        x += by / r * 3.2 * Step; y -= bx / r * 3.2 * Step;
+      }
+      const r = Math.hypot(x - boss[0], y - boss[1]);
+      if (r < 2.3 || r > 11.8) cost += 0.8;
+      if (struckAt(floor, x, y, t)) cost += 6 / (1 + t);
+    }
+    const r = Math.hypot(x - boss[0], y - boss[1]);
+    cost += Math.max(0, near[0] - r, r - near[1]) * 0.5;
+    if (cost < least) { least = cost; best = way; }
+  }
+  return best;
+}
+
+// Noon's bell: beside the slice that bursts first, in the neighbour that bursts later, then over into it.
+function noonWay(floor, boss, plan) {
+  const cones = floor.marks.filter(m => m.shape === 'Cone').sort((a, b) => a.left - b.left);
+  const turn = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+  if (plan.first === undefined && cones.length > 1) {
+    plan.first = cones[0].way;
+    const beside = cones.filter(c => Math.abs(Math.abs(turn(c.way, plan.first)) - cones[0].width) < 5).sort((a, b) => b.left - a.left)[0];
+    plan.wait = plan.first + Math.sign(turn(beside.way, plan.first)) * (cones[0].width / 2 + 12);
+    plan.all = cones.length;
+  }
+  if (plan.first === undefined) return [0, 0];
+  const a = (cones.length < plan.all ? plan.first : plan.wait) * Math.PI / 180;
+  const x = boss[0] + Math.cos(a) * 4.5, y = boss[1] + Math.sin(a) * 4.5;
+  return Math.hypot(x, y) < 0.35 ? [0, 0] : [x, y];
+}
 
 const ffmpeg = list => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...list], { stdio: 'inherit' });
 
@@ -137,15 +251,21 @@ async function clip(game, a, file) {
   await game.send(`heal; clear; goto boss ${boss}`);
   await game.wait(900);
   await quiet();
+  if (a.setup) {
+    await game.send(`heal; ${a.setup}`);
+    await game.wait(350);
+  }
   if (a.before) {
     await game.send(`heal; boss ${boss} use ${a.before}`);
     await game.wait(1100);
   }
   await game.send(`heal; timescale ${scale}`);
+  const full = (await game.state()).health;
   const start = Date.now();
   const now = () => (Date.now() - start) / 1000 * scale;
   const frames = [];
-  let used = -1, rolled = false, struck = false, safeSeen = false, inDanger = 0, mostDanger = 0;
+  let used = -1, rolled = false, struck = false, safeSeen = false, inDanger = 0, mostDanger = 0, hits = 0, last = [0, 0], fan = null;
+  const noon = {};
   while (now() < a.seconds + 0.2) {
     if (a.roll && !rolled && now() > 0.05) {
       rolled = true;
@@ -154,10 +274,14 @@ async function clip(game, a, file) {
     }
     if (used < 0 && now() > (a.roll ? 0.3 : 0.12)) {
       await keys(game.page, 0, 0);
-      await game.send(`boss ${boss} use ${a.id}`);
+      if (a.id) await game.send(`boss ${boss} use ${a.id}`);
       used = now();
     }
     const s = await game.state();
+    if (s.health < full) {
+      if (used >= 0) hits++;
+      await game.send('heal');
+    }
     const since = used < 0 ? -1 : now() - used;
     if (a.strike && !struck && since > a.strike) {
       struck = true;
@@ -170,13 +294,25 @@ async function clip(game, a, file) {
     const danger = s.danger !== undefined && s.danger !== null && !sheltered;
     if (since >= (a.react || 0.3)) {
       if (a.move === 'green' && green) await keys(game.page, sheltered ? 0 : green[0], sheltered ? 0 : green[1]);
+      else if (a.move === 'noon') await keys(game.page, ...noonWay(readFloor(s.floor), pair(s.bossAt), noon));
       else if (a.move === 'out' && danger) await keys(game.page, ...pair(s.danger));
-      else await keys(game.page, 0, 0);
+      else if (a.move !== 'plan') await keys(game.page, 0, 0);
+    }
+    if (a.move === 'plan' && s.bossAt) {
+      // Its hands are always watched; its blow only a moment after it is shown.
+      const floor = readFloor(s.floor), at = pair(s.bossAt);
+      if (since < (a.react || 0.3)) floor.marks = floor.marks.filter(m => m.shape === 'Sweep');
+      else if (a.fan && since < a.wind) {
+        if (fan === null) fan = Math.atan2(-at[1], -at[0]) * 180 / Math.PI;
+        floor.marks.push({ shape: 'Cone', x: at[0], y: at[1], way: fan, size: 14, width: a.fan, left: a.wind - since, rate: 0 });
+      }
+      last = steer(floor, at, a.near, last);
+      await keys(game.page, ...last);
     }
     if (danger && since > a.wind) mostDanger = Math.max(mostDanger, ++inDanger);
     else inDanger = 0;
     const landed = since > a.wind + (a.strike ? -1 : 0) && (!a.strike || struck);
-    const stage = since < 0 ? ['', '#fff'] : landed ? ['터짐', '#ff8a4d'] : [`경고 ${Math.max(0, a.wind - since).toFixed(1)}초`, '#ffd75a'];
+    const stage = since < 0 || !a.wind ? ['', '#fff'] : landed ? ['터짐', '#ff8a4d'] : [`경고 ${Math.max(0, a.wind - since).toFixed(1)}초`, '#ffd75a'];
     await overlay(game.page, { me: s.me, view: s.viewScale || 1, danger, name: a.name, stage: stage[0], stageColor: stage[1], say: a.say });
     const at = now();
     const shot = path.join(dir, `${String(frames.length).padStart(4, '0')}.jpg`);
@@ -189,7 +325,7 @@ async function clip(game, a, file) {
   makeGif(frames, path.join(out, file));
   fs.rmSync(dir, { recursive: true, force: true });
   const size = (fs.statSync(path.join(out, file)).size / 1048576).toFixed(2);
-  console.log(`${file}: ${frames.length} pictures, ${size} MB${a.move === 'green' ? `, sheltered ${safeSeen}` : ''}, pictures in danger after the warning ${mostDanger}`);
+  console.log(`${file}: ${frames.length} pictures, ${size} MB${a.move === 'green' ? `, sheltered ${safeSeen}` : ''}, pictures in danger after the warning ${mostDanger}, struck ${hits}`);
 }
 
 async function main() {
