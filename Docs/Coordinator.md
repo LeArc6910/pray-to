@@ -2,7 +2,7 @@
 
 현황판: https://claude.ai/artifact/9LdoMz1sXVaFYFqzTncgBH (갱신 방법 `Docs/Dashboard.md`). 이전 세션들의 아티팩트·문서 모음은 `Docs/Materials.md`(새 세션에 넘기는 기준)
 
-현재 총괄 세션: `session_01SfAJxmuDaehJqcKrNeXqmU`(옛 총괄 `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`(매주 화 17:00 KST)가 이 세션에 묶여 있다(옛 `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠, 삭제 권한 없음). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
+현재 총괄 세션: `session_01SfAJxkKSJh5Y2wLf4kFsf1`(2026-12-22 17시부터. 옛 총괄 `session_01SfAJxmuDaehJqcKrNeXqmU`, `session_01SfAJxkWJ9vg2xXhTVgdmsv`은 보관). 주간 점검 예약 `trig_01Q1LwNSXPFMSZFzzKH1xPP2`(매주 화 17:00 KST)가 이 세션에 묶여 있다(옛 `trig_014Nf4ie8egs3PSR1wSSuzGA`, `trig_018WEua9Xr4HP5Zgpk8Wgmo3`은 꺼 둠). 현황판 세션 `session_01SfAJxkTT17bLLY1pCLi6gA`(끝남).
 
 사람 결정(2026-11-29): 총괄 관리는 Sonnet 새 세션이 맡는다(긴 대화의 토큰을 아끼려고). 이 문서는 그 세션이 처음 읽을 것이다. 자세한 규칙은 `CLAUDE.md`(특히 "작업 분담", "토큰 아끼기", "규칙")가 먼저다.
 
@@ -52,7 +52,7 @@
 
 ## 그 밖의 남은 일
 
-vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `trig_018WEua9Xr4HP5Zgpk8Wgmo3` 삭제(권한이 되면), 이야기 32·53행과 단서 37·39 낡은 문구, 마을·D7 남은 것, W3 무기. 사람의 로컬 확인: 새 `.meta` 커밋, 설정 명령 한 줄, 손맛(소리·경고 표시·휴대폰 끌기·상점 값).
+vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `trig_014Nf4ie8egs3PSR1wSSuzGA`·`trig_018WEua9Xr4HP5Zgpk8Wgmo3` 삭제(권한이 되면), 이야기 32·53행과 단서 37·39 낡은 문구, 마을·D7 남은 것, W3 무기. 사람의 로컬 확인: 새 `.meta` 커밋, 설정 명령 한 줄, 손맛(소리·경고 표시·휴대폰 끌기·상점 값).
 
 ## 세션 비용 기준표 (2026-12-01)
 
