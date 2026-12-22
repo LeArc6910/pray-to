@@ -235,8 +235,16 @@ namespace Game.Client
             }
             _marshalHealth = view.Health;
 
-            // The mushrooms wither where it has walked.
-            if (up && !_marshalApart && (feet - _marshalStep).sqrMagnitude > 0.8f)
+            // Asleep it is on its round (BossWake.Roam): the empty plates do not walk, the rats under them carry them.
+            bool carried = body.BossState == BossState.Dormant && !view.IsDead;
+            if (carried && Time.time >= _marshalRatAt)
+            {
+                _marshalRatAt = Time.time + 0.16f;
+                LooseRats(feet + new Vector3(Random.Range(-0.9f, 0.9f), Random.Range(-0.25f, 0.2f), 0), 1, 1.3f, 0.7f, 0, feet - _marshalStep);
+            }
+
+            // The mushrooms wither where it has walked, or been carried.
+            if ((up || carried) && !_marshalApart && (feet - _marshalStep).sqrMagnitude > 0.8f)
             {
                 _marshalStep = feet;
                 Wither(feet + new Vector3(Random.Range(-0.7f, 0.7f), Random.Range(-0.5f, 0.3f), 0));

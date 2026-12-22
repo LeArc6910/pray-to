@@ -1337,6 +1337,15 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-22 역병 군단장 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/World.PlagueMarshal.cs`, `Scripts/Client/WorldView.PlagueMarshal.cs`, `Scripts/Client/Art/PlagueMarshalArt.cs`·`PlagueMarshalArt.Body.cs`·`PlagueMarshalArt.Swarm.cs`·`PlagueMarshalArt.Flood.cs`·`PlagueMarshalSound.cs`·`BossFx.PlagueMarshal.cs`, `Tests/EditMode/PlagueMarshalTests.cs`
+- 왜: 엔드게임 보스 EB4를 넣었다(`Docs/Bosses.md` "흩어지기·되살림·갓 물결"). 클라우드는 `.meta`를 만들지 않고 Unity 에디터 안의 시험을 돌리지 못한다
+- 기대: EditMode 모두 통과(`PlagueMarshalTests` 15개), Console에 컴파일 오류 없음, PlayMode 실패 수가 앞 결과보다 늘지 않음
+- 관련 커밋: Draw the plague marshal … (CLOUD_LOG 2026-12-22 역병 군단장의 그림·소리·화면)
+- (사람) 싸워 보기: 버섯 숲 깊은 문 너머 방. 쥐 떼로 흩어졌을 때 더미를 쫓아 부수는 맛이 있는지, 3페이즈의 가짜(투구 쓴 더미)를 알아볼 수 있는지, 쥐의 홍수에서 빛나는 갓 쪽 틈을 제때 찾을 수 있는지
+- (사람) 쥐 소리·깃발 소리·음악이 듣기 싫지 않은지. 실제 휴대폰에서 더미를 겨누기 쉬운지
+
 ### 2026-12-03 월드 난이도 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). `SceneSetup`이 `GameSheets.difficulty`에 새 시트 `Assets/_Project/Data/World/difficulty.csv`를 붙인다. 새 파일 `difficulty.csv`, `Scripts/Core/World/DifficultySheet.cs`, `Scripts/Core/Simulation/World.Difficulty.cs`, `Scripts/Client/DifficultyText.cs`, `Tests/EditMode/WorldDifficultyTests.cs`의 `.meta`가 생기면 커밋한다

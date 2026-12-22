@@ -51,6 +51,7 @@ namespace Game.Client
     //   bosses hold|wake          (asleep whoever walks in)        boss <id> sleep | enter [again]   (its entrance, arenas.csv)
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
     //                             boss <id> echoes   (EB2: the bosses its echoes come from count as felled, so it uses them)
+    //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -547,6 +548,12 @@ namespace Game.Client
                     {
                         var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Crystal && p.Breakable).ToList();
                         foreach (var crystal in standing.Take(words.Length > 3 ? (int)Float(words[3]) : standing.Count)) world.ForceBreak(crystal);
+                    }
+                    // boss <id> breakrats [n]: n of the heaps it scattered into (all without n), the copy left for last (EB4).
+                    else if (words[2] == "breakrats")
+                    {
+                        var heaps = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Rats).OrderBy(p => p.Lit).ToList();
+                        foreach (var heap in heaps.Take(words.Length > 3 ? (int)Float(words[3]) : heaps.Count)) world.ForceBreak(heap);
                     }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
@@ -3781,6 +3788,13 @@ namespace Game.Client
                     .Field("isles", fighting == null ? 0 : world.IslesOf(fighting).Count)
                     .Field("isle", isle.Radius <= 0 ? null : $"{isle.At.X - player.Position.X:0.00},{isle.At.Y - player.Position.Y:0.00},{isle.Radius:0.0}").Field("awakening", fighting?.Awakening ?? 0)
                     .Field("open", fighting == null ? 0 : world.AwakeningsOpen(fighting.Definition)).Raw('}'));
+                // The plague marshal's (EB4, sweep.js "swarm"): the heaps it scattered into standing and drawn, those broken and
+                // the times it came together, its banner up, its dead rats lying and raised, caps lit, the air gone foul, its fall.
+                json.Field("swarm", new Json('{').Field("heaps", world.Props.Count(p => p.Kind == PropKind.Rats)).Field("drawn", root.View?.MarshalHeapsDrawn ?? 0)
+                    .Field("broken", root.View?.MarshalHeapsBroken ?? 0).Field("copy", root.View?.MarshalCopySeen ?? false).Field("gathered", root.View?.MarshalGatherings ?? 0)
+                    .Field("banner", root.View?.MarshalBannerUp ?? false).Field("carrion", world.Props.Count(p => p.Kind == PropKind.Carrion)).Field("risen", root.View?.MarshalRisen ?? 0)
+                    .Field("caps", root.View?.MarshalCapsLit ?? 0).Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave)).Field("murk", root.View?.MarshalMurkShown ?? 0)
+                    .Field("fallen", root.View?.MarshalFallen ?? 0).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

@@ -27,6 +27,8 @@ dotnet run --project DevTools/ArtPreview -- --only royal_colossus
 # 용사 카일(EB2). 그림·모션 GIF·소리는 out/anim/hero_kyle/(kyle_*.png, motion/*.gif, sounds/*.wav), quick이면 GIF와 음악은 뺀다. 웹 점검 구역은 echo
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id hero_kyle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 56 --build
 dotnet run --project DevTools/ArtPreview -- --only hero_kyle [quick]
+# 역병 군단장(EB4, 레벨 45)의 그림·모션 GIF·소리는 out/anim/plague_marshal/. quick이면 멈춘 그림만. 웹 점검 구역은 swarm
+dotnet run --project DevTools/ArtPreview -- --only plague_marshal [quick]
 # 공허의 포식자(EB6, 레벨 60). --awaken N은 각성 N단계로 싸운다(다른 엔드게임 보스도)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 # 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound. 웹 점검 구역은 devourer
@@ -236,6 +238,8 @@ node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_b
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
+# 역병 군단장: 흩어지기와 홍수는 플레이어가 물결 틈을 차례로 찾아 피한다
+dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,rat_flood] --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 

@@ -109,6 +109,30 @@ const Bosses = {
       { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.8, seconds: 5.6, move: 'green', react: 0.6, say: '회색으로 멈춘 동안 초록 줄 위로 간다' },
     ],
   },
+  plague_marshal: {
+    enter: async game => {
+      const id = 'plague_marshal';
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'patterns', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1200);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto boss ${id}`);
+      await game.until(t => /plague_marshal:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 15000, game.state);
+    },
+    phase: { 2: 0.35, 3: 0.26 },
+    attacks: [
+      { id: 'spear_thrust', name: '창 찌르기', from: 1, wind: 0.6, seconds: 2.0, move: 'out', say: '창끝 줄 옆으로 비킨다' },
+      { id: 'rat_charge', name: '쥐 떼 돌격', from: 1, wind: 0.8, seconds: 2.4, move: 'out', say: '달려올 길 옆으로 비킨다' },
+      { id: 'call_rats', name: '쥐 부르기', from: 1, wind: 0.8, seconds: 3.0, move: 'stay', say: '포자 웅덩이 밖에서 잡는다. 안에서 죽으면 되살아난다' },
+      { id: 'spore_breath', name: '포자 숨', from: 1, wind: 1.2, seconds: 3.2, move: 'plan', near: [3, 8], say: '원 밖으로 나가고, 남은 웅덩이를 밟지 않는다' },
+      { id: 'swarm', name: '쥐 떼로 흩어지기', from: 2, wind: 1.0, seconds: 9.0, move: 'plan', near: [3, 8], say: '투구 없는 쥐 떼를 하나씩 부순다. 끝에 모이는 큰 원은 피한다' },
+      { id: 'plague_banner', name: '필살기: 역병의 깃발', from: 2, wind: 1.6, seconds: 6.0, move: 'plan', near: [3, 9], say: '띠와 띠 사이로 옮긴다. 깃발을 부수면 남은 띠가 사라진다' },
+      { id: 'rat_flood', name: '필살기: 쥐의 홍수', from: 3, wind: 1.6, seconds: 7.0, move: 'green', react: 0.5, say: '빛나는 갓 앞 틈으로 물결을 흘려보낸다' },
+    ],
+  },
   void_devourer: {
     enter: async game => {
       const id = 'void_devourer';

@@ -3408,6 +3408,150 @@ async function echo(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 역병 군단장 (EB4, 2026-12-22, Docs/Bosses.md 흩어지기·되살림·물결)
+// A dead knight worn by rats: his rotten hall, every blow mid wind-up and as it lands, the heaps he scatters into with the
+// copy among them, broken one by one and all at once, a rat that falls in his spores getting up, the caps' gaps, his fall.
+async function swarm(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 역병 군단장 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`swarm-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'plague_marshal';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses hold; heal; clear; goto arena ${id}`);
+    await game.wait(2500);
+    let s = await game.state();
+    check(s.arena === 'Rot', `썩은 버섯 방에 들어왔다 (${s.arena}, ${s.arenaForm})`);
+    check(/:Dormant/.test(state(s)), `깨기 전에는 빈 갑옷이다 (${state(s)})`);
+    await shot('asleep', '썩은 버섯 방: 쥐들이 빈 갑옷을 지고 돈다');
+    await game.send(`heal; bosses wake; goto boss ${id}`);
+    await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    await rest(700);
+    await shot('entrance-1', '등장: 쥐들이 갑옷으로 모인다');
+    await rest(1300);
+    await shot('entrance-2', '등장: 투구를 쓰고 일어선다');
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.swarm.heaps && !/:(Announce|Roar|Telegraph|Strike|Scatter)/.test(state(t)), 16000, game.state);
+    // [attack, name, telegraph seconds, finisher, phase it belongs to]
+    const uses = [
+      ['spear_thrust', '창 찌르기', 0.6, false, 1], ['rat_charge', '쥐 떼 돌격', 0.8, false, 1], ['call_rats', '쥐 부르기', 0.8, false, 1], ['spore_breath', '포자 숨', 1.2, false, 1],
+      ['swarm', '쥐 떼로 흩어지기', 1.0, false, 2], ['plague_banner', '역병의 깃발', 1.6, true, 2],
+      ['swarm', '쥐 떼로 흩어지기(가짜)', 1.0, false, 3], ['rat_flood', '쥐의 홍수', 1.6, true, 3],
+    ];
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        phase = from;
+        await quiet();
+        await game.send(`heal; clear; boss ${id} hurt ${phase === 2 ? 0.35 : 0.26}`);
+        await game.wait(700);
+        await shot(`phase${phase}`, `${phase}페이즈로 넘어가는 순간`);
+        await rest(2600);
+        s = await game.state();
+        check(has(state(s), `:p${phase}:`), `${phase}페이즈 (${state(s)})`);
+      }
+      if (!pc && from === 1) continue;
+      await game.send(`heal; clear; goto boss ${id}`);
+      await rest(1000);
+      await quiet();
+      const before = await game.state();
+      await game.send(`heal; clear; goto boss ${id}; boss ${id} use ${attack}`);
+      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
+      s = await game.state();
+      check(has(state(s), `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${state(s)})`);
+      if (attack !== 'call_rats') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      const file = attack === 'swarm' && from === 3 ? 'swarm3' : attack;
+      await shot(file, `${name} 전조`);
+      if (attack === 'plague_banner') {
+        const up = await game.until(t => t.swarm.banner, 3000, game.state);
+        check(!!up, `역병의 깃발: 깃발이 땅에 섰다 (${up ? up.swarm.banner : false})`);
+        check(s.swarm.murk > 0 || (up && up.swarm.murk > 0), `역병의 깃발: 공기가 흐려진다 (${up ? up.swarm.murk : s.swarm.murk})`);
+      }
+      if (attack === 'rat_flood') {
+        const lit = await game.until(t => t.swarm.caps > 0, 1500, game.state);
+        check(!!lit, `쥐의 홍수: 틈마다 갓이 빛난다 (${lit ? lit.swarm.caps : 0})`);
+      }
+      await rest(Math.round(telegraph * 400) + 80);
+      await shot(`${file}-hit`, `${name} 터진 순간`);
+      if (attack === 'spore_breath') {
+        // One of his own, down in the spores where it stands: it lies there and is up again.
+        await game.send('heal; spawn plague_rat 0.5 0.5 30 kept; clear');
+        const lies = await game.until(t => t.swarm.carrion > 0, 1500, game.state);
+        check(!!lies, `포자 속에서 쓰러진 쥐가 그 자리에 남는다 (${lies ? lies.swarm.carrion : 0})`);
+        await shot('carrion', '포자 속에 쓰러진 쥐');
+        const up = await game.until(t => t.swarm.risen > before.swarm.risen, 6000, game.state);
+        check(!!up, `쓰러진 쥐가 다시 일어난다 (${up ? up.swarm.risen : before.swarm.risen})`);
+        await shot('risen', '다시 일어난 쥐');
+      }
+      if (attack === 'swarm') {
+        const many = from === 3 ? 5 : 3;
+        const heaps = await game.until(t => t.swarm.heaps >= many && t.swarm.drawn >= many, 2500, game.state);
+        check(!!heaps, `쥐 떼 ${many}으로 흩어진다 (${heaps ? `${heaps.swarm.heaps}, 그림 ${heaps.swarm.drawn}` : '없음'})`);
+        if (from === 3) check(!!heaps && heaps.swarm.copy, `투구를 쓴 가짜가 섞여 있다 (${heaps ? heaps.swarm.copy : '없음'})`);
+        await rest(900);
+        await shot(`${file}-heaps`, '쥐 떼들이 돌아가며 문다');
+        if (from === 2) {
+          await game.send(`heal; boss ${id} breakrats 1`);
+          await game.wait(150);
+          s = await game.state();
+          check(s.swarm.broken > before.swarm.broken, `쥐 떼 하나를 부쉈다 (${s.swarm.broken})`);
+          await shot('swarm-broken', '쥐 떼 하나가 부서진 순간');
+          const met = await game.until(t => t.swarm.gathered > before.swarm.gathered, 12000, game.state);
+          check(!!met, `남은 쥐가 모여 다시 일어선다 (${met ? met.swarm.gathered : '그대로'})`);
+          await game.wait(150);
+          await shot('swarm-gathered', '모여서 다시 일어선 순간');
+        } else {
+          await game.send(`heal; boss ${id} breakrats`);
+          const stun = await game.until(t => /:Stun/.test(state(t)), 2000, game.state);
+          check(!!stun, `모두 부수면 비틀거린다 (${stun ? state(stun) : '없음'})`);
+          await game.wait(500);
+          await shot('swarm-stun', '모두 부쉈을 때: 비틀거림');
+        }
+      }
+      if (attack === 'plague_banner') {
+        await rest(900);
+        await shot('plague_banner-later', '역병의 깃발: 뒤이은 띠');
+        const gone = await game.until(t => !t.swarm.banner, 9000, game.state);
+        check(!!gone, `역병의 깃발: 띠가 끝나면 깃발이 사라진다 (${gone ? gone.swarm.banner : true})`);
+      }
+      if (attack === 'rat_flood') {
+        await rest(800);
+        await shot('rat_flood-later', '쥐의 홍수: 물결이 방을 가로지른다');
+        const dry = await game.until(t => !t.swarm.waves && !t.swarm.caps, 9000, game.state);
+        check(!!dry, `쥐의 홍수: 물결이 지나가고 갓이 꺼진다 (${dry ? dry.swarm.caps : '그대로'})`);
+        const clear = await game.until(t => t.swarm.murk < 0.05, 6000, game.state);
+        check(!!clear, `쥐의 홍수: 공기가 맑아진다 (${clear ? clear.swarm.murk : '그대로'})`);
+      }
+    }
+    await rest(1500);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; boss ${id} hurt 1`);
+    await game.wait(600);
+    await shot('fall-1', '쓰러짐: 갑옷이 무너지고 쥐가 흩어진다');
+    await game.wait(1900);
+    s = await game.state();
+    check(s.swarm.fallen === 1 && !has(s.bosses, id), `쓰러졌다 (${s.swarm.fallen}, ${s.bosses})`);
+    await shot('fall-2', '쓰러짐: 투구만 남는다');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 공허의 포식자 (EB6, 2026-12-22, Docs/Bosses.md 큰 몸·삼키기·섬)
 // A whale over the void: five lamps on five isles wake it, its body's four parts, every attack mid wind-up and as it lands,
 // being swallowed and beating the way out, an isle that shakes and falls, its fall; then called again awakened.
@@ -13579,7 +13723,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, twins, dial, echo, devourer, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { menu, twins, dial, echo, swarm, devourer, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
