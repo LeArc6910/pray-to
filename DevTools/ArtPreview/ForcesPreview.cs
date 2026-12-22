@@ -15,7 +15,7 @@ namespace Game.Client
         public static bool Write(string folder, PixelImage sand, PixelImage flooded, PixelImage nest)
         {
             Directory.CreateDirectory(folder);
-            const int Width = 400, SandEnd = 268, WaterEnd = 548, Height = 600;
+            const int Width = 400, SandEnd = 268, WaterEnd = 548, Height = 670;
             var sheet = new PixelImage(Width, Height);
             for (int ty = 0; ty < Height; ty++)
                 for (int tx = 0; tx < Width; tx++)
@@ -84,6 +84,14 @@ namespace Game.Client
             Put(ForceArt.Thread(32, 0), 284, y);
             Put(ForceArt.Thread(170, 1), 220, y + 10);
             y += 22;
+
+            // A line that turns (N4): 128 px at 0.8 tiles wide, four frames, then 0.4 and 1.5 wide, and the arrowhead.
+            for (int f = 0; f < F; f++) Put(ForceArt.SweepBand(128, 13, f), 4 + f % 2 * 140, y + f / 2 * 18);
+            Put(ForceArt.SweepHead(), 290, y + 3);
+            y += 38;
+            Put(ForceArt.SweepBand(160, 6, 0), 4, y + 8);
+            Put(ForceArt.SweepBand(160, 24, 1), 180, y);
+            y += 28;
 
             var cut = new PixelImage(Width, y);
             cut.Draw(sheet, 0, 0);

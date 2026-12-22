@@ -184,7 +184,8 @@ namespace Game.Core
                         "banner" => PropKind.Banner,
                         "puddle" => PropKind.Puddle,
                         "gate" => PropKind.Gate,
-                        _ => throw new FormatException($"props의 종류는 vent, pillar, vein, pit, crystal, banner, puddle, gate 가운데 하나입니다('{bits[0]}')."),
+                        "plate" => PropKind.Plate,
+                        _ => throw new FormatException($"props의 종류는 vent, pillar, vein, pit, crystal, banner, puddle, gate, plate 가운데 하나입니다('{bits[0]}')."),
                     };
                     int count = bits.Length == 2 ? SheetValues.ParseNumber(bits[1], "props") : 1;
                     if (bits.Length > 2 || count < 1) throw new FormatException($"props는 vent*3처럼 적습니다('{item}').");

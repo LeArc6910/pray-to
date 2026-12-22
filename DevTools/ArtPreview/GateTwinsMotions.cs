@@ -153,6 +153,7 @@ namespace Game.Client
             TwinFx(Path.Combine(folder, "gate_twins_fx.png"), ground);
             TwinDuo(Path.Combine(folder, "gate_twins_duo.png"), ground);
             TwinGif(Path.Combine(folder, "gate_twins.gif"), ground);
+            TwinMotions(Path.Combine(folder, "motion"), ground);
             return TwinSounds(Path.Combine(folder, "sound"));
         }
 
@@ -310,6 +311,33 @@ namespace Game.Client
                 }
             }
             Gif.Save(path, width, height, frames);
+        }
+
+        // Each motion as a moving picture of its own at its true speed, from the side and the front (motion/), for the
+        // check page the person ticks (Docs/EndgameHandover.md 6).
+        static void TwinMotions(string folder, Rgba ground)
+        {
+            Directory.CreateDirectory(folder);
+            int W = GateTwinsArt.Width, H = GateTwinsArt.Height, width = 2 * W;
+            foreach (bool ember in new[] { false, true })
+                foreach (var (name, steps) in TwinSequences(ember))
+                {
+                    var frames = new List<(Rgba[] Pixels, int Centiseconds)>();
+                    float total = steps.Sum(f => f.Seconds);
+                    for (float time = 0; time < total; time += 0.04f)
+                    {
+                        var canvas = new PixelImage(width, H);
+                        canvas.Fill(0, 0, width, H, ground);
+                        var (pose, frame) = TwinAt(steps, time);
+                        TwinBlit(canvas, GateTwinsArt.Draw(BossView.Side, pose, frame, ember), 0, 0, ground);
+                        TwinBlit(canvas, GateTwinsArt.Draw(BossView.Front, pose, frame, ember), W, 0, ground);
+                        var pixels = new Rgba[width * H];
+                        for (int y = 0; y < H; y++)
+                            for (int x = 0; x < width; x++) pixels[y * width + x] = canvas[x, y];
+                        frames.Add((pixels, 4));
+                    }
+                    Gif.Save(Path.Combine(folder, $"{(ember ? "ember" : "frost")}_{name.Split(' ', ',')[0]}.gif"), width, H, frames);
+                }
         }
 
         static bool TwinSounds(string folder)

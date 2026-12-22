@@ -39,6 +39,7 @@
 | EffectsRework.md | 이펙트 점검과 개선안(E1~E7, F1~F3) | 끝남 | 53 |
 | EndgameBossConcepts.md | 엔드게임 보스 외형·기술·필살기 컨셉 | 진행 | 31 |
 | EndgameBosses.md | 엔드게임 보스 6종 인게임 구현 기획안 | 진행 | 29 |
+| EndgameHandover.md | 남은 엔드게임 보스 나란히 만들기: 묶음·의존·파일 나누기·확인 페이지 | 진행 | 9 |
 | Farming.md | 농사 규칙과 시트 | 참고 | 14 |
 | Feel.md | 손맛: 사건과 피드백 조각 | 참고 | 12 |
 | FinisherFixesA.md | 필살기 개선 묶음 A 기록 | 끝남 | 4 |

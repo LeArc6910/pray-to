@@ -210,6 +210,7 @@ namespace Game.Core
             PropKind.Banner => 0.6f,
             PropKind.Puddle => PuddleRadius,
             PropKind.Gate => GateRadius,
+            PropKind.Plate => PlateRadius,
             _ => 0.8f,
         };
 
@@ -226,12 +227,14 @@ namespace Game.Core
             // The first sand pit is the big one in the middle (R3); the rest stand round it.
             if (kinds.Remove(PropKind.Pit))
                 _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Pit, boss.Home, BigPitRadius, 0));
+            int plates = 0;
             for (int i = 0; i < kinds.Count; i++)
             {
                 float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : kinds[i] == PropKind.Puddle ? PuddleRadiusOf(boss.Definition) : PropRadius(kinds[i]);
                 var at = kinds[i] == PropKind.Pit ? boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach)
                     : Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach), radius);
-                _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i])));
+                _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i]))
+                    { Order = kinds[i] == PropKind.Plate ? ++plates : 0 });
             }
         }
 

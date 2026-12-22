@@ -1,0 +1,110 @@
+# 엔드게임 보스 나란히 만들기: 인계
+
+보스 하나를 맡은 새 세션이 읽고 바로 시작하는 문서다. 무엇을 만드는지는 `Docs/EndgameBosses.md`(EB1~EB7)와 `Docs/PostEndingBosses.md`(EB8~EB10), 이름과 외형은 `Docs/EndgameBossConcepts.md`에 있다. 여기에는 나누는 법만 적는다.
+
+## 1. 사람이 정한 것 (2026-12-22)
+
+- 로컬에서 받은 시안이 있는 보스를 전부 엔진에 넣는다. 이전 보스들과 같은 과정: 모션(입장·대기·공격·피격·사망), 공격 패턴, 이펙트·소리, 데이터 시트, 테스트, Playtest 장면
+- 모든 공격에 경고 표시가 있어야 한다. `warn=none` 금지
+- 어려움(보스 체력 ×2.5, 공격 ×1.3)에서도 필살기가 가득 찬 체력을 한 방에 죽이지 않는다. 레벨 45 이상 보스는 난이도 배수로 95%를 넘지 않게 이미 막혀 있다(`DamageBands.SparedLevel`·`SparedShare`). `--hits --difficulty hard`로 확인한다
+- 시안이 없는 보스는 건너뛴다: **붉은 별의 용(EB8), 검은 물의 어미 히드라(EB9)**. 사람이 다시 말할 때까지 시작하지 않는다
+- 동시에 작업할 수 있는 보스는 동시에 한다. 세션은 총괄이 만든다(`model: opus`, `effort: high`)
+- 보스 하나가 끝나면 푸시하고(`CLOUD_LOG.md` 요청 대조 포함) 확인 페이지를 갱신한다(6절)
+- 웹 점검은 바뀐 구역만(`sweep.js --only`). 컨텍스트가 15만을 넘으면 이 문서 8절에 남은 일을 적고 총괄에 알린다
+
+## 2. 묶음
+
+| 묶음 | 보스(id) | 웹 구역 | 만들 새 기능 | 시작 조건 |
+|---|---|---|---|---|
+| EB1 | 문지기 쌍둥이(`gate_twins`) | `twins` | N1·N1b·N2·N5·`Split` | 끝남 |
+| **EB2** | 용사 카일(`hero_kyle`) | `echo` | N6 메아리, N10 새벽 깨어남, N11 구르기 끝 노리기 | 지금 |
+| **EB3** | 왕실 거신(`royal_colossus`) | `dial` | N8 컨베이어, `Dial` 아레나 (N4·N7은 됨) | 지금 |
+| **EB4** | 역병 군단장(`plague_marshal`) | `swarm` | N3 나뉘고 합치기, N12 포자 웅덩이, N13 물체 앞 파도 틈 | 지금(N1 위에) |
+| **EB5** | 옛 마왕(`old_demon_king`) | `shadow` | N14 움직임 기록 그림자, N15 모은 열쇠, 페이즈 모양 | 지금 |
+| **EB6** | 공허의 포식자(`void_devourer`) | `devourer` | N16 큰 몸, N17 삼키기, N18 섬, N19 각성 | 지금(N1·N4 위에) |
+| **EB10** | 검은 날개의 사도(`fallen_apostle`) | `apostle` | N31~N34 | 지금. 각성(N19) 연결만 EB6 뒤 |
+| EB7 | 엔딩 넷(보스 없음) | | N20·N21 | EB6이 끝난 뒤 |
+| EB8 · EB9 | `red_dragon` · `black_hydra` | `hydra`(EB9) | | **보류**(시안 없음) |
+
+- **동시에 가능**: EB2, EB3, EB4, EB5, EB6, EB10
+- **순서가 필요**: EB6 → EB7, (보류가 풀리면) EB6·EB7 → EB8 → EB9
+- EB8 → EB9 → EB10은 **이야기 순서**다. EB10은 싸움을 먼저 만들되, 이야기에서는 앞 단계가 `needs`로 막혀 기다린다. 그 순서를 풀지 않는다
+- EB10의 등불은 `StoodOn(prop, reach)`를 쓴다. 각성 단계 패턴은 표와 코드 자리만 두고, EB6의 N19가 main에 들어오면 잇는다
+- EB5의 열쇠·칼집은 EB1·EB2의 이야기 단계가 준다. EB2가 아직이면 열쇠 아이템 id만 `Docs/EndgameBosses.md`대로 읽고, 없을 때의 동작(효과 없음)을 시험한다
+
+한꺼번에 여섯이 부담이면 이 순서로 켠다: 먼저 EB2·EB3·EB6(EB6이 가장 길고 EB7·EB10이 기다린다), 다음 EB4·EB5·EB10.
+
+## 3. 이미 있는 바탕
+
+- **N4 도는 줄, N7 밟는 판**: `Docs/Bosses.md` "도는 줄과 판". EB3은 넓은 띠 대신 제 시곗바늘 그림과 숫자 판, 밟는 소리를 붙인다. EB6 「별의 숨」도 `sweep`이다
+- **열림 조건**(`needs`), 열쇠, 잠긴 문 문구: EB0에서 됐다
+- **EB1이 만든 것**: 3.1절
+- 장판은 한 스냅숏에 16까지다. 바늘·줄·웅덩이를 함께 쓰는 페이즈는 이 수를 먼저 센다
+
+### 3.1 여러 몸(N1)과 나뉜 아레나
+
+쓰는 법과 보스 하나를 더할 때 고치는 파일 표는 `Docs/Bosses.md` "다음 보스를 만들 때 (EB1에서 실제로 고친 자리)"에 있다. **먼저 읽는다.**
+
+- 몸이 둘인 보스는 시트의 `twin` 열과 `World.BossTwin.cs`로 된다. 나뉜 방은 `ArenaKind.Gate`
+- **쌍은 둘까지다.** 공격을 스스로 고르는 온전한 몸이 셋 이상이면 `Boss.Twin`을 목록으로 바꿔야 한다. 그런데 EB4의 조각과 EB6의 부위(지느러미·눈·꼬리)는 그럴 필요가 없어 보인다. 둘 다 "체력이 따로 있고 때릴 수 있는 것"이고, 이미 있는 `BossProp`(`World.BossProps.cs`)이 체력(`PropHealthFor`, 보스 체력의 몫), 맞기(`StrikeProp`), 스냅숏, 움직임(거울상처럼 `Position`을 틱마다 옮김)을 갖췄다. 새 `PropKind`를 하나씩 더하고, 부서질 때 보스 체력을 깎거나 공격을 약하게 하는 것만 붙인다. 코드를 읽고 고른 길이며 만들어 보지는 않았다
+- 이 길로 가면 EB4와 EB6은 서로 기다리지 않는다. `Twin`을 목록으로 바꿔야겠다고 판단한 세션은 고치기 전에 총괄에 알린다(다른 쪽과 겹친다)
+
+## 4. 시안
+
+- 브랜치 `boss-concepts-draft`의 `art-drafts/bosses/`(Git LFS). 보스마다 front, frontside, side, backside, back 다섯 장
+- 꺼내기: `git fetch origin boss-concepts-draft && git show origin/boss-concepts-draft:art-drafts/bosses/<id>_front.png | git lfs smudge > 받을자리.png`. 시안을 main에 넣지 않는다
+- 시안은 참고다. 게임 안 그림은 `Art/`의 코드(`<보스>Art*.cs`)로 그린다. 그대로 본뜰 때 고칠 것:
+  - `void_devourer`: back이 왼쪽을 본다. 몸의 굽이가 장마다 다르다
+  - `hero_kyle`: 칼 자세가 장마다 다르다. 하나로 맞춘다
+  - 바닥 그림자가 그림에 박힌 장이 있다. 그림자는 게임이 그리므로 뺀다
+- `fallen_apostle`은 시험 삼아 만든 브랜치 `claude/elastic-payne-9b6a39`가 있다(시트, `FallenApostleArt.cs`·`.Rows.cs`, `ArtPreview/FallenApostleMotions.cs`). Unity 쪽 컴파일과 플레이를 거치지 않았고 N31~N34를 있던 모양으로 대신했다. EB10은 그 브랜치를 먼저 읽고 가져올 것만 옮긴다. 브랜치째 합치지 않는다
+
+## 5. 파일이 부딪히지 않게
+
+**자기 파일에**: 규칙 `World.<보스>.cs`, 화면 `WorldView.<보스>.cs`, 그림 `Art/<보스>Art*.cs`, 시험 `<보스>Tests.cs`, 미리보기 `ArtPreview/<보스>Motions.cs`.
+
+**여럿이 고치는 파일에는 줄만 더한다**(정리·재정렬·이름 바꾸기 금지):
+
+| 갈래 | 파일 |
+|---|---|
+| 시트 | `Data/Bosses/bosses.csv`, `boss_attacks.csv`, `arenas.csv`, `Loot/item_bases.csv`, `Story/story.csv`, `Guide/goals.csv` |
+| Core | `BossSheet.cs`, `Entities.cs`, `World.Boss.cs`, `World.Gates.cs`, `World.RiftDefense.cs`, `DamageBands.cs`, `LairGenerator.cs`, `Net/Protocol.cs`, `WorldHost.cs`, `WorldClient.cs`, `BotPilot.cs` |
+| Client | `WorldView.cs`, `WorldView.Bosses.cs`, `.Finisher.cs`, `.Shots.cs`, `.FogWall.cs`, `.Cues.cs`, `.Forces.cs`, `GameRoot.cs`, `Playtest.cs`, `Art/CreatureArt.cs`, `ItemArt.cs`, `MusicArt.cs`, `ShotArt.cs`, `GroundArt.Gimmick.cs` |
+| 도구 | `ArtPreview/Program.cs`, `TellsCheck.cs`, `GapCheck.cs`, `BossFxPreview.cs`, `CoreSandbox/BossSim.cs`, `WebPlaytest/sweep.js` |
+| 시험의 보스 목록 | `BossLairTests`, `BossWakeTests`, `BossFinisherRuleTests`, `VeinEaterTests`, `ArenaTests` |
+| 번호 | `MusicArt.cs`의 `Seed`는 미리 나눈다: EB2 39~40, EB3 41~42, EB4 43~44, EB5 45~46, EB6 47~49, EB10 50~52 |
+| 문서 | `CLOUD_LOG.md`, `Docs/Bosses.md`, `Docs/Commands.md`, `Docs/Playtest.md` |
+
+규칙:
+
+1. 새 기능(N)은 먼저 시험과 함께 작게 푸시하고, 그다음 보스를 올린다. 늦게 큰 덩어리로 올릴수록 많이 부딪힌다
+2. 푸시 전마다 `git fetch origin main && git rebase origin/main`. 충돌은 **양쪽을 다 남긴다**. 리베이스한 뒤 전체 `dotnet test`와 `UnityCompileCheck`를 다시 돌린다. 강제 푸시는 하지 않는다
+3. `Protocol.Version`: 통신 형식을 바꾼 푸시마다 가운데 수를 하나 올린다. 부딪히면 main의 값 + 1. enum 값(`AttackShape`, `HazardShape`, `PropKind` 등)은 끝에 더한다. 두 세션이 같은 자리에 더했으면 먼저 들어간 쪽이 앞이다
+4. `CLOUD_LOG.md`는 맨 위에 자기 항목 하나. 부딪히면 둘 다 남긴다
+5. 다른 보스의 줄과 그림은 고치지 않는다. 버그를 찾으면 총괄에 알린다
+6. 커밋과 브랜치에 도구 이름을 남기지 않는다(`CLAUDE.md` 규칙). main에 바로 푸시한다
+
+## 6. 확인 페이지
+
+주소: https://claude.ai/artifact/ENReaqeJStM1PBjFwGucvn ("엔드게임 보스 확인", 비공개). 사람이 보스마다 사진을 보고 체크하고 메모한다. 새 페이지를 만들지 말고 이 주소를 갱신한다.
+
+1. Artifact 도구 `action: "read"`, `url`로 지금 판을 받는다. 늘 받은 파일 위에서 고친다
+2. `<script id="bosses" type="application/json">` 안에서 **자기 보스 항목만** 고친다. 모양은 `{id, title, state, note, items: [{id, label, desc, img, audio}]}`, `id`는 `eb2`처럼. 끝났으면 `state`는 `"완료"`. JSON 안의 `<`는 `\u003c`로 적는다
+3. 사진·영상 프레임은 `files`에 `img/<묶음>/<이름>.png` 꼴로 넣고 항목의 `img`가 그 경로를 가리킨다. 모션마다 하나, 공격 패턴마다 하나(경고가 보이는 순간과 터지는 순간). 모션은 움직이는 그림이 좋다: `ArtPreview/GateTwinsMotions.cs`의 `TwinMotions`처럼 모션마다 GIF를 `out/anim/<보스>/motion/`에 내보낸다. 소리는 `audio`에 `snd/<묶음>/<이름>.wav`를 적으면 재생 단추가 붙는다
+4. 같은 `url`로 발행한다. `capabilities`는 넘기지 않는다(그대로 남는다). 그 사이 다른 세션이 올려 거절되면, 돌려받은 새 판에 자기 항목만 다시 넣어 올린다. `force`는 쓰지 않는다
+5. 체크와 메모는 db의 `checks`에 `<보스>__<항목>` 문서로 남는다. 한 번 올린 항목의 `id`는 바꾸지 않는다. 사람의 메모는 `ArtifactData`의 `list`(`collection: checks`)로 읽고, 고칠 것이 있으면 고친 뒤 그 항목 설명에 적는다
+
+## 7. 보스 하나를 마치는 순서
+
+1. 새 기능 N과 시험 → 푸시
+2. 시트 줄, 아레나, `World.<보스>.cs`, 시험. `CoreSandbox -- --hits`를 보통과 `--difficulty hard`로 재고, 봇 전투로 `Docs/EndgameBosses.md`의 "봇 전투로 잴 기준"과 견준다
+3. 그림: 시안 한 방향의 작은 그림 먼저 → 모션 → 이펙트·소리. `ArtPreview -- --only <종류>`로 확인
+4. `Playtest.cs` 장면(`boss <id>`)과 `sweep.js` 구역
+5. 전체 테스트, `UnityCompileCheck`, WebGL 컴파일 → `CLOUD_LOG.md`와 함께 푸시
+6. 배포를 기다려 `sweep.js --wait <커밋> --only <구역>`. 사진을 직접 열어 본다
+7. 확인 페이지 갱신, 이 문서 2절의 시작 조건 칸을 "끝남"으로
+8. `send_message`로 `@parent`에 결과(페이지 주소, 못 한 것 포함)를 보내고 차례를 끝낸다
+
+## 8. 남긴 일
+
+- (세션이 넘길 때 여기에 적는다)

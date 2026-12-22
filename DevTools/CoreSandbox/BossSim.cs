@@ -327,7 +327,8 @@ namespace CoreSandbox
                 if (hazard.Safe || hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Wave) continue;
                 // Bands that land one after another (R4a) are read together below, and so is the star maze (R4b).
                 if (hazard.Order > 0 && hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Maze) continue;
-                if (!hazard.Contains(player.Position, World.PlayerRadius + 0.3f)) continue;
+                // A line that turns is read by where it is about to be (N4).
+                if (!(hazard.Shape == HazardShape.Sweep ? world.SweepStrikes(hazard, player.Position, 0.3f) : hazard.Contains(player.Position, World.PlayerRadius + 0.3f))) continue;
                 // A blast that spares the shaded (R2b): behind the nearest pillar from the boss.
                 if (hazard.Shades)
                 {
@@ -344,7 +345,7 @@ namespace CoreSandbox
                     continue;
                 }
                 var offset = player.Position - hazard.Position;
-                if (hazard.Shape == HazardShape.Line || hazard.IsGround && hazard.Width > 0)
+                if (hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Sweep || hazard.IsGround && hazard.Width > 0)
                 {
                     // Sideways, toward whichever edge is nearer.
                     var side = new Vec2(-hazard.Direction.Y, hazard.Direction.X);

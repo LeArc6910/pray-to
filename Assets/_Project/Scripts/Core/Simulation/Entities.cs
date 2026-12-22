@@ -1362,6 +1362,9 @@ namespace Game.Core
         // EB1 (a pair's joint attack, AttackShape.Cord): a cord from Position along Direction, Size long and Width across,
         // that goes with the two bodies it runs between; whoever touches it is hurt (World.WorkCord).
         Cord,
+        // N4 (AttackShape.Sweep): a line from Position along Direction, Size long and Width wide, that turns about its
+        // start; it strikes whoever it touches on its way (World.WorkSweep) and is gone at its ResolveTick.
+        Sweep,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1468,6 +1471,18 @@ namespace Game.Core
         // nothing pulls, less pushes), and when that one ends. 0 for none.
         internal float FlipSpeed { get; set; }
         internal long FlipUntil { get; set; }
+
+        // N4 (HazardShape.Sweep): harmless until LiveTick (its wind-up); how fast it turns now (degrees a second); the
+        // tick its speed changes to NextRate, -1 for none (the wind-up's end, or the end of the shake before it turns
+        // back); held still by whoever stands on its plate (N7), and its number among its boss's, from 1 (the plate's
+        // Order); and when each player may be struck by it again.
+        public long LiveTick { get; internal set; }
+        public float Rate { get; internal set; }
+        public long RateTick { get; internal set; } = -1;
+        public float NextRate { get; internal set; }
+        public bool Held { get; internal set; }
+        public int Hand { get; internal set; }
+        internal Dictionary<int, long> StruckUntil { get; set; }
 
         // Whether a circle of the given radius at point touches the area.
         public bool Contains(Vec2 point, float radius)

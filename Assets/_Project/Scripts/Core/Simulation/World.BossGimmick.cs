@@ -351,7 +351,8 @@ namespace Game.Core
         // for one who has the clue.
         public byte PropMark(BossProp prop, Player viewer)
         {
-            int order = prop.Order > 0 && FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss) ? Math.Min(prop.Order, 15) : 0;
+            // A plate of the fight itself (N7) says which line it holds to everyone.
+            int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);
         }
     }

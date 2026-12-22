@@ -108,6 +108,10 @@ namespace Game.Core
         Cord,
         // EB1: a circle round each body strikes, and as it does the two change places.
         Swap,
+        // N4 (Docs/EndgameBosses.md, the royal colossus's clock hands): count lines from the boss that turn about it once
+        // the wind-up is over, speed degrees a second (less than nothing the other way round), for spread seconds,
+        // angle degrees apart (0: evenly all round): keep ahead of one, or roll through it (World.BossSweep).
+        Sweep,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -369,7 +373,7 @@ namespace Game.Core
             || Shape == AttackShape.Leap || Shape == AttackShape.Pluck || Shape == AttackShape.Orbit || Shape == AttackShape.Eat || Shape == AttackShape.Cover
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
-            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap);
+            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -459,7 +463,7 @@ namespace Game.Core
                 if (copy != this)
                 {
                     copy.Telegraph = Math.Max(Telegraph * tempo, Math.Min(Telegraph, floor));
-                    if (Speed > 0) copy.Speed = Speed * move;
+                    if (Speed != 0) copy.Speed = Speed * move;
                 }
                 if (boosts.TryGetValue(phase, out var list))
                 {
@@ -865,7 +869,8 @@ namespace Game.Core
                         Number(row, "width"),
                         Whole(row, "count"),
                         Number(row, "spread"),
-                        Number(row, "speed"),
+                        // Only a sweep turns either way round (N4).
+                        shape == AttackShape.Sweep && row["speed"].Length > 0 ? SheetValues.ParseSignedDecimal(row["speed"], "speed") : Number(row, "speed"),
                         Number(row, "cooldown"),
                         Whole(row, "weight"),
                         row["summon"].Length > 0 ? FindMonster(monsters, row["summon"]) : null,
@@ -1121,6 +1126,11 @@ namespace Game.Core
                     break;
                 case AttackShape.Swap:
                     Need(attack.Radius > 0 && attack.Damage > 0, "radius(몸 둘레의 원), damage");
+                    break;
+                case AttackShape.Sweep:
+                    Need(attack.Length > 0 && attack.Width > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Count <= World.MostSweeps
+                        && attack.Spread > 0 && attack.Speed != 0 && MathF.Abs(attack.Speed) <= World.FastestSweep,
+                        $"length, width, damage, count(바늘 1~{World.MostSweeps}), spread(도는 초), speed(초당 각도, -{World.FastestSweep}~{World.FastestSweep}, 0은 안 됨)");
                     break;
                 case AttackShape.Pluck:
                     Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원, count가 있으면 새로 치는 거미줄 크기), damage");

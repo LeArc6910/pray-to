@@ -910,13 +910,15 @@ namespace Game.Core
             var ground = World.Hazards.Where(h => h.IsGround && InView(h.Position, h.Size)).OrderByDescending(h => h.StartTick).Take(MaxGroundPerSnapshot).ToList();
             var hazards = World.Hazards
                 .Where(h => !h.Attached && !h.IsGround && InView(h.Position, h.Size))
-                .OrderBy(h => h.ResolveTick)
+                // A line that turns stays for long and would be left out first, and it is what one must keep ahead of (N4).
+                .OrderBy(h => h.Shape == HazardShape.Sweep ? 0 : 1).ThenBy(h => h.ResolveTick)
                 .Take(Math.Max(0, _config.MaxHazardsPerSnapshot - ground.Count))
                 .Concat(ground)
                 .Select(h => new HazardState(
                     h.Id, h.Shape, h.Position, h.Direction, h.Size, h.Width,
                     (int)(h.ResolveTick - World.Tick), (int)(h.ResolveTick - h.StartTick), h.Damage > 0,
-                    WarningOf(h), h.Mark != 0 ? (byte)(HazardState.MonsterMark | h.Mark) : (byte)Math.Min(WireCause(h), HazardState.MonsterMark - 1)))
+                    WarningOf(h), h.Mark != 0 ? (byte)(HazardState.MonsterMark | h.Mark) : (byte)Math.Min(WireCause(h), HazardState.MonsterMark - 1),
+                    h.Shape == HazardShape.Sweep ? World.SweepOf(h) : default))
                 .ToList();
 
             // When there are too many, what changes the fight matters most and swings least. A fallen boss is no longer

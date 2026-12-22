@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.157.0";
+        public const string Version = "0.158.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1413,12 +1413,57 @@ namespace Game.Core
         public ShotLook Look { get; }
     }
 
+    // How a line that turns (HazardShape.Sweep, N4) stands and turns: its angle in degrees at the snapshot's tick, its
+    // speed in degrees a second, and the speed it takes RateTicks later (-1: never). Not Live while its boss winds up;
+    // Held while someone stands on its plate.
+    public readonly struct SweepState
+    {
+        public SweepState(float angle, float rate, int rateTicks, float nextRate, bool live, bool held)
+        {
+            Angle = angle;
+            Rate = rate;
+            RateTicks = rateTicks;
+            NextRate = nextRate;
+            Live = live;
+            Held = held;
+        }
+
+        public float Angle { get; }
+        public float Rate { get; }
+        public int RateTicks { get; }
+        public float NextRate { get; }
+        public bool Live { get; }
+        public bool Held { get; }
+
+        public float AngleAfter(double ticks) => Held ? Angle : World.SweepAngle(Angle, Rate, RateTicks, NextRate, ticks);
+
+        internal void Write(BinaryWriter w)
+        {
+            w.Write((ushort)((int)MathF.Round(Angle / 360 * 65536) & 0xffff));
+            w.Write((short)MathF.Round(Rate * 100));
+            w.Write((short)Math.Clamp(RateTicks, -1, short.MaxValue));
+            w.Write((short)MathF.Round(NextRate * 100));
+            w.Write((byte)((Live ? 1 : 0) | (Held ? 2 : 0)));
+        }
+
+        internal static SweepState Read(BinaryReader r)
+        {
+            float angle = r.ReadUInt16() * 360f / 65536;
+            float rate = r.ReadInt16() / 100f;
+            int ticks = r.ReadInt16();
+            float next = r.ReadInt16() / 100f;
+            byte flags = r.ReadByte();
+            return new SweepState(angle, rate, ticks, next, (flags & 1) != 0, (flags & 2) != 0);
+        }
+    }
+
     // A telegraphed area. TicksLeft counts from the snapshot's tick to when it lands, out of Duration in all.
     public readonly struct HazardState
     {
         public HazardState(int id, HazardShape shape, Vec2 position, Vec2 direction, float size, float width, int ticksLeft, int duration, bool harmful,
-            AttackWarning warning = AttackWarning.Marked, byte cause = 0)
+            AttackWarning warning = AttackWarning.Marked, byte cause = 0, SweepState sweep = default)
         {
+            Sweep = sweep;
             Warning = warning;
             Cause = cause;
             Id = id;
@@ -1434,6 +1479,8 @@ namespace Game.Core
 
         public int Id { get; }
         public HazardShape Shape { get; }
+        // A line that turns (HazardShape.Sweep); nothing for the rest.
+        public SweepState Sweep { get; }
         public Vec2 Position { get; }
         public Vec2 Direction { get; }
         public float Size { get; }
@@ -1738,6 +1785,7 @@ namespace Game.Core
                 w.Write(hazard.Harmful);
                 w.Write((byte)hazard.Warning);
                 w.Write(hazard.Cause);
+                if (hazard.Shape == HazardShape.Sweep) hazard.Sweep.Write(w);
             }
 
             w.Write((ushort)Events.Count);
@@ -1900,9 +1948,11 @@ namespace Game.Core
             var hazards = new List<HazardState>(hazardCount);
             for (int i = 0; i < hazardCount; i++)
             {
+                int id = r.ReadInt32();
+                var shape = (HazardShape)r.ReadByte();
                 hazards.Add(new HazardState(
-                    r.ReadInt32(),
-                    (HazardShape)r.ReadByte(),
+                    id,
+                    shape,
                     r.ReadNear(position),
                     Protocol.UnpackDirection(r.ReadByte()),
                     r.ReadUInt16() / 8f,
@@ -1911,7 +1961,8 @@ namespace Game.Core
                     r.ReadInt16(),
                     r.ReadBoolean(),
                     (AttackWarning)r.ReadByte(),
-                    r.ReadByte()));
+                    r.ReadByte(),
+                    shape == HazardShape.Sweep ? SweepState.Read(r) : default));
             }
 
             int eventCount = r.ReadUInt16();

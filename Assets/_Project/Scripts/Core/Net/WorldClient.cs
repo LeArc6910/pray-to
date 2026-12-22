@@ -1906,9 +1906,35 @@ namespace Game.Core
                 double lands = latest.Tick + hazard.TicksLeft;
                 if (now > lands) continue;
                 double starts = lands - Math.Max(1, hazard.Duration);
+                if (hazard.Shape == HazardShape.Sweep)
+                {
+                    AddSweep(views, hazard, now - latest.Tick);
+                    continue;
+                }
                 views.Add(new HazardView(hazard, (float)Math.Clamp((now - starts) / Math.Max(1, hazard.Duration), 0, 1)));
             }
             return views;
+        }
+
+        // A line that turns (N4), where it has turned to right now. While its boss winds up it is also marked as any line
+        // is, filling until it starts to turn; the turning line itself is not Live yet and only shows which way it goes.
+        static void AddSweep(List<HazardView> views, HazardState hazard, double ahead)
+        {
+            var sweep = hazard.Sweep;
+            float angle = sweep.AngleAfter(ahead);
+            bool changed = sweep.RateTicks >= 0 && ahead >= sweep.RateTicks && !sweep.Held;
+            bool live = sweep.Live || changed;
+            var now = new SweepState(angle, changed ? sweep.NextRate : sweep.Rate, changed || sweep.RateTicks < 0 ? -1 : (int)Math.Max(0, sweep.RateTicks - ahead), sweep.NextRate, live, sweep.Held);
+            var way = Vec2.FromAngle(angle * MathF.PI / 180);
+            if (!live)
+            {
+                int wound = Math.Max(0, hazard.Duration - hazard.TicksLeft);
+                int all = Math.Max(1, wound + sweep.RateTicks);
+                views.Add(new HazardView(new HazardState(hazard.Id, HazardShape.Line, hazard.Position, way, hazard.Size, hazard.Width, sweep.RateTicks, all,
+                    hazard.Harmful, hazard.Warning, hazard.Cause), (float)Math.Clamp((wound + ahead) / all, 0, 1)));
+            }
+            views.Add(new HazardView(new HazardState(hazard.Id, HazardShape.Sweep, hazard.Position, way, hazard.Size, hazard.Width, hazard.TicksLeft, hazard.Duration,
+                hazard.Harmful, hazard.Warning, hazard.Cause, now), live ? 1 : 0));
         }
 
         // What this player wears and carries, as of the host's last inventory message.

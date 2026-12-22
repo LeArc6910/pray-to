@@ -182,6 +182,8 @@ namespace Game.Core
             if (attack.Shape == AttackShape.Charge && attack.Count >= 2) return HitKind.Combo;
             // Walls that come one after another (R4a, Morg's ranks): each a share, as a run of dashes.
             if (attack.Shape == AttackShape.Wave && attack.Count >= 2) return HitKind.Combo;
+            // A line that keeps turning may touch more than once (N4).
+            if (attack.Shape == AttackShape.Sweep) return HitKind.Combo;
             if (attack.Weight == 0) return HitKind.FollowUp;
             return attack.Telegraph >= HeavyTelegraph ? HitKind.Heavy : attack.Telegraph >= SlowTelegraph ? HitKind.Slow : HitKind.Quick;
         }

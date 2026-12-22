@@ -200,6 +200,7 @@ namespace Game.Core
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);
+            WorkPlates(boss);
             WorkPits(boss);
             WalkClones(boss);
             RainDown(boss, fighters);
@@ -496,7 +497,7 @@ namespace Game.Core
             bool Of(int cause) => cause > 0 && cause <= boss.Definition.Attacks.Count
                 && (boss.Definition.Attacks[cause - 1].Warning == AttackWarning.Strong) == finisher;
             foreach (var hazard in _hazards)
-                if (hazard.Source == boss.Id && !hazard.Lingers && Tick < hazard.ResolveTick && Of(hazard.Cause)
+                if (hazard.Source == boss.Id && !hazard.Lingers && (finisher || !Turning(hazard)) && Tick < hazard.ResolveTick && Of(hazard.Cause)
                     && (hazard.Damage > 0 || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Wave || hazard.FlipSpeed != 0)) return true;
             foreach (var shot in _projectiles)
                 if (!shot.Friendly && shot.Source == boss.Id && Of(shot.Cause)) return true;
@@ -969,6 +970,9 @@ namespace Game.Core
                 case AttackShape.Rewind:
                     LayRewind(boss, attack, resolve, cause);
                     _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueRewind, direction: boss.Facing));
+                    break;
+                case AttackShape.Sweep:
+                    LaySweeps(boss, attack, facing, resolve, cause);
                     break;
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
@@ -1471,14 +1475,15 @@ namespace Game.Core
                     if (hazard.Follows != 0) FollowMark(hazard);
                     if (hazard.Shape == HazardShape.Wave) WorkWave(hazard);
                     else if (hazard.Shape == HazardShape.Push) Pushes(hazard);
+                    else if (hazard.Shape == HazardShape.Sweep) WorkSweep(hazard);
                     else Pending(hazard);
                     if (Tick < hazard.ResolveTick) continue;
                 }
                 _hazards.RemoveAt(i);
                 // A drag that turns over: the other comes for the rest of the wind-up.
                 if (hazard.FlipSpeed != 0) Flip(hazard);
-                // A wall has struck on its way and is gone at its end.
-                if (hazard.Shape == HazardShape.Wave) continue;
+                // A wall, or a line that turns, has struck on its way and is gone at its end.
+                if (hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Sweep) continue;
                 // A fallen ring of the star maze burns on (R4b).
                 if (hazard.Shape == HazardShape.Maze) BurnMaze(hazard);
                 LeavePool(hazard);

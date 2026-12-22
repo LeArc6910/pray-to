@@ -25,14 +25,16 @@ namespace Game.Client
         public int ThreadsShown { get; private set; }
         public int WavesShown { get; private set; }
         public int DragsShown { get; private set; }
+        // Lines that turn (N4), on their way (not those whose boss still winds up).
+        public int SweepsShown { get; private set; }
 
         static bool IsForce(HazardState hazard) => !hazard.FromMonster && (hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push
-            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Cord);
+            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Cord || hazard.Shape == HazardShape.Sweep);
 
         void DrawForces(List<HazardView> views)
         {
             _forcesSeen.Clear();
-            ThreadsShown = WavesShown = DragsShown = CordsShown = 0;
+            ThreadsShown = WavesShown = DragsShown = CordsShown = SweepsShown = 0;
             bool speck = Time.time >= _forceSpeckAt;
             if (speck) _forceSpeckAt = Time.time + 0.04f;
             foreach (var view in views)
@@ -53,8 +55,10 @@ namespace Game.Client
                 var mid = hazard.Position + hazard.Direction * (hazard.Size / 2);
                 // A thread cut once: a twang where it was cut.
                 if (hazard.Shape == HazardShape.Tether && hazard.Width < was.Cuts) Hear(Sound.ThreadCut, new Vector3(mid.X, mid.Y, 0), 0.9f);
-                bool moving = hazard.Shape == HazardShape.Wave && view.Progress > 0;
-                if (moving && !was.Moving) Hear(IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 1);
+                // A wall runs, or a line begins to turn (N4; again when let go or turned back).
+                bool moving = hazard.Shape == HazardShape.Wave && view.Progress > 0
+                    || hazard.Shape == HazardShape.Sweep && hazard.Sweep.Live && !hazard.Sweep.Held && hazard.Sweep.Rate != 0;
+                if (moving && !was.Moving) Hear(hazard.Shape == HazardShape.Wave && IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Shape == HazardShape.Sweep ? 0.6f : 1);
                 _forceKnown[hazard.Id] = (hazard.Shape, hazard.Width, hazard.Size, moving, mid);
                 switch (hazard.Shape)
                 {
@@ -68,6 +72,9 @@ namespace Game.Client
                     case HazardShape.Cord:
                         DrawCord(parts, hazard);
                         CordsShown++;
+                        break;
+                    case HazardShape.Sweep:
+                        if (DrawSweep(parts, hazard)) SweepsShown++;
                         break;
                     default:
                         if (speck) Drift(hazard);
@@ -193,6 +200,43 @@ namespace Game.Client
                 }
             }
             return pieces.Count > 0;
+        }
+
+        // A line that turns (N4): its band as long and wide as it strikes, and arrowheads off its side the way it goes (or
+        // is about to: while its boss winds up, when only they show beside the ordinary red mark, and while it shakes
+        // before it turns back). Held by a plate it stands dim, with none. A boss whose line is a thing of its own (a
+        // clock's hand, a breath) draws it in place of the band here.
+        bool DrawSweep(List<SpriteRenderer> parts, HazardState line)
+        {
+            foreach (var p in parts) p.enabled = false;
+            var sweep = line.Sweep;
+            bool shaking = sweep.Live && !sweep.Held && sweep.Rate == 0;
+            var way = line.Direction;
+            if (shaking) way = Vec2.FromAngle(way.Angle + Mathf.Sin(Time.time * 50) * 1.2f * Mathf.Deg2Rad);
+            if (sweep.Live)
+            {
+                var band = Part(parts, 0, DarkOrder + 12);
+                int frame = Mathf.FloorToInt(Time.time * 8 + line.Id) % ForceArt.Frames;
+                int wide = Mathf.Max(3, Mathf.RoundToInt(line.Width * Sprites.PixelsPerUnit));
+                Lay(band, line.Position, line.Position + way * line.Size, $"fx/sweep/{wide}/{frame}", 8, px => ForceArt.SweepBand(px, wide, frame));
+                band.color = new Color(1, 1, 1, sweep.Held ? 0.45f : 1);
+            }
+            float going = sweep.Rate != 0 ? sweep.Rate : sweep.NextRate;
+            if (sweep.Held || going == 0) return sweep.Live;
+            var side = new Vec2(-way.Y, way.X) * Mathf.Sign(going);
+            // The heads slide a little ahead of it, over and over.
+            float slide = Mathf.Repeat(Time.time * 1.5f, 1);
+            for (int i = 0; i < 3; i++)
+            {
+                var head = Part(parts, 1 + i, DarkOrder + 13);
+                var at = line.Position + way * (line.Size * (0.35f + 0.27f * i)) + side * (line.Width / 2 + 0.35f + 0.35f * slide);
+                head.sprite = Sprites.Centered("fx/sweephead", ForceArt.SweepHead);
+                head.transform.localPosition = new Vector3(at.X, at.Y, 0);
+                head.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(side.Y, side.X) * Mathf.Rad2Deg);
+                head.transform.localScale = Vector3.one;
+                head.color = new Color(1, 1, 1, (1 - slide) * 0.9f);
+            }
+            return sweep.Live;
         }
 
         // A speck of sand (or water, for the serpent) streaming toward a pull's middle or out of a push's.

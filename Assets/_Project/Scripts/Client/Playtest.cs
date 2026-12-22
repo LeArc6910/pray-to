@@ -3578,7 +3578,7 @@ namespace Game.Client
                 // A pull or push is walked against, green ground is where to be, and a wall of water is a danger where it
                 // will still cross (R3).
                 bool Danger(Vec2 at) => world.Hazards.Any(h => h.Shape != HazardShape.Share && h.Shape != HazardShape.Web && h.Shape != HazardShape.Pull
-                    && h.Shape != HazardShape.Push && !h.Safe && (h.Shape == HazardShape.Wave ? world.WaveStrikes(h, at) : h.Contains(at, World.PlayerRadius)));
+                    && h.Shape != HazardShape.Push && !h.Safe && (h.Shape == HazardShape.Wave ? world.WaveStrikes(h, at) : h.Shape == HazardShape.Sweep ? world.SweepStrikes(h, at) : h.Contains(at, World.PlayerRadius)));
                 if (Danger(player.Position))
                 {
                     string way = "0,0";
