@@ -267,15 +267,14 @@ namespace Game.Core
             // The arena on the map.
             foreach (var pair in ground) map[pair.Key.X, pair.Key.Y] = pair.Value;
             foreach (var pair in solid) map[pair.Key.X, pair.Key.Y] = pair.Value;
-            // A little of its idea on the floor.
+            // A little of its idea on the floor (the isles bare: a rune stone there read as a sign over the warnings).
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.03f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
                     ArenaKind.Altar => TileType.RuneFloor,
-                    ArenaKind.Isles => TileType.RuneFloor,
                     ArenaKind.Caldera => TileType.Fissure,
                     ArenaKind.Dojo => TileType.Petals,
                     // The twins' halves: rimed on Frost's side, cracked and glowing on Ember's.

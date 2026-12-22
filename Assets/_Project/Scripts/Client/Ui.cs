@@ -554,7 +554,7 @@ namespace Game.Client
             step = 0;
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && less;
-            if (Button(new Rect(rect.x, rect.y, height, height), "−", "단계 내리기")) step = -1;
+            if (Button(new Rect(rect.x, rect.y, height, height), "-", "단계 내리기")) step = -1;
             GUI.enabled = enabled && more;
             if (Button(new Rect(rect.xMax - height, rect.y, height, height), "+", "단계 올리기")) step = 1;
             GUI.enabled = enabled;

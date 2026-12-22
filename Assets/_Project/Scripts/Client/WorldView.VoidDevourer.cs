@@ -46,6 +46,8 @@ namespace Game.Client
             public float LostAt = -10;
             public (float Since, BossState State) Cued;
             public float BreathedAt = -10;
+            // When its body was first missing from the view.
+            public float LeftAt = -1;
             public int Drawn;
 
             public Whale()
@@ -566,7 +568,8 @@ namespace Game.Client
                     Hear(Sound.WhaleBreath, at, 1);
                     return true;
                 case "isle_crash":
-                    BlastLanded(hazard, FxRamp.Violet, light: false);
+                    // Burnt faint: it is as wide as an isle, and full it hid the whale coming down in it.
+                    BlastLanded(hazard, FxRamp.Violet, light: false, strength: 0.4f);
                     c.Ramp = FxRamp.Violet;
                     c.Big = true;
                     AddBossFx(BossFx.Slam, at, c);
@@ -662,7 +665,8 @@ namespace Game.Client
             whale.Draw(pose, fall.Frame < 0, null);
             fall.Renderer.sprite = whale.Skin;
             fall.Renderer.transform.localScale = Vector3.one * (1 - VoidDevourerArt.SunkShrink * pose.Sunk);
-            fall.Renderer.color = new Color(1, 1, 1, 1 - pose.Sunk);
+            // What is left of its outline fades with the last of the stars.
+            fall.Renderer.color = new Color(1, 1, 1, (1 - pose.Sunk) * Mathf.Clamp01((1 - t) * 5));
             int beat = Mathf.FloorToInt(age * 14);
             if (beat == fall.Frame) return true;
             bool parting = t >= VoidDevourerArt.FallApart;
@@ -696,10 +700,20 @@ namespace Game.Client
         void DrawVoidSea()
         {
             HideThroat();
-            // The pictures of whales no longer here.
+            // The pictures of whales no longer here: kept a second, since one that falls leaves the view before its death is
+            // told in the same frame, and its fall is drawn with its picture (WhaleFalls).
             _whalesGone.Clear();
-            foreach (var body in _whales.Keys)
-                if (!_others.ContainsValue(body)) _whalesGone.Add(body);
+            foreach (var pair in _whales)
+            {
+                if (_others.ContainsValue(pair.Key)) continue;
+                if (pair.Value.LeftAt < 0)
+                {
+                    pair.Value.LeftAt = Time.time;
+                    pair.Value.Shade.enabled = false;
+                    pair.Value.DropLane();
+                }
+                else if (Time.time - pair.Value.LeftAt > 1) _whalesGone.Add(pair.Key);
+            }
             foreach (var body in _whalesGone)
             {
                 _whales[body].Dispose();

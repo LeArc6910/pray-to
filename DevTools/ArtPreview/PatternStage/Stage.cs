@@ -204,6 +204,20 @@ namespace Game.Client
             return film;
         }
 
+        // The last blow and what follows it, the whole of the boss in the picture. The stage has no boss after it.
+        public Film Fall()
+        {
+            Prepare(_boss.Definition.Id, _definition.Attacks[0], 1, 0);
+            _width = 32 * PixelsPerTile;
+            _height = 24 * PixelsPerTile;
+            _middle = (_boss.Position + _player.Position) / 2;
+            var film = new Film { Width = _width, Height = _height };
+            for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, _boss);
+            foreach (var body in Bodies.ToList()) World.Hurt(body, (int)Math.Ceiling(body.Health));
+            for (int i = 0; i < 5 * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, _boss);
+            return film;
+        }
+
         bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.VolleysLeft > 0 || actor.RepeatNext
             || World.Hazards.Any(h => !h.Lingers && !h.Safe && (h.Shape != HazardShape.Sweep && h.Shape != HazardShape.Belt || !Dial || actor.FinisherOn != null && h.Shape == HazardShape.Sweep) && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
 

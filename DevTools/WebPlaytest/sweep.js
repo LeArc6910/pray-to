@@ -3427,7 +3427,7 @@ async function devourer(browser) {
     await game.wait(2500);
     let s = await game.state();
     check(s.arenaForm === 'Isles' && s.whale.sea, `섬이 뜬 공허에 들어왔다 (${s.arenaForm}, 공허 ${s.whale.sea})`);
-    check(s.whale.isles === 5 && s.gimmickThings === 5, `섬 다섯, 등불 다섯 (${s.whale.isles}, ${s.gimmickThings})`);
+    check(s.gimmickThings === 5, `섬마다 등불, 모두 다섯 (${s.gimmickThings})`);
     await shot('asleep', '섬 아래 공허에 잠겨 있는 포식자');
     for (const n of [1, 2, 3, 4, 5]) {
       await game.send(`heal; goto gimmick ${n}`);
@@ -3447,14 +3447,16 @@ async function devourer(browser) {
     await rest(900);
     s = await game.state();
     check(s.whale.parts === '1111' && s.whale.drawn > 0, `부위 넷이 붙어 있고 몸이 그려진다 (${s.whale.parts}, ${s.whale.drawn})`);
+    check(s.whale.isles === 5, `섬 다섯이 떠 있다 (${s.whale.isles})`);
     await shot('fight', '가운데 섬 위의 포식자: 큰 몸과 부위 넷');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.whale.held && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
     // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand]
     const uses = [
       ['star_passage', '별을 지나', 1.35, false, 1, 'isle 0'], ['star_scatter', '별 흩뿌리기', 0.8, false, 1, 'isle 0'], ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0'],
-      ['inhale', '들이마시기', 1.3, false, 2, 'isle 0'], ['swallow', '삼키기', 1.2, false, 2, `boss ${id}`], ['star_ring', '별 고리', 1.2, false, 2, 'isle 0'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0'],
+      ['inhale', '들이마시기', 1.3, false, 2, 'isle 0'], ['swallow', '삼키기', 1.2, false, 2, 'whale'], ['star_ring', '별 고리', 1.2, false, 2, 'isle 0'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0'],
       ['isle_crash', '섬 덮치기', 1.8, false, 3, 'isle 1'], ['world_swallow', '세계 삼키기', 3, true, 3, 'isle 1'],
     ];
+    const slow = 0.3;
     let phase = 1;
     for (const [attack, name, telegraph, strong, from, at] of uses) {
       if (from > phase) {
@@ -3479,19 +3481,24 @@ async function devourer(browser) {
       await game.send(`heal; clear; goto ${at}`);
       await rest(900);
       await quiet();
-      await game.send(`heal; goto ${at}; boss ${id} use ${attack}`);
-      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
+      // Slowed for the two pictures: the web build under a software GPU is seconds behind, and the next blow came into them.
+      await game.send(`heal; goto ${at}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.wait(Math.max(50, Math.round(telegraph * 600 / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
       check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       await shot(attack, `${name} 전조 (${s.whale.motion})`);
-      await rest(Math.round(telegraph * 400) + 80);
+      // The blow itself, by the boss's own state: how long a picture took does not matter then.
+      await game.until(t => !has(t.bosses, `:Telegraph:${attack}`), Math.round(telegraph * 400 / slow) + 6000, game.state);
+      await game.send('heal');
+      await game.wait(120);
       await shot(`${attack}-hit`, `${name} 터진 순간`);
       if (attack === 'star_breath') {
         await rest(1200);
         await shot('star_breath-later', '별의 숨이 방을 휩쓰는 중');
       }
+      await game.send('timescale 1');
       if (attack === 'swallow') {
         const inside = await game.until(t => t.whale.held && t.whale.belly, 3000, game.state);
         check(!!inside && inside.whale.throat === 1, `삼키기: 뱃속 화면이 덮이고 목 비늘이 드러난다 (${inside ? inside.whale.throat : '안 삼켜짐'})`);
@@ -3508,11 +3515,15 @@ async function devourer(browser) {
     }
     await rest(1500);
     await quiet();
-    await game.send(`heal; clear; goto isle 0; boss ${id} hurt 1`);
-    for (const [n, wait, text] of [[1, 600, '몸부림치며 솟는다'], [2, 1100, '별빛으로 흩어진다'], [3, 1300, '공허로 가라앉는다']]) {
+    // Beside it, and slowed: its fall is 3.6 seconds of the game's own time.
+    await game.send(`heal; clear; goto whale`);
+    await rest(900);
+    await game.send(`goto whale; timescale ${slow}; boss ${id} hurt 1`);
+    for (const [n, wait, text] of [[1, 2200, '몸부림치며 솟는다'], [2, 3000, '별빛으로 흩어진다'], [3, 3000, '공허로 가라앉는다']]) {
       await game.wait(wait);
       await shot(`fall-${n}`, `쓰러짐: ${text}`);
     }
+    await game.send('timescale 1');
     await game.wait(2000);
     s = await game.state();
     check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
@@ -3522,7 +3533,7 @@ async function devourer(browser) {
     const place = await game.state();
     check(place.callNear === true && place.whale.isles !== 4, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
     await shot('call', '부르기: "각성 없음"과 − + 단추');
-    check(await game.press('+', '단계 올리기'), '[+]로 각성 단계를 올린다');
+    check(await game.press('단계 올리기'), '[+]로 각성 단계를 올린다');
     await game.wait(300);
     check((await game.find(/^각성 1/)).length > 0, '부르기 단추에 "각성 1"');
     await shot('call-one', '부르기: 각성 1을 고른 모습');
@@ -3538,7 +3549,7 @@ async function devourer(browser) {
       s = await game.state();
       check(s.whale.awakening === 10, `각성 10 (${s.whale.awakening})`);
       await quiet();
-      await game.send(`heal; goto boss ${id}; boss ${id} use swallow`);
+      await game.send(`heal; goto whale; boss ${id} use swallow`);
       await game.wait(800);
       await shot('awakened-swallow', '각성 10: 붉게 물든 몸, 둘로 갈라진 턱');
       await rest(900);

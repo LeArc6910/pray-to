@@ -1430,6 +1430,12 @@ namespace Game.Client
                     var isles = world.IslesOf(isleBoss);
                     to = isles[Math.Min(isles.Count - 1, (int)Float(words[2]))].At;
                     break;
+                // goto whale: onto the ground nearest its mouth as it swims now (EB6); goto boss stands by the middle isle.
+                case "whale":
+                    var whale = world.Bosses.FirstOrDefault(World.OnIsles) ?? throw new InvalidOperationException("no isles");
+                    var mouth = whale.Position + whale.BodyWay * (whale.Definition.Radius + 0.5f);
+                    to = Nearest(map, TileMap.Cell(mouth.X), TileMap.Cell(mouth.Y), (x, y) => Walkable(map, x, y)) ?? throw new InvalidOperationException("no isle standing");
+                    break;
                 // The middle of the nearest web or pool of venom a boss's blow left on the floor (2026-11-13).
                 case "pool":
                     var pool = world.Hazards.Where(h => h.Lingers).OrderBy(h => Vec2.Distance(h.Position, player.Position)).FirstOrDefault()

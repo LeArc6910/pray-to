@@ -61,7 +61,7 @@ namespace Game.Client
                     return w[^1];
                 });
                 foreach (string id in before.Values.Where(id => attacks.All(a => a.Attack.Id != id)).ToList()) wanted.Add(id);
-                foreach (string id in wanted.Where(id => attacks.All(a => a.Attack.Id != id))) Console.WriteLine($"{id}: 그런 공격이 없다");
+                foreach (string id in wanted.Where(id => id != "fall" && attacks.All(a => a.Attack.Id != id))) Console.WriteLine($"{id}: 그런 공격이 없다");
                 attacks = attacks.Where(a => wanted.Contains(a.Attack.Id)).ToList();
             }
             Settings.Darkness = options.ContainsKey("--dark");
@@ -92,6 +92,15 @@ namespace Game.Client
                 }
                 Save(film, attack.Id, attack.Name);
                 if (stage.Unseen) Console.WriteLine("  주의: 벽이나 좁혀 오는 가장자리가 게임 화면에 그려지지 않았다. 게임 코드의 문제다(WorldView.DrawWave, DrawEdge).");
+            }
+            if (words.Count > 1 && words[1].Split(',').Contains("fall"))
+            {
+                // How it goes down ("fall"): no attack, the last blow and what follows.
+                var film = stage.Fall();
+                string path = Path.Combine(folder, "fall.gif");
+                Gif.Save(path, film.Width, film.Height, Colours.Fit(film.Frames));
+                if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, "fall.png"));
+                Console.WriteLine($"fall 쓰러짐: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초");
             }
             Console.WriteLine(folder);
             return hit > 0 ? 2 : 0;

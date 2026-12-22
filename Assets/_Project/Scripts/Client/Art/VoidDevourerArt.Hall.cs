@@ -72,7 +72,10 @@ namespace Game.Client
             for (int x = 0; x < length; x++)
             {
                 float open = Math.Min(1, 0.35f + x / 40f);
-                float edge = half * open * (0.92f + 0.16f * Smooth((x - frame * 11) / 9f, 0, 621));
+                // Its far end comes to ragged tongues, not to a cut.
+                float end = Math.Min(1, (length - x) / 26f);
+                float edge = half * open * MathF.Sqrt(end) * (0.92f + 0.16f * Smooth((x - frame * 11) / 9f, 0, 621));
+                if (end < 1 && edge < 1) continue;
                 for (int y = 0; y < high; y++)
                 {
                     float off = Math.Abs(y - middle);

@@ -234,6 +234,8 @@ node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--
 node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
 # 같은 일을 브라우저와 배포 없이(보스 id만 바꾼다. 실제 Core 월드와 게임의 화면 코드를 Unity 없이 그린다. 흰 고리 = 플레이어, 초록 점선 고리 = 피할 자리). out/patterns/<보스>/<공격>.gif. 공격을 안 적으면 전부, "먼저>찍을 것"은 앞 공격을 안 보이게 먼저 쓴다. --list 공격 목록, --sheet 프레임표 PNG, --phase n, --dark, --out 폴더. 시계 바닥 보스(royal_colossus)는 바닥 장치 hands, ring, held, second_hand도 이름으로 찍는다. 플레이어가 맞은 공격이 있으면 끝 코드 2
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
+# 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
+dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 
