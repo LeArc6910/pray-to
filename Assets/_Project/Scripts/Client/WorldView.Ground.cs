@@ -292,6 +292,8 @@ namespace Game.Client
                 if (DrawWhaleProp(prop)) continue;
                 // The plague marshal's heaps, caps and banner (WorldView.PlagueMarshal.cs).
                 if (DrawPlagueProp(prop)) continue;
+                // The dream hall's memories and the fighters' shadows (WorldView.OldDemonKing.cs).
+                if (DrawDreamProp(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)

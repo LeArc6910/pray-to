@@ -1387,6 +1387,8 @@ namespace Game.Client
                 _ => frame % HeroKyleArt.FramesOf(KylePose.Idle),
             }),
             "void_devourer" => VoidDevourerArt.Portrait(frame, view, pose),
+            // The old demon king (EB5): a tall man in a long dark robe, drawn from a skeleton (OldDemonKingArt).
+            "old_demon_king" => OldDemonKingArt.Portrait(frame, view, pose),
             // The plague marshal (EB4): plates full of rats, drawn from a skeleton (PlagueMarshalArt).
             "plague_marshal" => PlagueMarshalArt.Portrait(frame, view, pose),
             _ => Warden(color, frame, view, pose),

@@ -536,8 +536,9 @@ namespace Game.Client
                 case "boss":
                     var boss = (world.Bosses.FirstOrDefault(b => b.Definition.Id == words[1]) ?? world.OpenLairOf(words[1])) ?? throw new ArgumentException($"no boss '{words[1]}' standing");
                     if (words[2] == "hurt") world.Hurt(boss, Math.Max(1, (int)(boss.MaxHealth * Float(words[3]))));
-                    // boss <id> strike: the player's blow lands on it, as a swing would (its noto counter answers, R1b).
-                    else if (words[2] == "strike") world.Hurt(boss, player, 1);
+                    // boss <id> strike [damage]: the player's blow lands on it, as a swing would (its noto counter answers, R1b); with
+                    // its damage, as a blade's (EB5: what soothes the king in the child's shape).
+                    else if (words[2] == "strike") world.Hurt(boss, player, words.Length > 3 ? Float(words[3]) : 1, words.Length > 3 ? SkillTag.Melee : SkillTag.None);
                     // boss <id> rage: its rage starts now (R2, BossRage), as if hurt enough.
                     else if (words[2] == "rage") world.Enrage(boss);
                     // boss <id> stun: it stands stunned now, its core bare (R2b); breakveins: its veins are broken.
@@ -3801,6 +3802,13 @@ namespace Game.Client
                     .Field("quills", root.View?.ApostleQuills ?? 0).Field("guard", root.View?.ApostleGuardShown ?? false).Field("parries", root.View?.ApostleParries ?? 0)
                     .Field("walls", root.View?.ApostleWalls ?? 0).Field("snuffed", root.View?.ApostleSnuffed ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
                     .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
+                // EB5 (the old demon king): his memories lit, the hall's floor changed and the sky seen through it, shadows that
+                // walk behind, the child he plays and what striking her gave him, mirrors broken, the night and its lantern.
+                json.Field("shadow", new Json('{').Field("memories", root.View?.DemonMemoriesLit ?? 0).Field("blows", root.View?.DemonBlowsShown ?? 0)
+                    .Field("lances", root.View?.DemonLancesStood ?? 0).Field("falls", root.View?.DemonHallFalls ?? 0).Field("sky", root.View?.DemonSkyTiles ?? 0)
+                    .Field("shades", world.Props.Count(p => p.Kind == PropKind.Shade)).Field("shadesDrawn", root.View?.DemonShadesDrawn ?? 0)
+                    .Field("lou", fighting != null && world.LouShown(fighting)).Field("heals", root.View?.DemonLouHeals ?? 0).Field("mirrors", root.View?.DemonMirrorsBroken ?? 0)
+                    .Field("night", root.View?.DemonNightShown ?? 0).Field("lantern", root.View?.DemonLanternShown ?? false).Field("fallen", root.View?.DemonFallen ?? 0).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

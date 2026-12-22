@@ -368,6 +368,65 @@ namespace Game.Client
             ".......g..",
         };
 
+        // The old throne's (old_demon_king): his crown of horns with the fire in its brow, his black robe with its collar of
+        // fur and red lining, the ring with the wedge of his house, and his sceptre gone to ash with the fire still in it.
+        static readonly string[] HornCrown =
+        {
+            "H..........H",
+            "hH........Hh",
+            "hH..L..L..Hh",
+            "yhH.M..M.Hhy",
+            ".yhHMggMHhy.",
+            "..LMGwgGMm..",
+            "..MmMGGMmm..",
+            "..dRdRRdRd..",
+            "...dddddd...",
+        };
+
+        static readonly string[] FurCloak =
+        {
+            "..sSs..sSs..",
+            ".sSsSssSsSs.",
+            "sSsS.gG.SsSs",
+            "LMmsS..SsMMm",
+            "LMMmRrrRmMMm",
+            "LMMmRrrRmMMm",
+            "MMMmRrrRmMMm",
+            "MMmmRRrRmmMm",
+            "MMm.RrRR.mMm",
+            "mmd.RRrR.dmd",
+        };
+
+        static readonly string[] WedgeRing =
+        {
+            "..yyyyyy..",
+            "..yGggGy..",
+            "...yGGy...",
+            "..LLyyMm..",
+            ".LM....mm.",
+            ".L......m.",
+            ".M......m.",
+            ".Mm....md.",
+            "..mm..dd..",
+            "...dddd...",
+        };
+
+        static readonly string[] AshScepter =
+        {
+            ".......g...",
+            ".....g.wg..",
+            "....M.gwgM.",
+            "....MgwgGM.",
+            ".....MGGM..",
+            ".....dMm...",
+            "....dm.....",
+            "...LM..s...",
+            "..Lm.......",
+            ".Lm..s.....",
+            "Ld.........",
+            "d..........",
+        };
+
         // The starwhale's song: the devourer's tail in its own blue, a star where it hangs.
         static readonly string[] WhaleTail =
         {
@@ -491,6 +550,13 @@ namespace Game.Client
                     (Rgba.Hex("#B48CFF"), Rgba.Hex("#F0E6FF"), Rgba.Hex("#A89AD0"), Rgba.Hex("#4A3E68"), Rgba.Hex("#2C2440"));
                 return PixelImage.FromRows(colors, QuillCharm).Outlined(Outline);
             }
+            if (item.SetId == "old_throne" || item.Id == "crown_scepter")
+            {
+                (colors['L'], colors['M'], colors['m'], colors['d']) = (Rgba.Hex("#6E6488"), Rgba.Hex("#3E3654"), Rgba.Hex("#2A2438"), Rgba.Hex("#1A1624"));
+                (colors['h'], colors['H'], colors['S'], colors['R']) = (Rgba.Hex("#B87A48"), Rgba.Hex("#7A4A2C"), Rgba.Hex("#A89CB0"), Rgba.Hex("#7A1E2C"));
+                if (item.Id == "crown_scepter") (colors['g'], colors['G'], colors['w']) = (Rgba.Hex("#FF8A3A"), Rgba.Hex("#A83246"), Rgba.Hex("#FFE8A0"));
+                return PixelImage.FromRows(colors, item.Id == "crown_scepter" ? AshScepter : item.Slot == ItemSlot.Helmet ? HornCrown : item.Slot == ItemSlot.Chest ? FurCloak : WedgeRing).Outlined(Outline);
+            }
             string[] rows = item.Slot switch
             {
                 ItemSlot.Weapon => item.IsPickaxe ? PickaxeRows : WeaponRows(item),
@@ -552,6 +618,8 @@ namespace Game.Client
             "plague_marshal" => (Rgba.Hex("#A8C850"), Rgba.Hex("#6E5A2C")),
             // White feather light over violet black.
             "fallen_apostle" => (Rgba.Hex("#D6C0FF"), Rgba.Hex("#5A34A8")),
+            // Violet fire over the red of his robe.
+            "old_demon_king" => (Rgba.Hex("#B888FF"), Rgba.Hex("#5A2A9C")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 

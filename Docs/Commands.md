@@ -36,6 +36,9 @@ dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet
+# 옛 마왕(EB5, 레벨 57)의 그림·모션 GIF·소리는 out/anim/old_demon_king/. quick이면 멈춘 그림만. 웹 점검 구역은 shadow
+dotnet run --project DevTools/ArtPreview -- --only old_demon_king [quick]
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id old_demon_king --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 57 --build
 dotnet run --project DevTools/ArtPreview -- --only gate_twins
 dotnet run --project DevTools/CoreSandbox -- --farm 120 mushroom
 dotnet run --project DevTools/CoreSandbox -- --economy
@@ -243,6 +246,7 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
 # 역병 군단장: 흩어지기와 홍수는 플레이어가 물결 틈을 차례로 찾아 피한다
 dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,rat_flood] --sheet
+dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shade,dawn] --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 

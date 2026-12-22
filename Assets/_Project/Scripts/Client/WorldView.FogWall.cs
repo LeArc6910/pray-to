@@ -59,6 +59,7 @@ namespace Game.Client
             "fallen_apostle" => new Color(0.66f, 0.56f, 0.94f),
             "void_devourer" => new Color(0.44f, 0.62f, 0.98f),
             "plague_marshal" => new Color(0.72f, 0.86f, 0.42f),
+            "old_demon_king" => new Color(0.58f, 0.38f, 0.90f),
             _ => new Color(0.80f, 0.84f, 0.90f),
         };
 

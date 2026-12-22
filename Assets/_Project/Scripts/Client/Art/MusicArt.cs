@@ -468,6 +468,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.22f, LeadDouble = 0.06f, Arp = Wave.Triangle, ArpRate = 4, ArpVolume = 0.085f, Rest = 0.3f,
                 Pad = Wave.Saw, PadVolume = 0.085f, Kick = "x..x....x.......", Snare = "............X...", Tom = "..........x...xx", Tek = "....x.......x...", Echo = 0.4f, Seed = 50,
             },
+            // The old demon king (EB5): the lullaby of a child's music box, slow and mostly silence, with a pipe organ's
+            // held chords and its pedal under it instead of a band.
+            "old_demon_king" => new Style
+            {
+                Bpm = 84, Root = 45, Scale = Harmonic, Chords = new[] { 0, 5, 3, 4 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Square, BassNotes = 1, BassVolume = 0.26f,
+                Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.25f, LeadDouble = 0.06f, Arp = Wave.Bell, ArpRate = 2, ArpVolume = 0.08f, Rest = 0.35f,
+                Pad = Wave.Square, PadVolume = 0.055f, Kick = "x.......x..x....", Tom = "......x.......x.", Echo = 0.42f, Seed = 45,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

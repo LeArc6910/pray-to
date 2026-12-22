@@ -1,0 +1,457 @@
+using System.Collections.Generic;
+
+namespace Game.Client
+{
+    // What the old demon king is doing, which picks his frame (Docs/EndgameBosses.md 2.5, Docs/EndgameBossConcepts.md
+    // E6). Every attack is a slow, wide sign of the hands (the pose named first), then what comes of it (second).
+    enum DemonKingPose
+    {
+        Idle,
+        Glide,
+        // Struck, he comes apart in black smoke and gathers again.
+        Hurt,
+        Roar,
+        // Before the fight: the shadow of a child sitting on the throne. A loop.
+        Asleep,
+        // The entrance: the child's shadow stands up, grows into the king, and the crown takes fire.
+        Enter,
+        // The end: the crown's fires go out, he kneels, and comes apart into threads of black light.
+        Fall,
+        // The morning light on him after the third dawn: an arm over his eyes (the opening); a loop.
+        Dazzled,
+        FireAim,
+        Fire,
+        GestureAim,
+        Gesture,
+        SpearAim,
+        Spear,
+        SpiralAim,
+        Spiral,
+        ShadeAim,
+        Shade,
+        CrownRaise,
+        CrownCall,
+        LouAim,
+        LouBreak,
+        StepsAim,
+        Steps,
+        DawnRaise,
+        DawnCall,
+    }
+
+    // The old demon king (EB5, 2026-12-22), after the picture the person picked of the local image models'
+    // (Docs/ArtSources.md): great ringed horns either side of a spiked crown, a high collar, broad plated shoulders, a
+    // black cloak that lies along the floor behind him, black fire with a red heart in both hands. The face under it is
+    // the story's: Lou grown up, long silver hair and cold gold eyes. He has no feet to see and never steps. The body is
+    // a small skeleton in the round (ahead, to his right, up; pixels) looked at from five sides, as Kyle's is
+    // (HeroKyleArt): the gown and the trunk are rings, the cloak and the hair cloths, only the face a picture for each
+    // side. Faces right; WorldView flips it for the left.
+    static partial class OldDemonKingArt
+    {
+        public const int Width = 144;
+        public const int Height = 124;
+        // Rows under him; WorldView stands the picture on this row (Pivot).
+        public const int Floor = 22;
+        // How tall he stands, crown and all, for the name and marks over him.
+        public const int BodyHeight = 66;
+
+        const int GroundRow = Height - Floor - 1;
+        const float HipHigh = 24, ShoulderHigh = 17, ShoulderWide = 7.5f;
+        const float UpperArm = 9.5f, LowerArm = 9.5f;
+
+        // ---- A pose. The body: leant ahead and to his right (pixels at the shoulders), risen off the floor, sunk
+        // (kneeling), the chest turned (degrees, above 0 to his right); each hand from its own shoulder (ahead, out from
+        // the body, up); the cloak and the gown streamed back, the cloak spread wide; the head bowed (pixels) and turned
+        // (views, above 0 toward the eye); the fire in each hand and on the horns (0 to 1.6); the eyes (above 0 blazing,
+        // below 0 shut); the crown's fires; a shake, a halo; black smoke about him; how much of him has come apart (0 to
+        // 1); how small he has become (1 full size) and how far Lou shows through him (0 to 1); how much he is only a
+        // shadow (0 to 1). ----
+        struct Pose
+        {
+            public float Lean, Side, Rise, Drop, Twist, RF, RO, RU, LF, LO, LU, Stream, Spread, Bow, Turn, FireR, FireL, Crown, Eye, Shake, Pulse, Smoke, Gone, Size, Lou, Dark;
+        }
+
+        static Pose P(float lean = 0, float side = 0, float rise = 0, float drop = 0, float twist = 0, (float F, float O, float U)? right = null, (float F, float O, float U)? left = null,
+            float stream = 0, float spread = 0, float bow = 0, float turn = 0, float fireR = 0.8f, float fireL = 0.8f, float crown = 0.7f, float eye = 0, float shake = 0, float pulse = 0,
+            float smoke = 0, float gone = 0, float size = 1, float lou = 0, float dark = 0)
+        {
+            var r = right ?? (6f, 6.5f, -11f);
+            var l = left ?? (6f, 6.5f, -11f);
+            return new Pose
+            {
+                Lean = lean, Side = side, Rise = rise, Drop = drop, Twist = twist, RF = r.F, RO = r.O, RU = r.U, LF = l.F, LO = l.O, LU = l.U, Stream = stream, Spread = spread, Bow = bow,
+                Turn = turn, FireR = fireR, FireL = fireL, Crown = crown, Eye = eye, Shake = shake, Pulse = pulse, Smoke = smoke, Gone = gone, Size = size, Lou = lou, Dark = dark,
+            };
+        }
+
+        static readonly Pose Rest = P();
+
+        static Pose Lerp(Pose a, Pose b, float u)
+        {
+            float L(float x, float y) => x + (y - x) * u;
+            return new Pose
+            {
+                Lean = L(a.Lean, b.Lean), Side = L(a.Side, b.Side), Rise = L(a.Rise, b.Rise), Drop = L(a.Drop, b.Drop), Twist = L(a.Twist, b.Twist), RF = L(a.RF, b.RF), RO = L(a.RO, b.RO),
+                RU = L(a.RU, b.RU), LF = L(a.LF, b.LF), LO = L(a.LO, b.LO), LU = L(a.LU, b.LU), Stream = L(a.Stream, b.Stream), Spread = L(a.Spread, b.Spread), Bow = L(a.Bow, b.Bow),
+                Turn = L(a.Turn, b.Turn), FireR = L(a.FireR, b.FireR), FireL = L(a.FireL, b.FireL), Crown = L(a.Crown, b.Crown), Eye = L(a.Eye, b.Eye), Shake = L(a.Shake, b.Shake),
+                Pulse = L(a.Pulse, b.Pulse), Smoke = L(a.Smoke, b.Smoke), Gone = L(a.Gone, b.Gone), Size = L(a.Size, b.Size), Lou = L(a.Lou, b.Lou), Dark = L(a.Dark, b.Dark),
+            };
+        }
+
+        // Key poses at times 0..1, eased in and out between each pair.
+        static Pose Keys(float t, params (float At, Pose Pose)[] keys)
+        {
+            for (int i = 1; i < keys.Length; i++)
+            {
+                if (t > keys[i].At && i < keys.Length - 1) continue;
+                float u = Clamp01((t - keys[i - 1].At) / System.Math.Max(0.001f, keys[i].At - keys[i - 1].At));
+                return Lerp(keys[i - 1].Pose, keys[i].Pose, u * u * (3 - 2 * u));
+            }
+            return keys[keys.Length - 1].Pose;
+        }
+
+        // What follows a sign comes in stages, each frame shown for its stage's time: the swing, the strike, the follow
+        // through, held (the opening to hit back), back to rest; and the slow parts of the entrance and the end.
+        enum Stage : byte
+        {
+            Swing,
+            Strike,
+            Through,
+            Held,
+            Recover,
+            Slow,
+            Long,
+        }
+
+        static float StageSeconds(Stage stage) => stage switch
+        {
+            Stage.Swing => 0.04f,
+            Stage.Strike => 0.1f,
+            Stage.Through => 0.075f,
+            Stage.Held => 0.12f,
+            Stage.Recover => 0.065f,
+            Stage.Slow => 0.085f,
+            _ => 0.14f,
+        };
+
+        static (Pose[] Frames, Stage[] Stages) Expand(Pose from, params (Stage Stage, int Frames, Pose To)[] stages)
+        {
+            var frames = new List<Pose>();
+            var kinds = new List<Stage>();
+            var last = from;
+            foreach (var (stage, count, to) in stages)
+            {
+                for (int i = 1; i <= count; i++)
+                {
+                    float u = i / (float)count;
+                    frames.Add(Lerp(last, to, stage == Stage.Swing ? u * u : u * u * (3 - 2 * u)));
+                    kinds.Add(stage);
+                }
+                last = to;
+            }
+            return (frames.ToArray(), kinds.ToArray());
+        }
+
+        // ---- The signs' last poses, and what comes of them. ----
+
+        // Black fire: the right hand held out, closed round a spark; opened flat, and the ground at the target burns.
+        static readonly Pose FireClosed = P(-1, twist: 24, right: (4, 5, 3), left: (2, 6, -13), spread: 0.2f, fireR: 1.3f, fireL: 0.2f, crown: 1, eye: 0.4f);
+        static readonly Pose FireOpen = P(4, twist: -26, right: (17, 0, 0), left: (0, 7, -12), stream: 5, spread: 0.5f, fireR: 1.6f, fireL: 0, crown: 1.2f, eye: 1);
+        static readonly (Pose[] Frames, Stage[] Stages) FireBlow = Expand(FireClosed,
+            (Stage.Swing, 3, FireOpen), (Stage.Strike, 1, FireOpen),
+            (Stage.Through, 2, P(4, twist: -28, right: (17, 0, -2), left: (0, 7, -12), stream: 2, spread: 0.4f, fireR: 0.8f, fireL: 0, crown: 0.9f, eye: 0.6f)),
+            (Stage.Held, 3, P(3, twist: -24, right: (16, 1, -4), left: (1, 7, -12), spread: 0.2f, fireR: 0.4f, fireL: 0)), (Stage.Recover, 6, Rest));
+
+        // The king's gesture: the right arm wound back across him, wide as a wall; thrown out from left to right, and
+        // back the other way for the second.
+        static readonly Pose GestureWound = P(-2, 2, twist: 62, right: (-7, 14, 4), left: (8, 3, -6), stream: -2, spread: 0.6f, fireR: 1.4f, fireL: 0.3f, crown: 1, eye: 0.5f);
+        static readonly Pose GestureThrown = P(5, -2, twist: -60, right: (12, -8, 0), left: (-3, 9, -10), stream: 7, spread: 1, fireR: 1.6f, fireL: 0, crown: 1.2f, eye: 1);
+        static readonly (Pose[] Frames, Stage[] Stages) GestureBlow = Expand(GestureWound,
+            (Stage.Swing, 1, P(1, twist: 26, right: (8, 14, 3), left: (4, 6, -8), stream: 2, spread: 0.8f, fireR: 1.6f, fireL: 0, crown: 1.2f, eye: 1)),
+            (Stage.Swing, 2, P(5, twist: -20, right: (17, 3, 1), left: (0, 8, -10), stream: 5, spread: 1, fireR: 1.6f, fireL: 0, crown: 1.2f, eye: 1)),
+            (Stage.Strike, 1, GestureThrown),
+            (Stage.Through, 2, P(5, -2, twist: -66, right: (9, -10, -2), left: (-4, 9, -10), stream: 4, spread: 0.8f, fireR: 0.8f, fireL: 0, crown: 1, eye: 0.6f)),
+            (Stage.Held, 3, P(4, -2, twist: -60, right: (8, -9, -5), left: (-3, 9, -10), stream: 1, spread: 0.4f, fireR: 0.3f, fireL: 0)),
+            (Stage.Recover, 6, Rest));
+
+        // The king's spear: both hands low over his own shadow, drawing; flung up, and the spear is out of the ground.
+        static readonly Pose SpearDrawn = P(6, drop: 3, right: (9, 3, -16), left: (9, 3, -16), spread: 0.2f, bow: 3, fireR: 0.5f, fireL: 0.5f, crown: 1, eye: 0.4f, smoke: 0.3f);
+        static readonly Pose SpearFlung = P(-2, rise: 3, right: (9, 5, 13), left: (9, 5, 13), stream: 3, spread: 1, bow: -1, fireR: 1.4f, fireL: 1.4f, crown: 1.3f, eye: 1, smoke: 0.3f);
+        static readonly (Pose[] Frames, Stage[] Stages) SpearBlow = Expand(SpearDrawn,
+            (Stage.Swing, 3, SpearFlung), (Stage.Strike, 1, SpearFlung),
+            (Stage.Through, 2, P(0, rise: 2, right: (10, 7, 11), left: (10, 7, 11), stream: 1, spread: 0.8f, fireR: 0.9f, fireL: 0.9f, crown: 1, eye: 0.5f)),
+            (Stage.Held, 3, P(1, right: (9, 8, 3), left: (9, 8, 3), spread: 0.3f, fireR: 0.4f, fireL: 0.4f)), (Stage.Recover, 6, Rest));
+
+        // Spiral of fire: both arms folded in over the embers, sunk; opened wide, and the ring of embers goes round and out.
+        static readonly Pose SpiralFolded = P(2, drop: 3, twist: 20, right: (9, -4, -5), left: (9, -4, -5), bow: 2, fireR: 1.2f, fireL: 1.2f, crown: 1, eye: 0.3f, pulse: 0.4f);
+        static readonly Pose SpiralWide = P(-1, rise: 3, twist: -20, right: (3, 18, 1), left: (3, 18, 1), spread: 1.3f, bow: -1, fireR: 1.6f, fireL: 1.6f, crown: 1.3f, eye: 1, pulse: 0.8f);
+        static readonly (Pose[] Frames, Stage[] Stages) SpiralBlow = Expand(SpiralFolded,
+            (Stage.Swing, 3, SpiralWide), (Stage.Strike, 1, SpiralWide),
+            (Stage.Through, 3, P(0, rise: 3, twist: 24, right: (3, 18, -1), left: (3, 18, -1), spread: 1.2f, fireR: 0.8f, fireL: 0.8f, crown: 1, eye: 0.6f, pulse: 0.3f)),
+            (Stage.Held, 3, P(0, rise: 1, right: (4, 14, -6), left: (4, 14, -6), spread: 0.6f, fireR: 0.4f, fireL: 0.4f)), (Stage.Recover, 6, Rest));
+
+        // My own shadow: the left hand let down, palm to the floor, and slowly lifted; whoever it is meant for sees their
+        // shadow lift with it.
+        static readonly Pose ShadeLow = P(5, -1, drop: 4, twist: 16, right: (-2, 7, -12), left: (12, 2, -15), bow: 3, fireR: 0.2f, fireL: 1, eye: 0.2f, smoke: 0.4f);
+        static readonly Pose ShadeLifting = P(1, twist: 28, right: (-3, 8, -10), left: (13, 3, -2), spread: 0.4f, bow: 1, fireR: 0.2f, fireL: 1.2f, crown: 1, eye: 0.6f, smoke: 0.7f);
+        static readonly Pose ShadeUp = P(-2, rise: 2, twist: 36, right: (-4, 9, -9), left: (12, 4, 11), stream: 1, spread: 0.8f, bow: -1, fireR: 0, fireL: 1.6f, crown: 1.2f, eye: 1, smoke: 1);
+        static readonly (Pose[] Frames, Stage[] Stages) ShadeBlow = Expand(ShadeLifting,
+            (Stage.Swing, 3, ShadeUp), (Stage.Strike, 1, ShadeUp), (Stage.Through, 3, P(-1, rise: 1, twist: 34, right: (-3, 8, -10), left: (12, 5, 9), spread: 0.6f, fireR: 0, fireL: 0.8f, crown: 1, eye: 0.5f, smoke: 0.5f)),
+            (Stage.Held, 3, P(0, twist: 24, right: (0, 7, -11), left: (11, 6, 2), spread: 0.3f, fireR: 0.2f, fireL: 0.3f, smoke: 0.2f)), (Stage.Recover, 6, Rest));
+
+        // The mirror crown (the finisher): the hand lifted over his own crown, held while the crowns choose; closed and
+        // brought down.
+        static readonly Pose CrownHigh = P(-3, rise: 4, twist: 14, right: (3, 2, 17), left: (5, 9, -9), stream: 1, spread: 1, bow: -2, fireR: 1.6f, fireL: 0.5f, crown: 1.6f, eye: 1);
+        static readonly Pose CrownDown = P(7, drop: 2, twist: -30, right: (15, -1, -6), left: (-4, 9, -9), stream: 7, spread: 1.3f, bow: 2, fireR: 1.2f, fireL: 0, crown: 1.6f, eye: 1, pulse: 0.6f);
+        static readonly (Pose[] Frames, Stage[] Stages) CrownBlow = Expand(CrownHigh,
+            (Stage.Swing, 3, CrownDown), (Stage.Strike, 1, CrownDown), (Stage.Through, 2, P(7, drop: 2, twist: -32, right: (14, -1, -8), left: (-4, 9, -9), stream: 3, spread: 1, bow: 2, fireR: 0.5f, fireL: 0, crown: 1.2f, eye: 0.6f)),
+            (Stage.Held, 3, P(5, drop: 1.5f, twist: -26, right: (13, 0, -10), left: (-3, 8, -10), stream: 0, spread: 0.5f, bow: 2, fireR: 0.2f, fireL: 0)), (Stage.Recover, 6, Rest));
+
+        // Lou's face: he folds in on himself and shrinks, and a sleeping child shows through; whoever strikes her now
+        // only makes him stronger. Then he throws himself open again.
+        static readonly Pose LouFolded = P(4, drop: 7, right: (9, -6, -7), left: (9, -6, -7), bow: 5, fireR: 0, fireL: 0, crown: 0, eye: -1, size: 0.6f, lou: 1, smoke: 0.2f);
+        static readonly Pose LouThrown = P(-2, rise: 3, right: (4, 15, 8), left: (4, 15, 8), spread: 1.6f, bow: -2, fireR: 1.6f, fireL: 1.6f, crown: 1.6f, eye: 1, pulse: 1, smoke: 0.6f);
+        static readonly (Pose[] Frames, Stage[] Stages) LouBlow = Expand(LouFolded,
+            (Stage.Swing, 4, LouThrown), (Stage.Strike, 1, LouThrown), (Stage.Through, 3, P(-1, rise: 2, right: (5, 14, 5), left: (5, 14, 5), spread: 1.2f, fireR: 0.8f, fireL: 0.8f, crown: 1, eye: 0.6f, smoke: 0.3f)),
+            (Stage.Held, 3, P(0, right: (5, 11, -4), left: (5, 11, -4), spread: 0.5f, fireR: 0.4f, fireL: 0.4f)), (Stage.Recover, 6, Rest));
+
+        // The steps just gone: a hand drawn slowly back along the floor, as if winding a thread; let go.
+        static readonly Pose StepsReach = P(5, 1, twist: -24, right: (16, 1, -9), left: (-2, 7, -11), bow: 2, fireR: 0.9f, fireL: 0.1f, crown: 0.8f, eye: 0.3f, smoke: 0.4f);
+        static readonly Pose StepsWound = P(-3, 1, twist: 46, right: (-6, 11, -5), left: (6, 5, -8), stream: -3, spread: 0.6f, fireR: 1.4f, fireL: 0.2f, crown: 1.2f, eye: 0.8f, smoke: 0.8f);
+        static readonly Pose StepsLoosed = P(4, -1, twist: -30, right: (16, -2, -3), left: (-3, 8, -10), stream: 6, spread: 0.9f, bow: 1, fireR: 1.6f, fireL: 0, crown: 1.2f, eye: 1, smoke: 0.6f);
+        static readonly (Pose[] Frames, Stage[] Stages) StepsBlow = Expand(StepsWound,
+            (Stage.Swing, 3, StepsLoosed), (Stage.Strike, 1, StepsLoosed), (Stage.Through, 3, P(4, -1, twist: -30, right: (16, -2, -6), left: (-3, 8, -10), stream: 2, spread: 0.6f, bow: 1, fireR: 0.7f, fireL: 0, eye: 0.5f, smoke: 0.3f)),
+            (Stage.Held, 3, P(3, twist: -22, right: (14, 0, -9), left: (-1, 7, -11), spread: 0.2f, fireR: 0.3f, fireL: 0)), (Stage.Recover, 6, Rest));
+
+        // When the dawn comes (the last finisher): both arms lifted from his sides to the full, the cloak filling half the
+        // sky; let fall for each wave of the dark.
+        static readonly Pose DawnHigh = P(-3, rise: 7, right: (3, 12, 13), left: (3, 12, 13), spread: 2.2f, bow: -2, fireR: 1.6f, fireL: 1.6f, crown: 1.6f, eye: 1, pulse: 0.8f, smoke: 0.6f);
+        static readonly Pose DawnLow = P(5, rise: 2, right: (13, 9, -5), left: (13, 9, -5), stream: 6, spread: 1.8f, bow: 1, fireR: 1.6f, fireL: 1.6f, crown: 1.6f, eye: 1, pulse: 1, smoke: 0.8f);
+        static readonly (Pose[] Frames, Stage[] Stages) DawnBlow = Expand(DawnHigh,
+            (Stage.Swing, 3, DawnLow), (Stage.Strike, 1, DawnLow), (Stage.Through, 3, P(4, rise: 2, right: (12, 11, -7), left: (12, 11, -7), stream: 3, spread: 1.6f, fireR: 1, fireL: 1, crown: 1.3f, eye: 0.8f, smoke: 0.5f)),
+            (Stage.Held, 2, P(3, rise: 2, right: (11, 11, -7), left: (11, 11, -7), stream: 1, spread: 1.3f, fireR: 0.7f, fireL: 0.7f, crown: 1, eye: 0.5f, smoke: 0.3f)), (Stage.Recover, 5, Rest));
+
+        // The light on his eyes: an arm across them, turned from it, the fires blown low.
+        static readonly Pose DazzledPose = P(-5, 2, drop: 5, twist: -26, right: (8, -8, 6), left: (10, 10, -2), stream: -3, spread: 0.2f, bow: 2, fireR: 0, fireL: 0.15f, crown: 0.15f, eye: -1, smoke: 0.4f);
+
+        static readonly (Pose[] Frames, Stage[] Stages) Flinch = Expand(Rest,
+            (Stage.Swing, 1, P(-4, twist: -14, right: (3, 9, -8), left: (3, 9, -8), stream: -3, spread: 0.4f, bow: 2, fireR: 0.3f, fireL: 0.3f, crown: 0.4f, eye: -1, smoke: 0.8f, gone: 0.35f)),
+            (Stage.Through, 2, P(-4, twist: -16, right: (3, 9, -9), left: (3, 9, -9), stream: -2, spread: 0.3f, bow: 2, fireR: 0.3f, fireL: 0.3f, crown: 0.4f, eye: -1, smoke: 1, gone: 0.3f)),
+            (Stage.Recover, 5, Rest));
+
+        // The entrance. The child's shadow (a separate picture, under half size) is up off the throne by a third; then it
+        // swells into the king's own, the colour comes into him from the feet, the crown lights, and the hands open.
+        static readonly Pose Shadowed = P(2, drop: 5, right: (7, -2, -13), left: (7, -2, -13), bow: 4, fireR: 0, fireL: 0, crown: 0, eye: -1, size: 0.34f, dark: 1, smoke: 0.5f);
+        static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Shadowed,
+            (Stage.Long, 8, P(1, drop: 2, right: (7, 0, -14), left: (7, 0, -14), bow: 3, fireR: 0, fireL: 0, crown: 0, eye: -1, size: 0.4f, dark: 1, smoke: 0.8f)),
+            (Stage.Slow, 16, P(-1, rise: 2, right: (4, 4, -14), left: (4, 4, -14), spread: 0.8f, bow: 3, fireR: 0, fireL: 0, crown: 0, eye: -1, dark: 1, smoke: 1)),
+            (Stage.Slow, 8, P(0, right: (4, 4, -14), left: (4, 4, -14), spread: 0.4f, bow: 3, fireR: 0, fireL: 0, crown: 0, eye: -1, smoke: 0.4f)),
+            (Stage.Long, 3, P(0, right: (4, 4, -14), left: (4, 4, -14), bow: 0, fireR: 0, fireL: 0, crown: 0.2f, eye: 0)),
+            (Stage.Slow, 5, P(-2, rise: 2, right: (5, 12, 2), left: (5, 12, 2), spread: 1.4f, bow: -2, fireR: 1.4f, fireL: 1.4f, crown: 1.6f, eye: 1, pulse: 0.8f)),
+            (Stage.Held, 5, P(-2, rise: 2, right: (5, 12, 1), left: (5, 12, 1), spread: 1.2f, bow: -2, fireR: 1.4f, fireL: 1.4f, crown: 1.4f, eye: 1, pulse: 0.4f)),
+            (Stage.Slow, 8, Rest));
+
+        static readonly Pose KneltPose = P(5, drop: 13, right: (7, 3, -14), left: (6, 0, -13), spread: 0.2f, bow: 6, fireR: 0, fireL: 0, crown: 0, eye: -1, smoke: 0.2f);
+        static readonly (Pose[] Frames, Stage[] Stages) End = Expand(DazzledPose,
+            (Stage.Slow, 8, P(-3, drop: 3, twist: -10, right: (5, 6, -10), left: (5, 6, -10), bow: 1, fireR: 0, fireL: 0, crown: 0.4f, eye: 0, smoke: 0.5f)),
+            (Stage.Slow, 8, P(2, drop: 7, right: (6, 4, -13), left: (6, 4, -13), bow: 4, fireR: 0, fireL: 0, crown: 0, eye: -0.4f, smoke: 0.4f)),
+            (Stage.Slow, 7, KneltPose), (Stage.Long, 6, KneltPose),
+            (Stage.Slow, 20, P(6, drop: 14, right: (7, 3, -14), left: (6, 0, -13), bow: 7, fireR: 0, fireL: 0, crown: 0, eye: -1, smoke: 0.3f, gone: 1)));
+
+        static readonly Pose RoarTop = P(-3, rise: 3, right: (4, 15, 4), left: (4, 15, 4), stream: 2, spread: 1.4f, bow: -2.5f, fireR: 1.6f, fireL: 1.6f, crown: 1.6f, eye: 1, shake: 0.5f, pulse: 0.7f);
+        const int RoarRise = 15;
+
+        static (Pose[] Frames, Stage[] Stages)? BlowOf(DemonKingPose pose) => pose switch
+        {
+            DemonKingPose.Fire => FireBlow,
+            DemonKingPose.Gesture => GestureBlow,
+            DemonKingPose.Spear => SpearBlow,
+            DemonKingPose.Spiral => SpiralBlow,
+            DemonKingPose.Shade => ShadeBlow,
+            DemonKingPose.CrownCall => CrownBlow,
+            DemonKingPose.LouBreak => LouBlow,
+            DemonKingPose.Steps => StepsBlow,
+            DemonKingPose.DawnCall => DawnBlow,
+            DemonKingPose.Hurt => Flinch,
+            DemonKingPose.Enter => Entrance,
+            DemonKingPose.Fall => End,
+            _ => null,
+        };
+
+        static Stage[] StagesOf(DemonKingPose pose) => BlowOf(pose)?.Stages;
+
+        // How many frames a pose has. A sign's frames are spread over its warning's time by whoever plays it; what comes
+        // of it (and Hurt, Enter, Fall) each have their own time (FrameSeconds); Idle, Glide, Asleep and Dazzled loop.
+        public static int FramesOf(DemonKingPose pose) => pose switch
+        {
+            DemonKingPose.Idle => 10,
+            DemonKingPose.Glide => 10,
+            DemonKingPose.Asleep => 10,
+            DemonKingPose.Dazzled => 10,
+            DemonKingPose.Roar => RoarRise + 4,
+            DemonKingPose.CrownRaise => 26,
+            DemonKingPose.LouAim => 30,
+            DemonKingPose.DawnRaise => 26,
+            DemonKingPose.ShadeAim => 20,
+            DemonKingPose.StepsAim => 22,
+            _ => BlowOf(pose)?.Frames.Length ?? 16,
+        };
+
+        public static int RoarFrom => RoarRise;
+
+        // Whether a frame is of the fast part of a blow.
+        public static bool Swinging(DemonKingPose pose, int frame)
+        {
+            var stages = StagesOf(pose);
+            return stages != null && frame < stages.Length && (stages[frame] == Stage.Swing || stages[frame] == Stage.Strike || stages[frame] == Stage.Through);
+        }
+
+        // How long a frame is shown (seconds); 0 for a pose without its own time.
+        public static float FrameSeconds(DemonKingPose pose, int frame)
+        {
+            var stages = StagesOf(pose);
+            return stages == null ? 0 : StageSeconds(stages[System.Math.Max(0, System.Math.Min(stages.Length - 1, frame))]);
+        }
+
+        public static float Seconds(DemonKingPose pose)
+        {
+            var stages = StagesOf(pose);
+            float sum = 0;
+            if (stages != null)
+                foreach (var stage in stages) sum += StageSeconds(stage);
+            return sum;
+        }
+
+        // The frame a share of the way (0 to 1) through a pose: by frame count for a sign and a loop, by the frames' own
+        // times for the rest.
+        public static int FrameAt(DemonKingPose pose, float progress)
+        {
+            int count = FramesOf(pose);
+            progress = Clamp01(progress);
+            var stages = StagesOf(pose);
+            if (stages == null) return System.Math.Min(count - 1, (int)(progress * count));
+            float at = progress * Seconds(pose);
+            for (int f = 0; f < stages.Length; f++)
+            {
+                at -= StageSeconds(stages[f]);
+                if (at < 0) return f;
+            }
+            return stages.Length - 1;
+        }
+
+        // The frame a blow lands on (-1 for a pose that is no blow).
+        public static int StrikeFrame(DemonKingPose pose) => System.Array.IndexOf(StagesOf(pose) ?? new Stage[0], Stage.Strike);
+
+        // The sign that comes before each blow.
+        public static DemonKingPose WindUpOf(DemonKingPose blow) => blow switch
+        {
+            DemonKingPose.Gesture => DemonKingPose.GestureAim,
+            DemonKingPose.Spear => DemonKingPose.SpearAim,
+            DemonKingPose.Spiral => DemonKingPose.SpiralAim,
+            DemonKingPose.Shade => DemonKingPose.ShadeAim,
+            DemonKingPose.CrownCall => DemonKingPose.CrownRaise,
+            DemonKingPose.LouBreak => DemonKingPose.LouAim,
+            DemonKingPose.Steps => DemonKingPose.StepsAim,
+            DemonKingPose.DawnCall => DemonKingPose.DawnRaise,
+            _ => DemonKingPose.FireAim,
+        };
+
+        // The sign and the blow of an attack of the sheet; false for an id it does not know.
+        public static bool PosesOf(string attack, out DemonKingPose windUp, out DemonKingPose blow)
+        {
+            blow = attack switch
+            {
+                "black_fire" => DemonKingPose.Fire,
+                "gesture" => DemonKingPose.Gesture,
+                "spear" => DemonKingPose.Spear,
+                "spiral" => DemonKingPose.Spiral,
+                "my_shade" => DemonKingPose.Shade,
+                "mirror_crown" => DemonKingPose.CrownCall,
+                "lou_face" => DemonKingPose.LouBreak,
+                "past_steps" => DemonKingPose.Steps,
+                "dawn" => DemonKingPose.DawnCall,
+                _ => DemonKingPose.Idle,
+            };
+            windUp = WindUpOf(blow);
+            return blow != DemonKingPose.Idle;
+        }
+
+        static Pose PoseOf(DemonKingPose pose, int frame)
+        {
+            int count = FramesOf(pose);
+            int f = ((frame % count) + count) % count;
+            float t = count > 1 ? f / (float)(count - 1) : 0;
+            float cycle = f / (float)count * 2 * (float)System.Math.PI;
+            float s = (float)System.Math.Sin(cycle), c = (float)System.Math.Cos(cycle);
+            switch (pose)
+            {
+                case DemonKingPose.Idle:
+                    // He hangs a finger's breadth over the floor, rising and sinking; the hands turn a little about their fires.
+                    return P(0.4f * s, rise: 1 + 0.9f * s, right: (6 + 0.6f * c, 6.5f, -11 + 0.7f * s), left: (6 - 0.6f * c, 6.5f, -11 + 0.7f * s), stream: 0.7f * c, spread: 0.12f * s, fireR: 0.8f + 0.12f * c, fireL: 0.8f - 0.12f * c);
+                case DemonKingPose.Glide:
+                    // Leant into it, the cloak and the gown drawn out behind, nothing else moving.
+                    return P(4 + 0.3f * s, rise: 2.2f + 0.8f * s, right: (3, 7.5f, -11), left: (3, 7.5f, -11), stream: 9 + 1.6f * c, spread: 0.3f, bow: 0.5f, fireR: 0.9f, fireL: 0.9f, crown: 0.9f);
+                case DemonKingPose.Asleep:
+                {
+                    var set = Shadowed;
+                    set.Smoke = 0.3f + 0.1f * s;
+                    return set;
+                }
+                case DemonKingPose.Dazzled:
+                {
+                    var set = DazzledPose;
+                    set.Drop += 0.9f * s;
+                    set.Lean += 0.6f * c;
+                    set.Bow += 0.5f * s;
+                    set.Stream += 0.8f * c;
+                    return set;
+                }
+                case DemonKingPose.Roar:
+                    if (f < RoarRise)
+                        return Keys(f / (float)RoarRise, (0, Rest), (0.55f, P(5, drop: 5, right: (8, -3, -8), left: (8, -3, -8), bow: 4, fireR: 0.4f, fireL: 0.4f, crown: 0.4f, eye: -1)), (1, RoarTop));
+                {
+                    var roar = RoarTop;
+                    roar.Stream += 2 * s;
+                    roar.Rise += 0.6f * c;
+                    return roar;
+                }
+                case DemonKingPose.FireAim:
+                    return Keys(t, (0, Rest), (0.7f, FireClosed), (1, FireClosed));
+                case DemonKingPose.GestureAim:
+                    return Keys(t, (0, Rest), (0.8f, GestureWound), (1, GestureWound));
+                case DemonKingPose.SpearAim:
+                    return Keys(t, (0, Rest), (0.7f, SpearDrawn), (1, SpearDrawn));
+                case DemonKingPose.SpiralAim:
+                    return Keys(t, (0, Rest), (0.75f, SpiralFolded), (1, SpiralFolded));
+                case DemonKingPose.ShadeAim:
+                    return Keys(t, (0, Rest), (0.35f, ShadeLow), (0.45f, ShadeLow), (1, ShadeLifting));
+                case DemonKingPose.CrownRaise:
+                {
+                    var up = CrownHigh;
+                    up.Shake = t > 0.75f ? 0.4f : 0;
+                    up.Pulse = 0.15f + 0.7f * t * (0.7f + 0.3f * (f & 1));
+                    return Keys(t, (0, Rest), (0.2f, P(2, drop: 2, right: (9, 0, -8), left: (6, 6, -11), bow: 3, fireR: 1, crown: 0.6f, eye: -0.5f)), (0.5f, CrownHigh), (1, up));
+                }
+                case DemonKingPose.LouAim:
+                    return Keys(t, (0, Rest), (0.22f, P(3, drop: 4, right: (8, -4, -7), left: (8, -4, -7), bow: 4, fireR: 0.2f, fireL: 0.2f, crown: 0.2f, eye: -1, size: 0.85f, lou: 0.3f, smoke: 0.4f)), (0.4f, LouFolded), (1, LouFolded));
+                case DemonKingPose.StepsAim:
+                    return Keys(t, (0, Rest), (0.3f, StepsReach), (0.4f, StepsReach), (0.9f, StepsWound), (1, StepsWound));
+                case DemonKingPose.DawnRaise:
+                {
+                    var up = DawnHigh;
+                    up.Shake = t > 0.7f ? 0.5f : 0;
+                    up.Pulse = 0.2f + 0.8f * t * (0.7f + 0.3f * (f & 1));
+                    return Keys(t, (0, Rest), (0.15f, P(3, drop: 3, right: (6, 3, -14), left: (6, 3, -14), bow: 4, fireR: 0.4f, fireL: 0.4f, crown: 0.5f, eye: -1)), (0.65f, DawnHigh), (1, up));
+                }
+                default:
+                {
+                    var blow = BlowOf(pose);
+                    return blow == null ? Rest : blow.Value.Frames[f];
+                }
+            }
+        }
+
+        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+        static int Round(float v) => (int)System.Math.Floor(v + 0.5f);
+    }
+}

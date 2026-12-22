@@ -189,6 +189,17 @@ namespace Game.Client
                 ("nameless after", BossFx.ApostleErased, FxRamp.Violet, 10.5f, new[] { 0.05f, 0.3f, 0.6f, 0.9f, 1.3f, 1.7f, 2.1f, 2.4f }),
             })
                 Add("fallen_apostle", name, fx, HazardForm.Circle, size, 0, 0, ramp, r => { r.Warning = times == null; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = (344, 344, 0.5f); });
+            foreach (var (name, fx, size, width, big, gather, times) in new[]
+            {
+                ("black_fire", BossFx.DemonFire, 2.4f, 0f, false, false, null), ("my_shade", BossFx.DemonShade, 3.2f, 120f, false, false, null), ("lou_face", BossFx.DemonGlass, 1.6f, 0f, false, false, null),
+                ("mirror_crown gather", BossFx.DemonCrown, 8f, 0f, true, true, null), ("mirror_crown", BossFx.DemonLance, 2.8f, 0f, false, false, new[] { 0.02f, 0.08f, 0.16f, 0.28f, 0.42f, 0.6f, 0.8f, 1f }),
+                ("mirror_crown after", BossFx.DemonAsh, 9f, 0f, true, false, new[] { 0.05f, 0.3f, 0.6f, 0.9f, 1.2f, 1.5f, 1.8f, 2.1f }),
+                ("dawn gather", BossFx.DemonDusk, 10f, 0f, true, true, null), ("dawn", BossFx.DemonNight, 10f, 0f, true, false, new[] { 0.02f, 0.08f, 0.16f, 0.28f, 0.4f, 0.55f, 0.7f, 0.9f }),
+                ("dawn after", BossFx.DemonDawn, 10f, 0f, true, false, new[] { 0.05f, 0.2f, 0.5f, 0.8f, 1.2f, 1.6f, 2.1f, 2.7f }),
+            })
+                Add("old_demon_king", name, fx, width > 0 ? HazardForm.Cone : HazardForm.Circle, size, width, 0, FxRamp.Blackfire, r => { r.Warning = gather; r.NoShape = big; r.Finisher = big; r.Context.Inner = big ? size * T : 0; r.Context.Width = width; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = big ? (344, 344, 0.5f) : (136, 136, 0.45f); });
+            Add("old_demon_king", "gesture", BossFx.DemonGesture, HazardForm.Cone, 5f, 110, 0, FxRamp.Blackfire, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 176; });
+            Add("old_demon_king", "spear", BossFx.DemonSpear, HazardForm.Band, 12f, 1.5f, 0, FxRamp.Blackfire, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
@@ -242,12 +253,12 @@ namespace Game.Client
             return rows;
         }
 
-        public static bool Write(string folder, PixelImage floor)
+        public static bool Write(string folder, PixelImage floor, string only = null)
         {
             Directory.CreateDirectory(folder);
             var report = new List<string>();
             bool fine = true;
-            foreach (var boss in Rows().GroupBy(row => row.Boss))
+            foreach (var boss in Rows().Where(row => only == null || row.Boss == only).GroupBy(row => row.Boss))
             {
                 var sheet = new List<List<PixelImage>>();
                 foreach (var row in boss)

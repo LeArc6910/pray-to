@@ -225,7 +225,7 @@ namespace Game.Client
         // What a boss's magic is made of (ShotArt.ElementOf names every other boss ember, which is no spell of theirs).
         public static SpellElement SpellOfBoss(string boss) => boss switch
         {
-            "lava_titan" or "mad_general" => SpellElement.Fire,
+            "lava_titan" or "mad_general" or "old_demon_king" => SpellElement.Fire,
             "void_lord" or "void_devourer" => SpellElement.Void,
             "tide_serpent" => SpellElement.Water,
             "crown_wraith" => SpellElement.Spirit,

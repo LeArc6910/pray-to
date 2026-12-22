@@ -133,6 +133,32 @@ const Bosses = {
       { id: 'rat_flood', name: '필살기: 쥐의 홍수', from: 3, wind: 1.6, seconds: 7.0, move: 'green', react: 0.5, say: '빛나는 갓 앞 틈으로 물결을 흘려보낸다' },
     ],
   },
+  old_demon_king: {
+    enter: async game => {
+      const id = 'old_demon_king';
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'patterns', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1200);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto boss ${id}`);
+      await game.until(t => /old_demon_king:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 15000, game.state);
+    },
+    phase: { 2: 0.35, 3: 0.26 },
+    attacks: [
+      { id: 'black_fire', name: '검은 불', from: 1, wind: 0.9, seconds: 2.6, move: 'out', say: '원 밖으로 나가고, 남은 불을 밟지 않는다' },
+      { id: 'gesture', name: '왕의 손짓', from: 1, wind: 0.8, seconds: 3.0, move: 'out', say: '부채꼴 옆으로. 한 번 더 오니 옆에서 멈추지 않는다' },
+      { id: 'spear', name: '왕의 창', from: 1, wind: 0.8, seconds: 2.2, move: 'out', say: '창이 꽂힐 줄 옆으로 비킨다' },
+      { id: 'spiral', name: '불의 나선', from: 1, wind: 0.8, seconds: 4.6, move: 'plan', near: [3, 9], say: '불꽃 사이로 빠진다. 멀수록 틈이 넓다' },
+      { id: 'my_shade', name: '나의 그림자', from: 2, wind: 1.2, seconds: 5.0, move: 'plan', near: [3, 9], say: '멈추지 않고 걷는다. 그림자는 내가 지나온 길로 온다' },
+      { id: 'mirror_crown', name: '필살기: 거울 왕관', from: 2, wind: 2.2, seconds: 5.0, move: 'plan', near: [3, 9], say: '창은 내 자리의 맞은편으로 온다. 표시가 굳으면 거기서 벗어난다' },
+      { id: 'lou_face', name: '루의 모습', from: 3, wind: 2.6, seconds: 4.2, move: 'stay', say: '아이일 때는 때리지 않는다. 때리면 왕이 회복한다' },
+      { id: 'past_steps', name: '지난 걸음', from: 3, wind: 1.5, seconds: 4.5, move: 'plan', near: [3, 9], say: '내가 지나온 길을 기억해 피한다' },
+      { id: 'dawn', name: '필살기: 새벽이 오면', from: 3, wind: 1.6, seconds: 4.6, move: 'green', react: 0.4, say: '루의 등불 빛 안으로 뛴다' },
+    ],
+  },
   void_devourer: {
     enter: async game => {
       const id = 'void_devourer';

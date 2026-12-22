@@ -97,6 +97,7 @@ namespace Game.Client
             "void_devourer" => new Color(0.46f, 0.72f, 1f),
             "plague_marshal" => new Color(0.66f, 0.84f, 0.32f),
             "fallen_apostle" => new Color(0.72f, 0.52f, 1f),
+            "old_demon_king" => new Color(0.56f, 0.30f, 0.92f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -313,6 +314,10 @@ namespace Game.Client
             // The devourer's two borrow the void lord's, whose void it swims in.
             ("void_devourer", "star_breath") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Feet, 3, BossFx.VoidStardust, 5),
             ("void_devourer", "world_swallow") => new OwnFinisher(BossFx.VoidGather, FxAt.Middle, 9, BossFx.VoidCollapse, FxAt.Middle, 7, BossFx.VoidStardust, 7),
+            // The mirror crown gathers in his chest and falls as lances where they stood; the night comes in over the hall from
+            // its middle, and the morning after it (WorldView.OldDemonKing.cs draws the lances, the dark and the lantern).
+            ("old_demon_king", "mirror_crown") => new OwnFinisher(BossFx.DemonCrown, FxAt.Heart, 0, BossFx.DemonLance, FxAt.Landing, 2.8f, BossFx.DemonAsh, 0, afterDelay: 2.4f),
+            ("old_demon_king", "dawn") => new OwnFinisher(BossFx.DemonDusk, FxAt.Middle, 0, BossFx.DemonNight, FxAt.Middle, 0, BossFx.DemonDawn, 0, afterDelay: 0.9f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

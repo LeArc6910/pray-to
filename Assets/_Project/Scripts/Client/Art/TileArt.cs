@@ -1171,6 +1171,8 @@ namespace Game.Client
             Style("#454636", "#3D3E30", "#5E6048", "#22241A", crack: "#6E8A30"),
             // Sanctum: the old temple's court by night, moonlit slabs with the lamps' violet down in their cracks.
             Style("#444759", "#3D4051", "#585C72", "#242634", crack: "#6E5FA8"),
+            // Dream: the throne hall as he remembers it, black polished stone with violet fire in its seams.
+            Style("#2A2536", "#242030", "#443C58", "#120F1A", crack: "#7A4AC8"),
         };
 
         // The boss arena: flagstones, one to a tile, so it reads as a made place and not a cave; or loose ground,

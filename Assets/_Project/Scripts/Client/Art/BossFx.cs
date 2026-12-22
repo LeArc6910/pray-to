@@ -190,6 +190,10 @@ namespace Game.Client
         // The black-winged apostle · 추락의 비 (the court under him as the walls fall; where he lands; what drifts down
         // after), 이름 없는 심판 (the court's middle: the light drawn in; the stroke; the name breaking up).
         ApostleVigil, ApostleFallen, ApostlePlumes, ApostleName, ApostleSentence, ApostleErased,
+        // The old demon king (EB5): black fire over a circle, the gesture's fan, a lance along a line, a player's shadow
+        // striking, a likeness breaking; 거울 왕관 (his heart; where a lance falls; ash over the hall), 새벽이 오면 (the
+        // hall's middle; one wave of night; the morning).
+        DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -331,7 +335,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

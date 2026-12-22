@@ -1209,8 +1209,8 @@ namespace Game.Client
             // The order of an ordered step's things, over each (the host sends it only to those with the clue).
             foreach (var prop in _client.Props())
             {
-                // A heap's number is only which of them it is (World.PlagueMarshal.cs); a cap's is the flood it opens in.
-                if (prop.Order == 0 || prop.Kind == PropKind.Rats || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
+                // A heap's number is only which of them it is (World.PlagueMarshal.cs), and a shade's whose it is; a cap's is the flood it opens in.
+                if (prop.Order == 0 || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || Vec2.Distance(prop.Position, _client.Position) > 24) continue;
                 Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + (prop.Kind == PropKind.Cap ? 3 : 0.9f), 0));
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);

@@ -27,6 +27,8 @@ namespace Game.Client
         // The black-winged apostle's feathers (EB10), and the white ones his second and third minds throw.
         Feather,
         WhiteFeather,
+        // The old demon king's (EB5): black fire, red at its rim.
+        Blackfire,
     }
 
     // An enemy's shot (E2): a dark edge, a red rim, the element's shell and a bright core that beats, with a tail of
@@ -34,7 +36,7 @@ namespace Game.Client
     // tail in the same picture: one piece a shot, however many fly. And the ring and bits it leaves where it ends.
     static class ShotArt
     {
-        public const int Elements = (int)ShotElement.WhiteFeather + 1;
+        public const int Elements = (int)ShotElement.Blackfire + 1;
         // The angles a shot is drawn at: a shot flies straight, so the nearest of these is its own for good.
         public const int Angles = 32;
         // The core's beat.
@@ -72,6 +74,7 @@ namespace Game.Client
             Ramp("#FFF6CC", "#F2C25A", "#BE8330", "#4A2C1C"),
             Ramp("#E6D8FF", "#9A6CF0", "#3E3064", "#171224"),
             Ramp("#FFFFFF", "#F4F0FF", "#C4B8F2", "#7A68B8"),
+            Ramp("#FFE8A0", "#FF8A3A", "#7A2A8C", "#160C22"),
         };
 
         static Rgba[] Ramp(params string[] hex)
@@ -104,6 +107,7 @@ namespace Game.Client
             "royal_colossus" => ShotElement.Cog,
             "void_devourer" => ShotElement.Void,
             "fallen_apostle" => ShotElement.Feather,
+            "old_demon_king" => ShotElement.Blackfire,
             _ => ShotElement.Ember,
         };
 
@@ -118,6 +122,7 @@ namespace Game.Client
             ShotElement.Wraith or ShotElement.Mote => FxRamp.Spirit,
             ShotElement.WhiteFeather => FxRamp.Holy,
             ShotElement.Iron or ShotElement.Cog => FxRamp.Steel,
+            ShotElement.Blackfire => FxRamp.Blackfire,
             _ => FxRamp.Fire,
         };
 

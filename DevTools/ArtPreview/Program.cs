@@ -61,6 +61,11 @@ namespace Game.Client
                 // --only fallen_apostle [look|sheet|turn|lair|gif|fx|sound]: the black-winged apostle, the motions, effects and sounds (out/anim/fallen_apostle/, FallenApostleMotions).
                 return Motions.FallenApostle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "fallen_apostle"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "old_demon_king")
+            {
+                // --only old_demon_king: the old demon king's motions, effects and sounds (out/anim/old_demon_king/, OldDemonKingMotions); with quick, only the still pictures.
+                return Motions.OldDemonKing(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "old_demon_king"), args.Length > 2 && args[2] == "quick") ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
@@ -140,11 +145,11 @@ namespace Game.Client
                 return HitFxPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "hitfx"),
                     TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) ? 0 : 1;
             }
-            if (args.Length == 2 && args[0] == "--only" && args[1] == "bossfx")
+            if (args.Length is 2 or 3 && args[0] == "--only" && args[1] == "bossfx")
             {
-                // --only bossfx: the bosses' own effects over their blows' shapes (out/bossfx/, BossFxPreview, E6).
+                // --only bossfx [boss]: the bosses' own effects (or only that boss's) over their blows' shapes (out/bossfx/, BossFxPreview, E6).
                 return BossFxPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "bossfx"),
-                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) ? 0 : 1;
+                    TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0)), args.Length == 3 ? args[2] : null) ? 0 : 1;
             }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "ground")
             {
@@ -494,6 +499,9 @@ namespace Game.Client
             Sound.KyleDuskCharge => 2.85f,
             Sound.KyleSevenRelease => 3.1f,
             Sound.ApostleNameCharge => 2.5f,
+            Sound.DemonCrownCharge => 2.3f,
+            Sound.DemonEntrance => 4.5f,
+            Sound.DemonFall => 4,
             Sound.WhaleCall => 3,
             Sound.WhaleBreath => 3.5f,
             Sound.WhaleWorldCharge => 3.3f,

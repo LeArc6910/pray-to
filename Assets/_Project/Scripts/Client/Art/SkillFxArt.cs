@@ -191,6 +191,10 @@ namespace Game.Client
         Blossom,
         Soul,
         Leaf,
+        // The old demon king's black fire: violet black at its heart, crimson, then a hot red edge.
+        Blackfire,
+        // Its flames alone, turned inside out: a hot edge round a heart that is nearly black.
+        Blackflame,
     }
 
     static partial class SkillFxArt
@@ -221,6 +225,8 @@ namespace Game.Client
             new[] { Rgba.Hex("#B04A72"), Rgba.Hex("#E87A9E"), Rgba.Hex("#FFB8CC"), Rgba.Hex("#FFF0F4") },
             new[] { Rgba.Hex("#2E7A5A"), Rgba.Hex("#5CC890"), Rgba.Hex("#A8F0C8"), Rgba.Hex("#F0FFF6") },
             new[] { Rgba.Hex("#3A6A20"), Rgba.Hex("#6FB848"), Rgba.Hex("#B4E070"), Rgba.Hex("#F4FFC8") },
+            new[] { Rgba.Hex("#2C0E42"), Rgba.Hex("#841A4E"), Rgba.Hex("#E63A2E"), Rgba.Hex("#FFC890") },
+            new[] { Rgba.Hex("#F0502E"), Rgba.Hex("#9A1C50"), Rgba.Hex("#4A1468"), Rgba.Hex("#1C0A2C") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

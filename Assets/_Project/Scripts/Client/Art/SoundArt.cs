@@ -309,6 +309,32 @@ namespace Game.Client
         MarshalFloodRelease,
         MarshalArises,
         MarshalEnds,
+        // The old demon king (EB5, OldDemonKingSound.cs).
+        DemonFireAim,
+        DemonFire,
+        DemonGesture,
+        DemonSpearAim,
+        DemonSpear,
+        DemonSpiral,
+        DemonShadeRise,
+        DemonShade,
+        DemonCrownCharge,
+        DemonCrownLock,
+        DemonLance,
+        DemonAsh,
+        DemonLou,
+        DemonLouHurt,
+        DemonLouBreak,
+        DemonStepsAim,
+        DemonStep,
+        DemonMirror,
+        DemonNightCharge,
+        DemonNight,
+        DemonDawn,
+        DemonMemory,
+        DemonHallFalls,
+        DemonEntrance,
+        DemonFall,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -475,6 +501,31 @@ namespace Game.Client
                 case Sound.MarshalFloodRelease: return MarshalFloodRelease();
                 case Sound.MarshalArises: return MarshalArises();
                 case Sound.MarshalEnds: return MarshalEnds();
+                case Sound.DemonFireAim: return DemonFireAim();
+                case Sound.DemonFire: return DemonFire();
+                case Sound.DemonGesture: return DemonGesture();
+                case Sound.DemonSpearAim: return DemonSpearAim();
+                case Sound.DemonSpear: return DemonSpear();
+                case Sound.DemonSpiral: return DemonSpiral();
+                case Sound.DemonShadeRise: return DemonShadeRise();
+                case Sound.DemonShade: return DemonShade();
+                case Sound.DemonCrownCharge: return DemonCrownCharge();
+                case Sound.DemonCrownLock: return DemonCrownLock();
+                case Sound.DemonLance: return DemonLance();
+                case Sound.DemonAsh: return DemonAsh();
+                case Sound.DemonLou: return DemonLou();
+                case Sound.DemonLouHurt: return DemonLouHurt();
+                case Sound.DemonLouBreak: return DemonLouBreak();
+                case Sound.DemonStepsAim: return DemonStepsAim();
+                case Sound.DemonStep: return DemonStep();
+                case Sound.DemonMirror: return DemonMirror();
+                case Sound.DemonNightCharge: return DemonNightCharge();
+                case Sound.DemonNight: return DemonNight();
+                case Sound.DemonDawn: return DemonDawn();
+                case Sound.DemonMemory: return DemonMemory();
+                case Sound.DemonHallFalls: return DemonHallFalls();
+                case Sound.DemonEntrance: return DemonEntrance();
+                case Sound.DemonFall: return DemonFall();
             }
             var parts = new List<Part>();
             float level = 1;

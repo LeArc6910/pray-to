@@ -279,6 +279,11 @@ namespace Game.Client
                 KyleEntrance(body, frame, last, puff);
                 return;
             }
+            if (body.Id == DemonKingId)
+            {
+                DemonEntrance(body, frame, last, puff);
+                return;
+            }
             if (IsGateTwin(body.Id))
             {
                 GateTwinEntrance(body, frame, last, puff);

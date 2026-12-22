@@ -36,6 +36,9 @@ namespace Game.Client
             new[] { Rgba.Hex("#A03A6A"), Rgba.Hex("#5A2040") },
             new[] { Rgba.Hex("#2A6A6A"), Rgba.Hex("#163E3E") },
             new[] { Rgba.Hex("#4A5A1E"), Rgba.Hex("#2A3414") },
+            // Blackfire: under the crimson, violet, and then the dark it burns out of.
+            new[] { Rgba.Hex("#5A1650"), Rgba.Hex("#1E0A2C") },
+            new[] { Rgba.Hex("#9A1C50"), Rgba.Hex("#F0502E") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

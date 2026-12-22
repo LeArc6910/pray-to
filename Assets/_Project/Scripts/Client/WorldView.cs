@@ -1459,6 +1459,7 @@ namespace Game.Client
             DrawPlagueGround();
             DrawApostleCourt();
             DrawVoidSea();
+            DrawDreamHall();
             UpdateBelly(Time.deltaTime);
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
@@ -2381,6 +2382,11 @@ namespace Game.Client
             switch (e.Type)
             {
                 case SimEventType.Cue:
+                    if (e.Amount == World.CueLou)
+                    {
+                        DemonLouStruck(new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
                     ShowCue(e);
                     break;
                 case SimEventType.Rage:
@@ -2627,6 +2633,12 @@ namespace Game.Client
                     {
                         // The marshal's rats together again (World.Gathered).
                         MarshalGathers(e.Source, new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
+                    if (e.Target == 0 && e.Amount == 10 && Find(e.Source)?.Id == DemonKingId)
+                    {
+                        // The dream's floor giving way (World.BreakDream).
+                        DreamFalls(new Vector3(e.Position.X, e.Position.Y, 0));
                         break;
                     }
                     if (e.Target != 0) HazardLanded(e.Target);
@@ -3085,6 +3097,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && IsGateTwin(fallen.Id)) GateTwinFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ColossusId) ColossusFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == KyleId) KyleYields(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == DemonKingId) DemonFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == WhaleId) WhaleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == MarshalId) MarshalFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ApostleId) ApostleFalls(e.Source, fallen.Position);
@@ -3101,6 +3114,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && IsGateTwin(gone.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == DemonKingId && _bossesSeen.ContainsKey(e.Source)) DemonFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == MarshalId && _bossesSeen.ContainsKey(e.Source)) MarshalFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == ApostleId && _bossesSeen.ContainsKey(e.Source)) ApostleFalls(e.Source, gone.Position);
@@ -3125,6 +3139,7 @@ namespace Game.Client
                             Sounds.Play(Sound.Victory);
                             // The hero only kneels (WorldView.HeroKyle.cs): he is not slain.
                             ShowBanner(said?.Id == KyleId ? $"{boss.Name}에게 인정받았다!"
+                                : said?.Id == DemonKingId ? $"{boss.Name}이 꿈에서 잠들었다!"
                                 : said?.Twin != null ? $"{boss.Name} · {GameRoot.ShortTwinName(said.Twin)} 처치!" : $"{boss.Name} 처치!", first: true);
                             if (said != null) BossFallWords(said);
                         }
@@ -3559,7 +3574,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId || body.Id == DemonKingId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3693,6 +3708,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == KyleId)
             {
                 AnimateKyle(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == DemonKingId)
+            {
+                AnimateDemonKing(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && IsGateTwin(body.Id))
@@ -4412,6 +4432,7 @@ namespace Game.Client
             var lair = client.Map.InPocket(center) ? client.DungeonAt(center) : null;
             if (lair?.Arena?.Form == ArenaForm.Dial && lair.Arena.Holds(center, 1)) return ArenaKind.Clock;
             if (lair?.Arena?.Form == ArenaForm.Isles && lair.Arena.Holds(center, 1)) return ArenaKind.Isles;
+            if (lair?.Arena?.Form == ArenaForm.Dream && lair.Arena.Holds(center, 1)) return ArenaKind.Dream;
             // So does the clearing behind the hero's hut, all of it: earth and wet grass, whatever ground is above.
             if (lair?.Gate.Lair?.Id == KyleId) return ArenaKind.Clearing;
             // And the marshal's wood, rotten through.
@@ -4636,6 +4657,7 @@ namespace Game.Client
             AddPoiLights(left, bottom, size);
             AddFxLights();
             AddBlastLights();
+            _lights.AddRange(_demonLights);
             foreach (var pair in _projectiles)
             {
                 var shot = pair.Value;

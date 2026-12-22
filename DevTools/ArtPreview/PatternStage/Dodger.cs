@@ -98,6 +98,8 @@ namespace Game.Client
             if (mark.Spares && _world.OnRock(mark.Source, at)) return false;
             // By a lamp still lit (EB10): well inside its light, a step short of its edge.
             if (_world.LampSpares(mark, at)) return false;
+            // In the light of the child's lantern (EB5), the same step short.
+            if (mark.LightRadius > 0 && Vec2.Distance(at, mark.LightAt) < mark.LightRadius - 0.5f) return false;
             return mark.Contains(at, radius);
         }
 

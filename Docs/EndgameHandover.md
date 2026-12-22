@@ -20,7 +20,7 @@
 | **EB2** | 용사 카일(`hero_kyle`) | `echo` | N6 메아리, N10 새벽 깨어남, N11 구르기 끝 노리기 | 끝남 |
 | **EB3** | 왕실 거신(`royal_colossus`) | `dial` | N8 컨베이어, `Dial` 아레나 (N4·N7은 됨) | 끝남 |
 | **EB4** | 역병 군단장(`plague_marshal`) | `swarm` | N3 나뉘고 합치기, N12 포자 웅덩이, N13 물체 앞 파도 틈 | 지금(N1 위에) |
-| **EB5** | 옛 마왕(`old_demon_king`) | `shadow` | N14 움직임 기록 그림자, N15 모은 열쇠, 페이즈 모양 | 지금 |
+| **EB5** | 옛 마왕(`old_demon_king`) | `shadow` | N14 움직임 기록 그림자, N15 모은 열쇠, 페이즈 모양 | 끝남 |
 | **EB6** | 공허의 포식자(`void_devourer`) | `devourer` | N16 큰 몸, N17 삼키기, N18 섬, N19 각성 | 끝남 |
 | **EB10** | 검은 날개의 사도(`fallen_apostle`) | `apostle` | N31~N34 | 끝남 |
 | EB7 | 엔딩 넷(보스 없음) | | N20·N21 | 시작할 수 있음(EB6 끝남) |

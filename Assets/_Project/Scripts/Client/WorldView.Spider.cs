@@ -766,6 +766,8 @@ namespace Game.Client
             public bool Kyle;
             // The plague marshal's (WorldView.PlagueMarshal.cs).
             public bool Marshal;
+            // The old demon king's (WorldView.OldDemonKing.cs).
+            public bool Demon;
             // The void devourer's (WorldView.VoidDevourer.cs), with its picture.
             public Whale Whale;
         }
@@ -820,6 +822,11 @@ namespace Game.Client
                 if (fall.Kyle)
                 {
                     if (!UpdateKyleFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Demon)
+                {
+                    if (!UpdateDemonFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Twin)
