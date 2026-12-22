@@ -350,6 +350,24 @@ namespace Game.Client
             "....mm....",
         };
 
+        // The black-winged apostle's quill, hung on a violet cord (fallen_apostle).
+        static readonly string[] QuillCharm =
+        {
+            "g........g",
+            ".g......g.",
+            "..g....g..",
+            "...gGGg...",
+            "...LbBB...",
+            "...LbBBB..",
+            "...bLbBB..",
+            "...bLbBBB.",
+            "....bLbBB.",
+            "....BbLbB.",
+            ".....bLb..",
+            "......bL..",
+            ".......g..",
+        };
+
         // The starwhale's song: the devourer's tail in its own blue, a star where it hangs.
         static readonly string[] WhaleTail =
         {
@@ -466,6 +484,12 @@ namespace Game.Client
             {
                 (colors['g'], colors['G'], colors['B'], colors['b']) = (Rgba.Hex("#C8DC6A"), Rgba.Hex("#7FA03A"), Rgba.Hex("#C89A48"), Rgba.Hex("#8A6A2C"));
                 return PixelImage.FromRows(colors, Censer).Outlined(Outline);
+            }
+            if (item.Id == "apostle_charm")
+            {
+                (colors['g'], colors['G'], colors['L'], colors['B'], colors['b']) =
+                    (Rgba.Hex("#B48CFF"), Rgba.Hex("#F0E6FF"), Rgba.Hex("#A89AD0"), Rgba.Hex("#4A3E68"), Rgba.Hex("#2C2440"));
+                return PixelImage.FromRows(colors, QuillCharm).Outlined(Outline);
             }
             string[] rows = item.Slot switch
             {
@@ -1439,6 +1463,29 @@ namespace Game.Client
 
 
         // A watering can (Ninja Adventure, pixel-boy and AAA, CC0, 2026-11-11, Docs/ArtSources.md).
+        // A black pinion the apostle left in the court: a pale quill down a dark vane, violet where the light catches it.
+        static readonly PixelImage Feather = PixelImage.FromRows(new Dictionary<char, Rgba>
+        {
+            ['q'] = Rgba.Hex("#D8CCF4"),
+            ['v'] = Rgba.Hex("#8A6CD0"),
+            ['B'] = Rgba.Hex("#54467A"),
+            ['b'] = Rgba.Hex("#362C50"),
+        },
+            "...........vv.",
+            ".........vvBBv",
+            "........vBBqBv",
+            ".......vBBqBBb",
+            "......vBBqBBb.",
+            ".....vBBqBBbb.",
+            ".....vBqBBBb..",
+            "....vBqBBbb...",
+            "....vBqBBb....",
+            "....BqBbb.....",
+            "....qBb.......",
+            "...q..........",
+            "..q...........",
+            ".q............").Outlined(Outline);
+
         static readonly PixelImage WateringCanIcon = PixelImage.FromRows(new Dictionary<char, Rgba>
             {
                 ['o'] = Rgba.Hex("#15100E"),
@@ -1582,6 +1629,7 @@ namespace Game.Client
                 case "void_essence": return RampedOwn(Gem15, Ramp.Of("#C8A8FF"));
                 case "slime_gel": return Ramped(Goo, Ramp.Of("#8CD94D"));
                 // Hunting trophies (2026-11-27, Docs/Gear.md): a hide, a shell, a stinger, a hank of silk, a scale.
+                case "apostle_feather": return Feather;
                 case "rat_pelt": return Ramped(Pelt, Ramp.Of("#9A7A5A"));
                 case "frost_pelt": return Ramped(Pelt, Ramp.Of("#D8ECF4"));
                 case "beetle_shell": return Ramped(Carapace, Ramp.Of("#6E8A4A"));
