@@ -3986,6 +3986,7 @@ async function shadow(browser) {
       await game.until(t => !has(state(t), `:Telegraph:${attack}`), Math.round(telegraph * 1000 / slow) + 6000, game.state);
       await game.send('heal');
       await game.wait(120);
+      const shots = attack === 'spiral' ? (await game.state()).bossShots : 0;
       await shot(`${attack}-hit`, `${name} 터진 순간`);
       if (attack === 'dawn') {
         await game.wait(900);
@@ -3995,8 +3996,10 @@ async function shadow(browser) {
       }
       await game.send('timescale 1');
       s = await game.state();
-      check(s.shadow.blows > before.blows || attack === 'lou_face', `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
-      if (attack === 'spear') check(s.shadow.lances > before.lances, `왕의 창: 창이 꽂힌다 (${s.shadow.lances})`);
+      // The spiral throws bullets and bursts nowhere; the lances that stand are the mirror crown's.
+      if (attack === 'spiral') check(shots > 0, `${name}: 불씨가 날아간다 (${shots})`);
+      else if (attack !== 'lou_face') check(s.shadow.blows > before.blows, `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
+      if (attack === 'mirror_crown') check(s.shadow.lances > before.lances, `거울 왕관: 검은 창이 꽂힌다 (${s.shadow.lances})`);
       if (attack === 'my_shade') {
         const up = await game.until(t => t.shadow.shades > 0 && t.shadow.shadesDrawn > before.shadesDrawn, 4000, game.state);
         check(!!up, `나의 그림자: 그림자가 일어나 따라온다 (${up ? up.shadow.shades : 0})`);

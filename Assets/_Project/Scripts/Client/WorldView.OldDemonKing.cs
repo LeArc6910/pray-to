@@ -714,12 +714,7 @@ namespace Game.Client
                 if (lit)
                 {
                     _demonLights.Add(new LightSource(prop.Position, 4, 0.8f, new Rgba(255, 214, 130), tints: true));
-                    if (_memoriesLit.Add(prop.Id))
-                    {
-                        DemonMemoriesLit++;
-                        Hear(Sound.DemonMemory, at, 1);
-                        AddFlash(at + new Vector3(0, 1, 0), 1.1f, DemonLamp, FlashKind.Sparkles);
-                    }
+                    if (_memoriesLit.Add(prop.Id)) MemoryLights(at);
                 }
                 else _memoriesLit.Remove(prop.Id);
                 return true;
@@ -734,6 +729,13 @@ namespace Game.Client
             look.Body.color = DemonShadeColor;
             look.Body.transform.localPosition = at + owner.Shape.transform.localPosition;
             return true;
+        }
+
+        void MemoryLights(Vector3 at)
+        {
+            DemonMemoriesLit++;
+            Hear(Sound.DemonMemory, at, 1);
+            AddFlash(at + new Vector3(0, 1, 0), 1.1f, DemonLamp, FlashKind.Sparkles);
         }
 
         Body PlayerBody(int order)
@@ -752,10 +754,13 @@ namespace Game.Client
             _dreamPropsGone.Clear();
             foreach (int id in _dreamProps.Keys)
                 if (!_dreamPropsSeen.Contains(id)) _dreamPropsGone.Add(id);
+            bool woken = _dreamPropsGone.Count > 0 && DemonKingBody() is Body king && king.BossState != BossState.Dormant;
             foreach (int id in _dreamPropsGone)
             {
                 var (body, pool) = _dreamProps[id];
                 if (pool != null) Chips(body.transform.localPosition, Vector3.up, FxRamp.Smoke, 4, 14, 160);
+                // The last memory wakes him and is gone in the same tick, so it is never seen burning: it lights as it goes.
+                else if (woken && !_memoriesLit.Contains(id)) MemoryLights(body.transform.localPosition);
                 Object.Destroy(body.gameObject);
                 if (pool != null) Object.Destroy(pool.gameObject);
                 _dreamProps.Remove(id);
