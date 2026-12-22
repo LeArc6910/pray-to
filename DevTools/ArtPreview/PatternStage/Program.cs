@@ -74,7 +74,7 @@ namespace Game.Client
                     continue;
                 }
                 string path = Path.Combine(folder, attack.Id + ".gif");
-                Gif.Save(path, film.Width, film.Height, film.Frames);
+                Gif.Save(path, film.Width, film.Height, Colours.Fit(film.Frames));
                 if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, attack.Id + ".png"));
                 if (film.Hits > 0) hit++;
                 Console.WriteLine($"{attack.Id} {attack.Name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
