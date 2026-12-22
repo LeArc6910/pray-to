@@ -369,5 +369,20 @@ namespace Game.Core.Tests
             Assert.IsNotNull(Gear.Data.FindMaterial("apostle_feather"));
             foreach (string id in new[] { "apostle_mantle", "apostle_boots", "apostle_ring", "apostle_charm", "nameless_sword" }) Assert.IsNotNull(Gear.Data.FindBase(id), id);
         }
+
+        // The door to his courtyard stands in the forgotten temple and is walked to, on every new world: made as the host
+        // makes it, with the bosses' arenas (so the lairs' own doors stand near by too).
+        [Test]
+        public void HisDoorStandsInTheTemple([Values(1ul, 5ul, 8ul, 9ul, 11ul, 20261126ul)] ulong seed)
+        {
+            var world = WorldGenerator.Generate(seed, WorldGenerator.GameSize, WorldGenerator.GameSize, Tales.Shipped, Bosses.Staged.Arenas, WorldGenerator.NewWorldVersion, Tiles.Shipped.Terrain);
+            var gates = DungeonPocket.LairGates(world, Bosses.Staged, 0).Where(g => g.Lair.Id == "fallen_apostle").ToList();
+            Assert.AreEqual(1, gates.Count, $"seed {seed}: one door");
+            var temple = world.Places.Single(p => p.Definition.Id == "old_temple");
+            Assert.Less(Vec2.Distance(gates[0].Center, TileMap.Center(temple.X, temple.Y)), 14, "in the temple");
+            var flow = new FlowField(world.Map);
+            flow.Build(new[] { TileMap.Center(temple.X, temple.Y - 1) }, int.MaxValue - 1);
+            Assert.AreNotEqual(FlowField.Unreached, flow.DistanceAt(gates[0].X, gates[0].Y), "walked to");
+        }
     }
 }
