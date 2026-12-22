@@ -41,6 +41,7 @@ namespace Game.Client
         public int ApostleWalls { get; private set; }
         public int ApostleSnuffed { get; private set; }
         public int ApostleQuills { get; private set; }
+        public int ApostlePointers { get; private set; }
         public int ApostleLampsLit => _client.Props().Count(p => p.Kind == PropKind.Lamp && p.Lit);
         public bool ApostleNameShown => _apostleName != null && _apostleName.enabled;
         public bool ApostleGuardShown => _apostleGuard != null && _apostleGuard.enabled;
@@ -864,8 +865,37 @@ namespace Game.Client
                 int open = ActiveBoss is EntityView boss && boss.BossState != BossState.Dormant ? Mathf.Clamp(boss.Phase, 0, 3) : 0;
                 _apostleDoor.sprite = Sprites.Get($"fx/apostledoor/{open}", () => FallenApostleArt.Door(open), new Vector2(0.5f, 0));
             }
+            PointToLamps();
             DrawApostleNight();
             DrawApostleName();
+        }
+
+        // The way to a lantern being put out, beside the player: the yard is wider than the screen, so the lantern may be
+        // out of sight or under a panel. Gone once the player stands in its circle, where they keep it.
+        readonly List<SpriteRenderer> _lampPointers = new List<SpriteRenderer>();
+        void PointToLamps()
+        {
+            ApostlePointers = 0;
+            foreach (var hazard in _client.Hazards())
+            {
+                var mark = hazard.State;
+                if (_client.IsDead || mark.Shape != HazardShape.Share || BlowOf(mark) != (ApostleId, "snuff_lamp")) continue;
+                var way = At3(mark.Position) - At3(_client.Position);
+                if (way.magnitude <= mark.Size) continue;
+                if (ApostlePointers == _lampPointers.Count)
+                {
+                    var made = Renderer(_root.transform, "The way to the lantern", null, Color.white);
+                    made.sortingOrder = DarkOrder + 7;
+                    _lampPointers.Add(made);
+                }
+                var pointer = _lampPointers[ApostlePointers++];
+                int turn = (Mathf.RoundToInt(Mathf.Atan2(way.y, way.x) / (2 * Mathf.PI) * FallenApostleArt.PointerTurns) + FallenApostleArt.PointerTurns) % FallenApostleArt.PointerTurns;
+                pointer.enabled = true;
+                pointer.sprite = Sprites.Centered($"fx/lamppointer/{turn}", () => FallenApostleArt.LampPointer(turn));
+                float beat = Mathf.Repeat(Time.time * 2.5f, 1);
+                pointer.transform.localPosition = _self.Position + new Vector3(0, 0.4f, 0) + way.normalized * (1.7f + 0.3f * beat);
+            }
+            for (int i = ApostlePointers; i < _lampPointers.Count; i++) _lampPointers[i].enabled = false;
         }
 
         void LayCourt()

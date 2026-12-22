@@ -3771,7 +3771,7 @@ async function apostle(browser) {
       ['feather_fan', '깃 부채', 0.8, false, 1], ['chase_dash', '깃을 따르는 칼', 0.75, false, 1], ['triple_slash', '세 번 베기', 0.6, false, 1],
       ['feather_ring', '깃 고리', 0.9, false, 1], ['lamp_descend', '석등으로 내려앉기', 1.2, false, 1], ['wing_guard', '날개 막기', 1.4, false, 1],
       ['feather_rain', '깃비', 1.15, false, 2], ['wing_charge', '날개 돌진', 0.8, false, 2], ['fallen_rain', '하늘에서 지는 날개', 6.7, true, 2],
-      ['white_feathers', '흰 깃', 0.8, false, 3], ['snuff_lamp', '석등 끄기', 2, false, 3], ['nameless_judgment', '이름 없는 심판', 2.6, true, 3],
+      ['white_feathers', '흰 깃', 0.8, false, 3], ['snuff_lamp', '석등 끄기', 3.6, false, 3], ['nameless_judgment', '이름 없는 심판', 2.6, true, 3],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
     // Warned by lines of aim or by the wings themselves, not by a mark on the ground.
@@ -3804,6 +3804,7 @@ async function apostle(browser) {
       if (!unmarked.includes(attack)) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
+      if (attack === 'snuff_lamp') check(s.apostle.pointers > 0, `석등 끄기: 지킬 석등 쪽을 가리키는 화살표가 곁에 뜬다 (${s.apostle.pointers})`);
       if (attack === 'nameless_judgment') check(s.apostle.name, `이름 없는 심판: 지워진 이름이 뜬다 (${s.apostle.name})`);
       await shot(attack, `${name} 전조`);
       if (attack === 'wing_guard') {

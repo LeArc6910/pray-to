@@ -3799,7 +3799,7 @@ namespace Game.Client
                 // EB10 (the black-winged apostle): its court, its lamps still burning, the quills left standing, blows turned
                 // back, walls of feathers fallen, lamps put out, the name written in the air and its fall.
                 json.Field("apostle", new Json('{').Field("court", root.View?.ApostleCourtStands ?? false).Field("lamps", root.View?.ApostleLampsLit ?? 0)
-                    .Field("quills", root.View?.ApostleQuills ?? 0).Field("guard", root.View?.ApostleGuardShown ?? false).Field("parries", root.View?.ApostleParries ?? 0)
+                    .Field("quills", root.View?.ApostleQuills ?? 0).Field("pointers", root.View?.ApostlePointers ?? 0).Field("guard", root.View?.ApostleGuardShown ?? false).Field("parries", root.View?.ApostleParries ?? 0)
                     .Field("walls", root.View?.ApostleWalls ?? 0).Field("snuffed", root.View?.ApostleSnuffed ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
                     .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
                 // EB5 (the old demon king): his memories lit, the hall's floor changed and the sky seen through it, shadows that

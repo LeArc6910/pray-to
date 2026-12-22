@@ -140,6 +140,7 @@ namespace Game.Client
                 for (int k = 0; k < 5; k++) TwinBlit(lair, TwinScaled(FallenApostleArt.Standing(k - 2, false, true), 3), 650 + k * 64, 380, groundDark);
                 for (int k = 0; k < 5; k++)
                     for (int pale = 0; pale < 2; pale++) TwinBlit(lair, TwinScaled(FallenApostleArt.Plume(7 + 2 * k, pale == 1), 4), 4 + k * 100, 470 + pale * 50, groundDark);
+                for (int k = 0; k < 8; k++) TwinBlit(lair, TwinScaled(FallenApostleArt.LampPointer(k), 3), 540 + k * 64, 480, groundDark);
                 Png.Save(lair, Path.Combine(folder, "apostle_lair.png"));
             }
             if (all || what == "gif")

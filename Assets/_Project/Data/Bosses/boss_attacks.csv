@@ -200,7 +200,7 @@ fallen_apostle,feather_rain,깃비,2|3,line,nearest,1.15,1050,,14,,1.6,,,,1.0,12
 fallen_apostle,wing_charge,날개 돌진,2|3,charge,farthest,0.8,1000,,13,,1.8,,,17,1.1,8,,,,,2:shed=2.5;3:shed=2.5,,,,,
 fallen_apostle,white_feathers,흰 깃,3,burst,nearest,0.8,430,0.3,,120,,14,,9,0.9,30,,,,,3:white=1,,,,,
 fallen_apostle,white_feathers_early,흰 깃,2,burst,nearest,0.8,430,0.3,,130,,13,,8.5,0.9,20,,,,,2:white=1,,,,,,6
-fallen_apostle,snuff_lamp,석등 끄기,3,snuff,lamp,2.0,1,1.6,,,,1,,,0.8,12,,,,,,,,,,
+fallen_apostle,snuff_lamp,석등 끄기,3,snuff,lamp,3.6,1,1.6,,,,1,,,0.8,12,,,,,,,,,,
 fallen_apostle,fallen_rain,하늘에서 지는 날개,2|3,skyfall,nearest,6.7,950,2.6,,,3.0,4,,,3.0,55,,strong,,,2:cooldown=4;3:cooldown=4.62 tele=6.3 count=5,,,,,
 fallen_apostle,nameless_judgment,이름 없는 심판,3,judge,self,2.6,950,1.8,,,,,,,1.8,70,,strong,,,,,,,,
 old_demon_king,black_fire,검은 불,,circle,nearest,0.9,1060,2.4,,,,1,,,0.9,24,,,crack:4,,2:count=2;3:count=3,,,,,

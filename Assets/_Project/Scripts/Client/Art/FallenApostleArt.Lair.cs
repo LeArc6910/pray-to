@@ -160,6 +160,31 @@ namespace Game.Client
             return image;
         }
 
+        public const int PointerTurns = 16;
+        const int PointerSize = 21;
+
+        // Beside a player while a lantern is being put out: the way to it, in the gold its circle on the floor has.
+        // turn is how far round, anticlockwise from the right.
+        public static PixelImage LampPointer(int turn)
+        {
+            double angle = turn * 2 * Math.PI / PointerTurns;
+            float ux = (float)Math.Cos(angle), uy = -(float)Math.Sin(angle);
+            var image = new PixelImage(PointerSize, PointerSize);
+            const int m = PointerSize / 2;
+            bool In(int x, int y, float grow)
+            {
+                float along = (x - m) * ux + (y - m) * uy, side = Math.Abs((x - m) * -uy + (y - m) * ux);
+                return side <= (7.5f - along) * 0.66f + grow && along <= 7.5f + grow && along >= -4.5f + side * 0.1f - grow && side >= (-0.5f - along) * 0.9f - grow * 1.4f;
+            }
+            for (int y = 0; y < PointerSize; y++)
+                for (int x = 0; x < PointerSize; x++)
+                {
+                    if (In(x, y, 0)) image[x, y] = (x - m) * -uy + (y - m) * ux < 0.1f ? Rgba.Hex("#FFF0A8") : Rgba.Hex("#F2C038");
+                    else if (In(x, y, 1.1f)) image[x, y] = Rgba.Hex("#2A1A08");
+                }
+            return image;
+        }
+
         public const int SealSize = 160;
 
         // Set in the middle of the court when it was a temple's: a ring of paving round a pair of folded wings, worn,

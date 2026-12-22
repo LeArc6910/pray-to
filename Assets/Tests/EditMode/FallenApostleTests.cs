@@ -294,6 +294,19 @@ namespace Game.Core.Tests
             for (int i = 0; i < 40; i++) { Run(alone, 1); Assert.AreEqual(4, Lamps(alone, apostle).Count(l => l.Lit), "never below four, alone"); }
         }
 
+        // The third phase shortens every warning, so this one is long: whoever sees it from the far side of the ring still
+        // gets there on foot, without a roll.
+        [Test]
+        public void ALampBeingPutOutCanBeReachedFromAcrossTheCourt()
+        {
+            var world = Lair(out var boss, out var player);
+            Force(world, boss, "snuff_lamp", 3);
+            world.Step();
+            var mark = world.Hazards.Single(h => h.Source == boss.Id && h.Snuffs != 0);
+            float seconds = (mark.ResolveTick - world.Tick) / (float)World.TicksPerSecond, far = Lamps(world, boss).Max(l => Vec2.Distance(l.Position, mark.Position));
+            Assert.LessOrEqual(far - mark.Size, (seconds - 0.4f) * PlayerStats.BaseMoveSpeed, $"{far:0.0} tiles in {seconds:0.00} seconds");
+        }
+
         [Test]
         public void UnderTheJudgmentEachLitLampSparesOnePlayer()
         {
