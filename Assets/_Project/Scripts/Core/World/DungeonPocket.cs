@@ -271,6 +271,8 @@ namespace Game.Core
 
         // How far a boss's own gate keeps from every other door, and the clear floor round it (tiles each way).
         const int GateApart = 10, GateClear = 1;
+        // Two gates of one place stand nearer (the hero's hut has his path and the king's dream, EB5), but never both in reach.
+        const int PlaceApart = 4;
 
         // Where a boss's own gate stands (BossDefinition.GateBiome): in the biome's room farthest from the spawn that has
         // no business of its own, on the clear floor nearest its middle. From the map as made alone, so the host and every
@@ -323,14 +325,18 @@ namespace Game.Core
                     }
                 if (Math.Abs(x - site.X) <= GateClear + 1 && Math.Abs(y - site.Y) <= GateClear + 1) return false;
                 var here = TileMap.Center(x, y);
-                return site.People.All(p => Vec2.Distance(p.At, here) > 2) && lairs.All(g => Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
+                return site.People.All(p => Vec2.Distance(p.At, here) > 2) && lairs.All(g => g.Lair?.GatePlace == id ? Math.Abs(g.X - x) > PlaceApart || Math.Abs(g.Y - y) > PlaceApart : Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
             }
-            int cx = site.Court.X + StairsEast, cy = site.Court.Y + StairsNorth;
-            for (int r = 0; r <= site.Radius; r++)
-                for (int dy = -r; dy <= r; dy++)
-                    for (int dx = -r; dx <= r; dx++)
-                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(cx + dx, cy + dy)) return (cx + dx, cy + dy);
-            return null;
+            (int X, int Y)? Nearest(int cx, int cy, int far)
+            {
+                for (int r = 0; r <= far; r++)
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(cx + dx, cy + dy)) return (cx + dx, cy + dy);
+                return null;
+            }
+            // Failing that, for a yard with its near half taken: the clear ground nearest the place itself, on any side.
+            return Nearest(site.Court.X + StairsEast, site.Court.Y + StairsNorth, site.Radius) ?? Nearest(site.X, site.Y, site.Radius + GateApart);
         }
 
         public static List<DungeonGate> Gates(RoomGraph rooms, TileMap map)
