@@ -25,7 +25,7 @@
 |---|---|---|
 | 보스 EB4 역병 군단장 | `session_01SfAJxjtHDgJFvAsmiCneLW` | 2026-12-22 20:07 시작 |
 | 보스 EB5 옛 마왕 | `session_01SfAJxk3vQNEsgPYJCHuz64` | 2026-12-22 20:07 시작 |
-| 보스 EB10 검은 날개의 사도 | `session_01SfAJxiz9uNmrTXd9npayWA` | 2026-12-22 20:07 시작 |
+| 보스 EB10 검은 날개의 사도 | `session_01SfAJxiz9uNmrTXd9npayWA` | 끝남(6a35547c, 확인 페이지까지). 남은 것: 각성 5단계가 목표보다 어려움, 이야기 63·64단계 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
