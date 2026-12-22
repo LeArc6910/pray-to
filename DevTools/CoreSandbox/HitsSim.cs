@@ -14,7 +14,7 @@ namespace CoreSandbox
         public static void Run(LootData loot, MonsterData monsters, BossData bosses, string which)
         {
             var level = DifficultySheet.Current.Of(Program.Difficulty);
-            var rows = HitTable.Build(loot, monsters, bosses, level.Damage);
+            var rows = HitTable.Build(loot, monsters, bosses, level.Damage, level.Difficulty);
             int only = Band(which);
             if (level.Damage != 1) Console.WriteLine($"난이도 {level.Name}: 모든 공격 {level.Damage:0.##}배(목표는 쉬움의 것 그대로)");
             Console.WriteLine("한 방이 최대 생명력에서 가져가는 몫(Docs/Difficulty.md). 맨몸 / 앞 단계 장비 / 제 단계 장비(보통 등급 여섯 부위, 가운데 값),");

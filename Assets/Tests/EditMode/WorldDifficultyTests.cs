@@ -115,6 +115,66 @@ namespace Game.Core.Tests
             Assert.AreEqual(10f, hard.BossBlow(0, 10f), 1e-4f);
         }
 
+        static System.Collections.Generic.List<HitRow> BossRows(WorldDifficulty difficulty) =>
+            HitTable.Build(Gear.Data, Monsters.Shipped, Bosses.Shipped, DifficultySheet.Current.Of(difficulty).Damage, difficulty).Where(r => r.Group == "보스").ToList();
+
+        // The owner's, 2026-12-22: no boss's blow kills a full bar only because the world is hard.
+        [Test]
+        public void AHardWorldsBossesLeaveAFullBarOfTheirBandsGearStanding()
+        {
+            var easy = BossRows(WorldDifficulty.Easy);
+            var hard = BossRows(WorldDifficulty.Hard);
+            Assert.AreEqual(easy.Count, hard.Count);
+            Assert.Greater(hard.Count(r => r.Kind == HitKind.Ultimate), 20);
+            for (int i = 0; i < hard.Count; i++)
+            {
+                // The black knight's judgement kills a full bar on easy on purpose (HitKind.Doom): no harder than that.
+                float most = hard[i].Kind == HitKind.Doom ? easy[i].Geared : DamageBands.SparedShare;
+                Assert.LessOrEqual(hard[i].Geared, most + 0.001f, $"{hard[i].Who} {hard[i].What}");
+                Assert.GreaterOrEqual(hard[i].Geared, easy[i].Geared - 0.001f, $"{hard[i].Who} {hard[i].What}");
+            }
+        }
+
+        // The cap came to the bosses under DamageBands.SparedLevel in a hard world alone: a normal one's blows are their
+        // sheet's times 1.1, the finishing ones just short of a full bar.
+        [Test]
+        public void ANormalWorldsLesserBossesStrikeAsBefore()
+        {
+            Assert.IsFalse(DamageBands.Spares(DamageBands.SparedLevel - 1, WorldDifficulty.Easy));
+            Assert.IsFalse(DamageBands.Spares(DamageBands.SparedLevel - 1, WorldDifficulty.Normal));
+            Assert.IsTrue(DamageBands.Spares(1, WorldDifficulty.Hard));
+            Assert.IsTrue(DamageBands.Spares(DamageBands.SparedLevel, WorldDifficulty.Normal));
+            var finishers = BossRows(WorldDifficulty.Normal).Where(r => r.Kind == HitKind.Ultimate && r.Level <= DamageBands.SparedLevel).ToList();
+            Assert.IsNotEmpty(finishers);
+            foreach (var row in finishers) Assert.That(row.Geared, Is.InRange(0.97f, 0.995f), $"{row.Who} {row.What}");
+        }
+
+        [TestCase(WorldDifficulty.Easy, 0.86f, 0.92f)]
+        [TestCase(WorldDifficulty.Normal, 0.97f, 0.995f)]
+        [TestCase(WorldDifficulty.Hard, 0.93f, 0.95f)]
+        public void TheFirstBossesFinisherAsItLands(WorldDifficulty difficulty, float least, float most)
+        {
+            var world = new World(Maps.Room(40), TileMap.Center(20, 5), Monsters.Shipped, 7, new WorldConfig { EnemyTarget = 0, Difficulty = difficulty }, Gear.Data);
+            var definition = Bosses.Shipped.Find("cave_warden");
+            var boss = world.PlaceBoss(definition, TileMap.Center(20, 20), 12);
+            var player = world.AddPlayer("a", HitTable.Wearing(Gear.Data, 1));
+            world.GainExperience(player, Leveling.TotalFor(definition.Level + 1) - player.Experience);
+            player.Position = boss.Position + new Vec2(0, -2);
+            world.Step();
+            var finisher = definition.Attacks.First(a => a.Id == "rockfall");
+            Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(finisher));
+            Assert.IsTrue(world.ForceAttack(boss, finisher.Id));
+            player.Health = player.Stats.MaxHealth;
+            float dealt = 0;
+            for (int i = 0; i < World.Ticks(6) && dealt == 0; i++)
+            {
+                world.Step();
+                dealt = world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id).Select(e => (float)e.Amount).FirstOrDefault();
+            }
+            Assert.That(dealt / player.Stats.MaxHealth, Is.InRange(least, most));
+            Assert.IsFalse(player.IsDead);
+        }
+
         [Test]
         public void ChangingTheDifficultyRescalesTheMonstersAlreadyOut()
         {

@@ -721,8 +721,8 @@ namespace Game.Core
             float onEasy = damage;
             if (armor) damage = BossBlow(source, damage);
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
-            // An endgame boss's: the difficulty alone never makes it more than a full bar outlasts.
-            if (armor && damage > onEasy && FindBoss(source) is Boss striker && striker.Definition.Level >= DamageBands.SparedLevel)
+            // An endgame boss's, and any boss's in a hard world: the difficulty alone never makes it more than a full bar outlasts.
+            if (armor && damage > onEasy && FindBoss(source) is Boss striker && DamageBands.Spares(striker.Definition.Level, Difficulty))
                 amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)), player.Stats.MaxHealth);
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);

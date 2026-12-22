@@ -114,6 +114,10 @@ namespace Game.Core
         public const int SparedLevel = 45;
         public const float SparedShare = 0.95f;
 
+        // Whose blows stop there: an endgame boss's in any world, every other boss's in a hard one (the owner's, 2026-12-22);
+        // a normal world's stay as they were for those.
+        public static bool Spares(int bossLevel, WorldDifficulty difficulty) => bossLevel >= SparedLevel || difficulty == WorldDifficulty.Hard;
+
         public static int Spared(int taken, int onEasy, float maxHealth) => Math.Min(taken, Math.Max(onEasy, (int)(maxHealth * SparedShare)));
 
         // The same, unrounded: what a burn or a pool's bite works from.
@@ -295,7 +299,8 @@ namespace Game.Core
         // A field elite's hits (World.Elites.cs): a leader's, a big (L) leader's, a champion's.
         // damage: how many times its sheet's damage every blow deals, a world difficulty's (DifficultyLevel.Damage, CoreSandbox
         // --hits --difficulty); the targets stay the easy game's.
-        public static IReadOnlyList<HitRow> Build(LootData loot, MonsterData monsters, BossData bosses, float damage = 1f)
+        // difficulty: whose rule of the bosses' cap holds (DamageBands.Spares).
+        public static IReadOnlyList<HitRow> Build(LootData loot, MonsterData monsters, BossData bosses, float damage = 1f, WorldDifficulty difficulty = WorldDifficulty.Easy)
         {
             var rows = new List<HitRow>();
             const int Bands = DamageBands.Bands;
@@ -385,7 +390,7 @@ namespace Game.Core
             {
                 int band = DamageBands.BandOfLevel(boss.Level);
                 int level = boss.Level + 1;
-                bool spares = boss.Level >= DamageBands.SparedLevel;
+                bool spares = DamageBands.Spares(boss.Level, difficulty);
                 foreach (var attack in boss.Attacks)
                 {
                     // What the second of a pair lays with the first (EB1) is on the first's row.
