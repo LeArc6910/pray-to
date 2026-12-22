@@ -84,7 +84,7 @@ namespace Game.Core
             };
             float health = step.Kind switch
             {
-                GimmickKind.Props => Math.Max(1, boss.Definition.Health * TriggerShare),
+                GimmickKind.Props => Math.Max(1, boss.Definition.Health * (ComesAtDawn(boss.Definition) ? StrawShare : TriggerShare)),
                 GimmickKind.Strike => Math.Max(1, boss.Definition.Health * BellShare),
                 GimmickKind.Wedge => WedgeBlows,
                 _ => 0,

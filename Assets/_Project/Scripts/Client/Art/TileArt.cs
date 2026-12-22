@@ -24,6 +24,8 @@ namespace Game.Client
         ArenaMore,
         // Where the stars fell (World.Starfall.cs): silvery blue with bright sparkles.
         StardustOre,
+        // The arena floors past the sixteenth, as ArenaMore.
+        ArenaLast,
     }
 
     // The cave tiles, 16 pixels a tile, seen from above and a little in front like Core Keeper: a wall shows its
@@ -36,7 +38,7 @@ namespace Game.Client
         public const int Size = 16;
         public const int Variants = 4;
         const int Masks = 16;
-        const int Kinds = 13;
+        const int Kinds = 14;
         // Every kind is drawn once for each biome, in that biome's colours (Docs/Biomes.md).
         public static readonly int Biomes = System.Enum.GetValues(typeof(Biome)).Length;
         // Neighbour bits: which sides are rock.
@@ -51,7 +53,7 @@ namespace Game.Client
         // The arena floor and bedrock look the same everywhere, so they always use the plain cave's.
         public static int Index(GroundKind kind, int mask, int variant, Biome biome = Biome.Cave)
         {
-            if (kind == GroundKind.Arena || kind == GroundKind.ArenaMore || kind == GroundKind.Bedrock) biome = Biome.Cave;
+            if (kind == GroundKind.Arena || kind == GroundKind.ArenaMore || kind == GroundKind.ArenaLast || kind == GroundKind.Bedrock) biome = Biome.Cave;
             return (((int)biome * Kinds + (int)kind) * Masks + mask) * Variants + variant;
         }
 
@@ -60,7 +62,7 @@ namespace Game.Client
         public static int ArenaIndex(ArenaKind arena, int mask, int variant)
         {
             int style = (int)arena;
-            var kind = style < Biomes ? GroundKind.Arena : GroundKind.ArenaMore;
+            var kind = style < Biomes ? GroundKind.Arena : style < Biomes * 2 ? GroundKind.ArenaMore : GroundKind.ArenaLast;
             return ((style % Biomes * Kinds + (int)kind) * Masks + mask) * Variants + variant;
         }
 
@@ -165,9 +167,9 @@ namespace Game.Client
             // Kinds that look the same in every biome are only ever asked for as the plain cave's; the other
             // biomes' slots get a blank.
             if (biome != Biome.Cave && kind == GroundKind.Bedrock) return new PixelImage(Size, Size);
-            if (kind == GroundKind.Arena || kind == GroundKind.ArenaMore)
+            if (kind == GroundKind.Arena || kind == GroundKind.ArenaMore || kind == GroundKind.ArenaLast)
             {
-                int style = (int)biome + (kind == GroundKind.ArenaMore ? Biomes : 0);
+                int style = (int)biome + (kind == GroundKind.ArenaMore ? Biomes : kind == GroundKind.ArenaLast ? Biomes * 2 : 0);
                 return style < ArenaStyles.Length ? ArenaFloor(mask, variant, ArenaStyles[style]) : new PixelImage(Size, Size);
             }
             var rock = RockOf(biome);

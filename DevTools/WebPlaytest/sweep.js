@@ -3290,7 +3290,7 @@ async function echo(browser) {
     await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; clock 12; bosses wake; heal; clear; goto arena ${id}`);
     await game.wait(2500);
     let s = await game.state();
-    check(s.arenaForm === 'Clearing' && s.echo.house, `오두막 뒤 공터에 들어왔다 (${s.arenaForm}, 오두막 ${s.echo.house})`);
+    check(s.arena === 'Clearing' && s.echo.house, `오두막 뒤 공터에 들어왔다 (${s.arena}, 오두막 ${s.echo.house})`);
     check(s.gimmickStep === 0 && /hero_kyle:[^ ]*:Dormant/.test(s.bosses), `낮에는 칼을 들지 않는다 (걸음 ${s.gimmickStep})`);
     await shot('day', '낮: 오두막 뒤에 앉아 있는 카일');
     await game.send(`boss ${id} echoes; clock 5; heal`);

@@ -110,7 +110,8 @@ namespace Game.Client
             bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;
             _height = (wide ? 24 : 18) * PixelsPerTile;
-            _middle = Bodies.Count() > 1 && attack.Joint ? _boss.Home : (actor.Position + _player.Position) / 2;
+            // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.
+            _middle = Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
             var film = new Film { Width = _width, Height = _height };
             var dodger = new Dodger(World, _player, actor);
             World.ClearHits(_player.Id);

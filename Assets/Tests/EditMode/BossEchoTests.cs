@@ -141,6 +141,7 @@ namespace Game.Core.Tests
             Run(world, 0.2f);
             Assert.AreEqual(GimmickKind.Props, World.StepNow(boss).Kind);
             Assert.AreEqual(4, world.TriggersLeft(boss));
+            Assert.AreEqual(Math.Max(1, boss.Definition.Health * World.StrawShare), world.Props.First(p => p.Wakes).Health, 0.01f, "straw: a few blows");
             world.ForceBreak(world.Props.First(p => p.Wakes));
 
             world.RestoreClock(At(8));

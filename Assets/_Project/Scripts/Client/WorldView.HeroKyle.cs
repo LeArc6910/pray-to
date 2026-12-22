@@ -736,6 +736,11 @@ namespace Game.Client
         public bool KyleHouseStands => _kyleHouse != null && _kyleHouse.enabled;
         public float KyleDuskShown { get; private set; }
 
+        // The clearing lies open to the sky, the only fight that does: lit all over, blue with the hour before the sun.
+        const float KyleSkyGlow = 0.62f;
+        static readonly Rgba KyleSkyTint = Rgba.Hex("#8FB4E8").Scale(0.5f);
+        bool UnderKylesSky(int x, int y) => _kyleHall != null && _client.Map.InPocket(TileMap.Center(x, y));
+
         void DrawKyleClearing()
         {
             UpdateShades();

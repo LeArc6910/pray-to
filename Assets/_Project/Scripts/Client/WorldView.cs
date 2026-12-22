@@ -337,16 +337,19 @@ namespace Game.Client
         // Where a body was and what colour it was, kept for the frame it is removed in: its death event comes after.
         readonly struct Departed
         {
-            public Departed(Vector3 position, Color color, BodyKind kind)
+            public Departed(Vector3 position, Color color, BodyKind kind, string id)
             {
                 Position = position;
                 Color = color;
                 Kind = kind;
+                Id = id;
             }
 
             public Vector3 Position { get; }
             public Color Color { get; }
             public BodyKind Kind { get; }
+            // Which boss it was: by the time its death is shown nothing is left in view to say so.
+            public string Id { get; }
         }
 
         sealed class Floating
@@ -604,10 +607,10 @@ namespace Game.Client
             _gateColorsFor = null;
             // The arenas are always dimly lit; the mushroom forest and the lava fields glow a little of themselves.
             var arenas = WorldLights.ArenaAmbient(client.ArenaShapes);
-            _arenaGlow = (x, y) => Mathf.Max(arenas(x, y), WorldLights.BiomeGlow(client.Biomes[x, y]));
+            _arenaGlow = (x, y) => Mathf.Max(arenas(x, y), UnderKylesSky(x, y) ? KyleSkyGlow : WorldLights.BiomeGlow(client.Biomes[x, y]));
             // The biome's light colour (묶음 B1a), but in an arena, whose own glow is plain.
             // The crystal cave's breathes and the lake's wavers (묶음 B3a); still with 움직임: 줄이기.
-            _biomeTint = (x, y) => arenas(x, y) > 0 ? Rgba.Clear : WorldLights.BiomeTint(client.Biomes[x, y], Settings.ReduceMotion ? 0 : Time.time, x, y);
+            _biomeTint = (x, y) => arenas(x, y) > 0 ? Rgba.Clear : UnderKylesSky(x, y) ? KyleSkyTint : WorldLights.BiomeTint(client.Biomes[x, y], Settings.ReduceMotion ? 0 : Time.time, x, y);
             BuildDark(DarkSize);
             _self = MakeBody(BodyKind.Player, "나", 0, World.PlayerRadius, SelfTunic);
             var start = client.Position;
@@ -1238,7 +1241,7 @@ namespace Game.Client
             foreach (var pair in _others)
             {
                 if (_seen.Contains(pair.Key)) continue;
-                _departed[pair.Key] = new Departed(pair.Value.Position, BodyColor(pair.Value), pair.Value.Kind);
+                _departed[pair.Key] = new Departed(pair.Value.Position, BodyColor(pair.Value), pair.Value.Kind, pair.Value.Id);
                 // A boss out of sight may go back to sleep (its arena empty) unseen, so it counts as asleep: seen awake
                 // again, it is announced again. Its name stays for the "처치!" banner, since a boss that falls leaves
                 // the view in the same update its death arrives.
@@ -3079,14 +3082,14 @@ namespace Game.Client
                     {
                         if (!_bossesSeen.ContainsKey(e.Source)) Hear(gone.Kind == BodyKind.Player ? Sound.Down : Sound.Pop, gone.Position, gone.Kind == BodyKind.Minion ? 0.4f : 1);
                         // The silk mother does not burst: it sinks where it stood and its legs curl in over it.
-                        if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "silk_mother" && _bossesSeen.ContainsKey(e.Source)) SpiderFalls(gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "cave_warden" && _bossesSeen.ContainsKey(e.Source)) WardenFalls(gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "crystal_queen" && _bossesSeen.ContainsKey(e.Source)) CrystalQueenFalls(gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "crown_wraith" && _bossesSeen.ContainsKey(e.Source)) CrownWraithFalls(gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && IsGateTwin(_bossInView?.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
-                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
+                        if (gone.Kind == BodyKind.Boss && gone.Id == "silk_mother" && _bossesSeen.ContainsKey(e.Source)) SpiderFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == "cave_warden" && _bossesSeen.ContainsKey(e.Source)) WardenFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == "crystal_queen" && _bossesSeen.ContainsKey(e.Source)) CrystalQueenFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == "crown_wraith" && _bossesSeen.ContainsKey(e.Source)) CrownWraithFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && IsGateTwin(gone.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -4383,6 +4386,8 @@ namespace Game.Client
             var lair = client.Map.InPocket(center) ? client.DungeonAt(center) : null;
             if (lair?.Arena?.Form == ArenaForm.Dial && lair.Arena.Holds(center, 1)) return ArenaKind.Clock;
             if (lair?.Arena?.Form == ArenaForm.Isles && lair.Arena.Holds(center, 1)) return ArenaKind.Isles;
+            // So does the clearing behind the hero's hut, all of it: earth and wet grass, whatever ground is above.
+            if (lair?.Gate.Lair?.Id == KyleId) return ArenaKind.Clearing;
             return null;
         }
 

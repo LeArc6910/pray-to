@@ -662,7 +662,9 @@ namespace Game.Core
                         : DungeonPocket.Carve(Map, slot, status.Seed);
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
                         rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome)) { Arena = arena };
-                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Biome);
+                    // The clearing behind the hero's hut is open, green ground, whatever ground its gate stands on. Only how
+                    // it looks: the host keeps the gate's.
+                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Lair?.Arena?.Kind == ArenaKind.Clearing ? Biome.Mushroom : gate.Biome);
                     _rebuiltSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);
                 }
