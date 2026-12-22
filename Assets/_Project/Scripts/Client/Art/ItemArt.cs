@@ -333,6 +333,23 @@ namespace Game.Client
             "....mm....",
         };
 
+        // The herb censer (plague_marshal): a brass pot on its chain, herbs glowing in its slits and their smoke over it.
+        static readonly string[] Censer =
+        {
+            "m...g....m",
+            ".m...g..m.",
+            "..m.gG.m..",
+            "...m..m...",
+            "....MM....",
+            "...LBBb...",
+            "..LBBBbb..",
+            ".mmmmmmmm.",
+            "..BgBgBg..",
+            "..gBGbGb..",
+            "...bGbb...",
+            "....mm....",
+        };
+
         // The starwhale's song: the devourer's tail in its own blue, a star where it hangs.
         static readonly string[] WhaleTail =
         {
@@ -444,6 +461,11 @@ namespace Game.Client
             {
                 (colors['g'], colors['B'], colors['b']) = (Rgba.Hex("#7FE6FF"), Rgba.Hex("#3A62C8"), Rgba.Hex("#223A8C"));
                 return PixelImage.FromRows(colors, WhaleTail).Outlined(Outline);
+            }
+            if (item.Id == "plague_censer")
+            {
+                (colors['g'], colors['G'], colors['B'], colors['b']) = (Rgba.Hex("#C8DC6A"), Rgba.Hex("#7FA03A"), Rgba.Hex("#C89A48"), Rgba.Hex("#8A6A2C"));
+                return PixelImage.FromRows(colors, Censer).Outlined(Outline);
             }
             string[] rows = item.Slot switch
             {
