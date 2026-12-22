@@ -16,6 +16,7 @@ namespace Game.Client
     {
         static void WriteDepth(string output, StoryData story, WorldLights lights)
         {
+            CheckCanopies();
             string folder = Directory.CreateDirectory(Path.Combine(output, "depth")).FullName;
             var index = new StringBuilder("# 서 있는 것의 깊이(묶음 B0)\n\n`dotnet run --project DevTools/ArtPreview -- --only depth`. 게임의 그림 코드(`StandArt`, `PropArt.Fences.cs`, `DecorArt`)로 그렸다.\n\n| 그림 | 보여 주는 것 |\n|---|---|\n");
             void Write(PixelImage image, string name, int scale, string what)
@@ -170,6 +171,23 @@ namespace Game.Client
             foreach (var (_, bx, by) in spots.OrderBy(s => s.Rank).Take(spots.Count(s => s.Rank == 0) + 2))
                 scene.Player(bx, by, HeroStanding(Look.Up, HeroMove.Stand, 0, "#3F7FD8"));
             return Captioned(scene.Image, fade ? $"FADE ON: {scene.Faded} FADED" : "FADE OFF");
+        }
+
+        // Every standing thing with a canopy keeps something under it in every shape: the game cuts the canopy off the
+        // picture (PropAtlas.Rows), and the ice wall's nothing left stopped the frame (2026-12-22).
+        static void CheckCanopies()
+        {
+            foreach (TileType type in Enum.GetValues(typeof(TileType)))
+            {
+                if (!PropArt.Stands(type) && !Structures.IsDecor(type)) continue;
+                for (int shape = 0; shape < (type == TileType.IceColumn ? 32 : 4); shape++)
+                {
+                    int rows = StandArt.CanopyRows(type, shape);
+                    if (rows <= 0) continue;
+                    var image = StandArt.Picture(type, StandArt.Kind.Prop, shape, false);
+                    if (image != null && rows >= image.Height) throw new InvalidDataException($"{type} (shape {shape}) is {image.Height} tall with a canopy of {rows}.");
+                }
+            }
         }
 
         // A room of each biome with its decor, a mushroom tree and a player, side by side.

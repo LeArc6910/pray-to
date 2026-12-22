@@ -139,6 +139,10 @@ namespace Game.Client
             _ => BiomeArt.CanopyRows(type),
         };
 
+        // The same for the shape it is drawn in: a wall of ice (ShapeAt's 16) is low and all of it stands, though a lone
+        // column of the same tile has a tall top. A canopy as tall as the picture would leave nothing to stand under it.
+        public static int CanopyRows(TileType type, int shape) => type == TileType.IceColumn && (shape & 16) != 0 ? 0 : CanopyRows(type);
+
         // The canopy's box in world units for a thing whose picture (w by h pixels, canopy rows on top) stands with its
         // pivot at (x, foot).
         public static (float Left, float Right, float Bottom, float Top) Canopy(float x, float foot, int width, int height, int rows) =>

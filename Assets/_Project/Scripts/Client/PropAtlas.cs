@@ -104,7 +104,8 @@ namespace Game.Client
         {
             if (image == null) return null;
             to = Mathf.Min(to, image.Height);
-            var cut = new PixelImage(image.Width, Mathf.Max(0, to - from));
+            if (to <= from) return null;
+            var cut = new PixelImage(image.Width, to - from);
             for (int y = from; y < to; y++)
                 for (int x = 0; x < image.Width; x++)
                     cut[x, y - from] = image[x, y];

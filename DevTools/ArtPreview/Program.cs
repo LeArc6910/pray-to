@@ -1310,7 +1310,9 @@ namespace Game.Client
                         var (w, _) = Structures.Footprint(type);
                         float cx = x + w / 2f;
                         float foot = y + StandArt.FootLift(type, kind);
-                        int rows = StandArt.CanopyRows(type);
+                        int rows = StandArt.CanopyRows(type, shape);
+                        // The game cuts the canopy off the picture: there must be something left under it.
+                        if (rows >= image.Height) throw new InvalidDataException($"{type} (shape {shape}) is {image.Height} tall with a canopy of {rows}.");
                         var canopy = StandArt.Canopy(cx, y, image.Width, image.Height, rows);
                         var (px, py) = Corner(cx, y);
                         _bodies.Add((Key(foot, StandArt.PropTie), canvas =>

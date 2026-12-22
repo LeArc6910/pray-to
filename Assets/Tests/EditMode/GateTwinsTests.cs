@@ -185,6 +185,25 @@ namespace Game.Core.Tests
             Assert.IsNull(frost.AttackOf(all.Count + 1).Attack);
         }
 
+        // And not only in the sheet (none is Hidden there, above): the marks lie on the floor by the middle of the wind-up, in the arena.
+        [Test]
+        public void EveryAttackLaysItsMarkWhileItWindsUp()
+        {
+            foreach (string body in new[] { "gate_twins", "gate_twins_ember" })
+                foreach (var attack in Bosses.Shipped.Find(body).Attacks)
+                {
+                    var world = Awake(out var frost, out var ember, out _);
+                    var boss = body == "gate_twins" ? frost : ember;
+                    Run(world, 6);
+                    Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
+                    Run(world, attack.Telegraph * 0.5f);
+                    Assert.AreEqual(BossState.Telegraph, boss.State, attack.Id);
+                    // The spiral has no floor of its own: its shots are seen coming.
+                    if (attack.Shape == AttackShape.Spiral) continue;
+                    Assert.IsTrue(world.Hazards.Any(h => h.Source == frost.Id || h.Source == ember.Id), $"{body} {attack.Id}: marked");
+                }
+        }
+
         [Test]
         public void NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld()
         {

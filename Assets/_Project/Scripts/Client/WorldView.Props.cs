@@ -305,7 +305,7 @@ namespace Game.Client
             float x = stand.X + w / 2f;
             float foot = stand.Y + StandArt.FootLift(type, kind);
             int order = FootOrder(foot, StandArt.PropTie);
-            int rows = StandArt.CanopyRows(type);
+            int rows = StandArt.CanopyRows(type, shape);
             long key = (long)type << 24 | (long)kind << 20 | (long)shape << 4 | (lit ? 1L : 0);
             if (rows <= 0)
             {
