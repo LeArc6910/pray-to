@@ -22,14 +22,14 @@
 | **EB4** | 역병 군단장(`plague_marshal`) | `swarm` | N3 나뉘고 합치기, N12 포자 웅덩이, N13 물체 앞 파도 틈 | 지금(N1 위에) |
 | **EB5** | 옛 마왕(`old_demon_king`) | `shadow` | N14 움직임 기록 그림자, N15 모은 열쇠, 페이즈 모양 | 지금 |
 | **EB6** | 공허의 포식자(`void_devourer`) | `devourer` | N16 큰 몸, N17 삼키기, N18 섬, N19 각성 | 끝남 |
-| **EB10** | 검은 날개의 사도(`fallen_apostle`) | `apostle` | N31~N34 | 지금. 각성(N19)은 main에 있다 |
+| **EB10** | 검은 날개의 사도(`fallen_apostle`) | `apostle` | N31~N34 | 끝남 |
 | EB7 | 엔딩 넷(보스 없음) | | N20·N21 | 시작할 수 있음(EB6 끝남) |
 | EB8 · EB9 | `red_dragon` · `black_hydra` | `hydra`(EB9) | | **보류**(시안 없음) |
 
 - **동시에 가능**: EB2, EB3, EB4, EB5, EB6, EB10
 - **순서가 필요**: EB6 → EB7, (보류가 풀리면) EB6·EB7 → EB8 → EB9
 - EB8 → EB9 → EB10은 **이야기 순서**다. EB10은 싸움을 먼저 만들되, 이야기에서는 앞 단계가 `needs`로 막혀 기다린다. 그 순서를 풀지 않는다
-- EB10의 등불은 `StoodOn(prop, reach)`를 쓴다. 각성 단계 패턴은 표와 코드 자리만 두고, EB6의 N19가 main에 들어오면 잇는다
+- EB10의 등불은 `StoodOn(prop, reach)`를 쓴다. 각성(EB6의 N19)은 이어져 있다(3·6·9단계). 이야기 63·64단계는 EB8·EB9와 함께 넣는다
 - EB5의 열쇠·칼집은 EB1·EB2의 이야기 단계가 준다. EB2가 아직이면 열쇠 아이템 id만 `Docs/EndgameBosses.md`대로 읽고, 없을 때의 동작(효과 없음)을 시험한다
 
 한꺼번에 여섯이 부담이면 이 순서로 켠다: 먼저 EB2·EB3·EB6(EB6이 가장 길고 EB7·EB10이 기다린다), 다음 EB4·EB5·EB10.
