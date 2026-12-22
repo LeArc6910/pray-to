@@ -983,14 +983,14 @@ namespace Game.Client
             if (DoorWork() != null) return Meeting.Door;
             // Not while a talk is on (G again would start it over).
             if (_storyScreen != null && _storyScreen.Open) return Meeting.None;
-            if (!_client.Riding && _client.Places.Count > 0 && _client.CharacterNear() != null) return Meeting.Person;
+            if (!_client.Held && _client.Places.Count > 0 && _client.CharacterNear() != null) return Meeting.Person;
             if (_client.NpcNear() != null) return Meeting.Merchant;
-            if (!_client.Riding && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
-            if (!_client.Riding && _client.PoiNear() != null) return Meeting.Poi;
-            if (!_client.Riding && _client.AltarNear() != null) return Meeting.Altar;
-            if (!_client.Riding && _client.LampNear() != null) return Meeting.Lamp;
-            if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.DungeonThingNear() != null || _client.GateNear() is DungeonGate near && World.GateOpen(_client.Map, near) || _client.ExitNear() != null)) return Meeting.Dungeon;
-            if (!_client.Riding && _client.DungeonChargeKind == 0 && (_client.CanOpenRift || _client.CanEnterRift)) return Meeting.Rift;
+            if (!_client.Held && _storyScreen != null && _storyScreen.CanOpenWaypoints) return Meeting.Waypoint;
+            if (!_client.Held && _client.PoiNear() != null) return Meeting.Poi;
+            if (!_client.Held && _client.AltarNear() != null) return Meeting.Altar;
+            if (!_client.Held && _client.LampNear() != null) return Meeting.Lamp;
+            if (!_client.Held && _client.DungeonChargeKind == 0 && (_client.DungeonThingNear() != null || _client.GateNear() is DungeonGate near && World.GateOpen(_client.Map, near) || _client.ExitNear() != null)) return Meeting.Dungeon;
+            if (!_client.Held && _client.DungeonChargeKind == 0 && (_client.CanOpenRift || _client.CanEnterRift)) return Meeting.Rift;
             if (_client.Chest.IsOpen) return Meeting.Chest;
             if (_client.NearAnvil) return Meeting.Anvil;
             var map = _client.Map;
@@ -1034,7 +1034,7 @@ namespace Game.Client
         // a workbench had no sign that G opens it), for a finger or the mouse; on a PC the one G would open says "(G)".
         void DrawStationButtons()
         {
-            if (_client.Riding || _client.Map == null) return;
+            if (_client.Held || _client.Map == null) return;
             if (_client.Chest.IsOpen) StationButton(_client.Chest.X, _client.Chest.Y, "상자 열기" + MeetHint(Meeting.Chest), GameScreen.Chest);
             foreach (var (tile, name, screen, meeting) in new[] { (TileType.Anvil, "모루", GameScreen.Anvil, Meeting.Anvil), (TileType.Workbench, "작업대", GameScreen.Station, Meeting.Station), (TileType.Furnace, "화로", GameScreen.Station, Meeting.Station) })
             {
@@ -1095,7 +1095,7 @@ namespace Game.Client
         // False when there is none.
         internal bool UsePoi()
         {
-            if (_client == null || _client.Riding || _client.PoiNear() is not Poi poi) return false;
+            if (_client == null || _client.Held || _client.PoiNear() is not Poi poi) return false;
             Sounds.Play(Sound.Click);
             SendToHost(_client.UsePoiCommand(poi));
             return true;
@@ -1119,7 +1119,7 @@ namespace Game.Client
         // [제단에 바치기] over the altar: what it asks (nothing the first time it is called in the world, the host decides).
         void DrawAltarButton()
         {
-            if (_client.Riding || _client.AltarNear() is not EntityView boss) return;
+            if (_client.Held || _client.AltarNear() is not EntityView boss) return;
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(boss.Position.X, boss.Position.Y + 2f, 0));
             if (screen.z < 0) return;
             string text;
@@ -1164,7 +1164,7 @@ namespace Game.Client
 
         void DrawLampButton()
         {
-            if (_client.Riding || _client.LampNear() is not PropState lamp) return;
+            if (_client.Held || _client.LampNear() is not PropState lamp) return;
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(lamp.Position.X, lamp.Position.Y + 1.2f, 0));
             if (screen.z < 0) return;
             string text = "켜기" + MeetHint(Meeting.Lamp);
@@ -1268,7 +1268,7 @@ namespace Game.Client
         // player. For a finger or the mouse; on a keyboard the gate's and door's show the key, which does the same.
         void DrawDungeonButtons()
         {
-            if (_client.Riding) return;
+            if (_client.Held) return;
             bool going = _client.DungeonChargeKind != 0;
             var gate = _client.GateNear();
             var thing = gate == null ? _client.DungeonThingNear() : null;
@@ -1380,7 +1380,7 @@ namespace Game.Client
         // for a finger or the mouse; on a keyboard it shows the key, which does the same.
         void DrawPoiButton()
         {
-            if (_client.Riding || _client.PoiNear() is not Poi poi || _client.MachineAhead() != null) return;
+            if (_client.Held || _client.PoiNear() is not Poi poi || _client.MachineAhead() != null) return;
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(poi.X + 0.5f, poi.Y + 1.5f, 0));
             if (screen.z < 0) return;
             Vector2 point = Ui.FromScreen(screen);
@@ -2408,7 +2408,7 @@ namespace Game.Client
         // mend a cracked wall (with its cost); null for none.
         string DoorWork()
         {
-            if (_client == null || _client.Map == null || _client.Riding) return null;
+            if (_client == null || _client.Map == null || _client.Held) return null;
             if (_client.DoorAhead() is (int x, int y))
             {
                 if (_client.Map[x, y] == TileType.Door) return "문 잠그기";

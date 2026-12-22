@@ -112,6 +112,12 @@ namespace Game.Core
         // the wind-up is over, speed degrees a second (less than nothing the other way round), for spread seconds,
         // angle degrees apart (0: evenly all round): keep ahead of one, or roll through it (World.BossSweep).
         Sweep,
+        // N16 (EB6, World.VoidDevourer.cs): the boss dives out of the arena while it winds up, then its whole long body
+        // runs across from rim to rim through the target, width wide at speed, count times.
+        Pass,
+        // N17 (EB6): a cone that bites and swallows count of those caught whole, until they beat their way out, a
+        // companion breaks the scales over its throat, or it is too late.
+        Swallow,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -196,6 +202,8 @@ namespace Game.Core
         // Where a fighter's roll last ended (N11, Hero Kyle's reading cut, World.BossEcho.cs): chosen only while one ended
         // a moment ago, so rolling the same way every time is what it falls on.
         Rolled,
+        // N18 (EB6): the whole isle the target stands on (ArenaForm.Isles).
+        Island,
     }
 
     public sealed class BossAttack
@@ -381,7 +389,8 @@ namespace Game.Core
             || Shape == AttackShape.Leap || Shape == AttackShape.Pluck || Shape == AttackShape.Orbit || Shape == AttackShape.Eat || Shape == AttackShape.Cover
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
-            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep);
+            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -390,8 +399,10 @@ namespace Game.Core
             _ => false,
         };
 
-        // A burrow or a leap: the boss is away (out of reach) while it winds up and comes down on the target.
-        public bool GoesAway => Shape == AttackShape.Burrow || Shape == AttackShape.Leap || Shape == AttackShape.Orbit;
+        // A burrow or a leap: the boss is away (out of reach) while it winds up and comes down on the target. So is one
+        // that crosses the arena, and one that comes up in the middle to swallow it (a refuge with target middle, EB6).
+        public bool GoesAway => Shape == AttackShape.Burrow || Shape == AttackShape.Leap || Shape == AttackShape.Orbit || Shape == AttackShape.Pass
+            || Shape == AttackShape.Refuge && Target == AttackTarget.Middle;
 
         public bool InPhase(int phase) => Phases.Count == 0 || Phases.Contains(phase);
 
@@ -441,7 +452,7 @@ namespace Game.Core
         // Seconds a run after the first winds up for, the same on the host and the screen. A charge's later run is
         // quick (a share of a hit, Docs/Difficulty.md); a repeated blow lands no sooner after the last than a roll is
         // ready again (World.RollCooldownSeconds), so each one can be rolled through.
-        public float AgainSeconds => Shape == AttackShape.Charge
+        public float AgainSeconds => Shape == AttackShape.Charge || Shape == AttackShape.Pass
             ? Math.Max(Telegraph * Again, Math.Min(Telegraph, LeastAgainTelegraph))
             // A mound that comes again chases a moment before it stops (R3).
             : Chases ? Math.Max(Telegraph * Again, World.MoundStop + LeastChase)
@@ -457,6 +468,21 @@ namespace Game.Core
         {
             var copy = (BossAttack)MemberwiseClone();
             copy.RepeatForm = null;
+            return copy;
+        }
+
+        // As a boss with parts broken makes it (EB6, World.Weakened): fewer, slimmer, softer, slower.
+        internal bool Weakens { get; private set; }
+        internal BossAttack Weaker(float count = 1, float width = 1, float damage = 1, float speed = 1)
+        {
+            var copy = Copy();
+            copy._base = Base;
+            copy._phases = null;
+            copy.Weakens = true;
+            copy.Count = Math.Max(1, (int)MathF.Round(Count * count));
+            copy.Width = Width * width;
+            copy.Damage = Math.Max(1, (int)MathF.Round(Damage * damage));
+            copy.Speed = Speed * speed;
             return copy;
         }
 
@@ -552,6 +578,7 @@ namespace Game.Core
         public float Range => Shape switch
         {
             AttackShape.Cone => Length * 0.8f,
+            AttackShape.Swallow => Length * 0.8f,
             AttackShape.Line => Length * 0.9f,
             AttackShape.Beam => Length * 0.9f,
             AttackShape.Charge => Length,
@@ -601,6 +628,8 @@ namespace Game.Core
         // How it closes in (2026-11-12, gait column): blank walks at its speed; burst darts in a sudden rush and then all
         // but stops, over and over (the shrine samurai), a little faster than walking on the whole.
         public bool Bursts { get; internal set; }
+        // gait float (EB6): it hangs over the void, so holes and walls do not stop it, and trails a long body (BodyWay).
+        public bool Floats { get; internal set; }
 
         readonly List<BossAttack> _attacks = new List<BossAttack>();
 
@@ -844,7 +873,7 @@ namespace Game.Core
                         Whole(row, "potion_count"),
                         row["material"],
                         Whole(row, "material_count"),
-                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
+                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), Bursts = Gait(row["gait"]), Floats = row["gait"] == "float", TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row) });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
@@ -968,8 +997,8 @@ namespace Game.Core
                         throw new FormatException($"follow는 '{boss.Id}'의 공격 id와 초를 :로 적습니다. 예: whirlpool:0.5('{cell}')");
                     float delay = SheetValues.ParseDecimal(parts[1].Trim(), "follow");
                     // F3: walls of water may follow too (the tide serpent's roar from the deep: up out of the middle, then waves).
-                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave) || next == attack || next.FollowUp != null || next.EchoOf != null)
-                        throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격(뒤에는 wave도) 하나만 잇습니다.");
+                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave || next.Shape == AttackShape.Swallow) || next == attack || next.FollowUp != null || next.EchoOf != null)
+                        throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격(뒤에는 wave·swallow도) 하나만 잇습니다.");
                     if (delay < LeastFollowDelay || delay > MostFollowDelay)
                         throw new FormatException($"follow의 초는 {LeastFollowDelay.ToString(CultureInfo.InvariantCulture)}~{MostFollowDelay.ToString(CultureInfo.InvariantCulture)}초여야 합니다(구르기의 무적보다 길고 다시 쓰기보다 짧게).");
                     attack.FollowUp = next;
@@ -1122,6 +1151,12 @@ namespace Game.Core
                 case AttackShape.Charge:
                     Need(attack.Length > 0 && attack.Width > 0 && attack.Speed > 0 && attack.Damage > 0, "length, width, speed, damage");
                     break;
+                case AttackShape.Pass:
+                    Need(attack.Width > 0 && attack.Speed > 0 && attack.Count > 0 && attack.Damage > 0, "width, speed, count(몇 번), damage");
+                    break;
+                case AttackShape.Swallow:
+                    Need(attack.Length > 0 && attack.Angle > 0 && attack.Angle <= 360 && attack.Count > 0 && attack.Damage > 0, "length, angle, count(몇 명), damage");
+                    break;
                 case AttackShape.Burst:
                     Need(attack.Count > 0 && attack.Speed > 0 && attack.Radius > 0 && attack.Damage > 0, "count, speed, radius, damage");
                     break;
@@ -1234,8 +1269,10 @@ namespace Game.Core
             if (attack.PullThen != 0 && (attack.Pull == 0 || MathF.Sign(attack.PullThen) == MathF.Sign(attack.Pull)))
                 throw new FormatException("pull의 a>b는 끌기와 밀기를 바꿉니다(부호가 달라야 합니다, 3>-3.6).");
             // F3: a burrow may come up in the middle too (the tide serpent's roar from the deep).
-            if (attack.Target == AttackTarget.Middle && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Burrow && !attack.Chases))
-                throw new FormatException("target middle은 circle과 쫓지 않는 burrow에만 씁니다.");
+            if (attack.Target == AttackTarget.Middle && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Burrow && !attack.Chases || attack.Shape == AttackShape.Refuge))
+                throw new FormatException("target middle은 circle, refuge와 쫓지 않는 burrow에만 씁니다.");
+            if (attack.Target == AttackTarget.Island && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Leap))
+                throw new FormatException("target island은 circle과 leap에만 씁니다.");
             if (attack.Target == AttackTarget.Banner && attack.Shape != AttackShape.Circle)
                 throw new FormatException("target banner는 circle에만 씁니다.");
             if (attack.Target == AttackTarget.Rolled && attack.Shape != AttackShape.Circle)
@@ -1245,12 +1282,12 @@ namespace Game.Core
                 throw new FormatException($"warn near·far는 보스에서 재는 공격(circle, cone, ring)에만 씁니다({attack.Shape}).");
         }
 
-        // The gait column: blank (walks) or burst.
+        // The gait column: blank (walks), burst, or float (BossDefinition.Floats).
         static bool Gait(string cell) => cell switch
         {
-            "" => false,
+            "" or "float" => false,
             "burst" => true,
-            _ => throw new FormatException($"gait은 비우거나 burst여야 합니다('{cell}')."),
+            _ => throw new FormatException($"gait은 비우거나 burst, float여야 합니다('{cell}')."),
         };
 
         // The warn column: blank (marked on the ground), strong, doom, near or far. Every boss attack shows its reach,

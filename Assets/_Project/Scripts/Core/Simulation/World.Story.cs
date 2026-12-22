@@ -185,7 +185,7 @@ namespace Game.Core
         public bool Teleport(int playerId, int placeIndex)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding) return false;
+            if (player == null || player.IsDead || player.Held) return false;
             if (placeIndex >= StoneTarget) return TravelToStone(player, placeIndex - StoneTarget);
             if (Story == null || placeIndex < 0 || placeIndex >= Story.Places.Count) return false;
             var there = SiteOf(Story.Places[placeIndex]);

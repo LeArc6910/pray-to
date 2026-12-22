@@ -63,7 +63,7 @@ namespace Game.Core
         {
             if (_hazards.Any(h => h.Shape == HazardShape.Rock && h.Source == bossId && h.Contains(at, 0))) return true;
             var boss = FindBoss(bossId);
-            return boss != null && Islands(boss).Any(i => Vec2.Distance(i, at) <= IslandRadius);
+            return boss != null && (Islands(boss).Any(i => Vec2.Distance(i, at) <= IslandRadius) || OnOuterIsle(boss, at));
         }
 
         // Whether a spot is somewhere the bot should not stand: a boss's edge that hurts or snares.
@@ -262,7 +262,7 @@ namespace Game.Core
         // The whole arena, sparing rock; with none down, rock is laid round the boss for the telegraph and a moment past.
         void LayRefuge(Boss boss, BossAttack attack, long resolve, int cause)
         {
-            bool rock = Islands(boss).Any() || _hazards.Any(h => h.Shape == HazardShape.Rock && h.Source == boss.Id);
+            bool rock = OnIsles(boss) || Islands(boss).Any() || _hazards.Any(h => h.Shape == HazardShape.Rock && h.Source == boss.Id);
             if (!rock) LayGround(boss, cause, PoolKind.Rock, boss.Position, boss.Facing, boss.Definition.Radius + attack.Radius, 0, (resolve - Tick) * TickSeconds + 1, 0);
             AddHazard(boss, cause, HazardShape.Circle, boss.Home, boss.Facing, boss.ArenaRadius + ArenaMargin, 0, attack.Damage, resolve).Spares = true;
             // Each rock marked green as the place to stand (OnRock is the rule; this shows it), as a pillar's shade is:
@@ -272,6 +272,9 @@ namespace Game.Core
                 AddHazard(boss, cause, stone.Width > 0 ? HazardShape.Line : HazardShape.Circle, stone.Position, stone.Direction, stone.Size, stone.Width, 0, resolve).Safe = true;
             foreach (var island in Islands(boss).ToList())
                 AddHazard(boss, cause, HazardShape.Circle, island, boss.Facing, IslandRadius, 0, 0, resolve).Safe = true;
+            // The outer isles are what a mouth round the middle one cannot reach (EB6 N18).
+            foreach (var isle in IslesOf(boss).Skip(1))
+                AddHazard(boss, cause, HazardShape.Circle, isle.At, boss.Facing, isle.Radius, 0, 0, resolve).Safe = true;
         }
 
         // ---- Rage (T9) ----

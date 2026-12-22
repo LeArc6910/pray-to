@@ -89,7 +89,7 @@ namespace Game.Core
                 }
                 foreach (var player in _players)
                 {
-                    if (player.IsDead || player.Riding || puff.Burnt.Contains(player.Id) || Vec2.Distance(player.Position, puff.At) > VentRadius + PlayerRadius) continue;
+                    if (player.IsDead || player.Held || puff.Burnt.Contains(player.Id) || Vec2.Distance(player.Position, puff.At) > VentRadius + PlayerRadius) continue;
                     puff.Burnt.Add(player.Id);
                     VentBurns++;
                     AfflictPlayer(player, 0, HurtPlayer(player, 0, puff.Damage, kind: "김 뿜는 틈"));
@@ -203,7 +203,7 @@ namespace Game.Core
             _platesUnder.Clear();
             foreach (var player in _players)
             {
-                if (player.IsDead || player.Riding) continue;
+                if (player.IsDead || player.Held) continue;
                 int x = TileMap.Cell(player.Position.X), y = TileMap.Cell(player.Position.Y);
                 if (Map.InBounds(x, y) && Map[x, y] == TileType.CrackedPlate) _platesUnder.Add(y * Map.Width + x);
             }
@@ -237,7 +237,7 @@ namespace Game.Core
                 int px = TileMap.Cell(player.Position.X), py = TileMap.Cell(player.Position.Y);
                 for (int y = py - VentReach; y <= py + VentReach; y++)
                     for (int x = px - VentReach; x <= px + VentReach; x++)
-                        if (Map.InBounds(x, y) && Map[x, y] == TileType.BrokenPlate && !_platesBack.ContainsKey(y * Map.Width + x))
+                        if (Map.InBounds(x, y) && Map[x, y] == TileType.BrokenPlate && !Map.InPocket(y) && !_platesBack.ContainsKey(y * Map.Width + x))
                             _platesBack[y * Map.Width + x] = Tick + Ticks(PlateBack);
             }
         }
@@ -254,7 +254,7 @@ namespace Game.Core
             _events.Add(new SimEvent(SimEventType.MonsterFx, 0, amount: MonsterFxCrumble, position: TileMap.Center(x, y)));
             foreach (var player in _players)
             {
-                if (player.IsDead || player.Riding || !Touches(player.Position, PlayerRadius, x, y)) continue;
+                if (player.IsDead || player.Held || !Touches(player.Position, PlayerRadius, x, y)) continue;
                 if (TileMap.Cell(player.Position.X) == x && TileMap.Cell(player.Position.Y) == y) Fall(player, x, y);
                 else
                 {

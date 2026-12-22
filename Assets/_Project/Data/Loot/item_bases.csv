@@ -285,3 +285,8 @@ gate_helm,문지기의 가면,helmet,55,,Armor+170~200;CritChance+4,2,0,,gate_tw
 gate_plate,문지기의 판금,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,gate_twins,25,,gatekeeper
 gate_boots,문지기의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,gate_twins,25,,gatekeeper
 frost_and_ember,서리와 잿불,weapon,55,melee,Damage+252~293;ColdDamage+16~20;FireDamage+16~20;AttackSpeed+10%,3,0,,gate_twins,10,,,crit_burn:40;vs_chilled:35
+whale_helm,별고래의 눈,helmet,60,,Armor+178~208;CritChance+5,2,0,,void_devourer,25,,starwhale
+whale_mantle,별고래의 외투,chest,60,,Armor+301~353;MaxHealth+287~355;HealthRegen+4,2,0,,void_devourer,25,,starwhale
+whale_ring,별고래의 반지,ring,60,,MaxHealth+271~322;ManaRegen+4,1,0,,void_devourer,25,,starwhale
+starwhale_song,별고래의 노래,amulet,60,,Damage+27~32%;MaxMana+40,1,0
+star_breath_staff,별의 숨결,weapon,60,magic,Damage+240~280;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,void_devourer,10,,,vs_chilled:40;first_strike:60

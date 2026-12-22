@@ -70,7 +70,7 @@ namespace Game.Core
         public bool UseWeaponArt(int playerId, Vec2 aim)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding || player.Rolling) return false;
+            if (player == null || player.IsDead || player.Held || player.Rolling) return false;
             var kind = player.Stats.Kind;
             var art = kind?.Art;
             if (art == null || ArtTicksLeft(player, kind) > 0 || player.Art?.Busy == true) return false;

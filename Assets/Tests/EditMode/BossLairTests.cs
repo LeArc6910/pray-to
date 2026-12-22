@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // bosses are met through a door in their field arena, in a lair of their own form laid in the pocket.
     public class BossLairTests
     {
-        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother", "gate_twins" };
+        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother", "gate_twins", "void_devourer" };
 
         static World Pocketed(out TileMap map)
         {
@@ -28,7 +28,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheSheetSendsSevenBossesToTheirLairs()
+        public void TheSheetSendsEightBossesToTheirLairs()
         {
             CollectionAssert.AreEquivalent(Lairs, Bosses.Staged.Fights.Where(b => b.Arena.Lair).Select(b => b.Id));
             Assert.AreEqual(ArenaForm.Moat, Bosses.Staged.Find("lava_titan").Arena.Shape);

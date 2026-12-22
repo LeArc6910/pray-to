@@ -68,6 +68,12 @@ namespace Game.Core
         // trap, and a spring (the summoner's, the priest's 치유의 샘 and 천상의 은총; mark 1 for the priest's light).
         Snare,
         Spring,
+        // The void devourer's own body (EB6, World.VoidDevourer.cs): its eyes, a fin (Order 1 left, 2 right), its tail,
+        // and the scales over its throat while someone is inside it.
+        Eye,
+        Fin,
+        Tail,
+        Throat,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

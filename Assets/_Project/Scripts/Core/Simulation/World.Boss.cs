@@ -205,6 +205,7 @@ namespace Game.Core
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);
+            WorkFloater(boss);
             WorkPlates(boss);
             WorkPits(boss);
             WalkClones(boss);
@@ -230,7 +231,7 @@ namespace Game.Core
 
                 case BossState.Approach:
                     var target = FindPlayer(boss.TargetId);
-                    if (target == null || target.IsDead || !fighters.Contains(target))
+                    if (target == null || target.IsDead || target.Held || !fighters.Contains(target))
                     {
                         ChooseAttack(boss, fighters);
                         break;
@@ -256,7 +257,7 @@ namespace Game.Core
                 case BossState.Announce:
                     // It stands gathering itself, turned to its target, then lays the finisher (on another if that one left).
                     var named = FindPlayer(boss.TargetId);
-                    if (named == null || named.IsDead || !fighters.Contains(named))
+                    if (named == null || named.IsDead || named.Held || !fighters.Contains(named))
                     {
                         named = PickTarget(boss, boss.Attack.Target, fighters);
                         boss.TargetId = named.Id;
@@ -289,7 +290,8 @@ namespace Game.Core
                     break;
 
                 case BossState.Charge:
-                    Charge(boss);
+                    if (boss.Attack?.Shape == AttackShape.Pass) Pass(boss);
+                    else Charge(boss);
                     break;
 
                 case BossState.Enter:
@@ -365,6 +367,14 @@ namespace Game.Core
         void ChooseAttack(Boss boss, List<Player> fighters)
         {
             if (fighters.Count == 0) return;
+            // Everyone is inside it (EB6 N17): it has no one to strike until one of them is out.
+            if (fighters.All(p => p.Held))
+            {
+                boss.Attack = null;
+                boss.State = BossState.Recover;
+                boss.StateTicks = 1;
+                return;
+            }
             // Its rage spent, it cowers first (R2).
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
@@ -600,6 +610,8 @@ namespace Game.Core
 
         Player PickTarget(Boss boss, AttackTarget mode, List<Player> fighters)
         {
+            // Those it has swallowed are out of the fight for now (EB6 N17).
+            if (fighters.Any(p => p.Held) && fighters.Any(p => !p.Held)) fighters = fighters.Where(p => !p.Held).ToList();
             // A taunt (기사 도발) draws every blow that picks one person, whatever way it picks.
             if (boss.TauntTicks > 0 && fighters.FirstOrDefault(p => p.Id == boss.TauntBy) is Player taunter) return taunter;
             // The hidden (도적 은신) are passed over, unless every fighter hides (World.Rogue.cs).
@@ -623,6 +635,8 @@ namespace Game.Core
         // that runs again (count) winds up the later runs in less time (again).
         void StartTelegraph(Boss boss, Player target, List<Player> fighters, bool again = false, bool repeat = false)
         {
+            // As the parts it has left can make it (EB6, World.VoidDevourer.cs).
+            if (!again) boss.Attack = Weakened(boss, boss.Attack);
             var attack = boss.Attack;
             // Its reading cut falls where the last roll ended, whoever's it was by now (World.BossEcho.cs).
             if (attack.Target == AttackTarget.Rolled) boss.TargetId = (target = PickTarget(boss, attack.Target, fighters)).Id;
@@ -644,6 +658,7 @@ namespace Game.Core
             var aim = (attack.Target == AttackTarget.Rolled ? RollEnd(target) : target.Position) - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             if (attack.Base.Joint) boss.Facing = JointFacing(boss, attack);
+            if (attack.Shape == AttackShape.Pass) PlanPass(boss, attack, target);
             boss.State = BossState.Telegraph;
             boss.WindUpTick = Tick;
             boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
@@ -651,7 +666,7 @@ namespace Game.Core
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
             if (!again && !repeat)
             {
-                boss.ChargesLeft = attack.Shape == AttackShape.Charge ? Math.Max(0, attack.Count - 1) : 0;
+                boss.ChargesLeft = attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Pass ? Math.Max(0, attack.Count - 1) : 0;
                 // Raging, every blow that can comes once more (R2, BossRage); not a finisher.
                 boss.RepeatsLeft = attack.Repeat + (boss.Raging && attack.CanRepeat && attack.Warning != AttackWarning.Strong ? 1 : 0);
                 // The wall run comes out width times, one after another (R2b).
@@ -716,7 +731,7 @@ namespace Game.Core
                 LayHazards(boss, follow, target, fighters, boss.Facing, resolve + Ticks(attack.FollowDelay), Cause(boss, follow));
             }
             if (attack.Shape == AttackShape.Charge) boss.ChargeDirection = boss.Facing;
-            if (attack.GoesAway && attack.Shape != AttackShape.Orbit) boss.LandAt = attack.Chases ? boss.Position : LandingFor(boss, LandSpot(boss, attack, target));
+            if (attack.GoesAway && attack.Shape != AttackShape.Orbit && attack.Shape != AttackShape.Pass) boss.LandAt = attack.Chases ? boss.Position : LandingFor(boss, LandSpot(boss, attack, target));
 
             // A later phase sometimes lays another area attack of this phase at once, on someone (else, when there is
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
@@ -821,13 +836,19 @@ namespace Game.Core
         public const float AgainTelegraph = BossAttack.DefaultAgain;
 
         // Where a burrow or leap aims: its target, or the arena's middle (F3, target middle).
-        static Vec2 LandSpot(Boss boss, BossAttack attack, Player target) => attack.Target == AttackTarget.Middle ? boss.Home : target.Position;
+        // (EB6: or the middle of the isle its target stands on).
+        Vec2 LandSpot(Boss boss, BossAttack attack, Player target) => attack.Target == AttackTarget.Middle || attack.Shape == AttackShape.Refuge ? boss.Home
+            : attack.Target == AttackTarget.Island ? IsleOf(boss, target.Position).At : target.Position;
+
+        // How far a circle or a leap reaches: the whole isle for one aimed at an isle (EB6 N18).
+        float StrikeRadius(Boss boss, BossAttack attack, Vec2 at) => attack.Target == AttackTarget.Island ? Math.Max(attack.Radius, IsleOf(boss, at).Radius + 0.5f) : attack.Radius;
 
         // Where a burrow or leap aimed at a spot can come down: on open ground inside the arena.
         Vec2 LandingFor(Boss boss, Vec2 spot)
         {
             spot = KeepOnFloor(boss, spot, boss.Definition.Radius);
-            return Collision.Resolve(Map, spot, boss.Definition.Radius);
+            // One that floats comes down anywhere, over the void too (BossDefinition.Floats).
+            return boss.Definition.Floats ? spot : Collision.Resolve(Map, spot, boss.Definition.Radius);
         }
 
         // The marked areas of an attack, aimed along facing (cones, lines, trails) at the target, resolving at tick
@@ -847,6 +868,7 @@ namespace Game.Core
                         : attack.Target == AttackTarget.Middle ? new[] { boss.Home }
                         : attack.Target == AttackTarget.Banner ? new[] { BannerSpot(boss, target.Position) ?? target.Position }
                         : attack.Target == AttackTarget.Rolled ? new[] { RollEnd(target) }
+                        : attack.Target == AttackTarget.Island ? new[] { IsleOf(boss, target.Position).At }
                         : attack.Target == AttackTarget.Each ? fighters.Select(p => p.Position).ToArray()
                         : new[] { target.Position };
                     foreach (var centre in centres)
@@ -856,12 +878,19 @@ namespace Game.Core
                             var offset = attack.Spread > 0
                                 ? Vec2.FromAngle(_random.NextFloat() * 2 * MathF.PI) * (MathF.Sqrt(_random.NextFloat()) * attack.Spread)
                                 : Vec2.Zero;
-                            AddHazard(boss, cause, HazardShape.Circle, Bent(boss, attack, centre + offset), facing, attack.Radius, 0, attack.Damage, resolve);
+                            AddHazard(boss, cause, HazardShape.Circle, Bent(boss, attack, centre + offset), facing, StrikeRadius(boss, attack, centre), 0, attack.Damage, resolve);
                         }
                     }
                     break;
                 case AttackShape.Cone:
                     AddHazard(boss, cause, HazardShape.Cone, boss.Position, facing, attack.Length, attack.Angle, attack.Damage, resolve);
+                    break;
+                case AttackShape.Swallow:
+                    AddHazard(boss, cause, HazardShape.Cone, boss.Position, facing, attack.Length, attack.Angle, attack.Damage, resolve).Swallows
+                        = boss.Awakening >= TwoMouthsAwakening ? Math.Max(2, attack.Count) : attack.Count;
+                    break;
+                case AttackShape.Pass:
+                    AddHazard(boss, cause, HazardShape.Line, boss.PassFrom, boss.ChargeDirection, Vec2.Distance(boss.PassFrom, boss.LandAt) + boss.Definition.Radius, attack.Width, 0, resolve);
                     break;
                 case AttackShape.Line when attack.Count > 1:
                     // A fan of count lines angle degrees apart, the middle one at the target (R4b left over, the crown
@@ -990,7 +1019,7 @@ namespace Game.Core
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
                     // Where it will come down, which is where the boss will stand.
-                    AddHazard(boss, cause, HazardShape.Circle, LandingFor(boss, LandSpot(boss, attack, target)), facing, attack.Radius, 0, attack.Damage, resolve);
+                    AddHazard(boss, cause, HazardShape.Circle, LandingFor(boss, LandSpot(boss, attack, target)), facing, StrikeRadius(boss, attack, target.Position), 0, attack.Damage, resolve);
                     break;
                 case AttackShape.Pluck:
                     // With count it spins that many more webs across the floor first, and one under each player (SpinWebs).
@@ -1061,6 +1090,13 @@ namespace Game.Core
                     boss.ChargeHits.Clear();
                     boss.ChargeFrom = boss.Position;
                     return;
+                case AttackShape.Pass:
+                    BeginPass(boss, attack);
+                    return;
+                case AttackShape.Refuge when attack.GoesAway:
+                    // Up out of the void in the middle (EB6, the swallowing of the world).
+                    boss.Position = boss.LandAt;
+                    break;
                 case AttackShape.Burst:
                     Burst(boss, attack);
                     break;
@@ -1297,7 +1333,7 @@ namespace Game.Core
         // Bosses stay in their arena so a fight cannot be dragged off through the caves.
         void MoveBoss(Boss boss, Vec2 delta)
         {
-            var position = Collision.Move(Map, boss.Position, boss.Definition.Radius, delta, monster: true);
+            var position = boss.Definition.Floats ? boss.Position + delta : Collision.Move(Map, boss.Position, boss.Definition.Radius, delta, monster: true);
             // Once its edge has come (R2), it keeps to the floor that is left, so no one has to follow it into the edge.
             position = KeepOnFloor(boss, position, boss.Definition.Radius);
             if (boss.State != BossState.Charge) position = OutOfPillars(boss, position);
@@ -1323,6 +1359,7 @@ namespace Game.Core
                     if (!TwinDown(boss)) FellTwins(boss);
                     return;
                 }
+                SettleFloater(boss);
                 ClearAttacksFrom(boss);
                 // Everyone in the fight has it in their bestiary.
                 foreach (var fighter in Sharers(boss)) Record(fighter, RecordKind.Boss, boss.Definition.Id);
@@ -1390,6 +1427,7 @@ namespace Game.Core
 
         void ResetBody(Boss boss)
         {
+            SettleFloater(boss);
             ClearAttacksFrom(boss);
             boss.Health = BossHealth(boss);
             boss.MaxHealth = BossHealth(boss);
@@ -1529,6 +1567,13 @@ namespace Game.Core
                 {
                     if (hazard.Falloff != AttackWarning.Marked)
                         damage = Math.Max(1, (int)MathF.Round(hazard.Damage * FalloffShare(hazard.Falloff, Vec2.Distance(player.Position, hazard.Position), hazard.Size)));
+                    // A mouth that swallows: the snap itself, then in (EB6 N17).
+                    if (hazard.Swallows > 0)
+                    {
+                        if (FindBoss(hazard.Source) is Boss mouth && HurtPlayer(player, hazard.Source, Math.Max(1, (int)(damage * SnapShare)), hazard.Cause) > 0)
+                            Swallow(mouth, player, hazard.Swallows, damage);
+                        continue;
+                    }
                     AfflictPlayer(player, hazard.Source, HurtPlayer(player, hazard.Source, damage, hazard.Cause));
                     Affect(player, hazard.Effect, hazard.EffectAmount, hazard.Position, hazard.Source, damage);
                 }
@@ -1607,6 +1652,8 @@ namespace Game.Core
                 bool wall = Collision.Overlaps(Map, projectile.Position, projectile.Radius * 0.5f);
                 // Crystal turns any shot, a player's too (World.CrystalLake.cs, B3b).
                 if (wall && IceBetween(projectile.Position, projectile.Radius * 0.5f)) wall = false;
+                // The void between a devourer's isles stops nothing that flies (EB6 N18).
+                if (wall && OverVoid(projectile.Position)) wall = false;
                 if (wall && Glance(projectile)) wall = false;
                 if (wall && !projectile.Friendly && Rebound(projectile))
                 {

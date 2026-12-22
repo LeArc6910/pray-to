@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.161.0";
+        public const string Version = "0.163.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -142,18 +142,20 @@ namespace Game.Core
         internal static ushort Whole(float value) => (ushort)Math.Clamp((int)MathF.Ceiling(value), 0, ushort.MaxValue);
 
         // An entity's health in two bytes: whole points up to 32767, and above that (the later bosses and the rift's
-        // guardians, with more players) in steps of 64 with the top bit set, up to about two million. Rounded up, so
+        // guardians, with more players) in steps of 64 with the top bit set, up to about a million. Rounded up, so
         // something alive never reads as dead.
-        public const int CoarseHealthStep = 64;
+        // Past a million (an endgame boss before four, awakened ones) the steps are of 1024.
+        public const int CoarseHealthStep = 64, VastHealthStep = 1024;
 
         internal static ushort Health(float value)
         {
             int whole = Math.Max(0, (int)MathF.Ceiling(value));
             if (whole <= 0x7FFF) return (ushort)whole;
-            return (ushort)(0x8000 | Math.Min(0x7FFF, (whole + CoarseHealthStep - 1) / CoarseHealthStep));
+            if (whole <= 0x3FFF * CoarseHealthStep) return (ushort)(0x8000 | (whole + CoarseHealthStep - 1) / CoarseHealthStep);
+            return (ushort)(0xC000 | Math.Min(0x3FFF, (whole + VastHealthStep - 1) / VastHealthStep));
         }
 
-        internal static float ReadHealth(ushort packed) => (packed & 0x8000) == 0 ? packed : (packed & 0x7FFF) * (float)CoarseHealthStep;
+        internal static float ReadHealth(ushort packed) => (packed & 0x8000) == 0 ? packed : (packed & 0x3FFF) * (float)((packed & 0x4000) == 0 ? CoarseHealthStep : VastHealthStep);
 
         internal static ushort Eighths(float value) => (ushort)Math.Clamp((int)MathF.Round(value * 8), 0, ushort.MaxValue);
 
@@ -1307,10 +1309,12 @@ namespace Game.Core
         // 0.148.0: a druid's form (DruidForms, 0–4) in the bits above, drawn on every screen.
         public const int FormShift = 4;
         public const byte FormMask = 0x70;
+        // Inside a boss (EB6 N17): not drawn.
+        public const byte Swallowed = 0x80;
 
         public static byte Of(Player player)
             => (byte)((player.HolyShield > 0 ? HolyShield : 0) | (player.AngelTicks > 0 ? Angel : 0) | (player.Blessed ? Blessed : 0) | (player.Concealed ? Hidden : 0)
-                | ((player.Form << FormShift) & FormMask));
+                | ((player.Form << FormShift) & FormMask) | (player.SwallowedBy != 0 ? Swallowed : 0));
 
         public static byte FormOf(byte flags) => (byte)((flags & FormMask) >> FormShift);
     }

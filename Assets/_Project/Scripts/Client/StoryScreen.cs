@@ -106,7 +106,7 @@ namespace Game.Client
         // The buttons over the person in reach and the waypoint in reach.
         public void DrawWorldButtons(Camera camera)
         {
-            if (Open || _client.Riding) return;
+            if (Open || _client.Held) return;
             // A waystone touched (3c, World.Travel.cs): its button opens the same list as a place's waypoint.
             var stone = _client.StoneNear();
             if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "길잡이 돌"))

@@ -414,6 +414,14 @@ namespace Game.Core
         public long RideStart { get; internal set; }
         public float RideSpeed { get; internal set; }
         public bool Riding => RideLine >= 0;
+        // Swallowed whole by a boss (EB6 N17, World.VoidDevourer.cs): which, the tick it is too late at, what it then
+        // takes, and the beats struck at its walls so far. Nothing outside reaches one inside.
+        public int SwallowedBy { get; internal set; }
+        internal long SwallowTick { get; set; }
+        internal int SwallowDamage { get; set; }
+        internal int SwallowBeats { get; set; }
+        // Carried by something else, a cart or a boss: they go where it goes, neither strike nor are struck.
+        public bool Held => Riding || SwallowedBy != 0;
         // Rides taken since joining, for the sims.
         public int Rides { get; internal set; }
 
@@ -1167,6 +1175,13 @@ namespace Game.Core
         internal bool OpensPhase { get; set; }
         // Where a burrow or a leap comes down.
         internal Vec2 LandAt { get; set; }
+        // A run across the whole arena (EB6 N16): where beyond the rim it comes from.
+        internal Vec2 PassFrom { get; set; }
+        // A long body's way from the head back (a unit vector, BossDefinition.Floats): it swings after the head.
+        public Vec2 BodyWay { get; internal set; }
+        // The phase its parts were last grown for (0: none yet), and the tick an isle falls at (-1: none shaking).
+        internal int PartsPhase { get; set; }
+        internal long IsleFalls { get; set; } = -1;
         // Charges still to come after this one (an attack with count runs that many in a row).
         internal int ChargesLeft { get; set; }
         // A blow coming again straight after itself (boost repeat): how many more, and whether the next is due when this
@@ -1305,7 +1320,9 @@ namespace Game.Core
         public float Radius { get; }
         public float Health { get; internal set; }
         public float MaxHealth { get; }
-        public bool Breakable => MaxHealth > 0;
+        public bool Breakable => MaxHealth > 0 && !Hidden;
+        // Out of reach with its boss (EB6: the parts of one gone into the void).
+        internal bool Hidden { get; set; }
         // The tick it crumbles at (a pillar an attack raised, PoolKind.Pillar); -1 while it stands for the phase.
         public long Until { get; internal set; }
         // Stands while its boss sleeps; all broken, the boss wakes (A3, arenas.csv wake Trigger).
@@ -1468,6 +1485,8 @@ namespace Game.Core
         internal Vec2? StripFrom { get; set; }
         // A blast that spares whoever stands on cooled rock (AttackShape.Refuge).
         public bool Spares { get; internal set; }
+        // How many of those it catches are swallowed whole (AttackShape.Swallow, EB6), 0 for the rest.
+        internal int Swallows { get; set; }
         // A blast that spares whoever a pillar of its boss's shields from its middle (AttackShape.Cover, R2b).
         public bool Shades { get; internal set; }
         // A finisher's wall of water (F3, the ghost cavalry's ranks): one it strikes, its sister walls pass by.

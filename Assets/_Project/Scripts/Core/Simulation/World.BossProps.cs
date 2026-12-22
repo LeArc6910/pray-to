@@ -167,6 +167,7 @@ namespace Game.Core
                 if (prop.Kind == PropKind.Crystal) _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
                 // A banner broken outside the interlude leaves its boss staggering (R4a).
                 if (prop.Kind == PropKind.Banner && !prop.Interlude && !prop.Wakes) BannerBroken(prop);
+                PartBroken(prop);
             }
         }
 

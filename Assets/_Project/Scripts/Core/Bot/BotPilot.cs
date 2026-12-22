@@ -714,7 +714,8 @@ namespace Game.Core
                 // wisps' icicles never reached them and fell sixty times). Up close the first way out, as before.
                 var onward = Path.Count > 0 && ThrownFromAfar() ? TileMap.Center(Path[0].X, Path[0].Y) - _player.Position : Vec2.Zero;
                 if (onward.LengthSquared > 1e-6f) onward = onward.Normalized;
-                foreach (float reach in new[] { 1.5f, 2.5f, 3.5f, 5f, 7f })
+                // From isle to isle over a bridge is further than across any mark on a plain floor (EB6).
+                foreach (float reach in boss != null && World.OnIsles(boss) ? new[] { 1.5f, 2.5f, 3.5f, 5f, 7f, 9f, 12f } : new[] { 1.5f, 2.5f, 3.5f, 5f, 7f })
                 {
                     Vec2? best = null;
                     float bestDot = float.NegativeInfinity;

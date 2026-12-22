@@ -156,15 +156,15 @@ namespace Game.Core.Tests
             {
                 Assert.AreEqual(MathF.Ceiling(health), Protocol.ReadHealth(Protocol.Health(health)), $"{health}");
             }
-            // The last boss with four players, and far more: within a step of 64, never less than the truth, never
-            // dead while alive.
+            // The last boss with four players, and far more: within a step (64 up to a million, 1024 past it), never less
+            // than the truth, never dead while alive.
             var last = Bosses.Shipped.Bosses.OrderByDescending(b => b.Health).First();
             float four = last.Health * (1 + 3 * last.HealthPerPlayer / 100f);
             Assert.Greater(four, ushort.MaxValue, "the case two bytes of whole points could not hold");
-            foreach (float health in new[] { 32768f, 65535, 82000, four, four - 1, 1_000_000 })
+            foreach (float health in new[] { 32768f, 65535, 82000, four, four - 1, 1_000_000, 1_048_512, 1_048_513, four * 3 })
             {
                 float read = Protocol.ReadHealth(Protocol.Health(health));
-                Assert.That(read - health, Is.InRange(0f, Protocol.CoarseHealthStep), $"{health}");
+                Assert.That(read - health, Is.InRange(0f, health > 0x3FFF * Protocol.CoarseHealthStep ? Protocol.VastHealthStep : Protocol.CoarseHealthStep), $"{health}");
             }
         }
 

@@ -148,6 +148,12 @@ namespace CoreSandbox
                 BossSim.NoLead = true;
                 args = args.Where(a => a != "--no-lead").ToArray();
             }
+            int awakenFlag = Array.IndexOf(args, "--awaken");
+            if (awakenFlag >= 0)
+            {
+                BossSim.Awaken = int.Parse(args[awakenFlag + 1]);
+                args = args.Where((_, i) => i != awakenFlag && i != awakenFlag + 1).ToArray();
+            }
             if (args.Contains("--no-breath"))
             {
                 BossSim.NoBreath = true;

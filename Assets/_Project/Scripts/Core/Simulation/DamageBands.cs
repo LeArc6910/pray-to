@@ -179,7 +179,7 @@ namespace Game.Core
             if (attack.Shape == AttackShape.Share) return HitKind.Share;
             // A chasing mound is marked only for the moment it stops (World.MoundStop, R3): a quick one.
             if (attack.Chases) return HitKind.Quick;
-            if (attack.Shape == AttackShape.Charge && attack.Count >= 2) return HitKind.Combo;
+            if ((attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Pass) && attack.Count >= 2) return HitKind.Combo;
             // Walls that come one after another (R4a, Morg's ranks): each a share, as a run of dashes.
             if (attack.Shape == AttackShape.Wave && attack.Count >= 2) return HitKind.Combo;
             // A line that keeps turning may touch more than once (N4).

@@ -440,6 +440,10 @@ namespace Game.Core
         }
 
         public bool Riding => RideOf(PlayerId) != null;
+        // Inside the void devourer (N17): carried with it, only the attack does anything.
+        public bool Swallowed => (SelfStatus & StatusBits.Swallowed) != 0;
+        // Moved by something other than their own feet, their hands not free.
+        public bool Held => Riding || Swallowed;
 
         // Where the wandering merchant's stall stands (by a camp, World.MoveWanderer), as the tiles show it, or null.
         public (int X, int Y)? WandererAt()
@@ -1551,6 +1555,14 @@ namespace Game.Core
                 // On a minecart (World.Travel.cs): carried along the rails as the host reckons it, no walking or rolling.
                 Position = rideAt;
                 Facing = rideWay;
+                Velocity = Vec2.Zero;
+                RollTicks = 0;
+            }
+            else if (Swallowed)
+            {
+                // Where the host has them: inside it, wherever it swims.
+                Position = _snapshots[_snapshots.Count - 1].Self.Position;
+                if (aim.LengthSquared > 1e-6f) Facing = aim.Normalized;
                 Velocity = Vec2.Zero;
                 RollTicks = 0;
             }

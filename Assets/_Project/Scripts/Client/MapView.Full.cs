@@ -642,7 +642,7 @@ namespace Game.Client
             var stone = _client.StoneNear();
             var at = place != null && _client.Waypoints.Contains(place.Definition.Index) ? place.Definition : null;
             var atStone = stone != null && _client.StoneOpen(stone.Index) ? stone : null;
-            bool by = !_client.Riding && (at != null || atStone != null);
+            bool by = !_client.Held && (at != null || atStone != null);
             const string notBy = "열린 웨이포인트나 길잡이 돌 곁에서 갈 수 있다";
 
             // The places of the story whose spot is known: a house, or the waypoint's crystal once it is open.

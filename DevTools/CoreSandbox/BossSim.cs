@@ -40,7 +40,7 @@ namespace CoreSandbox
                 var generated = WorldGenerator.Generate(seed);
                 world = new World(generated.Map, generated.Spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath, BreatheBefore = !NoLead };
                 arena = generated.Arenas[Math.Min(index, generated.Arenas.Count - 1)];
-                world.PlaceBoss(definition, arena, generated.ArenaRadius);
+                world.ForceAwakening(world.PlaceBoss(definition, arena, generated.ArenaRadius), Awaken);
             }
             else
             {
@@ -71,7 +71,7 @@ namespace CoreSandbox
                     spawn = TileMap.Center(map.Width / 2, 2);
                 }
                 world = new World(map, spawn, monsters, seed, new WorldConfig { EnemyTarget = 0 }, loot) { KeepClear = !NoClear, Breathe = !NoBreath, BreatheBefore = !NoLead };
-                world.PlaceBoss(definition, shape);
+                world.ForceAwakening(world.PlaceBoss(definition, shape), Awaken);
                 arena = shape.Middle;
                 Console.WriteLine($"아레나: {kind} {shape.Form} (넓이 {shape.Span:0.0}칸)");
             }
@@ -211,7 +211,19 @@ namespace CoreSandbox
                 target = vein.Position;
                 targetRadius = vein.Radius;
             }
+            // The scales over the devourer's throat while it holds a companion (EB6), before it itself.
+            var throat = boss == null || player.SwallowedBy != 0 ? null : world.Props.FirstOrDefault(p => p.Owner == boss.Id && p.Kind == PropKind.Throat && !p.Hidden);
+            if (throat != null)
+            {
+                target = throat.Position;
+                targetRadius = throat.Radius;
+            }
             var toTarget = target - player.Position;
+            if (player.SwallowedBy != 0)
+            {
+                world.SetAttacking(player.Id, true);
+                return;
+            }
 
             // A slime in the way gets hit first.
             var slime = world.Enemies.Where(e => Vec2.Distance(e.Position, player.Position) < 1.6f).OrderBy(e => Vec2.Distance(e.Position, player.Position)).FirstOrDefault();
@@ -237,12 +249,13 @@ namespace CoreSandbox
             {
                 input = toTarget.Normalized;
                 // A pillar or a wall of the arena's form between (A2): round it by the floor, as a player would.
-                if (Blocked(world.Map, player.Position, target))
+                if (Blocked(world.Map, player.Position, target) || boss != null && World.OnIsles(boss))
                 {
                     if (_chase == null || world.Tick - _chaseTick > 15 || _chaseMap != world.Map)
                     {
                         _chase = new FlowField(world.Map);
-                        _chase.Build(new[] { target }, 80);
+                        // One that swims over the void is gone after along the ground nearest it.
+                        _chase.Build(new[] { boss != null && World.OnIsles(boss) ? GroundBy(world, target) : target }, 80);
                         _chaseTick = world.Tick;
                         _chaseMap = world.Map;
                     }
@@ -294,6 +307,8 @@ namespace CoreSandbox
         // --no-clear: finishers may be laid over a plain blow's marks as before finisher review 3 (World.KeepClear).
         public static bool NoClear;
         // --no-breath: plain blows may come right after a finisher has landed, as before finisher review 4 (World.Breathe).
+        // --awaken N: at which awakening it fights (World.BossAwaken).
+        public static int Awaken;
         public static bool NoBreath;
         // --no-lead: a finisher's telegraph may come as soon as the plain blows before it have landed (World.BreatheBefore).
         public static bool NoLead;
@@ -377,6 +392,9 @@ namespace CoreSandbox
                     away += offset.LengthSquared > 1e-4f ? offset.Normalized : new Vec2(1, 0);
                 }
             }
+            // Isles over the void (EB6): straight away from a mark mostly ends at the edge, so along the ground to the
+            // nearest spot out of every mark noticed.
+            if (away.LengthSquared > 0 && world.Bosses.FirstOrDefault(b => !b.IsDead && World.OnIsles(b)) is Boss swims && WayOverIsles(world, player, swims, reactionTicks) is Vec2 over) return over;
             foreach (var projectile in world.Projectiles)
             {
                 if (projectile.Friendly) continue;
@@ -433,6 +451,51 @@ namespace CoreSandbox
             var edged = world.Bosses.FirstOrDefault(b => !b.IsDead && World.InEdge(b, player.Position));
             if (edged != null && world.BadGround(player.Position)) away += (edged.Home - player.Position).Normalized * 2;
             return away.Normalized;
+        }
+
+        // The ground nearest a spot over the void.
+        static Vec2 GroundBy(World world, Vec2 at)
+        {
+            Vec2? best = null;
+            int cx = TileMap.Cell(at.X), cy = TileMap.Cell(at.Y);
+            for (int dy = -8; dy <= 8; dy++)
+                for (int dx = -8; dx <= 8; dx++)
+                {
+                    if (!world.Map.InBounds(cx + dx, cy + dy) || world.Map.IsSolid(cx + dx, cy + dy)) continue;
+                    var tile = TileMap.Center(cx + dx, cy + dy);
+                    if (best == null || Vec2.Distance(tile, at) < Vec2.Distance(best.Value, at)) best = tile;
+                }
+            return best ?? at;
+        }
+
+        // The first step of the shortest way over the ground to a tile no noticed mark lies on; null when it stands on one
+        // or there is none within fifteen steps.
+        static Vec2? WayOverIsles(World world, Player player, Boss boss, int reactionTicks)
+        {
+            var marks = world.Hazards.Where(h => world.Tick - h.StartTick >= reactionTicks && !h.Safe && h.Damage > 0 && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Share).ToList();
+            bool Bad(Vec2 at) => marks.Any(h => (h.Shape == HazardShape.Sweep ? world.SweepStrikes(h, at, 0.3f) : h.Contains(at, World.PlayerRadius + 0.2f)) && !(h.Spares && world.OnRock(h.Source, at)));
+            var start = (X: TileMap.Cell(player.Position.X), Y: TileMap.Cell(player.Position.Y));
+            var from = new Dictionary<(int X, int Y), (int X, int Y)> { [start] = start };
+            var queue = new Queue<((int X, int Y) At, int Steps)>();
+            queue.Enqueue((start, 0));
+            while (queue.Count > 0)
+            {
+                var (at, steps) = queue.Dequeue();
+                if (at != start && !Bad(TileMap.Center(at.X, at.Y)))
+                {
+                    while (from[at] != start) at = from[at];
+                    return (TileMap.Center(at.X, at.Y) - player.Position).Normalized;
+                }
+                if (steps >= 15) continue;
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1) })
+                {
+                    var next = (X: at.X + dx, Y: at.Y + dy);
+                    if (from.ContainsKey(next) || world.Map.IsSolid(next.X, next.Y) || dx != 0 && dy != 0 && (world.Map.IsSolid(at.X + dx, at.Y) || world.Map.IsSolid(at.X, at.Y + dy))) continue;
+                    from[next] = at;
+                    queue.Enqueue((next, steps + 1));
+                }
+            }
+            return null;
         }
 
         // The way to walk: as given unless a step that way goes onto a boss's ground that bites, then the nearest turn

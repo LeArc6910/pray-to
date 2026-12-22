@@ -43,6 +43,8 @@ namespace Game.Core
         // or its fall lays the ground back (World.SettleLair).
         void ShiftLair(Boss boss)
         {
+            // The devourer's isles fall after a shake of their own (World.BreakIsles).
+            if (OnIsles(boss)) return;
             if (boss.Phase < 2 || !Map.InPocket(boss.Home) || DungeonAt(boss.Home) is not DungeonInstance lair || lair.Gate.Lair == null) return;
             Progress(lair, DungeonFlags.LairPhase2);
             if (boss.Phase >= 3) Progress(lair, DungeonFlags.LairPhase3);
@@ -53,8 +55,9 @@ namespace Game.Core
         void SettleLair(Boss boss)
         {
             if (LairOf(boss) is not DungeonInstance lair || lair.Gate.Lair == null) return;
-            if (!lair.Has(DungeonFlags.LairPhase2) && !lair.Has(DungeonFlags.LairPhase3)) return;
-            lair.Flags &= ~(DungeonFlags.LairPhase2 | DungeonFlags.LairPhase3);
+            const DungeonFlags shifted = DungeonFlags.LairPhase2 | DungeonFlags.LairPhase3 | DungeonFlags.LairPhase4;
+            if ((lair.Flags & shifted) == 0) return;
+            lair.Flags &= ~shifted;
             lair.ApplyTiles(Map);
             DungeonVersion++;
         }

@@ -100,7 +100,7 @@ namespace Game.Core
             if (Tick % IcicleCheckTicks != 0) return;
             foreach (var player in _players)
             {
-                if (player.IsDead || player.Riding || !UnderIcicles(player.Position) || !Fighting(player))
+                if (player.IsDead || player.Held || !UnderIcicles(player.Position) || !Fighting(player))
                 {
                     _nextIcicle.Remove(player.Id);
                     continue;

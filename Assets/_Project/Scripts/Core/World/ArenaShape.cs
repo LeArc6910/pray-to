@@ -22,6 +22,8 @@ namespace Game.Core
         // The endgame's (Docs/EndgameBosses.md N9): a clock face and a hall split by a wall of ice.
         Dial,
         Split,
+        // The void devourer's (N18): a middle isle and four round it, bridged, over the void.
+        Isles,
     }
 
     public abstract class ArenaShape

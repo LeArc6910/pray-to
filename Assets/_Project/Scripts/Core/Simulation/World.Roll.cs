@@ -31,7 +31,7 @@ namespace Game.Core
         public bool Roll(int id, Vec2 direction)
         {
             var player = FindPlayer(id);
-            if (player == null || player.IsDead || player.RollCooldown > RollSlackTicks) return false;
+            if (player == null || player.IsDead || player.SwallowedBy != 0 || player.RollCooldown > RollSlackTicks) return false;
             if (!direction.IsFinite || direction.LengthSquared < 1e-6f) direction = player.Facing;
             player.RollDirection = direction.Normalized;
             player.RollTicks = RollTicks;

@@ -79,7 +79,7 @@ namespace Game.Core
         // are in a fight: the way they face, as a tap would. A buff switched on and off (저격 자세) is only switched on.
         void UseAutoSkills(Player player)
         {
-            if (player.AutoSkills.Count == 0 || player.IsDead || player.Riding) return;
+            if (player.AutoSkills.Count == 0 || player.IsDead || player.Held) return;
             bool? fighting = null;
             for (int slot = 0; slot < player.Skills.Count; slot++)
             {

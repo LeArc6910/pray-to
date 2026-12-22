@@ -157,7 +157,7 @@ namespace Game.Core
             if (facing.LengthSquared > 1e-6f && !player.IsDead) player.Facing = facing.Normalized;
             if (reported.Equals(player.Position)) return true;
             // A rider goes where the cart goes (World.Travel.cs): what the client reports meanwhile is let pass.
-            if (player.Riding) return true;
+            if (player.Held) return true;
 
             float speed = rolling ? Math.Max(player.MoveSpeed, RollSpeed * RollSlow(player.Afflictions.Chilled, player.Afflictions.Snared)) : player.MoveSpeed;
             float allowed = speed * TickSeconds * Math.Clamp(elapsedTicks, 1, 10) * 1.25f + 0.05f;
@@ -317,6 +317,7 @@ namespace Game.Core
 
             Heal(player);
             UpdateRide(player);
+            UpdateSwallowed(player);
             UpdatePois(player);
             BurnInLava(player);
             UpdateRecall(player);
@@ -326,7 +327,7 @@ namespace Game.Core
             if (player.AttackCooldown > 0) player.AttackCooldown--;
             UpdateArt(player);
             // No swing comes out in the middle of a roll, nor of a weapon art (World.WeaponArts.cs).
-            if (player.Attacking && player.AttackCooldown == 0 && !player.Rolling && !player.Riding && player.Art?.Busy != true) Attack(player);
+            if (player.Attacking && player.AttackCooldown == 0 && !player.Rolling && !player.Held && player.Art?.Busy != true) Attack(player);
         }
 
         // A swing that hits nobody strikes the tile ahead. Rock (walls and ore veins) only gives way to a pickaxe in
@@ -708,7 +709,7 @@ namespace Game.Core
         {
             if (player.IsDead) return 0;
             // Nothing touches one riding a minecart (World.Travel.cs).
-            if (player.Riding) return 0;
+            if (player.Held) return 0;
             // Nothing either in a warden's sanctuary's first moment, a boss's ground too (World.Ward.cs).
             if (WardUnhurt(player)) return 0;
             if (dodge && Dodges(player, source)) return 0;

@@ -231,7 +231,7 @@ namespace Game.Core
         public bool OpenRiftDefense(int playerId, int level, int stage)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding || player.DungeonCharging || _dungeons.Length == 0) return false;
+            if (player == null || player.IsDead || player.Held || player.DungeonCharging || _dungeons.Length == 0) return false;
             if (stage < 1 || stage > MaxRiftStage || !RiftLevelOpen(player.Records, level)) return false;
             if (!(RiftPortalNear(player.Position) is Vec2 portal) || RiftAtPortal(player.Position) != null) return false;
             int cost = RiftCost(stage);
@@ -287,7 +287,7 @@ namespace Game.Core
         public bool EnterRiftDefense(int playerId)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding || player.DungeonCharging) return false;
+            if (player == null || player.IsDead || player.Held || player.DungeonCharging) return false;
             var run = RiftAtPortal(player.Position);
             if (run == null) return false;
             ChargeInto(player, run.Gate);

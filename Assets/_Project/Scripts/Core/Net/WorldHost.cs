@@ -829,7 +829,7 @@ namespace Game.Core
                 viewer.ConsumableCooldown,
                 viewer.Food == null ? -1 : IndexOf(_loot?.Consumables, viewer.Food),
                 viewer.FoodTicks,
-                (byte)(viewer.Afflictions.Bits | (viewer.Recalling ? StatusBits.Recalling : 0) | (viewer.Sleeping ? StatusBits.Sleeping : 0)),
+                (byte)(viewer.Afflictions.Bits | (viewer.Recalling ? StatusBits.Recalling : 0) | (viewer.Sleeping ? StatusBits.Sleeping : 0) | (viewer.SwallowedBy != 0 ? StatusBits.Swallowed : 0)),
                 viewer.Experience,
                 World.BedOf(viewer)?.X ?? -1,
                 World.BedOf(viewer)?.Y ?? -1,

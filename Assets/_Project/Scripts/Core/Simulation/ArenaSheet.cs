@@ -38,6 +38,8 @@ namespace Game.Core
         Gate,
         // Under the royal castle (EB3): a clock's face for a floor, its rim turning, the kingdom's arms on the walls.
         Clock,
+        // The far side of the great door (EB6): isles of old stone over the void, stars set in their floor.
+        Isles,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.
@@ -149,6 +151,8 @@ namespace Game.Core
         // Under the lava of its caldera with only bubbles showing: a crusted fist breaking the surface, heaving itself
         // up and out, its seams lit from its heart outward, and a roar (the lava titan).
         Erupt,
+        // Up out of the void beside the isles, over them and round (the void devourer).
+        Breach,
     }
 
     public sealed class ArenaDefinition

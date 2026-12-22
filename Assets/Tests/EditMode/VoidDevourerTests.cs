@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // The void devourer (EB6, Docs/EndgameBosses.md 2.6절, World.VoidDevourer.cs): a run across the whole arena (N16), a
+    // mouth that swallows and gives back (N17), a body with parts that break, and isles over the void of which one is
+    // broken off for the rest of the fight (N18).
+    public class VoidDevourerTests
+    {
+        // Dressed for it: bare, the snap alone would fell them.
+        static Equipment Kit()
+        {
+            var kit = new Equipment();
+            var random = new GameRandom(5, 5);
+            foreach (string id in new[] { "whale_helm", "whale_mantle", "gate_boots", "whale_ring", "star_rift_eye" })
+            {
+                var one = Gear.Data.FindBase(id);
+                kit.Equip(new LootGenerator(Gear.Data).RollItem(one, one.Level, Rarity.Common, random));
+            }
+            return kit;
+        }
+
+        static World Lair(out Boss boss, out Player player, out DungeonInstance lair, int players = 1, ulong seed = 7, WorldDifficulty difficulty = WorldDifficulty.Normal)
+        {
+            var map = new TileMap(320, 40, TileType.Floor);
+            for (int x = 0; x < map.Width; x++)
+            {
+                map[x, 0] = TileType.Wall;
+                map[x, map.Height - 1] = TileType.Wall;
+            }
+            map.AddPocket(DungeonPocket.Rows);
+            var world = new World(map, new Vec2(10.5f, 10.5f), Monsters.Shipped, seed, new WorldConfig { EnemyTarget = 0, Difficulty = difficulty }, Gear.Data, Tiles.Shipped);
+            world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Abyss, lair: Bosses.Staged.Find("void_devourer")) });
+            var gate = world.Gates.Last();
+            player = world.AddPlayer("a", Kit());
+            player.JourneyStep = 1000;
+            player.Position = gate.Center;
+            Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
+            lair = world.DungeonOf(gate);
+            boss = world.Bosses.Single();
+            for (int i = 1; i < players; i++) world.AddPlayer("p" + i, Kit());
+            for (int i = 0; i < World.Ticks(World.EnterSeconds + 0.2f); i++) world.Step();
+            for (int i = 0; i < players; i++) world.Players[i].Position = boss.Home + new Vec2(i, -4);
+            world.WakeNow(boss);
+            Run(world, 6);
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            foreach (var one in world.Players) one.HolyShield = one.HolyShieldTicks = 0;
+            world.TakeEvents();
+            return world;
+        }
+
+        // Held where they are and unhurt, unless the test asks for the blows.
+        static List<SimEvent> Run(World world, float seconds, Action each = null, bool safe = true)
+        {
+            var events = new List<SimEvent>();
+            for (int i = 0; i < World.Ticks(seconds); i++)
+            {
+                if (safe) foreach (var player in world.Players) { player.HolyShield = 1000000; player.HolyShieldTicks = 9; }
+                else foreach (var player in world.Players) player.Health = player.Stats.MaxHealth;
+                world.Step();
+                each?.Invoke();
+                events.AddRange(world.TakeEvents());
+            }
+            return events;
+        }
+
+        static Vec2 Isle(Boss boss, int isle) => boss.Home + World.IsleOffset(isle);
+
+        static bool Stands(World world, Vec2 at) => !world.Map.IsSolid(TileMap.Cell(at.X), TileMap.Cell(at.Y));
+
+        [Test]
+        public void ItSwimsOverFiveIsles()
+        {
+            var world = Lair(out var boss, out _, out _);
+            Assert.AreEqual(5, world.IslesOf(boss).Count);
+            Assert.AreEqual(boss.Home, world.IslesOf(boss)[0].At);
+            var gap = boss.Home + new Vec2(9, 9);
+            Assert.AreEqual(TileType.BrokenPlate, world.Map[TileMap.Cell(gap.X), TileMap.Cell(gap.Y)], "the void between them");
+            Assert.IsTrue(boss.Definition.Floats);
+        }
+
+        [Test]
+        public void ItsPassCrossesTheWholeArenaAndStrikesTheLaneOnce()
+        {
+            var world = Lair(out var boss, out var player, out _, players: 2);
+            var aside = world.Players[1];
+            player.Position = boss.Home + new Vec2(0, -3);
+            aside.Position = boss.Home + new Vec2(0, 5.5f);
+            boss.Position = boss.Home + new Vec2(-4, -3);
+            Assert.IsTrue(world.ForceAttack(boss, "star_passage"));
+            var mark = world.Hazards.Single(h => h.Shape == HazardShape.Line);
+            Assert.Greater(Vec2.Distance(boss.PassFrom, boss.LandAt), boss.ArenaRadius, "all the way across");
+            Assert.IsFalse(boss.Arena.Holds(boss.PassFrom, 0), "from beyond the rim");
+            Assert.IsTrue(Stands(world, boss.LandAt), "to rest over ground a blade reaches from");
+            var hits = Run(world, boss.Attack.Telegraph + 3, safe: false).Where(e => e.Type == SimEventType.Hit && e.Source == boss.Id).ToList();
+            Assert.AreEqual(1, hits.Count(e => e.Target == player.Id), "once a pass");
+            Assert.AreEqual(0, hits.Count(e => e.Target == aside.Id), "clear of its lane");
+            Assert.IsNotNull(mark);
+        }
+
+        static void Snap(World world, Boss boss, params Player[] caught)
+        {
+            boss.Position = boss.Home;
+            for (int i = 0; i < caught.Length; i++) caught[i].Position = boss.Home + new Vec2(i * 0.5f, -3);
+            Assert.IsTrue(world.ForceAttack(boss, "swallow"));
+            for (int i = 0; i < World.Ticks(2) && !caught.Any(p => p.SwallowedBy != 0); i++)
+            {
+                foreach (var player in world.Players) player.Health = player.Stats.MaxHealth;
+                world.Step();
+            }
+        }
+
+        [Test]
+        public void TheSwallowedRideInsideUntilTheyBeatTheirWayOut()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Snap(world, boss, player);
+            Assert.AreEqual(boss.Id, player.SwallowedBy);
+            Assert.IsTrue(player.Held);
+            Assert.AreEqual(1, world.Props.Count(p => p.Kind == PropKind.Throat));
+            Assert.IsFalse(world.Roll(player.Id, new Vec2(1, 0)), "no rolling out");
+            Run(world, 1, () =>
+            {
+                world.MovePlayer(player.Id, player.Position + new Vec2(0.2f, 0), new Vec2(1, 0), 3);
+                Assert.That(Vec2.Distance(player.Position, boss.Position), Is.LessThan(1.5f));
+            });
+            Assert.AreEqual(boss.Id, player.SwallowedBy, "still inside while the hands are still");
+            world.SetAttacking(player.Id, true);
+            float health = player.Health;
+            Run(world, 0.25f * World.SwallowBeats + 0.3f, safe: true);
+            Assert.AreEqual(0, player.SwallowedBy, "beaten out before the time is up");
+            Assert.IsTrue(Stands(world, player.Position), "onto ground");
+            Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Throat));
+        }
+
+        [Test]
+        public void OneWhoDoesNothingIsSpatOutHurtWhenTheTimeIsUp()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Snap(world, boss, player);
+            world.TakeEvents();
+            var hits = new List<SimEvent>();
+            for (int i = 0; i < World.Ticks(World.SwallowSeconds + 0.3f) && player.SwallowedBy != 0; i++)
+            {
+                world.Step();
+                hits.AddRange(world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Target == player.Id));
+            }
+            Assert.AreEqual(0, player.SwallowedBy);
+            Assert.AreEqual(1, hits.Count, "nothing reaches one inside but the spitting out");
+        }
+
+        [Test]
+        public void ACompanionBreaksTheScalesOverItsThroatToFreeThem()
+        {
+            var world = Lair(out var boss, out var player, out _, players: 2);
+            world.Players[1].Position = boss.Home + new Vec2(0, 5);
+            Snap(world, boss, player);
+            Assert.AreEqual(boss.Id, player.SwallowedBy);
+            Assert.AreEqual(0, world.Players[1].SwallowedBy);
+            world.ForceBreak(world.Props.Single(p => p.Kind == PropKind.Throat));
+            Assert.AreEqual(0, player.SwallowedBy);
+        }
+
+        [Test]
+        public void FromTheThirdAwakeningItSwallowsTwo()
+        {
+            foreach (var (awakening, held) in new[] { (0, 1), (3, 2) })
+            {
+                var world = Lair(out var boss, out var player, out _, players: 3);
+                world.ForceAwakening(boss, awakening);
+                Snap(world, boss, world.Players.ToArray());
+                Assert.AreEqual(held, world.Players.Count(p => p.SwallowedBy != 0), $"awakening {awakening}");
+            }
+        }
+
+        [Test]
+        public void ItsFallGivesBackWhoeverIsInside()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Snap(world, boss, player);
+            boss.Health = 0;
+            Run(world, 0.2f);
+            Assert.AreEqual(0, player.SwallowedBy);
+            Assert.IsTrue(Stands(world, player.Position));
+            Assert.IsEmpty(world.Props.Where(p => p.Owner == boss.Id));
+        }
+
+        [Test]
+        public void ItsPartsBreakAtACostToItAndWeakenItsBlows()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            var parts = world.Props.Where(p => World.IsPart(p.Kind)).ToList();
+            Assert.AreEqual(4, parts.Count);
+            Assert.AreEqual(boss.MaxHealth * World.PartShare, parts[0].Health, 1);
+            Run(world, 1);
+            foreach (var part in parts) Assert.AreEqual(0, Vec2.Distance(part.Position, World.PartAt(boss.Position, boss.Facing, boss.BodyWay, part.Kind, part.Order)), 0.01f, "a screen places them by itself");
+
+            BossAttack Now(string id)
+            {
+                Assert.IsTrue(world.ForceAttack(boss, id), id);
+                return boss.Attack;
+            }
+            var whole = new[] { "star_passage", "star_scatter", "tail_lash" }.ToDictionary(id => id, Now);
+            // Seen again after the pass: hidden, nothing of it can be struck.
+            Run(world, 0.1f);
+            float health = boss.Health;
+            foreach (var part in parts) world.ForceBreak(part);
+            Assert.AreEqual(boss.MaxHealth * World.PartCost * 4, health - boss.Health, 8);
+            Assert.Less(Now("star_scatter").Count, whole["star_scatter"].Count);
+            Assert.Less(Now("tail_lash").Width, whole["tail_lash"].Width);
+            Assert.Less(Now("tail_lash").Damage, whole["tail_lash"].Damage);
+            Assert.Less(Now("star_passage").Width, whole["star_passage"].Width);
+            Assert.Less(Now("star_passage").Speed, whole["star_passage"].Speed);
+        }
+
+        [Test]
+        public void BrokenPartsGrowBackWithAPhaseOnlyFromTheSixthAwakening()
+        {
+            foreach (var (awakening, left) in new[] { (5, 3), (6, 4) })
+            {
+                var world = Lair(out var boss, out _, out _);
+                world.ForceAwakening(boss, awakening);
+                world.ForceBreak(world.Props.First(p => p.Kind == PropKind.Tail));
+                Run(world, 0.2f);
+                Assert.AreEqual(3, world.Props.Count(p => World.IsPart(p.Kind)));
+                boss.Phase = 2;
+                Run(world, 0.2f);
+                Assert.AreEqual(left, world.Props.Count(p => World.IsPart(p.Kind)), $"awakening {awakening}");
+            }
+        }
+
+        [Test]
+        public void AnIsleShakesThenFallsForTheRestOfTheFight()
+        {
+            foreach (var (awakening, standing) in new[] { (0, 4), (9, 3) })
+            {
+                var world = Lair(out var boss, out var player, out var lair);
+                world.ForceAwakening(boss, awakening);
+                player.Position = Isle(boss, World.FirstToFall);
+                boss.Phase = 3;
+                boss.State = BossState.Recover;
+                boss.StateTicks = World.Ticks(20);
+                Run(world, World.IsleShake * 0.5f);
+                Assert.IsTrue(world.Hazards.Any(h => h.Shape == HazardShape.Circle && Vec2.Distance(h.Position, Isle(boss, World.FirstToFall)) < 0.1f), "seen coming");
+                Assert.IsTrue(Stands(world, Isle(boss, World.FirstToFall)));
+                float before = player.Health;
+                bool fell = false;
+                Run(world, World.IsleShake * 2.5f, () =>
+                {
+                    if (!fell && !Stands(world, Isle(boss, World.FirstToFall)))
+                    {
+                        fell = true;
+                        Assert.IsTrue(Stands(world, player.Position), "thrown back onto what still stands");
+                        Assert.Less(player.Health, before);
+                    }
+                });
+                Assert.IsTrue(fell);
+                Assert.AreEqual(standing, world.IslesOf(boss).Count, $"awakening {awakening}");
+                Assert.IsTrue(lair.Has(DungeonFlags.LairPhase3));
+                Assert.AreEqual(awakening >= 9, lair.Has(DungeonFlags.LairPhase4));
+
+                // Left alone it goes back to sleep and its isles stand again.
+                player.Position = world.Gates.Last().Center;
+                Run(world, 15);
+                Assert.AreEqual(BossState.Dormant, boss.State);
+                Assert.AreEqual(5, world.IslesOf(boss).Count);
+                Assert.IsEmpty(world.Props.Where(p => World.IsPart(p.Kind)));
+            }
+        }
+
+        [Test]
+        public void TheCrashTakesTheWholeIsleItsTargetStandsOn()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 3;
+            player.Position = Isle(boss, 2) + new Vec2(-2.5f, 1);
+            Assert.IsTrue(world.ForceAttack(boss, "isle_crash"));
+            var mark = world.Hazards.Single(h => h.Shape == HazardShape.Circle && h.Damage > 0);
+            Assert.AreEqual(0, Vec2.Distance(Isle(boss, 2), mark.Position), 0.01f);
+            Assert.GreaterOrEqual(mark.Size, World.OuterIsle);
+            var hits = Run(world, boss.Attack.Telegraph + 0.5f, safe: false);
+            Assert.AreEqual(1, hits.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id), "the edge of the isle too");
+        }
+
+        [Test]
+        public void TheSwallowingOfTheWorldReachesAllButTheOuterIsles()
+        {
+            var world = Lair(out var boss, out var player, out _, players: 2);
+            boss.Phase = 3;
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(20);
+            Run(world, World.IsleShake + 1);
+            var safe = world.Players[1];
+            player.Position = boss.Home + new Vec2(2, 2);
+            safe.Position = Isle(boss, 2);
+            Assert.IsTrue(world.ForceAttack(boss, "world_swallow"));
+            Assert.AreEqual(3, world.Hazards.Count(h => h.Safe), "each isle still standing but the middle");
+            var hit = Run(world, boss.Attack.Telegraph + 1, safe: false).Where(e => e.Type == SimEventType.Hit && e.Source == boss.Id).Select(e => e.Target).ToList();
+            Assert.That(hit, Does.Contain(player.Id));
+            Assert.That(hit, Does.Not.Contain(safe.Id));
+        }
+
+        [Test]
+        public void EveryAttackIsMarkedAndTheFinishersAreTwo()
+        {
+            var definition = Bosses.Shipped.Find("void_devourer");
+            Assert.IsFalse(definition.Attacks.Any(a => a.Warning == AttackWarning.Hidden));
+            CollectionAssert.AreEquivalent(new[] { "star_breath", "world_swallow" }, definition.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
+            foreach (var attack in definition.Attacks)
+            {
+                var world = Lair(out var boss, out _, out _);
+                Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
+                Run(world, attack.Telegraph * 0.5f);
+                Assert.AreEqual(BossState.Telegraph, boss.State, attack.Id);
+                // Shots show themselves as they fly, after its pose (as every burst).
+                if (attack.Shape != AttackShape.Burst) Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id), $"{attack.Id}: marked");
+            }
+        }
+
+        [Test]
+        public void NoBlowOfItsTakesAFullBarHoweverHardTheWorld()
+        {
+            foreach (var difficulty in DifficultySheet.Current.Levels)
+            {
+                var rows = HitTable.Build(Gear.Data, Monsters.Shipped, Bosses.Shipped, difficulty.Damage).Where(r => r.Who == "문 너머의 포식자").ToList();
+                Assert.IsNotEmpty(rows);
+                foreach (var row in rows) Assert.LessOrEqual(row.Geared, DamageBands.SparedShare + 0.001f, $"{difficulty.Name} {row.What}");
+            }
+        }
+
+        [Test]
+        public void ItsShotsCrossTheVoidBetweenTheIsles()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            player.Position = Isle(boss, 2);
+            boss.Position = Isle(boss, 1);
+            Assert.IsTrue(world.ForceAttack(boss, "star_scatter"));
+            bool over = false;
+            Run(world, 3, () => over |= world.Projectiles.Any(p => !p.Friendly && world.Map[TileMap.Cell(p.Position.X), TileMap.Cell(p.Position.Y)] == TileType.BrokenPlate));
+            Assert.IsTrue(over);
+        }
+
+        // Four before it over the wire: every blow of it, its parts and whoever is inside in one packet a tick, and a
+        // swallowed one's own screen carried with it.
+        [Test]
+        public void ItsFightFitsInAPacketAndASwallowedScreenGoesWithIt()
+        {
+            var host = new WorldHost(7, Monsters.Shipped, Gear.Data, new HostConfig { StarterGear = new[] { "whale_helm", "whale_mantle", "gate_boots", "whale_ring", "star_rift_eye" } },
+                new WorldConfig { EnemyTarget = 0 }, Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
+            var world = host.World;
+            var clients = new Dictionary<ulong, WorldClient>();
+            int largest = 0;
+            void Deliver()
+            {
+                foreach (var message in host.TakeOutgoing())
+                {
+                    if (Protocol.TypeOf(message.Data) == MessageType.Snapshot) largest = Math.Max(largest, message.Data.Length);
+                    if (clients.TryGetValue(message.Connection, out var client)) client.Receive(message.Data);
+                }
+            }
+            void Tick(Vec2 move = default)
+            {
+                foreach (var pair in clients)
+                    if (pair.Value.Step(move, new Vec2(1, 0), false) is byte[] input) host.Receive(pair.Key, input);
+                host.Tick();
+                Deliver();
+            }
+            for (ulong i = 1; i <= 4; i++)
+            {
+                clients[i] = new WorldClient("key" + i, "플레이어" + i, Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "warrior" }, Tiles.Shipped);
+                host.Receive(i, clients[i].JoinMessage());
+                Deliver();
+            }
+            var definition = Bosses.Shipped.Find("void_devourer");
+            var boss = world.PlaceBoss(definition, world.Players[0].Position + new Vec2(0, 4), 12);
+            world.WakeNow(boss);
+            for (int i = 0; i < World.Ticks(6); i++) Tick();
+            boss.Phase = 3;
+            world.ForceAwakening(boss, 9);
+            largest = 0;
+            bool carried = false;
+            foreach (var attack in definition.Attacks)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    world.Players[i].Position = boss.Home + new Vec2(i * 0.5f - 1, -4);
+                    world.Players[i].Corrections++;
+                }
+                boss.Position = boss.Home;
+                Assert.IsTrue(world.ForceAttack(boss, attack.Id, keepMarks: true), attack.Id);
+                for (int i = 0; i < World.Ticks(attack.Telegraph + 1); i++)
+                {
+                    foreach (var player in world.Players) player.Health = player.Stats.MaxHealth;
+                    Tick(world.Players.Any(p => p.SwallowedBy != 0) ? new Vec2(1, 0) : Vec2.Zero);
+                    foreach (var client in clients.Values)
+                    {
+                        if (!client.Swallowed || !(world.FindPlayer(client.PlayerId) is Player inside) || inside.SwallowedBy == 0) continue;
+                        carried = true;
+                        Assert.IsTrue(client.Held);
+                        Assert.Less(Vec2.Distance(client.Position, boss.Position), 3, "the pull of its own feet does not count");
+                    }
+                }
+            }
+            Assert.IsTrue(carried, "someone was swallowed");
+            Assert.LessOrEqual(largest, 1200);
+        }
+
+        [Test]
+        public void NobodyWalksOffAnIsle()
+        {
+            // The void is as a wall to feet.
+            var world = Lair(out var boss, out var player, out _);
+            player.Position = boss.Home + new Vec2(4, 4);
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(20);
+            for (int i = 0; i < 60; i++) world.MovePlayer(player.Id, player.Position + new Vec2(0.1f, 0.1f), new Vec2(1, 0), 3);
+            Assert.IsTrue(Stands(world, player.Position));
+        }
+    }
+}

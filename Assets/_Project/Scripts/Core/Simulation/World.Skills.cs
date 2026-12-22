@@ -203,7 +203,7 @@ namespace Game.Core
         public bool UseSkill(int playerId, int slot, Vec2 aim)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding || slot < 0 || slot >= player.Skills.Count || player.CooldownTicks(slot) > 0) return false;
+            if (player == null || player.IsDead || player.Held || slot < 0 || slot >= player.Skills.Count || player.CooldownTicks(slot) > 0) return false;
             var skill = player.Skills[slot];
             // One that is switched on and off (저격 자세, 신앙의 오라) used while on goes off: free, no cooldown, and
             // the event says so (Critical), so screens show it going off rather than going on again.
@@ -247,7 +247,7 @@ namespace Game.Core
         {
             var player = FindPlayer(playerId);
             var skill = player?.Ultimate;
-            if (player == null || skill == null || player.IsDead || player.Riding || player.UltimateCooldown > 0) return false;
+            if (player == null || skill == null || player.IsDead || player.Held || player.UltimateCooldown > 0) return false;
             if (!CanPayBerserker(player, skill, ClassRules.UltimateSlot)) return false;
             if (!CanUseWarden(player, skill)) return false;
             // A chronomancer's skills that spend sand (World.Chrono.cs).

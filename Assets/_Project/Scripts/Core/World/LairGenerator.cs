@@ -48,6 +48,22 @@ namespace Game.Core
                 foreach (var pair in solid.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
                     if (pair.Value == TileType.IceColumn) shifts.Add((2, pair.Key.X, pair.Key.Y, TileType.IceFloor, pair.Value));
             }
+            else if (form == ArenaForm.Isles)
+            {
+                // An isle with its bridge falls into the void at the last phase (World.BreakIsles), and one more from the
+                // ninth awakening.
+                foreach (var (x, y) in ground.Keys.OrderBy(k => k.Y).ThenBy(k => k.X))
+                {
+                    int dx = x - cx, dy = y - cy;
+                    if (map[x, y] == TileType.BrokenPlate || dx * dx + dy * dy <= World.MiddleIsle * World.MiddleIsle) continue;
+                    foreach (var (phase, isle) in new[] { (3, World.FirstToFall), (4, World.SecondToFall) })
+                    {
+                        var way = World.IsleOffset(isle);
+                        if (Math.Abs(dx - way.X) <= World.OuterIsle + 0.5f && Math.Abs(dy - way.Y) <= World.OuterIsle + 0.5f
+                            || Math.Abs(dy) <= 1 && dx * way.X > 0) shifts.Add((phase, x, y, TileType.BrokenPlate, map[x, y]));
+                    }
+                }
+            }
             return shifts;
         }
 
@@ -224,6 +240,25 @@ namespace Game.Core
                     }
                     break;
                 }
+                case ArenaForm.Isles:
+                {
+                    // A middle isle and four round it over the void, joined by bridges three wide; the way in comes over
+                    // the lowest.
+                    Disc(0, 0, World.IslesSpan - 0.5f, TileType.BrokenPlate);
+                    Disc(0, 0, World.MiddleIsle, TileType.Floor);
+                    for (int isle = 0; isle < 4; isle++)
+                    {
+                        var at = World.IsleOffset(isle);
+                        int x = (int)MathF.Round(at.X), y = (int)MathF.Round(at.Y);
+                        Disc(x, y, World.OuterIsle, TileType.Floor);
+                        for (int s = 0; s <= (int)World.IsleReach; s++)
+                            for (int o = -1; o <= 1; o++) Put(Math.Sign(x) * s + (x == 0 ? o : 0), Math.Sign(y) * s + (y == 0 ? o : 0), TileType.Floor);
+                    }
+                    for (int dy = -(int)World.IslesSpan; dy <= -(int)World.IsleReach; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                            if (ground.ContainsKey((cx + dx, cy + dy))) Put(dx, dy, TileType.Floor);
+                    break;
+                }
                 default:
                     Disc(0, 0, 10.5f, TileType.Floor);
                     break;
@@ -235,11 +270,12 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.14f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
                     ArenaKind.Altar => TileType.RuneFloor,
+                    ArenaKind.Isles => TileType.RuneFloor,
                     ArenaKind.Caldera => TileType.Fissure,
                     ArenaKind.Dojo => TileType.Petals,
                     // The twins' halves: rimed on Frost's side, cracked and glowing on Ember's.
@@ -269,8 +305,8 @@ namespace Game.Core
             map[cx - 5, roomTop] = TileType.Torch;
             map[cx + 5, roomTop] = TileType.Torch;
 
-            // The wall of ice is part of the arena: it breaks.
-            var tiles = ground.Keys.Where(k => !map.IsSolid(k.X, k.Y) || map[k.X, k.Y] == TileType.Lava)
+            // The wall of ice is part of the arena: it breaks. So is the void between the isles: the devourer swims over it.
+            var tiles = ground.Keys.Where(k => !map.IsSolid(k.X, k.Y) || map[k.X, k.Y] == TileType.Lava || map[k.X, k.Y] == TileType.BrokenPlate)
                 .Concat(solid.Where(p => p.Value == TileType.IceColumn).Select(p => p.Key)).ToList();
             var middle = TileMap.Center(cx, cy + middleY);
             var shape = ArenaShape.Mask(form == ArenaForm.Round ? ArenaForm.Round : form, middle, tiles);
@@ -291,7 +327,7 @@ namespace Game.Core
         // round it stay one run (so nothing is shut off).
         static void Dress(TileMap map, ArenaKind kind, int cx, int cy, Dictionary<(int X, int Y), TileType> ground, GameRandom random)
         {
-            bool Open(int x, int y) => ground.ContainsKey((x, y)) && !map.IsSolid(x, y) && map[x, y] != TileType.Lava;
+            bool Open(int x, int y) => ground.ContainsKey((x, y)) && !map.IsSolid(x, y) && map[x, y] != TileType.Lava && map[x, y] != TileType.BrokenPlate;
             bool Edge(int x, int y)
             {
                 if (!Open(x, y) || map[x, y] == TileType.StoneFloor || map[x, y] == TileType.ShallowWater) return false;
@@ -303,7 +339,7 @@ namespace Game.Core
                     var t = map[x + ax, y + ay];
                     if (t == TileType.StoneFloor) return false;
                     if (ax != 0 && ay != 0) continue;
-                    if (map.IsSolid(x + ax, y + ay) || t == TileType.Lava || t == TileType.Water || t == TileType.ShallowWater) beside = true;
+                    if (map.IsSolid(x + ax, y + ay) || t == TileType.Lava || t == TileType.BrokenPlate || t == TileType.Water || t == TileType.ShallowWater) beside = true;
                 }
                 if (!beside) return false;
                 int runs = 0;
@@ -362,6 +398,11 @@ namespace Game.Core
                 case ArenaKind.Gate:
                     Stand(6, TileType.IceSpike);
                     Stand(4, TileType.IceCrystals);
+                    break;
+                case ArenaKind.Isles:
+                    // What is left of the ones who built the door.
+                    Stand(3, TileType.Statue);
+                    Stand(3, TileType.VoidCrystal);
                     break;
             }
         }

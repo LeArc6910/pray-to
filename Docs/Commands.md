@@ -21,6 +21,8 @@ dotnet run --project DevTools/CoreSandbox -- --boss 400 1 --boss-id crystal_quee
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --gear obsidian_sword,obsidian_armor,obsidian_helmet,obsidian_boots,obsidian_ring,obsidian_amulet --classes warrior,fire_mage --level 34 --build
 # 쌍둥이 보스(EB1). 그림 미리보기는 --only gate_twins, 웹 점검 구역은 twins
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id gate_twins --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 53 --build
+# 공허의 포식자(EB6, 레벨 60). --awaken N은 각성 N단계로 싸운다(다른 엔드게임 보스도)
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 dotnet run --project DevTools/ArtPreview -- --only gate_twins
 dotnet run --project DevTools/CoreSandbox -- --farm 120 mushroom
 dotnet run --project DevTools/CoreSandbox -- --economy

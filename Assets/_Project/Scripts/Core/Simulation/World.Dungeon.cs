@@ -35,6 +35,8 @@ namespace Game.Core
         // A lair's boss reached its second or third phase (A5): its ground changes (DungeonLayout.Shifts).
         LairPhase2 = 256,
         LairPhase3 = 512,
+        // The void devourer's second isle fallen (EB6, World.BreakIsles).
+        LairPhase4 = 1024,
     }
 
     // What the world keeps of a dungeon between runs (its save, format 16): how often it was entered (its seeds' part),
@@ -126,7 +128,7 @@ namespace Game.Core
                 if (thing.Kind == DungeonThingKind.Chest && ThingUsed(thing.Index)) map[thing.X, thing.Y] = TileType.OpenChest;
             // A lair's ground as its boss's phase has changed it (A5), or as it was laid once the fight is set back.
             foreach (var (phase, x, y, type, from) in Layout.Shifts)
-                map[x, y] = Has(phase >= 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2) ? type : from;
+                map[x, y] = Has(phase >= 4 ? DungeonFlags.LairPhase4 : phase == 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2) ? type : from;
         }
     }
 
@@ -401,7 +403,7 @@ namespace Game.Core
         public bool EnterDungeon(int playerId, int gateIndex)
         {
             var player = FindPlayer(playerId);
-            if (player == null || player.IsDead || player.Riding || player.DungeonCharging || gateIndex < 0 || gateIndex >= _gates.Count) return false;
+            if (player == null || player.IsDead || player.Held || player.DungeonCharging || gateIndex < 0 || gateIndex >= _gates.Count) return false;
             var gate = _gates[gateIndex];
             if (InPocket(player.Position) || Vec2.Distance(player.Position, gate.Center) > GateReach || _dungeons.Length == 0 || !GateOpen(Map, gate)) return false;
             if (LairSealed(gate))
@@ -514,7 +516,7 @@ namespace Game.Core
                 var gate = GateAt(player.DungeonGoal);
                 // A rift's portal is a town's waypoint or a rift gate: as far as one stands from either (RiftAtPortal).
                 float reach = GateReach + (gate?.Rift == true ? StationReach : 0) + 0.3f;
-                if (gate == null || Vec2.Distance(player.Position, gate.Center) > reach || player.Riding)
+                if (gate == null || Vec2.Distance(player.Position, gate.Center) > reach || player.Held)
                 {
                     BreakDungeonCharge(player);
                     return;

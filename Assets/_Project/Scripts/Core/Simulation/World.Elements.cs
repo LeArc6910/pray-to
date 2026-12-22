@@ -223,6 +223,8 @@ namespace Game.Core
         public const byte Rooted = 32;
         // Only in the player's own state: poisoned (HitEffect.Venom).
         public const byte Poisoned = 64;
+        // Only in the player's own state: swallowed by a boss (EB6 N17).
+        public const byte Swallowed = 128;
     }
 
     // Fire burns for a share of the hit over a few seconds, cold slows, lightning jumps to enemies nearby. A monster

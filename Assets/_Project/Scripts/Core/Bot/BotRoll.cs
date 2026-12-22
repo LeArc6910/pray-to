@@ -41,7 +41,7 @@ namespace Game.Core
                 var toPlayer = player.Position - boss.Position;
                 float along = Vec2.Dot(toPlayer, boss.Facing);
                 float across = Vec2.Dot(toPlayer, new Vec2(-boss.Facing.Y, boss.Facing.X));
-                float touch = boss.Definition.Radius + World.PlayerRadius;
+                float touch = (boss.Attack.Shape == AttackShape.Pass ? boss.Attack.Width / 2 : boss.Definition.Radius) + World.PlayerRadius;
                 if (along < -touch || along > boss.Attack.Speed * World.TickSeconds * Ahead + touch || MathF.Abs(across) > touch) continue;
                 away = new Vec2(-boss.Facing.Y, boss.Facing.X) * (across >= 0 ? 1 : -1);
                 return true;
