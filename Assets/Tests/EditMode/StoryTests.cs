@@ -302,7 +302,7 @@ namespace Game.Core.Tests
             var general = world.Bosses.Single(b => b.Definition.Id == "mad_general");
             Assert.Less(Vec2.Distance(general.Home, nest.Center), nest.Radius + WorldGenerator.ArenaRadius + 8, "beside the nest");
             // One behind a gate of its own (the twin gatekeepers) is met in its lair, and this world has no lairs.
-            Assert.AreEqual(Bosses.Shipped.Fights.Count(b => b.GateBiome == null), world.Bosses.Count, "every boss has its arena");
+            Assert.AreEqual(Bosses.Shipped.Fights.Count(b => !b.HasGate), world.Bosses.Count, "every boss has its arena");
             // Chapter 4's crown wraith (2026-11-11) waits beside the harbour, dropping the sunken crown and its two
             // legendaries.
             var harbor = world.Places.Single(p => p.Definition.Id == "mist_harbor");

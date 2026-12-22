@@ -263,9 +263,9 @@ namespace Game.Core
                 if (definition == null) continue;
                 gates.Add(new DungeonGate(first + gates.Count, x, y, world.Biomes[x, y], lair: definition));
             }
-            foreach (var boss in bosses?.Bosses.Where(b => b.GateBiome != null && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
-                if (GateSpot(world, boss.GateBiome.Value, gates) is (int X, int Y) at)
-                    gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, boss.GateBiome.Value, lair: boss));
+            foreach (var boss in bosses?.Bosses.Where(b => b.HasGate && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
+                if ((boss.GatePlace != null ? PlaceGateSpot(world, boss.GatePlace, gates) : GateSpot(world, boss.GateBiome.Value, gates)) is (int X, int Y) at)
+                    gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, boss.GateBiome ?? world.Biomes[at.X, at.Y], lair: boss));
             return gates;
         }
 
@@ -299,6 +299,37 @@ namespace Game.Core
                     for (int dy = -r; dy <= r; dy++)
                         for (int dx = -r; dx <= r; dx++)
                             if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(room.X + dx, room.Y + dy)) return (room.X + dx, room.Y + dy);
+            return null;
+        }
+
+        // Where the stairs down stand from a town's court (tiles east and north): beside the throne, inside the walls.
+        const int StairsEast = 6, StairsNorth = 4;
+
+        // Where a boss's gate in a place stands (BossDefinition.GatePlace): on the clear paving nearest the stairs' spot in
+        // its court, off its waypoint and its people. From the map as made alone, as GateSpot. Null in a world without it.
+        static (int X, int Y)? PlaceGateSpot(GeneratedWorld world, string id, List<DungeonGate> lairs)
+        {
+            var site = world.Places?.FirstOrDefault(p => p.Definition.Id == id);
+            if (site == null) return null;
+            var map = world.Map;
+            bool Clear(int x, int y)
+            {
+                for (int dy = -GateClear; dy <= GateClear; dy++)
+                    for (int dx = -GateClear; dx <= GateClear; dx++)
+                    {
+                        if (!map.InBounds(x + dx, y + dy) || map.IsEdge(x + dx, y + dy)) return false;
+                        var type = map[x + dx, y + dy];
+                        if (type != site.Definition.Floor && type != TileType.Floor && type != TileType.IceFloor && type != TileType.Road) return false;
+                    }
+                if (Math.Abs(x - site.X) <= GateClear + 1 && Math.Abs(y - site.Y) <= GateClear + 1) return false;
+                var here = TileMap.Center(x, y);
+                return site.People.All(p => Vec2.Distance(p.At, here) > 2) && lairs.All(g => Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
+            }
+            int cx = site.Court.X + StairsEast, cy = site.Court.Y + StairsNorth;
+            for (int r = 0; r <= site.Radius; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(cx + dx, cy + dy)) return (cx + dx, cy + dy);
             return null;
         }
 

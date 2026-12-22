@@ -662,7 +662,7 @@ namespace Game.Core
         // A boss's pull or push is walked against, not kept out of; a wall of water is a danger where it will still
         // cross outside its gap (R3: the way out of it is into the gap, or the middle closing walls leave).
         bool Danger(Vec2 at) => _world.Hazards.Any(h => h.Shape != HazardShape.Share && h.Shape != HazardShape.Web && h.Shape != HazardShape.Balm
-            && h.Shape != HazardShape.Water && h.Shape != HazardShape.Rock && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Push
+            && h.Shape != HazardShape.Water && h.Shape != HazardShape.Rock && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Push && h.Shape != HazardShape.Belt
             && !Mild(h) && !h.Safe && !(h.Damage == 0 && h.Mark == (byte)MonsterAttackShape.Blink + 1) && (h.Shape == HazardShape.Wave ? _world.WaveStrikes(h, at) : h.Shape == HazardShape.Sweep ? _world.SweepStrikes(h, at) : h.Contains(at, World.PlayerRadius + 0.1f))
             && !(h.Spares && _world.OnRock(h.Source, at)) && !(h.Shades && _world.Shaded(h.Source, h.Position, at)))
             || _world.BadGround(at);

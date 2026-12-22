@@ -195,6 +195,7 @@ namespace Game.Core
             {
                 ShutOut(boss);
                 KeepFunnel(boss);
+                KeepBelt(boss);
                 ShiftLair(boss);
             }
             RunRage(boss);
@@ -1397,6 +1398,8 @@ namespace Game.Core
             boss.PillarTaughtTick = -1;
             boss.EatVein = 0;
             boss.EdgeTick = -1;
+            boss.BeltWay = 1;
+            boss.BeltFrom = 0;
             boss.RoamStep = 0;
             boss.CountedFor.Clear();
             boss.Fallen.Clear();

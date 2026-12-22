@@ -1115,6 +1115,11 @@ namespace Game.Core
                     if (!player.IsDead && !RollsThrough(hazard.Width, InRoll(player)))
                         player.Position = PullStep(Map, player.Position, hazard.Position, hazard.Size, hazard.Width, DoorsFor(player));
             }
+            else if (hazard.Shape == HazardShape.Belt)
+            {
+                foreach (var player in _players)
+                    if (!player.IsDead) player.Position = BeltStep(Map, player.Position, hazard.Position, hazard.Width, hazard.Size, hazard.Direction.X, DoorsFor(player));
+            }
             else if (hazard.Shape == HazardShape.Mine && Tick >= hazard.ArmTick)
             {
                 // Once stepped on it still leaves the time to walk out of it.

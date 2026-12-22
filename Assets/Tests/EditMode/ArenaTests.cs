@@ -276,6 +276,7 @@ namespace Game.Core.Tests
                 [ArenaKind.Dojo] = new[] { (new[] { TileType.CherryTree }, 4), (new[] { TileType.Torii }, 2), (new[] { TileType.Petals }, 20), (new[] { TileType.ArenaInlay }, 30) },
                 [ArenaKind.Hall] = new[] { (new[] { TileType.ArenaCarpet }, 15), (new[] { TileType.Throne }, 1), (new[] { TileType.ArmorStand }, 5), (new[] { TileType.Pillar }, 4) },
                 [ArenaKind.Gate] = new (TileType[], int)[0], // only ever a lair (BossLairTests)
+                [ArenaKind.Clock] = new (TileType[], int)[0], // only ever a lair (BossBeltTests)
                 [ArenaKind.Web] = new[] { (new[] { TileType.Cobweb }, 60), (new[] { TileType.Cocoon }, 5), (new[] { TileType.Bones }, 3) },
             };
             foreach (ArenaKind kind in System.Enum.GetValues(typeof(ArenaKind)))
@@ -328,7 +329,7 @@ namespace Game.Core.Tests
             // Each boss's arena is of its kind, where the host puts the boss.
             var cave = Bosses.Staged.Fights.Where(b => b.Place == null).ToList();
             for (int i = 0; i < cave.Count && i < world.CaveArenas; i++) Assert.AreEqual(cave[i].Arena.Kind, world.ArenaKinds[i], $"seed {seed}: {cave[i].Id}");
-            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Place != null && b.GateBiome == null))
+            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Place != null && !b.HasGate))
             {
                 Assert.IsTrue(world.PlaceArenas.TryGetValue(boss.Place, out var at), $"seed {seed}: {boss.Id} has no arena");
                 Assert.AreEqual(boss.Arena.Kind, world.ArenaKindAt(at), $"seed {seed}: {boss.Id}");

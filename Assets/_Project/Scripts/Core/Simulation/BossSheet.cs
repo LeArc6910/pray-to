@@ -558,6 +558,10 @@ namespace Game.Core
         // place "gate:<biome>" (EB1): no arena in the field; its lair's door stands in a deep room of that biome
         // (DungeonPocket.LairGates), found from the map as made, so worlds made before it have it too.
         public Biome? GateBiome { get; internal set; }
+        // Or behind its own gate in a place of the story (places.csv), place gate:<its id>: the royal city's castle.
+        public string GatePlace { get; internal set; }
+        // Met only behind a gate of its own, not in an arena of the field.
+        public bool HasGate => GateBiome != null || GatePlace != null;
 
         // A pair (EB1, twin column): the first row names the second by its id and both point at each other. The second is
         // not a boss of its own: it has no arena, gate, record or drop, and only comes with the first.
@@ -754,7 +758,11 @@ namespace Game.Core
         }
 
         static Biome? GateOf(string place) =>
-            place.StartsWith("gate:", StringComparison.Ordinal) ? SheetValues.ParseEnum<Biome>(place.Substring(5), "place") : (Biome?)null;
+            place.StartsWith("gate:", StringComparison.Ordinal) && GatePlaceOf(place) == null ? SheetValues.ParseEnum<Biome>(place.Substring(5), "place") : (Biome?)null;
+
+        // A place's id is in small letters, a biome's name begins with a capital.
+        static string GatePlaceOf(string place) =>
+            place.StartsWith("gate:", StringComparison.Ordinal) && place.Length > 5 && char.IsLower(place[5]) ? place.Substring(5) : null;
 
         static List<BossDefinition> ParseBosses(string csv, List<string> errors)
         {
@@ -800,7 +808,7 @@ namespace Game.Core
                         Whole(row, "potion_count"),
                         row["material"],
                         Whole(row, "material_count"),
-                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
+                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1) });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
@@ -819,6 +827,7 @@ namespace Game.Core
                     b2.IsSecond = true;
                     b2.Place = a.Place;
                     b2.GateBiome = a.GateBiome;
+                    b2.GatePlace = a.GatePlace;
                 }
             }
             return bosses;

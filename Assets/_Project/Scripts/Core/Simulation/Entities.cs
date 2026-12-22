@@ -1201,6 +1201,10 @@ namespace Game.Core
         internal long TaughtTick { get; set; } = -1;
         // The tick its edge came (World.EdgeGraceSeconds), or -1.
         internal long EdgeTick { get; set; } = -1;
+        // N8 (World.BossBelt.cs): which way its moving floor runs (1 counterclockwise, -1 clockwise, 0 still), and the
+        // tick it moves again after it stood (its turning over).
+        internal int BeltWay { get; set; } = 1;
+        internal long BeltFrom { get; set; }
 
         // ---- R4a (2026-11-28): the interlude ----
         // Its interlude comes when this roar ends (BossInterlude); its legion's charges still to come and the ticks to
@@ -1365,6 +1369,9 @@ namespace Game.Core
         // N4 (AttackShape.Sweep): a line from Position along Direction, Size long and Width wide, that turns about its
         // start; it strikes whoever it touches on its way (World.WorkSweep) and is gone at its ResolveTick.
         Sweep,
+        // N8 (Docs/EndgameBosses.md): a moving floor, a ring from Width out to Size that carries whoever stands on it
+        // round its middle, counterclockwise with Direction's X above nought, else clockwise (World.BeltStep).
+        Belt,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1519,6 +1526,9 @@ namespace Game.Core
                     if (Width <= 0) return distance <= Size;
                     float run = Vec2.Dot(offset, Direction);
                     return run >= 0 && run <= Size && MathF.Abs(offset.X * Direction.Y - offset.Y * Direction.X) <= Width / 2;
+                case HazardShape.Belt:
+                    // A floor takes whoever's feet are on it.
+                    return distance <= Size && distance >= Width;
                 case HazardShape.Ring:
                     return distance <= Size + radius && distance >= Width - radius;
                 case HazardShape.Maze:

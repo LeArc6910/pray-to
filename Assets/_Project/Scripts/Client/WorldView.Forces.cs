@@ -29,7 +29,7 @@ namespace Game.Client
         public int SweepsShown { get; private set; }
 
         static bool IsForce(HazardState hazard) => !hazard.FromMonster && (hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push
-            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Cord || hazard.Shape == HazardShape.Sweep);
+            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Cord || hazard.Shape == HazardShape.Sweep || hazard.Shape == HazardShape.Belt);
 
         void DrawForces(List<HazardView> views)
         {
@@ -40,7 +40,8 @@ namespace Game.Client
             foreach (var view in views)
             {
                 var hazard = view.State;
-                if (!IsForce(hazard)) continue;
+                // The moving floor (N8) is drawn as part of its hall, not as something laid on it.
+                if (!IsForce(hazard) || hazard.Shape == HazardShape.Belt) continue;
                 _forcesSeen.Add(hazard.Id);
                 if (!_forces.TryGetValue(hazard.Id, out var parts))
                 {

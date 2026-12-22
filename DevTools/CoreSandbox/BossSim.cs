@@ -324,7 +324,7 @@ namespace CoreSandbox
                 if (hazard.Shape == HazardShape.Water || hazard.Shape == HazardShape.Rock) continue;
                 // Green ground is where to be; a pull or push is walked against by getting out of what it is for (R3);
                 // a wall of water is read apart (below).
-                if (hazard.Safe || hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Wave) continue;
+                if (hazard.Safe || hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Belt || hazard.Shape == HazardShape.Wave) continue;
                 // Bands that land one after another (R4a) are read together below, and so is the star maze (R4b).
                 if (hazard.Order > 0 && hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Maze) continue;
                 // A line that turns is read by where it is about to be (N4).

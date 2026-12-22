@@ -69,7 +69,7 @@ namespace Game.Core.Tests
 
             var reach = new FlowField(map);
             reach.Build(new[] { world.Spawn }, int.MaxValue - 1);
-            foreach (var boss in Bosses.Staged.Fights.Where(b => b.GateBiome == null)) // its lair alone, behind its own gate
+            foreach (var boss in Bosses.Staged.Fights.Where(b => !b.HasGate)) // its lair alone, behind its own gate
             {
                 var shape = ShapeOfBoss(world, boss);
                 var form = Field.TryGetValue(boss.Id, out var f) ? f : ArenaForm.Round;

@@ -1583,6 +1583,9 @@ namespace Game.Core
                         // this player's: told by where the host last had them).
                         else if (hazard.Shape == HazardShape.Push && HostTick <= latest.Tick + hazard.TicksLeft)
                             Position = World.PushStep(Map, Position, hazard.Position, hazard.Size, hazard.Width, _myDoors);
+                        // N8: a floor that carries it round.
+                        else if (hazard.Shape == HazardShape.Belt && HostTick <= latest.Tick + hazard.TicksLeft)
+                            Position = World.BeltStep(Map, Position, hazard.Position, hazard.Width, hazard.Size, hazard.Direction.X, _myDoors);
                         else if (hazard.Shape == HazardShape.Pit && HostTick <= latest.Tick + hazard.TicksLeft)
                             Position = World.PitStep(Map, Position, hazard.Position, hazard.Size, _myDoors);
                         else if (hazard.Shape == HazardShape.Tether && HostTick <= latest.Tick + hazard.TicksLeft)

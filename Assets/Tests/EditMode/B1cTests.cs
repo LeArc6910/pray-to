@@ -202,10 +202,10 @@ namespace Game.Core.Tests
             Assert.That(cellars.Count, Is.InRange(1, camps), "some camps");
             Assert.LessOrEqual(cellars.Count, camps * 0.5f, "about three in ten");
             // The gates keep their numbers; the trapdoors come after them. A client finds the same.
-            Assert.IsTrue(world.Gates.TakeWhile(g => !g.Cellar).Count() == world.Gates.Count(g => !g.Cellar && g.Lair?.GateBiome == null));
+            Assert.IsTrue(world.Gates.TakeWhile(g => !g.Cellar).Count() == world.Gates.Count(g => !g.Cellar && g.Lair?.HasGate != true));
             var again = DungeonPocket.Gates(WorldGenerator.Generate(1, WorldGenerator.GameSize, WorldGenerator.GameSize, Tales.Shipped, Bosses.Shipped.Arenas, WorldGenerator.LandmarkVersion,
                 Tiles.Shipped.Terrain).Rooms, world.Map);
-            CollectionAssert.AreEqual(world.Gates.Where(g => g.Lair?.GateBiome == null).Select(g => (g.X, g.Y, g.Cellar)), again.Select(g => (g.X, g.Y, g.Cellar)));
+            CollectionAssert.AreEqual(world.Gates.Where(g => g.Lair?.HasGate != true).Select(g => (g.X, g.Y, g.Cellar)), again.Select(g => (g.X, g.Y, g.Cellar)));
             foreach (var cellar in cellars)
             {
                 Assert.AreEqual(TileType.Trapdoor, world.Map[cellar.X, cellar.Y]);

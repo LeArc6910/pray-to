@@ -212,6 +212,18 @@ namespace Game.Core
                     for (int dy = -SplitHalfH + SplitGap; dy < SplitHalfH - SplitGap - 2; dy++) Block(0, dy, TileType.IceColumn);
                     break;
                 }
+                case ArenaForm.Dial:
+                {
+                    // A clock's face: a round hall, its twelve number plates let into the floor, the outermost
+                    // three tiles the moving ring of teeth (World.BossBelt.cs), kept clear.
+                    Disc(0, 0, World.BeltOuter, TileType.Floor);
+                    for (int hour = 0; hour < World.DialPlates; hour++)
+                    {
+                        var at = World.DialSpot(new Vec2(0.5f, 0.5f), hour);
+                        Put(TileMap.Cell(at.X), TileMap.Cell(at.Y), TileType.ArenaInlay);
+                    }
+                    break;
+                }
                 default:
                     Disc(0, 0, 10.5f, TileType.Floor);
                     break;
@@ -223,7 +235,7 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
