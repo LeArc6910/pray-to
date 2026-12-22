@@ -61,14 +61,25 @@ namespace Game.Core.Tests
         {
             var world = WorldGenerator.Generate(seed, WorldGenerator.GameSize, WorldGenerator.GameSize, Tales.Shipped, Bosses.Staged.Arenas, WorldGenerator.NewWorldVersion, Tiles.Shipped.Terrain);
             var gates = DungeonPocket.LairGates(world, Bosses.Staged, 0);
-            var his = gates.Single(g => g.Lair.Id == King);
+            // His door goes where Lu does after an ending (EB7), so there is one at each of her spots; a player sees one.
+            var none = new Dictionary<int, int>();
+            var his = gates.Single(g => g.Lair.Id == King && g.ShownTo(none));
             var hut = world.Places.Single(p => p.Definition.Id == "hero_hut");
             Assert.Less(Vec2.Distance(his.Center, TileMap.Center(hut.X, hut.Y)), 14, "by the hut");
             Assert.Greater(Vec2.Distance(his.Center, gates.Single(g => g.Lair.Id == "hero_kyle").Center), World.GateReach * 2);
             var flow = new FlowField(world.Map);
             flow.Build(new[] { TileMap.Center(hut.X, hut.Y - 1) }, int.MaxValue - 1);
             Assert.AreNotEqual(FlowField.Unreached, flow.DistanceAt(his.X, his.Y));
-            foreach (var boss in Bosses.Staged.Bosses.Where(b => b.HasGate && !b.IsSecond)) Assert.AreEqual(1, gates.Count(g => g.Lair == boss), boss.Id);
+            foreach (var boss in Bosses.Staged.Bosses.Where(b => b.HasGate && !b.IsSecond))
+            {
+                if (boss.Id != King) Assert.AreEqual(1, gates.Count(g => g.Lair == boss), boss.Id);
+                Assert.AreEqual(1, gates.Count(g => g.Lair == boss && g.ShownTo(none)), boss.Id);
+                for (int ending = 0; ending < 4; ending++)
+                {
+                    var chose = new Dictionary<int, int> { [53] = ending };
+                    Assert.AreEqual(1, gates.Count(g => g.Lair == boss && g.ShownTo(chose)), boss.Id + " after ending " + ending);
+                }
+            }
         }
 
         static List<SimEvent> Run(World world, float seconds, Action each = null, bool safe = true)

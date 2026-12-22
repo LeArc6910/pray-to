@@ -653,7 +653,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(36, story.Steps[32].Next, "chapter 5 goes on to chapter 6 (EB0)");
             Assert.AreEqual("black_knight", story.Steps[36].Boss, "chapter 6 opens with the black knight (Docs/Scenario.md 4.11)");
             Assert.AreEqual(40, story.Steps[36].Level, "at level 40");
-            Assert.AreEqual(53, story.Steps.Count, "steps 1~53 so far (54~64 come with the endings, EB7)");
+            Assert.AreEqual(59, story.Steps.Count, "steps 1~59 so far (60~64 come with chapter 8, EB8)");
             Assert.AreEqual("void_lord", story.Steps[31].Boss);
 
             var host = Host();
@@ -701,7 +701,7 @@ namespace Game.Core.Tests
             CollectionAssert.AreEqual(Enumerable.Range(0, 9).Append(10).Append(19).Append(20), kept.Select(s => s.Index), "through the queen's question to the branch kept, then the general");
             var told = story.Passed(0, 21, new Dictionary<int, int> { [8] = 0 });
             CollectionAssert.AreEqual(Enumerable.Range(0, 10).Append(19).Append(20), told.Select(s => s.Index));
-            var crowned = story.Passed(0, story.Steps.Count, new Dictionary<int, int> { [8] = 1, [24] = 2 });
+            var crowned = story.Passed(0, 53, new Dictionary<int, int> { [8] = 1, [24] = 2 });
             // Then chapters 6 and 7 (EB0) in their order, 37~53.
             var later = Enumerable.Range(36, 17);
             CollectionAssert.AreEqual(new[] { 19, 20, 21, 33, 22, 23, 24, 27, 28, 29, 34, 30, 35, 31, 32 }.Concat(later), crowned.Skip(10).Select(s => s.Index),

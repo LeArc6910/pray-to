@@ -36,6 +36,8 @@ dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet
+# 엔딩 넷(EB7)의 장면 그림 다섯·옛 마왕의 사람 모습·음악 넷은 out/endings/. 웹 점검 구역은 endings
+dotnet run --project DevTools/ArtPreview -- --only endings
 # 옛 마왕(EB5, 레벨 57)의 그림·모션 GIF·소리는 out/anim/old_demon_king/. quick이면 멈춘 그림만. 웹 점검 구역은 shadow
 dotnet run --project DevTools/ArtPreview -- --only old_demon_king [quick]
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id old_demon_king --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 57 --build

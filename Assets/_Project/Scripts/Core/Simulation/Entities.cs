@@ -146,6 +146,9 @@ namespace Game.Core
         public HashSet<string> Waypoints { get; } = new HashSet<string>();
         // What the player answered where the story asked (story.csv choices, 2026-11-10): the choice by step index.
         public Dictionary<int, int> StoryChoices { get; } = new Dictionary<int, int>();
+        // The endings lived through (EB7), a bit to each answer of the step that asks (1 for A, 8 for D): told by the
+        // rift altar's memory, nothing else.
+        public int EndingsSeen { get; internal set; }
         // Where the player is in each side story (story.csv chain, 2026-11-11): the step (index; the step count once
         // done), absent for one not begun, and the side stories whose step they have taken.
         public Dictionary<string, int> SideSteps { get; } = new Dictionary<string, int>();

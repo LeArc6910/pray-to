@@ -89,7 +89,7 @@
 | SkillBalance.md | 스킬 계수·대기 규칙 | 진행 | 5 |
 | SkillEffects.md | 플레이어 스킬 이펙트 규칙 | 참고 | 22 |
 | SoundCredits.md | 녹음 효과음 출처 기록 | 참고 | 76 |
-| Story.md | 이야기와 장소 | 참고 | 37 |
+| Story.md | 이야기와 장소, 조건 문법, 엔딩 넷 | 참고 | 37 |
 | Strings.md | 화면 문자열 시트 형식 | 참고 | 4 |
 | Systems.md | 시스템 공급표 | 참고 | 9 |
 | TestGround.md | 시험장 규칙 | 참고 | 8 |

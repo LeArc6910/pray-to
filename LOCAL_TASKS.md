@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-23 엔딩 넷(EB7) 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/StoryScreen.Ending.cs`, `Scripts/Client/Art/EndingArt.cs`, `Tests/EditMode/EndingTests.cs`
+- 왜: 이야기의 엔딩 넷을 넣었다(`Docs/Story.md` "엔딩 넷"). 클라우드는 `.meta`를 만들지 않고 Unity 에디터 안의 시험을 돌리지 못한다
+- 기대: EditMode 모두 통과(`EndingTests`), Console에 컴파일 오류 없음, PlayMode `TheEndingsPlay` 통과와 사진 여덟 장(`ending-dawn`, `ending-dawn-closing` 등)
+- (사람) 엔딩 음악 네 곡이 장면과 어울리는지. 장면의 글자가 읽히는 빠르기와 마무리 글이 뜨는 간격이 알맞은지
+- 결과: (비어 있음)
+
 ### 2026-12-22 옛 마왕(EB5) 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/World.OldDemonKing.cs`, `Scripts/Client/WorldView.OldDemonKing.cs`, `Scripts/Client/Art/OldDemonKingArt.cs`·`OldDemonKingArt.Body.cs`·`OldDemonKingArt.Hall.cs`·`OldDemonKingSound.cs`, `Tests/EditMode/OldDemonKingTests.cs`

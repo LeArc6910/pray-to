@@ -224,11 +224,23 @@ namespace Game.Core
             return home;
         }
 
-        // Everyone here and where they are at that time.
-        public IEnumerable<(CharacterDefinition Character, Vec2 At)> PeopleAt(long clock, int dayMinutes = Calendar.BaseDayMinutes)
+        // Everyone here and where they are at that time, as one who gave these answers in the story meets them (EB7,
+        // CharacterDefinition.As): those the story has moved away or taken are not here, those it has brought are. The
+        // same on host and client, each with the player's own answers.
+        public IEnumerable<(CharacterDefinition Character, Vec2 At)> PeopleAt(long clock, int dayMinutes = Calendar.BaseDayMinutes, IReadOnlyDictionary<int, int> choices = null)
         {
-            foreach (var (character, home) in People) yield return (character, PersonAt(character, home, clock, dayMinutes));
+            foreach (var (character, home) in People)
+            {
+                var now = character.As(choices);
+                if (!now.Hidden && now.Place == Definition && now.Spot.Length == 0) yield return (now, PersonAt(character, home, clock, dayMinutes));
+            }
+            foreach (var (character, own, home) in Moved)
+                if (own.As(choices) == character) yield return (character, home);
         }
+
+        // Those the story may bring here (characters.csv rows with a condition and this place, EB7): the row, the
+        // person's own row, and where they stand.
+        public IReadOnlyList<(CharacterDefinition Character, CharacterDefinition Own, Vec2 At)> Moved { get; internal set; } = new List<(CharacterDefinition, CharacterDefinition, Vec2)>();
 
         public PlaceDefinition Definition { get; }
         public int X { get; }
@@ -452,6 +464,8 @@ namespace Game.Core
                         Open(world.Map, site.X, site.Y, site.Definition, site.People.Select(p => (TileMap.Cell(p.At.X), TileMap.Cell(p.At.Y))), site.Radius, rockOnly: true,
                             keepWater: Planned(site.Definition, version));
                     }
+                // Where the people the story may move here would stand (EB7): only looked for, so the map is the same.
+                if (story != null) StandMoved(world, story);
                 // The dungeons' pocket above the world (DungeonPocket, 묶음 5a), last of all: rock no step above lays or reads.
                 if (DungeonPocket.Fits(width))
                 {
@@ -459,6 +473,8 @@ namespace Game.Core
                     world.Map.AddPocket(DungeonPocket.Rows);
                 }
             }
+            // A world of caves from before the rooms has its towns and its people too.
+            else if (places) StandMoved(world, story);
             world.Seed = seed;
             yield return new GenerationStage(GenerationStage.Done, 1, world);
         }
@@ -1522,6 +1538,67 @@ namespace Game.Core
                 people.Add((living[i], TileMap.Center(px, py)));
             }
             return people;
+        }
+
+        // Each person the story may bring to a place (characters.csv rows with a condition, EB7) on the clear floor nearest
+        // where they would stand, away from everyone who lives there: the town's gate for "gate", else a few steps
+        // below the middle. Nothing is dug or laid for them.
+        static void StandMoved(GeneratedWorld world, StoryData story)
+        {
+            var map = world.Map;
+            foreach (var site in world.Places)
+            {
+                var moved = new List<(CharacterDefinition, CharacterDefinition, Vec2)>();
+                var reached = Walked(map, site);
+                foreach (var own in story.Characters)
+                    foreach (var other in own.Others.Where(o => !o.Hidden && o.Place == site.Definition && (o.Place != own.Place || o.Spot.Length > 0)))
+                    {
+                        // The gate farthest up the map: its wall runs behind whoever stands there.
+                        var (aimX, aimY) = other.Spot == "gate" && site.Gates.Count > 0
+                            ? site.Gates.OrderByDescending(g => g.Y).ThenBy(g => g.X).First()
+                            : (site.X - 3, site.Y - 3);
+                        (int X, int Y)? found = null;
+                        for (int ring = 0; ring <= site.Radius && found == null; ring++)
+                            for (int dy = -ring; dy <= ring && found == null; dy++)
+                                for (int dx = -ring; dx <= ring && found == null; dx++)
+                                {
+                                    if (System.Math.Max(System.Math.Abs(dx), System.Math.Abs(dy)) != ring) continue;
+                                    int x = aimX + dx, y = aimY + dy;
+                                    if (!reached.Contains((x, y)) || !reached.Contains((x, y - 1)) || (x == site.X && System.Math.Abs(y - site.Y) <= 1)) continue;
+                                    var at = TileMap.Center(x, y);
+                                    if (site.People.Any(p => Vec2.Distance(p.At, at) < 2.5f) || site.Shops.Any(s => Vec2.Distance(TileMap.Center(s.X, s.Y), at) < 2.5f)) continue;
+                                    // Two who may both be here at once do not share a spot.
+                                    if (moved.Any(m => m.Item2 != own && Vec2.Distance(m.Item3, at) < 2.5f)) continue;
+                                    found = (x, y);
+                                }
+                        if (found is (int fx, int fy)) moved.Add((other, own, TileMap.Center(fx, fy)));
+                        else moved.Add((other, own, TileMap.Center(site.X + 1, site.Y - 1)));
+                    }
+                site.Moved = moved;
+            }
+        }
+
+        // The floor of a place walked to from its middle.
+        static HashSet<(int X, int Y)> Walked(TileMap map, PlaceSite site)
+        {
+            var seen = new HashSet<(int X, int Y)>();
+            var open = new Queue<(int X, int Y)>();
+            void Go(int x, int y)
+            {
+                if (!IsInside(map, x, y) || map.IsSolid(x, y) || (x - site.X) * (x - site.X) + (y - site.Y) * (y - site.Y) > site.Radius * site.Radius) return;
+                if (seen.Add((x, y))) open.Enqueue((x, y));
+            }
+            Go(site.X, site.Y);
+            for (int side = 0; seen.Count == 0 && side < 4; side++) Go(site.X + (side == 0 ? 1 : side == 1 ? -1 : 0), site.Y + (side == 2 ? 1 : side == 3 ? -1 : 0));
+            while (open.Count > 0)
+            {
+                var (x, y) = open.Dequeue();
+                Go(x + 1, y);
+                Go(x - 1, y);
+                Go(x, y + 1);
+                Go(x, y - 1);
+            }
+            return seen;
         }
 
         // Where each person who goes about walks by day (PlaceSite.PersonAt): from home to a spot two and a half to six

@@ -161,6 +161,7 @@ namespace Game.Client
             switch (look)
             {
                 case "queen": Queen(g, cloth, face, e); break;
+                case "king": King(g, cloth, face, e); break;
                 case "hero": Hero(g, cloth, face, e); break;
                 case "elder": Elder(g, id, cloth, face, e); break;
                 case "girl": Girl(g, id, cloth, face, e); break;
@@ -691,6 +692,61 @@ namespace Game.Client
             g.Dot(20, 8, Rgba.Hex("#FFB0A0"));
             g.Dot(14, 10, Rgba.Hex("#7AC8F0"));
             g.Dot(27, 10, Rgba.Hex("#7AC8F0"));
+        }
+
+        // The old king of the watchers (EB7, the voices at the door): long dark violet hair, horns either side of the crown,
+        // violet eyes, the robe in the colour of the voice.
+        static void King(Canvas g, Ramp cloth, Face f, Expression e)
+        {
+            f.Brow = GirlHairDeep;
+            f.Eye = Rgba.Hex("#7A3AB8");
+            f.EyeLight = Rgba.Hex("#E8C8FF");
+            for (int y = 10; y <= 46; y++) g.Sym(y, y < 12 ? 11 : 13, GirlHair);
+            for (int y = 12; y <= 46; y++) g.Row(y, 31, 33, GirlHairDeep);
+            Shoulders(g, cloth);
+            Neck(g, f);
+            Opening(g, f, 4);
+            g.Sym(ShoulderTop + 1, 6, f.Main);
+            g.Sym(ShoulderTop + 2, 4, f.Main);
+            // The chain of the oath and its stone.
+            for (int x = 14; x <= 27; x++) g.Dot(x, ShoulderTop + 5 - Math.Abs(x * 2 - 41) / 6, Gold);
+            g.Box(19, ShoulderTop + 5, 22, ShoulderTop + 8, Gold);
+            g.Row(ShoulderTop + 8, 19, 22, GoldShade);
+            g.Box(20, ShoulderTop + 6, 21, ShoulderTop + 7, Rgba.Hex("#C88AF8"));
+            Head(g, f, ears: false);
+            Features(g, f, e);
+            HairCap(g, GirlHair, GirlHairLight, GirlHairDeep);
+            g.Row(18, 10, 17, GirlHair);
+            g.Row(19, 10, 14, GirlHair);
+            g.Row(20, 10, 12, GirlHair);
+            g.Row(18, 24, 31, GirlHairDeep);
+            g.Row(19, 27, 31, GirlHairDeep);
+            g.Row(20, 29, 31, GirlHairDeep);
+            Locks(g, GirlHair, GirlHairLight, GirlHairDeep, 20, 50);
+            // The horns, out and up, their tips turning in.
+            for (int i = 0; i < 11; i++)
+            {
+                int y = 14 - i, x = i < 5 ? 9 - i : i < 8 ? 4 : i - 3;
+                int thick = i < 3 ? 4 : i < 7 ? 3 : 2;
+                for (int t = 0; t < thick; t++)
+                {
+                    var c = i > 8 ? White : t == 0 ? Grey : t == thick - 1 ? GreyDeep : GreyShade;
+                    g.Both(x + t, y, c);
+                }
+            }
+            // The crown: a low band and three points.
+            g.Box(13, 8, 28, 10, Gold);
+            g.Row(10, 13, 28, GoldShade);
+            g.Row(8, 13, 20, GoldLight);
+            foreach (int x in new[] { 13, 20, 27 })
+            {
+                int tall = x == 20 ? 5 : 3;
+                g.Box(x, 8 - tall, x + 1, 7, Gold);
+                g.Dot(x, 8 - tall, GoldLight);
+                g.Box(x + 1, 9 - tall, x + 1, 7, GoldShade);
+            }
+            g.Box(20, 7, 21, 9, Rgba.Hex("#C88AF8"));
+            g.Dot(20, 7, Rgba.Hex("#F0DCFF"));
         }
 
         // Dark brown hair in spikes, an iron breastplate with a gold buckle, the cape in his colour on the shoulders.

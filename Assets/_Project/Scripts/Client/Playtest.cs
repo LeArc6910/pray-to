@@ -67,6 +67,8 @@ namespace Game.Client
     //                             the waystones open, where the wandering merchant stands today and how many rows they sell
     //   mend <line|all>   stones all (every waystone open to the player)   waypoints (the waypoint list, by an open one)
     //   talk                      to the person of the story in reach, as their button would: JSON of the lines and the rumour
+    //   journey <step> [taken] [9=1,25=3]   at that step of the story, with the answers given before it
+    //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
     //   guidance rumor|arrow      the menu's [길 안내]     quickrest on|off   the menu's [쉴 때 회복], and the running world's
@@ -462,8 +464,20 @@ namespace Game.Client
                     return null;
                 // The main story (Docs/Story.md): jump to a step (from 1), its giver not yet talked to.
                 case "journey":
-                    // journey <step> [taken]: at that step of the main story, taken or not yet.
-                    world.RestoreJourney(player, Int(words[1]) - 1, words.Length > 2 && words[2] == "taken", null);
+                    // journey <step> [taken] [9=1,25=3]: at that step of the main story, taken or not yet; with the answers given
+                    // on the way (from 1, in the place of every other) for the lines and choices that follow them.
+                    var given = words.Skip(2).FirstOrDefault(w => w.Contains('='))?.Split(',').Select(w => w.Split('=')).Select(w => (Int(w[0]) - 1, Int(w[1]) - 1)).ToList();
+                    if (given != null) player.StoryChoices.Clear();
+                    world.RestoreJourney(player, Int(words[1]) - 1, words.Contains("taken"), null, given, endingsSeen: player.EndingsSeen);
+                    return null;
+                // The endings (EB7): answer <n> gives the answer on screen by its number from 1, memory opens the rift's memory
+                // by a portal, skiptalk ends the talk or the ending's scene as Esc does.
+                case "answer":
+                    return root.AnswerStory(Int(words[1]) - 1) ? null : "error answer: shut, or nothing is asked";
+                case "memory":
+                    return root.OpenMemory() ? null : "error memory: no ending seen, or no portal within reach";
+                case "skiptalk":
+                    root.SkipTalk();
                     return null;
                 case "guide":
                     // guide <goal id>: every guide goal before it passed (GameRoot.GuideUpTo).
@@ -1373,7 +1387,7 @@ namespace Game.Client
                     to = TileMap.Center(signX + road.Item1, signY + road.Item2);
                     break;
                 case "person":
-                    var standing = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes)).FirstOrDefault(p => p.Character.Id == words[2]);
+                    var standing = world.Places.SelectMany(p => p.PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)).FirstOrDefault(p => p.Character.Id == words[2]);
                     if (standing.Character == null) throw new ArgumentException($"no person '{words[2]}' in the story");
                     to = standing.At + new Vec2(0, -1);
                     break;
@@ -3333,6 +3347,10 @@ namespace Game.Client
                 // The main story (Docs/Story.md): the step (from 1), whether taken, the open waypoints, where the player is.
                 json.Field("journey", player.JourneyStep + 1);
                 json.Field("journeyTaken", player.JourneyTaken);
+                // The endings (EB7): what is on screen ("55:gate", "55:closing"), those seen (bits), the one the world stands in.
+                json.Field("ending", root.EndingShown);
+                json.Field("endingsSeen", player.EndingsSeen);
+                json.Field("endingNow", world.EndingOf(player));
                 json.Field("waypoints", string.Join(",", player.Waypoints.OrderBy(w => w)));
                 // The step past the story's last (the end), and each side story begun: "harbor:13*" (step from 1, * taken).
                 json.Field("storyEnd", (world.Story?.Steps.Count ?? 0) + 1);
@@ -3341,7 +3359,7 @@ namespace Game.Client
                 json.Field("place", world.PlaceAt(player.Position)?.Definition.Id ?? "");
                 json.Field("places", world.Places.Count);
                 // Where the first place's people are now: "chief:12.5,30.5;mina:...".
-                json.Field("people", world.Places.Count == 0 ? "" : string.Join(";", world.Places[0].PeopleAt(world.Clock, world.DayMinutes)
+                json.Field("people", world.Places.Count == 0 ? "" : string.Join(";", world.Places[0].PeopleAt(world.Clock, world.DayMinutes, player.StoryChoices)
                     .Select(p => $"{p.Character.Id}:{p.At.X:0.0},{p.At.Y:0.0}")));
                 json.Field("spawnX", world.Spawn.X);
                 json.Field("spawnY", world.Spawn.Y);

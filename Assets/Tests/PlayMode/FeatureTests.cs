@@ -732,6 +732,36 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
+        // The four endings (EB7, Docs/Scenario.md 4.8): the story standing at one plays its scene by itself over the whole
+        // screen, then the closing words, and the story goes on to step 59.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator TheEndingsPlay()
+        {
+            yield return Start();
+            Assert.IsNotNull(_root.LocalClient.Story?.EndingAsk, "The story has no endings: its sheets were not read (Game > Set Up Main Scene).");
+            string[] names = { "dawn", "king", "blade", "iron" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                World.RestoreJourney(Player, 54 + i, false, null, new[] { (8, 0), (24, 1), (53, i) });
+                for (float waited = 0; waited < 6 && !_root.EndingShown.StartsWith($"{55 + i}:"); waited += 0.1f) yield return new WaitForSecondsRealtime(0.1f);
+                Assert.AreEqual($"{55 + i}:gate", _root.EndingShown, "The ending did not begin by itself.");
+                yield return new WaitForSecondsRealtime(SceneSeconds);
+                yield return Screens.Take($"ending-{names[i]}");
+                Assert.IsTrue(_root.SkipTalk());
+                yield return null;
+                Assert.AreEqual($"{55 + i}:closing", _root.EndingShown);
+                yield return new WaitForSecondsRealtime(5.5f);
+                yield return Screens.Take($"ending-{names[i]}-closing");
+                Assert.IsTrue(_root.SkipTalk());
+                for (float waited = 0; waited < 6 && Player.JourneyStep != 58; waited += 0.1f) yield return new WaitForSecondsRealtime(0.1f);
+                Assert.AreEqual(58, Player.JourneyStep, "The story did not go on after the ending.");
+                Assert.AreEqual(i, World.EndingOf(Player));
+                yield return new WaitForSecondsRealtime(0.5f);
+                Assert.AreEqual("", _root.EndingShown, "The ending played again.");
+            }
+            Assert.IsTrue(_root.Playing);
+        }
+
         // The towns' people face the way they walk (Docs/NpcSprites.md, 2026-11-29): in the dawn village and the royal
         // city some of the townsfolk are seen from the side or the back in a drawing of their own.
         [UnityTest, Category(Screens.Category)]

@@ -259,7 +259,7 @@ namespace Game.Client
         // ---- The people of the story (Docs/Story.md, 2026-11-10): one drawing a look in characters.csv, clothes in
         // their colour, breathing and blinking like the rest. A look not drawn here is a villager. ----
 
-        public static readonly string[] Looks = { "queen", "hero", "elder", "girl", "demon", "guard", "villager" };
+        public static readonly string[] Looks = { "queen", "hero", "elder", "girl", "demon", "guard", "villager", "king" };
         static readonly string[] QueenLook =
         {
             "....Y.YY.Y....",
@@ -278,6 +278,27 @@ namespace Game.Client
             "...tTTUTTTt...",
             "..tTTUTTTTTt..",
             ".tYYYYYYYYYYt.",
+            "....oo..oo....",
+        };
+        // The old king of the watchers (EB7): horns either side of a gold crown, long dark violet hair, the robe to the floor.
+        static readonly string[] KingLook =
+        {
+            "..c........c..",
+            "..Nc.YRRY.cN..",
+            "..NNpYYYYpNN..",
+            "..PNPPpPPPNP..",
+            "..PPPpssPpPP..",
+            "..PPsSssSsPP..",
+            "..PsesssseSP..",
+            "..PsessssesP..",
+            "..PPsSssSsPP..",
+            "..PPtTsdTtPP..",
+            "..PUTYTTYTtP..",
+            "..PTTTYYTTtP..",
+            "..PsyYYYYysP..",
+            "...tTTUTTTt...",
+            "..tTTUTTTTTt..",
+            ".tPPPPPPPPPPt.",
             "....oo..oo....",
         };
         static readonly string[] HeroLook =
@@ -436,6 +457,7 @@ namespace Game.Client
             "girl" => GirlLook,
             "demon" => DemonLook,
             "guard" => GuardLook,
+            "king" => KingLook,
             _ => VillagerLook,
         };
 

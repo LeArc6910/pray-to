@@ -272,7 +272,7 @@ namespace Game.Core
                 var sides = player.SideSteps.Select(side => (side.Key, side.Value, player.SideTaken.Contains(side.Key)))
                     .Concat(player.SideTaken.Where(chain => !player.SideSteps.ContainsKey(chain)).Select(chain => (chain, World.Story?.Chain(chain)?.First.Index ?? 0, true)))
                     .ToList();
-                Send(pair.Key, new JourneyMessage(player.JourneyStep, player.JourneyTaken, open, answers, sides).Encode(), reliable: true);
+                Send(pair.Key, new JourneyMessage(player.JourneyStep, player.JourneyTaken, open, answers, sides, player.EndingsSeen).Encode(), reliable: true);
             }
             // Locked doors before the snapshot too, so an owner's client lets them through as soon as the host does.
             foreach (var pair in _connections)
@@ -394,7 +394,7 @@ namespace Game.Core
             if (saved != null) World.RestoreSupports(player, _classes, _loot, saved.Supports);
             if (saved != null) World.RestoreRecords(player, saved.Records, saved.Achievements);
             if (saved != null) World.RestorePet(player, saved.Pet, saved.PetExperience);
-            if (saved != null) World.RestoreJourney(player, saved.JourneyStep, saved.JourneyTaken, saved.Waypoints, saved.StoryChoices, saved.SideStories);
+            if (saved != null) World.RestoreJourney(player, saved.JourneyStep, saved.JourneyTaken, saved.Waypoints, saved.StoryChoices, saved.SideStories, saved.EndingsSeen);
             if (saved != null) World.RestoreGate(player, saved.GatePassed, saved.SealedExperience, saved.Version < CharacterSave.GateVersion);
             player.RefreshStats();
             GivePickaxe(player);
@@ -764,6 +764,9 @@ namespace Game.Core
                     break;
                 case InventoryCommand.ChooseStory:
                     World.ChooseInStory(player.Id, command.Index);
+                    break;
+                case InventoryCommand.ChooseEnding:
+                    World.ChooseEndingAgain(player.Id, command.Index);
                     break;
             }
         }

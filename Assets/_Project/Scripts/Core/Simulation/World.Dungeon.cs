@@ -325,14 +325,15 @@ namespace Game.Core
         public DungeonInstance DungeonOf(DungeonGate gate) => gate == null ? null : _dungeons.FirstOrDefault(d => d != null && d.Gate == gate);
 
         // The gate within GateReach of the spot, nearest first, or null.
-        public static DungeonGate GateNear(IEnumerable<DungeonGate> gates, Vec2 position)
+        // Only those shown to one who gave these answers (DungeonGate.ShownTo), when they are given.
+        public static DungeonGate GateNear(IEnumerable<DungeonGate> gates, Vec2 position, IReadOnlyDictionary<int, int> choices = null, bool all = true)
         {
             DungeonGate best = null;
             float bestDistance = GateReach;
             foreach (var gate in gates)
             {
                 float distance = Vec2.Distance(position, gate.Center);
-                if (distance > bestDistance) continue;
+                if (distance > bestDistance || !all && !gate.ShownTo(choices)) continue;
                 (best, bestDistance) = (gate, distance);
             }
             return best;
@@ -414,7 +415,7 @@ namespace Game.Core
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || player.Held || player.DungeonCharging || gateIndex < 0 || gateIndex >= _gates.Count) return false;
             var gate = _gates[gateIndex];
-            if (InPocket(player.Position) || Vec2.Distance(player.Position, gate.Center) > GateReach || _dungeons.Length == 0 || !GateOpen(Map, gate)) return false;
+            if (InPocket(player.Position) || Vec2.Distance(player.Position, gate.Center) > GateReach || _dungeons.Length == 0 || !GateOpen(Map, gate) || !gate.ShownTo(player.StoryChoices)) return false;
             if (LairSealed(gate))
             {
                 _events.Add(new SimEvent(SimEventType.Dungeon, player.Id, amount: DungeonSealed, position: gate.Center));

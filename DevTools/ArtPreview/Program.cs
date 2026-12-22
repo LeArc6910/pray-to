@@ -61,6 +61,11 @@ namespace Game.Client
                 // --only fallen_apostle [look|sheet|turn|lair|gif|fx|sound]: the black-winged apostle, the motions, effects and sounds (out/anim/fallen_apostle/, FallenApostleMotions).
                 return Motions.FallenApostle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "fallen_apostle"), args.Length > 2 ? args[2] : null) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "endings")
+            {
+                // --only endings: the endings' pictures, the old king of the watchers and the four tunes (out/endings/, EB7).
+                return EndingPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "endings")) ? 0 : 1;
+            }
             if (args.Length >= 2 && args[0] == "--only" && args[1] == "old_demon_king")
             {
                 // --only old_demon_king: the old demon king's motions, effects and sounds (out/anim/old_demon_king/, OldDemonKingMotions); with quick, only the still pictures.

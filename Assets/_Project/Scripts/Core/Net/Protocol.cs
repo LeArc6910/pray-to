@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.172.0";
+        public const string Version = "0.173.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -464,8 +464,9 @@ namespace Game.Core
     public sealed class JourneyMessage
     {
         public JourneyMessage(int step, bool taken, IReadOnlyList<int> waypoints, IReadOnlyList<(int Step, int Choice)> choices = null,
-            IReadOnlyList<(string Chain, int Step, bool Taken)> sides = null)
+            IReadOnlyList<(string Chain, int Step, bool Taken)> sides = null, int endingsSeen = 0)
         {
+            EndingsSeen = endingsSeen;
             Sides = sides ?? new List<(string, int, bool)>();
             Step = step;
             Taken = taken;
@@ -480,6 +481,8 @@ namespace Game.Core
         public IReadOnlyList<(int Step, int Choice)> Choices { get; }
         // Where each begun side story stands (2026-11-11): chain id, step index, taken.
         public IReadOnlyList<(string Chain, int Step, bool Taken)> Sides { get; }
+        // The endings lived through (Player.EndingsSeen, EB7).
+        public int EndingsSeen { get; }
 
         public byte[] Encode() => Protocol.Build(MessageType.Journey, w =>
         {
@@ -500,6 +503,7 @@ namespace Game.Core
                 w.Write((ushort)at);
                 w.Write(taken);
             }
+            w.Write((byte)EndingsSeen);
         });
 
         public static JourneyMessage Decode(byte[] data) => Protocol.Read(data, MessageType.Journey, r =>
@@ -512,7 +516,7 @@ namespace Game.Core
             for (int n = r.ReadUInt16(); n > 0; n--) choices.Add((r.ReadUInt16(), r.ReadByte()));
             var sides = new List<(string, int, bool)>();
             for (int n = r.ReadByte(); n > 0; n--) sides.Add((r.ReadString(), r.ReadUInt16(), r.ReadBoolean()));
-            return new JourneyMessage(step, taken, waypoints, choices, sides);
+            return new JourneyMessage(step, taken, waypoints, choices, sides, r.ReadByte());
         });
     }
 

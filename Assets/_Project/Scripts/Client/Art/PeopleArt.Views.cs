@@ -74,6 +74,26 @@ namespace Game.Client
                 ".tYYYYYYYYYYt.",
                 ".....oooa.....",
             },
+            ["king"] = new[]
+            {
+                "......c.......",
+                "......cN.Y.c..",
+                "...PPPNNYRcN..",
+                "..PPPPPNYYNP..",
+                "..PPpPPPPPss..",
+                "..PPPpPPpSss..",
+                "..PPPPSPpess..",
+                "..PPpPpsSess..",
+                "..PPPpdsssSs..",
+                "..PPPptTsS....",
+                "..PPptTTTTt...",
+                "..PPptTUTTt...",
+                "..PPtyYsYYy...",
+                "...tTTTTUTt...",
+                "..tTTTTTUTTt..",
+                ".tPPPPPPPPPPt.",
+                ".....oooa.....",
+            },
             ["hero"] = new[]
             {
                 "......H.......",
@@ -216,6 +236,26 @@ namespace Game.Client
                 "...tTTTTUTt...",
                 "..tTTTTTUTTt..",
                 ".tYYYYYYYYYYt.",
+                "....oo..oo....",
+            },
+            ["king"] = new[]
+            {
+                "..c........c..",
+                "..Nc.YYYY.cN..",
+                "..NNPYYYYPNN..",
+                "..PNPPpPPPNP..",
+                "..PPPPPPPpPP..",
+                "..PPpPPpPPPP..",
+                "..PPPpPPPpPP..",
+                "..PPPPPPPPpP..",
+                "..PpPPpPPPPP..",
+                "..PPPPPPpPPP..",
+                "..tPpPPPPPPt..",
+                "..TPPPpPPpPt..",
+                "..sPPPPPPPPs..",
+                "...tPPpPPPt...",
+                "..tTTPPPPTTt..",
+                ".tPPPPPPPPPPt.",
                 "....oo..oo....",
             },
             ["hero"] = new[]
@@ -431,6 +471,51 @@ namespace Game.Client
                 {
                     "..tTTTUTTTTt..",
                     ".tYYYYYYYYYYt.",
+                    "........oo....",
+                },
+            },
+            [("king", PersonView.Front)] = new[]
+            {
+                new[]
+                {
+                    "..tTTUTTTTTt..",
+                    ".tPPPPPPPPPPt.",
+                    "....oo........",
+                },
+                new[]
+                {
+                    "..tTTTTTUTTt..",
+                    ".tPPPPPPPPPPt.",
+                    "........oo....",
+                },
+            },
+            [("king", PersonView.Side)] = new[]
+            {
+                new[]
+                {
+                    "..tTTTTTUTTt..",
+                    ".tPPPPPPPPPPt.",
+                    "....oo.oa.....",
+                },
+                new[]
+                {
+                    "..tTTTTUTTTt..",
+                    ".tPPPPPPPPPPt.",
+                    "......ooa.....",
+                },
+            },
+            [("king", PersonView.Back)] = new[]
+            {
+                new[]
+                {
+                    "..tTTTTTUTTt..",
+                    ".tPPPPPPPPPPt.",
+                    "....oo........",
+                },
+                new[]
+                {
+                    "..tTTTUTTTTt..",
+                    ".tPPPPPPPPPPt.",
                     "........oo....",
                 },
             },

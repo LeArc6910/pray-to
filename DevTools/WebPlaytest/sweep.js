@@ -6,7 +6,7 @@
 //
 //   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
 //
-// Sections: menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
+// Sections: endings menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -14044,7 +14044,110 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+// ---------------------------------------------------------------- 엔딩 넷 (EB7, 2026-12-22)
+// How it ends (Docs/EndgameBosses.md EB7): the temple keeper asks what becomes the wedge, one answer shut with its reason
+// where the queen would not allow it; each answer's scene over the whole screen with its picture and its own words, the
+// closing words and [계속]; the story at 59 after; and the rift's memory by a waypoint, where the answer can be another.
+async function endings(browser) {
+  const Endings = [
+    { step: 55, name: 'dawn', title: '새벽', scenes: ['gate', 'dawn'], given: '9=1,25=1', words: /혼자가 아니군/ },
+    { step: 56, name: 'king', title: '문지기의 왕', scenes: ['gate', 'hut'], given: '9=2,25=1', words: /하나가 될게/ },
+    { step: 57, name: 'blade', title: '용사의 마지막 칼', scenes: ['gate', 'castle'], given: '9=1,25=2', words: /이건 내 몫이야/ },
+    { step: 58, name: 'iron', title: '철의 평화', scenes: ['gate', 'wall'], given: '9=2,25=2', words: /거신의 심장을 쐐기로/ },
+  ];
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 엔딩 넷 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('still; heal; clear');
+    const upTo = async (label, most = 20) => {
+      for (let i = 0; i < most; i++) {
+        if ((await game.buttons()).some(b => b.label === label || b.label.startsWith(label))) return true;
+        if (!(await game.press('다음', undefined, { quiet: true }))) return false;
+        await game.wait(200);
+      }
+      return false;
+    };
+    // The answers shut and open.
+    await game.send('journey 54 9=2,25=2; goto person temple_keeper');
+    await game.wait(1200);
+    check(await game.press(/신전지기.*말하기/), `${profileName}: 신전지기 곁에서 [! …와 말하기]`);
+    await game.wait(400);
+    check(await upTo('루가 문 곁에 남는다'), `${profileName}: 마지막 줄에 답이 나온다`);
+    const labels = (await game.buttons()).map(b => b.label);
+    check(['왕의 마음을', '루가 문', '카일이 문', '거신의 심장을'].every(a => labels.some(l => l.startsWith(a))), `${profileName}: 답 넷이 단추로 (${labels.filter(l => /쐐기로|남는다/.test(l)).join(' / ')})`);
+    await game.shot(`endings-ask-${profileName}`, '무엇이 쐐기가 되나: 답 넷, 여왕이 허락하지 않은 첫 답은 흐리게');
+    await game.press(/왕의 마음을 쐐기로/, undefined, { quiet: true });
+    await game.wait(500);
+    let s = await game.state();
+    check(s.journey === 54 && /허락하지 않았다/.test(await game.allText()), `${profileName}: 닫힌 답은 까닭만 보여 주고 고르지 않는다 (단계 ${s.journey})`);
+    await game.shot(`endings-shut-${profileName}`, '닫힌 답을 누르면 까닭');
+
+    for (const [i, ending] of Endings.entries()) {
+      // The first by its button from the keeper's question, the rest by jumping to the same question.
+      await game.send(`skiptalk; journey 54 ${ending.given}; goto person temple_keeper`);
+      await game.wait(900);
+      await game.press(/신전지기.*말하기/, undefined, { quiet: true });
+      await game.wait(300);
+      const answer = ['왕의 마음을 쐐기로', '루가 문 곁에 남는다', '카일이 문 곁에 남는다', '거신의 심장을 쐐기로'][i];
+      check(await upTo(answer) && (await game.press(new RegExp(answer))), `${profileName}: [${answer}]`);
+      s = await game.until(t => (t.ending || '').startsWith(`${ending.step}:`), 5000);
+      check(!!s, `${profileName}: ${ending.title} 장면이 저절로 시작한다 (${s ? s.ending : '없음'})`);
+      await game.wait(1300);
+      const seen = [];
+      let heard = '';
+      for (let line = 0; line < 20; line++) {
+        const now = (await game.state()).ending || '';
+        const scene = now.split(':')[1] || '';
+        if (scene === 'closing' || scene === '') break;
+        if (!seen.includes(scene)) {
+          seen.push(scene);
+          await game.wait(900);
+          await game.shot(`endings-${ending.name}-${scene}-${profileName}`, `${ending.title}: ${scene}`);
+        }
+        heard += ` ${await game.allText()}`;
+        if (!(await game.press('다음', undefined, { quiet: true })) && !(await game.press('계속', undefined, { quiet: true }))) break;
+        await game.wait(250);
+      }
+      check(seen.join() === ending.scenes.join(), `${profileName}: ${ending.title}의 그림이 차례로 (${seen.join(' → ')})`);
+      check(ending.words.test(heard), `${profileName}: ${ending.title}의 대사가 나온다`);
+      s = await game.state();
+      check(s.ending === `${ending.step}:closing` && s.journey === ending.step, `${profileName}: 마무리 글이 뜨고 이야기는 아직 ${ending.step}단계 (${s.ending}, ${s.journey})`);
+      await game.wait(5500);
+      check((await game.allText()).includes(ending.title), `${profileName}: 마무리 글에 제목 "${ending.title}"`);
+      await game.shot(`endings-${ending.name}-closing-${profileName}`, `${ending.title}: 마무리 글`);
+      check(await game.press('계속'), `${profileName}: [계속]`);
+      s = await game.until(t => !t.ending && t.journey === 59, 5000);
+      check(!!s && (s.endingsSeen & (1 << i)) !== 0 && s.endingNow === i, `${profileName}: 이야기가 59단계로, 본 엔딩으로 남는다 (${s ? `${s.journey}, ${s.endingsSeen}, ${s.endingNow}` : '그대로'})`);
+      await game.wait(700);
+      check(!(await game.state()).ending, `${profileName}: 장면이 되풀이되지 않는다`);
+    }
+
+    // The memory by the royal city's waypoint: the last answer (D) turned into C.
+    await game.send('goto place royal_city; goto 0 2');
+    await game.wait(1500);
+    check(await game.press('균열의 기억'), `${profileName}: 웨이포인트 곁에서 [균열의 기억]`);
+    await game.wait(400);
+    check(await upTo('루가 문 곁에 남는다'), `${profileName}: 기억이 답 넷을 다시 묻는다`);
+    await game.shot(`endings-memory-${profileName}`, '균열의 기억: 본 엔딩은 (본 끝)');
+    check(await game.press(/카일이 문 곁에 남는다/), `${profileName}: 다른 답 [카일이 문 곁에 남는다]`);
+    s = await game.until(t => (t.ending || '').startsWith('57:') && t.endingNow === 2, 5000);
+    check(!!s && s.journey === 59, `${profileName}: 그 장면을 다시 보고 세계는 그 뒤로 바뀐다 (${s ? `${s.ending}, ${s.endingNow}` : '없음'})`);
+    await game.press('건너뛰기');
+    await game.wait(400);
+    s = await game.state();
+    check(s.ending === '57:closing', `${profileName}: [건너뛰기]는 마무리 글로 (${s.ending})`);
+    await game.press('계속', undefined, { quiet: true });
+    await game.wait(300);
+    await game.press('계속', undefined, { quiet: true });
+    s = await game.until(t => !t.ending, 3000);
+    check(!!s && s.journey === 59, `${profileName}: 게임으로 돌아온다`);
+    await game.context.close();
+  }
+}
+
+const Sections = { endings, menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

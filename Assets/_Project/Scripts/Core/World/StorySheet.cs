@@ -62,8 +62,11 @@ namespace Game.Core
     public sealed class CharacterDefinition
     {
         internal CharacterDefinition(int index, string id, string name, PlaceDefinition place, string look, string color, IReadOnlyList<(string Text, StoryWhen When)> lines,
-            string walk = "wander", IReadOnlyList<(RumorKind Kind, string Text)> rumors = null)
+            string walk = "wander", IReadOnlyList<(RumorKind Kind, string Text)> rumors = null, StoryWhen when = null, bool hidden = false, string spot = "")
         {
+            When = when;
+            Hidden = hidden;
+            Spot = spot;
             Rumors = rumors ?? Array.Empty<(RumorKind, string)>();
             Walk = walk;
             Index = index;
@@ -91,6 +94,23 @@ namespace Game.Core
         // {dir} and {biome} for the way and the biome (Rumors.Tell). None for one who tells no rumours.
         public IReadOnlyList<(RumorKind Kind, string Text)> Rumors { get; }
 
+        // The same person once the story has gone some way (characters.csv when, EB7, Docs/Scenario.md 4.12): each row
+        // with this one's id and a condition, in sheet order. Their place, name, look and lines are the row's own.
+        public IReadOnlyList<CharacterDefinition> Others { get; internal set; } = Array.Empty<CharacterDefinition>();
+        // The row's condition (null for the person's own row), and whether they are out of the world while it holds.
+        public StoryWhen When { get; }
+        public bool Hidden { get; }
+        // Where in the place a row with a condition stands: "gate" by the town's gate under its wall, or "" on the plaza.
+        public string Spot { get; }
+
+        // The person as one who gave these answers meets them: the first row whose condition holds, or their own.
+        public CharacterDefinition As(IReadOnlyDictionary<int, int> choices)
+        {
+            foreach (var other in Others)
+                if (other.When.Holds(choices)) return other;
+            return this;
+        }
+
         // The day's line among those that hold for the answers given (none given: the lines without a condition).
         public string LineFor(int day, IReadOnlyDictionary<int, int> choices = null)
         {
@@ -100,24 +120,85 @@ namespace Game.Core
     }
 
     // A condition on a line (story.csv and characters.csv lines, 2026-11-11): "?9=1 ..." is said only to one who gave
-    // the first answer where step 9 asked, "?9=0 ..." only to one who has not answered there yet.
+    // the first answer where step 9 asked, "?9=0 ..." only to one who has not answered there yet. Terms join with "&"
+    // (and) and ";" (or, looser than and), and "?!9=1" is not (EB7, Docs/Scenario.md 4.12). The same for a character's
+    // row (characters.csv when) and an answer that is open only to some (StoryChoice).
     public sealed class StoryWhen
     {
-        internal StoryWhen(int step, int choice, string text)
+        // One term: the step that asked (index), the answer (index, or -1 for not answered yet), and whether it is
+        // turned round.
+        internal readonly struct Term
         {
-            Step = step;
-            Choice = choice;
+            public readonly int Step, Choice;
+            public readonly bool Not;
+
+            public Term(int step, int choice, bool not)
+            {
+                Step = step;
+                Choice = choice;
+                Not = not;
+            }
+
+            public bool Holds(IReadOnlyDictionary<int, int> choices) =>
+                (choices != null && choices.TryGetValue(Step, out int given) ? given == Choice : Choice < 0) != Not;
+        }
+
+        readonly IReadOnlyList<IReadOnlyList<Term>> _any;
+
+        StoryWhen(IReadOnlyList<IReadOnlyList<Term>> any, string text)
+        {
+            _any = any;
             Text = text;
         }
 
-        // The step that asked (index) and the answer (index), or -1 for not answered yet.
-        public int Step { get; }
-        public int Choice { get; }
+        internal IEnumerable<Term> Terms => _any.SelectMany(all => all);
         // As written, for errors.
         public string Text { get; }
 
-        public bool Holds(IReadOnlyDictionary<int, int> choices) =>
-            choices != null && choices.TryGetValue(Step, out int given) ? given == Choice : Choice < 0;
+        public bool Holds(IReadOnlyDictionary<int, int> choices) => _any.Any(all => all.All(t => t.Holds(choices)));
+
+        // "?9=1;?25=3" and the like, with no space in it; the "?" before each term may be left out.
+        internal static StoryWhen Parse(string written)
+        {
+            var any = new List<IReadOnlyList<Term>>();
+            foreach (string group in written.Split(';'))
+            {
+                var all = new List<Term>();
+                foreach (string term in group.Split('&'))
+                {
+                    string text = term.StartsWith("?") ? term.Substring(1) : term;
+                    bool not = text.StartsWith("!");
+                    string[] parts = (not ? text.Substring(1) : text).Split('=');
+                    if (parts.Length != 2) throw new FormatException($"조건 '{written}'은 ?<step>=<답 번호>로 적습니다. 예: ?9=1 (0은 아직 답하지 않음), ?9=1;?25=3 (또는), ?9=1&?25=3 (그리고), ?!9=1 (아님)");
+                    int step = SheetValues.ParseNumber(parts[0], "조건의 step");
+                    int answer = SheetValues.ParseNumber(parts[1], "조건의 답 번호");
+                    if (step < 1 || answer < 0) throw new FormatException($"조건 '{written}'의 step은 1 이상, 답 번호는 0 이상이어야 합니다.");
+                    all.Add(new Term(step - 1, answer - 1, not));
+                }
+                any.Add(all);
+            }
+            return new StoryWhen(any, written.StartsWith("?") ? written : "?" + written);
+        }
+    }
+
+    // An answer to a step that asks (story.csv choices): what is said, the step it leads to (index) and, for one not
+    // open to everyone ("말{조건|까닭}>55", EB7), its condition and the reason shown to those it is shut to.
+    public sealed class StoryChoice
+    {
+        internal StoryChoice(string text, int step, StoryWhen when, string reason)
+        {
+            Text = text;
+            Step = step;
+            When = when;
+            Reason = reason;
+        }
+
+        public string Text { get; }
+        public int Step { get; }
+        public StoryWhen When { get; }
+        public string Reason { get; }
+
+        public bool OpenTo(IReadOnlyDictionary<int, int> choices) => When == null || When.Holds(choices);
     }
 
     // A side story (story.csv chain, 2026-11-11): rows with the same chain id, gone through apart from the main story
@@ -156,8 +237,11 @@ namespace Game.Core
     {
         internal StoryStep(int index, string chapter, string title, CharacterDefinition who, IReadOnlyList<(CharacterDefinition Speaker, string Text, StoryWhen When)> lines,
             StoryGoal goal, PlaceDefinition place, string boss, MaterialDefinition material, ConsumableDefinition consumable, int count,
-            IReadOnlyList<GoalReward> rewards, string hint, string chain = "", string rumor = "", string needs = "", bool unmade = false, int level = 0)
+            IReadOnlyList<GoalReward> rewards, string hint, string chain = "", string rumor = "", string needs = "", bool unmade = false, int level = 0,
+            IReadOnlyList<string> epilogue = null, IReadOnlyList<(string Scene, int Line)> scenes = null)
         {
+            Epilogue = epilogue ?? Array.Empty<string>();
+            Scenes = scenes ?? Array.Empty<(string, int)>();
             Needs = needs ?? "";
             Unmade = unmade;
             Level = level;
@@ -207,10 +291,27 @@ namespace Game.Core
         public string Rumor { get; }
         // What the player may answer at the end of the talk (story.csv choices, 2026-11-10), each with the step it
         // leads to (index); none for a step that only talks or asks for something.
-        public IReadOnlyList<(string Text, int Step)> Choices { get; internal set; } = Array.Empty<(string, int)>();
+        public IReadOnlyList<StoryChoice> Choices { get; internal set; } = Array.Empty<StoryChoice>();
         // The step that follows this one when done (story.csv next): the next row unless the sheet says another, or
         // the end (Steps.Count).
         public int Next { get; internal set; }
+
+        // The closing words shown in the middle of the screen once the talk is over (story.csv epilogue, EB7), or none. A
+        // step with them is an ending: its scene plays by itself wherever the player is, right after the answer that
+        // leads to it (World.TalkInStory), and its number is the answer's (StoryData.EndingAsk).
+        public IReadOnlyList<string> Epilogue { get; }
+        public bool IsEnding => Epilogue.Count > 0;
+        // The pictures behind the scene (story.csv scene, "gate:1|dawn:5"): each from that line of the sheet on (index).
+        public IReadOnlyList<(string Scene, int Line)> Scenes { get; }
+
+        // The picture behind a line of Lines, or "" for none.
+        public string SceneAt(int line)
+        {
+            string scene = "";
+            foreach (var (name, from) in Scenes)
+                if (line >= from) scene = name;
+            return scene;
+        }
 
         public string RewardText => string.Join(" · ", Rewards.Select(r => r.Text));
 
@@ -255,8 +356,9 @@ namespace Game.Core
     public sealed class StoryData
     {
         public StoryData(IReadOnlyList<PlaceDefinition> places, IReadOnlyList<CharacterDefinition> characters, IReadOnlyList<StoryStep> steps, IReadOnlyList<string> errors,
-            IReadOnlyList<StoryChain> chains = null)
+            IReadOnlyList<StoryChain> chains = null, IReadOnlyList<CharacterDefinition> voices = null)
         {
+            Voices = voices ?? Array.Empty<CharacterDefinition>();
             Chains = chains ?? Array.Empty<StoryChain>();
             Places = places;
             Characters = characters;
@@ -272,7 +374,12 @@ namespace Game.Core
             Townsfolk = kinds ?? Array.Empty<TownsfolkKind>();
             return this;
         }
+        // Everyone who lives in a place, each once: their own rows (the rows with a condition are in their Others).
         public IReadOnlyList<CharacterDefinition> Characters { get; }
+        // Those who only speak in the story and are never in the world (characters.csv when "hidden" with no condition).
+        public IReadOnlyList<CharacterDefinition> Voices { get; }
+        // Every row there is to draw: everyone, as they are and as they become, and the voices.
+        public IEnumerable<CharacterDefinition> EveryLook => Characters.SelectMany(c => c.Others.Prepend(c)).Concat(Voices);
         public IReadOnlyList<StoryStep> Steps { get; }
         // The side stories, in the order of their first rows.
         public IReadOnlyList<StoryChain> Chains { get; }
@@ -280,9 +387,22 @@ namespace Game.Core
         public bool Success => Errors.Count == 0;
 
         public PlaceDefinition Place(string id) => Places.FirstOrDefault(p => p.Id == id);
-        public CharacterDefinition Character(string id) => Characters.FirstOrDefault(c => c.Id == id);
+        public CharacterDefinition Character(string id) => Characters.FirstOrDefault(c => c.Id == id) ?? Voices.FirstOrDefault(c => c.Id == id);
         public StoryStep Step(int index) => index >= 0 && index < Steps.Count ? Steps[index] : null;
         public StoryChain Chain(string id) => Chains.FirstOrDefault(c => c.Id == id);
+
+        // The step that asks how it ends (EB7): the one whose every answer leads to an ending, or null.
+        public StoryStep EndingAsk => _endingAsk ??= Steps.FirstOrDefault(s => s.Choices.Count > 0 && s.Choices.All(c => Step(c.Step)?.IsEnding ?? false));
+        StoryStep _endingAsk;
+
+        // The ending the player has lived through (0 to 3 for A to D), or -1 while the story has not come past one.
+        public int EndingOf(int journeyStep, IReadOnlyDictionary<int, int> choices)
+        {
+            var ask = EndingAsk;
+            if (ask == null || choices == null || !choices.TryGetValue(ask.Index, out int answer) || answer < 0 || answer >= ask.Choices.Count) return -1;
+            int scene = ask.Choices[answer].Step;
+            return journeyStep != scene && Passed(0, journeyStep, choices).Any(s => s.Index == scene) ? answer : -1;
+        }
 
         // The steps a player has now and whether each is taken: the main story's, then each open side story's that is
         // not done, in sheet order. The same on host (Player) and client (WorldClient).
@@ -339,7 +459,7 @@ namespace Game.Core
         {
             foreach (var current in Current(journeyStep, journeyTaken, sideSteps, sideTaken))
             {
-                if (current.Step.Who == who) return current;
+                if (current.Step.Who.Id == who.Id) return current;
             }
             return null;
         }
@@ -361,6 +481,8 @@ namespace Game.Core
             var errors = new List<string>();
             var places = new List<PlaceDefinition>();
             var characters = new List<CharacterDefinition>();
+            var others = new List<CharacterDefinition>();
+            var voices = new List<CharacterDefinition>();
             var steps = new List<StoryStep>();
             var chains = new List<StoryChain>();
 
@@ -422,8 +544,18 @@ namespace Game.Core
                     {
                         string id = row["id"];
                         if (id.Length == 0 || row["name"].Length == 0) throw new FormatException("id와 name을 적어야 합니다.");
-                        if (characters.Any(c => c.Id == id)) throw new FormatException($"'{id}'가 두 번 있습니다.");
-                        var place = places.FirstOrDefault(p => p.Id == row["place"]) ?? throw new FormatException($"place '{row["place"]}'가 {PlacesFile}에 없습니다.");
+                        // when (EB7): "<조건>", "<조건> hidden" or "hidden" alone for one who is only a voice.
+                        var whenParts = row["when"].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+                        bool hidden = whenParts.Remove("hidden");
+                        if (whenParts.Count > 1) throw new FormatException($"when '{row["when"]}'은 비우거나 <조건>, <조건> hidden, hidden으로 적습니다.");
+                        var condition = whenParts.Count == 0 ? null : StoryWhen.Parse(whenParts[0]);
+                        if (condition == null && (characters.Any(c => c.Id == id) || voices.Any(c => c.Id == id))) throw new FormatException($"'{id}'의 when이 빈 줄이 두 번 있습니다.");
+                        if (condition != null && characters.Concat(voices).Any(c => c.Id == id)) throw new FormatException($"'{id}'의 when이 있는 줄은 빈 줄보다 앞에 적습니다.");
+                        string[] standing = row["place"].Split(':');
+                        string spot = standing.Length > 1 ? standing[1] : "";
+                        if (standing.Length > 2 || spot.Length > 0 && (spot != "gate" || condition == null)) throw new FormatException($"place '{row["place"]}'의 자리는 when이 있는 줄에 <장소>:gate로만 적습니다.");
+                        bool voice = hidden && condition == null;
+                        var place = places.FirstOrDefault(p => p.Id == standing[0]) ?? (voice ? null : throw new FormatException($"place '{standing[0]}'가 {PlacesFile}에 없습니다."));
                         var lines = row["lines"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).Select(When).ToList();
                         foreach (var said in lines) StoryMood.Check(said.Text);
                         string walk = row["walk"].Length == 0 ? "wander" : row["walk"];
@@ -438,13 +570,18 @@ namespace Game.Core
                             if (said.Length == 0) throw new FormatException($"rumor '{written}'에 할 말이 없습니다.");
                             rumors.Add((kind, said));
                         }
-                        characters.Add(new CharacterDefinition(characters.Count, id, row["name"], place, row["look"], row["color"], lines, walk, rumors));
+                        // A row with a condition is numbered after everyone, so nobody's round moves for it.
+                        var list = condition != null ? others : voice ? voices : characters;
+                        list.Add(new CharacterDefinition(characters.Count, id, row["name"], place, row["look"], row["color"], lines, walk, rumors, condition, hidden, spot));
                     }
                     catch (FormatException e)
                     {
                         errors.Add($"{CharactersFile} {line}줄: {e.Message}");
                     }
                 }
+                foreach (var character in characters) character.Others = others.Where(o => o.Id == character.Id).ToList();
+                foreach (string id in others.Select(o => o.Id).Distinct().Where(id => characters.All(c => c.Id != id)))
+                    errors.Add($"{CharactersFile}: '{id}'에 when이 빈 줄이 없습니다.");
                 foreach (var place in places)
                 {
                     if (characters.Count(c => c.Place == place) > place.Radius * 2) errors.Add($"{CharactersFile}: '{place.Id}'에 인물이 너무 많습니다(반지름의 두 배까지).");
@@ -474,7 +611,7 @@ namespace Game.Core
                             {
                                 int space = part.IndexOf(' ');
                                 string speakerId = space < 0 ? part.Substring(1) : part.Substring(1, space - 1);
-                                var speaker = characters.FirstOrDefault(c => c.Id == speakerId) ?? throw new FormatException($"말하는 사람 '@{speakerId}'가 {CharactersFile}에 없습니다.");
+                                var speaker = characters.Concat(voices).FirstOrDefault(c => c.Id == speakerId) ?? throw new FormatException($"말하는 사람 '@{speakerId}'가 {CharactersFile}에 없습니다.");
                                 string text = space < 0 ? "" : part.Substring(space + 1).Trim();
                                 if (text.Length == 0) throw new FormatException($"'@{speakerId}' 뒤에 할 말을 적어야 합니다.");
                                 StoryMood.Check(text);
@@ -501,7 +638,17 @@ namespace Game.Core
                         int level = row["level"].Length == 0 ? 0 : SheetValues.ParseNumber(row["level"], "level");
                         if (level < 0 || level > 60) throw new FormatException("level은 비우거나 1~60으로 적습니다.");
                         if (needs.Length > 0 && chain.Length > 0) throw new FormatException("needs는 큰 이야기의 단계에만 적습니다.");
-                        steps.Add(new StoryStep(steps.Count, row["chapter"], row["title"], who, lines, goal, place, boss, material, consumable, count, rewards, row["hint"], chain, row["rumor"], needs, unmade, level));
+                        var epilogue = row["epilogue"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+                        if (epilogue.Count > 0 && (goal != StoryGoal.None || row["choices"].Length > 0 || chain.Length > 0)) throw new FormatException("epilogue는 큰 이야기의 말만 하는 단계(goal과 choices가 빈 단계)에만 적습니다.");
+                        var scenes = new List<(string, int)>();
+                        foreach (string part in row["scene"].Split('|').Select(l => l.Trim()).Where(l => l.Length > 0))
+                        {
+                            string[] pair = part.Split(':');
+                            int from = pair.Length == 2 ? SheetValues.ParseNumber(pair[1], "scene의 줄") : throw new FormatException($"scene '{part}'는 <그림>:<몇째 말부터>로 적습니다. 예: gate:1|dawn:5");
+                            if (from < 1 || from > lines.Count || scenes.Count > 0 && from - 1 <= scenes[scenes.Count - 1].Item2) throw new FormatException($"scene '{part}'의 줄은 1~{lines.Count}에서 차례로 커져야 합니다.");
+                            scenes.Add((pair[0], from - 1));
+                        }
+                        steps.Add(new StoryStep(steps.Count, row["chapter"], row["title"], who, lines, goal, place, boss, material, consumable, count, rewards, row["hint"], chain, row["rumor"], needs, unmade, level, epilogue, scenes));
                         links.Add((steps[steps.Count - 1], row["choices"], row["next"], row["after"], line));
                     }
                     catch (FormatException e)
@@ -534,14 +681,27 @@ namespace Game.Core
                             if (opens > 0 && steps[opens - 1].Chain.Length > 0) throw new FormatException($"after '{after}'는 큰 이야기의 step이어야 합니다.");
                             chains.Add(new StoryChain(chains.Count, step.Chain, step, opens));
                         }
-                        var answers = new List<(string, int)>();
-                        foreach (string part in choices.Split('|').Select(c => c.Trim()).Where(c => c.Length > 0))
+                        var answers = new List<StoryChoice>();
+                        foreach (string part in Answers(choices).Select(c => c.Trim()).Where(c => c.Length > 0))
                         {
                             int arrow = part.LastIndexOf('>');
                             if (arrow < 1) throw new FormatException($"choices '{part}'는 <고를 말>><step>로 적습니다. 예: 말한다>10");
-                            answers.Add((part.Substring(0, arrow).Trim(), StepNumber(part.Substring(arrow + 1).Trim(), "choices의 step", step.Chain)));
+                            string words = part.Substring(0, arrow).Trim();
+                            StoryWhen open = null;
+                            string reason = "";
+                            int brace = words.IndexOf('{');
+                            if (brace >= 0)
+                            {
+                                string[] inside = words.Substring(brace + 1).TrimEnd('}').Split('|');
+                                if (brace == 0 || !words.EndsWith("}") || inside.Length != 2 || inside[1].Trim().Length == 0) throw new FormatException($"choices '{part}'의 조건은 <고를 말>{{<조건>|<까닭>}}><step>로 적습니다.");
+                                open = StoryWhen.Parse(inside[0].Trim());
+                                reason = inside[1].Trim();
+                                words = words.Substring(0, brace).Trim();
+                            }
+                            answers.Add(new StoryChoice(words, StepNumber(part.Substring(arrow + 1).Trim(), "choices의 step", step.Chain), open, reason));
                         }
                         if (answers.Count == 1) throw new FormatException("choices는 둘 이상 적습니다.");
+                        if (answers.Count > 0 && answers.All(a => a.When != null)) throw new FormatException("choices에 조건 없는 답을 하나 이상 적어야 합니다.");
                         step.Choices = answers;
                     }
                     catch (FormatException e)
@@ -553,9 +713,12 @@ namespace Game.Core
                 string Wrong(StoryWhen when)
                 {
                     if (when == null) return null;
-                    var asked = when.Step >= 0 && when.Step < steps.Count ? steps[when.Step] : null;
-                    if (asked == null || asked.Choices.Count == 0) return $"조건 '{when.Text}'의 step은 choices가 있는 step이어야 합니다.";
-                    if (when.Choice >= asked.Choices.Count) return $"조건 '{when.Text}'의 답은 0~{asked.Choices.Count}이어야 합니다.";
+                    foreach (var term in when.Terms)
+                    {
+                        var asked = term.Step < steps.Count ? steps[term.Step] : null;
+                        if (asked == null || asked.Choices.Count == 0) return $"조건 '{when.Text}'의 step은 choices가 있는 step이어야 합니다.";
+                        if (term.Choice >= asked.Choices.Count) return $"조건 '{when.Text}'의 답은 0~{asked.Choices.Count}이어야 합니다.";
+                    }
                     return null;
                 }
                 foreach (var (step, _, _, _, at) in links)
@@ -564,16 +727,38 @@ namespace Game.Core
                     {
                         if (Wrong(said.When) is string error) errors.Add($"{StoryFile} {at}줄: {error}");
                     }
+                    foreach (var answer in step.Choices)
+                    {
+                        if (Wrong(answer.When) is string error) errors.Add($"{StoryFile} {at}줄: {error}");
+                    }
                 }
-                foreach (var character in characters)
+                foreach (var character in others.Concat(characters))
                 {
+                    if (Wrong(character.When) is string whenError) errors.Add($"{CharactersFile} '{character.Id}': {whenError}");
                     foreach (var said in character.Lines)
                     {
                         if (Wrong(said.When) is string error) errors.Add($"{CharactersFile} '{character.Id}': {error}");
                     }
                 }
             }
-            return new StoryData(places, characters, steps, errors, chains);
+            return new StoryData(places, characters, steps, errors, chains, voices);
+        }
+
+        // The answers of a step, apart at each "|" outside braces (an answer's condition and its reason stand in them).
+        static IEnumerable<string> Answers(string choices)
+        {
+            int from = 0, depth = 0;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                if (choices[i] == '{') depth++;
+                else if (choices[i] == '}') depth--;
+                else if (choices[i] == '|' && depth == 0)
+                {
+                    yield return choices.Substring(from, i - from);
+                    from = i + 1;
+                }
+            }
+            yield return choices.Substring(from);
         }
 
         // "?9=1 말" → the words and the condition (answer 1 at step 9), or the line as it is.
@@ -582,14 +767,10 @@ namespace Game.Core
             if (!line.StartsWith("?")) return (line, null);
             int space = line.IndexOf(' ');
             string condition = space < 0 ? line.Substring(1) : line.Substring(1, space - 1);
-            string[] parts = condition.Split('=');
-            if (parts.Length != 2) throw new FormatException($"조건 '?{condition}'은 ?<step>=<답 번호>로 적습니다. 예: ?9=1 (0은 아직 답하지 않음)");
-            int step = SheetValues.ParseNumber(parts[0], "조건의 step");
-            int answer = SheetValues.ParseNumber(parts[1], "조건의 답 번호");
-            if (step < 1 || answer < 0) throw new FormatException($"조건 '?{condition}'의 step은 1 이상, 답 번호는 0 이상이어야 합니다.");
+            var when = StoryWhen.Parse(condition);
             string text = space < 0 ? "" : line.Substring(space + 1).Trim();
             if (text.Length == 0) throw new FormatException($"조건 '?{condition}' 뒤에 할 말을 적어야 합니다.");
-            return (text, new StoryWhen(step - 1, answer - 1, "?" + condition));
+            return (text, when);
         }
 
         // "" (done on talking), "reach:<place>", "boss:<boss id>" or "have:<material or consumable>:<count>".

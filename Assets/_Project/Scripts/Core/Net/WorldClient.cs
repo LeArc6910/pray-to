@@ -532,6 +532,8 @@ namespace Game.Core
         // standing come in DungeonsMessage and are laid here from their seeds. ----
 
         public IReadOnlyList<DungeonGate> Gates { get; private set; } = Array.Empty<DungeonGate>();
+        // Those there for this player (DungeonGate.ShownTo): what the maps mark and the lights colour.
+        public IEnumerable<DungeonGate> GatesShown => Gates.Where(g => g.ShownTo(StoryChoices));
         DungeonInstance[] _dungeons = Array.Empty<DungeonInstance>();
         readonly List<int> _rebuiltSlots = new List<int>();
         public IEnumerable<DungeonInstance> Dungeons => _dungeons.Where(d => d != null);
@@ -555,7 +557,7 @@ namespace Game.Core
         public DungeonInstance DungeonOf(DungeonGate gate) => gate == null ? null : _dungeons.FirstOrDefault(d => d != null && d.Gate == gate);
 
         // The gate within reach (out in the world), or null; and a door out of the dungeon the player is in.
-        public DungeonGate GateNear() => Map == null || InPocket ? null : World.GateNear(Gates, Position);
+        public DungeonGate GateNear() => Map == null || InPocket ? null : World.GateNear(Gates, Position, StoryChoices, all: false);
         public (int X, int Y)? ExitNear() => World.ExitNear(DungeonHere?.Layout, Position);
 
         // How many players are in the dungeon now, this one among them ("안에 2명").
@@ -967,7 +969,7 @@ namespace Game.Core
             GatePassed >= 0 && GatePassed < LevelGates.All.Count ? LevelGates.All[GatePassed].Boss : "", SealedExperience,
             _autoSkills.Select(s => s.Id), _skillSets.Select(set => set == null
                 ? ((IReadOnlyList<string>)Array.Empty<string>(), (IReadOnlyList<string>)Array.Empty<string>())
-                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList());
+                : ((IReadOnlyList<string>)set.Slots.Select(s => s.Id).ToList(), (IReadOnlyList<string>)set.Auto.Select(s => s.Id).ToList())).ToList(), EndingsSeen);
 
         // When this character was last played as of its last save: the save's, until SaveCharacter is given a clock.
         public long LastPlayedAt => _lastPlayedAt;
@@ -1130,6 +1132,10 @@ namespace Game.Core
         public HashSet<int> Waypoints { get; } = new HashSet<int>();
         // The answers this player gave where the story asked, by step index (JourneyMessage).
         public Dictionary<int, int> StoryChoices { get; } = new Dictionary<int, int>();
+        // The endings this player has lived through (Player.EndingsSeen, EB7), and the one it stands in now (0 to 3 for A
+        // to D) or -1.
+        public int EndingsSeen { get; private set; }
+        public int Ending => Story?.EndingOf(JourneyStep, StoryChoices) ?? -1;
         // Where this player is in each begun side story, and the side stories whose step is taken (JourneyMessage).
         public Dictionary<string, int> SideSteps { get; } = new Dictionary<string, int>();
         public HashSet<string> SideTaken { get; } = new HashSet<string>();
@@ -1148,13 +1154,15 @@ namespace Game.Core
 
         public string BossName(string id) => _bosses?.Bosses.FirstOrDefault(b => b.Id == id)?.Name ?? id;
         public PlaceSite SiteOf(PlaceDefinition place) => place == null ? null : Places.FirstOrDefault(p => p.Definition == place);
-        public (CharacterDefinition Character, Vec2 At)? CharacterNear() => World.CharacterNear(Places, Position, Clock, dayMinutes: DayMinutes);
+        public (CharacterDefinition Character, Vec2 At)? CharacterNear() => World.CharacterNear(Places, Position, Clock, dayMinutes: DayMinutes, choices: StoryChoices);
         public PlaceSite WaypointNear() => World.WaypointNear(Places, Position);
         public PlaceSite PlaceHere() => Places.FirstOrDefault(p => p.Contains(Position));
         public byte[] TalkStoryCommand() => new InventoryCommandMessage(InventoryCommand.TalkStory, 0).Encode();
 
         // Answers what the person of the story asked (World.ChooseInStory, 2026-11-10).
         public byte[] ChooseStoryCommand(int choice) => new InventoryCommandMessage(InventoryCommand.ChooseStory, 0, index: choice).Encode();
+        // Answers how it ends again at a rift altar (World.ChooseEndingAgain, EB7).
+        public byte[] ChooseEndingCommand(int choice) => new InventoryCommandMessage(InventoryCommand.ChooseEnding, 0, index: choice).Encode();
         public byte[] TeleportCommand(PlaceDefinition place) => new InventoryCommandMessage(InventoryCommand.Teleport, 0, index: place.Index).Encode();
 
         public byte[] LockDoorCommand() => new InventoryCommandMessage(InventoryCommand.LockDoor, 0).Encode();
@@ -1513,6 +1521,7 @@ namespace Game.Core
                         foreach (int index in journey.Waypoints) Waypoints.Add(index);
                         StoryChoices.Clear();
                         foreach (var (at, choice) in journey.Choices) StoryChoices[at] = choice;
+                        EndingsSeen = journey.EndingsSeen;
                         SideSteps.Clear();
                         SideTaken.Clear();
                         foreach (var (chain, at, taken) in journey.Sides)

@@ -23,6 +23,11 @@ namespace Game.Client
         Harbor,
         Ruins,
         Mine,
+        // The four endings (EB7, GameRoot.UpdateMusic).
+        EndingDawn,
+        EndingKing,
+        EndingBlade,
+        EndingIron,
     }
 
     // Sound that loops under the music: the cave's wind and drips, the lava's rumble and bubbles, the hum of a
@@ -282,6 +287,34 @@ namespace Game.Client
                 Bpm = 100, Root = 43, Scale = Dorian, Chords = new[] { 0, 3, 6, 4 }, Lead = Wave.Pulse, LeadVolume = 0.22f,
                 Arp = Wave.Triangle, ArpRate = 2, ArpVolume = 0.08f, BassNotes = 4, BassVolume = 0.26f, Rest = 0.4f,
                 Kick = "x.......x.......", Tek = "x...x...x...x...", Echo = 0.15f, Seed = 37,
+            },
+            // The endings (EB7, Docs/EndgameBosses.md). Dawn: the village's morning opened out, a warm major with a pad under it.
+            Tune.EndingDawn => new Style
+            {
+                Bpm = 84, Root = 48, Scale = Major, Chords = new[] { 0, 4, 5, 3 }, Lead = Wave.Triangle, LeadOctave = 1, LeadVolume = 0.26f,
+                Arp = Wave.Pulse, ArpRate = 2, ArpVolume = 0.08f, BassNotes = 2, BassVolume = 0.24f, Rest = 0.35f, Pad = Wave.Triangle, PadVolume = 0.07f,
+                Hat = "..x...x...x...x.", Echo = 0.35f, Seed = 53,
+            },
+            // The king at the door: a music box over an organ's held chords, dorian, with a slow drum of the watchers.
+            Tune.EndingKing => new Style
+            {
+                Bpm = 72, Root = 45, Scale = Dorian, Chords = new[] { 0, 3, 5, 4 }, Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.25f,
+                Arp = Wave.Triangle, ArpRate = 2, ArpVolume = 0.08f, BassNotes = 1, Rest = 0.4f, Pad = Wave.Square, PadVolume = 0.05f,
+                Tom = "x.......x..x....", Echo = 0.42f, Seed = 54,
+            },
+            // The last sword: nearly nothing, a lone sine in minor with long echoes.
+            Tune.EndingBlade => new Style
+            {
+                Bpm = 60, Root = 45, Scale = Minor, Chords = new[] { 0, 5, 3, 4 }, Lead = Wave.Sine, LeadOctave = 1, LeadVolume = 0.27f,
+                Arp = Wave.Triangle, ArpRate = 1, ArpVolume = 0.08f, BassNotes = 1, Rest = 0.5f, Pad = Wave.Sine, PadVolume = 0.08f,
+                Echo = 0.5f, Seed = 55,
+            },
+            // The iron peace: a guard's march gone cold, minor over a snare that never lets up.
+            Tune.EndingIron => new Style
+            {
+                Bpm = 80, Root = 43, Scale = Minor, Chords = new[] { 0, 5, 6, 0 }, Lead = Wave.Square, LeadVolume = 0.19f,
+                Arp = Wave.Triangle, ArpRate = 2, ArpVolume = 0.08f, BassNotes = 2, Rest = 0.45f, Pad = Wave.Saw, PadVolume = 0.045f,
+                Kick = "x.......x.......", Snare = "....x..x....x.xx", Echo = 0.3f, Seed = 56,
             },
             Tune.Boss => BossStyle(null),
             // The home caves: a slow minor melody with echoes over a held bass and a soft pad.

@@ -741,7 +741,7 @@ namespace Game.Client
                 }
             }
             // The dungeons' gates once seen.
-            foreach (var gate in _client.Gates)
+            foreach (var gate in _client.GatesShown)
             {
                 if (!Seen(gate.X, gate.Y)) continue;
                 int inside = _client.DungeonOf(gate) is DungeonInstance standing ? _client.PlayersIn(standing) : 0;

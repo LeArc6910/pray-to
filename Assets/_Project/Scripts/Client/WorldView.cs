@@ -557,6 +557,7 @@ namespace Game.Client
         System.Func<int, int, Biome> _biomeAt;
         Func<int, int, Rgba?> _gateColors;
         IReadOnlyList<DungeonGate> _gateColorsFor;
+        int _gateColorsEnding;
         readonly Func<int, int, float> _arenaGlow;
         readonly Func<int, int, Rgba> _biomeTint;
         Texture2D _darkTexture;
@@ -919,12 +920,12 @@ namespace Game.Client
             }
             DrawReelGauge();
             // The people of the story: their names, gold for whoever a story (main or side) waits on now.
-            var waiting = _client.CurrentSteps.Select(s => s.Step.Who).ToList();
+            var waiting = _client.CurrentSteps.Select(s => s.Step.Who.Id).ToList();
             foreach (var (character, at) in _storyInView)
             {
                 var head = new Vector3(at.X, at.Y + 0.95f, 0);
                 if (Vector3.Distance(head, _self.Position) >= 7) continue;
-                bool turn = waiting.Contains(character);
+                bool turn = waiting.Contains(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
             // A signpost close by says where its road goes and which way (2026-11-11).
@@ -1765,6 +1766,15 @@ namespace Game.Client
         readonly List<string> _storyGone = new List<string>();
         readonly List<(CharacterDefinition Character, Vec2 At)> _storyInView = new List<(CharacterDefinition, Vec2)>();
 
+        // A place's people for this player's story now: who, a point of their own (the blink's phase), where they are and
+        // where they were a moment ago.
+        IEnumerable<(CharacterDefinition Character, Vec2 Home, Vec2 At, Vec2 Before)> PeopleOf(PlaceSite site, long clock)
+        {
+            int day = _client.DayMinutes;
+            foreach (var (now, before) in site.PeopleAt(clock, day, _client.StoryChoices).Zip(site.PeopleAt(clock - 6, day, _client.StoryChoices), (a, b) => (a, b)))
+                yield return (now.Character, new Vec2(now.Character.Index, site.Center.X), now.At, before.At);
+        }
+
         void DrawStoryPeople()
         {
             _storySeen.Clear();
@@ -1774,12 +1784,12 @@ namespace Game.Client
             foreach (var site in _client.Places)
             {
                 if (Vec2.Distance(self, site.Center) > PeopleRange + site.Radius) continue;
-                foreach (var (character, home) in site.People)
+                // As this player's story has left them (EB7, PlaceSite.PeopleAt).
+                foreach (var (character, home, at0, before) in PeopleOf(site, clock))
                 {
                     // Where they are now on their day's round (PlaceSite.PersonAt), and a moment ago, to face the way
                     // they walk and bob as they go.
-                    var at = site.PersonAt(character, home, clock, _client.DayMinutes);
-                    var before = site.PersonAt(character, home, clock - 6, _client.DayMinutes);
+                    var at = at0;
                     if (Vec2.Distance(self, at) > PeopleRange) continue;
                     // Facing and bobbing go by their own way; where they are drawn is nudged clear of the others.
                     bool walking = Vec2.Distance(at, before) > 0.01f;
@@ -1794,8 +1804,8 @@ namespace Game.Client
                     float phase = Time.time * (character.Walk == "run" ? 16 : 10);
                     int step = PeopleArt.Walks(character.Look, view) ? PeopleArt.WalkStep(walking, phase) : 0;
                     var figure = step > 0
-                        ? Sprites.Standing($"story/{character.Id}/{view}/step{step}", () => PeopleArt.Look(character.Look, color, 0, view, step))
-                        : Sprites.Standing($"story/{character.Id}/{view}/{frame}", () => PeopleArt.Look(character.Look, color, frame, view));
+                        ? Sprites.Standing($"story/{character.Id}/{character.Look}/{view}/step{step}", () => PeopleArt.Look(character.Look, color, 0, view, step))
+                        : Sprites.Standing($"story/{character.Id}/{character.Look}/{view}/{frame}", () => PeopleArt.Look(character.Look, color, frame, view));
                     _storySeen.Add(character.Id);
                     if (!_storyPeople.TryGetValue(character.Id, out var renderer))
                     {
@@ -4646,10 +4656,11 @@ namespace Game.Client
             foreach (var body in _others.Values)
                 if (body.Kind == BodyKind.Minion) _lights.Add(new LightSource(new Vec2(body.Position.x, body.Position.y), MinionLight, 0.7f, body.Color, tints: true));
             // The dungeons' gate rooms burn their dungeon's colour (B1c), worked out again when the gates are found.
-            if (_gateColorsFor != _client.Gates)
+            if (_gateColorsFor != _client.Gates || _gateColorsEnding != _client.Ending)
             {
                 _gateColorsFor = _client.Gates;
-                _gateColors = WorldLights.GateColors(_client.Gates, _client.DungeonSheet);
+                _gateColorsEnding = _client.Ending;
+                _gateColors = WorldLights.GateColors(_client.GatesShown.ToList(), _client.DungeonSheet);
             }
             _worldLights.AddTiles(_lights, _client.Map, left, bottom, size, Time.time, _biomeAt ??= (x, y) => _client.Biomes[x, y], _gateColors);
             AddSkyLights(left, bottom, size);

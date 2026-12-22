@@ -511,7 +511,7 @@ namespace Game.Client
         // The dungeons' gates once seen (World.Dungeon.cs, 묶음 5a), brighter with someone inside; in a dungeon, its doors out.
         void DrawDungeonMarks(Rect area, Rect window)
         {
-            foreach (var gate in _client.Gates)
+            foreach (var gate in _client.GatesShown)
             {
                 if (!Seen(gate.X, gate.Y)) continue;
                 bool busy = _client.DungeonOf(gate) is DungeonInstance standing && _client.PlayersIn(standing) > 0;

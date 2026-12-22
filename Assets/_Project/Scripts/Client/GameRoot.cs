@@ -362,7 +362,8 @@ namespace Game.Client
             if (_loader != null && _client.MapGeneration == null && _loader.Done) _loader = null;
             if (_loader != null && _loader.Advance()) _loader = null;
             NoteSteps(Time.unscaledDeltaTime);
-            if (_map != null && Controls.MapPressed())
+            bool ending = _storyScreen != null && _storyScreen.EndingOpen;
+            if (_map != null && !ending && Controls.MapPressed())
             {
                 _screens.Toggle(GameScreen.Map);
                 DevInfo.Note(_map.FullOpen ? "지도 열림" : "지도 닫힘");
@@ -386,7 +387,7 @@ namespace Game.Client
             }
             // The screens' keys (the person's keys of 2026-11-22): Tab·I the bag, K skills, P passives, U the character, J
             // the journal. A screen's key again closes it; another's switches to it.
-            if (_client.Status == ClientStatus.Playing)
+            if (_client.Status == ClientStatus.Playing && !ending)
             {
                 if (Controls.BagPressed()) ToggleScreen(GameScreen.Bag);
                 foreach (var screen in new[] { GameScreen.Skills, GameScreen.Passives, GameScreen.Character, GameScreen.Journal })
@@ -423,6 +424,7 @@ namespace Game.Client
             UpdateBiome(Time.deltaTime);
             UpdateDay();
             RememberKit();
+            _storyScreen?.UpdateEnding();
             var changedTiles = _client.TakeChangedTiles();
             _view.UpdateTiles(changedTiles);
             _map.UpdateTiles(changedTiles);
@@ -632,6 +634,8 @@ namespace Game.Client
         // The boss's theme at its phase while a boss is awake on screen, else the biome's tune, urgent in a fight
         // (WorldView.InCombat); the menu has the cave's. Under it the cave's drips or the lava's bubbles, and the hum of
         // the nearest running machine in view. The songs likely next are made ahead (Music.Prepare).
+        static readonly Tune[] EndingTunes = { Tune.EndingDawn, Tune.EndingKing, Tune.EndingBlade, Tune.EndingIron };
+
         void UpdateMusic(float deltaTime)
         {
             // A boss finisher lowers the music while it gathers and goes off (WorldView.Finisher.cs).
@@ -676,6 +680,8 @@ namespace Game.Client
                 if (_client.DungeonHere != null) song = song.In("dungeon");
                 Music.Prepare(Song.Field(tune, !fight, night));
             }
+            // An ending has its own (EB7).
+            if (_storyScreen != null && _storyScreen.EndingPlaying is int end && end >= 0) song = Song.Field(EndingTunes[end % EndingTunes.Length]);
             float nearest = float.MaxValue;
             foreach (var machine in _client.Machines())
             {
@@ -1370,6 +1376,15 @@ namespace Game.Client
         // Opens the list of waypoints and waystones, as the button over an open one does (Playtest "waypoints").
         internal bool OpenWaypoints() => _storyScreen != null && _storyScreen.OpenWaypoints();
         // The talk and the rumours (묶음 4c), for the playtests.
+        internal string EndingShown => _storyScreen?.EndingShown ?? "";
+        internal bool OpenMemory() => _storyScreen != null && _storyScreen.OpenMemory();
+        internal bool AnswerStory(int choice) => _storyScreen != null && _storyScreen.Answer(choice);
+        internal bool SkipTalk()
+        {
+            if (_storyScreen == null || !_storyScreen.Open) return false;
+            _storyScreen.Close();
+            return true;
+        }
         internal bool TalkNear() => _storyScreen != null && _storyScreen.TalkNear();
         internal string TalkText => _storyScreen?.TalkText;
         // The talk box (U3): whether one is up, its line still being typed, the portrait ("id:Expression"), where it was
@@ -1497,6 +1512,8 @@ namespace Game.Client
             // Space goes to a talk on screen, not the sword (Docs/UiRework.md 4-2).
             if (_storyScreen != null && _storyScreen.TalkOpen && Controls.SpaceHeld) attack = false;
             if (_screens.Covers) move = Vec2.Zero;
+            // An ending plays over the whole screen (EB7).
+            if (_storyScreen != null && _storyScreen.EndingOpen) (move, attack) = (Vec2.Zero, false);
             if (HoldAttack) attack = true;
             // A tap on the attack stick without pulling it swings at the nearest foe rather than where one walks
             // (Docs/WebDemo.md 터치, 2026-11-11, the research report's candidate 16).
@@ -2186,6 +2203,11 @@ namespace Game.Client
                 // A banner waits for the full screen to shut (U7: never under a window).
                 _view?.HoldBanner();
                 DrawFullScreen();
+            }
+            else if (_storyScreen != null && _storyScreen.EndingOpen && _client.Status == ClientStatus.Playing)
+            {
+                _view?.HoldBanner();
+                _storyScreen.DrawEnding();
             }
             else DrawPlay(dead);
             if (held != EventType.Ignore) e.type = held;

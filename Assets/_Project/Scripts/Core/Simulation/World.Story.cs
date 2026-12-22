@@ -39,16 +39,16 @@ namespace Game.Core
         public PlaceSite SiteOf(PlaceDefinition place) => place == null ? null : Places.FirstOrDefault(p => p.Definition == place);
 
         // The person of the story nearest the position within reach (TalkReach unless said), where they are at that
-        // time (PlaceSite.PersonAt), or null.
+        // time (PlaceSite.PersonAt), as one who gave these answers meets them (EB7), or null.
         public static (CharacterDefinition Character, Vec2 At)? CharacterNear(IReadOnlyList<PlaceSite> places, Vec2 position, long clock, float reach = TalkReach,
-            int dayMinutes = Calendar.BaseDayMinutes)
+            int dayMinutes = Calendar.BaseDayMinutes, IReadOnlyDictionary<int, int> choices = null)
         {
             (CharacterDefinition, Vec2)? best = null;
             float nearest = reach;
             foreach (var site in places)
             {
                 if (Vec2.Distance(position, site.Center) > site.Radius + reach + 1) continue;
-                foreach (var (character, at) in site.PeopleAt(clock, dayMinutes))
+                foreach (var (character, at) in site.PeopleAt(clock, dayMinutes, choices))
                 {
                     float distance = Vec2.Distance(position, at);
                     if (distance > nearest) continue;
@@ -100,7 +100,15 @@ namespace Game.Core
         {
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || Story == null) return false;
-            var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes);
+            // An ending's scene plays wherever the player is (StoryStep.IsEnding), so its end is told from anywhere.
+            if (StepOf(player) is StoryStep ending && ending.IsEnding)
+            {
+                int seen = Story.EndingAsk is StoryStep ask && player.StoryChoices.TryGetValue(ask.Index, out int answer) ? answer : -1;
+                if (seen >= 0) player.EndingsSeen |= 1 << seen;
+                CompleteStep(player, ending);
+                return true;
+            }
+            var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes, player.StoryChoices);
             if (near == null || !(GivenBy(player, near.Value.Character) is (StoryStep step, bool taken))) return false;
             if (!taken)
             {
@@ -121,12 +129,33 @@ namespace Game.Core
         {
             var player = FindPlayer(playerId);
             if (player == null || player.IsDead || Story == null) return false;
-            var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes);
+            var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes, player.StoryChoices);
             if (near == null || !(GivenBy(player, near.Value.Character) is (StoryStep step, _)) || choice < 0 || choice >= step.Choices.Count) return false;
+            // An answer shut to them (StoryChoice.When, EB7) is no answer.
+            if (!step.Choices[choice].OpenTo(player.StoryChoices)) return false;
             player.StoryChoices[step.Index] = choice;
             CompleteStep(player, step, step.Choices[choice].Step);
             return true;
         }
+
+        // The rift altar's memory (EB7, Docs/Scenario.md 4.12): by a rift portal or altar, one who has lived through an
+        // ending answers how it ends again. Only the answer changes (and with it who lives where, what is said and what
+        // the journal tells); where the story stands, what was felled and what is held stay. False away from an altar,
+        // before an ending, or for an answer shut to them.
+        public bool ChooseEndingAgain(int playerId, int choice)
+        {
+            var player = FindPlayer(playerId);
+            if (player == null || player.IsDead || EndingOf(player) < 0 || RiftPortalNear(player.Position) == null) return false;
+            var ask = Story.EndingAsk;
+            if (choice < 0 || choice >= ask.Choices.Count || !ask.Choices[choice].OpenTo(player.StoryChoices)) return false;
+            player.StoryChoices[ask.Index] = choice;
+            player.EndingsSeen |= 1 << choice;
+            player.JourneyVersion++;
+            return true;
+        }
+
+        // The ending the player has lived through and stands in now (0 to 3 for A to D), or -1.
+        public int EndingOf(Player player) => player == null || Story == null ? -1 : Story.EndingOf(player.JourneyStep, player.StoryChoices);
 
         void CompleteStep(Player player, StoryStep step, int? next = null)
         {
@@ -201,7 +230,7 @@ namespace Game.Core
         // the open waypoints that are still places, the answers given and where each side story that is still in the
         // sheet stood (a step no longer in that story starts it again).
         public void RestoreJourney(Player player, int step, bool taken, IEnumerable<string> waypoints, IEnumerable<(int Step, int Choice)> choices = null,
-            IEnumerable<(string Chain, int Step, bool Taken)> sides = null)
+            IEnumerable<(string Chain, int Step, bool Taken)> sides = null, int endingsSeen = 0)
         {
             int last = Story?.Steps.Count ?? int.MaxValue;
             player.JourneyStep = Math.Clamp(step, 0, last);
@@ -223,6 +252,7 @@ namespace Game.Core
                 if (open && !done) player.SideTaken.Add(chain);
             }
             foreach (var (at, choice) in choices ?? Enumerable.Empty<(int, int)>()) player.StoryChoices[at] = choice;
+            player.EndingsSeen = endingsSeen;
             foreach (string id in waypoints ?? Enumerable.Empty<string>())
             {
                 // A waystone's (World.Travel.cs) is kept whatever the world: each has one to a biome.

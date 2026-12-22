@@ -34,8 +34,7 @@ namespace Game.Client
             foreach (var site in _client.Places)
             {
                 if (Vec2.Distance(self, site.Center) > PeopleRange + site.Radius) continue;
-                foreach (var (character, home) in site.People)
-                    Add(character.Id, site.PersonAt(character, home, clock, day), site.PersonAt(character, home, clock - 6, day));
+                foreach (var (character, _, at, before) in PeopleOf(site, clock)) Add(character.Id, at, before);
                 if (kinds == null || kinds.Count == 0 || site.Radius == site.Definition.Radius) continue;
                 if (!_townsfolk.TryGetValue(site, out var people)) _townsfolk[site] = people = Townsfolk.Of(site, _client.Map, kinds, _client.Seed);
                 foreach (var person in people) Add(person, person.At(clock, day), person.At(clock - 6, day));

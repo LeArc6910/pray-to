@@ -9,8 +9,11 @@ namespace Game.Core
     // from the seed, so where they are is never sent or saved.
     public sealed class DungeonGate
     {
-        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false, BossDefinition lair = null, bool rift = false)
+        public DungeonGate(int index, int x, int y, Biome biome, int room = -1, bool cellar = false, BossDefinition lair = null, bool rift = false, CharacterDefinition follows = null, PlaceDefinition place = null, string spot = "")
         {
+            Follows = follows;
+            Place = place;
+            Spot = spot;
             Rift = rift;
             Lair = lair;
             Cellar = cellar;
@@ -34,6 +37,14 @@ namespace Game.Core
         public BossDefinition Lair { get; }
         // A rift defense's portal (World.RiftDefense.cs): made for one run, never one of the world's gates.
         public bool Rift { get; }
+        // Beside someone of the story whom an ending moves (BossDefinition.GateFollows, EB7: the king's dream by Lu's
+        // bed): one gate in each place they may live in, each player shown the one where theirs lives. Null for the rest.
+        public CharacterDefinition Follows { get; }
+        public PlaceDefinition Place { get; }
+        // Where in the place they stand (CharacterDefinition.Spot): a town has one for its middle and one for its gate.
+        public string Spot { get; }
+        public bool ShownTo(IReadOnlyDictionary<int, int> choices) =>
+            Follows == null || Follows.As(choices) is CharacterDefinition now && now.Place == Place && now.Spot == Spot;
         public Vec2 Center => TileMap.Center(X, Y);
     }
 
@@ -265,9 +276,22 @@ namespace Game.Core
             }
             foreach (var boss in bosses?.Bosses.Where(b => b.HasGate && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
                 if ((boss.GatePlace != null ? PlaceGateSpot(world, boss.GatePlace, gates) : GateSpot(world, boss.GateBiome.Value, gates)) is (int X, int Y) at)
-                    gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, boss.GateBiome ?? world.Biomes[at.X, at.Y], lair: boss));
+                    gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, boss.GateBiome ?? world.Biomes[at.X, at.Y], lair: boss,
+                        follows: Followed(world, boss), place: boss.GateFollows == null ? null : world.Places.First(p => p.Definition.Id == boss.GatePlace).Definition));
+            // The gates of those who move, after every other so no gate's number changes for them.
+            foreach (var boss in bosses?.Bosses.Where(b => b.GateFollows != null && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
+            {
+                if (!(Followed(world, boss) is CharacterDefinition person) || !gates.Any(g => g.Lair == boss)) continue;
+                foreach (var site in world.Places)
+                    foreach (var spot in site.Moved.Where(m => m.Own == person).GroupBy(m => m.Character.Spot))
+                        if (PlaceGateSpot(world, site.Definition.Id, gates, spot.First().At) is (int X, int Y) at)
+                            gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, world.Biomes[at.X, at.Y], lair: boss, follows: person, place: site.Definition, spot: spot.Key));
+            }
             return gates;
         }
+
+        static CharacterDefinition Followed(GeneratedWorld world, BossDefinition boss) =>
+            boss.GateFollows == null ? null : world.Places.SelectMany(p => p.People).Select(p => p.Character).FirstOrDefault(c => c.Id == boss.GateFollows);
 
         // How far a boss's own gate keeps from every other door, and the clear floor round it (tiles each way).
         const int GateApart = 10, GateClear = 1;
@@ -309,7 +333,7 @@ namespace Game.Core
 
         // Where a boss's gate in a place stands (BossDefinition.GatePlace): on the clear paving nearest the stairs' spot in
         // its court, off its waypoint and its people. From the map as made alone, as GateSpot. Null in a world without it.
-        static (int X, int Y)? PlaceGateSpot(GeneratedWorld world, string id, List<DungeonGate> lairs)
+        static (int X, int Y)? PlaceGateSpot(GeneratedWorld world, string id, List<DungeonGate> lairs, Vec2? beside = null)
         {
             var site = world.Places?.FirstOrDefault(p => p.Definition.Id == id);
             if (site == null) return null;
@@ -325,7 +349,7 @@ namespace Game.Core
                     }
                 if (Math.Abs(x - site.X) <= GateClear + 1 && Math.Abs(y - site.Y) <= GateClear + 1) return false;
                 var here = TileMap.Center(x, y);
-                return site.People.All(p => Vec2.Distance(p.At, here) > 2) && lairs.All(g => g.Lair?.GatePlace == id ? Math.Abs(g.X - x) > PlaceApart || Math.Abs(g.Y - y) > PlaceApart : Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
+                return site.People.All(p => Vec2.Distance(p.At, here) > 2) && (beside == null || site.Moved.All(m => Vec2.Distance(m.At, here) > 2)) && lairs.All(g => g.Lair?.GatePlace == id ? Math.Abs(g.X - x) > PlaceApart || Math.Abs(g.Y - y) > PlaceApart : Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
             }
             (int X, int Y)? Nearest(int cx, int cy, int far)
             {
@@ -335,6 +359,8 @@ namespace Game.Core
                             if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(cx + dx, cy + dy)) return (cx + dx, cy + dy);
                 return null;
             }
+            // Beside someone (EB7): three steps from where they stand.
+            if (beside is Vec2 bed) return Nearest((int)Math.Floor(bed.X) + 3, (int)Math.Floor(bed.Y), site.Radius);
             // Failing that, for a yard with its near half taken: the clear ground nearest the place itself, on any side.
             return Nearest(site.Court.X + StairsEast, site.Court.Y + StairsNorth, site.Radius) ?? Nearest(site.X, site.Y, site.Radius + GateApart);
         }

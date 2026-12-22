@@ -12,7 +12,8 @@ namespace Game.Client
     // [이야기]·[말 걸기]); the list of waypoints to go to; and the story's line at the top of the goal list, with which way
     // and how far. The talk (Docs/UiRework.md 4-2, U3) is a box at the bottom with the speaker's portrait (PortraitArt, a
     // face chosen for each line), a band in their colour with their name and hearts, and the words typed out.
-    sealed class StoryScreen
+    // How it ends (EB7) is StoryScreen.Ending.cs.
+    sealed partial class StoryScreen
     {
         readonly WorldClient _client;
         readonly Action<byte[]> _send;
@@ -23,7 +24,7 @@ namespace Game.Client
         bool _waypoints;
         Vector2 _waypointScroll;
         // What the player may answer at the end of the talk (story.csv choices, 2026-11-10), or null.
-        IReadOnlyList<(string Text, int Step)> _choices;
+        IReadOnlyList<StoryChoice> _choices;
         // After an answer: who asked and at which step, so their next words follow on as soon as the host moves on.
         CharacterDefinition _answered;
         int _answeredAt = -1;
@@ -50,7 +51,7 @@ namespace Game.Client
         public string LastRumor { get; private set; }
 
         // Whether a talk or the waypoint list covers the screen (the game keeps running underneath).
-        public bool Open => _lines != null || _waypoints;
+        public bool Open => _lines != null || _waypoints || EndingOpen;
 
         // Whether a talk is on screen: the skill keys and quick slots are not drawn meanwhile (4-2), and G, Space and
         // Enter go to it (Advance).
@@ -94,6 +95,13 @@ namespace Game.Client
 
         public void Close()
         {
+            // An ending is not shut half way: Esc goes to its closing words, and from them back to the game.
+            if (EndingOpen)
+            {
+                SkipEnding();
+                return;
+            }
+            _memory = false;
             _lines = null;
             _choices = null;
             _merchant = null;
@@ -107,6 +115,8 @@ namespace Game.Client
         public void DrawWorldButtons(Camera camera)
         {
             if (Open || _client.Held) return;
+            DrawMemoryButton(camera);
+            if (Open) return;
             // A waystone touched (3c, World.Travel.cs): its button opens the same list as a place's waypoint.
             var stone = _client.StoneNear();
             if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "길잡이 돌"))
@@ -189,11 +199,17 @@ namespace Game.Client
             _line = 0;
             _tellsHost = false;
             _choices = null;
+            _memory = false;
             _merchant = null;
             StartLine();
             LastRumor = null;
             if (_client.StepGivenBy(character) is (StoryStep step, bool taken))
             {
+                if (step.IsEnding)
+                {
+                    PlayEnding(step, false);
+                    return;
+                }
                 var said = step.LinesFor(_client.StoryChoices);
                 if (step.Choices.Count > 0)
                 {
@@ -248,6 +264,7 @@ namespace Game.Client
             _line = 0;
             _tellsHost = false;
             _choices = null;
+            _memory = false;
             LastRumor = null;
             _lines = new List<(string, string)> { (npc.Name, npc.LineFor(_client.Today, _client.HeartsWith(npc))) };
             StartLine();
@@ -285,6 +302,7 @@ namespace Game.Client
                 _line++;
                 StartLine();
             }
+            else if (EndingOpen) SkipEnding();
         }
 
         // The lines of the talk on screen, joined (for the playtests).
@@ -360,7 +378,7 @@ namespace Game.Client
         (string Id, string Look, Color? Color, NpcDefinition Npc) SpeakerOf(string name)
         {
             if (string.IsNullOrEmpty(name)) return ("", null, null, null);
-            var character = _client.Story?.Characters.FirstOrDefault(c => c.Name == name);
+            var character = _client.Story?.EveryLook.FirstOrDefault(c => c.Name == name);
             if (character != null) return (character.Id, character.Look, Parse(character.Color), _client.Npcs?.Npcs.FirstOrDefault(n => n.Name == name));
             var npc = _client.Npcs?.Npcs.FirstOrDefault(n => n.Name == name);
             if (npc != null) return (npc.Id, null, Parse(npc.Color), npc);
@@ -520,7 +538,7 @@ namespace Game.Client
         {
             float height = ActionHeight;
             var row = lay.Actions;
-            string next = last ? (_tellsHost ? "알겠다" : "닫기") : "다음";
+            string next = EndingOpen ? "다음" : last ? (_tellsHost ? "알겠다" : "닫기") : "다음";
             if (Ui.Button(new Rect(row.xMax - 100, row.y, 100, height), next, last && _tellsHost ? Ui.Look.Primary : Ui.Look.Normal))
             {
                 if (typing)
@@ -534,6 +552,11 @@ namespace Game.Client
                     _line++;
                     StartLine();
                     return false;
+                }
+                if (EndingOpen)
+                {
+                    SkipEnding();
+                    return true;
                 }
                 if (_tellsHost) _send(_client.TalkStoryCommand());
                 _lines = null;
@@ -556,8 +579,25 @@ namespace Game.Client
             for (int i = 0; i < _choices.Count; i++)
             {
                 var rect = new Rect(area.x + i % columns * (width + ChoiceGap), area.y + i / columns * (height + ChoiceGap), width, height);
-                if (!Ui.Button(rect, _choices[i].Text)) continue;
+                // One shut to this player is drawn faint, and says why when pressed (EB7, StoryChoice.Reason).
+                bool open = _choices[i].OpenTo(_client.StoryChoices);
+                var colour = GUI.color;
+                if (!open) GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * 0.5f);
+                bool pressed = Ui.Button(rect, _choices[i].Text + (_memory && (_client.EndingsSeen & 1 << i) != 0 ? " (본 끝)" : ""));
+                GUI.color = colour;
+                if (!pressed) continue;
                 Sounds.Play(Sound.Click);
+                if (!open)
+                {
+                    _lines[_line] = (_lines[_line].Name, _choices[i].Reason);
+                    StartLine();
+                    return false;
+                }
+                if (_memory)
+                {
+                    Remember(i);
+                    return true;
+                }
                 _send(_client.ChooseStoryCommand(i));
                 var asker = _client.CurrentSteps.FirstOrDefault(s => s.Step.Choices == _choices).Step;
                 _answered = asker?.Who;

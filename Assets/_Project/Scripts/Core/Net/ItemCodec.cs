@@ -325,6 +325,8 @@ namespace Game.Core
         // The slots kept as layout Item (World.SaveSkillSet), or that layout put back (World.LoadSkillSet), 0.156.0.
         SaveSkillSet,
         LoadSkillSet,
+        // How it ends answered again (Index 0 to 3) at a rift altar (World.ChooseEndingAgain, EB7), 0.173.0.
+        ChooseEnding,
     }
 
     // A player asking the host to change their gear, use a consumable, craft or build. Item is an item id; Slot is
