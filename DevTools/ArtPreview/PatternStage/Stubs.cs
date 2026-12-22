@@ -1,0 +1,73 @@
+using System;
+using Game.Core;
+using UnityEngine;
+
+// The rest of the client the screen code asks: the menu's choices as they come, no sound, no words on screen.
+namespace Game.Client
+{
+    static class Settings
+    {
+        public static bool ScreenShake => true;
+        public static bool ReduceMotion => false;
+        public static bool BossIntro => false;
+        public static bool FadeBehind => true;
+        public static bool RecordedSounds => false;
+        // A film is to be read, so the dark of the caves is off (Program.cs, --dark turns it on).
+        public static bool Darkness { get; set; }
+        public static string Language => "ko";
+    }
+
+    static class Sounds
+    {
+        public static void Play(Sound sound, float volume = 1, string set = null) { }
+        public static void Step(Ground ground, float volume) { }
+        public static void StepAt(Ground ground, Vector3 at, Vector3 listener, float volume) { }
+        public static void PlayAt(Sound sound, Vector3 at, Vector3 listener, float volume = 1, string set = null) { }
+        public static bool PlaySkillAt(string id, Vector3 at, Vector3 listener, float volume = 1) => true;
+        public static void PlayCreatureAt(string monster, Voice voice, Vector3 at, Vector3 listener, float volume = 0.6f) { }
+    }
+
+    static class Music
+    {
+        public static float Lowered { get; set; } = 1;
+    }
+
+    static class Ui
+    {
+        public static float Width => Screen.width;
+        public static float Height => Screen.height;
+        public static bool Probing => false;
+        public static Rect FullScreen => new Rect(0, 0, Width, Height);
+        public static Vector2 FromScreen(Vector2 pixels) => pixels;
+        public static GUIStyle Text(GUIStyle style, int size, bool bold = false) => style;
+        public static string Wrap(string text, GUIStyle style, float width) => text;
+    }
+
+    static class Controls
+    {
+        public static bool UsingTouch => false;
+    }
+
+    static class GameRoot
+    {
+        public static string ShortTwinName(Game.Core.BossDefinition twin) => twin.Name;
+        public static string RiftBanner(SimEvent e, int me) => null;
+        public static Rect BannerRoom => Ui.FullScreen;
+        public static float Banner => 0;
+    }
+
+    static class UltimateCutscene
+    {
+        public static void Play(SkillDefinition skill) { }
+    }
+
+    static class Hints
+    {
+        public static bool FirstTime(string id) => false;
+    }
+
+    static class DevInfo
+    {
+        public static void DarkTime(float milliseconds) { }
+    }
+}

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Films the bosses' attacks as the game draws them: the real host and client (Game.Core) and the real screen code
+       (WorldView) on a small stand-in for the part of Unity it uses (Unity/), written out as GIFs (Docs/Commands.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- The name the Core keeps its internals open to, and the screen code expects. -->
+    <AssemblyName>Game.Client</AssemblyName>
+    <RootNamespace>Game.Client</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Client>../../../Assets/_Project/Scripts/Client</Client>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs;Unity/*.cs" />
+    <Compile Include="../Gif.cs;../Png.cs" />
+    <Compile Include="$(Client)/Art/**/*.cs" />
+    <Compile Include="$(Client)/WorldView*.cs" />
+    <Compile Include="$(Client)/Sprites.cs;$(Client)/Shapes.cs;$(Client)/PropAtlas.cs;$(Client)/WeaponFeel.cs;$(Client)/Feel.cs;$(Client)/Palette.cs;$(Client)/MonsterLook.cs;$(Client)/Strings.cs;$(Client)/GameSheets.cs;$(Client)/Recordings.cs" />
+    <ProjectReference Include="../../Game.Core/Game.Core.csproj" />
+  </ItemGroup>
+
+</Project>

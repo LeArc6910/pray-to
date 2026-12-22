@@ -230,6 +230,8 @@ node DevTools/WebPlaytest/clip.js --side before.gif after.gif compare.gif
 node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--wait <커밋>] --out /tmp/patterns
 # 왕실 거신: 늘 도는 바늘 때문에 플레이어가 바닥 위험을 앞서 보고 걷는다(move: plan, 상태의 floor). hands·held·ring·second_hand는 공격 없이 바닥 장치만
 node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
+# 같은 일을 브라우저와 배포 없이(보스 id만 바꾼다. 실제 Core 월드와 게임의 화면 코드를 Unity 없이 그린다. 흰 고리 = 플레이어, 초록 점선 고리 = 피할 자리). out/patterns/<보스>/<공격>.gif. 공격을 안 적으면 전부, "먼저>찍을 것"은 앞 공격을 안 보이게 먼저 쓴다. --list 공격 목록, --sheet 프레임표 PNG, --phase n, --dark, --out 폴더. 플레이어가 맞은 공격이 있으면 끝 코드 2
+dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
 
 # Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
 

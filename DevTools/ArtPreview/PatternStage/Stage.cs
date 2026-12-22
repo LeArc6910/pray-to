@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Core;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Game.Client
+{
+    sealed class Film
+    {
+        public int Width, Height, Hits;
+        public List<(Rgba[] Pixels, int Centiseconds)> Frames = new List<(Rgba[], int)>();
+
+        // Every sixth frame side by side, to look a film over at a glance.
+        public void SaveSheet(string path)
+        {
+            const int columns = 4;
+            var shown = Frames.Where((_, i) => i % 6 == 0).ToList();
+            int rows = (shown.Count + columns - 1) / columns;
+            var sheet = new PixelImage(Width * columns, Height * rows);
+            for (int i = 0; i < shown.Count; i++)
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++) sheet[i % columns * Width + x, i / columns * Height + y] = shown[i].Pixels[y * Width + x];
+            Png.Save(sheet, path);
+        }
+    }
+
+    // A game of one player before one boss, played and drawn without Unity.
+    sealed class Stage
+    {
+        public const int FramesPerSecond = 20;
+        const float ReactionSeconds = 0.35f;
+        const float LeadSeconds = 0.4f;
+        const float TailSeconds = 0.7f;
+        const float MostSeconds = 9;
+        const int Tries = 6;
+        const float PairApart = 5;
+        const int PixelsPerTile = 16;
+        // The world of the test ground (Client/TestGround.Seed): every boss has its place in it.
+        const ulong Seed = 20261126;
+
+        readonly BossDefinition _definition;
+        readonly WorldHost _host;
+        readonly WorldClient _client;
+        readonly Camera _camera;
+        readonly WorldView _view;
+        readonly Player _player;
+        readonly Boss _boss;
+        float _tickClock;
+        Vec2 _middle;
+        int _width, _height;
+
+        World World => _host.World;
+
+        public Stage(GameData data, BossDefinition definition)
+        {
+            _definition = definition;
+            var config = new HostConfig { MapSize = WorldGenerator.GameSize, MapVersion = WorldGenerator.NewWorldVersion, ViewRange = 30, MaxHazardsPerSnapshot = 64, MaxProjectilesPerSnapshot = 120, MaxSnapshotBytes = 60000 };
+            _host = new WorldHost(Seed, data.Monsters, data.Loot, config, new WorldConfig { EnemyTarget = 0 }, data.Bosses, data.Classes, data.Tiles, npcs: data.Npcs, story: data.Story);
+            _client = new WorldClient("film", "film", data.Monsters, data.Bosses, data.Loot, data.Classes, null, data.Tiles) { Npcs = data.Npcs, Story = data.Story };
+            _host.Receive(1, _client.JoinMessage());
+            for (int i = 0; i < 20 && _client.Status != ClientStatus.Playing; i++) Tick(Vec2.Zero, Vec2.Zero, false);
+            if (_client.Status != ClientStatus.Playing) throw new InvalidOperationException("the player never got in");
+            World.TestGround = true;
+            _player = World.Players[0];
+            World.SetUndying(_player.Id, true);
+            _boss = World.Bosses.FirstOrDefault(b => b.Definition.Id == definition.Id) ?? World.OpenLairOf(definition.Id)
+                ?? throw new InvalidOperationException($"{definition.Id} has no place in this world");
+            _camera = new GameObject("Camera").AddComponent<Camera>();
+            _camera.orthographic = true;
+            _camera.orthographicSize = 12;
+            _view = new WorldView(_client, _camera);
+        }
+
+        // Whether a wall ran that the game itself does not draw: its screen draws one (WorldView.DrawWave) only about the
+        // middle of an arena it was told of (WorldClient.Arenas), and a lair opened in play is not among them.
+        public bool WallUnseenInGame { get; private set; }
+
+        // The game's picture. For as long as a wall is drawn, and no longer (the floor is laid by the same list), the
+        // screen is told of the lair.
+        void Render(float alpha, float seconds)
+        {
+            var known = _client.Arenas;
+            bool untold = _client.Hazards().Any(h => h.State.Shape == HazardShape.Wave) && known.All(a => Vec2.Distance(a, _boss.Home) > 1);
+            WallUnseenInGame |= untold;
+            if (untold) Arenas.SetValue(_client, known.Append(_boss.Home).ToArray());
+            _view.Render(alpha, seconds);
+            if (untold) Arenas.SetValue(_client, known);
+        }
+
+        static readonly System.Reflection.PropertyInfo Arenas = typeof(WorldClient).GetProperty(nameof(WorldClient.Arenas));
+
+        IEnumerable<Boss> Bodies => _boss.Twin == null ? new[] { _boss } : new[] { _boss, _boss.Twin };
+
+        public Film Film(string bodyId, BossAttack attack, int phase, string before = null)
+        {
+            Film best = null;
+            WallUnseenInGame = false;
+            for (int i = 0; i < Tries; i++)
+            {
+                var film = Take(bodyId, attack, phase, i, before);
+                if (film == null) return best;
+                if (best == null || film.Hits < best.Hits) best = film;
+                if (best.Hits == 0) break;
+            }
+            return best;
+        }
+
+        Film Take(string bodyId, BossAttack attack, int phase, int nth, string before)
+        {
+            var actor = Prepare(bodyId, attack, phase, nth);
+            if (before != null) Play(before);
+            bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
+            _width = (wide ? 32 : 24) * PixelsPerTile;
+            _height = (wide ? 24 : 18) * PixelsPerTile;
+            _middle = Bodies.Count() > 1 && attack.Joint ? _boss.Home : (actor.Position + _player.Position) / 2;
+            var film = new Film { Width = _width, Height = _height };
+            var dodger = new Dodger(World, _player, actor);
+            World.ClearHits(_player.Id);
+            for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, actor);
+            if (!World.ForceAttack(actor, attack.Id)) return null;
+            bool begun = false;
+            int quiet = 0;
+            int reaction = World.Ticks(ReactionSeconds);
+            for (int i = 0; i < MostSeconds * FramesPerSecond && quiet < TailSeconds * FramesPerSecond; i++)
+            {
+                Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
+                bool busy = Busy(actor);
+                begun |= busy;
+                quiet = busy ? 0 : quiet + 1;
+            }
+            film.Hits = World.HitCount(_player.Id);
+            return film;
+        }
+
+        bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.VolleysLeft > 0 || actor.RepeatNext
+            || World.Hazards.Any(h => !h.Lingers && !h.Safe && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
+
+        // An attack played out off the film, for what it leaves standing (the pillars that bend a beam).
+        void Play(string id)
+        {
+            var actor = Bodies.First(b => b.Definition.Attacks.Any(a => a.Id == id));
+            var attack = actor.Definition.Attacks.First(a => a.Id == id);
+            var stood = _player.Position;
+            if (!World.ForceAttack(actor, id)) return;
+            for (int t = 0; t < World.Ticks(MostSeconds) && (t < 5 || Busy(actor)); t++) Idle(actor, attack);
+            foreach (var body in Bodies) body.Position = body.Start;
+            Put(stood);
+        }
+
+        // Woken in the phase asked for, everything of the take before gone, the player in the way of what is to come.
+        Boss Prepare(string bodyId, BossAttack attack, int phase, int nth)
+        {
+            var near = _boss.Home + new Vec2(0, -4);
+            Put(near);
+            if (_boss.State == BossState.Dormant) World.Wake(_boss);
+            for (int i = 0; i < World.Ticks(14) && Bodies.Any(b => b.State == BossState.Enter || b.State == BossState.Roar || b.State == BossState.Dormant); i++) Idle();
+            for (int i = 0; i < 4 && _boss.Phase < phase; i++)
+            {
+                float line = _definition.Thresholds[_boss.Phase - 1] / 100f;
+                foreach (var body in Bodies) World.Hurt(body, (int)Math.Max(1, body.Health - body.MaxHealth * (line - 0.02f)));
+                Put(near);
+                for (int t = 0; t < World.Ticks(8) && (t < 10 || Bodies.Any(b => b.State == BossState.Roar || b.State == BossState.Interlude)); t++) Idle();
+            }
+            // What the take before left on the floor goes first.
+            for (int t = 0; t < World.Ticks(12) && (t < World.Ticks(0.6f) || World.Hazards.Any(h => h.Lingers && h.Damage > 0) || World.Projectiles.Any(p => !p.Friendly)); t++) Idle();
+            var actor = Bodies.First(b => b.Definition.Id == bodyId);
+            foreach (var body in Bodies) body.Position = body.Start;
+            // What passes between the two is seen with room between them, and the player in it (or by one of them).
+            if (_boss.Twin != null && (attack.Shape == AttackShape.Cord || attack.Shape == AttackShape.Swap))
+            {
+                _boss.Position = _boss.Home + new Vec2(-PairApart, 0.5f);
+                _boss.Twin.Position = _boss.Home + new Vec2(PairApart, 0.5f);
+                Put(_boss.Home + new Vec2(attack.Shape == AttackShape.Swap ? PairApart - 1.9f : -0.8f, attack.Shape == AttackShape.Swap ? -0.6f : 0.3f));
+            }
+            else Put(StandBefore(actor, attack, nth));
+            for (int t = 0; t < World.Ticks(0.5f); t++) Idle();
+            return actor;
+        }
+
+        // Before the boss, at the reach of its blow, where there is open floor all about: below it when it can be.
+        Vec2 StandBefore(Boss actor, BossAttack attack, int nth)
+        {
+            float reach = attack.Shape == AttackShape.Cone ? attack.Radius * 0.7f : 5;
+            reach = Math.Clamp(reach, actor.Definition.Radius + 1.2f, 5) + nth * 0.3f;
+            var walker = new Dodger(World, _player, actor);
+            Vec2 best = actor.Position + new Vec2(0, -reach);
+            float most = float.MinValue;
+            for (int i = 0; i < 16; i++)
+            {
+                var way = Vec2.FromAngle(-MathF.PI / 2 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * MathF.PI / 8);
+                var at = actor.Position + way * reach;
+                if (!_boss.Arena.Holds(at, -1) || !walker.Clear(at, at)) continue;
+                float room = walker.Clear(at, actor.Position) ? 6 : 0;
+                for (int j = 0; j < 8; j++) room += walker.Clear(at, at + Vec2.FromAngle(j * MathF.PI / 4) * 3) ? 1 : 0;
+                float score = room - i * 0.2f;
+                if (score <= most) continue;
+                most = score;
+                best = at;
+            }
+            return best;
+        }
+
+        void Put(Vec2 at)
+        {
+            _player.Position = Collision.Resolve(World.Map, at, World.PlayerRadius);
+            _player.Corrections++;
+        }
+
+        // No body begins anything of its own accord.
+        void Hold(Boss actor, BossAttack attack)
+        {
+            foreach (var body in Bodies)
+            {
+                bool acts = attack != null && (body == actor || attack.Joint) && body.Attack != null && body.Attack.Id == attack.Id;
+                if (body.IsDead || body.State == BossState.Dormant || body.State == BossState.Enter || body.State == BossState.Roar || body.State == BossState.Interlude || body.State == BossState.Down) continue;
+                if (acts && body.State != BossState.Approach && body.State != BossState.Recover) continue;
+                if (acts && body.State == BossState.Recover && (body.VolleysLeft > 0 || body.RepeatNext)) continue;
+                body.State = BossState.Recover;
+                body.StateTicks = 1000;
+            }
+        }
+
+        void Idle(Boss actor = null, BossAttack attack = null)
+        {
+            Hold(actor, attack);
+            Tick(Vec2.Zero, new Vec2(0, 1), false);
+            _view.UpdateTiles(_client.TakeChangedTiles());
+            var slots = _client.TakeRebuiltSlots();
+            if (slots.Count > 0) _view.RelaySlots(slots);
+            _client.AdvanceRenderClock(World.TickSeconds);
+            Time.deltaTime = World.TickSeconds;
+            Time.time += World.TickSeconds;
+            Render(1, World.TickSeconds);
+        }
+
+        void Tick(Vec2 move, Vec2 aim, bool roll)
+        {
+            if (_player != null) _player.Health = _player.Stats.MaxHealth;
+            byte[] input = _client.Step(move, aim, false, roll);
+            if (input != null) _host.Receive(1, input);
+            _host.Tick();
+            foreach (var sent in _host.TakeOutgoing())
+                if (sent.Connection == 1) _client.Receive(sent.Data);
+        }
+
+        bool Seen(Vec2 at) => MathF.Abs(at.X - _middle.X) < _width / 2f / PixelsPerTile && MathF.Abs(at.Y - _middle.Y) < _height / 2f / PixelsPerTile;
+
+        void Frame(Film film, Dodger dodger, Vec2 aim, Boss actor, int reaction = 0, BossAttack attack = null)
+        {
+            const float seconds = 1f / FramesPerSecond;
+            _tickClock += seconds;
+            while (_tickClock >= World.TickSeconds)
+            {
+                _tickClock -= World.TickSeconds;
+                Hold(actor, attack);
+                var (move, roll) = dodger?.Step(reaction) ?? (Vec2.Zero, false);
+                Tick(move, aim, roll);
+            }
+            Time.deltaTime = seconds;
+            Time.time += seconds;
+            _client.AdvanceRenderClock(seconds);
+            _view.UpdateTiles(_client.TakeChangedTiles());
+            Render(_tickClock / World.TickSeconds, seconds);
+            var kept = _camera.transform.position;
+            _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
+            var drawn = Scene.Draw(_camera, _width, _height, PixelsPerTile);
+            _camera.transform.position = kept;
+            var pixels = new Rgba[drawn.Length];
+            for (int i = 0; i < drawn.Length; i++) pixels[i] = new Rgba(drawn[i].r, drawn[i].g, drawn[i].b, 255);
+            float beat = film.Frames.Count / (float)FramesPerSecond;
+            if (dodger?.Goal is Vec2 goal) Marks.Goal(pixels, _width, _height, At(goal), beat);
+            Marks.Me(pixels, _width, _height, At(_client.Position), beat);
+            film.Frames.Add((pixels, 100 / FramesPerSecond));
+        }
+
+        (float X, float Y) At(Vec2 world) => ((world.X - _middle.X) * PixelsPerTile + _width / 2f, _height / 2f - (world.Y - _middle.Y) * PixelsPerTile);
+    }
+
+    // What the film adds over the game's picture: a white ring and arrow for the player, a green one for where to go.
+    static class Marks
+    {
+        static readonly Rgba White = new Rgba(255, 255, 255, 255), Green = new Rgba(96, 255, 128, 255), Edge = new Rgba(16, 20, 28, 255);
+
+        public static void Me(Rgba[] into, int w, int h, (float X, float Y) at, float beat)
+        {
+            Ring(into, w, h, at.X, at.Y, 9, White, false, beat);
+            Arrow(into, w, h, at.X, at.Y - 26 + MathF.Round(MathF.Sin(beat * 6)), White);
+        }
+
+        public static void Goal(Rgba[] into, int w, int h, (float X, float Y) at, float beat)
+        {
+            Ring(into, w, h, at.X, at.Y, 13, Green, true, beat);
+            Ring(into, w, h, at.X, at.Y, 12, Green, true, beat);
+        }
+
+        static void Ring(Rgba[] into, int w, int h, float x, float y, float radius, Rgba color, bool dashed, float beat)
+        {
+            int steps = (int)(radius * 8);
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < steps; i++)
+                {
+                    float angle = i * 2 * MathF.PI / steps;
+                    if (dashed && MathF.Sin(angle * 6 + beat * 3) < -0.2f) continue;
+                    float r = pass == 0 ? radius + 1 : radius;
+                    Dot(into, w, h, x + MathF.Cos(angle) * r, y + MathF.Sin(angle) * r * 0.8f, pass == 0 ? Edge : color);
+                }
+        }
+
+        static void Arrow(Rgba[] into, int w, int h, float x, float y, Rgba color)
+        {
+            for (int j = -1; j <= 5; j++)
+                for (int i = -5; i <= 5; i++)
+                {
+                    int half = 4 - j;
+                    bool inside = j >= 0 && j <= 4 && Math.Abs(i) <= half;
+                    if (inside || Math.Abs(i) <= half + 1) Dot(into, w, h, x + i, y + j, inside ? color : Edge);
+                }
+        }
+
+        static void Dot(Rgba[] into, int w, int h, float x, float y, Rgba color)
+        {
+            int px = (int)MathF.Floor(x), py = (int)MathF.Floor(y);
+            if (px >= 0 && py >= 0 && px < w && py < h) into[py * w + px] = color;
+        }
+    }
+}
