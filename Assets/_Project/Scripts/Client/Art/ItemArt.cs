@@ -480,6 +480,7 @@ namespace Game.Client
             "gate_twins" => (Rgba.Hex("#A8E4FF"), Rgba.Hex("#FF8A22")),
             // Gold light and old bronze.
             "royal_colossus" => (Rgba.Hex("#FFD660"), Rgba.Hex("#8A5A2C")),
+            "hero_kyle" => (Rgba.Hex("#FFC9A8"), Rgba.Hex("#D9502E")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 

@@ -117,4 +117,4 @@
 
 - 아라네 세 단 굴: 봇이 세 판 중 두 판을 500초 안에 못 잡음(둥근 방 99초). 사람이 싸워 보고 정한다(`Docs/NextTasks.md`)
 - 수호자 기둥 홀은 봇이 가끔 전멸(기둥 뒤로 피하지 못하는 봇의 한계로 보임). 손맛은 사람이 볼 것
-- 엔드게임 보스(`Docs/EndgameBosses.md`)의 `Dial`·`Split` 모양과 새벽(`Dawn`) 깨우기는 이름과 규칙 자리만 있다. 모양은 `LairGenerator`·`WorldGenerator.ArenaForms`에 칸 깎기를 더하면 된다
+- 엔드게임 보스(`Docs/EndgameBosses.md`)의 `Dial`·`Split` 모양과 새벽(`Dawn`) 깨우기는 이름과 규칙 자리만 있다. 모양은 `LairGenerator`·`WorldGenerator.ArenaForms`에 칸 깎기를 더하면 된다. 새벽 깨우기는 용사 카일이 처음 쓴다(2026-12-22, `dawn>props:4`, `Docs/Bosses.md` 용사 카일)

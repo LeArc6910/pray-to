@@ -1354,6 +1354,22 @@ namespace Game.Client
                 BossPose.Roar => ColossusArt.StrikeFrame(ColossusPose.Roar) + 4 + frame % 4,
                 _ => frame,
             }, 1, 200, 340, 90),
+            // Kyle the hero (EB2): a man of the village's own size, drawn from a skeleton (HeroKyleArt).
+            "hero_kyle" => HeroKyleArt.Draw(view, pose switch
+            {
+                BossPose.Windup => KylePose.CutAim,
+                BossPose.Strike => KylePose.Cut,
+                BossPose.Charge => KylePose.Thrust,
+                BossPose.Roar => KylePose.Roar,
+                _ => KylePose.Idle,
+            }, pose switch
+            {
+                BossPose.Windup => HeroKyleArt.FramesOf(KylePose.CutAim) - 1,
+                BossPose.Strike => HeroKyleArt.StrikeFrame(KylePose.Cut),
+                BossPose.Charge => HeroKyleArt.StrikeFrame(KylePose.Thrust),
+                BossPose.Roar => HeroKyleArt.RoarFrom + frame % (HeroKyleArt.FramesOf(KylePose.Roar) - HeroKyleArt.RoarFrom),
+                _ => frame % HeroKyleArt.FramesOf(KylePose.Idle),
+            }),
             _ => Warden(color, frame, view, pose),
         };
 

@@ -77,6 +77,8 @@ namespace Game.Core
         {
             ArenaKind.Mine => PropKind.Vein,
             ArenaKind.Warcamp => PropKind.Banner,
+            // The straw dummies one practises on (EB2): knocked down before the fight, cut down in it.
+            ArenaKind.Clearing => PropKind.Pillar,
             _ => PropKind.Egg,
         };
 

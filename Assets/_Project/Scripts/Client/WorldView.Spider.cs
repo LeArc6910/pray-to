@@ -760,6 +760,8 @@ namespace Game.Client
             public bool Twin, Ember;
             // The royal colossus's (WorldView.RoyalColossus.cs).
             public bool Colossus;
+            // The hero's, who only kneels (WorldView.HeroKyle.cs).
+            public bool Kyle;
         }
 
         readonly System.Collections.Generic.List<Fall> _falls = new System.Collections.Generic.List<Fall>();
@@ -797,6 +799,11 @@ namespace Game.Client
                 if (fall.Queen)
                 {
                     if (!UpdateQueenFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Kyle)
+                {
+                    if (!UpdateKyleFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Twin)

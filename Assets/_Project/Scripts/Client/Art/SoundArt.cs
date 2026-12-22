@@ -219,6 +219,26 @@ namespace Game.Client
         ColossusChain,
         ColossusEntrance,
         ColossusFall,
+        // Kyle the hero (HeroKyleSound.cs).
+        KyleDraw,
+        KyleSheathe,
+        KyleCut,
+        KyleCutHeavy,
+        KyleStance,
+        KyleRead,
+        KyleEchoGeneral,
+        KyleEchoSamurai,
+        KyleEchoKnight,
+        KyleEchoTitan,
+        KyleEchoVoid,
+        KyleShade,
+        KyleStraw,
+        KyleMistCharge,
+        KyleFlashRelease,
+        KyleDuskCharge,
+        KyleSevenRelease,
+        KyleDawnBreak,
+        KyleYieldEnd,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -299,6 +319,25 @@ namespace Game.Client
                 case Sound.ColossusChain: return ColossusChain();
                 case Sound.ColossusEntrance: return ColossusEntrance();
                 case Sound.ColossusFall: return ColossusFall();
+                case Sound.KyleDraw: return KyleDraw();
+                case Sound.KyleSheathe: return KyleSheathe();
+                case Sound.KyleCut: return KyleCut();
+                case Sound.KyleCutHeavy: return KyleCut(1);
+                case Sound.KyleStance: return KyleStance();
+                case Sound.KyleRead: return KyleRead();
+                case Sound.KyleEchoGeneral: return KyleEcho(0);
+                case Sound.KyleEchoSamurai: return KyleEcho(1);
+                case Sound.KyleEchoKnight: return KyleEcho(2);
+                case Sound.KyleEchoTitan: return KyleEcho(3);
+                case Sound.KyleEchoVoid: return KyleEcho(4);
+                case Sound.KyleShade: return KyleShade();
+                case Sound.KyleStraw: return KyleStraw();
+                case Sound.KyleMistCharge: return KyleMistCharge();
+                case Sound.KyleFlashRelease: return KyleFlashRelease();
+                case Sound.KyleDuskCharge: return KyleDuskCharge();
+                case Sound.KyleSevenRelease: return KyleSevenRelease();
+                case Sound.KyleDawnBreak: return KyleDawnBreak();
+                case Sound.KyleYieldEnd: return KyleYieldEnd();
             }
             var parts = new List<Part>();
             float level = 1;

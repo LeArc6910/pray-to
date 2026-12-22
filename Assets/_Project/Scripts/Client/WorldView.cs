@@ -1444,6 +1444,7 @@ namespace Game.Client
             DrawForces(_client.Hazards());
             DrawGateHall();
             DrawClockHall();
+            DrawKyleClearing();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;
@@ -2593,6 +2594,12 @@ namespace Game.Client
                         if (Vector3.Distance(ice, _self.Position) <= ShakeRange) _shake = Mathf.Max(_shake, 0.2f);
                         break;
                     }
+                    if (e.Target == 0 && e.Amount == 3 && Find(e.Source)?.Id == KyleId)
+                    {
+                        // A straw dummy cut in two by the hero's stroke (World.FellDummies).
+                        DummyFelled(new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
                     var source = Find(e.Source);
@@ -3047,6 +3054,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "crown_wraith") CrownWraithFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && IsGateTwin(fallen.Id)) GateTwinFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ColossusId) ColossusFalls(fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == KyleId) KyleYields(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3059,6 +3067,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "crown_wraith" && _bossesSeen.ContainsKey(e.Source)) CrownWraithFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && IsGateTwin(_bossInView?.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3512,7 +3521,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3636,6 +3645,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == "crown_wraith")
             {
                 AnimateCrownWraith(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == KyleId)
+            {
+                AnimateKyle(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && IsGateTwin(body.Id))

@@ -306,7 +306,8 @@ namespace Game.Client
                     // One met already lit makes no sound.
                     if (prop.Lit) _propsLit.Add(prop.Id);
                     // A pillar grinds up out of the floor in a burst of dust (R2b).
-                    if (prop.Kind == PropKind.Pillar)
+                    if (prop.Kind == PropKind.Pillar && KylesGround) DummyRises(new Vector3(prop.Position.X, prop.Position.Y, 0));
+                    else if (prop.Kind == PropKind.Pillar)
                     {
                         Impact(new Vector3(prop.Position.X, prop.Position.Y, 0), 0.6f);
                         Hear(Sound.PillarRise, new Vector3(prop.Position.X, prop.Position.Y, 0), 0.8f);
@@ -360,6 +361,12 @@ namespace Game.Client
                     sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y, 0);
                     sprite.transform.localScale = Vector3.one;
                 }
+                // The pillars of Kyle's clearing are his straw dummies (WorldView.HeroKyle.cs).
+                if (prop.Kind == PropKind.Pillar && KylesGround)
+                {
+                    sprite.sprite = DummySprite(DummyLook(propAt), HeroKyleArt.DummyPart.Whole);
+                    sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y - DummyFoot, 0);
+                }
                 // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone
                 // the lit crystal's glow hid its own circle).
                 sprite.color = lit > 0 && prop.Kind == PropKind.Crystal ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
@@ -372,7 +379,8 @@ namespace Game.Client
                 _propLooks.Remove(id);
                 bool goneUnlit = !_propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
-                if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Snare && gone.Kind != PropKind.Spring)
+                if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind == PropKind.Pillar && KylesGround) DummyGone(new Vector3(gone.At.X, gone.At.Y, 0));
+                else if (_propsKnown.ContainsKey(id) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Snare && gone.Kind != PropKind.Spring)
                 {
                     var at = new Vector3(gone.At.X, gone.At.Y, 0);
                     Impact(at, gone.Kind == PropKind.Pillar ? 0.9f : 0.5f);

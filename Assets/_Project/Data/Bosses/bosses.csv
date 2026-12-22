@@ -15,3 +15,4 @@ gate_twins,검은 성 문지기 서리,125000,130,36,3.0,1.0,70|45,1.6,5,900,3,5
 gate_twins_ember,검은 성 문지기 잿불,125000,130,36,3.0,1.0,70|45,1.6,5,900,3,51,rare,2,3,void_bar,5,fire,51,,,,,,,,,
 void_devourer,문 너머의 포식자,440000,130,50,2.6,2.4,70|45,2.0,9,780,3,60,rare,2,3,whale_baleen,4,cold,60,gate:mist_harbor,float,0.85|0.75,,,,,,10
 royal_colossus,왕국 거신 아스트라,190000,130,48,0,3.0,70|45,1.6,6,700,3,48,rare,2,3,void_bar,5,lightning,48,gate:royal_city,,,,2:plate*2;3:plate*2,3:hurt=0 seconds=12 rest=2.5 speed=1.3,,,
+hero_kyle,용사 카일,410000,130,40,3.2,1.0,70|45,1.4,4.5,900,3,54,rare,2,3,rift_shard,4,,54,gate:hero_hut,,0.9|0.8,,2:pillar*4;3:pillar*4,,,,

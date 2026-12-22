@@ -436,6 +436,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.27f, Arp = Wave.Bell, ArpRate = 2, ArpVolume = 0.09f, Rest = 0.2f,
                 Pad = Wave.Sine, PadVolume = 0.05f, Kick = "x.......x.x.....", Snare = "............X...", Tek = "x.x.x.x.x.x.x.x.", Tom = "......x.......xx", Echo = 0.3f, Seed = 41,
             },
+            // Kyle the hero (EB2): the village's own song (its seed and rests, so the same melody) turned to the minor
+            // and slowed, bowed instead of piped, over a heart that beats in the kick.
+            "hero_kyle" => new Style
+            {
+                Bpm = 76, Root = 48, Scale = Minor, Chords = new[] { 0, 3, 4, 0, 5, 3, 4, 0 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Triangle, BassNotes = 2, BassVolume = 0.3f,
+                Lead = Wave.Saw, LeadOctave = 1, LeadVolume = 0.15f, LeadDouble = 0.05f, Arp = Wave.Sine, ArpRate = 4, ArpVolume = 0.07f, Rest = 0.4f,
+                Pad = Wave.Saw, PadVolume = 0.045f, Kick = "x..x....x..x..x.", Tom = "............x.x.", Hat = "....x.......x...", Echo = 0.32f, Seed = 31,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

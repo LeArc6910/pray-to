@@ -41,6 +41,8 @@
 
 시계 보스(2026-12-22 EB3, `Docs/Bosses.md` 시계 보스): 규칙은 `Core/Simulation/World.RoyalColossus.cs`(늘 도는 바늘, 겹칠 때 종, 필살기 둘, 태엽 심장)와 `World.BossBelt.cs`(도는 고리, 숫자 판 자리), 사슬 끊기는 `GimmickKind.Chains`. 화면은 `Client/WorldView.RoyalColossus.cs`(몸·바늘·시계판·사슬), 그림은 `Client/Art/ColossusArt*.cs`, 소리는 `Client/Art/ColossusSound.cs`, 미리보기는 `DevTools/ArtPreview/ColossusMotions.cs`
 
+용사 카일(2026-12-22 EB2, `Docs/Bosses.md` 용사 카일): 필살기 둘은 `Core/Simulation/World.HeroKyle.cs`(`flash`·`cuts`), 메아리·읽기·새벽은 `World.BossEcho.cs`. 화면은 `Client/WorldView.HeroKyle.cs`(몸·이름 띠·검은 잔상·허수아비·무릎 꿇기·공터), 그림은 `Client/Art/HeroKyleArt*.cs`(뼈대를 코드로 세워 여덟 방향으로 그린다)와 `BossFx.HeroKyle.cs`, 소리는 `HeroKyleSound.cs`, 미리보기는 `DevTools/ArtPreview/HeroKyleMotions.cs`. 시험 `HeroKyleTests`
+
 공허의 포식자(2026-12-22 EB6, `Docs/Bosses.md` 큰 몸·삼키기·섬): 규칙은 `Core/Simulation/World.VoidDevourer.cs`(가로지르기 `pass`, 삼키기 `swallow`, 떠다니는 몸과 부위, 섬), 방은 `ArenaForm.Isles`(`LairGenerator`), 시험은 `VoidDevourerTests`.
 
 보스 기믹(2026-12-01 BE2, `Docs/BossEncounters.md` 3절): 시트 `wake` `Gimmick`의 걸음(`GimmickKind`·`GimmickStep`·`StepsOf`, `clue`)은 `Core/Simulation/ArenaSheet.cs`, 규칙은 `Core/Simulation/World.BossGimmick.cs`(걸음마다 소품 세우기 `SetGimmick`, 매 틱 `Puzzle`, 순서 틀림, 정예 하나씩, [켜기] `Kindle`, 미끼 `Offer`, 단서 `PropMark`, 시험용 `ForceGimmick`)이고 `World.BossWake.cs`가 부른다. 소품 종류 `Plate`·`Lamp`·`Bell`·`Wedge`는 `BossTerrainSheet.cs`, 통신 `PropState.Mark`·`GimmickState`(0.129.0), 명령 `InventoryCommand.Kindle`. 화면은 `GameRoot`(HUD `DrawTriggerCount`, [켜기] `DrawLampButton`, 미끼 놓기), 그림 `GroundArt.Gimmick`, `WorldView.Ground.cs`의 켜진 모습. 시험 `BossGimmickTests`.

@@ -121,6 +121,11 @@ namespace Game.Core
         // EB3 (the royal colossus): when it is wound up, every line of the boss's that turns shakes where it is and then
         // turns the other way round, and a moving floor with it. It harms no one itself.
         Wind,
+        // Hero Kyle's finishers (EB2, World.HeroKyle.cs): from the rim across from its target one stroke width wide over
+        // the whole arena, safe behind a dummy (PropKind.Pillar), which it cuts down.
+        Flash,
+        // count strokes width wide over the whole arena, all marked at once, landing speed a second: one spot is left.
+        Cuts,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -393,7 +398,7 @@ namespace Game.Core
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
-            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind);
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -1074,7 +1079,8 @@ namespace Game.Core
                 var halves = part.Split(new[] { ':' }, 2);
                 if (halves.Length != 2) throw new FormatException($"boost는 페이즈:바꿀 것으로 적습니다. 예: 2:count+1 tele*0.8;3:repeat=1('{part}')");
                 int phase = SheetValues.ParseNumber(halves[0].Trim(), "boost");
-                if (phase < 2 || phase > phaseCount) throw new FormatException($"boost의 페이즈는 2~{phaseCount}입니다(1페이즈는 시트 그대로).");
+                // EB2: phase 1's goes for every phase after it too (a blow that comes twice from the start: 1:repeat=1).
+                if (phase < 1 || phase > phaseCount) throw new FormatException($"boost의 페이즈는 1~{phaseCount}입니다(1페이즈에 적은 것은 뒤 페이즈에도 남습니다).");
                 if (result.ContainsKey(phase)) throw new FormatException($"boost에 {phase}페이즈가 두 번 있습니다.");
                 var list = new List<BossAttack.Boost>();
                 foreach (var change in halves[1].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
@@ -1233,6 +1239,13 @@ namespace Game.Core
                     Need(attack.Length > 0 && attack.Width > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Count <= World.MostSweeps
                         && attack.Spread > 0 && attack.Speed != 0 && MathF.Abs(attack.Speed) <= World.FastestSweep,
                         $"length, width, damage, count(바늘 1~{World.MostSweeps}), spread(도는 초), speed(초당 각도, -{World.FastestSweep}~{World.FastestSweep}, 0은 안 됨)");
+                    break;
+                case AttackShape.Flash:
+                    Need(attack.Width > 0 && attack.Damage > 0, "width, damage");
+                    break;
+                case AttackShape.Cuts:
+                    Need(attack.Width > 0 && attack.Damage > 0 && attack.Speed > 0 && attack.Count >= 2 && attack.Count <= World.MostCuts,
+                        $"width, damage, speed(초당 몇 번), count(2~{World.MostCuts})");
                     break;
                 case AttackShape.Wind:
                     break;

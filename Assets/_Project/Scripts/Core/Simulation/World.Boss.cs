@@ -656,6 +656,7 @@ namespace Game.Core
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).
             if (attack.Rim && !attack.Recall) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
+            if (attack.Shape == AttackShape.Flash) FromRim(boss, target, 0);
             var aim = (attack.Target == AttackTarget.Rolled ? RollEnd(target) : target.Position) - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             if (attack.Base.Joint) boss.Facing = JointFacing(boss, attack);
@@ -697,6 +698,7 @@ namespace Game.Core
             if (AimsRound(attack)) boss.AimStep = (int)(new GameRandom(_forageSeed + (ulong)Tick, stream: 40 + (ulong)boss.Id).NextUInt() % AimSteps);
 
             Shelters(boss, attack, resolve);
+            if (attack.Shape == AttackShape.Flash) ShelterFromFlash(boss, attack, target, resolve);
             if (attack.Shape == AttackShape.Eat) StartEating(boss, attack, resolve, cause);
             int laid = _hazards.Count;
             // Its runs shown one by one and then run unmarked (boost recall), or a procession of lances (boost heralds):
@@ -1020,6 +1022,12 @@ namespace Game.Core
                     if (IsClock(boss) && attack.Warning == AttackWarning.Strong) LayTimeStop(boss, attack, target, resolve, cause);
                     else LaySweeps(boss, attack, facing, resolve, cause);
                     break;
+                case AttackShape.Flash:
+                    LayFlash(boss, attack, facing, resolve, cause);
+                    break;
+                case AttackShape.Cuts:
+                    LayCuts(boss, attack, target, resolve, cause);
+                    break;
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
                     // Where it will come down, which is where the boss will stand.
@@ -1173,7 +1181,7 @@ namespace Game.Core
             // A quicker phase rests less, but never so little that a spiral's later volleys go unfired, or that a sequence
             // (R4a) is still landing when the next comes.
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
-            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands)
+            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Cuts)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
             // Its hands go round once before it stands spent (EB3).
             if (IsClock(boss) && attack.Shape == AttackShape.Sweep) boss.StateTicks += TimeStopTicks(attack);
@@ -1575,6 +1583,8 @@ namespace Game.Core
                 // A blast that spares cooled rock (AttackShape.Refuge).
                 if (hazard.Spares) hit.RemoveAll(p => OnRock(hazard.Source, p.Position));
                 if (hazard.Shades) hit.RemoveAll(p => Shaded(hazard.Source, hazard.Position, p.Position));
+                if (hazard.Fells) FellDummies(hazard);
+                if (hazard.Once) hit.RemoveAll(p => hazard.Struck.Contains(p.Id));
                 // A shared circle splits its damage among everyone in it; alone, one takes it all.
                 int damage = hazard.Shape == HazardShape.Share ? (int)MathF.Ceiling(hazard.Damage / (float)Math.Max(1, hit.Count)) : hazard.Damage;
                 foreach (var player in hit)
@@ -1588,7 +1598,9 @@ namespace Game.Core
                             Swallow(mouth, player, hazard.Swallows, damage);
                         continue;
                     }
-                    AfflictPlayer(player, hazard.Source, HurtPlayer(player, hazard.Source, damage, hazard.Cause));
+                    int dealt = HurtPlayer(player, hazard.Source, damage, hazard.Cause);
+                    AfflictPlayer(player, hazard.Source, dealt);
+                    if (hazard.Once && dealt > 0) SpareTheRest(hazard, player);
                     Affect(player, hazard.Effect, hazard.EffectAmount, hazard.Position, hazard.Source, damage);
                 }
                 // Where it landed rides along, so a mark no one laid (an icicle, a vent's burst) still reaches those who can

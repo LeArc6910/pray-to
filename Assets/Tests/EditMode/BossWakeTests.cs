@@ -94,6 +94,7 @@ namespace Game.Core.Tests
                 GimmickKind.Bait => "미끼",
                 GimmickKind.Duel => "이기",
                 GimmickKind.Wedge => "캐",
+                GimmickKind.Dawn => "새벽",
                 _ => "",
             };
             int told = 0;
@@ -110,7 +111,7 @@ namespace Game.Core.Tests
                 Assert.Greater(step.Lines.Count, 2, boss.Id);
                 told++;
             }
-            Assert.AreEqual(10, told, "the field six and the four lairs whose steps are written");
+            Assert.AreEqual(11, told, "the field six and the five lairs whose steps are written");
         }
 
         [Test]

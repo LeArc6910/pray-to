@@ -40,6 +40,8 @@ namespace Game.Core
         Clock,
         // The far side of the great door (EB6): isles of old stone over the void, stars set in their floor.
         Isles,
+        // Behind the hero's hut (EB2): an open clearing at dawn, straw dummies on it, the hut's roof at its back.
+        Clearing,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.

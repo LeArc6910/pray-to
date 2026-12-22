@@ -76,6 +76,8 @@ namespace CoreSandbox
                 Console.WriteLine($"아레나: {kind} {shape.Form} (넓이 {shape.Span:0.0}칸)");
             }
 
+            // Echoes come only of bosses beaten (EB2): the fullest fight, with all of them.
+            world.ForceEchoes(definition);
             var random = new GameRandom(seed, 99);
             var generator = new LootGenerator(loot);
             var bots = new List<Bot>();
@@ -372,6 +374,9 @@ namespace CoreSandbox
 
         internal static Vec2 Escape(World world, Player player, int reactionTicks)
         {
+            // Hero Kyle's cuts (EB2): straight to the one spot they leave, and still there till the last has fallen.
+            if (world.EyeOfCuts() is Vec2 eye && world.Hazards.Any(h => h.Safe && h.Group != 0 && world.Tick - h.StartTick >= reactionTicks))
+                return Vec2.Distance(eye, player.Position) > 0.4f ? (eye - player.Position).Normalized : Vec2.Zero;
             var away = Vec2.Zero;
             // Beams that cross where the bot stands (a star of them, 2026-11-13): their sideways pushes cancel, so it
             // heads out from the crossing and toward the edge of the beam it is nearest to leaving.

@@ -107,7 +107,8 @@ namespace Game.Core.Tests
             Assert.IsFalse(World.CallsBoss(B("lava_titan"), "call_iron"));
             Assert.IsTrue(World.CallsBoss(B("lava_titan"), "call_mithril"));
             Assert.IsFalse(World.CallsBoss(B("black_knight"), "call_obsidian"));
-            foreach (var boss in Bosses.Staged.Fights)
+            // One of the dawn needs no calling: he is back by himself (EB2).
+            foreach (var boss in Bosses.Staged.Fights.Where(b => !World.ComesAtDawn(b)))
             {
                 Assert.IsNotEmpty(boss.Arena.Calls, boss.Id + " can be called");
                 Assert.IsTrue(World.CallsBoss(boss, "call_stardust"), boss.Id + ": stardust calls them all");

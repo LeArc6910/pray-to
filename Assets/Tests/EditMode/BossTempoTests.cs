@@ -87,7 +87,7 @@ namespace Game.Core.Tests
         [Test]
         public void ABadBoostIsReported()
         {
-            foreach (var cell in new[] { "1:count+1", "2:power+1", "2count+1", "2:count+1;2:repeat=1" })
+            foreach (var cell in new[] { "0:count+1", "2:power+1", "2count+1", "2:count+1;2:repeat=1" })
             {
                 var data = Bosses.Parse(
                     Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,66|33,1,3,10\n",

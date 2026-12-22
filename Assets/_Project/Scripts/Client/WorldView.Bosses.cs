@@ -108,6 +108,7 @@ namespace Game.Client
             if (body.Id == "crystal_queen") CrystalQueenExtras(body, view);
             if (IsGateTwin(body.Id)) GateTwinsExtras(body, view);
                 if (body.Id == ColossusId) ColossusExtras(body, view);
+            if (body.Id == KyleId) KyleExtras(body, view);
             if (body.Id == "mad_general") GeneralExtras(body, view);
         }
 

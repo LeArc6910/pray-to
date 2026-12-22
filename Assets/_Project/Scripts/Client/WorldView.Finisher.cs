@@ -93,6 +93,7 @@ namespace Game.Client
             "gate_twins" => new Color(0.6f, 0.86f, 1f),
             "gate_twins_ember" => new Color(1f, 0.6f, 0.24f),
             "royal_colossus" => new Color(1f, 0.84f, 0.4f),
+            "hero_kyle" => new Color(0.98f, 0.8f, 0.6f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -295,6 +296,9 @@ namespace Game.Client
             // The colossus's two borrow the warden's, whose bronze and gold they share.
             ("royal_colossus", "noon_bell") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 2.4f),
             ("royal_colossus", "time_stop") => OwnOf(boss, "noon_bell"),
+            // Kyle's two: the mist drawn in, one stroke, the mist parted; the red day, seven strokes, the dawn.
+            ("hero_kyle", "flash") => new OwnFinisher(BossFx.KyleMist, FxAt.Feet, 0, BossFx.KyleFlash, FxAt.Feet, 0, BossFx.KyleParted, 0),
+            ("hero_kyle", "last_day") => new OwnFinisher(BossFx.KyleDusk, FxAt.Heart, 0, BossFx.KyleSeven, FxAt.Middle, 0, BossFx.KyleDawn, 0, count: 7, lift: 1.3f, afterDelay: 2.9f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

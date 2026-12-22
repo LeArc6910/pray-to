@@ -269,6 +269,11 @@ namespace Game.Client
             body.EnterCue = frame;
             // A frame passed since the last one drawn (a slow device may skip some).
             bool Reached(int at) => last < at && frame >= at;
+            if (body.Id == KyleId)
+            {
+                KyleEntrance(body, frame, last, puff);
+                return;
+            }
             if (IsGateTwin(body.Id))
             {
                 GateTwinEntrance(body, frame, last, puff);

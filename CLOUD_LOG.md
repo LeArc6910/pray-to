@@ -13,6 +13,19 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-22 엔드게임 보스 용사 카일 (EB2)
+
+- **바뀐 것**: 오두막 뒤 샛길로 들어가는 새벽 공터에서 용사 카일(레벨 54)과 싸운다. 게임 시계 4~7시에 서는 수련 허수아비 넷을 베면 칼을 뽑는다. 찌르기·두 번 베기·받아 베기·읽고 베기, 쓰러뜨린 보스의 기술을 빌리는 메아리 다섯, 필살기 둘(용사의 일섬 = 허수아비 뒤로, 마왕성의 마지막 날 = 초록 자리로), 3페이즈의 검은 잔상. 지면 죽지 않고 무릎을 꿇고 칼집을 내민다. 새벽 용사 세트와 전설 검 `unswung_sword`. 몸·공터·이펙트·소리 19개·음악(마을 노래를 단조로) 모두 코드로 그렸다. 규칙과 수치는 `Docs/Bosses.md` 용사 카일
+- **요청 대조**: "보스 시안 전달받은거 기반으로 보스들 전부 구현, 모션·공격 패턴을 만들고 웹페이지로 체크" 가운데 카일
+  - 코드: 규칙·화면·그림·소리 됨. 시안(사람이 고른 다섯 각도)의 옷 색과 칼을 따랐다
+  - 저장: 처치 기록·허수아비는 있던 칸을 쓴다. 저장 형식은 바뀌지 않음. 네트워크는 `Protocol.Version` 0.165.0
+  - 안내 목표: 이야기 45단계의 안내를 "오두막 뒤 샛길, 새벽 4~7시, 허수아비 넷"으로 고침. 칼집은 46단계 보상 그대로
+  - Playtest 장면: 명령 `boss <id> echoes`, 상태 `echo`, 웹 점검 구역 `echo`
+  - 문서: Bosses, Codebase, Commands, Playtest, EndgameBosses(기획과 다르게 한 것), ArtSources, BossArenaGuide
+  - 빠진 것: 페이즈마다 화면 색을 바꾸는 것, 엔딩 C 뒤의 "카일의 메아리". 실수하지 않는 봇은 10판을 다 이겨 목표(6~9)보다 조금 쉽다(40% 놓치는 봇은 2/10으로 목표 안)
+- **로컬에서 할 일**: 새 `.cs` 여덟의 `.meta` 커밋: `World.HeroKyle.cs`, `WorldView.HeroKyle.cs`, `HeroKyleArt.cs`, `HeroKyleArt.Body.cs`, `HeroKyleArt.Lair.cs`, `BossFx.HeroKyle.cs`, `HeroKyleSound.cs`, `HeroKyleTests.cs`. 사람이 볼 것: 받아 베기와 읽고 베기의 손맛, 소리와 음악
+- **로컬 확인**: [ ]
+
 ## 2026-12-22 웹 배포를 막던 시험 한 줄
 
 - **바뀐 것**: `VoidDevourerTests.cs`의 `Does.Not.Contain(숫자)`가 Unity의 NUnit에서는 컴파일되지 않아 웹 데모가 만들어지지 않았다(`dotnet test`에서는 보이지 않는다). 뜻이 같은 `Assert.IsFalse(목록.Contains(...))`로 바꿨다. 게임은 그대로다

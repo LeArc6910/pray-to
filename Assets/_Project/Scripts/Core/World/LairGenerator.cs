@@ -270,7 +270,7 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.14f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.14f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
@@ -403,6 +403,12 @@ namespace Game.Core
                     // What is left of the ones who built the door.
                     Stand(3, TileType.Statue);
                     Stand(3, TileType.VoidCrystal);
+                    break;
+                case ArenaKind.Clearing:
+                    // Behind the hero's hut (EB2): his fence, the wood he splits, the rack his practice swords stand on.
+                    Stand(6, TileType.Fence);
+                    Stand(3, TileType.Woodpile);
+                    Stand(1, TileType.WeaponRack);
                     break;
             }
         }

@@ -50,6 +50,7 @@ namespace Game.Client
     //   spawn <monster> <dx> <dy> [health]                         boss <id> hurt <fraction of its health> | use <attack> | strike
     //   bosses hold|wake          (asleep whoever walks in)        boss <id> sleep | enter [again]   (its entrance, arenas.csv)
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
+    //                             boss <id> echoes   (EB2: the bosses its echoes come from count as felled, so it uses them)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -566,6 +567,8 @@ namespace Game.Client
                     else if (words[2] == "sleep") world.ForceSleep(boss);
                     // boss <id> fell: felled in this world now, gone to its empty place to be called (BE5, World.BossCall).
                     else if (words[2] == "fell") world.ForceFell(boss);
+                    // boss <id> echoes: the bosses its echoes come from count as felled, so it uses them (EB2, World.BossEcho).
+                    else if (words[2] == "echoes") world.ForceEchoes(boss.Definition);
                     // boss <id> awaken <n>: as if called that far awakened (EB6 N19, World.BossAwaken); felled so, it counts.
                     else if (words[2] == "awaken") world.ForceAwakening(boss, (int)Float(words[3]));
                     // boss <id> gimmick <steps> [clue]: its arena's wake a gimmick of these steps (BE2, arenas.csv trigger
@@ -3734,6 +3737,12 @@ namespace Game.Client
                     .Field("chains", root.View?.ChainsShown ?? 0).Field("cracked", root.View?.PlatesCracked ?? 0).Field("pose", root.View?.ColossusPoseShown ?? "")
                     .Field("hands", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Hand > 0)).Field("held", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Held))
                     .Field("green", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Safe)).Raw('}'));
+                // The hero's (EB2, sweep.js "echo"): his hut, noto ring and the last day's red sky drawn; echoes named, black
+                // blows struck, strokes landed, dummies cut in two and standing, and the times he has knelt.
+                json.Field("echo", new Json('{').Field("house", root.View?.KyleHouseStands ?? false).Field("noto", root.View?.KyleNotoShown ?? false).Field("dusk", root.View?.KyleDuskShown ?? 0)
+                    .Field("named", root.View?.KyleEchoesNamed ?? 0).Field("shades", root.View?.KyleShadesStruck ?? 0).Field("cuts", root.View?.KyleCutsLanded ?? 0)
+                    .Field("cut", root.View?.KyleDummiesCut ?? 0).Field("standing", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Kind == PropKind.Pillar))
+                    .Field("yielded", root.View?.KyleYielded ?? 0).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

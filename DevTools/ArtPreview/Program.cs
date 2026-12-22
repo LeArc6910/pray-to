@@ -41,6 +41,11 @@ namespace Game.Client
                 // --only royal_colossus: the royal colossus, its motions, effects and sounds (out/anim/royal_colossus/, ColossusMotions).
                 return Motions.Colossus(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "royal_colossus")) ? 0 : 1;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "hero_kyle")
+            {
+                // --only hero_kyle: hero Kyle's motions, effects and sounds (out/anim/hero_kyle/, HeroKyleMotions); with quick, only the still pictures.
+                return Motions.HeroKyle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "hero_kyle"), args.Length > 2 && args[2] == "quick") ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
@@ -471,6 +476,8 @@ namespace Game.Client
             Sound.ColossusNoonCharge => 2.45f,
             Sound.ColossusNoon => 2.65f,
             Sound.ColossusTimeStop => 2.7f,
+            Sound.KyleDuskCharge => 2.85f,
+            Sound.KyleSevenRelease => 3.1f,
             _ => 2,
         };
 

@@ -294,3 +294,7 @@ colossus_helm,거신의 투구,helmet,50,,Armor+162~191;MaxHealth+60~72,2,0,,roy
 colossus_plate,거신의 흉갑,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,,royal_colossus,25,,colossus
 colossus_boots,거신의 디딤쇠,boots,50,,Armor+110~134;MaxHealth+60~72,2,0,,royal_colossus,25,,colossus
 colossus_watch,멈춘 회중시계,amulet,50,,CooldownRecovery+18~22%;Damage+31~37%,1,0,,royal_colossus,10,,,roll_ward:15/3/6;first_strike:60
+dawn_band,카일의 머리띠,helmet,55,,Armor+170~200;CritChance+4,2,0,,hero_kyle,25,,dawn_hero
+dawn_cloak,새벽 망토,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,hero_kyle,25,,dawn_hero
+dawn_boots,샛길의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,hero_kyle,25,,dawn_hero
+unswung_sword,베지 않은 칼,weapon,55,melee,Damage+270~314;AttackSpeed+10%;CritChance+5,3,0,,hero_kyle,10,,,first_strike:90;roll_ward:14/3/5

@@ -182,6 +182,9 @@ namespace Game.Client
         // The crown wraith · 번개 낙인 (the sky over the arena's middle, Size the arena; then where the first brand lands,
         // 3 tiles).
         WraithGather, WraithBolt, WraithScorch,
+        // Kyle the hero · 용사의 일섬 (round him, Dir the stroke's way; then from him end to end; then the mist rolling
+        // off it), 마왕성의 마지막 날 (his heart; the clearing's middle as the first stroke falls; the evening breaking up).
+        KyleMist, KyleFlash, KyleParted, KyleDusk, KyleSeven, KyleDawn,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -322,7 +325,7 @@ namespace Game.Client
                 case BossFx.TitanCooling: life = TitanCooling(c, t, o); break;
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
-                    if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life)) return false;
+                    if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

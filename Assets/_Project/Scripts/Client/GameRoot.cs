@@ -1216,7 +1216,7 @@ namespace Game.Client
         }
 
         static string BreakName(ArenaDefinition arena) =>
-            arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : "알";
+            arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
 
         string StepName(ArenaDefinition arena, GimmickStep step) => step.Kind switch
         {

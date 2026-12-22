@@ -24,6 +24,9 @@ dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id gate_twins -
 # 왕국 거신(EB3). 그림·모션 GIF·소리는 out/anim/royal_colossus/(lair.png, motion/*.gif, sound/*.wav), 웹 점검 구역은 dial
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id royal_colossus --arena form --gear void_sword,void_armor,void_helmet,void_boots,void_ring,void_amulet --classes warrior,fire_mage --reaction 0.5 --level 50 --build
 dotnet run --project DevTools/ArtPreview -- --only royal_colossus
+# 용사 카일(EB2). 그림·모션 GIF·소리는 out/anim/hero_kyle/(kyle_*.png, motion/*.gif, sounds/*.wav), quick이면 GIF와 음악은 뺀다. 웹 점검 구역은 echo
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id hero_kyle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 56 --build
+dotnet run --project DevTools/ArtPreview -- --only hero_kyle [quick]
 # 공허의 포식자(EB6, 레벨 60). --awaken N은 각성 N단계로 싸운다(다른 엔드게임 보스도)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 dotnet run --project DevTools/ArtPreview -- --only gate_twins

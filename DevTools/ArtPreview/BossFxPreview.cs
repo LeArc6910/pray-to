@@ -165,6 +165,14 @@ namespace Game.Client
             Add("crown_wraith", "storm_brand gather", BossFx.WraithGather, HazardForm.Circle, 9f, 0, 0, FxRamp.Bolt, r => { r.Warning = true; r.NoShape = true; r.Finisher = true; r.Context.Inner = 9 * T; r.Context.Count = 2; (r.Wide, r.Tall, r.AtY) = (320, 320, 0.5f); });
             Add("crown_wraith", "storm_brand release", BossFx.WraithBolt, HazardForm.Circle, 3f, 0, 0, FxRamp.Bolt, r => { r.Times = new[] { 0.02f, 0.08f, 0.16f, 0.28f, 0.42f, 0.6f, 0.85f, 1.15f }; r.NoShape = true; r.Finisher = true; r.Context.Inner = 9 * T; r.Context.Count = 2; (r.Wide, r.Tall, r.AtY) = (128, 128, 0.5f); });
             Add("crown_wraith", "storm_brand after", BossFx.WraithScorch, HazardForm.Circle, 2.5f, 0, 0, FxRamp.Bolt, r => { r.Times = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4.2f, 5.1f }; r.NoShape = true; r.Finisher = true; r.Context.Inner = 9 * T; r.Context.Count = 2; (r.Wide, r.Tall, r.AtY) = (112, 112, 0.5f); });
+            foreach (var (name, fx, ramp, gather, times) in new[]
+            {
+                ("flash gather", BossFx.KyleMist, FxRamp.Mist, true, null), ("flash", BossFx.KyleFlash, FxRamp.Steel, false, new[] { 0.02f, 0.08f, 0.16f, 0.24f, 0.34f, 0.46f, 0.6f, 0.8f }),
+                ("flash after", BossFx.KyleParted, FxRamp.Mist, false, new[] { 0.05f, 0.3f, 0.6f, 0.9f, 1.2f, 1.5f, 1.8f, 2.1f }),
+                ("last_day gather", BossFx.KyleDusk, FxRamp.Blood, true, null), ("last_day", BossFx.KyleSeven, FxRamp.Blood, false, new[] { 0.05f, 0.3f, 0.8f, 1.2f, 1.7f, 2.1f, 2.6f, 3f }),
+                ("last_day after", BossFx.KyleDawn, FxRamp.Holy, false, new[] { 0.05f, 0.2f, 0.4f, 0.6f, 0.9f, 1.2f, 1.6f, 2.1f }),
+            })
+                Add("hero_kyle", name, fx, HazardForm.Circle, 10.5f, 0, 0, ramp, r => { r.Warning = gather; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; r.Context.Dir = 20; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = (344, 344, 0.5f); });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });

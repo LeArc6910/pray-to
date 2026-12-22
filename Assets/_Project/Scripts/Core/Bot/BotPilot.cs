@@ -704,6 +704,9 @@ namespace Game.Core
             // and still there.
             var shade = ShadeFrom();
             if (shade != null) return shade;
+            // Strokes over the whole arena that leave one spot (EB2): straight to it, and still there.
+            if (_world.EyeOfCuts() is Vec2 eye)
+                return Vec2.Distance(eye, _player.Position) < 0.4f ? Vec2.Zero : eye - _player.Position;
             if (!Danger(_player.Position)) return null;
             var boss = target.Aim == BotAim.BossFight ? BossOf(target.Id) : null;
             foreach (bool inside in new[] { true, false })

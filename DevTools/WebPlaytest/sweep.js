@@ -3254,6 +3254,139 @@ async function dial(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 용사 카일 (EB2, 2026-12-22, Docs/Bosses.md 용사 카일)
+// The dawn clearing behind his hut: he takes the sword up only at dawn, once four straw dummies are struck down. Every
+// blow's picture mid wind-up and as it lands, the echoes named after bosses felled, the black Kyle, and his kneeling.
+async function echo(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 용사 카일 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`echo-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'hero_kyle';
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; clock 12; bosses wake; heal; clear; goto arena ${id}`);
+    await game.wait(2500);
+    let s = await game.state();
+    check(s.arenaForm === 'Clearing' && s.echo.house, `오두막 뒤 공터에 들어왔다 (${s.arenaForm}, 오두막 ${s.echo.house})`);
+    check(s.gimmickStep === 0 && /hero_kyle:[^ ]*:Dormant/.test(s.bosses), `낮에는 칼을 들지 않는다 (걸음 ${s.gimmickStep})`);
+    await shot('day', '낮: 오두막 뒤에 앉아 있는 카일');
+    await game.send(`boss ${id} echoes; clock 5; heal`);
+    const dawn = await game.until(t => t.gimmickStep === 1 && t.gimmickThings === 4, 6000, game.state);
+    check(!!dawn, `새벽이 되면 허수아비 넷이 선다 (${dawn ? dawn.gimmickThings : '없음'})`);
+    await rest(700);
+    await shot('dawn', '새벽: 허수아비 넷');
+    for (const n of [1, 2, 3, 4]) {
+      await game.send('heal; goto gimmick 1');
+      await game.wait(400);
+      await game.send('attack on 0 1');
+      const down = await game.until(t => t.gimmickThings === 4 - n || !/hero_kyle:[^ ]*:Dormant/.test(t.bosses || ''), 9000, game.state);
+      await game.send('attack off');
+      check(!!down, `허수아비 ${n}개를 벴다 (${down ? down.gimmickThings : '그대로'})`);
+      if (n === 1) await shot('dummy-down', '허수아비 하나가 쓰러진 순간');
+    }
+    await rest(700);
+    await shot('entrance-1', '등장: 고개를 든다');
+    await rest(1300);
+    await shot('entrance-2', '등장: 칼을 뽑아 든다');
+    const woke = await game.until(t => /hero_kyle:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 9000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? woke.bosses : '없음'})`);
+    // [attack, name, telegraph seconds, finisher, phase it belongs to]
+    const uses = [
+      ['thrust', '곧은 찌르기', 0.7, false, 1], ['cuts', '두 번 베기', 0.7, false, 1], ['noto', '받아 베기', 1.6, false, 1], ['read', '읽고 베기', 0.9, false, 1],
+      ['echo_general', '메아리 불화살', 1.3, false, 2], ['echo_samurai', '메아리 거합', 0.9, false, 2], ['echo_knight', '메아리 망치', 1.5, false, 2],
+      ['echo_titan', '메아리 균열', 1.6, false, 2], ['echo_void', '메아리 되감기', 1.2, false, 2], ['flash', '용사의 일섬', 2.0, true, 2],
+      ['thrust', '곧은 찌르기와 검은 잔상', 0.7, false, 3], ['last_day', '마왕성의 마지막 날', 2.4, true, 3],
+    ];
+    let phase = 1;
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/hero_kyle:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        phase = from;
+        await game.send(`heal; clear; boss ${id} hurt ${phase === 2 ? 0.35 : 0.26}`);
+        await game.wait(700);
+        await shot(`phase${phase}`, `${phase}페이즈로 넘어가는 순간`);
+        await rest(2600);
+        s = await game.state();
+        check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
+        check(s.echo.standing > 0, `${phase}페이즈: 허수아비가 선다 (${s.echo.standing})`);
+      }
+      if (!pc && !strong && from === 1) continue;
+      const file = from === 3 && attack === 'thrust' ? 'shade' : attack;
+      await game.send(`heal; clear; goto boss ${id}`);
+      await rest(1000);
+      await quiet();
+      const before = await game.state();
+      // What it unwinds is what has landed: a thrust first.
+      if (attack === 'echo_void') {
+        await game.send(`heal; boss ${id} use thrust`);
+        await rest(1100);
+      }
+      await game.send(`heal; boss ${id} use ${attack}`);
+      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
+      s = await game.state();
+      check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
+      // Struck while he holds the scabbard he answers: the ring at his feet is that warning, no mark on the floor.
+      if (attack === 'noto') check(s.echo.noto, `${name}: 발밑에 고리가 있다 (${s.echo.noto})`);
+      else check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      if (attack.startsWith('echo_')) check(s.echo.named > before.echo.named, `${name}: 누구의 기술인지 뜬다 (${s.echo.named})`);
+      await shot(file, `${name} 전조`);
+      if (attack === 'noto') {
+        await game.send(`heal; boss ${id} strike`);
+        await game.wait(120);
+        await shot('noto-hit', '받아 베기: 때리면 되받아친다');
+        continue;
+      }
+      await rest(Math.round(telegraph * 400) + 80);
+      await shot(`${file}-hit`, `${name} 터진 순간`);
+      if (file === 'shade') {
+        const black = await game.until(t => t.echo.shades > before.echo.shades, 2500, game.state);
+        check(!!black, `검은 잔상이 뒤따라 찌른다 (${black ? black.echo.shades : before.echo.shades})`);
+        await shot('shade-later', '검은 잔상이 뒤따라 찌른다');
+      }
+      if (attack === 'flash') {
+        s = await game.state();
+        check(s.echo.cut > before.echo.cut, `용사의 일섬: 허수아비가 두 동강 난다 (${s.echo.cut})`);
+        await rest(400);
+        await shot('flash-later', '용사의 일섬: 베인 허수아비가 미끄러진다');
+      }
+      if (attack === 'last_day') {
+        check(s.echo.dusk > 0.5, `마지막 날: 하늘이 붉어진다 (${s.echo.dusk})`);
+        const all = await game.until(t => t.echo.cuts >= 7, 6000, game.state);
+        check(!!all, `마지막 날: 일곱 칼을 다 벤다 (${all ? all.echo.cuts : '모자람'})`);
+        await shot('last_day-later', '마지막 날: 일곱째 칼');
+        const back = await game.until(t => t.echo.dusk < 0.05, 6000, game.state);
+        check(!!back, `마지막 날: 새벽이 돌아온다 (${back ? back.echo.dusk : '그대로'})`);
+      }
+    }
+    await rest(1500);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; boss ${id} hurt 1`);
+    await game.wait(700);
+    await shot('yield-1', '끝: 무릎을 꿇는다');
+    await game.wait(2300);
+    s = await game.state();
+    check(s.echo.yielded === 1 && !has(s.bosses, id), `죽지 않고 무릎을 꿇는다 (${s.echo.yielded}, ${s.bosses})`);
+    await shot('yield-2', '끝: 칼집을 내민다');
+    await game.wait(5500);
+    await shot('after', '떠난 뒤: 오두막에 불이 켜졌다');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 생물군계, 어둠과 빛, 날씨 (12·29·31·40·71단계)
 async function world(browser) {
   note('\n## 생물군계와 빛 (PC)\n');
@@ -13261,7 +13394,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, twins, dial, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { menu, twins, dial, echo, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

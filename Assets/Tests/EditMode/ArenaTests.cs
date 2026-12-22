@@ -278,6 +278,7 @@ namespace Game.Core.Tests
                 [ArenaKind.Gate] = new (TileType[], int)[0], // only ever a lair (BossLairTests)
                 [ArenaKind.Clock] = new (TileType[], int)[0], // only ever a lair (BossBeltTests)
                 [ArenaKind.Isles] = new (TileType[], int)[0], // only ever a lair (VoidDevourerTests)
+                [ArenaKind.Clearing] = new (TileType[], int)[0], // only ever a lair (HeroKyleTests)
                 [ArenaKind.Web] = new[] { (new[] { TileType.Cobweb }, 60), (new[] { TileType.Cocoon }, 5), (new[] { TileType.Bones }, 3) },
             };
             foreach (ArenaKind kind in System.Enum.GetValues(typeof(ArenaKind)))
