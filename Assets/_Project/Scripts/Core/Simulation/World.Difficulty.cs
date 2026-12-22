@@ -56,6 +56,6 @@ namespace Game.Core
         }
 
         // A boss's blow as it lands: its sheet's damage times the world's; anything else's as it is.
-        internal float BossBlow(int source, float damage) => source != 0 && _bossIds.Contains(source) ? damage * MonsterDamageScale : damage;
+        internal float BossBlow(int source, float damage) => source != 0 && _bossIds.Contains(source) ? damage * MonsterDamageScale * AwakenedBlow(source) : damage;
     }
 }

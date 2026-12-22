@@ -543,6 +543,24 @@ namespace Game.Client
             return Button(rect, text);
         }
 
+        // The same with a less and a more at its ends (how far awakened a boss is called): step is -1, 0 or 1. An end that
+        // goes no further is drawn dead.
+        public static bool WorldStepper(Vector2 point, string text, float width, bool less, bool more, out int step)
+        {
+            float height = WorldButtonHeight;
+            var rect = Stack(new Rect(point.x - width / 2, point.y - height / 2, width, height), WorldTaken, Width);
+            WorldTaken.Add(rect);
+            Controls.Block(rect);
+            step = 0;
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && less;
+            if (Button(new Rect(rect.x, rect.y, height, height), "−", "단계 내리기")) step = -1;
+            GUI.enabled = enabled && more;
+            if (Button(new Rect(rect.xMax - height, rect.y, height, height), "+", "단계 올리기")) step = 1;
+            GUI.enabled = enabled;
+            return Button(new Rect(rect.x + height + 2, rect.y, rect.width - 2 * height - 4, height), text);
+        }
+
         // Where a button wanted at that rect goes: on the screen across, and above any taken one it would touch.
         internal static Rect Stack(Rect wanted, IReadOnlyList<Rect> taken, float screenWidth)
         {

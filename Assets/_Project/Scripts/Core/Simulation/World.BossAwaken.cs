@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Core
+{
+    // ---- Awakening (EB6 N19, Docs/Bosses.md 각성) ----
+    // A felled boss whose bosses.csv awaken is not 0 can be called back stronger: at its empty place the caller picks how
+    // far, from 0 (as it first was) to one past the furthest it was felled at in this world, up to the sheet's. Each step
+    // is a row of rift_stages.csv, the rift defence's own table: its health and its blows times the row's, more runes and
+    // a better chance of its legendaries. What a step adds to the fight is the boss's own: attacks by boss_attacks.csv
+    // awaken, and the rest asked of Boss.Awakening in its file.
+    //
+    // The furthest one is a record of the world's ("awaken:<id>" among World.DungeonRecords, Clears the step), so the save
+    // keeps it with no field of its own.
+    public sealed partial class World
+    {
+        const string AwakenKey = "awaken:";
+
+        // The awakened bosses placed in this world and how far, kept after they go as _bossIds is, for what they left.
+        readonly Dictionary<int, int> _awakened = new Dictionary<int, int>();
+
+        // The furthest awakening the boss was felled at in this world, 0 for none.
+        public int AwakeningOf(string bossId) => DungeonRecordOf(AwakenKey + bossId)?.Clears ?? 0;
+
+        // The furthest it may be called at now.
+        public int AwakeningsOpen(BossDefinition definition) =>
+            definition.Awakenings == 0 || !Felled(definition.Id) ? 0 : Math.Min(definition.Awakenings, AwakeningOf(definition.Id) + 1);
+
+        // A boss's health for one fighter in this world, at its awakening.
+        internal float BossHealth(Boss boss) => BossHealth(boss.Definition) * (boss.Awakening > 0 ? RiftStageSheet.Current.Of(boss.Awakening).Health : 1);
+
+        void Awaken(Boss boss)
+        {
+            if (boss.Awakening > 0) _awakened[boss.Id] = boss.Awakening;
+        }
+
+        float AwakenedBlow(int source) => _awakened.TryGetValue(source, out int awakening) && awakening > 0 ? RiftStageSheet.Current.Of(awakening).Damage : 1;
+
+        void NoteAwakening(Boss boss)
+        {
+            if (boss.Awakening <= AwakeningOf(boss.Definition.Id)) return;
+            RecordOf(AwakenKey + boss.Definition.Id).Clears = boss.Awakening;
+        }
+
+        // For the tests, sims and playtests: a boss as if it had been called at that awakening, its health whole again.
+        internal void ForceAwakening(Boss boss, int awakening)
+        {
+            boss = boss.Lead;
+            foreach (var body in new[] { boss, boss.Twin })
+            {
+                if (body == null) continue;
+                float party = body.MaxHealth / BossHealth(body);
+                body.Awakening = awakening;
+                _awakened[body.Id] = awakening;
+                body.Health = body.MaxHealth = BossHealth(body) * party;
+            }
+        }
+
+        // What an awakening adds for each fighter: the row's runes, and a point in a hundred a step to its legendaries.
+        static int AwakenedRunes(Boss boss) => boss.Awakening > 0 ? RiftStageSheet.Current.Of(boss.Awakening).Runes : 0;
+        static int AwakenedLuck(Boss boss) => boss.Awakening * RiftLegendaryPerStage;
+
+        // An empty place's word on the wire (EntityState.Elite): the furthest it may be called at above the one it is
+        // being called at. A boss's own is its awakening alone.
+        public int AwakeningField(BossCallSpot spot) => AwakeningsOpen(spot.Definition) << 8 | spot.Awakening;
+    }
+}

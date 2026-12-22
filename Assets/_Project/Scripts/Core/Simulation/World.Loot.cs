@@ -192,6 +192,7 @@ namespace Game.Core
             // Each fighter's share is rolled for them and lies there for them alone (others do not see it).
             var owners = everyone.Count > 0 ? everyone : new List<Player> { null };
             var bossMaterial = Loot.Materials.FirstOrDefault(m => m.Id == definition.MaterialId);
+            int runes = definition.RuneCount + AwakenedRunes(boss), luck = AwakenedLuck(boss);
             foreach (var owner in owners)
             {
                 int before = _groundLoot.Count;
@@ -199,7 +200,7 @@ namespace Game.Core
                 {
                     DropItem(_lootGenerator.RollItem(definition.DropLevel, _random, 0, definition.DropRarity), Scatter(boss.Position, 2));
                 }
-                for (int i = 0; i < definition.RuneCount; i++)
+                for (int i = 0; i < runes; i++)
                 {
                     var rune = _lootGenerator.RollRune(definition.DropLevel, _random);
                     if (rune != null) DropRune(rune, Scatter(boss.Position, 2));
@@ -216,7 +217,7 @@ namespace Game.Core
                 // Its legendaries, each with its own chance.
                 foreach (var legendary in _lootGenerator.DropsOf(definition.Id).ToList())
                 {
-                    if (_random.Next(100) < legendary.LegendaryChance) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
+                    if (_random.Next(100) < legendary.LegendaryChance + luck) DropItem(_lootGenerator.RollLegendary(legendary, _random), Scatter(boss.Position, 2));
                 }
                 // Rift shards for each fighter, the rift defense's way in (Docs/RiftDefense.md 5절).
                 if (owner != null && Loot.Materials.FirstOrDefault(m => m.Id == RiftShard) is MaterialDefinition shard)

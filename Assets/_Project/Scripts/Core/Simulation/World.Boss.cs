@@ -92,11 +92,14 @@ namespace Game.Core
 
         public Boss PlaceBoss(BossDefinition definition, Vec2 home, float arenaRadius) => PlaceBoss(definition, ArenaShape.Round(home, arenaRadius));
 
-        public Boss PlaceBoss(BossDefinition definition, ArenaShape arena)
+        public Boss PlaceBoss(BossDefinition definition, ArenaShape arena) => PlaceBoss(definition, arena, 0);
+
+        internal Boss PlaceBoss(BossDefinition definition, ArenaShape arena, int awakening)
         {
-            var boss = new Boss(_nextId++, definition, arena);
+            var boss = new Boss(_nextId++, definition, arena) { Awakening = awakening };
+            Awaken(boss);
             // The world's difficulty (World.Difficulty.cs).
-            boss.Health = boss.MaxHealth = BossHealth(definition);
+            boss.Health = boss.MaxHealth = BossHealth(boss);
             _bossIds.Add(boss.Id);
             _bosses.Add(boss);
             PlaceTwin(boss);
@@ -130,7 +133,7 @@ namespace Game.Core
             boss.CountedFor.Clear();
             boss.Fallen.Clear();
             foreach (var p in counted) boss.CountedFor.Add(p.Id);
-            boss.MaxHealth = BossHealth(definition) * (1 + definition.HealthPerPlayer / 100f * (players - 1));
+            boss.MaxHealth = BossHealth(boss) * (1 + definition.HealthPerPlayer / 100f * (players - 1));
             boss.Health = boss.MaxHealth;
             boss.Phase = 1;
             boss.TaughtTick = -1;
@@ -365,7 +368,7 @@ namespace Game.Core
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
-            var choices = boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a))).ToList();
+            var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a))).ToList();
             // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
             // phase's opening blow is chosen among the rest.
             Over(boss);
@@ -701,7 +704,7 @@ namespace Game.Core
             // Its follow-up (follow column) is marked now too and lands a moment after: one roll does not clear both.
             // Only in the follow-up's own phases (2026-11-28: the rings come from phase 2, so phase 1 lays one pattern).
             // A finisher's follow-up comes with each of its blows (2026-11-29: the silk mother's net after every drop).
-            bool follows = attack.FollowUp != null && !again && (!repeat || attack.Warning == AttackWarning.Strong) && attack.FollowUp.InPhase(boss.Phase);
+            bool follows = attack.FollowUp != null && !again && (!repeat || attack.Warning == AttackWarning.Strong) && boss.Uses(attack.FollowUp);
             if (follows)
             {
                 var follow = attack.FollowUp.ForPhase(boss.Phase);
@@ -716,7 +719,7 @@ namespace Game.Core
             if (attack.LaysAreas && !follows && !again && !repeat && !Standing(boss.Twin) && _random.NextFloat() < DoubleChance(boss.Phase))
             {
                 // Never a finisher: a finisher is named first (Announce), so it is only ever the attack chosen.
-                var others = boss.Definition.Attacks.Where(a => a != attack.Base && a.InPhase(boss.Phase) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong).ToList();
+                var others = boss.Definition.Attacks.Where(a => a != attack.Base && boss.Uses(a) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong).ToList();
                 if (others.Count > 0)
                 {
                     var second = _random.PickWeighted(others, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
@@ -1379,8 +1382,8 @@ namespace Game.Core
         void ResetBody(Boss boss)
         {
             ClearAttacksFrom(boss);
-            boss.Health = BossHealth(boss.Definition);
-            boss.MaxHealth = BossHealth(boss.Definition);
+            boss.Health = BossHealth(boss);
+            boss.MaxHealth = BossHealth(boss);
             boss.Phase = 1;
             boss.Position = boss.Start;
             boss.WindUpTick = -1000;

@@ -1094,6 +1094,10 @@ namespace Game.Core
         // in everything they share: waking, fighters, phases, the fall and the drops.
         public Boss Twin { get; internal set; }
         public bool IsSecond { get; internal set; }
+        // How far awakened it was called (EB6 N19, World.BossAwaken.cs), 0 for as it first was; and whether it uses the
+        // attack now: one of its phase and of its awakening.
+        public int Awakening { get; internal set; }
+        internal bool Uses(BossAttack attack) => attack.InPhase(Phase) && attack.InAwakening(Awakening);
         public Boss Lead => IsSecond && Twin != null ? Twin : this;
         // The tick its last telegraph began; the other body does not start one right on top of it (World.TwinBeat).
         internal long WindUpTick { get; set; } = -1000;

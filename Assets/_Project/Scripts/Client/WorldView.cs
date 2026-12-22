@@ -1349,7 +1349,7 @@ namespace Game.Client
                 // Coming in the whole way it has its card (BeginEntrance); else the banner, as before.
                 // Under the level it is made for, a word of warning with it (bosses.csv level).
                 if (!BeginEntrance(view))
-                    ShowBanner(view.Boss.Level > _client.Level ? $"{view.Boss.Name} 등장! (권장 레벨 {view.Boss.Level})" : $"{view.Boss.Name} 등장!");
+                    ShowBanner(view.Boss.Level > _client.Level ? $"{view.BossTitle} 등장! (권장 레벨 {view.Boss.Level})" : $"{view.BossTitle} 등장!");
                 Sounds.Play(Sound.Wake);
             }
             else if (known && view.Phase > before.Phase)

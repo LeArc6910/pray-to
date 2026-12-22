@@ -113,11 +113,12 @@ namespace Game.Core
 
         // An offering at the boss's altar (the [바치기] button, InventoryCommand.Offer): false with no altar near, or no
         // offering in the bag when one is asked.
-        public bool Offer(int playerId, int bossId)
+        // awakening: how far a felled boss is called back awakened (World.BossAwaken.cs), held to what is open.
+        public bool Offer(int playerId, int bossId, int awakening = 0)
         {
             var player = FindPlayer(playerId);
             // A felled boss's empty place: [부르기] (BE5, World.BossCall).
-            if (FindCallSpot(bossId) is BossCallSpot spot) return player != null && !player.IsDead && CallBoss(player, spot);
+            if (FindCallSpot(bossId) is BossCallSpot spot) return player != null && !player.IsDead && CallBoss(player, spot, awakening);
             var boss = _bosses.FirstOrDefault(b => b.Id == bossId && !b.IsDead);
             if (player == null || player.IsDead || boss == null || boss.State != BossState.Dormant) return false;
             if (Vec2.Distance(player.Position, boss.Home) > AltarReach + boss.Definition.Radius) return false;

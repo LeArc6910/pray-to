@@ -582,7 +582,7 @@ namespace Game.Core
                     World.ToggleMachine(player.Id);
                     break;
                 case InventoryCommand.Offer:
-                    World.Offer(player.Id, command.Item);
+                    World.Offer(player.Id, command.Item, command.Index);
                     break;
                 case InventoryCommand.Kindle:
                     World.Kindle(player.Id, command.Item);
@@ -856,14 +856,14 @@ namespace Game.Core
                 .Where(b => !b.IsDead && InView(b.Position, b.Definition.Radius))
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
-                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));
+                    Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), elite: b.Awakening, aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));
             // A felled boss's empty place (BE5, World.BossCall) goes as the boss asleep, its phase field saying it is away
             // or being called, so the view draws no body and offers [부르기].
             bosses = bosses.Concat(World.CallSpots
                 .Where(s => InView(s.Home, s.Definition.Radius))
                 .Select(s => new EntityState(
                     s.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, s.Definition), s.Home, new Vec2(0, -1), World.BossHealth(s.Definition), World.BossHealth(s.Definition),
-                    (byte)BossState.Dormant, World.CallSpotField(s))));
+                    (byte)BossState.Dormant, World.CallSpotField(s), World.AwakeningField(s))));
             var minions = World.Minions
                 .Where(m => InView(m.Position))
                 .Select(m => new EntityState(

@@ -46,8 +46,9 @@ namespace Game.Core
         {
             var definition = boss.Definition;
             if (definition.Twin == null || definition.IsSecond) return;
-            var twin = new Boss(_nextId++, definition.Twin, boss.Arena) { IsSecond = true, Twin = boss };
-            twin.Health = twin.MaxHealth = BossHealth(definition.Twin);
+            var twin = new Boss(_nextId++, definition.Twin, boss.Arena) { IsSecond = true, Twin = boss, Awakening = boss.Awakening };
+            Awaken(twin);
+            twin.Health = twin.MaxHealth = BossHealth(twin);
             boss.Twin = twin;
             float up = boss.Arena.Reach(new Vec2(0, 1)) * GateDepth;
             boss.Position = boss.Start = boss.Home + new Vec2(-GateStand, up);
@@ -60,7 +61,7 @@ namespace Game.Core
         {
             var twin = boss.Twin;
             if (twin == null) return;
-            twin.MaxHealth = BossHealth(twin.Definition) * (1 + twin.Definition.HealthPerPlayer / 100f * (Math.Max(1, boss.CountedFor.Count) - 1));
+            twin.MaxHealth = BossHealth(twin) * (1 + twin.Definition.HealthPerPlayer / 100f * (Math.Max(1, boss.CountedFor.Count) - 1));
             twin.Health = twin.MaxHealth;
             twin.Phase = 1;
             twin.TaughtTick = -1;

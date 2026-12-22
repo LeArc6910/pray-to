@@ -17,6 +17,7 @@ namespace Game.Client
         {
             public int BossId;
             public BossDefinition Boss;
+            public int Awakening;
             public float Start;
             public float Seconds;
             public Vector3 At;
@@ -59,7 +60,7 @@ namespace Game.Client
             if (view.BossState != BossState.Enter || arena == null || view.EntersAgain || !Settings.BossIntro) return false;
             _entrance = new EntranceShow
             {
-                BossId = view.Id, Boss = view.Boss, Start = Time.time, Seconds = Mathf.Max(0.5f, arena.Seconds),
+                BossId = view.Id, Boss = view.Boss, Awakening = view.Awakening, Start = Time.time, Seconds = Mathf.Max(0.5f, arena.Seconds),
                 At = new Vector3(view.Position.X, view.Position.Y, 0),
             };
             // A boss that speaks says its word under the card a moment after the card opens (arenas.csv say).
@@ -188,7 +189,7 @@ namespace Game.Client
             if (fade <= 0) return;
             _cardName ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             _cardTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
-            string name = _entrance.Boss.Name;
+            string name = _entrance.Awakening > 0 ? $"{_entrance.Boss.Name} · 각성 {_entrance.Awakening}" : _entrance.Boss.Name;
             string title = _entrance.Boss.Arena?.Title ?? "";
             string level = _entrance.Boss.Level > _client.Level ? $"권장 레벨 {_entrance.Boss.Level}" : "";
             float room = Ui.Width - 24;

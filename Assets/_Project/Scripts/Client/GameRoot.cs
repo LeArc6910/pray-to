@@ -1107,9 +1107,14 @@ namespace Game.Client
         {
             if (_client == null || _client.IsDead || _client.AltarNear() is not EntityView boss) return false;
             Sounds.Play(Sound.Click);
-            SendToHost(_client.OfferCommand(boss));
+            SendToHost(_client.OfferCommand(boss, CallAwakening(boss)));
             return true;
         }
+
+        // How far awakened the player last chose to call a felled boss (EB6 N19, World.BossAwaken.cs), and that held to what
+        // the one in reach is open to.
+        int _callAwakening;
+        int CallAwakening(EntityView boss) => boss.BossAway ? Mathf.Clamp(_callAwakening, 0, boss.AwakeningsOpen) : 0;
 
         // [제단에 바치기] over the altar: what it asks (nothing the first time it is called in the world, the host decides).
         void DrawAltarButton()
@@ -1130,6 +1135,17 @@ namespace Game.Client
                 text = name.Length == 0 ? "제단에 불 밝히기" : $"제단에 바치기 · {name} (처음은 없이)";
             }
             text += MeetHint(Meeting.Altar);
+            int open = boss.BossAway ? boss.AwakeningsOpen : 0;
+            if (open > 0)
+            {
+                // Felled once, how far awakened it is called is picked beside the button.
+                int now = CallAwakening(boss);
+                text = $"{(now > 0 ? $"각성 {now}" : "각성 없음")} · {text}";
+                float wide = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length + 2 * Ui.WorldButtonHeight);
+                if (Ui.WorldStepper(Ui.FromScreen(screen), text, wide, now > 0, now < open, out int step)) UseAltar();
+                _callAwakening = now + step;
+                return;
+            }
             float width = Mathf.Min(Ui.Width - 16, 40 + 12 * text.Length);
             if (Ui.WorldButton(Ui.FromScreen(screen), text, width)) UseAltar();
         }
@@ -3417,7 +3433,7 @@ namespace Game.Client
             float width = place.width, x = place.x, top = place.y;
             // The name line as tall as the font needs, so it is not cut off, and the bar under it.
             string advice = boss.Boss.Level > level ? $" · 권장 Lv {boss.Boss.Level}" : "";
-            var title = new GUIContent($"{(boss.Boss.Twin == null ? boss.Boss.Name : $"{(boss.Boss.IsSecond ? boss.Boss.Twin : boss.Boss).Name} · {ShortTwinName(boss.Boss.IsSecond ? boss.Boss : boss.Boss.Twin)}")} · {boss.Phase}/{boss.Boss.PhaseCount}페이즈{advice}");
+            var title = new GUIContent($"{(boss.Boss.Twin == null ? boss.BossTitle : $"{(boss.Boss.IsSecond ? boss.Boss.Twin : boss.Boss).Name} · {ShortTwinName(boss.Boss.IsSecond ? boss.Boss : boss.Boss.Twin)}{(boss.Awakening > 0 ? $" · 각성 {boss.Awakening}" : "")}")} · {boss.Phase}/{boss.Boss.PhaseCount}페이즈{advice}");
             _bossTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             Ui.Text(_bossTitle, 12, bold: true);
             int phases = Mathf.Max(1, boss.Boss.PhaseCount);

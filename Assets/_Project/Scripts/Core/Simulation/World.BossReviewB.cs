@@ -111,7 +111,7 @@ namespace Game.Core
 
         // The attack that keeps the boss's heralds in its phase, if any.
         static BossAttack HeraldAttack(Boss boss) =>
-            boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Heralds > 0);
+            boss.Definition.Attacks.Where(a => boss.Uses(a)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Heralds > 0);
 
         // Every tick of a fight: in a phase of its procession, one more herald forms every HeraldEvery seconds while it
         // has fewer than the boost's heralds (one more for each player past the first, up to MostHeralds), somewhere on
@@ -229,7 +229,7 @@ namespace Game.Core
 
         // The attack that keeps the boss's puddles seeping in its phase, if any.
         static BossAttack SeepAttack(Boss boss) =>
-            boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Seep > 0);
+            boss.Definition.Attacks.Where(a => boss.Uses(a)).Select(a => a.ForPhase(boss.Phase)).FirstOrDefault(a => a.Seep > 0);
 
         // Every tick of a fight: in a phase of a boost seep, one more puddle seeps up every seep seconds and stands for
         // the phase (or until MostPuddles newer ones push it out). A breath of water marks it (the screen's splash).

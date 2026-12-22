@@ -387,6 +387,11 @@ namespace Game.Core
 
         public bool InPhase(int phase) => Phases.Count == 0 || Phases.Contains(phase);
 
+        // The awakenings it is used in (boss_attacks.csv awaken, EB6 N19, World.BossAwaken.cs): all of them when not given.
+        public int AwakenFrom { get; internal set; }
+        public int AwakenTo { get; internal set; } = int.MaxValue;
+        public bool InAwakening(int awakening) => awakening >= Base.AwakenFrom && awakening <= Base.AwakenTo;
+
         // ---- Phases made harder (2026-11-28, Docs/BossRedesign.md 4.2): the attack as a later phase uses it, built
         // when the sheet is read: its telegraph shorter by the boss's tempo (bosses.csv tempo) and its boost
         // (boss_attacks.csv boost) on top. The engine and the screen both read the phase's copy, so a wind-up drawn
@@ -688,6 +693,10 @@ namespace Game.Core
         // R4a (2026-11-28, Docs/BossRedesign.md 7.1 T9 막간): what it does as it comes into a phase, unhurt (interlude
         // column), or null.
         public BossInterlude Interlude { get; internal set; }
+
+        // How far it can be called back awakened once felled (bosses.csv awaken, EB6 N19, World.BossAwaken.cs): 0 for not
+        // at all.
+        public int Awakenings { get; internal set; }
     }
 
     public sealed class BossData
@@ -728,7 +737,7 @@ namespace Game.Core
             {
                 for (int phase = 1; phase <= boss.PhaseCount; phase++)
                 {
-                    if (!boss.Attacks.Any(a => a.InPhase(phase) && a.Weight > 0))
+                    if (!boss.Attacks.Any(a => a.InPhase(phase) && a.InAwakening(0) && a.Weight > 0))
                         errors.Add($"{AttacksFile}: '{boss.Id}'는 {phase}페이즈에 쓸 공격이 없습니다.");
                 }
             }
@@ -763,6 +772,25 @@ namespace Game.Core
         // A place's id is in small letters, a biome's name begins with a capital.
         static string GatePlaceOf(string place) =>
             place.StartsWith("gate:", StringComparison.Ordinal) && place.Length > 5 && char.IsLower(place[5]) ? place.Substring(5) : null;
+
+        // bosses.csv awaken: the highest awakening, up to the rows of rift_stages.csv it is worked out from.
+        static int Awakenings(CsvRow row)
+        {
+            int most = Whole(row, "awaken");
+            if (most > World.MaxRiftStage) throw new FormatException($"awaken은 0~{World.MaxRiftStage}입니다('{row["awaken"]}').");
+            return most;
+        }
+
+        // boss_attacks.csv awaken: "3" from that awakening on, "0-2" only in those; empty for all of them.
+        static int AwakenPart(string cell, int part)
+        {
+            if (cell.Length == 0) return part == 0 ? 0 : int.MaxValue;
+            var parts = cell.Split('-');
+            int from = parts.Length <= 2 ? SheetValues.ParseNumber(parts[0], "awaken") : throw new FormatException($"awaken은 '3' 또는 '0-2'입니다('{cell}').");
+            int to = parts.Length == 2 ? SheetValues.ParseNumber(parts[1], "awaken") : int.MaxValue;
+            if (to < from) throw new FormatException($"awaken은 작은 단계부터 적습니다('{cell}').");
+            return part == 0 ? from : to;
+        }
 
         static List<BossDefinition> ParseBosses(string csv, List<string> errors)
         {
@@ -810,7 +838,7 @@ namespace Game.Core
                         Whole(row, "material_count"),
                         row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), GatePlace = GatePlaceOf(row["place"]), Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
-                        RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1) });
+                        RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1), Awakenings = Awakenings(row) });
                     if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
                 });
             }
@@ -886,7 +914,7 @@ namespace Game.Core
                         Warning(row["warn"]),
                         pool.Kind,
                         pool.Seconds,
-                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), Doom = row["warn"] == "doom", Recast = Recast(row), Breath = Breath(row) };
+                        PullPart(row["pull"], 0)) { PoolFrom = pool.From, Cage = pool.Cage, PullThen = PullPart(row["pull"], 1), AwakenFrom = AwakenPart(row["awaken"], 0), AwakenTo = AwakenPart(row["awaken"], 1), Doom = row["warn"] == "doom", Recast = Recast(row), Breath = Breath(row) };
                     Validate(attack);
                     boosts[attack] = Boosts(row["boost"], boss.PhaseCount, shape);
                     boss.Add(attack);

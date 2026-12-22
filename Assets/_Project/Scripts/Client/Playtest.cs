@@ -565,6 +565,8 @@ namespace Game.Client
                     else if (words[2] == "sleep") world.ForceSleep(boss);
                     // boss <id> fell: felled in this world now, gone to its empty place to be called (BE5, World.BossCall).
                     else if (words[2] == "fell") world.ForceFell(boss);
+                    // boss <id> awaken <n>: as if called that far awakened (EB6 N19, World.BossAwaken); felled so, it counts.
+                    else if (words[2] == "awaken") world.ForceAwakening(boss, (int)Float(words[3]));
                     // boss <id> gimmick <steps> [clue]: its arena's wake a gimmick of these steps (BE2, arenas.csv trigger
                     // form, "plates:3:order>light:2"), asleep at its first step; clue, the story step that shows the order.
                     else if (words[2] == "gimmick" && (words.Length < 4 || !world.ForceGimmick(boss, words[3], words.Length > 4 ? (int)Float(words[4]) : 0)))

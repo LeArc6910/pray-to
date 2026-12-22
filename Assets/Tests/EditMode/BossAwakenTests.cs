@@ -1,0 +1,197 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // Calling a felled boss back awakened (EB6 N19, World.BossAwaken): one step past the furthest felled, its health and
+    // blows by rift_stages.csv, its attacks by boss_attacks.csv awaken, the furthest kept with the world's records.
+    public class BossAwakenTests
+    {
+        static readonly Vec2 Home = TileMap.Center(30, 30);
+        const float Radius = 10;
+
+        const string BossHeader = "id,name,health,health_per_player,armor,speed,radius,phases,roar,roar_radius,roar_damage,rune_count,awaken\n";
+        const string AttackHeader = "boss,id,name,phases,shape,target,telegraph,damage,radius,length,angle,width,count,spread,speed,cooldown,weight,summon,awaken\n";
+
+        static string Slam(string id, string awaken) => $"dummy,{id},{id},,circle,nearest,1,100,2,,,,1,,,1,10,,{awaken}\n";
+
+        // The shipped antlion, its sheet let it awaken (none of the shipped ones may be edited for the others' tests).
+        static BossDefinition Antlion()
+        {
+            string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
+            var data = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped);
+            ArenaSheet.Parse(Read(ArenaSheet.File), data);
+            var antlion = data.Find("antlion");
+            antlion.Awakenings = 10;
+            return antlion;
+        }
+
+        static (World World, BossDefinition Boss, Player Player) Felled()
+        {
+            var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            var definition = Antlion();
+            var player = world.AddPlayer("a", null);
+            player.Inventory.AddMaterial(world.Loot.FindMaterial("call_iron"), 20);
+            Assert.AreEqual(0, world.AwakeningsOpen(definition), "never felled");
+            world.ForceFell(world.PlaceBoss(definition, Home, Radius));
+            player.Position = Home + new Vec2(0, -2);
+            return (world, definition, player);
+        }
+
+        static Boss Call(World world, Player player, int awakening)
+        {
+            player.Health = player.Stats.MaxHealth;
+            player.Position = Home + new Vec2(0, -2);
+            Assert.IsTrue(world.Offer(player.Id, world.CallSpots.Single().Id, awakening));
+            for (int i = 0; i < World.Ticks(World.CallSeconds) + 1 && world.Bosses.Count == 0; i++) world.Step();
+            return world.Bosses.Single();
+        }
+
+        [Test]
+        public void EachStepOpensOnceTheOneBeforeItIsFelled()
+        {
+            var (world, definition, player) = Felled();
+            Assert.AreEqual(1, world.AwakeningsOpen(definition));
+            Assert.AreEqual(0, world.AwakeningOf("antlion"));
+
+            var boss = Call(world, player, 7);
+            Assert.AreEqual(1, boss.Awakening, "held to what is open");
+            world.ForceFell(boss);
+            Assert.AreEqual(1, world.AwakeningOf("antlion"));
+            Assert.AreEqual(2, world.AwakeningsOpen(definition));
+
+            // As it first was, or a lower one, takes nothing back.
+            world.ForceFell(Call(world, player, 0));
+            Assert.AreEqual(1, world.AwakeningOf("antlion"));
+
+            for (int i = 2; i <= 10; i++) world.ForceFell(Call(world, player, i));
+            Assert.AreEqual(10, world.AwakeningOf("antlion"));
+            Assert.AreEqual(10, world.AwakeningsOpen(definition), "no further than the sheet's");
+        }
+
+        [Test]
+        public void ItsHealthIsTheRowsAndAWipeSetsItBackToItsEmptyPlace()
+        {
+            var (world, definition, player) = Felled();
+            for (int i = 1; i < 5; i++) world.ForceFell(Call(world, player, i));
+            var boss = Call(world, player, 5);
+            Assert.AreEqual(definition.Health * RiftStageSheet.Current.Of(5).Health, boss.MaxHealth, 0.5f);
+            Assert.AreEqual(boss.MaxHealth, boss.Health, 0.5f);
+
+            player.Position = TileMap.Center(30, 3);
+            for (int i = 0; i < World.Ticks(10); i++) world.Step();
+            Assert.IsEmpty(world.Bosses);
+            Assert.AreEqual(4, world.AwakeningOf("antlion"), "a wipe is no win");
+            Assert.AreEqual(0, world.CallSpots.Single().Awakening, "picked anew");
+        }
+
+        [Test]
+        public void ItsBlowsAreTheRowsEvenAfterItHasGone()
+        {
+            var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            var boss = world.PlaceBoss(Antlion(), Home, Radius);
+            Assert.AreEqual(100, world.BossBlow(boss.Id, 100), 0.01f);
+            world.ForceAwakening(boss, 10);
+            float strong = 100 * RiftStageSheet.Current.Of(10).Damage;
+            Assert.AreEqual(strong, world.BossBlow(boss.Id, 100), 0.01f);
+            world.ForceFell(boss);
+            Assert.AreEqual(strong, world.BossBlow(boss.Id, 100), 0.01f);
+        }
+
+        [Test]
+        public void AnEndgameBossesBlowLeavesAFullBarStandingAtAnyAwakening()
+        {
+            var world = new World(Maps.Room(44), TileMap.Center(20, 5), Monsters.Shipped, 7, new WorldConfig { EnemyTarget = 0, Difficulty = WorldDifficulty.Hard }, Gear.Data);
+            var home = TileMap.Center(22, 22);
+            var boss = world.PlaceBoss(Bosses.Shipped.Find("gate_twins"), home, 12);
+            world.ForceAwakening(boss, 10);
+            Assert.AreEqual(10, boss.Twin.Awakening, "a pair together");
+            var player = world.AddPlayer("a", HitTable.Wearing(Gear.Data, 6));
+            world.GainExperience(player, Leveling.TotalFor(52) - player.Experience);
+            player.Position = home + new Vec2(0, -5);
+            world.Step();
+            Assert.IsTrue(world.ForceAttack(boss, "frost_mirror"));
+            player.Health = player.Stats.MaxHealth;
+            for (int i = 0; i < World.Ticks(3); i++)
+            {
+                world.Step();
+                foreach (var hit in world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id))
+                    Assert.LessOrEqual(hit.Amount, player.Stats.MaxHealth * DamageBands.SparedShare);
+                player.Health = player.Stats.MaxHealth;
+            }
+        }
+
+        [Test]
+        public void TheSheetSaysWhichAttacksAnAwakeningBringsAndTakes()
+        {
+            var data = Bosses.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,50,1,3,10,1,10\n",
+                AttackHeader + Slam("always", "") + Slam("early", "0-2") + Slam("late", "3"));
+            Assert.IsEmpty(data.Errors);
+            var definition = data.Find("dummy");
+            Assert.AreEqual(10, definition.Awakenings);
+            string Used(int awakening) => string.Join(" ", definition.Attacks.Where(a => a.InAwakening(awakening)).Select(a => a.Id));
+            Assert.AreEqual("always early", Used(0));
+            Assert.AreEqual("always early", Used(2));
+            Assert.AreEqual("always late", Used(3));
+
+            var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            var player = world.AddPlayer("a", null);
+            var boss = world.PlaceBoss(definition, Home, Radius);
+            world.ForceAwakening(boss, 3);
+            player.Position = Home + new Vec2(0, -3);
+            world.WakeNow(boss);
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < World.Ticks(60); i++)
+            {
+                world.Step();
+                player.Health = player.Stats.MaxHealth;
+                if (boss.Attack != null) seen.Add(boss.Attack.Id);
+            }
+            CollectionAssert.AreEquivalent(new[] { "always", "late" }, seen);
+        }
+
+        [Test]
+        public void WhatTheSheetCannotMeanIsSaid()
+        {
+            BossData With(string most, string awaken) => Bosses.Parse(BossHeader + $"dummy,허수아비,1000,50,0,2,1,,1,3,10,1,{most}\n", AttackHeader + Slam("a", "") + Slam("b", awaken));
+            Assert.IsEmpty(With("10", "3").Errors);
+            Assert.IsNotEmpty(With("11", "3").Errors);
+            Assert.IsNotEmpty(With("10", "5-2").Errors);
+            Assert.IsNotEmpty(With("10", "x").Errors);
+            // A phase left with nothing as it first comes.
+            Assert.IsNotEmpty(Bosses.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,1,10\n", AttackHeader + Slam("a", "1")).Errors);
+        }
+
+        [Test]
+        public void TheFurthestIsKeptWithTheWorldsRecords()
+        {
+            var (world, definition, player) = Felled();
+            world.ForceFell(Call(world, player, 1));
+            world.ForceFell(Call(world, player, 2));
+            var again = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            again.RestoreDungeons(world.DungeonRecords.ToList());
+            Assert.AreEqual(2, again.AwakeningOf("antlion"));
+            Assert.AreEqual(3, again.AwakeningsOpen(definition));
+        }
+
+        [Test]
+        public void AnAwakenedOneDropsMoreRunes()
+        {
+            int Runes(int awakening)
+            {
+                var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+                var definition = Bosses.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,2,10\n", AttackHeader + Slam("a", "")).Find("dummy");
+                var boss = world.PlaceBoss(definition, Home, Radius);
+                world.ForceAwakening(boss, awakening);
+                var player = world.AddPlayer("a", null);
+                player.Position = Home + new Vec2(0, -8);
+                world.WakeNow(boss);
+                world.Hurt(boss, 100000);
+                return world.GroundLoot.Count(l => l.Rune != null);
+            }
+            Assert.AreEqual(2, Runes(0));
+            Assert.AreEqual(2 + RiftStageSheet.Current.Of(10).Runes, Runes(10));
+        }
+    }
+}

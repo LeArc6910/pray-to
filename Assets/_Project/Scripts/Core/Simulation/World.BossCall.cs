@@ -22,6 +22,8 @@ namespace Game.Core
         // Ticks left until it comes, 0 while nobody has called it.
         public int CallTicks { get; internal set; }
         public bool Calling => CallTicks > 0;
+        // The awakening it was called at (EB6 N19, World.BossAwaken.cs); 0 for as it first was.
+        public int Awakening { get; internal set; }
     }
 
     // ---- Calling a felled boss back (BE5, Docs/BossEncounters.md 5절) ----
@@ -46,7 +48,11 @@ namespace Game.Core
         // Whether the boss has been felled in this world (its record in the world's save).
         public bool Felled(string bossId) => DungeonRecordOf(FelledKey + bossId) is DungeonRecord record && record.Clears > 0;
 
-        void NoteFelled(Boss boss) => RecordOf(FelledKey + boss.Definition.Id).Clears++;
+        void NoteFelled(Boss boss)
+        {
+            RecordOf(FelledKey + boss.Definition.Id).Clears++;
+            NoteAwakening(boss);
+        }
 
         public static int BandOf(string item) => Array.IndexOf(CallBands, item);
 
@@ -82,7 +88,7 @@ namespace Game.Core
 
         // [부르기] at a felled boss's empty place (InventoryCommand.Offer on its id): one calling item spent and the
         // gathering begun. False when it is not in reach, is being called already, or the bag holds nothing that calls it.
-        bool CallBoss(Player player, BossCallSpot spot)
+        bool CallBoss(Player player, BossCallSpot spot, int awakening)
         {
             if (spot.Calling || Vec2.Distance(player.Position, spot.Home) > AltarReach + spot.Definition.Radius) return false;
             var item = CallItemOf(player, spot.Definition);
@@ -92,6 +98,7 @@ namespace Game.Core
                 return false;
             }
             player.InventoryVersion++;
+            spot.Awakening = Math.Clamp(awakening, 0, AwakeningsOpen(spot.Definition));
             spot.CallTicks = Ticks(CallSeconds);
             _events.Add(new SimEvent(SimEventType.BossCall, spot.Id, player.Id, amount: CallBegun, position: spot.Home));
             return true;
@@ -114,7 +121,7 @@ namespace Game.Core
                 var spot = _callSpots[i];
                 if (!spot.Calling || --spot.CallTicks > 0) continue;
                 _callSpots.RemoveAt(i);
-                var boss = PlaceBoss(spot.Definition, spot.Arena);
+                var boss = PlaceBoss(spot.Definition, spot.Arena, spot.Awakening);
                 Wake(boss);
             }
         }

@@ -52,6 +52,8 @@ namespace Game.Core
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
             Elite = kind == EntityKind.Monster ? (EliteRank)((elite >> 8) & World.EliteRankMask) : EliteRank.None;
+            Awakening = kind == EntityKind.Boss ? elite & 0xFF : 0;
+            AwakeningsOpen = kind == EntityKind.Boss ? elite >> 8 : 0;
             FromBoss = kind == EntityKind.Monster && (elite & World.EliteFromBossBit) != 0;
             Affixes = kind == EntityKind.Monster ? (RiftAffix)(elite & 0xFF) : RiftAffix.None;
             Weapon = weapon;
@@ -139,6 +141,12 @@ namespace Game.Core
         // A felled boss's empty place (BE5, World.BossCall): no body, [부르기]; and whether someone has called it.
         public bool BossAway { get; }
         public bool BossCalling { get; }
+        // How far awakened a boss is (EB6 N19, World.BossAwaken.cs; for an empty place, the one it is being called at), and
+        // at an empty place the highest it may be called at.
+        public int Awakening { get; }
+        public int AwakeningsOpen { get; }
+        // Its name with its awakening, for the bar and the banner.
+        public string BossTitle => Boss == null ? "" : Awakening > 0 ? $"{Boss.Name} · 각성 {Awakening}" : Boss.Name;
         // A monster's or boss's burn stacks (the flame under it grows with them).
         public int BurnStacks { get; }
         // A monster or boss lightning left 감전 (others' blows jump from it) or 마비 (it stands still): sparks over it.
@@ -544,7 +552,7 @@ namespace Game.Core
         }
 
         // An offering at the altar of the sleeping boss within reach (A3).
-        public byte[] OfferCommand(EntityView boss) => new InventoryCommandMessage(InventoryCommand.Offer, boss.Id).Encode();
+        public byte[] OfferCommand(EntityView boss, int awakening = 0) => new InventoryCommandMessage(InventoryCommand.Offer, boss.Id, index: awakening).Encode();
 
         // The sleeping boss called at an altar whose middle the player stands by, if any (arenas.csv wake Summon).
         public EntityView? AltarNear()
