@@ -685,7 +685,7 @@ namespace Game.Client
         // The people of the story in each look (Docs/Story.md, 2026-11-10), breathing and blinking; two loops.
         static void StoryPeople(string path, PixelImage floor)
         {
-            var colors = new[] { "#E8C860", "#4A7AD8", "#8A6A4A", "#B84AC8", "#6A3A8A", "#5A7AB8", "#C85A6A" };
+            var colors = new[] { "#E8C860", "#4A7AD8", "#8A6A4A", "#B84AC8", "#6A3A8A", "#5A7AB8", "#C85A6A", "#9A5AE0" };
             Play(path, PeopleArt.Looks.Length, 1, 22, 26, 5, 0.72f, 2 * PeopleArt.Frames / PeopleArt.FramesPerSecond, floor, (column, row, time, step) =>
             {
                 int frame = (int)MathF.Floor(time * PeopleArt.FramesPerSecond) % PeopleArt.Frames;

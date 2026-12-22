@@ -159,16 +159,20 @@ namespace Game.Client
             DrawTalk();
         }
 
+        GUIStyle _closingTitle, _closingWords;
+
         // The ending's name, its closing words one line after another, and [계속].
         void DrawClosing()
         {
             float width = Mathf.Min(560, Ui.Width - 32);
-            var title = Ui.Text(GUI.skin.label, Ui.Short ? 20 : 26, true);
-            var words = Ui.Text(GUI.skin.label, Ui.Short ? 14 : 16);
-            title.alignment = TextAnchor.UpperCenter;
-            words.alignment = TextAnchor.UpperCenter;
+            // Their own styles: Ui.Text changes the one it is given, and the shared label must stay left-aligned.
+            _closingTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+            _closingWords ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter };
+            var title = Ui.Text(_closingTitle, Ui.Short ? 20 : 26, true);
+            var words = Ui.Text(_closingWords, Ui.Short ? 14 : 16);
             const float gap = 12;
-            float titleHeight = title.CalcHeight(new GUIContent(_ending.Title), width);
+            string name = Ui.Wrap(_ending.Title, title, width);
+            float titleHeight = title.CalcHeight(new GUIContent(name), width);
             var lines = _ending.Epilogue.Select(l => Ui.Wrap(l, words, width)).ToList();
             var heights = lines.Select(l => words.CalcHeight(new GUIContent(l), width)).ToList();
             float total = titleHeight + 2 * gap + heights.Sum() + gap * lines.Count + ActionHeight;
@@ -176,7 +180,7 @@ namespace Game.Client
             float elapsed = UiMotion.Reduced ? 1000 : Time.unscaledTime - _closingAt;
             var colour = GUI.color;
             GUI.color = UiSkin.Gold;
-            GUI.Label(new Rect(x, y, width, titleHeight), _ending.Title, title);
+            GUI.Label(new Rect(x, y, width, titleHeight), name, title);
             y += titleHeight + 2 * gap;
             for (int i = 0; i < lines.Count; i++)
             {

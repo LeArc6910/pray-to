@@ -183,6 +183,8 @@ dotnet build DevTools/UnityCompileCheck/Assemblies/Game.Client -p:DefineConstant
 node DevTools/WebPlaytest/playtest.js --wait
 # LOCAL_TASKS.md의 사람 확인을 차례로 해 보는 전체 점검(30~40분, 결과는 out/sweep/). --only로 일부만
 node DevTools/WebPlaytest/sweep.js --wait
+# 엔딩 넷(EB7). --profile pc|phone|phone-wide로 화면 하나만(셋을 나란히 돌릴 때는 --out을 따로)
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only endings --profile phone
 # 필살기 칸(W0b): 전사가 시험용 필살기를 배워 T·큰 단추로 쓰고 컷신·대기를 본다(PC, 휴대폰 세로·가로 작은 화면). Playtest 명령 `ultimate`, `ultimate ready`, 장면 `scene ultimate`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only ultimate
 # 월드 난이도(Docs/Difficulty.md 난이도 고르기): 새 월드 만들기의 난이도 단추 셋(쉬움 처음 켜짐, 어려움·보통을 누르면 배수 설명이 바뀜), 만든 월드가 어려움, 호스트·클라이언트 난이도, 게임 안 [설정]의 "난이도: 어려움 — …"을 PC·휴대폰·작은 가로 휴대폰에서. 사진 difficulty-make·list·settings-*

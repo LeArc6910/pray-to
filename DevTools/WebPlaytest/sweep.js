@@ -4,7 +4,7 @@
 // playtest remote control (Client/Playtest.cs) to set scenes up and read the result. Writes pictures and report.md
 // to out/sweep. Docs/Playtest.md.
 //
-//   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--url URL] [--out DIR]
+//   node DevTools/WebPlaytest/sweep.js [--wait [SHA]] [--only menu,basics,...] [--profile pc] [--url URL] [--out DIR]
 //
 // Sections: endings menu gates gimmick bosscall bosscontrol title ultimate pyromancer cryomancer electromancer knightclass rogue samuraiclass necromancer druid monk wardenclass bardclass chronoclass summoner skillrows forks testground hunt harvest zones towns time difficulty basics first firstphone hour bag combat hero roll weapons arts bosses patterns tempo finishers reviewb review2 review3 review4 ground props forces order veineater samurai knight bosstalk warden antlion serpent titan voidlord wraith queen general spider bossplain arenas world farm life npc factory defense riftdef riftbuild riftmachines gear skills skillfx layers monsterfx hazards bossfx hits shots blast mobwarn map packs pois travel guide pace raids dungeon base save deploysave layout touch ui screens encounter growth sizes b1mobs biomes places b1c b2mobs b3mobs b4mobs starfall
 'use strict';
@@ -25,6 +25,8 @@ function option(name, fallback) {
 const url = option('--url', 'https://learc6910.github.io/pray-to/').replace(/\/?$/, '/');
 const out = path.resolve(option('--out', path.join(__dirname, 'out', 'sweep')));
 const wait = option('--wait', false);
+// One screen alone (pc, phone, phone-wide), for the sections that go through several (endings): three can run side by side.
+const profile = option('--profile', '');
 const only = option('--only', '') ? String(option('--only', '')).split(',') : null;
 const run = createRun(out);
 const { note, check } = run;
@@ -14055,7 +14057,7 @@ async function endings(browser) {
     { step: 57, name: 'blade', title: '용사의 마지막 칼', scenes: ['gate', 'castle'], given: '9=1,25=2', words: /이건 내 몫이야/ },
     { step: 58, name: 'iron', title: '철의 평화', scenes: ['gate', 'wall'], given: '9=2,25=2', words: /거신의 심장을 쐐기로/ },
   ];
-  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+  for (const profileName of profile ? [profile] : ['pc', 'phone', 'phone-wide']) {
     note(`\n## 엔딩 넷 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
     await game.startSolo();
