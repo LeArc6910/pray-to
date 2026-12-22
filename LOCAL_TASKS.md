@@ -2691,7 +2691,7 @@ DevTools/Local/setup.sh --commit
 ### 2026-12-22 보스 시안 7종을 클라우드에 전달, 히드라·용 보류
 
 - 사람 결정: "히드라랑 붉은 별의 용은 생성이 잘 안되는 것 같으니까 일단 보류하고 나머지 보스만 시안 클라우드 세션에 전달해줘"
-- 전달: `boss-concepts-draft` 브랜치 `art-drafts/bosses/`(7종 × 다섯 시점, `sheet.png`, `README.md`). 엔드게임 보스 세션에 메시지로 알림(읽었는지는 확인 못 함)
+- 전달: `boss-concepts-draft` 브랜치 `art-drafts/bosses/`(7종 × 다섯 시점, `sheet.png`, `README.md`). 엔드게임 보스 세션에 메시지로 알림(받아서 `sheet.png`까지 연 것을 확인)
 - 보류: `black_hydra`, `red_dragon`. 사람이 다시 말할 때까지 더 뽑지 않는다
 - 바로잡음: 2026-12-15 히드라·용 후보는 각도가 실제로 돌지 않아 8방향 재료로 부족하다. 자세한 것은 `Docs/ArtSources.md` 2026-12-22 항목
 - 남은 것: 잿불 색 변형, 사도 시험 구현(로컬 작업 브랜치에만 있음)을 main에 넣을지
