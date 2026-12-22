@@ -111,7 +111,7 @@ namespace Game.Core
         // An endgame boss's blow (from SparedLevel) made harder by the world's difficulty: the difficulty alone never turns
         // one a full bar outlasts on easy into one it does not (2026-12-22, EB1), so it stops at SparedShare of the health
         // and never under what the blow takes on easy.
-        public const int SparedLevel = 51;
+        public const int SparedLevel = 45;
         public const float SparedShare = 0.95f;
 
         public static int Spared(int taken, int onEasy, float maxHealth) => Math.Min(taken, Math.Max(onEasy, (int)(maxHealth * SparedShare)));

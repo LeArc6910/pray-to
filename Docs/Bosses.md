@@ -820,6 +820,38 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 **봇**(시드 1~10, 쉬움, 기준 장비, 반응 0.5초): 늘 구르기 10/10(96~125초), 40% 놓치기 4/10, 둘 10/10(109~262초). 늘 구르는 봇은 목표(6~9/10)보다 조금 쉽다. **`--hits` 필살기 최대 몫**: 쉬움 90.0%, 보통 95.0%, 어려움 95.0%(`Docs/Difficulty.md` 난이도 고르기의 상한).
 
+### 다음 보스를 만들 때 (EB1에서 실제로 고친 자리)
+
+**여러 몸 기능 쓰기**
+
+- 시트: 첫 몸 줄의 `twin`에 둘째 몸 id. 둘째 줄은 `place`를 비우고 `phases`는 같게. 합동 공격은 두 몸에 같은 id로 적고 둘째의 `weight`는 0
+- 짝: `Boss.Twin`(상대), `Boss.IsSecond`, `Boss.Lead`(기록·드랍·명단을 가진 첫 몸). 정의 쪽은 `BossDefinition.Twin`·`IsSecond`. 보스를 하나씩 셀 때는 `BossSheet.Fights`
+- 규칙(`World.BossTwin.cs`): `PlaceTwin`·`WakeTwin`(함께 놓고 깨우기), `TwinPhase`(합친 페이즈), `TwinDown`(쓰러뜨리고 되살릴 시간 재기, 이미 상대가 쓰러져 있으면 false), `FellTwins`(둘 다 죽음, 드랍 한 번), `CanJoin`·`JoinTwin`(합동 공격), `Standing`(서서 싸우는지)
+- 스냅숏: 새 필드는 없다. 쓰러진 동안 상태가 `BossState.Down`(13)이고 `Aim`에 남은 틱이 실린다(`EntityView.DownSeconds`). 쓰러짐·일어섬·맞바꿈은 신호 7·8·9(`CueFall`·`CueRise`·`CueSwap`). 둘째 몸 공격의 원인 번호는 첫 몸 공격 수만큼 뒤로 민다(`WorldHost.WireCause`, 푸는 곳은 `BossDefinition.AttackOf`)
+- **한계**: 쌍은 둘까지다. `Twin`이 하나뿐이라 셋 이상(E7 부위)은 목록으로 바꿔야 한다. 되살리기 시간과 30%는 상수라 보스마다 다르게 하려면 시트 열로 옮긴다
+- 갈린 방은 `ArenaKind.Gate`일 때 `LairGenerator.cs`가 깎는다(`SplitHalfW`·`SplitHalfH`·`SplitGap`, 모양 `ArenaForm.Split`). 벽은 `IceColumn`이고 페이즈가 바뀔 때 깨진다. 동굴 깊은 곳의 문은 `place`의 `gate:<Biome>`(`DungeonPocket.GateSpot`)
+
+**보스 하나를 더할 때 고치는 자리**(이름으로 갈리는 표와 `switch`). 여러 세션이 함께 고치면 겹치기 쉬운 곳이다.
+
+| 파일 | 더하는 것 |
+|---|---|
+| `Data/Bosses/bosses.csv`·`boss_attacks.csv`·`arenas.csv` | 보스, 공격, 아레나 줄 |
+| `Data/Guide/goals.csv`, `Data/Loot/item_bases.csv`·`sets.csv` | 안내 목표, 전설과 세트 |
+| `Core/Simulation/ArenaSheet.cs`, `Core/World/LairGenerator.cs` | 새 방이면 `ArenaKind`, 방 깎기와 꾸밈 |
+| `Core/Simulation/BossSheet.cs`, `World.Boss.cs`, `Entities.cs`, `Bot/BotPilot.cs` | 새 공격 모양이면 `AttackShape`·검사, 놓기와 터짐, `HazardShape`, 봇이 피하는 법 |
+| `Core/Net/Protocol.cs` | 통신 모양이나 상태가 늘면 `Version` |
+| `Client/Art/CreatureArt.cs` | 몸 그림 `switch`(id → 새 `<보스>Art.Draw`) |
+| `Client/Art/MusicArt.cs` | 보스 곡(`Seed`는 겹치지 않게, 38까지 씀) |
+| `Client/Art/SoundArt.cs` | `Sound` 값과 만들기 `switch` |
+| `Client/Art/ItemArt.cs`, `TileArt.cs` | 전설 색, 아레나 바닥 색(`ArenaKind` 순서대로) |
+| `Client/WorldView.cs` | 몸 움직임 가르기, 죽은 몸 색, 쓰러짐 연출 |
+| `Client/WorldView.Entrance.cs`·`Finisher.cs`·`FogWall.cs`·`Hazards.cs` | 입장, 필살기 색과 연출 표, 안개벽 색, 착지 연출 줄 |
+| `Client/WorldView.Forces.cs`·`Ground.cs` | 새 장판 모양이나 물체의 그림이 있을 때 |
+| `DevTools/ArtPreview/Program.cs`, `DevTools/WebPlaytest/sweep.js` | `--only <보스>`, 새 구역과 `Sections` |
+| `Assets/Tests/EditMode` | 보스 수나 목록을 적어 둔 시험: `ArenaFormTests`·`ArenaTests`·`B1cTests`·`BossCallTests`·`BossLairTests`(`Lairs`)·`BossSheetTests`·`BossWakeTests`·`GearCatalogTests`·`RecordsTests`·`StoryTests` |
+
+보스만의 코드는 새 파일에 둔다(쌍둥이는 `World.BossTwin.cs`, `WorldView.GateTwins.cs`, `Art/GateTwinsArt*.cs`, `Art/GateTwinsSound.cs`, `GateTwinsTests.cs`, `ArtPreview/GateTwinsMotions.cs`).
+
 ## 아레나 컨셉과 입장 연출 (2026-11-17)
 
 사람 요청: "아레나가 너무 다 똑같이 생겼어. 그냥 보스가 있는 게 아닌 출현 기믹, 소환 등 컨셉에 맞게 분류하고 아레나를 다양한 컨셉으로 꾸며줘. 그리고 이번에 만든 보스들은 입장 모션 및 연출도 만들어보자." 그 전에는 열두 아레나가 모두 붉은 판석의 둥근 방이었고, 보스는 가운데에 흐릿하게 서 있다가 "○○ 등장!" 배너와 함께 곧바로 싸움을 시작했다.
