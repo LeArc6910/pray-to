@@ -502,6 +502,8 @@ namespace Game.Client
             "hero_kyle" => (Rgba.Hex("#FFC9A8"), Rgba.Hex("#D9502E")),
             // Starlight on the blue of its back.
             "void_devourer" => (Rgba.Hex("#7FE6FF"), Rgba.Hex("#223A8C")),
+            // Spore green on rusted brass.
+            "plague_marshal" => (Rgba.Hex("#A8C850"), Rgba.Hex("#6E5A2C")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 
@@ -1615,6 +1617,7 @@ namespace Game.Client
                 // Story keys of chapters 6 and 7 (EB0): stand-in gems until their own icons are drawn.
                 case "colossus_core": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
                 case "whale_baleen": return VoidDevourerArt.Baleen();
+                case "rotten_banner": return PlagueMarshalArt.BannerScrap();
                 case "black_castle_key": return RampedOwn(Gem15, Ramp.Of("#4A4060"));
                 case "hero_scabbard": return RampedOwn(Gem15, Ramp.Of("#5A8CD8"));
                 case "sunken_crown": return Ramped(Crown, Ramp.Of("#E8C060"));

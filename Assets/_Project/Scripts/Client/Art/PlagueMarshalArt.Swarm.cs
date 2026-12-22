@@ -188,6 +188,43 @@ namespace Game.Client
             return solid;
         }
 
+        // A small mushroom of the floor as it withers: whole, paling, sagging, gone to a smear.
+        static readonly string[][] Withers =
+        {
+            new[] { ".kkkkk.", "kgg4ggk", "kg4gggk", ".kkkkk.", "..k4k..", "..k3k..", "..kkk.." },
+            new[] { ".......", ".kkkkk.", "k4gg22k", "kg2222k", ".kk4kk.", "..k3k..", "..kkk.." },
+            new[] { ".......", ".......", ".kkkk..", "k2g22k.", "k2222kk", ".kk32k.", "...kkk." },
+            new[] { ".......", ".......", ".......", ".......", ".kkkk..", "k1221k.", ".kk1kkk" },
+            new[] { ".......", ".......", ".......", ".......", ".......", "..kk...", ".k11kk." },
+        };
+
+        public static PixelImage Withering(int step) => PixelImage.FromRows(RatColors, Withers[Math.Max(0, Math.Min(4, step))]);
+
+        // What is left of its banner (the material's icon): a torn green cloth on a broken brass pole, spores on it.
+        static readonly string[] BannerRag =
+        {
+            ".kkk............",
+            "kbBbk...........",
+            "kBbkkkkkkkk.....",
+            ".kbkgg4ggggkkk..",
+            ".kBkg44gg3gg3gk.",
+            ".kbkgg3kkgg33gk.",
+            ".kBkg3kwwkg33k..",
+            ".kbkggkwkkg3gk..",
+            ".kBkg3gkkg33gk..",
+            ".kbk33g3g3k33k..",
+            ".kBk3k3g3kk3k...",
+            ".kbkk.k3k..kk...",
+            ".kBk...k........",
+            ".kbk............",
+            ".kk.............",
+        };
+
+        public static PixelImage BannerScrap() => PixelImage.FromRows(new System.Collections.Generic.Dictionary<char, Rgba>
+        {
+            ['k'] = Rgba.Hex("#1C1A10"), ['b'] = Rgba.Hex("#8A6A2C"), ['B'] = Rgba.Hex("#C89A48"), ['4'] = Rgba.Hex("#C8DC6A"), ['g'] = Rgba.Hex("#7FA03A"), ['3'] = Rgba.Hex("#56702A"), ['w'] = Rgba.Hex("#E4DDC0"),
+        }, BannerRag);
+
         public const int BannerFrames = 8;
 
         // Its banner in the ground: the shaft of a spear, the rotten cloth over it, rats' tails for tassels.

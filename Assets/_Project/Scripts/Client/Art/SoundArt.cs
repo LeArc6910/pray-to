@@ -269,6 +269,26 @@ namespace Game.Client
         WhaleIsleFall,
         WhaleFall,
         WhaleStars,
+        // The marshal of the plague's (PlagueMarshalSound.cs).
+        MarshalRattle,
+        MarshalThrust,
+        MarshalCharge,
+        MarshalCall,
+        MarshalInhale,
+        MarshalSpores,
+        MarshalScatter,
+        MarshalGathers,
+        MarshalLands,
+        MarshalBite,
+        MarshalHeapBreaks,
+        MarshalHelmRings,
+        MarshalCarrion,
+        MarshalBannerCharge,
+        MarshalBannerRelease,
+        MarshalFloodCharge,
+        MarshalFloodRelease,
+        MarshalArises,
+        MarshalEnds,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -397,6 +417,25 @@ namespace Game.Client
                 case Sound.WhaleIsleFall: return WhaleIsleFall();
                 case Sound.WhaleFall: return WhaleFall();
                 case Sound.WhaleStars: return WhaleStars();
+                case Sound.MarshalRattle: return MarshalRattle();
+                case Sound.MarshalThrust: return MarshalThrust();
+                case Sound.MarshalCharge: return MarshalCharge();
+                case Sound.MarshalCall: return MarshalCall();
+                case Sound.MarshalInhale: return MarshalInhale();
+                case Sound.MarshalSpores: return MarshalSpores();
+                case Sound.MarshalScatter: return MarshalScatter();
+                case Sound.MarshalGathers: return MarshalGathers();
+                case Sound.MarshalLands: return MarshalLands();
+                case Sound.MarshalBite: return MarshalBite();
+                case Sound.MarshalHeapBreaks: return MarshalHeapBreaks();
+                case Sound.MarshalHelmRings: return MarshalHelmRings();
+                case Sound.MarshalCarrion: return MarshalCarrion();
+                case Sound.MarshalBannerCharge: return MarshalBannerCharge();
+                case Sound.MarshalBannerRelease: return MarshalBannerRelease();
+                case Sound.MarshalFloodCharge: return MarshalFloodCharge();
+                case Sound.MarshalFloodRelease: return MarshalFloodRelease();
+                case Sound.MarshalArises: return MarshalArises();
+                case Sound.MarshalEnds: return MarshalEnds();
             }
             var parts = new List<Part>();
             float level = 1;

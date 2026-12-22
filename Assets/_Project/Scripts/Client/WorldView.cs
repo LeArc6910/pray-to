@@ -1456,6 +1456,7 @@ namespace Game.Client
             DrawGateHall();
             DrawClockHall();
             DrawKyleClearing();
+            DrawPlagueGround();
             DrawVoidSea();
             UpdateBelly(Time.deltaTime);
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
@@ -2619,6 +2620,12 @@ namespace Game.Client
                         DummyFelled(new Vector3(e.Position.X, e.Position.Y, 0));
                         break;
                     }
+                    if (e.Target == 0 && e.Amount == 4 && Find(e.Source)?.Id == MarshalId)
+                    {
+                        // The marshal's rats together again (World.Gathered).
+                        MarshalGathers(e.Source, new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
                     WhaleImpact(e);
@@ -3076,6 +3083,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ColossusId) ColossusFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == KyleId) KyleYields(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == WhaleId) WhaleFalls(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == MarshalId) MarshalFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3090,6 +3098,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && gone.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == MarshalId && _bossesSeen.ContainsKey(e.Source)) MarshalFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3545,7 +3554,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3684,6 +3693,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == ColossusId)
             {
                 AnimateColossus(body, facing, dead);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == MarshalId)
+            {
+                AnimateMarshal(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && body.Id == WhaleId)
@@ -4390,6 +4404,8 @@ namespace Game.Client
             if (lair?.Arena?.Form == ArenaForm.Isles && lair.Arena.Holds(center, 1)) return ArenaKind.Isles;
             // So does the clearing behind the hero's hut, all of it: earth and wet grass, whatever ground is above.
             if (lair?.Gate.Lair?.Id == KyleId) return ArenaKind.Clearing;
+            // And the marshal's wood, rotten through.
+            if (lair?.Gate.Lair?.Id == MarshalId) return ArenaKind.Rot;
             return null;
         }
 

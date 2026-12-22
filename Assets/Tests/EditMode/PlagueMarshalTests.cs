@@ -233,6 +233,7 @@ namespace Game.Core.Tests
             var banner = Of(world, marshal, PropKind.Banner).Single();
             int bands = marshal.Definition.CauseOf(Attack("plague_banner"));
             Assert.Greater(world.Hazards.Count(h => h.Source == marshal.Id && h.Cause == bands), 0);
+            Assert.Greater(banner.Until, world.Hazards.Where(h => h.Source == marshal.Id && h.Cause == bands).Max(h => h.ResolveTick), "it stands until the last band of the second sweep");
             world.ForceBreak(banner);
             Assert.AreEqual(0, world.Hazards.Count(h => h.Source == marshal.Id && h.Cause == bands && h.ResolveTick > world.Tick));
             Assert.AreEqual(BossState.Stun, marshal.State);

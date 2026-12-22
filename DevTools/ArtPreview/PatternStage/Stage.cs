@@ -168,7 +168,7 @@ namespace Game.Client
         {
             var actor = Prepare(bodyId, attack, phase, nth);
             if (before != null) Play(before);
-            bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
+            bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;
             _height = (wide ? 24 : 18) * PixelsPerTile;
             // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.
@@ -192,7 +192,7 @@ namespace Game.Client
             bool begun = false;
             int quiet = 0;
             int reaction = World.Ticks(ReactionSeconds);
-            for (int i = 0; i < MostSeconds * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
+            for (int i = 0; i < (attack.Shape == AttackShape.Swarm ? MostSeconds + 4 : MostSeconds) * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
             {
                 if (Dial && _boss.Phase >= 3) _boss.ClockTick = World.Tick;
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
@@ -218,7 +218,7 @@ namespace Game.Client
             return film;
         }
 
-        bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.VolleysLeft > 0 || actor.RepeatNext
+        bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.State == BossState.Scatter || actor.VolleysLeft > 0 || actor.RepeatNext
             || World.Hazards.Any(h => !h.Lingers && !h.Safe && (h.Shape != HazardShape.Sweep && h.Shape != HazardShape.Belt || !Dial || actor.FinisherOn != null && h.Shape == HazardShape.Sweep) && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
 
         // An attack played out off the film, for what it leaves standing (the pillars that bend a beam).

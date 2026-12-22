@@ -95,6 +95,7 @@ namespace Game.Client
             "royal_colossus" => new Color(1f, 0.84f, 0.4f),
             "hero_kyle" => new Color(0.98f, 0.8f, 0.6f),
             "void_devourer" => new Color(0.46f, 0.72f, 1f),
+            "plague_marshal" => new Color(0.66f, 0.84f, 0.32f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -302,6 +303,9 @@ namespace Game.Client
             // Kyle's two: the mist drawn in, one stroke, the mist parted; the red day, seven strokes, the dawn.
             ("hero_kyle", "flash") => new OwnFinisher(BossFx.KyleMist, FxAt.Feet, 0, BossFx.KyleFlash, FxAt.Feet, 0, BossFx.KyleParted, 0),
             ("hero_kyle", "last_day") => new OwnFinisher(BossFx.KyleDusk, FxAt.Heart, 0, BossFx.KyleSeven, FxAt.Middle, 0, BossFx.KyleDawn, 0, count: 7, lift: 1.3f, afterDelay: 2.9f),
+            // The marshal's two: the spores of the whole floor, burst and come down; the edge of the room, broken in.
+            ("plague_marshal", "plague_banner") => new OwnFinisher(BossFx.PlagueSpores, FxAt.Feet, 0, BossFx.PlagueRot, FxAt.Feet, 0, BossFx.PlagueFlakes, 0, afterDelay: 0.7f),
+            ("plague_marshal", "rat_flood") => new OwnFinisher(BossFx.FloodGather, FxAt.Middle, 0, BossFx.FloodRelease, FxAt.Middle, 0, BossFx.FloodAfter, 0),
             // The devourer's two borrow the void lord's, whose void it swims in.
             ("void_devourer", "star_breath") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Feet, 3, BossFx.VoidStardust, 5),
             ("void_devourer", "world_swallow") => new OwnFinisher(BossFx.VoidGather, FxAt.Middle, 9, BossFx.VoidCollapse, FxAt.Middle, 7, BossFx.VoidStardust, 7),

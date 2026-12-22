@@ -452,6 +452,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.22f, Arp = Wave.Triangle, ArpRate = 2, ArpVolume = 0.1f, Rest = 0.4f,
                 Pad = Wave.Saw, PadVolume = 0.055f, Kick = "x..x......x..x..", Tom = "............x.xx", Echo = 0.45f, Seed = 47,
             },
+            // The marshal of the plague (2026-12-22): a march that has gone off. A low sawn string that never leaves the
+            // root and its flat second, a drum on the wrong foot, and rats' feet scratching in sixteenths underneath.
+            "plague_marshal" => new Style
+            {
+                Bpm = 112, Root = 38, Scale = Phrygian, Chords = new[] { 0, 1, 0, 4 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Saw, BassNotes = 4, BassVolume = 0.2f,
+                Lead = Wave.Saw, LeadOctave = 0, LeadVolume = 0.13f, Arp = Wave.Pulse, ArpRate = 2, ArpVolume = 0.06f, Rest = 0.45f,
+                Pad = Wave.Saw, PadVolume = 0.05f, Kick = "x.....x...x.....", Tom = "....x.......x.xx", Tek = "xx.xxx.xx.xxxx.x", Echo = 0.22f, Seed = 43,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

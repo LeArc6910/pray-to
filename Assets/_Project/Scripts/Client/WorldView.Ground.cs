@@ -285,6 +285,8 @@ namespace Game.Client
                 if (IsMirrorProp(prop.Kind)) continue;
                 // The void devourer's parts are drawn on it (WorldView.VoidDevourer.cs).
                 if (DrawWhaleProp(prop)) continue;
+                // The plague marshal's heaps, caps and banner (WorldView.PlagueMarshal.cs).
+                if (DrawPlagueProp(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)

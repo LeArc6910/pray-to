@@ -188,7 +188,7 @@ namespace Game.Client
         // shared landing alone.
         void BossBlow(HazardState hazard)
         {
-            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard)) return;
+            if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard)) return;
             if (ElementLanded(hazard)) return;
             BlastLanded(hazard);
         }

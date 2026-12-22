@@ -59,7 +59,7 @@ namespace Game.Client
                 // A wall runs, or a line begins to turn (N4; again when let go or turned back).
                 bool moving = hazard.Shape == HazardShape.Wave && view.Progress > 0
                     || hazard.Shape == HazardShape.Sweep && hazard.Sweep.Live && !hazard.Sweep.Held && hazard.Sweep.Rate != 0;
-                if (moving && !was.Moving) Hear(hazard.Shape == HazardShape.Wave && IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : hazard.Shape == HazardShape.Sweep && _bossInView?.Id == ColossusId ? Sound.ColossusHand : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Shape == HazardShape.Sweep ? 0.6f : 1);
+                if (moving && !was.Moving) Hear(hazard.Shape == HazardShape.Wave && IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : hazard.Shape == HazardShape.Wave && _bossInView?.Id == MarshalId ? Sound.MarshalFloodRelease : hazard.Shape == HazardShape.Sweep && _bossInView?.Id == ColossusId ? Sound.ColossusHand : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Shape == HazardShape.Sweep ? 0.6f : 1);
                 // A hand of the clock stopped by a plate: a clank.
                 if (hazard.Shape == HazardShape.Sweep && hazard.Sweep.Held && was.Moving && _bossInView?.Id == ColossusId) Hear(Sound.ColossusHeld, new Vector3(mid.X, mid.Y, 0), 1);
                 _forceKnown[hazard.Id] = (hazard.Shape, hazard.Width, hazard.Size, moving, mid);
@@ -172,15 +172,18 @@ namespace Game.Client
             int frame = Mathf.FloorToInt(Time.time * 8 + wave.Id) % ForceArt.Frames;
             bool phalanx = _bossInView?.Id == "mad_general";
             bool fire = IsGateTwin(_bossInView?.Id);
+            bool rats = _bossInView?.Id == MarshalId;
             int ends = 0;
             for (int i = 0; i < pieces.Count; i++)
             {
                 var (from, to) = pieces[i];
                 var part = Part(parts, i, DarkOrder + 12);
                 // Laid from its right end to its left, so the picture's top (its foaming front) faces the way it runs.
-                // Morg's are ranks of phantom spearmen (R4a); the serpent's are water, Ember's is fire.
+                // Morg's are ranks of phantom spearmen (R4a); the serpent's are water, Ember's is fire, the
+                // plague marshal's are rats.
                 if (phalanx) Lay(part, front + side * to, front + side * from, $"fx/phalanx/{frame}", 8, px => ForceArt.Phalanx(px, frame));
                 else if (fire) Lay(part, front + side * to, front + side * from, $"fx/firewall/{frame}", 8, px => GateTwinsArt.FireWall(px, frame));
+                else if (rats) Lay(part, front + side * to, front + side * from, $"fx/ratflood/{frame}", 8, px => PlagueMarshalArt.Flood(px, frame));
                 else Lay(part, front + side * to, front + side * from, $"fx/wave/{frame}", 8, px => ForceArt.WaveBand(px, frame));
                 part.color = new Color(1, 1, 1, alpha);
                 // At the gap the wall curls over (the right-hand end drawn; the left one turned over).
@@ -191,6 +194,7 @@ namespace Game.Client
                     var at = front + side * (left ? to : from);
                     curl.sprite = phalanx ? Sprites.Centered($"fx/phalanxend/{frame}", () => ForceArt.PhalanxEnd(frame))
                         : fire ? Sprites.Centered($"fx/firewallend/{frame}", () => GateTwinsArt.FireWallEnd(frame))
+                        : rats ? Sprites.Centered($"fx/ratfloodend/{frame}", () => PlagueMarshalArt.FloodEnd(frame))
                         : Sprites.Centered($"fx/waveend/{frame}", () => ForceArt.WaveEnd(frame));
                     curl.transform.localPosition = new Vector3(at.X, at.Y, 0);
                     curl.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-side.Y, -side.X) * Mathf.Rad2Deg);
@@ -201,7 +205,7 @@ namespace Game.Client
                 if (moving && Feel.Bits && Random.value < 0.5f)
                 {
                     var at = front + side * Mathf.Lerp(from, to, Random.value) + wave.Direction * (World.WaveThick / 2);
-                    Chips(new Vector3(at.X, at.Y, 0), new Vector3(wave.Direction.X, wave.Direction.Y, 0) + Vector3.up * 0.4f, fire ? FxRamp.Fire : FxRamp.Mist, 1, 8, 50);
+                    Chips(new Vector3(at.X, at.Y, 0), new Vector3(wave.Direction.X, wave.Direction.Y, 0) + Vector3.up * 0.4f, fire ? FxRamp.Fire : rats ? FxRamp.Dust : FxRamp.Mist, 1, 8, 50);
                 }
             }
             return pieces.Count > 0;

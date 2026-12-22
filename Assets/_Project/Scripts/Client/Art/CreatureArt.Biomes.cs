@@ -75,6 +75,12 @@ namespace Game.Client
                 ['t'] = Rgba.Hex("#C89488"),
                 ['p'] = Rgba.Hex("#F0A8A8"),
             },
+            // The marshal's (EB4): a sick green coat, red eyes' pink and a raw tail.
+            ["plague_rat"] = new Dictionary<char, Rgba>
+            {
+                ['t'] = Rgba.Hex("#A8707A"),
+                ['p'] = Rgba.Hex("#E8C060"),
+            },
             ["puffball"] = new Dictionary<char, Rgba>
             {
                 ['o'] = Rgba.Hex("#7A6A30"),
@@ -138,7 +144,7 @@ namespace Game.Client
         // The small grids of the first two biomes' kinds and variants, or null.
         static string[][] BiomeFrames(string id) => id switch
         {
-            "cave_rat" => Rat,
+            "cave_rat" or "plague_rat" => Rat,
             "puffball" => Puffball,
             "armored_beetle" => Beetle,
             "glow_shooter" => ThornCap,

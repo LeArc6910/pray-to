@@ -762,6 +762,8 @@ namespace Game.Client
             public bool Colossus;
             // The hero's, who only kneels (WorldView.HeroKyle.cs).
             public bool Kyle;
+            // The plague marshal's (WorldView.PlagueMarshal.cs).
+            public bool Marshal;
             // The void devourer's (WorldView.VoidDevourer.cs), with its picture.
             public Whale Whale;
         }
@@ -801,6 +803,11 @@ namespace Game.Client
                 if (fall.Queen)
                 {
                     if (!UpdateQueenFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Marshal)
+                {
+                    if (!UpdateMarshalFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Kyle)

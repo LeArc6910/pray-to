@@ -1167,6 +1167,8 @@ namespace Game.Client
             Style("#4A4560", "#433E58", "#625C7E", "#292538", crack: "#6FA8DC"),
             // Clearing: trodden earth and short wet grass behind the hero's hut, blue with the dew before dawn.
             Style("#4E5F4C", "#465645", "#6F8066", "#35443A", loose: true),
+            // Rot: the drains under the old city, damp flags gone green, rot shining in their seams.
+            Style("#454636", "#3D3E30", "#5E6048", "#22241A", crack: "#6E8A30"),
         };
 
         // The boss arena: flagstones, one to a tile, so it reads as a made place and not a cave; or loose ground,

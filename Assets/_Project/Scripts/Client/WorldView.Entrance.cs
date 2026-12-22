@@ -244,7 +244,7 @@ namespace Game.Client
             // Under the floor or up in the roof it casts no shadow: asleep, and under the floor until it breaks through.
             var entrance = ArenaOf(view.Boss)?.Entrance ?? BossEntrance.Common;
             bool hidden = entrance == BossEntrance.Burrow || entrance == BossEntrance.Thread || entrance == BossEntrance.Ambush || entrance == BossEntrance.Surface || entrance == BossEntrance.Rift || entrance == BossEntrance.Manifest
-                || entrance == BossEntrance.Erupt || entrance == BossEntrance.Breach;
+                || entrance == BossEntrance.Erupt || entrance == BossEntrance.Breach || entrance == BossEntrance.Gather;
             if (view.BossState == BossState.Dormant && hidden && !view.IsDead) body.Shadow.enabled = false;
             if (view.BossState != BossState.Enter)
             {
@@ -282,6 +282,11 @@ namespace Game.Client
             if (body.Id == ColossusId)
             {
                 ColossusEntrance(body, frame, last, puff);
+                return;
+            }
+            if (body.Id == MarshalId)
+            {
+                MarshalEntrance(body, frame, last, puff);
                 return;
             }
             if (body.Id == WhaleId)

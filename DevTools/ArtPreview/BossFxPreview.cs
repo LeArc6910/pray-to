@@ -173,6 +173,14 @@ namespace Game.Client
                 ("last_day after", BossFx.KyleDawn, FxRamp.Holy, false, new[] { 0.05f, 0.2f, 0.4f, 0.6f, 0.9f, 1.2f, 1.6f, 2.1f }),
             })
                 Add("hero_kyle", name, fx, HazardForm.Circle, 10.5f, 0, 0, ramp, r => { r.Warning = gather; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; r.Context.Dir = 20; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = (344, 344, 0.5f); });
+            var after = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4f, 4.8f };
+            var land = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.75f, 1.1f, 1.5f };
+            foreach (var (name, fx, gather, times) in new[]
+            {
+                ("plague_banner gather", BossFx.PlagueSpores, true, null), ("plague_banner", BossFx.PlagueRot, false, land), ("plague_banner after", BossFx.PlagueFlakes, false, after),
+                ("rat_flood gather", BossFx.FloodGather, true, null), ("rat_flood", BossFx.FloodRelease, false, land), ("rat_flood after", BossFx.FloodAfter, false, after),
+            })
+                Add("plague_marshal", name, fx, HazardForm.Circle, 9f, 0, 0, FxRamp.Leaf, r => { r.Warning = gather; r.NoShape = true; r.Finisher = true; r.Context.Inner = 9f * T; (r.Wide, r.Tall, r.AtY) = (320, 320, 0.5f); if (times != null) r.Times = times; });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });

@@ -43,12 +43,34 @@ namespace Game.Client
                 if (Goal == null ? marks.Count > 0 : marks.Any(h => Strikes(h, Goal.Value, World.PlayerRadius + 0.1f)))
                     Goal = Pick(marks) ?? Goal;
             }
+            // Rows of rats one after another: into the gap of the next that has not gone by (its caps are lit from the start).
+            if (_boss.Definition.Swarms && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);
             bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && BotRoll.Threatened(_world, _player, out var away) && Way(move, away, out move);
             return (move, roll);
         }
+
+        Vec2? NextGap()
+        {
+            var next = _world.Hazards.Where(h => h.Shape == HazardShape.Wave && !Passed(h)).OrderBy(h => h.ResolveTick).FirstOrDefault();
+            if (next == null) return null;
+            var spot = next.Position + next.Direction * Vec2.Dot(_player.Position - next.Position, next.Direction);
+            Vec2? best = null;
+            for (float along = 0; along <= 5 && best == null; along += 0.5f)
+                foreach (int side in new[] { 1, -1 })
+                {
+                    var at = spot + next.Direction * (along * side);
+                    if (!_boss.Arena.Holds(at, -0.8f) || Collision.Overlaps(_world.Map, at, World.PlayerRadius) || _world.Props.Any(p => p.Kind == PropKind.Cap && Vec2.Distance(p.Position, at) < p.Radius + World.PlayerRadius + 0.1f)) continue;
+                    best = at;
+                    break;
+                }
+            return best;
+        }
+
+        // Whether a wall has already gone over where the player is.
+        bool Passed(Hazard wave) => Vec2.Dot(_player.Position - World.WaveFront(wave.Position, wave.Direction, wave.Size, wave.StartTick, wave.ResolveTick, _world.Tick), wave.Direction) < -(World.WaveThick / 2 + World.PlayerRadius);
 
         static bool Way(Vec2 move, Vec2 away, out Vec2 way)
         {

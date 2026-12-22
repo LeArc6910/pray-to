@@ -330,9 +330,12 @@ namespace Game.Core
             if (!boss.Definition.Swarms || attack.Shape != AttackShape.Bands || attack.Warning != AttackWarning.Strong) return;
             _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Banner);
             float radius = PropRadius(PropKind.Banner);
+            // Up until the last band of the last sweep (LayBands).
+            float bands = attack.Spread * Math.Max(0, attack.Count - 1);
+            if (attack.Angle > 0) bands += bands + BandSweepGap;
             var at = Collision.Resolve(Map, KeepOnFloor(boss, boss.Position + boss.Facing * (boss.Definition.Radius + radius), radius), radius);
             _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Banner, at, radius, Math.Max(1, boss.MaxHealth * PlagueBannerShare),
-                resolve + Ticks(attack.Spread * Math.Max(0, attack.Count - 1) + 0.3f)));
+                resolve + Ticks(bands + 0.3f)));
         }
 
         // Its banner down, the bands it still held up go with it (BannerBroken).

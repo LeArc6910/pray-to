@@ -312,6 +312,27 @@ namespace Game.Client
 
         public static int StrikeFrame(MarshalPose pose) => BlowOf(pose) is var (_, stages) ? System.Array.IndexOf(stages, Stage.Strike) : -1;
 
+        // As the shared poses ask for it (the bestiary, ArtPreview).
+        public static PixelImage Portrait(int frame, BossView view, BossPose pose)
+        {
+            var own = pose switch
+            {
+                BossPose.Windup => MarshalPose.ThrustAim,
+                BossPose.Strike => MarshalPose.Thrust,
+                BossPose.Charge => MarshalPose.Charge,
+                BossPose.Roar => MarshalPose.Roar,
+                _ => MarshalPose.Idle,
+            };
+            int at = pose switch
+            {
+                BossPose.Windup => FramesOf(own) - 1,
+                BossPose.Strike => StrikeFrame(own),
+                BossPose.Roar => RoarFrom + frame % (FramesOf(own) - RoarFrom),
+                _ => frame % FramesOf(own),
+            };
+            return Draw(view, own, at, 1);
+        }
+
         // Which bodies an attack of the sheet has.
         public static bool PosesOf(string attack, out MarshalPose windUp, out MarshalPose blow)
         {
