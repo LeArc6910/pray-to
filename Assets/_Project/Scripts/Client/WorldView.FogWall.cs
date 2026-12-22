@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // BE7: the fog wall of a fight under way (BE1, World.ShutOut). While a boss of the open world is awake, pale mist
-    // in its colour stands round the edge of its arena, so those kept out see what keeps them. A lair's door is shut
-    // instead, so a pocket's boss has none.
+    // BE7: the fog wall of a fight under way (BE1, World.ShutOut). While a boss is awake, pale mist in its colour
+    // stands round the edge of its arena, so those kept out see what keeps them. In a lair it stands in the way in from
+    // the entry room: a picture only, since what keeps others out there is the shut door (World.EnterDungeon).
     sealed partial class WorldView
     {
         sealed class FogRing
@@ -18,6 +18,8 @@ namespace Game.Client
             public float Shown;
             public bool Seen;
             public ArenaShape Shape;
+            // A lair's inner walls that break as its boss's phase does: once open they are no way in.
+            public HashSet<(int, int)> Broken = new HashSet<(int, int)>();
             public float Looked;
         }
 
@@ -63,12 +65,14 @@ namespace Game.Client
             foreach (var ring in _fogRings.Values) ring.Seen = false;
             foreach (var boss in bosses)
             {
-                if (boss.BossState == BossState.Dormant || _client.Map.InPocket(boss.Position)) continue;
+                if (boss.BossState == BossState.Dormant) continue;
                 if (!_fogRings.TryGetValue(boss.Id, out var ring))
                 {
                     var shape = FogShape(boss.Position);
                     if (shape == null) continue;
-                    ring = _fogRings[boss.Id] = RaiseFog(boss, shape);
+                    // Two bosses on one ground (the gate twins) stand in one fog.
+                    ring = _fogRings.Values.FirstOrDefault(r => r.Shape == shape);
+                    if (ring == null) ring = _fogRings[boss.Id] = RaiseFog(boss, shape);
                 }
                 ring.Seen = true;
                 // A wall dug through opens a new way in: the ring is looked over again now and then.
@@ -97,8 +101,10 @@ namespace Game.Client
         }
 
         // The arena a boss fights on: the one that holds it, or the nearest it has stepped a little out of.
+        // A lair's is not among the world's arenas: it comes with the lair.
         ArenaShape FogShape(Vec2 at)
         {
+            if (_client.Map.InPocket(at)) return _client.GroundAt(at);
             ArenaShape best = null;
             float bestAway = 6;
             foreach (var shape in _client.ArenaShapes)
@@ -116,6 +122,8 @@ namespace Game.Client
         {
             var ring = new FogRing { Root = new GameObject("FogWall"), Tint = FogTint(boss.Boss.Id), Shape = shape };
             ring.Root.transform.SetParent(_root.transform, false);
+            if (_client.Map.InPocket(boss.Position) && _client.DungeonAt(boss.Position) is DungeonInstance lair)
+                ring.Broken.UnionWith(lair.Layout.Shifts.Select(t => (t.X, t.Y)));
             PlaceFog(ring);
             // The fog standing up is heard where the boss is, if any of it stands (BE7).
             if (ring.Wisps.Count > 0)
@@ -132,7 +140,7 @@ namespace Game.Client
             var shape = ring.Shape;
             var map = _client.Map;
             var (x0, y0, x1, y1) = shape.Box;
-            bool Open(int x, int y) => map.InBounds(x, y) && !map.IsSolid(x, y) && !Inside(shape, x, y);
+            bool Open(int x, int y) => map.InBounds(x, y) && !map.IsSolid(x, y) && !Inside(shape, x, y) && !ring.Broken.Contains((x, y));
             // The open tiles just outside, touching the arena side on.
             var rim = new List<(int X, int Y)>();
             for (int y = y0 - 1; y <= y1 + 1; y++)

@@ -3040,6 +3040,14 @@ async function twins(browser) {
     check((s.ui.twinBars || []).filter(Boolean).length === 2, `체력 막대가 둘 (${JSON.stringify(s.ui.twinBars)})`);
     check((s.ui.twinBars || []).every(b => /\|1(\.00)?$|\|0\.9/.test(b)), '둘 다 가득 찼다');
     await shot('bars', '두 체력 막대');
+    // The way in from the entry room stands in fog while they fight, one fog for the two. It is the same few tiles once the
+    // inner wall has broken: three wide, three deep.
+    const fog = s.fogWallShown || 0;
+    check(fog >= 1 && fog <= 14, `싸움이 시작되면 굴로 드는 길에 안개벽이 선다 (${fog})`);
+    check((String(s.gimmickSounds).match(/fog[^\d]*(\d+)/) || [])[1] === '1', `안개벽이 서는 소리는 둘이서 한 번 (${s.gimmickSounds})`);
+    if (s.fogWallDx !== undefined) await game.send(`heal; goto ${s.fogWallDx} ${s.fogWallDy}`);
+    await rest(700);
+    await shot('fog', '싸움 중 굴로 드는 길에 선 안개벽(안에서 본 모습)');
     // [body, attack, name, telegraph seconds, warning sign, phase it belongs to]
     const uses = [
       ['gate_twins', 'ice_lance', '얼음 창', 0.8, false, 1], ['gate_twins', 'frost_rush', '서리 미끄럼', 1.0, false, 1],
@@ -3062,6 +3070,7 @@ async function twins(browser) {
         s = await game.state();
         check((s.bosses.match(new RegExp(`gate_twins[^ ]*:p${phase}:`, 'g')) || []).length === 2, `둘이 같이 ${phase}페이즈 (${s.bosses})`);
         if (phase === 2) await shot('wall-broken', '얼음 벽이 깨진 뒤의 방');
+        check(s.fogWallShown === fog, `${phase}페이즈에도 안개벽은 드는 길에만 (${s.fogWallShown})`);
         if (!pc && !strong && attack !== 'bound_cord') continue;
       }
       // Before the two again, whatever the last blow pushed them to: both bodies and the marks are in the picture.
@@ -7369,7 +7378,7 @@ async function gimmick(browser) {
     await game.wait(800);
     s = await game.state();
     check(!/crystal_queen:\d+\/\d+:p1:Dormant/.test(s.bosses || ''), `${name}: 마지막 걸음으로 여왕이 깬다 (${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
-    // BE7: a fight under way in the open world stands in its fog wall (a lair's door is shut instead).
+    // BE7: a fight under way in the open world stands in its fog wall (a lair's is looked at in the twins' zone).
     if (!s.lair) {
       // Rock round an arena needs none, so only its ways in stand in fog (at least one).
       check((s.fogWallShown || 0) >= 1, `${name}: 싸움이 시작되면 아레나로 드는 길에 안개벽이 선다 (${s.fogWallShown})`);

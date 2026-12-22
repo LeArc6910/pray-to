@@ -79,6 +79,31 @@ namespace Game.Core.Tests
         }
 
         // One who has heard every lair's story (BE4: a lair door opens only for one who knows its clue).
+        // The fog of a fight (WorldView.FogWall) stands on the open tiles touching a lair's ground, less those of its inner
+        // walls that break: that has to be the way in and nothing in the middle, in every phase.
+        [Test]
+        public void TheOnlyOpenTilesRoundALairsGroundAreItsWayIn([ValueSource(nameof(Lairs))] string id)
+        {
+            var map = new TileMap(640, 32, TileType.Floor);
+            map.AddPocket(DungeonPocket.Rows);
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                var (layout, shape) = LairGenerator.Lay(map, 1, seed, Bosses.Staged.Find(id));
+                bool In(int x, int y) => shape.Holds(new Vec2(x + 0.5f, y + 0.5f), 0);
+                foreach (var shift in layout.Shifts) map[shift.X, shift.Y] = shift.Type;
+                var broken = new HashSet<(int, int)>(layout.Shifts.Select(t => (t.X, t.Y)));
+                var rim = new List<(int X, int Y)>();
+                var box = shape.Box;
+                for (int y = box.Y0 - 1; y <= box.Y1 + 1; y++)
+                    for (int x = box.X0 - 1; x <= box.X1 + 1; x++)
+                        if (!map.IsSolid(x, y) && !In(x, y) && !broken.Contains((x, y)) && (In(x - 1, y) || In(x + 1, y) || In(x, y - 1) || In(x, y + 1)))
+                            rim.Add((x, y));
+                string where = $"{id} {seed}: {string.Join(" ", rim.Select(t => $"({t.X - shape.Middle.X:0},{t.Y - shape.Middle.Y:0})"))}";
+                Assert.That(rim.Count, Is.InRange(1, 14), where);
+                Assert.IsTrue(rim.All(t => t.Y < shape.Middle.Y && System.Math.Abs(t.X + 0.5f - shape.Middle.X) < 3), where);
+            }
+        }
+
         static Player Heard(Player player)
         {
             player.JourneyStep = 1000;
