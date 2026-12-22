@@ -3494,7 +3494,7 @@ async function swarm(browser) {
       if (attack === 'spore_breath') {
         // One of his own, down in the spores where it stands: it lies there and is up again.
         // Felled by a blow ("clear" only empties its health, and what falls that way leaves nothing).
-        await game.send('heal; spawn plague_rat 0.5 0.5 30 kept; mob plague_rat kill');
+        await game.send('heal; spawn plague_rat -1.8 -0.3 30 kept; mob plague_rat kill');
         const lies = await game.until(t => t.swarm.carrion > 0, 1500, game.state);
         check(!!lies, `포자 속에서 쓰러진 쥐가 그 자리에 남는다 (${lies ? lies.swarm.carrion : 0})`);
         await game.send('heal');
@@ -3513,13 +3513,16 @@ async function swarm(browser) {
         if (from === 3) check(!!heaps && heaps.swarm.copy, `투구를 쓴 가짜가 섞여 있다 (${heaps ? heaps.swarm.copy : '없음'})`);
         const bite = await game.until(t => (t.marksShown || 0) > 0, 3000, game.state);
         check(!!bite, `${name}: 쥐 떼가 물기 전에 바닥 표시가 있다 (${bite ? bite.marksShown : 0})`);
-        await rest(300);
-        await shot(`${file}-heaps`, '쥐 떼들이 돌아가며 문다');
+        // The heaps are out for seven seconds and a phone's picture can take most of them: there the breaking comes first.
+        if (pc) {
+          await game.send('heal');
+          await shot(`${file}-heaps`, '쥐 떼들이 돌아가며 문다');
+        }
         if (from === 2) {
           await game.send(`heal; boss ${id} breakrats 1`);
-          await game.wait(150);
-          s = await game.state();
-          check(s.swarm.broken > before.swarm.broken, `쥐 떼 하나를 부쉈다 (${s.swarm.broken})`);
+          const broke = await game.until(t => t.swarm.broken > before.swarm.broken, 1500, game.state);
+          check(!!broke, `쥐 떼 하나를 부쉈다 (${broke ? broke.swarm.broken : before.swarm.broken})`);
+          await game.send('heal');
           await shot('swarm-broken', '쥐 떼 하나가 부서진 순간');
           const met = await game.until(t => t.swarm.gathered > before.swarm.gathered, 12000, game.state);
           check(!!met, `남은 쥐가 모여 다시 일어선다 (${met ? met.swarm.gathered : '그대로'})`);
