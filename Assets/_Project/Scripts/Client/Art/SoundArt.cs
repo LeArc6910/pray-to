@@ -239,6 +239,26 @@ namespace Game.Client
         KyleSevenRelease,
         KyleDawnBreak,
         KyleYieldEnd,
+        // The black-winged apostle (EB10, FallenApostleSound.cs).
+        ApostleWing,
+        ApostleFeathers,
+        ApostleQuills,
+        ApostleBlade,
+        ApostleBladeHeavy,
+        ApostleRush,
+        ApostleGuard,
+        ApostleParry,
+        ApostleLamp,
+        ApostleSnuff,
+        ApostleLand,
+        ApostleWall,
+        ApostleSpeak,
+        ApostleRainCharge,
+        ApostleRainRelease,
+        ApostleNameCharge,
+        ApostleNameRelease,
+        ApostleEntrance,
+        ApostleEnd,
         // The void devourer (EB6, VoidDevourerSound.cs).
         WhaleCall,
         WhaleDeep,
@@ -388,6 +408,25 @@ namespace Game.Client
                 case Sound.KyleSevenRelease: return KyleSevenRelease();
                 case Sound.KyleDawnBreak: return KyleDawnBreak();
                 case Sound.KyleYieldEnd: return KyleYieldEnd();
+                case Sound.ApostleWing: return ApostleWing();
+                case Sound.ApostleFeathers: return ApostleFeathers();
+                case Sound.ApostleQuills: return ApostleQuills();
+                case Sound.ApostleBlade: return ApostleBlade();
+                case Sound.ApostleBladeHeavy: return ApostleBlade(1);
+                case Sound.ApostleRush: return ApostleRush();
+                case Sound.ApostleGuard: return ApostleGuard();
+                case Sound.ApostleParry: return ApostleParry();
+                case Sound.ApostleLamp: return ApostleLamp();
+                case Sound.ApostleSnuff: return ApostleSnuff();
+                case Sound.ApostleLand: return ApostleLand();
+                case Sound.ApostleWall: return ApostleWall();
+                case Sound.ApostleSpeak: return ApostleSpeak();
+                case Sound.ApostleRainCharge: return ApostleRainCharge();
+                case Sound.ApostleRainRelease: return ApostleRainRelease();
+                case Sound.ApostleNameCharge: return ApostleNameCharge();
+                case Sound.ApostleNameRelease: return ApostleNameRelease();
+                case Sound.ApostleEntrance: return ApostleEntrance();
+                case Sound.ApostleEnd: return ApostleEnd();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

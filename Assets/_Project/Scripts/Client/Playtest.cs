@@ -3795,6 +3795,12 @@ namespace Game.Client
                     .Field("banner", root.View?.MarshalBannerUp ?? false).Field("carrion", world.Props.Count(p => p.Kind == PropKind.Carrion)).Field("risen", root.View?.MarshalRisen ?? 0)
                     .Field("caps", root.View?.MarshalCapsLit ?? 0).Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave)).Field("murk", root.View?.MarshalMurkShown ?? 0)
                     .Field("fallen", root.View?.MarshalFallen ?? 0).Raw('}'));
+                // EB10 (the black-winged apostle): its court, its lamps still burning, the quills left standing, blows turned
+                // back, walls of feathers fallen, lamps put out, the name written in the air and its fall.
+                json.Field("apostle", new Json('{').Field("court", root.View?.ApostleCourtStands ?? false).Field("lamps", root.View?.ApostleLampsLit ?? 0)
+                    .Field("quills", root.View?.ApostleQuills ?? 0).Field("guard", root.View?.ApostleGuardShown ?? false).Field("parries", root.View?.ApostleParries ?? 0)
+                    .Field("walls", root.View?.ApostleWalls ?? 0).Field("snuffed", root.View?.ApostleSnuffed ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
+                    .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

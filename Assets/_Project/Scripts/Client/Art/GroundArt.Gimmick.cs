@@ -16,6 +16,7 @@ namespace Game.Client
         Void,
         Samurai,
         Colossus,
+        Apostle,
     }
 
     // The gimmicks' things (BE2's first pictures redrawn, BE7 2026-12-01) and the fog wall round a fight (BE1).
@@ -33,6 +34,7 @@ namespace Game.Client
             "crown_wraith" => GimmickLook.Wraith,
             "void_lord" or "void_devourer" => GimmickLook.Void,
             "shrine_samurai" => GimmickLook.Samurai,
+            "fallen_apostle" => GimmickLook.Apostle,
             "royal_colossus" => GimmickLook.Colossus,
             _ => GimmickLook.Plain,
         };
@@ -51,6 +53,7 @@ namespace Game.Client
                     switch (look)
                     {
                         case GimmickLook.Samurai: StoneLantern(body, lit, frame); break;
+                        case GimmickLook.Apostle: CourtLantern(body, lit, frame); break;
                         case GimmickLook.Colossus: ColossusArt.Stake(body, lit, frame); break;
                         case GimmickLook.Wraith: Candlestick(body, lit, frame); break;
                         case GimmickLook.Void: VoidBowl(body, lit, frame); break;

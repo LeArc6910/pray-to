@@ -1354,6 +1354,22 @@ namespace Game.Client
                 BossPose.Roar => ColossusArt.StrikeFrame(ColossusPose.Roar) + 4 + frame % 4,
                 _ => frame,
             }, 1, 200, 340, 90),
+            // The black-winged apostle (EB10): a fencer with two wings (FallenApostleArt).
+            "fallen_apostle" => FallenApostleArt.Draw(view, pose switch
+            {
+                BossPose.Windup => ApostlePose.SlashAim,
+                BossPose.Strike => ApostlePose.Slash,
+                BossPose.Charge => ApostlePose.Dash,
+                BossPose.Roar => ApostlePose.Roar,
+                _ => ApostlePose.Idle,
+            }, pose switch
+            {
+                BossPose.Windup => FallenApostleArt.FramesOf(ApostlePose.SlashAim) - 1,
+                BossPose.Strike => FallenApostleArt.StrikeFrame(ApostlePose.Slash),
+                BossPose.Charge => FallenApostleArt.StrikeFrame(ApostlePose.Dash),
+                BossPose.Roar => FallenApostleArt.RoarFrom + frame % (FallenApostleArt.FramesOf(ApostlePose.Roar) - FallenApostleArt.RoarFrom),
+                _ => frame % FallenApostleArt.FramesOf(ApostlePose.Idle),
+            }),
             // Kyle the hero (EB2): a man of the village's own size, drawn from a skeleton (HeroKyleArt).
             "hero_kyle" => HeroKyleArt.Draw(view, pose switch
             {

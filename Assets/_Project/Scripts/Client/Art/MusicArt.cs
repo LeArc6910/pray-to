@@ -460,6 +460,14 @@ namespace Game.Client
                 Lead = Wave.Saw, LeadOctave = 0, LeadVolume = 0.13f, Arp = Wave.Pulse, ArpRate = 2, ArpVolume = 0.06f, Rest = 0.45f,
                 Pad = Wave.Saw, PadVolume = 0.05f, Kick = "x.....x...x.....", Tom = "....x.......x.xx", Tek = "xx.xxx.xx.xxxx.x", Echo = 0.22f, Seed = 43,
             },
+            // The black-winged apostle (EB10): a hymn slowed until it is a threat. A choir of low held chords moving a step
+            // at a time, a bell for its tune, almost no drum but a heart under the floor.
+            "fallen_apostle" => new Style
+            {
+                Bpm = 88, Root = 38, Scale = Harmonic, Chords = new[] { 0, 3, 5, 4, 0, 5, 1, 4 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Triangle, BassNotes = 2, BassVolume = 0.3f,
+                Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.22f, LeadDouble = 0.06f, Arp = Wave.Triangle, ArpRate = 4, ArpVolume = 0.085f, Rest = 0.3f,
+                Pad = Wave.Saw, PadVolume = 0.085f, Kick = "x..x....x.......", Snare = "............X...", Tom = "..........x...xx", Tek = "....x.......x...", Echo = 0.4f, Seed = 50,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

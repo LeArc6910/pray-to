@@ -256,7 +256,7 @@ namespace Game.Client
             if (entrance == BossEntrance.Surface && body.EnterFrame < SerpentArt.EnterBurst) body.Shadow.enabled = false;
             if (entrance == BossEntrance.Erupt && body.EnterFrame < LavaTitanArt.EnterBurst) body.Shadow.enabled = false;
             if (entrance == BossEntrance.Rift && body.EnterFrame < VoidLordArt.EnterBurst) body.Shadow.enabled = false;
-            if (entrance == BossEntrance.Manifest && body.EnterFrame < CrownWraithArt.EnterStrike) body.Shadow.enabled = false;
+            if (entrance == BossEntrance.Manifest && body.EnterFrame < (body.Id == ApostleId ? FallenApostleArt.EnterLand : CrownWraithArt.EnterStrike)) body.Shadow.enabled = false;
             var feet = body.Position;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
@@ -269,6 +269,11 @@ namespace Game.Client
             body.EnterCue = frame;
             // A frame passed since the last one drawn (a slow device may skip some).
             bool Reached(int at) => last < at && frame >= at;
+            if (body.Id == ApostleId)
+            {
+                ApostleEntrance(body, frame, last, puff);
+                return;
+            }
             if (body.Id == KyleId)
             {
                 KyleEntrance(body, frame, last, puff);

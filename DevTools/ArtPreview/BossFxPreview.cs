@@ -181,6 +181,14 @@ namespace Game.Client
                 ("rat_flood gather", BossFx.FloodGather, true, null), ("rat_flood", BossFx.FloodRelease, false, land), ("rat_flood after", BossFx.FloodAfter, false, after),
             })
                 Add("plague_marshal", name, fx, HazardForm.Circle, 9f, 0, 0, FxRamp.Leaf, r => { r.Warning = gather; r.NoShape = true; r.Finisher = true; r.Context.Inner = 9f * T; (r.Wide, r.Tall, r.AtY) = (320, 320, 0.5f); if (times != null) r.Times = times; });
+            foreach (var (name, fx, ramp, size, times) in new[]
+            {
+                ("fallen_rain gather", BossFx.ApostleVigil, FxRamp.Violet, 10.5f, null), ("fallen_rain", BossFx.ApostleFallen, FxRamp.Violet, 4.5f, new[] { 0.02f, 0.08f, 0.16f, 0.24f, 0.36f, 0.5f, 0.7f, 0.9f }),
+                ("fallen_rain after", BossFx.ApostlePlumes, FxRamp.Shade, 10.5f, new[] { 0.05f, 0.4f, 0.8f, 1.2f, 1.6f, 2f, 2.4f, 2.8f }),
+                ("nameless gather", BossFx.ApostleName, FxRamp.Holy, 10.5f, null), ("nameless", BossFx.ApostleSentence, FxRamp.Holy, 10.5f, new[] { 0.02f, 0.07f, 0.14f, 0.24f, 0.36f, 0.5f, 0.8f, 1.1f }),
+                ("nameless after", BossFx.ApostleErased, FxRamp.Violet, 10.5f, new[] { 0.05f, 0.3f, 0.6f, 0.9f, 1.3f, 1.7f, 2.1f, 2.4f }),
+            })
+                Add("fallen_apostle", name, fx, HazardForm.Circle, size, 0, 0, ramp, r => { r.Warning = times == null; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = (344, 344, 0.5f); });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });

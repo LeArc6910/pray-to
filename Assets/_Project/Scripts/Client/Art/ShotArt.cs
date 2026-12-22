@@ -24,6 +24,9 @@ namespace Game.Client
         Iron,
         // The royal colossus's (EB3): a brass cogwheel out of its own works.
         Cog,
+        // The black-winged apostle's feathers (EB10), and the white ones his second and third minds throw.
+        Feather,
+        WhiteFeather,
     }
 
     // An enemy's shot (E2): a dark edge, a red rim, the element's shell and a bright core that beats, with a tail of
@@ -31,7 +34,7 @@ namespace Game.Client
     // tail in the same picture: one piece a shot, however many fly. And the ring and bits it leaves where it ends.
     static class ShotArt
     {
-        public const int Elements = (int)ShotElement.Cog + 1;
+        public const int Elements = (int)ShotElement.WhiteFeather + 1;
         // The angles a shot is drawn at: a shot flies straight, so the nearest of these is its own for good.
         public const int Angles = 32;
         // The core's beat.
@@ -67,6 +70,8 @@ namespace Game.Client
             Ramp("#FFE8FF", "#E090FF", "#9A48E0", "#4A1C8C"),
             Ramp("#FFFFFF", "#DCE6F2", "#9FB2C8", "#5E6F8A"),
             Ramp("#FFF6CC", "#F2C25A", "#BE8330", "#4A2C1C"),
+            Ramp("#E6D8FF", "#9A6CF0", "#3E3064", "#171224"),
+            Ramp("#FFFFFF", "#F4F0FF", "#C4B8F2", "#7A68B8"),
         };
 
         static Rgba[] Ramp(params string[] hex)
@@ -98,6 +103,7 @@ namespace Game.Client
             "black_knight" => ShotElement.Stone,
             "royal_colossus" => ShotElement.Cog,
             "void_devourer" => ShotElement.Void,
+            "fallen_apostle" => ShotElement.Feather,
             _ => ShotElement.Ember,
         };
 
@@ -107,9 +113,10 @@ namespace Game.Client
             ShotElement.Stone => FxRamp.Dust,
             ShotElement.Crystal => FxRamp.Crystal,
             ShotElement.Sand => FxRamp.Sand,
-            ShotElement.Void or ShotElement.Spore or ShotElement.Hex => FxRamp.Violet,
+            ShotElement.Void or ShotElement.Spore or ShotElement.Hex or ShotElement.Feather => FxRamp.Violet,
             ShotElement.Water or ShotElement.Frost => FxRamp.Cold,
             ShotElement.Wraith or ShotElement.Mote => FxRamp.Spirit,
+            ShotElement.WhiteFeather => FxRamp.Holy,
             ShotElement.Iron or ShotElement.Cog => FxRamp.Steel,
             _ => FxRamp.Fire,
         };
@@ -156,6 +163,16 @@ namespace Game.Client
                 case ShotElement.Frost:
                     // A shard, point first: as wide as it hits, longer than wide.
                     return (1 - Math.Abs(u - r * 0.2f) / (r * 1.7f) - Math.Abs(v) / (r * 1.02f)) * r * 0.9f;
+                case ShotElement.Feather:
+                case ShotElement.WhiteFeather:
+                {
+                    // Point first and long, as wide as it hits a little behind the middle; a quill trailing.
+                    float share = (u + r * 1.9f) / (r * 3.7f);
+                    if (share < 0 || share > 1) return -1;
+                    float wide = r * 1.05f * (float)Math.Sin(Math.PI * Math.Pow(share, 0.85));
+                    if (share > 0.12f && share < 0.55f && Math.Abs(v) > wide - 1.6f && ((int)(u + 64) & 3) == 0) return -1;
+                    return Math.Max(wide, 1.6f) - Math.Abs(v);
+                }
                 case ShotElement.Sand:
                 case ShotElement.Spore:
                 case ShotElement.Mote:
@@ -211,6 +228,12 @@ namespace Game.Client
                     // A bright facet down its length, pale on the upper side.
                     if (Math.Abs(v) < (frame == 0 ? 1.1f : 0.6f)) return c[0];
                     return wy > 0 ? c[1] : c[2];
+                case ShotElement.Feather:
+                case ShotElement.WhiteFeather:
+                    // The shaft bright down its whole length, barbs swept back from it.
+                    if (Math.Abs(v) < (frame == 0 ? 1.1f : 0.6f)) return c[0];
+                    if (((int)(u + Math.Abs(v) + 64) & 3) == 0) return c[1];
+                    return wy > 0 ? c[2] : c[3];
                 case ShotElement.Sand:
                     if (d < hot) return c[0];
                     if (PixelNoise.Value((int)Math.Floor(u + 64), (int)Math.Floor(v + 64), 7 + frame) > 0.72f) return c[3];
@@ -273,7 +296,7 @@ namespace Game.Client
                     {
                         float scale = 0.62f - k * 0.12f, back = gap * (k + 0.55f + (frame % Frames) * 0.35f);
                         // (A flame is drawn out already, and a clod's crumbs are round.)
-                        var piece = element == ShotElement.Stone || element == ShotElement.Iron || element == ShotElement.Crystal || element == ShotElement.Frost ? element : ShotElement.Ember;
+                        var piece = element == ShotElement.Stone || element == ShotElement.Iron || element == ShotElement.Crystal || element == ShotElement.Frost || element >= ShotElement.Feather ? element : ShotElement.Ember;
                         if (Depth(piece, (u + back) / scale, v / scale, r, 5) * scale < 0.4f) continue;
                         var c = own ?? Ramps[(int)element];
                         image[x, y] = k == 1 ? c[2] : k == 2 ? c[2].Mix(TailRed, 0.5f).WithAlpha(215) : TailRed.WithAlpha((byte)(k == 3 ? 170 : 110));

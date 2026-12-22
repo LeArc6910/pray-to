@@ -56,6 +56,11 @@ namespace Game.Client
                 // --only plague_marshal: the plague marshal's motions, warren and sounds (out/anim/plague_marshal/, PlagueMarshalMotions); with quick, only the still pictures.
                 return Motions.PlagueMarshal(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "plague_marshal"), args.Length > 2 && args[2] == "quick") ? 0 : 1;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "fallen_apostle")
+            {
+                // --only fallen_apostle [look|sheet|turn|lair|gif|fx|sound]: the black-winged apostle, the motions, effects and sounds (out/anim/fallen_apostle/, FallenApostleMotions).
+                return Motions.FallenApostle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "fallen_apostle"), args.Length > 2 ? args[2] : null) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
@@ -488,6 +493,7 @@ namespace Game.Client
             Sound.ColossusTimeStop => 2.7f,
             Sound.KyleDuskCharge => 2.85f,
             Sound.KyleSevenRelease => 3.1f,
+            Sound.ApostleNameCharge => 2.5f,
             Sound.WhaleCall => 3,
             Sound.WhaleBreath => 3.5f,
             Sound.WhaleWorldCharge => 3.3f,

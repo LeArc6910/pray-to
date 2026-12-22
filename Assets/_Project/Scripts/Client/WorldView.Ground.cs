@@ -246,6 +246,11 @@ namespace Game.Client
         // A gimmick's lamp catching; the colossus's are its chains' stakes, which break.
         void CatchLamp(Vector3 at, GimmickLook look)
         {
+            if (look == GimmickLook.Apostle)
+            {
+                CatchCourtLamp(at);
+                return;
+            }
             if (look != GimmickLook.Colossus)
             {
                 Hear(Sound.LampLight, at, 0.9f);
@@ -352,7 +357,7 @@ namespace Game.Client
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
                 bool mirror = prop.Kind == PropKind.Crystal && IsGateTwin(_bossInView?.Id);
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
-                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit ? 1 : 0;
+                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit && !AwaitsApostle(prop) ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
                 // The clock's are its own hours' plates (DrawClockHall).
                 if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;

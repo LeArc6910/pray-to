@@ -96,6 +96,8 @@ namespace Game.Client
             // In the shade it goes over: behind a pillar, or in the green the attack itself leaves.
             if (mark.Shades && (_world.Hazards.Any(h => h.Safe && h.Contains(at, -0.5f)) || _world.Shaded(mark.Source, mark.Position, at))) return false;
             if (mark.Spares && _world.OnRock(mark.Source, at)) return false;
+            // By a lamp still lit (EB10): well inside its light, a step short of its edge.
+            if (_world.LampSpares(mark, at)) return false;
             return mark.Contains(at, radius);
         }
 

@@ -607,10 +607,10 @@ namespace Game.Client
             _gateColorsFor = null;
             // The arenas are always dimly lit; the mushroom forest and the lava fields glow a little of themselves.
             var arenas = WorldLights.ArenaAmbient(client.ArenaShapes);
-            _arenaGlow = (x, y) => Mathf.Max(arenas(x, y), UnderKylesSky(x, y) ? KyleSkyGlow : WorldLights.BiomeGlow(client.Biomes[x, y]));
+            _arenaGlow = (x, y) => Mathf.Max(arenas(x, y), UnderKylesSky(x, y) ? KyleSkyGlow : UnderApostleSky(x, y) ? ApostleSkyGlow : WorldLights.BiomeGlow(client.Biomes[x, y]));
             // The biome's light colour (묶음 B1a), but in an arena, whose own glow is plain.
             // The crystal cave's breathes and the lake's wavers (묶음 B3a); still with 움직임: 줄이기.
-            _biomeTint = (x, y) => arenas(x, y) > 0 ? Rgba.Clear : UnderKylesSky(x, y) ? KyleSkyTint : WorldLights.BiomeTint(client.Biomes[x, y], Settings.ReduceMotion ? 0 : Time.time, x, y);
+            _biomeTint = (x, y) => arenas(x, y) > 0 ? Rgba.Clear : UnderKylesSky(x, y) ? KyleSkyTint : UnderApostleSky(x, y) ? ApostleSkyTint : WorldLights.BiomeTint(client.Biomes[x, y], Settings.ReduceMotion ? 0 : Time.time, x, y);
             BuildDark(DarkSize);
             _self = MakeBody(BodyKind.Player, "나", 0, World.PlayerRadius, SelfTunic);
             var start = client.Position;
@@ -1457,6 +1457,7 @@ namespace Game.Client
             DrawClockHall();
             DrawKyleClearing();
             DrawPlagueGround();
+            DrawApostleCourt();
             DrawVoidSea();
             UpdateBelly(Time.deltaTime);
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
@@ -2281,6 +2282,8 @@ namespace Game.Client
                 // A boss's, new this frame: its volley flashes once where it was let fly (F2, FlashFired).
                 if (isNew && !projectile.Friendly && projectile.Id < StagedIds && !_mobShots.ContainsKey(projectile.Id)) _firedNow.Add(projectile);
                 if (!projectile.Friendly) BeatEnemyShot(projectile.Id, renderer);
+                // One stuck in the floor stands there (the apostle's, EB10).
+                if (projectile.Look == ShotLook.Quill) StandQuill(projectile, renderer);
                 // The silk mother's venom sheds drops as it flies.
                 if (!projectile.Friendly && _bossInView?.Id == "silk_mother" && UnityEngine.Random.value < 0.3f)
                     Drip(new Vector3(projectile.Position.X, projectile.Position.Y, 0), VenomColor);
@@ -3084,6 +3087,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == KyleId) KyleYields(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == WhaleId) WhaleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == MarshalId) MarshalFalls(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == ApostleId) ApostleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3099,6 +3103,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && gone.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && gone.Id == MarshalId && _bossesSeen.ContainsKey(e.Source)) MarshalFalls(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && gone.Id == ApostleId && _bossesSeen.ContainsKey(e.Source)) ApostleFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3554,7 +3559,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId || body.Id == MarshalId || body.Id == ApostleId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3678,6 +3683,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == "crown_wraith")
             {
                 AnimateCrownWraith(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == ApostleId)
+            {
+                AnimateApostle(body, facing, dead, moving);
                 return;
             }
             if (body.Kind == BodyKind.Boss && body.Id == KyleId)
@@ -4406,6 +4416,7 @@ namespace Game.Client
             if (lair?.Gate.Lair?.Id == KyleId) return ArenaKind.Clearing;
             // And the marshal's wood, rotten through.
             if (lair?.Gate.Lair?.Id == MarshalId) return ArenaKind.Rot;
+            if (lair?.Gate.Lair?.Id == ApostleId) return ArenaKind.Sanctum;
             return null;
         }
 

@@ -187,6 +187,9 @@ namespace Game.Client
         KyleMist, KyleFlash, KyleParted, KyleDusk, KyleSeven, KyleDawn,
         // The marshal of the plague · 역병 깃발 (his feet; the same, then the whole floor), 쥐떼 홍수 (the arena's middle).
         PlagueSpores, PlagueRot, PlagueFlakes, FloodGather, FloodRelease, FloodAfter,
+        // The black-winged apostle · 추락의 비 (the court under him as the walls fall; where he lands; what drifts down
+        // after), 이름 없는 심판 (the court's middle: the light drawn in; the stroke; the name breaking up).
+        ApostleVigil, ApostleFallen, ApostlePlumes, ApostleName, ApostleSentence, ApostleErased,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -328,7 +331,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

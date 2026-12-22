@@ -297,11 +297,10 @@ namespace Game.Core
                     Disc(0, 0, 10.5f, TileType.Floor);
                     if (kind == ArenaKind.Sanctum)
                     {
-                        // The court's circle of runes: a ring within the lamps and the seal in the middle.
+                        // The court's circle of inlaid stone, within the lamps. The seal in its middle is the screen's.
                         for (int dy = -6; dy <= 6; dy++)
                             for (int dx = -6; dx <= 6; dx++)
                                 if (MathF.Abs(MathF.Sqrt(dx * dx + dy * dy) - 5) < 0.5f) Put(dx, dy, TileType.ArenaInlay);
-                        Disc(0, 0, 1.2f, TileType.RuneFloor);
                     }
                     break;
             }

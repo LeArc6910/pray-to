@@ -152,6 +152,9 @@ namespace Game.Client
         // along +x, a root tapering to +x, a paw print with its toes up, and a claw's curved cut along +x. Size its
         // length (a paw's width).
         Sprig,
+        // The black-winged apostle's feather along +x, its point to the right (FallenApostleArt.Lair). Size its length,
+        // frame 1 a white one.
+        Quill,
     }
 
     // An element's colours, dark to core.
@@ -287,6 +290,7 @@ namespace Game.Client
                 case FxShape.Moon: return Moon(r, size, frame);
                 case FxShape.Bone: return Bone(r, size, frame);
                 case FxShape.Sprig: return Sprig(r, size, frame);
+                case FxShape.Quill: return FallenApostleArt.Plume(size, (frame & 1) == 1);
                 default: return null;
             }
         }

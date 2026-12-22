@@ -1346,6 +1346,14 @@ DevTools/Local/setup.sh --commit
 - (사람) 싸워 보기: 버섯 숲 깊은 문 너머 방. 쥐 떼로 흩어졌을 때 더미를 쫓아 부수는 맛이 있는지, 3페이즈의 가짜(투구 쓴 더미)를 알아볼 수 있는지, 쥐의 홍수에서 빛나는 갓 쪽 틈을 제때 찾을 수 있는지
 - (사람) 쥐 소리·깃발 소리·음악이 듣기 싫지 않은지. 실제 휴대폰에서 더미를 겨누기 쉬운지
 
+### 2026-12-22 검은 날개의 사도(EB10) 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1` 또는 `setup.sh`). 그다음 시험장에서 사도의 안뜰로 들어가 석등 여섯을 차례대로 켜고 한 판 싸운다
+- 왜: 새 `.cs`의 `.meta`는 로컬에서 생긴다. 클라우드는 웹 데모로만 봤고 에디터에서는 돌려 보지 못했다
+- 기대: EditMode 모두 통과(`FallenApostleTests`), Console에 에러 없음, 안뜰 바닥이 까맣게 비지 않음
+- 사람에게(사진으로 알 수 없는 것): 깃 부채 뒤 돌진의 박자, 날개 막기가 되치는 소리, 깃의 벽 소리와 싸움 음악, 휴대폰 터치로 초록 줄을 따라가는 것이 할 만한지
+- 결과: (비어 있음)
+
 ### 2026-12-03 월드 난이도 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). `SceneSetup`이 `GameSheets.difficulty`에 새 시트 `Assets/_Project/Data/World/difficulty.csv`를 붙인다. 새 파일 `difficulty.csv`, `Scripts/Core/World/DifficultySheet.cs`, `Scripts/Core/Simulation/World.Difficulty.cs`, `Scripts/Client/DifficultyText.cs`, `Tests/EditMode/WorldDifficultyTests.cs`의 `.meta`가 생기면 커밋한다

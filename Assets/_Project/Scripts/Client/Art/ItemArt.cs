@@ -526,6 +526,8 @@ namespace Game.Client
             "void_devourer" => (Rgba.Hex("#7FE6FF"), Rgba.Hex("#223A8C")),
             // Spore green on rusted brass.
             "plague_marshal" => (Rgba.Hex("#A8C850"), Rgba.Hex("#6E5A2C")),
+            // White feather light over violet black.
+            "fallen_apostle" => (Rgba.Hex("#D6C0FF"), Rgba.Hex("#5A34A8")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 

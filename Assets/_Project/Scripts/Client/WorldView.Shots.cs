@@ -17,6 +17,8 @@ namespace Game.Client
             // Drawn here; else it keeps its boss's own picture (rock, crescent, venom) and only breaks up as these do.
             public bool Own;
             public int Frame = -1;
+            // Stuck in the floor, and drawn so (WorldView.FallenApostle.cs).
+            public bool Quill;
             // A monster's own colour (0x1RRGGBB) for a kind with no element, else 0 (MonsterFx.ShotTint).
             public uint Tint;
         }
@@ -90,6 +92,9 @@ namespace Game.Client
         EnemyShot MakeEnemyShot(ProjectileView projectile, bool own)
         {
             if (!_stagedElements.TryGetValue(projectile.Id, out var element)) element = ShotArt.ElementOf(_bossInView?.Id);
+            // The apostle's feathers say themselves which they are.
+            if (projectile.Look == ShotLook.White) element = ShotElement.WhiteFeather;
+            else if (projectile.Look == ShotLook.Feather || projectile.Look == ShotLook.Quill) element = ShotElement.Feather;
             var shot = new EnemyShot
             {
                 Element = element,
@@ -170,6 +175,7 @@ namespace Game.Client
         {
             if (!_enemyShots.TryGetValue(id, out var shot) || !shot.Own) return;
             if (renderer.enabled) EnemyShotCount++;
+            if (shot.Quill) return;
             int frame = Settings.ReduceMotion ? 0 : (int)(Time.time * ShotArt.FramesPerSecond + (id & 1)) % ShotArt.Frames;
             if (frame == shot.Frame) return;
             shot.Frame = frame;
