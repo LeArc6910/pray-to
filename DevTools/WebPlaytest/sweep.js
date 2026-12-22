@@ -3474,7 +3474,9 @@ async function swarm(browser) {
       await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
       s = await game.state();
       check(has(state(s), `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${state(s)})`);
-      if (attack !== 'call_rats') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      // Nothing lands while it scatters (its heaps mark their own bites after), and the flood is told by its walls and lit caps.
+      const marks = (s.marksShown || 0) + (s.wavesShown || 0);
+      if (attack !== 'call_rats' && attack !== 'swarm') check(marks > 0, `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       const file = attack === 'swarm' && from === 3 ? 'swarm3' : attack;
       await shot(file, `${name} 전조`);
@@ -3491,12 +3493,17 @@ async function swarm(browser) {
       await shot(`${file}-hit`, `${name} 터진 순간`);
       if (attack === 'spore_breath') {
         // One of his own, down in the spores where it stands: it lies there and is up again.
-        await game.send('heal; spawn plague_rat 0.5 0.5 30 kept; clear');
+        // Felled by a blow ("clear" only empties its health, and what falls that way leaves nothing).
+        await game.send('heal; spawn plague_rat 0.5 0.5 30 kept; mob plague_rat kill');
         const lies = await game.until(t => t.swarm.carrion > 0, 1500, game.state);
         check(!!lies, `포자 속에서 쓰러진 쥐가 그 자리에 남는다 (${lies ? lies.swarm.carrion : 0})`);
+        await game.send('heal');
+        await game.wait(300);
         await shot('carrion', '포자 속에 쓰러진 쥐');
         const up = await game.until(t => t.swarm.risen > before.swarm.risen, 6000, game.state);
         check(!!up, `쓰러진 쥐가 다시 일어난다 (${up ? up.swarm.risen : before.swarm.risen})`);
+        await game.send('heal');
+        await game.wait(300);
         await shot('risen', '다시 일어난 쥐');
       }
       if (attack === 'swarm') {
@@ -3504,7 +3511,9 @@ async function swarm(browser) {
         const heaps = await game.until(t => t.swarm.heaps >= many && t.swarm.drawn >= many, 2500, game.state);
         check(!!heaps, `쥐 떼 ${many}으로 흩어진다 (${heaps ? `${heaps.swarm.heaps}, 그림 ${heaps.swarm.drawn}` : '없음'})`);
         if (from === 3) check(!!heaps && heaps.swarm.copy, `투구를 쓴 가짜가 섞여 있다 (${heaps ? heaps.swarm.copy : '없음'})`);
-        await rest(900);
+        const bite = await game.until(t => (t.marksShown || 0) > 0, 3000, game.state);
+        check(!!bite, `${name}: 쥐 떼가 물기 전에 바닥 표시가 있다 (${bite ? bite.marksShown : 0})`);
+        await rest(300);
         await shot(`${file}-heaps`, '쥐 떼들이 돌아가며 문다');
         if (from === 2) {
           await game.send(`heal; boss ${id} breakrats 1`);
