@@ -151,20 +151,20 @@ namespace Game.Core
         // After a save is put back: the bosses felled in it wait at their empty places instead of sleeping in them.
         void SettleFelled()
         {
-            foreach (var boss in _bosses.Where(b => !b.IsDead && !b.IsSecond && b.State == BossState.Dormant && Felled(b.Definition.Id)).ToList())
+            foreach (var boss in _bosses.Where(b => !b.IsDead && !b.IsSecond && b.State == BossState.Dormant && Felled(b.Definition.Id) && !ComesAtDawn(b.Definition)).ToList())
                 LeaveForCallSpot(boss);
         }
 
         // A lair opened: its boss asleep in it the first time, its empty place after it has been felled.
         void PlaceLairBoss(BossDefinition definition, ArenaShape shape)
         {
-            if (Felled(definition.Id)) _callSpots.Add(new BossCallSpot(_nextId++, definition, shape));
+            if (Felled(definition.Id) && !ComesAtDawn(definition)) _callSpots.Add(new BossCallSpot(_nextId++, definition, shape));
             else PlaceBoss(definition, shape);
         }
 
         // A felled lair boss's door opens only to one who holds what calls it (5절: "굴 문은 부름 아이템이 있을 때만 열림"),
         // unless the lair stands already (a friend went in with one).
         public bool LairUncalled(Player player, DungeonGate gate) =>
-            gate?.Lair != null && DungeonOf(gate) == null && Felled(gate.Lair.Id) && CallItemOf(player, gate.Lair) == null;
+            gate?.Lair != null && DungeonOf(gate) == null && Felled(gate.Lair.Id) && !ComesAtDawn(gate.Lair) && CallItemOf(player, gate.Lair) == null;
     }
 }

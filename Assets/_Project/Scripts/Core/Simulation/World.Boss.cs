@@ -164,6 +164,7 @@ namespace Game.Core
         void UpdateBosses()
         {
             UpdateCallSpots();
+            UpdateDawn();
 
             foreach (var boss in _bosses)
             {
@@ -191,7 +192,7 @@ namespace Game.Core
                 // The second of a pair goes back with the first, which sees the same (World.BossTwin.cs).
                 if (boss.IsSecond) return;
                 ResetBoss(boss);
-                boss.Dismissed = Felled(boss.Definition.Id);
+                boss.Dismissed = Felled(boss.Definition.Id) && !ComesAtDawn(boss.Definition);
                 return;
             }
             if (!boss.IsSecond)
@@ -368,7 +369,7 @@ namespace Game.Core
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
-            var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a))).ToList();
+            var choices = boss.Definition.Attacks.Where(a => boss.Uses(a) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a)) && CanEcho(a) && CanRead(a, fighters)).ToList();
             // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
             // phase's opening blow is chosen among the rest.
             Over(boss);
@@ -611,6 +612,8 @@ namespace Game.Core
                 case AttackTarget.Random:
                 case AttackTarget.Banner:
                     return fighters[_random.Next(fighters.Count)];
+                case AttackTarget.Rolled:
+                    return LastRolled(fighters);
                 default:
                     return fighters.OrderBy(p => Vec2.Distance(p.Position, boss.Position)).First();
             }
@@ -621,6 +624,8 @@ namespace Game.Core
         void StartTelegraph(Boss boss, Player target, List<Player> fighters, bool again = false, bool repeat = false)
         {
             var attack = boss.Attack;
+            // Its reading cut falls where the last roll ended, whoever's it was by now (World.BossEcho.cs).
+            if (attack.Target == AttackTarget.Rolled) boss.TargetId = (target = PickTarget(boss, attack.Target, fighters)).Id;
             // Counted for the sandbox: a finisher laid over a plain blow's marks, or the other way round.
             if (!_forcing && !again && !repeat && MarksLeft(boss, finisher: attack.Warning != AttackWarning.Strong)) boss.MarkOverlaps++;
             // Counted for the sandbox: the seconds from a finisher's last mark to the first plain telegraph after it.
@@ -636,7 +641,7 @@ namespace Game.Core
             if (attack.Behind && !again) ComeBehind(boss, target);
             // Out at the rim across from its target, each run from another place (F3, boost rim).
             if (attack.Rim && !attack.Recall) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
-            var aim = target.Position - boss.Position;
+            var aim = (attack.Target == AttackTarget.Rolled ? RollEnd(target) : target.Position) - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             if (attack.Base.Joint) boss.Facing = JointFacing(boss, attack);
             boss.State = BossState.Telegraph;
@@ -716,10 +721,13 @@ namespace Game.Core
             // A later phase sometimes lays another area attack of this phase at once, on someone (else, when there is
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
             // One of a pair does not while the other stands: the other's blow is the second.
-            if (attack.LaysAreas && !follows && !again && !repeat && !Standing(boss.Twin) && _random.NextFloat() < DoubleChance(boss.Phase))
+            if (attack.LaysAreas && !follows && !again && !repeat && !Standing(boss.Twin) && (_random.NextFloat() < DoubleChance(boss.Phase) || EchoesTwice(boss, attack)))
             {
                 // Never a finisher: a finisher is named first (Announce), so it is only ever the attack chosen.
-                var others = boss.Definition.Attacks.Where(a => a != attack.Base && boss.Uses(a) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong).ToList();
+                var others = boss.Definition.Attacks.Where(a => a != attack.Base && boss.Uses(a) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong && CanEcho(a) && CanRead(a, fighters)).ToList();
+                // Two echoes at once in its last phase (N6): the other an echo too, while there is one.
+                bool echoing = EchoesTwice(boss, attack) && others.Any(a => a.EchoOf != null);
+                if (echoing) others.RemoveAll(a => a.EchoOf == null);
                 if (others.Count > 0)
                 {
                     var second = _random.PickWeighted(others, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
@@ -727,7 +735,7 @@ namespace Game.Core
                     var victim = fighters.Count > 1 ? fighters.Where(p => p != target).ElementAt(_random.Next(fighters.Count - 1)) : target;
                     var toward = victim.Position - boss.Position;
                     var facing = toward.LengthSquared > 1e-6f ? toward.Normalized : boss.Facing;
-                    LayHazards(boss, second, victim, fighters, facing, resolve + Ticks(SecondDelay), Cause(boss, second));
+                    LayHazards(boss, second, victim, fighters, facing, resolve + Ticks(echoing ? EchoDelay : SecondDelay), Cause(boss, second));
                     Falls(second, laid);
                 }
             }
@@ -838,6 +846,7 @@ namespace Game.Core
                     var centres = attack.Target == AttackTarget.Self ? new[] { boss.Position }
                         : attack.Target == AttackTarget.Middle ? new[] { boss.Home }
                         : attack.Target == AttackTarget.Banner ? new[] { BannerSpot(boss, target.Position) ?? target.Position }
+                        : attack.Target == AttackTarget.Rolled ? new[] { RollEnd(target) }
                         : attack.Target == AttackTarget.Each ? fighters.Select(p => p.Position).ToArray()
                         : new[] { target.Position };
                     foreach (var centre in centres)
@@ -1424,7 +1433,9 @@ namespace Game.Core
                 SettleLair(boss);
                 // Felled, it does not come back of itself: its place waits empty for a calling (BE5, World.BossCall).
                 NoteFelled(boss);
-                LeaveForCallSpot(boss);
+                // One of the dawn needs no calling: it comes back by itself (World.BossEcho.cs).
+                if (ComesAtDawn(boss.Definition)) LeaveTillDawn(boss);
+                else LeaveForCallSpot(boss);
             }
         }
 

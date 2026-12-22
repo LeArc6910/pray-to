@@ -49,7 +49,11 @@ namespace Game.Core
         void UpdateRoll(Player player)
         {
             if (player.RollCooldown > 0) player.RollCooldown--;
-            if (player.RollTicks > 0) player.RollTicks--;
+            if (player.RollTicks > 0 && --player.RollTicks == 0)
+            {
+                player.RolledTo = player.Position;
+                player.RolledTick = Tick;
+            }
             if (player.DodgeTicks > 0) player.DodgeTicks--;
             UpdateWard(player);
         }

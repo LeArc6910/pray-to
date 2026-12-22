@@ -1224,6 +1224,7 @@ namespace Game.Client
             GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
             GimmickKind.Duel => "결투",
             GimmickKind.Wedge => "쐐기 캐기 (곡괭이)",
+            GimmickKind.Dawn => "새벽(4~7시) 기다리기",
             _ => BreakName(arena) + " 부수기",
         };
 

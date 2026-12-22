@@ -94,6 +94,8 @@ namespace Game.Core
         Duel,
         // Wedges to mine with a pickaxe.
         Wedge,
+        // Dawn by the game's clock (World.BossEcho.cs), only as the first step: past it, the steps begin again.
+        Dawn,
     }
 
     // One step of a gimmick: what, how many, whether in order, and for a bait the item.
@@ -289,6 +291,12 @@ namespace Game.Core
                 {
                     if (bits.Length != 2 || bits[1].Trim().Length == 0) throw new FormatException("bait 걸음은 bait:<아이템>입니다.");
                     steps.Add(new GimmickStep(kind, 1, item: bits[1].Trim()));
+                    continue;
+                }
+                if (kind == GimmickKind.Dawn)
+                {
+                    if (bits.Length != 1 || steps.Count > 0) throw new FormatException("dawn 걸음은 개수 없이 맨 앞에만 씁니다.");
+                    steps.Add(new GimmickStep(kind, 1));
                     continue;
                 }
                 if (bits.Length < 2 || bits.Length > 3) throw new FormatException($"걸음 '{part}'는 종류:개수[:order]입니다.");

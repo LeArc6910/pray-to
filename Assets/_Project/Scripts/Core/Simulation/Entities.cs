@@ -426,6 +426,9 @@ namespace Game.Core
         public bool Rolling => RollTicks > 0;
         public bool Dodging => DodgeTicks > 0;
         public int Rolls { get; internal set; }
+        // Where and when the last roll ended (-1 before any), for a blow that reads it (AttackTarget.Rolled).
+        internal Vec2 RolledTo { get; set; }
+        internal long RolledTick { get; set; } = -1;
         public int Dodges { get; internal set; }
         // Whether this roll's first dodged blow was told already.
         internal bool Dodged { get; set; }

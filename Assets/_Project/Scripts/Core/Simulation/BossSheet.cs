@@ -193,6 +193,9 @@ namespace Game.Core
         // Round every sand pit of the boss's standing (R3 left over, the antlion's sand fountain: a pit's prop or a pit
         // laid on the ground), count circles each; round the target with none.
         Pits,
+        // Where a fighter's roll last ended (N11, Hero Kyle's reading cut, World.BossEcho.cs): chosen only while one ended
+        // a moment ago, so rolling the same way every time is what it falls on.
+        Rolled,
     }
 
     public sealed class BossAttack
@@ -366,6 +369,11 @@ namespace Game.Core
         // A pair's joint attack (EB1): both bodies have one of this id, the first chooses it and both lay it at once,
         // each its own row (World.BossTwin.cs). On the sheet's own attack (Base), not its phases' copies.
         public bool Joint { get; internal set; }
+
+        // An echo (N6, echo column "boss:attack", World.BossEcho.cs): another boss's blow relived by this one, its own row
+        // with its own numbers. Chosen only in a world where that boss has been felled.
+        public BossDefinition EchoOf { get; internal set; }
+        public BossAttack EchoFrom { get; internal set; }
 
         // Whether it may come again straight after itself (boost repeat, and a raging boss's one more: World.Rage).
         public bool CanRepeat => !(Shape == AttackShape.Charge || Shape == AttackShape.Spiral || Shape == AttackShape.Summon
@@ -874,6 +882,7 @@ namespace Game.Core
             }
             var follows = new List<(BossAttack, BossDefinition, string, int)>();
             var afters = new List<(BossAttack, BossDefinition, string, int)>();
+            var echoes = new List<(BossAttack, string, int)>();
             var boosts = new Dictionary<BossAttack, IReadOnlyDictionary<int, IReadOnlyList<BossAttack.Boost>>>();
 
             foreach (var row in table.Rows)
@@ -920,7 +929,25 @@ namespace Game.Core
                     boss.Add(attack);
                     if (row["follow"].Length > 0) follows.Add((attack, boss, row["follow"], row.Line));
                     if (row["after"].Length > 0) afters.Add((attack, boss, row["after"], row.Line));
+                    if (row["echo"].Length > 0) echoes.Add((attack, row["echo"], row.Line));
                 });
+            }
+            foreach (var (attack, cell, line) in echoes)
+            {
+                var parts = cell.Split(':');
+                var source = parts.Length == 2 ? bosses.FirstOrDefault(b => b.Id == parts[0].Trim()) : null;
+                var from = source?.Attacks.FirstOrDefault(a => a.Id == parts[1].Trim());
+                if (from == null || source.Attacks.Contains(attack))
+                    errors.Add($"{AttacksFile} {line}행: echo는 다른 보스의 공격을 보스:공격으로 적습니다('{cell}').");
+                else if (from.Shape != attack.Shape)
+                    errors.Add($"{AttacksFile} {line}행: echo는 원본과 같은 모양이어야 합니다('{cell}'는 {from.Shape}).");
+                else if (attack.Warning == AttackWarning.Strong)
+                    errors.Add($"{AttacksFile} {line}행: echo는 필살기(warn strong)가 아닙니다.");
+                else
+                {
+                    attack.EchoOf = source;
+                    attack.EchoFrom = from;
+                }
             }
             foreach (var (attack, boss, cell, line) in afters)
             {
@@ -941,7 +968,7 @@ namespace Game.Core
                         throw new FormatException($"follow는 '{boss.Id}'의 공격 id와 초를 :로 적습니다. 예: whirlpool:0.5('{cell}')");
                     float delay = SheetValues.ParseDecimal(parts[1].Trim(), "follow");
                     // F3: walls of water may follow too (the tide serpent's roar from the deep: up out of the middle, then waves).
-                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave) || next == attack || next.FollowUp != null)
+                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave) || next == attack || next.FollowUp != null || next.EchoOf != null)
                         throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격(뒤에는 wave도) 하나만 잇습니다.");
                     if (delay < LeastFollowDelay || delay > MostFollowDelay)
                         throw new FormatException($"follow의 초는 {LeastFollowDelay.ToString(CultureInfo.InvariantCulture)}~{MostFollowDelay.ToString(CultureInfo.InvariantCulture)}초여야 합니다(구르기의 무적보다 길고 다시 쓰기보다 짧게).");
@@ -1211,6 +1238,8 @@ namespace Game.Core
                 throw new FormatException("target middle은 circle과 쫓지 않는 burrow에만 씁니다.");
             if (attack.Target == AttackTarget.Banner && attack.Shape != AttackShape.Circle)
                 throw new FormatException("target banner는 circle에만 씁니다.");
+            if (attack.Target == AttackTarget.Rolled && attack.Shape != AttackShape.Circle)
+                throw new FormatException("target rolled는 circle에만 씁니다.");
             if ((attack.Warning == AttackWarning.Near || attack.Warning == AttackWarning.Far)
                 && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Cone || attack.Shape == AttackShape.Ring))
                 throw new FormatException($"warn near·far는 보스에서 재는 공격(circle, cone, ring)에만 씁니다({attack.Shape}).");

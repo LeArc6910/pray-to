@@ -12,7 +12,8 @@ namespace Game.Core
     //  - strike: bells struck till they ring (they stay, rung);
     //  - bait: the item laid at its middle (the [바치기] button, World.Offer);
     //  - duel: picked foes of its ground beaten one at a time, the next rising as the one before falls;
-    //  - wedge: wedges mined with a pickaxe.
+    //  - wedge: wedges mined with a pickaxe;
+    //  - dawn: nothing to do but wait for the dawn (World.BossEcho.cs), only ever the first.
     // Plates and lamps may go in an order (":order"): one lit out of turn puts out the step's all, and one of its
     // ground's monsters comes. Anyone may help; the host decides every step, and the steps are not saved (from the start
     // again on a load). Only a player who has its clue (arenas.csv clue, the story step that gives it) sees the order. ----
@@ -42,7 +43,7 @@ namespace Game.Core
         }
 
         // How much of a step there is to do ("1/3"): a bait is one.
-        public static int StepTotal(GimmickStep step) => step.Kind == GimmickKind.Bait ? 1 : step.Count;
+        public static int StepTotal(GimmickStep step) => step.Kind == GimmickKind.Bait || step.Kind == GimmickKind.Dawn ? 1 : step.Count;
 
         // As it is placed or set back to sleep: from the first step again.
         void SetGimmick(Boss boss)
@@ -64,6 +65,7 @@ namespace Game.Core
             switch (step.Kind)
             {
                 case GimmickKind.Bait:
+                case GimmickKind.Dawn:
                     return;
                 case GimmickKind.Duel:
                     CallDuelist(boss);
@@ -121,6 +123,12 @@ namespace Game.Core
                 Wake(boss);
                 return;
             }
+            // The dawn gone before the rest was done: it waits for the next.
+            if (boss.GimmickStep > 0 && ComesAtDawn(boss.Definition) && !DawnFor(boss.Definition))
+            {
+                SetGimmick(boss);
+                return;
+            }
             var mine = _props.Where(p => p.Owner == boss.Id && p.Wakes).ToList();
             switch (step.Kind)
             {
@@ -159,6 +167,9 @@ namespace Game.Core
                     break;
                 case GimmickKind.Duel:
                     Duel(boss, step);
+                    break;
+                case GimmickKind.Dawn:
+                    if (DawnFor(boss.Definition)) boss.GimmickDone = 1;
                     break;
             }
             if (boss.GimmickDone < StepTotal(step)) return;
