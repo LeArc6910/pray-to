@@ -23,6 +23,9 @@
 
 | 세션 | id | 상태 |
 |---|---|---|
+| 보스 EB4 역병 군단장 | `session_01SfAJxjtHDgJFvAsmiCneLW` | 2026-12-22 20:07 시작 |
+| 보스 EB5 옛 마왕 | `session_01SfAJxk3vQNEsgPYJCHuz64` | 2026-12-22 20:07 시작 |
+| 보스 EB10 검은 날개의 사도 | `session_01SfAJxiz9uNmrTXd9npayWA` | 2026-12-22 20:07 시작 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
@@ -35,7 +38,7 @@
 - 끝: EB1 문지기 쌍둥이(어렵기가 목표보다 쉬움, 3페이즈에 2페이즈 필살기를 가끔 씀, 가로 휴대폰 글자 겹침, 소리 미확인)
 - 끝: EB2, EB3, EB6(2026-12-22, 세션 보관). 셋 다 소리·손맛 미확인. EB2·EB6은 늘 구르는 봇이 10/10이라 목표보다 조금 쉬움. 굴 안개 벽도 고침(66ad9a5f). 확인 페이지 댓글이 와도 깨울 세션이 없으니 총괄이 `checks`를 읽고 받는다
 - 남은 작은 것: 휴대폰에서 보스를 쓰러뜨린 직후 "부르기" 상자가 "별이 떨어졌다!" 글을 가림(안 고침)
-- 첫 묶음이 끝남. 다음에 열 것(사람의 "진행해"를 기다림): EB4 `plague_marshal`, EB5 `old_demon_king`, EB10 `fallen_apostle`(opus high, GIF는 `DevTools/ArtPreview/PatternStage`). EB7은 EB6 뒤. EB8·EB9는 시안이 없어 보류
+- 진행(사람이 시작하라고 함, 2026-12-22): EB4 `plague_marshal`, EB5 `old_demon_king`, EB10 `fallen_apostle`(opus high, GIF는 `DevTools/ArtPreview/PatternStage`). EB7은 EB6 뒤. EB8·EB9는 시안이 없어 보류
 - 어려움 필살기 상한은 끝남(61127c7, 가득 찬 체력의 95%까지)
 
 ## 사람에게 받을 답 (모아 두기)
