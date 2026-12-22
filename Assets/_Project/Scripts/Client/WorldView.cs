@@ -3109,7 +3109,9 @@ namespace Game.Client
                         if (!second)
                         {
                             Sounds.Play(Sound.Victory);
-                            ShowBanner(said?.Twin != null ? $"{boss.Name} · {GameRoot.ShortTwinName(said.Twin)} 처치!" : $"{boss.Name} 처치!", first: true);
+                            // The hero only kneels (WorldView.HeroKyle.cs): he is not slain.
+                            ShowBanner(said?.Id == KyleId ? $"{boss.Name}에게 인정받았다!"
+                                : said?.Twin != null ? $"{boss.Name} · {GameRoot.ShortTwinName(said.Twin)} 처치!" : $"{boss.Name} 처치!", first: true);
                             if (said != null) BossFallWords(said);
                         }
                         _bossesSeen.Remove(e.Source);

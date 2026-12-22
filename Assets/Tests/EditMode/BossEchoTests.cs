@@ -142,6 +142,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(GimmickKind.Props, World.StepNow(boss).Kind);
             Assert.AreEqual(4, world.TriggersLeft(boss));
             Assert.AreEqual(Math.Max(1, boss.Definition.Health * World.StrawShare), world.Props.First(p => p.Wakes).Health, 0.01f, "straw: a few blows");
+            StringAssert.EndsWith("의 새벽 공터", World.LairName(boss.Definition), "it waits under the sky, not in a den");
             world.ForceBreak(world.Props.First(p => p.Wakes));
 
             world.RestoreClock(At(8));

@@ -3326,12 +3326,14 @@ async function echo(browser) {
       if (from > phase) {
         phase = from;
         await game.send(`heal; clear; boss ${id} hurt ${phase === 2 ? 0.35 : 0.26}`);
+        // Counted as they stand up: his first technique may be the flash, which cuts all four in one breath.
+        const up = await game.until(t => t.echo && t.echo.standing > 0, 3000, game.state);
         await game.wait(700);
         await shot(`phase${phase}`, `${phase}페이즈로 넘어가는 순간`);
         await rest(2600);
         s = await game.state();
         check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
-        check(s.echo.standing > 0, `${phase}페이즈: 허수아비가 선다 (${s.echo.standing})`);
+        check(!!up, `${phase}페이즈: 허수아비가 선다 (${up ? up.echo.standing : 0})`);
       }
       if (!pc && !strong && from === 1) continue;
       const file = from === 3 && attack === 'thrust' ? 'shade' : attack;
