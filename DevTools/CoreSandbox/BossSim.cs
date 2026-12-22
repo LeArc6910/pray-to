@@ -270,6 +270,9 @@ namespace CoreSandbox
             if (dodge && escape.LengthSquared == 0 && input.LengthSquared > 0) input = RoundGround(world, player, input);
             RollBot.Move(world, player, input, facing, escape, dodge);
             bool inReach = slime != null || ((boss != null || vein != null) && gap <= FightSim.Reach(player));
+            // The apostle's folded wings (EB10), once seen: hands off from the front.
+            if (dodge && boss != null && World.GuardMeets(boss, player.Position)
+                && World.Ticks(boss.Attack.Telegraph) - boss.StateTicks >= Math.Max(reactionTicks, World.Ticks(World.GuardRaise))) inReach = slime != null;
             world.SetAttacking(player.Id, inReach);
         }
 
@@ -377,6 +380,9 @@ namespace CoreSandbox
             // Hero Kyle's cuts (EB2): straight to the one spot they leave, and still there till the last has fallen.
             if (world.EyeOfCuts() is Vec2 eye && world.Hazards.Any(h => h.Safe && h.Group != 0 && world.Tick - h.StartTick >= reactionTicks))
                 return Vec2.Distance(eye, player.Position) > 0.4f ? (eye - player.Position).Normalized : Vec2.Zero;
+            // The apostle's judgment and falling sky (EB10): a lit lamp of one's own, the open lane.
+            if (world.Hazards.Any(h => h.Safe && h.Group == 0 && world.Tick - h.StartTick >= reactionTicks) && world.HavenFor(player) is Vec2 haven)
+                return Vec2.Distance(haven, player.Position) > 0.2f ? (haven - player.Position).Normalized : Vec2.Zero;
             var away = Vec2.Zero;
             // Beams that cross where the bot stands (a star of them, 2026-11-13): their sideways pushes cancel, so it
             // heads out from the crossing and toward the edge of the beam it is nearest to leaving.
@@ -454,7 +460,7 @@ namespace CoreSandbox
             if (away.LengthSquared > 0 && world.Bosses.FirstOrDefault(b => !b.IsDead && World.OnIsles(b)) is Boss swims && WayOverIsles(world, player, swims, reactionTicks) is Vec2 over) return over;
             foreach (var projectile in world.Projectiles)
             {
-                if (projectile.Friendly) continue;
+                if (projectile.Friendly || projectile.Stuck) continue;
                 var toPlayer = player.Position - projectile.Position;
                 var heading = projectile.Velocity.Normalized;
                 float along = Vec2.Dot(toPlayer, heading);

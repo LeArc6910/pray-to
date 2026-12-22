@@ -627,6 +627,12 @@ namespace Game.Core
         {
             // Only its fighters reach it: a blow from beyond its fog wall dies on it (Docs/BossEncounters.md 2절).
             if (boss.IsDead || boss.Invulnerable || !boss.CountedFor.Contains(player.Id)) return;
+            // Behind its folded wings it turns aside what comes from its front (EB10, N32).
+            if (GuardMeets(boss, player.Position))
+            {
+                Parry(boss, blow: !thorns);
+                return;
+            }
             float given = damage;
             if (!thorns) damage *= GearDealt(player, boss.Health, boss.MaxHealth, boss.Afflictions);
             if (!thorns) damage *= MarkDealt(player, boss.Afflictions, boss.Position, tags, cause, ref critical);

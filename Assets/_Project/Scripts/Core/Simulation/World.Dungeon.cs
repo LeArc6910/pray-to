@@ -261,8 +261,10 @@ namespace Game.Core
         public static string DungeonNameOf(DungeonData data, DungeonGate gate) =>
             gate?.Lair != null ? LairName(gate.Lair) : DungeonFor(data, gate)?.NameFor(gate.Biome) ?? DungeonName(gate.Biome);
 
-        // A boss's lair by its boss (A4): "왕관의 망령의 굴". Whoever wakes at dawn waits under the sky, not in a den (EB2).
-        public static string LairName(BossDefinition boss) => ComesAtDawn(boss) ? $"{boss.Name}의 새벽 공터" : $"{boss.Name}의 굴";
+        // A boss's lair by its boss (A4): "왕관의 망령의 굴". Whoever wakes at dawn waits under the sky, not in a den (EB2),
+        // and the apostle comes down into the temple's yard (EB10).
+        public static string LairName(BossDefinition boss) =>
+            ComesAtDawn(boss) ? $"{boss.Name}의 새벽 공터" : boss.Arena?.Kind == ArenaKind.Sanctum ? $"{boss.Name}의 신전 안뜰" : $"{boss.Name}의 굴";
 
         DungeonData DungeonSheetData => Tiles?.Terrain?.Dungeons;
 

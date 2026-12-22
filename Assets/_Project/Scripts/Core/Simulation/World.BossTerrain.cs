@@ -214,6 +214,7 @@ namespace Game.Core
             PropKind.Rats => RatsRadius,
             PropKind.Carrion => 0.35f,
             PropKind.Cap => 0.6f,
+            PropKind.Lamp => GimmickRadius(kind),
             _ => 0.8f,
         };
 
@@ -241,8 +242,11 @@ namespace Game.Core
                     at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), Math.Min(reach, CapReach)), radius);
                 // On the clock's face a plate is one of its numbers (EB3).
                 if (kinds[i] == PropKind.Plate && boss.Arena.Form == ArenaForm.Dial) at = DialSpot(boss.Home, PlateHour(turn, i, kinds.Count));
+                // Its lamps stand where the ones that woke it stood, all lit (EB10, N33).
+                bool lamp = kinds[i] == PropKind.Lamp;
+                if (lamp) at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(GimmickTurn(boss, 0) + i * 2 * MathF.PI / kinds.Count), boss.ArenaRadius * GimmickReach), radius);
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i]))
-                    { Order = kinds[i] == PropKind.Plate ? ++plates : 0 });
+                    { Order = kinds[i] == PropKind.Plate ? ++plates : 0, Lit = lamp });
             }
         }
 

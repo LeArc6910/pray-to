@@ -598,13 +598,16 @@ namespace Game.Core
             return steps != null && GimmickOf(boss.Id) is GimmickState g && g.Step < steps.Count ? steps[g.Step] : null;
         }
 
-        // An unlit lamp of a gimmick this player stands by ([켜기]), or null.
+        // An unlit lamp of a gimmick this player stands by ([켜기]), or null. One its boss put out in the fight (EB10) is
+        // not to be lit again.
         public PropState? LampNear()
         {
             foreach (var prop in Props())
-                if (prop.Kind == PropKind.Lamp && !prop.Lit && Vec2.Distance(prop.Position, Position) <= World.LampReach + prop.Radius) return prop;
+                if (prop.Kind == PropKind.Lamp && !prop.Lit && !FoughtOver(prop) && Vec2.Distance(prop.Position, Position) <= World.LampReach + prop.Radius) return prop;
             return null;
         }
+
+        bool FoughtOver(PropState lamp) => Others().Any(e => e.Kind == EntityKind.Boss && e.BossState != BossState.Dormant && Vec2.Distance(e.Position, lamp.Position) < 24);
 
         public byte[] KindleCommand(PropState lamp) => new InventoryCommandMessage(InventoryCommand.Kindle, lamp.Id).Encode();
 

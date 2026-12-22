@@ -314,6 +314,10 @@ namespace Game.Core
         Spark,
         // 방패 던지기's shield: a round shield seen from above, spinning (World.FlyShield).
         Shield,
+        // A boss's (EB10): a black feather, a white one that flies faster, and one stuck in the ground.
+        Feather,
+        White,
+        Quill,
     }
 
     public sealed class BasicAttack

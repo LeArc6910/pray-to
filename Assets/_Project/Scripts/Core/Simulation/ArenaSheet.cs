@@ -44,6 +44,8 @@ namespace Game.Core
         Clearing,
         // Deep in the mushroom forest (EB4): a round hollow the plague marshal's rats have rotted, its caps withering.
         Rot,
+        // The old temple's inner court (EB10): open and round, a ring of old runes let into its stone, lamps about it.
+        Sanctum,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.

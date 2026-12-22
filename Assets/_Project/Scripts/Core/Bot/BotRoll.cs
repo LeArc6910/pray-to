@@ -23,7 +23,7 @@ namespace Game.Core
             }
             foreach (var projectile in world.Projectiles)
             {
-                if (projectile.Friendly) continue;
+                if (projectile.Friendly || projectile.Stuck) continue;
                 float speed = projectile.Velocity.Length;
                 if (speed < 1e-3f) continue;
                 var heading = projectile.Velocity / speed;

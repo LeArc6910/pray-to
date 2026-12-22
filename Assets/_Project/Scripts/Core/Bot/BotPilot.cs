@@ -664,7 +664,7 @@ namespace Game.Core
         bool Danger(Vec2 at) => _world.Hazards.Any(h => h.Shape != HazardShape.Share && h.Shape != HazardShape.Web && h.Shape != HazardShape.Balm
             && h.Shape != HazardShape.Water && h.Shape != HazardShape.Rock && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Push && h.Shape != HazardShape.Belt
             && !Mild(h) && !h.Safe && !(h.Damage == 0 && h.Mark == (byte)MonsterAttackShape.Blink + 1) && (h.Shape == HazardShape.Wave ? _world.WaveStrikes(h, at) : h.Shape == HazardShape.Sweep ? _world.SweepStrikes(h, at) : h.Contains(at, World.PlayerRadius + 0.1f))
-            && !(h.Spares && _world.OnRock(h.Source, at)) && !(h.Shades && _world.Shaded(h.Source, h.Position, at)))
+            && !(h.Spares && _world.OnRock(h.Source, at)) && !(h.Shades && _world.Shaded(h.Source, h.Position, at)) && !_world.LampSpares(h, at))
             || _world.BadGround(at);
 
         // The way to well behind the nearest pillar from a blast that spares the shaded, while one is coming; there it
@@ -707,6 +707,9 @@ namespace Game.Core
             // Strokes over the whole arena that leave one spot (EB2): straight to it, and still there.
             if (_world.EyeOfCuts() is Vec2 eye)
                 return Vec2.Distance(eye, _player.Position) < 0.4f ? Vec2.Zero : eye - _player.Position;
+            // Under the apostle's judgment or its falling sky (EB10): a lit lamp of one's own, the open lane.
+            if (_world.HavenFor(_player) is Vec2 haven)
+                return Vec2.Distance(haven, _player.Position) < 0.25f ? Vec2.Zero : haven - _player.Position;
             if (!Danger(_player.Position)) return null;
             var boss = target.Aim == BotAim.BossFight ? BossOf(target.Id) : null;
             foreach (bool inside in new[] { true, false })

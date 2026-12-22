@@ -261,6 +261,14 @@ namespace Game.Core
                 }
                 default:
                     Disc(0, 0, 10.5f, TileType.Floor);
+                    if (kind == ArenaKind.Sanctum)
+                    {
+                        // The court's circle of runes: a ring within the lamps and the seal in the middle.
+                        for (int dy = -6; dy <= 6; dy++)
+                            for (int dx = -6; dx <= 6; dx++)
+                                if (MathF.Abs(MathF.Sqrt(dx * dx + dy * dy) - 5) < 0.5f) Put(dx, dy, TileType.ArenaInlay);
+                        Disc(0, 0, 1.2f, TileType.RuneFloor);
+                    }
                     break;
             }
 
@@ -270,7 +278,7 @@ namespace Game.Core
             // A little of its idea on the floor (the isles bare: a rune stone there read as a sign over the warnings).
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Sanctum || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
@@ -415,6 +423,11 @@ namespace Game.Core
                     Stand(4, TileType.ShelfStump);
                     Stand(2, TileType.DemonBanner);
                     Stand(3, TileType.Bones);
+                    break;
+                case ArenaKind.Sanctum:
+                    // What is left of the ones who wrote its god's name (EB10).
+                    Stand(4, TileType.Statue);
+                    Stand(4, TileType.BrokenUrn);
                     break;
             }
         }

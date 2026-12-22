@@ -129,6 +129,20 @@ namespace Game.Core
         // N3 (EB4, World.PlagueMarshal.cs): it falls apart into count heaps that walk at speed and strike by themselves
         // (its rows <id>_bite and <id>_run) for spread seconds, then run together on a marked circle, radius wide.
         Swarm,
+        // The black-winged apostle's (EB10, World.FallenApostle.cs). A fan of count black feathers over angle degrees that
+        // fly length tiles and stick in the ground for spread seconds; its follow (a charge) then runs along a line of
+        // those stuck: count fans a player's own in company.
+        Feathers,
+        // Behind its sword and folded wings: struck from within angle degrees of its front it takes nothing, and answers
+        // with a ring of count feathers when it opens up again; left alone or struck from behind it only stands open.
+        Guard,
+        // Up out of reach, and count walls of feathers fall one after another over the whole arena but for a lane width
+        // wide that moves a little each time; then it comes down on its target (radius).
+        Skyfall,
+        // The whole arena but for a circle radius wide by each lamp still lit, and each of those covers one player.
+        Judge,
+        // count lit lamps go out unless somebody stands within radius of them as it ends. It harms no one.
+        Snuff,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -215,6 +229,8 @@ namespace Game.Core
         Rolled,
         // N18 (EB6): the whole isle the target stands on (ArenaForm.Isles).
         Island,
+        // N33 (EB10): the lit lamp of the fight (PropKind.Lamp) nearest its target, or the target with none lit.
+        Lamp,
     }
 
     public sealed class BossAttack
@@ -327,6 +343,19 @@ namespace Game.Core
         public int Cross { get; private set; }
         public float Bend { get; private set; }
 
+        // EB10 (Docs/PostEndingBosses.md 2.2, World.FallenApostle.cs): (boost gaps=n, a burst or a guard) n openings are
+        // left in its ring; (boost hop=1, a cone) with company, each cut after the first is made beside whoever is
+        // farthest; (boost split=seconds, a line) the ground on both sides of it bursts that long after it; (boost
+        // shed=tiles, a charge) it sheds a feather to each side every so many tiles it runs; (boost white=1, a burst)
+        // white ones fly between its shots, faster; (boost plume=n, a leap) a ring of n feathers with openings goes out
+        // once it has landed.
+        public int Gaps { get; private set; }
+        public bool Hop { get; private set; }
+        public float Split { get; private set; }
+        public float Shed { get; private set; }
+        public bool White { get; private set; }
+        public int Plume { get; private set; }
+
         // A burrow that chases (R3, T5, length its speed): the boss goes under and a mound (the antlion's sand, the
         // serpent's V of ripples) comes after the target at length tiles a second, stops World.MoundStop before the
         // end, and the boss bursts up where it stopped.
@@ -401,7 +430,8 @@ namespace Game.Core
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
-            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts || Shape == AttackShape.Swarm);
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts || Shape == AttackShape.Swarm
+            || Shape == AttackShape.Feathers || Shape == AttackShape.Guard || Shape == AttackShape.Skyfall || Shape == AttackShape.Judge || Shape == AttackShape.Snuff);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -412,7 +442,7 @@ namespace Game.Core
 
         // A burrow or a leap: the boss is away (out of reach) while it winds up and comes down on the target. So is one
         // that crosses the arena, and one that comes up in the middle to swallow it (a refuge with target middle, EB6).
-        public bool GoesAway => Shape == AttackShape.Burrow || Shape == AttackShape.Leap || Shape == AttackShape.Orbit || Shape == AttackShape.Pass
+        public bool GoesAway => Shape == AttackShape.Burrow || Shape == AttackShape.Leap || Shape == AttackShape.Orbit || Shape == AttackShape.Pass || Shape == AttackShape.Skyfall
             || Shape == AttackShape.Refuge && Target == AttackTarget.Middle;
 
         public bool InPhase(int phase) => Phases.Count == 0 || Phases.Contains(phase);
@@ -547,7 +577,7 @@ namespace Game.Core
             public char Op { get; }
             public float Value { get; }
 
-            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds", "seep", "band" };
+            public static readonly string[] Fields = { "count", "repeat", "tele", "again", "radius", "length", "angle", "width", "spread", "speed", "cooldown", "hold", "linger", "pull", "mimic", "behind", "back", "cross", "bend", "rim", "turn", "recall", "flood", "heralds", "seep", "band", "gaps", "hop", "split", "shed", "white", "plume" };
 
             float On(float now) => Op == '+' ? now + Value : Op == '*' ? now * Value : Value;
 
@@ -581,6 +611,12 @@ namespace Game.Core
                     case "heralds": a.Heralds = Math.Max(0, (int)MathF.Round(On(a.Heralds))); break;
                     case "seep": a.Seep = Math.Max(0, On(a.Seep)); break;
                     case "band": a.Band = Math.Max(0, On(a.Band)); break;
+                    case "gaps": a.Gaps = Math.Max(0, (int)MathF.Round(On(a.Gaps))); break;
+                    case "hop": a.Hop = On(a.Hop ? 1 : 0) > 0; break;
+                    case "split": a.Split = Math.Max(0, On(a.Split)); break;
+                    case "shed": a.Shed = Math.Max(0, On(a.Shed)); break;
+                    case "white": a.White = On(a.White ? 1 : 0) > 0; break;
+                    case "plume": a.Plume = Math.Max(0, (int)MathF.Round(On(a.Plume))); break;
                 }
             }
         }
@@ -597,6 +633,7 @@ namespace Game.Core
             AttackShape.Share => 14,
             AttackShape.Trail => Length,
             AttackShape.Cross => 14,
+            AttackShape.Feathers => Length * 0.8f,
             _ => float.PositiveInfinity,
         };
     }
@@ -1011,9 +1048,11 @@ namespace Game.Core
                         throw new FormatException($"follow는 '{boss.Id}'의 공격 id와 초를 :로 적습니다. 예: whirlpool:0.5('{cell}')");
                     float delay = SheetValues.ParseDecimal(parts[1].Trim(), "follow");
                     // F3: walls of water may follow too (the tide serpent's roar from the deep: up out of the middle, then waves).
-                    if (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave || next.Shape == AttackShape.Swallow) || next == attack || next.FollowUp != null || next.EchoOf != null)
+                    // EB10: stuck feathers lead a charge (AttackShape.Feathers).
+                    bool plucks = attack.Shape == AttackShape.Feathers && next.Shape == AttackShape.Charge && next.FollowUp == null;
+                    if (!plucks && (!(attack.LaysAreas || attack.GoesAway) || !(next.LaysAreas || next.Shape == AttackShape.Wave || next.Shape == AttackShape.Swallow) || next == attack || next.FollowUp != null || next.EchoOf != null))
                         throw new FormatException("follow는 바닥에 떨어지는 공격(circle, cone, line, ring, cross, trail, 앞에는 burrow·leap도) 뒤에 다른 그런 공격(뒤에는 wave·swallow도) 하나만 잇습니다.");
-                    if (delay < LeastFollowDelay || delay > MostFollowDelay)
+                    if (!plucks && (delay < LeastFollowDelay || delay > MostFollowDelay))
                         throw new FormatException($"follow의 초는 {LeastFollowDelay.ToString(CultureInfo.InvariantCulture)}~{MostFollowDelay.ToString(CultureInfo.InvariantCulture)}초여야 합니다(구르기의 무적보다 길고 다시 쓰기보다 짧게).");
                     attack.FollowUp = next;
                     attack.FollowDelay = delay;
@@ -1111,6 +1150,12 @@ namespace Game.Core
                     if (field == "flood" && shape != AttackShape.Circle) throw new FormatException("flood는 circle에만 씁니다.");
                     if (field == "band" && shape != AttackShape.Cross) throw new FormatException("band는 cross에만 씁니다.");
                     if (field == "heralds" && shape != AttackShape.Line) throw new FormatException("heralds는 line에만 씁니다.");
+                    if (field == "gaps" && shape != AttackShape.Burst && shape != AttackShape.Guard) throw new FormatException("gaps는 burst, guard에만 씁니다.");
+                    if (field == "hop" && shape != AttackShape.Cone) throw new FormatException("hop은 cone에만 씁니다.");
+                    if (field == "split" && shape != AttackShape.Line) throw new FormatException("split은 line에만 씁니다.");
+                    if (field == "shed" && shape != AttackShape.Charge) throw new FormatException("shed는 charge에만 씁니다.");
+                    if (field == "white" && shape != AttackShape.Burst) throw new FormatException("white는 burst에만 씁니다.");
+                    if (field == "plume" && shape != AttackShape.Leap) throw new FormatException("plume은 leap에만 씁니다.");
                     if (field == "repeat" && (shape == AttackShape.Charge || shape == AttackShape.Spiral || shape == AttackShape.Summon))
                         throw new FormatException("repeat는 돌진(count로), 나선, 부르기에는 쓰지 않습니다.");
                     // A pull may turn into a push (R4b, the void lord's gravity turned over): pull=-2.4.
@@ -1259,6 +1304,24 @@ namespace Game.Core
                     break;
                 case AttackShape.Wind:
                     break;
+                case AttackShape.Feathers:
+                    Need(attack.Count > 0 && attack.Speed > 0 && attack.Radius > 0 && attack.Length > 0 && attack.Angle > 0 && attack.Angle < 360 && attack.Spread > 0 && attack.Damage > 0,
+                        "count(깃 수), speed, radius, length(날아가는 칸), angle(부채), spread(박혀 있는 초), damage");
+                    break;
+                case AttackShape.Guard:
+                    Need(attack.Angle > 0 && attack.Angle < 360 && attack.Count > 0 && attack.Speed > 0 && attack.Radius > 0 && attack.Damage > 0 && attack.Telegraph > World.GuardRaise,
+                        $"angle(막는 앞쪽), count(받아치는 깃), speed, radius, damage, {World.GuardRaise}초보다 긴 telegraph");
+                    break;
+                case AttackShape.Skyfall:
+                    Need(attack.Count > 0 && attack.Width > 0 && attack.Radius > 0 && attack.Damage > 0 && attack.Telegraph >= attack.Count * World.LeastFall + World.FallLanding,
+                        $"count(파도 수), width(빈 길), radius(내려꽂는 원), damage, 파도마다 {World.LeastFall}초와 {World.FallLanding}초를 더한 telegraph");
+                    break;
+                case AttackShape.Judge:
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(석등 그늘), damage");
+                    break;
+                case AttackShape.Snuff:
+                    Need(attack.Radius > 0 && attack.Count > 0 && attack.Target == AttackTarget.Lamp, "radius(지키는 원), count(석등 수), target lamp");
+                    break;
                 case AttackShape.Pluck:
                     Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원, count가 있으면 새로 치는 거미줄 크기), damage");
                     break;
@@ -1296,6 +1359,8 @@ namespace Game.Core
                 throw new FormatException($"pull은 걸음({PlayerStats.BaseMoveSpeed})의 80%보다 느려야 거슬러 걸을 수 있습니다(circle 끌기만 걸음~{MostRollPull}: 구르기로 빠져나옴).");
             if (attack.PullThen != 0 && (attack.Pull == 0 || MathF.Sign(attack.PullThen) == MathF.Sign(attack.Pull)))
                 throw new FormatException("pull의 a>b는 끌기와 밀기를 바꿉니다(부호가 달라야 합니다, 3>-3.6).");
+            if (attack.Target == AttackTarget.Lamp && !(attack.Shape == AttackShape.Leap || attack.Shape == AttackShape.Snuff))
+                throw new FormatException($"target lamp는 leap·snuff에만 씁니다({attack.Shape}).");
             // F3: a burrow may come up in the middle too (the tide serpent's roar from the deep).
             if (attack.Target == AttackTarget.Middle && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Burrow && !attack.Chases || attack.Shape == AttackShape.Refuge))
                 throw new FormatException("target middle은 circle, refuge와 쫓지 않는 burrow에만 씁니다.");

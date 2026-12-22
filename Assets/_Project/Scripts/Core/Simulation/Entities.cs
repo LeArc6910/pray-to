@@ -1196,6 +1196,18 @@ namespace Game.Core
         // Which run of a repeated blow this is, from 0 (BossAttack.Turn).
         internal int RepeatIndex { get; set; }
         internal bool RepeatNext { get; set; }
+        // The black-winged apostle's (EB10, World.FallenApostle.cs): the angles its fans fly at, and whether the charge
+        // along what has stuck is due when this rest ends; how far it has run since it last shed a feather; the ticks to
+        // the ring after a landing; and the walls of its falling sky: how they lie, the lane they leave, how many are
+        // still to come and when the next is due.
+        internal List<float> Fans { get; } = new List<float>();
+        internal bool LungeNext { get; set; }
+        internal float ShedRun { get; set; }
+        internal int PlumeTicks { get; set; }
+        internal Vec2 FallWay { get; set; }
+        internal float FallLane { get; set; }
+        internal int FallsLeft { get; set; }
+        internal long FallNext { get; set; }
         // Coming in for the first time in this world (the whole entrance) or again (the short one).
         public bool EntersAgain { get; internal set; }
         // Ticks into its rush-and-stop gait while it closes in (BossDefinition.Bursts).
@@ -1478,6 +1490,11 @@ namespace Game.Core
         public bool RaisesCrystal { get; internal set; }
         // A burst of the crystal at this spot in order (AttackShape.Order): gone with it if the crystal is broken first.
         public int OfProp { get; internal set; }
+        // EB10 (World.FallenApostle.cs): the lamp this puts out as it lands (0: none), the ticks after it lands that the
+        // ground on both its sides bursts (0: it does not), and how near a lit lamp one is spared by it (0: by none).
+        internal int Snuffs { get; set; }
+        internal int SplitTicks { get; set; }
+        internal float LampReach { get; set; }
         // 0 for a boss's; for a monster's, the attack shape that laid it plus one, or DeathFlash (what the wire
         // carries in place of the cause, HazardState.MonsterShape).
         public byte Mark { get; internal set; }
@@ -1711,6 +1728,9 @@ namespace Game.Core
         internal bool Refracted { get; set; }
         // 갈래 화살: it has split (or is one of the split).
         internal bool Split { get; set; }
+        // One of the apostle's feathers (EB10, N31): the ticks it stays stuck once its flight is over, and whether it is.
+        internal int Sticks { get; set; }
+        public bool Stuck { get; internal set; }
         // What its hit does besides damage (MonsterAttack.Effect).
         internal HitEffect Effect { get; set; }
         internal float EffectAmount { get; set; }

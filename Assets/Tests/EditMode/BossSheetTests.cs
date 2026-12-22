@@ -82,6 +82,8 @@ namespace Game.Core.Tests
                 foreach (var attack in boss.Attacks.Where(a => a.FollowUp != null))
                 {
                     follows++;
+                    // The apostle's charge waits for its feathers to stick, then winds up in full (World.FallenApostle.cs).
+                    if (attack.Shape == AttackShape.Feathers) continue;
                     int gap = World.Ticks(attack.FollowDelay);
                     Assert.Greater(gap, World.DodgeTicks + World.RollSlackTicks, $"{boss.Id}.{attack.Id}");
                     Assert.Less(gap, World.RollCooldownTicks, $"{boss.Id}.{attack.Id}");
@@ -101,7 +103,7 @@ namespace Game.Core.Tests
         {
             foreach (var boss in Bosses.Shipped.Bosses)
             {
-                foreach (var attack in boss.Attacks.Where(a => a.FollowUp != null))
+                foreach (var attack in boss.Attacks.Where(a => a.FollowUp != null && a.Shape != AttackShape.Feathers))
                     Assert.IsFalse(attack.FollowUp.InPhase(1), $"{boss.Id}.{attack.FollowUp.Id} follows only from phase 2");
                 foreach (var attack in boss.Attacks.Where(a => a.Weight > 0 && a.InPhase(1)))
                     Assert.AreNotEqual(AttackWarning.Strong, attack.Warning, $"{boss.Id}.{attack.Id} is a finishing blow in phase 1");

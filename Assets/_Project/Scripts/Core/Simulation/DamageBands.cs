@@ -175,11 +175,13 @@ namespace Game.Core
         // by how long they warn.
         public static HitKind KindOf(BossAttack attack)
         {
-            if (attack.Shape == AttackShape.Summon || attack.Damage <= 0) return HitKind.None;
+            // EB10: putting out a lamp is no blow.
+            if (attack.Shape == AttackShape.Summon || attack.Shape == AttackShape.Snuff || attack.Damage <= 0) return HitKind.None;
             // The noto counter answers a blow struck when it said not to: a finisher's share (2026-11-28, R1b).
             if (attack.Warning == AttackWarning.Strong && attack.Doom) return HitKind.Doom;
             if (attack.Warning == AttackWarning.Strong || attack.Shape == AttackShape.Counter) return HitKind.Ultimate;
-            if (attack.Shape == AttackShape.Burst || attack.Shape == AttackShape.Spiral || attack.Shape == AttackShape.Orbit) return HitKind.Barrage;
+            if (attack.Shape == AttackShape.Burst || attack.Shape == AttackShape.Spiral || attack.Shape == AttackShape.Orbit
+                || attack.Shape == AttackShape.Feathers || attack.Shape == AttackShape.Guard) return HitKind.Barrage;
             if (attack.Shape == AttackShape.Share) return HitKind.Share;
             // A chasing mound is marked only for the moment it stops (World.MoundStop, R3): a quick one.
             if (attack.Chases) return HitKind.Quick;
@@ -188,7 +190,8 @@ namespace Game.Core
             if (attack.Shape == AttackShape.Wave && attack.Count >= 2) return HitKind.Combo;
             // A line that keeps turning may touch more than once (N4).
             if (attack.Shape == AttackShape.Sweep) return HitKind.Combo;
-            if (attack.Weight == 0) return HitKind.FollowUp;
+            // EB10: the dash along the stuck feathers is a blow of its own, with its own warning.
+            if (attack.Weight == 0 && attack.Shape != AttackShape.Charge) return HitKind.FollowUp;
             // The plague's heaps (N3) warn the whole time they are hunted, longer than their first mark: a heavy one.
             if (attack.Shape == AttackShape.Swarm) return HitKind.Heavy;
             return attack.Telegraph >= HeavyTelegraph ? HitKind.Heavy : attack.Telegraph >= SlowTelegraph ? HitKind.Slow : HitKind.Quick;

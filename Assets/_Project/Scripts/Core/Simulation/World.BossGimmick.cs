@@ -91,7 +91,7 @@ namespace Game.Core
             };
             float radius = GimmickRadius(kind);
             // Each step turned a little from the one before, so its things stand somewhere new.
-            float turn = (boss.Id % 7) * 0.37f + boss.GimmickStep * 0.6f;
+            float turn = GimmickTurn(boss, boss.GimmickStep);
             var orders = Enumerable.Range(1, step.Count).ToList();
             if (step.Ordered)
                 // An order not round the ring (1, 2, 3 side by side is no puzzle): shuffled on the world's own roll.
@@ -109,6 +109,8 @@ namespace Game.Core
                 _props.Add(new BossProp(_nextId++, boss.Id, kind, at, radius, health) { Wakes = true, Order = step.Ordered ? orders[i] : 0 });
             }
         }
+
+        static float GimmickTurn(Boss boss, int step) => (boss.Id % 7) * 0.37f + step * 0.6f;
 
         public static float GimmickRadius(PropKind kind) => kind switch
         {

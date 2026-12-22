@@ -303,3 +303,8 @@ plague_plate,녹슨 놋쇠 판금,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,
 rat_king_ring,쥐 꼬리 반지,ring,50,,MaxHealth+232~276;MoveSpeed+4%,1,0,,plague_marshal,25,,plague
 plague_censer,약초 향로,amulet,50,,Damage+24~29%;HealthRegen+4,1,0
 rat_king_spear,쥐왕의 창,weapon,50,melee,Damage+295~342;AttackSpeed+8%;CritChance+5,3,0,,plague_marshal,10,,,crit_burn:80;kill_heal:4,,,,spear
+apostle_mantle,검은 깃 망토,chest,60,,Armor+301~353;MaxHealth+287~355;Damage+8%,2,0,,fallen_apostle,25,,blackwing
+apostle_boots,안뜰을 딛는 장화,boots,60,,Armor+120~146;MoveSpeed+8%,2,0,,fallen_apostle,25,,blackwing
+apostle_ring,검은 고리,ring,60,,MaxHealth+271~322;CritChance+4,1,0,,fallen_apostle,25,,blackwing
+apostle_charm,이름 없는 깃,amulet,60,,Damage+27~32%;CritDamage+20,1,0
+nameless_sword,이름을 지운 칼,weapon,60,melee,Damage+286~333;AttackSpeed+12%;CritChance+5,3,0,,fallen_apostle,10,,,ward_damage:45;roll_ward:12/3/5
