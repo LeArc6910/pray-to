@@ -270,7 +270,7 @@ namespace Game.Core
             // A little of its idea on the floor (the isles bare: a rune stone there read as a sign over the warnings).
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
@@ -408,6 +408,13 @@ namespace Game.Core
                     Stand(6, TileType.Fence);
                     Stand(3, TileType.Woodpile);
                     Stand(1, TileType.WeaponRack);
+                    break;
+                case ArenaKind.Rot:
+                    // What his rats have left of the forest (EB4): tall caps, shelved stumps, the banners of his host.
+                    Stand(5, TileType.PillarCap);
+                    Stand(4, TileType.ShelfStump);
+                    Stand(2, TileType.DemonBanner);
+                    Stand(3, TileType.Bones);
                     break;
             }
         }

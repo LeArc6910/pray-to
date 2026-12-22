@@ -65,7 +65,7 @@ namespace Game.Core.Tests
                 var pieces = Data.Bases.Where(b => b.Legendary == boss.Id).ToList();
                 // The endgame bosses (Docs/EndgameBosses.md) bring a legendary of no set besides, with an effect of its own.
                 Assert.IsTrue(pieces.Where(p => p.Set == null).All(p => p.Effects.Count > 0), boss.Id);
-                Assert.AreEqual(boss.Level > 45 ? 1 : 0, pieces.RemoveAll(p => p.Set == null), boss.Id);
+                Assert.AreEqual(boss.Level > 45 || boss.Id == "plague_marshal" ? 1 : 0, pieces.RemoveAll(p => p.Set == null), boss.Id);
                 Assert.AreEqual(3, pieces.Count, boss.Id);
                 Assert.IsTrue(pieces.All(p => p.Set != null && p.Set == pieces[0].Set), boss.Id + " pieces form one set");
                 Assert.IsTrue(pieces[0].Set.AllBonuses.Any(b => b.Effects.Count > 0), boss.Id);

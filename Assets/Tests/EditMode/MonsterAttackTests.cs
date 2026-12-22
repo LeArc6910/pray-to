@@ -76,8 +76,8 @@ namespace Game.Core.Tests
             foreach (var monster in Monsters.Shipped.Monsters.Where(m => m.Attacks.Count > 0))
                 Assert.LessOrEqual(monster.Attacks.Count, 3, $"{monster.Id}: a kind has two or three patterns, so it is known by sight");
             // Every ordinary kind fights from the sheet (2b-2); only the broods the spider bosses call (the silk mother's
-            // and the crystal queen's) keep the old one blow.
-            foreach (var monster in Monsters.Shipped.Monsters.Where(m => m.Id != "silk_spiderling" && m.Id != "crystal_hatchling"))
+            // and the crystal queen's) and the plague marshal's rats keep the old one blow.
+            foreach (var monster in Monsters.Shipped.Monsters.Where(m => m.Id != "silk_spiderling" && m.Id != "crystal_hatchling" && m.Id != "plague_rat"))
             {
                 Assert.IsNotEmpty(monster.Attacks, monster.Id);
                 Assert.AreNotEqual(MonsterRole.None, monster.Role, monster.Id);

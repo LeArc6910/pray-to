@@ -42,6 +42,8 @@ namespace Game.Core
         Isles,
         // Behind the hero's hut (EB2): an open clearing at dawn, straw dummies on it, the hut's roof at its back.
         Clearing,
+        // Deep in the mushroom forest (EB4): a round hollow the plague marshal's rats have rotted, its caps withering.
+        Rot,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.
@@ -160,6 +162,9 @@ namespace Game.Core
         // Head bowed in its chains, up to its waist in the floor: its eye lit, the chains falling away, its arms swung up to
         // the hour and its bell struck (the royal colossus).
         Unchain,
+        // Rats running in from every side to one heap, the heap up into armour with a cloak and a spear, and a roar (the
+        // plague marshal).
+        Gather,
     }
 
     public sealed class ArenaDefinition

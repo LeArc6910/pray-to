@@ -189,6 +189,8 @@ namespace Game.Core
             // A line that keeps turning may touch more than once (N4).
             if (attack.Shape == AttackShape.Sweep) return HitKind.Combo;
             if (attack.Weight == 0) return HitKind.FollowUp;
+            // The plague's heaps (N3) warn the whole time they are hunted, longer than their first mark: a heavy one.
+            if (attack.Shape == AttackShape.Swarm) return HitKind.Heavy;
             return attack.Telegraph >= HeavyTelegraph ? HitKind.Heavy : attack.Telegraph >= SlowTelegraph ? HitKind.Slow : HitKind.Quick;
         }
 

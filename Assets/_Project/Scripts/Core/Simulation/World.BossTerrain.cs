@@ -211,6 +211,9 @@ namespace Game.Core
             PropKind.Puddle => PuddleRadius,
             PropKind.Gate => GateRadius,
             PropKind.Plate => PlateRadius,
+            PropKind.Rats => RatsRadius,
+            PropKind.Carrion => 0.35f,
+            PropKind.Cap => 0.6f,
             _ => 0.8f,
         };
 
@@ -233,6 +236,9 @@ namespace Game.Core
                 float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : kinds[i] == PropKind.Puddle ? PuddleRadiusOf(boss.Definition) : PropRadius(kinds[i]);
                 var at = kinds[i] == PropKind.Pit ? boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach)
                     : Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach), radius);
+                // A cap stands no farther out than a walk across the middle (EB4 N13).
+                if (kinds[i] == PropKind.Cap)
+                    at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), Math.Min(reach, CapReach)), radius);
                 // On the clock's face a plate is one of its numbers (EB3).
                 if (kinds[i] == PropKind.Plate && boss.Arena.Form == ArenaForm.Dial) at = DialSpot(boss.Home, PlateHour(turn, i, kinds.Count));
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i]))

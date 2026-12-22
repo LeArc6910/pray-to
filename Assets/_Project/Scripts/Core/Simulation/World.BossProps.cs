@@ -129,6 +129,7 @@ namespace Game.Core
 
         // For the playtests and tests: a breakable thing is struck for all it has left, as a player's blows would.
         internal void ForceBreak(BossProp prop) => StrikeProp(prop, prop.Health);
+        internal void ForceStrike(BossProp prop, float damage) => StrikeProp(prop, damage);
 
         // ---- Veins ----
 
@@ -150,6 +151,7 @@ namespace Game.Core
         void StrikeProp(BossProp prop, float damage)
         {
             if (!prop.Breakable || prop.Health <= 0) return;
+            HeapStruck(prop, Math.Min(damage, prop.Health));
             prop.Health -= damage;
             // A gimmick's bell rings and stays (World.BossGimmick).
             if (prop.Health <= 0 && prop.Kind == PropKind.Bell)
@@ -168,6 +170,7 @@ namespace Game.Core
                 // A banner broken outside the interlude leaves its boss staggering (R4a).
                 if (prop.Kind == PropKind.Banner && !prop.Interlude && !prop.Wakes) BannerBroken(prop);
                 PartBroken(prop);
+                HeapBroken(prop);
             }
         }
 

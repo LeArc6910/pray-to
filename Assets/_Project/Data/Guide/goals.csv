@@ -66,6 +66,7 @@ shrine_samurai,벚꽃 검귀 쓰러뜨리기,칼자루에 손을 얹고 웅크�
 black_knight,흑철 기사 쓰러뜨리기,망치를 들어 올리면 한참 뒤 내려친다. 빠져나간 뒤 빈틈에 때린다,,boss:black_knight,healing_potion:6,
 silk_mother,거미 어미 쓰러뜨리기,다리를 쳐들면 독니·움츠리면 덮치기·배를 세우면 거미줄. 웅덩이를 피한다,,boss:silk_mother,healing_potion:6,
 royal_colossus,왕국 거신 쓰러뜨리기,도는 바늘을 앞질러 걷거나 구른다. 숫자 판에 서면 바늘 하나가 멎는다. 종은 금빛이 먼저 든 판부터 터진다,,boss:royal_colossus,healing_potion:6,
+plague_marshal,역병 군단장 쓰러뜨리기,버섯 숲 깊은 문 너머다. 흩어지면 쥐 떼를 하나씩 부숴라. 부른 쥐는 포자 밖에서 잡는다,,boss:plague_marshal,healing_potion:6,
 gate_twins,검은 성 문지기 쓰러뜨리기,한쪽만 쓰러뜨리면 되살아난다. 둘의 체력을 맞춰 깎아 같이 쓰러뜨린다,,boss:gate_twins,healing_potion:6,
 void_devourer,문 너머의 포식자 쓰러뜨리기,물안개 항구의 큰 문 너머다. 지나갈 때 지느러미와 꼬리를 부수고 삼켜지면 공격을 연타한다,,boss:void_devourer,healing_potion:8,
 hero_kyle,용사 카일의 시험 넘기,오두막 뒤 샛길 공터에서 새벽(4~7시)에 수련 허수아비 넷을 쓰러뜨린다. 구른 자리를 읽히니 두 번 굴러라,,boss:hero_kyle,healing_potion:6,

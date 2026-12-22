@@ -71,8 +71,9 @@ namespace Game.Core.Tests
             // The thread drop's webs stay until the web burst bursts them (finisher review 2, pool web:burst).
             Assert.IsTrue(mother.Attacks.Where(a => a.Pool != PoolKind.None && a.Id != "thread_drop").All(a => a.Linger >= 5 && a.Linger <= 8));
             Assert.AreEqual(BossSheet.BurstWebSeconds, mother.Attacks.Single(a => a.Id == "thread_drop").Linger);
-            // Nobody else leaves webs or venom (the lava titan's ground is its own, R2).
-            foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "silk_mother"))
+            // Nobody else leaves webs or venom (the lava titan's ground is its own, R2) but the plague marshal, whose spores
+            // are the point of it (EB4 N12).
+            foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "silk_mother" && b.Id != "plague_marshal"))
                 Assert.IsTrue(boss.Attacks.All(a => a.Pool != PoolKind.Web && a.Pool != PoolKind.Venom), boss.Id);
             // Every attack fits in what the view is told of it (World.BossPhaseField carries fifteen).
             Assert.LessOrEqual(mother.Attacks.Count, 15);

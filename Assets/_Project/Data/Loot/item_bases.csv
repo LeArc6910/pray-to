@@ -298,3 +298,8 @@ dawn_band,카일의 머리띠,helmet,55,,Armor+170~200;CritChance+4,2,0,,hero_ky
 dawn_cloak,새벽 망토,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,hero_kyle,25,,dawn_hero
 dawn_boots,샛길의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,hero_kyle,25,,dawn_hero
 unswung_sword,베지 않은 칼,weapon,55,melee,Damage+270~314;AttackSpeed+10%;CritChance+5,3,0,,hero_kyle,10,,,first_strike:90;roll_ward:14/3/5
+plague_beak,까마귀 부리 투구,helmet,50,,Armor+162~191;CritChance+4,2,0,,plague_marshal,25,,plague
+plague_plate,녹슨 놋쇠 판금,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,,plague_marshal,25,,plague
+rat_king_ring,쥐 꼬리 반지,ring,50,,MaxHealth+232~276;MoveSpeed+4%,1,0,,plague_marshal,25,,plague
+plague_censer,약초 향로,amulet,50,,Damage+24~29%;HealthRegen+4,1,0
+rat_king_spear,쥐왕의 창,weapon,50,melee,Damage+295~342;AttackSpeed+8%;CritChance+5,3,0,,plague_marshal,10,,,crit_burn:80;kill_heal:4,,,,spear

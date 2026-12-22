@@ -246,6 +246,7 @@ namespace Game.Core
         {
             var boss = FindBoss(banner.Owner);
             if (boss == null || boss.IsDead || boss.Invulnerable || boss.State == BossState.Dormant) return;
+            LowerPlague(boss);
             boss.Attack = null;
             boss.RepeatsLeft = 0;
             boss.RepeatNext = false;

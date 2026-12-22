@@ -126,6 +126,9 @@ namespace Game.Core
         Flash,
         // count strokes width wide over the whole arena, all marked at once, landing speed a second: one spot is left.
         Cuts,
+        // N3 (EB4, World.PlagueMarshal.cs): it falls apart into count heaps that walk at speed and strike by themselves
+        // (its rows <id>_bite and <id>_run) for spread seconds, then run together on a marked circle, radius wide.
+        Swarm,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -398,7 +401,7 @@ namespace Game.Core
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
-            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts);
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts || Shape == AttackShape.Swarm);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -608,6 +611,9 @@ namespace Game.Core
         public Biome? GateBiome { get; internal set; }
         // Or behind its own gate in a place of the story (places.csv), place gate:<its id>: the royal city's castle.
         public string GatePlace { get; internal set; }
+        // It falls apart into a swarm (EB4 N3): what it called gets up again from its spores, its bands hang on a banner.
+        public bool Swarms => Attacks.Any(a => a.Shape == AttackShape.Swarm);
+
         // Met only behind a gate of its own, not in an arena of the field.
         public bool HasGate => GateBiome != null || GatePlace != null;
 
@@ -1246,6 +1252,10 @@ namespace Game.Core
                 case AttackShape.Cuts:
                     Need(attack.Width > 0 && attack.Damage > 0 && attack.Speed > 0 && attack.Count >= 2 && attack.Count <= World.MostCuts,
                         $"width, damage, speed(초당 몇 번), count(2~{World.MostCuts})");
+                    break;
+                case AttackShape.Swarm:
+                    Need(attack.Count >= 2 && attack.Count <= BossTerrainSheet.MaxProps - 1 && attack.Spread > World.SwarmGather + 1 && attack.Speed > 0 && attack.Radius > 0 && attack.Damage > 0,
+                        $"count(떼 2~{BossTerrainSheet.MaxProps - 1}), spread({World.SwarmGather + 1}초보다 긴 흩어진 초), speed, radius(합치는 원), damage");
                     break;
                 case AttackShape.Wind:
                     break;

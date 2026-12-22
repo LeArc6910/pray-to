@@ -659,6 +659,8 @@ namespace Game.Core
         public int Rift { get; internal set; }
         // Called by a boss (summon): it may stand on the boss's ground (World.BossGround.cs).
         public bool FromBoss { get; internal set; }
+        // Got up again from its boss's spores (EB4 N12): only once.
+        internal bool Risen { get; set; }
         // Called in a fight by an elite or by a monster's summon (World.Elites.CallMinions, MonsterAttackShape.Summon):
         // like a boss's, it gives nothing when it falls, so a caller left alive is not a farm (2026-11-29).
         public bool Called { get; internal set; }
@@ -1075,6 +1077,9 @@ namespace Game.Core
         // One of a pair (EB1, bosses.csv twin) with its health gone while the other still stands: it lies unhurt until its
         // time is up and it rises again (World.BossTwin.cs).
         Down,
+        // EB4 N3 (AttackShape.Swarm, World.PlagueMarshal.cs): fallen apart into heaps of rats that bite by themselves; out
+        // of reach itself until they come together again, but the heaps can be struck.
+        Scatter,
     }
 
     public sealed class Boss
@@ -1153,7 +1158,7 @@ namespace Game.Core
         public bool IsDead => Health <= 0;
         // Out of reach asleep (only its waking starts the fight, Docs/BossEncounters.md 2절), while it roars, and while
         // it is underground or in the air before a burrow or a leap comes down.
-        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || State == BossState.Down || Away;
+        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || State == BossState.Down || State == BossState.Scatter || Away;
         public bool Away => State == BossState.Telegraph && Attack != null && (Attack.GoesAway || Attack.Shape == AttackShape.Clone);
         // Set back by a wipe in a world that had felled it before (BE5): it goes back to its empty place (World.BossCall).
         internal bool Dismissed { get; set; }
@@ -1233,6 +1238,15 @@ namespace Game.Core
         internal float ClockHeat { get; set; }
         internal long ClockTick { get; set; }
         internal bool ClockFast { get; set; }
+        // EB4 (World.PlagueMarshal.cs): its heaps while it is scattered, how many real ones there were and how many are
+        // broken, ticks they stand still and to the next blow of any, and whether and where they run together.
+        internal List<RatHeap> Heaps { get; } = new List<RatHeap>();
+        internal int HeapsMade { get; set; }
+        internal int HeapsLost { get; set; }
+        internal int HeapsHushed { get; set; }
+        internal int HeapsNext { get; set; }
+        internal bool HeapsGather { get; set; }
+        internal Vec2 HeapsAt { get; set; }
 
         // ---- R4a (2026-11-28): the interlude ----
         // Its interlude comes when this roar ends (BossInterlude); its legion's charges still to come and the ticks to
@@ -1347,6 +1361,8 @@ namespace Game.Core
         // A herald of the crown wraith's (finisher review B, World.Heralds): an image that stands until broken and throws
         // a lance in its procession.
         public bool Herald { get; internal set; }
+        // What gets up from it once its time is up (EB4 N12, PropKind.Carrion).
+        internal MonsterDefinition Raises { get; set; }
     }
 
     public enum HazardShape : byte

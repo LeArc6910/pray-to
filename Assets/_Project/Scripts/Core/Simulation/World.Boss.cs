@@ -205,6 +205,7 @@ namespace Game.Core
             }
             RunRage(boss);
             WorkEdge(boss);
+            RaiseCarrion(boss);
             WorkProps(boss);
             WorkFloater(boss);
             WorkPlates(boss);
@@ -223,6 +224,10 @@ namespace Game.Core
 
                 case BossState.Interlude:
                     WorkInterlude(boss, fighters);
+                    break;
+
+                case BossState.Scatter:
+                    WorkSwarm(boss, fighters);
                     break;
 
                 case BossState.Spent:
@@ -636,6 +641,7 @@ namespace Game.Core
         // that runs again (count) winds up the later runs in less time (again).
         void StartTelegraph(Boss boss, Player target, List<Player> fighters, bool again = false, bool repeat = false)
         {
+            if (boss.Heaps.Count > 0) SettleSwarm(boss);
             // As the parts it has left can make it (EB6, World.VoidDevourer.cs).
             if (!again) boss.Attack = Weakened(boss, boss.Attack);
             var attack = boss.Attack;
@@ -700,6 +706,7 @@ namespace Game.Core
             Shelters(boss, attack, resolve);
             if (attack.Shape == AttackShape.Flash) ShelterFromFlash(boss, attack, target, resolve);
             if (attack.Shape == AttackShape.Eat) StartEating(boss, attack, resolve, cause);
+            PlantPlague(boss, attack, resolve);
             int laid = _hazards.Count;
             // Its runs shown one by one and then run unmarked (boost recall), or a procession of lances (boost heralds):
             // laid as it winds up, not now (World.BossReviewB.cs).
@@ -1105,6 +1112,9 @@ namespace Game.Core
                 case AttackShape.Pass:
                     BeginPass(boss, attack);
                     return;
+                case AttackShape.Swarm:
+                    Scatter(boss, attack);
+                    return;
                 case AttackShape.Refuge when attack.GoesAway:
                     // Up out of the void in the middle (EB6, the swallowing of the world).
                     boss.Position = boss.LandAt;
@@ -1504,6 +1514,7 @@ namespace Game.Core
             _hazards.RemoveAll(h => h.Source == boss.Id);
             _projectiles.RemoveAll(p => p.Source == boss.Id);
             _props.RemoveAll(p => p.Owner == boss.Id);
+            boss.Heaps.Clear();
         }
 
         Hazard AddHazard(Boss boss, int cause, HazardShape shape, Vec2 position, Vec2 direction, float size, float width, int damage, long resolve)
