@@ -1134,7 +1134,8 @@ namespace Game.Core
         // What its patterns measure by: the ground's reach, but no more than PatternReach, so a pattern laid in a wide
         // lair or hall is the size it was made for in the round room (A4: the bots fell to a mother whose webs grew
         // with her tiers). Its ground is still all of Arena.
-        public float ArenaRadius => Math.Min(Arena.Span, PatternReach);
+        public float ArenaRadius => ReachOf(Arena);
+        public static float ReachOf(ArenaShape ground) => Math.Min(ground.Span, PatternReach);
         public const float PatternReach = 12;
         public Vec2 Position { get; internal set; }
         public Vec2 Facing { get; internal set; } = new Vec2(0, -1);

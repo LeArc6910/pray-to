@@ -196,6 +196,28 @@ namespace Game.Core.Tests
             Assert.AreEqual(ArenaForm.Dial, arena.Form);
             Assert.AreEqual(boss.Home, arena.Middle);
             Assert.IsFalse(client.ArenaShapes.Any(a => a.Form == ArenaForm.Dial));
+            Assert.AreSame(arena, client.GroundAt(boss.Position), "what the screen cuts a wall and centers a finisher by");
+
+            // The edge that closes in, in a lair: on the screen where the host bites.
+            foreach (string id in new[] { "lava_titan", "silk_mother" })
+            {
+                boss = host.World.OpenLairOf(id);
+                Assert.IsNotNull(boss, id);
+                host.World.FindPlayer(client.PlayerId).Position = boss.Home + new Vec2(0, -5);
+                host.World.WakeNow(boss);
+                host.World.JoinFight(boss, host.World.FindPlayer(client.PlayerId));
+                boss.Phase = boss.Definition.Edge.Phase;
+                for (int i = 0; i < 30; i++)
+                {
+                    host.Tick();
+                    foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+                }
+                client.AdvanceRenderClock(1);
+                var edge = client.EdgeOf(client.Others().Single(e => e.Boss?.Id == id));
+                Assert.IsNotNull(edge, id);
+                Assert.AreEqual(boss.Home, edge.Value.Home, id);
+                Assert.AreEqual(boss.ArenaRadius, edge.Value.Arena, 1e-4f, id);
+            }
         }
 
         [Test]

@@ -73,30 +73,26 @@ namespace Game.Client
             _view = new WorldView(_client, _camera);
         }
 
-        // Whether a wall ran that the game itself does not draw: its screen draws one (WorldView.DrawWave) only about the
-        // middle of an arena it was told of (WorldClient.Arenas), and a lair opened in play is not among them.
-        public bool WallUnseenInGame { get; private set; }
+        // Whether a wall ran that the game's screen never drew, or an edge bit that it did not show: a warning the player
+        // is not given (WorldView.DrawWave and DrawEdge once knew only the field's arenas, not a lair).
+        public bool Unseen => _walls && !_wallsDrawn || _edges && !_edgesDrawn;
+        bool _walls, _wallsDrawn, _edges, _edgesDrawn;
 
-        // The game's picture. For as long as a wall is drawn, and no longer (the floor is laid by the same list), the
-        // screen is told of the lair.
         void Render(float alpha, float seconds)
         {
-            var known = _client.Arenas;
-            bool untold = _client.Hazards().Any(h => h.State.Shape == HazardShape.Wave) && known.All(a => Vec2.Distance(a, _boss.Home) > 1);
-            WallUnseenInGame |= untold;
-            if (untold) Arenas.SetValue(_client, known.Append(_boss.Home).ToArray());
             _view.Render(alpha, seconds);
-            if (untold) Arenas.SetValue(_client, known);
+            _walls |= _client.Hazards().Any(h => h.State.Shape == HazardShape.Wave && h.Progress > 0.3f);
+            _wallsDrawn |= _view.WavesShown > 0;
+            _edges |= World.EdgeUp(_boss);
+            _edgesDrawn |= _view.EdgeShown;
         }
-
-        static readonly System.Reflection.PropertyInfo Arenas = typeof(WorldClient).GetProperty(nameof(WorldClient.Arenas));
 
         IEnumerable<Boss> Bodies => _boss.Twin == null ? new[] { _boss } : new[] { _boss, _boss.Twin };
 
         public Film Film(string bodyId, BossAttack attack, int phase, string before = null)
         {
             Film best = null;
-            WallUnseenInGame = false;
+            _walls = _wallsDrawn = _edges = _edgesDrawn = false;
             for (int i = 0; i < Tries; i++)
             {
                 var film = Take(bodyId, attack, phase, i, before);

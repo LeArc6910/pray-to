@@ -583,7 +583,7 @@ namespace Game.Client
         // is none of that).
         void StandBlackGate()
         {
-            var shape = _client.ArenaShapes.Count == 0 ? null : _client.ArenaShapes.OrderBy(a => Vec2.Distance(a.Middle, _client.Position)).First();
+            var shape = _client.GroundAt(_client.Position);
             if (shape == null)
             {
                 _gateHall = null;

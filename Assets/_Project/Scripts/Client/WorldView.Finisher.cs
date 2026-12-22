@@ -377,17 +377,12 @@ namespace Game.Client
             FinisherOwnLights = Mathf.Max(FinisherOwnLights, lights);
         }
 
-        // The middle of the arena the boss stands in (where the view draws back to), else the boss.
+        // The middle of the arena or the lair the boss stands in (where the view draws back to), else the boss.
         Vector3 ArenaFocus(Vec2 boss)
         {
-            var arenas = _client.Arenas;
-            for (int i = 0; i < arenas.Count; i++)
-                if (_client.ShapeOf(i).Holds(boss, 2))
-                {
-                    var middle = _client.ShapeOf(i).Middle;
-                    return new Vector3(middle.X, middle.Y, 0);
-                }
-            return new Vector3(boss.X, boss.Y, 0);
+            var ground = _client.GroundAt(boss);
+            var at = ground != null && ground.Holds(boss, 2) ? ground.Middle : boss;
+            return new Vector3(at.X, at.Y, 0);
         }
 
         // How far the view must draw back to hold the whole arena round its middle, on the shorter side of the screen.
@@ -399,11 +394,18 @@ namespace Game.Client
             return Mathf.Clamp((radius + 0.8f) / Mathf.Max(1, shorter), 1, MostDrawBack);
         }
 
+        // How near the side of the screen the view may leave the player as it draws back to the middle (a lair is wider
+        // than the screen).
+        const float FocusRoom = 2.5f;
+
         // Where the view looks while drawn back: toward the middle of the arena, as far as it has drawn back.
         Vector3 FinisherFocus(Vector3 focus)
         {
             if (!_finisherFocused || _drawBack <= 0) return focus;
             var middle = new Vector3(_finisherFocus.x, _finisherFocus.y, focus.z);
+            float tall = Mathf.Max(0, _camera.orthographicSize - FocusRoom), wide = Mathf.Max(0, _camera.orthographicSize * _camera.aspect - FocusRoom);
+            middle.x = Mathf.Clamp(middle.x, focus.x - wide, focus.x + wide);
+            middle.y = Mathf.Clamp(middle.y, focus.y - tall, focus.y + tall);
             return Vector3.Lerp(focus, middle, _drawBack);
         }
     }

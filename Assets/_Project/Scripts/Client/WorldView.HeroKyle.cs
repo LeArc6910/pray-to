@@ -765,7 +765,7 @@ namespace Game.Client
         // The hut on the first row that is wall straight above the arena's middle.
         void StandHouse()
         {
-            var shape = _client.ArenaShapes.Count == 0 ? null : _client.ArenaShapes.OrderBy(a => Vec2.Distance(a.Middle, _client.Position)).First();
+            var shape = _client.GroundAt(_client.Position);
             if (shape == null)
             {
                 _kyleHall = null;

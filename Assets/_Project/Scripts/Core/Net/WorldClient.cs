@@ -377,6 +377,16 @@ namespace Game.Core
         // Each arena's ground, alongside Arenas (A2): made from the same seed and sheet as the host's.
         public IReadOnlyList<ArenaShape> ArenaShapes { get; private set; } = new ArenaShape[0];
         public ArenaShape ShapeOf(int index) => index < ArenaShapes.Count ? ArenaShapes[index] : ArenaShape.Round(Arenas[index], ArenaRadius);
+        // The boss's ground a spot is on or by: in a lair the lair's own (it is laid in the pocket and is not among
+        // Arenas), else the nearest arena of the field. Null where there is none.
+        public ArenaShape GroundAt(Vec2 at)
+        {
+            if (Map != null && Map.InPocket(at)) return DungeonAt(at)?.Arena;
+            int best = -1;
+            for (int i = 0; i < Arenas.Count; i++)
+                if (best < 0 || Vec2.Distance(Arenas[i], at) < Vec2.Distance(Arenas[best], at)) best = i;
+            return best < 0 ? null : ShapeOf(best);
+        }
         // Which kind of cave each tile is in, worked out from the seed like the map.
         public BiomeMap Biomes { get; private set; } = BiomeMap.Plain(1, 1);
         public float ArenaRadius { get; private set; }
@@ -1914,15 +1924,16 @@ namespace Game.Core
         // The classes' marks in the newest snapshot (World.Shown.cs).
         public IReadOnlyList<ShownState> Shown() => _snapshots.Count == 0 ? SnapshotMessage.NoShown : _snapshots[_snapshots.Count - 1].Shown;
 
-        // A boss's edge as the screen draws it (R2, BossEdge): its arena's middle (the nearest arena), the arena's
-        // radius and where the open floor ends; null when it has none yet.
+        // A boss's edge as the screen draws it (R2, BossEdge): its ground's middle (a lair's too), how far its patterns
+        // reach there and where the open floor ends, as the host has them; null when it has none yet.
         public (Vec2 Home, float Arena, float Floor, BossEdge Edge)? EdgeOf(EntityView boss)
         {
             var edge = boss.Boss?.Edge;
-            if (edge == null || boss.Phase < edge.Phase || Arenas.Count == 0 || boss.BossState == BossState.Dormant) return null;
-            var home = Arenas.OrderBy(a => Vec2.Distance(a, boss.Position)).First();
-            if (Vec2.Distance(home, boss.Position) > ArenaRadius + 2) return null;
-            return (home, ArenaRadius, ArenaRadius - edge.Width, edge);
+            if (edge == null || boss.Phase < edge.Phase || boss.BossState == BossState.Dormant) return null;
+            var ground = GroundAt(boss.Position);
+            if (ground == null || !ground.Holds(boss.Position, 2)) return null;
+            float reach = Boss.ReachOf(ground);
+            return (ground.Middle, reach, reach - edge.Width, edge);
         }
 
         // Telegraphs with how far along they are right now; ones that have already landed are left out.

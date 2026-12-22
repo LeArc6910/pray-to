@@ -144,20 +144,22 @@ namespace Game.Client
             foreach (var p in parts) p.enabled = false;
             var front = wave.Position + wave.Direction * (wave.Size * progress);
             var side = new Vec2(-wave.Direction.Y, wave.Direction.X);
-            if (_client.Arenas.Count == 0) return false;
-            var home = _client.Arenas.OrderBy(a => Vec2.Distance(a, front)).First();
-            float reach = _client.ArenaRadius + 0.5f;
-            float off = Vec2.Dot(home - front, wave.Direction);
+            // Its ground, a lair's too, by the middle of its way (its start is past the edge).
+            var ground = _client.GroundAt(wave.Position + wave.Direction * (wave.Size / 2));
+            if (ground == null) return false;
+            bool on = Across(ground, front, side, out float lo, out float hi);
             // Waiting to move, it starts past the arena's edge: it rises just inside it, where it will come from.
-            if (progress <= 0 && off > reach - 1)
+            if (progress <= 0 && !on)
             {
-                front += wave.Direction * (off - (reach - 1));
-                off = reach - 1;
+                for (float gone = 0; gone < wave.Size && !on; gone += 0.5f)
+                {
+                    front += wave.Direction * 0.5f;
+                    on = Across(ground, front, side, out lo, out hi);
+                }
+                front += wave.Direction;
+                on = Across(ground, front, side, out lo, out hi);
             }
-            if (Mathf.Abs(off) >= reach) return false;
-            float chord = Mathf.Sqrt(reach * reach - off * off);
-            float middle = Vec2.Dot(home - front, side);
-            float lo = middle - chord, hi = middle + chord;
+            if (!on) return false;
             var pieces = new List<(float From, float To)>();
             if (wave.Width > 0)
             {
@@ -203,6 +205,21 @@ namespace Game.Client
                 }
             }
             return pieces.Count > 0;
+        }
+
+        // From where to where along side the ground reaches on the line through front (from front, in tiles).
+        static bool Across(ArenaShape ground, Vec2 front, Vec2 side, out float lo, out float hi)
+        {
+            float middle = Vec2.Dot(ground.Middle - front, side);
+            lo = float.MaxValue;
+            hi = float.MinValue;
+            for (float s = -ground.Span - 0.5f; s <= ground.Span + 0.5f; s += 0.5f)
+            {
+                if (!ground.Holds(front + side * (middle + s), 0.5f)) continue;
+                lo = Mathf.Min(lo, middle + s);
+                hi = Mathf.Max(hi, middle + s);
+            }
+            return hi - lo >= 1;
         }
 
         // A line that turns (N4): its band as long and wide as it strikes, and arrowheads off its side the way it goes (or

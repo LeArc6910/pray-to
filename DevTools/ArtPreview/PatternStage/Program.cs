@@ -79,7 +79,7 @@ namespace Game.Client
                 if (film.Hits > 0) hit++;
                 Console.WriteLine($"{attack.Id} {attack.Name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
                     + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다)" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
-                if (stage.WallUnseenInGame) Console.WriteLine($"  주의: 이 벽은 게임 화면에는 안 그려진다(WorldView.DrawWave가 이 보스 방을 모른다). GIF에는 그려 넣었다.");
+                if (stage.Unseen) Console.WriteLine("  주의: 벽이나 좁혀 오는 가장자리가 게임 화면에 그려지지 않았다. 게임 코드의 문제다(WorldView.DrawWave, DrawEdge).");
             }
             Console.WriteLine(folder);
             return hit > 0 ? 2 : 0;
