@@ -455,6 +455,15 @@ namespace Game.Client
 
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
+        // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
+        // boss's entrance, a finisher's wind-up), each by its own length.
+        static float Longest(Sound sound) => sound switch
+        {
+            Sound.GateEntrance => 3.05f,
+            Sound.GateVowCharge => 2.25f,
+            _ => 2,
+        };
+
         static bool WriteSounds(string folder)
         {
             Directory.CreateDirectory(folder);
@@ -464,7 +473,7 @@ namespace Game.Client
                 var samples = SoundArt.Make(sound);
                 float seconds = samples.Length / (float)SoundArt.SampleRate;
                 float loudest = samples.Max(Math.Abs);
-                if (samples.Length == 0 || seconds > 2 || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
+                if (samples.Length == 0 || seconds > Longest(sound) || loudest < 0.05f || loudest > 1 || samples.Any(float.IsNaN))
                 {
                     Console.Error.WriteLine($"{sound}: {seconds:0.00}s, peak {loudest:0.00}");
                     fine = false;

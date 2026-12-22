@@ -3007,16 +3007,21 @@ async function twins(browser) {
     const game = await open(browser, run, Profiles[profileName], url);
     const pc = profileName === 'pc';
     const shot = (name, text) => game.shot(`twins-${name}${pc ? '' : `-${profileName}`}`, text);
-    // The player outlives every blow (a fall sends them to the door and the pair back to sleep): of the pair's level,
-    // and healed all the while.
+    // In the test ground, whose player never falls ("죽지 않기"): a fall sends them to the door and the pair back to
+    // sleep in their first phase. Of the pair's level, and healed all the while.
     const rest = async ms => {
       for (let left = ms; left > 0; left -= 250) {
         await game.send('heal');
         await game.wait(Math.min(250, left));
       }
     };
-    await game.startSolo();
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
     await game.wait(1200);
+    await game.send('test undying on; test hits hide');
     await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses hold; heal; clear; goto boss gate_twins');
     await game.wait(2500);
     let s = await game.state();
@@ -3062,9 +3067,11 @@ async function twins(browser) {
       // Before the two again, whatever the last blow pushed them to: both bodies and the marks are in the picture.
       await game.send('heal; clear; goto boss gate_twins');
       await rest(1300);
-      await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
+      // A finisher (a new phase opens with one) is let through first: its sign and its marks are not this attack's.
+      await game.until(t => !((t.marksShown || 0) > 0) && !t.warningSign && !/gate_twins[^ ]*:Announce/.test(t.bosses || ''), 12000, game.state);
       await game.send(`heal; boss ${body} use ${attack}`);
-      await game.wait(Math.round(telegraph * 600));
+      // The command itself takes a quarter of a second to arrive: late in a short wind-up the mark is already gone.
+      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
       s = await game.state();
       const marks = (s.marksShown || 0) + (s.wavesShown || 0);
       check(marks > 0 || attack === 'ember_spiral', `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);

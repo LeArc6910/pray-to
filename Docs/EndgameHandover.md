@@ -100,8 +100,10 @@
 2. 시트 줄, 아레나, `World.<보스>.cs`, 시험. `CoreSandbox -- --hits`를 보통과 `--difficulty hard`로 재고, 봇 전투로 `Docs/EndgameBosses.md`의 "봇 전투로 잴 기준"과 견준다
 3. 그림: 시안 한 방향의 작은 그림 먼저 → 모션 → 이펙트·소리. `ArtPreview -- --only <종류>`로 확인
 4. `Playtest.cs` 장면(`boss <id>`)과 `sweep.js` 구역
-5. 전체 테스트, `UnityCompileCheck`, WebGL 컴파일 → `CLOUD_LOG.md`와 함께 푸시
-6. 배포를 기다려 `sweep.js --wait <커밋> --only <구역>`. 사진을 직접 열어 본다
+5. 전체 테스트, `UnityCompileCheck`, WebGL 컴파일, `ArtPreview -- --only sounds`와 `--only depth` → `CLOUD_LOG.md`와 함께 푸시. 푸시하면 자동 시험(Core tests)이 그림·소리·음악을 전부 그리며 검사하므로 결과를 끝까지 본다. EB1은 여기서 두 번 걸렸다
+   - 효과음은 2초까지다. 등장처럼 화면의 긴 순간에 맞춘 소리만 `ArtPreview/Program.cs`의 `Longest`에 그 길이로 적는다
+   - 서 있는 타일의 그림을 바꾸면 지붕 줄 수(`StandArt.CanopyRows`)도 본다. 지붕이 그림만큼 높으면 게임에서 그 프레임이 멈춘다
+6. 배포를 기다려 `sweep.js --wait <커밋> --only <구역>`. 사진을 직접 열어 본다. 보고서의 `에러` 칸이 비어 있어야 한다. 시험용 플레이어가 쓰러지면 보스가 1페이즈로 돌아가므로 시험장에서 `test undying on`으로 한다(`heal`만으로는 모자란다). 명령이 닿는 데 0.25초쯤 걸리니 예고 1초 미만의 표시는 일찍 잰다(둘 다 `twins` 구역 참고)
 7. 확인 페이지 갱신, 이 문서 2절의 시작 조건 칸을 "끝남"으로
 8. `send_message`로 `@parent`에 결과(페이지 주소, 못 한 것 포함)를 보내고 차례를 끝낸다
 
