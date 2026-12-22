@@ -3618,8 +3618,16 @@ namespace Game.Client
                 // green ground from them (a circle's middle, or just behind the thing whose shadow it is).
                 var onScreen = root.PlayerOnScreen;
                 json.Field("me", $"{onScreen.x / Ui.Width:0.0000},{onScreen.y / Ui.Height:0.0000}");
-                var shelters = world.Hazards.Where(h => h.Safe).Select(h => (h.Shape == HazardShape.Cone ? h.Position + h.Direction * 1.2f : h.Position) - player.Position).OrderBy(d => d.Length).ToList();
+                var shelters = world.Hazards.Where(h => h.Safe).Select(h => (h.Shape == HazardShape.Cone ? h.Position + h.Direction * 1.2f
+                    : h.Shape == HazardShape.Line ? h.Position + h.Direction * MathF.Min(h.Size - 1, MathF.Max(3, Vec2.Dot(player.Position - h.Position, h.Direction))) : h.Position) - player.Position).OrderBy(d => d.Length).ToList();
                 json.Field("safeAt", shelters.Count == 0 ? null : $"{shelters[0].X:0.00},{shelters[0].Y:0.00}");
+                // Every mark and shot about them, for a player there who sees what comes (patterns.js "plan"): a mark's shape, middle from
+                // the player, way in degrees, size, width, seconds until it lands, and for a turning line its degrees a second; a shot's middle and velocity.
+                float Seconds(long tick) => (tick - world.Tick) / (float)World.TicksPerSecond;
+                string At(params float[] numbers) => string.Join(":", numbers.Select(n => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+                json.Field("floor", string.Join(" ", world.Hazards.Where(h => h.Shape != HazardShape.Belt && !h.Safe && Vec2.Distance(h.Position, player.Position) < 30).Select(h => h.Shape + ":"
+                    + At(h.Position.X - player.Position.X, h.Position.Y - player.Position.Y, h.Direction.Angle * 180 / MathF.PI, h.Size, h.Width, Seconds(h.Shape == HazardShape.Sweep ? h.LiveTick : h.ResolveTick), h.Held ? 0 : h.RateTick >= 0 ? h.NextRate : h.Rate)))
+                    + " " + string.Join(" ", world.Projectiles.Where(p => !p.Friendly && Vec2.Distance(p.Position, player.Position) < 20).Select(p => "Shot:" + At(p.Position.X - player.Position.X, p.Position.Y - player.Position.Y, p.Velocity.X, p.Velocity.Y, p.Radius))));
                 json.Field("bossShots", world.Projectiles.Count(p => !p.Friendly));
                 // A boss coming up lays none of its own blows (sweep.js arenas, 입장 연출): the marks and shots of the
                 // bosses now entering, by their attacks only, so another boss's leftovers and the antlion's funnel pull
