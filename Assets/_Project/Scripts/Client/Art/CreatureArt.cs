@@ -1325,6 +1325,22 @@ namespace Game.Client
                 BossPose.Roar => SpiderArt.ScreechRise + frame % 4,
                 _ => frame,
             }, 1),
+            // The gatekeepers of the black castle (EB1, 2026-12-22): two bodies of one frame (GateTwinsArt).
+            "gate_twins" or "gate_twins_ember" => GateTwinsArt.Draw(view, pose switch
+            {
+                BossPose.Windup => GateTwinsPose.SweepBack,
+                BossPose.Strike => GateTwinsPose.SweepCut,
+                BossPose.Charge => GateTwinsPose.RushSlide,
+                BossPose.Roar => GateTwinsPose.Roar,
+                _ => GateTwinsPose.Idle,
+            }, pose switch
+            {
+                BossPose.Windup => GateTwinsArt.FramesOf(GateTwinsPose.SweepBack) - 1,
+                BossPose.Strike => GateTwinsArt.StrikeFrame(GateTwinsPose.SweepCut),
+                BossPose.Charge => GateTwinsArt.StrikeFrame(GateTwinsPose.RushSlide),
+                BossPose.Roar => GateTwinsArt.RoarRise + frame % 4,
+                _ => frame,
+            }, id == "gate_twins_ember"),
             _ => Warden(color, frame, view, pose),
         };
 

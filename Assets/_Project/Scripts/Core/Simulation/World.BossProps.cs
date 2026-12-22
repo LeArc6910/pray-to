@@ -77,7 +77,8 @@ namespace Game.Core
         // whose time ran out in the wind-up and fell to the blast twice — a person hiding there would have too).
         void Shelters(Boss boss, BossAttack attack, long resolve)
         {
-            if (attack.Shape != AttackShape.Cover) return;
+            // A pair's own bodies are the shelter (World.BossTwin.cs).
+            if (attack.Shape != AttackShape.Cover || boss.Twin != null) return;
             foreach (var pillar in PropsOf(boss, PropKind.Pillar))
                 if (pillar.Until >= 0 && pillar.Until < resolve + ShelterLinger) pillar.Until = resolve + ShelterLinger;
             if (PropsOf(boss, PropKind.Pillar).Any()) return;
@@ -91,17 +92,17 @@ namespace Game.Core
         // the shaded, the bots and the screen.
         public bool Shaded(int bossId, Vec2 from, Vec2 at)
         {
-            foreach (var pillar in _props.Where(p => p.Owner == bossId && p.Kind == PropKind.Pillar))
+            foreach (var (pillar, _) in Shelters(bossId))
             {
-                if (ShadeOf(pillar, from) is Vec2 away && InShade(pillar.Position, away, at)) return true;
+                if (ShadeOf(pillar, from) is Vec2 away && InShade(pillar, away, at)) return true;
             }
             return false;
         }
 
         // The way a pillar's shadow opens from a blast at from, or null for a pillar on the blast.
-        static Vec2? ShadeOf(BossProp pillar, Vec2 from)
+        static Vec2? ShadeOf(Vec2 pillar, Vec2 from)
         {
-            var way = pillar.Position - from;
+            var way = pillar - from;
             return way.LengthSquared < 1e-4f ? (Vec2?)null : way.Normalized;
         }
 

@@ -103,6 +103,11 @@ namespace Game.Core
         // R4b (5.8, T8, the void lord's rewind): every blast of its own that landed in the last spread seconds lands
         // again, newest first (the other way round), where it landed, at World.EchoShare (World.Rewind).
         Rewind,
+        // EB1 (the gate twins, a pair's joint attack): the line between the two bodies is marked and strikes, then a cord
+        // width wide stays between them for spread seconds and hurts whoever touches it (World.BossTwin.cs).
+        Cord,
+        // EB1: a circle round each body strikes, and as it does the two change places.
+        Swap,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -354,13 +359,17 @@ namespace Game.Core
         // the way through a later one; World.FinisherReady).
         public BossAttack After { get; internal set; }
 
+        // A pair's joint attack (EB1): both bodies have one of this id, the first chooses it and both lay it at once,
+        // each its own row (World.BossTwin.cs). On the sheet's own attack (Base), not its phases' copies.
+        public bool Joint { get; internal set; }
+
         // Whether it may come again straight after itself (boost repeat, and a raging boss's one more: World.Rage).
         public bool CanRepeat => !(Shape == AttackShape.Charge || Shape == AttackShape.Spiral || Shape == AttackShape.Summon
             || Shape == AttackShape.Counter || Shape == AttackShape.Vent || Shape == AttackShape.Refuge || Shape == AttackShape.Burrow && !Chases
             || Shape == AttackShape.Leap || Shape == AttackShape.Pluck || Shape == AttackShape.Orbit || Shape == AttackShape.Eat || Shape == AttackShape.Cover
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
-            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind);
+            || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -542,6 +551,31 @@ namespace Game.Core
         // The place of the story (places.csv id) whose arena the boss waits in, or null for the caves' own arenas in
         // sheet order (2026-11-10).
         public string Place { get; internal set; }
+        // place "gate:<biome>" (EB1): no arena in the field; its lair's door stands in a deep room of that biome
+        // (DungeonPocket.LairGates), found from the map as made, so worlds made before it have it too.
+        public Biome? GateBiome { get; internal set; }
+
+        // A pair (EB1, twin column): the first row names the second by its id and both point at each other. The second is
+        // not a boss of its own: it has no arena, gate, record or drop, and only comes with the first.
+        public BossDefinition Twin { get; internal set; }
+        public bool IsSecond { get; internal set; }
+
+        // The attack a hazard's cause names (HazardState.Cause, one up): its own, then its twin's after them. Null past both.
+        public (BossDefinition Boss, BossAttack Attack) AttackOf(int cause)
+        {
+            if (cause < 1) return (null, null);
+            if (cause <= Attacks.Count) return (this, Attacks[cause - 1]);
+            cause -= Attacks.Count;
+            return Twin != null && cause <= Twin.Attacks.Count ? (Twin, Twin.Attacks[cause - 1]) : ((BossDefinition)null, (BossAttack)null);
+        }
+
+        // The other way round, for the first of a pair or a boss alone: 0 when neither has it.
+        public int CauseOf(BossAttack attack)
+        {
+            for (int c = 1; c <= Attacks.Count + (Twin?.Attacks.Count ?? 0); c++)
+                if (AttackOf(c).Attack == attack) return c;
+            return 0;
+        }
 
         // How it closes in (2026-11-12, gait column): blank walks at its speed; burst darts in a sudden rush and then all
         // but stops, over and over (the shrine samurai), a little faster than walking on the whole.
@@ -657,6 +691,9 @@ namespace Game.Core
         }
 
         public IReadOnlyList<BossDefinition> Bosses { get; }
+
+        // The fights: every boss but the second of a pair (BossDefinition.Twin), who comes with the first.
+        public IEnumerable<BossDefinition> Fights => Bosses.Where(b => !b.IsSecond);
         public IReadOnlyList<string> Errors { get; }
         public bool Success => Errors.Count == 0;
         // The arenas' sheet, once read (ArenaSheet.Parse); null before it, and every arena is plain.
@@ -678,6 +715,7 @@ namespace Game.Core
             var errors = new List<string>();
             var bosses = ParseBosses(bossesCsv, errors);
             ParseAttacks(attacksCsv, bosses, monsters, errors);
+            CheckTwins(bosses, errors);
             foreach (var boss in bosses)
             {
                 for (int phase = 1; phase <= boss.PhaseCount; phase++)
@@ -689,9 +727,35 @@ namespace Game.Core
             return new BossData(bosses, errors);
         }
 
+        // twin column: the first of a pair names the second, a later row with the same phases; an attack id both have is
+        // laid by both at once (BossAttack.Joint). The shapes only a pair can lay need one.
+        static void CheckTwins(List<BossDefinition> bosses, List<string> errors)
+        {
+            foreach (var boss in bosses.Where(b => b.Twin != null && !b.IsSecond))
+            {
+                if (!boss.Thresholds.SequenceEqual(boss.Twin.Thresholds)) errors.Add($"{BossesFile}: '{boss.Id}'와 짝 '{boss.Twin.Id}'의 phases가 같아야 합니다.");
+                foreach (var attack in boss.Attacks)
+                {
+                    var other = boss.Twin.Attacks.FirstOrDefault(a => a.Id == attack.Id);
+                    if (other == null) continue;
+                    if (other.Shape != attack.Shape || other.Telegraph != attack.Telegraph) errors.Add($"{AttacksFile}: 합동 공격 '{attack.Id}'는 두 줄의 shape와 telegraph가 같아야 합니다.");
+                    if (other.Weight != 0) errors.Add($"{AttacksFile}: 합동 공격 '{attack.Id}'는 첫 몸만 고릅니다. '{boss.Twin.Id}' 줄의 weight는 0입니다.");
+                    attack.Joint = other.Joint = true;
+                }
+                if (boss.Twin.Attacks.Any(a => a.Warning == AttackWarning.Strong && !a.Joint)) errors.Add($"{AttacksFile}: 필살기는 첫 몸 '{boss.Id}'만 가집니다('{boss.Twin.Id}').");
+            }
+            foreach (var boss in bosses)
+                foreach (var attack in boss.Attacks.Where(a => (a.Shape == AttackShape.Cord || a.Shape == AttackShape.Swap) && !a.Joint))
+                    errors.Add($"{AttacksFile}: '{attack.Id}'({attack.Shape})는 짝 보스의 합동 공격이어야 합니다.");
+        }
+
+        static Biome? GateOf(string place) =>
+            place.StartsWith("gate:", StringComparison.Ordinal) ? SheetValues.ParseEnum<Biome>(place.Substring(5), "place") : (Biome?)null;
+
         static List<BossDefinition> ParseBosses(string csv, List<string> errors)
         {
             var bosses = new List<BossDefinition>();
+            var twins = new List<(string, string)>();
             var table = CsvTable.Read(csv);
             var missing = table.MissingColumns(
                 "id", "name", "health", "health_per_player", "armor", "speed", "radius", "phases", "roar", "roar_radius", "roar_damage");
@@ -732,10 +796,26 @@ namespace Game.Core
                         Whole(row, "potion_count"),
                         row["material"],
                         Whole(row, "material_count"),
-                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
+                        row["element"].Length == 0 ? SkillTag.None : BossElement(row["element"])) { Level = Whole(row, "level"), Place = row["place"].Length == 0 ? null : row["place"], GateBiome = GateOf(row["place"]), Bursts = Gait(row["gait"]), TelegraphTempo = Tempo(row["tempo"]),
                         Edge = BossTerrainSheet.Edge(row["edge"], thresholds.Count + 1), PropsByPhase = BossTerrainSheet.Props(row["props"], thresholds.Count + 1),
                         RageByPhase = BossTerrainSheet.Rage(row["rage"], thresholds.Count + 1), Interlude = BossTerrainSheet.Interlude(row["interlude"], thresholds.Count + 1) });
+                    if (row["twin"].Length > 0) twins.Add((id, row["twin"]));
                 });
+            }
+            foreach (var (first, second) in twins)
+            {
+                var a = bosses.Find(b => b.Id == first);
+                var b2 = bosses.Find(b => b.Id == second);
+                if (a == null) continue;
+                if (b2 == null || b2 == a || a.Twin != null || b2.Twin != null || b2.Place != null) errors.Add($"{BossesFile}: '{first}'의 twin '{second}'는 다른 짝이 없고 place가 빈 다른 보스 줄이어야 합니다.");
+                else
+                {
+                    a.Twin = b2;
+                    b2.Twin = a;
+                    b2.IsSecond = true;
+                    b2.Place = a.Place;
+                    b2.GateBiome = a.GateBiome;
+                }
             }
             return bosses;
         }
@@ -1035,6 +1115,12 @@ namespace Game.Core
                     break;
                 case AttackShape.Rewind:
                     Need(attack.Spread > 0 && attack.Spread <= World.EchoSeconds, $"spread(되감을 초, {World.EchoSeconds}초까지)");
+                    break;
+                case AttackShape.Cord:
+                    Need(attack.Width > 0 && attack.Spread > 0 && attack.Damage > 0, "width(줄 굵기), spread(남는 초), damage");
+                    break;
+                case AttackShape.Swap:
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(몸 둘레의 원), damage");
                     break;
                 case AttackShape.Pluck:
                     Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원, count가 있으면 새로 치는 거미줄 크기), damage");

@@ -36,7 +36,7 @@ namespace Game.Client
         {
             if (hazard.Id >= StagedIds) return _stagedAs.TryGetValue(hazard.Id, out var staged) ? staged : (null, null);
             var attack = AttackOf(hazard);
-            return attack == null || _bossInView == null ? (null, null) : (_bossInView.Id, attack.Id);
+            return attack == null ? (null, null) : (_bossInView.AttackOf(hazard.Cause).Boss.Id, attack.Id);
         }
 
         // The attack a blow is when it is this boss's, else null: the boss in view's, or what a staged warning was laid

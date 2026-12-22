@@ -241,7 +241,7 @@ namespace Game.Client
         void EntranceExtras(Body body, EntityView view)
         {
             // Under the floor or up in the roof it casts no shadow: asleep, and under the floor until it breaks through.
-            var entrance = view.Boss.Arena?.Entrance ?? BossEntrance.Common;
+            var entrance = ArenaOf(view.Boss)?.Entrance ?? BossEntrance.Common;
             bool hidden = entrance == BossEntrance.Burrow || entrance == BossEntrance.Thread || entrance == BossEntrance.Ambush || entrance == BossEntrance.Surface || entrance == BossEntrance.Rift || entrance == BossEntrance.Manifest
                 || entrance == BossEntrance.Erupt;
             if (view.BossState == BossState.Dormant && hidden && !view.IsDead) body.Shadow.enabled = false;
@@ -268,6 +268,11 @@ namespace Game.Client
             body.EnterCue = frame;
             // A frame passed since the last one drawn (a slow device may skip some).
             bool Reached(int at) => last < at && frame >= at;
+            if (IsGateTwin(body.Id))
+            {
+                GateTwinEntrance(body, frame, last, puff);
+                return;
+            }
             switch (view.Boss.Arena.Entrance)
             {
                 case BossEntrance.Burrow:

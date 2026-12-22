@@ -46,8 +46,8 @@ namespace Game.Core
         // For the wire: the settled start plus one while the boss winds up a burst or a spiral all the way round, or a
         // burrow or a leap that flings rocks; 0 otherwise. The rocks leave from where it comes down, not from where
         // it is seen winding up: that is the middle of the circle it marked (WorldClient.ComesDownAt), so the screen
-        // draws their lines from there (0.114.0).
-        public static int BossAim(Boss boss) => boss.State == BossState.Telegraph && AimsRound(boss.Attack) ? boss.AimStep + 1 : 0;
+        // draws their lines from there (0.114.0). One of a pair that is down (EB1): the ticks until it rises.
+        public static int BossAim(Boss boss) => boss.State == BossState.Down ? boss.StateTicks : boss.State == BossState.Telegraph && AimsRound(boss.Attack) ? boss.AimStep + 1 : 0;
 
         public static int BossPhaseField(Boss boss)
         {
@@ -99,6 +99,7 @@ namespace Game.Core
             boss.Health = boss.MaxHealth = BossHealth(definition);
             _bossIds.Add(boss.Id);
             _bosses.Add(boss);
+            PlaceTwin(boss);
             SetTriggers(boss);
             return boss;
         }
@@ -120,6 +121,7 @@ namespace Game.Core
         // Internal for the playtests' scenes (scene bosscontrol): a boss woken at once, whatever its rule.
         internal void Wake(Boss boss)
         {
+            boss = boss.Lead;
             var definition = boss.Definition;
             // Its fighters are the players at its arena as it wakes, and only they (Docs/BossEncounters.md 2절): its
             // health is counted for them and stays so; a friend who comes later meets its fog wall.
@@ -145,6 +147,7 @@ namespace Game.Core
             float seconds = definition.Arena == null ? 0 : boss.EntersAgain ? definition.Arena.Again : definition.Arena.Seconds;
             int enter = seconds > 0 ? Ticks(seconds) : 0;
             _bossesMet.Add(definition.Id);
+            WakeTwin(boss, enter);
             if (enter > 0)
             {
                 boss.Attack = null;
@@ -165,14 +168,14 @@ namespace Game.Core
             }
             // A boss felled before, set back by a wipe, goes back to its empty place (BE5): it is not met by its
             // gimmick again.
-            foreach (var boss in _bosses.Where(b => !b.IsDead && b.State == BossState.Dormant && b.Dismissed).ToList()) LeaveForCallSpot(boss);
+            foreach (var boss in _bosses.Where(b => !b.IsDead && !b.IsSecond && b.State == BossState.Dormant && b.Dismissed).ToList()) LeaveForCallSpot(boss);
         }
 
         void UpdateBoss(Boss boss)
         {
             if (boss.State == BossState.Dormant)
             {
-                Slumber(boss);
+                if (!boss.IsSecond) Slumber(boss);
                 return;
             }
 
@@ -182,13 +185,18 @@ namespace Game.Core
             // All its fighters fallen or gone: back to the start at once (2절 전멸 리셋).
             if (fighters.Count == 0)
             {
+                // The second of a pair goes back with the first, which sees the same (World.BossTwin.cs).
+                if (boss.IsSecond) return;
                 ResetBoss(boss);
                 boss.Dismissed = Felled(boss.Definition.Id);
                 return;
             }
-            ShutOut(boss);
-            KeepFunnel(boss);
-            ShiftLair(boss);
+            if (!boss.IsSecond)
+            {
+                ShutOut(boss);
+                KeepFunnel(boss);
+                ShiftLair(boss);
+            }
             RunRage(boss);
             WorkEdge(boss);
             WorkProps(boss);
@@ -201,6 +209,10 @@ namespace Game.Core
 
             switch (boss.State)
             {
+                case BossState.Down:
+                    LieDown(boss);
+                    break;
+
                 case BossState.Interlude:
                     WorkInterlude(boss, fighters);
                     break;
@@ -225,12 +237,14 @@ namespace Game.Core
                         if (boss.Attack.Warning != AttackWarning.Strong && Catching(boss)) break;
                         // Held (an electromancer's), it waits a moment before it winds up (World.BossControl.cs).
                         if (HeldBack(boss)) break;
+                        // One of a pair waits its turn, and for the other before what they lay together (World.BossTwin.cs).
+                        if (TwinWaits(boss)) break;
                         // A finisher is named first and laid a moment after (Announce).
                         if (boss.Attack.Warning == AttackWarning.Strong) Announce(boss, target);
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
-                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds));
+                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
                     break;
 
                 case BossState.Announce:
@@ -245,7 +259,8 @@ namespace Game.Core
                     if (toward.LengthSquared > 1e-6f) boss.Facing = toward.Normalized;
                     // Named, it holds its name up until the marks of the blows before it are over (finisher review 3):
                     // a finisher is never laid over another's danger.
-                    if (--boss.StateTicks <= 0 && (KeepClear && MarksLeft(boss, finisher: false) || Gathering(boss))) boss.StateTicks = 1;
+                    bool gathered = GatherTwins(boss);
+                    if (--boss.StateTicks <= 0 && (KeepClear && MarksLeft(boss, finisher: false) || Gathering(boss) || !gathered)) boss.StateTicks = 1;
                     else if (boss.StateTicks <= 0 && HeldBack(boss)) boss.StateTicks = 1;
                     else if (boss.StateTicks <= 0) StartTelegraph(boss, named, fighters);
                     break;
@@ -348,7 +363,7 @@ namespace Game.Core
             if (Spend(boss)) return;
             // A vein to eat only while one of its own stands (R2b).
             bool vein = VeinFor(boss) != null;
-            var choices = boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein)).ToList();
+            var choices = boss.Definition.Attacks.Where(a => a.InPhase(boss.Phase) && a.Weight > 0 && (a.Shape != AttackShape.Eat || vein) && (!a.Joint || CanJoin(boss, a))).ToList();
             // A finisher cast is over now; one not ready (FinisherReady) is not chosen, unless nothing else is left. A new
             // phase's opening blow is chosen among the rest.
             Over(boss);
@@ -450,6 +465,7 @@ namespace Game.Core
             bool plain = attack != null && attack.Warning != AttackWarning.Strong
                 && (boss.State == BossState.Telegraph || boss.State == BossState.Charge);
             if (plain || MarksLeft(boss, finisher: false)) boss.PlainLanded = Tick;
+            ShareLandings(boss);
             if (!busy && !MarksLeft(boss, finisher: true)) return;
             boss.FinisherLanded = Tick;
             boss.BreathSeconds = on != null && on.Breath > 0 ? on.Breath : FinisherBreath;
@@ -472,8 +488,10 @@ namespace Game.Core
             return Tick < boss.PlainLanded + Ticks(breath);
         }
 
-        // Whether marks of the boss's finishers (or of its plain blows) are still to land.
-        bool MarksLeft(Boss boss, bool finisher)
+        // Whether marks of the boss's finishers (or of its plain blows) are still to land; a pair's are one boss's.
+        bool MarksLeft(Boss boss, bool finisher) => MarksLeftOf(boss, finisher) || boss.Twin != null && MarksLeftOf(boss.Twin, finisher);
+
+        bool MarksLeftOf(Boss boss, bool finisher)
         {
             bool Of(int cause) => cause > 0 && cause <= boss.Definition.Attacks.Count
                 && (boss.Definition.Attacks[cause - 1].Warning == AttackWarning.Strong) == finisher;
@@ -533,8 +551,11 @@ namespace Game.Core
         internal bool ForceAttack(Boss boss, string attackId, bool announce = false, bool keepMarks = false)
         {
             var attack = boss.Definition.Attacks.FirstOrDefault(a => a.Id == attackId);
+            // What a pair lays together the first begins.
+            if (attack != null && attack.Joint && boss.IsSecond) return ForceAttack(boss.Lead, attackId, announce, keepMarks);
             var fighters = Fighters(boss);
             if (attack == null || fighters.Count == 0 || boss.State == BossState.Dormant || boss.IsDead) return false;
+            if (attack.Joint && !FreeTwin(boss, keepMarks)) return false;
             boss.Attack = attack.ForPhase(boss.Phase);
             // A finisher used so rests as one chosen would (F3: the playtest's second phase finishers came again at once);
             // it is laid at once, without its announce, for the playtests' pictures.
@@ -553,6 +574,11 @@ namespace Game.Core
             {
                 ClearMarks(boss);
                 boss.PlainLanded = -1;
+                if (boss.Twin != null)
+                {
+                    ClearMarks(boss.Twin);
+                    boss.Twin.PlainLanded = -1;
+                }
             }
             if (announce && attack.Warning == AttackWarning.Strong) Announce(boss, target);
             else
@@ -607,7 +633,9 @@ namespace Game.Core
             if (attack.Rim && !attack.Recall) FromRim(boss, target, again ? Math.Max(0, attack.Count - 1 - boss.ChargesLeft) : 0);
             var aim = target.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
+            if (attack.Base.Joint) boss.Facing = JointFacing(boss, attack);
             boss.State = BossState.Telegraph;
+            boss.WindUpTick = Tick;
             boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
             // A repeat is already its shorter copy (BossAttack.RepeatForm); a charge's later run takes AgainSeconds.
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
@@ -634,6 +662,8 @@ namespace Game.Core
                 boss.StateTicks += Ticks(attack.Hold * (HoldLeast + (1 - HoldLeast) * roll));
                 boss.Cues = true;
             }
+            // The second half of a pair's halves lands a moment after the first (World.BossTwin.cs).
+            if (attack.Base.Joint && boss.IsSecond && attack.Shape == AttackShape.Half) boss.StateTicks += Ticks(HalfGap);
             long resolve = Tick + boss.StateTicks;
             int cause = Cause(boss, attack);
             if (AimsRound(attack)) boss.AimStep = (int)(new GameRandom(_forageSeed + (ulong)Tick, stream: 40 + (ulong)boss.Id).NextUInt() % AimSteps);
@@ -680,7 +710,8 @@ namespace Game.Core
 
             // A later phase sometimes lays another area attack of this phase at once, on someone (else, when there is
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
-            if (attack.LaysAreas && !follows && !again && !repeat && _random.NextFloat() < DoubleChance(boss.Phase))
+            // One of a pair does not while the other stands: the other's blow is the second.
+            if (attack.LaysAreas && !follows && !again && !repeat && !Standing(boss.Twin) && _random.NextFloat() < DoubleChance(boss.Phase))
             {
                 // Never a finisher: a finisher is named first (Announce), so it is only ever the attack chosen.
                 var others = boss.Definition.Attacks.Where(a => a != attack.Base && a.InPhase(boss.Phase) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong).ToList();
@@ -700,6 +731,8 @@ namespace Game.Core
             if (attack.Flood > 0 && laidFirst < _hazards.Count)
                 for (int i = laidFirst; i < _hazards.Count; i++)
                     if (_hazards[i].Source == boss.Id && _hazards[i].Damage > 0) _hazards[i].Group = _hazards[laidFirst].Id;
+            // The other of a pair lays its own share of what they lay together.
+            if (attack.Base.Joint && !boss.IsSecond) JoinTwin(boss, attack, fighters);
         }
 
         // ---- R1b (2026-11-28, Docs/BossRedesign.md 8): the late blow, the noto counter and the colours. ----
@@ -881,6 +914,11 @@ namespace Game.Core
                 case AttackShape.Refuge:
                     LayRefuge(boss, attack, resolve, cause);
                     break;
+                case AttackShape.Cord:
+                case AttackShape.Swap:
+                case AttackShape.Cover when boss.Twin != null:
+                    LayJoint(boss, attack, resolve, cause);
+                    break;
                 case AttackShape.Cover:
                     AddHazard(boss, cause, HazardShape.Circle, boss.Position, facing, boss.ArenaRadius * 2 + ArenaMargin, 0, attack.Damage, resolve).Shades = true;
                     // The shadow behind each pillar, marked green as the place to stand (Shaded is the rule; this shows it).
@@ -1008,6 +1046,12 @@ namespace Game.Core
                     return;
                 case AttackShape.Burst:
                     Burst(boss, attack);
+                    break;
+                case AttackShape.Cord:
+                    if (!boss.IsSecond) StretchCord(boss, attack);
+                    break;
+                case AttackShape.Swap:
+                    if (!boss.IsSecond) SwapTwins(boss);
                     break;
                 case AttackShape.Spiral:
                     // The first volley now; the rest while the boss rests (UpdateBoss).
@@ -1246,6 +1290,7 @@ namespace Game.Core
 
         internal void DamageBoss(Boss boss, int source, int amount, bool critical, int cause = 0, SkillTag tags = SkillTag.None)
         {
+            if (boss.State == BossState.Down) return;
             // Stunned (it ran into a pillar), its core is bare (R2b).
             if (boss.State == BossState.Stun) amount = (int)MathF.Round(amount * StunTakenShare);
             // Struck itself, its mirror images scatter (R4b).
@@ -1255,6 +1300,12 @@ namespace Game.Core
             if (!boss.IsDead) Heat(boss, amount);
             if (boss.IsDead)
             {
+                // One of a pair only goes down while the other stands (World.BossTwin.cs).
+                if (boss.Twin != null)
+                {
+                    if (!TwinDown(boss)) FellTwins(boss);
+                    return;
+                }
                 ClearAttacksFrom(boss);
                 // Everyone in the fight has it in their bestiary.
                 foreach (var fighter in Sharers(boss)) Record(fighter, RecordKind.Boss, boss.Definition.Id);
@@ -1266,15 +1317,28 @@ namespace Game.Core
                 return;
             }
 
+            if (boss.Twin != null)
+            {
+                TwinPhase(boss);
+                return;
+            }
+            int phase = PhaseAt(boss, boss.Health * 100 / boss.MaxHealth);
+            if (phase > boss.Phase) EnterPhase(boss, phase);
+        }
+
+        static int PhaseAt(Boss boss, float percent)
+        {
             int phase = 1;
-            float percent = boss.Health * 100 / boss.MaxHealth;
             foreach (int threshold in boss.Definition.Thresholds)
             {
                 if (percent <= threshold) phase++;
             }
-            if (phase <= boss.Phase) return;
+            return phase;
+        }
 
-            // A new phase: roar, unhurt, then blast everyone standing too close.
+        // A new phase: roar, unhurt, then blast everyone standing too close. The roar's circle, or null without one.
+        Hazard EnterPhase(Boss boss, int phase, bool told = true)
+        {
             var definition = boss.Definition;
             boss.Phase = phase;
             boss.Attack = null;
@@ -1290,20 +1354,31 @@ namespace Game.Core
             PlaceProps(boss);
             boss.State = BossState.Roar;
             boss.StateTicks = Ticks(definition.Roar);
-            _events.Add(new SimEvent(SimEventType.PhaseChanged, boss.Id, amount: phase));
+            if (told) _events.Add(new SimEvent(SimEventType.PhaseChanged, boss.Id, amount: phase));
             if (definition.RoarDamage > 0 && definition.RoarRadius > 0)
             {
-                AddHazard(boss, 0, HazardShape.Circle, boss.Position, boss.Facing, definition.RoarRadius, 0, definition.RoarDamage, Tick + boss.StateTicks);
+                return AddHazard(boss, 0, HazardShape.Circle, boss.Position, boss.Facing, definition.RoarRadius, 0, definition.RoarDamage, Tick + boss.StateTicks);
             }
+            return null;
         }
 
         void ResetBoss(Boss boss)
+        {
+            boss = boss.Lead;
+            ResetBody(boss);
+            if (boss.Twin != null) ResetBody(boss.Twin);
+            SetTriggers(boss);
+            SettleLair(boss);
+        }
+
+        void ResetBody(Boss boss)
         {
             ClearAttacksFrom(boss);
             boss.Health = BossHealth(boss.Definition);
             boss.MaxHealth = BossHealth(boss.Definition);
             boss.Phase = 1;
-            boss.Position = boss.Home;
+            boss.Position = boss.Start;
+            boss.WindUpTick = -1000;
             boss.Attack = null;
             boss.State = BossState.Dormant;
             boss.OpensPhase = false;
@@ -1330,13 +1405,11 @@ namespace Game.Core
             boss.Throwers.Clear();
             boss.HeraldTicks = 0;
             boss.SeepTicks = 0;
-            SetTriggers(boss);
-            SettleLair(boss);
         }
 
         void RemoveDefeatedBosses()
         {
-            foreach (var boss in _bosses.Where(b => b.IsDead).ToList())
+            foreach (var boss in _bosses.Where(b => b.IsDead && !b.IsSecond).ToList())
             {
                 SettleLair(boss);
                 // Felled, it does not come back of itself: its place waits empty for a calling (BE5, World.BossCall).
@@ -1460,6 +1533,11 @@ namespace Game.Core
                 WorkThread(pool);
                 return;
             }
+            if (pool.Shape == HazardShape.Cord)
+            {
+                WorkCord(pool);
+                return;
+            }
             if (pool.IsGround)
             {
                 LingerGround(pool);
@@ -1506,6 +1584,7 @@ namespace Game.Core
                 // A monster's shot may come off the wall or turn back there (World.MonsterAttacks.cs).
                 bool wall = Collision.Overlaps(Map, projectile.Position, projectile.Radius * 0.5f);
                 // Crystal turns any shot, a player's too (World.CrystalLake.cs, B3b).
+                if (wall && IceBetween(projectile.Position, projectile.Radius * 0.5f)) wall = false;
                 if (wall && Glance(projectile)) wall = false;
                 if (wall && !projectile.Friendly && Rebound(projectile))
                 {

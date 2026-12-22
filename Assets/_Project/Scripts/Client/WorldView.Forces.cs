@@ -27,12 +27,12 @@ namespace Game.Client
         public int DragsShown { get; private set; }
 
         static bool IsForce(HazardState hazard) => !hazard.FromMonster && (hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push
-            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave);
+            || hazard.Shape == HazardShape.Tether || hazard.Shape == HazardShape.Wave || hazard.Shape == HazardShape.Cord);
 
         void DrawForces(List<HazardView> views)
         {
             _forcesSeen.Clear();
-            ThreadsShown = WavesShown = DragsShown = 0;
+            ThreadsShown = WavesShown = DragsShown = CordsShown = 0;
             bool speck = Time.time >= _forceSpeckAt;
             if (speck) _forceSpeckAt = Time.time + 0.04f;
             foreach (var view in views)
@@ -47,13 +47,14 @@ namespace Game.Client
                     // The funnel's sand (A2) runs all the fight, laid again each second: no rush of its own.
                     if ((hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push) && hazard.Cause != World.FunnelCause)
                         Hear(Sound.SandDrag, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.7f);
+                    if (hazard.Shape == HazardShape.Cord) Hear(Sound.GateCordHum, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.8f);
                 }
                 (HazardShape Shape, float Cuts, float Size, bool Moving, Vec2 At) was = _forceKnown.TryGetValue(hazard.Id, out var known) ? known : (hazard.Shape, hazard.Width, hazard.Size, false, hazard.Position);
                 var mid = hazard.Position + hazard.Direction * (hazard.Size / 2);
                 // A thread cut once: a twang where it was cut.
                 if (hazard.Shape == HazardShape.Tether && hazard.Width < was.Cuts) Hear(Sound.ThreadCut, new Vector3(mid.X, mid.Y, 0), 0.9f);
                 bool moving = hazard.Shape == HazardShape.Wave && view.Progress > 0;
-                if (moving && !was.Moving) Hear(Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 1);
+                if (moving && !was.Moving) Hear(IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 1);
                 _forceKnown[hazard.Id] = (hazard.Shape, hazard.Width, hazard.Size, moving, mid);
                 switch (hazard.Shape)
                 {
@@ -63,6 +64,10 @@ namespace Game.Client
                         break;
                     case HazardShape.Wave:
                         if (DrawWave(parts, hazard, view.Progress)) WavesShown++;
+                        break;
+                    case HazardShape.Cord:
+                        DrawCord(parts, hazard);
+                        CordsShown++;
                         break;
                     default:
                         if (speck) Drift(hazard);
@@ -154,14 +159,16 @@ namespace Game.Client
             float alpha = moving ? 1 : 0.35f + 0.15f * Mathf.Sin(Time.time * 6);
             int frame = Mathf.FloorToInt(Time.time * 8 + wave.Id) % ForceArt.Frames;
             bool phalanx = _bossInView?.Id == "mad_general";
+            bool fire = IsGateTwin(_bossInView?.Id);
             int ends = 0;
             for (int i = 0; i < pieces.Count; i++)
             {
                 var (from, to) = pieces[i];
                 var part = Part(parts, i, DarkOrder + 12);
                 // Laid from its right end to its left, so the picture's top (its foaming front) faces the way it runs.
-                // Morg's are ranks of phantom spearmen (R4a); the serpent's are water.
+                // Morg's are ranks of phantom spearmen (R4a); the serpent's are water, Ember's is fire.
                 if (phalanx) Lay(part, front + side * to, front + side * from, $"fx/phalanx/{frame}", 8, px => ForceArt.Phalanx(px, frame));
+                else if (fire) Lay(part, front + side * to, front + side * from, $"fx/firewall/{frame}", 8, px => GateTwinsArt.FireWall(px, frame));
                 else Lay(part, front + side * to, front + side * from, $"fx/wave/{frame}", 8, px => ForceArt.WaveBand(px, frame));
                 part.color = new Color(1, 1, 1, alpha);
                 // At the gap the wall curls over (the right-hand end drawn; the left one turned over).
@@ -171,6 +178,7 @@ namespace Game.Client
                     var curl = Part(parts, pieces.Count + ends++, DarkOrder + 13);
                     var at = front + side * (left ? to : from);
                     curl.sprite = phalanx ? Sprites.Centered($"fx/phalanxend/{frame}", () => ForceArt.PhalanxEnd(frame))
+                        : fire ? Sprites.Centered($"fx/firewallend/{frame}", () => GateTwinsArt.FireWallEnd(frame))
                         : Sprites.Centered($"fx/waveend/{frame}", () => ForceArt.WaveEnd(frame));
                     curl.transform.localPosition = new Vector3(at.X, at.Y, 0);
                     curl.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(-side.Y, -side.X) * Mathf.Rad2Deg);
@@ -181,7 +189,7 @@ namespace Game.Client
                 if (moving && Feel.Bits && Random.value < 0.5f)
                 {
                     var at = front + side * Mathf.Lerp(from, to, Random.value) + wave.Direction * (World.WaveThick / 2);
-                    Chips(new Vector3(at.X, at.Y, 0), new Vector3(wave.Direction.X, wave.Direction.Y, 0) + Vector3.up * 0.4f, FxRamp.Mist, 1, 8, 50);
+                    Chips(new Vector3(at.X, at.Y, 0), new Vector3(wave.Direction.X, wave.Direction.Y, 0) + Vector3.up * 0.4f, fire ? FxRamp.Fire : FxRamp.Mist, 1, 8, 50);
                 }
             }
             return pieces.Count > 0;

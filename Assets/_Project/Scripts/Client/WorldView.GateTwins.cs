@@ -1,0 +1,625 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Client
+{
+    // ---- The gatekeepers of the black castle, Frost and Ember (EB1, Docs/Bosses.md 쌍둥이): two bodies, one fight.
+    // They stand frozen back to back before the black gate until someone comes, and burst out of the ice and the ash
+    // together. Frost is left-handed and all glass; Ember right-handed and all coals. What each does alone has its own
+    // wind-up; what they do together they wind up together. A body whose health runs out goes down on one knee, its
+    // light out and then beating faster and faster, and rises if the other has not gone down by then. ----
+    sealed partial class WorldView
+    {
+        const string FrostId = "gate_twins";
+        const string EmberId = "gate_twins_ember";
+        const float TwinReviveSeconds = 1f;
+
+        static readonly Color TwinFrostBright = new Color(0.89f, 0.97f, 1f);
+        static readonly Color TwinFrost = new Color(0.43f, 0.77f, 0.94f);
+        static readonly Color TwinEmberBright = new Color(1f, 0.93f, 0.61f);
+        static readonly Color TwinEmber = new Color(1f, 0.54f, 0.13f);
+
+        // By body: the way it faced last and which it is (for its fall), how long it lies down in all, when it rose, and
+        // when the beat of its light sounds next.
+        readonly Dictionary<int, (int Sector, bool Ember)> _twinFaced = new Dictionary<int, (int, bool)>();
+        readonly Dictionary<int, float> _twinDown = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _twinRise = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _twinPulseAt = new Dictionary<int, float>();
+
+        float _twinCharged = -1;
+
+        static bool IsGateTwin(string id) => id == FrostId || id == EmberId;
+        static bool IsEmber(string id) => id == EmberId;
+        static FxRamp TwinRamp(bool ember) => ember ? FxRamp.Fire : FxRamp.Cold;
+        static Color TwinColor(bool ember) => ember ? TwinEmber : TwinFrost;
+        static Color TwinBright(bool ember) => ember ? TwinEmberBright : TwinFrostBright;
+
+        // The wind-up and blow of an attack; one it does not know by name by its shape.
+        static void TwinPoses(BossAttack attack, out GateTwinsPose windUp, out GateTwinsPose blow)
+        {
+            if (GateTwinsArt.PosesOf(attack.Id, out windUp, out blow)) return;
+            blow = attack.Shape switch
+            {
+                AttackShape.Line or AttackShape.Cross => GateTwinsPose.LanceThrust,
+                AttackShape.Charge or AttackShape.Trail => GateTwinsPose.RushSlide,
+                AttackShape.Cone => GateTwinsPose.SweepCut,
+                _ => GateTwinsPose.ShardPlant,
+            };
+            windUp = GateTwinsArt.WindUpOf(blow);
+        }
+
+        // The frame of a blow so many seconds after the given one of its frames, each for its own time; -1 past its end.
+        static int TwinBlowFrame(GateTwinsPose blow, int from, float seconds)
+        {
+            for (int f = from; f < GateTwinsArt.FramesOf(blow); f++)
+            {
+                seconds -= GateTwinsArt.FrameSeconds(blow, f);
+                if (seconds < 0) return f;
+            }
+            return -1;
+        }
+
+        void AnimateGateTwin(Body body, Vec2 facing, bool dead, bool moving)
+        {
+            var attack = body.BossAttack;
+            bool ember = IsEmber(body.Id);
+            int id = body.EntityId;
+            float since = Time.time - body.BossSince;
+            int sector = SectorOf(facing);
+            var pose = GateTwinsPose.Idle;
+            // The two breathe out of step.
+            int frame = Mathf.FloorToInt(Time.time * 5 + (ember ? 4 : 0)) % GateTwinsArt.FramesOf(GateTwinsPose.Idle);
+            if (dead)
+            {
+                frame = 0;
+            }
+            else if (Entering(body))
+            {
+                // Frozen, only the glint on its shell moving; woken, the shell cracks, bursts, and the sword comes up.
+                if (body.BossState == BossState.Dormant)
+                {
+                    pose = GateTwinsPose.Asleep;
+                    frame = Mathf.FloorToInt(Time.time * 4 + (ember ? 3 : 0)) % GateTwinsArt.FramesOf(pose);
+                    body.EnterFrame = -1;
+                }
+                else
+                {
+                    pose = GateTwinsPose.Enter;
+                    frame = GateTwinsArt.FrameAt(pose, Mathf.Clamp01(since / body.EnterSeconds));
+                    body.EnterFrame = frame;
+                }
+            }
+            else if (body.BossState == BossState.Down)
+            {
+                pose = GateTwinsPose.Downed;
+                frame = GateTwinsArt.FrameAt(pose, Mathf.Clamp01(since / (_twinDown.TryGetValue(id, out float whole) ? Mathf.Max(0.1f, whole) : World.TwinDownSeconds)));
+            }
+            else if (_twinRise.TryGetValue(id, out float rose) && Time.time - rose < TwinReviveSeconds)
+            {
+                pose = GateTwinsPose.Revive;
+                frame = GateTwinsArt.FrameAt(pose, (Time.time - rose) / TwinReviveSeconds);
+            }
+            else if (body.BossState == BossState.Roar)
+            {
+                pose = GateTwinsPose.Roar;
+                int rise = Mathf.FloorToInt(since / 0.06f);
+                frame = rise < GateTwinsArt.RoarRise ? rise : GateTwinsArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % (GateTwinsArt.FramesOf(pose) - GateTwinsArt.RoarRise);
+            }
+            else if (body.BossState == BossState.Charge)
+            {
+                // Sliding low over the ice behind the point of its sword.
+                pose = GateTwinsPose.RushSlide;
+                frame = GateTwinsArt.StrikeFrame(pose);
+            }
+            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            {
+                pose = GateTwinsPose.Walk;
+                frame = Mathf.FloorToInt(body.Walked * 6) % GateTwinsArt.FramesOf(pose);
+            }
+            else if (body.BossState == BossState.Telegraph && attack != null)
+            {
+                TwinPoses(attack, out var windUp, out var blow);
+                float telegraph = TelegraphOf(body, attack);
+                float progress = Mathf.Clamp01(since / telegraph);
+                int strike = GateTwinsArt.StrikeFrame(blow);
+                float swing = strike * GateTwinsArt.FrameSeconds(blow, 0);
+                float wound = 1 - Mathf.Min(0.5f, swing / telegraph);
+                if (progress < wound) (pose, frame) = (windUp, GateTwinsArt.FrameAt(windUp, progress / wound));
+                else
+                {
+                    int f = TwinBlowFrame(blow, 0, (progress - wound) * telegraph);
+                    (pose, frame) = (blow, f < 0 ? Mathf.Max(0, strike - 1) : Mathf.Min(Mathf.Max(0, strike - 1), f));
+                }
+            }
+            else if (body.BossState == BossState.Recover && attack != null)
+            {
+                TwinPoses(attack, out _, out var blow);
+                int f = TwinBlowFrame(blow, Mathf.Max(0, GateTwinsArt.StrikeFrame(blow)), since);
+                if (f >= 0) (pose, frame) = (blow, f);
+            }
+
+            if (!dead) _twinFaced[id] = (sector, ember);
+            var (view, turned) = BossSectors[sector];
+            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int code = 1200000 + ((((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (ember ? 1 : 0));
+            if (code == body.Frame) return;
+            // The blade cutting the air as the blow begins.
+            if (frame == 0 && GateTwinsArt.StrikeFrame(pose) > 0 && pose != GateTwinsPose.Enter && pose != GateTwinsPose.Die) Hear(Sound.Swing, body.Position, 0.7f);
+            body.Frame = code;
+            string key = $"gatetwin/{(ember ? "e" : "f")}/{view}/{pose}/{frame}/{phase}";
+            System.Func<PixelImage> draw = () => GateTwinsArt.Draw(view, pose, frame, ember, phase);
+            var pivot = new Vector2(0.5f, GateTwinsArt.Floor / (float)GateTwinsArt.Height);
+            body.Shape.sprite = Sprites.Get(key, draw, pivot);
+            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            body.Shape.flipX = turned;
+            body.Glow.flipX = turned;
+            body.Top = -body.Feet + GateTwinsArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // While it winds up: frost or sparks drawn to the blade; sliding, shapes of itself left behind; down, its light
+        // beating quicker and quicker as its time to rise comes near.
+        void GateTwinsExtras(Body body, EntityView view)
+        {
+            bool ember = IsEmber(body.Id);
+            var ramp = TwinRamp(ember);
+            float since = Time.time - body.BossSince;
+            bool puff = Time.time >= body.DustAt;
+            if (puff) body.DustAt = Time.time + 0.1f;
+            var feet = body.Position;
+            var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
+            if (view.BossState == BossState.Charge)
+            {
+                TwinEcho(body, ember);
+                return;
+            }
+            body.Echoing = false;
+            if (view.BossState == BossState.Down)
+            {
+                float whole = since + view.DownSeconds;
+                _twinDown[view.Id] = whole;
+                float near = Mathf.Clamp01(since / Mathf.Max(0.1f, whole));
+                if (puff && Random.value < 0.15f + 0.85f * near)
+                    Chips(feet + (Vector3)(Random.insideUnitCircle * (1.4f - 0.6f * near)), Vector3.up, ramp, 1, 10 + 10 * near, 40);
+                if (!_twinPulseAt.TryGetValue(view.Id, out float at) || Time.time >= at)
+                {
+                    _twinPulseAt[view.Id] = Time.time + Mathf.Lerp(1.4f, 0.3f, near);
+                    Hear(Sound.GateRevivePulse, feet, 0.45f + 0.5f * near);
+                    AddFlash(feet + new Vector3(0, 0.8f, 0), 0.9f + near, TwinColor(ember), FlashKind.Ring);
+                }
+                return;
+            }
+            // Its light over the floor as it goes: a flake or a spark now and then.
+            if (puff && view.BossState != BossState.Dormant && Random.value < 0.12f)
+                Chips(feet + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.4f, 2f), 0), ember ? Vector3.up : Vector3.down, ramp, 1, 8, 40);
+            var attack = view.BossAttack;
+            if (view.BossState != BossState.Telegraph || attack == null) return;
+            // The finishers gather with a sound of their own, once for the two.
+            if (!ember && _twinCharged != body.BossSince)
+            {
+                _twinCharged = body.BossSince;
+                if (attack.Id == "frost_mirror") Hear(Sound.GateMirrorCharge, feet, 1);
+                else if (attack.Id == "door_vow") Hear(Sound.GateVowCharge, feet, 1);
+            }
+            if (!puff) return;
+            float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
+            var hand = feet + new Vector3(0, 1.5f, 0) - ahead * 0.5f;
+            Chips(hand + (Vector3)(Random.insideUnitCircle * 0.6f), Vector3.up * 0.4f, ramp, 1, 8, 120);
+            // The heaviest: the light drawn in from all round, the hall shaking more and more.
+            if (attack.Warning == AttackWarning.Strong || attack.Id == "ice_and_ash")
+            {
+                var from = (Vector3)(Random.insideUnitCircle.normalized * 2.4f);
+                Chips(feet + new Vector3(0, 1.2f, 0) + from, -from, ramp, 2, 26, 20);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.02f + 0.07f * progress);
+            }
+        }
+
+        // Shapes of itself left along its slide, each fading where it stands, spaced by distance.
+        void TwinEcho(Body body, bool ember)
+        {
+            if (WhiteOf(body) == null) return;
+            var now = body.Shape.transform.position - _root.transform.position;
+            if (!body.Echoing)
+            {
+                body.Echoing = true;
+                body.EchoFrom = now;
+                Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, body.Position, 0.7f);
+                return;
+            }
+            const float apart = 0.8f;
+            var step = now - body.EchoFrom;
+            float distance = step.magnitude;
+            int count = Mathf.Min(10, Mathf.FloorToInt(distance / apart));
+            for (int k = 1; k <= count; k++)
+            {
+                body.Echoes++;
+                var color = Faded(body.Echoes % 2 == 0 ? TwinColor(ember) : TwinBright(ember), 0.45f);
+                TwinGhost(body, body.EchoFrom + step * (k * apart / distance), color, 0.4f);
+            }
+            if (count > 0) body.EchoFrom = distance > 10 * apart ? now : body.EchoFrom + step * (count * apart / distance);
+            if (Time.time < body.EchoAt) return;
+            body.EchoAt = Time.time + 0.06f;
+            Chips(body.Position, body.LastPosition - body.Position, TwinRamp(ember), 2, 14, 60);
+        }
+
+        void TwinGhost(Body body, Vector3 at, Color color, float life)
+        {
+            var ghost = Renderer(_root.transform, "Gate twin afterimage", body.Glow.sprite, color);
+            ghost.transform.localPosition = at;
+            ghost.flipX = body.Shape.flipX;
+            ghost.sortingOrder = body.Shape.sortingOrder - 1;
+            _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = life });
+        }
+
+        // Its way in, each new frame: the shell cracking, then bursting (both at once: one sound for the two), and the
+        // sword held up with a roar.
+        void GateTwinEntrance(Body body, int frame, int last, bool puff)
+        {
+            bool ember = IsEmber(body.Id);
+            var middle = body.Position + new Vector3(0, 1.3f, 0);
+            if (last < 0 && !ember) Hear(Sound.GateEntrance, body.Position, 1);
+            if (frame < GateTwinsArt.EnterBurst)
+            {
+                if (puff) Chips(middle + (Vector3)(Random.insideUnitCircle * 0.7f), Vector3.down, TwinRamp(ember), 1, 10, 60);
+                return;
+            }
+            if (last < GateTwinsArt.EnterBurst)
+            {
+                Chips(middle, Vector3.up, TwinRamp(ember), 14, 30, 360);
+                Chips(middle, Vector3.up, ember ? FxRamp.Smoke : FxRamp.Mist, 6, 22, 360);
+                AddFlash(middle, 1.6f, TwinBright(ember), FlashKind.Impact);
+                AddFlash(body.Position, 2.4f, TwinColor(ember), FlashKind.Ring);
+                Thud(body, 0.25f, 0.8f);
+            }
+            if (last < GateTwinsArt.EnterRaised && frame >= GateTwinsArt.EnterRaised)
+            {
+                AddFlash(middle + new Vector3(0, 1.4f, 0), 1.1f, TwinBright(ember), FlashKind.Sparkles);
+                if (!ember) HearRoar(FrostId, body.Position, 0.9f);
+            }
+        }
+
+        // One of the two going down, rising, or the two changing places; false for any other sign.
+        bool ShowTwinCue(SimEvent e, Body body)
+        {
+            if (e.Amount != World.CueFall && e.Amount != World.CueRise && e.Amount != World.CueSwap) return false;
+            if (body == null || !IsGateTwin(body.Id)) return true;
+            bool ember = IsEmber(body.Id);
+            var at = new Vector3(e.Position.X, e.Position.Y, 0);
+            var middle = at + new Vector3(0, 1.2f, 0);
+            if (e.Amount == World.CueSwap)
+            {
+                // Its shape left where it stood, and a flash where it steps out.
+                TwinGhost(body, body.Shape.transform.position - _root.transform.position, Faded(TwinBright(ember), 0.8f), 0.6f);
+                Chips(body.Position + new Vector3(0, 1.2f, 0), Vector3.up, TwinRamp(ember), 8, 20, 360);
+                AddFlash(middle, 1.5f, TwinBright(ember), FlashKind.Burst);
+                AddFlash(at, 2f, TwinColor(ember), FlashKind.Ring);
+                Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 0.9f);
+                return true;
+            }
+            if (e.Amount == World.CueFall)
+            {
+                _twinDown.Remove(e.Source);
+                _twinPulseAt[e.Source] = Time.time + 1f;
+                ShowBanner(ember ? "잿불이 쓰러졌다! 다시 일어서기 전에 서리도 쓰러뜨려라" : "서리가 쓰러졌다! 다시 일어서기 전에 잿불도 쓰러뜨려라");
+                Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+                Hear(Sound.Thump, at, 1);
+                Chips(middle, Vector3.up, TwinRamp(ember), 12, 24, 360);
+                AddFlash(middle, 1.6f, TwinBright(ember), FlashKind.Impact);
+                Shockwave(at, 3, TwinColor(ember), bold: true);
+                if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.12f);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f);
+                return true;
+            }
+            _twinRise[e.Source] = Time.time;
+            _twinDown.Remove(e.Source);
+            _twinPulseAt.Remove(e.Source);
+            ShowBanner(ember ? "잿불이 다시 일어섰다!" : "서리가 다시 일어섰다!");
+            Hear(Sound.GateRevived, at, 1);
+            Chips(at, Vector3.up, TwinRamp(ember), 14, 30, 120);
+            AddFlash(middle, 1.8f, TwinBright(ember), FlashKind.Burst);
+            Shockwave(at, 3.5f, TwinColor(ember), bold: true);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f);
+            return true;
+        }
+
+        // Where one of their blows lands; false for anyone else's.
+        bool GateTwinsLanded(HazardState hazard)
+        {
+            var (boss, id) = BlowOf(hazard);
+            if (!IsGateTwin(boss)) return false;
+            bool ember = IsEmber(boss);
+            var ramp = TwinRamp(ember);
+            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            var c = new BossContext { Ramp = ramp, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
+            void Shake(float most)
+            {
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, most);
+            }
+            switch (id)
+            {
+                case "ice_lance":
+                    // A spear of ice down the line.
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+                    c.Big = true;
+                    AddBossFx(BossFx.Rift, at, c);
+                    Shake(0.14f);
+                    Hear(Sound.GateIceCrack, at, 0.8f);
+                    return true;
+                case "frost_rush":
+                    if (!hazard.Harmful) return false;
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+                    AddBossFx(BossFx.Rift, at, c);
+                    Shake(0.1f);
+                    Hear(Sound.GateIceCrack, at, 0.6f);
+                    return true;
+                case "frost_sweep":
+                case "ember_sweep":
+                    // The blade through the wedge: rime, or fire.
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
+                    c.Width = hazard.Width;
+                    AddBossFx(ember ? BossFx.Cleave : BossFx.Talons, at, c);
+                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
+                    Shake(0.16f);
+                    Hear(Sound.Hit, at, 0.7f);
+                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 0.7f);
+                    return true;
+                case "ice_shard":
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+                    AddBossFx(BossFx.CrystalRing, at, c);
+                    Shake(0.12f);
+                    Hear(Sound.GateIceCrack, at, 0.8f);
+                    return true;
+                case "cinder_fall":
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+                    AddBossFx(BossFx.FireCall, at, c);
+                    Shake(0.14f);
+                    Hear(Sound.GateEmbers, at, 0.9f);
+                    return true;
+                case "mirror_step":
+                    // Where each came out: ice round the one, fire round the other.
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
+                    AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
+                    Shake(0.18f);
+                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+                    return true;
+                case "ice_and_ash":
+                    // Half the hall: its own light over all of it, blades of it standing up out of the floor.
+                    BlastLanded(hazard, ramp, chunks: false, light: false, wave: false);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        var spot = TwinHalfSpot(hazard, i);
+                        AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, new Vector3(spot.X, spot.Y, 0),
+                            new BossContext { Ramp = ramp, Size = 1.6f * Ppu, Seed = hazard.Id + i }, -0.04f * i);
+                    }
+                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f);
+                    Shake(0.35f);
+                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+                    Hear(Sound.Boom, at, 0.8f);
+                    return true;
+                case "frost_mirror":
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+                    AddBossFx(BossFx.Beam, at, c);
+                    Shake(0.2f);
+                    Hear(Sound.GateMirrorFire, at, 0.8f);
+                    return true;
+                case "door_vow":
+                    // The two lights meeting: cold and fire out of one middle, over the whole hall.
+                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
+                    Explode(at, 3, FxRamp.Fire, big: true);
+                    Chips(at + new Vector3(0, 1, 0), Vector3.up, FxRamp.Cold, 18, 44, 360);
+                    Chips(at + new Vector3(0, 1, 0), Vector3.up, FxRamp.Fire, 18, 44, 360);
+                    ScreenFlash(new Color(0.9f, 0.95f, 1f, 0.3f), 0.18f);
+                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.16f);
+                    Shake(0.45f);
+                    Hear(Sound.GateVowRelease, at, 1);
+                    return true;
+            }
+            // The roar's circle and anything else: the shared landing.
+            return false;
+        }
+
+        // A spot of the half of the floor a halving blow takes, spread by i; inside the arena.
+        Vec2 TwinHalfSpot(HazardState hazard, int i)
+        {
+            float reach = Mathf.Min(hazard.Size > 0 ? hazard.Size : 8, _client.ArenaRadius > 0 ? _client.ArenaRadius : 8) * 0.8f;
+            float angle = (-75 + 30 * i) * Mathf.Deg2Rad;
+            var way = hazard.Direction;
+            var side = new Vec2(-way.Y, way.X);
+            float far = reach * (i % 2 == 0 ? 0.55f : 0.9f);
+            return hazard.Position + way * (Mathf.Cos(angle) * far) + side * (Mathf.Sin(angle) * far);
+        }
+
+        // ---- Their fall, the two together: back, down on one knee with the points of the swords held out to each other,
+        // the light going out, and the body gone to ice or to ash. ----
+
+        const float TwinFallLie = 1.2f;
+        const float TwinFallFade = 1f;
+
+        void GateTwinFalls(int id, Vector3 at)
+        {
+            var (sector, ember) = _twinFaced.TryGetValue(id, out var faced) ? faced : (6, false);
+            _twinDown.Remove(id);
+            _twinRise.Remove(id);
+            _twinPulseAt.Remove(id);
+            _twinFaced.Remove(id);
+            var (view, turned) = BossSectors[sector];
+            var renderer = Renderer(_root.transform, "Fallen gate twin", null, Color.white);
+            renderer.transform.localPosition = at;
+            renderer.sortingOrder = FootOrder(at.y);
+            renderer.flipX = turned;
+            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Twin = true, Ember = ember });
+            Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+            if (!ember) HearRoar(FrostId, at, 0.8f);
+            AddFlash(at + new Vector3(0, 1.4f, 0), 1.5f, TwinBright(ember), FlashKind.Impact);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
+            ScreenFlash(Faded(TwinBright(ember), 0.25f), 0.15f);
+        }
+
+        // One frame of a fall; false once gone.
+        bool UpdateTwinFall(Fall fall)
+        {
+            float age = Time.time - fall.Since;
+            float down = GateTwinsArt.Seconds(GateTwinsPose.Die);
+            if (age > down + TwinFallLie + TwinFallFade)
+            {
+                Object.Destroy(fall.Renderer.gameObject);
+                return false;
+            }
+            int frames = GateTwinsArt.FramesOf(GateTwinsPose.Die);
+            int frame = age >= down ? frames - 1 : GateTwinsArt.FrameAt(GateTwinsPose.Die, age / down);
+            var at = fall.Renderer.transform.localPosition;
+            bool ember = fall.Ember;
+            if (frame != fall.Frame)
+            {
+                int last = fall.Frame;
+                fall.Frame = frame;
+                var view = fall.View;
+                fall.Renderer.sprite = Sprites.Get($"gatetwin/{(ember ? "e" : "f")}/{view}/{GateTwinsPose.Die}/{frame}/1", () => GateTwinsArt.Draw(view, GateTwinsPose.Die, frame, ember, 1),
+                    new Vector2(0.5f, GateTwinsArt.Floor / (float)GateTwinsArt.Height));
+                if (last < GateTwinsArt.FallKnelt && frame >= GateTwinsArt.FallKnelt)
+                {
+                    Hear(Sound.Thump, at, 1);
+                    Bits(at, Vector3.up, TwinColor(ember), 4);
+                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.15f);
+                }
+                if (last < GateTwinsArt.FallDark && frame >= GateTwinsArt.FallDark)
+                {
+                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 0.8f);
+                    AddFlash(at + new Vector3(0, 1, 0), 1.4f, TwinColor(ember), FlashKind.Ring);
+                }
+                // Coming apart: flakes falling off it, or sparks and smoke going up.
+                if (frame >= GateTwinsArt.FallDark)
+                    Chips(at + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.2f, 1.6f), 0), ember ? Vector3.up : Vector3.down, ember ? FxRamp.Smoke : FxRamp.Cold, 1, 14, 60);
+            }
+            fall.Renderer.color = new Color(1, 1, 1, 1 - Mathf.Clamp01((age - down - TwinFallLie) / TwinFallFade));
+            return true;
+        }
+
+        // ---- The cord that binds the two (HazardShape.Cord): half ice, half fire, laid from one to the other in pieces of
+        // two tiles, trembling the more the further apart they are. ----
+
+        // For the playtests.
+        public int CordsShown { get; private set; }
+
+        void DrawCord(List<SpriteRenderer> parts, HazardState cord)
+        {
+            foreach (var p in parts) p.enabled = false;
+            const float piece = GateTwinsArt.CordWidth / 16f;
+            float strain = Mathf.Clamp01(cord.Size / 14);
+            int step = Mathf.RoundToInt(strain * 3);
+            int frame = Mathf.FloorToInt(Time.time * 10) % GateTwinsArt.CordFrames;
+            var turn = Quaternion.Euler(0, 0, Mathf.Atan2(cord.Direction.Y, cord.Direction.X) * Mathf.Rad2Deg);
+            int count = Mathf.Max(1, Mathf.CeilToInt(cord.Size / piece));
+            float each = cord.Size / count;
+            for (int i = 0; i < count; i++)
+            {
+                var part = Part(parts, i, DarkOrder + 14);
+                var at = cord.Position + cord.Direction * ((i + 0.5f) * each) + new Vec2(0, 0.7f);
+                int shown = (frame + i) % GateTwinsArt.CordFrames;
+                part.sprite = Sprites.Centered($"fx/gatecord/{shown}/{step}", () => GateTwinsArt.Cord(shown, step / 3f));
+                part.transform.localPosition = new Vector3(at.X, at.Y, 0);
+                part.transform.localRotation = turn;
+                part.transform.localScale = new Vector3(Mathf.Max(0.01f, each / piece), 1, 1);
+                part.color = Color.white;
+            }
+        }
+
+        // ---- Their hall: the black castle's gate standing in its upper wall, its marks blazing while the two make their
+        // vow, and the wall of ice between them coming down at the second phase. ----
+
+        SpriteRenderer _blackGate;
+        DungeonInstance _gateHall;
+        float _gateGlow;
+        readonly List<(SpriteRenderer Renderer, float Since, int Variant)> _iceBreaks = new List<(SpriteRenderer, float, int)>();
+        bool _iceStood;
+        const float IceBreakSeconds = 0.7f;
+
+        // For the playtests: the gate is drawn, and the pieces of the wall coming down now.
+        public bool BlackGateShown => _blackGate != null && _blackGate.enabled;
+        public int IceBreaksShown => _iceBreaks.Count;
+
+        // How long the fallen one lies in all (12 seconds when the player fights alone, 8 with others).
+        public float TwinDownWhole(int id) => _twinDown.TryGetValue(id, out float whole) ? Mathf.Max(0.1f, whole) : World.TwinDownSeconds;
+
+        void DrawGateHall()
+        {
+            var hall = _client.DungeonHere;
+            if (hall?.Gate.Lair == null || !IsGateTwin(hall.Gate.Lair.Id)) hall = null;
+            if (hall != _gateHall)
+            {
+                _gateHall = hall;
+                _iceStood = false;
+                if (_blackGate != null) _blackGate.enabled = false;
+                if (hall != null) StandBlackGate();
+            }
+            if (hall != null)
+            {
+                bool vow = ActiveBoss is EntityView boss && boss.BossState == BossState.Telegraph && boss.BossAttack?.Id == "door_vow";
+                _gateGlow = Mathf.MoveTowards(_gateGlow, vow ? 1 : 0.25f, Time.deltaTime * (vow ? 0.6f : 1.5f));
+                if (_blackGate != null)
+                {
+                    int step = Mathf.RoundToInt(_gateGlow * 6);
+                    _blackGate.sprite = Sprites.Get($"fx/blackgate/{step}", () => GateTwinsArt.BlackGate(step / 6f), new Vector2(0.5f, 0));
+                }
+                WatchIceWall(hall);
+            }
+            for (int i = _iceBreaks.Count - 1; i >= 0; i--)
+            {
+                var (piece, since, variant) = _iceBreaks[i];
+                float t = (Time.time - since) / IceBreakSeconds;
+                if (t >= 1)
+                {
+                    Object.Destroy(piece.gameObject);
+                    _iceBreaks.RemoveAt(i);
+                    continue;
+                }
+                int step = Mathf.Clamp(Mathf.FloorToInt(t * 8), 0, 7);
+                piece.sprite = Sprites.Get($"fx/icewallbreak/{variant}/{step}", () => GateTwinsArt.IceWallBreak(step / 8f, variant), new Vector2(0.5f, 0.25f));
+            }
+        }
+
+        // The gate in the wall straight above the hall's middle: its foot on the first row that is wall (the wall of ice
+        // is none of that).
+        void StandBlackGate()
+        {
+            var shape = _client.ArenaShapes.Count == 0 ? null : _client.ArenaShapes.OrderBy(a => Vec2.Distance(a.Middle, _client.Position)).First();
+            if (shape == null)
+            {
+                _gateHall = null;
+                return;
+            }
+            int x = Mathf.FloorToInt(shape.Middle.X), y = Mathf.FloorToInt(shape.Middle.Y);
+            for (int up = 0; up < 24 && (_client.Map[x, y] == TileType.IceColumn || !_client.Map.IsSolid(x, y)); up++) y++;
+            if (_blackGate == null) _blackGate = Renderer(_root.transform, "Black gate", null, Color.white);
+            _blackGate.enabled = true;
+            _blackGate.transform.localPosition = new Vector3(x + 0.5f, y, 0);
+            _blackGate.sortingOrder = FootOrder(y);
+        }
+
+        void WatchIceWall(DungeonInstance hall)
+        {
+            bool stands = false;
+            foreach (var (_, x, y, _, from) in hall.Layout.Shifts)
+                if (from == TileType.IceColumn && _client.Map[x, y] == TileType.IceColumn) stands = true;
+            if (_iceStood && !stands)
+            {
+                foreach (var (_, x, y, _, from) in hall.Layout.Shifts)
+                {
+                    if (from != TileType.IceColumn) continue;
+                    var at = new Vector3(x + 0.5f, y, 0);
+                    var piece = Renderer(_root.transform, "Ice wall breaking", null, Color.white);
+                    piece.transform.localPosition = at;
+                    piece.sortingOrder = FootOrder(y);
+                    _iceBreaks.Add((piece, Time.time, (x + y) & 1));
+                    Chips(at + new Vector3(0, 0.6f, 0), Vector3.up, FxRamp.Cold, 3, 20, 360);
+                }
+                var middle = ActiveBoss is EntityView boss ? new Vector3(boss.Position.X, boss.Position.Y, 0) : _self.Position;
+                Hear(Sound.IceBreak, middle, 1);
+                Hear(Sound.GateIceCrack, middle, 1);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.35f);
+            }
+            _iceStood = stands;
+        }
+    }
+}

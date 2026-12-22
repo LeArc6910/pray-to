@@ -15,7 +15,7 @@ namespace Game.Core.Tests
         {
             var arenas = Bosses.Staged.Arenas;
             Assert.IsEmpty(arenas.Errors);
-            foreach (var boss in Bosses.Staged.Bosses)
+            foreach (var boss in Bosses.Staged.Fights)
             {
                 Assert.IsNotNull(boss.Arena, $"{boss.Id} has no row");
                 Assert.AreNotEqual(ArenaKind.Plain, boss.Arena.Kind, boss.Id);
@@ -23,7 +23,7 @@ namespace Game.Core.Tests
                 Assert.Greater(boss.Arena.Seconds, 0, boss.Id);
                 Assert.LessOrEqual(boss.Arena.Again, 1.5f, $"{boss.Id}: seen before, it is short");
             }
-            Assert.AreEqual(Bosses.Staged.Bosses.Count, arenas.Arenas.Select(a => a.Kind).Distinct().Count(), "no two arenas alike");
+            Assert.AreEqual(Bosses.Staged.Fights.Count(), arenas.Arenas.Select(a => a.Kind).Distinct().Count(), "no two arenas alike");
             Assert.AreEqual(BossEntrance.Burrow, Bosses.Staged.Find("vein_eater").Arena.Entrance);
             Assert.AreEqual(BossEntrance.Seated, Bosses.Staged.Find("shrine_samurai").Arena.Entrance);
             Assert.AreEqual(BossEntrance.Stride, Bosses.Staged.Find("black_knight").Arena.Entrance);
@@ -36,7 +36,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(BossEntrance.Rift, Bosses.Staged.Find("void_lord").Arena.Entrance);
             Assert.AreEqual(BossEntrance.Manifest, Bosses.Staged.Find("crown_wraith").Arena.Entrance);
             Assert.AreEqual(BossEntrance.Erupt, Bosses.Staged.Find("lava_titan").Arena.Entrance);
-            Assert.AreEqual(0, Bosses.Staged.Bosses.Count(b => b.Arena.Entrance == BossEntrance.Common));
+            Assert.AreEqual(0, Bosses.Staged.Fights.Count(b => b.Arena.Entrance == BossEntrance.Common));
             // The bosses who speak (Docs/Scenario.md): a word as they come in and as they fall, short enough for a phone.
             foreach (string id in new[] { "mad_general", "crown_wraith", "void_lord", "shrine_samurai", "black_knight" })
             {
@@ -275,6 +275,7 @@ namespace Game.Core.Tests
                 [ArenaKind.Mine] = new[] { (new[] { TileType.Rail }, 25), (new[] { TileType.MineCart }, 1), (new[] { TileType.OrePile }, 3), (new[] { TileType.Fissure }, 6) },
                 [ArenaKind.Dojo] = new[] { (new[] { TileType.CherryTree }, 4), (new[] { TileType.Torii }, 2), (new[] { TileType.Petals }, 20), (new[] { TileType.ArenaInlay }, 30) },
                 [ArenaKind.Hall] = new[] { (new[] { TileType.ArenaCarpet }, 15), (new[] { TileType.Throne }, 1), (new[] { TileType.ArmorStand }, 5), (new[] { TileType.Pillar }, 4) },
+                [ArenaKind.Gate] = new (TileType[], int)[0], // only ever a lair (BossLairTests)
                 [ArenaKind.Web] = new[] { (new[] { TileType.Cobweb }, 60), (new[] { TileType.Cocoon }, 5), (new[] { TileType.Bones }, 3) },
             };
             foreach (ArenaKind kind in System.Enum.GetValues(typeof(ArenaKind)))
@@ -325,9 +326,9 @@ namespace Game.Core.Tests
             Assert.IsTrue(plain.ArenaKinds.All(k => k == ArenaKind.Plain));
 
             // Each boss's arena is of its kind, where the host puts the boss.
-            var cave = Bosses.Staged.Bosses.Where(b => b.Place == null).ToList();
+            var cave = Bosses.Staged.Fights.Where(b => b.Place == null).ToList();
             for (int i = 0; i < cave.Count && i < world.CaveArenas; i++) Assert.AreEqual(cave[i].Arena.Kind, world.ArenaKinds[i], $"seed {seed}: {cave[i].Id}");
-            foreach (var boss in Bosses.Staged.Bosses.Where(b => b.Place != null))
+            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Place != null && b.GateBiome == null))
             {
                 Assert.IsTrue(world.PlaceArenas.TryGetValue(boss.Place, out var at), $"seed {seed}: {boss.Id} has no arena");
                 Assert.AreEqual(boss.Arena.Kind, world.ArenaKindAt(at), $"seed {seed}: {boss.Id}");

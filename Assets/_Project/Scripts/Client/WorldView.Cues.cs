@@ -62,6 +62,8 @@ namespace Game.Client
             }
             // Images formed, a blow from behind, a rewind (R4b).
             if (ShowMirrorCue(e, body)) return;
+            // One of a pair falling, rising or changing places (EB1).
+            if (ShowTwinCue(e, body)) return;
             CuesSeen++;
             body.CueAt = Time.time;
             var feet = body.Position;

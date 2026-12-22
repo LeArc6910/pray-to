@@ -67,6 +67,9 @@ namespace Game.Client
                 : biome == Biome.Crystal ? 5 : biome == Biome.Lake ? 6
                 // 7 in the lava zone (a charred tree still alight), 8 in the abyss (a tree of stars): 묶음 B4a.
                 : biome == Biome.Lava ? 7 : biome == Biome.Abyss ? 8 : 0;
+            // Columns in a row north and south are one wall of ice (the gate twins' hall, EB1): 16, and which way it goes on.
+            if (type == TileType.IceColumn && (IceAt(map, x, y + 1) || IceAt(map, x, y - 1)))
+                return 16 | (IceAt(map, x, y + 1) ? 8 : 0) | (IceAt(map, x, y - 1) ? 4 : 0) | (BiomeArt.Variant(type, x, y) & 3);
             if (type == TileType.RingCap || type == TileType.IceColumn) return BiomeArt.Variant(type, x, y);
             // The towns' buildings in their town's look (묶음 T5, TownLooks): 0 plain, else the look's number.
             // A miner's hut in a town: 1 + its town's look (1 the plain look's lived-in hut); the cave's old one 0.
@@ -76,6 +79,8 @@ namespace Game.Client
             return PropArt.BiomeLook(type, biome);
         }
 
+        static bool IceAt(TileMap map, int x, int y) => map.InBounds(x, y) && map[x, y] == TileType.IceColumn;
+
         // The picture for a tile's kind and shape (ShapeAt); lit: a house's windows lit (evening and night).
         public static PixelImage Picture(TileType type, Kind kind, int shape, bool lit)
         {
@@ -84,7 +89,7 @@ namespace Game.Client
             if (BiomeProps.Is(type)) return BiomeArt.Prop(type, shape);
             if (type == TileType.MushroomTree && shape != 0) return BiomeArt.PlaceTree(shape == 2 ? Biome.Mushroom : shape == 3 ? Biome.Ice : shape == 4 ? Biome.Sand : shape == 5 ? Biome.Crystal : shape == 6 ? Biome.Lake : shape == 7 ? Biome.Lava : shape == 8 ? Biome.Abyss : Biome.Cave);
             if (type == TileType.RingCap) return BiomeArt.RingCap(shape);
-            if (type == TileType.IceColumn) return BiomeArt.IceColumn(shape);
+            if (type == TileType.IceColumn) return (shape & 16) != 0 ? GateTwinsArt.IceWall(shape & 3, (shape & 8) != 0, (shape & 4) != 0) : BiomeArt.IceColumn(shape);
             // A miner's hut in a town takes its town's look (the cave's landmark huts stand in the dirt cave: the plain one).
             // Its windows lit only in the evening and at night, as the houses' are.
             if (shape != 0 && type == TileType.MinerHut && PropArt.TownMinerHut((TownLook)(shape - 1)) is PixelImage hut) return lit ? hut : PropArt.Daylit(hut);

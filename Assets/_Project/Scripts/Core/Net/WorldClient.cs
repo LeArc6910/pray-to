@@ -91,8 +91,10 @@ namespace Game.Core
         // Where its shots will go, as the host says before they fly (EntityState.Aim).
         public int Aim { get; }
         // A boss winding up a burst or a spiral all the way round: the angle its first shot leaves at (radians).
-        public bool AimsRound => Kind == EntityKind.Boss && Aim > 0;
+        public bool AimsRound => Kind == EntityKind.Boss && Aim > 0 && BossState != BossState.Down;
         public float AimAngle => World.AimAngle(Aim - 1);
+        // One of a pair that is down (EB1): the seconds until it rises.
+        public float DownSeconds => Kind == EntityKind.Boss && BossState == BossState.Down ? Aim * World.TickSeconds : 0;
         // A monster about to loose single shots: the player they are aimed at (0 for none).
         public int AimTarget => Kind == EntityKind.Monster ? Aim : 0;
         public bool IsPlayer => Kind == EntityKind.Player;
@@ -1049,7 +1051,7 @@ namespace Game.Core
 
         // What there is to find in a group, as the sheets have it here.
         public IReadOnlyList<(RecordKind Kind, string Id, string Name)> RecordEntries(RecordGroup group) =>
-            Game.Core.Records.Entries(group, _monsters, _bosses?.Bosses, _loot, Tiles);
+            Game.Core.Records.Entries(group, _monsters, _bosses?.Fights.ToList(), _loot, Tiles);
 
         // Experience in each life skill (LifeSkill order): from the save, and as the host tells.
         public int[] LifeExperience => _life ??= ReadLife();

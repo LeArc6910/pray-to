@@ -95,6 +95,8 @@ namespace CoreSandbox
             }
 
             var toArena = new FlowField(world.Map);
+            // The middle may be a wall (ArenaForm.Split): the open ground nearest to it.
+            for (int off = 0; off < 6 && Collision.Overlaps(world.Map, arena, World.PlayerRadius); off++) arena += new Vec2(1, 0);
             toArena.Build(new[] { arena }, 200);
             int reactionTicks = World.Ticks(reaction);
             var takenByAttack = new Dictionary<string, int>();
@@ -112,7 +114,7 @@ namespace CoreSandbox
                 foreach (var bot in bots)
                 {
                     Drive(world, bot.Player, toArena, arena, reactionTicks, dodge);
-                    var boss = world.Bosses.FirstOrDefault();
+                    var boss = Prey(world);
                     bool fighting = boss != null && boss.Arena.Holds(bot.Player.Position, 2);
                     bot.Skills.Use(world, boss?.Position ?? arena, fighting);
                 }
@@ -142,7 +144,7 @@ namespace CoreSandbox
                     {
                         bot.Taken += e.Amount;
                         string cause = world.FindBoss(e.Source) == null && e.Cause == 0 ? "슬라임"
-                            : e.Cause == 0 ? "포효" : definition.Attacks[e.Cause - 1].Name;
+                            : e.Cause == 0 ? "포효" : (world.FindBoss(e.Source)?.Definition ?? definition).Attacks[e.Cause - 1].Name;
                         takenByAttack[cause] = takenByAttack.GetValueOrDefault(cause) + e.Amount;
                     }
                     if (e.Type == SimEventType.Hit && bots.Any(b => b.Player.Id == e.Source) && world.Bosses.Any(b => b.Id == e.Target)) dealt += e.Amount;
@@ -197,7 +199,7 @@ namespace CoreSandbox
         static void Drive(World world, Player player, FlowField toArena, Vec2 arena, int reactionTicks, bool dodge)
         {
             if (player.IsDead) return;
-            var boss = world.Bosses.FirstOrDefault();
+            var boss = Prey(world);
             var target = boss?.Position ?? arena;
             float targetRadius = boss?.Definition.Radius ?? 0;
             // A vein the boss would eat to rage is broken first (R2b, the vein eater), and an interlude's eggs or a banner
@@ -256,6 +258,19 @@ namespace CoreSandbox
             world.SetAttacking(player.Id, inReach);
         }
 
+        // The boss the bots are at. Of a pair (EB1) the one with more health left, kept until the other has a good deal
+        // more, so both go down together; never one that is down while the other stands.
+        static Boss Prey(World world)
+        {
+            var bodies = world.Bosses.Where(b => b.State != BossState.Down).ToList();
+            var most = bodies.OrderByDescending(b => b.Health).FirstOrDefault() ?? world.Bosses.FirstOrDefault();
+            var last = bodies.FirstOrDefault(b => b.Id == _prey);
+            if (last != null && most.Health - last.Health < most.MaxHealth * 0.08f && last.Health > last.MaxHealth * 0.08f) return last;
+            _prey = most?.Id ?? 0;
+            return most;
+        }
+
+        static int _prey;
         static FlowField _chase;
         static long _chaseTick;
         static TileMap _chaseMap;

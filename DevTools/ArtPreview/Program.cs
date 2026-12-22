@@ -31,6 +31,11 @@ namespace Game.Client
                 TellsCheck.Write(anim);
                 return 0;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "gate_twins")
+            {
+                // --only gate_twins: the gate twins Frost and Ember, their motions, effects and sounds (out/anim/gate_twins/, GateTwinsMotions).
+                return Motions.GateTwins(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "gate_twins")) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
@@ -1195,7 +1200,7 @@ namespace Game.Client
             var world = WorldGenerator.Generate(7, WorldGenerator.GameSize, WorldGenerator.GameSize, story, arenas, WorldGenerator.NewWorldVersion);
             var images = new List<PixelImage>();
             int cave = 0;
-            foreach (var boss in bosses.Bosses)
+            foreach (var boss in bosses.Fights)
             {
                 Vec2 at;
                 if (boss.Place == null) at = world.Arenas[cave++];

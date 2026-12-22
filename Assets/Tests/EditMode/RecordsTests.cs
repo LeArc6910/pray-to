@@ -201,7 +201,7 @@ namespace Game.Core.Tests
             {
                 Assert.IsTrue(achievement.Rewards.All(r => Gear.Data.FindMaterial(r.Material) != null), achievement.Id);
                 if (achievement.Group == RecordGroup.Felled) continue;
-                int there = achievement.Group == RecordGroup.Bosses ? Bosses.Shipped.Bosses.Count : world.RecordEntries(achievement.Group).Count;
+                int there = achievement.Group == RecordGroup.Bosses ? Bosses.Shipped.Fights.Count() : world.RecordEntries(achievement.Group).Count;
                 Assert.GreaterOrEqual(there, achievement.Need, achievement.Id);
             }
         }

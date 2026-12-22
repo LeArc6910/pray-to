@@ -263,7 +263,43 @@ namespace Game.Core
                 if (definition == null) continue;
                 gates.Add(new DungeonGate(first + gates.Count, x, y, world.Biomes[x, y], lair: definition));
             }
+            foreach (var boss in bosses?.Bosses.Where(b => b.GateBiome != null && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
+                if (GateSpot(world, boss.GateBiome.Value, gates) is (int X, int Y) at)
+                    gates.Add(new DungeonGate(first + gates.Count, at.X, at.Y, boss.GateBiome.Value, lair: boss));
             return gates;
+        }
+
+        // How far a boss's own gate keeps from every other door, and the clear floor round it (tiles each way).
+        const int GateApart = 10, GateClear = 1;
+
+        // Where a boss's own gate stands (BossDefinition.GateBiome): in the biome's room farthest from the spawn that has
+        // no business of its own, on the clear floor nearest its middle. From the map as made alone, so the host and every
+        // client find the same spot. Null in a world without rooms or without that biome.
+        static (int X, int Y)? GateSpot(GeneratedWorld world, Biome biome, List<DungeonGate> lairs)
+        {
+            if (world.Rooms == null) return null;
+            var map = world.Map;
+            var others = Gates(world.Rooms, map).Concat(lairs).ToList();
+            bool Clear(int x, int y)
+            {
+                for (int dy = -GateClear; dy <= GateClear; dy++)
+                    for (int dx = -GateClear; dx <= GateClear; dx++)
+                    {
+                        if (!map.InBounds(x + dx, y + dy) || map.IsEdge(x + dx, y + dy) || world.Biomes[x + dx, y + dy] != biome) return false;
+                        var type = map[x + dx, y + dy];
+                        if (type != TileType.Floor && type != TileType.IceFloor) return false;
+                    }
+                return others.All(g => Math.Abs(g.X - x) > GateApart || Math.Abs(g.Y - y) > GateApart);
+            }
+            float Far(RoomNode room) => (room.Center - world.Spawn).LengthSquared;
+            var rooms = world.Rooms.Nodes.Where(n => n.Biome == biome && n.Kind == RoomKind.Room)
+                .OrderBy(n => n.Role == RoomRole.Plain || n.Role == RoomRole.Pack ? 0 : 1).ThenByDescending(Far).ThenBy(n => n.Index);
+            foreach (var room in rooms)
+                for (int r = 0; r <= Math.Max(2, room.Radius); r++)
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && Clear(room.X + dx, room.Y + dy)) return (room.X + dx, room.Y + dy);
+            return null;
         }
 
         public static List<DungeonGate> Gates(RoomGraph rooms, TileMap map)

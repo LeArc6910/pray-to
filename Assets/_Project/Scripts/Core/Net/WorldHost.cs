@@ -157,14 +157,14 @@ namespace Game.Core
             if (classes?.Life != null) World.LifeSheet = classes.Life;
             // Each boss in its own arena, in sheet order: the first near the spawn, the next in the deep zone.
             // A boss with a place (bosses.csv place, 2026-11-10) waits in the arena beside it, when the world has it.
-            var caveBosses = bosses?.Bosses.Where(b => b.Place == null).ToList() ?? new List<BossDefinition>();
+            var caveBosses = bosses?.Bosses.Where(b => b.Place == null && !b.IsSecond).ToList() ?? new List<BossDefinition>();
             for (int i = 0; i < caveBosses.Count && i < _generated.CaveArenas; i++)
             {
                 // A boss of a lair waits behind its door instead (A4).
                 if (_generated.HasLair(caveBosses[i].Id)) continue;
                 World.PlaceBoss(caveBosses[i], _generated.ShapeOf(_generated.Arenas[i]));
             }
-            foreach (var boss in bosses?.Bosses.Where(b => b.Place != null) ?? Enumerable.Empty<BossDefinition>())
+            foreach (var boss in bosses?.Bosses.Where(b => b.Place != null && !b.IsSecond) ?? Enumerable.Empty<BossDefinition>())
             {
                 if (_generated.HasLair(boss.Id)) continue;
                 if (_generated.PlaceArenas.TryGetValue(boss.Place, out var arena)) World.PlaceBoss(boss, _generated.ShapeOf(arena));
@@ -172,7 +172,7 @@ namespace Game.Core
             // The places first: some people keep shop in them.
             if (story != null) World.SetStory(story, _generated.Places);
             // The boss gates of the bosses this world has (World.Gates.cs, XP2).
-            if (bosses != null) World.KnowBosses(bosses.Bosses.Select(b => b.Id));
+            if (bosses != null) World.KnowBosses(bosses.Bosses.Where(b => !b.IsSecond).Select(b => b.Id));
             if (npcs != null) World.SetNpcs(npcs);
             // A world of rooms keeps its monsters in packs in its pack rooms (World.Packs.cs).
             World.SetRooms(_generated.Rooms);
@@ -916,7 +916,7 @@ namespace Game.Core
                 .Select(h => new HazardState(
                     h.Id, h.Shape, h.Position, h.Direction, h.Size, h.Width,
                     (int)(h.ResolveTick - World.Tick), (int)(h.ResolveTick - h.StartTick), h.Damage > 0,
-                    WarningOf(h), h.Mark != 0 ? (byte)(HazardState.MonsterMark | h.Mark) : (byte)Math.Min(h.Cause, HazardState.MonsterMark - 1)))
+                    WarningOf(h), h.Mark != 0 ? (byte)(HazardState.MonsterMark | h.Mark) : (byte)Math.Min(WireCause(h), HazardState.MonsterMark - 1)))
                 .ToList();
 
             // When there are too many, what changes the fight matters most and swings least. A fallen boss is no longer
@@ -1152,6 +1152,14 @@ namespace Game.Core
                 return hazard.Cause >= 1 && hazard.Cause <= monster.Count ? World.WarningOf(enemy.Elite, enemy.Definition, monster[hazard.Cause - 1], enemy.FromBoss) : AttackWarning.Marked;
             var attacks = World.FindBoss(hazard.Source)?.Definition.Attacks;
             return attacks != null && hazard.Cause >= 1 && hazard.Cause <= attacks.Count ? attacks[hazard.Cause - 1].Warning : AttackWarning.Marked;
+        }
+
+        // Which attack laid it, for the view. A pair (EB1, bosses.csv twin) is one fight in view: the second's attacks
+        // are counted on after the first's (BossDefinition.AttackOf).
+        int WireCause(Hazard hazard)
+        {
+            var body = hazard.Cause >= 1 ? World.FindBoss(hazard.Source) : null;
+            return body?.IsSecond == true && hazard.Cause <= body.Definition.Attacks.Count ? hazard.Cause + body.Definition.Twin.Attacks.Count : hazard.Cause;
         }
 
         static int IndexOf<T>(IReadOnlyList<T> list, T item) where T : class

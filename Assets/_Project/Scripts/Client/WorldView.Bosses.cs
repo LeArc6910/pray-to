@@ -40,7 +40,8 @@ namespace Game.Client
         public bool WarningShown => _others.Values.Any(b => b.Sign != null && b.Sign.enabled);
         // Whether the boss in the fight glows its tell's colour while it winds up (2026-12-03, Docs/Bosses.md 경고 표시:
         // every boss attack, plain blows too, glows and marks its reach).
-        public bool BossTellShown => ActiveBoss is EntityView view && view.BossState == BossState.Telegraph && !Unmarked(view);
+        public bool BossTellShown => Winding(ActiveBoss) || Winding(ActiveTwin);
+        static bool Winding(EntityView? boss) => boss is EntityView view && view.BossState == BossState.Telegraph && !Unmarked(view);
 
         // How far the last frame got (1 entities, 2 past them, 3 past the marks, 4 past the events), and how each boss
         // body is drawn: where, its sprite and its colour, for the playtests to see why a boss would not show.
@@ -48,13 +49,13 @@ namespace Game.Client
         public string RenderTrace => _rendered + " " + string.Join(" ", _others.Values.Where(b => b.Kind == BodyKind.Boss).Select(b =>
             $"{b.Id}@{b.Root.localPosition.x:0.0},{b.Root.localPosition.y:0.0}:{(b.Shape.sprite == null ? "nosprite" : b.Shape.sprite.name + "/" + b.Shape.sprite.rect.width + "x" + b.Shape.sprite.rect.height)}:a{b.Shape.color.a:0.00}:o{b.Shape.sortingOrder}:{(b.Shape.enabled ? "on" : "off")}:f{b.Frame}"));
 
-        BossAttack AttackOf(HazardState hazard) =>
-            _bossInView != null && hazard.Cause >= 1 && hazard.Cause <= _bossInView.Attacks.Count ? _bossInView.Attacks[hazard.Cause - 1] : null;
+        // A pair (EB1) is one fight: the second's attacks are counted on after the first's.
+        BossAttack AttackOf(HazardState hazard) => _bossInView?.AttackOf(hazard.Cause).Attack;
 
         // A boss's attack and when it started on it (or changed state), for the poses and the warning sign.
         void TrackBoss(Body body, EntityView view)
         {
-            _bossInView = view.Boss;
+            _bossInView = view.Boss.IsSecond ? view.Boss.Twin : view.Boss;
             _bossPhaseInView = view.Phase;
             if (body.BossState != view.BossState || body.BossAttack != view.BossAttack)
             {
@@ -73,11 +74,14 @@ namespace Game.Client
             body.BossPhase = view.Phase;
             // How it comes in (arenas.csv, WorldView.Entrance.cs): its own motion or the common one, the whole of it
             // or the short way, and for how long.
-            var arena = view.Boss.Arena;
+            var arena = ArenaOf(view.Boss);
             body.OwnEntrance = arena != null && arena.Entrance != BossEntrance.Common;
             body.EntersAgain = view.EntersAgain;
             body.EnterSeconds = arena == null ? 1 : Mathf.Max(0.1f, view.EntersAgain ? arena.Again : arena.Seconds);
         }
+
+        // The second of a pair shares the first's arena and entrance.
+        static ArenaDefinition ArenaOf(BossDefinition boss) => boss.Arena ?? (boss.IsSecond ? boss.Twin.Arena : null);
 
         // An attack the boss alone announces gives no glow: only its wind-up.
         static bool Unmarked(EntityView view) => view.BossAttack != null && view.BossAttack.Warning == AttackWarning.Hidden;
@@ -102,6 +106,7 @@ namespace Game.Client
             if (body.Id == "void_lord") VoidLordExtras(body, view);
             if (body.Id == "crown_wraith") CrownWraithExtras(body, view);
             if (body.Id == "crystal_queen") CrystalQueenExtras(body, view);
+            if (IsGateTwin(body.Id)) GateTwinsExtras(body, view);
             if (body.Id == "mad_general") GeneralExtras(body, view);
         }
 
@@ -368,7 +373,7 @@ namespace Game.Client
         // Where the attack the boss is on comes down: its mark on the ground.
         bool LandingOf(BossAttack attack, out Vector3 at)
         {
-            int cause = _bossInView == null ? 0 : _bossInView.Attacks.ToList().IndexOf(attack) + 1;
+            int cause = _bossInView == null ? 0 : _bossInView.CauseOf(attack);
             foreach (var mark in _marks.Values)
             {
                 if (cause == 0 || mark.State.Cause != cause) continue;

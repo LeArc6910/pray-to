@@ -94,7 +94,7 @@ namespace Game.Core
                     return (monsters?.Monsters ?? Enumerable.Empty<MonsterDefinition>()).Where(m => m.Weight > 0 || IsSummoned(m, bosses))
                         .Select(m => (RecordKind.Kill, m.Id, m.Name)).ToList();
                 case RecordGroup.Bosses:
-                    return (bosses ?? Enumerable.Empty<BossDefinition>()).Select(b => (RecordKind.Boss, b.Id, b.Name)).Distinct().ToList();
+                    return (bosses ?? Enumerable.Empty<BossDefinition>()).Where(b => !b.IsSecond).Select(b => (RecordKind.Boss, b.Id, b.Name)).Distinct().ToList();
                 case RecordGroup.Fish:
                     return (loot?.Materials ?? Enumerable.Empty<MaterialDefinition>()).Where(m => m.Fish != null && m.Base == null)
                         .Select(m => (RecordKind.Found, m.Id, m.Name)).ToList();

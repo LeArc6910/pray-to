@@ -1157,6 +1157,8 @@ namespace Game.Client
             Style("#2E3038", "#25272E", "#444854", "#14151A"),
             // Web: grey stone under dust and silk.
             Style("#48424E", "#403B46", "#5C5566", "#28232C"),
+            // Gate: the black court before the demon king's door, rimed blue in its seams.
+            Style("#2C303C", "#262A35", "#454D62", "#13151C", crack: "#5C86B8"),
         };
 
         // The boss arena: flagstones, one to a tile, so it reads as a made place and not a cave; or loose ground,

@@ -90,6 +90,8 @@ namespace Game.Client
             "vein_eater" => new Color(0.3f, 0.86f, 0.76f),
             "black_knight" => new Color(1f, 0.36f, 0.26f),
             "silk_mother" => new Color(0.52f, 0.92f, 0.36f),
+            "gate_twins" => new Color(0.6f, 0.86f, 1f),
+            "gate_twins_ember" => new Color(1f, 0.6f, 0.24f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -285,6 +287,10 @@ namespace Game.Client
             // The ougi's second cut (finisher review B: round itself, then all but its side) has its picture too.
             ("shrine_samurai", "ougi_ring") => OwnOf(boss, "ougi"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
+            // The twins' two borrow others' pictures (Docs/Bosses.md 쌍둥이): the queen's stars for the mirrors' light, the
+            // knight's judgement for the vow at the gate.
+            ("gate_twins", "frost_mirror") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
+            ("gate_twins", "door_vow") => new OwnFinisher(BossFx.KnightGather, FxAt.Middle, 3, BossFx.KnightJudgement, FxAt.Middle, 7, BossFx.KnightRift, 7, lift: 1.4f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

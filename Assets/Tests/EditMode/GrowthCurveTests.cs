@@ -9,11 +9,11 @@ namespace Game.Core.Tests
     // flattens the stairs fails here.
     public class GrowthCurveTests
     {
-        static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void" };
+        static readonly string[] Tiers = { "copper", "iron", "mithril", "obsidian", "void", "stardust" };
         static readonly string[] Slots = { "sword", "armor", "helmet", "boots", "ring", "amulet" };
 
         // The tier of gear a boss is met in: its level's tens (a level 23 boss is a mithril boss), copper below 10.
-        static int TierOf(BossDefinition boss) => Math.Min(Tiers.Length - 1, boss.Level / 10);
+        static int TierOf(BossDefinition boss) => Math.Min(Tiers.Length, DamageBands.BandOfLevel(boss.Level)) - 1;
 
         static PlayerStats Wearing(int tier, int level) =>
             PlayerStats.From(Gear.Wearing(Slots.Select(s => $"{Tiers[tier]}_{s}").ToArray()), level: level);
@@ -106,24 +106,26 @@ namespace Game.Core.Tests
         [Test]
         public void BossesGrowWithTheirLevel()
         {
-            var ladder = Bosses.Shipped.Bosses.OrderBy(b => b.Level).ToList();
+            // A pair is one fight: both of its healths together.
+            static float Whole(BossDefinition boss) => boss.Health + (boss.Twin?.Health ?? 0);
+            var ladder = Bosses.Shipped.Fights.OrderBy(b => b.Level).ToList();
             for (int i = 1; i < ladder.Count; i++)
             {
-                Assert.GreaterOrEqual(ladder[i].Health, ladder[i - 1].Health * 0.9f, $"{ladder[i].Id} after {ladder[i - 1].Id}");
+                Assert.GreaterOrEqual(Whole(ladder[i]), Whole(ladder[i - 1]) * 0.9f, $"{ladder[i].Id} after {ladder[i - 1].Id}");
             }
             // The first boss of each tier has well over twice the health of the first of the tier below.
             var firsts = ladder.GroupBy(TierOf).OrderBy(g => g.Key).Select(g => g.First()).ToList();
             Assert.AreEqual(Tiers.Length, firsts.Count, "a boss in every tier");
             for (int i = 1; i < firsts.Count; i++)
             {
-                Assert.Greater(firsts[i].Health, firsts[i - 1].Health * 2f, $"{firsts[i].Id} after {firsts[i - 1].Id}");
+                Assert.Greater(Whole(firsts[i]), Whole(firsts[i - 1]) * 2f, $"{firsts[i].Id} after {firsts[i - 1].Id}");
             }
         }
 
         [Test]
         public void ABossIsAWallForTheTierBelow()
         {
-            foreach (var boss in Bosses.Shipped.Bosses)
+            foreach (var boss in Bosses.Shipped.Fights)
             {
                 int tier = TierOf(boss);
                 if (tier == 0) continue; // The first boss is met in the first gear: there is nothing below it.

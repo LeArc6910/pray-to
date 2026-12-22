@@ -1061,6 +1061,9 @@ namespace Game.Core
         // A finisher named (2026-11-29, Docs/BossFinishers.md 결정): it stands still gathering itself for
         // World.AnnounceSeconds with its name on the screen before its telegraph is laid.
         Announce,
+        // One of a pair (EB1, bosses.csv twin) with its health gone while the other still stands: it lies unhurt until its
+        // time is up and it rises again (World.BossTwin.cs).
+        Down,
     }
 
     public sealed class Boss
@@ -1070,6 +1073,7 @@ namespace Game.Core
             Id = id;
             Definition = definition;
             Arena = arena;
+            Start = arena.Middle;
             Position = arena.Middle;
             Health = definition.Health;
             MaxHealth = definition.Health;
@@ -1082,11 +1086,28 @@ namespace Game.Core
         // The ground it fights on (A1, Docs/BossArenas.md 4절): Home is its middle, ArenaRadius how far it reaches.
         public ArenaShape Arena { get; }
         public Vec2 Home => Arena.Middle;
+        // Where it waits asleep and goes back to: its arena's middle, or a twin's place beside the other.
+        public Vec2 Start { get; internal set; }
+
+        // ---- A pair (EB1, bosses.csv twin, World.BossTwin.cs) ----
+        // The other body, or null for a boss alone. The second (the one the sheet's twin column names) follows the first
+        // in everything they share: waking, fighters, phases, the fall and the drops.
+        public Boss Twin { get; internal set; }
+        public bool IsSecond { get; internal set; }
+        public Boss Lead => IsSecond && Twin != null ? Twin : this;
+        // The tick its last telegraph began; the other body does not start one right on top of it (World.TwinBeat).
+        internal long WindUpTick { get; set; } = -1000;
+        // How long this fall lasts in all (ticks), for the rising's bar.
+        public int DownTicks { get; internal set; }
+
         // Its fighters (Docs/BossEncounters.md 2절): the players at its arena when it woke, its health counted for them
         // and fixed for the fight. One who walks out stops being one; one who falls moves to Fallen and still shares
         // the win. Nobody else gets through its fog wall. Also where along its round a roaming boss is.
-        internal HashSet<int> CountedFor { get; } = new HashSet<int>();
-        internal HashSet<int> Fallen { get; } = new HashSet<int>();
+        // A pair's are the first's.
+        internal HashSet<int> CountedFor => IsSecond && Twin != null ? Twin.CountedFor : _countedFor;
+        internal HashSet<int> Fallen => IsSecond && Twin != null ? Twin.Fallen : _fallen;
+        readonly HashSet<int> _countedFor = new HashSet<int>();
+        readonly HashSet<int> _fallen = new HashSet<int>();
         public int RoamStep { get; internal set; }
         // Its gimmick while it sleeps (World.BossGimmick, Docs/BossEncounters.md 3절): the step it is on, what of it is
         // done, the next in order of an ordered step, and the foe of a duel standing now. Not saved: from the start
@@ -1116,7 +1137,7 @@ namespace Game.Core
         public bool IsDead => Health <= 0;
         // Out of reach asleep (only its waking starts the fight, Docs/BossEncounters.md 2절), while it roars, and while
         // it is underground or in the air before a burrow or a leap comes down.
-        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || Away;
+        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || State == BossState.Down || Away;
         public bool Away => State == BossState.Telegraph && Attack != null && (Attack.GoesAway || Attack.Shape == AttackShape.Clone);
         // Set back by a wipe in a world that had felled it before (BE5): it goes back to its empty place (World.BossCall).
         internal bool Dismissed { get; set; }
@@ -1338,6 +1359,9 @@ namespace Game.Core
         // R4b (2026-11-28, the void lord's star maze): a ring from Width out to Size, all but a gap of World.MazeGap
         // degrees round Direction.
         Maze,
+        // EB1 (a pair's joint attack, AttackShape.Cord): a cord from Position along Direction, Size long and Width across,
+        // that goes with the two bodies it runs between; whoever touches it is hurt (World.WorkCord).
+        Cord,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1415,10 +1439,13 @@ namespace Game.Core
         internal int Group { get; set; }
         // A web or a pool of venom: it does its work while it lies there, and nothing when its time is up.
         public bool Lingers => Shape == HazardShape.Web || Shape == HazardShape.Venom || Shape == HazardShape.Fire || Shape == HazardShape.Ice
-            || Shape == HazardShape.Spore || Shape == HazardShape.Sand || Shape == HazardShape.Balm || Shape == HazardShape.Tether || IsGround;
+            || Shape == HazardShape.Spore || Shape == HazardShape.Sand || Shape == HazardShape.Balm || Shape == HazardShape.Tether || Shape == HazardShape.Cord || IsGround;
 
         // A boss's lava, water, crack or cooled rock (R2).
         public bool IsGround => Shape == HazardShape.Lava || Shape == HazardShape.Water || Shape == HazardShape.Crack || Shape == HazardShape.Rock || Shape == HazardShape.Pit;
+
+        // A pair's cord (HazardShape.Cord): the tick from which it may bite each player again.
+        internal Dictionary<int, long> Bites { get; } = new Dictionary<int, long>();
 
         // The last blast of a trail that leaves ground: the strip runs from here to where it lands (World.LeavePool).
         internal Vec2? StripFrom { get; set; }
@@ -1458,6 +1485,7 @@ namespace Game.Core
                 // A thread is in no one's way, and a wall is only where it has got to (World.WaveFront).
                 case HazardShape.Tether:
                 case HazardShape.Wave:
+                case HazardShape.Cord:
                     return false;
                 case HazardShape.Web:
                 case HazardShape.Venom:

@@ -108,6 +108,14 @@ namespace Game.Core
         public static int Taken(float damage, float armor, int band, HitKind kind = HitKind.Normal) =>
             Math.Max(1, (int)MathF.Round(damage * Share(armor, band, kind)));
 
+        // An endgame boss's blow (from SparedLevel) made harder by the world's difficulty: the difficulty alone never turns
+        // one a full bar outlasts on easy into one it does not (2026-12-22, EB1), so it stops at SparedShare of the health
+        // and never under what the blow takes on easy.
+        public const int SparedLevel = 51;
+        public const float SparedShare = 0.95f;
+
+        public static int Spared(int taken, int onEasy, float maxHealth) => Math.Min(taken, Math.Max(onEasy, (int)(maxHealth * SparedShare)));
+
         // The same, unrounded: what a burn or a pool's bite works from.
         public static float Through(float damage, float armor, int band, HitKind kind = HitKind.Normal) => damage * Share(armor, band, kind);
 
@@ -306,14 +314,20 @@ namespace Game.Core
                 var worn = WearingBetter(loot, band, step);
                 return better[(level, band, step)] = worn == null ? null : PlayerStats.From(worn, level: level);
             }
-            float Share(PlayerStats stats, float raw, int band, HitKind kind) => stats == null ? float.NaN : DamageBands.Taken(raw, stats.Armor, band, kind) / stats.MaxHealth;
+            float Share(PlayerStats stats, float raw, int band, HitKind kind, bool spares)
+            {
+                if (stats == null) return float.NaN;
+                int taken = DamageBands.Taken(raw, stats.Armor, band, kind);
+                if (spares) taken = DamageBands.Spared(taken, DamageBands.Taken(raw / damage, stats.Armor, band, kind), stats.MaxHealth);
+                return taken / stats.MaxHealth;
+            }
             PlayerStats Player(int level, int gear)
             {
                 if (players.TryGetValue((level, gear), out var known)) return known;
                 return players[(level, gear)] = PlayerStats.From(Wearing(loot, gear), level: level);
             }
 
-            void Add(int band, int level, string group, string who, string what, HitKind kind, bool check, float raw)
+            void Add(int band, int level, string group, string who, string what, HitKind kind, bool check, float raw, bool spares = false)
             {
                 raw *= damage;
                 var bare = Player(level, 0);
@@ -331,14 +345,14 @@ namespace Game.Core
                     Checked = check,
                     Raw = raw,
                     Level = level,
-                    Bare = DamageBands.Taken(raw, bare.Armor, band, kind) / bare.MaxHealth,
-                    Below = below == null ? float.NaN : DamageBands.Taken(raw, below.Armor, band, kind) / below.MaxHealth,
-                    Geared = DamageBands.Taken(raw, geared.Armor, band, kind) / geared.MaxHealth,
-                    Above = above == null ? float.NaN : DamageBands.Taken(raw, above.Armor, band, kind) / above.MaxHealth,
-                    Tank = DamageBands.Taken(raw, tank.Armor, band, kind) / tank.MaxHealth,
-                    Crafted = Share(Better(level, band, 1), raw, band, kind),
-                    Elite = Share(Better(level, band, 2), raw, band, kind),
-                    BossGear = Share(Better(level, band, 3), raw, band, kind),
+                    Bare = Share(bare, raw, band, kind, spares),
+                    Below = Share(below, raw, band, kind, spares),
+                    Geared = Share(geared, raw, band, kind, spares),
+                    Above = Share(above, raw, band, kind, spares),
+                    Tank = Share(tank, raw, band, kind, spares),
+                    Crafted = Share(Better(level, band, 1), raw, band, kind, spares),
+                    Elite = Share(Better(level, band, 2), raw, band, kind, spares),
+                    BossGear = Share(Better(level, band, 3), raw, band, kind, spares),
                 });
             }
 
@@ -369,13 +383,16 @@ namespace Game.Core
             {
                 int band = DamageBands.BandOfLevel(boss.Level);
                 int level = boss.Level + 1;
+                bool spares = boss.Level >= DamageBands.SparedLevel;
                 foreach (var attack in boss.Attacks)
                 {
+                    // What the second of a pair lays with the first (EB1) is on the first's row.
+                    if (boss.IsSecond && attack.Joint) continue;
                     var kind = DamageBands.KindOf(attack);
                     if (kind == HitKind.None) continue;
-                    Add(band, level, "보스", boss.Name, attack.Name, kind, true, attack.Damage);
+                    Add(band, level, "보스", boss.Name, attack.Name, kind, true, attack.Damage, spares);
                 }
-                if (boss.RoarDamage > 0) Add(band, level, "보스", boss.Name, "포효", HitKind.Roar, true, boss.RoarDamage);
+                if (boss.RoarDamage > 0) Add(band, level, "보스", boss.Name, "포효", HitKind.Roar, true, boss.RoarDamage, spares);
             }
 
             // A rift defense's monsters at stage 1 of each level, in its band (World.RiftDefense.cs). Held to the band's targets

@@ -476,6 +476,8 @@ namespace Game.Client
             "shrine_samurai" => (Rgba.Hex("#FFC8DC"), Rgba.Hex("#C0608A")),
             "black_knight" => (Rgba.Hex("#6A7890"), Rgba.Hex("#2A3040")),
             "silk_mother" => (Rgba.Hex("#E4F2B8"), Rgba.Hex("#7CA048")),
+            // Frost's light over Ember's.
+            "gate_twins" => (Rgba.Hex("#A8E4FF"), Rgba.Hex("#FF8A22")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 

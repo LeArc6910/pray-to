@@ -51,6 +51,7 @@ namespace Game.Client
             "lava_titan" => new Color(1.00f, 0.56f, 0.30f),
             "void_lord" => new Color(0.70f, 0.50f, 0.96f),
             "crown_wraith" => new Color(0.66f, 0.76f, 1.00f),
+            "gate_twins" or "gate_twins_ember" => new Color(0.74f, 0.88f, 0.98f),
             _ => new Color(0.80f, 0.84f, 0.90f),
         };
 

@@ -122,14 +122,21 @@ namespace Game.Core
         // A boss leaves for its empty place: felled, or set back once it had been felled (a wipe after a calling).
         void LeaveForCallSpot(Boss boss)
         {
+            boss = boss.Lead;
             ClearAttacksFrom(boss);
             _bosses.Remove(boss);
+            if (boss.Twin != null)
+            {
+                ClearAttacksFrom(boss.Twin);
+                _bosses.Remove(boss.Twin);
+            }
             _callSpots.Add(new BossCallSpot(_nextId++, boss.Definition, boss.Arena));
         }
 
         // A playtest's boss felled now (Client/Playtest "boss <id> fell"): recorded and gone to its empty place.
         internal void ForceFell(Boss boss)
         {
+            boss = boss.Lead;
             NoteFelled(boss);
             LeaveForCallSpot(boss);
         }
@@ -137,7 +144,7 @@ namespace Game.Core
         // After a save is put back: the bosses felled in it wait at their empty places instead of sleeping in them.
         void SettleFelled()
         {
-            foreach (var boss in _bosses.Where(b => !b.IsDead && b.State == BossState.Dormant && Felled(b.Definition.Id)).ToList())
+            foreach (var boss in _bosses.Where(b => !b.IsDead && !b.IsSecond && b.State == BossState.Dormant && Felled(b.Definition.Id)).ToList())
                 LeaveForCallSpot(boss);
         }
 

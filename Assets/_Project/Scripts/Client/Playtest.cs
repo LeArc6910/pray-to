@@ -3275,6 +3275,8 @@ namespace Game.Client
             json.Field("ui", new Json('{').Field("bag", Rect(root.BagOpen ? ScreenStack.AreaOf(root.OpenScreen) : default))
                 .Field("window", Rect(ScreenStack.AreaOf(root.OpenScreen))).Field("talk", Rect(StoryScreen.TalkShown))
                 .Field("acquired", Rect(GameRoot.AcquiredArea)).Field("bossBar", Rect(GameRoot.BossBarShown))
+                // The two halves of a pair's bar (EB1): "words|share", as drawn.
+                .Field("twinBars", Strings(GameRoot.TwinBarsShown.Where(b => !string.IsNullOrEmpty(b))))
                 .Field("leftBottom", Ui.LeftColumnBottom).Field("folded", root.Playing && GameRoot.TrackerFolds(root.BossShown))
                 .Field("player", Rect(root.PlayerOnScreen)).Field("scale", Ui.Scale).Field("dots", UiSkin.Dots)
                 .Field("motion", Settings.ReduceMotion ? "reduced" : "normal")
@@ -3709,6 +3711,8 @@ namespace Game.Client
                 json.Field("threadsShown", root.ThreadsShown);
                 json.Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave));
                 json.Field("wavesShown", root.WavesShown);
+                // A pair's (EB1, sweep.js "twins"): cords between them, their gate, and ice walls breaking on the screen.
+                json.Field("twins", new Json('{').Field("cords", root.View?.CordsShown ?? 0).Field("gate", root.View?.BlackGateShown ?? false).Field("ice", root.View?.IceBreaksShown ?? 0).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

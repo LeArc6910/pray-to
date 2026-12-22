@@ -337,7 +337,7 @@ namespace Game.Client
             Grid("이동 마을", width, 120, new[] { Cell("시작 마을", false, () => Run(root, "test home", shut: true)) }, Ui.Look.Primary);
             Note("누르면 시험판이 닫히고 그곳에 선다.", width);
             Heading("보스 (가면 잠든 채 되살아나 있다)");
-            var bosses = root.BossSheet?.Bosses.OrderBy(b => b.Level).ToList() ?? new List<BossDefinition>();
+            var bosses = root.BossSheet?.Fights.OrderBy(b => b.Level).ToList() ?? new List<BossDefinition>();
             float revive = Controls.UsingTouch ? 92 : 84;
             Ui.Row("보스");
             foreach (var boss in bosses)

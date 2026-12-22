@@ -62,6 +62,8 @@ namespace Game.Client
             public int SwingDiameter;
             public int AuraDiameter;
             public BodyKind Kind;
+            // The entity it draws (0 the player's own).
+            public int EntityId;
             public string Id;
             // A player's tunic, a monster's sheet colour, the boss's stone.
             public Rgba Color;
@@ -615,6 +617,9 @@ namespace Game.Client
 
         // The awake boss on screen, for the health bar at the top.
         public EntityView? ActiveBoss { get; private set; }
+        // The second of a pair (EB1, bosses.csv twin): the fight goes by the first, and by the second only when the
+        // first is out of view.
+        public EntityView? ActiveTwin { get; private set; }
 
         // A fight is on (for the music, 2026-11-09): a monster within CombatReach chasing, winding up, striking or
         // charging, or the player just hurt or hitting something; it stays on CombatHold seconds after the last of that.
@@ -1044,6 +1049,7 @@ namespace Game.Client
         void DrawEntities(float deltaTime)
         {
             ActiveBoss = null;
+            ActiveTwin = null;
             BossInSight = null;
             _bossInView = null;
             // The samurai's dimming holds only while it is there to set it (WorldView.Bosses.cs).
@@ -1074,6 +1080,7 @@ namespace Game.Client
                         : view.Kind == EntityKind.Monster ? MakeBody(BodyKind.Monster, view.Monster.Id, view.Id, view.Radius, ColorOf(view.Monster))
                         : view.Kind == EntityKind.Minion ? MakeBody(BodyKind.Minion, CreatureArt.MinionLook(view.Skill.Id, view.MinionHealth > 0), view.Id, view.Radius, CreatureArt.MinionColor(view.Skill.Id, Sprites.ToRgba(Palette.Of(view.Skill.Tags))))
                         : MakeBody(BodyKind.Player, "player", view.Id, view.Radius, OtherTunics[view.Id % OtherTunics.Length]);
+                    body.EntityId = view.Id;
                     _others[view.Id] = body;
                 }
                 body.Name = view.IsPlayer ? view.Name : view.Kind == EntityKind.Boss && view.BossState != BossState.Dormant ? view.Boss.Name : null;
@@ -1190,8 +1197,9 @@ namespace Game.Client
                             pulse = 0.05f;
                             break;
                     }
-                    if (view.BossState != BossState.Dormant) ActiveBoss = view;
-                    BossInSight = view.Boss.Id;
+                    if (view.BossState != BossState.Dormant && view.Boss.IsSecond) ActiveTwin = view;
+                    else if (view.BossState != BossState.Dormant) ActiveBoss = view;
+                    BossInSight = view.Boss.IsSecond ? view.Boss.Twin.Id : view.Boss.Id;
                 }
                 // A summon monsters strike shows its health (0.139.0); one that only lasts its time shows none.
                 bool minionBar = view.MinionHealth > 0;
@@ -1215,6 +1223,8 @@ namespace Game.Client
                 }
             }
 
+            // A pair of which only the second is in sight: the bar and the music go by it.
+            ActiveBoss ??= ActiveTwin;
             _gone.Clear();
             _departed.Clear();
             foreach (var pair in _others)
@@ -1332,7 +1342,9 @@ namespace Game.Client
         void WatchBoss(EntityView view)
         {
             bool known = _bossesSeen.TryGetValue(view.Id, out var before);
-            if (view.BossState != BossState.Dormant && (!known || before.State == BossState.Dormant))
+            // The second of a pair wakes and turns with the first, which says it for both.
+            if (view.Boss.IsSecond) known = false;
+            else if (view.BossState != BossState.Dormant && (!known || before.State == BossState.Dormant))
             {
                 // Coming in the whole way it has its card (BeginEntrance); else the banner, as before.
                 // Under the level it is made for, a word of warning with it (bosses.csv level).
@@ -1430,6 +1442,7 @@ namespace Game.Client
             GroupPools(_client.Hazards().Concat(_stagedMarks));
             // Pulls, pushes, threads and walls of water (R3) are drawn as themselves (WorldView.Forces.cs).
             DrawForces(_client.Hazards());
+            DrawGateHall();
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;
@@ -3031,6 +3044,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "cave_warden") WardenFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "crystal_queen") CrystalQueenFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == "crown_wraith") CrownWraithFalls(fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && IsGateTwin(fallen.Id)) GateTwinFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3041,6 +3055,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "cave_warden" && _bossesSeen.ContainsKey(e.Source)) WardenFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "crystal_queen" && _bossesSeen.ContainsKey(e.Source)) CrystalQueenFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == "crown_wraith" && _bossesSeen.ContainsKey(e.Source)) CrownWraithFalls(gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && IsGateTwin(_bossInView?.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3055,9 +3070,14 @@ namespace Game.Client
                             Shockwave(felled, 3.5f, ImpactGold);
                             _shake = Mathf.Max(_shake, 0.3f);
                         }
-                        Sounds.Play(Sound.Victory);
-                        ShowBanner($"{boss.Name} 처치!", first: true);
-                        if (_bossKinds.TryGetValue(e.Source, out var said)) BossFallWords(said);
+                        // A pair falls together: the first's fall is said for both.
+                        bool second = _bossKinds.TryGetValue(e.Source, out var said) && said.IsSecond;
+                        if (!second)
+                        {
+                            Sounds.Play(Sound.Victory);
+                            ShowBanner(said?.Twin != null ? $"{boss.Name} · {GameRoot.ShortTwinName(said.Twin)} 처치!" : $"{boss.Name} 처치!", first: true);
+                            if (said != null) BossFallWords(said);
+                        }
                         _bossesSeen.Remove(e.Source);
                         _bossKinds.Remove(e.Source);
                     }
@@ -3489,7 +3509,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith") ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id)) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3613,6 +3633,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == "crown_wraith")
             {
                 AnimateCrownWraith(body, facing, dead, moving);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && IsGateTwin(body.Id))
+            {
+                AnimateGateTwin(body, facing, dead, moving);
                 return;
             }
 

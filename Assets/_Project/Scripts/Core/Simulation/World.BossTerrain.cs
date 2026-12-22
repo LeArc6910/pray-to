@@ -138,7 +138,7 @@ namespace Game.Core
         // first lava or crack of a fight bites no one (Docs/BossRedesign.md 4.2: a new kind is shown once unharmed).
         void LayGround(Boss boss, int cause, PoolKind kind, Vec2 at, Vec2 direction, float size, float width, float seconds, int blow)
         {
-            var pools = _hazards.Where(h => h.Lingers && h.Shape != HazardShape.Tether && h.Source == boss.Id).OrderBy(h => h.StartTick).ToList();
+            var pools = _hazards.Where(h => h.Lingers && h.Shape != HazardShape.Tether && h.Shape != HazardShape.Cord && h.Source == boss.Id).OrderBy(h => h.StartTick).ToList();
             if (pools.Count >= MaxPools) _hazards.Remove(pools[0]);
             bool bites = kind == PoolKind.Venom || kind == PoolKind.Lava || kind == PoolKind.Crack || kind == PoolKind.Pit;
             int damage = bites ? Math.Max(1, (int)MathF.Round(blow * (kind == PoolKind.Venom ? VenomShare : GroundShare))) : 0;

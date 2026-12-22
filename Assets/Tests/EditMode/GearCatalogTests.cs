@@ -60,9 +60,12 @@ namespace Game.Core.Tests
                 Assert.AreEqual(4, Data.Bases.Count(b => b.IsEliteUnique && BandOf(b) == band), $"band {band} elites");
             }
             Assert.IsTrue(Data.Bases.Where(b => b.IsEliteUnique).All(b => b.Effects.Count > 0));
-            foreach (var boss in Bosses.Shipped.Bosses)
+            foreach (var boss in Bosses.Shipped.Fights)
             {
                 var pieces = Data.Bases.Where(b => b.Legendary == boss.Id).ToList();
+                // The endgame bosses (Docs/EndgameBosses.md) bring a legendary of no set besides, with an effect of its own.
+                Assert.IsTrue(pieces.Where(p => p.Set == null).All(p => p.Effects.Count > 0), boss.Id);
+                Assert.AreEqual(boss.Level > 50 ? 1 : 0, pieces.RemoveAll(p => p.Set == null), boss.Id);
                 Assert.AreEqual(3, pieces.Count, boss.Id);
                 Assert.IsTrue(pieces.All(p => p.Set != null && p.Set == pieces[0].Set), boss.Id + " pieces form one set");
                 Assert.IsTrue(pieces[0].Set.AllBonuses.Any(b => b.Effects.Count > 0), boss.Id);
@@ -81,7 +84,7 @@ namespace Game.Core.Tests
                 if (b.IsEliteUnique) Assert.That(ratio, Is.InRange(1.2f, 1.45f), b.Id);
                 else Assert.That(ratio, Is.InRange(1.05f, 1.3f), b.Id);
             }
-            foreach (var boss in Bosses.Shipped.Bosses)
+            foreach (var boss in Bosses.Shipped.Fights)
             {
                 int band = DamageBands.BandOfLevel(boss.Level);
                 foreach (var b in Data.Bases.Where(b => b.Legendary == boss.Id))

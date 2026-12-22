@@ -34,6 +34,8 @@ namespace Game.Core
         Hall,
         // A crypt hung with webs: thick webs, cocoons, bones.
         Web,
+        // Before the black castle's gate, deep in the ice caves (EB1): bare ice, spikes and crystals, the shut gate above.
+        Gate,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.
@@ -222,7 +224,8 @@ namespace Game.Core
             Errors = errors;
             // Where each boss stands, as WorldHost places them: those with no place in the caves' arenas in sheet
             // order, the rest in the arena beside their place.
-            foreach (var boss in bosses)
+            // One behind a gate of its own (place gate:<biome>) has no arena in the field; the second of a pair comes with the first.
+            foreach (var boss in bosses.Where(b => !b.IsSecond && b.GateBiome == null))
             {
                 var kind = Find(boss.Id)?.Kind ?? ArenaKind.Plain;
                 var form = Find(boss.Id)?.Shape ?? ArenaForm.Round;

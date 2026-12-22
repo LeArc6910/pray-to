@@ -717,8 +717,12 @@ namespace Game.Core
             // The samurai's 간파 (World.Samurai.cs).
             if (armor && source != 0 && SamuraiParries(player, source)) return 0;
             // A boss's blow, times the world's difficulty (a monster's is already, Enemy.Fierce); not a burn or a share.
+            float onEasy = damage;
             if (armor) damage = BossBlow(source, damage);
             int amount = armor ? DamageBands.Taken(damage, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)) : Math.Max(1, (int)MathF.Round(damage));
+            // An endgame boss's: the difficulty alone never makes it more than a full bar outlasts.
+            if (armor && damage > onEasy && FindBoss(source) is Boss striker && striker.Definition.Level >= DamageBands.SparedLevel)
+                amount = DamageBands.Spared(amount, DamageBands.Taken(onEasy, player.Stats.Armor, BandOf(source, player), HitKindOf(source, cause)), player.Stats.MaxHealth);
             // Gear's ward, low-health guard and thorns (World.GearEffects.cs); nothing for a hit that is no attack.
             if (armor) amount = GearTaken(player, source, amount);
             // 화염 방패 lessens the blow and burns the striker (World.Pyromancy.cs).

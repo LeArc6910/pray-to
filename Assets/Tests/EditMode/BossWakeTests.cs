@@ -76,7 +76,9 @@ namespace Game.Core.Tests
             Is("void_lord", "light:3", 32);
             Is("black_knight", "duel:3", 0);
             Is("silk_mother", "props:4", 0);
-            Assert.AreEqual(0, Bosses.Staged.Bosses.Count(b => b.Arena.Wake == BossWake.Near), "none waits to be walked up to as before");
+            // The pair at the black gate stand frozen till someone steps over their door (EB1).
+            Assert.AreEqual(BossWake.Threshold, Bosses.Staged.Find("gate_twins").Arena.Wake);
+            Assert.AreEqual(0, Bosses.Staged.Fights.Count(b => b.Arena.Wake == BossWake.Near), "none waits to be walked up to as before");
         }
 
         [Test]
@@ -95,7 +97,7 @@ namespace Game.Core.Tests
                 _ => "",
             };
             int told = 0;
-            foreach (var boss in Bosses.Staged.Bosses.Where(b => b.Arena?.Clue > 0))
+            foreach (var boss in Bosses.Staged.Fights.Where(b => b.Arena?.Clue > 0))
             {
                 var step = Tales.Shipped.Step(boss.Arena.Clue - 1); // the sheet numbers its steps from 1
                 Assert.IsNotNull(step, boss.Id);

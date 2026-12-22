@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // The two gatekeepers of the black castle (EB1, Docs/Bosses.md 쌍둥이 보스): one fight with two bodies. Placed, woken,
+    // reset and felled together; one that goes down alone rises again; and neither its finishers nor a harder world take
+    // a full bar in one blow.
+    public class GateTwinsTests
+    {
+        static readonly Vec2 Home = TileMap.Center(20, 22);
+
+        static World Arena(out Boss frost, out Boss ember, out Player player, int players = 1, bool story = false)
+        {
+            var world = new World(Maps.Room(44), TileMap.Center(20, 5), Monsters.Shipped, 7, new WorldConfig { EnemyTarget = 0 });
+            frost = world.PlaceBoss(Bosses.Shipped.Find("gate_twins"), Home, 12);
+            ember = frost.Twin;
+            player = world.AddPlayer("a", null);
+            player.Position = Home + new Vec2(0, -5);
+            for (int i = 1; i < players; i++) world.AddPlayer("p" + i, null).Position = Home + new Vec2(i, -5);
+            return world;
+        }
+
+        static List<SimEvent> Run(World world, float seconds, Action each = null)
+        {
+            var events = new List<SimEvent>();
+            for (int i = 0; i < World.Ticks(seconds); i++)
+            {
+                foreach (var player in world.Players) { player.HolyShield = 1000000; player.HolyShieldTicks = 9; }
+                world.Step();
+                each?.Invoke();
+                events.AddRange(world.TakeEvents());
+            }
+            return events;
+        }
+
+        static World Awake(out Boss frost, out Boss ember, out Player player, int players = 1)
+        {
+            var world = Arena(out frost, out ember, out player, players);
+            Run(world, 0.2f);
+            return world;
+        }
+
+        // Struck down to nothing, whatever it was about.
+        static void Fell(World world, Boss boss)
+        {
+            for (int i = 0; i < 200 && boss.Invulnerable; i++) Run(world, World.TickSeconds);
+            Assert.IsFalse(boss.Invulnerable, "it can be struck");
+            world.Hurt(boss, (int)boss.MaxHealth * 3);
+        }
+
+        [Test]
+        public void TheBestiaryHoldsOnePageForThePair()
+        {
+            var pages = Records.Entries(RecordGroup.Bosses, null, Bosses.Shipped.Bosses, null, null).Select(e => e.Id).ToList();
+            Assert.That(pages, Does.Contain("gate_twins"));
+            Assert.That(pages, Does.Not.Contain("gate_twins_ember"));
+        }
+
+        [Test]
+        public void TheTwoStandWakeAndGoBackTogether()
+        {
+            var world = Arena(out var frost, out var ember, out var player);
+            Assert.AreEqual(2, world.Bosses.Count);
+            Assert.AreSame(frost, ember.Twin);
+            Assert.IsTrue(ember.IsSecond);
+            Assert.AreEqual("gate_twins_ember", ember.Definition.Id);
+            Assert.AreEqual(BossState.Dormant, frost.State);
+            Assert.AreEqual(BossState.Dormant, ember.State);
+            Assert.AreEqual(World.GateStand * 2, Vec2.Distance(frost.Position, ember.Position), 1e-3f, "side by side before their gate");
+            Assert.IsFalse(Bosses.Shipped.Fights.Any(b => b.IsSecond), "the second is no fight of its own");
+            Run(world, 0.2f);
+            Assert.AreNotEqual(BossState.Dormant, frost.State);
+            Assert.AreNotEqual(BossState.Dormant, ember.State);
+            world.Hurt(ember, 5000);
+            player.Position = TileMap.Center(20, 3);
+            Run(world, 12);
+            Assert.AreEqual(BossState.Dormant, frost.State);
+            Assert.AreEqual(BossState.Dormant, ember.State, "left alone both lie back down");
+            Assert.AreEqual(ember.MaxHealth, ember.Health);
+        }
+
+        [Test]
+        public void OneDownAloneLiesUntouchableAndRisesWithPartOfItsHealth()
+        {
+            foreach (int players in new[] { 1, 2 })
+            {
+                var world = Awake(out var frost, out var ember, out _, players);
+                Fell(world, ember);
+                Assert.AreEqual(BossState.Down, ember.State);
+                Assert.IsTrue(ember.Invulnerable);
+                float before = ember.Health;
+                world.Hurt(ember, 9999);
+                Assert.AreEqual(before, ember.Health);
+                float whole = players > 1 ? World.TwinDownSeconds : World.TwinDownSecondsAlone;
+                var events = Run(world, whole - 0.5f);
+                Assert.AreEqual(BossState.Down, ember.State, $"{players} players: {whole} seconds");
+                Assert.IsFalse(events.Any(e => e.Type == SimEventType.BossDefeated));
+                events = Run(world, 0.7f);
+                Assert.AreNotEqual(BossState.Down, ember.State);
+                Assert.AreEqual(ember.MaxHealth * World.RiseShare, ember.Health, 1);
+                Assert.IsTrue(events.Any(e => e.Type == SimEventType.Cue && e.Amount == World.CueRise && e.Source == ember.Id));
+            }
+        }
+
+        [Test]
+        public void BothDownWithinTheTimeEndsTheFightOnce([Values(false, true)] bool secondLast)
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            var first = secondLast ? frost : ember;
+            var last = secondLast ? ember : frost;
+            Fell(world, first);
+            Run(world, 1);
+            Fell(world, last);
+            var events = world.TakeEvents().Concat(Run(world, 1)).ToList();
+            Assert.AreEqual(1, events.Count(e => e.Type == SimEventType.BossDefeated), "one fight won");
+            Assert.AreEqual(frost.Id, events.Single(e => e.Type == SimEventType.BossDefeated).Source);
+            Assert.AreEqual(2, events.Count(e => e.Type == SimEventType.Died && (e.Source == frost.Id || e.Source == ember.Id)));
+            Assert.IsEmpty(world.Bosses);
+        }
+
+        [Test]
+        public void TheirPhaseGoesByTheHealthOfBothAndNeverBack()
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            world.Hurt(frost, (int)(frost.MaxHealth * 0.5f)); // 75% of the two
+            Run(world, 0.1f);
+            Assert.AreEqual(1, frost.Phase);
+            world.Hurt(ember, (int)(ember.MaxHealth * 0.2f)); // 65%
+            Run(world, 0.1f);
+            Assert.AreEqual(2, frost.Phase);
+            Assert.AreEqual(2, ember.Phase);
+            Assert.AreEqual(BossState.Roar, frost.State);
+            Assert.AreEqual(BossState.Roar, ember.State, "they roar as one");
+            Fell(world, frost); // 40%: the third
+            Run(world, 0.1f);
+            Assert.AreEqual(3, ember.Phase);
+            Run(world, World.TwinDownSecondsAlone + 2);
+            Assert.AreEqual(3, frost.Phase, "one that rises brings no phase back");
+            Assert.AreEqual(3, ember.Phase);
+        }
+
+        [Test]
+        public void WhatTheyLayTogetherBothLayAndOneAloneDoesNot([Values("bound_cord", "mirror_step", "ice_and_ash", "door_vow")] string id)
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            Assert.IsTrue(world.ForceAttack(ember, id), "asked of either, the first begins it");
+            Assert.AreEqual(id, frost.Attack.Id);
+            Assert.AreEqual(id, ember.Attack.Id);
+            Assert.AreEqual(BossState.Telegraph, frost.State);
+            Assert.AreEqual(BossState.Telegraph, ember.State);
+            Assert.IsTrue(world.Hazards.Any(h => h.Source == frost.Id), "marked before it strikes");
+            var stood = (frost.Position, ember.Position);
+            Run(world, frost.Attack.Telegraph + 0.1f);
+            if (id == "mirror_step")
+            {
+                Assert.Less(Vec2.Distance(stood.Item1, ember.Position), 1.5f, "they have changed places");
+                Assert.Less(Vec2.Distance(stood.Item2, frost.Position), 1.5f);
+            }
+            if (id == "bound_cord")
+            {
+                Assert.IsTrue(world.Hazards.Any(h => h.Shape == HazardShape.Cord), "a cord is left between them");
+                Fell(world, ember);
+                Assert.IsFalse(world.Hazards.Any(h => h.Shape == HazardShape.Cord), "and goes with either of them");
+            }
+            else Fell(world, ember);
+            Assert.IsFalse(world.ForceAttack(frost, id), "one alone cannot");
+        }
+
+        [Test]
+        public void EveryAttackIsMarkedAndTheFinishersAreOnePerPhase()
+        {
+            var frost = Bosses.Shipped.Find("gate_twins");
+            var all = frost.Attacks.Concat(frost.Twin.Attacks).ToList();
+            Assert.IsFalse(all.Any(a => a.Warning == AttackWarning.Hidden));
+            CollectionAssert.AreEquivalent(new[] { "frost_mirror", "door_vow" }, all.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id).Distinct());
+            foreach (var attack in all)
+            {
+                var (owner, found) = frost.AttackOf(frost.CauseOf(attack));
+                Assert.AreSame(attack, found, "a screen told the cause finds the row");
+                Assert.AreSame(frost.Attacks.Contains(attack) ? frost : frost.Twin, owner);
+            }
+            Assert.IsNull(frost.AttackOf(all.Count + 1).Attack);
+        }
+
+        [Test]
+        public void NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld()
+        {
+            foreach (var difficulty in DifficultySheet.Current.Levels)
+            {
+                var rows = HitTable.Build(Gear.Data, Monsters.Shipped, Bosses.Shipped, difficulty.Damage).Where(r => r.Who.StartsWith("검은 성 문지기")).ToList();
+                Assert.IsNotEmpty(rows);
+                foreach (var row in rows) Assert.LessOrEqual(row.Geared, DamageBands.SparedShare + 0.001f, $"{difficulty.Name} {row.What}");
+            }
+            // The cap only takes back what the difficulty added: what kills on easy still does.
+            Assert.AreEqual(95, DamageBands.Spared(117, 90, 100));
+            Assert.AreEqual(130, DamageBands.Spared(160, 130, 100));
+            Assert.AreEqual(40, DamageBands.Spared(40, 30, 100));
+        }
+
+        [Test]
+        public void ARealBlowInAHardWorldLeavesADressedPlayerStanding()
+        {
+            var world = new World(Maps.Room(44), TileMap.Center(20, 5), Monsters.Shipped, 7, new WorldConfig { EnemyTarget = 0, Difficulty = WorldDifficulty.Hard }, Gear.Data);
+            var frost = world.PlaceBoss(Bosses.Shipped.Find("gate_twins"), Home, 12);
+            var player = world.AddPlayer("a", HitTable.Wearing(Gear.Data, 6));
+            world.GainExperience(player, Leveling.TotalFor(52) - player.Experience);
+            player.Health = player.Stats.MaxHealth;
+            player.Position = Home + new Vec2(0, -5);
+            world.Step();
+            Assert.IsTrue(world.ForceAttack(frost, "frost_mirror"));
+            player.Health = player.Stats.MaxHealth;
+            float dealt = 0;
+            for (int i = 0; i < World.Ticks(3) && dealt == 0; i++)
+            {
+                world.Step();
+                dealt = world.TakeEvents().Where(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == frost.Id).Sum(e => e.Amount);
+            }
+            Assert.Greater(dealt, player.Stats.MaxHealth * 0.85f);
+            Assert.LessOrEqual(dealt, player.Stats.MaxHealth * DamageBands.SparedShare);
+            Assert.IsFalse(player.IsDead);
+        }
+
+        static Boss InLair(ulong seed, out World world, out DungeonLayout layout, out Player player)
+        {
+            var map = new TileMap(320, 40, TileType.Floor);
+            for (int x = 0; x < map.Width; x++)
+            {
+                map[x, 0] = TileType.Wall;
+                map[x, map.Height - 1] = TileType.Wall;
+            }
+            map.AddPocket(DungeonPocket.Rows);
+            world = new World(map, new Vec2(10.5f, 10.5f), Monsters.Shipped, seed, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
+            world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Ice, lair: Bosses.Staged.Find("gate_twins")) });
+            var gate = world.Gates.Last();
+            player = world.AddPlayer("a", null);
+            player.JourneyStep = 1000;
+            player.Position = gate.Center;
+            Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
+            layout = world.DungeonOf(gate).Layout;
+            return world.Bosses.Single(b => !b.IsSecond);
+        }
+
+        [Test]
+        public void TheirHallIsSplitByIceThatBreaksInTheSecondPhase()
+        {
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var frost = InLair(seed, out var world, out var layout, out var player);
+                var ember = frost.Twin;
+                Assert.AreEqual(ArenaForm.Split, frost.Arena.Form);
+                Assert.IsTrue(world.Map.InPocket(frost.Position));
+                Assert.IsNotEmpty(layout.Shifts);
+                Assert.IsTrue(layout.Shifts.All(s => world.Map[s.X, s.Y] == TileType.IceColumn));
+                Run(world, World.EnterSeconds + 0.2f);
+                Assert.AreEqual(BossState.Dormant, frost.State, "asleep until someone walks up");
+                player.Position = frost.Home + new Vec2(3, 2);
+                Run(world, 8);
+                Assert.AreNotEqual(BossState.Dormant, frost.State);
+                Assert.AreNotEqual(BossState.Dormant, ember.State);
+                world.Hurt(frost, (int)(frost.MaxHealth * 0.65f));
+                Run(world, 3);
+                Assert.AreEqual(2, frost.Phase);
+                Assert.IsFalse(layout.Shifts.Any(s => world.Map[s.X, s.Y] == TileType.IceColumn), "the wall has broken");
+                Run(world, 60, () =>
+                {
+                    foreach (var body in new[] { frost, ember })
+                        Assert.IsFalse(world.Map.IsSolid(TileMap.Cell(body.Position.X), TileMap.Cell(body.Position.Y)), $"seed {seed}: {body.Definition.Name} stands in rock at {body.Position}");
+                });
+            }
+        }
+    }
+}

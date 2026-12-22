@@ -333,9 +333,19 @@ namespace Game.Client
                 float shake = known.Struck >= 0 && Time.time - known.Struck < 0.15f ? Mathf.Sin(Time.time * 80) * 0.05f : 0;
                 sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y - (1 - rise) * prop.Radius, 0);
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
+                bool mirror = prop.Kind == PropKind.Crystal && IsGateTwin(_bossInView?.Id);
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
+                // The twins' are Frost's standing mirrors, which grow out of the floor in their own picture.
+                if (mirror)
+                {
+                    int glint = Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames;
+                    int grown = Mathf.CeilToInt(rise * 4);
+                    sprite.sprite = Sprites.Get($"fx/gatemirror/{lit > 0}/{glint}/{grown}", () => GateTwinsArt.Mirror(lit > 0, glint, grown / 4f), new Vector2(0.5f, GateTwinsArt.MirrorFloor / (float)GateTwinsArt.MirrorHeight));
+                    sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y, 0);
+                    sprite.transform.localScale = Vector3.one;
+                }
                 // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone
                 // the lit crystal's glow hid its own circle).
                 sprite.color = lit > 0 && prop.Kind == PropKind.Crystal ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;

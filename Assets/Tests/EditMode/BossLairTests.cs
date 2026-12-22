@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // bosses are met through a door in their field arena, in a lair of their own form laid in the pocket.
     public class BossLairTests
     {
-        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother" };
+        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother", "gate_twins" };
 
         static World Pocketed(out TileMap map)
         {
@@ -28,9 +28,9 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheSheetSendsSixBossesToTheirLairs()
+        public void TheSheetSendsSevenBossesToTheirLairs()
         {
-            CollectionAssert.AreEquivalent(Lairs, Bosses.Staged.Bosses.Where(b => b.Arena.Lair).Select(b => b.Id));
+            CollectionAssert.AreEquivalent(Lairs, Bosses.Staged.Fights.Where(b => b.Arena.Lair).Select(b => b.Id));
             Assert.AreEqual(ArenaForm.Moat, Bosses.Staged.Find("lava_titan").Arena.Shape);
             Assert.AreEqual(ArenaForm.Ring, Bosses.Staged.Find("void_lord").Arena.Shape);
             Assert.AreEqual(ArenaForm.Tiers, Bosses.Staged.Find("silk_mother").Arena.Shape);
@@ -48,7 +48,9 @@ namespace Game.Core.Tests
                 Assert.AreEqual(boss.Arena.Shape, shape.Form, id);
                 var flow = new FlowField(map);
                 flow.Build(new[] { layout.Entrance }, int.MaxValue - 1);
-                int mx = TileMap.Cell(shape.Middle.X), my = TileMap.Cell(shape.Middle.Y);
+                // A pair sleeps to either side of the ice wall that runs down the middle.
+                var bed = shape.Middle + (boss.Twin != null ? new Vec2(-World.GateStand, shape.Reach(new Vec2(0, 1)) * World.GateDepth) : Vec2.Zero);
+                int mx = TileMap.Cell(bed.X), my = TileMap.Cell(bed.Y);
                 Assert.IsFalse(map.IsSolid(mx, my), $"{id} {seed}: it sleeps on {map[mx, my]}");
                 Assert.AreNotEqual(FlowField.Unreached, flow.DistanceAt(mx, my), $"{id} {seed}: the middle is walked to from the way in");
                 var (ex, ey) = layout.Exits[0];

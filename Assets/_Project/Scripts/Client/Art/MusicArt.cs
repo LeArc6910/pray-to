@@ -420,6 +420,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.26f, Arp = Wave.Pulse, ArpRate = 2, ArpVolume = 0.07f, Rest = 0.45f,
                 Pad = Wave.Sine, PadVolume = 0.05f, Kick = "x.........x.....", Tom = "x.....x...x.x...", Echo = 0.35f, Seed = 30,
             },
+            // The gatekeepers of the black castle (EB1, 2026-12-22): two voices over one march, cold bells answered by a
+            // burning saw bass, the harmonic scale never quite coming home.
+            "gate_twins" => new Style
+            {
+                Bpm = 132, Root = 43, Scale = Harmonic, Chords = new[] { 0, 5, 1, 4 }, BarsPerChord = 1, Bars = 16, Bass = Wave.Saw, BassNotes = 8,
+                Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.24f, Arp = Wave.Pulse, ArpRate = 4, ArpVolume = 0.08f, Rest = 0.25f,
+                Pad = Wave.Sine, PadVolume = 0.05f, Kick = "x...x...x..xx...", Snare = "....X.......X..x", Tom = "..x.......x...x.", Echo = 0.25f, Seed = 38,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

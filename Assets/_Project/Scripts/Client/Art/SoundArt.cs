@@ -188,6 +188,19 @@ namespace Game.Client
         // A life skill's passive opening (every 20th level, Docs/LifeSkills.md): a small hand bell rung twice going
         // up, and a soft glint over it (2026-12-03).
         LifePassive,
+        // The gatekeepers of the black castle (EB1, 2026-12-22; GateTwinsSound): ice cracking, coals flaring, the cord
+        // between them humming, a fallen one's light beating and its rising, the two bursting out of ice and ash, and
+        // their two finishers gathering and going off.
+        GateIceCrack,
+        GateEmbers,
+        GateCordHum,
+        GateRevivePulse,
+        GateRevived,
+        GateEntrance,
+        GateMirrorCharge,
+        GateMirrorFire,
+        GateVowCharge,
+        GateVowRelease,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -239,6 +252,19 @@ namespace Game.Client
         {
             if (sound == Sound.Buy) return Make(Sound.Pickup);
             if (sound == Sound.Chest) return Make(Sound.Victory);
+            switch (sound)
+            {
+                case Sound.GateIceCrack: return GateIceCrack();
+                case Sound.GateEmbers: return GateEmbers();
+                case Sound.GateCordHum: return GateCordHum(0.3f);
+                case Sound.GateRevivePulse: return GateRevivePulse(0.6f);
+                case Sound.GateRevived: return GateRevived();
+                case Sound.GateEntrance: return GateEntrance();
+                case Sound.GateMirrorCharge: return GateFrostMirrorCharge();
+                case Sound.GateMirrorFire: return GateFrostMirrorFire();
+                case Sound.GateVowCharge: return GateDoorVowCharge();
+                case Sound.GateVowRelease: return GateDoorVowRelease();
+            }
             var parts = new List<Part>();
             float level = 1;
             switch (sound)

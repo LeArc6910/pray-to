@@ -662,8 +662,10 @@ namespace Game.Client
             if (_view?.BossInSight is string sleeper) Music.Prepare(Song.Of(sleeper, 1));
             if (_view?.ActiveBoss is EntityView boss)
             {
-                song = Song.Of(boss.Boss.Id, boss.Phase);
-                for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(boss.Boss.Id, phase));
+                // A pair has the first's song, whichever of them is in sight.
+                string whose = boss.Boss.IsSecond ? boss.Boss.Twin.Id : boss.Boss.Id;
+                song = Song.Of(whose, boss.Phase);
+                for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(whose, phase));
             }
             else
             {
@@ -2629,7 +2631,7 @@ namespace Game.Client
             // A boss in sight, still asleep: its first phase made ahead for when it wakes.
             if (_view?.BossInSight is string sleeper) Music.Prepare(Song.Of(sleeper, 1));
             if (Event.current.type == EventType.Repaint) BossBarShown = Rect.zero;
-            if (_view?.ActiveBoss is EntityView boss) DrawBossBar(boss, _client.Level);
+            if (_view?.ActiveBoss is EntityView boss) DrawBossBar(boss, _view.ActiveTwin, _client.Level);
             else if (playing) DrawDungeonBossBar();
         }
 
@@ -3408,14 +3410,14 @@ namespace Game.Client
             GUI.color = previous;
         }
 
-        static void DrawBossBar(EntityView boss, int level)
+        void DrawBossBar(EntityView boss, EntityView? twin, int level)
         {
             DrawGravityRim(boss);
             var place = BossBarArea(0);
             float width = place.width, x = place.x, top = place.y;
             // The name line as tall as the font needs, so it is not cut off, and the bar under it.
             string advice = boss.Boss.Level > level ? $" · 권장 Lv {boss.Boss.Level}" : "";
-            var title = new GUIContent($"{boss.Boss.Name} · {boss.Phase}/{boss.Boss.PhaseCount}페이즈{advice}");
+            var title = new GUIContent($"{(boss.Boss.Twin == null ? boss.Boss.Name : $"{(boss.Boss.IsSecond ? boss.Boss.Twin : boss.Boss).Name} · {ShortTwinName(boss.Boss.IsSecond ? boss.Boss : boss.Boss.Twin)}")} · {boss.Phase}/{boss.Boss.PhaseCount}페이즈{advice}");
             _bossTitle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
             Ui.Text(_bossTitle, 12, bold: true);
             int phases = Mathf.Max(1, boss.Boss.PhaseCount);
@@ -3449,12 +3451,56 @@ namespace Game.Client
             GUI.color = new Color(1f, 0.88f, 0.8f, shade.a);
             GUI.Label(words, title, _bossTitle);
             GUI.color = shade;
-            float share = boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0;
-            UiSkin.Bar(new Rect(x, top + titleHeight, width, 18), share, "", boss: true);
+            var bar = new Rect(x, top + titleHeight, width, 18);
+            if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
+            else DrawTwinBars(boss, twin, bar);
             if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18);
             DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
             DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
         }
+
+        // A pair of bosses (EB1): a bar each, side by side, so both are read at once and one can be held back for the
+        // other. A fallen one's bar fills with its time to rise again, with the seconds left in words. For the playtests
+        // what they said.
+        internal static readonly string[] TwinBarsShown = new string[2];
+
+        void DrawTwinBars(EntityView boss, EntityView? twin, Rect bar)
+        {
+            const float gap = 6;
+            var half = new Rect(bar.x, bar.y, (bar.width - gap) / 2, bar.height);
+            var first = boss.Boss.IsSecond ? (EntityView?)null : boss;
+            var second = twin ?? (boss.Boss.IsSecond ? boss : (EntityView?)null);
+            var names = boss.Boss.IsSecond ? (boss.Boss.Twin, boss.Boss) : (boss.Boss, boss.Boss.Twin);
+            OneTwinBar(0, half, first, names.Item1);
+            OneTwinBar(1, new Rect(half.xMax + gap, bar.y, half.width, bar.height), second, names.Item2);
+        }
+
+        void OneTwinBar(int index, Rect at, EntityView? seen, BossDefinition who)
+        {
+            string name = ShortTwinName(who);
+            string words;
+            float share;
+            var previous = GUI.color;
+            if (seen is not EntityView body)
+            {
+                (words, share) = (name, 0);
+                GUI.color = new Color(1, 1, 1, 0.5f * previous.a);
+            }
+            else if (body.BossState == BossState.Down)
+            {
+                float left = body.DownSeconds;
+                words = $"{name} 쓰러짐 · {Mathf.CeilToInt(left)}초";
+                share = 1 - Mathf.Clamp01(left / _view.TwinDownWhole(body.Id));
+                GUI.color = new Color(0.6f, 0.65f, 0.75f, previous.a);
+            }
+            else (words, share) = (name, body.MaxHealth > 0 ? Mathf.Clamp01(body.Health / body.MaxHealth) : 0);
+            UiSkin.Bar(at, share, words, boss: true);
+            GUI.color = previous;
+            if (Event.current.type == EventType.Repaint) TwinBarsShown[index] = $"{words}|{share:0.00}";
+        }
+
+        // Frost or Ember: the last word of its name, as half a bar has no room for the whole of it.
+        internal static string ShortTwinName(BossDefinition who) => who.Name.Substring(who.Name.LastIndexOf(' ') + 1);
 
         // The interlude named under the boss bar with what to do and the seconds it has left (R4a), and for the
         // playtests what was drawn.

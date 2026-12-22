@@ -2998,6 +2998,110 @@ async function spider(browser) {
   await game.context.close();
 }
 
+// ---------------------------------------------------------------- 검은 성 문지기 서리와 잿불 (EB1, 2026-12-22, Docs/Bosses.md 쌍둥이 보스)
+// Two bodies in one fight: they stand frozen before their gate, wake as one, share their phases, and one felled alone
+// rises again. Every attack's picture mid wind-up and as it lands, then a fall, a rise and the two felled together.
+async function twins(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 검은 성 문지기 서리와 잿불 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`twins-${name}${pc ? '' : `-${profileName}`}`, text);
+    await game.startSolo();
+    await game.wait(1200);
+    await game.send('equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses hold; heal; clear; goto boss gate_twins');
+    await game.wait(2500);
+    let s = await game.state();
+    check((s.bosses.match(/gate_twins/g) || []).length === 2, `굴에 두 몸이 함께 있다 (${s.bosses})`);
+    check(s.arenaForm === 'Split', `얼음 벽으로 갈린 문 앞 (${s.arenaForm})`);
+    await shot('asleep', '문 앞에 등을 맞대고 얼어 있는 둘');
+    await game.send('bosses wake; heal; boss gate_twins enter');
+    await game.wait(1500);
+    await shot('entrance-1', '등장: 얼음이 갈라진다');
+    await game.wait(1500);
+    await shot('entrance-2', '등장: 둘이 깨어난다');
+    const woke = await game.until(t => /gate_twins:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 9000, game.state);
+    check(!!woke, `둘이 싸움을 시작한다 (${woke ? woke.bosses : '없음'})`);
+    await game.wait(400);
+    s = await game.state();
+    check((s.ui.twinBars || []).filter(Boolean).length === 2, `체력 막대가 둘 (${JSON.stringify(s.ui.twinBars)})`);
+    check((s.ui.twinBars || []).every(b => /\|1(\.00)?$|\|0\.9/.test(b)), '둘 다 가득 찼다');
+    await shot('bars', '두 체력 막대');
+    // [body, attack, name, telegraph seconds, warning sign, phase it belongs to]
+    const uses = [
+      ['gate_twins', 'ice_lance', '얼음 창', 0.8, false, 1], ['gate_twins', 'frost_rush', '서리 미끄럼', 1.0, false, 1],
+      ['gate_twins', 'frost_sweep', '서리 베기', 0.7, false, 1], ['gate_twins', 'ice_shard', '얼음 거울 세우기', 1.1, false, 1],
+      ['gate_twins_ember', 'ember_spiral', '불씨 회오리', 0.8, false, 1], ['gate_twins_ember', 'fire_wall', '재의 벽', 1.0, false, 1],
+      ['gate_twins_ember', 'ember_sweep', '잿불 베기', 0.7, false, 1], ['gate_twins_ember', 'cinder_fall', '재 떨어뜨리기', 1.2, false, 2],
+      ['gate_twins', 'bound_cord', '묶인 줄', 1.3, false, 2], ['gate_twins', 'mirror_step', '거울 걸음', 1.3, false, 2],
+      ['gate_twins', 'frost_mirror', '서리 거울', 1.8, true, 2], ['gate_twins', 'ice_and_ash', '얼음과 재', 1.8, false, 3],
+      ['gate_twins', 'door_vow', '문을 닫는 맹세', 2.6, true, 3],
+    ];
+    let phase = 1;
+    for (const [body, attack, name, telegraph, strong, from] of uses) {
+      if (!pc && !strong && attack !== 'bound_cord' && from === phase) continue;
+      if (from > phase) {
+        phase = from;
+        await game.send(phase === 2 ? 'heal; clear; boss gate_twins hurt 0.35; boss gate_twins_ember hurt 0.35' : 'heal; clear; boss gate_twins hurt 0.3; boss gate_twins_ember hurt 0.3');
+        await game.wait(700);
+        await shot(`phase${phase}`, `${phase}페이즈: 둘이 함께 울부짖는다`);
+        await game.wait(2600);
+        s = await game.state();
+        check((s.bosses.match(new RegExp(`gate_twins[^ ]*:p${phase}:`, 'g')) || []).length === 2, `둘이 같이 ${phase}페이즈 (${s.bosses})`);
+        if (phase === 2) await shot('wall-broken', '얼음 벽이 깨진 뒤의 방');
+        if (!pc && !strong && attack !== 'bound_cord') continue;
+      }
+      await game.send('heal; clear');
+      await game.wait(1300);
+      await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
+      await game.send(`heal; boss ${body} use ${attack}`);
+      await game.wait(Math.round(telegraph * 600));
+      s = await game.state();
+      const marks = (s.marksShown || 0) + (s.wavesShown || 0);
+      check(marks > 0 || attack === 'ember_spiral', `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
+      await shot(attack, `${name} 전조`);
+      await game.wait(Math.round(telegraph * 400) + 80);
+      await shot(`${attack}-hit`, `${name} 터진 순간`);
+      if (attack === 'bound_cord') {
+        await game.wait(500);
+        s = await game.state();
+        check((s.twins.cords || 0) > 0, `묶인 줄: 둘 사이에 줄이 남는다 (${s.twins.cords})`);
+        await shot('cord', '둘 사이에 남은 줄');
+      }
+    }
+    // One down alone: it lies, its bar counts, and it rises.
+    await game.send('heal; clear');
+    await game.until(t => !/gate_twins_ember:[^ ]*:Roar/.test(t.bosses || ''), 5000, game.state);
+    await game.send('heal; boss gate_twins_ember hurt 1');
+    await game.wait(900);
+    s = await game.state();
+    check(/gate_twins_ember:[^ ]*:Down/.test(s.bosses), `잿불만 쓰러지면 쓰러져 있다 (${s.bosses})`);
+    check((s.ui.twinBars || []).some(b => /쓰러짐 · \d+초/.test(b)), `막대가 되살아날 때까지를 센다 (${JSON.stringify(s.ui.twinBars)})`);
+    await shot('down', '잿불이 쓰러짐');
+    let up = null;
+    for (let i = 0; i < 30 && !up; i++) {
+      await game.send('heal; clear');
+      up = await game.until(t => /gate_twins_ember:[^ ]*:(?!Down)/.test(t.bosses || ''), 1000, game.state);
+    }
+    check(!!up, `시간이 지나면 되살아난다 (${up ? up.bosses : '없음'})`);
+    await shot('rise', '되살아나는 잿불');
+    // Both within the time: felled.
+    await game.wait(1500);
+    await game.send('heal; clear; boss gate_twins_ember hurt 1');
+    await game.wait(1200);
+    await game.send('heal; boss gate_twins hurt 1');
+    await game.wait(700);
+    await shot('fall', '둘이 함께 쓰러진다');
+    await game.wait(1500);
+    s = await game.state();
+    check(!has(s.bosses, 'gate_twins'), `둘 다 쓰러지면 싸움이 끝난다 (${s.bosses})`);
+    await shot('fallen', '쓰러진 뒤');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 생물군계, 어둠과 빛, 날씨 (12·29·31·40·71단계)
 async function world(browser) {
   note('\n## 생물군계와 빛 (PC)\n');
@@ -13005,7 +13109,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { menu, twins, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

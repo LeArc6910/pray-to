@@ -281,3 +281,7 @@ knight_plate,흑철 갑옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen
 mother_staff,실 잣는 지팡이,weapon,50,magic,Damage+220~258;Magic:Damage+67%;AttackSpeed-15%;MaxMana+30,2,0,,silk_mother,25,,mother
 mother_robe,거미 비단 옷,chest,50,,Armor+279~324;MaxHealth+246~304;HealthRegen+3,2,0,,silk_mother,25,,mother
 mother_ring,어미의 반지,ring,50,,MaxHealth+232~276;ManaRegen+3,1,0,,silk_mother,25,,mother
+gate_helm,문지기의 가면,helmet,55,,Armor+170~200;CritChance+4,2,0,,gate_twins,25,,gatekeeper
+gate_plate,문지기의 판금,chest,55,,Armor+292~340;MaxHealth+257~318;HealthRegen+3,2,0,,gate_twins,25,,gatekeeper
+gate_boots,문지기의 장화,boots,55,,Armor+116~140;MoveSpeed+8%,2,0,,gate_twins,25,,gatekeeper
+frost_and_ember,서리와 잿불,weapon,55,melee,Damage+252~293;ColdDamage+16~20;FireDamage+16~20;AttackSpeed+10%,3,0,,gate_twins,10,,,crit_burn:40;vs_chilled:35

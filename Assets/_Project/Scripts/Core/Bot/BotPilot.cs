@@ -675,8 +675,8 @@ namespace Game.Core
         {
             var blast = _world.Hazards.FirstOrDefault(h => h.Shades && h.Contains(_player.Position, 0));
             if (blast == null) return null;
-            var spots = _world.Props.Where(p => p.Owner == blast.Source && p.Kind == PropKind.Pillar && Vec2.Distance(p.Position, blast.Position) > 1e-3f)
-                .Select(p => Behind(p, blast.Position)).ToList();
+            var spots = _world.Shelters(blast.Source).Where(p => Vec2.Distance(p.At, blast.Position) > 1e-3f)
+                .Select(p => Behind(p.At, p.Radius, blast.Position)).ToList();
             if (spots.Count == 0) return null;
             var spot = spots.OrderBy(at => Vec2.Distance(at, _player.Position)).First();
             if (Vec2.Distance(spot, _player.Position) < 0.25f && _world.Shaded(blast.Source, blast.Position, _player.Position)) return Vec2.Zero;
@@ -686,11 +686,11 @@ namespace Game.Core
         // How far into a pillar's shadow past its edge the bot hides; just past the edge where that is rock.
         const float ShadeDepth = 0.9f;
 
-        Vec2 Behind(BossProp pillar, Vec2 blast)
+        Vec2 Behind(Vec2 pillar, float radius, Vec2 blast)
         {
-            var away = (pillar.Position - blast).Normalized;
-            var deep = pillar.Position + away * (pillar.Radius + World.PlayerRadius + ShadeDepth);
-            return Nav.Walkable(TileMap.Cell(deep.X), TileMap.Cell(deep.Y)) ? deep : pillar.Position + away * (pillar.Radius + World.PlayerRadius + 0.2f);
+            var away = (pillar - blast).Normalized;
+            var deep = pillar + away * (radius + World.PlayerRadius + ShadeDepth);
+            return Nav.Walkable(TileMap.Cell(deep.X), TileMap.Cell(deep.Y)) ? deep : pillar + away * (radius + World.PlayerRadius + 0.2f);
         }
 
         // Standing in a warning on the floor (not a share marker): toward the nearest spot out of every one.

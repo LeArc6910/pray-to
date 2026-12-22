@@ -42,6 +42,12 @@ namespace Game.Core
                 foreach (var pair in solid.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
                     if (pair.Value == TileType.VoidWall) shifts.Add((3, pair.Key.X, pair.Key.Y, TileType.RuneFloor, pair.Value));
             }
+            else if (form == ArenaForm.Split)
+            {
+                // The wall between the two breaks at the second phase and leaves its ice on the floor.
+                foreach (var pair in solid.OrderBy(p => p.Key.Y).ThenBy(p => p.Key.X))
+                    if (pair.Value == TileType.IceColumn) shifts.Add((2, pair.Key.X, pair.Key.Y, TileType.IceFloor, pair.Value));
+            }
             return shifts;
         }
 
@@ -197,6 +203,15 @@ namespace Game.Core
                     Block(0, h, TileType.Throne);
                     break;
                 }
+                case ArenaForm.Split:
+                {
+                    // A wide hall before the black castle's gate, a wall of ice down its middle that shots go through
+                    // (World.IceBetween): open below, where the way comes in, and above, before the gate.
+                    for (int dy = -SplitHalfH; dy < SplitHalfH; dy++)
+                        for (int dx = -SplitHalfW; dx <= SplitHalfW; dx++) Put(dx, dy, TileType.Floor);
+                    for (int dy = -SplitHalfH + SplitGap; dy < SplitHalfH - SplitGap - 2; dy++) Block(0, dy, TileType.IceColumn);
+                    break;
+                }
                 default:
                     Disc(0, 0, 10.5f, TileType.Floor);
                     break;
@@ -208,13 +223,15 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(0.09f)) continue;
+                if (map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
                     ArenaKind.Altar => TileType.RuneFloor,
                     ArenaKind.Caldera => TileType.Fissure,
                     ArenaKind.Dojo => TileType.Petals,
+                    // The twins' halves: rimed on Frost's side, cracked and glowing on Ember's.
+                    ArenaKind.Gate => key.X < cx ? TileType.IceFloor : key.X > cx ? TileType.Fissure : TileType.ArenaInlay,
                     _ => TileType.ArenaInlay,
                 };
                 map[key.X, key.Y] = pattern;
@@ -240,7 +257,9 @@ namespace Game.Core
             map[cx - 5, roomTop] = TileType.Torch;
             map[cx + 5, roomTop] = TileType.Torch;
 
-            var tiles = ground.Keys.Where(k => !map.IsSolid(k.X, k.Y) || map[k.X, k.Y] == TileType.Lava).ToList();
+            // The wall of ice is part of the arena: it breaks.
+            var tiles = ground.Keys.Where(k => !map.IsSolid(k.X, k.Y) || map[k.X, k.Y] == TileType.Lava)
+                .Concat(solid.Where(p => p.Value == TileType.IceColumn).Select(p => p.Key)).ToList();
             var middle = TileMap.Center(cx, cy + middleY);
             var shape = ArenaShape.Mask(form == ArenaForm.Round ? ArenaForm.Round : form, middle, tiles);
             int minX = ground.Keys.Min(k => k.X), maxX = ground.Keys.Max(k => k.X), minY = ground.Keys.Min(k => k.Y), maxY = ground.Keys.Max(k => k.Y);
@@ -249,6 +268,9 @@ namespace Game.Core
             layout.Shifts = Shifts(map, form, cx, cy, ground, solid);
             return (layout, shape);
         }
+
+        // The split hall's size each way from its middle, and the openings below and above its wall (the upper two more).
+        const int SplitHalfW = 14, SplitHalfH = 10, SplitGap = 4;
 
         static readonly (int X, int Y)[] Round8 = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
 
@@ -324,6 +346,10 @@ namespace Game.Core
                     // The silk mother's urns along the walls, and those she wrapped.
                     Stand(5, TileType.BrokenUrn);
                     Stand(3, TileType.Cocoon);
+                    break;
+                case ArenaKind.Gate:
+                    Stand(6, TileType.IceSpike);
+                    Stand(4, TileType.IceCrystals);
                     break;
             }
         }

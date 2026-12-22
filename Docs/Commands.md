@@ -19,6 +19,9 @@ dotnet run --project DevTools/CoreSandbox -- --boss 300 1 --boss-id antlion --ge
 dotnet run --project DevTools/CoreSandbox -- --boss 400 1 --boss-id crystal_queen --gear iron_sword,iron_armor --reaction 0.5
 # 그 레벨의 캐릭터처럼: 스킬 포인트, 숙련 특성, 결정을 다 쓴 봇 (Docs/Bosses.md 성장 곡선)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --gear obsidian_sword,obsidian_armor,obsidian_helmet,obsidian_boots,obsidian_ring,obsidian_amulet --classes warrior,fire_mage --level 34 --build
+# 쌍둥이 보스(EB1). 그림 미리보기는 --only gate_twins, 웹 점검 구역은 twins
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id gate_twins --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 53 --build
+dotnet run --project DevTools/ArtPreview -- --only gate_twins
 dotnet run --project DevTools/CoreSandbox -- --farm 120 mushroom
 dotnet run --project DevTools/CoreSandbox -- --economy
 dotnet run --project DevTools/CoreSandbox -- --factory 30

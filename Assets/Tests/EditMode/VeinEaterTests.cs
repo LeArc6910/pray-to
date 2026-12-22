@@ -60,7 +60,7 @@ namespace Game.Core.Tests
                 Assert.IsTrue(eater.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
             // The bosses from before are announced as they always were but for their one finishing blow (2026-11-25,
             // Docs/Difficulty.md): strongly warned, nearly all of the health.
-            foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "vein_eater" && b.Id != "shrine_samurai" && b.Id != "black_knight" && b.Id != "silk_mother"))
+            foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "vein_eater" && b.Id != "shrine_samurai" && b.Id != "black_knight" && b.Id != "silk_mother" && !b.IsSecond))
             {
                 // F3 (2026-11-29, Docs/BossFinishers.md 2): one in the second phase too, teaching the last one.
                 Assert.AreEqual(1, boss.Attacks.Count(a => a.Warning == AttackWarning.Strong && a.Phases.SequenceEqual(new[] { 3 })), boss.Id);

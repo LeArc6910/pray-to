@@ -86,7 +86,7 @@ namespace Game.Core.Tests
                     Assert.Greater(gap, World.DodgeTicks + World.RollSlackTicks, $"{boss.Id}.{attack.Id}");
                     Assert.Less(gap, World.RollCooldownTicks, $"{boss.Id}.{attack.Id}");
                 }
-                foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0))
+                foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0 && !(boss.IsSecond && a.Joint)))
                     Assert.IsTrue(boss.Attacks.Any(a => a.FollowUp == quiet), $"{boss.Id}.{quiet.Id} follows something");
             }
             Assert.Greater(follows, 0);
@@ -103,6 +103,7 @@ namespace Game.Core.Tests
                     Assert.IsFalse(attack.FollowUp.InPhase(1), $"{boss.Id}.{attack.FollowUp.Id} follows only from phase 2");
                 foreach (var attack in boss.Attacks.Where(a => a.Weight > 0 && a.InPhase(1)))
                     Assert.AreNotEqual(AttackWarning.Strong, attack.Warning, $"{boss.Id}.{attack.Id} is a finishing blow in phase 1");
+                if (boss.IsSecond) continue; // what a later phase brings to a pair is theirs together, on the first's rows
                 for (int phase = 2; phase <= boss.PhaseCount; phase++)
                     Assert.IsTrue(boss.Attacks.Any(a => a.Weight > 0 && a.InPhase(phase) && !a.InPhase(phase - 1)), $"{boss.Id} brings something in phase {phase}");
             }

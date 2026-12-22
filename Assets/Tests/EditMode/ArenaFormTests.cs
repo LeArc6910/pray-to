@@ -24,16 +24,16 @@ namespace Game.Core.Tests
         static ArenaShape ShapeOfBoss(GeneratedWorld world, BossDefinition boss)
         {
             if (boss.Place != null) return world.ShapeOf(world.PlaceArenas[boss.Place]);
-            int cave = Bosses.Staged.Bosses.Where(b => b.Place == null).ToList().IndexOf(boss);
+            int cave = Bosses.Staged.Fights.Where(b => b.Place == null).ToList().IndexOf(boss);
             return world.ArenaShapes[cave];
         }
 
         [Test]
         public void TheSheetGivesTheSixFieldBossesTheirForms()
         {
-            foreach (var boss in Bosses.Staged.Bosses)
+            foreach (var boss in Bosses.Staged.Fights)
             {
-                // The other six have their lairs' forms (A4), never carved in the field.
+                // The others have their lairs' forms (A4), never carved in the field.
                 if (boss.Arena.Lair) Assert.IsFalse(Field.ContainsKey(boss.Id), boss.Id);
                 else Assert.AreEqual(Field[boss.Id], boss.Arena.Shape, boss.Id);
             }
@@ -69,14 +69,14 @@ namespace Game.Core.Tests
 
             var reach = new FlowField(map);
             reach.Build(new[] { world.Spawn }, int.MaxValue - 1);
-            foreach (var boss in Bosses.Staged.Bosses)
+            foreach (var boss in Bosses.Staged.Fights.Where(b => b.GateBiome == null)) // its lair alone, behind its own gate
             {
                 var shape = ShapeOfBoss(world, boss);
                 var form = Field.TryGetValue(boss.Id, out var f) ? f : ArenaForm.Round;
                 Assert.AreEqual(form, shape.Form, $"seed {seed}: {boss.Id}");
                 if (form == ArenaForm.Round) continue;
                 // Within the box a field arena may take, round the arena's own middle.
-                var at = boss.Place != null ? world.PlaceArenas[boss.Place] : world.Arenas[Bosses.Staged.Bosses.Where(b => b.Place == null).ToList().IndexOf(boss)];
+                var at = boss.Place != null ? world.PlaceArenas[boss.Place] : world.Arenas[Bosses.Staged.Fights.Where(b => b.Place == null).ToList().IndexOf(boss)];
                 int cx = TileMap.Cell(at.X), cy = TileMap.Cell(at.Y);
                 var box = shape.Box;
                 Assert.GreaterOrEqual(box.X0, cx - WorldGenerator.FormReach, $"seed {seed}: {boss.Id}");
