@@ -442,8 +442,7 @@ namespace Game.Client
 
         void DrawClockHall()
         {
-            var shape = _client.DungeonHere?.Gate.Lair?.Id != ColossusId || _client.ArenaShapes.Count == 0 ? null
-                : _client.ArenaShapes.OrderBy(a => Vec2.Distance(a.Middle, _client.Position)).First();
+            var shape = _client.DungeonHere?.Gate.Lair?.Id == ColossusId ? _client.DungeonHere.Arena : null;
             bool here = shape != null && shape.Form == ArenaForm.Dial;
             if (here != _clockShown)
             {
@@ -525,16 +524,17 @@ namespace Game.Client
             if (_clockFace == null)
             {
                 _clockFace = Renderer(_root.transform, "Clock face", Sprites.Centered("colossus/face", ColossusArt.Face), Color.white);
-                _clockFace.sortingOrder = 5;
+                // On the ground and its props that lie flat, under shadows, drops and everyone.
+                _clockFace.sortingOrder = -42;
                 _clockRing = Renderer(_root.transform, "Clock ring", Sprites.Centered("colossus/ring", ColossusArt.Ring), Color.white);
-                _clockRing.sortingOrder = 6;
+                _clockRing.sortingOrder = -41;
                 _clockGrey = Renderer(_root.transform, "Stopped time", Shapes.Square, Color.clear);
                 _clockGrey.sortingOrder = DarkOrder + 4;
                 _clockGrey.transform.localScale = new Vector3(60, 40, 1);
                 for (int hour = 0; hour < World.DialPlates; hour++)
                 {
                     _clockPlates[hour] = Renderer(_root.transform, "Clock plate", null, Color.white);
-                    _clockPlates[hour].sortingOrder = 7;
+                    _clockPlates[hour].sortingOrder = -40;
                 }
             }
             foreach (var part in ClockParts()) part.enabled = true;

@@ -13,7 +13,22 @@ namespace Game.Client
         public const int PlateSize = 40;
         public const int LinkWidth = 10, LinkHeight = 7;
 
-        // The face, lying over the hall's flagstones: rings inlaid in brass, a mark for each minute and a longer one for
+        static readonly Rgba HallStone = new Rgba(58, 56, 66);
+
+        // The hall's floor: flagstones two tiles wide in rows that break joint, each a shade of its own, lit along its top.
+        static Rgba Flagstone(int x, int y)
+        {
+            const int wide = 32, high = 24;
+            int row = y / high, along = x + row % 2 * wide / 2, i = along % wide, j = y % high;
+            if (i == 0 || j == 0) return HallStone.Scale(0.52f);
+            float shade = 0.9f + 0.2f * PixelNoise.Value(along / wide, row, 61);
+            if (i == 1 || j == 1) shade += 0.14f;
+            else if (i == wide - 1 || j == high - 1) shade -= 0.12f;
+            if (PixelNoise.Hash(x, y, 63) % 23 == 0) shade -= 0.1f;
+            return HallStone.Scale(shade);
+        }
+
+        // The face, laid on the hall's flagstones: rings inlaid in brass, a mark for each minute and a longer one for
         // each hour, a rose of blades at the middle. Between them the stones show.
         public static PixelImage Face()
         {
@@ -63,10 +78,9 @@ namespace Game.Client
                         double wide = (1 - r / 3.1f) * 10;
                         if (Math.Abs(lean) < wide) color = lean < 0 ? Brass[3].WithAlpha(235) : Brass[1].WithAlpha(235);
                     }
-                    if (color.A == 0) continue;
                     if (color.A > 200 && worn > 0.8f && PixelNoise.Value(x / 7, y / 7, 73) > 0.5f) color = color.Mix(Patina, 0.5f).WithAlpha(color.A);
-                    if (PixelNoise.Hash(x, y, 77) % 37 == 0) color = color.Scale(0.8f);
-                    image[x, y] = color;
+                    if (color.A > 0 && PixelNoise.Hash(x, y, 77) % 37 == 0) color = color.Scale(0.8f);
+                    image[x, y] = Flagstone(x, y).Mix(color.WithAlpha(255), color.A / 255f);
                 }
             return image;
         }

@@ -86,6 +86,8 @@ namespace Game.Core
         // The zone level of what is in it, and of its loot: its row's, or the gate's if higher.
         public int Level { get; }
         public DungeonLayout Layout { get; }
+        // The ground its boss fights on, for a lair (LairGenerator); null for any other. The field's arenas are the world's.
+        public ArenaShape Arena { get; internal set; }
         // What its record is kept under: its row's id (and biome for a row of any biome), or the gate's number for 5a's plain one.
         public string Key { get; }
         public DungeonState State { get; internal set; }

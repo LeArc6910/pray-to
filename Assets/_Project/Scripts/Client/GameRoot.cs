@@ -1202,7 +1202,7 @@ namespace Game.Client
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);
                 float width = Mathf.Min(Ui.Width - 16, 30 + 12 * text.Length);
-                GUI.Box(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
+                SmallBox(new Rect(point.x - width / 2, point.y - 12, width, 24), text);
             }
             // The order of an ordered step's things, over each (the host sends it only to those with the clue).
             foreach (var prop in _client.Props())
@@ -1211,8 +1211,18 @@ namespace Game.Client
                 Vector3 screen = _camera.WorldToScreenPoint(new Vector3(prop.Position.X, prop.Position.Y + 0.9f, 0));
                 if (screen.z < 0) continue;
                 var point = Ui.FromScreen(screen);
-                GUI.Box(new Rect(point.x - 12, point.y - 12, 24, 24), prop.Order.ToString());
+                SmallBox(new Rect(point.x - 12, point.y - 12, 24, 24), prop.Order.ToString());
             }
+        }
+
+        static GUIStyle _smallBox;
+
+        // A box too low for the panel's own padding, which would cut its line in half: the words set apart from it.
+        static void SmallBox(Rect rect, string text)
+        {
+            GUI.Box(rect, GUIContent.none);
+            _smallBox ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(), margin = new RectOffset() };
+            GUI.Label(rect, text, Ui.Text(_smallBox, 12));
         }
 
         static string BreakName(ArenaDefinition arena) =>

@@ -617,6 +617,13 @@ namespace Game.Core
             return slots;
         }
 
+        DungeonLayout LayLair(int slot, ulong seed, BossDefinition boss, out ArenaShape arena)
+        {
+            var (layout, shape) = LairGenerator.Lay(Map, slot, seed, boss);
+            arena = shape;
+            return layout;
+        }
+
         void ApplyDungeons(DungeonsMessage message)
         {
             if (Map == null) return;
@@ -634,13 +641,14 @@ namespace Game.Core
                 var definition = !rift && status.Definition < DungeonSheet.Dungeons.Count ? DungeonSheet.Dungeons[status.Definition] : null;
                 if (have == null || have.Gate != gate || have.Serial != status.Serial || have.Seed != status.Seed || have.Definition != definition)
                 {
+                    ArenaShape arena = null;
                     var layout = rift ? RiftDefenseGenerator.Lay(Map, slot, status.Seed, status.Level)
-                        : gate.Lair != null ? LairGenerator.Lay(Map, slot, status.Seed, gate.Lair).Layout
+                        : gate.Lair != null ? LayLair(slot, status.Seed, gate.Lair, out arena)
                         : definition != null
                         ? DungeonGenerator.Lay(Map, slot, status.Seed, definition, gate.Biome, _tiles.Terrain)
                         : DungeonPocket.Carve(Map, slot, status.Seed);
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
-                        rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome));
+                        rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome)) { Arena = arena };
                     Biomes.SetPocket(slot, rift ? layout.Biome : gate.Biome);
                     _rebuiltSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);

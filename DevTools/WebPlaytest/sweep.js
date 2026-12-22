@@ -3149,7 +3149,7 @@ async function dial(browser) {
     check(s.dial.pose === 'Chained', `묶인 자세 (${s.dial.pose})`);
     await shot('asleep', '사슬 셋에 묶여 팔을 늘어뜨린 거신');
     for (const n of [1, 2, 3]) {
-      await game.send(`heal; goto gimmick 1`);
+      await game.send(`heal; goto gimmick ${n}`);
       await game.wait(700);
       if (n === 1) await shot('chain', '사슬 말뚝 곁의 [끊기] 단추');
       const pressed = await game.press(/^끊기/);

@@ -4354,6 +4354,9 @@ namespace Game.Client
                 bool dressed = i < client.ArenaKinds.Count && client.ArenaKinds[i] != ArenaKind.Plain;
                 if (client.ShapeOf(i).Holds(center, dressed ? 1 : 0)) return dressed ? client.ArenaKinds[i] : ArenaKind.Plain;
             }
+            // The clock's hall lies in a lair: its own stone, and none of the moss or grass of the ground above it.
+            var lair = client.Map.InPocket(center) ? client.DungeonAt(center) : null;
+            if (lair?.Arena?.Form == ArenaForm.Dial && lair.Arena.Holds(center, 1)) return ArenaKind.Clock;
             return null;
         }
 

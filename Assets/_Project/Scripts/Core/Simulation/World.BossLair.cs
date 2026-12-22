@@ -17,7 +17,7 @@ namespace Game.Core
             int serial = record.Entered++;
             ulong seed = DungeonPocket.SeedFor(_forageSeed, key, serial);
             var (layout, shape) = LairGenerator.Lay(Map, slot, seed, gate.Lair);
-            var dungeon = new DungeonInstance(slot, gate, serial, seed, ZoneLevelAt(gate.Center), layout, key);
+            var dungeon = new DungeonInstance(slot, gate, serial, seed, ZoneLevelAt(gate.Center), layout, key) { Arena = shape };
             _dungeons[slot] = dungeon;
             Biomes.SetPocket(slot, gate.Biome);
             DungeonVersion++;

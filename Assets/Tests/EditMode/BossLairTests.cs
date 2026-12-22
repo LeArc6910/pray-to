@@ -181,6 +181,21 @@ namespace Game.Core.Tests
             }
             Assert.AreEqual(host.World.Gates.Count, client.Gates.Count);
             for (int i = 0; i < client.Gates.Count; i++) Assert.AreEqual(host.World.Gates[i].Lair?.Id, client.Gates[i].Lair?.Id);
+
+            // A lair laid: its ground is not among the world's arenas, so the client keeps the shape with it, as the
+            // clock's hall and the like are drawn by (EB3).
+            var boss = host.World.OpenLairOf("royal_colossus");
+            Assert.IsNotNull(boss);
+            host.World.FindPlayer(client.PlayerId).Position = boss.Home + new Vec2(0, -5);
+            for (int i = 0; i < 30; i++)
+            {
+                host.Tick();
+                foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+            }
+            var arena = client.Dungeons.Single(d => d?.Gate.Lair?.Id == "royal_colossus").Arena;
+            Assert.AreEqual(ArenaForm.Dial, arena.Form);
+            Assert.AreEqual(boss.Home, arena.Middle);
+            Assert.IsFalse(client.ArenaShapes.Any(a => a.Form == ArenaForm.Dial));
         }
 
         [Test]
