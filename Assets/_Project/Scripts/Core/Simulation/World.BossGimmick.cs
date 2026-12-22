@@ -21,6 +21,8 @@ namespace Game.Core
     {
         // How long a lamp takes to light, standing by it.
         public const float KindleSeconds = 1;
+        // And how long a chain takes to cut (EB3).
+        public const float ChainSeconds = 1.5f;
         // How near a lamp a player must stand to light it.
         public const float LampReach = 1.5f;
         // What a bell takes to ring: a little of its boss's health (a few blows).
@@ -75,6 +77,7 @@ namespace Game.Core
             {
                 GimmickKind.Plates => PropKind.Plate,
                 GimmickKind.Light => PropKind.Lamp,
+                GimmickKind.Chains => PropKind.Lamp,
                 GimmickKind.Strike => PropKind.Bell,
                 GimmickKind.Wedge => PropKind.Wedge,
                 _ => TriggerKind(boss),
@@ -151,6 +154,7 @@ namespace Game.Core
                         if (!LightUp(boss, step, plate)) return;
                     break;
                 case GimmickKind.Light:
+                case GimmickKind.Chains:
                     foreach (var lamp in mine)
                     {
                         if (lamp.Lit || lamp.KindledBy == 0) continue;
@@ -160,7 +164,7 @@ namespace Game.Core
                             lamp.KindledBy = 0;
                             continue;
                         }
-                        if (Tick < lamp.KindleTick + Ticks(KindleSeconds)) continue;
+                        if (Tick < lamp.KindleTick + Ticks(step.Kind == GimmickKind.Chains ? ChainSeconds : KindleSeconds)) continue;
                         lamp.KindledBy = 0;
                         if (!LightUp(boss, step, lamp)) return;
                     }

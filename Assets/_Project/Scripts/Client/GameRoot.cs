@@ -1220,6 +1220,7 @@ namespace Game.Client
         {
             GimmickKind.Plates => "발판 밟기",
             GimmickKind.Light => "등불 켜기",
+            GimmickKind.Chains => "사슬 끊기",
             GimmickKind.Strike => "종 울리기",
             GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
             GimmickKind.Duel => "결투",

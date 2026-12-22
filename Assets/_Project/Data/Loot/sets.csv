@@ -65,3 +65,5 @@ comet,,6,MaxHealth+8%,,warrior,Melee:Damage+30%;Armor+15%
 nebula,성운 비단,2,Ranged:Damage+15%;MoveSpeed+5%
 nebula,,4,,first_strike:80
 nebula,,6,CritDamage+40,,archer,Ranged:Damage+30%;CritChance+6
+colossus,왕국 거신,2,Armor+20%;MaxHealth+8%
+colossus,,3,,thorns:90;block_reflect:3,storm_caller,Lightning:Damage+30%;MaxHealth+10%

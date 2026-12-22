@@ -13,3 +13,4 @@ black_knight,Hall,March,Stride,4.6,1.4,저주받은 근위기사단장,그날 �
 silk_mother,Web,Descend,Thread,3.4,1.2,납골당에 둥지를 튼 어미,,,Tiers,Gimmick,props:4,,yes,,call_void
 gate_twins,Gate,Wait,Awaken,4.6,1.4,마왕성 문을 지키던 두 근위,돌아가라. — 아니 들어와 봐. 왕이 깨어나는 걸 보고 싶다면!,왕이여... — ...깨어나지 마시오.,Split,Threshold,,,yes,,call_void
 void_devourer,Isles,Lurk,Breach,5.2,1.5,문 너머에서 별을 삼키던 것,,,Isles,Gimmick,light:5,,yes,,call_stardust
+royal_colossus,Clock,Wait,Unchain,4.6,1.4,왕도 지하에서 태엽을 감던 옛 병기,명령: 마왕의 힘을 찾아라.,명령... 끝... 태엽이... 멎는다...,Dial,Gimmick,chains:3,,yes,,call_void

@@ -118,6 +118,9 @@ namespace Game.Core
         // N17 (EB6): a cone that bites and swallows count of those caught whole, until they beat their way out, a
         // companion breaks the scales over its throat, or it is too late.
         Swallow,
+        // EB3 (the royal colossus): when it is wound up, every line of the boss's that turns shakes where it is and then
+        // turns the other way round, and a moving floor with it. It harms no one itself.
+        Wind,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -390,7 +393,7 @@ namespace Game.Core
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
-            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow);
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -860,7 +863,7 @@ namespace Game.Core
                         Positive(SheetValues.ParseNumber(row["health"], "health"), "health"),
                         SheetValues.ParseNumber(row["health_per_player"], "health_per_player"),
                         SheetValues.ParseNumber(row["armor"], "armor"),
-                        Positive(SheetValues.ParseDecimal(row["speed"], "speed"), "speed"),
+                        SheetValues.ParseDecimal(row["speed"], "speed"),
                         Positive(SheetValues.ParseDecimal(row["radius"], "radius"), "radius"),
                         thresholds,
                         SheetValues.ParseDecimal(row["roar"], "roar"),
@@ -1230,6 +1233,8 @@ namespace Game.Core
                     Need(attack.Length > 0 && attack.Width > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Count <= World.MostSweeps
                         && attack.Spread > 0 && attack.Speed != 0 && MathF.Abs(attack.Speed) <= World.FastestSweep,
                         $"length, width, damage, count(바늘 1~{World.MostSweeps}), spread(도는 초), speed(초당 각도, -{World.FastestSweep}~{World.FastestSweep}, 0은 안 됨)");
+                    break;
+                case AttackShape.Wind:
                     break;
                 case AttackShape.Pluck:
                     Need(attack.Radius > 0 && attack.Damage > 0, "radius(거미줄이 없을 때의 원, count가 있으면 새로 치는 거미줄 크기), damage");

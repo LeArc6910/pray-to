@@ -72,6 +72,11 @@ namespace Game.Core
         void LayOrder(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 4000 + (ulong)boss.Id);
+            if (IsClock(boss))
+            {
+                LayNoon(boss, attack, roll, resolve, cause);
+                return;
+            }
             var standing = PropsOf(boss, PropKind.Crystal).ToList();
             var spots = standing.Select(p => p.Position).ToList();
             // One that comes after what raises its crystals (after column) bursts only those still standing: broken

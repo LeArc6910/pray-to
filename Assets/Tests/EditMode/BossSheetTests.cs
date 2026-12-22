@@ -86,7 +86,8 @@ namespace Game.Core.Tests
                     Assert.Greater(gap, World.DodgeTicks + World.RollSlackTicks, $"{boss.Id}.{attack.Id}");
                     Assert.Less(gap, World.RollCooldownTicks, $"{boss.Id}.{attack.Id}");
                 }
-                foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0 && !(boss.IsSecond && a.Joint)))
+                // The clock's hands and its bell come by themselves (World.RoyalColossus.cs).
+                foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0 && !(boss.IsSecond && a.Joint) && boss.Id != "royal_colossus"))
                     Assert.IsTrue(boss.Attacks.Any(a => a.FollowUp == quiet), $"{boss.Id}.{quiet.Id} follows something");
             }
             Assert.Greater(follows, 0);

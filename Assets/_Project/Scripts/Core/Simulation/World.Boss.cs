@@ -200,6 +200,7 @@ namespace Game.Core
                 ShutOut(boss);
                 KeepFunnel(boss);
                 KeepBelt(boss);
+                WorkClock(boss);
                 ShiftLair(boss);
             }
             RunRage(boss);
@@ -236,7 +237,7 @@ namespace Game.Core
                         ChooseAttack(boss, fighters);
                         break;
                     }
-                    if (Vec2.Distance(target.Position, boss.Position) <= boss.Attack.Range || --boss.StateTicks <= 0)
+                    if (boss.Definition.Speed <= 0 || Vec2.Distance(target.Position, boss.Position) <= boss.Attack.Range || --boss.StateTicks <= 0)
                     {
                         // A plain blow waits for a finisher's marks to be over (finisher review 3).
                         if (KeepClear && boss.Attack.Warning != AttackWarning.Strong && MarksLeft(boss, finisher: true)) break;
@@ -390,7 +391,7 @@ namespace Game.Core
                 var fresh = choices.Where(a => FirstPhase(a) == boss.Phase).ToList();
                 if (fresh.Count > 0) choices = fresh;
             }
-            boss.Attack = _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase)).ForPhase(boss.Phase);
+            boss.Attack = (HourStrikes(boss) ?? _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase))).ForPhase(boss.Phase);
             boss.VolleysLeft = 0;
             boss.RainLeft = 0;
             boss.RepeatsLeft = 0;
@@ -664,6 +665,8 @@ namespace Game.Core
             boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
             // A repeat is already its shorter copy (BossAttack.RepeatForm); a charge's later run takes AgainSeconds.
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
+            // The hour's bell lands as the hands meet, so its wind-up lasts until then (EB3).
+            if (attack.Id == HourBell && HandsMeetIn(boss) is int meet) boss.StateTicks = Math.Max(boss.StateTicks, meet);
             if (!again && !repeat)
             {
                 boss.ChargesLeft = attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Pass ? Math.Max(0, attack.Count - 1) : 0;
@@ -1014,7 +1017,8 @@ namespace Game.Core
                     _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueRewind, direction: boss.Facing));
                     break;
                 case AttackShape.Sweep:
-                    LaySweeps(boss, attack, facing, resolve, cause);
+                    if (IsClock(boss) && attack.Warning == AttackWarning.Strong) LayTimeStop(boss, attack, target, resolve, cause);
+                    else LaySweeps(boss, attack, facing, resolve, cause);
                     break;
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
@@ -1130,6 +1134,10 @@ namespace Game.Core
                 case AttackShape.Eat:
                     Eat(boss);
                     break;
+                case AttackShape.Wind:
+                    ReverseSweeps(boss);
+                    TurnBelt(boss, SweepShake);
+                    break;
                 case AttackShape.Clone:
                     FormClones(boss, attack.Spread);
                     break;
@@ -1167,6 +1175,8 @@ namespace Game.Core
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
             if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
+            // Its hands go round once before it stands spent (EB3).
+            if (IsClock(boss) && attack.Shape == AttackShape.Sweep) boss.StateTicks += TimeStopTicks(attack);
             // A rain rests once its last rock is down.
             if (boss.RainLeft > 0)
                 boss.StateTicks = Math.Max(boss.StateTicks, (boss.RainLeft - 1) * RainGap(attack) + boss.RainTicks + Ticks(attack.Telegraph) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
@@ -1346,6 +1356,8 @@ namespace Game.Core
             if (boss.State == BossState.Down) return;
             // Stunned (it ran into a pillar), its core is bare (R2b).
             if (boss.State == BossState.Stun) amount = (int)MathF.Round(amount * StunTakenShare);
+            // The clock's heart is bared in its last phase (EB3).
+            amount = HeartTakes(boss, amount);
             // Struck itself, its mirror images scatter (R4b).
             if (amount > 0) ScatterClones(boss);
             boss.Health -= amount;
@@ -1404,6 +1416,7 @@ namespace Game.Core
             boss.OpensPhase = true;
             boss.InterludeNext = definition.Interlude != null && definition.Interlude.Phase == phase;
             CalmDown(boss);
+            RestartHeart(boss);
             EdgeComes(boss);
             PlaceProps(boss);
             boss.State = BossState.Roar;
@@ -1450,6 +1463,7 @@ namespace Game.Core
             boss.EdgeTick = -1;
             boss.BeltWay = 1;
             boss.BeltFrom = 0;
+            boss.ClockFast = false;
             boss.RoamStep = 0;
             boss.CountedFor.Clear();
             boss.Fallen.Clear();

@@ -233,6 +233,8 @@ namespace Game.Core
                 float radius = kinds[i] == PropKind.Pit ? SmallPitRadius : kinds[i] == PropKind.Puddle ? PuddleRadiusOf(boss.Definition) : PropRadius(kinds[i]);
                 var at = kinds[i] == PropKind.Pit ? boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach)
                     : Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / kinds.Count), reach), radius);
+                // On the clock's face a plate is one of its numbers (EB3).
+                if (kinds[i] == PropKind.Plate && boss.Arena.Form == ArenaForm.Dial) at = DialSpot(boss.Home, PlateHour(turn, i, kinds.Count));
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i]))
                     { Order = kinds[i] == PropKind.Plate ? ++plates : 0 });
             }

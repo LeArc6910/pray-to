@@ -320,6 +320,56 @@ namespace CoreSandbox
                 && boss.Definition.Attacks[hazard.Cause - 1].Warning == AttackWarning.Hidden;
         }
 
+        // The clock's finishers (EB3): in noon's bell to the edge of the slice that bursts first, and into it once it has;
+        // in time's stop to the green line. Round the middle, never through it.
+        static Vec2 Clockwork(World world, Player player, int reactionTicks)
+        {
+            var slices = world.Hazards.Where(h => h.Order > 0 && h.Shape == HazardShape.Cone && world.Tick - h.StartTick >= reactionTicks).OrderBy(h => h.Order).ToList();
+            var green = world.Hazards.FirstOrDefault(h => h.Safe && h.Shape == HazardShape.Line && world.Tick - h.StartTick >= reactionTicks);
+            Vec2 middle;
+            float aim, slack;
+            if (slices.Count > 0)
+            {
+                middle = slices[0].Position;
+                float mine = (player.Position - middle).Angle, half = slices[0].Width / 2;
+                // The burst ones: the ways no slice left covers. Before the first bursts, its own way.
+                var open = new List<float>();
+                if (slices[0].Order == 1) open.Add(slices[0].Direction.Angle);
+                else
+                    for (float a = 0; a < 360; a += slices[0].Width)
+                    {
+                        float way = slices[0].Direction.Angle + a * MathF.PI / 180;
+                        if (slices.All(s => MathF.Abs(Turn(s.Direction.Angle, way)) > half * MathF.PI / 180 * 0.5f)) open.Add(way);
+                    }
+                aim = open.OrderBy(a => MathF.Abs(Turn(mine, a))).First();
+                // Outside its edge until it bursts, well inside after.
+                float off = Turn(aim, mine);
+                if (slices[0].Order == 1)
+                {
+                    float wait = (half + 9) * MathF.PI / 180;
+                    // Whichever side of it bursts later, when both are near.
+                    float Late(float side) => slices.OrderBy(s => MathF.Abs(Turn(s.Direction.Angle, aim + side * 2 * half * MathF.PI / 180))).First().Order;
+                    aim += wait * (Late(1) == 2 ? -1 : Late(-1) == 2 ? 1 : off >= 0 ? 1 : -1);
+                    slack = 0.06f;
+                }
+                else slack = (half - 14) * MathF.PI / 180;
+            }
+            else if (green != null)
+            {
+                middle = green.Position;
+                aim = green.Direction.Angle;
+                slack = 0.12f;
+            }
+            else return Vec2.Zero;
+            var from = player.Position - middle;
+            float turn = Turn(from.Angle, aim);
+            if (MathF.Abs(turn) <= slack) return Vec2.Zero;
+            return new Vec2(-from.Y, from.X).Normalized * (turn > 0 ? 3 : -3);
+        }
+
+        // The short way round from one angle to another, in radians.
+        static float Turn(float from, float to) => (float)Math.IEEERemainder(to - from, 2 * Math.PI);
+
         internal static Vec2 Escape(World world, Player player, int reactionTicks)
         {
             var away = Vec2.Zero;
@@ -342,6 +392,8 @@ namespace CoreSandbox
                 if (hazard.Safe || hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Belt || hazard.Shape == HazardShape.Wave) continue;
                 // Bands that land one after another (R4a) are read together below, and so is the star maze (R4b).
                 if (hazard.Order > 0 && hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Maze) continue;
+                // The clock's slices (EB3) burst one after another too: read together below.
+                if (hazard.Order > 0 && hazard.Shape == HazardShape.Cone) continue;
                 // A line that turns is read by where it is about to be (N4).
                 if (!(hazard.Shape == HazardShape.Sweep ? world.SweepStrikes(hazard, player.Position, 0.3f) : hazard.Contains(player.Position, World.PlayerRadius + 0.3f))) continue;
                 // A blast that spares the shaded (R2b): behind the nearest pillar from the boss.
@@ -434,6 +486,7 @@ namespace CoreSandbox
                     : world.FindBoss(next.Source) is Boss b ? (Vec2.Dot(b.Home - middle, across) >= 0 ? across : across * -1) : across;
                 away += (next.Order == 1 ? on : on * -1) * 3;
             }
+            away += Clockwork(world, player, reactionTicks);
             // The star maze (R4b): from the gap of the ring that has fallen, straight in to the next ring's band, then along
             // it to that ring's gap before it falls.
             var ring = world.Hazards.Where(h => h.Shape == HazardShape.Maze && !h.Burning).OrderBy(h => h.ResolveTick).FirstOrDefault();

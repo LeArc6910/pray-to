@@ -1227,6 +1227,11 @@ namespace Game.Core
         // tick it moves again after it stood (its turning over).
         internal int BeltWay { get; set; } = 1;
         internal long BeltFrom { get; set; }
+        // EB3 (World.RoyalColossus.cs): its bared heart: the hurt it has taken since the tick its window began, and
+        // whether its hands turn as fast as its rage makes them.
+        internal float ClockHeat { get; set; }
+        internal long ClockTick { get; set; }
+        internal bool ClockFast { get; set; }
 
         // ---- R4a (2026-11-28): the interlude ----
         // Its interlude comes when this roar ends (BossInterlude); its legion's charges still to come and the ticks to

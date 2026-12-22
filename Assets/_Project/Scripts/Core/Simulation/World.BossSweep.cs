@@ -152,6 +152,12 @@ namespace Game.Core
                 plate.Pressed = plate.Lit = StoodOn(plate);
                 if (plate.Lit && plate.Order > 0) held |= 1 << plate.Order;
             }
+            // The arm it strikes with stands while it winds up (EB3).
+            if (ArmRaised(boss))
+            {
+                any = true;
+                held |= 1 << HourHand;
+            }
             foreach (var hazard in _hazards)
                 if (hazard.Shape == HazardShape.Sweep && hazard.Source == boss.Id) hazard.Held = any && (held & 1 << hazard.Hand) != 0;
         }

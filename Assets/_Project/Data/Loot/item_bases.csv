@@ -290,3 +290,7 @@ whale_mantle,별고래의 외투,chest,60,,Armor+301~353;MaxHealth+287~355;Healt
 whale_ring,별고래의 반지,ring,60,,MaxHealth+271~322;ManaRegen+4,1,0,,void_devourer,25,,starwhale
 starwhale_song,별고래의 노래,amulet,60,,Damage+27~32%;MaxMana+40,1,0
 star_breath_staff,별의 숨결,weapon,60,magic,Damage+240~280;Magic:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,void_devourer,10,,,vs_chilled:40;first_strike:60
+colossus_helm,거신의 투구,helmet,50,,Armor+162~191;MaxHealth+60~72,2,0,,royal_colossus,25,,colossus
+colossus_plate,거신의 흉갑,chest,50,,Armor+279~324;MaxHealth+246~304,2,0,,royal_colossus,25,,colossus
+colossus_boots,거신의 디딤쇠,boots,50,,Armor+110~134;MaxHealth+60~72,2,0,,royal_colossus,25,,colossus
+colossus_watch,멈춘 회중시계,amulet,50,,CooldownRecovery+18~22%;Damage+31~37%,1,0,,royal_colossus,10,,,roll_ward:15/3/6;first_strike:60

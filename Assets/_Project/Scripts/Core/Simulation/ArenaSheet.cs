@@ -98,6 +98,8 @@ namespace Game.Core
         Wedge,
         // Dawn by the game's clock (World.BossEcho.cs), only as the first step: past it, the steps begin again.
         Dawn,
+        // Chains to cut by hand ([끊기]); they stand as lamps do (PropKind.Lamp), drawn as chains.
+        Chains,
     }
 
     // One step of a gimmick: what, how many, whether in order, and for a bait the item.
@@ -153,6 +155,9 @@ namespace Game.Core
         Erupt,
         // Up out of the void beside the isles, over them and round (the void devourer).
         Breach,
+        // Head bowed in its chains, up to its waist in the floor: its eye lit, the chains falling away, its arms swung up to
+        // the hour and its bell struck (the royal colossus).
+        Unchain,
     }
 
     public sealed class ArenaDefinition
