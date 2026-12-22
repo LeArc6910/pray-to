@@ -51,6 +51,11 @@ namespace Game.Client
                 // --only hero_kyle: hero Kyle's motions, effects and sounds (out/anim/hero_kyle/, HeroKyleMotions); with quick, only the still pictures.
                 return Motions.HeroKyle(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "hero_kyle"), args.Length > 2 && args[2] == "quick") ? 0 : 1;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "plague_marshal")
+            {
+                // --only plague_marshal: the plague marshal's motions, warren and sounds (out/anim/plague_marshal/, PlagueMarshalMotions); with quick, only the still pictures.
+                return Motions.PlagueMarshal(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "plague_marshal"), args.Length > 2 && args[2] == "quick") ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
