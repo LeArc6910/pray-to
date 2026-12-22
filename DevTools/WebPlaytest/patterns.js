@@ -97,12 +97,12 @@ const Bosses = {
     phase: { 2: 0.35, 3: 0.26 },
     attacks: [
       { file: 'hands', name: '늘 도는 시침과 분침', from: 1, seconds: 7.0, move: 'plan', near: [4, 7], say: '바늘과 같은 쪽으로 걷다가 틈으로 빠진다' },
-      { file: 'held', name: '바늘 멈추기', from: 1, seconds: 4.0, move: 'stay', setup: 'goto holdplate 1', say: '파란 숫자 판을 밟고 있으면 바늘 하나가 멈춘다' },
       { file: 'ring', name: '도는 바깥 고리', from: 1, seconds: 4.0, move: 'stay', setup: 'goto ring', say: '고리 위에 서면 저절로 실려 간다' },
       { id: 'hour_bell', name: '정각의 종', from: 1, wind: 1.2, seconds: 2.8, move: 'plan', near: [3, 7], say: '거신 발밑 빈 원 안으로 붙는다' },
       { id: 'arm_slam', name: '내려찍기', from: 1, wind: 1.2, seconds: 2.6, move: 'plan', near: [4, 8], say: '빨간 원 밖으로 나간다' },
       { id: 'cog_shot', name: '톱니 쏘기', from: 1, wind: 0.9, seconds: 2.6, move: 'plan', near: [5, 8], fan: 80, say: '부채꼴 옆으로 돌거나 톱니 사이로 빠진다' },
       { id: 'wind_back', name: '거꾸로 감기', from: 2, wind: 1.2, seconds: 5.0, move: 'plan', near: [4, 7], say: '맞지 않는다. 바늘과 고리가 반대로 돌기 시작한다' },
+      { file: 'held', name: '바늘 멈추기', from: 2, seconds: 4.0, move: 'stay', setup: 'goto holdplate 1', say: '파란 숫자 판을 밟고 있으면 바늘 하나가 멈춘다' },
       { id: 'noon_bell', name: '필살기: 정오의 종', from: 2, wind: 2.8, seconds: 6.2, move: 'noon', react: 0.5, say: '먼저 터질 조각 옆에 섰다가, 터지면 그 자리로 옮긴다' },
       { file: 'second_hand', name: '초침', from: 3, seconds: 7.0, move: 'plan', near: [3.5, 6], say: '바늘이 셋이 된다. 빠른 초침은 멈출 수 없다' },
       { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.8, seconds: 5.6, move: 'green', react: 0.6, say: '회색으로 멈춘 동안 초록 줄 위로 간다' },

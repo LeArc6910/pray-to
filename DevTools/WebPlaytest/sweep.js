@@ -3174,11 +3174,7 @@ async function dial(browser) {
     s = await game.state();
     check(s.dial.hands === 2, `두 팔이 시침과 분침으로 돈다 (${s.dial.hands})`);
     await shot('hands', '바닥을 도는 시침과 분침, 그것을 가리키는 두 팔');
-    // The plates that hold a hand, and the ring that carries.
-    await game.send('heal; goto holdplate 1');
-    const held = await game.until(t => t.dial.held > 0, 3000, game.state);
-    check(!!held, `파란 숫자 판에 서면 바늘이 멈춘다 (${held ? held.dial.held : 0})`);
-    await shot('held', '파란 판을 밟아 멈춘 바늘');
+    // The ring that carries.
     await game.send('heal; goto ring');
     await game.wait(300);
     const on = await game.state();
@@ -3204,6 +3200,18 @@ async function dial(browser) {
         await rest(2600);
         s = await game.state();
         check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
+        if (phase === 2) {
+          // The plates come up only now. An arm wound up to strike holds its hand too, so not while it does.
+          const calm = t => /royal_colossus:[^ ]*:(Approach|Recover)/.test(t.bosses || '');
+          let held = null;
+          for (let i = 0; i < 6 && !held; i++) {
+            await game.until(calm, 9000, game.state);
+            await game.send('heal; goto holdplate 1');
+            held = await game.until(t => t.dial.held > 0 && calm(t), 700, game.state);
+          }
+          check(!!held, `파란 숫자 판에 서면 바늘이 멈춘다 (${held ? held.dial.held : 0})`);
+          await shot('held', '파란 판을 밟아 멈춘 바늘');
+        }
         if (phase === 3) {
           const three = await game.until(t => t.dial.hands === 3, 15000, game.state);
           check(!!three, `초침까지 바늘이 셋 (${three ? three.dial.hands : s.dial.hands})`);

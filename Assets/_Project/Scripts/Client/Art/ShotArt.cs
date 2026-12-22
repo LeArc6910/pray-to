@@ -22,6 +22,8 @@ namespace Game.Client
         Frost,
         Hex,
         Iron,
+        // The royal colossus's (EB3): a brass cogwheel out of its own works.
+        Cog,
     }
 
     // An enemy's shot (E2): a dark edge, a red rim, the element's shell and a bright core that beats, with a tail of
@@ -29,7 +31,7 @@ namespace Game.Client
     // tail in the same picture: one piece a shot, however many fly. And the ring and bits it leaves where it ends.
     static class ShotArt
     {
-        public const int Elements = (int)ShotElement.Iron + 1;
+        public const int Elements = (int)ShotElement.Cog + 1;
         // The angles a shot is drawn at: a shot flies straight, so the nearest of these is its own for good.
         public const int Angles = 32;
         // The core's beat.
@@ -64,6 +66,7 @@ namespace Game.Client
             Ramp("#FFFFFF", "#C8F4FF", "#7AD0F5", "#3F86D6"),
             Ramp("#FFE8FF", "#E090FF", "#9A48E0", "#4A1C8C"),
             Ramp("#FFFFFF", "#DCE6F2", "#9FB2C8", "#5E6F8A"),
+            Ramp("#FFF6CC", "#F2C25A", "#BE8330", "#4A2C1C"),
         };
 
         static Rgba[] Ramp(params string[] hex)
@@ -93,7 +96,7 @@ namespace Game.Client
             "crown_wraith" => ShotElement.Wraith,
             "vein_eater" => ShotElement.Stone,
             "black_knight" => ShotElement.Stone,
-            "royal_colossus" => ShotElement.Iron,
+            "royal_colossus" => ShotElement.Cog,
             _ => ShotElement.Ember,
         };
 
@@ -106,7 +109,7 @@ namespace Game.Client
             ShotElement.Void or ShotElement.Spore or ShotElement.Hex => FxRamp.Violet,
             ShotElement.Water or ShotElement.Frost => FxRamp.Cold,
             ShotElement.Wraith or ShotElement.Mote => FxRamp.Spirit,
-            ShotElement.Iron => FxRamp.Steel,
+            ShotElement.Iron or ShotElement.Cog => FxRamp.Steel,
             _ => FxRamp.Fire,
         };
 
@@ -120,11 +123,22 @@ namespace Game.Client
         // The radius it is drawn at, in pixels, for the radius it hits at, in tiles: the rim outside it.
         public static int Reach(float radius) => Math.Max(6, (int)Math.Ceiling(radius * TileArt.Size + Rim));
 
+        // A cogwheel's teeth, and how far it has turned at a frame of the beat: half a tooth, so that it spins.
+        const int CogTeeth = 8;
+        static bool Tooth(float u, float v, int frame)
+        {
+            double turn = Math.Atan2(v, u) / (2 * Math.PI) * CogTeeth + frame * 0.5 + CogTeeth;
+            return turn - Math.Floor(turn) < 0.54;
+        }
+
         // How deep a point lies inside the body (pixels; under 0 is outside), u along the flight and v across it.
-        static float Depth(ShotElement element, float u, float v, float r, int seed)
+        static float Depth(ShotElement element, float u, float v, float r, int seed, int frame = 0)
         {
             switch (element)
             {
+                case ShotElement.Cog:
+                    // Its teeth stand out past the size it hits at, the gaps between them go in as far.
+                    return r + (Tooth(u, v, frame) ? r * 0.17f : -r * 0.13f) - (float)Math.Sqrt(u * u + v * v);
                 case ShotElement.Stone:
                 case ShotElement.Iron:
                 {
@@ -174,6 +188,18 @@ namespace Game.Client
             float hot = inner * (frame == 0 ? 0.34f : 0.24f), core = inner * (frame == 0 ? 0.68f : 0.56f);
             switch (element)
             {
+                case ShotElement.Cog:
+                {
+                    // A wheel seen flat: a bright hub with its axle's hole, four spokes over the dark, a rim of brass
+                    // lit from above.
+                    float far = (float)Math.Sqrt(u * u + v * v);
+                    if (far < inner * 0.17f) return c[3];
+                    if (far < inner * 0.4f) return c[0];
+                    if (far > inner * 0.72f) return wy > inner * 0.1f ? c[1] : c[2];
+                    double spoke = Math.Atan2(v, u) / (Math.PI / 2) + frame * 0.25 + 4;
+                    spoke -= Math.Floor(spoke);
+                    return spoke < 0.4 ? c[1] : c[3];
+                }
                 case ShotElement.Stone:
                 case ShotElement.Iron:
                     // Lit from above, a crack of the rim's red showing through.
@@ -234,7 +260,7 @@ namespace Game.Client
                     // The picture's rows run down; the world's y runs up.
                     float wx = x - half, wy = half - y;
                     float u = wx * cos + wy * sin, v = -wx * sin + wy * cos;
-                    float depth = Depth(element, u, v, r, 5);
+                    float depth = Depth(element, u, v, r, 5, frame % Frames);
                     if (depth >= 0)
                     {
                         image[x, y] = Shade(element, depth, u, v, wx, wy, r, frame % Frames, own);
