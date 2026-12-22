@@ -216,6 +216,7 @@ namespace Game.Core
             Seep(boss, fighters);
             Landing(boss);
             WorkApostle(boss, fighters);
+            WorkOldKing(boss, fighters);
 
             switch (boss.State)
             {
@@ -1064,6 +1065,25 @@ namespace Game.Core
                 case AttackShape.Cuts:
                     LayCuts(boss, attack, target, resolve, cause);
                     break;
+                case AttackShape.Shade:
+                    foreach (var player in fighters) AddHazard(boss, cause, HazardShape.Circle, player.Position, facing, attack.Radius, 0, attack.Damage, resolve);
+                    break;
+                case AttackShape.Lou:
+                    boss.LouHealed = 0;
+                    AddHazard(boss, cause, HazardShape.Circle, boss.Position, facing, attack.Radius, 0, 0, resolve).Safe = true;
+                    break;
+                case AttackShape.Steps:
+                    LaySteps(boss, attack, fighters, resolve, cause);
+                    break;
+                case AttackShape.Dawn:
+                    LayDawn(boss, attack, target, resolve, cause);
+                    break;
+                case AttackShape.Crown:
+                    boss.CrownAttack = attack;
+                    boss.CrownsLeft = attack.Count - 1;
+                    boss.CrownTick = resolve;
+                    LayCrown(boss, attack, fighters, resolve, cause);
+                    break;
                 case AttackShape.Burrow:
                 case AttackShape.Leap:
                     // Where it will come down, which is where the boss will stand.
@@ -1203,6 +1223,9 @@ namespace Game.Core
                 case AttackShape.Clone:
                     FormClones(boss, attack.Spread);
                     break;
+                case AttackShape.Shade:
+                    RaiseShades(boss, attack, Fighters(boss));
+                    break;
                 case AttackShape.Tether:
                     LayThreads(boss, attack);
                     break;
@@ -1235,8 +1258,10 @@ namespace Game.Core
             // A quicker phase rests less, but never so little that a spiral's later volleys go unfired, or that a sequence
             // (R4a) is still landing when the next comes.
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
-            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Cuts)
+            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Cuts || attack.Shape == AttackShape.Steps)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
+            // Every crown of the mirror's falls before it goes on (EB5).
+            if (attack.Shape == AttackShape.Crown) boss.StateTicks += (int)Math.Max(0, boss.CrownTick - Tick) + boss.CrownsLeft * Ticks(attack.Spread);
             // Its hands go round once before it stands spent (EB3).
             if (IsClock(boss) && attack.Shape == AttackShape.Sweep) boss.StateTicks += TimeStopTicks(attack);
             // A rain rests once its last rock is down.
@@ -1414,6 +1439,8 @@ namespace Game.Core
             var position = boss.Definition.Floats ? boss.Position + delta : Collision.Move(Map, boss.Position, boss.Definition.Radius, delta, monster: true);
             // Once its edge has come (R2), it keeps to the floor that is left, so no one has to follow it into the edge.
             position = KeepOnFloor(boss, position, boss.Definition.Radius);
+            // The old king glides over what is gone of his hall, but not through what still stands (EB5).
+            if (GroundGone(boss) && InDream(boss) && !OnStone(boss.Position + delta, boss.Definition.Radius)) position = KeepOnFloor(boss, boss.Position + delta, boss.Definition.Radius);
             if (boss.State != BossState.Charge) position = OutOfPillars(boss, position);
             if (delta.LengthSquared > 1e-8f) boss.Facing = delta.Normalized;
             boss.Position = position;
@@ -1422,6 +1449,8 @@ namespace Game.Core
         internal void DamageBoss(Boss boss, int source, int amount, bool critical, int cause = 0, SkillTag tags = SkillTag.None)
         {
             if (boss.State == BossState.Down) return;
+            // The child it was takes no harm (EB5 N15).
+            if (Soothes(boss, amount, tags, critical)) return;
             // Stunned (it ran into a pillar), its core is bare (R2b).
             if (boss.State == BossState.Stun) amount = (int)MathF.Round(amount * StunTakenShare);
             // The clock's heart is bared in its last phase (EB3).
@@ -1481,6 +1510,7 @@ namespace Game.Core
             boss.Cues = false;
             boss.Countered = false;
             boss.RainLeft = 0;
+            SettleOldKing(boss);
             boss.OpensPhase = true;
             boss.InterludeNext = definition.Interlude != null && definition.Interlude.Phase == phase;
             ForgetApostle(boss);
@@ -1650,6 +1680,8 @@ namespace Game.Core
                 if (hazard.Shades) hit.RemoveAll(p => Shaded(hazard.Source, hazard.Position, p.Position));
                 if (hazard.LampReach > 0) SpareByLamps(hazard, hit);
                 if (hazard.Fells) FellDummies(hazard);
+                if (hazard.LightRadius > 0) hit.RemoveAll(p => hazard.Lights(p.Position));
+                if (hazard.Sparing != 0) hit.RemoveAll(p => p.Id == hazard.Sparing);
                 if (hazard.Once) hit.RemoveAll(p => hazard.Struck.Contains(p.Id));
                 // A shared circle splits its damage among everyone in it; alone, one takes it all.
                 int damage = hazard.Shape == HazardShape.Share ? (int)MathF.Ceiling(hazard.Damage / (float)Math.Max(1, hit.Count)) : hazard.Damage;

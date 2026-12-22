@@ -328,6 +328,7 @@ namespace Game.Core
             _props.RemoveAll(p => p.Owner == boss.Id && (IsPart(p.Kind) || p.Kind == PropKind.Throat));
             boss.PartsPhase = 0;
             boss.IsleFalls = -1;
+            SettleOldKing(boss);
         }
     }
 }

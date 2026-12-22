@@ -78,6 +78,7 @@ namespace Game.Core
                 GimmickKind.Plates => PropKind.Plate,
                 GimmickKind.Light => PropKind.Lamp,
                 GimmickKind.Chains => PropKind.Lamp,
+                GimmickKind.Memories => PropKind.Lamp,
                 GimmickKind.Strike => PropKind.Bell,
                 GimmickKind.Wedge => PropKind.Wedge,
                 _ => TriggerKind(boss),
@@ -159,6 +160,7 @@ namespace Game.Core
                     break;
                 case GimmickKind.Light:
                 case GimmickKind.Chains:
+                case GimmickKind.Memories:
                     foreach (var lamp in mine)
                     {
                         if (lamp.Lit || lamp.KindledBy == 0) continue;
@@ -371,7 +373,7 @@ namespace Game.Core
         public byte PropMark(BossProp prop, Player viewer)
         {
             // A plate of the fight itself (N7) says which line it holds to everyone.
-            int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Cap || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
+            int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);
         }
     }

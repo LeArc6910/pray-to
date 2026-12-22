@@ -364,6 +364,7 @@ namespace Game.Core
             player.AttackCooldown = player.AttackRecovery;
             ChargeSwing(player);
             _events.Insert(at, new SimEvent(SimEventType.Attack, player.Id, amount: (int)kind + ComboStride * step, direction: player.Facing));
+            if (_shades.Count > 0) NoteSwing(player, shoot);
         }
 
         public static bool HoldsPickaxe(Player player) => player.Equipment[ItemSlot.Weapon]?.Base.IsPickaxe == true;

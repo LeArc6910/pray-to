@@ -45,6 +45,8 @@ namespace Game.Core
         {
             // The devourer's isles fall after a shake of their own (World.BreakIsles).
             if (OnIsles(boss)) return;
+            // Nor the old king's hall (World.BreakDream).
+            if (InDream(boss)) return;
             if (boss.Phase < 2 || !Map.InPocket(boss.Home) || DungeonAt(boss.Home) is not DungeonInstance lair || lair.Gate.Lair == null) return;
             Progress(lair, DungeonFlags.LairPhase2);
             if (boss.Phase >= 3) Progress(lair, DungeonFlags.LairPhase3);

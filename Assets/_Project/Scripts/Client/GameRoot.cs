@@ -1169,7 +1169,9 @@ namespace Game.Client
             if (screen.z < 0) return;
             // By the colossus the lamps are the stakes of its chains.
             bool chains = _client.Others().Any(e => e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant && _client.GimmickStepOf(e)?.Kind == GimmickKind.Chains);
-            string text = (chains ? "끊기" : "켜기") + MeetHint(Meeting.Lamp);
+            // In the dream they are memories (EB5).
+            bool memories = _client.Others().Any(e => e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant && _client.GimmickStepOf(e)?.Kind == GimmickKind.Memories);
+            string text = (chains ? "끊기" : memories ? "만지기" : "켜기") + MeetHint(Meeting.Lamp);
             if (Ui.WorldButton(Ui.FromScreen(screen), text, 40 + 12 * text.Length)) KindleLamp();
         }
 
@@ -1233,6 +1235,7 @@ namespace Game.Client
             GimmickKind.Plates => "발판 밟기",
             GimmickKind.Light => "등불 켜기",
             GimmickKind.Chains => "사슬 끊기",
+            GimmickKind.Memories => "기억 만지기",
             GimmickKind.Strike => "종 울리기",
             GimmickKind.Bait => $"미끼 놓기 · {ItemName(step.Item)}",
             GimmickKind.Duel => "결투",

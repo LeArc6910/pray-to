@@ -19,6 +19,8 @@ namespace Game.Core
             foreach (var hazard in world.Hazards)
             {
                 if (hazard.Lingers || hazard.Damage <= 0 || hazard.ResolveTick - world.Tick > Ahead) continue;
+                // In the light the night does not touch it, nor its own shadow's swing (EB5).
+                if (hazard.Lights(player.Position) || hazard.Sparing == player.Id) continue;
                 if (hazard.Contains(player.Position, World.PlayerRadius)) return true;
             }
             foreach (var projectile in world.Projectiles)

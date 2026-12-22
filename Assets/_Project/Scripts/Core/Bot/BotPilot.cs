@@ -596,7 +596,8 @@ namespace Game.Core
             if (target.Aim == BotAim.BossFight)
             {
                 var boss = BossOf(target.Id);
-                if (boss != null && !boss.IsDead && Vec2.Distance(boss.Position, _player.Position) <= boss.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f)
+                // Not the child the old king was (EB5): struck, it only heals.
+                if (boss != null && !boss.IsDead && !_world.LouShown(boss) && Vec2.Distance(boss.Position, _player.Position) <= boss.Definition.Radius + World.PlayerRadius + World.MeleeReach * 0.9f)
                     return (-boss.Id, boss.Position, boss.Health);
             }
             Enemy nearest = null;
@@ -664,7 +665,7 @@ namespace Game.Core
         bool Danger(Vec2 at) => _world.Hazards.Any(h => h.Shape != HazardShape.Share && h.Shape != HazardShape.Web && h.Shape != HazardShape.Balm
             && h.Shape != HazardShape.Water && h.Shape != HazardShape.Rock && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Push && h.Shape != HazardShape.Belt
             && !Mild(h) && !h.Safe && !(h.Damage == 0 && h.Mark == (byte)MonsterAttackShape.Blink + 1) && (h.Shape == HazardShape.Wave ? _world.WaveStrikes(h, at) : h.Shape == HazardShape.Sweep ? _world.SweepStrikes(h, at) : h.Contains(at, World.PlayerRadius + 0.1f))
-            && !(h.Spares && _world.OnRock(h.Source, at)) && !(h.Shades && _world.Shaded(h.Source, h.Position, at)) && !_world.LampSpares(h, at))
+            && !(h.Spares && _world.OnRock(h.Source, at)) && !(h.Shades && _world.Shaded(h.Source, h.Position, at)) && !_world.LampSpares(h, at) && !(h.Sparing != 0 && h.Sparing == _player.Id))
             || _world.BadGround(at);
 
         // The way to well behind the nearest pillar from a blast that spares the shaded, while one is coming; there it
@@ -702,16 +703,23 @@ namespace Game.Core
         {
             // A blast that spares the shaded (R2b, the warden's core overload): straight for the nearest pillar's shadow,
             // and still there.
+            var boss = target.Aim == BotAim.BossFight ? BossOf(target.Id) : null;
             var shade = ShadeFrom();
             if (shade != null) return shade;
-            // Strokes over the whole arena that leave one spot (EB2): straight to it, and still there.
-            if (_world.EyeOfCuts() is Vec2 eye)
-                return Vec2.Distance(eye, _player.Position) < 0.4f ? Vec2.Zero : eye - _player.Position;
+            // Strokes over the whole arena that leave one spot (EB2): straight to it, and still there; over a broken hall
+            // (EB5) along its ground.
+            if (_world.EyeOfCuts() is Vec2 eye && boss != null && World.GroundGone(boss) && Vec2.Distance(eye, _player.Position) >= 0.4f)
+            {
+                var (hx, hy) = Here;
+                var round = Nav.To(hx, hy, TileMap.Cell(eye.X), TileMap.Cell(eye.Y));
+                if (round != null && round.Count > 0) return TileMap.Center(round[0].X, round[0].Y) - _player.Position;
+            }
+            if (_world.EyeOfCuts() is Vec2 eye2)
+                return Vec2.Distance(eye2, _player.Position) < 0.4f ? Vec2.Zero : eye2 - _player.Position;
             // Under the apostle's judgment or its falling sky (EB10): a lit lamp of one's own, the open lane.
             if (_world.HavenFor(_player) is Vec2 haven)
                 return Vec2.Distance(haven, _player.Position) < 0.25f ? Vec2.Zero : haven - _player.Position;
             if (!Danger(_player.Position)) return null;
-            var boss = target.Aim == BotAim.BossFight ? BossOf(target.Id) : null;
             foreach (bool inside in new[] { true, false })
             {
                 if (inside && boss == null) continue;
@@ -721,7 +729,7 @@ namespace Game.Core
                 var onward = Path.Count > 0 && ThrownFromAfar() ? TileMap.Center(Path[0].X, Path[0].Y) - _player.Position : Vec2.Zero;
                 if (onward.LengthSquared > 1e-6f) onward = onward.Normalized;
                 // From isle to isle over a bridge is further than across any mark on a plain floor (EB6).
-                foreach (float reach in boss != null && World.OnIsles(boss) ? new[] { 1.5f, 2.5f, 3.5f, 5f, 7f, 9f, 12f } : new[] { 1.5f, 2.5f, 3.5f, 5f, 7f })
+                foreach (float reach in boss != null && World.GroundGone(boss) ? new[] { 1.5f, 2.5f, 3.5f, 5f, 7f, 9f, 12f } : new[] { 1.5f, 2.5f, 3.5f, 5f, 7f })
                 {
                     Vec2? best = null;
                     float bestDot = float.NegativeInfinity;

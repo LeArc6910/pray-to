@@ -190,6 +190,8 @@ namespace Game.Core
             if (attack.Shape == AttackShape.Wave && attack.Count >= 2) return HitKind.Combo;
             // A line that keeps turning may touch more than once (N4).
             if (attack.Shape == AttackShape.Sweep) return HitKind.Combo;
+            // One's own walk coming back (EB5): long seen, but each step falls quick upon the last.
+            if (attack.Shape == AttackShape.Steps) return HitKind.Quick;
             // EB10: the dash along the stuck feathers is a blow of its own, with its own warning.
             if (attack.Weight == 0 && attack.Shape != AttackShape.Charge) return HitKind.FollowUp;
             // The plague's heaps (N3) warn the whole time they are hunted, longer than their first mark: a heavy one.

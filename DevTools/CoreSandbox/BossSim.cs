@@ -251,13 +251,13 @@ namespace CoreSandbox
             {
                 input = toTarget.Normalized;
                 // A pillar or a wall of the arena's form between (A2): round it by the floor, as a player would.
-                if (Blocked(world.Map, player.Position, target) || boss != null && World.OnIsles(boss))
+                if (Blocked(world.Map, player.Position, target) || boss != null && World.GroundGone(boss))
                 {
                     if (_chase == null || world.Tick - _chaseTick > 15 || _chaseMap != world.Map)
                     {
                         _chase = new FlowField(world.Map);
                         // One that swims over the void is gone after along the ground nearest it.
-                        _chase.Build(new[] { boss != null && World.OnIsles(boss) ? GroundBy(world, target) : target }, 80);
+                        _chase.Build(new[] { boss != null && World.GroundGone(boss) ? GroundBy(world, target) : target }, 80);
                         _chaseTick = world.Tick;
                         _chaseMap = world.Map;
                     }
@@ -273,6 +273,8 @@ namespace CoreSandbox
             // The apostle's folded wings (EB10), once seen: hands off from the front.
             if (dodge && boss != null && World.GuardMeets(boss, player.Position)
                 && World.Ticks(boss.Attack.Telegraph) - boss.StateTicks >= Math.Max(reactionTicks, World.Ticks(World.GuardRaise))) inReach = slime != null;
+            // The child the old king was is not to be struck (EB5 N15), once seen: a bot that misses marks misses this too.
+            if (dodge && boss != null && world.LouShown(boss) && world.Tick - boss.WindUpTick >= reactionTicks) inReach = false;
             world.SetAttacking(player.Id, inReach);
         }
 
@@ -379,7 +381,11 @@ namespace CoreSandbox
         {
             // Hero Kyle's cuts (EB2): straight to the one spot they leave, and still there till the last has fallen.
             if (world.EyeOfCuts() is Vec2 eye && world.Hazards.Any(h => h.Safe && h.Group != 0 && world.Tick - h.StartTick >= reactionTicks))
-                return Vec2.Distance(eye, player.Position) > 0.4f ? (eye - player.Position).Normalized : Vec2.Zero;
+            {
+                // Over a broken hall's holes the lantern (EB5) is reached along the ground.
+                if (Vec2.Distance(eye, player.Position) <= 0.4f) return Vec2.Zero;
+                return world.Bosses.Any(b => !b.IsDead && World.GroundGone(b)) && WayOver(world, player, at => Vec2.Distance(at, eye) < 0.8f, 40) is Vec2 round ? round : (eye - player.Position).Normalized;
+            }
             // The apostle's judgment and falling sky (EB10): a lit lamp of one's own, the open lane.
             if (world.Hazards.Any(h => h.Safe && h.Group == 0 && world.Tick - h.StartTick >= reactionTicks) && world.HavenFor(player) is Vec2 haven)
                 return Vec2.Distance(haven, player.Position) > 0.2f ? (haven - player.Position).Normalized : Vec2.Zero;
@@ -400,6 +406,8 @@ namespace CoreSandbox
                 if (hazard.Shape == HazardShape.Water || hazard.Shape == HazardShape.Rock) continue;
                 // Green ground is where to be; a pull or push is walked against by getting out of what it is for (R3);
                 // a wall of water is read apart (below).
+                // One's own shadow's swing spares its owner beside others (EB5).
+                if (hazard.Sparing == player.Id) continue;
                 if (hazard.Safe || hazard.Shape == HazardShape.Pull || hazard.Shape == HazardShape.Push || hazard.Shape == HazardShape.Belt || hazard.Shape == HazardShape.Wave) continue;
                 // Bands that land one after another (R4a) are read together below, and so is the star maze (R4b).
                 if (hazard.Order > 0 && hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Maze) continue;
@@ -457,7 +465,7 @@ namespace CoreSandbox
             }
             // Isles over the void (EB6): straight away from a mark mostly ends at the edge, so along the ground to the
             // nearest spot out of every mark noticed.
-            if (away.LengthSquared > 0 && world.Bosses.FirstOrDefault(b => !b.IsDead && World.OnIsles(b)) is Boss swims && WayOverIsles(world, player, swims, reactionTicks) is Vec2 over) return over;
+            if (away.LengthSquared > 0 && world.Bosses.FirstOrDefault(b => !b.IsDead && World.GroundGone(b)) is Boss swims && WayOverIsles(world, player, swims, reactionTicks) is Vec2 over) return over;
             foreach (var projectile in world.Projectiles)
             {
                 if (projectile.Friendly || projectile.Stuck) continue;
@@ -536,8 +544,14 @@ namespace CoreSandbox
         // or there is none within fifteen steps.
         static Vec2? WayOverIsles(World world, Player player, Boss boss, int reactionTicks)
         {
-            var marks = world.Hazards.Where(h => world.Tick - h.StartTick >= reactionTicks && !h.Safe && h.Damage > 0 && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Share).ToList();
+            var marks = world.Hazards.Where(h => world.Tick - h.StartTick >= reactionTicks && !h.Safe && h.Damage > 0 && h.Sparing != player.Id && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Share).ToList();
             bool Bad(Vec2 at) => marks.Any(h => (h.Shape == HazardShape.Sweep ? world.SweepStrikes(h, at, 0.3f) : h.Contains(at, World.PlayerRadius + 0.2f)) && !(h.Spares && world.OnRock(h.Source, at)));
+            return WayOver(world, player, at => !Bad(at), 15);
+        }
+
+        // The first step of the shortest way over the ground to a tile that will do, within so many steps.
+        static Vec2? WayOver(World world, Player player, Func<Vec2, bool> does, int most)
+        {
             var start = (X: TileMap.Cell(player.Position.X), Y: TileMap.Cell(player.Position.Y));
             var from = new Dictionary<(int X, int Y), (int X, int Y)> { [start] = start };
             var queue = new Queue<((int X, int Y) At, int Steps)>();
@@ -545,12 +559,12 @@ namespace CoreSandbox
             while (queue.Count > 0)
             {
                 var (at, steps) = queue.Dequeue();
-                if (at != start && !Bad(TileMap.Center(at.X, at.Y)))
+                if (at != start && does(TileMap.Center(at.X, at.Y)))
                 {
                     while (from[at] != start) at = from[at];
                     return (TileMap.Center(at.X, at.Y) - player.Position).Normalized;
                 }
-                if (steps >= 15) continue;
+                if (steps >= most) continue;
                 foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1) })
                 {
                     var next = (X: at.X + dx, Y: at.Y + dy);

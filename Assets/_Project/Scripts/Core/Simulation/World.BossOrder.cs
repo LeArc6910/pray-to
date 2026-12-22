@@ -197,7 +197,7 @@ namespace Game.Core
         {
             if (hazard.Follows == 0 || Tick >= hazard.LockTick) return;
             var player = FindPlayer(hazard.Follows);
-            if (player != null && !player.IsDead) hazard.Position = player.Position;
+            if (player != null && !player.IsDead) hazard.Position = hazard.Mirrored && FindBoss(hazard.Source) is Boss boss ? Across(boss, player.Position) : player.Position;
         }
 
         // ---- The volley of bands (AttackShape.Bands) ----

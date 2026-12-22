@@ -64,6 +64,24 @@ namespace Game.Core
                     }
                 }
             }
+            else if (form == ArenaForm.Dream)
+            {
+                // Both sides fall at the second phase and leave the corridor; at the third they come back a mirror with their
+                // corners gone, and a ring breaks out of the middle but for four ways over (World.BreakDream).
+                var all = ground.Keys.Concat(solid.Keys).OrderBy(k => k.Y).ThenBy(k => k.X).ToList();
+                foreach (var (x, y) in all)
+                    if (Math.Abs(x - cx) > World.DreamCorridor) shifts.Add((2, x, y, TileType.BrokenPlate, map[x, y]));
+                foreach (var (x, y) in all)
+                {
+                    int dx = x - cx, dy = y - cy;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+                    float off = (MathF.Atan2(dy, dx) * 180 / MathF.PI + 360) % 90;
+                    bool hole = d >= World.DreamHoleIn && d <= World.DreamHoleOut && Math.Min(off, 90 - off) > World.DreamBridge;
+                    if (hole) shifts.Add((3, x, y, TileType.BrokenPlate, map[x, y]));
+                    else if (Math.Abs(dx) > World.DreamCorridor ? d <= World.DreamHalf + 0.5f : map[x, y] == TileType.Pillar)
+                        shifts.Add((3, x, y, TileType.RuneFloor, Math.Abs(dx) > World.DreamCorridor ? TileType.BrokenPlate : map[x, y]));
+                }
+            }
             return shifts;
         }
 
@@ -259,6 +277,22 @@ namespace Game.Core
                             if (ground.ContainsKey((cx + dx, cy + dy))) Put(dx, dy, TileType.Floor);
                     break;
                 }
+                case ArenaForm.Dream:
+                {
+                    // A square throne hall, a carpet from the way in to the throne, eight pillars round its middle.
+                    int h = World.DreamHalf;
+                    for (int dy = -h; dy <= h; dy++)
+                        for (int dx = -h; dx <= h; dx++) Put(dx, dy, Math.Abs(dx) <= 1 ? TileType.ArenaCarpet : TileType.Floor);
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            if (i == 0) continue;
+                            for (int o = 0; o <= 1; o++)
+                                for (int p = 0; p <= 1; p++) Block(i * (9 + o), j * 7 + p - (j < 0 ? 1 : 0), TileType.Pillar);
+                        }
+                    Block(0, h, TileType.Throne);
+                    break;
+                }
                 default:
                     Disc(0, 0, 10.5f, TileType.Floor);
                     if (kind == ArenaKind.Sanctum)
@@ -278,7 +312,7 @@ namespace Game.Core
             // A little of its idea on the floor (the isles bare: a rune stone there read as a sign over the warnings).
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Sanctum || kind == ArenaKind.Isles || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || kind == ArenaKind.Rot || kind == ArenaKind.Sanctum || kind == ArenaKind.Isles || kind == ArenaKind.Dream || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,
@@ -410,6 +444,11 @@ namespace Game.Core
                     // What is left of the ones who built the door.
                     Stand(3, TileType.Statue);
                     Stand(3, TileType.VoidCrystal);
+                    break;
+                case ArenaKind.Dream:
+                    // The empty armour of a guard that is long gone, and candles nobody lit.
+                    Stand(6, TileType.ArmorStand);
+                    Stand(6, TileType.Lantern);
                     break;
                 case ArenaKind.Clearing:
                     // Behind the hero's hut (EB2): his fence, the wood he splits, the rack his practice swords stand on.

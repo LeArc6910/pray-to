@@ -24,6 +24,8 @@ namespace Game.Core
         Split,
         // The void devourer's (N18): a middle isle and four round it, bridged, over the void.
         Isles,
+        // The old demon king's (EB5): a pillared throne hall whose sides fall away, then come back a broken mirror.
+        Dream,
     }
 
     public abstract class ArenaShape

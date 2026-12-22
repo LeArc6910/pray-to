@@ -308,3 +308,7 @@ apostle_boots,안뜰을 딛는 장화,boots,60,,Armor+120~146;MoveSpeed+8%,2,0,,
 apostle_ring,검은 고리,ring,60,,MaxHealth+271~322;CritChance+4,1,0,,fallen_apostle,25,,blackwing
 apostle_charm,이름 없는 깃,amulet,60,,Damage+27~32%;CritDamage+20,1,0
 nameless_sword,이름을 지운 칼,weapon,60,melee,Damage+286~333;AttackSpeed+12%;CritChance+5,3,0,,fallen_apostle,10,,,ward_damage:45;roll_ward:12/3/5
+throne_crown,옛 왕의 뿔 왕관,helmet,55,,Armor+174~204;CritChance+4,2,0,,old_demon_king,25,,old_throne
+throne_cloak,옛 왕의 검은 털옷,chest,55,,Armor+297~346;MaxHealth+272~336;HealthRegen+4,2,0,,old_demon_king,25,,old_throne
+throne_signet,쐐기 문장 반지,ring,55,,MaxHealth+264~314;Fire:Damage+12%,1,0,,old_demon_king,25,,old_throne
+crown_scepter,재로 돌아간 왕홀,weapon,55,magic,Damage+232~270;Fire:Damage+75%;AttackSpeed-12%;MaxMana+40,3,0,,old_demon_king,10,,,vs_burning:40;kill_heal:30

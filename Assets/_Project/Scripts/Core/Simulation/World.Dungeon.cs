@@ -129,8 +129,13 @@ namespace Game.Core
             foreach (var thing in Layout.Things)
                 if (thing.Kind == DungeonThingKind.Chest && ThingUsed(thing.Index)) map[thing.X, thing.Y] = TileType.OpenChest;
             // A lair's ground as its boss's phase has changed it (A5), or as it was laid once the fight is set back.
-            foreach (var (phase, x, y, type, from) in Layout.Shifts)
-                map[x, y] = Has(phase >= 4 ? DungeonFlags.LairPhase4 : phase == 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2) ? type : from;
+            // A tile may change twice (EB5, the hall's sides fall and come back): what is undone goes back last first, then
+            // what is done comes first to last.
+            bool Shifted(int phase) => Has(phase >= 4 ? DungeonFlags.LairPhase4 : phase == 3 ? DungeonFlags.LairPhase3 : DungeonFlags.LairPhase2);
+            for (int i = Layout.Shifts.Count - 1; i >= 0; i--)
+                if (!Shifted(Layout.Shifts[i].Phase)) map[Layout.Shifts[i].X, Layout.Shifts[i].Y] = Layout.Shifts[i].From;
+            foreach (var (phase, x, y, type, _) in Layout.Shifts)
+                if (Shifted(phase)) map[x, y] = type;
         }
     }
 

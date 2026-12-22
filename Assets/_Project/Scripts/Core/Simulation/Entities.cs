@@ -1188,6 +1188,12 @@ namespace Game.Core
         // The phase its parts were last grown for (0: none yet), and the tick an isle falls at (-1: none shaking).
         internal int PartsPhase { get; set; }
         internal long IsleFalls { get; set; } = -1;
+        // The mirror crown's (EB5, World.LayCrown): how many are still to come, when the next, and of what; what striking the
+        // child has healed this showing (World.Soothes).
+        internal int CrownsLeft { get; set; }
+        internal long CrownTick { get; set; }
+        internal BossAttack CrownAttack { get; set; }
+        internal int LouHealed { get; set; }
         // Charges still to come after this one (an attack with count runs that many in a row).
         internal int ChargesLeft { get; set; }
         // A blow coming again straight after itself (boost repeat): how many more, and whether the next is due when this
@@ -1537,6 +1543,13 @@ namespace Game.Core
         // R4a (AttackShape.Mark): the player it follows until LockTick, 0 for none.
         internal int Follows { get; set; }
         internal long LockTick { get; set; }
+        // EB5: it follows across the arena's middle from its player; the player a shadow's swing spares (its owner); a
+        // lantern's light the whole-arena blast spares whoever stands in.
+        public bool Mirrored { get; internal set; }
+        public int Sparing { get; internal set; }
+        internal Vec2 LightAt { get; set; }
+        internal float LightRadius { get; set; }
+        internal bool Lights(Vec2 at) => LightRadius > 0 && Vec2.Distance(at, LightAt) <= LightRadius;
         // R4b: a blast laid again by a rewind (not itself kept to be laid again); a ring of the star maze that has fallen
         // and burns on, landing again every World.MazeBurn until the interlude ends.
         public bool Echo { get; internal set; }

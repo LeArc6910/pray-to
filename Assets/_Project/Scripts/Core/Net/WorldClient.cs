@@ -666,8 +666,8 @@ namespace Game.Core
                     _dungeons[slot] = have = new DungeonInstance(slot, gate, status.Serial, status.Seed, status.Level, layout,
                         rift ? World.RiftRecordKey : definition?.KeyFor(gate.Biome)) { Arena = arena };
                     // The clearing behind the hero's hut is open, green ground, whatever ground its gate stands on. Only how
-                    // it looks: the host keeps the gate's.
-                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Lair?.Arena?.Kind == ArenaKind.Clearing ? Biome.Mushroom : gate.Biome);
+                    // it looks: the host keeps the gate's. The old king's hall, dreamt behind the same hut (EB5), is as dark as the abyss.
+                    Biomes.SetPocket(slot, rift ? layout.Biome : gate.Lair?.Arena?.Kind == ArenaKind.Clearing ? Biome.Mushroom : gate.Lair?.Arena?.Kind == ArenaKind.Dream ? Biome.Abyss : gate.Biome);
                     _rebuiltSlots.Add(slot);
                     if (rift) LayBuiltTiles(slot);
                 }

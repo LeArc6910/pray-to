@@ -1,0 +1,363 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // The old demon king (EB5, Docs/EndgameBosses.md 2.5, World.OldDemonKing.cs): a fighter's own shadow a moment behind
+    // them (N14), the child not to be struck (N15), the walk that comes back, the crown and its mirror, the lantern of the
+    // dawn, and the hall that falls to a corridor and comes back a mirror.
+    public class OldDemonKingTests
+    {
+        const string King = "old_demon_king";
+
+        static Equipment Kit()
+        {
+            var kit = new Equipment();
+            var random = new GameRandom(5, 5);
+            foreach (string id in new[] { "throne_crown", "throne_cloak", "dawn_boots", "throne_signet", "unswung_sword" })
+            {
+                var one = Gear.Data.FindBase(id);
+                kit.Equip(new LootGenerator(Gear.Data).RollItem(one, one.Level, Rarity.Common, random));
+            }
+            return kit;
+        }
+
+        static World Lair(out Boss boss, out Player player, out DungeonInstance lair, int players = 1, ulong seed = 7, bool wake = true)
+        {
+            var map = new TileMap(320, 40, TileType.Floor);
+            for (int x = 0; x < map.Width; x++)
+            {
+                map[x, 0] = TileType.Wall;
+                map[x, map.Height - 1] = TileType.Wall;
+            }
+            map.AddPocket(DungeonPocket.Rows);
+            var world = new World(map, new Vec2(10.5f, 10.5f), Monsters.Shipped, seed, new WorldConfig { EnemyTarget = 0 }, Gear.Data, Tiles.Shipped);
+            world.AddLairGates(new[] { new DungeonGate(world.Gates.Count, 40, 20, Biome.Abyss, lair: Bosses.Staged.Find(King)) });
+            var gate = world.Gates.Last();
+            player = world.AddPlayer("a", Kit());
+            player.JourneyStep = 1000;
+            player.Position = gate.Center;
+            Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
+            lair = world.DungeonOf(gate);
+            boss = world.Bosses.Single();
+            for (int i = 1; i < players; i++) world.AddPlayer("p" + i, Kit());
+            for (int i = 0; i < World.Ticks(World.EnterSeconds + 0.2f); i++) world.Step();
+            if (!wake) return world;
+            for (int i = 0; i < players; i++) world.Players[i].Position = boss.Home + new Vec2(i * 3, -4);
+            world.WakeNow(boss);
+            Run(world, 7);
+            Assert.AreNotEqual(BossState.Dormant, boss.State);
+            foreach (var one in world.Players) one.HolyShield = one.HolyShieldTicks = 0;
+            world.TakeEvents();
+            return world;
+        }
+
+        static List<SimEvent> Run(World world, float seconds, Action each = null, bool safe = true)
+        {
+            var events = new List<SimEvent>();
+            for (int i = 0; i < World.Ticks(seconds); i++)
+            {
+                if (safe) foreach (var player in world.Players) { player.HolyShield = 1000000; player.HolyShieldTicks = 9; }
+                else foreach (var player in world.Players) player.Health = player.Stats.MaxHealth;
+                each?.Invoke();
+                world.Step();
+                events.AddRange(world.TakeEvents());
+            }
+            return events;
+        }
+
+        static BossAttack Attack(string id) => Bosses.Staged.Find(King).Attacks.Single(a => a.Id == id);
+
+        static bool Stands(World world, Vec2 at) => !world.Map.IsSolid(TileMap.Cell(at.X), TileMap.Cell(at.Y));
+
+        // Kept from choosing for itself.
+        static void Hold(Boss boss) => boss.StateTicks = World.Ticks(30);
+
+        static bool Struck(IEnumerable<SimEvent> events, Player player, Boss by) => events.Any(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == by.Id);
+
+        [Test]
+        public void EveryAttackIsMarkedAndTheFinishersAreTwo()
+        {
+            var king = Bosses.Staged.Find(King);
+            Assert.IsFalse(king.Attacks.Any(a => a.Warning == AttackWarning.Hidden));
+            CollectionAssert.AreEquivalent(new[] { "mirror_crown", "dawn" }, king.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
+            foreach (var attack in king.Attacks)
+            {
+                var world = Lair(out var boss, out _, out _);
+                boss.Phase = attack.ForPhase(3) != null && !attack.InPhase(1) ? 3 : 1;
+                Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
+                Run(world, attack.Telegraph * 0.5f);
+                Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.StartTick <= world.Tick), $"{attack.Id}: marked");
+                Assert.LessOrEqual(world.Hazards.Count(h => h.Source == boss.Id), new HostConfig().MaxHazardsPerSnapshot, attack.Id);
+            }
+        }
+
+        [Test]
+        public void OnesShadowWalksAMomentBehindAndSwingsWhereOneSwung()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 2;
+            Hold(boss);
+            Assert.IsTrue(world.ForceAttack(boss, "my_shade"));
+            var start = boss.Home + new Vec2(-4, -7);
+            int t = 0;
+            var walked = new List<Vec2>();
+            void Walk()
+            {
+                player.Position = start + new Vec2(Math.Min(8, t++ * 0.05f), 0);
+                walked.Add(player.Position);
+            }
+            Run(world, Attack("my_shade").Telegraph + 0.2f, Walk);
+            Hold(boss);
+            var shade = world.Props.Single(p => p.Kind == PropKind.Shade);
+            Assert.AreEqual(1, shade.Order, "whose it is");
+            Run(world, 2, () => { Walk(); Hold(boss); });
+            Assert.AreEqual(0, Vec2.Distance(walked[walked.Count - 1 - World.Ticks(World.ShadeLag)], shade.Position), 0.2f, "a moment behind");
+
+            // A swing: marked where it was made, landing when the shadow comes there.
+            player.Facing = new Vec2(0, 1);
+            world.SetAttacking(player.Id, true);
+            world.Step();
+            world.SetAttacking(player.Id, false);
+            var at = player.Position;
+            Hazard swing = null;
+            var events = Run(world, World.ShadeLag + 0.2f, () => { Hold(boss); player.Position = at; swing ??= world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Shape == HazardShape.Cone); }, false);
+            Assert.IsNotNull(swing, "marked");
+            Assert.AreEqual(0, Vec2.Distance(at, swing.Position), 0.3f);
+            Assert.AreEqual(Attack("my_shade").Damage * World.LoneShade, swing.Damage, 1, "alone, half");
+            Assert.IsTrue(Struck(events, player, boss), "stood where they had swung");
+
+            Run(world, Attack("my_shade").Spread, () => Hold(boss));
+            Assert.IsEmpty(world.Props.Where(p => p.Kind == PropKind.Shade), "gone after its time");
+        }
+
+        [Test]
+        public void BesideOthersOnesShadowSparesOneselfAndCutsThem()
+        {
+            var world = Lair(out var boss, out var player, out _, 2);
+            var other = world.Players[1];
+            boss.Phase = 2;
+            var here = boss.Home + new Vec2(-3, -6);
+            void Stay()
+            {
+                player.Position = here;
+                other.Position = here + new Vec2(0, 1.5f);
+            }
+            Assert.IsTrue(world.ForceAttack(boss, "my_shade"));
+            Run(world, Attack("my_shade").Telegraph + 0.2f, Stay);
+            Assert.AreEqual(2, world.Props.Count(p => p.Kind == PropKind.Shade), "one for each");
+            CollectionAssert.AreEqual(new[] { 1, 2 }, world.Props.Where(p => p.Kind == PropKind.Shade).Select(p => p.Order).OrderBy(o => o));
+            player.Facing = new Vec2(0, 1);
+            world.SetAttacking(player.Id, true);
+            world.Step();
+            world.SetAttacking(player.Id, false);
+            var events = Run(world, World.ShadeLag + 0.2f, () => { Hold(boss); Stay(); }, false);
+            Assert.IsFalse(Struck(events, player, boss), "its owner is spared");
+            Assert.IsTrue(Struck(events, other, boss), "the friend in front of the swing is not");
+        }
+
+        [Test]
+        public void StruckAsTheChildItOnlyHeals()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 3;
+            boss.Health = boss.MaxHealth * 0.4f;
+            Assert.IsTrue(world.ForceAttack(boss, "lou_face"));
+            float before = boss.Health;
+            world.DamageBoss(boss, player.Id, 1000, true);
+            Assert.AreEqual(before - 1000, boss.Health, 1, "the first flicker: still the king");
+            Run(world, World.LouFlicker + 0.1f);
+            Assert.IsTrue(world.LouShown(boss));
+            Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && h.Safe), "marked green");
+            before = boss.Health;
+            world.DamageBoss(boss, player.Id, 1000, true, tags: SkillTag.Melee);
+            Assert.AreEqual(before + 1000, boss.Health, 1);
+            world.DamageBoss(boss, player.Id, 500, false);
+            Assert.AreEqual(before + 1000, boss.Health, 1, "a burn from before does nothing");
+            for (int i = 0; i < 50; i++) world.DamageBoss(boss, player.Id, 1000, true, tags: SkillTag.Melee);
+            Assert.AreEqual(before + boss.MaxHealth * World.LouHeals, boss.Health, 2, "no more than so much a showing");
+            Assert.IsTrue(world.TakeEvents().Any(e => e.Type == SimEventType.Cue && e.Amount == World.CueLou));
+            Run(world, Attack("lou_face").Telegraph - World.LouFlicker);
+            Assert.IsFalse(world.LouShown(boss));
+            before = boss.Health;
+            world.DamageBoss(boss, player.Id, 1000, true, tags: SkillTag.Melee);
+            Assert.AreEqual(before - 1000, boss.Health, 1);
+        }
+
+        [Test]
+        public void TheWalkComesBackStepByStepToWhereOneStands()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 3;
+            var start = boss.Home + new Vec2(-6, -8);
+            int t = 0;
+            Run(world, World.StepsSeconds + 1, () => { Hold(boss); player.Position = start + new Vec2(Math.Min(12, t++ * 0.05f), 0); });
+            Assert.IsTrue(world.ForceAttack(boss, "past_steps"));
+            var steps = world.Hazards.Where(h => h.Source == boss.Id && h.Order > 0).OrderBy(h => h.Order).ToList();
+            Assert.GreaterOrEqual(steps.Count, 5);
+            Assert.LessOrEqual(steps.Count, Attack("past_steps").Count);
+            Assert.AreEqual(0, Vec2.Distance(player.Position, steps.Last().Position), 0.3f, "it ends at their feet");
+            for (int i = 1; i < steps.Count; i++)
+            {
+                Assert.Greater(steps[i].Position.X, steps[i - 1].Position.X, "in the order it was walked");
+                Assert.Greater(steps[i].ResolveTick, steps[i - 1].ResolveTick);
+            }
+            Assert.AreEqual(1, world.Props.Count(p => p.Kind == PropKind.Shade), "a shadow walks it");
+            long last = steps.Last().ResolveTick;
+            Run(world, Attack("past_steps").Telegraph + 0.2f);
+            Assert.Greater(world.Tick + boss.StateTicks, last, "it rests till the last has burned");
+        }
+
+        [Test]
+        public void ManyWalkersStillFitTheSnapshot()
+        {
+            var world = Lair(out var boss, out _, out _, 4);
+            boss.Phase = 3;
+            int t = 0;
+            Run(world, 8, () => { Hold(boss); t++; for (int i = 0; i < 4; i++) world.Players[i].Position = boss.Home + new Vec2(-6 + Math.Min(12, t * 0.06f), -8 - i); });
+            foreach (string id in new[] { "past_steps", "mirror_crown" })
+            {
+                Assert.IsTrue(world.ForceAttack(boss, id));
+                Assert.LessOrEqual(world.Hazards.Count(h => h.Source == boss.Id), new HostConfig().MaxHazardsPerSnapshot, id);
+                Assert.IsTrue(world.Players.All(p => world.Hazards.Any(h => h.Contains(p.Position, 0))), id + ": one for each");
+            }
+        }
+
+        [Test]
+        public void TheCrownFollowsOneAndItsMirrorStandsAcrossThenBothStop()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 2;
+            var attack = Attack("mirror_crown");
+            Assert.IsTrue(world.ForceAttack(boss, "mirror_crown"));
+            player.Position = boss.Home + new Vec2(3, -5);
+            Run(world, 0.2f, () => player.Position = boss.Home + new Vec2(3, -5));
+            var mine = world.Hazards.First(h => h.Source == boss.Id && !h.Mirrored && h.Damage > 0);
+            var mirror = world.Hazards.First(h => h.Source == boss.Id && h.Mirrored);
+            Assert.AreEqual(0, Vec2.Distance(boss.Home + new Vec2(3, -5), mine.Position), 0.2f);
+            Assert.AreEqual(0, Vec2.Distance(boss.Home + new Vec2(-3, 5), mirror.Position), 0.2f);
+            Run(world, attack.Telegraph - 0.4f, () => player.Position = boss.Home + new Vec2(3, -5));
+            var stopped = mine.Position;
+            Run(world, 0.1f, () => player.Position = boss.Home + new Vec2(-1, -8));
+            Assert.AreEqual(0, Vec2.Distance(stopped, mine.Position), 0.01f, "it has stopped: step out");
+            // Count of them, one after another, and it does not go on before the last.
+            var seen = new HashSet<int>();
+            var events = Run(world, (attack.Count - 1) * attack.Spread + 0.3f, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Mirrored)) seen.Add(h.Group);
+                Assert.AreNotEqual(BossState.Approach, boss.State);
+            });
+            Assert.AreEqual(attack.Count, seen.Count);
+        }
+
+        [Test]
+        public void TheDawnSparesOnlyTheLightOfTheLantern()
+        {
+            Assert.Less(World.NightGap * (World.NightWaves - 1) - World.DodgeSeconds, World.RollCooldownSeconds);
+            Assert.Greater(World.NightGap, World.DodgeSeconds, "a roll slips one of its waves, not all");
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                foreach (bool lit in new[] { true, false })
+                {
+                    var world = Lair(out var boss, out var player, out _, seed: seed);
+                    boss.Phase = 3;
+                    var foot = boss.Home + new Vec2(0, -9);
+                    player.Position = foot;
+                    Assert.IsTrue(world.ForceAttack(boss, "dawn"));
+                    var light = world.Hazards.Single(h => h.Safe && h.Group != 0);
+                    Assert.AreEqual(light.Position, world.EyeOfCuts());
+                    Assert.IsTrue(Stands(world, light.Position), $"seed {seed}: on the ground");
+                    Assert.Greater(Vec2.Distance(light.Position, foot), 2);
+                    var to = lit ? light.Position : foot;
+                    var events = Run(world, Attack("dawn").Telegraph + 0.8f, () => player.Position = to, false);
+                    Assert.AreEqual(lit ? 0 : 1, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), $"seed {seed} lit {lit}: once at most");
+                }
+            }
+        }
+
+        [Test]
+        public void TheHallFallsToACorridorAndComesBackAMirror()
+        {
+            var world = Lair(out var boss, out var player, out var lair);
+            Assert.AreEqual(ArenaForm.Dream, boss.Arena.Form);
+            var side = boss.Home + new Vec2(9, -3);
+            Assert.IsTrue(Stands(world, side));
+            Run(world, 0.1f, () => player.Position = side);
+            boss.Phase = 2;
+            Hold(boss);
+            Run(world, World.DreamShake * 0.5f, () => Hold(boss));
+            Assert.AreEqual(2, world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Damage == 0), "seen coming");
+            Assert.IsTrue(Stands(world, side));
+            Run(world, World.DreamShake, () => Hold(boss), false);
+            Assert.IsTrue(lair.Has(DungeonFlags.LairPhase2));
+            Assert.IsFalse(Stands(world, side));
+            Assert.IsTrue(Stands(world, player.Position), "thrown back onto the corridor");
+            Assert.IsTrue(Stands(world, boss.Home) && Stands(world, boss.Home + new Vec2(5, 11)) && Stands(world, boss.Home + new Vec2(-5, -11)));
+
+            player.Position = boss.Home + new Vec2(3.5f, -3.5f);
+            boss.Phase = 3;
+            Run(world, World.DreamShake * 1.5f, () => Hold(boss), false);
+            Assert.IsTrue(lair.Has(DungeonFlags.LairPhase3));
+            Assert.IsTrue(Stands(world, side), "the mirror lies where the hall fell");
+            Assert.IsFalse(Stands(world, boss.Home + new Vec2(3.5f, -3.5f)), "a ring broken out of its middle");
+            Assert.IsTrue(Stands(world, player.Position));
+            foreach (var way in new[] { new Vec2(5, 0), new Vec2(-5, 0), new Vec2(0, 5), new Vec2(0, -5) }) Assert.IsTrue(Stands(world, boss.Home + way), $"a way over {way}");
+
+            // From anywhere on it to anywhere else on foot.
+            var field = new FlowField(world.Map);
+            field.Build(new[] { boss.Home }, 60);
+            for (int dy = -World.DreamHalf; dy <= World.DreamHalf; dy++)
+                for (int dx = -World.DreamHalf; dx <= World.DreamHalf; dx++)
+                {
+                    var at = boss.Home + new Vec2(dx, dy);
+                    if (Stands(world, at) && Vec2.Distance(at, boss.Home) > 1.5f) Assert.Greater(field.DirectionFrom(at).LengthSquared, 0, $"{dx},{dy}");
+                }
+
+            // Left alone, it sleeps in a whole hall again.
+            player.Position = world.Gates.Last().Center;
+            Run(world, 15);
+            Assert.AreEqual(BossState.Dormant, boss.State);
+            Assert.IsTrue(Stands(world, side) && Stands(world, boss.Home + new Vec2(3.5f, -3.5f)));
+        }
+
+        [Test]
+        public void HeGlidesOverWhatIsGone()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 3;
+            Run(world, World.DreamShake * 2 + 1, () => Hold(boss));
+            boss.Position = boss.Home;
+            player.Position = boss.Home + new Vec2(6.8f, -6.8f);
+            Run(world, 4, () =>
+            {
+                boss.State = BossState.Approach;
+                boss.Attack = Attack("gesture");
+                boss.TargetId = player.Id;
+                Hold(boss);
+                player.Position = boss.Home + new Vec2(6.8f, -6.8f);
+            });
+            Assert.Less(Vec2.Distance(boss.Position, player.Position), 4, "straight over the broken ring");
+        }
+
+        [Test]
+        public void ItsDoorOpensToOneWithTheKeyAndTheScabbardOfTheTale()
+        {
+            var world = Lair(out var boss, out var player, out _, wake: false);
+            var gate = world.Gates.Last();
+            var stranger = world.AddPlayer("b", Kit());
+            stranger.Position = gate.Center;
+            Assert.IsTrue(world.KnowsClue(player, gate.Lair));
+            Assert.IsFalse(world.KnowsClue(stranger, gate.Lair));
+            StringAssert.Contains("칼집", gate.Lair.Arena.Locked);
+            var given = Tales.Shipped.Steps.Take(gate.Lair.Arena.Clue - 1).SelectMany(step => step.Rewards).Where(r => r.Material != null).Select(r => r.Material.Id).ToList();
+            CollectionAssert.IsSubsetOf(new[] { "black_castle_key", "hero_scabbard" }, given, "both given by the steps before");
+            // Three memories to touch before he sits up.
+            Assert.AreEqual(BossState.Dormant, boss.State);
+            var memories = world.Props.Where(p => p.Kind == PropKind.Lamp && p.Wakes).ToList();
+            Assert.AreEqual(3, memories.Count);
+            foreach (var one in memories) Assert.IsTrue(Stands(world, one.Position));
+        }
+    }
+}

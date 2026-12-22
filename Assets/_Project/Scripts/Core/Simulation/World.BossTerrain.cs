@@ -215,6 +215,7 @@ namespace Game.Core
             PropKind.Carrion => 0.35f,
             PropKind.Cap => 0.6f,
             PropKind.Lamp => GimmickRadius(kind),
+            PropKind.Shade => PlayerRadius,
             _ => 0.8f,
         };
 

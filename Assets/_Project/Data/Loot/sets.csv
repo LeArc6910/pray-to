@@ -73,3 +73,5 @@ nebula,,4,,first_strike:80
 nebula,,6,CritDamage+40,,archer,Ranged:Damage+30%;CritChance+6
 colossus,왕국 거신,2,Armor+20%;MaxHealth+8%
 colossus,,3,,thorns:90;block_reflect:3,storm_caller,Lightning:Damage+30%;MaxHealth+10%
+old_throne,옛 왕좌,2,Damage+10%;MaxHealth+6%
+old_throne,,3,,vs_burning:20;low_health:40/40/0,fire_mage,Fire:Damage+30%;MaxHealth+10%

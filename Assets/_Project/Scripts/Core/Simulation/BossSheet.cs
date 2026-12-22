@@ -143,6 +143,18 @@ namespace Game.Core
         Judge,
         // count lit lamps go out unless somebody stands within radius of them as it ends. It harms no one.
         Snuff,
+        // N14 (EB5, World.OldDemonKing.cs): each fighter's own shadow gets up at their feet (radius), walks a moment behind
+        // them for spread seconds and swings where they swung (length and angle; damage).
+        Shade,
+        // N15: for the wind-up the boss is a child not to be struck (World.LouShown).
+        Lou,
+        // The last seconds each fighter walked, walked again by a shadow, a burning circle of radius at each step (count at most).
+        Steps,
+        // The whole arena, all but one lantern's light of radius.
+        Dawn,
+        // A circle of radius that follows each fighter and another at its mirror across the arena's middle, count times
+        // spread seconds apart.
+        Crown,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -431,7 +443,8 @@ namespace Game.Core
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
             || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts || Shape == AttackShape.Swarm
-            || Shape == AttackShape.Feathers || Shape == AttackShape.Guard || Shape == AttackShape.Skyfall || Shape == AttackShape.Judge || Shape == AttackShape.Snuff);
+            || Shape == AttackShape.Feathers || Shape == AttackShape.Guard || Shape == AttackShape.Skyfall || Shape == AttackShape.Judge || Shape == AttackShape.Snuff
+            || Shape == AttackShape.Shade || Shape == AttackShape.Lou || Shape == AttackShape.Steps || Shape == AttackShape.Crown);
 
         // Whether it marks ground that lands by itself when the telegraph ends (what a follow-up may be).
         public bool LaysAreas => Shape switch
@@ -1301,6 +1314,25 @@ namespace Game.Core
                 case AttackShape.Swarm:
                     Need(attack.Count >= 2 && attack.Count <= BossTerrainSheet.MaxProps - 1 && attack.Spread > World.SwarmGather + 1 && attack.Speed > 0 && attack.Radius > 0 && attack.Damage > 0,
                         $"count(떼 2~{BossTerrainSheet.MaxProps - 1}), spread({World.SwarmGather + 1}초보다 긴 흩어진 초), speed, radius(합치는 원), damage");
+                    break;
+                case AttackShape.Shade:
+                    Need(attack.Radius > 0 && attack.Length > 0 && attack.Angle > 0 && attack.Spread >= 3 && attack.Damage > 0 && attack.Target == AttackTarget.Each,
+                        "radius(발밑에서 솟는 원), length·angle(그림자가 휘두르는 부채꼴), spread(따라다니는 초, 3부터), damage, target each");
+                    break;
+                case AttackShape.Lou:
+                    Need(attack.Radius > 0 && attack.Telegraph > World.LouFlicker + 0.5f && attack.Target == AttackTarget.Self,
+                        $"radius(곁의 초록 원), telegraph({(World.LouFlicker + 0.5f).ToString(CultureInfo.InvariantCulture)}초보다 길게), target self");
+                    break;
+                case AttackShape.Steps:
+                    Need(attack.Radius > 0 && attack.Damage > 0 && attack.Count >= 3 && attack.Count <= World.MostSteps && attack.Target == AttackTarget.Each,
+                        $"radius, damage, count(3~{World.MostSteps}), target each");
+                    break;
+                case AttackShape.Dawn:
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(등잔 빛), damage");
+                    break;
+                case AttackShape.Crown:
+                    Need(attack.Radius > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Spread >= 1.2f && attack.Target == AttackTarget.Each,
+                        "radius, damage, count(몇 번), spread(사이 초, 1.2부터), target each");
                     break;
                 case AttackShape.Wind:
                     break;

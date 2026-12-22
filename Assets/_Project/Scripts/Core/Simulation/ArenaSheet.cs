@@ -46,6 +46,8 @@ namespace Game.Core
         Rot,
         // The old temple's inner court (EB10): open and round, a ring of old runes let into its stone, lamps about it.
         Sanctum,
+        // Inside Lou's dream (EB5): the black castle's throne hall, crayon stars, then a mirror under a starless sky.
+        Dream,
     }
 
     // How a boss comes to be there when someone walks in (arenas.csv appear): the sort the fight's opening belongs to.
@@ -106,6 +108,8 @@ namespace Game.Core
         Dawn,
         // Chains to cut by hand ([끊기]); they stand as lamps do (PropKind.Lamp), drawn as chains.
         Chains,
+        // Memories to touch by hand ([만지기], EB5): where the child stopped on its way up to the throne. As lamps do.
+        Memories,
     }
 
     // One step of a gimmick: what, how many, whether in order, and for a bait the item.

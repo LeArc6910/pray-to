@@ -80,6 +80,8 @@ namespace Game.Core
         Rats,
         Carrion,
         Cap,
+        // EB5 (N14, World.OldDemonKing.cs): a fighter's own shadow, which walks; whose, its Order says.
+        Shade,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges
