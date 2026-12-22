@@ -9,7 +9,7 @@
 ## 총괄 세션이 하는 일
 
 - 사람 요청을 받아 하위 세션을 만들어 맡기고(`create_session`, 저장소를 꼭 붙인다: `source_url: https://github.com/LeArc6910/pray-to`), 보고를 받아 사람에게 짧게 한국어로 전한다
-- 모델: 코딩·설계·기획·버그·균형은 `claude-opus-5-5`, 도트 그림·소리는 `claude-fable-5-2`, 아주 간단한 일은 `sonnet`(CLAUDE.md "토큰 아끼기"). 총괄 세션은 코드를 직접 고치지 않고 맡긴다(한두 줄 문서 고침은 직접 해도 된다)
+- 모델(사용자 결정, 2026-12-22): 모든 개발 작업은 Opus 5.6 `effort: high`(`model: opus`로 만든다). 도트 그림·소리도 Fable 없이 Opus. 옛 규칙: 코딩 `claude-opus-5-5`, 그림·소리 `claude-fable-5-2`. 아주 간단한 일은 `sonnet`(CLAUDE.md "토큰 아끼기"). 총괄 세션은 코드를 직접 고치지 않고 맡긴다(한두 줄 문서 고침은 직접 해도 된다)
 - 맡기는 글 끝에 꼭: "끝나면(막혀도) `send_message`로 `session_id: "@parent"`에 결과 요약(커밋, 숫자, 남은 것)을 보내고 차례를 끝낸다"
 - 맡긴 뒤 `send_later`로 20~30분 뒤 확인을 건다. 확인 때 `get_session`의 `status_bucket`과 `git log`로 보고, 끝났으면 결과를 사람에게 전하고 `archive_session`으로 닫는다(사람 검토 뒤 이어 할 수 있는 세션은 열어 둔다). 세 번 넘게 그대로면 사람에게 알린다. `sleep`으로 기다리지 않는다
 - 보고를 그대로 믿지 말고 사실을 확인한다(예: 문서의 "다음 할 일"이 낡았을 수 있다 — `git log`와 세션 목록을 본다)

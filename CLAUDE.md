@@ -52,7 +52,7 @@ GitHub Actions(`.github/workflows/core-tests.yml`)가 푸시마다 테스트, �
 - 세션은 일 하나에 하나. 컨텍스트가 15만 토큰을 넘으면(2026-12-01에 20만에서 낮춤, 자동 압축이 18.4만에서 걸리기 때문) 마무리하고 이어 할 내용은 문서에 적어 새 세션으로 넘긴다. 열어 둔 큰 세션은 다시 깨우지 않는다(15만 이하일 때만 재사용). 끝난 세션은 인수인계가 문서에 있으면 바로 `archive_session`(사용자 결정, 2026-12-01)
 - 큰 파일(`CLOUD_LOG.md`, `LOCAL_TASKS.md`, `Docs/`의 큰 문서, `Docs/Codebase.md`)은 통째로 읽지 않는다. `Docs/INDEX.md`로 찾고 grep·줄 범위로 읽는다. 명령 출력은 파일로 받아 `tail -n 30`이나 grep으로 읽는다
 - 에이전트는 적게, 범위를 좁혀. 웹 점검은 바뀐 구역만, 큰 그림 작업은 작은 시안 먼저
-- 모델: 도트 그림·사운드는 Fable(`claude-fable-5-2`), 아주 간단한 일은 Sonnet 하위 세션, 설계·기획·코딩·버그 원인은 지금 모델(opus). 애매하면 어려운 쪽
+- 모델: pray-to 개발 관련 모든 작업은 Opus 5.6, 노력 수준 high로 한다(사용자 결정, 2026-12-22: 그래픽 성능이 올라가 도트 그림·사운드도 Fable 없이 Opus가 맡는다. 이전의 Fable 규칙을 대신한다). 하위 세션은 `model: opus`와 `effort: high`로 만든다. 아주 간단한 일만 Sonnet 하위 세션. 애매하면 어려운 쪽
 - 하위 세션: 맡기는 글 끝에 "끝나면(막혀도) `send_message`로 `session_id: "@parent"`에 결과 요약을 보내고 차례를 끝낸다"를 적고, 부모는 `send_later`로 20~30분 뒤 확인해 끝났으면 `archive_session`으로 닫는다(`sleep` 금지)
 - 자세한 것(날짜·사용자 결정, 하위 세션 절차, 새 규칙 a~g)은 `Docs/Workflow.md`
 
