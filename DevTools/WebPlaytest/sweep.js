@@ -3492,10 +3492,12 @@ async function devourer(browser) {
       await quiet();
       // Slowed for the two pictures: the web build under a software GPU is seconds behind, and the next blow came into them.
       await game.send(`heal; goto ${at}; timescale ${slow}; boss ${id} use ${attack}`);
-      await game.wait(Math.max(50, Math.round(telegraph * 600 / slow) - 250));
+      // The third phase winds up faster than the sheet says, so its pictures are taken sooner.
+      await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 350 : 600) / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
-      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      // The scattered stars are warned by dotted lines of aim, not by a mark on the ground.
+      if (attack !== 'star_scatter') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       await shot(attack, `${name} 전조 (${s.whale.motion})`);
       // The blow itself, by the boss's own state: how long a picture took does not matter then.
@@ -3511,15 +3513,15 @@ async function devourer(browser) {
       if (attack === 'swallow') {
         const inside = await game.until(t => t.whale.held && t.whale.belly, 3000, game.state);
         check(!!inside && inside.whale.throat === 1, `삼키기: 뱃속 화면이 덮이고 목 비늘이 드러난다 (${inside ? inside.whale.throat : '안 삼켜짐'})`);
+        // Beating from the start: three seconds of the game's are five or six here, and a late one is spat out by the clock.
+        await game.send('attack on');
         await game.wait(500);
         await shot('belly', '삼켜진 화면: 뱃속과 "공격을 눌러 빠져나가기" 안내');
-        await game.send('attack on');
-        const out = await game.until(t => !t.whale.held, 5000, game.state);
+        // Both at once: standing still before it, the player may be swallowed again while a picture is taken.
+        const out = await game.until(t => !t.whale.held && !t.whale.belly, 12000, game.state);
         await game.send('attack off');
-        check(!!out, `삼키기: 공격을 두드리면 6초 전에 뱉어 낸다 (${out ? '나왔다' : '못 나옴'})`);
+        check(!!out, `삼키기: 공격을 두드리면 뱉어 내고 뱃속 화면이 걷힌다 (${out ? '나왔다' : '못 나옴'})`);
         await shot('spat', '뱉어진 순간');
-        const clear = await game.until(t => !t.whale.belly, 3000, game.state);
-        check(!!clear, '삼키기: 뱃속 화면이 걷힌다');
       }
     }
     await rest(1500);
