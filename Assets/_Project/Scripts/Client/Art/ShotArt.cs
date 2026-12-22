@@ -93,6 +93,7 @@ namespace Game.Client
             "crown_wraith" => ShotElement.Wraith,
             "vein_eater" => ShotElement.Stone,
             "black_knight" => ShotElement.Stone,
+            "royal_colossus" => ShotElement.Iron,
             _ => ShotElement.Ember,
         };
 

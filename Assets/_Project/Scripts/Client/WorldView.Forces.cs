@@ -59,7 +59,9 @@ namespace Game.Client
                 // A wall runs, or a line begins to turn (N4; again when let go or turned back).
                 bool moving = hazard.Shape == HazardShape.Wave && view.Progress > 0
                     || hazard.Shape == HazardShape.Sweep && hazard.Sweep.Live && !hazard.Sweep.Held && hazard.Sweep.Rate != 0;
-                if (moving && !was.Moving) Hear(hazard.Shape == HazardShape.Wave && IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Shape == HazardShape.Sweep ? 0.6f : 1);
+                if (moving && !was.Moving) Hear(hazard.Shape == HazardShape.Wave && IsGateTwin(_bossInView?.Id) ? Sound.GateEmbers : hazard.Shape == HazardShape.Sweep && _bossInView?.Id == ColossusId ? Sound.ColossusHand : Sound.WaveRush, new Vector3(hazard.Position.X, hazard.Position.Y, 0), hazard.Shape == HazardShape.Sweep ? 0.6f : 1);
+                // A hand of the clock stopped by a plate: a clank.
+                if (hazard.Shape == HazardShape.Sweep && hazard.Sweep.Held && was.Moving && _bossInView?.Id == ColossusId) Hear(Sound.ColossusHeld, new Vector3(mid.X, mid.Y, 0), 1);
                 _forceKnown[hazard.Id] = (hazard.Shape, hazard.Width, hazard.Size, moving, mid);
                 switch (hazard.Shape)
                 {
@@ -214,7 +216,17 @@ namespace Game.Client
             bool shaking = sweep.Live && !sweep.Held && sweep.Rate == 0;
             var way = line.Direction;
             if (shaking) way = Vec2.FromAngle(way.Angle + Mathf.Sin(Time.time * 50) * 1.2f * Mathf.Deg2Rad);
-            if (sweep.Live)
+            if (_bossInView?.Id == ColossusId)
+            {
+                // The colossus's are the hands of its clock; faint until they turn.
+                var hand = Part(parts, 0, DarkOrder + 12);
+                int kind = ColossusHandOf(line), run = Mathf.FloorToInt(Time.time * 8) % ColossusArt.HandFrames;
+                int broad = Mathf.Max(3, Mathf.RoundToInt(line.Width * Sprites.PixelsPerUnit));
+                bool held = sweep.Held;
+                Lay(hand, line.Position, line.Position + way * line.Size, $"fx/clockhand/{kind}/{broad}/{run}/{held}", 8, px => ColossusArt.FloorHand(kind, px, broad, run, held));
+                hand.color = new Color(1, 1, 1, sweep.Live ? held ? 0.8f : 1 : 0.45f);
+            }
+            else if (sweep.Live)
             {
                 var band = Part(parts, 0, DarkOrder + 12);
                 int frame = Mathf.FloorToInt(Time.time * 8 + line.Id) % ForceArt.Frames;

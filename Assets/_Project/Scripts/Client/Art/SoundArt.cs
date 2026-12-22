@@ -201,6 +201,24 @@ namespace Game.Client
         GateMirrorFire,
         GateVowCharge,
         GateVowRelease,
+        // The royal colossus (EB3, ColossusSound.cs).
+        ColossusTick,
+        ColossusTock,
+        ColossusBell,
+        ColossusNoon,
+        ColossusNoonCharge,
+        ColossusWind,
+        ColossusWindBack,
+        ColossusSteam,
+        ColossusSlam,
+        ColossusCogs,
+        ColossusTimeStop,
+        ColossusTimeGo,
+        ColossusHand,
+        ColossusHeld,
+        ColossusChain,
+        ColossusEntrance,
+        ColossusFall,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -264,6 +282,23 @@ namespace Game.Client
                 case Sound.GateMirrorFire: return GateFrostMirrorFire();
                 case Sound.GateVowCharge: return GateDoorVowCharge();
                 case Sound.GateVowRelease: return GateDoorVowRelease();
+                case Sound.ColossusTick: return ColossusTick(false);
+                case Sound.ColossusTock: return ColossusTick(true);
+                case Sound.ColossusBell: return ColossusBell();
+                case Sound.ColossusNoon: return ColossusNoon();
+                case Sound.ColossusNoonCharge: return ColossusWind(2.4f, 22);
+                case Sound.ColossusWind: return ColossusWind(0.9f, 11);
+                case Sound.ColossusWindBack: return ColossusWind(0.8f, 12, back: true);
+                case Sound.ColossusSteam: return ColossusSteam();
+                case Sound.ColossusSlam: return ColossusSlam();
+                case Sound.ColossusCogs: return ColossusCogs();
+                case Sound.ColossusTimeStop: return ColossusTimeStop();
+                case Sound.ColossusTimeGo: return ColossusTimeGo();
+                case Sound.ColossusHand: return ColossusHand();
+                case Sound.ColossusHeld: return ColossusHeld();
+                case Sound.ColossusChain: return ColossusChain();
+                case Sound.ColossusEntrance: return ColossusEntrance();
+                case Sound.ColossusFall: return ColossusFall();
             }
             var parts = new List<Part>();
             float level = 1;

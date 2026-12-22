@@ -92,6 +92,7 @@ namespace Game.Client
             "silk_mother" => new Color(0.52f, 0.92f, 0.36f),
             "gate_twins" => new Color(0.6f, 0.86f, 1f),
             "gate_twins_ember" => new Color(1f, 0.6f, 0.24f),
+            "royal_colossus" => new Color(1f, 0.84f, 0.4f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -291,6 +292,9 @@ namespace Game.Client
             // knight's judgement for the vow at the gate.
             ("gate_twins", "frost_mirror") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
             ("gate_twins", "door_vow") => new OwnFinisher(BossFx.KnightGather, FxAt.Middle, 3, BossFx.KnightJudgement, FxAt.Middle, 7, BossFx.KnightRift, 7, lift: 1.4f),
+            // The colossus's two borrow the warden's, whose bronze and gold they share.
+            ("royal_colossus", "noon_bell") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 2.4f),
+            ("royal_colossus", "time_stop") => OwnOf(boss, "noon_bell"),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

@@ -274,6 +274,11 @@ namespace Game.Client
                 GateTwinEntrance(body, frame, last, puff);
                 return;
             }
+            if (body.Id == ColossusId)
+            {
+                ColossusEntrance(body, frame, last, puff);
+                return;
+            }
             switch (view.Boss.Arena.Entrance)
             {
                 case BossEntrance.Burrow:

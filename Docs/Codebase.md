@@ -39,6 +39,8 @@
 
 쌍둥이 보스(2026-12-22 EB1, `Docs/Bosses.md` 쌍둥이 보스): 규칙은 `Core/Simulation/World.BossTwin.cs`(같이 놓고 깨우기, 합친 페이즈, 쓰러짐·되살리기 `BossState.Down`, 줄·맞바꿈·반반), 짝 묶기와 시트 검사는 `BossSheet.cs`(`Twin`·`IsSecond`·`Fights`·`CheckTwins`), 갈린 방은 `LairGenerator.cs`, 문 자리는 `DungeonPocket.cs`의 `GateSpot`. 화면은 `Client/WorldView.GateTwins.cs`와 `GameRoot.DrawTwinBars`(체력 막대 둘), 그림·소리는 `Client/Art/GateTwinsArt*.cs`·`GateTwinsSound.cs`. 몸의 행 데이터(`GateTwinsArt.Rows.cs`)는 `DevTools/ArtImport/LocalAi/gate_twins_rows.py`가 시안에서 만든다. 시험 `GateTwinsTests`.
 
+시계 보스(2026-12-22 EB3, `Docs/Bosses.md` 시계 보스): 규칙은 `Core/Simulation/World.RoyalColossus.cs`(늘 도는 바늘, 겹칠 때 종, 필살기 둘, 태엽 심장)와 `World.BossBelt.cs`(도는 고리, 숫자 판 자리), 사슬 끊기는 `GimmickKind.Chains`. 화면은 `Client/WorldView.RoyalColossus.cs`(몸·바늘·시계판·사슬), 그림은 `Client/Art/ColossusArt*.cs`, 소리는 `Client/Art/ColossusSound.cs`, 미리보기는 `DevTools/ArtPreview/ColossusMotions.cs`
+
 공허의 포식자(2026-12-22 EB6, `Docs/Bosses.md` 큰 몸·삼키기·섬): 규칙은 `Core/Simulation/World.VoidDevourer.cs`(가로지르기 `pass`, 삼키기 `swallow`, 떠다니는 몸과 부위, 섬), 방은 `ArenaForm.Isles`(`LairGenerator`), 시험은 `VoidDevourerTests`.
 
 보스 기믹(2026-12-01 BE2, `Docs/BossEncounters.md` 3절): 시트 `wake` `Gimmick`의 걸음(`GimmickKind`·`GimmickStep`·`StepsOf`, `clue`)은 `Core/Simulation/ArenaSheet.cs`, 규칙은 `Core/Simulation/World.BossGimmick.cs`(걸음마다 소품 세우기 `SetGimmick`, 매 틱 `Puzzle`, 순서 틀림, 정예 하나씩, [켜기] `Kindle`, 미끼 `Offer`, 단서 `PropMark`, 시험용 `ForceGimmick`)이고 `World.BossWake.cs`가 부른다. 소품 종류 `Plate`·`Lamp`·`Bell`·`Wedge`는 `BossTerrainSheet.cs`, 통신 `PropState.Mark`·`GimmickState`(0.129.0), 명령 `InventoryCommand.Kindle`. 화면은 `GameRoot`(HUD `DrawTriggerCount`, [켜기] `DrawLampButton`, 미끼 놓기), 그림 `GroundArt.Gimmick`, `WorldView.Ground.cs`의 켜진 모습. 시험 `BossGimmickTests`.

@@ -55,6 +55,7 @@ namespace Game.Client
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
     //   goto arena <id> edge      just inside the lower rim of that boss's arena (BE7: where its fog wall stands)
     //   goto gimmick <n>          onto (or beside) the nth thing of the nearest boss's gimmick step, by its order if it has one
+    //   goto holdplate <n>, goto ring   onto a plate that stops a hand of the clock, or its turning ring (EB3)
     //   goto room <role> [biome|any] [n]   into the nth room of the role (the generator's version 2), nearest the spawn first
     //   goto road <n> [percent]   onto the nth road of a world of rooms (GeneratedWorld.Roads), that far along it (50)
     //   goto byway <n>            onto the nth by-way (places.csv links), a few steps before its cracked wall
@@ -1406,6 +1407,18 @@ namespace Game.Client
                     int gimmickNth = words.Length > 2 ? (int)Float(words[2]) : 1;
                     var gimmickThing = gimmickThings.FirstOrDefault(p => p.Order == gimmickNth) ?? (gimmickNth >= 1 && gimmickNth <= gimmickThings.Count ? gimmickThings[gimmickNth - 1] : throw new ArgumentException($"no thing {gimmickNth} of {gimmickThings.Count}"));
                     to = gimmickThing.Kind == PropKind.Plate ? gimmickThing.Position : gimmickThing.Position + new Vec2(0, -(gimmickThing.Radius + 0.6f));
+                    break;
+                // goto holdplate <n>: onto the nth plate that stops a hand of the clock while stood on (EB3, World.BossSweep).
+                case "holdplate":
+                    var holds = world.Props.Where(p => p.Kind == PropKind.Plate && !p.Wakes).OrderBy(p => p.Id).ToList();
+                    int holdNth = words.Length > 2 ? (int)Float(words[2]) : 1;
+                    if (holdNth < 1 || holdNth > holds.Count) throw new InvalidOperationException($"no plate {holdNth} that holds a hand ({holds.Count})");
+                    to = holds[holdNth - 1].Position;
+                    break;
+                // goto ring: onto the turning ring round the clock's face (EB3, World.BossBelt), at its lower middle.
+                case "ring":
+                    var ringBoss = world.Bosses.FirstOrDefault(b => b.Arena.Form == ArenaForm.Dial) ?? throw new InvalidOperationException("no clock's hall");
+                    to = ringBoss.Home + new Vec2(0, -(World.BeltInner + World.BeltOuter) / 2);
                     break;
                 // The middle of the nearest web or pool of venom a boss's blow left on the floor (2026-11-13).
                 case "pool":
@@ -3715,6 +3728,12 @@ namespace Game.Client
                 json.Field("wavesShown", root.WavesShown);
                 // A pair's (EB1, sweep.js "twins"): cords between them, their gate, and ice walls breaking on the screen.
                 json.Field("twins", new Json('{').Field("cords", root.View?.CordsShown ?? 0).Field("gate", root.View?.BlackGateShown ?? false).Field("ice", root.View?.IceBreaksShown ?? 0).Raw('}'));
+                // The clock's (EB3, sweep.js "dial"): its hall, ring, grey and chains drawn, plates cracked, its pose, and its
+                // hands turning, held, and one lying across the player's plate.
+                json.Field("dial", new Json('{').Field("hall", root.View?.ClockHallShown ?? false).Field("turn", root.View?.ClockRingTurn ?? 0).Field("still", root.View?.TimeStillShown ?? 0)
+                    .Field("chains", root.View?.ChainsShown ?? 0).Field("cracked", root.View?.PlatesCracked ?? 0).Field("pose", root.View?.ColossusPoseShown ?? "")
+                    .Field("hands", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Hand > 0)).Field("held", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Held))
+                    .Field("green", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Safe)).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

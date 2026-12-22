@@ -3118,6 +3118,142 @@ async function twins(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 왕국 거신 아스트라 (EB3, 2026-12-22, Docs/Bosses.md 시계 보스)
+// A clock for a hall: three chains to cut, two arms that are its hands turning on the floor, plates that hold them, a ring
+// that carries you, and noon's bell and time's stop. Every attack's picture mid wind-up and as it lands, then its fall.
+async function dial(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 왕국 거신 아스트라 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`dial-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'royal_colossus';
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    await game.wait(2500);
+    let s = await game.state();
+    check(s.arenaForm === 'Dial' && s.dial.hall, `시계 홀에 들어왔다 (${s.arenaForm}, ${s.dial.hall})`);
+    check(s.dial.chains === 3 && s.gimmickThings === 3, `사슬 셋이 거신을 묶고 있다 (${s.dial.chains}, ${s.gimmickThings})`);
+    check(s.dial.pose === 'Chained', `묶인 자세 (${s.dial.pose})`);
+    await shot('asleep', '사슬 셋에 묶여 팔을 늘어뜨린 거신');
+    for (const n of [1, 2, 3]) {
+      await game.send(`heal; goto gimmick 1`);
+      await game.wait(700);
+      if (n === 1) await shot('chain', '사슬 말뚝 곁의 [끊기] 단추');
+      const pressed = await game.press(/^끊기/);
+      check(pressed, `[끊기]를 눌렀다 (사슬 ${n})`);
+      if (n < 3) {
+        const cut = await game.until(t => t.gimmickThings === 3 - n || t.gimmickLit === n, 5000, game.state);
+        check(!!cut, `사슬 ${n}개를 끊었다 (${cut ? `남은 것 ${cut.gimmickThings}, 끊긴 것 ${cut.gimmickLit}` : '없음'})`);
+        if (n === 1) await shot('chain-cut', '사슬 하나가 끊긴 순간');
+      }
+    }
+    await game.until(t => !/royal_colossus:[^ ]*:Dormant/.test(t.bosses || ''), 5000, game.state);
+    await rest(900);
+    await shot('entrance-1', '등장: 풀려난 거신의 눈이 켜진다');
+    await rest(1600);
+    await shot('entrance-2', '등장: 두 팔을 치켜든다');
+    const woke = await game.until(t => /royal_colossus:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 9000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? woke.bosses : '없음'})`);
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(1500);
+    s = await game.state();
+    check(s.dial.hands === 2, `두 팔이 시침과 분침으로 돈다 (${s.dial.hands})`);
+    await shot('hands', '바닥을 도는 시침과 분침, 그것을 가리키는 두 팔');
+    // The plates that hold a hand, and the ring that carries.
+    await game.send('heal; goto holdplate 1');
+    const held = await game.until(t => t.dial.held > 0, 3000, game.state);
+    check(!!held, `파란 숫자 판에 서면 바늘이 멈춘다 (${held ? held.dial.held : 0})`);
+    await shot('held', '파란 판을 밟아 멈춘 바늘');
+    await game.send('heal; goto ring');
+    await game.wait(300);
+    const on = await game.state();
+    await rest(1000);
+    s = await game.state();
+    const moved = Math.hypot(s.x - on.x, s.y - on.y);
+    check(moved > 0.8, `바깥 고리가 서 있는 사람을 나른다 (${moved.toFixed(2)}칸)`);
+    check(s.dial.turn !== on.dial.turn, `고리 그림도 돈다 (${on.dial.turn} → ${s.dial.turn})`);
+    await shot('ring', '도는 톱니 고리 위');
+    // [attack, name, telegraph seconds, finisher, phase it belongs to]
+    const uses = [
+      ['hour_bell', '정각의 종', 1.2, false, 1], ['arm_slam', '내려찍기', 1.2, false, 1], ['cog_shot', '톱니 쏘기', 0.9, false, 1],
+      ['wind_back', '거꾸로 감기', 1.2, false, 2], ['noon_bell', '정오의 종', 2.8, true, 2], ['time_stop', '시간 정지', 2.8, true, 3],
+    ];
+    let phase = 1;
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/royal_colossus:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        phase = from;
+        await game.send(`heal; clear; boss ${id} hurt ${phase === 2 ? 0.35 : 0.26}`);
+        await game.wait(700);
+        await shot(`phase${phase}`, `${phase}페이즈: 김을 뿜으며 포효한다`);
+        await rest(2600);
+        s = await game.state();
+        check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
+        if (phase === 3) {
+          const three = await game.until(t => t.dial.hands === 3, 15000, game.state);
+          check(!!three, `초침까지 바늘이 셋 (${three ? three.dial.hands : s.dial.hands})`);
+          await shot('three-hands', '초침이 나온 뒤의 세 바늘');
+        }
+      }
+      if (!pc && !strong && from === 1) continue;
+      await game.send(`heal; clear; goto boss ${id}`);
+      await rest(1000);
+      await quiet();
+      await game.send(`heal; boss ${id} use ${attack}`);
+      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
+      s = await game.state();
+      check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
+      if (attack !== 'wind_back') check((s.marksShown || 0) + (s.dial.hands || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown}, 바늘 ${s.dial.hands})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      if (attack === 'time_stop') {
+        check(s.dial.still > 0.3, `시간 정지: 화면이 잿빛이 된다 (${s.dial.still})`);
+        check(s.dial.green === 1, `시간 정지: 초록 줄이 하나 (${s.dial.green})`);
+      }
+      await shot(attack, `${name} 전조`);
+      await rest(Math.round(telegraph * 400) + 80);
+      await shot(`${attack}-hit`, `${name} 터진 순간`);
+      if (attack === 'noon_bell') {
+        await rest(900);
+        s = await game.state();
+        check(s.dial.cracked > 0, `정오의 종: 터진 자리의 숫자 판에 금이 간다 (${s.dial.cracked})`);
+        await shot('noon_bell-later', '정오의 종: 조각이 차례로 터지는 중');
+      }
+      if (attack === 'time_stop') {
+        await rest(350);
+        s = await game.state();
+        await shot('time_stop-later', '시간 정지: 색이 돌아오며 바늘 셋이 휩쓴다');
+        const back = await game.until(t => t.dial.still < 0.05, 5000, game.state);
+        check(!!back, `시간 정지: 색이 돌아온다 (${back ? back.dial.still : s.dial.still})`);
+      }
+    }
+    await rest(1500);
+    await quiet();
+    await game.send(`heal; clear; boss ${id} hurt 1`);
+    await game.wait(500);
+    await shot('fall-1', '쓰러짐: 팔이 여섯 시로 처진다');
+    await game.wait(1100);
+    await shot('fall-2', '쓰러짐: 핵이 한쪽을 가리키며 떨린다');
+    await game.wait(2500);
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    await shot('fallen', '쓰러진 뒤의 시계 홀');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 생물군계, 어둠과 빛, 날씨 (12·29·31·40·71단계)
 async function world(browser) {
   note('\n## 생물군계와 빛 (PC)\n');
@@ -13125,7 +13261,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, twins, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { menu, twins, dial, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

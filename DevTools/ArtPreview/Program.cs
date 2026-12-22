@@ -36,6 +36,11 @@ namespace Game.Client
                 // --only gate_twins: the gate twins Frost and Ember, their motions, effects and sounds (out/anim/gate_twins/, GateTwinsMotions).
                 return Motions.GateTwins(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "gate_twins")) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "royal_colossus")
+            {
+                // --only royal_colossus: the royal colossus, its motions, effects and sounds (out/anim/royal_colossus/, ColossusMotions).
+                return Motions.Colossus(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "royal_colossus")) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "lint")
             {
                 // --only lint: just the pixel slips' counts and out/lint.md (ArtLint), without drawing the sheets.
@@ -461,6 +466,11 @@ namespace Game.Client
         {
             Sound.GateEntrance => 3.05f,
             Sound.GateVowCharge => 2.25f,
+            Sound.ColossusEntrance => 2.9f,
+            Sound.ColossusFall => 3.55f,
+            Sound.ColossusNoonCharge => 2.45f,
+            Sound.ColossusNoon => 2.65f,
+            Sound.ColossusTimeStop => 2.7f,
             _ => 2,
         };
 

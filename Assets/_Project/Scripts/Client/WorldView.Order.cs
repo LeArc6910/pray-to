@@ -34,13 +34,15 @@ namespace Game.Client
                 int place = Mathf.Max(0, Mathf.RoundToInt((hazard.Duration - first) / (float)World.Ticks(World.OrderBurstGap)));
                 float elapsed = view.Progress * hazard.Duration / World.TicksPerSecond;
                 float since = elapsed - place * attack.Spread;
-                _orderLights.Add((hazard.Position, since));
+                // The clock's slices light by their hours' plates (EB3); a crystal's where it stands.
+                var spot = hazard.Shape == HazardShape.Cone ? hazard.Position + hazard.Direction * World.DialPlateReach : hazard.Position;
+                _orderLights.Add((spot, since));
                 if (since >= 0 && since < LightSeconds) lit++;
                 // Each light chimes once, louder down the order.
                 if (since >= 0 && _chimed.Add(hazard.Id))
                 {
                     ChimesHeard++;
-                    Hear(Sound.CrystalChime, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.6f + 0.1f * Mathf.Min(place, 4));
+                    Hear(Sound.CrystalChime, new Vector3(spot.X, spot.Y, 0), 0.6f + 0.1f * Mathf.Min(place, 4));
                 }
             }
             CrystalsLit = lit;

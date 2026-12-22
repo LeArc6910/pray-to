@@ -1341,6 +1341,19 @@ namespace Game.Client
                 BossPose.Roar => GateTwinsArt.RoarRise + frame % 4,
                 _ => frame,
             }, id == "gate_twins_ember"),
+            "royal_colossus" => ColossusArt.Whole(pose switch
+            {
+                BossPose.Windup => ColossusPose.SlamRaise,
+                BossPose.Strike or BossPose.Charge => ColossusPose.SlamDrop,
+                BossPose.Roar => ColossusPose.Roar,
+                _ => ColossusPose.Idle,
+            }, pose switch
+            {
+                BossPose.Windup => ColossusArt.FramesOf(ColossusPose.SlamRaise) - 1,
+                BossPose.Strike or BossPose.Charge => ColossusArt.StrikeFrame(ColossusPose.SlamDrop),
+                BossPose.Roar => ColossusArt.StrikeFrame(ColossusPose.Roar) + 4 + frame % 4,
+                _ => frame,
+            }, 1, 200, 340, 90),
             _ => Warden(color, frame, view, pose),
         };
 

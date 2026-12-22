@@ -428,6 +428,14 @@ namespace Game.Client
                 Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.24f, Arp = Wave.Pulse, ArpRate = 4, ArpVolume = 0.08f, Rest = 0.25f,
                 Pad = Wave.Sine, PadVolume = 0.05f, Kick = "x...x...x..xx...", Snare = "....X.......X..x", Tom = "..x.......x...x.", Echo = 0.25f, Seed = 38,
             },
+            // The royal colossus (EB3, 2026-12-22): a music box a size too big, its comb of bells over an escapement
+            // ticking in even eighths, and anvils under it where a drum would be.
+            "royal_colossus" => new Style
+            {
+                Bpm = 120, Root = 40, Scale = Harmonic, Chords = new[] { 0, 3, 5, 4 }, BarsPerChord = 1, Bars = 16, Bass = Wave.Square, BassNotes = 2,
+                Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.27f, Arp = Wave.Bell, ArpRate = 2, ArpVolume = 0.09f, Rest = 0.2f,
+                Pad = Wave.Sine, PadVolume = 0.05f, Kick = "x.......x.x.....", Snare = "............X...", Tek = "x.x.x.x.x.x.x.x.", Tom = "......x.......xx", Echo = 0.3f, Seed = 41,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

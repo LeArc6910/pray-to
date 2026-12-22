@@ -1167,7 +1167,9 @@ namespace Game.Client
             if (_client.Held || _client.LampNear() is not PropState lamp) return;
             Vector3 screen = _camera.WorldToScreenPoint(new Vector3(lamp.Position.X, lamp.Position.Y + 1.2f, 0));
             if (screen.z < 0) return;
-            string text = "켜기" + MeetHint(Meeting.Lamp);
+            // By the colossus the lamps are the stakes of its chains.
+            bool chains = _client.Others().Any(e => e.Kind == EntityKind.Boss && e.BossState == BossState.Dormant && _client.GimmickStepOf(e)?.Kind == GimmickKind.Chains);
+            string text = (chains ? "끊기" : "켜기") + MeetHint(Meeting.Lamp);
             if (Ui.WorldButton(Ui.FromScreen(screen), text, 40 + 12 * text.Length)) KindleLamp();
         }
 

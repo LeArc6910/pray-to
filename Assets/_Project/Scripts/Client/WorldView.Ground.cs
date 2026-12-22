@@ -243,6 +243,18 @@ namespace Game.Client
         // For the playtests: how many gimmick things wear a boss's own look.
         public int GimmickLooksShown => _propLooks.Count(l => l.Value != GimmickLook.Plain && _propSprites.ContainsKey(l.Key));
 
+        // A gimmick's lamp catching; the colossus's are its chains' stakes, which break.
+        void CatchLamp(Vector3 at, GimmickLook look)
+        {
+            if (look != GimmickLook.Colossus)
+            {
+                Hear(Sound.LampLight, at, 0.9f);
+                return;
+            }
+            Hear(Sound.ColossusChain, at, 1);
+            Chips(at + new Vector3(0, 0.6f, 0), Vector3.up, FxRamp.Steel, 8, 26, 160);
+        }
+
         GimmickLook LookOf(PropState prop, List<EntityView> bosses)
         {
             if (prop.Kind != PropKind.Lamp && prop.Kind != PropKind.Bell) return GimmickLook.Plain;
@@ -310,7 +322,7 @@ namespace Game.Client
                 // the blows before the one that rings it; a pick on the titan's wedge.
                 if (caught && prop.Kind == PropKind.Lamp)
                 {
-                    Hear(Sound.LampLight, propAt, 0.9f);
+                    CatchLamp(propAt, LookOf(prop, bosses));
                     _lampSounds++;
                 }
                 else if (prop.Kind == PropKind.Bell && (caught || prop.Health < known.Health))
@@ -337,6 +349,8 @@ namespace Game.Client
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
+                // The clock's are its own hours' plates (DrawClockHall).
+                if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;
                 // The twins' are Frost's standing mirrors, which grow out of the floor in their own picture.
                 if (mirror)
                 {
@@ -379,7 +393,7 @@ namespace Game.Client
                     {
                         if (goneUnlit)
                         {
-                            Hear(Sound.LampLight, at, 0.9f);
+                            CatchLamp(at, goneLook);
                             _lampSounds++;
                         }
                     }

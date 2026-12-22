@@ -758,6 +758,8 @@ namespace Game.Client
             public bool Wraith;
             // One of the gate twins' (WorldView.GateTwins.cs), and which.
             public bool Twin, Ember;
+            // The royal colossus's (WorldView.RoyalColossus.cs).
+            public bool Colossus;
         }
 
         readonly System.Collections.Generic.List<Fall> _falls = new System.Collections.Generic.List<Fall>();
@@ -800,6 +802,11 @@ namespace Game.Client
                 if (fall.Twin)
                 {
                     if (!UpdateTwinFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Colossus)
+                {
+                    if (!UpdateColossusFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Wraith)

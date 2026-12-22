@@ -478,6 +478,8 @@ namespace Game.Client
             "silk_mother" => (Rgba.Hex("#E4F2B8"), Rgba.Hex("#7CA048")),
             // Frost's light over Ember's.
             "gate_twins" => (Rgba.Hex("#A8E4FF"), Rgba.Hex("#FF8A22")),
+            // Gold light and old bronze.
+            "royal_colossus" => (Rgba.Hex("#FFD660"), Rgba.Hex("#8A5A2C")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 
