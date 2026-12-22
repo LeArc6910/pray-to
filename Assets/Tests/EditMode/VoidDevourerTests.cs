@@ -23,7 +23,7 @@ namespace Game.Core.Tests
             return kit;
         }
 
-        static World Lair(out Boss boss, out Player player, out DungeonInstance lair, int players = 1, ulong seed = 7, WorldDifficulty difficulty = WorldDifficulty.Normal)
+        static World Lair(out Boss boss, out Player player, out DungeonInstance lair, int players = 1, ulong seed = 7, WorldDifficulty difficulty = WorldDifficulty.Normal, bool wake = true)
         {
             var map = new TileMap(320, 40, TileType.Floor);
             for (int x = 0; x < map.Width; x++)
@@ -43,6 +43,7 @@ namespace Game.Core.Tests
             boss = world.Bosses.Single();
             for (int i = 1; i < players; i++) world.AddPlayer("p" + i, Kit());
             for (int i = 0; i < World.Ticks(World.EnterSeconds + 0.2f); i++) world.Step();
+            if (!wake) return world;
             for (int i = 0; i < players; i++) world.Players[i].Position = boss.Home + new Vec2(i, -4);
             world.WakeNow(boss);
             Run(world, 6);
@@ -80,6 +81,22 @@ namespace Game.Core.Tests
             var gap = boss.Home + new Vec2(9, 9);
             Assert.AreEqual(TileType.BrokenPlate, world.Map[TileMap.Cell(gap.X), TileMap.Cell(gap.Y)], "the void between them");
             Assert.IsTrue(boss.Definition.Floats);
+        }
+
+        [Test]
+        public void TheFiresThatWakeItStandOnTheMiddleIsle()
+        {
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var world = Lair(out var boss, out _, out _, seed: seed, wake: false);
+                var fires = world.Props.Where(p => p.Owner == boss.Id && p.Wakes).ToList();
+                Assert.AreEqual(5, fires.Count);
+                foreach (var fire in fires)
+                {
+                    Assert.LessOrEqual(Vec2.Distance(fire.Position, boss.Home), World.MiddleIsle, $"seed {seed}: over the void");
+                    Assert.IsTrue(Stands(world, fire.Position), $"seed {seed}: on stone");
+                }
+            }
         }
 
         [Test]

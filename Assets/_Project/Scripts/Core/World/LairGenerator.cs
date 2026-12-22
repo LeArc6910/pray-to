@@ -270,7 +270,7 @@ namespace Game.Core
             // A little of its idea on the floor.
             foreach (var key in ground.Keys.ToList())
             {
-                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.14f : 0.09f)) continue;
+                if (kind == ArenaKind.Clock || kind == ArenaKind.Clearing || map[key.X, key.Y] != TileType.Floor || !random.Chance(kind == ArenaKind.Gate ? 0.2f : kind == ArenaKind.Isles ? 0.03f : 0.09f)) continue;
                 var pattern = kind switch
                 {
                     ArenaKind.Web => TileType.Cobweb,

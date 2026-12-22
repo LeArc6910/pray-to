@@ -32,7 +32,8 @@ const View = { x: 190, y: 30, width: 900, height: 660 };
 // A boss: how to stand before it awake, how to bring it to a phase, and its attacks. An attack's `move` is what the
 // player does a moment after the warning: 'out' the nearest way out of every warning, 'green' to the green ground,
 // 'stay' nothing, 'plan' a walk clear of every mark, turning hand and shot there is (steer; `near` how far from the boss
-// they like to be). No `id` is the boss left to itself, `setup` what is sent first. `react` that moment, `wind` the warning's seconds, `seconds` how long the GIF is, `say` its line.
+// they like to be, or `isle` to keep to the isle they are on). `before` an attack used first, `mash` a fight out of its
+// belly by striking once swallowed. No `id` is the boss left to itself, `setup` what is sent first. `react` that moment, `wind` the warning's seconds, `seconds` how long the GIF is, `say` its line.
 const Bosses = {
   hero_kyle: {
     enter: async game => {
@@ -108,6 +109,40 @@ const Bosses = {
       { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.8, seconds: 5.6, move: 'green', react: 0.6, say: '회색으로 멈춘 동안 초록 줄 위로 간다' },
     ],
   },
+  void_devourer: {
+    enter: async game => {
+      const id = 'void_devourer';
+      for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+      await game.toWorldList({ name: 'patterns', newCharacter: true });
+      await game.press('시험장');
+      await game.press('시험장 들어가기');
+      await game.until(r => r.playing && r.testground, 45000);
+      await game.wait(1200);
+      await game.send('test undying on; test hits hide');
+      await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+      await game.wait(2000);
+      for (const n of [1, 2, 3, 4, 5]) {
+        await game.send(`heal; goto gimmick ${n}`);
+        await game.wait(700);
+        await game.press(/^켜기/);
+        await game.until(t => t.gimmickLit === n || !/void_devourer:[^ ]*:Dormant/.test(t.bosses || ''), 5000, game.state);
+      }
+      await game.until(t => /void_devourer:[^ ]*:(Approach|Recover|Telegraph|Strike)/.test(t.bosses || ''), 15000, game.state);
+    },
+    phase: { 2: 0.32, 3: 0.26 },
+    attacks: [
+      { id: 'star_passage', name: '별을 지나', from: 1, wind: 1.35, seconds: 3.4, move: 'out', setup: 'goto isle 0', say: '몸 그림자가 드리운 길 옆으로 비킨다' },
+      { id: 'star_scatter', name: '별 흩뿌리기', from: 1, wind: 0.8, seconds: 2.8, move: 'plan', isle: true, setup: 'goto isle 0', say: '별과 별 사이로 빠진다' },
+      { id: 'tail_lash', name: '꼬리 치기', from: 1, wind: 0.8, seconds: 2.2, move: 'out', setup: 'goto isle 0', say: '꼬리가 내리치는 줄 옆으로 비킨다' },
+      { id: 'inhale', name: '들이마시기', from: 2, wind: 1.3, seconds: 4.0, move: 'out', setup: 'goto isle 0', say: '끌려가지 않게 입에서 멀리, 옆으로 걷는다' },
+      { id: 'swallow', name: '삼키기', from: 2, wind: 1.2, seconds: 2.6, move: 'out', say: '턱이 닫히기 전에 부채꼴 밖으로 나간다' },
+      { id: 'swallow', file: 'belly', name: '삼켜졌을 때', from: 2, wind: 1.2, seconds: 5.5, move: 'stay', mash: true, say: '뱃속에서 공격을 연타하면 뱉어 낸다. 동료는 목을 때려 준다' },
+      { id: 'star_ring', name: '별 고리', from: 2, wind: 1.2, seconds: 2.6, move: 'out', setup: 'goto isle 0', say: '고리 안쪽 빈 곳이나 바깥으로 간다' },
+      { id: 'star_breath', name: '필살기: 별의 숨', from: 2, wind: 1.8, seconds: 6.0, move: 'plan', isle: true, setup: 'goto isle 0', say: '도는 빛줄기보다 먼저 걸어 뒤로 돈다' },
+      { id: 'isle_crash', name: '섬 덮치기', from: 3, wind: 1.8, seconds: 3.4, move: 'out', setup: 'goto isle 1', say: '붉어진 섬에서 다리를 건너 떠난다' },
+      { id: 'world_swallow', name: '필살기: 세계 삼키기', from: 3, wind: 3.0, seconds: 5.0, move: 'green', react: 0.5, setup: 'goto isle 1', say: '바깥 섬의 초록 자리로 가서 버틴다' },
+    ],
+  },
 };
 
 // What the state's `floor` says: marks and turning lines round the player, and shots.
@@ -136,6 +171,10 @@ function struckAt(floor, x, y, t) {
       continue;
     }
     if (t < m.left - 0.06 || t > m.left + 0.12) continue;
+    if (m.shape === 'Line') {
+      const a = m.way * Math.PI / 180, along = dx * Math.cos(a) + dy * Math.sin(a), across = Math.abs(dx * Math.sin(a) - dy * Math.cos(a));
+      if (along > -me && along < m.size + me && across < m.width / 2 + me) return true;
+    }
     if (m.shape === 'Circle' && far < m.size + me) return true;
     if (m.shape === 'Ring' && far < m.size + me && far > m.width - me) return true;
     if (m.shape === 'Cone' && far < m.size + me) {
@@ -147,8 +186,8 @@ function struckAt(floor, x, y, t) {
 }
 
 // The way to walk: of sixteen, each for a while and then standing, the one struck least and latest over what is seen
-// coming, not through the boss or the wall, and near where they like to be.
-function steer(floor, boss, near, last) {
+// coming, not through the boss or the wall, and near where they like to be; or, on an isle, not over its edge.
+function steer(floor, boss, near, last, isle) {
   const Speed = 5, Step = 0.06, Look = 2.4;
   let best = [0, 0], least = Infinity;
   const ways = [[0, 0]];
@@ -163,11 +202,11 @@ function steer(floor, boss, near, last) {
         x += by / r * 3.2 * Step; y -= bx / r * 3.2 * Step;
       }
       const r = Math.hypot(x - boss[0], y - boss[1]);
-      if (r < 2.3 || r > 11.8) cost += 0.8;
+      if (isle ? Math.hypot(x - isle[0], y - isle[1]) > isle[2] - 0.7 : r < 2.3 || r > 11.8) cost += isle ? 3 : 0.8;
       if (struckAt(floor, x, y, t)) cost += 6 / (1 + t);
     }
     const r = Math.hypot(x - boss[0], y - boss[1]);
-    cost += Math.max(0, near[0] - r, r - near[1]) * 0.5;
+    if (near) cost += Math.max(0, near[0] - r, r - near[1]) * 0.5;
     if (cost < least) { least = cost; best = way; }
   }
   return best;
@@ -264,6 +303,7 @@ async function clip(game, a, file) {
   const start = Date.now();
   const now = () => (Date.now() - start) / 1000 * scale;
   const frames = [];
+  let mashing = false;
   let used = -1, rolled = false, struck = false, safeSeen = false, inDanger = 0, mostDanger = 0, hits = 0, last = [0, 0], fan = null;
   const noon = {};
   while (now() < a.seconds + 0.2) {
@@ -287,6 +327,10 @@ async function clip(game, a, file) {
       struck = true;
       await game.send(`boss ${boss} strike`);
     }
+    if (a.mash && mashing !== !!s.whale.held && since > a.wind) {
+      mashing = !!s.whale.held;
+      await game.send(`attack ${mashing ? 'on' : 'off'}`);
+    }
     const green = pair(s.safeAt);
     const sheltered = a.move === 'green' && green && Math.hypot(green[0], green[1]) < 0.7;
     if (sheltered) safeSeen = true;
@@ -306,7 +350,7 @@ async function clip(game, a, file) {
         if (fan === null) fan = Math.atan2(-at[1], -at[0]) * 180 / Math.PI;
         floor.marks.push({ shape: 'Cone', x: at[0], y: at[1], way: fan, size: 14, width: a.fan, left: a.wind - since, rate: 0 });
       }
-      last = steer(floor, at, a.near, last);
+      last = steer(floor, at, a.near, last, a.isle ? pair(s.whale.isle) : null);
       await keys(game.page, ...last);
     }
     if (danger && since > a.wind) mostDanger = Math.max(mostDanger, ++inDanger);
@@ -320,7 +364,7 @@ async function clip(game, a, file) {
     frames.push({ file: shot, at });
   }
   await keys(game.page, 0, 0);
-  await game.send('timescale 1; heal');
+  await game.send('timescale 1; attack off; heal');
   await overlay(game.page, null);
   makeGif(frames, path.join(out, file));
   fs.rmSync(dir, { recursive: true, force: true });

@@ -3397,6 +3397,157 @@ async function echo(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 공허의 포식자 (EB6, 2026-12-22, Docs/Bosses.md 큰 몸·삼키기·섬)
+// A whale over the void: five lamps on five isles wake it, its body's four parts, every attack mid wind-up and as it lands,
+// being swallowed and beating the way out, an isle that shakes and falls, its fall; then called again awakened.
+async function devourer(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    note(`\n## 공허의 포식자 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`devourer-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'void_devourer';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    await game.wait(2500);
+    let s = await game.state();
+    check(s.arenaForm === 'Isles' && s.whale.sea, `섬이 뜬 공허에 들어왔다 (${s.arenaForm}, 공허 ${s.whale.sea})`);
+    check(s.whale.isles === 5 && s.gimmickThings === 5, `섬 다섯, 등불 다섯 (${s.whale.isles}, ${s.gimmickThings})`);
+    await shot('asleep', '섬 아래 공허에 잠겨 있는 포식자');
+    for (const n of [1, 2, 3, 4, 5]) {
+      await game.send(`heal; goto gimmick ${n}`);
+      await game.wait(800);
+      if (n === 1) await shot('lamp', '섬의 등불과 [켜기] 단추');
+      const pressed = await game.press(/^켜기/);
+      const lit = n === 5 ? await game.until(t => state(t) && !/:Dormant/.test(state(t)), 5000, game.state) : await game.until(t => t.gimmickLit === n, 4000, game.state);
+      check(pressed && !!lit, `등불 ${n}을 켰다 (${lit ? n === 5 ? state(lit) : lit.gimmickLit : '안 켜짐'})`);
+    }
+    for (const [n, text] of [[1, '섬 아래로 그림자가 지나간다'], [2, '공허를 뚫고 솟는다'], [3, '떨어지며 운다'], [4, '이름과 함께 자세를 잡는다']]) {
+      await shot(`entrance-${n}`, `등장: ${text}`);
+      await rest(900);
+    }
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    await game.send('heal; clear; goto isle 0');
+    await rest(900);
+    s = await game.state();
+    check(s.whale.parts === '1111' && s.whale.drawn > 0, `부위 넷이 붙어 있고 몸이 그려진다 (${s.whale.parts}, ${s.whale.drawn})`);
+    await shot('fight', '가운데 섬 위의 포식자: 큰 몸과 부위 넷');
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.whale.held && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
+    // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand]
+    const uses = [
+      ['star_passage', '별을 지나', 1.35, false, 1, 'isle 0'], ['star_scatter', '별 흩뿌리기', 0.8, false, 1, 'isle 0'], ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0'],
+      ['inhale', '들이마시기', 1.3, false, 2, 'isle 0'], ['swallow', '삼키기', 1.2, false, 2, `boss ${id}`], ['star_ring', '별 고리', 1.2, false, 2, 'isle 0'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0'],
+      ['isle_crash', '섬 덮치기', 1.8, false, 3, 'isle 1'], ['world_swallow', '세계 삼키기', 3, true, 3, 'isle 1'],
+    ];
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from, at] of uses) {
+      if (from > phase) {
+        phase = from;
+        await quiet();
+        await game.send(`heal; clear; goto isle 0; boss ${id} hurt ${phase === 2 ? 0.32 : 0.26}`);
+        await game.wait(700);
+        await shot(`phase${phase}`, `${phase}페이즈: 운다`);
+        if (phase === 3) {
+          const shaking = await game.until(t => /:p3:/.test(state(t)) && !/:Roar/.test(state(t)), 6000, game.state);
+          await rest(900);
+          await shot('isle-shakes', '왼쪽 섬이 흔들리며 부서지기 직전');
+          const fell = await game.until(t => t.whale.fallen > 0, 6000, game.state);
+          check(!!shaking && !!fell && fell.whale.isles === 4, `섬 하나가 무너져 넷이 남는다 (${fell ? fell.whale.isles : '안 무너짐'})`);
+          await shot('isle-falls', '섬이 공허로 떨어지는 순간');
+        } else await rest(2600);
+        s = await game.state();
+        check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
+      }
+      if (!pc && !strong && attack !== 'swallow' && attack !== 'star_passage') continue;
+      await quiet();
+      await game.send(`heal; clear; goto ${at}`);
+      await rest(900);
+      await quiet();
+      await game.send(`heal; goto ${at}; boss ${id} use ${attack}`);
+      await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
+      s = await game.state();
+      check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
+      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await shot(attack, `${name} 전조 (${s.whale.motion})`);
+      await rest(Math.round(telegraph * 400) + 80);
+      await shot(`${attack}-hit`, `${name} 터진 순간`);
+      if (attack === 'star_breath') {
+        await rest(1200);
+        await shot('star_breath-later', '별의 숨이 방을 휩쓰는 중');
+      }
+      if (attack === 'swallow') {
+        const inside = await game.until(t => t.whale.held && t.whale.belly, 3000, game.state);
+        check(!!inside && inside.whale.throat === 1, `삼키기: 뱃속 화면이 덮이고 목 비늘이 드러난다 (${inside ? inside.whale.throat : '안 삼켜짐'})`);
+        await game.wait(500);
+        await shot('belly', '삼켜진 화면: 뱃속과 "공격을 눌러 빠져나가기" 안내');
+        await game.send('attack on');
+        const out = await game.until(t => !t.whale.held, 5000, game.state);
+        await game.send('attack off');
+        check(!!out, `삼키기: 공격을 두드리면 6초 전에 뱉어 낸다 (${out ? '나왔다' : '못 나옴'})`);
+        await shot('spat', '뱉어진 순간');
+        const clear = await game.until(t => !t.whale.belly, 3000, game.state);
+        check(!!clear, '삼키기: 뱃속 화면이 걷힌다');
+      }
+    }
+    await rest(1500);
+    await quiet();
+    await game.send(`heal; clear; goto isle 0; boss ${id} hurt 1`);
+    for (const [n, wait, text] of [[1, 600, '몸부림치며 솟는다'], [2, 1100, '별빛으로 흩어진다'], [3, 1300, '공허로 가라앉는다']]) {
+      await game.wait(wait);
+      await shot(`fall-${n}`, `쓰러짐: ${text}`);
+    }
+    await game.wait(2000);
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    // Called again, awakened: the step picked beside [부르기], then the red of it and what each three steps bring.
+    await game.send(`heal; clear; give call_stardust 1; goto callspot ${id}`);
+    await game.wait(1500);
+    const place = await game.state();
+    check(place.callNear === true && place.whale.isles !== 4, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
+    await shot('call', '부르기: "각성 없음"과 − + 단추');
+    check(await game.press('+', '단계 올리기'), '[+]로 각성 단계를 올린다');
+    await game.wait(300);
+    check((await game.find(/^각성 1/)).length > 0, '부르기 단추에 "각성 1"');
+    await shot('call-one', '부르기: 각성 1을 고른 모습');
+    check(await game.press(/^각성 1/), '[각성 1 · 부르기]를 눌렀다');
+    const again = await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    check(!!again && again.whale.awakening === 1, `각성 1로 온다 (${again ? again.whale.awakening : '안 옴'})`);
+    await rest(1200);
+    await shot('awakened-enter', '각성 1의 등장: 이름 옆의 "각성 1"');
+    await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
+    if (pc) {
+      await game.send(`heal; clear; boss ${id} awaken 10; boss ${id} hurt 0.32; goto isle 0`);
+      await rest(3300);
+      s = await game.state();
+      check(s.whale.awakening === 10, `각성 10 (${s.whale.awakening})`);
+      await quiet();
+      await game.send(`heal; goto boss ${id}; boss ${id} use swallow`);
+      await game.wait(800);
+      await shot('awakened-swallow', '각성 10: 붉게 물든 몸, 둘로 갈라진 턱');
+      await rest(900);
+      await game.send('attack on');
+      await game.until(t => !t.whale.held, 7000, game.state);
+      await game.send('attack off');
+    }
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 생물군계, 어둠과 빛, 날씨 (12·29·31·40·71단계)
 async function world(browser) {
   note('\n## 생물군계와 빛 (PC)\n');
@@ -13404,7 +13555,7 @@ async function shopdrag(browser) {
   }
 }
 
-const Sections = { menu, twins, dial, echo, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { menu, twins, dial, echo, devourer, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

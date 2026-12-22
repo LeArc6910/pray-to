@@ -396,6 +396,13 @@ namespace Game.Client
             return texture;
         }
 
+        // A picture drawn over and over into one texture (a boss too big to keep in frames): the texture, and the sprite
+        // of the whole of it about its middle. Whoever asks for them destroys them.
+        internal static Texture2D Page(int width, int height) => Texture(width, height);
+
+        internal static Sprite OfPage(Texture2D page) =>
+            Sprite.Create(page, new Rect(0, 0, page.width, page.height), new Vector2(0.5f, 0.5f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+
         static Texture2D Texture(int width, int height) => new Texture2D(width, height, TextureFormat.RGBA32, false)
         {
             filterMode = FilterMode.Point,
@@ -403,7 +410,7 @@ namespace Game.Client
         };
 
         // Unity's rows run bottom to top.
-        static Color32[] Pixels(PixelImage image)
+        internal static Color32[] Pixels(PixelImage image)
         {
             var pixels = new Color32[image.Width * image.Height];
             for (int y = 0; y < image.Height; y++)

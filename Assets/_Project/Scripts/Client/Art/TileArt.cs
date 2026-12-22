@@ -1161,6 +1161,8 @@ namespace Game.Client
             Style("#2C303C", "#262A35", "#454D62", "#13151C", crack: "#5C86B8"),
             // Clock: the colossus's face of faded gold and verdigris, its seams dark oil.
             Style("#6A5C3C", "#5E5236", "#85744C", "#2C2A22"),
+            // Isles: old violet-grey stone over the void, starlight in its seams.
+            Style("#4A4560", "#433E58", "#625C7E", "#292538", crack: "#6FA8DC"),
             // Clearing: trodden earth and short wet grass behind the hero's hut, blue with the dew before dawn.
             Style("#4E5F4C", "#465645", "#6F8066", "#35443A", loose: true),
         };

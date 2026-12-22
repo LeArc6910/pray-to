@@ -1423,6 +1423,13 @@ namespace Game.Client
                     var ringBoss = world.Bosses.FirstOrDefault(b => b.Arena.Form == ArenaForm.Dial) ?? throw new InvalidOperationException("no clock's hall");
                     to = ringBoss.Home + new Vec2(0, -(World.BeltInner + World.BeltOuter) / 2);
                     break;
+                // goto isle <n>: onto the nth isle still standing over the void (EB6, World.IslesOf): 0 the middle one, then the
+                // outer ones from the way in round to the left.
+                case "isle":
+                    var isleBoss = world.Bosses.FirstOrDefault(World.OnIsles) ?? throw new InvalidOperationException("no isles");
+                    var isles = world.IslesOf(isleBoss);
+                    to = isles[Math.Min(isles.Count - 1, (int)Float(words[2]))].At;
+                    break;
                 // The middle of the nearest web or pool of venom a boss's blow left on the floor (2026-11-13).
                 case "pool":
                     var pool = world.Hazards.Where(h => h.Lingers).OrderBy(h => Vec2.Distance(h.Position, player.Position)).FirstOrDefault()
@@ -3606,7 +3613,8 @@ namespace Game.Client
                         {
                             var step = new Vec2(MathF.Cos(k * MathF.PI / 4), MathF.Sin(k * MathF.PI / 4)) * reach;
                             var to = player.Position + step;
-                            if (!world.Map.IsSolid(TileMap.Cell(to.X), TileMap.Cell(to.Y)) && !Danger(to)) way = $"{step.X:0.00},{step.Y:0.00}";
+                            // Not over the edge into the void either (EB6's isles).
+                            if (!world.Map.IsSolid(TileMap.Cell(to.X), TileMap.Cell(to.Y)) && world.Map[TileMap.Cell(to.X), TileMap.Cell(to.Y)] != TileType.BrokenPlate && !Danger(to)) way = $"{step.X:0.00},{step.Y:0.00}";
                         }
                         if (way != "0,0") break;
                     }
@@ -3757,6 +3765,16 @@ namespace Game.Client
                     .Field("named", root.View?.KyleEchoesNamed ?? 0).Field("shades", root.View?.KyleShadesStruck ?? 0).Field("cuts", root.View?.KyleCutsLanded ?? 0)
                     .Field("cut", root.View?.KyleDummiesCut ?? 0).Field("standing", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Kind == PropKind.Pillar))
                     .Field("yielded", root.View?.KyleYielded ?? 0).Raw('}'));
+                // The devourer's (EB6, sweep.js "devourer"): the void between the isles, its motion, how much of it is drawn, its
+                // parts on it, the inside of it, isles seen falling; who it holds, its throat's scales, its isles, how awakened.
+                // The isle nearest the player, its middle from them and its reach, for the bot that keeps to it (patterns.js).
+                var isle = fighting == null ? default : world.IslesOf(fighting).OrderBy(i => Vec2.Distance(i.At, player.Position)).FirstOrDefault();
+                json.Field("whale", new Json('{').Field("sea", root.View?.VoidSeaShown ?? false).Field("motion", root.View?.WhaleMotionShown ?? "").Field("drawn", root.View?.WhaleDrawn ?? 0)
+                    .Field("parts", root.View?.WhalePartsShown ?? "").Field("belly", root.View?.BellyShown ?? false).Field("fallen", root.View?.IslesFallen ?? 0)
+                    .Field("held", player.SwallowedBy != 0).Field("beats", player.SwallowBeats).Field("throat", world.Props.Count(p => p.Kind == PropKind.Throat))
+                    .Field("isles", fighting == null ? 0 : world.IslesOf(fighting).Count)
+                    .Field("isle", isle.Radius <= 0 ? null : $"{isle.At.X - player.Position.X:0.00},{isle.At.Y - player.Position.Y:0.00},{isle.Radius:0.0}").Field("awakening", fighting?.Awakening ?? 0)
+                    .Field("open", fighting == null ? 0 : world.AwakeningsOpen(fighting.Definition)).Raw('}'));
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.

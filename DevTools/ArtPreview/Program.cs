@@ -31,6 +31,11 @@ namespace Game.Client
                 TellsCheck.Write(anim);
                 return 0;
             }
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "void_devourer")
+            {
+                // --only void_devourer [sketch|sheet|gif|fx|sound]: the void devourer, its motions, effects and sounds (out/anim/void_devourer/, VoidDevourerMotions).
+                return Motions.VoidDevourer(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "anim", "void_devourer"), args.Length > 2 ? args[2] : null) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "gate_twins")
             {
                 // --only gate_twins: the gate twins Frost and Ember, their motions, effects and sounds (out/anim/gate_twins/, GateTwinsMotions).
@@ -478,6 +483,10 @@ namespace Game.Client
             Sound.ColossusTimeStop => 2.7f,
             Sound.KyleDuskCharge => 2.85f,
             Sound.KyleSevenRelease => 3.1f,
+            Sound.WhaleCall => 3,
+            Sound.WhaleBreath => 3.5f,
+            Sound.WhaleWorldCharge => 3.3f,
+            Sound.WhaleFall => 3.1f,
             _ => 2,
         };
 

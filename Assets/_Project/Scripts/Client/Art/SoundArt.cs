@@ -239,6 +239,36 @@ namespace Game.Client
         KyleSevenRelease,
         KyleDawnBreak,
         KyleYieldEnd,
+        // The void devourer (EB6, VoidDevourerSound.cs).
+        WhaleCall,
+        WhaleDeep,
+        WhaleBreach,
+        WhaleCrash,
+        WhaleDive,
+        WhalePass,
+        WhaleGather,
+        WhaleScatter,
+        WhaleCreak,
+        WhaleTail,
+        WhaleInhale,
+        WhaleGape,
+        WhaleSnap,
+        WhaleGulp,
+        WhaleHeart,
+        WhaleBeat,
+        WhaleSpit,
+        WhaleRing,
+        WhaleBreathCharge,
+        WhaleBreath,
+        WhaleWorldCharge,
+        WhaleWorld,
+        WhaleScale,
+        WhalePartBreak,
+        WhaleRegrow,
+        WhaleIsleShake,
+        WhaleIsleFall,
+        WhaleFall,
+        WhaleStars,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -338,6 +368,35 @@ namespace Game.Client
                 case Sound.KyleSevenRelease: return KyleSevenRelease();
                 case Sound.KyleDawnBreak: return KyleDawnBreak();
                 case Sound.KyleYieldEnd: return KyleYieldEnd();
+                case Sound.WhaleCall: return WhaleCall();
+                case Sound.WhaleDeep: return WhaleDeep();
+                case Sound.WhaleBreach: return WhaleBreach();
+                case Sound.WhaleCrash: return WhaleCrash();
+                case Sound.WhaleDive: return WhaleDive();
+                case Sound.WhalePass: return WhalePass();
+                case Sound.WhaleGather: return WhaleGather();
+                case Sound.WhaleScatter: return WhaleScatter();
+                case Sound.WhaleCreak: return WhaleCreak();
+                case Sound.WhaleTail: return WhaleTail();
+                case Sound.WhaleInhale: return WhaleInhale();
+                case Sound.WhaleGape: return WhaleGape();
+                case Sound.WhaleSnap: return WhaleSnap();
+                case Sound.WhaleGulp: return WhaleGulp();
+                case Sound.WhaleHeart: return WhaleHeart();
+                case Sound.WhaleBeat: return WhaleBeat();
+                case Sound.WhaleSpit: return WhaleSpit();
+                case Sound.WhaleRing: return WhaleRing();
+                case Sound.WhaleBreathCharge: return WhaleBreathCharge();
+                case Sound.WhaleBreath: return WhaleBreath();
+                case Sound.WhaleWorldCharge: return WhaleWorldCharge();
+                case Sound.WhaleWorld: return WhaleWorld();
+                case Sound.WhaleScale: return WhaleScale();
+                case Sound.WhalePartBreak: return WhalePartBreak();
+                case Sound.WhaleRegrow: return WhaleRegrow();
+                case Sound.WhaleIsleShake: return WhaleIsleShake();
+                case Sound.WhaleIsleFall: return WhaleIsleFall();
+                case Sound.WhaleFall: return WhaleFall();
+                case Sound.WhaleStars: return WhaleStars();
             }
             var parts = new List<Part>();
             float level = 1;

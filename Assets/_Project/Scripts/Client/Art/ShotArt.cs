@@ -97,6 +97,7 @@ namespace Game.Client
             "vein_eater" => ShotElement.Stone,
             "black_knight" => ShotElement.Stone,
             "royal_colossus" => ShotElement.Cog,
+            "void_devourer" => ShotElement.Void,
             _ => ShotElement.Ember,
         };
 

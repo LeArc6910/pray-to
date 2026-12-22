@@ -31,7 +31,7 @@ namespace Game.Client
             "crystal_queen" => GimmickLook.Queen,
             "tide_serpent" => GimmickLook.Serpent,
             "crown_wraith" => GimmickLook.Wraith,
-            "void_lord" => GimmickLook.Void,
+            "void_lord" or "void_devourer" => GimmickLook.Void,
             "shrine_samurai" => GimmickLook.Samurai,
             "royal_colossus" => GimmickLook.Colossus,
             _ => GimmickLook.Plain,

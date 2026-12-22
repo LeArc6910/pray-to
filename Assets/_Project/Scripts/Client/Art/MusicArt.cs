@@ -444,6 +444,14 @@ namespace Game.Client
                 Lead = Wave.Saw, LeadOctave = 1, LeadVolume = 0.15f, LeadDouble = 0.05f, Arp = Wave.Sine, ArpRate = 4, ArpVolume = 0.07f, Rest = 0.4f,
                 Pad = Wave.Saw, PadVolume = 0.045f, Kick = "x..x....x..x..x.", Tom = "............x.x.", Hat = "....x.......x...", Echo = 0.32f, Seed = 31,
             },
+            // The void devourer (EB6, 2026-12-22): slow and wide, an octave of open fifths under a bell that calls and waits
+            // for its echo, a heart beating somewhere below.
+            "void_devourer" => new Style
+            {
+                Bpm = 92, Root = 36, Scale = Phrygian, Chords = new[] { 0, 5, 1, 0 }, BarsPerChord = 2, Bars = 16, Bass = Wave.Sine, BassNotes = 4,
+                Lead = Wave.Bell, LeadOctave = 1, LeadVolume = 0.22f, Arp = Wave.Triangle, ArpRate = 2, ArpVolume = 0.1f, Rest = 0.4f,
+                Pad = Wave.Saw, PadVolume = 0.055f, Kick = "x..x......x..x..", Tom = "............x.xx", Echo = 0.45f, Seed = 47,
+            },
             // The black knight (2026-11-12): a slow, heavy march in natural minor, an organ-like pad and a low saw bass,
             // the toms and kick falling like the hammer, with long rests between.
             "black_knight" => new Style

@@ -1370,6 +1370,7 @@ namespace Game.Client
                 BossPose.Roar => HeroKyleArt.RoarFrom + frame % (HeroKyleArt.FramesOf(KylePose.Roar) - HeroKyleArt.RoarFrom),
                 _ => frame % HeroKyleArt.FramesOf(KylePose.Idle),
             }),
+            "void_devourer" => VoidDevourerArt.Portrait(frame, view, pose),
             _ => Warden(color, frame, view, pose),
         };
 

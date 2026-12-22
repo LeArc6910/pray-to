@@ -762,6 +762,8 @@ namespace Game.Client
             public bool Colossus;
             // The hero's, who only kneels (WorldView.HeroKyle.cs).
             public bool Kyle;
+            // The void devourer's (WorldView.VoidDevourer.cs), with its picture.
+            public Whale Whale;
         }
 
         readonly System.Collections.Generic.List<Fall> _falls = new System.Collections.Generic.List<Fall>();
@@ -814,6 +816,11 @@ namespace Game.Client
                 if (fall.Colossus)
                 {
                     if (!UpdateColossusFall(fall)) _falls.RemoveAt(i);
+                    continue;
+                }
+                if (fall.Whale != null)
+                {
+                    if (!UpdateWhaleFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
                 if (fall.Wraith)

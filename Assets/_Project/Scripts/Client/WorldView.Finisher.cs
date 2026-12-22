@@ -94,6 +94,7 @@ namespace Game.Client
             "gate_twins_ember" => new Color(1f, 0.6f, 0.24f),
             "royal_colossus" => new Color(1f, 0.84f, 0.4f),
             "hero_kyle" => new Color(0.98f, 0.8f, 0.6f),
+            "void_devourer" => new Color(0.46f, 0.72f, 1f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
 
@@ -204,12 +205,14 @@ namespace Game.Client
             float target = Settings.ReduceMotion || !_finisherFocused ? 0 : weight;
             _drawBack = Mathf.MoveTowards(_drawBack, target, deltaTime * 3);
             if (FinisherStage == FinisherBeat.None && _drawBack <= 0) _finisherFocused = false;
-            ViewScale = Mathf.Lerp(1, DrawBackFit(), _drawBack);
+            ViewScale = Mathf.Max(WhaleFit(deltaTime), Mathf.Lerp(1, DrawBackFit(), _drawBack));
 
             // The boss glows white as it gathers itself.
             if (FinisherStage == FinisherBeat.Gather && active is EntityView glowing && _others.TryGetValue(glowing.Id, out var body) && body.Glow != null && body.FlashTime <= 0)
             {
                 float heat = Mathf.Clamp01(since / _finisherTelegraph) * (0.35f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 10)));
+                // The whale keeps its stars: a fainter light over so large a body, and none once its breath is out.
+                if (glowing.Boss?.Id == WhaleId) heat = BreathOf() != null ? 0 : heat * 0.4f;
                 var glow = body.Glow.color;
                 body.Glow.color = new Color(1, 1, 1, Mathf.Max(glow.a, heat));
             }
@@ -299,6 +302,9 @@ namespace Game.Client
             // Kyle's two: the mist drawn in, one stroke, the mist parted; the red day, seven strokes, the dawn.
             ("hero_kyle", "flash") => new OwnFinisher(BossFx.KyleMist, FxAt.Feet, 0, BossFx.KyleFlash, FxAt.Feet, 0, BossFx.KyleParted, 0),
             ("hero_kyle", "last_day") => new OwnFinisher(BossFx.KyleDusk, FxAt.Heart, 0, BossFx.KyleSeven, FxAt.Middle, 0, BossFx.KyleDawn, 0, count: 7, lift: 1.3f, afterDelay: 2.9f),
+            // The devourer's two borrow the void lord's, whose void it swims in.
+            ("void_devourer", "star_breath") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Feet, 3, BossFx.VoidStardust, 5),
+            ("void_devourer", "world_swallow") => new OwnFinisher(BossFx.VoidGather, FxAt.Middle, 9, BossFx.VoidCollapse, FxAt.Middle, 7, BossFx.VoidStardust, 7),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

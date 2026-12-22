@@ -226,7 +226,7 @@ namespace Game.Client
         public static SpellElement SpellOfBoss(string boss) => boss switch
         {
             "lava_titan" or "mad_general" => SpellElement.Fire,
-            "void_lord" => SpellElement.Void,
+            "void_lord" or "void_devourer" => SpellElement.Void,
             "tide_serpent" => SpellElement.Water,
             "crown_wraith" => SpellElement.Spirit,
             _ => SpellElement.None,

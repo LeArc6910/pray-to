@@ -654,6 +654,7 @@ namespace Game.Client
             var (selfTint, selfGlow) = StatusLook(_client.SelfStatus, Color.white, Color.clear);
             if (_client.SelfHidden) selfTint = HiddenLook(selfTint);
             _self.Form = _client.SelfForm;
+            _self.Root.transform.localScale = _client.Swallowed ? Vector3.zero : Vector3.one;
             if (rolled)
             {
                 StartRoll(_self, _client.RollDirection, _client.PreviousPosition, _client.PlayerId,
@@ -955,6 +956,7 @@ namespace Game.Client
                 else Label(text.Position + new Vector3(0, 0.6f + t * 0.8f, 0), text.Text, color);
             }
 
+            DrawBelly();
             DrawEntranceCard();
             DrawBossWords();
         }
@@ -1044,6 +1046,7 @@ namespace Game.Client
             if (_root != null) Object.Destroy(_root);
             if (_darkTexture != null) Object.Destroy(_darkTexture);
             FreeHazardPictures();
+            foreach (var whale in _whales.Values) whale.Dispose();
         }
 
         void DrawEntities(float deltaTime)
@@ -1142,6 +1145,8 @@ namespace Game.Client
                 ShowDaunt(body, view);
                 if (view.IsPlayer) ShowHoly(body, view.Id, view.HolyShielded, view.Angel, view.Graced);
                 if (view.IsPlayer && view.Hidden) tint = HiddenLook(tint);
+                // In the void devourer's belly: nothing of them to be seen.
+                if (view.IsPlayer) body.Root.transform.localScale = view.Swallowed ? Vector3.zero : Vector3.one;
                 body.Form = view.IsPlayer ? view.Form : 0;
                 // Paralysed: a pale yellow flash over the body, so a monster that stands still is seen to be held.
                 if (view.Paralyzed && glow.a < 0.3f) glow = Faded(BoltColor, 0.3f + 0.2f * Mathf.Abs(Mathf.Sin(Time.time * 23)));
@@ -1188,9 +1193,12 @@ namespace Game.Client
                             // The same glow for the same kind of attack on every boss (World.TellOf, Docs/Bosses.md 전조 말),
                             // but none for an attack only the boss's wind-up announces (AttackWarning.Hidden).
                             if (!Unmarked(view)) glow = TellGlow(view.Tell);
+                            // So large and so dark a body washes out to grey or rust at an ordinary boss's strength.
+                            if (view.Boss.Id == WhaleId) glow.a = BreathOf() != null ? 0 : glow.a * 0.4f;
                             break;
                         case BossState.Charge:
-                            glow = Faded(ChargeColor, 0.5f);
+                            // The whale is stars on the dark: the rush's amber would only muddy it, and its lane is lit instead.
+                            if (view.Boss.Id != WhaleId) glow = Faded(ChargeColor, 0.5f);
                             break;
                         case BossState.Roar:
                             glow = Faded(WindupColor, 0.45f);
@@ -1445,6 +1453,8 @@ namespace Game.Client
             DrawGateHall();
             DrawClockHall();
             DrawKyleClearing();
+            DrawVoidSea();
+            UpdateBelly(Time.deltaTime);
             foreach (var view in _client.Hazards().Concat(_attachedMarks).Concat(_stagedMarks))
             {
                 var hazard = view.State;
@@ -2401,6 +2411,12 @@ namespace Game.Client
                 case SimEventType.Attack:
                     var attacker = Find(e.Source);
                     if (attacker == null) break;
+                    // From inside the void devourer's belly: no swing of a weapon, a blow on its walls.
+                    if (attacker == _self && _client.Swallowed)
+                    {
+                        BeatBelly();
+                        break;
+                    }
                     // Players' basic attacks come in a combo (World.ComboStepOf): a downward cut, a cut back up, and a
                     // finisher that winds up, lunges twice as far and sweeps wider. Monsters and bosses only lunge.
                     var kind = World.AttackKindOf(e.Amount);
@@ -2602,6 +2618,7 @@ namespace Game.Client
                     }
                     if (e.Target != 0) HazardLanded(e.Target);
                     FinisherImpact(e.Source);
+                    WhaleImpact(e);
                     var source = Find(e.Source);
                     if (source == null || Vector3.Distance(source.Position, _self.Position) > ShakeRange) break;
                     // An ordinary monster's blow jolts the screen far less than a boss's.
@@ -3055,6 +3072,7 @@ namespace Game.Client
                         else if (fallen.Kind == BodyKind.Boss && IsGateTwin(fallen.Id)) GateTwinFalls(e.Source, fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == ColossusId) ColossusFalls(fallen.Position);
                         else if (fallen.Kind == BodyKind.Boss && fallen.Id == KyleId) KyleYields(e.Source, fallen.Position);
+                        else if (fallen.Kind == BodyKind.Boss && fallen.Id == WhaleId) WhaleFalls(e.Source, fallen.Position);
                         else if (fallen.Kind != BodyKind.Player) Burst(fallen.Position, BodyColor(fallen), fallen.Kind == BodyKind.Minion ? 0.6f : fallen.Diameter);
                     }
                     else if (_departed.TryGetValue(e.Source, out var gone))
@@ -3068,6 +3086,7 @@ namespace Game.Client
                         else if (gone.Kind == BodyKind.Boss && IsGateTwin(_bossInView?.Id) && _bossesSeen.ContainsKey(e.Source)) GateTwinFalls(e.Source, gone.Position);
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == ColossusId && _bossesSeen.ContainsKey(e.Source)) ColossusFalls(gone.Position);
                         else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == KyleId && _bossesSeen.ContainsKey(e.Source)) KyleYields(e.Source, gone.Position);
+                        else if (gone.Kind == BodyKind.Boss && _bossInView?.Id == WhaleId && _bossesSeen.ContainsKey(e.Source)) WhaleFalls(e.Source, gone.Position);
                         else if (gone.Kind != BodyKind.Player) Burst(gone.Position, gone.Color, gone.Kind == BodyKind.Boss ? 2.4f : gone.Kind == BodyKind.Minion ? 0.6f : 0.8f);
                     }
                     if (_bossesSeen.TryGetValue(e.Source, out var boss))
@@ -3521,7 +3540,7 @@ namespace Game.Client
             ShowWeapon(body, weapon, facing, order, dead, offset);
             // A fallen player lies there in their own colours, dimmed; anything else dead is a grey ghost, but the cave
             // warden, whose fall is drawn on its own (WardenFalls).
-            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId) ? Color.clear : DeadColor) : tint;
+            body.Shape.color = dead ? (body.Kind == BodyKind.Player ? DownColor : body.Kind == BodyKind.Boss && (body.Id == "cave_warden" || body.Id == "crystal_queen" || body.Id == "crown_wraith" || IsGateTwin(body.Id) || body.Id == ColossusId || body.Id == KyleId || body.Id == WhaleId) ? Color.clear : DeadColor) : tint;
             body.Shape.sortingOrder = order;
             body.Glow.transform.localScale = body.Shape.transform.localScale;
             body.Glow.color = dead ? Color.clear : body.FlashTime > 0 ? HitFlash : glow;
@@ -3660,6 +3679,11 @@ namespace Game.Client
             if (body.Kind == BodyKind.Boss && body.Id == ColossusId)
             {
                 AnimateColossus(body, facing, dead);
+                return;
+            }
+            if (body.Kind == BodyKind.Boss && body.Id == WhaleId)
+            {
+                AnimateVoidDevourer(body, facing, dead);
                 return;
             }
 
@@ -4354,9 +4378,11 @@ namespace Game.Client
                 bool dressed = i < client.ArenaKinds.Count && client.ArenaKinds[i] != ArenaKind.Plain;
                 if (client.ShapeOf(i).Holds(center, dressed ? 1 : 0)) return dressed ? client.ArenaKinds[i] : ArenaKind.Plain;
             }
-            // The clock's hall lies in a lair: its own stone, and none of the moss or grass of the ground above it.
+            // The clock's hall and the void's isles lie in a lair: their own stone, and none of the moss or grass of the
+            // ground above it.
             var lair = client.Map.InPocket(center) ? client.DungeonAt(center) : null;
             if (lair?.Arena?.Form == ArenaForm.Dial && lair.Arena.Holds(center, 1)) return ArenaKind.Clock;
+            if (lair?.Arena?.Form == ArenaForm.Isles && lair.Arena.Holds(center, 1)) return ArenaKind.Isles;
             return null;
         }
 

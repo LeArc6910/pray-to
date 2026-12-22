@@ -52,7 +52,7 @@ namespace Game.Client
         // The marks that will hurt whoever stands in them.
         List<Hazard> Marks() => _world.Hazards.Where(h => !h.Safe && h.Shape != HazardShape.Balm && h.Shape != HazardShape.Water && h.Shape != HazardShape.Rock
             && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Push && h.Shape != HazardShape.Belt && h.Shape != HazardShape.Share && h.Shape != HazardShape.Tether
-            && (h.Damage > 0 || h.Lingers || _boss.Attack?.Shape == AttackShape.Charge)).ToList();
+            && (h.Damage > 0 || h.Lingers || _boss.Attack?.Shape is AttackShape.Charge or AttackShape.Pass)).ToList();
 
         bool Strikes(Hazard mark, Vec2 at, float radius)
         {

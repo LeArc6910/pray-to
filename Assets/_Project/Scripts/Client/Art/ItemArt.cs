@@ -333,6 +333,20 @@ namespace Game.Client
             "....mm....",
         };
 
+        // The starwhale's song: the devourer's tail in its own blue, a star where it hangs.
+        static readonly string[] WhaleTail =
+        {
+            "m........m",
+            ".m......m.",
+            "..m....m..",
+            "...mwwm...",
+            "....wB....",
+            "gB..BB..Bb",
+            "gBBBBBBBBb",
+            ".gBBbbBBb.",
+            "..bb..bb..",
+        };
+
         // The colours a piece of gear is drawn in: its metal by tier, its stones.
         static (Ramp Metal, Rgba Stone, Rgba StoneDark) GearColors(ItemBase item)
         {
@@ -426,6 +440,11 @@ namespace Game.Client
                 colors['o'] = Outline;
                 return PixelImage.FromRows(colors, Pick16);
             }
+            if (item.Id == "starwhale_song")
+            {
+                (colors['g'], colors['B'], colors['b']) = (Rgba.Hex("#7FE6FF"), Rgba.Hex("#3A62C8"), Rgba.Hex("#223A8C"));
+                return PixelImage.FromRows(colors, WhaleTail).Outlined(Outline);
+            }
             string[] rows = item.Slot switch
             {
                 ItemSlot.Weapon => item.IsPickaxe ? PickaxeRows : WeaponRows(item),
@@ -481,6 +500,8 @@ namespace Game.Client
             // Gold light and old bronze.
             "royal_colossus" => (Rgba.Hex("#FFD660"), Rgba.Hex("#8A5A2C")),
             "hero_kyle" => (Rgba.Hex("#FFC9A8"), Rgba.Hex("#D9502E")),
+            // Starlight on the blue of its back.
+            "void_devourer" => (Rgba.Hex("#7FE6FF"), Rgba.Hex("#223A8C")),
             _ => (Rgba.Hex("#FF8A3C"), Rgba.Hex("#B83A10")),
         };
 
@@ -1593,6 +1614,7 @@ namespace Game.Client
                 case "general_crest": return RampedOwn(Gem15, Ramp.Of("#C8402A"));
                 // Story keys of chapters 6 and 7 (EB0): stand-in gems until their own icons are drawn.
                 case "colossus_core": return RampedOwn(Gem15, Ramp.Of("#E8C060"));
+                case "whale_baleen": return VoidDevourerArt.Baleen();
                 case "black_castle_key": return RampedOwn(Gem15, Ramp.Of("#4A4060"));
                 case "hero_scabbard": return RampedOwn(Gem15, Ramp.Of("#5A8CD8"));
                 case "sunken_crown": return Ramped(Crown, Ramp.Of("#E8C060"));

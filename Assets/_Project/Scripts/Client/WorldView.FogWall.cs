@@ -54,6 +54,7 @@ namespace Game.Client
             "gate_twins" or "gate_twins_ember" => new Color(0.74f, 0.88f, 0.98f),
             "royal_colossus" => new Color(0.96f, 0.82f, 0.52f),
             "hero_kyle" => new Color(0.98f, 0.82f, 0.78f),
+            "void_devourer" => new Color(0.44f, 0.62f, 0.98f),
             _ => new Color(0.80f, 0.84f, 0.90f),
         };
 

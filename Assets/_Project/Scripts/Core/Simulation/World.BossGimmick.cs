@@ -100,9 +100,11 @@ namespace Game.Core
                     int j = _random.Next(i + 1);
                     (orders[i], orders[j]) = (orders[j], orders[i]);
                 }
+            // Over the void they stand on the middle isle: a share of the whole reach would hang them over nothing.
+            float reach = OnIsles(boss) ? MiddleIsle - 1.2f : boss.ArenaRadius * GimmickReach;
             for (int i = 0; i < step.Count; i++)
             {
-                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / step.Count), boss.ArenaRadius * GimmickReach), radius);
+                var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / step.Count), reach), radius);
                 if (!boss.Arena.Holds(at, -radius)) at = boss.Arena.Keep(at, radius + 0.5f);
                 _props.Add(new BossProp(_nextId++, boss.Id, kind, at, radius, health) { Wakes = true, Order = step.Ordered ? orders[i] : 0 });
             }

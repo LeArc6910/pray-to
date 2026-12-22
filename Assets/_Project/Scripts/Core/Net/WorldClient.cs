@@ -48,6 +48,7 @@ namespace Game.Core
             Angel = kind == EntityKind.Player && (flags & PlayerFlags.Angel) != 0;
             Graced = kind == EntityKind.Player && (flags & PlayerFlags.Blessed) != 0;
             Hidden = kind == EntityKind.Player && (flags & PlayerFlags.Hidden) != 0;
+            Swallowed = kind == EntityKind.Player && (flags & PlayerFlags.Swallowed) != 0;
             Form = kind == EntityKind.Player ? PlayerFlags.FormOf(flags) : (byte)0;
             Aim = aim;
             Look = kind == EntityKind.Player ? CharacterLook.Unpack(look) : default;
@@ -161,6 +162,8 @@ namespace Game.Core
         public bool Angel { get; }
         public bool Graced { get; }
         public bool Hidden { get; }
+        /// <summary>A player inside the void devourer (N17).</summary>
+        public bool Swallowed { get; }
         // A druid's form (DruidForms), drawn as the beast.
         public byte Form { get; }
         // A boss in its rage (R2, BossRage).
