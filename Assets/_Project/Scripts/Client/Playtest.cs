@@ -3614,6 +3614,12 @@ namespace Game.Client
                 }
                 json.Field("projectiles", world.Projectiles.Count(p => p.Source == player.Id));
                 json.Field("hazards", world.Hazards.Count);
+                // For the pattern GIFs (DevTools/WebPlaytest/patterns.js): where the player is on the screen (shares of it), and the nearest
+                // green ground from them (a circle's middle, or just behind the thing whose shadow it is).
+                var onScreen = root.PlayerOnScreen;
+                json.Field("me", $"{onScreen.x / Ui.Width:0.0000},{onScreen.y / Ui.Height:0.0000}");
+                var shelters = world.Hazards.Where(h => h.Safe).Select(h => (h.Shape == HazardShape.Cone ? h.Position + h.Direction * 1.2f : h.Position) - player.Position).OrderBy(d => d.Length).ToList();
+                json.Field("safeAt", shelters.Count == 0 ? null : $"{shelters[0].X:0.00},{shelters[0].Y:0.00}");
                 json.Field("bossShots", world.Projectiles.Count(p => !p.Friendly));
                 // A boss coming up lays none of its own blows (sweep.js arenas, 입장 연출): the marks and shots of the
                 // bosses now entering, by their attacks only, so another boss's leftovers and the antlion's funnel pull

@@ -226,6 +226,8 @@ node DevTools/WebPlaytest/clip.js --boss lava_titan --attack fire_rain --name af
 node DevTools/WebPlaytest/clip.js --list lava_titan:fire_rain:3:5,black_knight:leap:2:5.5 --width 800 --fps 12 --colors 96 --dither none --out Docs/Screenshots/finisher-gif
 # 두 GIF를 나란히("원래" | "시안" 글자)
 node DevTools/WebPlaytest/clip.js --side before.gif after.gif compare.gif
+# 보스의 공격마다 실제 속도 GIF(경고 → 터짐 → 피하는 자리, 플레이어 위에 "나" 표시: 빨강 위험·초록 안전, 아래에 피하는 법 한 줄). 보스마다 들어가는 법과 공격 목록은 파일 위의 Bosses에 더한다
+node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--wait <커밋>] --out /tmp/patterns
 
 # Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid
 
