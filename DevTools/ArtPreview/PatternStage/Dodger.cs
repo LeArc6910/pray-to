@@ -26,9 +26,16 @@ namespace Game.Client
 
         public Vec2? Goal { get; private set; }
 
+        // A spot to walk to and stay at, whatever is marked (a plate, a moving ring).
+        public Vec2? Bound { get; set; }
+
+        // Whether lines turn over this floor for good (a clock's hands): then where to go is looked at ahead of time, turning lines and all.
+        bool Turning => _boss.Arena.Form == ArenaForm.Dial;
+
         // Where to walk this tick, and whether to roll that way.
         public (Vec2 Move, bool Roll) Step(int reactionTicks)
         {
+            if (Turning) return (AmongHands(reactionTicks), false);
             var marks = Marks();
             if (marks.Count > 0 && _seen < 0) _seen = _world.Tick;
             if (_seen >= 0 && _world.Tick - _seen >= reactionTicks)
@@ -129,6 +136,84 @@ namespace Game.Client
                 best = way;
             }
             return best;
+        }
+
+        // ---- A floor with lines that turn (a clock's hands) ----
+
+        Vec2 _last;
+
+        // Of eight ways, each for a while and then standing or going round with the hands, the one struck least and latest over
+        // what is coming.
+        Vec2 AmongHands(int reactionTicks)
+        {
+            var marks = Marks().Where(h => h.Shape != HazardShape.Sweep).ToList();
+            var lines = _world.Hazards.Where(h => h.Shape == HazardShape.Sweep).Select(h => (Line: h, State: _world.SweepOf(h), Live: Math.Max(0, h.LiveTick - _world.Tick))).ToList();
+            var green = _world.Hazards.FirstOrDefault(h => h.Safe && h.Shape == HazardShape.Line);
+            if (marks.Count > 0 || green != null) { if (_seen < 0) _seen = _world.Tick; }
+            else _seen = -1;
+            bool seen = _seen >= 0 && _world.Tick - _seen >= reactionTicks;
+            if (Bound != null) Goal = Bound;
+            else if (green != null && seen) Goal = green.Position + green.Direction * Math.Clamp(Vec2.Dot(_player.Position - green.Position, green.Direction), 4, 8);
+            else if (marks.Count == 0 && green == null && Goal is Vec2 at && Vec2.Distance(at, _player.Position) < 0.6f) Goal = null;
+            else if (marks.Count > 0 && seen && (Goal == null || marks.Any(h => Strikes(h, Goal.Value, World.PlayerRadius + 0.1f)))) Goal = Pick(marks) ?? Goal;
+            if (!seen) marks.Clear();
+            // Green ground is spared by the hands of the stroke it comes with.
+            if (green != null) lines.Clear();
+
+            const float ahead = 2.4f, step = 0.06f;
+            float speed = _player.MoveSpeed;
+            var middle = _boss.Position;
+            var best = Vec2.Zero;
+            float least = float.MaxValue;
+            for (int i = -1; i < 16; i++)
+            {
+                var way = i < 0 ? Vec2.Zero : Vec2.FromAngle(i * MathF.PI / 8);
+                foreach (float length in i < 0 ? new[] { 0f } : new[] { 0.2f, 0.5f, 0.9f, 1.4f, 2f })
+                    for (int then = 0; then < 2; then++)
+                    {
+                        float cost = length * 0.1f + (Vec2.Distance(way, _last) < 0.1f ? 0 : 0.15f);
+                        var spot = _player.Position;
+                        for (float t = 0; t < ahead; t += step)
+                        {
+                            var from = spot - middle;
+                            if (t < length) spot += way * (speed * step);
+                            else if (then > 0 && Bound == null && green == null) spot += new Vec2(from.Y, -from.X).Normalized * (speed * 0.6f * step);
+                            float far = (spot - middle).Length;
+                            if (far < _boss.Definition.Radius + 0.9f || far > (Bound == null ? World.BeltInner - 0.5f : World.BeltOuter - 0.6f)) cost += 0.8f;
+                            if (Struck(spot, t, marks, lines)) cost += 6 / (1 + t);
+                        }
+                        float end = (spot - middle).Length;
+                        if (Goal is Vec2 goal) cost += Vec2.Distance(spot, goal) * (green != null || Bound != null ? 1.5f : 0.4f);
+                        else cost += Math.Max(0, Math.Max(3.8f - end, end - 7)) * 0.5f;
+                        if (cost >= least) continue;
+                        least = cost;
+                        best = way;
+                    }
+            }
+            _last = best;
+            return Goal is Vec2 there && Vec2.Distance(there, _player.Position) < 0.15f && (Bound != null || green != null) ? Vec2.Zero : best;
+        }
+
+        // Whether whoever is there t seconds on is struck.
+        bool Struck(Vec2 at, float t, List<Hazard> marks, List<(Hazard Line, SweepState State, long Live)> lines)
+        {
+            foreach (var (line, state, live) in lines)
+            {
+                float ticks = t * World.TicksPerSecond;
+                if (ticks < live) continue;
+                var way = Vec2.FromAngle(state.AngleAfter(ticks) * MathF.PI / 180);
+                var off = at - line.Position;
+                float along = Vec2.Dot(off, way), across = MathF.Abs(off.X * way.Y - off.Y * way.X), reach = World.PlayerRadius + 0.3f;
+                if (along >= -reach && along <= line.Size + reach && across <= line.Width / 2 + reach) return true;
+            }
+            foreach (var mark in marks)
+            {
+                float left = (mark.ResolveTick - _world.Tick) / (float)World.TicksPerSecond;
+                if (t > left - 0.1f && t < left + 0.12f && mark.Contains(at, World.PlayerRadius + 0.2f)) return true;
+            }
+            foreach (var shot in _world.Projectiles)
+                if (!shot.Friendly && Vec2.Distance(shot.Position + shot.Velocity * t, at) < shot.Radius + World.PlayerRadius + 0.15f) return true;
+            return false;
         }
     }
 }

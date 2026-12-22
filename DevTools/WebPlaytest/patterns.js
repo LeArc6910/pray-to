@@ -145,7 +145,7 @@ const Bosses = {
   },
 };
 
-// What the state's `floor` says: marks and turning lines round the player, and shots.
+// What the state's `oncoming` says: marks and turning lines round the player, and shots.
 function readFloor(text) {
   const marks = [], shots = [];
   for (const word of (text || '').split(' ').filter(Boolean)) {
@@ -338,13 +338,13 @@ async function clip(game, a, file) {
     const danger = s.danger !== undefined && s.danger !== null && !sheltered;
     if (since >= (a.react || 0.3)) {
       if (a.move === 'green' && green) await keys(game.page, sheltered ? 0 : green[0], sheltered ? 0 : green[1]);
-      else if (a.move === 'noon') await keys(game.page, ...noonWay(readFloor(s.floor), pair(s.bossAt), noon));
+      else if (a.move === 'noon') await keys(game.page, ...noonWay(readFloor(s.oncoming), pair(s.bossAt), noon));
       else if (a.move === 'out' && danger) await keys(game.page, ...pair(s.danger));
       else if (a.move !== 'plan') await keys(game.page, 0, 0);
     }
     if (a.move === 'plan' && s.bossAt) {
       // Its hands are always watched; its blow only a moment after it is shown.
-      const floor = readFloor(s.floor), at = pair(s.bossAt);
+      const floor = readFloor(s.oncoming), at = pair(s.bossAt);
       if (since < (a.react || 0.3)) floor.marks = floor.marks.filter(m => m.shape === 'Sweep');
       else if (a.fan && since < a.wind) {
         if (fan === null) fan = Math.atan2(-at[1], -at[0]) * 180 / Math.PI;

@@ -34,7 +34,7 @@ namespace Game.Client
         const float LeadSeconds = 0.4f;
         const float TailSeconds = 0.7f;
         const float MostSeconds = 9;
-        const int Tries = 6;
+        const int Tries = 10;
         const float PairApart = 5;
         const int PixelsPerTile = 16;
         // The world of the test ground (Client/TestGround.Seed): every boss has its place in it.
@@ -87,6 +87,67 @@ namespace Game.Client
             _edgesDrawn |= _view.EdgeShown;
         }
 
+        // A clock's floor (EB3): lines turn over it for good, and the whole of it is filmed, for they reach its wall.
+        bool Dial => _boss.Arena.Form == ArenaForm.Dial;
+
+        // What its floor does with no attack: shown for a while by itself.
+        public static readonly (string Id, string Name, int Phase)[] DialShows = { ("hands", "시침과 분침", 1), ("ring", "도는 바깥 고리", 1), ("held", "판을 밟아 바늘 멈추기", 2), ("second_hand", "초침", 3) };
+        // The ring's ride ends before the long hand comes round to it again.
+        const float ShowSeconds = 6.5f, RideSeconds = 5;
+
+        void WideDial()
+        {
+            _width = 30 * PixelsPerTile;
+            _height = 28 * PixelsPerTile;
+            _middle = _boss.Home;
+        }
+
+        // A finisher is over once its body chooses again, and a body held still never does: said here, so its hands come
+        // back, and waited out until they turn.
+        void TurnAgain()
+        {
+            _boss.FinisherOn = null;
+            for (int t = 0; t < World.Ticks(6) && (t < 5 || World.Hazards.Any(h => h.Shape == HazardShape.Sweep && h.Source == _boss.Id && h.RateTick >= 0)); t++) Idle();
+        }
+
+        public Film Show(string id, int phase)
+        {
+            Film best = null;
+            for (int nth = 0; nth < Tries; nth++)
+            {
+                Prepare(_definition.Id, null, phase, nth);
+                WideDial();
+                TurnAgain();
+                // Each try a moment later, with the hands elsewhere.
+                for (int t = 0; t < nth * World.Ticks(0.7f); t++) Idle();
+                var film = new Film { Width = _width, Height = _height };
+                var dodger = new Dodger(World, _player, _boss);
+                BossProp plate = null;
+                // Carried from where its long hand has just gone by.
+                if (id == "ring" && World.Hazards.FirstOrDefault(h => h.Shape == HazardShape.Sweep && h.Source == _boss.Id && h.Hand == World.MinuteHand) is Hazard hand)
+                    Put(_boss.Home + Vec2.FromAngle(hand.Direction.Angle - MathF.Sign(hand.Rate) * (25 + nth * 5) * MathF.PI / 180) * ((World.BeltInner + World.BeltOuter) / 2));
+                if (id == "held")
+                {
+                    plate = World.Props.Where(p => p.Owner == _boss.Id && p.Kind == PropKind.Plate && !p.Wakes && p.Order > 0).OrderBy(p => p.Id).Skip(nth % 2).FirstOrDefault();
+                    if (plate == null) return best;
+                    Put(plate.Position + (_boss.Home - plate.Position).Normalized * 2.5f);
+                }
+                World.ClearHits(_player.Id);
+                int reaction = World.Ticks(ReactionSeconds);
+                for (int i = 0; i < (id == "ring" ? RideSeconds : ShowSeconds) * FramesPerSecond; i++)
+                {
+                    if (_boss.Phase >= 3) _boss.ClockTick = World.Tick;
+                    // Onto the plate, a while there, and off it again.
+                    if (plate != null) dodger.Bound = i > FramesPerSecond && i < 5 * FramesPerSecond ? plate.Position : (Vec2?)null;
+                    Frame(film, id == "ring" ? null : dodger, (_boss.Position - _player.Position).Normalized, _boss, reaction);
+                }
+                film.Hits = World.HitCount(_player.Id);
+                if (best == null || film.Hits < best.Hits) best = film;
+                if (best.Hits == 0) break;
+            }
+            return best;
+        }
+
         IEnumerable<Boss> Bodies => _boss.Twin == null ? new[] { _boss } : new[] { _boss, _boss.Twin };
 
         public Film Film(string bodyId, BossAttack attack, int phase, string before = null)
@@ -112,16 +173,28 @@ namespace Game.Client
             _height = (wide ? 24 : 18) * PixelsPerTile;
             // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.
             _middle = Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
+            if (Dial) WideDial();
             var film = new Film { Width = _width, Height = _height };
             var dodger = new Dodger(World, _player, actor);
+            // What only turns the floor about is seen by how it goes on turning.
+            float tail = attack.Shape == AttackShape.Wind ? 3 : TailSeconds;
+            if (Dial)
+            {
+                TurnAgain();
+                for (int t = 0; t < nth * World.Ticks(0.7f); t++) Idle();
+                // The hour's bell lands as the two hands meet: begun a little before they do, as its body would.
+                int wind = World.Ticks(attack.ForPhase(_boss.Phase).Telegraph + LeadSeconds);
+                if (attack.Id == World.HourBell) for (int t = 0; t < World.Ticks(20) && !(World.HandsMeetIn(_boss) is int left && left >= wind && left <= wind + World.Ticks(0.5f)); t++) Idle();
+            }
             World.ClearHits(_player.Id);
-            for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, null, Vec2.Zero, actor);
+            for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, Dial ? dodger : null, Vec2.Zero, actor);
             if (!World.ForceAttack(actor, attack.Id)) return null;
             bool begun = false;
             int quiet = 0;
             int reaction = World.Ticks(ReactionSeconds);
-            for (int i = 0; i < MostSeconds * FramesPerSecond && quiet < TailSeconds * FramesPerSecond; i++)
+            for (int i = 0; i < MostSeconds * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
             {
+                if (Dial && _boss.Phase >= 3) _boss.ClockTick = World.Tick;
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
                 bool busy = Busy(actor);
                 begun |= busy;
@@ -132,7 +205,7 @@ namespace Game.Client
         }
 
         bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.VolleysLeft > 0 || actor.RepeatNext
-            || World.Hazards.Any(h => !h.Lingers && !h.Safe && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
+            || World.Hazards.Any(h => !h.Lingers && !h.Safe && (h.Shape != HazardShape.Sweep && h.Shape != HazardShape.Belt || !Dial || actor.FinisherOn != null && h.Shape == HazardShape.Sweep) && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
 
         // An attack played out off the film, for what it leaves standing (the pillars that bend a beam).
         void Play(string id)
@@ -165,12 +238,13 @@ namespace Game.Client
             var actor = Bodies.First(b => b.Definition.Id == bodyId);
             foreach (var body in Bodies) body.Position = body.Start;
             // What passes between the two is seen with room between them, and the player in it (or by one of them).
-            if (_boss.Twin != null && (attack.Shape == AttackShape.Cord || attack.Shape == AttackShape.Swap))
+            if (_boss.Twin != null && attack != null && (attack.Shape == AttackShape.Cord || attack.Shape == AttackShape.Swap))
             {
                 _boss.Position = _boss.Home + new Vec2(-PairApart, 0.5f);
                 _boss.Twin.Position = _boss.Home + new Vec2(PairApart, 0.5f);
                 Put(_boss.Home + new Vec2(attack.Shape == AttackShape.Swap ? PairApart - 1.9f : -0.8f, attack.Shape == AttackShape.Swap ? -0.6f : 0.3f));
             }
+            else if (attack == null) Put(_boss.Home + new Vec2(0, -5));
             else Put(StandBefore(actor, attack, nth));
             for (int t = 0; t < World.Ticks(0.5f); t++) Idle();
             return actor;

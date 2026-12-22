@@ -39,14 +39,23 @@ namespace Game.Client
             var attacks = bodies.SelectMany(b => b.Attacks.Select(a => (Body: b, Attack: a))).GroupBy(p => p.Attack.Id).Select(g => g.First()).ToList();
             if (options.ContainsKey("--list"))
             {
+                if (boss.Arena?.Kind == ArenaKind.Clock) foreach (var show in Stage.DialShows) Console.WriteLine($"{show.Id} {show.Name} · 바닥 장치 · {show.Phase}페이즈부터");
                 foreach (var (body, attack) in attacks) Console.WriteLine($"{attack.Id} {attack.Name} · {body.Name} · {attack.Shape} · {(attack.Phases.Any() ? string.Join("|", attack.Phases) : "모든 ")}페이즈 · 경고 {attack.Telegraph:0.0}초");
                 return 0;
             }
             // "first>second": the first played unseen before the second is filmed (ice_shard>frost_mirror).
+            // What a clock's floor does by itself (Stage.DialShows). Its hands are rows of the sheet it never uses as attacks.
+            var shows = new List<(string Id, string Name, int Phase)>();
+            if (boss.Arena?.Kind == ArenaKind.Clock)
+            {
+                attacks.RemoveAll(a => a.Attack.Id.EndsWith("_hand"));
+                shows.AddRange(Stage.DialShows.Where(d => words.Count < 2 || words[1].Split(',').Contains(d.Id)));
+                if (words.Count > 1) words[1] = string.Join(",", words[1].Split(',').Where(w => Stage.DialShows.All(d => d.Id != w)));
+            }
             var before = new Dictionary<string, string>();
             if (words.Count > 1)
             {
-                var wanted = words[1].Split(',').Select(w => w.Split('>')).ToList().ConvertAll(w =>
+                var wanted = words[1].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(w => w.Split('>')).ToList().ConvertAll(w =>
                 {
                     if (w.Length > 1) before[w[^1]] = w[0];
                     return w[^1];
@@ -62,9 +71,17 @@ namespace Game.Client
             var stage = new Stage(data, boss);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
-            foreach (var (body, attack) in attacks.OrderBy(a => a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min()))
+            // (The phases only go up, so what a floor shows is taken in its phase's turn.)
+            var films = attacks.Select(a => (Phase: a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min(), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
+                .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);
+            foreach (var (from, body, attack, show) in films)
             {
                 clock.Restart();
+                if (attack == null)
+                {
+                    Save(stage.Show(show.Id, show.Phase), show.Id, show.Name);
+                    continue;
+                }
                 int phase = options.TryGetValue("--phase", out string p) ? int.Parse(p) : attack.Phases.Count == 0 ? 1 : attack.Phases.Min();
                 var film = stage.Film(body.Id, attack, phase, before.TryGetValue(attack.Id, out string first) ? first : null);
                 if (film == null)
@@ -73,16 +90,27 @@ namespace Game.Client
                     hit++;
                     continue;
                 }
-                string path = Path.Combine(folder, attack.Id + ".gif");
-                Gif.Save(path, film.Width, film.Height, Colours.Fit(film.Frames));
-                if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, attack.Id + ".png"));
-                if (film.Hits > 0) hit++;
-                Console.WriteLine($"{attack.Id} {attack.Name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
-                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다)" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
+                Save(film, attack.Id, attack.Name);
                 if (stage.Unseen) Console.WriteLine("  주의: 벽이나 좁혀 오는 가장자리가 게임 화면에 그려지지 않았다. 게임 코드의 문제다(WorldView.DrawWave, DrawEdge).");
             }
             Console.WriteLine(folder);
             return hit > 0 ? 2 : 0;
+
+            void Save(Film film, string id, string name)
+            {
+                if (film == null)
+                {
+                    Console.WriteLine($"{id} {name}: 찍지 못했다");
+                    hit++;
+                    return;
+                }
+                string path = Path.Combine(folder, id + ".gif");
+                Gif.Save(path, film.Width, film.Height, Colours.Fit(film.Frames));
+                if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, id + ".png"));
+                if (film.Hits > 0) hit++;
+                Console.WriteLine($"{id} {name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
+                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다)" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
+            }
         }
 
         public static string Root()
