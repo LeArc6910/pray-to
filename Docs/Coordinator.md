@@ -17,16 +17,12 @@
 - 사람 컴퓨터는 2026-11-29 밤부터 꺼져 있다. 로컬 감시·PlayMode·local-screens 사진이 오지 않으니, 하위 세션은 클라우드 확인(dotnet test, Unity 쪽·WebGL 컴파일, ArtPreview, 웹 점검)으로 대신하고 에디터가 필요한 확인은 `LOCAL_TASKS.md`에 단계로 적는다
 - 웹 데모 배포가 "멈춘" 것처럼 보이면 대개 연달은 푸시로 앞 배포가 취소된 것이다(`web-demo.yml` 실행 목록 확인)
 
-## 하위 세션 (2026-12-22 17시 기준)
+## 하위 세션 (2026-12-22 18:30 기준)
 
 세션은 일 하나에 하나이고 끝난 세션은 문서에 인계를 남기고 보관한다. 새 일은 사람이 "진행해"라고 한 묶음만 새 세션으로 시작한다. 옛 세션의 기록은 `git log -p Docs/Coordinator.md`와 `Docs/Materials.md`.
 
 | 세션 | id | 상태 |
 |---|---|---|
-| 보스 EB2 용사 카일 | `session_01SfAJxhPdEsKxUgcLWrhsLU` | main에 올림. 카일 구역 웹 점검 → 확인 페이지 갱신을 기다림. 끝나면 보관(18만, 다시 깨우지 않음) |
-| 보스 EB3 왕실 거신 | `session_01SfAJxjM4zwSanDCMEjgb3t` | 배포 뒤 톱니 공격 GIF·확인 페이지. 끝나면 보관 |
-| 보스 EB6 공허의 포식자 | `session_01SfAJxkGr2iZMhDoyaCe2xJ` | main에 올림(cc11553, Core tests·Web demo 통과). 웹 점검 중 |
-| 보스 패턴 GIF(EB1)·'재의 벽' 버그 | `session_01SfAJxiZ2ZAn8WEpMnQbUzY` | 쌍둥이 GIF 13개 완료. 보스 방의 물결 공격(재의 벽)이 게임 화면에 안 그려지는 버그를 고치는 중. 고치면 확인 페이지의 ※ 표시를 지움 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
@@ -37,8 +33,9 @@
 
 - 순서·충돌 피하기·확인 페이지 갱신법: `Docs/EndgameHandover.md`. 확인 페이지 https://claude.ai/artifact/ENReaqeJStM1PBjFwGucvn (의견은 `checks` 모음)
 - 끝: EB1 문지기 쌍둥이(어렵기가 목표보다 쉬움, 3페이즈에 2페이즈 필살기를 가끔 씀, 가로 휴대폰 글자 겹침, 소리 미확인)
-- 진행: EB2, EB3, EB6
-- 첫 묶음이 끝나면 열 것: EB4 `plague_marshal`, EB5 `old_demon_king`, EB10 `fallen_apostle`(opus high, GIF는 `DevTools/ArtPreview/PatternStage`). EB7은 EB6 뒤. EB8·EB9는 시안이 없어 보류
+- 끝: EB2, EB3, EB6(2026-12-22, 세션 보관). 셋 다 소리·손맛 미확인. EB2·EB6은 늘 구르는 봇이 10/10이라 목표보다 조금 쉬움. 굴 안개 벽도 고침(66ad9a5f). 확인 페이지 댓글이 와도 깨울 세션이 없으니 총괄이 `checks`를 읽고 받는다
+- 남은 작은 것: 휴대폰에서 보스를 쓰러뜨린 직후 "부르기" 상자가 "별이 떨어졌다!" 글을 가림(안 고침)
+- 첫 묶음이 끝남. 다음에 열 것(사람의 "진행해"를 기다림): EB4 `plague_marshal`, EB5 `old_demon_king`, EB10 `fallen_apostle`(opus high, GIF는 `DevTools/ArtPreview/PatternStage`). EB7은 EB6 뒤. EB8·EB9는 시안이 없어 보류
 - 어려움 필살기 상한은 끝남(61127c7, 가득 찬 체력의 95%까지)
 
 ## 사람에게 받을 답 (모아 두기)
@@ -71,6 +68,8 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 | 워닝 사인 줄이기 | $7 | 28만 |
 
 한 주 비교(2026-12-08, 주간 점검): 총괄 $41.9(컨텍스트 10.9만, 15만 이하라 교체 안 함). 용어 점검 $3.7(12.2만), 안내 문구 조사 $5.3(12.8만). 이전 표의 큰 세션들은 모두 보관됨.
+
+보스 세션 끝 비용(2026-12-22): EB2 $44.3, EB3 $42.1, EB6 $48.8, EB1 GIF·안개 벽 $16.7.
 
 한 주 비교(2026-12-22, 주간 점검): 총괄 $46.8(압축 직전 17.9만, 15만을 넘어 새 세션으로 교체). EB2 $41.7(18.2만), EB3 $36.9(13.8만), 안내 문구 조사 $13.1(12.1만), 시나리오 $7.8(18.8만), 용어 점검 $3.7(12.2만). EB6·EB1 GIF 세션은 작업 중이라 비용이 아직 안 나옴.
 
