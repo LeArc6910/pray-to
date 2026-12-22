@@ -300,7 +300,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(3, world.Hazards.Count(h => h.Safe), "each isle still standing but the middle");
             var hit = Run(world, boss.Attack.Telegraph + 1, safe: false).Where(e => e.Type == SimEventType.Hit && e.Source == boss.Id).Select(e => e.Target).ToList();
             Assert.That(hit, Does.Contain(player.Id));
-            Assert.That(hit, Does.Not.Contain(safe.Id));
+            Assert.IsFalse(hit.Contains(safe.Id));
         }
 
         [Test]
