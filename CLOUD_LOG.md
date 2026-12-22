@@ -24,6 +24,7 @@
   - 문서: Bosses, Codebase, Commands, Playtest, EndgameBosses(기획과 다르게 한 것), ArtSources, BossArenaGuide
   - 빠진 것: 페이즈마다 화면 색을 바꾸는 것, 엔딩 C 뒤의 "카일의 메아리". 실수하지 않는 봇은 10판을 다 이겨 목표(6~9)보다 조금 쉽다(40% 놓치는 봇은 2/10으로 목표 안)
 - **로컬에서 할 일**: 새 `.cs` 여덟의 `.meta` 커밋: `World.HeroKyle.cs`, `WorldView.HeroKyle.cs`, `HeroKyleArt.cs`, `HeroKyleArt.Body.cs`, `HeroKyleArt.Lair.cs`, `BossFx.HeroKyle.cs`, `HeroKyleSound.cs`, `HeroKyleTests.cs`. 사람이 볼 것: 받아 베기와 읽고 베기의 손맛, 소리와 음악
+- **로컬 확인**: [ ]
 
 ## 2026-12-22 거신의 시계 홀이 화면에 안 나오던 것 고침 (EB3)
 
