@@ -124,15 +124,13 @@ namespace Game.Core.Tests
             var ougi = samurai.Attacks.Single(a => a.Id == "ougi");
             Assert.AreEqual(AttackShape.Circle, ougi.Shape);
             Assert.AreEqual(AttackTarget.Self, ougi.Target);
-            var ring = ougi.FollowUp;
-            Assert.AreEqual("ougi_ring", ring.Id);
-            Assert.AreEqual(AttackShape.Ring, ring.Shape);
-            Assert.AreEqual(0, ring.Weight, "it only follows");
-            Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(ring));
+            var ring = ougi.Beats.Single(b => b.Id == "ring");
+            Assert.AreEqual(HazardShape.Ring, ring.Shape);
+            Assert.AreEqual(BeatFrom.Boss, ring.From);
             // Out of the first, back in for the second: the second's safe middle is inside the first's reach.
-            Assert.Less(ring.Radius, ougi.Radius - 1);
-            Assert.GreaterOrEqual(ring.Length, 12, "the second reaches the whole floor");
-            Assert.That(ougi.FollowDelay, Is.InRange(0.6f, 0.8f));
+            Assert.Less(ring.Width, ougi.Radius - 1);
+            Assert.GreaterOrEqual(ring.Size, 12, "the second reaches the whole floor");
+            Assert.That(ring.FirstLands - ougi.Telegraph, Is.InRange(0.6f, 0.8f));
         }
 
         [Test]

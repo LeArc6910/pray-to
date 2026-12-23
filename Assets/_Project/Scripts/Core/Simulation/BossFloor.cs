@@ -15,6 +15,8 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // Cut through and not yet come apart (the shrine samurai): nothing by itself (World.ShrineSamurai.cs).
+        public const byte Severed = 8;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

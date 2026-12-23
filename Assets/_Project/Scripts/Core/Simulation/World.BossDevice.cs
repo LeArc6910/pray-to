@@ -53,7 +53,7 @@ namespace Game.Core
                         return null;
 
                     case "shrine_samurai":
-                        return null;
+                        return new SamuraiSheath();
 
                     case "vein_eater":
                         return null;
