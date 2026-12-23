@@ -3908,6 +3908,7 @@ async function devourer(browser) {
 // out, the two finishers, its fall; then called again awakened.
 async function apostle(browser) {
   for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
     note(`\n## 검은 날개의 사도 (${profileName})\n`);
     const game = await open(browser, run, Profiles[profileName], url);
     const pc = profileName === 'pc';
@@ -3920,6 +3921,7 @@ async function apostle(browser) {
     };
     const id = 'fallen_apostle';
     const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    const most = t => Number((state(t).match(/\/(\d+):/) || [])[1]);
     for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
     await game.toWorldList({ name: 'playtest', newCharacter: true });
     await game.press('시험장');
@@ -3948,6 +3950,7 @@ async function apostle(browser) {
     const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     s = await game.state();
+    const health = most(s);
     // All six burn until the first attack that uses a lamp, then only one (Docs/BossRework.md 4.7)
     check(s.apostle.lamps === 6 || s.apostle.lamps === 1, `싸움이 시작되면 석등 여섯이 켜져 있다가 첫 공격부터 하나만 탄다 (${s.apostle.lamps})`);
     await game.send(`heal; clear; goto boss ${id}`);
@@ -4064,6 +4067,9 @@ async function apostle(browser) {
       await rest(3300);
       s = await game.state();
       check(s.apostle.awakening === 10, `각성 10 (${s.apostle.awakening})`);
+      // Its own table (boss_awaken.csv), not the rift's: only so if the build's GameSheets holds the sheet.
+      const row = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/boss_awaken.csv'), 'utf8').split(/\r?\n/).find(l => l.startsWith(`${id},10,`));
+      check(Math.abs(most(s) / health - Number(row.split(',')[2])) < 0.01, `각성 10의 체력은 제 단계표의 배수다 (${health} → ${most(s)}, ×${(most(s) / health).toFixed(2)}, 표 ${row.split(',')[2]})`);
       await quiet();
       await game.send(`heal; goto boss ${id}; boss ${id} use feather_rain`);
       await game.wait(800);
