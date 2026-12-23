@@ -13,14 +13,21 @@ namespace Game.Core
     // they stay. One named reel runs down the threads: a drop from every peg, each time nearer to whoever is at the end of
     // it, and there the last time. A beat named sway
     // swings every thread round its peg at the length it has: a band (the sheet's size, how broad) as far from the peg as
-    // that one stands, so there it is nearer or farther that saves one, not aside. One named wave runs out from the pegs,
-    // a band broader each time. So where one stood is where the threads come from, and where one stands is where they cross.
+    // that one stands, so there it is nearer or farther that saves one, not aside. One named rush is a
+    // lump of the silk run down the thread, a stretch of it (the sheet's size) farther each time, past whoever is at the end
+    // and on to the wall: each time the thread is where that one stands by then, so it is between the threads that one is
+    // safe, and not for long. One named mend pegs down only what is wanting: with threads still about from the blow before
+    // she uses those. So where one stood is where the threads come from, and where one stands is where they cross.
     public sealed partial class World
     {
         // Pegs at once, how long one holds, and how near an old one makes way for the new.
         public const int MostPegs = 6;
         public const float PegSeconds = 14;
         const float PegApart = 1.4f;
+        // Threads she mends her web up to, and how near a peg must stand to do for the one she would drive.
+        const int Mended = 4;
+        const float MendApart = 5f;
+        const float RushBehind = 0.6f;
 
         internal sealed class SilkPeg
         {
@@ -59,7 +66,19 @@ namespace Game.Core
             {
                 var spots = new List<DeviceSpot>();
                 var pegs = Pegs.Where(p => p.Going == 0).ToList();
-                if (Is(beat, "wave")) return pegs.Select(p => new DeviceSpot(p.At, Way(p.At, Boss.Home), beat.Size * (run + 1), beat.Size * run)).ToList();
+                if (Is(beat, "mend"))
+                {
+                    // Those that stand are lashed down anew: none is to come loose under what follows.
+                    foreach (var peg in pegs) peg.Since = World.Tick;
+                    // Round the middle of the room, none of them straight behind or before the one she is at.
+                    float first = Way(Boss.Home, target.Position).Angle + MathF.PI / Mended;
+                    for (int i = 0; i < Mended && pegs.Count + spots.Count < Mended; i++)
+                    {
+                        var way = Vec2.FromAngle(first + i * 2 * MathF.PI / Mended);
+                        if (pegs.All(p => Vec2.Distance(p.At, Boss.Home + way * beat.Out) > MendApart)) spots.Add(new DeviceSpot(Boss.Home, way));
+                    }
+                    return spots;
+                }
                 if (Is(beat, "knot") || Is(beat, "swell")) return pegs.Select(p => new DeviceSpot(p.At, Way(p.At, Boss.Home))).ToList();
                 bool lace = Is(beat, "lace");
                 if (lace || Is(beat, "weave"))
@@ -90,6 +109,13 @@ namespace Game.Core
                         spots.Add(new DeviceSpot(peg.At + (end - peg.At) * ((run + 1f) / Math.Max(1, beat.Again)), way));
                         continue;
                     }
+                    if (Is(beat, "rush"))
+                    {
+                        // A little of the stretch before is in it, so that nothing is left between the two.
+                        float gone = Math.Max(0, beat.Size * run - RushBehind), left = OverRock(peg.At, way, beat.Size * (run + 1)) - gone;
+                        if (left > 1) spots.Add(new DeviceSpot(peg.At + way * gone, way, left));
+                        continue;
+                    }
                     if (Is(beat, "sway"))
                     {
                         float inner = Math.Max(0.5f, Vec2.Distance(peg.At, end) - beat.Size / 2);
@@ -99,6 +125,15 @@ namespace Game.Core
                     spots.Add(new DeviceSpot(peg.At, way, ToWall(Boss, peg.At, way, beat.Size)));
                 }
                 return spots;
+            }
+
+            // A thread hangs over what rock stands in the room, and what runs on it with it: only the last of the ground ends it.
+            float OverRock(Vec2 at, Vec2 way, float most)
+            {
+                float far = 0;
+                for (float along = 0.5f; along <= most; along += 0.5f)
+                    if (Boss.Arena.Holds(at + way * along, -Boss.Definition.Radius)) far = along;
+                return far;
             }
 
             Vec2 Way(Vec2 from, Vec2 to)
@@ -124,7 +159,7 @@ namespace Game.Core
                     _stale |= Pegs.RemoveAll(p => p.Going == hazard.Id) > 0;
                     return;
                 }
-                if (!Is(beat, "pin")) return;
+                if (!Is(beat, "pin") && !Is(beat, "mend")) return;
                 var floor = World.FloorOf(Boss);
                 // One that comes down past the edge catches the ground nearest it.
                 var at = hazard.Position;

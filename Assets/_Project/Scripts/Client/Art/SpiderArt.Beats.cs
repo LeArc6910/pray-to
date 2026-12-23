@@ -24,7 +24,7 @@ namespace Game.Client
         // Longest a blow is held where it struck before she draws back for the next.
         const float StaysDown = 0.3f;
 
-        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "lace") || Begins(beat, "wave") || Begins(beat, "knot");
+        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "lace") || Begins(beat, "rush") || Begins(beat, "knot");
 
         // Those a peg's own thread to someone falls by: it is drawn tight for them.
         public static bool Tautens(string beat) => OfThreads(beat) && !Begins(beat, "weave") && !Begins(beat, "lace");
@@ -33,14 +33,15 @@ namespace Game.Client
 
         public static SpiderPose BlowOfBeat(string attack, string beat) =>
             OfThreads(beat) ? SpiderPose.Snap
-            : beat == "leg" || beat == "leg2" || beat == "between" || beat == "under" || beat == "land" || beat == "crash" ? SpiderPose.Slam
+            // The feet of the eight legs are the pegs: they are driven by the same stamp.
+            : Begins(beat, "leg") || attack == "eight_legs" || beat == "under" || beat == "land" || beat == "crash" ? SpiderPose.Slam
             : beat == "bite" ? SpiderPose.Bite
             : beat == "near" || beat == "seep" || Begins(beat, "reel") || Begins(beat, "swell") ? SpiderPose.Spit
             : beat == "arc" || attack == "leg_stab" ? SpiderPose.Stab
             : SpiderPose.Shoot;
 
-        // A beat that runs on by itself after its first blow: she lets the threads go once and it rolls out.
-        public static bool RunsOn(string beat) => Begins(beat, "wave") || Begins(beat, "reel");
+        // A beat that runs on by itself after its first blow: she lets the threads go once and it runs down them.
+        public static bool RunsOn(string beat) => Begins(beat, "rush") || Begins(beat, "reel");
 
         static SpiderPose WindUpOf(SpiderPose blow) => blow switch
         {

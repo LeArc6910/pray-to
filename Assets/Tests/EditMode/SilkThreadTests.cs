@@ -204,6 +204,75 @@ namespace Game.Core.Tests
             }
         }
 
+        // A lump of the silk goes down the thread a stretch at a time, past whoever is at the end and on to the wall, and
+        // each time along the thread as it lies by then.
+        [Test]
+        public void ARushRunsDownTheThreadPastWhomeverItIsTiedTo()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            var rush = Beat(boss, "silk_ripple", "rush");
+            Drive(world, boss, 4, 8);
+            var pegs = Threads(boss).Pegs.Select(p => p.At).ToList();
+            var reached = pegs.Select(_ => 0f).ToList();
+            // A stretch stopped short by the wall leaves the next one to start further on.
+            var whole = pegs.Select(_ => true).ToList();
+            for (int run = 0; run < rush.Again; run++)
+            {
+                player.Position = boss.Home + new Vec2(run - 1, -2);
+                foreach (var spot in Threads(boss).Spots(rush, run, player))
+                {
+                    int i = pegs.FindIndex(p => Vec2.Distance(p + spot.Way * Vec2.Distance(p, spot.At), spot.At) < 0.05f && Vec2.Dot(spot.Way, (player.Position - p).Normalized) > 0.999f);
+                    Assert.GreaterOrEqual(i, 0, "on a thread as it lies now");
+                    float from = Vec2.Distance(pegs[i], spot.At);
+                    if (whole[i]) Assert.LessOrEqual(from, reached[i] + 0.01f, "nothing left out between two stretches");
+                    Assert.Greater(from + spot.Size, reached[i]);
+                    reached[i] = from + spot.Size;
+                    whole[i] = spot.Size > rush.Size - 0.01f;
+                }
+            }
+            for (int i = 0; i < pegs.Count; i++) Assert.Greater(reached[i], Vec2.Distance(pegs[i], player.Position) + 2, "past the one it is tied to");
+        }
+
+        // With threads about already she uses those, and drives only what is wanting of four.
+        [Test]
+        public void SheMendsOnlyWhatIsWantingOfHerWeb()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            var mend = Beat(boss, "silk_ripple", "mend");
+            Assert.AreEqual(4, Threads(boss).Spots(mend, 0, player).Count, "none about");
+            Drive(world, boss, 2, 8);
+            Assert.AreEqual(2, Threads(boss).Spots(mend, 0, player).Count);
+            Drive(world, boss, 5, 8);
+            Assert.IsEmpty(Threads(boss).Spots(mend, 0, player));
+
+            Drive(world, boss, 2, 8);
+            var kept = Threads(boss).Pegs.Select(p => p.At).ToList();
+            var laid = Strike(world, boss, player, "silk_ripple", 4.5f);
+            Assert.AreEqual(2, laid.Count(l => l.Id == "mend"));
+            CollectionAssert.IsSubsetOf(kept, Threads(boss).Pegs.Select(p => p.At).ToList());
+            Assert.IsFalse(laid.Any(l => l.Mark.Shape == HazardShape.Ring), "rings are the net's alone");
+        }
+
+        // Four legs at a time laid side by side, never eight ways at once, and her threads run from their feet.
+        [Test]
+        public void TheEightLegsComeDownFourAndFourAndAreThePegs()
+        {
+            var world = Crypt(out var boss, out var player, 3);
+            var laid = Strike(world, boss, player, "eight_legs", 6);
+            foreach (string side in new[] { "leg", "leg2" })
+            {
+                var legs = laid.Where(l => l.Id == side).ToList();
+                Assert.AreEqual(4, legs.Count);
+                foreach (var leg in legs) Assert.Greater(Vec2.Dot(leg.Mark.Direction, legs[0].Mark.Direction), 0.999f, "side by side");
+            }
+            Assert.Less(Vec2.Dot(laid.First(l => l.Id == "leg").Mark.Direction, laid.First(l => l.Id == "leg2").Mark.Direction), -0.9f, "one side of her and then the other");
+            Assert.AreEqual(4, laid.Count(l => l.Id == "pin" || l.Id == "pin2"));
+            Assert.AreEqual(2, laid.Count(l => l.Id == "pull"), "the first side is drawn while the other is still on its way");
+            Assert.AreEqual(8, laid.Count(l => l.Id == "pull2"), "and then two from every foot");
+            Assert.AreEqual(4, laid.Count(l => l.Id == "knot"));
+            Assert.IsEmpty(Threads(boss).Pegs);
+        }
+
         // The net falls with the drop (follow), and has beats of its own: they are not what she is at then.
         [Test]
         public void TheNetLaidWithADropDoesNotCutTheDropsBeatsShort()

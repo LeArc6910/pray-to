@@ -41,7 +41,7 @@ namespace Game.Client
                 if (threads && SpiderArt.Tautens(beat.Id))
                 {
                     // The one that falls first, of two on their way.
-                    var peg = (Mathf.FloorToInt(hazard.Position.X), Mathf.FloorToInt(hazard.Position.Y));
+                    var peg = SilkPegOf(hazard, beat);
                     if (!_silkTaut.TryGetValue(peg, out var other) || (1 - view.Progress) * hazard.Duration < (1 - other.Progress) * other.State.Duration) _silkTaut[peg] = view;
                 }
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
@@ -53,6 +53,25 @@ namespace Game.Client
             }
             _silkStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_silkSeen.Contains(s.Cause * 256 + s.Beat));
             _silkStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
+        }
+
+        // The peg a mark's thread runs from: the tile it lies on, or, for one a stretch along the thread (rush) or to the
+        // side of it (two drawn from one peg), the peg straight behind it at the sheet's distance.
+        (int X, int Y) SilkPegOf(HazardState hazard, BossBeat beat)
+        {
+            var peg = (Mathf.FloorToInt(hazard.Position.X), Mathf.FloorToInt(hazard.Position.Y));
+            if (hazard.Shape != HazardShape.Line || _rot.ContainsKey(peg)) return peg;
+            float aside = beat.Gap * (beat.Count - 1) / 2f, least = 0.6f;
+            foreach (var pair in _rot)
+            {
+                if (pair.Value.Kind != BossFloor.Silk || pair.Value.Healed >= 0) continue;
+                var to = hazard.Position - new Vec2(pair.Key.X + 0.5f, pair.Key.Y + 0.5f);
+                float along = Vec2.Dot(to, hazard.Direction), off = Mathf.Abs(Mathf.Abs(to.X * hazard.Direction.Y - to.Y * hazard.Direction.X) - aside);
+                if (along < -0.5f || along > beat.Size * beat.Again || off >= least) continue;
+                least = off;
+                peg = pair.Key;
+            }
+            return peg;
         }
 
         // Her pose for the blows on their way, turned to the one she strikes.
@@ -97,7 +116,8 @@ namespace Game.Client
                         float tremble = (1 - view.Progress) * 0.05f * Mathf.Sin(Time.time * 70 + pair.Key.X);
                         var side = new Vec2(-hazard.Direction.Y, hazard.Direction.X) * tremble;
                         if (hazard.Shape == HazardShape.Line)
-                            SilkLine(used++, tied, hazard.Position + hazard.Direction * hazard.Size + side, frame, 0.35f + 0.65f * pull, true);
+                            // From its own peg, though what falls begins farther down it or to its side.
+                            SilkLine(used++, tied, peg + hazard.Direction * (Vec2.Dot(hazard.Position - peg, hazard.Direction) + hazard.Size) + side, frame, 0.35f + 0.65f * pull, true);
                         else if (hazard.Shape == HazardShape.Ring)
                         {
                             // Round faster and faster, once and a half, to where it is let go.
@@ -148,7 +168,7 @@ namespace Game.Client
             bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep";
             BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false);
             if (once && SpiderArt.OfThreads(id)) SilkFalls++;
-            if (Named("pin"))
+            if (Named("pin") || Named("mend"))
             {
                 Pierce(at, 1);
                 Strands(at, 6, 0.4f);
@@ -164,7 +184,14 @@ namespace Game.Client
                 if (once) Hear(c.Big ? Sound.SilkBreak : Sound.SilkLash, at);
                 return true;
             }
-            if (Named("sway") || Named("wave"))
+            if (Named("rush"))
+            {
+                AddBossFx(BossFx.SilkRush, at, c);
+                Jolt(0.03f, 0.22f);
+                if (once) Hear(Sound.SilkLash, at, 0.75f);
+                return true;
+            }
+            if (Named("sway"))
             {
                 c.Inner = c.Width;
                 AddBossFx(BossFx.SilkWhirl, at, c);
@@ -194,10 +221,9 @@ namespace Game.Client
             switch (id)
             {
                 case "leg":
-                case "between":
                 case "leg2":
-                    // Each leg down along its line: its point at the near end, the floor torn along it.
-                    Pierce(at + along * 1.2f, 1.3f);
+                    // Four legs of one side at once, laid flat over the floor: the point far out, the floor torn along it.
+                    Pierce(at + along * (hazard.Size * 0.7f), 1.3f);
                     for (float d = 2; d < hazard.Size; d += 2.2f)
                     {
                         Bits(at + along * d, Vector3.up, RockColor, 2);
