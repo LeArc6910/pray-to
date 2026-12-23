@@ -20,6 +20,8 @@ namespace Game.Core
             // Where the last of its lines ended (BeatFrom.End).
             public Vec2 End;
             public float Any;
+            // Ticks later than written all of it lands (World.BellLate); what shows at the start is shown so much longer.
+            public int Late;
             // A finisher's: one struck by any of it is spared the rest.
             public int Group;
             public readonly HashSet<int> Struck = new HashSet<int>();
@@ -34,11 +36,12 @@ namespace Game.Core
         {
             boss.Score = null;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 2000 + (ulong)boss.Id);
-            var score = new BeatScore { Attack = attack, Side = roll.NextFloat() < 0.5f ? -1 : 1, Any = roll.NextFloat() * 360 };
+            var score = new BeatScore { Attack = attack, Side = roll.NextFloat() < 0.5f ? -1 : 1, Any = roll.NextFloat() * 360, Late = BellLate(boss, attack) };
             foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase) && Awake(boss, b)))
             {
-                for (int run = 0; run < beat.Again; run++) score.Due.Add((Tick + After(beat.At + beat.Every * run), beat, run));
-                score.Ends = Math.Max(score.Ends, Tick + After(beat.LastLands));
+                int runs = IsStill(beat) ? 1 : beat.Again, late = beat.At > 0 ? score.Late : 0;
+                for (int run = 0; run < runs; run++) score.Due.Add((Tick + late + After(beat.At + beat.Every * run), beat, run));
+                score.Ends = Math.Max(score.Ends, Tick + score.Late + After(beat.LastLands));
             }
             score.Due.Sort((a, b) => a.Tick != b.Tick ? a.Tick.CompareTo(b.Tick) : a.Beat.Index != b.Beat.Index ? a.Beat.Index.CompareTo(b.Beat.Index) : a.Run.CompareTo(b.Run));
             if (attack.Base.Joint && boss.IsSecond && boss.Lead.Score is BeatScore lead)
@@ -51,6 +54,7 @@ namespace Game.Core
             boss.Rides.Clear();
             score.End = boss.Position;
             ReadyPlumes(boss, attack, score);
+            if (IsClock(boss)) BeginWinding(boss, attack, score);
             boss.Score = score;
         }
 
@@ -75,6 +79,7 @@ namespace Game.Core
                 score.Due.RemoveAt(0);
                 LayBeat(boss, score, beat, run, fighters);
             }
+            if (boss.Winding.Count > 0) WorkWinding(boss, score);
         }
 
         void Stride(List<Player> fighters)
@@ -92,8 +97,8 @@ namespace Game.Core
         void LayBeat(Boss boss, BeatScore score, BossBeat beat, int run, List<Player> fighters)
         {
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
-            long lands = Tick + Ticks(beat.Tell);
-            int group = 0;
+            long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
+            int group = 0, order = 0;
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             void Lay(Vec2 at, Vec2 way, float size, float width)
@@ -109,6 +114,8 @@ namespace Game.Core
                 }
                 var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
                 hazard.Beat = (byte)beat.Index;
+                hazard.Order = order;
+                if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
@@ -152,17 +159,38 @@ namespace Game.Core
                 BeatFrom.Lamps => LampSpots(boss, beat, run),
                 _ => new[] { target.Position },
             };
-            foreach (var spot in spots)
+            void LayRun(Vec2 spot, float aim, int turn, float across)
             {
-                float angle = (goal is Vec2 to && Vec2.Distance(to, spot) > 0.1f ? (to - spot).Angle : beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot)) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
+                float angle = aim + score.Side * (beat.Turn + beat.Spin * turn) * MathF.PI / 180;
                 bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
                 for (int i = 0; i < beat.Count; i++)
                 {
                     float place = i - (beat.Count - 1) / 2f;
                     var way = Vec2.FromAngle(angle + place * beat.Fan * MathF.PI / 180);
-                    var at = spot + way * (beat.Out + (ring ? 0 : beat.Grow * run)) + new Vec2(-way.Y, way.X) * (beat.Gap * place);
-                    float wider = ring ? beat.Grow * run : 0;
+                    var at = spot + way * (beat.Out + (ring ? 0 : beat.Grow * turn)) + new Vec2(-way.Y, way.X) * (beat.Gap * place + across);
+                    float wider = ring ? beat.Grow * turn : 0;
                     Lay(at, way, beat.Size + wider, beat.Width + wider);
+                }
+            }
+            foreach (var spot in spots)
+            {
+                float aim = goal is Vec2 to && Vec2.Distance(to, spot) > 0.1f ? (to - spot).Angle : beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot);
+                if (!IsStill(beat))
+                {
+                    LayRun(spot, aim, run, 0);
+                    // Where its fist comes down, for the cracks that run from there.
+                    if (IsClock(boss) && beat.Shape == HazardShape.Circle) score.End = spot;
+                    continue;
+                }
+                // Shown together and let go one after another (World.RoyalColossus.cs); gap is then from one to the next.
+                StopTime(boss, score.Attack, lands);
+                long first = lands;
+                foreach (int turn in StillOrder(boss, beat))
+                {
+                    lands = first + After(beat.Every * order);
+                    order++;
+                    group = 0;
+                    LayRun(spot, aim, turn, beat.Count > 1 ? 0 : beat.Gap * (turn - (beat.Again - 1) / 2f));
                 }
             }
         }

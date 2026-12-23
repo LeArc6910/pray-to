@@ -93,7 +93,7 @@ namespace Game.Client
         WarnTone ToneOf(HazardState hazard) =>
             hazard.Warning == AttackWarning.Safe ? WarnTone.Safe : hazard.Beat != 0 && BeatOf(hazard)?.Repeats == true ? WarnTone.Echo
             : hazard.Shape == HazardShape.Maze && hazard.Beat == 0 ? WarnTone.Rush
-            : AttackOf(hazard)?.Shape == AttackShape.Rewind ? WarnTone.Echo : hazard.Shape == HazardShape.Share ? WarnTone.Gather : hazard.Warning == AttackWarning.Far ? WarnTone.Cold
+            : AttackOf(hazard)?.Shape == AttackShape.Rewind || WoundBack(hazard) ? WarnTone.Echo : hazard.Shape == HazardShape.Share ? WarnTone.Gather : hazard.Warning == AttackWarning.Far ? WarnTone.Cold
             : hazard.Harmful ? WarnTone.Danger : WarnTone.Rush;
 
         ShapeLayer MakeLayer(Transform parent, string name, HazardField field, int order)
@@ -161,10 +161,12 @@ namespace Game.Client
             bool blink = progress > HazardArt.BlinkFrom && (Settings.ReduceMotion || (int)(Time.time * 25) % 2 == 0);
             // A shared circle's edge pulses, so it reads as a place to gather rather than to flee.
             bool lit = hazard.Shape == HazardShape.Share && Mathf.Sin(Time.time * 8) > 0;
-            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0);
+            // What stopped time holds is of ice until its turn comes (EB3).
+            bool held = progress <= 0 && HeldByTime(hazard);
+            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
-            HazardArt.Warn(layer.Field, ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
+            HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
             Upload(layer);
         }
 

@@ -1295,6 +1295,12 @@ namespace Game.Core
         internal float ClockHeat { get; set; }
         internal long ClockTick { get; set; }
         internal bool ClockFast { get; set; }
+        // The tick time goes on again; the tick from which its hands' next meeting may be marked; the marks of its last blow
+        // and those it is bringing back.
+        internal long StillUntil { get; set; }
+        internal long MeetTick { get; set; }
+        internal List<World.WoundMark> Wound { get; } = new List<World.WoundMark>();
+        internal List<World.WoundMark> Winding { get; } = new List<World.WoundMark>();
         // EB4 (World.PlagueMarshal.cs): its heaps while it is scattered, how many real ones there were and how many are
         // broken, ticks they stand still and to the next blow of any, and whether and where they run together.
         internal List<RatHeap> Heaps { get; } = new List<RatHeap>();

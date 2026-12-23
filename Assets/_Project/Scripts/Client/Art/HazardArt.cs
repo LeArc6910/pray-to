@@ -16,6 +16,8 @@ namespace Game.Client
         Safe,
         // Faint violet (R4b, the void lord's rewind): a blast that landed a moment ago, coming again.
         Echo,
+        // Ice (EB3, the colossus's stopped time): laid and held, it falls when its turn comes (WorldView.RoyalColossus.Beats.cs).
+        Still,
     }
 
     enum HazardForm : byte
@@ -82,6 +84,7 @@ namespace Game.Client
             Ramp("#E0F4FF", "#8AD0FF", "#3A8CFF", "#1E4AB8", "#101E5A"),
             Ramp("#E8FFE0", "#9CFF8A", "#3FE05A", "#1E9A3A", "#0E4A1E"),
             Ramp("#F2E6FF", "#CDA8FF", "#9A6AE0", "#5A3A9A", "#2A1A4A"),
+            Ramp("#FFFFFF", "#C4F0FF", "#78C4E6", "#2E6A94", "#122A44"),
         };
 
         // Light, middle and dark of what flies up, then the soot or frost left behind.

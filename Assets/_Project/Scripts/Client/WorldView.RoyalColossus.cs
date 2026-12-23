@@ -33,8 +33,8 @@ namespace Game.Client
             if (!ColossusArt.PosesOf(attack.Id, out windUp, out blow)) (windUp, blow) = (ColossusPose.BellGather, ColossusPose.BellRing);
         }
 
-        // Which hand a line on the floor is (0 the hour's, 1 the minute's, 2 the second's): by its row, and when time
-        // stops, when all three are of one row, by the order they were laid.
+        // Which hand a line on the floor is (0 the hour's, 1 the minute's, 2 the second's): by its row, or by the order
+        // they were laid where they are of one.
         int ColossusHandOf(HazardState line)
         {
             switch (AttackOf(line)?.Id)
@@ -105,31 +105,12 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Recover && attack != null)
             {
+                // Each time one of its beats lands it strikes again; what lays none, once.
                 ColossusPoses(attack, out _, out var blow);
-                int frames = ColossusArt.FramesOf(blow);
-                int f = ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt(since / ColossusArt.FrameSeconds(blow));
-                if (blow == ColossusPose.NoonToll)
-                {
-                    // A stroke for each slice of the face as it bursts.
-                    float gap = World.OrderBurstGap;
-                    int stroke = Mathf.FloorToInt(since / gap);
-                    if (stroke < Mathf.Max(1, attack.Count))
-                    {
-                        f = ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt((since - stroke * gap) / ColossusArt.FrameSeconds(blow));
-                        (pose, frame) = (blow, Mathf.Min(frames - 1, f));
-                    }
-                }
-                else if (blow == ColossusPose.StopSweep)
-                {
-                    // Held in the sweep for as long as its hands go round, then the steam.
-                    float sweep = (360 - World.StopGap) / Mathf.Max(1, attack.Count) / Mathf.Max(1, Mathf.Abs(attack.Speed));
-                    int turning = 7;
-                    f = since < sweep ? ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt(since / sweep * (turning - ColossusArt.StrikeFrame(blow)))
-                        : turning + Mathf.FloorToInt((since - sweep) / ColossusArt.FrameSeconds(blow));
-                    if (f < frames) (pose, frame) = (blow, f);
-                }
-                else if (f < frames) (pose, frame) = (blow, f);
+                int f = attack.Beats.Count > 0 ? ClockStroke(blow) : ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt(since / ColossusArt.FrameSeconds(blow));
+                if (f >= 0 && f < ColossusArt.FramesOf(blow)) (pose, frame) = (blow, f);
             }
+            else if (!dead && _clockAttack != null && ColossusArt.PosesOf(_clockAttack, out _, out var going) && ClockStroke(going) is int stroke && stroke >= 0) (pose, frame) = (going, stroke);
 
             _colossusPose = pose;
             _colossusFrame = frame;
@@ -288,70 +269,6 @@ namespace Game.Client
             Thud(body, 0.35f, 1);
         }
 
-        // ---- Where its blows land; false for anyone else's. ----
-
-        bool ColossusLanded(HazardState hazard)
-        {
-            var (boss, id) = BlowOf(hazard);
-            if (boss != ColossusId) return false;
-            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-            var c = new BossContext { Ramp = FxRamp.Gold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
-            void Shake(float most, float stop = 0)
-            {
-                if (!Settings.ScreenShake) return;
-                _shake = Mathf.Max(_shake, most);
-                if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
-            }
-            switch (id)
-            {
-                case "hour_bell":
-                    // The bell in its chest: the ring of the floor it shakes, and a ring of gold running over it.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
-                    c.Inner = hazard.Width * Ppu;
-                    c.Ramp = FxRamp.Dust;
-                    AddBossFx(BossFx.Rumble, at, c);
-                    Shockwave(at, hazard.Size, ColossusGold, bold: true);
-                    AddFlash(at + new Vector3(0, 2.4f, 0), 2.4f, ColossusBright, FlashKind.Ring);
-                    Shake(0.22f, 0.05f);
-                    Hear(Sound.ColossusBell, at, 1);
-                    return true;
-                case "arm_slam":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
-                    c.Ramp = FxRamp.Dust;
-                    c.Big = true;
-                    AddBossFx(BossFx.Slam, at, c);
-                    Cracks(at, hazard.Size, 6);
-                    Chips(at, Vector3.up, FxRamp.Steel, 6, 26, 140);
-                    Shake(0.3f, 0.08f);
-                    Hear(Sound.ColossusSlam, at, 1);
-                    return true;
-                case "noon_bell":
-                    // A slice of the face: gold standing up out of its hour's plate, which stays cracked.
-                    BlastLanded(hazard, FxRamp.Gold, sparks: false, chunks: false, light: false, wave: false);
-                    var plate = hazard.Position + hazard.Direction * World.DialPlateReach;
-                    var spot = new Vector3(plate.X, plate.Y, 0);
-                    AddBossFx(BossFx.Column, spot, new BossContext { Ramp = FxRamp.Gold, Size = 1.9f * Ppu, Seed = hazard.Id, Big = true });
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var way = Vec2.FromAngle(hazard.Direction.Angle + (i % 2 == 0 ? -0.3f : 0.3f));
-                        var side = hazard.Position + way * (i < 2 ? 5.2f : 10.8f);
-                        AddBossFx(BossFx.Column, new Vector3(side.X, side.Y, 0), new BossContext { Ramp = FxRamp.Gold, Size = 1.1f * Ppu, Seed = hazard.Id * 7 + i }, -0.03f * (i + 1));
-                    }
-                    Shockwave(at, hazard.Size, ColossusGold);
-                    CrackPlate(plate);
-                    Shake(0.2f, 0.04f);
-                    Hear(Sound.ColossusNoon, spot, 0.9f);
-                    return true;
-                case "time_stop":
-                    // The hands going, or coming to rest; the green slice is none of its blows.
-                    if (!hazard.Harmful) return true;
-                    Chips(at + new Vector3(0, 1, 0), Vector3.up, FxRamp.Steel, 5, 30, 360);
-                    Shake(0.2f);
-                    return true;
-            }
-            return false;
-        }
-
         // ---- Its fall: the spring running down, its arms dropping to six o'clock and its eyes going out. ----
 
         const float ColossusFallLie = 1.2f;
@@ -424,7 +341,7 @@ namespace Game.Client
         bool _clockShown;
         Vec2 _clockMiddle;
         float _clockTurn, _clockTickAt, _clockStill;
-        bool _clockTock;
+        bool _clockTock, _clockWasStill;
 
         // For the playtests.
         public bool ClockHallShown => _clockShown;
@@ -457,6 +374,7 @@ namespace Game.Client
                 foreach (var other in _client.Others())
                     if (other.Kind == EntityKind.Boss && !other.IsDead && other.Boss?.Id == ColossusId) boss = other;
             DrawChains(here ? boss : null);
+            WatchClockMarks();
             if (!here) return;
             float belt = 0;
             int trodden = 0;
@@ -478,21 +396,24 @@ namespace Game.Client
                 int h = hour;
                 _clockPlates[hour].sprite = Sprites.Centered($"colossus/plate/{hour}/{light}/{(cracked ? 1 : 0)}/{blue}", () => ColossusArt.Plate(h, light / 3f, cracked, blue / 3f));
             }
-            // Time stopped: the grey comes over in half a second, and goes as the hands let go.
-            bool stopped = boss is EntityView one && one.BossState == BossState.Telegraph && one.BossAttack?.Id == "time_stop";
-            if (!stopped && _clockStill > 0.9f)
+            // Time stopped: the grey comes over in a third of a second, and goes as the first of what it holds is let go.
+            bool stopped = boss != null && Time.time < _clockHeldUntil;
+            if (!stopped && _clockWasStill)
             {
-                Hear(Sound.ColossusTimeGo, new Vector3(_clockMiddle.X, _clockMiddle.Y, 0), 1);
-                ScreenFlash(Faded(ColossusBright, 0.22f), 0.15f);
-                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
+                bool deep = _clockDepth > 0.9f;
+                Hear(Sound.ColossusTimeGo, new Vector3(_clockMiddle.X, _clockMiddle.Y, 0), deep ? 1 : 0.5f);
+                if (deep) ScreenFlash(Faded(ColossusBright, 0.22f), 0.15f);
+                Shockwave(new Vector3(_clockMiddle.X, _clockMiddle.Y, 0), World.ClockReach, ColossusEye, bold: deep);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, deep ? 0.3f : 0.14f);
             }
-            _clockStill = Mathf.MoveTowards(_clockStill, stopped ? 1 : 0, Time.deltaTime * (stopped ? 2 : 5));
+            _clockWasStill = stopped;
+            _clockStill = Mathf.MoveTowards(_clockStill, stopped ? _clockDepth : 0, Time.deltaTime * (stopped ? 3 : 5));
             _clockGrey.enabled = _clockStill > 0;
             if (_clockGrey.enabled)
             {
                 var eye = _camera.transform.position - _root.transform.position;
                 _clockGrey.transform.localPosition = new Vector3(eye.x, eye.y, 0);
-                _clockGrey.color = new Color(0.42f, 0.44f, 0.48f, 0.55f * _clockStill);
+                _clockGrey.color = new Color(0.26f, 0.33f, 0.46f, 0.42f * _clockStill);
             }
             Tick(boss, stopped);
         }
@@ -505,7 +426,7 @@ namespace Game.Client
             if (stopped) apart = Mathf.Lerp(apart, 1.4f, _clockStill);
             _clockTickAt = Time.time + apart;
             _clockTock = !_clockTock;
-            if (stopped && _clockStill >= 1 && _colossusFrame > 8) return;
+            if (stopped && _clockStill >= 0.95f && _colossusFrame > 8) return;
             Hear(_clockTock ? Sound.ColossusTock : Sound.ColossusTick, new Vector3(_clockMiddle.X, _clockMiddle.Y, 0), 0.4f);
         }
 

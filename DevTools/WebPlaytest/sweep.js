@@ -3229,8 +3229,8 @@ async function dial(browser) {
     await shot('ring', '도는 톱니 고리 위');
     // [attack, name, telegraph seconds, finisher, phase it belongs to]
     const uses = [
-      ['hour_bell', '정각의 종', 1.2, false, 1], ['arm_slam', '내려찍기', 1.2, false, 1], ['cog_shot', '톱니 쏘기', 0.9, false, 1],
-      ['wind_back', '거꾸로 감기', 1.2, false, 2], ['noon_bell', '정오의 종', 2.8, true, 2], ['time_stop', '시간 정지', 2.8, true, 3],
+      ['hour_bell', '정각의 종', 1.2, false, 1], ['cog_shot', '톱니 쏘기', 1.0, false, 1], ['arm_slam', '내려찍기', 0.95, false, 2],
+      ['wind_back', '거꾸로 감기', 1.0, false, 2], ['noon_bell', '정오의 종', 2.6, true, 2], ['time_stop', '시간 정지', 2.6, true, 3],
     ];
     let phase = 1;
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/royal_colossus:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);
@@ -3264,7 +3264,14 @@ async function dial(browser) {
       if (!pc && !strong && from === 1) continue;
       await game.send(`heal; clear; goto boss ${id}`);
       await rest(1000);
+      if (attack === 'wind_back') {
+        // It winds back what it did last: something is to have been done.
+        await quiet();
+        await game.send(`heal; boss ${id} use hour_bell`);
+        await rest(4500);
+      }
       await quiet();
+      const before = (await game.state()).dial;
       await game.send(`heal; boss ${id} use ${attack}`);
       await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
       s = await game.state();
@@ -3273,11 +3280,20 @@ async function dial(browser) {
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'time_stop') {
         check(s.dial.still > 0.3, `시간 정지: 화면이 잿빛이 된다 (${s.dial.still})`);
-        check(s.dial.green === 1, `시간 정지: 초록 줄이 하나 (${s.dial.green})`);
       }
+      if (strong) check(s.dial.needles - before.needles >= 6, `${name}: 멈춘 바늘이 떠 있다 (${s.dial.needles - before.needles})`);
+      if (strong || attack === 'hour_bell') check(s.dial.numbers > before.numbers, `${name}: 떨어질 차례가 숫자로 보인다 (${s.dial.numbers - before.numbers})`);
       await shot(attack, `${name} 전조`);
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${attack}-hit`, `${name} 터진 순간`);
+      if (attack === 'cog_shot' || attack === 'arm_slam' || attack === 'wind_back') {
+        await rest(attack === 'arm_slam' ? 500 : 900);
+        s = await game.state();
+        if (attack === 'cog_shot') check(s.dial.wheels > before.wheels, `${name}: 톱니가 구른다 (${s.dial.wheels - before.wheels})`);
+        if (attack === 'arm_slam') check(s.dial.numbers > before.numbers, `${name}: 갈라진 금이 숫자를 달고 멈춰 있다 (${s.dial.numbers - before.numbers})`);
+        if (attack === 'wind_back') check(s.dial.wound > before.wound, `${name}: 앞 공격이 보랏빛으로 되풀이된다 (${s.dial.wound - before.wound})`);
+        await shot(`${attack}-later`, `${name}: 이어지는 박자`);
+      }
       if (attack === 'noon_bell') {
         await rest(900);
         s = await game.state();
@@ -3287,7 +3303,7 @@ async function dial(browser) {
       if (attack === 'time_stop') {
         await rest(350);
         s = await game.state();
-        await shot('time_stop-later', '시간 정지: 색이 돌아오며 바늘 셋이 휩쓴다');
+        await shot('time_stop-later', '시간 정지: 색이 돌아오며 바늘이 차례로 떨어진다');
         const back = await game.until(t => t.dial.still < 0.05, 5000, game.state);
         check(!!back, `시간 정지: 색이 돌아온다 (${back ? back.dial.still : s.dial.still})`);
       }

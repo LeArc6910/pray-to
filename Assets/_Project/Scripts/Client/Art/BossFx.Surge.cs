@@ -52,6 +52,9 @@ namespace Game.Client
                 case "hero_kyle":
                     return new SurgeTheme(SurgeMotif.Blade, FxRamp.Violet, FxRamp.Steel, FxRamp.Smoke);
 
+                case "royal_colossus" when attack == "wind_back":
+                    return new SurgeTheme(SurgeMotif.Gear, FxRamp.Violet, FxRamp.Violet, FxRamp.Violet);
+
                 case "royal_colossus":
                     return new SurgeTheme(SurgeMotif.Gear, FxRamp.Gold, FxRamp.Gold, FxRamp.Cold);
 

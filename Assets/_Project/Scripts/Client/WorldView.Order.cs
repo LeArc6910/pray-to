@@ -34,8 +34,8 @@ namespace Game.Client
                 int place = Mathf.Max(0, Mathf.RoundToInt((hazard.Duration - first) / (float)World.Ticks(World.OrderBurstGap)));
                 float elapsed = view.Progress * hazard.Duration / World.TicksPerSecond;
                 float since = elapsed - place * attack.Spread;
-                // The clock's slices light by their hours' plates (EB3); a crystal's where it stands.
-                var spot = hazard.Shape == HazardShape.Cone ? hazard.Position + hazard.Direction * World.DialPlateReach : hazard.Position;
+                // A crystal's lights where it stands.
+                var spot = hazard.Position;
                 _orderLights.Add((spot, since));
                 if (since >= 0 && since < LightSeconds) lit++;
                 // Each light chimes once, louder down the order.

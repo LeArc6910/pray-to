@@ -695,7 +695,7 @@ namespace Game.Core
             // A repeat is already its shorter copy (BossAttack.RepeatForm); a charge's later run takes AgainSeconds.
             boss.StateTicks = Ticks(again ? attack.AgainSeconds : attack.Shape == AttackShape.Order ? OrderTelegraph(attack) : attack.Telegraph);
             // The hour's bell lands as the hands meet, so its wind-up lasts until then (EB3).
-            if (attack.Id == HourBell && HandsMeetIn(boss) is int meet) boss.StateTicks = Math.Max(boss.StateTicks, meet);
+            if (attack.Id == HourBell && HandsMeetIn(boss) is int meet && meet <= boss.StateTicks + Ticks(BellWait)) boss.StateTicks = Math.Max(boss.StateTicks, meet);
             if (!again && !repeat)
             {
                 boss.ChargesLeft = attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Pass ? Math.Max(0, attack.Count - 1) : 0;
@@ -1077,8 +1077,7 @@ namespace Game.Core
                     _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueRewind, direction: boss.Facing));
                     break;
                 case AttackShape.Sweep:
-                    if (IsClock(boss) && attack.Warning == AttackWarning.Strong) LayTimeStop(boss, attack, target, resolve, cause);
-                    else LaySweeps(boss, attack, facing, resolve, cause);
+                    LaySweeps(boss, attack, facing, resolve, cause);
                     break;
                 case AttackShape.Flash:
                     LayFlash(boss, attack, facing, resolve, cause);
@@ -1235,7 +1234,9 @@ namespace Game.Core
                 case AttackShape.Eat:
                     Eat(boss);
                     break;
+                case AttackShape.Beats:
                 case AttackShape.Wind:
+                    if (!IsClock(boss) || !Winds(attack)) break;
                     ReverseSweeps(boss);
                     TurnBelt(boss, SweepShake);
                     break;
@@ -1288,8 +1289,6 @@ namespace Game.Core
             if (attack.Shape == AttackShape.Crown) boss.StateTicks += (int)Math.Max(0, boss.CrownTick - Tick) + boss.CrownsLeft * Ticks(attack.Spread);
             // And every night of the dawn (EB5).
             if (attack.Shape == AttackShape.Dawn) boss.StateTicks += (int)Math.Max(0, boss.NightTick - Tick) + boss.NightsLeft * Ticks(attack.Spread + NightGap * (NightWaves - 1));
-            // Its hands go round once before it stands spent (EB3).
-            if (IsClock(boss) && attack.Shape == AttackShape.Sweep) boss.StateTicks += TimeStopTicks(attack);
             // A rain rests once its last rock is down.
             if (boss.RainLeft > 0)
                 boss.StateTicks = Math.Max(boss.StateTicks, (boss.RainLeft - 1) * RainGap(attack) + boss.RainTicks + Ticks(attack.Telegraph) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));

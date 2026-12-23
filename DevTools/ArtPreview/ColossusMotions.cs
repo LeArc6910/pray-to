@@ -20,11 +20,11 @@ namespace Game.Client
             ("hurt", 0, new[] { ColossusPose.Hurt }),
             ("roar", 0, new[] { ColossusPose.Roar }),
             ("hour_bell", 1.2f, new[] { ColossusPose.BellGather, ColossusPose.BellRing }),
-            ("arm_slam", 1.2f, new[] { ColossusPose.SlamRaise, ColossusPose.SlamDrop }),
-            ("cog_shot", 0.9f, new[] { ColossusPose.CogAim, ColossusPose.CogShoot }),
-            ("wind_back", 1.2f, new[] { ColossusPose.WindTremble, ColossusPose.WindTurn }),
-            ("noon_bell", 2.8f, new[] { ColossusPose.NoonGather, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll }),
-            ("time_stop", 2.8f, new[] { ColossusPose.StopWind, ColossusPose.StopSweep }),
+            ("arm_slam", 0.95f, new[] { ColossusPose.SlamRaise, ColossusPose.SlamDrop }),
+            ("cog_shot", 1.0f, new[] { ColossusPose.CogAim, ColossusPose.CogShoot }),
+            ("wind_back", 1.0f, new[] { ColossusPose.WindTremble, ColossusPose.WindTurn }),
+            ("noon_bell", 2.6f, new[] { ColossusPose.NoonGather, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll }),
+            ("time_stop", 2.6f, new[] { ColossusPose.StopWind, ColossusPose.StopSweep }),
             ("die", 0, new[] { ColossusPose.Die }),
         };
 
@@ -89,7 +89,26 @@ namespace Game.Client
             Png.Save(arms, Path.Combine(folder, "arms.png"));
             Png.Save(ColossusOn(ColossusArt.Whole(ColossusPose.Idle, 0, 1, 210, 330, 0), 5), Path.Combine(folder, "front.png"));
             ColossusLair(Path.Combine(folder, "lair.png"));
+            ColossusBeats(Path.Combine(folder, "beats.png"));
             return ColossusSounds(Path.Combine(folder, "sound"));
+        }
+
+        // What its beats are drawn with (Docs/BossRework.md 4.4), of gold, ice and violet: the hands hung over what it
+        // holds, the numbers they fall by, the wheels, and the face over the hall.
+        static void ColossusBeats(string path)
+        {
+            var sheet = new PixelImage(3 * 240, 420);
+            for (int y = 0; y < sheet.Height; y++) for (int x = 0; x < sheet.Width; x++) sheet[x, y] = HallFloor;
+            for (int i = 0; i < 3; i++)
+            {
+                var stuff = (ClockStuff)i;
+                sheet.Draw(ColossusArt.Halo(108, stuff), i * 240 + 10, 10);
+                sheet.Draw(ColossusArt.Needle(220, stuff), i * 240 + 10, 240);
+                for (int n = 1; n <= 6; n++) sheet.Draw(ColossusArt.Number(n, stuff), i * 240 + 10 + (n - 1) * 36, 280);
+                sheet.Draw(ColossusArt.Wheel(48, stuff), i * 240 + 10, 312);
+                sheet.Draw(ColossusArt.Wheel(30, stuff), i * 240 + 130, 330);
+            }
+            Png.Save(sheet, path);
         }
 
         // The hall's clock with every way its plates stand, two hands out and the colossus in the middle, as drawn in play.

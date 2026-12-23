@@ -158,6 +158,12 @@ namespace Game.Core
                 any = true;
                 held |= 1 << HourHand;
             }
+            // All of them, while time stands still.
+            if (TimeStands(boss))
+            {
+                any = true;
+                held = -1;
+            }
             foreach (var hazard in _hazards)
                 if (hazard.Shape == HazardShape.Sweep && hazard.Source == boss.Id) hazard.Held = any && (held & 1 << hazard.Hand) != 0;
         }

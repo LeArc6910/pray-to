@@ -3811,11 +3811,13 @@ namespace Game.Client
                     .Field("brands", root.View?.BrandsShown ?? 0).Field("worn", $"{root.View?.BrandWorn ?? BrandKind.None}").Field("bursts", root.View?.BrandBursts ?? 0)
                     .Field("frost", root.View?.FrostTiles ?? 0).Field("embers", root.View?.EmberTiles ?? 0).Field("stood", root.View?.TwinPiecesStood ?? 0).Raw('}'));
                 // The clock's (EB3, sweep.js "dial"): its hall, ring, grey and chains drawn, plates cracked, its pose, and its
-                // hands turning, held, and one lying across the player's plate.
+                // hands turning and held; the numbers and hands hung over what it holds, wheels rolled, blows wound back in
+                // violet, and the times its two hands met.
                 json.Field("dial", new Json('{').Field("hall", root.View?.ClockHallShown ?? false).Field("turn", root.View?.ClockRingTurn ?? 0).Field("still", root.View?.TimeStillShown ?? 0)
                     .Field("chains", root.View?.ChainsShown ?? 0).Field("cracked", root.View?.PlatesCracked ?? 0).Field("pose", root.View?.ColossusPoseShown ?? "")
                     .Field("hands", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Hand > 0)).Field("held", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Held))
-                    .Field("green", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Safe)).Raw('}'));
+                    .Field("numbers", root.View?.NumbersHung ?? 0).Field("needles", root.View?.HandsHung ?? 0).Field("wheels", root.View?.WheelsRolled ?? 0)
+                    .Field("wound", root.View?.WoundBackSeen ?? 0).Field("met", root.View?.MeetingsSeen ?? 0).Raw('}'));
                 // The hero's (EB2, sweep.js "echo"): his hut, noto ring and the last day's red sky drawn; echoes named, black
                 // blows struck, strokes landed, dummies cut in two and standing, and the times he has knelt;
                 // the way they roll as his sword's point shows it (RollHabit), cuts laid for it, and blows swung.

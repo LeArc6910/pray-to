@@ -21,7 +21,7 @@ dotnet run --project DevTools/CoreSandbox -- --boss 400 1 --boss-id crystal_quee
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_lord --gear obsidian_sword,obsidian_armor,obsidian_helmet,obsidian_boots,obsidian_ring,obsidian_amulet --classes warrior,fire_mage --level 34 --build
 # 쌍둥이 보스(EB1). 그림 미리보기는 --only gate_twins, 웹 점검 구역은 twins
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id gate_twins --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 53 --build
-# 왕국 거신(EB3). 그림·모션 GIF·소리는 out/anim/royal_colossus/(lair.png, motion/*.gif, sound/*.wav), 웹 점검 구역은 dial
+# 왕국 거신(EB3). 그림·모션 GIF·소리는 out/anim/royal_colossus/(lair.png, beats.png 멎은 바늘·숫자·톱니, motion/*.gif, sound/*.wav), 웹 점검 구역은 dial
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id royal_colossus --arena form --gear void_sword,void_armor,void_helmet,void_boots,void_ring,void_amulet --classes warrior,fire_mage --reaction 0.5 --level 50 --build
 dotnet run --project DevTools/ArtPreview -- --only royal_colossus
 # 용사 카일(EB2). 그림·모션 GIF·소리는 out/anim/hero_kyle/(kyle_*.png, motion/*.gif, sounds/*.wav), quick이면 GIF와 음악은 뺀다. 웹 점검 구역은 echo
@@ -260,6 +260,8 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sh
 # 역병 군단장: 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. 맞은 수에 썩은 바닥 피해는 넣지 않는다
 dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,rat_flood] --sheet
 dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shade,dawn] --sheet
+# 왕국 거신: 멎은 표시의 차례를 읽는다. 거꾸로 감기는 앞 공격 없이 찍으면 고리만 오니 앞 공격을 먼저 쓴다
+dotnet run --project DevTools/ArtPreview/PatternStage -- royal_colossus 'arm_slam>wind_back,time_stop' --sheet
 # 용사 카일: 버릇(구른 쪽)이 칼끝에 보이고 그쪽을 벤다
 dotnet run --project DevTools/ArtPreview/PatternStage -- hero_kyle thrust,last_day --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습

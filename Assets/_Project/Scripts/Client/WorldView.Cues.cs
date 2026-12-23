@@ -36,6 +36,7 @@ namespace Game.Client
         // charge's later run) is as it was.
         float HeldProgress(HazardState hazard, float progress)
         {
+            if (HeldByTime(hazard)) return ReleasedProgress(hazard, progress);
             var sheet = AttackOf(hazard);
             var attack = sheet?.ForPhase(_bossPhaseInView);
             if (sheet != null) HeldWhy = $"{sheet.Id}:p{_bossPhaseInView}:h{attack.Hold}:d{hazard.Duration}:t{World.Ticks(attack.Telegraph)}";
