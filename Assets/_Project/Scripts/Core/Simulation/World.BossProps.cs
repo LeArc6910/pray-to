@@ -142,6 +142,7 @@ namespace Game.Core
                 PropKind.Crystal => CrystalShare,
                 PropKind.Egg => EggShare,
                 PropKind.Banner => BannerShare,
+                PropKind.Nest => NestShare,
                 _ => 0,
             };
             return share > 0 ? Math.Max(1, boss.MaxHealth * share) : 0;

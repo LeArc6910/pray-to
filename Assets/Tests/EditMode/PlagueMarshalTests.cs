@@ -5,9 +5,10 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The plague marshal Morvis (EB4, Docs/EndgameBosses.md 2.1, World.PlagueMarshal.cs): the body that falls apart into a
-    // swarm and comes together again (N3), the rats its spores raise (N12), the walls whose gaps run over the lit caps
-    // (N13), its plague banner, its rotting hall behind the mushroom forest and what it leaves.
+    // The plague marshal Morvis (EB4, Docs/BossRework.md 4.5, World.PlagueMarshal.cs): the ground that rots under its blows
+    // and the heaps of rats that hold it, the body that falls apart into a triangle of packs and comes together again (N3),
+    // the walls whose gaps run over the sound caps (N13), its three banners, its rotting hall behind the mushroom forest
+    // and what it leaves.
     public class PlagueMarshalTests
     {
         static readonly Vec2 Home = TileMap.Center(20, 22);
@@ -63,16 +64,29 @@ namespace Game.Core.Tests
             var marshal = Bosses.Staged.Find("plague_marshal");
             Assert.IsFalse(marshal.Attacks.Any(a => a.Warning == AttackWarning.Hidden));
             CollectionAssert.AreEquivalent(new[] { "plague_banner", "rat_flood" }, marshal.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
-            foreach (var attack in marshal.Attacks.Where(a => a.Weight > 0 && a.Shape != AttackShape.Summon))
+            foreach (var attack in marshal.Attacks)
             {
                 var world = Fight(out var boss, out _);
                 Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
                 Run(world, attack.Telegraph * 0.5f);
                 // A wall is drawn from its telegraph on, before it starts to roll.
-                // Falling apart strikes nothing: the heaps mark their own blows, and the landing is marked in its time.
-                if (attack.Shape == AttackShape.Swarm) continue;
                 Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id && (h.StartTick <= world.Tick || h.Shape == HazardShape.Wave)), $"{attack.Id}: marked");
             }
+        }
+
+        // The mark it comes together on, and how many lines of its packs were shown before.
+        static Hazard Landing(World world, Boss marshal, out int lines)
+        {
+            Hazard landing = null;
+            int swarm = marshal.Definition.CauseOf(Attack("swarm"));
+            var seen = new HashSet<int>();
+            Until(world, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Source == marshal.Id && h.Cause == swarm && h.Beat != 0 && h.Shape == HazardShape.Line)) seen.Add(h.Id);
+                return (landing = world.Hazards.FirstOrDefault(h => h.Source == marshal.Id && h.Cause == swarm && h.Beat == 0 && h.Shape == HazardShape.Circle)) != null;
+            }, 8, "the spot is marked");
+            lines = seen.Count;
+            return landing;
         }
 
         [Test]
@@ -83,18 +97,13 @@ namespace Game.Core.Tests
             Assert.IsFalse(Of(world, marshal, PropKind.Rats).Any(p => p.Lit), "no copy in the second phase");
             Assert.IsTrue(marshal.Invulnerable, "the body itself is not there to be struck");
             float health = marshal.Health;
-            int swarm = marshal.Definition.CauseOf(Attack("swarm"));
-            int bites = 0;
-            Hazard landing = null;
-            Until(world, () =>
-            {
-                bites += world.Hazards.Count(h => h.Source == marshal.Id && h.Cause != swarm && h.StartTick == world.Tick);
-                landing = landing ?? world.Hazards.FirstOrDefault(h => h.Source == marshal.Id && h.Cause == swarm);
-                return landing != null;
-            }, 8, "the spot is marked");
-            Assert.Greater(bites, 1, "the heaps bite by themselves, each marked");
+            var landing = Landing(world, marshal, out int lines);
+            Assert.GreaterOrEqual(lines, 4 * 3, "each of the three runs four times, each run marked");
             Assert.AreEqual(Attack("swarm").Radius, landing.Size, 0.01f);
-            Assert.GreaterOrEqual(landing.ResolveTick - world.Tick, World.Ticks(1.5f), "time to walk out of it");
+            Assert.GreaterOrEqual(landing.ResolveTick - world.Tick, World.Ticks(World.SwarmGather) - 1, "time to walk out of it");
+            var ring = world.Hazards.Single(h => h.Source == marshal.Id && h.Beat == 0 && h.Shape == HazardShape.Ring);
+            Assert.AreEqual(landing.ResolveTick + World.Ticks(World.SwarmRing), ring.ResolveTick);
+            Assert.Less(ring.Width, landing.Size, "no way to stand between the two");
             Until(world, () => marshal.State != BossState.Scatter, 3, "it stands up again");
             Assert.Less(Vec2.Distance(marshal.Position, landing.Position), 0.5f);
             Assert.AreEqual(BossState.Recover, marshal.State, "none broken, no stagger");
@@ -112,9 +121,8 @@ namespace Game.Core.Tests
             world.ForceBreak(heap);
             Assert.AreEqual(health - share, marshal.Health, 1);
             Assert.AreEqual(2, Of(world, marshal, PropKind.Rats).Count);
-            int swarm = marshal.Definition.CauseOf(Attack("swarm"));
-            Hazard landing = null;
-            Until(world, () => (landing = world.Hazards.FirstOrDefault(h => h.Source == marshal.Id && h.Cause == swarm)) != null, 8, "the landing");
+            var landing = Landing(world, marshal, out int lines);
+            Assert.AreEqual(4 * 2, lines, "its side of the triangle is open");
             Assert.Less(landing.Size, Attack("swarm").Radius - 0.2f, "a smaller body");
             Assert.Less(landing.Damage, Attack("swarm").Damage * 1.5f);
             Until(world, () => marshal.State != BossState.Scatter, 3, "it stands up again");
@@ -129,7 +137,8 @@ namespace Game.Core.Tests
             foreach (var heap in Of(world, marshal, PropKind.Rats)) world.ForceBreak(heap);
             Assert.AreEqual(BossState.Stun, marshal.State);
             Assert.AreEqual(World.Ticks(World.SwarmBroken), marshal.StateTicks, 2);
-            Assert.IsFalse(world.Hazards.Any(h => h.Source == marshal.Id && h.ResolveTick > world.Tick), "nothing left to land");
+            int swarm = marshal.Definition.CauseOf(Attack("swarm"));
+            Assert.IsFalse(world.Hazards.Any(h => h.Source == marshal.Id && h.Cause == swarm && h.ResolveTick > world.Tick), "nothing left to land");
         }
 
         // What the heaps take never carries it past its next phase: that comes once it stands together.
@@ -151,7 +160,7 @@ namespace Game.Core.Tests
             {
                 var world = Scattered(out var marshal, out _, 3, seed);
                 var heaps = Of(world, marshal, PropKind.Rats);
-                Assert.AreEqual(5, heaps.Count);
+                Assert.AreEqual(3, heaps.Count);
                 var copy = heaps.Single(p => p.Lit);
                 float health = marshal.Health;
                 Run(world, 1.2f);
@@ -167,75 +176,171 @@ namespace Game.Core.Tests
             }
         }
 
-        [Test]
-        public void ARatThatFallsInItsSporesGetsUpOnceAndOneOutsideDoesNot()
+        // ---- The ground that rots ----
+
+        static World Rotting(out Boss marshal, out Player player, int phase = 1)
         {
-            var world = Fight(out var marshal, out var player);
-            Assert.IsTrue(world.ForceAttack(marshal, "spore_breath"));
-            Until(world, () => world.Hazards.Any(h => h.Shape == HazardShape.Venom && h.Source == marshal.Id), 4, "the spores lie there");
-            var pool = world.Hazards.First(h => h.Shape == HazardShape.Venom && h.Source == marshal.Id);
-            Enemy Rat(Vec2 at)
+            var world = Fight(out marshal, out player);
+            marshal.Phase = phase;
+            foreach (var id in new[] { "spear_thrust", "rat_charge", "spore_breath", "spear_thrust", "rat_charge", "spore_breath" })
             {
-                var rat = world.SpawnEnemy(Monsters.Shipped.Find("plague_rat"), at);
-                rat.FromBoss = true;
-                return rat;
+                Assert.IsTrue(world.ForceAttack(marshal, id));
+                Run(world, 4);
             }
-            var away = Rat(pool.Position + new Vec2(pool.Size + 1.5f, 0));
-            world.Hurt(away, player, 1e7f);
-            Run(world, World.TickSeconds);
-            Assert.IsEmpty(Of(world, marshal, PropKind.Carrion), "outside it stays down");
-            world.Hurt(Rat(pool.Position), player, 1e7f);
-            Run(world, World.TickSeconds);
-            Assert.AreEqual(1, Of(world, marshal, PropKind.Carrion).Count, "it lies there to be seen");
-            Until(world, () => world.Enemies.Any(e => !e.IsDead && e.Risen), World.CarrionSeconds + 0.5f, "it gets up");
-            Assert.IsEmpty(Of(world, marshal, PropKind.Carrion));
-            world.Hurt(world.Enemies.First(e => !e.IsDead && e.Risen), player, 1e7f);
-            Run(world, World.TickSeconds);
-            Assert.IsEmpty(Of(world, marshal, PropKind.Carrion), "only once");
+            return world;
         }
 
-        // Each wall's gap runs over another lit cap: standing by each in turn, not a scratch.
         [Test]
-        public void TheFloodsGapsRunOverTheLitCaps()
+        public void ItsBlowsRotTheGroundUpToTheMostOfItsPhase()
+        {
+            float last = 0;
+            for (int phase = 1; phase <= 3; phase++)
+            {
+                var world = Rotting(out var marshal, out _, phase);
+                var floor = marshal.Floor;
+                Assert.IsNotNull(floor);
+                float share = floor.Spoilt / (float)floor.Ground;
+                Assert.Greater(share, last, $"phase {phase}: more of it than before");
+                Assert.LessOrEqual(share, new[] { 0.26f, 0.34f, 0.41f }[phase - 1], $"phase {phase}");
+                last = share;
+            }
+        }
+
+        [Test]
+        public void TheRotSlowsBitesAndCreeps()
+        {
+            var world = Fight(out var marshal, out var player);
+            Assert.IsTrue(world.ForceAttack(marshal, "spear_thrust"));
+            Until(world, () => marshal.Floor != null && marshal.Floor.Spoilt > 0, 3, "the first thrust rots its line");
+            world.ForceBreak(Of(world, marshal, PropKind.Nest)[0]);
+            world.ForceBreak(Of(world, marshal, PropKind.Nest)[0]);
+            marshal.State = BossState.Recover;
+            marshal.StateTicks = World.Ticks(20);
+            int before = marshal.Floor.Spoilt;
+            Run(world, 5);
+            Assert.Greater(marshal.Floor.Spoilt, before + 3, "it creeps");
+            var rotten = marshal.Floor.Within(at => marshal.Floor.At(at) == BossFloor.Rotten);
+            player.Position = TileMap.Center(rotten[rotten.Count / 2].X, rotten[rotten.Count / 2].Y);
+            player.HolyShield = 0;
+            player.Health = player.Stats.MaxHealth;
+            float health = player.Health;
+            Run(world, World.RotSeconds + 0.1f, shielded: false);
+            Assert.Less(player.Health, health, "it bites");
+            Assert.GreaterOrEqual(player.Health, health - MathF.Ceiling(Attack("spear_thrust").Damage * World.RotShare) * 2, "a little of a blow");
+            Assert.Greater(player.Afflictions.WadeTicks, 0, "and holds the feet");
+        }
+
+        [Test]
+        public void AHeapBrokenHealsTheGroundAndACapComesUp()
+        {
+            var world = Rotting(out var marshal, out _, 2);
+            var nests = Of(world, marshal, PropKind.Nest);
+            if (nests.Count == 0) { Assert.IsTrue(world.ForceAttack(marshal, "call_rats")); Run(world, 4); nests = Of(world, marshal, PropKind.Nest); }
+            Assert.IsNotEmpty(nests);
+            var floor = marshal.Floor;
+            int Near(Vec2 at) => floor.Within(p => Vec2.Distance(p, at) <= World.NestHeals && floor.At(p) == BossFloor.Rotten).Count;
+            var nest = nests.OrderByDescending(n => Near(n.Position)).First();
+            Assert.Greater(Near(nest.Position), 0);
+            world.ForceBreak(nest);
+            Assert.AreEqual(0, Near(nest.Position), "sound again");
+            var cap = Of(world, marshal, PropKind.Cap).Single();
+            Assert.Less(Vec2.Distance(cap.Position, nest.Position), 0.01f);
+            Run(world, 6);
+            Assert.IsFalse(floor.Within(p => Vec2.Distance(p, cap.Position) <= World.CapKeeps).Any(t => floor.At(t.X, t.Y) == BossFloor.Rotten), "the rot keeps off a cap");
+        }
+
+        [Test]
+        public void HeCallsMoreHeapsAndTheirMarksComeFromThem()
+        {
+            var world = Fight(out var marshal, out _);
+            Assert.AreEqual(3, Of(world, marshal, PropKind.Nest).Count, "three to begin with");
+            Assert.IsTrue(world.ForceAttack(marshal, "call_rats"));
+            Run(world, 0.1f);
+            var nests = Of(world, marshal, PropKind.Nest);
+            Assert.AreEqual(5, nests.Count);
+            var rings = world.Hazards.Where(h => h.Source == marshal.Id && h.Shape == HazardShape.Ring).ToList();
+            Assert.AreEqual(4, rings.Count);
+            foreach (var ring in rings) Assert.IsTrue(nests.Any(n => Vec2.Distance(n.Position, ring.Position) < 0.05f));
+            var broken = nests.First(n => Vec2.Distance(n.Position, rings[0].Position) < 0.05f);
+            world.ForceBreak(broken);
+            Assert.IsFalse(world.Hazards.Contains(rings[0]), "broken, its mark is gone");
+            Assert.AreEqual(3, world.Hazards.Count(h => h.Source == marshal.Id && h.Shape == HazardShape.Ring));
+            Run(world, 4);
+            Assert.IsTrue(world.ForceAttack(marshal, "call_rats"));
+            Run(world, 0.1f);
+            Assert.AreEqual(World.MostNests, Of(world, marshal, PropKind.Nest).Count, "never more than that");
+        }
+
+        [Test]
+        public void ItAllHealsWhenTheFightIsOver()
+        {
+            var world = Rotting(out var marshal, out var player);
+            Assert.Greater(marshal.Floor.Spoilt, 0);
+            world.Hurt(marshal, (int)(marshal.MaxHealth * 2));
+            Run(world, 1);
+            Assert.AreEqual(0, marshal.Floor?.Spoilt ?? 0);
+        }
+
+        // ---- The flood ----
+
+        // Each wall comes a quarter turn on from the last. Over a sound cap near enough its gap is whole, and it uses the cap
+        // up; with none, it is narrow and a step to the side.
+        [Test]
+        public void TheFloodsGapsRunOverTheSoundCaps()
         {
             for (ulong seed = 1; seed <= 6; seed++)
             {
                 var world = Fight(out var marshal, out var player, seed);
-                world.Hurt(marshal, (int)(marshal.MaxHealth * 0.6f));
-                var boss = marshal;
-                Until(world, () => boss.Phase == 3 && boss.State != BossState.Roar, 12, "its last phase");
-                Assert.GreaterOrEqual(Of(world, marshal, PropKind.Cap).Count, 3, $"seed {seed}");
+                marshal.Phase = 3;
+                foreach (var nest in Of(world, marshal, PropKind.Nest)) world.ForceBreak(nest);
+                var caps = Of(world, marshal, PropKind.Cap);
+                Assert.That(caps.Count, Is.InRange(3, World.MostCaps));
+                player.Position = caps[0].Position + (marshal.Home - caps[0].Position).Normalized;
                 Assert.IsTrue(world.ForceAttack(marshal, "rat_flood"));
-                Run(world, 0.3f, () => player.Health = player.Stats.MaxHealth);
-                var caps = Of(world, marshal, PropKind.Cap).Where(c => c.Lit).OrderBy(c => c.Order).ToList();
-                Assert.GreaterOrEqual(caps.Count, 2, $"seed {seed}: more than one is lit");
+                Run(world, 0.1f);
+                var flood = Attack("rat_flood");
                 var walls = world.Hazards.Where(h => h.Source == marshal.Id && h.Shape == HazardShape.Wave).OrderBy(h => h.StartTick).ToList();
-                Assert.AreEqual(3, walls.Count);
-                foreach (var wall in walls)
+                Assert.AreEqual(4, walls.Count);
+                Assert.IsTrue(walls.Any(w => w.OfProp != 0), $"seed {seed}: at least one runs over a cap");
+                for (int i = 0; i < walls.Count; i++)
                 {
+                    var wall = walls[i];
+                    if (i > 0) Assert.AreEqual(0, Vec2.Dot(wall.Direction, walls[i - 1].Direction), 0.01f, "a quarter turn on");
+                    if (wall.OfProp == 0) { Assert.AreEqual(flood.Width * World.FloodNarrow, wall.Width, 0.01f); continue; }
+                    Assert.AreEqual(flood.Width, wall.Width, 0.01f);
                     var cap = caps.Single(c => c.Id == wall.OfProp);
-                    float off = Vec2.Dot(cap.Position - wall.Position, new Vec2(-wall.Direction.Y, wall.Direction.X));
-                    Assert.Less(MathF.Abs(off), 0.05f, $"seed {seed}: the gap is over its cap");
+                    Assert.Less(MathF.Abs(Vec2.Dot(cap.Position - wall.Position, new Vec2(-wall.Direction.Y, wall.Direction.X))), 0.05f, $"seed {seed}: over its cap");
                 }
-                for (int i = 1; i < walls.Count; i++) Assert.AreNotEqual(walls[i - 1].OfProp, walls[i].OfProp, "never the same twice in a row");
-                Run(world, 7);
-                Assert.IsFalse(Of(world, marshal, PropKind.Cap).Any(c => c.Lit), "dark again once the flood is over");
+                int used = walls.Count(w => w.OfProp != 0);
+                Run(world, 8);
+                Assert.AreEqual(caps.Count - used, Of(world, marshal, PropKind.Cap).Count, $"seed {seed}: used up");
             }
         }
 
+        // ---- The three banners ----
+
         [Test]
-        public void ItsBannerBrokenTheBandsStillToComeAreGone()
+        public void ABannerBrokenOnlyItsRingsGoAndTheLastMakesItStagger()
         {
             var world = Fight(out var marshal, out _);
             marshal.Phase = 2;
             Assert.IsTrue(world.ForceAttack(marshal, "plague_banner"));
-            Run(world, 0.3f);
-            var banner = Of(world, marshal, PropKind.Banner).Single();
-            int bands = marshal.Definition.CauseOf(Attack("plague_banner"));
-            Assert.Greater(world.Hazards.Count(h => h.Source == marshal.Id && h.Cause == bands), 0);
-            Assert.Greater(banner.Until, world.Hazards.Where(h => h.Source == marshal.Id && h.Cause == bands).Max(h => h.ResolveTick), "it stands until the last band of the second sweep");
-            world.ForceBreak(banner);
-            Assert.AreEqual(0, world.Hazards.Count(h => h.Source == marshal.Id && h.Cause == bands && h.ResolveTick > world.Tick));
+            Run(world, 1.2f);
+            var banners = Of(world, marshal, PropKind.Banner);
+            Assert.AreEqual(3, banners.Count);
+            int Rings(BossProp b) => world.Hazards.Count(h => h.Source == marshal.Id && h.Shape == HazardShape.Ring && Vec2.Distance(h.Position, b.Position) < 0.05f);
+            foreach (var banner in banners) Assert.AreEqual(1, Rings(banner));
+            world.ForceBreak(banners[0]);
+            Assert.AreEqual(0, Rings(banners[0]));
+            Assert.AreEqual(1, Rings(banners[1]));
+            Assert.AreNotEqual(BossState.Stun, marshal.State);
+            int came = 0;
+            Run(world, 1.5f, () => came += Rings(banners[0]));
+            Assert.AreEqual(0, came, "none of its rings come after");
+            Assert.Greater(Rings(banners[1]) + Rings(banners[2]), 0, "the others' do");
+            world.ForceBreak(banners[1]);
+            world.ForceBreak(banners[2]);
+            Assert.IsFalse(world.Hazards.Any(h => h.Source == marshal.Id && h.Shape == HazardShape.Ring && h.ResolveTick > world.Tick));
             Assert.AreEqual(BossState.Stun, marshal.State);
         }
 

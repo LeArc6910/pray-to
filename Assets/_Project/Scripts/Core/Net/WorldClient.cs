@@ -1440,6 +1440,9 @@ namespace Game.Core
                     case MessageType.TileChanges:
                         if (Map != null) ApplyTileChanges(TileChangesMessage.Decode(data));
                         break;
+                    case MessageType.BossFloor:
+                        ApplyFloor(BossFloorMessage.Decode(data));
+                        break;
                     case MessageType.CropChanges:
                         if (Map != null) ApplyCropChanges(CropChangesMessage.Decode(data));
                         break;
@@ -2403,6 +2406,17 @@ namespace Game.Core
                 _changedTiles.Add(change);
                 _builtTiles[change.Y * Map.Width + change.X] = change.Type;
             }
+        }
+
+        readonly Dictionary<int, BossFloor> _floors = new Dictionary<int, BossFloor>();
+
+        // The ground of each boss's arena that its fight has spoilt (BossFloor), as the host last told it.
+        public IReadOnlyCollection<BossFloor> BossFloors => _floors.Values;
+
+        void ApplyFloor(BossFloorMessage message)
+        {
+            if (message.Floor == null) _floors.Remove(message.Boss);
+            else _floors[message.Boss] = message.Floor;
         }
 
         void ApplyCropChanges(CropChangesMessage message)

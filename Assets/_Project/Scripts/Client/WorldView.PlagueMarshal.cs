@@ -7,8 +7,9 @@ namespace Game.Client
 {
     // ---- The plague marshal (EB4, Docs/Bosses.md 역병 군단장 모르비스): a hundred years dead, a suit of brass plates
     // full of rats. Struck, rats jump out of it; it falls apart into heaps that run and bite by themselves and comes
-    // together again; its rotten banner turns the whole room the colour of old brass; its flood of rats parts only
-    // round the lit caps. At the end the plates go down one by one, the rats leave, and the helm lies there. The rules
+    // together again; what it strikes rots and creeps (WorldView.PlagueMarshal.Rot.cs) until a nest of rats is
+    // broken there and a cap comes up; its banners turn the whole room the colour of old brass; its flood of rats parts
+    // only over those caps. At the end the plates go down one by one, the rats leave, and the helm lies there. The rules
     // are World.PlagueMarshal.cs, the pictures PlagueMarshalArt. ----
     sealed partial class WorldView
     {
@@ -24,14 +25,15 @@ namespace Game.Client
         Vector3 _marshalHead, _marshalBeak, _marshalTip, _marshalButt, _marshalStep;
 
         // For the playtests: the heaps drawn now, the most at once, those broken, whether a copy in the helm was seen,
-        // the times it came together, the banner up, the dead rats raised, the caps lit now, and its falls.
+        // the times it came together, the banners up, the nests broken, the caps lit now, and its falls.
         public int MarshalHeapsDrawn { get; private set; }
         public int MarshalHeapsMost { get; private set; }
         public int MarshalHeapsBroken { get; private set; }
         public bool MarshalCopySeen { get; private set; }
         public int MarshalGatherings { get; private set; }
         public bool MarshalBannerUp { get; private set; }
-        public int MarshalRisen { get; private set; }
+        public int MarshalBanners { get; private set; }
+        public int MarshalNestsBroken { get; private set; }
         public int MarshalCapsLit { get; private set; }
         public int MarshalFallen { get; private set; }
         public float MarshalMurkShown => _marshalMurk;
@@ -172,7 +174,7 @@ namespace Game.Client
         }
 
         readonly List<LooseRat> _marshalRats = new List<LooseRat>();
-        const int LooseMost = 60;
+        const int LooseMost = 140;
 
         // up: how high off the ground it starts; toward: which way most of them run (zero: every way).
         void LooseRats(Vector3 at, int count, float pace, float life, float up = 0, Vector3 toward = default)
@@ -393,65 +395,91 @@ namespace Game.Client
                 _shake = Mathf.Max(_shake, most);
                 if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
             }
+            string beat = BeatOf(hazard)?.Id;
+            void Under(FxRamp ramp) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
             switch (id)
             {
-                case "spear_thrust":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false);
-                    KyleLine(at + along * 0.8f, at + along * hazard.Size, 1.3f, MarshalBrass);
+                case "spear_thrust" when hazard.Shape == HazardShape.Line:
+                {
+                    // The spear itself, from hand to wall, and the furrow it leaves.
+                    Under(FxRamp.Dust);
+                    var tip = at + along * hazard.Size;
+                    KyleLine(at + along * 0.8f, tip, beat == "thrust" ? 1.5f : 1.2f, MarshalBrass);
+                    Scars(at, along, hazard.Size, 0);
                     for (float d = 2; d < hazard.Size; d += 2) Chips(at + along * d, along, FxRamp.Dust, 2, 14, 100);
-                    Chips(at + along * hazard.Size, along, FxRamp.Steel, 5, 18, 60);
+                    Chips(tip, along, FxRamp.Steel, 5, 18, 60);
                     Jolt(0.12f, 0.02f);
                     Hear(Sound.MarshalThrust, at + along * 2, 0.9f);
                     return true;
+                }
                 case "rat_charge":
-                    BlastLanded(hazard, FxRamp.Dust, strength: 0.7f);
-                    return true;
-                case "spore_breath":
-                    BlastLanded(hazard, FxRamp.Leaf, chunks: false, wave: false);
-                    Explode(at, hazard.Size * 0.8f, FxRamp.Leaf);
-                    Chips(at, Vector3.up, FxRamp.Leaf, 8, hazard.Size * 12, 360);
+                case "swarm_run":
+                case "swarm" when hazard.Shape == HazardShape.Line:
+                    // Not a blow but rats: they pour down the whole of the strip and leave it clawed.
+                    Under(FxRamp.Dust);
+                    Stampede(at, along, hazard.Size, hazard.Width);
+                    Scars(at, along, hazard.Size, hazard.Width);
                     Jolt(0.1f);
-                    Hear(Sound.MarshalSpores, at, 0.9f);
+                    HearOnce(ref _marshalRushHeard, Sound.MarshalBite, at + along * Mathf.Min(hazard.Size / 2, 17), 0.8f);
                     return true;
-                case "swarm":
+                case "swarm" when beat == null:
                     // All of them on one spot and it stands up out of them (MarshalGathers has the rest).
                     BlastLanded(hazard, FxRamp.Leaf);
                     AddBossFx(BossFx.Slam, at, c);
                     Jolt(0.35f, 0.05f);
                     return true;
-                case "swarm_bite":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false);
-                    LooseRats(at, 4, 3.5f, 0.4f, 0.3f);
-                    AddFlash(at + new Vector3(0, 0.3f, 0), 0.7f, MarshalRot, FlashKind.Impact);
-                    Jolt(0.06f);
+                case "swarm":
+                    Under(FxRamp.Dust);
+                    LooseRats(at, 22, hazard.Size * 2.4f, 0.55f, 0.6f);
+                    Jolt(0.2f);
+                    return true;
+                case "call_rats" when beat == "round":
+                case "swarm_bite" when hazard.Shape == HazardShape.Ring:
+                    Under(FxRamp.Dust);
+                    RatWheel(at, hazard.Width + 0.6f, hazard.Size - 0.5f, 0.55f, 17);
+                    Jolt(0.1f);
                     Hear(Sound.MarshalBite, at, 0.7f);
                     return true;
-                case "swarm_run":
-                    // The strip is rats, not a blow: they stream down it and the dust stays behind.
-                    var over = new Vector3(-along.y, along.x, 0);
-                    for (float d = 0; d < hazard.Size - 1; d += 0.4f)
-                    {
-                        LooseRats(at + along * d + over * Random.Range(-0.75f, 0.75f) * (hazard.Width / 2), 1, 9, 0.32f, 0, along);
-                        if (Random.value < 0.6f) Chips(at + along * d, along, FxRamp.Dust, 2, 10, 90);
-                    }
-                    Jolt(0.06f);
-                    Hear(Sound.MarshalBite, at + along * 2, 0.7f);
+                case "call_rats" when beat == "snout":
+                case "swarm_bite":
+                    // The jaws have shut over it (MarshalWarned): what they threw up.
+                    Under(FxRamp.Dust);
+                    LooseRats(at, 6, 4.5f, 0.45f, 0.3f);
+                    Chips(at, Vector3.up, FxRamp.Dust, 6, 20, 200);
+                    Jolt(0.14f, 0.02f);
+                    Hear(Sound.MarshalBite, at, 1);
                     return true;
                 case "plague_banner":
-                    // One strip of the room rotting, bursting with spores from end to end.
-                    BlastLanded(hazard, FxRamp.Leaf, sparks: false, chunks: false, light: false, wave: false);
-                    if (hazard.Shape != HazardShape.Line) c.Dir -= 90;
-                    AddBossFx(BossFx.FireBand, at, c);
+                    Under(FxRamp.Leaf);
                     Jolt(0.2f, 0.02f);
                     if (Time.time - _marshalBandHeard > 0.5f) Hear(Sound.MarshalBannerRelease, at, 1);
                     else Hear(Sound.MarshalSpores, at, 0.7f);
                     _marshalBandHeard = Time.time;
+                    return true;
+                case "spore_breath":
+                case "call_rats":
+                case "spear_thrust":
+                    // The mushrooms that stood in it burst (MarshalWarned), all over it.
+                    Under(FxRamp.Leaf);
+                    Chips(at, Vector3.up, FxRamp.Leaf, 8, Mathf.Min(50, hazard.Size * 12), 360);
+                    Jolt(0.1f);
+                    HearOnce(ref _marshalSporeHeard, Sound.MarshalSpores, at, 0.9f);
                     return true;
                 default:
                     BlastLanded(hazard, FxRamp.Leaf);
                     Jolt(0.1f);
                     return true;
             }
+        }
+
+        float _marshalRushHeard = -10, _marshalSporeHeard = -10;
+
+        // Several that land together are heard as one.
+        void HearOnce(ref float heard, Sound sound, Vector3 at, float volume)
+        {
+            if (Time.time - heard < 0.12f) return;
+            heard = Time.time;
+            Hear(sound, at, volume);
         }
 
         float _marshalBandHeard = -10;
@@ -472,7 +500,7 @@ namespace Game.Client
         static readonly List<int> _plagueGone = new List<int>();
         const float CapWilts = 7;
 
-        bool IsPlagueProp(PropState prop) => prop.Kind == PropKind.Rats || prop.Kind == PropKind.Carrion || prop.Kind == PropKind.Cap
+        bool IsPlagueProp(PropState prop) => prop.Kind == PropKind.Rats || prop.Kind == PropKind.Nest || prop.Kind == PropKind.Cap
             || prop.Kind == PropKind.Banner && (_bossInView?.Id == MarshalId || _plagueHall);
 
         bool DrawPlagueProp(PropState prop)
@@ -483,7 +511,7 @@ namespace Game.Client
             {
                 thing = new PlagueThing { Renderer = Renderer(_root.transform, "Plague " + prop.Kind, null, Color.white), Kind = prop.Kind, At = goal, Born = Time.time, Health = prop.Health };
                 _plagueThings[prop.Id] = thing;
-                if (prop.Kind == PropKind.Carrion) Hear(Sound.MarshalCarrion, goal, 0.8f);
+                if (prop.Kind == PropKind.Nest && _marshalMarks.Count > 0) Hear(Sound.MarshalCarrion, goal, 0.8f);
                 if (prop.Kind == PropKind.Banner)
                 {
                     Hear(Sound.BannerPlant, goal, 0.9f);
@@ -494,7 +522,7 @@ namespace Game.Client
             if (prop.Health < thing.Health)
             {
                 thing.Struck = Time.time;
-                if (prop.Kind == PropKind.Rats && Time.time >= thing.SpurtAt)
+                if ((prop.Kind == PropKind.Rats || prop.Kind == PropKind.Nest) && Time.time >= thing.SpurtAt)
                 {
                     thing.SpurtAt = Time.time + 0.12f;
                     LooseRats(thing.At, 2, 3.4f, 0.6f, 0.8f);
@@ -514,12 +542,7 @@ namespace Game.Client
                 {
                     // Told twenty times a second; drawn on the way there.
                     thing.At = (goal - thing.At).sqrMagnitude > 9 ? goal : Vector3.Lerp(thing.At, goal, 1 - Mathf.Exp(-22 * Time.deltaTime));
-                    bool aimed = false;
-                    foreach (var mark in _client.Hazards())
-                    {
-                        string blow = AttackOf(mark.State)?.Id;
-                        if (blow == "swarm_run" ? Vec2.Distance(mark.State.Position, prop.Position) < 0.5f : blow == "swarm_bite" && Vec2.Distance(mark.State.Position, prop.Position) < 2.4f) { aimed = true; break; }
-                    }
+                    bool aimed = MarkedFrom(prop.Position);
                     int number = Mathf.Max(0, prop.Order - 1), frame = Mathf.FloorToInt(Time.time * 11 + number) % PlagueMarshalArt.HeapFrames;
                     bool helm = prop.Lit;
                     renderer.sprite = Sprites.Get($"fx/ratheap/{number}/{helm}/{aimed}/{frame}", () => PlagueMarshalArt.Heap(number, helm, frame, aimed), new Vector2(0.5f, 5 / 46f));
@@ -530,11 +553,16 @@ namespace Game.Client
                     if (helm) MarshalCopySeen = true;
                     break;
                 }
-                case PropKind.Carrion:
+                case PropKind.Nest:
                 {
-                    int risen = Mathf.Clamp(Mathf.FloorToInt(age / World.CarrionSeconds * 8), 0, 8), frame = Mathf.FloorToInt(Time.time * 8) % 4;
-                    renderer.sprite = Sprites.Get($"fx/carrion/{risen}/{frame}", () => PlagueMarshalArt.Carrion(risen / 8f, frame), new Vector2(0.5f, 0.1f));
-                    if (risen >= 6) shake = Mathf.Sin(Time.time * 70) * 0.03f;
+                    // Its mouth lights when something is about to come out of it.
+                    bool aimed = MarkedFrom(prop.Position);
+                    int number = prop.Id & 1, frame = Mathf.FloorToInt(Time.time * (aimed ? 12 : 5) + prop.Id) % 4;
+                    renderer.sprite = Sprites.Get($"fx/plaguenest/{number}/{aimed}/{frame}", () => PlagueMarshalArt.Nest(number, frame, aimed), new Vector2(0.5f, 5f / PlagueMarshalArt.NestHeight));
+                    float up = Mathf.Clamp01(0.3f + age * 2.5f);
+                    renderer.transform.localScale = new Vector3(1, up, 1);
+                    if (aimed) shake += Mathf.Sin(Time.time * 70) * 0.03f;
+                    HeapBar(thing, prop.Health < 255 ? prop.Health / 255f : -1, false);
                     thing.At = goal;
                     break;
                 }
@@ -559,6 +587,7 @@ namespace Game.Client
                     if (Random.value < Time.deltaTime * 14) Chips(goal + new Vector3(0.8f, 3.5f, 0), Vector3.up, FxRamp.Leaf, 1, 20, 90);
                     HeapBar(thing, prop.Health < 255 ? prop.Health / 255f : -1, false);
                     MarshalBannerUp = true;
+                    MarshalBanners++;
                     thing.At = goal;
                     break;
                 }
@@ -635,10 +664,14 @@ namespace Game.Client
                         // The last of them: it stands there again at once.
                         BreakHeap(at, thing.Lit);
                         break;
-                    case PropKind.Carrion when Time.time - thing.Born > World.CarrionSeconds - 0.4f:
-                        MarshalRisen++;
-                        Explode(at + new Vector3(0, 0.3f, 0), 0.6f, FxRamp.Leaf, air: true);
-                        AddFlash(at, 0.9f, MarshalRot, FlashKind.Ring);
+                    case PropKind.Nest when _bossInView?.Id == MarshalId && ActiveBoss is EntityView standing && !standing.IsDead && standing.BossState != BossState.Dormant:
+                        // Broken: the ground about it is clean again, and a sound cap stands there (World.PlagueMarshal.cs).
+                        MarshalNestsBroken++;
+                        Hear(Sound.MarshalHeapBreaks, at, 1);
+                        LooseRats(at, 10, 5, 0.7f, 0.4f);
+                        Explode(at + new Vector3(0, 0.4f, 0), 1.2f, FxRamp.Dust, air: true);
+                        Shockwave(at, 5, new Color(0.72f, 1, 0.62f), true);
+                        AddFlash(at, 3, new Color(0.72f, 1, 0.62f), FlashKind.Sparkles);
                         break;
                     case PropKind.Banner:
                         Hear(Sound.BannerFall, at, 0.9f);
@@ -684,6 +717,10 @@ namespace Game.Client
             MarshalHeapsMost = Mathf.Max(MarshalHeapsMost, MarshalHeapsDrawn);
             MarshalHeapsDrawn = MarshalCapsLit = 0;
             MarshalBannerUp = false;
+            MarshalBanners = 0;
+            WatchMarshalMarks();
+            UpdatePlagueFx();
+            DrawRot();
             UpdateLooseRats();
             for (int i = _withers.Count - 1; i >= 0; i--)
             {

@@ -148,6 +148,9 @@ namespace Game.Client
             return best;
         }
 
+        // What bites for less than this is no blow (the attack being filmed): the ground under the player.
+        float _least;
+
         IEnumerable<Boss> Bodies => _boss.Twin == null ? new[] { _boss } : new[] { _boss, _boss.Twin };
 
         public Film Film(string bodyId, BossAttack attack, int phase, string before = null)
@@ -187,6 +190,7 @@ namespace Game.Client
                 if (attack.Id == World.HourBell) for (int t = 0; t < World.Ticks(20) && !(World.HandsMeetIn(_boss) is int left && left >= wind && left <= wind + World.Ticks(0.5f)); t++) Idle();
             }
             World.ClearHits(_player.Id);
+            _least = attack.Damage / 8f;
             for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, Dial ? dodger : null, Vec2.Zero, actor);
             if (!World.ForceAttack(actor, attack.Id)) return null;
             bool begun = false;
@@ -200,7 +204,6 @@ namespace Game.Client
                 begun |= busy;
                 quiet = busy ? 0 : quiet + 1;
             }
-            film.Hits = World.HitCount(_player.Id);
             return film;
         }
 
@@ -341,7 +344,10 @@ namespace Game.Client
                 _tickClock -= World.TickSeconds;
                 Hold(actor, attack);
                 var (move, roll) = dodger?.Step(reaction) ?? (Vec2.Zero, false);
+                int before = World.HitCount(_player.Id);
                 Tick(move, aim, roll);
+                // Bad ground biting at who walks it (the plague marshal's rot) is not a blow it failed to get out of.
+                film.Hits += World.HitsOn(_player.Id).TakeLast(World.HitCount(_player.Id) - before).Count(h => h.Raw > _least);
             }
             Time.deltaTime = seconds;
             Time.time += seconds;

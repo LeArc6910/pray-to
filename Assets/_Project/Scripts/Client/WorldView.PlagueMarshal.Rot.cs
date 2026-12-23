@@ -1,0 +1,396 @@
+using System.Collections.Generic;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Client
+{
+    // ---- What is the plague marshal's alone on the floor (Docs/BossRework.md 4.5): the ground his blows rot, the
+    // mushrooms that come up under a mark and burst as it falls, the jaws of rats under a circle, the stampede down a
+    // strip, the rats that wheel round a ring, and the scars all of it leaves. The shared layers of a beat are
+    // WorldView.Surge.cs's, the pictures PlagueMarshalArt.Rot.cs. ----
+    sealed partial class WorldView
+    {
+        // A picture on the floor for a while: what it looks like and where it is by its age.
+        sealed class PlagueFx
+        {
+            public SpriteRenderer Renderer;
+            public float Born, Life, Fade;
+            public System.Func<float, Sprite> Look;
+            public System.Func<float, Vector3> Where;
+            // -1: sorted by its foot.
+            public int Order = -1;
+            // The mark it stands for, and when that falls: gone before then (its nest or banner broken), so is this.
+            public int Mark;
+            public float Lands;
+            public Color Tint = Color.white;
+        }
+
+        readonly List<PlagueFx> _plagueFx = new List<PlagueFx>();
+        const int PlagueFxMost = 300;
+
+        PlagueFx Plague(float born, float life, float fade, System.Func<float, Sprite> look, System.Func<float, Vector3> where)
+        {
+            if (_plagueFx.Count >= PlagueFxMost) return null;
+            var renderer = Renderer(_root.transform, "Plague fx", null, Color.white);
+            renderer.enabled = false;
+            var fx = new PlagueFx { Renderer = renderer, Born = born, Life = life, Fade = fade, Look = look, Where = where };
+            _plagueFx.Add(fx);
+            return fx;
+        }
+
+        void UpdatePlagueFx()
+        {
+            for (int i = _plagueFx.Count - 1; i >= 0; i--)
+            {
+                var fx = _plagueFx[i];
+                float age = Time.time - fx.Born;
+                if (age >= fx.Life)
+                {
+                    Object.Destroy(fx.Renderer.gameObject);
+                    _plagueFx.RemoveAt(i);
+                    continue;
+                }
+                if (fx.Mark != 0 && Time.time < fx.Lands - 0.12f && !_marshalMarks.ContainsKey(fx.Mark))
+                {
+                    // Called off: it sinks away at once.
+                    fx.Mark = 0;
+                    fx.Life = Mathf.Min(fx.Life, age + 0.2f);
+                    fx.Fade = 0.2f;
+                }
+                var sprite = age < 0 ? null : fx.Look(age);
+                fx.Renderer.enabled = sprite != null;
+                if (sprite == null) continue;
+                fx.Renderer.sprite = sprite;
+                var at = fx.Where(age);
+                fx.Renderer.transform.localPosition = at;
+                fx.Renderer.sortingOrder = fx.Order >= 0 ? fx.Order : FootOrder(at.y);
+                var tint = fx.Tint;
+                tint.a *= fx.Fade <= 0 ? 1 : Mathf.Clamp01((fx.Life - age) / fx.Fade);
+                fx.Renderer.color = tint;
+            }
+        }
+
+        // ---- The marks as they are laid ----
+
+        // His marks in play now, by id, and where each comes from.
+        readonly Dictionary<int, Vec2> _marshalMarks = new Dictionary<int, Vec2>();
+        readonly HashSet<int> _marshalTold = new HashSet<int>();
+
+        // Whether a mark starts from what stands here (a nest, a heap).
+        bool MarkedFrom(Vec2 at)
+        {
+            foreach (var pair in _marshalMarks)
+                if (Vec2.Distance(pair.Value, at) < 0.6f) return true;
+            return false;
+        }
+
+        void WatchMarshalMarks()
+        {
+            _marshalMarks.Clear();
+            if (_bossInView?.Id != MarshalId)
+            {
+                _marshalTold.Clear();
+                return;
+            }
+            foreach (var view in _client.Hazards())
+            {
+                var hazard = view.State;
+                var beat = BeatOf(hazard);
+                if (beat == null || BlowOf(hazard).Boss != MarshalId) continue;
+                _marshalMarks[hazard.Id] = hazard.Position;
+                if (_marshalTold.Add(hazard.Id)) MarshalWarned(hazard, beat, Time.time + beat.Tell * (1 - view.Progress));
+            }
+            if (_marshalTold.Count > 400) _marshalTold.RemoveWhere(id => !_marshalMarks.ContainsKey(id));
+        }
+
+        void MarshalWarned(HazardState hazard, BossBeat beat, float lands)
+        {
+            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
+            float left = lands - Time.time;
+            bool jaws = hazard.Shape == HazardShape.Circle && (beat.Id == "snout" || beat.Id == "bite");
+            bool wheel = hazard.Shape == HazardShape.Ring && beat.Id == "round";
+            if (hazard.Shape == HazardShape.Line)
+            {
+                // Before the stampede the first few run the way it will go. (The spear's lines are the shaft's own.)
+                if (BlowOf(hazard).Attack == "spear_thrust") return;
+                for (float d = 1; d < hazard.Size; d += 3)
+                {
+                    var spot = at + along * (d + Random.value * 2);
+                    if (Vector3.Distance(spot, _self.Position) < 16) LooseRats(spot, 1, 3, left, 0, along);
+                }
+                return;
+            }
+            if (jaws) Jaws(at, hazard.Id, lands);
+            else if (wheel) RatWheel(at, hazard.Width + 0.8f, hazard.Size - 0.8f, left, 4, 10);
+            else if (hazard.Shape == HazardShape.Circle && beat.Id == "burst" || beat.Id == "step") return;
+            else Sprouts(hazard, lands);
+        }
+
+        // Mushrooms all along a ring, over a circle or a cone: up as the mark fills, bursting as it falls.
+        void Sprouts(HazardState hazard, float lands)
+        {
+            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            void Ring(float radius, float gap, float shift)
+            {
+                int count = Mathf.Clamp(Mathf.RoundToInt(6.2832f * radius / gap), 3, 36);
+                for (int k = 0; k < count; k++)
+                {
+                    float turn = (k + shift) * 6.2832f / count;
+                    Sprout(at + new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0) * (radius + Random.Range(-0.3f, 0.3f)), hazard.Id, lands);
+                }
+            }
+            switch (hazard.Shape)
+            {
+                case HazardShape.Ring:
+                {
+                    float thick = hazard.Size - hazard.Width;
+                    if (thick > 2.4f)
+                    {
+                        Ring(hazard.Width + 0.6f, 1.9f, 0);
+                        Ring(hazard.Size - 0.6f, 1.9f, 0.5f);
+                    }
+                    else Ring((hazard.Size + hazard.Width) / 2, 1.6f, 0);
+                    return;
+                }
+                case HazardShape.Circle:
+                    Ring(hazard.Size - 0.5f, 1.5f, 0);
+                    if (hazard.Size > 2) Ring(hazard.Size * 0.42f, 1.5f, 0.5f);
+                    return;
+                case HazardShape.Cone:
+                {
+                    float middle = hazard.Direction.Angle, half = hazard.Width * Mathf.Deg2Rad / 2;
+                    int count = Mathf.Clamp(Mathf.RoundToInt(half * hazard.Size * hazard.Size / 4), 6, 60);
+                    for (int k = 0; k < count; k++)
+                    {
+                        // Evenly over its area, no two on one spot.
+                        float far = hazard.Size * Mathf.Sqrt((k + 0.5f) / count), turn = middle + half * 0.96f * (2 * Mathf.Repeat(k * 0.618034f, 1) - 1);
+                        Sprout(at + new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0) * far, hazard.Id, lands);
+                    }
+                    return;
+                }
+            }
+        }
+
+        void Sprout(Vector3 at, int mark, float lands)
+        {
+            if (_client.Map.IsSolid(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y)) || Vector3.Distance(at, _self.Position) > 16) return;
+            float start = Time.time + Random.Range(0, 0.12f), left = Mathf.Max(0.15f, lands - start), late = Random.Range(0, 0.07f);
+            int number = Random.Range(0, 3);
+            var fx = Plague(start, left + 1.2f, 0.35f, age =>
+            {
+                float over = age - left - late;
+                int step = over < 0 ? Mathf.Clamp(Mathf.FloorToInt(age / left * 4.4f), 0, 3) : over < 0.12f ? 4 : over < 0.55f ? 5 : 6;
+                return SproutSprite(number, step);
+            }, _ => at);
+            if (fx == null) return;
+            fx.Mark = mark;
+            fx.Lands = lands;
+        }
+
+        static Sprite SproutSprite(int number, int step)
+        {
+            long key = 7L << 40 | (long)number << 8 | (long)step;
+            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.Sprout(number, step));
+        }
+
+        // Up through the floor under a circle: the ears and the eyes in good time, the mouth as it falls.
+        void Jaws(Vector3 at, int mark, float lands)
+        {
+            float left = Mathf.Max(0.2f, lands - Time.time), peeks = left * 0.4f;
+            var foot = at + new Vector3(0, -1.3f, 0);
+            var fx = Plague(Time.time, left + 0.6f, 0.12f, age =>
+            {
+                float over = age - left;
+                int step = over < -0.07f ? 0 : over < 0.08f ? 1 : over < 0.3f ? 2 : over < 0.44f ? 3 : 4;
+                return age < peeks ? null : Sprites.Get($"fx/plaguemaw/{step}", () => PlagueMarshalArt.Maw(step), new Vector2(0.5f, 9f / PlagueMarshalArt.MawHeight));
+            }, age => foot + new Vector3(age > peeks && age < left - 0.07f ? Mathf.Sin(Time.time * 60) * 0.04f : 0, 0, 0));
+            if (fx == null) return;
+            fx.Mark = mark;
+            fx.Lands = lands;
+        }
+
+        // ---- Rats by the hundred ----
+
+        // Down a strip, all of it at once, each block of them running on as it thins out.
+        void Stampede(Vector3 from, Vector3 along, float length, float width)
+        {
+            const float Every = 4.6f, Run = 0.5f;
+            float angle = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg - 90;
+            var over = new Vector3(-along.y, along.x, 0);
+            for (float d = 1.5f; d < length - 1; d += Every)
+            {
+                var start = from + along * d + over * (Random.Range(-0.2f, 0.2f) * width);
+                if (Vector3.Distance(start, _self.Position) > 19) continue;
+                int shift = Random.Range(0, 4);
+                float reach = Mathf.Min(7, length - d);
+                var fx = Plague(Time.time, Run, 0.2f, age =>
+                {
+                    int frame = (Mathf.FloorToInt(age * 22) + shift) & 3;
+                    return Sprites.Centered($"fx/stampede/{frame}", () => PlagueMarshalArt.Stampede(frame));
+                }, age => start + along * (reach * age / Run));
+                if (fx == null) return;
+                fx.Renderer.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                float broad = Mathf.Max(1, width * Ppu / PlagueMarshalArt.StampedeWidth);
+                fx.Renderer.transform.localScale = new Vector3(broad, 1, 1);
+            }
+        }
+
+        // Round and round a ring.
+        void RatWheel(Vector3 middle, float inner, float outer, float life, float pace, int most = 34)
+        {
+            int count = Mathf.Min(most, Mathf.RoundToInt(6.2832f * outer / 1.1f));
+            for (int k = 0; k < count; k++)
+            {
+                float turn = (k + Random.value * 0.6f) * 6.2832f / count, radius = Random.Range(inner, outer), fast = pace / radius;
+                int shift = k;
+                var fx = Plague(Time.time, life * Random.Range(0.85f, 1.1f), 0.15f, age =>
+                {
+                    int frame = (Mathf.FloorToInt(age * 18) + shift) & 3;
+                    // Counterclockwise: over the top they run left.
+                    bool toLeft = Mathf.Sin(turn + fast * age) > 0;
+                    long key = 8L << 40 | (toLeft ? 16L : 0L) | (long)frame;
+                    return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.SmallRat(frame, toLeft));
+                }, age => middle + new Vector3(Mathf.Cos(turn + fast * age), Mathf.Sin(turn + fast * age), 0) * radius);
+                if (fx == null) return;
+            }
+        }
+
+        // What a strip leaves on the floor: claw marks as wide as it was, or the spear's furrow (width 0).
+        void Scars(Vector3 from, Vector3 along, float length, float width)
+        {
+            float each = PlagueMarshalArt.ScarLength / (float)Ppu, angle = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
+            int pixels = Mathf.RoundToInt(width * Ppu / 4) * 4, number = 0;
+            for (float d = each / 2; d < length; d += each)
+            {
+                var at = from + along * d;
+                int n = number++ % 3;
+                if (Vector3.Distance(at, _self.Position) > 19 || _client.Map.IsSolid(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y))) continue;
+                var fx = Plague(Time.time, 2.6f, 1.2f, _ => width > 0
+                    ? Sprites.Centered($"fx/ratclaws/{pixels}/{n}", () => PlagueMarshalArt.ClawTracks(pixels, n))
+                    : Sprites.Centered($"fx/spearfurrow/{n}", () => PlagueMarshalArt.Furrow(n)), _ => at);
+                if (fx == null) return;
+                fx.Order = 30;
+                fx.Renderer.transform.localRotation = Quaternion.Euler(0, 0, angle);
+            }
+        }
+
+        // ---- The ground that has rotted (BossFloor) ----
+
+        sealed class RotPatch
+        {
+            public SpriteRenderer Renderer;
+            public int Mask, Variant;
+            public float Since, Healed = -1;
+        }
+
+        readonly Dictionary<(int X, int Y), RotPatch> _rot = new Dictionary<(int X, int Y), RotPatch>();
+        readonly HashSet<BossFloor> _rotRead = new HashSet<BossFloor>();
+        static readonly List<(int X, int Y)> _rotGone = new List<(int X, int Y)>();
+        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f);
+        int _rotTick = -1;
+
+        // For the playtest: the tiles of it the host told of, and those drawn.
+        public int MarshalRotTold
+        {
+            get
+            {
+                int told = 0;
+                foreach (var floor in _client.BossFloors) told += floor.Spoilt;
+                return told;
+            }
+        }
+        public int MarshalRotShown { get; private set; }
+
+        // A floor comes as a new object each time it changes, so it is read over only then.
+        void DrawRot()
+        {
+            var floors = _client.BossFloors;
+            bool changed = floors.Count != _rotRead.Count;
+            foreach (var floor in floors) changed |= !_rotRead.Contains(floor);
+            if (changed)
+            {
+                _rotRead.Clear();
+                foreach (var floor in floors) _rotRead.Add(floor);
+                ReadRot(floors);
+            }
+            if (_rot.Count == 0)
+            {
+                MarshalRotShown = 0;
+                return;
+            }
+            int tick = Mathf.FloorToInt(Time.time * 4);
+            bool turns = tick != _rotTick;
+            _rotTick = tick;
+            int shown = 0;
+            _rotGone.Clear();
+            foreach (var pair in _rot)
+            {
+                var patch = pair.Value;
+                float age = Time.time - patch.Since;
+                float alpha = Mathf.Clamp01(age / 0.25f);
+                if (patch.Healed >= 0)
+                {
+                    float healing = (Time.time - patch.Healed) / 0.5f;
+                    if (healing >= 1)
+                    {
+                        Object.Destroy(patch.Renderer.gameObject);
+                        _rotGone.Add(pair.Key);
+                        continue;
+                    }
+                    var light = RotHealed;
+                    light.a = 1 - healing;
+                    patch.Renderer.color = light;
+                    continue;
+                }
+                shown++;
+                if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
+                if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
+            }
+            foreach (var key in _rotGone) _rot.Remove(key);
+            MarshalRotShown = shown;
+        }
+
+        void ReadRot(IReadOnlyCollection<BossFloor> floors)
+        {
+            var spoilt = new HashSet<(int X, int Y)>();
+            foreach (var floor in floors)
+                for (int y = floor.Bottom; y < floor.Bottom + floor.Height; y++)
+                    for (int x = floor.Left; x < floor.Left + floor.Width; x++)
+                    {
+                        if (floor.At(x, y) != BossFloor.Rotten) continue;
+                        spoilt.Add((x, y));
+                        int mask = (floor.At(x + 1, y) == BossFloor.Rotten ? 1 : 0) | (floor.At(x, y + 1) == BossFloor.Rotten ? 2 : 0)
+                            | (floor.At(x - 1, y) == BossFloor.Rotten ? 4 : 0) | (floor.At(x, y - 1) == BossFloor.Rotten ? 8 : 0);
+                        if (!_rot.TryGetValue((x, y), out var patch))
+                        {
+                            patch = new RotPatch { Renderer = Renderer(_root.transform, "Rot", null, Color.clear), Variant = (int)((uint)(x * 73856093 ^ y * 19349663) % PlagueMarshalArt.RotVariants), Since = Time.time };
+                            patch.Renderer.transform.localPosition = new Vector3(x + 0.5f, y, 0);
+                            patch.Renderer.sortingOrder = 28;
+                            _rot[(x, y)] = patch;
+                        }
+                        else if (patch.Healed >= 0)
+                        {
+                            patch.Healed = -1;
+                            patch.Since = Time.time;
+                        }
+                        if (patch.Mask == mask && patch.Renderer.sprite != null) continue;
+                        patch.Mask = mask;
+                        patch.Renderer.sprite = RotSprite(mask, patch.Variant, 0);
+                    }
+            int glints = 0;
+            foreach (var pair in _rot)
+            {
+                if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
+                pair.Value.Healed = Time.time;
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, FxRamp.Leaf, 1, 14, 60);
+            }
+        }
+
+        static Sprite RotSprite(int mask, int variant, int frame)
+        {
+            long key = 9L << 40 | (long)mask << 16 | (long)variant << 8 | (long)frame;
+            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.RotTile(mask, variant, frame));
+        }
+    }
+}

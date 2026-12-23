@@ -239,6 +239,34 @@ namespace Game.Core
             BroadcastRoster();
         }
 
+        // How often a boss's ground is told while it changes, and the ones told and not clean since.
+        const int FloorEvery = 3;
+        readonly HashSet<int> _floors = new HashSet<int>();
+
+        // The grounds that changed since they were last told, to everyone; one whose boss is gone is clean again.
+        void SendFloors()
+        {
+            foreach (var boss in World.Bosses)
+            {
+                if (!(boss.Floor is BossFloor floor) || floor.Version == floor.Sent || floor.Spoilt > 0 && World.Tick % FloorEvery != 0) continue;
+                floor.Sent = floor.Version;
+                if (floor.Spoilt > 0) _floors.Add(boss.Id);
+                else _floors.Remove(boss.Id);
+                Tell(new BossFloorMessage(boss.Id, floor));
+            }
+            foreach (int gone in _floors.Where(id => World.Bosses.All(b => b.Id != id)).ToList())
+            {
+                _floors.Remove(gone);
+                Tell(new BossFloorMessage(gone, null));
+            }
+
+            void Tell(BossFloorMessage message)
+            {
+                byte[] data = message.Encode();
+                foreach (var pair in _connections.Where(pair => pair.Value.Player != null)) Send(pair.Key, data, reliable: true);
+            }
+        }
+
         public void Tick()
         {
             World.Step();
@@ -252,6 +280,8 @@ namespace Game.Core
             {
                 foreach (var pair in _connections.Where(pair => pair.Value.Player != null)) Send(pair.Key, message, reliable: true);
             }
+
+            SendFloors();
 
             // The dungeons standing (World.Dungeon.cs), before the snapshot that brings a player in, so their client has laid it.
             foreach (var pair in _connections)
@@ -413,6 +443,7 @@ namespace Game.Core
             foreach (byte[] message in TileChangesMessage.EncodeAll(World.ChangedTiles())) Send(connection, message, reliable: true);
             var crops = World.Crops.Select(c => CropEntry(new CropChange(c.X, c.Y, c))).ToList();
             foreach (byte[] message in CropChangesMessage.EncodeAll(crops)) Send(connection, message, reliable: true);
+            foreach (var boss in World.Bosses.Where(b => b.Floor != null && b.Floor.Spoilt > 0)) Send(connection, new BossFloorMessage(boss.Id, boss.Floor).Encode(), reliable: true);
             BroadcastRoster();
         }
 

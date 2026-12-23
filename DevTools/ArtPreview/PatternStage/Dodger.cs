@@ -43,6 +43,8 @@ namespace Game.Client
                 if (Goal == null ? marks.Count > 0 : marks.Any(h => Strikes(h, Goal.Value, World.PlayerRadius + 0.1f)))
                     Goal = Pick(marks) ?? Goal;
             }
+            // A beaten attack: no spot is out of all its marks, so by when each lands (Docs/BossRework.md 3).
+            if (ByBeats(reactionTicks) is Vec2 between) Goal = between;
             // Rows of rats one after another: into the gap of the next that has not gone by (its caps are lit from the start).
             if (_boss.Definition.Swarms && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
             // A lantern being put out (the black-winged apostle): into its circle, where it is kept.
@@ -54,8 +56,72 @@ namespace Game.Client
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);
-            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && BotRoll.Threatened(_world, _player, out var away) && Way(move, away, out move);
+            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && BotRoll.Threatened(_world, _player, out var away) && Way(RollWay(reactionTicks) ?? move, away, out move);
             return (move, roll);
+        }
+
+        // Where the walk to it, and standing there after, is struck by the fewest of the landings to come, the next above
+        // all. One landing the roll is ready for may be rolled through.
+        Vec2? ByBeats(int reactionTicks)
+        {
+            var landings = Landings(reactionTicks, _world.Tick);
+            return landings.Count == 0 ? null : Least(_player.Position, _world.Tick, landings, _world.Tick + _player.RollCooldown, Goal).To;
+        }
+
+        // Which way to roll through what lands now: to where the landings after it can best be walked out of.
+        Vec2? RollWay(int reactionTicks)
+        {
+            long up = _world.Tick + World.RollTicks;
+            var landings = Landings(reactionTicks, _world.Tick + BotRoll.Ahead);
+            if (landings.Count == 0) return null;
+            Vec2? best = null;
+            float least = float.MaxValue;
+            for (int i = 0; i < 16; i++)
+            {
+                var way = Vec2.FromAngle(i * MathF.PI / 8);
+                var to = _player.Position + way * World.RollDistance;
+                if (!Open(_player.Position, to)) continue;
+                float cost = Least(to, up, landings, _world.Tick + World.RollCooldownTicks, null).Cost;
+                if (cost < least - 0.01f) (best, least) = (way, cost);
+            }
+            return best;
+        }
+
+        List<IGrouping<long, Hazard>> Landings(int reactionTicks, long after) => _world.Hazards
+            .Where(h => h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > after && _world.Tick - h.StartTick >= reactionTicks)
+            .GroupBy(h => h.ResolveTick).OrderBy(g => g.Key).Take(4).ToList();
+
+        bool Open(Vec2 from, Vec2 to) => _boss.Arena.Holds(to, -0.6f) && Clear(from, to)
+            && !_world.Props.Any(p => (p.Kind == PropKind.Nest || p.Kind == PropKind.Cap) && Vec2.Distance(p.Position, to) < p.Radius + World.PlayerRadius + 0.1f);
+
+        (Vec2 To, float Cost) Least(Vec2 from, long tick, List<IGrouping<long, Hazard>> landings, long rollReady, Vec2? kept)
+        {
+            float speed = _player.MoveSpeed * World.TickSeconds;
+            float Cost(Vec2 to)
+            {
+                float far = Vec2.Distance(to, from), weight = 40, cost = far * 0.1f + (kept is Vec2 old && Vec2.Distance(old, to) < 0.3f ? -0.5f : 0) + (_world.BadGround(to) ? 1 : 0);
+                bool rolled = false;
+                foreach (var landing in landings)
+                {
+                    var at = far < 1e-3f ? to : Vec2.Lerp(from, to, Math.Clamp(speed * (landing.Key - tick) / far, 0, 1));
+                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
+                    if (over == 1 && !rolled && landing.Key - BotRoll.Ahead >= rollReady) (rolled, over) = (true, 0.15f);
+                    cost += over * weight;
+                    weight *= 0.5f;
+                }
+                return cost;
+            }
+            var best = kept ?? from;
+            float least = Cost(best);
+            for (int ring = 0; ring <= 20; ring++)
+                for (int i = 0; i < (ring == 0 ? 1 : 32); i++)
+                {
+                    var to = from + Vec2.FromAngle(i * MathF.PI / 16) * (ring * 0.45f);
+                    if (!Open(from, to)) continue;
+                    float cost = Cost(to);
+                    if (cost < least - 0.01f) (best, least) = (to, cost);
+                }
+            return (best, least);
         }
 
         Vec2? NextGap()

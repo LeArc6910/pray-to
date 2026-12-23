@@ -205,8 +205,10 @@ namespace CoreSandbox
             var target = boss?.Position ?? arena;
             float targetRadius = boss?.Definition.Radius ?? 0;
             // A vein the boss would eat to rage is broken first (R2b, the vein eater), and an interlude's eggs or a banner
-            // (R4a: the queen's eggs hatch unbroken; Morg's banner staggers him, or ends his interlude).
-            var vein = boss == null ? null : world.Props.Where(p => p.Owner == boss.Id && (p.Kind == PropKind.Vein || p.Kind == PropKind.Egg || p.Kind == PropKind.Banner || p.Kind == PropKind.Rats))
+            // (R4a: the queen's eggs hatch unbroken; Morg's banner staggers him, or ends his interlude). A heap of the plague
+            // marshal's rats once enough of the ground has rotted (Docs/BossRework.md 4.5).
+            bool rotten = boss?.Floor != null && boss.Floor.Spoilt > boss.Floor.Ground * 0.18f;
+            var vein = boss == null ? null : world.Props.Where(p => p.Owner == boss.Id && (p.Kind == PropKind.Vein || p.Kind == PropKind.Egg || p.Kind == PropKind.Banner || p.Kind == PropKind.Rats || p.Kind == PropKind.Nest && rotten))
                 .OrderBy(p => Vec2.Distance(p.Position, player.Position)).FirstOrDefault();
             if (vein != null)
             {

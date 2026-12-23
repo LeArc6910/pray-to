@@ -246,7 +246,6 @@ namespace Game.Core
         void MonsterDied(Enemy enemy)
         {
             var definition = enemy.Definition;
-            RatFalls(enemy);
             var split = definition.Trait(MonsterTraitKind.Split);
             // split:n:kind (2026-11-24, a big slime): n of that smaller kind, whole, wherever it falls. Plain split:n: n
             // small ones of its own, not in the first zone: the first minutes stay simple (Docs/MonsterPatterns.md 슬라임).

@@ -2,8 +2,8 @@ using System;
 
 namespace Game.Client
 {
-    // The plague marshal's rats and what stands on its ground: a small rat, a heap of them, one lying dead in the
-    // spores, the caps the flood parts round, the planted banner.
+    // The plague marshal's rats and what stands on its ground: a small rat, a heap of them, the
+    // caps the flood parts round, the planted banner.
     static partial class PlagueMarshalArt
     {
         static readonly System.Collections.Generic.Dictionary<char, Rgba> RatColors = new System.Collections.Generic.Dictionary<char, Rgba>
@@ -103,33 +103,6 @@ namespace Game.Client
             var image = new PixelImage(x1 - x0 + 1, y1 - y0 + 1);
             image.Draw(whole, -x0, -y0);
             return _helms[i] = image;
-        }
-
-        // A rat on its back in the spores: mushrooms grow out of it until it gets up (0 to 1).
-        public static PixelImage Carrion(float risen, int frame)
-        {
-            var image = new PixelImage(30, 24);
-            for (int y = 14; y < 23; y++)
-                for (int x = 2; x < 28; x++)
-                {
-                    float dx = (x - 15) / 13f, dy = (y - 18.5f) / 4.4f;
-                    if (dx * dx + dy * dy < 1 - 0.3f * PixelNoise.Value(x / 2, y / 2, 5)) image[x, y] = Tone(Rot, 0.12f + 0.4f * risen * PixelNoise.Value(x, y, 6 + frame));
-                }
-            var rat = SmallRat(1);
-            int twitch = risen > 0.6f && (frame & 1) == 0 ? 1 : 0;
-            for (int y = 0; y < rat.Height; y++)
-                for (int x = 0; x < rat.Width; x++)
-                    if (rat.IsSet(x, y)) image[8 + x + twitch, 19 - y] = risen > 0.75f && y == 3 && x == 12 ? Rot[4] : rat[x, y];
-            for (int k = 0; k < 4; k++)
-            {
-                float grown = Clamp01(risen * 1.6f - k * 0.2f);
-                if (grown <= 0) continue;
-                int x = 9 + k * 4, tall = 2 + (int)(grown * (4 + (k * 7) % 4));
-                for (int h = 0; h < tall; h++) image[x, 14 - h] = Brass[3];
-                int cap = 1 + (int)(grown * 1.6f);
-                for (int dx = -cap; dx <= cap; dx++) for (int dy = 0; dy < 2; dy++) if (Math.Abs(dx) < cap || dy == 1) image[x + dx, 13 - tall + dy] = Rot[dy == 0 ? 4 : 3];
-            }
-            return image.Outlined(Ink);
         }
 
         // A great cap, taller than a player's shoulder: lit while a wave's gap is to run over it, dull when it is done,

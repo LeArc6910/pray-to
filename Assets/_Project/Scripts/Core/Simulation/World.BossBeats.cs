@@ -51,7 +51,7 @@ namespace Game.Core
             var score = boss.Score;
             if (score == null) return;
             // Felled, staggered, roaring or at something else: the rest of it does not come.
-            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover) || fighters.Count == 0)
+            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover || boss.State == BossState.Scatter) || fighters.Count == 0)
             {
                 boss.Score = null;
                 return;
@@ -117,6 +117,7 @@ namespace Game.Core
                 BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
                 BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
                 BeatFrom.Each => fighters.Select(p => p.Position).ToArray(),
+                BeatFrom.Heaps => HeapSpots(boss, target),
                 _ => new[] { target.Position },
             };
             foreach (var spot in spots)

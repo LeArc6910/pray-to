@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Core
+{
+    // What a boss's fight does to the ground itself, tile by tile (Docs/BossRework.md 4.5): kept apart from the marks, which
+    // are few and round, and sent as it is (BossFloorMessage), two bits a tile. A tile has one thing the matter with it.
+    public sealed class BossFloor
+    {
+        public const byte Clean = 0;
+        // Rotten (the plague marshal): walked through slowly, and it bites (World.PlagueMarshal.cs).
+        public const byte Rotten = 1;
+
+        readonly byte[] _cells;
+        // The tiles that are ground of the arena at all.
+        readonly bool[] _ground;
+
+        internal BossFloor(int boss, int left, int bottom, int width, int height, Func<int, int, bool> ground)
+        {
+            Boss = boss;
+            Left = left;
+            Bottom = bottom;
+            Width = width;
+            Height = height;
+            _cells = new byte[width * height];
+            _ground = new bool[width * height];
+            for (int i = 0; i < _ground.Length; i++)
+                if (_ground[i] = ground(left + i % width, bottom + i / width)) Ground++;
+        }
+
+        // As the network brings it.
+        internal BossFloor(int boss, int left, int bottom, int width, int height, byte[] packed)
+        {
+            Boss = boss;
+            Left = left;
+            Bottom = bottom;
+            Width = width;
+            Height = height;
+            _cells = new byte[width * height];
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                _cells[i] = (byte)(packed[i / 4] >> i % 4 * 2 & 3);
+                if (_cells[i] != Clean) Spoilt++;
+            }
+        }
+
+        public int Boss { get; }
+        public int Left { get; }
+        public int Bottom { get; }
+        public int Width { get; }
+        public int Height { get; }
+        // How many tiles are ground, and how many of those are not clean.
+        public int Ground { get; }
+        public int Spoilt { get; private set; }
+        // Goes up with every tile that changes.
+        public int Version { get; private set; }
+        internal int Sent { get; set; }
+
+        public byte At(int x, int y) => x < Left || y < Bottom || x >= Left + Width || y >= Bottom + Height ? Clean : _cells[(y - Bottom) * Width + x - Left];
+
+        public byte At(Vec2 at) => At((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
+
+        internal bool Set(int x, int y, byte value)
+        {
+            if (x < Left || y < Bottom || x >= Left + Width || y >= Bottom + Height) return false;
+            int i = (y - Bottom) * Width + x - Left;
+            if (!_ground[i] || _cells[i] == value) return false;
+            if (_cells[i] == Clean) Spoilt++;
+            if (value == Clean) Spoilt--;
+            _cells[i] = value;
+            Version++;
+            return true;
+        }
+
+        // The tiles whose middles are held by something, in order.
+        internal List<(int X, int Y)> Within(Func<Vec2, bool> held)
+        {
+            var tiles = new List<(int, int)>();
+            for (int i = 0; i < _ground.Length; i++)
+                if (_ground[i] && held(TileMap.Center(Left + i % Width, Bottom + i / Width))) tiles.Add((Left + i % Width, Bottom + i / Width));
+            return tiles;
+        }
+
+        public byte[] Pack()
+        {
+            var packed = new byte[(_cells.Length + 3) / 4];
+            for (int i = 0; i < _cells.Length; i++) packed[i / 4] |= (byte)(_cells[i] << i % 4 * 2);
+            return packed;
+        }
+    }
+}

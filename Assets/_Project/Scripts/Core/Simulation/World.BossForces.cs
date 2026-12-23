@@ -281,6 +281,7 @@ namespace Game.Core
 
         void LayWaves(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
+            if (LayFlood(boss, attack, target, resolve, cause)) return;
             var toward = target.Position - boss.Home;
             var way = toward.Length > 0.5f ? toward.Normalized : boss.Facing;
             float reach = boss.ArenaRadius + 1;
@@ -291,8 +292,6 @@ namespace Game.Core
             // the last, all the same way (turning back at the side): the way through is to walk along the gaps.
             bool walks = attack.Warning == AttackWarning.Strong;
             float step = roll.NextFloat() < 0.5f ? -GapStep : GapStep;
-            // With caps standing, each wall's gap runs over one of them (EB4 N13).
-            var caps = walks && attack.Angle == 0 ? CapsFor(boss, new Vec2(-way.Y, way.X), target, attack.Count) : new List<BossProp>();
             for (int i = 0; i < attack.Count; i++)
             {
                 float offset = (roll.NextFloat() * 2 - 1) * room;
@@ -303,8 +302,6 @@ namespace Game.Core
                 }
                 else if (!float.IsNaN(last) && MathF.Abs(offset - last) < attack.Width * 1.5f)
                     offset = last + (last > 0 ? -1 : 1) * attack.Width * 1.5f;
-                var cap = i < caps.Count ? caps[i] : null;
-                if (cap != null) offset = Vec2.Dot(cap.Position - boss.Home, new Vec2(-way.Y, way.X));
                 last = offset;
                 // Each wall after the first turned angle degrees on from the last (R4a, Morg's ranks criss-crossing).
                 var along = attack.Angle != 0 ? Vec2.FromAngle(way.Angle + i * attack.Angle * MathF.PI / 180f) : way;
@@ -312,11 +309,7 @@ namespace Game.Core
                 var start = boss.Home - along * reach + across * offset;
                 long from = resolve + Ticks(attack.Spread * i);
                 AddWave(boss, cause, start, along, reach * 2, attack.Width, attack.Damage, from, from + Ticks(reach * 2 / attack.Speed));
-            if (walks) _hazards[_hazards.Count - 1].Once = true;
-                if (cap == null) continue;
-                _hazards[_hazards.Count - 1].OfProp = cap.Id;
-                cap.Order = cap.Lit ? cap.Order : i + 1;
-                cap.Lit = true;
+                if (walks) _hazards[_hazards.Count - 1].Once = true;
             }
         }
 

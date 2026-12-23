@@ -662,8 +662,6 @@ namespace Game.Core
         public int Rift { get; internal set; }
         // Called by a boss (summon): it may stand on the boss's ground (World.BossGround.cs).
         public bool FromBoss { get; internal set; }
-        // Got up again from its boss's spores (EB4 N12): only once.
-        internal bool Risen { get; set; }
         // Called in a fight by an elite or by a monster's summon (World.Elites.CallMinions, MonsterAttackShape.Summon):
         // like a boss's, it gives nothing when it falls, so a caller left alive is not a farm (2026-11-29).
         public bool Called { get; internal set; }
@@ -1274,9 +1272,11 @@ namespace Game.Core
         internal int HeapsMade { get; set; }
         internal int HeapsLost { get; set; }
         internal int HeapsHushed { get; set; }
-        internal int HeapsNext { get; set; }
+        internal float HeapsTurn { get; set; }
         internal bool HeapsGather { get; set; }
         internal Vec2 HeapsAt { get; set; }
+        // What its fight has done to the ground (World.PlagueMarshal.cs); null while it is as it was.
+        public BossFloor Floor { get; internal set; }
 
         // ---- R4a (2026-11-28): the interlude ----
         // Its interlude comes when this roar ends (BossInterlude); its legion's charges still to come and the ticks to
@@ -1391,8 +1391,6 @@ namespace Game.Core
         // A herald of the crown wraith's (finisher review B, World.Heralds): an image that stands until broken and throws
         // a lance in its procession.
         public bool Herald { get; internal set; }
-        // What gets up from it once its time is up (EB4 N12, PropKind.Carrion).
-        internal MonsterDefinition Raises { get; set; }
     }
 
     public enum HazardShape : byte

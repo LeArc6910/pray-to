@@ -256,7 +256,7 @@ node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_b
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
-# 역병 군단장: 흩어지기와 홍수는 플레이어가 물결 틈을 차례로 찾아 피한다
+# 역병 군단장: 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. 맞은 수에 썩은 바닥 피해는 넣지 않는다
 dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,rat_flood] --sheet
 dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shade,dawn] --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). belly는 일부러 삼켜져 공격 연타로 나오는 모습

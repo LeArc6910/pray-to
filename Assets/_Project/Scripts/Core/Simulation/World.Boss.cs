@@ -205,7 +205,7 @@ namespace Game.Core
             }
             RunRage(boss);
             WorkEdge(boss);
-            RaiseCarrion(boss);
+            WorkRot(boss);
             WorkProps(boss);
             WorkFloater(boss);
             WorkPlates(boss);
@@ -721,7 +721,7 @@ namespace Game.Core
             Shelters(boss, attack, resolve);
             if (attack.Shape == AttackShape.Flash) ShelterFromFlash(boss, attack, target, resolve);
             if (attack.Shape == AttackShape.Eat) StartEating(boss, attack, resolve, cause);
-            PlantPlague(boss, attack, resolve);
+            PileNests(boss, attack);
             int laid = _hazards.Count;
             // Its runs shown one by one and then run unmarked (boost recall), or a procession of lances (boost heralds):
             // laid as it winds up, not now (World.BossReviewB.cs).
@@ -887,6 +887,7 @@ namespace Game.Core
             if (attack.Beats.Count > 0)
             {
                 BeginBeats(boss, attack);
+                PlantPlague(boss, attack);
                 WorkBeats(boss, fighters);
             }
             switch (attack.Shape)
@@ -1609,6 +1610,7 @@ namespace Game.Core
             _projectiles.RemoveAll(p => p.Source == boss.Id);
             _props.RemoveAll(p => p.Owner == boss.Id);
             boss.Heaps.Clear();
+            HealFloor(boss);
         }
 
         Hazard AddHazard(Boss boss, int cause, HazardShape shape, Vec2 position, Vec2 direction, float size, float width, int damage, long resolve)
@@ -1670,6 +1672,7 @@ namespace Game.Core
                 if (hazard.Shape == HazardShape.Maze) BurnMaze(hazard);
                 LeavePool(hazard);
                 LeaveMonsterPool(hazard);
+                RotUnder(hazard);
                 if (hazard.Plucks != 0) (plucked ??= new List<int>()).Add(hazard.Plucks);
                 if (hazard.Snuffs != 0) PutOut(hazard);
                 if (hazard.Damage <= 0) continue;

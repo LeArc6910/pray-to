@@ -75,13 +75,14 @@ namespace Game.Core
         Tail,
         Throat,
         // The plague marshal's (EB4, World.PlagueMarshal.cs): one of the heaps of rats it falls apart into (lit: the copy
-        // in Morg's helm), a rat lying in its spores that gets up again, and a glowing cap a wave's gap runs over (lit
-        // while its wall is to come, Order which wall).
+        // in Morg's helm), and a glowing cap a wave's gap runs over (lit while its wall is to come, Order which wall).
         Rats,
-        Carrion,
         Cap,
         // EB5 (N14, World.OldDemonKing.cs): a fighter's own shadow, which walks; whose, its Order says.
         Shade,
+        // The plague marshal's heap of rats that stays (World.PlagueMarshal.cs): broken, the rotten ground round it heals and
+        // a sound cap (Cap) comes up where it stood.
+        Nest,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges
@@ -200,8 +201,9 @@ namespace Game.Core
                         "gate" => PropKind.Gate,
                         "plate" => PropKind.Plate,
                         "cap" => PropKind.Cap,
+                        "nest" => PropKind.Nest,
                         "lamp" => PropKind.Lamp,
-                        _ => throw new FormatException($"props의 종류는 vent, pillar, vein, pit, crystal, banner, puddle, gate, plate, cap, lamp 가운데 하나입니다('{bits[0]}')."),
+                        _ => throw new FormatException($"props의 종류는 vent, pillar, vein, pit, crystal, banner, puddle, gate, plate, cap, nest, lamp 가운데 하나입니다('{bits[0]}')."),
                     };
                     int count = bits.Length == 2 ? SheetValues.ParseNumber(bits[1], "props") : 1;
                     if (bits.Length > 2 || count < 1) throw new FormatException($"props는 vent*3처럼 적습니다('{item}').");

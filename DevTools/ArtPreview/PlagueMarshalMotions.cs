@@ -58,12 +58,13 @@ namespace Game.Client
         static int MarshalPhase(string name) => name == "rat_flood" || name == "fall" ? 3 : 1;
 
         // The warren's things: the heaps with and without the helm, whole and about to spring, the caps by number
-        // lit, dark and wilted, the carrion lying and rising, the banner, a small rat.
+        // lit, dark and wilted, the nests at rest and swelling, the banner, a small rat; then
+        // the rotten floor in patches, the jaws, the mass, mushrooms bursting, scars.
         static void MarshalLair(string path)
         {
             var ground = new Rgba(74, 78, 60);
-            var sheet = new PixelImage(430, 250);
-            sheet.Fill(0, 0, 430, 250, ground);
+            var sheet = new PixelImage(430, 430);
+            sheet.Fill(0, 0, 430, 430, ground);
             for (int n = 1; n <= 3; n++)
             {
                 TwinBlit(sheet, PlagueMarshalArt.Heap(n, true, n, false), 4 + (n - 1) * 56, 4, ground);
@@ -74,11 +75,25 @@ namespace Game.Client
             }
             for (int f = 0; f < 4; f++)
             {
-                TwinBlit(sheet, PlagueMarshalArt.Carrion(f / 3f, f), 4 + f * 34, 108, ground);
+                TwinBlit(sheet, PlagueMarshalArt.Nest(f, f, f % 2 != 0), 220 + f * 50, 160, ground);
+                TwinBlit(sheet, PlagueMarshalArt.Stampede(f), 4 + f * 50, 335, ground);
                 TwinBlit(sheet, PlagueMarshalArt.SmallRat(f), 4 + f * 18, 138, ground);
                 TwinBlit(sheet, PlagueMarshalArt.SmallRat(f, true), 90 + f * 18, 138, ground);
                 TwinBlit(sheet, PlagueMarshalArt.BannerStand(f * 2), 4 + f * 52, 160, ground);
             }
+            for (int m = 0; m < PlagueMarshalArt.MawSteps; m++) TwinBlit(sheet, PlagueMarshalArt.Maw(m), 4 + m * 76, 236, ground);
+            for (int m = 0; m < 7; m++) TwinBlit(sheet, PlagueMarshalArt.Sprout(m, m), 210 + m * 20, 335, ground);
+            for (int m = 0; m < 3; m++)
+            {
+                TwinBlit(sheet, PlagueMarshalArt.ClawTracks(44, m), 210 + m * 48, 360, ground);
+                TwinBlit(sheet, PlagueMarshalArt.Furrow(m), 210 + m * 48, 410, ground);
+            }
+            // A patch of rot, ragged.
+            bool Spoilt(int x, int y) => x >= 0 && y >= 0 && x < 13 && y < 6 && (x - 6) * (x - 6) / 36f + (y - 2.5f) * (y - 2.5f) / 7f < 1.05f && (x * 7 + y * 5) % 11 != 0;
+            for (int y = 0; y < 6; y++)
+                for (int x = 0; x < 13; x++)
+                    if (Spoilt(x, y))
+                        TwinBlit(sheet, PlagueMarshalArt.RotTile((Spoilt(x + 1, y) ? 1 : 0) | (Spoilt(x, y - 1) ? 2 : 0) | (Spoilt(x - 1, y) ? 4 : 0) | (Spoilt(x, y + 1) ? 8 : 0), (x * 5 + y * 3) % PlagueMarshalArt.RotVariants, (x + y) % 4), 215 + x * 16, 206 + y * 16, ground);
             TwinBlit(sheet, PlagueMarshalArt.HelmPicture(true), 340, 10, ground);
             TwinBlit(sheet, PlagueMarshalArt.HelmPicture(false), 340, 50, ground);
             TwinBlit(sheet, PlagueMarshalArt.HelmPicture(false, true), 340, 90, ground);

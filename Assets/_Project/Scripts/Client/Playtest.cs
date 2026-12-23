@@ -52,6 +52,7 @@ namespace Game.Client
     //                             boss <id> gimmick <steps> [clue]   (BE2: its wake a gimmick of these steps, asleep at the first)
     //                             boss <id> echoes   (EB2: the bosses its echoes come from count as felled, so it uses them)
     //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
+    //                             boss <id> breaknests [n] | breakbanner   (EB4: n of its rat nests broken; one of its banners)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -569,6 +570,14 @@ namespace Game.Client
                     {
                         var heaps = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Rats).OrderBy(p => p.Lit).ToList();
                         foreach (var heap in heaps.Take(words.Length > 3 ? (int)Float(words[3]) : heaps.Count)) world.ForceBreak(heap);
+                    }
+                    // boss <id> breaknests [n]: n of its rat nests (all without n), the ground round them healed (EB4).
+                    // boss <id> breakbanner: one of the banners it planted, its ring with it.
+                    else if (words[2] == "breaknests" || words[2] == "breakbanner")
+                    {
+                        var kind = words[2] == "breaknests" ? PropKind.Nest : PropKind.Banner;
+                        var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == kind).ToList();
+                        foreach (var prop in standing.Take(words.Length > 3 ? (int)Float(words[3]) : kind == PropKind.Banner ? 1 : standing.Count)) world.ForceBreak(prop);
                     }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
@@ -3808,10 +3817,12 @@ namespace Game.Client
                     .Field("isle", isle.Radius <= 0 ? null : $"{isle.At.X - player.Position.X:0.00},{isle.At.Y - player.Position.Y:0.00},{isle.Radius:0.0}").Field("awakening", fighting?.Awakening ?? 0)
                     .Field("open", fighting == null ? 0 : world.AwakeningsOpen(fighting.Definition)).Raw('}'));
                 // The plague marshal's (EB4, sweep.js "swarm"): the heaps it scattered into standing and drawn, those broken and
-                // the times it came together, its banner up, its dead rats lying and raised, caps lit, the air gone foul, its fall.
+                // the times it came together, its banners up, its nests standing and broken, the ground rotted and drawn, caps lit, the air gone foul, its fall.
                 json.Field("swarm", new Json('{').Field("heaps", world.Props.Count(p => p.Kind == PropKind.Rats)).Field("drawn", root.View?.MarshalHeapsDrawn ?? 0)
                     .Field("broken", root.View?.MarshalHeapsBroken ?? 0).Field("copy", root.View?.MarshalCopySeen ?? false).Field("gathered", root.View?.MarshalGatherings ?? 0)
-                    .Field("banner", root.View?.MarshalBannerUp ?? false).Field("carrion", world.Props.Count(p => p.Kind == PropKind.Carrion)).Field("risen", root.View?.MarshalRisen ?? 0)
+                    .Field("banner", root.View?.MarshalBannerUp ?? false).Field("banners", world.Props.Count(p => p.Kind == PropKind.Banner))
+                    .Field("nests", world.Props.Count(p => p.Kind == PropKind.Nest)).Field("nestsBroken", root.View?.MarshalNestsBroken ?? 0)
+                    .Field("rot", root.View?.MarshalRotTold ?? 0).Field("rotShown", root.View?.MarshalRotShown ?? 0)
                     .Field("caps", root.View?.MarshalCapsLit ?? 0).Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave)).Field("murk", root.View?.MarshalMurkShown ?? 0)
                     .Field("fallen", root.View?.MarshalFallen ?? 0).Raw('}'));
                 // EB10 (the black-winged apostle): its court, its lamps still burning, the quills left standing, blows turned

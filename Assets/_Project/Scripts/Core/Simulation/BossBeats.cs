@@ -19,6 +19,8 @@ namespace Game.Core
         // Where another beat of the same attack was laid, or across the middle from there (BossBeat.Of).
         Same,
         Mirror,
+        // Each heap of rats that stands (the plague marshal's, World.HeapSpots).
+        Heaps,
     }
 
     // Which way a beat faces before turn, spin and fan.

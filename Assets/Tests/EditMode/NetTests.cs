@@ -65,6 +65,39 @@ namespace Game.Core.Tests
             }
         }
 
+        // What a fight does to the ground itself (BossFloor): the same tiles at every client, one who joins mid-fight too,
+        // and clean again when it is over or the boss is gone.
+        [Test]
+        public void ABossesSpoiltGroundReachesEveryClient()
+        {
+            var session = new Session(bosses: Bosses.Shipped);
+            var alice = session.Join(1, "앨리스");
+            var boss = session.Host.World.PlaceBoss(Bosses.Shipped.Bosses[0], alice.Position + new Vec2(4, 0), 8);
+            int left = (int)boss.Home.X - 9, bottom = (int)boss.Home.Y - 9;
+            boss.Floor = new BossFloor(boss.Id, left, bottom, 19, 18, (x, y) => true);
+            session.Tick(3);
+            Assert.IsEmpty(alice.BossFloors, "clean ground is not told");
+            boss.Floor.Set(left, bottom, BossFloor.Rotten);
+            boss.Floor.Set(left + 18, bottom + 17, BossFloor.Rotten);
+            boss.Floor.Set(left + 7, bottom + 3, BossFloor.Rotten);
+            session.Tick(3);
+            var bob = session.Join(2, "밥");
+            foreach (var client in new[] { alice, bob })
+            {
+                var floor = client.BossFloors.Single();
+                Assert.AreEqual((boss.Id, 3), (floor.Boss, floor.Spoilt));
+                CollectionAssert.AreEqual(boss.Floor.Pack(), floor.Pack());
+                Assert.AreEqual(BossFloor.Rotten, floor.At(left + 18, bottom + 17));
+                Assert.AreEqual(BossFloor.Clean, floor.At(left + 19, bottom + 17));
+            }
+            foreach (var (x, y) in boss.Floor.Within(_ => true)) boss.Floor.Set(x, y, BossFloor.Clean);
+            session.Tick();
+            Assert.IsEmpty(alice.BossFloors);
+            Assert.IsEmpty(bob.BossFloors);
+            byte[] cut = new BossFloorMessage(boss.Id, null).Encode();
+            Assert.IsNull(BossFloorMessage.Decode(cut).Floor);
+        }
+
         [Test]
         public void MessagesSurviveEncoding()
         {

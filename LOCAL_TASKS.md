@@ -1363,6 +1363,14 @@ DevTools/Local/setup.sh --commit
 - (사람) 왕의 소리와 싸움 음악이 듣기 싫지 않은지. 실제 휴대폰에서 밤 화면이 너무 어둡지 않은지
 - 결과: (비어 있음)
 
+### 2026-12-23 다시 만든 역병 군단장 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/BossFloor.cs`, `Scripts/Client/WorldView.PlagueMarshal.Rot.cs`, `Scripts/Client/Art/PlagueMarshalArt.Rot.cs`
+- 왜: 모르비스를 새 기준으로 다시 만들었다(`Docs/BossRework.md` 4.5). 클라우드는 `.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`PlagueMarshalTests`, `BossBeatsTests`, `NetTests`), Console에 컴파일 오류 없음
+- (사람) 싸워 보기: 썩은 바닥이 답답한지, 더미를 깨서 길을 내는 맛이 있는지, 깃발 셋 가운데 하나를 골라 부술 틈이 있는지, 포자 숨과 쥐 떼 물기가 지나치지 않은지. 아래 2026-12-22 항목의 싸움 질문은 옛 설계라 이것으로 대신한다
+- 결과: (비어 있음)
+
 ### 2026-12-22 역병 군단장 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/World.PlagueMarshal.cs`, `Scripts/Client/WorldView.PlagueMarshal.cs`, `Scripts/Client/Art/PlagueMarshalArt.cs`·`PlagueMarshalArt.Body.cs`·`PlagueMarshalArt.Swarm.cs`·`PlagueMarshalArt.Flood.cs`·`PlagueMarshalSound.cs`·`BossFx.PlagueMarshal.cs`, `Tests/EditMode/PlagueMarshalTests.cs`

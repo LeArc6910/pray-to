@@ -35,6 +35,8 @@ namespace Game.Core
         // A joiner whose map came out other than the host's asks for the host's (Docs/CrossPlay.md 지도 일치), and its parts.
         MapRequest = 29,
         MapData = 30,
+        // What a boss's fight has done to its ground (BossFloor).
+        BossFloor = 31,
     }
 
     // Every message is one byte of MessageType followed by little-endian fields, so host and clients read them the
@@ -47,7 +49,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.174.0";
+        public const string Version = "0.175.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -284,6 +286,45 @@ namespace Game.Core
                 yield return new TileChangesMessage(changes.Skip(start).Take(MaxPerMessage).ToList()).Encode();
             }
         }
+    }
+
+    // The ground of a boss's arena as its fight has left it, all of it (a few hundred bytes), as it changes and to a player
+    // who joins; no width is that it is as it was before the fight.
+    public sealed class BossFloorMessage
+    {
+        // The widest an arena's ground is told.
+        public const int MaxSide = 128;
+
+        public BossFloorMessage(int boss, BossFloor floor) { Boss = boss; Floor = floor; }
+
+        public int Boss { get; }
+        // Null for clean ground.
+        public BossFloor Floor { get; }
+
+        public byte[] Encode() => Protocol.Build(MessageType.BossFloor, w =>
+        {
+            w.Write(Boss);
+            bool any = Floor != null && Floor.Spoilt > 0;
+            w.Write((byte)(any ? Floor.Width : 0));
+            if (!any) return;
+            w.Write((byte)Floor.Height);
+            w.Write((short)Floor.Left);
+            w.Write((short)Floor.Bottom);
+            w.Write(Floor.Pack());
+        });
+
+        public static BossFloorMessage Decode(byte[] data) => Protocol.Read(data, MessageType.BossFloor, r =>
+        {
+            int boss = r.ReadInt32();
+            int width = r.ReadByte();
+            if (width == 0) return new BossFloorMessage(boss, null);
+            int height = r.ReadByte();
+            if (width > MaxSide || height == 0 || height > MaxSide) throw new InvalidDataException("A boss's ground of no size there is.");
+            int left = r.ReadInt16(), bottom = r.ReadInt16(), length = (width * height + 3) / 4;
+            byte[] packed = r.ReadBytes(length);
+            if (packed.Length != length) throw new InvalidDataException("A boss's ground cut short.");
+            return new BossFloorMessage(boss, new BossFloor(boss, left, bottom, width, height, packed));
+        });
     }
 
     // Crops planted or watered (with what, as an index into the crops sheet, how far it had grown and its water's
