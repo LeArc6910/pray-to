@@ -17,7 +17,7 @@
 - 사람 컴퓨터는 2026-11-29 밤부터 꺼져 있다. 로컬 감시·PlayMode·local-screens 사진이 오지 않으니, 하위 세션은 클라우드 확인(dotnet test, Unity 쪽·WebGL 컴파일, ArtPreview, 웹 점검)으로 대신하고 에디터가 필요한 확인은 `LOCAL_TASKS.md`에 단계로 적는다
 - 웹 데모 배포가 "멈춘" 것처럼 보이면 대개 연달은 푸시로 앞 배포가 취소된 것이다(`web-demo.yml` 실행 목록 확인)
 
-## 하위 세션 (2026-12-24 03:55 기준)
+## 하위 세션 (2026-12-24 05:35 기준)
 
 세션은 일 하나에 하나이고 끝난 세션은 문서에 인계를 남기고 보관한다. 새 일은 사람이 "진행해"라고 한 묶음만 새 세션으로 시작한다. 옛 세션의 기록은 `git log -p Docs/Coordinator.md`와 `Docs/Materials.md`.
 
@@ -50,7 +50,8 @@
 
 - 사람 말: "열둘 모두 만들되. 실제 게임에 적용은 하지 말고 웹 페이지에서 작업 전과 후의 패턴을 비교만 할 수 있게 해줘. 개선이 맘에 드는 보스는 웹 페이지에서 선택할게."
 - main의 게임은 바꾸지 않는다. 새 패턴은 `remake/base`와 `remake/<보스id>` 가지에만. 고른 것만 main에 합친다.
-- 1단계(비교 페이지·표본 흑기사): `session_01SfAJxmXmjWkEiVh2MSSciv` (2026-12-24 04:50 시작). 끝나면 `Docs/BossRemake.md`의 묶음대로 병렬 세션(opus high).
+- 1단계(비교 페이지·표본 흑기사): 끝남(327e09de, `session_01SfAJxmXmjWkEiVh2MSSciv` 보관). 흑기사 전후: 평타 쉬움 14 → 어려움 14, 필살기 3개 모두 어려움. main의 게임은 안 바뀜. 흑기사가 1페이즈부터 빡빡할 수 있음(그러면 1페이즈 `every`에 0.1초).
+- 2단계 묶음 A(2026-12-24 05:33 시작, 가지 `remake/<id>`): 아라네 `session_01SfAJxmUmuHoVFYiM1TKcAw`, 공허 군주 `session_01SfAJxitR8N2kA3FmFXGhfY`, 시구레 `session_01SfAJxmUASpLnNMyEjqUDsU`. 끝나면 요약을 `Docs/BossRemake.md` 4절에 옮기고, 사람의 "고쳐야 함" 메모를 B·C 글에 넣는다.
 - 3순위(수정 여왕·개미귀신·동굴 수호자)는 난이도를 한 단계 낮춘 기준.
 
 ## 사람에게 받을 답 (모아 두기)
