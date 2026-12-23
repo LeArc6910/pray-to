@@ -8,7 +8,10 @@ namespace Game.Core
     // ground where it lands, and from there a thread runs to whoever is nearest it, wherever they go. A beat named pull
     // draws every thread tight: down its line, from the peg through where that one stands now, the silk falls. After a
     // beat named snap, drawn the same way, the thread has given and its peg is gone. A beat named weave falls between one
-    // peg and the next, all the way round, and one named knot on the pegs themselves, which goes with them. A beat named sway
+    // peg and the next, all the way round, and one named lace across it from each to the one over against it, so that the
+    // two make a web. One named knot falls on the pegs themselves, which goes with them, and one named swell the same but
+    // they stay. One named reel runs down the threads: a drop from every peg, each time nearer to whoever is at the end of
+    // it, and there the last time. A beat named sway
     // swings every thread round its peg at the length it has: a band (the sheet's size, how broad) as far from the peg as
     // that one stands, so there it is nearer or farther that saves one, not aside. One named wave runs out from the pegs,
     // a band broader each time. So where one stood is where the threads come from, and where one stands is where they cross.
@@ -57,16 +60,19 @@ namespace Game.Core
                 var spots = new List<DeviceSpot>();
                 var pegs = Pegs.Where(p => p.Going == 0).ToList();
                 if (Is(beat, "wave")) return pegs.Select(p => new DeviceSpot(p.At, Way(p.At, Boss.Home), beat.Size * (run + 1), beat.Size * run)).ToList();
-                if (Is(beat, "knot")) return pegs.Select(p => new DeviceSpot(p.At, Way(p.At, Boss.Home))).ToList();
-                if (Is(beat, "weave"))
+                if (Is(beat, "knot") || Is(beat, "swell")) return pegs.Select(p => new DeviceSpot(p.At, Way(p.At, Boss.Home))).ToList();
+                bool lace = Is(beat, "lace");
+                if (lace || Is(beat, "weave"))
                 {
-                    if (pegs.Count < 2) return spots;
+                    // Of fewer than four none is over against another that is not next to it.
+                    if (pegs.Count < (lace ? 4 : 2)) return spots;
                     var middle = pegs.Aggregate(Vec2.Zero, (sum, p) => sum + p.At) / pegs.Count;
                     var round = pegs.OrderBy(p => (p.At - middle).Angle).ToList();
-                    // Two have one line between them, not one each way.
-                    for (int i = 0; i < (round.Count == 2 ? 1 : round.Count); i++)
+                    // Two over against each other have one line between them, not one each way.
+                    int on = lace ? round.Count / 2 : 1;
+                    for (int i = 0; i < (on * 2 == round.Count ? on : round.Count); i++)
                     {
-                        Vec2 from = round[i].At, to = round[(i + 1) % round.Count].At;
+                        Vec2 from = round[i].At, to = round[(i + on) % round.Count].At;
                         var way = Way(from, to);
                         float back = ToWall(Boss, from, way * -1, beat.Size);
                         spots.Add(new DeviceSpot(from - way * back, way, back + ToWall(Boss, from, way, beat.Size)));
@@ -79,6 +85,11 @@ namespace Game.Core
                 {
                     var end = people[ThreadEnd(peg.At, people)];
                     var way = Way(peg.At, end);
+                    if (Is(beat, "reel"))
+                    {
+                        spots.Add(new DeviceSpot(peg.At + (end - peg.At) * ((run + 1f) / Math.Max(1, beat.Again)), way));
+                        continue;
+                    }
                     if (Is(beat, "sway"))
                     {
                         float inner = Math.Max(0.5f, Vec2.Distance(peg.At, end) - beat.Size / 2);

@@ -24,19 +24,23 @@ namespace Game.Client
         // Longest a blow is held where it struck before she draws back for the next.
         const float StaysDown = 0.3f;
 
-        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "wave") || Begins(beat, "knot");
+        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "lace") || Begins(beat, "wave") || Begins(beat, "knot");
+
+        // Those a peg's own thread to someone falls by: it is drawn tight for them.
+        public static bool Tautens(string beat) => OfThreads(beat) && !Begins(beat, "weave") && !Begins(beat, "lace");
 
         static bool Begins(string beat, string name) => beat.StartsWith(name, StringComparison.Ordinal);
 
         public static SpiderPose BlowOfBeat(string attack, string beat) =>
             OfThreads(beat) ? SpiderPose.Snap
-            : beat == "leg" || beat == "between" || beat == "under" || beat == "land" ? SpiderPose.Slam
-            : beat == "near" || beat == "far" ? SpiderPose.Spit
+            : beat == "leg" || beat == "leg2" || beat == "between" || beat == "under" || beat == "land" || beat == "crash" ? SpiderPose.Slam
+            : beat == "bite" ? SpiderPose.Bite
+            : beat == "near" || beat == "seep" || Begins(beat, "reel") || Begins(beat, "swell") ? SpiderPose.Spit
             : beat == "arc" || attack == "leg_stab" ? SpiderPose.Stab
             : SpiderPose.Shoot;
 
         // A beat that runs on by itself after its first blow: she lets the threads go once and it rolls out.
-        public static bool RunsOn(string beat) => Begins(beat, "wave");
+        public static bool RunsOn(string beat) => Begins(beat, "wave") || Begins(beat, "reel");
 
         static SpiderPose WindUpOf(SpiderPose blow) => blow switch
         {

@@ -72,6 +72,19 @@ namespace Game.Core.Tests
             return laid;
         }
 
+        static BossBeat Beat(Boss boss, string attack, string beat) => boss.Definition.Attacks.First(a => a.Id == attack).Beats.First(b => b.Id == beat);
+
+        // Pegs straight away, count of them round her home.
+        static void Drive(World world, Boss boss, int count, float far)
+        {
+            Threads(boss).Pegs.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                var at = boss.Home + Vec2.FromAngle(i * 2 * MathF.PI / count) * far;
+                Threads(boss).Pegs.Add(new World.SilkPeg { X = (int)MathF.Floor(at.X), Y = (int)MathF.Floor(at.Y), Since = world.Tick });
+            }
+        }
+
         static float Aside(Hazard line, Vec2 at)
         {
             var to = at - line.Position;
@@ -90,20 +103,22 @@ namespace Game.Core.Tests
 
             // Drawn from the same pegs, but to where one has gone since.
             player.Position = boss.Home + new Vec2(5, 3);
-            laid = Strike(world, boss, player, "leg_stab", 3);
-            var pulls = laid.Where(l => l.Id == "pull").ToList();
-            Assert.AreEqual(4, pulls.Count, "the three the bite left too, and one for the stabs at someone who stood still");
-            foreach (var pull in pulls) Assert.Less(Aside(pull.Mark, pull.Stood), 0.05f);
-            Assert.AreEqual(1, pulls.Select(p => p.Stood).Distinct().Count());
+            var spots = Threads(boss).Spots(Beat(boss, "fang", "pull"), 0, player);
+            Assert.AreEqual(3, spots.Count);
+            foreach (var spot in spots)
+            {
+                Assert.IsTrue(pegs.Any(p => Vec2.Distance(p, spot.At) < 0.01f));
+                Assert.Greater(Vec2.Dot(spot.Way, (player.Position - spot.At).Normalized), 0.999f);
+            }
         }
 
         [Test]
         public void ASwayIsABandAsFarFromThePegAsOneStandsAndASnapEndsTheThread()
         {
             var world = Crypt(out var boss, out var player, 2);
-            var laid = Strike(world, boss, player, "thread", 5);
+            var laid = Strike(world, boss, player, "silk_net", 5.5f);
             var sways = laid.Where(l => l.Id == "sway").ToList();
-            Assert.AreEqual(5, sways.Count);
+            Assert.AreEqual(12, sways.Count, "four pegs, three times");
             foreach (var sway in sways)
             {
                 float far = Vec2.Distance(sway.Mark.Position, sway.Stood);
@@ -111,7 +126,7 @@ namespace Game.Core.Tests
                 Assert.That(far, Is.InRange(sway.Mark.Width, sway.Mark.Size));
                 Assert.AreEqual(far, (sway.Mark.Width + sway.Mark.Size) / 2, 0.1f, "as much ground nearer as farther");
             }
-            Assert.AreEqual(5, laid.Count(l => l.Id == "snap"));
+            Assert.AreEqual(4, laid.Count(l => l.Id == "snap"));
             Assert.IsEmpty(Threads(boss).Pegs);
             Assert.AreEqual(0, boss.Floor.Spoilt);
         }
@@ -141,10 +156,52 @@ namespace Game.Core.Tests
         public void TheKnotsBurstWhereThePegsAreAndGoWithThem()
         {
             var world = Crypt(out var boss, out var player, 2);
-            var laid = Strike(world, boss, player, "venom_pool", 5);
+            var laid = Strike(world, boss, player, "venom_pool", 5.5f);
             Assert.AreEqual(5, laid.Count(l => l.Id == "weave"), "one from each peg to the next");
+            Assert.AreEqual(5, laid.Count(l => l.Id == "swell"), "leaking first, and staying");
             Assert.AreEqual(5, laid.Count(l => l.Id == "knot"));
             Assert.IsEmpty(Threads(boss).Pegs);
+        }
+
+        [Test]
+        public void ALaceCrossesTheWebToThePegOpposite()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            var lace = Beat(boss, "web_shot", "lace");
+            Drive(world, boss, 3, 7);
+            Assert.IsEmpty(Threads(boss).Spots(lace, 0, player), "three pegs have none opposite");
+            Drive(world, boss, 5, 7);
+            var spots = Threads(boss).Spots(lace, 0, player);
+            Assert.AreEqual(5, spots.Count, "a star");
+            var pegs = Threads(boss).Pegs.Select(p => p.At).ToList();
+            foreach (var spot in spots)
+            {
+                var others = pegs.Where(p => Vec2.Distance(p, spot.At) > 0.1f).OrderBy(p => Vec2.Distance(p, spot.At)).ToList();
+                Assert.IsTrue(others.Skip(2).Any(p => Vec2.Dot(spot.Way, (p - spot.At).Normalized) > 0.999f), "past its neighbours");
+            }
+        }
+
+        // The venom goes down each thread a step at a time, and is at the one it is tied to at the last.
+        [Test]
+        public void AReelRunsDownTheThreadToWhomeverItIsTiedTo()
+        {
+            var world = Crypt(out var boss, out var player, 3);
+            var reel = Beat(boss, "venom_spit", "reel");
+            Drive(world, boss, 5, 8);
+            var pegs = Threads(boss).Pegs.Select(p => p.At).ToList();
+            var before = pegs.Select(p => 0f).ToList();
+            for (int run = 0; run < reel.Again; run++)
+            {
+                var spots = Threads(boss).Spots(reel, run, player);
+                Assert.AreEqual(5, spots.Count);
+                for (int i = 0; i < 5; i++)
+                {
+                    float gone = Vec2.Distance(pegs[i], spots[i].At);
+                    Assert.Greater(gone, before[i]);
+                    before[i] = gone;
+                    if (run == reel.Again - 1) Assert.Less(Vec2.Distance(spots[i].At, player.Position), 0.05f);
+                }
+            }
         }
 
         // The net falls with the drop (follow), and has beats of its own: they are not what she is at then.
@@ -153,7 +210,7 @@ namespace Game.Core.Tests
         {
             var world = Crypt(out var boss, out var player, 2);
             var laid = Strike(world, boss, player, "thread_drop", 8);
-            CollectionAssert.IsSubsetOf(new[] { "pin", "weave", "pull", "sway", "snap" }, laid.Select(l => l.Id).ToList());
+            CollectionAssert.IsSubsetOf(new[] { "pin", "weave", "pull", "crash", "snap" }, laid.Select(l => l.Id).ToList());
         }
 
         [Test]

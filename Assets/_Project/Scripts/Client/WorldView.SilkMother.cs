@@ -38,7 +38,7 @@ namespace Game.Client
                 if (boss != SilkMotherId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 _silkSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 bool threads = SpiderArt.OfThreads(beat.Id);
-                if (threads && !beat.Id.StartsWith("weave", System.StringComparison.Ordinal))
+                if (threads && SpiderArt.Tautens(beat.Id))
                 {
                     // The one that falls first, of two on their way.
                     var peg = (Mathf.FloorToInt(hazard.Position.X), Mathf.FloorToInt(hazard.Position.Y));
@@ -145,7 +145,7 @@ namespace Game.Client
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
-            bool venom = id == "near" || id == "far";
+            bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep";
             BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false);
             if (once && SpiderArt.OfThreads(id)) SilkFalls++;
             if (Named("pin"))
@@ -156,7 +156,7 @@ namespace Game.Client
                 if (once) Hear(Sound.SilkPin, at);
                 return true;
             }
-            if (Named("pull") || Named("snap") || Named("weave"))
+            if (Named("pull") || Named("snap") || Named("weave") || Named("lace"))
             {
                 c.Big = Named("snap");
                 AddBossFx(BossFx.SilkLash, at, c);
@@ -170,6 +170,14 @@ namespace Game.Client
                 AddBossFx(BossFx.SilkWhirl, at, c);
                 Jolt(0.05f, 0.24f);
                 if (once) Hear(Sound.SilkLash, at, 0.9f);
+                return true;
+            }
+            if (Named("reel") || Named("swell") || id == "seep")
+            {
+                // Venom: the bead that ran down the thread, the peg's lump leaking, or what came up underfoot.
+                for (int i = 0; i < 4; i++) Splat(at + Quaternion.Euler(0, 0, i * 90 + hazard.Id * 17 % 90) * Vector3.right * hazard.Size * (i == 0 ? 0 : 0.55f), 1.2f, false);
+                Jolt(0.04f, 0.2f);
+                if (once) Hear(Sound.Squelch, at, 0.8f);
                 return true;
             }
             if (Named("knot"))
@@ -187,6 +195,7 @@ namespace Game.Client
             {
                 case "leg":
                 case "between":
+                case "leg2":
                     // Each leg down along its line: its point at the near end, the floor torn along it.
                     Pierce(at + along * 1.2f, 1.3f);
                     for (float d = 2; d < hazard.Size; d += 2.2f)
@@ -207,7 +216,17 @@ namespace Game.Client
                     Jolt(0.08f, 0.32f);
                     if (once) Hear(Sound.Thump, at);
                     return true;
+                case "bite":
+                    // Her fangs shut on what the threads drew in: venom off them the way she bit.
+                    for (int i = -2; i <= 2; i++) Splat(at + Quaternion.Euler(0, 0, i * hazard.Width * 0.2f) * along * (2.5f + 1.5f * (i & 1)), 1, false);
+                    c.Width = hazard.Width;
+                    c.Ramp = FxRamp.Heal;
+                    AddBossFx(BossFx.Sweep, at, c);
+                    Jolt(0.1f, 0.4f);
+                    if (once) Hear(Sound.Thump, at);
+                    return true;
                 case "land":
+                case "crash":
                 case "under":
                     Impact(at, 1.5f);
                     Cracks(at, hazard.Size * 0.8f, 7);
@@ -217,7 +236,6 @@ namespace Game.Client
                     Strands(at, 8, 1.2f);
                     return true;
                 case "near":
-                case "far":
                     // Venom over the floor, spat round her in a turn.
                     for (int i = 0; i < 6; i++)
                     {

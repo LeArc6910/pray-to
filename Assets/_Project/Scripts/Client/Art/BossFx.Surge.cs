@@ -21,6 +21,8 @@ namespace Game.Client
         Star,
         // Feathers driven down that stand in the floor.
         Feather,
+        // Loose strands of silk, drawn by the silk mother's own code (BossFx.SilkMother.cs).
+        Strand,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -75,7 +77,7 @@ namespace Game.Client
 
                 // The twelve before them (Docs/BossRemake.md): each its own once it is remade.
                 case "silk_mother":
-                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Mist, FxRamp.Mist, FxRamp.Leaf);
+                    return new SurgeTheme(SurgeMotif.Strand, FxRamp.Mist, FxRamp.Mist, FxRamp.Leaf);
 
                 case "black_knight":
                     return new SurgeTheme(SurgeMotif.Gear, FxRamp.Fire, FxRamp.Steel, FxRamp.Danger);

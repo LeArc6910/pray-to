@@ -4,9 +4,25 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // What is the silk mother's alone on her beats (Docs/BossRemake.md 3): a thread falling down its line and, given way,
-    // whipping back in pieces; one swung round its peg; and a peg's knot bursting.
+    // whipping back in pieces; one swung round its peg; a peg's knot bursting; and the layers every beat gets, as strands.
     static partial class BossEffects
     {
+        // A loose length of silk about a place: long, lying along way, bent into an S by curl (degrees from end to end)
+        // and flying in the air. Everything torn off her threads is this, never a blade or a splinter.
+        static void Wisp(List<FxStamp> o, FxRamp ramp, float x, float y, float way, float length, float curl, float alpha, int thick = 1, bool ground = false)
+        {
+            const int parts = 3;
+            float part = Math.Max(4, length / parts), at = way - curl / 2;
+            float ax = x - (Cos(at) * part + Cos(way) * part / 2), ay = y - (Sin(at) * part + Sin(way) * part / 2);
+            for (int k = 0; k < parts; k++)
+            {
+                float bend = at + curl * k / (parts - 1f) * (k == 2 ? -0.35f : 1);
+                float bx = ax + Cos(bend) * part, by = ay + Sin(bend) * part;
+                LineB(o, ramp, ax, ay, bx, by, thick, alpha, ground);
+                (ax, ay) = (bx, by);
+            }
+        }
+
         // Along a line from its peg: Size its length, Width how broad it falls, Dir its way. White and dead straight for a
         // blink, then ringing side to side like a plucked string while silk is thrown off both sides. Big: it gives, and
         // its lengths spring back toward the peg, curling.
@@ -32,25 +48,25 @@ namespace Game.Client
             if (c.Big && t >= 0.12f)
             {
                 // Given way: from the far end the lengths come whipping back, turning over.
-                const int parts = 13;
+                const int parts = 9;
                 for (int k = 0; k < parts; k++)
                 {
                     float own = (t - 0.12f - 0.12f * (1 - k / (float)parts)) / (0.45f + 0.25f * Rnd(c.Seed, k, 61));
                     if (own >= 1) continue;
                     float u = Math.Max(0, own), far = L * (k + 0.5f) / parts * (1 - 0.4f * Out(u)), side = (Rnd(c.Seed, k, 62) - 0.5f) * 2;
                     float off = side * W * 1.1f * Out(u), hop = 26 * u * (1 - u);
-                    Put(o, FxShape.Streak, u < 0.25f ? FxRamp.Steel : FxRamp.Mist, Len4(L / parts * (1.1f - 0.5f * u)), u < 0.3f ? 2 : 1, dx * far - dy * off, dy * far + dx * off + hop, 1 - u * u, c.Dir + side * 260 * Out(u));
+                    Wisp(o, u < 0.25f ? FxRamp.Steel : FxRamp.Mist, dx * far - dy * off, dy * far + dx * off + hop, c.Dir + side * 120 * Out(u), Math.Min(44, L / parts) * (1.1f - 0.4f * u), side * 250 * Out(u), 1 - u * u, u < 0.3f ? 2 : 1);
                 }
                 if (t < 0.34f) Put(o, FxShape.Glint, FxRamp.Heal, Odd(15 - 30 * (t - 0.12f)), 1, 0, 0, 1 - U(t, 0.12f, 0.34f));
             }
-            // Silk off it: short lengths thrown square to the line and floating down.
-            int bits = Math.Clamp((int)(L / 18), 6, 22);
+            // Silk off it: loose lengths thrown square to the line, curling as they float down.
+            int bits = Math.Clamp((int)(L / 40), 4, c.Big ? 8 : 12);
             for (int i = 0; i < bits; i++)
             {
                 float u = (t - 0.03f - 0.05f * Rnd(c.Seed, i, 63)) / (0.35f + 0.22f * Rnd(c.Seed, i, 64));
                 if (u < 0 || u >= 1) continue;
                 float along = L * (i + Rnd(c.Seed, i, 65)) / bits, side = (i & 1) == 0 ? 1 : -1, off = side * W * (0.3f + (0.4f + 0.6f * Rnd(c.Seed, i, 66)) * Out(u));
-                Put(o, FxShape.Streak, i % 4 == 0 ? FxRamp.Heal : FxRamp.Mist, 4 + 4 * (i % 2), 1, dx * along - dy * off, dy * along + dx * off - 8 * u * u, 1 - u * u, c.Dir + 90 * side + 140 * u * side);
+                Wisp(o, i % 4 == 0 ? FxRamp.Heal : FxRamp.Mist, dx * along - dy * off, dy * along + dx * off - 8 * u * u, c.Dir + 60 * side * u, 14 + 8 * (i % 3), side * (60 + 150 * u), 1 - u * u);
             }
             return life;
         }
@@ -70,13 +86,13 @@ namespace Game.Client
                 }
             Put(o, FxShape.Broken, FxRamp.Mist, Even(2 * mid), SkillFxArt.BrokenFrame(1, 8 - (int)(5 * U(t, 0.2f, life)), (int)(t * 18)), 0, 0, 0.85f * fade, 0, true);
             // Silk flung off where the end of it went.
-            const int bits = 26;
+            const int bits = 12;
             for (int i = 0; i < bits; i++)
             {
                 float at = i / (float)bits, u = (t - round * at * 0.8f) / (0.3f + 0.15f * Rnd(c.Seed, i, 71));
                 if (u < 0 || u >= 1) continue;
                 float way = c.Dir + 360 * at + 26 * Out(u), far = inner + (R - inner) * Rnd(c.Seed, i, 72) + 12 * Out(u);
-                Put(o, i % 5 == 0 ? FxShape.Glint : FxShape.Streak, i % 4 == 0 ? FxRamp.Heal : FxRamp.Steel, i % 5 == 0 ? 5 : 4 + 4 * (i % 3), 1, Cos(way) * far, Sin(way) * far, 1 - u * u, way + 90 - 60 * u);
+                Wisp(o, i % 4 == 0 ? FxRamp.Heal : FxRamp.Mist, Cos(way) * far, Sin(way) * far, way + 90 - 60 * u, 12 + 6 * (i % 3), 60 + 120 * u, 1 - u * u);
             }
             return life;
         }
@@ -89,14 +105,14 @@ namespace Game.Client
             float R = Math.Max(20, c.Size);
             FxLayers.Light(o, FxRamp.Heal, R * 1.1f, 0.8f * (1 - U(t, 0, 0.35f)), 0, 0, 2);
             if (t < 0.09f) Put(o, FxShape.Glow, FxRamp.Mist, Even(R * (0.6f + 6 * t)), 0, 0, 0, 0.9f);
-            FxLayers.Shock(o, FxRamp.Mist, t, 0.02f, R, 0, 0, 0.34f, true);
-            const int strands = 18;
+            // No ring: great rings are the humming net's and the ripple's alone.
+            const int strands = 14;
             for (int i = 0; i < strands; i++)
             {
                 float u = t / (0.42f + 0.3f * Rnd(c.Seed, i, 81));
                 if (u >= 1) continue;
                 float way = 360f * (i + 0.5f * Rnd(c.Seed, i, 82)) / strands, far = R * (0.15f + 0.75f * Out(u)), bend = (Rnd(c.Seed, i, 83) - 0.5f) * 170 * u;
-                Put(o, FxShape.Streak, u < 0.3f ? FxRamp.Steel : i % 3 == 0 ? FxRamp.Heal : FxRamp.Mist, Len4(R * 0.42f * (1 - 0.6f * u)), u < 0.35f ? 2 : 1, Cos(way) * far, Sin(way) * far + 14 * u * (1 - u), 1 - u * u, way + bend);
+                Wisp(o, u < 0.3f ? FxRamp.Steel : i % 3 == 0 ? FxRamp.Heal : FxRamp.Mist, Cos(way) * far, Sin(way) * far + 14 * u * (1 - u), way + bend * 0.4f, R * 0.5f * (1 - 0.4f * u), bend * 1.6f, 1 - u * u, u < 0.35f ? 2 : 1);
             }
             for (int i = 0; i < 12; i++)
             {
@@ -110,10 +126,80 @@ namespace Game.Client
             return life;
         }
 
+        // ---- The layers every beat gets (BossFx.Surge.cs), spun of silk: SurgeMotif.Strand ----
+
+        // Filling: slack strands over the mark, drawn straight the way it will strike as the moment comes. A loop.
+        static void StrandGather(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1);
+            int n = Math.Min(10, 4 + SurgeCount(c, 1100) / 3);
+            for (int i = 0; i < n; i++)
+            {
+                (float along, float across) = SurgeSpot(c.Seed, i, n, 803);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float shown = U(p, 0.5f * i / n, 0.5f * i / n + 0.2f), loose = (1 - p) * (1 - p), side = (i & 1) == 0 ? 1 : -1;
+                if (shown <= 0) continue;
+                float hum = 1.4f * p * Sin(t * 2600 + i * 90);
+                Wisp(o, i % 4 == 0 ? c.Glow : c.Ramp, x - Sin(way) * hum, y + Cos(way) * hum + 3 * loose * Sin(t * 200 + i * 70), way + side * 50 * loose, 14 + 14 * p, side * 170 * loose + 12 * Sin(t * 170 + i * 50), shown * (0.35f + 0.5f * p));
+            }
+            if (p < 0.8f) return;
+            float last = (p - 0.8f) / 0.2f;
+            var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
+            FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
+        }
+
+        // It lands: strands jump off the floor all along it, straight at first, then curling over as they come down, with
+        // drops of dew shaken off them.
+        static float StrandBurst(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float run = 0.2f;
+            int n = Math.Min(16, 5 + SurgeCount(c) / 3);
+            var front = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.6f * Out(U(t, 0, run)), 0.5f) : default;
+            FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), 1 - U(t, 0.1f, 0.6f), front.X, front.Y, t < 0.07f ? 3 : 1);
+            for (int i = 0; i < n; i++)
+            {
+                (float along, float across) = SurgeSpot(c.Seed, i, n, 811);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float u = (t - run * along) / (0.42f + 0.12f * Rnd(c.Seed, i, 813));
+                if (u < 0 || u >= 1) continue;
+                float side = Rnd(c.Seed, i, 815) < 0.5f ? -1 : 1, up = (c.Big ? 26 : 18) * 4 * u * (1 - u) * (0.6f + 0.4f * Rnd(c.Seed, i, 814));
+                Wisp(o, u < 0.2f ? FxRamp.Steel : c.Ramp, x + 8 * Out(u) * Cos(way), y + 8 * Out(u) * Sin(way) + up, way + side * 110 * u, (c.Big ? 30 : 23) * (1 - 0.3f * u), side * 230 * Out(u), Math.Min(1, 2.2f * (1 - u)), u < 0.25f ? 2 : 1);
+            }
+            int drops = Math.Max(4, 10 - 2 * c.Count);
+            for (int i = 0; i < drops; i++)
+            {
+                (float along, float across) = SurgeSpot(c.Seed, i, drops, 821);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float u = (t - run * along) / (0.35f + 0.25f * Rnd(c.Seed, i, 823));
+                if (u < 0 || u >= 1) continue;
+                Put(o, FxShape.Dot, c.Glow, 2 + i % 2, 3, x + Cos(way) * 20 * Out(u), y + Sin(way) * 20 * Out(u) + 4 * 14 * u * (1 - u), 1 - u);
+            }
+            return SurgeSeconds;
+        }
+
+        // Left there: slack ends lying on the floor, stirring, gone one by one; or (Big) all of them till it falls again.
+        static float StrandAsh(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = c.Big ? c.Progress : SurgeAshSeconds, left = c.Big ? 1 : 1 - U(t, 0.4f, life);
+            int n = Math.Min(7, 3 + SurgeCount(c, 700) / 6);
+            for (int i = 0; i < n; i++)
+            {
+                float stays = (i + 0.5f) / n, fade = c.Big ? 0.7f + 0.3f * Sin(t * 300 + i * 70) : U(left, stays * 0.8f, stays * 0.8f + 0.2f);
+                if (fade <= 0) continue;
+                (float along, float across) = SurgeSpot(c.Seed, i, n, 834);
+                var (x, y, way) = SurgeAt(c, along, across);
+                Wisp(o, c.Ramp, x, y, way + 160 * (Rnd(c.Seed, i, 835) - 0.5f), 16 + 10 * Rnd(c.Seed, i, 836), ((i & 1) == 0 ? 1 : -1) * (130 + 50 * Rnd(c.Seed, i, 837)) + 14 * Sin(t * 150 + i * 60), 0.75f * fade, 1, true);
+            }
+            return life;
+        }
+
         static bool SilkBreaks(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
         {
             switch (fx)
             {
+                case BossFx.SurgeGather when c.Motif == SurgeMotif.Strand: StrandGather(c, t, o); life = float.MaxValue; return true;
+                case BossFx.SurgeBurst when c.Motif == SurgeMotif.Strand: life = StrandBurst(c, t, o); return true;
+                case BossFx.SurgeAsh when c.Motif == SurgeMotif.Strand: life = StrandAsh(c, t, o); return true;
                 case BossFx.SilkLash: life = SilkLash(c, t, o); return true;
                 case BossFx.SilkWhirl: life = SilkWhirl(c, t, o); return true;
                 case BossFx.SilkKnot: life = SilkKnot(c, t, o); return true;
