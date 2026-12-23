@@ -85,6 +85,7 @@ namespace Game.Client
             var pose = SpiderPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 5) % SpiderArt.FramesOf(SpiderPose.Idle);
             float alpha = 1;
+            TrackSilkStrokes();
             int Through(SpiderPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SpiderArt.FramesOf(p)), 0, SpiderArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -109,6 +110,10 @@ namespace Game.Client
                 int spring = Mathf.FloorToInt(since / 0.025f);
                 if (spring < SpiderArt.FramesOf(SpiderPose.Spring)) (pose, frame) = (SpiderPose.Spring, spring);
                 else (pose, frame) = (SpiderPose.Rush, Mathf.FloorToInt(Time.time * 26) % SpiderArt.FramesOf(SpiderPose.Rush));
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && SilkStrokePose(ref sector, ref pose, ref frame))
+            {
+                // Drawn back and let go again for every beat (WorldView.SilkMother.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -650,6 +655,7 @@ namespace Game.Client
         {
             var attack = AttackOf(hazard);
             if (attack == null || _bossInView.Id != "silk_mother") return false;
+            if (BeatOf(hazard) is BossBeat beat) return SilkBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             switch (attack.Shape)

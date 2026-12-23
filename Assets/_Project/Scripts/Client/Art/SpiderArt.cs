@@ -51,7 +51,7 @@ namespace Game.Client
     // laid on the screen for the view), so every leg steps, lifts, stabs and curls by itself; the body rides on them:
     // carried forward and back, raised and dropped, pitched head up or down, the abdomen swung and swelling, the fangs
     // opening. Faces right; WorldView flips it for the left.
-    static class SpiderArt
+    static partial class SpiderArt
     {
         public const int Width = 120;
         public const int Height = 92;

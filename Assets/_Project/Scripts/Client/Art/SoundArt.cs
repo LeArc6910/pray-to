@@ -342,6 +342,11 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The silk mother's threads (SpiderSound.cs).
+        SilkPin,
+        SilkTaut,
+        SilkLash,
+        SilkBreak,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -466,6 +471,10 @@ namespace Game.Client
                 case Sound.ApostleRecall: return ApostleRecall();
                 case Sound.ApostleStill: return ApostleStill();
                 case Sound.ApostleShade: return ApostleShade();
+                case Sound.SilkPin: return SilkPin();
+                case Sound.SilkTaut: return SilkTaut();
+                case Sound.SilkLash: return SilkLash();
+                case Sound.SilkBreak: return SilkBreak();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();
