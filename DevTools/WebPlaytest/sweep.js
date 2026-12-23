@@ -3790,18 +3790,14 @@ async function devourer(browser) {
     }
     await rest(1500);
     await quiet();
-    // The third light: it brings up all it has eaten and lies open. One was put out before; a bite may be taken between.
+    // The third light: it brings up all it has eaten and lies open. One was put out before; a bite opens a hole for the
+    // next. Its light is put out as it shows, for the isle's pieces falling after the bite may fill that hole again.
     await game.send(`heal; goto whale; timescale ${slow}`);
     for (let i = 0; i < 6; i++) {
-      s = await game.state();
-      if (s.whale.spewed > 0) break;
       await game.send(`boss ${id} breaklights`);
-      if (!await game.until(t => t.whale.spewed > 0, 800, game.state)) await game.send(`timescale 1; boss ${id} use swallow`);
-      else break;
-      await rest(3000);
-      await game.send(`attack on`);
-      await game.until(t => !t.whale.held, 9000, game.state);
-      await game.send(`attack off; heal; timescale ${slow}`);
+      if (await game.until(t => t.whale.spewed > 0, 800, game.state)) break;
+      await game.send(`heal; clear; goto whale; boss ${id} use swallow`);
+      await game.until(t => t.whale.lights > 0, 12000, game.state);
     }
     s = await game.state();
     check(s.whale.spewed > 0 && /:Stun/.test(state(s)), `빛 셋을 끄면 삼킨 것을 다 토하고 드러눕는다 (${s.whale.spewed}, ${state(s)})`);
