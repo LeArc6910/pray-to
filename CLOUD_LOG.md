@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 08:28 (KST) 개미귀신 재작업 가지 기록
+
+- 바뀐 것: `Docs/BossRemake.md` 4.9, `Docs/Coordinator.md`. 게임 코드는 그대로이고 새 패턴은 `remake/antlion`(68570c25)에만 있다
+- 요청 대조: "열둘 모두 만들되 실제 게임에는 적용하지 않고 비교만" → 개미귀신 가지·비교 영상 됨(main 미적용). 장군·여왕·수호자는 작업 중
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 07:45 — 왕관 망령 재작업 기록
 
 - **바뀐 것**: 문서만. `remake/crown_wraith`(5d4c7a08)의 "떠도는 왕관"을 `Docs/BossRemake.md` 4.8에 적었다. 게임(main)은 그대로.
