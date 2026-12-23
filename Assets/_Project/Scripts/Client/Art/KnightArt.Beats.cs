@@ -27,7 +27,7 @@ namespace Game.Client
         public static KnightPose BlowOfBeat(string attack, string beat) => (attack, beat) switch
         {
             ("sweep", "cut") or ("sweep", "back") => KnightPose.Sweep,
-            ("smash", "crack") or ("shockwave", "wave") => KnightPose.Smash,
+            ("smash", "crack") or ("smash", "crack2") or ("shockwave", "wave") => KnightPose.Smash,
             _ => KnightPose.Pound,
         };
 

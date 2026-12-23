@@ -21,6 +21,8 @@ namespace Game.Client
         Star,
         // Feathers driven down that stand in the floor.
         Feather,
+        // Flagstones and rubble, drawn by the black knight's own code (BossFx.BlackKnight.cs).
+        Stone,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -78,7 +80,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Blade, FxRamp.Mist, FxRamp.Mist, FxRamp.Leaf);
 
                 case "black_knight":
-                    return new SurgeTheme(SurgeMotif.Gear, FxRamp.Fire, FxRamp.Steel, FxRamp.Danger);
+                    return new SurgeTheme(SurgeMotif.Stone, FxRamp.Fire, FxRamp.Steel, FxRamp.Danger);
 
                 case "void_lord":
                     return new SurgeTheme(SurgeMotif.Star, FxRamp.Violet, FxRamp.Violet, FxRamp.Cold);

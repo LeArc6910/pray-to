@@ -101,6 +101,25 @@ namespace Game.Client
                 if (once) Hear(Sound.KnightSlab, at + along * hazard.Size * 0.3f);
                 return true;
             }
+            if (Named("lip") || Named("plate"))
+            {
+                // The stones thrown up by themselves (the layers every beat gets, in stone): only felt and heard here.
+                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
+                if (hazard.Shape == HazardShape.Cone) AddBossFx(BossFx.KnightSlab, at, c);
+                KnightSlabs++;
+                Jolt(0.08f, 0.45f);
+                if (once) Hear(Sound.KnightSlab, at + along * hazard.Size * 0.3f);
+                return true;
+            }
+            if (hazard.Shape == HazardShape.Ring && !Named("wave"))
+            {
+                // The floor falling in round the middle of the hall, a ring at a time.
+                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
+                KnightSlabs++;
+                Jolt(0.08f, 0.45f);
+                if (once) Hear(Sound.KnightSlab, at);
+                return true;
+            }
             switch (id)
             {
                 case "cut":
