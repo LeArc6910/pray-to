@@ -55,6 +55,7 @@
 - 3순위(수정 여왕·개미귀신·동굴 수호자)는 난이도를 한 단계 낮춘 기준.
 - 공허 군주 끝(2026-12-24, `remake/void_lord` 796085d4, 세션 보관, `BossRemake.md` 4.2). 시구레 끝(`remake/shrine_samurai` 55cc25c, `BossRemake.md` 4.3, 보관). 아라네 끝(`remake/silk_mother` ed7a6fc, `BossRemake.md` 4.4, 보관). 묶음 A 끝. B 묶음 넷과 새 패턴 닮음 재비교를 시작.
 - 2단계 묶음 B(2026-12-24 06:30 시작): 그룸 `session_01SfAJxkNU7vQRwE7tHSKZ1g`, 거인 `session_01SfAJxij2KxLeLoeKJ9NT3e`, 망령 `session_01SfAJxjqP6kHBFEkEtvafMR`, 뱀 `session_01SfAJxmYqjt8wcG72c1Vo47`. 닮음 재비교 `session_01SfAJxjMWo1nAG9nhmb1Gm1`(결과는 B에 전달).
+- B 망령 끝(5d4c7a08, 보관) — B 넷 모두 끝, C 넷을 엶.
 - B 그룸 끝(b2e6a46, 보관).
 - B 거인 끝(2026-12-24, 37b32c6, 보관). 공통 빈틈: `same:`·`mirror:`가 `shape`를 무시해 main의 불 쌍둥이 `fire_wall` `round`가 고리가 아닐 수 있음(확인·수정 안 함).
 - B 가운데 뱀 끝(`remake/tide_serpent` 5d74079, `BossRemake.md` 4.5, 보관).
