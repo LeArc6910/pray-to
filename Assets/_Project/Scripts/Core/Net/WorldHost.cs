@@ -887,7 +887,7 @@ namespace Game.Core
                 Protocol.WithStatus((p.Sleeping ? PlayerPhase.Sleeping : 0) | Pets.IndexOf(p.Pet) << PlayerPhase.PetShift, p.Afflictions.Bits),
                 aim: (int)p.Afflictions.Brand, flags: PlayerFlags.Of(p)));
             var bosses = World.Bosses
-                .Where(b => !b.IsDead && InView(b.Position, b.Definition.Radius))
+                .Where(b => !b.IsDead && (InView(b.Position, b.Definition.Radius) || World.FightsNow(b, viewer)))
                 .Select(b => new EntityState(
                     b.Id, EntityKind.Boss, IndexOf(_bosses?.Bosses, b.Definition), b.Position, b.Facing, b.Health, b.MaxHealth, World.BossStateByte(b),
                     Protocol.WithStatus(World.BossPhaseField(b), b.Afflictions.Bits), elite: b.Awakening, aim: World.BossAim(b), flags: BossFlags.WithAfflictions(BossFlags.WithStacks(b.Raging ? BossFlags.Raging : (byte)0, b.Afflictions.BurnStacks), b.Afflictions)));

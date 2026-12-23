@@ -3721,6 +3721,17 @@ async function devourer(browser) {
     check(s.whale.isles === 5, `섬 다섯이 떠 있다 (${s.whale.isles})`);
     await shot('fight', '가운데 섬 위의 포식자: 큰 몸과 부위 넷');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.whale.held && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
+    // From an outer isle its far side is out of a screen's reach: the one fighting it is sent it all the same.
+    await quiet();
+    await game.send('heal; clear; goto isle 1');
+    await rest(900);
+    await quiet();
+    await game.send(`heal; timescale 0.3; boss ${id} far`);
+    await game.wait(700);
+    s = await game.state();
+    check(s.whale.motion !== '' && (s.ui.bossBar || [0, 0, 0])[2] > 0, `바깥 섬에서 멀리 반대편에 있어도 몸과 체력 막대가 남는다 (${s.whale.motion || '사라짐'}, 막대 ${s.ui.bossBar})`);
+    await shot('far', '바깥 섬에 서 있고 포식자는 공허 반대편에: 체력 막대가 남아 있다');
+    await game.send('timescale 1');
     // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand, the pictures of its own]
     const uses = [
       ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'runner river'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'comet thread'],

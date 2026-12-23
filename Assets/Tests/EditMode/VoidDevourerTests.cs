@@ -574,6 +574,50 @@ namespace Game.Core.Tests
             Assert.LessOrEqual(largest, 1200);
         }
 
+        // Its isles lie so wide that from one of them its far side is out of a screen's reach: its fighters are sent it all
+        // the same, or its finisher came with no sign, no body and no bar. One who is not in the fight is not.
+        [Test]
+        public void ItsFightersSeeItAcrossTheWholeVoid()
+        {
+            var config = new HostConfig();
+            var host = new WorldHost(7, Monsters.Shipped, Gear.Data, config, new WorldConfig { EnemyTarget = 0 }, Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
+            var client = new WorldClient("key", "플레이어", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, new[] { "warrior" }, Tiles.Shipped);
+            void Deliver()
+            {
+                foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+            }
+            host.Receive(1, client.JoinMessage());
+            Deliver();
+            var world = host.World;
+            var player = world.Players[0];
+            var boss = world.PlaceBoss(Bosses.Shipped.Find("void_devourer"), player.Position + new Vec2(0, 4), 20);
+            bool Seen()
+            {
+                player.Health = player.Stats.MaxHealth;
+                player.Position = boss.Home + World.IsleOffset(0);
+                player.Corrections++;
+                boss.Position = boss.Home - World.IsleOffset(0);
+                for (int i = 0; i < 4; i++)
+                {
+                    host.Tick();
+                    Deliver();
+                }
+                Assert.Greater(Vec2.Distance(boss.Position, player.Position), config.ViewRange + boss.Definition.Radius, "out of a screen's reach");
+                return client.Others().Any(e => e.Kind == EntityKind.Boss && e.Id == boss.Id);
+            }
+            Assert.AreEqual(BossState.Dormant, boss.State);
+            Assert.IsFalse(world.FightsNow(boss, player), "asleep, it is sent from as far as anything else");
+            world.WakeNow(boss);
+            Assert.IsTrue(Seen(), "in the fight");
+            player.Position = boss.Home + World.IsleOffset(0) * 3;
+            Assert.IsFalse(world.FightsNow(boss, player), "out of its ground");
+            player.Position = boss.Home + World.IsleOffset(0);
+            Assert.IsTrue(world.FightsNow(boss, player));
+            // With no fighter left it goes home at once, so a bystander is asked of the rule itself.
+            boss.CountedFor.Clear();
+            Assert.IsFalse(world.FightsNow(boss, player), "a bystander");
+        }
+
         [Test]
         public void NobodyWalksOffAnIsle()
         {

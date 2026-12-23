@@ -117,6 +117,11 @@ namespace Game.Core
         // In its arena, or inside it, wherever it swims (EB6: its pass goes well beyond the rim).
         static bool AtIt(Boss boss, Player player) => player.SwallowedBy == boss.Id || boss.Arena.Holds(player.Position, ArenaMargin);
 
+        // Whether this player's screen must have it however far off it is (WorldHost.Snapshot): awake, and they are one of
+        // its fighters at its ground, on their feet or fallen. The void devourer's isles lie wider than a screen is sent.
+        public bool FightsNow(Boss boss, Player player) =>
+            boss.State != BossState.Dormant && (boss.CountedFor.Contains(player.Id) || boss.Fallen.Contains(player.Id)) && AtIt(boss, player);
+
         // Everyone who shares a win: the fighters still standing at it and those who fell in it (8절 ③).
         List<Player> Sharers(Boss boss) =>
             _players.Where(p => boss.Fallen.Contains(p.Id) || (!p.IsDead && boss.CountedFor.Contains(p.Id) && AtIt(boss, p))).ToList();

@@ -586,6 +586,12 @@ namespace Game.Client
                         var lights = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Belly).ToList();
                         foreach (var light in lights.Take(words.Length > 3 ? (int)Float(words[3]) : lights.Count)) world.ForceBreak(light);
                     }
+                    // boss <id> far: across its ground from the player, further than a screen is sent anything else (EB6).
+                    else if (words[2] == "far")
+                    {
+                        var opposite = boss.Home - player.Position;
+                        boss.Position = boss.Home + (opposite.LengthSquared > 0.01f ? opposite.Normalized : new Vec2(0, 1)) * World.IslesSpan;
+                    }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
                     // boss <id> clones [n]: it forms again with n images round the arena now (R4b, the crown wraith).
