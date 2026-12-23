@@ -1575,11 +1575,11 @@ async function wraith(browser) {
   await game.shot('wraith-awake', '깨어난 왕관의 망령');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['grasp', '망령의 손길(발톱 손을 뒤로 치켜듦)', 0.6, false, true],
+    ['grasp', '망령의 손길(발톱 손을 뒤로 치켜들고 왕관이 떠난다)', 1.1, false, true],
     ['lightning_fall', '벼락(두 팔을 하늘로)', 1.0, false, true],
-    ['soul_lance', '넋의 창(손에 번개 창이 생김)', 0.7, false, true],
-    ['phantom_rush', '유령 돌진(웅크리고 흐려짐)', 0.8, false, true],
-    ['crown_ring', '왕관의 고리(왕관이 머리 위로 떠오름)', 1.0, false, true],
+    ['soul_lance', '넋의 창(손에 번개 창이 생김)', 0.9, false, true],
+    ['phantom_rush', '유령 돌진(웅크리고 흐려짐)', 0.95, false, true],
+    ['crown_ring', '왕관의 고리(왕관이 바닥에 내려앉아 왈츠를 춘다)', 1.15, false, true],
     ['sunken_hands', '가라앉은 손(웅덩이에서 손이 솟음)', 1.1, false, true],
     ['storm_brand', '번개 낙인(필살기, 경고, 왕관이 폭풍처럼)', 1.4, true, true],
   ];
@@ -2669,13 +2669,13 @@ async function mirror(browser) {
     await game.shot(pc ? 'mirror-mist' : 'mirror-mist-phone', '안개 막간: 안개 속 벼락, 웅덩이');
     s = (await game.until(t => !t.interlude && t.clones >= 2 && t.clonesShown >= 2, 9000)) || await game.state();
     check(!s.interlude && s.clones >= 2 && s.clonesShown >= 2, `분신: 안개에서 셋으로 모인다 (분신 ${s.clones}, 그림 ${s.clonesShown})`);
-    await game.shot(pc ? 'mirror-clones' : 'mirror-clones-phone', '분신: 진짜만 왕관이 금색');
+    await game.shot(pc ? 'mirror-clones' : 'mirror-clones-phone', '분신: 진짜는 왕관 없이 푸른 불이 타고, 분신은 흐린 왕관을 썼다');
     if (pc) {
       await game.send('heal; clear; boss crown_wraith use grasp');
       await game.wait(250);
       s = await game.state();
-      check(s.clonesShown >= 1 && s.hazards >= 2 && s.marksShown >= 2, `망령의 손길: 뒤로 나타나고 분신이 따라 한다 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
-      await game.shot('mirror-mimic', '망령의 손길: 분신이 시차로 따라 한다');
+      check(s.clonesShown >= 1 && s.hazards >= 2 && s.marksShown >= 2, `망령의 손길: 몸과 떠난 왕관이 함께 할퀸다 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
+      await game.shot('mirror-mimic', '망령의 손길: 몸과 왕관의 집게, 분신이 늦게 따라 한다');
       await game.wait(1500);
     }
     await game.send('heal; clear; boss crown_wraith use sunken_hands');
@@ -2784,17 +2784,15 @@ async function leftover(browser) {
     await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
     await game.wait(1500);
     await game.send('heal; clear; boss crown_wraith use soul_lance');
-    await game.wait(300);
-    s = await game.state();
-    check(s.lineMarks >= 3, `넋의 창: 부채 셋 (${s.lineMarks})`);
-    await game.shot(pc ? 'leftover-lances' : 'leftover-lances-phone', '넋의 창 2페이즈: 부채 셋');
+    s = (await game.until(t => t.lineMarks >= 2, 1500)) || await game.state();
+    check(s.lineMarks >= 2, `넋의 창: 왕관에 맞고 꺾인다 (${s.lineMarks})`);
+    await game.shot(pc ? 'leftover-lances' : 'leftover-lances-phone', '넋의 창 2페이즈: 던진 창이 왕관에서 꺾여 사람에게 온다');
     await game.wait(1500);
     if (pc) {
       await game.send('heal; clear; boss crown_wraith use phantom_rush');
-      await game.wait(400);
-      s = await game.state();
-      check(s.lineMarks >= 2, `유령 돌진: 분신 둘이 교차해 달린다 (${s.lineMarks})`);
-      await game.shot('leftover-cross', '유령 돌진: 분신 둘 + 본체 교차');
+      s = (await game.until(t => t.lineMarks >= 2, 2000)) || await game.state();
+      check(s.lineMarks >= 2, `유령 돌진: 왕관이 찍은 꼭짓점을 따라 삼각으로 달린다 (${s.lineMarks})`);
+      await game.shot('leftover-cross', '유령 돌진: 왕관을 좇는 삼각 돌진');
       await game.wait(3000);
     }
 

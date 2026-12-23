@@ -7,7 +7,7 @@ namespace Game.Core
     // The crown wraith's wandering crown (Docs/BossRemake.md 4). At his first blow it leaves his head for good, and his
     // blows come from it, not from him: whoever watches only the body looks the wrong way. Each attack has the crown do
     // another thing: stand across its prey from him, take a lightning stroke and fork it on, throw his lance back, run
-    // ahead for him to follow, settle on the floor as the one safe place, sink and hunt under it, ride on heads, or go
+    // ahead for him to follow, waltz over the floor as the one safe place, sink and hunt under it, ride on heads, or go
     // from herald to herald. A figure at the end of a beat's name (claw2) is that many runs further on.
     public sealed partial class World
     {
@@ -20,7 +20,9 @@ namespace Game.Core
             const float Glide = 0.22f, LeastStep = 0.12f, DriftReach = 2.4f, DriftTurn = 0.03f;
             // Across its prey, how far the claws' crown stands; the fork's from its prey; the lance's crown round its
             // prey and past it; the corners of the rush; how far the seat is from its prey.
-            const float ClawReach = 4.6f, RodReach = 1.4f, CatchReach = 7f, CornerReach = 8.5f, SeatReach = 5f;
+            const float ClawReach = 4.6f, RodReach = 1.4f, CatchReach = 7f, CornerReach = 8.5f, SeatReach = 4.5f;
+            // How far each step of its waltz is, and how far it turns at one.
+            const float Stride = 3.8f, StrideTurn = 50;
             // How far under the floor it follows for each hand, and the most it turns for one.
             const float HuntStep = 2.2f, HuntTurn = 50;
 
@@ -54,7 +56,7 @@ namespace Game.Core
                 if (!_loose) return;
                 // A phase of the sheet's clears what stood before; the crown comes back to him.
                 if (Crown == null) Raise(Boss.Position);
-                if (Boss.Score == null) _goal = null;
+                if (Boss.Score == null || World.Tick > Boss.Score.Ends) _goal = null;
                 _drift += DriftTurn;
                 var to = _goal ?? Keep(Boss.Position + Vec2.FromAngle(_drift) * DriftReach);
                 var left = to - Crown.Position;
@@ -160,17 +162,30 @@ namespace Game.Core
                     case "tip":
                         return _marks.Skip(1).Select(m => new DeviceSpot(m, facing)).ToList();
 
-                    // The seat: grown wide, it comes down on the floor, and only inside it is safe.
+                    // The seat: grown wide, it comes down on the floor, and only inside it is safe. It does not stay: it
+                    // waltzes round the hall, three steps one way and three the other, and they keep step inside it.
                     case "seat":
                     {
-                        var was = _goal ?? prey;
-                        // Toward the open middle side of them, never where it was.
-                        var inward = Way(prey, Boss.Home, facing);
-                        float turn = step == 0 ? 70 * _side : (step % 2 == 0 ? 75 : -75) * _side;
-                        var at = Keep(prey + Turned(inward, turn) * SeatReach);
-                        if (step > 0 && Vec2.Distance(at, was) < 3) at = Keep(prey + Turned(inward, -turn) * SeatReach);
-                        _goal = at;
-                        return new[] { new DeviceSpot(at, facing) };
+                        if (step == 0)
+                        {
+                            // Toward the open middle side of them.
+                            _way = Turned(Way(prey, Boss.Home, facing), 60 * _side);
+                            _goal = Keep(prey + _way * SeatReach);
+                        }
+                        else
+                        {
+                            var was = At;
+                            _way = Turned(_way, step / 3 % 2 == 0 ? StrideTurn * _side : -StrideTurn * _side);
+                            var at = Keep(was + _way * Stride);
+                            // Against the wall it turns in rather than mark time.
+                            if (Vec2.Distance(at, was) < Stride * 0.8f)
+                            {
+                                _way = Turned(Way(was, Boss.Home, _way), StrideTurn * 0.5f * _side);
+                                at = Keep(was + _way * Stride);
+                            }
+                            _goal = at;
+                        }
+                        return new[] { new DeviceSpot(At, _way) };
                     }
                     case "close":
                         return new[] { new DeviceSpot(At, facing) };
