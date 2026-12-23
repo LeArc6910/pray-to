@@ -220,8 +220,9 @@ namespace Game.Core.Tests
             var warden = Bosses.Shipped.Find("cave_warden");
             Assert.AreEqual(2, warden.PropsByPhase[2].Sum(p => p.Count));
             Assert.IsTrue(warden.PropsByPhase[2].All(p => p.Kind == PropKind.Pillar));
-            Assert.IsTrue(warden.Attacks.Any(a => a.Pool == PoolKind.Pillar && a.InPhase(1)), "phase 1 shows a pillar");
-            Assert.AreEqual(AttackShape.Cover, warden.Attacks.Single(a => a.Id == "core_burst").Shape);
+            // It raises and topples its own from the first phase on; nothing of its is hidden from behind one (CaveWardenTests).
+            Assert.IsTrue(warden.Attacks.Any(a => a.InPhase(1) && a.Beats.Any(b => b.Id.StartsWith("rise"))), "phase 1 shows a pillar");
+            Assert.IsFalse(warden.Attacks.Any(a => a.Shape == AttackShape.Cover));
             Assert.IsFalse(warden.Attacks.Any(a => a.Id == "aftershock" || a.Id == "cave_in"), "left out (Docs/BossRedesign.md 5.1)");
 
             var groom = Bosses.Shipped.Find("vein_eater");

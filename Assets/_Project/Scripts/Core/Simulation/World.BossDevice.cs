@@ -77,7 +77,7 @@ namespace Game.Core
                         return null;
 
                     case "cave_warden":
-                        return null;
+                        return new WardenPillars();
 
                     default:
                         return null;

@@ -70,7 +70,6 @@ namespace Game.Core.Tests
             return Math.Min(d, 2 * MathF.PI - d);
         }
 
-        [TestCase("cave_warden", "rock_burst")]
         [TestCase("crystal_queen", "shard_ring")]
         public void ABurstAllRoundStartsWhereTheWindUpSaidItWould(string bossId, string attackId)
         {
@@ -163,11 +162,11 @@ namespace Game.Core.Tests
             int[] Run()
             {
                 var table = new Table();
-                var boss = table.Wake("cave_warden");
+                var boss = table.Wake("crystal_queen");
                 var steps = new List<int>();
                 for (int i = 0; i < 4; i++)
                 {
-                    Assert.IsTrue(table.World.ForceAttack(boss, "rock_burst"));
+                    Assert.IsTrue(table.World.ForceAttack(boss, "shard_ring"));
                     steps.Add(boss.AimStep);
                     table.Tick(7);
                 }
