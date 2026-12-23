@@ -90,7 +90,8 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Gold, FxRamp.Fire, FxRamp.Smoke);
 
                 case "lava_titan":
-                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
+                    // Basalt split off in slabs, its heat showing in the breaks.
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Smoke, FxRamp.Fire, FxRamp.Danger);
 
                 case "crown_wraith":
                     return new SurgeTheme(SurgeMotif.Star, FxRamp.Gold, FxRamp.Soul, FxRamp.Soul);

@@ -305,6 +305,11 @@ namespace Game.Client
         MarshalSpores,
         MarshalScatter,
         MarshalGathers,
+        // The lava titan's boulders and heat (LavaTitanSound.cs).
+        TitanBoulder,
+        TitanHeat,
+        TitanSplit,
+        TitanRoll,
         MarshalLands,
         MarshalBite,
         MarshalHeapBreaks,
@@ -503,6 +508,10 @@ namespace Game.Client
                 case Sound.MarshalSpores: return MarshalSpores();
                 case Sound.MarshalScatter: return MarshalScatter();
                 case Sound.MarshalGathers: return MarshalGathers();
+                case Sound.TitanBoulder: return TitanBoulder();
+                case Sound.TitanHeat: return TitanHeat();
+                case Sound.TitanSplit: return TitanSplit();
+                case Sound.TitanRoll: return TitanRoll();
                 case Sound.MarshalLands: return MarshalLands();
                 case Sound.MarshalBite: return MarshalBite();
                 case Sound.MarshalHeapBreaks: return MarshalHeapBreaks();

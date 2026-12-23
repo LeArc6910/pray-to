@@ -15,6 +15,8 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // Never on the floor itself: a mark spared behind the lava titan's stones (World.LavaTitan.cs, Hazard.SparedOn).
+        public const byte Shaded = 10;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

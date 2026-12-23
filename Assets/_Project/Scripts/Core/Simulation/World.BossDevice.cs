@@ -59,7 +59,7 @@ namespace Game.Core
                         return null;
 
                     case "lava_titan":
-                        return null;
+                        return new TitanRocks();
 
                     case "crown_wraith":
                         return null;
@@ -102,6 +102,12 @@ namespace Game.Core
                 _marks.Clear();
                 Forget();
             }
+
+            // Whether a mark told of it (Hazard.SparedOn at BossFloor.Shaded) spares someone standing there.
+            public virtual bool Spares(Hazard hazard, Vec2 at) => false;
+
+            // Whether beats laid over an attack with a pool leave that pool as well.
+            public virtual bool Pools => true;
 
             // An attack with beats begins; where a beat of from=device goes; a mark of a beat is shown; it lands, before
             // it strikes; every tick of the fight; the fight is over.

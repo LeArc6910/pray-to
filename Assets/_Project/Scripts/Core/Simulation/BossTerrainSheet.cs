@@ -86,6 +86,8 @@ namespace Game.Core
         // A light in the void devourer's belly, one for each hole it has eaten (Order where along it, mark how many are out):
         // broken, that ground comes back (World.VoidDevourer.Holes.cs).
         Belly,
+        // The lava titan's stone, thrown or driven up, that its heat does not reach behind (World.LavaTitan.cs).
+        Boulder,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

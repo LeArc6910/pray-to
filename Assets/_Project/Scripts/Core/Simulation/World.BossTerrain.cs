@@ -104,6 +104,8 @@ namespace Game.Core
             if (boss == null || boss.IsDead || hazard.Cause > boss.Definition.Attacks.Count) return;
             var attack = boss.Definition.Attacks[hazard.Cause - 1].ForPhase(boss.Phase);
             if (attack.Pool == PoolKind.None || boss.Phase < attack.PoolFrom || attack.Linger <= 0) return;
+            // Beats laid over it leave what their boss's device says, not what the attack's own blast does.
+            if (hazard.Beat > 0 && boss.Device?.Pools == false) return;
             // A pillar rises where it landed (a trail's, where its last blast lands: R2b).
             // A cage's crystals rise where their bursts land (World.RaiseCage), nothing where its other circles do.
             if (attack.Cage)

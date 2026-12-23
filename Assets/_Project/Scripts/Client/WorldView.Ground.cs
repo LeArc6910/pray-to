@@ -294,6 +294,8 @@ namespace Game.Client
                 if (DrawPlagueProp(prop)) continue;
                 // The dream hall's memories and the fighters' shadows (WorldView.OldDemonKing.cs).
                 if (DrawDreamProp(prop)) continue;
+                // The lava titan's boulders (WorldView.LavaTitan.Rocks.cs).
+                if (DrawTitanStone(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)
@@ -430,6 +432,7 @@ namespace Game.Client
                 }
                 _propsKnown.Remove(id);
             }
+            ClearTitanStones();
         }
 
         // A trap or a spring a player laid: flat under everyone, a spring stretched to its reach, faded in.

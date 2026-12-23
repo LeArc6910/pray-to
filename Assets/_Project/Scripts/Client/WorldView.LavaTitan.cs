@@ -60,6 +60,7 @@ namespace Game.Client
             var pose = LavaTitanPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 5) % LavaTitanArt.FramesOf(LavaTitanPose.Idle);
             body.Shape.color = Color.white;
+            TrackTitanStrokes();
             int Through(LavaTitanPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * LavaTitanArt.FramesOf(p)), 0, LavaTitanArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -84,6 +85,10 @@ namespace Game.Client
                 // Charging with its shoulders down.
                 pose = LavaTitanPose.Rush;
                 frame = Mathf.FloorToInt(Time.time * 14) % LavaTitanArt.FramesOf(pose);
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && TitanStrokePose(ref sector, ref pose, ref frame))
+            {
+                // Wound up again for every blow of its own (WorldView.LavaTitan.Rocks.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -202,6 +207,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "lava_titan") return false;
+            if (BeatOf(hazard) is BossBeat beat) return TitanBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Fire, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };
             switch (id)

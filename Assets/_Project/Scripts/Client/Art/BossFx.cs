@@ -142,6 +142,8 @@ namespace Game.Client
         // The lava titan's volcano gathering (a loop, drawn each frame of the wind-up): lava's heat drawn in to its
         // heart from round it. Size how far out it starts, Progress how far the wind-up is.
         TitanGather,
+        // Its boulders and its heat on the beats (BossFx.LavaTitan.cs).
+        TitanFalling, TitanCrater, TitanHeat, TitanSlag, TitanFurrow,
         // The volcano going off at its feet: rings of fire one after another and columns of fire shooting up round
         // it. Size the outer ring's radius, Count the columns.
         TitanEruption,
@@ -343,7 +345,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

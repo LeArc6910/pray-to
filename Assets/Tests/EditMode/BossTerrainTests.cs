@@ -301,8 +301,12 @@ namespace Game.Core.Tests
             Assert.IsNull(titan.RageIn(1));
             Assert.AreEqual(20, titan.RageIn(2).Seconds, 1e-4f);
             Assert.AreEqual(30, titan.RageIn(3).Seconds, 1e-4f);
-            Assert.AreEqual(AttackShape.Refuge, titan.Attacks.Single(a => a.Id == "fire_rain").Shape);
-            Assert.AreEqual(PoolKind.Rock, titan.Attacks.Single(a => a.Id == "meteor").Pool);
+            // What it hides whoever fights it behind is its own stones now, not cooled rock (LavaTitanTests).
+            foreach (var attack in new[] { "fire_rain", "meteor" })
+            {
+                var beats = titan.Attacks.Single(a => a.Id == attack).Beats;
+                Assert.IsTrue(beats.Any(b => b.Id.StartsWith("boulder")) && beats.Any(b => b.Id.StartsWith("heat")), attack);
+            }
             Assert.IsTrue(titan.Attacks.Any(a => a.Pool == PoolKind.Lava && a.InPhase(1)), "phase 1 shows the lava");
             Assert.LessOrEqual(titan.Attacks.Count, 15);
         }
