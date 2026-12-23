@@ -33,7 +33,7 @@ namespace Game.Client
     // the war hammer is drawn here in code between its gauntlets, and every pose is made in code: the arms and legs are
     // a box each per view, moved apart from the body (the gap they leave filled with shade, the arm joined back by its
     // forearm), and the whole body leans, rises, squashes on the blow and is carried into it. Faces right.
-    static class KnightArt
+    static partial class KnightArt
     {
         public const int Width = 132;
         public const int Height = 116;
@@ -1328,6 +1328,60 @@ namespace Game.Client
                 }
             }
             if (!behind) Hammer(image, hx, hy, way.X, way.Y, fore, hot);
+            return image;
+        }
+
+        // A tile of floor his hammer has split (Docs/BossRemake.md 4.1). mask: which neighbours are split too (1 right,
+        // 2 up, 4 left, 8 down); the split runs to each of them through the middle of the shared edge, dark, with the lip
+        // away from the light worn pale, and chips of flagstone lying by it.
+        public static PixelImage CrackTile(int mask, int variant)
+        {
+            const int S = TileArt.Size;
+            var image = new PixelImage(S, S);
+            var split = new bool[S, S];
+            Rgba deep = new Rgba(10, 7, 9), dark = new Rgba(24, 18, 20, 235), lip = new Rgba(168, 156, 146, 225), stone = new Rgba(104, 95, 92, 235);
+            int mx = 7 + (int)(PixelNoise.Hash(variant, 3, 907) % 3), my = 7 + (int)(PixelNoise.Hash(variant, 5, 907) % 3);
+            void Way(int ex, int ey, int salt)
+            {
+                // Out from the middle to the edge, stepping aside as it goes.
+                int steps = System.Math.Max(System.Math.Abs(ex - mx), System.Math.Abs(ey - my));
+                bool level = ex != mx && System.Math.Abs(ex - mx) >= System.Math.Abs(ey - my);
+                for (int i = 0; i <= steps; i++)
+                {
+                    float u = steps == 0 ? 0 : i / (float)steps;
+                    int off = i > 1 && i < steps - 1 ? (int)(PixelNoise.Hash(i / 2, salt, 911 + variant) % 3) - 1 : 0;
+                    int x = (int)System.Math.Round(mx + (ex - mx) * u) + (level ? 0 : off), y = (int)System.Math.Round(my + (ey - my) * u) + (level ? off : 0);
+                    int thick = 2 + (int)(PixelNoise.Hash(i / 3, salt + 7, 913 + variant) % 2);
+                    for (int k = 0; k < thick; k++)
+                    {
+                        int px = level ? x : x + k - 1, py = level ? y + k - 1 : y;
+                        if (px >= 0 && py >= 0 && px < S && py < S) split[px, py] = true;
+                    }
+                }
+            }
+            if ((mask & 1) != 0) Way(S - 1, 8, 1);
+            if ((mask & 2) != 0) Way(8, 0, 2);
+            if ((mask & 4) != 0) Way(0, 8, 3);
+            if ((mask & 8) != 0) Way(8, S - 1, 4);
+            // The end of one thins out short of the edge.
+            if (mask == 0 || mask == 1 || mask == 4) Way(mask == 1 ? 3 : 12, my + 1, 5);
+            if (mask == 0 || mask == 2 || mask == 8) Way(mx - 1, mask == 2 ? 12 : 3, 6);
+            bool Split(int x, int y) => x >= 0 && y >= 0 && x < S && y < S && split[x, y];
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    if (Split(x, y)) image[x, y] = Split(x, y - 1) && Split(x, y + 1) || Split(x - 1, y) && Split(x + 1, y) ? deep : dark;
+                    else if (Split(x, y - 1) || Split(x - 1, y)) image[x, y] = lip;
+                }
+            for (int k = 0; k < 3; k++)
+            {
+                int x = 2 + (int)(PixelNoise.Hash(k, variant, 917) % 11), y = 2 + (int)(PixelNoise.Hash(k, variant, 919) % 11);
+                if (Split(x, y) || Split(x + 1, y) || Split(x, y + 1) || Split(x + 1, y + 1)) continue;
+                image[x, y] = lip;
+                image[x + 1, y] = stone;
+                image[x, y + 1] = stone;
+                image[x + 1, y + 1] = dark;
+            }
             return image;
         }
     }

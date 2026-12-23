@@ -40,6 +40,7 @@ namespace Game.Client
             var pose = KnightPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % KnightArt.FramesOf(KnightPose.Idle);
             body.Shape.color = Color.white;
+            TrackKnightStrokes();
             int Through(KnightPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * KnightArt.FramesOf(p)), 0, KnightArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -64,6 +65,10 @@ namespace Game.Client
             {
                 pose = KnightPose.Charge;
                 frame = Mathf.FloorToInt(Time.time * 20) % KnightArt.FramesOf(pose);
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && KnightStrokePose(ref sector, ref pose, ref frame))
+            {
+                // The hammer up and down again for every beat (WorldView.BlackKnight.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -245,6 +250,7 @@ namespace Game.Client
         {
             var attack = BlowAttack(hazard, "black_knight");
             if (attack == null) return false;
+            if (BeatOf(hazard) is BossBeat beat) return KnightBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             bool strong = attack.Warning == AttackWarning.Strong;
