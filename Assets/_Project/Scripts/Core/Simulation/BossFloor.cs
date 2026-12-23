@@ -65,6 +65,9 @@ namespace Game.Core
 
         public byte At(Vec2 at) => At((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
 
+        // Whether it is ground that can be spoilt at all.
+        internal bool Holds(int x, int y) => x >= Left && y >= Bottom && x < Left + Width && y < Bottom + Height && _ground[(y - Bottom) * Width + x - Left];
+
         internal bool Set(int x, int y, byte value)
         {
             if (x < Left || y < Bottom || x >= Left + Width || y >= Bottom + Height) return false;

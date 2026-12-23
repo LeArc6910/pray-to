@@ -317,6 +317,8 @@ namespace Game.Core
             boss.Afflictions.Clear();
             Over(boss);
             _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueFall, direction: boss.Facing, position: boss.Position));
+            // Its colour will not be there to stand on.
+            _hazards.RemoveAll(h => h.Source == twin.Id && h.SparedOn != BossFloor.Clean);
             // What they were about to do together, the other cannot alone.
             bool called = twin.Attack?.Base.Joint == true && (twin.State == BossState.Approach || twin.State == BossState.Announce || twin.State == BossState.Telegraph);
             if (called)

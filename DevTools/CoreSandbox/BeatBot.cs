@@ -33,7 +33,7 @@ namespace CoreSandbox
                     float gone = MathF.Min(far, speed * (mark.ResolveTick - world.Tick));
                     var at = far > 1e-3f ? player.Position + way * (gone / far) : to;
                     // The one about to land counts for more than the one after.
-                    if (mark.Contains(at, World.PlayerRadius + Slack)) cost += mark.ResolveTick == ends[0] ? 20 : 8;
+                    if (mark.Contains(at, World.PlayerRadius + Slack) && !world.TintSpares(mark, at)) cost += mark.ResolveTick == ends[0] ? 20 : 8;
                 }
                 return cost;
             }

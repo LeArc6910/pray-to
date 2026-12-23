@@ -345,6 +345,11 @@ namespace Game.Client
             void Lay(bool wave = false) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: wave);
             void Crack(float volume) => HearOnce(ref ember ? ref _twinHeardFire : ref _twinHeardIce, ember ? Sound.GateEmbers : Sound.GateIceCrack, at, volume);
             string beat = BeatOf(hazard)?.Id;
+            if (IsStorm(BeatOf(hazard)))
+            {
+                StormLands(hazard, ember);
+                return true;
+            }
             if (beat == null && hazard.Shape != HazardShape.Circle && hazard.Shape != HazardShape.Cone && hazard.Shape != HazardShape.Line) return false;
             switch (id)
             {

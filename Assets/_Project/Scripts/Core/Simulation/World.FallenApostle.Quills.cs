@@ -23,6 +23,9 @@ namespace Game.Core
         const float QuillSeconds = 12, QuillInset = 0.8f;
         // How many stick round a ring, and how many of those are white.
         const int RingQuills = 8;
+        // How many stick along a wing's cut, and how far out.
+        const int CutQuills = 5;
+        const float CutReach = 6.5f;
         public const int LoneWhiteAwakening = 6;
         const float WhiteTouch = 0.8f;
         // A feather's shade under the judgment, from it away from the lamp.
@@ -138,6 +141,14 @@ namespace Game.Core
                     {
                         var way = Vec2.FromAngle(hazard.Direction.Angle + i * 2 * MathF.PI / RingQuills);
                         Pin(boss, hazard.Position + way * ((hazard.Size + hazard.Width) / 2), way, white && (i == 0 || i == RingQuills / 2 && boss.Awakening < LoneWhiteAwakening));
+                    }
+                    break;
+                // Where a wing has cut, along its edge.
+                case HazardShape.Cone:
+                    for (int i = 0; i < CutQuills; i++)
+                    {
+                        var way = Vec2.FromAngle(hazard.Direction.Angle + (i - (CutQuills - 1) / 2f) * hazard.Width / CutQuills * MathF.PI / 180);
+                        Pin(boss, hazard.Position + way * CutReach, way, white && i == CutQuills / 2);
                     }
                     break;
                 case HazardShape.Line:

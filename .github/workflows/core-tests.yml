@@ -15,7 +15,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Unit tests
-        run: dotnet test DevTools/Game.Core.Tests --logger "console;verbosity=normal"
+        run: dotnet test -c Release DevTools/Game.Core.Tests --logger "console;verbosity=normal"
 
       - name: Build sandbox
         run: dotnet build DevTools/CoreSandbox

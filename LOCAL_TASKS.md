@@ -1371,6 +1371,15 @@ DevTools/Local/setup.sh --commit
 - (사람) 싸워 보기: 머리 위 표식과 바닥 색을 싸우면서 알아볼 수 있는지, 표식을 지우러 반대 색 바닥을 밟게 되는지, 문을 닫는 맹세에서 "반대 색 칸이 산다"를 첫 판에 알아차리는지, 재의 벽과 묶인 줄이 너무 바쁘지 않은지. 새 소리(표식 붙음·터짐)도 들어 본다. 2026-12-22 쌍둥이 항목의 싸움 질문은 옛 설계라 이것으로 대신한다
 - 결과: (비어 있음)
 
+### 2026-12-24 쌍둥이 폭풍과 바뀐 베기 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/WorldView.GateTwins.Storm.cs`
+- 왜: 보스 재작업에서 남은 약점 다섯을 고쳤다(`Docs/BossRework.md` 7.6). 클라우드는 `.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`BossBeatsTests`, `GateTwinsTests`, `FallenApostleTests`), Console에 컴파일 오류 없음
+- (사람) 쌍둥이: 방이 온통 붉어질 때 밝게 뜬 바닥으로 가야 산다는 것을 첫 판에 알아차리는지, 휴대폰에서 거기까지 갈 시간이 넉넉한지, 억울하지 않은지. 재의 벽에서 불씨 둘레의 고리까지 겹쳐 너무 바쁘지 않은지
+- (사람) 잿불 베기(도는 칼)와 사도 세 번 베기(깃이 되돌아옴)가 이제 서로 다른 공격으로 느껴지는지, 사도 깃비가 옛 마왕 왕의 창과 달라 보이는지
+- 결과: (비어 있음)
+
 ### 2026-12-24 다시 만든 왕국 거신 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/WorldView.RoyalColossus.Beats.cs`, `Scripts/Client/Art/ColossusArt.Beats.cs`

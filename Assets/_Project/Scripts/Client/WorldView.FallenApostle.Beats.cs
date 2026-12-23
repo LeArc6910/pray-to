@@ -144,7 +144,7 @@ namespace Game.Client
                 Chips(at, along, FxRamp.Violet, 2, 14, 60);
                 return;
             }
-            if (!FallenApostleArt.Pins(beat.Id)) return;
+            if (!FallenApostleArt.Pins(beat.Id) && attack != "feather_rain") return;
             bool white = beat.Id.StartsWith("white");
             switch (mark.Shape)
             {
@@ -366,7 +366,7 @@ namespace Game.Client
                     return true;
                 case HazardForm.Cone:
                 {
-                    bool back = kind == "cut2";
+                    bool back = kind == "pin2";
                     Plain(FxRamp.Violet);
                     KyleArc(at, along, hazard.Size * 0.96f, hazard.Width, 1.4f, back ? ApostleLilac : ApostleViolet);
                     KyleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.9f, 1.1f, back ? ApostleViolet : ApostleLilac);
@@ -396,7 +396,7 @@ namespace Game.Client
                 }
                 default:
                 {
-                    if (FallenApostleArt.Pins(kind))
+                    if (FallenApostleArt.Pins(kind) || id == "feather_rain")
                     {
                         Plain(FxRamp.Violet);
                         AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);

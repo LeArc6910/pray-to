@@ -159,6 +159,28 @@ namespace Game.Client
 
         public const int BrandRingSteps = 16;
 
+        // A tile of either colour that keeps a storm off (WorldView.GateTwins.Storm.cs): the same floor lit up, with a
+        // white edge round the whole of it and a dark line outside that, so it reads against the red of the warning.
+        public static PixelImage ShelterTile(bool ember, int mask, int frame)
+        {
+            const int S = TileArt.Size;
+            var floor = TintTile(ember, 15, 0, frame);
+            var image = new PixelImage(S, S);
+            float beat = 0.5f + 0.5f * (float)Math.Sin(frame * Math.PI / 2);
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    int edge = 99;
+                    if ((mask & 1) == 0) edge = Math.Min(edge, S - 1 - x);
+                    if ((mask & 2) == 0) edge = Math.Min(edge, y);
+                    if ((mask & 4) == 0) edge = Math.Min(edge, x);
+                    if ((mask & 8) == 0) edge = Math.Min(edge, S - 1 - y);
+                    image[x, y] = edge == 0 ? new Rgba(16, 14, 26) : edge <= 2 ? Bright(ember).Mix(Rgba.White, beat)
+                        : floor[x, y].WithAlpha(255).Mix(Plain(ember), 0.3f + 0.2f * beat);
+                }
+            return image;
+        }
+
         // On the floor, seen aslant: the sign in a ring, for a mark that is one of the two colours.
         public const int SealWidth = 46, SealHeight = 30;
 

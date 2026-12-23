@@ -225,7 +225,7 @@ namespace Game.Core.Tests
             Run(world, 3.4f, () =>
             {
                 foreach (var q in Stuck(world, boss)) if (!stuck.Any(s => Vec2.Distance(s, q.Position) < 0.1f)) stuck.Add(q.Position);
-                foreach (var cut in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && Math.Abs(h.Width - 3.6f) < 0.01f && h.Id > _before && ids.Add(h.Id)))
+                foreach (var cut in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && Math.Abs(h.Width - 3.3f) < 0.01f && h.Id > _before && ids.Add(h.Id)))
                     met.Add(cut.Position + cut.Direction * cut.Size);
             });
             Assert.AreEqual(4, met.Count, "four cuts");
@@ -244,6 +244,24 @@ namespace Game.Core.Tests
                 Run(world, 2.9f, () => { foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && h.Id > _before)) seen.Add(h.Id); });
                 Assert.AreEqual(cuts, seen.Count, $"awakening {awakening}");
             }
+        }
+
+        // Its three cuts are not a wedge before it and then one behind (Docs/BossRework.md 7.6): what the wing has cut
+        // stands full of feathers, and those come back across.
+        [Test]
+        public void WhereItsWingHasCutFeathersStickAndComeBack()
+        {
+            var world = Lair(out var boss, out _);
+            Force(world, boss, "triple_slash");
+            int stuck = 0;
+            var back = new HashSet<int>();
+            Run(world, 2.9f, () =>
+            {
+                stuck = Math.Max(stuck, Stuck(world, boss).Count);
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Id > _before)) back.Add(h.Id);
+            });
+            Assert.GreaterOrEqual(stuck, 5, "along the cut");
+            Assert.GreaterOrEqual(back.Count, 6, "twice over");
         }
 
         [Test]

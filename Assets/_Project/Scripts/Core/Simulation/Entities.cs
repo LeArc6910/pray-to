@@ -1551,6 +1551,11 @@ namespace Game.Core
         internal byte Pins { get; set; }
         internal int Draws { get; set; }
         internal bool InShade { get; set; }
+        // Ground of this colour spares whoever stands on it (World.BossTwin.Marks.cs, BossFloor); Clean for none does.
+        internal byte SparedOn { get; set; }
+        // Laid to be stood on once it has landed: it colours only what it strikes for certain, so no one waits it out at
+        // its edge.
+        internal bool Shelters { get; set; }
         // 0 for a boss's; for a monster's, the attack shape that laid it plus one, or DeathFlash (what the wire
         // carries in place of the cause, HazardState.MonsterShape).
         public byte Mark { get; internal set; }

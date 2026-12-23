@@ -582,6 +582,7 @@ namespace Game.Core
             if (h.Spares && OnRock(h.Source, at)) return false;
             if (h.Shades && Shaded(h.Source, h.Position, at)) return false;
             if (h.LampReach > 0 && LampSpares(h, at)) return false;
+            if (TintSpares(h, at)) return false;
             return !h.Lights(at);
         }
 

@@ -62,7 +62,8 @@ namespace Game.Core
         // What a blow of theirs that has landed leaves (UpdateHazards).
         void TintUnder(Hazard hazard)
         {
-            if (hazard.Safe || FindBoss(hazard.Source) is not Boss boss || !Tints(boss) || boss.IsDead) return;
+            // A storm leaves the ground as it was: who it spares stands on the other's colour.
+            if (hazard.Safe || hazard.SparedOn != BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss || !Tints(boss) || boss.IsDead) return;
             var floor = FloorOf(boss.Lead);
             // Harmless as it may be, the first mirror of ice is one to come again from.
             if (hazard.Shape == HazardShape.Circle && hazard.Size <= TintWide)
@@ -71,8 +72,8 @@ namespace Game.Core
                 spots.Add((hazard.Position, Tick + Ticks(TintSeconds), boss.IsSecond));
             }
             if (hazard.Damage <= 0) return;
-            var struck = floor.Within(at => hazard.Contains(at, -0.15f));
-            bool whole = hazard.Shape == HazardShape.Line && hazard.Width <= TintWide || hazard.Shape == HazardShape.Circle && hazard.Size <= TintWide;
+            var struck = floor.Within(at => hazard.Contains(at, TintInset(hazard)));
+            bool whole = WholeTint(hazard);
             var attack = boss.Attack?.Id;
             if (!whole && attack != DoorVow && attack != TwinHalves && struck.Count > 0)
             {
@@ -83,6 +84,47 @@ namespace Game.Core
             foreach (var (x, y) in struck) TintTile(boss, floor, x, y, TintOf(boss), Tick + Ticks(TintSeconds));
             if (attack == DoorVow) TurnVow(BrandOf(boss));
         }
+
+        // ---- The storm that the other's colour spares from ----
+
+        // Beats of theirs are told apart by how their ids begin: "twin" is laid by the other of the pair, in its colour;
+        // "storm" strikes everyone but those on that colour; both only while the other stands, and "lone" in their place
+        // while it lies.
+        static bool Comes(Boss boss, BossBeat beat) => !Tints(boss)
+            || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin));
+
+        static bool Storms(Boss boss, BossBeat beat) => Tints(boss) && Is(beat, "storm");
+
+        // Whose blow a beat is, and as what it is drawn and told: the other's own beat of that shape.
+        static (Boss Hand, int Cause, byte Beat) LaidBy(Boss boss, BossAttack attack, BossBeat beat)
+        {
+            if (Tints(boss) && Is(beat, "twin"))
+                foreach (var own in boss.Twin.Definition.Attacks)
+                    if (!own.Joint && own.Beats.FirstOrDefault(b => b.Shape == beat.Shape && !Is(b, "twin") && !Is(b, "storm")) is BossBeat same) return (boss.Twin, Cause(boss.Twin, own), (byte)same.Index);
+            return (boss, Cause(boss, attack), (byte)beat.Index);
+        }
+
+        // Whether the ground there keeps one from it: coloured by the other until it lands, or about to be by a mark that
+        // lands first.
+        public bool TintSpares(Hazard hazard, Vec2 at)
+        {
+            if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
+            var floor = FloorOf(boss.Lead);
+            int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);
+            if (floor.At(x, y) == hazard.SparedOn && boss.Lead.Tint?.Until is long[] until)
+            {
+                int i = (y - floor.Bottom) * floor.Width + x - floor.Left;
+                if (i >= 0 && i < until.Length && until[i] > hazard.ResolveTick) return true;
+            }
+            var middle = TileMap.Center(x, y);
+            return floor.Holds(x, y) && _hazards.Any(h => h.Beat != 0 && h.Damage > 0 && h.Source == boss.Twin?.Id && h.ResolveTick < hazard.ResolveTick && h.SparedOn == BossFloor.Clean
+                && WholeTint(h) && h.Contains(middle, TintInset(h)));
+        }
+
+        static float TintInset(Hazard hazard) => hazard.Shelters ? -0.45f : -0.15f;
+
+        // A blow small enough to leave its colour all over where it struck.
+        static bool WholeTint(Hazard hazard) => hazard.Shape == HazardShape.Line && hazard.Width <= TintWide || hazard.Shape == HazardShape.Circle && hazard.Size <= TintWide;
 
         // A wall of ash leaves embers where it passes, not everywhere.
         void TintWaves(Boss boss)

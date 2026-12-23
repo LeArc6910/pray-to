@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 
 namespace Game.Core.Tests
@@ -105,35 +106,44 @@ namespace Game.Core.Tests
 
         static IEnumerable<string> Remade() => Bosses.Staged.Fights.Where(b => b.Attacks.Any(a => a.Shape == AttackShape.Beats)).Select(b => b.Id);
 
+        const int Seeds = 12;
+
         [Test]
         public void ARemadeBossIsWideIsNoOneMoveAndLeavesAWay([ValueSource(nameof(Remade))] string id, [Values(1, 2, 3)] int phase)
         {
-            var probe = PatternProbe.Stage(Gear.Data, Monsters.Shipped, Bosses.Staged.Find(id), 1);
-            probe.Ready(phase);
             var definition = Bosses.Staged.Find(id);
             var bodies = definition.Twin == null ? new[] { definition } : new[] { definition, definition.Twin };
+            var attacks = bodies.SelectMany(b => b.Attacks).Where(a => a.InPhase(phase) && a.Damage > 0).ToList();
             var plain = new List<PatternReport>();
-            foreach (var attack in bodies.SelectMany(b => b.Attacks).Where(a => a.InPhase(phase) && a.Damage > 0))
+            // Where the marks fall is drawn by the seed, and one seed hid a pattern that a single dodge ended in four of
+            // twelve (Docs/BossRework.md 7.4): the same is asked of every one. Each seed is a world of its own, so they
+            // are played out side by side, and what falls short is told all at once.
+            var measured = new PatternReport[Seeds][];
+            Parallel.For(0, Seeds, i =>
             {
-                var r = probe.Measure(attack.Id);
-                string what = $"{id} {attack.Id} {phase}페이즈: 넓이 {r.Covered:0.00} 한순간 {r.Peak:0.00} 박자 {r.Beats} 구르기 {r.Rolls}";
-                Assert.IsTrue(r.Survivable, what + " 길이 없다");
-                Assert.IsFalse(r.Thoughtless, what + " 한 동작으로 끝난다");
-                // The four measures of Docs/BossRework.md 2.1 and what they come to: nothing easy, no finisher short of
-                // hard, no measure at nothing (one great number is not a hard pattern), and none past what is fair.
-                what += $" 점수 {r.Ground}+{r.Deeds}+{r.Haste}+{r.Press} 걸으면 맞음 {r.Caught}";
-                Assert.GreaterOrEqual(r.Grade, r.Strong ? PatternGrade.Hard : PatternGrade.Fair, what);
-                Assert.Greater(Math.Min(Math.Min(r.Ground, r.Deeds), Math.Min(r.Haste, r.Press)), 0, what);
-                Assert.LessOrEqual(r.Rolls, 1, what);
-                Assert.LessOrEqual(r.Caught, 4, what);
-                if (r.Strong) Assert.IsTrue(r.Covered >= 0.9f || r.Beats >= 6, what);
-                else
+                var probe = PatternProbe.Stage(Gear.Data, Monsters.Shipped, definition, (ulong)i + 1);
+                probe.Ready(phase);
+                measured[i] = attacks.Select(a => probe.Measure(a.Id)).ToArray();
+            });
+            var lacking = new List<string>();
+            for (int i = 0; i < Seeds; i++)
+                foreach (var r in measured[i])
                 {
-                    Assert.GreaterOrEqual(r.Beats, 3, what);
-                    Assert.GreaterOrEqual(r.Covered, 0.25f, what);
-                    plain.Add(r);
+                    var wrong = new List<string>();
+                    if (!r.Survivable) wrong.Add("길이 없다");
+                    if (r.Thoughtless) wrong.Add("한 동작으로 끝난다");
+                    // The four measures of Docs/BossRework.md 2.1 and what they come to: nothing easy, no finisher short of
+                    // hard, no measure at nothing (one great number is not a hard pattern), and none past what is fair.
+                    if (r.Grade < (r.Strong ? PatternGrade.Hard : PatternGrade.Fair)) wrong.Add("쉽다");
+                    if (Math.Min(Math.Min(r.Ground, r.Deeds), Math.Min(r.Haste, r.Press)) <= 0) wrong.Add("0점 칸");
+                    if (r.Rolls > 1) wrong.Add("구르기가 많다");
+                    if (r.Caught > 4) wrong.Add("걸으면 너무 맞는다");
+                    if (r.Strong ? r.Covered < 0.9f && r.Beats < 6 : r.Beats < 3 || r.Covered < 0.25f) wrong.Add("좁거나 박자가 적다");
+                    if (!r.Strong) plain.Add(r);
+                    if (wrong.Count > 0)
+                        lacking.Add($"{r.Id} 시드 {i + 1} {string.Join(", ", wrong)}: 넓이 {r.Covered:0.00} 한순간 {r.Peak:0.00} 박자 {r.Beats} 구르기 {r.Rolls} 점수 {r.Ground}+{r.Deeds}+{r.Haste}+{r.Press} 걸으면 맞음 {r.Caught}");
                 }
-            }
+            Assert.IsEmpty(lacking, $"{id} {phase}페이즈\n" + string.Join("\n", lacking));
             Assert.GreaterOrEqual(plain.Average(r => r.Covered), 0.5f, $"{id} {phase}페이즈 평타의 평균 넓이");
             Assert.GreaterOrEqual(plain.Average(r => r.Peak), 0.25f, $"{id} {phase}페이즈 평타의 평균 한순간 넓이");
             Assert.GreaterOrEqual(plain.Count(r => r.Grade == PatternGrade.Hard) * (phase == 3 ? 2 : 3), plain.Count, $"{id} {phase}페이즈 평타의 어려움 몫");

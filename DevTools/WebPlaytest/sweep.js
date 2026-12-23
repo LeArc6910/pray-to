@@ -3063,11 +3063,11 @@ async function twins(browser) {
     // What the pair leave (2026-12-23 rework, Docs/BossRework.md 4.2): the brand on the player, its bursts, the ground of the
     // two colours, the pieces that stand up out of a blow. Read at every look, checked once at the end. And the words of a
     // low screen: a banner never under the boss bar's strip nor over a finisher's big name.
-    const seen = { worn: new Set(), brands: 0, bursts: 0, frost: 0, embers: 0, stood: 0 }, words = [];
+    const seen = { worn: new Set(), brands: 0, bursts: 0, frost: 0, embers: 0, stood: 0, sheltersMost: 0, stormsLanded: 0 }, words = [];
     const look = (t, where) => {
       const k = t.twins || {};
       if (k.worn && k.worn !== 'None') seen.worn.add(k.worn);
-      for (const key of ['brands', 'bursts', 'frost', 'embers', 'stood']) seen[key] = Math.max(seen[key], k[key] || 0);
+      for (const key of ['brands', 'bursts', 'frost', 'embers', 'stood', 'sheltersMost', 'stormsLanded']) seen[key] = Math.max(seen[key], k[key] || 0);
       const banner = t.ui && t.ui.banner;
       if (!banner || !(banner[2] > 0)) return;
       if (t.ui.infoLines && t.ui.infoLines[2] > 0 && overlaps(banner, t.ui.infoLines)) words.push(`${where}: 배너 ${banner.map(Math.round)} / 시각·장소 ${t.ui.infoLines.map(Math.round)}`);
@@ -3075,9 +3075,11 @@ async function twins(browser) {
       const middle = t.finisherCardMiddle, card = ['big', 'shrink'].includes(t.finisherCard) && t.finisherCardWidth > 0;
       if (card && banner[1] < middle && middle < banner[1] + banner[3]) words.push(`${where}: 배너 ${banner.map(Math.round)} / 필살기 이름 가운데 ${Math.round(middle)}`);
     };
+    // On the phones too: the cord, and the storm that only the other's colour spares from (Docs/BossRework.md 7.6).
+    const small = ['bound_cord', 'cinder_fall'];
     let phase = 1;
     for (const [body, attack, name, telegraph, strong, from] of uses) {
-      if (!pc && !strong && attack !== 'bound_cord' && from === phase) continue;
+      if (!pc && !strong && !small.includes(attack) && from === phase) continue;
       if (from > phase) {
         phase = from;
         await game.send(phase === 2 ? 'heal; clear; boss gate_twins hurt 0.35; boss gate_twins_ember hurt 0.35' : 'heal; clear; boss gate_twins hurt 0.3; boss gate_twins_ember hurt 0.3');
@@ -3089,7 +3091,7 @@ async function twins(browser) {
         check((s.bosses.match(new RegExp(`gate_twins[^ ]*:p${phase}:`, 'g')) || []).length === 2, `둘이 같이 ${phase}페이즈 (${s.bosses})`);
         if (phase === 2) await shot('wall-broken', '얼음 벽이 깨진 뒤의 방');
         check(s.fogWallShown === fog, `${phase}페이즈에도 안개벽은 드는 길에만 (${s.fogWallShown})`);
-        if (!pc && !strong && attack !== 'bound_cord') continue;
+        if (!pc && !strong && !small.includes(attack)) continue;
       }
       // Before the two again, whatever the last blow pushed them to: both bodies and the marks are in the picture.
       await game.send('heal; clear; goto boss gate_twins');
@@ -3117,6 +3119,17 @@ async function twins(browser) {
         s = await game.state();
         check((s.twins.cords || 0) > 0, `묶인 줄: 둘 사이에 줄이 남는다 (${s.twins.cords})`);
         await shot('cord', '둘 사이에 남은 줄');
+      }
+      // The storm: the ground the other has coloured is lit up while the rest of the hall is red, then it lands.
+      if (attack === 'ice_shard' || attack === 'cinder_fall') {
+        const landed = s.twins.stormsLanded || 0;
+        const storm = await game.until(t => ((t.twins || {}).shelters || 0) > 0, 6000, game.state);
+        check(!!storm, `${name}: 폭풍 동안 다른 색 바닥이 안전하게 떠 보인다 (${storm ? storm.twins.shelters : 0}칸)`);
+        await shot(`${attack}-storm`, `${name}: 방을 덮는 폭풍과 안전한 바닥`);
+        if (storm) look(storm, `${name} 폭풍`);
+        const fell = await game.until(t => ((t.twins || {}).stormsLanded || 0) > landed, 4000, game.state);
+        check(!!fell, `${name}: 폭풍이 떨어진다 (${fell ? fell.twins.stormsLanded : landed})`);
+        await shot(`${attack}-storm-hit`, `${name}: 폭풍이 떨어진 순간`);
       }
       // The beats after the first: the picture of the attack as it is played, not of its opening alone.
       if (pc || strong) {
@@ -3935,14 +3948,14 @@ async function apostle(browser) {
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
     // [attack, name, seconds to its first landing, finisher, phase it belongs to, seconds to its last landing] (the beats: Docs/BossRework.md 4.7)
     const uses = [
-      ['feather_fan', '깃 부채', 0.8, false, 1, 3.1], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 3.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 2.3],
+      ['feather_fan', '깃 부채', 0.8, false, 1, 3.1], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 3.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 3],
       ['feather_ring', '깃 고리', 0.9, false, 1, 3], ['lamp_descend', '석등으로 내려앉기', 0.9, false, 1, 3.5], ['wing_guard', '날개 막기', 1.4, false, 1, 2.9],
       ['feather_rain', '깃비', 0.9, false, 2, 3.4], ['wing_charge', '날개 돌진', 0.8, false, 2, 3.2], ['fallen_rain', '하늘에서 지는 날개', 1.6, true, 2, 4.6],
       ['snuff_lamp', '석등 끄기', 1, false, 3, 3.85], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
     // Feathers stand after these, and fly back to the one lamp that burns.
-    const pins = ['feather_fan', 'chase_dash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'snuff_lamp', 'fallen_rain'];
+    const pins = ['feather_fan', 'chase_dash', 'triple_slash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'snuff_lamp', 'fallen_rain'];
     let phase = 1;
     for (const [attack, name, telegraph, strong, from, ends] of uses) {
       if (from > phase) {

@@ -37,7 +37,7 @@ namespace Game.Core
             boss.Score = null;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 2000 + (ulong)boss.Id);
             var score = new BeatScore { Attack = attack, Side = roll.NextFloat() < 0.5f ? -1 : 1, Any = roll.NextFloat() * 360, Late = BellLate(boss, attack) };
-            foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase) && Awake(boss, b)))
+            foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase) && Awake(boss, b) && Comes(boss, b)))
             {
                 int runs = IsStill(beat) ? 1 : beat.Again, late = beat.At > 0 ? score.Late : 0;
                 for (int run = 0; run < runs; run++) score.Due.Add((Tick + late + After(beat.At + beat.Every * run), beat, run));
@@ -96,6 +96,8 @@ namespace Game.Core
 
         void LayBeat(Boss boss, BeatScore score, BossBeat beat, int run, List<Player> fighters)
         {
+            // The other of a pair has fallen since: what the two make of it together does not come.
+            if (!Comes(boss, beat)) return;
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
@@ -112,8 +114,11 @@ namespace Game.Core
                     score.End = at + way * size;
                     boss.Rides.Add(new TwinRide { From = at, To = score.End, Starts = lands - Ticks(RideSeconds), Lands = lands });
                 }
-                var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
-                hazard.Beat = (byte)beat.Index;
+                var (hand, cause, index) = LaidBy(boss, score.Attack, beat);
+                var hazard = AddHazard(hand, cause, beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
+                hazard.Beat = index;
+                hazard.Shelters = hand != boss;
+                if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
                 hazard.Order = order;
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);

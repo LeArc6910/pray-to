@@ -290,6 +290,87 @@ namespace Game.Core.Tests
             Assert.AreEqual(BrandKind.None, player.Afflictions.Brand, "and a brand wears off by itself");
         }
 
+        // ---- The storm the other's colour spares from (Docs/BossRework.md 7.6) ----
+
+        static (Boss Body, string Attack)[] Storms(Boss frost, Boss ember) => new[] { (ember, "cinder_fall"), (frost, "ice_shard") };
+
+        [Test]
+        public void AStormTakesTheWholeHallButTheGroundTheOtherHasColoured()
+        {
+            var world = Quiet(out var frost, out var ember, out var player, 2);
+            var away = world.Players[1];
+            foreach (var (body, attack) in Storms(frost, ember))
+            {
+                byte spares = body == frost ? BossFloor.Embers : BossFloor.Frost;
+                body.Phase = 2;
+                Assert.IsTrue(world.ForceAttack(body, attack));
+                int storms = 0;
+                for (int tick = 0; tick < World.Ticks(5); tick++)
+                {
+                    var storm = world.Hazards.FirstOrDefault(h => h.SparedOn != BossFloor.Clean);
+                    if (storm != null)
+                    {
+                        // One keeps to the ground of the other's colour and one keeps off it.
+                        Assert.AreEqual(spares, storm.SparedOn, attack);
+                        var around = Enumerable.Range(0, 19 * 19).Select(i => frost.Home + new Vec2(i % 19 - 9, i / 19 - 9)).ToList();
+                        var safe = around.Where(at => world.TintSpares(storm, at)).ToList();
+                        if (safe.Count > 0) player.Position = safe[0];
+                        away.Position = around.First(at => !world.TintSpares(storm, at));
+                    }
+                    var events = Struck(world, World.TickSeconds);
+                    if (storm == null || world.Hazards.Contains(storm)) continue;
+                    storms++;
+                    bool Hit(Player p) => events.Any(e => e.Type == SimEventType.Hit && e.Target == p.Id && e.Source == body.Id);
+                    Assert.IsTrue(Hit(away), attack + " strikes who is off it");
+                    Assert.IsFalse(Hit(player), attack + " spares who is on it");
+                    Assert.AreNotEqual(spares == BossFloor.Frost ? BossFloor.Embers : BossFloor.Frost, frost.Floor.At(away.Position), "and leaves no colour of its own");
+                }
+                Assert.Greater(storms, 0, attack);
+                body.State = BossState.Recover;
+                body.StateTicks = 100000;
+                Struck(world, World.TintSeconds);
+            }
+        }
+
+        [Test]
+        public void WithTheOtherDownThereIsNoStormAndItsOwnBlowsComeInstead()
+        {
+            var world = Quiet(out var frost, out var ember, out _);
+            foreach (var (body, attack) in Storms(frost, ember))
+            {
+                // Falling while the storm is up takes the storm with it.
+                body.Phase = 2;
+                Assert.IsTrue(world.ForceAttack(body, attack));
+                bool up = false;
+                for (int i = 0; i < World.Ticks(3) && !up; i++)
+                {
+                    Struck(world, World.TickSeconds);
+                    up = world.Hazards.Any(h => h.SparedOn != BossFloor.Clean);
+                }
+                Assert.IsTrue(up, attack);
+                Fell(world, body.Twin);
+                Struck(world, World.TickSeconds * 2);
+                Assert.IsFalse(world.Hazards.Any(h => h.SparedOn != BossFloor.Clean), attack + " goes with the other");
+                body.State = BossState.Recover;
+                body.StateTicks = 100000;
+                body.Score = null;
+                Struck(world, 0.5f);
+                Assert.IsTrue(world.ForceAttack(body, attack));
+                var laid = new HashSet<string>();
+                Struck(world, 3.5f, () =>
+                {
+                    Assert.IsFalse(world.Hazards.Any(h => h.SparedOn != BossFloor.Clean), attack);
+                    foreach (var h in world.Hazards.Where(h => h.Source == body.Id && h.Beat > 0)) laid.Add(body.Definition.Attacks.Single(a => a.Id == attack).Beats[h.Beat - 1].Id);
+                });
+                Assert.IsTrue(laid.Any(id => id.StartsWith("lone", StringComparison.Ordinal)), attack + ": " + string.Join(",", laid));
+                for (int i = 0; i < 40 && body.Twin.State == BossState.Down; i++) Struck(world, 1);
+                body.Twin.State = body.State = BossState.Recover;
+                body.Twin.StateTicks = body.StateTicks = 100000;
+                body.Score = body.Twin.Score = null;
+                Struck(world, 1);
+            }
+        }
+
         [Test]
         public void TheVowBrandsEveryoneAndEveryDoorTurnsTheColourOver()
         {

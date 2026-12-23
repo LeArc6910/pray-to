@@ -163,10 +163,13 @@ namespace Game.Client
             bool lit = hazard.Shape == HazardShape.Share && Mathf.Sin(Time.time * 8) > 0;
             // What stopped time holds is of ice until its turn comes (EB3).
             bool held = progress <= 0 && HeldByTime(hazard);
-            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0);
+            // A storm's red leaves out the ground that is safe from it, and is drawn anew when that ground changes.
+            bool storm = hazard.Beat != 0 && IsStorm(BeatOf(hazard));
+            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : 0);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
+            if (storm) CutShelters(layer, hazard);
             Upload(layer);
         }
 

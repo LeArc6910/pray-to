@@ -1710,6 +1710,7 @@ namespace Game.Core
                 if (hazard.Spares) hit.RemoveAll(p => OnRock(hazard.Source, p.Position));
                 if (hazard.Shades) hit.RemoveAll(p => Shaded(hazard.Source, hazard.Position, p.Position));
                 if (hazard.LampReach > 0) SpareByLamps(hazard, hit);
+                if (hazard.SparedOn != BossFloor.Clean) hit.RemoveAll(p => TintSpares(hazard, p.Position));
                 if (hazard.Fells) FellDummies(hazard);
                 if (hazard.LightRadius > 0) hit.RemoveAll(p => hazard.Lights(p.Position));
                 if (hazard.Sparing != 0) hit.RemoveAll(p => p.Id == hazard.Sparing);
