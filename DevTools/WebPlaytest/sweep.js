@@ -3122,10 +3122,18 @@ async function twins(browser) {
       }
       // The storm: the ground the other has coloured is lit up while the rest of the hall is red, then it lands.
       if (attack === 'ice_shard' || attack === 'cinder_fall') {
-        const landed = s.twins.stormsLanded || 0;
-        const storm = await game.until(t => ((t.twins || {}).shelters || 0) > 0, 6000, game.state);
+        // Used once more with no pictures before it, and the host stopped for the picture: on a slow machine the two
+        // above outlast the storm's whole warning.
+        await game.until(t => !((t.marksShown || 0) > 0) && !t.warningSign, 12000, game.state);
+        await game.send('heal; clear; goto boss gate_twins');
+        await rest(600);
+        const landed = ((await game.state()).twins || {}).stormsLanded || 0;
+        await game.send(`heal; boss ${body} use ${attack}`);
+        const storm = await game.until(t => ((t.twins || {}).shelters || 0) > 0, 9000, game.state);
+        await game.send('speed 0');
         check(!!storm, `${name}: 폭풍 동안 다른 색 바닥이 안전하게 떠 보인다 (${storm ? storm.twins.shelters : 0}칸)`);
         await shot(`${attack}-storm`, `${name}: 방을 덮는 폭풍과 안전한 바닥`);
+        await game.send('speed 1');
         if (storm) look(storm, `${name} 폭풍`);
         const fell = await game.until(t => ((t.twins || {}).stormsLanded || 0) > landed, 4000, game.state);
         check(!!fell, `${name}: 폭풍이 떨어진다 (${fell ? fell.twins.stormsLanded : landed})`);
