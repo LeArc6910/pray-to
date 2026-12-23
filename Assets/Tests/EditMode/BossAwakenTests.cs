@@ -20,7 +20,7 @@ namespace Game.Core.Tests
         static BossDefinition Antlion()
         {
             string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
-            var data = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped);
+            var data = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped, Read(BossBeatSheet.BeatsFile));
             ArenaSheet.Parse(Read(ArenaSheet.File), data);
             var antlion = data.Find("antlion");
             antlion.Awakenings = 10;

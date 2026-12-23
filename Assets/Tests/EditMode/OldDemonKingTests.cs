@@ -103,6 +103,14 @@ namespace Game.Core.Tests
         // Kept from choosing for itself.
         static void Hold(Boss boss) => boss.StateTicks = World.Ticks(30);
 
+        // What he had begun of himself as he woke, over and gone.
+        static void Quiet(World world, Boss boss)
+        {
+            boss.Score = null;
+            boss.State = BossState.Recover;
+            Run(world, 3, () => { boss.State = BossState.Recover; Hold(boss); });
+        }
+
         static bool Struck(IEnumerable<SimEvent> events, Player player, Boss by) => events.Any(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == by.Id);
 
         [Test]
@@ -177,6 +185,9 @@ namespace Game.Core.Tests
             Run(world, Attack("my_shade").Telegraph + 0.2f, Stay);
             Assert.AreEqual(2, world.Props.Count(p => p.Kind == PropKind.Shade), "one for each");
             CollectionAssert.AreEqual(new[] { 1, 2 }, world.Props.Where(p => p.Kind == PropKind.Shade).Select(p => p.Order).OrderBy(o => o));
+            // Only the shadows' own swings: what he lays over them (boss_beats.csv) strikes anyone.
+            boss.Score = null;
+            Run(world, 1, Stay);
             player.Facing = new Vec2(0, 1);
             world.SetAttacking(player.Id, true);
             world.Step();
@@ -253,31 +264,51 @@ namespace Game.Core.Tests
             }
         }
 
+        // His own device (Docs/BossRework.md 4): what he struck comes again, first where it fell, in the corridor across
+        // the hall's middle from there, and at the last both.
         [Test]
-        public void TheCrownFollowsOneAndItsMirrorStandsAcrossThenBothStop()
+        public void WhatHeStruckComesAgainWhereItFellOrAcrossTheMiddle([Values(1, 2, 3)] int phase)
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = phase;
+            var attack = Attack("black_fire");
+            var stand = boss.Home + new Vec2(3, -5);
+            var seen = new Dictionary<int, (BossBeat Beat, Vec2 At, long Lands)>();
+            Quiet(world, boss);
+            Assert.IsTrue(world.ForceAttack(boss, "black_fire"));
+            Run(world, 6, () =>
+            {
+                Hold(boss);
+                player.Position = stand;
+                foreach (var h in world.Hazards.Where(h => h.Beat != 0)) seen[h.Id] = (attack.BeatAt(h.Beat), h.Position, h.ResolveTick);
+            });
+            var first = seen.Values.Where(v => v.Beat.Id == "fire").ToList();
+            Assert.AreEqual(12, first.Count, "three at a time, four times");
+            var again = seen.Values.Where(v => v.Beat.From == BeatFrom.Same).ToList();
+            var across = seen.Values.Where(v => v.Beat.From == BeatFrom.Mirror).ToList();
+            Assert.AreEqual(phase != 2, again.Count > 0);
+            Assert.AreEqual(phase != 1, across.Count > 0);
+            foreach (var one in again) Assert.IsTrue(first.Any(f => Vec2.Distance(f.At, one.At) < 0.01f && f.Lands < one.Lands), "after it fell there");
+            foreach (var one in across) Assert.IsTrue(first.Any(f => Vec2.Distance(boss.Home * 2 - f.At, one.At) < 0.01f && f.Lands < one.Lands), "after it fell across");
+        }
+
+        [Test]
+        public void TheCrownStrikesOneOnlyOnceAndComesAcrossTheMiddle()
         {
             var world = Lair(out var boss, out var player, out _);
             boss.Phase = 2;
-            var attack = Attack("mirror_crown");
+            Quiet(world, boss);
+            var stand = player.Position = boss.Home + new Vec2(3, -5);
             Assert.IsTrue(world.ForceAttack(boss, "mirror_crown"));
-            player.Position = boss.Home + new Vec2(3, -5);
-            Run(world, 0.2f, () => player.Position = boss.Home + new Vec2(3, -5));
-            var mine = world.Hazards.First(h => h.Source == boss.Id && !h.Mirrored && h.Damage > 0);
-            var mirror = world.Hazards.First(h => h.Source == boss.Id && h.Mirrored);
-            Assert.AreEqual(0, Vec2.Distance(boss.Home + new Vec2(3, -5), mine.Position), 0.2f);
-            Assert.AreEqual(0, Vec2.Distance(boss.Home + new Vec2(-3, 5), mirror.Position), 0.2f);
-            Run(world, attack.Telegraph - 0.4f, () => player.Position = boss.Home + new Vec2(3, -5));
-            var stopped = mine.Position;
-            Run(world, 0.1f, () => player.Position = boss.Home + new Vec2(-1, -8));
-            Assert.AreEqual(0, Vec2.Distance(stopped, mine.Position), 0.01f, "it has stopped: step out");
-            // Count of them, one after another, and it does not go on before the last.
-            var seen = new HashSet<int>();
-            var events = Run(world, (attack.Count - 1) * attack.Spread + 0.3f, () =>
+            bool across = false;
+            var events = Run(world, 8, () =>
             {
-                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Mirrored)) seen.Add(h.Group);
-                Assert.AreNotEqual(BossState.Approach, boss.State);
-            });
-            Assert.AreEqual(attack.Count, seen.Count);
+                Hold(boss);
+                player.Position = stand;
+                across |= world.Hazards.Any(h => h.Beat != 0 && Attack("mirror_crown").BeatAt(h.Beat).Id == "over" && Vec2.Distance(h.Position, boss.Home + new Vec2(-3, 5)) < 0.5f);
+            }, false);
+            Assert.IsTrue(across, "the head's mirror");
+            Assert.AreEqual(1, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), "one finisher, one blow");
         }
 
         [Test]

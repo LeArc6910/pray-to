@@ -3937,10 +3937,11 @@ async function shadow(browser) {
     await rest(900);
     await shot('fight', '싸우는 모습: 왕과 긴 그림자');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !(t.shadow.night > 0.02) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 16000, game.state);
-    // [attack, name, telegraph seconds, finisher, phase it belongs to]
+    // [attack, name, telegraph seconds, finisher, phase it belongs to]. Every blow but Lou's and the dawn's is beats
+    // (boss_beats.csv): one mark after another, some of them coming again in violet.
     const uses = [
-      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.8, false, 1], ['spear', '왕의 창', 0.8, false, 1], ['spiral', '불의 나선', 0.8, false, 1],
-      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', '거울 왕관', 2.2, true, 2],
+      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.8, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
+      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', '거울 왕관', 2.0, true, 2],
       ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', '새벽이 오면', 1.6, true, 3],
     ];
     const slow = 0.3;
@@ -3961,17 +3962,17 @@ async function shadow(browser) {
         check(s.shadow.falls > falls, `홀의 바닥이 바뀌었다 (${falls} → ${s.shadow.falls})`);
         check(s.shadow.sky > 0, `무너진 자리로 꿈의 하늘이 보인다 (${s.shadow.sky}칸)`);
       }
-      if (!pc && from === 1) continue;
+      if (!pc && from === 1 && attack !== 'echo_tide') continue;
       await quiet();
       await game.send(`heal; clear; goto boss ${id}`);
       await rest(900);
       await quiet();
-      const before = (await game.state()).shadow;
+      const start = await game.state(), before = start.shadow;
       await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
       await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 450 : 600) / slow) - 250));
       s = await game.state();
       check(has(state(s), `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${state(s)})`);
-      if (attack !== 'spiral') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'lou_face') {
         const child = s.shadow.lou ? s : await game.until(t => t.shadow.lou, 4000, game.state);
@@ -3991,7 +3992,6 @@ async function shadow(browser) {
       await game.until(t => !has(state(t), `:Telegraph:${attack}`), Math.round(telegraph * 1000 / slow) + 6000, game.state);
       await game.send('heal');
       await game.wait(120);
-      const shots = attack === 'spiral' ? (await game.state()).bossShots : 0;
       await shot(`${attack}-hit`, `${name} 터진 순간`);
       if (attack === 'dawn') {
         await game.wait(900);
@@ -4000,10 +4000,18 @@ async function shadow(browser) {
         await shot('dawn-later', '새벽이 오면: 이어지는 밤의 물결');
       }
       await game.send('timescale 1');
+      if (attack !== 'lou_face' && attack !== 'dawn') {
+        // The rest of its beats, and what comes again (not every attack has it, or not in the first phase).
+        const echoes = !['spiral', 'echo_tide', 'past_steps'].includes(attack);
+        const again = await game.until(t => echoes ? t.repeats > start.repeats : t.surges - start.surges >= 3, 5000, game.state);
+        if (echoes) check(!!again, `${name}: 메아리가 다시 터진다 (${start.repeats} → ${again ? again.repeats : '그대로'})`);
+        await shot(`${attack}-echo`, `${name}: 메아리`);
+        s = await game.state();
+        check(s.surges - start.surges >= 3, `${name}: 박자가 셋 이상 이어진다 (${s.surges - start.surges})`);
+      }
       s = await game.state();
-      // The spiral throws bullets and bursts nowhere; the lances that stand are the mirror crown's.
-      if (attack === 'spiral') check(shots > 0, `${name}: 불씨가 날아간다 (${shots})`);
-      else if (attack !== 'lou_face') check(s.shadow.blows > before.blows, `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
+      // The lances that stand are the mirror crown's.
+      if (attack !== 'lou_face') check(s.shadow.blows > before.blows, `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
       if (attack === 'mirror_crown') check(s.shadow.lances > before.lances, `거울 왕관: 검은 창이 꽂힌다 (${s.shadow.lances})`);
       if (attack === 'my_shade') {
         const up = await game.until(t => t.shadow.shades > 0 && t.shadow.shadesDrawn > before.shadesDrawn, 4000, game.state);

@@ -155,6 +155,8 @@ namespace Game.Core
         // A circle of radius that follows each fighter and another at its mirror across the arena's middle, count times
         // spread seconds apart.
         Crown,
+        // A list of beats, each its own marks at its own time (boss_beats.csv, BossBeat, World.BossBeats.cs).
+        Beats,
     }
 
     // How plainly an attack is announced (2026-11-12, the vein eater). Marked is how every boss announced every attack
@@ -503,6 +505,12 @@ namespace Game.Core
         // A run after the first: the same, wound up in less time and hitting for a share (Repeat).
         public BossAttack RepeatForm { get; private set; }
 
+        // What a beaten attack lays, in the sheet's order (AttackShape.Beats); shared with its phases' forms.
+        public IReadOnlyList<BossBeat> Beats => _beats;
+        readonly List<BossBeat> _beats = new List<BossBeat>();
+        internal void AddBeat(BossBeat beat) => _beats.Add(beat);
+        public BossBeat BeatAt(int index) => index >= 1 && index <= _beats.Count ? _beats[index - 1] : null;
+
         // Seconds a run after the first winds up for, the same on the host and the screen. A charge's later run is
         // quick (a share of a hit, Docs/Difficulty.md); a repeated blow lands no sooner after the last than a roll is
         // ready again (World.RollCooldownSeconds), so each one can be rolled through.
@@ -647,6 +655,7 @@ namespace Game.Core
             AttackShape.Trail => Length,
             AttackShape.Cross => 14,
             AttackShape.Feathers => Length * 0.8f,
+            AttackShape.Beats when Length > 0 => Length,
             _ => float.PositiveInfinity,
         };
     }
@@ -831,11 +840,12 @@ namespace Game.Core
         public const string BossesFile = "bosses.csv";
         public const string AttacksFile = "boss_attacks.csv";
 
-        public static BossData Parse(string bossesCsv, string attacksCsv, MonsterData monsters)
+        public static BossData Parse(string bossesCsv, string attacksCsv, MonsterData monsters, string beatsCsv = null)
         {
             var errors = new List<string>();
             var bosses = ParseBosses(bossesCsv, errors);
             ParseAttacks(attacksCsv, bosses, monsters, errors);
+            BossBeatSheet.Parse(beatsCsv, bosses, errors);
             CheckTwins(bosses, errors);
             foreach (var boss in bosses)
             {
@@ -1341,6 +1351,9 @@ namespace Game.Core
                         "radius, damage, count(몇 번), spread(사이 초, 1.2부터), target each");
                     break;
                 case AttackShape.Wind:
+                    break;
+                case AttackShape.Beats:
+                    Need(attack.Damage > 0, "damage");
                     break;
                 case AttackShape.Feathers:
                     Need(attack.Count > 0 && attack.Speed > 0 && attack.Radius > 0 && attack.Length > 0 && attack.Angle > 0 && attack.Angle < 360 && attack.Spread > 0 && attack.Damage > 0,

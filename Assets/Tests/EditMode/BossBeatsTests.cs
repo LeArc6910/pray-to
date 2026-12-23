@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.Core.Tests
+{
+    // Attacks written as beats (BossBeats.cs, World.BossBeats.cs, boss_beats.csv), and what every boss remade with them is
+    // held to (Docs/BossRework.md 2): wide, more than one blow, more than one move to live through, and always a way.
+    public class BossBeatsTests
+    {
+        const string Head = "boss,attack,phases,id,at,tell,shape,from,aim,turn,out,size,width,count,fan,gap,again,every,spin,grow,share\n";
+        const string Row = "dummy,song,노래,,beats,nearest,1,10,,,,,,,,1,1,\n";
+
+        static BossData Read(string beats, string attack = Row, string phases = "") =>
+            Bosses.Parse(Bosses.BossesHeader + $"dummy,허수아비,1000,50,0,2,1,{phases},1,3,10\n", Bosses.AttacksHeader + attack, Head + beats);
+
+        static string Refused(string beats, string attack = Row, string phases = "")
+        {
+            return string.Join("\n", Read(beats, attack, phases).Errors);
+        }
+
+        static World Fight(string beats, out Boss boss, out Player player, string attack = Row)
+        {
+            var map = new TileMap(60, 60, TileType.Floor);
+            var world = new World(map, new Vec2(30, 30), Monsters.Shipped, 3, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            boss = world.PlaceBoss(Read(beats, attack).Find("dummy"), new Vec2(30, 30), 14);
+            player = world.AddPlayer("a", new Equipment());
+            player.Position = new Vec2(30, 25);
+            world.WakeNow(boss);
+            for (int i = 0; i < 300 && boss.State != BossState.Recover && boss.State != BossState.Approach && boss.State != BossState.Telegraph; i++) world.Step();
+            boss.Score = null;
+            foreach (var h in world.Hazards.ToList()) h.ResolveTick = world.Tick;
+            boss.State = BossState.Recover;
+            boss.StateTicks = 9999;
+            world.Step();
+            world.TakeEvents();
+            return world;
+        }
+
+        [Test]
+        public void ItsSheetIsHeldToItsRules()
+        {
+            Assert.AreEqual("", Refused("dummy,song,,a,0,1,circle,target,,,,2,,,,,,,,,\n"));
+            StringAssert.Contains("박자가 없습니다", Refused(""));
+            StringAssert.Contains("telegraph", Refused("dummy,song,,a,0.5,1,circle,target,,,,2,,,,,,,,,\n"));
+            StringAssert.Contains("tell", Refused("dummy,song,,a,0,0.3,circle,target,,,,2,,,,,,,,,\n"));
+            StringAssert.Contains("every", Refused("dummy,song,,a,0,1,circle,target,,,,2,,,,,3,,,,\n"));
+            StringAssert.Contains("앞에 적은", Refused("dummy,song,,a,0,1,,same:b,,,,,,,,,,,,,\n"));
+            StringAssert.Contains("share", Refused("dummy,song,,a,0,1,circle,target,,,,2,,,,,,,,,2\n"));
+            StringAssert.Contains("count", Refused("dummy,song,,a,0,1,circle,target,,,,2,,40,,,,,,,\n"));
+            StringAssert.Contains("size", Refused("dummy,song,,a,0,1,cone,target,,,,2,,,,,,,,,\n"));
+            StringAssert.Contains("공격", Refused("dummy,none,,a,0,1,circle,target,,,,2,,,,,,,,,\n"));
+        }
+
+        [Test]
+        public void BeatsAreShownAndLandInTheirTurnAndHeRestsAfterTheLast()
+        {
+            var world = Fight("dummy,song,,a,0,1,circle,target,,,,2,,,,,3,0.5,,,\ndummy,song,,b,1.5,1,ring,boss,,,,9,3,,,,,,,,\n", out var boss, out var player);
+            var stand = new Vec2(30, 25);
+            Assert.IsTrue(world.ForceAttack(boss, "song"));
+            long began = world.Tick;
+            var lands = new Dictionary<int, (string Id, long Start, long Lands)>();
+            for (int i = 0; i < World.Ticks(2.4f); i++)
+            {
+                player.Position = stand;
+                player.Health = player.Stats.MaxHealth;
+                foreach (var h in world.Hazards.Where(h => h.Beat != 0)) lands[h.Id] = (boss.Definition.Attacks[0].BeatAt(h.Beat).Id, h.StartTick, h.ResolveTick);
+                Assert.IsTrue(boss.State == BossState.Telegraph || boss.State == BossState.Recover, boss.State.ToString());
+                world.Step();
+            }
+            var rows = lands.Values.OrderBy(v => v.Lands).ThenBy(v => v.Id).ToList();
+            CollectionAssert.AreEqual(new[] { "a", "a", "a", "b" }, rows.Select(r => r.Id));
+            for (int i = 0; i < 3; i++) Assert.AreEqual(began + World.Ticks(1 + 0.5f * i), rows[i].Lands, 1);
+            foreach (var row in rows) Assert.AreEqual(World.Ticks(1), row.Lands - row.Start, 1);
+        }
+
+        [Test]
+        public void WhatWasLaidComesAgainWhereItFellAndAcross()
+        {
+            var world = Fight("dummy,song,,a,0,1,circle,target,,,,2,,,,,,,,,\ndummy,song,,s,1,1,,same:a,,,,3,,,,,,,,,\ndummy,song,,m,1,1,,mirror:a,,,,,,,,,,,,,\n", out var boss, out var player);
+            Assert.IsTrue(world.ForceAttack(boss, "song"));
+            var first = world.Hazards.Single(h => h.Beat == 1).Position;
+            for (int i = 0; i < World.Ticks(1.1f); i++) { player.Position += new Vec2(0.1f, 0); player.Health = player.Stats.MaxHealth; world.Step(); }
+            var same = world.Hazards.Single(h => h.Beat == 2);
+            var across = world.Hazards.Single(h => h.Beat == 3);
+            Assert.AreEqual(0, Vec2.Distance(first, same.Position), 0.01f);
+            Assert.AreEqual(3, same.Size, 0.01f);
+            Assert.AreEqual(0, Vec2.Distance(boss.Home * 2 - first, across.Position), 0.01f);
+            Assert.AreEqual(2, across.Size, 0.01f, "as it was");
+        }
+
+        [Test]
+        public void HeldOrFelledTheRestDoesNotCome()
+        {
+            var world = Fight("dummy,song,,a,0,1,circle,target,,,,2,,,,,9,0.5,,,\n", out var boss, out var player);
+            Assert.IsTrue(world.ForceAttack(boss, "song"));
+            Assert.IsNotNull(boss.Score);
+            boss.State = BossState.Roar;
+            boss.StateTicks = World.Ticks(5);
+            for (int i = 0; i < World.Ticks(2); i++) { player.Health = player.Stats.MaxHealth; world.Step(); }
+            Assert.IsNull(boss.Score);
+            Assert.IsFalse(world.Hazards.Any(h => h.Beat != 0));
+        }
+
+        static IEnumerable<string> Remade() => Bosses.Staged.Fights.Where(b => b.Attacks.Any(a => a.Shape == AttackShape.Beats)).Select(b => b.Id);
+
+        [Test]
+        public void ARemadeBossIsWideIsNoOneMoveAndLeavesAWay([ValueSource(nameof(Remade))] string id, [Values(1, 2, 3)] int phase)
+        {
+            var probe = PatternProbe.Stage(Gear.Data, Monsters.Shipped, Bosses.Staged.Find(id), 1);
+            probe.Ready(phase);
+            var definition = Bosses.Staged.Find(id);
+            var bodies = definition.Twin == null ? new[] { definition } : new[] { definition, definition.Twin };
+            var plain = new List<PatternReport>();
+            foreach (var attack in bodies.SelectMany(b => b.Attacks).Where(a => a.InPhase(phase) && a.Damage > 0))
+            {
+                var r = probe.Measure(attack.Id);
+                string what = $"{id} {attack.Id} {phase}페이즈: 넓이 {r.Covered:0.00} 한순간 {r.Peak:0.00} 박자 {r.Beats} 구르기 {r.Rolls}";
+                Assert.IsTrue(r.Survivable, what + " 길이 없다");
+                Assert.IsFalse(r.Thoughtless, what + " 한 동작으로 끝난다");
+                if (r.Strong) Assert.IsTrue(r.Covered >= 0.9f || r.Beats >= 6, what);
+                else
+                {
+                    Assert.GreaterOrEqual(r.Beats, 3, what);
+                    Assert.GreaterOrEqual(r.Covered, 0.25f, what);
+                    plain.Add(r);
+                }
+            }
+            Assert.GreaterOrEqual(plain.Average(r => r.Covered), 0.5f, $"{id} {phase}페이즈 평타의 평균 넓이");
+            Assert.GreaterOrEqual(plain.Average(r => r.Peak), 0.25f, $"{id} {phase}페이즈 평타의 평균 한순간 넓이");
+        }
+
+        // What cannot be sent is not seen: with four fighters no more marks at once than a snapshot takes.
+        [Test]
+        public void ItsMarksFitTheSnapshot([ValueSource(nameof(Remade))] string id, [Values(1, 2, 3)] int phase, [Values(1, 4)] int players)
+        {
+            foreach (var attack in Bosses.Staged.Find(id).Attacks.Where(a => a.Beats.Count > 0 && a.InPhase(phase)))
+            {
+                var all = new List<(float From, float To, int Marks)>();
+                foreach (var beat in attack.Beats.Where(b => b.InPhase(phase)))
+                {
+                    var of = beat.Repeats ? attack.Beats.Last(b => b.Id == beat.Of && !b.Repeats && b.InPhase(phase)) : beat;
+                    for (int run = 0; run < beat.Again; run++)
+                        all.Add((beat.At + beat.Every * run, beat.At + beat.Every * run + beat.Tell, of.Count * (of.From == BeatFrom.Each ? players : 1)));
+                }
+                int most = all.Max(a => all.Where(b => b.From <= a.From && a.From < b.To).Sum(b => b.Marks));
+                Assert.LessOrEqual(most, new HostConfig().MaxHazardsPerSnapshot, $"{id} {attack.Id} {phase}페이즈");
+            }
+        }
+    }
+}

@@ -198,6 +198,39 @@ namespace Game.Client
                 ("dawn after", BossFx.DemonDawn, 10f, 0f, true, false, new[] { 0.05f, 0.2f, 0.5f, 0.8f, 1.2f, 1.6f, 2.1f, 2.7f }),
             })
                 Add("old_demon_king", name, fx, width > 0 ? HazardForm.Cone : HazardForm.Circle, size, width, 0, FxRamp.Blackfire, r => { r.Warning = gather; r.NoShape = big; r.Finisher = big; r.Context.Inner = big ? size * T : 0; r.Context.Width = width; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = big ? (344, 344, 0.5f) : (136, 136, 0.45f); });
+            // What every beat gets (Docs/BossRework.md 3), in the stuff of each boss that has them: gathering over the mark,
+            // landing, smouldering after, landing again as an echo; then the other shapes once.
+            void Surge(string boss, string attack, BossFx fx, HazardForm form, float size, float width, bool echo = false)
+            {
+                var theme = SurgeTheme.Of(boss, attack);
+                string what = fx == BossFx.SurgeGather ? "gathers" : fx == BossFx.SurgeAsh ? "smoulders" : echo ? "lands again" : "lands";
+                Add(boss, $"beat {attack} {form} {what}", fx, form, size, width, 0, echo ? theme.Echo : theme.Ramp, r =>
+                {
+                    r.Warning = fx == BossFx.SurgeGather;
+                    r.NoShape = fx == BossFx.SurgeAsh;
+                    r.Context.Form = form;
+                    r.Context.Motif = theme.Motif;
+                    r.Context.Glow = echo ? theme.Echo : theme.Glow;
+                    r.Context.Progress = 1;
+                    if (form == HazardForm.Cone) r.Context.Width = width;
+                    if (fx == BossFx.SurgeAsh) r.Times = new[] { 0.1f, 0.5f, 0.9f, 1.3f, 1.7f, 2.1f, 2.6f, 3f };
+                    (r.Wide, r.Tall, r.AtX, r.AtY) = form == HazardForm.Band ? (216, 80, 0.06f, 0.55f) : form == HazardForm.Cone ? (136, 176, 0.2f, 0.5f) : (136, 136, 0.5f, 0.55f);
+                });
+            }
+            foreach (var (boss, attack) in new[]
+            {
+                ("gate_twins", "ice_lance"), ("gate_twins_ember", "cinder_fall"), ("hero_kyle", "cuts"), ("royal_colossus", "hands"), ("plague_marshal", "spore"),
+                ("old_demon_king", "black_fire"), ("void_devourer", "bite"), ("fallen_apostle", "feather"),
+            })
+            {
+                Surge(boss, attack, BossFx.SurgeGather, HazardForm.Circle, 2.6f, 0);
+                Surge(boss, attack, BossFx.SurgeBurst, HazardForm.Circle, 2.6f, 0);
+                Surge(boss, attack, BossFx.SurgeAsh, HazardForm.Circle, 2.6f, 0);
+                Surge(boss, attack, BossFx.SurgeBurst, HazardForm.Circle, 2.6f, 0, true);
+            }
+            Surge("old_demon_king", "spear", BossFx.SurgeBurst, HazardForm.Band, 12f, 1.8f);
+            Surge("old_demon_king", "gesture", BossFx.SurgeBurst, HazardForm.Cone, 5f, 110);
+            Surge("old_demon_king", "echo_tide", BossFx.SurgeBurst, HazardForm.Donut, 3.6f, 1.4f);
             Add("old_demon_king", "gesture", BossFx.DemonGesture, HazardForm.Cone, 5f, 110, 0, FxRamp.Blackfire, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 176; });
             Add("old_demon_king", "spear", BossFx.DemonSpear, HazardForm.Band, 12f, 1.5f, 0, FxRamp.Blackfire, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
             var voidRamp = FxRamp.Violet;

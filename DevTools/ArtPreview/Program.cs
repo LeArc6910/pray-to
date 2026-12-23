@@ -1245,14 +1245,14 @@ namespace Game.Client
         static ArenaData WorldArenaSheet(MonsterData monsters)
         {
             string bossFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses"));
-            var bosses = BossSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, BossSheet.BossesFile)), File.ReadAllText(Path.Combine(bossFolder, BossSheet.AttacksFile)), monsters);
+            var bosses = BossSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, BossSheet.BossesFile)), File.ReadAllText(Path.Combine(bossFolder, BossSheet.AttacksFile)), monsters, File.ReadAllText(Path.Combine(bossFolder, BossBeatSheet.BeatsFile)));
             return ArenaSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, ArenaSheet.File)), bosses);
         }
 
         static void WorldArenas(WorldLights lights, string output, MonsterData monsters, StoryData story)
         {
             string bossFolder = FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses"));
-            var bosses = BossSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, BossSheet.BossesFile)), File.ReadAllText(Path.Combine(bossFolder, BossSheet.AttacksFile)), monsters);
+            var bosses = BossSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, BossSheet.BossesFile)), File.ReadAllText(Path.Combine(bossFolder, BossSheet.AttacksFile)), monsters, File.ReadAllText(Path.Combine(bossFolder, BossBeatSheet.BeatsFile)));
             var arenas = ArenaSheet.Parse(File.ReadAllText(Path.Combine(bossFolder, ArenaSheet.File)), bosses);
             foreach (string error in arenas.Errors) Console.Error.WriteLine(error);
             // A world as the game makes one now (the arenas' forms, Docs/BossArenas.md A2).

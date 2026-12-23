@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using Game.Core;
+
+namespace Game.Client
+{
+    // What a boss's beats are made of (Docs/BossRework.md 3): which pieces stand up where one lands.
+    enum SurgeMotif : byte
+    {
+        // Tongues of fire that stand up and lick out.
+        Flame,
+        // Crystals that shoot up out of the floor, hang and break.
+        Shard,
+        // Cuts of light laid across the shape one after another.
+        Blade,
+        // The floor split in glowing lines, ticks of light standing over them.
+        Gear,
+        // Lumps that swell, burst and drift.
+        Spore,
+        // Teeth that close from both sides of the shape.
+        Maw,
+        // Feathers driven down that stand in the floor.
+        Feather,
+    }
+
+    // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
+    // (BossBeat.Repeats) is made of.
+    readonly struct SurgeTheme
+    {
+        public readonly SurgeMotif Motif;
+        public readonly FxRamp Ramp, Glow, Echo;
+
+        public SurgeTheme(SurgeMotif motif, FxRamp ramp, FxRamp glow, FxRamp echo)
+        {
+            Motif = motif;
+            Ramp = ramp;
+            Glow = glow;
+            Echo = echo;
+        }
+
+        // One boss a paragraph, so that work on two of them does not touch the same lines.
+        public static SurgeTheme Of(string boss, string attack)
+        {
+            switch (boss)
+            {
+                case "gate_twins":
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Cold, FxRamp.Mist);
+
+                case "gate_twins_ember":
+                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
+
+                case "hero_kyle":
+                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Violet, FxRamp.Steel, FxRamp.Smoke);
+
+                case "royal_colossus":
+                    return new SurgeTheme(SurgeMotif.Gear, FxRamp.Gold, FxRamp.Gold, FxRamp.Cold);
+
+                case "plague_marshal":
+                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Leaf, FxRamp.Heal, FxRamp.Soul);
+
+                case "old_demon_king":
+                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Blackflame, FxRamp.Blackfire, FxRamp.Violet);
+
+                case "void_devourer":
+                    return new SurgeTheme(SurgeMotif.Maw, FxRamp.Violet, FxRamp.Violet, FxRamp.Cold);
+
+                case "fallen_apostle":
+                    return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);
+
+                default:
+                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Violet);
+            }
+        }
+    }
+
+    // The layers every beat gets for nothing, whatever its shape and whoever's it is (Docs/BossRework.md 3): what
+    // gathers over its mark, what stands up as it lands, and what smoulders there after. A boss lays its own pictures
+    // over these. The shape is told by Form with Size, Width and Inner as BossFx.Element's are.
+    static partial class BossEffects
+    {
+        // How long the pieces of a landing last, and how long the floor goes on smouldering after it.
+        public const float SurgeSeconds = 0.75f, SurgeAshSeconds = 3.2f;
+        const int SurgeMostPieces = 44, SurgeAshPieces = 14;
+
+        // A place in the shape: along is 0 where the blow starts and 1 where it ends, across is 0 to 1 over it.
+        static (float X, float Y, float Way) SurgeAt(in BossContext c, float along, float across)
+        {
+            switch (c.Form)
+            {
+                case HazardForm.Band:
+                {
+                    float off = (across - 0.5f) * c.Width * 0.86f, far = along * c.Size;
+                    return (Cos(c.Dir) * far - Sin(c.Dir) * off, Sin(c.Dir) * far + Cos(c.Dir) * off, c.Dir);
+                }
+                case HazardForm.Cone:
+                {
+                    float a = c.Dir + (across - 0.5f) * c.Width * 0.94f, far = c.Size * (0.08f + 0.9f * along);
+                    return (Cos(a) * far, Sin(a) * far, a);
+                }
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    // From its inner edge out, all round at once; none in the way through.
+                    float gap = c.Form == HazardForm.Gapped ? World.MazeGap + 6 : 0;
+                    float a = c.Dir + gap / 2 + across * (360 - gap), far = c.Inner + (c.Size - c.Inner) * (0.08f + 0.86f * along);
+                    return (Cos(a) * far, Sin(a) * far, a);
+                }
+                default:
+                {
+                    float a = across * 360, far = c.Size * 0.95f * (float)Math.Sqrt(along);
+                    return (Cos(a) * far, Sin(a) * far, a);
+                }
+            }
+        }
+
+        // How many pieces the shape needs, one to about every 260 square pixels, fewer where many land at once
+        // (Count: how many do).
+        static int SurgeCount(in BossContext c, float per = 260)
+        {
+            double area = c.Form == HazardForm.Band ? c.Size * c.Width : c.Form == HazardForm.Cone ? Math.PI * c.Size * c.Size * Math.Min(360, c.Width) / 360
+                : Math.PI * (c.Size * c.Size - c.Inner * c.Inner);
+            int most = Math.Max(10, SurgeMostPieces - 5 * Math.Max(0, c.Count - 1));
+            return Math.Max(8, Math.Min(most, (int)(area / per)));
+        }
+
+        // Even places over a shape: a grid of the golden ratio, shaken a little.
+        static (float Along, float Across) SurgeSpot(int seed, int i, int n, int salt) =>
+            ((i + 0.2f + 0.6f * Rnd(seed, i, salt)) / n, (i * 0.618034f + 0.07f * Rnd(seed, i, salt + 1) + (seed & 7) / 8f) % 1);
+
+        // The mark filling: what the blow is made of drawn in from the shape's rim, quicker and thicker as the moment
+        // comes, and one pale line where it will start just before it lands. A loop.
+        static void SurgeGather(in BossContext c, float t, List<FxStamp> o)
+        {
+            float p = Math.Clamp(c.Progress, 0, 1);
+            int n = Math.Min(16, 6 + SurgeCount(c, 900) / 2);
+            var motif = c.Motif;
+            for (int i = 0; i < n; i++)
+            {
+                float own = 0.75f - 0.35f * p, u = (t + own * Rnd(c.Seed, i, 801)) / own;
+                int round = (int)u;
+                u -= round;
+                if (Rnd(c.Seed, i + 17 * round, 802) > 0.35f + 0.65f * p) continue;
+                (float along, float across) = SurgeSpot(c.Seed + round, i, n, 803);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float size = 5 + 7 * p, alpha = Math.Min(1, 3 * u) * (1 - u) * (0.5f + 0.7f * p);
+                // Fire, spores and dust lift off the mark; everything else is drawn in towards it from above.
+                if (motif == SurgeMotif.Flame) Tongue(o, x, y, size, u, i, c.Ramp);
+                else if (motif == SurgeMotif.Spore) Put(o, FxShape.Lump, c.Ramp, Even(3 + 4 * u * p), 4 + (i & 3), x, y + 14 * u, alpha);
+                else if (motif == SurgeMotif.Feather) Put(o, FxShape.Quill, c.Ramp, Even(9), 0, x, y + 34 * (1 - u), alpha, -90 + 24 * (Rnd(c.Seed, i, 805) - 0.5f));
+                else if (motif == SurgeMotif.Maw) Put(o, FxShape.Shard, c.Ramp, Even(size), 2, x, y - 3 + 5 * u, alpha, 90);
+                else if (motif == SurgeMotif.Blade) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
+                else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
+                else Put(o, FxShape.Shard, c.Ramp, Even(size * u), 0, x, y + 3 * u, alpha, 90 + 30 * (Rnd(c.Seed, i, 805) - 0.5f));
+            }
+            if (p < 0.8f) return;
+            float last = (p - 0.8f) / 0.2f;
+            var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
+            FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
+        }
+
+        static float SurgeReach(in BossContext c) => c.Form == HazardForm.Band ? Math.Max(40, c.Width * 1.6f) : c.Size;
+
+        // It lands: the motif stands up over all of the shape, first where the blow starts and running to where it ends,
+        // tallest at its front, with sparks thrown along the way it runs.
+        static float SurgeBurst(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = SurgeSeconds, run = 0.2f;
+            int n = SurgeCount(c);
+            // Lights along the front as it runs.
+            float at = Out(U(t, 0, run)), glow = 1 - U(t, 0.1f, 0.6f);
+            int lights = c.Count > 2 ? 1 : c.Form == HazardForm.Band ? 3 : 1;
+            for (int i = 0; i < lights; i++)
+            {
+                var (x, y, _) = c.Form == HazardForm.Circle || c.Form == HazardForm.Donut || c.Form == HazardForm.Gapped ? (0f, 0f, 0f) : SurgeAt(c, lights == 1 ? at * 0.6f : at * (i + 0.5f) / lights, 0.5f);
+                FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), glow, x, y, t < 0.07f ? 3 : 1);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                (float along, float across) = SurgeSpot(c.Seed, i, n, 811);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float u = (t - run * along) / (0.42f + 0.12f * Rnd(c.Seed, i, 813));
+                if (u < 0 || u >= 1) continue;
+                float tall = (c.Big ? 22 : 16) + 9 * Rnd(c.Seed, i, 814);
+                SurgePiece(o, c, x, y, way, tall, u, i);
+            }
+            int sparks = Math.Max(4, 12 - 2 * c.Count);
+            for (int i = 0; i < sparks; i++)
+            {
+                (float along, float across) = SurgeSpot(c.Seed, i, sparks, 821);
+                var (x, y, way) = SurgeAt(c, along, across);
+                float u = (t - run * along) / (0.35f + 0.25f * Rnd(c.Seed, i, 823));
+                if (u < 0 || u >= 1) continue;
+                float far = 26 * Out(u), up = 4 * 13 * u * (1 - u);
+                Put(o, FxShape.Ember, c.Glow, 5, u < 0.5f ? 0 : 1, x + Cos(way) * far, y + Sin(way) * far + up, 1 - u, way);
+            }
+            return life;
+        }
+
+        // One piece of a landing, u its age from 0 to 1.
+        static void SurgePiece(List<FxStamp> o, in BossContext c, float x, float y, float way, float tall, float u, int i)
+        {
+            float grown = Out(Math.Min(1, u / 0.16f)), fade = Math.Min(1, 2.4f * (1 - u));
+            switch (c.Motif)
+            {
+                case SurgeMotif.Flame:
+                    Tongue(o, x, y, tall, u, i, c.Ramp);
+                    break;
+                case SurgeMotif.Shard:
+                    // Up out of the floor and standing, then dropped in pieces.
+                    if (u < 0.6f) Put(o, FxShape.Shard, c.Ramp, Even(tall * grown), i % 3 == 0 ? 1 : 0, x, y + tall * grown * 0.4f, 1, 90 + 36 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    else Put(o, FxShape.Shard, c.Ramp, Even(tall * 0.4f), 2, x + 5 * (Rnd(c.Seed, i, 816) - 0.5f), y + tall * 0.4f * (1 - (u - 0.6f) / 0.4f), fade, 300 * u);
+                    break;
+                case SurgeMotif.Blade:
+                    // Cuts lying across the way the blow runs, each a little turned from the last.
+                    Put(o, FxShape.Cut, c.Ramp, Even(tall * 1.7f * grown), u < 0.3f ? 2 : u < 0.6f ? 5 : 9, x, y + 4, fade, way + 90 + 50 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    break;
+                case SurgeMotif.Gear:
+                    if (i % 2 == 0) Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.3f * grown), SkillFxArt.SplitFrame(i, u < 0.35f ? 0 : u < 0.7f ? 1 : 2), x, y, fade, way + 40 * (Rnd(c.Seed, i, 815) - 0.5f), true);
+                    else Put(o, FxShape.Streak, c.Ramp, Even(tall * grown), 2, x, y + tall * 0.6f * Out(u), fade, 90);
+                    break;
+                case SurgeMotif.Spore:
+                    if (u < 0.35f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.75f * grown), 4 + (i & 3), x, y + 3, 1);
+                    else Put(o, FxShape.Smoke, c.Ramp, Even(tall * (0.6f + 0.5f * u)), Math.Min(3, (int)((u - 0.35f) / 0.65f * 4)), x + 6 * (Rnd(c.Seed, i, 815) - 0.5f), y + 14 * u, 0.85f * fade);
+                    break;
+                case SurgeMotif.Maw:
+                {
+                    // Teeth from both sides of the way the blow runs, meeting on it.
+                    float side = (i & 1) == 0 ? 1 : -1, apart = tall * 0.6f * (1 - grown);
+                    Put(o, FxShape.Shard, c.Ramp, Even(tall * 0.9f), 2, x - Sin(way) * side * apart, y + Cos(way) * side * apart + tall * 0.2f, fade, side > 0 ? -90 : 90);
+                    break;
+                }
+                default:
+                    // Down onto the floor from above, then standing in it.
+                    Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.15f), i % 4 == 0 ? 1 : 0, x + 3 * (1 - grown), y + 26 * (1 - grown) + tall * 0.4f, fade, -90 + 26 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    break;
+            }
+        }
+
+        // What is left where it landed, fewer and fewer: small fires, stubs of crystal, cuts and splits that glow, spores,
+        // teeth and feathers still standing. Where the same beat
+        // will fall again (Big, in the colour of what comes again) they do not die down until it has: Progress is then
+        // how many seconds that is, so that the floor itself says it is not done.
+        static float SurgeAsh(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = c.Big ? c.Progress : SurgeAshSeconds;
+            float left = c.Big ? 1 : 1 - U(t, 0.4f, life);
+            int n = Math.Min(SurgeAshPieces, 5 + SurgeCount(c, 700) / 3);
+            for (int i = 0; i < n; i++)
+            {
+                if (c.Motif != SurgeMotif.Flame && c.Motif != SurgeMotif.Spore)
+                {
+                    SurgeStub(o, c, t, left, i, n);
+                    continue;
+                }
+                float own = 0.9f + 0.5f * Rnd(c.Seed, i, 831), u = (t + own * Rnd(c.Seed, i, 832)) / own;
+                int round = (int)u;
+                u -= round;
+                if (Rnd(c.Seed, i + 23 * round, 833) > left) continue;
+                (float along, float across) = SurgeSpot(c.Seed + 3 * round, i, n, 834);
+                var (x, y, _) = SurgeAt(c, along, across);
+                float alpha = Math.Min(1, 4 * u) * (1 - u) * 0.9f;
+                if (c.Motif == SurgeMotif.Flame) Tongue(o, x, y, 7 + 4 * left, u, i, c.Ramp);
+                else Put(o, FxShape.Smoke, c.Ramp, 12, Math.Min(3, (int)(u * 4)), x, y + 10 * u, alpha);
+            }
+            var middle = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.5f, 0.5f) : default;
+            if (left > 0.2f) FxLayers.Light(o, c.Glow, Math.Min(110, SurgeReach(c)), 0.22f * left, middle.X, middle.Y, 0);
+            return life;
+        }
+
+        // A piece left standing in the floor, or a mark in it that glows: each keeps its place, and they go one by one.
+        static void SurgeStub(List<FxStamp> o, in BossContext c, float t, float left, int i, int n)
+        {
+            float stays = (i + 0.5f) / n, fade = c.Big ? 1 : U(left, stays * 0.8f, stays * 0.8f + 0.2f);
+            if (fade <= 0) return;
+            (float along, float across) = SurgeSpot(c.Seed, i, n, 834);
+            var (x, y, way) = SurgeAt(c, along, across);
+            float lean = Rnd(c.Seed, i, 835) - 0.5f, tall = 8 + 5 * Rnd(c.Seed, i, 836), beat = 0.6f + 0.4f * Sin(t * 260 + i * 70);
+            switch (c.Motif)
+            {
+                case SurgeMotif.Shard:
+                    Put(o, FxShape.Shard, c.Ramp, Even(tall), i % 3 == 0 ? 1 : 0, x, y + tall * 0.35f, fade, 90 + 50 * lean);
+                    break;
+                case SurgeMotif.Blade:
+                    Put(o, FxShape.Cut, c.Ramp, Even(tall * 2), 9, x, y, fade * beat, way + 90 + 60 * lean, true);
+                    break;
+                case SurgeMotif.Gear:
+                    Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.4f), SkillFxArt.SplitFrame(i, 1), x, y, fade * beat, way + 70 * lean, true);
+                    break;
+                case SurgeMotif.Maw:
+                    Put(o, FxShape.Shard, c.Ramp, Even(tall), 2, x, y + tall * 0.3f, fade, 90 + 40 * lean);
+                    break;
+                default:
+                    Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.2f), i % 4 == 0 ? 1 : 0, x, y + tall * 0.4f, fade, -90 + 40 * lean);
+                    break;
+            }
+        }
+
+        // A blow that will come again across the arena: a light that leaves where it fell and runs over the floor to
+        // where it will (the origin is where it fell, Dir and Size the way there), and beats there until its mark shows.
+        // Progress is how many seconds it has for the way.
+        static float SurgeThread(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = Math.Max(0.3f, c.Progress), head = c.Size * Out(U(t, 0, life * 0.85f)), dx = Cos(c.Dir), dy = Sin(c.Dir);
+            for (int i = 0; i < 9; i++)
+            {
+                float far = head - i * 11;
+                if (far < 0) break;
+                float sway = 5 * Sin(t * 700 + i * 50) * (i / 9f);
+                Put(o, i == 0 ? FxShape.Wisp : FxShape.Lump, c.Ramp, i == 0 ? 9 : Even(7 - i * 0.6f), i == 0 ? 0 : 4 * Math.Min(4, 1 + i / 2) + (i & 3), dx * far - dy * sway, dy * far + dx * sway, 1 - i / 10f, i == 0 ? c.Dir : 0);
+            }
+            FxLayers.Light(o, c.Ramp, 42, 0.7f, dx * head, dy * head, 2);
+            return life;
+        }
+
+        static bool Surges(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
+        {
+            switch (fx)
+            {
+                case BossFx.SurgeGather: SurgeGather(c, t, o); life = float.MaxValue; return true;
+                case BossFx.SurgeBurst: life = SurgeBurst(c, t, o); return true;
+                case BossFx.SurgeAsh: life = SurgeAsh(c, t, o); return true;
+                case BossFx.SurgeThread: life = SurgeThread(c, t, o); return true;
+                default: life = 0; return false;
+            }
+        }
+    }
+}

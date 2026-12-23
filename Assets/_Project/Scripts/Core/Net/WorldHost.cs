@@ -921,7 +921,7 @@ namespace Game.Core
                     h.Id, h.Shape, h.Position, h.Direction, h.Size, h.Width,
                     (int)(h.ResolveTick - World.Tick), (int)(h.ResolveTick - h.StartTick), h.Damage > 0,
                     WarningOf(h), h.Mark != 0 ? (byte)(HazardState.MonsterMark | h.Mark) : (byte)Math.Min(WireCause(h), HazardState.MonsterMark - 1),
-                    h.Shape == HazardShape.Sweep ? World.SweepOf(h) : default))
+                    h.Shape == HazardShape.Sweep ? World.SweepOf(h) : default, h.Beat))
                 .ToList();
 
             // When there are too many, what changes the fight matters most and swings least. A fallen boss is no longer

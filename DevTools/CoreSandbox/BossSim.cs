@@ -233,11 +233,14 @@ namespace CoreSandbox
 
             var input = Vec2.Zero;
             var escape = dodge ? Escape(world, player, reactionTicks) : Vec2.Zero;
+            // A beaten attack (Docs/BossRework.md): where its next landings leave room, and there till they have come.
+            var beaten = dodge && escape.LengthSquared == 0 ? BeatBot.Way(world, player, reactionTicks) : null;
             float gap = toTarget.Length - targetRadius - World.PlayerRadius;
             if (escape.LengthSquared > 0)
             {
                 input = escape;
             }
+            else if (beaten != null) input = escape = beaten.Value;
             else if (boss != null ? !boss.Arena.Holds(player.Position, 0) : Vec2.Distance(player.Position, arena) > WorldGenerator.ArenaRadius)
             {
                 input = toArena.DirectionFrom(player.Position);
@@ -404,6 +407,8 @@ namespace CoreSandbox
                 // A boss's ground (R2): water and cooled rock harm no one; a blast that spares rock is no danger on it,
                 // and off it the bot heads for the nearest rock.
                 if (hazard.Shape == HazardShape.Water || hazard.Shape == HazardShape.Rock) continue;
+                // The beats of a beaten attack are read together (BeatBot).
+                if (hazard.Beat != 0) continue;
                 // Green ground is where to be; a pull or push is walked against by getting out of what it is for (R3);
                 // a wall of water is read apart (below).
                 // One's own shadow's swing spares its owner beside others (EB5).
@@ -508,7 +513,7 @@ namespace CoreSandbox
             away += Clockwork(world, player, reactionTicks);
             // The star maze (R4b): from the gap of the ring that has fallen, straight in to the next ring's band, then along
             // it to that ring's gap before it falls.
-            var ring = world.Hazards.Where(h => h.Shape == HazardShape.Maze && !h.Burning).OrderBy(h => h.ResolveTick).FirstOrDefault();
+            var ring = world.Hazards.Where(h => h.Shape == HazardShape.Maze && !h.Burning && h.Beat == 0).OrderBy(h => h.ResolveTick).FirstOrDefault();
             if (ring != null)
             {
                 var off = player.Position - ring.Position;

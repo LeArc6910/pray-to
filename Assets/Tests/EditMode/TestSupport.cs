@@ -146,7 +146,7 @@ namespace Game.Core.Tests
     {
         static string Read(string file) => File.ReadAllText(RepoFile.Find("Assets/_Project/Data/Bosses/" + file));
 
-        public static readonly BossData Shipped = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped);
+        public static readonly BossData Shipped = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped, Read(BossBeatSheet.BeatsFile));
 
         // The shipped bosses with their arenas and entrances (arenas.csv). Read apart from Shipped, which stays without
         // them: the fights' own tests start the moment a boss wakes.
@@ -154,7 +154,7 @@ namespace Game.Core.Tests
 
         static BossData WithArenas()
         {
-            var data = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped);
+            var data = BossSheet.Parse(Read(BossSheet.BossesFile), Read(BossSheet.AttacksFile), Monsters.Shipped, Read(BossBeatSheet.BeatsFile));
             ArenaSheet.Parse(Read(ArenaSheet.File), data);
             return data;
         }
@@ -167,7 +167,7 @@ namespace Game.Core.Tests
         public static BossDefinition With(string attackRows, string phases = "", int health = 1000) =>
             Parse(BossesHeader + $"dummy,허수아비,{health},50,0,2,1,{phases},1,3,10\n", AttacksHeader + attackRows).Find("dummy");
 
-        public static BossData Parse(string bosses, string attacks) => BossSheet.Parse(bosses, attacks, Monsters.Shipped);
+        public static BossData Parse(string bosses, string attacks, string beats = null) => BossSheet.Parse(bosses, attacks, Monsters.Shipped, beats);
     }
 
     public static class Tiles

@@ -91,7 +91,8 @@ namespace Game.Client
 
         // A rewind's blasts come again in faint violet (R4b); the star maze's rings in gold.
         WarnTone ToneOf(HazardState hazard) =>
-            hazard.Warning == AttackWarning.Safe ? WarnTone.Safe : hazard.Shape == HazardShape.Maze ? WarnTone.Rush
+            hazard.Warning == AttackWarning.Safe ? WarnTone.Safe : hazard.Beat != 0 && BeatOf(hazard)?.Repeats == true ? WarnTone.Echo
+            : hazard.Shape == HazardShape.Maze && hazard.Beat == 0 ? WarnTone.Rush
             : AttackOf(hazard)?.Shape == AttackShape.Rewind ? WarnTone.Echo : hazard.Shape == HazardShape.Share ? WarnTone.Gather : hazard.Warning == AttackWarning.Far ? WarnTone.Cold
             : hazard.Harmful ? WarnTone.Danger : WarnTone.Rush;
 
@@ -188,9 +189,11 @@ namespace Game.Client
         // shared landing alone.
         void BossBlow(HazardState hazard)
         {
+            // A beat's own layers go over whatever its boss lays (WorldView.Surge.cs).
+            SurgeLands(hazard);
             if (VeinEaterLanded(hazard) || KnightLanded(hazard) || SpiderLanded(hazard) || WardenLanded(hazard) || AntlionLanded(hazard) || SerpentLanded(hazard) || VoidLordLanded(hazard) || CrownWraithLanded(hazard) || LavaTitanLanded(hazard) || CrystalQueenLanded(hazard) || GeneralLanded(hazard) || GateTwinsLanded(hazard) || ColossusLanded(hazard) || KyleLanded(hazard) || VoidDevourerLanded(hazard) || MarshalLanded(hazard) || ApostleLanded(hazard) || DemonLanded(hazard)) return;
             if (ElementLanded(hazard)) return;
-            BlastLanded(hazard);
+            BlastLanded(hazard, SurgeRamp(hazard));
         }
 
         // What a boss with no effects of its own is made of (the table the shots use, ShotArt.ElementOf), as an
@@ -262,7 +265,7 @@ namespace Game.Client
             scar.Renderer.transform.localPosition = at;
             HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);

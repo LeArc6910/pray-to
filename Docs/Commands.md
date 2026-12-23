@@ -64,6 +64,12 @@ dotnet build DevTools/CoreSandbox -c Release
 RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
+# 보스 패턴마다 싸움터에서 차지하는 넓이·박자·한 동작으로 끝나는지(Docs/BossRework.md 1절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
+dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
+dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
+# 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 목표는 Docs/BossRework.md 2절
+dotnet build DevTools/CoreSandbox -c Release
+DevTools/CoreSandbox/boss-seeds.sh old_demon_king 20
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword
 dotnet run --project DevTools/CoreSandbox -- --supports 60 --gear iron_sword
 # 새 캐릭터의 첫 한 시간을 안내대로(상태와 길찾기로 움직이는 봇, Docs/Playtest.md). 시드마다 지표 표와 막힘 보고서
@@ -128,6 +134,8 @@ dotnet run --project DevTools/ArtPreview -- --only w2
 dotnet run --project DevTools/ArtPreview -- --only skills
 # 보스 고유 이펙트(E6): out/bossfx/<보스>.png·_gray(줄마다 이펙트 하나, 밑에 타격 도형), report.txt(조각·빛 수). 한 이펙트 72조각·빛 3개를 넘으면 실패. 웹 점검은 sweep.js --only bossfx
 dotnet run --project DevTools/ArtPreview -- --only bossfx
+# 보스 하나만(박자의 공통 이펙트 층 네 줄 포함, Docs/BossRework.md 3절)
+dotnet run --project DevTools/ArtPreview -- --only bossfx old_demon_king
 # R1b 그림 한 장(out/r1b/sheet.png·_gray): 시구레 납도 자세 여덟 방향과 벚꽃 표지, 발두인 투구 벗은 다섯 방향·자세와 떨어진 투구, 붉은·푸른 색 표지
 dotnet run --project DevTools/ArtPreview -- --only r1b
 # 보스의 땅 그림 한 장(out/ground/sheet.png·_gray, R2a): 용암 원·띠, 식은 바위, 얕은 물, 균열 띠·원, 용암 가장자리와 섬, 분출구 각 4장, 함께 놓은 장면. 소리 lavabubble.wav·overheat.wav도 같은 폴더에

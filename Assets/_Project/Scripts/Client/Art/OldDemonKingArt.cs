@@ -363,6 +363,7 @@ namespace Game.Client
             {
                 "black_fire" => DemonKingPose.Fire,
                 "gesture" => DemonKingPose.Gesture,
+                "echo_tide" => DemonKingPose.Gesture,
                 "spear" => DemonKingPose.Spear,
                 "spiral" => DemonKingPose.Spiral,
                 "my_shade" => DemonKingPose.Shade,

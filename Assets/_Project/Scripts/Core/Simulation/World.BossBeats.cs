@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core
+{
+    // Beaten attacks at work (AttackShape.Beats, BossBeats.cs, Docs/BossRework.md 3). As the boss winds up, the beats of
+    // its phase are written out as a score; each tick those due are laid where things stand then, so a later one is aimed
+    // at where its target has got to. The boss rests once the last has landed.
+    public sealed partial class World
+    {
+        internal sealed class BeatScore
+        {
+            public BossAttack Attack;
+            public readonly List<(long Tick, BossBeat Beat, int Run)> Due = new List<(long, BossBeat, int)>();
+            // What each beat laid, by its id and run: for those that come again where it struck.
+            public readonly Dictionary<(string, int), List<(Vec2 At, Vec2 Way, float Size, float Width)>> Laid = new Dictionary<(string, int), List<(Vec2, Vec2, float, float)>>();
+            public long Ends;
+            public int Side;
+            public float Any;
+            // A finisher's: one struck by any of it is spared the rest.
+            public int Group;
+            public readonly HashSet<int> Struck = new HashSet<int>();
+        }
+
+        // Where each player is heading, in tiles a second (BeatFrom.Lead), kept while a boss with beats fights.
+        readonly Dictionary<int, (Vec2 At, Vec2 Speed)> _strides = new Dictionary<int, (Vec2, Vec2)>();
+        // The farthest ahead of someone a beat is aimed.
+        const float MostLead = 3.2f;
+
+        void BeginBeats(Boss boss, BossAttack attack)
+        {
+            boss.Score = null;
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 2000 + (ulong)boss.Id);
+            var score = new BeatScore { Attack = attack, Side = roll.NextFloat() < 0.5f ? -1 : 1, Any = roll.NextFloat() * 360 };
+            foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase)))
+            {
+                for (int run = 0; run < beat.Again; run++) score.Due.Add((Tick + After(beat.At + beat.Every * run), beat, run));
+                score.Ends = Math.Max(score.Ends, Tick + After(beat.LastLands));
+            }
+            score.Due.Sort((a, b) => a.Tick != b.Tick ? a.Tick.CompareTo(b.Tick) : a.Beat.Index != b.Beat.Index ? a.Beat.Index.CompareTo(b.Beat.Index) : a.Run.CompareTo(b.Run));
+            boss.Score = score;
+        }
+
+        // Ticks is never less than one; what comes at the very start is laid with the wind-up.
+        static int After(float seconds) => (int)MathF.Round(seconds * TicksPerSecond);
+
+        void WorkBeats(Boss boss, List<Player> fighters)
+        {
+            if (boss.Definition.Attacks.Any(a => a.Beats.Count > 0)) Stride(fighters);
+            var score = boss.Score;
+            if (score == null) return;
+            // Felled, staggered, roaring or at something else: the rest of it does not come.
+            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover) || fighters.Count == 0)
+            {
+                boss.Score = null;
+                return;
+            }
+            while (score.Due.Count > 0 && score.Due[0].Tick <= Tick)
+            {
+                var (_, beat, run) = score.Due[0];
+                score.Due.RemoveAt(0);
+                LayBeat(boss, score, beat, run, fighters);
+            }
+        }
+
+        void Stride(List<Player> fighters)
+        {
+            foreach (var player in fighters)
+            {
+                _strides.TryGetValue(player.Id, out var was);
+                var step = (player.Position - was.At) * TicksPerSecond;
+                // A leap or a way through a door is no walk.
+                if (step.Length > 14) step = Vec2.Zero;
+                _strides[player.Id] = (player.Position, was.Speed * 0.75f + step * 0.25f);
+            }
+        }
+
+        void LayBeat(Boss boss, BeatScore score, BossBeat beat, int run, List<Player> fighters)
+        {
+            var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
+            long lands = Tick + Ticks(beat.Tell);
+            int group = 0;
+            void Lay(Vec2 at, Vec2 way, float size, float width)
+            {
+                var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
+                hazard.Beat = (byte)beat.Index;
+                if (score.Attack.Warning == AttackWarning.Strong)
+                {
+                    // One finisher strikes a player once.
+                    if (score.Group == 0) score.Group = hazard.Id;
+                    hazard.Group = score.Group;
+                    hazard.Once = true;
+                    foreach (int struck in score.Struck) hazard.Struck.Add(struck);
+                }
+                else hazard.Group = group = group == 0 ? hazard.Id : group;
+                if (!beat.Repeats)
+                {
+                    if (!score.Laid.TryGetValue((beat.Id, run), out var list)) score.Laid[(beat.Id, run)] = list = new List<(Vec2, Vec2, float, float)>();
+                    list.Add((at, way, size, width));
+                }
+            }
+
+            if (beat.Repeats)
+            {
+                var of = score.Attack.Beats.Last(b => b.Id == beat.Of && !b.Repeats && b.InPhase(boss.Phase));
+                if (!score.Laid.TryGetValue((beat.Of, run % of.Again), out var was)) return;
+                foreach (var (at, way, size, width) in was.ToList())
+                    Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
+                        beat.Size > 0 ? beat.Size : size, beat.Width > 0 ? beat.Width : width);
+                return;
+            }
+            var spots = beat.From switch
+            {
+                BeatFrom.Boss => new[] { boss.Position },
+                BeatFrom.Middle => new[] { boss.Home },
+                BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
+                BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
+                BeatFrom.Each => fighters.Select(p => p.Position).ToArray(),
+                _ => new[] { target.Position },
+            };
+            foreach (var spot in spots)
+            {
+                float angle = Facing(boss, score, beat, target, spot) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
+                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
+                for (int i = 0; i < beat.Count; i++)
+                {
+                    float place = i - (beat.Count - 1) / 2f;
+                    var way = Vec2.FromAngle(angle + place * beat.Fan * MathF.PI / 180);
+                    var at = spot + way * (beat.Out + (ring ? 0 : beat.Grow * run)) + new Vec2(-way.Y, way.X) * (beat.Gap * place);
+                    float wider = ring ? beat.Grow * run : 0;
+                    Lay(at, way, beat.Size + wider, beat.Width + wider);
+                }
+            }
+        }
+
+        Vec2 Ahead(Player player, float seconds)
+        {
+            var ahead = (_strides.TryGetValue(player.Id, out var stride) ? stride.Speed : Vec2.Zero) * seconds;
+            return ahead.Length > MostLead ? ahead.Normalized * MostLead : ahead;
+        }
+
+        static float Facing(Boss boss, BeatScore score, BossBeat beat, Player target, Vec2 spot)
+        {
+            float Or(Vec2 way) => (way.LengthSquared > 0.01f ? way : boss.Facing).Angle;
+            return beat.Aim switch
+            {
+                BeatAim.Facing => boss.Facing.Angle,
+                BeatAim.Out => Or(spot - boss.Home),
+                BeatAim.Any => score.Any * MathF.PI / 180,
+                BeatAim.Angle => beat.Angle * MathF.PI / 180,
+                _ => Or(Vec2.Distance(spot, target.Position) > 0.5f ? target.Position - spot : target.Position - boss.Position),
+            };
+        }
+
+        // Ticks till the last of it has landed.
+        long BeatsLeft(Boss boss) => boss.Score == null ? 0 : Math.Max(0, boss.Score.Ends - Tick);
+    }
+}

@@ -207,6 +207,11 @@ namespace Game.Client
                 case "gesture":
                     AddFlash(feet + _demonHand, 0.6f, DemonViolet, FlashKind.Impact);
                     return;
+                case "echo_tide":
+                    // The night draws in to his hand before it goes out over the hall.
+                    AddFlash(feet + _demonHand, 1.4f, DemonViolet, FlashKind.Impact);
+                    Hear(Sound.DemonSpiral, feet, 0.8f);
+                    return;
                 case "spear":
                     Hear(Sound.DemonSpearAim, feet, 0.9f);
                     return;
@@ -348,29 +353,45 @@ namespace Game.Client
                 _shake = Mathf.Max(_shake, most);
                 if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
             }
-            void Blast(FxRamp ramp) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
+            // What comes again across the hall or where it fell is only the likeness of a blow: violet, and none of his
+            // own pictures over it (WorldView.Surge.cs lays what every beat has).
+            bool echo = BeatOf(hazard)?.Repeats == true;
+            void Blast(FxRamp ramp) => BlastLanded(hazard, echo ? FxRamp.Violet : ramp, sparks: false, chunks: false, light: false, wave: false);
             if (hazard.Warning == AttackWarning.Safe) return true;
             DemonBlowsShown++;
             switch (id)
             {
                 case "black_fire":
                     Blast(FxRamp.Blackfire);
-                    AddBossFx(BossFx.DemonFire, at, c);
+                    if (!echo) AddBossFx(BossFx.DemonFire, at, c);
                     Jolt(0.16f);
                     Hear(Sound.DemonFire, at, 0.9f);
                     return true;
                 case "gesture":
                     Blast(FxRamp.Blackfire);
-                    c.Width = hazard.Width;
-                    AddBossFx(BossFx.DemonGesture, at, c);
+                    if (hazard.Shape == HazardShape.Cone && !echo)
+                    {
+                        c.Width = hazard.Width;
+                        AddBossFx(BossFx.DemonGesture, at, c);
+                    }
                     Jolt(0.14f);
                     Hear(Sound.DemonGesture, at, 0.9f);
                     return true;
                 case "spear":
                     Blast(FxRamp.Blackfire);
-                    AddBossFx(BossFx.DemonSpear, at, c);
+                    if (!echo) AddBossFx(BossFx.DemonSpear, at, c);
                     Jolt(0.16f, 0.02f);
-                    Hear(Sound.DemonSpear, at + along * 2, 0.9f);
+                    Hear(Sound.DemonSpear, _self.Position, 0.9f);
+                    return true;
+                case "spiral":
+                    Blast(FxRamp.Blackfire);
+                    Jolt(0.12f);
+                    Hear(Sound.DemonFire, at, 0.7f);
+                    return true;
+                case "echo_tide":
+                    Blast(FxRamp.Blackfire);
+                    Jolt(0.14f);
+                    Hear(hazard.Shape == HazardShape.Line ? Sound.DemonSpear : Sound.DemonGesture, _self.Position, 0.8f);
                     return true;
                 case "my_shade":
                     Blast(FxRamp.Smoke);

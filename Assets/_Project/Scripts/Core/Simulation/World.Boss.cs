@@ -217,6 +217,7 @@ namespace Game.Core
             Landing(boss);
             WorkApostle(boss, fighters);
             WorkOldKing(boss, fighters);
+            WorkBeats(boss, fighters);
 
             switch (boss.State)
             {
@@ -882,6 +883,12 @@ namespace Game.Core
         // resolve. A charge's path is marked without harm: the charge itself hurts.
         void LayHazards(Boss boss, BossAttack attack, Player target, List<Player> fighters, Vec2 facing, long resolve, int cause)
         {
+            // The whole of a beaten attack; laid over the attack's own for any other shape.
+            if (attack.Beats.Count > 0)
+            {
+                BeginBeats(boss, attack);
+                WorkBeats(boss, fighters);
+            }
             switch (attack.Shape)
             {
                 case AttackShape.Circle when attack.Target == AttackTarget.Pits:
@@ -1260,6 +1267,9 @@ namespace Game.Core
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
             if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Cuts || attack.Shape == AttackShape.Steps)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
+            // The rest of its beats land first; what is left of its rest after that is the moment to hit it.
+            if (attack.Shape == AttackShape.Beats) boss.StateTicks += (int)BeatsLeft(boss);
+            else if (boss.Score != null) boss.StateTicks = Math.Max(boss.StateTicks, (int)BeatsLeft(boss) + Ticks(attack.Cooldown));
             // Every crown of the mirror's falls before it goes on (EB5).
             if (attack.Shape == AttackShape.Crown) boss.StateTicks += (int)Math.Max(0, boss.CrownTick - Tick) + boss.CrownsLeft * Ticks(attack.Spread);
             // Its hands go round once before it stands spent (EB3).

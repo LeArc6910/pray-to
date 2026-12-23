@@ -47,7 +47,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.173.0";
+        public const string Version = "0.174.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1469,9 +1469,10 @@ namespace Game.Core
     public readonly struct HazardState
     {
         public HazardState(int id, HazardShape shape, Vec2 position, Vec2 direction, float size, float width, int ticksLeft, int duration, bool harmful,
-            AttackWarning warning = AttackWarning.Marked, byte cause = 0, SweepState sweep = default)
+            AttackWarning warning = AttackWarning.Marked, byte cause = 0, SweepState sweep = default, byte beat = 0)
         {
             Sweep = sweep;
+            Beat = beat;
             Warning = warning;
             Cause = cause;
             Id = id;
@@ -1503,6 +1504,9 @@ namespace Game.Core
         // With MonsterMark set it is an ordinary monster's instead, and the rest is which kind of attack laid it
         // (Hazard.Mark: the MonsterAttackShape plus one, or Hazard.DeathFlash), so the screen draws it as that.
         public byte Cause { get; }
+        // Which beat of that attack (BossBeat.Index, AttackShape.Beats), 0 for none: up to BossBeatSheet.MostBeats, in the
+        // warning's spare bits.
+        public byte Beat { get; }
         public const int MonsterMark = 0x80;
         public bool FromMonster => (Cause & MonsterMark) != 0;
         public int MonsterShape => (Cause & (MonsterMark - 1)) - 1;
@@ -1791,7 +1795,7 @@ namespace Game.Core
                 w.Write((short)Math.Clamp(hazard.TicksLeft, short.MinValue, short.MaxValue));
                 w.Write((short)Math.Clamp(hazard.Duration, 0, short.MaxValue));
                 w.Write(hazard.Harmful);
-                w.Write((byte)hazard.Warning);
+                w.Write((byte)((byte)hazard.Warning | hazard.Beat << 3));
                 w.Write(hazard.Cause);
                 if (hazard.Shape == HazardShape.Sweep) hazard.Sweep.Write(w);
             }
@@ -1958,6 +1962,7 @@ namespace Game.Core
             {
                 int id = r.ReadInt32();
                 var shape = (HazardShape)r.ReadByte();
+                byte told = 0;
                 hazards.Add(new HazardState(
                     id,
                     shape,
@@ -1968,9 +1973,10 @@ namespace Game.Core
                     r.ReadInt16(),
                     r.ReadInt16(),
                     r.ReadBoolean(),
-                    (AttackWarning)r.ReadByte(),
+                    (AttackWarning)((told = r.ReadByte()) & 7),
                     r.ReadByte(),
-                    shape == HazardShape.Sweep ? SweepState.Read(r) : default));
+                    shape == HazardShape.Sweep ? SweepState.Read(r) : default,
+                    (byte)(told >> 3)));
             }
 
             int eventCount = r.ReadUInt16();

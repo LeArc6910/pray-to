@@ -1191,6 +1191,8 @@ namespace Game.Core
         // The phase its parts were last grown for (0: none yet), and the tick an isle falls at (-1: none shaking).
         internal int PartsPhase { get; set; }
         internal long IsleFalls { get; set; } = -1;
+        // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
+        internal World.BeatScore Score { get; set; }
         // The mirror crown's (EB5, World.LayCrown): how many are still to come, when the next, and of what; what striking the
         // child has healed this showing (World.Soothes).
         internal int CrownsLeft { get; set; }
@@ -1543,6 +1545,8 @@ namespace Game.Core
         public bool Fells { get; internal set; }
         // R4a (T8): its place in a sequence that lands one after another (AttackShape.Order, Bands), from 1; 0 for none.
         public int Order { get; internal set; }
+        // Which beat of its attack laid it (BossBeat.Index), 0 for none.
+        public byte Beat { get; internal set; }
         // R4a (AttackShape.Mark): the player it follows until LockTick, 0 for none.
         internal int Follows { get; set; }
         internal long LockTick { get; set; }

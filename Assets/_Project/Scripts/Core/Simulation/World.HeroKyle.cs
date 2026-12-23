@@ -132,6 +132,8 @@ namespace Game.Core
         {
             foreach (var other in _hazards)
                 if (other.Group == cut.Group && other.Once) other.Struck.Add(player.Id);
+            // Nor by the beats of it still to be shown (World.BossBeats.cs).
+            if (cut.Beat != 0) FindBoss(cut.Source)?.Score?.Struck.Add(player.Id);
         }
 
         // Where a coming casting leaves one safe, for the bots: null with none on its way.

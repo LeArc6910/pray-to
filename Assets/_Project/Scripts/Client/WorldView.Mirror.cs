@@ -120,7 +120,7 @@ namespace Game.Client
             foreach (var view in _client.Hazards())
             {
                 var hazard = view.State;
-                if (hazard.Shape == HazardShape.Maze)
+                if (hazard.Shape == HazardShape.Maze && hazard.Beat == 0)
                 {
                     rings++;
                     if (!_mazeComing.ContainsKey(hazard.Id)) _mazeComing[hazard.Id] = hazard;

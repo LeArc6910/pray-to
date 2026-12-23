@@ -360,6 +360,11 @@ namespace CoreSandbox
                     var hitMonsters = LoadMonsters();
                     HitsSim.Run(data, hitMonsters, LoadBosses(hitMonsters), args.Length > 1 ? args[1] : "all");
                     break;
+                // --patterns <boss,boss|new|all> [seed] [--md] (Docs/BossRework.md): what each attack takes and asks.
+                case "--patterns":
+                    var patternMonsters = LoadMonsters();
+                    PatternSim.Run(data, patternMonsters, LoadBosses(patternMonsters), args.Length > 1 ? args[1] : "new", Seed(2), args.Contains("--md"));
+                    break;
                 case "--boss":
                     var monsters = LoadMonsters();
                     BossSim.Run(data, monsters, LoadBosses(monsters), Number(1, 300), Seed(2), players, gear, LoadClasses(classIds), reaction, dodge, bossId);
@@ -377,6 +382,7 @@ namespace CoreSandbox
                     Console.WriteLine("       dotnet run -- --flow [seeds] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --loadtime [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
                     Console.WriteLine("       dotnet run -- --mapstats [seeds] [map size] [--gen 1|2|3|4|5|6|7]");
+                    Console.WriteLine("       dotnet run -- --patterns <boss,boss|new|all> [seed] [--md]");
                     Console.WriteLine("       dotnet run -- --hits [1-5|copper|iron|mithril|obsidian|void|all] [--difficulty easy|normal|hard]");
                     Console.WriteLine("       dotnet run -- --pace [minutes] [seeds] [--gear ...] [--classes ...] [--level 8] [--no-director]");
                     break;
@@ -564,7 +570,8 @@ namespace CoreSandbox
             var data = BossSheet.Parse(
                 File.ReadAllText(Path.Combine(folder, BossSheet.BossesFile)),
                 File.ReadAllText(Path.Combine(folder, BossSheet.AttacksFile)),
-                monsters);
+                monsters,
+                File.ReadAllText(Path.Combine(folder, BossBeatSheet.BeatsFile)));
             if (data.Success) return data;
 
             foreach (string error in data.Errors) Console.Error.WriteLine(error);

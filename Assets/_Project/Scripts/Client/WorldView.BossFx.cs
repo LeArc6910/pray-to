@@ -67,6 +67,7 @@ namespace Game.Client
             var (boss, attack) = BlowOf(hazard);
             if (boss == null) return;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            SurgeWarns(hazard, progress);
             // The crystal queen's rain and hail: each crystal's shadow, then the crystal itself.
             if (boss == "crystal_queen" && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));
@@ -145,6 +146,7 @@ namespace Game.Client
                 CountFinisherFx(fx.Fx, _fxStamps);
                 EmitFx(fx.At, 1, null);
             }
+            most = Mathf.Max(most, DrawAshes(deltaTime));
             BossFxPieces = most;
         }
 

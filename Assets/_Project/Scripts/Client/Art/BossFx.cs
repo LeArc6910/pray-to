@@ -193,6 +193,9 @@ namespace Game.Client
         // The old demon king (EB5): black fire over a circle, the gesture's fan, a lance along a line, a player's shadow
         // striking, a likeness breaking; 거울 왕관 (his heart; where a lance falls; ash over the hall), 새벽이 오면 (the
         // hall's middle; one wave of night; the morning).
+        // What every boss's beats get (Docs/BossRework.md 3, BossFx.Surge.cs): what gathers on the mark (a loop), what
+        // stands up as it lands, what smoulders there after, and the light that runs to where it will come again.
+        SurgeGather, SurgeBurst, SurgeAsh, SurgeThread,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
     }
 
@@ -217,6 +220,9 @@ namespace Game.Client
         public uint Tint;
         // The blow's shape, for an effect laid over any of them (BossFx.Element).
         public HazardForm Form;
+        // A beat's (BossFx.Surge.cs): what it is made of, and its light's and sparks' ramp.
+        public SurgeMotif Motif;
+        public FxRamp Glow;
     }
 
     // The bosses' own effects as functions of time that add pieces to a list, as the skills' (SkillFx) and the
@@ -335,7 +341,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;
