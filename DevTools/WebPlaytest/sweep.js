@@ -3333,8 +3333,9 @@ async function echo(browser) {
     ];
     // Blows whose later beat goes where the way they roll would take them (Docs/BossRework.md 4.3).
     const reads = ['thrust', 'cuts', 'read', 'echo_samurai', 'echo_titan', 'echo_void', 'flash', 'shade_thrust', 'shade_cut'];
-    s = await game.state();
-    check(s.echo.habit > 0, `칼끝에 버릇 빛이 보인다 (${s.echo.habit})`);
+    // Lit once he has done drawing his sword.
+    const lit = await game.until(t => t.echo.habit > 0, 4000, game.state);
+    check(!!lit, `칼끝에 버릇 빛이 보인다 (${lit ? lit.echo.habit : 0})`);
     if (pc) {
       // Two rolls across his front, from the same spot each time: the light turns from behind (2) to that side.
       for (let n = 0; n < 2; n++) {
@@ -3385,13 +3386,20 @@ async function echo(browser) {
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
       // Struck while he holds the scabbard he answers: the ring at his feet is that warning, beside the marks on the floor.
       if (attack === 'noto') check(s.echo.noto, `${name}: 발밑에 고리가 있다 (${s.echo.noto})`);
-      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      // The marks are drawn a frame after the blow is chosen, which on a slow screen is after that report.
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, `:Telegraph:${attack}`), 1500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack.startsWith('echo_')) check(s.echo.named > before.echo.named, `${name}: 누구의 기술인지 뜬다 (${s.echo.named})`);
       await shot(file, `${name} 전조`);
       if (attack === 'noto') {
+        // Taken up again and struck at once: the photo above may have outlasted the stance.
+        await rest(1500);
+        await quiet();
+        await game.send(`heal; boss ${id} use noto`);
+        const held = await game.until(t => t.echo.noto, 2500, game.state);
+        check(!!held, '받아 베기: 다시 칼집을 쥔다');
         await game.send(`heal; boss ${id} strike`);
-        await game.wait(120);
         await shot('noto-hit', '받아 베기: 때리면 되받아친다');
         const answer = await game.until(t => has(t.bosses, ':noto_answer'), 2500, game.state);
         check(!!answer, `받아 베기: 때리면 되받아 베기가 이어진다 (${answer ? answer.bosses : '없음'})`);
@@ -3400,6 +3408,11 @@ async function echo(browser) {
         continue;
       }
       await rest(Math.round(telegraph * 400) + 80);
+      // Read before the photo: on a slow screen the photo can outlast the red sky.
+      if (attack === 'last_day') {
+        const red = await game.until(t => t.echo.dusk > 0.5, 2500, game.state);
+        check(!!red, `마지막 날: 하늘이 붉어진다 (${red ? red.echo.dusk : '그대로'})`);
+      }
       await shot(`${file}-hit`, `${name} 터진 순간`);
       if (reads.includes(attack)) {
         const read = await game.until(t => t.echo.habitCuts > before.echo.habitCuts, 4000, game.state);
@@ -3418,8 +3431,6 @@ async function echo(browser) {
         await shot('flash-later', '용사의 일섬: 베인 허수아비가 미끄러진다');
       }
       if (attack === 'last_day') {
-        const red = await game.until(t => t.echo.dusk > 0.5, 2500, game.state);
-        check(!!red, `마지막 날: 하늘이 붉어진다 (${red ? red.echo.dusk : '그대로'})`);
         const all = await game.until(t => t.echo.cuts >= 7, 6000, game.state);
         check(!!all, `마지막 날: 일곱 칼을 다 벤다 (${all ? all.echo.cuts : '모자람'})`);
         await shot('last_day-later', '마지막 날: 일곱째 칼');
