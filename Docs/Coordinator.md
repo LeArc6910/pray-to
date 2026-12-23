@@ -25,7 +25,6 @@
 |---|---|---|
 | 보스 재작업 2단계: 카일 | `session_01SfAJxmy2mwCweu5voP1NE2` | 2026-12-23 21:15 시작 |
 | 보스 재작업 2단계: 모르비스 | `session_01SfAJxmvNn8ntSSYsV31wK5` | 2026-12-23 21:15 시작 |
-| 보스 재작업 1단계(검토·기준·공통 효과·표본) | `session_01SfAJxiDnRR8kWsUV3boiS6` | 2026-12-23 18:55 시작 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
@@ -50,6 +49,7 @@
 
 ## 사람에게 받을 답 (모아 두기)
 
+- 다시 만든 옛 마왕은 1페이즈부터 거의 다 "어려움" 판정이라 처음 만났을 때 너무 센지, 소리가 어떤지(2026-12-23, 확인 페이지)
 - 엔딩 마무리 글(엔딩마다 세 줄)과 균열의 기억 안내 글: `Docs/Scenario.md` 4.8을 간추려 쓴 것이라 읽고 정해야 함
 - 이야기 59단계 대사가 엔딩 B와 어긋남(EB8 때 고칠 것), 엔딩 C 뒤 카일의 "한 줄이 바뀐다"는 문서에 줄이 하나뿐
 - 발두인 '심판의 일격'을 어려움에서 한 방 공격(130%)으로 둘지, 상한을 걸지(2026-12-22에 물음)
