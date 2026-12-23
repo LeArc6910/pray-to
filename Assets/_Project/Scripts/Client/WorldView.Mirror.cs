@@ -42,6 +42,7 @@ namespace Game.Client
         void DrawMirror()
         {
             _mirrorSeen.Clear();
+            PairVoidDoors();
             int clones = 0, puddles = 0, gates = 0;
             foreach (var prop in _client.Props())
             {
@@ -56,6 +57,7 @@ namespace Game.Client
                     if (prop.Kind == PropKind.Puddle)
                         AddFlash(new Vector3(prop.Position.X, prop.Position.Y, 0), prop.Radius, new Color(0.55f, 0.8f, 0.95f), FlashKind.Impact);
                 }
+                var was = known.At;
                 known.At = prop.Position;
                 _mirrorProps[prop.Id] = known;
                 var sprite = known.Sprite;
@@ -73,8 +75,7 @@ namespace Game.Client
                         break;
                     case PropKind.Gate:
                         gates++;
-                        int turn = Mathf.FloorToInt(Time.time * 6 + prop.Id) % ForceArt.Frames;
-                        sprite.sprite = Sprites.Get($"fx/gate/{turn}", () => ForceArt.Gate(turn), new Vector2(0.5f, ForceArt.GatePivot));
+                        DrawVoidDoor(prop, sprite, was);
                         sprite.sortingOrder = FootOrder(prop.Position.Y - prop.Radius * 0.5f);
                         break;
                     default:
@@ -227,7 +228,7 @@ namespace Game.Client
             {
                 if (_starsFalling.Contains(mark.State.Id) || !mark.State.Harmful) continue;
                 var (boss, attack) = BlowOf(mark.State);
-                if (boss != "void_lord" || attack != "star_fall") continue;
+                if (boss != "void_lord" || attack != "star_fall" || mark.State.Beat != 0) continue;
                 if ((1 - mark.Progress) * mark.State.Duration / World.TicksPerSecond > StarFall) continue;
                 _starsFalling.Add(mark.State.Id);
                 var to = new Vector3(mark.State.Position.X, mark.State.Position.Y, 0);

@@ -60,6 +60,7 @@ namespace Game.Client
             var pose = VoidLordPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 6) % VoidLordArt.FramesOf(VoidLordPose.Idle);
             body.Shape.color = Color.white;
+            TrackVoidStrokes();
             int Through(VoidLordPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * VoidLordArt.FramesOf(p)), 0, VoidLordArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -84,6 +85,10 @@ namespace Game.Client
                 // Gone into the void while he crosses; only motes of him go on ahead (VoidLordExtras).
                 pose = VoidLordPose.Blink;
                 frame = VoidLordArt.StrikeFrame(pose);
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && VoidStrokePose(ref sector, ref pose, ref frame))
+            {
+                // A gesture for every beat (WorldView.VoidDoors.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -226,6 +231,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "void_lord") return false;
+            if (BeatOf(hazard) is BossBeat beat) return VoidLordBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Violet, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             switch (id)
@@ -265,14 +271,6 @@ namespace Game.Client
                     AddBossFx(BossFx.Singularity, at, c);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, c.Big ? 0.2f : 0.14f);
                     Hear(Sound.Nova, at, c.Big ? 0.9f : 0.7f);
-                    return true;
-                case "gravity_share":
-                    // Where it is shared (the gold circle burns gold): the heaviest collapse.
-                    BlastLanded(hazard, null, sparks: false, chunks: false, light: false);
-                    Impact(at, 0.9f);
-                    c.Big = true;
-                    AddBossFx(BossFx.Singularity, at, c);
-                    Hear(Sound.Nova, at, 1);
                     return true;
                 case "event_horizon":
                 case "void_ripple":

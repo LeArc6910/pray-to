@@ -241,12 +241,13 @@ namespace Game.Core
 
         // ---- Gates (the void lord's beam) ----
 
-        // The gate a beam leaving from would come out of: the next of the boss's gates after the one it went in at.
+        // The gate a beam leaving from would come out of: the one paired with the one it went in at.
         BossProp OtherGate(Boss boss, BossProp entered)
         {
             var gates = PropsOf(boss, PropKind.Gate).OrderBy(p => p.Id).ToList();
             if (gates.Count < 2) return null;
-            return gates[(gates.IndexOf(entered) + 1) % gates.Count];
+            int pair = gates.IndexOf(entered) ^ 1;
+            return pair < gates.Count ? gates[pair] : null;
         }
 
         // ---- Interludes of R4b ----
