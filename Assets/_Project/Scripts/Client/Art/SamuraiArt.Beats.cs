@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Client
+{
+    // What the sword does on one of her beats: through the air, right round, or home into the scabbard.
+    enum SamuraiStroke : byte
+    {
+        None,
+        Cut,
+        Round,
+        Home,
+    }
+
+    // The shrine samurai on the beats of her attacks (Docs/BossRemake.md 4.4). Once out the blade stays out while its
+    // cuts hang in the air, so whether it is bare says whether anything is still to come apart; then it goes home
+    // slowly, over all of the warning, and the click comes just before the first cut opens.
+    static partial class SamuraiArt
+    {
+        public static SamuraiStroke StrokeOf(string beat) =>
+            beat.StartsWith("noto", System.StringComparison.Ordinal) ? SamuraiStroke.Home
+            : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
+            : beat == "ring" || beat == "moon" || beat == "spin" ? SamuraiStroke.Round
+            : SamuraiStroke.None;
+
+        // The click comes this long before the first of the cuts opens.
+        public const float ClickBefore = 0.12f;
+        // How long before it lands a cut out of the scabbard is eased out.
+        public const float PullSeconds = 0.4f;
+
+        static float SecondsOf(SamuraiPose pose) => Enumerable.Range(0, FramesOf(pose)).Sum(f => FrameSeconds(pose, f));
+
+        public static float StrokeSeconds => SecondsOf(SamuraiPose.Draw);
+        public static float FlickSeconds => SecondsOf(SamuraiPose.Chiburi);
+
+        // The frame of a pose played by its own times, so long after it began; its last once it is over.
+        public static int FrameAt(SamuraiPose pose, float since)
+        {
+            int last = FramesOf(pose) - 1;
+            for (int f = 0; f < last; f++)
+            {
+                since -= FrameSeconds(pose, f);
+                if (since < 0) return f;
+            }
+            return last;
+        }
+
+        // The blade going home over the whole of its warning, u from 0 to 1: held out low a moment, laid to the mouth of
+        // the scabbard, then slid in, slower than she ever does it in a fight.
+        public static (SamuraiPose Pose, int Frame) Homeward(float u)
+        {
+            if (u < 0.22f) return (SamuraiPose.Chiburi, FramesOf(SamuraiPose.Chiburi) - 1);
+            return (SamuraiPose.Noto, System.Math.Min(NotoHome, (int)((u - 0.22f) / 0.78f * (NotoHome + 1))));
+        }
+
+        // A tile a cut hangs over: a few petals sliced off the air, lying where they fell, each with the shade it throws.
+        // The line itself is drawn over it, whole (WorldView.ShrineSamurai.cs).
+        public static PixelImage SeveredTile(int mask, int variant)
+        {
+            const int S = TileArt.Size;
+            var image = new PixelImage(S, S);
+            Rgba shade = new Rgba(20, 8, 16, 90), petal = new Rgba(255, 178, 206, 225), deep = new Rgba(214, 104, 146, 225), pale = new Rgba(255, 226, 236, 235);
+            int petals = 2 + (int)(PixelNoise.Hash(variant, mask, 941) % 2);
+            for (int k = 0; k < petals; k++)
+            {
+                int x = 1 + (int)(PixelNoise.Hash(k, variant, 943 + mask) % (S - 4)), y = 1 + (int)(PixelNoise.Hash(k, variant, 947 + mask) % (S - 4));
+                bool lying = PixelNoise.Hash(k, variant, 953) % 2 == 0;
+                image[x + 1, y + 2] = shade;
+                image[x + 2, y + 1] = shade;
+                image[x, y] = pale;
+                image[x + 1, y] = petal;
+                image[lying ? x + 2 : x, lying ? y : y + 1] = petal;
+                image[x + 1, y + 1] = deep;
+            }
+            return image;
+        }
+    }
+}

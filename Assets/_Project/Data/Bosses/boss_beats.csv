@@ -307,12 +307,12 @@ shrine_samurai,sakura,,noto,2.5,0.95,line,device,,,,26,3.6,,,,5,0.3,,,0.8
 shrine_samurai,shunpo,,cut,0.6,0.95,line,target,any,,-13,26,1.2,4,45,,,,,0.5,
 shrine_samurai,shunpo,,noto,1.7,0.95,line,device,,,,26,3.4,,,,4,0.32,,,0.7
 shrine_samurai,zanzetsu,,moon,0,1.2,ring,boss,,,,13,3.4,,,,,,,,
-shrine_samurai,zanzetsu,,cut,0.7,0.95,line,target,any,,-13,26,1.2,3,60,,,,,,
-shrine_samurai,zanzetsu,,noto,1.8,0.95,line,device,,,,26,3.6,,,,3,0.35,,,
+shrine_samurai,zanzetsu,,cut,0.7,0.95,line,target,any,,-13,26,1.2,3,60,,,,,,0.6
+shrine_samurai,zanzetsu,,noto,1.8,0.95,line,device,,,,26,3.6,,,,3,0.35,,,0.6
 shrine_samurai,noto,,cut,0,0.8,line,target,any,,-13,26,1.2,4,45,,,,,0.4,
 shrine_samurai,noto,,noto,0.85,0.75,line,device,,,,26,3.4,,,,4,0.24,,,0.6
 shrine_samurai,ougi,,cut,0.3,0.95,line,target,any,,-13,26,1.2,,,,8,0.24,67,,0.6
 shrine_samurai,ougi,,ring,1.6,0.95,ring,boss,,,,13,2.5,,,,,,,,
 shrine_samurai,ougi,,noto,3.1,0.95,line,device,,,,26,3.2,,,,8,0.36,,,
 shrine_samurai,renka,,cut,1.2,0.95,line,target,target,45,-13,26,1.2,2,90,,,,,0.6,
-shrine_samurai,renka,,noto,0.5,0.95,line,device,,,,26,4.2,,,,5,0.45,,,
+shrine_samurai,renka,,noto,0.5,0.95,line,device,,,,26,4.2,,,,5,0.5,,,

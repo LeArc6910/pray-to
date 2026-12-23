@@ -34,7 +34,6 @@ namespace Game.Core
             readonly List<SamuraiCut> _opening = new List<SamuraiCut>();
             bool _dashing, _stale;
             Vec2 _from, _way, _last;
-            long _begun;
 
             static bool Is(BossBeat beat, string name) => beat.Id.StartsWith(name, StringComparison.Ordinal);
 
@@ -75,13 +74,6 @@ namespace Game.Core
 
             public override void Work(List<Player> fighters)
             {
-                // Its finisher's runs are shown and then run unmarked (boost recall): nothing is laid for them, so its beats
-                // are begun from here.
-                if (Boss.State == BossState.Telegraph && Boss.Attack.Recall && Boss.Attack.Beats.Count > 0 && Boss.WindUpTick != _begun)
-                {
-                    _begun = Boss.WindUpTick;
-                    World.BeginBeats(Boss, Boss.Attack);
-                }
                 bool dashing = Boss.State == BossState.Charge;
                 if (_dashing && (!dashing || Vec2.Distance(Boss.ChargeFrom, _from) > 0.01f))
                 {

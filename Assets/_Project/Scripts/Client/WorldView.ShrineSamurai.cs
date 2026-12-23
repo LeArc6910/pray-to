@@ -1,0 +1,337 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Client
+{
+    // ---- The shrine samurai on the beats of her attacks (Docs/BossRemake.md 4.4): the lines her sword leaves hanging,
+    // brightest the one drawn first (it is the first to open), and the sheathing that opens them. The rules are
+    // World.ShrineSamurai.cs, the petals under the lines come as the boss's floor (WorldView.PlagueMarshal.Rot.cs). ----
+    sealed partial class WorldView
+    {
+        const string SamuraiId = "shrine_samurai";
+        const float SamuraiOneBeat = 0.12f;
+        // Over the floor's marks and scars, under whoever stands there.
+        const int HungOrder = 46;
+
+        sealed class SamuraiBlow
+        {
+            public int Cause, Beat;
+            public SamuraiStroke Stroke;
+            public float Began, Lands;
+            public Vec2 Way;
+        }
+
+        // A line of hers in the air: its middle and way, how far of it lies in the arena, when it was drawn and when it
+        // is to open (0: not told yet).
+        sealed class HungCut
+        {
+            public Vec2 Middle, Way;
+            public float Back, Ahead, Since, Opens;
+            public SpriteRenderer Glow, Core, Gleam;
+        }
+
+        readonly List<SamuraiBlow> _samuraiBlows = new List<SamuraiBlow>();
+        readonly HashSet<int> _samuraiSeen = new HashSet<int>();
+        readonly Dictionary<int, float> _samuraiStruck = new Dictionary<int, float>();
+        readonly List<HungCut> _hung = new List<HungCut>();
+        // The sword is out; the sheathing whose slide and whose click have been heard; when it last clicked.
+        bool _samuraiBare;
+        int _samuraiSlid, _samuraiClicked;
+        float _samuraiClickAt = -10;
+        // Where she last was on the dash under way: the next run may set off from somewhere else at once.
+        Vector3 _samuraiRan;
+
+        // For the playtests: lines hanging now, tiles they lie over, sheathings that clicked and lines that opened.
+        public int HungCuts => _hung.Count;
+        public int SeveredTiles { get; private set; }
+        public int SamuraiClicks { get; private set; }
+        public int SamuraiOpened { get; private set; }
+
+        // The marks on the floor made into strokes to come. Ones called off are dropped.
+        void TrackSamuraiBlows()
+        {
+            float now = Time.time;
+            _samuraiSeen.Clear();
+            foreach (var view in _client.Hazards())
+            {
+                var hazard = view.State;
+                if (BlowOf(hazard).Boss != SamuraiId || !(BeatOf(hazard) is BossBeat beat)) continue;
+                var stroke = SamuraiArt.StrokeOf(beat.Id);
+                if (stroke == SamuraiStroke.None) continue;
+                float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
+                if (stroke == SamuraiStroke.Home) HungFor(hazard).Opens = lands;
+                _samuraiSeen.Add(hazard.Cause * 256 + hazard.Beat);
+                if (_samuraiBlows.Any(b => b.Cause == hazard.Cause && b.Beat == hazard.Beat && Mathf.Abs(b.Lands - lands) < SamuraiOneBeat)) continue;
+                _samuraiBlows.Add(new SamuraiBlow { Cause = hazard.Cause, Beat = hazard.Beat, Stroke = stroke, Began = now, Lands = lands, Way = stroke == SamuraiStroke.Cut ? hazard.Direction : Vec2.Zero });
+            }
+            _samuraiBlows.RemoveAll(b => now > b.Lands + 3 || b.Lands > now + 0.1f && !_samuraiSeen.Contains(b.Cause * 256 + b.Beat));
+            _samuraiBlows.Sort((a, b) => a.Lands.CompareTo(b.Lands));
+        }
+
+        // Her pose for the strokes on their way: the blade out for each cut and kept out, then taken home over the whole
+        // of the sheathing's warning. False where the attack's own motion does.
+        bool SamuraiStrokePose(Body body, Vec2 facing, ref int sector, ref SamuraiPose pose, ref int frame)
+        {
+            float now = Time.time, since = now - body.BossSince;
+            var attack = body.BossAttack;
+            bool winding = body.BossState == BossState.Telegraph;
+            // Her attack's own blow draws the blade as well.
+            bool own = body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Beats && !(attack.Shape == AttackShape.Counter && !body.Countered);
+            if (own && since < SamuraiArt.StrokeSeconds) _samuraiBare = true;
+            if (body.BossState == BossState.Approach || body.BossState == BossState.Dormant) _samuraiBare = false;
+
+            SamuraiBlow struck = null, next = null, first = null, last = null;
+            foreach (var blow in _samuraiBlows)
+            {
+                if (blow.Stroke == SamuraiStroke.Home)
+                {
+                    // A sheathing's runs lie closer together than two sheathings do.
+                    if (first == null || blow.Lands - last.Lands > 1) first = blow;
+                    last = blow;
+                }
+                else if (blow.Lands <= now) struck = blow;
+                else if (next == null) next = blow;
+            }
+            if (struck != null && now - struck.Lands < SamuraiArt.StrokeSeconds)
+            {
+                int turn = _samuraiBlows.IndexOf(struck);
+                pose = struck.Stroke == SamuraiStroke.Round ? SamuraiPose.Whirl : turn % 2 == 0 ? SamuraiPose.Draw : SamuraiPose.Sweep;
+                frame = SamuraiArt.FrameAt(pose, now - struck.Lands);
+                // A line has no front: she cuts toward the end of it she is facing.
+                if (struck.Way.Length > 0.3f) sector = SectorOf(Vec2.Dot(struck.Way, facing) < 0 ? struck.Way * -1 : struck.Way);
+                _samuraiBare = true;
+                return true;
+            }
+            if (first != null && now < last.Lands + 0.45f)
+            {
+                float click = first.Lands - SamuraiArt.ClickBefore;
+                if (now < click)
+                {
+                    // Not while she still draws her attack's own blow.
+                    if (own && since < SamuraiArt.StrokeSeconds + SamuraiArt.FlickSeconds) return false;
+                    if (winding && attack.Shape != AttackShape.Beats) return false;
+                    float u = Mathf.Clamp01((now - first.Began) / Mathf.Max(0.05f, click - first.Began));
+                    if (u > 0.3f && _samuraiSlid != KeyOf(first))
+                    {
+                        _samuraiSlid = KeyOf(first);
+                        Hear(Sound.SamuraiSlide, body.Position, 0.9f);
+                    }
+                    (pose, frame) = _samuraiBare ? SamuraiArt.Homeward(u) : (SamuraiPose.Sheathe, SheatheFrame(now - first.Began));
+                    return true;
+                }
+                if (_samuraiClicked != KeyOf(first))
+                {
+                    _samuraiClicked = KeyOf(first);
+                    _samuraiBare = false;
+                    SamuraiClicksHome(body);
+                }
+                if (winding && attack.Shape != AttackShape.Beats) return false;
+                if (struck != null && struck.Lands > click)
+                {
+                    // Cut again while the lines were opening: home in a flash.
+                    float back = now - struck.Lands - SamuraiArt.StrokeSeconds;
+                    if (back < SamuraiArt.AgainSeconds)
+                    {
+                        (pose, frame) = (SamuraiPose.Again, Mathf.Min(SamuraiArt.FramesOf(SamuraiPose.Again) - 1, SamuraiArt.FrameAt(SamuraiPose.Again, back)));
+                        return true;
+                    }
+                    _samuraiBare = false;
+                }
+                // Low and still, the hand on the hilt, while they come apart one by one behind it.
+                (pose, frame) = now - click < 0.12f ? (SamuraiPose.Noto, SamuraiArt.NotoHome) : (SamuraiPose.Sheathe, SheatheFrame(now - click));
+                return true;
+            }
+            if (winding || attack == null || attack.Beats.Count == 0 || body.BossState != BossState.Recover) return false;
+            if (own && since < SamuraiArt.StrokeSeconds + SamuraiArt.FlickSeconds) return false;
+            if (_samuraiBare)
+            {
+                // Flicked clean and held out low: nothing is over until it goes home.
+                float flick = struck != null ? now - struck.Lands - SamuraiArt.StrokeSeconds : since - SamuraiArt.StrokeSeconds;
+                (pose, frame) = (SamuraiPose.Chiburi, SamuraiArt.FrameAt(SamuraiPose.Chiburi, flick));
+                return true;
+            }
+            if (next != null)
+            {
+                float u = Mathf.Clamp01(1 - (next.Lands - now) / SamuraiArt.PullSeconds);
+                (pose, frame) = (SamuraiPose.Pull, Mathf.Min(SamuraiArt.FramesOf(SamuraiPose.Pull) - 1, (int)(u * SamuraiArt.FramesOf(SamuraiPose.Pull))));
+                return true;
+            }
+            return false;
+        }
+
+        static int KeyOf(SamuraiBlow blow) => blow.Cause * 256 + blow.Beat;
+
+        // The guard against the scabbard: every line there shivers at once.
+        void SamuraiClicksHome(Body body)
+        {
+            SamuraiClicks++;
+            _samuraiClickAt = Time.time;
+            var hip = body.Position + body.Hip;
+            AddFlash(hip, 0.55f, Color.white, FlashKind.Impact);
+            Shockwave(hip, 2.6f, new Color(1f, 0.86f, 0.93f, 0.9f));
+            Hear(Sound.SamuraiClick, hip, 1);
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.06f);
+        }
+
+        // Where one of her beats lands.
+        bool SamuraiBeatLanded(HazardState hazard, BossBeat beat)
+        {
+            var at = At3(hazard.Position);
+            bool once = KyleOnce(_samuraiStruck, hazard.Cause * 256 + hazard.Beat, 0.15f);
+            var c = new BossContext { Ramp = FxRamp.Steel, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Width = hazard.Width * Ppu, Seed = hazard.Id & 0xFFFF };
+            void Jolt(float stop, float shake)
+            {
+                if (!once || !Settings.ScreenShake) return;
+                if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
+                _shake = Mathf.Max(_shake, shake);
+            }
+            switch (SamuraiArt.StrokeOf(beat.Id))
+            {
+                case SamuraiStroke.Cut:
+                {
+                    BlastLanded(hazard, FxRamp.Steel, sparks: false, chunks: false, light: false, wave: false);
+                    var cut = Hang(hazard.Position + hazard.Direction * (hazard.Size / 2), hazard.Direction, hazard.Size / 2);
+                    c.Size = (cut.Back + cut.Ahead) * Ppu;
+                    AddBossFx(BossFx.SamuraiHang, HeartOf(cut), c);
+                    Jolt(0.03f, 0.14f);
+                    if (once) Hear(Sound.SamuraiCutAir, HeartOf(cut));
+                    return true;
+                }
+                case SamuraiStroke.Home:
+                {
+                    BlastLanded(hazard, FxRamp.Danger, sparks: false, chunks: false, light: false, wave: false);
+                    var cut = HungFor(hazard);
+                    c.Size = (cut.Back + cut.Ahead) * Ppu;
+                    AddBossFx(BossFx.SamuraiOpen, HeartOf(cut), c);
+                    LetGo(cut);
+                    SamuraiOpened++;
+                    Jolt(0.05f, 0.32f);
+                    if (once) Hear(Sound.SamuraiOpen, HeartOf(cut));
+                    return true;
+                }
+                case SamuraiStroke.Round:
+                    BlastLanded(hazard, FxRamp.Steel, sparks: false);
+                    CutArc(at, Vector3.right, hazard.Shape == HazardShape.Ring ? Mathf.Max(hazard.Width + 0.8f, hazard.Size * 0.45f) : hazard.Size * 0.8f, 330, 1.1f);
+                    Jolt(0.06f, 0.3f);
+                    if (once) Hear(Sound.SamuraiCutAir, at);
+                    return true;
+                default:
+                    // Blossom gathered at someone's feet, bursting.
+                    BlastLanded(hazard, FxRamp.Danger, sparks: false, chunks: false);
+                    Petals(at, Vector3.zero, 9, 3.4f, 1.2f, hazard.Size * 0.4f);
+                    if (once) Hear(Sound.Hit, at, 0.7f);
+                    return true;
+            }
+        }
+
+        // Out of a dash: its line hangs there like any other, right across the arena (World.ShrineSamurai DashReach).
+        void HangDash(Body body, Vector3 to)
+        {
+            var way = to - body.DashFrom;
+            if (way.magnitude < 0.05f) return;
+            var along = new Vec2(way.x, way.y).Normalized;
+            var middle = (body.DashFrom + to) / 2;
+            var cut = Hang(new Vec2(middle.x, middle.y), along, 13);
+            AddBossFx(BossFx.SamuraiHang, HeartOf(cut), new BossContext { Ramp = FxRamp.Steel, Glow = FxRamp.Blossom, Dir = along.Angle * Mathf.Rad2Deg, Size = (cut.Back + cut.Ahead) * Ppu, Seed = Time.frameCount & 0xFFFF });
+            Hear(Sound.SamuraiCutAir, middle);
+        }
+
+        static Vector3 HeartOf(HungCut cut) => At3(cut.Middle + cut.Way * ((cut.Ahead - cut.Back) / 2));
+
+        HungCut Hang(Vec2 middle, Vec2 way, float half)
+        {
+            while (_hung.Count >= World.MostCuts) LetGo(_hung[0]);
+            var cut = new HungCut { Since = Time.time };
+            cut.Glow = Renderer(_root.transform, "Hung cut", Shapes.Square, Color.clear);
+            cut.Core = Renderer(_root.transform, "Hung cut", Shapes.Square, Color.clear);
+            cut.Gleam = Renderer(_root.transform, "Hung cut", Shapes.Square, Color.clear);
+            Stretch(cut, middle, way, half);
+            cut.Glow.sortingOrder = HungOrder;
+            cut.Core.sortingOrder = HungOrder + 1;
+            cut.Gleam.sortingOrder = HungOrder + 2;
+            _hung.Add(cut);
+            return cut;
+        }
+
+        // Along its way from the middle to both ends, only as far as the arena's floor goes.
+        void Stretch(HungCut cut, Vec2 middle, Vec2 way, float half)
+        {
+            var ground = _client.GroundAt(middle);
+            float Reach(float sign)
+            {
+                float far = 0;
+                while (far < half && (ground == null || ground.Holds(middle + way * (sign * (far + 0.5f)), 0.3f))) far += 0.5f;
+                return Mathf.Max(0.5f, far);
+            }
+            (cut.Middle, cut.Way, cut.Back, cut.Ahead) = (middle, way, Reach(-1), Reach(1));
+            foreach (var part in new[] { cut.Glow, cut.Core, cut.Gleam }) part.transform.localRotation = Quaternion.Euler(0, 0, way.Angle * Mathf.Rad2Deg);
+            cut.Glow.transform.localPosition = cut.Core.transform.localPosition = HeartOf(cut);
+        }
+
+        // The line a sheathing's mark is for; one not seen drawn (come late into the room) is hung there now.
+        HungCut HungFor(HazardState hazard)
+        {
+            var middle = hazard.Position + hazard.Direction * (hazard.Size / 2);
+            HungCut best = null;
+            float nearest = 1.6f;
+            foreach (var cut in _hung)
+            {
+                if (Mathf.Abs(Vec2.Dot(cut.Way, hazard.Direction)) < 0.97f) continue;
+                var to = cut.Middle - middle;
+                float off = Mathf.Abs(to.X * hazard.Direction.Y - to.Y * hazard.Direction.X);
+                if (off >= nearest) continue;
+                (best, nearest) = (cut, off);
+            }
+            if (best == null) return Hang(middle, hazard.Direction, hazard.Size / 2);
+            // A dash's line was drawn from what was seen of it: laid now exactly where it opens.
+            if (best.Opens <= 0) Stretch(best, middle, hazard.Direction, hazard.Size / 2);
+            return best;
+        }
+
+        void LetGo(HungCut cut)
+        {
+            foreach (var part in new[] { cut.Glow, cut.Core, cut.Gleam }) if (part != null) Object.Destroy(part.gameObject);
+            _hung.Remove(cut);
+        }
+
+        // The lines in the order they were drawn: the first white and thick with a gleam running along it, each after it
+        // thinner and pinker; one about to open swells and shakes. Gone with the floor under them.
+        void DrawHungCuts()
+        {
+            float now = Time.time, px = 1f / Sprites.PixelsPerUnit;
+            for (int i = _hung.Count - 1; i >= 0; i--)
+            {
+                var cut = _hung[i];
+                float age = now - cut.Since;
+                bool opening = cut.Opens > 0 && now < cut.Opens + 0.3f;
+                if (!opening && (cut.Opens > 0 || age > World.CutSeconds + 0.5f || age > 0.8f && SeveredTiles == 0)) LetGo(cut);
+            }
+            float shiver = Mathf.Clamp01(1 - (now - _samuraiClickAt) / 0.18f);
+            for (int i = 0; i < _hung.Count; i++)
+            {
+                var cut = _hung[i];
+                float length = cut.Back + cut.Ahead, late = Mathf.Min(1, i / 4f);
+                float near = cut.Opens > 0 ? Mathf.Clamp01(1 - (cut.Opens - now) / 0.35f) : 0;
+                float bright = Mathf.Max(Mathf.Max(1 - 0.55f * late, near), shiver);
+                int thick = near > 0.5f ? 3 : i == 0 || shiver > 0.5f ? 2 : 1;
+                var white = Color.Lerp(new Color(1f, 0.62f, 0.78f), Color.white, Mathf.Max(1 - late, Mathf.Max(near, shiver)));
+                white.a = 0.35f + 0.6f * bright;
+                cut.Core.color = white;
+                cut.Core.transform.localScale = new Vector3(length, thick * px, 1);
+                cut.Glow.color = new Color(1f, 0.45f, 0.68f, 0.16f + 0.24f * bright);
+                cut.Glow.transform.localScale = new Vector3(length, (thick + 2 + Mathf.RoundToInt(4 * near)) * px, 1);
+                var quiver = near + shiver > 0 ? new Vector3(-cut.Way.Y, cut.Way.X, 0) * (Mathf.Sign(Mathf.Sin(now * 90 + i)) * px * Mathf.Max(near, shiver)) : Vector3.zero;
+                cut.Core.transform.localPosition = HeartOf(cut) + quiver;
+                // Only the next to open has the gleam.
+                cut.Gleam.enabled = i == 0;
+                if (i != 0) continue;
+                float run = Mathf.Repeat(now * 0.8f, 1), shine = 1 - Mathf.Abs(2 * run - 1);
+                cut.Gleam.color = new Color(1, 1, 1, Mathf.Min(1, 3 * shine));
+                cut.Gleam.transform.localPosition = At3(cut.Middle + cut.Way * (-cut.Back + 0.6f + (length - 1.2f) * run));
+                cut.Gleam.transform.localScale = new Vector3(1.1f, (thick + 2) * px, 1);
+            }
+        }
+    }
+}

@@ -41,7 +41,7 @@ namespace Game.Client
     // at the hip. Its five views come from one Retro Diffusion Pro picture turned eight ways (Docs/ArtSources.md,
     // $0.28); the drawn blade is drawn here in code from its hand, and every pose is made in code: the legs, the trunk,
     // the head and the hat move on their own (the rig below), and the sword arm is drawn in code.
-    static class SamuraiArt
+    static partial class SamuraiArt
     {
         public const int Width = 120;
         public const int Height = 84;

@@ -83,6 +83,8 @@ namespace Game.Core
             boss.Facing = heading;
             _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueBehind, direction: heading));
             if (!again) ShowRecall(boss);
+            // Nothing is laid for a run that comes unmarked, so its beats are begun here: each run takes up the ones before.
+            if (attack.Beats.Count > 0) BeginBeats(boss, attack);
         }
 
         // Through its first wind-up, the planned lanes one after another, each alone and harmless, in slots of its

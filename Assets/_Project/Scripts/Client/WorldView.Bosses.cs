@@ -677,6 +677,7 @@ namespace Game.Client
             int sector = SectorOf(facing);
             var pose = SamuraiPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % SamuraiArt.FramesOf(SamuraiPose.Idle);
+            TrackSamuraiBlows();
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -701,6 +702,10 @@ namespace Game.Client
                 // with every dart).
                 pose = body.BossState == BossState.Charge ? SamuraiPose.Dash : SamuraiPose.Rush;
                 frame = Mathf.FloorToInt(Time.time * 32) % SamuraiArt.FramesOf(pose);
+            }
+            else if (SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame))
+            {
+                // The blade out for every beat, and home for the one that opens them (WorldView.ShrineSamurai.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -836,7 +841,7 @@ namespace Game.Client
             // Petals on the air all through the fight, thicker each phase.
             if (puff) PetalWind(Mathf.Clamp(body.BossPhase, 1, 3));
             // The blade home: the guard clicks against the scabbard's mouth.
-            if (view.BossState == BossState.Recover && attack != null && since >= NotoDone && !body.Clicked)
+            if (view.BossState == BossState.Recover && attack != null && since >= NotoDone && !body.Clicked && attack.Beats.Count == 0)
             {
                 body.Clicked = true;
                 var hip = feet + body.Hip;
@@ -862,12 +867,14 @@ namespace Game.Client
                     body.Dashing = true;
                     body.DashFrom = feet;
                 }
+                _samuraiRan = feet;
             }
             else if (body.Dashing)
             {
                 // Out of the dash: the line it cut, and the cut opening along it a beat later.
                 body.Dashing = false;
-                Cut(body.DashFrom + new Vector3(0, 0.5f, 0), feet + new Vector3(0, 0.5f, 0), 1.2f);
+                if (attack != null && attack.Beats.Count > 0) HangDash(body, _samuraiRan);
+                else Cut(body.DashFrom + new Vector3(0, 0.5f, 0), feet + new Vector3(0, 0.5f, 0), 1.2f);
             }
         }
 
@@ -1029,7 +1036,8 @@ namespace Game.Client
         bool SamuraiLanded(HazardState hazard)
         {
             var attack = AttackOf(hazard);
-            if (attack == null || _bossInView.Id != "shrine_samurai") return false;
+            if (attack == null || BlowOf(hazard).Boss != SamuraiId) return false;
+            if (BeatOf(hazard) is BossBeat beat) return SamuraiBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var across = new Vector3(-along.y, along.x, 0);
