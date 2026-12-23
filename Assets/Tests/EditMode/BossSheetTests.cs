@@ -89,9 +89,9 @@ namespace Game.Core.Tests
                     Assert.Less(gap, World.RollCooldownTicks, $"{boss.Id}.{attack.Id}");
                 }
                 // The clock's hands and its bell come by themselves (World.RoyalColossus.cs), and so do the heaps' blows
-                // (World.PlagueMarshal.cs).
+                // (World.PlagueMarshal.cs), and an answer to being struck in a stance, <stance>_answer (World.HeroKyle.cs).
                 foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0 && !(boss.IsSecond && a.Joint) && boss.Id != "royal_colossus" && boss.Id != "plague_marshal"))
-                    Assert.IsTrue(boss.Attacks.Any(a => a.FollowUp == quiet), $"{boss.Id}.{quiet.Id} follows something");
+                    Assert.IsTrue(boss.Attacks.Any(a => a.FollowUp == quiet || a.Shape == AttackShape.Counter && quiet.Id == a.Id + "_answer"), $"{boss.Id}.{quiet.Id} follows something");
             }
             Assert.Greater(follows, 0);
         }

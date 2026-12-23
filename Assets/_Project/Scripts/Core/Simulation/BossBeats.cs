@@ -21,6 +21,8 @@ namespace Game.Core
         Mirror,
         // Each heap of rats that stands (the plague marshal's, World.HeapSpots).
         Heaps,
+        // Where the one it is aimed at would be after rolling the way they mostly roll (World.HabitOf, World.HeroKyle.cs).
+        Habit,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -33,6 +35,8 @@ namespace Game.Core
         Out,
         Any,
         Angle,
+        // The way the one it is aimed at mostly rolls; from the boss, toward where that would take them.
+        Habit,
     }
 
     // Beats may be laid over an attack of any other shape too, landing beside what that does by itself.

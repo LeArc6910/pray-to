@@ -440,6 +440,9 @@ namespace Game.Core
         // Where and when the last roll ended (-1 before any), for a blow that reads it (AttackTarget.Rolled).
         internal Vec2 RolledTo { get; set; }
         internal long RolledTick { get; set; } = -1;
+        // Where this roll began, and which ways the last few went as a boss that reads them sees it (World.HeroKyle.cs).
+        internal Vec2 RolledFrom { get; set; }
+        internal List<RollHabit> Habits { get; } = new List<RollHabit>();
         public int Dodges { get; internal set; }
         // Whether this roll's first dodged blow was told already.
         internal bool Dodged { get; set; }
@@ -1191,6 +1194,8 @@ namespace Game.Core
         internal long IsleFalls { get; set; } = -1;
         // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
         internal World.BeatScore Score { get; set; }
+        // Which way the one it is after mostly rolls, for a boss that reads it (World.HeroKyle.cs): shown at its blade's tip.
+        public RollHabit Habit { get; internal set; }
         // The mirror crown's (EB5, World.LayCrown): how many are still to come, when the next, and of what; what striking the
         // child has healed this showing (World.Soothes).
         internal int CrownsLeft { get; set; }

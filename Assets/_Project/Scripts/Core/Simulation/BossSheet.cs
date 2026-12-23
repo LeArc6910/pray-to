@@ -124,8 +124,6 @@ namespace Game.Core
         // Hero Kyle's finishers (EB2, World.HeroKyle.cs): from the rim across from its target one stroke width wide over
         // the whole arena, safe behind a dummy (PropKind.Pillar), which it cuts down.
         Flash,
-        // count strokes width wide over the whole arena, all marked at once, landing speed a second: one spot is left.
-        Cuts,
         // N3 (EB4, World.PlagueMarshal.cs): it falls apart into count heaps that walk at speed and strike by themselves
         // (its rows <id>_bite and <id>_run) for spread seconds, then run together on a marked circle, radius wide.
         Swarm,
@@ -444,7 +442,7 @@ namespace Game.Core
             || Shape == AttackShape.Tether || Shape == AttackShape.Wave || Shape == AttackShape.Close || Shape == AttackShape.Half
             || Shape == AttackShape.Order || Shape == AttackShape.Beam || Shape == AttackShape.Mark || Shape == AttackShape.Bands
             || Shape == AttackShape.Clone || Shape == AttackShape.Hands || Shape == AttackShape.Rewind || Shape == AttackShape.Cord || Shape == AttackShape.Swap || Shape == AttackShape.Sweep
-            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Cuts || Shape == AttackShape.Swarm
+            || Shape == AttackShape.Pass || Shape == AttackShape.Swallow || Shape == AttackShape.Wind || Shape == AttackShape.Flash || Shape == AttackShape.Swarm
             || Shape == AttackShape.Feathers || Shape == AttackShape.Guard || Shape == AttackShape.Skyfall || Shape == AttackShape.Judge || Shape == AttackShape.Snuff
             || Shape == AttackShape.Shade || Shape == AttackShape.Lou || Shape == AttackShape.Steps || Shape == AttackShape.Crown);
 
@@ -675,6 +673,10 @@ namespace Game.Core
         public string GateFollows { get; internal set; }
         // It falls apart into a swarm (EB4 N3): what it called gets up again from its spores, its bands hang on a banner.
         public bool Swarms => Attacks.Any(a => a.Shape == AttackShape.Swarm);
+
+        // Its cuts fall where its target mostly rolls (EB2, World.HeroKyle.cs).
+        public bool ReadsHabits => _readsHabits ??= Attacks.Any(a => a.Beats.Any(b => b.From == BeatFrom.Habit || b.Aim == BeatAim.Habit));
+        bool? _readsHabits;
 
         // Met only behind a gate of its own, not in an arena of the field.
         public bool HasGate => GateBiome != null || GatePlace != null;
@@ -1322,10 +1324,6 @@ namespace Game.Core
                     break;
                 case AttackShape.Flash:
                     Need(attack.Width > 0 && attack.Damage > 0, "width, damage");
-                    break;
-                case AttackShape.Cuts:
-                    Need(attack.Width > 0 && attack.Damage > 0 && attack.Speed > 0 && attack.Count >= 2 && attack.Count <= World.MostCuts,
-                        $"width, damage, speed(초당 몇 번), count(2~{World.MostCuts})");
                     break;
                 case AttackShape.Swarm:
                     Need(attack.Count >= 2 && attack.Count <= BossTerrainSheet.MaxProps - 1 && attack.Spread > World.SwarmGather + 1 && attack.Speed > 0 && attack.Radius > 0 && attack.Damage > 0,

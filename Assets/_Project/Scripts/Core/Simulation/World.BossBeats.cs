@@ -48,6 +48,7 @@ namespace Game.Core
         void WorkBeats(Boss boss, List<Player> fighters)
         {
             if (boss.Definition.Attacks.Any(a => a.Beats.Count > 0)) Stride(fighters);
+            if (boss.Definition.ReadsHabits) boss.Habit = HabitOf(fighters.FirstOrDefault(p => p.Id == boss.TargetId));
             var score = boss.Score;
             if (score == null) return;
             // Felled, staggered, roaring or at something else: the rest of it does not come.
@@ -116,13 +117,14 @@ namespace Game.Core
                 BeatFrom.Middle => new[] { boss.Home },
                 BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
                 BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
+                BeatFrom.Habit => new[] { HabitSpot(boss, target) },
                 BeatFrom.Each => fighters.Select(p => p.Position).ToArray(),
                 BeatFrom.Heaps => HeapSpots(boss, target),
                 _ => new[] { target.Position },
             };
             foreach (var spot in spots)
             {
-                float angle = Facing(boss, score, beat, target, spot) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
+                float angle = (beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot)) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
                 bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
                 for (int i = 0; i < beat.Count; i++)
                 {

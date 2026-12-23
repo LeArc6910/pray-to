@@ -42,6 +42,7 @@ namespace Game.Core
             player.AttackCooldown = 0;
             RaiseWard(player);
             RogueRolled(player);
+            ReadRoll(player);
             _events.Add(new SimEvent(SimEventType.Rolled, player.Id, direction: player.RollDirection));
             return true;
         }
@@ -53,6 +54,7 @@ namespace Game.Core
             {
                 player.RolledTo = player.Position;
                 player.RolledTick = Tick;
+                KeepRolledWay(player);
             }
             if (player.DodgeTicks > 0) player.DodgeTicks--;
             UpdateWard(player);

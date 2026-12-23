@@ -47,7 +47,8 @@ namespace Game.Core
         // burrow or a leap that flings rocks; 0 otherwise. The rocks leave from where it comes down, not from where
         // it is seen winding up: that is the middle of the circle it marked (WorldClient.ComesDownAt), so the screen
         // draws their lines from there (0.114.0). One of a pair that is down (EB1): the ticks until it rises.
-        public static int BossAim(Boss boss) => boss.State == BossState.Down ? boss.StateTicks : boss.State == BossState.Telegraph && AimsRound(boss.Attack) ? boss.AimStep + 1 : 0;
+        // One that reads which way its target rolls (EB2): that way, all the time (RollHabit).
+        public static int BossAim(Boss boss) => boss.State == BossState.Down ? boss.StateTicks : boss.Habit != RollHabit.None ? (int)boss.Habit : boss.State == BossState.Telegraph && AimsRound(boss.Attack) ? boss.AimStep + 1 : 0;
 
         public static int BossPhaseField(Boss boss)
         {
@@ -763,10 +764,11 @@ namespace Game.Core
             // A later phase sometimes lays another area attack of this phase at once, on someone (else, when there is
             // anyone else), resolving a moment after. Not with a follow-up laid: at most two patterns at once (2026-11-28).
             // One of a pair does not while the other stands: the other's blow is the second.
-            if (attack.LaysAreas && !follows && !again && !repeat && !Standing(boss.Twin) && (_random.NextFloat() < DoubleChance(boss.Phase) || EchoesTwice(boss, attack)))
+            // Nor with a beaten one: what lands beside its beats is in its sheet.
+            if (attack.LaysAreas && attack.Beats.Count == 0 && !follows && !again && !repeat && !Standing(boss.Twin) && (_random.NextFloat() < DoubleChance(boss.Phase) || EchoesTwice(boss, attack)))
             {
                 // Never a finisher: a finisher is named first (Announce), so it is only ever the attack chosen.
-                var others = boss.Definition.Attacks.Where(a => a != attack.Base && boss.Uses(a) && a.Weight > 0 && a.LaysAreas && a.Warning != AttackWarning.Strong && CanEcho(a) && CanRead(a, fighters)).ToList();
+                var others = boss.Definition.Attacks.Where(a => a != attack.Base && boss.Uses(a) && a.Weight > 0 && a.LaysAreas && a.Beats.Count == 0 && a.Warning != AttackWarning.Strong && CanEcho(a) && CanRead(a, fighters)).ToList();
                 // Two echoes at once in its last phase (N6): the other an echo too, while there is one.
                 bool echoing = EchoesTwice(boss, attack) && others.Any(a => a.EchoOf != null);
                 if (echoing) others.RemoveAll(a => a.EchoOf == null);
@@ -810,6 +812,7 @@ namespace Game.Core
         {
             if (boss.IsDead || boss.State != BossState.Telegraph || boss.Attack?.Shape != AttackShape.Counter || boss.Countered) return;
             var attack = boss.Attack;
+            if (AnswerInBeats(boss, attack, striker)) return;
             boss.Countered = true;
             var aim = striker.Position - boss.Position;
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
@@ -1060,7 +1063,8 @@ namespace Game.Core
                     LayHands(boss, attack, fighters, resolve, cause);
                     break;
                 case AttackShape.Rewind:
-                    LayRewind(boss, attack, resolve, cause);
+                    if (boss.Definition.ReadsHabits) LayRolledWays(boss, attack, resolve, cause);
+                    else LayRewind(boss, attack, resolve, cause);
                     _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueRewind, direction: boss.Facing));
                     break;
                 case AttackShape.Sweep:
@@ -1069,9 +1073,6 @@ namespace Game.Core
                     break;
                 case AttackShape.Flash:
                     LayFlash(boss, attack, facing, resolve, cause);
-                    break;
-                case AttackShape.Cuts:
-                    LayCuts(boss, attack, target, resolve, cause);
                     break;
                 case AttackShape.Shade:
                     foreach (var player in fighters) AddHazard(boss, cause, HazardShape.Circle, player.Position, facing, attack.Radius, 0, attack.Damage, resolve);
@@ -1266,7 +1267,7 @@ namespace Game.Core
             // A quicker phase rests less, but never so little that a spiral's later volleys go unfired, or that a sequence
             // (R4a) is still landing when the next comes.
             boss.StateTicks = Math.Max(Ticks(attack.Cooldown * Tempo(boss.Phase)), boss.VolleysLeft * Ticks(SpiralSeconds) + 1);
-            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Cuts || attack.Shape == AttackShape.Steps)
+            if (attack.Shape == AttackShape.Order || attack.Shape == AttackShape.Bands || attack.Shape == AttackShape.Steps)
                 boss.StateTicks = (int)Math.Max(boss.StateTicks, SequenceLeft(boss, Cause(boss, attack)) + Ticks(attack.Cooldown * Tempo(boss.Phase) * 0.5f));
             // The rest of its beats land first; what is left of its rest after that is the moment to hit it.
             if (attack.Shape == AttackShape.Beats) boss.StateTicks += (int)BeatsLeft(boss);
