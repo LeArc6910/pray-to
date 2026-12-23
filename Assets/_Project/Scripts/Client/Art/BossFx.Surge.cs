@@ -21,6 +21,8 @@ namespace Game.Client
         Star,
         // Feathers driven down that stand in the floor.
         Feather,
+        // The points of a drowned crown, drawn by the crown wraith's own code (BossFx.CrownWraith.cs).
+        Tine,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -93,7 +95,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
 
                 case "crown_wraith":
-                    return new SurgeTheme(SurgeMotif.Star, FxRamp.Gold, FxRamp.Soul, FxRamp.Soul);
+                    return new SurgeTheme(SurgeMotif.Tine, FxRamp.Spirit, FxRamp.Gold, FxRamp.Spirit);
 
                 case "tide_serpent":
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);

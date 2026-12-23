@@ -186,6 +186,12 @@ namespace Game.Client
                 return R4bPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r4b"),
                     TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Chapel, 0, 0)), TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Altar, 0, 0))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "crown")
+            {
+                // --only crown: the crown wraith's crown off its head, its seat and the body without it (out/crown/, CrownPreview).
+                return CrownPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "crown"),
+                    TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Chapel, 0, 0))) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "sounds")
             {
                 // --only sounds: just the sound effects as WAV (out/sounds/), with the length and loudness check.

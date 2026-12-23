@@ -758,6 +758,8 @@ namespace Game.Client
             public bool Queen, Shattered;
             // The crown wraith's (WorldView.CrownWraith.cs).
             public bool Wraith;
+            // Its crown lies somewhere else (WorldView.WanderingCrown.cs).
+            public bool Bare;
             // One of the gate twins' (WorldView.GateTwins.cs), and which.
             public bool Twin, Ember;
             // The royal colossus's (WorldView.RoyalColossus.cs).

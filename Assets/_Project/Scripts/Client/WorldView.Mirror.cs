@@ -37,12 +37,13 @@ namespace Game.Client
         // How the wraith was last drawn, for its images (WorldView.CrownWraith.cs).
         (BossView View, CrownWraithPose Pose, int Frame, int Phase, bool Turned)? _wraithLook;
 
-        static bool IsMirrorProp(PropKind kind) => kind == PropKind.Clone || kind == PropKind.Puddle || kind == PropKind.Gate;
+        static bool IsMirrorProp(PropKind kind) => kind == PropKind.Clone || kind == PropKind.Puddle || kind == PropKind.Gate || kind == PropKind.Crown;
 
         void DrawMirror()
         {
             _mirrorSeen.Clear();
             int clones = 0, puddles = 0, gates = 0;
+            CrownsShown = 0;
             foreach (var prop in _client.Props())
             {
                 if (!IsMirrorProp(prop.Kind)) continue;
@@ -56,6 +57,7 @@ namespace Game.Client
                     if (prop.Kind == PropKind.Puddle)
                         AddFlash(new Vector3(prop.Position.X, prop.Position.Y, 0), prop.Radius, new Color(0.55f, 0.8f, 0.95f), FlashKind.Impact);
                 }
+                var was = known.At;
                 known.At = prop.Position;
                 _mirrorProps[prop.Id] = known;
                 var sprite = known.Sprite;
@@ -77,6 +79,9 @@ namespace Game.Client
                         sprite.sprite = Sprites.Get($"fx/gate/{turn}", () => ForceArt.Gate(turn), new Vector2(0.5f, ForceArt.GatePivot));
                         sprite.sortingOrder = FootOrder(prop.Position.Y - prop.Radius * 0.5f);
                         break;
+                    case PropKind.Crown:
+                        DrawCrown(prop, sprite, was);
+                        break;
                     default:
                         // An image: the wraith's own pose, its crown dull and itself a little thinner.
                         clones++;
@@ -97,6 +102,7 @@ namespace Game.Client
                 var (sprite, kind, at) = _mirrorProps[id];
                 Object.Destroy(sprite.gameObject);
                 _mirrorProps.Remove(id);
+                if (kind == PropKind.Crown) HideCrown();
                 if (kind != PropKind.Clone) continue;
                 // An image goes in a breath of mist.
                 ClonesBroken++;

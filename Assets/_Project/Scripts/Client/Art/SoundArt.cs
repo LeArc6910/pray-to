@@ -342,6 +342,13 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The crown wraith's crown (CrownWraithSound.cs).
+        CrownLeaves,
+        CrownStruck,
+        CrownTurns,
+        CrownHand,
+        CrownSits,
+        CrownShuts,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -466,6 +473,12 @@ namespace Game.Client
                 case Sound.ApostleRecall: return ApostleRecall();
                 case Sound.ApostleStill: return ApostleStill();
                 case Sound.ApostleShade: return ApostleShade();
+                case Sound.CrownLeaves: return CrownLeaves();
+                case Sound.CrownStruck: return CrownStruck();
+                case Sound.CrownTurns: return CrownTurns();
+                case Sound.CrownHand: return CrownHand();
+                case Sound.CrownSits: return CrownSits();
+                case Sound.CrownShuts: return CrownShuts();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -65,6 +66,9 @@ namespace Game.Client
             // Gone to mist (R4b: its interlude, and the wind-up before its images form): barely there.
             bool misty = body.BossState == BossState.Interlude || body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Clone;
             body.Shape.color = misty ? new Color(1, 1, 1, 0.2f) : Color.white;
+            TrackWraithStrokes(body);
+            // Its crown is off its head from its first blow on (Docs/BossRemake.md 4).
+            bool bare = _client.Props().Any(p => p.Kind == PropKind.Crown);
             int Through(CrownWraithPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * CrownWraithArt.FramesOf(p)), 0, CrownWraithArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -89,6 +93,10 @@ namespace Game.Client
                 // The rush itself: thrown far ahead, thin as a ghost.
                 pose = CrownWraithPose.Rush;
                 frame = CrownWraithArt.StrikeFrame(pose);
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && WraithStrokePose(ref sector, ref pose, ref frame))
+            {
+                // A gesture for each thing it has its crown do (WorldView.WanderingCrown.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -129,7 +137,7 @@ namespace Game.Client
             if (!dead) _wraithSector = sector;
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 900000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            int code = 900000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0) + (bare ? 50000000 : 0);
             if (code == body.Frame) return;
             if (pose != CrownWraithPose.Enter && pose != CrownWraithPose.Walk && pose != CrownWraithPose.Idle && pose != CrownWraithPose.Roar)
             {
@@ -137,8 +145,8 @@ namespace Game.Client
                 if (frame == 0 && CrownWraithArt.StrikeFrame(pose) > 0) Hear(Sound.Zap, body.Position, 0.6f);
             }
             body.Frame = code;
-            string key = $"wraith/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => CrownWraithArt.Draw(view, pose, frame, phase);
+            string key = $"wraith/{view}/{pose}/{frame}/{phase}{(bare ? "/bare" : "")}";
+            System.Func<PixelImage> draw = () => CrownWraithArt.Draw(view, pose, frame, phase, bare);
             var pivot = new Vector2(0.5f, CrownWraithArt.Floor / (float)CrownWraithArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
             body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
@@ -235,6 +243,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "crown_wraith") return false;
+            if (BeatOf(hazard) is BossBeat beat) return WraithBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Bolt, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             switch (id)
@@ -306,7 +315,7 @@ namespace Game.Client
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Wraith = true });
+            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Wraith = true, Bare = CrownFalls() });
             HearRoar("crown_wraith", at, 0.8f);
             Hear(Sound.Thunder, at, 0.7f);
             AddFlash(at + new Vector3(0, 1.8f, 0), 1.4f, WraithBolt, FlashKind.Impact);
@@ -338,7 +347,8 @@ namespace Game.Client
                 int last = fall.Frame;
                 fall.Frame = frame;
                 var view = fall.View;
-                fall.Renderer.sprite = Sprites.Get($"wraith/{view}/{CrownWraithPose.Die}/{frame}/1", () => CrownWraithArt.Draw(view, CrownWraithPose.Die, frame, 1),
+                bool bare = fall.Bare;
+                fall.Renderer.sprite = Sprites.Get($"wraith/{view}/{CrownWraithPose.Die}/{frame}/1{(bare ? "/bare" : "")}", () => CrownWraithArt.Draw(view, CrownWraithPose.Die, frame, 1, bare),
                     new Vector2(0.5f, CrownWraithArt.Floor / (float)CrownWraithArt.Height));
                 // Coming apart: mist and souls lifting off it.
                 if (frame >= 10 && frame < CrownWraithArt.FallCrownDown && frame % 2 == 0)
@@ -347,7 +357,7 @@ namespace Game.Client
                 if (last < CrownWraithArt.FallCrownDown && frame >= CrownWraithArt.FallCrownDown)
                 {
                     Hear(Sound.Hammer, at, 0.6f);
-                    Bits(at, Vector3.up, WraithBolt, 3);
+                    if (!bare) Bits(at, Vector3.up, WraithBolt, 3);
                     AddFlash(at, 1.4f, WraithSoul, FlashKind.Ring);
                 }
             }
