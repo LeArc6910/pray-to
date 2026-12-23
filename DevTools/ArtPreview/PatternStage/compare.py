@@ -101,7 +101,7 @@ def doc(a):
                 if url is None:
                     missing.append(film)
             attack[side] = {"film": url, "rows": rows.get(row["name"], [])}
-        attack["finisher"] = f"{row['name']}(필)" in tables
+        attack["finisher"] = f"{row['name']}(필)" in tables or kept.get(row["id"], {}).get("finisher", False)
         attacks.append(attack)
     out = {"name": boss["name"], "status": notes.get("status", "doing"), "device": notes["device"], "bots": notes.get("bots", ""), "attacks": attacks}
     if old:
