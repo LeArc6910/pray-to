@@ -17,14 +17,14 @@
 - 사람 컴퓨터는 2026-11-29 밤부터 꺼져 있다. 로컬 감시·PlayMode·local-screens 사진이 오지 않으니, 하위 세션은 클라우드 확인(dotnet test, Unity 쪽·WebGL 컴파일, ArtPreview, 웹 점검)으로 대신하고 에디터가 필요한 확인은 `LOCAL_TASKS.md`에 단계로 적는다
 - 웹 데모 배포가 "멈춘" 것처럼 보이면 대개 연달은 푸시로 앞 배포가 취소된 것이다(`web-demo.yml` 실행 목록 확인)
 
-## 하위 세션 (2026-12-23 22:40 기준)
+## 하위 세션 (2026-12-23 23:00 기준)
 
 세션은 일 하나에 하나이고 끝난 세션은 문서에 인계를 남기고 보관한다. 새 일은 사람이 "진행해"라고 한 묶음만 새 세션으로 시작한다. 옛 세션의 기록은 `git log -p Docs/Coordinator.md`와 `Docs/Materials.md`.
 
 | 세션 | id | 상태 |
 |---|---|---|
 | 보스 재작업 2단계: 포식자 | `session_01SfAJxhqahMjEwUtS68U2sm` | 2026-12-23 22:40 시작 |
-| 보스 재작업 2단계: 카일 | `session_01SfAJxmy2mwCweu5voP1NE2` | 2026-12-23 21:15 시작 |
+| 보스 재작업 2단계: 쌍둥이 | `session_01SfAJxizcw3nXfuVYPQH9dp` | 2026-12-23 23:00 시작 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
@@ -45,7 +45,7 @@
 
 ## 보스 재작업 (2026-12-23)
 
-사람의 말: "패턴이 너무 범위도 좁고, 이펙트도 단순하고, 개성도 없고, 파훼법도 너무 쉬워. 전반적으로 검토하고 다시 만들어". 1단계(기준·공통 도구·옛 마왕 표본)는 main에 있다. 2단계는 `Docs/BossRework.md` 6절대로 둘씩: 모르비스(끝) · 카일·포식자(진행) → 쌍둥이 → 사도·거신. 다 끝나면 일곱을 한 표로 다시 잰다.
+사람의 말: "패턴이 너무 범위도 좁고, 이펙트도 단순하고, 개성도 없고, 파훼법도 너무 쉬워. 전반적으로 검토하고 다시 만들어". 1단계(기준·공통 도구·옛 마왕 표본)는 main에 있다. 2단계는 `Docs/BossRework.md` 6절대로 둘씩: 모르비스·카일(끝) · 포식자·쌍둥이(진행) → 사도·거신. 다 끝나면 일곱을 한 표로 다시 잰다.
 
 ## 사람에게 받을 답 (모아 두기)
 
