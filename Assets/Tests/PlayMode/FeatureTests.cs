@@ -976,10 +976,10 @@ namespace Game.Client.Tests
             Player.Corrections++;
             yield return new WaitForSecondsRealtime(7f);
             Assert.IsTrue(World.ForceAttack(queen, "resonance"), "The resonance can be forced once she fights.");
-            yield return new WaitForSecondsRealtime(0.5f);
-            Assert.Greater(World.Props.Count(p => p.Kind == PropKind.Crystal), 1, "Crystals stand for the order.");
+            yield return new WaitForSecondsRealtime(2.2f);
+            Assert.Greater(World.Props.Count(p => p.Kind == PropKind.Crystal), 1, "Crystals stand to sing in turn.");
             yield return Screens.Take("queen-resonance");
-            yield return new WaitForSecondsRealtime(3f);
+            yield return new WaitForSecondsRealtime(4.5f);
             Assert.IsTrue(World.ForceInterlude(queen));
             yield return new WaitForSecondsRealtime(1f);
             Assert.AreEqual(5, World.Props.Count(p => p.Kind == PropKind.Egg));

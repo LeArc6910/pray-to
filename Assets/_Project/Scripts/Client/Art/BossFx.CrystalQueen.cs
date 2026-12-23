@@ -137,7 +137,8 @@ namespace Game.Client
                     if (share < 1) share = 1;
                     Put(o, FxShape.Beam, ramp, Math.Clamp(Even(share), 2, 40), (int)(t * 20) + i & 3, dx * d, dy * d, 0.62f * left * (d < 30 ? 0.8f : 1), dir);
                 }
-                FxLayers.Light(o, ramp, R * 0.3f, 0.6f * left, dx * R * 0.6f, dy * R * 0.6f, 2);
+                // Only the outermost two light the floor.
+                if (i == 0 || i == n - 1) FxLayers.Light(o, ramp, R * 0.4f, 0.7f * left, dx * R * 0.6f, dy * R * 0.6f, 2);
             }
             Put(o, FxShape.Glint, FxRamp.Holy, Odd(34 * left), 1, 0, 0);
             for (int i = 0; i < 9; i++)
@@ -231,7 +232,7 @@ namespace Game.Client
                 Put(o, FxShape.Glint, FxRamp.Holy, Odd(Math.Min(150, R * 1.9f)), 1, 0, 0);
             }
             else FxLayers.Light(o, FxRamp.Crystal, R * 1.8f, 0.8f * (1 - U(t, 0.09f, 0.6f)), 0, 0, 2);
-            int rings = R > 70 ? 4 : R > 50 ? 3 : 2;
+            int rings = R > 50 ? 3 : 2;
             for (int ring = 0; ring < rings; ring++)
             {
                 float r = R * (ring + 0.7f) / rings;
