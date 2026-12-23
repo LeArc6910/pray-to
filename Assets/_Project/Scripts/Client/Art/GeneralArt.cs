@@ -30,6 +30,11 @@ namespace Game.Client
         Rally,
         Roar,
         Enter,
+        // The orders of his company of ghosts (GeneralArt.Beats.cs).
+        Lift,
+        Stamp,
+        Cross,
+        About,
     }
 
     // The mad general Morg of the demon nest (2026-11-27): a crimson-skinned horned demon warlord with a wild white mane,
@@ -39,7 +44,7 @@ namespace Game.Client
     // a box each per view, moved apart from the body (an arm moved far drawn anew from the shoulder), and the whole
     // body leans, rises, squashes on the blow and is carried into it. In the last phase his madness shows: the skin
     // flushes, the blade burns white-hot. Faces right.
-    static class GeneralArt
+    static partial class GeneralArt
     {
         public const int Width = 112;
         public const int Height = 100;
@@ -758,6 +763,8 @@ namespace Game.Client
             GeneralPose.Stab => Stab,
             GeneralPose.Plant => Plant,
             GeneralPose.Spin => Spin,
+            GeneralPose.Stamp => Stamp,
+            GeneralPose.About => About,
             _ => null,
         };
 
@@ -772,6 +779,8 @@ namespace Game.Client
             GeneralPose.Heft => 12,
             GeneralPose.Hoist => 18,
             GeneralPose.Coil => 10,
+            GeneralPose.Lift => 8,
+            GeneralPose.Cross => 10,
             GeneralPose.Brace => 8,
             GeneralPose.Charge => 8,
             GeneralPose.Rally => RallyRise + 4,
@@ -804,6 +813,8 @@ namespace Game.Client
             GeneralPose.Stab => GeneralPose.Heft,
             GeneralPose.Plant => GeneralPose.Hoist,
             GeneralPose.Spin => GeneralPose.Coil,
+            GeneralPose.Stamp => GeneralPose.Lift,
+            GeneralPose.About => GeneralPose.Cross,
             _ => GeneralPose.Wind,
         };
 
@@ -861,6 +872,10 @@ namespace Game.Client
                         (0, Rest),
                         (0.45f, P(120, lean: 1, stretch: -0.05f, stepA: -1, stepB: 1, drop: 1).A(8, -6).B(3, 5, 0.2f)),
                         (1, CoilTop));
+                case GeneralPose.Lift:
+                    return LiftPose(t);
+                case GeneralPose.Cross:
+                    return CrossPose(t);
                 case GeneralPose.Brace:
                     return Keys(t,
                         (0, Rest),

@@ -3909,6 +3909,9 @@ namespace Game.Client
                 json.Field("targetsShown", root.TargetsShown);
                 json.Field("ringsShown", root.RingsShown);
                 json.Field("volleysHeard", root.VolleysHeard);
+                json.Field("ghostsShown", root.GhostsShown);
+                json.Field("ghostSquads", root.GhostSquads);
+                json.Field("generalOrders", root.GeneralOrders);
                 json.Field("bands", world.Hazards.Count(h => h.Order > 0 && h.Shape == HazardShape.Line));
                 // R4b (Docs/Bosses.md 분신·되감기·별 미로): images, puddles and gates standing and drawn, hands, echoes and
                 // maze rings laid and drawn, the hourglass and the mist, puddle flashes and images broken, gravity turned.

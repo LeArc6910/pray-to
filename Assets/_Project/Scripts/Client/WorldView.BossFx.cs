@@ -72,7 +72,13 @@ namespace Game.Client
             if (boss == "crystal_queen" && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));
             // The general's fire called down where he pointed, and the volley's burning arrows.
-            if (boss == "mad_general" && (attack == "hellfire" || attack == "meteors"))
+            if (boss == "mad_general" && hazard.Beat > 0)
+            {
+                // The arrows of his archers' beats, over the floor they come down on.
+                if (BeatOf(hazard) is BossBeat beat && GhostBeat(beat).Kind == "volley")
+                    _bossDraws.Add((BossFx.GhostVolley, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Plain = true, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Seed = hazard.Id, Ramp = FxRamp.Soul }, at));
+            }
+            else if (boss == "mad_general" && (attack == "hellfire" || attack == "meteors"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Count = attack == "meteors" ? 2 : 1, Ramp = FxRamp.Fire }, at));
             // The lava titan's meteors and its fire rain: a ball of fire coming down over its growing shadow.
             if (boss == "lava_titan" && (attack == "meteor" || attack == "fire_rain"))

@@ -243,6 +243,20 @@ namespace Game.Client
                 Surge(boss, attack, BossFx.SurgeAsh, HazardForm.Circle, 2.6f, 0);
                 Surge(boss, attack, BossFx.SurgeBurst, HazardForm.Circle, 2.6f, 0, true);
             }
+            foreach (var fx in new[] { BossFx.SurgeGather, BossFx.SurgeBurst, BossFx.SurgeAsh })
+                Surge("mad_general", "cleave", fx, HazardForm.Band, 4.4f, 5.6f);
+            foreach (var (name, fx, form, size, width) in new[]
+            {
+                ("ghosts thrust", BossFx.GhostSpears, HazardForm.Band, 4.4f, 5.6f), ("ghosts shoot", BossFx.GhostVolley, HazardForm.Circle, 3.3f, 0f),
+                ("ghosts stamp", BossFx.GhostStamp, HazardForm.Band, 7f, 7f), ("ghosts shut", BossFx.GhostShut, HazardForm.Band, 5.6f, 11f),
+                ("ghosts close in", BossFx.GhostCore, HazardForm.Circle, 5f, 0f),
+            })
+                Add("mad_general", name, fx, form, size, width, 0, FxRamp.Soul, r =>
+                {
+                    r.Context.Form = form;
+                    r.Context.Glow = FxRamp.Mist;
+                    (r.Wide, r.Tall, r.AtX, r.AtY) = form == HazardForm.Band ? (176, 200, 0.12f, 0.5f) : (184, 184, 0.5f, 0.55f);
+                });
             Surge("old_demon_king", "spear", BossFx.SurgeBurst, HazardForm.Band, 12f, 1.8f);
             Surge("old_demon_king", "gesture", BossFx.SurgeBurst, HazardForm.Cone, 5f, 110);
             Surge("old_demon_king", "echo_tide", BossFx.SurgeBurst, HazardForm.Donut, 3.6f, 1.4f);

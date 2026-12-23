@@ -83,14 +83,19 @@ namespace Game.Core.Tests
             Assert.AreEqual(Math.Min(hall.Span, Boss.PatternReach), boss.ArenaRadius, "its patterns measure no more than PatternReach");
             var player = world.AddPlayer("a", null);
             player.Position = TileMap.Center(30, 33);
-            for (int i = 0; i < World.Ticks(1); i++) world.Step();
+            for (int i = 0; i < World.Ticks(1); i++)
+            {
+                // Whoever stands there lives through its first blows.
+                player.Health = 100000;
+                world.Step();
+            }
             Assert.AreNotEqual(BossState.Dormant, boss.State, "woken in the hall");
             // Off to the side of the hall, where a round room of its span would let the boss follow.
             player.Position = TileMap.Center(40, 30);
             for (int i = 0; i < World.Ticks(6); i++)
             {
                 world.Step();
-                player.Health = 100;
+                player.Health = 100000;
                 Assert.IsTrue(hall.Holds(boss.Position, 0.05f), $"tick {i}: at {boss.Position}");
             }
         }

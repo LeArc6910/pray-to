@@ -1217,18 +1217,22 @@ async function general(browser) {
   await game.shot('general-awake', '깨어난 장군(등에 군기, 손에 불꽃 대검)');
   // [attack, name, telegraph seconds, strong]
   const uses = [
-    ['cleave', '베어 가르기(대검을 머리 뒤로)', 0.8, false],
+    ['cleave', '베어 가르기(대검을 머리 뒤로)', 0.9, false],
     ['hellfire', '불길 호령(칼을 하늘로, 전쟁 북)', 1.2, false],
-    ['dark_cross', '유령 창진(칼끝을 아래로 들어 올림)', 1.0, false],
+    ['dark_cross', '환영 창진(칼끝을 아래로 들어 올림)', 1.0, false],
     ['war_charge', '군기 돌격(칼을 창처럼 겨눔)', 0.9, false],
     ['flame_ring', '군기 꽂기(군기를 뽑아 높이)', 1.2, false],
     ['ember_spiral', '광기의 회전(칼을 뒤로 끌어 웅크림)', 0.7, false],
     ['call_soldiers', '병사 부르기(군기를 흔듦)', 0.8, false],
+    ['ember_wake', '불씨 파문(제자리걸음, 바둑판)', 1.0, false],
     ['meteors', '불화살 일제 사격(필살기, 경고)', 1.4, true],
   ];
+  // The company answers every order but the two that only shoot or call (Docs/BossRemake.md): its men on their marks.
+  const ranks = ['cleave', 'dark_cross', 'war_charge', 'flame_ring', 'ember_spiral', 'ember_wake'];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
     await game.wait(1500);
+    const before = await game.state();
     await game.send(`heal; boss mad_general use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
@@ -1237,6 +1241,11 @@ async function general(browser) {
     await game.shot(`general-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`general-${attack}-hit`, `${name} 떨어진 순간`);
+    if (ranks.includes(attack)) {
+      const drilled = await game.until(t => t.ghostsShown > 0 && t.ghostSquads > before.ghostSquads && t.generalOrders > before.generalOrders, 3500);
+      check(!!drilled, `${name}: 유령 대열이 호령에 맞춰 표시 위에 선다 (병사 ${drilled ? drilled.ghostsShown : 0}, 분대 ${before.ghostSquads} → ${drilled ? drilled.ghostSquads : '그대로'})`);
+      await game.shot(`general-${attack}-ranks`, `${name} 유령 대열`);
+    }
   }
   await game.send('heal; clear; boss mad_general hurt 0.36');
   await game.wait(800);

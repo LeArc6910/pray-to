@@ -11,11 +11,11 @@ namespace Game.Client
         public const int TargetSize = 32;
         public const int ChimeSize = 24;
 
-        static readonly Rgba GhostInk = new Rgba(34, 16, 52);
-        static readonly Rgba GhostDark = new Rgba(66, 36, 98);
-        static readonly Rgba GhostMain = new Rgba(116, 76, 158);
-        static readonly Rgba GhostLight = new Rgba(172, 134, 214);
-        static readonly Rgba GhostPale = new Rgba(226, 208, 248);
+        static readonly Rgba GhostInk = new Rgba(12, 38, 36);
+        static readonly Rgba GhostDark = new Rgba(30, 80, 70);
+        static readonly Rgba GhostMain = new Rgba(66, 152, 118);
+        static readonly Rgba GhostLight = new Rgba(138, 222, 176);
+        static readonly Rgba GhostPale = new Rgba(228, 254, 236);
         static readonly Rgba GhostRed = new Rgba(196, 66, 74);
         static readonly Rgba GhostHot = new Rgba(246, 108, 92);
 

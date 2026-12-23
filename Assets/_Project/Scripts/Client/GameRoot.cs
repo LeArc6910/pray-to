@@ -135,6 +135,9 @@ namespace Game.Client
         internal int TargetsShown => _view?.TargetsShown ?? 0;
         internal int RingsShown => _view?.RingsShown ?? 0;
         internal int VolleysHeard => _view?.VolleysHeard ?? 0;
+        internal int GhostsShown => _view?.GhostsShown ?? 0;
+        internal int GhostSquads => _view?.GhostSquads ?? 0;
+        internal int GeneralOrders => _view?.GeneralOrders ?? 0;
         internal int ChimesHeard => _view?.ChimesHeard ?? 0;
         // R4b: images, puddles, gates, hands, echoes and maze rings drawn; hourglass, mist and the turned gravity.
         internal int ClonesShown => _view?.ClonesShown ?? 0;

@@ -68,7 +68,7 @@ namespace Game.Core
                         return null;
 
                     case "mad_general":
-                        return null;
+                        return new GhostCompany();
 
                     case "crystal_queen":
                         return null;

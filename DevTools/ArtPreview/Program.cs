@@ -186,6 +186,12 @@ namespace Game.Client
                 return R4bPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r4b"),
                     TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Chapel, 0, 0)), TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Altar, 0, 0))) ? 0 : 1;
             }
+            if (args.Length == 2 && args[0] == "--only" && args[1] == "ghosts")
+            {
+                // --only ghosts: the mad general's company of ghosts and his two orders (out/ghosts/, GhostPreview).
+                return GhostPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "ghosts"),
+                    TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Warcamp, 0, 0))) ? 0 : 1;
+            }
             if (args.Length == 2 && args[0] == "--only" && args[1] == "sounds")
             {
                 // --only sounds: just the sound effects as WAV (out/sounds/), with the length and loudness check.

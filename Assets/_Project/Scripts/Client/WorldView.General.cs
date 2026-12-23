@@ -9,7 +9,8 @@ namespace Game.Client
     // drums beat as he raises it); the blade driven into the floor and ghostly spears cross there; the banner pulled
     // from his back and planted, and the fire rings out from the pole; the banner waved over his head and his soldiers
     // come. In between, his own greatsword: a great overhand cleave, a spin, a run with the blade levelled. In the last
-    // phase his madness shows: red mist off him, the blade white-hot. ----
+    // phase his madness shows: red mist off him, the blade white-hot. The army that answers him, step by step to the
+    // drum, is in WorldView.GhostCompany.cs. ----
     sealed partial class WorldView
     {
         static readonly Color WarFireColor = new Color(1f, 0.5f, 0.15f);
@@ -24,6 +25,7 @@ namespace Game.Client
             "hellfire" or "meteors" or "marked_volley" => GeneralPose.Command,
             "dark_cross" => GeneralPose.Stab,
             "flame_ring" => GeneralPose.Plant,
+            "ember_wake" => GeneralPose.Stamp,
             "ember_spiral" => GeneralPose.Spin,
             _ => attack.Shape switch
             {
@@ -88,12 +90,16 @@ namespace Game.Client
                 pose = GeneralPose.Charge;
                 frame = Mathf.FloorToInt(Time.time * 20) % GeneralArt.FramesOf(pose);
             }
+            else if (body.BossState != BossState.Dormant && (body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && GeneralStrokePose(ref sector, ref pose, ref frame))
+            {
+                // An order of his company on its way, or just given (WorldView.GhostCompany.cs).
+            }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 pose = GeneralPose.Walk;
                 frame = Mathf.FloorToInt(body.Walked * 9) % GeneralArt.FramesOf(pose);
             }
-            else if (body.BossState == BossState.Telegraph && attack != null)
+            else if (body.BossState == BossState.Telegraph && attack != null && attack.Shape != AttackShape.Beats)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
                 if (attack.Shape == AttackShape.Charge)
@@ -117,7 +123,7 @@ namespace Game.Client
                     }
                 }
             }
-            else if (body.BossState == BossState.Recover && attack != null)
+            else if (body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Beats)
             {
                 if (attack.Shape == AttackShape.Charge)
                 {
@@ -194,9 +200,10 @@ namespace Game.Client
                     case GeneralPose.Command:
                     case GeneralPose.Rally:
                     {
-                        // The drums: a beat every so often, quickening toward the order.
+                        // The drums: a beat every so often, quickening toward the order. Not over an order to his
+                        // company, whose own drum is what is read.
                         float beat = Mathf.Lerp(0.36f, 0.14f, progress);
-                        if (Time.time >= body.DrumAt)
+                        if (Time.time >= body.DrumAt && attack.Beats.Count == 0)
                         {
                             body.DrumAt = Time.time + beat;
                             Hear(Sound.Thump, feet, 0.55f + 0.35f * progress);
@@ -235,6 +242,11 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "mad_general") return false;
+            if (BeatOf(hazard) is BossBeat beat)
+            {
+                // The first blow of the cleave is his own blade; every other beat is his company's.
+                if (beat.Id != "cut") return GeneralBeatLanded(hazard, beat);
+            }
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Fire, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };

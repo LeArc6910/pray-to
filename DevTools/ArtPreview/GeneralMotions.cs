@@ -11,7 +11,7 @@ namespace Game.Client
     // body move from each frame to the next (general_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter" };
+        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter", "stamp", "about" };
 
         static (GeneralPose, int, float)[][] GeneralSequences()
         {
@@ -38,6 +38,8 @@ namespace Game.Client
                 rest.Concat(Run(GeneralPose.Rally, 0.06f, 0, GeneralArt.RallyRise - 1)).Concat(Run(GeneralPose.Rally, 0.1f, GeneralArt.RallyRise)).Concat(Run(GeneralPose.Rally, 0.1f, GeneralArt.RallyRise)).ToArray(),
                 rest.Concat(Run(GeneralPose.Roar, 0.07f, 0, GeneralArt.RoarRise - 1)).Concat(Run(GeneralPose.Roar, 0.1f, GeneralArt.RoarRise)).Concat(Run(GeneralPose.Roar, 0.1f, GeneralArt.RoarRise)).ToArray(),
                 new[] { (GeneralPose.Enter, 0, 0.6f) }.Concat(Blow(GeneralPose.Enter)).Concat(rest).ToArray(),
+                Attack(GeneralPose.Stamp, 0.6f),
+                Attack(GeneralPose.About, 0.6f),
             };
         }
 

@@ -342,6 +342,12 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The mad general's company of ghosts (GeneralSound.cs).
+        GhostDrum,
+        GhostOrder,
+        GhostSpears,
+        GhostVolley,
+        GhostShut,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -466,6 +472,11 @@ namespace Game.Client
                 case Sound.ApostleRecall: return ApostleRecall();
                 case Sound.ApostleStill: return ApostleStill();
                 case Sound.ApostleShade: return ApostleShade();
+                case Sound.GhostDrum: return GhostDrum();
+                case Sound.GhostOrder: return GhostOrder();
+                case Sound.GhostSpears: return GhostSpears();
+                case Sound.GhostVolley: return GhostVolley();
+                case Sound.GhostShut: return GhostShut();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

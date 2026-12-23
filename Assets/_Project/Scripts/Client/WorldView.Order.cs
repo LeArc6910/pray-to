@@ -73,7 +73,7 @@ namespace Game.Client
                 var attack = AttackOf(hazard)?.ForPhase(_bossPhaseInView);
                 if (attack == null) continue;
                 var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-                if (attack.Shape == AttackShape.Mark)
+                if (attack.Shape == AttackShape.Mark && hazard.Beat == 0)
                 {
                     _marksSeen.Add(hazard.Id);
                     if (!_targets.TryGetValue(hazard.Id, out var target))
