@@ -3699,22 +3699,25 @@ async function devourer(browser) {
     }
     const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    // Two bites out of the middle isle and their two lights are there from the first breath: read before its first attack
+    // lands (slowed), for the isle's pieces a swallow drops fill the holes they land on.
+    await game.send('heal; clear; goto isle 0; timescale 0.3');
+    const eaten = await game.until(t => t.whale.holesShown >= 2 && t.whale.lights >= 2, 4000, game.state);
+    check(!!eaten, `삼킨 땅이 구멍으로 보이고 배에 빛이 뜬다 (${eaten ? `${eaten.whale.holes}칸, 구멍 ${eaten.whale.holesShown}, 빛 ${eaten.whale.lights}` : '없음'})`);
+    await shot('holes', '삼킨 땅의 구멍 둘과 배 속의 빛');
+    const before = await game.state();
+    await game.send(`heal; boss ${id} breaklights 1`);
+    const healed = await game.until(t => t.whale.filled > before.whale.filled && t.whale.holes < before.whale.holes, 3000, game.state);
+    check(!!healed, `배의 빛 하나를 끄면 구멍 하나가 메워진다 (${before.whale.holes} → ${healed ? healed.whale.holes : '그대로'}칸)`);
+    await shot('healed', '배의 빛을 꺼서 메운 구멍');
+    await game.send('timescale 1');
     await game.send('heal; clear; goto isle 0');
     await rest(900);
     s = await game.state();
     check(s.whale.parts === '1111' && s.whale.drawn > 0, `부위 넷이 붙어 있고 몸이 그려진다 (${s.whale.parts}, ${s.whale.drawn})`);
     check(s.whale.isles === 5, `섬 다섯이 떠 있다 (${s.whale.isles})`);
     await shot('fight', '가운데 섬 위의 포식자: 큰 몸과 부위 넷');
-    // Two bites out of the middle isle and their two lights are there from the first breath.
-    const eaten = await game.until(t => t.whale.holesShown >= 2 && t.whale.lights >= 2, 4000, game.state);
-    check(!!eaten, `삼킨 땅이 구멍으로 보이고 배에 빛이 뜬다 (${eaten ? `${eaten.whale.holes}칸, 구멍 ${eaten.whale.holesShown}, 빛 ${eaten.whale.lights}` : '없음'})`);
-    await shot('holes', '삼킨 땅의 구멍 둘과 배 속의 빛');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.whale.held && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
-    const before = await quiet() || await game.state();
-    await game.send(`heal; boss ${id} breaklights 1`);
-    const healed = await game.until(t => t.whale.filled > before.whale.filled && t.whale.holes < before.whale.holes, 3000, game.state);
-    check(!!healed, `배의 빛 하나를 끄면 구멍 하나가 메워진다 (${before.whale.holes} → ${healed ? healed.whale.holes : '그대로'}칸)`);
-    await shot('healed', '배의 빛을 꺼서 메운 구멍');
     // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand, the pictures of its own]
     const uses = [
       ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'runner river'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'comet thread'],
