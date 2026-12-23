@@ -36,7 +36,7 @@ namespace Game.Core
         // Feathers a blow on its folded wings leaves, at most.
         const int GuardQuills = 5;
 
-        public const int CueLight = 23;
+        public const int CueLight = 25;
         public const int CueStill = 24;
 
         internal static bool Plumes(BossDefinition boss) => boss.Attacks.Any(a => a.Beats.Any(b => b.From == BeatFrom.Feathers));

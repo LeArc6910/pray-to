@@ -22,10 +22,10 @@ namespace Game.Client
             }
         }
 
-        // A feather of any size lying at an angle: black, or pale.
-        static void Quill(List<FxStamp> o, FxRamp ramp, float x, float y, float degrees, int length, float alpha, bool pale = false)
+        // A feather of any size lying at an angle. Always black: a white one is one of the fight's own, which stills a line.
+        static void Quill(List<FxStamp> o, FxRamp ramp, float x, float y, float degrees, int length, float alpha)
         {
-            Put(o, FxShape.Quill, ramp, length + 3, pale ? 1 : 0, x, y, alpha, degrees);
+            Put(o, FxShape.Quill, ramp, length + 3, 0, x, y, alpha, degrees);
         }
 
         // He is above, and the sky comes loose: feathers turning down all over the court, each over the small shadow it
@@ -50,7 +50,7 @@ namespace Game.Client
                 float u = (t * (0.45f + 0.15f * Rnd(c.Seed, i, 711)) + i * 0.618034f) % 1f;
                 (float sa, float sr) = Strewn(c.Seed, i + 40 * (int)(t * 0.45f), 712);
                 float far = R * 0.96f * (float)Math.Sqrt(sr), sway = Sin(t * 190 + i * 71);
-                Quill(o, i % 5 == 0 ? FxRamp.Holy : FxRamp.Shade, Cos(sa * 360) * far + 7 * sway, Sin(sa * 360) * far + 70 * (1 - u), -90 + 38 * sway, 9 + (i % 3) * 2, Math.Min(1, 5 * u) * Math.Min(1, 8 - 8 * u) * 0.9f, i % 5 == 0);
+                Quill(o, FxRamp.Shade, Cos(sa * 360) * far + 7 * sway, Sin(sa * 360) * far + 70 * (1 - u), -90 + 38 * sway, 9 + (i % 3) * 2, Math.Min(1, 5 * u) * Math.Min(1, 8 - 8 * u) * 0.9f);
             }
             FxLayers.Light(o, FxRamp.Violet, R * 0.8f, 0.16f + 0.3f * p, 0, 0, 1);
         }
@@ -76,7 +76,7 @@ namespace Game.Client
                 float own = 0.6f + 0.4f * Rnd(c.Seed, i, 723), w = u / own;
                 if (w >= 1) continue;
                 float angle = i * 360f / 34 + 8 * Rnd(c.Seed, i, 724), far = R * (0.2f + 1.05f * Out(w) * (0.6f + 0.4f * Rnd(c.Seed, i, 725)));
-                Quill(o, i % 4 == 0 ? FxRamp.Holy : FxRamp.Shade, Cos(angle) * far, Sin(angle) * far + 26 * Sin(180 * w), angle + 200 * w * ((i & 1) == 0 ? 1 : -1), 11, 1 - w * w, i % 4 == 0);
+                Quill(o, FxRamp.Shade, Cos(angle) * far, Sin(angle) * far + 26 * Sin(180 * w), angle + 200 * w * ((i & 1) == 0 ? 1 : -1), 11, 1 - w * w);
             }
             FxLayers.Light(o, FxRamp.Violet, R * 1.6f, 0.9f * (1 - v), 0, 4, 1);
             return life;
@@ -93,7 +93,7 @@ namespace Game.Client
                 if (w >= 1) continue;
                 (float sa, float sr) = Strewn(c.Seed, i, 732);
                 float far = R * (float)Math.Sqrt(sr), sway = Sin(t * 130 + i * 83);
-                Quill(o, i % 6 == 0 ? FxRamp.Holy : FxRamp.Shade, Cos(sa * 360) * far + 9 * sway, Sin(sa * 360) * far + 54 * (1 - w), 20 * sway + (i & 1) * 180, 9, Math.Min(1, 6 * w) * Math.Min(1, 4 - 4 * w) * 0.85f, i % 6 == 0);
+                Quill(o, FxRamp.Shade, Cos(sa * 360) * far + 9 * sway, Sin(sa * 360) * far + 54 * (1 - w), 20 * sway + (i & 1) * 180, 9, Math.Min(1, 6 * w) * Math.Min(1, 4 - 4 * w) * 0.85f);
             }
             return life;
         }

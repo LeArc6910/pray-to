@@ -238,14 +238,17 @@ namespace Game.Client
                     else if (i % 3 != 2) Put(o, FxShape.Glint, i % 2 == 0 ? c.Glow : c.Ramp, Odd(tall * 0.95f * (1.1f - 0.7f * u)), 0, x, y + 3 * u, fade);
                     break;
                 default:
-                    // Down onto the floor from above, then standing in it.
-                    Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.15f), i % 4 == 0 ? 1 : 0, x + 3 * (1 - grown), y + 26 * (1 - grown) + tall * 0.4f, fade, -90 + 26 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    // Down onto the floor from above, then torn along it the way the blow runs. Dark, and never left
+                    // standing: a feather upright in the floor, and a white one, are what the fight is read by.
+                    if (u < 0.24f) Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.1f), 0, x, y + 30 * (1 - u / 0.24f) + tall * 0.3f, 1, -90);
+                    else if (i % 3 == 0) Put(o, FxShape.Cut, c.Ramp, Even(tall * 1.5f), u < 0.45f ? 2 : u < 0.7f ? 5 : 9, x, y + 2, fade, way + 36 * (Rnd(c.Seed, i, 815) - 0.5f));
+                    else Put(o, FxShape.Quill, c.Ramp, Even(tall * 0.8f), 0, x + Cos(way) * 18 * Out(u), y + Sin(way) * 18 * Out(u) + 5 * Sin(180 * u), 0.75f * fade, way + 50 * (Rnd(c.Seed, i, 815) - 0.5f));
                     break;
             }
         }
 
         // What is left where it landed, fewer and fewer: small fires, stubs of crystal, cuts and splits that glow, spores,
-        // feathers still standing, and stars that twinkle. Where the same beat
+        // slits where feathers went in, and stars that twinkle. Where the same beat
         // will fall again (Big, in the colour of what comes again) they do not die down until it has: Progress is then
         // how many seconds that is, so that the floor itself says it is not done.
         static float SurgeAsh(in BossContext c, float t, List<FxStamp> o)
@@ -299,7 +302,8 @@ namespace Game.Client
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.45f + 0.35f * beat)), 0, x, y, fade * beat);
                     break;
                 default:
-                    Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.2f), i % 4 == 0 ? 1 : 0, x, y + tall * 0.4f, fade, -90 + 40 * lean);
+                    // The slits its feathers left, glowing in the floor.
+                    Put(o, FxShape.Cut, c.Ramp, Even(tall * 1.8f), 9, x, y, fade * beat, way + 60 * lean, true);
                     break;
             }
         }

@@ -36,7 +36,9 @@ namespace Game.Client
         }
 
         public const int StandingWidth = 19;
-        public const int StandingHeight = 20;
+        public const int StandingHeight = 22;
+        // The rows under its point, for the light round its foot.
+        public const int StandingFoot = 5;
 
         // One standing where it struck: point in a chip of the paving, leaning back the way it came. lean -2 to 2 is
         // how far its top goes to the right; lit while the rush that follows them is on its way.
@@ -44,20 +46,35 @@ namespace Game.Client
         {
             var c = pale ? WhiteVane : BlackVane;
             var image = new PixelImage(StandingWidth, StandingHeight);
-            const int foot = StandingHeight - 3;
+            const int foot = StandingHeight - StandingFoot;
             int mid = StandingWidth / 2;
-            for (int x = -3; x <= 3; x++) image[mid + x, foot + 1] = new Rgba(14, 10, 26, 150);
-            for (int i = 0; i <= 16; i++)
+            // A ring of light round its foot, and below a rim round all of it: no other feather has either.
+            var rim = pale ? new Rgba(255, 214, 120) : lit ? Rgba.White : Lilac;
+            for (int y = -3; y <= 3; y++)
+                for (int x = -mid; x <= mid; x++)
+                {
+                    float r = x * x / 64f + y * y / 9f;
+                    if (r <= 1.05f) image[mid + x, foot + 1 + y] = r > 0.55f ? new Rgba(rim.R, rim.G, rim.B, 200) : new Rgba(14, 10, 26, 150);
+                }
+            var vane = new bool[StandingWidth, StandingHeight];
+            for (int i = 0; i <= 15; i++)
             {
-                float u = i / 16f, x = mid + lean * 1.7f * u, wide = i < 2 ? 0 : i > 13 ? 0.7f : 2.2f * (float)Math.Sin(Math.PI * (0.18f + 0.72f * u));
+                float u = i / 15f, x = mid + lean * 1.7f * u, wide = i < 2 ? 0 : i > 13 ? 0.7f : 2.2f * (float)Math.Sin(Math.PI * (0.18f + 0.72f * u));
                 int y = foot - i;
                 for (int k = -3; k <= 3; k++)
                 {
                     if (Math.Abs(k) > wide) continue;
                     if (Math.Abs(k) == 2 && i % 5 == 1) continue;
+                    vane[(int)Math.Round(x) + k, y] = true;
                     image[(int)Math.Round(x) + k, y] = k == 0 ? (lit ? Rgba.White : c[3]) : Math.Abs(k) > wide - 0.9f ? (lit ? Violet : c[0]) : k < 0 ? c[2] : c[1];
                 }
             }
+            for (int y = 0; y < foot; y++)
+                for (int x = 0; x < StandingWidth; x++)
+                {
+                    if (vane[x, y]) continue;
+                    if (x > 0 && vane[x - 1, y] || x < StandingWidth - 1 && vane[x + 1, y] || y > 0 && vane[x, y - 1] || vane[x, y + 1]) image[x, y] = rim;
+                }
             image[mid - 1, foot] = new Rgba(150, 146, 176);
             image[mid + 1, foot] = new Rgba(92, 88, 120);
             return image;

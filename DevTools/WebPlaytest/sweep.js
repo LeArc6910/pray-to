@@ -3939,7 +3939,6 @@ async function apostle(browser) {
       ['snuff_lamp', '석등 끄기', 1, false, 3, 3.85], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
-    const slow = 0.3;
     // Feathers stand after these, and fly back to the one lamp that burns.
     const pins = ['feather_fan', 'chase_dash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'snuff_lamp', 'fallen_rain'];
     let phase = 1;
@@ -3955,16 +3954,20 @@ async function apostle(browser) {
         check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
       }
       if (!pc && !strong && !small.includes(attack)) continue;
+      // Its wings are shut for one second only, and what is pinned to them flies soon after: slower, for the pictures.
+      const slow = attack === 'wing_guard' ? 0.12 : 0.3;
       await quiet();
       await game.send(`heal; clear; goto boss ${id}`);
       await rest(900);
       await quiet();
       const before = (await game.state()).apostle;
       await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
-      await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 450 : 600) / slow) - 250));
+      await game.wait(Math.max(50, Math.round(telegraph * (from === 3 || attack === 'wing_guard' ? 450 : 600) / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
-      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      // A beat's mark is laid 0.8s before it lands, about when this looks: a moment more, still in the telegraph.
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, `:Telegraph:${attack}`), 2500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
       if (attack === 'fallen_rain' || attack === 'nameless_judgment') check(s.apostle.lamps === 1, `${name}: 석등 하나만 탄다 (${s.apostle.lamps})`);
@@ -4010,7 +4013,7 @@ async function apostle(browser) {
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);
     await rest(900);
-    await game.send(`timescale ${slow}; boss ${id} hurt 1`);
+    await game.send(`timescale 0.3; boss ${id} hurt 1`);
     for (const [n, wait, text] of [[1, 1800, '무릎을 꿇는다'], [2, 3000, '깃털이 흩어진다'], [3, 3000, '빛이 되어 사라진다']]) {
       await game.wait(wait);
       await shot(`fall-${n}`, `쓰러짐: ${text}`);

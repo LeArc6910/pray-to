@@ -246,7 +246,7 @@ namespace Game.Client
             Hear(Sound.ApostleStill, at, 1);
             AddFlash(at + new Vector3(0, 0.5f, 0), 1.5f, Color.white, FlashKind.Sparkles);
             AddFlash(at, 2.4f, ApostleLilac, FlashKind.Ring);
-            Molt(at + new Vector3(0, 0.6f, 0), 6, 1.4f, true);
+            Molt(at + new Vector3(0, 0.6f, 0), 6, 1.4f, false);
             _floating.Add(new Floating { Position = at + new Vector3(0, 1.8f, 0), Text = "깃털이 잠들었다!", Color = Color.white });
         }
 
@@ -387,7 +387,7 @@ namespace Game.Client
                     {
                         var side = Quaternion.Euler(0, 0, 90 * i + 25) * Vector3.right;
                         KyleArc(at, side, middle, 84, 1.3f, i % 2 == 0 ? ApostleViolet : ApostleLilac);
-                        Molt(at + side * middle, pale ? 2 : 1, 1.4f, pale);
+                        Molt(at + side * middle, 1, 1.4f, false);
                     }
                     if (once) Shockwave(at, hazard.Size, pale ? Color.white : ApostleLilac);
                     Say(FallenApostleArt.Pins(kind) ? Sound.ApostleQuills : Sound.ApostleWing, at);

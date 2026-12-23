@@ -398,6 +398,17 @@ namespace Game.Core.Tests
             Assert.IsFalse(world.EnterDungeon(player.Id, world.Gates.Last().Index));
         }
 
+        // The screen tells one boss's cue from another's by its number alone: the light once had the twins' brand's.
+        [Test]
+        public void NoTwoCuesShareANumber()
+        {
+            var cues = typeof(World).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(int) && f.Name.StartsWith("Cue", System.StringComparison.Ordinal)).ToList();
+            Assert.Greater(cues.Count, 10);
+            foreach (var same in cues.GroupBy(f => (int)f.GetRawConstantValue()))
+                Assert.AreEqual(1, same.Count(), $"{same.Key}: {string.Join(", ", same.Select(f => f.Name))}");
+        }
+
         [Test]
         public void ItLeavesItsFeathersAndItsSet()
         {

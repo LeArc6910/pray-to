@@ -17,7 +17,7 @@ namespace Game.Client
         // How much of the first entrance the lanterns take before it is seen.
         const float LanternsFirst = 0.36f;
         const int MostPlumes = 90;
-        const float PlumeFalls = 0.38f, PlumeHigh = 7, PlumeStands = 0.75f;
+        const float PlumeFalls = 0.38f, PlumeHigh = 7, PlumeStands = 0.4f;
 
         static readonly Color ApostleViolet = KyleColor(FallenApostleArt.Violet);
         static readonly Color ApostleLilac = KyleColor(FallenApostleArt.Lilac);
@@ -163,12 +163,12 @@ namespace Game.Client
             float progress = winding ? Mathf.Clamp01(since / TelegraphOf(body, attack)) : 0;
             bool awake = !view.IsDead && body.BossState != BossState.Dormant && body.BossState != BossState.Enter;
 
-            // A feather lets go of its wings now and then; from the last phase white ones too.
+            // A feather lets go of its wings now and then. Only dark ones: white is kept for the feather that stills a line.
             if (awake && body.Shape.color.a > 0.5f && Time.time >= _apostleMoltAt)
             {
                 _apostleMoltAt = Time.time + (body.BossPhase >= 3 ? 0.28f : 0.5f);
                 var wing = UnityEngine.Random.value < 0.5f ? _apostleWingRight : _apostleWingLeft;
-                Molt(feet + wing, 1, 0.5f, body.BossPhase >= 3 && UnityEngine.Random.value < 0.4f);
+                Molt(feet + wing, 1, 0.5f, false);
             }
 
             GuardWings(body, view, winding && attack.Shape == AttackShape.Guard ? since : -1);
@@ -406,7 +406,7 @@ namespace Game.Client
             foreach (var called in _apostleCalled) lit |= Vec2.Distance(called, projectile.Position) < 0.4f;
             renderer.sprite = StandingSprite(lean, pale, lit);
             renderer.transform.localRotation = Quaternion.identity;
-            renderer.transform.localScale = Vector3.one * (pale ? 1.25f : 1);
+            renderer.transform.localScale = Vector3.one * (pale ? 1.5f : 1.2f);
             renderer.color = Color.white;
             renderer.sortingOrder = FootOrder(projectile.Position.Y);
             LampDart(projectile, lit);
@@ -414,7 +414,7 @@ namespace Game.Client
             return true;
         }
 
-        static Sprite StandingSprite(int lean, bool pale, bool lit) => Sprites.Get($"fx/apostlequill/{lean}/{pale}/{lit}", () => FallenApostleArt.Standing(lean, pale, lit), new Vector2(0.5f, 2.5f / FallenApostleArt.StandingHeight));
+        static Sprite StandingSprite(int lean, bool pale, bool lit) => Sprites.Get($"fx/apostlequill/{lean}/{pale}/{lit}", () => FallenApostleArt.Standing(lean, pale, lit), new Vector2(0.5f, (FallenApostleArt.StandingFoot - 0.5f) / FallenApostleArt.StandingHeight));
 
         sealed class SkyPlume
         {
@@ -497,13 +497,14 @@ namespace Game.Client
                 if (!plume.Down)
                 {
                     plume.Down = true;
-                    plume.Renderer.sprite = StandingSprite(plume.Lean, plume.Pale, false);
-                    plume.Renderer.transform.localRotation = Quaternion.identity;
+                    // Laid flat and dull: only its own feathers, those a line may come back from, stand in the floor.
+                    plume.Renderer.sprite = PlumeSprite(11, plume.Pale);
+                    plume.Renderer.transform.localRotation = Quaternion.Euler(0, 0, 28 * plume.Lean + UnityEngine.Random.Range(-10f, 10f));
                     plume.Renderer.transform.localPosition = plume.At;
                     plume.Renderer.sortingOrder = FootOrder(plume.At.y);
                 }
                 float gone = (age - PlumeFalls - plume.Stands) / 0.3f;
-                plume.Renderer.color = Faded(Color.white, 1 - Mathf.Clamp01(gone));
+                plume.Renderer.color = Faded(Color.white, 0.6f * (1 - Mathf.Clamp01(gone)));
                 if (gone < 1) continue;
                 Object.Destroy(plume.Renderer.gameObject);
                 _skyPlumes.RemoveAt(i);
