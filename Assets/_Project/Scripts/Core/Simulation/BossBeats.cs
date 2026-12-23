@@ -65,7 +65,8 @@ namespace Game.Core
         // Seconds into the attack its marks show, and how long after that they land.
         public float At { get; internal set; }
         public float Tell { get; internal set; }
-        // Circle, Cone, Line, Ring, or Maze (a ring with a gap of World.MazeGap round its direction).
+        // Circle, Cone, Line, Ring, Maze (a ring with a gap of World.MazeGap round its direction) or Arc (only
+        // World.ArcSpan of a ring round its direction).
         public HazardShape Shape { get; internal set; }
         public BeatFrom From { get; internal set; }
         public string Of { get; internal set; }
@@ -210,9 +211,9 @@ namespace Game.Core
                 }
                 return beat;
             }
-            bool wide = beat.Shape == HazardShape.Cone || beat.Shape == HazardShape.Line || beat.Shape == HazardShape.Maze;
-            if (beat.Shape != HazardShape.Circle && beat.Shape != HazardShape.Ring && !wide) throw new FormatException("shape는 circle, cone, line, ring, maze입니다.");
-            if (beat.Size <= 0 || wide && beat.Width <= 0) throw new FormatException("size(와 cone·line·maze의 width)가 필요합니다.");
+            bool wide = beat.Shape == HazardShape.Cone || beat.Shape == HazardShape.Line || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Arc;
+            if (beat.Shape != HazardShape.Circle && beat.Shape != HazardShape.Ring && !wide) throw new FormatException("shape는 circle, cone, line, ring, maze, arc입니다.");
+            if (beat.Size <= 0 || wide && beat.Width <= 0) throw new FormatException("size(와 cone·line·maze·arc의 width)가 필요합니다.");
             return beat;
         }
     }

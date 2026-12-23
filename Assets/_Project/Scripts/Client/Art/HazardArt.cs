@@ -28,6 +28,8 @@ namespace Game.Client
         Band,
         // A ring with a gap (R4b, the void lord's star maze, World.MazeGap degrees round the angle).
         Gapped,
+        // A crescent: World.ArcSpan degrees of a ring round the angle (the shrine samurai's cuts).
+        Arc,
     }
 
     // What the floor a blow lands on throws up.
@@ -161,7 +163,8 @@ namespace Game.Client
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Gapped:
-                    // Its gap must be where the host has it: whole degrees.
+                case HazardForm.Arc:
+                    // Its gap (and a crescent's ends) must be where the host has it: whole degrees.
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Cone:
@@ -224,6 +227,15 @@ namespace Game.Client
                             mid = Math.Abs(2 * along - 1);
                             break;
                         }
+                        case HazardForm.Arc:
+                        {
+                            // Filled and struck from one end to the other, as the sword goes.
+                            float off = Off((float)Math.Atan2(wy, wx) - turn), span = World.ArcSpan * (float)Math.PI / 360;
+                            inside = Math.Max(Math.Max(d - r, inner - d), (Math.Abs(off) - span) * d);
+                            along = blow = (off + span) / (2 * span);
+                            mid = Math.Abs(2 * (d - inner) / Math.Max(1, r - inner) - 1);
+                            break;
+                        }
                         case HazardForm.Donut:
                         {
                             float band = Math.Max(1, r - inner);
@@ -267,7 +279,8 @@ namespace Game.Client
             }
             if (maxX < 0) minX = minY = maxX = maxY = reach;
             int w = maxX - minX + 1, h = maxY - minY + 1;
-            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : form == HazardForm.Band ? length : r;
+            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : form == HazardForm.Band ? length
+                : form == HazardForm.Arc ? (r + inner) / 2 * World.ArcSpan * (float)Math.PI / 180 : r;
             var field = new HazardField
             {
                 Width = w,
@@ -300,6 +313,17 @@ namespace Game.Client
                         float a = i * 2 * (float)Math.PI / n;
                         if (form == HazardForm.Gapped && Math.Abs(Off(a - turn)) < World.MazeGap * (float)Math.PI / 360) continue;
                         field.Spine.Add((ox + (float)Math.Cos(a) * at, oy - (float)Math.Sin(a) * at, (r - inner) * 0.55f, 3));
+                    }
+                    break;
+                }
+                case HazardForm.Arc:
+                {
+                    float at = (r + inner) / 2, span = World.ArcSpan * (float)Math.PI / 180;
+                    int n = Math.Clamp((int)Math.Round(span * at / 24), 3, 12);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = turn + span * ((i + 0.5f) / n - 0.5f);
+                        field.Spine.Add((ox + (float)Math.Cos(a) * at, oy - (float)Math.Sin(a) * at, (r - inner) * 0.55f + 2, 3));
                     }
                     break;
                 }

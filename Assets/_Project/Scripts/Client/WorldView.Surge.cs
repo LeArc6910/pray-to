@@ -39,7 +39,7 @@ namespace Game.Client
             var (boss, attack) = BlowOf(hazard);
             var theme = SurgeTheme.Of(boss, attack);
             var form = FieldFormOf(hazard);
-            bool ring = form == HazardForm.Donut || form == HazardForm.Gapped;
+            bool ring = form == HazardForm.Donut || form == HazardForm.Gapped || form == HazardForm.Arc;
             return new BossContext
             {
                 Motif = theme.Motif, Ramp = beat.Repeats ? theme.Echo : theme.Ramp, Glow = beat.Repeats ? theme.Echo : theme.Glow, Form = form,
@@ -54,6 +54,7 @@ namespace Game.Client
             HazardShape.Cone => HazardForm.Cone,
             HazardShape.Line => HazardForm.Band,
             HazardShape.Maze => HazardForm.Gapped,
+            HazardShape.Arc => HazardForm.Arc,
             _ => HazardForm.Circle,
         };
 

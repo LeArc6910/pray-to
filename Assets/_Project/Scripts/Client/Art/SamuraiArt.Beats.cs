@@ -7,7 +7,10 @@ namespace Game.Client
     enum SamuraiStroke : byte
     {
         None,
+        // Leaves its line hanging.
         Cut,
+        // Leaves nothing: the blow is all there is of it.
+        Sweep,
         Round,
         Home,
     }
@@ -20,8 +23,9 @@ namespace Game.Client
         public static SamuraiStroke StrokeOf(string beat) =>
             beat.StartsWith("noto", System.StringComparison.Ordinal) ? SamuraiStroke.Home
             : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
-            : beat == "ring" || beat == "moon" || beat == "spin" ? SamuraiStroke.Round
-            : SamuraiStroke.None;
+            : beat is "ring" or "moon" or "spin" or "spin2" or "turn" or "core" ? SamuraiStroke.Round
+            : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat is "heart" or "fall" ? SamuraiStroke.None
+            : SamuraiStroke.Sweep;
 
         // The click comes this long before the first of the cuts opens.
         public const float ClickBefore = 0.12f;

@@ -1484,6 +1484,9 @@ namespace Game.Core
         // N8 (Docs/EndgameBosses.md): a moving floor, a ring from Width out to Size that carries whoever stands on it
         // round its middle, counterclockwise with Direction's X above nought, else clockwise (World.BeltStep).
         Belt,
+        // A crescent (the shrine samurai's cuts): of a ring from Width out to Size, only the World.ArcSpan degrees round
+        // Direction. Position is the middle of the ring it is cut from.
+        Arc,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1681,6 +1684,11 @@ namespace Game.Core
                     if (distance < 1e-4f) return true;
                     float off = MathF.Acos(Math.Clamp(Vec2.Dot(offset / distance, Direction), -1, 1)) * 180 / MathF.PI;
                     return off > World.MazeGap / 2 - MathF.Asin(Math.Min(1, radius / distance)) * 180 / MathF.PI;
+                case HazardShape.Arc:
+                    if (distance > Size + radius || distance < Width - radius) return false;
+                    if (distance < 1e-4f) return true;
+                    float from = MathF.Acos(Math.Clamp(Vec2.Dot(offset / distance, Direction), -1, 1)) * 180 / MathF.PI;
+                    return from <= World.ArcSpan / 2 + MathF.Asin(Math.Min(1, radius / distance)) * 180 / MathF.PI;
                 case HazardShape.Cone:
                     if (distance > Size + radius) return false;
                     return distance < 1e-4f || Vec2.Dot(offset / distance, Direction) >= MathF.Cos(Width * 0.5f * MathF.PI / 180f);

@@ -9,17 +9,20 @@ namespace Game.Core
     {
         internal readonly struct DeviceSpot
         {
-            public DeviceSpot(Vec2 at, Vec2 way, float size = 0, float width = 0)
+            public DeviceSpot(Vec2 at, Vec2 way, float size = 0, float width = 0, HazardShape? shape = null)
             {
                 At = at;
                 Way = way;
                 Size = size;
                 Width = width;
+                Shape = shape;
             }
 
             // Where the mark is put and which way it runs; nothing for a size or a width is as the sheet has it.
             public readonly Vec2 At, Way;
             public readonly float Size, Width;
+            // A mark of another shape than the sheet's.
+            public readonly HazardShape? Shape;
         }
 
         internal abstract class BossDevice

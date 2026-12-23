@@ -86,6 +86,7 @@ namespace Game.Client
             HazardShape.Cone => HazardArt.Field(HazardForm.Cone, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Line => HazardArt.Field(HazardForm.Band, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Maze => HazardArt.Field(HazardForm.Gapped, hazard.Size, hazard.Width, hazard.Direction.Angle),
+            HazardShape.Arc => HazardArt.Field(HazardForm.Arc, hazard.Size, hazard.Width, hazard.Direction.Angle),
             _ => HazardArt.Field(HazardForm.Circle, hazard.Size, 0, 0),
         };
 
@@ -355,6 +356,12 @@ namespace Game.Client
                 {
                     // Out of the band both ways: inward from its inner edge, outward from its outer.
                     float angle = t * Mathf.PI * 2;
+                    var out_ = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
+                    return n % 2 == 0 ? (at + out_ * hazard.Size, out_) : (at + out_ * hazard.Width, -out_);
+                }
+                case HazardShape.Arc:
+                {
+                    float angle = facing + (t - 0.5f) * World.ArcSpan * Mathf.Deg2Rad;
                     var out_ = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
                     return n % 2 == 0 ? (at + out_ * hazard.Size, out_) : (at + out_ * hazard.Width, -out_);
                 }
