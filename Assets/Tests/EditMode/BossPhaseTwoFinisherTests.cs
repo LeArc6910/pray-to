@@ -89,7 +89,7 @@ namespace Game.Core.Tests
             Assert.AreEqual("collapse_core", collapse.FollowUp.Id);
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
-            Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);
+            Assert.GreaterOrEqual(roar.Beats.Count(b => b.InPhase(2)), 6, "the waves that followed are beats of its own");
             var swallow = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "swallow");
             Assert.IsTrue(swallow.Chases);
             Assert.AreEqual(PoolKind.Pit, swallow.Pool);

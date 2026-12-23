@@ -428,7 +428,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(AttackTarget.Pits, antlion.Attacks.Single(a => a.Id == "sand_fountain").Target);
             Assert.IsFalse(antlion.Attacks.Any(a => a.Id == "sand_spiral"), "the fountain stands for the spiral");
             var serpent = bosses.Find("tide_serpent");
-            Assert.Greater(serpent.Attacks.Single(a => a.Id == "squeeze").Count, 0, "jets after the closing walls");
+            Assert.IsTrue(serpent.Attacks.Single(a => a.Id == "squeeze").Beats.Any(b => b.Id == "channel"), "the way between the closing banks is struck after them");
             Assert.AreEqual(2, serpent.PropsByPhase[2].Where(p => p.Kind == PropKind.Puddle).Sum(p => p.Count), "two pools in phase 2");
             var wraith = bosses.Find("crown_wraith");
             Assert.AreEqual(2, wraith.Attacks.Single(a => a.Id == "phantom_rush").ForPhase(2).Cross);

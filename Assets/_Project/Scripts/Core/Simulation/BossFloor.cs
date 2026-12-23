@@ -15,6 +15,8 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // Under the tide serpent's water (World.TideSerpent.cs): harmless by itself, it tells where the next blow comes from.
+        public const byte Tide = 11;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

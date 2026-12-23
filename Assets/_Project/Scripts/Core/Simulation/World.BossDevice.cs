@@ -65,7 +65,7 @@ namespace Game.Core
                         return null;
 
                     case "tide_serpent":
-                        return null;
+                        return new SerpentTide();
 
                     case "mad_general":
                         return null;
