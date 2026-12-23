@@ -181,7 +181,9 @@ namespace Game.Core
             if (attack.Warning == AttackWarning.Strong && attack.Doom) return HitKind.Doom;
             if (attack.Warning == AttackWarning.Strong || attack.Shape == AttackShape.Counter) return HitKind.Ultimate;
             if (attack.Shape == AttackShape.Burst || attack.Shape == AttackShape.Spiral || attack.Shape == AttackShape.Orbit
-                || attack.Shape == AttackShape.Feathers || attack.Shape == AttackShape.Guard) return HitKind.Barrage;
+                || attack.Shape == AttackShape.Feathers || attack.Shape == AttackShape.Guard && attack.Beats.Count == 0) return HitKind.Barrage;
+            // Folded wings with beats of their own (EB10 rework): blows on the floor, however long they are held.
+            if (attack.Shape == AttackShape.Guard) return HitKind.Quick;
             if (attack.Shape == AttackShape.Share) return HitKind.Share;
             // A chasing mound is marked only for the moment it stops (World.MoundStop, R3): a quick one.
             if (attack.Chases) return HitKind.Quick;

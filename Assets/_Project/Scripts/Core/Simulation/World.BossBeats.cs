@@ -35,7 +35,7 @@ namespace Game.Core
             boss.Score = null;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 2000 + (ulong)boss.Id);
             var score = new BeatScore { Attack = attack, Side = roll.NextFloat() < 0.5f ? -1 : 1, Any = roll.NextFloat() * 360 };
-            foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase)))
+            foreach (var beat in attack.Beats.Where(b => b.InPhase(boss.Phase) && Awake(boss, b)))
             {
                 for (int run = 0; run < beat.Again; run++) score.Due.Add((Tick + After(beat.At + beat.Every * run), beat, run));
                 score.Ends = Math.Max(score.Ends, Tick + After(beat.LastLands));
@@ -49,6 +49,8 @@ namespace Game.Core
                 score.Group = lead.Group;
             }
             boss.Rides.Clear();
+            score.End = boss.Position;
+            ReadyPlumes(boss, attack, score);
             boss.Score = score;
         }
 
@@ -92,9 +94,12 @@ namespace Game.Core
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
             long lands = Tick + Ticks(beat.Tell);
             int group = 0;
+            BeforePlume(boss, score, beat, run, fighters);
+            var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             void Lay(Vec2 at, Vec2 way, float size, float width)
             {
                 (size, width) = Slimmed(boss, score.Attack, beat, size, width);
+                if (goal is Vec2 end) size = Math.Min(size, Vec2.Distance(at, end) + (beat.Aim == BeatAim.Lamp ? PastLamp : PastQuill));
                 if (score.Attack.Id == EmberWheel && beat.Shape == HazardShape.Line && Tints(boss)) size = WingUntilIce(boss, at, way, size);
                 if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack))
                 {
@@ -105,6 +110,7 @@ namespace Game.Core
                 var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
                 hazard.Beat = (byte)beat.Index;
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
+                if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
                     // One finisher strikes a player once.
@@ -142,11 +148,13 @@ namespace Game.Core
                 BeatFrom.Holes => HoleSpots(boss, target),
                 BeatFrom.Floor => TintedSpots(boss, target),
                 BeatFrom.End => new[] { score.End },
+                BeatFrom.Feathers => QuillSpots(boss, beat),
+                BeatFrom.Lamps => LampSpots(boss, beat, run),
                 _ => new[] { target.Position },
             };
             foreach (var spot in spots)
             {
-                float angle = (beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot)) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
+                float angle = (goal is Vec2 to && Vec2.Distance(to, spot) > 0.1f ? (to - spot).Angle : beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot)) + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
                 bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
                 for (int i = 0; i < beat.Count; i++)
                 {

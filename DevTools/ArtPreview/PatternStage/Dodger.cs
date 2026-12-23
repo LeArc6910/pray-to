@@ -52,12 +52,6 @@ namespace Game.Client
             if (ByBeats(reactionTicks) is Vec2 between) Goal = between;
             // Rows of rats one after another: into the gap of the next that has not gone by (its caps are lit from the start).
             if (_boss.Definition.Swarms && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
-            // A lantern being put out (the black-winged apostle): into its circle, where it is kept.
-            if (_boss.Definition.Id == "fallen_apostle" && _world.Hazards.Where(h => h.Shape == HazardShape.Share).OrderBy(h => Vec2.Distance(h.Position, _player.Position)).FirstOrDefault() is Hazard lantern)
-            {
-                if (_seen < 0) _seen = _world.Tick;
-                if (_world.Tick - _seen >= reactionTicks) Goal = lantern.Position + (_player.Position - lantern.Position).Normalized * Math.Min(lantern.Size * 0.65f, Vec2.Distance(_player.Position, lantern.Position));
-            }
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);

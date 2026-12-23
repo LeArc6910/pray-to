@@ -1688,6 +1688,7 @@ namespace Game.Core
                 LeaveMonsterPool(hazard);
                 RotUnder(hazard);
                 EatUnder(hazard);
+                PlumeUnder(hazard);
                 TintUnder(hazard);
                 if (hazard.Plucks != 0) (plucked ??= new List<int>()).Add(hazard.Plucks);
                 if (hazard.Snuffs != 0) PutOut(hazard);

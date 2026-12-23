@@ -263,6 +263,9 @@ namespace Game.Client
         ApostleNameRelease,
         ApostleEntrance,
         ApostleEnd,
+        ApostleRecall,
+        ApostleStill,
+        ApostleShade,
         // The void devourer (EB6, VoidDevourerSound.cs).
         WhaleCall,
         WhaleDeep,
@@ -460,6 +463,9 @@ namespace Game.Client
                 case Sound.ApostleNameRelease: return ApostleNameRelease();
                 case Sound.ApostleEntrance: return ApostleEntrance();
                 case Sound.ApostleEnd: return ApostleEnd();
+                case Sound.ApostleRecall: return ApostleRecall();
+                case Sound.ApostleStill: return ApostleStill();
+                case Sound.ApostleShade: return ApostleShade();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

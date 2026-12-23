@@ -64,7 +64,7 @@ namespace Game.Client
             if (ShowMirrorCue(e, body)) return;
             // One of a pair falling, rising or changing places (EB1).
             if (ShowTwinCue(e, body)) return;
-            // The apostle's hop, its wings turning a blow, a lantern put out (EB10).
+            // The apostle's hop, its wings turning a blow, the light moved, a white feather touched (EB10).
             if (ShowApostleCue(e, body)) return;
             CuesSeen++;
             body.CueAt = Time.time;

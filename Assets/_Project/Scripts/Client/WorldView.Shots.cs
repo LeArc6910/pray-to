@@ -93,7 +93,7 @@ namespace Game.Client
         {
             if (!_stagedElements.TryGetValue(projectile.Id, out var element)) element = ShotArt.ElementOf(_bossInView?.Id);
             // The apostle's feathers say themselves which they are.
-            if (projectile.Look == ShotLook.White) element = ShotElement.WhiteFeather;
+            if (projectile.Look == ShotLook.White || projectile.Look == ShotLook.WhiteQuill) element = ShotElement.WhiteFeather;
             else if (projectile.Look == ShotLook.Feather || projectile.Look == ShotLook.Quill) element = ShotElement.Feather;
             var shot = new EnemyShot
             {

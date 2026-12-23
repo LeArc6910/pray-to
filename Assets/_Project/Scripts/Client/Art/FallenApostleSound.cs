@@ -56,6 +56,43 @@ namespace Game.Client
             return Mix(parts, 0.7f);
         }
 
+        // Feathers called back to the lamp: drawn out of the stone, then a rush that rises as they come together at it.
+        internal static float[] ApostleRecall()
+        {
+            var parts = new List<Part>();
+            for (int i = 0; i < 6; i++)
+            {
+                float at = i * 0.018f;
+                parts.Add(Noise(at, 0.04f, 0.34f, 0.8f, decay: 8, seed: 771 + i));
+                parts.Add(Tone(Wave.Triangle, at, 0.3f, 420 + 60 * i, 1500 + 190 * i, 0.07f, attack: 0.3f, decay: 2.4f));
+            }
+            parts.Add(Noise(0.03f, 0.34f, 0.46f, 0.55f, attack: 0.65f, decay: 5, seed: 778));
+            parts.Add(Tone(Wave.Sine, 0.04f, 0.32f, 90, 260, 0.34f, attack: 0.6f, decay: 4));
+            Bell(parts, 0.32f, 0.5f, 1568, 0.09f);
+            return Mix(parts, 0.75f);
+        }
+
+        // A white feather touched: it goes quiet, and those beside it with it.
+        internal static float[] ApostleStill()
+        {
+            var parts = new List<Part>();
+            Bell(parts, 0, 1.1f, 1318, 0.2f);
+            Bell(parts, 0.07f, 1.0f, 1976, 0.13f);
+            Bell(parts, 0.15f, 0.9f, 2637, 0.08f);
+            parts.Add(Noise(0, 0.4f, 0.14f, 0.3f, attack: 0.2f, decay: 3, seed: 781));
+            return Mix(parts, 0.7f);
+        }
+
+        // The light of the judgment climbing: the shades run out from the feathers.
+        internal static float[] ApostleShade()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.6f, 196, 98, 0.42f, attack: 0.15f, decay: 2.2f));
+            parts.Add(Noise(0, 0.5f, 0.24f, 0.14f, attack: 0.3f, decay: 2.5f, seed: 784));
+            Bell(parts, 0.04f, 0.8f, 988, 0.08f);
+            return Mix(parts, 0.7f);
+        }
+
         // The long sword: thinner and higher than a hero's, a note left on the air. heavy 1: both hands, the rush down.
         internal static float[] ApostleBlade(float heavy = 0)
         {

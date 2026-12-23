@@ -318,6 +318,7 @@ namespace Game.Core
         Feather,
         White,
         Quill,
+        WhiteQuill,
     }
 
     public sealed class BasicAttack

@@ -145,6 +145,7 @@ namespace Game.Core
                 PropKind.Nest => NestShare,
                 _ => 0,
             };
+            if (kind == PropKind.Lamp && boss.Plumes) return 1;
             return share > 0 ? Math.Max(1, boss.MaxHealth * share) : 0;
         }
 
@@ -152,6 +153,12 @@ namespace Game.Core
         void StrikeProp(BossProp prop, float damage)
         {
             if (!prop.Breakable || prop.Health <= 0) return;
+            // A lamp of the fight takes the light and stands (World.FallenApostle.Quills.cs).
+            if (prop.Kind == PropKind.Lamp)
+            {
+                LampStruck(prop);
+                return;
+            }
             HeapStruck(prop, Math.Min(damage, prop.Health));
             prop.Health -= damage;
             // A gimmick's bell rings and stays (World.BossGimmick).

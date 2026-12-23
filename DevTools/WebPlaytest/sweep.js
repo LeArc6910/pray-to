@@ -3909,24 +3909,25 @@ async function apostle(browser) {
     const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     s = await game.state();
-    check(s.apostle.lamps === 6, `싸움이 시작될 때 석등 여섯이 켜져 있다 (${s.apostle.lamps})`);
+    // All six burn until the first attack that uses a lamp, then only one (Docs/BossRework.md 4.7)
+    check(s.apostle.lamps === 6 || s.apostle.lamps === 1, `싸움이 시작되면 석등 여섯이 켜져 있다가 첫 공격부터 하나만 탄다 (${s.apostle.lamps})`);
     await game.send(`heal; clear; goto boss ${id}`);
     await rest(900);
     await shot('fight', '싸우는 모습: 사도와 켜진 석등');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
-    // [attack, name, telegraph seconds, finisher, phase it belongs to]
+    // [attack, name, seconds to its first landing, finisher, phase it belongs to, seconds to its last landing] (the beats: Docs/BossRework.md 4.7)
     const uses = [
-      ['feather_fan', '깃 부채', 0.8, false, 1], ['chase_dash', '깃을 따르는 칼', 0.75, false, 1], ['triple_slash', '세 번 베기', 0.6, false, 1],
-      ['feather_ring', '깃 고리', 0.9, false, 1], ['lamp_descend', '석등으로 내려앉기', 1.2, false, 1], ['wing_guard', '날개 막기', 1.4, false, 1],
-      ['feather_rain', '깃비', 1.15, false, 2], ['wing_charge', '날개 돌진', 0.8, false, 2], ['fallen_rain', '하늘에서 지는 날개', 6.7, true, 2],
-      ['white_feathers', '흰 깃', 0.8, false, 3], ['snuff_lamp', '석등 끄기', 3.6, false, 3], ['nameless_judgment', '이름 없는 심판', 2.6, true, 3],
+      ['feather_fan', '깃 부채', 0.8, false, 1, 3.1], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 3.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 2.3],
+      ['feather_ring', '깃 고리', 0.9, false, 1, 3], ['lamp_descend', '석등으로 내려앉기', 0.9, false, 1, 3.5], ['wing_guard', '날개 막기', 1.4, false, 1, 2.9],
+      ['feather_rain', '깃비', 0.9, false, 2, 3.4], ['wing_charge', '날개 돌진', 0.8, false, 2, 3.2], ['fallen_rain', '하늘에서 지는 날개', 1.6, true, 2, 4.6],
+      ['snuff_lamp', '석등 끄기', 1, false, 3, 3.85], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
-    // Warned by lines of aim or by the wings themselves, not by a mark on the ground.
-    const unmarked = ['feather_fan', 'white_feathers', 'wing_guard', 'feather_ring'];
     const slow = 0.3;
+    // Feathers stand after these, and fly back to the one lamp that burns.
+    const pins = ['feather_fan', 'chase_dash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'snuff_lamp', 'fallen_rain'];
     let phase = 1;
-    for (const [attack, name, telegraph, strong, from] of uses) {
+    for (const [attack, name, telegraph, strong, from, ends] of uses) {
       if (from > phase) {
         phase = from;
         await quiet();
@@ -3944,40 +3945,51 @@ async function apostle(browser) {
       await quiet();
       const before = (await game.state()).apostle;
       await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
-      // The long finisher is taken as its walls come down, the rest late in the wind-up (sooner in the faster third phase).
-      const long = attack === 'fallen_rain';
-      await game.wait(Math.max(50, Math.round((long ? 2.6 : telegraph) * (from === 3 ? 350 : 600) / slow) - 250));
+      await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 450 : 600) / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
-      if (!unmarked.includes(attack)) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
-      if (attack === 'snuff_lamp') check(s.apostle.pointers > 0, `석등 끄기: 지킬 석등 쪽을 가리키는 화살표가 곁에 뜬다 (${s.apostle.pointers})`);
-      if (attack === 'nameless_judgment') check(s.apostle.name, `이름 없는 심판: 지워진 이름이 뜬다 (${s.apostle.name})`);
+      if (attack === 'fallen_rain' || attack === 'nameless_judgment') check(s.apostle.lamps === 1, `${name}: 석등 하나만 탄다 (${s.apostle.lamps})`);
       await shot(attack, `${name} 전조`);
       if (attack === 'wing_guard') {
         await game.send(`boss ${id} strike`);
         const back = await game.until(t => t.apostle.parries > before.parries, 2500, game.state);
-        check(!!back, `날개 막기: 정면의 공격이 되돌아온다 (${back ? back.apostle.parries : before.parries})`);
-        await shot('wing_guard-parry', '날개 막기: 공격이 되돌아오는 순간');
+        check(!!back, `날개 막기: 정면의 공격을 막는다 (${back ? back.apostle.parries : before.parries})`);
+        await shot('wing_guard-parry', '날개 막기: 막은 자리 앞에 깃털이 박힌다');
       }
-      if (long) {
-        const walls = await game.until(t => t.apostle.walls >= before.walls + 3, 20000, game.state);
-        check(!!walls, `하늘에서 지는 날개: 깃의 벽이 이어 떨어진다 (${walls ? walls.apostle.walls - before.walls : 0})`);
-        await shot('fallen_rain-walls', '하늘에서 지는 날개: 벽과 초록 줄');
-      }
-      // The blow itself, by the boss's own state: how long a picture took does not matter then.
-      await game.until(t => !has(t.bosses, `:Telegraph:${attack}`), Math.round(telegraph * 1000 / slow) + 6000, game.state);
       await game.send('heal');
-      await game.wait(120);
-      await shot(`${attack}-hit`, `${name} 터진 순간`);
-      await game.send('timescale 1');
-      if (attack === 'snuff_lamp') {
-        const dark = await game.until(t => t.apostle.snuffed > before.snuffed && t.apostle.lamps < before.lamps, 4000, game.state);
-        check(!!dark, `석등 끄기: 석등 하나가 꺼진다 (${before.lamps} → ${dark ? dark.apostle.lamps : '그대로'})`);
-        await shot('lamp-out', '석등 하나가 꺼진 안뜰');
+      if (attack === 'nameless_judgment') {
+        const shade = await game.until(t => t.apostle.name && t.apostle.shades > 0, 9000, game.state);
+        check(!!shade, `이름 없는 심판: 지워진 이름이 뜨고 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
+        await shot('shades', '이름 없는 심판: 등불을 등진 깃털의 그늘');
+        const fell = await game.until(t => t.apostle.judged > before.judged + 1, 20000, game.state);
+        check(!!fell, `이름 없는 심판: 심판이 이어서 떨어진다 (${fell ? fell.apostle.judged - before.judged : 0})`);
+        await shot('judged', '이름 없는 심판: 빛이 옮겨 가 그늘이 돌아누운 모습');
+      } else if (pins.includes(attack)) {
+        const stuck = await game.until(t => t.apostle.quills > 0 && t.apostle.glints > 0, 9000, game.state);
+        check(!!stuck, `${name}: 깃털이 박히고 등불 쪽으로 빛이 붙는다 (깃 ${stuck ? stuck.apostle.quills : 0}, 빛 ${stuck ? stuck.apostle.glints : 0})`);
+        await shot(`${attack}-stuck`, `${name}: 박힌 깃털과 돌아갈 길`);
+        await game.send('heal');
+        const back = await game.until(t => t.apostle.recalled > before.recalled, Math.round(ends * 1000 / slow) + 6000, game.state);
+        check(!!back, `${name}: 깃털이 석등으로 되돌아간다 (${back ? back.apostle.recalled - before.recalled : 0})`);
+        await shot(`${attack}-hit`, `${name}: 되돌아가는 깃털`);
+      } else {
+        const swung = await game.until(t => t.apostle.swings > before.swings + 1, Math.round(ends * 1000 / slow) + 6000, game.state);
+        check(!!swung, `${name}: 박자마다 몸이 움직인다 (${swung ? swung.apostle.swings - before.swings : 0})`);
+        await shot(`${attack}-hit`, `${name} 터진 순간`);
       }
+      if (attack === 'fallen_rain') {
+        s = await game.until(t => t.apostle.walls >= before.walls + 3, 9000, game.state);
+        check(!!s, `하늘에서 지는 날개: 깃의 벽이 이어 떨어진다 (${s ? s.apostle.walls - before.walls : 0})`);
+      }
+      await game.send('heal');
+      await game.until(t => !has(t.bosses, `:${attack}`) || /:Recover/.test(state(t)), 12000, game.state);
+      await game.send('timescale 1');
     }
+    s = await game.state();
+    check(s.apostle.lightMoves >= 2, `등불이 석등을 옮겨 다닌다 (${s.apostle.lightMoves})`);
     await rest(1500);
     await quiet();
     await game.send(`heal; clear; goto boss ${id}`);

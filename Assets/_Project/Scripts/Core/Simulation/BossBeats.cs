@@ -29,6 +29,10 @@ namespace Game.Core
         // the same attack ended (World.BossTwin.Marks.cs).
         Floor,
         End,
+        // Each feather stuck in the ground; each lamp of the fight in turn (the black-winged apostle's,
+        // World.FallenApostle.Quills.cs).
+        Feathers,
+        Lamps,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -43,6 +47,9 @@ namespace Game.Core
         Angle,
         // The way the one it is aimed at mostly rolls; from the boss, toward where that would take them.
         Habit,
+        // The lamp that burns, no farther than it; the next stuck feather (World.PlumeGoal).
+        Lamp,
+        Feathers,
     }
 
     // Beats may be laid over an attack of any other shape too, landing beside what that does by itself.

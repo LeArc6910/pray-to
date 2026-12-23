@@ -1239,6 +1239,16 @@ namespace Game.Core
         internal bool LungeNext { get; set; }
         internal float ShedRun { get; set; }
         internal int PlumeTicks { get; set; }
+        // Its light and its stuck feathers (World.FallenApostle.Quills.cs): whether it has any, the feathers of the attack
+        // under way, which way round the light goes, until when a struck lamp keeps it, when one may be struck again, and
+        // how many feathers blows on its guard have left.
+        internal bool Plumes => _plumes ??= World.Plumes(Definition);
+        bool? _plumes;
+        internal List<World.Quill> Quills { get; } = new List<World.Quill>();
+        internal int LampSide { get; set; } = 1;
+        internal long LampHeld { get; set; }
+        internal long LampReady { get; set; }
+        internal int GuardPins { get; set; }
         internal Vec2 FallWay { get; set; }
         internal float FallLane { get; set; }
         internal int FallsLeft { get; set; }
@@ -1530,6 +1540,11 @@ namespace Game.Core
         internal int Snuffs { get; set; }
         internal int SplitTicks { get; set; }
         internal float LampReach { get; set; }
+        // Its feathers (World.FallenApostle.Quills.cs): 1 where it lands leaves them stuck, 2 some of them white; the one
+        // this line is for; and whether it spares by a feather's shade from LightAt instead of by a lamp.
+        internal byte Pins { get; set; }
+        internal int Draws { get; set; }
+        internal bool InShade { get; set; }
         // 0 for a boss's; for a monster's, the attack shape that laid it plus one, or DeathFlash (what the wire
         // carries in place of the cause, HazardState.MonsterShape).
         public byte Mark { get; internal set; }

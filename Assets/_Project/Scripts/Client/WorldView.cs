@@ -2294,7 +2294,7 @@ namespace Game.Client
                 if (isNew && !projectile.Friendly && projectile.Id < StagedIds && !_mobShots.ContainsKey(projectile.Id)) _firedNow.Add(projectile);
                 if (!projectile.Friendly) BeatEnemyShot(projectile.Id, renderer);
                 // One stuck in the floor stands there (the apostle's, EB10).
-                if (projectile.Look == ShotLook.Quill) StandQuill(projectile, renderer);
+                if (projectile.Look == ShotLook.Quill || projectile.Look == ShotLook.WhiteQuill) StandQuill(projectile, renderer);
                 // The silk mother's venom sheds drops as it flies.
                 if (!projectile.Friendly && _bossInView?.Id == "silk_mother" && UnityEngine.Random.value < 0.3f)
                     Drip(new Vector3(projectile.Position.X, projectile.Position.Y, 0), VenomColor);

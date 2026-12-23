@@ -6,18 +6,16 @@ using UnityEngine;
 namespace Game.Client
 {
     // ---- The apostle of the black wings (EB10, Docs/Bosses.md 검은 날개의 사도): a fencer with two black wings in the
-    // temple's court at night. The six lanterns flare one after another and it comes down before the last. Its feathers
-    // stick in the floor and its sword runs along them; shut in its wings nothing reaches it from ahead; it comes down
-    // by a lantern that blazed just before; the sky falls in walls of feathers; and its judgment writes the erased name
-    // over the whole court. The rules are World.FallenApostle.cs, the pictures FallenApostleArt. ----
+    // temple's court at night. The six lanterns flare one after another and it comes down before the last. In the fight
+    // one of them burns at a time, and its feathers, stuck in the floor, fly back to that one; shut in its wings nothing
+    // reaches it from ahead; the sky falls in walls of feathers; and its judgment writes the erased name over the whole
+    // court. The rules are World.FallenApostle.cs and .Quills.cs, its beats WorldView.FallenApostle.Beats.cs, the
+    // pictures FallenApostleArt. ----
     sealed partial class WorldView
     {
         const string ApostleId = "fallen_apostle";
         // How much of the first entrance the lanterns take before it is seen.
         const float LanternsFirst = 0.36f;
-        // How much of the leap is the spring before it is gone upward.
-        const float ApostleSpring = 0.4f;
-        const float LampAhead = 0.6f;
         const int MostPlumes = 90;
         const float PlumeFalls = 0.38f, PlumeHigh = 7, PlumeStands = 0.75f;
 
@@ -26,20 +24,15 @@ namespace Game.Client
         static readonly Color ApostleInk = new Color(0.16f, 0.12f, 0.26f);
 
         Vector3 _apostleHead, _apostleTip, _apostleWingRight, _apostleWingLeft;
-        float _apostleCued = -1, _apostleCutSince = -1, _apostleGhostAt, _apostleMoltAt;
-        int _apostleCut;
-        bool _apostleLampLit, _apostleWallHeard;
+        float _apostleCued = -1, _apostleGhostAt, _apostleMoltAt;
         (BossState State, string Attack) _apostleWas;
-        // Where its landing is marked, while it is out of sight above it.
-        Vector3? _apostleLanding;
-        SpriteRenderer _apostleDiver, _apostleGuard, _apostleGuardRim;
+        Vector3 _apostleStood;
+        SpriteRenderer _apostleGuard, _apostleGuardRim;
         readonly Dictionary<int, int> _apostleFaced = new Dictionary<int, int>();
 
-        // For the playtest: blows its shut wings turned aside, walls of feathers that came down, lanterns it put out,
-        // stuck feathers drawn, whether the name is on the floor, and how often it fell.
+        // For the playtest: blows its shut wings turned aside, walls of feathers that came down, stuck feathers drawn, whether the name is on the floor, and how often it fell.
         public int ApostleParries { get; private set; }
         public int ApostleWalls { get; private set; }
-        public int ApostleSnuffed { get; private set; }
         public int ApostleQuills { get; private set; }
         public int ApostlePointers { get; private set; }
         public int ApostleLampsLit => _client.Props().Count(p => p.Kind == PropKind.Lamp && p.Lit);
@@ -47,8 +40,6 @@ namespace Game.Client
         public bool ApostleGuardShown => _apostleGuard != null && _apostleGuard.enabled;
         public bool ApostleCourtStands => _apostleSeal != null && _apostleSeal.enabled;
         public int ApostleFell { get; private set; }
-
-        static Color ApostleTint(string attack) => attack == "white_feathers" || attack == "white_feathers_early" ? ApostleLilac : ApostleViolet;
 
         // The frame of a pose this far into it from a frame on, each for its own time; -1 once it is over.
         static int ApostleFrameFrom(ApostlePose pose, int from, float since)
@@ -59,13 +50,6 @@ namespace Game.Client
                 if (since < 0) return f;
             }
             return -1;
-        }
-
-        static float ApostleSwing(ApostlePose blow)
-        {
-            float swing = 0;
-            for (int f = 0; f < FallenApostleArt.StrikeFrame(blow); f++) swing += FallenApostleArt.FrameSeconds(blow, f);
-            return swing;
         }
 
         void AnimateApostle(Body body, Vec2 facing, bool dead, bool moving)
@@ -79,18 +63,7 @@ namespace Game.Client
             var blow = ApostlePose.Idle;
             bool known = attack != null && FallenApostleArt.PosesOf(attack.Id, out windUp, out blow);
             float seen = 1;
-            var diving = (Pose: ApostlePose.Idle, Frame: -1);
-            // Its cuts: from the right, back from the left, down from overhead, and back again (awakened).
-            if (known && attack.Id == "triple_slash")
-            {
-                if (body.BossState == BossState.Telegraph && _apostleCutSince != body.BossSince)
-                {
-                    _apostleCut = body.BossAgain ? _apostleCut + 1 : 0;
-                    _apostleCutSince = body.BossSince;
-                }
-                if (_apostleCut == 1 || _apostleCut == 3) (windUp, blow) = (ApostlePose.SlashBackAim, ApostlePose.SlashBack);
-                else if (_apostleCut == 2) (windUp, blow) = (ApostlePose.SlashDownAim, ApostlePose.SlashDown);
-            }
+            TrackApostleStrokes(body);
             if (dead)
             {
                 frame = 0;
@@ -111,10 +84,16 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < FallenApostleArt.RoarFrom ? rise : FallenApostleArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (FallenApostleArt.FramesOf(pose) - FallenApostleArt.RoarFrom);
             }
-            else if (body.BossState == BossState.Charge && known)
+            else if (body.BossState == BossState.Telegraph && known && attack.Shape == AttackShape.Guard)
             {
-                pose = blow;
-                frame = Mathf.Max(0, FallenApostleArt.StrikeFrame(blow));
+                // Shut in its wings while its feathers come and go.
+                pose = ApostlePose.GuardStance;
+                frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / TelegraphOf(body, attack)));
+            }
+            else if (body.BossState != BossState.Stun && body.BossState != BossState.Spent && ApostleStrokePose(body, ref sector, out var struck, out int at))
+            {
+                pose = struck;
+                frame = at;
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -127,75 +106,16 @@ namespace Game.Client
                 pose = windUp;
                 frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / World.AnnounceSeconds));
             }
-            else if (body.BossState == BossState.Telegraph && known && attack.Shape == AttackShape.Guard)
-            {
-                pose = ApostlePose.GuardStance;
-                frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / TelegraphOf(body, attack)));
-            }
-            else if (body.BossState == BossState.Telegraph && known && attack.Shape == AttackShape.Skyfall)
-            {
-                // Up into the night at once; down again with the last of the feathers, onto its mark.
-                pose = ApostlePose.SkyUp;
-                int f = ApostleFrameFrom(pose, 0, since);
-                frame = f < 0 ? FallenApostleArt.FramesOf(pose) - 1 : f;
-                if (f < 0) seen = 0;
-                float left = TelegraphOf(body, attack) - since, swing = ApostleSwing(ApostlePose.SkyDive);
-                if (_apostleLanding.HasValue && left < swing) diving = (ApostlePose.SkyDive, Mathf.Clamp(ApostleFrameFrom(ApostlePose.SkyDive, 0, swing - left), 0, Mathf.Max(0, FallenApostleArt.StrikeFrame(ApostlePose.SkyDive) - 1)));
-            }
-            else if (body.BossState == BossState.Telegraph && known && attack.Shape == AttackShape.Leap)
-            {
-                float telegraph = TelegraphOf(body, attack), progress = Mathf.Clamp01(since / telegraph);
-                if (progress < ApostleSpring)
-                {
-                    pose = windUp;
-                    frame = FallenApostleArt.FrameAt(pose, progress / ApostleSpring);
-                }
-                else
-                {
-                    pose = ApostlePose.LeapAir;
-                    frame = Mathf.FloorToInt(Time.time * 14) % FallenApostleArt.FramesOf(pose);
-                    seen = Mathf.Clamp01(1 - (progress - ApostleSpring - 0.12f) * 7);
-                }
-                float left = telegraph - since, swing = ApostleSwing(blow);
-                if (_apostleLanding.HasValue && left < swing) diving = (blow, Mathf.Clamp(ApostleFrameFrom(blow, 0, swing - left), 0, Mathf.Max(0, FallenApostleArt.StrikeFrame(blow) - 1)));
-            }
             else if (body.BossState == BossState.Telegraph && known)
             {
-                // Wound up over most of the warning; the swing itself starts so that its strike falls on the landing.
-                float telegraph = TelegraphOf(body, attack);
-                int strike = Mathf.Max(0, FallenApostleArt.StrikeFrame(blow));
-                float wound = 1 - Mathf.Min(0.5f, ApostleSwing(blow) / telegraph);
-                float progress = Mathf.Clamp01(WindSince(body, attack, since) / telegraph);
-                if (progress < wound)
-                {
-                    pose = windUp;
-                    frame = FallenApostleArt.FrameAt(pose, progress / wound);
-                }
-                else
-                {
-                    pose = blow;
-                    int f = ApostleFrameFrom(blow, 0, (progress - wound) * telegraph);
-                    frame = Mathf.Clamp(f < 0 ? strike - 1 : f, 0, Mathf.Max(0, strike - 1));
-                }
+                pose = windUp;
+                frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / TelegraphOf(body, attack)));
             }
-            else if (body.BossState == BossState.Recover && known)
+            else if (body.BossState == BossState.Recover && known && (attack.Warning == AttackWarning.Strong || attack.Shape == AttackShape.Guard))
             {
-                // Struck from the front it opens with the answer; left alone it stands spent.
-                bool open = attack.Shape == AttackShape.Guard && !body.Countered;
-                var after = attack.Shape == AttackShape.Guard ? ApostlePose.GuardParry : attack.Shape == AttackShape.Skyfall ? ApostlePose.SkyDive : blow;
-                int f = open ? -1 : ApostleFrameFrom(after, Mathf.Max(0, FallenApostleArt.StrikeFrame(after)), since);
-                if (f >= 0) (pose, frame) = (after, f);
-                else if (open || attack.Warning == AttackWarning.Strong)
-                {
-                    pose = ApostlePose.Spent;
-                    frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
-                }
-                // The snapshot that says it has landed may still draw it on its way there.
-                if (_apostleLanding is Vector3 mark && since < 0.35f && (body.Position - mark).sqrMagnitude > 0.1f)
-                {
-                    diving = (pose, frame);
-                    seen = 0;
-                }
+                // Spent by its finisher; and it stands open once the last of its guard's feathers is back.
+                pose = ApostlePose.Spent;
+                frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Stun || body.BossState == BossState.Spent)
             {
@@ -206,7 +126,6 @@ namespace Game.Client
             if (!dead) _apostleFaced[body.EntityId] = sector;
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            ShowDiver(diving.Pose, diving.Frame, view, turned, phase);
             if (seen < 1 && !dead)
             {
                 body.Shape.color = Faded(body.Shape.color, seen);
@@ -215,9 +134,6 @@ namespace Game.Client
             }
             int code = 1800000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            // The blade cutting the air as the blow begins.
-            if (frame == 0 && pose == blow && pose >= ApostlePose.Slash && pose <= ApostlePose.SlashDown)
-                Hear(pose == ApostlePose.SlashDown ? Sound.ApostleBladeHeavy : Sound.ApostleBlade, body.Position, 0.85f);
             body.Frame = code;
             var pivot = new Vector2(0.5f, FallenApostleArt.Floor / (float)FallenApostleArt.Height);
             body.Shape.sprite = ApostleSprite(view, pose, frame, phase);
@@ -236,22 +152,6 @@ namespace Game.Client
         static Sprite ApostleSprite(BossView view, ApostlePose pose, int frame, int phase) =>
             Sprites.Get($"apostle/{view}/{pose}/{frame}/{phase}", () => FallenApostleArt.Draw(view, pose, frame, phase), new Vector2(0.5f, FallenApostleArt.Floor / (float)FallenApostleArt.Height));
 
-        // It coming down over its mark, before its body is there.
-        void ShowDiver(ApostlePose pose, int frame, BossView view, bool turned, int phase)
-        {
-            if (frame < 0 || !(_apostleLanding is Vector3 at))
-            {
-                if (_apostleDiver != null) _apostleDiver.enabled = false;
-                return;
-            }
-            if (_apostleDiver == null) _apostleDiver = Renderer(_root.transform, "Apostle coming down", null, Color.white);
-            _apostleDiver.enabled = true;
-            _apostleDiver.sprite = ApostleSprite(view, pose, frame, phase);
-            _apostleDiver.flipX = turned;
-            _apostleDiver.transform.localPosition = at;
-            _apostleDiver.sortingOrder = FootOrder(at.y);
-        }
-
         void ApostleExtras(Body body, EntityView view)
         {
             bool puff = Time.time >= body.DustAt;
@@ -262,16 +162,6 @@ namespace Game.Client
             float since = Time.time - body.BossSince;
             float progress = winding ? Mathf.Clamp01(since / TelegraphOf(body, attack)) : 0;
             bool awake = !view.IsDead && body.BossState != BossState.Dormant && body.BossState != BossState.Enter;
-
-            // Where it will land: the mark of its leap, or the sky's last.
-            if (winding && (attack.Shape == AttackShape.Leap || attack.Shape == AttackShape.Skyfall))
-            {
-                _apostleLanding = null;
-                foreach (var hazard in _client.Hazards())
-                    if (hazard.State.Shape == HazardShape.Circle && hazard.State.Warning != AttackWarning.Safe && BlowOf(hazard.State).Boss == ApostleId)
-                        _apostleLanding = new Vector3(hazard.State.Position.X, hazard.State.Position.Y, 0);
-            }
-            else if (body.BossState != BossState.Recover || since > 0.5f) _apostleLanding = null;
 
             // A feather lets go of its wings now and then; from the last phase white ones too.
             if (awake && body.Shape.color.a > 0.5f && Time.time >= _apostleMoltAt)
@@ -291,11 +181,14 @@ namespace Game.Client
                 if (awake && attack != null && was.Attack == attack.Id && was.State == BossState.Telegraph) ApostleLooses(body, attack);
             }
 
-            // Running along its feathers: itself left behind at every stride.
-            if (body.BossState == BossState.Charge && Time.time >= _apostleGhostAt)
+            // Going from feather to feather or lamp to lamp: itself left behind at every stride.
+            var stands = body.Shape.transform.position - _root.transform.position;
+            float went = (stands - _apostleStood).magnitude / Mathf.Max(0.001f, Time.deltaTime);
+            _apostleStood = stands;
+            if (awake && went > 11 && went < 400 && Time.time >= _apostleGhostAt)
             {
-                _apostleGhostAt = Time.time + 0.045f;
-                KyleGhost(body, body.Shape.transform.position - _root.transform.position, Faded(attack?.Id == "wing_charge" ? ApostleInk : ApostleViolet, 0.6f), 0.28f);
+                _apostleGhostAt = Time.time + 0.03f;
+                KyleGhost(body, stands, Faded(attack?.Id == "wing_charge" ? ApostleInk : ApostleViolet, 0.6f), 0.28f);
                 if (puff) Chips(feet, Vector3.up, FxRamp.Dust, 2, 12, 140);
             }
 
@@ -305,30 +198,8 @@ namespace Game.Client
                 _apostleCued = body.BossSince;
                 ApostleBegins(body, view, attack);
             }
-            switch (attack.Shape)
-            {
-                case AttackShape.Leap:
-                    // The lantern it comes down by blazes up a moment before.
-                    if (!_apostleLampLit && (1 - progress) * TelegraphOf(body, attack) <= LampAhead && _apostleLanding is Vector3 mark)
-                    {
-                        _apostleLampLit = true;
-                        PropState? near = null;
-                        foreach (var prop in _client.Props())
-                            if (prop.Kind == PropKind.Lamp && prop.Lit && (near == null || (At3(prop.Position) - mark).sqrMagnitude < (At3(near.Value.Position) - mark).sqrMagnitude)) near = prop;
-                        if (near.HasValue && (At3(near.Value.Position) - mark).magnitude < 3) CatchCourtLamp(At3(near.Value.Position));
-                    }
-                    break;
-                case AttackShape.Judge:
-                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.012f + 0.045f * progress * progress);
-                    if (puff) Chips(feet + _apostleTip, Vector3.up, FxRamp.Violet, 2, 16, 90);
-                    break;
-                case AttackShape.Skyfall:
-                    if (puff && since < 0.4f) Molt(feet + new Vector3(0, 1.4f, 0), 3, 1.6f, false);
-                    break;
-                default:
-                    if (puff && attack.Id == "chase_dash") Chips(feet + _apostleTip, Vector3.up, FxRamp.Violet, 1, 10, 120);
-                    break;
-            }
+            if (attack.Id == "nameless_judgment" && Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.012f + 0.03f * progress * progress);
+            if (puff && attack.Warning == AttackWarning.Strong) Chips(feet + _apostleTip, Vector3.up, FxRamp.Violet, 2, 16, 90);
         }
 
         static Vector3 At3(Vec2 at) => new Vector3(at.X, at.Y, 0);
@@ -348,8 +219,7 @@ namespace Game.Client
                     Later(0.15f, () => AddFlash(body.Position + _apostleTip, 0.6f, ApostleLilac, FlashKind.Impact));
                     return;
                 case "lamp_descend":
-                    _apostleLampLit = false;
-                    Later(ApostleSpring * TelegraphOf(body, attack), () =>
+                    Later(TelegraphOf(body, attack) * 0.7f, () =>
                     {
                         Hear(Sound.ApostleWing, feet, 1);
                         Chips(feet, Vector3.up, FxRamp.Dust, 8, 20, 160);
@@ -365,18 +235,19 @@ namespace Game.Client
                 case "snuff_lamp":
                     Hear(Sound.ApostleSpeak, feet, 0.8f);
                     ShowBossWords(view.Boss, "이 불은 이제 필요 없소.");
+                    _apostleNight = Time.time;
+                    _apostleNightFor = ApostleRuns(attack);
                     return;
                 case "fallen_rain":
                     Hear(Sound.ApostleRainCharge, feet, 1);
-                    _apostleWallHeard = false;
                     _apostleNight = Time.time;
-                    _apostleNightFor = TelegraphOf(body, attack) + 0.6f;
+                    _apostleNightFor = ApostleRuns(attack) + 0.4f;
                     return;
                 case "nameless_judgment":
                     Hear(Sound.ApostleNameCharge, feet, 1);
                     Hear(Sound.ApostleSpeak, feet, 0.8f);
                     _apostleNight = Time.time;
-                    _apostleNightFor = TelegraphOf(body, attack) + 0.6f;
+                    _apostleNightFor = ApostleRuns(attack) + 0.4f;
                     ShowBossWords(view.Boss, "그대의 이름을 지우겠소.", 0.1f);
                     return;
             }
@@ -389,29 +260,6 @@ namespace Game.Client
             var middle = feet + new Vector3(0, 1.2f, 0);
             switch (attack.Id)
             {
-                case "feather_fan":
-                    Hear(Sound.ApostleFeathers, feet, 1);
-                    AddFlash(middle, 1.1f, ApostleViolet, FlashKind.Burst);
-                    Molt(middle, 4, 1.4f, false);
-                    Later(attack.Length / Mathf.Max(1, attack.Speed) * 0.8f, () => Hear(Sound.ApostleQuills, body.Position, 0.8f));
-                    return;
-                case "feather_ring":
-                    Hear(Sound.ApostleFeathers, feet, 1);
-                    AddFlash(feet, 2.2f, ApostleViolet, FlashKind.Ring);
-                    Molt(middle, 6, 1.8f, false);
-                    return;
-                case "white_feathers":
-                case "white_feathers_early":
-                    Hear(Sound.ApostleFeathers, feet, 0.8f);
-                    AddFlash(middle, 1.3f, ApostleLilac, FlashKind.Sparkles);
-                    Molt(middle, 6, 1.6f, true);
-                    return;
-                case "chase_dash":
-                case "wing_charge":
-                    Hear(Sound.ApostleRush, feet, 1);
-                    AddFlash(feet, 1.3f, ApostleViolet, FlashKind.Ring);
-                    Chips(feet, Vector3.up, FxRamp.Dust, 7, 22, 160);
-                    return;
                 case "wing_guard" when body.Countered:
                     Hear(Sound.ApostleFeathers, feet, 1);
                     AddFlash(middle, 2.4f, ApostleLilac, FlashKind.Ring);
@@ -479,19 +327,21 @@ namespace Game.Client
             Lay(_apostleGuardRim, far, Faded(ApostleLilac, closed ? 0.45f - pulse + 0.5f * struck : 0.15f * shut));
         }
 
-        // ---- What the host tells of it: a cut made elsewhere, a blow turned aside, a lantern put out ----
+        // ---- What the host tells of it: a cut made elsewhere, a blow turned aside, the light moved, a white feather touched ----
 
         bool ShowApostleCue(SimEvent e, Body body)
         {
-            if (e.Amount != World.CueHop && e.Amount != World.CueParry && e.Amount != World.CueSnuff) return false;
+            if (e.Amount != World.CueHop && e.Amount != World.CueParry && e.Amount != World.CueLight && e.Amount != World.CueStill) return false;
             CuesSeen++;
             var at = At3(e.Position);
-            if (e.Amount == World.CueSnuff)
+            if (e.Amount == World.CueLight)
             {
-                ApostleSnuffed++;
-                Hear(Sound.ApostleSnuff, at, 1);
-                Chips(at + new Vector3(0, 0.9f, 0), Vector3.up, FxRamp.Smoke, 9, 24, 70);
-                AddFlash(at + new Vector3(0, 0.8f, 0), 1.1f, ApostleViolet, FlashKind.Vortex);
+                ApostleLightGoes(at);
+                return true;
+            }
+            if (e.Amount == World.CueStill)
+            {
+                ApostleStilled(at);
                 return true;
             }
             if (body == null) return true;
@@ -514,7 +364,7 @@ namespace Game.Client
             Chips(met, way, FxRamp.Steel, first ? 7 : 3, 24, 110);
             if (first)
             {
-                _floating.Add(new Floating { Position = body.Position + new Vector3(0, 3.4f, 0), Text = "막음! 뒤로 돌아가세요", Color = ApostleLilac, Big = true });
+                _floating.Add(new Floating { Position = body.Position + new Vector3(0, 3.4f, 0), Text = "막음! 깃털이 박힌다", Color = ApostleLilac, Big = true });
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
             }
             return true;
@@ -535,94 +385,6 @@ namespace Game.Client
         readonly HashSet<int> _apostleUnlit = new HashSet<int>();
         bool AwaitsApostle(PropState prop) => _apostleUnlit.Contains(prop.Id);
 
-        // ---- Its blows landing ----
-
-        bool ApostleLanded(HazardState hazard)
-        {
-            var (boss, id) = BlowOf(hazard);
-            if (boss != ApostleId) return false;
-            // The lane between the walls and the light of a lantern are not blows, nor is a lantern somebody kept.
-            if (hazard.Warning == AttackWarning.Safe || id == "snuff_lamp") return true;
-            var at = At3(hazard.Position);
-            var along = At3(hazard.Direction);
-            void Jolt(float most, float stop = 0)
-            {
-                if (!Settings.ScreenShake) return;
-                _shake = Mathf.Max(_shake, most);
-                if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
-            }
-            void Plain(FxRamp ramp, float strength = 1) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false, strength: strength);
-            switch (id)
-            {
-                // The feathers hurt, not the way they go; and the run is itself (ApostleLooses).
-                case "feather_fan":
-                case "feather_ring":
-                case "white_feathers":
-                case "white_feathers_early":
-                case "chase_dash":
-                case "wing_charge":
-                case "wing_guard":
-                    return true;
-                case "triple_slash":
-                {
-                    bool heavy = _apostleCut >= 2;
-                    Plain(FxRamp.Violet);
-                    KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, heavy ? 1.3f : 1, heavy ? ApostleLilac : ApostleViolet);
-                    Molt(at + along * 2, 2, 1, false);
-                    Hear(Sound.Hit, at + along * 2, 0.5f);
-                    Jolt(heavy ? 0.16f : 0.1f);
-                    return true;
-                }
-                case "lamp_descend":
-                    BlastLanded(hazard, FxRamp.Violet, chunks: true);
-                    Shockwave(at, hazard.Size * 1.2f, ApostleLilac, bold: true);
-                    AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Burst);
-                    Molt(at + new Vector3(0, 0.8f, 0), 7, 2, false);
-                    Hear(Sound.ApostleLand, at, 1);
-                    Jolt(0.26f, 0.05f);
-                    return true;
-                case "feather_rain":
-                {
-                    float far = Mathf.Min(hazard.Size, 60);
-                    Plain(FxRamp.Violet);
-                    KyleLine(at, at + along * far, 1.1f, ApostleViolet);
-                    Hear(Sound.ApostleWall, NearestOn(at, along, far), 0.9f);
-                    Jolt(0.14f);
-                    return true;
-                }
-                case "fallen_rain" when hazard.Shape == HazardShape.Line:
-                    // Two halves with the lane between them: one wall, one sound.
-                    Plain(FxRamp.Violet, 0.8f);
-                    if (_apostleWallHeard)
-                    {
-                        _apostleWallHeard = false;
-                        return true;
-                    }
-                    _apostleWallHeard = true;
-                    Later(0.1f, () => _apostleWallHeard = false);
-                    ApostleWalls++;
-                    Hear(Sound.ApostleWall, new Vector3(_client.Position.X, _client.Position.Y, 0), 1);
-                    Jolt(0.2f, 0.03f);
-                    return true;
-                case "fallen_rain":
-                    BlastLanded(hazard, FxRamp.Violet, chunks: true);
-                    Shockwave(at, hazard.Size * 1.6f, ApostleLilac, bold: true);
-                    Hear(Sound.ApostleRainRelease, at, 1);
-                    Hear(Sound.ApostleLand, at, 0.9f);
-                    Molt(at + new Vector3(0, 1, 0), 12, 2.6f, false);
-                    Jolt(0.5f, 0.1f);
-                    return true;
-                case "nameless_judgment":
-                    Plain(FxRamp.Violet, 0.7f);
-                    ScreenFlash(new Color(0.86f, 0.76f, 1f, 0.42f), 0.3f);
-                    Hear(Sound.ApostleNameRelease, at, 1);
-                    Jolt(0.6f, 0.12f);
-                    _apostleNameGone = Time.time;
-                    return true;
-            }
-            return false;
-        }
-
         // The spot of a line nearest the player, for its sound.
         Vector3 NearestOn(Vector3 from, Vector3 along, float length)
         {
@@ -632,20 +394,22 @@ namespace Game.Client
 
         // ---- Feathers in the floor: the fan's (what its sword runs along), and those the sky drops ----
 
-        // One of its own, stuck where its flight ended: upright, leaning the way it flew, lit while its sword aims.
+        // One of its own, stuck where it struck: upright, leaning the way it came, lit while a line is marked from it.
         bool StandQuill(ProjectileView projectile, SpriteRenderer renderer)
         {
-            if (projectile.Look != ShotLook.Quill) return false;
+            if (projectile.Look != ShotLook.Quill && projectile.Look != ShotLook.WhiteQuill) return false;
             if (_enemyShots.TryGetValue(projectile.Id, out var shot)) shot.Quill = true;
             float across = projectile.Velocity.LengthSquared > 1e-9f ? projectile.Velocity.Normalized.X : 0;
             int lean = Mathf.Clamp(Mathf.RoundToInt(across * 2), -2, 2);
-            var boss = ActiveBoss;
-            bool lit = boss is EntityView view && view.BossAttack?.Id == "chase_dash" && (view.BossState == BossState.Telegraph || view.BossState == BossState.Charge);
-            renderer.sprite = StandingSprite(lean, false, lit);
+            bool pale = projectile.Look == ShotLook.WhiteQuill;
+            bool lit = false;
+            foreach (var called in _apostleCalled) lit |= Vec2.Distance(called, projectile.Position) < 0.4f;
+            renderer.sprite = StandingSprite(lean, pale, lit);
             renderer.transform.localRotation = Quaternion.identity;
-            renderer.transform.localScale = Vector3.one;
+            renderer.transform.localScale = Vector3.one * (pale ? 1.25f : 1);
             renderer.color = Color.white;
             renderer.sortingOrder = FootOrder(projectile.Position.Y);
+            LampDart(projectile, lit);
             ApostleQuills++;
             return true;
         }
@@ -658,7 +422,8 @@ namespace Game.Client
             public Vector3 At;
             public float Since;
             public int Lean;
-            public bool Down;
+            public bool Down, Pale;
+            public float Stands = PlumeStands;
         }
 
         readonly List<SkyPlume> _skyPlumes = new List<SkyPlume>();
@@ -671,10 +436,15 @@ namespace Game.Client
             foreach (var hazard in _client.Hazards())
             {
                 var line = hazard.State;
-                if (line.Shape != HazardShape.Line || line.Warning == AttackWarning.Safe) continue;
+                if (line.Warning == AttackWarning.Safe) continue;
                 var (boss, id) = BlowOf(line);
-                if (boss != ApostleId || id != "feather_rain" && id != "fallen_rain") continue;
+                if (boss != ApostleId || !(BeatOf(line) is BossBeat beat)) continue;
                 seen.Add(line.Id);
+                if (line.Shape != HazardShape.Line || id != "feather_rain" && id != "fallen_rain" || FallenApostleArt.Returns(beat.Id))
+                {
+                    SendPlumes(line, id, beat);
+                    continue;
+                }
                 if (line.TicksLeft / (float)World.TicksPerSecond > PlumeFalls || !_skyWalls.Add(line.Id)) continue;
                 var from = At3(line.Position);
                 var along = At3(line.Direction);
@@ -694,17 +464,25 @@ namespace Game.Client
                         float off = rows == 1 ? UnityEngine.Random.Range(-0.3f, 0.3f) * line.Width : edge - Mathf.Sign(edge) * (0.6f + r * 1.7f + UnityEngine.Random.Range(-0.4f, 0.4f));
                         var at = from + along * (d + UnityEngine.Random.Range(-0.35f, 0.35f)) + across * off;
                         if (_client.Map.IsSolid(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y))) continue;
-                        var plume = Renderer(_root.transform, "Falling feather", PlumeSprite(15, false), Color.white);
-                        plume.transform.localRotation = Quaternion.Euler(0, 0, -90);
-                        plume.sortingOrder = 19400;
-                        _skyPlumes.Add(new SkyPlume { Renderer = plume, At = at, Since = Time.time + UnityEngine.Random.Range(-0.04f, 0.04f), Lean = UnityEngine.Random.Range(-1, 2) });
+                        FallPlume(at, false, PlumeStands, 0.04f);
                     }
             }
             _skyWalls.RemoveWhere(id => !seen.Contains(id));
         }
 
+        // One coming down out of the night, to stand there this long.
+        void FallPlume(Vector3 at, bool pale, float stands, float spread)
+        {
+            if (_skyPlumes.Count >= MostPlumes) return;
+            var plume = Renderer(_root.transform, "Falling feather", PlumeSprite(15, pale), Color.white);
+            plume.transform.localRotation = Quaternion.Euler(0, 0, -90);
+            plume.sortingOrder = 19400;
+            _skyPlumes.Add(new SkyPlume { Renderer = plume, At = at, Since = Time.time + UnityEngine.Random.Range(-spread, spread), Lean = UnityEngine.Random.Range(-1, 2), Pale = pale, Stands = stands });
+        }
+
         void UpdatePlumes()
         {
+            UpdateThrown();
             for (int i = _skyPlumes.Count - 1; i >= 0; i--)
             {
                 var plume = _skyPlumes[i];
@@ -719,12 +497,12 @@ namespace Game.Client
                 if (!plume.Down)
                 {
                     plume.Down = true;
-                    plume.Renderer.sprite = StandingSprite(plume.Lean, false, false);
+                    plume.Renderer.sprite = StandingSprite(plume.Lean, plume.Pale, false);
                     plume.Renderer.transform.localRotation = Quaternion.identity;
                     plume.Renderer.transform.localPosition = plume.At;
                     plume.Renderer.sortingOrder = FootOrder(plume.At.y);
                 }
-                float gone = (age - PlumeFalls - PlumeStands) / 0.3f;
+                float gone = (age - PlumeFalls - plume.Stands) / 0.3f;
                 plume.Renderer.color = Faded(Color.white, 1 - Mathf.Clamp01(gone));
                 if (gone < 1) continue;
                 Object.Destroy(plume.Renderer.gameObject);
@@ -784,7 +562,7 @@ namespace Game.Client
         {
             var (view, turned) = BossSectors[_apostleFaced.TryGetValue(id, out int sector) ? sector : 6];
             _apostleFaced.Remove(id);
-            if (_apostleDiver != null) _apostleDiver.enabled = false;
+            _apostleStrokes.Clear();
             GuardWings(null, default, -1);
             var renderer = Renderer(_root.transform, "Apostle, falling", null, Color.white);
             renderer.transform.localPosition = at;
@@ -849,6 +627,9 @@ namespace Game.Client
         void DrawApostleCourt()
         {
             ApostleQuills = 0;
+            SweepDarts();
+            ReadApostleMarks();
+            DrawApostleShades();
             if (_bossInView?.Id == ApostleId) DropPlumes();
             UpdatePlumes();
             if (_apostleUnlit.Count > 0 && !(ActiveBoss is EntityView entering && entering.BossState == BossState.Enter)) _apostleUnlit.Clear();
@@ -870,32 +651,30 @@ namespace Game.Client
             DrawApostleName();
         }
 
-        // The way to a lantern being put out, beside the player: the yard is wider than the screen, so the lantern may be
-        // out of sight or under a panel. Gone once the player stands in its circle, where they keep it.
-        readonly List<SpriteRenderer> _lampPointers = new List<SpriteRenderer>();
+        // The way to the lamp that burns, beside the player while any feather stands and the lamp is out of sight or nearly:
+        // the yard is wider than the screen, and it is where they will all fly.
+        SpriteRenderer _lampPointer;
+        const float LampFar = 6.5f;
         void PointToLamps()
         {
             ApostlePointers = 0;
-            foreach (var hazard in _client.Hazards())
+            var way = _apostleLampAt is Vector3 lamp ? lamp - At3(_client.Position) : Vector3.zero;
+            if (_client.IsDead || way.magnitude < LampFar || _apostleDarts.Count == 0)
             {
-                var mark = hazard.State;
-                if (_client.IsDead || mark.Shape != HazardShape.Share || BlowOf(mark) != (ApostleId, "snuff_lamp")) continue;
-                var way = At3(mark.Position) - At3(_client.Position);
-                if (way.magnitude <= mark.Size) continue;
-                if (ApostlePointers == _lampPointers.Count)
-                {
-                    var made = Renderer(_root.transform, "The way to the lantern", null, Color.white);
-                    made.sortingOrder = DarkOrder + 7;
-                    _lampPointers.Add(made);
-                }
-                var pointer = _lampPointers[ApostlePointers++];
-                int turn = (Mathf.RoundToInt(Mathf.Atan2(way.y, way.x) / (2 * Mathf.PI) * FallenApostleArt.PointerTurns) + FallenApostleArt.PointerTurns) % FallenApostleArt.PointerTurns;
-                pointer.enabled = true;
-                pointer.sprite = Sprites.Centered($"fx/lamppointer/{turn}", () => FallenApostleArt.LampPointer(turn));
-                float beat = Mathf.Repeat(Time.time * 2.5f, 1);
-                pointer.transform.localPosition = _self.Position + new Vector3(0, 0.4f, 0) + way.normalized * (1.7f + 0.3f * beat);
+                if (_lampPointer != null) _lampPointer.enabled = false;
+                return;
             }
-            for (int i = ApostlePointers; i < _lampPointers.Count; i++) _lampPointers[i].enabled = false;
+            if (_lampPointer == null)
+            {
+                _lampPointer = Renderer(_root.transform, "The way to the light", null, Color.white);
+                _lampPointer.sortingOrder = DarkOrder + 7;
+            }
+            ApostlePointers = 1;
+            int turn = (Mathf.RoundToInt(Mathf.Atan2(way.y, way.x) / (2 * Mathf.PI) * FallenApostleArt.PointerTurns) + FallenApostleArt.PointerTurns) % FallenApostleArt.PointerTurns;
+            _lampPointer.enabled = true;
+            _lampPointer.sprite = Sprites.Centered($"fx/lamppointer/{turn}", () => FallenApostleArt.LampPointer(turn));
+            float beat = Settings.ReduceMotion ? 0 : Mathf.Repeat(Time.time * 2.5f, 1);
+            _lampPointer.transform.localPosition = _self.Position + new Vector3(0, 0.4f, 0) + way.normalized * (1.7f + 0.3f * beat);
         }
 
         void LayCourt()
@@ -953,7 +732,8 @@ namespace Game.Client
             {
                 var mark = hazard.State;
                 if (mark.Shape != HazardShape.Circle || mark.Warning == AttackWarning.Safe || BlowOf(mark) != (ApostleId, "nameless_judgment")) continue;
-                progress = 1 - mark.TicksLeft / (float)Mathf.Max(1, mark.Duration);
+                // The soonest of the judgments on their way.
+                progress = Mathf.Max(progress, 1 - mark.TicksLeft / (float)Mathf.Max(1, mark.Duration));
                 at = At3(mark.Position);
             }
             float gone = Mathf.Clamp01((Time.time - _apostleNameGone) / 0.7f);

@@ -49,7 +49,7 @@ namespace Game.Core
         public const int CueSnuff = 22;
 
         // Whether what it throws are feathers (ShotLook.Feather).
-        static bool Plumed(Boss boss) => boss.Definition.Attacks.Any(a => a.Shape == AttackShape.Feathers);
+        static bool Plumed(Boss boss) => boss.Plumes || boss.Definition.Attacks.Any(a => a.Shape == AttackShape.Feathers);
 
         // Whether shot i of a ring of count is one of its openings', gaps of them evenly round.
         public static bool InGap(int i, int count, int gaps)
@@ -80,6 +80,7 @@ namespace Game.Core
         // Every tick of the fight: the walls of the sky as they fall due, a ring after a landing.
         void WorkApostle(Boss boss, List<Player> fighters)
         {
+            WorkPlumes(boss, fighters);
             if (boss.PlumeTicks > 0 && --boss.PlumeTicks == 0 && boss.Attack is BossAttack leap && leap.Plume > 0)
                 Ring(boss, leap, leap.Plume, 3, PlumeSpeed, FeatherRadius, leap.Damage * PlumeShare);
             if (boss.State == BossState.Telegraph && boss.Attack?.Shape == AttackShape.Skyfall && Tick >= boss.FallNext) NextFall(boss, fighters);
@@ -90,6 +91,9 @@ namespace Game.Core
             boss.LungeNext = false;
             boss.PlumeTicks = 0;
             boss.FallsLeft = 0;
+            boss.LampHeld = boss.LampReady = 0;
+            ForgetQuills(boss);
+            if (boss.Plumes) boss.Rides.Clear();
         }
 
         // ---- N31: stuck feathers and the charge along them ----
@@ -230,14 +234,17 @@ namespace Game.Core
             if (!blow) return;
             if (boss.Countered && Tick % Ticks(0.2f) != 0) return;
             boss.Countered = true;
+            if (boss.Attack.Beats.Count > 0) PinParried(boss);
             _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueParry, direction: boss.Facing));
         }
 
         void OpenGuard(Boss boss, BossAttack attack)
         {
-            if (boss.Countered) Ring(boss, attack, attack.Count, attack.Gaps, attack.Speed, attack.Radius, attack.Damage);
+            if (boss.Countered && attack.Beats.Count == 0) Ring(boss, attack, attack.Count, attack.Gaps, attack.Speed, attack.Radius, attack.Damage);
             boss.State = BossState.Recover;
             boss.StateTicks = boss.Countered ? Ticks(attack.Cooldown * Tempo(boss.Phase)) : Ticks(CounterOpening);
+            // With beats of its own it stands open once the last of its feathers is back.
+            boss.StateTicks += (int)BeatsLeft(boss);
             boss.RepeatsLeft = 0;
         }
 
@@ -294,6 +301,11 @@ namespace Game.Core
         void SpareByLamps(Hazard judgment, List<Player> hit)
         {
             if (!(FindBoss(judgment.Source) is Boss boss)) return;
+            if (judgment.InShade)
+            {
+                hit.RemoveAll(p => InShade(boss, judgment, p.Position));
+                return;
+            }
             var pairs = LitLamps(boss).SelectMany(l => hit.Select(p => (Lamp: l, Player: p, Far: Vec2.Distance(l.Position, p.Position))))
                 .Where(x => x.Far <= judgment.LampReach).OrderBy(x => x.Far).ThenBy(x => x.Player.Id).ToList();
             var used = new HashSet<int>();
@@ -365,7 +377,7 @@ namespace Game.Core
 
         // For the bots: whether a lamp still lit spares whoever stands there under the judgment.
         public bool LampSpares(Hazard judgment, Vec2 at) =>
-            judgment.LampReach > 0 && FindBoss(judgment.Source) is Boss boss && LitLamps(boss).Any(l => Vec2.Distance(l.Position, at) <= judgment.LampReach);
+            judgment.LampReach > 0 && FindBoss(judgment.Source) is Boss boss && (judgment.InShade ? InShade(boss, judgment, at) : LitLamps(boss).Any(l => Vec2.Distance(l.Position, at) <= judgment.LampReach));
 
         // For the bots: where to go to live through what is coming, or null: the open lane of a falling wall, a lit lamp
         // of one's own under the judgment.
@@ -375,6 +387,7 @@ namespace Game.Core
             if (judgment != null)
             {
                 if (!(FindBoss(judgment.Source) is Boss boss)) return null;
+                if (judgment.InShade) return InShade(boss, judgment, player.Position) ? player.Position : ShadeFor(boss, judgment, player.Position);
                 // Everyone their own: the players in order of their ids, each the nearest left.
                 var lamps = LitLamps(boss);
                 foreach (var other in _players.Where(p => !p.IsDead && judgment.Contains(p.Position, 0)).OrderBy(p => p.Id))

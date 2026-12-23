@@ -5,9 +5,9 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The fallen apostle (EB10, Docs/PostEndingBosses.md 2.2절, World.FallenApostle.cs): feathers that stick and are run
-    // along (N31), folded wings that answer whoever strikes them (N32), lamps that go out and spare one player each (N33),
-    // and a sky that falls a wall at a time (N34).
+    // The fallen apostle (EB10, Docs/BossRework.md 4.7절, World.FallenApostle.Quills.cs): one lamp burns, feathers stick
+    // where they fall and fly back to it, whoever strikes a lamp says where the light is, and the shade of a feather is
+    // the only cover under its judgment. That each attack can be lived through is BossBeatsTests'.
     public class FallenApostleTests
     {
         const string Id = "fallen_apostle";
@@ -74,10 +74,12 @@ namespace Game.Core.Tests
 
         static List<BossProp> Lamps(World world, Boss boss) => world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Lamp && !p.Wakes).ToList();
 
-        // The last thing thrown or laid before the attack a test forced: what follows is its own.
-        int _before;
+        static List<Projectile> Stuck(World world, Boss boss) => world.Projectiles.Where(p => p.Source == boss.Id && p.Stuck).ToList();
 
-        List<Projectile> Shots(World world, Boss boss) => world.Projectiles.Where(p => p.Source == boss.Id && !p.Stuck && p.Id > _before).ToList();
+        // Lines from the stuck feathers, marked and not yet landed.
+        static List<Hazard> Back(World world, Boss boss) => world.Hazards.Where(h => h.Source == boss.Id && h.Draws != 0).ToList();
+
+        int _before;
 
         static bool Struck(IEnumerable<SimEvent> events, Boss boss, Player player) => events.Any(e => e.Type == SimEventType.Hit && e.Source == boss.Id && e.Target == player.Id);
 
@@ -95,112 +97,193 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ForceAttack(boss, id), id);
         }
 
+        // Until something holds, and no longer than an attack lasts.
+        static void Until(World world, Func<bool> met, string what, Action each = null)
+        {
+            for (int i = 0; i < World.Ticks(12) && !met(); i++) Run(world, World.TickSeconds, each);
+            Assert.IsTrue(met(), what);
+        }
+
         [Test]
-        public void EveryAttackIsMarkedAndTheFinishersAreTwo()
+        public void EveryAttackIsMarkedInBeatsAndTheFinishersAreTwo()
         {
             var sheet = Bosses.Staged.Find(Id);
             Assert.IsFalse(sheet.Attacks.Any(a => a.Warning == AttackWarning.Hidden));
             CollectionAssert.AreEquivalent(new[] { "fallen_rain", "nameless_judgment" }, sheet.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
-            foreach (var attack in sheet.Attacks.Where(a => a.Shape == AttackShape.Cone)) Assert.GreaterOrEqual(attack.Telegraph, 0.45f, attack.Id);
-            // Every blow up close or by a run is shown on the floor; the feathers themselves are what is seen of a ring.
-            foreach (var attack in sheet.Attacks.Where(a => a.Shape != AttackShape.Burst && a.Shape != AttackShape.Guard))
+            foreach (var attack in sheet.Attacks)
             {
+                Assert.IsNotEmpty(attack.Beats, attack.Id);
                 var world = Lair(out var boss, out _);
                 Force(world, boss, attack.Id, attack.InPhase(1) ? 1 : 3);
-                Run(world, Math.Min(attack.Telegraph, 1.2f) * 0.5f);
-                Assert.AreEqual(BossState.Telegraph, boss.State, attack.Id);
+                Run(world, attack.Telegraph * 0.5f);
                 Assert.IsTrue(world.Hazards.Any(h => h.Source == boss.Id), $"{attack.Id}: marked");
             }
         }
 
         [Test]
-        public void TheFeathersStickHarmlessAndTheChargeRunsAlongOne()
+        public void OneLampBurnsAndTheLightGoesRoundWithItsAttacks()
         {
-            var world = Lair(out var boss, out var player);
-            Force(world, boss, "feather_fan");
-            var fan = Attack("feather_fan");
-            Run(world, fan.Telegraph + 0.05f);
-            Assert.AreEqual(fan.Count, Shots(world, boss).Count);
-            Run(world, 0.7f);
-            var stuck = world.Projectiles.Where(p => p.Stuck && p.Source == boss.Id && p.Id > _before).ToList();
-            Assert.IsNotEmpty(stuck, "they stick where they end");
-            Assert.LessOrEqual(stuck.Count, fan.Count);
-            Assert.AreEqual("chase_dash", boss.Attack.Id, "and the charge follows");
-            // Standing on one does nothing.
-            var run = world.Hazards.Single(h => h.Source == boss.Id && h.Shape == HazardShape.Line);
-            Assert.IsTrue(stuck.Any(q => run.Contains(q.Position, 0.1f)), "its way is through one of them");
-            var off = stuck.OrderByDescending(q => Math.Abs(Vec2.Dot(q.Position - run.Position, new Vec2(-run.Direction.Y, run.Direction.X)))).First();
-            Assert.IsFalse(Struck(Run(world, 0.2f, () => player.Position = off.Position, false), boss, player));
-            Run(world, 3);
-            Assert.IsFalse(world.Projectiles.Any(p => stuck.Contains(p)), "gone after a second and a half or so");
-        }
-
-        [Test]
-        public void ThreeCutsAndAFourthFromTheThirdAwakening()
-        {
-            foreach (var (awakening, cuts) in new[] { (0, 3), (3, 4) })
+            var world = Lair(out var boss, out _);
+            Assert.AreEqual(6, Lamps(world, boss).Count);
+            foreach (string id in new[] { "feather_fan", "feather_ring", "lamp_descend" })
             {
-                var world = Lair(out var boss, out var player, awakening: awakening);
-                Force(world, boss, "triple_slash");
-                int seen = 0;
-                var last = -1L;
-                Run(world, 4, () =>
-                {
-                    // A rest longer than a cut's wind-up, and it is another set of them.
-                    foreach (var cone in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && h.Id > _before && h.ResolveTick > last).ToList())
-                        if (last < 0 || cone.ResolveTick - last < World.Ticks(1.2f)) { seen++; last = cone.ResolveTick; }
-                });
-                Assert.AreEqual(cuts, seen, $"awakening {awakening}");
+                var before = world.BurningLamp(boss);
+                Force(world, boss, id);
+                Assert.AreNotSame(before, world.BurningLamp(boss), id);
+                Run(world, 1, () => Assert.AreEqual(1, Lamps(world, boss).Count(l => l.Lit)));
             }
         }
 
         [Test]
-        public void InCompanyItsCutsGoToWhoeverIsFarthest()
+        public void TheFeathersStickHarmlessAndFlyBackToTheLampThatBurns()
+        {
+            var world = Lair(out var boss, out var player);
+            Force(world, boss, "feather_fan");
+            Until(world, () => Stuck(world, boss).Count > 0, "they stick");
+            var stuck = Stuck(world, boss);
+            Assert.AreEqual(9, stuck.Count);
+            Assert.IsTrue(stuck.All(q => q.Damage == 0));
+            Until(world, () => Back(world, boss).Count > 0, "their lines are marked");
+            var lines = Back(world, boss);
+            Assert.AreEqual(9, lines.Count);
+            var lamp = world.BurningLamp(boss).Position;
+            foreach (var line in lines)
+            {
+                Assert.IsTrue(stuck.Any(q => Vec2.Distance(q.Position, line.Position) < 0.1f), "from a feather");
+                Assert.IsTrue(line.Contains(lamp, 0.1f), "to the lamp");
+            }
+            long lands = lines[0].ResolveTick;
+            Until(world, () => world.Tick > lands, "they land");
+            Assert.IsFalse(Stuck(world, boss).Any(q => stuck.Contains(q)), "and have flown");
+        }
+
+        [Test]
+        public void WhoeverStrikesALampSaysWhereTheFeathersFly()
+        {
+            var world = Lair(out var boss, out _);
+            Force(world, boss, "feather_fan");
+            Until(world, () => Stuck(world, boss).Count > 0, "they stick");
+            var dark = Lamps(world, boss).First(l => !l.Lit);
+            world.ForceStrike(dark, 1);
+            Assert.AreSame(dark, world.BurningLamp(boss));
+            Assert.IsTrue(world.Props.Contains(dark), "a lamp does not break");
+            // Again at once: nothing. A moment later the burning one sends the light on.
+            world.ForceStrike(dark, 1);
+            Assert.AreSame(dark, world.BurningLamp(boss));
+            Until(world, () => Back(world, boss).Count > 0, "their lines are marked");
+            Assert.IsTrue(Back(world, boss).All(h => h.Contains(dark.Position, 0.1f)), "to the lamp that was struck");
+            Run(world, World.LampRest);
+            world.ForceStrike(dark, 1);
+            Assert.AreNotSame(dark, world.BurningLamp(boss));
+            // And the light stays where it was brought though a new attack begins.
+            var held = world.BurningLamp(boss);
+            Force(world, boss, "feather_ring");
+            Assert.AreSame(held, world.BurningLamp(boss));
+        }
+
+        [Test]
+        public void PuttingOutALampMovesTheLightAsTheFeathersFall()
+        {
+            var world = Lair(out var boss, out _);
+            Force(world, boss, "snuff_lamp", 3);
+            var first = world.BurningLamp(boss);
+            var seen = new List<BossProp> { first };
+            Run(world, 3, () => { if (world.BurningLamp(boss) != seen.Last()) seen.Add(world.BurningLamp(boss)); });
+            Assert.AreEqual(2, seen.Count, "once more, with the second fan");
+            var lamps = Lamps(world, boss);
+            Assert.AreEqual(2, Math.Min((lamps.IndexOf(seen[1]) - lamps.IndexOf(first) + 6) % 6, (lamps.IndexOf(first) - lamps.IndexOf(seen[1]) + 6) % 6), "two lamps on");
+        }
+
+        [Test]
+        public void AWhiteFeatherTouchedStillsItsNeighbours()
+        {
+            foreach (var (awakening, whites) in new[] { (0, 2), (World.LoneWhiteAwakening, 1) })
+            {
+                var world = Lair(out var boss, out var player, awakening: awakening);
+                Force(world, boss, "feather_ring");
+                Until(world, () => Stuck(world, boss).Count > 0, "they stick");
+                var white = Stuck(world, boss).Where(q => q.Look == ShotLook.WhiteQuill).ToList();
+                Assert.AreEqual(whites, white.Count, $"awakening {awakening}");
+                Until(world, () => Back(world, boss).Count > 0, "their lines are marked");
+                int lines = Back(world, boss).Count, stuck = Stuck(world, boss).Count;
+                player.Position = white[0].Position;
+                var events = Run(world, World.TickSeconds * 2, () => player.Position = white[0].Position);
+                Assert.IsTrue(events.Any(e => e.Type == SimEventType.Cue && e.Source == boss.Id && e.Amount == World.CueStill));
+                Assert.AreEqual(stuck - 3, Stuck(world, boss).Count);
+                Assert.AreEqual(lines - 3, Back(world, boss).Count, "and their lines are gone");
+            }
+        }
+
+        [Test]
+        public void ItCutsItsWayFromFeatherToFeather()
+        {
+            var world = Lair(out var boss, out _);
+            Force(world, boss, "chase_dash");
+            var stuck = new List<Vec2>();
+            var met = new List<Vec2>();
+            var ids = new HashSet<int>();
+            Run(world, 3.4f, () =>
+            {
+                foreach (var q in Stuck(world, boss)) if (!stuck.Any(s => Vec2.Distance(s, q.Position) < 0.1f)) stuck.Add(q.Position);
+                foreach (var cut in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && Math.Abs(h.Width - 3.6f) < 0.01f && h.Id > _before && ids.Add(h.Id)))
+                    met.Add(cut.Position + cut.Direction * cut.Size);
+            });
+            Assert.AreEqual(4, met.Count, "four cuts");
+            Assert.Greater(Vec2.Distance(boss.Position, boss.Home), 1, "and it is where the last one took it");
+            Assert.GreaterOrEqual(stuck.Count, 4);
+        }
+
+        [Test]
+        public void AFourthCutFromTheThirdAwakening()
+        {
+            foreach (var (awakening, cuts) in new[] { (0, 2), (World.FourthCutAwakening, 3) })
+            {
+                var world = Lair(out var boss, out _, awakening: awakening);
+                Force(world, boss, "triple_slash");
+                var seen = new HashSet<int>();
+                Run(world, 2.9f, () => { foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && h.Id > _before)) seen.Add(h.Id); });
+                Assert.AreEqual(cuts, seen.Count, $"awakening {awakening}");
+            }
+        }
+
+        [Test]
+        public void InCompanyItFlitsToWhoeverIsFarthest()
         {
             var world = Lair(out var boss, out var near, players: 2);
             var far = world.Players[1];
             near.Position = boss.Position + new Vec2(0, -1.5f);
-            far.Position = boss.Home + new Vec2(0, 7);
+            far.Position = boss.Home + new Vec2(0, 8);
             Force(world, boss, "triple_slash", placed: true);
-            var events = Run(world, Attack("triple_slash").Telegraph + 0.5f, () => far.Position = boss.Home + new Vec2(0, 7));
+            var events = Run(world, 2.4f, () => far.Position = boss.Home + new Vec2(0, 8));
             Assert.IsTrue(events.Any(e => e.Type == SimEventType.Cue && e.Source == boss.Id && e.Amount == World.CueHop));
-            Assert.Less(Vec2.Distance(boss.Position, far.Position), 2.5f, "beside them");
-            Assert.AreEqual(far.Id, boss.TargetId);
+            Assert.Less(Vec2.Distance(boss.Position, far.Position), 3, "beside them");
         }
 
         [Test]
-        public void ItsRingHasTwoGapsToSlipThrough()
+        public void ItComesDownOnLampAfterLampAndFromTheNinthAwakeningFeathersFollow()
         {
-            var ring = Attack("feather_ring");
-            Assert.AreEqual(4, Enumerable.Range(0, ring.Count).Count(i => World.InGap(i, ring.Count, 2)));
-            var world = Lair(out var boss, out _);
-            Force(world, boss, "feather_ring");
-            Run(world, ring.Telegraph + 0.05f);
-            var shots = Shots(world, boss);
-            Assert.AreEqual(ring.Count - 4, shots.Count);
-            var angles = shots.Select(s => s.Velocity.Angle).OrderBy(a => a).ToList();
-            float step = 2 * MathF.PI / ring.Count;
-            int wide = Enumerable.Range(0, angles.Count).Count(i => (i + 1 < angles.Count ? angles[i + 1] - angles[i] : angles[0] + 2 * MathF.PI - angles[i]) > step * 2.5f);
-            Assert.AreEqual(2, wide);
-        }
-
-        [Test]
-        public void ItComesDownBesideALitLampAndFromTheNinthAwakeningFeathersFollow()
-        {
-            foreach (var (awakening, follow) in new[] { (0, false), (9, true) })
+            foreach (var (awakening, follow) in new[] { (0, false), (World.PlumeAwakening, true) })
             {
                 var world = Lair(out var boss, out _, awakening: awakening);
                 Force(world, boss, "lamp_descend");
-                Run(world, 0.2f);
-                Assert.Less(Lamps(world, boss).Min(l => Vec2.Distance(l.Position, boss.LandAt)), 1.6f);
-                int most = 0;
-                Run(world, Attack("lamp_descend").Telegraph + World.PlumeSeconds + 0.2f, () => most = Math.Max(most, Shots(world, boss).Count));
-                Assert.AreEqual(follow, most > Attack("lamp_descend").Count, $"awakening {awakening}: {most}");
+                var lamps = Lamps(world, boss);
+                var under = new HashSet<int>();
+                bool plume = false;
+                Run(world, 4, () =>
+                {
+                    foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Id > _before))
+                    {
+                        if (h.Shape == HazardShape.Circle && Math.Abs(h.Size - 4.4f) < 0.01f) under.Add(lamps.OrderBy(l => Vec2.Distance(l.Position, h.Position)).First().Id);
+                        plume |= h.Shape == HazardShape.Ring && h.Size > 15;
+                    }
+                });
+                Assert.AreEqual(4, under.Count, "four different lamps");
+                Assert.AreEqual(follow, plume, $"awakening {awakening}");
             }
         }
 
         [Test]
-        public void ItsFoldedWingsAnswerABlowFromTheFrontOnly()
+        public void ItsFoldedWingsPinAFeatherForEachBlowFromTheFront()
         {
             foreach (string way in new[] { "front", "back", "none" })
             {
@@ -209,158 +292,97 @@ namespace Game.Core.Tests
                 Force(world, boss, "wing_guard", placed: true);
                 Run(world, World.GuardRaise + 0.1f);
                 Assert.IsTrue(World.Guarding(boss));
-                float side = way == "back" ? -1 : 1;
-                float health = boss.Health;
-                int shots = 0;
+                float side = way == "back" ? -1 : 1, health = boss.Health;
+                int own = 0;
                 bool opened = false;
-                var events = Run(world, Attack("wing_guard").Telegraph - World.GuardRaise + 0.4f, () =>
+                var events = Run(world, Attack("wing_guard").Telegraph + 1, () =>
                 {
                     player.Position = boss.Position + boss.Facing * (side * (boss.Definition.Radius + 0.9f));
                     player.Facing = boss.Facing * -side;
                     player.Attacking = way != "none" && World.Guarding(boss);
-                    shots = Math.Max(shots, Shots(world, boss).Count);
+                    own = Math.Max(own, Stuck(world, boss).Count(q => Vec2.Distance(q.Position, boss.Position) < 5.4f));
                     opened |= boss.State == BossState.Recover;
                 });
-                bool parried = events.Any(e => e.Type == SimEventType.Cue && e.Source == boss.Id && e.Amount == World.CueParry);
-                Assert.AreEqual(way == "front", parried, way);
-                Assert.AreEqual(way == "front", shots >= 15, $"{way}: {shots} answer");
+                Assert.AreEqual(way == "front", events.Any(e => e.Type == SimEventType.Cue && e.Source == boss.Id && e.Amount == World.CueParry), way);
+                Assert.AreEqual(way == "front", own > 0, $"{way}: {own} beside it");
                 Assert.AreEqual(way == "back", boss.Health < health, way);
                 Assert.IsTrue(opened, way);
             }
         }
 
         [Test]
-        public void TheSidesOfAFeatherLineBurstAfterIt()
+        public void ItCrossesTheCourtFromLampToLamp()
         {
-            var world = Lair(out var boss, out var player);
-            Force(world, boss, "feather_rain", 2);
-            world.Step();
-            var line = world.Hazards.Single(h => h.Source == boss.Id && h.Shape == HazardShape.Line);
-            Run(world, Attack("feather_rain").Telegraph + 0.05f);
-            var sides = world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line).ToList();
-            Assert.AreEqual(2, sides.Count);
-            // The middle, just struck, is the safe place now.
-            foreach (var side in sides) Assert.IsFalse(side.Contains(line.Position + line.Direction * (line.Size / 2), World.PlayerRadius));
-            Assert.AreEqual(World.Ticks(0.5f), sides[0].ResolveTick - line.ResolveTick, 2);
-        }
-
-        [Test]
-        public void ItsRunShedsFeathersToBothSides()
-        {
-            var world = Lair(out var boss, out var player);
+            var world = Lair(out var boss, out _);
             Force(world, boss, "wing_charge", 2);
-            int most = 0;
-            Run(world, Attack("wing_charge").Telegraph + 0.8f, () => most = Math.Max(most, Shots(world, boss).Count));
-            Assert.GreaterOrEqual(most, 4);
-            Assert.AreEqual(0, most % 2);
-        }
-
-        [Test]
-        public void EveryOtherWhiteFeatherIsSwifterAndTheyComeEarlierFromTheSixthAwakening()
-        {
-            var world = Lair(out var boss, out var player);
-            Force(world, boss, "white_feathers", 3);
-            // Out of their way once they are aimed, so that none is spent on them.
-            Run(world, Attack("white_feathers").Telegraph + 0.05f, () => { if (boss.StateTicks < 3) player.Position = boss.Home + new Vec2(0, 8); });
-            var shots = Shots(world, boss);
-            Assert.AreEqual(Attack("white_feathers").Count, shots.Count);
-            float slow = shots.Min(s => s.Velocity.Length);
-            Assert.AreEqual(shots.Count / 2, shots.Count(s => Math.Abs(s.Velocity.Length - slow * World.WhiteSpeed) < 0.05f && s.Look == ShotLook.White));
-
-            boss.Phase = 2;
-            Assert.IsFalse(boss.Uses(Attack("white_feathers_early")));
-            world.ForceAwakening(boss, 6);
-            boss.Phase = 2;
-            Assert.IsTrue(boss.Uses(Attack("white_feathers_early")));
-        }
-
-        [Test]
-        public void ALampGoesOutUnlessSomeoneStandsByItAndFourStayLitForOne()
-        {
-            foreach (bool kept in new[] { true, false })
-            {
-                var world = Lair(out var boss, out var player);
-                Assert.AreEqual(6, Lamps(world, boss).Count(l => l.Lit));
-                Force(world, boss, "snuff_lamp", 3);
-                world.Step();
-                var mark = world.Hazards.Single(h => h.Source == boss.Id && h.Snuffs != 0);
-                var at = kept ? mark.Position + new Vec2(0, 1) : boss.Home;
-                Run(world, Attack("snuff_lamp").Telegraph + 0.1f, () => player.Position = at);
-                Assert.AreEqual(kept ? 6 : 5, Lamps(world, boss).Count(l => l.Lit));
-            }
-            var alone = Lair(out var apostle, out _);
-            foreach (var lamp in Lamps(alone, apostle).Take(2)) lamp.Lit = false;
-            apostle.Phase = 3;
-            for (int i = 0; i < 40; i++) { Run(alone, 1); Assert.AreEqual(4, Lamps(alone, apostle).Count(l => l.Lit), "never below four, alone"); }
-        }
-
-        // The third phase shortens every warning, so this one is long: whoever sees it from the far side of the ring still
-        // gets there on foot, without a roll.
-        [Test]
-        public void ALampBeingPutOutCanBeReachedFromAcrossTheCourt()
-        {
-            var world = Lair(out var boss, out var player);
-            Force(world, boss, "snuff_lamp", 3);
-            world.Step();
-            var mark = world.Hazards.Single(h => h.Source == boss.Id && h.Snuffs != 0);
-            float seconds = (mark.ResolveTick - world.Tick) / (float)World.TicksPerSecond, far = Lamps(world, boss).Max(l => Vec2.Distance(l.Position, mark.Position));
-            Assert.LessOrEqual(far - mark.Size, (seconds - 0.4f) * PlayerStats.BaseMoveSpeed, $"{far:0.0} tiles in {seconds:0.00} seconds");
-        }
-
-        [Test]
-        public void UnderTheJudgmentEachLitLampSparesOnePlayer()
-        {
-            var world = Lair(out var boss, out var first, players: 3);
             var lamps = Lamps(world, boss);
-            lamps[1].Lit = false;
-            Force(world, boss, "nameless_judgment", 3);
-            world.Step();
-            Assert.AreEqual(5, world.Hazards.Count(h => h.Safe), "a green ring round each lit lamp");
-            // Two share one lamp, the third stands by one that is out.
-            var spots = new[] { lamps[0].Position + new Vec2(0, 0.9f), lamps[0].Position + new Vec2(0, -1.4f), lamps[1].Position + new Vec2(0, 0.9f) };
-            var events = Run(world, Attack("nameless_judgment").Telegraph + 0.1f, () => { for (int i = 0; i < 3; i++) world.Players[i].Position = spots[i]; }, false);
-            CollectionAssert.AreEqual(new[] { false, true, true }, world.Players.Select(p => Struck(events, boss, p)));
-            Assert.IsFalse(world.Players.Any(p => p.IsDead), "none of them from full");
+            var seen = new HashSet<int>();
+            Run(world, 3, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Id > _before && seen.Add(h.Id)))
+                    Assert.GreaterOrEqual(lamps.Count(l => h.Contains(l.Position, 0.6f)), 2, "a line joins two lamps");
+            });
+            Assert.AreEqual(5, seen.Count);
         }
 
         [Test]
-        public void EveryFallingWallLeavesALaneOneCanReach()
+        public void TheShadeOfAFeatherIsTheOnlyCoverUnderTheJudgment()
+        {
+            var world = Lair(out var boss, out _, players: 2);
+            Player covered = world.Players[0], bare = world.Players[1];
+            Force(world, boss, "nameless_judgment", 3);
+            int judged = 0;
+            var ids = new HashSet<int>();
+            var hits = Run(world, 7, () =>
+            {
+                var sky = world.Hazards.Where(h => h.Source == boss.Id && h.LampReach > 0).OrderBy(h => h.ResolveTick).FirstOrDefault();
+                bare.Position = boss.Home + new Vec2(0, 1);
+                if (sky == null) { covered.Position = boss.Home; return; }
+                if (ids.Add(sky.Id)) judged++;
+                Assert.IsTrue(world.Hazards.Any(h => h.Safe && h.ResolveTick == sky.ResolveTick), "the shade is shown");
+                if (world.HavenFor(covered) is Vec2 haven) covered.Position = haven;
+                Assert.IsTrue(world.LampSpares(sky, covered.Position), "and spares");
+                Assert.IsFalse(world.LampSpares(sky, bare.Position), "nowhere else");
+            }, false);
+            Assert.AreEqual(4, judged);
+            // A finisher strikes once: whoever it has struck is left alone by the rest.
+            Assert.AreEqual(1, hits.Count(e => e.Type == SimEventType.Hit && e.Source == boss.Id && e.Target == bare.Id));
+            Assert.IsFalse(Struck(hits, boss, covered));
+        }
+
+        // The light goes round between judgments: the shade turns, and it can be walked to.
+        [Test]
+        public void TheShadeTurnsAndCanBeWalkedTo()
         {
             for (ulong seed = 1; seed <= 6; seed++)
-                foreach (int phase in new[] { 2, 3 })
+            {
+                var world = Lair(out var boss, out var player, seed: seed);
+                Force(world, boss, "nameless_judgment", 3);
+                // Inside the ring its feathers fall in.
+                player.Position = boss.Home + new Vec2(0, -1.5f);
+                float pace = PlayerStats.BaseMoveSpeed * World.TickSeconds;
+                bool judged = false;
+                var hits = Run(world, 7, () =>
                 {
-                    var world = Lair(out var boss, out var player, seed: seed);
-                    Force(world, boss, "fallen_rain", phase);
-                    var attack = boss.Attack;
-                    int walls = 0;
-                    bool struck = false;
-                    var lanes = new HashSet<long>();
-                    // Walked at a plain pace toward the lane, from the moment it is laid, and nothing touches them.
-                    float pace = 5 * World.TickSeconds;
-                    foreach (var e in Run(world, attack.Telegraph - World.FallLanding, () =>
-                    {
-                        foreach (var h in world.Hazards.Where(h => h.Safe && h.Source == boss.Id)) lanes.Add(h.ResolveTick);
-                        if (!(world.HavenFor(player) is Vec2 haven)) return;
-                        var way = haven - player.Position;
-                        player.Position += way.Length <= pace ? way : way.Normalized * pace;
-                    }, false)) struck |= e.Type == SimEventType.Hit && e.Source == boss.Id && e.Target == player.Id;
-                    walls = lanes.Count;
-                    Assert.AreEqual(attack.Count, walls, $"seed {seed}, phase {phase}");
-                    Assert.IsFalse(struck, $"seed {seed}, phase {phase}: the lane is safe");
-                }
+                    judged |= world.Hazards.Any(h => h.LampReach > 0);
+                    if (!(world.HavenFor(player) is Vec2 haven)) return;
+                    var way = haven - player.Position;
+                    player.Position += way.Length <= pace ? way : way.Normalized * pace;
+                }, false);
+                Assert.IsTrue(judged);
+                Assert.IsFalse(Struck(hits, boss, player), $"seed {seed}");
+            }
         }
 
         [Test]
-        public void AWallStrikesWhoeverStaysOutOfItsLane()
+        public void ItsFeathersFitOnTheWireHoweverManyFightIt()
         {
-            var world = Lair(out var boss, out var player);
-            Force(world, boss, "fallen_rain", 2);
-            world.Step();
-            var lane = world.Hazards.Single(h => h.Safe && h.Source == boss.Id);
-            var across = new Vec2(-lane.Direction.Y, lane.Direction.X);
-            float side = Vec2.Dot(boss.Home - lane.Position, across) >= 0 ? 1 : -1;
-            var events = Run(world, 3, () => player.Position = lane.Position + lane.Direction * (lane.Size / 2) + across * (side * 3.5f), false);
-            Assert.IsTrue(Struck(events, boss, player));
+            var world = Lair(out var boss, out _, players: 4);
+            foreach (var attack in Bosses.Staged.Find(Id).Attacks)
+            {
+                Force(world, boss, attack.Id, attack.InPhase(1) ? 1 : 3);
+                Run(world, 5, () => Assert.LessOrEqual(Stuck(world, boss).Count, World.MostQuills, attack.Id));
+            }
         }
 
         [Test]

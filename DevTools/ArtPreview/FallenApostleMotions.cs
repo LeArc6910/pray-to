@@ -13,19 +13,41 @@ namespace Game.Client
     {
         static (string Name, (ApostlePose Pose, int Frame, float Seconds)[] Steps)[] ApostleSequences()
         {
+            string bosses = Program.FindFolder(Path.Combine("Assets", "_Project", "Data", "Bosses")), beasts = Program.FindFolder(Path.Combine("Assets", "_Project", "Data", "Monsters"));
+            string Read(string folder, string file) => File.ReadAllText(Path.Combine(folder, file));
+            var monsters = Core.MonsterSheet.Parse(Read(beasts, Core.MonsterSheet.File), Read(beasts, Core.MonsterAttackSheet.File));
+            var apostle = Core.BossSheet.Parse(Read(bosses, Core.BossSheet.BossesFile), Read(bosses, Core.BossSheet.AttacksFile), monsters, Read(bosses, Core.BossBeatSheet.BeatsFile)).Bosses.Single(b => b.Id == "fallen_apostle");
             (ApostlePose, int, float)[] Run(ApostlePose pose, float seconds, int from = 0, int to = -1)
             {
                 int last = to < 0 ? FallenApostleArt.FramesOf(pose) - 1 : to;
                 return Enumerable.Range(from, last - from + 1).Select(f => (pose, f, seconds)).ToArray();
             }
             (ApostlePose, int, float)[] Blow(ApostlePose pose, int to = -1) => Enumerable.Range(0, to < 0 ? FallenApostleArt.FramesOf(pose) : to).Select(f => (pose, f, FallenApostleArt.FrameSeconds(pose, f))).ToArray();
-            (ApostlePose, int, float)[] Aim(ApostlePose pose, float whole) => Run(pose, whole / FallenApostleArt.FramesOf(pose));
             var rest = new[] { (ApostlePose.Idle, 0, 0.3f) };
             (ApostlePose, int, float)[] All(params (ApostlePose, int, float)[][] parts) => parts.SelectMany(p => p).ToArray();
-            (string, (ApostlePose, int, float)[]) Attack(string id, float windUp)
+            // An attack as the sheet has it: each beat a stroke, sampled the way the view reads them.
+            (string, (ApostlePose, int, float)[]) Attack(string id)
             {
-                FallenApostleArt.PosesOf(id, out var wind, out var blow);
-                return (id, All(rest, Aim(wind, windUp), Blow(blow)));
+                var attack = apostle.Attacks.Single(a => a.Id == id);
+                var strokes = new List<ApostleStroke>();
+                foreach (var beat in attack.Beats)
+                {
+                    if (beat.Id == "plume" || beat.Id == "cut4") continue;
+                    var (aim, blow) = FallenApostleArt.BlowOfBeat(id, beat.Id);
+                    for (int k = 0; k < Math.Max(1, beat.Again); k++) strokes.Add(new ApostleStroke(1, beat.Index, beat.At + k * beat.Every, beat.At + beat.Tell + k * beat.Every, aim, blow, default));
+                }
+                strokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
+                var steps = new List<(ApostlePose, int, float)>(rest);
+                float ends = strokes[^1].Lands + 0.7f;
+                for (float t = 0; t < ends; t += 0.04f)
+                {
+                    var known = strokes.Where(b => b.Shown <= t && b.Lands > t - 1).ToList();
+                    var at = attack.Shape == Core.AttackShape.Guard && t < attack.Telegraph ? (ApostlePose.GuardStance, FallenApostleArt.FrameAt(ApostlePose.GuardStance, t / attack.Telegraph))
+                        : FallenApostleArt.StrokeFrame(known, t, out var pose, out int frame, out _) ? (pose, frame) : (ApostlePose.Idle, 0);
+                    if (steps.Count > 1 && (steps[^1].Item1, steps[^1].Item2) == at) steps[^1] = (at.Item1, at.Item2, steps[^1].Item3 + 0.04f);
+                    else steps.Add((at.Item1, at.Item2, 0.04f));
+                }
+                return (id, steps.ToArray());
             }
             return new (string, (ApostlePose, int, float)[])[]
             {
@@ -34,18 +56,17 @@ namespace Game.Client
                 ("walk", Run(ApostlePose.Walk, 0.09f)),
                 ("hurt", All(rest, Blow(ApostlePose.Hurt))),
                 ("roar", All(rest, Run(ApostlePose.Roar, 0.06f, 0, FallenApostleArt.RoarFrom - 1), Run(ApostlePose.Roar, 0.08f, FallenApostleArt.RoarFrom), Run(ApostlePose.Roar, 0.08f, FallenApostleArt.RoarFrom))),
-                Attack("feather_fan", 0.8f),
-                Attack("chase_dash", 0.75f),
-                ("triple_slash", All(rest, Aim(ApostlePose.SlashAim, 0.6f), Blow(ApostlePose.Slash, 6), Aim(ApostlePose.SlashBackAim, 0.35f), Blow(ApostlePose.SlashBack, 6), Aim(ApostlePose.SlashDownAim, 0.35f), Blow(ApostlePose.SlashDown))),
-                Attack("feather_ring", 0.9f),
-                ("lamp_descend", All(rest, Aim(ApostlePose.LeapAim, 0.6f), Run(ApostlePose.LeapAir, 0.075f), Blow(ApostlePose.LeapLand))),
-                Attack("wing_guard", 1.4f),
-                Attack("feather_rain", 1.15f),
-                Attack("wing_charge", 0.8f),
-                Attack("white_feathers", 0.8f),
-                Attack("snuff_lamp", 2f),
-                ("fallen_rain", All(rest, Aim(ApostlePose.SkyGather, 1.4f), Blow(ApostlePose.SkyUp), Blow(ApostlePose.SkyDive))),
-                ("nameless_judgment", All(rest, Aim(ApostlePose.JudgeGather, 1.8f), Blow(ApostlePose.Judge))),
+                Attack("feather_fan"),
+                Attack("chase_dash"),
+                Attack("triple_slash"),
+                Attack("feather_ring"),
+                Attack("lamp_descend"),
+                Attack("wing_guard"),
+                Attack("feather_rain"),
+                Attack("wing_charge"),
+                Attack("snuff_lamp"),
+                Attack("fallen_rain"),
+                Attack("nameless_judgment"),
                 ("spent", Run(ApostlePose.Spent, 0.13f)),
                 ("death", All(rest, Blow(ApostlePose.Death))),
             };
@@ -63,7 +84,7 @@ namespace Game.Client
             return (step.Pose, step.Frame);
         }
 
-        static int ApostlePhase(string name) => name is "white_feathers" or "nameless_judgment" ? 3 : 1;
+        static int ApostlePhase(string name) => name is "snuff_lamp" or "nameless_judgment" ? 3 : 1;
 
         public static bool FallenApostle(string folder, string what)
         {
@@ -125,8 +146,8 @@ namespace Game.Client
             if (all || what == "lair")
             {
                 // The name as it is written, the seal, the door by phase, a lantern dark and lit, feathers flying and stuck.
-                var lair = new PixelImage(1100, 620);
-                lair.Fill(0, 0, 1100, 620, ground);
+                var lair = new PixelImage(1100, 650);
+                lair.Fill(0, 0, 1100, 650, ground);
                 int at = 4;
                 foreach (int f in new[] { 3, 9, 15, 20, FallenApostleArt.NameFrames - 1 })
                 {
@@ -141,6 +162,8 @@ namespace Game.Client
                 for (int k = 0; k < 5; k++)
                     for (int pale = 0; pale < 2; pale++) TwinBlit(lair, TwinScaled(FallenApostleArt.Plume(7 + 2 * k, pale == 1), 4), 4 + k * 100, 470 + pale * 50, groundDark);
                 for (int k = 0; k < 8; k++) TwinBlit(lair, TwinScaled(FallenApostleArt.LampPointer(k), 3), 540 + k * 64, 480, groundDark);
+                for (int k = 1; k <= 4; k++) TwinBlit(lair, TwinScaled(FallenApostleArt.ShadeOf(k / 4f, k % 2), 2), 4 + (k - 1) * 100, 580, groundDark);
+                for (int k = 0; k < 9; k++) TwinBlit(lair, TwinScaled(FallenApostleArt.LampGlint(k, k % 2 == 1), 3), 430 + k * 60, 590, groundDark);
                 Png.Save(lair, Path.Combine(folder, "apostle_lair.png"));
             }
             if (all || what == "gif")

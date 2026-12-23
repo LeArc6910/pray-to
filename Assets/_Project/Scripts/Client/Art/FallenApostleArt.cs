@@ -426,9 +426,8 @@ namespace Game.Client
                 "wing_guard" => (ApostlePose.GuardStance, ApostlePose.GuardParry),
                 "feather_rain" => (ApostlePose.RainAim, ApostlePose.Rain),
                 "wing_charge" => (ApostlePose.GlideAim, ApostlePose.Glide),
-                "white_feathers" or "white_feathers_early" => (ApostlePose.WhiteAim, ApostlePose.White),
                 "snuff_lamp" => (ApostlePose.SnuffAim, ApostlePose.Snuff),
-                "fallen_rain" => (ApostlePose.SkyGather, ApostlePose.SkyDive),
+                "fallen_rain" => (ApostlePose.SkyGather, ApostlePose.Rain),
                 "nameless_judgment" => (ApostlePose.JudgeGather, ApostlePose.Judge),
                 _ => (ApostlePose.Idle, ApostlePose.Idle),
             };
