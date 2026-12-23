@@ -302,9 +302,9 @@ namespace Game.Client
             // The colossus's two borrow the warden's, whose bronze and gold they share.
             ("royal_colossus", "noon_bell") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 2.4f),
             ("royal_colossus", "time_stop") => OwnOf(boss, "noon_bell"),
-            // Kyle's two: the mist drawn in, one stroke, the mist parted; the red day, seven strokes, the dawn.
+            // Kyle's two: the mist drawn in, one stroke, the mist parted; the red day, seven beats, the dawn.
             ("hero_kyle", "flash") => new OwnFinisher(BossFx.KyleMist, FxAt.Feet, 0, BossFx.KyleFlash, FxAt.Feet, 0, BossFx.KyleParted, 0),
-            ("hero_kyle", "last_day") => new OwnFinisher(BossFx.KyleDusk, FxAt.Heart, 0, BossFx.KyleSeven, FxAt.Middle, 0, BossFx.KyleDawn, 0, count: 7, lift: 1.3f, afterDelay: 2.9f),
+            ("hero_kyle", "last_day") => new OwnFinisher(BossFx.KyleDusk, FxAt.Heart, 0, BossFx.KyleSeven, FxAt.Middle, 0, BossFx.KyleDawn, 0, count: 7, lift: 1.3f, afterDelay: 3.5f),
             // The marshal's two: the spores of the whole floor, burst and come down; the edge of the room, broken in.
             ("plague_marshal", "plague_banner") => new OwnFinisher(BossFx.PlagueSpores, FxAt.Feet, 0, BossFx.PlagueRot, FxAt.Feet, 0, BossFx.PlagueFlakes, 0, afterDelay: 0.7f),
             ("plague_marshal", "rat_flood") => new OwnFinisher(BossFx.FloodGather, FxAt.Middle, 0, BossFx.FloodRelease, FxAt.Middle, 0, BossFx.FloodAfter, 0),

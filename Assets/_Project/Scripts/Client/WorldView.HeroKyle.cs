@@ -8,13 +8,11 @@ namespace Game.Client
     // ---- Kyle the hero (EB2, Docs/Bosses.md 용사 카일): a man with a sword at dawn, behind his own hut. He stands over
     // the planted sword until someone comes, draws it, and says to raise theirs. Every blow is his own body; the blows
     // of the bosses already felled (메아리) come on his sword in their colour with their name; from the last phase a
-    // black Kyle does what he did a third of a second later. The straw dummies are this arena's pillars. He does not
+    // black Kyle takes every other blow. What the beats of his attacks do on the screen is WorldView.HeroKyle.Beats.cs. The straw dummies are this arena's pillars. He does not
     // die: he kneels and holds out the scabbard. The rules are World.HeroKyle.cs, the pictures HeroKyleArt. ----
     sealed partial class WorldView
     {
         const string KyleId = "hero_kyle";
-        // How long the black Kyle comes behind (boss_attacks.csv follow).
-        const float KyleShadeDelay = 0.35f;
 
         static readonly Color KyleWhite = new Color(1f, 0.98f, 0.94f);
         static readonly Color KyleBlack = new Color(0.16f, 0.1f, 0.2f);
@@ -59,8 +57,8 @@ namespace Game.Client
             var windUp = KylePose.Idle;
             var blow = KylePose.Idle;
             bool known = attack != null && HeroKyleArt.PosesOf(attack.Id, out windUp, out blow);
-            // The second of two cuts comes back the other way.
-            if (known && attack.Id == "cuts" && body.BossAgain) (windUp, blow) = (KylePose.CutBackAim, KylePose.CutBack);
+            bool stroke = false;
+            TrackKyleStrokes(body);
             if (dead)
             {
                 frame = 0;
@@ -86,6 +84,12 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < HeroKyleArt.RoarFrom ? rise : HeroKyleArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(pose) - HeroKyleArt.RoarFrom);
             }
+            else if (body.BossState != BossState.Stun && KyleStrokePose(body, ref sector, out var struck, out int at))
+            {
+                // Every stroke on its landing, whatever attack it is of.
+                stroke = true;
+                (pose, frame) = (struck, at);
+            }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 pose = KylePose.Walk;
@@ -99,7 +103,8 @@ namespace Game.Client
                 frame = HeroKyleArt.FrameAt(pose, Mathf.Clamp01(share));
                 if (body.Countered) frame = Mathf.Min(frame, Mathf.Max(0, HeroKyleArt.StrikeFrame(blow) - 1));
             }
-            else if (body.BossState == BossState.Telegraph && known)
+            // (Not once its strokes are over: then he stands at his guard.)
+            else if (body.BossState == BossState.Telegraph && known && (attack.Beats.Count == 0 || _kyleStruckAt < body.BossSince))
             {
                 // Wound up over most of the warning; the swing itself starts so that its strike falls on the landing.
                 float telegraph = TelegraphOf(body, attack);
@@ -123,7 +128,8 @@ namespace Game.Client
             else if (body.BossState == BossState.Recover && known && (attack.Shape != AttackShape.Counter || body.Countered))
             {
                 int f = KyleBlowFrame(blow, Mathf.Max(0, HeroKyleArt.StrikeFrame(blow)), since);
-                if (f >= 0) (pose, frame) = (blow, f);
+                // The strokes above have told a beaten attack's own.
+                if (f >= 0 && attack.Beats.Count == 0) (pose, frame) = (blow, f);
                 else if (attack.Id == "last_day")
                 {
                     // Spent: leaning on the sword as long as he is open.
@@ -143,7 +149,7 @@ namespace Game.Client
             int code = 1400000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             // The blade cutting the air as the blow begins.
-            if (frame == 0 && blow == pose && pose != KylePose.Idle && HeroKyleArt.StrikeFrame(pose) > 0)
+            if (!stroke && frame == 0 && blow == pose && pose != KylePose.Idle && HeroKyleArt.StrikeFrame(pose) > 0)
                 Hear(pose == KylePose.KnightSmash || pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.75f);
             body.Frame = code;
             string key = $"kyle/{view}/{pose}/{frame}/{phase}";
@@ -199,8 +205,11 @@ namespace Game.Client
             if (puff && !view.IsDead && body.BossPhase >= 3 && body.BossState != BossState.Dormant && body.BossState != BossState.Enter)
                 Chips(feet + body.Hip, Vector3.up, FxRamp.Smoke, 1, 12, 50);
 
+            KyleHabitLight(body, view);
             KyleNotoRing(body, winding && attack.Shape == AttackShape.Counter && !body.Countered, progress);
             NameEchoes(feet);
+            // The colour of the next stroke gathering along the blade.
+            if (puff && attack?.EchoOf != null && !view.IsDead && KyleNextTint() is KyleTint tint) Chips(feet + _kyleTip, Vector3.up, KyleRamp(tint), 1, 10, 120);
             if (!winding) return;
             if (_kyleCued != body.BossSince)
             {
@@ -211,11 +220,6 @@ namespace Game.Client
             {
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.015f + 0.05f * progress * progress);
                 if (puff && attack.Id == "last_day") Chips(feet + _kyleTip, Vector3.up, FxRamp.Smoke, 2, 18, 80);
-            }
-            else if (puff && attack.EchoOf != null)
-            {
-                // The colour gathering along the blade.
-                Chips(feet + _kyleTip, Vector3.up, KyleRamp(KyleTintOf(attack.Id)), 1, 10, 120);
             }
         }
 
@@ -245,7 +249,7 @@ namespace Game.Client
                     _kyleCuts = 0;
                     _kyleDusk = Time.time;
                     _kyleDawn = -1;
-                    _kyleDuskFor = TelegraphOf(body, attack) + attack.Count / Mathf.Max(0.1f, attack.Speed) + 1;
+                    _kyleDuskFor = attack.Beats.Max(b => b.LastLands) + 1;
                     ShowBossWords(view.Boss, "...그날도 이랬지.", 0.2f);
                     return;
             }
@@ -373,141 +377,6 @@ namespace Game.Client
 
         // ---- The blows landing ----
 
-        // One of his blows landed; false for anyone else's and for signs that strike no one.
-        bool KyleLanded(HazardState hazard)
-        {
-            var (boss, id) = BlowOf(hazard);
-            if (boss != KyleId) return false;
-            var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-            var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
-            var tint = KyleTintOf(id);
-            var color = KyleColor(HeroKyleArt.Plain(tint));
-            var ramp = KyleRamp(tint);
-            var c = new BossContext { Ramp = ramp, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
-            void Jolt(float most, float stop = 0)
-            {
-                if (!Settings.ScreenShake) return;
-                _shake = Mathf.Max(_shake, most);
-                if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
-            }
-            // The one spot his strokes leave, and the lee of a dummy, are not blows.
-            if (hazard.Warning == AttackWarning.Safe) return true;
-            var kyle = _others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == KyleId);
-            bool shades = kyle != null && kyle.BossPhase >= 3;
-            switch (id)
-            {
-                case "thrust":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    KyleLine(at + along * 0.8f, at + along * hazard.Size, 1.1f, KyleWhite);
-                    Chips(at + along * hazard.Size, along, FxRamp.Steel, 5, 18, 50);
-                    Jolt(0.1f);
-                    Hear(Sound.Hit, at + along * 2, 0.6f);
-                    if (shades) SendShade(kyle, KylePose.Thrust);
-                    return true;
-                case "cuts":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1, KyleWhite);
-                    Jolt(0.1f);
-                    Hear(Sound.Hit, at + along * 2, 0.6f);
-                    if (shades) SendShade(kyle, KylePose.Cut);
-                    return true;
-                case "shade_thrust":
-                    BlastLanded(hazard, FxRamp.Blood, sparks: false, chunks: false, light: false, wave: false);
-                    KyleLine(at + along * 0.8f, at + along * hazard.Size, 1.2f, KyleBlack);
-                    ShadeStruck(at + along * 2);
-                    return true;
-                case "shade_cut":
-                    BlastLanded(hazard, FxRamp.Blood, sparks: false, chunks: false, light: false, wave: false);
-                    KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1.1f, KyleBlack);
-                    ShadeStruck(at + along * 2);
-                    return true;
-                case "noto":
-                    // The answers, one across the other.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    if (hazard.Shape == HazardShape.Line) KyleLine(at, at + along * hazard.Size, 1.1f, KyleWhite);
-                    else KyleArc(at, along, hazard.Size, Mathf.Clamp(hazard.Width, 60, 340), 1, KyleWhite);
-                    Jolt(0.14f, 0.03f);
-                    Hear(Sound.KyleCut, at, 0.8f);
-                    return true;
-                case "read":
-                {
-                    // Cut where the roll ends: two strokes crossing on the spot.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    float reach = hazard.Size * 1.1f;
-                    KyleLine(at + new Vector3(-reach, reach * 0.7f, 0), at + new Vector3(reach, -reach * 0.7f, 0), 1.1f, KyleWhite);
-                    KyleLine(at + new Vector3(reach, reach * 0.7f, 0), at + new Vector3(-reach, -reach * 0.7f, 0), 1.1f, new Color(1f, 0.86f, 0.5f));
-                    if (kyle != null) KyleGhost(kyle, at - new Vector3(0, 0.4f, 0), Faded(KyleWhite, 0.55f), 0.3f);
-                    Jolt(0.12f, 0.03f);
-                    Hear(Sound.Hit, at, 0.7f);
-                    return true;
-                }
-                case "echo_general":
-                    // Mad general Morg's volley: a band of the floor on fire.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    c.Dir -= 90;
-                    if (hazard.Shape == HazardShape.Line) c.Dir += 90;
-                    AddBossFx(BossFx.FireBand, at, c);
-                    Jolt(0.12f);
-                    Hear(Sound.Hit, at, 0.5f);
-                    return true;
-                case "echo_samurai":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1.2f, color);
-                    Petals(at + along * 1.5f + new Vector3(0, 0.5f, 0), along, 10, 4.2f, 0.8f, 0.4f);
-                    Jolt(0.13f, 0.04f);
-                    Hear(Sound.Hit, at + along * 2, 0.8f);
-                    return true;
-                case "echo_knight":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: true, chunks: true, light: false);
-                    c.Ramp = FxRamp.Smoke;
-                    c.Size = 2.6f * Ppu;
-                    AddBossFx(BossFx.Slam, at + along * (hazard.Size * 0.6f), c);
-                    KyleArc(at, along, hazard.Size, hazard.Width, 1.2f, color);
-                    Jolt(0.26f, 0.05f);
-                    Hear(Sound.Thump, at, 1);
-                    return true;
-                case "echo_titan":
-                    BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: true, light: false);
-                    if (hazard.Shape == HazardShape.Line) AddBossFx(BossFx.Fissure, at, c);
-                    else AddBossFx(BossFx.FireCall, at, c);
-                    Jolt(0.2f);
-                    Hear(Sound.Thump, at, 0.8f);
-                    return true;
-                case "echo_void":
-                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, light: false, wave: false);
-                    if (hazard.Shape == HazardShape.Line) KyleLine(at, at + along * hazard.Size, 1.2f, color);
-                    else if (hazard.Shape == HazardShape.Cone) KyleArc(at, along, hazard.Size, hazard.Width, 1.1f, color);
-                    else AddBossFx(BossFx.Horizon, at, new BossContext { Ramp = FxRamp.Violet, Size = hazard.Size * Ppu, Inner = hazard.Size * 0.4f * Ppu, Seed = hazard.Id });
-                    Jolt(0.12f);
-                    Hear(Sound.Hit, at, 0.6f);
-                    return true;
-                case "flash":
-                    // One white line from end to end, the world stopped for a breath, then the mist in two.
-                    BlastLanded(hazard, FxRamp.Steel, sparks: false, chunks: false, light: false, wave: false);
-                    KyleLine(at, at + along * hazard.Size, 2.2f, KyleWhite, 0.12f);
-                    Hear(Sound.KyleFlashRelease, _self.Position, 1);
-                    ScreenFlash(new Color(1f, 1f, 1f, Settings.ReduceMotion ? 0.12f : 0.3f), 0.12f);
-                    Jolt(0.4f, 0.15f);
-                    return true;
-                case "last_day":
-                    BlastLanded(hazard, FxRamp.Blood, sparks: false, chunks: false, light: false, wave: false);
-                    KyleLine(at, at + along * hazard.Size, 1.7f, KyleRed, 0.03f);
-                    if (_kyleCuts == 0) Hear(Sound.KyleSevenRelease, _self.Position, 1);
-                    Hear(Sound.KyleCutHeavy, _self.Position, 0.55f);
-                    _kyleCuts++;
-                    Jolt(0.2f, 0.03f);
-                    if (_kyleCuts >= (_bossInView?.AttackOf(hazard.Cause).Attack?.Count ?? 7))
-                        Later(0.35f, () =>
-                        {
-                            _kyleDawn = Time.time;
-                            Hear(Sound.KyleDawnBreak, _self.Position, 1);
-                        });
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         // The picture of him as he is, left at a place and fading.
         void KyleGhost(Body body, Vector3 at, Color color, float life)
         {
@@ -516,76 +385,6 @@ namespace Game.Client
             ghost.flipX = body.Shape.flipX;
             ghost.sortingOrder = body.Shape.sortingOrder - 1;
             _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = life });
-        }
-
-        // ---- The black Kyle (his last phase): the same blow again from where he stood. ----
-
-        sealed class Shade
-        {
-            public SpriteRenderer Renderer;
-            public KylePose Blow;
-            public BossView View;
-            public float Since;
-            public int Frame = -1;
-        }
-
-        readonly List<Shade> _kyleShades = new List<Shade>();
-        const float KyleShadeLinger = 0.35f;
-
-        void SendShade(Body body, KylePose blow)
-        {
-            var (view, turned) = BossSectors[_kyleFaced.TryGetValue(body.EntityId, out int sector) ? sector : 6];
-            var renderer = Renderer(_root.transform, "Black Kyle", null, Color.clear);
-            renderer.transform.localPosition = body.Position;
-            renderer.flipX = turned;
-            renderer.sortingOrder = FootOrder(body.Position.y) + 1;
-            _kyleShades.Add(new Shade { Renderer = renderer, Blow = blow, View = view, Since = Time.time });
-        }
-
-        void UpdateShades()
-        {
-            for (int i = _kyleShades.Count - 1; i >= 0; i--)
-            {
-                var shade = _kyleShades[i];
-                float age = Time.time - shade.Since;
-                if (age > KyleShadeDelay + KyleShadeLinger)
-                {
-                    Object.Destroy(shade.Renderer.gameObject);
-                    _kyleShades.RemoveAt(i);
-                    continue;
-                }
-                var pose = shade.Blow;
-                int frame;
-                int strike = Mathf.Max(0, HeroKyleArt.StrikeFrame(pose));
-                if (age < KyleShadeDelay * 0.6f)
-                {
-                    pose = HeroKyleArt.WindUpOf(shade.Blow);
-                    frame = HeroKyleArt.FrameAt(pose, 0.4f + age / KyleShadeDelay);
-                }
-                else if (age < KyleShadeDelay) frame = Mathf.FloorToInt((age / KyleShadeDelay - 0.6f) / 0.4f * strike);
-                else
-                {
-                    frame = KyleBlowFrame(pose, strike, age - KyleShadeDelay);
-                    if (frame < 0) frame = HeroKyleArt.FramesOf(pose) - 1;
-                }
-                int code = (int)pose * 64 + frame;
-                if (code != shade.Frame)
-                {
-                    shade.Frame = code;
-                    var view = shade.View;
-                    shade.Renderer.sprite = Sprites.Get($"kyle/shade/{view}/{pose}/{frame}", () => HeroKyleArt.DrawShade(view, pose, frame), new Vector2(0.5f, HeroKyleArt.Floor / (float)HeroKyleArt.Height));
-                }
-                float alpha = age < KyleShadeDelay ? Mathf.Clamp01(age / 0.1f) * 0.85f : 0.85f * (1 - (age - KyleShadeDelay) / KyleShadeLinger);
-                shade.Renderer.color = new Color(1, 1, 1, alpha);
-            }
-        }
-
-        void ShadeStruck(Vector3 at)
-        {
-            KyleShadesStruck++;
-            Chips(at, Vector3.up, FxRamp.Smoke, 4, 16, 200);
-            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.08f);
-            Hear(Sound.KyleShade, at, 0.9f);
         }
 
         // ---- The straw dummies: this arena's pillars (World.HeroKyle.cs). ----

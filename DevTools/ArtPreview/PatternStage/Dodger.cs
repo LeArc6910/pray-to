@@ -17,8 +17,13 @@ namespace Game.Client
         readonly Boss _boss;
         long _seen = -1;
 
-        public Dodger(World world, Player player, Boss boss)
+        // How much less each landing counts than the one before it: at 1 a far one weighs as much as the next, at 0 when they
+        // land is not looked at, only where the marks are.
+        readonly float _fade;
+
+        public Dodger(World world, Player player, Boss boss, float fade = 0.5f)
         {
+            _fade = fade;
             _world = world;
             _player = player;
             _boss = boss;
@@ -88,7 +93,7 @@ namespace Game.Client
         }
 
         List<IGrouping<long, Hazard>> Landings(int reactionTicks, long after) => _world.Hazards
-            .Where(h => h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > after && _world.Tick - h.StartTick >= reactionTicks)
+            .Where(h => _fade > 0 && h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > after && _world.Tick - h.StartTick >= reactionTicks)
             .GroupBy(h => h.ResolveTick).OrderBy(g => g.Key).Take(4).ToList();
 
         bool Open(Vec2 from, Vec2 to) => _boss.Arena.Holds(to, -0.6f) && Clear(from, to)
@@ -107,7 +112,7 @@ namespace Game.Client
                     float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
                     if (over == 1 && !rolled && landing.Key - BotRoll.Ahead >= rollReady) (rolled, over) = (true, 0.15f);
                     cost += over * weight;
-                    weight *= 0.5f;
+                    weight *= _fade;
                 }
                 return cost;
             }

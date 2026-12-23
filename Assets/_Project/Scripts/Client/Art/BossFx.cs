@@ -196,6 +196,8 @@ namespace Game.Client
         // What every boss's beats get (Docs/BossRework.md 3, BossFx.Surge.cs): what gathers on the mark (a loop), what
         // stands up as it lands, what smoulders there after, and the light that runs to where it will come again.
         SurgeGather, SurgeBurst, SurgeAsh, SurgeThread,
+        // Where Kyle's sword went over all of a beat's shape.
+        KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
     }
 

@@ -3801,11 +3801,13 @@ namespace Game.Client
                     .Field("hands", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Hand > 0)).Field("held", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Held))
                     .Field("green", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Safe)).Raw('}'));
                 // The hero's (EB2, sweep.js "echo"): his hut, noto ring and the last day's red sky drawn; echoes named, black
-                // blows struck, strokes landed, dummies cut in two and standing, and the times he has knelt.
+                // blows struck, strokes landed, dummies cut in two and standing, and the times he has knelt;
+                // the way they roll as his sword's point shows it (RollHabit), cuts laid for it, and blows swung.
                 json.Field("echo", new Json('{').Field("house", root.View?.KyleHouseStands ?? false).Field("noto", root.View?.KyleNotoShown ?? false).Field("dusk", root.View?.KyleDuskShown ?? 0)
                     .Field("named", root.View?.KyleEchoesNamed ?? 0).Field("shades", root.View?.KyleShadesStruck ?? 0).Field("cuts", root.View?.KyleCutsLanded ?? 0)
                     .Field("cut", root.View?.KyleDummiesCut ?? 0).Field("standing", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Kind == PropKind.Pillar))
-                    .Field("yielded", root.View?.KyleYielded ?? 0).Raw('}'));
+                    .Field("yielded", root.View?.KyleYielded ?? 0)
+                    .Field("habit", root.View?.KyleHabitShown ?? 0).Field("habitCuts", root.View?.KyleHabitCuts ?? 0).Field("swings", root.View?.KyleSwings ?? 0).Raw('}'));
                 // The devourer's (EB6, sweep.js "devourer"): the void between the isles, its motion, how much of it is drawn, its
                 // parts on it, the inside of it, isles seen falling; who it holds, its throat's scales, its isles, how awakened.
                 // The isle nearest the player, its middle from them and its reach, for the bot that keeps to it (patterns.js).

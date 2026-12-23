@@ -94,7 +94,9 @@ namespace Game.Core
         // Where its shots will go, as the host says before they fly (EntityState.Aim).
         public int Aim { get; }
         // A boss winding up a burst or a spiral all the way round: the angle its first shot leaves at (radians).
-        public bool AimsRound => Kind == EntityKind.Boss && Aim > 0 && BossState != BossState.Down;
+        public bool AimsRound => Kind == EntityKind.Boss && Aim > 0 && BossState != BossState.Down && Boss?.ReadsHabits != true;
+        // A boss that reads the way you roll: which way it has seen most (EB2, World.BossAim).
+        public RollHabit Habit => Kind == EntityKind.Boss && Boss != null && Boss.ReadsHabits && BossState != BossState.Down && Aim >= (int)RollHabit.Toward && Aim <= (int)RollHabit.Right ? (RollHabit)Aim : RollHabit.None;
         public float AimAngle => World.AimAngle(Aim - 1);
         // One of a pair that is down (EB1): the seconds until it rises.
         public float DownSeconds => Kind == EntityKind.Boss && BossState == BossState.Down ? Aim * World.TickSeconds : 0;

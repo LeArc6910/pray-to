@@ -18,8 +18,98 @@ namespace Game.Client
                 case BossFx.KyleDusk: KyleDusk(c, t, o); life = float.MaxValue; return true;
                 case BossFx.KyleSeven: life = KyleSeven(c, t, o); return true;
                 case BossFx.KyleDawn: life = KyleDawn(c, t, o); return true;
+                case BossFx.KyleWake: life = KyleWake(c, t, o); return true;
                 default: life = 0; return false;
             }
+        }
+
+        // Where his sword went, over all of the shape a beat struck (Form; the origin and Dir are its): the blade seen many
+        // times over along its way, each fainter than the next, and what it cut thrown off square to it. A straight cut
+        // runs from end to end; a wide one is swept from one side to the other; a round one is two crossing it; a ring is
+        // the blade gone all the way round.
+        static float KyleWake(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.5f, run = 0.13f;
+            float R = Math.Max(16, c.Size);
+            var m = c.Ramp;
+            int seed = c.Seed;
+            void Blade(float x0, float y0, float x1, float y1, float born, float lasts, float strong)
+            {
+                float u = (t - born) / lasts;
+                if (u < 0 || u >= 1) return;
+                float shown = strong * Math.Min(1, 2.2f * (1 - u));
+                LineB(o, m, x0, y0, x1, y1, u < 0.6f ? 3 : 2, shown);
+                // Its bright edge, shorter than its light, so that it reads over the floor burning in the same colour.
+                if (u < 0.7f) LineB(o, FxRamp.Steel, x0 + (x1 - x0) * 0.15f, y0 + (y1 - y0) * 0.15f, x1 - (x1 - x0) * 0.04f, y1 - (y1 - y0) * 0.04f, u < 0.35f ? 2 : 1, shown);
+            }
+            void Thrown(float x, float y, float way, float born, int i)
+            {
+                float u = (t - born) / (0.3f + 0.1f * Rnd(seed, i, 871));
+                if (u < 0 || u >= 1) return;
+                float far = 26 * Out(u);
+                Put(o, i % 3 == 0 ? FxShape.Shard : FxShape.Streak, i % 4 == 0 ? FxRamp.Steel : m, i % 3 == 0 ? 6 : 8, i % 3 == 0 ? 1 : 2, x + Cos(way) * far, y + Sin(way) * far + 10 * u * (1 - u), 1 - u, i % 3 == 0 ? way + 400 * u : way);
+            }
+            switch (c.Form)
+            {
+                case HazardForm.Band:
+                {
+                    float dx = Cos(c.Dir), dy = Sin(c.Dir);
+                    // The blades side by side fill its width.
+                    int blades = Math.Clamp((int)(c.Width / 13), 2, 9);
+                    for (int i = 0; i < blades; i++)
+                    {
+                        float off = ((i + 0.5f) / blades - 0.5f) * c.Width * 0.9f, born = 0.02f * ((i * 2 + 1) % blades), head = R * Out(U(t, born, born + run));
+                        float from = R * 0.04f * (1 + i % 3), tail = Math.Max(from, head - R * (0.75f - 0.5f * U(t, 0.15f, life)));
+                        Blade(dx * tail - dy * off, dy * tail + dx * off, dx * head - dy * off, dy * head + dx * off, born, life - born, i == blades / 2 ? 1 : 0.65f);
+                    }
+                    for (int i = 0; i < 14; i++)
+                    {
+                        float at = R * (i + 0.5f) / 14, side = (i & 1) == 0 ? 1 : -1;
+                        Thrown(dx * at - dy * side * c.Width * 0.3f, dy * at + dx * side * c.Width * 0.3f, c.Dir + side * (70 - 20 * Rnd(c.Seed, i, 872)), run * at / R, i);
+                    }
+                    break;
+                }
+                case HazardForm.Cone:
+                {
+                    int blades = Math.Clamp((int)(c.Width / 14), 5, 15);
+                    for (int i = 0; i < blades; i++)
+                    {
+                        float share = (i + 0.5f) / blades, a = c.Dir + (share - 0.5f) * c.Width, born = run * share;
+                        float near = R * (0.16f + 0.1f * (i % 3)), far = R * (0.97f - 0.05f * (i % 2));
+                        Blade(Cos(a) * near, Sin(a) * near, Cos(a) * far, Sin(a) * far, born, 0.16f + 0.2f * share, 0.55f + 0.45f * share);
+                        Thrown(Cos(a) * R * 0.85f, Sin(a) * R * 0.85f, a + 40, born, i);
+                    }
+                    break;
+                }
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    const int blades = 16;
+                    float middle = (c.Inner + R) / 2, half = Math.Max(10, (R - c.Inner) * 0.46f);
+                    for (int i = 0; i < blades; i++)
+                    {
+                        float share = i / (float)blades, a = c.Dir + share * 360, born = run * 1.4f * share;
+                        // Leaning into its way round.
+                        float lean = a + 62, x = Cos(a) * middle, y = Sin(a) * middle;
+                        Blade(x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, born, 0.24f, 0.9f);
+                        Thrown(x, y, a, born, i);
+                    }
+                    break;
+                }
+                default:
+                {
+                    for (int i = 0; i < 6; i++)
+                    {
+                        // Two sets crossing, one after the other.
+                        float a = (i < 3 ? -34 : 34) + 180 * Rnd(c.Seed, 1, 873) + 5 * (i % 3 - 1), off = (i % 3 - 1) * R * 0.3f, reach = R * (i % 3 == 1 ? 1 : 0.85f);
+                        float ox = -Sin(a) * off, oy = Cos(a) * off;
+                        Blade(ox - Cos(a) * reach, oy - Sin(a) * reach, ox + Cos(a) * reach, oy + Sin(a) * reach, i < 3 ? 0 : 0.07f, 0.32f, i % 3 == 1 ? 1 : 0.6f);
+                    }
+                    for (int i = 0; i < 12; i++) Thrown(Cos(i * 30) * R * 0.3f, Sin(i * 30) * R * 0.3f, i * 30, 0.02f, i);
+                    break;
+                }
+            }
+            return life;
         }
 
         // The mist of the clearing drawn in to the sword behind his back: puffs set out from all over the floor, slow
@@ -154,11 +244,11 @@ namespace Game.Client
             FxLayers.Light(o, FxRamp.Fire, R * (0.6f + 0.5f * p), 0.2f + 0.45f * p, 0, 0, 1);
         }
 
-        // The seven strokes' air (the origin is the middle of the clearing; each stroke draws its own line, WorldView):
+        // The seven beats' air (the origin is the middle of the clearing; each stroke draws its own line, WorldView):
         // a wave out as the first falls, embers whipped round faster and faster until the last.
         static float KyleSeven(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 3.1f;
+            const float life = 3.6f;
             float R = Math.Max(32, c.Size), u = t / life;
             int from = o.Count;
             FxLayers.Shock(o, FxRamp.Blood, t, 0, R * 0.7f, 0, 0, 0.5f);

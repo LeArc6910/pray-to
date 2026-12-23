@@ -80,6 +80,7 @@ namespace Game.Client
             }
             TwinBlit(sheet, HeroKyleArt.NotoRing(0), 310, 4, ground);
             TwinBlit(sheet, HeroKyleArt.NotoRing(3), 310, 48, ground);
+            for (int step = 0; step < 4; step++) TwinBlit(sheet, HeroKyleArt.HabitMark(step), 236 + step * 18, 100, ground);
             TwinBlit(sheet, HeroKyleArt.House(0), 4, 90, ground);
             TwinBlit(sheet, HeroKyleArt.House(1), 116, 90, ground);
             TwinBlit(sheet, HeroKyleArt.Castle(0), 4, 180, ground);

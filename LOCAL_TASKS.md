@@ -1363,6 +1363,14 @@ DevTools/Local/setup.sh --commit
 - (사람) 왕의 소리와 싸움 음악이 듣기 싫지 않은지. 실제 휴대폰에서 밤 화면이 너무 어둡지 않은지
 - 결과: (비어 있음)
 
+### 2026-12-23 다시 만든 용사 카일 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/WorldView.HeroKyle.Beats.cs`, `Scripts/Client/Art/HeroKyleArt.Beats.cs`
+- 왜: 카일을 새 기준으로 다시 만들었다(`Docs/BossRework.md` 4.3). 클라우드는 `.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`HeroKyleTests`, `BossBeatsTests`), Console에 컴파일 오류 없음
+- (사람) 싸워 보기: 칼끝의 금빛(내가 자주 구르는 쪽)을 싸우면서 읽을 수 있는지, 받아 베기에서 손이 멈춰지는지, 불화살 메아리(일곱 박)와 마지막 날이 지나치지 않은지. 2026-12-22 용사 카일 항목의 싸움 질문은 옛 설계라 이것으로 대신한다
+- 결과: (비어 있음)
+
 ### 2026-12-23 다시 만든 역병 군단장 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/BossFloor.cs`, `Scripts/Client/WorldView.PlagueMarshal.Rot.cs`, `Scripts/Client/Art/PlagueMarshalArt.Rot.cs`

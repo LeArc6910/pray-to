@@ -503,7 +503,7 @@ namespace Game.Client
             {
                 "thrust" or "shade_thrust" => KylePose.Thrust,
                 "cuts" or "shade_cut" => KylePose.Cut,
-                "noto" => KylePose.NotoCut,
+                "noto" or "noto_answer" => KylePose.NotoCut,
                 "read" => KylePose.ReadCut,
                 "echo_general" => KylePose.GeneralCall,
                 "echo_samurai" => KylePose.SamuraiCut,

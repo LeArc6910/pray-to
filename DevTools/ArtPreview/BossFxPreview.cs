@@ -173,6 +173,21 @@ namespace Game.Client
                 ("last_day after", BossFx.KyleDawn, FxRamp.Holy, false, new[] { 0.05f, 0.2f, 0.4f, 0.6f, 0.9f, 1.2f, 1.6f, 2.1f }),
             })
                 Add("hero_kyle", name, fx, HazardForm.Circle, 10.5f, 0, 0, ramp, r => { r.Warning = gather; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; r.Context.Dir = 20; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = (344, 344, 0.5f); });
+            // Where his sword goes over each shape a beat may strike.
+            foreach (var (name, form, size, width, ramp) in new[]
+            {
+                ("wake band", HazardForm.Band, 12f, 2.4f, FxRamp.Steel), ("wake cone", HazardForm.Cone, 5f, 170f, FxRamp.Blossom),
+                ("wake circle", HazardForm.Circle, 3f, 0f, FxRamp.Violet), ("wake ring", HazardForm.Donut, 5f, 2f, FxRamp.Blood),
+            })
+                Add("hero_kyle", name, BossFx.KyleWake, form, size, width, 0, ramp, r =>
+                {
+                    r.Times = new[] { 0.02f, 0.05f, 0.09f, 0.13f, 0.18f, 0.25f, 0.34f, 0.44f };
+                    r.Context.Form = form;
+                    r.Context.Width = form == HazardForm.Cone ? width : width * T;
+                    if (form == HazardForm.Donut) r.Context.Inner = width * T;
+                    if (form == HazardForm.Band) (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 80, 0.06f, 0.5f);
+                    else (r.Wide, r.Tall, r.AtX, r.AtY) = (192, 192, form == HazardForm.Cone ? 0.35f : 0.5f, 0.5f);
+                });
             var after = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4f, 4.8f };
             var land = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.75f, 1.1f, 1.5f };
             foreach (var (name, fx, gather, times) in new[]

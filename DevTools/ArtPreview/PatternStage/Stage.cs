@@ -35,6 +35,7 @@ namespace Game.Client
         const float TailSeconds = 0.7f;
         const float MostSeconds = 9;
         const int Tries = 10;
+        static readonly float[] Fades = { 0.5f, 1, 0 };
         const float PairApart = 5;
         const int PixelsPerTile = 16;
         // The world of the test ground (Client/TestGround.Seed): every boss has its place in it.
@@ -157,9 +158,10 @@ namespace Game.Client
         {
             Film best = null;
             _walls = _wallsDrawn = _edges = _edgesDrawn = false;
-            for (int i = 0; i < Tries; i++)
+            // From each place looking mostly at the next landing, then weighing them all alike, then only at where the marks are.
+            for (int i = 0; i < Tries * Fades.Length; i++)
             {
-                var film = Take(bodyId, attack, phase, i, before);
+                var film = Take(bodyId, attack, phase, i / Fades.Length, before, Fades[i % Fades.Length]);
                 if (film == null) return best;
                 if (best == null || film.Hits < best.Hits) best = film;
                 if (best.Hits == 0) break;
@@ -167,7 +169,7 @@ namespace Game.Client
             return best;
         }
 
-        Film Take(string bodyId, BossAttack attack, int phase, int nth, string before)
+        Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
             var actor = Prepare(bodyId, attack, phase, nth);
             if (before != null) Play(before);
@@ -178,7 +180,7 @@ namespace Game.Client
             _middle = Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
             if (Dial) WideDial();
             var film = new Film { Width = _width, Height = _height };
-            var dodger = new Dodger(World, _player, actor);
+            var dodger = new Dodger(World, _player, actor, fade);
             // What only turns the floor about is seen by how it goes on turning.
             float tail = attack.Shape == AttackShape.Wind ? 3 : TailSeconds;
             if (Dial)

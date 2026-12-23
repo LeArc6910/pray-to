@@ -69,7 +69,7 @@ royal_colossus,왕국 거신 쓰러뜨리기,도는 바늘을 앞질러 걷거�
 plague_marshal,역병 군단장 쓰러뜨리기,버섯 숲 깊은 문 너머다. 쥐 더미를 부숴 썩은 땅을 되찾고 흩어지면 쥐 떼 하나를 깨고 나간다,,boss:plague_marshal,healing_potion:6,
 gate_twins,검은 성 문지기 쓰러뜨리기,한쪽만 쓰러뜨리면 되살아난다. 둘의 체력을 맞춰 깎아 같이 쓰러뜨린다,,boss:gate_twins,healing_potion:6,
 void_devourer,문 너머의 포식자 쓰러뜨리기,물안개 항구의 큰 문 너머다. 지나갈 때 지느러미와 꼬리를 부수고 삼켜지면 공격을 연타한다,,boss:void_devourer,healing_potion:8,
-hero_kyle,용사 카일의 시험 넘기,오두막 뒤 샛길 공터에서 새벽(4~7시)에 수련 허수아비 넷을 쓰러뜨린다. 구른 자리를 읽히니 두 번 굴러라,,boss:hero_kyle,healing_potion:6,
+hero_kyle,용사 카일의 시험 넘기,오두막 뒤 공터에서 새벽(4~7시)에 허수아비 넷을 벤다. 칼끝 금빛은 네가 자주 구르는 쪽이다,,boss:hero_kyle,healing_potion:6,
 fallen_apostle,검은 날개의 사도 물리치기,밤의 신전 안뜰이다. 날개를 접으면 손을 멈추고 심판은 켜진 석등 곁에서 버틴다,,boss:fallen_apostle,healing_potion:8,
 second_class,둘째 클래스 고르기,레벨 25에 [스킬] 탭에서 둘째 클래스를 고른다(무료),,classes:2,mana_potion:3,
 mithril_pickaxe,미스릴 곡괭이 만들기,용암 지대의 흑요석은 미스릴 곡괭이 이상이어야 캐진다. 작업대에서 미스릴 주괴 3개로 만든다,,have:mithril_pickaxe,xp:60,
