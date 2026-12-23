@@ -328,6 +328,22 @@ namespace Game.Client
             return true;
         }
 
+        // Where their blades went: a ridge of ice for one, a tongue of fire for the other (BossStrokeArt), round a wedge or
+        // down a line.
+        void TwinSweep(Vector3 at, Vector3 along, HazardState hazard, bool ember)
+        {
+            var stroke = ember ? BossStroke.Flame : BossStroke.Ice;
+            KyleArc(at, along, hazard.Size * 0.95f, hazard.Width, 1.5f, TwinBright(ember), stroke);
+            KyleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.92f, 1.25f, TwinColor(ember), stroke);
+            KyleArc(at, along, hazard.Size * 0.38f, hazard.Width * 0.84f, 1, TwinBright(ember), stroke);
+        }
+
+        void TwinThrust(Vector3 at, Vector3 along, HazardState hazard, bool ember)
+        {
+            if (hazard.Shape != HazardShape.Line) return;
+            KyleLine(at, at + along * hazard.Size, Mathf.Clamp(hazard.Width * 0.4f, 0.9f, 1.7f), TwinBright(ember), 0, ember ? BossStroke.Flame : BossStroke.Ice);
+        }
+
         // Where one of their blows lands; false for anyone else's.
         bool GateTwinsLanded(HazardState hazard)
         {
@@ -344,6 +360,7 @@ namespace Game.Client
             // Its own colour over the shape, and nothing else of the shared landing: the rest is what stands up.
             void Lay(bool wave = false) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: wave);
             void Crack(float volume) => HearOnce(ref ember ? ref _twinHeardFire : ref _twinHeardIce, ember ? Sound.GateEmbers : Sound.GateIceCrack, at, volume);
+            var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             string beat = BeatOf(hazard)?.Id;
             if (IsStorm(BeatOf(hazard)))
             {
@@ -356,12 +373,14 @@ namespace Game.Client
                 case "ice_lance":
                     // A lance of ice down the line, blades breaking up through the floor behind it.
                     Lay();
+                    TwinThrust(at, along, hazard, ember);
                     StandOver(hazard, ember);
                     Shake(0.14f);
                     Crack(0.8f);
                     return true;
                 case "frost_rush":
                     Lay();
+                    TwinThrust(at, along, hazard, ember);
                     StandOver(hazard, ember);
                     Shake(0.16f);
                     Crack(0.8f);
@@ -372,8 +391,7 @@ namespace Game.Client
                     Lay();
                     if (hazard.Shape == HazardShape.Cone)
                     {
-                        c.Width = hazard.Width;
-                        AddBossFx(BossFx.Cleave, at, c);
+                        TwinSweep(at, along, hazard, ember);
                         Hear(Sound.Hit, at, 0.7f);
                     }
                     StandOver(hazard, ember);

@@ -327,8 +327,9 @@ namespace Game.Client
 
         // ---- Where the blade went ----
 
-        // A straight cut in a colour: a glow, the white line, and a beat later its two edges parting.
-        void KyleLine(Vector3 from, Vector3 to, float heavy, Color color, float hold = 0)
+        // A straight cut in a colour: a glow, the white line, and a beat later its two edges parting. In the shape of whose
+        // stroke it is (BossStroke; Kyle's own unless told).
+        void KyleLine(Vector3 from, Vector3 to, float heavy, Color color, float hold = 0, BossStroke stroke = BossStroke.Echo)
         {
             var along = to - from;
             float length = along.magnitude;
@@ -339,7 +340,7 @@ namespace Game.Client
             void Line(float span, float weight, Color tone, float life, int order, Vector3 drift)
             {
                 int pixels = Mathf.Clamp(Mathf.RoundToInt(span * Sprites.PixelsPerUnit / 8f) * 8, 16, 400);
-                var line = Renderer(_root.transform, "Kyle's cut", Sprites.Centered("fx/slash/" + pixels, () => EffectArt.Slash(pixels)), tone);
+                var line = Renderer(_root.transform, "Kyle's cut", Sprites.Centered($"fx/stroke/{stroke}/{pixels}", () => BossStrokeArt.Line(stroke, pixels)), tone);
                 line.transform.localPosition = middle;
                 line.transform.localRotation = Quaternion.Euler(0, 0, angle);
                 var scale = new Vector3(span * Sprites.PixelsPerUnit / pixels, weight, 1);
@@ -357,14 +358,14 @@ namespace Game.Client
         }
 
         // The blade bent round a point, so many degrees wide.
-        void KyleArc(Vector3 at, Vector3 along, float radius, float degrees, float heavy, Color color)
+        void KyleArc(Vector3 at, Vector3 along, float radius, float degrees, float heavy, Color color, BossStroke stroke = BossStroke.Echo)
         {
             float facing = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
             int pixels = Mathf.Clamp(Mathf.RoundToInt(radius * Sprites.PixelsPerUnit / 4f) * 4, 12, 160);
             int wide = Mathf.Clamp(Mathf.RoundToInt(degrees / 10f) * 10, 30, 340);
             void Arc(float size, Color tone, float life, int order)
             {
-                var arc = Renderer(_root.transform, "Kyle's cut", Sprites.Centered($"fx/slasharc/{pixels}/{wide}", () => EffectArt.SlashArc(pixels, wide)), tone);
+                var arc = Renderer(_root.transform, "Kyle's cut", Sprites.Centered($"fx/strokearc/{stroke}/{pixels}/{wide}", () => BossStrokeArt.Arc(stroke, pixels, wide)), tone);
                 arc.transform.localPosition = at;
                 arc.transform.localRotation = Quaternion.Euler(0, 0, facing);
                 arc.transform.localScale = Vector3.one * (size * Sprites.PixelsPerUnit / pixels);

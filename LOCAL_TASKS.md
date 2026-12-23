@@ -1371,6 +1371,16 @@ DevTools/Local/setup.sh --commit
 - (사람) 싸워 보기: 머리 위 표식과 바닥 색을 싸우면서 알아볼 수 있는지, 표식을 지우러 반대 색 바닥을 밟게 되는지, 문을 닫는 맹세에서 "반대 색 칸이 산다"를 첫 판에 알아차리는지, 재의 벽과 묶인 줄이 너무 바쁘지 않은지. 새 소리(표식 붙음·터짐)도 들어 본다. 2026-12-22 쌍둥이 항목의 싸움 질문은 옛 설계라 이것으로 대신한다
 - 결과: (비어 있음)
 
+### 2026-12-24 넓어진 평타와 보스마다 다른 획 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/Art/BossStroke.cs`, `Scripts/Client/Art/BossFx.RoyalColossus.cs`
+- 왜: 엔드게임 보스의 좁은 평타 다섯을 넓히고 이펙트 셋을 고쳤다(`Docs/BossRework.md` 7.7). 클라우드는 `.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`BossBeatsTests`, `HeroKyleTests`), Console에 컴파일 오류 없음
+- (사람) 카일과 모르비스: 곧은 찌르기와 창 찌르기가 넓어진 뒤 버겁지 않은지. 봇으로는 이 둘이 가장 많이 어려워졌다
+- (사람) 휴대폰에서 포식자 별 흩뿌리기의 별과 줄 사이에 설 자리가 보이는지
+- (사람) 카일·사도·모르비스·쌍둥이의 베는 자국이 움직일 때도 서로 달라 보이는지, 거신 정오의 종이 시계의 종소리처럼 느껴지는지
+- 결과: (비어 있음)
+
 ### 2026-12-24 사도의 각성 단계표 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 `Data/Bosses/boss_awaken.csv`가 `GameSheets`에 물린다. 새 파일의 `.meta`가 생기면 커밋한다: `Data/Bosses/boss_awaken.csv`, `Scripts/Core/Simulation/BossAwakenSheet.cs`

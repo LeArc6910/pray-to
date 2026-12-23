@@ -94,19 +94,30 @@ namespace Game.Client
                     float a = c.Dir - open / 2 + open * (k + 0.5f) / 9;
                     Put(o, FxShape.Streak, k % 2 == 0 ? Black : FxRamp.Blood, 16 + (k & 1) * 6, 2, Cos(a) * R * front * 0.85f, Sin(a) * R * front * 0.85f, 1 - t / 0.22f, a);
                 }
-            const int rows = 5;
-            for (int r = 0; r < rows; r++)
+            // The floor under it blackens first, so that nothing between the fires is bare.
+            int from = o.Count;
+            for (int i = 0; i < 9; i++)
             {
-                float far = R * (r + 0.8f) / rows - 3;
-                int wide = 2 + (int)(far * open / 57.3f / 9);
-                float born = 0.14f * far / R;
-                for (int i = 0; i < wide; i++)
-                {
-                    float a = c.Dir - open / 2 + open * (i + 0.5f + 0.5f * (Rnd(c.Seed, r * 40 + i, 711) - 0.5f)) / wide;
-                    Tongue(o, Cos(a) * far, Sin(a) * far, (r == rows - 1 ? 15 : 10) + 8 * Rnd(c.Seed, r * 40 + i, 712), (t - born) / 0.52f, i + r);
-                }
+                bool near = i < 3;
+                float a = c.Dir + open * ((near ? (i + 0.5f) / 3 : (i - 2.5f) / 6) - 0.5f), far = R * (near ? 0.34f : 0.76f), born = 0.14f * far / R;
+                Put(o, FxShape.Scorch, Black, Even(R * (near ? 0.44f : 0.52f) * (0.6f + 0.4f * Out(U(t, born, born + 0.12f)))), (i + c.Seed) & 3, Cos(a) * far, Sin(a) * far, 0.8f * U(t, born, born + 0.05f) * (1 - U(t, 0.5f, life)));
             }
-            for (int i = 0; i < 8; i++)
+            Lower(o, from);
+            // Fires strewn evenly over the whole of it, tall at the front and at the rim; as big as the room each has.
+            const int fires = 36, rim = 11;
+            float room = (float)Math.Sqrt(R * R * open / 57.3f / 2 / fires);
+            for (int i = 0; i < fires; i++)
+            {
+                (float sa, float sr) = Strewn(c.Seed, i, 711);
+                float a = c.Dir + open * 0.96f * (sa - 0.5f), far = R * (0.1f + 0.8f * (float)Math.Sqrt(sr));
+                Tongue(o, Cos(a) * far, Sin(a) * far, room * (0.85f + 0.5f * Rnd(c.Seed, i, 712)), (t - 0.14f * far / R) / (0.5f + 0.12f * Rnd(c.Seed, i, 715)), i);
+            }
+            for (int i = 0; i < rim; i++)
+            {
+                float a = c.Dir + open * ((i + 0.5f + 0.5f * (Rnd(c.Seed, i, 716) - 0.5f)) / rim - 0.5f);
+                Tongue(o, Cos(a) * (R - 5), Sin(a) * (R - 5), room * (1.05f + 0.4f * Rnd(c.Seed, i, 717)), (t - 0.13f) / 0.56f, i + 3);
+            }
+            for (int i = 0; i < 6; i++)
             {
                 float a = c.Dir + open * (Rnd(c.Seed, i, 713) - 0.5f), u = t / (0.4f + 0.3f * Rnd(c.Seed, i, 714));
                 if (u >= 1) continue;
@@ -151,10 +162,17 @@ namespace Game.Client
             FxLayers.Light(o, FxRamp.Shade, R, 0.6f * (1 - t / life), Cos(c.Dir) * R * 0.4f, Sin(c.Dir) * R * 0.4f, 2);
             for (int k = 0; k < 3; k++)
             {
-                float u = (t - 0.03f * k) / 0.3f;
+                // Three claws raking across side by side, each fat in the middle and hooked at its end.
+                float u = (t - 0.03f * k) / 0.34f;
                 if (u < 0 || u >= 1) continue;
-                float swing = c.Dir + open * 0.3f * (Out(u) * 2 - 1) * (k == 1 ? -1 : 1);
-                Put(o, FxShape.Crescent, k == 1 ? Black : FxRamp.Shade, Even(R * (0.95f - 0.2f * k)), 60 + 10 * (int)(4 * Math.Min(1, 3 * u)), 0, 0, 1 - u * u, swing);
+                float swept = Out(Math.Min(1, 3.2f * u)), far = R * (0.96f - 0.21f * k), start = c.Dir - open * (0.46f - 0.05f * k);
+                const int parts = 7;
+                for (int i = 0; i < parts; i++)
+                {
+                    float p = i / (float)parts * swept, q = (i + 1) / (float)parts * swept, end = i == parts - 1 ? 0.8f : 1;
+                    float a = start + open * 0.92f * p, b = start + open * 0.92f * q;
+                    LineB(o, k == 1 ? Black : FxRamp.Shade, Cos(a) * far, Sin(a) * far, Cos(b) * far * end, Sin(b) * far * end, i is 0 or parts - 1 ? 1 : i is 1 or parts - 2 ? 2 : 3, 1 - u * u);
+                }
             }
             for (int i = 0; i < 12; i++)
             {

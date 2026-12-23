@@ -744,6 +744,7 @@ namespace Game.Client
             images.Add(new List<PixelImage> { EffectArt.WarningSign(), EffectArt.Rock(7), EffectArt.Rock(13), EffectArt.Petal(0), EffectArt.Petal(1), EffectArt.Petal(2) });
             // The lines the samurai's cuts leave (2026-11-13): straight, and bent round a wedge.
             images.Add(new List<PixelImage> { EffectArt.Slash(32), EffectArt.Slash(96), EffectArt.SlashArc(44, 150) });
+            foreach (BossStroke stroke in Enum.GetValues(typeof(BossStroke))) images.Add(new List<PixelImage> { BossStrokeArt.Line(stroke, 48), BossStrokeArt.Line(stroke, 160), BossStrokeArt.Arc(stroke, 44, 150) });
             // What the silk mother leaves on the floor and throws (2026-11-13): webs, a pool of venom bubbling, gobs.
             images.Add(new List<PixelImage> { EffectArt.Web(61, 0), EffectArt.Web(61, 1), EffectArt.Web(90, 2), EffectArt.Glob(9, true), EffectArt.Glob(7, false) });
             images.Add(Enumerable.Range(0, EffectArt.VenomFrames).Select(f => EffectArt.VenomPool(48, f)).ToList());

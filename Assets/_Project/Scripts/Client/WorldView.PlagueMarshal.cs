@@ -404,7 +404,7 @@ namespace Game.Client
                     // The spear itself, from hand to wall, and the furrow it leaves.
                     Under(FxRamp.Dust);
                     var tip = at + along * hazard.Size;
-                    KyleLine(at + along * 0.8f, tip, beat == "thrust" ? 1.5f : 1.2f, MarshalBrass);
+                    KyleLine(at + along * 0.8f, tip, beat == "thrust" ? 1.5f : 1.2f, MarshalBrass, 0, BossStroke.Spear);
                     Scars(at, along, hazard.Size, 0);
                     for (float d = 2; d < hazard.Size; d += 2) Chips(at + along * d, along, FxRamp.Dust, 2, 14, 100);
                     Chips(tip, along, FxRamp.Steel, 5, 18, 60);

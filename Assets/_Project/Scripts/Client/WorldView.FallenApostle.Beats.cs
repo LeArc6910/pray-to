@@ -322,7 +322,7 @@ namespace Game.Client
                 // Through everything on its way, and in at the lamp.
                 var end = at + along * hazard.Size;
                 Plain(FxRamp.Holy, 0.8f);
-                KyleLine(at, end, Mathf.Clamp(hazard.Width * 0.6f, 0.8f, 1.4f), ApostleLilac);
+                ApostleLine(at, end, Mathf.Clamp(hazard.Width * 0.6f, 0.8f, 1.4f), ApostleLilac);
                 Say(Sound.ApostleRecall, NearestOn(at, along, hazard.Size));
                 if (once)
                 {
@@ -336,8 +336,8 @@ namespace Game.Client
             {
                 var end = at + along * hazard.Size;
                 Plain(FxRamp.Violet);
-                KyleLine(at, end, 1.5f, kind == "star" ? ApostleInk : ApostleViolet, 0.06f);
-                KyleLine(at, end, 0.7f, Color.white);
+                ApostleLine(at, end, 1.5f, kind == "star" ? ApostleInk : ApostleViolet, 0.06f);
+                ApostleLine(at, end, 0.7f, Color.white);
                 Chips(end, along, FxRamp.Dust, 5, 22, 80);
                 Molt(at + along * hazard.Size / 2 + new Vector3(0, 0.6f, 0), 2, 1.2f, false);
                 Hear(Sound.ApostleRush, NearestOn(at, along, hazard.Size), 0.9f);
@@ -350,7 +350,7 @@ namespace Game.Client
                 case HazardForm.Band when id == "feather_rain" || id == "fallen_rain":
                     // A wall of them down out of the sky.
                     Plain(FxRamp.Violet, 0.8f);
-                    KyleLine(at, at + along * Mathf.Min(hazard.Size, 60), 1, ApostleViolet);
+                    ApostleLine(at, at + along * Mathf.Min(hazard.Size, 60), 1, ApostleViolet);
                     if (once) ApostleWalls++;
                     Say(Sound.ApostleWall, NearestOn(at, along, hazard.Size));
                     Jolt(id == "fallen_rain" ? 0.24f : 0.15f, id == "fallen_rain" ? 0.03f : 0);
@@ -358,7 +358,7 @@ namespace Game.Client
                 case HazardForm.Band:
                     // Thrown, and standing in the stone at its end.
                     Plain(FxRamp.Violet, 0.8f);
-                    KyleLine(at + along * 0.8f, at + along * hazard.Size, 0.8f, ApostleViolet);
+                    ApostleLine(at + along * 0.8f, at + along * hazard.Size, 0.8f, ApostleViolet);
                     Chips(at + along * hazard.Size, along, FxRamp.Dust, 3, 14, 60);
                     Say(Sound.ApostleFeathers, at, 0.8f);
                     Say(Sound.ApostleQuills, at + along * hazard.Size * 0.6f, 0.8f);
@@ -368,9 +368,9 @@ namespace Game.Client
                 {
                     bool back = kind == "pin2";
                     Plain(FxRamp.Violet);
-                    KyleArc(at, along, hazard.Size * 0.96f, hazard.Width, 1.4f, back ? ApostleLilac : ApostleViolet);
-                    KyleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.9f, 1.1f, back ? ApostleViolet : ApostleLilac);
-                    KyleArc(at, along, hazard.Size * 0.36f, hazard.Width * 0.8f, 0.8f, Color.white);
+                    ApostleArc(at, along, hazard.Size * 0.96f, hazard.Width, 1.4f, back ? ApostleLilac : ApostleViolet);
+                    ApostleArc(at, along, hazard.Size * 0.66f, hazard.Width * 0.9f, 1.1f, back ? ApostleViolet : ApostleLilac);
+                    ApostleArc(at, along, hazard.Size * 0.36f, hazard.Width * 0.8f, 0.8f, Color.white);
                     Molt(at + along * 3, 4, 1.6f, false);
                     Say(Sound.Hit, at + along * 2, 0.5f);
                     Jolt(0.2f, 0.03f);
@@ -386,7 +386,7 @@ namespace Game.Client
                     for (int i = 0; i < 4; i++)
                     {
                         var side = Quaternion.Euler(0, 0, 90 * i + 25) * Vector3.right;
-                        KyleArc(at, side, middle, 84, 1.3f, i % 2 == 0 ? ApostleViolet : ApostleLilac);
+                        ApostleArc(at, side, middle, 84, 1.3f, i % 2 == 0 ? ApostleViolet : ApostleLilac);
                         Molt(at + side * middle, 1, 1.4f, false);
                     }
                     if (once) Shockwave(at, hazard.Size, pale ? Color.white : ApostleLilac);
@@ -410,8 +410,8 @@ namespace Game.Client
                     Shockwave(at, hazard.Size * 1.15f, ApostleLilac, bold: true);
                     AddFlash(at, hazard.Size * 0.8f, ApostleViolet, FlashKind.Burst);
                     float reach = hazard.Size * 0.9f;
-                    KyleLine(at + new Vector3(0, reach, 0), at + new Vector3(0, -reach * 0.7f, 0), 1.3f, ApostleViolet);
-                    KyleLine(at + new Vector3(-reach, 0, 0), at + new Vector3(reach, 0, 0), 1.3f, ApostleLilac);
+                    ApostleLine(at + new Vector3(0, reach, 0), at + new Vector3(0, -reach * 0.7f, 0), 1.3f, ApostleViolet);
+                    ApostleLine(at + new Vector3(-reach, 0, 0), at + new Vector3(reach, 0, 0), 1.3f, ApostleLilac);
                     Molt(at + new Vector3(0, 0.8f, 0), great ? 10 : 6, 2.2f, false);
                     once = true;
                     Hear(Sound.ApostleLand, at, great ? 1 : 0.85f);

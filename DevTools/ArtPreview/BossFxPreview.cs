@@ -213,6 +213,15 @@ namespace Game.Client
                 ("dawn after", BossFx.DemonDawn, 10f, 0f, true, false, new[] { 0.05f, 0.2f, 0.5f, 0.8f, 1.2f, 1.6f, 2.1f, 2.7f }),
             })
                 Add("old_demon_king", name, fx, width > 0 ? HazardForm.Cone : HazardForm.Circle, size, width, 0, FxRamp.Blackfire, r => { r.Warning = gather; r.NoShape = big; r.Finisher = big; r.Context.Inner = big ? size * T : 0; r.Context.Width = width; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = big ? (344, 344, 0.5f) : (136, 136, 0.45f); });
+            // The gesture as it is thrown (Docs/BossRework.md 7.7: nothing bare between its fires), and the colossus's bell.
+            Add("old_demon_king", "gesture", BossFx.DemonGesture, HazardForm.Cone, 11f, 170, 0, FxRamp.Blackfire, r => { r.Context.Width = 170; (r.Wide, r.Tall, r.AtX, r.AtY) = (264, 400, 0.18f, 0.5f); });
+            foreach (var (name, fx, size, count, times) in new[]
+            {
+                ("noon_bell gather", BossFx.ColossusHours, 4f, 0, null), ("noon_bell", BossFx.ColossusToll, 10.5f, 0, new[] { 0.02f, 0.1f, 0.2f, 0.32f, 0.46f, 0.62f, 0.85f, 1.1f }),
+                ("noon_bell after", BossFx.ColossusStopped, 6f, 0, new[] { 0.05f, 0.4f, 0.8f, 1.4f, 2f, 2.7f, 3.4f, 4f }),
+                ("time_stop gather", BossFx.ColossusHours, 4f, 1, null), ("time_stop after", BossFx.ColossusStopped, 6f, 1, new[] { 0.05f, 0.4f, 0.8f, 1.4f, 2f, 2.7f, 3.4f, 4f }),
+            })
+                Add("royal_colossus", name, fx, HazardForm.Circle, size, 0, 90, FxRamp.Gold, r => { r.Warning = times == null; r.NoShape = true; r.Finisher = true; r.Context.Inner = 10.5f * T; r.Context.Count = count; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = size > 8 ? (344, 344, 0.5f) : (216, 216, 0.5f); });
             // What every beat gets (Docs/BossRework.md 3), in the stuff of each boss that has them: gathering over the mark,
             // landing, smouldering after, landing again as an echo; then the other shapes once.
             void Surge(string boss, string attack, BossFx fx, HazardForm form, float size, float width, bool echo = false)

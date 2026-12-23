@@ -315,7 +315,7 @@ namespace Game.Client
             void Lay(SpriteRenderer arc, int radius, Color color)
             {
                 arc.enabled = true;
-                arc.sprite = Sprites.Centered($"fx/slasharc/{radius}/{degrees}", () => EffectArt.SlashArc(radius, degrees));
+                arc.sprite = Sprites.Centered($"fx/strokearc/{BossStroke.Quill}/{radius}/{degrees}", () => BossStrokeArt.Arc(BossStroke.Quill, radius, degrees));
                 arc.transform.localPosition = body.Position + new Vector3(0, 0.5f, 0);
                 arc.transform.localRotation = Quaternion.Euler(0, 0, view.Facing.Angle * Mathf.Rad2Deg);
                 arc.transform.localScale = Vector3.one * (1 + 0.12f * struck);
@@ -326,6 +326,11 @@ namespace Game.Client
             Lay(_apostleGuard, near, Faded(Color.Lerp(ApostleViolet, Color.white, struck), closed ? 0.8f + pulse : 0.3f * shut));
             Lay(_apostleGuardRim, far, Faded(ApostleLilac, closed ? 0.45f - pulse + 0.5f * struck : 0.15f * shut));
         }
+
+        // His strokes are feathers, straight or swept round (BossStrokeArt).
+        void ApostleLine(Vector3 from, Vector3 to, float heavy, Color color, float hold = 0) => KyleLine(from, to, heavy, color, hold, BossStroke.Quill);
+
+        void ApostleArc(Vector3 at, Vector3 along, float radius, float degrees, float heavy, Color color) => KyleArc(at, along, radius, degrees, heavy, color, BossStroke.Quill);
 
         // ---- What the host tells of it: a cut made elsewhere, a blow turned aside, the light moved, a white feather touched ----
 
@@ -348,7 +353,7 @@ namespace Game.Client
             if (e.Amount == World.CueHop)
             {
                 KyleGhost(body, at + new Vector3(0, -body.Feet, 0), Faded(ApostleViolet, 0.75f), 0.4f);
-                KyleLine(at + new Vector3(0, 0.6f, 0), body.Position + new Vector3(0, 0.6f, 0), 0.7f, ApostleViolet);
+                ApostleLine(at + new Vector3(0, 0.6f, 0), body.Position + new Vector3(0, 0.6f, 0), 0.7f, ApostleViolet);
                 Molt(at + new Vector3(0, 1, 0), 4, 1.2f, false);
                 Hear(Sound.ApostleWing, at, 0.6f);
                 return true;
