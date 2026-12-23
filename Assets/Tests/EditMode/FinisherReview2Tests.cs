@@ -335,41 +335,19 @@ namespace Game.Core.Tests
 
         // ---- 8·9. The vein eater ----
 
+        // The rain over two thirds of the arena became the whole gallery coming down (the remake, World.VeinEater.cs).
         [Test]
-        public void TheVeinEatersCaveInRainsOverTwoThirdsOfTheArenaAsThickAsBefore()
+        public void TheVeinEatersCaveInBringsTheWholeGalleryDown()
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
-            Assert.AreEqual(WorldGenerator.ArenaRadius * 2 / 3f, cave.Spread, 0.1f, "two thirds of the arena");
-            // As many rocks to a tile of floor each second as the old rain (3.5 tiles round, six a second, 1.3 wide).
-            float before = 6 * 2 / 3f * 1.3f * 1.3f / (3.5f * 3.5f);
-            float now = cave.Speed * 2 / 3f * cave.Radius * cave.Radius / (cave.Spread * cave.Spread);
-            Assert.AreEqual(before, now, before * 0.2f, "as thick");
-
-            int Rocks(int players)
+            Assert.AreEqual(AttackShape.Beats, cave.Shape);
+            foreach (string way in new[] { "close", "crossclose" })
             {
-                var (world, boss, _) = Awake(Bosses.Shipped.Find("vein_eater"), Home + new Vec2(0, -2), players);
-                boss.Phase = 3;
-                foreach (var p in world.Players) p.Health = 1000000;
-                Assert.IsTrue(world.ForceAttack(boss, "cave_in"));
-                var seen = new System.Collections.Generic.HashSet<int>();
-                float far = 0;
-                for (int i = 0; i < World.Ticks(5); i++)
-                {
-                    world.Step();
-                    foreach (var p in world.Players) p.Health = 1000000;
-                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Circle && h.Size == cave.Radius))
-                    {
-                        if (!seen.Add(h.Id)) continue;
-                        Assert.LessOrEqual(Vec2.Distance(h.Position, boss.Home), World.FloorRadius(boss), "on the floor");
-                        far = Math.Max(far, Vec2.Distance(h.Position, Home + new Vec2(0, -2)));
-                    }
-                }
-                Assert.Greater(far, 4.5f, "further than the old 3.5 tiles");
-                return seen.Count;
+                var close = cave.Beats.Single(b => b.Id == way);
+                Assert.AreEqual(BeatFrom.Device, close.From);
+                // From both walls to the middle, no strip between left out.
+                Assert.GreaterOrEqual((close.Again - 0.5f) * 2 * close.Width, WorldGenerator.ArenaRadius * 2 - close.Width / 2, way);
             }
-            int alone = Rocks(1), two = Rocks(2);
-            Assert.AreEqual(cave.Count, alone, 1);
-            Assert.Less(two, alone * 1.5f, "shared out among two, not twice the rocks");
         }
     }
 }

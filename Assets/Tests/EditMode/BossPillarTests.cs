@@ -228,7 +228,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(AttackShape.Orbit, groom.Attacks.Single(a => a.Id == "wall_run").Shape);
             Assert.IsFalse(groom.Attacks.Single(a => a.Id == "wall_run").InPhase(1));
             Assert.AreEqual(AttackShape.Eat, groom.Attacks.Single(a => a.Id == "eat_vein").Shape);
-            Assert.AreEqual(1, groom.PropsByPhase[2].Single().Count);
+            Assert.AreEqual(2, groom.PropsByPhase[2].Single().Count);
             Assert.AreEqual(2, groom.PropsByPhase[3].Single().Count);
             Assert.AreEqual(0, groom.RageIn(2).Hurt, "only eating sets it off");
             Assert.AreEqual(10, groom.RageIn(2).Seconds, 1e-4f);

@@ -90,8 +90,9 @@ namespace Game.Core
         // Beats of theirs are told apart by how their ids begin: "twin" is laid by the other of the pair, in its colour;
         // "storm" strikes everyone but those on that colour; both only while the other stands, and "lone" in their place
         // while it lies.
-        static bool Comes(Boss boss, BossBeat beat) => !Tints(boss)
-            || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin));
+        // The vein eater's wait for the ore in him (World.VeinEater.cs).
+        static bool Comes(Boss boss, BossBeat beat) => OreAllows(boss, beat) && (!Tints(boss)
+            || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin)));
 
         static bool Storms(Boss boss, BossBeat beat) => Tints(boss) && Is(beat, "storm");
 

@@ -129,7 +129,11 @@ namespace Game.Core.Tests
             Assert.Less(Vec2.Distance(boss.LandAt, down.Value), 0.02f, "and it is where the host will put it");
 
             var before = new HashSet<int>(table.World.Projectiles.Select(p => p.Id));
-            for (int i = 0; i < 10 * World.TicksPerSecond && boss.State == BossState.Telegraph; i++) table.Tick();
+            for (int i = 0; i < 10 * World.TicksPerSecond && boss.State == BossState.Telegraph; i++)
+            {
+                table.Player.Health = 100000; // what comes up under them before it (the vein eater's mounds) does not end the fight
+                table.Tick();
+            }
             var rocks = table.World.Projectiles.Where(p => !before.Contains(p.Id) && p.Source == boss.Id).ToList();
             int count = boss.Attack.Count;
             Assert.AreEqual(count, rocks.Count);

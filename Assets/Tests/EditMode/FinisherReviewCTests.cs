@@ -108,12 +108,11 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheCaveInIsARainOfManyRocks()
+        public void TheCaveInComesDownStripByStrip()
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
-            Assert.IsTrue(cave.Rains);
-            Assert.GreaterOrEqual(cave.Count, 15, "many rocks");
-            Assert.GreaterOrEqual(cave.Count / cave.Speed, 2.5f, "over seconds, not at once");
+            Assert.GreaterOrEqual(cave.Beats.Where(b => b.Id == "close" || b.Id == "crossclose").Sum(b => b.Again), 6, "many falls");
+            Assert.GreaterOrEqual(cave.Beats.Max(b => b.At + b.Tell + b.Every * (b.Again - 1)), 2.5f, "over seconds, not at once");
             Assert.AreEqual(AttackWarning.Strong, cave.Warning);
         }
 
