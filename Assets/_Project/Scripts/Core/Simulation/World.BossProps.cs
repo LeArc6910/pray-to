@@ -78,7 +78,7 @@ namespace Game.Core
         void Shelters(Boss boss, BossAttack attack, long resolve)
         {
             // A pair's own bodies are the shelter (World.BossTwin.cs).
-            if (attack.Shape != AttackShape.Cover || boss.Twin != null) return;
+            if (attack.Shape != AttackShape.Cover) return;
             foreach (var pillar in PropsOf(boss, PropKind.Pillar))
                 if (pillar.Until >= 0 && pillar.Until < resolve + ShelterLinger) pillar.Until = resolve + ShelterLinger;
             if (PropsOf(boss, PropKind.Pillar).Any()) return;

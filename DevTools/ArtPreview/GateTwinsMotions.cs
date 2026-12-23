@@ -272,6 +272,8 @@ namespace Game.Client
             }
             Png.Save(lair, path.Replace("_fx.png", "_lair.png"));
 
+            TwinMarks(path.Replace("_fx.png", "_marks.png"), ground);
+
             // The ghosts of the step, both twins, fading.
             int W = GateTwinsArt.Width, H = GateTwinsArt.Height;
             var ghosts = new PixelImage(5 * W, 2 * H);
@@ -279,6 +281,37 @@ namespace Game.Client
                 for (int k = 0; k < 5; k++)
                     TwinBlit(ghosts, GateTwinsArt.StepGhost(BossView.Side, e == 1, k / 4.5f), k * W, e * H, ground);
             Png.Save(ghosts, path.Replace("_fx.png", "_ghost.png"));
+        }
+
+        // What the pair leave (Docs/BossRework.md 4.2): a row for each colour of brands, their rings and the floor's seal; the
+        // ground of the two colours; then the blades, plumes, the lance and the door's leaves as they stand up.
+        static void TwinMarks(string path, Rgba ground)
+        {
+            const int gap = 6;
+            var rows = new List<List<PixelImage>>();
+            foreach (bool ember in new[] { false, true })
+            {
+                rows.Add(new List<PixelImage> { GateTwinsArt.BrandSign(ember, 0), GateTwinsArt.BrandSign(ember, 1), GateTwinsArt.BrandRing(ember, 0, 0), GateTwinsArt.BrandRing(ember, 2, 0), GateTwinsArt.FloorSeal(ember, 0) });
+                rows.Add(Enumerable.Range(0, 8).Select(k => GateTwinsArt.TintTile(ember, k < 4 ? 15 : k, k % 4, 0)).ToList());
+                rows.Add(new List<PixelImage> { GateTwinsArt.DoorLeaf(ember, 2, 0), GateTwinsArt.DoorLeaf(ember, GateTwinsArt.LeafSteps - 1, 0), GateTwinsArt.DoorLeaf(ember, GateTwinsArt.LeafSteps - 1, 2) });
+            }
+            rows.Add(Enumerable.Range(0, 6).Select(k => GateTwinsArt.Blade(k % 4, k * 9 / 5)).ToList());
+            rows.Add(Enumerable.Range(0, 6).Select(k => GateTwinsArt.Plume(k % 4, k * 9 / 5)).ToList());
+            rows.Add(new List<PixelImage> { GateTwinsArt.Lance(0), GateTwinsArt.Lance(1) });
+            var sheet = new PixelImage(gap + rows.Max(row => row.Sum(i => i.Width * 2 + gap)), gap + rows.Sum(row => row.Max(i => i.Height) * 2 + gap));
+            sheet.Fill(0, 0, sheet.Width, sheet.Height, ground);
+            int y = gap;
+            foreach (var row in rows)
+            {
+                int x = gap;
+                foreach (var image in row)
+                {
+                    TwinBlit(sheet, TwinScaled(image, 2), x, y, ground);
+                    x += image.Width * 2 + gap;
+                }
+                y += row.Max(i => i.Height) * 2 + gap;
+            }
+            Png.Save(sheet, path);
         }
 
         // Frost's motions on the left, Ember's on the right, each playing in turn, at twice the size.

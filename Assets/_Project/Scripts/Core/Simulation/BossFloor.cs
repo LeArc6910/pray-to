@@ -12,6 +12,9 @@ namespace Game.Core
         public const byte Rotten = 1;
         // Swallowed (the void devourer): a hole over the void (World.VoidDevourer.Holes.cs).
         public const byte Swallowed = 2;
+        // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
+        public const byte Frost = 3;
+        public const byte Embers = 4;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

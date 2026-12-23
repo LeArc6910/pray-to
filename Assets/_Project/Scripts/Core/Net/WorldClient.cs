@@ -1950,6 +1950,14 @@ namespace Game.Core
             return null;
         }
 
+        // Whom the twins of the gate have branded, and with what, as of the last snapshot: you too (World.BossTwin.Marks).
+        public IEnumerable<(int Player, BrandKind Kind)> Brands()
+        {
+            if (_snapshots.Count == 0) yield break;
+            foreach (var entity in _snapshots[_snapshots.Count - 1].Entities)
+                if (entity.Kind == EntityKind.Player && entity.Aim > 0 && entity.Health > 0) yield return (entity.Id, (BrandKind)entity.Aim);
+        }
+
         // The wardens' wards in view (Docs/ClassW2/warden.md).
         public IReadOnlyList<WardState> Wards() => _snapshots.Count == 0 ? SnapshotMessage.NoWards : _snapshots[_snapshots.Count - 1].Wards;
 

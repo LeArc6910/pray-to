@@ -183,6 +183,9 @@ namespace Game.Client.Tests
                 string where = $"{name} {width}×{height}";
                 if (!Inside(bar, width, height)) problems.Add($"{where}: 화면 밖 {bar}");
                 if (bar.width < 160) problems.Add($"{where}: 너무 좁다 {bar}");
+                // A banner in the fight stands clear of the bar and the finisher's name under it (EB1, 2026-12-23).
+                var banner = GameRoot.UnderBossBar(GameRoot.BannerRoom(default, null), bar);
+                if (Overlap(banner, bar)) problems.Add($"{where}: 배너가 보스 막대와 겹친다 {banner} / {bar}");
                 if (bar.yMax > height / 2 - 30) problems.Add($"{where}: 플레이어 머리 위를 덮는다 {bar}");
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea) };
                 if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));

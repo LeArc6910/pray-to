@@ -719,6 +719,8 @@ namespace Game.Client
             MarshalBannerUp = false;
             MarshalBanners = 0;
             WatchMarshalMarks();
+            WatchTwinMarks();
+            WatchBrands();
             UpdatePlagueFx();
             DrawRot();
             UpdateLooseRats();

@@ -207,5 +207,43 @@ namespace Game.Client
             Crackle(parts, gap + 0.05f, 1.0f, 26, 0.35f, 523);
             return Mix(parts, 0.95f);
         }
+
+        // A brand taking on someone: a hiss drawn in and two small bells, the second lower, that say it is not good.
+        public static float[] GateBrandTaken()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.18f, 0.35f, 0.9f, attack: 0.09f, decay: 5, seed: 541));
+            Bell(parts, 0.08f, 0.35f, 1568, 0.2f);
+            Bell(parts, 0.17f, 0.45f, 1108.7f, 0.22f);
+            Crackle(parts, 0.1f, 0.25f, 6, 0.25f, 547);
+            return Mix(parts, 0.8f);
+        }
+
+        // A brand bursting: the bell again, cut off by a hard crack, a drop underneath and splinters.
+        public static float[] GateBrandBursting()
+        {
+            var parts = new List<Part>();
+            Bell(parts, 0, 0.12f, 2217, 0.25f);
+            parts.Add(Noise(0.05f, 0.05f, 0.95f, 0.95f, attack: 0.001f, decay: 10, seed: 557));
+            parts.Add(Tone(Wave.Sine, 0.05f, 0.5f, 190, 38, 0.9f, attack: 0.002f, decay: 5));
+            parts.Add(Noise(0.06f, 0.55f, 0.55f, 0.45f, attack: 0.005f, decay: 5, seed: 563));
+            Crackle(parts, 0.1f, 0.5f, 18, 0.4f, 569);
+            Bell(parts, 0.07f, 0.6f, 554.4f, 0.16f);
+            return Mix(parts, 0.95f);
+        }
+
+        // A leaf of the black door slammed: stone on stone, very low, the hall answering, a chain rattling after.
+        public static float[] GateDoorSlammed()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.05f, 0.9f, 0.5f, attack: 0.001f, decay: 9, seed: 571));
+            parts.Add(Tone(Wave.Sine, 0, 0.7f, 96, 30, 1f, attack: 0.002f, decay: 4));
+            parts.Add(Tone(Wave.Triangle, 0, 0.35f, 220, 70, 0.4f, attack: 0.001f, decay: 7));
+            parts.Add(Noise(0.02f, 0.9f, 0.4f, 0.15f, attack: 0.01f, decay: 3.5f, seed: 577));
+            parts.Add(Tone(Wave.Sine, 0.16f, 0.6f, 74, 34, 0.35f, attack: 0.01f, decay: 4));
+            Crackle(parts, 0.12f, 0.45f, 12, 0.3f, 587);
+            Bell(parts, 0.02f, 0.9f, 207.7f, 0.14f);
+            return Mix(parts, 0.95f);
+        }
     }
 }

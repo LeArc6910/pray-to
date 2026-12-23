@@ -885,7 +885,7 @@ namespace Game.Core
             var players = World.Players.Select(p => new EntityState(
                 p.Id, EntityKind.Player, HeldWeapon(p), p.Position, p.Facing, p.Health, p.Stats.MaxHealth, BuffBits(p),
                 Protocol.WithStatus((p.Sleeping ? PlayerPhase.Sleeping : 0) | Pets.IndexOf(p.Pet) << PlayerPhase.PetShift, p.Afflictions.Bits),
-                flags: PlayerFlags.Of(p)));
+                aim: (int)p.Afflictions.Brand, flags: PlayerFlags.Of(p)));
             var bosses = World.Bosses
                 .Where(b => !b.IsDead && InView(b.Position, b.Definition.Radius))
                 .Select(b => new EntityState(

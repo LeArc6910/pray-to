@@ -25,6 +25,12 @@ namespace Game.Core
         // Wading through a boss's lava or water (2026-11-28, R2): slower (World.PlayerWadeSpeed).
         public bool Wading => WadeTicks > 0;
         internal int WadeTicks { get; set; }
+        // The colour the pair of the gate last struck them with (World.BossTwin.Marks.cs).
+        public BrandKind Brand => BrandTicks > 0 ? _brand : BrandKind.None;
+        internal int BrandTicks { get; private set; }
+        BrandKind _brand;
+        internal void SetBrand(BrandKind brand, int ticks) => (_brand, BrandTicks) = (brand, ticks);
+        internal void Unbrand() => BrandTicks = 0;
         // Held where they stand by a monster's blow (2026-11-21, HitEffect.Root).
         public bool Rooted => RootTicks > 0;
         internal int RootTicks { get; set; }
@@ -103,6 +109,7 @@ namespace Game.Core
             StunTicks = 0;
             SnareTicks = 0;
             WadeTicks = 0;
+            BrandTicks = 0;
             RootTicks = 0;
             PoisonTicks = 0;
             ShockTicks = 0;
@@ -189,6 +196,7 @@ namespace Game.Core
             if (FrostTicks > 0 && --FrostTicks == 0) FrostStacks = 0;
             if (SnareTicks > 0) SnareTicks--;
             if (WadeTicks > 0) WadeTicks--;
+            if (BrandTicks > 0) BrandTicks--;
             if (RootTicks > 0) RootTicks--;
             if (ShockTicks > 0) ShockTicks--;
             if (ParalyzedTicks > 0) ParalyzedTicks--;

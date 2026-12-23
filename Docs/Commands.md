@@ -41,6 +41,7 @@ dotnet run --project DevTools/ArtPreview -- --only endings
 # 옛 마왕(EB5, 레벨 57)의 그림·모션 GIF·소리는 out/anim/old_demon_king/. quick이면 멈춘 그림만. 웹 점검 구역은 shadow
 dotnet run --project DevTools/ArtPreview -- --only old_demon_king [quick]
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id old_demon_king --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 57 --build
+# 쌍둥이의 표식·색 바닥·문·솟는 조각은 out/anim/gate_twins/gate_twins_marks.png
 dotnet run --project DevTools/ArtPreview -- --only gate_twins
 dotnet run --project DevTools/CoreSandbox -- --farm 120 mushroom
 dotnet run --project DevTools/CoreSandbox -- --economy

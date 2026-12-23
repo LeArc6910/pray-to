@@ -275,11 +275,12 @@ namespace Game.Client
             }
         }
 
-        // ---- The ground that has rotted (BossFloor) ----
+        // ---- The ground that has rotted, or that the gate twins have rimed or set burning (BossFloor) ----
 
         sealed class RotPatch
         {
             public SpriteRenderer Renderer;
+            public byte Kind;
             public int Mask, Variant;
             public float Since, Healed = -1;
         }
@@ -287,7 +288,7 @@ namespace Game.Client
         readonly Dictionary<(int X, int Y), RotPatch> _rot = new Dictionary<(int X, int Y), RotPatch>();
         readonly HashSet<BossFloor> _rotRead = new HashSet<BossFloor>();
         static readonly List<(int X, int Y)> _rotGone = new List<(int X, int Y)>();
-        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f);
+        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f);
         int _rotTick = -1;
 
         // For the playtest: the tiles of it the host told of, and those drawn.
@@ -316,13 +317,13 @@ namespace Game.Client
             }
             if (_rot.Count == 0)
             {
-                MarshalRotShown = 0;
+                MarshalRotShown = FrostTiles = EmberTiles = 0;
                 return;
             }
             int tick = Mathf.FloorToInt(Time.time * 4);
             bool turns = tick != _rotTick;
             _rotTick = tick;
-            int shown = 0;
+            int shown = 0, rimed = 0, burning = 0;
             _rotGone.Clear();
             foreach (var pair in _rot)
             {
@@ -338,17 +339,21 @@ namespace Game.Client
                         _rotGone.Add(pair.Key);
                         continue;
                     }
-                    var light = RotHealed;
+                    var light = patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
                     light.a = 1 - healing;
                     patch.Renderer.color = light;
                     continue;
                 }
-                shown++;
+                if (patch.Kind == BossFloor.Frost) rimed++;
+                else if (patch.Kind == BossFloor.Embers) burning++;
+                else shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
-                if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
+                if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
             }
             foreach (var key in _rotGone) _rot.Remove(key);
             MarshalRotShown = shown;
+            FrostTiles = rimed;
+            EmberTiles = burning;
         }
 
         void ReadRot(IReadOnlyCollection<BossFloor> floors)
@@ -358,39 +363,43 @@ namespace Game.Client
                 for (int y = floor.Bottom; y < floor.Bottom + floor.Height; y++)
                     for (int x = floor.Left; x < floor.Left + floor.Width; x++)
                     {
-                        if (floor.At(x, y) != BossFloor.Rotten) continue;
+                        byte kind = floor.At(x, y);
+                        // The devourer draws its own holes (WorldView.VoidDevourer.Beats.cs).
+                        if (kind == BossFloor.Clean || kind == BossFloor.Swallowed) continue;
                         spoilt.Add((x, y));
-                        int mask = (floor.At(x + 1, y) == BossFloor.Rotten ? 1 : 0) | (floor.At(x, y + 1) == BossFloor.Rotten ? 2 : 0)
-                            | (floor.At(x - 1, y) == BossFloor.Rotten ? 4 : 0) | (floor.At(x, y - 1) == BossFloor.Rotten ? 8 : 0);
+                        int mask = (floor.At(x + 1, y) == kind ? 1 : 0) | (floor.At(x, y + 1) == kind ? 2 : 0)
+                            | (floor.At(x - 1, y) == kind ? 4 : 0) | (floor.At(x, y - 1) == kind ? 8 : 0);
                         if (!_rot.TryGetValue((x, y), out var patch))
                         {
-                            patch = new RotPatch { Renderer = Renderer(_root.transform, "Rot", null, Color.clear), Variant = (int)((uint)(x * 73856093 ^ y * 19349663) % PlagueMarshalArt.RotVariants), Since = Time.time };
+                            patch = new RotPatch { Renderer = Renderer(_root.transform, "Rot", null, Color.clear), Kind = kind, Variant = (int)((uint)(x * 73856093 ^ y * 19349663) % PlagueMarshalArt.RotVariants), Since = Time.time };
                             patch.Renderer.transform.localPosition = new Vector3(x + 0.5f, y, 0);
                             patch.Renderer.sortingOrder = 28;
                             _rot[(x, y)] = patch;
                         }
-                        else if (patch.Healed >= 0)
+                        else if (patch.Healed >= 0 || patch.Kind != kind)
                         {
+                            if (patch.Kind != kind) patch.Renderer.sprite = null;
+                            patch.Kind = kind;
                             patch.Healed = -1;
                             patch.Since = Time.time;
                         }
                         if (patch.Mask == mask && patch.Renderer.sprite != null) continue;
                         patch.Mask = mask;
-                        patch.Renderer.sprite = RotSprite(mask, patch.Variant, 0);
+                        patch.Renderer.sprite = RotSprite(kind, mask, patch.Variant, 0);
                     }
             int glints = 0;
             foreach (var pair in _rot)
             {
                 if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
                 pair.Value.Healed = Time.time;
-                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, FxRamp.Leaf, 1, 14, 60);
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
             }
         }
 
-        static Sprite RotSprite(int mask, int variant, int frame)
+        static Sprite RotSprite(byte kind, int mask, int variant, int frame)
         {
-            long key = 9L << 40 | (long)mask << 16 | (long)variant << 8 | (long)frame;
-            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => PlagueMarshalArt.RotTile(mask, variant, frame));
+            long key = 9L << 40 | (long)kind << 24 | (long)mask << 16 | (long)variant << 8 | (long)frame;
+            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => kind == BossFloor.Rotten ? PlagueMarshalArt.RotTile(mask, variant, frame) : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }
 }

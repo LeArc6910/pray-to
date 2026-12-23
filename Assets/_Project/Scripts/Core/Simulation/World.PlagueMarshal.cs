@@ -112,6 +112,7 @@ namespace Game.Core
         {
             if (boss.Floor == null) return;
             foreach (var (x, y) in boss.Floor.Within(_ => true)) boss.Floor.Set(x, y, BossFloor.Clean);
+            boss.Tint = null;
         }
 
         // Every tick of the fight: it creeps, slows and bites.

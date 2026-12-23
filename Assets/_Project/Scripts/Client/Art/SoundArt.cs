@@ -201,6 +201,10 @@ namespace Game.Client
         GateMirrorFire,
         GateVowCharge,
         GateVowRelease,
+        // Its rework (Docs/BossRework.md 4.2): a brand taking, a brand bursting, and a leaf of the black door slammed.
+        GateBrand,
+        GateBrandBurst,
+        GateDoorSlam,
         // The royal colossus (EB3, ColossusSound.cs).
         ColossusTick,
         ColossusTock,
@@ -398,6 +402,9 @@ namespace Game.Client
                 case Sound.GateMirrorFire: return GateFrostMirrorFire();
                 case Sound.GateVowCharge: return GateDoorVowCharge();
                 case Sound.GateVowRelease: return GateDoorVowRelease();
+                case Sound.GateBrand: return GateBrandTaken();
+                case Sound.GateBrandBurst: return GateBrandBursting();
+                case Sound.GateDoorSlam: return GateDoorSlammed();
                 case Sound.ColossusTick: return ColossusTick(false);
                 case Sound.ColossusTock: return ColossusTick(true);
                 case Sound.ColossusBell: return ColossusBell();

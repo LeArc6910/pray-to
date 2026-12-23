@@ -193,6 +193,8 @@ namespace Game.Core
                 if (other.Group == cut.Group && other.Once) other.Struck.Add(player.Id);
             // Nor by the beats of it still to be shown (World.BossBeats.cs).
             if (FindBoss(cut.Source)?.Score is BeatScore score && score.Group == cut.Group) score.Struck.Add(player.Id);
+            // What a pair lays together is one finisher.
+            if (FindBoss(cut.Source)?.Twin?.Score is BeatScore others && others.Group == cut.Group) others.Struck.Add(player.Id);
             if (cut.Night) FindBoss(cut.Source)?.NightStruck.Add(player.Id);
         }
 

@@ -49,7 +49,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.177.0";
+        public const string Version = "0.178.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -1310,7 +1310,8 @@ namespace Game.Core
 
         // Where its shots will go, known before they fly (0.113.0); 0 for none. A boss winding up a burst or spiral all
         // the way round: the settled start plus one (World.BossAim, World.AimSteps to a turn). A monster about to
-        // loose single shots: the id of the player they are aimed at (World.EnemyAim).
+        // loose single shots: the id of the player they are aimed at (World.EnemyAim). A player: the colour the pair of the
+        // gate has branded them with (BrandKind, 0.178.0).
         public int Aim { get; }
 
         // A boss's marks (0.120.0, R2): BossFlags.Raging; a monster's or boss's burn stacks above it (0.130.0).

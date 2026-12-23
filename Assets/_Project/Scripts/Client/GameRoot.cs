@@ -2246,6 +2246,10 @@ namespace Game.Client
             // A long banner (a level's gains) wraps over lines in a narrow room: the room again, as tall as that.
             float bannerTall = _view?.BannerHeight(bannerRoom.width) ?? 0;
             if (bannerTall > bannerRoom.height) bannerRoom = BannerRoom(bannerWindow, hubPanel, bannerTall);
+            bannerRoom = UnderBossBar(bannerRoom, BossShown ? BossBarShown : default);
+            // A finisher's big card stands where a banner does on a low screen (a phone held sideways): the banner waits
+            // the second it is up, else the two are read through each other (EB1, 2026-12-23).
+            if (BossShown && FinisherCard is "big" or "shrink" && FinisherShown.Overlaps(bannerRoom)) bannerRoom = default;
             _view?.DrawBanner(bannerRoom);
             // The "획득: …" lines under every window (Docs/UiRework.md 4-7 그리는 순서): drawn after the bag, they ran
             // over it on a phone (phone-bag-gear).
@@ -2376,6 +2380,17 @@ namespace Game.Client
             foreach (var o in obstacles)
                 if (o.xMax > left && o.x < right) top = Mathf.Max(top, o.yMax + 8);
             return new Rect(left, Mathf.Min(top, Ui.Height - tall - 10), right - left, tall);
+        }
+
+        // A banner's room moved down off the boss bar and the finisher's name under it, where they reach that low (a name
+        // over two lines on a phone held sideways).
+        internal static Rect UnderBossBar(Rect room, Rect bar)
+        {
+            const float named = 32;
+            if (room.width <= 0 || bar.width <= 0 || bar.xMax <= room.x || bar.x >= room.xMax) return room;
+            float bottom = bar.yMax + named;
+            if (room.y >= bottom || room.yMax <= bar.y) return room;
+            return new Rect(room.x, Mathf.Max(room.y, Mathf.Min(bottom, Ui.Height - room.height - 10)), room.width, room.height);
         }
 
         // ---- The fallen card (Docs/UiRework.md 4-1 쓰러짐, U7) ----

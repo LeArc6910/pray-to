@@ -81,8 +81,12 @@ namespace Game.Core
         // ---- Taking turns ----
 
         // Whether the body may be called to a joint attack: closing in, or at rest with nothing of its last blow to come.
-        static bool Free(Boss boss) =>
-            boss.State == BossState.Approach || boss.State == BossState.Recover && boss.VolleysLeft == 0 && !boss.RepeatNext && boss.RainLeft == 0;
+        bool Free(Boss boss) =>
+            boss.State == BossState.Approach || boss.State == BossState.Recover && boss.VolleysLeft == 0 && !boss.RepeatNext && boss.RainLeft == 0
+            // A beaten blow of its own, or the cord between them, is played out first.
+            && BeatsLeft(boss) == 0 && !Corded(boss);
+
+        bool Corded(Boss boss) => boss.Twin != null && _hazards.Any(h => h.Shape == HazardShape.Cord && h.Source == boss.Lead.Id);
 
         // Whether the first may choose what the two lay together: the other stands, and no cord is between them yet.
         bool CanJoin(Boss boss, BossAttack attack) =>
@@ -152,7 +156,7 @@ namespace Game.Core
             twin.Attack = null;
             twin.State = BossState.Recover;
             twin.StateTicks = Ticks(0.2f);
-            if (boss.Attack.Shape != AttackShape.Cover) return true;
+            if (boss.Attack.Warning != AttackWarning.Strong) return true;
             bool there = Glide(boss);
             return Glide(twin) && there;
         }
@@ -175,15 +179,20 @@ namespace Game.Core
         // the vow (laid without being named, in a playtest, it stands at the vow's place at once).
         static Vec2 JointFacing(Boss boss, BossAttack attack)
         {
+            if (attack.Warning == AttackWarning.Strong)
+            {
+                boss.Position = VowSpot(boss);
+                return new Vec2(0, -1);
+            }
             switch (attack.Shape)
             {
                 case AttackShape.Half:
                     var lead = boss.Lead;
                     if (boss.IsSecond) return lead.Facing * -1;
                     return new Vec2(lead.Position.X > lead.Home.X + 0.5f && lead.Position.X > lead.Twin.Position.X ? 1 : -1, 0);
-                case AttackShape.Cover:
-                    boss.Position = VowSpot(boss);
-                    return new Vec2(0, -1);
+                case AttackShape.Beats:
+                    // Back to back: the first at its target, the other the other way.
+                    return boss.IsSecond ? boss.Lead.Facing * -1 : boss.Facing;
                 default:
                     var way = boss.Twin.Position - boss.Position;
                     return way.LengthSquared > 1e-6f ? way.Normalized : new Vec2(boss.IsSecond ? -1 : 1, 0);
@@ -202,9 +211,14 @@ namespace Game.Core
             twin.RepeatsLeft = 0;
             twin.RepeatNext = false;
             twin.Attack = own.ForPhase(twin.Phase);
-            var target = PickTarget(twin, own.Target, fighters);
+            // Beaten, it is one blow at one target.
+            var target = own.Shape == AttackShape.Beats ? fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0] : PickTarget(twin, own.Target, fighters);
             twin.TargetId = target.Id;
             StartTelegraph(twin, target, fighters);
+            if (attack.Id == DoorVow) SwearVow(fighters);
+            // It leaps in to stand back to back with the first.
+            else if (own.Shape == AttackShape.Beats)
+                twin.Rides.Add(new TwinRide { From = twin.Position, To = boss.Position - boss.Facing * BackToBack, Starts = Tick, Lands = Tick + Ticks(RideSeconds) });
         }
 
         void LayJoint(Boss boss, BossAttack attack, long resolve, int cause)
@@ -215,26 +229,17 @@ namespace Game.Core
                 AddHazard(boss, cause, HazardShape.Circle, boss.Position, boss.Facing, attack.Radius, 0, attack.Damage, resolve);
                 return;
             }
-            // One line between the two and one blast over all: the first's.
+            // One line between the two: the first's. They glide out to its ends as it shows (CircleTwins).
             if (boss.IsSecond) return;
-            if (attack.Shape == AttackShape.Cord)
-            {
-                var way = twin.Position - boss.Position;
-                AddHazard(boss, cause, HazardShape.Line, boss.Position, way.LengthSquared > 1e-6f ? way.Normalized : boss.Facing, way.Length, attack.Width, attack.Damage, resolve);
-                return;
-            }
-            // The vow: their gate at the top of the hall bursts, and only the ground behind their backs is spared.
-            var gate = boss.Home + new Vec2(0, boss.Arena.Reach(new Vec2(0, 1)));
-            JointFacing(twin, attack);
-            AddHazard(boss, cause, HazardShape.Circle, gate, new Vec2(0, -1), boss.Arena.Span * 2 + ArenaMargin * 2, 0, attack.Damage, resolve).Shades = true;
-            foreach (var body in new[] { boss, twin })
-                AddHazard(boss, cause, HazardShape.Cone, body.Position, (body.Position - gate).Normalized, ShadeLength, ShadeAngle, 0, resolve).Safe = true;
+            boss.CircleAngle = (boss.Position - twin.Position).LengthSquared > 1e-6f ? (boss.Position - twin.Position).Angle : MathF.PI;
+            boss.CircleSide = boss.Score?.Side ?? 1;
+            Vec2 one = CircleSpot(boss, boss.CircleAngle), end = CircleSpot(twin, boss.CircleAngle);
+            AddHazard(boss, cause, HazardShape.Line, one, (end - one).Normalized, Vec2.Distance(one, end), attack.Width, attack.Damage, resolve);
         }
 
-        // The spots of shade a boss's blast from there leaves: each of its pillars, or the bodies of a pair.
+        // The spots of shade a boss's blast from there leaves: each of its pillars.
         internal IEnumerable<(Vec2 At, float Radius)> Shelters(int bossId)
         {
-            if (FindBoss(bossId) is Boss boss && boss.Twin != null) return new[] { (boss.Position, boss.Definition.Radius), (boss.Twin.Position, boss.Twin.Definition.Radius) };
             return _props.Where(p => p.Owner == bossId && p.Kind == PropKind.Pillar).Select(p => (p.Position, p.Radius));
         }
 
@@ -268,6 +273,8 @@ namespace Game.Core
                 if (cord.Bites.TryGetValue(player.Id, out long next) && Tick < next) continue;
                 int dealt = HurtPlayer(player, cord.Source, cord.Damage, cord.Cause);
                 AfflictPlayer(player, cord.Source, dealt);
+                // Ice at the one's end of it, fire at the other's.
+                Brand(player, cord.Source, cord.Damage, dealt, cord.Cause, Vec2.Dot(player.Position - cord.Position, cord.Direction) < cord.Size / 2 ? BrandKind.Cold : BrandKind.Fire);
                 cord.Bites[player.Id] = Tick + Ticks(dealt > 0 ? CordBite : CordDodge);
             }
         }

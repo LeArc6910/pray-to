@@ -17,6 +17,8 @@ namespace Game.Core
             public readonly Dictionary<(string, int), List<(Vec2 At, Vec2 Way, float Size, float Width)>> Laid = new Dictionary<(string, int), List<(Vec2, Vec2, float, float)>>();
             public long Ends;
             public int Side;
+            // Where the last of its lines ended (BeatFrom.End).
+            public Vec2 End;
             public float Any;
             // A finisher's: one struck by any of it is spared the rest.
             public int Group;
@@ -39,6 +41,14 @@ namespace Game.Core
                 score.Ends = Math.Max(score.Ends, Tick + After(beat.LastLands));
             }
             score.Due.Sort((a, b) => a.Tick != b.Tick ? a.Tick.CompareTo(b.Tick) : a.Beat.Index != b.Beat.Index ? a.Beat.Index.CompareTo(b.Beat.Index) : a.Run.CompareTo(b.Run));
+            if (attack.Base.Joint && boss.IsSecond && boss.Lead.Score is BeatScore lead)
+            {
+                // One attack of the two: the same side and way, and one finisher's strike.
+                score.Side = lead.Side;
+                score.Any = lead.Any;
+                score.Group = lead.Group;
+            }
+            boss.Rides.Clear();
             boss.Score = score;
         }
 
@@ -85,6 +95,13 @@ namespace Game.Core
             void Lay(Vec2 at, Vec2 way, float size, float width)
             {
                 (size, width) = Slimmed(boss, score.Attack, beat, size, width);
+                if (score.Attack.Id == EmberWheel && beat.Shape == HazardShape.Line && Tints(boss)) size = WingUntilIce(boss, at, way, size);
+                if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack))
+                {
+                    size = ToWall(boss, at, way, size);
+                    score.End = at + way * size;
+                    boss.Rides.Add(new TwinRide { From = at, To = score.End, Starts = lands - Ticks(RideSeconds), Lands = lands });
+                }
                 var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
                 hazard.Beat = (byte)beat.Index;
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
@@ -115,7 +132,7 @@ namespace Game.Core
             }
             var spots = beat.From switch
             {
-                BeatFrom.Boss => new[] { boss.Position },
+                BeatFrom.Boss => new[] { BeatsFrom(boss, score.Attack) },
                 BeatFrom.Middle => new[] { boss.Home },
                 BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
                 BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
@@ -123,6 +140,8 @@ namespace Game.Core
                 BeatFrom.Each => fighters.Select(p => p.Position).ToArray(),
                 BeatFrom.Heaps => HeapSpots(boss, target),
                 BeatFrom.Holes => HoleSpots(boss, target),
+                BeatFrom.Floor => TintedSpots(boss, target),
+                BeatFrom.End => new[] { score.End },
                 _ => new[] { target.Position },
             };
             foreach (var spot in spots)

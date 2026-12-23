@@ -210,6 +210,7 @@ namespace Game.Core
             RunRage(boss);
             WorkEdge(boss);
             WorkRot(boss);
+            WorkTint(boss);
             WorkProps(boss);
             WorkFloater(boss);
             WorkPlates(boss);
@@ -1016,7 +1017,6 @@ namespace Game.Core
                     break;
                 case AttackShape.Cord:
                 case AttackShape.Swap:
-                case AttackShape.Cover when boss.Twin != null:
                     LayJoint(boss, attack, resolve, cause);
                     break;
                 case AttackShape.Cover:
@@ -1277,6 +1277,8 @@ namespace Game.Core
             // The rest of its beats land first; what is left of its rest after that is the moment to hit it.
             if (attack.Shape == AttackShape.Beats) boss.StateTicks += (int)BeatsLeft(boss);
             else if (boss.Score != null) boss.StateTicks = Math.Max(boss.StateTicks, (int)BeatsLeft(boss) + Ticks(attack.Cooldown));
+            // The two go round until the cord between them is gone, then stand spent (EB1).
+            if (attack.Shape == AttackShape.Cord) boss.StateTicks = Math.Max(boss.StateTicks, Ticks(attack.Spread) + Ticks(attack.Cooldown));
             // Every crown of the mirror's falls before it goes on (EB5).
             if (attack.Shape == AttackShape.Crown) boss.StateTicks += (int)Math.Max(0, boss.CrownTick - Tick) + boss.CrownsLeft * Ticks(attack.Spread);
             // And every night of the dawn (EB5).
@@ -1681,6 +1683,7 @@ namespace Game.Core
                 LeaveMonsterPool(hazard);
                 RotUnder(hazard);
                 EatUnder(hazard);
+                TintUnder(hazard);
                 if (hazard.Plucks != 0) (plucked ??= new List<int>()).Add(hazard.Plucks);
                 if (hazard.Snuffs != 0) PutOut(hazard);
                 if (hazard.Damage <= 0) continue;
@@ -1721,6 +1724,7 @@ namespace Game.Core
                     }
                     int dealt = HurtPlayer(player, hazard.Source, damage, hazard.Cause);
                     AfflictPlayer(player, hazard.Source, dealt);
+                    Brand(player, hazard.Source, damage, dealt, hazard.Cause);
                     if (hazard.Once && dealt > 0) SpareTheRest(hazard, player);
                     Affect(player, hazard.Effect, hazard.EffectAmount, hazard.Position, hazard.Source, damage);
                 }

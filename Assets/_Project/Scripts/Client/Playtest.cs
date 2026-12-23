@@ -3800,7 +3800,10 @@ namespace Game.Client
                 json.Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave));
                 json.Field("wavesShown", root.WavesShown);
                 // A pair's (EB1, sweep.js "twins"): cords between them, their gate, and ice walls breaking on the screen.
-                json.Field("twins", new Json('{').Field("cords", root.View?.CordsShown ?? 0).Field("gate", root.View?.BlackGateShown ?? false).Field("ice", root.View?.IceBreaksShown ?? 0).Raw('}'));
+                json.Field("twins", new Json('{').Field("cords", root.View?.CordsShown ?? 0).Field("gate", root.View?.BlackGateShown ?? false).Field("ice", root.View?.IceBreaksShown ?? 0)
+                    // Its brands, what wears one and their bursts, the ground of the two colours, and pieces stood up out of blows.
+                    .Field("brands", root.View?.BrandsShown ?? 0).Field("worn", $"{root.View?.BrandWorn ?? BrandKind.None}").Field("bursts", root.View?.BrandBursts ?? 0)
+                    .Field("frost", root.View?.FrostTiles ?? 0).Field("embers", root.View?.EmberTiles ?? 0).Field("stood", root.View?.TwinPiecesStood ?? 0).Raw('}'));
                 // The clock's (EB3, sweep.js "dial"): its hall, ring, grey and chains drawn, plates cracked, its pose, and its
                 // hands turning, held, and one lying across the player's plate.
                 json.Field("dial", new Json('{').Field("hall", root.View?.ClockHallShown ?? false).Field("turn", root.View?.ClockRingTurn ?? 0).Field("still", root.View?.TimeStillShown ?? 0)

@@ -3052,14 +3052,28 @@ async function twins(browser) {
     await shot('fog', '싸움 중 굴로 드는 길에 선 안개벽(안에서 본 모습)');
     // [body, attack, name, telegraph seconds, warning sign, phase it belongs to]
     const uses = [
-      ['gate_twins', 'ice_lance', '얼음 창', 0.8, false, 1], ['gate_twins', 'frost_rush', '서리 미끄럼', 1.0, false, 1],
-      ['gate_twins', 'frost_sweep', '서리 베기', 0.7, false, 1], ['gate_twins', 'ice_shard', '얼음 거울 세우기', 1.1, false, 1],
-      ['gate_twins_ember', 'ember_spiral', '불씨 회오리', 0.8, false, 1], ['gate_twins_ember', 'fire_wall', '재의 벽', 1.0, false, 1],
-      ['gate_twins_ember', 'ember_sweep', '잿불 베기', 0.7, false, 1], ['gate_twins_ember', 'cinder_fall', '재 떨어뜨리기', 1.2, false, 2],
-      ['gate_twins', 'bound_cord', '묶인 줄', 1.3, false, 2], ['gate_twins', 'mirror_step', '거울 걸음', 1.3, false, 2],
-      ['gate_twins', 'frost_mirror', '서리 거울', 1.8, true, 2], ['gate_twins', 'ice_and_ash', '얼음과 재', 1.8, false, 3],
-      ['gate_twins', 'door_vow', '문을 닫는 맹세', 2.6, true, 3],
+      ['gate_twins', 'ice_lance', '얼음 창', 0.9, false, 1], ['gate_twins', 'frost_rush', '서리 미끄럼', 0.9, false, 1],
+      ['gate_twins', 'frost_sweep', '서리 베기', 0.8, false, 1], ['gate_twins', 'ice_shard', '얼음 거울 세우기', 1.1, false, 1],
+      ['gate_twins_ember', 'ember_spiral', '불씨 회오리', 0.9, false, 1], ['gate_twins_ember', 'fire_wall', '재의 벽', 1.0, false, 1],
+      ['gate_twins_ember', 'ember_sweep', '잿불 베기', 0.8, false, 1], ['gate_twins_ember', 'cinder_fall', '재 떨어뜨리기', 0.9, false, 2],
+      ['gate_twins', 'bound_cord', '묶인 줄', 1.0, false, 2], ['gate_twins', 'mirror_step', '거울 걸음', 1.0, false, 2],
+      ['gate_twins', 'frost_mirror', '서리 거울', 1.6, true, 2], ['gate_twins', 'ice_and_ash', '얼음과 재', 1.0, false, 3],
+      ['gate_twins', 'door_vow', '문을 닫는 맹세', 1.6, true, 3],
     ];
+    // What the pair leave (2026-12-23 rework, Docs/BossRework.md 4.2): the brand on the player, its bursts, the ground of the
+    // two colours, the pieces that stand up out of a blow. Read at every look, checked once at the end. And the words of a
+    // low screen: a banner never under the boss bar's strip nor over a finisher's big name.
+    const seen = { worn: new Set(), brands: 0, bursts: 0, frost: 0, embers: 0, stood: 0 }, words = [];
+    const look = (t, where) => {
+      const k = t.twins || {};
+      if (k.worn && k.worn !== 'None') seen.worn.add(k.worn);
+      for (const key of ['brands', 'bursts', 'frost', 'embers', 'stood']) seen[key] = Math.max(seen[key], k[key] || 0);
+      const banner = t.ui && t.ui.banner;
+      if (!banner || !(banner[2] > 0)) return;
+      if (overlaps(banner, t.ui.bossBar)) words.push(`${where}: 배너 ${banner.map(Math.round)} / 보스 막대 ${t.ui.bossBar.map(Math.round)}`);
+      const middle = t.finisherCardMiddle, card = ['big', 'shrink'].includes(t.finisherCard) && t.finisherCardWidth > 0;
+      if (card && banner[1] < middle && middle < banner[1] + banner[3]) words.push(`${where}: 배너 ${banner.map(Math.round)} / 필살기 이름 가운데 ${Math.round(middle)}`);
+    };
     let phase = 1;
     for (const [body, attack, name, telegraph, strong, from] of uses) {
       if (!pc && !strong && attack !== 'bound_cord' && from === phase) continue;
@@ -3085,14 +3099,22 @@ async function twins(browser) {
       await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
       s = await game.state();
       const marks = (s.marksShown || 0) + (s.wavesShown || 0);
-      check(marks > 0 || attack === 'ember_spiral', `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
+      check(marks > 0, `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
       // A wall is cut by the lair's own ground: it was once looked for among the field's arenas and never drawn.
       if (attack === 'fire_wall') check((s.wavesShown || 0) > 0, `${name}: 벽이 굴 안에 그려진다 (${s.wavesShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
       await shot(attack, `${name} 전조`);
+      look(s, name);
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${attack}-hit`, `${name} 터진 순간`);
+      look(await game.state(), `${name} 터진 순간`);
+      // The beats after the first: the picture of the attack as it is played, not of its opening alone.
+      if (pc || strong) {
+        await rest(900);
+        await shot(`${attack}-on`, `${name} 뒤 박자`);
+        look(await game.state(), `${name} 뒤 박자`);
+      }
       if (attack === 'bound_cord') {
         await rest(500);
         s = await game.state();
@@ -3100,6 +3122,13 @@ async function twins(browser) {
         await shot('cord', '둘 사이에 남은 줄');
       }
     }
+    look(await game.state(), '공격이 끝난 뒤');
+    check(seen.worn.size > 0 && seen.brands > 0, `맞으면 몸에 속성 표식이 붙어 보인다 (${[...seen.worn].join(', ') || '없음'})`);
+    if (pc) check(seen.worn.size === 2, `서리와 잿불 표식을 둘 다 봤다 (${[...seen.worn].join(', ')})`);
+    if (pc) check(seen.bursts > 0, `같은 속성에 또 맞으면 표식이 터진다 (${seen.bursts})`);
+    check(seen.frost > 0 && seen.embers > 0, `바닥에 얼음과 불씨가 남는다 (얼음 ${seen.frost}칸, 불씨 ${seen.embers}칸)`);
+    check(seen.stood > 0, `얼음 날·불기둥이 바닥에서 솟는다 (${seen.stood})`);
+    check(!words.length, `배너가 보스 막대·필살기 이름과 겹치지 않는다${words.length ? ` (${words.join(' · ')})` : ''}`);
     // One down alone: it lies, its bar counts, and it rises.
     await game.send('heal; clear');
     await game.until(t => !/gate_twins_ember:[^ ]*:Roar/.test(t.bosses || ''), 5000, game.state);

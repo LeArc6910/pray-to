@@ -204,6 +204,136 @@ namespace Game.Core.Tests
                 }
         }
 
+        // ---- The colours (Docs/BossRework.md 4.2) ----
+
+        // Struck where they stand, no wound done to speak of: a player who may be branded and is not felled.
+        static List<SimEvent> Struck(World world, float seconds, Action each = null)
+        {
+            var events = new List<SimEvent>();
+            world.TestGround = true;
+            foreach (var player in world.Players) world.SetUndying(player.Id, true);
+            for (int i = 0; i < World.Ticks(seconds); i++)
+            {
+                foreach (var player in world.Players)
+                {
+                    player.HolyShield = 0;
+                    player.Health = player.Stats.MaxHealth;
+                }
+                each?.Invoke();
+                world.Step();
+                events.AddRange(world.TakeEvents());
+            }
+            return events;
+        }
+
+        // One laid under the players, as big as told, landing in a moment.
+        static List<SimEvent> Blow(World world, Boss boss, Vec2 at, float size, int damage = 10)
+        {
+            world.LayFor(boss, at, size, damage);
+            return Struck(world, 0.4f);
+        }
+
+        static World Quiet(out Boss frost, out Boss ember, out Player player, int players = 1)
+        {
+            var world = Awake(out frost, out ember, out player, players);
+            // Neither begins anything by itself.
+            frost.StateTicks = ember.StateTicks = 100000;
+            frost.State = ember.State = BossState.Recover;
+            frost.Score = ember.Score = null;
+            Struck(world, World.TintSeconds);
+            foreach (var each in world.Players) each.Afflictions.Unbrand();
+            return world;
+        }
+
+        [Test]
+        public void ABlowBrandsWithItsColourAndTheSameColourAgainBurstsOnThoseNear()
+        {
+            var world = Quiet(out var frost, out var ember, out var player, 3);
+            Player near = world.Players[1], far = world.Players[2];
+            near.Position = player.Position + new Vec2(2.4f, 0);
+            far.Position = player.Position + new Vec2(-7, 0);
+            Blow(world, frost, player.Position, 0.8f);
+            Assert.AreEqual(BrandKind.Cold, player.Afflictions.Brand);
+            Assert.AreEqual(BrandKind.None, near.Afflictions.Brand);
+            // Off the ice it has left, which would take the fire off again.
+            player.Position += new Vec2(0, 3);
+            near.Position += new Vec2(0, 3);
+            Blow(world, ember, player.Position, 0.8f);
+            Assert.AreEqual(BrandKind.Fire, player.Afflictions.Brand, "the other colour only takes its place");
+            var events = Blow(world, ember, player.Position, 0.8f);
+            var burst = events.Single(e => e.Type == SimEventType.Cue && e.Amount == World.CueBrandBurst);
+            Assert.AreEqual(player.Id, burst.Source);
+            Assert.Greater(burst.Direction.X, 0, "told as fire");
+            Assert.AreEqual(BrandKind.None, player.Afflictions.Brand, "it is spent");
+            Assert.IsTrue(events.Any(e => e.Type == SimEventType.Hit && e.Target == near.Id), "who stood near was struck too");
+            Assert.IsFalse(events.Any(e => e.Type == SimEventType.Hit && e.Target == far.Id));
+        }
+
+        [Test]
+        public void TheOtherColoursGroundTakesABrandOffAndTheGroundCools()
+        {
+            var world = Quiet(out var frost, out var ember, out var player);
+            var aside = player.Position + new Vec2(6, 0);
+            Blow(world, frost, player.Position, 1.2f);
+            Assert.AreEqual(BossFloor.Frost, frost.Floor.At(player.Position), "it leaves its colour");
+            Assert.AreEqual(BrandKind.Cold, player.Afflictions.Brand, "and its own colour does not take it off");
+            Blow(world, ember, aside, 1.2f);
+            Assert.AreEqual(BossFloor.Embers, frost.Floor.At(aside));
+            player.Position = aside;
+            Struck(world, 0.1f);
+            Assert.AreEqual(BrandKind.None, player.Afflictions.Brand);
+            Struck(world, World.TintSeconds);
+            Assert.AreEqual(0, frost.Floor.Spoilt, "it cools");
+            Blow(world, frost, player.Position, 0.8f);
+            player.Position += new Vec2(5, 0);
+            Struck(world, World.BrandSeconds);
+            Assert.AreEqual(BrandKind.None, player.Afflictions.Brand, "and a brand wears off by itself");
+        }
+
+        [Test]
+        public void TheVowBrandsEveryoneAndEveryDoorTurnsTheColourOver()
+        {
+            var world = Awake(out var frost, out var ember, out _, 2);
+            Assert.IsTrue(world.ForceAttack(frost, World.DoorVow));
+            Struck(world, 0.2f);
+            Assert.IsTrue(world.Players.All(p => p.Afflictions.Brand == BrandKind.Cold), "the ice shuts first");
+            var seen = new List<BrandKind> { BrandKind.Cold };
+            Struck(world, 4.8f, () =>
+            {
+                var brand = world.Players[0].Afflictions.Brand;
+                if (brand != seen[seen.Count - 1]) seen.Add(brand);
+                Assert.AreEqual(brand, world.Players[1].Afflictions.Brand, "one colour for all");
+            });
+            Assert.AreEqual("Cold Fire Cold Fire Cold", string.Join(" ", seen));
+        }
+
+        [Test]
+        public void EachPhaseAddsOneFinisherAndTheSecondsStays()
+        {
+            var frost = Bosses.Shipped.Find("gate_twins");
+            foreach (var (phase, ids) in new[] { (2, new[] { "frost_mirror" }), (3, new[] { "frost_mirror", World.DoorVow }) })
+                CollectionAssert.AreEquivalent(ids, frost.Attacks.Where(a => a.Warning == AttackWarning.Strong && a.InPhase(phase)).Select(a => a.Id), $"{phase}");
+            Assert.IsFalse(frost.Attacks.Any(a => a.Warning == AttackWarning.Strong && a.InPhase(1)));
+        }
+
+        [Test]
+        public void TheySweepBackToBackAndTheCordGoesRound()
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            Run(world, 1);
+            Assert.IsTrue(world.ForceAttack(frost, "frost_sweep"));
+            Run(world, frost.Attack.Telegraph - 0.1f);
+            Assert.Less(Vec2.Distance(frost.Position, ember.Position), 3.2f, "they have met");
+
+            world = Awake(out frost, out ember, out _);
+            Assert.IsTrue(world.ForceAttack(frost, "bound_cord"));
+            Run(world, frost.Attack.Telegraph + 0.2f);
+            var from = (ember.Position - frost.Position).Normalized;
+            Assert.Greater(Vec2.Distance(frost.Position, ember.Position), 12, "the cord crosses the ground");
+            Run(world, 1.5f);
+            Assert.Less(MathF.Abs(Vec2.Dot(from, (ember.Position - frost.Position).Normalized)), 0.75f, "and has turned with them");
+        }
+
         [Test]
         public void NoBlowOfTheirsTakesAFullBarHoweverHardTheWorld()
         {

@@ -98,6 +98,24 @@ namespace Game.Core.Tests
             Assert.IsNull(BossFloorMessage.Decode(cut).Floor);
         }
 
+        // What the twins of the gate branded each player with: everyone sees everyone's, their own too, until it is out.
+        [Test]
+        public void ABrandReachesEveryClient()
+        {
+            var session = new Session(bosses: Bosses.Shipped);
+            var alice = session.Join(1, "앨리스");
+            var bob = session.Join(2, "밥");
+            session.Tick(3);
+            Assert.IsEmpty(alice.Brands());
+            session.Host.World.Players.Single(p => p.Id == alice.PlayerId).Afflictions.SetBrand(BrandKind.Fire, 20);
+            session.Host.World.Players.Single(p => p.Id == bob.PlayerId).Afflictions.SetBrand(BrandKind.Cold, 200);
+            session.Tick(3);
+            foreach (var client in new[] { alice, bob })
+                CollectionAssert.AreEquivalent(new[] { (alice.PlayerId, BrandKind.Fire), (bob.PlayerId, BrandKind.Cold) }, client.Brands().ToArray());
+            session.Tick(30);
+            Assert.AreEqual((bob.PlayerId, BrandKind.Cold), alice.Brands().Single());
+        }
+
         [Test]
         public void MessagesSurviveEncoding()
         {

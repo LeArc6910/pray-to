@@ -107,7 +107,7 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < GateTwinsArt.RoarRise ? rise : GateTwinsArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % (GateTwinsArt.FramesOf(pose) - GateTwinsArt.RoarRise);
             }
-            else if (body.BossState == BossState.Charge)
+            else if (body.BossState == BossState.Charge || TwinSliding(body))
             {
                 // Sliding low over the ice behind the point of its sword.
                 pose = GateTwinsPose.RushSlide;
@@ -169,7 +169,7 @@ namespace Game.Client
             if (puff) body.DustAt = Time.time + 0.1f;
             var feet = body.Position;
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
-            if (view.BossState == BossState.Charge)
+            if (view.BossState == BossState.Charge || TwinSliding(body))
             {
                 TwinEcho(body, ember);
                 return;
@@ -282,6 +282,11 @@ namespace Game.Client
         // One of the two going down, rising, or the two changing places; false for any other sign.
         bool ShowTwinCue(SimEvent e, Body body)
         {
+            if (e.Amount == World.CueBrandBurst)
+            {
+                BrandBursting(e);
+                return true;
+            }
             if (e.Amount != World.CueFall && e.Amount != World.CueRise && e.Amount != World.CueSwap) return false;
             if (body == null || !IsGateTwin(body.Id)) return true;
             bool ember = IsEmber(body.Id);
@@ -336,98 +341,119 @@ namespace Game.Client
             {
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, most);
             }
+            // Its own colour over the shape, and nothing else of the shared landing: the rest is what stands up.
+            void Lay(bool wave = false) => BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: wave);
+            void Crack(float volume) => HearOnce(ref ember ? ref _twinHeardFire : ref _twinHeardIce, ember ? Sound.GateEmbers : Sound.GateIceCrack, at, volume);
+            string beat = BeatOf(hazard)?.Id;
+            if (beat == null && hazard.Shape != HazardShape.Circle && hazard.Shape != HazardShape.Cone && hazard.Shape != HazardShape.Line) return false;
             switch (id)
             {
                 case "ice_lance":
-                    // A spear of ice down the line.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    c.Big = true;
-                    AddBossFx(BossFx.Rift, at, c);
+                    // A lance of ice down the line, blades breaking up through the floor behind it.
+                    Lay();
+                    StandOver(hazard, ember);
                     Shake(0.14f);
-                    Hear(Sound.GateIceCrack, at, 0.8f);
+                    Crack(0.8f);
                     return true;
                 case "frost_rush":
-                    if (!hazard.Harmful) return false;
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Rift, at, c);
-                    Shake(0.1f);
-                    Hear(Sound.GateIceCrack, at, 0.6f);
+                    Lay();
+                    StandOver(hazard, ember);
+                    Shake(0.16f);
+                    Crack(0.8f);
                     return true;
                 case "frost_sweep":
                 case "ember_sweep":
-                    // The blade through the wedge: rime, or fire.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
-                    c.Width = hazard.Width;
-                    AddBossFx(ember ? BossFx.Cleave : BossFx.Talons, at, c);
+                    // The blade through the wedge: ice standing up behind it, or fire.
+                    Lay();
+                    if (hazard.Shape == HazardShape.Cone)
+                    {
+                        c.Width = hazard.Width;
+                        AddBossFx(BossFx.Cleave, at, c);
+                        Hear(Sound.Hit, at, 0.7f);
+                    }
+                    StandOver(hazard, ember);
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
-                    Shake(0.16f);
-                    Hear(Sound.Hit, at, 0.7f);
-                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 0.7f);
+                    Shake(0.18f);
+                    Crack(0.8f);
+                    return true;
+                case "ember_spiral":
+                    Lay();
+                    StandOver(hazard, ember);
+                    Shake(0.08f);
+                    Crack(0.55f);
                     return true;
                 case "ice_shard":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.CrystalRing, at, c);
-                    Shake(0.12f);
-                    Hear(Sound.GateIceCrack, at, 0.8f);
-                    return true;
                 case "cinder_fall":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.FireCall, at, c);
-                    Shake(0.14f);
-                    Hear(Sound.GateEmbers, at, 0.9f);
-                    return true;
+                case "fire_wall":
+                case "bound_cord":
                 case "mirror_step":
-                    // Where each came out: ice round the one, fire round the other.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
-                    AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
-                    Shake(0.18f);
-                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+                    Lay(wave: hazard.Shape == HazardShape.Circle);
+                    if (hazard.Shape == HazardShape.Circle) AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
+                    StandOver(hazard, ember);
+                    // What the cord throws is of both: the fire between the ice.
+                    if (id == "bound_cord") StandOver(new HazardState(hazard.Id + 1, hazard.Shape, hazard.Position, hazard.Direction, hazard.Size, hazard.Width, 0, 1, true), true);
+                    Shake(0.15f);
+                    Crack(0.85f);
                     return true;
                 case "ice_and_ash":
                     // Half the hall: its own light over all of it, blades of it standing up out of the floor.
                     BlastLanded(hazard, ramp, chunks: false, light: false, wave: false);
-                    for (int i = 0; i < 6; i++)
-                    {
-                        var spot = TwinHalfSpot(hazard, i);
-                        AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, new Vector3(spot.X, spot.Y, 0),
-                            new BossContext { Ramp = ramp, Size = 1.6f * Ppu, Seed = hazard.Id + i }, -0.04f * i);
-                    }
+                    StandOver(hazard, ember);
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f);
                     Shake(0.35f);
-                    Hear(ember ? Sound.GateEmbers : Sound.GateIceCrack, at, 1);
+                    Crack(1);
                     Hear(Sound.Boom, at, 0.8f);
                     return true;
                 case "frost_mirror":
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Beam, at, c);
-                    Shake(0.2f);
-                    Hear(Sound.GateMirrorFire, at, 0.8f);
+                    Lay();
+                    if (hazard.Shape == HazardShape.Line)
+                    {
+                        AddBossFx(BossFx.Beam, at, c);
+                        // The mirrors it goes between.
+                        var end = hazard.Direction * (hazard.Size / 2 - 5.5f);
+                        var middle = hazard.Position + hazard.Direction * (hazard.Size / 2);
+                        StandMirror(middle + end);
+                        StandMirror(middle - end);
+                    }
+                    else StandOver(hazard, ember);
+                    Shake(0.22f);
+                    HearOnce(ref _twinHeardFire, Sound.GateMirrorFire, at, 0.8f);
                     return true;
                 case "door_vow":
-                    // The two lights meeting: cold and fire out of one middle, over the whole hall.
-                    BlastLanded(hazard, ramp, sparks: false, chunks: false, light: false);
-                    Explode(at, 3, FxRamp.Fire, big: true);
-                    Chips(at + new Vector3(0, 1, 0), Vector3.up, FxRamp.Cold, 18, 44, 360);
-                    Chips(at + new Vector3(0, 1, 0), Vector3.up, FxRamp.Fire, 18, 44, 360);
-                    ScreenFlash(new Color(0.9f, 0.95f, 1f, 0.3f), 0.18f);
-                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.16f);
-                    Shake(0.45f);
-                    Hear(Sound.GateVowRelease, at, 1);
+                    Lay();
+                    if (hazard.Shape != HazardShape.Cone) return true;
+                    // The leaves of the door coming up, one behind another, the sign of what shut them on each.
+                    var across = new Vec2(-hazard.Direction.Y, hazard.Direction.X);
+                    foreach (var (far, wide) in new[] { (4.6f, 0f), (7.4f, -2.6f), (7.4f, 2.6f), (10.2f, 0f) })
+                    {
+                        var foot = hazard.Position + hazard.Direction * far + across * wide;
+                        StandLeaf(new Vector3(foot.X, foot.Y, 0), ember, Time.time + 0.012f * far);
+                    }
+                    StandOver(hazard, ember);
+                    ScreenFlash(Faded(TwinBright(ember), 0.22f), 0.16f);
+                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.1f);
+                    Shake(0.4f);
+                    HearOnce(ref _twinHeardDoor, Sound.GateDoorSlam, at, 1);
+                    Crack(0.8f);
                     return true;
             }
             // The roar's circle and anything else: the shared landing.
             return false;
         }
 
-        // A spot of the half of the floor a halving blow takes, spread by i; inside the arena.
-        Vec2 TwinHalfSpot(HazardState hazard, int i)
+        float _twinHeardIce = -1, _twinHeardFire = -1, _twinHeardDoor = -1;
+
+        // A mirror of ice standing where a beam turned, its face alight, for as long as the beam.
+        void StandMirror(Vec2 foot)
         {
-            float reach = Mathf.Min(hazard.Size > 0 ? hazard.Size : 8, _client.ArenaRadius > 0 ? _client.ArenaRadius : 8) * 0.8f;
-            float angle = (-75 + 30 * i) * Mathf.Deg2Rad;
-            var way = hazard.Direction;
-            var side = new Vec2(-way.Y, way.X);
-            float far = reach * (i % 2 == 0 ? 0.55f : 0.9f);
-            return hazard.Position + way * (Mathf.Cos(angle) * far) + side * (Mathf.Sin(angle) * far);
+            var at = new Vector3(foot.X, foot.Y, 0);
+            if (Buried(at)) return;
+            if (Plague(Time.time, 0.7f, 0.2f, age =>
+            {
+                int frame = Mathf.FloorToInt(age * 12), rise = Mathf.Min(4, Mathf.CeilToInt(age / 0.08f * 4));
+                bool lit = age < 0.4f;
+                return Sprites.Get($"fx/gatemirror/{lit}/{frame}/{rise}", () => GateTwinsArt.Mirror(lit, frame, rise / 4f), new Vector2(0.5f, 0.05f));
+            }, _ => at) != null) TwinPiecesStood++;
         }
 
         // ---- Their fall, the two together: back, down on one knee with the points of the swords held out to each other,

@@ -25,6 +25,10 @@ namespace Game.Core
         Habit,
         // Each hole it has eaten in the ground (the void devourer's, World.HoleSpots).
         Holes,
+        // Where the last blows of its own colour left the ground so, the newest few (World.TintedSpots); where the last line of
+        // the same attack ended (World.BossTwin.Marks.cs).
+        Floor,
+        End,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -133,7 +137,8 @@ namespace Game.Core
                         var beats = attack.Beats.Where(b => b.InPhase(phase)).ToList();
                         if (beats.Count == 0) errors.Add($"{BeatsFile}: '{boss.Id}'의 '{attack.Id}'에 {phase}페이즈 박자가 없습니다.");
                         // The boss swings as the first of them lands.
-                        else if (Math.Abs(beats.Min(b => b.FirstLands) - attack.Telegraph) > 0.04f)
+                        // The other of a pair may come in later with its share of what they lay together.
+                        else if (attack.Weight <= 0 && boss.IsSecond ? beats.Min(b => b.FirstLands) < attack.Telegraph - 0.04f : Math.Abs(beats.Min(b => b.FirstLands) - attack.Telegraph) > 0.04f)
                             errors.Add($"{BeatsFile}: '{boss.Id}'의 '{attack.Id}'는 {phase}페이즈 첫 박자가 떨어지는 때({beats.Min(b => b.FirstLands).ToString(CultureInfo.InvariantCulture)}초)와 telegraph가 같아야 합니다.");
                     }
         }

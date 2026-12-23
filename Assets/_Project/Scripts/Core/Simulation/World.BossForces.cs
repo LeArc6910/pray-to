@@ -393,7 +393,9 @@ namespace Game.Core
                 if (wave.Once)
                     foreach (var other in _hazards)
                         if (other.Shape == HazardShape.Wave && other.Source == wave.Source && other.Cause == wave.Cause) other.Struck.Add(player.Id);
-                AfflictPlayer(player, wave.Source, HurtPlayer(player, wave.Source, wave.Damage, wave.Cause));
+                int dealt = HurtPlayer(player, wave.Source, wave.Damage, wave.Cause);
+                AfflictPlayer(player, wave.Source, dealt);
+                Brand(player, wave.Source, wave.Damage, dealt, wave.Cause);
                 player.Position = Collision.Move(Map, player.Position, PlayerRadius, wave.Direction * WaterPush, passable: DoorsFor(player));
                 player.Corrections++;
             }
