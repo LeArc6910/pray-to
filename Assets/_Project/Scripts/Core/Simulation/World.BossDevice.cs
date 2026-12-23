@@ -44,7 +44,7 @@ namespace Game.Core
                 switch (boss)
                 {
                     case "silk_mother":
-                        return null;
+                        return new SilkThreads();
 
                     case "black_knight":
                         return null;

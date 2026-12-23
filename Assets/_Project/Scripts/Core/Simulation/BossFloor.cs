@@ -15,6 +15,8 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // A peg of the silk mother's, a thread running from it to whoever is nearest (World.SilkMother.cs).
+        public const byte Silk = 6;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.
