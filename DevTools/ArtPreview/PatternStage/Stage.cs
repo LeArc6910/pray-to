@@ -169,11 +169,14 @@ namespace Game.Client
             return best;
         }
 
+        // Every attack in the wide picture, so an old pattern and its new one can be laid side by side (--wide).
+        public bool Wide;
+
         Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
             var actor = Prepare(bodyId, attack, phase, nth);
             if (before != null) Play(before);
-            bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
+            bool wide = Wide || attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;
             _height = (wide ? 24 : 18) * PixelsPerTile;
             // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.

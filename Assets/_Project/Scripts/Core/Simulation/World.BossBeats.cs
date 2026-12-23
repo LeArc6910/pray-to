@@ -70,7 +70,7 @@ namespace Game.Core
             var score = boss.Score;
             if (score == null) return;
             // Felled, staggered, roaring or at something else: the rest of it does not come.
-            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover || boss.State == BossState.Scatter || boss.State == BossState.Charge && boss.Attack.Shape == AttackShape.Pass) || fighters.Count == 0)
+            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover || boss.State == BossState.Scatter || boss.State == BossState.Charge && (boss.Attack.Shape == AttackShape.Pass || boss.Attack.Shape == AttackShape.Charge)) || fighters.Count == 0)
             {
                 boss.Score = null;
                 return;
