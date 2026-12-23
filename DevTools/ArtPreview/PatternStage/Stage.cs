@@ -172,9 +172,13 @@ namespace Game.Client
         // Every attack in the wide picture, so an old pattern and its new one can be laid side by side (--wide).
         public bool Wide;
 
+        // What the vein eater has in him for the take (World.VeinEater.cs); none leaves it to the phase.
+        public VeinOre Ore;
+
         Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
             var actor = Prepare(bodyId, attack, phase, nth);
+            if (Ore != VeinOre.None) World.ForceOre(actor, Ore);
             if (before != null) Play(before);
             bool wide = Wide || attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;

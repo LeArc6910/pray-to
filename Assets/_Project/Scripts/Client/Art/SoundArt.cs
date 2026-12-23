@@ -342,6 +342,11 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The ore in the vein eater (VeinEaterSound.cs).
+        VeinIron,
+        VeinCrystal,
+        VeinCoal,
+        VeinSwallow,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -466,6 +471,10 @@ namespace Game.Client
                 case Sound.ApostleRecall: return ApostleRecall();
                 case Sound.ApostleStill: return ApostleStill();
                 case Sound.ApostleShade: return ApostleShade();
+                case Sound.VeinIron: return VeinIron();
+                case Sound.VeinCrystal: return VeinCrystal();
+                case Sound.VeinCoal: return VeinCoal();
+                case Sound.VeinSwallow: return VeinSwallow();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

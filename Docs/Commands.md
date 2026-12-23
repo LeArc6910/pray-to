@@ -264,6 +264,8 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shad
 dotnet run --project DevTools/ArtPreview/PatternStage -- royal_colossus 'arm_slam>wind_back,time_stop' --sheet
 # 용사 카일: 버릇(구른 쪽)이 칼끝에 보이고 그쪽을 벤다
 dotnet run --project DevTools/ArtPreview/PatternStage -- hero_kyle thrust,last_day --sheet
+# 그룸은 먹은 광석(iron, crystal, coal)마다 박자가 달라 하나씩 찍는다. 그 광석을 갖는 페이즈부터 나온다
+dotnet run --project DevTools/ArtPreview/PatternStage -- vein_eater --wide --sheet --ore coal
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 

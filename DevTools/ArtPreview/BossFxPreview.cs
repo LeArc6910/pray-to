@@ -188,6 +188,24 @@ namespace Game.Client
                     if (form == HazardForm.Band) (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 80, 0.06f, 0.5f);
                     else (r.Wide, r.Tall, r.AtX, r.AtY) = (192, 192, form == HazardForm.Cone ? 0.35f : 0.5f, 0.5f);
                 });
+            // What the ore he has eaten throws up where his beats land (World.VeinEater.cs), over each shape they strike.
+            foreach (var (name, fx, ramp) in new[]
+            {
+                ("iron", BossFx.VeinIron, FxRamp.Steel), ("crystal", BossFx.VeinCrystal, FxRamp.Spirit), ("coal", BossFx.VeinCoal, FxRamp.Fire), ("roof", BossFx.VeinRoof, FxRamp.Dust),
+            })
+                foreach (var (shape, form, size, width) in new[]
+                {
+                    ("circle", HazardForm.Circle, 2.5f, 0f), ("wide circle", HazardForm.Circle, 6f, 0f), ("cone", HazardForm.Cone, 9f, 90f), ("band", HazardForm.Band, 13f, 3.5f), ("ring", HazardForm.Donut, 9f, 5f),
+                })
+                    Add("vein_eater", $"{name} {shape}", fx, form, size, width, 0, ramp, r =>
+                    {
+                        r.Context.Form = form;
+                        r.Context.Width = form == HazardForm.Cone ? width : width * T;
+                        if (form == HazardForm.Donut) r.Context.Inner = width * T;
+                        if (form == HazardForm.Band) (r.Wide, r.Tall, r.AtX, r.AtY) = (232, 112, 0.06f, 0.5f);
+                        else if (form == HazardForm.Cone) (r.Wide, r.Tall, r.AtX, r.AtY) = (176, 224, 0.1f, 0.5f);
+                        else (r.Wide, r.Tall, r.AtY) = size > 6 ? (320, 320, 0.5f) : size > 3 ? (224, 224, 0.5f) : (112, 112, 0.55f);
+                    });
             var after = new[] { 0.05f, 0.4f, 1f, 1.6f, 2.4f, 3.2f, 4f, 4.8f };
             var land = new[] { 0.02f, 0.1f, 0.2f, 0.35f, 0.5f, 0.75f, 1.1f, 1.5f };
             foreach (var (name, fx, gather, times) in new[]

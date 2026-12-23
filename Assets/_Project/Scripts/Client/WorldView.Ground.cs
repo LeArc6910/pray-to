@@ -294,6 +294,8 @@ namespace Game.Client
                 if (DrawPlagueProp(prop)) continue;
                 // The dream hall's memories and the fighters' shadows (WorldView.OldDemonKing.cs).
                 if (DrawDreamProp(prop)) continue;
+                // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
+                if (prop.Kind == PropKind.Lode) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)
@@ -361,6 +363,8 @@ namespace Game.Client
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit && !AwaitsApostle(prop) ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
+                // Which ore a vein is, told by its colour and its lumps before it is broken (WorldView.VeinEater.cs).
+                if (prop.Kind == PropKind.Vein) sprite.sprite = OreVeinSprite(OreOfProp(prop), Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks);
                 // The clock's are its own hours' plates (DrawClockHall).
                 if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;
                 // The twins' are Frost's standing mirrors, which grow out of the floor in their own picture.

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -37,7 +38,7 @@ namespace Game.Client
     // (Docs/ArtSources.md, $0.28 in all); every pose is made from those in code by leaning, squashing, lifting and
     // sinking them, and by drawing a rock, dust or the ore's glow over them. The picture is 40 by 39 pixels on a
     // canvas with room above it for a leap.
-    static class VeinEaterArt
+    static partial class VeinEaterArt
     {
         public const int Width = 66;
         public const int Height = 76;
@@ -863,7 +864,7 @@ namespace Game.Client
         // One frame. A wind-up runs frame 0..5 through its telegraph, a follow-through (Swipe, Throw, Rise, Pound)
         // 0..2, a walk or a run 0..3, sinking 0..3, a leap 0 crouched and 1..3 rising (and 0..1 breathing at rest);
         // phase 3 burns its ore hot; rage turns it red (the frenzy). Faces right; WorldView flips it for the left.
-        public static PixelImage Draw(BossView view, VeinPose pose, int frame, int phase, bool rage) => Render(view, pose, frame, phase, rage, out _);
+        public static PixelImage Draw(BossView view, VeinPose pose, int frame, int phase, bool rage, VeinOre ore = VeinOre.None) => Render(view, pose, frame, phase, rage, out _, ore);
 
         // Where the two drill arms (the middle of each) and the body's edges are in a frame: for the preview's check that
         // nothing jumps from one frame to the next.
@@ -900,7 +901,7 @@ namespace Game.Client
 
         // One frame. Phase 3 burns its ore hot; rage turns it red (the frenzy); rearing for the cave-in, the quake or bursting
         // up out of the floor heats it. Faces right; WorldView flips it for the left.
-        static PixelImage Render(BossView view, VeinPose pose, int frame, int phase, bool rage, out Joints joints)
+        static PixelImage Render(BossView view, VeinPose pose, int frame, int phase, bool rage, out Joints joints, VeinOre ore = VeinOre.None)
         {
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
             var p = PoseOf(pose, frame);
@@ -939,7 +940,9 @@ namespace Game.Client
                     if (c.A == 0) continue;
                     if (IsOre(c))
                     {
-                        if (rage) c = c.Mix(Rage, 0.7f);
+                        // What he has eaten shows on his back (VeinEaterArt.Beats.cs); the heat of a wind-up lights it.
+                        if (ore != VeinOre.None) c = OreShade(c, ore, sx, sy, frame).Mix(ore == VeinOre.Crystal ? CrystalShades[3] : Hot, heated || rage ? 0.35f : 0);
+                        else if (rage) c = c.Mix(Rage, 0.7f);
                         else if (phase >= 3) c = c.Mix(Hot, 0.55f);
                         else if (heated) c = c.Mix(Hot, 0.35f);
                     }

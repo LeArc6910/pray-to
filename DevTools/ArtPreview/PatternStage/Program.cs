@@ -69,10 +69,15 @@ namespace Game.Client
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();
             var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") };
+            // The vein eater with one ore in him (--ore iron, crystal or coal), from the phase that ore is first fed to him in.
+            if (options.TryGetValue("--ore", out string ore)) stage.Ore = Enum.Parse<VeinOre>(ore, true);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
             // (The phases only go up, so what a floor shows is taken in its phase's turn.)
-            var films = attacks.Select(a => (Phase: a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min(), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
+            int First(BossAttack a) => a.Phases.Count == 0 ? Math.Max(1, (int)stage.Ore) : a.Phases.Where(q => q >= (int)stage.Ore).DefaultIfEmpty(a.Phases.Min()).Min();
+            // An attack he no longer has by the phase of that ore is left out.
+            if (stage.Ore != VeinOre.None) attacks = attacks.Where(a => First(a.Attack) >= (int)stage.Ore).ToList();
+            var films = attacks.Select(a => (Phase: First(a.Attack), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
                 .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);
             foreach (var (from, body, attack, show) in films)
             {
@@ -82,7 +87,7 @@ namespace Game.Client
                     Save(stage.Show(show.Id, show.Phase), show.Id, show.Name);
                     continue;
                 }
-                int phase = options.TryGetValue("--phase", out string p) ? int.Parse(p) : attack.Phases.Count == 0 ? 1 : attack.Phases.Min();
+                int phase = options.TryGetValue("--phase", out string p) ? int.Parse(p) : First(attack);
                 var film = stage.Film(body.Id, attack, phase, before.TryGetValue(attack.Id, out string first) ? first : null);
                 if (film == null)
                 {

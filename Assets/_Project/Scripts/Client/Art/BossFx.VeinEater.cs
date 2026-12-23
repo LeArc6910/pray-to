@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using Game.Core;
+
+namespace Game.Client
+{
+    // What is the vein eater's alone on his beats (Docs/Bosses.md, 그룸): the ore in him coming out over the whole of the
+    // mark. Lumps of iron slam down with sparks off them; crystals run up out of the floor one after another and break;
+    // coal goes off in several balls and leaves soot; and what comes whatever he ate is the mine itself, its roof.
+    static partial class BossEffects
+    {
+        // The mark's size in squares of a tile, for how much is thrown over it.
+        static float VeinArea(in BossContext c)
+        {
+            const float tile = 16 * 16;
+            switch (c.Form)
+            {
+                case HazardForm.Band: return 2 * c.Width * c.Size / tile;
+                case HazardForm.Cone: return MathF.PI * c.Size * c.Size * Math.Clamp(c.Width, 10, 360) / 360 / tile;
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    float outer = VeinOuter(c);
+                    return MathF.PI * (outer * outer - c.Inner * c.Inner) / tile;
+                }
+                default: return MathF.PI * c.Size * c.Size / tile;
+            }
+        }
+
+        // A ring that covers the rest of the floor is thrown over only as far as is seen.
+        static float VeinOuter(in BossContext c) => Math.Min(c.Size, c.Inner + 6 * 16);
+
+        // The i-th of n places spread evenly over the mark, in the order they are far along it.
+        static (float X, float Y) VeinSpot(in BossContext c, int i, int n)
+        {
+            float u = (i + 0.5f) / n, side = SkillFx.Frac(i * 0.618034f + (c.Seed & 15) * 0.077f);
+            float far, way;
+            switch (c.Form)
+            {
+                case HazardForm.Band:
+                {
+                    float off = (2 * side - 1) * c.Width * 0.85f;
+                    return (Cos(c.Dir) * c.Size * u - Sin(c.Dir) * off, Sin(c.Dir) * c.Size * u + Cos(c.Dir) * off);
+                }
+                case HazardForm.Cone:
+                    (far, way) = (c.Size * MathF.Sqrt(u) * 0.95f, c.Dir + Math.Clamp(c.Width, 10, 360) * 0.45f * (2 * side - 1));
+                    break;
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    float outer = VeinOuter(c);
+                    (far, way) = (MathF.Sqrt(c.Inner * c.Inner + (outer * outer - c.Inner * c.Inner) * (0.06f + 0.88f * u)), 360 * side);
+                    break;
+                }
+                default:
+                    (far, way) = (c.Size * 0.9f * MathF.Sqrt(u), 360 * side);
+                    break;
+            }
+            return (Cos(way) * far, Sin(way) * far);
+        }
+
+        // A lump lit from above, in an element's colours.
+        static void VeinLump(List<FxStamp> o, FxRamp ramp, float size, int i, float x, float y, float alpha)
+        {
+            Put(o, FxShape.Lump, FxRamp.Smoke, Even(size + 3), 4 * 4 + (i & 3), x, y - 1, alpha);
+            Put(o, FxShape.Lump, ramp, Even(size), 4 * 3 + (i & 3), x, y, alpha);
+            Put(o, FxShape.Lump, ramp, Even(size * 0.6f), 4 + ((i + 1) & 3), x - size * 0.1f, y + size * 0.14f, alpha);
+        }
+
+        static void VeinLight(in BossContext c, FxRamp ramp, float strength, List<FxStamp> o)
+        {
+            var (x, y) = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? (Cos(c.Dir) * c.Size * 0.5f, Sin(c.Dir) * c.Size * 0.5f) : (0, 0);
+            FxLayers.Light(o, ramp, Math.Min(170, c.Form == HazardForm.Band ? c.Size * 0.5f : c.Size), strength, x, y, 2);
+        }
+
+        // Iron: every lump strikes at once, jumps a hand's breadth and lies there, sparks flying off it.
+        static float VeinIron(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.0f;
+            int n = Math.Clamp((int)(VeinArea(c) / 4.5f), 3, 12);
+            VeinLight(c, FxRamp.Fire, 0.9f * (1 - U(t, 0.05f, 0.45f)), o);
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = VeinSpot(c, i, n);
+                float own = t - 0.05f * Rnd(c.Seed, i, 51), size = 15 + 9 * Rnd(c.Seed, i, 52);
+                if (own < 0) continue;
+                float hop = 26 * U(own, 0.05f, 0.3f) * (1 - U(own, 0.05f, 0.3f)), fade = 1 - U(own, 0.6f, life - 0.05f);
+                if (own < 0.09f) Put(o, FxShape.Glint, FxRamp.Gold, Even(size * 1.9f), 2, x, y + 2, 1);
+                Put(o, FxShape.Crack, FxRamp.Smoke, SkillFxArt.Step4(size * 1.9f), SkillFxArt.SplitFrame(i + c.Seed, 2), x, y - 3, 0.9f * fade, 180 * Rnd(c.Seed, i, 53), true);
+                VeinLump(o, FxRamp.Steel, size, i, x, y + hop, fade);
+                // One long spark each side.
+                float p = U(own, 0.01f, 0.34f);
+                if (p < 1 && i < 10)
+                {
+                    float way = 30 + 120 * Rnd(c.Seed, i, 54);
+                    Put(o, FxShape.Ember, FxRamp.Fire, 8, (int)(p * 2.9f), x + Cos(way) * 30 * p, y + Sin(way) * 30 * p - 26 * p * p, 1 - p * p, way);
+                }
+            }
+            return life;
+        }
+
+        // Crystal: shards jab up from one end of the mark to the other, stand a breath, and burst.
+        static float VeinCrystal(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float run = 0.16f, stand = 0.36f, life = 0.86f;
+            int n = Math.Clamp((int)(VeinArea(c) / 3.4f), 4, 12);
+            VeinLight(c, FxRamp.Spirit, 0.75f * (1 - U(t, 0.2f, 0.5f)), o);
+            for (int i = 0; i < n; i++)
+            {
+                float own = t - run * i / n;
+                if (own < 0) continue;
+                var (x, y) = VeinSpot(c, i, n);
+                float tall = 22 + 14 * Rnd(c.Seed, i, 61), lean = 26 * (Rnd(c.Seed, i, 62) - 0.5f);
+                if (own < stand)
+                {
+                    int size = Even(tall * Out(U(own, 0, 0.07f)));
+                    if (size < 4) continue;
+                    Put(o, FxShape.Shard, FxRamp.Spirit, Even(size * 0.62f), 2, x + 6 * (lean > 0 ? -1 : 1), y + size * 0.24f, 1, 90 - lean + 34 * (lean > 0 ? 1 : -1));
+                    Put(o, FxShape.Shard, FxRamp.Spirit, size, 2, x, y + size * 0.42f, 1, 90 - lean);
+                    if (own < 0.08f) Put(o, FxShape.Glint, FxRamp.Spirit, 14, 1, x, y + size * 0.8f, 1);
+                }
+                else
+                {
+                    // Broken: three splinters off each, spinning.
+                    float p = U(own, stand, life - run);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float way = 40 + 50 * k + 30 * Rnd(c.Seed, i, 63 + k);
+                        Put(o, FxShape.Shard, FxRamp.Spirit, 8 - 2 * k, 0, x + Cos(way) * 20 * p, y + tall * 0.4f + Sin(way) * 14 * p - 34 * p * p, 1 - p * p, way + 300 * p);
+                    }
+                }
+            }
+            return life;
+        }
+
+        // Coal: the floor lifts in several balls of fire, one just after another, and is left black and smoking.
+        static float VeinCoal(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.35f;
+            float area = VeinArea(c);
+            // A round mark not too wide goes off as one ball as wide as it is; a wider one, or a strip, as several.
+            bool one = c.Form == HazardForm.Circle && c.Size <= 76;
+            int n = one ? 1 : Math.Clamp((int)(area / 14), 2, 8);
+            float R = one ? c.Size * 0.92f : Math.Clamp(18 * MathF.Sqrt(area / n / MathF.PI), 22, 62);
+            VeinLight(c, FxRamp.Fire, 1 - U(t, 0.1f, 0.6f), o);
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = one ? (0, 0) : VeinSpot(c, i, n);
+                float from = 0.05f * ((i * 3 + c.Seed) % n);
+                FxLayers.Scorch(o, t, from + 0.08f, life, R * 0.95f, c.Seed + i, x, y);
+                FxLayers.Ball(o, FxRamp.Fire, t, from, R * (one ? 1 : 0.8f + 0.35f * Rnd(c.Seed, i, 73)), (i + c.Seed) & 3, x, y);
+                FxLayers.Pall(o, t, from + 0.26f, R * 0.9f, x, y + 6);
+                // Burning lumps thrown out of it.
+                for (int k = 0; k < 3; k++)
+                {
+                    float p = U(t - from, 0.03f, 0.6f);
+                    if (p <= 0 || p >= 1) continue;
+                    float way = 360 * Rnd(c.Seed, i * 3 + k, 71), far = R * (0.6f + 0.7f * Rnd(c.Seed, i * 3 + k, 72)) * p;
+                    Put(o, FxShape.Chunk, FxRamp.Smoke, 5, 4 + (k & 3), x + Cos(way) * far, y + Sin(way) * far * 0.8f + 90 * p * (1 - p), 1 - p * p);
+                    Put(o, FxShape.Dot, FxRamp.Fire, 2, 2, x + Cos(way) * far, y + Sin(way) * far * 0.8f + 90 * p * (1 - p) + 1, 1 - p);
+                }
+            }
+            return life;
+        }
+
+        // The mine: rock let go from the roof, broken where it lands, in dust.
+        static float VeinRoof(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.95f;
+            int n = Math.Clamp((int)(VeinArea(c) / 5), 3, 14);
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = VeinSpot(c, i, n);
+                float own = t - 0.12f * Rnd(c.Seed, i, 81), size = 11 + 9 * Rnd(c.Seed, i, 82);
+                if (own < 0) continue;
+                float part = Out(U(own, 0, 0.2f)), fade = 1 - U(own, 0.45f, life - 0.12f);
+                Put(o, FxShape.Smoke, FxRamp.Dust, Even(size * (1.3f + 1.1f * part)), Math.Min(3, (int)(own * 6)), x, y - 2, 0.8f * (1 - U(own, 0.1f, 0.6f)), 0, true);
+                // In two halves.
+                for (int half = -1; half <= 1; half += 2)
+                    Put(o, FxShape.Lump, FxRamp.Dust, Even(size * (half < 0 ? 0.8f : 0.6f)), 4 * (half < 0 ? 3 : 4) + (i & 3), x + half * size * 0.36f * part, y + (half < 0 ? 1 : 0), fade);
+                float p = U(own, 0, 0.45f);
+                if (p < 1) Put(o, FxShape.Chunk, FxRamp.Dust, 4, 4 + (i & 3), x + (Rnd(c.Seed, i, 83) - 0.5f) * 40 * p, y + 4 * 18 * p * (1 - p), 1 - p * p);
+            }
+            return life;
+        }
+
+        static bool VeinOres(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
+        {
+            switch (fx)
+            {
+                case BossFx.VeinIron: life = VeinIron(c, t, o); return true;
+                case BossFx.VeinCrystal: life = VeinCrystal(c, t, o); return true;
+                case BossFx.VeinCoal: life = VeinCoal(c, t, o); return true;
+                case BossFx.VeinRoof: life = VeinRoof(c, t, o); return true;
+                default: life = 0; return false;
+            }
+        }
+    }
+}
