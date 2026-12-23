@@ -11,16 +11,22 @@ namespace Game.Client
         // and flying in the air. Everything torn off her threads is this, never a blade or a splinter.
         static void Wisp(List<FxStamp> o, FxRamp ramp, float x, float y, float way, float length, float curl, float alpha, int thick = 1, bool ground = false)
         {
-            const int parts = 3;
-            float part = Math.Max(4, length / parts), at = way - curl / 2;
-            float ax = x - (Cos(at) * part + Cos(way) * part / 2), ay = y - (Sin(at) * part + Sin(way) * part / 2);
+            curl = Math.Clamp(curl, -240, 240);
+            int parts = Math.Abs(curl) < 40 ? 2 : Math.Abs(curl) < 90 ? 3 : 4;
+            float part = Math.Max(3.2f, length / parts);
+            // One long bend that lets go near its end, worked out first so that the middle of it lies on the place.
+            Span<float> px = stackalloc float[parts + 1], py = stackalloc float[parts + 1];
+            float mx = 0, my = 0;
             for (int k = 0; k < parts; k++)
             {
-                float bend = at + curl * k / (parts - 1f) * (k == 2 ? -0.35f : 1);
-                float bx = ax + Cos(bend) * part, by = ay + Sin(bend) * part;
-                LineB(o, ramp, ax, ay, bx, by, thick, alpha, ground);
-                (ax, ay) = (bx, by);
+                float u = (k + 0.5f) / parts, bend = way + curl * (u < 0.7f ? u - 0.35f : 1.05f - u);
+                px[k + 1] = px[k] + Cos(bend) * part;
+                py[k + 1] = py[k] + Sin(bend) * part;
+                mx += px[k + 1] / parts;
+                my += py[k + 1] / parts;
             }
+            for (int k = 0; k < parts; k++)
+                LineB(o, ramp, x + px[k] - mx, y + py[k] - my, x + px[k + 1] - mx, y + py[k + 1] - my, thick, alpha, ground);
         }
 
         // Along a line from its peg: Size its length, Width how broad it falls, Dir its way. White and dead straight for a
@@ -153,7 +159,7 @@ namespace Game.Client
         static float StrandBurst(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.2f;
-            int n = Math.Min(16, 5 + SurgeCount(c) / 3);
+            int n = Math.Min(14, 5 + SurgeCount(c) / 3);
             var front = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.6f * Out(U(t, 0, run)), 0.5f) : default;
             FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), 1 - U(t, 0.1f, 0.6f), front.X, front.Y, t < 0.07f ? 3 : 1);
             for (int i = 0; i < n; i++)
