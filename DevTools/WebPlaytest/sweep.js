@@ -3106,7 +3106,10 @@ async function twins(browser) {
       check(marks > 0, `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
       // A wall is cut by the lair's own ground: it was once looked for among the field's arenas and never drawn.
       if (attack === 'fire_wall') check((s.wavesShown || 0) > 0, `${name}: 벽이 굴 안에 그려진다 (${s.wavesShown})`);
-      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      // The page tells of one sign for the whole lair: while the other of the two announces its finisher, the sign is theirs.
+      const other = body === 'gate_twins' ? 'gate_twins_ember' : 'gate_twins';
+      const theirs = new RegExp(`(^| )${other}:[^ ]*:Announce:`).test(s.bosses || '');
+      check(!!s.warningSign === (strong || theirs), `${name}: 경고 표지 ${strong ? '있음' : theirs ? '짝의 필살기 것만' : '없음'} (${s.warningSign})`);
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
       await shot(attack, `${name} 전조`);
       look(s, name);
