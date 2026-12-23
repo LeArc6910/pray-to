@@ -23,6 +23,7 @@
 
 | 세션 | id | 상태 |
 |---|---|---|
+| 보스 패턴 유사성 비교(사람 요청, `Docs/BossSimilarity.md`) | `session_01SfAJxkomt6sVhp3t2Sx64e` | 2026-12-24 05:49 시작. A 묶음이 끝나면 새 패턴만 다시 견준다 |
 | 보스 남은 약점 2: 이펙트·좁은 평타 (BossRework 7.5의 7·8) | `session_01SfAJxiZJvX1DzriZuVcqsn` | 2026-12-24 05:20 시작 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
