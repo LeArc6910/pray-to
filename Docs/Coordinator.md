@@ -23,7 +23,7 @@
 
 | 세션 | id | 상태 |
 |---|---|---|
-| 보스 남은 약점 1: 쉬움·닮음 (BossRework 7.5의 1·2·3·5·9) | `session_01SfAJxkCaohriLc3MdZEXzr` | 2026-12-24 03:55 시작 |
+| 보스 남은 약점 2: 이펙트·좁은 평타 (BossRework 7.5의 7·8) | `session_01SfAJxiZJvX1DzriZuVcqsn` | 2026-12-24 05:20 시작 |
 | 안내 문구·툴팁 | `session_01SfAJxjmdNJiUdRz1QEVEiX` | 안 B 반영(c3cfa32). 남은 것: 배너 아래 문구, `goals.csv` 순서. 사람 답이 오면 새 세션이 이어받음 |
 | 용어 점검 | `session_01SfAJxmoiSXjrsXTjzbmHU7` | 사람이 https://claude.ai/artifact/4w1q98AyeUnfhwu4VnZYTU 에서 고르기를 기다림(`Docs/TermReview.md`) |
 | 시나리오 | `session_01SfAJxiLPYzKLHPk8e6jbpW` | 사람 결정으로 열어 둠. 진행 중 작업 없음 |
@@ -44,7 +44,7 @@
 
 ## 보스 재작업 (2026-12-23)
 
-사람의 말: "패턴이 너무 범위도 좁고, 이펙트도 단순하고, 개성도 없고, 파훼법도 너무 쉬워. 전반적으로 검토하고 다시 만들어". 1단계(기준·공통 도구·옛 마왕 표본)는 main에 있다. 2단계는 `Docs/BossRework.md` 6절대로 둘씩: 일곱 모두 끝, 마무리 재기 끝(BossRework 7절) · 7.5의 1·2·3·5·9 고치는 중 → 다음 7·8(이펙트·좁은 평타) · 4·6은 사람 답 대기 · 사도 전용 각성 표(사람 결정 2026-12-23): 끝(2026-12-24, `boss_awaken.csv`, 5단계 0/12 → 11/40, `Docs/BossRework.md` 4.7). 다 끝나면 일곱을 한 표로 다시 잰다.
+사람의 말: "패턴이 너무 범위도 좁고, 이펙트도 단순하고, 개성도 없고, 파훼법도 너무 쉬워. 전반적으로 검토하고 다시 만들어". 1단계(기준·공통 도구·옛 마왕 표본)는 main에 있다. 2단계는 `Docs/BossRework.md` 6절대로 둘씩: 일곱 모두 끝, 마무리 재기 끝(BossRework 7절) · 7.5의 1·2·3·5·9 끝(355995ee) · 7·8 진행 중 · 4·6은 사람 답 대기 · 사도 전용 각성 표(사람 결정 2026-12-23): 끝(2026-12-24, `boss_awaken.csv`, 5단계 0/12 → 11/40, `Docs/BossRework.md` 4.7). 다 끝나면 일곱을 한 표로 다시 잰다.
 
 ## 옛 보스 열둘 재작업 (2026-12-23 요청)
 
