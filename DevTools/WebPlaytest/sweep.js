@@ -3627,8 +3627,8 @@ async function swarm(browser) {
 }
 
 // ---------------------------------------------------------------- 공허의 포식자 (EB6, 2026-12-22, Docs/Bosses.md 큰 몸·삼키기·섬)
-// A whale over the void: five lamps on five isles wake it, its body's four parts, every attack mid wind-up and as it lands,
-// being swallowed and beating the way out, an isle that shakes and falls, its fall; then called again awakened.
+// A whale over the void: five lamps on five isles wake it, its body's four parts, the ground it has eaten and the lights in
+// its belly that give it back (three of them fell it), every attack mid wind-up, as it lands and by its own pictures, being swallowed and beating the way out, an isle that shakes and falls, its fall; then called again awakened.
 async function devourer(browser) {
   for (const profileName of ['pc', 'phone', 'phone-wide']) {
     note(`\n## 공허의 포식자 (${profileName})\n`);
@@ -3676,16 +3676,26 @@ async function devourer(browser) {
     check(s.whale.parts === '1111' && s.whale.drawn > 0, `부위 넷이 붙어 있고 몸이 그려진다 (${s.whale.parts}, ${s.whale.drawn})`);
     check(s.whale.isles === 5, `섬 다섯이 떠 있다 (${s.whale.isles})`);
     await shot('fight', '가운데 섬 위의 포식자: 큰 몸과 부위 넷');
+    // Two bites out of the middle isle and their two lights are there from the first breath.
+    const eaten = await game.until(t => t.whale.holesShown >= 2 && t.whale.lights >= 2, 4000, game.state);
+    check(!!eaten, `삼킨 땅이 구멍으로 보이고 배에 빛이 뜬다 (${eaten ? `${eaten.whale.holes}칸, 구멍 ${eaten.whale.holesShown}, 빛 ${eaten.whale.lights}` : '없음'})`);
+    await shot('holes', '삼킨 땅의 구멍 둘과 배 속의 빛');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !t.whale.held && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
-    // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand]
+    const before = await quiet() || await game.state();
+    await game.send(`heal; boss ${id} breaklights 1`);
+    const healed = await game.until(t => t.whale.filled > before.whale.filled && t.whale.holes < before.whale.holes, 3000, game.state);
+    check(!!healed, `배의 빛 하나를 끄면 구멍 하나가 메워진다 (${before.whale.holes} → ${healed ? healed.whale.holes : '그대로'}칸)`);
+    await shot('healed', '배의 빛을 꺼서 메운 구멍');
+    // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand, the pictures of its own]
     const uses = [
-      ['star_passage', '별을 지나', 1.35, false, 1, 'isle 0'], ['star_scatter', '별 흩뿌리기', 0.8, false, 1, 'isle 0'], ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0'],
-      ['inhale', '들이마시기', 1.3, false, 2, 'isle 0'], ['swallow', '삼키기', 1.2, false, 2, 'whale'], ['star_ring', '별 고리', 1.2, false, 2, 'isle 0'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0'],
-      ['isle_crash', '섬 덮치기', 1.8, false, 3, 'isle 1'], ['world_swallow', '세계 삼키기', 3, true, 3, 'isle 1'],
+      ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'runner river'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'comet thread'],
+      ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail slam'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
+      ['star_ring', '별 고리', 0.9, false, 2, 'isle 0', 'roll'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0', 'pillar comet'],
+      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'rim fang'],
     ];
     const slow = 0.3;
     let phase = 1;
-    for (const [attack, name, telegraph, strong, from, at] of uses) {
+    for (const [attack, name, telegraph, strong, from, at, works] of uses) {
       if (from > phase) {
         phase = from;
         await quiet();
@@ -3714,8 +3724,7 @@ async function devourer(browser) {
       await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 350 : 600) / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
-      // The scattered stars are warned by dotted lines of aim, not by a mark on the ground.
-      if (attack !== 'star_scatter') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
+      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       await shot(attack, `${name} 전조 (${s.whale.motion})`);
       // The blow itself, by the boss's own state: how long a picture took does not matter then.
@@ -3729,7 +3738,8 @@ async function devourer(browser) {
       }
       await game.send('timescale 1');
       if (attack === 'swallow') {
-        const inside = await game.until(t => t.whale.held && t.whale.belly, 3000, game.state);
+        // The jaws close 0.7 seconds of the game's after the first blow.
+        const inside = await game.until(t => t.whale.held && t.whale.belly, 6000, game.state);
         check(!!inside && inside.whale.throat === 1, `삼키기: 뱃속 화면이 덮이고 목 비늘이 드러난다 (${inside ? inside.whale.throat : '안 삼켜짐'})`);
         // Beating from the start: three seconds of the game's are five or six here, and a late one is spat out by the clock.
         await game.send('attack on');
@@ -3741,9 +3751,31 @@ async function devourer(browser) {
         check(!!out, `삼키기: 공격을 두드리면 뱉어 내고 뱃속 화면이 걷힌다 (${out ? '나왔다' : '못 나옴'})`);
         await shot('spat', '뱉어진 순간');
       }
+      await rest(1200);
+      s = await game.state();
+      const drawn = works.split(' ').filter(w => new RegExp(`(^| )${w}:`).test(s.whale.works));
+      check(drawn.length === works.split(' ').length, `${name}: 고유 그림 ${works} (${s.whale.works})`);
     }
     await rest(1500);
     await quiet();
+    // The third light: it brings up all it has eaten and lies open. One was put out before; a bite may be taken between.
+    await game.send(`heal; goto whale; timescale ${slow}`);
+    for (let i = 0; i < 6; i++) {
+      s = await game.state();
+      if (s.whale.spewed > 0) break;
+      await game.send(`boss ${id} breaklights`);
+      if (!await game.until(t => t.whale.spewed > 0, 800, game.state)) await game.send(`timescale 1; boss ${id} use swallow`);
+      else break;
+      await rest(3000);
+      await game.send(`attack on`);
+      await game.until(t => !t.whale.held, 9000, game.state);
+      await game.send(`attack off; heal; timescale ${slow}`);
+    }
+    s = await game.state();
+    check(s.whale.spewed > 0 && /:Stun/.test(state(s)), `빛 셋을 끄면 삼킨 것을 다 토하고 드러눕는다 (${s.whale.spewed}, ${state(s)})`);
+    await shot('spewed', '빛 셋을 껐다: 다 토하고 드러누운 몸, "지금 공격하세요"');
+    await game.send('timescale 1');
+    await rest(1500);
     // Beside it, and slowed: its fall is 3.6 seconds of the game's own time.
     await game.send(`heal; clear; goto whale`);
     await rest(900);

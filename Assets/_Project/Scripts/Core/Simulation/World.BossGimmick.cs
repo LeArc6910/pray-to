@@ -372,6 +372,8 @@ namespace Game.Core
         // for one who has the clue.
         public byte PropMark(BossProp prop, Player viewer)
         {
+            // A light in the void devourer's belly says how many are out already.
+            if (prop.Kind == PropKind.Belly) return (byte)((FindBoss(prop.Owner)?.LightsOut ?? 0) << 1);
             // A plate of the fight itself (N7) says which line it holds to everyone.
             int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);

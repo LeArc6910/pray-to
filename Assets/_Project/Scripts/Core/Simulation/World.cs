@@ -713,6 +713,8 @@ namespace Game.Core
             if (player.Held) return 0;
             // Nothing either in a warden's sanctuary's first moment, a boss's ground too (World.Ward.cs).
             if (WardUnhurt(player)) return 0;
+            // Nor one a mouth has just spat out (World.VoidDevourer.cs).
+            if (Tick < player.SpatUntil) return 0;
             if (dodge && Dodges(player, source)) return 0;
             // A sword's guard turns the blow aside and answers it (World.WeaponArts.cs).
             if (dodge && Parries(player)) return 0;

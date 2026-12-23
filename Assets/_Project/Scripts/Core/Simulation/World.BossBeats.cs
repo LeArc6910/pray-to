@@ -52,7 +52,7 @@ namespace Game.Core
             var score = boss.Score;
             if (score == null) return;
             // Felled, staggered, roaring or at something else: the rest of it does not come.
-            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover || boss.State == BossState.Scatter) || fighters.Count == 0)
+            if (boss.Attack != score.Attack || !(boss.State == BossState.Telegraph || boss.State == BossState.Recover || boss.State == BossState.Scatter || boss.State == BossState.Charge && boss.Attack.Shape == AttackShape.Pass) || fighters.Count == 0)
             {
                 boss.Score = null;
                 return;
@@ -84,8 +84,10 @@ namespace Game.Core
             int group = 0;
             void Lay(Vec2 at, Vec2 way, float size, float width)
             {
+                (size, width) = Slimmed(boss, score.Attack, beat, size, width);
                 var hazard = AddHazard(boss, Cause(boss, score.Attack), beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
                 hazard.Beat = (byte)beat.Index;
+                if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
                     // One finisher strikes a player once.
@@ -120,6 +122,7 @@ namespace Game.Core
                 BeatFrom.Habit => new[] { HabitSpot(boss, target) },
                 BeatFrom.Each => fighters.Select(p => p.Position).ToArray(),
                 BeatFrom.Heaps => HeapSpots(boss, target),
+                BeatFrom.Holes => HoleSpots(boss, target),
                 _ => new[] { target.Position },
             };
             foreach (var spot in spots)

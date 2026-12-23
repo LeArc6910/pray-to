@@ -35,6 +35,7 @@ namespace Game.Client
             public SpriteRenderer Shade;
             // The lane it is passing through, lit until it is through.
             public ShapeLayer Lane;
+            public int LaneId;
             public WhalePose Pose;
             public WhaleMotion Motion;
             // Which way its body lies from the head back.
@@ -141,7 +142,7 @@ namespace Game.Client
             HazardState? lane = null;
             float gone = -1;
             foreach (var old in _landed.Values)
-                if (old.Time > gone && BlowOf(old.State).Attack == "star_passage") (lane, gone) = (old.State, old.Time);
+                if (old.Time > gone && BlowOf(old.State).Attack == "star_passage" && BeatOf(old.State)?.Id.StartsWith("cross") == true) (lane, gone) = (old.State, old.Time);
             // The word that it is off may come a little after its warning is taken up.
             bool passing = state == BossState.Charge || state == BossState.Telegraph && Time.time - gone < 0.6f;
             if (!passing)
@@ -149,8 +150,12 @@ namespace Game.Client
                 whale.DropLane();
                 return;
             }
-            if (whale.Lane != null || !(lane is HazardState hazard)) return;
-            whale.Lane = MakeLayer(_root.transform, "Lane", FieldOf(hazard), ScarOrder + 1);
+            if (!(lane is HazardState hazard) || whale.Lane != null && whale.LaneId == hazard.Id) return;
+            // The next lane of the same attack: the last one is behind it.
+            whale.DropLane();
+            if (Time.time - gone > 1.2f) return;
+            whale.LaneId = hazard.Id;
+            whale.Lane = MakeLayer(_root.transform, "Lane", FieldOf(hazard), ScarOrder + 2);
             whale.Lane.Renderer.transform.localPosition = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             HazardArt.Warn(whale.Lane.Field, ToneOf(hazard), 1, false, false, whale.Lane.Buffer, true);
             Upload(whale.Lane);
@@ -188,6 +193,10 @@ namespace Game.Client
                 case BossState.Roar: (motion, at) = (WhaleMotion.Roar, Mathf.Clamp01(since / 1.6f)); break;
                 case BossState.Stun: motion = WhaleMotion.Stun; break;
                 case BossState.Charge: (motion, at) = (WhaleMotion.Pass, since); break;
+                // What it does beat by beat, in the attacks its body goes on fighting through.
+                case BossState.Telegraph when attack != null && WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;
+                case BossState.Recover when attack != null && WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;
+                case BossState.Approach when WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;
                 case BossState.Telegraph when attack != null: (motion, at) = (wind, Mathf.Clamp01(since / TelegraphOf(body, attack))); break;
                 case BossState.Recover when attack != null && blow != WhaleMotion.Pass && since < VoidDevourerArt.BlowSeconds(blow): (motion, at) = (blow, since); break;
             }
@@ -381,8 +390,7 @@ namespace Game.Client
                     case "star_scatter":
                     case "star_ring": Hear(Sound.WhaleGather, at, 0.8f); break;
                     case "tail_lash": Hear(Sound.WhaleCreak, at, 0.8f); break;
-                    case "inhale": Hear(Sound.WhaleInhale, at, 1); break;
-                    case "swallow": Hear(Sound.WhaleGape, at, 1); break;
+                    case "swallow": Hear(Sound.WhaleInhale, at, 1); break;
                     case "star_breath": Hear(Sound.WhaleBreathCharge, at, 1); break;
                     case "world_swallow": Hear(Sound.WhaleWorldCharge, at, 1); break;
                 }
@@ -426,19 +434,13 @@ namespace Game.Client
             var mouth = at + ahead * 2.4f;
             switch (attack.Id)
             {
-                case "inhale":
-                    // Everything before it streams into its mouth.
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float half = attack.Angle > 0 ? attack.Angle / 2 : 35;
-                        var way = Vec2.FromAngle(view.Facing.Angle + Random.Range(-half, half) * Mathf.Deg2Rad);
-                        var from = at + new Vector3(way.X, way.Y, 0) * Random.Range(4.5f, 8.5f);
-                        Chips(from, mouth - from, i % 2 == 0 ? FxRamp.Mist : FxRamp.Violet, 1, 40, 10);
-                    }
-                    break;
                 case "swallow":
-                    var side2 = new Vector3(-ahead.y, ahead.x, 0) * (Random.value < 0.5f ? -1 : 1);
-                    Chips(mouth + side2 * 1.6f, ahead - side2, FxRamp.Violet, 1, 14, 30);
+                    // Everything round it streams into its mouth.
+                    for (int i = 0; i < 5; i++)
+                    {
+                        var from = at + (Vector3)(Random.insideUnitCircle.normalized * Random.Range(5f, 13f));
+                        Chips(from, mouth - from, i % 2 == 0 ? FxRamp.Mist : FxRamp.Violet, 1, 48, 10);
+                    }
                     break;
                 case "star_scatter":
                 case "star_ring":
@@ -521,76 +523,157 @@ namespace Game.Client
             if (boss != WhaleId) return false;
             var way = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Cold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
-            switch (id)
+            var beat = BeatOf(hazard);
+            // Many marks of one beat come down together: it is heard and felt once.
+            bool once = KyleOnce(_whaleStruck, hazard.Cause * 32 + hazard.Beat, 0.3f);
+            if (beat == null)
             {
-                case "tail_lash":
-                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false);
-                    c.Ramp = FxRamp.Violet;
-                    AddBossFx(BossFx.Rift, at, c);
-                    for (int i = 1; i <= 4; i++) Chips(at + way * (hazard.Size * i / 4.5f), Vector3.up, i % 2 == 0 ? FxRamp.Cold : FxRamp.Dust, 4, 24, 160);
-                    Shake(0.25f, 0.06f);
-                    Hear(Sound.WhaleTail, at, 1);
+                switch (id)
+                {
+                    case "star_breath":
+                        AddFlash(at + way * 2.6f, 2.4f, WhaleStar, FlashKind.Impact);
+                        Shockwave(at + way * 2, 5, WhaleGlow, bold: true);
+                        ScreenFlash(Faded(WhaleStar, 0.22f), 0.15f);
+                        Shake(0.3f, 0.08f);
+                        Hear(Sound.WhaleBreath, at, 1);
+                        return true;
+                    case "isle_crash":
+                        // Burnt faint: it is as wide as an isle, and full it hid the whale coming down in it.
+                        BlastLanded(hazard, FxRamp.Violet, light: false, strength: 0.4f);
+                        c.Ramp = FxRamp.Violet;
+                        c.Big = true;
+                        AddBossFx(BossFx.Slam, at, c);
+                        Cracks(at, hazard.Size, 8);
+                        Chips(at, Vector3.up, FxRamp.Cold, 14, 40, 200);
+                        Shake(0.4f, 0.1f);
+                        Hear(Sound.WhaleCrash, at, 1);
+                        return true;
+                }
+                return false;
+            }
+            switch (BeatKind(beat))
+            {
+                case "point":
+                case "heart":
+                case "core":
+                case "shed":
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.5f);
+                    AddFlash(at, hazard.Size * 0.8f, WhaleStar, FlashKind.Impact);
+                    Chips(at, Vector3.up, FxRamp.Cold, 5, 28, 200);
+                    if (!once) return true;
+                    Shake(0.14f, 0.03f);
+                    Hear(Sound.WhaleScatter, at, id == "star_breath" ? 0.6f : 1);
                     return true;
-                case "inhale":
-                    AddFlash(at + way * 2.4f, 1.4f, WhaleDeep, FlashKind.Vortex);
+                case "link":
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.4f);
+                    if (!once) return true;
+                    Shake(0.12f, 0.02f);
+                    Hear(Sound.WhaleStars, at, 0.8f);
+                    return true;
+                case "cross":
+                    // It is still on its way: what it does going by is WhaleGivesOff's.
+                    return true;
+                case "wake":
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.45f);
+                    for (int i = -3; i <= 3; i++) Chips(at + way * (hazard.Size / 2 + i * 3), Vector3.up, FxRamp.Cold, 3, 34, 60);
+                    if (!once) return true;
+                    Shake(0.18f, 0.03f);
+                    Hear(Sound.WhaleRing, at + way * (hazard.Size / 2), 0.9f);
+                    return true;
+                case "stream":
+                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, wave: false, strength: 0.35f);
+                    if (!once) return true;
+                    AddFlash(at, 2.4f, WhaleDeep, FlashKind.Vortex);
                     Shake(0.1f);
+                    Hear(Sound.WhaleGape, at, 1);
                     return true;
-                case "swallow":
-                    // Its jaws meet.
-                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, wave: false);
-                    c.Ramp = FxRamp.Violet;
-                    c.Width = hazard.Width;
-                    AddBossFx(BossFx.VoidClaw, at, c);
-                    AddFlash(at + way * 3, 2, WhaleStar, FlashKind.Impact);
-                    Chips(at + way * 3, way, FxRamp.Cold, 10, 26, 140);
-                    Shake(0.28f, 0.07f);
+                case "snap":
+                    // Its jaws meet, and the ground between them is gone.
+                    var bite = at + way * (hazard.Size * 0.6f);
+                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, wave: false, strength: 0.5f);
+                    AddFlash(bite, 2.6f, WhaleStar, FlashKind.Impact);
+                    AddFlash(bite, 2.2f, WhaleDeep, FlashKind.Vortex);
+                    Chips(bite, Vector3.up, FxRamp.Dust, 14, 34, 200);
+                    Shake(0.38f, 0.1f);
                     Hear(Sound.WhaleSnap, at, 1);
                     return true;
-                case "star_ring":
-                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false);
-                    c.Inner = hazard.Width * Ppu;
-                    AddBossFx(BossFx.Horizon, at, c);
-                    Shockwave(at, hazard.Size, WhaleGlow, bold: true);
-                    for (int i = 0; i < 14; i++)
+                case "fall":
+                    BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, strength: 0.5f);
+                    Cracks(at, hazard.Size, 6);
+                    Explode(at, hazard.Size * 0.5f, FxRamp.Dust);
+                    Chips(at, Vector3.up, FxRamp.Dust, 12, 36, 200);
+                    if (!once) return true;
+                    Shake(0.24f, 0.05f);
+                    Hear(Sound.WhaleIsleFall, at, 0.8f);
+                    return true;
+                case "sweep":
+                case "back":
+                case "coil":
+                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, wave: false, strength: 0.4f);
+                    for (int i = 0; i < 9; i++)
                     {
-                        var out_ = Vec2.FromAngle(i / 14f * 2 * Mathf.PI);
-                        var spot = at + new Vector3(out_.X, out_.Y, 0) * Mathf.Lerp(hazard.Width, hazard.Size, i % 3 / 2f);
-                        AddFlash(spot, 0.6f, i % 2 == 0 ? WhaleStar : WhaleGlow, FlashKind.Impact);
+                        float turn = c.Dir + (i / 8f - 0.5f) * (hazard.Shape == HazardShape.Cone ? hazard.Width : 330);
+                        Chips(at + WayOf(turn) * (hazard.Size * (0.55f + 0.4f * (i % 2))), WayOf(turn + 90), i % 2 == 0 ? FxRamp.Cold : FxRamp.Dust, 3, 34, 60);
                     }
-                    Shake(0.2f, 0.04f);
-                    Hear(Sound.WhaleRing, at, 1);
+                    Shake(0.28f, 0.06f);
+                    Hear(Sound.WhaleTail, at, 1);
                     return true;
-                case "star_breath":
-                    AddFlash(at + way * 2.6f, 2.4f, WhaleStar, FlashKind.Impact);
-                    Shockwave(at + way * 2, 5, WhaleGlow, bold: true);
-                    ScreenFlash(Faded(WhaleStar, 0.22f), 0.15f);
-                    Shake(0.3f, 0.08f);
-                    Hear(Sound.WhaleBreath, at, 1);
+                case "slam":
+                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, strength: 0.5f);
+                    // Its tail lies on it: nothing brighter over that.
+                    for (int i = 1; i <= 6; i++) Chips(at + way * (hazard.Size * i / 6.5f), Vector3.up, i % 2 == 0 ? FxRamp.Cold : FxRamp.Dust, 4, 30, 160);
+                    Shake(0.36f, 0.09f);
+                    Hear(Sound.WhaleSnap, at, 0.9f);
+                    Hear(Sound.WhaleTail, at, 0.7f);
                     return true;
-                case "isle_crash":
-                    // Burnt faint: it is as wide as an isle, and full it hid the whale coming down in it.
-                    BlastLanded(hazard, FxRamp.Violet, light: false, strength: 0.4f);
-                    c.Ramp = FxRamp.Violet;
-                    c.Big = true;
-                    AddBossFx(BossFx.Slam, at, c);
-                    Cracks(at, hazard.Size, 8);
-                    Chips(at, Vector3.up, FxRamp.Cold, 14, 40, 200);
-                    Shake(0.4f, 0.1f);
-                    Hear(Sound.WhaleCrash, at, 1);
+                case "wave":
+                case "own":
+                case "burp":
+                case "wash":
+                    BlastLanded(hazard, id == "isle_crash" ? FxRamp.Dust : FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.45f);
+                    Shockwave(at, hazard.Size, WhaleGlow, bold: beat.Id == "own" || beat.Id == "burp");
+                    if (!once) return true;
+                    if (beat.Id == "burp") Hear(Sound.WhaleSpit, at, 1);
+                    else Hear(Sound.WhaleRing, at, beat.Id == "own" ? 1 : 0.6f);
+                    Shake(beat.Id == "wave" ? 0.12f : 0.22f, 0.03f);
                     return true;
-                case "world_swallow":
-                    if (!hazard.Harmful) return true;
-                    c.Ramp = FxRamp.Violet;
-                    c.Big = true;
-                    AddBossFx(BossFx.Singularity, at, c);
+                case "pillar":
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, wave: false, strength: 0.6f);
+                    Chips(at, Vector3.up, FxRamp.Cold, 12, 60, 40);
+                    AddFlash(at, hazard.Size, WhaleStar, FlashKind.Burst);
+                    if (!once) return true;
+                    Shake(0.22f, 0.04f);
+                    Hear(Sound.WhaleStars, at, 1);
+                    return true;
+                case "rim":
+                    BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, wave: false, strength: 0.4f);
                     Shockwave(at, 14, WhaleDeep, bold: true);
-                    ScreenFlash(new Color(0.05f, 0.02f, 0.12f, 0.6f), 0.35f);
-                    Shake(0.5f, 0.12f);
-                    Hear(Sound.WhaleWorld, at, 1);
+                    if (beat.Id == "rim")
+                    {
+                        c.Ramp = FxRamp.Violet;
+                        c.Big = true;
+                        AddBossFx(BossFx.Singularity, at, c);
+                        Hear(Sound.WhaleWorld, at, 1);
+                    }
+                    else Hear(Sound.WhaleSnap, at, 1);
+                    ScreenFlash(new Color(0.05f, 0.02f, 0.12f, 0.45f), 0.3f);
+                    Shake(0.45f, 0.1f);
+                    return true;
+                case "spit":
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, strength: 0.6f);
+                    AddFlash(at, 3.4f, WhaleStar, FlashKind.Burst);
+                    Chips(at, Vector3.up, FxRamp.Cold, 18, 50, 360);
+                    Shake(0.3f, 0.06f);
+                    Hear(Sound.WhaleSpit, at, 1);
                     return true;
             }
             return false;
         }
+
+        readonly Dictionary<int, float> _whaleStruck = new Dictionary<int, float>();
+        // For the playtests: holes filled and times its belly was emptied.
+        public int HolesFilled { get; private set; }
+        public int WhaleSpewed { get; private set; }
 
         // What the host tells of it with an impact of its own: a crossing over, someone spat out, an isle gone.
         void WhaleImpact(SimEvent e)
@@ -603,6 +686,36 @@ namespace Game.Client
                 Hear(Sound.WhaleSpit, at, 1);
                 AddFlash(at, 1.4f, WhaleDeep, FlashKind.Burst);
                 Chips(at, Vector3.up, FxRamp.Violet, 10, 26, 200);
+            }
+            else if (e.Amount == 2)
+            {
+                // What it bit off comes back up: the hole is filled.
+                HolesFilled++;
+                Hear(Sound.WhaleRegrow, at, 1);
+                AddFlash(at, 2, WhaleGlow, FlashKind.Burst);
+                Shockwave(at, 3, WhaleGlow);
+                Chips(at, Vector3.up, FxRamp.Dust, 12, 34, 160);
+                _floating.Add(new Floating { Position = at, Text = "구멍이 메워졌다", Color = WhaleGlow });
+            }
+            else if (e.Amount == 5)
+            {
+                // It has gone by and is up in its place again.
+                Shockwave(at, 4, WhaleGlow);
+                Chips(at, Vector3.up, FxRamp.Cold, 8, 28, 200);
+            }
+            else if (e.Amount == 8)
+            {
+                // Every light in its belly is out: it throws up all it swallowed and lies there.
+                WhaleSpewed++;
+                Hear(Sound.WhaleSpit, at, 1);
+                Hear(Sound.WhalePartBreak, at, 1);
+                AddFlash(at, 3.4f, WhaleStar, FlashKind.Burst);
+                Shockwave(at, 8, WhaleStar, bold: true);
+                ScreenFlash(Faded(WhaleStar, 0.3f), 0.2f);
+                for (int i = 0; i < 10; i++) Chips(at, WayOf(i * 36), i % 2 == 0 ? FxRamp.Cold : FxRamp.Dust, 4, 46, 40);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.4f);
+                if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.12f);
+                ShowBanner("삼킨 것을 다 토했다! 지금 공격하세요");
             }
             else if (e.Amount == 10)
             {
@@ -700,6 +813,10 @@ namespace Game.Client
         void DrawVoidSea()
         {
             HideThroat();
+            WatchWhaleMarks();
+            UpdateWhaleFx();
+            DrawHoles();
+            HideBellyLights();
             // The pictures of whales no longer here: kept a second, since one that falls leaves the view before its death is
             // told in the same frame, and its fall is drawn with its picture (WhaleFalls).
             _whalesGone.Clear();
@@ -868,6 +985,11 @@ namespace Game.Client
         // The parts of it and its throat are drawn on it, not as things of their own; false for anything else.
         bool DrawWhaleProp(PropState prop)
         {
+            if (prop.Kind == PropKind.Belly)
+            {
+                DrawBellyLight(prop);
+                return true;
+            }
             if (!World.IsPart(prop.Kind) && prop.Kind != PropKind.Throat) return false;
             var at = new Vector3(prop.Position.X, prop.Position.Y, 0);
             foreach (var whale in _whales.Values)

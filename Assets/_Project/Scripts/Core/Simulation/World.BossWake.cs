@@ -173,7 +173,7 @@ namespace Game.Core
             {
                 if (!boss.CountedFor.Contains(player.Id)) continue;
                 if (player.IsDead) boss.Fallen.Add(player.Id);
-                if (player.IsDead || !boss.Arena.Holds(player.Position, ArenaMargin)) boss.CountedFor.Remove(player.Id);
+                if (player.IsDead || !AtIt(boss, player)) boss.CountedFor.Remove(player.Id);
             }
         }
 

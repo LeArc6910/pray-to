@@ -89,18 +89,21 @@ namespace Game.Core
         public const float SwallowSeconds = 6;
         public const int SwallowBeats = 12;
         const float SwallowBeat = 0.25f;
+        // Nothing strikes one just spat out for this long: they come down wherever its marks happen to be.
+        const float SpatGrace = 0.7f;
         // What being snapped up itself does of the attack's damage; the rest comes if nobody gets them out in time.
         const float SnapShare = 0.35f;
         // The scales over its throat: what a companion must do to them to have it spit out whoever is inside.
         const float ThroatShare = 0.015f;
 
         // Caught in the snap (UpdateHazards): in, unless it holds as many as it can already.
-        void Swallow(Boss boss, Player player, int most, int damage)
+        void Swallow(Boss boss, Player player, int most, int damage, int cause)
         {
             if (player.IsDead || player.Held || boss.IsDead || _players.Count(p => p.SwallowedBy == boss.Id) >= most) return;
             player.SwallowedBy = boss.Id;
             player.SwallowTick = Tick + Ticks(SwallowSeconds);
             player.SwallowDamage = damage;
+            player.SwallowCause = cause;
             player.SwallowBeats = 0;
             player.Position = boss.Position;
             player.Corrections++;
@@ -129,13 +132,16 @@ namespace Game.Core
             bool late = Tick >= player.SwallowTick;
             if (!late && player.SwallowBeats < SwallowBeats) return;
             SpitOut(boss, player);
-            if (late) AfflictPlayer(player, boss.Id, HurtPlayer(player, boss.Id, player.SwallowDamage, Cause(boss, boss.Definition.Attacks.First(a => a.Shape == AttackShape.Swallow))));
+            player.SpatUntil = 0;
+            if (late) AfflictPlayer(player, boss.Id, HurtPlayer(player, boss.Id, player.SwallowDamage, player.SwallowCause));
+            player.SpatUntil = Tick + Ticks(SpatGrace);
         }
 
         // Out before its mouth, on the nearest ground.
         void SpitOut(Boss boss, Player player)
         {
             player.SwallowedBy = 0;
+            player.SpatUntil = Tick + Ticks(SpatGrace);
             if (boss != null)
             {
                 player.Position = GroundNear(boss, boss.Position + boss.Facing * (boss.Definition.Radius + 1.5f));
@@ -195,16 +201,21 @@ namespace Game.Core
                 GrowParts(boss);
             }
             boss.PartsPhase = boss.Phase;
-            boss.BodyWay = SwingBody(boss.BodyWay, boss.Facing, boss.State == BossState.Charge ? 100 : BodyTurn * TickSeconds);
+            // While its breath goes round its head goes with it, and the rest after: what is on it is where it is seen.
+            var ahead = boss.Facing;
+            if (boss.State == BossState.Recover || boss.State == BossState.Approach)
+                foreach (var breath in SweepsOf(boss).Where(Turning)) ahead = breath.Direction;
+            boss.BodyWay = SwingBody(boss.BodyWay, ahead, boss.State == BossState.Charge ? 100 : BodyTurn * TickSeconds);
             foreach (var prop in _props)
             {
                 if (prop.Owner != boss.Id) continue;
                 prop.Hidden = boss.Away;
-                if (IsPart(prop.Kind)) prop.Position = PartAt(boss.Position, boss.Facing, boss.BodyWay, prop.Kind, prop.Order);
+                if (IsPart(prop.Kind)) prop.Position = PartAt(boss.Position, ahead, boss.BodyWay, prop.Kind, prop.Order);
                 else if (prop.Kind == PropKind.Throat) prop.Position = ThroatAt(boss);
             }
             if (!_players.Any(p => p.SwallowedBy == boss.Id)) _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Throat);
             BreakIsles(boss);
+            WorkHoles(boss);
         }
 
         // The body's way (from the head back) turned toward straight behind the head by at most turn radians.
@@ -220,24 +231,10 @@ namespace Game.Core
         // A part of it, or the scales over its throat, was struck to pieces (StrikeProp).
         void PartBroken(BossProp prop)
         {
-            if (!IsPart(prop.Kind) && prop.Kind != PropKind.Throat || FindBoss(prop.Owner) is not Boss boss || boss.IsDead) return;
+            if (!IsPart(prop.Kind) && prop.Kind != PropKind.Throat && prop.Kind != PropKind.Belly || FindBoss(prop.Owner) is not Boss boss || boss.IsDead) return;
             if (prop.Kind == PropKind.Throat) SpitOutAll(boss);
+            else if (prop.Kind == PropKind.Belly) LightOut(boss, prop);
             else DamageBoss(boss, 0, (int)MathF.Min(boss.Health - 1, boss.MaxHealth * PartCost), critical: false);
-        }
-
-        // An attack as the parts it has left can make it: without its eyes half the stars go astray, without its tail the
-        // sweep of it is narrow and weak, and each fin lost makes its crossing slimmer and slower.
-        BossAttack Weakened(Boss boss, BossAttack attack)
-        {
-            if (!boss.Definition.Floats || attack.Weakens) return attack;
-            if ((attack.Shape == AttackShape.Burst || attack.Shape == AttackShape.Spiral) && PartGone(boss, PropKind.Eye)) return attack.Weaker(count: 0.5f);
-            if (attack.Shape == AttackShape.Line && PartGone(boss, PropKind.Tail)) return attack.Weaker(width: 0.6f, damage: 0.7f);
-            if (attack.Shape == AttackShape.Pass)
-            {
-                int fins = (PartGone(boss, PropKind.Fin, 1) ? 1 : 0) + (PartGone(boss, PropKind.Fin, 2) ? 1 : 0);
-                if (fins > 0) return attack.Weaker(width: 1 - 0.2f * fins, speed: 1 - 0.15f * fins);
-            }
-            return attack;
         }
 
         // ---- N18: the isles over the void ----
@@ -306,6 +303,8 @@ namespace Game.Core
             if (Tick < boss.IsleFalls) return;
             boss.IsleFalls = -1;
             Progress(lair, flag);
+            // What it had eaten of that isle goes with it.
+            foreach (var hole in boss.Holes.Where(h => Vec2.Distance(h.At, isle) <= OuterIsle).ToList()) CloseHole(boss, hole);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 10, position: isle));
             foreach (var player in _players)
             {
@@ -325,6 +324,7 @@ namespace Game.Core
         void SettleFloater(Boss boss)
         {
             SpitOutAll(boss);
+            ForgetHoles(boss);
             _props.RemoveAll(p => p.Owner == boss.Id && (IsPart(p.Kind) || p.Kind == PropKind.Throat));
             boss.PartsPhase = 0;
             boss.IsleFalls = -1;

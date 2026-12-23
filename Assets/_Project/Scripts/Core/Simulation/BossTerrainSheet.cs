@@ -83,6 +83,9 @@ namespace Game.Core
         // The plague marshal's heap of rats that stays (World.PlagueMarshal.cs): broken, the rotten ground round it heals and
         // a sound cap (Cap) comes up where it stood.
         Nest,
+        // A light in the void devourer's belly, one for each hole it has eaten (Order where along it, mark how many are out):
+        // broken, that ground comes back (World.VoidDevourer.Holes.cs).
+        Belly,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

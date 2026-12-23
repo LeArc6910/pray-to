@@ -531,21 +531,6 @@ namespace Game.Core
             return copy;
         }
 
-        // As a boss with parts broken makes it (EB6, World.Weakened): fewer, slimmer, softer, slower.
-        internal bool Weakens { get; private set; }
-        internal BossAttack Weaker(float count = 1, float width = 1, float damage = 1, float speed = 1)
-        {
-            var copy = Copy();
-            copy._base = Base;
-            copy._phases = null;
-            copy.Weakens = true;
-            copy.Count = Math.Max(1, (int)MathF.Round(Count * count));
-            copy.Width = Width * width;
-            copy.Damage = Math.Max(1, (int)MathF.Round(Damage * damage));
-            copy.Speed = Speed * speed;
-            return copy;
-        }
-
         // Builds every phase's copy: telegraph by tempo (phase 1 keeps the sheet's), then the boost for that phase.
         // Speeds of shots, charges and trails go up with the move tempo.
         internal void BuildPhases(int phaseCount, IReadOnlyList<float> telegraphTempo, IReadOnlyList<float> moveTempo, IReadOnlyDictionary<int, IReadOnlyList<Boost>> boosts)
@@ -1396,8 +1381,8 @@ namespace Game.Core
             }
             // A pull drags toward an area's middle, or (less than nothing) pushes out from a ring's or circle's (R3).
             if (attack.Pull != 0 && !(attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Cone || attack.Shape == AttackShape.Line
-                || attack.Shape == AttackShape.Ring || attack.Shape == AttackShape.Charge))
-                throw new FormatException($"pull은 circle, cone, line, ring, charge에만 씁니다({attack.Shape}).");
+                || attack.Shape == AttackShape.Ring || attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Beats))
+                throw new FormatException($"pull은 circle, cone, line, ring, charge, beats에만 씁니다({attack.Shape}).");
             // A cone pushes out from the boss within its radius (R4b, the void lord's gravity turned over).
             if (attack.Pull < 0 && !(attack.Shape == AttackShape.Ring || attack.Shape == AttackShape.Circle || attack.Shape == AttackShape.Cone && attack.Radius > 0))
                 throw new FormatException("pull이 0보다 작으면(밀어냄) ring·circle, radius가 있는 cone에만 씁니다.");

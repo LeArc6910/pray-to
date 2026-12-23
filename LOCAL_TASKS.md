@@ -1363,6 +1363,14 @@ DevTools/Local/setup.sh --commit
 - (사람) 왕의 소리와 싸움 음악이 듣기 싫지 않은지. 실제 휴대폰에서 밤 화면이 너무 어둡지 않은지
 - 결과: (비어 있음)
 
+### 2026-12-23 다시 만든 포식자 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Core/Simulation/World.VoidDevourer.Holes.cs`, `Scripts/Client/WorldView.VoidDevourer.Beats.cs`, `Scripts/Client/Art/VoidDevourerArt.Holes.cs`
+- 왜: 문 너머의 포식자를 새 기준으로 다시 만들었다(`Docs/BossRework.md` 4.6). 클라우드는 `.meta`를 만들지 않는다
+- 기대: EditMode 모두 통과(`VoidDevourerTests`, `BossBeatsTests`), Console에 컴파일 오류 없음
+- (사람) 싸워 보기: 구멍이 답답한지, 배의 빛을 끄러 붙을 만한지, 6초 드러눕기가 보상으로 느껴지는지, 세계 삼키기에서 안팎으로 오가는 것이 읽히는지. 2026-12-22 포식자 항목의 싸움 질문은 옛 설계라 이것으로 대신한다
+- 결과: (비어 있음)
+
 ### 2026-12-23 다시 만든 용사 카일 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 파일의 `.meta`가 생기면 커밋한다: `Scripts/Client/WorldView.HeroKyle.Beats.cs`, `Scripts/Client/Art/HeroKyleArt.Beats.cs`

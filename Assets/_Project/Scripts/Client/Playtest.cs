@@ -53,6 +53,7 @@ namespace Game.Client
     //                             boss <id> echoes   (EB2: the bosses its echoes come from count as felled, so it uses them)
     //                             boss <id> breakrats [n]   (EB4: n of the heaps the plague marshal scattered into broken)
     //                             boss <id> breaknests [n] | breakbanner   (EB4: n of its rat nests broken; one of its banners)
+    //                             boss <id> breaklights [n]   (EB6: n of the lights in the devourer's belly put out, its holes given back)
     //                             boss <id> fell   goto callspot <id>   (BE5: felled now, to its empty place; by it, for [부르기])
     //   drop item <base> [rarity] [sockets] | rune | potion <id> | material <id>   (at the player's feet)
     //   goto spawn | <dx> <dy> | boss <id> | arena <id> (its middle) | pool | biome <name> | tile <type> | near <type>
@@ -578,6 +579,12 @@ namespace Game.Client
                         var kind = words[2] == "breaknests" ? PropKind.Nest : PropKind.Banner;
                         var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == kind).ToList();
                         foreach (var prop in standing.Take(words.Length > 3 ? (int)Float(words[3]) : kind == PropKind.Banner ? 1 : standing.Count)) world.ForceBreak(prop);
+                    }
+                    // boss <id> breaklights [n]: n of the lights in its belly (all without n), a hole given back for each (EB6).
+                    else if (words[2] == "breaklights")
+                    {
+                        var lights = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Belly).ToList();
+                        foreach (var light in lights.Take(words.Length > 3 ? (int)Float(words[3]) : lights.Count)) world.ForceBreak(light);
                     }
                     // boss <id> interlude: its interlude starts now (R4a, the queen's eggs, Morg's legion).
                     else if (words[2] == "interlude" && !world.ForceInterlude(boss)) throw new ArgumentException($"'{words[1]}' has no interlude or is not fighting");
@@ -3817,7 +3824,11 @@ namespace Game.Client
                     .Field("held", player.SwallowedBy != 0).Field("beats", player.SwallowBeats).Field("throat", world.Props.Count(p => p.Kind == PropKind.Throat))
                     .Field("isles", fighting == null ? 0 : world.IslesOf(fighting).Count)
                     .Field("isle", isle.Radius <= 0 ? null : $"{isle.At.X - player.Position.X:0.00},{isle.At.Y - player.Position.Y:0.00},{isle.Radius:0.0}").Field("awakening", fighting?.Awakening ?? 0)
-                    .Field("open", fighting == null ? 0 : world.AwakeningsOpen(fighting.Definition)).Raw('}'));
+                    .Field("open", fighting == null ? 0 : world.AwakeningsOpen(fighting.Definition))
+                    // The ground it has eaten and drawn, its lights, those put out of three, what came back, and its works drawn by name.
+                    .Field("holes", root.View?.HolesTold ?? 0).Field("holesShown", root.View?.HolesShown ?? 0).Field("lights", root.View?.BellyLightsShown ?? 0)
+                    .Field("lightsOut", root.View?.BellyLightsOut ?? 0).Field("filled", root.View?.HolesFilled ?? 0).Field("spewed", root.View?.WhaleSpewed ?? 0)
+                    .Field("works", root.View?.WhaleWorksShown ?? "").Raw('}'));
                 // The plague marshal's (EB4, sweep.js "swarm"): the heaps it scattered into standing and drawn, those broken and
                 // the times it came together, its banners up, its nests standing and broken, the ground rotted and drawn, caps lit, the air gone foul, its fall.
                 json.Field("swarm", new Json('{').Field("heaps", world.Props.Count(p => p.Kind == PropKind.Rats)).Field("drawn", root.View?.MarshalHeapsDrawn ?? 0)

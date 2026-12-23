@@ -57,15 +57,15 @@ namespace Game.Client
             ("enter", WhaleMotion.Enter, 4f, null, 0),
             ("idle", WhaleMotion.Idle, 3.7f, null, 0),
             ("roar", WhaleMotion.Roar, 1.6f, null, 0),
-            ("star_passage", WhaleMotion.PassWind, 1.35f, WhaleMotion.Pass, 1.3f),
-            ("star_scatter", WhaleMotion.ScatterWind, 0.8f, WhaleMotion.Scatter, 0.7f),
+            ("star_passage", WhaleMotion.PassWind, 0.75f, WhaleMotion.Pass, 1.3f),
+            ("star_scatter", WhaleMotion.ScatterWind, 0.9f, WhaleMotion.Scatter, 0.7f),
             ("tail_lash", WhaleMotion.TailWind, 0.8f, WhaleMotion.Tail, 0.85f),
-            ("inhale", WhaleMotion.InhaleWind, 1.3f, WhaleMotion.Inhale, 0.6f),
-            ("swallow", WhaleMotion.SwallowWind, 1.2f, WhaleMotion.Swallow, 1.1f),
-            ("star_ring", WhaleMotion.RingWind, 1.2f, WhaleMotion.Ring, 0.9f),
+            ("swallow_in", WhaleMotion.InhaleWind, 1f, WhaleMotion.Inhale, 0.6f),
+            ("swallow", WhaleMotion.SwallowWind, 0.9f, WhaleMotion.Swallow, 1.1f),
+            ("star_ring", WhaleMotion.RingWind, 0.9f, WhaleMotion.Ring, 0.9f),
             ("star_breath", WhaleMotion.BreathWind, 1.8f, WhaleMotion.Breath, 3.9f),
             ("isle_crash", WhaleMotion.CrashWind, 1.8f, WhaleMotion.Crash, 1.2f),
-            ("world_swallow", WhaleMotion.WorldWind, 3f, WhaleMotion.World, 1.8f),
+            ("world_swallow", WhaleMotion.WorldWind, 1.8f, WhaleMotion.World, 1.8f),
             ("part_lost", WhaleMotion.PartLost, 0.7f, null, 0),
             ("stun", WhaleMotion.Stun, 1.5f, null, 0),
             ("die", WhaleMotion.Die, VoidDevourerArt.DieSeconds, null, 0),
@@ -180,6 +180,36 @@ namespace Game.Client
 
         // What lies round it and what it throws: the sea with its isles, the belly on a wide and a tall screen, the breath,
         // the scales' mark, the material, and its looks that no motion shows (awakened, full, parts gone).
+        // What it does to the floor and what comes down on it (Docs/BossRework.md 4.6), on the isle's own colour.
+        static void WhaleWorks(string folder)
+        {
+            var isle = new Rgba(74, 70, 96);
+            var sheet = new PixelImage(760, 620);
+            for (int y = 0; y < sheet.Height; y++) for (int x = 0; x < sheet.Width; x++) sheet[x, y] = isle;
+            for (int step = 0; step < VoidDevourerArt.HoleSteps; step++) sheet.Draw(VoidDevourerArt.Hole(step, step), 2 + step * 74, 2);
+            for (int variant = 0; variant < 3; variant++) sheet.Draw(VoidDevourerArt.IsleChunk(76 - variant * 14, variant), 310 + variant * 84, 2);
+            for (int step = 0; step < 4; step++) sheet.Draw(VoidDevourerArt.Rubble(74, step), 2 + step * 78, 90);
+            for (int gone = 0; gone < 4; gone++) sheet.Draw(VoidDevourerArt.BellyLight(gone, gone), 330 + gone * 40, 96);
+            sheet.Draw(VoidDevourerArt.Fang(), 500, 96);
+            sheet.Draw(VoidDevourerArt.Comet(0), 600, 96);
+            sheet.Draw(VoidDevourerArt.Comet(1), 600, 110);
+            int at = 330;
+            foreach (int reach in new[] { 3, 5, 8, 13, 20 })
+            {
+                sheet.Draw(VoidDevourerArt.Star(reach, false), at, 134);
+                sheet.Draw(VoidDevourerArt.Star(reach, true), at + reach * 2 + 3, 134);
+                at += reach * 4 + 10;
+            }
+            sheet.Draw(VoidDevourerArt.GreatTail(), 2, 180);
+            sheet.Draw(VoidDevourerArt.TailTrail(false), 230, 180);
+            for (int step = 0; step < VoidDevourerArt.PillarSteps; step++) sheet.Draw(VoidDevourerArt.StarPillar(step), 446 + step % 3 * 90, 180 + step / 3 * 190);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.StarRiver(70, 0, true), 2 + k * 64, 400);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.StarRiver(51, 0, false), 2 + k * 64, 480);
+            sheet.Draw(VoidDevourerArt.StarThread(288, 0), 2, 540);
+            sheet.Draw(VoidDevourerArt.StarThread(288, 2), 2, 556);
+            Png.Save(TwinScaled(sheet, 2), Path.Combine(folder, "fx_works.png"));
+        }
+
         static void WhaleEffects(string folder, Rgba ground)
         {
             const int side = VoidDevourerArt.SeaReach * 2 + 1;
@@ -211,6 +241,7 @@ namespace Game.Client
             for (int frame = 0; frame < 3; frame++) small.Draw(VoidDevourerArt.ThroatMark(frame), 4 + frame * 50, 216);
             small.Draw(VoidDevourerArt.Baleen(), 170, 230);
             Png.Save(TwinScaled(small, 3), Path.Combine(folder, "fx_small.png"));
+            WhaleWorks(folder);
 
             const int W = 300, H = 270;
             var looks = new PixelImage(4 * W, 3 * H);

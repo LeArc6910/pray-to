@@ -10,6 +10,8 @@ namespace Game.Core
         public const byte Clean = 0;
         // Rotten (the plague marshal): walked through slowly, and it bites (World.PlagueMarshal.cs).
         public const byte Rotten = 1;
+        // Swallowed (the void devourer): a hole over the void (World.VoidDevourer.Holes.cs).
+        public const byte Swallowed = 2;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

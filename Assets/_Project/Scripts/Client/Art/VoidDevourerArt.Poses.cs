@@ -41,13 +41,37 @@ namespace Game.Client
                 case "star_passage": (wind, blow) = (WhaleMotion.PassWind, WhaleMotion.Pass); return true;
                 case "star_scatter": (wind, blow) = (WhaleMotion.ScatterWind, WhaleMotion.Scatter); return true;
                 case "tail_lash": (wind, blow) = (WhaleMotion.TailWind, WhaleMotion.Tail); return true;
-                case "inhale": (wind, blow) = (WhaleMotion.InhaleWind, WhaleMotion.Inhale); return true;
                 case "swallow": (wind, blow) = (WhaleMotion.SwallowWind, WhaleMotion.Swallow); return true;
                 case "star_ring": (wind, blow) = (WhaleMotion.RingWind, WhaleMotion.Ring); return true;
                 case "star_breath": (wind, blow) = (WhaleMotion.BreathWind, WhaleMotion.Breath); return true;
                 case "isle_crash": (wind, blow) = (WhaleMotion.CrashWind, WhaleMotion.Crash); return true;
                 case "world_swallow": (wind, blow) = (WhaleMotion.WorldWind, WhaleMotion.World); return true;
                 default: (wind, blow) = (WhaleMotion.ScatterWind, WhaleMotion.Scatter); return false;
+            }
+        }
+
+        // What it does for a beat of an attack (boss_beats.csv): the wind-up and the blow, and how long before it lands it
+        // winds up at most (0: it only strikes again). False for one its body has no part in, or shows by itself.
+        public static bool StrokeOf(string attack, string beat, out WhaleMotion wind, out WhaleMotion blow, out float most)
+        {
+            most = 0.6f;
+            switch (attack + "/" + beat)
+            {
+                case "tail_lash/sweep":
+                case "tail_lash/back":
+                case "tail_lash/slam":
+                case "tail_lash/slam2": (wind, blow) = (WhaleMotion.TailWind, WhaleMotion.Tail); return true;
+                case "tail_lash/coil":
+                case "star_ring/own": (wind, blow) = (WhaleMotion.RingWind, WhaleMotion.Ring); return true;
+                case "swallow/stream": (wind, blow) = (WhaleMotion.InhaleWind, WhaleMotion.Inhale); return true;
+                case "swallow/snap": (wind, blow, most) = (WhaleMotion.SwallowWind, WhaleMotion.Swallow, 0.8f); return true;
+                case "star_scatter/point":
+                case "star_scatter/core":
+                case "star_scatter/core2": (wind, blow) = (WhaleMotion.ScatterWind, WhaleMotion.Scatter); return true;
+                case "world_swallow/rim": (wind, blow) = (WhaleMotion.WorldWind, WhaleMotion.World); return true;
+                case "world_swallow/rim2":
+                case "world_swallow/rim3": (wind, blow, most) = (WhaleMotion.WorldWind, WhaleMotion.World, 0); return true;
+                default: (wind, blow) = (WhaleMotion.Idle, WhaleMotion.Idle); return false;
             }
         }
 

@@ -422,6 +422,8 @@ namespace Game.Core
         public int SwallowedBy { get; internal set; }
         internal long SwallowTick { get; set; }
         internal int SwallowDamage { get; set; }
+        internal int SwallowCause { get; set; }
+        internal long SpatUntil { get; set; }
         internal int SwallowBeats { get; set; }
         // Carried by something else, a cart or a boss: they go where it goes, neither strike nor are struck.
         public bool Held => Riding || SwallowedBy != 0;
@@ -1192,6 +1194,12 @@ namespace Game.Core
         // The phase its parts were last grown for (0: none yet), and the tick an isle falls at (-1: none shaking).
         internal int PartsPhase { get; set; }
         internal long IsleFalls { get; set; } = -1;
+        // The void devourer's holes, oldest first, how many of its belly's lights are out, and its crossings laid but not
+        // yet swum (World.VoidDevourer.Holes.cs).
+        internal List<World.DevouredGround> Holes { get; } = new List<World.DevouredGround>();
+        internal byte LightsOut { get; set; }
+        internal bool HasEaten { get; set; }
+        internal List<World.Crossing> Crossings { get; } = new List<World.Crossing>();
         // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
         internal World.BeatScore Score { get; set; }
         // Which way the one it is after mostly rolls, for a boss that reads it (World.HeroKyle.cs): shown at its blade's tip.
@@ -1547,6 +1555,8 @@ namespace Game.Core
         public bool Spares { get; internal set; }
         // How many of those it catches are swallowed whole (AttackShape.Swallow, EB6), 0 for the rest.
         internal int Swallows { get; set; }
+        // What it does to the ground as it lands (the void devourer's, World.Eaten, World.Given), 0 for nothing.
+        internal byte Ground { get; set; }
         // A blast that spares whoever a pillar of its boss's shields from its middle (AttackShape.Cover, R2b).
         public bool Shades { get; internal set; }
         // A finisher's wall of water (F3, the ghost cavalry's ranks): one it strikes, its sister walls pass by.

@@ -17,8 +17,8 @@ namespace Game.Client
         Gear,
         // Lumps that swell, burst and drift.
         Spore,
-        // Teeth that close from both sides of the shape.
-        Maw,
+        // Stars that come down as streaks and flare where they touch.
+        Star,
         // Feathers driven down that stand in the floor.
         Feather,
     }
@@ -62,7 +62,10 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Blackflame, FxRamp.Blackfire, FxRamp.Violet);
 
                 case "void_devourer":
-                    return new SurgeTheme(SurgeMotif.Maw, FxRamp.Violet, FxRamp.Violet, FxRamp.Cold);
+                    // What it sheds is starlight, what its own body strikes with is the void's.
+                    return attack is "tail_lash" or "swallow" or "isle_crash" or "world_swallow"
+                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet)
+                        : new SurgeTheme(SurgeMotif.Star, FxRamp.Cold, FxRamp.Cold, FxRamp.Violet);
 
                 case "fallen_apostle":
                     return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);
@@ -147,7 +150,11 @@ namespace Game.Client
                 if (motif == SurgeMotif.Flame) Tongue(o, x, y, size, u, i, c.Ramp);
                 else if (motif == SurgeMotif.Spore) Put(o, FxShape.Lump, c.Ramp, Even(3 + 4 * u * p), 4 + (i & 3), x, y + 14 * u, alpha);
                 else if (motif == SurgeMotif.Feather) Put(o, FxShape.Quill, c.Ramp, Even(9), 0, x, y + 34 * (1 - u), alpha, -90 + 24 * (Rnd(c.Seed, i, 805) - 0.5f));
-                else if (motif == SurgeMotif.Maw) Put(o, FxShape.Shard, c.Ramp, Even(size), 2, x, y - 3 + 5 * u, alpha, 90);
+                else if (motif == SurgeMotif.Star)
+                {
+                    // Down out of the dark, fewer than the rest and each brighter as it nears the floor.
+                    if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + 6 * u), 0, x, y + 22 * (1 - u), Math.Min(1, 3 * u) * (0.4f + 0.6f * p));
+                }
                 else if (motif == SurgeMotif.Blade) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
                 else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
                 else Put(o, FxShape.Shard, c.Ramp, Even(size * u), 0, x, y + 3 * u, alpha, 90 + 30 * (Rnd(c.Seed, i, 805) - 0.5f));
@@ -222,13 +229,11 @@ namespace Game.Client
                     if (u < 0.35f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.75f * grown), 4 + (i & 3), x, y + 3, 1);
                     else Put(o, FxShape.Smoke, c.Ramp, Even(tall * (0.6f + 0.5f * u)), Math.Min(3, (int)((u - 0.35f) / 0.65f * 4)), x + 6 * (Rnd(c.Seed, i, 815) - 0.5f), y + 14 * u, 0.85f * fade);
                     break;
-                case SurgeMotif.Maw:
-                {
-                    // Teeth from both sides of the way the blow runs, meeting on it.
-                    float side = (i & 1) == 0 ? 1 : -1, apart = tall * 0.6f * (1 - grown);
-                    Put(o, FxShape.Shard, c.Ramp, Even(tall * 0.9f), 2, x - Sin(way) * side * apart, y + Cos(way) * side * apart + tall * 0.2f, fade, side > 0 ? -90 : 90);
+                case SurgeMotif.Star:
+                    // A star comes down as a streak and flares where it touches the floor.
+                    if (u < 0.22f) Put(o, FxShape.Streak, c.Glow, Even(tall * 1.1f), 1, x, y + tall * (1.6f - 6 * u), 1, 90);
+                    else if (i % 3 != 2) Put(o, FxShape.Glint, i % 2 == 0 ? c.Glow : c.Ramp, Odd(tall * 0.95f * (1.1f - 0.7f * u)), 0, x, y + 3 * u, fade);
                     break;
-                }
                 default:
                     // Down onto the floor from above, then standing in it.
                     Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.15f), i % 4 == 0 ? 1 : 0, x + 3 * (1 - grown), y + 26 * (1 - grown) + tall * 0.4f, fade, -90 + 26 * (Rnd(c.Seed, i, 815) - 0.5f));
@@ -237,7 +242,7 @@ namespace Game.Client
         }
 
         // What is left where it landed, fewer and fewer: small fires, stubs of crystal, cuts and splits that glow, spores,
-        // teeth and feathers still standing. Where the same beat
+        // feathers still standing, and stars that twinkle. Where the same beat
         // will fall again (Big, in the colour of what comes again) they do not die down until it has: Progress is then
         // how many seconds that is, so that the floor itself says it is not done.
         static float SurgeAsh(in BossContext c, float t, List<FxStamp> o)
@@ -286,8 +291,9 @@ namespace Game.Client
                 case SurgeMotif.Gear:
                     Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.4f), SkillFxArt.SplitFrame(i, 1), x, y, fade * beat, way + 70 * lean, true);
                     break;
-                case SurgeMotif.Maw:
-                    Put(o, FxShape.Shard, c.Ramp, Even(tall), 2, x, y + tall * 0.3f, fade, 90 + 40 * lean);
+                case SurgeMotif.Star:
+                    // Few, and they twinkle.
+                    if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.45f + 0.35f * beat)), 0, x, y, fade * beat);
                     break;
                 default:
                     Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.2f), i % 4 == 0 ? 1 : 0, x, y + tall * 0.4f, fade, -90 + 40 * lean);

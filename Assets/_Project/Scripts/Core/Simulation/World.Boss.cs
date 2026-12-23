@@ -112,11 +112,14 @@ namespace Game.Core
 
         // Its fighters still in the fight: alive, at its arena, and there when it woke (Docs/BossEncounters.md 2절).
         List<Player> Fighters(Boss boss) =>
-            _players.Where(p => !p.IsDead && boss.CountedFor.Contains(p.Id) && boss.Arena.Holds(p.Position, ArenaMargin)).ToList();
+            _players.Where(p => !p.IsDead && boss.CountedFor.Contains(p.Id) && AtIt(boss, p)).ToList();
+
+        // In its arena, or inside it, wherever it swims (EB6: its pass goes well beyond the rim).
+        static bool AtIt(Boss boss, Player player) => player.SwallowedBy == boss.Id || boss.Arena.Holds(player.Position, ArenaMargin);
 
         // Everyone who shares a win: the fighters still standing at it and those who fell in it (8절 ③).
         List<Player> Sharers(Boss boss) =>
-            _players.Where(p => boss.Fallen.Contains(p.Id) || (!p.IsDead && boss.CountedFor.Contains(p.Id) && boss.Arena.Holds(p.Position, ArenaMargin))).ToList();
+            _players.Where(p => boss.Fallen.Contains(p.Id) || (!p.IsDead && boss.CountedFor.Contains(p.Id) && AtIt(boss, p))).ToList();
 
         // How far beyond the arena's edge the waking looks for players about to come in (a waking that is not about
         // them standing in it, World.SeenBefore).
@@ -300,7 +303,8 @@ namespace Game.Core
                     break;
 
                 case BossState.Charge:
-                    if (boss.Attack?.Shape == AttackShape.Pass) Pass(boss);
+                    if (boss.Attack?.Shape == AttackShape.Pass && boss.Attack.Beats.Count > 0) Cross(boss);
+                    else if (boss.Attack?.Shape == AttackShape.Pass) Pass(boss);
                     else Charge(boss);
                     break;
 
@@ -653,8 +657,6 @@ namespace Game.Core
         void StartTelegraph(Boss boss, Player target, List<Player> fighters, bool again = false, bool repeat = false)
         {
             if (boss.Heaps.Count > 0) SettleSwarm(boss);
-            // As the parts it has left can make it (EB6, World.VoidDevourer.cs).
-            if (!again) boss.Attack = Weakened(boss, boss.Attack);
             var attack = boss.Attack;
             // Its reading cut falls where the last roll ended, whoever's it was by now (World.BossEcho.cs).
             if (attack.Target == AttackTarget.Rolled) boss.TargetId = (target = PickTarget(boss, attack.Target, fighters)).Id;
@@ -680,7 +682,7 @@ namespace Game.Core
             if (aim.LengthSquared > 1e-6f) boss.Facing = aim.Normalized;
             if (AlongQuill(boss, attack, target) is Vec2 quill) boss.Facing = quill;
             if (attack.Base.Joint) boss.Facing = JointFacing(boss, attack);
-            if (attack.Shape == AttackShape.Pass) PlanPass(boss, attack, target);
+            if (attack.Shape == AttackShape.Pass && attack.Beats.Count == 0) PlanPass(boss, attack, target);
             boss.State = BossState.Telegraph;
             boss.WindUpTick = Tick;
             boss.RepeatIndex = repeat ? boss.RepeatIndex + 1 : 0;
@@ -927,6 +929,8 @@ namespace Game.Core
                     AddHazard(boss, cause, HazardShape.Cone, boss.Position, facing, attack.Length, attack.Angle, attack.Damage, resolve).Swallows
                         = boss.Awakening >= TwoMouthsAwakening ? Math.Max(2, attack.Count) : attack.Count;
                     break;
+                case AttackShape.Pass when attack.Beats.Count > 0:
+                    break;
                 case AttackShape.Pass:
                     AddHazard(boss, cause, HazardShape.Line, boss.PassFrom, boss.ChargeDirection, Vec2.Distance(boss.PassFrom, boss.LandAt) + boss.Definition.Radius, attack.Width, 0, resolve);
                     break;
@@ -1168,7 +1172,8 @@ namespace Game.Core
                     boss.ChargeFrom = boss.Position;
                     return;
                 case AttackShape.Pass:
-                    BeginPass(boss, attack);
+                    if (attack.Beats.Count > 0) BeginCrossing(boss, attack);
+                    else BeginPass(boss, attack);
                     return;
                 case AttackShape.Swarm:
                     Scatter(boss, attack);
@@ -1611,6 +1616,7 @@ namespace Game.Core
             _projectiles.RemoveAll(p => p.Source == boss.Id);
             _props.RemoveAll(p => p.Owner == boss.Id);
             boss.Heaps.Clear();
+            ForgetHoles(boss);
             HealFloor(boss);
         }
 
@@ -1674,6 +1680,7 @@ namespace Game.Core
                 LeavePool(hazard);
                 LeaveMonsterPool(hazard);
                 RotUnder(hazard);
+                EatUnder(hazard);
                 if (hazard.Plucks != 0) (plucked ??= new List<int>()).Add(hazard.Plucks);
                 if (hazard.Snuffs != 0) PutOut(hazard);
                 if (hazard.Damage <= 0) continue;
@@ -1709,7 +1716,7 @@ namespace Game.Core
                     if (hazard.Swallows > 0)
                     {
                         if (FindBoss(hazard.Source) is Boss mouth && HurtPlayer(player, hazard.Source, Math.Max(1, (int)(damage * SnapShare)), hazard.Cause) > 0)
-                            Swallow(mouth, player, hazard.Swallows, damage);
+                            Swallow(mouth, player, hazard.Swallows, damage, hazard.Cause);
                         continue;
                     }
                     int dealt = HurtPlayer(player, hazard.Source, damage, hazard.Cause);

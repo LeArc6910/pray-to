@@ -23,6 +23,8 @@ namespace Game.Core
         Heaps,
         // Where the one it is aimed at would be after rolling the way they mostly roll (World.HabitOf, World.HeroKyle.cs).
         Habit,
+        // Each hole it has eaten in the ground (the void devourer's, World.HoleSpots).
+        Holes,
     }
 
     // Which way a beat faces before turn, spin and fan.

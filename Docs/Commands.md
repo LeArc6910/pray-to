@@ -261,7 +261,7 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,r
 dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shade,dawn] --sheet
 # 용사 카일: 버릇(구른 쪽)이 칼끝에 보이고 그쪽을 벤다
 dotnet run --project DevTools/ArtPreview/PatternStage -- hero_kyle thrust,last_day --sheet
-# 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). belly는 일부러 삼켜져 공격 연타로 나오는 모습
+# 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 
 # Windows·Android 앱 빌드는 로컬 Unity에서(모듈과 명령은 Docs/NativeBuild.md): -executeMethod Game.Client.Editor.NativeBuild.RunBatchWindows / RunBatchAndroid

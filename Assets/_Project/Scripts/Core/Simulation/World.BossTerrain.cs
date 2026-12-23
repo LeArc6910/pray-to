@@ -67,7 +67,7 @@ namespace Game.Core
         }
 
         // Whether a spot is somewhere the bot should not stand: a boss's edge that hurts or snares.
-        public bool BadGround(Vec2 at) => _bosses.Any(b => !b.IsDead && InEdge(b, at) && b.Definition.Edge.Kind != EdgeKind.Water && EdgeBites(b));
+        public bool BadGround(Vec2 at) => InHole(at) || _bosses.Any(b => !b.IsDead && InEdge(b, at) && b.Definition.Edge.Kind != EdgeKind.Water && EdgeBites(b));
 
         bool EdgeBites(Boss boss) => boss.EdgeTick >= 0 && Tick >= boss.EdgeTick + Ticks(EdgeGraceSeconds);
 
@@ -214,6 +214,7 @@ namespace Game.Core
             PropKind.Rats => RatsRadius,
             PropKind.Cap => 0.6f,
             PropKind.Nest => NestRadius,
+            PropKind.Belly => 0.8f,
             PropKind.Lamp => GimmickRadius(kind),
             PropKind.Shade => PlayerRadius,
             _ => 0.8f,
