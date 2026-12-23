@@ -1165,7 +1165,7 @@ namespace Game.Core
                     if (field == "recall" && shape != AttackShape.Charge) throw new FormatException("recall은 charge에만 씁니다.");
                     if (field == "flood" && shape != AttackShape.Circle) throw new FormatException("flood는 circle에만 씁니다.");
                     if (field == "band" && shape != AttackShape.Cross) throw new FormatException("band는 cross에만 씁니다.");
-                    if (field == "heralds" && shape != AttackShape.Line) throw new FormatException("heralds는 line에만 씁니다.");
+                    if (field == "heralds" && shape != AttackShape.Line && shape != AttackShape.Beats) throw new FormatException("heralds는 line과 beats에만 씁니다.");
                     if (field == "gaps" && shape != AttackShape.Burst && shape != AttackShape.Guard) throw new FormatException("gaps는 burst, guard에만 씁니다.");
                     if (field == "hop" && shape != AttackShape.Cone) throw new FormatException("hop은 cone에만 씁니다.");
                     if (field == "split" && shape != AttackShape.Line) throw new FormatException("split은 line에만 씁니다.");

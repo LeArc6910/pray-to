@@ -287,10 +287,13 @@ namespace Game.Core.Tests
             Assert.AreEqual(AttackShape.Clone, wraith.Attacks.Single(a => a.Id == "mirror").Shape);
             Assert.AreEqual(3, wraith.Attacks.Single(a => a.Id == "mirror").ForPhase(3).Count);
             Assert.AreEqual(AttackShape.Hands, wraith.Attacks.Single(a => a.Id == "sunken_hands").Shape);
-            var grasp = wraith.Attacks.Single(a => a.Id == "grasp");
-            Assert.IsFalse(grasp.Behind);
-            Assert.IsTrue(grasp.ForPhase(2).Behind && grasp.ForPhase(2).Mimic);
-            Assert.IsTrue(wraith.Attacks.Single(a => a.Id == "soul_lance").ForPhase(3).Mimic);
+            // His images strike by the crown's beats now (Docs/BossRemake.md, CrownWraithTests).
+            foreach (string id in new[] { "grasp", "soul_lance" })
+            {
+                var attack = wraith.Attacks.Single(a => a.Id == id);
+                Assert.IsFalse(attack.Beats.Any(b => b.Id == "image" && b.InPhase(1)), id);
+                Assert.IsTrue(attack.Beats.Any(b => b.Id == "image" && b.InPhase(2)) && attack.Beats.Any(b => b.Id == "image" && b.InPhase(3)), id);
+            }
             Assert.AreEqual(4, wraith.PropsByPhase[3].Sum(p => p.Count));
             Assert.IsFalse(wraith.Attacks.Any(a => a.Id == "soul_ripple" || a.Id == "deep_share"));
 
@@ -430,9 +433,6 @@ namespace Game.Core.Tests
             var serpent = bosses.Find("tide_serpent");
             Assert.Greater(serpent.Attacks.Single(a => a.Id == "squeeze").Count, 0, "jets after the closing walls");
             Assert.AreEqual(2, serpent.PropsByPhase[2].Where(p => p.Kind == PropKind.Puddle).Sum(p => p.Count), "two pools in phase 2");
-            var wraith = bosses.Find("crown_wraith");
-            Assert.AreEqual(2, wraith.Attacks.Single(a => a.Id == "phantom_rush").ForPhase(2).Cross);
-            Assert.AreEqual(3, wraith.Attacks.Single(a => a.Id == "soul_lance").ForPhase(2).Count);
             var lord = bosses.Find("void_lord");
             Assert.Greater(lord.Attacks.Single(a => a.Id == "void_ring").ForPhase(2).Back, 0);
             Assert.Greater(lord.Attacks.Single(a => a.Id == "star_fall").ForPhase(3).Bend, 0);

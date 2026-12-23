@@ -61,7 +61,7 @@ namespace Game.Core.Tests
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
                 ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
-                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Charge),
+                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Beats), ("shrine_samurai", "renka", AttackShape.Charge),
             };
             foreach (var (bossId, id, shape) in expected)
             {

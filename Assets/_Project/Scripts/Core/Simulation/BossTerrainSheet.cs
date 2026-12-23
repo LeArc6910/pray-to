@@ -86,6 +86,8 @@ namespace Game.Core
         // A light in the void devourer's belly, one for each hole it has eaten (Order where along it, mark how many are out):
         // broken, that ground comes back (World.VoidDevourer.Holes.cs).
         Belly,
+        // The crown wraith's crown, off its head for the fight (World.CrownWraith.cs): lit while a blow comes of it.
+        Crown,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

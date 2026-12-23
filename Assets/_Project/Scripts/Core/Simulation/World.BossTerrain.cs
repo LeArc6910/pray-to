@@ -217,6 +217,7 @@ namespace Game.Core
             PropKind.Belly => 0.8f,
             PropKind.Lamp => GimmickRadius(kind),
             PropKind.Shade => PlayerRadius,
+            PropKind.Crown => CrownRadius,
             _ => 0.8f,
         };
 
