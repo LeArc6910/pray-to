@@ -54,6 +54,7 @@
 - 2단계 묶음 A(2026-12-24 05:33 시작, 가지 `remake/<id>`): 아라네 `session_01SfAJxmUmuHoVFYiM1TKcAw`, 공허 군주 `session_01SfAJxitR8N2kA3FmFXGhfY`, 시구레 `session_01SfAJxmUASpLnNMyEjqUDsU`. 끝나면 요약을 `Docs/BossRemake.md` 4절에 옮기고, 사람의 "고쳐야 함" 메모를 B·C 글에 넣는다.
 - 3순위(수정 여왕·개미귀신·동굴 수호자)는 난이도를 한 단계 낮춘 기준.
 - 공허 군주 끝(2026-12-24, `remake/void_lord` 796085d4, 세션 보관, `BossRemake.md` 4.2). 시구레 끝(`remake/shrine_samurai` 55cc25c, `BossRemake.md` 4.3, 보관). 아라네 끝(`remake/silk_mother` ed7a6fc, `BossRemake.md` 4.4, 보관). 묶음 A 끝. B 묶음 넷과 새 패턴 닮음 재비교를 시작.
+- 2단계 묶음 B(2026-12-24 06:30 시작): 그룸 `session_01SfAJxkNU7vQRwE7tHSKZ1g`, 거인 `session_01SfAJxij2KxLeLoeKJ9NT3e`, 망령 `session_01SfAJxjqP6kHBFEkEtvafMR`, 뱀 `session_01SfAJxmYqjt8wcG72c1Vo47`. 닮음 재비교 `session_01SfAJxjMWo1nAG9nhmb1Gm1`(결과는 B에 전달).
 - 닮음 비교 끝(486eca82, `Docs/BossSimilarity.md`, 세션 보관). 진행 중인 아라네·공허 군주·시구레에는 전달함. B·C를 맡길 때 넣을 것: 뱀 물때는 고리 말고 한쪽에서 차오르는 물, 거인 바위 그늘은 수호자 핵 폭주와 같으니 수호자는 넘어지는 기둥만, 여왕 빛은 꺾이는 각을 읽게, 개미귀신과 뱀의 닮은 세 짝을 가르기. 새 패턴이 올라오면 다시 견준다.
 
 ## 사람에게 받을 답 (모아 두기)
