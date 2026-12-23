@@ -4006,7 +4006,8 @@ async function shadow(browser) {
       await game.send('timescale 1');
       if (attack !== 'lou_face' && attack !== 'dawn') {
         // The rest of its beats, and what comes again (not every attack has it, or not in the first phase).
-        const echoes = !['spiral', 'echo_tide', 'past_steps'].includes(attack);
+        // The spear's third row is a new one at a slant; only its third phase has a beat that comes again.
+        const echoes = !['spear', 'spiral', 'echo_tide', 'past_steps'].includes(attack);
         const again = await game.until(t => echoes ? t.repeats > start.repeats : t.surges - start.surges >= 3, 5000, game.state);
         if (echoes) check(!!again, `${name}: 메아리가 다시 터진다 (${start.repeats} → ${again ? again.repeats : '그대로'})`);
         await shot(`${attack}-echo`, `${name}: 메아리`);
