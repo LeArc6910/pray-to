@@ -199,6 +199,9 @@ namespace Game.Client
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
+        // The crystal queen's own (BossFx.CrystalQueen.cs): where light will go, a crystal grown, light run and turned and
+        // split, a note, splinters down a cut, a geode burst, jaws shut, petals opened.
+        QueenGuide, QueenPlant, QueenRay, QueenBend, QueenPrism, QueenTone, QueenHedge, QueenGeode, QueenJaws, QueenPetals,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -343,7 +346,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !QueenWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

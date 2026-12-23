@@ -32,9 +32,9 @@ namespace Game.Client
             },
         };
 
-        // How far through the telegraph the blow lands: at the end, but for the crystal thrown up into the roof (rain and
-        // hail), which the crown flings up early so the shards fall as the marks fill.
-        static float QueenStrikeAt(BossAttack attack) => attack.Id == "crystal_rain" || attack.Id == "shard_hail" ? 0.4f : 1;
+        // How far through the telegraph the blow lands: at the end, but for the crystal thrown up into the roof (rain),
+        // which the crown flings up early so the shards fall as the marks fill.
+        static float QueenStrikeAt(BossAttack attack) => attack.Id == "crystal_rain" ? 0.4f : 1;
 
         static int QueenBlowFrame(CrystalQueenPose blow, float seconds)
         {
@@ -53,6 +53,7 @@ namespace Game.Client
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
+            TrackQueenStrokes();
             var pose = CrystalQueenPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 4) % CrystalQueenArt.FramesOf(CrystalQueenPose.Idle);
             body.Shape.color = Color.white;
@@ -76,6 +77,10 @@ namespace Game.Client
             {
                 pose = CrystalQueenPose.Rush;
                 frame = Mathf.FloorToInt(Time.time * 20) % CrystalQueenArt.FramesOf(pose);
+            }
+            // On the beats of an attack: wound up anew for each blow, landing as its mark does.
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && QueenStrokePose(ref sector, ref pose, ref frame))
+            {
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -151,7 +156,7 @@ namespace Game.Client
         }
 
         // The crown letting its light go: a flash over its head and splinters of light; thrown up into the roof for the
-        // rain and the hail.
+        // rain.
         void CrownFlares(Body body, BossAttack attack)
         {
             var crown = body.Position + new Vector3(0, 2.1f, 0);
@@ -233,7 +238,8 @@ namespace Game.Client
         bool CrystalQueenLanded(HazardState hazard)
         {
             var (boss, id) = BlowOf(hazard);
-            if (boss != "crystal_queen") return false;
+            if (boss != CrystalQueenId) return false;
+            if (BeatOf(hazard) is BossBeat beat && QueenBeatLanded(hazard, beat)) return true;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Crystal, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };
             switch (id)

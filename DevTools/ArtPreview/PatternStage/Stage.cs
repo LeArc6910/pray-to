@@ -246,14 +246,14 @@ namespace Game.Client
         {
             var near = _boss.Home + new Vec2(0, -4);
             Put(near);
-            if (_boss.State == BossState.Dormant) World.Wake(_boss);
+            if (_boss.State == BossState.Dormant) World.WakeNow(_boss);
             for (int i = 0; i < World.Ticks(14) && Bodies.Any(b => b.State == BossState.Enter || b.State == BossState.Roar || b.State == BossState.Dormant); i++) Idle();
             for (int i = 0; i < 4 && _boss.Phase < phase; i++)
             {
                 float line = _definition.Thresholds[_boss.Phase - 1] / 100f;
                 foreach (var body in Bodies) World.Hurt(body, (int)Math.Max(1, body.Health - body.MaxHealth * (line - 0.02f)));
                 Put(near);
-                for (int t = 0; t < World.Ticks(8) && (t < 10 || Bodies.Any(b => b.State == BossState.Roar || b.State == BossState.Interlude)); t++) Idle();
+                for (int t = 0; t < World.Ticks(14) && (t < 10 || Bodies.Any(b => b.State == BossState.Roar || b.State == BossState.Interlude)); t++) Idle();
             }
             // What the take before left on the floor goes first.
             for (int t = 0; t < World.Ticks(12) && (t < World.Ticks(0.6f) || World.Hazards.Any(h => h.Lingers && h.Damage > 0) || World.Projectiles.Any(p => !p.Friendly)); t++) Idle();

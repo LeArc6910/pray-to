@@ -342,6 +342,18 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The crystal queen's beats (CrystalQueenSound.cs); her four crystals' notes stand in order.
+        QueenPlant,
+        QueenRay,
+        QueenRayBack,
+        QueenPrism,
+        QueenTone1,
+        QueenTone2,
+        QueenTone3,
+        QueenTone4,
+        QueenChord,
+        QueenHedge,
+        QueenGeode,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -539,6 +551,17 @@ namespace Game.Client
                 case Sound.DemonHallFalls: return DemonHallFalls();
                 case Sound.DemonEntrance: return DemonEntrance();
                 case Sound.DemonFall: return DemonFall();
+                case Sound.QueenPlant: return QueenPlant();
+                case Sound.QueenRay: return QueenRay();
+                case Sound.QueenRayBack: return QueenRayBack();
+                case Sound.QueenPrism: return QueenPrism();
+                case Sound.QueenTone1: return QueenTone(0);
+                case Sound.QueenTone2: return QueenTone(1);
+                case Sound.QueenTone3: return QueenTone(2);
+                case Sound.QueenTone4: return QueenTone(3);
+                case Sound.QueenChord: return QueenChord();
+                case Sound.QueenHedge: return QueenHedge();
+                case Sound.QueenGeode: return QueenGeode();
             }
             var parts = new List<Part>();
             float level = 1;

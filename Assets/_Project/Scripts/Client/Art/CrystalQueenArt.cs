@@ -42,7 +42,7 @@ namespace Game.Client
     // three dimensions and laid on the screen for the view, as SpiderArt does), so the legs step, lift and strike by
     // themselves and the body rides on them: carried forward and back, raised and dropped, pitched head up or down,
     // the abdomen swung and swelling; the crown and the abdomen's gems light up. Faces right; WorldView flips it.
-    static class CrystalQueenArt
+    static partial class CrystalQueenArt
     {
         public const int Width = 120;
         public const int Height = 96;
