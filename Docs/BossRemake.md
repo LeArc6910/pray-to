@@ -166,6 +166,14 @@
 - 달라진 것: `ougi_ring`을 없애고 오의 천섬의 `ring` 박자로 합침(기존 시험 하나 고침)
 - 공통 도구의 모자란 점(B·C를 맡길 때 알릴 것): 고유 장치는 `BeginBeats`가 처음 불려야 생김 · 다시 도는 돌진(`recall`)은 박자를 시작하지 않음(이 가지에서 `PlanRecall`에 더함) · `follow` 공격의 박자가 앞 공격의 박자를 덮어씀 · `compare.py doc`은 없앤 공격을 알리지 않음
 
+### 4.4 실 잣는 어미 아라네 — 사람에게 이어진 실 (끝, `remake/silk_mother` ed7a6fc)
+
+바닥의 못(한 번에 6개, 14초)마다 가장 가까운 사람에게 실이 이어지고, 선 자리가 다음 줄을 정한다. 줄은 표시가 뜬 순간의 자리로 굳는다. 공격마다 당김·짜기·떨림·매듭·실을 타는 독 가운데 하나를 앞세운다. 박자 `pin` `pull` `weave` `lace` `sway` `wave` `reel` `swell` `snap` `knot`.
+
+평타 쉬움/보통/어려움 11/4/0 → 0/1/16, 필살기 3/1/1 → 0/0/5, 평타 넓이 20% → 63%(시드 1). 전체 시험 2214개 통과, Unity 쪽 컴파일 0(마지막에 조각 수 상수만 줄인 뒤 WebGL은 다시 안 돌림). 봇은 놓침 0.4에서 처치 10 → 2/12라 셀 수 있다. 피해 값은 거미줄 파문만 바꿨다(335 → 745). 비교 페이지 `bosses/silk_mother` 버전 3(브라우저 확인 안 함). 소리·손맛·휴대폰 확인 안 함.
+
+가장 가까운 남의 패턴은 흑기사 `crack → fault`와 사도 깃 부채(실은 사람을 따라 움직인다). 따라 나오는 공격의 박자는 홀로 나올 때만 보인다. **다른 보스도 볼 것**: 따라오는 공격이 있는 보스(void_lord, tide_serpent, mad_general, crown_wraith, shrine_samurai)는 박자가 덮일 수 있다. 합칠 때 함께 부딪힐 자리: `SurgeMotif.Strand`(`BossFx.Surge.cs`), `BossFx.cs`, `BossFloor.cs`, `World.BossDevice.cs`, `SoundArt.cs`, `WorldView.PlagueMarshal*.cs`.
+
 ## 5. 비교 페이지
 
 주소와 페이지 id는 저장소에 두지 않는다. 총괄이 맡기는 글에 적어 넘긴다. 사람만 볼 수 있다.
