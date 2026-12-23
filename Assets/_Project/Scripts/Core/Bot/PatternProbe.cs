@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace Game.Core
 {
+    // Unfair: there is no way through it at all.
+    public enum PatternGrade { Easy, Fair, Hard, Unfair }
+
     // What one attack of a boss is to someone who must live through it (Docs/BossRework.md 1). The attack is played out
     // on a player who stands still and cannot fall, and every half tile of the arena is asked, tick by tick, whether it
     // would strike someone standing there. From that: how much of the floor it takes, how many blows it has, and
@@ -23,7 +26,7 @@ namespace Game.Core
         // Blows that land apart from each other (BeatSeconds at the least), and the shortest time between two.
         public int Beats;
         public float LeastGap;
-        // Where the player stood is struck at all.
+        // Where the player stood is struck at all. When it is not, the rest is told of the nearest spot that is.
         public bool Aimed;
         // The straight way from where the player stood to the nearest ground never struck, in tiles (-1: there is none).
         public float Step;
@@ -32,8 +35,35 @@ namespace Game.Core
         // The fewest rolls a walker who sees it all needs (0: it can be walked), -1 when even MostRolls do not do.
         public int Rolls;
 
+        // How hard it is, told from what it asks (Docs/BossRework.md 2), by someone who always stands where they can stay
+        // the longest. How often they still must go elsewhere, how far the farthest of those goes is (tiles), and the
+        // smallest patch of safe ground one ends on (square tiles).
+        public int Moves;
+        // The same of someone who only walks, away from what is marked as they see it (PatternProbe.Walk): how often they
+        // set off or turn, and how many marks catch them all the same.
+        public int Steps, Caught;
+        public int Acts => Math.Max(Moves, Steps);
+        public float Far, Refuge = -1;
+        // The least time left over on such a move by walking alone, in seconds, the mark once seen: less than nothing, and
+        // it takes a roll.
+        public float Slack = float.MaxValue;
+        // The most marks up at once that land at different times, how many kinds of thing strike, and the fastest that
+        // flies or runs (tiles a second, 0: nothing does).
+        public int Reads, Kinds;
+        public float Fastest;
+
+        // Each 0 to 3: the ground it takes and leaves, what one must do, the time there is for it, and what comes on top.
+        public int Ground => Clamp((Covered >= 0.8f ? 3 : Covered >= 0.5f ? 2 : Covered >= 0.25f ? 1 : 0) + (Far > World.RollDistance || Refuge >= 0 && Refuge < 6 ? 1 : 0) - (Far <= PatternProbe.OneStep ? 1 : 0));
+        public int Deeds => Thoughtless ? 0 : Clamp((Acts >= 5 ? 3 : Acts >= 3 ? 2 : Acts >= 2 ? 1 : 0) + (Rolls != 0 || Caught > 0 ? 1 : 0));
+        public int Haste => Acts == 0 ? 0 : Slack < 0.15f ? 3 : Slack < 0.45f ? 2 : Slack < 0.8f ? 1 : 0;
+        public int Press => Clamp((Beats >= 6 ? 2 : Beats >= 3 ? 1 : 0) + (Reads >= 3 ? 1 : 0) + (Kinds >= 2 ? 1 : 0));
+        public int Points => Ground + Deeds + Haste + Press;
+        public PatternGrade Grade => !Survivable ? PatternGrade.Unfair : Thoughtless || Points < PatternProbe.FairPoints ? PatternGrade.Easy : Points < PatternProbe.HardPoints ? PatternGrade.Fair : PatternGrade.Hard;
+
+        static int Clamp(int points) => Math.Max(0, Math.Min(3, points));
+
         // What a player does without looking: a step aside, or one roll.
-        public bool Thoughtless => Aimed && (Step >= 0 && Step <= PatternProbe.OneStep || OneRoll);
+        public bool Thoughtless => Beats > 0 && (Step >= 0 && Step <= PatternProbe.OneStep || OneRoll);
         public bool Survivable => Rolls >= 0;
     }
 
@@ -41,6 +71,8 @@ namespace Game.Core
     {
         public const float Cell = 0.5f, OneStep = 1.6f, BeatSeconds = 0.2f, MostSeconds = 22;
         public const int MostRolls = 4;
+        // Of the twelve points (PatternReport.Points), where fair and hard begin.
+        public const int FairPoints = 5, HardPoints = 9;
         // The way through is looked for a tenth of a second at a time.
         const int Stride = 3;
 
@@ -186,15 +218,123 @@ namespace Game.Core
             if (!_world.ForceAttack(actor, id)) return null;
 
             var struck = new List<bool[]>();
+            var kinds = new HashSet<string>();
+            var shown = new Dictionary<int, int>();
             for (int tick = 0; tick < World.Ticks(MostSeconds) && (tick < 5 || Busy(actor, attack)); tick++)
             {
                 struck.Add(Danger(actor, attack));
+                Watch(report, kinds, shown, struck.Count - 1, attack);
                 Step(actor, attack, stand);
             }
-            Read(report, struck, CellOf(stand), stand);
+            report.Kinds = kinds.Count;
+            Read(report, struck, shown, CellOf(stand), stand);
+            Clear();
+            Walk(report, actor, attack, stand);
             Clear();
             return report;
         }
+
+        // Once more, on someone who reads the marks as they come up and only walks: how often they set off or turn, and
+        // how many marks they are still under as they land. What follows its target shows here, not on one who stands.
+        void Walk(PatternReport report, Boss actor, BossAttack attack, Vec2 stand)
+        {
+            foreach (var body in Bodies) body.Position = body.Start;
+            _player.Position = stand;
+            for (int i = 0; i < World.Ticks(0.6f); i++) Step(stand: stand);
+            if (!_world.ForceAttack(actor, attack.Id)) return;
+            float walk = _player.Stats.MoveSpeed * World.TickSeconds;
+            var at = stand;
+            var way = Vec2.Zero;
+            Vec2? to = null;
+            long free = _world.Tick;
+            for (int tick = 0; tick < World.Ticks(MostSeconds) && (tick < 5 || Busy(actor, attack)); tick++)
+            {
+                // What lands within the next second, soonest first: marks a while off are seen, not yet acted on.
+                var marks = _world.Hazards.Where(h => h.Damage > 0 && !h.Safe && h.Shape != HazardShape.Web && Turns(attack, h) && (h.Lingers || h.ResolveTick - _world.Tick < World.Ticks(1))).OrderBy(h => h.ResolveTick).ToList();
+                if (marks.Any(h => !h.Lingers && h.ResolveTick == _world.Tick + 1 && _world.StrikesAt(h, at))) report.Caught++;
+                if (tick % Stride == 0)
+                {
+                    bool under = marks.Any(h => _world.StrikesAt(h, at));
+                    if (!under) (to, free) = (null, _world.Tick);
+                    else if (to == null || marks.Any(h => _world.StrikesAt(h, to.Value)))
+                    {
+                        to = Clear(at, marks);
+                        if (to is Vec2 spot && Vec2.Distance(spot, at) > 0.1f)
+                        {
+                            var turn = (spot - at).Normalized;
+                            if (way.Length < 0.1f || Vec2.Dot(turn, way) < 0.5f)
+                            {
+                                report.Steps++;
+                                var first = marks.First(h => _world.StrikesAt(h, at));
+                                if (!first.Lingers) report.Slack = Math.Min(report.Slack, (first.ResolveTick - Math.Max(first.StartTick, free)) * World.TickSeconds - Vec2.Distance(spot, at) / _player.Stats.MoveSpeed);
+                            }
+                            way = turn;
+                        }
+                    }
+                    if (to == null) way = Vec2.Zero;
+                }
+                if (to is Vec2 goal)
+                {
+                    float left = Vec2.Distance(at, goal);
+                    var next = left <= walk ? goal : at + (goal - at).Normalized * walk;
+                    int cell = CellOf(next);
+                    if (cell >= 0 && _open[cell]) at = next;
+                }
+                Step(actor, attack, at);
+            }
+        }
+
+        // The nearest open ground under none of these marks, or under none of the ones that land first.
+        Vec2? Clear(Vec2 at, List<Hazard> marks)
+        {
+            for (int many = marks.Count; many > 0; many--)
+            {
+                Vec2? best = null;
+                float near = 8;
+                for (int i = 0; i < _open.Length; i++)
+                {
+                    float far = Vec2.Distance(At(i), at);
+                    if (!_open[i] || far >= near) continue;
+                    bool free = true;
+                    for (int m = 0; m < many && free; m++) free = !_world.StrikesAt(marks[m], At(i));
+                    if (free) (best, near) = (At(i), far);
+                }
+                if (best != null) return best;
+            }
+            return null;
+        }
+
+        // What is up and what is on its way, to someone looking on.
+        void Watch(PatternReport report, HashSet<string> kinds, Dictionary<int, int> shown, int now, BossAttack attack)
+        {
+            var due = new HashSet<long>();
+            foreach (var h in _world.Hazards)
+            {
+                if (h.Damage <= 0 || h.Safe || h.Lingers || !Turns(attack, h)) continue;
+                // Marks a tenth of a second apart are one to the eye.
+                due.Add(h.ResolveTick / Stride);
+                kinds.Add(h.Shape.ToString());
+                // When the mark of what lands then went up, both counted in steps since the attack began.
+                int lands = now + (int)(h.ResolveTick - _world.Tick - 1);
+                if (h.Shape != HazardShape.Sweep && h.Shape != HazardShape.Wave && (!shown.TryGetValue(lands, out int up) || now < up)) shown[lands] = now;
+                if (h.Shape == HazardShape.Wave) report.Fastest = Math.Max(report.Fastest, Vec2.Distance(WaveAt(h, _world.Tick), WaveAt(h, _world.Tick + 1)) / World.TickSeconds);
+            }
+            foreach (var p in _world.Projectiles)
+                if (!p.Friendly && !p.Stuck)
+                {
+                    kinds.Add("shot");
+                    report.Fastest = Math.Max(report.Fastest, p.Velocity.Length);
+                }
+            foreach (var body in Bodies)
+                if (body.State == BossState.Charge && body.Attack != null)
+                {
+                    kinds.Add("run");
+                    report.Fastest = Math.Max(report.Fastest, body.Attack.Speed);
+                }
+            report.Reads = Math.Max(report.Reads, due.Count);
+        }
+
+        static Vec2 WaveAt(Hazard h, long tick) => World.WaveFront(h.Position, h.Direction, h.Size, h.StartTick, h.ResolveTick, tick);
 
         // Every cell someone standing in would be struck in by the coming step.
         bool[] Danger(Boss actor, BossAttack attack)
@@ -224,11 +364,12 @@ namespace Game.Core
                     if (_open[y * _wide + x] && Vec2.Distance(At(y * _wide + x), at) <= radius) into[y * _wide + x] = true;
         }
 
-        void Read(PatternReport report, List<bool[]> struck, int start, Vec2 stand)
+        void Read(PatternReport report, List<bool[]> struck, Dictionary<int, int> shown, int start, Vec2 stand)
         {
             var ever = new bool[_open.Length];
             int first = -1, last = -1, beat = -100;
             var before = new bool[_open.Length];
+            var beats = new List<int>();
             for (int t = 0; t < struck.Count; t++)
             {
                 int count = 0, fresh = 0;
@@ -252,6 +393,7 @@ namespace Game.Core
                     {
                         if (beat >= 0 && (report.LeastGap < 0 || (t - beat) * World.TickSeconds < report.LeastGap)) report.LeastGap = (t - beat) * World.TickSeconds;
                         report.Beats++;
+                        beats.Add(t);
                         beat = t;
                     }
                 }
@@ -262,7 +404,13 @@ namespace Game.Core
             report.Covered = ever.Count(e => e) / (float)_openCount;
             if (start < 0) return;
             report.Aimed = ever[start];
-            if (!report.Aimed) return;
+            if (!report.Aimed)
+            {
+                int near = -1;
+                for (int i = 0; i < ever.Length; i++) if (ever[i] && (near < 0 || Vec2.Distance(At(i), stand) < Vec2.Distance(At(near), stand))) near = i;
+                if (near < 0) return;
+                (start, stand) = (near, At(near));
+            }
             report.Step = -1;
             for (int i = 0; i < ever.Length; i++)
                 if (_open[i] && !ever[i])
@@ -272,6 +420,64 @@ namespace Game.Core
                 }
             report.OneRoll = OneRoll(struck, start, stand);
             report.Rolls = Fewest(struck, start);
+            Follow(report, struck, beats, shown, start);
+        }
+
+        // Someone who knows it all and goes only when no spot they might have stood on is left to them.
+        void Follow(PatternReport report, List<bool[]> struck, List<int> beats, Dictionary<int, int> shown, int start)
+        {
+            float walk = _player.Stats.MoveSpeed;
+            var spots = new List<int> { start };
+            int since = 0;
+            for (int b = 0; b < beats.Count; b++)
+            {
+                int until = b + 1 < beats.Count ? beats[b + 1] : struck.Count;
+                var blow = new bool[_open.Length];
+                for (int t = beats[b]; t < Math.Min(until, beats[b] + World.Ticks(BeatSeconds)); t++)
+                    for (int i = 0; i < blow.Length; i++) blow[i] |= struck[t][i];
+                var left = spots.Where(i => !blow[i]).ToList();
+                if (left.Count > 0) { spots = left; since = beats[b]; continue; }
+                var ways = new float[_open.Length];
+                int nearest = -1;
+                for (int i = 0; i < ways.Length; i++)
+                {
+                    ways[i] = float.MaxValue;
+                    if (!_open[i] || blow[i]) continue;
+                    foreach (int from in spots) ways[i] = Math.Min(ways[i], Vec2.Distance(At(from), At(i)));
+                    if (nearest < 0 || ways[i] < ways[nearest]) nearest = i;
+                }
+                // Nothing is safe: a roll's unhurt moment is the way through, and one stands where one stood.
+                // They go no sooner than the last blow is past and this one's mark is up.
+                int seen = shown.Where(m => Math.Abs(m.Key - beats[b]) <= 1).Select(m => m.Value).DefaultIfEmpty(since).Min();
+                float have = (beats[b] - Math.Max(since, seen)) * World.TickSeconds;
+                report.Moves++;
+                since = beats[b];
+                if (nearest < 0) { report.Slack = Math.Min(report.Slack, 0); report.Refuge = 0; continue; }
+                float slack = have - ways[nearest] / walk, room = Patch(blow, nearest) * Cell * Cell;
+                report.Slack = Math.Min(report.Slack, slack);
+                report.Far = Math.Max(report.Far, ways[nearest]);
+                report.Refuge = report.Refuge < 0 ? room : Math.Min(report.Refuge, room);
+                float reach = Math.Max(ways[nearest] + Cell, have * walk);
+                spots = Enumerable.Range(0, ways.Length).Where(i => ways[i] <= reach).ToList();
+            }
+        }
+
+        // How many cells hang together with this one, clear of the blow.
+        int Patch(bool[] blow, int from)
+        {
+            var seen = new bool[_open.Length];
+            var next = new Stack<int>();
+            next.Push(from);
+            seen[from] = true;
+            int count = 0;
+            while (next.Count > 0)
+            {
+                int at = next.Pop();
+                count++;
+                foreach (int to in new[] { at - 1, at + 1, at - _wide, at + _wide })
+                    if (to >= 0 && to < _open.Length && Math.Abs(to % _wide - at % _wide) <= 1 && _open[to] && !blow[to] && !seen[to]) { seen[to] = true; next.Push(to); }
+            }
+            return count;
         }
 
         bool OneRoll(List<bool[]> struck, int start, Vec2 stand)
@@ -380,6 +586,6 @@ namespace Game.Core
         }
 
         // Whether a boss still has blows of its own to lay down after its wind-up is over.
-        internal bool StepsToCome(Boss boss) => boss.CrownsLeft > 0 || boss.RainLeft > 0 || boss.FallsLeft > 0 || boss.Score?.Due.Count > 0;
+        internal bool StepsToCome(Boss boss) => boss.CrownsLeft > 0 || boss.NightsLeft > 0 || boss.RainLeft > 0 || boss.FallsLeft > 0 || boss.Score?.Due.Count > 0;
     }
 }

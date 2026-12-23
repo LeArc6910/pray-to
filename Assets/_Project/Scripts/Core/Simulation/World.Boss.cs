@@ -1272,6 +1272,8 @@ namespace Game.Core
             else if (boss.Score != null) boss.StateTicks = Math.Max(boss.StateTicks, (int)BeatsLeft(boss) + Ticks(attack.Cooldown));
             // Every crown of the mirror's falls before it goes on (EB5).
             if (attack.Shape == AttackShape.Crown) boss.StateTicks += (int)Math.Max(0, boss.CrownTick - Tick) + boss.CrownsLeft * Ticks(attack.Spread);
+            // And every night of the dawn (EB5).
+            if (attack.Shape == AttackShape.Dawn) boss.StateTicks += (int)Math.Max(0, boss.NightTick - Tick) + boss.NightsLeft * Ticks(attack.Spread + NightGap * (NightWaves - 1));
             // Its hands go round once before it stands spent (EB3).
             if (IsClock(boss) && attack.Shape == AttackShape.Sweep) boss.StateTicks += TimeStopTicks(attack);
             // A rain rests once its last rock is down.

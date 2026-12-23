@@ -233,7 +233,9 @@ namespace Game.Client
                     ShowBossWords(view.Boss, "새벽은 오지 않는다.", 0.1f);
                     _demonNight = Time.time;
                     _demonLampAt = null;
-                    _demonNightFor = attack.Telegraph + World.NightWaves * World.NightGap + 0.8f;
+                    _demonNightLast = attack.Telegraph + Mathf.Max(0, attack.Count - 1) * (attack.Spread + (World.NightWaves - 1) * World.NightGap);
+                    _demonNightFor = _demonNightLast + World.NightWaves * World.NightGap + 0.8f;
+                    _demonNightFell = -1;
                     _demonMorning = -1;
                     _demonLouSaid = false;
                     return;
@@ -428,6 +430,15 @@ namespace Game.Client
                 case "dawn":
                     // The night over the whole hall (OwnOf): its own picture, once.
                     if (_demonMorning >= 0) return true;
+                    // Not the last of its nights: it shuts over the hall and goes on, the lantern already elsewhere.
+                    if (_demonNight >= 0 && Time.time - _demonNight < _demonNightLast - 0.5f)
+                    {
+                        if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
+                        _demonNightFell = Time.time;
+                        Jolt(0.3f, 0.05f);
+                        Hear(Sound.DemonNight, at, 0.8f);
+                        return true;
+                    }
                     _demonMorning = Time.time + (World.NightWaves - 1) * World.NightGap + 0.35f;
                     Jolt(0.4f, 0.05f);
                     Hear(Sound.DemonNight, at, 1);
@@ -518,6 +529,8 @@ namespace Game.Client
         int _dreamTiles = -1, _dreamLook = -1, _mirrorsBroken;
         float _dreamCheckAt;
         Vec2? _demonLampAt;
+        // When its last night falls, counted from its start, and when one before that last fell.
+        float _demonNightLast, _demonNightFell = -1;
         float _demonNight = -1, _demonNightFor, _demonMorning = -1, _demonWhite = -1;
         bool _demonLouSaid, _demonLocked;
 
@@ -887,9 +900,13 @@ namespace Game.Client
 
             // The night's own lantern, not the green under the child he plays; it burns on until the morning is up.
             if (_demonNight < 0) _demonLampAt = null;
-            else if (_demonLampAt == null)
+            else
+            {
+                // Carried on after each night: the last one lit.
+                int last = -1;
                 foreach (var view in _client.Hazards())
-                    if (view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) _demonLampAt = view.State.Position;
+                    if (view.State.Id > last && view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) (last, _demonLampAt) = (view.State.Id, view.State.Position);
+            }
             var light = _demonLampAt;
             if (_demonLantern == null && light != null)
             {

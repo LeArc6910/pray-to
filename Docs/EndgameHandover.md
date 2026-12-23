@@ -106,7 +106,7 @@
 ## 7. 보스 하나를 마치는 순서
 
 1. 새 기능 N과 시험 → 푸시
-2. 시트 줄, 아레나, `World.<보스>.cs`, 시험. `CoreSandbox -- --hits`를 보통과 `--difficulty hard`로 재고, 봇 전투로 `Docs/EndgameBosses.md`의 "봇 전투로 잴 기준"과 견준다
+2. 시트 줄, 아레나, `World.<보스>.cs`, 시험. `CoreSandbox -- --hits`를 보통과 `--difficulty hard`로 재고, 난이도는 `--patterns <보스> 1 --md`의 네 요소 판정으로 `Docs/BossRework.md` 2절 기준에 맞춘다(사용자 결정, 2026-12-23: 시뮬레이션만으로 난이도를 정하지 않는다). 봇 전투는 참고로만 잰다
 3. 그림: 시안 한 방향의 작은 그림 먼저 → 모션 → 이펙트·소리. `ArtPreview -- --only <종류>`로 확인
 4. `Playtest.cs` 장면(`boss <id>`)과 `sweep.js` 구역
 5. 전체 테스트, `UnityCompileCheck`, WebGL 컴파일, `ArtPreview -- --only sounds`와 `--only depth` → `CLOUD_LOG.md`와 함께 푸시. 푸시하면 자동 시험(Core tests)이 그림·소리·음악을 전부 그리며 검사하므로 결과를 끝까지 본다. EB1은 여기서 두 번 걸렸다

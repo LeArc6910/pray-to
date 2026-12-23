@@ -11,7 +11,8 @@ namespace Game.Core
     //  - lou (AttackShape.Lou, N15): for its wind-up the boss is the child it was. Struck then, it is not hurt but healed;
     //  - steps (AttackShape.Steps): the last StepsSeconds each fighter walked, walked again by a shadow, burning;
     //  - crown (AttackShape.Crown): a mark over each fighter and its mirror across the arena's middle, count times;
-    //  - dawn (AttackShape.Dawn): the whole arena, all but the light of one lantern.
+    //  - dawn (AttackShape.Dawn): the whole arena, all but the light of one lantern; count nights of it, the lantern
+    //    carried elsewhere after each.
     // Its hall falls to a corridor and comes back as a broken mirror (ArenaForm.Dream, BreakDream). ----
     public sealed partial class World
     {
@@ -30,6 +31,8 @@ namespace Game.Core
         public const float CrownLock = 0.8f;
         // How far off the lantern is lit, in tiles.
         public const float LanternLeast = 4.5f, LanternMost = 8;
+        // How far off the last one the next night's is lit: a run with little to spare (Docs/BossRework.md 4.1).
+        public const float NextLanternLeast = 4.6f, NextLanternMost = 6;
         // The night of the dawn comes down so many times over, so far apart: longer than a roll's unhurt moment (EB5).
         public const int NightWaves = 3;
         public const float NightGap = 0.25f;
@@ -67,6 +70,12 @@ namespace Game.Core
                 boss.CrownTick = Tick + Ticks(boss.CrownAttack.Spread);
                 LayCrown(boss, boss.CrownAttack, fighters, boss.CrownTick, Cause(boss, boss.CrownAttack));
             }
+            // The night fallen, the child has run on with her lantern: the next is seen only now.
+            if (boss.NightsLeft > 0 && Tick >= boss.NightTick)
+            {
+                boss.NightsLeft--;
+                if (fighters.Count > 0) LayNight(boss, boss.NightAttack, LanternFor(boss, boss.NightLight, NextLanternLeast, NextLanternMost), Tick + Ticks(boss.NightAttack.Spread), Cause(boss, boss.NightAttack));
+            }
             BreakDream(boss);
         }
 
@@ -74,6 +83,7 @@ namespace Game.Core
         void SettleOldKing(Boss boss)
         {
             boss.CrownsLeft = 0;
+            boss.NightsLeft = 0;
             boss.LouHealed = 0;
             foreach (var shade in _shades.Where(s => s.Boss == boss.Id)) _props.RemoveAll(p => p.Id == shade.Prop);
             _shades.RemoveAll(s => s.Boss == boss.Id);
@@ -228,8 +238,16 @@ namespace Game.Core
 
         void LayDawn(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
-            var light = LanternFor(boss, target.Position);
-            // The night stays: a roll carries no one through it, only the light does. It takes one but once.
+            boss.NightAttack = attack;
+            boss.NightsLeft = Math.Max(1, attack.Count) - 1;
+            boss.NightStruck.Clear();
+            LayNight(boss, attack, LanternFor(boss, target.Position, LanternLeast, LanternMost), resolve, cause);
+        }
+
+        void LayNight(Boss boss, BossAttack attack, Vec2 light, long resolve, int cause)
+        {
+            // The night stays: a roll carries no one through it, only the light does. It takes one but once, however many
+            // nights there are.
             int group = 0;
             for (int i = 0; i < NightWaves; i++)
             {
@@ -237,24 +255,29 @@ namespace Game.Core
                 if (i == 0) group = night.Id;
                 night.Group = group;
                 night.Once = true;
+                night.Night = true;
+                foreach (int struck in boss.NightStruck) night.Struck.Add(struck);
                 night.LightAt = light;
                 night.LightRadius = attack.Radius;
             }
             var lantern = AddHazard(boss, cause, HazardShape.Circle, light, boss.Facing, attack.Radius, 0, 0, resolve + Ticks((NightWaves - 1) * NightGap));
             lantern.Safe = true;
             lantern.Group = lantern.Id;
+            boss.NightLight = light;
+            // A tick past the last wave, when this lantern is out.
+            boss.NightTick = lantern.ResolveTick + 1;
         }
 
-        // Where the child holds up her lantern: a run away from the one the dawn is called on, on open ground and off the
+        // Where the child holds up her lantern: a run away from the one the dawn is called on (or from her last), on open ground and off the
         // very edge of the hall.
-        Vec2 LanternFor(Boss boss, Vec2 from)
+        Vec2 LanternFor(Boss boss, Vec2 from, float least, float most)
         {
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 9000 + (ulong)boss.Id);
             float turn = roll.NextFloat() * 2 * MathF.PI;
-            float far = LanternLeast + (LanternMost - LanternLeast) * roll.NextFloat();
+            float far = least + (most - least) * roll.NextFloat();
             for (int i = 0; i < 24; i++)
             {
-                var at = from + Vec2.FromAngle(turn + i * 5 * MathF.PI / 12) * (i < 12 ? far : LanternLeast);
+                var at = from + Vec2.FromAngle(turn + i * 5 * MathF.PI / 12) * (i < 12 ? far : least);
                 var off = at - boss.Home;
                 if (Math.Max(Math.Abs(off.X), Math.Abs(off.Y)) > DreamHalf - 1.5f || Vec2.Distance(at, boss.Position) < boss.Definition.Radius + 1.2f) continue;
                 if (Stands(at) && !Collision.Overlaps(Map, at, PlayerRadius + 0.2f)) return at;

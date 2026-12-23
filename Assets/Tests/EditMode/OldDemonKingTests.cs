@@ -329,8 +329,23 @@ namespace Game.Core.Tests
                     Assert.AreEqual(light.Position, world.EyeOfCuts());
                     Assert.IsTrue(Stands(world, light.Position), $"seed {seed}: on the ground");
                     Assert.Greater(Vec2.Distance(light.Position, foot), 2);
-                    var to = lit ? light.Position : foot;
-                    var events = Run(world, Attack("dawn").Telegraph + 0.8f, () => player.Position = to, false);
+                    var dawn = Attack("dawn");
+                    var lamps = new List<Vec2> { light.Position };
+                    float all = dawn.Telegraph + (dawn.Count - 1) * dawn.Spread + dawn.Count * (World.NightWaves - 1) * World.NightGap;
+                    var events = Run(world, all + 0.3f, () =>
+                    {
+                        // Lit again elsewhere after each night; the boss stands spent till the last of them.
+                        if (world.EyeOfCuts() is Vec2 lamp && Vec2.Distance(lamp, lamps[lamps.Count - 1]) > 0.1f) lamps.Add(lamp);
+                        player.Position = lit ? world.EyeOfCuts() ?? lamps[lamps.Count - 1] : foot;
+                        Assert.IsTrue(boss.State == BossState.Telegraph || boss.State == BossState.Recover, boss.State.ToString());
+                    }, false);
+                    Assert.AreEqual(dawn.Count, lamps.Count, $"seed {seed}: a lantern for each night");
+                    for (int i = 1; i < lamps.Count; i++)
+                    {
+                        Assert.IsTrue(Stands(world, lamps[i]), $"seed {seed}: on the ground");
+                        Assert.Greater(Vec2.Distance(lamps[i], lamps[i - 1]), dawn.Radius, $"seed {seed}: out of the last one's light");
+                        Assert.Less((Vec2.Distance(lamps[i], lamps[i - 1]) - dawn.Radius) / player.Stats.MoveSpeed, dawn.Spread, $"seed {seed}: in time on foot");
+                    }
                     Assert.AreEqual(lit ? 0 : 1, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), $"seed {seed} lit {lit}: once at most");
                 }
             }

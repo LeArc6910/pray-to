@@ -3997,7 +3997,11 @@ async function shadow(browser) {
         await game.wait(900);
         s = await game.state();
         check(s.shadow.lantern, `새벽이 오면: 밤이 끝날 때까지 등불이 남는다 (${s.shadow.lantern})`);
-        await shot('dawn-later', '새벽이 오면: 이어지는 밤의 물결');
+        await shot('dawn-later', '새벽이 오면: 다음 등불이 다른 자리에 켜졌다');
+        await game.wait(Math.round(1500 / slow) - 900);
+        s = await game.state();
+        check(s.shadow.lantern && s.shadow.night > 0.1, `새벽이 오면: 두 번째 밤에도 어둠과 등불이 이어진다 (${s.shadow.night}, ${s.shadow.lantern})`);
+        await shot('dawn-second', '새벽이 오면: 두 번째 밤');
       }
       await game.send('timescale 1');
       if (attack !== 'lou_face' && attack !== 'dawn') {

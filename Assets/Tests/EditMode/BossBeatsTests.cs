@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -118,6 +119,13 @@ namespace Game.Core.Tests
                 string what = $"{id} {attack.Id} {phase}페이즈: 넓이 {r.Covered:0.00} 한순간 {r.Peak:0.00} 박자 {r.Beats} 구르기 {r.Rolls}";
                 Assert.IsTrue(r.Survivable, what + " 길이 없다");
                 Assert.IsFalse(r.Thoughtless, what + " 한 동작으로 끝난다");
+                // The four measures of Docs/BossRework.md 2.1 and what they come to: nothing easy, no finisher short of
+                // hard, no measure at nothing (one great number is not a hard pattern), and none past what is fair.
+                what += $" 점수 {r.Ground}+{r.Deeds}+{r.Haste}+{r.Press} 걸으면 맞음 {r.Caught}";
+                Assert.GreaterOrEqual(r.Grade, r.Strong ? PatternGrade.Hard : PatternGrade.Fair, what);
+                Assert.Greater(Math.Min(Math.Min(r.Ground, r.Deeds), Math.Min(r.Haste, r.Press)), 0, what);
+                Assert.LessOrEqual(r.Rolls, 1, what);
+                Assert.LessOrEqual(r.Caught, 4, what);
                 if (r.Strong) Assert.IsTrue(r.Covered >= 0.9f || r.Beats >= 6, what);
                 else
                 {
@@ -128,6 +136,7 @@ namespace Game.Core.Tests
             }
             Assert.GreaterOrEqual(plain.Average(r => r.Covered), 0.5f, $"{id} {phase}페이즈 평타의 평균 넓이");
             Assert.GreaterOrEqual(plain.Average(r => r.Peak), 0.25f, $"{id} {phase}페이즈 평타의 평균 한순간 넓이");
+            Assert.GreaterOrEqual(plain.Count(r => r.Grade == PatternGrade.Hard) * (phase == 3 ? 2 : 3), plain.Count, $"{id} {phase}페이즈 평타의 어려움 몫");
         }
 
         // What cannot be sent is not seen: with four fighters no more marks at once than a snapshot takes.

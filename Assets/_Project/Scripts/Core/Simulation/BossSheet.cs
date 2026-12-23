@@ -1344,7 +1344,7 @@ namespace Game.Core
                         $"radius, damage, count(3~{World.MostSteps}), target each");
                     break;
                 case AttackShape.Dawn:
-                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(등잔 빛), damage");
+                    Need(attack.Radius > 0 && attack.Damage > 0 && (attack.Count <= 1 || attack.Spread >= 1), "radius(등잔 빛), damage, count(몇 밤)가 2 이상이면 spread(다음 등불이 보이고 밤이 올 때까지 초, 1부터)");
                     break;
                 case AttackShape.Crown:
                     Need(attack.Radius > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Spread >= 1.2f && attack.Target == AttackTarget.Each,

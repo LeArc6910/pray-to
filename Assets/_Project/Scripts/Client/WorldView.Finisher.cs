@@ -317,7 +317,7 @@ namespace Game.Client
             // The mirror crown gathers in his chest and falls as lances where they stood; the night comes in over the hall from
             // its middle, and the morning after it (WorldView.OldDemonKing.cs draws the lances, the dark and the lantern).
             ("old_demon_king", "mirror_crown") => new OwnFinisher(BossFx.DemonCrown, FxAt.Heart, 0, BossFx.DemonLance, FxAt.Landing, 2.8f, BossFx.DemonAsh, 0, afterDelay: 2.4f),
-            ("old_demon_king", "dawn") => new OwnFinisher(BossFx.DemonDusk, FxAt.Middle, 0, BossFx.DemonNight, FxAt.Middle, 0, BossFx.DemonDawn, 0, afterDelay: 0.9f),
+            ("old_demon_king", "dawn") => new OwnFinisher(BossFx.DemonDusk, FxAt.Middle, 0, BossFx.DemonNight, FxAt.Middle, 0, BossFx.DemonDawn, 0, afterDelay: 4.9f),
             ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),

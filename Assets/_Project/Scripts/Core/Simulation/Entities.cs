@@ -1199,6 +1199,13 @@ namespace Game.Core
         internal long CrownTick { get; set; }
         internal BossAttack CrownAttack { get; set; }
         internal int LouHealed { get; set; }
+        // The dawn's nights (World.LayDawn): how many are still to come, when the next is shown, of what, where the last
+        // lantern was, and who has been struck by one already.
+        internal int NightsLeft { get; set; }
+        internal long NightTick { get; set; }
+        internal BossAttack NightAttack { get; set; }
+        internal Vec2 NightLight { get; set; }
+        internal HashSet<int> NightStruck { get; } = new HashSet<int>();
         // Charges still to come after this one (an attack with count runs that many in a row).
         internal int ChargesLeft { get; set; }
         // A blow coming again straight after itself (boost repeat): how many more, and whether the next is due when this
@@ -1556,6 +1563,8 @@ namespace Game.Core
         public int Sparing { get; internal set; }
         internal Vec2 LightAt { get; set; }
         internal float LightRadius { get; set; }
+        // One wave of the dawn's night.
+        internal bool Night { get; set; }
         internal bool Lights(Vec2 at) => LightRadius > 0 && Vec2.Distance(at, LightAt) <= LightRadius;
         // R4b: a blast laid again by a rewind (not itself kept to be laid again); a ring of the star maze that has fallen
         // and burns on, landing again every World.MazeBurn until the interlude ends.

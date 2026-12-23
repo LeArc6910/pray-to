@@ -211,5 +211,5 @@ old_demon_king,my_shade,나의 그림자,2|3,shade,each,1.2,1320,2.0,4.6,150,,,8
 old_demon_king,mirror_crown,거울 왕관,2|3,beats,nearest,2.0,905,,,,,,,,1.8,14,,strong,,,,,,,,,
 old_demon_king,lou_face,루의 모습,3,lou,self,2.6,,2.4,,,,,,,0.7,16,,,,,,,,,,
 old_demon_king,past_steps,지난 걸음,3,steps,each,1.5,1060,2.2,,,,10,,,1.0,18,,,,,,,,,,
-old_demon_king,dawn,새벽이 오면,3,dawn,nearest,1.6,905,2.0,,,,,,,2.0,14,,strong,,,,,,,,
+old_demon_king,dawn,새벽이 오면,3,dawn,nearest,1.6,905,2.0,,,,3,1.5,,2.0,14,,strong,,,,,,,,
 old_demon_king,echo_tide,메아리 파도,,beats,nearest,0.9,1060,,7,,,,,,1.2,20,,,,,,,,,,,

@@ -64,10 +64,10 @@ dotnet build DevTools/CoreSandbox -c Release
 RIFT_SPARES=2 DevTools/CoreSandbox/rift-seeds.sh 50 7 10 "--players 4 --kit --guard 10 --better 3 --rebuild --gear void_sword,void_helmet,void_armor,void_boots --classes warrior,fire_mage" 42 43 44 45 46 47 48 49
 # 한 방이 최대 생명력에서 가져가는 몫: 모든 몬스터·정예·보스 공격을 맨몸 / 앞 단계 장비 / 제 단계 장비로, 목표와 견준 ✓·✗(Docs/Difficulty.md, 시험 DifficultyTests가 같은 표를 잡는다). 단계 하나만은 --hits iron처럼
 dotnet run --project DevTools/CoreSandbox -- --hits
-# 보스 패턴마다 싸움터에서 차지하는 넓이·박자·한 동작으로 끝나는지(Docs/BossRework.md 1절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
+# 보스 패턴의 난이도를 네 요소(위험 범위·해야 하는 행동·속도·겹침)로 재서 쉬움/보통/어려움을 매긴다(점수표는 Docs/BossRework.md 2절). new = 엔드게임 일곱. --md는 문서에 붙일 표(시드를 꼭 적는다)
 dotnet run --project DevTools/CoreSandbox -- --patterns old_demon_king 1
 dotnet run --project DevTools/CoreSandbox -- --patterns new 1 --md
-# 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 목표는 Docs/BossRework.md 2절
+# 엔드게임 보스 봇 20판씩(늘 구름·20% 놓침·40% 놓침), 기준 장비로. 난이도 판정이 아니라 참고 지표다(Docs/BossRework.md 2절)
 dotnet build DevTools/CoreSandbox -c Release
 DevTools/CoreSandbox/boss-seeds.sh old_demon_king 20
 dotnet run --project DevTools/CoreSandbox -- --skills 60 --gear iron_sword
