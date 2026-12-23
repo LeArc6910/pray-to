@@ -3244,13 +3244,14 @@ async function dial(browser) {
         s = await game.state();
         check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
         if (phase === 2) {
-          // The plates come up only now. An arm wound up to strike holds its hand too, so not while it does.
-          const calm = t => /royal_colossus:[^ ]*:(Approach|Recover)/.test(t.bosses || '');
+          // The plates come up only now, and its finisher comes first, its hands gone from the floor till it is over. A
+          // plate is tried between two attacks, with both hands going round: time stopped and an arm wound up hold them too.
+          const calm = t => t.dial.hands === 2 && /royal_colossus:[^ ]*:(Approach|Recover)/.test(t.bosses || '');
           let held = null;
-          for (let i = 0; i < 6 && !held; i++) {
-            await game.until(calm, 9000, game.state);
+          for (let i = 0; i < 8 && !held; i++) {
+            if (!await game.until(t => calm(t) && t.dial.held === 0, 15000, game.state)) continue;
             await game.send('heal; goto holdplate 1');
-            held = await game.until(t => t.dial.held > 0 && calm(t), 700, game.state);
+            held = await game.until(t => t.dial.held === 1 && calm(t), 700, game.state);
           }
           check(!!held, `파란 숫자 판에 서면 바늘이 멈춘다 (${held ? held.dial.held : 0})`);
           await shot('held', '파란 판을 밟아 멈춘 바늘');
