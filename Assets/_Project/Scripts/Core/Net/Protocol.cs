@@ -49,7 +49,7 @@ namespace Game.Core
 
         // Host and client must run the same rules and sheets, so a different version is refused (Docs/CrossPlay.md 버전 정책:
         // every change to the rules, the sheets or a message goes up; PC, phone and web of the same version play together).
-        public const string Version = "0.178.0";
+        public const string Version = "0.179.0";
 
         // Why a joiner of another version is refused, and who has to update: the older side.
         public static string VersionRefusal(string theirs)
@@ -288,7 +288,7 @@ namespace Game.Core
         }
     }
 
-    // The ground of a boss's arena as its fight has left it, all of it (a few hundred bytes), as it changes and to a player
+    // The ground of a boss's arena as its fight has left it, all of it (a kilobyte or so), as it changes and to a player
     // who joins; no width is that it is as it was before the fight.
     public sealed class BossFloorMessage
     {
@@ -320,7 +320,7 @@ namespace Game.Core
             if (width == 0) return new BossFloorMessage(boss, null);
             int height = r.ReadByte();
             if (width > MaxSide || height == 0 || height > MaxSide) throw new InvalidDataException("A boss's ground of no size there is.");
-            int left = r.ReadInt16(), bottom = r.ReadInt16(), length = (width * height + 3) / 4;
+            int left = r.ReadInt16(), bottom = r.ReadInt16(), length = BossFloor.PackedLength(width * height);
             byte[] packed = r.ReadBytes(length);
             if (packed.Length != length) throw new InvalidDataException("A boss's ground cut short.");
             return new BossFloorMessage(boss, new BossFloor(boss, left, bottom, width, height, packed));

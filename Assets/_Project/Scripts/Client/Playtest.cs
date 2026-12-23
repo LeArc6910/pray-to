@@ -3352,7 +3352,7 @@ namespace Game.Client
                 // U7: the HUD box, the buffs' row, the fallen card, the banner's strip, the hub's panel (when open), how
                 // strong the low-health red is at the screen's edges, and whether the goal list was folded by hand.
                 .Field("hud", Rect(Ui.HudArea)).Field("buffs", Rect(GameRoot.BuffsShown)).Field("death", Rect(GameRoot.DeathShown))
-                .Field("banner", Rect(WorldView.BannerShown)).Field("hub", Rect(root.HubOpen ? ScreenStack.HubLayout().Panel : default))
+                .Field("banner", Rect(WorldView.BannerShown)).Field("infoLines", Rect(GameRoot.InfoShown)).Field("hub", Rect(root.HubOpen ? ScreenStack.HubLayout().Panel : default))
                 .Field("lowHealth", UiMotion.LowHealthGlow(GameRoot.LowHealthShare)).Field("foldedByHand", GameRoot.TrackerFoldedByHand).Raw('}'));
             var world = root.HostWorld;
             var player = root.HostPlayer;

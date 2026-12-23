@@ -3047,6 +3047,9 @@ namespace Game.Client
 
         // The day and hour, the weather and the day's event, where the player is, and an online room's code: small
         // lines under the minimap (and the touch buttons), right-aligned to it.
+        // Where those lines were drawn in the last repaint, for the playtests: none of them under a banner.
+        internal static Rect InfoShown { get; private set; }
+
         List<string> DrawInfo()
         {
             long clock = _client.Clock;
@@ -3077,13 +3080,27 @@ namespace Game.Client
             style.alignment = TextAnchor.UpperRight;
             var area = Ui.InfoArea(0);
             float y = area.y;
+            // On a low screen a banner reaches this far to the side: the lines from there down wait until it is gone, else
+            // the two are read through each other (EB1, 2026-12-23).
+            bool under = false;
+            Rect drawn = default;
             for (int i = 0; i < lines.Count; i++)
             {
                 string line = lines[i];
-                float height = style.CalcHeight(new GUIContent(line), area.width);
+                var content = new GUIContent(line);
+                float height = style.CalcHeight(content, area.width), wide = Mathf.Min(area.width, style.CalcSize(content).x);
+                var letters = new Rect(area.xMax - wide, y, wide, height);
+                under |= letters.Overlaps(WorldView.BannerShown);
+                if (under)
+                {
+                    y += height;
+                    continue;
+                }
+                drawn = drawn.width > 0 ? Rect.MinMaxRect(Mathf.Min(drawn.x, letters.x), drawn.y, letters.xMax, letters.yMax) : letters;
                 ShadowLabel(new Rect(area.x, y, area.width, height), line, style, i == placeLine ? DangerColor(Zones.Danger(_client.Level, RangeHere(_client.Position))) : new Color(0.92f, 0.9f, 0.85f));
                 y += height;
             }
+            if (Event.current.type == EventType.Repaint) InfoShown = drawn;
             Ui.InfoBottom = y;
             return lines;
         }

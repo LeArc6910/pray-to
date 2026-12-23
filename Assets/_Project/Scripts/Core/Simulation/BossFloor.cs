@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Core
 {
     // What a boss's fight does to the ground itself, tile by tile (Docs/BossRework.md 4.5): kept apart from the marks, which
-    // are few and round, and sent as it is (BossFloorMessage), two bits a tile. A tile has one thing the matter with it.
+    // are few and round, and sent as it is (BossFloorMessage), four bits a tile. A tile has one thing the matter with it.
     public sealed class BossFloor
     {
         public const byte Clean = 0;
@@ -44,7 +44,7 @@ namespace Game.Core
             _cells = new byte[width * height];
             for (int i = 0; i < _cells.Length; i++)
             {
-                _cells[i] = (byte)(packed[i / 4] >> i % 4 * 2 & 3);
+                _cells[i] = (byte)(packed[i / 2] >> i % 2 * 4 & 15);
                 if (_cells[i] != Clean) Spoilt++;
             }
         }
@@ -86,10 +86,13 @@ namespace Game.Core
             return tiles;
         }
 
+        // Four bits a tile: in two, embers (4) spilled over into the next tile as rot.
+        internal static int PackedLength(int tiles) => (tiles + 1) / 2;
+
         public byte[] Pack()
         {
-            var packed = new byte[(_cells.Length + 3) / 4];
-            for (int i = 0; i < _cells.Length; i++) packed[i / 4] |= (byte)(_cells[i] << i % 4 * 2);
+            var packed = new byte[PackedLength(_cells.Length)];
+            for (int i = 0; i < _cells.Length; i++) packed[i / 2] |= (byte)(_cells[i] << i % 2 * 4);
             return packed;
         }
     }

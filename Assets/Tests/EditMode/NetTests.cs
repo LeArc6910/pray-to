@@ -79,14 +79,17 @@ namespace Game.Core.Tests
             Assert.IsEmpty(alice.BossFloors, "clean ground is not told");
             boss.Floor.Set(left, bottom, BossFloor.Rotten);
             boss.Floor.Set(left + 18, bottom + 17, BossFloor.Rotten);
-            boss.Floor.Set(left + 7, bottom + 3, BossFloor.Rotten);
+            // One of every kind there is, side by side: none may run over into the next.
+            var kinds = new[] { BossFloor.Embers, BossFloor.Embers, BossFloor.Frost, BossFloor.Swallowed, BossFloor.Embers };
+            for (int i = 0; i < kinds.Length; i++) boss.Floor.Set(left + 7 + i, bottom + 3, kinds[i]);
             session.Tick(3);
             var bob = session.Join(2, "밥");
             foreach (var client in new[] { alice, bob })
             {
                 var floor = client.BossFloors.Single();
-                Assert.AreEqual((boss.Id, 3), (floor.Boss, floor.Spoilt));
+                Assert.AreEqual((boss.Id, 2 + kinds.Length), (floor.Boss, floor.Spoilt));
                 CollectionAssert.AreEqual(boss.Floor.Pack(), floor.Pack());
+                foreach (var (x, y) in boss.Floor.Within(_ => true)) Assert.AreEqual(boss.Floor.At(x, y), floor.At(x, y), $"{x},{y}");
                 Assert.AreEqual(BossFloor.Rotten, floor.At(left + 18, bottom + 17));
                 Assert.AreEqual(BossFloor.Clean, floor.At(left + 19, bottom + 17));
             }

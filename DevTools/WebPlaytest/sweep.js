@@ -3070,6 +3070,7 @@ async function twins(browser) {
       for (const key of ['brands', 'bursts', 'frost', 'embers', 'stood']) seen[key] = Math.max(seen[key], k[key] || 0);
       const banner = t.ui && t.ui.banner;
       if (!banner || !(banner[2] > 0)) return;
+      if (t.ui.infoLines && t.ui.infoLines[2] > 0 && overlaps(banner, t.ui.infoLines)) words.push(`${where}: 배너 ${banner.map(Math.round)} / 시각·장소 ${t.ui.infoLines.map(Math.round)}`);
       if (overlaps(banner, t.ui.bossBar)) words.push(`${where}: 배너 ${banner.map(Math.round)} / 보스 막대 ${t.ui.bossBar.map(Math.round)}`);
       const middle = t.finisherCardMiddle, card = ['big', 'shrink'].includes(t.finisherCard) && t.finisherCardWidth > 0;
       if (card && banner[1] < middle && middle < banner[1] + banner[3]) words.push(`${where}: 배너 ${banner.map(Math.round)} / 필살기 이름 가운데 ${Math.round(middle)}`);
@@ -3082,6 +3083,7 @@ async function twins(browser) {
         await game.send(phase === 2 ? 'heal; clear; boss gate_twins hurt 0.35; boss gate_twins_ember hurt 0.35' : 'heal; clear; boss gate_twins hurt 0.3; boss gate_twins_ember hurt 0.3');
         await game.wait(700);
         await shot(`phase${phase}`, `${phase}페이즈: 둘이 함께 울부짖는다`);
+        look(await game.state(), `${phase}페이즈 배너`);
         await rest(2600);
         s = await game.state();
         check((s.bosses.match(new RegExp(`gate_twins[^ ]*:p${phase}:`, 'g')) || []).length === 2, `둘이 같이 ${phase}페이즈 (${s.bosses})`);
@@ -3109,17 +3111,18 @@ async function twins(browser) {
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${attack}-hit`, `${name} 터진 순간`);
       look(await game.state(), `${name} 터진 순간`);
-      // The beats after the first: the picture of the attack as it is played, not of its opening alone.
-      if (pc || strong) {
-        await rest(900);
-        await shot(`${attack}-on`, `${name} 뒤 박자`);
-        look(await game.state(), `${name} 뒤 박자`);
-      }
+      // Before the later beats: the cord lasts 4.6 s, and a slow machine's pictures outlast it.
       if (attack === 'bound_cord') {
         await rest(500);
         s = await game.state();
         check((s.twins.cords || 0) > 0, `묶인 줄: 둘 사이에 줄이 남는다 (${s.twins.cords})`);
         await shot('cord', '둘 사이에 남은 줄');
+      }
+      // The beats after the first: the picture of the attack as it is played, not of its opening alone.
+      if (pc || strong) {
+        await rest(900);
+        await shot(`${attack}-on`, `${name} 뒤 박자`);
+        look(await game.state(), `${name} 뒤 박자`);
       }
     }
     look(await game.state(), '공격이 끝난 뒤');
@@ -3128,7 +3131,7 @@ async function twins(browser) {
     if (pc) check(seen.bursts > 0, `같은 속성에 또 맞으면 표식이 터진다 (${seen.bursts})`);
     check(seen.frost > 0 && seen.embers > 0, `바닥에 얼음과 불씨가 남는다 (얼음 ${seen.frost}칸, 불씨 ${seen.embers}칸)`);
     check(seen.stood > 0, `얼음 날·불기둥이 바닥에서 솟는다 (${seen.stood})`);
-    check(!words.length, `배너가 보스 막대·필살기 이름과 겹치지 않는다${words.length ? ` (${words.join(' · ')})` : ''}`);
+    check(!words.length, `배너가 보스 막대·필살기 이름·시각과 장소 글자와 겹치지 않는다${words.length ? ` (${words.join(' · ')})` : ''}`);
     // One down alone: it lies, its bar counts, and it rises.
     await game.send('heal; clear');
     await game.until(t => !/gate_twins_ember:[^ ]*:Roar/.test(t.bosses || ''), 5000, game.state);
