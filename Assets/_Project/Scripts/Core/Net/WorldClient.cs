@@ -1935,6 +1935,16 @@ namespace Game.Core
 
         // What stands in the bosses' arenas in view, as of the last snapshot (R2).
         public IReadOnlyList<PropState> Props() => _snapshots.Count == 0 ? SnapshotMessage.NoProps : _snapshots[_snapshots.Count - 1].Props;
+        // What the boss is doing in the newest snapshot, the one Props() is from, or null when it is not in view. Others()
+        // runs a little behind them, so a thing that goes as its boss wakes is gone while that boss still looks asleep.
+        public BossState? NewestBossState(string id)
+        {
+            if (_snapshots.Count == 0) return null;
+            foreach (var entity in _snapshots[_snapshots.Count - 1].Entities)
+                if (entity.Kind == EntityKind.Boss && _bosses.Bosses[entity.Type].Id == id) return (BossState)(entity.State & 0x0F);
+            return null;
+        }
+
         // The wardens' wards in view (Docs/ClassW2/warden.md).
         public IReadOnlyList<WardState> Wards() => _snapshots.Count == 0 ? SnapshotMessage.NoWards : _snapshots[_snapshots.Count - 1].Wards;
 

@@ -788,7 +788,7 @@ namespace Game.Client
             _dreamPropsGone.Clear();
             foreach (int id in _dreamProps.Keys)
                 if (!_dreamPropsSeen.Contains(id)) _dreamPropsGone.Add(id);
-            bool woken = _dreamPropsGone.Count > 0 && DemonKingBody() is Body king && king.BossState != BossState.Dormant;
+            bool woken = _dreamPropsGone.Count > 0 && _client.NewestBossState(DemonKingId) is BossState now && now != BossState.Dormant;
             foreach (int id in _dreamPropsGone)
             {
                 var (body, pool) = _dreamProps[id];

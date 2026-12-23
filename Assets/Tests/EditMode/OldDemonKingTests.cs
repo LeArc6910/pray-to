@@ -433,5 +433,57 @@ namespace Game.Core.Tests
             Assert.AreEqual(3, memories.Count);
             foreach (var one in memories) Assert.IsTrue(Stands(world, one.Position));
         }
+
+        // The last memory goes in the very tick he wakes. The screen draws others a moment late, so there he still looks
+        // asleep then: what tells it that this memory was lit and not only gone is the newest snapshot.
+        [Test]
+        public void TheLastMemoryGoesAsHeWakesForTheScreenToo()
+        {
+            var host = new WorldHost(7, Monsters.Shipped, Gear.Data, new HostConfig { MapSize = WorldGenerator.GameSize, MapVersion = WorldGenerator.NewWorldVersion }, new WorldConfig { EnemyTarget = 0 }, Bosses.Staged, Classes.Shipped, Tiles.Shipped, story: Tales.Shipped);
+            var world = host.World;
+            var client = new WorldClient("key", "플레이어", Monsters.Shipped, Bosses.Staged, Gear.Data, Classes.Shipped, new[] { "warrior" }, Tiles.Shipped);
+            void Deliver()
+            {
+                foreach (var message in host.TakeOutgoing()) client.Receive(message.Data);
+            }
+            void Tick()
+            {
+                host.Tick();
+                Deliver();
+                client.AdvanceRenderClock(World.TickSeconds);
+            }
+            host.Receive(1, client.JoinMessage());
+            Deliver();
+            var player = world.Players[0];
+            player.JourneyStep = 60;
+            player.JourneyTaken = true;
+            var gate = world.Gates.First(g => g.Lair?.Id == King && g.ShownTo(new Dictionary<int, int>()));
+            player.Position = gate.Center;
+            Assert.IsTrue(world.EnterDungeon(player.Id, gate.Index));
+            for (int i = 0; i < World.Ticks(World.EnterSeconds + 1); i++) Tick();
+            var boss = world.Bosses.Single(b => b.Definition.Id == King);
+            // From the middle of the hall all three are in view.
+            player.Position = boss.Home + new Vec2(0, -3);
+            Tick();
+            Assert.AreEqual(BossState.Dormant, client.NewestBossState(King));
+            Assert.IsNull(client.NewestBossState("hero_kyle"), "not in view");
+            Assert.AreEqual(3, client.Props().Count(p => p.Kind == PropKind.Lamp));
+            foreach (var memory in world.Props.Where(p => p.Kind == PropKind.Lamp && p.Owner == boss.Id).OrderBy(p => p.Order).ToList())
+            {
+                player.Position = memory.Position;
+                Assert.IsTrue(world.Kindle(player.Id, memory.Id));
+                for (int i = 0; i < World.Ticks(3) && !memory.Lit; i++)
+                {
+                    player.Position = memory.Position;
+                    Tick();
+                }
+                Assert.IsTrue(memory.Lit);
+            }
+            for (int i = 0; i < World.Ticks(1) && client.Props().Any(p => p.Kind == PropKind.Lamp); i++) Tick();
+            Assert.IsFalse(client.Props().Any(p => p.Kind == PropKind.Lamp));
+            Assert.AreEqual(BossState.Dormant, client.Others().Single(e => e.Kind == EntityKind.Boss).BossState, "drawn a moment behind");
+            Assert.AreEqual(BossState.Enter, client.NewestBossState(King));
+            Assert.AreEqual(BossState.Enter, boss.State);
+        }
     }
 }
