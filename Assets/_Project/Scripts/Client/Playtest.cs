@@ -3795,6 +3795,8 @@ namespace Game.Client
                 json.Field("pillarsShown", root.PropsShownOf(PropKind.Pillar));
                 json.Field("veinsShown", root.PropsShownOf(PropKind.Vein));
                 json.Field("shadesShown", root.ShadesShown);
+                json.Field("wardenPillarsUp", root.WardenPillarsUp).Field("wardenPillarsDown", root.WardenPillarsDown);
+                json.Field("wardenPillarsFell", root.WardenPillarsFell).Field("wardenHeels", root.WardenHeels).Field("wardenRolls", root.WardenRolls);
                 json.Field("bossAway", fighting?.Away ?? false);
                 json.Field("bossShots", world.Projectiles.Count(p => !p.Friendly && fighting != null && p.Source == fighting.Id));
                 // R3 (Docs/Bosses.md 끌기·숨기·벽): sand pits (standing and on the ground) and drawn, threads, walls of
