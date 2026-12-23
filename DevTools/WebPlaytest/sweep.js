@@ -3541,8 +3541,10 @@ async function swarm(browser) {
         const rotten = await game.until(t => t.swarm.rot > 0 && t.swarm.rotShown > 0 && t.swarm.nests > 0, 3000, game.state);
         check(!!rotten, `공격이 떨어진 바닥이 썩는다 (${rotten ? `${rotten.swarm.rot}칸, 그림 ${rotten.swarm.rotShown}, 더미 ${rotten.swarm.nests}` : '없음'})`);
         await shot('rot', '썩은 바닥과 쥐 더미');
+        // Between his blows, or the next one rots the ground again before it is counted. All of them: the first alone can stand far from the rot.
+        await quiet();
         const was = await game.state();
-        await game.send(`heal; boss ${id} breaknests 1`);
+        await game.send(`heal; boss ${id} breaknests`);
         const healed = await game.until(t => t.swarm.nestsBroken > was.swarm.nestsBroken && t.swarm.rot < was.swarm.rot, 2500, game.state);
         check(!!healed, `더미를 부수면 둘레 바닥이 낫는다 (${was.swarm.rot} → ${healed ? healed.swarm.rot : '그대로'})`);
         await shot('nest-broken', '더미가 부서지고 갓이 돋은 순간');
@@ -3578,13 +3580,18 @@ async function swarm(browser) {
         }
       }
       if (attack === 'plague_banner') {
-        await rest(900);
         await shot('plague_banner-later', '역병의 깃발: 뒤이은 고리들');
-        await game.send(`heal; boss ${id} breakbanner`);
-        const fewer = await game.until(t => t.swarm.banners < 3, 1500, game.state);
-        check(!!fewer, `역병의 깃발: 깃발 하나를 부쉈다 (${fewer ? fewer.swarm.banners : 3}개 남음)`);
         const gone = await game.until(t => !t.swarm.banner, 9000, game.state);
         check(!!gone, `역병의 깃발: 고리가 끝나면 깃발이 사라진다 (${gone ? gone.swarm.banner : true})`);
+        // Planted again, and one broken as soon as all three stand: each comes down by itself after its last ring, and a picture takes longer than that.
+        await quiet();
+        await game.send(`heal; clear; goto boss ${id}; boss ${id} use ${attack}`);
+        const three = await game.until(t => t.swarm.banners >= 3, 3000, game.state);
+        await game.send(`heal; boss ${id} breakbanner`);
+        const fewer = await game.until(t => t.swarm.banners < 3, 1500, game.state);
+        check(!!three && !!fewer && fewer.swarm.banners === 2, `역병의 깃발: 깃발 하나만 부서졌다 (${three ? three.swarm.banners : 0} → ${fewer ? fewer.swarm.banners : 3})`);
+        await rest(1200);
+        await shot('plague_banner-broken', '역병의 깃발: 하나를 부순 뒤 남은 고리들');
       }
       if (attack === 'rat_flood') {
         await rest(800);
