@@ -174,6 +174,14 @@
 
 가장 가까운 남의 패턴은 흑기사 `crack → fault`와 사도 깃 부채(실은 사람을 따라 움직인다). 따라 나오는 공격의 박자는 홀로 나올 때만 보인다. **다른 보스도 볼 것**: 따라오는 공격이 있는 보스(void_lord, tide_serpent, mad_general, crown_wraith, shrine_samurai)는 박자가 덮일 수 있다. 합칠 때 함께 부딪힐 자리: `SurgeMotif.Strand`(`BossFx.Surge.cs`), `BossFx.cs`, `BossFloor.cs`, `World.BossDevice.cs`, `SoundArt.cs`, `WorldView.PlagueMarshal*.cs`.
 
+### 4.5 해류 뱀 — 물때 (끝, `remake/tide_serpent` 5d74079)
+
+물이 방 한쪽 벽에서 비스듬한 물가까지 차오르고, 공격이 끝나도 남아 다음 공격이 거기서 시작한다. 새로 덮이거나 물러난 자리가 맞고, 서 있는 물은 아프지 않다. 페이즈마다 들어오는 쪽이 바뀐다.
+
+평타 쉬움/보통/어려움 14/0/2 → 0/2/13, 필살기 3/0/0 → 0/0/3, 평타 넓이 39% → 87%(시드 1). Core 시험 2221개 통과, 컴파일 0, `--hits` 목표 안. 피해·체력은 그대로. 봇에게는 더 쉬워졌다(구르기 놓침 40%에서 8판 중 4판 못 잡음 → 모두 잡음, 까닭은 안 잼). `abyss_wave`와 꼬리 뒤 소용돌이, 물방울의 얕은 물은 뺐다. 비교 페이지 `bosses/tide_serpent` 버전 2(브라우저 확인 안 함). 소리·손맛·휴대폰·PlayMode 확인 안 함.
+
+개미귀신과는 물줄기(부채 ↔ 한 줄), 밀물(이어진 물가 ↔ 원의 줄), 소용돌이(꽉 찬 원 ↔ 고리)로 갈랐다. 개미귀신 새 판이 나오면 다시 본다. 합칠 때 부딪힐 자리: `BossFx.cs`, `BossFx.Surge.cs`, `SoundArt.cs`, `WorldView.PlagueMarshal.Rot.cs`, `BossFloor.cs`(Tide=11), `World.BossDevice.cs`, CSV의 뱀 줄, 기존 시험 셋.
+
 ## 5. 비교 페이지
 
 주소와 페이지 id는 저장소에 두지 않는다. 총괄이 맡기는 글에 적어 넘긴다. 사람만 볼 수 있다.
