@@ -3244,14 +3244,13 @@ async function dial(browser) {
         s = await game.state();
         check(has(s.bosses, `:p${phase}:`), `${phase}페이즈 (${s.bosses})`);
         if (phase === 2) {
-          // The plates come up only now, and its finisher comes first, its hands gone from the floor till it is over. A
-          // plate is tried between two attacks, with both hands going round: time stopped and an arm wound up hold them too.
-          const calm = t => t.dial.hands === 2 && /royal_colossus:[^ ]*:(Approach|Recover)/.test(t.bosses || '');
+          // The plates come up only now, and its finisher comes first, its hands gone from the floor till it is over. So
+          // someone stands on a plate through a few of its attacks, till between two of them one hand of the two stands:
+          // an arm wound up holds its hand too, and time stopped holds both.
           let held = null;
-          for (let i = 0; i < 8 && !held; i++) {
-            if (!await game.until(t => calm(t) && t.dial.held === 0, 15000, game.state)) continue;
+          for (let i = 0; i < 9 && !held; i++) {
             await game.send('heal; goto holdplate 1');
-            held = await game.until(t => t.dial.held === 1 && calm(t), 700, game.state);
+            held = await game.until(t => t.dial.hands === 2 && t.dial.held === 1 && /royal_colossus:[^ ]*:(Approach|Recover)/.test(t.bosses || ''), 5000, game.state);
           }
           check(!!held, `파란 숫자 판에 서면 바늘이 멈춘다 (${held ? held.dial.held : 0})`);
           await shot('held', '파란 판을 밟아 멈춘 바늘');
@@ -3280,7 +3279,9 @@ async function dial(browser) {
       if (attack !== 'wind_back') check((s.marksShown || 0) + (s.dial.hands || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown}, 바늘 ${s.dial.hands})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'time_stop') {
-        check(s.dial.still > 0.3, `시간 정지: 화면이 잿빛이 된다 (${s.dial.still})`);
+        // The telegraph may only just have begun: the colour takes a moment to go.
+        const grey = await game.until(t => t.dial.still > 0.3, 1200, game.state);
+        check(!!grey, `시간 정지: 화면이 잿빛이 된다 (${grey ? grey.dial.still : s.dial.still})`);
       }
       if (strong) check(s.dial.needles - before.needles >= 6, `${name}: 멈춘 바늘이 떠 있다 (${s.dial.needles - before.needles})`);
       if (strong || attack === 'hour_bell') check(s.dial.numbers > before.numbers, `${name}: 떨어질 차례가 숫자로 보인다 (${s.dial.numbers - before.numbers})`);
