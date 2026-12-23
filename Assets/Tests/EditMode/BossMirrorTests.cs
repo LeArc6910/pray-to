@@ -304,7 +304,7 @@ namespace Game.Core.Tests
             var hand = lord.Attacks.Single(a => a.Id == "grasp");
             Assert.Greater(hand.Pull, 0, "the grasp pulls");
             Assert.Less(hand.ForPhase(3).Pull, 0, "gravity turned over: it pushes");
-            Assert.Less(lord.Attacks.Single(a => a.Id == "event_horizon").Pull, 0, "pushed out of the safe middle");
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "event_horizon").Beats.Any(b => b.Id == "drink" && b.From == BeatFrom.Device), "a door of his drinks the whole altar");
             Assert.Greater(lord.Attacks.Single(a => a.Id == "black_holes").Pull, 0);
             Assert.AreEqual(PropKind.Gate, lord.PropsByPhase[2].Single().Kind);
             foreach (var gone in new[] { "collapse", "void_storm", "call_wisps", "void_cross", "void_spiral", "void_lance", "void_ripple" })
@@ -434,7 +434,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, wraith.Attacks.Single(a => a.Id == "phantom_rush").ForPhase(2).Cross);
             Assert.AreEqual(3, wraith.Attacks.Single(a => a.Id == "soul_lance").ForPhase(2).Count);
             var lord = bosses.Find("void_lord");
-            Assert.Greater(lord.Attacks.Single(a => a.Id == "void_ring").ForPhase(2).Back, 0);
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "void_ring").Beats.Any(b => b.Id == "hoop2"), "the hoop rolls again");
             Assert.Greater(lord.Attacks.Single(a => a.Id == "star_fall").ForPhase(3).Bend, 0);
         }
 }

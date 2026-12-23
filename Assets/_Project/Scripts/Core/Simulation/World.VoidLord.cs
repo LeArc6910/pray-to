@@ -8,8 +8,10 @@ namespace Game.Core
     // stand in pairs, one pair at first and two from his second phase, never one across the middle from the other, and
     // move as each attack begins. A beat named in runs from him into a door; one named out comes from that door's pair,
     // and nothing ever comes out behind a door. A beat named both comes from the two of a pair at once, road runs between
-    // them, and all comes from every door there is. A figure at the end of a name (in2, out2) takes the next way through:
-    // the other pair, or the same one the other way.
+    // them, and all comes from every door there is. A beat named drink is taken in by the door he sends into: it drags
+    // everyone to itself while it burns, and only beside it is there floor to stand on; spit is thrown back out of that
+    // same door. A hoop rolls out of one door, by way of whoever he is after, and into its pair. A figure at the end of a
+    // name (in2, out2) takes the next way through: the other pair, or the same one the other way.
     public sealed partial class World
     {
         internal sealed class VoidDoors : BossDevice
@@ -24,6 +26,9 @@ namespace Game.Core
 
             // A door he sends into stays lit this long after it has gone in: until it has come out of the other.
             const float Glows = 0.5f;
+
+            // How fast a door that drinks drags, in tiles a second, and from how far: the whole altar, less than a walk.
+            const float Drags = 2.4f, DragsFrom = 40;
 
             int _first;
             long _dark;
@@ -79,33 +84,54 @@ namespace Game.Core
                 return back ? (near, far) : (far, near);
             }
 
+            void Light(BossProp enter, BossBeat beat)
+            {
+                foreach (var door in Doors) door.Lit = door == enter;
+                _dark = World.Tick + Ticks(beat.Tell + Glows);
+            }
+
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
                 var doors = Doors;
                 if (doors.Count < 2) return Array.Empty<DeviceSpot>();
                 string name = beat.Id;
-                int step = run;
+                // A hoop's runs are the places it rolls by, not ways through.
+                int step = name.StartsWith("hoop") ? 0 : run;
                 if (char.IsDigit(name[name.Length - 1]))
                 {
                     step += name[name.Length - 1] - '1';
                     name = name.Substring(0, name.Length - 1);
                 }
                 var (enter, leave) = Way(doors, step);
-                DeviceSpot From(BossProp door)
+                DeviceSpot From(BossProp door, float sill = Sill)
                 {
                     var to = (beat.Aim == BeatAim.Facing ? Boss.Home : target.Position) - door.Position;
                     // On the sill itself there is no way to them: then it looks in over the floor.
                     var way = to.Length > 1.2f ? to.Normalized : (Boss.Home - door.Position).Normalized;
-                    return new DeviceSpot(door.Position + way * Sill, way);
+                    return new DeviceSpot(door.Position + way * sill, way);
                 }
                 switch (name)
                 {
                     case "in":
                     {
-                        foreach (var door in doors) door.Lit = door == enter;
-                        _dark = World.Tick + Ticks(beat.Tell + Glows);
+                        Light(enter, beat);
                         var to = enter.Position - Boss.Position;
                         return new[] { new DeviceSpot(Boss.Position, to.LengthSquared > 0.01f ? to.Normalized : Boss.Facing, Math.Max(1, to.Length)) };
+                    }
+                    case "drink":
+                        Light(enter, beat);
+                        World.AddHazard(Boss, World.Cause(Boss, Boss.Attack), HazardShape.Pull, enter.Position, Boss.Facing, DragsFrom, Drags, 0, World.Tick + Ticks(beat.Tell));
+                        return new[] { From(enter, 0) };
+                    case "spit":
+                        return new[] { From(enter, 0) };
+                    case "hoop":
+                    {
+                        // As far along as its runs: out of the one, past where they stand by now, into the other.
+                        float along = run / (float)Math.Max(1, beat.Again - 1);
+                        var by = target.Position;
+                        var at = along < 0.5f ? enter.Position + (by - enter.Position) * (along * 2) : by + (leave.Position - by) * (along * 2 - 1);
+                        var way = (along < 0.5f ? by - enter.Position : leave.Position - by);
+                        return new[] { new DeviceSpot(at, way.LengthSquared > 0.01f ? way.Normalized : Boss.Facing) };
                     }
                     case "out":
                         return new[] { From(leave) };
@@ -117,7 +143,7 @@ namespace Game.Core
                         return new[] { new DeviceSpot(enter.Position, to.Normalized, to.Length) };
                     }
                     case "all":
-                        return doors.Select(From).ToList();
+                        return doors.Select(d => From(d)).ToList();
                     default:
                         throw new InvalidOperationException($"공허의 군주의 문은 '{beat.Id}'를 모릅니다.");
                 }

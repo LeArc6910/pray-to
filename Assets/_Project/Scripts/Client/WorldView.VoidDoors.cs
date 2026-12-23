@@ -79,7 +79,10 @@ namespace Game.Client
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 if (_voidStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < VoidOneBeat)) continue;
                 var blow = VoidLordArt.BlowOfBeat(attack, beat.Id);
-                bool aimed = VoidLordArt.WayOf(beat.Id) == "in" || beat.Id == "close";
+                string way = VoidLordArt.WayOf(beat.Id);
+                // A hoop goes on rolling from the one gesture that sent it.
+                if (way == "hoop" && _voidStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat)) continue;
+                bool aimed = way == "in" || way == "close";
                 _voidStrokes.Add(new VoidStroke(hazard.Cause, hazard.Beat, now, lands, blow, aimed ? hazard.Direction : Vec2.Zero));
             }
             _voidStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_voidSeen.Contains(s.Cause * 256 + s.Beat));
@@ -101,15 +104,18 @@ namespace Game.Client
             var at = At3(hazard.Position);
             bool once = KyleOnce(_voidStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
             string way = VoidLordArt.WayOf(beat.Id);
-            if (once && way != "out") VoidGestures++;
-            var c = new BossContext { Ramp = FxRamp.Violet, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
+            if (once && way != "out" && way != "hoop") VoidGestures++;
+            // Violet what goes in at a door, ice what comes out of one.
+            var side = way == "in" || way == "drink" || way == "core" ? FxRamp.Violet : FxRamp.Cold;
+            var c = new BossContext { Ramp = side, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             void Jolt(float stop, float shake)
             {
                 if (!once) return;
                 if (stop > 0 && Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
-            BlastLanded(hazard, FxRamp.Violet, sparks: false, chunks: false, light: false, wave: false);
+            // What a door drinks is the whole altar: burnt as faint as a finisher's, so it does not wash the screen out.
+            BlastLanded(hazard, side, sparks: false, chunks: false, light: false, wave: false, strength: way == "drink" ? FinisherBlastStrength : 1);
             switch (way)
             {
                 case "in":
@@ -117,6 +123,23 @@ namespace Game.Client
                     VoidSwallows++;
                     Jolt(0, 0.12f);
                     if (once) Hear(Sound.VoidDoorIn, at + At3(hazard.Direction) * hazard.Size);
+                    return true;
+                case "drink":
+                    c.Inner = hazard.Width * Ppu;
+                    AddBossFx(BossFx.VoidDrink, at, c);
+                    VoidSwallows++;
+                    Jolt(0.05f, 0.35f);
+                    if (once)
+                    {
+                        Hear(Sound.VoidDoorIn, at);
+                        Hear(Sound.Nova, at, 0.8f);
+                    }
+                    return true;
+                case "hoop":
+                    AddBossFx(BossFx.VoidHoop, at, c);
+                    VoidSpills++;
+                    Jolt(0, 0.16f);
+                    if (once) Hear(Sound.VoidDoorRoad, at, 0.6f);
                     return true;
                 case "road":
                     AddBossFx(BossFx.VoidRoad, at, c);

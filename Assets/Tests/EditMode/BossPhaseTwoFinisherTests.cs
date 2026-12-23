@@ -60,7 +60,7 @@ namespace Game.Core.Tests
             var expected = new (string Boss, string Id, AttackShape Shape)[]
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
-                ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
+                ("void_lord", "event_collapse", AttackShape.Beats), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
                 ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Charge),
             };
             foreach (var (bossId, id, shape) in expected)
@@ -82,12 +82,12 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, warden.Repeat);
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
-            // 2026-11-29 (Docs/FinisherFixesA.md): it pulls in, then pushes out, and its core collapses after the ring
-            // (one of its beats since 2026-12-24, Docs/BossRemake.md 4).
+            // It pulls in while he winds up, its core collapses, and what goes into a door comes out of the pair
+            // (Docs/BossRemake.md 4).
             var collapse = Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse");
             Assert.Greater(collapse.Pull, 0);
-            Assert.Less(collapse.PullThen, 0);
             Assert.IsTrue(collapse.Beats.Any(b => b.Id == "core"));
+            Assert.IsTrue(collapse.Beats.Any(b => b.Id == "out" && b.From == BeatFrom.Device));
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
             Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);

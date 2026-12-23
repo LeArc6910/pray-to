@@ -872,7 +872,7 @@ async function patterns(browser) {
   const uses = [
     ['cave_warden', 'shockwave', '충격파(고리: 보스 곁은 안전)'], ['cave_warden', 'rock_trail', '바위 줄기(차례로 터지는 원)'],
     ['crystal_queen', 'crystal_cross', '수정 십자'], ['crystal_queen', 'venom_share', '왕관의 빛(나눠 맞기, 금색)'], ['crystal_queen', 'crystal_spiral', '수정 나선'],
-    ['void_lord', 'event_horizon', '사건의 지평선(고리)'],
+    ['void_lord', 'event_horizon', '사건의 지평선(문이 삼킴)'],
     ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(고리)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(연쇄 폭발)'],
     ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(고리)'],
     // Follow-ups (2026-11-25, B5b, the follow column): the second is marked with the first and lands 0.5 s after it.
@@ -1517,11 +1517,11 @@ async function voidlord(browser) {
   const uses = [
     ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 부채꼴 바닥 표시)', 0.8, false, true],
     ['beam', '공허 광선(구슬을 앞으로 내밀어 부풀림)', 0.9, false, true],
-    ['void_ring', '공허 고리(팔과 망토를 펼침)', 0.6, false, false],
+    ['void_ring', '공허 고리(문에서 짝문으로 굴러가는 테)', 1.0, false, true],
     ['blink', '순간이동(사라졌다가 마지막 자리로 내려꽂힘)', 1.1, false, true],
     ['star_fall', '별똥별(두 팔을 높이 듦)', 1.2, false, true],
-    ['gravity_share', '중력 붕괴(나눠 맞기, 움켜쥠)', 1.4, false, true],
-    ['event_horizon', '사건의 지평선(구슬을 머리 위로)', 1.3, false, true],
+    ['gravity_share', '중력 붕괴(문을 잇는 길, 움켜쥠)', 1.4, false, true],
+    ['event_horizon', '사건의 지평선(문이 끌어당겨 삼킴, 구슬을 머리 위로)', 1.5, false, true],
     ['black_holes', '검은 구멍(필살기, 경고, 움켜쥠)', 1.4, true, true],
     ['rewind', '되감기(모래시계, 지난 예고가 거꾸로)', 1.2, false, false],
   ];
@@ -2805,9 +2805,11 @@ async function leftover(browser) {
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
     await game.send('heal; clear; boss void_lord use void_ring');
-    s = (await game.until(t => t.shotsHome >= 4, 2500)) || await game.state();
-    check(s.shotsHome >= 4, `공허 고리: 탄이 멈췄다 되돌아온다 (돌아오는 탄 ${s.shotsHome})`);
-    await game.shot(pc ? 'leftover-ring' : 'leftover-ring-phone', '공허 고리: 되돌아오는 탄');
+    // The hoop (Docs/BossRemake.md 4): from a door, past the player, into its pair, several of its marks at once.
+    await game.wait(700);
+    s = (await game.until(t => t.marksShown >= 3, 2500)) || await game.state();
+    check(s.marksShown >= 3, `공허 고리: 테가 문에서 짝문으로 굴러간다 (표시 ${s.marksShown})`);
+    await game.shot(pc ? 'leftover-ring' : 'leftover-ring-phone', '공허 고리: 문에서 짝문으로 굴러가는 테');
     await game.wait(2000);
     await game.send('heal; clear; boss void_lord use star_fall');
     s = (await game.until(t => t.starsShown >= 1, 2500)) || await game.state();
@@ -6396,7 +6398,7 @@ async function shots(browser) {
 
   // The real ones: a boss's volley in its own element, the largest storm, and the lines before an aimed throw.
   await game.send('monsters go; equip void_sword void_helmet void_armor void_boots; heal');
-  for (const [id, attack, name, least] of [['cave_warden', 'rock_burst', '동굴 수호자의 돌 파편', 6], ['lava_titan', 'magma_ring', '용암 거인의 용암 고리', 8], ['void_lord', 'void_ring', '공허의 군주의 공허 고리', 12]]) {
+  for (const [id, attack, name, least] of [['cave_warden', 'rock_burst', '동굴 수호자의 돌 파편', 6], ['lava_titan', 'magma_ring', '용암 거인의 용암 고리', 8]]) {
     await game.send(`heal; goto boss ${id}`);
     await game.until(t => has(t.banner, '등장') || has(t.entrance, '등장'), 6000, game.texts);
     await game.wait(1500);
@@ -6415,7 +6417,7 @@ async function shots(browser) {
     const lined = await game.state();
     const mine = t => String(t.enemyShotWays || '').split(' ').filter(Boolean).map(Number).filter(w => Math.abs(((w - t.roundAimLast + 540) % 360) - 180) < 3).length;
     check(lined.roundAim >= 0 && lined.aimDots > 0 && mine(lined) === 0, `${name}: 쏘기 전에 사방 조준선이 나온다 (시작 각도 ${lined.roundAim}도, ${lined.aimDots}점, 그 줄을 나는 탄 ${mine(lined)}발)`);
-    if (id === 'cave_warden' || id === 'void_lord') await game.shot(`shots-${id}-round-aim`, `${name} 예고: 탄마다 붉은 점선(쏘기 전)`);
+    if (id === 'cave_warden') await game.shot(`shots-${id}-round-aim`, `${name} 예고: 탄마다 붉은 점선(쏘기 전)`);
     await game.send('speed 1');
     const flying = await pollState(game, t => t.enemyShots >= least && mine(t) > 0, 3000);
     check(flying.enemyShots >= least, `${name}: 탄이 원소 그림으로 난다 (화면 ${flying.enemyShots}발, 호스트 ${flying.bossShots}발)`);

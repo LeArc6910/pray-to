@@ -31,18 +31,20 @@ namespace Game.Client
         {
             "in" => attack == "grasp" || attack == "event_collapse" ? VoidLordPose.Grasp : VoidLordPose.Cast,
             "close" => VoidLordPose.Grasp,
-            "both" => VoidLordPose.Smite,
-            "ring" or "wide" => VoidLordPose.Burst,
+            "both" or "spit" => VoidLordPose.Smite,
+            // His fist shut on the whole floor.
+            "drink" => VoidLordPose.Crush,
+            "ring" or "wide" or "hoop" => VoidLordPose.Burst,
             "core" => VoidLordPose.Crush,
             "all" => VoidLordPose.Starfall,
             "road" => attack == "gravity_share" ? VoidLordPose.Crush : VoidLordPose.Cast,
             // Thrown straight out of a door, with nothing sent into the other before it.
-            "out" => attack == "star_fall" ? VoidLordPose.Starfall : attack == "gravity_share" ? VoidLordPose.Crush : VoidLordPose.Cast,
+            "out" => attack == "star_fall" ? VoidLordPose.Starfall : VoidLordPose.Cast,
             _ => VoidLordPose.Cast,
         };
 
         // What only comes out again of what he sent in: his hand was in the first.
-        public static bool RunsOn(string attack, string beat) => WayOf(beat) == "out" && attack != "star_fall" && attack != "gravity_share";
+        public static bool RunsOn(string attack, string beat) => WayOf(beat) == "out" && attack != "star_fall" && attack != "blink";
 
         // His pose for the strokes (in the order they land), or false when none has him.
         public static bool StrokeFrame(IReadOnlyList<VoidStroke> strokes, float now, out VoidLordPose pose, out int frame, out VoidStroke stroke)
