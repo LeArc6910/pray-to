@@ -33,6 +33,8 @@ namespace Game.Core
         // World.FallenApostle.Quills.cs).
         Feathers,
         Lamps,
+        // Wherever its boss's own device says, and that way unless the beat aims (World.BossDevice.cs).
+        Device,
     }
 
     // Which way a beat faces before turn, spin and fan.

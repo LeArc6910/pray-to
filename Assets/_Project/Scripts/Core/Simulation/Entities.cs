@@ -1202,6 +1202,9 @@ namespace Game.Core
         internal List<World.Crossing> Crossings { get; } = new List<World.Crossing>();
         // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
         internal World.BeatScore Score { get; set; }
+        // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
+        internal World.BossDevice Device { get; set; }
+        internal bool Deviceless { get; set; }
         // The pair of the gate's (World.BossTwin.Marks.cs): their colours on the ground, kept by the first; the slides to come;
         // where they stand about the middle with the cord between them, and which way round they go.
         internal World.TwinTint Tint { get; set; }

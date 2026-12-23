@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+
+namespace Game.Core
+{
+    // The one thing of its own a remade boss brings to a fight (Docs/BossRemake.md): what its blows leave behind and what
+    // becomes of it at later ones. A beat with from=device is put wherever its boss's device says. A boss keeps its
+    // device in a file of its own (World.<Boss>.cs) and is named once here, so that the twelve can be made side by side.
+    public sealed partial class World
+    {
+        internal readonly struct DeviceSpot
+        {
+            public DeviceSpot(Vec2 at, Vec2 way, float size = 0, float width = 0)
+            {
+                At = at;
+                Way = way;
+                Size = size;
+                Width = width;
+            }
+
+            // Where the mark is put and which way it runs; nothing for a size or a width is as the sheet has it.
+            public readonly Vec2 At, Way;
+            public readonly float Size, Width;
+        }
+
+        internal abstract class BossDevice
+        {
+            readonly Dictionary<int, (BossBeat Beat, int Run)> _marks = new Dictionary<int, (BossBeat, int)>();
+
+            protected World World { get; private set; }
+            protected Boss Boss { get; private set; }
+
+            // One boss a paragraph.
+            internal static BossDevice Of(World world, Boss boss)
+            {
+                var device = Named(boss.Definition.Id);
+                if (device == null) return null;
+                device.World = world;
+                device.Boss = boss;
+                return device;
+            }
+
+            static BossDevice Named(string boss)
+            {
+                switch (boss)
+                {
+                    case "silk_mother":
+                        return null;
+
+                    case "black_knight":
+                        return null;
+
+                    case "void_lord":
+                        return null;
+
+                    case "shrine_samurai":
+                        return null;
+
+                    case "vein_eater":
+                        return null;
+
+                    case "lava_titan":
+                        return null;
+
+                    case "crown_wraith":
+                        return null;
+
+                    case "tide_serpent":
+                        return null;
+
+                    case "mad_general":
+                        return null;
+
+                    case "crystal_queen":
+                        return null;
+
+                    case "antlion":
+                        return null;
+
+                    case "cave_warden":
+                        return null;
+
+                    default:
+                        return null;
+                }
+            }
+
+            internal void Keep(Hazard hazard, BossBeat beat, int run)
+            {
+                _marks[hazard.Id] = (beat, run);
+                Laid(hazard, beat, run);
+            }
+
+            internal void Land(Hazard hazard)
+            {
+                if (!_marks.TryGetValue(hazard.Id, out var of)) return;
+                _marks.Remove(hazard.Id);
+                Landed(hazard, of.Beat, of.Run);
+            }
+
+            internal void Drop()
+            {
+                _marks.Clear();
+                Forget();
+            }
+
+            // An attack with beats begins; where a beat of from=device goes; a mark of a beat is shown; it lands, before
+            // it strikes; every tick of the fight; the fight is over.
+            public virtual void Begins(BossAttack attack) { }
+            public virtual IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target) => System.Array.Empty<DeviceSpot>();
+            public virtual void Laid(Hazard hazard, BossBeat beat, int run) { }
+            public virtual void Landed(Hazard hazard, BossBeat beat, int run) { }
+            public virtual void Work(List<Player> fighters) { }
+            public virtual void Forget() { }
+        }
+
+        BossDevice DeviceOf(Boss boss)
+        {
+            if (boss.Device == null && !boss.Deviceless)
+            {
+                boss.Device = BossDevice.Of(this, boss);
+                boss.Deviceless = boss.Device == null;
+            }
+            return boss.Device;
+        }
+    }
+}

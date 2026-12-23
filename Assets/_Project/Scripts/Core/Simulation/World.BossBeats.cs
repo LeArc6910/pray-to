@@ -56,6 +56,7 @@ namespace Game.Core
             ReadyPlumes(boss, attack, score);
             if (IsClock(boss)) BeginWinding(boss, attack, score);
             boss.Score = score;
+            DeviceOf(boss)?.Begins(attack);
         }
 
         // Ticks is never less than one; what comes at the very start is laid with the wind-up.
@@ -65,6 +66,7 @@ namespace Game.Core
         {
             if (boss.Definition.Attacks.Any(a => a.Beats.Count > 0)) Stride(fighters);
             if (boss.Definition.ReadsHabits) boss.Habit = HabitOf(fighters.FirstOrDefault(p => p.Id == boss.TargetId));
+            boss.Device?.Work(fighters);
             var score = boss.Score;
             if (score == null) return;
             // Felled, staggered, roaring or at something else: the rest of it does not come.
@@ -123,6 +125,7 @@ namespace Game.Core
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
+                boss.Device?.Keep(hazard, beat, run);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
                     // One finisher strikes a player once.
@@ -146,6 +149,21 @@ namespace Game.Core
                 foreach (var (at, way, size, width) in was.ToList())
                     Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
                         beat.Size > 0 ? beat.Size : size, beat.Width > 0 ? beat.Width : width);
+                return;
+            }
+            if (beat.From == BeatFrom.Device)
+            {
+                foreach (var spot in boss.Device?.Spots(beat, run, target) ?? Array.Empty<DeviceSpot>())
+                {
+                    float angle = spot.Way.Angle + score.Side * (beat.Turn + beat.Spin * run) * MathF.PI / 180;
+                    for (int i = 0; i < beat.Count; i++)
+                    {
+                        float place = i - (beat.Count - 1) / 2f;
+                        var way = Vec2.FromAngle(angle + place * beat.Fan * MathF.PI / 180);
+                        Lay(spot.At + way * (beat.Out + beat.Grow * run) + new Vec2(-way.Y, way.X) * beat.Gap * place, way,
+                            spot.Size > 0 ? spot.Size : beat.Size, spot.Width > 0 ? spot.Width : beat.Width);
+                    }
+                }
                 return;
             }
             var spots = beat.From switch

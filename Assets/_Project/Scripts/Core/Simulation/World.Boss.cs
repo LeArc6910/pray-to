@@ -1623,6 +1623,7 @@ namespace Game.Core
             _props.RemoveAll(p => p.Owner == boss.Id);
             boss.Heaps.Clear();
             ForgetHoles(boss);
+            boss.Device?.Drop();
             HealFloor(boss);
         }
 
@@ -1689,6 +1690,7 @@ namespace Game.Core
                 EatUnder(hazard);
                 PlumeUnder(hazard);
                 TintUnder(hazard);
+                if (hazard.Beat != 0) FindBoss(hazard.Source)?.Device?.Land(hazard);
                 if (hazard.Plucks != 0) (plucked ??= new List<int>()).Add(hazard.Plucks);
                 if (hazard.Snuffs != 0) PutOut(hazard);
                 if (hazard.Damage <= 0) continue;
