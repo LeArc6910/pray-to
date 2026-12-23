@@ -187,7 +187,11 @@ namespace Game.Core
         // For the sims and tests: a sleeping boss woken as if its gimmick were done (a fight's numbers, not its puzzle).
         internal void WakeNow(Boss boss)
         {
-            if (boss.State == BossState.Dormant && !boss.IsDead) Wake(boss);
+            if (boss.State != BossState.Dormant || boss.IsDead) return;
+            // What stands to be done before it wakes goes as its last step would take it (World.BossGimmick.cs): left
+            // standing it would count among the things its attacks may raise.
+            _props.RemoveAll(p => p.Owner == boss.Id && p.Wakes);
+            Wake(boss);
         }
 
         // For the tests and playtests: a player made one of a fight under way, as if they had stood there as it woke.

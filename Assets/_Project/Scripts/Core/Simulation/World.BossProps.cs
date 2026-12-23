@@ -150,7 +150,7 @@ namespace Game.Core
         }
 
         // A player's blow on a vein: it takes the hit (no armor) and breaks at none left.
-        void StrikeProp(BossProp prop, float damage)
+        internal void StrikeProp(BossProp prop, float damage)
         {
             if (!prop.Breakable || prop.Health <= 0) return;
             // A lamp of the fight takes the light and stands (World.FallenApostle.Quills.cs).

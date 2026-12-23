@@ -266,12 +266,13 @@ namespace Game.Core.Tests
             Assert.AreEqual(InterludeKind.Eggs, queen.Interlude.Kind);
             Assert.AreEqual(5, queen.Interlude.Count);
             Assert.AreEqual("crystal_hatchling", queen.Interlude.Hatch.Id);
-            Assert.AreEqual(AttackShape.Order, queen.Attacks.Single(a => a.Id == "resonance").Shape);
-            Assert.AreEqual(4, queen.Attacks.Single(a => a.Id == "resonance").ForPhase(3).Count);
-            Assert.AreEqual(PoolKind.Crystal, queen.Attacks.Single(a => a.Id == "web_quake").Pool);
-            Assert.AreEqual(AttackShape.Beam, queen.Attacks.Single(a => a.Id == "venom_share").Shape);
+            // The rest of her ways are written in beats over her own crystals (CrystalQueenTests).
+            Assert.AreEqual(4, queen.Attacks.Single(a => a.Id == "resonance").Beats.Single(b => b.Id == "tone").Again, "one after another, a crystal at a time");
+            Assert.AreEqual(BeatFrom.Device, queen.Attacks.Single(a => a.Id == "web_quake").Beats.Single(b => b.Id == "ray").From);
+            Assert.AreEqual(HazardShape.Cone, queen.Attacks.Single(a => a.Id == "venom_share").Beats.First(b => b.Id == "prism").Shape);
             var finisher = queen.Attacks.Single(a => a.Id == "shard_hail");
-            Assert.AreEqual(AttackShape.Order, finisher.Shape);
+            Assert.AreEqual(AttackShape.Beats, finisher.Shape);
+            Assert.AreEqual("prison", finisher.After.Id);
             Assert.AreEqual(AttackWarning.Strong, finisher.Warning);
 
             var morg = Bosses.Shipped.Find("mad_general");

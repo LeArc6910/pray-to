@@ -131,10 +131,11 @@ namespace Game.Core.Tests
         public void TheConstellationOverThePrisonsCrystalsLeavesNowhereFarToStand()
         {
             // Wherever one stands on the queen's floor, one of her crown's blasts over the prison's crystals reaches
-            // there: the way through is to know the order and step where one has burst.
+            // there: the way through is to be where the first three have burst when the other three do.
             var queen = Bosses.Shipped.Find("crystal_queen");
             var hail = queen.Attacks.Single(a => a.Id == "shard_hail");
             Assert.AreEqual("prison", hail.After.Id);
+            float burst = hail.Beats.Where(b => b.Id == "odd" || b.Id == "even").Min(b => b.Size);
             var definition = Bosses.Parse(
                 Bosses.BossesHeader.TrimEnd('\n') + ",element,tempo,finisher_rest,edge,props,rage,interlude\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100,,,,,,,\n",
                 Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull\n"
@@ -149,7 +150,7 @@ namespace Game.Core.Tests
                 for (int a = 0; a < 72; a++)
                 {
                     var at = boss.Home + Vec2.FromAngle(a * MathF.PI / 36) * r;
-                    Assert.LessOrEqual(crystals.Min(c => Vec2.Distance(c, at)), hail.Radius + World.PlayerRadius, $"{r} tiles out at {a * 5} degrees");
+                    Assert.LessOrEqual(crystals.Min(c => Vec2.Distance(c, at)), burst + World.PlayerRadius, $"{r} tiles out at {a * 5} degrees");
                 }
         }
     }
