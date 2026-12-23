@@ -56,6 +56,7 @@ namespace Game.Client
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateAntlion(Body body, Vec2 facing, bool dead, bool moving)
         {
+            TrackAntlionStrokes();
             var attack = body.BossAttack;
             // Its shadow under the middle of its body, where the sand closes over it as it goes under (2026-11-29).
             body.Shadow.transform.localPosition = new Vector3(0, -body.Feet + (1f + AntlionArt.ShadowRise) / Sprites.PixelsPerUnit, 0);
@@ -82,6 +83,10 @@ namespace Game.Client
                 pose = AntlionPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < AntlionArt.RoarRise ? rise : AntlionArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+            }
+            else if (AntlionFreeToStrike(body, attack, since) && AntlionStrokePose(ref sector, ref pose, ref frame))
+            {
+                // On the beats of an attack of many blows (WorldView.AntlionSand.cs).
             }
             else if (body.BossState == BossState.Charge)
             {
@@ -237,6 +242,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "antlion") return false;
+            if (BeatOf(hazard) is BossBeat beat) return AntlionBeatLanded(hazard, id, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Sand, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };

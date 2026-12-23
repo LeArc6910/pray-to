@@ -74,7 +74,7 @@ namespace Game.Core
                         return null;
 
                     case "antlion":
-                        return null;
+                        return new RunningSand();
 
                     case "cave_warden":
                         return null;

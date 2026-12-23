@@ -151,6 +151,7 @@ namespace Game.Client
         internal bool GravityTurned => _view != null && _view.GravityTurned;
         internal int WavesShown => _view?.WavesShown ?? 0;
         internal int DragsShown => _view?.DragsShown ?? 0;
+        internal int SandSlides => _view?.SandSlides ?? 0;
         internal bool RageShown => _view?.RageShown ?? false;
         // Ordinary monsters' marks, pools, one-off effects, pieces and shots as drawn (WorldView.MonsterFx).
         internal int MonsterMarksShown => _view?.MonsterMarksShown ?? 0;

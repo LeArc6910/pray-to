@@ -3869,6 +3869,8 @@ namespace Game.Client
                 json.Field("surges", root.View?.SurgesShown ?? 0).Field("repeats", root.View?.RepeatsShown ?? 0);
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
+                // The antlion's marks seen running down the slope so far.
+                json.Field("slides", root.SandSlides);
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.
                 json.Field("pushes", world.Hazards.Count(h => h.Shape == HazardShape.Push));
                 // R4a (Docs/Bosses.md 순서·막간): crystals, eggs and banners standing and drawn, crystals lit now and the

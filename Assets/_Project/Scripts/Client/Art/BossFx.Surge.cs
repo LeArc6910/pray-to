@@ -105,7 +105,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet);
 
                 case "antlion":
-                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Gold, FxRamp.Gold, FxRamp.Smoke);
+                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Sand, FxRamp.Gold, FxRamp.Dust);
 
                 case "cave_warden":
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Smoke, FxRamp.Gold, FxRamp.Gold);

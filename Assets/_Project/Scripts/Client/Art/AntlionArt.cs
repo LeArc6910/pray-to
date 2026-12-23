@@ -38,6 +38,9 @@ namespace Game.Client
         // Its entrance: buried at the bottom of its pit with only the jaw tips showing; sand flicked out twice, then
         // up out of the sand, shaking it off, the jaws snapping.
         Enter,
+        // Raking the slope down (AntlionArt.Beats.cs): reaching up it, then hauled back with the sand coming after.
+        Haul,
+        Heave,
     }
 
     // The antlion of the sand cave (2026-11-27): a pit-trap larva with a banded abdomen and two great sickle jaws. Its
@@ -376,6 +379,7 @@ namespace Game.Client
             AntlionPose.Crash => CrashBlow,
             AntlionPose.Clap => ClapBlow,
             AntlionPose.Erupt => EruptBlow,
+            AntlionPose.Heave => HeaveBlow,
             AntlionPose.Enter => (EnterFrames, EnterStages),
             _ => null,
         };
@@ -441,6 +445,7 @@ namespace Game.Client
             AntlionPose.Rear => 14,
             AntlionPose.Spread => 12,
             AntlionPose.Submerge => 20,
+            AntlionPose.Haul => HaulFrames,
             AntlionPose.Roar => RoarRise + 4,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
@@ -472,6 +477,7 @@ namespace Game.Client
             AntlionPose.Crash => AntlionPose.Rear,
             AntlionPose.Clap => AntlionPose.Spread,
             AntlionPose.Erupt => AntlionPose.Submerge,
+            AntlionPose.Heave => AntlionPose.Haul,
             _ => AntlionPose.Gape,
         };
 
@@ -516,6 +522,8 @@ namespace Game.Client
                     return Keys(t, (0, Rest), (0.45f, P(-1, 0, 30, stretch: -0.02f)), (1, Spreaded));
                 case AntlionPose.Submerge:
                     return Keys(t, (0, Rest), (0.35f, P(2, -3, 0, stretch: -0.05f, sink: 14)), (1, Submerged));
+                case AntlionPose.Haul:
+                    return Haul(t);
                 case AntlionPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 4, 24, stretch: 0.03f)), (1, RoarTop));
                     return Lerp(RoarTop, P(-2, 9 + s, 40 + 6 * s, abdAhead: -2, swell: 0.06f, lift: 3, stretch: 0.08f, shake: 1, sand: 0.3f), 1);

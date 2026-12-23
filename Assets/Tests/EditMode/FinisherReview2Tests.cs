@@ -75,60 +75,40 @@ namespace Game.Core.Tests
 
         // ---- 1. The antlion's maw ----
 
-        static (World World, Boss Boss, Player Player, long Resolve) Maw(Vec2 at)
+        // Remade (Docs/BossRemake.md 4): it no longer draws the player in. The funnel's walls come down in turn onto its
+        // middle, which caves in twice, for near nine seconds.
+        static float HurtByTheMaw(Vec2 at, Vec2 way, bool roll = false)
         {
-            var (world, boss, player) = Awake(Bosses.Shipped.Find("antlion"), at);
+            var (world, boss, player) = Awake(Bosses.Shipped.Find("antlion"), Home + at);
             boss.Phase = 3;
             player.Health = 100000;
             Assert.IsTrue(world.ForceAttack(boss, "maw"));
-            var mouth = world.Hazards.Single(h => h.Shape == HazardShape.Circle && h.Damage > 0);
-            Assert.AreEqual(0, Vec2.Distance(mouth.Position, boss.Home), 0.01f, "in the arena's middle");
-            return (world, boss, player, mouth.ResolveTick);
+            float hurt = 0;
+            for (int i = 0; i < World.Ticks(9.5f); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = World.Ticks(5);
+                float before = player.Health;
+                if (roll && i % World.Ticks(1.3f) == World.Ticks(1.2f)) Roll(world, player, way);
+                else if (way.X == 0 && way.Y == 0) world.Step();
+                else Step(world, player, way);
+                hurt += System.Math.Max(0, before - player.Health);
+            }
+            return hurt;
         }
 
         [Test]
-        public void TheMawCannotBeWalkedOutOfFromAnywhere()
+        public void TheMawCannotBeWalkedOutOfFromAnywhere([Values(-9f, -5f, -1f)] float down)
         {
             var maw = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "maw");
-            Assert.Greater(maw.Pull, PlayerStats.BaseMoveSpeed, "harder than a walk");
-            // From the rim, walking straight out the whole wind-up: dragged in and bitten.
-            var (world, boss, player, resolve) = Maw(Home + new Vec2(0, -9));
-            var away = new Vec2(0, -1);
-            Step(world, player, away);
-            float health = player.Health;
-            while (world.Tick < resolve) Step(world, player, away);
-            Step(world, player, away);
-            Assert.Less(player.Health, health, "a walk does not get out");
+            Assert.AreEqual(0, maw.Pull, "the sand comes to the player, not the player to the maw");
+            Assert.Greater(HurtByTheMaw(new Vec2(0, down), Vec2.Zero), 0, "standing still is buried");
+            Assert.Greater(HurtByTheMaw(new Vec2(0, down), new Vec2(0, -1)), 0, "walking straight up the slope runs into what comes down");
         }
 
         [Test]
-        public void TwoRollsKeptForTheEndGetOutOfTheMaw()
+        public void RollsKeptForTheMawAreNotEnoughByThemselves([Values(-9f, -5f, -1f)] float down)
         {
-            // Pulled to its middle, the player keeps their rolls and rolls out twice as it closes: unharmed. A roll is
-            // not dragged by a pull stronger than a walk (World.RollsThrough).
-            var (world, boss, player, resolve) = Maw(Home + new Vec2(0, -1));
-            var away = new Vec2(0, -1);
-            Step(world, player, away);
-            float health = player.Health;
-            long first = resolve - World.RollTicks - World.RollCooldownTicks - 1;
-            while (world.Tick < first) Step(world, player, away);
-            Assert.Less(Vec2.Distance(player.Position, boss.Home), 1.5f, "dragged near its middle meanwhile");
-            Roll(world, player, away);
-            while (world.Tick < resolve - World.RollTicks - 1) Step(world, player, away);
-            Roll(world, player, away);
-            Assert.Greater(Vec2.Distance(player.Position, boss.Home), Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "maw").Radius + World.PlayerRadius, "out of its mouth");
-            Run(world, 0.3f);
-            Assert.AreEqual(health, player.Health, "two rolls get out");
-
-            // The same two rolls early, then walking: dragged back in.
-            (world, boss, player, resolve) = Maw(Home + new Vec2(0, -1));
-            Step(world, player, away);
-            Roll(world, player, away);
-            Run(world, World.RollCooldownSeconds - World.RollSeconds + 0.05f);
-            Roll(world, player, away);
-            health = player.Health;
-            while (world.Tick <= resolve) Step(world, player, away);
-            Assert.Less(player.Health, health, "rolls spent early are wasted");
+            Assert.Greater(HurtByTheMaw(new Vec2(0, down), new Vec2(0, -1), roll: true), 0, "rolling straight out as each comes down");
         }
 
         [Test]
