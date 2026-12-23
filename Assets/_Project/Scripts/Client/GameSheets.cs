@@ -41,6 +41,8 @@ namespace Game.Client
         public TextAsset bossAttacks;
         // What the beaten attacks lay, beat by beat (boss_beats.csv, Docs/BossRework.md).
         public TextAsset bossBeats;
+        // The bosses with a table of awakenings of their own (boss_awaken.csv, Docs/Bosses.md 각성 단계).
+        public TextAsset bossAwaken;
         // Each boss's arena and entrance (arenas.csv, 2026-11-17, Docs/Bosses.md 아레나 컨셉).
         public TextAsset arenas;
         public TextAsset classes;
@@ -88,7 +90,7 @@ namespace Game.Client
         // Without the arenas' sheet (an asset made before it existed) every arena is plain and no boss has an entrance.
         public BossData LoadBosses(MonsterData monsterData)
         {
-            var data = BossSheet.Parse(Text(bosses), Text(bossAttacks), monsterData, Text(bossBeats));
+            var data = BossSheet.Parse(Text(bosses), Text(bossAttacks), monsterData, Text(bossBeats), Text(bossAwaken));
             foreach (string error in ArenaSheet.Parse(Text(arenas), data).Errors) Debug.LogError(error);
             return data;
         }

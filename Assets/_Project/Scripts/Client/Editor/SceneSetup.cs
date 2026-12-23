@@ -76,6 +76,7 @@ namespace Game.Client.Editor
             sheets.bosses = Sheet(BossesFolder + BossSheet.BossesFile);
             sheets.bossAttacks = Sheet(BossesFolder + BossSheet.AttacksFile);
             sheets.bossBeats = Sheet(BossesFolder + BossBeatSheet.BeatsFile);
+            sheets.bossAwaken = Sheet(BossesFolder + BossAwakenSheet.File);
             sheets.arenas = Sheet(BossesFolder + ArenaSheet.File);
             sheets.classes = Sheet(ClassesFolder + ClassSheet.ClassesFile);
             sheets.skills = Sheet(ClassesFolder + ClassSheet.SkillsFile);

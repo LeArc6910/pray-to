@@ -571,7 +571,8 @@ namespace CoreSandbox
                 File.ReadAllText(Path.Combine(folder, BossSheet.BossesFile)),
                 File.ReadAllText(Path.Combine(folder, BossSheet.AttacksFile)),
                 monsters,
-                File.ReadAllText(Path.Combine(folder, BossBeatSheet.BeatsFile)));
+                File.ReadAllText(Path.Combine(folder, BossBeatSheet.BeatsFile)),
+                File.ReadAllText(Path.Combine(folder, BossAwakenSheet.File)));
             if (data.Success) return data;
 
             foreach (string error in data.Errors) Console.Error.WriteLine(error);

@@ -5,7 +5,8 @@ using NUnit.Framework;
 namespace Game.Core.Tests
 {
     // Calling a felled boss back awakened (EB6 N19, World.BossAwaken): one step past the furthest felled, its health and
-    // blows by rift_stages.csv, its attacks by boss_attacks.csv awaken, the furthest kept with the world's records.
+    // blows by rift_stages.csv or its own rows in boss_awaken.csv (the apostle), its attacks by boss_attacks.csv awaken, the
+    // furthest kept with the world's records.
     public class BossAwakenTests
     {
         static readonly Vec2 Home = TileMap.Center(30, 30);
@@ -193,5 +194,61 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, Runes(0));
             Assert.AreEqual(2 + RiftStageSheet.Current.Of(10).Runes, Runes(10));
         }
+
+        // boss_awaken.csv: the apostle's own steps, milder than the rift's, which it used to share.
+        [Test]
+        public void TheApostleHasStepsOfItsOwnAndTheOthersTheRifts()
+        {
+            Assert.IsEmpty(Bosses.Shipped.Errors);
+            var apostle = Bosses.Shipped.Find("fallen_apostle");
+            Assert.AreEqual(10, apostle.AwakenSteps.Count);
+            Assert.AreEqual(1, apostle.AwakenStep(0).Health);
+            Assert.AreEqual(1, apostle.AwakenStep(0).Damage);
+            for (int i = 1; i <= 10; i++)
+            {
+                var step = apostle.AwakenStep(i);
+                Assert.Greater(step.Health, apostle.AwakenStep(i - 1).Health, $"health at {i}");
+                Assert.Greater(step.Damage, apostle.AwakenStep(i - 1).Damage, $"damage at {i}");
+            }
+            foreach (var other in Bosses.Shipped.Bosses.Where(b => b.Awakenings > 0 && b != apostle))
+                for (int i = 1; i <= other.Awakenings; i++)
+                {
+                    Assert.AreEqual(RiftStageSheet.Current.Of(i).Health, other.AwakenStep(i).Health, other.Id);
+                    Assert.AreEqual(RiftStageSheet.Current.Of(i).Damage, other.AwakenStep(i).Damage, other.Id);
+                }
+        }
+
+        [Test]
+        public void ABossWithStepsOfItsOwnFightsByThemAndDropsTheRiftsRunes()
+        {
+            var data = OwnSteps("dummy,1,1.5,1.25\ndummy,2,3,2\n");
+            Assert.IsEmpty(data.Errors);
+            var world = new World(Maps.Room(60), TileMap.Center(30, 3), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            var boss = world.PlaceBoss(data.Find("dummy"), Home, Radius);
+            float health = boss.MaxHealth;
+            world.ForceAwakening(boss, 1);
+            Assert.AreEqual(health * 1.5f, boss.MaxHealth, 0.5f);
+            Assert.AreEqual(125, world.BossBlow(boss.Id, 100), 0.01f);
+            world.ForceAwakening(boss, 2);
+            Assert.AreEqual(health * 3, boss.MaxHealth, 0.5f);
+            Assert.AreEqual(200, world.BossBlow(boss.Id, 100), 0.01f);
+
+            var player = world.AddPlayer("a", null);
+            player.Position = Home + new Vec2(0, -8);
+            world.WakeNow(boss);
+            world.Hurt(boss, 100000);
+            Assert.AreEqual(1 + RiftStageSheet.Current.Of(2).Runes, world.GroundLoot.Count(l => l.Rune != null));
+        }
+
+        [TestCase("dummy,1,1.5,1.2\n", TestName = "A step left out")]
+        [TestCase("dummy,2,1.5,1.2\ndummy,1,1.5,1.2\n", TestName = "Steps out of order")]
+        [TestCase("dummy,1,1.5,1.2\ndummy,2,0,1.2\n", TestName = "No health")]
+        [TestCase("dummy,1,1.5,1.2\ndummy,2,2,x\n", TestName = "Not a number")]
+        [TestCase("nobody,1,1.5,1.2\n", TestName = "No such boss")]
+        public void StepsThatCannotStandAreSaid(string rows) => Assert.IsNotEmpty(OwnSteps(rows).Errors);
+
+        // The dummy, awakening twice, with these rows of boss_awaken.csv.
+        static BossData OwnSteps(string rows) => BossSheet.Parse(BossHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10,1,2\n", AttackHeader + Slam("a", ""),
+            Monsters.Shipped, awakenCsv: "boss,stage,health,damage\n" + rows);
     }
 }

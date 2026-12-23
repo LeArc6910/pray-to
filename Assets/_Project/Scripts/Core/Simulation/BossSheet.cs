@@ -797,6 +797,17 @@ namespace Game.Core
         // How far it can be called back awakened once felled (bosses.csv awaken, EB6 N19, World.BossAwaken.cs): 0 for not
         // at all.
         public int Awakenings { get; internal set; }
+        // Its own table of awakenings (boss_awaken.csv, BossAwakenSheet), the first step first; empty for the rift
+        // defence's (rift_stages.csv).
+        public IReadOnlyList<BossAwakenStep> AwakenSteps { get; internal set; } = Array.Empty<BossAwakenStep>();
+        // Its health and its blows at an awakening, against as it first was.
+        public BossAwakenStep AwakenStep(int awakening)
+        {
+            if (awakening <= 0) return BossAwakenStep.None;
+            if (AwakenSteps.Count > 0) return AwakenSteps[Math.Min(awakening, AwakenSteps.Count) - 1];
+            var row = RiftStageSheet.Current.Of(awakening);
+            return new BossAwakenStep(row.Health, row.Damage);
+        }
     }
 
     public sealed class BossData
@@ -827,13 +838,14 @@ namespace Game.Core
         public const string BossesFile = "bosses.csv";
         public const string AttacksFile = "boss_attacks.csv";
 
-        public static BossData Parse(string bossesCsv, string attacksCsv, MonsterData monsters, string beatsCsv = null)
+        public static BossData Parse(string bossesCsv, string attacksCsv, MonsterData monsters, string beatsCsv = null, string awakenCsv = null)
         {
             var errors = new List<string>();
             var bosses = ParseBosses(bossesCsv, errors);
             ParseAttacks(attacksCsv, bosses, monsters, errors);
             BossBeatSheet.Parse(beatsCsv, bosses, errors);
             CheckTwins(bosses, errors);
+            BossAwakenSheet.Parse(awakenCsv, bosses, errors);
             foreach (var boss in bosses)
             {
                 for (int phase = 1; phase <= boss.PhaseCount; phase++)
@@ -876,7 +888,7 @@ namespace Game.Core
 
         static string GateFollowsOf(string place) => GatePlaceOf(place) != null && place.Split(':') is { Length: 3 } parts ? parts[2] : null;
 
-        // bosses.csv awaken: the highest awakening, up to the rows of rift_stages.csv it is worked out from.
+        // bosses.csv awaken: the highest awakening, up to the rows of rift_stages.csv it is worked out from (or its own of boss_awaken.csv).
         static int Awakenings(CsvRow row)
         {
             int most = Whole(row, "awaken");

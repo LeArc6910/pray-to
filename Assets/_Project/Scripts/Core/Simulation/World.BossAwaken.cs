@@ -7,8 +7,9 @@ namespace Game.Core
     // A felled boss whose bosses.csv awaken is not 0 can be called back stronger: at its empty place the caller picks how
     // far, from 0 (as it first was) to one past the furthest it was felled at in this world, up to the sheet's. Each step
     // is a row of rift_stages.csv, the rift defence's own table: its health and its blows times the row's, more runes and
-    // a better chance of its legendaries. What a step adds to the fight is the boss's own: attacks by boss_attacks.csv
-    // awaken, and the rest asked of Boss.Awakening in its file.
+    // a better chance of its legendaries. A boss with rows in boss_awaken.csv takes its health and blows from those instead
+    // (BossDefinition.AwakenStep, 2026-12-24); its runes and legendaries stay the rift's. What a step adds to the fight is
+    // the boss's own: attacks by boss_attacks.csv awaken, and the rest asked of Boss.Awakening in its file.
     //
     // The furthest one is a record of the world's ("awaken:<id>" among World.DungeonRecords, Clears the step), so the save
     // keeps it with no field of its own.
@@ -16,8 +17,9 @@ namespace Game.Core
     {
         const string AwakenKey = "awaken:";
 
-        // The awakened bosses placed in this world and how far, kept after they go as _bossIds is, for what they left.
-        readonly Dictionary<int, int> _awakened = new Dictionary<int, int>();
+        // The awakened bosses placed in this world and what their blows are times, kept after they go as _bossIds is, for
+        // what they left.
+        readonly Dictionary<int, float> _awakened = new Dictionary<int, float>();
 
         // The furthest awakening the boss was felled at in this world, 0 for none.
         public int AwakeningOf(string bossId) => DungeonRecordOf(AwakenKey + bossId)?.Clears ?? 0;
@@ -27,14 +29,14 @@ namespace Game.Core
             definition.Awakenings == 0 || !Felled(definition.Id) ? 0 : Math.Min(definition.Awakenings, AwakeningOf(definition.Id) + 1);
 
         // A boss's health for one fighter in this world, at its awakening.
-        internal float BossHealth(Boss boss) => BossHealth(boss.Definition) * (boss.Awakening > 0 ? RiftStageSheet.Current.Of(boss.Awakening).Health : 1);
+        internal float BossHealth(Boss boss) => BossHealth(boss.Definition) * boss.Definition.AwakenStep(boss.Awakening).Health;
 
         void Awaken(Boss boss)
         {
-            if (boss.Awakening > 0) _awakened[boss.Id] = boss.Awakening;
+            if (boss.Awakening > 0) _awakened[boss.Id] = boss.Definition.AwakenStep(boss.Awakening).Damage;
         }
 
-        float AwakenedBlow(int source) => _awakened.TryGetValue(source, out int awakening) && awakening > 0 ? RiftStageSheet.Current.Of(awakening).Damage : 1;
+        float AwakenedBlow(int source) => _awakened.TryGetValue(source, out float damage) ? damage : 1;
 
         void NoteAwakening(Boss boss)
         {
@@ -51,7 +53,7 @@ namespace Game.Core
                 if (body == null) continue;
                 float party = body.MaxHealth / BossHealth(body);
                 body.Awakening = awakening;
-                _awakened[body.Id] = awakening;
+                _awakened[body.Id] = body.Definition.AwakenStep(awakening).Damage;
                 body.Health = body.MaxHealth = BossHealth(body) * party;
             }
         }
