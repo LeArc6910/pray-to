@@ -342,6 +342,12 @@ namespace Game.Client
         DemonHallFalls,
         DemonEntrance,
         DemonFall,
+        // The tide serpent's beats (SerpentSound.cs).
+        SerpentTide,
+        SerpentDrain,
+        SerpentHeave,
+        SerpentBubble,
+        SerpentCoil,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -539,6 +545,11 @@ namespace Game.Client
                 case Sound.DemonHallFalls: return DemonHallFalls();
                 case Sound.DemonEntrance: return DemonEntrance();
                 case Sound.DemonFall: return DemonFall();
+                case Sound.SerpentTide: return SerpentTide();
+                case Sound.SerpentDrain: return SerpentDrain();
+                case Sound.SerpentHeave: return SerpentHeave();
+                case Sound.SerpentBubble: return SerpentBubble();
+                case Sound.SerpentCoil: return SerpentCoil();
             }
             var parts = new List<Part>();
             float level = 1;

@@ -57,6 +57,7 @@ namespace Game.Client
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateSerpent(Body body, Vec2 facing, bool dead, bool moving)
         {
+            TrackSerpentStrokes();
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
@@ -81,6 +82,10 @@ namespace Game.Client
                 pose = SerpentPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && SerpentStrokePose(ref sector, ref pose, ref frame))
+            {
+                // On the beats of an attack of many blows (WorldView.TideSerpent.cs).
             }
             else if (body.BossState == BossState.Charge)
             {
@@ -216,6 +221,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "tide_serpent") return false;
+            if (BeatOf(hazard) is BossBeat beat) return SerpentBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Cold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             switch (id)

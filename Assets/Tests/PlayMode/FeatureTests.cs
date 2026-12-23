@@ -956,7 +956,8 @@ namespace Game.Client.Tests
             Assert.IsTrue(World.ForceAttack(boss, "water_jet"), "The water jet can be forced once it fights.");
             yield return new WaitForSecondsRealtime(0.5f);
             yield return Screens.Take("serpent-jet-windup");
-            yield return new WaitForSecondsRealtime(2.5f);
+            // The stream swings across and back again before it is done.
+            yield return new WaitForSecondsRealtime(5.5f);
             Assert.IsTrue(World.ForceAttack(boss, "tsunami"));
             yield return new WaitForSecondsRealtime(1.0f);
             yield return Screens.Take("serpent-tsunami-windup");
