@@ -234,7 +234,7 @@ namespace Game.Client
         const float PillarRiseSeconds = 0.25f;
 
         // Standing things seen now, for the playtests (each kind).
-        public int PropsShownOf(PropKind kind) => _propsKnown.Values.Count(p => p.Kind == kind);
+        public int PropsShownOf(PropKind kind) => _propsKnown.Values.Count(p => p.Kind == kind) + (kind == PropKind.Pillar ? _wardenColumns.Count : 0);
 
         // BE7: a gimmick's thing looks as its boss's arena does. A prop does not say whose it is, so it takes the look of
         // the boss it stands nearest (kept once found, a boss does not change).
@@ -294,6 +294,8 @@ namespace Game.Client
                 if (DrawPlagueProp(prop)) continue;
                 // The dream hall's memories and the fighters' shadows (WorldView.OldDemonKing.cs).
                 if (DrawDreamProp(prop)) continue;
+                // The cave warden's pillars (WorldView.Warden.Pillars.cs).
+                if (DrawWardenColumn(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)
@@ -382,6 +384,7 @@ namespace Game.Client
                 // the lit crystal's glow hid its own circle).
                 sprite.color = lit > 0 && prop.Kind == PropKind.Crystal ? new Color(1, 1, 1, 1 - 0.09f * lit) : Color.white;
             }
+            DrawWardenFallen();
             foreach (int id in _propSprites.Keys.Where(id => !_propsSeen.Contains(id)).ToList())
             {
                 Object.Destroy(_propSprites[id].gameObject);

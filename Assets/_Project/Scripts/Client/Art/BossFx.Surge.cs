@@ -108,7 +108,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Spore, FxRamp.Gold, FxRamp.Gold, FxRamp.Smoke);
 
                 case "cave_warden":
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Smoke, FxRamp.Gold, FxRamp.Gold);
+                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Dust, FxRamp.Gold, FxRamp.Gold);
 
                 default:
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Violet);

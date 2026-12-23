@@ -285,7 +285,8 @@ namespace Game.Client
         static OwnFinisher? OwnOf(string boss, string attack) => (boss, attack) switch
         {
             ("lava_titan", "fire_rain") => new OwnFinisher(BossFx.TitanGather, FxAt.Heart, 5, BossFx.TitanEruption, FxAt.Feet, 6, BossFx.TitanCooling, 4, count: 6, lift: 1.3f),
-            ("cave_warden", "core_burst") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 1),
+            // (Its core only flares as the pillars break out: the floor bursts where its fists land, WorldView.Warden.Pillars.cs.)
+            ("cave_warden", "core_burst") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 3, BossFx.WardenScorch, 6, lift: 1),
             ("antlion", "maw") => new OwnFinisher(BossFx.AntlionGather, FxAt.Middle, 0, BossFx.AntlionMaw, FxAt.Middle, 4, BossFx.AntlionFunnel, 5),
             ("crystal_queen", "shard_hail") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
             // A band lies across the way they fall one after another (World.LayBands): Dir turned to that way.

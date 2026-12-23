@@ -52,7 +52,7 @@ namespace Game.Client
     // gap they leave filled with shade, an arm moved far joined back to its shoulder by a stone upper arm drawn
     // here), and the whole body leans, rises, squashes on the blow and is carried into it. Its core and eyes glow with
     // the motion (dark while it sleeps, blazing before its biggest blows). Faces right.
-    static class WardenArt
+    static partial class WardenArt
     {
         public const int Width = 112;
         public const int Height = 100;

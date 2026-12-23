@@ -246,7 +246,8 @@ namespace Game.Client
             var ramp = element.HasValue ? SkillFxArt.Ramp5(element.Value) : HazardArt.Tone(tone);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             // The ember twin's blows burn even the frost half's ice: their scar is embers, not the cracks of ice.
-            var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : StuffAt(hazard.Position);
+            // The warden's fall on its own temple's flagstones, whatever land that was built in.
+            var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : element == FxRamp.Dust && _bossInView?.Id == WardenId ? FloorStuff.Sand : StuffAt(hazard.Position);
             int pieces = 0;
             // A finisher's blow (F1): a bigger allowance and a scar that lasts (WorldView.Finisher.cs).
             bool finisher = FinisherBlow(hazard);

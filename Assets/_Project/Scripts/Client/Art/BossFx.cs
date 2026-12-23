@@ -6,6 +6,9 @@ namespace Game.Client
     // Which of the bosses' own effects (E6, Docs/EffectsRework.md 11).
     enum BossFx : byte
     {
+        // The cave warden's pillars: one on its way up and out, fallen, its foot loose and kicked back, and one rolled over
+        // the floor (BossFx.CaveWarden.cs).
+        WardenRising, WardenBurstOut, WardenFell, WardenHeel, WardenKick, WardenGrind,
         // ---- the crystal queen ----
         // A beam of light along a line from the origin: thin, full, narrowing, then a thin line left. Size its
         // length, Width how thick, Dir its way.
@@ -343,7 +346,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !WardenWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;
