@@ -1206,6 +1206,8 @@ namespace Game.Core
         internal World.BossDevice Device { get; set; }
         // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).
         public Vec2 Strikes => State == BossState.Charge && Device?.Struck is Vec2 at ? at : Position;
+        // Too quick for a snapshot every other tick (BossDevice.Rushing).
+        public bool Rushing => !IsDead && Device != null && Device.Rushing;
         internal bool Deviceless { get; set; }
         // The pair of the gate's (World.BossTwin.Marks.cs): their colours on the ground, kept by the first; the slides to come;
         // where they stand about the middle with the cord between them, and which way round they go.

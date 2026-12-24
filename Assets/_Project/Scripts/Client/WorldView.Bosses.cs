@@ -609,13 +609,14 @@ namespace Game.Client
         const float EchoGap = 0.55f;
         // The quickest of its runs takes it ten tiles in a frame of a slow screen: farther apart then, so many at most, and
         // the way it came is still one unbroken row.
-        const float EchoWidest = 0.9f;
-        const int EchoesInOne = 14, MostEchoes = 26;
+        const float EchoWidest = 1.25f;
+        const int EchoesInOne = 9, MostEchoes = 22;
 
-        void Echo(Body body)
+        // (At a place it passed this very frame, so far from where it stands now.)
+        void Echo(Body body, Vector3 off = default)
         {
             if (WhiteOf(body) == null) return;
-            var now = body.Shape.transform.position - _root.transform.position;
+            var now = body.Shape.transform.position - _root.transform.position + off;
             if (!body.Echoing)
             {
                 body.Echoing = true;
@@ -627,7 +628,12 @@ namespace Game.Client
             float distance = step.magnitude;
             float gap = Mathf.Clamp(distance / EchoesInOne, EchoGap, EchoWidest);
             int count = Mathf.Min(MostEchoes, Mathf.FloorToInt(distance / gap));
-            for (int k = 1; k <= count; k++) Ghost(body, body.EchoFrom + step * (k * gap / distance));
+            // Out from the tail: the nearer to it they were left, the clearer they are and the longer they stay.
+            for (int k = 1; k <= count; k++)
+            {
+                float near = count < 4 ? 1 : k / (float)count;
+                Ghost(body, body.EchoFrom + step * (k * gap / distance), count < 4 ? EchoSeconds : Mathf.Lerp(0.65f, 1.35f, near) * EchoSeconds, Mathf.Lerp(0.3f, 1, near));
+            }
             if (count > 0) body.EchoFrom = distance > MostEchoes * gap ? now : body.EchoFrom + step * (count * gap / distance);
             if (Time.time < body.EchoAt) return;
             body.EchoAt = Time.time + 0.05f;
@@ -645,7 +651,9 @@ namespace Game.Client
             return body.Glow.sprite;
         }
 
-        void Ghost(Body body, Vector3 at)
+        const float EchoSeconds = 0.34f;
+
+        void Ghost(Body body, Vector3 at, float life = EchoSeconds, float clear = 1)
         {
             body.Echoes++;
             var color = (body.Echoes % 3) switch
@@ -654,11 +662,12 @@ namespace Game.Client
                 1 => new Color(1f, 0.62f, 0.78f, 0.58f),
                 _ => new Color(0.95f, 0.35f, 0.58f, 0.5f),
             };
+            color.a *= clear;
             var ghost = Renderer(_root.transform, "Afterimage", body.Glow.sprite, color);
             ghost.transform.localPosition = at;
             ghost.flipX = body.Shape.flipX;
             ghost.sortingOrder = body.Shape.sortingOrder - 1;
-            _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = 0.34f });
+            _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = life });
         }
 
         // Things to happen a moment later: the cut opening along a line already drawn.
@@ -868,12 +877,33 @@ namespace Game.Client
             if (view.BossState != BossState.Recover) body.Clicked = false;
             // Darting in, or dashing: streaks behind it.
             var moved = body.Position - body.LastPosition;
-            bool darting = moved.magnitude / Mathf.Max(1e-3f, Time.deltaTime) > DartSpeed;
+            // Every turn this frame took it round (WorldClient.RunnerWay), and then where it is.
+            _samuraiWent.Clear();
+            _client.RunnerWay(view.Id, _samuraiWent);
+            float went = 0;
+            var last = body.LastPosition;
+            foreach (var turn in _samuraiWent)
+            {
+                went += (At3(turn) - last).magnitude;
+                last = At3(turn);
+            }
+            float pace = (went + (feet - last).magnitude) / Mathf.Max(1e-3f, Time.deltaTime);
+            bool darting = pace > DartSpeed;
             if (darting || view.BossState == BossState.Charge) SpeedLines(feet, moved);
             // Afterimages all along a dash or a dart (2026-11-12, the person: "leave afterimages on the dash").
-            if (darting || view.BossState == BossState.Charge) Echo(body);
+            last = body.LastPosition;
+            if (darting || view.BossState == BossState.Charge)
+            {
+                foreach (var turn in _samuraiWent)
+                {
+                    Echo(body, At3(turn) - feet);
+                    SamuraiTrail(At3(turn), At3(turn) - last, pace, darting);
+                    last = At3(turn);
+                }
+                Echo(body);
+            }
             else body.Echoing = false;
-            SamuraiTrail(body, feet, moved, darting);
+            SamuraiTrail(feet, feet - last, pace, darting);
             // The ultimate's wind-up dims the room: the shared finisher frame now (WorldView.Finisher.cs).
             if (view.BossState == BossState.Charge)
             {

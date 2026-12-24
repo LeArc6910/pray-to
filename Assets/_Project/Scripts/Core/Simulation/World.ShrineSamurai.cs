@@ -25,11 +25,15 @@ namespace Game.Core
         const float DashReach = 13;
         // Half of its run along a line, where it has the time, and how it slides to a stand after the last of them.
         const float StrokeSeconds = 0.17f, SlideSeconds = 0.4f;
-        // Its body alone is quicker than its beats (the person: "대시 속도를 좀 더 빠르게", "패턴 속도는 그대로"): twice as
-        // quick along every line, and what that saves it stands coiled for at the line's start, so that it goes only as
-        // the red of the warning is all but full ("빨간색 워닝사인이 거의 다 찰때 쯤"). It skids the last tiles of a run
-        // instead of stopping dead, and farther out of the last.
-        public const float DashQuicker = 2;
+        // Its body alone is quicker than its beats (the person: "대시 속도를 좀 더 빠르게", "패턴 속도는 그대로", and then
+        // "지금의 2배속으로"): four times as quick along every line, and what that saves it stands coiled for at the line's
+        // start, so that it goes only as the red of the warning is all but full ("빨간색 워닝사인이 거의 다 찰때 쯤"). That is
+        // about as quick as can be shown: the start, the middle and the end of a line are each its place for a tick. It
+        // skids the last tiles of a run instead of stopping dead, and farther out of the last.
+        public const float DashQuicker = 4;
+        // A screen shows its body that much behind the host and the warning at the host's present (WorldClient.Others), and
+        // a whole line is no longer than that now: so its body is that much ahead, and is seen on the middle as it falls.
+        public const int SeenLate = 2;
         const float Skid = 1.4f, LastSkid = 2.6f;
         // How far on past whom it is after a chained one goes, and how short one may be; how much further round each step
         // comes from, and how far the blossom is blown at a time.
@@ -110,7 +114,10 @@ namespace Game.Core
 
             public override Vec2? Struck => _dashed >= World.Tick - 1 ? _struck : (Vec2?)null;
 
-            // Its own dashes too. They strike and end by the sheet's speed; its body, twice as quick, sets off a moment
+            // Every tick of a run is told: between two snapshots a line would be cut to one straight glide at half its speed.
+            public override bool Rushing => _path.Count > 1 || Boss.State == BossState.Charge || _dashed >= World.Tick - 1;
+
+            // Its own dashes too. They strike and end by the sheet's speed; its body, so much quicker, sets off a moment
             // later and is there a moment sooner, and on the middle of the way with the blow.
             public override void Dashes()
             {
@@ -297,8 +304,9 @@ namespace Game.Core
 
             // On from the last of them: past its middle to its end, over to the start of this one, and to its middle just as
             // it falls. Were it one run at one speed there would be no time to stand; DashQuicker times that, there is.
-            void Go(Vec2 from, Vec2 to, long lands)
+            void Go(Vec2 from, Vec2 to, long falls)
             {
+                long lands = falls - SeenLate;
                 var middle = Vec2.Lerp(from, to, 0.5f);
                 float half = Vec2.Distance(from, middle), most = StrokeSeconds * TicksPerSecond, into = most;
                 if (_stroke is (long, Vec2, Vec2) last && last.Tick >= World.Tick)

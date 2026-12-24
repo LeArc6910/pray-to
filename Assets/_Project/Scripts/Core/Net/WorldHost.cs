@@ -363,7 +363,8 @@ namespace Game.Core
 
             if (World.Tick % ProductionInterval == 0) SendProduction();
 
-            if (World.Tick % _config.SnapshotInterval != 0) return;
+            // Every tick while a boss runs so quick that a line is only a tick or two of its way (Boss.Rushing).
+            if (World.Tick % _config.SnapshotInterval != 0 && !World.Bosses.Any(b => b.Rushing)) return;
 
             foreach (var pair in _connections)
             {

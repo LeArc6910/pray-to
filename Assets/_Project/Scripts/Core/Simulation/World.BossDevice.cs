@@ -92,6 +92,8 @@ namespace Game.Core
             public virtual void Dashes() { }
             public virtual void Dashed() { }
             public virtual Vec2? Struck => null;
+            // On its way at a pace that has to be told every tick (WorldHost's snapshots).
+            public virtual bool Rushing => false;
 
             // Whether it runs to where its next planned dash begins (PlanRecall) rather than coming out there.
             public virtual bool Runs(Vec2 to, bool again) => false;

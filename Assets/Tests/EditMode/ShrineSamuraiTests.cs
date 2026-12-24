@@ -151,15 +151,16 @@ namespace Game.Core.Tests
                         Assert.Greater(line.ResolveTick, before + 6, $"{which}: one at a time");
                         before = line.ResolveTick;
                         Vec2 At(long tick) => trail.First(t => t.Tick == tick).At;
-                        Assert.Less(Vec2.Distance(At(line.ResolveTick), Middle(line)), 1.8f, $"{which}: at its middle as it falls");
+                        Assert.Less(Vec2.Distance(At(line.ResolveTick - World.SeenLate), Middle(line)), 1.8f, $"{which}: at its middle as it is seen to fall");
                         var near = trail.Where(t => Math.Abs(t.Tick - line.ResolveTick) <= World.Ticks(0.45f)).Select(t => t.At).ToList();
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position)), 2.2f, $"{which}: from its start");
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
                     }
-                    // Twice as quick as it was (the person's word), and still on its way for a tick or more of every line.
+                    // However quick (twice and twice again, the person's word), it is on its way: never a whole line or the
+                    // whole of the way over to the next in a tick.
                     for (int i = 1; i < trail.Count; i++)
                         if (!trail[i].Own && !trail[i - 1].Own)
-                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 8.2f, $"{where}: it runs, at {i}");
+                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 13.5f, $"{where}: it runs, at {i}");
                 }
         }
 
@@ -185,15 +186,16 @@ namespace Game.Core.Tests
             foreach (var (line, beat, laid) in runs)
             {
                 float Along(long tick) => Math.Abs(Vec2.Dot(trail[tick] - line.Position, line.Direction) - line.Size / 2);
-                Assert.Less(Vec2.Distance(trail[line.ResolveTick], Middle(line)), 0.6f, $"{beat.Id}: on it as it falls");
-                long tell = line.ResolveTick - laid, eighth = line.ResolveTick - (tell + 7) / 8;
+                long seen = line.ResolveTick - World.SeenLate;
+                Assert.Less(Vec2.Distance(trail[seen], Middle(line)), 0.6f, $"{beat.Id}: on it as it is seen to fall");
+                long tell = line.ResolveTick - laid, eighth = seen - (tell + 7) / 8;
                 Assert.Greater(Along(eighth), line.Size * 0.4f, $"{beat.Id}: at its end yet, with an eighth of the warning to go");
-                float into = Enumerable.Range(1, 4).Max(k => Vec2.Distance(trail[line.ResolveTick - k], trail[line.ResolveTick - k + 1]));
-                Assert.Greater(into * World.TicksPerSecond, 70, $"{beat.Id}: quick");
+                float into = Enumerable.Range(1, 4).Max(k => Vec2.Distance(trail[seen - k], trail[seen - k + 1]));
+                Assert.Greater(into * World.TicksPerSecond, 140, $"{beat.Id}: quick");
             }
         }
 
-        // A dash of its own goes twice as quick as the sheet has it as well, and strikes when it did.
+        // A dash of its own goes so much quicker than the sheet has it as well, and strikes when it did.
         [Test]
         public void ADashIsQuickerThanItStrikes()
         {
@@ -210,9 +212,30 @@ namespace Game.Core.Tests
             float each = boss.Attack.Speed / World.TicksPerSecond, reach = boss.Definition.Radius + World.PlayerRadius;
             int ticks = World.Ticks(boss.Attack.Length / boss.Attack.Speed);
             Assert.LessOrEqual(ran.Count, ticks);
-            Assert.AreEqual(2 * each, Enumerable.Range(1, ran.Count - 1).Max(i => Vec2.Distance(ran[i], ran[i - 1])), 0.1f, "twice as quick");
+            Assert.AreEqual(World.DashQuicker * each, Enumerable.Range(1, ran.Count - 1).Max(i => Vec2.Distance(ran[i], ran[i - 1])), 0.1f, "four times as quick");
             Assert.Less(Vec2.Distance(ran[0], ran[1]), each, "a moment later off");
             Assert.AreEqual(Math.Ceiling((4 - reach) / each), struck, 1, "by the sheet's speed");
+        }
+
+        // A line is a tick or two of its way: every one of those is told, and only while it runs (WorldHost's snapshots).
+        [Test]
+        public void EveryTickOfARunIsTold()
+        {
+            var world = Hall(out var boss, out _);
+            Assert.IsFalse(boss.Rushing, "at rest");
+            var before = boss.Position;
+            int quick = 0;
+            Strike(world, boss, "juji", 8, () =>
+            {
+                if (Vec2.Distance(before, boss.Position) > 1)
+                {
+                    quick++;
+                    Assert.IsTrue(boss.Rushing, "as it runs");
+                }
+                before = boss.Position;
+            });
+            Assert.Greater(quick, 10);
+            Assert.IsFalse(boss.Rushing, "and at rest again");
         }
 
         static Vec2 Middle(Hazard line) => line.Position + line.Direction * (line.Size / 2);

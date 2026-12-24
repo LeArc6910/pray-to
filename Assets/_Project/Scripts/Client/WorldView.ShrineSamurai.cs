@@ -207,22 +207,33 @@ namespace Game.Client
         // and the dust and blossom where she slides to a stand. Quicker than RushSpeed (tiles a second) the air itself is
         // drawn out in streaks the length of what she ran, the more of them the quicker, and where she checks out of such
         // a run the blossom she dragged along goes on without her. Farther than MostRun in a frame she was put there.
-        const float PetalEvery = 0.55f, RushSpeed = 40, RushFull = 130, MostRun = 16;
+        // A line is over in two or three frames (World.DashQuicker), so what tells of it is what it leaves: a kick of
+        // blossom and a ring where she set off, a band of light the whole way, closing, and a burst where she checks.
+        const float PetalEvery = 0.45f, RushSpeed = 40, RushFull = 220, MostRun = 24;
         float _samuraiTrailed, _samuraiFast;
         Vector3 _samuraiWay;
         bool _samuraiRunning;
+        readonly List<Vec2> _samuraiWent = new List<Vec2>();
 
-        void SamuraiTrail(Body body, Vector3 feet, Vector3 moved, bool running)
+        // One straight piece of what a frame took her along, at that pace over the whole of the frame.
+        void SamuraiTrail(Vector3 feet, Vector3 moved, float speed, bool running)
         {
-            float far = moved.magnitude, speed = far / Mathf.Max(1e-3f, Time.deltaTime);
+            float far = moved.magnitude;
             if (running && far > 1e-3f && far < MostRun)
             {
                 var back = moved / -far;
+                // Every other petal of a rush is drawn along after her, the rest left on the wind.
+                bool drawn = false;
                 for (_samuraiTrailed += far; _samuraiTrailed >= PetalEvery; _samuraiTrailed -= PetalEvery)
-                    Petals(feet + back * Mathf.Min(far, _samuraiTrailed) + new Vector3(0, UnityEngine.Random.Range(0.2f, 1.2f), 0), back + (Vector3)At3(_samuraiWind) * 0.4f, 1, 1.4f, 0.9f, 0.15f);
-                if (speed > RushSpeed)
                 {
-                    SamuraiRush(feet, moved, Mathf.Clamp01((speed - RushSpeed) / (RushFull - RushSpeed)));
+                    drawn = !drawn && speed > RushSpeed;
+                    Petals(feet + back * Mathf.Min(far, _samuraiTrailed) + new Vector3(0, UnityEngine.Random.Range(0.1f, 1.4f), 0), drawn ? -back : back + (Vector3)At3(_samuraiWind) * 0.4f, 1, drawn ? 7 : 1.4f, drawn ? 0.6f : 0.9f, 0.15f);
+                }
+                if (speed > RushSpeed && far > 0.3f)
+                {
+                    float full = Mathf.Clamp01((speed - RushSpeed) / (RushFull - RushSpeed));
+                    if (_samuraiFast <= 0 || Vector3.Dot(_samuraiWay, moved / far) < 0.7f) SamuraiSetsOff(feet - moved, moved / far, full);
+                    SamuraiRush(feet, moved, full);
                     _samuraiFast = Mathf.Max(_samuraiFast, speed);
                     _samuraiWay = moved / far;
                 }
@@ -236,18 +247,42 @@ namespace Game.Client
             if (_samuraiFast > 0 && Time.deltaTime > 0 && speed < _samuraiFast * 0.35f && far < MostRun)
             {
                 float full = Mathf.Clamp01((_samuraiFast - RushSpeed) / (RushFull - RushSpeed));
-                Shockwave(feet, 1.1f + 1.1f * full, new Color(1f, 0.86f, 0.93f, 0.35f + 0.35f * full));
-                Petals(feet + new Vector3(0, 0.15f, 0), _samuraiWay, 3 + Mathf.RoundToInt(6 * full), 4 + 4 * full, 0.8f, 0.3f);
+                Shockwave(feet, 1.3f + 1.7f * full, new Color(1f, 0.86f, 0.93f, 0.45f + 0.4f * full), full > 0.5f);
+                Petals(feet + new Vector3(0, 0.3f, 0), _samuraiWay, 5 + Mathf.RoundToInt(11 * full), 6 + 7 * full, 0.9f, 0.35f);
+                AddFlash(feet + new Vector3(0, 0.2f, 0), 0.9f + 0.7f * full, PetalColor, FlashKind.Ring);
                 _samuraiFast = 0;
             }
             _samuraiRunning = running;
+        }
+
+        // Where she sets off: the ground lets go of her with a ring, blossom kicked back the other way and to the sides.
+        void SamuraiSetsOff(Vector3 from, Vector3 way, float full)
+        {
+            Shockwave(from, 1.2f + 1.2f * full, new Color(1, 1, 1, 0.4f + 0.35f * full));
+            var aside = new Vector3(-way.y, way.x, 0);
+            int count = 3 + Mathf.RoundToInt(4 * full);
+            Petals(from + new Vector3(0, 0.3f, 0), aside - way * 1.2f, count, 5 + 4 * full, 0.8f, 0.25f);
+            Petals(from + new Vector3(0, 0.3f, 0), -aside - way * 1.2f, count, 5 + 4 * full, 0.8f, 0.25f);
         }
 
         void SamuraiRush(Vector3 feet, Vector3 moved, float full)
         {
             float angle = Mathf.Atan2(moved.y, moved.x) * Mathf.Rad2Deg, px = 1f / Sprites.PixelsPerUnit;
             var along = moved.normalized;
-            int lines = 2 + Mathf.RoundToInt(4 * full);
+            // The band she burnt through the air, blush under white, whole at first and then closing across its width.
+            void Band(float high, Color color, float life, int order)
+            {
+                var band = Renderer(_root.transform, "Rush", Shapes.Square, color);
+                band.transform.localPosition = feet - moved * 0.5f + new Vector3(0, 0.75f, 0);
+                band.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                var scale = new Vector3(moved.magnitude + 0.1f, high, 1);
+                band.transform.localScale = scale;
+                band.sortingOrder = order;
+                _bits.Add(new Bit { Renderer = band, Color = color, Life = life, Thin = true, Scale = scale });
+            }
+            Band(0.5f + 0.7f * full, new Color(1f, 0.55f, 0.75f, 0.16f + 0.16f * full), 0.2f + 0.1f * full, FxOverOrder + 509);
+            Band((1 + Mathf.Round(3 * full)) * px, new Color(1, 1, 1, 0.55f + 0.3f * full), 0.16f + 0.1f * full, FxOverOrder + 510);
+            int lines = 3 + Mathf.RoundToInt(6 * full);
             for (int i = 0; i < lines; i++)
             {
                 // Spread over the height of her, the outer ones shorter.
