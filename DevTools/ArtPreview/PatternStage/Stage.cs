@@ -169,11 +169,14 @@ namespace Game.Client
             return best;
         }
 
+        // Every attack in the wide picture, so an old pattern and its new one can be laid side by side (--wide).
+        public bool Wide;
+
         Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
             var actor = Prepare(bodyId, attack, phase, nth);
             if (before != null) Play(before);
-            bool wide = attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
+            bool wide = Wide || attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;
             _height = (wide ? 24 : 18) * PixelsPerTile;
             // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.
@@ -223,7 +226,8 @@ namespace Game.Client
             return film;
         }
 
-        bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.State == BossState.Scatter || actor.VolleysLeft > 0 || actor.RepeatNext
+        // Beats still to come count too: a rest between two of them is not the end of the attack.
+        bool Busy(Boss actor) => actor.State == BossState.Telegraph || actor.State == BossState.Charge || actor.State == BossState.Announce || actor.State == BossState.Scatter || actor.VolleysLeft > 0 || actor.RepeatNext || actor.Score?.Due.Count > 0
             || World.Hazards.Any(h => !h.Lingers && !h.Safe && (h.Shape != HazardShape.Sweep && h.Shape != HazardShape.Belt || !Dial || actor.FinisherOn != null && h.Shape == HazardShape.Sweep) && Bodies.Any(b => b.Id == h.Source)) || World.Projectiles.Any(p => !p.Friendly && Seen(p.Position));
 
         // An attack played out off the film, for what it leaves standing (the pillars that bend a beam).
