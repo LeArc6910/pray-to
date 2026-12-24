@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 16:36 (KST) 광맥 포식자 닮음 고치기 기록
+
+- 바뀐 것: `Docs/BossRemake.md` 4.7, `Docs/Coordinator.md`. 새 패턴은 `remake/vein_eater`(15a8d0c)에만 있다
+- 요청 대조: "닮은 공격 고치기" → 용암·광맥 포식자 됨. 망령·여왕·장군·개미귀신은 작업 중
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 16:33 (KST) 용암 거신 닮음 고치기 기록
 
 - 바뀐 것: `Docs/BossRemake.md` 4.6, `Docs/Coordinator.md`. 새 패턴은 `remake/lava_titan`(61496dd)에만 있다
