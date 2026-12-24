@@ -5,13 +5,14 @@ using System.Linq;
 namespace Game.Core
 {
     // The shrine samurai's straight cuts in the blossom wind (Docs/BossPersonality.md). It does not swing from where it
-    // stands: a beat named cut is a line it runs itself, from end to end in a blink, and it is where the line ends that it
-    // then stands. The line hangs in the air behind it, as every dash's does, and what hangs there is carried off sideways
-    // by the wind, which blows another way each phase. A beat named noto is the sheathing: the lines still there burst
-    // wide where the wind has brought them, in the order they were drawn. A beat named gust is the blossom of the last
-    // of them (gustp: the blossom circles named petal) blown on, downwind a stride at a time, and with a b after the name the
-    // wind has turned and blows it back upwind. So what one reads is which line was drawn first and which way the wind
-    // blows: upwind of a line the ground is free, until the wind turns.
+    // stands and nothing straight comes without it: every line of its attacks is one it runs itself, one at a time, and it
+    // is at the middle of the line as the line falls. It runs on from the end of one to the start of the next, so that it
+    // is never still while it cuts. A beat named cut hangs in the air behind it, as every dash's does, and what hangs there
+    // is carried off sideways by the wind, which blows another way each phase. A beat named noto is the sheathing: it runs
+    // the lines still there over again in the order they were drawn, where the wind has brought them, and each bursts wide
+    // as it passes. A beat named gust is the blossom of the last of them (gustp: the blossom circles named petal) blown on,
+    // downwind a stride at a time, and with a b after the name the wind has turned and blows it back upwind. So what one
+    // reads is where it will run next and which way the wind blows: behind it the ground is free, until it comes back.
     public sealed partial class World
     {
         // Lines at once, how long one hangs unsheathed, and how near its middle a tile must lie to show it.
@@ -22,93 +23,112 @@ namespace Game.Core
         const float BlossomShown = 0.7f;
         // A dash cuts on past where it set off and stopped, this far from its middle, however short a pillar cut it.
         const float DashReach = 13;
-        // Its own run along a cut; how far on past whom it is after a chained one goes, and how short one may be; how much
-        // further round each flash step comes from, and how far the blossom is blown at a time.
-        const float StrokeSeconds = 0.12f, StrokePast = 5, LeastStroke = 7, StepTurn = 110, GustStride = 3;
+        // Half of its run along a line, where it has the time, and how it slides to a stand after the last of them.
+        const float StrokeSeconds = 0.17f, SlideSeconds = 0.4f;
+        // How far on past whom it is after a chained one goes, and how short one may be; how much further round each step
+        // comes from, and how far the blossom is blown at a time.
+        const float StrokePast = 7, LeastStroke = 10, StepTurn = 45, GustStride = 3;
 
         // Which way the blossom blows, in tiles a second: what it carries off, and what the screen shows of it.
         public static Vec2 BlossomWind(int phase) => new Vec2(phase == 2 ? 1 : -1, -0.45f).Normalized * (0.6f + 0.2f * phase);
 
         internal sealed class SamuraiCut
         {
+            // Where it starts, which way it runs and how far.
             public Vec2 At, Way;
-            // How long a straight one is; the radius of a crescent, nothing for a straight one (At is then where it starts,
-            // else the middle of its circle, and Way the crown of it).
-            public float Length, Radius;
+            public float Length;
             public long Since;
             // The mark under which it is bursting.
             public int Opened;
-            public bool Bent => Radius > 0;
         }
 
         internal sealed class SamuraiSheath : BossDevice
         {
             // In the order they were drawn.
             public readonly List<SamuraiCut> Cuts = new List<SamuraiCut>();
-            // What the sheathing under way opens, first to last, and how many of them were there before this attack.
-            readonly List<SamuraiCut> _opening = new List<SamuraiCut>();
-            // The lines the last of its runs opened, the blossom circles of this attack, and what lies on the floor.
-            readonly List<SamuraiCut> _blown = new List<SamuraiCut>();
+            // Where it is to be and when, in ticks, first to last.
+            readonly List<(float Tick, Vec2 At)> _path = new List<(float, Vec2)>();
+            // The blossom circles of this attack, and what lies on the floor.
             readonly List<(Vec2 At, float Size)> _petals = new List<(Vec2, float)>();
             readonly List<SamuraiCut> _fallen = new List<SamuraiCut>();
-            int _old, _run, _runs;
-            long _begun;
+            // Those this attack has opened, in their order, and the one it is about to.
+            readonly List<SamuraiCut> _opened = new List<SamuraiCut>();
+            SamuraiCut _next;
             bool _dashing, _stale;
             Vec2 _from, _way, _last;
-            // Where the last of the strokes on their way ends, and the middle and first corner of the star it is drawing.
+            // The last of what is on its way: when it falls, its middle and its end.
+            (long Tick, Vec2 Middle, Vec2 End)? _stroke;
+            // Where that ends, and the middle and the turn of the figure it is drawing.
             Vec2? _tip;
             Vec2 _heart;
-            float _corner;
+            float _turn;
+            long _walked;
+            // Until when it runs to where a planned dash of its begins.
+            long _readies;
 
             Vec2 Wind => BlossomWind(Boss.Phase);
+            Vec2 Tip => _tip ?? Boss.Position;
 
             static bool Is(BossBeat beat, string name) => beat.Id.StartsWith(name, StringComparison.Ordinal);
+            // The sheathing, and the shades that run its lines after it.
+            static bool Opens(BossBeat beat) => Is(beat, "noto") || beat.Id == "ghost";
+            static bool Back(BossBeat beat) => beat.Id.EndsWith("b", StringComparison.Ordinal);
 
+            // What another attack left hanging (it was broken off) is not this one's: every line that opens is one it runs.
             public override void Begins(BossAttack attack)
             {
-                _begun = World.Tick;
-                _run = 0;
-                _runs = attack.Beats.Where(b => b.InPhase(Boss.Phase) && Is(b, "noto")).Sum(b => b.Again);
-                _tip = null;
-                _blown.Clear();
+                // Each of its dashes begins it anew, and what follows them is laid once, after the last.
+                if (attack.Shape == AttackShape.Charge && Boss.ChargesLeft < attack.Count - 1) return;
+                if (!attack.Recall) _path.Clear();
+                Cuts.RemoveAll(c => c.Opened == 0);
                 _petals.Clear();
+                _opened.Clear();
+                _next = null;
+                _stroke = null;
+                _tip = null;
+                _heart = Boss.Position;
             }
 
-            // The sheathing's runs, however many beats they are written in, share out what this attack has drawn; what hung
-            // there before it goes with the first of them.
+            public override bool Runs(Vec2 to, bool again)
+            {
+                _path.Clear();
+                _readies = World.Tick + (again ? Math.Max(1, Boss.StateTicks - 1) : Ticks(StrokeSeconds * 2));
+                _path.Add((_readies, to));
+                return true;
+            }
+
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
+                if (Boss.Attack.Shape == AttackShape.Charge && Boss.ChargesLeft > 0) return Array.Empty<DeviceSpot>();
                 if (Is(beat, "gustp")) return _petals.Select(p => new DeviceSpot(p.At + Wind.Normalized * Blown(beat, run), Wind.Normalized, p.Size)).ToList();
-                if (Is(beat, "gust")) return _blown.Select(c => new DeviceSpot(c.At + Downwind(c) * Blown(beat, run), c.Way, c.Length)).ToList();
-                if (!Is(beat, "noto")) return new[] { Stroke(beat, run, target) };
-                if (_run == 0)
+                if (beat.Shape == HazardShape.Arc) return new[] { Aside(run, target) };
+                // It opens where its last dash has brought it, and once more back where that set out.
+                if (beat.Id == "bloomb") return new[] { new DeviceSpot(Run(Boss.ChargeFrom, Boss.ChargeFrom).At, Boss.Facing) };
+                if (beat.Shape == HazardShape.Circle) return new[] { new DeviceSpot(Is(beat, "heart") ? Run(_heart, _heart).At : Tip, Boss.Facing) };
+                if (Is(beat, "gust"))
                 {
-                    _opening.Clear();
-                    _opening.AddRange(Cuts.Where(c => c.Opened == 0));
-                    _old = _opening.Count(c => c.Since <= _begun);
+                    if (_opened.Count == 0) return Array.Empty<DeviceSpot>();
+                    var blown = _opened[_opened.Count - 1];
+                    var at = blown.At + Downwind(blown) * Blown(beat, run);
+                    return new[] { Along(at, at + blown.Way * blown.Length) };
                 }
-                int first = _run == 0 ? 0 : _old + Share(_run), past = _old + Share(_run + 1);
-                _run++;
-                var opens = _opening.Skip(first).Take(past - first).Where(Cuts.Contains).ToList();
-                if (opens.Any(c => !c.Bent))
+                if (beat.Id == "ghostb")
                 {
-                    _blown.Clear();
-                    _blown.AddRange(opens.Where(c => !c.Bent));
+                    // The same once more on the other side of the room.
+                    if (run >= _opened.Count) return Array.Empty<DeviceSpot>();
+                    var at = Boss.Home * 2 - _opened[run].At;
+                    return new[] { Along(at, at - _opened[run].Way * _opened[run].Length) };
                 }
-                return opens.Select(c => c.Bent
-                    ? new DeviceSpot(c.At, c.Way, c.Radius + beat.Width / 2, Math.Max(0.1f, c.Radius - beat.Width / 2), HazardShape.Arc)
-                    : new DeviceSpot(c.At, c.Way, c.Length)).ToList();
-            }
-
-            // Fewer lines than runs open one a run from the first, more of them by twos and threes.
-            int Share(int run)
-            {
-                int fresh = _opening.Count - _old;
-                return fresh <= _runs ? Math.Min(run, fresh) : run * fresh / _runs;
+                if (!Opens(beat)) return new[] { Stroke(beat, run, target) };
+                // One line a run, the first drawn first.
+                _next = Cuts.FirstOrDefault(c => c.Opened == 0);
+                if (_next == null) return Array.Empty<DeviceSpot>();
+                _opened.Add(_next);
+                return new[] { Along(_next.At, _next.At + _next.Way * _next.Length) };
             }
 
             // How far it is blown by then: a stride at a time, and the wind that turns (gustb, gustpb) brings it back over.
-            static float Blown(BossBeat beat, int run) => GustStride * (run + 1) * (beat.Id.EndsWith("b", StringComparison.Ordinal) ? -1 : 1);
+            static float Blown(BossBeat beat, int run) => GustStride * (run + 1) * (Back(beat) ? -1 : 1);
 
             // Off to the side of a line the wind blows to.
             Vec2 Downwind(SamuraiCut cut)
@@ -117,84 +137,204 @@ namespace Game.Core
                 return Vec2.Dot(side, Wind) < 0 ? side * -1 : side;
             }
 
+            // The waning moon: from the other side of whom it is after, where it has run through them to.
+            DeviceSpot Aside(int run, Player target)
+            {
+                if (_tip == null)
+                {
+                    var off = Boss.Position - target.Position;
+                    _tip = Boss.Arena.Keep(target.Position + Vec2.FromAngle((off.LengthSquared > 0.01f ? off.Angle : 0) + MathF.PI * 0.8f) * Math.Clamp(off.Length, 6, 8), Boss.Definition.Radius);
+                }
+                return new DeviceSpot(Tip, (target.Position - Tip).LengthSquared > 0.01f ? (target.Position - Tip).Normalized : Boss.Facing);
+            }
+
             // Where it runs next. A star: from corner to corner of one about whom it is after, or about the room where it is
-            // as wide as that. A step: gone, and out of another side of them, straight through. Else on from where the last
-            // one ended, through them and past.
+            // as wide as that. A step: round to another side of them, straight through. A rail: beside its dash, from the one
+            // side over to the other. A rung: one of so many side by side across whom it is after, and with a b the same
+            // again crosswise; great is the upright cross in the middle of those, last all of the rungs once more. A spoke
+            // (seed, stamen): through one middle, another way each time. Else on from where the last one ended, through them
+            // and past.
             DeviceSpot Stroke(BossBeat beat, int run, Player target)
             {
-                Vec2 from, to;
                 if (Is(beat, "cutstar"))
                 {
                     int corners = beat.Again, skip = corners > 4 ? corners / 2 : 1;
                     if (run == 0)
                     {
                         _heart = beat.Gap >= 9 ? Boss.Home : target.Position;
-                        var back = (_tip ?? Boss.Position) - _heart;
-                        _corner = back.LengthSquared > 0.01f ? back.Angle : 0;
+                        _turn = Off(_heart);
                     }
-                    Vec2 Corner(int i) => _heart + Vec2.FromAngle(_corner + 2 * MathF.PI * skip * i / corners) * beat.Gap;
-                    (from, to) = (Corner(run), Corner(run + 1));
+                    Vec2 Corner(int i) => _heart + Vec2.FromAngle(_turn + 2 * MathF.PI * skip * i / corners) * beat.Gap;
+                    return Run(Corner(run), Corner(run + 1));
                 }
-                else if (Is(beat, "cutstep"))
+                if (Is(beat, "cutstep"))
                 {
-                    var back = (_tip ?? Boss.Position) - target.Position;
-                    var way = Vec2.FromAngle((back.LengthSquared > 0.01f ? back.Angle : 0) + StepTurn * MathF.PI / 180);
-                    (from, to) = (target.Position + way * (beat.Size / 2), target.Position - way * (beat.Size / 2));
+                    var way = Vec2.FromAngle(Off(target.Position) + StepTurn * MathF.PI / 180);
+                    return Run(target.Position + way * (beat.Size / 2), target.Position - way * (beat.Size / 2));
                 }
-                else
+                if (Is(beat, "rail"))
                 {
-                    from = _tip ?? Boss.Position;
-                    var way = target.Position - from;
-                    float far = Math.Clamp(way.Length + StrokePast, LeastStroke, beat.Size);
-                    to = from + (way.LengthSquared > 0.01f ? way.Normalized : Boss.Facing) * far;
+                    // Two either side of the dash, whose own line is left for the sheathing.
+                    if (run == 0) (_heart, _way) = (Boss.Position + Boss.Facing * (Boss.Attack.Length / 2), Boss.Facing);
+                    float place = run - (beat.Again - 1) / 2f;
+                    return Through(_heart + new Vec2(-_way.Y, _way.X) * (beat.Gap * (place + (place < 0 ? -0.5f : 0.5f))), _way, beat.Size, turned: run % 2 == 0);
                 }
+                if (Is(beat, "rung") || Is(beat, "great") || Is(beat, "last"))
+                {
+                    if (beat.Id == "rung" && run == 0)
+                    {
+                        _heart = target.Position;
+                        _turn = Off(_heart) + MathF.PI / 4;
+                    }
+                    bool great = Is(beat, "great"), last = Is(beat, "last");
+                    int row = last ? beat.Again / 2 : beat.Again, of = last ? run % row : run;
+                    bool across = last ? run >= row : Back(beat);
+                    float angle = _turn + (great ? MathF.PI / 4 + MathF.PI / 2 * run : across ? MathF.PI / 2 : 0);
+                    var way = Vec2.FromAngle(angle);
+                    return Through(_heart + new Vec2(-way.Y, way.X) * (great ? 0 : beat.Gap * (of - (row - 1) / 2f)), way, beat.Size);
+                }
+                if (Is(beat, "seed") || Is(beat, "stamen"))
+                {
+                    if (beat.Id == "stamen" && run == 0) _heart = target.Position;
+                    if (run == 0 && !Back(beat)) _turn = Off(_heart);
+                    return Through(_heart, Vec2.FromAngle(_turn + MathF.PI / beat.Again * (run + (Back(beat) ? 0.5f : 0))), beat.Size);
+                }
+                var on = target.Position - Tip;
+                return Run(Tip, Tip + (on.LengthSquared > 0.01f ? on.Normalized : Boss.Facing) * Math.Clamp(on.Length + StrokePast, LeastStroke, beat.Size));
+            }
+
+            // Which way from there it is.
+            float Off(Vec2 middle)
+            {
+                var off = Tip - middle;
+                return off.LengthSquared > 0.01f ? off.Angle : 0;
+            }
+
+            DeviceSpot Through(Vec2 middle, Vec2 way, float size, bool turned = false) => Along(middle - way * (size / 2), middle + way * (size / 2), turned);
+
+            // Run from whichever end of it is the nearer.
+            DeviceSpot Along(Vec2 from, Vec2 to, bool turned = false)
+            {
+                var middle = Vec2.Lerp(from, to, 0.5f);
+                var inside = Boss.Arena.Keep(middle, Boss.Definition.Radius) - middle;
+                (from, to) = (from + inside, to + inside);
+                (from, to) = (Kept(from, to), Kept(to, from));
+                return _tip == null ? turned ? Run(to, from) : Run(from, to) : Vec2.Distance(Tip, to) < Vec2.Distance(Tip, from) ? Run(to, from) : Run(from, to);
+            }
+
+            // Shortened along its own way, not pushed off it, where it runs out of the room.
+            Vec2 Kept(Vec2 at, Vec2 other)
+            {
+                float far = Vec2.Distance(at, other);
+                for (float cut = 0; cut < far; cut += 0.25f)
+                {
+                    var spot = Vec2.Lerp(at, other, cut / far);
+                    if (Boss.Arena.Holds(spot, -Boss.Definition.Radius)) return spot;
+                }
+                return at;
+            }
+
+            DeviceSpot Run(Vec2 from, Vec2 to)
+            {
                 from = Boss.Arena.Keep(from, Boss.Definition.Radius);
                 to = Boss.Arena.Keep(to, Boss.Definition.Radius);
                 _tip = to;
-                return new DeviceSpot(from, (to - from).Normalized, Math.Max(2, Vec2.Distance(from, to)));
+                return new DeviceSpot(from, (to - from).LengthSquared > 1e-4f ? (to - from).Normalized : Boss.Facing, Math.Max(2, Vec2.Distance(from, to)));
             }
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
                 if (Is(beat, "petal")) _petals.Add((hazard.Position, hazard.Size));
-                if (Is(beat, "cut") && hazard.Shape == HazardShape.Line)
-                    Boss.Rides.Add(new TwinRide { From = hazard.Position, To = hazard.Position + hazard.Direction * hazard.Size, Starts = hazard.ResolveTick - Ticks(StrokeSeconds), Lands = hazard.ResolveTick });
-                if (!Is(beat, "noto")) return;
-                bool bent = hazard.Shape == HazardShape.Arc;
-                float reach = bent ? (hazard.Size + hazard.Width) / 2 : hazard.Size;
-                var cut = _opening.FirstOrDefault(c => c.Opened == 0 && c.Bent == bent && MathF.Abs((bent ? c.Radius : c.Length) - reach) < 0.1f
-                    && Vec2.Distance(c.At, hazard.Position) < 0.05f && Vec2.Dot(c.Way, hazard.Direction) > 0.999f);
-                if (cut != null) cut.Opened = hazard.Id;
+                if (hazard.Shape == HazardShape.Arc) _tip = hazard.Position;
+                if (hazard.Shape == HazardShape.Line) Go(hazard.Position, hazard.Position + hazard.Direction * hazard.Size, hazard.ResolveTick);
+                // What it does where it stands it is there for; and as the blossom is blown on it goes from flower to flower.
+                else if (hazard.Shape == HazardShape.Arc || beat.From == BeatFrom.Boss || beat.From == BeatFrom.Device && !Is(beat, "gustp")) Go(hazard.Position, hazard.Position, hazard.ResolveTick);
+                else if (Is(beat, "gustp") && hazard.Order == 0 && _petals.Count > 0 && Vec2.Distance(hazard.Position, _petals[run * 2 % _petals.Count].At + Wind.Normalized * Blown(beat, run)) < 0.05f)
+                    Go(hazard.Position, hazard.Position, hazard.ResolveTick);
+                if (Opens(beat) && _next != null)
+                {
+                    _next.Opened = hazard.Id;
+                    _next = null;
+                }
+            }
+
+            // On from the last of them: past its middle to its end, over to the start of this one, and to its middle just as
+            // it falls. Where there is no time to run and stand it is one run at one speed.
+            void Go(Vec2 from, Vec2 to, long lands)
+            {
+                var middle = Vec2.Lerp(from, to, 0.5f);
+                float half = Vec2.Distance(from, middle), most = StrokeSeconds * TicksPerSecond, into = most;
+                if (_stroke is (long, Vec2, Vec2) last && last.Tick >= World.Tick)
+                {
+                    if (last.Tick >= lands) return;
+                    _path.RemoveAll(p => p.Tick > last.Tick);
+                    float gap = lands - last.Tick, first = Vec2.Distance(last.Middle, last.End), all = first + Vec2.Distance(last.End, from) + half;
+                    float past = all > 0 ? Math.Min(most, gap * first / all) : 0;
+                    into = all > 0 ? Math.Min(most, gap * half / all) : 0;
+                    if (past > 0) _path.Add((last.Tick + past, last.End));
+                }
+                if (half < 0.01f) into = 0;
+                _path.RemoveAll(p => p.Tick > lands - into);
+                _path.Add((lands - into, from));
+                _path.Add((lands, middle));
+                if (half > 0.01f)
+                {
+                    float slide = SlideSeconds * TicksPerSecond;
+                    _path.Add((lands + slide * 0.35f, Vec2.Lerp(middle, to, 0.7f)));
+                    _path.Add((lands + slide, to));
+                }
+                _stroke = (lands, middle, to);
+            }
+
+            // Along its path. A dash or a leap of its own comes first; it goes on from wherever that has left it.
+            void Walk()
+            {
+                if (_path.Count == 0) return;
+                bool own = World.Tick > _readies && (Boss.RepeatNext || Boss.State == BossState.Telegraph && Boss.Attack != null && Boss.Attack.Shape != AttackShape.Beats && Boss.Attack.Shape != AttackShape.Burst && Boss.Attack.Shape != AttackShape.Counter);
+                if (own || Boss.State == BossState.Charge) return;
+                if (Boss.State != BossState.Telegraph && Boss.State != BossState.Recover)
+                {
+                    _path.Clear();
+                    return;
+                }
+                if (_walked != World.Tick - 1) _path.RemoveAll(p => p.Tick < World.Tick);
+                if (_path.Count == 0) return;
+                if (_walked != World.Tick - 1 || _path[0].Tick > World.Tick - 1) _path.Insert(0, (World.Tick - 1, Boss.Position));
+                _walked = World.Tick;
+                while (_path.Count > 1 && _path[1].Tick <= World.Tick) _path.RemoveAt(0);
+                var to = _path[0].At;
+                if (_path.Count > 1) to = Vec2.Lerp(to, _path[1].At, (World.Tick - _path[0].Tick) / (_path[1].Tick - _path[0].Tick));
+                else _path.Clear();
+                var step = to - Boss.Position;
+                if (step.LengthSquared > 0.0025f && World.Tick > _readies) Boss.Facing = step.Normalized;
+                Boss.Position = Boss.Arena.Keep(to, Boss.Definition.Radius);
             }
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
-                if (Is(beat, "noto"))
+                if (Opens(beat))
                 {
-                    foreach (var cut in Cuts.Where(c => c.Opened == hazard.Id)) _fallen.Add(new SamuraiCut { At = cut.At, Way = cut.Way, Length = cut.Length, Radius = cut.Radius, Since = World.Tick });
+                    foreach (var cut in Cuts.Where(c => c.Opened == hazard.Id)) _fallen.Add(new SamuraiCut { At = cut.At, Way = cut.Way, Length = cut.Length, Since = World.Tick });
                     _stale |= Cuts.RemoveAll(c => c.Opened == hazard.Id) > 0;
                 }
-                else if (!Is(beat, "cut")) return;
-                else if (hazard.Shape == HazardShape.Arc) Draw(hazard.Position, hazard.Direction, 0, (hazard.Size + hazard.Width) / 2);
-                else Draw(hazard.Position, hazard.Direction, hazard.Size, 0);
+                else if (Is(beat, "cut")) Draw(hazard.Position, hazard.Direction, hazard.Size);
             }
 
-            void Draw(Vec2 at, Vec2 way, float length, float radius)
+            void Draw(Vec2 at, Vec2 way, float length)
             {
                 while (Cuts.Count >= MostCuts) Cuts.RemoveAt(0);
-                Cuts.Add(new SamuraiCut { At = at, Way = way, Length = length, Radius = radius, Since = World.Tick });
+                Cuts.Add(new SamuraiCut { At = at, Way = way, Length = length, Since = World.Tick });
             }
 
             public override void Work(List<Player> fighters)
             {
-                World.Ride(Boss);
                 foreach (var cut in Cuts.Where(c => c.Opened == 0)) cut.At += Wind * TickSeconds;
                 bool dashing = Boss.State == BossState.Charge;
                 if (_dashing && (!dashing || Vec2.Distance(Boss.ChargeFrom, _from) > 0.01f))
                 {
                     // Where it stopped, unless the next run has already taken it elsewhere.
                     if (Vec2.Distance(Boss.ChargeFrom, _from) <= 0.01f && Boss.State != BossState.Telegraph) _last = Boss.Position;
-                    Draw(Vec2.Lerp(_from, _last, 0.5f) - _way * DashReach, _way, DashReach * 2, 0);
+                    Draw(Vec2.Lerp(_from, _last, 0.5f) - _way * DashReach, _way, DashReach * 2);
                     _dashing = false;
                 }
                 if (dashing)
@@ -204,6 +344,7 @@ namespace Game.Core
                     _last = Boss.Position;
                     _dashing = true;
                 }
+                Walk();
                 Cuts.RemoveAll(c => c.Opened == 0 && World.Tick - c.Since > Ticks(CutSeconds));
                 // The sheathing was broken off (felled, a new phase): what was opening hangs there no longer.
                 Cuts.RemoveAll(c => c.Opened != 0 && World.Hazards.All(h => h.Id != c.Opened));
@@ -226,20 +367,21 @@ namespace Game.Core
             {
                 var to = at - cut.At;
                 float along = Vec2.Dot(to, cut.Way);
-                if (cut.Bent) return MathF.Abs(to.Length - cut.Radius) <= BlossomShown && along >= to.Length * MathF.Cos(ArcSpan * MathF.PI / 360);
                 return along >= 0 && along <= cut.Length && MathF.Abs(to.X * cut.Way.Y - to.Y * cut.Way.X) <= BlossomShown;
             }
 
             public override void Forget()
             {
                 Cuts.Clear();
-                _opening.Clear();
-                _blown.Clear();
+                _path.Clear();
                 _petals.Clear();
+                _opened.Clear();
+                _next = null;
+                _stroke = null;
+                _tip = null;
                 _stale = _fallen.Count > 0;
                 _fallen.Clear();
                 if (_stale) Show();
-                _run = _runs = _old = 0;
                 _dashing = _stale = false;
             }
         }

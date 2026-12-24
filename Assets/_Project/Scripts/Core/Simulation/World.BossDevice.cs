@@ -87,6 +87,9 @@ namespace Game.Core
                 }
             }
 
+            // Whether it runs to where its next planned dash begins (PlanRecall) rather than coming out there.
+            public virtual bool Runs(Vec2 to, bool again) => false;
+
             internal void Keep(Hazard hazard, BossBeat beat, int run)
             {
                 _marks[hazard.Id] = (beat, run);

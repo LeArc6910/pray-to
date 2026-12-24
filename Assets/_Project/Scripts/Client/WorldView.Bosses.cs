@@ -682,6 +682,8 @@ namespace Game.Client
             _samuraiWind = World.BlossomWind(Mathf.Clamp(body.BossPhase, 1, 3));
             if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
             TrackSamuraiBlows();
+            // Asked also while it runs its lines: the sheathing clicks on the way (WorldView.ShrineSamurai.cs).
+            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -704,10 +706,12 @@ namespace Game.Client
                 // The dash of a cut: low, the blade out and trailing. Darting in between attacks it runs as low but
                 // with the blade still home and the hand on the hilt (2026-11-13: the blade no longer comes and goes
                 // with every dart).
-                pose = body.BossState == BossState.Charge ? SamuraiPose.Dash : SamuraiPose.Rush;
+                // Running the line it cuts, the blade is out as in a dash of its own.
+                pose = body.BossState == BossState.Charge || SamuraiCutsAsItRuns() ? SamuraiPose.Dash : SamuraiPose.Rush;
+                sector = SectorOf(facing);
                 frame = Mathf.FloorToInt(Time.time * 32) % SamuraiArt.FramesOf(pose);
             }
-            else if (SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame))
+            else if (stroke)
             {
                 // The blade out for every beat, and home for the one that opens them (WorldView.ShrineSamurai.cs).
             }
@@ -804,6 +808,7 @@ namespace Game.Client
         // While it winds up, petals stir round it; dashing, it leaves afterimages; out of a dash, the line it cut.
         void SamuraiExtras(Body body, EntityView view)
         {
+            SamuraiOverItsCuts(body);
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
@@ -863,6 +868,7 @@ namespace Game.Client
             // Afterimages all along a dash or a dart (2026-11-12, the person: "leave afterimages on the dash").
             if (darting || view.BossState == BossState.Charge) Echo(body);
             else body.Echoing = false;
+            SamuraiTrail(body, feet, moved, darting);
             // The ultimate's wind-up dims the room: the shared finisher frame now (WorldView.Finisher.cs).
             if (view.BossState == BossState.Charge)
             {

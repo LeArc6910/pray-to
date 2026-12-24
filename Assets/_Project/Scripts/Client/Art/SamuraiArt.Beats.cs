@@ -23,11 +23,11 @@ namespace Game.Client
     static partial class SamuraiArt
     {
         public static SamuraiStroke StrokeOf(string beat) =>
-            beat.StartsWith("noto", System.StringComparison.Ordinal) ? SamuraiStroke.Home
+            beat.StartsWith("noto", System.StringComparison.Ordinal) || beat == "ghost" ? SamuraiStroke.Home
             : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
             : beat is "ring" or "moon" or "spin" or "spin2" or "turn" or "core" ? SamuraiStroke.Round
             : beat.StartsWith("gust", System.StringComparison.Ordinal) ? SamuraiStroke.Gust
-            : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat is "heart" or "fall" ? SamuraiStroke.None
+            : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat.StartsWith("bloom", System.StringComparison.Ordinal) || beat is "heart" or "fall" ? SamuraiStroke.None
             : SamuraiStroke.Sweep;
 
         // The click comes this long before the first of the cuts opens.

@@ -177,6 +177,55 @@ namespace Game.Client
             return false;
         }
 
+        // A stroke lies within its run of a line: the blade is out from the start of it to the end. Going over the lines
+        // to open them it only flashes out as she passes the middle of each.
+        const float RunsBare = 0.24f, RunsFlash = 0.1f;
+
+        bool SamuraiCutsAsItRuns()
+        {
+            float now = Time.time;
+            foreach (var blow in _samuraiBlows)
+                if (Mathf.Abs(blow.Lands - now) < (blow.Stroke == SamuraiStroke.Home ? RunsFlash : RunsBare)) return true;
+            return _samuraiBare;
+        }
+
+        // Running a line, she and her afterimages are over the light of the cut she makes: it is she who cuts it, so the
+        // cut must never hide her, nor while the picture stops for a blow, nor on the way over to the next.
+        const float OverAfter = 0.15f;
+        float _samuraiOverUntil;
+
+        void SamuraiOverItsCuts(Body body)
+        {
+            var moved = body.Position - body.LastPosition;
+            if (_samuraiBlows.Count > 0 && Time.deltaTime > 0 && moved.magnitude > DartSpeed * Time.deltaTime) _samuraiOverUntil = Time.time + OverAfter;
+            if (Time.time > _samuraiOverUntil) return;
+            body.Shape.sortingOrder = FxOverOrder + 513;
+            body.Glow.sortingOrder = FxOverOrder + 514;
+        }
+
+        // The blossom that trails behind her as she runs, one petal for so much of the way however far a frame takes her,
+        // and the dust and blossom where she slides to a stand.
+        const float PetalEvery = 0.55f;
+        float _samuraiTrailed;
+        bool _samuraiRunning;
+
+        void SamuraiTrail(Body body, Vector3 feet, Vector3 moved, bool running)
+        {
+            float far = moved.magnitude;
+            if (running && far > 1e-3f && far < 8)
+            {
+                var back = moved / -far;
+                for (_samuraiTrailed += far; _samuraiTrailed >= PetalEvery; _samuraiTrailed -= PetalEvery)
+                    Petals(feet + back * Mathf.Min(far, _samuraiTrailed) + new Vector3(0, UnityEngine.Random.Range(0.2f, 1.2f), 0), back + (Vector3)At3(_samuraiWind) * 0.4f, 1, 1.4f, 0.9f, 0.15f);
+            }
+            else if (_samuraiRunning && !running)
+            {
+                Shockwave(feet, 1.5f, new Color(1f, 0.86f, 0.93f, 0.6f));
+                Petals(feet + new Vector3(0, 0.15f, 0), Vector3.zero, 6, 2.6f, 0.8f, 0.4f);
+            }
+            _samuraiRunning = running;
+        }
+
         static int KeyOf(SamuraiBlow blow) => blow.Cause * 256 + blow.Beat;
 
         // The guard against the scabbard: every line there shivers at once.

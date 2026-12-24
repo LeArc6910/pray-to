@@ -94,7 +94,7 @@ namespace Game.Core.Tests
             var drawn = new List<(World.SamuraiCut Cut, Vec2 At, long Since)>();
             var burst = new List<(Hazard Hazard, long Since)>();
             bool fallen = false;
-            Strike(world, boss, "ougi", 8, () =>
+            Strike(world, boss, "ougi", 11, () =>
             {
                 foreach (var cut in Sheath(boss).Cuts)
                     if (drawn.All(d => d.Cut != cut)) drawn.Add((cut, cut.At, world.Tick));
@@ -109,8 +109,10 @@ namespace Game.Core.Tests
             {
                 Assert.AreEqual(HazardShape.Line, burst[i].Hazard.Shape, "straight, every one");
                 var blown = drawn[i].At + World.BlossomWind(3) * ((burst[i].Since - drawn[i].Since) * World.TickSeconds);
-                Assert.Less(Vec2.Distance(blown, burst[i].Hazard.Position), 0.3f, "the first drawn is the first to burst, where the wind has brought it");
-                Assert.Greater(Vec2.Dot(drawn[i].Cut.Way, burst[i].Hazard.Direction), 0.999f);
+                blown += drawn[i].Cut.Way * (drawn[i].Cut.Length / 2);
+                var off = Middle(burst[i].Hazard) - blown;
+                Assert.Less(MathF.Abs(Vec2.Dot(off, new Vec2(-drawn[i].Cut.Way.Y, drawn[i].Cut.Way.X))), 0.3f, "the first drawn is the first to burst, where the wind has brought it");
+                Assert.Greater(MathF.Abs(Vec2.Dot(drawn[i].Cut.Way, burst[i].Hazard.Direction)), 0.999f);
                 Assert.Greater(burst[i].Hazard.Width, 2.9f, "far wider than the line itself");
             }
             Assert.IsTrue(fallen, "its blossom lies where it opened");
@@ -119,26 +121,48 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, boss.Floor.Spoilt, "and so is the blossom, in time");
         }
 
-        // It does not swing from where it stands: it runs the line, and the star's next one sets off from there.
+        // 2026-12-24, the person: it should move much, and in its straight attacks the boss itself moves as it strikes.
+        // Every line of every attack of its that hurts is one it runs: at its middle as it falls, from the one end to the
+        // other about then, one line at a time; and it runs there, it is never put there.
         [Test]
-        public void ItRunsEveryCutItselfAndTheStarIsOneStroke()
+        public void EveryStraightLineIsOneItRunsItself()
         {
-            var world = Hall(out var boss, out _);
-            boss.Phase = 3;
-            var drawn = new List<(Vec2 From, Vec2 To)>();
-            var seen = new HashSet<World.SamuraiCut>();
-            Strike(world, boss, "ougi", 2.4f, () =>
-            {
-                foreach (var cut in Sheath(boss).Cuts.Where(c => c.Opened == 0))
+            foreach (int phase in new[] { 1, 2, 3 })
+                foreach (var attack in Bosses.Staged.Find("shrine_samurai").Attacks.Where(a => a.Phases.Count == 0 || a.Phases.Contains(phase)))
                 {
-                    if (!seen.Add(cut)) continue;
-                    drawn.Add((cut.At, cut.At + cut.Way * cut.Length));
-                    Assert.Less(Vec2.Distance(boss.Position, drawn.Last().To), 0.4f, $"cut {drawn.Count} ends where it stands");
+                    var world = Hall(out var boss, out var player);
+                    boss.Phase = phase;
+                    var lines = new Dictionary<int, Hazard>();
+                    var trail = new List<(long Tick, Vec2 At, bool Own)>();
+                    Assert.IsTrue(world.ForceAttack(boss, attack.Id));
+                    Run(world, 10, () =>
+                    {
+                        if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
+                        if (attack.Shape == AttackShape.Counter && boss.State == BossState.Telegraph) world.Hurt(boss, player, 1);
+                        trail.Add((world.Tick, boss.Position, boss.State != BossState.Recover && boss.State != BossState.Telegraph));
+                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) != null)) lines[hazard.Id] = hazard;
+                    });
+                    string where = $"{attack.Id} in phase {phase}";
+                    if (attack.Beats.Any(b => b.InPhase(phase) && b.Shape == HazardShape.Line)) Assert.IsNotEmpty(lines, where);
+                    long before = 0;
+                    foreach (var line in lines.Values.OrderBy(l => l.ResolveTick))
+                    {
+                        string which = $"{where}, {IdOf(boss, line) ?? line.Beat.ToString()} at {line.ResolveTick - trail[0].Tick}";
+                        Assert.Greater(line.ResolveTick, before + 6, $"{which}: one at a time");
+                        before = line.ResolveTick;
+                        Vec2 At(long tick) => trail.First(t => t.Tick == tick).At;
+                        Assert.Less(Vec2.Distance(At(line.ResolveTick), Middle(line)), 1.8f, $"{which}: at its middle as it falls");
+                        var near = trail.Where(t => Math.Abs(t.Tick - line.ResolveTick) <= World.Ticks(0.45f)).Select(t => t.At).ToList();
+                        Assert.Less(near.Min(a => Vec2.Distance(a, line.Position)), 2.2f, $"{which}: from its start");
+                        Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
+                    }
+                    for (int i = 1; i < trail.Count; i++)
+                        if (!trail[i].Own && !trail[i - 1].Own)
+                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 4.2f, $"{where}: it runs, at {i}");
                 }
-            });
-            Assert.GreaterOrEqual(drawn.Count, 5);
-            for (int i = 1; i < 5; i++) Assert.Less(Vec2.Distance(drawn[i - 1].To, drawn[i].From), 0.3f, $"cut {i} begins where the last one ended");
         }
+
+        static Vec2 Middle(Hazard line) => line.Position + line.Direction * (line.Size / 2);
 
         // The blossom of the last line opened goes on downwind; when the wind turns, it comes back over.
         [Test]
@@ -159,8 +183,10 @@ namespace Game.Core.Tests
             Assert.IsTrue(gusts.Any(g => IdOf(boss, g) == "gust") && gusts.Any(g => IdOf(boss, g) == "gustb"));
             foreach (var gust in gusts)
             {
-                var from = opened.Last(o => Vec2.Dot(o.Direction, gust.Direction) > 0.999f);
-                float down = Vec2.Dot(gust.Position - from.Position, World.BlossomWind(1));
+                var from = opened.Last();
+                Assert.Greater(MathF.Abs(Vec2.Dot(from.Direction, gust.Direction)), 0.999f, "along the last of them");
+                var aside = new Vec2(-from.Direction.Y, from.Direction.X);
+                float down = Vec2.Dot(gust.Position - from.Position, aside) * Vec2.Dot(aside, World.BlossomWind(1));
                 if (gust.Beat == gusts[0].Beat) Assert.Greater(down, 0.1f, "down the wind first");
                 else Assert.Less(down, -0.1f, "then back up it");
             }
@@ -187,34 +213,24 @@ namespace Game.Core.Tests
             Assert.IsTrue(cut, "along the way it ran");
         }
 
-        // Its cross does not sheathe the sword: what a run cuts waits, and goes with the first of the next sheathing.
+        // Broken off, it leaves its lines hanging; they are not the next attack's, which opens only those it runs.
         [Test]
-        public void WhatOneAttackLeavesHangingOpensWithTheFirstOfTheNextSheathing()
+        public void WhatABrokenOffAttackLeavesHangingDoesNotOpen()
         {
-            var world = Hall(out var boss, out _);
+            var world = Hall(out var boss, out var player);
+            Strike(world, boss, "iai", 1.7f);
+            var left = Sheath(boss).Cuts.Where(c => c.Opened == 0).ToList();
+            Assert.IsNotEmpty(left);
             boss.Phase = 2;
-            bool ran = false;
-            Strike(world, boss, "sanren", 5, () =>
+            boss.Position = boss.Home;
+            player.Position = boss.Home - new Vec2(0, 5);
+            var opened = new HashSet<int>();
+            Strike(world, boss, "sanren", 7, () =>
             {
-                ran |= boss.State == BossState.Charge;
-                Assert.IsFalse(world.Hazards.Any(h => IdOf(boss, h)?.StartsWith("noto") == true), "it is not sheathed");
+                Assert.IsFalse(Sheath(boss).Cuts.Any(left.Contains));
+                foreach (var hazard in world.Hazards.Where(h => IdOf(boss, h)?.StartsWith("noto") == true)) opened.Add(hazard.Id);
             });
-            Assert.IsTrue(ran);
-            var left = Sheath(boss).Cuts.ToList();
-            Assert.AreEqual(3, left.Count, "a line a run");
-            Assert.IsTrue(left.All(c => !c.Bent));
-            var first = new List<Hazard>();
-            int beat = 0;
-            Strike(world, boss, "iai", 6, () =>
-            {
-                foreach (var hazard in world.Hazards.Where(h => IdOf(boss, h)?.StartsWith("noto") == true))
-                {
-                    if (beat == 0) beat = hazard.Beat;
-                    if (hazard.Beat == beat && hazard.Shape == HazardShape.Line && first.All(f => f.Id != hazard.Id)) first.Add(hazard);
-                }
-            });
-            foreach (var cut in left)
-                Assert.IsTrue(first.Any(h => Vec2.Distance(h.Position, cut.At) < 0.05f && Vec2.Dot(h.Direction, cut.Way) > 0.999f), "it opens with the first");
+            Assert.AreEqual(3, opened.Count, "a line a dash");
             Assert.IsEmpty(Sheath(boss).Cuts);
         }
 
@@ -222,7 +238,7 @@ namespace Game.Core.Tests
         public void ALineLeftUnsheathedFadesAndAFightThatEndsLeavesNone()
         {
             var world = Hall(out var boss, out _);
-            Strike(world, boss, "iai", 1.6f);
+            Strike(world, boss, "iai", 1.7f);
             Assert.AreEqual(2, Sheath(boss).Cuts.Count);
             Sheath(boss).Cuts.RemoveAt(0);
             foreach (var cut in Sheath(boss).Cuts) cut.Since = world.Tick - World.Ticks(World.CutSeconds) - 1;
