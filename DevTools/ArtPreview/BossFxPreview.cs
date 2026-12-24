@@ -115,12 +115,13 @@ namespace Game.Client
             Add("crown_wraith", "rod", BossFx.CrownRod, HazardForm.Circle, 4.8f, 0, 0, bolt, r => { (r.Wide, r.Tall, r.AtY) = (176, 256, 0.66f); });
             Add("crown_wraith", "fork", BossFx.CrownFork, HazardForm.Circle, 3.8f, 0, 0, bolt, r => { r.Context.Dir = 180; r.Context.Width = 100; (r.Wide, r.Tall, r.AtX, r.AtY) = (208, 144, 0.62f, 0.5f); });
             Add("crown_wraith", "bend", BossFx.CrownBend, HazardForm.Band, 17f, 4.4f, 0, bolt, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtX, r.AtY) = (320, 112, 0.1f, 0.5f); });
-            Add("crown_wraith", "edge", BossFx.CrownDash, HazardForm.Band, 14f, 4.5f, 0, FxRamp.Spirit, r => { (r.Wide, r.Tall, r.AtX, r.AtY) = (272, 112, 0.08f, 0.5f); });
-            Add("crown_wraith", "heart", BossFx.CrownHeart, HazardForm.Circle, 7.4f, 0, 90, bolt, r => { (r.Wide, r.Tall, r.AtY) = (272, 288, 0.55f); });
+            Add("crown_wraith", "edge", BossFx.CrownDash, HazardForm.Band, 14f, 5.5f, 0, FxRamp.Gold, r => { (r.Wide, r.Tall, r.AtX, r.AtY) = (272, 112, 0.08f, 0.5f); });
+            Add("crown_wraith", "miss", BossFx.CrownMiss, HazardForm.Circle, 5.8f, 0, 0, FxRamp.Gold, r => { (r.Wide, r.Tall, r.AtY) = (240, 240, 0.5f); });
             Add("crown_wraith", "seat", BossFx.CrownSeat, HazardForm.Donut, 10f, 2.5f, 0, FxRamp.Spirit, r => { r.Context.Inner = 2.5f * T; (r.Wide, r.Tall, r.AtY) = (336, 336, 0.5f); });
             Add("crown_wraith", "close", BossFx.CrownClose, HazardForm.Circle, 4.6f, 0, 0, bolt, r => { (r.Wide, r.Tall, r.AtY) = (176, 256, 0.66f); });
             Add("crown_wraith", "hunt", BossFx.CrownHand, HazardForm.Circle, 3f, 0, 0, FxRamp.Spirit, r => { (r.Wide, r.Tall, r.AtY) = (128, 144, 0.58f); });
-            Add("crown_wraith", "grab", BossFx.CrownHand, HazardForm.Circle, 9f, 0, 0, FxRamp.Spirit, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtY) = (304, 320, 0.55f); });
+            Add("crown_wraith", "hold", BossFx.CrownHand, HazardForm.Circle, 6.6f, 0, 0, FxRamp.Spirit, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtY) = (240, 256, 0.55f); });
+            Add("crown_wraith", "drag", BossFx.CrownDrag, HazardForm.Band, 17f, 8f, 0, FxRamp.Gold, r => { (r.Wide, r.Tall, r.AtX, r.AtY) = (320, 176, 0.08f, 0.5f); });
             Add("crown_wraith", "tines", BossFx.SurgeBurst, HazardForm.Circle, 4.8f, 0, 0, FxRamp.Spirit, r => { r.Context.Motif = SurgeMotif.Tine; r.Context.Form = HazardForm.Circle; r.Context.Glow = FxRamp.Gold; (r.Wide, r.Tall, r.AtY) = (176, 176, 0.5f); });
             Add("tide_serpent", "deep_share", BossFx.Geyser, HazardForm.Circle, 1.8f, 0, 0, null, r => { r.Tone = WarnTone.Gather; r.Context.Ramp = water; r.Context.Big = true; r.Tall = 160; r.AtY = 0.78f; });
             Add("lava_titan", "slam", BossFx.Magma, HazardForm.Circle, 2.2f, 0, 0, fire, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.7f; });

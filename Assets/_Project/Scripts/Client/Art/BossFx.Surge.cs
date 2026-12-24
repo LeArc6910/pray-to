@@ -95,7 +95,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
 
                 case "crown_wraith":
-                    return new SurgeTheme(SurgeMotif.Tine, FxRamp.Spirit, FxRamp.Gold, FxRamp.Spirit);
+                    return new SurgeTheme(SurgeMotif.Tine, FxRamp.Gold, FxRamp.Gold, FxRamp.Spirit);
 
                 case "tide_serpent":
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);

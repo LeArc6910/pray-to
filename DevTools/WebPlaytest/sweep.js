@@ -2790,9 +2790,9 @@ async function leftover(browser) {
     await game.wait(1500);
     if (pc) {
       await game.send('heal; clear; boss crown_wraith use phantom_rush');
-      s = (await game.until(t => t.lineMarks >= 2, 2000)) || await game.state();
-      check(s.lineMarks >= 2, `유령 돌진: 왕관이 찍은 꼭짓점을 따라 삼각으로 달린다 (${s.lineMarks})`);
-      await game.shot('leftover-cross', '유령 돌진: 왕관을 좇는 삼각 돌진');
+      s = (await game.until(t => t.lineMarks >= 2, 2500)) || await game.state();
+      check(s.lineMarks >= 2, `유령 돌진: 달아나는 왕관을 한 줄씩 뒤쫓는다 (${s.lineMarks})`);
+      await game.shot('leftover-cross', '유령 돌진: 앞서 옮겨 앉는 왕관을 뒤쫓는 돌진');
       await game.wait(3000);
     }
 

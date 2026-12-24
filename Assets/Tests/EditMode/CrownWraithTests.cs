@@ -75,6 +75,16 @@ namespace Game.Core.Tests
             public float Size;
         }
 
+        // A figure at the end of a beat's name says which time round it is, not what it is.
+        static readonly char[] Figures = "123456789".ToCharArray();
+
+        // The times between one mark and the next of these: a waltz has a long one and two short.
+        static List<float> Gaps(IEnumerable<Mark> marks)
+        {
+            var shown = marks.Select(m => m.Shown).Distinct().OrderBy(t => t).ToList();
+            return shown.Skip(1).Zip(shown, (b, a) => b - a).ToList();
+        }
+
         // An attack as it is and then nothing else of its: every mark of its beats as it first showed.
         static List<Mark> Strike(World world, Boss boss, string attack, float seconds, Action each = null)
         {
@@ -89,7 +99,7 @@ namespace Game.Core.Tests
                 if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
                 foreach (var hazard in world.Hazards)
                     if (hazard.Beat != 0 && seen.Add(hazard.Id))
-                        marks.Add(new Mark { Beat = boss.Attack.BeatAt(hazard.Beat).Id, Shown = tick * World.TickSeconds, Hazard = hazard, At = hazard.Position, Way = hazard.Direction, Size = hazard.Size, Crown = Crown(world).Position });
+                        marks.Add(new Mark { Beat = boss.Attack.BeatAt(hazard.Beat).Id.TrimEnd(Figures), Shown = tick * World.TickSeconds, Hazard = hazard, At = hazard.Position, Way = hazard.Direction, Size = hazard.Size, Crown = Crown(world).Position });
             });
             return marks;
         }
@@ -162,18 +172,33 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ItRunsAfterItsCrownRoundThemAndThenThroughThem()
+        public void ItRunsAfterItsCrownALineAtATimeAndSnatchesAtNothing([Values(1, 2)] int phase)
         {
-            var world = Chapel(out var boss, out var player);
+            var world = Chapel(out var boss, out var player, phase);
             var been = new List<Vec2>();
-            var marks = Strike(world, boss, "phantom_rush", 6, () => { if (been.Count == 0 || (been.Last() - boss.Position).Length > 3) been.Add(boss.Position); });
+            var crowns = new List<Vec2>();
+            var marks = Strike(world, boss, "phantom_rush", 7, () =>
+            {
+                if (been.Count == 0 || (been.Last() - boss.Position).Length > 3) been.Add(boss.Position);
+                crowns.Add(Crown(world).Position);
+            });
             var edges = marks.Where(m => m.Beat == "edge").ToList();
-            Assert.AreEqual(3, edges.Count);
-            for (int i = 1; i < 3; i++) Assert.Less((edges[i].At - (edges[i - 1].At + edges[i - 1].Way * edges[i - 1].Size)).Length, 0.2f, "corner to corner");
-            var pierce = marks.Single(m => m.Beat == "pierce");
-            Assert.IsTrue(pierce.Hazard.Contains(player.Position, 0));
-            Assert.AreEqual(3, marks.Count(m => m.Beat == "tip"));
-            foreach (var edge in edges.Append(pierce)) Assert.IsTrue(been.Any(b => (b - edge.At - edge.Way * edge.Size).Length < 1.5f), "the body itself has run there");
+            Assert.AreEqual(phase == 1 ? 5 : 6, edges.Count);
+            Assert.AreEqual(edges.Count, edges.Select(m => m.Shown).Distinct().Count(), "a line at a time");
+            Vec2 End(Mark m) => m.At + m.Way * m.Size;
+            for (int i = 1; i < edges.Count; i++)
+            {
+                Assert.Less((edges[i].At - End(edges[i - 1])).Length, 0.2f, "from where the last ended");
+                // Seen before the line to it is: the crown sits there first.
+                float before = (edges[i].Shown - 0.05f) / World.TickSeconds;
+                Assert.Less(crowns.Take((int)before).Min(c => (c - End(edges[i])).Length), 0.6f, "the crown shows where the next one ends");
+            }
+            for (int i = 0; i < edges.Count; i += 3) Assert.IsTrue(edges[i].Hazard.Contains(player.Position, 0), "the long one goes through them");
+            for (int i = 2; i < edges.Count; i++) Assert.Greater((End(edges[i]) - edges[i - 2].At).Length, 2, "no shape that shuts");
+            foreach (var edge in edges) Assert.IsTrue(been.Any(b => (b - End(edge)).Length < 1.5f), "the body itself has run there");
+            var misses = marks.Where(m => m.Beat == "miss").ToList();
+            Assert.AreEqual(2, misses.Count);
+            for (int i = 0; i < 2; i++) Assert.Less((misses[i].At - End(edges[i * 3])).Length, 0.2f, "where a long one ended");
         }
 
         [Test]
@@ -182,28 +207,39 @@ namespace Game.Core.Tests
             var world = Chapel(out var boss, out _, phase);
             var marks = Strike(world, boss, "crown_ring", 8);
             var seats = marks.Where(m => m.Beat == "seat").ToList();
-            Assert.AreEqual(phase == 2 ? 5 : 7, seats.Count);
+            Assert.AreEqual(phase == 2 ? 4 : 7, seats.Count);
             foreach (var seat in seats) Assert.IsFalse(seat.Hazard.Contains(seat.At, 0), "inside the crown");
             for (int i = 1; i < seats.Count; i++)
             {
                 float step = (seats[i].At - seats[i - 1].At).Length;
-                Assert.Greater(step, 2.5f, "it never sits where it sat");
+                Assert.Greater(step, 1.8f, "it never sits where it sat");
                 Assert.Less(step, 4.2f, "nor further than a walk between two steps");
             }
+            var gaps = Gaps(seats);
+            for (int i = 0; i + 2 < gaps.Count; i += 3) Assert.Greater(gaps[i], gaps[i + 1] + 0.3f, "one long and two short");
             var close = marks.Single(m => m.Beat == "close");
             Assert.Less((close.At - seats.Last().At).Length, 0.1f, "and the last seat shuts");
             Assert.IsTrue(close.Hazard.Contains(seats.Last().At, 0));
         }
 
         [Test]
-        public void ItsHandsComeUpAlongWhereTheCrownCrawls()
+        public void ItsHandsStayClenchAtOnceAndAreDraggedToTheCrown([Values(2, 3)] int phase)
         {
-            var world = Chapel(out var boss, out _, 2);
-            var marks = Strike(world, boss, "sunken_hands", 7.5f);
+            var world = Chapel(out var boss, out var player, phase);
+            var marks = Strike(world, boss, "sunken_hands", 8f);
             var hands = marks.Where(m => m.Beat == "hunt").ToList();
-            Assert.AreEqual(8, hands.Count);
+            Assert.AreEqual(6, hands.Count);
             for (int i = 1; i < hands.Count; i++) Assert.Less((hands[i].At - hands[i - 1].At).Length, 4.2f, "a trail, each lapping the last (a pillar pushes it aside a little)");
-            Assert.Less((marks.Single(m => m.Beat == "grab").At - hands.Last().At).Length, 0.2f, "where the trail ends");
+            var gaps = Gaps(hands);
+            for (int i = 1; i < gaps.Count; i++) Assert.Greater(Math.Abs(gaps[i] - gaps[i - 1]), 0.2f, "two by two");
+            var holds = marks.Where(m => m.Beat == "hold").ToList();
+            Assert.AreEqual(1, holds.Select(m => m.Shown).Distinct().Count(), "all at once");
+            CollectionAssert.AreEquivalent(hands.Select(m => m.At), holds.Select(m => m.At), "each where it came up");
+            Assert.Greater(holds[0].Size, hands[0].Size);
+            var drags = marks.Where(m => m.Beat == "drag").ToList();
+            Assert.AreEqual(2, drags.Count);
+            foreach (var drag in drags) Assert.IsTrue(drag.Hazard.Contains(player.Position, 0), "over what lies between");
+            Assert.Less((drags[1].At - (drags[0].At + drags[0].Way * drags[0].Size)).Length, 1.5f, "and back from there");
         }
 
         [Test]
@@ -235,7 +271,14 @@ namespace Game.Core.Tests
             Assert.AreEqual(5, bows.Select(m => m.Shown).Distinct().Count(), "one at a time");
             Assert.Less((bows[0].At - boss.Position).Length, 0.5f, "itself first");
             Assert.AreEqual(4, bows.Take(4).Select(m => m.At).Distinct().Count(), "then each herald");
-            Assert.AreEqual(4, marks.Count(m => m.Beat == "court"));
+            for (int i = 0; i < 4; i++)
+            {
+                var next = (bows[(i + 1) % 4].At - bows[i].At).Normalized;
+                Assert.Greater(Vec2.Dot(bows[i].Way, next), 0.85f, "bowing to the one it goes to next, who is inside the bow");
+            }
+            var court = marks.Where(m => m.Beat == "court").ToList();
+            Assert.AreEqual(4, court.Count);
+            foreach (var one in court.Where(m => (m.At - boss.Position).Length > 0.5f)) Assert.Greater(Vec2.Dot(one.Way, (boss.Position - one.At).Normalized), 0.99f, "and all to it, come home");
         }
 
         [Test]
