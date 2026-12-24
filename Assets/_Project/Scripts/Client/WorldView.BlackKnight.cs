@@ -32,7 +32,7 @@ namespace Game.Client
             {
                 var hazard = view.State;
                 var (boss, attack) = BlowOf(hazard);
-                if (boss != KnightId || !(BeatOf(hazard) is BossBeat beat)) continue;
+                if (boss != KnightId || !(BeatOf(hazard) is BossBeat beat) || KnightArt.ByItself(beat.Id)) continue;
                 _knightSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 bool ran = KnightArt.RunsOn(beat.Id);
@@ -56,13 +56,19 @@ namespace Game.Client
         // Where one of his beats lands. A beat of many marks (a star of splits) is heard and felt once.
         bool KnightBeatLanded(HazardState hazard, BossBeat beat)
         {
+            // His blue blow lights the splits cold, all the others red.
+            bool cold = BlowOf(hazard).Attack == "azure";
+            var glow = cold ? FxRamp.Cold : FxRamp.Blood;
+            var gap = cold ? KnightArt.StoneGap.Cold : KnightArt.StoneGap.Red;
             var at = At3(hazard.Position);
             var along = At3(hazard.Direction);
             bool once = KyleOnce(_knightStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
             if (once) KnightSwings++;
-            var c = new BossContext { Ramp = FxRamp.Dust, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width };
+            var c = new BossContext { Ramp = glow, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Shape == HazardShape.Cone ? hazard.Width : hazard.Width * Ppu };
             string id = beat.Id;
             bool Named(string name) => id.StartsWith(name, System.StringComparison.Ordinal);
+            // Burnt faintly in iron grey: what the eye should follow is the stones and the red in the splits.
+            void Lands(FxRamp ramp = FxRamp.Smoke, float strength = 0.45f) => BlastLanded(hazard, ramp, sparks: false, light: false, wave: false, strength: strength);
             void Jolt(float stop, float shake)
             {
                 if (!once) return;
@@ -71,86 +77,90 @@ namespace Game.Client
             }
             if (Named("crack"))
             {
-                // The hammer's own hole once; from it each split runs off, a black line jagged from end to end.
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
+                // The hammer's own hole once; from it each split runs off, jagged from end to end, red showing in it.
+                Lands();
                 if (once)
                 {
-                    Impact(at, 1.1f);
+                    // One hole, however many splits he strikes out of it: dust at every one would hide him the whole while.
+                    if (KyleOnce(_knightStruck, ~(hazard.Cause * 256 + hazard.Beat), 4)) ImpactIn(at, 1.1f, IronDust, FxRamp.Smoke);
+                    else Jolt(0.04f, 0.3f);
                     Hear(Sound.KnightCrack, at);
                 }
-                for (float d = 1; d < hazard.Size; d += 2.2f) Chips(at + along * d, Vector3.up, FxRamp.Dust, 1, 14, 120);
+                for (float d = 1; d < hazard.Size; d += 2.2f) Chips(at + along * d, Vector3.up, FxRamp.Smoke, 1, 14, 120);
+                AddBossFx(BossFx.KnightRide, at, c);
                 Splinter(at, along, hazard.Size);
+                return true;
+            }
+            if (Named("ride"))
+            {
+                Lands(glow, 0.35f);
+                AddBossFx(BossFx.KnightRide, at, c);
+                Jolt(0.06f, 0.35f);
+                if (once) Hear(Sound.KnightCrack, at, 0.8f);
+                return true;
+            }
+            if (Named("red"))
+            {
+                Lands(glow, 0.5f);
+                AddBossFx(BossFx.KnightDraw, at, c);
+                Jolt(0.07f, 0.4f);
+                if (once) Hear(Sound.KnightFault, at, 0.8f);
                 return true;
             }
             if (Named("fault"))
             {
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                c.Width = hazard.Width * Ppu;
+                Lands(glow, 0.55f);
                 AddBossFx(BossFx.KnightFault, at, c);
+                RaiseLips(hazard, gap, 0.16f);
                 KnightFaults++;
                 Jolt(0.13f, 0.6f);
                 if (once) Hear(Sound.KnightFault, at);
                 return true;
             }
-            if (Named("slab"))
+            if (Named("topple"))
             {
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
+                // It comes down flat along the lane and breaks up as it lies.
+                Lands();
+                _slabsFell.Add((at, Time.time));
+                AddBossFx(BossFx.KnightTopple, at, c);
+                RaiseRow(hazard, 4, KnightArt.StoneGap.Dark, 0.14f, 0.55f);
+                KnightSlabs++;
+                Jolt(0.12f, 0.6f);
+                if (once) Hear(Sound.Boom, at, 0.8f);
+                return true;
+            }
+            if (hazard.Shape == HazardShape.Line)
+            {
+                // Flagstones up out of the floor: along a split one after another, or each square its own block.
+                bool wave = Named("wave");
+                Lands(cold ? FxRamp.Cold : FxRamp.Smoke, cold ? 0.4f : 0.45f);
+                c.Ramp = cold ? FxRamp.Cold : wave ? glow : FxRamp.Smoke;
                 AddBossFx(BossFx.KnightSlab, at, c);
+                if (!Named("stand")) RaiseRow(hazard, wave ? 20 : 16, gap, 0.16f);
                 KnightSlabs++;
                 Jolt(0.08f, 0.42f);
                 if (once) Hear(Sound.KnightSlab, at + along * hazard.Size * 0.3f);
-                return true;
-            }
-            if (Named("lip") || Named("plate"))
-            {
-                // The stones thrown up by themselves (the layers every beat gets, in stone): only felt and heard here.
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                if (hazard.Shape == HazardShape.Cone) AddBossFx(BossFx.KnightSlab, at, c);
-                KnightSlabs++;
-                Jolt(0.08f, 0.45f);
-                if (once) Hear(Sound.KnightSlab, at + along * hazard.Size * 0.3f);
-                return true;
-            }
-            if (hazard.Shape == HazardShape.Ring && !Named("wave"))
-            {
-                // The floor falling in round the middle of the hall, a ring at a time.
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                KnightSlabs++;
-                Jolt(0.08f, 0.45f);
-                if (once) Hear(Sound.KnightSlab, at);
                 return true;
             }
             switch (id)
             {
                 case "cut":
                 case "back":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
+                    Lands();
                     AddBossFx(BossFx.Sweep, at, c);
                     Jolt(0.09f, 0.35f);
                     if (once) Hear(Sound.Thump, at, 1);
                     return true;
-                case "wave" when hazard.Shape == HazardShape.Circle:
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Spike, at, c);
-                    Jolt(0, 0.2f);
-                    if (once) Hear(Sound.Thump, at, 0.8f);
-                    return true;
-                case "fall":
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    AddBossFx(BossFx.Slam, at, c);
-                    Jolt(0, 0.2f);
-                    if (once) Hear(Sound.Break, at, 0.8f);
-                    return true;
                 default:
-                    // The hammer into the floor at his feet: all of the mark breaks.
-                    BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-                    if (once) Impact(at, 1.5f);
-                    if (hazard.Shape == HazardShape.Circle)
-                    {
-                        Cracks(at, hazard.Size * 0.9f, 7);
-                        c.Plain = true;
-                        AddBossFx(BossFx.Slam, at, c);
-                    }
+                    // The hammer into the floor at his feet: all of the mark breaks, and a ring of stones jumps round it.
+                    Lands(id == "core" ? glow : FxRamp.Smoke, 0.5f);
+                    if (once) ImpactIn(at, 1.5f, IronDust, FxRamp.Smoke);
+                    if (hazard.Shape != HazardShape.Circle) return true;
+                    Cracks(at, hazard.Size * 0.9f, 7);
+                    c.Plain = true;
+                    c.Ramp = id == "core" ? glow : FxRamp.Smoke;
+                    AddBossFx(BossFx.Slam, at, c);
+                    RaiseRing(hazard, id == "core" ? gap : KnightArt.StoneGap.Dark);
                     return true;
             }
         }

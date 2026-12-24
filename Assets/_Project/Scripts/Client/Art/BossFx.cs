@@ -199,8 +199,9 @@ namespace Game.Client
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
-        // The black knight's broken floor (BossFx.BlackKnight.cs): a split torn open, the stones between two dropped.
-        KnightFault, KnightSlab,
+        // The black knight's broken floor (BossFx.BlackKnight.cs): a split torn open; the dust round flagstones coming up;
+        // the hammer's blow running along a split, and the glow drawn back in along one; a standing stone fallen over.
+        KnightFault, KnightSlab, KnightRide, KnightDraw, KnightTopple,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

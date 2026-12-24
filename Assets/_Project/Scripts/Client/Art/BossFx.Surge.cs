@@ -80,7 +80,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Blade, FxRamp.Mist, FxRamp.Mist, FxRamp.Leaf);
 
                 case "black_knight":
-                    return new SurgeTheme(SurgeMotif.Stone, FxRamp.Fire, FxRamp.Steel, FxRamp.Danger);
+                    return new SurgeTheme(SurgeMotif.Stone, FxRamp.Blood, FxRamp.Steel, FxRamp.Danger);
 
                 case "void_lord":
                     return new SurgeTheme(SurgeMotif.Star, FxRamp.Violet, FxRamp.Violet, FxRamp.Cold);

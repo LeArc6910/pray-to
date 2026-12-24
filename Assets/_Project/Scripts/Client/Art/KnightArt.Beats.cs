@@ -22,7 +22,7 @@ namespace Game.Client
     static partial class KnightArt
     {
         // Longest his hammer stays where it struck before it is hauled out for the next.
-        const float StaysDown = 0.32f;
+        const float StaysDown = 0.5f;
 
         public static KnightPose BlowOfBeat(string attack, string beat) => (attack, beat) switch
         {
@@ -32,7 +32,10 @@ namespace Game.Client
         };
 
         // A beat that runs on by itself after its first blow, so the hammer does not come down again for it.
-        public static bool RunsOn(string beat) => beat == "wave";
+        public static bool RunsOn(string beat) => beat == "wave" || beat == "ride" || beat == "red";
+
+        // One the floor does of itself: no blow of his at all, he stands over the hammer where it struck.
+        public static bool ByItself(string beat) => beat is "lip" or "slab" or "plate" or "blue" or "stand" or "topple";
 
         // His pose for the strokes (in the order they land), or false when none has him.
         public static bool StrokeFrame(IReadOnlyList<KnightStroke> strokes, float now, out KnightPose pose, out int frame, out KnightStroke stroke)
@@ -49,7 +52,7 @@ namespace Game.Client
             }
             if (next != null)
             {
-                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.4f * (next.Lands - last.Lands)));
+                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.55f * (next.Lands - last.Lands)));
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (now >= next.Lands - swing)

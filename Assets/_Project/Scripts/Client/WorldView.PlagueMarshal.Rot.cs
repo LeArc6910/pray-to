@@ -339,14 +339,14 @@ namespace Game.Client
                         _rotGone.Add(pair.Key);
                         continue;
                     }
-                    var light = patch.Kind == BossFloor.Cracked ? CrackHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
+                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
                     light.a = 1 - healing;
                     patch.Renderer.color = light;
                     continue;
                 }
                 if (patch.Kind == BossFloor.Frost) rimed++;
                 else if (patch.Kind == BossFloor.Embers) burning++;
-                else if (patch.Kind == BossFloor.Cracked) cracked++;
+                else if (IsSplit(patch.Kind)) cracked++;
                 else shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
                 if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
@@ -369,8 +369,8 @@ namespace Game.Client
                         // The devourer draws its own holes (WorldView.VoidDevourer.Beats.cs).
                         if (kind == BossFloor.Clean || kind == BossFloor.Swallowed) continue;
                         spoilt.Add((x, y));
-                        int mask = (floor.At(x + 1, y) == kind ? 1 : 0) | (floor.At(x, y + 1) == kind ? 2 : 0)
-                            | (floor.At(x - 1, y) == kind ? 4 : 0) | (floor.At(x, y - 1) == kind ? 8 : 0);
+                        int mask = (Joins(kind, floor.At(x + 1, y)) ? 1 : 0) | (Joins(kind, floor.At(x, y + 1)) ? 2 : 0)
+                            | (Joins(kind, floor.At(x - 1, y)) ? 4 : 0) | (Joins(kind, floor.At(x, y - 1)) ? 8 : 0);
                         if (!_rot.TryGetValue((x, y), out var patch))
                         {
                             patch = new RotPatch { Renderer = Renderer(_root.transform, "Rot", null, Color.clear), Kind = kind, Variant = (int)((uint)(x * 73856093 ^ y * 19349663) % PlagueMarshalArt.RotVariants), Since = Time.time };
@@ -394,15 +394,22 @@ namespace Game.Client
             {
                 if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
                 pair.Value.Healed = Time.time;
-                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : pair.Value.Kind == BossFloor.Cracked ? FxRamp.Dust : FxRamp.Leaf, 1, 14, 60);
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
             }
         }
 
+        // The black knight's splits, glowing or gone dark: the one runs on into the other.
+        static bool IsSplit(byte kind) => kind == BossFloor.Cracked || kind == BossFloor.Riven;
+
+        static bool Joins(byte kind, byte next) => kind == next || IsSplit(kind) && IsSplit(next);
+
         static Sprite RotSprite(byte kind, int mask, int variant, int frame)
         {
+            if (kind == BossFloor.Riven) frame = 0;
             long key = 9L << 40 | (long)kind << 24 | (long)mask << 16 | (long)variant << 8 | (long)frame;
             return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => kind == BossFloor.Rotten ? PlagueMarshalArt.RotTile(mask, variant, frame)
-                : kind == BossFloor.Cracked ? KnightArt.CrackTile(mask, variant)
+                : kind == BossFloor.Cracked ? KnightArt.CrackTile(mask, variant, frame)
+                : kind == BossFloor.Riven ? KnightArt.CrackTile(mask, variant)
                 : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }

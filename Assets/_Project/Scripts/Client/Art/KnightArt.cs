@@ -1333,13 +1333,19 @@ namespace Game.Client
 
         // A tile of floor his hammer has split (Docs/BossRemake.md 4.1). mask: which neighbours are split too (1 right,
         // 2 up, 4 left, 8 down); the split runs to each of them through the middle of the shared edge, dark, with the lip
-        // away from the light worn pale, and chips of flagstone lying by it.
-        public static PixelImage CrackTile(int mask, int variant)
+        // away from the light worn pale, and chips of flagstone lying by it. Lit 0 to 3: the red of the deep showing in it, a
+        // frame of its breathing; -1 for one that has gone dark.
+        public static PixelImage CrackTile(int mask, int variant, int lit = -1)
         {
             const int S = TileArt.Size;
             var image = new PixelImage(S, S);
             var split = new bool[S, S];
             Rgba deep = new Rgba(10, 7, 9), dark = new Rgba(24, 18, 20, 235), lip = new Rgba(168, 156, 146, 225), stone = new Rgba(104, 95, 92, 235);
+            if (lit >= 0)
+            {
+                (deep, dark) = lit == 0 ? (Rgba.Hex("#D23A3A"), Rgba.Hex("#7A1620")) : lit == 2 ? (Rgba.Hex("#FF8A6A"), Rgba.Hex("#A01C26")) : (Rgba.Hex("#E8584A"), Rgba.Hex("#8E1922"));
+                lip = new Rgba(196, 150, 146, 235);
+            }
             int mx = 7 + (int)(PixelNoise.Hash(variant, 3, 907) % 3), my = 7 + (int)(PixelNoise.Hash(variant, 5, 907) % 3);
             void Way(int ex, int ey, int salt)
             {

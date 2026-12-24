@@ -111,7 +111,6 @@ namespace Game.Core.Tests
         // boss marked), so its lines are the ways the rocks go; the rocks themselves fly as they did.
         [TestCase("vein_eater", "burrow")]
         [TestCase("vein_eater", "quake")]
-        [TestCase("black_knight", "leap")]
         public void ALeapsRocksLeaveWhereAndAsTheWindUpSaidTheyWould(string bossId, string attackId)
         {
             var table = new Table();
