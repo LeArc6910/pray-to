@@ -137,3 +137,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 광맥 포식자 개성판 끝(persona/vein_eater 1cca6f3, 비교 페이지 반영). 재작업판 봇 수치가 문서 값과 다름(까닭 안 찾음). 합칠 때 공용 화면·소리 파일 여럿 겹칠 수 있음. 다음으로 쌍둥이 수문장(gate_twins) 시작.
 - 수정 거미 여왕 개성판 끝(persona/crystal_queen f5ab8c22, 비교 페이지 반영). 봇 처치 시간이 재작업판보다 긴 편(판 수 달라 참고). 합칠 때 BossMirror·BossOrder·BossFx.Surge·WorldView.Hazards 확인, 합친 뒤 여왕 구역 웹 점검. 다음으로 왕릉 거상(royal_colossus, 가지는 main에서) 시작.
 - 물살 뱀 개성판 끝(persona/tide_serpent 908006cf, 비교 페이지 반영). 영상 봇이 파도 2페이즈를 20번 맞음(물가 터짐이 빡빡한지 사람 확인). 마지막 고침 뒤 전체 시험은 Actions로만 확인. 합칠 때 PlagueMarshal.Rot·SoundArt·sweep.js 확인, `SerpentArt.Body.cs` .meta. 다음으로 모르비스(plague_marshal) 시작.
+- 쌍둥이 수문장 개성판 끝(persona/gate_twins d3db4bcd, 비교 페이지 반영). 봇 승률이 크게 낮아짐(늘 구름 20판 11→4, 20% 놓침 8→2, 피해 3.3→9.4배) — 사람이 해 보고 어려우면 every·tell부터. 영상엔 2페이즈 회오리의 불씨 없음. 가지는 main에서 땀. 다음으로 공허 포식자(void_devourer) 시작.
