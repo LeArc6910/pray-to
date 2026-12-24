@@ -53,6 +53,7 @@ namespace Game.Core
             }
             boss.Rides.Clear();
             score.End = boss.Position;
+            TakeStand(boss, attack, score);
             ReadyPlumes(boss, attack, score);
             if (IsClock(boss)) BeginWinding(boss, attack, score);
             boss.Score = score;
@@ -107,8 +108,9 @@ namespace Game.Core
             {
                 (size, width) = Slimmed(boss, score.Attack, beat, size, width);
                 if (goal is Vec2 end) size = Math.Min(size, Vec2.Distance(at, end) + (beat.Aim == BeatAim.Lamp ? PastLamp : PastQuill));
-                if (score.Attack.Id == EmberWheel && beat.Shape == HazardShape.Line && Tints(boss)) size = WingUntilIce(boss, at, way, size);
-                if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack))
+                if (score.Attack.Id == EmberWheel && beat.Shape == HazardShape.Line && Tints(boss) && beat.From != BeatFrom.Glass) size = WingUntilIce(boss, at, way, size);
+                if (Strides(boss, beat)) Stride(boss, score, at, lands);
+                if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack) && beat.From != BeatFrom.Glass)
                 {
                     size = ToWall(boss, at, way, size);
                     score.End = at + way * size;
@@ -144,7 +146,8 @@ namespace Game.Core
                 var of = score.Attack.Beats.Last(b => b.Id == beat.Of && !b.Repeats && b.InPhase(boss.Phase));
                 if (!score.Laid.TryGetValue((beat.Of, run % of.Again), out var was)) return;
                 foreach (var (at, way, size, width) in was.ToList())
-                    Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
+                    if (beat.From == BeatFrom.Glass) Lay(InGlass(boss, at), new Vec2(-way.X, way.Y), size, width);
+                    else Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
                         beat.Size > 0 ? beat.Size : size, beat.Width > 0 ? beat.Width : width);
                 return;
             }

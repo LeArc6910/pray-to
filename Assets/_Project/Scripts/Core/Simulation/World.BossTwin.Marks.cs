@@ -81,7 +81,7 @@ namespace Game.Core
                 var middles = Enumerable.Range(0, 2 + struck.Count / 30).Select(_ => struck[roll.Next(struck.Count)]).Select(t => TileMap.Center(t.X, t.Y)).ToList();
                 struck.RemoveAll(t => middles.All(m => Vec2.Distance(m, TileMap.Center(t.X, t.Y)) > TintPatch));
             }
-            foreach (var (x, y) in struck) TintTile(boss, floor, x, y, TintOf(boss), Tick + Ticks(TintSeconds));
+            foreach (var (x, y) in struck) TintTile(boss, floor, x, y, TintOf(boss), Tick + Ticks(TintLasts(boss.IsSecond, x + 0.5f - boss.Home.X)));
             if (attack == DoorVow) TurnVow(BrandOf(boss));
         }
 
@@ -149,6 +149,7 @@ namespace Game.Core
             TintWaves(boss);
             if (boss.IsSecond) return;
             CircleTwins(boss);
+            TurnBackToBack(boss);
             var floor = boss.Floor;
             if (boss.Tint is TwinTint tint)
             {
@@ -238,9 +239,9 @@ namespace Game.Core
         const float RideSeconds = 0.22f, BackToBack = 1.3f;
 
         // What the two beat together comes from where the first stands, not from two places.
-        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
+        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => FaceToFace(boss, attack) ? boss.Stand : boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
 
-        static bool Slides(BossAttack attack) => attack.Beats.Any(b => b.From == BeatFrom.End);
+        static bool Slides(BossAttack attack) => attack.Beats.Any(b => b.From == BeatFrom.End && b.Shape == HazardShape.Line);
 
         // How far the ground reaches from there, a body's width short of the wall.
         static float ToWall(Boss boss, Vec2 at, Vec2 way, float most)
@@ -281,7 +282,7 @@ namespace Game.Core
         static Vec2 CircleSpot(Boss boss, float angle)
         {
             var way = Vec2.FromAngle(boss.IsSecond ? angle + MathF.PI : angle);
-            return boss.Arena.Keep(boss.Home + way * Math.Min(CircleMost, Math.Max(3, boss.Arena.Reach(way) - CircleInset)), boss.Definition.Radius);
+            return boss.Arena.Keep(boss.Home + way * Math.Min(CircleMost, Math.Max(3, boss.Arena.Reach(way) - CircleInset)) * boss.Lead.CordLeft, boss.Definition.Radius);
         }
 
         const float CircleMost = 11;
@@ -293,6 +294,7 @@ namespace Game.Core
             var bodies = new[] { boss, boss.Twin };
             if (boss.State == BossState.Telegraph)
             {
+                boss.CordLeft = 1;
                 foreach (var body in bodies)
                 {
                     var way = CircleSpot(body, boss.CircleAngle) - body.Position;
@@ -301,8 +303,11 @@ namespace Game.Core
                 }
                 return;
             }
-            if (boss.State != BossState.Recover || !_hazards.Any(h => h.Shape == HazardShape.Cord && h.Source == boss.Id)) return;
-            boss.CircleAngle += boss.CircleSide * CircleTurn * TickSeconds;
+            if (boss.State != BossState.Recover || !(_hazards.FirstOrDefault(h => h.Shape == HazardShape.Cord && h.Source == boss.Id) is Hazard cord)) return;
+            // The first half of its time the cord winds up, the two drawn in by it; then it runs out again the other way.
+            float run = (Tick - cord.StartTick) / (float)Math.Max(1, cord.ResolveTick - cord.StartTick);
+            boss.CordLeft = 1 - (1 - WoundLeast) * (1 - Math.Abs(1 - 2 * run));
+            boss.CircleAngle += (run < 0.5f ? 1 : -1) * boss.CircleSide * CircleTurn * TickSeconds;
             foreach (var body in bodies)
             {
                 body.Position = CircleSpot(body, boss.CircleAngle);

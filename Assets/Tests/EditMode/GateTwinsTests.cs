@@ -397,22 +397,157 @@ namespace Game.Core.Tests
             Assert.IsFalse(frost.Attacks.Any(a => a.Warning == AttackWarning.Strong && a.InPhase(1)));
         }
 
+        // ---- The mirror between the two (World.BossTwin.Glass.cs, Docs/BossPersonality.md) ----
+
         [Test]
-        public void TheySweepBackToBackAndTheCordGoesRound()
+        public void TheyCutFaceToFaceAcrossWhoeverStandsBetween()
+        {
+            foreach (float off in new[] { 0f, -14f, 14f })
+            {
+                var world = Awake(out var frost, out var ember, out var player);
+                Run(world, 1);
+                player.Position = Home + new Vec2(off, -5);
+                Assert.IsTrue(world.ForceAttack(frost, World.GlassCut));
+                Run(world, frost.Attack.Telegraph - 0.1f);
+                Assert.Less(frost.Position.X, ember.Position.X - 6, $"{off}: Frost on the left, Ember on the right");
+                Assert.AreEqual(frost.Position.Y, ember.Position.Y, 0.1f);
+                Assert.Greater(frost.Facing.X, 0.9f, "each looks at the other");
+                Assert.Less(ember.Facing.X, -0.9f);
+                if (off == 0) Assert.AreEqual(player.Position.X, (frost.Position.X + ember.Position.X) / 2, 0.3f, "with the one they are after between them");
+            }
+        }
+
+        [Test]
+        public void WhatOneLaysComesUpOnTheOthersSideInTheOthersColour([Values("ice_lance", "frost_rush", "ember_spiral", "ember_sweep")] string id)
         {
             var world = Awake(out var frost, out var ember, out _);
-            Run(world, 1);
-            Assert.IsTrue(world.ForceAttack(frost, "frost_sweep"));
-            Run(world, frost.Attack.Telegraph - 0.1f);
-            Assert.Less(Vec2.Distance(frost.Position, ember.Position), 3.2f, "they have met");
+            var body = id.StartsWith("ember", StringComparison.Ordinal) ? ember : frost;
+            var other = body.Twin;
+            other.State = BossState.Recover;
+            other.StateTicks = 100000;
+            other.Score = null;
+            Run(world, 3);
+            var before = world.Hazards.ToList();
+            Assert.IsTrue(world.ForceAttack(body, id));
+            var own = new List<Hazard>();
+            var twin = new List<Hazard>();
+            Run(world, 3, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Beat > 0 && !before.Contains(h) && !own.Contains(h) && !twin.Contains(h)))
+                    (h.Source == body.Id ? own : twin).Add(h);
+            });
+            Assert.IsNotEmpty(twin);
+            foreach (var h in twin)
+            {
+                Assert.AreEqual(other.Id, h.Source);
+                var there = new Vec2(frost.Home.X * 2 - h.Position.X, h.Position.Y);
+                Assert.IsTrue(own.Any(o => o.Shape == h.Shape && Vec2.Distance(o.Position, there) < 0.05f && (h.Shape == HazardShape.Circle || Vec2.Distance(o.Direction, new Vec2(-h.Direction.X, h.Direction.Y)) < 0.05f)),
+                    $"{id}: {h.Shape} at {h.Position} is the likeness of nothing");
+            }
+        }
 
-            world = Awake(out frost, out ember, out _);
+        [Test]
+        public void WithTheOtherDownTheMirrorIsEmpty()
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            Fell(world, ember);
+            Run(world, 0.2f);
+            Assert.IsTrue(world.ForceAttack(frost, "ice_lance"));
+            Run(world, 2, () => Assert.IsFalse(world.Hazards.Any(h => h.Beat > 0 && h.Source == ember.Id)));
+        }
+
+        [Test]
+        public void TheCordWindsThemInOneWayAndRunsOutTheOther()
+        {
+            var world = Awake(out var frost, out var ember, out _);
             Assert.IsTrue(world.ForceAttack(frost, "bound_cord"));
             Run(world, frost.Attack.Telegraph + 0.2f);
-            var from = (ember.Position - frost.Position).Normalized;
-            Assert.Greater(Vec2.Distance(frost.Position, ember.Position), 12, "the cord crosses the ground");
+            float Apart() => Vec2.Distance(frost.Position, ember.Position);
+            float Angle() => (ember.Position - frost.Position).Angle;
+            float Turned(float from) => MathF.IEEERemainder(Angle() - from, 2 * MathF.PI);
+            Assert.Greater(Apart(), 12, "the cord crosses the ground");
+            var cord = world.Hazards.Single(h => h.Shape == HazardShape.Cord);
+            float whole = (cord.ResolveTick - world.Tick) * World.TickSeconds;
+            float from = Angle();
+            Run(world, 0.5f);
+            float first = Turned(from);
+            Assert.Greater(MathF.Abs(first), 0.2f, "it turns with them");
+            float least = Apart();
+            Run(world, whole - 1.2f, () => least = MathF.Min(least, Apart()));
+            Assert.Less(least, 11, "drawn in as it winds up");
+            Assert.Greater(Apart(), least + 2, "and out again");
+            from = Angle();
+            Run(world, 0.4f);
+            Assert.Less(Turned(from) * first, 0, "the other way round");
+        }
+
+        [Test]
+        public void TheFinishersAreMadeBackToBackAndTurning([Values("frost_mirror", "door_vow")] string id)
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            Assert.IsTrue(world.ForceAttack(frost, id));
+            Run(world, frost.Attack.Telegraph + 0.1f);
+            void BackToBack()
+            {
+                Assert.Less(Vec2.Distance(frost.Position, frost.Home), 1.2f, "in the middle");
+                Assert.Less(Vec2.Dot(frost.Facing, ember.Facing), -0.95f, "each looks away from the other");
+                Assert.Less(Vec2.Dot(frost.Facing, (ember.Position - frost.Position).Normalized), -0.9f);
+            }
+            BackToBack();
+            var from = frost.Facing;
+            Run(world, 1, BackToBack);
+            Assert.Less(Vec2.Dot(from, frost.Facing), 0.7f, "and they turn");
+        }
+
+        [Test]
+        public void AColourGoesOutSoonerOnTheOthersHalf()
+        {
+            var world = Quiet(out var frost, out var ember, out var player);
+            Vec2 left = Home + new Vec2(-6, -5), right = Home + new Vec2(6, -5);
+            foreach (var body in new[] { frost, ember })
+            {
+                foreach (var at in new[] { left, right }) world.LayFor(body, at, 1.2f, 10);
+                Struck(world, World.TintShort + 0.3f);
+                Assert.AreEqual(body == frost ? BossFloor.Frost : BossFloor.Clean, frost.Floor.At(left));
+                Assert.AreEqual(body == frost ? BossFloor.Clean : BossFloor.Embers, frost.Floor.At(right));
+                Struck(world, World.TintSeconds);
+            }
+        }
+
+        [Test]
+        public void FrostGoesInShortSlidesAndEmberInLongStrides()
+        {
+            var world = Awake(out var frost, out var ember, out var player);
+            world.TestGround = true;
             Run(world, 1.5f);
-            Assert.Less(MathF.Abs(Vec2.Dot(from, (ember.Position - frost.Position).Normalized)), 0.75f, "and has turned with them");
+            foreach (var body in new[] { frost, ember })
+            {
+                var steps = new List<float>();
+                int held = 0;
+                // It comes on for as long as it is not near enough for what it means to do.
+                body.Attack = body.Definition.Attacks.OrderBy(a => a.Range).First();
+                Assert.Less(body.Attack.Range, 20);
+                player.Position = Home + new Vec2(0, -16);
+                body.Position = Home + new Vec2(body.IsSecond ? 3 : -3, 14);
+                var last = body.Position;
+                body.Score = null;
+                body.State = BossState.Approach;
+                body.StateTicks = 100000;
+                body.TargetId = player.Id;
+                body.Twin.State = BossState.Recover;
+                body.Twin.StateTicks = 100000;
+                Run(world, 2.4f, () =>
+                {
+                    float gone = Vec2.Distance(last, body.Position);
+                    last = body.Position;
+                    if (body.State != BossState.Approach) return;
+                    steps.Add(gone);
+                    if (gone < 1e-4f) held++;
+                });
+                Assert.Greater(steps.Count, 20);
+                Assert.Greater(held, 5, "it stops between");
+                Assert.Greater(steps.Count - held, 8, "and goes on");
+            }
         }
 
         [Test]

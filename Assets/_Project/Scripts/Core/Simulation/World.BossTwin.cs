@@ -26,8 +26,7 @@ namespace Game.Core
         // Where they stand asleep, side by side before their gate: this far from the middle line, this far up the ground.
         public const float GateStand = 1.3f;
         public const float GateDepth = 0.55f;
-        // For a vow they glide to either side of the middle, this fast.
-        const float VowStand = 1.6f;
+        // For a finisher they glide to the middle, back to back, this fast (World.BossTwin.Glass.cs).
         const float GlideSpeed = 12;
         // The cord between them hurts for this share of its first strike, no more often than this for any one.
         const float CordShare = 0.6f;
@@ -144,8 +143,6 @@ namespace Game.Core
             _projectiles.RemoveAll(p => !p.Friendly && p.Source == boss.Id);
         }
 
-        static Vec2 VowSpot(Boss boss) => boss.Home + new Vec2(boss.IsSecond ? VowStand : -VowStand, 0);
-
         // While their vow is named both glide to its place. True once they stand there (or the finisher is no vow).
         bool GatherTwins(Boss boss)
         {
@@ -157,6 +154,7 @@ namespace Game.Core
             twin.State = BossState.Recover;
             twin.StateTicks = Ticks(0.2f);
             if (boss.Attack.Warning != AttackWarning.Strong) return true;
+            boss.VowTurn = 0;
             bool there = Glide(boss);
             return Glide(twin) && there;
         }
@@ -165,7 +163,7 @@ namespace Game.Core
         {
             var way = VowSpot(boss) - boss.Position;
             float step = GlideSpeed * TickSeconds;
-            boss.Facing = new Vec2(0, -1);
+            boss.Facing = VowFacing(boss);
             if (way.Length <= step)
             {
                 boss.Position = VowSpot(boss);
@@ -182,7 +180,7 @@ namespace Game.Core
             if (attack.Warning == AttackWarning.Strong)
             {
                 boss.Position = VowSpot(boss);
-                return new Vec2(0, -1);
+                return VowFacing(boss);
             }
             switch (attack.Shape)
             {
@@ -191,7 +189,8 @@ namespace Game.Core
                     if (boss.IsSecond) return lead.Facing * -1;
                     return new Vec2(lead.Position.X > lead.Home.X + 0.5f && lead.Position.X > lead.Twin.Position.X ? 1 : -1, 0);
                 case AttackShape.Beats:
-                    // Back to back: the first at its target, the other the other way.
+                    // Face to face across the one they cut at; else back to back, the first at its target.
+                    if (attack.Id == GlassCut) return new Vec2(boss.IsSecond ? -1 : 1, 0);
                     return boss.IsSecond ? boss.Lead.Facing * -1 : boss.Facing;
                 default:
                     var way = boss.Twin.Position - boss.Position;
@@ -217,7 +216,7 @@ namespace Game.Core
             StartTelegraph(twin, target, fighters);
             if (attack.Id == DoorVow) SwearVow(fighters);
             // It leaps in to stand back to back with the first.
-            else if (own.Shape == AttackShape.Beats)
+            else if (own.Shape == AttackShape.Beats && attack.Warning != AttackWarning.Strong && attack.Id != GlassCut)
                 twin.Rides.Add(new TwinRide { From = twin.Position, To = boss.Position - boss.Facing * BackToBack, Starts = Tick, Lands = Tick + Ticks(RideSeconds) });
         }
 
@@ -291,6 +290,8 @@ namespace Game.Core
             var twin = boss.Twin;
             if (!Standing(twin)) return;
             (boss.Position, twin.Position) = (twin.Position, boss.Position);
+            // Still face to face, for what each steps out next.
+            (boss.Facing, twin.Facing) = (twin.Facing, boss.Facing);
             foreach (var body in new[] { boss, twin })
                 _events.Add(new SimEvent(SimEventType.Cue, body.Id, amount: CueSwap, direction: body.Facing, position: body.Position));
         }
