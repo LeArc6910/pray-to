@@ -86,6 +86,13 @@ namespace Game.Client
                 pose = LavaTitanPose.Rush;
                 frame = Mathf.FloorToInt(Time.time * 14) % LavaTitanArt.FramesOf(pose);
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Spent: down on its fists, and there it stays till it is over.
+                pose = LavaTitanPose.Broken;
+                int fell = Mathf.FloorToInt(since / 0.05f);
+                frame = fell < LavaTitanArt.BrokenFall ? fell : LavaTitanArt.BrokenFall + Mathf.FloorToInt(Time.time * 6) % (LavaTitanArt.FramesOf(pose) - LavaTitanArt.BrokenFall);
+            }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && TitanStrokePose(ref sector, ref pose, ref frame))
             {
                 // Wound up again for every blow of its own (WorldView.LavaTitan.Rocks.cs).

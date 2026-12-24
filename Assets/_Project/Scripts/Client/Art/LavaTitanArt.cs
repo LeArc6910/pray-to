@@ -39,6 +39,8 @@ namespace Game.Client
         // heaving itself up and out, landing with its seams cold and dark, the lava lighting through them from its heart
         // outward, and a roar.
         Enter,
+        // Spent: a finisher nobody fell to. Down on its fists, its lava dim, a last glow in its heart.
+        Broken,
     }
 
     // The lava titan of the caldera (2026-11-28): one picture of the local image models (Z-Image-Turbo with a pixel-art
@@ -483,6 +485,7 @@ namespace Game.Client
             LavaTitanPose.Lift => 12,
             LavaTitanPose.Ignite => 18,
             LavaTitanPose.Roar => RoarRise + 4,
+            LavaTitanPose.Broken => BrokenFall + 6,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -515,6 +518,10 @@ namespace Game.Client
             LavaTitanPose.Blaze => LavaTitanPose.Ignite,
             _ => LavaTitanPose.Heave,
         };
+
+        // Broken's frames: this many going down, the rest over and over.
+        public const int BrokenFall = 10;
+        static readonly Pose Spent = P(34, 9, 26, 12, 21, -0.13f, dip: 9, heat: 0.12f, core: 0.12f, flame: 0.05f, glow: 0.08f);
 
         static Pose PoseOf(LavaTitanPose pose, int frame)
         {
@@ -572,6 +579,15 @@ namespace Game.Client
                 case LavaTitanPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(15, 40, 15, 40, -5, 0.02f, heat: 0.7f, core: 0.7f, flame: 0.8f, glow: 0.8f)), (1, RoarTop));
                     return P(25 + 3 * s, 75 + 3 * c, 25 - 3 * s, 75 - 3 * c, -12, 0.05f, heat: 0.9f + 0.1f * s, core: 1, flame: 1.2f + 0.2f * c, glow: 1, shake: 1);
+                case LavaTitanPose.Broken:
+                {
+                    if (f < BrokenFall)
+                        return Keys(f / (float)(BrokenFall - 1), (0, P(20, 35, 20, 35, -9, 0.03f, heat: 0.9f, core: 0.8f, flame: 0.3f, glow: 0.8f)), (0.35f, P(5, 26, 0, 28, 4, -0.02f, dip: 3, heat: 0.5f, core: 0.4f, flame: 0.15f, glow: 0.4f)),
+                            (0.75f, P(40, 6, 32, 9, 25, -0.17f, dip: 11, heat: 0.2f, core: 0.2f, flame: 0.05f, glow: 0.15f)), (1, Spent));
+                    // Heaving for breath, its heart flickering.
+                    float breath = (float)System.Math.Sin((f - BrokenFall) / 6f * 2 * System.Math.PI);
+                    return P(34, 9, 26, 12, 21 - 1.5f * breath, -0.13f + 0.02f * breath, dip: 9, heat: 0.12f + 0.05f * breath, core: 0.14f + 0.1f * breath, flame: 0.05f, glow: 0.08f);
+                }
                 default:
                 {
                     var blow = BlowOf(pose);

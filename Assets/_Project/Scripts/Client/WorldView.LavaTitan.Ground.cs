@@ -18,8 +18,9 @@ namespace Game.Client
         // Told of each of its marks (TrackTitanStrokes).
         void TitanWarms(HazardState hazard, BossBeat beat, float progress)
         {
-            if (TitanBeat(beat, "heat")) _titanHeat = Mathf.Max(_titanHeat, progress);
-            else if (TitanBeat(beat, "glow")) _titanStokes.Add((At3(hazard.Position), At3(hazard.Direction), hazard.Size, progress));
+            if (TitanBeat(beat, "heat") || TitanBeat(beat, "flood")) _titanHeat = Mathf.Max(_titanHeat, progress);
+            if (TitanBeat(beat, "flood") && hazard.Warning != AttackWarning.Safe) _titanFlood = Mathf.Max(_titanFlood, progress);
+            if (TitanBeat(beat, "glow")) _titanStokes.Add((At3(hazard.Position), At3(hazard.Direction), hazard.Size, progress));
         }
 
         // How hot the seams of a crust round here are, by what is coming for it.
@@ -63,7 +64,9 @@ namespace Game.Client
                 int heat = Mathf.Clamp(Mathf.FloorToInt(hot * GroundArt.TitanHeats), 0, GroundArt.TitanHeats - 1);
                 mark.Edge.sprite = TitanGround(hazard, Mathf.FloorToInt(Time.time * 5 + hazard.Id) & 1, heat);
                 mark.Edge.transform.localScale = Vector3.one;
-                mark.Edge.color = new Color(1, 1, 1, fade);
+                // In the canyon the light in the deep is what is to be seen: a crust lies thin and dull over it until a heat stokes it.
+                float dull = SceneNow is TitanCanyon ? 0.6f * (1 - hot) : 0;
+                mark.Edge.color = new Color(1 - 0.5f * dull, 1 - 0.5f * dull, 1 - 0.5f * dull, fade * (1 - dull));
                 mark.Fill.color = new Color(glow.r, glow.g, glow.b, 0);
                 if (Feel.Bits && hot > 0.6f && Random.value < Time.deltaTime * 3) Ember(hazard);
                 return true;

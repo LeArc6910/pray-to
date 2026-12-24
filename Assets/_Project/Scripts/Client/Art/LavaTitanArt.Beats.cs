@@ -28,7 +28,11 @@ namespace Game.Client
         public static LavaTitanPose? BlowOfBeat(string attack, string beat)
         {
             bool Is(string name) => beat.StartsWith(name, StringComparison.Ordinal);
-            if (Is("shard") || Is("lava_boil")) return null;
+            // Its finishers' own: called down out of the sky, the lava of the whole crater beaten up with both fists, and
+            // what comes of itself.
+            if (Is("fall")) return LavaTitanPose.Hurl;
+            if (Is("flood") && attack == "fire_rain") return LavaTitanPose.Smash;
+            if (Is("shard") || Is("lava_boil") || Is("ember") || Is("spurt")) return null;
             // A stone: smashed out of the floor, flung up at the roof, or stamped loose.
             if (Is("boulder")) return attack switch { "meteor" or "charge" => LavaTitanPose.Hurl, "fire_rain" => LavaTitanPose.Smash, "rift" => LavaTitanPose.Stomp, _ => LavaTitanPose.Smash };
             // Its heat: the arms crossed tight over the heart, then thrown wide.
@@ -53,7 +57,8 @@ namespace Game.Client
         }
 
         // One blow that runs on by itself after it has begun: its streams break out one after another, the lava runs its spiral.
-        public static bool RunsOn(string beat) => beat.StartsWith("flow", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
+        public static bool RunsOn(string attack, string beat) => attack != "fire_rain" && RunsOn(beat);
+        static bool RunsOn(string beat) => beat.StartsWith("flow", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokePose(IReadOnlyList<TitanStroke> strokes, float now, out LavaTitanPose pose, out int frame, out TitanStroke stroke)
@@ -107,25 +112,30 @@ namespace Game.Client
         public const int BoulderTurns = 12;
         const int BoulderFacets = 26;
 
+        // What is left of one: whole, half of it burst off (BoulderSplit), or worn down by one heat or by two of the
+        // finisher it hides from (World.LavaTitan.cs ChippedWide). Radius in pixels; how many of its seams run.
+        public const int Whole = 0, Halved = 1, Chipped = 2, Stub = 3;
+        static readonly (int Size, float Floor, float Radius, int Salt, float Runs)[] Cuts = { (52, 9, 20.5f, 3, 0.4f), (38, 7, 14, 7, 0.62f), (42, 7, 15.6f, 11, 0.58f), (32, 6, 11, 13, 0.8f) };
+
         // Where the picture stands: its middle this far up from the bottom, so a stone sits on its shadow.
-        public static int BoulderSize(bool split) => split ? 38 : 52;
-        public static float BoulderFloor(bool split) => split ? 7 : 9;
+        public static int BoulderSize(int cut) => Cuts[cut].Size;
+        public static float BoulderFloor(int cut) => Cuts[cut].Floor;
 
         // A block of black basalt, chipped into flat faces with lava still running in the seams between some of them. turn:
         // how far it has rolled (0 to BoulderTurns - 1), way: the way it rolls in steps of 45 degrees (0 right, 2 up).
-        // split: half of it burst off, smaller and glowing through. heat 0 to 1: how hot its seams burn.
-        public static PixelImage Boulder(bool split, int turn, int way, float heat)
+        // cut: what is left of it, the smaller the more it glows through. heat 0 to 1: how hot its seams burn.
+        public static PixelImage Boulder(int cut, int turn, int way, float heat)
         {
-            int size = BoulderSize(split);
+            int size = BoulderSize(cut), salt = Cuts[cut].Salt;
             var image = new PixelImage(size, size);
-            float radius = split ? 14f : 20.5f, cx = size / 2f, cy = size - BoulderFloor(split) - radius * 0.86f;
+            float radius = Cuts[cut].Radius, cx = size / 2f, cy = size - BoulderFloor(cut) - radius * 0.86f;
             Rgba[] stone = { new Rgba(20, 15, 21), new Rgba(36, 28, 35), new Rgba(56, 45, 51), new Rgba(82, 68, 71), new Rgba(114, 98, 97), new Rgba(150, 132, 126) };
             Rgba[] lava = { new Rgba(122, 30, 20), new Rgba(204, 62, 22), new Rgba(255, 134, 36), new Rgba(255, 216, 112) };
             // Its shadow, reddened by what drips off it.
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    float sx = (x + 0.5f - cx - 1) / (radius * 1.12f), sy = (y + 0.5f - (size - BoulderFloor(split))) / (radius * 0.4f), d = sx * sx + sy * sy;
+                    float sx = (x + 0.5f - cx - 1) / (radius * 1.12f), sy = (y + 0.5f - (size - BoulderFloor(cut))) / (radius * 0.4f), d = sx * sx + sy * sy;
                     if (d < 1) image[x, y] = d < 0.72f ? new Rgba(14, 6, 9, 170) : new Rgba(88, 24, 14, 110);
                 }
             double angle = way * Math.PI / 4, roll = turn * 2 * Math.PI / BoulderTurns;
@@ -134,11 +144,11 @@ namespace Game.Client
             var faces = new (double X, double Y, double Z, double Long)[BoulderFacets];
             for (int i = 0; i < BoulderFacets; i++)
             {
-                double z = 1 - 2 * (i + 0.5) / BoulderFacets, around = i * 2.399963 + 0.5 * SkillFx.Rnd(split ? 7 : 3, i, 51), flat = Math.Sqrt(1 - z * z);
+                double z = 1 - 2 * (i + 0.5) / BoulderFacets, around = i * 2.399963 + 0.5 * SkillFx.Rnd(salt, i, 51), flat = Math.Sqrt(1 - z * z);
                 double x = Math.Cos(around) * flat, y = Math.Sin(around) * flat;
                 double along = x * wx + y * wy, aside = -x * wy + y * wx;
                 double rolled = along * cos + z * sin, up = -along * sin + z * cos;
-                faces[i] = (rolled * wx - aside * wy, rolled * wy + aside * wx, up, 0.86 + 0.2 * SkillFx.Rnd(split ? 7 : 3, i, 52));
+                faces[i] = (rolled * wx - aside * wy, rolled * wy + aside * wx, up, 0.86 + 0.2 * SkillFx.Rnd(salt, i, 52));
             }
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
@@ -162,7 +172,7 @@ namespace Game.Client
                     var colour = stone[shade];
                     double seam = best - next;
                     int pair = Math.Min(near, second) * 31 + Math.Max(near, second);
-                    bool runs = SkillFx.Rnd(pair, 5, 53) < (split ? 0.62f : 0.4f);
+                    bool runs = SkillFx.Rnd(pair, 5, 53) < Cuts[cut].Runs;
                     if (seam < 0.05)
                     {
                         float hot = (float)(1 - seam / 0.05) * 0.8f + heat * 1.6f + 0.5f * SkillFx.Rnd(pair, 6, 54);

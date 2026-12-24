@@ -29,7 +29,9 @@ namespace Game.Client
             public Vector3 At, Goal;
             public float Rolled, Hot;
             public int Way;
-            public bool Split, Seen;
+            // What is left of it (LavaTitanArt.Whole and the rest).
+            public int Cut;
+            public bool Seen;
         }
 
         readonly Dictionary<int, TitanStone> _titanStones = new Dictionary<int, TitanStone>();
@@ -51,7 +53,7 @@ namespace Game.Client
         {
             float now = Time.time;
             _titanSeen.Clear();
-            _titanHeat = 0;
+            (_titanHeat, _titanFlood) = (0, 0);
             _titanStokes.Clear();
             foreach (var view in _client.Hazards())
             {
@@ -68,7 +70,7 @@ namespace Game.Client
                 TitanWarms(hazard, beat, view.Progress);
                 if (!(LavaTitanArt.BlowOfBeat(attack, beat.Id) is LavaTitanPose blow)) continue;
                 _titanSeen.Add(hazard.Cause * 256 + hazard.Beat);
-                bool ran = LavaTitanArt.RunsOn(beat.Id);
+                bool ran = LavaTitanArt.RunsOn(attack, beat.Id);
                 if (_titanStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < TitanOneBeat))) continue;
                 bool round = hazard.Shape != HazardShape.Cone || blow == LavaTitanPose.Punch;
                 _titanStrokes.Add(new TitanStroke(hazard.Cause, hazard.Beat, now, lands, blow, round ? Vec2.Zero : hazard.Direction));
@@ -86,10 +88,26 @@ namespace Game.Client
             return true;
         }
 
-        static Sprite TitanStoneSprite(bool split, float rolled, int way, float hot)
+        static Sprite TitanStoneSprite(int cut, float rolled, int way, float hot)
         {
             int turn = ((Mathf.FloorToInt(rolled) % LavaTitanArt.BoulderTurns) + LavaTitanArt.BoulderTurns) % LavaTitanArt.BoulderTurns, heat = Mathf.Clamp(Mathf.RoundToInt(hot * 3), 0, 3);
-            return Sprites.Get($"fx/titanstone/{split}/{turn}/{way}/{heat}", () => LavaTitanArt.Boulder(split, turn, way, heat / 3f), new Vector2(0.5f, LavaTitanArt.BoulderFloor(split) / LavaTitanArt.BoulderSize(split)));
+            return Sprites.Get($"fx/titanstone/{cut}/{turn}/{way}/{heat}", () => LavaTitanArt.Boulder(cut, turn, way, heat / 3f), new Vector2(0.5f, LavaTitanArt.BoulderFloor(cut) / LavaTitanArt.BoulderSize(cut)));
+        }
+
+        // By how wide a stone is told to be: the nearest of what they come in.
+        static int TitanCut(float radius)
+        {
+            int cut = LavaTitanArt.Whole;
+            float off = 9;
+            void Try(int one, float wide)
+            {
+                if (Mathf.Abs(radius - wide) < off) (cut, off) = (one, Mathf.Abs(radius - wide));
+            }
+            Try(LavaTitanArt.Whole, World.BoulderWhole);
+            Try(LavaTitanArt.Halved, World.BoulderSplit);
+            Try(LavaTitanArt.Chipped, World.BoulderChipped);
+            Try(LavaTitanArt.Stub, World.BoulderStub);
+            return cut;
         }
 
         // What comes down on its warnings; true when that is a boulder's or its heat's own, which nothing else falls on.
@@ -97,13 +115,18 @@ namespace Game.Client
         {
             if (hazard.Warning == AttackWarning.Safe) return true;
             if (!(BeatOf(hazard) is BossBeat beat)) return false;
+            if (TitanBeat(beat, "fall") || TitanBeat(beat, "ember") || TitanBeat(beat, "spurt"))
+            {
+                TitanComes(hazard, beat, progress);
+                return true;
+            }
             if (!TitanBeat(beat, "boulder")) return hazard.Shape != HazardShape.Circle || hazard.Size > 3.5f || TitanBeat(beat, "heat");
             var at = At3(hazard.Position);
             _bossDraws.Add((BossFx.TitanFalling, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Seed = hazard.Id & 0xFFFF, Ramp = FxRamp.Fire }, at));
             if (!_titanFalls.TryGetValue(hazard.Id, out var fall))
                 _titanFalls[hazard.Id] = fall = new TitanStone { Renderer = Renderer(_root.transform, "Boulder", null, Color.white), Rolled = hazard.Id * 5 % LavaTitanArt.BoulderTurns };
             fall.Seen = true;
-            fall.Renderer.sprite = TitanStoneSprite(false, fall.Rolled + progress * 9, 2, 1);
+            fall.Renderer.sprite = TitanStoneSprite(LavaTitanArt.Whole, fall.Rolled + progress * 9, 2, 1);
             fall.Renderer.transform.localPosition = at + new Vector3(0, BossEffects.TitanHigh(progress) / Ppu - 0.9f, 0);
             fall.Renderer.sortingOrder = FootOrder(at.y - 0.9f);
             fall.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01(progress * 6));
@@ -115,9 +138,9 @@ namespace Game.Client
         {
             if (prop.Kind != PropKind.Boulder) return false;
             var goal = At3(prop.Position);
-            bool split = prop.Radius < (World.BoulderWhole + World.BoulderSplit) / 2;
+            int cut = TitanCut(prop.Radius);
             if (!_titanStones.TryGetValue(prop.Id, out var stone))
-                _titanStones[prop.Id] = stone = new TitanStone { Renderer = Renderer(_root.transform, "Boulder", null, Color.white), At = goal, Goal = goal, Rolled = prop.Id * 5 % LavaTitanArt.BoulderTurns, Hot = 1, Split = split };
+                _titanStones[prop.Id] = stone = new TitanStone { Renderer = Renderer(_root.transform, "Boulder", null, Color.white), At = goal, Goal = goal, Rolled = prop.Id * 5 % LavaTitanArt.BoulderTurns, Hot = 1, Cut = cut };
             stone.Seen = true;
             if ((goal - stone.Goal).sqrMagnitude > 0.01f)
             {
@@ -131,7 +154,7 @@ namespace Game.Client
             stone.Rolled += went / (2 * Mathf.PI * prop.Radius) * LavaTitanArt.BoulderTurns;
             // Its seams flare as it falls, rolls or is struck, then dull; lit from the side while a heat is coming.
             stone.Hot = went > 0 ? 1 : Mathf.Max(stone.Hot - Time.deltaTime * 0.8f, _titanShades.Values.Any(s => (s.At - goal).sqrMagnitude < 0.05f && s.Lands > Time.time) ? 0.7f : 0.15f + 0.12f * Mathf.Sin(Time.time * 3 + prop.Id));
-            stone.Renderer.sprite = TitanStoneSprite(split, stone.Rolled, stone.Way, stone.Hot);
+            stone.Renderer.sprite = TitanStoneSprite(cut, stone.Rolled, stone.Way, stone.Hot);
             stone.Renderer.transform.localPosition = stone.At + new Vector3(0, -prop.Radius * 0.6f, 0);
             stone.Renderer.sortingOrder = FootOrder(stone.At.y - prop.Radius * 0.6f);
             if (stone.Hot > 0.6f && Random.value < Time.deltaTime * 6) Chips(stone.At + new Vector3(Random.Range(-0.6f, 0.6f), 0.7f, 0), Vector3.up, FxRamp.Fire, 1, 8, 40);
@@ -141,10 +164,21 @@ namespace Game.Client
         // Those no longer told of: split into a smaller one, burst, run down, or gone cold and fallen apart.
         void ClearTitanStones()
         {
+            foreach (var scene in Ultimates) if (scene is TitanPlace place) place.Rests();
             Clear(_titanFalls, null);
             Clear(_titanStones, stone =>
             {
-                if (_titanStones.Values.Any(s => s != stone && s.Seen && (s.Goal - stone.Goal).sqrMagnitude < 0.05f)) return;
+                var left = _titanStones.Values.FirstOrDefault(s => s != stone && s.Seen && (s.Goal - stone.Goal).sqrMagnitude < 0.05f);
+                if (left != null)
+                {
+                    // Worn down by a heat it stood against: what broke off it flies.
+                    if (left.Cut < LavaTitanArt.Chipped) return;
+                    left.Rolled = stone.Rolled;
+                    Chips(stone.At + new Vector3(0, 0.4f, 0), Vector3.up, FxRamp.Fire, 6, 24, 200);
+                    Chips(stone.At + new Vector3(0, 0.4f, 0), Vector3.up, FxRamp.Dust, 5, 18, 200);
+                    Hear(Sound.Break, stone.At, 0.55f);
+                    return;
+                }
                 Chips(stone.At, Vector3.up, FxRamp.Dust, 6, 20, 160);
                 Explode(stone.At + new Vector3(0, 0.3f, 0), 1, FxRamp.Dust, air: true);
                 Hear(Sound.Break, stone.At, 0.7f);
@@ -192,6 +226,20 @@ namespace Game.Client
             {
                 HeatBreaksOut(hazard, at);
                 Jolt(0.1f, 0.5f);
+                return true;
+            }
+            if (TitanBeat(beat, "flood") && hazard.Shape == HazardShape.Circle && SceneOf(hazard) is TitanCrater)
+            {
+                TitanFloods(hazard, at);
+                Jolt(0.1f, 0.55f);
+                return true;
+            }
+            if (TitanBeat(beat, "fall"))
+            {
+                BlastLanded(hazard, FxRamp.Fire, sparks: false, light: false, wave: false);
+                AddBossFx(BossFx.TitanCrater, at, c);
+                Jolt(0.05f, 0.34f);
+                if (once) Hear(Sound.TitanBoulder, at);
                 return true;
             }
             if (TitanBeat(beat, "shard"))
@@ -258,7 +306,7 @@ namespace Game.Client
                     bool heavy = hazard.Size > 3.5f;
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, light: false, wave: false);
                     c.Big = heavy;
-                    c.Count = beat.Id == "gush" || beat.Id == "boil" || beat.Id == "bridge" || TitanBeat(beat, "lava_") ? 2 : 0;
+                    c.Count = beat.Id == "gush" || beat.Id == "boil" || beat.Id == "bridge" || TitanBeat(beat, "spurt") || TitanBeat(beat, "lava_") ? 2 : 0;
                     AddBossFx(BossFx.Magma, at, c);
                     Jolt(heavy ? 0.05f : 0, heavy ? 0.3f : 0.16f);
                     if (once) Hear(Sound.Boom, at, heavy ? 0.9f : 0.6f);
@@ -275,7 +323,7 @@ namespace Game.Client
             var shades = _titanShades.Values.Where(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - Time.time) < 0.3f).ToList();
             AddFlash(at, 3.4f, LavaColor, FlashKind.Ring);
             Hear(Sound.TitanHeat, at);
-            float reach = Mathf.Min(hazard.Size, 17), turn = _fxSeed % 7 * 4;
+            float reach = Mathf.Min(hazard.Size, hazard.Size > 30 ? 22 : 17), turn = _fxSeed % 7 * 4;
             for (int i = 0; i < TitanTongues; i++)
             {
                 // Its part of the ring, cut back to where the shades begin.

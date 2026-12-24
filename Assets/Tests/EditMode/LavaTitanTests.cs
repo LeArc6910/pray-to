@@ -358,5 +358,144 @@ namespace Game.Core.Tests
             Strike(world, boss, "rift", 7, () => widest = Math.Max(widest, world.Hazards.Where(h => h.Shape == HazardShape.Crack && h.Width <= 0).Select(h => h.Size).DefaultIfEmpty(0).Max()));
             Assert.AreEqual(0, widest);
         }
+
+        // ---- Its finishers (Docs/BossUltimate.md 5) ----
+
+        static readonly System.Collections.Generic.List<Vec2> HalfTiles = Enumerable.Range(0, 1600).Select(n => new Vec2(n % 40 / 2f - 9.75f, n / 40 / 2f - 9.75f)).ToList();
+
+        // Every half tile of the hall.
+        static System.Collections.Generic.List<Vec2> FloorOf(Boss boss) => HalfTiles.Select(t => boss.Home + t).Where(spot => boss.Arena.Holds(spot, 0)).ToList();
+
+        [Test]
+        public void ItsFinishersAreToldOfAndItFallsWhenNobodyDoes()
+        {
+            var titan = Bosses.Staged.Find("lava_titan");
+            foreach (var (id, down) in new[] { ("rift", World.RiftBrokenSeconds), ("fire_rain", World.EruptionBrokenSeconds) })
+            {
+                var attack = titan.Attacks.Single(a => a.Id == id);
+                Assert.IsTrue(attack.Beats.All(b => b.Tell >= 0.8f), id);
+                var rule = World.UltimateOf("lava_titan", id);
+                Assert.IsNotNull(rule, id);
+                Assert.AreEqual(down, rule.DownSeconds, id);
+                Assert.IsTrue(attack.Beats.Any(b => b.Id == rule.Last), id);
+                Assert.IsTrue(rule.Anew.All(beat => attack.Beats.Any(b => b.Id == beat)), id);
+            }
+        }
+
+        // Out of all of it, the titan is down for so long; caught by one of its marks, it is not.
+        [TestCase("rift", 2, null, World.RiftBrokenSeconds)]
+        [TestCase("rift", 3, null, World.RiftBrokenSeconds)]
+        [TestCase("rift", 2, "heat_under", 0f)]
+        [TestCase("fire_rain", 3, null, World.EruptionBrokenSeconds)]
+        [TestCase("fire_rain", 3, "flood_two", 0f)]
+        public void WithNobodyCaughtItIsTheTitanThatFalls(string id, int phase, string by, float seconds)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = phase;
+            var attack = boss.Definition.Attacks.Single(a => a.Id == id);
+            var floor = FloorOf(boss).Where(spot => boss.Arena.Holds(spot, 1)).ToList();
+            int down = 0;
+            Assert.IsTrue(world.ForceAttack(boss, id));
+            for (int i = 0; i < World.Ticks(20); i++)
+            {
+                if (boss.State == BossState.Recover && boss.RepeatsLeft == 0) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
+                if (boss.State == BossState.Stun) down++;
+                var soon = world.Hazards.Where(h => h.Source == boss.Id && !h.Safe && h.Shape != HazardShape.Rock && h.ResolveTick - world.Tick <= World.Ticks(0.25f)).ToList();
+                bool Hit(Hazard h, Vec2 spot) => h.Contains(spot, World.PlayerRadius + 0.05f) && !world.TintSpares(h, spot);
+                bool Clear(Vec2 spot) => soon.All(h => !Hit(h, spot));
+                var mark = by == null ? null : world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Beat > 0 && !h.Safe && attack.BeatAt(h.Beat)?.Id == by);
+                if (mark != null) player.Position = floor.First(spot => Hit(mark, spot));
+                else if (!Clear(player.Position)) player.Position = floor.First(Clear);
+                player.HolyShield = 0;
+                player.Health = 1000000;
+                world.Step();
+                world.TakeEvents();
+            }
+            Assert.AreEqual(World.Ticks(seconds), down, 2);
+        }
+
+        [Test]
+        public void EveryHeatTheRiftsStonesHoldOffChipsThemAndTheirShade([Values(2, 3)] int phase)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = phase;
+            var shades = new System.Collections.Generic.List<(string Beat, float Room, int Count, float Wide)>();
+            var seen = new System.Collections.Generic.HashSet<int>();
+            Assert.IsTrue(world.ForceAttack(boss, "rift"));
+            Run(world, 12, () =>
+            {
+                if (boss.Attack?.Id != "rift") return;
+                foreach (var heat in Named(world, boss, "heat").Where(h => !h.Safe && seen.Add(h.Id)).ToList())
+                {
+                    var strips = world.Hazards.Where(h => h.Safe && h.ResolveTick == heat.ResolveTick).ToList();
+                    Assert.IsNotEmpty(strips, "some shade is left");
+                    shades.Add((IdOf(boss, heat), strips.Max(s => s.Size * s.Width), strips.Count, strips.Max(s => s.Width)));
+                    Assert.IsTrue(FloorOf(boss).Any(spot => !Burns(world, boss, heat, spot)), "and someone fits in it");
+                }
+            });
+            CollectionAssert.AreEqual(new[] { "heat", "heat_under", "heat_last" }, shades.Select(s => s.Beat).Distinct().ToList());
+            var room = shades.GroupBy(s => s.Beat).Select(g => g.First()).ToList();
+            Assert.Less(room[1].Room, room[0].Room * 0.7f);
+            Assert.Less(room[2].Room, room[1].Room * 0.7f);
+            Assert.Less(room[2].Wide, 3 * World.PlayerRadius * 2 + 0.5f, "no room for three abreast in the last");
+        }
+
+        [Test]
+        public void OnlyTheNewestCrustStandsOutOfTheEruptionsLava()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            var fell = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.HashSet<Vec2>>();
+            var floods = new System.Collections.Generic.List<string>();
+            var seen = new System.Collections.Generic.HashSet<int>();
+            var before = new[] { ("flood", "fall"), ("flood_two", "fall_two"), ("flood_last", "fall_last") }.ToDictionary(p => p.Item1, p => p.Item2);
+            int most = 99;
+            Assert.IsTrue(world.ForceAttack(boss, "fire_rain"));
+            Assert.IsEmpty(Rocks(boss).Stones, "its crater swallowed what stood");
+            Run(world, 11, () =>
+            {
+                if (boss.Attack?.Id != "fire_rain") return;
+                foreach (var fall in Named(world, boss, "fall"))
+                {
+                    if (!fell.TryGetValue(IdOf(boss, fall), out var at)) fell[IdOf(boss, fall)] = at = new System.Collections.Generic.HashSet<Vec2>();
+                    at.Add(fall.Position);
+                }
+                foreach (var flood in Named(world, boss, "flood").Where(h => !h.Safe && seen.Add(h.Id)).ToList())
+                {
+                    string id = IdOf(boss, flood);
+                    floods.Add(id);
+                    foreach (var (beat, spots) in fell.Select(p => (p.Key, p.Value)))
+                        foreach (var at in spots.Where(at => beat == before[id] || fell[before[id]].All(crust => Vec2.Distance(crust, at) > 2.6f)))
+                            Assert.AreEqual(beat != before[id], Burns(world, boss, flood, at), $"{beat} under {id}");
+                    int left = fell[before[id]].Count;
+                    Assert.Less(left, most, "fewer of them every time");
+                    most = left;
+                }
+            });
+            CollectionAssert.AreEqual(new[] { "flood", "flood_two", "flood_last" }, floods);
+        }
+
+        // The hall is no round one: from wherever a heat breaks out, no corner of it is left out.
+        [Test]
+        public void ItsHeatsAndFloodsReachEveryTileOfTheHall([Values("rift", "fire_rain")] string id)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            var floor = FloorOf(boss);
+            player.Position = floor.OrderByDescending(spot => Vec2.Distance(spot, boss.Home)).First(spot => boss.Arena.Holds(spot, 0.6f));
+            var seen = new System.Collections.Generic.HashSet<int>();
+            int heats = 0;
+            Assert.IsTrue(world.ForceAttack(boss, id));
+            Run(world, 12, () =>
+            {
+                if (boss.Attack?.Id != id) return;
+                foreach (var heat in world.Hazards.Where(h => !h.Safe && h.Size >= 20 && (IdOf(boss, h)?.StartsWith("heat") == true || IdOf(boss, h)?.StartsWith("flood") == true) && seen.Add(h.Id)).ToList())
+                {
+                    heats++;
+                    Assert.IsEmpty(floor.Where(spot => !heat.Contains(spot, 0)).ToList());
+                }
+            });
+            Assert.AreEqual(3, heats);
+        }
     }
 }
