@@ -88,6 +88,9 @@ namespace Game.Client
             Add("crystal_queen", "plant", BossFx.QueenPlant, HazardForm.Circle, 2.6f, 0, 0, crystal, r => { r.Tall = 128; r.AtY = 0.7f; });
             Add("crystal_queen", "ray", BossFx.QueenRay, HazardForm.Band, 12f, 3.4f, 0, crystal, r => (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f));
             Add("crystal_queen", "ray back", BossFx.QueenRay, HazardForm.Band, 12f, 5f, 0, crystal, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f); });
+            Add("crystal_queen", "perch", BossFx.QueenPerch, HazardForm.Circle, 2.8f, 0, 0, crystal, r => { r.Tall = 128; r.AtY = 0.65f; });
+            Add("crystal_queen", "crystal shatters", BossFx.QueenShatter, HazardForm.Circle, 1.4f, 0, 0, crystal, r => { r.NoShape = true; r.Tall = 128; r.AtY = 0.65f; });
+            Add("crystal_queen", "shards lying", BossFx.QueenGlitter, HazardForm.Circle, 1, 0, 0, crystal, r => { r.Warning = true; r.NoShape = true; r.Context.Progress = 0.4f; });
             Add("crystal_queen", "bend", BossFx.QueenBend, HazardForm.Circle, 2f, 0, 0, crystal);
             Add("crystal_queen", "prism", BossFx.QueenPrism, HazardForm.Cone, 11f, 32, 0, crystal, r => { r.Context.Width = 32; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 152, 0.06f, 0.5f); });
             Add("crystal_queen", "tone", BossFx.QueenTone, HazardForm.Circle, 4.4f, 0, 0, crystal, r => (r.Wide, r.Tall, r.AtY) = (176, 176, 0.5f));

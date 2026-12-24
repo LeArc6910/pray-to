@@ -1138,6 +1138,9 @@ namespace Game.Client.Tests
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Screens.Take("queen-prism-windup");
             yield return new WaitForSecondsRealtime(2.5f);
+            // She never walks: she has sprung onto a seat of crystal, and her light leaves from there.
+            Assert.Greater(_root.View.QueenLeaps, 0, "The queen leaps to where she lets go from.");
+            yield return Screens.Take("queen-seated");
             Assert.IsTrue(World.ForceAttack(boss, "call_bats"));
             yield return new WaitForSecondsRealtime(0.55f);
             yield return Screens.Take("queen-brood-windup");
