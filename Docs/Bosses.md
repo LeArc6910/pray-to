@@ -561,7 +561,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 - **그림과 소리**: 유령 병사(`GhostSoldierArt`)가 표시 위에 걸어와 창을 겨누고 북에 맞춰 찌른다(`WorldView.GhostCompany.cs`). 병사는 표시 위에 옅게 한 번 더 그려 붉은 경고에 묻히지 않는다. 기병대는 말 탄 유령(`GhostRiderArt`, 같은 파일)이 두 줄로 달린다. 이펙트는 `BossFx.MadGeneral.cs`(혼불 초록), 몸짓은 `GeneralArt.Beats.cs`(뒤로돌아, 발 구르기), 소리는 `GeneralSound.cs`(북, 뿔피리, 창, 화살, 방패)
 - **보기**: `dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- mad_general --wide --sheet`, 병사는 `--only ghosts`. 규칙 시험은 `MadGeneralTests`
 
-**필살기 시안: 주인 잃은 말과 장군이 가리킨 분대**(2026-12-24, 가지에만 있고 게임에는 넣지 않았다. 기준과 안은 main의 `Docs/BossUltimate.md`). 앞부분의 파도·말 떼·`bands`는 그대로 두고 그 뒤에 묶음을 더했다. 새 묶음은 맞을 때마다 따로 세고(`UltimateRule.Anew`), 절반 넘는 사람이 맞지 않으면 모르그가 무너진다(유령 기병대 3초, 불화살 5초)
+**필살기 시안: 주인 잃은 말과 장군이 가리킨 분대**(2026-12-24, 가지에만 있고 게임에는 넣지 않았다. 기준과 안은 main의 `Docs/BossUltimate.md`). 앞부분의 파도·말 떼·`bands`는 그대로 두고 그 뒤에 묶음을 더했다. 새 묶음은 맞을 때마다 따로 세고(`UltimateRule.Anew`), 맞은 사람이 없으면(여럿이면 절반 이하면) 모르그가 무너진다(유령 기병대 3초, 불화살 5초)
 
 | 필살기 | 장면과 이름 | 규칙(한 번 맞으면 안다) | 끝 |
 |---|---|---|---|
