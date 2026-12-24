@@ -50,10 +50,21 @@ namespace Game.Core
         // The stroke across the petal that will be left: it leaves no line behind, but nobody waits the whole of it out there.
         const string Feint = "kasumi";
         public const float PetalOut = 7f;
-        const float PastEdge = 2;
+        const float PastEdge = 2, MostFloor = 28;
         // Nobody struck in all of it (or no more than half of a party): the flower falls on whoever drew it, and it is down
-        // on its knees so long, open to anything (Boss.State Stun, StunTakenShare).
-        public const float SamuraiBrokenSeconds = 5;
+        // on its knees so long, open to anything (World.Ultimate.cs). Out of the lesser of the two it is sooner up again.
+        public const float SamuraiBrokenSeconds = 5, RenkaBrokenSeconds = 3;
+        // Its three flashes (연화 삼섬): one cut, then two, then three, each through whom it is after and a sixth of a turn
+        // further round. Where the last of them ran lotuses open, and all the rest of the floor falls: what was run from is
+        // the one place to stand, this wide, with the samurai itself at the end of it.
+        public const float LotusWay = 3.2f, LotusTurn = 60;
+
+        static partial void ShrineSamuraiUltimates(UltimateBook book)
+        {
+            // Each sheathing of the ougi and the cuts before it are a blow of their own, and so is each flash of the renka.
+            book.Add("shrine_samurai", Ougi, new UltimateRule { Last = "openx3", Anew = new[] { "cutrim", Feint }, DownSeconds = SamuraiBrokenSeconds });
+            book.Add("shrine_samurai", Renka, new UltimateRule { Last = "lotus3", Anew = new[] { "cutren2", "cutren3" }, DownSeconds = RenkaBrokenSeconds });
+        }
 
         // Which way the blossom blows, in tiles a second: what it carries off, and what the screen shows of it.
         public static Vec2 BlossomWind(int phase) => new Vec2(phase == 2 ? 1 : -1, -0.45f).Normalized * (0.6f + 0.2f * phase);
@@ -99,16 +110,12 @@ namespace Game.Core
             int _ran;
             long _dashed;
 
-            // Whom the ougi has struck, by its marks, and when the last of it opened.
-            readonly List<Hazard> _flower = new List<Hazard>();
             // Those of its lines about to be marked, in their order.
             readonly List<SamuraiCut> _due = new List<SamuraiCut>();
-            long _opens;
 
-            // No wind blows in the ougi's night: what is cut there hangs where it was cut until the last of it is open.
-            bool Night => Boss.Attack != null && Boss.Attack.Id == Ougi;
-            // Its finishers, in which its body is twice as quick again (FinisherQuicker).
-            bool Finishing => Night || Boss.Attack != null && Boss.Attack.Id == Renka;
+            // Its finishers, in which its body is twice as quick again (FinisherQuicker). No wind blows in them: what is cut
+            // there hangs where it was cut until the last of it is open.
+            bool Finishing => Boss.Attack != null && (Boss.Attack.Id == Ougi || Boss.Attack.Id == Renka);
             Vec2 Wind => BlossomWind(Boss.Phase);
             Vec2 Tip => _tip ?? Boss.Strikes;
 
@@ -118,6 +125,8 @@ namespace Game.Core
             // Every line of the flower at once; the last time they are gone with it.
             static bool Blooms(BossBeat beat) => Is(beat, "open");
             static bool Last(BossBeat beat) => beat.Id.EndsWith("3", StringComparison.Ordinal);
+            // All of the floor but the way it last cut.
+            static bool Flowers(BossBeat beat) => Is(beat, "lotus");
             static bool Back(BossBeat beat) => beat.Id.EndsWith("b", StringComparison.Ordinal);
 
             // What another attack left hanging (it was broken off) is not this one's: every line that opens is one it runs.
@@ -133,13 +142,8 @@ namespace Game.Core
                 _stroke = null;
                 _tip = null;
                 _heart = Boss.Position;
-                _flower.Clear();
-                _opens = 0;
                 if (attack.Id == Ougi) _turn = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9100 + (ulong)Boss.Id).NextFloat() * 2 * MathF.PI;
             }
-
-            // Each sheathing of the ougi and the cuts before it are a blow of their own: struck by one, the next still strikes.
-            public override bool Anew(BossBeat beat, int run) => run == 0 && (Is(beat, "cutrim") || beat.Id == Feint);
 
             public override bool Runs(Vec2 to, bool again)
             {
@@ -195,6 +199,7 @@ namespace Game.Core
                     _due.AddRange(Cuts.Where(c => c.Across == Is(beat, "openr")));
                     return _due.Select(c => new DeviceSpot(c.At - c.Way * PastEdge, c.Way, c.Length + PastEdge * 2)).ToList();
                 }
+                if (Flowers(beat)) return Beside(Cuts.LastOrDefault());
                 if (Is(beat, "gustp")) return _petals.Select(p => new DeviceSpot(p.At + Wind.Normalized * Blown(beat, run), Wind.Normalized, p.Size)).ToList();
                 if (beat.Shape == HazardShape.Arc) return new[] { Aside(run, target) };
                 // It opens where its last dash has brought it, and once more back where that set out.
@@ -251,6 +256,12 @@ namespace Game.Core
             // and past.
             DeviceSpot Stroke(BossBeat beat, int run, Player target)
             {
+                if (Is(beat, "cutren"))
+                {
+                    if (beat.Id == "cutren1") _turn = Off(target.Position);
+                    else _turn += LotusTurn * MathF.PI / 180;
+                    return Through(target.Position, Vec2.FromAngle(_turn), beat.Size);
+                }
                 if (Is(beat, "cutheart")) return Through(Boss.Home, Vec2.FromAngle(_turn + MathF.PI / beat.Again * run), beat.Size);
                 if (Is(beat, "cutrim") || Is(beat, "cutlast") || beat.Id == Feint)
                 {
@@ -306,6 +317,29 @@ namespace Game.Core
                 return Run(Tip, Tip + (on.LengthSquared > 0.01f ? on.Normalized : Boss.Facing) * Math.Clamp(on.Length + StrokePast, LeastStroke, beat.Size));
             }
 
+            // The floor on either side of a cut, as far as there is any.
+            IReadOnlyList<DeviceSpot> Beside(SamuraiCut cut)
+            {
+                var spots = new List<DeviceSpot>();
+                if (cut == null) return spots;
+                var heart = Boss.Arena.Keep(cut.At + cut.Way * (cut.Length / 2), 0);
+                foreach (int hand in new[] { 1, -1 })
+                {
+                    var side = new Vec2(-cut.Way.Y, cut.Way.X) * hand;
+                    float wide = 0, from = 0, to = 0;
+                    for (float x = -MostFloor; x <= MostFloor; x += 0.5f)
+                        for (float y = LotusWay / 2; y <= MostFloor; y += 0.5f)
+                        {
+                            if (!Boss.Arena.Holds(heart + cut.Way * x + side * y, 0)) continue;
+                            (wide, from, to) = (Math.Max(wide, y - LotusWay / 2 + 0.5f), Math.Min(from, x), Math.Max(to, x));
+                        }
+                    if (wide <= 0) continue;
+                    wide += PastEdge;
+                    spots.Add(new DeviceSpot(heart + side * (LotusWay / 2 + wide / 2) + cut.Way * (from - PastEdge), cut.Way, to - from + PastEdge * 2, wide));
+                }
+                return spots;
+            }
+
             // Which way from there it is.
             float Off(Vec2 middle)
             {
@@ -347,12 +381,17 @@ namespace Game.Core
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
-                if (Night) _flower.Add(hazard);
                 if (Blooms(beat))
                 {
                     _due[0].Opened = hazard.Id;
                     _due.RemoveAt(0);
                     Sheathe(hazard.ResolveTick);
+                    return;
+                }
+                // At the end of the way it cut, on it, and there until the blade is home.
+                if (Flowers(beat))
+                {
+                    if (_stroke is (long, Vec2, Vec2) cut && cut.Tick < hazard.ResolveTick - SeenLate) Go(cut.End, cut.End, hazard.ResolveTick);
                     return;
                 }
                 if (Is(beat, "petal")) _petals.Add((hazard.Position, hazard.Size));
@@ -537,36 +576,25 @@ namespace Game.Core
                 }
                 else if (Opens(beat) || Blooms(beat))
                 {
-                    if (Blooms(beat)) _opens = World.Tick;
                     foreach (var cut in Cuts.Where(c => c.Opened == hazard.Id)) _fallen.Add(new SamuraiCut { At = cut.At, Way = cut.Way, Length = cut.Length, Since = World.Tick });
                     _stale |= Cuts.RemoveAll(c => c.Opened == hazard.Id) > 0;
                 }
+                // Two marks of one bloom, and the way between them is gone with them.
+                else if (Flowers(beat)) Cuts.RemoveAll(c => c.Since < World.Tick);
                 else if (Is(beat, "cut")) Draw(hazard.Position, hazard.Direction, hazard.Size, Is(beat, "cutrim") || Is(beat, "cutlast"));
             }
 
             void Draw(Vec2 at, Vec2 way, float length, bool across = false)
             {
+                // The way before it withers: there is never more than the one to stand on.
+                if (Boss.Attack != null && Boss.Attack.Id == Renka) Cuts.Clear();
                 while (Cuts.Count >= MostCuts) Cuts.RemoveAt(0);
                 Cuts.Add(new SamuraiCut { At = at, Way = way, Length = length, Since = World.Tick, Across = across });
             }
 
-            // The last of the flower is open: with nobody struck by any of it, it is the one that falls.
-            void Judge(List<Player> fighters)
-            {
-                if (_opens == 0 || World.Tick <= _opens) return;
-                _opens = 0;
-                var struck = new HashSet<int>(_flower.SelectMany(h => h.Struck));
-                _flower.Clear();
-                int party = struck.Union(fighters.Select(p => p.Id)).Count();
-                if (!Night || struck.Count > party / 2 || Boss.State != BossState.Recover && Boss.State != BossState.Telegraph) return;
-                World.ForceStun(Boss);
-                if (Boss.State == BossState.Stun) Boss.StateTicks = Ticks(SamuraiBrokenSeconds);
-            }
-
             public override void Work(List<Player> fighters)
             {
-                Judge(fighters);
-                if (!Night) foreach (var cut in Cuts.Where(c => c.Opened == 0)) cut.At += Wind * TickSeconds;
+                if (!Finishing) foreach (var cut in Cuts.Where(c => c.Opened == 0)) cut.At += Wind * TickSeconds;
                 bool dashing = Boss.State == BossState.Charge;
                 if (_dashing && (!dashing || Vec2.Distance(Boss.ChargeFrom, _from) > 0.01f))
                 {
@@ -583,7 +611,7 @@ namespace Game.Core
                     _dashing = true;
                 }
                 Walk();
-                if (!Night) Cuts.RemoveAll(c => c.Opened == 0 && World.Tick - c.Since > Ticks(CutSeconds));
+                if (!Finishing) Cuts.RemoveAll(c => c.Opened == 0 && World.Tick - c.Since > Ticks(CutSeconds));
                 // The sheathing was broken off (felled, a new phase): what was opening hangs there no longer.
                 Cuts.RemoveAll(c => c.Opened != 0 && World.Hazards.All(h => h.Id != c.Opened));
                 _stale |= _fallen.RemoveAll(c => World.Tick - c.Since > Ticks(BlossomSeconds)) > 0;
@@ -614,8 +642,6 @@ namespace Game.Core
                 _path.Clear();
                 _petals.Clear();
                 _opened.Clear();
-                _flower.Clear();
-                _opens = 0;
                 _next = null;
                 _stroke = null;
                 _tip = null;

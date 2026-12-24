@@ -259,6 +259,8 @@ node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_b
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
+# 움직임 줄이기를 켠 화면(--still)
+dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
 # 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi,renka --phase 3 --fps 50 --sheet
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)

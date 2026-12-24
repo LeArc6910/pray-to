@@ -10,33 +10,14 @@ namespace Game.Client
     {
         // The water: Chunks by Chunks pictures of ChunkSize pixels about the middle of the court, each cut in two where
         // the last of the ougi runs across it (Slope down for each across), so that the halves can part.
-        public const int ChunkSize = 128, Chunks = 3;
+        const int ChunkSize = UltimateArt.ChunkSize, Whole = UltimateArt.Whole;
         public const float Slope = 0.42f;
-        const int Whole = ChunkSize * Chunks;
 
         static readonly Rgba Deep = new Rgba(13, 17, 38), Water = new Rgba(19, 26, 54), Lit = new Rgba(33, 44, 82);
         static readonly Rgba MoonDim = new Rgba(56, 70, 116), MoonLit = new Rgba(86, 102, 152), MoonEdge = new Rgba(40, 52, 94);
         static readonly Rgba PetalLit = new Rgba(196, 136, 168), PetalDim = new Rgba(116, 78, 116);
 
-        static float Smooth(float x, float y, int salt)
-        {
-            int left = (int)MathF.Floor(x), top = (int)MathF.Floor(y);
-            float u = x - left, v = y - top;
-            (u, v) = (u * u * (3 - 2 * u), v * v * (3 - 2 * v));
-            float a = PixelNoise.Value(left, top, salt), b = PixelNoise.Value(left + 1, top, salt), c = PixelNoise.Value(left, top + 1, salt), d = PixelNoise.Value(left + 1, top + 1, salt);
-            return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
-        }
-
-        // Which half of the parted water a pixel is of: 0 over the cut, 1 under it (x and y from the middle, y down).
-        static int HalfOf(float x, float y) => y < x * Slope ? 0 : 1;
-
-        // Whether any of a chunk is in that half.
-        public static bool Holds(int across, int down, int half)
-        {
-            for (int corner = 0; corner < 4; corner++)
-                if (HalfOf((across + (corner & 1)) * ChunkSize - Whole / 2f, (down + (corner >> 1)) * ChunkSize - Whole / 2f) == half) return true;
-            return false;
-        }
+        static float Smooth(float x, float y, int salt) => UltimateArt.Smooth(x, y, salt);
 
         public static PixelImage Floor(int across, int down, int half)
         {
@@ -46,7 +27,7 @@ namespace Game.Client
                 for (int x = 0; x < ChunkSize; x++)
                 {
                     int wx = left + x, wy = top + y;
-                    if (HalfOf(wx + 0.5f, wy + 0.5f) != half) continue;
+                    if (UltimateArt.HalfOf(wx + 0.5f, wy + 0.5f, Slope) != half) continue;
                     image[x, y] = WaterAt(wx, wy);
                 }
             for (int i = 0; i < 150; i++)
@@ -107,20 +88,8 @@ namespace Game.Client
             return far > 150 ? color.Scale(1 - Math.Min(0.35f, (far - 150) / 160)) : color;
         }
 
-        // The shore of the dark round the court: night at the top of it, let through more and more toward the bottom.
+        // The dark round the court.
         public static readonly Rgba Night = new Rgba(9, 10, 26);
-
-        public static PixelImage Shore()
-        {
-            var image = new PixelImage(ChunkSize, 28);
-            for (int y = 0; y < image.Height; y++)
-                for (int x = 0; x < image.Width; x++)
-                {
-                    int bayer = ((x & 1) * 2 ^ (y & 1) * 3) * 4 + ((x >> 1 & 1) * 2 ^ (y >> 1 & 1) * 3);
-                    if (1 - (y + 0.5f) / image.Height > (bayer + 0.5f) / 16) image[x, y] = Night;
-                }
-            return image;
-        }
 
         // ---- the trees ----
 
@@ -203,7 +172,7 @@ namespace Game.Client
         static readonly Rgba Gold = new Rgba(212, 170, 72), GoldLit = new Rgba(255, 232, 150), GoldShade = new Rgba(128, 86, 40);
         static readonly Rgba Steel = new Rgba(214, 224, 234), Wrap = new Rgba(118, 88, 60);
 
-        static void Poly(PixelImage image, Rgba color, params float[] at)
+        internal static void Poly(PixelImage image, Rgba color, params float[] at)
         {
             int n = at.Length / 2;
             for (int y = 0; y < image.Height; y++)
@@ -217,14 +186,14 @@ namespace Game.Client
                 }
         }
 
-        static void Oval(PixelImage image, Rgba color, float cx, float cy, float rx, float ry)
+        internal static void Oval(PixelImage image, Rgba color, float cx, float cy, float rx, float ry)
         {
             for (int y = Math.Max(0, (int)(cy - ry)); y <= Math.Min(image.Height - 1, cy + ry); y++)
                 for (int x = Math.Max(0, (int)(cx - rx)); x <= Math.Min(image.Width - 1, cx + rx); x++)
                     if ((x + 0.5f - cx) * (x + 0.5f - cx) / (rx * rx) + (y + 0.5f - cy) * (y + 0.5f - cy) / (ry * ry) <= 1) image[x, y] = color;
         }
 
-        static void Stroke(PixelImage image, Rgba color, float x0, float y0, float x1, float y1, float thick)
+        internal static void Stroke(PixelImage image, Rgba color, float x0, float y0, float x1, float y1, float thick)
         {
             int steps = (int)(2 * Math.Max(MathF.Abs(x1 - x0), MathF.Abs(y1 - y0))) + 1;
             for (int i = 0; i <= steps; i++)

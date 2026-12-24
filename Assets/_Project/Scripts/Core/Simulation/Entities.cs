@@ -1202,6 +1202,7 @@ namespace Game.Core
         internal List<World.Crossing> Crossings { get; } = new List<World.Crossing>();
         // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
         internal World.BeatScore Score { get; set; }
+        internal World.UltimateRun Ultimate { get; set; }
         // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
         internal World.BossDevice Device { get; set; }
         // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).

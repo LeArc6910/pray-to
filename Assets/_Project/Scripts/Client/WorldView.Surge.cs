@@ -70,16 +70,16 @@ namespace Game.Client
         void SurgeLands(HazardState hazard)
         {
             var beat = BeatOf(hazard);
-            // The ougi's sheathings open all their lines at once: one picture of their own (OugiOpens).
-            if (beat == null || OugiHolds(hazard) && SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Open) return;
-            // What the samurai's ordinary attacks press on the picture is light (WorldView.ShrineSamurai.cs).
-            bool hers = BlowOf(hazard).Boss == SamuraiId;
-            float shakes = hers ? Press(SoftShake) : 1;
+            // Some of what a finisher does has a picture all of its own (the ougi's sheathings, OugiOpens).
+            if (beat == null || SceneOf(hazard) is UltimateScene scene && scene.Own(beat)) return;
+            // What the ordinary attacks of a boss with such finishers press on the picture is light (Press).
+            bool soft = HasScene(BlowOf(hazard).Boss);
+            float shakes = soft ? Press(SoftShake) : 1;
             SurgesShown++;
             if (beat.Repeats) RepeatsShown++;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = SurgeContext(hazard, beat);
-            AddBossFx(BossFx.SurgeBurst, at, c, alpha: hers ? Press(SoftFx) : 1);
+            AddBossFx(BossFx.SurgeBurst, at, c, alpha: soft ? Press(SoftFx) : 1);
             // The wider it is the harder it shakes; several at once count as the widest of them.
             float wide = Mathf.Clamp01((c.Form == HazardForm.Band ? hazard.Width * 2 : hazard.Size) / 10);
             if (Settings.ScreenShake)

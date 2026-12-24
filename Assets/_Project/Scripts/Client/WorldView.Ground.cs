@@ -211,7 +211,7 @@ namespace Game.Client
             // It rises over the grace (World.EdgeGraceSeconds): faint at first, then whole and biting.
             float rise = Mathf.Clamp01((Time.time - _edgeSince) / World.EdgeGraceSeconds);
             // Under the samurai's night (WorldView.ShrineSamurai.Night.cs) it is lit by the moon, as pale and as clear.
-            var lit = Color.Lerp(Color.white, new Color(0.72f, 0.66f, 0.85f), _nightShown);
+            var lit = Color.Lerp(Color.white, _sceneEdge, SceneShown);
             _edgeBand.color = new Color(lit.r, lit.g, lit.b, 0.35f + 0.65f * rise);
             var spots = World.IslandSpots(home, arena, edge).ToList();
             while (_islands.Count < spots.Count)

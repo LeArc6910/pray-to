@@ -4,124 +4,317 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- What only the shrine samurai's ougi has (Docs/Bosses.md 오의 천섬): as it is named her face over the top of the
-    // picture for a second, and behind it the court gone, still water under the moon in its place with the old cherry
-    // trees standing round in the dark. Six of its lines, then three, then one petal of floor. As the last sheathing opens
-    // them all the night itself comes apart along the cut and the court is there again. The rules are Core's
-    // (World.ShrineSamurai.cs); all of this lies under the marks on the floor or off it. ----
+    // ---- The shrine samurai's two finishers (Docs/Bosses.md 연화 삼섬, 오의 천섬; what every finisher's place does alike is
+    // WorldView.Ultimate.cs, the rules World.ShrineSamurai.cs). ----
     sealed partial class WorldView
     {
-        const string OugiId = "ougi";
-        // How much the frame every finisher has still darkens: the night is the dark.
-        const float OugiDark = 0.06f;
-        // How far a mark of an ordinary attack of hers presses on the picture beside a finisher's: its blows are the same,
-        // only the shaking, the white of the screen, the scorch and the wide effects are less.
-        const float SoftShake = 0.5f, SoftFlash = 0.55f, SoftBurn = 0.65f, SoftFx = 0.62f;
-        // 0 for an ordinary attack of hers, 1 for a finisher (and for every other boss).
-        float _samuraiLoud = 1;
+        const string OugiId = "ougi", RenkaId = "renka";
 
-        float Press(float softest) => Mathf.Lerp(softest, 1, _samuraiLoud);
-
-        // Longer than any ougi: one nobody saw the end of.
-        const float OugiMost = 13;
-        // The night comes up behind her face, goes quietly when the ougi is broken off, and parts at its end.
-        const float NightRises = 0.35f, NightFades = 0.8f, NightParts = 1.05f, PartsBy = 3.2f;
-        // Her face: how long it is there (the second the host waits, World.AnnounceSeconds, and no longer).
-        const float FaceOpens = 0.12f, FaceDraws = 0.42f, FaceCloses = 0.86f;
-        // Under the light of the arena's edge (30) and everything laid on the floor, over the ground and its circles.
-        const int NightFloorOrder = 29, FaceOrder = 29500;
-        // Half the court's floor, over which nothing of the dark round it may lie.
-        const float CourtHalf = 9.6f;
-
-        bool _ougiLive, _ougiWound, _ougiDone;
-        float _ougiAt = -100, _nightEnds = -1;
-        bool _nightTorn;
-        Vector3 _nightMiddle;
-        float _nightShown;
-
-        sealed class NightPiece
+        partial void ShrineSamuraiUltimates(UltimateBook book)
         {
-            public SpriteRenderer Renderer;
-            public Vector3 At;
-            // Which side of the last cut it goes to: 1 over it, -1 under it, 0 stays and fades.
-            public int Side;
-            public float Alpha;
-            public Color Tint = Color.white;
+            book.Add(new SamuraiInk(this));
+            book.Add(new SamuraiNight(this));
         }
 
-        List<NightPiece> _night;
-        readonly List<System.Func<NightPiece>> _nightToDraw = new List<System.Func<NightPiece>>();
-        SpriteRenderer _nightCut;
-        SpriteRenderer _faceBand, _face, _faceOver, _faceUnder;
-        SpriteRenderer[] _faceStreaks;
+        // In neither does any wind blow or anything fade: it hangs where it was cut.
+        bool SamuraiStilled => SceneNow?.Boss == SamuraiId;
 
-        // The ougi is under way, from its name to the last sheathing.
-        public bool OugiRuns => _ougiLive && !_ougiDone && Time.time - _ougiAt < OugiMost;
-        // For the playtests: how much of the night is there, and whether her face is.
-        public float NightShown => _nightShown;
-        public bool FaceShown { get; private set; }
-
-        void TrackOugi(EntityView? active)
+        // The renka: a brush paints her on a sheet at one side of the picture, and behind it the court is gone and a pond in
+        // its place that is only ink on paper. Each of her flashes is a stroke across it. Where the last of them ran,
+        // lotuses come up one after another, the only colour there: on them is the one place to stand, and as they are
+        // open all the rest of the pond is struck with ink. At the end nothing tears: the paper pales, petals coming down.
+        sealed class SamuraiInk : UltimateScene
         {
-            bool hers = active is EntityView boss && boss.Boss?.Id == SamuraiId && boss.BossAttack?.Id == OugiId;
-            var state = hers ? active.Value.BossState : BossState.Dormant;
-            bool winding = state == BossState.Announce || state == BossState.Telegraph;
-            _ougiLive = winding || state == BossState.Recover;
-            if (winding && !_ougiWound)
+            static readonly Color Brush = new Color(0.1f, 0.08f, 0.12f), Blush = new Color(1f, 0.62f, 0.76f);
+            // The lotuses, one to so much of the way, and how long before the last instant all of them are open.
+            const float Every = 1.15f, OpenBy = 0.72f, BlotSeconds = 0.8f, BlotEvery = 3.1f;
+
+            // A lotus come up on the way, or a blot thrown down off it.
+            sealed class Bloomed
             {
-                _ougiDone = false;
-                _ougiAt = Time.time;
-                // Come in once it is already wound up, there is no face to see any more.
-                _faceAt = state == BossState.Announce ? Time.time : -100;
-                _nightEnds = -1;
-                _nightTorn = false;
-                _nightMiddle = ArenaFocus(active.Value.Position);
-                // No wind blows in it, and nothing cut before it is part of it (Core forgets those too).
-                while (_hung.Count > 0) LetGo(_hung[0]);
+                public SpriteRenderer Renderer;
+                public Vector3 At;
+                public float Comes, Born;
+                public bool Blot;
+                public int Variant;
             }
-            _ougiWound = winding;
-            // Broken off, or the last landing never told: the night goes as it came.
-            if (_nightEnds < 0 && !_ougiDone && _ougiAt > 0 && !OugiRuns)
+
+            readonly List<Bloomed> _way = new List<Bloomed>(), _blots = new List<Bloomed>();
+            SpriteRenderer _bed, _edge, _edgeToo;
+            int _bloom = -1;
+
+            public SamuraiInk(WorldView view) : base(view, SamuraiId, RenkaId) { }
+
+            public override Color Edge => new Color(0.93f, 0.82f, 0.84f);
+            public override int Song => 1;
+            public override bool Last(BossBeat beat) => beat.Id == "lotus3";
+            // What falls beside the way is all ink of its own.
+            public override bool Own(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Bloom;
+
+            protected override FaceCut Face { get; } = new FaceCut
             {
-                if (_ougiLost < _ougiAt) _ougiLost = Time.time;
-                if (Time.time - _ougiLost > 0.35f) OugiEnds(false);
+                Key = "samuraiink", Width = SamuraiInkArt.FaceWidth, Height = SamuraiInkArt.FaceHeight, Picture = SamuraiInkArt.Face, Comes = new[] { 0, 0.14f, 0.34f, 0.56f },
+                Band = false, Side = -0.8f, Up = 0.44f, High = 0.46f, Wide = 0.78f, Drift = 0.25f, Sounds = Sound.SamuraiSlide,
+            };
+
+            protected override void Begins()
+            {
+                View.LetAllGo();
+                Clear();
             }
+
+            protected override void Ends(bool whole)
+            {
+                if (!whole || !Feel.Bits) return;
+                for (int i = 0; i < 16; i++)
+                {
+                    var from = Middle + new Vector3(UnityEngine.Random.Range(-10f, 10f), UnityEngine.Random.Range(1f, 10f), 0);
+                    View.Later(0.1f + 0.1f * i, () => View.Petals(from, Vector3.down, 1, 1.4f, 2.2f, 0.6f));
+                }
+            }
+
+            protected override void Plan()
+            {
+                Ground("samuraiink", (x, y, _) => SamuraiInkArt.Floor(x, y));
+                var paper = SamuraiInkArt.Shade;
+                Round("samuraiink", new Color(paper.R / 255f, paper.G / 255f, paper.B / 255f), 0.94f);
+                float px = Sprites.PixelsPerUnit, hills = SamuraiInkArt.HillsWidth / px, high = SamuraiInkArt.HillsHeight / px, reeds = SamuraiInkArt.ReedsWidth / px;
+                foreach (int way in new[] { 1, -1 })
+                {
+                    // (And once more each way, for a wide screen in a corner of it.)
+                    foreach (float far in new[] { 0.42f, 1.34f })
+                        Piece("Ink hills", () => Sprites.Centered("fx/samuraiink/hills", SamuraiInkArt.Hills), new Vector3(-way * hills * far, Half - 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0 == far < 1);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        int bank = i;
+                        Piece("Ink reeds", () => Sprites.Centered($"fx/samuraiink/reeds{bank}", () => SamuraiInkArt.Reeds(bank)), new Vector3(-way * (Half + 0.4f + reeds / 2), 4.5f - 9.5f * i, 0), RoundOrder + 2 + i, flip: way < 0);
+                    }
+                }
+                for (int f = 0; f < SamuraiInkArt.BloomFrames; f++) Ready(BloomOf(f));
+                for (int f = 0; f < SamuraiInkArt.BlotFrames; f++)
+                    for (int v = 0; v < 2; v++) Ready(BlotOf(f, v));
+            }
+
+            static System.Func<Sprite> BloomOf(int frame) => () => Sprites.Centered($"fx/samuraiink/bloom{frame}", () => SamuraiInkArt.Bloom(frame));
+            static System.Func<Sprite> BlotOf(int frame, int variant) => () => Sprites.Centered($"fx/samuraiink/blot{frame}{variant}", () => SamuraiInkArt.Blot(frame, variant));
+
+            // A flash of hers: the brush goes over with her, and the way before this one is gone.
+            public void Cuts(HungCut cut)
+            {
+                for (int i = View._hung.Count - 1; i >= 0; i--) if (View._hung[i] != cut) View.LetGo(View._hung[i]);
+                void Band(float wide, Color color, float life, int order)
+                {
+                    var band = Renderer(View._root.transform, "Ink stroke", Shapes.Square, color);
+                    band.transform.localPosition = HeartOf(cut);
+                    band.transform.localRotation = Quaternion.Euler(0, 0, cut.Way.Angle * Mathf.Rad2Deg);
+                    var scale = new Vector3(cut.Length, wide, 1);
+                    band.transform.localScale = scale;
+                    band.sortingOrder = order;
+                    View._bits.Add(new Bit { Renderer = band, Color = color, Life = life, Thin = true, Scale = scale });
+                }
+                Band(1.5f, new Color(Brush.r, Brush.g, Brush.b, 0.88f), 0.45f, FxOverOrder + 1);
+                Band(0.4f, new Color(1, 1, 1, 0.95f), 0.22f, FxOverOrder + 2);
+                var aside = new Vector3(-cut.Way.Y, cut.Way.X, 0);
+                for (int i = 0; i < 8; i++) View.Petals(cut.Place((i + 0.5f) / 8).At, aside * (i % 2 * 2 - 1), 1, 3.5f, 0.9f, 0.3f);
+            }
+
+            // One of the two marks beside the way: ink over all of it, and once for the pair what is heard and felt.
+            public void Falls(HazardState hazard, BossBeat beat, bool once)
+            {
+                bool last = Last(beat);
+                View.BlastLanded(hazard, FxRamp.Blossom, sparks: false, chunks: false, light: false, wave: false, scars: 0);
+                // Faint: it is the ink that falls, and a plain slab of light would lie over it.
+                if (View._blasts.Count > 0) View._blasts[View._blasts.Count - 1].Strength = last ? 0.32f : 0.25f;
+                var along = hazard.Direction;
+                var side = new Vec2(-along.Y, along.X);
+                var heart = hazard.Position + along * (hazard.Size / 2);
+                var ground = View._client.GroundAt(heart);
+                // Outward from the way, over in a few frames.
+                int hand = View._hung.Count == 0 || Vec2.Dot(heart - View._hung[View._hung.Count - 1].Middle, side) > 0 ? 1 : -1;
+                for (float x = BlotEvery / 2; x < hazard.Size; x += BlotEvery)
+                    for (float y = -hazard.Width / 2 + BlotEvery / 2; y <= hazard.Width / 2 - BlotEvery / 2 + 0.01f; y += BlotEvery)
+                    {
+                        var at = hazard.Position + along * (x + UnityEngine.Random.Range(-0.5f, 0.5f)) + side * (y + UnityEngine.Random.Range(-0.3f, 0.3f));
+                        if (ground != null && !ground.Holds(at, 0.2f)) continue;
+                        var blot = Lotus(true, At3(at), Time.time + 0.014f * (hand > 0 ? y + hazard.Width / 2 : hazard.Width / 2 - y), HungOrder - 3);
+                        _blots.Add(blot);
+                        if (_blots.Count % 3 == 0) View.Petals(blot.At, Vector3.up, last ? 3 : 2, last ? 5 : 4, 1.2f, 0.6f);
+                    }
+                if (!once) return;
+                // What the way was made of goes with it.
+                foreach (var bloom in _way) View.Petals(bloom.At, Vector3.up, 2, 2.4f, 1.3f, 0.3f);
+                Clear();
+                View.LetAllGo();
+                View.SamuraiOpened++;
+                View.Hear(Sound.SamuraiOpen, Middle, last ? 1 : 0.85f);
+                View.Shockwave(Middle, last ? 11 : 8, new Color(1f, 0.8f, 0.88f, 0.6f), last);
+                if (!Settings.ScreenShake) return;
+                if (Feel.HitStop) View._hitStop = Mathf.Max(View._hitStop, 0.05f);
+                // Under what the ougi does (0.24, 0.32, 0.45).
+                View._shake = Mathf.Max(View._shake, last ? 0.3f : beat.Id.EndsWith("2", System.StringComparison.Ordinal) ? 0.24f : 0.18f);
+            }
+
+            Bloomed Lotus(bool blot, Vector3 at, float comes, int order)
+            {
+                var renderer = Renderer(View._root.transform, blot ? "Ink blot" : "Lotus", blot ? BlotOf(0, 0)() : BloomOf(0)(), Color.clear);
+                renderer.sortingOrder = order;
+                return new Bloomed { Renderer = renderer, At = at, Comes = comes, Born = Time.time, Blot = blot, Variant = UnityEngine.Random.Range(0, 2) };
+            }
+
+            void Clear()
+            {
+                foreach (var bloom in _way) Object.Destroy(bloom.Renderer.gameObject);
+                _way.Clear();
+                _bloom = -1;
+            }
+
+            protected override void Moves(float strength)
+            {
+                float now = Time.time, px = 1f / Sprites.PixelsPerUnit;
+                HazardState? mark = null;
+                float progress = 0;
+                foreach (var view in View._client.Hazards())
+                {
+                    if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || SamuraiArt.StrokeOf(beat.Id) != SamuraiStroke.Bloom) continue;
+                    (mark, progress) = (view.State, view.Progress);
+                }
+                // The way itself: as the marks beside it come, a pale bed the width of what they leave, and lotuses along it.
+                bool lies = mark.HasValue && View._hung.Count > 0 && Runs;
+                if (lies && _bloom != mark.Value.Cause * 256 + mark.Value.Beat)
+                {
+                    Clear();
+                    _bloom = mark.Value.Cause * 256 + mark.Value.Beat;
+                    var cut = View._hung[View._hung.Count - 1];
+                    float whole = mark.Value.Duration / (float)World.TicksPerSecond, start = now - progress * whole;
+                    int count = Mathf.Max(3, Mathf.FloorToInt(cut.Length / Every));
+                    var aside = new Vector3(-cut.Way.Y, cut.Way.X, 0);
+                    // From where she ran in to where she stands.
+                    for (int i = 0; i < count; i++)
+                    {
+                        float u = (i + 0.5f) / count;
+                        var at = cut.Place(u).At + aside * (World.LotusWay * (i % 2 == 0 ? 0.24f : -0.24f) + UnityEngine.Random.Range(-0.2f, 0.2f));
+                        _way.Add(Lotus(false, at, start + whole * OpenBy * 0.55f * u, HungOrder - 1));
+                    }
+                }
+                if (_bed == null)
+                {
+                    if (!lies) return;
+                    SpriteRenderer Strip(int order)
+                    {
+                        var strip = Renderer(View._root.transform, "Lotus way", Shapes.Square, Color.clear);
+                        strip.sortingOrder = order;
+                        return strip;
+                    }
+                    _bed = Strip(HungOrder - 3);
+                    _edge = Strip(HungOrder - 2);
+                    _edgeToo = Strip(HungOrder - 2);
+                }
+                _bed.enabled = _edge.enabled = _edgeToo.enabled = lies;
+                if (lies)
+                {
+                    var cut = View._hung[View._hung.Count - 1];
+                    var turn = Quaternion.Euler(0, 0, cut.Way.Angle * Mathf.Rad2Deg);
+                    var aside = new Vector3(-cut.Way.Y, cut.Way.X, 0);
+                    float shown = Mathf.Clamp01(progress / 0.2f), beats = Settings.ReduceMotion ? 0 : 0.08f * Mathf.Sin(now * 14);
+                    _bed.transform.localPosition = HeartOf(cut);
+                    _bed.transform.localRotation = turn;
+                    _bed.transform.localScale = new Vector3(cut.Length, World.LotusWay, 1);
+                    _bed.color = new Color(1f, 0.95f, 0.96f, (0.5f + beats) * shown);
+                    foreach (var (edge, hand) in new[] { (_edge, 1), (_edgeToo, -1) })
+                    {
+                        edge.transform.localPosition = HeartOf(cut) + aside * (hand * World.LotusWay / 2);
+                        edge.transform.localRotation = turn;
+                        edge.transform.localScale = new Vector3(cut.Length, 2 * px, 1);
+                        edge.color = new Color(Blush.r, Blush.g, Blush.b, 0.95f * shown);
+                    }
+                }
+                foreach (var bloom in _way)
+                {
+                    int frame = Mathf.Clamp(Mathf.FloorToInt((now - bloom.Comes) / 0.09f), -1, SamuraiInkArt.BloomFrames - 1);
+                    bloom.Renderer.enabled = frame >= 0;
+                    if (frame < 0) continue;
+                    bloom.Renderer.sprite = BloomOf(frame)();
+                    bloom.Renderer.transform.localPosition = bloom.At;
+                    bloom.Renderer.color = Color.white;
+                }
+                // Called off with the marks still there.
+                if (!lies && _way.Count > 0 && !mark.HasValue) Clear();
+                for (int i = _blots.Count - 1; i >= 0; i--)
+                {
+                    var blot = _blots[i];
+                    float age = now - blot.Comes;
+                    if (age > BlotSeconds)
+                    {
+                        Object.Destroy(blot.Renderer.gameObject);
+                        _blots.RemoveAt(i);
+                        continue;
+                    }
+                    int frame = age < 0.05f ? 0 : age < 0.28f ? 1 : age < 0.52f ? 2 : 3;
+                    blot.Renderer.enabled = age >= 0;
+                    blot.Renderer.sprite = BlotOf(frame, blot.Variant)();
+                    blot.Renderer.transform.localPosition = blot.At;
+                    blot.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01((BlotSeconds - age) / 0.25f));
+                }
+            }
+
+            // Her lines on the paper are ink.
+            public static (Color Line, Color Glow) Ink(float bright) => (new Color(Brush.r, Brush.g, Brush.b, 0.55f + 0.45f * bright), new Color(1f, 0.45f, 0.62f, 0.3f + 0.3f * bright));
         }
 
-        float _faceAt = -100, _ougiLost = -100;
-
-        void OugiEnds(bool torn)
+        void LetAllGo()
         {
-            _ougiDone = true;
-            if (_nightEnds >= 0) return;
-            _nightEnds = Time.time;
-            _nightTorn = torn;
-            if (!torn) return;
+            while (_hung.Count > 0) LetGo(_hung[0]);
+        }
+
+        // The ougi: her face under the hat across the picture for a second, and behind it the court gone, still water under
+        // the moon in its place with the old cherry trees standing round in the dark. Six of its lines, then three, then one
+        // petal of floor. As the last sheathing opens them all the night itself comes apart along the cut.
+        sealed class SamuraiNight : UltimateScene
+        {
+            public SamuraiNight(WorldView view) : base(view, SamuraiId, OugiId) { }
+
+            public override Color Edge => new Color(0.72f, 0.66f, 0.85f);
+            public override int Song => 2;
+            public override bool Parts => true;
+            public override float Slope => SamuraiNightArt.Slope;
+            public override bool Last(BossBeat beat) => LastOpening(beat);
+            public override bool Own(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Open && !LastOpening(beat);
+
+            protected override FaceCut Face { get; } = new FaceCut
+            {
+                Key = "samurainight", Width = SamuraiNightArt.FaceWidth, Height = SamuraiNightArt.FaceHeight, Picture = f => SamuraiNightArt.Face(f > 0), Comes = new[] { 0, 0.42f },
+                Line = new Color(1f, 0.86f, 0.93f), Streak = new Color(1f, 0.56f, 0.76f, 0.4f), StreakToo = new Color(0.75f, 0.8f, 1f, 0.26f), Sounds = Sound.SamuraiClick,
+            };
+
+            // Nothing cut before it is part of it (Core forgets those too).
+            protected override void Begins() => View.LetAllGo();
+
             // The cut the night comes apart along, and the blossom that was over it.
-            var way = new Vector3(1, -SamuraiNightArt.Slope, 0).normalized;
-            for (int i = -4; i <= 4; i++) Petals(_nightMiddle + way * (i * 2.6f), Vector3.zero, 5, 3.6f, 2.2f, 1.1f);
-            if (Feel.Bits)
+            protected override void Ends(bool whole)
+            {
+                if (!whole) return;
+                var way = new Vector3(1, -Slope, 0).normalized;
+                for (int i = -4; i <= 4; i++) View.Petals(Middle + way * (i * 2.6f), Vector3.zero, 5, 3.6f, 2.2f, 1.1f);
+                if (!Feel.Bits) return;
                 for (int i = 0; i < 26; i++)
                 {
-                    var from = _nightMiddle + new Vector3(UnityEngine.Random.Range(-11f, 11f), UnityEngine.Random.Range(2f, 11f), 0);
-                    Later(0.1f + 0.08f * i, () => Petals(from, Vector3.down, 1, 1.6f, 2.4f, 0.6f));
+                    var from = Middle + new Vector3(UnityEngine.Random.Range(-11f, 11f), UnityEngine.Random.Range(2f, 11f), 0);
+                    View.Later(0.1f + 0.08f * i, () => View.Petals(from, Vector3.down, 1, 1.6f, 2.4f, 0.6f));
                 }
-        }
+            }
 
-        // From its telegraph to the last sheathing (seconds); null for any other attack.
-        static float? OugiSeconds(BossAttack attack)
-        {
-            if (attack == null || attack.Id != OugiId) return null;
-            float last = attack.Telegraph;
-            foreach (var beat in attack.Beats) last = Mathf.Max(last, beat.At + beat.Tell);
-            return last;
-        }
-
-        // A mark of the ougi's that is not yet its end.
-        bool OugiHolds(HazardState hazard)
-        {
-            var (boss, attack) = BlowOf(hazard);
-            return boss == SamuraiId && attack == OugiId && !(BeatOf(hazard) is BossBeat beat && LastOpening(beat));
+            protected override void Plan()
+            {
+                Ground("samurainight", SamuraiNightArt.Floor);
+                var night = SamuraiNightArt.Night;
+                Round("samurainight", new Color(night.R / 255f, night.G / 255f, night.B / 255f), 0.86f);
+                float px = Sprites.PixelsPerUnit, tree = SamuraiNightArt.TreeWidth / px, wide = SamuraiNightArt.BoughWidth / px, high = SamuraiNightArt.BoughHeight / px;
+                foreach (int way in new[] { 1, -1 })
+                {
+                    Piece("Night cherry", () => Sprites.Centered("fx/samurainight/tree", SamuraiNightArt.Tree), new Vector3(-way * (Half + 0.6f + tree / 2), 1.5f, 0), RoundOrder + 1, flip: way < 0);
+                    Piece("Night cherry", () => Sprites.Centered("fx/samurainight/bough", SamuraiNightArt.Bough), new Vector3(-way * (wide / 2 - 1), Half + 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0);
+                }
+            }
         }
 
         static bool LastOpening(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Open && beat.Id.EndsWith("3", System.StringComparison.Ordinal);
@@ -131,6 +324,7 @@ namespace Game.Client
         void OugiOpens(HazardState hazard, BossBeat beat)
         {
             bool last = LastOpening(beat);
+            var middle = SceneOf(hazard)?.Middle ?? At3(hazard.Position);
             BlastLanded(hazard, FxRamp.Steel, sparks: false, chunks: false, light: false, wave: false, strength: last ? 1 : 0.8f, scars: last ? 0.9f : 0.45f);
             var cut = HungFor(hazard);
             var heart = HeartOf(cut);
@@ -152,8 +346,8 @@ namespace Game.Client
             // One sheathing opens them all, those through the middle and those across the petals alike.
             if (KyleOnce(_samuraiStruck, hazard.Cause * 256 + 200 + beat.Id[beat.Id.Length - 1] % 8, 0.15f))
             {
-                Hear(Sound.SamuraiOpen, _nightMiddle, 1);
-                Shockwave(_nightMiddle, last ? 15 : 9, new Color(1f, 0.86f, 0.93f, last ? 0.9f : 0.6f), last);
+                Hear(Sound.SamuraiOpen, middle, 1);
+                Shockwave(middle, last ? 15 : 9, new Color(1f, 0.86f, 0.93f, last ? 0.9f : 0.6f), last);
                 if (Settings.ScreenShake)
                 {
                     if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.07f);
@@ -164,202 +358,5 @@ namespace Game.Client
             if (last) LetGo(cut);
             else (cut.Opens, cut.Since) = (0, Time.time);
         }
-
-        // The pictures the night is made of, drawn one a frame before it is wanted.
-        void PlanNight()
-        {
-            _night = new List<NightPiece>();
-            NightPiece Piece(string name, Sprite sprite, Vector3 at, int order, float alpha, int side = 0)
-            {
-                var renderer = Renderer(_root.transform, name, sprite, Color.clear);
-                renderer.sortingOrder = order;
-                renderer.enabled = false;
-                return new NightPiece { Renderer = renderer, At = at, Side = side, Alpha = alpha };
-            }
-            float chunk = SamuraiNightArt.ChunkSize / Sprites.PixelsPerUnit;
-            for (int half = 0; half < 2; half++)
-                for (int y = 0; y < SamuraiNightArt.Chunks; y++)
-                    for (int x = 0; x < SamuraiNightArt.Chunks; x++)
-                    {
-                        if (!SamuraiNightArt.Holds(x, y, half)) continue;
-                        int cx = x, cy = y, h = half;
-                        _nightToDraw.Add(() => Piece("Night water", Sprites.Centered($"fx/samurainight/{cx}{cy}{h}", () => SamuraiNightArt.Floor(cx, cy, h)),
-                            new Vector3((cx - 1) * chunk, (1 - cy) * chunk, 0), NightFloorOrder, 1, h == 0 ? 1 : -1));
-                    }
-            // Round the court: the dark let in over the last tile and a half, whole beyond it.
-            const float dark = 0.86f;
-            var night = SamuraiNightArt.Night;
-            for (int side = 0; side < 4; side++)
-            {
-                int turn = side;
-                var outward = side == 0 ? Vector3.up : side == 1 ? Vector3.left : side == 2 ? Vector3.down : Vector3.right;
-                float shore = 28f / Sprites.PixelsPerUnit;
-                for (int k = 0; k < 3; k++)
-                {
-                    int part = k;
-                    _nightToDraw.Add(() =>
-                    {
-                        var along = new Vector3(outward.y, -outward.x, 0) * ((part - 1) * chunk);
-                        // Between the sides' own: the corners are filled by the sheets beyond.
-                        var piece = Piece("Night shore", Sprites.Centered("fx/samurainight/shore", SamuraiNightArt.Shore), outward * (CourtHalf + shore / 2) + along, DarkOrder + 6, dark);
-                        piece.Renderer.transform.localRotation = Quaternion.Euler(0, 0, turn * 90);
-                        return piece;
-                    });
-                }
-                _nightToDraw.Add(() =>
-                {
-                    bool flat = outward.x != 0;
-                    // Those over and under reach right across; those at the sides only between them.
-                    var piece = Piece("Night", Shapes.Square, outward * (CourtHalf + shore + 20), DarkOrder + 6, dark);
-                    piece.Renderer.transform.localScale = flat ? new Vector3(40, 2 * (CourtHalf + shore), 1) : new Vector3(100, 40, 1);
-                    piece.Tint = new Color(night.R / 255f, night.G / 255f, night.B / 255f);
-                    return piece;
-                });
-            }
-            foreach (int hand in new[] { 1, -1 })
-            {
-                int way = hand;
-                float treeWide = SamuraiNightArt.TreeWidth / (float)Sprites.PixelsPerUnit, boughWide = SamuraiNightArt.BoughWidth / (float)Sprites.PixelsPerUnit, boughHigh = SamuraiNightArt.BoughHeight / (float)Sprites.PixelsPerUnit;
-                _nightToDraw.Add(() =>
-                {
-                    var piece = Piece("Night cherry", Sprites.Centered("fx/samurainight/tree", SamuraiNightArt.Tree), new Vector3(-way * (CourtHalf + 0.6f + treeWide / 2), 1.5f, 0), DarkOrder + 7, 1);
-                    piece.Renderer.flipX = way < 0;
-                    return piece;
-                });
-                _nightToDraw.Add(() =>
-                {
-                    var piece = Piece("Night cherry", Sprites.Centered("fx/samurainight/bough", SamuraiNightArt.Bough), new Vector3(-way * (boughWide / 2 - 1), CourtHalf + 0.4f + boughHigh / 2, 0), DarkOrder + 7, 1);
-                    piece.Renderer.flipX = way < 0;
-                    return piece;
-                });
-            }
-        }
-
-        // Once a frame, after the finisher's own frame is set (UpdateFinisher).
-        void DrawOugiNight(float deltaTime)
-        {
-            bool there = _bossInView?.Id == SamuraiId;
-            if (_night == null && there) PlanNight();
-            float since = Time.time - _ougiAt, strength = _ougiAt < 0 ? 0 : Mathf.Clamp01((since - 0.08f) / NightRises), parted = 0;
-            if (_nightEnds >= 0)
-            {
-                float gone = (Time.time - _nightEnds) / (_nightTorn ? NightParts : NightFades);
-                parted = _nightTorn && !Settings.ReduceMotion ? 1 - Mathf.Pow(1 - Mathf.Clamp01(gone), 3) : 0;
-                // Parting it stays whole a while, so that the cut through it is seen.
-                strength *= 1 - (_nightTorn ? Mathf.Clamp01((gone - 0.3f) / 0.7f) : Mathf.Clamp01(gone));
-            }
-            // She is gone (won, or everyone fell): nothing of it stays.
-            if (!there && _nightEnds < 0) strength = 0;
-            _nightShown = strength;
-            // One picture a frame while there is time; all that is left as soon as the night falls.
-            for (int most = strength > 0 ? 6 : there ? 1 : 0; most > 0 && _nightToDraw.Count > 0; most--)
-            {
-                _night.Add(_nightToDraw[0]());
-                _nightToDraw.RemoveAt(0);
-            }
-            if (_night != null)
-            {
-                var apart = new Vector3(SamuraiNightArt.Slope, 1, 0).normalized * (PartsBy * parted);
-                foreach (var piece in _night)
-                {
-                    piece.Renderer.enabled = strength > 0;
-                    if (strength <= 0) continue;
-                    piece.Renderer.transform.localPosition = _nightMiddle + piece.At + apart * piece.Side;
-                    var color = piece.Tint;
-                    color.a = piece.Alpha * strength;
-                    piece.Renderer.color = color;
-                }
-            }
-            DrawNightCut(strength);
-            DrawFace();
-        }
-
-        // The light along the cut the night parts by: whole for an instant, then closing.
-        void DrawNightCut(float strength)
-        {
-            float age = Time.time - _nightEnds;
-            bool on = _nightEnds >= 0 && _nightTorn && age < 0.5f && strength > 0;
-            if (_nightCut == null)
-            {
-                if (!on) return;
-                _nightCut = Renderer(_root.transform, "Night cut", Shapes.Square, Color.clear);
-                _nightCut.sortingOrder = FxOverOrder + 3;
-            }
-            _nightCut.enabled = on;
-            if (!on) return;
-            float u = Mathf.Clamp01(age / 0.5f), px = 1f / Sprites.PixelsPerUnit;
-            _nightCut.transform.localPosition = _nightMiddle;
-            _nightCut.transform.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(SamuraiNightArt.Slope, 1) * Mathf.Rad2Deg);
-            _nightCut.transform.localScale = new Vector3(44, Mathf.Max(1, Mathf.Round(9 * (1 - u) * (1 - u))) * px, 1);
-            _nightCut.color = new Color(1, 1, 1, 0.95f * (1 - u * u));
-        }
-
-        // Her face as the ougi is named: the picture cut open across its upper third, she looks out of it from under the
-        // hat, the guard goes up under her thumb, and it closes before the first mark is on the floor.
-        void DrawFace()
-        {
-            float age = Time.time - _faceAt;
-            bool on = age >= 0 && age < World.AnnounceSeconds && OugiRuns;
-            FaceShown = on;
-            if (_faceBand == null)
-            {
-                if (!on) return;
-                SpriteRenderer Part(string name, Sprite sprite, int order)
-                {
-                    var part = Renderer(_root.transform, name, sprite, Color.clear);
-                    part.sortingOrder = FaceOrder + order;
-                    return part;
-                }
-                _faceBand = Part("Ougi face", Shapes.Square, 0);
-                _faceStreaks = new SpriteRenderer[14];
-                for (int i = 0; i < _faceStreaks.Length; i++) _faceStreaks[i] = Part("Ougi face", Shapes.Square, 1);
-                _face = Part("Ougi face", Sprites.Centered("fx/samurainight/face0", () => SamuraiNightArt.Face(false)), 2);
-                _faceOver = Part("Ougi face", Shapes.Square, 3);
-                _faceUnder = Part("Ougi face", Shapes.Square, 3);
-            }
-            _faceBand.enabled = _face.enabled = _faceOver.enabled = _faceUnder.enabled = on;
-            foreach (var streak in _faceStreaks) streak.enabled = on && !Settings.ReduceMotion;
-            if (!on) return;
-            bool still = Settings.ReduceMotion, drawn = age >= FaceDraws;
-            float half = _camera.orthographicSize, wide = half * _camera.aspect;
-            float tall = SamuraiNightArt.FaceHeight / (float)Sprites.PixelsPerUnit, broad = SamuraiNightArt.FaceWidth / (float)Sprites.PixelsPerUnit;
-            // A third of the picture high, and no wider than most of an upright phone.
-            float size = Mathf.Min(0.34f * 2 * half / tall, 0.86f * 2 * wide / broad), high = size * tall;
-            float open = still ? 1 : Mathf.Min(1 - Mathf.Pow(1 - Mathf.Clamp01(age / FaceOpens), 3), 1 - Mathf.Pow(Mathf.Clamp01((age - FaceCloses) / (World.AnnounceSeconds - FaceCloses)), 2));
-            float alpha = still ? Mathf.Min(Mathf.Clamp01(age / FaceOpens), Mathf.Clamp01((World.AnnounceSeconds - age) / 0.14f)) : 1;
-            var middle = _camera.transform.position - _root.transform.position;
-            // Under the boss's bar at the top, the finisher's name lying over its lower edge (GameRoot.DrawFinisherName).
-            middle = new Vector3(middle.x, middle.y + half * 0.6f, 0);
-            float px = size / Sprites.PixelsPerUnit;
-            _faceBand.transform.localPosition = middle;
-            _faceBand.transform.localScale = new Vector3(wide * 2 + 4, high * open, 1);
-            _faceBand.color = new Color(0.07f, 0.03f, 0.09f, 0.94f * alpha);
-            _face.sprite = drawn ? Sprites.Centered("fx/samurainight/face1", () => SamuraiNightArt.Face(true)) : _face.sprite;
-            if (!drawn) _face.sprite = Sprites.Centered("fx/samurainight/face0", () => SamuraiNightArt.Face(false));
-            // She drifts a little across it, and starts as the guard goes up.
-            float drift = still ? 0 : (0.5f - age) * 0.7f * size, start = still || !drawn ? 0 : 0.06f * Mathf.Clamp01(1 - (age - FaceDraws) / 0.16f);
-            _face.transform.localPosition = middle + new Vector3(drift, 0, 0);
-            _face.transform.localScale = new Vector3(size * (1 + start), size * (1 + start) * open, 1);
-            _face.color = new Color(1, 1, 1, alpha);
-            foreach (var (edge, side) in new[] { (_faceOver, 1), (_faceUnder, -1) })
-            {
-                edge.transform.localPosition = middle + new Vector3(0, side * high * open / 2, 0);
-                edge.transform.localScale = new Vector3(wide * 2 + 4, (drawn ? 2 : 3) * px, 1);
-                edge.color = new Color(1f, 0.86f, 0.93f, alpha);
-            }
-            for (int i = 0; i < _faceStreaks.Length && !still; i++)
-            {
-                float length = 3 + 6 * PixelNoise.Value(i, 1, 101), span = 2 * wide + 14, speed = 26 + 30 * PixelNoise.Value(i, 2, 101);
-                float x = Mathf.Repeat(PixelNoise.Value(i, 3, 101) * span + age * speed, span) - span / 2;
-                _faceStreaks[i].transform.localPosition = middle + new Vector3(-x, (PixelNoise.Value(i, 4, 101) - 0.5f) * high * 0.94f * open, 0);
-                _faceStreaks[i].transform.localScale = new Vector3(length, (i % 4 == 0 ? 2 : 1) * px, 1);
-                _faceStreaks[i].color = i % 3 == 0 ? new Color(1f, 0.56f, 0.76f, 0.4f) : new Color(0.75f, 0.8f, 1f, 0.26f);
-            }
-            if (!drawn || _faceClicked == _faceAt) return;
-            _faceClicked = _faceAt;
-            Hear(Sound.SamuraiClick, middle, 1);
-        }
-
-        float _faceClicked = -100;
     }
 }

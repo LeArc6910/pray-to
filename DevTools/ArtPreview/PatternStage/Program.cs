@@ -24,7 +24,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--list") options[args[i]] = "";
+                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--list") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -66,6 +66,7 @@ namespace Game.Client
             }
             if (options.TryGetValue("--fps", out string fps)) Stage.FramesPerSecond = Math.Clamp(int.Parse(fps), 10, 50);
             Settings.Darkness = options.ContainsKey("--dark");
+            Settings.ReduceMotion = options.ContainsKey("--still");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "patterns", boss.Id);
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();

@@ -210,9 +210,10 @@ namespace Game.Core.Tests
         }
 
         // Nobody caught in any of it: the flower falls on the one who drew it. Caught once, it does not.
-        [TestCase(true)]
-        [TestCase(false)]
-        public void WithNobodyCaughtInTheOugiItIsItThatFalls(bool caught)
+        [TestCase("openx2")]
+        [TestCase("openx3")]
+        [TestCase(null)]
+        public void WithNobodyCaughtInTheOugiItIsItThatFalls(string by)
         {
             var world = Court(out var boss, out var player);
             boss.Phase = 3;
@@ -222,14 +223,14 @@ namespace Game.Core.Tests
             {
                 if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
                 if (boss.State == BossState.Stun) down++;
-                var opens = world.Hazards.FirstOrDefault(h => IdOf(boss, h) == "openx2");
-                player.Position = caught && opens != null ? boss.Home : Refuge(world, boss, player);
+                var opens = world.Hazards.FirstOrDefault(h => by != null && IdOf(boss, h) == by);
+                player.Position = opens != null ? boss.Home : Refuge(world, boss, player);
                 player.HolyShield = 0;
                 player.Health = 1000000;
                 world.Step();
                 world.TakeEvents();
             }
-            if (caught) Assert.AreEqual(0, down);
+            if (by != null) Assert.AreEqual(0, down);
             else Assert.AreEqual(World.Ticks(World.SamuraiBrokenSeconds), down, 2);
         }
 
@@ -252,7 +253,8 @@ namespace Game.Core.Tests
         // 2026-12-24, the person: it should move much, and in its straight attacks the boss itself moves as it strikes.
         // Every line of every attack of its that hurts is one it runs: at its middle as it falls, from the one end to the
         // other about then, one line at a time; and it runs there, it is never put there. (The ougi's flower opens all at
-        // once, with it home in the middle: those lines it ran as it drew them.) In its finishers it is twice as quick
+        // once, with it home in the middle: those lines it ran as it drew them. Nor are the renka's lotuses cuts: they are
+        // the floor on either side of the line it ran last.) In its finishers it is twice as quick
         // (World.FinisherQuicker) and the whole of a line is the tick before that: AFinisherIsRunInHalfTheTime.
         [Test]
         public void EveryStraightLineIsOneItRunsItself()
@@ -270,7 +272,7 @@ namespace Game.Core.Tests
                         if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
                         if (attack.Shape == AttackShape.Counter && boss.State == BossState.Telegraph) world.Hurt(boss, player, 1);
                         trail.Add((world.Tick, boss.Position, boss.State != BossState.Recover && boss.State != BossState.Telegraph));
-                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !id.StartsWith("open"))) lines[hazard.Id] = hazard;
+                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !Opens(id))) lines[hazard.Id] = hazard;
                     });
                     string where = $"{attack.Id} in phase {phase}";
                     bool finisher = Finishers.Contains(attack.Id);
@@ -326,6 +328,9 @@ namespace Game.Core.Tests
             }
         }
 
+        // What opens of the lines and beside them, and is not run.
+        static bool Opens(string id) => id.StartsWith("open") || id.StartsWith("lotus");
+
         // The person: "시구레 필살기의 대시 이동속도를 지금의 2배로 해줘". A line there was two ticks and more; it is one now: at its
         // start the tick before it is seen to fall, at its end as it is. When the lines fall is the sheet's yet.
         static readonly string[] Finishers = { "ougi", "renka" };
@@ -333,7 +338,7 @@ namespace Game.Core.Tests
         [Test]
         public void AFinisherIsRunInHalfTheTime()
         {
-            foreach (var (id, phase) in new[] { ("ougi", 3), ("renka", 2), ("renka", 3) })
+            foreach (var (id, phase, least) in new[] { ("ougi", 3, 9), ("renka", 2, 6), ("renka", 3, 6) })
             {
                 var world = Hall(out var boss, out _);
                 boss.Phase = phase;
@@ -343,9 +348,9 @@ namespace Game.Core.Tests
                 {
                     trail[world.Tick] = boss.Position;
                     foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line))
-                        if (!lines.ContainsKey(hazard.Id) && boss.Attack?.BeatAt(hazard.Beat) is BossBeat beat && !beat.Id.StartsWith("open")) lines[hazard.Id] = (hazard, beat, world.Tick);
+                        if (!lines.ContainsKey(hazard.Id) && boss.Attack?.Id == id && boss.Attack.BeatAt(hazard.Beat) is BossBeat beat && !Opens(beat.Id)) lines[hazard.Id] = (hazard, beat, world.Tick);
                 });
-                Assert.GreaterOrEqual(lines.Count, 9, id);
+                Assert.GreaterOrEqual(lines.Count, least, id);
                 foreach (var (line, beat, laid) in lines.Values)
                 {
                     string which = $"{id} in phase {phase}, {beat.Id}";
@@ -357,27 +362,141 @@ namespace Game.Core.Tests
             }
         }
 
-        // Its own dashes as well: each is over in a tick or two, wherever it goes.
-        [Test]
-        public void AFinishersOwnDashIsTwiceAsQuick()
+        // The renka as it is told by when: every cut and every lotus, at the tick it falls, and what was hung as each lay.
+        static List<(string Id, Hazard Hazard, World.SamuraiCut[] Hung)> Renka(World world, Boss boss, Action each = null)
         {
-            var world = Hall(out var boss, out _);
-            boss.Phase = 2;
-            var before = boss.Position;
-            bool ran = false;
-            var dashes = new List<List<float>>();
-            Strike(world, boss, "renka", 4, () =>
+            var marks = new Dictionary<int, (string Id, Hazard Hazard, World.SamuraiCut[] Hung)>();
+            Strike(world, boss, "renka", 9, () =>
             {
-                bool runs = boss.State == BossState.Charge;
-                if (runs && !ran) dashes.Add(new List<float>());
-                // (The tick it is over in is no longer one of the dash's.)
-                if ((runs || ran) && Vec2.Distance(before, boss.Position) > 0.01f) dashes.Last().Add(Vec2.Distance(before, boss.Position));
-                (before, ran) = (boss.Position, runs);
+                foreach (var hazard in world.Hazards)
+                    if (IdOf(boss, hazard) is string id && !marks.ContainsKey(hazard.Id)) marks[hazard.Id] = (id, hazard, Sheath(boss).Cuts.ToArray());
+                each?.Invoke();
             });
-            Assert.AreEqual(boss.Attack.Count, dashes.Count);
-            float each = boss.Attack.Speed / World.TicksPerSecond;
-            foreach (var dash in dashes)
-                Assert.AreEqual(Math.Max(1, Math.Ceiling(dash.Sum() / each / (World.DashQuicker * World.FinisherQuicker))), dash.Count, $"over in an eighth of the sheet's time: {string.Join(", ", dash)}");
+            return marks.Values.OrderBy(m => m.Hazard.ResolveTick).ToList();
+        }
+
+        // Its second phase's finisher (Docs/BossUltimate.md): lotuses open where it ran last, and there alone. Every other
+        // cut of its is run from; this one is run to, and of two or three only the last. Wherever one stands, by the wall too.
+        [Test]
+        public void WhereTheRenkaRanLastIsTheOnlyFloorLeft()
+        {
+            foreach (int phase in new[] { 2, 3 })
+                foreach (var at in new[] { new Vec2(4, 0), new Vec2(-3, 5), new Vec2(8, 8), new Vec2(-8.5f, -8.5f), new Vec2(0, 9) })
+                {
+                    var world = Court(out var boss, out var player);
+                    boss.Phase = phase;
+                    player.Position = boss.Home + at;
+                    var marks = Renka(world, boss, () => Assert.LessOrEqual(Sheath(boss).Cuts.Count, 1, "one line at a time"));
+                    for (int lotus = 1; lotus <= 3; lotus++)
+                    {
+                        string which = $"lotus {lotus} in phase {phase}, met at {at}";
+                        var cuts = marks.Where(m => m.Id == "cutren" + lotus).ToList();
+                        var falls = marks.Where(m => m.Id == "lotus" + lotus).ToList();
+                        Assert.AreEqual(lotus, cuts.Count, which);
+                        Assert.IsNotEmpty(falls, which);
+                        Assert.AreEqual(1, falls.Select(f => f.Hazard.ResolveTick).Distinct().Count(), $"{which}: all at once");
+                        Assert.Greater(falls[0].Hazard.ResolveTick, cuts.Last().Hazard.ResolveTick, $"{which}: after the last of its cuts");
+                        var last = cuts.Last().Hazard;
+                        Vec2 way = last.Direction, side = new Vec2(-way.Y, way.X);
+                        bool Falls(Vec2 spot) => falls.Any(f => f.Hazard.Contains(spot, World.PlayerRadius));
+                        int refuge = 0, floor = 0;
+                        for (float x = -11; x <= 11; x += 0.5f)
+                            for (float y = -11; y <= 11; y += 0.5f)
+                            {
+                                var spot = boss.Home + new Vec2(x, y);
+                                if (!boss.Arena.Holds(spot, 0)) continue;
+                                float aside = Math.Abs(Vec2.Dot(spot - last.Position, side));
+                                floor++;
+                                if (aside < World.LotusWay / 2 - World.PlayerRadius - 0.05f)
+                                {
+                                    refuge++;
+                                    Assert.IsFalse(Falls(spot), $"{which}: safe on the way at {x}, {y}");
+                                }
+                                else if (aside > World.LotusWay / 2 + World.PlayerRadius + 0.05f) Assert.IsTrue(Falls(spot), $"{which}: and nowhere else, at {x}, {y}");
+                            }
+                        Assert.Greater(refuge, 20, which);
+                        Assert.Less(refuge, floor / 5, $"{which}: most of the floor is lost");
+                    }
+                    // The runs of a lot each turn on from the one before, so where it runs last is not where it ran first.
+                    // (Sixty degrees; in a corner the wall turns one a little.)
+                    var third = marks.Where(m => m.Id == "cutren3").Select(m => m.Hazard.Direction).ToList();
+                    for (int i = 1; i < third.Count; i++) Assert.Less(Math.Abs(Vec2.Dot(third[i], third[i - 1])), 0.75f, $"well across the last, met at {at}: {string.Join(", ", third)}");
+                }
+        }
+
+        // On the floor under a mark: a lotus reaches on past the wall.
+        static Vec2 Under(Boss boss, Hazard hazard) => Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41).Select(y => boss.Home + new Vec2(x, y) * 0.5f))
+            .First(at => boss.Arena.Holds(at, World.PlayerRadius) && hazard.Contains(at, World.PlayerRadius));
+
+        // Three flashes, a blow each: struck in the first one is struck in the second and the third all the same, and only
+        // once in each.
+        [Test]
+        public void EachOfTheRenkasThreeFlashesStrikesOnce()
+        {
+            var world = Court(out var boss, out var player);
+            boss.Phase = 2;
+            var blows = new List<int>();
+            Assert.IsTrue(world.ForceAttack(boss, "renka"));
+            for (int i = 0; i < World.Ticks(9); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
+                // Under whatever is next to fall.
+                var next = world.Hazards.Where(h => IdOf(boss, h) != null).OrderBy(h => h.ResolveTick).FirstOrDefault();
+                if (next != null) player.Position = Under(boss, next);
+                player.Health = player.Stats.MaxHealth;
+                float before = player.Health;
+                world.Step();
+                if (player.Health < before - 1) blows.Add(i);
+                if (player.Health <= 0) player.Health = player.Stats.MaxHealth;
+                world.TakeEvents();
+            }
+            Assert.AreEqual(3, blows.Count, string.Join(", ", blows));
+        }
+
+        // Nobody caught in any of it: it is down, for less long than after the ougi. Caught once, it is not.
+        [TestCase("cutren1")]
+        [TestCase("lotus2")]
+        [TestCase("lotus3")]
+        [TestCase(null)]
+        public void WithNobodyCaughtInTheRenkaItIsItThatFalls(string by)
+        {
+            var world = Court(out var boss, out var player);
+            boss.Phase = 2;
+            int down = 0;
+            Assert.IsTrue(world.ForceAttack(boss, "renka"));
+            for (int i = 0; i < World.Ticks(13); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
+                if (boss.State == BossState.Stun) down++;
+                var mark = world.Hazards.FirstOrDefault(h => by != null && IdOf(boss, h) == by);
+                player.Position = mark != null ? Under(boss, mark) : Refuge(world, boss, player);
+                player.HolyShield = 0;
+                player.Health = 1000000;
+                world.Step();
+                world.TakeEvents();
+            }
+            if (by != null) Assert.AreEqual(0, down);
+            else Assert.AreEqual(World.Ticks(World.RenkaBrokenSeconds), down, 2);
+            Assert.Less(World.RenkaBrokenSeconds, World.SamuraiBrokenSeconds, "the lesser of its two");
+        }
+
+        // What a finisher alone may do is told of finishers alone (World.Ultimate.cs), by beats the sheet has.
+        [Test]
+        public void EveryUltimateToldOfIsAFinisherAndItsBeatsAreInTheSheet()
+        {
+            int told = 0;
+            foreach (var boss in Bosses.Shipped.Bosses)
+                foreach (var attack in boss.Attacks)
+                {
+                    if (!(World.UltimateOf(boss.Id, attack.Id) is World.UltimateRule rule)) continue;
+                    told++;
+                    string which = $"{boss.Id}, {attack.Id}";
+                    Assert.AreEqual(AttackWarning.Strong, attack.Warning, which);
+                    Assert.IsTrue(attack.Beats.Any(b => b.Id == rule.Last), $"{which}: {rule.Last}");
+                    foreach (string beat in rule.Anew) Assert.IsTrue(attack.Beats.Any(b => b.Id == beat), $"{which}: {beat}");
+                    Assert.That(rule.DownSeconds, Is.InRange(0, 6), which);
+                }
+            Assert.GreaterOrEqual(told, 2);
         }
 
         // A dash of its own goes so much quicker than the sheet has it as well, and strikes when it did.

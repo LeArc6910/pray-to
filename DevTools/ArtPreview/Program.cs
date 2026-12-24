@@ -601,7 +601,7 @@ namespace Game.Client
                 .SelectMany(t => new[] { Song.Field(t), Song.Field(t, battle: true) })
                 .Concat(MusicArt.PlaceTunes.Select(t => Song.Field(t, night: true)))
                 .Concat(BossIds.SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
-                .Append(Song.Finale("shrine_samurai"))
+                .Concat(BossIds.SelectMany(id => new[] { 1, 2 }.Where(which => MusicArt.HasFinale(id, which)).Select(which => Song.Finale(id, which))))
                 .Where(song => song.Key.StartsWith(named, StringComparison.Ordinal))
                 .ToList();
             var loops = songs.Select(song => (song.Key, MusicArt.Make(song)))

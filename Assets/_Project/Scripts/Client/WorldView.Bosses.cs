@@ -693,7 +693,6 @@ namespace Game.Client
             int sector = SectorOf(facing);
             var pose = SamuraiPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % SamuraiArt.FramesOf(SamuraiPose.Idle);
-            _samuraiLoud = attack == null || IsFinisher(attack) ? 1 : 0;
             _samuraiWind = World.BlossomWind(Mathf.Clamp(body.BossPhase, 1, 3));
             if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
             TrackSamuraiBlows();

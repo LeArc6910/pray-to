@@ -92,9 +92,9 @@ namespace Game.Client
 
         public static Song Of(string boss, int phase) => new Song(Tune.Boss, false, boss, Math.Clamp(phase, 1, MusicArt.BossPhases));
 
-        // The song of a boss's great blow (a finisher that takes the whole court with it), after its last phase's; only the
-        // shrine samurai has one so far. Always made in code: no recording is of it (Recordings.MusicName).
-        public static Song Finale(string boss) => new Song(Tune.Boss, false, boss, MusicArt.BossPhases + 1);
+        // The song of a boss's finisher with a place of its own (WorldView.Ultimate.cs), after its last phase's: 1 the second
+        // phase's, 2 the third's. Always made in code: no recording is of it (Recordings.MusicName).
+        public static Song Finale(string boss, int which) => new Song(Tune.Boss, false, boss, MusicArt.BossPhases + which);
         public bool IsFinale => Boss != null && Phase > MusicArt.BossPhases;
 
         public string Key => Boss != null ? $"boss_{Boss}_{Phase}" : Battle ? $"tune_{Tune}_battle" : Night ? $"tune_{Tune}_night" : $"tune_{Tune}";
@@ -119,7 +119,7 @@ namespace Game.Client
     // three phases: the second adds those layers the same way; the third is a semitone higher and faster with the
     // melody doubled an octave up. Everything wraps round the end of its loop, so the loop has no seam. Mono, at
     // SoundArt.SampleRate. See Docs/ArtPipeline.md.
-    static class MusicArt
+    static partial class MusicArt
     {
         public const int SampleRate = SoundArt.SampleRate;
         public const int BossPhases = 3;
@@ -540,21 +540,11 @@ namespace Game.Client
             },
         };
 
-        // The shrine samurai's ougi (Song.Finale): her scale and her bell with the silences gone, taiko on every beat that
-        // she runs a cut (0.45 s, boss_beats.csv ougi), a low drone and no snare or hat at all, so that nothing of it is
-        // like the song it breaks into. Eight bars, longer than the ougi.
-        static Style Finale => new Style
-        {
-            Bpm = 133.33f, Root = 40, Scale = Phrygian, Chords = new[] { 0, 0, 1, 1, 5, 5, 1, 4 }, BarsPerChord = 1, Bars = 8, Bass = Wave.Saw, BassNotes = 8,
-            Lead = Wave.Bell, LeadOctave = 2, LeadVolume = 0.3f, LeadDouble = 0.05f, Arp = Wave.Bell, ArpRate = 4, ArpVolume = 0.09f, Rest = 0.12f,
-            Pad = Wave.Triangle, PadVolume = 0.07f, Kick = "x...x...x...x.x.", Tom = "x..xx.x.x..xx.xx", Tek = "..x...x...x...x.", Echo = 0.3f, Seed = 34,
-        };
-
         // The boss's theme at a phase: the first as written; the second with the bass driving, sixteenth arpeggios
         // and hats added (the same loop); the third a semitone up and an eighth faster with the melody doubled.
         static Style BossPhase(string boss, int phase)
         {
-            if (phase > BossPhases) return Finale;
+            if (phase > BossPhases) return Finale(boss, phase - BossPhases) ?? BossPhase(boss, BossPhases);
             var style = BossStyle(boss);
             if (phase < 2) return style;
             style.BassNotes = 8;

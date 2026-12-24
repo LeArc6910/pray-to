@@ -328,11 +328,12 @@ shrine_samurai,ougi,,kasumi,7.2,0.9,line,device,,,,26,5.4,,,,,,,,0.2
 shrine_samurai,ougi,,cutlast,7.65,0.9,line,device,,,,26,1.8,,,,2,0.45,,,0.2
 shrine_samurai,ougi,,openx3,9.15,1.2,line,device,,,,26,3.4,,,,,,,,
 shrine_samurai,ougi,,openr3,9.15,1.2,line,device,,,,26,5,,,,,,,,
-shrine_samurai,renka,,rung,0.4,0.95,line,device,,,,26,3.6,,,5,3,0.31,,,0.8
-shrine_samurai,renka,,rungb,1.4,0.95,line,device,,,,26,3.6,,,5,3,0.31,,,0.8
-shrine_samurai,renka,,heart,2.4,0.95,circle,device,,,,3.6,,,,,,,,,
-shrine_samurai,renka,,noto,2.8,0.95,line,device,,,,26,4.8,,,,3,0.33,,,0.8
-shrine_samurai,renka,,gust,3.8,0.95,line,device,,,,26,4,,,,2,0.33,,,0.7
+shrine_samurai,renka,,cutren1,0,1.0,line,device,,,,26,3.4,,,,,,,,0.25
+shrine_samurai,renka,,lotus1,1.05,1.0,line,device,,,,26,10,,,,,,,,0.3
+shrine_samurai,renka,,cutren2,2.1,0.9,line,device,,,,26,3.4,,,,2,0.5,,,0.25
+shrine_samurai,renka,,lotus2,3.55,0.95,line,device,,,,26,10,,,,,,,,0.4
+shrine_samurai,renka,,cutren3,4.55,0.85,line,device,,,,26,3.4,,,,3,0.45,,,0.25
+shrine_samurai,renka,,lotus3,6.4,0.9,line,device,,,,26,10,,,,,,,,
 shrine_samurai,zanzetsu,,cutstep,0,1.2,line,device,,,,20,2.4,,,,4,0.36,,,0.7
 shrine_samurai,zanzetsu,,ghost,1.75,0.95,line,device,,,,26,4.6,,,,4,0.33,,,
 shrine_samurai,zanzetsu,,ghostb,3.1,0.95,line,device,,,,26,4.6,,,,4,0.33,,,

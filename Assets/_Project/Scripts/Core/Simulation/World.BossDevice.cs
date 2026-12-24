@@ -121,8 +121,6 @@ namespace Game.Core
             // it strikes; every tick of the fight; the fight is over.
             public virtual void Begins(BossAttack attack) { }
             public virtual IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target) => System.Array.Empty<DeviceSpot>();
-            // Whether a beat begins another blow of a finisher: one finisher strikes a player once, but for these.
-            public virtual bool Anew(BossBeat beat, int run) => false;
             public virtual void Laid(Hazard hazard, BossBeat beat, int run) { }
             public virtual void Landed(Hazard hazard, BossBeat beat, int run) { }
             public virtual void Work(List<Player> fighters) { }

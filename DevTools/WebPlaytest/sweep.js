@@ -1707,8 +1707,8 @@ async function finisherNamed(browser) {
 }
 
 // ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
-// Shigure's lotus flashes show their three lanes one at a time and then run them unmarked; its ougi brings
-// her face and then a night over the shrine, hangs its cuts in the air and bursts them all as the blade goes home; the crown wraith keeps heralds that throw their lances one after another at where the
+// Shigure's two finishers each bring a face and then a place of their own over the shrine (the lotus flashes a pond in
+// ink, the ougi a night), and it goes as they end; the crown wraith keeps heralds that throw their lances one after another at where the
 // player stands; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
 async function reviewb(browser) {
   note('\n## 필살기 개선 B (PC)\n');
@@ -1723,36 +1723,28 @@ async function reviewb(browser) {
   await game.until(t => t.bossPhase === 2, 4000);
   await game.wait(3000);
   await game.send('heal; timescale 0.25; boss shrine_samurai use renka');
-  let most = 0, struck = 0, shown = 0, last = -1;
-  for (let i = 0; i < 40; i++) {
-    const t = await game.state();
-    if (t.bossState !== 'Telegraph' && i > 2) break;
-    most = Math.max(most, t.lanesShown || 0);
-    struck = Math.max(struck, t.lances || 0);
-    if ((t.lanesShown || 0) === 1 && i - last > 3 && shown < 3) {
-      last = i;
-      shown++;
-      await game.shot(`reviewb-renka-${shown}`, `연화 삼섬: ${shown}번째 길만 보인다(시계 1/4)`);
-    }
-    await game.wait(120);
-  }
-  check(most === 1 && struck === 0, `연화 삼섬: 길이 하나씩만, 맞지 않는 표시로 보인다 (동시에 최대 ${most}, 맞는 줄 ${struck}, 찍은 길 ${shown})`);
-  const run_ = (await game.until(t => t.bossState === 'Charge' || t.bossState === 'Recover', 6000)) || await game.state();
-  check(!(run_.lanesShown > 0), `연화 삼섬: 돌진 때는 표시 없음 (${run_.bossState}, 표시 ${run_.lanesShown})`);
+  let s = await game.until(t => t.sceneFace, 5000);
+  check(!!s && !(s.marksShown > 0), `연화 삼섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.sceneFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-renka-face', '연화 삼섬: 먹 얼굴 컷(시계 1/4)');
+  s = await game.until(t => t.sceneShown > 0.95 && t.marksShown > 0, 9000);
+  check(!!s && !s.sceneFace, `연화 삼섬: 먹 연못이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (배경 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-renka', '연화 삼섬: 먹 연못 위 첫 예고(시계 1/4)');
   await game.send('timescale 1');
+  s = await game.until(t => t.sceneShown === 0, 20000);
+  check(!!s, '연화 삼섬: 끝나면 먹 연못이 걷힌다');
   await game.wait(2500);
   await game.send('heal; clear; boss shrine_samurai hurt 0.4');
   await game.until(t => t.bossPhase === 3, 4000);
   await game.wait(3000);
   await game.send('heal; timescale 0.25; boss shrine_samurai use ougi');
-  let s = await game.until(t => t.shrineFace, 5000);
-  check(!!s && !(s.marksShown > 0), `오의 천섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.shrineFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  s = await game.until(t => t.sceneFace, 5000);
+  check(!!s && !(s.marksShown > 0), `오의 천섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.sceneFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-ougi-face', '오의 천섬: 얼굴 컷(시계 1/4)');
-  s = await game.until(t => t.shrineNight > 0.95 && t.marksShown > 0, 9000);
-  check(!!s && !s.shrineFace, `오의 천섬: 밤이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (밤 ${s ? s.shrineNight : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  s = await game.until(t => t.sceneShown > 0.95 && t.marksShown > 0, 9000);
+  check(!!s && !s.sceneFace, `오의 천섬: 밤이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (밤 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-ougi', '오의 천섬: 밤의 연못 위 첫 예고(시계 1/4)');
   await game.send('timescale 1');
-  s = await game.until(t => t.shrineNight === 0, 20000);
+  s = await game.until(t => t.sceneShown === 0, 20000);
   check(!!s, '오의 천섬: 끝나면 밤이 걷힌다');
   await game.context.close();
 
