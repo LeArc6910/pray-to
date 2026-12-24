@@ -349,6 +349,8 @@ namespace Game.Client
         CrownHand,
         CrownSits,
         CrownShuts,
+        WaltzLong,
+        WaltzShort,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -479,6 +481,8 @@ namespace Game.Client
                 case Sound.CrownHand: return CrownHand();
                 case Sound.CrownSits: return CrownSits();
                 case Sound.CrownShuts: return CrownShuts();
+                case Sound.WaltzLong: return WaltzStep(true);
+                case Sound.WaltzShort: return WaltzStep(false);
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

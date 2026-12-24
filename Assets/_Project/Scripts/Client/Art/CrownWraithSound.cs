@@ -84,5 +84,17 @@ namespace Game.Client
             CrownRings(parts, 0.12f, 0.9f, 0.7f, 0.75f, 3.2f);
             return Mix(parts, 0.95f);
         }
+
+        // A step of the waltz: the low string of a music box and a heel for the long one, two high notes' worth of glass
+        // for each of the short.
+        internal static float[] WaltzStep(bool isLong)
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.03f, 0.35f, isLong ? 0.25f : 0.6f, decay: 9, seed: isLong ? 1761 : 1762));
+            if (isLong) parts.Add(Tone(Wave.Sine, 0, 0.5f, 98, 92, 0.9f, decay: 5));
+            foreach (float note in isLong ? new[] { 294f, 440 } : new[] { 587f, 698 })
+                parts.Add(Tone(Wave.Triangle, 0.005f, isLong ? 0.6f : 0.35f, note, note, 0.4f, attack: 0.003f, decay: 6));
+            return Mix(parts, isLong ? 0.7f : 0.5f);
+        }
     }
 }

@@ -10,7 +10,7 @@ namespace Game.Client
         public static bool Write(string folder, PixelImage floor)
         {
             Directory.CreateDirectory(folder);
-            const int Width = 400, Height = 470;
+            const int Width = 400, Height = 640;
             var sheet = new PixelImage(Width, Height);
             for (int ty = 0; ty < Height; ty++)
                 for (int tx = 0; tx < Width; tx++)
@@ -38,6 +38,14 @@ namespace Game.Client
                 Put(CrownWraithArt.Draw(views[i], pose, CrownWraithArt.StrikeFrame(pose), 3), i * 130, 356);
                 Put(CrownWraithArt.Draw(views[i], pose, CrownWraithArt.StrikeFrame(pose), 3, true), i * 130 + 62, 356);
             }
+            // The couples of its ball, pale and lit, dancing and running, and the prints of its waltz.
+            for (int i = 0; i < CrownWraithArt.DancerFrames; i++)
+            {
+                Put(CrownWraithArt.Dancer(false, i % 2 == 1, i), 4 + i * 48, 458);
+                Put(CrownWraithArt.Dancer(true, i % 2 == 1, i), 204 + i * 48, 458);
+            }
+            for (int i = 0; i < 4; i++) Put(CrownWraithArt.Dancer(i % 2 == 1, i < 2, 0, true), 4 + i * 48, 508);
+            for (int i = 0; i < 8; i++) Put(CrownWraithArt.Step(i * 2, i % 3 != 0, i < 4), 4 + i * 36, 560);
             Png.Save(sheet, Path.Combine(folder, "small.png"));
             Png.Save(SkillFxPreview.Scaled(sheet, 4), Path.Combine(folder, "sheet.png"));
             return true;

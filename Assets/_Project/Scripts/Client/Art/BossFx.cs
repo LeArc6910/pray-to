@@ -200,7 +200,7 @@ namespace Game.Client
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The crown wraith's about its crown (BossFx.CrownWraith.cs).
-        CrownClaw, CrownRod, CrownFork, CrownBend, CrownDash, CrownMiss, CrownSeat, CrownClose, CrownHand, CrownDrag,
+        CrownClaw, CrownRod, CrownFork, CrownBend, CrownDash, CrownMeet, CrownToe, CrownSeat, CrownClose, CrownHand, CrownDrag,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

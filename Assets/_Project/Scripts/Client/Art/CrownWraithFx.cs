@@ -9,14 +9,14 @@ namespace Game.Client
     // lightning running round a ring's band from the crown. Lengths in pixels, angles in degrees, y up. ----
     static partial class BossEffects
     {
-        // A bolt from one point to another, a new one every 1/25 s (kind 0..5; thick and a halo for the heavier).
+        // A bolt from one point to another, gold like the crown it leaps from, a new one every 1/25 s (kind 0..5; thick and a halo for the heavier).
         static void Arc(List<FxStamp> o, float t, float x0, float y0, float x1, float y1, int seed, bool thick = false, float alpha = 1, bool halo = false)
         {
             float dx = x1 - x0, dy = y1 - y0;
             float length = (float)Math.Sqrt(dx * dx + dy * dy);
             if (length < 4 || alpha <= 0.03f) return;
             int kind = (int)((uint)(seed * 7 + (int)(t * 25)) % 6);
-            Put(o, FxShape.Bolt, FxRamp.Bolt, SkillFxArt.Step4(length), kind + (thick ? 8 : 0) + (halo ? 16 : 0), (x0 + x1) / 2, (y0 + y1) / 2, alpha,
+            Put(o, FxShape.Bolt, FxRamp.Gold, SkillFxArt.Step4(length), kind + (thick ? 8 : 0) + (halo ? 16 : 0), (x0 + x1) / 2, (y0 + y1) / 2, alpha,
                 (float)(Math.Atan2(dy, dx) * 180 / Math.PI));
         }
 

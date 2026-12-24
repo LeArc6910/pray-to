@@ -266,7 +266,8 @@ namespace Game.Core
             void SendDancer(int which, Vec2 at, bool dashes = false)
             {
                 var one = _dancers[which % _dancers.Count];
-                (one.Goal, one.Dashes) = (at, dashes);
+                // A line may start past the hall; whoever runs it stays in.
+                (one.Goal, one.Dashes) = (KeepOnFloor(Boss, at, DancerRadius), dashes);
             }
 
             // ---- Where things go ----
