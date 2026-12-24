@@ -235,7 +235,7 @@ namespace Game.Client
             return true;
         }
 
-        void LeaveScar(HazardState hazard, HazardField field, Vector3 at, FloorStuff stuff, bool finisher)
+        void LeaveScar(HazardState hazard, HazardField field, Vector3 at, FloorStuff stuff, bool finisher, float seconds = 0)
         {
             // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
             while (_scars.Count >= MostScars)
@@ -253,14 +253,14 @@ namespace Game.Client
             }
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            _scars.Add(new Scar { Layer = scar, Life = seconds > 0 ? seconds : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
         }
 
         // The blow lands in the warning's own shape: a white flash, the shape burning the way it reads, a shockwave,
         // sparks with tails, bits of the floor, dust, a scar and a light. A boss with an element of its own burns the
         // shape in that element's colours (E6) and may leave the sparks, the bits, the light or the wave to its own
         // effect laid over this.
-        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1, bool scars = true)
+        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float? strength = null, bool scars = true, float scarSeconds = 0)
         {
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
@@ -278,12 +278,12 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn) });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
             // Where a crust sets of itself, that is the scar (the lava titan's).
-            if (scars) LeaveScar(hazard, field, at, stuff, finisher);
+            if (scars) LeaveScar(hazard, field, at, stuff, finisher, scarSeconds);
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);
