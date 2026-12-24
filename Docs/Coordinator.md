@@ -157,3 +157,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 사람 요청: 시구레 직선 공격은 돌진 자리로 옮기는 이동도 빠르게. session_01SfAJxkjZdQzdyjgHGhLzRf가 persona/shrine_samurai와 shrine_samurai_ult에서 작업.
 - 필살기 1단계 끝(ult cd15086a, 틀 024ae71d, 검사 통과). 세션 정리. 2단계 A 묶음 시작: 모르그 session_01SfAJxjBvpupibFrCQiinW2, 흑기사 session_01SfAJxmsyvB8yf8QrQCZ82H, 아라네 session_01SfAJxkYGydAKYQoV1juXPB, 공허 군주 session_01SfAJxi7C3WPZMr2eoYKYop. 끝나는 대로 `Docs/BossUltimate.md` 6절 순서로 B부터 채운다.
 - 시구레 이동 속도 반영(29d473be, 7aa7f349, 검사 중). 네 요소 판정은 그대로, 봇이 받는 피해는 약 5~7% 줄었다(주로 십자 베기). 비교 페이지 저장 공간 910/1074MB: 안 쓰는 영상을 지울지 사람에게 물음. 답 전에는 지우지 않는다.
+- 2026-12-25 06:42 KST: 모르그 필살기 시안 도착(`persona/mad_general_ult` cfefe871, 비교 페이지에 올림, 자동 검사 진행 중). 보고 기준으로 점수는 둘 다 모두 12점, 한순간 86~97%(평타 최고 64~68%). 원형이 아닌 전장의 표시 구멍을 A 묶음 세션에 알림. 페이지 용량 약 969/1074MB, 지우기는 사람 답을 기다림.
