@@ -414,6 +414,7 @@ namespace Game.Client
             // An encounter window shuts once its thing is out of reach (walked away from the stall, chest or station).
             if (ScreenStack.IsEncounter(_screens.Current) && _inventory != null && !_inventory.InReach(_screens.Current)) _screens.Close();
             SaveProgress(Time.deltaTime);
+            FinisherLetters.Read ??= style => Resources.Load<TextAsset>("Letters/" + style)?.bytes;
             _view ??= new WorldView(_client, _camera);
             // A world of rooms made before its map was kept under the generator (2026-11-22) left it under the seed alone.
             _map ??= new MapView(_client, SaveStore.Read(MapKey)
@@ -671,6 +672,12 @@ namespace Game.Client
                 string whose = boss.Boss.IsSecond ? boss.Boss.Twin.Id : boss.Boss.Id;
                 song = Song.Of(whose, boss.Phase);
                 for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(whose, phase));
+                // A finisher may have a song of its own (WorldView.Ultimate.cs).
+                if (boss.Phase >= 2)
+                {
+                    foreach (int which in _view.FinalesOf(whose)) Music.Prepare(Song.Finale(whose, which));
+                    if (_view.FinaleNow > 0) song = Song.Finale(whose, _view.FinaleNow);
+                }
             }
             else
             {
@@ -3544,7 +3551,7 @@ namespace Game.Client
             if (boss.Boss.Twin == null) UiSkin.Bar(bar, boss.MaxHealth > 0 ? Mathf.Clamp01(boss.Health / boss.MaxHealth) : 0, "", boss: true);
             else DrawTwinBars(boss, twin, bar);
             if (Event.current.type == EventType.Repaint) BossBarShown = new Rect(x, top, width, titleHeight + 18);
-            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
+            DrawFinisherName(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0), _view != null && _view.NameShown);
             DrawInterlude(boss, new Rect(x, top + titleHeight + 18 + 4, width, 0));
         }
 
@@ -3649,6 +3656,7 @@ namespace Game.Client
         static Texture2D _finisherBand;
         static float _finisherSince = -1;
         static BossAttack _finisherFor;
+        static bool _finisherWritten;
 
         // How long the big card holds in the middle (a step shorter for an earlier phase's finisher), and how long it
         // takes to come up under the bar.
@@ -3660,7 +3668,9 @@ namespace Game.Client
         // F1 2026-11-29, Docs/BossFinishers.md 3): first large in the middle of the screen on a brush stroke in the
         // boss's colour (FinisherArt.Band) for 0.7 s, then drawn up and small into the band under the boss bar,
         // beating with the warning sign. Sized in Ui points to the screen's width, so it fits a phone held upright.
-        static void DrawFinisherName(EntityView boss, Rect under)
+        // One whose name is written over the picture in letters of its own (written, WorldView.Ultimate.cs) has no big card:
+        // the small band comes as those go.
+        static void DrawFinisherName(EntityView boss, Rect under, bool written)
         {
             // Up as the host's boss is named (BossState.Announce), a second before its telegraph is laid (2026-11-29).
             bool on = (boss.BossState == BossState.Announce || boss.BossState == BossState.Telegraph) && boss.BossAttack != null && boss.BossAttack.Warning == AttackWarning.Strong;
@@ -3674,17 +3684,24 @@ namespace Game.Client
             {
                 _finisherSince = -1;
                 _finisherFor = null;
+                _finisherWritten = false;
+                return;
+            }
+            if (written)
+            {
+                (_finisherSince, _finisherFor, _finisherWritten) = (Time.time, boss.BossAttack, true);
                 return;
             }
             if (_finisherSince < 0 || _finisherFor != boss.BossAttack)
             {
+                _finisherWritten = false;
                 _finisherSince = Time.time;
                 _finisherFor = boss.BossAttack;
             }
             bool weak = WorldView.IsWeakFinisher(boss.BossAttack, boss.Boss);
             var tint = WorldView.FinisherColor(boss.Boss.Id);
             float age = Time.time - _finisherSince;
-            float holds = weak ? WeakCardHolds : CardHolds;
+            float holds = _finisherWritten ? -CardShrinks : weak ? WeakCardHolds : CardHolds;
             // 0 large in the middle, 1 small under the bar (no gliding between with less motion).
             float toBand = Settings.ReduceMotion ? (age < holds ? 0 : 1) : Mathf.Clamp01((age - holds) / CardShrinks);
             toBand = toBand * toBand * (3 - 2 * toBand);
@@ -3715,7 +3732,7 @@ namespace Game.Client
             int size = Mathf.RoundToInt(Mathf.Lerp(bigSize, 15, toBand));
             Ui.Text(_finisher, size, bold: true);
             // The big card comes in quickly (scaled up from a little smaller), the band beats with the warning sign.
-            float come = Settings.ReduceMotion ? 1 : Mathf.Clamp01(age / 0.12f);
+            float come = Settings.ReduceMotion || _finisherWritten ? 1 : Mathf.Clamp01(age / 0.12f);
             float fade = Mathf.Lerp(come, 1, toBand);
             if (toBand < 1 && come < 1)
             {

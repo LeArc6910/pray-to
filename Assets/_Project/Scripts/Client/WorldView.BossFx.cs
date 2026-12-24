@@ -16,6 +16,7 @@ namespace Game.Client
             public BossContext Context;
             public Vector3 At;
             public float Age;
+            public float Alpha;
         }
 
         readonly List<BossEffect> _bossFx = new List<BossEffect>();
@@ -54,11 +55,11 @@ namespace Game.Client
         }
 
         // age below 0: it starts that much later.
-        void AddBossFx(BossFx fx, Vector3 at, BossContext context, float age = 0)
+        void AddBossFx(BossFx fx, Vector3 at, BossContext context, float age = 0, float alpha = 1)
         {
             if (_bossFx.Count >= FxMostAlive) return;
             context.Seed = ++_fxSeed & 0xFFFF;
-            _bossFx.Add(new BossEffect { Fx = fx, Context = context, At = at, Age = age });
+            _bossFx.Add(new BossEffect { Fx = fx, Context = context, At = at, Age = age, Alpha = alpha });
         }
 
         // What comes down onto a boss's warning while it fills, gathered here and drawn with the rest.
@@ -144,7 +145,7 @@ namespace Game.Client
                 }
                 most = Mathf.Max(most, Pieces(_fxStamps));
                 CountFinisherFx(fx.Fx, _fxStamps);
-                EmitFx(fx.At, 1, null);
+                EmitFx(fx.At, fx.Alpha, null);
             }
             most = Mathf.Max(most, DrawAshes(deltaTime));
             BossFxPieces = most;

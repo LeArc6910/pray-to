@@ -153,7 +153,7 @@ namespace Game.Client
                 next.clip = clip;
                 bool inStep = before is Song a && song is Song b && a.InStepWith(b) && playing.isPlaying && playing.clip != null && next.clip != null
                     && playing.clip.samples == next.clip.samples;
-                _fade = !inStep ? FadeSeconds : song.Value.Battle || song.Value.Phase > before.Value.Phase ? IntoFightSeconds : OutOfFightSeconds;
+                _fade = song is Song great && great.IsFinale ? IntoFightSeconds : !inStep ? FadeSeconds : song.Value.Battle || song.Value.Phase > before.Value.Phase ? IntoFightSeconds : OutOfFightSeconds;
                 if (inStep)
                 {
                     next.Play();
@@ -209,6 +209,8 @@ namespace Game.Client
             // A recording has no bars the game knows of.
             if (Recordings.IsLoop(playing.clip)) return true;
             if (now.InStepWith(song.Value)) return true;
+            // A great blow's song comes with the blow and goes with it.
+            if (now.IsFinale || song.Value.IsFinale) return true;
             _barWait += deltaTime;
             if (_barWait >= MostBarWait) return true;
             int bar = MusicArt.BarSamples(now);
