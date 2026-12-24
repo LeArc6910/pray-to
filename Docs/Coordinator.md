@@ -148,3 +148,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 사람: 평타가 커져 필살기가 필살기 같지 않다. 답 "시구레 시안 만들기" → 시구레 필살기 시안 session_01SfAJxiNGfSqpejd9PhFgLx(가지 persona/shrine_samurai_ult, 필살기 전용 연출·고유 규칙·평타는 약하게 누름). 시구레만, 게임 적용 없음. 다른 보스는 사람이 시안을 본 뒤.
 - 시구레 필살기 시안 끝(persona/shrine_samurai_ult 3f964c3b, 비교 페이지 반영). 오의 천섬만 바꿈(밤 연못 배경·얼굴 컷·전용 곡·걸린 벤 자국, 평타 연출 약하게), 연화 삼섬은 그대로. 사람의 답을 기다림(이 방향이면 다른 보스로 넓힘).
 - 사람: "시구레 필살기의 대시 이동속도를 지금의 2배로" → session_01SfAJxkiUQ6Jm2S5D1LZXpQ(persona/shrine_samurai_ult 위, 예고·박자는 그대로, 평타 대시는 안 바꿈).
+- 필살기 대시 2배 끝(persona/shrine_samurai_ult acd58430, 비교 페이지의 천섬 영상 둘 새로). 천섬·연화 모두 적용, 위치가 30Hz라 33ms가 한계(더 빠르게는 이펙트로). 사람의 답을 기다림.
