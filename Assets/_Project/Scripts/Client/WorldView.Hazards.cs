@@ -269,7 +269,9 @@ namespace Game.Client
             }
             var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
             scar.Renderer.transform.localPosition = at;
-            HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
+            // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
+            if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
+            else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;

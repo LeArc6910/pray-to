@@ -294,7 +294,7 @@ antlion,sand_jet,,flick2,2.2,1.0,cone,boss,target,35,,17,60,,,,,,,,0.6
 antlion,sand_jet,3,spill2,3.0,1.4,circle,device,,,,3.1,,,,,,,,,0.6
 antlion,pit,,sluice,0.7,1.3,cone,device,,,,10.5,48,,,,2,1.4,,,0.6
 antlion,pit,3,ripple,4.1,1.2,ring,device,,,,8.6,3.4,,,,,,,,0.6
-antlion,sand_trail,,arm,0,1.2,circle,device,,,,2.6,,,,,,,,,0.6
+antlion,sand_trail,,arm,0,1.1,circle,device,,,,2.6,,,,,,,,,0.6
 antlion,sand_trail,,arm2,1.4,1.2,circle,device,,,,2.6,,,,,,,,,0.6
 antlion,sand_trail,,ripple,2.5,1.6,ring,device,,,,9.8,3.6,,,,,,,,0.6
 antlion,sand_trail,3,arm3,4.6,1.3,circle,device,,,,2.6,,,,,,,,,0.6

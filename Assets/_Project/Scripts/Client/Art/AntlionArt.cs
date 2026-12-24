@@ -203,6 +203,8 @@ namespace Game.Client
             };
 
         static readonly Pose Rest = P(open: 4);
+        // How deep it lies between its blows.
+        const float IdleSink = 11;
 
         static Pose Lerp(Pose a, Pose b, float u)
         {
@@ -491,8 +493,9 @@ namespace Game.Client
             switch (pose)
             {
                 case AntlionPose.Idle:
-                    // Breathing through the abdomen, the jaws working a little.
-                    return P(0.5f * s, 0, 4 + 4 * System.Math.Max(0, s), swell: 0.03f * (1 + c) / 2);
+                    // Lying in wait: sunk in the sand to its back, breathing through the abdomen, the jaws set wide and
+                    // twitching.
+                    return P(1 + 0.5f * s, 0, 16 + 5 * System.Math.Max(0, s), swell: 0.03f * (1 + c) / 2, sink: IdleSink);
                 case AntlionPose.Walk:
                     // The legs either side stepping in turn, the body carried between them.
                     return P(1 + 0.5f * c, 0.5f * s, 4 + 2 * c, abdAhead: 0.5f * s, stepA: 2.5f * s, stepB: -2.5f * s, lift: System.Math.Abs(s));

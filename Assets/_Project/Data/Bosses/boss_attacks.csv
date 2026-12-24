@@ -56,7 +56,7 @@ tide_serpent,abyss_wave,심해의 물결,2,wave,nearest,1.0,238,,,,2.6,2,1.0,6,1
 antlion,bite,물어뜯기,,beats,nearest,0.95,250,,,,,,,,0.8,25,,,,,,,,,
 antlion,sand_jet,모래 분사,,beats,nearest,0.95,250,,,,,,,,1.0,20,,,,,,,,,
 antlion,pit,개미지옥,,circle,farthest,1.0,277,2.2,,,,1,,,1.0,20,,,pit:6,,2:linger=10;3:count=2 spread=2.5 linger=10,,,,
-antlion,sand_trail,모래 물결,,beats,nearest,1.2,244,,,,,,,,0.9,18,,,,,,,,,
+antlion,sand_trail,모래 물결,,beats,nearest,1.1,244,,,,,,,,0.9,18,,,,,,,,,
 antlion,mound,둔덕 돌기,,beats,nearest,1.0,250,,,,,,,,1.0,20,,,,,,,,,
 antlion,drag_bite,끌고 물기,2|3,beats,nearest,1.0,250,,,,,,,,1.0,20,,,,,,,,,
 antlion,quicksand,모래늪,2|3,beats,self,1.1,250,,,,,,,,1.0,18,,,,,,,,,

@@ -199,8 +199,9 @@ namespace Game.Client
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
-        // The antlion's beats (BossFx.Antlion.cs): sand running down the slope, coming to rest, a heap of it, the jaws.
-        AntlionRun, AntlionSlump, AntlionHeap, AntlionShears,
+        // The antlion's beats (BossFx.Antlion.cs): sand running down the slope, coming to rest, a heap of it, the jaws,
+        // the floor pushed up over it as it passes beneath, sand flung off its head.
+        AntlionRun, AntlionSlump, AntlionHeap, AntlionShears, AntlionHump, AntlionSpray,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

@@ -274,12 +274,14 @@ namespace Game.Client
             Add("antlion", "sand_trail", BossFx.SandBurst, HazardForm.Circle, 1.1f, 0, 0, sand, r => r.Context.Width = 0);
             Add("antlion", "quicksand", BossFx.Rumble, HazardForm.Donut, 6f, 2.4f, 0, sand, r => { r.Context.Inner = 2.4f * T; (r.Wide, r.Tall, r.AtY) = (216, 216, 0.5f); });
             // The running sand (Docs/BossRemake.md 4), Inner the way it runs.
-            Add("antlion", "run slab", BossFx.AntlionRun, HazardForm.Band, 12f, 4, 0, sand, r => { r.Warning = true; r.Context.Inner = -90; r.Context.Progress = 0.5f; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 104, 0.06f, 0.5f); });
-            Add("antlion", "run slide", BossFx.AntlionRun, HazardForm.Cone, 9f, 60, 0, sand, r => { r.Warning = true; r.Context.Width = 60; r.Context.Inner = 0; r.Context.Progress = 0.5f; (r.Wide, r.Tall, r.AtX, r.AtY) = (184, 168, 0.06f, 0.5f); });
-            Add("antlion", "slab", BossFx.AntlionSlump, HazardForm.Band, 12f, 4, 0, sand, r => { r.Context.Inner = -90; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 136, 0.06f, 0.55f); });
-            Add("antlion", "slide", BossFx.AntlionSlump, HazardForm.Cone, 9f, 60, 0, sand, r => { r.Context.Width = 60; r.Context.Inner = 0; (r.Wide, r.Tall, r.AtX, r.AtY) = (200, 184, 0.06f, 0.5f); });
-            Add("antlion", "heap", BossFx.AntlionHeap, HazardForm.Circle, 3.4f, 0, 0, sand, r => { r.Context.Inner = -90; (r.Wide, r.Tall, r.AtY) = (152, 152, 0.45f); });
-            Add("antlion", "jaws", BossFx.AntlionShears, HazardForm.Cone, 7.5f, 100, 0, sand, r => { r.Times = new[] { 0.02f, 0.06f, 0.1f, 0.14f, 0.2f, 0.3f, 0.45f, 0.6f }; r.Context.Width = 100; r.Context.Inner = 0; (r.Wide, r.Tall, r.AtX, r.AtY) = (152, 216, 0.06f, 0.5f); });
+            Add("antlion", "run ring", BossFx.AntlionRun, HazardForm.Donut, 6f, 2.4f, 0, sand, r => { r.Context.Form = HazardForm.Donut; r.Warning = true; r.Context.Width = 2.4f * T; r.Context.Progress = 0.5f; (r.Wide, r.Tall, r.AtY) = (216, 216, 0.5f); });
+            Add("antlion", "run slide", BossFx.AntlionRun, HazardForm.Cone, 9f, 60, 0, sand, r => { r.Context.Form = HazardForm.Cone; r.Warning = true; r.Context.Width = 60; r.Context.Inner = 0; r.Context.Progress = 0.5f; (r.Wide, r.Tall, r.AtX, r.AtY) = (184, 168, 0.06f, 0.5f); });
+            Add("antlion", "ring", BossFx.AntlionSlump, HazardForm.Donut, 6f, 2.4f, 0, sand, r => { r.Context.Form = HazardForm.Donut; r.Context.Width = 2.4f * T; (r.Wide, r.Tall, r.AtY) = (216, 216, 0.5f); });
+            Add("antlion", "slide", BossFx.AntlionSlump, HazardForm.Cone, 9f, 60, 0, sand, r => { r.Context.Form = HazardForm.Cone; r.Context.Width = 60; r.Context.Inner = 0; (r.Wide, r.Tall, r.AtX, r.AtY) = (200, 184, 0.06f, 0.5f); });
+            Add("antlion", "heap", BossFx.AntlionHeap, HazardForm.Circle, 3.4f, 0, 0, sand, r => { r.Context.Form = HazardForm.Circle; r.Context.Inner = -90; (r.Wide, r.Tall, r.AtY) = (152, 152, 0.45f); });
+            Add("antlion", "hump", BossFx.AntlionHump, HazardForm.Circle, 2.5f, 0, 0, sand, r => { r.Context.Form = HazardForm.Circle; (r.Wide, r.Tall, r.AtY) = (152, 152, 0.45f); });
+            Add("antlion", "flick", BossFx.AntlionSpray, HazardForm.Cone, 9f, 60, 0, sand, r => { r.Context.Form = HazardForm.Cone; r.Context.Width = 60; r.Context.Inner = 0; (r.Wide, r.Tall, r.AtX, r.AtY) = (184, 168, 0.06f, 0.5f); });
+            Add("antlion", "jaws", BossFx.AntlionShears, HazardForm.Cone, 7.5f, 100, 0, sand, r => { r.Context.Form = HazardForm.Cone; r.Times = new[] { 0.02f, 0.06f, 0.1f, 0.14f, 0.2f, 0.3f, 0.45f, 0.6f }; r.Context.Width = 100; r.Context.Inner = 0; (r.Wide, r.Tall, r.AtX, r.AtY) = (152, 216, 0.06f, 0.5f); });
             Add("antlion", "sand", BossFx.Cinders, HazardForm.Circle, 1, 0, 0, sand, r => { r.NoShape = true; r.Tall = 48; r.Context = new BossContext { Ramp = sand, Size = 20, Count = 3, Dir = 120, Seed = 4 }; });
             foreach (var (name, ramp) in new[] { ("lava", FxRamp.Fire), ("void", FxRamp.Violet), ("water", FxRamp.Cold), ("wraith", FxRamp.Spirit), ("wraith bolt", FxRamp.Bolt) })
             {
