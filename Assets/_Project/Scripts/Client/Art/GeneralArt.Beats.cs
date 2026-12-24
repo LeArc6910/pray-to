@@ -35,5 +35,15 @@ namespace Game.Client
             (0, Rest),
             (0.5f, P(80, lean: -2, stretch: 0.04f, stepA: -1, stepB: 1).A(20, -2, -0.2f).B(8, 8, 0.4f)),
             (1, CrossTop));
+
+        // Broken: thrown back with the blade flying up, then down over it, and there the shoulders heave.
+        public const int BrokenFall = 9, BrokenHold = 8;
+        static readonly Pose Thrown = P(120, lean: -8, stretch: 0.05f, stepA: -3, stepB: 2, shove: -4).A(14, -8, -0.2f).B(16, -6, 0.5f);
+        static readonly Pose Sunk = P(-90, lean: 8, stretch: -0.28f, stepA: 4, stepB: -4, drop: 9, shove: 2).A(2, 9, 0.45f).B(2, 9, 0.45f);
+        static readonly Pose Heaved = P(-90, lean: 6, stretch: -0.23f, stepA: 4, stepB: -4, drop: 8, shove: 2).A(5, 8, 0.45f).B(5, 8, 0.45f);
+
+        static Pose BrokenPose(int f) => f < BrokenFall
+            ? Keys(f / (float)(BrokenFall - 1), (0, Rest), (0.3f, Thrown), (0.8f, Sunk), (1, Sunk))
+            : Keys((f - BrokenFall) / (float)BrokenHold, (0, Sunk), (0.45f, Heaved), (0.6f, Heaved), (1, Sunk));
     }
 }

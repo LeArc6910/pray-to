@@ -420,19 +420,108 @@ namespace Game.Client
             "...kkk....kk....",
         };
 
-        public static PixelImage Draw(int sector, bool gathered)
+        // The horse that has lost its master (WorldView.MadGeneral.Ultimates.cs): the same horse, its saddle empty, no lance,
+        // and white where the others are green, so that it is the one that is found among them.
+        static readonly string[] LooseSide =
+        {
+            "................................",
+            "................................",
+            "......................k.........",
+            "...................k.kkk........",
+            "..................krkklkk.......",
+            ".................krrkllmmk......",
+            ".................krkklmmemk.....",
+            "................krrkklmmmmmk....",
+            "................krkkllmmkmmmk...",
+            "...............krrkkllmmdkkkk...",
+            "...............krkkllmmdkrk.....",
+            "...kkkkkkkkkkkkkkkkllmmdkrk.....",
+            "..kdlllllllkrrrrrkllmmmdkrk.....",
+            ".kddmmmmmmlkrrrrrklmmmmdrk......",
+            ".kdkkmmmmmmmkrrrkmmmmmmdk.......",
+            "kddk.kmmmmmmmkgkmmmmmmddk.......",
+            "kdk..kdmmmmmmkgkmmmmmddk........",
+            "kd...kddmmdddkkkddmmmdk.........",
+        };
+
+        static readonly string[] LooseFront =
+        {
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            ".....kk..kk.....",
+            ".....klkklk.....",
+            ".....kllmdk.....",
+            "....rkelmekr....",
+            "...krkllmdkrk...",
+            "..klrkllmdkrdk..",
+            "..kmrkpmmdkrdk..",
+            "..kmdkmkkdkddk..",
+            "..kddkkkkkkddk..",
+            "...kddmmmmddk...",
+            "...kmmkkkkmdk...",
+            "...kmdk..kmdk...",
+            "...kmk...kdk....",
+            "...kmk...kk.....",
+            "...kkk..........",
+        };
+
+        static readonly string[] LooseBack =
+        {
+            "................",
+            "................",
+            "................",
+            "................",
+            "................",
+            ".....k....k.....",
+            ".....kk..kk.....",
+            ".....kmkkmk.....",
+            ".....kmmmdk.....",
+            "....kkrrrrkk....",
+            "...klrrrrrrdk...",
+            "...klkrrrrkdk...",
+            "..klmmkddkmmdk..",
+            "..kmmmdkkdmmdk..",
+            "..kmmmdlddmmdk..",
+            "..kmmddlkddmdk..",
+            "...kmdkldkdmk...",
+            "...kmdkldkdmk...",
+            "...kmdk.kkdmk...",
+            "...kmk....kdk...",
+            "...kmk....kdk...",
+            "...kkk....kk....",
+        };
+
+        static Rgba LooseColour(char c) => c switch
+        {
+            'k' => new Rgba(38, 52, 74),
+            'd' => new Rgba(134, 160, 190),
+            'm' => new Rgba(214, 230, 240),
+            'l' => new Rgba(250, 253, 255),
+            'p' => Rgba.White,
+            'e' => new Rgba(38, 52, 74),
+            'g' => new Rgba(214, 168, 84),
+            _ => new Rgba(206, 58, 66),
+        };
+
+        public static PixelImage Draw(int sector, bool gathered, bool loose = false)
         {
             sector = (sector % 8 + 8) % 8;
             var image = new PixelImage(Size, Size);
             bool left = sector >= 3 && sector <= 5, back = sector == 2, front = sector == 6, side = !back && !front;
             float way = (float)(sector * Math.PI / 4), dx = (float)Math.Cos(way), dy = -(float)Math.Sin(way);
-            var rows = back ? Back : front ? Front : Side;
+            var rows = loose ? back ? LooseBack : front ? LooseFront : LooseSide : back ? Back : front ? Front : Side;
             var legs = gathered ? Gathered : Stretched;
             int tall = side ? Side.Length + legs.Length : rows.Length, wide = side ? 32 : 16;
             // Gathered, he is at the top of the bound.
             int foot = Size - Floor - (gathered ? 2 : 0), middle = Size / 2, hand = foot - tall + (side ? 11 : 9);
             bool under = sector >= 1 && sector <= 3;
-            if (under) GhostSoldierArt.Spear(image, middle, hand, dx, dy, true);
+            if (under && !loose) GhostSoldierArt.Spear(image, middle, hand, dx, dy, true);
             for (int y = 0; y < tall; y++)
                 for (int x = 0; x < wide; x++)
                 {
@@ -445,9 +534,9 @@ namespace Game.Client
                     int px = middle + (left ? wide / 2 - 1 - x : x - wide / 2), py = foot - tall + y + slope;
                     int down = tall - y;
                     int alpha = down > 9 ? 238 : down > 6 ? 205 : down > 4 ? 165 : down > 2 ? 125 : 90;
-                    if (image.Inside(px, py)) image[px, py] = GhostSoldierArt.Colour(c).WithAlpha(alpha);
+                    if (image.Inside(px, py)) image[px, py] = loose ? LooseColour(c).WithAlpha(Math.Min(255, alpha + 40)) : GhostSoldierArt.Colour(c).WithAlpha(alpha);
                 }
-            if (!under) GhostSoldierArt.Spear(image, middle, hand + 1, dx, dy, true);
+            if (!under && !loose) GhostSoldierArt.Spear(image, middle, hand + 1, dx, dy, true);
             return image;
         }
     }

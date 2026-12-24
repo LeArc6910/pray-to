@@ -86,7 +86,15 @@ namespace Game.Client
             return char.IsDigit(last) ? (beat.Id.Substring(0, beat.Id.Length - 1), last - '1') : (beat.Id, 0);
         }
 
-        static bool HasGhosts(string kind) => !Shoots(kind);
+        static bool HasGhosts(string kind) => !Shoots(kind) && !Called(kind);
+
+        // The volleys of his second finisher and the sparks between them (WorldView.MadGeneral.Ultimates.cs): the squads
+        // that loose those are its scene's.
+        static bool Called(string kind) => kind == "aim" || kind == "aimb" || kind == "aimc" || kind == "spark";
+
+        // Whole ranks of horse, one file in four of them without a rider; and every body of horse that charges down its mark.
+        static bool HasLoose(string kind) => kind == "rank" || kind == "wheel";
+        static bool Lances(string kind) => kind == "lance" || kind == "flank" || HasLoose(kind);
 
         // The rank at the camp looses these.
         static bool Shoots(string kind) => kind == "volley" || kind == "core";
@@ -115,6 +123,7 @@ namespace Game.Client
                 if (hazard.Beat == 0 || BlowOf(hazard).Boss != GeneralId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 var (kind, step) = GhostBeat(beat);
                 float lands = now + beat.Tell * (1 - Mathf.Clamp01(view.Progress));
+                if (Called(kind) && kind != "spark") TrackVolleyCall(hazard, lands);
                 TrackGeneralStroke(hazard, kind, step, lands);
                 if (Shoots(kind))
                 {
@@ -133,7 +142,7 @@ namespace Game.Client
                     Kind = kind, Way = way, Deep = hazard.Size, Front = hazard.Width, Born = now, Lands = lands, Marked = true,
                     Middle = new Vector3(hazard.Position.X, hazard.Position.Y, 0) + way * (hazard.Size / 2),
                 };
-                if (kind != "odd" && kind != "even" && kind != "shut" && kind != "lance" && !Rides(kind))
+                if (kind != "odd" && kind != "even" && kind != "shut" && !Lances(kind) && !Rides(kind))
                     foreach (var before in _ghostSquads.Values)
                     {
                         if (before.Gone || before.LostAt >= 0 || before.Lands > lands - 0.2f || now > before.Lands + 0.3f) continue;
@@ -155,10 +164,12 @@ namespace Game.Client
                     if (now > squad.Lands - 0.15f) squad.Landed = true;
                     else squad.LostAt = now;
                 }
-                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + (Rides(squad.Kind) ? RidePasses + RideMark : squad.Kind == "lance" ? LanceSeconds : GhostStays) + 0.1f) _ghostsGone.Add(pair.Key);
+                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + (Rides(squad.Kind) ? RidePasses + RideMark : Lances(squad.Kind) ? LanceSeconds : GhostStays) + 0.1f) _ghostsGone.Add(pair.Key);
             }
             foreach (int id in _ghostsGone) _ghostSquads.Remove(id);
             _generalStrokes.RemoveAll(s => now > s.Lands + 1.2f);
+            _volleyCalls.RemoveAll(c => now > c.Lands + 1.2f);
+            TrackLooseLanes();
         }
 
         void TrackGeneralStroke(HazardState hazard, string kind, int step, float lands)
@@ -173,12 +184,20 @@ namespace Game.Client
             switch (kind)
             {
                 // Each ride of the lancers and each turn of the crossing files is pointed out anew.
-                case "lance":
+                case "lance" or "flank" or "rank" or "wheel":
                 case "counter" when step % 4 == 0:
                 case "march" or "ride" when first:
                     stroke.Blow = GeneralPose.Command;
                     stroke.Way = hazard.Direction;
                     break;
+                // At the squads he calls; the sparks come of themselves.
+                case "aim" or "aimb" or "aimc":
+                    if (!(PointedAt(hazard.Cause, hazard.Beat) is Vec2 squads)) return;
+                    stroke.Blow = GeneralPose.Command;
+                    stroke.Way = squads;
+                    break;
+                case "spark":
+                    return;
                 case "about" or "back" when first:
                     stroke.Blow = GeneralPose.About;
                     stroke.Way = hazard.Direction;
@@ -276,7 +295,8 @@ namespace Game.Client
                 men = DrawSquad(squad, men);
             }
             _ghostsStrike = false;
-            men = DrawCamp(men);
+            men = DrawLoose(men);
+            men = SceneNow is GeneralCamp camp ? camp.DrawArchers(men) : SceneNow is GeneralField ? men : DrawCamp(men);
             for (int i = men; i < _ghostMenShown; i++) _ghostMen[i].enabled = _ghostLights[i].enabled = false;
             _ghostMenShown = men;
         }
@@ -383,13 +403,13 @@ namespace Game.Client
         {
             if (hazard.Beat == 0 || BlowOf(hazard).Boss != GeneralId || !(BeatOf(hazard) is BossBeat beat)) return null;
             var (kind, _) = GhostBeat(beat);
-            return !HasGhosts(kind) ? (HazardArt.Tread?)null : Rides(kind) || kind == "lance" ? HazardArt.Tread.Hooves : HazardArt.Tread.Boots;
+            return !HasGhosts(kind) ? (HazardArt.Tread?)null : Rides(kind) || Lances(kind) ? HazardArt.Tread.Hooves : HazardArt.Tread.Boots;
         }
 
         int DrawSquad(GhostSquad squad, int men)
         {
             if (Rides(squad.Kind)) return DrawRiders(squad, men);
-            if (squad.Kind == "lance") return DrawLancers(squad, men);
+            if (Lances(squad.Kind)) return HasLoose(squad.Kind) ? DrawRanks(squad, men) : DrawLancers(squad, men);
             float now = Time.time, after = now - squad.Lands;
             // Its men have gone on: they are drawn where they walk to.
             if (squad.Gone && after > 0.12f) return men;
@@ -519,7 +539,38 @@ namespace Game.Client
             return men;
         }
 
-        // rides: 0 on foot, 1 and 2 the two frames of a gallop.
+        // A squadron of the ranks that go over the whole field: three files of them, gathering at its near end and over it
+        // on the drum from end to end, those beyond the arena's edge lost in the mist.
+        int DrawRanks(GhostSquad squad, int men)
+        {
+            float now = Time.time, left = squad.Lands - now;
+            var scene = SceneNow ?? SceneOf(GeneralId, CavalryId);
+            if (squad.LostAt >= 0 || scene == null) return men;
+            var across = new Vector3(-squad.Way.y, squad.Way.x, 0);
+            int faces = SectorOf(new Vec2(squad.Way.x, squad.Way.y));
+            const float Off = 0.3f, Gap = 3.1f;
+            float ran = left > Off ? 0 : (Off - left) / Off;
+            float head = squad.Deep * (ran < 1 ? 0.27f + 0.62f * ran * ran : 0.89f + 0.55f * (ran - 1));
+            float shown = Mathf.Min(1, (now - squad.Born) / 0.3f) * Mathf.Clamp01((LanceSeconds + left) / 0.2f);
+            if (shown <= 0.02f) return men;
+            for (int row = 0; row < 9; row++)
+            {
+                float s = head - row * Mathf.Lerp(1.7f, Gap, Mathf.Min(1, ran));
+                if (s < 0) break;
+                bool gathered = (int)(now / (ran > 0 ? 0.07f : 0.2f) + row) % 2 == 0;
+                for (int file = -1; file <= 1; file++)
+                {
+                    var at = squad.Middle + squad.Way * (s - squad.Deep / 2 - 0.5f * Mathf.Abs(file)) + across * (file * squad.Front / 3);
+                    float alpha = shown * Mathf.Clamp01((13.5f - (at - scene.Middle).magnitude) / 2);
+                    if (alpha <= 0.02f) continue;
+                    men = DrawGhost(at, faces, GhostSoldierArt.Pose.StepA, alpha, men, 0, gathered ? 2 : 1);
+                    if (ran > 0 && ran < 1.8f && (row + file) % 3 == 0 && Random.value < 0.4f) Bits(at, squad.Way * -1, DustColor, 1);
+                }
+            }
+            return men;
+        }
+
+        // rides: 0 on foot, 1 and 2 the two frames of a gallop, 3 and 4 those of a horse without its rider.
         int DrawGhost(Vector3 at, int sector, GhostSoldierArt.Pose pose, float alpha, int men, float hop = 0, int rides = 0)
         {
             if (men >= MostGhosts) return men;
@@ -531,7 +582,7 @@ namespace Game.Client
             var renderer = _ghostMen[men];
             renderer.enabled = true;
             renderer.sprite = rides > 0
-                ? Sprites.Get($"ghostrider/{sector}/{rides}", () => GhostRiderArt.Draw(sector, rides == 2), new Vector2(0.5f, GhostRiderArt.Floor / (float)GhostRiderArt.Size))
+                ? Sprites.Get($"ghostrider/{sector}/{rides}", () => GhostRiderArt.Draw(sector, rides % 2 == 0, rides > 2), new Vector2(0.5f, GhostRiderArt.Floor / (float)GhostRiderArt.Size))
                 : Sprites.Get($"ghostman/{sector}/{pose}", () => GhostSoldierArt.Draw(sector, pose), new Vector2(0.5f, GhostSoldierArt.Floor / (float)GhostSoldierArt.Size));
             renderer.color = new Color(1, 1, 1, alpha);
             // To the pixel, as everything that stands is.
@@ -564,7 +615,25 @@ namespace Game.Client
                 Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count,
             };
             bool once = KyleOnce(_generalStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
+            if (Called(kind))
+            {
+                VolleyLanded(hazard, kind, at, c, once);
+                return true;
+            }
             BlastLanded(hazard, FxRamp.Soul, sparks: false, chunks: false, light: false, wave: false);
+            if (HasLoose(kind))
+            {
+                // Under the horse, not over it: the men are the blow.
+                if (_blasts.Count > 0) _blasts[_blasts.Count - 1].Strength = 0.25f;
+                if (!once) return true;
+                bool ends = beat.Id == "rank4";
+                Hear(Sound.GhostDrum, at, 0.95f);
+                Hear(Sound.GhostSpears, at, ends ? 0.9f : 0.7f);
+                if (!Settings.ScreenShake) return true;
+                _shake = Mathf.Max(_shake, ends ? 0.34f : 0.22f);
+                if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, ends ? 0.06f : 0.03f);
+                return true;
+            }
             var fx = BossFx.GhostSpears;
             var sound = Sound.GhostSpears;
             float jolt = 0.14f;
@@ -585,7 +654,7 @@ namespace Game.Client
                 case "ride" or "back":
                     (fx, sound, jolt) = (BossFx.GhostRide, Sound.GhostDrum, 0.09f);
                     break;
-                case "lance":
+                case "lance" or "flank":
                     (fx, sound, jolt) = (BossFx.GhostRide, Sound.GhostSpears, 0.24f);
                     break;
                 case "core":
@@ -605,6 +674,28 @@ namespace Game.Client
                 if (Feel.HitStop && !rides) _hitStop = Mathf.Max(_hitStop, kind == "shut" || kind == "core" ? 0.05f : 0.03f);
             }
             return true;
+        }
+
+        // Fire arrows down over a mark (the arrows themselves are the scene's), or one of the sparks between two volleys.
+        void VolleyLanded(HazardState hazard, string kind, Vector3 at, BossContext c, bool once)
+        {
+            BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
+            if (kind == "spark")
+            {
+                (c.Ramp, c.Glow, c.Count) = (FxRamp.Fire, FxRamp.Fire, 1);
+                AddBossFx(BossFx.FireCall, at, c);
+                Hear(Sound.Shoot, at, 0.5f);
+                return;
+            }
+            if (_blasts.Count > 0) _blasts[_blasts.Count - 1].Strength = 0.3f;
+            if (!once) return;
+            bool ends = kind == "aimc";
+            (SceneNow as GeneralCamp ?? SceneOf(GeneralId, VolleyId) as GeneralCamp)?.Falls();
+            Hear(Sound.GhostVolley, at, 0.9f);
+            Hear(Sound.Boom, at, ends ? 0.8f : 0.55f);
+            if (!Settings.ScreenShake) return;
+            _shake = Mathf.Max(_shake, ends ? 0.4f : 0.28f);
+            if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, ends ? 0.07f : 0.04f);
         }
     }
 }

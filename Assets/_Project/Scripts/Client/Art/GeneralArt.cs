@@ -35,6 +35,9 @@ namespace Game.Client
         Stamp,
         Cross,
         About,
+        // His finisher broken: down on a knee over the sword stood in the ground, the banner fallen forward, heaving for
+        // breath. The first BrokenFall frames go down; the rest loop.
+        Broken,
     }
 
     // The mad general Morg of the demon nest (2026-11-27): a crimson-skinned horned demon warlord with a wild white mane,
@@ -786,6 +789,7 @@ namespace Game.Client
             GeneralPose.Rally => RallyRise + 4,
             GeneralPose.Roar => RoarRise + 4,
             GeneralPose.Enter => EnterFrames.Length,
+            GeneralPose.Broken => BrokenFall + BrokenHold,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -902,6 +906,8 @@ namespace Game.Client
                     return P(85 + 2 * s, lean: -5, stretch: 0.09f, stepA: 2, stepB: -2).A(26 + s, 0, -0.3f).B(14 - s, -2, -0.8f);
                 case GeneralPose.Enter:
                     return EnterFrames[f];
+                case GeneralPose.Broken:
+                    return BrokenPose(f);
                 default:
                 {
                     var blow = BlowOf(pose);

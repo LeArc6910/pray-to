@@ -83,6 +83,13 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < GeneralArt.RoarRise ? rise : GeneralArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Down over his sword, the finisher broken (GeneralArt.Beats.cs).
+                pose = GeneralPose.Broken;
+                int fallen = Mathf.FloorToInt(since / 0.055f);
+                frame = fallen < GeneralArt.BrokenFall ? fallen : GeneralArt.BrokenFall + Mathf.FloorToInt((since - 0.055f * GeneralArt.BrokenFall) / 0.15f) % GeneralArt.BrokenHold;
+            }
             else if (body.BossState == BossState.Charge)
             {
                 pose = GeneralPose.Charge;
