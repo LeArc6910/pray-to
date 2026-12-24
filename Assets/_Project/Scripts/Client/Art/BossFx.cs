@@ -201,7 +201,7 @@ namespace Game.Client
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The crystal queen's own (BossFx.CrystalQueen.cs): where light will go, a crystal grown, light run and turned and
         // split, a note, splinters down a cut, a geode burst, jaws shut, petals opened.
-        QueenGuide, QueenPlant, QueenRay, QueenBend, QueenPrism, QueenTone, QueenHedge, QueenGeode, QueenJaws, QueenPetals,
+        QueenGuide, QueenPlant, QueenRay, QueenBend, QueenPrism, QueenTone, QueenHedge, QueenGeode, QueenJaws, QueenPetals, QueenPerch, QueenShatter, QueenGlitter,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

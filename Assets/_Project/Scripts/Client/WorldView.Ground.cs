@@ -391,6 +391,10 @@ namespace Game.Client
                 bool goneUnlit = !_propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
                 if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind == PropKind.Pillar && KylesGround) DummyGone(new Vector3(gone.At.X, gone.At.Y, 0));
+                // The one the queen came down on is her seat now; one broken by a blow has told so itself (QueenCrystalBroken).
+                else if (_propsKnown.ContainsKey(id) && gone.Kind == PropKind.Crystal && QueenTook(new Vector3(gone.At.X, gone.At.Y, 0)))
+                {
+                }
                 else if (_propsKnown.ContainsKey(id) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Snare && gone.Kind != PropKind.Spring)
                 {
                     var at = new Vector3(gone.At.X, gone.At.Y, 0);

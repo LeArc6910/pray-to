@@ -354,6 +354,14 @@ namespace Game.Client
         QueenChord,
         QueenHedge,
         QueenGeode,
+        // Her leaps, a crystal broken, and light turned once, twice, three and four times, each a step up.
+        QueenLeap,
+        QueenPerch,
+        QueenShatter,
+        QueenTurn1,
+        QueenTurn2,
+        QueenTurn3,
+        QueenTurn4,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -562,6 +570,13 @@ namespace Game.Client
                 case Sound.QueenChord: return QueenChord();
                 case Sound.QueenHedge: return QueenHedge();
                 case Sound.QueenGeode: return QueenGeode();
+                case Sound.QueenLeap: return QueenLeap();
+                case Sound.QueenPerch: return QueenPerch();
+                case Sound.QueenShatter: return QueenShatter();
+                case Sound.QueenTurn1: return QueenTurn(0);
+                case Sound.QueenTurn2: return QueenTurn(1);
+                case Sound.QueenTurn3: return QueenTurn(2);
+                case Sound.QueenTurn4: return QueenTurn(3);
             }
             var parts = new List<Part>();
             float level = 1;

@@ -2639,6 +2639,12 @@ namespace Game.Client
                         DummyFelled(new Vector3(e.Position.X, e.Position.Y, 0));
                         break;
                     }
+                    if (e.Target == 0 && e.Amount == 3 && Find(e.Source)?.Id == CrystalQueenId)
+                    {
+                        // One of the queen's crystals broken by a blow (World.StrikeProp).
+                        QueenCrystalBroken(new Vector3(e.Position.X, e.Position.Y, 0));
+                        break;
+                    }
                     if (e.Target == 0 && e.Amount == 4 && Find(e.Source)?.Id == MarshalId)
                     {
                         // The marshal's rats together again (World.Gathered).

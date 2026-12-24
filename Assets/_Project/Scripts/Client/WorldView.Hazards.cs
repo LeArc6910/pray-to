@@ -244,6 +244,8 @@ namespace Game.Client
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
             var ramp = element.HasValue ? SkillFxArt.Ramp5(element.Value) : HazardArt.Tone(tone);
+            // The queen's pink and sky burn down to rose and sea blue: the violet floor is the void lord's.
+            if (element.HasValue && BlowOf(hazard).Boss == CrystalQueenId) ramp = BossEffects.QueenFloor(element.Value);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             // The ember twin's blows burn even the frost half's ice: their scar is embers, not the cracks of ice.
             var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : StuffAt(hazard.Position);
@@ -269,7 +271,8 @@ namespace Game.Client
             }
             var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
             scar.Renderer.transform.localPosition = at;
-            HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
+            if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
+            else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;

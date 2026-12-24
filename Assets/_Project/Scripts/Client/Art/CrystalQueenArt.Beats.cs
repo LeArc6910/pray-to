@@ -24,21 +24,51 @@ namespace Game.Client
         // Longest she stays where she struck before she winds up for the next.
         const float StaysDown = 0.3f;
 
-        // Her blow for a beat; null for what comes of itself.
+        // A beat's name without the mark that it is the same again.
+        public static string Plain(string beat) => beat.EndsWith("_again", StringComparison.Ordinal) ? beat.Substring(0, beat.Length - 6) : beat;
+
+        // Come down out of the air onto a seat of crystal: how her every attack begins.
+        public static bool LeapsOn(string beat) => beat is "land" or "drop";
+
+        // Light along lines, from her seat or from a crystal to the next.
+        public static bool RayOf(string beat) => Plain(beat) is "gleam" or "spoke" or "ring" or "sides" or "median" or "spray" or "ray" or "back" or "cross" or "split" or "white" or "call" or "wall" or "flash" or "star" or "crown";
+
+        // Light opened into a fan.
+        public static bool FanOf(string beat) => beat is "prism" or "part" or "bloom" or "flare";
+
+        // Her blow for a beat; null for what comes of itself, and for coming down on a seat (Leap).
         public static CrystalQueenPose? BlowOfBeat(string beat) => beat switch
         {
-            "fang" or "snap" or "chew" or "gulp" => CrystalQueenPose.Bite,
-            // The front legs driven into the floor: what grows out of it and what bursts from under.
-            "plant" or "heart" or "even" or "inside" => CrystalQueenPose.Stomp,
+            "fang" or "fang_again" => CrystalQueenPose.Bite,
+            // The front legs driven into the seat, which rings through the floor to the others.
+            "ring" or "median" or "median_again" or "even" or "inside" or "meet" => CrystalQueenPose.Stomp,
             // Every shard of her body thrown off at once.
-            "cut" or "cutback" or "odd" or "chord" or "flare" or "inside_again" => CrystalQueenPose.Burst,
+            "chord" or "odd" or "flare" or "inside_again" or "spray" => CrystalQueenPose.Burst,
             // The crown's light let go.
-            "ray" or "back" or "split" or "prism" or "part" or "glance" or "tone" or "wall" or "flash" or "star" => CrystalQueenPose.Flash,
+            "gleam" or "spoke" or "sides" or "sides_again" or "ray" or "back" or "cross" or "split" or "white" or "white_again" or "prism" or "part" or "call" or "wall" or "flash" or "star" or "crown" or "crown_again" => CrystalQueenPose.Flash,
             _ => (CrystalQueenPose?)null,
         };
 
         // Light that runs on by itself after she has let it go.
-        public static bool RunsOn(string beat) => beat is "ray" or "glance" or "prism" or "part" or "tone" or "wall" or "star";
+        public static bool RunsOn(string beat) => beat is "ray" or "split" or "prism" or "part" or "call" or "wall" or "star";
+
+        // How long she is in the air (World.CrystalQueen's LeapSeconds), gathers for it, and settles after it.
+        public const float LeapSeconds = 0.45f, GatherSeconds = 0.4f, SettleSeconds = 0.26f;
+
+        // Her pose for a leap that lands so long from now (negative: landed so long ago); false when it is not her time yet.
+        public static bool LeapPose(float left, out CrystalQueenPose pose, out int frame)
+        {
+            (pose, frame) = (CrystalQueenPose.Idle, 0);
+            if (left > LeapSeconds + GatherSeconds || left < -SettleSeconds) return false;
+            float through;
+            if (left > LeapSeconds) (pose, through) = (CrystalQueenPose.Crouch, 1 - (left - LeapSeconds) / GatherSeconds);
+            else if (left > LeapSeconds * 0.7f) (pose, through) = (CrystalQueenPose.Spring, (LeapSeconds - left) / (LeapSeconds * 0.3f));
+            else if (left > 0) (pose, through) = (CrystalQueenPose.Rush, 1 - left / (LeapSeconds * 0.7f));
+            else (pose, through) = (CrystalQueenPose.Skid, -left / SettleSeconds);
+            int count = FramesOf(pose);
+            frame = Math.Clamp((int)(through * count), 0, count - 1);
+            return true;
+        }
 
         // Her pose for the strokes (in the order they land), or false when none has her.
         public static bool StrokePose(IReadOnlyList<QueenStroke> strokes, float now, out CrystalQueenPose pose, out int frame, out QueenStroke stroke)

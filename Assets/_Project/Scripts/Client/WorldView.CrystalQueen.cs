@@ -78,14 +78,13 @@ namespace Game.Client
                 pose = CrystalQueenPose.Rush;
                 frame = Mathf.FloorToInt(Time.time * 20) % CrystalQueenArt.FramesOf(pose);
             }
+            // She never walks: from seat to seat she leaps.
+            else if (QueenLeapPose(body, ref sector, ref pose, ref frame))
+            {
+            }
             // On the beats of an attack: wound up anew for each blow, landing as its mark does.
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && QueenStrokePose(ref sector, ref pose, ref frame))
             {
-            }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
-            {
-                pose = CrystalQueenPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 7) % CrystalQueenArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -138,9 +137,6 @@ namespace Game.Client
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             int code = 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            // Crystal feet ticking on the stone.
-            if (pose == CrystalQueenPose.Walk && frame % 6 == 0 && body.KnightStep != frame) Hear(Sound.Skitter, body.Position, 0.35f);
-            body.KnightStep = pose == CrystalQueenPose.Walk ? frame : -1;
             if (frame == 0 && CrystalQueenArt.StrikeFrame(pose) > 0) Hear(pose == CrystalQueenPose.Flash ? Sound.Cast : Sound.Swing, body.Position, 0.8f);
             if (pose == CrystalQueenPose.Flash && frame == CrystalQueenArt.StrikeFrame(pose)) CrownFlares(body, attack);
             if (pose == CrystalQueenPose.Lay && frame == CrystalQueenArt.StrikeFrame(pose)) EggsLaid(body);
@@ -159,7 +155,7 @@ namespace Game.Client
         // rain.
         void CrownFlares(Body body, BossAttack attack)
         {
-            var crown = body.Position + new Vector3(0, 2.1f, 0);
+            var crown = _queenCrown;
             bool up = attack != null && QueenStrikeAt(attack) < 1;
             AddFlash(crown, 1.4f, PrismWhite, FlashKind.Impact);
             AddBossFx(BossFx.Spray, crown, new BossContext { Ramp = FxRamp.Crystal, Size = up ? 46 : 22, Count = up ? 8 : 6, Width = up ? 60 : 360, Dir = 90 });
@@ -190,8 +186,10 @@ namespace Game.Client
             bool puff = Time.time >= body.DustAt;
             if (puff) body.DustAt = Time.time + 0.1f;
             var feet = body.Position;
-            var crown = feet + new Vector3(0, 2.1f, 0);
-            var middle = feet + new Vector3(0, 0.9f, 0);
+            HangQueen(body, view.BossState != BossState.Dormant && !Entering(body) && !view.IsDead);
+            DrawQueenShards();
+            var crown = _queenCrown;
+            var middle = crown - new Vector3(0, 1.1f, 0);
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
             if (view.BossState == BossState.Telegraph && attack != null)
             {
@@ -253,6 +251,15 @@ namespace Game.Client
                     Hear(Sound.Bite, at, 0.9f);
                     return true;
                 }
+                case "prison":
+                {
+                    // The prison's crystals coming up out of the floor, as any she plants.
+                    BlastLanded(hazard, FxRamp.Cold, sparks: false, light: false, wave: false);
+                    QueenFx(BossFx.QueenPlant, at, c);
+                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.16f);
+                    Hear(Sound.QueenPlant, at, 0.8f);
+                    return true;
+                }
                 case "crystal_rain":
                 case "shard_hail":
                 {
@@ -305,6 +312,7 @@ namespace Game.Client
 
         void CrystalQueenFalls(Vector3 at)
         {
+            ClearQueenSeat();
             var (view, turned) = BossSectors[_queenSector];
             var renderer = Renderer(_root.transform, "Fallen queen", null, Color.white);
             renderer.transform.localPosition = at;

@@ -9,14 +9,19 @@ namespace Game.Client
     // Sky-blue and pink with a pale heart, never the red of a mark.
     static partial class BossEffects
     {
-        // A prism's colours in their order, those near a mark's red left out.
-        static readonly FxRamp[] QueenColours = { FxRamp.Crystal, FxRamp.Gold, FxRamp.Heal, FxRamp.Cold, FxRamp.Violet };
-        // What a stroke of her light is made of, one after another as it turns.
-        static readonly FxRamp[] QueenBent = { FxRamp.Cold, FxRamp.Crystal, FxRamp.Gold, FxRamp.Heal, FxRamp.Violet };
+        // What a stroke of her light is made of, one after another each time it turns: sky, pink, gold, green. No violet
+        // (the void monarch's) and nothing near a mark's red.
+        // What her light leaves burning on the floor, bright to dark, with no violet in its shadows.
+        static readonly Rgba[] QueenRose = { Rgba.Hex("#FFF4FA"), Rgba.Hex("#FFC0E0"), Rgba.Hex("#F47CB4"), Rgba.Hex("#D8507E"), Rgba.Hex("#8A2E48") };
+        static readonly Rgba[] QueenSea = { Rgba.Hex("#F0FBFF"), Rgba.Hex("#B4E6FA"), Rgba.Hex("#6FC4E8"), Rgba.Hex("#3A92C8"), Rgba.Hex("#1E5478") };
+
+        public static Rgba[] QueenFloor(FxRamp ramp) => ramp == FxRamp.Crystal ? QueenRose : ramp == FxRamp.Cold ? QueenSea : SkillFxArt.Ramp5(ramp);
+
+        static readonly FxRamp[] QueenBent = { FxRamp.Cold, FxRamp.Crystal, FxRamp.Gold, FxRamp.Heal };
         // The colour her light runs in after so many turns.
-        internal static FxRamp QueenBentTo(int turns) => QueenBent[turns % QueenBent.Length];
-        // A crystal's own colour for its note, in the order they sing.
-        static readonly FxRamp[] QueenNotes = { FxRamp.Cold, FxRamp.Crystal, FxRamp.Violet, FxRamp.Heal };
+        internal static FxRamp QueenBentTo(int turns) => QueenBent[(turns % QueenBent.Length + QueenBent.Length) % QueenBent.Length];
+        // The one so many after another in that order.
+        static FxRamp QueenNext(FxRamp ramp, int on) => QueenBentTo(Math.Max(0, Array.IndexOf(QueenBent, ramp)) + on);
 
         static bool QueenWorks(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
         {
@@ -32,27 +37,29 @@ namespace Game.Client
                 case BossFx.QueenGeode: life = QueenGeode(c, t, o); break;
                 case BossFx.QueenJaws: life = QueenJaws(c, t, o); break;
                 case BossFx.QueenPetals: life = QueenPetals(c, t, o); break;
+                case BossFx.QueenPerch: life = QueenPerch(c, t, o); break;
+                case BossFx.QueenGlitter: life = QueenGlitter(c, t, o); break;
+                case BossFx.QueenShatter: life = QueenShatter(c, t, o); break;
                 default: life = 0; return false;
             }
             return true;
         }
 
-        // Before light leaves where it is: a glint swelling there, and sparks sent ahead down the way it will go, so the
-        // way it turns is read off the crystal (each frame; Progress how far, Size how long, Width a fan's degrees).
+        // Before light leaves where it is: a glint swelling there, a hair of the light already feeling its way down the line
+        // in the colour it will run in, and sparks sent ahead of it, so who lets it go and where it turns are read off the
+        // floor (each frame; Progress how far, Size how long, Width a fan's degrees).
         static float QueenGuide(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            Put(o, FxShape.Glint, c.Ramp, Odd(7 + 16 * p + 2 * Sin(t * 900)), p > 0.6f ? 1 : 0, 0, 0, 0.4f + 0.6f * p);
+            Put(o, FxShape.Glint, c.Ramp, Odd(9 + 18 * p + 2 * Sin(t * 900)), p > 0.6f ? 2 : 1, 0, 0, 0.5f + 0.5f * p);
             FxLayers.Light(o, c.Ramp, 20 + 26 * p, 0.3f + 0.4f * p, 0, 0, 2);
-            float far = Math.Min(c.Size, 150);
-            for (int i = 0; i < 6; i++)
+            float reach = c.Size * Out(p);
+            for (float d = 18; d < reach && c.Width <= 0; d += 34) Put(o, FxShape.Streak, c.Ramp, 34, 1, dx * d, dy * d, 0.3f + 0.45f * p, c.Dir);
+            for (int i = 0; i < 4; i++)
             {
-                float u = SkillFx.Frac(t * (0.8f + 0.9f * p) + i / 6f), at = far * u, off = 0;
-                float turn = c.Dir;
-                if (c.Width > 0) turn += (i % 5 - 2) * c.Width / 5;
-                if (c.Width <= 0) off = (i & 1) == 0 ? 2 : -2;
-                var ramp = c.Width > 0 ? QueenColours[i % 5] : (i & 1) == 0 ? FxRamp.Cold : FxRamp.Crystal;
-                Put(o, FxShape.Streak, ramp, Even(8 + 8 * p), 2, (c.Width > 0 ? Cos(turn) : dx) * at - dy * off, (c.Width > 0 ? Sin(turn) : dy) * at + dx * off, Math.Min(1, 4 * u) * (1 - u) * (0.5f + 0.7f * p), turn);
+                float u = SkillFx.Frac(t * (0.8f + 0.9f * p) + i / 4f), at = c.Size * u, turn = c.Dir;
+                if (c.Width > 0) turn += (i - 1.5f) * c.Width / 4;
+                Put(o, FxShape.Glint, c.Width > 0 ? QueenBent[i] : FxRamp.Holy, Odd(5 + 6 * p), 0, Cos(turn) * at, Sin(turn) * at, Math.Min(1, 4 * u) * (1 - u) * (0.5f + 0.7f * p));
             }
             return float.MaxValue;
         }
@@ -72,34 +79,36 @@ namespace Game.Client
             return life;
         }
 
-        // Light along a line: its head gone down it almost at once, a body (Ramp, another at every turn) between a violet edge and a pink one,
-        // which drift apart as it goes out; splinters shaken off the floor behind it. Big: the whole of it, brighter. Count 1: one of many at once, with no splinters
-        // and a plain foot, so a frame has room for them all.
+        // Light along a line: its head gone down it almost at once, a thin white heart in the colour it runs in (Ramp, another
+        // at every turn), and either side the next colours of the bow, lying close and drawn apart as it goes out, so what is
+        // left is a sheaf of thin coloured lines. Glints wink out along it. Big: brighter and broader. Count 1: one of many
+        // at once, with a plain foot, so a frame has room for them all.
         static float QueenRay(in BossContext c, float t, List<FxStamp> o)
         {
-            const float run = 0.08f, full = 0.3f, life = 0.72f;
+            const float run = 0.08f, full = 0.24f, life = 0.8f;
             float L = Math.Max(16, c.Size), W = Math.Max(8, c.Width), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            float far = L * Out(U(t, 0, run)), body = t < full ? 1 : 1 - U(t, full, full + 0.14f);
-            if (far < 6) far = 6;
+            float far = Math.Max(6, L * Out(U(t, 0, run))), body = t < full ? 1 : 1 - U(t, full, full + 0.16f);
             if (body > 0)
             {
-                BeamBody(o, c.Ramp, far, Even(W * (c.Big ? 0.62f : 0.46f) * body), (int)(t * 25) & 3, c.Dir);
-                Put(o, FxShape.Glint, c.Ramp, Odd(W * (1.3f + (c.Big ? 0.4f : 0)) * body), 1, dx * far, dy * far);
-                if (c.Count == 0) Put(o, FxShape.Glint, FxRamp.Crystal, Odd(W * 1.2f * body), 1, 0, 0);
+                BeamBody(o, c.Ramp, far, Even(W * (c.Big ? 0.42f : 0.32f) * body), (int)(t * 25) & 3, c.Dir);
+                BeamBody(o, FxRamp.Holy, far, Math.Max(2, Even(W * (c.Big ? 0.17f : 0.12f) * body)), (int)(t * 25) & 3, c.Dir);
+                Put(o, FxShape.Glint, c.Ramp, Odd(W * (1.2f + (c.Big ? 0.4f : 0)) * body), 2, dx * far, dy * far);
+                if (c.Count == 0) Put(o, FxShape.Glint, FxRamp.Holy, Odd(W * 1.1f * body), 1, 0, 0);
                 FxLayers.Light(o, c.Ramp, W * 2.2f, 0.9f * body, dx * far, dy * far, 2);
                 FxLayers.Light(o, c.Ramp, W * 2.4f, 0.8f * body, dx * far / 2, dy * far / 2, 2);
             }
-            // Its two edges: they part as the body goes.
-            float apart = W * (0.34f + 0.3f * U(t, full * 0.6f, life)), left = 1 - U(t, full, life);
+            // The bow it is split into: the next colour on one side and the last on the other, drawn apart to the mark's edges.
+            float apart = W * (0.24f + 0.24f * Out(U(t, full * 0.5f, life))), left = 1 - U(t, full + 0.1f, life);
             for (int side = -1; side <= 1; side += 2)
-                BeamBody(o, side < 0 ? FxRamp.Violet : FxRamp.Crystal, far, body > 0 ? 4 : 2, (int)(t * 18) & 3, c.Dir, left, -dy * apart * side, dx * apart * side);
-            int n = c.Count > 0 ? 0 : Math.Clamp((int)(L / 26), 4, 14);
+                BeamBody(o, QueenNext(c.Ramp, side < 0 ? 3 : 1), far, body > 0 ? 3 : 2, (int)(t * 18) & 3, c.Dir, left, -dy * apart * side, dx * apart * side);
+            if (body <= 0) BeamBody(o, QueenNext(c.Ramp, 2), far, 2, (int)(t * 18) & 3, c.Dir, 0.8f * left);
+            int n = Math.Clamp((int)(L / (c.Count > 0 ? 60 : 30)), 3, 12);
             for (int i = 0; i < n; i++)
             {
-                float at = (i + Rnd(c.Seed, i, 901)) / n * L, own = t - run * at / L - 0.03f, p = own / 0.5f;
+                float at = (i + Rnd(c.Seed, i, 901)) / n * L, own = t - run * at / L - 0.05f - 0.2f * Rnd(c.Seed, i, 902), p = own / 0.42f;
                 if (p <= 0 || p >= 1) continue;
-                float side = (i & 1) == 0 ? 1 : -1, off = side * (W * 0.35f + 12 * Out(p));
-                Put(o, FxShape.Shard, i % 3 == 0 ? FxRamp.Violet : side > 0 ? FxRamp.Crystal : FxRamp.Cold, Even(10 - 6 * p), 0, dx * at - dy * off, dy * at + dx * off + 26 * p * (1 - p), 1 - p * p, c.Dir + side * (60 + 200 * p));
+                float off = ((i & 1) == 0 ? 1 : -1) * W * (0.2f + 0.3f * Rnd(c.Seed, i, 903));
+                Put(o, FxShape.Glint, QueenBent[i & 3], Odd(4 + 9 * Sin(180 * p)), 1, dx * at - dy * off, dy * at + dx * off, 1 - p * p);
             }
             return life;
         }
@@ -111,11 +120,11 @@ namespace Game.Client
             float p = t / life, go = Out(U(t, 0, 0.12f));
             FxLayers.Light(o, FxRamp.Crystal, 52, 1 - p, 0, 6, 3);
             Put(o, FxShape.Glint, c.Ramp, Odd(46 * (1 - p)), 2, 0, 6);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 4; i++)
             {
-                float dir = c.Dir + (i - 2) * 11 * go;
-                Put(o, FxShape.Streak, QueenColours[i], Even(12 + 26 * go), 3, Cos(dir) * (10 + 22 * go), 6 + Sin(dir) * (10 + 22 * go), 1 - p * p, dir);
-                float off = c.Dir + 180 + (i - 2) * 30, far = 8 + 20 * Out(p);
+                float dir = c.Dir + (i - 1.5f) * 13 * go;
+                Put(o, FxShape.Streak, QueenBent[i], Even(12 + 26 * go), 3, Cos(dir) * (10 + 22 * go), 6 + Sin(dir) * (10 + 22 * go), 1 - p * p, dir);
+                float off = c.Dir + 180 + (i - 1.5f) * 34, far = 8 + 20 * Out(p);
                 Put(o, FxShape.Shard, FxRamp.Cold, Even(8 - 5 * p), 0, Cos(off) * far, 6 + Sin(off) * far + 20 * p * (1 - p), 1 - p, off + 260 * p);
             }
             return life;
@@ -127,13 +136,13 @@ namespace Game.Client
         {
             const float open = 0.12f, full = 0.34f, life = 0.66f;
             float R = Math.Max(24, c.Size), wide = c.Width * (0.12f + 0.88f * Out(U(t, 0, open))), left = 1 - U(t, full, life), far = R * Out(U(t, 0, 0.1f));
-            int n = QueenColours.Length;
+            int n = QueenBent.Length;
             float each = wide / n;
             FxLayers.Light(o, FxRamp.Crystal, 60, 0.9f * left, 0, 0, 3);
             for (int i = 0; i < n; i++)
             {
                 float dir = c.Dir + each * (i - (n - 1) / 2f), dx = Cos(dir), dy = Sin(dir);
-                var ramp = QueenColours[i];
+                var ramp = QueenBent[i];
                 for (float d = 16; d < far; d += 30)
                 {
                     // As wide as its share there, thinning from the foot as it goes out.
@@ -170,7 +179,7 @@ namespace Game.Client
         {
             const float life = 0.85f;
             float R = Math.Max(16, c.Size);
-            var ramp = QueenNotes[c.Count & 3];
+            var ramp = QueenBent[c.Count & 3];
             FxLayers.Light(o, ramp, R * 1.6f, 0.9f * (1 - U(t, 0, 0.6f)), 0, 0, 2);
             for (int wave = 0; wave < 3; wave++)
             {
@@ -207,7 +216,7 @@ namespace Game.Client
             {
                 float u = (i + 0.3f + 0.4f * Rnd(c.Seed, i, 931)) / n, from = Math.Abs(u - 0.5f) * 0.24f, breaks = 0.62f - Math.Abs(u - 0.5f) * 0.3f;
                 float side = (i & 1) == 0 ? 1 : -1, off = side * W * (0.12f + 0.24f * Rnd(c.Seed, i, 932)), x = dx * L * u - dy * off, y = dy * L * u + dx * off;
-                var ramp = i % 3 == 0 ? FxRamp.Cold : i % 3 == 1 ? FxRamp.Crystal : FxRamp.Violet;
+                var ramp = i % 3 == 0 ? FxRamp.Cold : i % 3 == 1 ? FxRamp.Crystal : FxRamp.Gold;
                 if (In(t, from, breaks))
                 {
                     int size = Even((18 + 14 * Rnd(c.Seed, i, 933)) * Out(U(t, from, from + 0.07f)));
@@ -266,7 +275,7 @@ namespace Game.Client
                 for (int i = 0; i < n; i++)
                 {
                     float d = R * (i + 0.7f) / n, dir = c.Dir + side * half * (0.92f - 0.84f * close), size = Math.Min(34, 14 + d * 0.14f) * Out(U(t, 0, 0.05f));
-                    var ramp = i % 2 == 0 ? FxRamp.Crystal : FxRamp.Cold;
+                    var ramp = QueenBentTo(side < 0 ? i : i + 2);
                     if (t < 0.34f)
                     {
                         // Each points in across the wedge at the row that comes to meet it.
@@ -286,7 +295,7 @@ namespace Game.Client
         {
             const float unfold = 0.14f, breaks = 0.44f, life = 0.8f;
             float R = Math.Max(24, c.Size), wide = c.Width * (0.2f + 0.8f * Out(U(t, 0, unfold)));
-            FxLayers.Light(o, FxRamp.Violet, R, 0.8f * (1 - U(t, 0.1f, 0.6f)), Cos(c.Dir) * R * 0.4f, Sin(c.Dir) * R * 0.4f, 2);
+            FxLayers.Light(o, FxRamp.Crystal, R, 0.8f * (1 - U(t, 0.1f, 0.6f)), Cos(c.Dir) * R * 0.4f, Sin(c.Dir) * R * 0.4f, 2);
             if (t < 0.12f) Put(o, FxShape.Glint, FxRamp.Holy, Odd(44 * (1 - t * 5)), 1, 0, 0);
             for (int row = 0; row < 3; row++)
             {
@@ -294,9 +303,10 @@ namespace Game.Client
                 int n = 5 - (row & 1);
                 float reach = R * (1 - 0.3f * row) * Out(U(t, 0.03f * row, 0.03f * row + unfold)), left = 1 - U(t, breaks, breaks + 0.14f);
                 if (reach < 8) continue;
-                var ramp = row == 0 ? FxRamp.Violet : row == 1 ? FxRamp.Crystal : FxRamp.Cold;
                 for (int i = 0; i < n; i++)
                 {
+                    // The bow across it, each row begun one colour on.
+                    var ramp = QueenBentTo(i + row);
                     float dir = c.Dir + wide * 0.9f * ((i + 0.5f) / n - 0.5f), size = Math.Min(56, reach * 0.52f);
                     if (left > 0) Put(o, FxShape.Shard, ramp, Even(size), row == 0 ? 1 : 0, Cos(dir) * (reach - size * 0.55f), Sin(dir) * (reach - size * 0.55f), left, dir);
                     if (left > 0 && row == 0) Put(o, FxShape.Streak, FxRamp.Cold, Even(reach * 0.5f), 1, Cos(dir) * reach * 0.42f, Sin(dir) * reach * 0.42f, 0.7f * left, dir);
@@ -307,6 +317,72 @@ namespace Game.Client
                 }
             }
             return life;
+        }
+
+        // Come down on a seat of crystal: the light in it struck out flat all round over its mark, a wheel of short blades in
+        // the bow's colours, chips thrown up and glass rings running out.
+        static float QueenPerch(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.7f;
+            float R = Math.Max(20, c.Size), go = Out(U(t, 0, 0.16f)), left = 1 - U(t, 0.18f, 0.5f), spin = c.Seed % 45;
+            FxLayers.Light(o, FxRamp.Cold, R * 2, 0.9f * (1 - U(t, 0.05f, 0.5f)), 0, 0, 3);
+            if (t < 0.12f) Put(o, FxShape.Glint, FxRamp.Holy, Odd(R * 1.1f), 2, 0, 4, 1 - t / 0.12f);
+            for (int i = 0; i < 12 && left > 0; i++)
+            {
+                float dir = spin + i * 30, size = R * (i % 2 == 0 ? 0.5f : 0.32f) * go, at = R * go - size * 0.55f;
+                Put(o, FxShape.Shard, QueenBent[i & 3], Even(size), i % 2 == 0 ? 1 : 0, Cos(dir) * at, Sin(dir) * at, left, dir);
+            }
+            QueenFacets(o, FxRamp.Cold, R * (0.3f + 0.7f * Out(U(t, 0.02f, 0.32f))), spin, 3, 1 - U(t, 0.05f, 0.36f));
+            QueenFacets(o, FxRamp.Crystal, R * (0.2f + 0.76f * Out(U(t, 0.12f, 0.5f))), spin + 30, 2, 1 - U(t, 0.16f, 0.52f));
+            for (int i = 0; i < 9; i++)
+            {
+                float p = U(t, 0.04f, 0.5f + 0.2f * Rnd(c.Seed, i, 951)), dir = i * 40 + 30 * Rnd(c.Seed, i, 952), d = R * (0.3f + 0.6f * Rnd(c.Seed, i, 953)) * Out(p);
+                if (p <= 0 || p >= 1) continue;
+                Put(o, FxShape.Shard, QueenBent[i & 3], Even(10 - 6 * p), 0, Cos(dir) * d, Sin(dir) * d + 70 * p * (1 - p), 1 - p * p, dir + 400 * p);
+            }
+            return life;
+        }
+
+        // One of her crystals broken: the light shut in it let out every way at once in four colours, its splinters skipping
+        // off over the floor.
+        static float QueenShatter(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.75f;
+            float go = Out(U(t, 0, 0.14f)), left = 1 - U(t, 0.12f, 0.36f);
+            FxLayers.Light(o, FxRamp.Holy, 70, 1 - U(t, 0, 0.4f), 0, 6, 3);
+            if (t < 0.2f) Put(o, FxShape.Glint, FxRamp.Holy, Odd(56 * (1 - t * 4)), 2, 0, 8);
+            for (int i = 0; i < 8 && left > 0; i++)
+            {
+                float dir = c.Seed % 45 + i * 45;
+                Put(o, FxShape.Streak, QueenBent[i & 3], Even(10 + 26 * go), 2, Cos(dir) * (6 + 24 * go), 6 + Sin(dir) * (6 + 24 * go), left, dir);
+            }
+            for (int i = 0; i < 14; i++)
+            {
+                float p = U(t, 0, 0.45f + 0.3f * Rnd(c.Seed, i, 961)), dir = i * 360f / 14 + 20 * Rnd(c.Seed, i, 962), d = (14 + 26 * Rnd(c.Seed, i, 963)) * Out(p);
+                if (p >= 1) continue;
+                Put(o, FxShape.Shard, QueenBent[i & 3], Even(12 - 7 * p), i % 3 == 0 ? 1 : 0, Cos(dir) * d, 6 * (1 - p) + Sin(dir) * d * 0.7f + 22 * Math.Abs(Sin(360 * p)) * (1 - p), 1 - p * p, dir + 500 * p);
+            }
+            return life;
+        }
+
+        // What a broken crystal leaves lying: shards on the floor that wink in turn and throw thin threads of colour out, for as
+        // long as they scatter her light (each frame; Progress how much of that time is gone).
+        static float QueenGlitter(in BossContext c, float t, List<FxStamp> o)
+        {
+            float left = Math.Min(1, (1 - c.Progress) * 5);
+            FxLayers.Light(o, FxRamp.Cold, 34, 0.35f * left, 0, 0, 2);
+            for (int i = 0; i < 6; i++)
+            {
+                float dir = i * 60 + 40 * Rnd(c.Seed, i, 971), d = 5 + 12 * Rnd(c.Seed, i, 972), x = Cos(dir) * d, y = Sin(dir) * d * 0.7f, wink = SkillFx.Frac(t * 0.7f + i / 6f);
+                Put(o, FxShape.Shard, QueenBent[i & 3], i % 2 == 0 ? 10 : 8, i % 2, x, y, 0.9f * left, dir + 25);
+                if (wink < 0.25f)
+                {
+                    float up = Sin(wink * 720);
+                    Put(o, FxShape.Glint, QueenBent[i & 3], Odd(5 + 9 * up), 1, x, y + 2, left);
+                    Put(o, FxShape.Streak, QueenBent[i & 3], Even(10 + 12 * up), 1, x + Cos(dir) * 12, y + Sin(dir) * 12, 0.7f * up * left, dir);
+                }
+            }
+            return float.MaxValue;
         }
     }
 }

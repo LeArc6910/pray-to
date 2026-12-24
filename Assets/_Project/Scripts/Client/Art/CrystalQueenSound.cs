@@ -116,5 +116,48 @@ namespace Game.Client
                 parts.Add(Tone(Wave.Sine, 0.1f + i * 0.043f + (i % 3) * 0.011f, 0.09f, 2300 - (i * 5 % 8) * 160, 2200 - (i * 5 % 8) * 160, 0.12f - i * 0.009f, decay: 7));
             return Mix(parts, 0.95f);
         }
+
+        // Off a seat: the crystal pushed away creaks and rings, a breath of air after it.
+        internal static float[] QueenLeap()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.14f, 150, 88, 0.6f, decay: 5));
+            parts.Add(Noise(0.02f, 0.3f, 0.34f, 0.35f, attack: 0.08f, decay: 3, seed: 1801));
+            for (int i = 0; i < 4; i++) parts.Add(Tone(Wave.Triangle, i * 0.03f, 0.08f, 900 + i * 260, 1050 + i * 300, 0.12f, decay: 6));
+            return Mix(parts, 0.7f);
+        }
+
+        // Down on a seat: eight feet of crystal on crystal, a heavy knock under a run of glass.
+        internal static float[] QueenPerch()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.34f, 118, 42, 1, decay: 4));
+            parts.Add(Noise(0, 0.12f, 0.6f, 0.6f, decay: 6, seed: 1811));
+            for (int i = 0; i < 6; i++) parts.Add(Noise(0.01f + i * 0.024f, 0.03f, 0.4f - i * 0.05f, 0.92f, decay: 9, seed: 1812 + i));
+            QueenGlass(parts, 0.02f, 740, 0.3f, 0.6f);
+            QueenGlass(parts, 0.08f, 1109, 0.2f, 0.5f);
+            return Mix(parts, 0.95f);
+        }
+
+        // One of hers broken: a sharp crack, and the light in it let out down four notes.
+        internal static float[] QueenShatter()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.12f, 0.9f, 0.85f, decay: 7, seed: 1821));
+            parts.Add(Tone(Wave.Sine, 0, 0.12f, 240, 110, 0.5f, decay: 6));
+            for (int i = 0; i < 4; i++) QueenGlass(parts, 0.04f + i * 0.06f, QueenScale[3 - i] * 1.5f, 0.24f - i * 0.03f, 0.35f);
+            return Mix(parts, 0.85f);
+        }
+
+        // Light turned at a crystal: a short ping that slides up to its note, a step higher every turn.
+        internal static float[] QueenTurn(int which)
+        {
+            float note = QueenScale[which & 3] * 1.5f;
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.07f, note * 0.7f, note, 0.4f, decay: 2));
+            QueenGlass(parts, 0.05f, note, 0.45f, 0.45f);
+            parts.Add(Noise(0.04f, 0.12f, 0.16f, 0.95f, decay: 6, seed: 1831 + which));
+            return Mix(parts, 0.75f);
+        }
     }
 }

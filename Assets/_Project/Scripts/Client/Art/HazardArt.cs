@@ -473,6 +473,53 @@ namespace Game.Client
             }
         }
 
+        static readonly Rgba[] Glitter = { new Rgba(140, 214, 250), new Rgba(248, 156, 212), new Rgba(250, 214, 116), new Rgba(140, 230, 168) };
+
+        // What the crystal queen's light leaves in place of soot: the dust of crystal strewn thin inside the shape, a grain
+        // here and there in one of her four colours and a few big enough to throw a cross of light. Nothing is filled in, so
+        // the next mark reads over it.
+        public static void GlitterScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            const int cell = 7;
+            for (int cy = 0; cy * cell < h; cy++)
+                for (int cx = 0; cx * cell < w; cx++)
+                {
+                    float roll = PixelNoise.Value(cx, cy, seed);
+                    if (roll > 0.6f) continue;
+                    int x = cx * cell + (int)(cell * PixelNoise.Value(cx, cy, seed + 1)), y = cy * cell + (int)(cell * PixelNoise.Value(cx, cy, seed + 2));
+                    var colour = Glitter[(int)(PixelNoise.Value(cx, cy, seed + 3) * 3.99f)];
+                    if (roll < 0.07f)
+                    {
+                        // A grain that shines: white with four arms.
+                        for (int i = 1; i <= 2; i++)
+                        {
+                            float faint = i == 1 ? 0.8f : 0.35f;
+                            Grain(x - i, y, colour, faint);
+                            Grain(x + i, y, colour, faint);
+                            Grain(x, y - i, colour, faint);
+                            Grain(x, y + i, colour, faint);
+                        }
+                        Grain(x, y, new Rgba(255, 255, 255), 1);
+                    }
+                    else if (roll < 0.24f)
+                    {
+                        // A splinter lying: two pixels and its dark foot.
+                        Grain(x, y, colour, 0.85f);
+                        Grain(x + 1, y - 1, colour.Mix(new Rgba(255, 255, 255), 0.5f), 0.85f);
+                        Grain(x + 1, y, new Rgba(30, 42, 74), 0.5f);
+                    }
+                    else Grain(x, y, colour, 0.45f + 0.4f * PixelNoise.Value(cx, cy, seed + 4));
+                }
+
+            void Grain(int x, int y, Rgba c, float alpha)
+            {
+                if (x < 0 || y < 0 || x >= w || y >= h || field.Depth[y * w + x] < 3) return;
+                Put(buffer, ((flip ? h - 1 - y : y) * w + x) * 4, c, alpha);
+            }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

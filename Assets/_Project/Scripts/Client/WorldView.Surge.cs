@@ -40,9 +40,18 @@ namespace Game.Client
             var theme = SurgeTheme.Of(boss, attack);
             var form = FieldFormOf(hazard);
             bool ring = form == HazardForm.Donut || form == HazardForm.Gapped;
+            var motif = theme.Motif;
+            var (ramp, glow) = beat.Repeats ? (theme.Echo, theme.Echo) : (theme.Ramp, theme.Glow);
+            // The queen's crystal stands up only where she plants it: her light leaves the glitter of its own colour.
+            if (boss == CrystalQueenId && (form == HazardForm.Band || form == HazardForm.Cone))
+            {
+                motif = SurgeMotif.Light;
+                ramp = BossEffects.QueenBentTo(_queenPaths.TryGetValue(hazard.Id, out var path) ? path.Turn : 0);
+                glow = form == HazardForm.Cone ? FxRamp.Crystal : ramp;
+            }
             return new BossContext
             {
-                Motif = theme.Motif, Ramp = beat.Repeats ? theme.Echo : theme.Ramp, Glow = beat.Repeats ? theme.Echo : theme.Glow, Form = form,
+                Motif = motif, Ramp = ramp, Glow = glow, Form = form,
                 Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Inner = ring ? hazard.Width * Ppu : 0,
                 Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count, Seed = hazard.Id & 0xFFFF,
             };
