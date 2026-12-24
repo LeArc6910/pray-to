@@ -47,7 +47,9 @@ namespace UnityEngine
     public class TextAsset : Object
     {
         public TextAsset(string text) => this.text = text;
+        public TextAsset(byte[] bytes) => (text, this.bytes) = ("", bytes);
         public string text { get; }
+        public byte[] bytes { get; }
     }
 
     public sealed class AudioClip : Object { public bool LoadAudioData() => false; }

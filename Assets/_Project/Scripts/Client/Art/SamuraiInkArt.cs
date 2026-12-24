@@ -213,91 +213,53 @@ namespace Game.Client
             return image;
         }
 
-        // ---- her ----
+        // ---- its name ----
 
-        public const int FaceWidth = 208, FaceHeight = 132, FaceFrames = 4;
+        public const int NameFrames = 5;
 
-        // Painted in the second she is named, on a sheet of her own: the wash first, then she herself in a few strokes, seen
-        // from behind her shoulder with the blade out along the whole of the sheet; then the one lotus on the end of it.
-        public static PixelImage Face(int frame)
+        // Written in the second it is named, on a sheet of its own: the wet sheet first (0), the word (boss_attacks.csv)
+        // brushed from its first letter to its last (1, 2), the ink let into the paper round it (3), and the one lotus
+        // at the end of it (4).
+        public static PixelImage Name(NameWords words, int frame)
         {
-            var image = new PixelImage(FaceWidth, FaceHeight);
-            float grown = new[] { 0.62f, 0.9f, 1, 1 }[frame];
-            for (int y = 0; y < FaceHeight; y++)
-                for (int x = 0; x < FaceWidth; x++)
+            int w = words.Width, h = words.Height;
+            var image = new PixelImage(w, h);
+            float grown = new[] { 0.7f, 0.93f, 1, 1, 1 }[frame], written = new[] { 0, 0.55f, 1, 1, 1 }[frame];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
                 {
                     // The sheet, its edge wet and ragged.
-                    float dx = (x - FaceWidth / 2f) / (FaceWidth / 2f), dy = (y - FaceHeight / 2f) / (FaceHeight / 2f), r = MathF.Pow(MathF.Pow(MathF.Abs(dx), 3.2f) + MathF.Pow(MathF.Abs(dy), 3.2f), 1 / 3.2f);
-                    float edge = grown * (0.84f + 0.16f * Smooth(x / 9f, y / 7f, 241));
-                    if (r > edge) continue;
+                    float dx = (x + 0.5f - w / 2f) / (w / 2f), dy = (y + 0.5f - h / 2f) / (h / 2f), r = MathF.Pow(MathF.Pow(MathF.Abs(dx), 5) + MathF.Pow(MathF.Abs(dy), 5), 0.2f);
+                    float edge = grown * (0.88f + 0.12f * Smooth(x / 9f, y / 7f, 241)), inward = (edge - r) * h / 2;
+                    if (inward < 0) continue;
                     var color = PixelNoise.Value(x / 7, y, 242) < 0.06f ? new Rgba(240, 234, 220) : new Rgba(229, 222, 206);
-                    if (r > edge - 0.035f) color = new Rgba(158, 148, 136);
-                    else if (r > edge - 0.09f) color = color.Mix(Wash, 0.24f);
-                    // The wash behind her: a sun that is only left out of the grey.
-                    float sun = MathF.Sqrt((x - 128) * (x - 128) + (y - 50) * (y - 50)), wash = Smooth(x / 30f, y / 13f, 243) + 0.3f * Grain(x, y);
-                    if (sun > 35 && sun < 90 && r < edge - 0.09f) color = color.Mix(Wash, Math.Clamp((90 - sun) / 55, 0, 1) * (0.2f + 0.5f * wash));
+                    if (inward < 1.6f) color = new Rgba(158, 148, 136);
+                    else if (inward < 5) color = color.Mix(Wash, 0.24f);
+                    // A grey wash laid across it level, behind the word.
+                    float wash = Smooth(x / 34f, y / 9f, 243) + 0.3f * Grain(x, y), level = 1 - MathF.Min(1, MathF.Abs(y - h * 0.56f) / (h * 0.34f));
+                    if (inward > 5 && wash > 0.62f) color = color.Mix(Wash, 0.34f * level);
+                    // The ink going out into it from the letters.
+                    if (frame >= 3)
+                    {
+                        float bled = words.Out(x, y) - 5.5f * Smooth(x / 5f, y / 5f, 246);
+                        if (bled < 0) color = color.Mix(Wash.Mix(Ink, 0.4f), bled < -1.6f ? 0.62f : 0.4f);
+                    }
+                    if (words[x, y] && words.Along(x, y) <= written + 0.06f * (PixelNoise.Value(x / 2, y / 2, 247) - 0.5f))
+                    {
+                        // Thinner where the brush ran dry, and wet at the rim.
+                        float dry = Smooth(x / 13f, y / 2.2f, 244);
+                        color = words.In(x, y) > 1.5f && dry > 0.74f ? Ink.Mix(Wash, 0.4f) : words.In(x, y) > 1.5f && dry > 0.6f ? Ink : Black;
+                    }
                     image[x, y] = color;
                 }
-            if (frame == 0) return image;
-            // Laid only where there is paper.
-            var her = new PixelImage(FaceWidth, FaceHeight);
-            void Shape(Rgba color, params float[] at) => SamuraiNightArt.Poly(her, color, at);
-            void Line(Rgba color, float x0, float y0, float x1, float y1, float thick) => SamuraiNightArt.Stroke(her, color, x0, y0, x1, y1, thick);
-            var skin = new Rgba(222, 196, 170);
-            // Hair bound behind her, blown out to the left in a few long strokes.
-            for (int i = 0; i < 8; i++)
-                for (float t = 0; t < 1; t += 0.01f)
-                    SamuraiNightArt.Oval(her, i % 3 == 1 ? Wash.Mix(Ink, 0.5f) : Black, 74 - 66 * t, 50 + i * 1.4f + (4 + 3.4f * i) * t * t - 7 * MathF.Sin(t * 5 + i * 0.4f) * t, 2.6f * (1 - t) + 0.5f, 2 * (1 - t) + 0.5f);
-            // Her back and the shoulder toward us, brushed off into nothing below.
-            Shape(Ink, 74, 62, 58, 70, 38, 82, 26, 104, 20, 132, 134, 132, 128, 104, 118, 80, 98, 66);
-            Shape(Black, 74, 62, 58, 70, 42, 82, 34, 98, 52, 88, 70, 76, 86, 72, 100, 72, 98, 66);
-            Shape(Wash.Mix(Ink, 0.45f), 100, 72, 117, 82, 126, 104, 130, 128, 116, 104, 106, 88);
-            // The collar, left bare, and the nape in it.
-            Shape(new Rgba(236, 230, 216), 72, 63, 80, 59, 100, 66, 104, 74, 88, 70);
-            Shape(skin, 78, 50, 98, 52, 97, 65, 82, 62);
-            Shape(skin.Mix(Wash, 0.45f), 78, 50, 98, 52, 97, 57, 80, 57);
-            // What is seen of her face, turned half away along the blade: cheek, nose and chin, one eye.
-            Shape(Black, 84, 34, 119, 36, 120, 46, 125, 53, 120, 55, 120, 60, 114, 67, 104, 65, 90, 56);
-            Shape(skin, 88, 36, 117, 37, 118, 46, 122, 52, 118, 54, 118, 59, 113, 65, 105, 63, 92, 55);
-            Shape(skin.Mix(Wash, 0.6f), 88, 34, 118, 36, 118, 44, 104, 46, 98, 60, 92, 55);
-            Line(Black, 107, 45, 117, 44, 2);
-            Line(Black, 109, 48, 116, 47, 1);
-            her.Fill(112, 46, 3, 2, Pink[1]);
-            her[113, 46] = Pink[4];
-            Line(new Rgba(150, 70, 84), 114, 59, 118, 58, 1);
-            Shape(Black, 80, 34, 96, 36, 95, 48, 92, 62, 88, 52, 80, 48);
-            // The hat: one wide stroke and one narrow, dry at its end.
-            Shape(Black, 100, 3, 40, 44, 42, 48, 70, 44, 100, 42, 132, 42, 152, 41, 150, 37);
-            Shape(Wash.Mix(Ink, 0.3f), 101, 6, 110, 14, 146, 38, 126, 39, 106, 38);
-            for (int i = 0; i < 9; i++) Line(Black, 101, 6, 72 + i * 9, 41, 1);
-            // The arm, and the hand far down the hilt.
-            Shape(Black, 104, 78, 128, 74, 146, 78, 148, 90, 128, 96, 110, 100);
-            Shape(Ink, 108, 82, 128, 78, 142, 81, 142, 88, 126, 92, 112, 96);
-            if (frame >= 2)
+            if (frame < 2) return image;
+            // Ink flung off the brush as it was lifted, clear of the letters.
+            for (int i = 0; i < 26; i++)
             {
-                // The blade: a single line laid across all of it.
-                Line(Black, 138, 89, 160, 79, 4.6f);
-                Shape(Black, 158, 74, 163, 72, 166, 83, 161, 85);
-                Shape(Black, 162, 76, 201, 58, 203, 59, 164, 82);
-                Shape(new Rgba(250, 248, 240), 163, 77, 199, 60, 164, 80);
-                // Ink flung off it.
-                for (int i = 0; i < 22; i++)
-                {
-                    float t = PixelNoise.Value(i, 1, 251), x = 128 + 76 * t, y = 92 - 36 * t + 9 + 20 * PixelNoise.Value(i, 2, 251) * PixelNoise.Value(i, 3, 251);
-                    SamuraiNightArt.Oval(her, i % 3 == 0 ? Wash : Black, x, y, 0.8f + 1.4f * PixelNoise.Value(i, 4, 251), 0.8f + PixelNoise.Value(i, 5, 251));
-                }
+                float x = w * (0.08f + 0.86f * PixelNoise.Value(i, 1, 251)), y = h * (0.12f + 0.78f * PixelNoise.Value(i, 2, 251)), size = 0.8f + 1.7f * PixelNoise.Value(i, 4, 251);
+                if (words.Out((int)x, (int)y) > size + 2 && image.IsSet((int)x, (int)y)) SamuraiNightArt.Oval(image, i % 3 == 0 ? Wash : Black, x, y, size, size * 0.8f);
             }
-            Shape(skin, 139, 80, 147, 79, 151, 84, 148, 91, 141, 92);
-            for (int i = 0; i < 3; i++) Line(skin.Mix(Ink, 0.6f), 142 + i * 2.6f, 81 - i * 0.6f, 144 + i * 2.6f, 88 - i, 1);
-            for (int y = 0; y < FaceHeight; y++)
-                for (int x = 0; x < FaceWidth; x++)
-                {
-                    if (!her.IsSet(x, y) || !image.IsSet(x, y)) continue;
-                    // The brush runs dry down her back.
-                    if (y > 92 && her[x, y].R < 140 && Smooth(x / 6f + y / 9f, y / 22f, 244) + 0.2f * (PixelNoise.Value(x, y / 3, 245) - 0.5f) < (y - 92) / 34f) continue;
-                    image[x, y] = her[x, y];
-                }
-            if (frame == 3) Put(image, Bloom(3), 186 - BloomWidth / 2, 42);
+            if (frame == 4) Put(image, Bloom(3), w - BloomWidth - 2, h - BloomHeight - 3);
             return image;
         }
     }

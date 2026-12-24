@@ -3744,8 +3744,8 @@ namespace Game.Client
                 json.Field("finisherStage", root.FinisherStage);
                 json.Field("finisherWeak", root.FinisherWeak);
                 json.Field("finisherDim", root.FinisherDim);
-                // A finisher's own place (WorldView.Ultimate.cs): whose it is, how much of it is there (0 to 1), and whether the face is.
-                json.Field("scene", root.View?.SceneName ?? "").Field("sceneShown", root.View?.SceneShown ?? 0).Field("sceneFace", root.View?.FaceShown ?? false);
+                // A finisher's own place (WorldView.Ultimate.cs): whose it is, how much of it is there (0 to 1), and whether its name is written over the picture.
+                json.Field("scene", root.View?.SceneName ?? "").Field("sceneShown", root.View?.SceneShown ?? 0).Field("nameWritten", root.View?.NameShown ?? false);
                 json.Field("viewScale", root.ViewScale);
                 json.Field("musicLowered", root.MusicLowered);
                 json.Field("finisherReleases", root.FinisherReleases);

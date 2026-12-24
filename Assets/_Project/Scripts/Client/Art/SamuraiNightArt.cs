@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // The night of the shrine samurai's ougi (Docs/Bosses.md 오의 천섬), which nothing else of hers has: still water under a
-    // full moon where the court was, old cherry trees standing round it, and her face under the hat as she draws. Drawn
+    // full moon where the court was, old cherry trees standing round it, and its name cut through before that moon. Drawn
     // for DarkOrder's far side as well as the floor: dim, blue and flat, so that whatever is marked stands out on it.
     static class SamuraiNightArt
     {
@@ -161,16 +161,7 @@ namespace Game.Client
             return image;
         }
 
-        // ---- her face ----
-
-        public const int FaceWidth = 224, FaceHeight = 112;
-
-        static readonly Rgba Ink = new Rgba(12, 6, 14), Hair = new Rgba(26, 22, 38), HairLit = new Rgba(66, 62, 96);
-        static readonly Rgba Skin = new Rgba(226, 188, 150), SkinShade = new Rgba(166, 118, 112), SkinDark = new Rgba(84, 52, 70), SkinDeep = new Rgba(50, 30, 50);
-        static readonly Rgba Straw = new Rgba(178, 142, 94), StrawLit = new Rgba(226, 198, 146), StrawShade = new Rgba(122, 88, 60), StrawDark = new Rgba(62, 42, 40);
-        static readonly Rgba Cloth = new Rgba(104, 30, 40), ClothLit = new Rgba(158, 58, 66), ClothShade = new Rgba(58, 16, 32);
-        static readonly Rgba Gold = new Rgba(212, 170, 72), GoldLit = new Rgba(255, 232, 150), GoldShade = new Rgba(128, 86, 40);
-        static readonly Rgba Steel = new Rgba(214, 224, 234), Wrap = new Rgba(118, 88, 60);
+        // ---- shapes ----
 
         internal static void Poly(PixelImage image, Rgba color, params float[] at)
         {
@@ -204,152 +195,73 @@ namespace Game.Client
             }
         }
 
-        // The hat low over her eyes and the sword stood before her, her thumb at its guard. Drawn: the guard pushed up
-        // from the scabbard, a finger of steel bare, and the light of it in her eyes.
-        public static PixelImage Face(bool drawn)
+        // ---- its name ----
+
+        static readonly Rgba Ink = new Rgba(10, 6, 20), Steel = new Rgba(196, 208, 244), Unlit = new Rgba(30, 30, 62), Rim = new Rgba(120, 136, 196);
+        static readonly Rgba Blush = new Rgba(244, 158, 198), BlushDeep = new Rgba(150, 66, 116);
+
+        public const int NameFrames = 4;
+
+        // The name of it (boss_attacks.csv) before the moon, the way a blade is shown: dark in the scabbard, only its
+        // edge caught by the light (0); drawn, one line through all of it (1); the halves slipped along that line and lit
+        // (2); and lying still in it, petals over them (3).
+        public static PixelImage Name(NameWords words, int frame)
         {
-            var image = new PixelImage(FaceWidth, FaceHeight);
-            // The moon behind her.
-            Oval(image, new Rgba(120, 134, 186), 92, 46, 68, 68);
-            Oval(image, new Rgba(198, 208, 236), 92, 46, 64, 64);
-            for (int y = 0; y < FaceHeight; y++)
-                for (int x = 24; x < 160; x++)
-                    if (image[x, y].R == 198 && Smooth(x / 19f, y / 15f, 95) > 0.62f) image[x, y] = new Rgba(172, 184, 220);
-            // Her hair, bound behind and blown to the left: one mass of it, a few strands lit.
-            Poly(image, Hair, 78, 56, 60, 58, 44, 64, 30, 66, 40, 71, 34, 77, 47, 78, 43, 86, 56, 84, 54, 91, 68, 86, 80, 84);
-            for (int i = 0; i < 9; i++)
-            {
-                float from = 74 + i * 1.5f, to = 24 + i * 3.4f + 7 * PixelNoise.Value(i, 1, 96), high = 66 + i * 3 + 6 * PixelNoise.Value(i, 2, 96);
-                Stroke(image, i % 3 == 0 ? HairLit : Hair, from, 60 + i, (from + to) / 2, high - 6, i % 3 == 0 ? 2 : 4);
-                Stroke(image, i % 3 == 0 ? HairLit : Hair, (from + to) / 2, high - 6, to, high, i % 3 == 0 ? 2 : 3);
-            }
-            // Shoulders and the crossed collar.
-            Poly(image, Ink, 26, 112, 40, 96, 70, 86, 124, 86, 152, 95, 170, 112);
-            Poly(image, Cloth, 28, 112, 42, 98, 71, 88, 123, 88, 151, 97, 167, 112);
-            Poly(image, ClothShade, 28, 112, 42, 98, 60, 92, 70, 112);
-            Poly(image, ClothLit, 122, 89, 149, 98, 160, 107, 134, 96);
-            Poly(image, Ink, 80, 80, 114, 80, 116, 92, 98, 112, 90, 112, 76, 92);
-            Poly(image, SkinShade, 82, 78, 112, 78, 113, 90, 98, 108, 92, 106, 80, 90);
-            Poly(image, SkinDark, 82, 78, 112, 78, 112, 88, 97, 97, 81, 88);
-            Poly(image, new Rgba(226, 222, 232), 73, 90, 79, 88, 104, 112, 92, 112);
-            Poly(image, new Rgba(226, 222, 232), 115, 88, 121, 90, 104, 112, 97, 106);
-            Poly(image, new Rgba(150, 146, 176), 73, 90, 75, 89, 97, 112, 92, 112);
-            // The face, narrow, a little turned to the sword.
-            Poly(image, Ink, 71, 40, 125, 40, 125, 68, 119, 82, 107, 93, 99, 93, 84, 85, 73, 70);
-            Poly(image, Skin, 73, 40, 123, 40, 123, 67, 117, 80, 106, 91, 100, 91, 86, 83, 75, 69);
-            Poly(image, SkinShade, 73, 40, 84, 40, 84, 66, 91, 80, 103, 91, 100, 91, 86, 83, 75, 69);
-            // All of it under the brim lies in its shadow.
-            Poly(image, SkinShade, 73, 40, 123, 40, 123, 70, 108, 66, 90, 69, 75, 72);
-            Poly(image, SkinDark, 73, 40, 123, 40, 123, 63, 108, 60, 90, 63, 75, 66);
-            // Nose and mouth.
-            Stroke(image, SkinShade, 108, 66, 111, 73, 1);
-            Stroke(image, SkinShade, 109, 66, 112, 73, 1);
-            Stroke(image, SkinDark, 107, 75, 111, 75, 1);
-            Stroke(image, SkinDark, 101, 81, 112, 80, 1);
-            Stroke(image, new Rgba(190, 96, 104), 103, 82, 110, 82, 1);
-            // The eyes: narrow in the dark of the hat; with the steel bare its light is in them.
-            void Eye(float x0, float x1, float y)
-            {
-                Stroke(image, Ink, x0 - 1, y - 2.2f, x1 + 1, y - 0.6f, 2.4f);
-                Stroke(image, drawn ? new Rgba(236, 240, 252) : new Rgba(134, 108, 132), x0 + 1, y, x1 - 1, y + 0.8f, 1);
-                Stroke(image, drawn ? new Rgba(236, 240, 252) : new Rgba(104, 78, 106), x0 + 2, y + 1, x1 - 2, y + 1.4f, 1);
-                float iris = (x0 + x1) / 2 + 2;
-                image.Fill((int)iris - 1, (int)y, 4, 3, drawn ? new Rgba(255, 92, 122) : new Rgba(58, 26, 48));
-                image.Fill((int)iris, (int)y, 2, 1, drawn ? Rgba.White : new Rgba(120, 84, 116));
-                Stroke(image, SkinDeep, x0 + 1, y + 3, x1 - 1, y + 3.4f, 1);
-            }
-            Eye(82, 96, 58);
-            Eye(105, 118, 58);
-            // Locks before the ears.
-            Poly(image, Hair, 71, 44, 80, 44, 78, 66, 80, 84, 75, 92, 71, 72);
-            Poly(image, Hair, 119, 44, 126, 44, 127, 72, 122, 88, 120, 70);
-            Stroke(image, HairLit, 76, 50, 75, 74, 1);
-            Stroke(image, HairLit, 123, 50, 124, 72, 1);
-            Poly(image, Hair, 95, 44, 104, 44, 101, 63, 98, 54);
-            // The hat: a wide low cone of straw, its under side black.
-            Poly(image, Ink, 98, -26, 4, 44, 6, 52, 40, 55, 70, 52, 98, 50, 130, 52, 164, 55, 192, 51, 193, 44);
-            Poly(image, StrawDark, 98, -24, 8, 45, 10, 50, 40, 53, 70, 50, 98, 48, 130, 50, 162, 53, 188, 49, 189, 45);
-            Poly(image, Straw, 98, -24, 8, 44, 40, 48, 70, 45, 98, 43, 130, 45, 162, 48, 189, 44);
-            Poly(image, StrawShade, 98, -24, 8, 44, 40, 48, 66, 45);
-            Poly(image, StrawLit, 98, -24, 142, 46, 164, 48, 189, 44);
-            for (int i = 0; i <= 30; i++)
-            {
-                // Its straws, from the point down to the brim, and the bands sewn across them.
-                float foot = 10 + i * 6;
-                for (float t = 0.2f; t < 1; t += 0.006f)
+            int w = words.Width, h = words.Height;
+            var image = new PixelImage(w, h);
+            float cx = w / 2f, cy = h / 2f, round = h * 0.47f, slope = MathF.Min(Slope, 0.8f * h / w);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
                 {
-                    float x = 98 + (foot - 98) * t, y = -24 + (69 + 3 * MathF.Sin((foot - 8) / 181 * MathF.PI * 2)) * t;
-                    if (!image.Inside((int)x, (int)y) || image[(int)x, (int)y].R < 100) continue;
-                    if (PixelNoise.Value(i, (int)(t * 40), 97) < 0.72f) image.Shade((int)x, (int)y, 0.82f);
+                    // The moon, dim enough for the letters to stand on.
+                    float far = MathF.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
+                    if (far < round) image[x, y] = far > round - 1.6f ? MoonLit : Smooth(x / 17f, y / 13f, 95) > 0.6f ? MoonEdge : MoonDim;
                 }
-            }
-            for (int band = 0; band < 3; band++)
-                for (int x = 0; x < FaceWidth; x++)
+            int slip = frame < 2 ? 0 : 3;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
                 {
-                    float t = 0.5f + 0.2f * band, along = (x - 98) / (91f * t);
-                    if (MathF.Abs(along) > 1) continue;
-                    int y = (int)(-24 + 70 * t + 2 * (1 - along * along));
-                    if (image.Inside(x, y) && image[x, y].R > 90) image.Shade(x, y, 0.68f);
+                    float line = y + 0.5f - cy - (x + 0.5f - cx) * slope;
+                    // Each half a little along the cut from where it was written.
+                    int from = line < 0 ? x + slip : x - slip;
+                    float parted = MathF.Abs(line);
+                    if (words[from, y])
+                    {
+                        float down = words.Down(y), deep = words.In(from, y);
+                        if (frame == 0) image[x, y] = !words[from, y - 1] || !words[from - 1, y] && !words[from - 1, y - 1] ? Rim : Unlit;
+                        else if (frame == 1) image[x, y] = Rgba.White;
+                        else if (parted < 1.2f) image[x, y] = Ink;
+                        else image[x, y] = parted < 3.4f ? Rgba.White : deep <= 1 && !words[from, y + 1] ? Blush : down < 0.46f ? new Rgba(252, 250, 255) : down < 0.72f ? Rgba.White.Mix(Steel, 0.5f + Grain(x, y)) : Steel.Mix(Blush, down > 0.88f ? 0.45f : 0.2f);
+                    }
+                    else if (words.Out(from, y) <= 2.5f || words.Out(from - 1, y - 2) <= 2.5f) image[x, y] = Ink;
+                    else if (frame >= 2 && words.Out(from, y) <= 3.6f) image[x, y] = BlushDeep;
                 }
-            // The sword stood before her, leaning in: hilt up, scabbard down.
-            float push = drawn ? 7 : 0;
-            Poly(image, Ink, 187, 62, 203, 60, 208, 112, 190, 112);
-            Poly(image, new Rgba(38, 24, 44), 189, 63, 201, 62, 206, 112, 192, 112);
-            Stroke(image, new Rgba(98, 74, 116), 198, 64, 202, 112, 2);
-            if (drawn)
-            {
-                Poly(image, Ink, 188, 50, 201, 49, 203, 64, 189, 64);
-                Poly(image, Steel, 190, 50, 200, 49, 201, 63, 191, 63);
-                Stroke(image, Rgba.White, 192, 50, 193, 62, 2);
-            }
-            Poly(image, Gold, 188, 60, 203, 59, 203, 64, 188, 65);
-            Stroke(image, GoldLit, 189, 61, 202, 60, 1);
-            // The hilt, its wrapping crossed.
-            Poly(image, Ink, 178, -2, 196, -4, 203, 54 - push, 186, 56 - push);
-            Poly(image, Wrap, 180, 0, 194, -2, 201, 53 - push, 188, 55 - push);
-            for (int i = 0; i < 7; i++)
-            {
-                float y = 2 + i * 8 - push * 0.5f, x = 181 + i * 1.1f;
-                Stroke(image, StrawDark, x, y, x + 13, y + 6, 2);
-                Stroke(image, StrawDark, x + 13, y - 1, x, y + 7, 2);
-                Poly(image, StrawLit, x + 5, y + 3, x + 7, y + 1, x + 9, y + 3, x + 7, y + 5);
-            }
-            // The guard, seen a little from over it.
-            Oval(image, Ink, 195, 56 - push, 20, 7);
-            Oval(image, GoldShade, 195, 57 - push, 18, 5);
-            Oval(image, Gold, 195, 55 - push, 18, 4.6f);
-            Stroke(image, GoldLit, 181, 53 - push, 206, 52 - push, 1.6f);
-            // Her left hand round the mouth of the scabbard, the thumb up against the guard.
-            Poly(image, Ink, 172, 112, 170, 92, 176, 70, 186, 66, 212, 68, 216, 78, 214, 96, 208, 112);
-            Poly(image, ClothShade, 160, 112, 168, 98, 196, 104, 206, 112);
-            Poly(image, Cloth, 163, 112, 170, 100, 190, 105, 198, 112);
-            Poly(image, Skin, 173, 94, 178, 72, 187, 69, 210, 70, 213, 78, 211, 96, 200, 103, 180, 101);
-            Poly(image, SkinShade, 173, 94, 176, 82, 186, 92, 206, 97, 200, 103, 180, 101);
-            for (int i = 0; i < 4; i++)
-            {
-                // The fingers, one over another.
-                float y = 71 + i * 7.4f;
-                Oval(image, Ink, 203, y + 3.4f, 12.4f, 4.6f);
-                Oval(image, SkinShade, 203, y + 3.4f, 11, 3.6f);
-                Oval(image, Skin, 202, y + 2.6f, 10, 2.6f);
-            }
-            float tip = drawn ? 55 : 61;
-            Stroke(image, Ink, 178, 82, 187, tip + 3, 11);
-            Stroke(image, Skin, 178, 82, 187, tip + 3, 8.4f);
-            Stroke(image, SkinShade, 175, 84, 183, tip + 7, 2);
-            Oval(image, new Rgba(250, 222, 200), 187.5f, tip + 1, 2.4f, 2);
-            if (drawn)
-            {
-                // The gleam off the bare steel.
-                for (int i = -16; i <= 16; i++)
+            // The line itself, right across and past the letters.
+            if (frame is 1 or 2)
+                for (int x = 0; x < w; x++)
                 {
-                    var c = new Rgba(255, 255, 255, 255 - Math.Abs(i) * 13);
-                    image.Blend(196 + i, 58, c);
-                    if (Math.Abs(i) < 11) image.Blend(196, 58 + i, c);
+                    float at = cy + (x + 0.5f - cx) * slope, ends = MathF.Min(1, 8f * MathF.Min(x + 1, w - x) / w), thick = (frame == 1 ? 3.4f : 1) * ends;
+                    for (int y = (int)(at - 5); y <= at + 5; y++)
+                    {
+                        if (!image.Inside(x, y)) continue;
+                        float off = MathF.Abs(y + 0.5f - at);
+                        if (off <= thick / 2) image[x, y] = Rgba.White;
+                        else if (frame == 1 && off <= thick / 2 + 1.5f) image[x, y] = Blush;
+                    }
                 }
-                Oval(image, Rgba.White, 196.5f, 58.5f, 2.4f, 2.4f);
+            if (frame < 2) return image;
+            // Petals let go by it, beside the letters rather than over them.
+            for (int i = 0; i < 46; i++)
+            {
+                int x = (int)(PixelNoise.Value(i, 1, 97) * w) + (frame == 3 ? 3 : 0), y = (int)(PixelNoise.Value(i, 2, 97) * h) + (frame == 3 ? 4 : 0);
+                if (words.Out(x, y) < 5) continue;
+                var color = i % 3 == 0 ? new Rgba(255, 206, 226) : i % 3 == 1 ? Blush : PetalLit;
+                foreach (var (dx, dy) in i % 2 == 0 ? new[] { (0, 0), (1, 0), (1, 1), (2, 1) } : new[] { (0, 1), (1, 0), (1, 1) })
+                    if (image.Inside(x + dx, y + dy)) image[x + dx, y + dy] = color;
             }
             return image;
         }
+
+        static float Grain(int x, int y) => (((x & 1) * 2 + (x + y & 1)) / 3f - 0.5f) * 0.6f;
     }
 }

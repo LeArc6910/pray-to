@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Game.Core;
 using UnityEngine;
@@ -76,6 +77,7 @@ namespace Game.Client
             _camera = new GameObject("Camera").AddComponent<Camera>();
             _camera.orthographic = true;
             _camera.orthographicSize = 12;
+            FinisherLetters.Read = style => File.ReadAllBytes(Path.Combine(PatternStage.Root(), "Assets", "_Project", "Resources", "Letters", style + ".bytes"));
             _view = new WorldView(_client, _camera);
         }
 

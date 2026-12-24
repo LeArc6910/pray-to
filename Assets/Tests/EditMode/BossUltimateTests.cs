@@ -35,5 +35,32 @@ namespace Game.Core.Tests
                     if (downs[i].Item1 > downs[i - 1].Item1) Assert.GreaterOrEqual(downs[i].DownSeconds, downs[i - 1].DownSeconds, boss.Key);
             }
         }
+
+        // The names are painted from baked letters (Client/Art/FinisherLetters.cs, Resources/Letters): any name the sheet
+        // gives a finisher must be spelled whole in each of the three hands' files, or its cut falls back to the plain card.
+        [TestCase("Brush")]
+        [TestCase("Heavy")]
+        [TestCase("Serif")]
+        public void EveryFinishersNameHasItsLettersBaked(string hand)
+        {
+            byte[] file = System.IO.File.ReadAllBytes(RepoFile.Find("Assets/_Project/Resources/Letters/" + hand + ".bytes"));
+            Assert.AreEqual("FLT1", System.Text.Encoding.ASCII.GetString(file, 0, 4), hand);
+            var letters = new System.Collections.Generic.HashSet<char>();
+            int last = -1;
+            for (int i = 0, count = file[4] | file[5] << 8; i < count; i++)
+            {
+                int at = 8 + i * 12, code = file[at] | file[at + 1] << 8;
+                Assert.Greater(code, last, hand + ": in the order of their codes, as they are looked up");
+                Assert.LessOrEqual(BitConverter.ToInt32(file, at + 8) + (file[at + 4] + 7) / 8 * file[at + 5], file.Length, hand + ": " + (char)code);
+                letters.Add((char)(last = code));
+            }
+            foreach (var boss in Bosses.Shipped.Bosses)
+                foreach (var attack in boss.Attacks.Where(a => a.Warning == AttackWarning.Strong))
+                {
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(attack.Name), boss.Id + ":" + attack.Id);
+                    string missing = string.Concat(attack.Name.Where(c => c != ' ' && !letters.Contains(c)));
+                    Assert.IsEmpty(missing, $"{boss.Id}:{attack.Id} {attack.Name}, {hand}: a rarer syllable or a Chinese character");
+                }
+        }
     }
 }

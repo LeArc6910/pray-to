@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game.Client
 {
     // ---- What only a finisher may put on the picture (Docs/BossUltimate.md): the court gone and a place of its own there,
-    // a face over the top of it as it is named, a song of its own, and all of it over as the last of its blows lands. The
+    // its name written large over the top of it (never a picture of the boss: 2026-12-24), a song of its own, and all of it over as the last of its blows lands. The
     // shared frame (WorldView.Finisher.cs: the dark, the view drawn back, the flash as it goes off) goes on under it.
     // Here is what every one of them does alike. What one shows is an UltimateScene in a file of its boss's own
     // (WorldView.<Boss>.Ultimates.cs), told of through the boss's line below, so that all of them can be made side by
@@ -114,10 +114,10 @@ namespace Game.Client
         }
         public int FinaleNow => SceneNow?.Song ?? 0;
 
-        // For the playtests: which place is there and how much of it, and whether a face is.
+        // For the playtests: which place is there and how much of it, and whether its name is up.
         public string SceneName { get; private set; } = "";
         public float SceneShown { get; private set; }
-        public bool FaceShown { get; private set; }
+        public bool NameShown { get; private set; }
         Color _sceneEdge = Color.white;
 
         // How far an ordinary blow of a boss with places of its own presses on the picture beside a finisher's: its blows
@@ -138,11 +138,11 @@ namespace Game.Client
         // And after it.
         void DrawUltimates()
         {
-            (SceneName, SceneShown, FaceShown, _sceneEdge) = ("", 0, false, Color.white);
+            (SceneName, SceneShown, NameShown, _sceneEdge) = ("", 0, false, Color.white);
             foreach (var scene in Ultimates)
             {
                 scene.Draw();
-                FaceShown |= scene.FaceUp;
+                NameShown |= scene.NameUp;
                 if (scene.Shown <= SceneShown) continue;
                 (SceneName, SceneShown, _sceneEdge) = (scene.Attack, scene.Shown, scene.Edge);
             }
@@ -171,37 +171,43 @@ namespace Game.Client
             public Color Tint = Color.white;
         }
 
-        // A face as it is named: its pictures one after another over the second the host waits (World.AnnounceSeconds) and no
-        // longer. With a band it is a cut open across the whole picture; without, it is only there on what lies behind it.
-        sealed class FaceCut
+        // A finisher's name as it is named: the one word in the boss's sheet (boss_attacks.csv), painted a boss's own way in
+        // pictures that come one after another over the second the host waits (World.AnnounceSeconds) and no longer. With a
+        // band it is a cut open across the whole picture; without, it is only there on what lies behind it. However long or
+        // short the name, in one line or two, it is made to fit the picture, wide or upright. No picture of the boss is in it.
+        sealed class NameCut
         {
+            // Of its pictures, one for each finisher.
             public string Key { get; set; }
-            public int Width { get; set; }
-            public int Height { get; set; }
-            public System.Func<int, PixelImage> Picture { get; set; }
+            public LetterStyle Style { get; set; }
+            // What is left free round the letters for what is painted there (pixels of a picture whose letters are 48 tall).
+            public int MarginX = 14, MarginY = 12;
+            // The letters laid out, and which picture; as large as the words' own Width and Height.
+            public System.Func<NameWords, int, PixelImage> Picture { get; set; }
             // When each of its pictures comes (seconds), the first at 0.
             public float[] Comes = { 0 };
             public bool Band = true;
             public Color Back = new Color(0.07f, 0.03f, 0.09f, 0.94f), Line = Color.white, Streak = new Color(1, 1, 1, 0.3f), StreakToo = new Color(1, 1, 1, 0.2f);
             // Of the picture's height and width at most; where: across from the middle (-1 the left edge, 1 the right), and up.
-            public float High = 0.34f, Wide = 0.86f, Up = 0.6f;
+            public float High = 0.3f, Wide = 0.94f, Up = 0.56f;
             public float Side { get; set; }
             // Tiles it drifts in that second.
             public float Drift = 0.7f;
-            // Heard as its last picture comes.
+            // Heard as its last picture comes, or as this one of them does.
             public Sound? Sounds { get; set; }
+            public int SoundsAt = -1;
         }
 
         // A finisher's own place. A boss's says what lies in it (Plan), when it is over (Last), and whatever else is only its.
         abstract class UltimateScene
         {
-            // The place comes up behind the face, goes quietly when it is broken off, and at its end parts or fades.
+            // The place comes up behind the name, goes quietly when it is broken off, and at its end parts or fades.
             const float Rises = 0.35f, Fades = 0.8f, PartSeconds = 1.05f, PartsBy = 3.2f;
-            const float FaceOpens = 0.12f, FaceCloses = 0.86f;
+            const float NameOpens = 0.12f, NameCloses = 0.86f;
             // Longer than any: one nobody saw the end of.
             const float Most = 13;
             // Under the light of the arena's edge (30) and everything laid on the floor, over the ground and its circles.
-            const int FaceOrder = 29500;
+            const int NameOrder = 29500;
             protected const int GroundOrder = 29, RoundOrder = DarkOrder + 6;
             protected const float ChunkTiles = UltimateArt.ChunkSize / 16f, ShoreTiles = UltimateArt.ShoreHeight / 16f;
 
@@ -221,7 +227,7 @@ namespace Game.Client
             public virtual float Slope => 0.42f;
             // Half the arena's floor, over which nothing of what stands round it may lie.
             protected virtual float Half => 9.6f;
-            protected virtual FaceCut Face => null;
+            protected virtual NameCut Cut => null;
 
             // Whether a landing of this beat is its end.
             public abstract bool Last(BossBeat beat);
@@ -238,16 +244,17 @@ namespace Game.Client
             // Under way, from its name to its last landing.
             public bool Runs => _live && !_done && Time.time - _at < Most;
             public float Shown { get; private set; }
-            public bool FaceUp { get; private set; }
+            public bool NameUp { get; private set; }
             // The middle of the arena.
             public Vector3 Middle { get; private set; }
             protected float Since => Time.time - _at;
 
             bool _live, _wound, _done, _torn;
-            float _at = -100, _faceAt = -100, _lost = -100, _ends = -1, _faceHeard = -100;
+            float _at = -100, _nameAt = -100, _lost = -100, _ends = -1, _nameHeard = -100;
             List<ScenePiece> _pieces;
             readonly List<System.Func<ScenePiece>> _toDraw = new List<System.Func<ScenePiece>>();
-            SpriteRenderer _cut, _band, _face, _over, _under;
+            SpriteRenderer _cut, _band, _name, _over, _under;
+            int _rows;
             SpriteRenderer[] _streaks;
 
             public void Track(EntityView? active)
@@ -260,8 +267,8 @@ namespace Game.Client
                 {
                     (_done, _torn, _ends) = (false, false, -1);
                     _at = Time.time;
-                    // Come in once it is already wound up, there is no face to see any more.
-                    _faceAt = state == BossState.Announce ? Time.time : -100;
+                    // Come in once it is already wound up, there is no name to see any more.
+                    _nameAt = state == BossState.Announce ? Time.time : -100;
                     Middle = View.ArenaFocus(active.Value.Position);
                     Begins();
                 }
@@ -338,11 +345,11 @@ namespace Game.Client
                 {
                     _pieces = new List<ScenePiece>();
                     Plan();
-                    if (Face is FaceCut face)
-                        for (int i = 0; i < face.Comes.Length; i++)
+                    if (Cut is NameCut cut)
+                        for (int i = 0; i < cut.Comes.Length; i++)
                         {
                             int f = i;
-                            _toDraw.Add(() => { FaceOf(face, f); return null; });
+                            _toDraw.Add(() => { NameOf(cut, NameWritten, RowsFor(cut, NameWritten), f); return null; });
                         }
                 }
                 float strength = _at < 0 ? 0 : Mathf.Clamp01((Since - 0.08f) / Rises), parted = 0;
@@ -376,7 +383,7 @@ namespace Game.Client
                     }
                 }
                 DrawCut(strength);
-                DrawFace();
+                DrawName();
                 if (there || strength > 0) Moves(strength);
             }
 
@@ -400,65 +407,98 @@ namespace Game.Client
                 _cut.color = new Color(1, 1, 1, 0.95f * (1 - u * u));
             }
 
-            static Sprite FaceOf(FaceCut face, int frame) => Sprites.Centered($"fx/{face.Key}/face{frame}", () => face.Picture(frame));
-
-            void DrawFace()
+            // The name as the sheet has it, wherever its boss stands in that sheet.
+            string NameWritten
             {
-                var face = Face;
-                if (face == null) return;
-                float age = Time.time - _faceAt;
-                bool on = age >= 0 && age < World.AnnounceSeconds && Runs, band = face.Band, still = Settings.ReduceMotion;
-                FaceUp = on;
-                if (_face == null)
+                get
+                {
+                    if (View._bossInView != null)
+                        foreach (var attack in View._bossInView.Attacks) if (attack.Id == Attack) return attack.Name;
+                    return "";
+                }
+            }
+
+            static NameWords Words(NameCut cut, string name, int rows) => FinisherLetters.Lay(name, cut.Style, rows, cut.MarginX, cut.MarginY);
+            static Sprite NameOf(NameCut cut, string name, int rows, int frame) => Sprites.Centered($"fx/{cut.Key}/{name}/{rows}/{frame}", () => cut.Picture(Words(cut, name, rows), frame));
+
+            // Of a view this size, how much a picture so large is drawn out to be as large as it may.
+            float SizeOf(NameCut cut, float width, float height)
+            {
+                float half = View._camera.orthographicSize;
+                return Mathf.Min(cut.High * 2 * half * Sprites.PixelsPerUnit / height, cut.Wide * 2 * half * View._camera.aspect * Sprites.PixelsPerUnit / width);
+            }
+
+            // In two lines where that leaves the letters a good deal larger: a name of two words on an upright phone.
+            string _rowsFor;
+            float _rowsAspect;
+            int RowsFor(NameCut cut, string name)
+            {
+                if (_rowsFor == name && Mathf.Abs(_rowsAspect - View._camera.aspect) < 0.01f) return _rows;
+                (_rowsFor, _rowsAspect, _rows) = (name, View._camera.aspect, 1);
+                if (FinisherLetters.Lines(name, 2).Length < 2) return _rows;
+                NameWords one = Words(cut, name, 1), two = Words(cut, name, 2);
+                return _rows = SizeOf(cut, two.Width, two.Height) > 1.2f * SizeOf(cut, one.Width, one.Height) ? 2 : 1;
+            }
+
+            void DrawName()
+            {
+                var cut = Cut;
+                if (cut == null) return;
+                float age = Time.time - _nameAt;
+                bool on = age >= 0 && age < World.AnnounceSeconds && Runs && FinisherLetters.Knows(NameWritten), band = cut.Band, still = Settings.ReduceMotion;
+                NameUp = on;
+                if (_name == null)
                 {
                     if (!on) return;
                     SpriteRenderer Part(int order)
                     {
-                        var part = Renderer(View._root.transform, "Ultimate face", Shapes.Square, Color.clear);
-                        part.sortingOrder = FaceOrder + order;
+                        var part = Renderer(View._root.transform, "Ultimate name", Shapes.Square, Color.clear);
+                        part.sortingOrder = NameOrder + order;
                         return part;
                     }
                     _band = Part(0);
                     _streaks = new SpriteRenderer[14];
                     for (int i = 0; i < _streaks.Length; i++) _streaks[i] = Part(1);
-                    _face = Part(2);
+                    _name = Part(2);
                     _over = Part(3);
                     _under = Part(3);
                 }
-                _face.enabled = on;
+                _name.enabled = on;
                 _band.enabled = _over.enabled = _under.enabled = on && band;
                 foreach (var streak in _streaks) streak.enabled = on && band && !still;
                 if (!on) return;
                 int frame = 0;
-                while (frame + 1 < face.Comes.Length && age >= face.Comes[frame + 1]) frame++;
-                bool drawn = frame == face.Comes.Length - 1;
+                while (frame + 1 < cut.Comes.Length && age >= cut.Comes[frame + 1]) frame++;
+                bool drawn = frame == cut.Comes.Length - 1;
                 float half = View._camera.orthographicSize, wide = half * View._camera.aspect;
-                float tall = face.Height / (float)Sprites.PixelsPerUnit, broad = face.Width / (float)Sprites.PixelsPerUnit;
-                // So much of the picture high, and no wider than most of an upright phone.
-                float size = Mathf.Min(face.High * 2 * half / tall, face.Wide * 2 * wide / broad), high = size * tall;
-                float open = still || !band ? 1 : Mathf.Min(1 - Mathf.Pow(1 - Mathf.Clamp01(age / FaceOpens), 3), 1 - Mathf.Pow(Mathf.Clamp01((age - FaceCloses) / (World.AnnounceSeconds - FaceCloses)), 2));
-                float alpha = still || !band ? Mathf.Min(Mathf.Clamp01(age / FaceOpens), Mathf.Clamp01((World.AnnounceSeconds - age) / 0.14f)) : 1;
+                string name = NameWritten;
+                var picture = NameOf(cut, name, RowsFor(cut, name), frame);
+                float width = picture.rect.width, height = picture.rect.height;
+                // So much of the picture high, and never wider than it.
+                float size = SizeOf(cut, width, height), high = size * height / Sprites.PixelsPerUnit, broad = size * width / Sprites.PixelsPerUnit;
+                float open = still || !band ? 1 : Mathf.Min(1 - Mathf.Pow(1 - Mathf.Clamp01(age / NameOpens), 3), 1 - Mathf.Pow(Mathf.Clamp01((age - NameCloses) / (World.AnnounceSeconds - NameCloses)), 2));
+                float alpha = still || !band ? Mathf.Min(Mathf.Clamp01(age / NameOpens), Mathf.Clamp01((World.AnnounceSeconds - age) / 0.14f)) : 1;
                 var middle = View._camera.transform.position - View._root.transform.position;
-                // Under the boss's bar at the top, the finisher's name lying over its lower edge (GameRoot.DrawFinisherName).
-                middle = new Vector3(middle.x + face.Side * Mathf.Max(0, wide - size * broad / 2), middle.y + half * face.Up, 0);
+                // Under the boss's bar at the top; the small name under that bar waits until this one is gone (GameRoot.DrawFinisherName).
+                middle = new Vector3(middle.x + cut.Side * Mathf.Max(0, wide - broad / 2), middle.y + half * cut.Up, 0);
                 float px = size / Sprites.PixelsPerUnit;
-                _face.sprite = FaceOf(face, frame);
+                _name.sprite = picture;
                 // It drifts a little across, and starts as the last of its pictures comes.
-                float drift = still ? 0 : (0.5f - age) * face.Drift * size, start = still || !drawn || face.Comes.Length < 2 ? 0 : 0.06f * Mathf.Clamp01(1 - (age - face.Comes[frame]) / 0.16f);
-                _face.transform.localPosition = middle + new Vector3(drift, 0, 0);
-                _face.transform.localScale = new Vector3(size * (1 + start), size * (1 + start) * open, 1);
-                _face.color = new Color(1, 1, 1, alpha);
+                float drift = still ? 0 : (0.5f - age) * cut.Drift * size, start = still || !drawn || cut.Comes.Length < 2 ? 0 : 0.06f * Mathf.Clamp01(1 - (age - cut.Comes[frame]) / 0.16f);
+                _name.transform.localPosition = middle + new Vector3(drift, 0, 0);
+                _name.transform.localScale = new Vector3(size * (1 + start), size * (1 + start) * open, 1);
+                _name.color = new Color(1, 1, 1, alpha);
                 if (band)
                 {
                     Color Faded(Color color) => new Color(color.r, color.g, color.b, color.a * alpha);
                     _band.transform.localPosition = middle;
                     _band.transform.localScale = new Vector3(wide * 2 + 4, high * open, 1);
-                    _band.color = Faded(face.Back);
+                    _band.color = Faded(cut.Back);
                     foreach (var (edge, side) in new[] { (_over, 1), (_under, -1) })
                     {
                         edge.transform.localPosition = middle + new Vector3(0, side * high * open / 2, 0);
                         edge.transform.localScale = new Vector3(wide * 2 + 4, (drawn ? 2 : 3) * px, 1);
-                        edge.color = Faded(face.Line);
+                        edge.color = Faded(cut.Line);
                     }
                     for (int i = 0; i < _streaks.Length && !still; i++)
                     {
@@ -466,11 +506,11 @@ namespace Game.Client
                         float x = Mathf.Repeat(PixelNoise.Value(i, 3, 101) * span + age * speed, span) - span / 2;
                         _streaks[i].transform.localPosition = middle + new Vector3(-x, (PixelNoise.Value(i, 4, 101) - 0.5f) * high * 0.94f * open, 0);
                         _streaks[i].transform.localScale = new Vector3(length, (i % 4 == 0 ? 2 : 1) * px, 1);
-                        _streaks[i].color = i % 3 == 0 ? face.Streak : face.StreakToo;
+                        _streaks[i].color = i % 3 == 0 ? cut.Streak : cut.StreakToo;
                     }
                 }
-                if (!drawn || _faceHeard == _faceAt || !(face.Sounds is Sound sound)) return;
-                _faceHeard = _faceAt;
+                if (frame < (cut.SoundsAt < 0 ? cut.Comes.Length - 1 : cut.SoundsAt) || _nameHeard == _nameAt || !(cut.Sounds is Sound sound)) return;
+                _nameHeard = _nameAt;
                 View.Hear(sound, middle, 1);
             }
         }

@@ -33,6 +33,13 @@ const { note, check } = run;
 
 const has = (text, word) => (text || '').includes(word);
 
+// An attack's name as the sheet has it now: a finisher may be renamed there alone (Docs/BossUltimate.md), and the checks go along.
+function nameOf(boss, attack) {
+  const sheet = fs.readFileSync(path.join(__dirname, '../../Assets/_Project/Data/Bosses/boss_attacks.csv'), 'utf8');
+  const row = sheet.split(/\r?\n/).find(line => line.startsWith(`${boss},${attack},`));
+  return row ? row.split(',')[2] : '';
+}
+
 // The screens of their own (Docs/UiRework.md U2, the person's keys of 2026-11-22): what were the bag's tabs 스킬, 특성,
 // 캐릭터 and 일지 are screens with keys of their own (K P U J; the map M), in two groups whose windows have the group's
 // tabs (성장: 스킬·특성·캐릭터, 기록: 일지·지도). On a touch screen they open from the [메뉴] hub under the minimap.
@@ -933,10 +940,11 @@ async function tempo(browser) {
   check(s.bossPhase === 3 && Math.abs(s.bossTelegraph - 0.9 * 0.8) < 0.01, `3페이즈 거합 베기의 예고는 0.72초(시구레 템포 0.9·0.8) (페이즈 ${s.bossPhase}, ${s.bossTelegraph})`);
   await game.wait(2500);
   await game.send('heal; boss shrine_samurai use ougi');
-  await game.wait(600);
-  s = await game.state();
-  check(s.finisher === '오의 천섬' && s.finisherShown, `필살기 이름 띠: 「오의 천섬」 (${s.finisher}, 보임 ${s.finisherShown})`);
-  await game.shot('tempo-finisher', '오의 천섬의 이름 띠(보스 막대 밑)');
+  // The name is written large first (nameWritten); the band comes under the bar as that goes.
+  s = (await game.until(t => t.finisherShown, 4000)) || await game.state();
+  const ougi = nameOf('shrine_samurai', 'ougi');
+  check(s.finisher === ougi && s.finisherShown, `필살기 이름 띠: 「${ougi}」 (${s.finisher}, 보임 ${s.finisherShown})`);
+  await game.shot('tempo-finisher', `${ougi}의 이름 띠(보스 막대 밑)`);
   await game.wait(3000);
   // R1b (2026-11-28): the late iai of phase 3 waits past its telegraph by a roll only the host knows; its mark fills in
   // the telegraph's time and then blinks while it waits, and the hilt flashes on the host's cue just before it lands.
@@ -1707,7 +1715,7 @@ async function finisherNamed(browser) {
 }
 
 // ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
-// Shigure's two finishers each bring a face and then a place of their own over the shrine (the lotus flashes a pond in
+// Shigure's two finishers each write their name and then bring a place of their own over the shrine (the lotus flashes a pond in
 // ink, the ougi a night), and it goes as they end; the crown wraith keeps heralds that throw their lances one after another at where the
 // player stands; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
 async function reviewb(browser) {
@@ -1723,11 +1731,11 @@ async function reviewb(browser) {
   await game.until(t => t.bossPhase === 2, 4000);
   await game.wait(3000);
   await game.send('heal; timescale 0.25; boss shrine_samurai use renka');
-  let s = await game.until(t => t.sceneFace, 5000);
-  check(!!s && !(s.marksShown > 0), `연화 삼섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.sceneFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
-  await game.shot('reviewb-renka-face', '연화 삼섬: 먹 얼굴 컷(시계 1/4)');
+  let s = await game.until(t => t.nameWritten, 5000);
+  check(!!s && !(s.marksShown > 0), `연화 삼섬: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s ? s.nameWritten : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-renka-name', '연화 삼섬: 먹으로 쓴 이름(시계 1/4)');
   s = await game.until(t => t.sceneShown > 0.95 && t.marksShown > 0, 9000);
-  check(!!s && !s.sceneFace, `연화 삼섬: 먹 연못이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (배경 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  check(!!s && !s.nameWritten, `연화 삼섬: 먹 연못이 다 오른 뒤에도 예고가 보이고 이름 글자는 없다 (배경 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-renka', '연화 삼섬: 먹 연못 위 첫 예고(시계 1/4)');
   await game.send('timescale 1');
   s = await game.until(t => t.sceneShown === 0, 20000);
@@ -1737,11 +1745,11 @@ async function reviewb(browser) {
   await game.until(t => t.bossPhase === 3, 4000);
   await game.wait(3000);
   await game.send('heal; timescale 0.25; boss shrine_samurai use ougi');
-  s = await game.until(t => t.sceneFace, 5000);
-  check(!!s && !(s.marksShown > 0), `오의 천섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.sceneFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
-  await game.shot('reviewb-ougi-face', '오의 천섬: 얼굴 컷(시계 1/4)');
+  s = await game.until(t => t.nameWritten, 5000);
+  check(!!s && !(s.marksShown > 0), `오의 천섬: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s ? s.nameWritten : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-ougi-name', '오의 천섬: 베인 이름 글자(시계 1/4)');
   s = await game.until(t => t.sceneShown > 0.95 && t.marksShown > 0, 9000);
-  check(!!s && !s.sceneFace, `오의 천섬: 밤이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (밤 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  check(!!s && !s.nameWritten, `오의 천섬: 밤이 다 오른 뒤에도 예고가 보이고 이름 글자는 없다 (밤 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-ougi', '오의 천섬: 밤의 연못 위 첫 예고(시계 1/4)');
   await game.send('timescale 1');
   s = await game.until(t => t.sceneShown === 0, 20000);
@@ -2174,8 +2182,10 @@ async function finishers(browser) {
       // The first read just after use can come before the boss's tick (known): read again until it gathers.
       let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
       await game.shot(`${tag}-card`, `${name}: 큰 이름 카드(시계 1/8)`);
-      check(s.finisherStage === 'gather' && s.finisher === name.replace('(움직임 줄이기)', ''), `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
-      check(['big', 'shrink'].includes(s.finisherCard) && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
+      check(s.finisherStage === 'gather' && s.finisher === nameOf(boss, attack), `${where} ${name}: 기 모으기 단계, 이름 (${s.finisher}, ${s.finisherStage})`);
+      // A finisher with a place of its own has its name painted across the screen instead of the card (Docs/BossUltimate.md).
+      if (s.nameWritten) check(!s.finisherShown, `${where} ${name}: 이름 글자가 크게 뜨고 카드는 겹치지 않는다 (${s.finisherCard || '카드 없음'})`);
+      else check(['big', 'shrink'].includes(s.finisherCard) && s.finisherCardWidth > 0 && s.finisherCardWidth <= s.uiWidth, `${where} ${name}: 처음엔 가운데 큰 카드, 화면 폭 안 (${s.finisherCard}, 폭 ${Math.round(s.finisherCardWidth)}/${Math.round(s.uiWidth)})`);
       check(s.finisherWeak === weak, `${where} ${name}: ${weak ? '2페이즈 필살기라 한 단 약하게' : '3페이즈 필살기'} (${s.finisherWeak})`);
       const banded = await game.until(t => t.finisherCard === 'band', 9000);
       await game.shot(`${tag}-gather`, `${name}: 예고 중(막대 밑 띠, 보스 색 어둠${reduced ? '' : ', 물러선 카메라'})`);

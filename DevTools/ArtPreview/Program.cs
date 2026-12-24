@@ -206,6 +206,9 @@ namespace Game.Client
                 return R1bPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r1b"),
                     TileArt.Ground(TileArt.Index(GroundKind.Floor, 0, 0))) ? 0 : 1;
             }
+            // --only letters [name ...]: the finishers' names in the letters they are painted in (out/letters.png, LettersPreview).
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "letters")
+                return LettersPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out"), args.Skip(2).ToArray()) ? 0 : 1;
             if (args.Length == 2 && args[0] == "--only" && args[1] == "monsterfx")
             {
                 // --only monsterfx: just the ordinary monsters' warnings and effects (out/monsterfx/, MonsterFxPreview).

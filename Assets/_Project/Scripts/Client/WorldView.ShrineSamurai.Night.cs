@@ -51,10 +51,11 @@ namespace Game.Client
             // What falls beside the way is all ink of its own.
             public override bool Own(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Bloom;
 
-            protected override FaceCut Face { get; } = new FaceCut
+            // Its name written on a wet sheet, the lotus at the end of it.
+            protected override NameCut Cut { get; } = new NameCut
             {
-                Key = "samuraiink", Width = SamuraiInkArt.FaceWidth, Height = SamuraiInkArt.FaceHeight, Picture = SamuraiInkArt.Face, Comes = new[] { 0, 0.14f, 0.34f, 0.56f },
-                Band = false, Side = -0.8f, Up = 0.44f, High = 0.46f, Wide = 0.78f, Drift = 0.25f, Sounds = Sound.SamuraiSlide,
+                Key = "samuraiink", Style = LetterStyle.Brush, MarginX = 34, MarginY = 22, Picture = SamuraiInkArt.Name, Comes = new[] { 0, 0.1f, 0.22f, 0.36f, 0.54f },
+                Band = false, Up = 0.5f, High = 0.36f, Drift = 0.25f, Sounds = Sound.SamuraiSlide, SoundsAt = 1,
             };
 
             protected override void Begins()
@@ -271,7 +272,7 @@ namespace Game.Client
             while (_hung.Count > 0) LetGo(_hung[0]);
         }
 
-        // The ougi: her face under the hat across the picture for a second, and behind it the court gone, still water under
+        // The ougi: its name cut through before the moon, across the picture for a second, and behind it the court gone, still water under
         // the moon in its place with the old cherry trees standing round in the dark. Six of its lines, then three, then one
         // petal of floor. As the last sheathing opens them all the night itself comes apart along the cut.
         sealed class SamuraiNight : UltimateScene
@@ -285,9 +286,10 @@ namespace Game.Client
             public override bool Last(BossBeat beat) => LastOpening(beat);
             public override bool Own(BossBeat beat) => SamuraiArt.StrokeOf(beat.Id) == SamuraiStroke.Open && !LastOpening(beat);
 
-            protected override FaceCut Face { get; } = new FaceCut
+            // Its name dark before the moon, then cut through in one line.
+            protected override NameCut Cut { get; } = new NameCut
             {
-                Key = "samurainight", Width = SamuraiNightArt.FaceWidth, Height = SamuraiNightArt.FaceHeight, Picture = f => SamuraiNightArt.Face(f > 0), Comes = new[] { 0, 0.42f },
+                Key = "samurainight", Style = LetterStyle.Brush, MarginX = 26, MarginY = 18, Picture = SamuraiNightArt.Name, Comes = new[] { 0, 0.38f, 0.45f, 0.6f }, SoundsAt = 1,
                 Line = new Color(1f, 0.86f, 0.93f), Streak = new Color(1f, 0.56f, 0.76f, 0.4f), StreakToo = new Color(0.75f, 0.8f, 1f, 0.26f), Sounds = Sound.SamuraiClick,
             };
 
