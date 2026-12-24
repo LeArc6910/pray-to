@@ -136,3 +136,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 왕관 망령 개성판 끝(persona/crown_wraith fd73f01, 비교 페이지 반영). 봇이 맞는 양이 재작업판의 3분의 1(168 대 474). 합칠 때 WorldView.Hazards.cs·BossFx enum·PropKind·sweep.js 충돌 주의, 합친 뒤 reviewb·leftover·필살기·분신 점검. 다음으로 물살 뱀(tide_serpent) 시작.
 - 광맥 포식자 개성판 끝(persona/vein_eater 1cca6f3, 비교 페이지 반영). 재작업판 봇 수치가 문서 값과 다름(까닭 안 찾음). 합칠 때 공용 화면·소리 파일 여럿 겹칠 수 있음. 다음으로 쌍둥이 수문장(gate_twins) 시작.
 - 수정 거미 여왕 개성판 끝(persona/crystal_queen f5ab8c22, 비교 페이지 반영). 봇 처치 시간이 재작업판보다 긴 편(판 수 달라 참고). 합칠 때 BossMirror·BossOrder·BossFx.Surge·WorldView.Hazards 확인, 합친 뒤 여왕 구역 웹 점검. 다음으로 왕릉 거상(royal_colossus, 가지는 main에서) 시작.
+- 물살 뱀 개성판 끝(persona/tide_serpent 908006cf, 비교 페이지 반영). 영상 봇이 파도 2페이즈를 20번 맞음(물가 터짐이 빡빡한지 사람 확인). 마지막 고침 뒤 전체 시험은 Actions로만 확인. 합칠 때 PlagueMarshal.Rot·SoundArt·sweep.js 확인, `SerpentArt.Body.cs` .meta. 다음으로 모르비스(plague_marshal) 시작.
