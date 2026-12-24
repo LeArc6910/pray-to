@@ -49,6 +49,16 @@ namespace Game.Client
             return Mix(parts, 0.7f);
         }
 
+        // A length of it breaking the water as it goes by: a rush that passes, and wet slaps down its back.
+        internal static float[] SerpentSlide()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.26f, 0.55f, 0.5f, attack: 0.04f, decay: 5, seed: 2861));
+            parts.Add(Tone(Wave.Sine, 0, 0.24f, 120, 58, 0.7f, attack: 0.02f, decay: 4));
+            for (int i = 0; i < 4; i++) parts.Add(Noise(0.03f + i * 0.05f, 0.05f, 0.42f - i * 0.06f, 0.72f, decay: 7, seed: 2862 + i));
+            return Mix(parts, 0.7f);
+        }
+
         // Its back out of the water: scales dragged past one another, wet, and the slap of it going under.
         internal static float[] SerpentCoil()
         {

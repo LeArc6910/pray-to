@@ -30,11 +30,12 @@ namespace Game.Client
 
         public static SerpentPose BlowOfBeat(string attack, string beat) => BeatName(beat) switch
         {
-            "sweep" or "back" => SerpentPose.Lash,
-            "hose" or "spill" or "channel" => SerpentPose.Spit,
+            "sweep" or "back" or "push" => SerpentPose.Lash,
+            "hose" or "spill" => SerpentPose.Spit,
             "rows" or "burst" => SerpentPose.Burst,
-            "flow" or "front" => SerpentPose.Surge,
-            "eddy" or "coil" or "banks" => SerpentPose.Whirl,
+            // Its head goes ahead of its body, low along the water.
+            "flow" or "front" or "swim" or "wind" or "loop" => SerpentPose.Surge,
+            "eddy" or "coil" or "clench" => SerpentPose.Whirl,
             "sea" or "wet" => SerpentPose.Spout,
             "dry" or "maw" => SerpentPose.Crash,
             // The tide called over, and the edge or a half of the hall struck: a blow straight down with the frills flared.
@@ -42,7 +43,10 @@ namespace Game.Client
         };
 
         // A beat of which the later marks are the same blow going on.
-        public static bool RunsOn(string beat) => BeatName(beat) is "hose" or "rows";
+        public static bool RunsOn(string beat) => BeatName(beat) is "hose" or "rows" or "push" or "front" || BodyRuns(beat);
+
+        // A beat of which each mark is a length of its body.
+        public static bool BodyRuns(string beat) => BeatName(beat) is "swim" or "wind" or "loop";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokeFrame(IReadOnlyList<SerpentStroke> strokes, float now, out SerpentPose pose, out int frame, out SerpentStroke stroke)
@@ -61,6 +65,8 @@ namespace Game.Client
             {
                 // Held at full stretch while the blow goes on.
                 (pose, frame, stroke) = (last.Blow, StrikeFrame(last.Blow), last);
+                // Low along the water its coils go on working.
+                if (pose == SerpentPose.Surge) frame += (int)(now * 12) % 3;
                 return true;
             }
             if (next != null)

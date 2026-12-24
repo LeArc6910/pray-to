@@ -11,7 +11,7 @@ namespace Game.Client
     // (serpent_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] SerpentRows = { "walk", "tail_sweep", "water_jet", "bubble_burst", "tidal_trail", "whirlpool", "deep_share", "tidal_cross", "spray_rain", "bubble_spiral", "roar", "enter" };
+        static readonly string[] SerpentRows = { "walk", "tail_sweep", "water_jet", "bubble_burst", "tidal_trail", "whirlpool", "deep_share", "tidal_cross", "spray_rain", "bubble_spiral", "roar", "enter", "swim" };
 
         static (SerpentPose, int, float)[][] SerpentSequences()
         {
@@ -39,6 +39,7 @@ namespace Game.Client
                 Attack(SerpentPose.Burst, 0.5f),
                 rest.Concat(Run(SerpentPose.Roar, 0.06f, 0, SerpentArt.RoarRise - 1)).Concat(Run(SerpentPose.Roar, 0.08f, SerpentArt.RoarRise)).Concat(Run(SerpentPose.Roar, 0.08f, SerpentArt.RoarRise)).ToArray(),
                 new[] { (SerpentPose.Enter, 0, 0.6f) }.Concat(Blow(SerpentPose.Enter)).Concat(rest).ToArray(),
+                Run(SerpentPose.Fin, 0.09f).Concat(Run(SerpentPose.Fin, 0.09f)).ToArray(),
             };
         }
 

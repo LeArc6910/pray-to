@@ -48,13 +48,13 @@ namespace Game.Client
                 float wx = Cos(way), wy = Sin(way);
                 for (int i = 0; i < rows; i++)
                 {
-                    // Its crest curls: pieces of it a little before the rest, bright on top of the deep body behind.
+                    // The crest itself is a picture of its own (SerpentArt.Crest); this is the spray torn off it.
                     float off = (i + 0.5f) / rows, lead = 4 * Sin(i * 131 + t * 500);
                     var (x, y) = At(p, off);
                     float step = (c.Big ? -1 : 1) * lead, rise = 5 + 4 * Sin(i * 77 + t * 700);
                     float reach = cone ? 0.35f + 0.65f * p : 1;
                     Water(o, 20 * reach, c.Big ? 3 : 2, t, i, x - wx * 9, y - wy * 9, 0.85f * fade);
-                    Put(o, FxShape.Lump, FxRamp.Mist, Even(15 * reach), ((int)(t * 14) + i) & 3, x + wx * step, y + wy * step + rise, fade);
+                    Put(o, FxShape.Lump, FxRamp.Mist, Even(6 * reach), ((int)(t * 14) + i) & 3, x + wx * step, y + wy * step + rise, fade);
                 }
                 for (int i = 0; i < 3; i++)
                 {

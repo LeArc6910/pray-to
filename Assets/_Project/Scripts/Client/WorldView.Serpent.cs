@@ -58,6 +58,8 @@ namespace Game.Client
         void AnimateSerpent(Body body, Vec2 facing, bool dead, bool moving)
         {
             TrackSerpentStrokes();
+            _serpentAt = body.Position;
+            var feet = new Vec2(body.Position.x, body.Position.y);
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
@@ -103,6 +105,7 @@ namespace Game.Client
             {
                 // R3, the dive: down into the water, then only its ripples (a V across the floor) run after its target.
                 if (since < MoundDive) (pose, frame) = (SerpentPose.Dive, Through(SerpentPose.Dive, since / MoundDive));
+                else if (UnderTide(feet)) (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
                 else (pose, frame) = (SerpentPose.Enter, 0);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
@@ -134,6 +137,13 @@ namespace Game.Client
                     break;
                 }
             }
+
+            // Under water it swims with nothing but its fin to be seen, until it strikes.
+            if (moving && !dead && pose != SerpentPose.Enter && pose != SerpentPose.Roar && UnderTide(feet)
+                && !(SerpentArt.StrikeFrame(pose) >= 0 && frame >= SerpentArt.StrikeFrame(pose) && frame < SerpentArt.StrikeFrame(pose) + 4))
+                (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
+            if (pose == SerpentPose.Fin && !_serpentSwims) SerpentFins++;
+            _serpentSwims = pose == SerpentPose.Fin;
 
             // Spraying its bubbles in a spiral it turns round and round.
             if (attack != null && attack.Shape == AttackShape.Spiral && (pose == SerpentPose.Burst || pose == SerpentPose.Puff) && body.BossState != BossState.Telegraph)

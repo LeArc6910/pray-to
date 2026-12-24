@@ -332,7 +332,7 @@ namespace Game.Client
                 float alpha = Mathf.Clamp01(age / 0.25f);
                 if (patch.Healed >= 0)
                 {
-                    float healing = (Time.time - patch.Healed) / 0.5f;
+                    float healing = (Time.time - patch.Healed) / (patch.Kind == BossFloor.Tide ? SerpentWetSeconds : 0.5f);
                     if (healing >= 1)
                     {
                         Object.Destroy(patch.Renderer.gameObject);
@@ -341,6 +341,12 @@ namespace Game.Client
                     }
                     var light = patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : patch.Kind == BossFloor.Tide ? TideHealed : RotHealed;
                     light.a = 1 - healing;
+                    if (patch.Kind == BossFloor.Tide)
+                    {
+                        // The floor lies wet a while after the water.
+                        light = new Color(1, 1, 1, Mathf.Clamp01(2 * (1 - healing)));
+                        if (turns) patch.Renderer.sprite = RotSprite(patch.Kind, SerpentWetMask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
+                    }
                     patch.Renderer.color = light;
                     continue;
                 }
@@ -401,7 +407,7 @@ namespace Game.Client
         static Sprite RotSprite(byte kind, int mask, int variant, int frame)
         {
             long key = 9L << 40 | (long)kind << 24 | (long)mask << 16 | (long)variant << 8 | (long)frame;
-            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => kind == BossFloor.Rotten ? PlagueMarshalArt.RotTile(mask, variant, frame) : kind == BossFloor.Tide ? SerpentArt.TideTile(mask, variant, frame) : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
+            return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => kind == BossFloor.Rotten ? PlagueMarshalArt.RotTile(mask, variant, frame) : kind == BossFloor.Tide ? mask == SerpentWetMask ? SerpentArt.WetTile(variant, frame) : SerpentArt.TideTile(mask, variant, frame) : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }
 }

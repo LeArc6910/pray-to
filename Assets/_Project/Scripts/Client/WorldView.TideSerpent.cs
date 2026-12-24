@@ -15,6 +15,11 @@ namespace Game.Client
         const float SerpentWashStrength = 0.4f;
         // Over the burning of its mark and the water it throws up (both of the boss's effects), under the texts.
         const int SerpentLoopOrder = 19990;
+        // The joints of its back lie this far apart (tiles), come up one after another within so long, and stay so long.
+        const float SerpentJoint = 0.62f, SerpentUp = 0.12f, SerpentStays = 0.62f;
+        // How long the floor stays wet where the water has gone, and the mask no standing water has.
+        const float SerpentWetSeconds = 3.2f;
+        const int SerpentWetMask = 16;
 
         readonly List<SerpentStroke> _serpentStrokes = new List<SerpentStroke>();
         readonly HashSet<int> _serpentSeen = new HashSet<int>();
@@ -22,10 +27,19 @@ namespace Game.Client
         // Whether a mark lay under water when it was last seen: what the tide is about to take, or give back.
         readonly Dictionary<int, bool> _serpentWet = new Dictionary<int, bool>();
 
-        // For the playtests: tiles of the hall under water, times it came in or went out, and loops of its back seen.
+        // For the playtests: tiles of the hall under water, times it came in or went out, loops of its back and
+        // lengths of its body seen, crests of water, and times it swam off with only its fin out.
         public int TideTiles { get; private set; }
         public int SerpentTides { get; private set; }
         public int SerpentLoops { get; private set; }
+        public int SerpentLengths { get; private set; }
+        public int SerpentKnots { get; private set; }
+        public int SerpentFins { get; private set; }
+        public int SerpentCrests { get; private set; }
+
+        // Where it is, and whether it swims under water, as last drawn.
+        Vector3 _serpentAt;
+        bool _serpentSwims;
 
         bool UnderTide(Vec2 at)
         {
@@ -71,7 +85,7 @@ namespace Game.Client
                 if (view.Progress < 0.97f) _serpentWet[hazard.Id] = UnderTide(MiddleOf(hazard));
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 var blow = SerpentArt.BlowOfBeat(attack, beat.Id);
-                bool aims = blow == SerpentPose.Lash || blow == SerpentPose.Spit;
+                bool aims = blow == SerpentPose.Lash && SerpentArt.BeatName(beat.Id) != "push" || blow == SerpentPose.Spit || SerpentArt.BodyRuns(beat.Id);
                 if (SerpentArt.RunsOn(beat.Id))
                 {
                     var going = _serpentStrokes.Find(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat);
@@ -116,6 +130,94 @@ namespace Game.Client
             SerpentLoops++;
         }
 
+        // Joints of its body laid from one spot to another: up out of the water one after another, down again the same way.
+        // Each is somewhere of its own by its age; near its head there is only its head. Thin: how fast it tapers, 0 not.
+        void SerpentBody(Vector3 from, Vector3 to, int phase, float up, float stays, float thin, System.Func<float, Vector3> moves)
+        {
+            var on = to - from;
+            int joints = Mathf.Max(2, Mathf.CeilToInt(on.magnitude / SerpentJoint)), first = SerpentLengths++ * 5;
+            int way = (Mathf.RoundToInt(Mathf.Atan2(on.y, on.x) / (2 * Mathf.PI) * SerpentArt.BackWays) + SerpentArt.BackWays) % SerpentArt.BackWays;
+            var pivot = new Vector2(0.5f, SerpentArt.BackFloor / (float)SerpentArt.BackSize);
+            float each = SerpentArt.LoopFrameSeconds;
+            for (int i = 0; i < joints; i++)
+            {
+                int joint = i;
+                float u = (i + 0.5f) / joints;
+                var at = from + on * u;
+                int size = Mathf.Clamp(Mathf.FloorToInt(u * thin * SerpentArt.BackSizes.Length), 0, SerpentArt.BackSizes.Length - 1);
+                // Its back rises and dips along its length, and the dips run down it.
+                Vector3 Where(float age) => at + new Vector3(0, 0.16f * Mathf.Sin(joint * 0.9f - age * 11), 0) + (moves == null ? Vector3.zero : moves(age));
+                foreach (var layer in new[] { SerpentArt.BackLayer.Wake, SerpentArt.BackLayer.Scales, SerpentArt.BackLayer.Fin })
+                {
+                    if (layer == SerpentArt.BackLayer.Fin && (first + i) % 2 != 0) continue;
+                    var fx = Plague(Time.time + up * u, stays, 0, age =>
+                    {
+                        if (moves == null && Vector2.Distance(_serpentAt, at) < 1.3f) return null;
+                        int step = Mathf.Min(Mathf.FloorToInt(age / each), Mathf.FloorToInt((stays - age) / each));
+                        step = Mathf.Clamp(step, 0, SerpentArt.BackSteps - 1);
+                        int part = layer == SerpentArt.BackLayer.Scales ? (joint + Mathf.FloorToInt(age * 14)) % SerpentArt.BackPhases : 0;
+                        return Sprites.Get($"serpent/back/{layer}/{way}/{part}/{step}/{size}/{phase}", () => SerpentArt.Back(layer, way, part, step, size, phase), pivot);
+                    }, Where);
+                    if (fx != null) fx.Order = SerpentLoopOrder - 3 + (int)layer;
+                }
+            }
+        }
+
+        // The crest of a front of water, one curl all along it, running over the mark as BossFx.SerpentSwell does and
+        // breaking at the end of it. Water that leaves goes back the way it came, low.
+        void SerpentCrest(HazardState hazard, in BossContext c)
+        {
+            const float run = 0.34f, breaks = 0.16f;
+            var at = At3(hazard.Position);
+            bool cone = c.Form == HazardForm.Cone, across = c.Inner != 0, back = c.Big;
+            var on = At3(hazard.Direction);
+            var side = new Vector3(-on.y, on.x, 0) * (c.Inner < 0 ? 1 : -1);
+            float size = hazard.Size, width = hazard.Width, step = (float)SerpentArt.CrestStep / Ppu, dir = c.Dir * Mathf.Deg2Rad;
+            float front = cone ? size * width * Mathf.Deg2Rad : across ? size : width;
+            int pieces = Mathf.Clamp(Mathf.CeilToInt(front / step), 2, 24);
+            var pivot = new Vector2(0.5f, 0.5f - 6f / SerpentArt.CrestSize);
+            for (int i = 0; i < pieces; i++)
+            {
+                int part = i % SerpentArt.CrestParts;
+                float off = (i + 0.5f) / pieces, turned = cone ? dir + (off - 0.5f) * width * 0.96f * Mathf.Deg2Rad : 0;
+                var goes = cone ? new Vector3(Mathf.Cos(turned), Mathf.Sin(turned), 0) : across ? side : on;
+                var runs = back ? -goes : goes;
+                // No front of water is straight: it bellies out here and hangs back there.
+                float leads = 0.30f * Mathf.Sin(i * 0.62f + hazard.Id) + 0.16f * Mathf.Sin(i * 1.7f + hazard.Id * 2);
+                int way = (Mathf.RoundToInt(Mathf.Atan2(runs.y, runs.x) / (2 * Mathf.PI) * SerpentArt.BackWays) + SerpentArt.BackWays) % SerpentArt.BackWays;
+                Vector3 Where(float age) => Front(age) + goes * (leads * Mathf.Min(1, age * 8));
+                Vector3 Front(float age)
+                {
+                    float p = Mathf.Min(1, age / run);
+                    if (back) p = 1 - p;
+                    if (cone) return at + goes * (size * (0.06f + 0.94f * p));
+                    return across ? at + on * (off * size) + side * ((p - 0.5f) * width) : at + on * (p * size) + new Vector3(-on.y, on.x, 0) * ((off - 0.5f) * width);
+                }
+                var fx = Plague(Time.time, run + breaks, 0.05f, age =>
+                {
+                    int high = age < 0.06f || age > run + 0.08f ? 0 : age < 0.12f || age > run || back ? 1 : 2;
+                    return Sprites.Get($"serpent/crest/{way}/{part}/{high}", () => SerpentArt.Crest(way, part, high), pivot);
+                }, Where);
+                if (fx != null) fx.Order = SerpentLoopOrder - 5;
+            }
+            SerpentCrests++;
+        }
+
+        // Its body drawn tight round a spot.
+        void SerpentKnot(Vector3 at, float across, int phase)
+        {
+            float scale = across * 2 * Ppu * 0.78f / SerpentArt.KnotWidth;
+            var fx = Plague(Time.time, SerpentArt.KnotFrames * SerpentArt.KnotFrameSeconds, 0.05f, age =>
+            {
+                int frame = Mathf.Clamp(Mathf.FloorToInt(age / SerpentArt.KnotFrameSeconds), 0, SerpentArt.KnotFrames - 1);
+                return Sprites.Get($"serpent/knot/{frame}/{phase}", () => SerpentArt.Knot(frame, phase), new Vector2(0.5f, 0.4f));
+            }, _ => at);
+            if (fx == null) return;
+            fx.Order = SerpentLoopOrder;
+            fx.Renderer.transform.localScale = new Vector3(scale, scale, 1);
+            SerpentKnots++;
+        }
+
         // Where one of its beats lands. A beat of many marks is heard and felt once.
         bool SerpentBeatLanded(HazardState hazard, BossBeat beat)
         {
@@ -151,6 +253,7 @@ namespace Game.Client
             }
             // Water going over the floor burns faint, so the front of it is seen.
             void Wash() => Burn(strength: SerpentWashStrength);
+            int Phase() => Mathf.Clamp(_others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == SerpentId)?.BossPhase ?? 1, 1, 3);
             switch (SerpentArt.BeatName(beat.Id))
             {
                 case "sweep":
@@ -162,18 +265,27 @@ namespace Game.Client
                     Say(Sound.Heavy, at, 0.6f);
                     return true;
                 case "turn":
+                case "push":
                 case "flow":
                 case "sea":
                 case "dry":
                 {
                     // The tide itself: in over what was dry, or out of what was not. "dry" is the lake thrown over the land.
-                    bool drains = SerpentArt.BeatName(beat.Id) == "turn" && wasWet;
+                    string name = SerpentArt.BeatName(beat.Id);
+                    bool drains = (name == "turn" || name == "push") && wasWet;
                     c.Inner = 1;
+                    if (name == "push")
+                    {
+                        // The end of its tail lies along the water's edge and shoves it over, or drags it back.
+                        var over = new Vector3(hazard.Direction.Y, -hazard.Direction.X, 0) * (hazard.Width * (drains ? -0.5f : 0.5f));
+                        SerpentBody(at, at + At3(hazard.Direction) * hazard.Size, Phase(), 0.05f, 0.7f, 1, age => over * (2 * Mathf.SmoothStep(0, 1, age / 0.34f) - 1));
+                    }
                     c.Big = drains;
                     Wash();
                     AddBossFx(BossFx.SerpentSwell, at, c);
+                    SerpentCrest(hazard, c);
                     SerpentTides++;
-                    Jolt(0.03f, SerpentArt.BeatName(beat.Id) == "flow" ? 0.14f : 0.26f);
+                    Jolt(0.03f, name == "flow" ? 0.14f : 0.26f);
                     Say(drains ? Sound.SerpentDrain : Sound.SerpentTide, middle);
                     return true;
                 }
@@ -181,6 +293,7 @@ namespace Game.Client
                     c.Inner = LandSide(hazard);
                     Wash();
                     AddBossFx(BossFx.SerpentSwell, at, c);
+                    SerpentCrest(hazard, c);
                     Jolt(0.03f, 0.22f);
                     Say(Sound.SerpentTide, middle);
                     return true;
@@ -189,19 +302,30 @@ namespace Game.Client
                     c.Inner = LandSide(hazard);
                     Wash();
                     AddBossFx(BossFx.SerpentSwell, at, c);
+                    SerpentCrest(hazard, c);
                     Jolt(0, 0.12f);
                     Say(Sound.SerpentTide, middle, 0.7f);
                     return true;
-                case "banks":
-                case "channel":
+                case "swim":
+                case "wind":
+                case "loop":
+                    // A length of it breaks the water, right behind its head.
                     Wash();
-                    AddBossFx(BossFx.SerpentSwell, at, c);
-                    Jolt(0.02f, 0.2f);
-                    Say(Sound.SerpentTide, middle, 0.8f);
+                    SerpentBody(at, at + At3(hazard.Direction) * hazard.Size, Phase(), SerpentUp, SerpentStays, 0, null);
+                    Jolt(0, 0.14f);
+                    Say(Sound.SerpentSlide, middle);
+                    return true;
+                case "clench":
+                    Burn(strength: 0.6f);
+                    AddBossFx(BossFx.Maelstrom, at, c);
+                    SerpentKnot(at, hazard.Size, Phase());
+                    Jolt(0.05f, 0.28f);
+                    Say(Sound.SerpentCoil, at);
                     return true;
                 case "spill":
                     Wash();
                     AddBossFx(BossFx.SerpentSwell, at, c);
+                    SerpentCrest(hazard, c);
                     Jolt(0.03f, 0.2f);
                     Say(Sound.Splash, at);
                     return true;
@@ -227,7 +351,7 @@ namespace Game.Client
                 case "coil":
                 {
                     Burn(strength: 0.6f);
-                    SerpentLoop(at, hazard.Size, Mathf.Clamp(_others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == SerpentId)?.BossPhase ?? 1, 1, 3));
+                    SerpentLoop(at, hazard.Size, Phase());
                     // The column goes up behind the loop, so its back is seen through all of it.
                     AddBossFx(BossFx.Geyser, at + new Vector3(0, 0.5f, 0), c);
                     Jolt(0.05f, 0.3f);

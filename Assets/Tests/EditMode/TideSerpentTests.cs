@@ -122,14 +122,151 @@ namespace Game.Core.Tests
             var world = Hall(out var boss, out _, 1);
             Strike(world, boss, "water_jet", 7);
             Tide(boss).Stand(World.SerpentTide.Ebb);
-            var first = Strike(world, boss, "tail_sweep", 5).First(m => m.Beat == "turn").Mark;
+            var first = Pushes(Strike(world, boss, "tail_sweep", 5));
             float high = Tide(boss).Level;
             Assert.AreEqual(World.SerpentTide.Flood, high, 1e-3f);
             Run(world, 3);
             Assert.AreEqual(high, Tide(boss).Level, "it does not ebb by itself");
-            var second = Strike(world, boss, "tail_sweep", 5).First(m => m.Beat == "turn").Mark;
+            var second = Pushes(Strike(world, boss, "tail_sweep", 5));
             Assert.AreEqual(World.SerpentTide.Ebb, Tide(boss).Level, 1e-3f);
-            Assert.AreEqual(first.Width, second.Width, 1e-3f, "the same ground is given back");
+            Assert.AreEqual(first[0].Width, second[0].Width, 1e-3f, "the same ground is given back");
+        }
+
+        static List<Hazard> Pushes(List<(string Beat, Hazard Mark)> marks) => marks.Where(m => m.Beat == "push").Select(m => m.Mark).OrderBy(m => m.ResolveTick).ToList();
+
+        [Test]
+        public void ItsTailPushesTheBrimAPartAfterAnother()
+        {
+            var world = Hall(out var boss, out _, 1);
+            Strike(world, boss, "water_jet", 7);
+            Tide(boss).Stand(World.SerpentTide.Ebb);
+            // How many of the tiles between ebb and flood are wet, each time that changes.
+            var wet = new List<int>();
+            var pushes = Pushes(Strike(world, boss, "tail_sweep", 5, () =>
+            {
+                int now = Ground(boss).Count(at => boss.Floor.At(at) == BossFloor.Tide);
+                if (wet.Count == 0 || wet[wet.Count - 1] != now) wet.Add(now);
+            }));
+            Assert.AreEqual(3, pushes.Count);
+            Assert.AreEqual(4, wet.Count, "it comes in by thirds");
+            for (int i = 1; i < 4; i++) Assert.Greater(wet[i], wet[i - 1] + 20);
+            var aside = pushes.Select(p => Vec2.Dot(p.Position + p.Direction * (p.Size / 2) - boss.Home, p.Direction)).ToList();
+            Assert.IsTrue(aside[0] < aside[1] && aside[1] < aside[2] || aside[0] > aside[1] && aside[1] > aside[2], "from one end to the other");
+        }
+
+        // The lengths of a swim in the order in which they break the water, from one end to the other.
+        static List<Hazard> Lengths(List<(string Beat, Hazard Mark)> marks, string beat) =>
+            marks.Where(m => m.Beat == beat).Select(m => m.Mark).OrderBy(m => m.Id).ToList();
+
+        [Test]
+        public void ItSwimsInBendsAndItsHeadGoesOverEachLengthAsThatComesUp([Values("dive:swim", "squeeze:wind", "squeeze:wind2", "whirlpool:loop", "whirlpool:loop2")] string which)
+        {
+            string attack = which.Split(':')[0], beat = which.Split(':')[1];
+            var world = Hall(out var boss, out _, 3);
+            Strike(world, boss, "water_jet", 7);
+            // Where it is as each comes up.
+            var was = new Dictionary<int, Vec2>();
+            var lengths = Lengths(Strike(world, boss, attack, 6, () =>
+            {
+                foreach (var hazard in world.Hazards)
+                    if (hazard.Beat != 0 && !was.ContainsKey(hazard.Id) && world.Tick >= hazard.ResolveTick - 1) was[hazard.Id] = boss.Position;
+            }), beat);
+            Assert.That(lengths.Count, Is.InRange(8, 12));
+            float turned = 0;
+            for (int i = 1; i < lengths.Count; i++)
+            {
+                var end = lengths[i - 1].Position + lengths[i - 1].Direction * lengths[i - 1].Size;
+                Assert.Less(Vec2.Distance(end, lengths[i].Position), 1.2f, "one body: each begins where the last ended");
+                turned += MathF.Acos(Math.Clamp(Vec2.Dot(lengths[i - 1].Direction, lengths[i].Direction), -1, 1));
+            }
+            Assert.Greater(turned, 1.5f * MathF.PI, "no straight run");
+            // Its head is at the end of the last of those that come up at once; kept inside the room, where they go on into the walls.
+            var over = lengths.GroupBy(l => l.ResolveTick).Select(g => g.Last()).Where(l => Vec2.Distance(l.Position + l.Direction * l.Size, boss.Home) < boss.ArenaRadius - 2.5f).ToList();
+            Assert.Greater(over.Count, 1);
+            foreach (var l in over) Assert.Less(Vec2.Distance(was[l.Id], l.Position + l.Direction * l.Size), 1.5f, "it is there itself");
+        }
+
+        [Test]
+        public void ItsFirstCoilGoesThroughSeaAndLand()
+        {
+            var world = Hall(out var boss, out _, 2);
+            Strike(world, boss, "water_jet", 7);
+            Tide(boss).Stand(0);
+            var tide = Tide(boss);
+            var loop = Lengths(Strike(world, boss, "whirlpool", 1.2f), "loop");
+            int wet = loop.Count(l => tide.Wet(l.Position + l.Direction * (l.Size / 2)));
+            Assert.That(wet, Is.InRange(2, loop.Count - 2), "out of the water and back into it");
+        }
+
+        [Test]
+        public void ItIsFastInTheWaterAndSlowOnLand()
+        {
+            int Moved(float level)
+            {
+                var world = Hall(out var boss, out var player, 1);
+                Strike(world, boss, "water_jet", 7);
+                Tide(boss).Stand(level);
+                boss.Position = boss.Home - Tide(boss).Way * 8;
+                player.Position = boss.Home + new Vec2(4, 4);
+                var at = boss.Position;
+                int moved = 0;
+                Strike(world, boss, "water_jet", 1, () =>
+                {
+                    if (Vec2.Distance(at, boss.Position) > 0.02f) moved++;
+                    at = boss.Position;
+                });
+                return moved;
+            }
+            int swam = Moved(20), crawled = Moved(-20);
+            Assert.Greater(swam, 2);
+            Assert.Greater(crawled, swam * 2, "the same way takes it longer over land");
+        }
+
+        [Test]
+        public void ItsCrabsWalkAlongTheBrimAndAreLeftOnTheLandWhenTheWaterGoes()
+        {
+            var world = Hall(out var boss, out _, 3);
+            Strike(world, boss, "water_jet", 7);
+            Tide(boss).Stand(World.SerpentTide.Ebb);
+            Strike(world, boss, "call_crabs", 3);
+            var crabs = world.Enemies.Where(e => e.FromBoss && e.Definition.Id == "lake_crab").ToList();
+            Assert.IsNotEmpty(crabs);
+            float Depth(Enemy crab) => Vec2.Dot(crab.Position - boss.Home, Tide(boss).Way);
+            // Nothing of its own meanwhile.
+            boss.StateTicks = World.Ticks(20);
+            Tide(boss).Stand(World.SerpentTide.Flood);
+            // Digging through the mud to a player it goes where it will: only that takes it off its line.
+            var furthest = crabs.Select(Depth).ToList();
+            Run(world, 5, () => { for (int i = 0; i < crabs.Count; i++) furthest[i] = Math.Max(furthest[i], Depth(crabs[i])); });
+            foreach (float depth in furthest) Assert.Greater(depth, World.SerpentTide.Flood - 1.2f, "the flood has carried it to its edge");
+            Tide(boss).Stand(World.SerpentTide.Ebb);
+            var was = crabs.Select(c => c.Position).ToList();
+            float strayed = 0, walked = 0;
+            Run(world, 3, () =>
+            {
+                for (int i = 0; i < crabs.Count; i++)
+                {
+                    var step = crabs[i].Position - was[i];
+                    was[i] = crabs[i].Position;
+                    if (step.Length > 0.5f) continue;
+                    float off = MathF.Abs(Vec2.Dot(step, Tide(boss).Way));
+                    if (Vec2.Dot(crabs[i].Position - boss.Home, Tide(boss).Way) > World.SerpentTide.Ebb + 0.5f) strayed = Math.Max(strayed, off);
+                    walked += step.Length;
+                }
+            });
+            Assert.Less(strayed, 0.05f, "left where the water left it");
+            Assert.Greater(walked, 1, "sideways it goes where it likes");
+        }
+
+        [Test]
+        public void TheJetComesOutOfItsMouth()
+        {
+            var world = Hall(out var boss, out _, 1);
+            Strike(world, boss, "water_jet", 7);
+            Vec2? was = null;
+            var jet = Strike(world, boss, "water_jet", 1.5f, () => { if (was == null && world.Hazards.Any(h => h.Beat != 0 && world.Tick >= h.ResolveTick - 1)) was = boss.Position; });
+            var first = jet.First(m => m.Beat == "hose").Mark;
+            Assert.Less(Vec2.Distance(was.Value, first.Position), 5, "it has swum to where the water shoots from");
         }
 
         [Test]

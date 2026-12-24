@@ -35,6 +35,8 @@ namespace Game.Client
         // Its entrance: under the water of its flooded hall with only ripples to show, bubbles rising, the head breaking
         // the surface, the whole body rising out of it with the frills flared, and down to rest.
         Enter,
+        // Swimming under the water: its fin and the water parted behind it (SerpentArt.Body.cs).
+        Fin,
     }
 
     // The tide serpent of the underground lake (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -545,6 +547,7 @@ namespace Game.Client
 
         static PixelImage Render(BossView view, SerpentPose pose, int frame, int phase, out Joints joints)
         {
+            if (pose == SerpentPose.Fin) return Swimming(view, frame, phase, out joints);
             var data = ViewOf(view);
             var p = PoseOf(pose, frame);
             var image = data.Image;

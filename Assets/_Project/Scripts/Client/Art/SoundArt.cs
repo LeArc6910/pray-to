@@ -348,6 +348,7 @@ namespace Game.Client
         SerpentHeave,
         SerpentBubble,
         SerpentCoil,
+        SerpentSlide,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -550,6 +551,7 @@ namespace Game.Client
                 case Sound.SerpentHeave: return SerpentHeave();
                 case Sound.SerpentBubble: return SerpentBubble();
                 case Sound.SerpentCoil: return SerpentCoil();
+                case Sound.SerpentSlide: return SerpentSlide();
             }
             var parts = new List<Part>();
             float level = 1;

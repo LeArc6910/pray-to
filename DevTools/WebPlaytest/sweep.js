@@ -873,10 +873,9 @@ async function patterns(browser) {
     ['cave_warden', 'shockwave', '충격파(고리: 보스 곁은 안전)'], ['cave_warden', 'rock_trail', '바위 줄기(차례로 터지는 원)'],
     ['crystal_queen', 'crystal_cross', '수정 십자'], ['crystal_queen', 'venom_share', '왕관의 빛(나눠 맞기, 금색)'], ['crystal_queen', 'crystal_spiral', '수정 나선'],
     ['void_lord', 'event_horizon', '사건의 지평선(고리)'],
-    ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(고리)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(연쇄 폭발)'],
+    ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(물가가 세 번 밀려온다)'],
     ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(고리)'],
-    // Follow-ups (2026-11-25, B5b, the follow column): the second is marked with the first and lands 0.5 s after it.
-    ['tide_serpent', 'water_jet', '물살 뱀의 물줄기 → 역류(발밑만 안전한 고리가 0.5초 뒤)', 2],
+    ['tide_serpent', 'water_jet', '물살 뱀의 물줄기(물가 한 점에서 쓸고 간다)', 2],
   ];
   let woken = '';
   for (const [id, attack, name, least = 1] of uses) {
@@ -893,7 +892,7 @@ async function patterns(browser) {
       woken = id;
     }
     await game.wait(1500);
-    // The rings follow only from phase 2 (2026-11-28, Docs/Bosses.md 페이즈 배치): a follow-up check hurts the boss into it first.
+    // Its later phases have more of it.
     if (least >= 2) { await game.send(`heal; boss ${id} hurt 0.4`); await game.wait(2500); }
     await game.send(`heal; boss ${id} use ${attack}`);
     await game.wait(attack.endsWith('spiral') ? 1200 : 450);
@@ -1437,12 +1436,10 @@ async function antlion(browser) {
 }
 
 // ---------------------------------------------------------------- 물살 뱀 (2026-11-28, Docs/Bosses.md)
-// A sea serpent coiled in three loops: every attack has its own wind-up of the whole body (the head drawn back low
-// before the lash, the head reared and the throat swelling before the jet, swelling all over before the bubbles, the
-// head dipped to the floor before the surge, the coils winding down before the whirlpool, towering before the crash,
-// the frills flared before the cross, rearing as high as it goes before the spout). Only the spray rain (물보라) shows a
-// warning sign. It comes in from under the water of its hall. A picture mid wind-up and one just as the blow lands,
-// for each attack, its entrance and its phases.
+// A sea serpent coiled in three loops, and the water of its hall: every attack has its own wind-up of the whole body,
+// the tide stands where the last one left it, and its own body comes out of the water in lengths, a loop or a knot. A
+// picture mid wind-up, one just as the first blow lands and one further on, for each attack, its entrance and its
+// phases; what each is made of is counted (Playtest.cs "serpent").
 async function serpent(browser) {
   note('\n## 물살 뱀 (PC)\n');
   const game = await open(browser, run, Profiles.pc, url);
@@ -1458,20 +1455,35 @@ async function serpent(browser) {
   await game.shot('serpent-surface', '입장: 머리를 내밀고 물 위로 솟는다');
   await game.wait(2600);
   await game.shot('serpent-awake', '깨어난 물살 뱀');
-  // [attack, name, telegraph seconds, strong, marked]
+  // [attack, name, telegraph seconds, strong, marked, what of the serpent's has to be seen more of, the phase it is of]
   const uses = [
-    ['tail_sweep', '꼬리 휩쓸기(꼬리를 물 밖으로 치켜듦, 부채꼴 바닥 표시)', 0.6, false, true],
-    ['water_jet', '물줄기(머리를 젖히고 목이 부풂)', 0.7, false, true],
-    ['bubble_burst', '물방울(온몸이 부풂)', 0.8, false, true],
-    ['tidal_trail', '밀물(머리를 바닥에 박음)', 0.7, false, true],
-    ['whirlpool', '소용돌이(똬리를 감으며 가라앉음)', 1.0, false, true],
-    ['dive', '잠수 덮치기(물속으로, 물결이 쫓아옴)', 2.0, false, false],
-    ['tsunami', '해일(필살기, 경고, 고개를 든 쪽)', 1.6, true, true],
+    ['tail_sweep', '꼬리 휩쓸기(꼬리가 물가를 밀어낸다)', 1.0, false, true, ['tides', 'crests']],
+    ['water_jet', '물줄기(머리를 젖히고 목이 부풂)', 1.0, false, true, []],
+    ['bubble_burst', '물방울(온몸이 부풂)', 1.0, false, true, []],
+    ['tidal_trail', '밀물(머리를 바닥에 박음)', 1.0, false, true, ['tides', 'crests']],
+    ['dive', '잠수 덮치기(등지느러미만 내놓고, 몸이 S자로 지나간다)', 2.0, false, false, ['lengths', 'loops', 'fins']],
+    ['whirlpool', '소용돌이(몸이 솟아 사람을 한 바퀴 돈다)', 1.0, false, true, ['lengths'], 2],
+    ['wave', '파도(비스듬한 앞면이 벽에서 밀려온다)', 1.0, false, true, ['crests'], 2],
+    ['abyss_roar', '심해의 포효(필살기, 경고)', 1.8, true, true, ['tides', 'lengths'], 2],
+    ['squeeze', '조이는 물살(몸이 S자로 지나가고 감아 조인다)', 1.0, false, true, ['lengths', 'knots'], 3],
+    ['tsunami', '해일(필살기, 경고, 바다가 벽을 바꿔 네 번 들어온다)', 1.5, true, true, ['tides', 'crests'], 3],
   ];
-  for (const [attack, name, telegraph, strong, marked] of uses) {
+  let phase = 1;
+  for (const [attack, name, telegraph, strong, marked, grows, from = 1] of uses) {
     await game.send('heal; clear');
+    if (from > phase) {
+      phase = from;
+      await game.send(`heal; boss tide_serpent hurt ${from === 2 ? 0.36 : 0.33}`);
+      await game.wait(800);
+      if (from === 2) await game.shot('serpent-phase2', '2페이즈 포효(볏을 펴고 머리를 높이)');
+      const last = (await game.until(t => t.bossPhase === from, 4000)) || await game.state();
+      check((last.bosses || '').includes('tide_serpent') && (last.bosses || '').includes(`:p${from}:`), `체력을 깎으면 ${from}페이즈 (${last.bosses})`);
+      await game.wait(1700);
+      if (from === 3) await game.shot('serpent-phase3', '3페이즈(눈과 볏 끝이 보랏빛으로)');
+    }
     await game.wait(1500);
-    await game.send(`heal; boss tide_serpent use ${attack}`);
+    const before = (await game.state()).serpent || {};
+    await game.send(`heal 100000; boss tide_serpent use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
@@ -1479,15 +1491,15 @@ async function serpent(browser) {
     await game.shot(`serpent-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`serpent-${attack}-hit`, `${name} 떨어진 순간`);
+    if (grows.length > 0) {
+      const more = t => grows.every(k => ((t.serpent || {})[k] || 0) > (before[k] || 0));
+      const after = (await game.until(more, 9000)) || await game.state();
+      check(more(after), `${name}: 물과 몸이 그려진다 (${grows.map(k => `${k} ${before[k] || 0} → ${(after.serpent || {})[k] || 0}`).join(', ')})`);
+      await game.shot(`serpent-${attack}-on`, `${name} 이어지는 박자`);
+    }
+    const tide = (await game.state()).serpent || {};
+    if (attack === 'tail_sweep') check(tide.tiles > 0, `물이 방 한쪽에 서 있다 (물 칸 ${tide.tiles})`);
   }
-  await game.send('heal; clear; boss tide_serpent hurt 0.36');
-  await game.wait(800);
-  await game.shot('serpent-phase2', '2페이즈 포효(볏을 펴고 머리를 높이)');
-  await game.send('heal; clear; boss tide_serpent hurt 0.33');
-  await game.wait(2500);
-  const last = await game.state();
-  check((last.bosses || '').includes('tide_serpent') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
-  await game.shot('serpent-phase3', '3페이즈(눈과 볏 끝이 보랏빛으로)');
   await game.context.close();
 }
 
@@ -2414,9 +2426,9 @@ async function props(browser) {
 // ---------------------------------------------------------------- 끌기·숨기·벽 (R3, 2026-11-28, Docs/Bosses.md)
 // The antlion's sand pits (thrown, harmless the first time; the big one in the middle from phase 2, three small ones
 // round it in phase 3), its mound that chases and stops before it bursts up, the drag before its bite, the quicksand
-// that pushes out of the safe middle, the maw that draws the whole arena in; the tide serpent's wave with its gap (no green
-// while it winds up, then the wall running), its dive (ripples chasing), the water edge, the walls that close in and the
-// tidal wave; the silk mother's thread. Every warning is pictured while it is still coming (R2b: a picture 0.9 s on
+// that pushes out of the safe middle, the maw that draws the whole arena in; the tide serpent's wave (its front coming in aslant,
+// no green anywhere), its dive (its fin chasing), the water edge, its body winding through the hall and drawn tight, and
+// the tidal wave; the silk mother's thread. Every warning is pictured while it is still coming (R2b: a picture 0.9 s on
 // was after the blow).
 async function forces(browser) {
   for (const profile of [Profiles.pc, Profiles.phone]) {
@@ -2490,17 +2502,17 @@ async function forces(browser) {
     await game.send('heal; clear; boss tide_serpent use wave');
     await game.wait(450);
     s = await game.state();
-    check(s.waves >= 1 && s.wavesShown >= 1 && s.shadesShown === 0, `파도: 벽이 서고 틈은 초록 없이 (벽 ${s.waves}, 그림 ${s.wavesShown}, 초록 ${s.shadesShown})`);
-    await game.shot(pc ? 'forces-wave-gap' : 'forces-wave-gap-phone', '파도: 시작할 자리와 틈');
+    check(s.marksShown >= 1 && s.shadesShown === 0, `파도: 비스듬한 앞면이 표시되고 초록은 없다 (표시 ${s.marksShown}, 초록 ${s.shadesShown})`);
+    await game.shot(pc ? 'forces-wave-front' : 'forces-wave-front-phone', '파도: 벽에서 시작하는 앞면');
     if (pc) {
       await game.wait(1200);
-      await game.shot('forces-wave-run', '파도: 벽이 아레나를 가로지른다');
+      await game.shot('forces-wave-run', '파도: 앞면이 방을 가로질러 온다');
       await game.wait(3000);
       await game.send('heal; clear; boss tide_serpent use dive');
       await game.wait(700);
       s = await game.state();
       check(s.bossChasing, `잠수 덮치기: 물속에서 쫓아온다 (${s.bossChasing})`);
-      await game.shot('forces-dive', '잠수 덮치기: 물결이 쫓아온다');
+      await game.shot('forces-dive', '잠수 덮치기: 등지느러미가 쫓아온다');
       await game.wait(2500);
       await game.send('heal; clear; boss tide_serpent hurt 0.33');
       await game.until(t => t.bossPhase === 3, 4000);
@@ -2511,16 +2523,16 @@ async function forces(browser) {
       await game.send('heal; clear; boss tide_serpent use squeeze');
       await game.wait(450);
       s = await game.state();
-      check(s.waves >= 2 && s.shadesShown === 0, `조이는 물살: 양옆의 벽 둘(보스가 스스로 쓴 파도가 함께 셀 수 있다), 가운데 초록 없음 (벽 ${s.waves}, 초록 ${s.shadesShown})`);
-      await game.shot('forces-squeeze', '조이는 물살: 가운데 틈만 남는다');
+      check(s.marksShown >= 1 && s.shadesShown === 0, `조이는 물살: 몸이 지나갈 굽이가 표시되고 초록은 없다 (표시 ${s.marksShown}, 초록 ${s.shadesShown})`);
+      await game.shot('forces-squeeze', '조이는 물살: 물가를 따라 굽이가 표시된다');
       await game.wait(1300);
-      await game.shot('forces-squeeze-run', '조이는 물살: 양옆에서 좁혀 온다');
+      await game.shot('forces-squeeze-run', '조이는 물살: 몸이 S자로 지나가고 굽이를 감아 조인다');
       await game.wait(2500);
       await game.send('heal; clear; boss tide_serpent use tsunami');
       await game.wait(550);
       s = await game.state();
       check(s.warningSign, `해일: 경고 표지 (${s.warningSign})`);
-      await game.shot('forces-tsunami', '필살 「해일」: 고개를 든 쪽 반이 덮인다');
+      await game.shot('forces-tsunami', '필살 「해일」: 벽 하나에서 바다가 들어온다');
       await game.wait(2000);
 
       await game.send('heal; clear; goto boss silk_mother');
@@ -2773,8 +2785,8 @@ async function leftover(browser) {
     await game.send('heal; clear; boss tide_serpent use squeeze');
     await game.wait(1500);
     s = await game.state();
-    check(s.waves >= 2 && s.lineMarks >= 1, `조이는 물살: 벽이 좁혀 오고 틈을 가로지르는 물줄기 (벽 ${s.waves}, 물줄기 ${s.lineMarks})`);
-    await game.shot(pc ? 'leftover-jets' : 'leftover-jets-phone', '조이는 물살: 틈 안에서 물줄기를 앞뒤로 피한다');
+    check((s.serpent || {}).lengths >= 1 && s.lineMarks >= 1, `조이는 물살: 몸이 물 위로 솟고 다음 굽이가 표시된다 (몸 ${(s.serpent || {}).lengths}, 굽이 ${s.lineMarks})`);
+    await game.shot(pc ? 'leftover-jets' : 'leftover-jets-phone', '조이는 물살: 굽이 사이로 피한다');
     await game.wait(3500);
 
     await game.send('heal; clear; goto boss crown_wraith');
