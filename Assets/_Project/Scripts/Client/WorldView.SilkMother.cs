@@ -6,8 +6,9 @@ using UnityEngine;
 namespace Game.Client
 {
     // ---- The silk mother on the beats of her attacks (Docs/BossRemake.md 3): her pegs in the floor, the thread from each to
-    // whoever is nearest it, and what is seen and heard when the threads are drawn tight, fall and give. The rules are
-    // World.SilkMother.cs; the pegs come as the boss's floor (WorldView.PlagueMarshal.Rot.cs keeps them). ----
+    // whoever is nearest it, and what is seen and heard when the threads are drawn tight, fall and give. And how she lives on
+    // it (Docs/Bosses.md): the strands along the floor from peg to peg that hum under a foot, herself running along one or
+    // swinging from the roof, the dew she drips, the cocoon the web is tied to. The rules are World.SilkMother.cs; the pegs come as the boss's floor (WorldView.PlagueMarshal.Rot.cs keeps them). ----
     sealed partial class WorldView
     {
         const string SilkMotherId = "silk_mother";
@@ -24,6 +25,25 @@ namespace Game.Client
         public int SilkPegs { get; private set; }
         public int SilkThreadsShown { get; private set; }
         public int SilkFalls { get; private set; }
+        // And the strands on the floor, those humming, and how high she hangs (0 on the floor, 1 clear of it).
+        public int SilkStrandsShown { get; private set; }
+        public int SilkHumming { get; private set; }
+        public float SilkHang { get; private set; }
+
+        // Under the bodies, over the scars.
+        const int StrandOrder = 46;
+        // How high she swings at the end of her swing (tiles), how high over her the roof's end of the thread is, and how
+        // long a strand hums on after a foot is off it.
+        const float SwingHigh = 2.2f, RoofOver = 10, HumsOn = 0.7f;
+        // How far through its time a drop of dew lets go, and from how high (tiles).
+        const float DewLetsGo = 0.62f, DewHigh = 4.5f;
+
+        readonly List<SpriteRenderer> _silkStrands = new List<SpriteRenderer>(), _silkDew = new List<SpriteRenderer>();
+        readonly Dictionary<(int X, int Y), float> _silkHums = new Dictionary<(int X, int Y), float>();
+        readonly List<Vec2> _silkFeet = new List<Vec2>(), _silkPegsAt = new List<Vec2>();
+        SpiderStroke _silkStroke;
+        Vector3 _silkRoof;
+        SpriteRenderer _silkRope;
 
         // The marks on the floor made into blows to come. Ones called off are dropped.
         void TrackSilkStrokes()
@@ -37,6 +57,7 @@ namespace Game.Client
                 var (boss, attack) = BlowOf(hazard);
                 if (boss != SilkMotherId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 _silkSeen.Add(hazard.Cause * 256 + hazard.Beat);
+                if (SpiderArt.Idly(beat.Id)) continue;
                 bool threads = SpiderArt.OfThreads(beat.Id);
                 if (threads && SpiderArt.Tautens(beat.Id))
                 {
@@ -48,15 +69,17 @@ namespace Game.Client
                 bool ran = SpiderArt.RunsOn(beat.Id);
                 if (_silkStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < SilkOneBeat))) continue;
                 var blow = SpiderArt.BlowOfBeat(attack, beat.Id);
-                _silkStrokes.Add(new SpiderStroke(hazard.Cause, hazard.Beat, now, lands, blow, hazard.Shape == HazardShape.Cone ? hazard.Direction : Vec2.Zero));
+                _silkStrokes.Add(new SpiderStroke(hazard.Cause, hazard.Beat, now, lands, blow, hazard.Shape == HazardShape.Cone || blow == SpiderPose.Rush || blow == SpiderPose.Rise ? hazard.Direction : Vec2.Zero,
+                    hazard.Position, hazard.Shape == HazardShape.Line ? hazard.Position + hazard.Direction * hazard.Size : hazard.Position));
+                if (blow == SpiderPose.Rush || blow == SpiderPose.Rise) Hear(Sound.SilkTaut, At3(hazard.Position), 0.7f);
                 if (threads) Hear(Sound.SilkTaut, At3(hazard.Position), 0.8f);
             }
             _silkStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_silkSeen.Contains(s.Cause * 256 + s.Beat));
             _silkStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
 
-        // The peg a mark's thread runs from: the tile it lies on, or, for one a stretch along the thread (rush) or to the
-        // side of it (two drawn from one peg), the peg straight behind it at the sheet's distance.
+        // The peg a mark's thread runs from: the tile it lies on, or, for one to the side of it (two drawn from one peg),
+        // the peg straight behind it at the sheet's distance.
         (int X, int Y) SilkPegOf(HazardState hazard, BossBeat beat)
         {
             var peg = (Mathf.FloorToInt(hazard.Position.X), Mathf.FloorToInt(hazard.Position.Y));
@@ -77,10 +100,140 @@ namespace Game.Client
         // Her pose for the blows on their way, turned to the one she strikes.
         bool SilkStrokePose(ref int sector, ref SpiderPose pose, ref int frame)
         {
-            if (!SpiderArt.StrokeFrame(_silkStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
+            bool any = SpiderArt.StrokeFrame(_silkStrokes, Time.time, out var struck, out int at, out var stroke, out float hang);
+            (SilkHang, _silkStroke) = (hang, stroke);
+            if (!any) return false;
             (pose, frame) = (struck, at);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
             return true;
+        }
+
+        // Hung from the roof: off the floor and leaning with the thread, which runs up out of sight over the middle of her
+        // swing; low as she goes through it and high where she turns.
+        void HangSilkMother(Body body)
+        {
+            float px = 1f / Sprites.PixelsPerUnit;
+            bool hung = SilkHang > 0 && _silkStroke != null;
+            if (hung)
+            {
+                var stroke = _silkStroke;
+                bool swings = stroke.Blow == SpiderPose.Rise;
+                var over = swings ? (stroke.From + stroke.To) * 0.5f : stroke.To;
+                var roof = new Vector3(over.X, over.Y + RoofOver, 0);
+                bool begun = _silkRope != null && _silkRope.enabled;
+                _silkRoof = begun ? Vector3.Lerp(_silkRoof, roof, Mathf.Clamp01(Time.deltaTime * 9)) : roof;
+                float gone = Mathf.Clamp01((Time.time - stroke.Lands + World.SwingSeconds) / World.SwingSeconds);
+                float lift = SilkHang * SwingHigh * (swings ? 1 - 0.75f * Mathf.Sin(gone * Mathf.PI) : 1);
+                body.Shape.transform.localPosition += new Vector3(0, lift, 0);
+                body.Glow.transform.localPosition = body.Shape.transform.localPosition;
+                var at = body.Position + body.Shape.transform.localPosition;
+                float lean = Mathf.Clamp(Mathf.Atan2(at.x - _silkRoof.x, _silkRoof.y - at.y) * Mathf.Rad2Deg, -32, 32) * SilkHang;
+                body.Shape.transform.localRotation = body.Glow.transform.localRotation = Quaternion.Euler(0, 0, lean);
+                if (_silkRope == null) _silkRope = Renderer(_root.transform, "Silk rope", Shapes.Square, SilkColor);
+                var tied = at + Quaternion.Euler(0, 0, lean) * new Vector3(0, 1.6f, 0);
+                var run = _silkRoof - tied;
+                _silkRope.enabled = true;
+                _silkRope.color = new Color(SilkColor.r, SilkColor.g, SilkColor.b, 0.9f);
+                _silkRope.transform.localPosition = (tied + _silkRoof) / 2;
+                _silkRope.transform.localScale = new Vector3(px, run.magnitude, 1);
+                _silkRope.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(run.y, run.x) * Mathf.Rad2Deg - 90);
+                // Over everybody she goes over.
+                body.Shape.sortingOrder = 20600;
+                body.Glow.sortingOrder = 20601;
+                _silkRope.sortingOrder = 20599;
+            }
+            else
+            {
+                if (_silkRope != null) _silkRope.enabled = false;
+                body.Shape.transform.localRotation = body.Glow.transform.localRotation = Quaternion.identity;
+            }
+        }
+
+        // The strands along the floor, from each peg to the next: slack and grey, and one that is trodden on bright and
+        // shaking from end to end, for as long as she has the feel of it. Those of a cocoon run to every peg there is.
+        void DrawSilkStrands()
+        {
+            SilkStrandsShown = SilkHumming = 0;
+            int used = 0;
+            _silkPegsAt.Clear();
+            foreach (var pair in _rot)
+                if (pair.Value.Kind == BossFloor.Silk && pair.Value.Healed < 0) _silkPegsAt.Add(new Vec2(pair.Key.X + 0.5f, pair.Key.Y + 0.5f));
+            foreach (var (from, to) in World.SilkStrands(_silkPegsAt))
+            {
+                var middle = (from + to) * 0.5f;
+                var key = (Mathf.RoundToInt(middle.X * 2), Mathf.RoundToInt(middle.Y * 2));
+                foreach (var foot in _silkFeet)
+                {
+                    if (Vec2.Distance(World.OnStrand(from, to, foot), foot) > World.StrandReach) continue;
+                    if (!_silkHums.TryGetValue(key, out float since) || Time.time - since > HumsOn)
+                    {
+                        Hear(Sound.Twang, At3(foot), 0.5f);
+                        Strands(At3(foot), 3, 0.2f);
+                    }
+                    _silkHums[key] = Time.time;
+                }
+                float hum = _silkHums.TryGetValue(key, out float at) ? 1 - Mathf.Clamp01((Time.time - at) / HumsOn) : 0;
+                if (hum > 0) SilkHumming++;
+                SilkStrandsShown++;
+                var side = (to - from).Normalized;
+                side = new Vec2(-side.Y, side.X);
+                const int parts = 6;
+                var last = from;
+                for (int k = 1; k <= parts; k++)
+                {
+                    float u = k / (float)parts, shake = hum * 0.16f * Mathf.Sin(u * Mathf.PI * 3) * Mathf.Sin(Time.time * 55);
+                    var next = from + (to - from) * u + side * shake;
+                    SilkStrand(used++, last, next, hum > 0 ? 1 : 0.6f, hum > 0.3f);
+                    last = next;
+                }
+            }
+            if (_silkCocoon is Vec2 cocoon)
+                foreach (var peg in _silkPegsAt)
+                    if (Vec2.Distance(peg, cocoon) > 1) SilkStrand(used++, cocoon + new Vec2(0, 0.9f), peg + new Vec2(0, 0.3f), 0.35f, false);
+            for (int i = used; i < _silkStrands.Count; i++) _silkStrands[i].enabled = false;
+            if (_silkPegsAt.Count == 0) _silkHums.Clear();
+        }
+
+        bool AtSilkPeg(Vec2 at)
+        {
+            (int X, int Y) tile = (Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Y));
+            return _rot.TryGetValue(tile, out var floor) && floor.Kind == BossFloor.Silk && Vec2.Distance(at, new Vec2(tile.X + 0.5f, tile.Y + 0.5f)) < 0.2f;
+        }
+
+        // The cocoon's place, while it stands (DrawProps finds it).
+        Vec2? _silkCocoon;
+
+        void SilkStrand(int index, Vec2 from, Vec2 to, float alpha, bool lit)
+        {
+            var part = Part(_silkStrands, index, StrandOrder);
+            Lay(part, from, to, $"fx/strand/{(lit ? 1 : 0)}", 16, px => SpiderArt.Strand(px, lit));
+            part.color = new Color(1, 1, 1, alpha);
+        }
+
+        // The dew: a drop swelling at the end of its own thread over its mark, and let go in time to fall as the mark is up.
+        void DrawSilkDew()
+        {
+            int used = 0;
+            foreach (var view in _client.Hazards())
+            {
+                var hazard = view.State;
+                if (BlowOf(hazard).Boss != SilkMotherId || !(BeatOf(hazard) is BossBeat beat) || !SpiderArt.Idly(beat.Id)) continue;
+                float p = view.Progress, fall = Mathf.Clamp01((p - DewLetsGo) / (1 - DewLetsGo)), swell = Mathf.Clamp01(p / DewLetsGo);
+                var at = At3(hazard.Position);
+                var drop = Part(_silkDew, used++, 20598);
+                drop.sprite = Sprites.Centered("fx/silkdew", () => SpiderArt.DewDrop());
+                drop.color = Color.white;
+                drop.transform.localPosition = at + new Vector3(0, DewHigh * (1 - fall * fall) - 0.25f * swell, 0);
+                drop.transform.localScale = new Vector3(1 - 0.25f * fall, 1 + 0.5f * fall, 1) * (0.5f + 1.3f * swell);
+                if (fall > 0) continue;
+                var thread = Part(_silkDew, used++, 20598);
+                thread.sprite = Shapes.Square;
+                thread.color = new Color(SilkColor.r, SilkColor.g, SilkColor.b, 0.7f);
+                float low = at.y + DewHigh, high = at.y + RoofOver;
+                thread.transform.localPosition = new Vector3(at.x, (low + high) / 2, 0);
+                thread.transform.localScale = new Vector3(1f / Sprites.PixelsPerUnit, high - low, 1);
+            }
+            for (int i = used; i < _silkDew.Count; i++) _silkDew[i].enabled = false;
         }
 
         // Every thread from its peg to whoever is nearest: hanging slack while nothing comes of it. Drawn tight it is where
@@ -89,6 +242,12 @@ namespace Game.Client
         {
             SilkPegs = SilkThreadsShown = 0;
             int used = 0;
+            _silkFeet.Clear();
+            _silkFeet.Add(new Vec2(_self.Position.x, _self.Position.y - _self.Feet));
+            foreach (var body in _others.Values)
+                if (body.Kind == BodyKind.Player) _silkFeet.Add(new Vec2(body.Position.x, body.Position.y - body.Feet));
+            DrawSilkStrands();
+            DrawSilkDew();
             if (_rot.Count > 0)
             {
                 _silkPeople.Clear();
@@ -165,7 +324,7 @@ namespace Game.Client
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
-            bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep";
+            bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep" || Named("dew");
             BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false);
             if (once && SpiderArt.OfThreads(id)) SilkFalls++;
             if (Named("pin") || Named("mend"))
@@ -184,11 +343,35 @@ namespace Game.Client
                 if (once) Hear(c.Big ? Sound.SilkBreak : Sound.SilkLash, at);
                 return true;
             }
-            if (Named("rush"))
+            if (Named("glide"))
             {
+                // Down the thread she ran by, torn up on both sides of it.
                 AddBossFx(BossFx.SilkRush, at, c);
-                Jolt(0.03f, 0.22f);
-                if (once) Hear(Sound.SilkLash, at, 0.75f);
+                Kick(at + along * hazard.Size, along, DustColor, 6);
+                Jolt(0.05f, 0.3f);
+                if (once) Hear(Sound.SilkLash, at, 0.9f);
+                return true;
+            }
+            if (Named("swing"))
+            {
+                // The wind of her, over the floor all along where she went.
+                AddBossFx(BossFx.SilkSwing, at, c);
+                Jolt(0.05f, 0.3f);
+                if (once) Hear(Sound.Heavy, at + along * hazard.Size * 0.5f);
+                return true;
+            }
+            if (Named("cell"))
+            {
+                AddBossFx(BossFx.SilkCell, at, c);
+                Jolt(0.02f, 0.18f);
+                if (once) Hear(Sound.SilkLash, at, 0.6f);
+                return true;
+            }
+            if (Named("dew"))
+            {
+                for (int i = 0; i < 6; i++) Splat(at + Quaternion.Euler(0, 0, i * 60 + hazard.Id * 17 % 60) * Vector3.right * hazard.Size * (i == 0 ? 0 : 0.6f), 1.4f, false);
+                Jolt(0.04f, 0.22f);
+                if (once) Hear(Sound.Squelch, at, 0.9f);
                 return true;
             }
             if (Named("sway"))
@@ -251,7 +434,6 @@ namespace Game.Client
                     Jolt(0.1f, 0.4f);
                     if (once) Hear(Sound.Thump, at);
                     return true;
-                case "land":
                 case "crash":
                 case "under":
                     Impact(at, 1.5f);
@@ -271,13 +453,8 @@ namespace Game.Client
                     Jolt(0.05f, 0.22f);
                     return true;
                 default:
-                    // Silk thrown: the great gob of it, or the ring that goes out under her as she comes down.
-                    if (hazard.Shape == HazardShape.Circle) AddBossFx(BossFx.SilkKnot, at, c);
-                    else
-                    {
-                        c.Inner = c.Width;
-                        AddBossFx(BossFx.SilkWhirl, at, c);
-                    }
+                    // Silk thrown: the great gob of it.
+                    AddBossFx(BossFx.SilkKnot, at, c);
                     Jolt(0.07f, 0.34f);
                     if (once) Hear(Sound.Squelch, at);
                     return true;

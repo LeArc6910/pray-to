@@ -2906,7 +2906,7 @@ async function spider(browser) {
     ['fang', '독니 찌르기(앞다리를 쳐들고 몸을 세움, 부채꼴 바닥 표시)', 0.6, true, false, 0],
     ['leg_stab', '앞다리 연타(앞다리를 머리 뒤로 젖힘, 거미줄 파문이 이어진다)', 0.8, true, false, 0],
     ['web_shot', '거미줄 뿜기(배를 등 위로 세움, 거미줄이 남는다)', 0.9, true, false, 3],
-    ['pounce', '덮치기(납작 엎드림)', 0.8, true, false, 0],
+    ['pounce', '덮치기(천장의 실에 매달려 흔들려 온다)', 0.95, true, false, 0],
     ['venom_spit', '독액 뿜기(몸을 빼고 배를 부풀림)', 0.8, false, false, 0],
     ['venom_pool', '독 웅덩이(독액을 토해 던짐, 웅덩이가 남는다)', 1.1, true, false, 2],
     ['thread_drop', '실 타고 내려찍기(실을 타고 사라졌다 내려옴, 경고, 거미줄이 남는다)', 1.8, true, true, 1],

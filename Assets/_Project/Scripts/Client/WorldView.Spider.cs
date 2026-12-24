@@ -377,6 +377,7 @@ namespace Game.Client
             }
             if (!(view.BossState == BossState.Telegraph && attack != null && (attack.Shape == AttackShape.Cross || attack.Shape == AttackShape.Pluck)) && _dim != null && _bossInView?.Id == "silk_mother" && _dim.color.a > 0)
                 Dim(Mathf.Max(0, _dim.color.a - Time.deltaTime * 2));
+            HangSilkMother(body);
             if (!dropping && body.Dropper != null)
             {
                 body.Dropper.enabled = false;

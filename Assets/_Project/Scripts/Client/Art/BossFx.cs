@@ -200,8 +200,8 @@ namespace Game.Client
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
-        // of the silk run down one.
-        SilkLash, SilkWhirl, SilkKnot, SilkRush,
+        // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
+        SilkLash, SilkWhirl, SilkKnot, SilkRush, SilkCell, SilkSwing,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

@@ -35,7 +35,7 @@ namespace Game.Core.Tests
             boss.StateTicks = World.Ticks(60);
             // What she had begun on waking falls first, and the pegs it left are not this test's.
             Run(world, 6);
-            if (boss.Device != null) Threads(boss).Pegs.Clear();
+            if (boss.Device != null) Threads(boss).Forget();
             boss.Position = boss.Home;
             player.Position = boss.Home + new Vec2(0, -4);
             Run(world, 0.1f);
@@ -77,7 +77,7 @@ namespace Game.Core.Tests
         // Pegs straight away, count of them round her home.
         static void Drive(World world, Boss boss, int count, float far)
         {
-            Threads(boss).Pegs.Clear();
+            Threads(boss).Forget();
             for (int i = 0; i < count; i++)
             {
                 var at = boss.Home + Vec2.FromAngle(i * 2 * MathF.PI / count) * far;
@@ -103,7 +103,7 @@ namespace Game.Core.Tests
 
             // Drawn from the same pegs, but to where one has gone since.
             player.Position = boss.Home + new Vec2(5, 3);
-            var spots = Threads(boss).Spots(Beat(boss, "fang", "pull"), 0, player);
+            var spots = Threads(boss).Spots(Beat(boss, "thread", "pull"), 0, player);
             Assert.AreEqual(3, spots.Count);
             foreach (var spot in spots)
             {
@@ -127,8 +127,7 @@ namespace Game.Core.Tests
                 Assert.AreEqual(far, (sway.Mark.Width + sway.Mark.Size) / 2, 0.1f, "as much ground nearer as farther");
             }
             Assert.AreEqual(4, laid.Count(l => l.Id == "snap"));
-            Assert.IsEmpty(Threads(boss).Pegs);
-            Assert.AreEqual(0, boss.Floor.Spoilt);
+            OnlyTheCocoonHolds(boss);
         }
 
         [Test]
@@ -141,7 +140,7 @@ namespace Game.Core.Tests
             player.Position = boss.Home + new Vec2(-7, 0);
             Threads(boss).Pegs.Add(new World.SilkPeg { X = (int)MathF.Floor(boss.Home.X + 9), Y = (int)MathF.Floor(boss.Home.Y + 2), Since = world.Tick });
             Threads(boss).Pegs.Add(new World.SilkPeg { X = (int)MathF.Floor(boss.Home.X - 9), Y = (int)MathF.Floor(boss.Home.Y + 2), Since = world.Tick });
-            var pull = boss.Definition.Attacks.First(a => a.Id == "fang").Beats.First(b => b.Id == "pull");
+            var pull = boss.Definition.Attacks.First(a => a.Id == "thread").Beats.First(b => b.Id == "pull");
             var spots = Threads(boss).Spots(pull, 0, player);
             Assert.AreEqual(2, spots.Count);
             foreach (var spot in spots)
@@ -157,10 +156,10 @@ namespace Game.Core.Tests
         {
             var world = Crypt(out var boss, out var player, 2);
             var laid = Strike(world, boss, player, "venom_pool", 5.5f);
-            Assert.AreEqual(5, laid.Count(l => l.Id == "weave"), "one from each peg to the next");
-            Assert.AreEqual(5, laid.Count(l => l.Id == "swell"), "leaking first, and staying");
-            Assert.AreEqual(5, laid.Count(l => l.Id == "knot"));
-            Assert.IsEmpty(Threads(boss).Pegs);
+            Assert.AreEqual(4, laid.Count(l => l.Id == "weave"), "one from each peg to the next");
+            Assert.AreEqual(4, laid.Count(l => l.Id == "swell"), "leaking first, and staying");
+            Assert.AreEqual(4, laid.Count(l => l.Id == "knot"));
+            OnlyTheCocoonHolds(boss);
         }
 
         [Test]
@@ -204,35 +203,6 @@ namespace Game.Core.Tests
             }
         }
 
-        // A lump of the silk goes down the thread a stretch at a time, past whoever is at the end and on to the wall, and
-        // each time along the thread as it lies by then.
-        [Test]
-        public void ARushRunsDownTheThreadPastWhomeverItIsTiedTo()
-        {
-            var world = Crypt(out var boss, out var player, 2);
-            var rush = Beat(boss, "silk_ripple", "rush");
-            Drive(world, boss, 4, 8);
-            var pegs = Threads(boss).Pegs.Select(p => p.At).ToList();
-            var reached = pegs.Select(_ => 0f).ToList();
-            // A stretch stopped short by the wall leaves the next one to start further on.
-            var whole = pegs.Select(_ => true).ToList();
-            for (int run = 0; run < rush.Again; run++)
-            {
-                player.Position = boss.Home + new Vec2(run - 1, -2);
-                foreach (var spot in Threads(boss).Spots(rush, run, player))
-                {
-                    int i = pegs.FindIndex(p => Vec2.Distance(p + spot.Way * Vec2.Distance(p, spot.At), spot.At) < 0.05f && Vec2.Dot(spot.Way, (player.Position - p).Normalized) > 0.999f);
-                    Assert.GreaterOrEqual(i, 0, "on a thread as it lies now");
-                    float from = Vec2.Distance(pegs[i], spot.At);
-                    if (whole[i]) Assert.LessOrEqual(from, reached[i] + 0.01f, "nothing left out between two stretches");
-                    Assert.Greater(from + spot.Size, reached[i]);
-                    reached[i] = from + spot.Size;
-                    whole[i] = spot.Size > rush.Size - 0.01f;
-                }
-            }
-            for (int i = 0; i < pegs.Count; i++) Assert.Greater(reached[i], Vec2.Distance(pegs[i], player.Position) + 2, "past the one it is tied to");
-        }
-
         // With threads about already she uses those, and drives only what is wanting of four.
         [Test]
         public void SheMendsOnlyWhatIsWantingOfHerWeb()
@@ -270,7 +240,7 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, laid.Count(l => l.Id == "pull"), "the first side is drawn while the other is still on its way");
             Assert.AreEqual(8, laid.Count(l => l.Id == "pull2"), "and then two from every foot");
             Assert.AreEqual(4, laid.Count(l => l.Id == "knot"));
-            Assert.IsEmpty(Threads(boss).Pegs);
+            OnlyTheCocoonHolds(boss);
         }
 
         // The net falls with the drop (follow), and has beats of its own: they are not what she is at then.
@@ -279,7 +249,7 @@ namespace Game.Core.Tests
         {
             var world = Crypt(out var boss, out var player, 2);
             var laid = Strike(world, boss, player, "thread_drop", 8);
-            CollectionAssert.IsSubsetOf(new[] { "pin", "weave", "pull", "crash", "snap" }, laid.Select(l => l.Id).ToList());
+            CollectionAssert.IsSubsetOf(new[] { "mend", "weave", "pull", "crash", "snap" }, laid.Select(l => l.Id).ToList());
         }
 
         [Test]
@@ -300,8 +270,145 @@ namespace Game.Core.Tests
             boss.State = BossState.Recover;
             boss.StateTicks = World.Ticks(60);
             Run(world, World.PegSeconds + 1);
+            OnlyTheCocoonHolds(boss);
+        }
+
+        // Everything else has let go: the one peg left is the one the cocoon hangs on.
+        static void OnlyTheCocoonHolds(Boss boss)
+        {
+            var peg = Threads(boss).Pegs.Single();
+            Assert.Less(Vec2.Distance(peg.At, Threads(boss).Cocoon.Position), 0.01f);
+            Assert.AreEqual(1, boss.Floor.Spoilt);
+        }
+
+        // Broken, it lets go of every thread that is tied to it: what was about to fall along them does not.
+        [Test]
+        public void BreakingTheCocoonLetsEveryThreadGo()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            Assert.IsNull(Threads(boss).Cocoon, "no web, nothing to hang it on");
+            Strike(world, boss, player, "thread", 2.3f);
+            var cocoon = Threads(boss).Cocoon;
+            Assert.IsNotNull(cocoon);
+            CollectionAssert.Contains(world.Props.ToList(), cocoon);
+            int Drawn() => world.Hazards.Count(h => h.Source == boss.Id && boss.Attack?.BeatAt(h.Beat)?.From == BeatFrom.Device);
+            Assert.Greater(Drawn(), 0);
+
+            world.ForceBreak(cocoon);
+            Run(world, 0.1f);
+            Assert.AreEqual(0, Drawn());
             Assert.IsEmpty(Threads(boss).Pegs);
-            Assert.AreEqual(0, boss.Floor.Spoilt);
+            int after = 0;
+            Run(world, 2, () => after = Math.Max(after, Drawn()));
+            Assert.AreEqual(0, after, "nor what was still to come of it");
+            Drive(world, boss, 5, 8);
+            Run(world, 0.2f);
+            Assert.IsNotNull(Threads(boss).Cocoon);
+        }
+
+        [Test]
+        public void BrokenItIsAWhileTillSheSpinsAnother()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            Drive(world, boss, 5, 8);
+            Run(world, 0.2f);
+            world.ForceBreak(Threads(boss).Cocoon);
+            Run(world, 0.2f);
+            for (int i = 0; i < 5; i++)
+            {
+                var at = boss.Home + Vec2.FromAngle(i * 1.25f) * 8;
+                Threads(boss).Pegs.Add(new World.SilkPeg { X = (int)MathF.Floor(at.X), Y = (int)MathF.Floor(at.Y), Since = world.Tick + World.Ticks(60) });
+            }
+            boss.StateTicks = World.Ticks(60);
+            Run(world, World.CocoonAgain - 1);
+            Assert.IsNull(Threads(boss).Cocoon);
+            Run(world, 1.5f);
+            Assert.IsNotNull(Threads(boss).Cocoon);
+        }
+
+        // She goes down the web herself: from where she is to a peg, by the way that passes nearest the one she is at.
+        [Test]
+        public void SheSlidesDownTheWebAndToAStrandThatHums()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            Drive(world, boss, 4, 8);
+            var pegs = Threads(boss).Pegs.Select(p => p.At).ToList();
+            var glide = Beat(boss, "silk_ripple", "glide");
+            player.Position = boss.Home + new Vec2(4, 0.5f);
+            Run(world, 0.1f);
+            Assert.IsNull(Threads(boss).Hum, "well clear of every strand");
+            var spot = Threads(boss).Spots(glide, 0, player).Single();
+            Assert.Less(Vec2.Distance(spot.At, boss.Position), 0.01f);
+            Assert.Greater(Vec2.Dot(spot.Way, (pegs[0] - spot.At).Normalized), 0.99f, "to the peg beyond the one she is at");
+
+            var strand = World.SilkStrands(pegs).First();
+            var on = (strand.From + strand.To) / 2;
+            player.Position = on;
+            Run(world, 0.1f);
+            Assert.IsNotNull(Threads(boss).Hum);
+            player.Position = boss.Home + new Vec2(4, 0.5f);
+            spot = Threads(boss).Spots(glide, 0, player).Single();
+            Assert.Greater(Vec2.Dot(spot.Way, (on - spot.At).Normalized), 0.99f, "where it was stepped on, though they are gone from there");
+            Assert.IsNull(Threads(boss).Hum, "answered once");
+        }
+
+        [Test]
+        public void HerBodyGoesWhereHerSlidesAndSwingsAreShown()
+        {
+            foreach (var (attack, beat, seconds) in new[] { ("fang", "glide", 3.5f), ("pounce", "swing", 5f), ("pounce", "crash", 5f) })
+            {
+                var world = Crypt(out var boss, out var player, 1);
+                Run(world, 0.1f);
+                var ends = new List<(long Lands, Vec2 To)>();
+                int met = 0;
+                var seen = new HashSet<int>();
+                Strike(world, boss, player, attack, seconds, () =>
+                {
+                    foreach (var hazard in world.Hazards)
+                        if (seen.Add(hazard.Id) && boss.Attack?.BeatAt(hazard.Beat)?.Id == beat)
+                            ends.Add((hazard.ResolveTick, beat == "crash" ? hazard.Position : hazard.Position + hazard.Direction * hazard.Size));
+                    foreach (var (lands, to) in ends)
+                        if (world.Tick == lands && Vec2.Distance(boss.Position, to) < 1.2f) met++;
+                });
+                Assert.IsNotEmpty(ends);
+                Assert.AreEqual(ends.Count, met, attack + " " + beat);
+            }
+        }
+
+        [Test]
+        public void EachSwingGoesThroughWhoeverSheHangsOverAndLessFarPast()
+        {
+            var world = Crypt(out var boss, out var player, 1);
+            var swings = Strike(world, boss, player, "pounce", 5).Where(l => l.Id == "swing").ToList();
+            Assert.AreEqual(3, swings.Count);
+            float past = float.MaxValue;
+            foreach (var swing in swings)
+            {
+                Assert.Less(Aside(swing.Mark, swing.Stood), 0.3f);
+                float far = swing.Mark.Size - Vec2.Distance(swing.Mark.Position, swing.Stood);
+                Assert.Greater(far, 0.5f);
+                Assert.Less(far, past);
+                past = far;
+            }
+            Assert.IsFalse(Threads(boss).Pegs.Any(), "she needs no peg of hers for it");
+        }
+
+        // The web shakes a third at a time, the lots going round it: none of it twice running, all of it in three.
+        [Test]
+        public void TheWebsCellsShakeInTurn()
+        {
+            var world = Crypt(out var boss, out var player, 2);
+            Drive(world, boss, 4, 8);
+            var cell = Beat(boss, "silk_ripple", "cell");
+            var lots = Enumerable.Range(0, World.WebLots + 1).Select(run => Threads(boss).Spots(cell, run, player).Select(s => s.At + s.Way * (s.Size / 2)).ToList()).ToList();
+            foreach (var lot in lots) Assert.That(lot.Count, Is.InRange(6, BossBeatSheet.MostCopies));
+            for (int i = 0; i < World.WebLots; i++)
+                Assert.IsFalse(lots[i].Any(a => lots[i + 1].Any(b => Vec2.Distance(a, b) < 0.1f)), "never the same twice running");
+            Assert.AreEqual(lots.Take(World.WebLots).Sum(l => l.Count), lots.Take(World.WebLots).SelectMany(l => l).Select(a => ((int)MathF.Round(a.X * 10), (int)MathF.Round(a.Y * 10))).Distinct().Count());
+            Assert.IsTrue(lots[0].All(a => lots[World.WebLots].Any(b => Vec2.Distance(a, b) < 0.1f)), "and round again");
+            Assert.Less(lots[0].Min(a => Vec2.Distance(a, player.Position)), 2.5f, "the first of it under the one she is at");
+            Drive(world, boss, 2, 8);
+            Assert.IsEmpty(Threads(boss).Spots(cell, 0, player), "no web, nothing to shake");
         }
     }
 }

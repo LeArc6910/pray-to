@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // What is the silk mother's alone on her beats (Docs/BossRemake.md 3): a thread falling down its line and, given way,
-    // whipping back in pieces; one swung round its peg; a peg's knot bursting; a lump of silk run down a thread; and the
+    // whipping back in pieces; one swung round its peg; a peg's knot bursting; the thread she runs down torn up; a cell of
+    // the web shaken; the wind of her swing; and the
     // layers every beat gets, as strands.
     static partial class BossEffects
     {
@@ -133,19 +134,73 @@ namespace Game.Client
             return life;
         }
 
-        // Run down a thread: Size the stretch it goes, Width how broad it tears, Dir its way. A fat white lump, wound round
-        // and tumbling, shot from one end to the other with the thread bent up before it; the floor's silk ripped off both
-        // sides of its way like the wake of a boat, and the thread left quivering behind.
+        // One cell of the web shaken: Size from spoke to spoke, Width from band to band, Dir along it. Four threads side by
+        // side across it, all plucked at once and ringing against each other, sagging toward one side like the threads of a
+        // web; the dew jumps off them.
+        static float SilkCell(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.42f;
+            const int threads = 4, parts = 6;
+            float L = Math.Max(16, c.Size), W = Math.Clamp(c.Width, 12, 90), dx = Cos(c.Dir), dy = Sin(c.Dir), u = U(t, 0, life);
+            if (t < 0.1f) FxLayers.Light(o, FxRamp.Mist, Math.Min(120, L * 0.8f), 0.6f * (1 - t / 0.1f), dx * L * 0.5f, dy * L * 0.5f, 2);
+            for (int i = 0; i < threads; i++)
+            {
+                float side = ((i + 0.5f) / threads - 0.5f) * W * 0.9f, ring = 9 * (1 - u) * (1 - u) * Cos(t * 3400 + i * 90), tight = 1 - 0.07f * i;
+                float Off(int k) => side + (ring - 5) * Sin(180f * k / parts);
+                float Along(int k) => L * (0.5f + (k / (float)parts - 0.5f) * tight);
+                for (int k = 0; k < parts; k++)
+                    LineB(o, i % 2 == 0 ? FxRamp.Steel : FxRamp.Mist, dx * Along(k) - dy * Off(k), dy * Along(k) + dx * Off(k), dx * Along(k + 1) - dy * Off(k + 1), dy * Along(k + 1) + dx * Off(k + 1), t < 0.08f ? 2 : 1, 1 - u * u, true);
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                float own = t / (0.26f + 0.14f * Rnd(c.Seed, i, 101));
+                if (own >= 1) continue;
+                float along = L * (0.12f + 0.76f * Rnd(c.Seed, i, 102)), off = W * (Rnd(c.Seed, i, 103) - 0.5f) * 0.8f;
+                Put(o, FxShape.Dot, i % 2 == 0 ? FxRamp.Heal : FxRamp.Steel, 2 + i % 2, 3, dx * along - dy * off, dy * along + dx * off + 4 * 16 * own * (1 - own), 1 - own * own);
+            }
+            return life;
+        }
+
+        // She has swung through: Size how far, Width how broad, Dir her way. Long bowed threads of wind one inside another,
+        // lowest in the middle, with torn silk dragged along after her and let fall where she turns.
+        static float SilkSwing(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.5f;
+            float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 16, 100), dx = Cos(c.Dir), dy = Sin(c.Dir), u = U(t, 0, life);
+            for (int i = 0; i < 5; i++)
+            {
+                const int parts = 8;
+                float side = (i / 4f - 0.5f) * W * 0.8f, from = Math.Min(0.9f, 0.1f * Math.Abs(i - 2) + 0.75f * u);
+                for (int k = 0; k < parts; k++)
+                {
+                    float a = from + (1 - from) * k / parts, b = from + (1 - from) * (k + 1) / parts;
+                    // Up at the ends, down in the middle, as she went.
+                    float ha = 22 * (2 * a - 1) * (2 * a - 1), hb = 22 * (2 * b - 1) * (2 * b - 1);
+                    LineB(o, i == 2 ? FxRamp.Steel : FxRamp.Mist, dx * L * a - dy * side, dy * L * a + dx * side + ha, dx * L * b - dy * side, dy * L * b + dx * side + hb, i == 2 && u < 0.4f ? 2 : 1, (1 - u) * (0.35f + 0.65f * a));
+                }
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                float own = (t - 0.02f * (i % 4)) / (0.34f + 0.14f * Rnd(c.Seed, i, 111));
+                if (own < 0 || own >= 1) continue;
+                float along = L * (0.15f + 0.8f * Rnd(c.Seed, i, 112)) + 26 * Out(own), off = W * (Rnd(c.Seed, i, 113) - 0.5f) * 0.9f;
+                Wisp(o, i % 4 == 0 ? FxRamp.Heal : FxRamp.Mist, dx * along - dy * off, dy * along + dx * off + 12 * (1 - own), c.Dir + (off > 0 ? 40 : -40) * own, 18, (off > 0 ? 1 : -1) * (30 + 140 * own), 1 - own * own);
+            }
+            return life;
+        }
+
+        // Run down a thread: Size the stretch it goes, Width how broad it tears, Dir its way. She has gone by it herself: the
+        // floor's silk is ripped off both sides of her way like the wake of a boat, marks of eight feet along it, and the
+        // thread is left ringing behind.
         static float SilkRush(in BossContext c, float t, List<FxStamp> o)
         {
-            const float run = 0.2f, life = 0.62f;
-            float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 16, 90), dx = Cos(c.Dir), dy = Sin(c.Dir);
-            float gone = Out(U(t, 0, run)), head = L * gone, hop = 9 * Sin(180 * gone);
+            const float run = 0.1f, life = 0.62f;
+            float L = Math.Max(24, c.Size), W = Math.Clamp(c.Width, 16, 110), dx = Cos(c.Dir), dy = Sin(c.Dir);
             // The thread behind it, dead straight and then ringing.
             float ring = W * 0.16f * (1 - U(t, run, life)) * Cos((t - run) * 3100);
             for (int k = 0; k < 6; k++)
             {
-                float a = head * k / 6f, b = head * (k + 1) / 6f, sa = t < run ? 0 : ring * Sin(180f * k / 6), sb = t < run ? 0 : ring * Sin(180f * (k + 1) / 6);
+                float a = L * k / 6f, b = L * (k + 1) / 6f, sa = t < run ? 0 : ring * Sin(180f * k / 6), sb = t < run ? 0 : ring * Sin(180f * (k + 1) / 6);
                 LineB(o, FxRamp.Mist, dx * a - dy * sa, dy * a + dx * sa, dx * b - dy * sb, dy * b + dx * sb, t < run ? 2 : 1, 1 - U(t, run, life));
             }
             // Torn up on both sides as it passes, farther out the longer ago that was.
@@ -157,15 +212,16 @@ namespace Game.Client
                 float side = (i & 1) == 0 ? 1 : -1, off = side * W * (0.1f + 0.42f * Out(u)), along = L * at - 10 * u;
                 Wisp(o, u < 0.25f ? FxRamp.Steel : i % 5 == 0 ? FxRamp.Heal : FxRamp.Mist, dx * along - dy * off, dy * along + dx * off + 20 * u * (1 - u), c.Dir + side * (150 - 40 * u), 20 - 6 * u, side * (40 + 130 * u), 1 - u * u, u < 0.3f ? 2 : 1);
             }
-            float left = 1 - U(t, run, run + 0.16f);
-            if (left <= 0) return life;
-            float x = dx * head, y = dy * head + hop, big = Math.Clamp(W * 0.3f, 12, 22);
-            FxLayers.Light(o, FxRamp.Mist, W * 1.1f, 0.75f * left, x, y, 2);
-            // The lump: turns of silk one over another, going round as it goes, and the sickly bead in it.
-            Put(o, FxShape.Glow, FxRamp.Mist, Even(big * 1.5f), 0, x, y, 0.9f * left);
-            for (int i = 0; i < 4; i++)
-                Wisp(o, i == 0 ? FxRamp.Steel : FxRamp.Mist, x + Cos(i * 90 + t * 1500) * big * 0.28f, y + Sin(i * 90 + t * 1500) * big * 0.28f, c.Dir + i * 90 + 90 + t * 1500, big, 200, left, 2);
-            Put(o, FxShape.Glint, FxRamp.Heal, Odd(9), 1, x, y, left);
+            // Where her feet went: a point each side, four and four, going out one after another.
+            int steps = Math.Clamp((int)(L / 14), 3, 12);
+            for (int i = 0; i < steps * 2; i++)
+            {
+                float at = (i / 2 + 0.5f) / steps, u = t / (0.3f + 0.3f * at);
+                if (u >= 1) continue;
+                float off = ((i & 1) == 0 ? 1 : -1) * W * 0.3f, along = L * at + (i & 1) * 5;
+                Put(o, FxShape.Dot, u < 0.3f ? FxRamp.Steel : FxRamp.Dust, 3, 2, dx * along - dy * off, dy * along + dx * off, 1 - u, 0, true);
+            }
+            if (t < 0.14f) FxLayers.Light(o, FxRamp.Mist, W * 1.2f, 0.75f * (1 - t / 0.14f), dx * L, dy * L, 2);
             return life;
         }
 
@@ -246,6 +302,8 @@ namespace Game.Client
                 case BossFx.SilkLash: life = SilkLash(c, t, o); return true;
                 case BossFx.SilkWhirl: life = SilkWhirl(c, t, o); return true;
                 case BossFx.SilkKnot: life = SilkKnot(c, t, o); return true;
+                case BossFx.SilkCell: life = SilkCell(c, t, o); return true;
+                case BossFx.SilkSwing: life = SilkSwing(c, t, o); return true;
                 case BossFx.SilkRush: life = SilkRush(c, t, o); return true;
                 default: life = 0; return false;
             }

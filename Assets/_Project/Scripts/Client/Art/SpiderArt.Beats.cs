@@ -10,11 +10,11 @@ namespace Game.Client
         // When its mark showed, and when it lands (seconds, the view's clock).
         public readonly float Shown, Lands;
         public readonly SpiderPose Blow;
-        // The way she turns for it; none for one all round her.
-        public readonly Game.Core.Vec2 Way;
+        // The way she turns for it; none for one all round her. And where it begins and ends, for one she goes by herself.
+        public readonly Game.Core.Vec2 Way, From, To;
 
-        public SpiderStroke(int cause, int beat, float shown, float lands, SpiderPose blow, Game.Core.Vec2 way) =>
-            (Cause, Beat, Shown, Lands, Blow, Way) = (cause, beat, shown, lands, blow, way);
+        public SpiderStroke(int cause, int beat, float shown, float lands, SpiderPose blow, Game.Core.Vec2 way, Game.Core.Vec2 from, Game.Core.Vec2 to) =>
+            (Cause, Beat, Shown, Lands, Blow, Way, From, To) = (cause, beat, shown, lands, blow, way, from, to);
     }
 
     // The silk mother on the beats of her attacks (Docs/BossRemake.md 3): silk shot into the floor for every peg, and her
@@ -24,24 +24,35 @@ namespace Game.Client
         // Longest a blow is held where it struck before she draws back for the next.
         const float StaysDown = 0.3f;
 
-        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "lace") || Begins(beat, "rush") || Begins(beat, "knot");
+        public static bool OfThreads(string beat) => Begins(beat, "pull") || Begins(beat, "snap") || Begins(beat, "sway") || Begins(beat, "weave") || Begins(beat, "lace") || Begins(beat, "cell") || Begins(beat, "knot");
 
         // Those a peg's own thread to someone falls by: it is drawn tight for them.
-        public static bool Tautens(string beat) => OfThreads(beat) && !Begins(beat, "weave") && !Begins(beat, "lace");
+        public static bool Tautens(string beat) => OfThreads(beat) && !Begins(beat, "weave") && !Begins(beat, "lace") && !Begins(beat, "cell");
 
         static bool Begins(string beat, string name) => beat.StartsWith(name, StringComparison.Ordinal);
 
         public static SpiderPose BlowOfBeat(string attack, string beat) =>
-            OfThreads(beat) ? SpiderPose.Snap
+            Begins(beat, "glide") ? SpiderPose.Rush
+            : Begins(beat, "swing") ? SpiderPose.Rise
+            : beat == "crash" ? SpiderPose.Land
+            : OfThreads(beat) ? SpiderPose.Snap
             // The feet of the eight legs are the pegs: they are driven by the same stamp.
-            : Begins(beat, "leg") || attack == "eight_legs" || beat == "under" || beat == "land" || beat == "crash" ? SpiderPose.Slam
+            : Begins(beat, "leg") || attack == "eight_legs" || beat == "under" ? SpiderPose.Slam
             : beat == "bite" ? SpiderPose.Bite
             : beat == "near" || beat == "seep" || Begins(beat, "reel") || Begins(beat, "swell") ? SpiderPose.Spit
             : beat == "arc" || attack == "leg_stab" ? SpiderPose.Stab
             : SpiderPose.Shoot;
 
         // A beat that runs on by itself after its first blow: she lets the threads go once and it runs down them.
-        public static bool RunsOn(string beat) => Begins(beat, "rush") || Begins(beat, "reel");
+        public static bool RunsOn(string beat) => Begins(beat, "reel");
+
+        // What falls off her without her doing anything for it: the dew where she turns.
+        public static bool Idly(string beat) => Begins(beat, "dew");
+
+        // The frame of being hauled up in which she hangs clear of the floor, all her legs folded under the thread.
+        public static readonly int HangFrame = FramesOf(SpiderPose.Rise) / 3;
+        // How long she takes up onto it, a frame of her run along a thread, and one of her braking after.
+        const float UpSeconds = 0.18f, RunFrame = 0.04f, SkidFrame = 0.045f;
 
         static SpiderPose WindUpOf(SpiderPose blow) => blow switch
         {
@@ -54,8 +65,10 @@ namespace Game.Client
         };
 
         // Her pose for the strokes (in the order they land), or false when none has her.
-        public static bool StrokeFrame(IReadOnlyList<SpiderStroke> strokes, float now, out SpiderPose pose, out int frame, out SpiderStroke stroke)
+        // Hang: how high she is on her thread to the roof, from the floor (0) to where she swings (1).
+        public static bool StrokeFrame(IReadOnlyList<SpiderStroke> strokes, float now, out SpiderPose pose, out int frame, out SpiderStroke stroke, out float hang)
         {
+            hang = 0;
             SpiderStroke last = null, next = null;
             foreach (var one in strokes)
             {
@@ -69,6 +82,36 @@ namespace Game.Client
             if (next != null)
             {
                 float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.4f * (next.Lands - last.Lands)));
+                bool hung = last?.Blow == SpiderPose.Rise;
+                if (hung) from = last.Lands;
+                if (next.Blow == SpiderPose.Rush && now >= from)
+                {
+                    // Low over the thread, then off down it, all eight feet running along it.
+                    stroke = next;
+                    float off = next.Lands - Game.Core.World.GlideSeconds;
+                    if (now >= off) (pose, frame) = (SpiderPose.Rush, (int)((now - off) / RunFrame) % FramesOf(SpiderPose.Rush));
+                    else (pose, frame) = (SpiderPose.Crouch, Along(SpiderPose.Crouch, (now - from) / Math.Max(0.01f, off - from)));
+                    return true;
+                }
+                if (next.Blow == SpiderPose.Rise || next.Blow == SpiderPose.Land)
+                {
+                    float off = next.Lands - (next.Blow == SpiderPose.Rise ? Game.Core.World.SwingSeconds : Game.Core.World.GlideSeconds), up = Math.Max(from, off - UpSeconds);
+                    float drop = next.Blow == SpiderPose.Land ? StrikeFrame(SpiderPose.Land) * FrameSeconds(SpiderPose.Land, 0) : 0;
+                    if (hung || now >= from)
+                    {
+                        stroke = next;
+                        if (drop > 0 && now >= next.Lands - drop)
+                        {
+                            // Let go: down with the legs opening.
+                            float fallen = (now - next.Lands + drop) / drop;
+                            (pose, frame, hang) = (SpiderPose.Land, Math.Clamp((int)(fallen * StrikeFrame(SpiderPose.Land)), 0, StrikeFrame(SpiderPose.Land) - 1), 1 - fallen);
+                        }
+                        else if (hung || now >= off) (pose, frame, hang) = (SpiderPose.Rise, HangFrame, 1);
+                        else if (now >= up) (pose, frame, hang) = (SpiderPose.Rise, Math.Min(HangFrame, (int)((now - up) / Math.Max(0.01f, off - up) * (HangFrame + 1))), (now - up) / Math.Max(0.01f, off - up));
+                        else (pose, frame) = (SpiderPose.Gather, Along(SpiderPose.Gather, (now - from) / Math.Max(0.01f, up - from)));
+                        return true;
+                    }
+                }
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (strike > 0 && swing > 0 && now >= next.Lands - swing)
@@ -88,6 +131,17 @@ namespace Game.Client
             if (last != null)
             {
                 float left = now - last.Lands;
+                if (last.Blow == SpiderPose.Rise && left < StaysDown)
+                {
+                    // The last of her swings, and nothing after it: let down again.
+                    (pose, frame, stroke, hang) = (SpiderPose.Rise, HangFrame, last, 1 - left / StaysDown);
+                    return true;
+                }
+                if (last.Blow == SpiderPose.Rush && left < SkidFrame * FramesOf(SpiderPose.Skid))
+                {
+                    (pose, frame, stroke) = (SpiderPose.Skid, (int)(left / SkidFrame), last);
+                    return true;
+                }
                 for (int f = StrikeFrame(last.Blow); f < FramesOf(last.Blow); f++)
                 {
                     left -= FrameSeconds(last.Blow, f);
@@ -98,6 +152,100 @@ namespace Game.Client
             }
             (pose, frame, stroke) = (SpiderPose.Idle, 0, null);
             return false;
+        }
+
+        // A strand lying along the floor, dark under it and beaded with dew; lit, shaken and white.
+        public static PixelImage Strand(int lengthPx, bool lit)
+        {
+            var image = new PixelImage(Math.Max(1, lengthPx), 4);
+            Rgba dark = new Rgba(12, 6, 18, 150), silk = new Rgba(190, 198, 204), pale = new Rgba(250, 252, 248), bead = new Rgba(159, 227, 93);
+            for (int x = 0; x < image.Width; x++)
+            {
+                image[x, 1] = lit || x % 7 == 3 ? pale : silk;
+                image[x, 2] = lit ? silk : dark;
+                if (lit) image[x, 3] = dark;
+                if (x % 16 != 8) continue;
+                image[x, 0] = image[x, 2] = bead;
+                image[x, 1] = pale;
+            }
+            return image;
+        }
+
+        static int Along(SpiderPose pose, float progress) => Math.Clamp((int)(progress * FramesOf(pose)), 0, FramesOf(pose) - 1);
+
+        // ---- The cocoon her web hangs by ----
+
+        public const int CocoonWidth = 30, CocoonHeight = 44, CocoonFoot = 38;
+
+        // Somebody bound up in silk, stood on the floor and tied to the roof: a tall white bundle, wound round and round
+        // on the slant, narrow at the neck where the thread goes up, a dark shape in it that stirs now and then; guys of
+        // silk from its foot. Cracks: 0 whole, 1 a rent with green in it, 2 torn open down its front, about to give.
+        public static PixelImage CocoonTile(int frame, int cracks)
+        {
+            var image = new PixelImage(CocoonWidth, CocoonHeight);
+            Rgba dark = new Rgba(12, 6, 18), dim = new Rgba(104, 110, 128), low = new Rgba(150, 158, 170), silk = new Rgba(206, 214, 212), pale = new Rgba(246, 250, 244), bead = new Rgba(159, 227, 93), hot = new Rgba(214, 255, 150);
+            const int cx = CocoonWidth / 2;
+            const float top = 5, foot = CocoonFoot;
+            int stir = frame % 4 == 1 ? 1 : frame % 4 == 3 ? -1 : 0;
+            for (int x = -12; x <= 12; x++)
+                for (int y = -3; y <= 3; y++)
+                    if (x * x / 144f + y * y / 9f <= 1) image[cx + x, CocoonFoot + y] = dark.WithAlpha(120);
+            for (int y = 0; y < top; y++) image[cx, y] = y % 3 == 0 ? pale : silk;
+            for (int i = 0; i < 6; i++)
+            {
+                float way = (20 + i * 28) * MathF.PI / 180, far = 11 + i % 2 * 2;
+                for (float d = 4; d < far; d += 0.5f)
+                    image[cx + (int)MathF.Round(MathF.Cos(way) * d * 1.05f), CocoonFoot + (int)MathF.Round(MathF.Sin(way) * d * 0.35f)] = d > far - 1.5f ? pale : silk;
+            }
+            for (int y = (int)top; y <= CocoonFoot; y++)
+            {
+                float u = (y - top) / (foot - top);
+                // A neck, shoulders, and in again to the feet.
+                float half = 8.4f * MathF.Pow(MathF.Sin(MathF.PI * MathF.Min(1, 0.06f + 0.86f * MathF.Pow(u, 0.72f))), 0.75f);
+                for (int x = -9; x <= 9; x++)
+                {
+                    if (Math.Abs(x) > half + 0.4f) continue;
+                    float side = x / Math.Max(1, half);
+                    // Wound round: bands dipping across the front, each with its own lit edge.
+                    int band = ((int)MathF.Floor(y + 2.6f * side * side - 0.45f * x) % 5 + 5) % 5;
+                    var c = Math.Abs(x) > half - 0.8f ? dim : side < -0.25f ? (band == 0 ? pale : silk) : side < 0.45f ? (band == 0 ? pale : band == 4 ? low : silk) : band == 0 ? silk : low;
+                    // Who is in it, dark behind the silk: a head and shoulders, bowed.
+                    float hx = (x - stir) / 3.2f, hy = (u - 0.3f) / 0.11f, bx = (x - stir * 0.5f) / 4.6f, by = (u - 0.6f) / 0.24f;
+                    if ((hx * hx + hy * hy < 1 || bx * bx + by * by < 1) && band != 0) c = c.Mix(dark, 0.42f);
+                    image[cx + x, y] = c;
+                }
+            }
+            // Torn: the rent from the shoulder down, venom's light in it, ends of silk hanging off its lips.
+            int torn = cracks == 0 ? 0 : cracks == 1 ? 11 : 22;
+            for (int k = 0; k < torn; k++)
+            {
+                int y = 13 + k, x = cx - 2 + (k / 3 % 3) - (k > 12 ? 1 : 0), wide = cracks == 2 ? 2 + (k % 5 == 2 ? 1 : 0) : 1;
+                for (int w = 0; w < wide; w++) image[x + w, y] = w == 0 && k % 4 != 0 ? bead : k % 3 == frame % 3 ? hot : bead;
+                image[x - 1, y] = dark;
+                if (k % 5 == 1) image[x + wide, y] = pale;
+                if (k % 5 == 1) image[x + wide + 1, y + 1] = pale;
+            }
+            return image;
+        }
+
+        // A drop of dew hanging off her thread, green with what is in her.
+        public static PixelImage DewDrop()
+        {
+            var palette = new Dictionary<char, Rgba> { ['o'] = new Rgba(24, 48, 20), ['g'] = new Rgba(96, 168, 62), ['v'] = new Rgba(159, 227, 93), ['h'] = new Rgba(226, 255, 190), ['w'] = Rgba.White };
+            return PixelImage.FromRows(palette,
+                "....oo....",
+                "....vo....",
+                "...ovvo...",
+                "...ohvo...",
+                "..ohhvvo..",
+                ".ohwhvvgo.",
+                ".ohwhvvgo.",
+                "ohhhvvvggo",
+                "ohhvvvvggo",
+                "ovvvvvgggo",
+                ".ovvvgggo.",
+                "..oggggo..",
+                "...oooo...");
         }
 
         // ---- The peg a thread runs from ----

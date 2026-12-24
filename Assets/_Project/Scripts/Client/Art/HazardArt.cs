@@ -473,6 +473,82 @@ namespace Game.Client
             }
         }
 
+        // What a blow of the silk mother's leaves instead of soot: a web laid flat on the floor. A few long threads out from
+        // where it struck to its edge and shorter ones across from each to the next, sagging inward, some broken; along a
+        // line, two threads down its length with the rungs of a ladder. Thin and greyer than the threads that
+        // matter, with nothing filled in, so the next warning and the strands read over it.
+        public static void WebScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            Rgba silk = new Rgba(150, 160, 168), dim = new Rgba(98, 106, 118), bead = new Rgba(104, 146, 74);
+            if (field.Form == HazardForm.Band)
+            {
+                float length = Math.Abs(field.Cos) * w + Math.Abs(field.Sin) * h, dx = field.Cos, dy = -field.Sin;
+                float broad = 1;
+                foreach (int depth in field.Depth) broad = Math.Max(broad, depth);
+                float off = broad * 0.62f, wave = 5;
+                for (float d = 0; d < length; d += 2)
+                {
+                    float near = PixelNoise.Value((int)d / 22, 1, seed), far = PixelNoise.Value((int)d / 22, 2, seed);
+                    float a = off + wave * (near - 0.5f), b = -off + wave * (far - 0.5f);
+                    if (near > 0.14f) Thread(d, a, d + 2, a, silk);
+                    if (far > 0.14f) Thread(d, b, d + 2, b, dim);
+                    if ((int)d / 2 % 11 != 0 || PixelNoise.Value((int)d, 3, seed) < 0.2f) continue;
+                    // A rung, bellied one way.
+                    float sag = 4 + 4 * PixelNoise.Value((int)d, 4, seed);
+                    Thread(d, a, d + sag, 0, dim);
+                    Thread(d + sag, 0, d, b, dim);
+                }
+
+                void Thread(float d0, float s0, float d1, float s1, Rgba c) =>
+                    Line(field, buffer, flip, field.OriginX + dx * d0 + dy * s0, field.OriginY + dy * d0 - dx * s0, field.OriginX + dx * d1 + dy * s1, field.OriginY + dy * d1 - dx * s1, c, 1);
+                return;
+            }
+            // One web from the middle for a ring or a sweep, not one for each of the many points along it.
+            bool one = field.Spine.Count > 3;
+            for (int web = 0; web < (one ? 1 : field.Spine.Count); web++)
+            {
+                float sx = one ? field.OriginX : field.Spine[web].X, sy = one ? field.OriginY : field.Spine[web].Y;
+                int ways = one ? 15 : 9;
+                // How far it is from here to where it is burnt each way and to its edge, and the web spun between them.
+                var ends = new (float X, float Y, float Near, float Far)[ways];
+                float lie = Rnd(seed, 5 + web) * 2 * (float)Math.PI;
+                for (int i = 0; i < ways; i++)
+                {
+                    float way = lie + (i + 0.45f * (Rnd(seed + 1, web * 31 + i) - 0.5f)) * 2 * (float)Math.PI / ways, x = (float)Math.Cos(way), y = (float)Math.Sin(way), near = 0;
+                    while (near < 400 && !Inside(sx + x * near, sy + y * near)) near += 2;
+                    if (near >= 400) continue;
+                    float far = near;
+                    while (far < 400 && Inside(sx + x * far, sy + y * far)) far += 2;
+                    far = near + (far - near) * (0.72f + 0.26f * Rnd(seed + 2, web * 31 + i));
+                    ends[i] = (x, y, near, far);
+                    Line(field, buffer, flip, sx + x * near, sy + y * near, sx + x * far, sy + y * far, i % 3 == 0 ? silk : dim, 1);
+                }
+                for (int turn = 1; turn <= 5; turn++)
+                    for (int i = 0; i < ways; i++)
+                    {
+                        if (Rnd(seed + 3 + turn, i) < 0.22f) continue;
+                        var a = ends[i];
+                        var b = ends[(i + 1) % ways];
+                        if (a.Far == 0 || b.Far == 0) continue;
+                        float u = (turn - 0.35f * Rnd(seed + 9, turn)) / 5.4f, ra = a.Near + (a.Far - a.Near) * u, rb = b.Near + (b.Far - b.Near) * u;
+                        float ax = sx + a.X * ra, ay = sy + a.Y * ra, bx = sx + b.X * rb, by = sy + b.Y * rb;
+                        float mx = (ax + bx) / 2 + (sx - (ax + bx) / 2) * 0.1f, my = (ay + by) / 2 + (sy - (ay + by) / 2) * 0.1f;
+                        if (!Inside(mx, my)) continue;
+                        Line(field, buffer, flip, ax, ay, mx, my, turn % 2 == 0 ? silk : dim, 1);
+                        Line(field, buffer, flip, mx, my, bx, by, turn % 2 == 0 ? silk : dim, 1);
+                        if (Rnd(seed + 20 + turn, i) < 0.12f) Line(field, buffer, flip, mx, my, mx + 1, my, bead, 2);
+                    }
+            }
+
+            bool Inside(float x, float y)
+            {
+                int px = (int)Math.Floor(x), py = (int)Math.Floor(y);
+                return px >= 0 && py >= 0 && px < w && py < h && field.Depth[py * w + px] > 1;
+            }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.
