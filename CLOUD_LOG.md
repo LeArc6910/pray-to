@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-25 06:54 KST — 총괄: 공허 군주 가장자리 구멍 고침 기록
+
+- 바뀐 것: `Docs/Coordinator.md`에 적었다. 고친 코드는 `persona/void_lord_ult` 가지에만 있다.
+- 요청 대조: 필살기 난이도 유지 — 시안은 됨. 지금 게임(main)의 같은 구멍은 고치지 않았고 사람에게 알림.
+- 로컬에서 할 일: 없음.
+- 로컬 확인: [ ]
+
 ## 2026-12-25 06:46 KST — 총괄: 공허 군주 필살기 시안 기록
 
 - 바뀐 것: `Docs/Coordinator.md`에 결과를 적었다. 게임 코드는 `persona/void_lord_ult` 가지에만 있다.
