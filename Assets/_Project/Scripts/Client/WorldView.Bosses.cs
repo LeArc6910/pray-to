@@ -607,6 +607,10 @@ namespace Game.Client
         // They are spaced by distance, not by time (2026-11-13): a dash leaves an even row of them however the frames
         // fall, and the stretch it covers while the picture stops for the draw is filled in.
         const float EchoGap = 0.55f;
+        // The quickest of its runs takes it ten tiles in a frame of a slow screen: farther apart then, so many at most, and
+        // the way it came is still one unbroken row.
+        const float EchoWidest = 0.9f;
+        const int EchoesInOne = 14, MostEchoes = 26;
 
         void Echo(Body body)
         {
@@ -621,9 +625,10 @@ namespace Game.Client
             }
             var step = now - body.EchoFrom;
             float distance = step.magnitude;
-            int count = Mathf.Min(12, Mathf.FloorToInt(distance / EchoGap));
-            for (int k = 1; k <= count; k++) Ghost(body, body.EchoFrom + step * (k * EchoGap / distance));
-            if (count > 0) body.EchoFrom = distance > 12 * EchoGap ? now : body.EchoFrom + step * (count * EchoGap / distance);
+            float gap = Mathf.Clamp(distance / EchoesInOne, EchoGap, EchoWidest);
+            int count = Mathf.Min(MostEchoes, Mathf.FloorToInt(distance / gap));
+            for (int k = 1; k <= count; k++) Ghost(body, body.EchoFrom + step * (k * gap / distance));
+            if (count > 0) body.EchoFrom = distance > MostEchoes * gap ? now : body.EchoFrom + step * (count * gap / distance);
             if (Time.time < body.EchoAt) return;
             body.EchoAt = Time.time + 0.05f;
             Petals(body.Position + new Vector3(0, 0.4f, 0), body.LastPosition - body.Position, 1, 1.2f, 0.9f);

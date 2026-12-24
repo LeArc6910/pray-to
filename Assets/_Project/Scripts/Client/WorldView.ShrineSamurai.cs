@@ -204,26 +204,62 @@ namespace Game.Client
         }
 
         // The blossom that trails behind her as she runs, one petal for so much of the way however far a frame takes her,
-        // and the dust and blossom where she slides to a stand.
-        const float PetalEvery = 0.55f;
-        float _samuraiTrailed;
+        // and the dust and blossom where she slides to a stand. Quicker than RushSpeed (tiles a second) the air itself is
+        // drawn out in streaks the length of what she ran, the more of them the quicker, and where she checks out of such
+        // a run the blossom she dragged along goes on without her. Farther than MostRun in a frame she was put there.
+        const float PetalEvery = 0.55f, RushSpeed = 40, RushFull = 130, MostRun = 16;
+        float _samuraiTrailed, _samuraiFast;
+        Vector3 _samuraiWay;
         bool _samuraiRunning;
 
         void SamuraiTrail(Body body, Vector3 feet, Vector3 moved, bool running)
         {
-            float far = moved.magnitude;
-            if (running && far > 1e-3f && far < 8)
+            float far = moved.magnitude, speed = far / Mathf.Max(1e-3f, Time.deltaTime);
+            if (running && far > 1e-3f && far < MostRun)
             {
                 var back = moved / -far;
                 for (_samuraiTrailed += far; _samuraiTrailed >= PetalEvery; _samuraiTrailed -= PetalEvery)
                     Petals(feet + back * Mathf.Min(far, _samuraiTrailed) + new Vector3(0, UnityEngine.Random.Range(0.2f, 1.2f), 0), back + (Vector3)At3(_samuraiWind) * 0.4f, 1, 1.4f, 0.9f, 0.15f);
+                if (speed > RushSpeed)
+                {
+                    SamuraiRush(feet, moved, Mathf.Clamp01((speed - RushSpeed) / (RushFull - RushSpeed)));
+                    _samuraiFast = Mathf.Max(_samuraiFast, speed);
+                    _samuraiWay = moved / far;
+                }
             }
             else if (_samuraiRunning && !running)
             {
                 Shockwave(feet, 1.5f, new Color(1f, 0.86f, 0.93f, 0.6f));
                 Petals(feet + new Vector3(0, 0.15f, 0), Vector3.zero, 6, 2.6f, 0.8f, 0.4f);
             }
+            // Time stands still for a blow that lands: that is no stop of hers.
+            if (_samuraiFast > 0 && Time.deltaTime > 0 && speed < _samuraiFast * 0.35f && far < MostRun)
+            {
+                float full = Mathf.Clamp01((_samuraiFast - RushSpeed) / (RushFull - RushSpeed));
+                Shockwave(feet, 1.1f + 1.1f * full, new Color(1f, 0.86f, 0.93f, 0.35f + 0.35f * full));
+                Petals(feet + new Vector3(0, 0.15f, 0), _samuraiWay, 3 + Mathf.RoundToInt(6 * full), 4 + 4 * full, 0.8f, 0.3f);
+                _samuraiFast = 0;
+            }
             _samuraiRunning = running;
+        }
+
+        void SamuraiRush(Vector3 feet, Vector3 moved, float full)
+        {
+            float angle = Mathf.Atan2(moved.y, moved.x) * Mathf.Rad2Deg, px = 1f / Sprites.PixelsPerUnit;
+            var along = moved.normalized;
+            int lines = 2 + Mathf.RoundToInt(4 * full);
+            for (int i = 0; i < lines; i++)
+            {
+                // Spread over the height of her, the outer ones shorter.
+                float place = (i + UnityEngine.Random.value) / lines, edge = Mathf.Abs(2 * place - 1);
+                var color = i % 2 == 0 ? new Color(1, 1, 1, 0.5f + 0.25f * full) : new Color(1f, 0.7f, 0.84f, 0.5f + 0.25f * full);
+                var line = Renderer(_root.transform, "Rush", Shapes.Square, color);
+                line.transform.localPosition = feet - moved * 0.5f - along * UnityEngine.Random.Range(0, 0.8f) + new Vector3(0, 0.1f + 1.5f * place, 0);
+                line.transform.localRotation = Quaternion.Euler(0, 0, angle);
+                line.transform.localScale = new Vector3(moved.magnitude * (1.15f - 0.4f * edge), (edge < 0.5f && full > 0.4f ? 2 : 1) * px, 1);
+                line.sortingOrder = FxOverOrder + 511;
+                _bits.Add(new Bit { Renderer = line, Velocity = along * 2, Color = color, Life = 0.16f + 0.1f * full });
+            }
         }
 
         static int KeyOf(SamuraiBlow blow) => blow.Cause * 256 + blow.Beat;

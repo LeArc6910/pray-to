@@ -156,10 +156,63 @@ namespace Game.Core.Tests
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position)), 2.2f, $"{which}: from its start");
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
                     }
+                    // Twice as quick as it was (the person's word), and still on its way for a tick or more of every line.
                     for (int i = 1; i < trail.Count; i++)
                         if (!trail[i].Own && !trail[i - 1].Own)
-                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 4.2f, $"{where}: it runs, at {i}");
+                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 8.2f, $"{where}: it runs, at {i}");
                 }
+        }
+
+        // Its body is quicker than its beats: it stands coiled at the start of every line until the red of its warning is
+        // all but full, and is on the middle of it as it falls. When the lines fall is the sheet's alone.
+        [Test]
+        public void ItRunsEveryLineAsItsWarningIsAllButFull()
+        {
+            var world = Hall(out var boss, out _);
+            var trail = new Dictionary<long, Vec2>();
+            var lines = new Dictionary<int, (Hazard Line, BossBeat Beat, long Laid)>();
+            long began = world.Tick;
+            Strike(world, boss, "juji", 6, () =>
+            {
+                trail[world.Tick] = boss.Position;
+                foreach (var hazard in world.Hazards)
+                    if (!lines.ContainsKey(hazard.Id) && boss.Attack?.BeatAt(hazard.Beat) is BossBeat beat) lines[hazard.Id] = (hazard, beat, world.Tick);
+            });
+            var runs = lines.Values.OrderBy(l => l.Line.ResolveTick).ToList();
+            var falls = runs.Select(r => r.Beat).Distinct().SelectMany(b => Enumerable.Range(0, b.Again).Select(run => World.Ticks(b.At + b.Every * run) + World.Ticks(b.Tell))).OrderBy(t => t).ToList();
+            Assert.AreEqual(falls.Count, runs.Count);
+            for (int i = 0; i < runs.Count; i++) Assert.LessOrEqual(Math.Abs(runs[i].Line.ResolveTick - began - falls[i]), 2, "as the sheet has it");
+            foreach (var (line, beat, laid) in runs)
+            {
+                float Along(long tick) => Math.Abs(Vec2.Dot(trail[tick] - line.Position, line.Direction) - line.Size / 2);
+                Assert.Less(Vec2.Distance(trail[line.ResolveTick], Middle(line)), 0.6f, $"{beat.Id}: on it as it falls");
+                long tell = line.ResolveTick - laid, eighth = line.ResolveTick - (tell + 7) / 8;
+                Assert.Greater(Along(eighth), line.Size * 0.4f, $"{beat.Id}: at its end yet, with an eighth of the warning to go");
+                float into = Enumerable.Range(1, 4).Max(k => Vec2.Distance(trail[line.ResolveTick - k], trail[line.ResolveTick - k + 1]));
+                Assert.Greater(into * World.TicksPerSecond, 70, $"{beat.Id}: quick");
+            }
+        }
+
+        // A dash of its own goes twice as quick as the sheet has it as well, and strikes when it did.
+        [Test]
+        public void ADashIsQuickerThanItStrikes()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Position = boss.Home + new Vec2(0, -5);
+            player.Position = boss.Home + new Vec2(0, -1);
+            var ran = new List<Vec2>();
+            int struck = 0;
+            Strike(world, boss, "issen", 3, () =>
+            {
+                if (boss.State == BossState.Charge) ran.Add(boss.Position);
+                if (struck == 0 && boss.ChargeHits.Contains(player.Id)) struck = ran.Count;
+            });
+            float each = boss.Attack.Speed / World.TicksPerSecond, reach = boss.Definition.Radius + World.PlayerRadius;
+            int ticks = World.Ticks(boss.Attack.Length / boss.Attack.Speed);
+            Assert.LessOrEqual(ran.Count, ticks);
+            Assert.AreEqual(2 * each, Enumerable.Range(1, ran.Count - 1).Max(i => Vec2.Distance(ran[i], ran[i - 1])), 0.1f, "twice as quick");
+            Assert.Less(Vec2.Distance(ran[0], ran[1]), each, "a moment later off");
+            Assert.AreEqual(Math.Ceiling((4 - reach) / each), struck, 1, "by the sheet's speed");
         }
 
         static Vec2 Middle(Hazard line) => line.Position + line.Direction * (line.Size / 2);

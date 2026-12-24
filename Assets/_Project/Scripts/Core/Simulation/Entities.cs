@@ -1204,6 +1204,8 @@ namespace Game.Core
         internal World.BeatScore Score { get; set; }
         // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
         internal World.BossDevice Device { get; set; }
+        // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).
+        public Vec2 Strikes => State == BossState.Charge && Device?.Struck is Vec2 at ? at : Position;
         internal bool Deviceless { get; set; }
         // The pair of the gate's (World.BossTwin.Marks.cs): their colours on the ground, kept by the first; the slides to come;
         // where they stand about the middle with the cord between them, and which way round they go.

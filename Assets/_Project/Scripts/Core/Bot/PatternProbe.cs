@@ -351,7 +351,7 @@ namespace Game.Core
             }
             foreach (var p in _world.Projectiles) if (!p.Friendly && !p.Stuck) Disc(into, p.Position, p.Radius + World.PlayerRadius);
             foreach (var body in Bodies)
-                if (body.State == BossState.Charge && body.Attack != null) Disc(into, body.Position, (body.Attack.Shape == AttackShape.Pass ? body.Attack.Width / 2 : body.Definition.Radius) + World.PlayerRadius);
+                if (body.State == BossState.Charge && body.Attack != null) Disc(into, body.Strikes, (body.Attack.Shape == AttackShape.Pass ? body.Attack.Width / 2 : body.Definition.Radius) + World.PlayerRadius);
             return into;
         }
 

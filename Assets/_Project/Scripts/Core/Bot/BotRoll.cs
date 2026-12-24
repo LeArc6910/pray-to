@@ -40,7 +40,7 @@ namespace Game.Core
             foreach (var boss in world.Bosses)
             {
                 if (boss.IsDead || boss.State != BossState.Charge || boss.Attack == null) continue;
-                var toPlayer = player.Position - boss.Position;
+                var toPlayer = player.Position - boss.Strikes;
                 float along = Vec2.Dot(toPlayer, boss.Facing);
                 float across = Vec2.Dot(toPlayer, new Vec2(-boss.Facing.Y, boss.Facing.X));
                 float touch = (boss.Attack.Shape == AttackShape.Pass ? boss.Attack.Width / 2 : boss.Definition.Radius) + World.PlayerRadius;

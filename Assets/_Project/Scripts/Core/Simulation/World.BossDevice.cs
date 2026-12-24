@@ -87,6 +87,12 @@ namespace Game.Core
                 }
             }
 
+            // Before and after a tick of a dash of its own: what is struck and what stops it goes by the sheet's speed, and
+            // between the ticks its body may be elsewhere along the way.
+            public virtual void Dashes() { }
+            public virtual void Dashed() { }
+            public virtual Vec2? Struck => null;
+
             // Whether it runs to where its next planned dash begins (PlanRecall) rather than coming out there.
             public virtual bool Runs(Vec2 to, bool again) => false;
 
