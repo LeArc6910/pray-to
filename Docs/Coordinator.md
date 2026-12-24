@@ -147,3 +147,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 용사 카일 개성판 끝(persona/hero_kyle 19fdbcb3, 비교 페이지 반영). 앞 반쪽→뒤 반쪽을 없애고 헛읽기·허수아비 추가, 판정·봇은 지금 게임과 비슷. 합칠 때 CueMisread=40 등 끝에 붙인 열거형 번호 확인, Protocol.Version 올림. 남음: echo_general iai→back, echo_samurai back의 반쪽→반쪽(메아리 맞출 때). 이것으로 19보스 개성판이 모두 끝났고 사람의 고르기·코멘트를 기다린다.
 - 사람: 평타가 커져 필살기가 필살기 같지 않다. 답 "시구레 시안 만들기" → 시구레 필살기 시안 session_01SfAJxiNGfSqpejd9PhFgLx(가지 persona/shrine_samurai_ult, 필살기 전용 연출·고유 규칙·평타는 약하게 누름). 시구레만, 게임 적용 없음. 다른 보스는 사람이 시안을 본 뒤.
 - 시구레 필살기 시안 끝(persona/shrine_samurai_ult 3f964c3b, 비교 페이지 반영). 오의 천섬만 바꿈(밤 연못 배경·얼굴 컷·전용 곡·걸린 벤 자국, 평타 연출 약하게), 연화 삼섬은 그대로. 사람의 답을 기다림(이 방향이면 다른 보스로 넓힘).
+- 사람: "시구레 필살기의 대시 이동속도를 지금의 2배로" → session_01SfAJxkiUQ6Jm2S5D1LZXpQ(persona/shrine_samurai_ult 위, 예고·박자는 그대로, 평타 대시는 안 바꿈).
