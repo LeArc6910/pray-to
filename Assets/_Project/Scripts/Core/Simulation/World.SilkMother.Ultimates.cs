@@ -10,8 +10,8 @@ namespace Game.Core
     // are driven (stake), the threads are drawn tight through whoever is at their ends (taut), and she comes down at the end
     // of the one's she is at (fall). Whoever has gone round behind a peg has wound the thread on it, and the end of it is
     // the peg. Where she lands every thread there is shakes: all the floor but close round her (quake), then along each
-    // thread from her to the pegs that stand (strum), and later in the fight she drops once more where she is (thud). Each
-    // time a peg is gone after it, and the ground close round her is less.
+    // thread from her to the pegs that stand and back through everyone (strum), and later in the fight she drops once more
+    // where she is (thud). Each time a peg is gone after it, and the ground close round her is less.
     //
     // web_burst: she sits in the middle of a net over the whole room, eight ways round. One of them she tears (tear), and
     // the net shakes from the far side round to it both ways, one after another (wave), and then all of it at once but
@@ -127,7 +127,7 @@ namespace Game.Core
                         {
                             var from = _wound.TryGetValue(p.Id, out var peg) ? peg.At : Boss.Home;
                             var way = Way(from, p.Position);
-                            return new DeviceSpot(from, way, ToWall(Boss, from, way, beat.Size));
+                            return new DeviceSpot(from, way, Taut(from, way, beat.Size));
                         }).ToList();
                     if (Is(beat, "fall"))
                     {
@@ -135,11 +135,18 @@ namespace Game.Core
                         _fell = Boss.Arena.Keep(_under?.At ?? target.Position, Boss.Definition.Radius);
                         return new[] { new DeviceSpot(_fell, Way(Boss.Position, _fell)) };
                     }
+                    // And back again, through whoever is about.
+                    if (Is(beat, "strum") && run > 0)
+                        return World.Fighters(Boss).Select(p =>
+                        {
+                            var way = Way(_fell, p.Position);
+                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size));
+                        }).ToList();
                     if (Is(beat, "strum"))
                         return Pegs.Where(p => Vec2.Distance(p.At, _fell) > PegApart).Select(p =>
                         {
                             var way = Way(_fell, p.At);
-                            return new DeviceSpot(_fell, way, ToWall(Boss, _fell, way, beat.Size));
+                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size));
                         }).ToList();
                     if (Is(beat, "quake") || Is(beat, "thud")) return new[] { new DeviceSpot(_fell, Boss.Facing) };
                     return null;
@@ -169,10 +176,21 @@ namespace Game.Core
                     return World.Fighters(Boss).Select(p =>
                     {
                         var way = Way(Boss.Home, p.Position);
-                        return new DeviceSpot(Boss.Home, way, ToWall(Boss, Boss.Home, way, beat.Size));
+                        return new DeviceSpot(Boss.Home, way, Taut(Boss.Home, way, beat.Size));
                     }).ToList();
                 if (Is(beat, "webs")) return World._hazards.Where(h => h.Source == Boss.Id && h.Shape == HazardShape.Web).Select(h => new DeviceSpot(h.Position, h.Direction, h.Size + PluckReach)).ToList();
                 return null;
+            }
+
+            // How far a thread is drawn from there: to the wall itself, past where her own body would fit (ToWall), so nobody
+            // is out of its way by standing close to one.
+            float Taut(Vec2 from, Vec2 way, float most)
+            {
+                float far = 0;
+                for (float along = 0.5f; along <= most; along += 0.5f)
+                    if (Boss.Arena.Holds(from + way * along, 0)) far = along;
+                    else if (far > 0) break;
+                return Math.Max(2, far);
             }
 
             // How many ways from the tear are spared on that side: up to the farthest cut open.

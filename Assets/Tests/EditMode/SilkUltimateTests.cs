@@ -154,6 +154,32 @@ namespace Game.Core.Tests
             foreach (int way in new[] { -1, -2, 3, 4 }) Assert.IsTrue(Struck(way), "struck " + way);
         }
 
+        // Plucked, they run out to the pegs and back through whoever is about, standing close to the wall or not.
+        [Test]
+        public void PluckedThreadsComeBackThroughWhoeverIsAboutUpToTheWall([Values(2, 3)] int phase)
+        {
+            var world = Crypt(out var boss, out var player, phase);
+            var way = new Vec2(0, -1);
+            float far = 0;
+            while (boss.Arena.Holds(boss.Home + way * (far + 0.5f), 0)) far += 0.5f;
+            var wall = boss.Home + way * far;
+            Assert.IsFalse(boss.Arena.Holds(wall, -boss.Definition.Radius), "closer to it than she could stand");
+            var plucked = new List<(Hazard Mark, Vec2 From)>();
+            var seen = new HashSet<int>();
+            Strike(world, boss, player, "thread_drop", 6, () =>
+            {
+                bool falls = world.Hazards.Any(h => boss.Attack?.BeatAt(h.Beat)?.Id == "fall1");
+                if (falls) player.Position = wall;
+                foreach (var h in world.Hazards)
+                    if (boss.Attack?.BeatAt(h.Beat)?.Id == "strum1" && seen.Add(h.Id)) plucked.Add((h, player.Position));
+            });
+            long first = plucked.Min(p => p.Mark.ResolveTick);
+            var back = plucked.Where(p => p.Mark.ResolveTick > first).ToList();
+            Assert.AreEqual(1, back.Count, "and back through the one there is");
+            Assert.Less(Aside(back[0].Mark, back[0].From), back[0].Mark.Width / 2);
+            Assert.GreaterOrEqual(back[0].Mark.Size + 0.5f, Vec2.Distance(back[0].Mark.Position, back[0].From), "all the way to them");
+        }
+
         // Broken off, nothing of either stays that is not on the ground anyway.
         [Test]
         public void FelledInItSheLeavesNoCocoons()
