@@ -36,9 +36,10 @@ namespace Game.Client
 
         // ---- One way of the net, its point at her and lying to the right ----
 
-        public const int WayLength = 228, WayHeight = 190;
+        // As far out as it strikes (boss_beats.csv, 20 tiles): to the corners of her hall and out by its door.
+        public const int WayLength = 324, WayHeight = 268;
         public const int Whole = 0, Lit = 1, Torn = 2, Looks = 3;
-        const float Half = MathF.PI / 8, Between = 15;
+        const float Half = MathF.PI / 8, Between = 15, Widens = 228;
 
         public static PixelImage Way(int look)
         {
@@ -66,14 +67,14 @@ namespace Game.Client
                         continue;
                     }
                     // Across, each a little nearer to her in the middle of its span; closer together near her.
-                    float sag = 1 - 0.075f * 4 * u * (1 - u), ring = MathF.Pow(r / sag / WayLength, 0.86f) * WayLength / Between, off = MathF.Abs(ring - MathF.Round(ring)) * Between;
+                    float sag = 1 - 0.075f * 4 * u * (1 - u), ring = MathF.Pow(r / sag / Widens, 0.86f) * Widens / Between, off = MathF.Abs(ring - MathF.Round(ring)) * Between;
                     if (off < (look == Lit ? 0.95f : 0.5f)) image[i, j] = look == Lit ? White : (int)MathF.Round(ring) % 3 == 0 ? thread : fine;
                 }
             if (look == Torn) return image;
             // Dew where they cross.
-            for (int k = 1; k < 15; k++)
+            for (int k = 1; k * Between < WayLength; k++)
             {
-                float r = MathF.Pow(k * Between / WayLength, 1 / 0.86f) * WayLength;
+                float r = MathF.Pow(k * Between / Widens, 1 / 0.86f) * Widens;
                 for (int s = 0; s <= 3; s++)
                 {
                     if (r < 14 || r > WayLength - 6 || PixelNoise.Value(k, s % 3, 372) < 0.3f) continue;

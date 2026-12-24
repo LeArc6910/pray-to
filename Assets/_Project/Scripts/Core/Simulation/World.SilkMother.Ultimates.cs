@@ -127,7 +127,7 @@ namespace Game.Core
                         {
                             var from = _wound.TryGetValue(p.Id, out var peg) ? peg.At : Boss.Home;
                             var way = Way(from, p.Position);
-                            return new DeviceSpot(from, way, Taut(from, way, beat.Size));
+                            return new DeviceSpot(from, way, Taut(from, way, beat.Size, p.Position));
                         }).ToList();
                     if (Is(beat, "fall"))
                     {
@@ -140,13 +140,13 @@ namespace Game.Core
                         return World.Fighters(Boss).Select(p =>
                         {
                             var way = Way(_fell, p.Position);
-                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size));
+                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size, p.Position));
                         }).ToList();
                     if (Is(beat, "strum"))
                         return Pegs.Where(p => Vec2.Distance(p.At, _fell) > PegApart).Select(p =>
                         {
                             var way = Way(_fell, p.At);
-                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size));
+                            return new DeviceSpot(_fell, way, Taut(_fell, way, beat.Size, p.At));
                         }).ToList();
                     if (Is(beat, "quake") || Is(beat, "thud")) return new[] { new DeviceSpot(_fell, Boss.Facing) };
                     return null;
@@ -176,20 +176,24 @@ namespace Game.Core
                     return World.Fighters(Boss).Select(p =>
                     {
                         var way = Way(Boss.Home, p.Position);
-                        return new DeviceSpot(Boss.Home, way, Taut(Boss.Home, way, beat.Size));
+                        return new DeviceSpot(Boss.Home, way, Taut(Boss.Home, way, beat.Size, p.Position));
                     }).ToList();
                 if (Is(beat, "webs")) return World._hazards.Where(h => h.Source == Boss.Id && h.Shape == HazardShape.Web).Select(h => new DeviceSpot(h.Position, h.Direction, h.Size + PluckReach)).ToList();
                 return null;
             }
 
-            // How far a thread is drawn from there: to the wall itself, past where her own body would fit (ToWall), so nobody
-            // is out of its way by standing close to one.
-            float Taut(Vec2 from, Vec2 way, float most)
+            // How far a thread is drawn from there: over whatever stands between to the one it is meant for, and on to the next
+            // wall past them. It hangs from the roof, so the short walls about the room and the doorway hide nobody from it:
+            // it goes wherever in the fight one can stand (ArenaMargin).
+            float Taut(Vec2 from, Vec2 way, float most, Vec2 to)
             {
-                float far = 0;
+                float far = 0, meant = Vec2.Distance(from, to);
                 for (float along = 0.5f; along <= most; along += 0.5f)
-                    if (Boss.Arena.Holds(from + way * along, 0)) far = along;
-                    else if (far > 0) break;
+                {
+                    var at = from + way * along;
+                    if (Boss.Arena.Holds(at, 0) || Boss.Arena.Holds(at, ArenaMargin) && !World.Map.IsSolid(TileMap.Cell(at.X), TileMap.Cell(at.Y))) far = along;
+                    else if (far > 0 && along > meant) break;
+                }
                 return Math.Max(2, far);
             }
 

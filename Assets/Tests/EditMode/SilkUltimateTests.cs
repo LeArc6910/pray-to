@@ -180,6 +180,51 @@ namespace Game.Core.Tests
             Assert.GreaterOrEqual(back[0].Mark.Size + 0.5f, Vec2.Distance(back[0].Mark.Position, back[0].From), "all the way to them");
         }
 
+        // Every half tile a body may stand on and still be in the fight: her hall, and what of the way in counts with it.
+        static List<Vec2> Ground(World world, Boss boss)
+        {
+            var spots = new List<Vec2>();
+            var seen = new HashSet<(int, int)> { (0, -8) };
+            var next = new Queue<(int X, int Y)>(seen);
+            while (next.Count > 0)
+            {
+                var (x, y) = next.Dequeue();
+                var at = boss.Home + new Vec2(x * 0.5f, y * 0.5f);
+                if (!boss.Arena.Holds(at, 6) || Collision.Overlaps(world.Map, at, World.PlayerRadius)) continue;
+                spots.Add(at);
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    if (seen.Add((x + dx, y + dy))) next.Enqueue((x + dx, y + dy));
+            }
+            return spots;
+        }
+
+        // Standing still is no way out of either: in a corner, behind one of the short walls, or outside the door.
+        [Test]
+        public void NowhereInTheFightIsOutOfReachOfHerFinishers([Values("thread_drop", "web_burst")] string attack)
+        {
+            var first = Crypt(out var there, out _, 3);
+            var ground = Ground(first, there);
+            var outside = ground.Where(s => !there.Arena.Holds(s, 0)).ToList();
+            var corners = ground.Except(outside).Where(s => Vec2.Distance(s, there.Home) > 14).ToList();
+            var rest = ground.Except(outside).Except(corners).ToList();
+            Assert.Greater(outside.Count, 100, "the way in is there to stand in");
+            Assert.Greater(corners.Count, 50);
+            foreach (var stand in outside.Where((_, i) => i % 9 == 0).Concat(corners.Where((_, i) => i % 9 == 0)).Concat(rest.Where((_, i) => i % 43 == 0)))
+            {
+                var world = Crypt(out var boss, out var player, 3);
+                player.Position = stand;
+                var struck = new HashSet<string>();
+                Strike(world, boss, player, attack, 13, () =>
+                {
+                    player.Position = stand;
+                    foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick - world.Tick <= 1))
+                        if (boss.Attack?.BeatAt(h.Beat)?.Id is string id && world.StrikesAt(h, stand)) struck.Add(id);
+                });
+                var due = attack == "web_burst" ? new[] { "flood1", "flood2", "flood3" } : new[] { "taut1", "strum1", "taut2", "strum2", "taut3", "strum3" };
+                CollectionAssert.IsSubsetOf(due, struck, $"{stand - boss.Home}");
+            }
+        }
+
         // Broken off, nothing of either stays that is not on the ground anyway.
         [Test]
         public void FelledInItSheLeavesNoCocoons()
