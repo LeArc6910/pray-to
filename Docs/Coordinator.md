@@ -156,3 +156,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 사람 결정(필살기 컷): 코드로 그린 보스 모습 대신 필살기 이름 글자가 뜨게 한다. 이름은 나중에 바꿀 수 있게 글자만 고치면 되는 방식으로. 1단계 세션이 틀·시구레·문서를 고친 뒤에 2단계를 연다.
 - 사람 요청: 시구레 직선 공격은 돌진 자리로 옮기는 이동도 빠르게. session_01SfAJxkjZdQzdyjgHGhLzRf가 persona/shrine_samurai와 shrine_samurai_ult에서 작업.
 - 필살기 1단계 끝(ult cd15086a, 틀 024ae71d, 검사 통과). 세션 정리. 2단계 A 묶음 시작: 모르그 session_01SfAJxjBvpupibFrCQiinW2, 흑기사 session_01SfAJxmsyvB8yf8QrQCZ82H, 아라네 session_01SfAJxkYGydAKYQoV1juXPB, 공허 군주 session_01SfAJxi7C3WPZMr2eoYKYop. 끝나는 대로 `Docs/BossUltimate.md` 6절 순서로 B부터 채운다.
+- 시구레 이동 속도 반영(29d473be, 7aa7f349, 검사 중). 네 요소 판정은 그대로, 봇이 받는 피해는 약 5~7% 줄었다(주로 십자 베기). 비교 페이지 저장 공간 910/1074MB: 안 쓰는 영상을 지울지 사람에게 물음. 답 전에는 지우지 않는다.
