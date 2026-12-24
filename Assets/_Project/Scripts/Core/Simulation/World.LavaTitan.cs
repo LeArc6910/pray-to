@@ -4,14 +4,17 @@ using System.Linq;
 
 namespace Game.Core
 {
-    // The lava titan's boulders (Docs/Bosses.md, 용암 거인). What it throws or drives up (a beat named boulder) stays
-    // standing where it lands, and its heat (a beat named heat, wherever that breaks out) burns all of the hall but the
-    // strip behind each: read along the line from where the heat breaks out through the stone, not round the stone. A
-    // stone holds off two of them, the second as a smaller one, and each time what flies off it goes down that very strip
-    // (shard), so whoever hid must be out of it again. It also bowls them at whoever it is after (roll). Its burning arms (a
-    // beat named arm) come round from behind it and are caught on a whole stone, which spares the strip behind it as well.
-    // Where it splits the floor from end to end (well) the cracks stay molten but for where others cross them (bars): the
-    // way out from between the two is over those, before the ground between bursts (surge) and they do too (bridge).
+    // The lava titan's boulders and its lava (Docs/Bosses.md, 용암 거인). What it throws or drives up (a beat named boulder)
+    // stays standing where it lands, and its heat (a beat named heat, wherever that breaks out) burns all of the hall but
+    // the strip behind each: read along the line from where the heat breaks out through the stone, not round the stone. A
+    // stone holds off two of them, the second as a smaller one, and what flies off it may go down that very strip (shard),
+    // so whoever hid must be out of it again. It also bowls them at whoever it is after (roll), and where one comes to rest
+    // is a new shade.
+    // What it pours out (flow) runs on away from where it came, wider as it goes, and cools in a breath into a black crust:
+    // the one way to stand on while the next pours between. A crust melts again under the next heat, unless a stone keeps
+    // that off it, or when the titan stokes it (glow). Its cross runs down from four stones at the wall (well, bars): the
+    // long ones stay molten but where others cross them, the way out from between the two is over those, before the ground
+    // between bursts (surge) and they do too (bridge).
     public sealed partial class World
     {
         // Stones at once, how long one stands, and how wide one is whole and once it has held off a heat.
@@ -23,6 +26,16 @@ namespace Game.Core
         const float ShardWider = 1.7f;
         // How long what wells up (a beat named lava) stays molten.
         const float LavaSeconds = 4;
+        // How long what it pours out runs before it cools (Cool: a crust, for CooledSeconds), and a crust melted again.
+        public const float FlowSeconds = 0.6f, MeltedSeconds = 1.6f;
+        // How wide a crust of its pouring lies (narrower than what burnt: its edge is no place to stand), and how far.
+        public const float CrustWide = 4.4f;
+        const float CrustLong = 14;
+        // Three streams from its feet, each piece of one wider than the last.
+        const int Streams = 3;
+        static readonly float[] StreamWide = { 4.4f, 7.4f, 10.4f };
+        // How far from whoever it is after the two of a pair of its cross's stones stand apart.
+        const float CrossGap = 5.4f;
         // How wide the molten banks of its long cracks are.
         public const float BankWide = 2.2f;
         // No stone stands nearer its boss, or the wall, than this: there would be no room for the shade.
@@ -62,9 +75,12 @@ namespace Game.Core
             // The holes left in its rings (hoop, turned), for what fills them after.
             readonly Dictionary<string, List<Vec2>> _holes = new Dictionary<string, List<Vec2>>();
 
-            // Its arms on their way with what each will spare, and the stones they have been over, broken once both are done.
-            readonly Dictionary<int, (Hazard Mark, List<RockStrip> Strips)> _arms = new Dictionary<int, (Hazard, List<RockStrip>)>();
-            readonly List<RockStrip> _held = new List<RockStrip>();
+            // Where its lava comes from this attack: the streams it poured, by the beat that did, the stones that fell in turn,
+            // and those its cross runs down from (the first two for the wells, the others for the bars).
+            readonly Dictionary<string, List<RockStrip>> _streams = new Dictionary<string, List<RockStrip>>();
+            readonly List<Vec2> _fell = new List<Vec2>();
+            readonly List<DeviceSpot> _springs = new List<DeviceSpot>();
+            Vec2 _front;
             // The long cracks of its cross, and those over them.
             readonly List<Hazard> _wells = new List<Hazard>(), _bars = new List<Hazard>();
 
@@ -81,14 +97,22 @@ namespace Game.Core
             // each would throw its own.
             public override void Begins(BossAttack attack)
             {
-                _held.Clear();
                 _wells.Clear();
                 _bars.Clear();
+                _streams.Clear();
+                _fell.Clear();
+                _springs.Clear();
+                _front = Boss.Facing;
                 if (Boss.RepeatsLeft > 0) Boss.Score?.Due.RemoveAll(d => d.Beat.At > 0);
             }
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
+                if (Is(beat, "flow")) return Poured(beat, run, target);
+                if (Is(beat, "glow")) return _streams.TryGetValue(beat.Id.Replace("glow", "flow"), out var streams) ? streams.Select(s => new DeviceSpot(s.At, s.Way, CrustLong, s.Wide * 2)).ToList() : new List<DeviceSpot>();
+                if (Is(beat, "boulder")) return Springs(target);
+                if (beat.Id == "well") return _springs.Take(2).ToList();
+                if (beat.Id == "bars") return _springs.Skip(2).ToList();
                 if (Is(beat, "shard")) return _struck.Select(s => new DeviceSpot(s.At, s.Way, 0, s.Wide * 2 + ShardWider)).ToList();
                 if (Is(beat, "roll"))
                     return Stones.Where(s => Vec2.Distance(s.Position, target.Position) > 0.5f)
@@ -102,6 +126,66 @@ namespace Game.Core
                 return World.PropsOf(Boss, PropKind.Vent).Select(v => new DeviceSpot(v.Position, Vec2.Distance(v.Position, target.Position) > 0.5f ? (target.Position - v.Position).Normalized : Boss.Facing)).ToList();
             }
 
+            // Out of its own feet three ways at once, those of a second pouring (flow_between) between the first; or down from
+            // the stones it threw, one after the other, at whoever it is after.
+            List<DeviceSpot> Poured(BossBeat beat, int run, Player target)
+            {
+                if (Boss.Attack?.Id == "meteor")
+                {
+                    if (run >= _fell.Count) return new List<DeviceSpot>();
+                    var to = target.Position - _fell[run];
+                    return new List<DeviceSpot> { new DeviceSpot(_fell[run], to.Length > 0.5f ? to.Normalized : Boss.Facing) };
+                }
+                float first = MathF.Atan2(_front.Y, _front.X) + (beat.Id == "flow" ? 0 : MathF.PI / Streams);
+                return Enumerable.Range(0, Streams).Select(i => new DeviceSpot(Boss.Position, Vec2.FromAngle(first + i * 2 * MathF.PI / Streams), 0, StreamWide[Math.Min(run, StreamWide.Length - 1)])).ToList();
+            }
+
+            // Four stones by the wall, two on one side and two a quarter turn on, so that what runs straight across the hall from
+            // them shuts whoever it is after in.
+            List<DeviceSpot> Springs(Player target)
+            {
+                _springs.Clear();
+                float most = Boss.ArenaRadius - BoulderFromWall;
+                var off = target.Position - Boss.Home;
+                float near = most - CrossGap / 2 - 0.3f;
+                if (off.Length > near) off = off.Normalized * near;
+                float turn = (Boss.Score?.Any ?? 0) * MathF.PI / 180;
+                for (int i = 0; i < 4; i++)
+                {
+                    var way = Vec2.FromAngle(turn + (i < 2 ? 0 : MathF.PI / 2));
+                    var middle = off + new Vec2(-way.Y, way.X) * ((i % 2 == 0 ? -0.5f : 0.5f) * CrossGap);
+                    float along = Vec2.Dot(middle, way);
+                    float back = along + MathF.Sqrt(MathF.Max(0, along * along - middle.LengthSquared + most * most));
+                    _springs.Add(new DeviceSpot(Stand(Boss.Home + middle - way * back), way));
+                }
+                return _springs.ToList();
+            }
+
+            // What stays molten a while of what ran along here, as far as the hall goes, before it cools.
+            void Pour(int cause, Vec2 from, Vec2 way, float length, float wide, float seconds)
+            {
+                float start = 0;
+                while (start < length && !Boss.Arena.Holds(from + way * start, 0)) start += 0.25f;
+                float end = start;
+                while (end < length && Boss.Arena.Holds(from + way * end, 0)) end += 0.25f;
+                if (end - start > 1) World.LayGround(Boss, cause, PoolKind.Lava, from + way * start, way, end - start, wide, seconds, Boss.Attack?.Damage ?? 0);
+            }
+
+            // A round crust as one of its pools leaves it, for the tests.
+            internal void Crust(Vec2 at, float radius, float seconds) => World.LayGround(Boss, 1, PoolKind.Rock, at, Boss.Facing, radius, 0, seconds, 0);
+
+            // Its crusts glow and run again, those it is asked of.
+            void Melt(int cause, Func<Hazard, bool> which)
+            {
+                foreach (var crust in World._hazards.Where(h => h.Shape == HazardShape.Rock && h.Source == Boss.Id && which(h)).ToList())
+                {
+                    World._hazards.Remove(crust);
+                    World.LayGround(Boss, cause, PoolKind.Lava, crust.Position, crust.Direction, crust.Size, crust.Width, MeltedSeconds, Boss.Attack?.Damage ?? 0);
+                }
+            }
+
+            static Vec2 MiddleOf(Hazard crust) => crust.Width > 0 ? crust.Position + crust.Direction * (crust.Size / 2) : crust.Position;
+
             // How far along a long crack each of the others crosses it.
             IEnumerable<float> Crossings(Hazard well) => _bars.Select(b => Vec2.Dot(b.Position - well.Position, well.Direction)).OrderBy(along => along);
 
@@ -110,15 +194,21 @@ namespace Game.Core
             {
                 if (_wells.Count < 2) yield break;
                 var (a, b) = (_wells[0], _wells[1]);
-                yield return new DeviceSpot((a.Position + b.Position) / 2, a.Direction);
+                yield return new DeviceSpot(AbreastOf((a.Position + b.Position) / 2, a.Direction), a.Direction);
             }
 
             IEnumerable<DeviceSpot> Beyond(float wide)
             {
                 if (_wells.Count < 2) yield break;
                 var middle = (_wells[0].Position + _wells[1].Position) / 2;
-                foreach (var well in _wells) yield return new DeviceSpot(well.Position + (well.Position - middle).Normalized * (wide / 2), well.Direction);
+                var way = _wells[0].Direction;
+                var side = new Vec2(-way.Y, way.X);
+                foreach (var well in _wells)
+                    yield return new DeviceSpot(AbreastOf(well.Position + side * (MathF.Sign(Vec2.Dot(well.Position - middle, side)) * (wide / 2 - 0.1f)), way), way);
             }
+
+            // As far back along a way as the hall goes: the ground behind the stones bursts too.
+            Vec2 AbreastOf(Vec2 at, Vec2 way) => at - way * (Vec2.Dot(at - Boss.Home, way) + Boss.ArenaRadius + 2);
 
             // What stays molten of a long crack: all of it inside the hall but where another crosses.
             void Bank(Hazard well)
@@ -140,38 +230,18 @@ namespace Game.Core
                 }
             }
 
-            // An arm coming round: the strip behind every stone it goes over is spared, and a whole one it comes square on stops
-            // it there, its fire over all on either side.
-            void Sweeps(Hazard arm, BossBeat beat)
-            {
-                float half = arm.Width / 2;
-                float Off(Vec2 stone)
-                {
-                    var way = (stone - arm.Position).Normalized;
-                    return MathF.Acos(Math.Clamp(Vec2.Dot(way, arm.Direction), -1, 1)) * 180 / MathF.PI;
-                }
-                var strips = Shades(arm).Where(s => Off(s.At) < half + MathF.Atan2(s.Wide, Vec2.Distance(s.At, arm.Position)) * 180 / MathF.PI).ToList();
-                _arms[arm.Id] = (arm, strips);
-                foreach (var strip in strips)
-                {
-                    Shade(arm, strip);
-                    if (!_held.Any(h => Vec2.Distance(h.At, strip.At) < 0.05f)) _held.Add(strip);
-                }
-                if (strips.Any(s => s.Wide >= BoulderWhole && Off(s.At) < half / 2)) Boss.Score?.Due.RemoveAll(d => d.Beat == beat);
-            }
-
             void Shade(Hazard hazard, RockStrip strip)
             {
                 hazard.SparedOn = BossFloor.Shaded;
                 World.AddHazard(Boss, hazard.Cause, HazardShape.Line, strip.At, strip.Way, RockShade, strip.Wide * 2, 0, hazard.ResolveTick).Safe = true;
             }
 
-            // Every stone that held off a heat, or that its arms went over, splits or bursts, and its splinters are to come.
-            void Break(List<RockStrip> strips, Func<BossProp, bool> which)
+            // Every stone that held off a heat splits or bursts, and its splinters are to come.
+            void Break(List<RockStrip> strips)
             {
                 _struck.Clear();
                 _struck.AddRange(strips);
-                foreach (var stone in Stones.Where(which).ToList())
+                foreach (var stone in Stones.ToList())
                 {
                     World._props.Remove(stone);
                     if (LeftOf(stone) > 1) Raise(stone.Position, BoulderSplit, stone.Until);
@@ -192,7 +262,11 @@ namespace Game.Core
                     hazard.SparedOn = BossFloor.Shaded;
                     foreach (var strip in strips) Shade(hazard, strip);
                 }
-                else if (Is(beat, "arm")) Sweeps(hazard, beat);
+                else if (Is(beat, "flow") && Boss.Attack?.Id != "meteor" && run == 0)
+                {
+                    if (!_streams.TryGetValue(beat.Id, out var streams)) _streams[beat.Id] = streams = new List<RockStrip>();
+                    streams.Add(new RockStrip(hazard.Position, hazard.Direction, CrustWide / 2));
+                }
                 else if (beat.Id == "well") _wells.Add(hazard);
                 else if (beat.Id == "bars") _bars.Add(hazard);
                 else if (beat.Id == "hoop" || beat.Id == "turned")
@@ -239,7 +313,7 @@ namespace Game.Core
             // What a finisher leaves in its own wake (rift) would else lie under every heat, over the whole hall.
             public override bool Pools => false;
 
-            public override bool Spares(Hazard hazard, Vec2 at) => (_heats.TryGetValue(hazard.Id, out var heat) || _arms.TryGetValue(hazard.Id, out heat)) && heat.Strips.Any(s => s.Holds(at));
+            public override bool Spares(Hazard hazard, Vec2 at) => _heats.TryGetValue(hazard.Id, out var heat) && heat.Strips.Any(s => s.Holds(at));
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
@@ -248,6 +322,7 @@ namespace Game.Core
                     var stones = Stones.OrderBy(s => s.Until).ToList();
                     if (stones.Count >= MostBoulders) World._props.Remove(stones[0]);
                     Raise(hazard.Position, BoulderWhole, World.Tick + Ticks(BoulderSeconds));
+                    _fell.Add(hazard.Position);
                 }
                 else if (_rolling.TryGetValue(hazard.Id, out int id))
                 {
@@ -261,16 +336,20 @@ namespace Game.Core
                     World.LayGround(Boss, hazard.Cause, PoolKind.Lava, hazard.Position, hazard.Direction, hazard.Size - 0.4f, 0, LavaSeconds, Boss.Attack?.Damage ?? 0);
                 }
                 else if (beat.Id == "well") Bank(hazard);
-                else if (_arms.ContainsKey(hazard.Id))
+                else if (Is(beat, "flow"))
                 {
-                    _spent.Add(hazard.Id);
-                    // The other may still be on its way, or land in this same tick.
-                    if (_arms.Keys.All(_spent.Contains) && Boss.Score?.Due.Any(d => Is(d.Beat, "arm")) != true)
-                        Break(_held, stone => _held.Any(h => Vec2.Distance(h.At, stone.Position) < 0.05f));
+                    // From a stone all at once; from its own feet, once the last piece is down.
+                    if (Boss.Attack?.Id == "meteor") Pour(hazard.Cause, hazard.Position, hazard.Direction, hazard.Size, hazard.Width - 0.8f, FlowSeconds);
+                    else if (run == beat.Again - 1 && _streams.TryGetValue(beat.Id, out var streams))
+                        foreach (var stream in streams.Where(s => Vec2.Dot(s.Way, hazard.Direction) > 0.99f)) Pour(hazard.Cause, stream.At, stream.Way, CrustLong, CrustWide, FlowSeconds);
                 }
+                else if (Is(beat, "glow")) Melt(hazard.Cause, h => h.Width > 0 && Vec2.Dot(h.Direction, hazard.Direction) > 0.99f && hazard.Contains(MiddleOf(h), 0));
+                else if (Is(beat, "rain") || Is(beat, "fill") || Is(beat, "refill"))
+                    World.LayGround(Boss, hazard.Cause, PoolKind.Lava, hazard.Position, hazard.Direction, hazard.Size - 0.5f, 0, FlowSeconds, Boss.Attack?.Damage ?? 0);
                 else if (_heats.TryGetValue(hazard.Id, out var heat))
                 {
-                    Break(heat.Strips, _ => true);
+                    Break(heat.Strips);
+                    Melt(hazard.Cause, h => !heat.Strips.Any(s => s.Holds(MiddleOf(h))));
                     _spent.Add(hazard.Id);
                 }
             }
@@ -282,16 +361,11 @@ namespace Game.Core
 
             public override void Work(List<Player> fighters)
             {
-                foreach (int id in _spent)
-                {
-                    _heats.Remove(id);
-                    _arms.Remove(id);
-                }
+                foreach (int id in _spent) _heats.Remove(id);
                 _spent.Clear();
-                foreach (int id in _heats.Keys.Concat(_arms.Keys).Concat(_falling.Keys).Concat(_rolling.Keys).Where(id => World._hazards.All(h => h.Id != id)).ToList())
+                foreach (int id in _heats.Keys.Concat(_falling.Keys).Concat(_rolling.Keys).Where(id => World._hazards.All(h => h.Id != id)).ToList())
                 {
                     _heats.Remove(id);
-                    _arms.Remove(id);
                     _falling.Remove(id);
                     _rolling.Remove(id);
                 }
@@ -304,8 +378,9 @@ namespace Game.Core
             {
                 _falling.Clear();
                 _heats.Clear();
-                _arms.Clear();
-                _held.Clear();
+                _streams.Clear();
+                _fell.Clear();
+                _springs.Clear();
                 _wells.Clear();
                 _bars.Clear();
                 _struck.Clear();

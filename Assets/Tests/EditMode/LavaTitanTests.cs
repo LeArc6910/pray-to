@@ -124,58 +124,120 @@ namespace Game.Core.Tests
         // How far off the way of one the other is (degrees).
         static float Apart(Vec2 a, Vec2 b) => MathF.Acos(Math.Clamp(Vec2.Dot(a.Normalized, b.Normalized), -1, 1)) * 180 / MathF.PI;
 
+        static System.Collections.Generic.List<Hazard> Crusts(World world) => world.Hazards.Where(h => h.Shape == HazardShape.Rock).ToList();
+
+        static System.Collections.Generic.List<Hazard> Molten(World world) => world.Hazards.Where(h => h.Shape == HazardShape.Lava).ToList();
+
         [Test]
-        public void ItsBurningArmsComeRoundTillAStoneStopsThemAndNeverGoBack([Values(1, 3)] int phase)
+        public void WhatItPoursOutCoolsIntoCrustsThatTheNextPouringLeavesDry([Values(1, 3)] int phase)
         {
             var world = Hall(out var boss, out var player);
             boss.Phase = phase;
-            var arms = new System.Collections.Generic.List<(string Id, long Lands, Hazard Mark)>();
-            var seen = new System.Collections.Generic.HashSet<int>();
-            Vec2 front = default;
-            Strike(world, boss, "fire_wave", 2.3f, () =>
+            var first = new System.Collections.Generic.Dictionary<int, Hazard>();
+            var between = new System.Collections.Generic.Dictionary<int, Hazard>();
+            Strike(world, boss, "fire_wave", 2.25f, () =>
             {
-                if (front.Length < 0.1f) front = boss.Facing;
-                foreach (var arm in Named(world, boss, "arm"))
-                    if (seen.Add(arm.Id)) arms.Add((IdOf(boss, arm), arm.ResolveTick, arm));
+                foreach (var flow in Named(world, boss, "flow")) (IdOf(boss, flow) == "flow" ? first : between)[flow.Id] = flow;
             });
-            Assert.AreEqual(2, Rocks(boss).Stones.Count());
-            foreach (var one in arms.GroupBy(a => a.Id))
+            Assert.AreEqual(9, first.Count, "three streams of three pieces");
+            Assert.AreEqual(9, between.Count);
+            foreach (var stream in first.Values.GroupBy(f => (int)MathF.Round(f.Direction.Angle * 100)))
             {
-                var ways = one.OrderBy(a => a.Lands).Select(a => Apart(a.Mark.Direction, front)).ToList();
-                Assert.AreEqual(4, ways.Count, "caught before its last");
-                for (int i = 1; i < ways.Count; i++) Assert.Less(ways[i], ways[i - 1] - 20, "always on toward the stone");
+                var pieces = stream.OrderBy(f => f.ResolveTick).ToList();
+                Assert.AreEqual(3, pieces.Count);
+                for (int i = 1; i < 3; i++)
+                {
+                    Assert.Greater(Vec2.Distance(pieces[i].Position, boss.Position), Vec2.Distance(pieces[i - 1].Position, boss.Position) + 2, "it runs on away from it and never comes back");
+                    Assert.Greater(pieces[i].Width, pieces[i - 1].Width, "wider as it goes");
+                }
             }
+            var crusts = Crusts(world);
+            Assert.AreEqual(3, crusts.Count, "cooled where the first ran");
+            foreach (var crust in crusts)
+                for (float along = 6.5f; along < crust.Size; along += 0.5f)
+                {
+                    var at = crust.Position + crust.Direction * along;
+                    Assert.IsTrue(first.Values.Any(f => f.Contains(at, 0)));
+                    Assert.IsFalse(between.Values.Any(f => f.Contains(at, World.PlayerRadius)), "and the next runs past it");
+                }
         }
 
         [Test]
-        public void TheArmsBurnAllRoundButBehindTheStonesWhichSplitAndFlyDownThere()
+        public void ACrustItStokesRunsAgainWhileThoseOfTheNextPouringHaveCooled()
         {
             var world = Hall(out var boss, out var player);
-            var burnt = new System.Collections.Generic.Dictionary<int, Hazard>();
-            Strike(world, boss, "fire_wave", 2.3f, () => { foreach (var arm in Named(world, boss, "arm")) burnt[arm.Id] = arm; });
-            var stones = Rocks(boss).Stones.ToList();
-            Assert.AreEqual(2, stones.Count);
-            Assert.IsTrue(stones.All(s => s.Radius == World.BoulderWhole), "whole till both arms are done");
-            foreach (var stone in stones)
+            Strike(world, boss, "fire_wave", 3.55f);
+            Assert.AreEqual(3, Named(world, boss, "glow").Count);
+            Assert.AreEqual(6, Crusts(world).Count, "six, all cooled, and three of them about to glow");
+            Run(world, 0.2f);
+            var molten = Molten(world);
+            var dry = Crusts(world);
+            Assert.AreEqual(3, molten.Count);
+            Assert.AreEqual(3, dry.Count);
+            Assert.IsTrue(molten.All(m => dry.All(d => Vec2.Dot(m.Direction, d.Direction) < 0.9f)), "one's way out is onto the later ones");
+            Run(world, World.MeltedSeconds);
+            Assert.IsEmpty(Molten(world), "and they cool again");
+        }
+
+        [Test]
+        public void ACrustMeltsUnderAHeatButNotWhereAStoneKeepsItOff()
+        {
+            var world = Hall(out var boss, out var player);
+            Strike(world, boss, "slam", 1.2f);
+            var heat = Named(world, boss, "heat").Single();
+            var stone = Rocks(boss).Stones.First();
+            var way = (stone.Position - heat.Position).Normalized;
+            Rocks(boss).Crust(stone.Position + way * 3, 1, 8);
+            Rocks(boss).Crust(stone.Position - way * 3, 1, 8);
+            while (world.Hazards.Contains(heat)) Run(world, 0.05f);
+            Assert.IsTrue(Crusts(world).Single().Contains(stone.Position + way * 3, 0), "dry in the shade");
+            Assert.IsTrue(Molten(world).Single().Contains(stone.Position - way * 3, 0), "molten in the open");
+        }
+
+        [Test]
+        public void LavaRunsDownFromEachStoneThatFellAtWhoeverItIsAfter([Values(2, 3)] int phase)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = phase;
+            var stones = new System.Collections.Generic.HashSet<Vec2>();
+            var flows = new System.Collections.Generic.Dictionary<int, Hazard>();
+            Strike(world, boss, "meteor", 3.7f, () =>
             {
-                var way = (stone.Position - boss.Position).Normalized;
-                Assert.IsTrue(burnt.Values.All(a => !Burns(world, boss, a, stone.Position + way * 2)), "no arm reaches behind a stone");
-            }
-            for (int degrees = 0; degrees < 360; degrees += 5)
+                foreach (var stone in Rocks(boss).Stones) stones.Add(stone.Position);
+                foreach (var flow in Named(world, boss, "flow"))
+                {
+                    flows[flow.Id] = flow;
+                    Assert.IsTrue(flow.Contains(player.Position, World.PlayerRadius), "at them");
+                }
+            });
+            Assert.AreEqual(3, stones.Count);
+            Assert.AreEqual(3, flows.Count);
+            foreach (var stone in stones) Assert.AreEqual(1, flows.Values.Count(f => Vec2.Distance(f.Position, stone) < 0.05f), "one out of each");
+        }
+
+        [Test]
+        public void TheRiftsStonesAreBowledAndTheirShadeIsWhereTheyCameToRest()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 2;
+            var from = new System.Collections.Generic.Dictionary<int, Vec2>();
+            Hazard heat = null;
+            Assert.IsTrue(world.ForceAttack(boss, "rift"));
+            Run(world, 12, () =>
             {
-                var way = Vec2.FromAngle(degrees * MathF.PI / 180);
-                if (stones.Any(s => Apart(way, s.Position - boss.Position) < 25)) continue;
-                Assert.IsTrue(burnt.Values.Any(a => a.Contains(boss.Position + way * 7, 0)), $"nor is anywhere else spared ({degrees})");
-            }
-            var middle = ((stones[0].Position + stones[1].Position) / 2 - boss.Position).Normalized;
-            Assert.IsTrue(burnt.Values.Any(a => Burns(world, boss, a, boss.Position + middle * 7)), "nor between the two");
-            Run(world, 0.75f);
-            stones = Rocks(boss).Stones.ToList();
-            Assert.AreEqual(2, stones.Count);
-            Assert.IsTrue(stones.All(s => s.Radius == World.BoulderSplit), "split by them");
-            var shards = Named(world, boss, "shard");
-            foreach (var stone in stones)
-                Assert.IsTrue(shards.Any(s => s.Contains(stone.Position + (stone.Position - boss.Position).Normalized * 2, 0)), "whoever hid there has to be out again");
+                if (heat != null) return;
+                foreach (var stone in Rocks(boss).Stones) if (!from.ContainsKey(stone.Id)) from[stone.Id] = stone.Position;
+                heat = Named(world, boss, "heat").FirstOrDefault();
+                if (heat == null) return;
+                Assert.IsNotEmpty(from);
+                foreach (var stone in Rocks(boss).Stones)
+                {
+                    Assert.Greater(Vec2.Distance(stone.Position, from[stone.Id]), 1, "elsewhere than it fell");
+                    var way = (stone.Position - heat.Position).Normalized;
+                    Assert.IsFalse(Burns(world, boss, heat, stone.Position + way * 2));
+                }
+            });
+            Assert.IsNotNull(heat);
         }
 
         [Test]
@@ -198,6 +260,9 @@ namespace Game.Core.Tests
             var bars = Of("bars");
             Assert.AreEqual(2, wells.Count, "one well of cracks");
             Assert.AreEqual(2, bars.Count);
+            var stones = Of("boulder");
+            Assert.AreEqual(4, stones.Count);
+            Assert.IsTrue(wells.Concat(bars).All(l => stones.Count(s => Vec2.Distance(s.Position, l.Position) < 0.05f) == 1), "each runs down from a stone of its own");
             Assert.AreEqual(phase == 3 ? 5 : 4, marks.Values.Where(m => m.Mark.Shape == HazardShape.Line).Select(m => m.Mark.ResolveTick).Distinct().Count(), "then between them, beyond them, and between them again");
             Assert.That(banks.Count, Is.InRange(4, World.MaxPools));
             var bridges = Of("bridge");
