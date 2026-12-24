@@ -49,7 +49,11 @@ namespace Game.Client
             return Mathf.Min(2, hand);
         }
 
-        // The arms follow the hands on the floor: at once while those turn, winding round to them while they stand.
+        // Over the marks and the hands hung over them, under the light of a blow.
+        const int ColossusOverOrder = DarkOrder + 16;
+
+        // The arms follow the hands on the floor, jump for jump, winding round to them while they stand; or those it swings
+        // itself (AimArms).
         void FollowHands(Body body)
         {
             foreach (var view in _client.Hazards())
@@ -57,9 +61,11 @@ namespace Game.Client
                 var line = view.State;
                 if (line.Shape != HazardShape.Sweep || line.FromMonster) continue;
                 int hand = ColossusHandOf(line);
+                if (hand < 2 && Time.time < _clockAimed[hand]) continue;
                 float to = line.Direction.Angle * Mathf.Rad2Deg;
                 _colossusHands[hand] = Mathf.MoveTowardsAngle(_colossusHands[hand], to, (line.Sweep.Live ? 900 : 160) * Time.deltaTime);
             }
+            AimArms(Time.time);
         }
 
         void AnimateColossus(Body body, Vec2 facing, bool dead)
@@ -143,6 +149,7 @@ namespace Game.Client
                 arm.enabled = body.Shape.enabled && (hand < 2 || phase >= 3);
                 if (!arm.enabled) continue;
                 var reach = hand == 2 ? default : ColossusArt.ArmOf(pose, frame, hand == 1);
+                if (hand < 2 && Time.time < _clockAimed[hand]) reach = new ColossusArt.Reach { Turn = _colossusHands[hand], Own = 1 };
                 var (turn, lift) = ColossusArt.Bins(reach, _colossusHands[hand], facing);
                 bool hot = hand < 2 && ColossusArt.Hot(pose, frame);
                 int which = hand;
@@ -158,6 +165,12 @@ namespace Game.Client
 
         void ColossusExtras(Body body, EntityView view)
         {
+            // What it does is seen over the marks it lays about its own feet (its arms are ordered by its body).
+            if (view.BossState != BossState.Down && (_clockMarks.Count > 0 || _clockStrikes.Count > 0))
+            {
+                body.Shape.sortingOrder = ColossusOverOrder;
+                body.Glow.sortingOrder = ColossusOverOrder + 1;
+            }
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
             if (puff) body.DustAt = Time.time + 0.1f;
@@ -341,7 +354,9 @@ namespace Game.Client
         bool _clockShown;
         Vec2 _clockMiddle;
         float _clockTurn, _clockTickAt, _clockStill;
-        bool _clockTock, _clockWasStill;
+        // Which way its hands go round (1 counterclockwise): against the ring.
+        float _clockWay = -1;
+        bool _clockTock, _clockWasStill, _clockJumping;
 
         // For the playtests.
         public bool ClockHallShown => _clockShown;
@@ -378,8 +393,17 @@ namespace Game.Client
             if (!here) return;
             float belt = 0;
             int trodden = 0;
+            bool jumping = false;
             foreach (var view in _client.Hazards())
                 if (view.State.Shape == HazardShape.Belt) belt = view.State.Direction.X < 0 ? -1 : 1;
+                else if (view.State.Shape == HazardShape.Sweep && !view.State.FromMonster) jumping |= view.State.Sweep.Rate != 0;
+            if (belt != 0) _clockWay = -belt;
+            // The numbers its pendulum has run back go on round to where they belong once it is done.
+            if (_clockShift % World.DialPlates != 0 && Time.time > _clockShiftAt + 1.2f)
+            {
+                _clockShift++;
+                _clockShiftAt += 0.06f;
+            }
             foreach (var prop in _client.Props())
                 if (prop.Kind == PropKind.Plate)
                     for (int hour = 0; hour < World.DialPlates; hour++)
@@ -389,12 +413,14 @@ namespace Game.Client
             _clockRing.transform.localRotation = Quaternion.Euler(0, 0, _clockTurn);
             for (int hour = 0; hour < World.DialPlates; hour++)
             {
-                int light = Mathf.CeilToInt(CrystalLight(World.DialSpot(_clockMiddle, hour)) * 3);
+                // One that the next toll spares shines; those after it glow.
+                float spared = _clockSpared[hour] - Time.time;
+                int light = spared <= 0 ? 0 : spared < 0.75f ? 3 : 1;
                 bool cracked = _clockCracked[hour] > 0 && Time.time - _clockCracked[hour] < PlateCrackSeconds;
                 // One that stops a hand: blue, breathing, and steady once stood on.
                 int blue = (trodden >> hour & 0x1000) != 0 ? 3 : (trodden >> hour & 1) != 0 ? 1 + Mathf.FloorToInt(Mathf.PingPong(Time.time * 3, 1.99f)) : 0;
-                int h = hour;
-                _clockPlates[hour].sprite = Sprites.Centered($"colossus/plate/{hour}/{light}/{(cracked ? 1 : 0)}/{blue}", () => ColossusArt.Plate(h, light / 3f, cracked, blue / 3f));
+                int h = (hour + _clockShift) % World.DialPlates;
+                _clockPlates[hour].sprite = Sprites.Centered($"colossus/plate/{h}/{light}/{(cracked ? 1 : 0)}/{blue}", () => ColossusArt.Plate(h, light / 3f, cracked, blue / 3f));
             }
             // Time stopped: the grey comes over in a third of a second, and goes as the first of what it holds is let go.
             bool stopped = boss != null && Time.time < _clockHeldUntil;
@@ -415,14 +441,16 @@ namespace Game.Client
                 _clockGrey.transform.localPosition = new Vector3(eye.x, eye.y, 0);
                 _clockGrey.color = new Color(0.26f, 0.33f, 0.46f, 0.42f * _clockStill);
             }
-            Tick(boss, stopped);
+            Tick(boss, stopped, jumping && !_clockJumping);
+            _clockJumping = jumping;
         }
 
-        // The great clock's ticking: a second apart, quicker with each phase; slower and slower as time stops.
-        void Tick(EntityView? boss, bool stopped)
+        // The great clock's ticking: with each jump of its hands, by its own beat while it has none on the floor, and slower
+        // and slower as time stops.
+        void Tick(EntityView? boss, bool stopped, bool jumps)
         {
-            if (!(boss is EntityView one) || one.BossState == BossState.Dormant || Time.time < _clockTickAt) return;
-            float apart = one.Phase >= 3 ? 0.5f : one.Phase == 2 ? 0.72f : 1;
+            if (!(boss is EntityView one) || one.BossState == BossState.Dormant || !jumps && Time.time < _clockTickAt) return;
+            float apart = World.ClockBeat(one.Phase) * (jumps ? 1.4f : 1);
             if (stopped) apart = Mathf.Lerp(apart, 1.4f, _clockStill);
             _clockTickAt = Time.time + apart;
             _clockTock = !_clockTock;

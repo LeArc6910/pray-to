@@ -2,29 +2,30 @@ using System;
 
 namespace Game.Client
 {
-    // What a hand, a wheel or a face of the colossus's is made of: gold as it goes, ice while time stands, violet as it is
-    // wound back.
+    // What a hand, a wheel or a face of the colossus's is made of: gold as it goes, ice while time stands, and old bronze
+    // gone green where it is wound back past its years.
     enum ClockStuff : byte
     {
         Gold,
         Ice,
-        Violet,
+        Aged,
     }
 
     // The pictures of the royal colossus's beats (Docs/BossRework.md 4.4): the hands that hang over what time holds, the
-    // number each will fall by, the wheels that roll over the floor, and the face that stands over the hall.
+    // number each will fall by, the wheels that roll over the floor, the great pendulum, the face that stands over the
+    // hall, and the strokes of the dial its blows leave in the floor.
     static partial class ColossusArt
     {
         static readonly Rgba[] Ice =
         {
             new Rgba(12, 22, 44), new Rgba(28, 58, 96), new Rgba(62, 118, 164), new Rgba(120, 188, 222), new Rgba(188, 234, 250), new Rgba(250, 255, 255),
         };
-        static readonly Rgba[] Backward =
+        static readonly Rgba[] Verdigris =
         {
-            new Rgba(20, 10, 40), new Rgba(52, 30, 96), new Rgba(96, 60, 162), new Rgba(152, 104, 222), new Rgba(204, 168, 255), new Rgba(246, 234, 255),
+            new Rgba(16, 22, 26), new Rgba(40, 52, 48), new Rgba(58, 96, 86), new Rgba(79, 143, 126), new Rgba(146, 196, 164), new Rgba(238, 240, 200),
         };
 
-        static Rgba[] StuffOf(ClockStuff stuff) => stuff == ClockStuff.Ice ? Ice : stuff == ClockStuff.Violet ? Backward : Brass;
+        static Rgba[] StuffOf(ClockStuff stuff) => stuff == ClockStuff.Ice ? Ice : stuff == ClockStuff.Aged ? Verdigris : Brass;
 
         public const int NeedleHalf = 15;
 
@@ -106,37 +107,136 @@ namespace Game.Client
             return image;
         }
 
-        static readonly string[][] Numbers =
+        // How wide the pendulum's picture is each side of its rod, and how far short of its end its weight's middle hangs.
+        public const int BobHalf = 46;
+
+        // The great pendulum lying along its way, hung by its left edge: two rods with bars across them, and near the end a
+        // round weight of old bronze, green in its grooves, with a stroke for each hour round its rim.
+        public static PixelImage Pendulum(int length)
         {
-            new[] { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." },
+            const int h = BobHalf * 2 + 1;
+            const float bob = BobHalf - 4;
+            var image = new PixelImage(length, h);
+            float at = length - BobHalf - 6;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < length; x++)
+                {
+                    float v = BobHalf - y, u = x - at, far = (float)Math.Sqrt(u * u + v * v), side = Math.Abs(v);
+                    Rgba c;
+                    if (far <= bob)
+                    {
+                        float light = (v - u) / Math.Max(1, far), share = far / bob;
+                        double hour = (Math.Atan2(v, u) / (2 * Math.PI) + 1) * 12;
+                        float across = (float)(Math.Abs(hour - Math.Round(hour)) * 2 * Math.PI / 12 * far);
+                        bool old = PixelNoise.Value(x / 3, y / 3, 77) > 0.62f;
+                        if (share > 0.96f) c = Brass[light > 0.2f ? 5 : 1];
+                        else if (share > 0.84f) c = Brass[light > 0.5f ? 4 : light > -0.6f ? 3 : 2];
+                        else if (share > 0.8f) c = Verdigris[0];
+                        else if (share > 0.62f) c = across < 1.3f ? Brass[4] : old ? Verdigris[3] : Verdigris[2];
+                        else if (share > 0.58f) c = Bronze[1];
+                        else if (share > 0.2f) c = old && light < 0.3f ? Verdigris[3] : Bronze[light > 0.6f ? 4 : light > -0.4f ? 3 : 2];
+                        else c = share > 0.15f ? Bronze[1] : Brass[light > 0 ? 5 : 3];
+                    }
+                    else if (x > at) continue;
+                    else if (side > 3.2f && side < 6.8f) c = Brass[v > 0 ? side > 5.6f ? 5 : 3 : side > 5.6f ? 1 : 2];
+                    else if (side <= 9 && x % 40 < 5) c = Bronze[x % 40 == 0 ? 5 : x % 40 < 3 ? 3 : 1];
+                    // Where it narrows onto its weight.
+                    else if (at - x < bob + 12 && side < 12) c = Bronze[v > 6 ? 4 : v > -4 ? 3 : 2];
+                    else continue;
+                    image[x, y] = c;
+                }
+            return image.Outlined(Bronze[0]);
+        }
+
+        static readonly string[][] Digits =
+        {
+            new[] { ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." },
+            new[] { ".#", "##", ".#", ".#", ".#", ".#", ".#" },
             new[] { ".###.", "#...#", "....#", "..##.", ".#...", "#....", "#####" },
             new[] { ".###.", "#...#", "....#", "..##.", "....#", "#...#", ".###." },
             new[] { "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#." },
             new[] { "#####", "#....", "####.", "....#", "....#", "#...#", ".###." },
             new[] { ".###.", "#....", "####.", "#...#", "#...#", "#...#", ".###." },
+            new[] { "#####", "....#", "...#.", "...#.", "..#..", "..#..", "..#.." },
+            new[] { ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###." },
+            new[] { ".###.", "#...#", "#...#", ".####", "....#", "....#", ".###." },
         };
 
-        // The number a held blow will fall by (1 to 6), on a little face of its own.
+        // A number (to 99) on a little face of its own: what a held blow will fall by, and how often its bell has tolled.
         public static PixelImage Number(int number, ClockStuff stuff)
         {
-            const int size = 23;
+            string word = Math.Max(0, Math.Min(99, number)).ToString();
+            int wide = -1;
+            foreach (char digit in word) wide += Digits[digit - '0'][0].Length + 1;
+            int size = word.Length > 1 ? 29 : 23, middle = size / 2;
             var image = new PixelImage(size, size);
             var c = StuffOf(stuff);
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    float u = x - size / 2, v = y - size / 2, far = (float)Math.Sqrt(u * u + v * v);
-                    if (far > 11.3f) continue;
-                    image[x, y] = far > 10.2f ? c[0] : far > 8.4f ? v < 0 ? c[4] : c[2] : c[0].Mix(c[1], 0.35f).WithAlpha(235);
+                    float u = x - middle, v = y - middle, far = (float)Math.Sqrt(u * u + v * v), rim = middle + 0.3f;
+                    if (far > rim) continue;
+                    image[x, y] = far > rim - 1.1f ? c[0] : far > rim - 2.9f ? v < 0 ? c[4] : c[2] : c[0].Mix(c[1], 0.35f).WithAlpha(235);
                 }
-            var rows = Numbers[Math.Max(1, Math.Min(Numbers.Length, number)) - 1];
-            for (int y = 0; y < rows.Length; y++)
-                for (int x = 0; x < rows[y].Length; x++)
-                    if (rows[y][x] == '#') image.Fill(7 + x * 2, 5 + y * 2, 2, 2, y < 4 ? c[5] : c[4]);
+            int at = middle + 1 - wide;
+            foreach (char digit in word)
+            {
+                var rows = Digits[digit - '0'];
+                for (int y = 0; y < rows.Length; y++)
+                    for (int x = 0; x < rows[y].Length; x++)
+                        if (rows[y][x] == '#') image.Fill(at + x * 2, middle - 6 + y * 2, 2, 2, y < 4 ? c[5] : c[4]);
+                at += (rows[0].Length + 1) * 2;
+            }
             return image;
         }
 
-        // The face that stands over the hall as time stops or is wound back: rings of light, a stroke for each minute and
+        // What its blow leaves in the floor (written over the shared scar's buffer): no cracks but the strokes of a dial,
+        // cut round where the blow came from, a short one for each minute and a long one for each hour, ring within ring,
+        // the gilt still bright on one side of the cut. The floor between them is left as it was.
+        public static void TickScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            const float ring = 30;
+            int w = field.Width, h = field.Height;
+            // A round mark is a small dial of its own; a wedge or a ring is part of the great one.
+            bool own = field.Form == HazardForm.Circle;
+            int turned = (int)(PixelNoise.Hash(seed, 5, 71) % 60);
+            for (int y = 0; y < h; y++)
+            {
+                int row = (flip ? h - 1 - y : y) * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int at = row + x * 4, depth = field.Depth[y * w + x];
+                    buffer[at + 3] = 0;
+                    if (depth < 1) continue;
+                    float u = (x + 0.5f - field.OriginX) * field.Scale, v = (field.OriginY - y - 0.5f) * field.Scale;
+                    float far = (float)Math.Sqrt(u * u + v * v), inward = depth * field.Scale;
+                    double minute = (Math.Atan2(v, u) / (2 * Math.PI) + 1) * 60, near = Math.Round(minute);
+                    // Pixels to one side of the stroke; which it is, the hours' lying on the great face's own numbers.
+                    float across = (float)((minute - near) * 2 * Math.PI / 60 * far);
+                    bool hour = ((int)near + (own ? turned : 0)) % 5 == 0;
+                    float along;
+                    if (own) along = inward - 3;
+                    else
+                    {
+                        if (far < ring * 1.5f && !hour) continue;
+                        along = far % ring;
+                    }
+                    if (along < 0 || along >= (hour ? 11 : 5)) continue;
+                    if (own && far < 14 && !hour) continue;
+                    float half = hour ? 1.5f : 0.8f;
+                    if (Math.Abs(across) > half + 0.9f) continue;
+                    bool cut = across < half - 0.8f && across > -half;
+                    if (!cut && across < 0) continue;
+                    var c = cut ? Bronze[0] : PixelNoise.Value((int)near, (int)(far / ring), 13 + seed) > 0.7f ? Patina : Brass[hour ? 4 : 3];
+                    buffer[at] = c.R;
+                    buffer[at + 1] = c.G;
+                    buffer[at + 2] = c.B;
+                    buffer[at + 3] = (byte)(cut ? 215 : 190);
+                }
+            }
+        }
+
+        // The face that stands over the hall as time stops, is wound back or tolls, and round a number it spares: rings of light, a stroke for each minute and
         // a longer one for each hour, nothing between them.
         public static PixelImage Halo(int radius, ClockStuff stuff)
         {

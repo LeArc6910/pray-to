@@ -3288,12 +3288,6 @@ async function dial(browser) {
       if (!pc && !strong && from === 1) continue;
       await game.send(`heal; clear; goto boss ${id}`);
       await rest(1000);
-      if (attack === 'wind_back') {
-        // It winds back what it did last: something is to have been done.
-        await quiet();
-        await game.send(`heal; boss ${id} use hour_bell`);
-        await rest(4500);
-      }
       await quiet();
       const before = (await game.state()).dial;
       await game.send(`heal; boss ${id} use ${attack}`);
@@ -3307,8 +3301,7 @@ async function dial(browser) {
         const grey = await game.until(t => t.dial.still > 0.3, 1200, game.state);
         check(!!grey, `시간 정지: 화면이 잿빛이 된다 (${grey ? grey.dial.still : s.dial.still})`);
       }
-      if (strong) check(s.dial.needles - before.needles >= 6, `${name}: 멈춘 바늘이 떠 있다 (${s.dial.needles - before.needles})`);
-      if (strong || attack === 'hour_bell') check(s.dial.numbers > before.numbers, `${name}: 떨어질 차례가 숫자로 보인다 (${s.dial.numbers - before.numbers})`);
+      if (attack === 'time_stop') check(s.dial.numbers - before.numbers >= 6, `${name}: 멈춘 톱니가 떨어질 차례를 달고 떠 있다 (${s.dial.numbers - before.numbers})`);
       await shot(attack, `${name} 전조`);
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${attack}-hit`, `${name} 터진 순간`);
@@ -3316,20 +3309,20 @@ async function dial(browser) {
         await rest(attack === 'arm_slam' ? 500 : 900);
         s = await game.state();
         if (attack === 'cog_shot') check(s.dial.wheels > before.wheels, `${name}: 톱니가 구른다 (${s.dial.wheels - before.wheels})`);
-        if (attack === 'arm_slam') check(s.dial.numbers > before.numbers, `${name}: 갈라진 금이 숫자를 달고 멈춰 있다 (${s.dial.numbers - before.numbers})`);
-        if (attack === 'wind_back') check(s.dial.wound > before.wound, `${name}: 앞 공격이 보랏빛으로 되풀이된다 (${s.dial.wound - before.wound})`);
+        if (attack === 'arm_slam') check(s.dial.needles > before.needles, `${name}: 두 팔의 바늘이 칸마다 끊어 돈다 (${s.dial.needles - before.needles})`);
+        if (attack === 'wind_back') check(s.dial.wound > before.wound, `${name}: 큰 추가 판을 가로질러 흔들린다 (${s.dial.wound - before.wound})`);
         await shot(`${attack}-later`, `${name}: 이어지는 박자`);
       }
       if (attack === 'noon_bell') {
         await rest(900);
         s = await game.state();
         check(s.dial.cracked > 0, `정오의 종: 터진 자리의 숫자 판에 금이 간다 (${s.dial.cracked})`);
-        await shot('noon_bell-later', '정오의 종: 조각이 차례로 터지는 중');
+        await shot('noon_bell-later', '정오의 종: 열두 번 울리며 비는 숫자가 한 칸씩 돈다');
       }
       if (attack === 'time_stop') {
         await rest(350);
         s = await game.state();
-        await shot('time_stop-later', '시간 정지: 색이 돌아오며 바늘이 차례로 떨어진다');
+        await shot('time_stop-later', '시간 정지: 색이 돌아오며 톱니가 차례로 떨어진다');
         const back = await game.until(t => t.dial.still < 0.05, 5000, game.state);
         check(!!back, `시간 정지: 색이 돌아온다 (${back ? back.dial.still : s.dial.still})`);
       }
