@@ -145,3 +145,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 왕국 거신 개성판 끝(persona/royal_colossus df9e075b, 비교 페이지 반영). 봇 승률 크게 낮아짐(늘 구름 20/20→14, 20% 놓침 18→8). 박자 0.8·0.7·0.6초, 종 3~8번으로 개성표와 다름. 합칠 때 WorldView.Hazards·BossFx.Surge·World.BossBeats·World.Boss 확인, 안 쓰는 ReverseSweeps·HurrySweeps, BossRework 4.4 갱신. 옛 마왕이 끝나면 카일 시작.
 - 옛 마왕 개성판 끝(persona/old_demon_king 2ddc14f6, 비교 페이지 반영). 발자국이 공격 자리를 정함. 봇은 지금 게임과 비슷. 평타 넓이 77→69%, 한순간 49→35%(박자는 늘음). 합칠 때 새 .cs 2개 .meta, BossRework 3절에 steps·stride 설명. 마지막으로 용사 카일(hero_kyle) 시작.
 - 용사 카일 개성판 끝(persona/hero_kyle 19fdbcb3, 비교 페이지 반영). 앞 반쪽→뒤 반쪽을 없애고 헛읽기·허수아비 추가, 판정·봇은 지금 게임과 비슷. 합칠 때 CueMisread=40 등 끝에 붙인 열거형 번호 확인, Protocol.Version 올림. 남음: echo_general iai→back, echo_samurai back의 반쪽→반쪽(메아리 맞출 때). 이것으로 19보스 개성판이 모두 끝났고 사람의 고르기·코멘트를 기다린다.
+- 사람: 평타가 커져 필살기가 필살기 같지 않다. 답 "시구레 시안 만들기" → 시구레 필살기 시안 session_01SfAJxiNGfSqpejd9PhFgLx(가지 persona/shrine_samurai_ult, 필살기 전용 연출·고유 규칙·평타는 약하게 누름). 시구레만, 게임 적용 없음. 다른 보스는 사람이 시안을 본 뒤.
