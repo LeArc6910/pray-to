@@ -70,9 +70,12 @@ namespace Game.Client
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "patterns", boss.Id);
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();
-            var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") || options.ContainsKey("--portrait"), Portrait = options.ContainsKey("--portrait"), Announce = options.ContainsKey("--announce") };
+            var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") };
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
+            stage.Portrait = options.ContainsKey("--portrait");
+            stage.Wide |= stage.Portrait;
+            stage.Announce = options.ContainsKey("--announce");
             // (The phases only go up, so what a floor shows is taken in its phase's turn.)
             var films = attacks.Select(a => (Phase: a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min(), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
                 .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);

@@ -35,13 +35,13 @@ namespace Game.Client
         const float LeadSeconds = 0.4f;
         const float TailSeconds = 0.7f;
         const float MostSeconds = 9;
+        const int Tries = 10;
+        static readonly float[] Fades = { 0.5f, 1, 0 };
+        const float PairApart = 5;
         // A blow broken: how long the boss is seen down from it (its rows go on longer than any other's too).
         const float DownSeconds = 2.2f;
         // From this order on a sprite is laid on the picture, not in the world (WorldView: a finisher's cut-in).
         const int OnPicture = 29000;
-        const int Tries = 10;
-        static readonly float[] Fades = { 0.5f, 1, 0 };
-        const float PairApart = 5;
         const int PixelsPerTile = 16;
         // The world of the test ground (Client/TestGround.Seed): every boss has its place in it.
         const ulong Seed = 20261126;

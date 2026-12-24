@@ -101,7 +101,7 @@ namespace Game.Core.Tests
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
             Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
-            CollectionAssert.AreEqual(new[] { "cutren1", "lotus1", "cutren2", "lotus2", "cutren3", "lotus3" }, renka.Beats.OrderBy(b => b.At).Select(b => b.Id));
+            CollectionAssert.AreEqual(new[] { "cutren1", "lotus1", "cutren2", "lotus2", "heart2", "cutren3", "lotus3", "heart3" }, renka.Beats.OrderBy(b => b.At).Select(b => b.Id));
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, renka.Beats.Where(b => b.Id.StartsWith("cutren")).OrderBy(b => b.At).Select(b => b.Again));
         }
 

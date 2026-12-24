@@ -187,6 +187,34 @@ namespace Game.Core.Tests
             Assert.That(whole, Is.InRange(7.5f, 10));
         }
 
+        // Nobody waits any of it out on one petal: whichever one stands on is among those it cuts next, both times.
+        [Test]
+        public void ThePetalStoodOnIsAlwaysAmongThoseTheOugiCutsNext()
+        {
+            static bool Opens(string id, char act) => id != null && id.StartsWith("open") && id[id.Length - 1] == act;
+            for (int k = 0; k < 6; k++)
+            {
+                var world = Court(out var boss, out var player);
+                boss.Phase = 3;
+                var first = player.Position = boss.Home + Vec2.FromAngle(0.4f + MathF.PI / 3 * k) * World.PetalOut;
+                Vec2 spoke = default, second = default;
+                var marks = Ougi(world, boss, () =>
+                {
+                    var now = world.Hazards.Where(h => IdOf(boss, h) != null).ToList();
+                    if (spoke.LengthSquared == 0 && now.Count > 0) spoke = now[0].Direction;
+                    var open = now.Where(h => Opens(IdOf(boss, h), '2')).ToList();
+                    if (open.Count == 0 || second.LengthSquared > 0) return;
+                    // Over to one of the three that are left, another each time round.
+                    var left = Clear(boss, spoke, open);
+                    Assert.AreEqual(3, left.Count);
+                    second = player.Position = boss.Home + Vec2.FromAngle(spoke.Angle + MathF.PI / 6 + MathF.PI / 3 * left[k % 3]) * World.PetalOut;
+                });
+                Assert.IsTrue(marks.Any(m => Opens(m.Id, '2') && m.Hazard.Contains(first, World.PlayerRadius)), $"the second, on petal {k}");
+                Assert.Greater(second.LengthSquared, 0);
+                Assert.IsTrue(marks.Any(m => Opens(m.Id, '3') && m.Hazard.Contains(second, World.PlayerRadius)), $"the third, on petal {k}");
+            }
+        }
+
         [Test]
         public void EachSheathingOfTheOugiIsABlowOfItsOwn()
         {
@@ -234,10 +262,10 @@ namespace Game.Core.Tests
             else Assert.AreEqual(World.Ticks(World.SamuraiBrokenSeconds), down, 2);
         }
 
-        // Somewhere on the floor that nothing marked now reaches.
+        // Somewhere on the floor that nothing about to fall reaches (what falls later is gone from by then).
         static Vec2 Refuge(World world, Boss boss, Player player)
         {
-            var marks = world.Hazards.Where(h => h.Source == boss.Id).ToList();
+            var marks = world.Hazards.Where(h => h.Source == boss.Id && h.ResolveTick - world.Tick <= World.Ticks(0.25f)).ToList();
             bool Clear(Vec2 at) => marks.All(h => !h.Contains(at, World.PlayerRadius + 0.1f));
             if (Clear(player.Position)) return player.Position;
             for (float far = 3; far < 9; far += 0.5f)
@@ -266,13 +294,16 @@ namespace Game.Core.Tests
                     boss.Phase = phase;
                     var lines = new Dictionary<int, Hazard>();
                     var trail = new List<(long Tick, Vec2 At, bool Own)>();
+                    // Of that attack alone: down after it, or on to another, what it does next may fall after we stop looking.
+                    bool over = false;
                     Assert.IsTrue(world.ForceAttack(boss, attack.Id));
-                    Run(world, 10, () =>
+                    Run(world, 11, () =>
                     {
+                        over |= boss.State == BossState.Stun || boss.Attack?.Id != attack.Id;
                         if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
                         if (attack.Shape == AttackShape.Counter && boss.State == BossState.Telegraph) world.Hurt(boss, player, 1);
                         trail.Add((world.Tick, boss.Position, boss.State != BossState.Recover && boss.State != BossState.Telegraph));
-                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !Opens(id))) lines[hazard.Id] = hazard;
+                        if (!over) foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !Opens(id))) lines[hazard.Id] = hazard;
                     });
                     string where = $"{attack.Id} in phase {phase}";
                     bool finisher = Finishers.Contains(attack.Id);
@@ -377,6 +408,8 @@ namespace Game.Core.Tests
 
         // Its second phase's finisher (Docs/BossUltimate.md): lotuses open where it ran last, and there alone. Every other
         // cut of its is run from; this one is run to, and of two or three only the last. Wherever one stands, by the wall too.
+        // But not straight back to: from the second on the flower's heart bursts on that way, at the spot nearest whom it is
+        // after, and there is floor enough on both sides of it or, by the wall, on one.
         [Test]
         public void WhereTheRenkaRanLastIsTheOnlyFloorLeft()
         {
@@ -397,6 +430,17 @@ namespace Game.Core.Tests
                         Assert.AreEqual(1, falls.Select(f => f.Hazard.ResolveTick).Distinct().Count(), $"{which}: all at once");
                         Assert.Greater(falls[0].Hazard.ResolveTick, cuts.Last().Hazard.ResolveTick, $"{which}: after the last of its cuts");
                         var last = cuts.Last().Hazard;
+                        var hearts = marks.Where(m => m.Id == "heart" + lotus).Select(m => m.Hazard).ToList();
+                        Assert.AreEqual(lotus == 1 ? 0 : 1, hearts.Count, which);
+                        foreach (var heart in hearts)
+                        {
+                            Assert.AreEqual(falls[0].Hazard.ResolveTick, heart.ResolveTick, $"{which}: with the rest");
+                            var toward = heart.Position - player.Position;
+                            float along = Vec2.Dot(heart.Position - last.Position, last.Direction);
+                            Assert.Less(Vec2.Distance(heart.Position, last.Position + last.Direction * along), 0.05f, $"{which}: on the way");
+                            if (along > 0.05f && along < last.Size - 0.05f) Assert.Less(Math.Abs(Vec2.Dot(toward, last.Direction)), 0.05f, $"{which}: straight across from whom it is after");
+                        }
+                        bool Bursts(Vec2 spot) => hearts.Any(h => h.Contains(spot, World.PlayerRadius));
                         Vec2 way = last.Direction, side = new Vec2(-way.Y, way.X);
                         bool Falls(Vec2 spot) => falls.Any(f => f.Hazard.Contains(spot, World.PlayerRadius));
                         int refuge = 0, floor = 0;
@@ -409,12 +453,13 @@ namespace Game.Core.Tests
                                 floor++;
                                 if (aside < World.LotusWay / 2 - World.PlayerRadius - 0.05f)
                                 {
+                                    if (Bursts(spot)) continue;
                                     refuge++;
                                     Assert.IsFalse(Falls(spot), $"{which}: safe on the way at {x}, {y}");
                                 }
                                 else if (aside > World.LotusWay / 2 + World.PlayerRadius + 0.05f) Assert.IsTrue(Falls(spot), $"{which}: and nowhere else, at {x}, {y}");
                             }
-                        Assert.Greater(refuge, 20, which);
+                        Assert.Greater(refuge, 20, $"{which}: and room there");
                         Assert.Less(refuge, floor / 5, $"{which}: most of the floor is lost");
                     }
                     // The runs of a lot each turn on from the one before, so where it runs last is not where it ran first.
@@ -457,6 +502,7 @@ namespace Game.Core.Tests
         [TestCase("cutren1")]
         [TestCase("lotus2")]
         [TestCase("lotus3")]
+        [TestCase("heart3")]
         [TestCase(null)]
         public void WithNobodyCaughtInTheRenkaItIsItThatFalls(string by)
         {

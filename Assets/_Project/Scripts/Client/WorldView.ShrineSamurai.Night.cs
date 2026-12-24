@@ -21,8 +21,8 @@ namespace Game.Client
 
         // The renka: a brush paints her on a sheet at one side of the picture, and behind it the court is gone and a pond in
         // its place that is only ink on paper. Each of her flashes is a stroke across it. Where the last of them ran,
-        // lotuses come up one after another, the only colour there: on them is the one place to stand, and as they are
-        // open all the rest of the pond is struck with ink. At the end nothing tears: the paper pales, petals coming down.
+        // lotuses come up one after another, the only colour there: on them is the one place to stand (but for where they
+        // stay shut, under the mark of the flower's heart), and as they are open all the rest of the pond is struck with ink. At the end nothing tears: the paper pales, petals coming down.
         sealed class SamuraiInk : UltimateScene
         {
             static readonly Color Brush = new Color(0.1f, 0.08f, 0.12f), Blush = new Color(1f, 0.62f, 0.76f);
@@ -171,11 +171,13 @@ namespace Game.Client
             protected override void Moves(float strength)
             {
                 float now = Time.time, px = 1f / Sprites.PixelsPerUnit;
-                HazardState? mark = null;
+                HazardState? mark = null, heart = null;
                 float progress = 0;
                 foreach (var view in View._client.Hazards())
                 {
-                    if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || SamuraiArt.StrokeOf(beat.Id) != SamuraiStroke.Bloom) continue;
+                    if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat)) continue;
+                    if (view.State.Shape == HazardShape.Circle) heart = view.State;
+                    if (SamuraiArt.StrokeOf(beat.Id) != SamuraiStroke.Bloom) continue;
                     (mark, progress) = (view.State, view.Progress);
                 }
                 // The way itself: as the marks beside it come, a pale bed the width of what they leave, and lotuses along it.
@@ -231,11 +233,14 @@ namespace Game.Client
                 foreach (var bloom in _way)
                 {
                     int frame = Mathf.Clamp(Mathf.FloorToInt((now - bloom.Comes) / 0.09f), -1, SamuraiInkArt.BloomFrames - 1);
+                    // Shut where the heart of it is to burst: what is open is what can be stood on.
+                    bool shut = heart is HazardState burst && (bloom.At - At3(burst.Position)).magnitude < burst.Size + 0.3f;
+                    if (shut) frame = Mathf.Min(frame, 0);
                     bloom.Renderer.enabled = frame >= 0;
                     if (frame < 0) continue;
                     bloom.Renderer.sprite = BloomOf(frame)();
                     bloom.Renderer.transform.localPosition = bloom.At;
-                    bloom.Renderer.color = Color.white;
+                    bloom.Renderer.color = shut ? new Color(0.6f, 0.4f, 0.5f) : Color.white;
                 }
                 // Called off with the marks still there.
                 if (!lies && _way.Count > 0 && !mark.HasValue) Clear();

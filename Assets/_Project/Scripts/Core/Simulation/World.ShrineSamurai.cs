@@ -97,6 +97,9 @@ namespace Game.Core
             Vec2 _from, _way, _last;
             // The last of what is on its way: when it falls, its middle and its end.
             (long Tick, Vec2 Middle, Vec2 End)? _stroke;
+            // The one it goes home from, and when it is to be home by (Sheathe).
+            (long Tick, Vec2 Middle, Vec2 End)? _leaves;
+            long _home;
             // Where that ends, and the middle and the turn of the figure it is drawing.
             Vec2? _tip;
             Vec2 _heart;
@@ -127,6 +130,8 @@ namespace Game.Core
             static bool Last(BossBeat beat) => beat.Id.EndsWith("3", StringComparison.Ordinal);
             // All of the floor but the way it last cut.
             static bool Flowers(BossBeat beat) => Is(beat, "lotus");
+            // And the heart of the flower on that way (its old "heart" is where it stands).
+            static bool Hearts(BossBeat beat) => beat.Id == "heart2" || beat.Id == "heart3";
             static bool Back(BossBeat beat) => beat.Id.EndsWith("b", StringComparison.Ordinal);
 
             // What another attack left hanging (it was broken off) is not this one's: every line that opens is one it runs.
@@ -139,7 +144,8 @@ namespace Game.Core
                 _petals.Clear();
                 _opened.Clear();
                 _next = null;
-                _stroke = null;
+                _stroke = _leaves = null;
+                _home = 0;
                 _tip = null;
                 _heart = Boss.Position;
                 if (attack.Id == Ougi) _turn = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9100 + (ulong)Boss.Id).NextFloat() * 2 * MathF.PI;
@@ -204,6 +210,7 @@ namespace Game.Core
                 if (beat.Shape == HazardShape.Arc) return new[] { Aside(run, target) };
                 // It opens where its last dash has brought it, and once more back where that set out.
                 if (beat.Id == "bloomb") return new[] { new DeviceSpot(Run(Boss.ChargeFrom, Boss.ChargeFrom).At, Boss.Facing) };
+                if (Hearts(beat)) return Cuts.Count == 0 ? Array.Empty<DeviceSpot>() : new[] { Heart(Cuts[Cuts.Count - 1], target) };
                 if (beat.Shape == HazardShape.Circle) return new[] { new DeviceSpot(Is(beat, "heart") ? Run(_heart, _heart).At : Tip, Boss.Facing) };
                 if (Is(beat, "gust"))
                 {
@@ -265,6 +272,9 @@ namespace Game.Core
                 if (Is(beat, "cutheart")) return Through(Boss.Home, Vec2.FromAngle(_turn + MathF.PI / beat.Again * run), beat.Size);
                 if (Is(beat, "cutrim") || Is(beat, "cutlast") || beat.Id == Feint)
                 {
+                    // Whichever petal whom it is after stands on is always among those cut: nobody waits all of it out on one.
+                    if (beat.Id == "cutrim" && run == 0 && PetalOf(target.Position) % 2 != 0) _turn += MathF.PI / 3;
+                    if (beat.Id == Feint && run == 0 && PetalOf(target.Position) == 1) _turn += MathF.PI * 2 / 3;
                     // Across every other petal; then across the three that are left, the first of them only grazed.
                     int of = beat.Id == Feint ? 0 : Is(beat, "cutlast") ? run + 1 : run;
                     var petal = Vec2.FromAngle(_turn + MathF.PI / 6 + MathF.PI * 2 / 3 * of + (Is(beat, "cutrim") ? 0 : MathF.PI / 3));
@@ -316,6 +326,18 @@ namespace Game.Core
                 var on = target.Position - Tip;
                 return Run(Tip, Tip + (on.LengthSquared > 0.01f ? on.Normalized : Boss.Facing) * Math.Clamp(on.Length + StrokePast, LeastStroke, beat.Size));
             }
+
+            // Which of the flower's six it is, counted round from the first line.
+            int PetalOf(Vec2 at)
+            {
+                var from = at - Boss.Home;
+                int petal = (int)MathF.Floor((MathF.Atan2(from.Y, from.X) - _turn) / (MathF.PI / 3)) % 6;
+                return petal < 0 ? petal + 6 : petal;
+            }
+
+            // On that way, at the spot nearest whom it is after: straight back onto it is into the flower's heart, and one goes
+            // aslant to where there is none.
+            static DeviceSpot Heart(SamuraiCut cut, Player target) => new DeviceSpot(cut.At + cut.Way * Math.Clamp(Vec2.Dot(target.Position - cut.At, cut.Way), 0, cut.Length), cut.Way);
 
             // The floor on either side of a cut, as far as there is any.
             IReadOnlyList<DeviceSpot> Beside(SamuraiCut cut)
@@ -389,7 +411,7 @@ namespace Game.Core
                     return;
                 }
                 // At the end of the way it cut, on it, and there until the blade is home.
-                if (Flowers(beat))
+                if (Flowers(beat) || Hearts(beat))
                 {
                     if (_stroke is (long, Vec2, Vec2) cut && cut.Tick < hazard.ResolveTick - SeenLate) Go(cut.End, cut.End, hazard.ResolveTick);
                     return;
@@ -413,6 +435,7 @@ namespace Game.Core
             {
                 long lands = falls - SeenLate;
                 if (_stroke is (long, Vec2, Vec2) last && last.Tick == lands) return;
+                (_leaves, _home) = (_stroke, falls);
                 float from = World.Tick;
                 if (_stroke is (long, Vec2, Vec2) cut && cut.Tick >= World.Tick)
                 {
@@ -435,7 +458,11 @@ namespace Game.Core
                 long lands = falls - SeenLate;
                 if (Finishing)
                 {
+                    // One more laid with the flower already opening: out of its heart, and home again by then.
+                    bool again = _stroke is (long, Vec2, Vec2) home && home.Tick == _home - SeenLate && lands < home.Tick;
+                    if (again) _stroke = _leaves;
                     Sweep(from, to, lands);
+                    if (again) Sheathe(_home);
                     return;
                 }
                 var middle = Vec2.Lerp(from, to, 0.5f);
@@ -643,7 +670,8 @@ namespace Game.Core
                 _petals.Clear();
                 _opened.Clear();
                 _next = null;
-                _stroke = null;
+                _stroke = _leaves = null;
+                _home = 0;
                 _tip = null;
                 _stale = _fallen.Count > 0;
                 _fallen.Clear();

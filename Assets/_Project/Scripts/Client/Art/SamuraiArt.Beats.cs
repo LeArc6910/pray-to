@@ -33,7 +33,7 @@ namespace Game.Client
             : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
             : beat is "ring" or "moon" or "spin" or "spin2" or "turn" or "core" ? SamuraiStroke.Round
             : beat.StartsWith("gust", System.StringComparison.Ordinal) ? SamuraiStroke.Gust
-            : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat.StartsWith("bloom", System.StringComparison.Ordinal) || beat is "heart" or "fall" ? SamuraiStroke.None
+            : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat.StartsWith("bloom", System.StringComparison.Ordinal) || beat.StartsWith("heart", System.StringComparison.Ordinal) || beat == "fall" ? SamuraiStroke.None
             : SamuraiStroke.Sweep;
 
         // The click comes this long before the first of the cuts opens.

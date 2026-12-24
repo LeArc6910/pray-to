@@ -64,9 +64,9 @@ namespace Game.Core
 
         void WorkBeats(Boss boss, List<Player> fighters)
         {
+            JudgeUltimate(boss, fighters);
             if (boss.Definition.Attacks.Any(a => a.Beats.Count > 0)) Stride(fighters);
             if (boss.Definition.ReadsHabits) boss.Habit = HabitOf(fighters.FirstOrDefault(p => p.Id == boss.TargetId));
-            JudgeUltimate(boss, fighters);
             boss.Device?.Work(fighters);
             var score = boss.Score;
             if (score == null) return;

@@ -1187,6 +1187,8 @@ namespace Game.Core
         internal bool OpensPhase { get; set; }
         // Where a burrow or a leap comes down.
         internal Vec2 LandAt { get; set; }
+        // Its finisher under way, judged once the last mark of it has fallen (World.Ultimate.cs).
+        internal World.UltimateRun Ultimate { get; set; }
         // A run across the whole arena (EB6 N16): where beyond the rim it comes from.
         internal Vec2 PassFrom { get; set; }
         // A long body's way from the head back (a unit vector, BossDefinition.Floats): it swings after the head.
@@ -1202,7 +1204,6 @@ namespace Game.Core
         internal List<World.Crossing> Crossings { get; } = new List<World.Crossing>();
         // A beaten attack under way: the beats still to be laid, and where the last ones were (World.BossBeats.cs).
         internal World.BeatScore Score { get; set; }
-        internal World.UltimateRun Ultimate { get; set; }
         // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
         internal World.BossDevice Device { get; set; }
         // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).
