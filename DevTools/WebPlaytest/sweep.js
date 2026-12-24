@@ -1242,6 +1242,8 @@ async function general(browser) {
     await game.wait(1500);
     const before = await game.state();
     await game.send(`heal; boss mad_general use ${attack}`);
+    // A finisher shows its name for a second before its first mark.
+    if (strong) await game.until(t => t.marksShown > 0, 5000);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
     if (attack !== 'call_soldiers') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
@@ -2219,7 +2221,9 @@ async function finishers(browser) {
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
       check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow' || attack === 'ghost_cavalry', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
-      if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
+      // The mad general's two bring a place of their own over the camp instead.
+      if (boss === 'mad_general') check(s.sceneShown > 0, `${where} ${name}: 제 장면이 깔린다 (배경 ${s.sceneShown})`);
+      else if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
       if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
       if (phase === 2) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);
       await game.until(t => (t.finisherReleases || 0) > before, 20000);
@@ -2663,8 +2667,9 @@ async function order(browser) {
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
       await game.send('heal; clear; boss mad_general use meteors');
-      await game.wait(600);
-      s = await game.state();
+      s = (await game.until(t => t.nameWritten, 5000)) || await game.state();
+      check(s.nameWritten && !(s.marksShown > 0), `「불화살 일제 사격」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
+      s = (await game.until(t => t.bands >= 10 && t.volleysHeard >= 1, 5000)) || await game.state();
       // 2026-11-29 (Docs/FinisherFixesA.md): five across, then five along.
       check(s.warningSign && s.bands >= 10 && s.volleysHeard >= 1, `「불화살 일제 사격」: 띠 열(가로 다섯, 세로 다섯)과 화살비 소리 (표지 ${s.warningSign}, 띠 ${s.bands}, 소리 ${s.volleysHeard})`);
       await game.shot('order-volley', '필살 「불화살 일제 사격」: 방금 떨어진 띠로 들어간다');
