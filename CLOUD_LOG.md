@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 16:40 (KST) 개미귀신 닮음 고치기 기록
+
+- 바뀐 것: `Docs/BossRemake.md` 4.9, `Docs/Coordinator.md`. 새 패턴은 `remake/antlion`(0fbed70)에만 있다
+- 요청 대조: "닮은 공격 고치기" → 용암·광맥 포식자·장군·여왕·개미귀신 됨. 망령은 작업 중
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 16:39 (KST) 수정 여왕 닮음 고치기 기록
 
 - 바뀐 것: `Docs/BossRemake.md` 4.12, `Docs/Coordinator.md`. 새 패턴은 `remake/crystal_queen`(5adeffe)에만 있다
