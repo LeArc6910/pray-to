@@ -555,6 +555,9 @@ namespace Game.Client
         // How long the blade takes to go home between the runs of a chain.
         public static float AgainSeconds => AgainFrames.Length * FrameSeconds(SamuraiPose.Again, 0);
 
+        // The frame of the dash with both feet down, wide apart: held, she waits coiled with the bare blade behind her.
+        public const int DashPlanted = 2;
+
         // How many frames each pose has.
         public static int FramesOf(SamuraiPose pose) => pose switch
         {
