@@ -255,6 +255,10 @@ node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--
 node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
 # 같은 일을 브라우저와 배포 없이(보스 id만 바꾼다. 실제 Core 월드와 게임의 화면 코드를 Unity 없이 그린다. 흰 고리 = 플레이어, 초록 점선 고리 = 피할 자리). out/patterns/<보스>/<공격>.gif. 공격을 안 적으면 전부, "먼저>찍을 것"은 앞 공격을 안 보이게 먼저 쓴다. --list 공격 목록, --sheet 프레임표 PNG, --phase n, --dark, --out 폴더. 시계 바닥 보스(royal_colossus)는 바닥 장치 hands, ring, held, second_hand도 이름으로 찍는다. 플레이어가 맞은 공격이 있으면 끝 코드 2
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
+# 비교 페이지에 올릴 영상과 자료(순서는 Docs/BossPersonality.md 4절). --wide는 모든 공격을 같은 넓은 화면으로, movies는 gif를 mp4로(ffmpeg), version은 판정과 영상 주소를 문서 하나로
+dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
+python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
+python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
 # 역병 군단장: 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. 맞은 수에 썩은 바닥 피해는 넣지 않는다
