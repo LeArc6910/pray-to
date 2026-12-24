@@ -299,8 +299,6 @@ namespace Game.Client
             ("cave_warden", "core_burst") => new OwnFinisher(BossFx.WardenGather, FxAt.Heart, 4, BossFx.WardenBurst, FxAt.Feet, 0, BossFx.WardenScorch, 6, lift: 1),
             ("antlion", "maw") => new OwnFinisher(BossFx.AntlionGather, FxAt.Middle, 0, BossFx.AntlionMaw, FxAt.Middle, 4, BossFx.AntlionFunnel, 5),
             ("crystal_queen", "shard_hail") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
-            // A band lies across the way they fall one after another (World.LayBands): Dir turned to that way.
-            ("mad_general", "meteors") => new OwnFinisher(BossFx.GeneralGather, FxAt.Feet, 0, BossFx.GeneralVolley, FxAt.Middle, 0, BossFx.GeneralEmbers, 0, count: 5, turn: -90),
             ("black_knight", "judgement") => new OwnFinisher(BossFx.KnightGather, FxAt.Heart, 3, BossFx.KnightJudgement, FxAt.Feet, 7, BossFx.KnightRift, 7, lift: 1.4f),
             ("black_knight", "leap") => OwnOf(boss, "judgement"),
             // The ougi's second cut (finisher review B: round itself, then all but its side) has its picture too.
@@ -347,7 +345,6 @@ namespace Game.Client
             ("void_lord", "event_collapse") => OwnOf(boss, "black_holes"),
             ("tide_serpent", "abyss_roar") => OwnOf(boss, "tsunami"),
             ("antlion", "swallow") => new OwnFinisher(BossFx.AntlionGather, FxAt.Feet, 4, BossFx.AntlionMaw, FxAt.Landing, 3, BossFx.AntlionFunnel, 3),
-            ("mad_general", "ghost_cavalry") => OwnOf(boss, "meteors"),
             ("crown_wraith", "procession") => OwnOf(boss, "storm_brand"),
             ("shrine_samurai", "renka") => OwnOf(boss, "ougi"),
             _ => null,

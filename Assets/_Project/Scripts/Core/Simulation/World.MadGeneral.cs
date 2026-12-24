@@ -60,6 +60,8 @@ namespace Game.Core
             // The four squads of archers about their prey: how far off they stand, and how much ground at their feet their
             // arrows fly over.
             const float BowsOff = 6.4f, BowsNear = 4.6f;
+            // From his place to past the last corner of the gorge, whichever way they face: it is longer than his reach.
+            const float GorgeEnd = 19;
 
             Vec2 _way = new Vec2(1, 0), _pivot;
             float _shift;
@@ -172,7 +174,7 @@ namespace Game.Core
             // What a squad of archers standing off that way takes: all beyond the ground at its feet, and the camp behind it.
             void Loosed(List<DeviceSpot> squads, Vec2 off)
             {
-                float reach = Boss.ArenaRadius * 2 + 2;
+                const float reach = GorgeEnd * 2;
                 var over = Across(off);
                 var middle = _pivot + over * Vec2.Dot(Boss.Home - _pivot, over);
                 squads.Add(new DeviceSpot(middle + off * (BowsOff - BowsNear), off * -1, reach, reach));
@@ -376,7 +378,7 @@ namespace Game.Core
                             if (MathF.Abs(room) > RankFile) _side = room < 0 ? -1 : 1;
                         }
                         const float squad = RankFile * RankFiles, period = squad + RankFile;
-                        float reach = Boss.ArenaRadius + 4;
+                        const float reach = GorgeEnd;
                         var over = Across(_way);
                         var way = step % 2 == 0 ? _way : _way * -1;
                         // Where the riderless file is, from the middle of the field.

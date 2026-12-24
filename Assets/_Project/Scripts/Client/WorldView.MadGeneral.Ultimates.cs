@@ -21,6 +21,8 @@ namespace Game.Client
         struct LooseLane
         {
             public Vector3 Middle, Way;
+            // The part of it over the ground.
+            public (Vector3 Middle, float Long) Over;
             public float Deep, Born, Lands;
         }
 
@@ -31,8 +33,7 @@ namespace Game.Client
         void TrackLooseLanes()
         {
             _looseLanes.Clear();
-            var ground = SceneNow is GeneralField field ? field.Middle : (Vector3?)null;
-            if (!(ground is Vector3 middle)) return;
+            if (!(SceneNow is GeneralField)) return;
             foreach (var squad in _ghostSquads.Values)
             {
                 if (!HasLoose(squad.Kind) || squad.LostAt >= 0) continue;
@@ -40,10 +41,9 @@ namespace Game.Client
                 for (int side = -1; side <= 1; side += 2)
                 {
                     var at = squad.Middle + across * (side * (squad.Front / 2 + LooseWide / 2));
-                    if (Mathf.Abs(Vector3.Dot(at - middle, across)) > 11) continue;
                     bool known = false;
                     foreach (var lane in _looseLanes) known |= Mathf.Abs(lane.Lands - squad.Lands) < 0.1f && (lane.Middle - at).sqrMagnitude < 0.3f;
-                    if (!known) _looseLanes.Add(new LooseLane { Middle = at, Way = squad.Way, Deep = squad.Deep, Born = squad.Born, Lands = squad.Lands });
+                    if (!known) _looseLanes.Add(new LooseLane { Middle = at, Way = squad.Way, Deep = squad.Deep, Born = squad.Born, Lands = squad.Lands, Over = GroundAlong(at, squad.Way) });
                 }
             }
         }
@@ -55,6 +55,7 @@ namespace Game.Client
             _ghostsStrike = true;
             foreach (var lane in _looseLanes)
             {
+                if (lane.Over.Long <= 0) continue;
                 float u = (now - lane.Born) / Mathf.Max(0.1f, lane.Lands - lane.Born);
                 float s = Mathf.LerpUnclamped(0.17f, 0.8f, u);
                 if (s > 1) continue;
@@ -163,15 +164,68 @@ namespace Game.Client
             }
         }
 
-        // How far a line that far off the middle runs inside the arena.
-        static float ChordOf(float off, float radius) => 2 * Mathf.Sqrt(Mathf.Max(0, radius * radius - off * off));
+        // The part of a line that is on the arena's ground, whatever its shape (his is a long one: Docs/BossArenaGuide.md):
+        // its middle and how long, nought where it never comes over any.
+        (Vector3 Middle, float Long) GroundAlong(Vector3 at, Vector3 way)
+        {
+            var ground = _client.GroundAt(new Vec2(at.x, at.y));
+            if (ground == null) return (at, 24);
+            float from = float.MaxValue, to = float.MinValue;
+            for (float s = -34; s <= 34; s += 0.5f)
+            {
+                var spot = at + way * s;
+                if (!ground.Holds(new Vec2(spot.x, spot.y), 0)) continue;
+                from = Mathf.Min(from, s);
+                to = Mathf.Max(to, s);
+            }
+            return from > to ? (at, 0) : (at + way * ((from + to) / 2), to - from + 0.5f);
+        }
+
+        bool OnGround(Vector3 at, float margin)
+        {
+            var ground = _client.GroundAt(new Vec2(at.x, at.y));
+            return ground == null || ground.Holds(new Vec2(at.x, at.y), margin);
+        }
+
+        // A place as long as his ground: the frame's square drawn out north and south.
+        abstract class GeneralScene : UltimateScene
+        {
+            protected const float Longer = 7;
+            protected GeneralScene(WorldView view, string boss, string attack) : base(view, boss, attack) { }
+
+            protected float Tall => Half + Longer;
+
+            protected void LongGround(string key, System.Func<int, int, PixelImage> floor)
+            {
+                for (int y = -1; y <= UltimateArt.Chunks; y++)
+                    for (int x = 0; x < UltimateArt.Chunks; x++)
+                    {
+                        int cx = x, cy = y;
+                        Piece(key + " ground", () => Sprites.Centered($"fx/{key}/{cx}{cy}", () => floor(cx, cy)), new Vector3((cx - 1) * ChunkTiles, (1 - cy) * ChunkTiles, 0), GroundOrder);
+                    }
+            }
+
+            protected void LongRound(string key, Color color, float alpha)
+            {
+                for (int side = 0; side < 4; side++)
+                {
+                    var outward = side == 0 ? Vector3.up : side == 1 ? Vector3.left : side == 2 ? Vector3.down : Vector3.right;
+                    bool ends = outward.x == 0;
+                    float rim = ends ? Tall : Half;
+                    for (int k = ends ? -1 : -2; k <= (ends ? 1 : 2); k++)
+                        Piece(key + " shore", () => Sprites.Centered("fx/ultimate/shore", UltimateArt.Shore), outward * (rim + ShoreTiles / 2) + new Vector3(outward.y, -outward.x, 0) * (k * ChunkTiles),
+                            RoundOrder, alpha, tint: color, turn: side * 90);
+                    Piece(key, () => Shapes.Square, outward * (rim + ShoreTiles + 20), RoundOrder, alpha, tint: color, scale: ends ? new Vector3(100, 40, 1) : new Vector3(40, 2 * (Tall + ShoreTiles), 1));
+                }
+            }
+        }
 
         // The ghost cavalry: the fight has gone out to an open field before sunrise, mist on it and a rank of lancers along
         // the skyline. The ranks ride over all of it; one file of each has a horse in it that has lost its rider, and only
         // where that horse runs is there no lance. At the end the mist is blown apart by what has ridden through.
-        sealed class GeneralField : UltimateScene
+        sealed class GeneralField : GeneralScene
         {
-            const int Wisps = 11;
+            const int Wisps = 17;
             readonly List<FloorBox> _lanes = new List<FloorBox>();
             readonly SpriteRenderer[] _wisps = new SpriteRenderer[Wisps];
             readonly Vector3[] _at = new Vector3[Wisps], _drift = new Vector3[Wisps];
@@ -206,7 +260,7 @@ namespace Game.Client
                     int which = i % 2;
                     var color = new Color(1, 1, 1, 0.75f);
                     var bit = Renderer(View._root.transform, "Mist", WispOf(which)(), color);
-                    bit.transform.localPosition = Middle + out_ * UnityEngine.Random.Range(1f, 7f);
+                    bit.transform.localPosition = Middle + new Vector3(out_.x * UnityEngine.Random.Range(1f, 7f), out_.y * UnityEngine.Random.Range(1f, 14f), 0);
                     bit.sortingOrder = FxOverOrder + 1;
                     bit.flipX = i % 4 < 2;
                     View._bits.Add(new Bit { Renderer = bit, Color = color, Velocity = out_ * UnityEngine.Random.Range(9f, 16f), Drag = 2.2f, Life = UnityEngine.Random.Range(0.6f, 1f) });
@@ -217,16 +271,20 @@ namespace Game.Client
 
             protected override void Plan()
             {
-                Ground("generalfield", (x, y, _) => GeneralFieldArt.Floor(x, y));
+                LongGround("generalfield", GeneralFieldArt.Floor);
                 var mist = GeneralFieldArt.Mist;
-                Round("generalfield", new Color(mist.R / 255f, mist.G / 255f, mist.B / 255f), 0.96f);
+                LongRound("generalfield", new Color(mist.R / 255f, mist.G / 255f, mist.B / 255f), 0.96f);
                 float px = Sprites.PixelsPerUnit, wide = GeneralFieldArt.SkylineWidth / px, high = GeneralFieldArt.SkylineHeight / px, stand = GeneralFieldArt.StandWidth / px;
                 foreach (int way in new[] { 1, -1 })
                 {
                     foreach (float far in new[] { 0.5f, 1.5f })
-                        Piece("Skyline", () => Sprites.Centered("fx/generalfield/skyline", GeneralFieldArt.Skyline), new Vector3(-way * wide * far, Half - 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0 == far < 1);
+                        Piece("Skyline", () => Sprites.Centered("fx/generalfield/skyline", GeneralFieldArt.Skyline), new Vector3(-way * wide * far, Tall - 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0 == far < 1);
                     int which = way > 0 ? 0 : 1;
-                    Piece("Stood spears", () => Sprites.Centered($"fx/generalfield/stand{which}", () => GeneralFieldArt.Stand(which)), new Vector3(-way * (Half + 0.4f + stand / 2), 0.5f, 0), RoundOrder + 2, flip: way < 0);
+                    for (int k = 1; k >= -1; k--)
+                    {
+                        int one = (which + k + 2) % 2;
+                        Piece("Stood spears", () => Sprites.Centered($"fx/generalfield/stand{one}", () => GeneralFieldArt.Stand(one)), new Vector3(-way * (Half + 0.4f + stand / 2), 0.5f + 11 * k, 0), RoundOrder + 2, flip: way < 0);
+                    }
                 }
                 for (int i = 0; i < 2; i++) Ready(WispOf(i));
             }
@@ -242,11 +300,10 @@ namespace Game.Client
                 {
                     float shown = Mathf.Clamp01((now - lane.Born) / 0.2f) * (now < lane.Lands ? 1 : 1 - Mathf.Clamp01((now - lane.Lands - 0.12f) / 0.15f));
                     if (lane.Lands > first + 0.1f) shown *= 0.35f;
-                    if (shown <= 0.01f) continue;
+                    if (shown <= 0.01f || lane.Over.Long <= 0) continue;
                     if (laid == _lanes.Count) _lanes.Add(new FloorBox(View, "Loose lane"));
-                    var across = new Vector3(-lane.Way.y, lane.Way.x, 0);
                     float beats = Settings.ReduceMotion ? 0 : 0.05f * Mathf.Sin(now * 15);
-                    _lanes[laid++].Lay(lane.Middle, lane.Way, ChordOf(Vector3.Dot(lane.Middle - Middle, across), 12), LooseWide,
+                    _lanes[laid++].Lay(lane.Over.Middle, lane.Way, lane.Over.Long, LooseWide,
                         new Color(0.86f, 0.96f, 1f, (0.3f + beats) * shown), new Color(0.95f, 1f, 1f, 0.95f * shown), false);
                 }
                 for (int i = laid; i < _lanes.Count; i++) _lanes[i].Hide();
@@ -259,7 +316,7 @@ namespace Game.Client
                         _wisps[i] = Renderer(View._root.transform, "Mist", WispOf(i % 2)(), Color.clear);
                         _wisps[i].sortingOrder = 45;
                         _wisps[i].flipX = i % 3 == 0;
-                        _at[i] = new Vector3(-12 + 24f * ((i * 0.618f) % 1), -9 + 18f * (i + 0.5f) / Wisps, 0);
+                        _at[i] = new Vector3(-12 + 24f * ((i * 0.618f) % 1), -16 + 32f * (i + 0.5f) / Wisps, 0);
                         _drift[i] = new Vector3(0.7f + 0.25f * (i % 4), 0, 0);
                     }
                     _wisps[i].enabled = strength > 0;
@@ -277,7 +334,7 @@ namespace Game.Client
         // The volley of fire arrows: the camp he burned, by night. A squad of his archers stands at each side of it; those he
         // points at draw and loose, and as they shoot far, over the ground at their own feet, that is where to be. The
         // army's great standard burns down with every volley, and comes down with the last.
-        sealed class GeneralCamp : UltimateScene
+        sealed class GeneralCamp : GeneralScene
         {
             sealed class Arrow
             {
@@ -288,11 +345,13 @@ namespace Game.Client
                 public int Variant;
             }
 
-            const int Flames = 18;
+            const int Flames = 26;
             readonly List<Arrow> _arrows = new List<Arrow>();
             readonly Stack<SpriteRenderer> _spare = new Stack<SpriteRenderer>();
             readonly SpriteRenderer[] _flames = new SpriteRenderer[Flames];
             FloorBox _safe;
+            // The band before the one squad, as far as there is ground.
+            (GeneralVolleyCall Of, (Vector3 Middle, float Long) Ground) _along;
             SpriteRenderer _standard;
             int _volleys;
             float _fell = -100;
@@ -344,20 +403,25 @@ namespace Game.Client
             static System.Func<Sprite> StuckOf(int frame, int variant) => () => Sprites.Centered($"fx/generalcamp/stuck{frame}{variant}", () => GeneralCampArt.Stuck(frame, variant));
             static System.Func<Sprite> StandardOf(int frame) => () => Sprites.Centered($"fx/generalcamp/standard{frame}", () => GeneralCampArt.Standard(frame));
             static Sprite Shaft() => Sprites.Centered("fx/generalcamp/shaft", GeneralCampArt.Shaft);
-            static Vector3 StandardAt => new Vector3(0, 12.4f, 0);
+            // Behind him on the field itself, and under whoever walks there.
+            static Vector3 StandardAt => new Vector3(0, 9.6f, 0);
 
             protected override void Plan()
             {
-                Ground("generalcamp", (x, y, _) => GeneralCampArt.Floor(x, y));
+                LongGround("generalcamp", GeneralCampArt.Floor);
                 var night = GeneralCampArt.Night;
-                Round("generalcamp", new Color(night.R / 255f, night.G / 255f, night.B / 255f), 0.96f);
+                LongRound("generalcamp", new Color(night.R / 255f, night.G / 255f, night.B / 255f), 0.96f);
                 float px = Sprites.PixelsPerUnit, wide = GeneralCampArt.TentsWidth / px, high = GeneralCampArt.TentsHeight / px, wreck = GeneralCampArt.WreckWidth / px;
                 foreach (int way in new[] { 1, -1 })
                 {
                     foreach (float far in new[] { 0.5f, 1.5f })
-                        Piece("Burning tents", () => Sprites.Centered("fx/generalcamp/tents", GeneralCampArt.Tents), new Vector3(-way * wide * far, Half - 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0 == far < 1);
+                        Piece("Burning tents", () => Sprites.Centered("fx/generalcamp/tents", GeneralCampArt.Tents), new Vector3(-way * wide * far, Tall - 0.4f + high / 2, 0), RoundOrder + 1, flip: way < 0 == far < 1);
                     int which = way > 0 ? 0 : 1;
-                    Piece("Burning wreck", () => Sprites.Centered($"fx/generalcamp/wreck{which}", () => GeneralCampArt.Wreck(which)), new Vector3(-way * (Half + 0.4f + wreck / 2), -1, 0), RoundOrder + 2, flip: way < 0);
+                    for (int k = 1; k >= -1; k--)
+                    {
+                        int one = (which + k + 2) % 2;
+                        Piece("Burning wreck", () => Sprites.Centered($"fx/generalcamp/wreck{one}", () => GeneralCampArt.Wreck(one)), new Vector3(-way * (Half + 0.4f + wreck / 2), -1 + 12 * k, 0), RoundOrder + 2, flip: way < 0);
+                    }
                 }
                 for (int f = 0; f < GeneralCampArt.StandardFrames; f++) Ready(StandardOf(f));
                 for (int f = 0; f < GeneralCampArt.FlameFrames; f++) Ready(FlameOf(f));
@@ -385,8 +449,7 @@ namespace Game.Client
                 var over = new Vector3(-call.Off.y, call.Off.x, 0);
                 void One(Vector3 to, bool fire)
                 {
-                    var ground = View._client.GroundAt(new Vec2(to.x, to.y));
-                    if ((to - Middle).magnitude > 11.6f || ground != null && !ground.Holds(new Vec2(to.x, to.y), 0.2f)) return;
+                    if (!View.OnGround(to, 0.2f)) return;
                     var renderer = _spare.Count > 0 ? _spare.Pop() : Renderer(View._root.transform, "Fire arrow", null, Color.white);
                     renderer.enabled = false;
                     float late = UnityEngine.Random.Range(-0.02f, 0.1f), lands = call.Lands + late;
@@ -398,9 +461,9 @@ namespace Game.Client
                     });
                 }
                 const float Every = 1.9f;
-                for (float x = -11.4f; x <= 11.4f; x += Every)
+                for (float x = -32.3f; x <= 32.3f; x += Every)
                 {
-                    for (float y = 0.7f; y < 15; y += Every)
+                    for (float y = 0.7f; y < 30; y += Every)
                         One(call.Far - call.Off * (y + UnityEngine.Random.Range(-0.3f, 0.6f)) + over * (x + UnityEngine.Random.Range(-0.7f, 0.7f)), false);
                     for (float y = 0.9f; y < 6; y += Every * 1.2f)
                         One(call.Near + call.Off * (y + UnityEngine.Random.Range(-0.2f, 0.6f)) + over * (x + UnityEngine.Random.Range(-0.7f, 0.7f)), true);
@@ -423,7 +486,7 @@ namespace Game.Client
                     if (called) continue;
                     var over = new Vector3(-off.y, off.x, 0);
                     for (int i = 0; i < 7; i++)
-                        men = View.DrawGhost(Middle + off * 10.3f + over * ((i - 3) * 1.35f), SectorOf(new Vec2(-off.x, -off.y)), i == 3 ? (int)(now / 0.4f) % 2 == 0 ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB : GhostSoldierArt.Pose.StepA, 0.62f * Shown, men);
+                        men = View.DrawGhost(Middle + off * (off.y != 0 ? 10.3f + Longer : 10.3f) + over * ((i - 3) * 1.35f), SectorOf(new Vec2(-off.x, -off.y)), i == 3 ? (int)(now / 0.4f) % 2 == 0 ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB : GhostSoldierArt.Pose.StepA, 0.62f * Shown, men);
                 }
                 foreach (var call in View._volleyCalls)
                 {
@@ -438,7 +501,7 @@ namespace Game.Client
                         for (int i = 0; i < 14; i++)
                         {
                             var at = call.Near + call.Off * (0.8f + row * 1.4f + 2.5f * (1 - Smooth(u))) + over * ((i - 6.5f + 0.5f * row) * 1.5f);
-                            if ((at - Middle).magnitude > 11.8f) continue;
+                            if (!View.OnGround(at, 1.5f)) continue;
                             men = View.DrawGhost(at, faces, pose, alpha * (row == 0 ? 1 : 0.8f), men);
                         }
                     View._ghostsStrike = false;
@@ -512,7 +575,13 @@ namespace Game.Client
                 float wide = Vector3.Dot(one.Near - one.Far, one.Off), shown = Mathf.Clamp01((now - one.Born) / 0.2f), beats = Settings.ReduceMotion ? 0 : 0.06f * Mathf.Sin(now * 15);
                 Color fill = new Color(0.4f, 0.86f, 1f, (0.26f + beats) * shown), rim = new Color(0.62f, 0.97f, 1f, shown);
                 float Reach(GeneralVolleyCall call) => Vector3.Dot((call.Near + call.Far) / 2 - Middle, call.Off);
-                if (two == null) _safe.Lay(Middle + one.Off * Reach(one), new Vector3(-one.Off.y, one.Off.x, 0), ChordOf(Reach(one), 12), wide, fill, rim, false);
+                if (two == null)
+                {
+                    var over = new Vector3(-one.Off.y, one.Off.x, 0);
+                    if (_along.Of != one) _along = (one, View.GroundAlong(Middle + one.Off * Reach(one), over));
+                    if (_along.Ground.Long <= 0) _safe.Hide();
+                    else _safe.Lay(_along.Ground.Middle, over, _along.Ground.Long, wide, fill, rim, false);
+                }
                 else _safe.Lay(Middle + one.Off * Reach(one) + two.Off * Reach(two), one.Off, wide, wide, fill, rim, true);
             }
 
@@ -522,7 +591,7 @@ namespace Game.Client
                 {
                     if (strength <= 0) return;
                     _standard = Renderer(View._root.transform, "Great standard", null, Color.clear);
-                    _standard.sortingOrder = RoundOrder + 4;
+                    _standard.sortingOrder = 48;
                     for (int i = 0; i < Flames; i++)
                     {
                         _flames[i] = Renderer(View._root.transform, "Camp fire", null, Color.clear);
@@ -542,7 +611,7 @@ namespace Game.Client
                 {
                     float turn = (i + 0.35f) * 2 * Mathf.PI / Flames, far = 12.6f + 0.6f * (i % 3);
                     _flames[i].sprite = FlameOf(((Settings.ReduceMotion ? 0 : (int)(now / 0.11f)) + i) % GeneralCampArt.FlameFrames)();
-                    _flames[i].transform.localPosition = Middle + new Vector3(Mathf.Cos(turn) * far, Mathf.Sin(turn) * far * 0.92f, 0);
+                    _flames[i].transform.localPosition = Middle + new Vector3(Mathf.Cos(turn) * far, Mathf.Sin(turn) * (far * 0.92f + Longer), 0);
                     _flames[i].color = new Color(1, 1, 1, 0.95f * strength);
                 }
             }

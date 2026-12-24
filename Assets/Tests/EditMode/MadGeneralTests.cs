@@ -399,6 +399,14 @@ namespace Game.Core.Tests
             }
         }
 
+        // Every spot of his gorge one can stand on.
+        static IEnumerable<Vec2> Floor(Boss boss)
+        {
+            for (float x = -18; x <= 18; x += 0.5f)
+                for (float y = -18; y <= 18; y += 0.5f)
+                    if (boss.Arena.Holds(boss.Home + new Vec2(x, y), 0.5f)) yield return boss.Home + new Vec2(x, y);
+        }
+
         // The cavalry's last ranks (Docs/BossUltimate.md): the whole field is ridden down but the file where a horse runs with
         // nobody on it, and at the next rank that is the file beside it.
         [Test]
@@ -430,6 +438,12 @@ namespace Game.Core.Tests
                 }
                 Assert.IsNotEmpty(files, $"{which}: somewhere to go");
                 Assert.Less(safe, spots * 0.4f, $"{which}: and not much");
+                // The gorge is longer than his reach: at its far ends a file is what it is beside him.
+                foreach (var spot in Floor(boss))
+                {
+                    var beside = boss.Home + over * Vec2.Dot(spot - boss.Home, over);
+                    Assert.AreEqual(ranks[i].Any(h => In(h, beside)), ranks[i].Any(h => In(h, spot)), $"{which}: from end to end, {spot.X - boss.Home.X} {spot.Y - boss.Home.Y}");
+                }
                 // One file over: what was free a rank ago is ridden down now, and what is free now is beside it.
                 if (free.Count > 0)
                 {
@@ -456,15 +470,15 @@ namespace Game.Core.Tests
             {
                 var spots = new List<Vec2>();
                 int all = 0;
-                for (float x = -12; x <= 12; x += 0.5f)
-                    for (float y = -12; y <= 12; y += 0.5f)
-                    {
-                        var spot = boss.Home + new Vec2(x, y);
-                        if (!boss.Arena.Holds(spot, 0.5f)) continue;
-                        all++;
-                        if (!volley.Any(h => In(h, spot))) spots.Add(spot);
-                    }
+                foreach (var spot in Floor(boss))
+                {
+                    all++;
+                    if (!volley.Any(h => In(h, spot))) spots.Add(spot);
+                }
                 Assert.IsNotEmpty(spots);
+                // Nothing is left but the ground at their feet, not even at the far ends of the gorge.
+                foreach (var squad in volley)
+                    Assert.LessOrEqual(spots.Max(s => Vec2.Dot(s, squad.Direction)) - spots.Min(s => Vec2.Dot(s, squad.Direction)), 4.7f, "a squad's own ground");
                 Assert.Less(spots.Count, all * (left.Count == 0 ? 0.3f : 0.12f));
                 left.Add(spots);
             }

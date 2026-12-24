@@ -16,6 +16,13 @@ namespace Game.Client
         static float Smooth(float x, float y, int salt) => UltimateArt.Smooth(x, y, salt);
         static float Grain(int x, int y) => (((x & 1) * 2 + (x + y & 1)) / 3f - 0.5f) * 0.6f;
 
+        // How far off the middle a pixel of the floor is, the ground being seven tiles longer north and south than wide.
+        public static float Off(float x, float y)
+        {
+            float over = Math.Max(0, MathF.Abs(y) - 112);
+            return MathF.Sqrt(MathF.Sqrt(x * x * x * x + over * over * over * over));
+        }
+
         public static PixelImage Floor(int across, int down)
         {
             var image = new PixelImage(S, S);
@@ -46,7 +53,7 @@ namespace Game.Client
                     float drift = Smooth(wx / 60f, wy / 19f, 307) + 0.3f * Smooth(wx / 17f, wy / 7f, 308) + 0.14f * Grain(wx, wy);
                     if (drift > 0.98f) color = color.Mix(MistDim, 0.6f);
                     else if (drift > 0.86f) color = color.Mix(MistDim, 0.34f);
-                    float far = MathF.Sqrt(wx * wx + wy * wy) + 22 * (Smooth(wx / 24f, wy / 14f, 309) - 0.5f);
+                    float far = Off(wx, wy) + 22 * (Smooth(wx / 24f, wy / 14f, 309) - 0.5f);
                     if (far > 144) color = color.Mix(Mist, Math.Min(1, MathF.Floor((far - 144) / 44f * 5 + 0.5f + Grain(wx, wy)) / 5));
                     image[x, y] = color;
                 }
@@ -86,26 +93,33 @@ namespace Game.Client
             return image;
         }
 
-        // One of them small and dark against the sky, facing out of it.
-        static void Rider(PixelImage image, float x, float foot, Rgba man, Rgba rim, Rgba? pennant, int seed)
+        // One of them dark against the light behind him, facing right, so many times the size of those on the skyline.
+        static void Rider(PixelImage image, float x, float foot, Rgba man, Rgba rim, Rgba? pennant, int seed, float size = 1)
         {
-            Stroke(image, man, x + 5, foot - 8, x + 5, foot - 36, 1);
-            Oval(image, man, x, foot - 9, 5, 3.4f);
-            Stroke(image, man, x + 3, foot - 10, x + 6, foot - 15, 2.6f);
-            Oval(image, man, x + 7, foot - 15.5f, 2.6f, 1.6f);
-            for (int leg = 0; leg < 4; leg++) Stroke(image, man, x - 4 + leg * 2.6f, foot - 7, x - 4 + leg * 2.6f + (leg % 2), foot, 1);
-            Stroke(image, man, x - 5, foot - 10, x - 7, foot - 5, 1.5f);
-            Oval(image, man, x - 0.5f, foot - 15, 2.6f, 4);
-            Oval(image, man, x, foot - 20.5f, 2, 2);
+            void Limb(float x0, float y0, float x1, float y1, float thick) => Stroke(image, man, x + x0 * size, foot + y0 * size, x + x1 * size, foot + y1 * size, Math.Max(1, thick * size));
+            void Round(float dx, float dy, float rx, float ry) => Oval(image, man, x + dx * size, foot + dy * size, rx * size, ry * size);
+            Limb(5, -8, 5, -36, 1 / size);
+            Round(0, -9, 5, 3.4f);
+            Limb(3, -10, 6, -15, 2.6f);
+            Round(7, -15.5f, 2.6f, 1.6f);
+            for (int leg = 0; leg < 4; leg++) Limb(-4 + leg * 2.6f, -7, -4 + leg * 2.6f + (leg % 2), 0, 1);
+            Limb(-5, -10, -7, -5, 1.5f);
+            Round(-0.5f, -15, 2.6f, 4);
+            Round(0, -20.5f, 2, 2);
             // The light behind them on helmet and shoulder.
             foreach (var (dx, dy) in new[] { (0, -23), (1, -22), (-2, -18), (-3, -17) })
-                if (image.Inside((int)x + dx, (int)foot + dy)) image[(int)x + dx, (int)foot + dy] = rim;
-            image[Math.Clamp((int)x + 5, 0, image.Width - 1), Math.Max(0, (int)foot - 36)] = rim;
+                for (int k = 0; k < size; k++)
+                {
+                    int px = (int)(x + dx * size) + k, py = (int)(foot + dy * size);
+                    if (image.Inside(px, py)) image[px, py] = rim;
+                }
+            int tipX = (int)(x + 5 * size), tipY = (int)(foot - 36 * size);
+            for (int k = 0; k < 2 * size; k++) if (image.Inside(tipX, tipY + k)) image[tipX, tipY + k] = rim;
             if (pennant is Rgba cloth)
-                for (int k = 0; k < 8; k++)
-                    for (int j = 0; j < 4 - k / 2; j++)
+                for (int k = 0; k < 8 * size; k++)
+                    for (int j = 0; j < 4 * size - k / 2; j++)
                     {
-                        int px = (int)x + 4 - k, py = (int)foot - 34 + j + (k + seed) % 3 / 2;
+                        int px = tipX - 1 - k, py = tipY + (int)(2 * size) + j + (k + seed) % 3 / 2;
                         if (image.Inside(px, py)) image[px, py] = cloth;
                     }
         }
@@ -114,7 +128,8 @@ namespace Game.Client
 
         public const int StandWidth = 112, StandHeight = 208;
 
-        // Out in the mist at the field's side: spears stood in the ground, broken ones, a torn standard.
+        // Out in the mist at the field's side: spears stood in the ground, broken ones, a torn standard, and nearest the
+        // field a file of lancers waiting for the word.
         public static PixelImage Stand(int which)
         {
             var image = new PixelImage(StandWidth, StandHeight);
@@ -150,6 +165,13 @@ namespace Game.Client
                     Stroke(image, cloth.Mix(Mist, faint), x + lean, foot - tall + 2, x + lean + 3, foot - tall + 7, 1.5f);
                 }
             }
+            Rgba man = new Rgba(30, 48, 54), rim = new Rgba(176, 234, 212), red = new Rgba(150, 56, 60);
+            for (int i = 0; i < 4; i++)
+                foreach (float back in new[] { 34f, 0 })
+                {
+                    float x = 90 - back - 6 * PixelNoise.Value(i, which, back > 0 ? 336 : 337), foot = 48 + i * 52 - back * 0.4f;
+                    Rider(image, x, foot, man.Mix(Mist, back > 0 ? 0.5f : 0.12f), rim.Mix(Mist, back > 0 ? 0.55f : 0.1f), (i + which + (back > 0 ? 1 : 0)) % 3 == 0 ? red.Mix(Mist, back > 0 ? 0.5f : 0) : (Rgba?)null, i, 1.3f);
+                }
             return image;
         }
 

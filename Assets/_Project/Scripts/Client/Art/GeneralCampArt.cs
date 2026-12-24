@@ -37,7 +37,7 @@ namespace Game.Client
                     float seam = MathF.Abs(Smooth(wx / 27f, wy / 21f, 406) - 0.5f), deep = Smooth(wx / 50f, wy / 50f, 407);
                     if (deep > 0.56f && seam < 0.012f) color = seam < 0.005f && deep > 0.64f ? FireDeep : Coal;
                     else if (PixelNoise.Value(wx, wy, 408) < 0.0022f) color = Ember;
-                    float far = MathF.Sqrt(wx * wx + wy * wy) + 20 * (Smooth(wx / 22f, wy / 16f, 409) - 0.5f);
+                    float far = GeneralFieldArt.Off(wx, wy) + 20 * (Smooth(wx / 22f, wy / 16f, 409) - 0.5f);
                     // The light of the fires all round it, a warm rim before the dark.
                     if (far > 118) color = color.Mix(new Rgba(150, 62, 34), 0.34f * Math.Clamp(MathF.Floor((far - 118) / 34f * 4 + 0.5f + Grain(wx, wy)) / 4, 0, 1));
                     if (far > 158) color = color.Mix(Night, Math.Min(1, MathF.Floor((far - 158) / 32f * 5 + 0.5f + Grain(wx, wy)) / 5));
