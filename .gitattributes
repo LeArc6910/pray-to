@@ -12,6 +12,9 @@ DevTools/Local/test/fake-unity text eol=lf
 *.controller text merge=unityyamlmerge eol=lf
 *.mat        text merge=unityyamlmerge eol=lf
 
+# The letters the finishers' names are painted in (DevTools/Fonts/make-finisher-letters.py)
+*.bytes      binary
+
 # Binary assets go through Git LFS
 *.png  filter=lfs diff=lfs merge=lfs -text
 *.jpg  filter=lfs diff=lfs merge=lfs -text

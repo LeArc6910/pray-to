@@ -11,7 +11,7 @@ using UnityEngine;
 // screen code (WorldView) drawn on the stand-in for Unity in Unity/. A white ring is the player, a green one the spot
 // they make for. Any boss: its id is all that changes.
 //
-//   dotnet run --project DevTools/ArtPreview/PatternStage -- <boss id> [attack ids] [--phase n] [--sheet] [--wide] [--list] [--out folder]
+//   dotnet run --project DevTools/ArtPreview/PatternStage -- <boss id> [attack ids] [--phase n] [--sheet] [--wide] [--announce] [--portrait] [--list] [--out folder]
 //   (attack ids: a,b,c; "a>b" plays a unseen first, for what it leaves standing)
 namespace Game.Client
 {
@@ -24,7 +24,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--list") options[args[i]] = "";
+                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--list") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -64,13 +64,18 @@ namespace Game.Client
                 foreach (string id in wanted.Where(id => id != "fall" && attacks.All(a => a.Attack.Id != id))) Console.WriteLine($"{id}: 그런 공격이 없다");
                 attacks = attacks.Where(a => wanted.Contains(a.Attack.Id)).ToList();
             }
+            if (options.TryGetValue("--fps", out string fps)) Stage.FramesPerSecond = Math.Clamp(int.Parse(fps), 10, 50);
             Settings.Darkness = options.ContainsKey("--dark");
+            Settings.ReduceMotion = options.ContainsKey("--still");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "patterns", boss.Id);
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();
             var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") };
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
+            stage.Portrait = options.ContainsKey("--portrait");
+            stage.Wide |= stage.Portrait;
+            stage.Announce = options.ContainsKey("--announce");
             // (The phases only go up, so what a floor shows is taken in its phase's turn.)
             var films = attacks.Select(a => (Phase: a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min(), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
                 .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);
