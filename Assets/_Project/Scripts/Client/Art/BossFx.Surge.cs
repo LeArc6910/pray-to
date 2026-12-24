@@ -85,7 +85,7 @@ namespace Game.Client
 
                 case "shrine_samurai":
                     // Moonlight, blossom and plain steel; never the red of a mark on the floor.
-                    return attack is "getsuei" or "shunpo" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Cold, FxRamp.Cold, FxRamp.Cold)
+                    return attack is "getsuei" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Cold, FxRamp.Cold, FxRamp.Cold)
                         : attack is "sakura" or "renka" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Blossom, FxRamp.Blossom, FxRamp.Blossom)
                         : new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Blossom, FxRamp.Blossom);
 

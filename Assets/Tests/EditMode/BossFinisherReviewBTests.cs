@@ -118,19 +118,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheOugiCutsRoundItselfAndThenAllButItsSide()
+        public void TheOugiDrawsItsStarAcrossTheWholeFloorAndSheathesItStrokeByStroke()
         {
             var samurai = Bosses.Shipped.Find("shrine_samurai");
             var ougi = samurai.Attacks.Single(a => a.Id == "ougi");
             Assert.AreEqual(AttackShape.Circle, ougi.Shape);
             Assert.AreEqual(AttackTarget.Self, ougi.Target);
-            var ring = ougi.Beats.Single(b => b.Id == "ring");
-            Assert.AreEqual(HazardShape.Ring, ring.Shape);
-            Assert.AreEqual(BeatFrom.Boss, ring.From);
-            // Out of the first, back in for the second: the second's safe middle is inside the first's reach.
-            Assert.Less(ring.Width, ougi.Radius - 1);
-            Assert.GreaterOrEqual(ring.Size, 12, "the second reaches the whole floor");
-            Assert.That(ring.FirstLands - ougi.Telegraph, Is.InRange(0.6f, 0.8f));
+            // Five strokes of a star, longer than the floor is wide, one after another; no ring to stand in the middle of.
+            var star = ougi.Beats.Single(b => b.Id == "cutstar");
+            Assert.AreEqual(HazardShape.Line, star.Shape);
+            Assert.AreEqual(5, star.Again);
+            Assert.GreaterOrEqual(star.Size, 24, "from rim to rim");
+            Assert.IsFalse(ougi.Beats.Any(b => b.Shape == HazardShape.Ring));
+            // The sheathing begins only when every cut has landed, and it opens them wider than they were cut.
+            var cuts = ougi.Beats.Where(b => b.Id.StartsWith("cut")).ToList();
+            var noto = ougi.Beats.Where(b => b.Id.StartsWith("noto")).ToList();
+            float last = cuts.Max(b => b.FirstLands + b.Every * (b.Again - 1));
+            Assert.Greater(noto.Min(b => b.FirstLands), last);
+            Assert.Greater(noto.Min(b => b.Width), cuts.Max(b => b.Width) * 1.4f);
         }
 
         [Test]

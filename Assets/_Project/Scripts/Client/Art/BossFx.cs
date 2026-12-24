@@ -199,8 +199,8 @@ namespace Game.Client
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
-        // The shrine samurai's hanging cuts (BossFx.ShrineSamurai.cs): the line left in the air, and the line opened.
-        SamuraiHang, SamuraiOpen,
+        // The shrine samurai's hanging cuts (BossFx.ShrineSamurai.cs): the line left in the air, the line opened, and its blossom blown on.
+        SamuraiHang, SamuraiOpen, SamuraiGust,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

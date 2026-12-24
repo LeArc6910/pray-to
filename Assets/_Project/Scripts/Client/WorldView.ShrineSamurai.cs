@@ -5,9 +5,10 @@ using UnityEngine;
 
 namespace Game.Client
 {
-    // ---- The shrine samurai on the beats of her attacks (Docs/BossRemake.md 4.4): the lines her sword leaves hanging,
-    // brightest the one drawn first (it is the first to open), and the sheathing that opens them. The rules are
-    // World.ShrineSamurai.cs, the petals under the lines come as the boss's floor (WorldView.PlagueMarshal.Rot.cs). ----
+    // ---- The shrine samurai on the beats of her attacks (Docs/BossPersonality.md): the lines her sword leaves hanging,
+    // brightest the one drawn first (it is the first to open), carried off by the blossom wind until the sheathing opens
+    // them, and the blossom blown on out of them. The rules are World.ShrineSamurai.cs, the petals that lie where a line
+    // opened come as the boss's floor (WorldView.PlagueMarshal.Rot.cs). ----
     sealed partial class WorldView
     {
         const string SamuraiId = "shrine_samurai";
@@ -29,7 +30,7 @@ namespace Game.Client
         sealed class HungCut
         {
             public Vec2 Middle, Way;
-            public float Radius, Back, Ahead, Since, Opens;
+            public float Radius, Back, Ahead, Half, Since, Opens, Laid;
             public SpriteRenderer[] Glow, Core;
             public SpriteRenderer Gleam;
             public float Length => Radius > 0 ? Radius * World.ArcSpan * Mathf.Deg2Rad : Back + Ahead;
@@ -52,6 +53,9 @@ namespace Game.Client
         bool _samuraiBare;
         int _samuraiSlid, _samuraiClicked;
         float _samuraiClickAt = -10;
+        // Which way her wind blows (World.BlossomWind) and when she was last seen standing in the fight.
+        Vec2 _samuraiWind = World.BlossomWind(1);
+        float _samuraiThere = -10;
         // Where she last was on the dash under way: the next run may set off from somewhere else at once.
         Vector3 _samuraiRan;
 
@@ -195,7 +199,7 @@ namespace Game.Client
             // Moonlight for the attacks named after it; the rest is steel, and what is let go blossom. Never red, which is
             // the marks' on the floor.
             string attack = BlowOf(hazard).Attack;
-            bool moon = attack == "getsuei" || attack == "shunpo";
+            bool moon = attack == "getsuei";
             var blade = moon ? FxRamp.Cold : FxRamp.Steel;
             bool bent = hazard.Shape == HazardShape.Arc;
             float around = (hazard.Size + hazard.Width) / 2;
@@ -233,7 +237,7 @@ namespace Game.Client
                     // The edge of light runs the length of it.
                     if (bent) CutArc(at, At3(hazard.Direction), around, World.ArcSpan, 1.2f);
                     else if (hazard.Shape == HazardShape.Cone) CutArc(at, At3(hazard.Direction), hazard.Size * 0.8f, hazard.Width, 1.2f);
-                    else AddBossFx(BossFx.SamuraiHang, At3(hazard.Position + hazard.Direction * (hazard.Size / 2)), new BossContext { Ramp = blade, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Seed = hazard.Id & 0xFFFF });
+                    else if (hazard.Shape == HazardShape.Line) AddBossFx(BossFx.SamuraiHang, At3(hazard.Position + hazard.Direction * (hazard.Size / 2)), new BossContext { Ramp = blade, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Seed = hazard.Id & 0xFFFF });
                     Jolt(0.04f, 0.22f);
                     if (once) Hear(Sound.SamuraiCutAir, at);
                     return true;
@@ -243,6 +247,21 @@ namespace Game.Client
                     Jolt(0.06f, 0.3f);
                     if (once) Hear(Sound.SamuraiCutAir, at);
                     return true;
+                case SamuraiStroke.Gust:
+                {
+                    // Blossom on the wind, over all of what it is blown across.
+                    BlastLanded(hazard, FxRamp.Blossom, sparks: false, chunks: false, light: false, wave: false);
+                    bool line = hazard.Shape == HazardShape.Line;
+                    var wind = beat.Id.EndsWith("b", System.StringComparison.Ordinal) ? _samuraiWind * -1 : _samuraiWind;
+                    AddBossFx(BossFx.SamuraiGust, line ? At3(hazard.Position + hazard.Direction * (hazard.Size / 2)) : at, new BossContext
+                    {
+                        Ramp = FxRamp.Blossom, Glow = FxRamp.Blossom, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Inner = wind.Angle * Mathf.Rad2Deg,
+                        Size = (line ? hazard.Size : hazard.Size * 2) * Ppu, Width = (line ? hazard.Width : hazard.Size * 2) * Ppu, Seed = hazard.Id & 0xFFFF,
+                    });
+                    Jolt(0.02f, 0.12f);
+                    if (once) Hear(Sound.SamuraiCutAir, at, 0.7f);
+                    return true;
+                }
                 default:
                     // Blossom gathered at someone's feet, bursting.
                     BlastLanded(hazard, FxRamp.Blossom, sparks: false, chunks: false);
@@ -305,6 +324,7 @@ namespace Game.Client
                 return Mathf.Max(0.5f, far);
             }
             (cut.Middle, cut.Way, cut.Back, cut.Ahead) = (middle, way, Reach(-1), Reach(1));
+            (cut.Half, cut.Laid) = (half, Time.time);
             Lay(cut);
         }
 
@@ -367,7 +387,8 @@ namespace Game.Client
         }
 
         // The lines in the order they were drawn: the first white and thick with a gleam running along it, each after it
-        // thinner and pinker; one about to open swells and shakes. Gone with the floor under them.
+        // thinner and pinker; one about to open swells and shakes. The wind carries them until they are told to open.
+        // Gone when she is.
         void DrawHungCuts()
         {
             float now = Time.time, px = 1f / Sprites.PixelsPerUnit;
@@ -376,7 +397,22 @@ namespace Game.Client
                 var cut = _hung[i];
                 float age = now - cut.Since;
                 bool opening = cut.Opens > 0 && now < cut.Opens + 0.3f;
-                if (!opening && (cut.Opens > 0 || age > World.CutSeconds + 0.5f || age > 0.8f && SeveredTiles == 0)) LetGo(cut);
+                if (!opening && (cut.Opens > 0 || age > World.CutSeconds + 0.5f || now - _samuraiThere > 0.6f))
+                {
+                    LetGo(cut);
+                    continue;
+                }
+                if (cut.Opens > 0) continue;
+                cut.Middle += _samuraiWind * Time.deltaTime;
+                // How far of it lies in the arena changes as it goes; asked now and then only.
+                if (now - cut.Laid < 0.2f) Lay(cut);
+                else if (cut.Radius > 0)
+                {
+                    cut.Laid = now;
+                    Bend(cut, cut.Middle, cut.Way, cut.Radius);
+                }
+                else Stretch(cut, cut.Middle, cut.Way, cut.Half);
+                if (Feel.Bits && UnityEngine.Random.value < 2.5f * Time.deltaTime) Petals(cut.Place(UnityEngine.Random.value).At, At3(_samuraiWind), 1, 2.2f, 1.1f, 0.1f);
             }
             float shiver = Mathf.Clamp01(1 - (now - _samuraiClickAt) / 0.18f);
             for (int i = 0; i < _hung.Count; i++)

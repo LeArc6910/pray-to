@@ -5,8 +5,9 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The shrine samurai's sheathing (Docs/BossRemake.md 4.4, World.ShrineSamurai.cs): every cut and every dash leaves its
-    // line hanging, and the sheathing bursts them all in the order they were drawn.
+    // The shrine samurai's straight cuts in the blossom wind (Docs/BossPersonality.md, World.ShrineSamurai.cs): it runs
+    // every cut itself, the lines hang and drift downwind, and the sheathing bursts them where they are by then, in the
+    // order they were drawn.
     public class ShrineSamuraiTests
     {
         static World Hall(out Boss boss, out Player player)
@@ -85,61 +86,83 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void ACutHangsWhereItWentAndTheSheathingBurstsEveryLineInTheOrderDrawn()
+        public void ACutDriftsWithTheWindAndTheSheathingBurstsEveryLineInTheOrderDrawn()
         {
             var world = Hall(out var boss, out _);
             boss.Phase = 3;
             // Every line as it was drawn, and every burst as it was shown.
-            var drawn = new List<World.SamuraiCut>();
-            var burst = new List<Hazard>();
-            int seen = 0;
+            var drawn = new List<(World.SamuraiCut Cut, Vec2 At, long Since)>();
+            var burst = new List<(Hazard Hazard, long Since)>();
+            bool fallen = false;
             Strike(world, boss, "ougi", 8, () =>
             {
                 foreach (var cut in Sheath(boss).Cuts)
-                    if (!drawn.Contains(cut)) drawn.Add(cut);
+                    if (drawn.All(d => d.Cut != cut)) drawn.Add((cut, cut.At, world.Tick));
                 foreach (var hazard in world.Hazards.Where(h => IdOf(boss, h)?.StartsWith("noto") == true))
-                    if (burst.All(b => b.Id != hazard.Id)) burst.Add(hazard);
-                // A step later: what lands is painted when the device next works.
-                if (drawn.Count > 0 && ++seen == 2)
-                {
-                    var cut = drawn[0];
-                    Assert.IsTrue(Enumerable.Range(-60, 121).Any(i => boss.Floor.At(cut.At + Vec2.FromAngle(cut.Way.Angle + i * MathF.PI / 180) * cut.Radius) == BossFloor.Severed), "it shows on the floor");
-                }
+                    if (burst.All(b => b.Hazard.Id != hazard.Id)) burst.Add((hazard, world.Tick));
+                if (drawn.Count > 0 && drawn[0].Cut.Opened == 0) Assert.AreEqual(0, boss.Floor.Spoilt, "nothing has fallen before the first opens");
+                fallen |= boss.Floor.Spoilt > 0;
             });
-            Assert.AreEqual(8, drawn.Count);
+            Assert.AreEqual(8, drawn.Count, "five of the star and three steps");
             Assert.AreEqual(8, burst.Count);
             for (int i = 0; i < drawn.Count; i++)
             {
-                Assert.IsTrue(drawn[i].Bent, "a crescent");
-                Assert.AreEqual(HazardShape.Arc, burst[i].Shape, "and it bursts as one");
-                Assert.Less(Vec2.Distance(drawn[i].At, burst[i].Position), 0.05f, "the first drawn is the first to burst");
-                Assert.Greater(Vec2.Dot(drawn[i].Way, burst[i].Direction), 0.999f);
-                Assert.AreEqual(drawn[i].Radius, (burst[i].Size + burst[i].Width) / 2, 0.05f);
-                Assert.Greater(burst[i].Size - burst[i].Width, 2.9f, "far wider than the line itself");
+                Assert.AreEqual(HazardShape.Line, burst[i].Hazard.Shape, "straight, every one");
+                var blown = drawn[i].At + World.BlossomWind(3) * ((burst[i].Since - drawn[i].Since) * World.TickSeconds);
+                Assert.Less(Vec2.Distance(blown, burst[i].Hazard.Position), 0.3f, "the first drawn is the first to burst, where the wind has brought it");
+                Assert.Greater(Vec2.Dot(drawn[i].Cut.Way, burst[i].Hazard.Direction), 0.999f);
+                Assert.Greater(burst[i].Hazard.Width, 2.9f, "far wider than the line itself");
             }
+            Assert.IsTrue(fallen, "its blossom lies where it opened");
             Assert.IsEmpty(Sheath(boss).Cuts, "and then they are gone");
-            Assert.AreEqual(0, boss.Floor.Spoilt);
+            Run(world, World.BlossomSeconds);
+            Assert.AreEqual(0, boss.Floor.Spoilt, "and so is the blossom, in time");
         }
 
-        // The brush of its finisher is not lifted: each crescent begins where the last one ended, so no one place is where
-        // they all cross.
+        // It does not swing from where it stands: it runs the line, and the star's next one sets off from there.
         [Test]
-        public void TheOneStrokeOfItsFinisherRunsOnFromCutToCut()
+        public void ItRunsEveryCutItselfAndTheStarIsOneStroke()
         {
             var world = Hall(out var boss, out _);
             boss.Phase = 3;
-            var drawn = new List<World.SamuraiCut>();
-            Strike(world, boss, "ougi", 4, () =>
+            var drawn = new List<(Vec2 From, Vec2 To)>();
+            var seen = new HashSet<World.SamuraiCut>();
+            Strike(world, boss, "ougi", 2.4f, () =>
             {
-                foreach (var cut in Sheath(boss).Cuts)
-                    if (!drawn.Contains(cut)) drawn.Add(cut);
+                foreach (var cut in Sheath(boss).Cuts.Where(c => c.Opened == 0))
+                {
+                    if (!seen.Add(cut)) continue;
+                    drawn.Add((cut.At, cut.At + cut.Way * cut.Length));
+                    Assert.Less(Vec2.Distance(boss.Position, drawn.Last().To), 0.4f, $"cut {drawn.Count} ends where it stands");
+                }
             });
-            Assert.AreEqual(8, drawn.Count);
-            Vec2 End(World.SamuraiCut cut, int side) => cut.At + Vec2.FromAngle(cut.Way.Angle + side * World.ArcSpan * MathF.PI / 360) * cut.Radius;
-            for (int i = 1; i < drawn.Count; i++)
+            Assert.GreaterOrEqual(drawn.Count, 5);
+            for (int i = 1; i < 5; i++) Assert.Less(Vec2.Distance(drawn[i - 1].To, drawn[i].From), 0.3f, $"cut {i} begins where the last one ended");
+        }
+
+        // The blossom of the last line opened goes on downwind; when the wind turns, it comes back over.
+        [Test]
+        public void TheBlossomIsBlownDownwindAndThenBack()
+        {
+            var world = Hall(out var boss, out _);
+            var opened = new List<Hazard>();
+            var gusts = new List<Hazard>();
+            Strike(world, boss, "iai", 5, () =>
             {
-                float gap = new[] { -1, 1 }.SelectMany(a => new[] { -1, 1 }.Select(b => Vec2.Distance(End(drawn[i - 1], a), End(drawn[i], b)))).Min();
-                Assert.Less(gap, 0.3f, $"cut {i} begins where the last one ended");
+                foreach (var hazard in world.Hazards)
+                {
+                    if (IdOf(boss, hazard)?.StartsWith("noto") == true) opened.Add(hazard);
+                    else if (IdOf(boss, hazard)?.StartsWith("gust") == true && gusts.All(g => g.Id != hazard.Id)) gusts.Add(hazard);
+                }
+            });
+            Assert.IsNotEmpty(opened);
+            Assert.IsTrue(gusts.Any(g => IdOf(boss, g) == "gust") && gusts.Any(g => IdOf(boss, g) == "gustb"));
+            foreach (var gust in gusts)
+            {
+                var from = opened.Last(o => Vec2.Dot(o.Direction, gust.Direction) > 0.999f);
+                float down = Vec2.Dot(gust.Position - from.Position, World.BlossomWind(1));
+                if (gust.Beat == gusts[0].Beat) Assert.Greater(down, 0.1f, "down the wind first");
+                else Assert.Less(down, -0.1f, "then back up it");
             }
         }
 
@@ -164,14 +187,14 @@ namespace Game.Core.Tests
             Assert.IsTrue(cut, "along the way it ran");
         }
 
-        // Its runs of blossom do not sheathe the sword: what they leave waits, and goes with the first of the next sheathing.
+        // Its cross does not sheathe the sword: what a run cuts waits, and goes with the first of the next sheathing.
         [Test]
         public void WhatOneAttackLeavesHangingOpensWithTheFirstOfTheNextSheathing()
         {
             var world = Hall(out var boss, out _);
-            boss.Phase = 3;
+            boss.Phase = 2;
             bool ran = false;
-            Strike(world, boss, "renka", 9, () =>
+            Strike(world, boss, "sanren", 5, () =>
             {
                 ran |= boss.State == BossState.Charge;
                 Assert.IsFalse(world.Hazards.Any(h => IdOf(boss, h)?.StartsWith("noto") == true), "it is not sheathed");
@@ -200,7 +223,7 @@ namespace Game.Core.Tests
         {
             var world = Hall(out var boss, out _);
             Strike(world, boss, "iai", 1.6f);
-            Assert.AreEqual(3, Sheath(boss).Cuts.Count);
+            Assert.AreEqual(2, Sheath(boss).Cuts.Count);
             Sheath(boss).Cuts.RemoveAt(0);
             foreach (var cut in Sheath(boss).Cuts) cut.Since = world.Tick - World.Ticks(World.CutSeconds) - 1;
             Run(world, 0.05f);

@@ -585,16 +585,18 @@ namespace Game.Client
             if (!Feel.Bits || UnityEngine.Random.value > 0.2f + 0.2f * phase) return;
             float high = _camera.orthographicSize, wide = high * _camera.aspect;
             var middle = _camera.transform.position - _root.transform.position;
+            // In from the side the wind comes from (World.BlossomWind: it carries her hanging cuts the same way).
+            float from = _samuraiWind.X < 0 ? 1 : -1;
             var at = UnityEngine.Random.value < 0.6f
-                ? new Vector3(middle.x + UnityEngine.Random.Range(-wide, wide + 2), middle.y + high + 0.5f, 0)
-                : new Vector3(middle.x + wide + 0.5f, middle.y + UnityEngine.Random.Range(-high, high), 0);
+                ? new Vector3(middle.x + from * UnityEngine.Random.Range(-wide, wide + 2), middle.y + high + 0.5f, 0)
+                : new Vector3(middle.x + from * (wide + 0.5f), middle.y + UnityEngine.Random.Range(-high, high), 0);
             var petal = Renderer(_root.transform, "Petal", PetalSprites[UnityEngine.Random.value < 0.2f ? 2 : UnityEngine.Random.value < 0.6f ? 0 : 1], Color.white);
             petal.transform.localPosition = at;
             petal.sortingOrder = 19300;
             float speed = UnityEngine.Random.Range(0.8f, 1.4f);
             _bits.Add(new Bit
             {
-                Renderer = petal, Velocity = new Vector3(-1.3f, -1f, 0) * speed, Color = new Color(1, 1, 1, 0.85f),
+                Renderer = petal, Velocity = At3(_samuraiWind.Normalized) * (1.6f * speed), Color = new Color(1, 1, 1, 0.85f),
                 Life = (2 * high + 1) / speed + 1, Drag = 0, Sway = 0.9f, Spin = UnityEngine.Random.Range(-180f, 180f),
                 Phase = UnityEngine.Random.Range(0, Mathf.PI * 2), Tumble = true, LateFade = true,
             });
@@ -677,6 +679,8 @@ namespace Game.Client
             int sector = SectorOf(facing);
             var pose = SamuraiPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % SamuraiArt.FramesOf(SamuraiPose.Idle);
+            _samuraiWind = World.BlossomWind(Mathf.Clamp(body.BossPhase, 1, 3));
+            if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
             TrackSamuraiBlows();
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)

@@ -13,9 +13,11 @@ namespace Game.Client
         Sweep,
         Round,
         Home,
+        // Not the sword but the wind: blossom blown across the floor.
+        Gust,
     }
 
-    // The shrine samurai on the beats of her attacks (Docs/BossRemake.md 4.4). Once out the blade stays out while its
+    // The shrine samurai on the beats of her attacks (Docs/BossRemake.md 4.4, Docs/BossPersonality.md). Once out the blade stays out while its
     // cuts hang in the air, so whether it is bare says whether anything is still to come apart; then it goes home
     // slowly, over all of the warning, and the click comes just before the first cut opens.
     static partial class SamuraiArt
@@ -24,6 +26,7 @@ namespace Game.Client
             beat.StartsWith("noto", System.StringComparison.Ordinal) ? SamuraiStroke.Home
             : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
             : beat is "ring" or "moon" or "spin" or "spin2" or "turn" or "core" ? SamuraiStroke.Round
+            : beat.StartsWith("gust", System.StringComparison.Ordinal) ? SamuraiStroke.Gust
             : beat.StartsWith("petal", System.StringComparison.Ordinal) || beat is "heart" or "fall" ? SamuraiStroke.None
             : SamuraiStroke.Sweep;
 
