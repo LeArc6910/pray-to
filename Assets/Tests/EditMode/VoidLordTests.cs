@@ -392,6 +392,34 @@ namespace Game.Core.Tests
             }
         }
 
+        // The altar need not be round: no corner of its floor may lie past the end of a mark that is to cover all of it.
+        [Test]
+        public void NoCornerOfTheAltarIsOutOfReachOfHisFinishers([Values("event_collapse", "black_holes")] string attack, [Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul)] ulong seed)
+        {
+            var world = Altar(out var boss, out _, 3, seed);
+            var marks = Strike(world, boss, attack, 12).Where(m => m.Beat.StartsWith("half") || m.Beat.StartsWith("well")).ToList();
+            Assert.AreEqual(4, marks.Select(m => m.Beat).Distinct().Count() + (attack == "black_holes" ? 2 : 0));
+            int looked = 0;
+            foreach (var blow in marks.GroupBy(m => m.Beat))
+            {
+                BossProp lit = null;
+                for (float x = boss.Home.X - 40; x <= boss.Home.X + 40; x += 0.5f)
+                    for (float y = boss.Home.Y - 40; y <= boss.Home.Y + 40; y += 0.5f)
+                    {
+                        var at = new Vec2(x, y);
+                        if (!boss.Arena.Holds(at, 0)) continue;
+                        looked++;
+                        if (blow.Any(m => m.Mark.Contains(at, 0))) continue;
+                        // Behind the one door, or in the square at the lit one (3 out to its sides, so 4.3 to its corners).
+                        bool meant = blow.Key.StartsWith("half")
+                            ? blow.All(m => Vec2.Dot(at - m.At, m.Way) <= 0.01f)
+                            : (lit ??= Doors(world).OrderBy(d => (d.Position - at).LengthSquared).First()).Position is Vec2 door && (door - at).Length < 4.3f;
+                        Assert.IsTrue(meant, $"{blow.Key} never reaches {at - boss.Home} from {boss.Home}, {boss.Arena.Form}");
+                    }
+            }
+            Assert.Greater(looked, 4000);
+        }
+
         [Test]
         public void WhatIsSentAfterThemInAFinisherComesFromADoorTheyAreNotAt([Values("event_collapse", "black_holes")] string attack)
         {
