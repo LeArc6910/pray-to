@@ -5,8 +5,8 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The antlion's running sand (Docs/BossRemake.md 4, World.Antlion.cs): what it loosens runs down the funnel while it is
-    // marked and strikes where it has come to, so standing still is what it catches.
+    // The antlion's running sand (Docs/BossPersonality.md 1, World.Antlion.cs): what it loosens turns down the funnel while
+    // it is marked, all of it one way round, and strikes where it has come to; the antlion itself never leaves its pit.
     public class AntlionTests
     {
         static readonly string[] Attacks = { "bite", "sand_jet", "pit", "sand_trail", "mound", "drag_bite", "quicksand", "sand_fountain", "maw", "swallow" };
@@ -43,16 +43,31 @@ namespace Game.Core.Tests
             }
         }
 
+        // How a mark lay at one step.
+        readonly struct Lay
+        {
+            public readonly Vec2 At, Way;
+            public readonly float Size, Width;
+            public readonly bool Over;
+
+            public Lay(Hazard mark, bool over) => (At, Way, Size, Width, Over) = (mark.Position, mark.Direction, mark.Size, mark.Width, over);
+        }
+
         sealed class Seen
         {
             public string Beat;
             public Hazard Mark;
-            public readonly List<Vec2> Path = new List<Vec2>();
-            public Vec2 Middle(Vec2 at) => Mark.Shape == HazardShape.Line ? at + Mark.Direction * (Mark.Size / 2) : at;
-            public float Ran => Vec2.Distance(Path[0], Path[Path.Count - 1]);
+            public readonly List<Lay> Path = new List<Lay>();
+            public Lay First => Path[0];
+            public Lay Last => Path[Path.Count - 1];
+            // How far its sand went: of a wave, how far it closed; of a chute, how far its top was swept.
+            public float Ran => Beat == "ripple" ? First.Size - Last.Size : Beat == "chute" ? MathF.Abs(Round(First.Way, Last.Way)) * Last.Size : Vec2.Distance(First.At, Last.At);
         }
 
-        // One attack and nothing after it: every mark of its beats, with where it was at each step.
+        // From one way to another, against the clock.
+        static float Round(Vec2 from, Vec2 to) => MathF.Atan2(from.X * to.Y - from.Y * to.X, Vec2.Dot(from, to));
+
+        // One attack and nothing after it: every mark of its beats, with how it lay at each step and whether over the player.
         static List<Seen> Strike(World world, Boss boss, string attack, float seconds = 10, Action each = null)
         {
             var marks = new Dictionary<int, Seen>();
@@ -64,14 +79,14 @@ namespace Game.Core.Tests
                 {
                     if (hazard.Beat == 0 || world.Tick > hazard.ResolveTick) continue;
                     if (!marks.TryGetValue(hazard.Id, out var seen)) marks[hazard.Id] = seen = new Seen { Beat = boss.Attack.BeatAt(hazard.Beat).Id.TrimEnd('1', '2', '3', '4', '5', '6', '7', '8', '9'), Mark = hazard };
-                    seen.Path.Add(hazard.Position);
+                    seen.Path.Add(new Lay(hazard, world.StrikesAt(hazard, world.Players[0].Position)));
                 }
                 each?.Invoke();
             });
             return marks.Values.ToList();
         }
 
-        static readonly string[] Running = { "slip", "heap", "tongue", "bank", "round", "sluice", "wave", "crest", "pile" };
+        static readonly string[] Running = { "heap", "spill", "arm", "coil", "ripple", "chute", "sluice", "tongue" };
 
         [Test]
         public void LooseSandRunsDownIntoThePitSlowerThanAWalk([ValueSource(nameof(Attacks))] string attack)
@@ -87,12 +102,42 @@ namespace Game.Core.Tests
                     continue;
                 }
                 for (int i = 1; i < mark.Path.Count; i++)
-                    Assert.That(Vec2.Distance(mark.Path[i - 1], mark.Path[i]), Is.LessThanOrEqualTo(World.RunningSand.Speed * World.TickSeconds * 1.2f), $"{mark.Beat} does not jump");
-                // The pit's own three run into that pit, wherever it was thrown.
-                if (mark.Beat == "sluice" || mark.Ran < 0.5f) continue;
-                Assert.That(Vec2.Distance(mark.Middle(mark.Path[mark.Path.Count - 1]), boss.Home), Is.LessThan(Vec2.Distance(mark.Middle(mark.Path[0]), boss.Home)), $"{mark.Beat} runs downhill");
+                {
+                    var (was, now) = (mark.Path[i - 1], mark.Path[i]);
+                    // The middle of a wave's band goes at that pace, its outer rim a little faster.
+                    float went = mark.Beat == "ripple" ? (was.Size + was.Width - now.Size - now.Width) / 2 : mark.Beat == "chute" ? MathF.Abs(Round(was.Way, now.Way)) * now.Size : Vec2.Distance(was.At, now.At);
+                    Assert.That(went, Is.LessThanOrEqualTo(World.RunningSand.Speed * World.TickSeconds * 1.25f), $"{mark.Beat} does not jump");
+                }
+                // The pit's own run into that pit, wherever it was thrown; a chute is swept over the slope from rim to pit.
+                if (mark.Beat == "sluice" || mark.Beat == "chute" || mark.Ran < 0.5f) continue;
+                if (mark.Beat == "ripple") Assert.That(mark.Last.Size, Is.LessThan(mark.First.Size), "closes");
+                else Assert.That(Vec2.Distance(mark.Last.At, boss.Home), Is.LessThan(Vec2.Distance(mark.First.At, boss.Home)), $"{mark.Beat} runs downhill");
             }
             Assert.That(marks.Where(m => Running.Contains(m.Beat)).Max(m => m.Ran), Is.GreaterThan(1.5f), "far enough to be seen running");
+        }
+
+        // What there is to read: one look at which way the first of it turns tells the way out from all the rest.
+        [Test]
+        public void AllOfAnAttackTurnsTheSameWayRoundThePit([ValueSource(nameof(Attacks))] string attack)
+        {
+            var ways = new HashSet<int>();
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var world = Pit(out var boss, out _, 3, seed);
+                int side = 0;
+                foreach (var mark in Strike(world, boss, attack))
+                {
+                    if (!Running.Contains(mark.Beat) || mark.Beat == "ripple" || mark.Ran < 0.5f) continue;
+                    // The pit's own turn about that pit: by which way they point.
+                    float round = mark.Beat == "sluice" || mark.Beat == "chute" ? Round(mark.First.Way, mark.Last.Way) : Round(mark.First.At - boss.Home, mark.Last.At - boss.Home);
+                    Assert.That(MathF.Abs(round), Is.GreaterThan(0.02f), $"{mark.Beat} turns");
+                    if (side == 0) side = MathF.Sign(round);
+                    Assert.AreEqual(side, MathF.Sign(round), $"{mark.Beat}, seed {seed}");
+                }
+                if (side != 0) ways.Add(side);
+            }
+            if (attack == "mound" || attack == "quicksand") Assert.AreEqual(0, ways.Count, "only waves run");
+            else Assert.AreEqual(2, ways.Count, "now one way, now the other");
         }
 
         [Test]
@@ -104,62 +149,119 @@ namespace Game.Core.Tests
                 // Near the rim, where there is least slope left above.
                 player.Position = boss.Home + new Vec2(0, -(boss.ArenaRadius - 2));
                 foreach (var mark in Strike(world, boss, attack))
-                    if (mark.Ran > 0.01f) Assert.That(Vec2.Distance(mark.Middle(mark.Path[0]), boss.Home), Is.LessThanOrEqualTo(boss.ArenaRadius + 0.3f), mark.Beat);
+                    if (mark.Ran > 0.01f && mark.Beat != "ripple") Assert.That(Vec2.Distance(mark.First.At, boss.Home), Is.LessThanOrEqualTo(boss.ArenaRadius + 0.3f), mark.Beat);
             }
         }
 
         [Test]
-        public void ItCatchesWhoeverStandsStillThoughItIsFirstSeenClearOfThem()
+        public void ItCatchesWhoeverStandsStillThoughItIsFirstSeenClearOfThem([Values("sand_jet", "sand_trail")] string attack)
         {
             var world = Pit(out var boss, out var player);
             var at = player.Position;
-            var marks = Strike(world, boss, "sand_trail", 10, () => player.Position = at);
-            bool Over(Seen mark, Vec2 from)
-            {
-                var off = at - mark.Middle(from);
-                return MathF.Abs(off.X * mark.Mark.Direction.X + off.Y * mark.Mark.Direction.Y) <= mark.Mark.Size / 2 && MathF.Abs(off.X * mark.Mark.Direction.Y - off.Y * mark.Mark.Direction.X) <= mark.Mark.Width / 2;
-            }
-            var caught = marks.Where(m => Over(m, m.Path[m.Path.Count - 1])).ToList();
-            Assert.That(caught.Count, Is.GreaterThan(0), "one of the slabs comes to a stop on them");
-            Assert.That(caught.Any(m => !Over(m, m.Path[0])), "that was not over them when it broke loose");
+            var caught = Strike(world, boss, attack, 10, () => player.Position = at).Where(m => Running.Contains(m.Beat) && m.Last.Over).ToList();
+            Assert.That(caught.Count, Is.GreaterThan(0), "one of the lumps comes to a stop on them");
+            Assert.That(caught.Any(m => !m.First.Over), "that was not over them when it broke loose");
         }
 
-        // What tells it from bars laid side by side: they come from three sides of the slope, with ways through between
-        // them where they break loose and none left where they come to rest.
+        // What tells it from any other boss's rings: it is no wider one after another, it shuts on the player.
         [Test]
-        public void AWaveClosesOnThePitAsItRunsDown([Values(5, 7)] int off)
+        public void AWaveClosesFromTheRimOnWhereThePlayerStands([Values(5, 7, 9)] int off)
         {
             var world = Pit(out var boss, out var player);
-            player.Position = boss.Home + new Vec2(0, -off);
+            var at = player.Position = boss.Home + new Vec2(0, -off);
+            var waves = Strike(world, boss, "sand_trail", 10, () => player.Position = at).Where(m => m.Beat == "ripple").ToList();
+            Assert.AreEqual(1, waves.Count);
+            Assert.That(waves[0].Last.Over, "shut on them");
+            Assert.That(waves[0].First.Size, Is.GreaterThan(waves[0].Last.Size + 1.5f), "from well outside");
+            Assert.That((waves[0].Last.Size + waves[0].Last.Width) / 2, Is.EqualTo(off).Within(0.15f), "its middle over them");
+        }
+
+        // The arms are trains of lumps, small at the lip and big at the rim: no straight wall of a line.
+        [Test]
+        public void AnArmIsATrainOfLumpsBiggerTheFurtherOutAndTheSecondFallsBetweenTheFirst()
+        {
+            var world = Pit(out var boss, out var player);
             var at = player.Position;
-            var slabs = Strike(world, boss, "sand_trail", 10, () => player.Position = at).Where(m => m.Beat == "wave").Take(3).ToList();
-            Assert.AreEqual(3, slabs.Count);
-            // Between the ends that face each other, of one and the next.
-            float Gap(int i, Func<Seen, Vec2> where)
+            var arms = Strike(world, boss, "sand_trail", 10, () => player.Position = at).Where(m => m.Beat == "arm").GroupBy(m => m.Mark.Beat).ToList();
+            Assert.AreEqual(3, arms.Count);
+            foreach (var arm in arms)
             {
-                (Hazard one, Hazard next) = (slabs[i].Mark, slabs[i + 1].Mark);
-                Vec2[] Ends(Hazard slab, Vec2 from) => new[] { from, from + slab.Direction * slab.Size };
-                return Ends(one, where(slabs[i])).Min(a => Ends(next, where(slabs[i + 1])).Min(b => Vec2.Distance(a, b)));
+                var lumps = arm.OrderBy(m => Vec2.Distance(m.Last.At, boss.Home)).ToList();
+                Assert.That(lumps[lumps.Count - 1].Last.Size, Is.GreaterThan(lumps[0].Last.Size * 1.5f));
             }
-            for (int i = 0; i < 2; i++)
+            foreach (var second in arms[1])
+                Assert.That(arms[0].Min(m => Vec2.Distance(m.Last.At, second.Last.At)), Is.GreaterThan(2), "not where the first fell");
+        }
+
+        // Its own body: under the sand from one side of its pit to another, never up the slope after anybody.
+        [Test]
+        public void ItNeverClimbsOutOfItsPit([ValueSource(nameof(Attacks))] string attack, [Values(1, 2, 3)] int phase)
+        {
+            var world = Pit(out var boss, out var player, phase);
+            if (!boss.Definition.Attacks.Single(a => a.Id == attack).Phases.Contains(phase) && boss.Definition.Attacks.Single(a => a.Id == attack).Phases.Count > 0) return;
+            float out_ = 0;
+            Strike(world, boss, attack, 10, () => out_ = Math.Max(out_, Vec2.Distance(boss.Position, boss.Home)));
+            Assert.That(out_, Is.LessThanOrEqualTo(World.RunningSand.Mouth(phase)));
+        }
+
+        [Test]
+        public void ItsPitIsWiderEachPhase()
+        {
+            Assert.Greater(World.RunningSand.Mouth(2), World.RunningSand.Mouth(1));
+            Assert.Greater(World.RunningSand.Mouth(3), World.RunningSand.Mouth(2));
+        }
+
+        [Test]
+        public void ItComesUpAtThePlayersSideOfThePitBeforeItStrikesAgain()
+        {
+            var world = Pit(out var boss, out var player);
+            foreach (var side in new[] { new Vec2(0, 1), new Vec2(1, 0), new Vec2(-1, 0) })
             {
-                Assert.That(Gap(i, m => m.Path[0]), Is.GreaterThan(1), "a way through where they break loose");
-                Assert.That(Gap(i, m => m.Path[m.Path.Count - 1]), Is.LessThan(0.2f), "shut where they come to rest");
-                Assert.That(MathF.Abs(Vec2.Dot(slabs[i].Mark.Direction, slabs[i + 1].Mark.Direction)), Is.LessThan(0.9f), "not side by side");
+                player.Position = boss.Home + side * 10;
+                boss.State = BossState.Recover;
+                boss.StateTicks = World.Ticks(0.6f);
+                // To the last of its rest, before it has begun on the next.
+                while (boss.State == BossState.Recover && boss.StateTicks > 1) Run(world, World.TickSeconds);
+                Assert.AreEqual(BossState.Recover, boss.State);
+                Assert.That(Vec2.Dot((boss.Position - boss.Home).Normalized, side), Is.GreaterThan(0.95f), $"{side.X} {side.Y}");
+                Assert.That(Vec2.Distance(boss.Position, boss.Home), Is.GreaterThan(2));
+                Strike(world, boss, "bite", 6);
             }
         }
 
         [Test]
-        public void WhatTheWavesBringDownPilesUpOnTheLipOfThePit()
+        public void WhatItCallsSlidesDownWithTheSand()
         {
             var world = Pit(out var boss, out _);
-            var ridges = Strike(world, boss, "sand_trail").Where(m => m.Beat == "pile").ToList();
-            Assert.AreEqual(3, ridges.Count);
-            foreach (var ridge in ridges)
+            Assert.IsTrue(world.ForceAttack(boss, "call_scorpions"));
+            // Their own legs apart: they lie where they are put.
+            Run(world, 1.5f, () =>
             {
-                Assert.That(Vec2.Distance(ridge.Middle(ridge.Path[ridge.Path.Count - 1]), boss.Home), Is.EqualTo(3.2f).Within(0.15f));
-                Assert.That(ridge.Ran, Is.GreaterThan(1.5f), "run down to it");
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
+                foreach (var one in world.Enemies) one.Afflictions.StunTicks = World.Ticks(60);
+            });
+            var brood = world.Enemies.Where(e => e.FromBoss && e.Definition.Id == "sand_scorpion").ToList();
+            Assert.AreEqual(3, brood.Count);
+            foreach (var one in brood) Assert.That(Vec2.Distance(one.Position, boss.Home), Is.GreaterThan(World.RunningSand.Mouth(3)), "from up at the rim");
+            var from = brood.ToDictionary(e => e.Id, e => e.Position);
+            Run(world, 1);
+            foreach (var one in brood) Assert.That(Vec2.Distance(one.Position, from[one.Id]), Is.LessThan(0.3f), "lie still while the sand does");
+            Strike(world, boss, "sand_trail", 6);
+            foreach (var one in brood)
+            {
+                Assert.That(Vec2.Distance(one.Position, boss.Home), Is.LessThan(Vec2.Distance(from[one.Id], boss.Home) - 1), "carried down");
+                Assert.That(Vec2.Distance(one.Position, from[one.Id]), Is.GreaterThan(1.5f));
             }
+        }
+
+        // What a page of marks can hold (BossBeatsTests asks the sheet; this what the device lays).
+        [Test]
+        public void NoMoreMarksAtOnceThanCanBeRead([ValueSource(nameof(Attacks))] string attack)
+        {
+            var world = Pit(out var boss, out _);
+            int most = 0;
+            Strike(world, boss, attack, 10, () => most = Math.Max(most, world.Hazards.Count(h => h.Beat != 0 && world.Tick <= h.ResolveTick)));
+            Assert.That(most, Is.InRange(1, 16));
         }
 
         [Test]
@@ -179,7 +281,7 @@ namespace Game.Core.Tests
             List<Vec2> Ends()
             {
                 var world = Pit(out var boss, out _);
-                return Strike(world, boss, attack).Select(m => m.Path[m.Path.Count - 1]).ToList();
+                return Strike(world, boss, attack).Select(m => m.Last.At).ToList();
             }
             CollectionAssert.AreEqual(Ends(), Ends());
         }

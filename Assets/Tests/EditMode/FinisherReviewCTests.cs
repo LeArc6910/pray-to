@@ -5,9 +5,9 @@ namespace Game.Core.Tests
 {
     // The person's finisher review, bundle C (2026-11-29, Docs/FinisherReview.md, Docs/BossFinishers.md 9): the vein
     // eater's raid flings rocks nearly as hard as it rises and its cave-in is a rain of rocks one after another round where
-    // everyone stands; the silk mother spins webs over the floor before they burst; the antlion's swallow runs fast
-    // until it is under its target and bursts a moment later (a roll, not a walk, gets out); its maw draws longer and
-    // harder.
+    // everyone stands; the silk mother spins webs over the floor before they burst; a mound that catches (once the antlion's
+    // swallow) runs fast until it is under its target and bursts a moment later (a roll, not a walk, gets out); the antlion's
+    // maw draws longer and harder.
     public class FinisherReviewCTests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
@@ -176,10 +176,6 @@ namespace Game.Core.Tests
             for (int i = 0; i < World.Ticks(0.4f); i++) Step(world, player, away);
             Assert.AreEqual(health, player.Health, "the roll gets out");
             Assert.IsFalse(boss.Away, "up where it caught");
-
-            var shipped = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "swallow");
-            Assert.IsTrue(shipped.Catches);
-            Assert.Greater(shipped.Length, 2 * PlayerStats.BaseMoveSpeed, "far faster than a walk");
         }
 
         [Test]

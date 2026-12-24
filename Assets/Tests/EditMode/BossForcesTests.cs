@@ -282,9 +282,10 @@ namespace Game.Core.Tests
             Refused(Row("x", "burrow", "nearest", "1", "100", radius: "1", length: "3"), "쫓는 둔덕");
 
             var antlion = Bosses.Shipped.Find("antlion");
-            Assert.IsTrue(antlion.Attacks.Single(a => a.Id == "mound").Chases);
+            // Nor does it leave its pit after anybody (Docs/BossPersonality.md 1): the humps rise one after another about it.
+            Assert.IsFalse(antlion.Attacks.Any(a => a.Chases));
             // Its remade blows (Docs/BossRemake.md 4) do not draw the player to them: their sand runs down onto the player.
-            foreach (var runs in new[] { "drag_bite", "quicksand", "maw" })
+            foreach (var runs in new[] { "mound", "drag_bite", "quicksand", "maw" })
             {
                 var attack = antlion.Attacks.Single(a => a.Id == runs);
                 Assert.AreEqual(0, attack.Pull, runs);

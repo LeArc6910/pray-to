@@ -60,7 +60,7 @@ namespace Game.Core.Tests
             var expected = new (string Boss, string Id, AttackShape Shape)[]
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
-                ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
+                ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Beats),
                 ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Charge),
             };
             foreach (var (bossId, id, shape) in expected)
@@ -75,7 +75,7 @@ namespace Game.Core.Tests
                 Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
             // What each needs of the sheet: the rockfall raises pillars and comes thrice; the rift leaves cracks; the
-            // collapse pushes out of its safe middle; the swallow chases and leaves a pit; the cavalry is three ranks with
+            // collapse pushes out of its safe middle; the swallow comes down on them in turn; the cavalry is three ranks with
             // gaps; the procession is copied by images; the lotus flashes come from the rim, three runs.
             var warden = Bosses.Shipped.Find("cave_warden").Attacks.Single(a => a.Id == "rockfall").ForPhase(2);
             Assert.AreEqual(PoolKind.Pillar, warden.Pool);
@@ -91,8 +91,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
             Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);
             var swallow = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "swallow");
-            Assert.IsTrue(swallow.Chases);
-            Assert.AreEqual(PoolKind.Pit, swallow.Pool);
+            Assert.IsFalse(swallow.Chases);
+            Assert.GreaterOrEqual(swallow.ForPhase(2).Beats.Count, 3);
             var cavalry = Bosses.Shipped.Find("mad_general").Attacks.Single(a => a.Id == "ghost_cavalry");
             Assert.AreEqual(3, cavalry.Count);
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
