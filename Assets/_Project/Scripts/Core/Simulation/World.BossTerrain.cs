@@ -218,6 +218,8 @@ namespace Game.Core
             PropKind.Lamp => GimmickRadius(kind),
             PropKind.Shade => PlayerRadius,
             PropKind.Crown => CrownRadius,
+            PropKind.Dancer => DancerRadius,
+            PropKind.Step => StepRadius,
             _ => 0.8f,
         };
 

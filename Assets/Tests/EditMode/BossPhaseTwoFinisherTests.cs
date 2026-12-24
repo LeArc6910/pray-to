@@ -96,7 +96,7 @@ namespace Game.Core.Tests
             var cavalry = Bosses.Shipped.Find("mad_general").Attacks.Single(a => a.Id == "ghost_cavalry");
             Assert.AreEqual(3, cavalry.Count);
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
-            Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
+            Assert.AreEqual(0, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds, "its court of dancers walks it");
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
             Assert.IsTrue(renka.Rim);
             Assert.IsTrue(renka.Recall);
