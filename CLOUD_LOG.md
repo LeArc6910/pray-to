@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 17:36 (KST) 보스 개성 부여 1단계 끝남 기록
+
+- 바뀐 것: `Docs/Coordinator.md`
+- 요청 대조: "보스 개성 부여" → 개성표·비교 페이지·표본(시구레)까지 됨. 나머지 18보스의 개성판은 아직
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 17:36 (KST) 보스 개성 부여 1단계: 개성표, 비교 페이지, 표본 시구레
 
 - 바뀐 것: `Docs/BossPersonality.md`에 19 보스 개성표(1절), 표본 결과(2절), 보스별 세션 계획(3절), 비교 페이지에 올리는 법(4절). `Docs/INDEX.md`, `Docs/Commands.md`. 도구 `DevTools/ArtPreview/PatternStage`: 모든 공격을 같은 넓은 화면으로 찍는 `--wide`, 박자 사이 쉬는 동안 찍기를 끝내던 것 고침, 비교 자료를 만드는 `compare.py`. 표본은 가지 `persona/shrine_samurai`(1176d282)에만 있다. 게임 동작은 바뀌지 않는다
