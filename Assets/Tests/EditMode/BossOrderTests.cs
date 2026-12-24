@@ -265,7 +265,7 @@ namespace Game.Core.Tests
             var queen = Bosses.Shipped.Find("crystal_queen");
             Assert.AreEqual(InterludeKind.Eggs, queen.Interlude.Kind);
             Assert.AreEqual(5, queen.Interlude.Count);
-            Assert.AreEqual("crystal_hatchling", queen.Interlude.Hatch.Id);
+            Assert.AreEqual("crystal_bat", queen.Interlude.Hatch.Id);
             // The rest of her ways are written in beats over her own crystals (CrystalQueenTests).
             Assert.AreEqual(4, queen.Attacks.Single(a => a.Id == "resonance").Beats.Single(b => b.Id == "tone").Again, "one after another, a crystal at a time");
             Assert.AreEqual(BeatFrom.Device, queen.Attacks.Single(a => a.Id == "web_quake").Beats.Single(b => b.Id == "ray").From);

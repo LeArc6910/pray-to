@@ -34,10 +34,10 @@ namespace Game.Core
 
         // A thing rises at a spot for seconds, unless the boss or another of its kind is in the way. Too many of the
         // boss's things standing and its oldest raised one of that kind goes first.
-        BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0)
+        BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0, bool leaves = false)
         {
             float radius = PropRadius(kind);
-            if (PropSpot(boss, kind, at) is not Vec2 spot) return null;
+            if (PropSpot(boss, kind, at, leaves) is not Vec2 spot) return null;
             at = spot;
             var mine = _props.Where(p => p.Owner == boss.Id).ToList();
             if (mine.Count >= BossTerrainSheet.MaxProps)
@@ -52,13 +52,13 @@ namespace Game.Core
         }
 
         // Where a thing of kind would rise for a spot asked: on the floor, off the walls; null with the boss or another
-        // of its kind in the way.
-        Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at)
+        // of its kind in the way (a boss that leaves as it rises is not).
+        Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at, bool leaves = false)
         {
             float radius = PropRadius(kind);
             at = KeepOnFloor(boss, at, radius);
             at = Collision.Resolve(Map, at, radius);
-            if (Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
+            if (!leaves && Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
             if (PropsOf(boss, kind).Any(p => Vec2.Distance(p.Position, at) < p.Radius + radius)) return null;
             return at;
         }

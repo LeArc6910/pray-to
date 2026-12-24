@@ -340,6 +340,7 @@ namespace Game.Core
         // has already burst, or where one was broken. Where the boss stands in the way, a little further round.
         void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
         {
+            // The queen leaps to the middle as they rise, so where she sits now is as good a spot as any.
             float reach = FloorRadius(boss) * CageShare;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
             float turn = roll.NextFloat() * 2 * MathF.PI;
@@ -349,7 +350,7 @@ namespace Game.Core
                 for (int tries = 0; tries < 3; tries++)
                 {
                     float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
-                    var spot = PropSpot(boss, PropKind.Crystal, boss.Arena.Out(Vec2.FromAngle(angle), reach));
+                    var spot = PropSpot(boss, PropKind.Crystal, boss.Arena.Out(Vec2.FromAngle(angle), reach), leaves: true);
                     if (spot is not Vec2 at || spots.Any(o => Vec2.Distance(o, at) < 2 * radius)) continue;
                     spots.Add(at);
                     AddHazard(boss, Cause(boss, attack), HazardShape.Circle, at, boss.Facing, CageBurst, 0,
@@ -361,7 +362,7 @@ namespace Game.Core
         // A prison's burst has landed: its crystal stands there now, for the pool's seconds.
         void RaiseCageCrystal(Boss boss, BossAttack attack, Hazard burst)
         {
-            RaiseProp(boss, PropKind.Crystal, burst.Position, attack.Linger, Math.Max(1, boss.MaxHealth * CageCrystalShare));
+            RaiseProp(boss, PropKind.Crystal, burst.Position, attack.Linger, Math.Max(1, boss.MaxHealth * CageCrystalShare), leaves: true);
         }
 
         // Shigure's three lotus flashes: before each run it comes out at the rim across the arena from its target, the
