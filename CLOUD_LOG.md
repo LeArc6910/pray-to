@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 19:15 (KST) 흑기사 개성판 완료(가지만)
+
+- 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/black_knight` 가지 99a01748
+- 요청 대조: 흑기사 개성 부여 → 가지·비교 페이지까지 됨, 게임에는 미적용. Playtest·sweep의 판돌·금 확인은 빠짐. 직접 플레이·소리·웹 데모는 확인 못 함
+- 로컬에서 할 일: 없음(합칠 때 새 `.meta` 필요)
+- 로컬 확인: [ ]
+
 ## 2026-12-24 19:14 (KST) 아라네 개성판 완료(가지만)
 
 - 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/silk_mother` 가지 a97c9c8c
