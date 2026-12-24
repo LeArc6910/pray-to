@@ -76,6 +76,7 @@ namespace Game.Client
             // Under every body, with webs and venom; rock over the lava it cools on.
             mark.Fill.sortingOrder = 31;
             mark.Edge.sortingOrder = hazard.Shape == HazardShape.Rock ? 33 : 32;
+            TitanCrustSet(hazard);
             return mark;
         }
 
@@ -83,6 +84,7 @@ namespace Game.Client
         // glows at its heart. All fade as their time runs out. The first lava of a fight (harmless) is dimmer.
         void DrawGround(Mark mark, HazardView view)
         {
+            if (DrawTitanGround(mark, view)) return;
             var hazard = view.State;
             bool strip = hazard.Width > 0;
             float age = view.Progress * hazard.Duration / World.TicksPerSecond;

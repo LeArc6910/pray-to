@@ -442,6 +442,61 @@ namespace Game.Client
         }
 
         // What the blow leaves on the floor: soot (or frost) with a ragged edge inside the shape, and cracks.
+        // A crust's plates, worked out once and tiled: pixels to the nearest seam between two, and which plate it is.
+        const int CrustTile = 128, CrustCell = 16;
+        static float[] _crustSeams;
+        static byte[] _crustPlates;
+
+        static float CrustSeam(int x, int y, out int plate)
+        {
+            if (_crustSeams == null)
+            {
+                const int cells = CrustTile / CrustCell;
+                _crustPlates = new byte[CrustTile * CrustTile];
+                var seams = new float[CrustTile * CrustTile];
+                for (int i = 0; i < seams.Length; i++)
+                {
+                    int px = i % CrustTile, py = i / CrustTile;
+                    float first = 99, second = 99;
+                    for (int j = 0; j < 25; j++)
+                    {
+                        int cx = px / CrustCell + j % 5 - 2, cy = py / CrustCell + j / 5 - 2;
+                        uint h = PixelNoise.Hash((cx + cells) % cells, (cy + cells) % cells, 733);
+                        float dx = px - cx * CrustCell - h % CrustCell, dy = py - cy * CrustCell - (h >> 8) % CrustCell;
+                        float away = (float)Math.Sqrt(dx * dx + dy * dy);
+                        if (away < first) { second = first; first = away; _crustPlates[i] = (byte)(h >> 16); }
+                        else if (away < second) second = away;
+                    }
+                    seams[i] = second - first;
+                }
+                _crustSeams = seams;
+            }
+            int at = (y & CrustTile - 1) * CrustTile + (x & CrustTile - 1);
+            plate = _crustPlates[at];
+            return _crustSeams[at];
+        }
+
+        public static void CrustScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            Rgba dark = new Rgba(26, 18, 20), slab = new Rgba(52, 42, 44), ember = new Rgba(196, 62, 22), hot = new Rgba(255, 138, 40);
+            int w = field.Width, h = field.Height;
+            for (int y = 0; y < h; y++)
+            {
+                int row = (flip ? h - 1 - y : y) * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int at = row + x * 4, depth = field.Depth[y * w + x];
+                    buffer[at + 3] = 0;
+                    // Set in clots, thinning out to its rim.
+                    float clot = PixelNoise.Value(x >> 3, y >> 3, seed) * 0.6f + PixelNoise.Value(x >> 2, y >> 2, seed + 1) * 0.4f;
+                    if (depth <= 1 + 9 * clot || clot < 0.3f) continue;
+                    float seam = CrustSeam(x + seed * 37, y + seed * 53, out int plate);
+                    if (seam < 1.3f && clot > 0.4f) Put(buffer, at, clot > 0.68f && seam < 0.7f ? hot : ember, 0.8f);
+                    else Put(buffer, at, seam < 2.2f || plate % 3 == 0 ? dark : slab, 0.6f);
+                }
+            }
+        }
+
         public static void Scar(HazardField field, FloorStuff stuff, int seed, byte[] buffer, bool flip)
         {
             var colors = Stuffs[(int)stuff];

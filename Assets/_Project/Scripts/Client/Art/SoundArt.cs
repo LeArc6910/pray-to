@@ -310,6 +310,9 @@ namespace Game.Client
         TitanHeat,
         TitanSplit,
         TitanRoll,
+        TitanStep,
+        TitanFlow,
+        TitanCool,
         MarshalLands,
         MarshalBite,
         MarshalHeapBreaks,
@@ -512,6 +515,9 @@ namespace Game.Client
                 case Sound.TitanHeat: return TitanHeat();
                 case Sound.TitanSplit: return TitanSplit();
                 case Sound.TitanRoll: return TitanRoll();
+                case Sound.TitanStep: return TitanStep();
+                case Sound.TitanFlow: return TitanFlow();
+                case Sound.TitanCool: return TitanCool();
                 case Sound.MarshalLands: return MarshalLands();
                 case Sound.MarshalBite: return MarshalBite();
                 case Sound.MarshalHeapBreaks: return MarshalHeapBreaks();

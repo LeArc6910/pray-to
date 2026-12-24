@@ -235,11 +235,32 @@ namespace Game.Client
             return true;
         }
 
+        void LeaveScar(HazardState hazard, HazardField field, Vector3 at, FloorStuff stuff, bool finisher)
+        {
+            // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
+            while (_scars.Count >= MostScars)
+            {
+                Free(_scars[0].Layer);
+                _scars.RemoveAt(0);
+            }
+            var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
+            scar.Renderer.transform.localPosition = at;
+            if (_bossInView?.Id == TitanId)
+            {
+                HazardArt.CrustScar(field, hazard.Id, scar.Buffer, true);
+                // Under the lava that lies there and the crusts it sets into, or it dulls them.
+                scar.Renderer.sortingOrder = TitanScarOrder;
+            }
+            else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
+            Upload(scar);
+            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+        }
+
         // The blow lands in the warning's own shape: a white flash, the shape burning the way it reads, a shockwave,
         // sparks with tails, bits of the floor, dust, a scar and a light. A boss with an element of its own burns the
         // shape in that element's colours (E6) and may leave the sparks, the bits, the light or the wave to its own
         // effect laid over this.
-        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1)
+        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1, bool scars = true)
         {
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
@@ -261,17 +282,8 @@ namespace Game.Client
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
-            // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
-            while (_scars.Count >= MostScars)
-            {
-                Free(_scars[0].Layer);
-                _scars.RemoveAt(0);
-            }
-            var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
-            scar.Renderer.transform.localPosition = at;
-            HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
-            Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            // Where a crust sets of itself, that is the scar (the lava titan's).
+            if (scars) LeaveScar(hazard, field, at, stuff, finisher);
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);

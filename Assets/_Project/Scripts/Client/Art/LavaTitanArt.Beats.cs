@@ -33,7 +33,11 @@ namespace Game.Client
             if (Is("boulder")) return attack switch { "meteor" or "charge" => LavaTitanPose.Hurl, "fire_rain" => LavaTitanPose.Smash, "rift" => LavaTitanPose.Stomp, _ => LavaTitanPose.Smash };
             // Its heat: the arms crossed tight over the heart, then thrown wide.
             if (Is("heat")) return LavaTitanPose.Flare;
-            if (Is("roll") || Is("arm")) return LavaTitanPose.Sweep;
+            if (Is("roll")) return LavaTitanPose.Sweep;
+            // Its lava: torn out of the floor at its feet, or breaking by itself out of the stones it threw.
+            if (Is("flow")) return attack == "meteor" ? (LavaTitanPose?)null : LavaTitanPose.Gouge;
+            // A crust stamped alight again.
+            if (Is("glow")) return LavaTitanPose.Stomp;
             // The ground between its cracks: both fists driven down on it, however often.
             if (Is("surge")) return LavaTitanPose.Smash;
             return beat switch
@@ -48,8 +52,8 @@ namespace Game.Client
             };
         }
 
-        // One blow that runs on by itself after it has begun: its arms come round once, the lava runs its spiral.
-        public static bool RunsOn(string beat) => beat.StartsWith("arm", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
+        // One blow that runs on by itself after it has begun: its streams break out one after another, the lava runs its spiral.
+        public static bool RunsOn(string beat) => beat.StartsWith("flow", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokePose(IReadOnlyList<TitanStroke> strokes, float now, out LavaTitanPose pose, out int frame, out TitanStroke stroke)

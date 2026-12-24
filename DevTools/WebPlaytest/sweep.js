@@ -1645,7 +1645,7 @@ async function titan(browser) {
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 0.9, false, true],
-    ['fire_wave', '불꽃 휩쓸기(팔을 머리 뒤로 치켜들고 몸을 젖힘, 부채꼴 바닥 표시)', 0.8, false, true],
+    ['fire_wave', '용암 쏟기(발밑 바닥을 뜯어 용암 줄기를 흘려 보냄, 줄마다 바닥 표시)', 0.8, false, true],
     ['meteor', '유성 낙하(두 팔을 V로 들고 심장이 타오름)', 1.2, false, true],
     ['magma_ring', '용암 고리(심장을 끌어안고 웅크림)', 0.5, false, false],
     ['eruption', '분출구(웅크려 한 주먹을 높이, 분출구가 없으면 발밑)', 0.8, false, true],

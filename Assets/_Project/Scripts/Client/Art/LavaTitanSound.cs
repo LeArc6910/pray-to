@@ -44,6 +44,40 @@ namespace Game.Client
             return Mix(parts, 0.85f);
         }
 
+        // Its tread: the floor's own low note, and what was loose on it jumping.
+        internal static float[] TitanStep()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.42f, 64, 25, 1, decay: 5));
+            parts.Add(Noise(0, 0.12f, 0.35f, 0.14f, decay: 7, seed: 1681));
+            for (int i = 0; i < 4; i++) parts.Add(Noise(0.09f + i * 0.055f, 0.04f, 0.18f - i * 0.035f, 0.5f, decay: 8, seed: 1682 + i));
+            return Mix(parts, 0.9f);
+        }
+
+        // Thick lava let out: one deep gulp after another over a low roar, spitting.
+        internal static float[] TitanFlow()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.75f, 0.6f, 0.13f, attack: 0.03f, decay: 3, seed: 1701));
+            parts.Add(Tone(Wave.Sine, 0, 0.5f, 70, 36, 0.7f, attack: 0.02f, decay: 4));
+            for (int i = 0; i < 5; i++)
+            {
+                float at = 0.03f + i * 0.095f;
+                parts.Add(Tone(Wave.Sine, at, 0.1f, 95 + i % 2 * 30, 190 + i * 14, 0.5f - i * 0.07f, attack: 0.015f, decay: 5));
+                parts.Add(Noise(at + 0.05f, 0.05f, 0.16f, 0.55f, decay: 7, seed: 1702 + i));
+            }
+            return Mix(parts, 0.9f);
+        }
+
+        // Lava setting: a long hiss drawn thin, and the crust ticking as it shrinks.
+        internal static float[] TitanCool()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.8f, 0.4f, 0.8f, attack: 0.04f, decay: 4, seed: 1721));
+            for (int i = 0; i < 7; i++) parts.Add(Tone(Wave.Triangle, 0.16f + i * 0.07f + i % 3 * 0.024f, 0.025f, 1250 - i * 90, 700, 0.16f, decay: 8));
+            return Mix(parts, 0.55f);
+        }
+
         // Bowled: a grinding that comes in turns, once for each time it goes over.
         internal static float[] TitanRoll()
         {

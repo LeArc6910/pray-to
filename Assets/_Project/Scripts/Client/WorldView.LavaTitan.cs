@@ -139,8 +139,7 @@ namespace Game.Client
                 // The lunge begins: a heavy swing.
                 if (frame == 0 && LavaTitanArt.StrikeFrame(pose) > 0) Hear(Sound.Heavy, body.Position, 0.8f);
             }
-            // Each heavy footfall shakes the floor a little.
-            if (pose == LavaTitanPose.Walk && (frame == 2 || frame == 6) && Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.03f);
+            if (pose == LavaTitanPose.Walk && (frame == 2 || frame == 6)) TitanTreads(body);
             body.Frame = code;
             string key = $"titan/{view}/{pose}/{frame}/{phase}";
             System.Func<PixelImage> draw = () => LavaTitanArt.Draw(view, pose, frame, phase);
@@ -157,6 +156,7 @@ namespace Game.Client
         // begins to shake.
         void LavaTitanExtras(Body body, EntityView view)
         {
+            TitanWhitens(body);
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;

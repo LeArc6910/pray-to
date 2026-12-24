@@ -21,6 +21,8 @@ namespace Game.Client
         Star,
         // Feathers driven down that stand in the floor.
         Feather,
+        // Molten iron that blisters up out of the floor, bursts in drops and sets in black clots (the lava titan's).
+        Slag,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -91,7 +93,7 @@ namespace Game.Client
 
                 case "lava_titan":
                     // Basalt split off in slabs, its heat showing in the breaks.
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Smoke, FxRamp.Fire, FxRamp.Danger);
+                    return new SurgeTheme(SurgeMotif.Slag, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
 
                 case "crown_wraith":
                     return new SurgeTheme(SurgeMotif.Star, FxRamp.Gold, FxRamp.Soul, FxRamp.Soul);
@@ -190,6 +192,8 @@ namespace Game.Client
                 // Fire, spores and dust lift off the mark; everything else is drawn in towards it from above.
                 if (motif == SurgeMotif.Flame) Tongue(o, x, y, size, u, i, c.Ramp);
                 else if (motif == SurgeMotif.Spore) Put(o, FxShape.Lump, c.Ramp, Even(3 + 4 * u * p), 4 + (i & 3), x, y + 14 * u, alpha);
+                // Blisters rising in the floor itself, not off it.
+                else if (motif == SurgeMotif.Slag) Put(o, FxShape.Lump, c.Ramp, Even(3 + 5 * u * p), (u < 0.6f ? 12 : 8) + ((int)(t * 12) + i & 3), x, y, Math.Min(1, 3 * u) * (0.35f + 0.6f * p));
                 else if (motif == SurgeMotif.Feather) Put(o, FxShape.Quill, c.Ramp, Even(9), 0, x, y + 34 * (1 - u), alpha, -90 + 24 * (Rnd(c.Seed, i, 805) - 0.5f));
                 else if (motif == SurgeMotif.Star)
                 {
@@ -266,6 +270,22 @@ namespace Game.Client
                     if (i % 2 == 0) Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.3f * grown), SkillFxArt.SplitFrame(i, u < 0.35f ? 0 : u < 0.7f ? 1 : 2), x, y, fade, way + 40 * (Rnd(c.Seed, i, 815) - 0.5f), true);
                     else Put(o, FxShape.Streak, c.Ramp, Even(tall * grown), 2, x, y + tall * 0.6f * Out(u), fade, 90);
                     break;
+                case SurgeMotif.Slag:
+                {
+                    // A blister, then its drops thrown to either side and dulling as they fall.
+                    int waver = (int)(u * 14) + i & 3;
+                    if (i % 3 == 2) break;
+                    if (u < 0.3f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.55f * grown), (u < 0.1f ? 4 : 8) + waver, x, y + 2, 1);
+                    else
+                    {
+                        float q = (u - 0.3f) / 0.7f, hop = 4 * tall * 0.8f * q * (1 - q);
+                        int shade = Math.Min(4, 2 + (int)(q * 3)) * 4;
+                        Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.34f * (1 - 0.4f * q)), shade + waver, x - tall * 0.55f * q, y + hop, fade);
+                        Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.28f * (1 - 0.4f * q)), shade + (waver + 1 & 3), x + tall * 0.7f * q, y + hop * 0.75f, fade);
+                        if (i % 3 == 0) Put(o, FxShape.Smoke, FxRamp.Danger, Even(8 + 10 * q), Math.Min(3, (int)(q * 4)), x, y + 5 + 14 * q, 0.55f * (1 - q));
+                    }
+                    break;
+                }
                 case SurgeMotif.Spore:
                     if (u < 0.35f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.75f * grown), 4 + (i & 3), x, y + 3, 1);
                     else Put(o, FxShape.Smoke, c.Ramp, Even(tall * (0.6f + 0.5f * u)), Math.Min(3, (int)((u - 0.35f) / 0.65f * 4)), x + 6 * (Rnd(c.Seed, i, 815) - 0.5f), y + 14 * u, 0.85f * fade);
@@ -334,6 +354,15 @@ namespace Game.Client
                     break;
                 case SurgeMotif.Gear:
                     Put(o, FxShape.Crack, c.Ramp, SkillFxArt.Step4(tall * 1.4f), SkillFxArt.SplitFrame(i, 1), x, y, fade * beat, way + 70 * lean, true);
+                    break;
+                case SurgeMotif.Slag:
+                    // Clots going dark where they fell, a thread of ash off some.
+                    Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.6f), (c.Big ? 8 : left > stays * 0.8f + 0.35f ? 12 : 16) + (i & 3), x, y, fade);
+                    if (i % 3 == 0)
+                    {
+                        float rise = SkillFx.Frac(t * 0.9f + stays);
+                        Put(o, FxShape.Smoke, FxRamp.Smoke, Even(6 + 6 * rise), Math.Min(3, (int)(rise * 4)), x, y + 4 + 14 * rise, 0.45f * fade * (1 - rise));
+                    }
                     break;
                 case SurgeMotif.Star:
                     // Few, and they twinkle.

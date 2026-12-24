@@ -144,6 +144,9 @@ namespace Game.Client
         TitanGather,
         // Its boulders and its heat on the beats (BossFx.LavaTitan.cs).
         TitanFalling, TitanCrater, TitanHeat, TitanSlag, TitanFurrow,
+        // What it pours running out over the floor (Size how far, Width how wide), and a crust stoked till it bursts.
+        // Size, Width in degrees: a vent spewing out over a wedge.
+        TitanFlow, TitanStoke, TitanSpew,
         // The volcano going off at its feet: rings of fire one after another and columns of fire shooting up round
         // it. Size the outer ring's radius, Count the columns.
         TitanEruption,
