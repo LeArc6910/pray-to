@@ -138,10 +138,10 @@ gate_twins_ember,frost_sweep,,up,0.7,0.85,cone,boss,facing,-100,,11,150,,,,,,,,
 gate_twins_ember,frost_sweep,,down,1.4,0.85,cone,boss,facing,100,,11,150,,,,,,,,
 gate_twins_ember,frost_sweep,,in2,2.1,0.85,cone,boss,facing,,,11,100,,,,,,,,
 gate_twins_ember,frost_sweep,3,out,2.75,0.85,cone,boss,facing,180,,11,150,,,,,,,,
-gate_twins_ember,ember_spiral,,wings,0,0.9,line,boss,target,,,18,2.8,3,120,,7,0.42,20,,0.7
+gate_twins_ember,ember_spiral,,wings,0,0.9,line,boss,target,,,16,2.4,3,120,,6,0.48,20,,0.7
 gate_twins_ember,ember_spiral,,twinwings,0.2,0.9,line,glass:wings,,,,,,,,,,,,,0.7
-gate_twins_ember,ember_spiral,,spark,0.5,0.9,circle,each,,,,3.4,,,,,3,1.1,,,
-gate_twins_ember,ember_spiral,,lead,1.05,0.9,circle,lead,,,,3.4,,,,,3,1.1,,,
+gate_twins_ember,ember_spiral,,spark,0.7,0.9,circle,each,,,,3,,,,,3,0.96,,,
+gate_twins_ember,ember_spiral,2|3,lead,1.2,0.9,circle,lead,,,,3.4,,,,,3,0.96,,,
 gate_twins_ember,ember_sweep,,turn,0,0.8,cone,boss,target,,,11,130,,,,2,0.45,120,,
 gate_twins_ember,ember_sweep,,twinturn,0.2,0.8,cone,glass:turn,,,,,,,,,,,,,
 gate_twins_ember,ember_sweep,,step,1.0,0.85,circle,end,target,,4,3.4,,,,,2,0.55,,,
