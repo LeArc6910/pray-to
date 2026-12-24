@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 19:09 (KST) 공허 군주 개성판 완료(가지만)
+
+- 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/void_lord` 가지 1ab12904
+- 요청 대조: 군주 개성 부여 → 가지·비교 페이지까지 됨, 게임에는 미적용. Unity 실행·웹 점검·소리·협동은 확인 못 함. 근접 처치가 45% 길어진 점은 사람에게 알림
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 19:01 (KST) 광기 장군 개성판 완료(가지만)
 
 - 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/mad_general` 가지 53c9f031
