@@ -13,8 +13,11 @@ namespace Game.Core
     //    some of them white: touched, a white one and those beside it fall still and their lines are gone;
     //  - dark*: a pin that moves the light on as it is marked;
     //  - back*: each stuck feather flies back; half*: every other one of them;
-    //  - thread*: it cuts its way from feather to feather; star*: from lamp to lamp; land*: it comes down there;
-    //  - judge*: it spares whoever stands in a feather's shade from the lamp that burns; the light goes round between them;
+    //  - thread*: it cuts its way from feather to feather; star*: once across the ring from the lamp that burns and once
+    //    on, both wings out, shedding feathers beside its way; land*: it comes down there;
+    //  - glare*, judge*: the light of the lamp that burns, a sheet of it or the whole court; feathers stop it, and it
+    //    spares whoever stands in the shade of one. The light goes round between them, and every shade turns with it;
+    //  - left*, right*: its wings let down from the sky, a feather a run, from its shoulders at the edge of the court;
     //  - hop*: it flits beside its target first; cut4*, plume*: awakened only.
     public sealed partial class World
     {
@@ -29,7 +32,14 @@ namespace Game.Core
         public const int LoneWhiteAwakening = 6;
         const float WhiteTouch = 0.8f;
         // A feather's shade under the judgment, from it away from the lamp.
-        public const float ShadeFrom = 0.6f, ShadeLong = 2.6f, ShadeWide = 1.7f;
+        public const float ShadeFrom = 0.6f, ShadeLong = 3.4f, ShadeWide = 1.7f;
+        // Its shoulders as its wings come down from the sky: how far from the middle of the court.
+        const float Shoulders = 9.4f;
+        // The feathers shed beside its way across the ring: how many a pass, and how far off its middle.
+        const int ShedQuills = 3;
+        const float ShedAside = 2.3f;
+        // What a mark leaves in the ground (Hazard.Pins).
+        const byte PinsPlain = 1, PinsWhite = 2, PinsShed = 3;
         // The light struck to a lamp stays there this long before it moves by itself, and a lamp struck again sooner than
         // this does nothing.
         public const float LampHold = 5, LampRest = 0.6f;
@@ -45,6 +55,8 @@ namespace Game.Core
         internal static bool Plumes(BossDefinition boss) => boss.Attacks.Any(a => a.Beats.Any(b => b.From == BeatFrom.Feathers));
 
         static bool Is(BossBeat beat, string kind) => beat.Id.StartsWith(kind, StringComparison.Ordinal);
+
+        static bool Shines(BossBeat beat) => Is(beat, "glare") || Is(beat, "judge");
 
         static bool Pins(BossBeat beat) => Is(beat, "pin") || Is(beat, "white") || Is(beat, "dark");
 
@@ -93,7 +105,7 @@ namespace Game.Core
             ForgetQuills(boss);
             boss.LampSide = score.Side;
             boss.GuardPins = 0;
-            if (Tick >= boss.LampHeld && attack.Beats.Any(b => b.From == BeatFrom.Lamps || b.Aim == BeatAim.Lamp || Is(b, "judge"))) MoveLight(boss, score.Side);
+            if (Tick >= boss.LampHeld && attack.Beats.Any(b => b.From == BeatFrom.Lamps || b.Aim == BeatAim.Lamp || Shines(b))) MoveLight(boss, score.Side);
         }
 
         void ForgetQuills(Boss boss)
@@ -124,7 +136,7 @@ namespace Game.Core
         // Where a mark of its has landed (UpdateHazards): feathers stick, or the one it was for has flown.
         void PlumeUnder(Hazard hazard)
         {
-            if (hazard.Pins == 0 && hazard.Draws == 0 || FindBoss(hazard.Source) is not Boss boss || boss.IsDead) return;
+            if (hazard.Safe || hazard.Pins == 0 && hazard.Draws == 0 || FindBoss(hazard.Source) is not Boss boss || boss.IsDead) return;
             if (hazard.Draws != 0)
             {
                 var flown = boss.Quills.FirstOrDefault(q => q.Shot.Id == hazard.Draws);
@@ -133,7 +145,14 @@ namespace Game.Core
                 boss.Quills.Remove(flown);
                 return;
             }
-            bool white = hazard.Pins == 2;
+            bool white = hazard.Pins == PinsWhite;
+            if (hazard.Pins == PinsShed)
+            {
+                var aside = new Vec2(-hazard.Direction.Y, hazard.Direction.X);
+                for (int i = 0; i < ShedQuills; i++)
+                    Pin(boss, hazard.Position + hazard.Direction * (hazard.Size * (i + 1) / (ShedQuills + 1)) + aside * (i % 2 == 0 ? ShedAside : -ShedAside), hazard.Direction);
+                return;
+            }
             switch (hazard.Shape)
             {
                 case HazardShape.Ring:
@@ -194,7 +213,7 @@ namespace Game.Core
         {
             if (!boss.Plumes) return;
             if (Is(beat, "dark")) MoveLight(boss, 2 * boss.LampSide);
-            if (Is(beat, "judge") && score.Laid.Keys.Any(k => k.Item1.StartsWith("judge", StringComparison.Ordinal))) MoveLight(boss, 2 * boss.LampSide);
+            if (Shines(beat) && score.Laid.Keys.Any(k => k.Item1.StartsWith("judge", StringComparison.Ordinal) || k.Item1.StartsWith("glare", StringComparison.Ordinal))) MoveLight(boss, 2 * boss.LampSide);
             if (Is(beat, "hop")) HopToFarthest(boss, fighters);
         }
 
@@ -207,13 +226,14 @@ namespace Game.Core
             return free.Select(q => q.At).ToArray();
         }
 
-        // From lamp to lamp as a six-pointed star is drawn, in steps from the one that burns: a triangle, then two sides of
-        // the other.
-        static readonly (int From, int To)[] StarWays = { (0, 2), (2, 4), (4, 0), (5, 3), (3, 1) };
+        // Its ways across the ring, in steps from the lamp that burns: through the middle, and on.
+        static readonly (int From, int To)[] StarWays = { (0, 3), (3, 5) };
 
-        // The lamp a beat is laid from (BeatFrom.Lamps): the next round the ring each run, the burning one last.
+        // The lamp a beat is laid from (BeatFrom.Lamps): the next round the ring each run, the burning one last. Its
+        // wings in the sky open from one place, over the edge of the court behind it.
         Vec2[] LampSpots(Boss boss, BossBeat beat, int run)
         {
+            if (Is(beat, "left") || Is(beat, "right")) return new[] { boss.Home - Vec2.FromAngle((boss.Score?.Any ?? 0) * MathF.PI / 180) * Shoulders };
             var lamps = LampsOf(boss);
             if (lamps.Count == 0) return Array.Empty<Vec2>();
             int step = Is(beat, "star") ? StarWays[run % StarWays.Length].From : run == beat.Again - 1 ? 0 : run + 1;
@@ -242,7 +262,8 @@ namespace Game.Core
         // As a beat of its is laid (LayBeat): what the mark will do to the feathers, and its body's way.
         void MarkPlume(Boss boss, BeatScore score, BossBeat beat, int run, Hazard hazard)
         {
-            if (Pins(beat)) hazard.Pins = (byte)(Is(beat, "white") ? 2 : 1);
+            if (Pins(beat)) hazard.Pins = Is(beat, "white") ? PinsWhite : PinsPlain;
+            if (Is(beat, "star")) hazard.Pins = PinsShed;
             if (beat.From == BeatFrom.Feathers) hazard.Draws = boss.Quills.FirstOrDefault(q => q.Called && Vec2.Distance(q.At, hazard.Position) < 0.05f)?.Shot.Id ?? 0;
             bool thread = Is(beat, "thread");
             if (thread || Is(beat, "star"))
@@ -259,13 +280,20 @@ namespace Game.Core
                 var to = LandingFor(boss, hazard.Position + (boss.Home - hazard.Position).Normalized * 1.2f);
                 Rides(boss, boss.Rides.Count > 0 ? boss.Rides[boss.Rides.Count - 1].To : boss.Position, to, hazard.ResolveTick - Ticks(PlumeRide), hazard.ResolveTick);
             }
-            else if (Is(beat, "judge") && BurningLamp(boss) is BossProp lamp)
+            else if (Shines(beat) && BurningLamp(boss) is BossProp lamp)
             {
                 hazard.LightAt = lamp.Position;
                 hazard.LampReach = ShadeWide;
                 hazard.InShade = true;
                 foreach (var quill in boss.Quills)
-                    AddHazard(boss, hazard.Cause, HazardShape.Line, quill.At + ShadeWay(quill.At, lamp.Position) * ShadeFrom, ShadeWay(quill.At, lamp.Position), ShadeLong, ShadeWide, 0, hazard.ResolveTick).Safe = true;
+                {
+                    var way = ShadeWay(quill.At, lamp.Position);
+                    // A sheet of light throws no shade where it does not reach.
+                    if (!hazard.Contains(quill.At + way * (ShadeFrom + ShadeLong / 2), 0)) continue;
+                    var shade = AddHazard(boss, hazard.Cause, HazardShape.Line, quill.At + way * ShadeFrom, way, ShadeLong, ShadeWide, 0, hazard.ResolveTick);
+                    shade.Safe = true;
+                    shade.Draws = quill.Shot.Id;
+                }
             }
         }
 
@@ -290,9 +318,46 @@ namespace Game.Core
             return false;
         }
 
-        // For the bots: the middle of the nearest shade.
-        Vec2? ShadeFor(Boss boss, Hazard judgment, Vec2 at) => boss.Quills.Count == 0 ? (Vec2?)null
-            : boss.Quills.Select(q => q.At + ShadeWay(q.At, judgment.LightAt) * (ShadeFrom + ShadeLong / 2)).OrderBy(p => Vec2.Distance(p, at)).First();
+        // For the bots: where to stand through the light and whatever else of its lands with it. The middle of a shade, or
+        // any spot near: the one the walk to which is struck the least by the next two landings they have had time to see.
+        const float HavenNotice = 0.5f, HavenReach = 7;
+
+        Vec2 ShadeFor(Boss boss, Hazard judgment, Player player)
+        {
+            var marks = _hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && !h.Safe && h.ResolveTick > Tick && (h == judgment || Tick - h.StartTick >= Ticks(HavenNotice)))
+                .OrderBy(h => h.ResolveTick).ToList();
+            var ends = marks.Select(h => h.ResolveTick).Distinct().Take(2).ToList();
+            marks = marks.Where(h => h.ResolveTick <= ends[ends.Count - 1]).ToList();
+            float pace = player.Stats.MoveSpeed * TickSeconds;
+            float Cost(Vec2 to)
+            {
+                var way = to - player.Position;
+                float far = way.Length, cost = far * 0.1f;
+                foreach (var mark in marks)
+                {
+                    float gone = Math.Min(far, pace * (mark.ResolveTick - Tick));
+                    var at = far > 1e-3f ? player.Position + way * (gone / far) : to;
+                    if (mark.Contains(at, PlayerRadius + 0.1f) && !(mark.InShade && InShade(boss, mark, at))) cost += mark.ResolveTick == ends[0] ? 20 : 8;
+                    // Too far to be reached in time, it is still the way to go.
+                    if (mark.InShade && !InShade(boss, mark, to)) cost += 3;
+                }
+                return cost;
+            }
+            var best = player.Position;
+            float least = Cost(best);
+            void Try(Vec2 to)
+            {
+                if (!boss.Arena.Holds(to, PlayerRadius)) return;
+                float cost = Cost(to);
+                if (cost < least - 0.01f) (best, least) = (to, cost);
+            }
+            foreach (var light in marks.Where(h => h.InShade))
+                foreach (var quill in boss.Quills)
+                    Try(quill.At + ShadeWay(quill.At, light.LightAt) * (ShadeFrom + ShadeLong / 2));
+            for (float reach = 0.7f; reach <= HavenReach; reach += 0.7f)
+                for (int i = 0; i < 16; i++) Try(player.Position + Vec2.FromAngle(i * MathF.PI / 8) * reach);
+            return best;
+        }
 
         // A blow on its folded wings leaves a feather in the ground before it, fanned out one after another.
         void PinParried(Boss boss)

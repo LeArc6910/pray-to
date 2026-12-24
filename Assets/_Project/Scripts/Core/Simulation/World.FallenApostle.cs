@@ -387,7 +387,7 @@ namespace Game.Core
             if (judgment != null)
             {
                 if (!(FindBoss(judgment.Source) is Boss boss)) return null;
-                if (judgment.InShade) return InShade(boss, judgment, player.Position) ? player.Position : ShadeFor(boss, judgment, player.Position);
+                if (judgment.InShade) return ShadeFor(boss, judgment, player);
                 // Everyone their own: the players in order of their ids, each the nearest left.
                 var lamps = LitLamps(boss);
                 foreach (var other in _players.Where(p => !p.IsDead && judgment.Contains(p.Position, 0)).OrderBy(p => p.Id))
