@@ -54,7 +54,7 @@ namespace Game.Core
             boss.Rides.Clear();
             score.End = boss.Position;
             ReadyPlumes(boss, attack, score);
-            if (IsClock(boss)) BeginWinding(boss, attack, score);
+            if (IsClock(boss)) SetOnFace(boss, attack, score, _players);
             boss.Score = score;
         }
 
@@ -79,7 +79,6 @@ namespace Game.Core
                 score.Due.RemoveAt(0);
                 LayBeat(boss, score, beat, run, fighters);
             }
-            if (boss.Winding.Count > 0) WorkWinding(boss, score);
         }
 
         void Stride(List<Player> fighters)
@@ -98,6 +97,7 @@ namespace Game.Core
         {
             // The other of a pair has fallen since: what the two make of it together does not come.
             if (!Comes(boss, beat)) return;
+            if (IsClock(boss) && CogCaught(boss, score, beat, run)) return;
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
@@ -120,7 +120,6 @@ namespace Game.Core
                 hazard.Shelters = hand != boss;
                 if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
                 hazard.Order = order;
-                if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
@@ -183,12 +182,10 @@ namespace Game.Core
                 if (!IsStill(beat))
                 {
                     LayRun(spot, aim, run, 0);
-                    // Where its fist comes down, for the cracks that run from there.
-                    if (IsClock(boss) && beat.Shape == HazardShape.Circle) score.End = spot;
                     continue;
                 }
                 // Shown together and let go one after another (World.RoyalColossus.cs); gap is then from one to the next.
-                StopTime(boss, score.Attack, lands);
+                StopTime(boss, lands);
                 long first = lands;
                 foreach (int turn in StillOrder(boss, beat))
                 {

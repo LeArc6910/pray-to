@@ -6,8 +6,8 @@ using NUnit.Framework;
 namespace Game.Core.Tests
 {
     // The royal colossus (EB3, Docs/Bosses.md 시계 보스): a clock whose arms never stop. Its hands are laid as it wakes and
-    // after each finisher, its bell rings on their meeting, a plate or a raised arm holds one, and its finishers leave a
-    // way through that needs no roll.
+    // after each finisher and jump on at each beat, all it does lands on that beat, its bell tolls the hour its hands meet
+    // at, a plate holds a hand or jams its cogs, and its finishers leave a way through.
     public class RoyalColossusTests
     {
         static World Hall(out Boss boss, out Player player, int players = 1)
@@ -144,60 +144,6 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void WhatTimeStandsStillOverIsLetGoOneAfterAnotherAndItsHandsStandMeanwhile()
-        {
-            var world = Awake(out var boss, out var player);
-            boss.Phase = 2;
-            Run(world, 2);
-            Assert.IsTrue(world.ForceAttack(boss, "arm_slam"));
-            long begun = world.Tick;
-            List<Hazard> still = null;
-            Run(world, 2, () => still ??= world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.StartTick >= begun).ToList() is { Count: > 0 } lines ? lines : null);
-            Assert.IsNotNull(still);
-            still = still.OrderBy(h => h.ResolveTick).ToList();
-            Assert.AreEqual(6, still.Count, "all of them seen at once");
-            var gaps = still.Skip(1).Select((h, i) => h.ResolveTick - still[i].ResolveTick).Distinct().ToList();
-            Assert.AreEqual(1, gaps.Count, "evenly");
-            Assert.Greater(gaps[0], 0, "one after another");
-            float turn = Turned(Degrees(still[0].Direction), Degrees(still[1].Direction));
-            for (int i = 2; i < still.Count; i++) Assert.AreEqual(turn, Turned(Degrees(still[i - 1].Direction), Degrees(still[i].Direction)), 0.1f, "round the clock one way");
-        }
-
-        [Test]
-        public void TimeStandsForItsHandsAndItsRingUntilTheFirstIsLetGo()
-        {
-            var world = Awake(out var boss, out _);
-            boss.Phase = 2;
-            Run(world, 3);
-            Assert.IsTrue(world.ForceAttack(boss, "arm_slam"));
-            for (int i = 0; i < World.Ticks(2) && !world.TimeStands(boss); i++) Run(world, World.TickSeconds);
-            Assert.IsTrue(world.TimeStands(boss));
-            Run(world, 2 * World.TickSeconds);
-            float minute = Degrees(Hands(world, boss)[1].Direction);
-            Run(world, 0.2f);
-            Assert.AreEqual(minute, Degrees(Hands(world, boss)[1].Direction), 0.01f, "it stands");
-            Assert.IsTrue(Hands(world, boss).All(h => world.SweepOf(h).Held));
-            Run(world, 1.2f);
-            Assert.Greater(MathF.Abs(Turned(minute, Degrees(Hands(world, boss)[1].Direction))), 5, "and goes on");
-        }
-
-        [Test]
-        public void TheArmItSlamsWithStandsWhileItIsRaised()
-        {
-            var world = Awake(out var boss, out _);
-            Run(world, 2.5f);
-            Assert.IsTrue(world.ForceAttack(boss, "arm_slam"));
-            Run(world, 0.1f);
-            Assert.IsTrue(world.ArmRaised(boss));
-            var before = Hands(world, boss);
-            float hour = Degrees(before[0].Direction), minute = Degrees(before[1].Direction);
-            Run(world, 0.6f);
-            var after = Hands(world, boss);
-            Assert.AreEqual(hour, Degrees(after[0].Direction), 0.01f);
-            Assert.Greater(MathF.Abs(Turned(minute, Degrees(after[1].Direction))), 10);
-        }
-
-        [Test]
         public void FromItsSecondPhaseTwoPlatesHoldAHandEach()
         {
             var world = Awake(out var boss, out var player);
@@ -220,89 +166,193 @@ namespace Game.Core.Tests
             Assert.IsTrue(held);
         }
 
-        [Test]
-        public void WindingBackTurnsItsHandsAndItsRingTheOtherWay()
+        // Forced to a blow and let go through it: every mark of its beats, in the order they land.
+        static List<Hazard> Blow(World world, Boss boss, Player player, string id, Vec2? stand = null)
         {
-            var world = Awake(out var boss, out _);
-            Run(world, 2);
-            float hour = world.SweepOf(Hands(world, boss)[0]).Rate;
-            int way = boss.BeltWay;
-            Assert.AreNotEqual(0, way);
-            Assert.IsTrue(world.ForceAttack(boss, "wind_back"));
-            Run(world, 3.5f);
-            Assert.AreEqual(-way, boss.BeltWay);
-            if (Hands(world, boss).Count > 0) Assert.Less(world.SweepOf(Hands(world, boss)[0]).Rate * hour, 0);
+            var seen = new Dictionary<int, Hazard>();
+            long begun = world.Tick;
+            Assert.IsTrue(world.ForceAttack(boss, id), id);
+            while (boss.State == BossState.Telegraph || boss.Score != null && boss.Score.Ends >= world.Tick)
+                Run(world, World.TickSeconds, () =>
+                {
+                    player.Position = stand ?? boss.Home + new Vec2(0, -6);
+                    foreach (var mark in world.Hazards.Where(h => h.Source == boss.Id && h.Beat > 0 && h.StartTick >= begun)) seen[mark.Id] = mark;
+                });
+            int cause = seen.Values.OrderBy(h => h.Id).First().Cause;
+            return seen.Values.Where(h => h.Cause == cause).OrderBy(h => h.ResolveTick).ThenBy(h => h.Id).ToList();
         }
 
         [Test]
-        public void WindingBackBringsItsLastBlowAgainFromItsLastMark([Values("arm_slam", "cog_shot", World.HourBell)] string first)
+        public void ItsHandsJumpAtEachBeatAndItsMinuteHandRestsOnANumber()
+        {
+            var world = Awake(out var boss, out var player);
+            Run(world, 3);
+            int beat = World.Ticks(World.ClockBeat(1)), jumps = 0, rests = 0;
+            bool went = false;
+            for (int i = 0; i < beat * 10; i++)
+            {
+                Run(world, World.TickSeconds, () => player.Position = boss.Home + new Vec2(0, -6));
+                var hands = Hands(world, boss);
+                Assert.AreEqual(2, hands.Count);
+                bool goes = hands[1].Rate != 0;
+                Assert.AreEqual(goes, hands[0].Rate != 0, "together");
+                if (goes && !went) jumps++;
+                if (!goes)
+                {
+                    rests++;
+                    Assert.AreEqual(0, Turned(MathF.Round(Degrees(hands[1].Direction) / World.HourWide) * World.HourWide, Degrees(hands[1].Direction)), 0.2f);
+                }
+                went = goes;
+            }
+            Assert.That(jumps, Is.InRange(9, 11), "one a beat");
+            Assert.Greater(rests, beat * 5, "and stands the longer part of it");
+        }
+
+        [Test]
+        public void EveryBlowOfItsLandsOnItsBeatAsItsHandsStop([Values(1, 2, 3)] int phase)
+        {
+            foreach (var row in Bosses.Staged.Find("royal_colossus").Attacks.Where(a => a.Beats.Count > 0 && a.InPhase(phase)))
+            {
+                var world = Awake(out var boss, out var player);
+                boss.Phase = phase;
+                Run(world, 2);
+                var marks = Blow(world, boss, player, row.Id);
+                int beat = World.Ticks(World.ClockBeat(phase));
+                Assert.Greater(marks.Count, 2, row.Id);
+                foreach (var mark in marks)
+                    Assert.LessOrEqual(Math.Abs(Math.IEEERemainder(mark.ResolveTick - marks[0].ResolveTick, beat)), 1, $"{row.Id} {phase}: {(mark.ResolveTick - marks[0].ResolveTick) / (float)beat} beats on");
+            }
+        }
+
+        [Test]
+        public void ItsHandsMeetAnHourOnEachTime()
+        {
+            var world = Awake(out var boss, out var player);
+            var hours = new List<int>();
+            var at = new List<long>();
+            Run(world, 75, () =>
+            {
+                player.Position = boss.Home + new Vec2(0, -6);
+                foreach (var fan in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && h.Width == World.MeetWide && h.Beat == 0 && h.ResolveTick == world.Tick + 1))
+                {
+                    hours.Add(World.HourAt(fan.Direction));
+                    at.Add(fan.ResolveTick);
+                }
+            });
+            Assert.GreaterOrEqual(hours.Count, 3);
+            for (int i = 1; i < hours.Count; i++)
+            {
+                Assert.AreEqual(hours[i - 1] % 12 + 1, hours[i], "an hour on");
+                Assert.AreEqual(World.TurnsToMeet * World.ClockBeat(1), (at[i] - at[i - 1]) * World.TickSeconds, World.ClockBeat(1), "as long each time");
+            }
+        }
+
+        [Test]
+        public void ItsBellTollsTheHourAndItsLastTollSparesThatNumberAndTheOneFacingIt([Values(1, 2, 3)] int phase)
+        {
+            for (int hour = 1; hour <= 12; hour++)
+            {
+                Assert.That(World.Tolls(hour), Is.InRange(World.LeastTolls, World.LeastTolls + World.TollHours - 1));
+                Assert.AreEqual(World.Tolls(hour), World.Tolls((hour + 5) % 12 + 1), "the number facing it is tolled alike");
+            }
+            var tolled = new HashSet<int>();
+            for (int first = 1; first <= 6; first++)
+            {
+                var world = Hall(out var boss, out var player);
+                boss.ClockHour = first;
+                CutChains(world, boss, player);
+                for (int i = 0; i < 300 && (boss.State == BossState.Dormant || boss.State == BossState.Enter || boss.State == BossState.Roar); i++) Run(world, World.TickSeconds);
+                boss.Phase = phase;
+                Run(world, 1.5f);
+                var tolls = Blow(world, boss, player, World.HourBell).GroupBy(h => h.ResolveTick).ToList();
+                var last = tolls.Last().ToList();
+                Assert.AreEqual(2, last.Count);
+                Assert.IsTrue(last.All(h => h.Shape == HazardShape.Cone && h.Width == 150));
+                int hour = World.HourAt(Vec2.FromAngle(last[0].Direction.Angle + MathF.PI / 2));
+                Assert.AreEqual(World.Tolls(hour), tolls.Count, $"{hour} o'clock");
+                var spot = boss.Home + Vec2.FromAngle((90 - hour * World.HourWide) * MathF.PI / 180) * 8;
+                Assert.IsFalse(last.Any(h => world.StrikesAt(h, spot)), "the hour is spared");
+                tolled.Add(tolls.Count);
+            }
+            Assert.Greater(tolled.Count, 3, "not the same count each time");
+        }
+
+        [Test]
+        public void NoonsBellSparesOneNumberEachTollInTheirOrder()
         {
             var world = Awake(out var boss, out var player);
             boss.Phase = 2;
             Run(world, 2);
-            Assert.IsTrue(world.ForceAttack(boss, first));
-            long begun = world.Tick;
-            var went = new Dictionary<int, Hazard>();
-            var came = new Dictionary<int, Hazard>();
-            void See(Dictionary<int, Hazard> seen)
-            {
-                player.Position = boss.Home + new Vec2(0, -6);
-                foreach (var mark in world.Hazards.Where(h => h.Source == boss.Id && h.Beat > 0 && h.StartTick >= begun)) seen[mark.Id] = mark;
-            }
-            while (boss.State == BossState.Telegraph || boss.Score != null && boss.Score.Ends >= world.Tick) Run(world, World.TickSeconds, () => See(went));
-            Assert.Greater(went.Count, 5);
-            Assert.IsTrue(world.ForceAttack(boss, "wind_back"));
-            begun = world.Tick;
-            while (boss.State == BossState.Telegraph || boss.Score.Ends >= world.Tick)
-            {
-                Run(world, World.TickSeconds, () => See(came));
-                Assert.LessOrEqual(world.Hazards.Count(h => h.Source == boss.Id && !h.IsGround), new HostConfig().MaxHazardsPerSnapshot);
-            }
-            Assert.AreEqual(Math.Min(World.MostWound, went.Count), came.Count, "every one of them, or the latest");
-            var last = went.Values.OrderByDescending(h => h.ResolveTick).First();
-            var again = came.Values.OrderBy(h => h.ResolveTick).First();
-            Assert.IsTrue(went.Values.Any(h => h.ResolveTick == last.ResolveTick && h.Shape == again.Shape && Vec2.Distance(h.Position, again.Position) < 0.01f), "the last of them first");
-            Assert.IsTrue(came.Values.All(h => h.ResolveTick - h.StartTick >= World.Ticks(BossBeatSheet.LeastTell) - 1), "and each seen coming");
-        }
-
-        [Test]
-        public void NoonsBellHoldsTheWholeFaceAndLetsItGoByFacingPairs()
-        {
-            var world = Awake(out var boss, out _);
-            boss.Phase = 2;
             Assert.IsTrue(world.ForceAttack(boss, "noon_bell"));
             Run(world, 0.1f);
             Assert.IsEmpty(Hands(world, boss), "its hands are taken up");
-            var slices = world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone).OrderBy(h => h.ResolveTick).ToList();
-            Assert.AreEqual(12, slices.Count);
-            Assert.AreEqual(360, slices.Sum(s => s.Width), 0.01f, "the whole face");
-            Assert.IsTrue(slices.Any(s => MathF.Abs(Turned(90, Degrees(s.Direction))) < 0.1f && s.ResolveTick == slices[0].ResolveTick), "from twelve");
-            foreach (var pair in slices.GroupBy(s => s.ResolveTick))
-            {
-                Assert.AreEqual(2, pair.Count());
-                Assert.AreEqual(180, MathF.Abs(Turned(Degrees(pair.First().Direction), Degrees(pair.Last().Direction))), 0.1f);
-            }
-            Run(world, boss.Score.Ends / (float)World.TicksPerSecond - world.Tick / (float)World.TicksPerSecond + 6);
+            var tolls = Blow(world, boss, player, "noon_bell").Where(h => h.Shape == HazardShape.Cone).ToList();
+            Assert.AreEqual(12, tolls.Count);
+            CollectionAssert.AreEqual(Enumerable.Range(1, 12), tolls.Select(h => World.HourAt(h.Direction * -1)), "one, two, three");
+            foreach (var toll in tolls) Assert.AreEqual(360 - World.HourWide, toll.Width);
+            Run(world, 6);
             Assert.AreEqual(2, Hands(world, boss).Count, "its hands come back");
         }
 
         [Test]
-        public void TimesStopCoversTheHallAndLetsItGoBarByBar()
+        public void ItsPendulumComesBackTheWayItWentAndItsClockGoesBackward()
         {
-            var world = Awake(out var boss, out _);
-            boss.Phase = 3;
-            Assert.IsTrue(world.ForceAttack(boss, "time_stop"));
-            Run(world, 0.1f);
-            Assert.IsEmpty(world.Hazards.Where(h => h.Source == boss.Id && h.Safe), "no spot is safe all along");
-            var bars = world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line).ToList();
-            Assert.AreEqual(6, bars.Count);
-            Assert.AreEqual(6, bars.Select(b => b.ResolveTick).Distinct().Count(), "one at a time");
-            for (int i = 0; i < 360; i += 5)
-                for (float out_ = 0; out_ < World.ClockReach; out_ += 1.5f)
+            var world = Awake(out var boss, out var player);
+            boss.Phase = 2;
+            Run(world, 2);
+            int way = boss.BeltWay;
+            float Jump()
+            {
+                Hazard minute = null;
+                for (int i = 0; i < 120 && (minute == null || minute.Rate == 0); i++)
                 {
-                    var spot = boss.Home + Vec2.FromAngle(i * MathF.PI / 180) * out_;
-                    Assert.IsTrue(bars.Any(b => MathF.Abs((spot - b.Position).X * -b.Direction.Y + (spot - b.Position).Y * b.Direction.X) <= b.Width / 2 + 0.01f), $"{spot} is under one");
+                    Run(world, World.TickSeconds, () => player.Position = boss.Home + new Vec2(0, -6));
+                    minute = Hands(world, boss).FirstOrDefault(h => h.Hand == World.MinuteHand);
                 }
+                return minute.Rate;
+            }
+            float before = Jump();
+            var swings = Blow(world, boss, player, "wind_back");
+            Assert.AreEqual(10, swings.Count);
+            for (int i = 0; i < 5; i++)
+                Assert.AreEqual(180, MathF.Abs(Turned(Degrees(swings[i].Direction), Degrees(swings[9 - i].Direction))), 0.1f, "the last of them first, from its far end");
+            Assert.AreEqual(-way, boss.BeltWay);
+            Assert.Less(Jump() * before, 0, "its hands too");
+        }
+
+        [Test]
+        public void SomeoneOnAPlateItsCogRollsOverJamsThemAll()
+        {
+            int Landed(bool stood, out int most)
+            {
+                var world = Awake(out var boss, out var player);
+                ToPhase(world, boss, 2);
+                for (int i = 0; i < 1200 && (boss.FinisherOn != null || boss.State == BossState.Announce || i < 60); i++) Run(world, World.TickSeconds, () => player.Position = boss.Home + new Vec2(0, -6));
+                var plate = world.Props.First(p => p.Owner == boss.Id && p.Kind == PropKind.Plate).Position;
+                most = boss.Definition.Attacks.First(a => a.Id == World.CogShot).Beats.Where(b => b.InPhase(2)).Sum(b => b.Count * b.Again);
+                return Blow(world, boss, player, World.CogShot, stood ? plate : boss.Home + new Vec2(0.5f, -3.6f)).Count;
+            }
+            Assert.AreEqual(Landed(false, out int all), all);
+            Assert.Less(Landed(true, out _), all / 2);
+        }
+
+        [Test]
+        public void WhatItsStoppedTimeHoldsIsSeenAtOnceAndLetGoOneAfterAnother()
+        {
+            var world = Awake(out var boss, out var player);
+            boss.Phase = 3;
+            Run(world, 1);
+            Assert.IsTrue(world.ForceAttack(boss, "time_stop"));
+            Run(world, 0.2f);
+            Assert.IsTrue(world.TimeStands(boss), "its floor stands");
+            var still = world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Circle).OrderBy(h => h.ResolveTick).ToList();
+            Assert.AreEqual(12, still.Count, "all of them seen at once");
+            var pairs = still.GroupBy(h => h.ResolveTick).ToList();
+            Assert.AreEqual(6, pairs.Count);
+            Assert.IsTrue(pairs.All(p => p.Count() == 2), "by facing pairs");
+            var gaps = pairs.Skip(1).Select((p, i) => p.Key - pairs[i].Key).Distinct().ToList();
+            Assert.AreEqual(1, gaps.Count, "evenly");
+            Assert.AreEqual(World.Ticks(World.ClockBeat(3)), gaps[0], 1);
         }
 
         [Test]

@@ -1290,17 +1290,17 @@ namespace Game.Core
         // tick it moves again after it stood (its turning over).
         internal int BeltWay { get; set; } = 1;
         internal long BeltFrom { get; set; }
-        // EB3 (World.RoyalColossus.cs): its bared heart: the hurt it has taken since the tick its window began, and
-        // whether its hands turn as fast as its rage makes them.
+        // EB3 (World.RoyalColossus.cs): its bared heart: the hurt it has taken since the tick its window began.
         internal float ClockHeat { get; set; }
         internal long ClockTick { get; set; }
-        internal bool ClockFast { get; set; }
-        // The tick time goes on again; the tick from which its hands' next meeting may be marked; the marks of its last blow
-        // and those it is bringing back.
+        // The hour its hands last met at (1 to 12; 0 before its clock is set), and the ticks its hands last set off on a beat
+        // and next will.
+        internal int ClockHour { get; set; }
+        internal long ClockStep { get; set; }
+        internal long ClockNext { get; set; }
+        // The tick time goes on again; the tick from which its hands' next meeting may be marked.
         internal long StillUntil { get; set; }
         internal long MeetTick { get; set; }
-        internal List<World.WoundMark> Wound { get; } = new List<World.WoundMark>();
-        internal List<World.WoundMark> Winding { get; } = new List<World.WoundMark>();
         // EB4 (World.PlagueMarshal.cs): its heaps while it is scattered, how many real ones there were and how many are
         // broken, ticks they stand still and to the next blow of any, and whether and where they run together.
         internal List<RatHeap> Heaps { get; } = new List<RatHeap>();
