@@ -39,6 +39,8 @@ namespace Game.Client
             // Blackfire: under the crimson, violet, and then the dark it burns out of.
             new[] { Rgba.Hex("#5A1650"), Rgba.Hex("#1E0A2C") },
             new[] { Rgba.Hex("#9A1C50"), Rgba.Hex("#F0502E") },
+            // Dawn: the navy goes a little violet before it is dark, as the sky does.
+            new[] { Rgba.Hex("#322E78"), Rgba.Hex("#17163C") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

@@ -227,6 +227,7 @@ namespace Game.Core
             Landing(boss);
             WorkApostle(boss, fighters);
             WorkOldKing(boss, fighters);
+            WorkKyle(boss);
             WorkBeats(boss, fighters);
 
             switch (boss.State)
@@ -270,7 +271,8 @@ namespace Game.Core
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
-                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
+                    MoveBoss(boss, Fencing(boss, target) * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
+                    if (boss.Definition.ReadsHabits) boss.Facing = (target.Position - boss.Position).Normalized;
                     break;
 
                 case BossState.Announce:
@@ -416,7 +418,7 @@ namespace Game.Core
                 var fresh = choices.Where(a => FirstPhase(a) == boss.Phase).ToList();
                 if (fresh.Count > 0) choices = fresh;
             }
-            boss.Attack = (HourStrikes(boss) ?? _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase))).ForPhase(boss.Phase);
+            boss.Attack = AsShown(boss, HourStrikes(boss) ?? _random.PickWeighted(choices, a => PhaseWeight(a, boss.Phase))).ForPhase(boss.Phase);
             boss.VolleysLeft = 0;
             boss.RainLeft = 0;
             boss.RepeatsLeft = 0;
@@ -664,6 +666,7 @@ namespace Game.Core
         {
             if (boss.Heaps.Count > 0) SettleSwarm(boss);
             var attack = boss.Attack;
+            if (attack.Base.EchoOf != null) ClearDummies(boss);
             // Its reading cut falls where the last roll ended, whoever's it was by now (World.BossEcho.cs).
             if (attack.Target == AttackTarget.Rolled) boss.TargetId = (target = PickTarget(boss, attack.Target, fighters)).Id;
             // Counted for the sandbox: a finisher laid over a plain blow's marks, or the other way round.
@@ -1712,6 +1715,7 @@ namespace Game.Core
                 if (hazard.LampReach > 0) SpareByLamps(hazard, hit);
                 if (hazard.SparedOn != BossFloor.Clean) hit.RemoveAll(p => TintSpares(hazard, p.Position));
                 if (hazard.Fells) FellDummies(hazard);
+                CutDummy(hazard);
                 if (hazard.LightRadius > 0) hit.RemoveAll(p => hazard.Lights(p.Position));
                 if (hazard.Sparing != 0) hit.RemoveAll(p => p.Id == hazard.Sparing);
                 if (hazard.Once) hit.RemoveAll(p => hazard.Struck.Contains(p.Id));

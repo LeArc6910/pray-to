@@ -176,6 +176,8 @@ namespace Game.Client
             // Where his sword goes over each shape a beat may strike.
             foreach (var (name, form, size, width, ramp) in new[]
             {
+                // His own, one clean stroke and the slit it leaves; then an echo's.
+                ("own band", HazardForm.Band, 12f, 3.6f, FxRamp.Dawn), ("own cone", HazardForm.Cone, 5f, 150f, FxRamp.Dawn), ("own circle", HazardForm.Circle, 3.6f, 0f, FxRamp.Dawn),
                 ("wake band", HazardForm.Band, 12f, 2.4f, FxRamp.Steel), ("wake cone", HazardForm.Cone, 5f, 170f, FxRamp.Blossom),
                 ("wake circle", HazardForm.Circle, 3f, 0f, FxRamp.Violet), ("wake ring", HazardForm.Donut, 5f, 2f, FxRamp.Blood),
             })
@@ -377,7 +379,8 @@ namespace Game.Client
                 else
                 {
                     drawn = HazardArt.Blast(field, row.Element.HasValue ? SkillFxArt.Ramp5(row.Element.Value) : HazardArt.Tone(row.Tone), t, 3, buffer, false);
-                    if (!drawn) HazardArt.Scar(field, FloorStuff.Stone, 3, buffer, false);
+                    if (!drawn && row.Boss == "hero_kyle" && row.Fx == BossFx.KyleWake) HazardArt.CutScar(field, 3, buffer, false);
+                    else if (!drawn) HazardArt.Scar(field, FloorStuff.Stone, 3, buffer, false);
                 }
                 var shape = HazardArt.Image(field, buffer);
                 int left = (int)(ox - field.OriginX * field.Scale), top = (int)(oy - field.OriginY * field.Scale);

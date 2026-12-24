@@ -34,14 +34,17 @@ namespace Game.Client
         {
             ("last_day", _) => KylePose.LastCuts,
             ("flash", _) => KylePose.FlashCut,
-            ("thrust", "habit") => KylePose.ReadCut,
+            ("thrust", "road") => KylePose.ReadCut,
             ("thrust", _) => KylePose.Thrust,
-            ("cuts", "back") => KylePose.CutBack,
+            // A short cut, the one that shuts the way you roll, and the turn on his heel.
+            ("cuts", "road") => KylePose.CutBack,
             ("cuts", _) => KylePose.Cut,
+            ("noto", "road") => KylePose.CutBack,
+            ("noto", "spin") => KylePose.Cut,
             ("noto", _) => KylePose.NotoCut,
-            ("noto_answer", "star") => KylePose.NotoCut,
-            ("noto_answer", "turned") => KylePose.CutBack,
-            ("noto_answer", "cage") => KylePose.Cut,
+            ("noto_answer", "one") => KylePose.NotoCut,
+            ("noto_answer", "road") => KylePose.Thrust,
+            ("noto_answer", "sides") => KylePose.CutBack,
             ("noto_answer", _) => KylePose.ReadCut,
             ("read", _) => KylePose.ReadCut,
             // The fire arrows, then the samurai's draw.
@@ -54,17 +57,25 @@ namespace Game.Client
             ("echo_titan", "bands") or ("echo_titan", "last") => KylePose.GeneralCall,
             ("echo_titan", "habit") => KylePose.KnightSmash,
             ("echo_void", "habit") or ("echo_void", "here") => KylePose.ReadCut,
-            ("shade_thrust", "habit") or ("shade_cut", "habit") => KylePose.ReadCut,
+            ("shade_thrust", "shade") => KylePose.Cut,
+            ("shade_thrust", "cross") => KylePose.CutBack,
             ("shade_thrust", _) => KylePose.Thrust,
-            ("shade_cut", _) => index % 2 == 0 ? KylePose.CutBack : KylePose.Cut,
+            ("shade_cut", "habit") => KylePose.ReadCut,
+            ("shade_cut", "front") => KylePose.Cut,
+            ("shade_cut", _) => KylePose.CutBack,
             _ => PosesOf(attack, out _, out var blow) ? blow : KylePose.Idle,
         };
 
         // Whose light a beat strikes in: its blow's, but a cut of the void's echo stays the void's.
         public static KyleTint TintOfBeat(string attack, KylePose blow) => attack == "echo_void" ? KyleTint.Void : TintOf(blow);
 
-        // Whether a beat is the black Kyle's and not his own: every other one of theirs together.
-        public static bool ByShade(string attack, int index) => (attack == "shade_thrust" || attack == "shade_cut") && index > 0 && index % 2 == 0;
+        // Whether a beat is the black Kyle's and not his own: the one from where he stands, and the one across his own.
+        public static bool ByShade(string attack, string beat) => (attack, beat) switch
+        {
+            ("shade_thrust", "shade") or ("shade_thrust", "cross") => true,
+            ("shade_cut", "shade") or ("shade_cut", "lines") => true,
+            _ => false,
+        };
 
         // The frame the which-th stroke of a blow lands on, and the one its swing begins at.
         public static int StrikeFrame(KylePose blow, int which)

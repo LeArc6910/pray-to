@@ -3822,12 +3822,14 @@ namespace Game.Client
                     .Field("wound", root.View?.WoundBackSeen ?? 0).Field("met", root.View?.MeetingsSeen ?? 0).Raw('}'));
                 // The hero's (EB2, sweep.js "echo"): his hut, noto ring and the last day's red sky drawn; echoes named, black
                 // blows struck, strokes landed, dummies cut in two and standing, and the times he has knelt;
-                // the way they roll as his sword's point shows it (RollHabit), cuts laid for it, and blows swung.
+                // the way they roll as his sword's point shows it (RollHabit), cuts laid for it, and blows swung; the times he
+                // rolled aside himself, cut where they were not, and a cut dummy took the colour of the next echo.
                 json.Field("echo", new Json('{').Field("house", root.View?.KyleHouseStands ?? false).Field("noto", root.View?.KyleNotoShown ?? false).Field("dusk", root.View?.KyleDuskShown ?? 0)
                     .Field("named", root.View?.KyleEchoesNamed ?? 0).Field("shades", root.View?.KyleShadesStruck ?? 0).Field("cuts", root.View?.KyleCutsLanded ?? 0)
                     .Field("cut", root.View?.KyleDummiesCut ?? 0).Field("standing", nearBoss == null ? 0 : world.Props.Count(p => p.Owner == nearBoss.Id && p.Kind == PropKind.Pillar))
                     .Field("yielded", root.View?.KyleYielded ?? 0)
-                    .Field("habit", root.View?.KyleHabitShown ?? 0).Field("habitCuts", root.View?.KyleHabitCuts ?? 0).Field("swings", root.View?.KyleSwings ?? 0).Raw('}'));
+                    .Field("habit", root.View?.KyleHabitShown ?? 0).Field("habitCuts", root.View?.KyleHabitCuts ?? 0).Field("swings", root.View?.KyleSwings ?? 0)
+                    .Field("rolls", root.View?.KyleRolls ?? 0).Field("misreads", root.View?.KyleMisreads ?? 0).Field("lit", root.View?.KyleDummiesLit ?? 0).Raw('}'));
                 // The devourer's (EB6, sweep.js "devourer"): the void between the isles, its motion, how much of it is drawn, its
                 // parts on it, the inside of it, isles seen falling; who it holds, its throat's scales, its isles, how awakened.
                 // The isle nearest the player, its middle from them and its reach, for the bot that keeps to it (patterns.js).

@@ -195,6 +195,8 @@ namespace Game.Client
         Blackfire,
         // Its flames alone, turned inside out: a hot edge round a heart that is nearly black.
         Blackflame,
+        // Hero Kyle's own sword: the navy of the hour before the sun is up, with a pale edge.
+        Dawn,
     }
 
     static partial class SkillFxArt
@@ -227,6 +229,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#3A6A20"), Rgba.Hex("#6FB848"), Rgba.Hex("#B4E070"), Rgba.Hex("#F4FFC8") },
             new[] { Rgba.Hex("#2C0E42"), Rgba.Hex("#841A4E"), Rgba.Hex("#E63A2E"), Rgba.Hex("#FFC890") },
             new[] { Rgba.Hex("#F0502E"), Rgba.Hex("#9A1C50"), Rgba.Hex("#4A1468"), Rgba.Hex("#1C0A2C") },
+            new[] { Rgba.Hex("#1E2C5E"), Rgba.Hex("#4468CC"), Rgba.Hex("#9CBCF6"), Rgba.Hex("#F0F6FF") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

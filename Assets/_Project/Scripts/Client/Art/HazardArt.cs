@@ -473,6 +473,96 @@ namespace Game.Client
             }
         }
 
+        // What a stroke of Kyle's leaves instead of soot: one thin slit where the blade went and the grass parted along both
+        // its sides. The rest of the shape stays the floor it was. A straight cut is a line down its middle, a wide one a
+        // bow near its rim and a shorter one inside, a round one two lines crossing, a ring the blade gone round.
+        public static void CutScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            Rgba slit = new Rgba(22, 30, 30, 255), shade = new Rgba(44, 66, 44, 255), blade = new Rgba(150, 196, 108, 255), tip = new Rgba(222, 240, 176, 255);
+            float reach = Math.Max(w, h), cos = field.Cos, sin = field.Sin;
+            switch (field.Form)
+            {
+                case HazardForm.Band:
+                    Slit(t => (field.OriginX + cos * reach * t, field.OriginY - sin * reach * t), reach, 0);
+                    break;
+                case HazardForm.Cone:
+                    Bow(0.86f, 0, 360);
+                    Bow(0.52f, 1, 360);
+                    break;
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    int most = w / 2;
+                    Bow(0.94f * most, 0, 360);
+                    Bow(0.8f * most, 1, 360);
+                    break;
+                }
+                default:
+                {
+                    float a = (PixelNoise.Value(seed, 5, 61) - 0.5f) * 0.6f + 0.6f;
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float ca = (float)Math.Cos(i == 0 ? a : Math.PI - a), sa = (float)Math.Sin(i == 0 ? a : Math.PI - a), far = w * 0.44f;
+                        Slit(t => (field.OriginX + ca * far * (2 * t - 1), field.OriginY - sa * far * (2 * t - 1)), far * 2, i);
+                    }
+                    break;
+                }
+            }
+
+            // Round the origin at a share of the cone's reach (or so many pixels off); what is not in the shape is not drawn.
+            void Bow(float at, int salt, float degrees)
+            {
+                float far = at > 1 ? at : at * Reach();
+                Slit(t => (field.OriginX + (float)Math.Cos(t * degrees * Math.PI / 180) * far, field.OriginY - (float)Math.Sin(t * degrees * Math.PI / 180) * far), 2 * (float)Math.PI * far, salt);
+            }
+
+            // How far the shape goes from its origin.
+            float Reach()
+            {
+                float most = 0;
+                for (int y = 0; y < h; y += 2)
+                    for (int x = 0; x < w; x += 2)
+                        if (field.Depth[y * w + x] > 0) most = Math.Max(most, (x - field.OriginX) * (x - field.OriginX) + (y - field.OriginY) * (y - field.OriginY));
+                return (float)Math.Sqrt(most);
+            }
+
+            void Slit(Func<float, (float X, float Y)> way, float length, int salt)
+            {
+                int steps = Math.Max(1, (int)length);
+                // The grass first, the slit over it.
+                for (int pass = 0; pass < 2; pass++)
+                    for (int i = 0; i <= steps; i++)
+                    {
+                        var (x, y) = way(i / (float)steps);
+                        var (nx, ny) = way(Math.Min(1, (i + 2) / (float)steps));
+                        var (bx, by) = way(Math.Max(0, (i - 2) / (float)steps));
+                        float dx = nx - bx, dy = ny - by, long_ = Math.Max(0.01f, (float)Math.Sqrt(dx * dx + dy * dy));
+                        float ox = -dy / long_, oy = dx / long_;
+                        if (pass == 1)
+                        {
+                            Dot(x, y, slit, 0.85f);
+                            Dot(x + ox, y + oy, slit, 0.6f);
+                            continue;
+                        }
+                        Dot(x - ox, y - oy, shade, 0.5f);
+                        Dot(x + 2 * ox, y + 2 * oy, shade, 0.5f);
+                        // A blade of grass laid aside every few pixels, now on this side and now on that.
+                        if (PixelNoise.Hash(i / 3, salt, seed + 41) % 3 != 0 || i % 3 != 0) continue;
+                        int side = PixelNoise.Hash(i, salt, seed + 43) % 2 == 0 ? 1 : -1, tall = 3 + (int)(PixelNoise.Hash(i, salt, seed + 47) % 4);
+                        for (int k = 0; k < tall; k++)
+                            Dot(x + side * ox * (2 + k) + dx / long_ * k * 0.7f, y + side * oy * (2 + k) + dy / long_ * k * 0.7f, k == tall - 1 ? tip : blade, 0.85f);
+                    }
+            }
+
+            void Dot(float fx, float fy, Rgba c, float alpha)
+            {
+                int x = (int)Math.Floor(fx), y = (int)Math.Floor(fy);
+                if (x >= 0 && y >= 0 && x < w && y < h && field.Depth[y * w + x] > 1) Put(buffer, ((flip ? h - 1 - y : y) * w + x) * 4, c, alpha);
+            }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

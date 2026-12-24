@@ -3407,6 +3407,8 @@ async function echo(browser) {
     ];
     // Blows whose later beat goes where the way they roll would take them (Docs/BossRework.md 4.3).
     const reads = ['thrust', 'cuts', 'read', 'echo_samurai', 'echo_titan', 'echo_void', 'flash', 'shade_thrust', 'shade_cut'];
+    // Blows he changes his feet for (BeatFrom.Step): he rolls aside and strikes from there.
+    const steps = ['thrust', 'cuts', 'noto', 'flash', 'last_day'];
     // Lit once he has done drawing his sword.
     const lit = await game.until(t => t.echo.habit > 0, 4000, game.state);
     check(!!lit, `칼끝에 버릇 빛이 보인다 (${lit ? lit.echo.habit : 0})`);
@@ -3428,7 +3430,7 @@ async function echo(browser) {
       check(!!side, `옆으로 두 번 구르면 버릇 빛이 옆을 가리킨다 (${side ? side.echo.habit : (await game.state()).echo.habit})`);
       await shot('habit', '칼끝의 버릇 빛');
     }
-    let phase = 1;
+    let phase = 1, lamp = false;
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/hero_kyle:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);
     for (const [attack, name, telegraph, strong, from] of uses) {
       if (from > phase) {
@@ -3498,6 +3500,19 @@ async function echo(browser) {
         check(!!black, `검은 잔상이 뒤따라 찌른다 (${black ? black.echo.shades : before.echo.shades})`);
         await shot('shade-later', '검은 잔상이 뒤따라 찌른다');
       }
+      // A dummy his plain cut goes through shows whose blow comes next, once a round.
+      if (!lamp && s.echo.lit === 0 && !strong && !attack.startsWith('echo_')) {
+        const shown = await game.until(t => t.echo.lit > 0, 1200, game.state);
+        if (shown) {
+          lamp = true;
+          await shot('dummy', '벤 허수아비가 다음 메아리의 색을 띤다');
+        }
+      }
+      if (steps.includes(attack)) {
+        const rolled = await game.until(t => t.echo.rolls > before.echo.rolls, 4000, game.state);
+        check(!!rolled, `${name}: 발을 바꿔 옆에서 벤다 (${rolled ? rolled.echo.rolls : before.echo.rolls})`);
+        if (pc) await shot(`${file}-step`, `${name}: 옆으로 구른 자리`);
+      }
       if (attack === 'flash') {
         const cut = await game.until(t => t.echo.cut > before.echo.cut, 2500, game.state);
         check(!!cut, `용사의 일섬: 허수아비가 두 동강 난다 (${cut ? cut.echo.cut : '그대로'})`);
@@ -3514,6 +3529,8 @@ async function echo(browser) {
     }
     await rest(1500);
     await quiet();
+    s = await game.state();
+    check(s.echo.lit > 0, `벤 허수아비가 다음 메아리의 색을 띠었다 (${s.echo.lit}번, 헛친 것 ${s.echo.misreads}번)`);
     await game.send(`heal; clear; goto boss ${id}; boss ${id} hurt 1`);
     await game.wait(700);
     await shot('yield-1', '끝: 무릎을 꿇는다');

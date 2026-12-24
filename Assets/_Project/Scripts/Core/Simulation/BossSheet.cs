@@ -660,7 +660,7 @@ namespace Game.Core
         public bool Swarms => Attacks.Any(a => a.Shape == AttackShape.Swarm);
 
         // Its cuts fall where its target mostly rolls (EB2, World.HeroKyle.cs).
-        public bool ReadsHabits => _readsHabits ??= Attacks.Any(a => a.Beats.Any(b => b.From == BeatFrom.Habit || b.Aim == BeatAim.Habit));
+        public bool ReadsHabits => _readsHabits ??= Attacks.Any(a => a.Beats.Any(b => b.From == BeatFrom.Habit || b.From == BeatFrom.Step || b.Aim == BeatAim.Habit));
         bool? _readsHabits;
 
         // Met only behind a gate of its own, not in an arena of the field.

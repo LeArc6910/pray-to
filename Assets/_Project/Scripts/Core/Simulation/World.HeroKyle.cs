@@ -45,6 +45,7 @@ namespace Game.Core
         {
             player.RolledFrom = player.Position;
             if (!(ReaderOf(player) is Boss boss)) return;
+            player.ReadTick = Tick;
             player.Habits.Add(WayOf(boss.Position - player.Position, player.RollDirection));
             if (player.Habits.Count > HabitRolls) player.Habits.RemoveAt(0);
         }

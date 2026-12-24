@@ -25,6 +25,10 @@ namespace Game.Core
             // A finisher's: one struck by any of it is spared the rest.
             public int Group;
             public readonly HashSet<int> Struck = new HashSet<int>();
+            // The step under way, the cuts that read a habit still to land, and one that read wrong (World.HeroKyle.Feet.cs).
+            public TwinRide Step;
+            public readonly List<KyleRead> Reading = new List<KyleRead>();
+            public bool Misread, Opens;
         }
 
         // Where each player is heading, in tiles a second (BeatFrom.Lead), kept while a boss with beats fights.
@@ -120,6 +124,7 @@ namespace Game.Core
                 hazard.Shelters = hand != boss;
                 if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
                 hazard.Order = order;
+                if (Reads(beat)) KeepRead(boss, score, beat, target, hazard);
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
@@ -162,6 +167,8 @@ namespace Game.Core
                 BeatFrom.End => new[] { score.End },
                 BeatFrom.Feathers => QuillSpots(boss, beat),
                 BeatFrom.Lamps => LampSpots(boss, beat, run),
+                BeatFrom.Step => new[] { StepTo(boss, score, target) },
+                BeatFrom.Shade => new[] { StepSpot(boss, target) },
                 _ => new[] { target.Position },
             };
             void LayRun(Vec2 spot, float aim, int turn, float across)

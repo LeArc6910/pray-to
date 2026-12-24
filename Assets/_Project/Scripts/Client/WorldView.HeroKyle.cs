@@ -15,6 +15,8 @@ namespace Game.Client
         const string KyleId = "hero_kyle";
 
         static readonly Color KyleWhite = new Color(1f, 0.98f, 0.94f);
+        // The light of his own strokes: the hour before the sun is up.
+        static readonly Color KyleNavy = new Color(0.33f, 0.47f, 0.88f);
         static readonly Color KyleBlack = new Color(0.16f, 0.1f, 0.2f);
         static readonly Color KyleRed = new Color(0.86f, 0.24f, 0.18f);
 
@@ -84,11 +86,22 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < HeroKyleArt.RoarFrom ? rise : HeroKyleArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(pose) - HeroKyleArt.RoarFrom);
             }
+            else if (body.BossState != BossState.Stun && KyleRollPose(ref sector, out int rolling))
+            {
+                stroke = true;
+                (pose, frame) = (KylePose.Roll, rolling);
+            }
             else if (body.BossState != BossState.Stun && KyleStrokePose(body, ref sector, out var struck, out int at))
             {
                 // Every stroke on its landing, whatever attack it is of.
                 stroke = true;
                 (pose, frame) = (struck, at);
+            }
+            else if (_kyleOpen && body.BossState == BossState.Recover)
+            {
+                // He cut the air: over his sword until he has his feet again.
+                pose = KylePose.Spent;
+                frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -189,7 +202,8 @@ namespace Game.Client
             KyleTint.Samurai => FxRamp.Blossom,
             KyleTint.Void => FxRamp.Violet,
             KyleTint.Black => FxRamp.Blood,
-            _ => FxRamp.Steel,
+            KyleTint.Knight => FxRamp.Steel,
+            _ => FxRamp.Dawn,
         };
 
         void KyleExtras(Body body, EntityView view)
@@ -227,6 +241,7 @@ namespace Game.Client
         void KyleBegins(Body body, EntityView view, BossAttack attack)
         {
             var feet = body.Position;
+            _kyleOpen = false;
             switch (attack.Id)
             {
                 case "noto":
@@ -395,8 +410,35 @@ namespace Game.Client
 
         static int DummyLook(Vector3 at) => (Mathf.Abs(Mathf.FloorToInt(at.x)) * 7 + Mathf.Abs(Mathf.FloorToInt(at.y)) * 3) % 3;
 
-        static Sprite DummySprite(int look, HeroKyleArt.DummyPart part) =>
-            Sprites.Get($"fx/kyledummy/{look}/{part}", () => HeroKyleArt.Dummy(look, part), new Vector2(0.5f, part == HeroKyleArt.DummyPart.Upper ? DummyCut : 0));
+        static Sprite DummySprite(int look, HeroKyleArt.DummyPart part, KyleTint tint = KyleTint.Dawn) =>
+            Sprites.Get($"fx/kyledummy/{look}/{part}/{tint}", () => tint == KyleTint.Dawn ? HeroKyleArt.Dummy(look, part) : HeroKyleArt.Dummy(look, part, tint), new Vector2(0.5f, part == HeroKyleArt.DummyPart.Upper ? DummyCut : 0));
+
+        // What each dummy last showed (BossProp.Order: which of his echoes comes next, from 1; 0 for plain straw).
+        readonly Dictionary<int, int> _kyleShows = new Dictionary<int, int>();
+        public int KyleDummiesLit { get; private set; }
+
+        // The light a dummy stands in: that of the boss whose blow he will use next. It flares as his cut lights it, and
+        // motes of it rise until the echo comes.
+        KyleTint DummyTint(PropState prop, Vector3 at)
+        {
+            var echoes = prop.Order > 0 ? _bossInView?.Attacks.Where(a => a.EchoOf != null).ToList() : null;
+            var tint = echoes != null && prop.Order <= echoes.Count ? KyleTintOf(echoes[prop.Order - 1].Id) : KyleTint.Dawn;
+            _kyleShows.TryGetValue(prop.Id, out int shown);
+            _kyleShows[prop.Id] = prop.Order;
+            if (tint == KyleTint.Dawn) return tint;
+            var middle = at + new Vector3(0, 0.7f, 0);
+            if (shown != prop.Order)
+            {
+                KyleDummiesLit++;
+                AddFlash(middle, 1.1f, KyleColor(HeroKyleArt.Bright(tint)), FlashKind.Impact);
+                AddFlash(at, 1.3f, KyleColor(HeroKyleArt.Plain(tint)), FlashKind.Ring);
+                Chips(middle, Vector3.up, KyleRamp(tint), 10, 26, 160);
+                Hear(Sound.KyleStraw, at, 0.8f);
+                Hear(Sound.KyleRead, at, 0.6f);
+            }
+            else if (Mathf.FloorToInt(Time.time * 5) != Mathf.FloorToInt((Time.time - Time.deltaTime) * 5)) Chips(middle, Vector3.up, KyleRamp(tint), 1, 14, 70);
+            return tint;
+        }
 
         // How high up the picture it is cut, as a share of it: what slides off turns about there.
         const float DummyCut = 0.45f;
