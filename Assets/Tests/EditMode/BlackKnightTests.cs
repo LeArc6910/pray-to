@@ -297,26 +297,154 @@ namespace Game.Core.Tests
             Assert.AreEqual(1, Floor(boss).Cracks.Count(c => !c.Dark), "one split for the next blow to run along");
         }
 
+        // ---- His two finishers (World.BlackKnight.Ultimates.cs, Docs/BossUltimate.md) ----
+
+        // Stands as near to a place as he may, and clear of whatever is about to land: never struck.
+        static void Stand(World world, Boss boss, Player player, Vec2 near)
+        {
+            var soon = world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick - world.Tick <= 3).ToList();
+            float best = float.MaxValue;
+            var at = near;
+            for (float x = -7; x <= 7; x += 0.5f)
+                for (float y = -15; y <= 15; y += 0.5f)
+                {
+                    var spot = boss.Home + new Vec2(x, y);
+                    if (!boss.Arena.Holds(spot, -0.6f) || soon.Any(h => world.StrikesAt(h, spot))) continue;
+                    if (Vec2.Distance(spot, near) >= best) continue;
+                    (best, at) = (Vec2.Distance(spot, near), spot);
+                }
+            player.Position = at;
+        }
+
+        // The leap from start to end, led to three knots by where he stands: true once the knight has gone down under it.
+        static bool Led(World world, Boss boss, Player player, params int[] knots)
+        {
+            boss.Phase = 2;
+            bool down = false;
+            var floor = Floor(boss);
+            player.Position = floor.Knot(knots[0]) + new Vec2(0.4f, 0);
+            Strike(world, boss, "leap", 7.5f, () =>
+            {
+                if (boss.State == BossState.Stun) down = true;
+                if (boss.Score != null) Stand(world, boss, player, floor.Knot(knots[Math.Min(floor.Led.Count, 2)]));
+            });
+            CollectionAssert.AreEqual(knots, floor.Led, "led where he was wanted");
+            return down;
+        }
+
         [Test]
-        public void HisLeapComesDownWhereTheSplitsMeet()
+        public void ThreeLeapsLedApartBringHimDownAndLedBackTheyDoNot()
+        {
+            Assert.IsTrue(Led(Hall(out var boss, out var player), boss, player, 1, 3, 0), "apart");
+            Assert.IsFalse(Led(Hall(out boss, out player), boss, player, 2, 3, 2), "the first again");
+        }
+
+        [Test]
+        public void HeComesDownOnTheKnotNearestToWhomHeIsAfterAndNeverTwiceRunning()
         {
             var world = Hall(out var boss, out var player);
             boss.Phase = 2;
-            Floor(boss).Cracks.Clear();
-            var meet = player.Position + new Vec2(2, 1.5f);
-            foreach (var way in new[] { new Vec2(1, 0), new Vec2(0, 1) })
-                Floor(boss).Cracks.Add(new World.KnightCrack { At = meet - way * 3, Way = way, Length = 6, Elbow = meet + way * 3, Bent = way, Rest = 5, Since = world.Tick });
-            Vec2? mark = null, landed = null;
-            Strike(world, boss, "leap", 2.5f, () =>
+            var landed = new List<Vec2>();
+            int down = 0;
+            var floor = Floor(boss);
+            player.Position = floor.Knot(4);
+            Strike(world, boss, "leap", 7, () =>
             {
-                var circle = world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Beat == 0 && h.Shape == HazardShape.Circle);
-                if (circle != null) mark = circle.Position;
-                if (mark != null && circle == null) landed ??= boss.Position;
+                var knots = world.Hazards.Where(h => h.Source == boss.Id && (IdOf(boss, h) ?? "").StartsWith("knot")).ToList();
+                if (knots.Count == 0 && down > 0) landed.Add(boss.Position);
+                down = knots.Count;
             });
-            Assert.IsNotNull(mark, "mark");
-            Assert.Less(Vec2.Distance(mark.Value, meet), 1, "marked there from the first");
-            Assert.IsNotNull(landed);
-            Assert.Less(Vec2.Distance(landed.Value, meet), 1.2f);
+            Assert.AreEqual(3, floor.Led.Count);
+            Assert.AreEqual(4, floor.Led[0], "nearest");
+            for (int i = 0; i < landed.Count; i++)
+                Assert.Less(Vec2.Distance(landed[i], floor.Knot(floor.Led[i])), 1.2f, $"leap {i + 1}");
+            Assert.AreEqual(3, landed.Count);
+            Assert.AreNotEqual(floor.Led[0], floor.Led[1]);
+            Assert.AreNotEqual(floor.Led[1], floor.Led[2]);
+        }
+
+        [Test]
+        public void TheGroundFallsAwayUnderEveryKnotHeWasLedToAndStaysSplitThere()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 2;
+            var fallen = new HashSet<Vec2>();
+            int most = 0;
+            Strike(world, boss, "leap", 7.5f, () =>
+            {
+                most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id));
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && IdOf(boss, h) == "fall")) fallen.Add(h.Position);
+            });
+            var floor = Floor(boss);
+            CollectionAssert.AreEquivalent(floor.Led.Distinct().Select(floor.Knot), fallen);
+            Assert.LessOrEqual(most, 16, "marks at once");
+            Assert.AreEqual(2 * floor.Led.Distinct().Count(), floor.Cracks.Count(c => !c.Dark), "his next blow has them to run along");
+        }
+
+        [Test]
+        public void ThePlatesTurnOverByPairsAndTheHammerSparesOnlyWhatWasJustTurned()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            player.Position = boss.Home + new Vec2(0, -4);
+            var (along, far, wide) = World.KnightHall(boss);
+            var aside = new Vec2(-along.Y, along.X);
+            // The middles of the six plates.
+            var plates = (from row in new[] { -1, 0, 1 } from side in new[] { -1, 1 } select boss.Home + along * (row * 2 * far / 3) + aside * (side * wide / 2)).ToArray();
+            var spared = new Dictionary<string, HashSet<int>>();
+            var hammer = new List<Hazard>();
+            int most = 0;
+            Strike(world, boss, "judgement", 9, () =>
+            {
+                most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id));
+                foreach (var beat in world.Hazards.Where(h => h.Source == boss.Id).GroupBy(h => IdOf(boss, h)).Where(g => g.Key != null && (g.Key.StartsWith("turn") || g.Key == "hammer")))
+                {
+                    if (!spared.ContainsKey(beat.Key)) spared[beat.Key] = new HashSet<int>(Enumerable.Range(0, 6).Where(i => !beat.Any(h => world.StrikesAt(h, plates[i]))));
+                    if (beat.Key == "hammer" && hammer.Count == 0) hammer.AddRange(beat);
+                }
+            });
+            Assert.LessOrEqual(most, 16, "marks at once");
+            Assert.AreEqual(2, spared["turn1"].Count, "a pair");
+            Assert.AreEqual(2, spared["turn2"].Count, "and the other");
+            Assert.AreEqual(1, spared["turn3"].Count, "and one");
+            CollectionAssert.IsEmpty(spared["turn1"].Intersect(spared["turn2"]), "what was spared turns next");
+            // Whatever is spared lies across from what is not, or over the middle from the other.
+            int last = spared["turn3"].Single();
+            Assert.IsTrue(last == 2 || last == 3, "one of the middle two");
+            var across = plates[5 - last] + aside * ((last == 2 ? 1 : -1) * wide * 0.3f);
+            Assert.IsFalse(hammer.Any(h => world.StrikesAt(h, across)), "by the wall across from it he lives");
+            Assert.IsTrue(hammer.Any(h => world.StrikesAt(h, plates[last])), "where he was safe the hammer comes");
+            foreach (int other in new[] { 0, 1, 4, 5 }) Assert.IsTrue(hammer.Any(h => world.StrikesAt(h, plates[other])), $"plate {other}");
+        }
+
+        [Test]
+        public void TheJudgementWalkedThroughBringsHimDownForLonger()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            int down = 0;
+            Strike(world, boss, "judgement", 9, () =>
+            {
+                if (boss.State == BossState.Stun) down = Math.Max(down, boss.StateTicks);
+                if (boss.Score != null) Stand(world, boss, player, player.Position);
+            });
+            Assert.Greater(down, World.Ticks(World.KnightLeapDown));
+            Assert.LessOrEqual(down, World.Ticks(World.KnightDoomDown));
+        }
+
+        [Test]
+        public void CutShortHisFinisherLeavesNothingInTheAir()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            Strike(world, boss, "judgement", 0.6f);
+            boss.Attack = null;
+            boss.Score = null;
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(5);
+            var at = boss.Position;
+            Run(world, 1);
+            Assert.Less(Vec2.Distance(at, boss.Position), 1.5f);
         }
     }
 }

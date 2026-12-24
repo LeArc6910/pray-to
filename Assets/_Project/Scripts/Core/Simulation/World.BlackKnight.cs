@@ -18,7 +18,7 @@ namespace Game.Core
     //   plate   the floor round him as a chessboard, one colour and then the other
     //   stand   stones heaved up beside a split that stay standing (PropKind.Slab), and stone likewise where it falls
     //   topple  every stone still standing falls over toward whoever he is after; where one was broken there is a gap
-    // His leap comes down where the splits near his target meet.
+    // His two finishers have a floor of their own (World.BlackKnight.Ultimates.cs).
     public sealed partial class World
     {
         // Splits an attack may leave and find, how many dark ones the floor keeps, and how much of a tile's middle one
@@ -43,8 +43,6 @@ namespace Game.Core
         public const float SlabSeconds = 12;
         const float SlabShare = 0.003f;
         public const float SlabRadius = 0.9f;
-        // How far from his target the splits may meet for his leap to come down there.
-        const float MeetReach = 4.5f;
 
         internal sealed class KnightCrack
         {
@@ -58,7 +56,7 @@ namespace Game.Core
             public Vec2 End => Elbow + Bent * Rest;
         }
 
-        internal sealed class KnightFloor : BossDevice
+        internal sealed partial class KnightFloor : BossDevice
         {
             public readonly List<KnightCrack> Cracks = new List<KnightCrack>();
             // Those this attack found glowing.
@@ -67,7 +65,7 @@ namespace Game.Core
             readonly Dictionary<int, BossProp> _falling = new Dictionary<int, BossProp>();
             // Which way the faces of the standing ones look, by their ids.
             readonly Dictionary<int, Vec2> _faces = new Dictionary<int, Vec2>();
-            bool _stale, _aimed;
+            bool _stale;
 
             static bool Named(BossBeat beat, string name) => beat.Id.StartsWith(name, StringComparison.Ordinal);
 
@@ -77,8 +75,12 @@ namespace Game.Core
             // He never lifts the hammer over whole ground: with nothing left to run along, it splits under its own weight.
             public override void Begins(BossAttack attack)
             {
-                _aimed = false;
                 _found.Clear();
+                if (OwnGround(attack))
+                {
+                    Takes(attack);
+                    return;
+                }
                 var glowing = Glowing.ToList();
                 foreach (var old in glowing.Take(glowing.Count - MostRidden)) Darken(old);
                 if (glowing.Count == 0)
@@ -93,6 +95,7 @@ namespace Game.Core
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
+                if (OwnGround(Boss.Score.Attack)) return Grounds(beat, target);
                 if (Named(beat, "ride")) return _found.Select(c => Leg(c, run % 2 == 1, beat.Width)).ToList();
                 if (Named(beat, "wave")) return Stretches(Fresh, run, beat.Again, beat.Width);
                 if (Named(beat, "red")) return Stretches(Fresh, beat.Again - 1 - run, beat.Again, beat.Width);
@@ -223,7 +226,8 @@ namespace Game.Core
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
-                if (Named(beat, "crack"))
+                if (Named(beat, "fall") || Named(beat, "hammer")) Leaves(beat);
+                else if (Named(beat, "crack"))
                 {
                     // All of one blow turn the same way, so that none runs into the next.
                     float reach = beat.Out < 0 ? CrackReach - beat.Out : CrackReach;
@@ -273,44 +277,9 @@ namespace Game.Core
                 while (Cracks.Count(c => c.Dark) > MostRiven) Cracks.Remove(Cracks.First(c => c.Dark));
             }
 
-            // Where two glowing splits meet or cross, nearest to a spot and not too far from it.
-            internal Vec2? Meeting(Vec2 near)
-            {
-                Vec2? best = null;
-                void Try(Vec2 at)
-                {
-                    if (Vec2.Distance(at, near) < (best is Vec2 was ? Vec2.Distance(was, near) : MeetReach)) best = at;
-                }
-                var legs = Glowing.SelectMany(c => new[] { (c.At, To: c.Elbow), (At: c.Elbow, To: c.End) }).ToList();
-                for (int i = 0; i < legs.Count; i++)
-                    for (int k = i + 1; k < legs.Count; k++)
-                    {
-                        Vec2 a = legs[i].To - legs[i].At, b = legs[k].To - legs[k].At, off = legs[k].At - legs[i].At;
-                        float cross = a.X * b.Y - a.Y * b.X;
-                        if (Vec2.Distance(legs[i].At, legs[k].At) < CrackHead) Try(legs[i].At);
-                        if (MathF.Abs(cross) < 0.01f) continue;
-                        float s = (off.X * b.Y - off.Y * b.X) / cross, t = (off.X * a.Y - off.Y * a.X) / cross;
-                        if (s >= 0 && s <= 1 && t >= 0 && t <= 1) Try(legs[i].At + a * s);
-                    }
-                return best;
-            }
-
-            // Once at the start of each leap: the mark and the landing both go where the splits meet.
-            void AimLeap(List<Player> fighters)
-            {
-                if (_aimed || Boss.State != BossState.Telegraph || Boss.Attack?.Shape != AttackShape.Leap) return;
-                var mark = World._hazards.LastOrDefault(h => h.Source == Boss.Id && h.Beat == 0 && h.Shape == HazardShape.Circle);
-                if (mark == null) return;
-                _aimed = true;
-                if (!(Meeting(mark.Position) is Vec2 at)) return;
-                at = World.LandingFor(Boss, at);
-                mark.Position = at;
-                Boss.LandAt = at;
-            }
-
             public override void Work(List<Player> fighters)
             {
-                AimLeap(fighters);
+                Aloft();
                 // Broken before it came down: nothing falls there.
                 foreach (var (id, slab) in _falling.Select(f => (f.Key, f.Value)).ToList())
                     if (!World._props.Contains(slab) || World._hazards.All(h => h.Id != id))
@@ -351,6 +320,8 @@ namespace Game.Core
                 _found.Clear();
                 _falling.Clear();
                 _faces.Clear();
+                _led.Clear();
+                _lands = -1;
                 _stale = false;
             }
         }

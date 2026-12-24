@@ -245,16 +245,14 @@ namespace Game.Core.Tests
         // ---- 5·6. The lotus lanes and the black knight's leap ----
 
         [Test]
-        public void TheLotusLanesAreHalfAgainAsWideAndTheLeapComesDownTwiceFromTheSecondPhase()
+        public void TheLotusLanesAreHalfAgainAsWideAndTheLeapComesDownThreeTimes()
         {
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka");
             Assert.AreEqual(3.4f * 1.5f, renka.Width, 0.01f);
             var leap = Bosses.Shipped.Find("black_knight").Attacks.Single(a => a.Id == "leap");
+            // Twice from the second phase since 2026-11-29, and three times in one attack since it is his finisher.
             foreach (int phase in new[] { 2, 3 })
-            {
-                Assert.AreEqual(1, leap.ForPhase(phase).Repeat, $"phase {phase}");
-                Assert.AreEqual(0.8f, leap.ForPhase(phase).Again, 1e-4f, $"phase {phase}");
-            }
+                Assert.AreEqual(3, leap.ForPhase(phase).Beats.Count(b => b.InPhase(phase) && b.Id.StartsWith("knot")), $"phase {phase}");
         }
 
         [Test]
