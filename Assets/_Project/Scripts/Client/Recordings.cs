@@ -251,6 +251,7 @@ namespace Game.Client
         // dungeon, a boss. A field's fight and night play its one recording; the rest keep the music made in code.
         public static string MusicName(Song song)
         {
+            if (song.IsFinale) return null;
             if (song.Boss != null) return "music_boss";
             if (song.Scene != null) return "music_" + song.Scene;
             // Every place has one (2026-11-27: the kingdom, the hut, the nest, the harbour, the ruins and the mine too).
