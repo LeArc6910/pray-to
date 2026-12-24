@@ -121,3 +121,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 ## 보스 개성 부여 (2026-12-24 요청)
 - 닮은 공격 고치기가 끝나면 시작. 원문과 진행은 `Docs/BossPersonality.md`
 - 1단계 세션 `session_01SfAJxkWyqctEB8aT7HDsEN` 시작(2026-12-24 07:49Z): 개성표, 새 비교 페이지(옛 보스 세 판), 표본 하나. → 끝남(19fdc0d6, 표본 시구레 `persona/shrine_samurai` 1176d282). 2단계는 `Docs/BossPersonality.md` 3절의 계획이고, 사람이 표본과 개성표를 본 뒤에 연다. 페이지 주소는 저장소에 적지 않는다(1단계 세션 보고에 있음).
+- 사람 의견(2026-12-24): "시구레는 움직임이 많았으면 좋겠어. 직선 계열 공격때는 직접 보스가 움직이면서 공격" → 고치는 세션 `session_01SfAJxhoE4YzpxfT3JJfbvV`. 2단계는 사람이 시구레를 좋다고 한 뒤.
