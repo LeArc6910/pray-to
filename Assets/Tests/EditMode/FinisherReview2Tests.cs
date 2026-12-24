@@ -335,18 +335,19 @@ namespace Game.Core.Tests
 
         // ---- 8·9. The vein eater ----
 
-        // The rain over two thirds of the arena became the whole gallery coming down (the remake, World.VeinEater.cs).
+        // The rain over two thirds of the arena became his mine coming down, one tunnel of it after another (World.VeinEater.cs).
         [Test]
-        public void TheVeinEatersCaveInBringsTheWholeGalleryDown()
+        public void TheVeinEatersCaveInBringsHisWholeMineDown()
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
             Assert.AreEqual(AttackShape.Beats, cave.Shape);
-            // From one wall on, a strip farther each time, and then the mouth: no strip between left out.
+            // He digs two of them first; then every one that stands falls in, and none of it before it is dug.
+            var dig = cave.Beats.Single(b => b.Id == "dig");
             var fall = cave.Beats.Single(b => b.Id == "fall");
-            var mouth = cave.Beats.Single(b => b.Id == "mouth");
             Assert.AreEqual(BeatFrom.Device, fall.From);
-            Assert.AreEqual(BeatFrom.Device, mouth.From);
-            Assert.GreaterOrEqual(fall.Again * fall.Width + mouth.Width, 2 * 9.5f, "from wall to wall");
+            Assert.AreEqual(2 * World.SeamPieces, dig.Again);
+            Assert.AreEqual(World.MostTunnels, fall.Again);
+            Assert.Greater(fall.FirstLands, dig.LastLands);
         }
     }
 }

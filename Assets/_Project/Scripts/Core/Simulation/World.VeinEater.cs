@@ -18,6 +18,10 @@ namespace Game.Core
     // goes up all at once, late. A beat whose id begins with iron, crys or coal comes only while that ore is in him. Each
     // phase he starts with an ore of his own, and the two he does not have stand as veins: he eats the nearest, so which
     // one is broken first is which one he will not have.
+    //
+    // He lives under the ground. A beat named dig is one piece of a tunnel after another along a winding way, and he goes
+    // along it himself; the tunnel stays open behind him as a furrow, till the mine falls in on it (cave_in) or the earth
+    // fills it, and most of what his ore does goes by it: in it, along its banks, or in all that is not dug.
     public sealed partial class World
     {
         // Every vein eaten or broken, how long until two more come up.
@@ -42,21 +46,64 @@ namespace Game.Core
         // For the playtests, the pictures and the tests: he has eaten this one.
         public void ForceOre(Boss boss, VeinOre ore) => (DeviceOf(boss) as VeinBelly)?.Swallow(ore);
 
+        // ---- What he has dug (Docs/Bosses.md 그룸) ----
+
+        // Tunnels that stand open at once and how long one does before the earth fills it by itself; how broad one is.
+        public const int MostTunnels = 3;
+        public const float TunnelSeconds = 14, TunnelHalf = 1.15f;
+        // Pieces of one leg of a frenzy, and how many a tunnel under the falling mine has.
+        public const int HopPieces = 5, SeamPieces = 8, RootPieces = 5;
+        // How long his beetles bite before they turn and carry their ore to him, how fast, and how near he takes it.
+        public const float BeetleBites = 4, BeetleCarries = 2.6f, BeetleReach = 0.9f;
+        const string OreBeetle = "cave_beetle";
+
+        // What a beetle of his has on its back: told by which one it is, so the screen knows it too.
+        public static VeinOre OreOn(int beetle) => Ores[beetle % Ores.Length];
+
+        internal sealed class VeinTunnel
+        {
+            public readonly List<Vec2> Points = new List<Vec2>();
+            public long Since;
+
+            public float Off(Vec2 at)
+            {
+                float off = float.MaxValue;
+                for (int i = 0; i < Points.Count; i++) off = Math.Min(off, Vec2.Distance(at, OnStretch(Points[Math.Max(0, i - 1)], Points[i], at)));
+                return off;
+            }
+        }
+
+        static Vec2 OnStretch(Vec2 from, Vec2 to, Vec2 at)
+        {
+            var way = to - from;
+            return way.LengthSquared < 1e-4f ? to : from + way * Math.Clamp(Vec2.Dot(at - from, way) / way.LengthSquared, 0, 1);
+        }
+
         internal sealed class VeinBelly : BossDevice
         {
-            // How far apart the strips of a run lie is their width; the floor is this far across from its middle at most.
-            const float Across = 9.5f, Through = 26;
-            const int MostDust = 8;
-            // How far out the lumps of iron lie, and how far past both walls the falling roof goes (the room has nooks).
-            const float LumpsOut = 5.6f, RoofPast = 4;
+            const int MostDust = 6, MostSolid = 8;
+            // How far out the lumps of iron lie.
+            const float LumpsOut = 5.6f;
 
             readonly List<Vec2> _dust = new List<Vec2>();
-            Vec2 _from, _way, _target;
-            string _last;
-            long _began;
-            Vec2 _march;
+            Vec2 _way, _from;
             readonly List<Vec2> _lumps = new List<Vec2>();
             long _bare = -1;
+
+            // The way he digs in the attack he is at, piece by piece, and where in it each of its tunnels begins; where he
+            // came up out of one; what fell in this attack; the crooked roots he sends out, one list a root.
+            readonly List<Vec2> _plan = new List<Vec2>();
+            readonly HashSet<int> _starts = new HashSet<int>();
+            readonly List<Vec2> _holes = new List<Vec2>();
+            readonly List<VeinTunnel> _fell = new List<VeinTunnel>();
+            readonly List<List<Vec2>> _roots = new List<List<Vec2>>();
+            readonly Dictionary<int, long> _beetles = new Dictionary<int, long>();
+            int _side = 1;
+            VeinTunnel _digs;
+            bool _stale;
+
+            // The oldest first.
+            public readonly List<VeinTunnel> Tunnels = new List<VeinTunnel>();
 
             public VeinOre Eaten { get; private set; }
 
@@ -94,21 +141,107 @@ namespace Game.Core
 
             public override void Begins(BossAttack attack)
             {
-                // Run after run of one charge: the dust of the places it set out from stays (frenzy).
-                bool again = attack.Shape == AttackShape.Charge && attack.Count > 1;
-                if (!again || attack.Id != _last || World.Tick - _began > Ticks(2)) _dust.Clear();
-                if (again && _dust.Count < MostDust) _dust.Add(Boss.Position);
-                (_last, _began) = (attack.Id, World.Tick);
-                _from = Boss.Position;
+                // Out of the wall again and again in one run of it: where he came out before is still black with dust.
+                if (attack.Shape != AttackShape.Orbit) _dust.Clear();
+                else if (_dust.Count >= MostDust) _dust.RemoveAt(0);
                 _way = Boss.Facing;
-                _target = World.FindPlayer(Boss.TargetId) is Player target ? target.Position : Boss.Position + Boss.Facing * 4;
-                _march = Vec2.Zero;
+                _side = Boss.Score?.Side ?? 1;
+                _plan.Clear();
+                _starts.Clear();
+                _holes.Clear();
+                _fell.Clear();
+                _roots.Clear();
                 _lumps.Clear();
+                _digs = null;
+                var target = World.FindPlayer(Boss.TargetId) is Player it ? it.Position : Boss.Position + Boss.Facing * 4;
+                int digs = attack.Beats.Where(b => b.Id == "dig" && b.InPhase(Boss.Phase)).Select(b => b.Again).FirstOrDefault();
+                if (digs == 0) return;
+                if (attack.Shape == AttackShape.Burrow) Coil(Boss.LandAt, digs);
+                else if (attack.Id == "cave_in")
+                {
+                    // Under the one he is after, and back across it.
+                    Wind(Boss.Position, target, SeamPieces, 2.4f);
+                    Wind(_plan[_plan.Count - 1], Boss.Home + (Boss.Home - target) * 0.35f, digs - SeamPieces, -2.4f);
+                }
+                else if (attack.Id != "frenzy") Wind(Boss.Position, target, digs, 2.8f);
             }
 
-            // Coal dust lies wherever a blow of his has landed.
+            // From one place through another to the wall beyond it, swinging out to one side and back and then to the
+            // other: straight under nobody but the one he is after.
+            void Wind(Vec2 from, Vec2 through, int pieces, float swing)
+            {
+                var way = through - from;
+                float to = Math.Max(3, way.Length);
+                way = way.Length > 0.3f ? way.Normalized : Boss.Facing;
+                var across = new Vec2(-way.Y, way.X) * _side;
+                float all = to + ToWall(Boss, from + way * to, way, 12), half = to > 8 ? to / 2 : to;
+                _starts.Add(_plan.Count);
+                for (int i = 1; i <= pieces; i++)
+                {
+                    float along = all * i / pieces;
+                    _plan.Add(Boss.Arena.Keep(from + way * along + across * (swing * MathF.Sin(MathF.PI * along / half)), 1.2f));
+                }
+            }
+
+            // Round where someone stood, closer and closer.
+            void Coil(Vec2 middle, int pieces)
+            {
+                float first = (Boss.Start - middle).LengthSquared > 1 ? (Boss.Start - middle).Angle : _way.Angle;
+                _starts.Add(_plan.Count);
+                for (int i = 0; i < pieces; i++)
+                {
+                    float done = i / (float)Math.Max(1, pieces - 1);
+                    _plan.Add(Boss.Arena.Keep(middle + Vec2.FromAngle(first + _side * done * 2.15f * MathF.PI) * (6.4f - 2.2f * done), 1.2f));
+                }
+            }
+
+            // One leap of a frenzy: an arc that comes in at someone from the side, the other side each time, and past them.
+            void Hop(Vec2 from, Vec2 target)
+            {
+                var way = target - from;
+                float all = Math.Clamp(way.Length + 2.4f, 6, 12);
+                way = way.Length > 0.3f ? way.Normalized : Boss.Facing;
+                var across = new Vec2(-way.Y, way.X) * _side;
+                _side = -_side;
+                _starts.Add(_plan.Count);
+                for (int i = 1; i <= HopPieces; i++)
+                {
+                    float done = i / (float)HopPieces;
+                    _plan.Add(Boss.Arena.Keep(from + way * (all * done) + across * (2.6f * MathF.Sin(MathF.PI * done)), 1.2f));
+                }
+            }
+
+            Vec2 Next => Boss.Rides.Count > 0 ? Boss.Rides[Boss.Rides.Count - 1].To : Boss.Position;
+
+            // The last beat of what he was at has landed.
+            bool Done => Boss.Score == null || World.Tick > Boss.Score.Ends;
+
+            static bool Digs(BossBeat beat) => beat.Id == "dig";
+
+            public override void Laid(Hazard hazard, BossBeat beat, int run)
+            {
+                // Away under the ground he is nowhere; else he goes along what he digs.
+                if (!Digs(beat) || Boss.Attack.GoesAway) return;
+                if (run == 0) _from = Next;
+                Boss.Rides.Add(new TwinRide { From = Next, To = hazard.Position, Starts = hazard.ResolveTick - Ticks(run == 0 ? 0.4f : beat.Every), Lands = hazard.ResolveTick });
+            }
+
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
+                if (Digs(beat))
+                {
+                    if (_digs == null || _starts.Contains(run))
+                    {
+                        while (Tunnels.Count >= MostTunnels) Tunnels.RemoveAt(0);
+                        Tunnels.Add(_digs = new VeinTunnel());
+                        if (!Boss.Attack.GoesAway) _digs.Points.Add(run == 0 ? _from : _plan[run - 1]);
+                    }
+                    _digs.Points.Add(hazard.Position);
+                    _digs.Since = World.Tick;
+                    _stale = true;
+                    return;
+                }
+                // Coal dust lies wherever a blow of his has landed.
                 if (OreOf(beat) != VeinOre.None || hazard.Shape != HazardShape.Circle) return;
                 if (_dust.Count < MostDust && _dust.All(d => Vec2.Distance(d, hazard.Position) > 1.6f)) _dust.Add(hazard.Position);
             }
@@ -117,21 +250,38 @@ namespace Game.Core
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
                 bool Ends(string with) => beat.Id.EndsWith(with, StringComparison.Ordinal);
-                // The gallery he dug: the whole length of it.
-                if (Ends("roof")) return new[] { Strip(_from, _way, 0) };
-                // Both sides of it, farther out each time.
-                if (Ends("sides"))
+                // The next piece of what he digs.
+                if (Digs(beat))
                 {
-                    float out1 = beat.Out + beat.Grow * run;
-                    return new[] { Strip(_from, _way, out1), Strip(_from, _way, -out1) };
+                    if (Boss.Attack.Id == "frenzy" && run % HopPieces == 0) Hop(Next, target.Position);
+                    if (run >= _plan.Count) return Array.Empty<DeviceSpot>();
+                    if (Boss.Attack.Id == "frenzy" && run % HopPieces == HopPieces - 1) _holes.Add(_plan[run]);
+                    return new[] { Piece(run) };
                 }
-                // From the wall he is after someone at to the wall across, a strip at a time.
-                if (Ends("march")) return new[] { Fallen(target, beat.Width * run, beat.Width) };
-                // The roof comes down from that same wall and what has come down stays down: each time it reaches a
-                // strip farther, so there is only onward, to the mouth.
-                if (Ends("fall")) return new[] { Fallen(target, -RoofPast, RoofPast + beat.Width * (run + 1)) };
-                // And then the mouth itself: only back in, onto what has fallen already.
-                if (Ends("mouth")) return new[] { Fallen(target, 2 * Across - beat.Width, beat.Width + RoofPast) };
+                if (Ends("mouth")) return _plan.Count > 0 ? new[] { Piece(_plan.Count - 1) } : Array.Empty<DeviceSpot>();
+                // All of it at once; every other piece of it; from its mouth back to where it began, a piece at a time.
+                if (Ends("tunnel")) return Enumerable.Range(0, _plan.Count).Select(Piece).ToList();
+                if (Ends("bank")) return Enumerable.Range(0, _plan.Count).Where(i => i % 2 == 1).Select(Piece).ToList();
+                if (Ends("rootback")) return Roots(target).Where(r => run < r.Count).Select(r => At(r, r.Count - 1 - run)).ToList();
+                if (Ends("back")) return run < _plan.Count ? new[] { Piece(_plan.Count - 1 - run) } : Array.Empty<DeviceSpot>();
+                // Every tunnel that stands goes down, the oldest first, one whole tunnel at a time.
+                if (Ends("fall"))
+                {
+                    if (run == 0)
+                    {
+                        _fell.Clear();
+                        _fell.AddRange(Tunnels);
+                    }
+                    return run < _fell.Count ? Of(_fell[run]).ToList() : (IReadOnlyList<DeviceSpot>)Array.Empty<DeviceSpot>();
+                }
+                // A piece of each of them at once, from where each began on.
+                if (Ends("seam")) return Standing().Where(t => run < t.Points.Count).Select(t => At(t.Points, run)).ToList();
+                // What is not dug: the ground between, as broad as it is.
+                if (Ends("solid")) return Solid(beat);
+                if (Ends("hole")) return _holes.Select((h, i) => new DeviceSpot(h, _way)).Skip(run).Take(beat.Again > 1 ? 1 : MostSolid).ToList();
+                // Three crooked roots toward someone, a piece of each at a time; the ends of them; between them.
+                if (Ends("root")) return Roots(target).Where(r => run < r.Count).Select(r => At(r, run)).ToList();
+                if (Ends("tip")) return Roots(target).Select(r => At(r, r.Count - 1)).ToList();
                 // Three lumps of iron round the middle, none of them where someone is: between two, or the third across.
                 if (Ends("lump"))
                 {
@@ -144,30 +294,81 @@ namespace Game.Core
                 // The shock of his weight goes round and breaks on a lump: the gap is behind it, another lump each time.
                 if (Ends("break"))
                     return _lumps.Count == 0 ? Array.Empty<DeviceSpot>() : new[] { new DeviceSpot(Boss.Home, (_lumps[run % _lumps.Count] - Boss.Home).Normalized) };
-                // Round where someone stood as it began.
-                if (Ends("cage")) return new[] { new DeviceSpot(_target, (_target - _from).LengthSquared > 0.01f ? (_target - _from).Normalized : _way) };
                 if (Ends("dust")) return _dust.Select(d => new DeviceSpot(d, _way)).ToList();
                 return Array.Empty<DeviceSpot>();
             }
 
-            // A strip athwart the way from the wall he is after someone at to the wall across, this far along it.
-            DeviceSpot Fallen(Player target, float from, float width)
+            IEnumerable<VeinTunnel> Standing() => _fell.Count > 0 ? _fell : Tunnels;
+
+            DeviceSpot Piece(int i) => At(_plan, i);
+
+            static DeviceSpot At(List<Vec2> points, int i)
             {
-                if (_march.LengthSquared < 0.5f)
-                {
-                    var to = target.Position - Boss.Home;
-                    _march = to.LengthSquared > 1 ? to.Normalized * -1 : _way;
-                }
-                var strip = Strip(Boss.Home, new Vec2(-_march.Y, _march.X), Across - from - width / 2);
-                return new DeviceSpot(strip.At, strip.Way, strip.Size, width);
+                var way = points[Math.Min(points.Count - 1, i + 1)] - points[Math.Max(0, i - 1)];
+                return new DeviceSpot(points[i], way.LengthSquared > 0.01f ? way.Normalized : new Vec2(1, 0));
             }
 
-            static DeviceSpot Strip(Vec2 through, Vec2 way, float aside) =>
-                new DeviceSpot(through + new Vec2(-way.Y, way.X) * aside - way * (Through / 2), way, Through);
+            static IEnumerable<DeviceSpot> Of(VeinTunnel tunnel) => Enumerable.Range(0, tunnel.Points.Count).Where(i => i > 0 || tunnel.Points.Count < SeamPieces).Select(i => At(tunnel.Points, i));
+
+            IReadOnlyList<DeviceSpot> Solid(BossBeat beat)
+            {
+                var spots = new List<DeviceSpot>();
+                var tunnels = Standing().ToList();
+                if (tunnels.Count == 0) return spots;
+                var free = new List<(Vec2 At, float Wide)>();
+                for (float x = -10; x <= 10; x++)
+                    for (float y = -10; y <= 10; y++)
+                    {
+                        var at = Boss.Home + new Vec2(x, y);
+                        if (!Boss.Arena.Holds(at, 0)) continue;
+                        float wide = Math.Min(beat.Size, tunnels.Min(t => t.Off(at)) - beat.Gap);
+                        if (wide >= 1.6f) free.Add((at, wide));
+                    }
+                while (free.Count > 0 && spots.Count < MostSolid)
+                {
+                    var most = free.OrderByDescending(f => f.Wide).ThenBy(f => Vec2.Distance(f.At, Boss.Home)).First();
+                    spots.Add(new DeviceSpot(most.At, _way, most.Wide));
+                    free.RemoveAll(f => Vec2.Distance(f.At, most.At) < most.Wide * 0.95f);
+                }
+                return spots;
+            }
+
+            List<List<Vec2>> Roots(Player target)
+            {
+                if (_roots.Count > 0) return _roots;
+                var from = Boss.Position;
+                var way = target.Position - from;
+                float to = Math.Max(4, way.Length), aim = (way.Length > 0.3f ? way : Boss.Facing).Angle;
+                for (int root = -1; root <= 1; root++)
+                {
+                    var points = new List<Vec2>();
+                    for (int i = 0; i < RootPieces; i++)
+                    {
+                        // Out from him apart, and in again on the one he is after, and out behind them, with a crook in it.
+                        float along = 2 + i * Math.Max(1.5f, (to + 1) / 5f), spread = root * 2.6f * MathF.Sin(MathF.PI * Math.Min(1.6f, along / to));
+                        float crook = (i % 2 == 0 ? 0.5f : -0.5f) * _side;
+                        points.Add(from + Vec2.FromAngle(aim) * along + Vec2.FromAngle(aim + MathF.PI / 2) * (spread + crook));
+                    }
+                    _roots.Add(points);
+                }
+                return _roots;
+            }
 
             public override void Work(List<Player> fighters)
             {
+                World.Ride(Boss);
+                Weave();
+                Carry(fighters);
                 Show();
+                _stale |= Tunnels.RemoveAll(t => t != _digs && World.Tick - t.Since > Ticks(TunnelSeconds)) > 0;
+                if (Done)
+                {
+                    _digs = null;
+                    // What fell in is level again once it is over: till then it still shows where it is safe.
+                    _stale |= Tunnels.RemoveAll(_fell.Contains) > 0;
+                    _fell.Clear();
+                }
+                if (_stale) Dig();
                 if (Boss.Phase < 2) return;
                 if (World.PropsOf(Boss, PropKind.Vein).Any()) _bare = -1;
                 else if (_bare < 0) _bare = World.Tick;
@@ -179,9 +380,56 @@ namespace Game.Core
                 }
             }
 
+            // His ground as it is: a furrow wherever a tunnel of his stands open.
+            void Dig()
+            {
+                _stale = false;
+                var floor = World.FloorOf(Boss);
+                foreach (var (x, y) in floor.Within(_ => true)) floor.Set(x, y, Tunnels.Any(t => t.Off(TileMap.Center(x, y)) <= TunnelHalf) ? BossFloor.Dug : BossFloor.Clean);
+            }
+
+            // Closing in he does not walk straight: his mound swings from side to side as it comes.
+            void Weave()
+            {
+                if (Boss.State != BossState.Approach || Boss.Facing.LengthSquared < 0.5f) return;
+                var facing = Boss.Facing;
+                World.MoveBoss(Boss, new Vec2(-facing.Y, facing.X) * (MathF.Cos(World.Tick * TickSeconds * 4.2f) * WeaveSpeed * TickSeconds));
+                Boss.Facing = facing;
+            }
+
+            const float WeaveSpeed = 3.2f;
+
+            // His beetles bite a while and then make for him with what they have on their backs: one that gets there is
+            // eaten, and its ore is what he has. Felled on the way it feeds nobody.
+            void Carry(List<Player> fighters)
+            {
+                foreach (var beetle in World._enemies.ToList())
+                {
+                    if (!beetle.FromBoss || beetle.IsDead || beetle.Definition.Id != OreBeetle) continue;
+                    if (!_beetles.TryGetValue(beetle.Id, out long since)) _beetles[beetle.Id] = since = World.Tick;
+                    if (World.Tick - since < Ticks(BeetleBites)) continue;
+                    var way = Boss.Position - beetle.Position;
+                    if (way.Length > Boss.Definition.Radius + BeetleReach)
+                    {
+                        beetle.Position = Collision.Move(World.Map, beetle.Position, beetle.Definition.Radius, way.Normalized * (BeetleCarries * TickSeconds), monster: true);
+                        continue;
+                    }
+                    // Not in the middle of a blow: what he is at ends as it began.
+                    if (!Done || Boss.State == BossState.Telegraph) continue;
+                    Swallow(OreOn(beetle.Id));
+                    Name();
+                    World._enemies.Remove(beetle);
+                    _beetles.Remove(beetle.Id);
+                    World._events.Add(new SimEvent(SimEventType.Impact, Boss.Id, amount: 2, position: beetle.Position));
+                }
+            }
+
             public override void Forget()
             {
                 Eaten = VeinOre.None;
+                Tunnels.Clear();
+                _beetles.Clear();
+                if (Boss.Floor != null) Dig();
                 World._props.RemoveAll(p => p.Owner == Boss.Id && p.Kind == PropKind.Lode);
             }
         }

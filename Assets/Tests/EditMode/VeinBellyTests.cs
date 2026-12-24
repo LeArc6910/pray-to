@@ -179,28 +179,68 @@ namespace Game.Core.Tests
             return marks;
         }
 
+        static bool Dug(Boss boss, Vec2 at) => boss.Floor != null && boss.Floor.At(at) == BossFloor.Dug;
+
         [Test]
-        public void TheRoofComesDownFromTheWallBehindSomeoneAndThenAtTheMouth()
+        public void HeDigsAWindingWayHimselfAndItStandsOpenBehindHimForAWhile()
         {
-            var world = Gallery(out var boss, out var player, 3);
-            var near = (player.Position - boss.Home).Normalized;
-            var marks = Marks(world, boss, "cave_in", 7);
+            var world = Gallery(out var boss, out var player, 2);
+            boss.Position = boss.Home + new Vec2(-8, 0);
+            var from = boss.Position;
+            var digs = Marks(world, boss, "tunnel_rush", 2.2f).Where(m => m.Beat == "dig").Select(m => m.Mark).ToList();
+            Assert.AreEqual(8, digs.Count);
+            Assert.Less(Vec2.Distance(boss.Position, digs.Last().Position), 1, "he is where it ends");
+            var way = (digs.Last().Position - from).Normalized;
+            var off = digs.Select(d => Vec2.Dot(d.Position - from, new Vec2(-way.Y, way.X))).ToList();
+            Assert.Greater(off.Max(), 1);
+            Assert.Less(off.Min(), -1, "to one side and then to the other");
+            Assert.IsTrue(digs.All(d => Dug(boss, d.Position)));
+            Assert.Less(digs.Min(d => Vec2.Distance(d.Position, player.Position)), World.TunnelHalf + 1.5f, "under the one he is after");
+            Rest(world, boss, World.TunnelSeconds + 1);
+            Assert.IsFalse(digs.Any(d => Dug(boss, d.Position)), "the earth fills it");
+        }
+
+        [Test]
+        public void TheMineFallsInOnlyWhereHeHasDug()
+        {
+            var world = Gallery(out var boss, out _, 3);
+            world.ForceOre(boss, VeinOre.Iron);
+            var marks = Marks(world, boss, "cave_in", 9);
+            var digs = marks.Where(m => m.Beat == "dig").Select(m => m.Mark.Position).ToList();
             var falls = marks.Where(m => m.Beat == "fall").Select(m => m.Mark).ToList();
-            var mouth = marks.Single(m => m.Beat == "mouth").Mark;
-            Assert.AreEqual(3, falls.Count);
-            // Along the way from that wall to the one across: what has come down stays down, and each reaches farther.
-            for (int step = -9; step <= 9; step++)
+            var solid = marks.Where(m => m.Beat == "ironsolid").Select(m => m.Mark).ToList();
+            Assert.AreEqual(16, digs.Count, "two tunnels of eight");
+            CollectionAssert.IsSubsetOf(digs, falls.Select(f => f.Position));
+            foreach (var tunnel in new[] { digs.Take(8), digs.Skip(8) })
+                Assert.AreEqual(1, falls.Where(f => tunnel.Contains(f.Position)).Select(f => f.ResolveTick).Distinct().Count(), "one whole tunnel at a time");
+            // Then all that is not dug, and where it has fallen in already is where to stand.
+            Assert.Greater(solid.Count, 2);
+            Assert.IsTrue(digs.All(d => solid.All(s => !s.Contains(d, 0))));
+            Assert.Greater(solid[0].ResolveTick, falls.Max(f => f.ResolveTick));
+            Rest(world, boss, 1);
+            Assert.IsFalse(digs.Any(d => Dug(boss, d)), "level again");
+        }
+
+        [Test]
+        public void ABeetleThatReachesHimFeedsHimItsOreAndAFelledOneFeedsNobody([Values(true, false)] bool felled)
+        {
+            var world = Gallery(out var boss, out _, 3);
+            Assert.IsTrue(world.ForceAttack(boss, "call_beetles"));
+            Rest(world, boss, 2);
+            var beetles = world.Enemies.Where(e => e.FromBoss).ToList();
+            Assert.IsNotEmpty(beetles);
+            CollectionAssert.IsSubsetOf(beetles.Select(b => World.OreOn(b.Id)), new[] { VeinOre.Iron, VeinOre.Crystal, VeinOre.Coal });
+            world.ForceOre(boss, VeinOre.Coal);
+            var fed = new List<VeinOre>();
+            if (felled) foreach (var beetle in beetles) beetle.Health = 0;
+            Rest(world, boss, 14, () => { if (fed.Count == 0 || fed.Last() != World.OreIn(boss)) fed.Add(World.OreIn(boss)); });
+            if (felled) CollectionAssert.AreEqual(new[] { VeinOre.Coal }, fed);
+            else
             {
-                var at = boss.Home - near * step;
-                for (int i = 1; i < 3; i++) Assert.IsTrue(!falls[i - 1].Contains(at, 0) || falls[i].Contains(at, 0), $"{step} stays down");
-                Assert.IsTrue(falls[2].Contains(at, 0) || mouth.Contains(at, 0), $"{step} is under the roof or at the mouth");
+                Assert.IsEmpty(world.Enemies.Where(e => e.FromBoss), "eaten");
+                Assert.Contains(World.OreIn(boss), beetles.Select(b => World.OreOn(b.Id)).ToList());
+                Assert.Greater(fed.Count, 1);
             }
-            Assert.IsTrue(falls[0].Contains(boss.Home + near * 8, 0));
-            Assert.IsFalse(falls[0].Contains(boss.Home, 0));
-            Assert.IsFalse(falls[1].Contains(boss.Home - near * 2, 0));
-            // The way out is back in, onto what has fallen.
-            Assert.IsFalse(mouth.Contains(boss.Home, World.PlayerRadius));
-            Assert.Greater(mouth.ResolveTick, falls[2].ResolveTick);
         }
 
         [Test]
@@ -220,6 +260,24 @@ namespace Game.Core.Tests
             var bursts = marks.Where(m => m.Beat == "ironburst").Select(m => m.Mark).ToList();
             CollectionAssert.AreEquivalent(lumps.Select(l => l.Position), bursts.Select(b => b.Position));
             Assert.Greater(bursts[0].ResolveTick, rings[1].ResolveTick);
+        }
+
+        // What cannot be sent is not seen, and how many pieces a tunnel lays the sheet does not tell.
+        [Test]
+        public void HisMarksFitTheSnapshotWhateverHeAte([Values(2, 3)] int phase, [Values(VeinOre.Iron, VeinOre.Crystal, VeinOre.Coal)] VeinOre ore)
+        {
+            var world = Gallery(out var boss, out _, phase);
+            var over = new List<string>();
+            foreach (var attack in boss.Definition.Attacks.Where(a => a.Beats.Count > 0 && a.InPhase(phase) && a.Shape != AttackShape.Orbit))
+            {
+                world.ForceOre(boss, ore);
+                boss.Position = boss.Home;
+                int most = 0;
+                Assert.IsTrue(world.ForceAttack(boss, attack.Id));
+                Rest(world, boss, 8, () => most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id)));
+                if (most > new HostConfig().MaxHazardsPerSnapshot) over.Add($"{attack.Id} with {ore}: {most}");
+            }
+            Assert.IsEmpty(over);
         }
 
         // The standard of Docs/BossRework.md 2 holds whatever he has eaten, not only for what each phase starts with
