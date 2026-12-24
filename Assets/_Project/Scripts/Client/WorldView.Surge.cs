@@ -78,17 +78,21 @@ namespace Game.Client
         void SurgeLands(HazardState hazard)
         {
             var beat = BeatOf(hazard);
-            if (beat == null) return;
+            // Some of what a finisher does has a picture all of its own (UltimateScene.Own).
+            if (beat == null || SceneOf(hazard) is UltimateScene scene && scene.Own(beat)) return;
+            // What the ordinary attacks of a boss with such finishers press on the picture is light (Press).
+            bool soft = HasScene(BlowOf(hazard).Boss);
+            float shakes = soft ? Press(SoftShake) : 1;
             SurgesShown++;
             if (beat.Repeats) RepeatsShown++;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = SurgeContext(hazard, beat);
-            AddBossFx(BossFx.SurgeBurst, at, c);
+            AddBossFx(BossFx.SurgeBurst, at, c, alpha: soft ? Press(SoftFx) : 1);
             // The wider it is the harder it shakes; several at once count as the widest of them.
             float wide = Mathf.Clamp01((c.Form == HazardForm.Band ? hazard.Width * 2 : hazard.Size) / 10);
             if (Settings.ScreenShake)
             {
-                _shake = Mathf.Max(_shake, 0.1f + 0.16f * wide);
+                _shake = Mathf.Max(_shake, (0.1f + 0.16f * wide) * shakes);
                 if (Feel.HitStop && wide > 0.4f) _hitStop = Mathf.Max(_hitStop, 0.02f);
             }
             if (Feel.Bits && wide > 0.3f) Chips(at, Vector3.up, c.Glow, 4 + (int)(4 * wide), 26, 260);

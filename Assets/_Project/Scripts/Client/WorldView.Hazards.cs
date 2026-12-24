@@ -239,7 +239,7 @@ namespace Game.Client
         // sparks with tails, bits of the floor, dust, a scar and a light. A boss with an element of its own burns the
         // shape in that element's colours (E6) and may leave the sparks, the bits, the light or the wave to its own
         // effect laid over this.
-        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1)
+        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float? strength = null, float scars = 0)
         {
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
@@ -259,7 +259,7 @@ namespace Game.Client
             layer.Renderer.transform.localPosition = at;
             // A finisher's shape is most of the arena: burnt fainter, so its white and pale core do not wash the screen out
             // (F2 시안, WorldView.Finisher.cs).
-            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength });
+            _blasts.Add(new Blast { Layer = layer, Ramp = ramp, Seed = hazard.Id, Strength = finisher ? FinisherBlastStrength : strength ?? Press(SoftBurn) });
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
@@ -274,7 +274,7 @@ namespace Game.Client
             if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);
