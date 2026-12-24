@@ -154,3 +154,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 사람 요청: 시구레의 모든 패턴을 필살기 작업 전과 견주고, 난이도가 낮아진 것은 올린다. 1단계 세션에 전달함. 보고에서 전/후 표를 확인한다.
 - 필살기 1단계 보고 받음(shrine_samurai_ult c4d67186, ultimate_frame 84c1e5d1). ult 가지 자동 검사 실패(ArtPreview가 MusicArt.Finales.cs에서 WorldView를 못 찾음) → 1단계 세션이 고치는 중. 통과하면 2단계를 `Docs/BossUltimate.md` 6절대로 A 묶음부터 연다.
 - 사람 결정(필살기 컷): 코드로 그린 보스 모습 대신 필살기 이름 글자가 뜨게 한다. 이름은 나중에 바꿀 수 있게 글자만 고치면 되는 방식으로. 1단계 세션이 틀·시구레·문서를 고친 뒤에 2단계를 연다.
+- 사람 요청: 시구레 직선 공격은 돌진 자리로 옮기는 이동도 빠르게. session_01SfAJxkjZdQzdyjgHGhLzRf가 persona/shrine_samurai와 shrine_samurai_ult에서 작업.
