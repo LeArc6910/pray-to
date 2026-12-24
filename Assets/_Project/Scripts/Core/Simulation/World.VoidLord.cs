@@ -279,6 +279,23 @@ namespace Game.Core
                 _dark = World.Tick + Ticks(beat.Tell + Glows);
             }
 
+            // What opens off the altar as far as the fight goes: nobody hides from a half of the room by stepping out of it.
+            IEnumerable<DeviceSpot> WaysIn()
+            {
+                // By its outermost tiles: measured from the middle, a ring ends where its hole begins.
+                var (x0, y0, x1, y1) = Boss.Arena.Box;
+                var middle = Boss.Arena.Middle;
+                foreach (var (at, way) in new[]
+                {
+                    (new Vec2(middle.X, y0), new Vec2(0, -1)), (new Vec2(middle.X, y1 + 1), new Vec2(0, 1)),
+                    (new Vec2(x0, middle.Y), new Vec2(-1, 0)), (new Vec2(x1 + 1, middle.Y), new Vec2(1, 0)),
+                })
+                {
+                    var past = at + way * 0.5f;
+                    if (!World.Map.IsSolid(TileMap.Cell(past.X), TileMap.Cell(past.Y))) yield return new DeviceSpot(at, way, ArenaMargin + 1, 2 * (ArenaMargin + 1));
+                }
+            }
+
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
                 var doors = Doors;
@@ -319,11 +336,21 @@ namespace Game.Core
                         // From the third of them on the doors are paired otherwise.
                         if (step >= 2) _crossed = step - 1;
                         doors = Doors;
-                        var by = doors.Where(d => d.Id != _last).OrderBy(d => (d.Position - target.Position).LengthSquared).ThenBy(d => d.Id).First();
+                        var was = doors.FirstOrDefault(d => d.Id == _last);
+                        var by = doors.Where(d => d != was).OrderBy(d => (d.Position - target.Position).LengthSquared).ThenBy(d => d.Id).First();
                         _last = by.Id;
                         Light(Paired(doors, by), beat);
                         var way = (Boss.Home - by.Position).Normalized;
-                        return new[] { new DeviceSpot(by.Position - way * Behind, way) };
+                        var struck = new List<DeviceSpot> { new DeviceSpot(by.Position - way * Behind, way) };
+                        // Two doors may share a corner behind them: where they hid last goes too, as far as the altar does.
+                        if (was != null)
+                        {
+                            var back = (was.Position - Boss.Home).Normalized;
+                            var at = was.Position + back * Behind;
+                            struck.Add(new DeviceSpot(at, back, Boss.Arena.Span + 1 - Vec2.Distance(at, Boss.Home)));
+                        }
+                        struck.AddRange(WaysIn());
+                        return struck;
                     }
                     case "road":
                         Light(enter, beat);

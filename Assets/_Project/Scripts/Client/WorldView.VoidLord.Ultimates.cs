@@ -125,6 +125,8 @@ namespace Game.Client
             SquareGuide _guide;
             SquareLine[] _shuts;
             int _half = -1;
+            // What else goes with the half: where they hid last, and what opens off the altar.
+            readonly List<HazardState> _others = new List<HazardState>();
             float _wholeAt = -100;
 
             public VoidCollapse(WorldView view) : base(view, VoidLordId, "event_collapse") { }
@@ -286,8 +288,13 @@ namespace Game.Client
             {
                 HazardState? half = null;
                 float progress = 0;
+                _others.Clear();
                 foreach (var view in View._client.Hazards())
-                    if (View.SceneOf(view.State) == this && View.IsVoidHalf(view.State)) (half, progress) = (view.State, view.Progress);
+                {
+                    if (View.SceneOf(view.State) != this || !View.IsVoidHalf(view.State)) continue;
+                    if (View.VoidDoorOf(view.State).HasValue) (half, progress) = (view.State, view.Progress);
+                    else _others.Add(view.State);
+                }
                 if (_line == null)
                 {
                     if (!half.HasValue) return;
@@ -321,7 +328,7 @@ namespace Game.Client
                         {
                             var at = new Vec2(Middle.x + x, Middle.y + y);
                             float far = -Vec2.Dot(at - mark.Position, mark.Direction);
-                            if (far > 0.35f && (ground == null || ground.Holds(at, 0.1f))) _cells.Add((At3(at), far));
+                            if (far > 0.35f && (ground == null || ground.Holds(at, 0.1f)) && !_others.Exists(o => Vec2.Dot(at - o.Position, o.Direction) > -0.35f)) _cells.Add((At3(at), far));
                         }
                     while (_safe.Count < _cells.Count)
                     {
@@ -344,7 +351,10 @@ namespace Game.Client
                     _safe[i].color = Faint(VoidIce, come * (0.3f + 0.1f * beat + 0.12f * near));
                 }
                 float left = Vec2.Dot(View._client.Position - mark.Position, mark.Direction) + 0.4f;
+                // Behind this door and behind the last one too: out of there along the edge.
+                var last = _others.Find(o => Vec2.Dot(View._client.Position - o.Position, o.Direction) > -0.4f);
                 if (left > 0) _guide.Lay(-At3(mark.Direction), left, VoidIce, Mathf.Clamp01(since / 0.2f));
+                else if (last.Id != 0) _guide.Lay(-At3(last.Direction), Vec2.Dot(View._client.Position - last.Position, last.Direction) + 0.4f, VoidIce, Mathf.Clamp01(since / 0.2f));
                 else _guide.Hide();
                 var along = new Vector3(-mark.Direction.Y, mark.Direction.X, 0);
                 float grow = Mathf.Clamp01(since / 0.18f), px = 1f / Sprites.PixelsPerUnit;

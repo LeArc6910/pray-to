@@ -53,6 +53,25 @@ namespace Game.Core.Tests
             }
         }
 
+        // Every half tile one can walk to in the fight and still be in it: the altar, and what opens off it as far as the fight goes.
+        static List<Vec2> Standable(World world, Boss boss, float margin)
+        {
+            var all = new List<Vec2>();
+            var seen = new HashSet<(int, int)> { (0, -8) };
+            var next = new Queue<(int X, int Y)>(seen);
+            while (next.Count > 0)
+            {
+                var (x, y) = next.Dequeue();
+                all.Add(boss.Home + new Vec2(x, y) * 0.5f);
+                foreach (var to in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                {
+                    var at = boss.Home + new Vec2(to.Item1, to.Item2) * 0.5f;
+                    if (boss.Arena.Holds(at, margin) && !Collision.Overlaps(world.Map, at, World.PlayerRadius) && seen.Add(to)) next.Enqueue(to);
+                }
+            }
+            return all;
+        }
+
         static List<BossProp> Doors(World world) => world.Props.Where(p => p.Kind == PropKind.Gate).OrderBy(p => p.Id).ToList();
 
         // An attack as it is and then nothing else of his: every mark of its beats as it first showed, by the beat's name.
@@ -369,7 +388,7 @@ namespace Game.Core.Tests
                         on.UnionWith(Doors(world).Where(d => d.Lit).Select(d => d.Id));
                     }
                 });
-                var halves = marks.Where(m => m.Beat.StartsWith("half")).OrderBy(m => m.Shown).ToList();
+                var halves = marks.Where(m => m.Beat.StartsWith("half") && m.Size > 20).OrderBy(m => m.Shown).ToList();
                 Assert.AreEqual(phase == 2 ? 3 : 4, halves.Count);
                 var hid = new List<int>();
                 var crossed = new List<bool>();
@@ -389,35 +408,84 @@ namespace Game.Core.Tests
                 for (int i = 1; i < hid.Count; i++) Assert.AreNotEqual(hid[i - 1], hid[i], "never twice behind the same door");
                 // The last of them are paired otherwise than the doors stand, which only the light tells.
                 CollectionAssert.AreEqual(phase == 2 ? new[] { false, false, true } : new[] { false, false, true, true }, crossed);
+                // Where they hid the last time goes with the next half.
+                for (int i = 1; i < halves.Count; i++)
+                {
+                    var was = Doors(world).Single(d => d.Id == hid[i - 1]).Position;
+                    Assert.IsTrue(marks.Any(m => m.Beat == halves[i].Beat && m.Mark.Contains(was + (was - boss.Home).Normalized * 1.8f, 0)), halves[i].Beat);
+                }
             }
         }
 
-        // The altar need not be round: no corner of its floor may lie past the end of a mark that is to cover all of it.
+        // How far outside its ground a fight goes on (World.ArenaMargin).
+        const float FightsOn = 6;
+
+        // Past the altar's outermost tiles: its way in and the room before it.
+        static bool Outside(Boss boss, Vec2 at)
+        {
+            var (x0, y0, x1, y1) = boss.Arena.Box;
+            return at.X < x0 || at.Y < y0 || at.X >= x1 + 1 || at.Y >= y1 + 1;
+        }
+
+        // The altar need not be round, and the fight goes on for some tiles outside it: nowhere one can stand may lie past
+        // the end of a mark that is to cover all of it.
         [Test]
-        public void NoCornerOfTheAltarIsOutOfReachOfHisFinishers([Values("event_collapse", "black_holes")] string attack, [Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul)] ulong seed)
+        public void NowhereOneCanStandIsOutOfReachOfHisFinishers([Values("event_collapse", "black_holes")] string attack, [Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul)] ulong seed)
         {
             var world = Altar(out var boss, out _, 3, seed);
+            var ground = Standable(world, boss, FightsOn);
+            Assert.Greater(ground.Count(at => Outside(boss, at)), 80, "the way in is looked at too");
             var marks = Strike(world, boss, attack, 12).Where(m => m.Beat.StartsWith("half") || m.Beat.StartsWith("well")).ToList();
             Assert.AreEqual(4, marks.Select(m => m.Beat).Distinct().Count() + (attack == "black_holes" ? 2 : 0));
-            int looked = 0;
+            for (float x = boss.Home.X - 40; x <= boss.Home.X + 40; x += 0.5f)
+                for (float y = boss.Home.Y - 40; y <= boss.Home.Y + 40; y += 0.5f)
+                    if (boss.Arena.Holds(new Vec2(x, y), 0)) ground.Add(new Vec2(x, y));
             foreach (var blow in marks.GroupBy(m => m.Beat))
             {
                 BossProp lit = null;
-                for (float x = boss.Home.X - 40; x <= boss.Home.X + 40; x += 0.5f)
-                    for (float y = boss.Home.Y - 40; y <= boss.Home.Y + 40; y += 0.5f)
-                    {
-                        var at = new Vec2(x, y);
-                        if (!boss.Arena.Holds(at, 0)) continue;
-                        looked++;
-                        if (blow.Any(m => m.Mark.Contains(at, 0))) continue;
-                        // Behind the one door, or in the square at the lit one (3 out to its sides, so 4.3 to its corners).
-                        bool meant = blow.Key.StartsWith("half")
-                            ? blow.All(m => Vec2.Dot(at - m.At, m.Way) <= 0.01f)
-                            : (lit ??= Doors(world).OrderBy(d => (d.Position - at).LengthSquared).First()).Position is Vec2 door && (door - at).Length < 4.3f;
-                        Assert.IsTrue(meant, $"{blow.Key} never reaches {at - boss.Home} from {boss.Home}, {boss.Arena.Form}");
-                    }
+                var half = blow.First();
+                foreach (var at in ground)
+                {
+                    if (blow.Any(m => m.Mark.Contains(at, 0))) continue;
+                    // Behind the one door, or in the square at the lit one (3 out to its sides, so 4.3 to its corners).
+                    bool meant = !Outside(boss, at) && (blow.Key.StartsWith("half")
+                        ? Vec2.Dot(at - half.At, half.Way) <= 0.01f
+                        : (lit ??= Doors(world).OrderBy(d => (d.Position - at).LengthSquared).First()).Position is Vec2 door && (door - at).Length < 4.3f);
+                    Assert.IsTrue(meant, $"{blow.Key} never reaches {at - boss.Home} from {boss.Home}, {boss.Arena.Form}");
+                }
             }
-            Assert.Greater(looked, 4000);
+        }
+
+        // Two doors may share a corner behind them, and the way in lies behind two more: whoever stays where they are is
+        // struck by one at the least, wherever that is, and outside the altar by every one.
+        [Test]
+        public void NobodySitsAFinisherOutWhereTheyStand([Values(2, 3)] int phase, [Values(1ul, 5ul, 15ul, 22ul)] ulong seed)
+        {
+            var world = Altar(out var boss, out _, phase, seed);
+            var ground = Standable(world, boss, FightsOn);
+            Strike(world, boss, "event_collapse", 1);
+            var doors = Doors(world).Select(d => d.Position).ToList();
+            bool Behind(Vec2 at, Vec2 door) => Vec2.Dot(at - door, boss.Home - door) < 0;
+            var corners = ground.Where(at => !Outside(boss, at) && doors.Count(d => Behind(at, d)) > 1).ToList();
+            var outside = ground.Where(at => Outside(boss, at)).ToList();
+            Assert.IsNotEmpty(corners);
+            var stands = corners.Where((_, i) => i % 23 == 0).Concat(outside.Where((_, i) => i % 23 == 0)).Concat(ground.Where((_, i) => i % 211 == 0)).ToList();
+            foreach (string attack in phase == 2 ? new[] { "event_collapse" } : Finishers)
+                foreach (var stand in stands)
+                {
+                    var again = Altar(out var lord, out var player, phase, seed);
+                    player.Position = stand;
+                    var struck = new HashSet<string>();
+                    Strike(again, lord, attack, attack == "black_holes" ? 12 : phase == 2 ? 7.5f : 10, () =>
+                    {
+                        player.Position = stand;
+                        foreach (var hazard in again.Hazards)
+                            if (hazard.Beat != 0 && hazard.Damage > 0 && hazard.ResolveTick == again.Tick + 1 && again.StrikesAt(hazard, stand)) struck.Add(lord.Attack.BeatAt(hazard.Beat).Id);
+                    });
+                    int whole = struck.Count(id => id.StartsWith("half") || id.StartsWith("well"));
+                    int least = !Outside(lord, stand) ? 1 : attack == "black_holes" ? 2 : phase == 2 ? 3 : 4;
+                    Assert.GreaterOrEqual(whole, least, $"{attack} at {stand - lord.Home}: {string.Join(", ", struck)}");
+                }
         }
 
         [Test]

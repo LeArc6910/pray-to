@@ -235,6 +235,12 @@ namespace Game.Client
                     if (once) Hear(Sound.VoidDoorIn, at + At3(hazard.Direction) * hazard.Size);
                     return true;
                 case "half":
+                    // From no door: where they hid last, or what opens off the altar. The slabs that fall are the other's.
+                    if (!VoidDoorOf(hazard).HasValue)
+                    {
+                        Cracks(at + At3(hazard.Direction) * 3.5f, 3.5f, 7);
+                        return true;
+                    }
                     (SceneOf(hazard) as VoidCollapse)?.Falls(hazard, beat);
                     VoidSwallows++;
                     Jolt(0.05f, beat.Id == "half4" ? 0.45f : 0.32f);
