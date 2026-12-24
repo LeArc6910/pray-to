@@ -253,6 +253,14 @@
 - 확인(세션 보고): 시험 2213개, Unity·WebGL 컴파일, `--hits` 통과. 웹 점검, 소리, 손맛은 안 했다
 - 합칠 때: 웹 점검 `--only warden,props,patterns,finishers`. `AimTests` 각도 시험을 `crystal_queen`의 `shard_ring`으로 옮겨서 여왕 가지와 함께 넣으면 깨질 수 있다. `PatternStage/Stage.cs`의 `MostSeconds` 9 → 13. 새 파일 `.meta`는 로컬
 
+### 4.12 수정 여왕 (`remake/crystal_queen`, d717e751·f4de72ac·7e5dc92e·188a5da5)
+
+**꺾이는 빛**: 심은 수정(9초)에 빛이 닿으면 정해진 각도로 꺾여 다음 수정으로, 마지막엔 벽까지 달린다. 빛이 닿을 수정을 보고 다음 획을 읽고, 수정을 깨면 거기서 나갈 빛이 사라진다. 알 낳기를 뺀 아홉 공격을 바꿨다.
+
+- 재기(시드 1): 평타 쉬움·보통·어려움 13/0/0 → 0/11/3, 필살기 2/0/1 → 0/1/2(별자리는 11점 → 8점, 필살기 기준 6점은 넘음). 평타 넓이 17 → 70%. 봇에게는 조금 쉬워졌고 까닭은 재지 않았다
+- 확인(세션 보고): 시험 2216개, Unity·WebGL 컴파일, `--hits` 통과, 마지막 커밋 Actions 통과. 직접 플레이, 소리, PlayMode, 웹 점검은 안 했다
+- 합칠 때: `World.BossWake.cs`(남은 종 치움)·`World.BossProps.cs`·`World.BossDevice.cs`와 `PatternStage/Stage.cs`를 고쳤다. `BossOrderTests`·`AimTests`·`FinisherFixesATests` 기대값이 바뀌었다(`AimTests`는 수호자 가지도 고쳤다). 새 `.cs` 6개는 `.meta`가 필요하다. 감옥 수정이 서 있을 때 다른 공격이 수정을 심으면 오래된 것이 먼저 사라질 수 있다
+
 ## 5. 비교 페이지
 
 주소와 페이지 id는 저장소에 두지 않는다. 총괄이 맡기는 글에 적어 넘긴다. 사람만 볼 수 있다.

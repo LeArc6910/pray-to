@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 09:01 (KST) 수정 여왕 재작업 가지 기록, 옛 보스 열둘 끝
+
+- 바뀐 것: `Docs/BossRemake.md` 4.12, `Docs/Coordinator.md`. 게임 코드는 그대로이고 새 패턴은 `remake/crystal_queen`에만 있다
+- 요청 대조: "열둘 모두 만들되 실제 게임에는 적용하지 않고 비교만" → 열두 보스 가지·비교 영상 모두 됨(main 미적용). "보스들간 유사성이 크면 안 됨" → B·C 다시 견주기를 시작함
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 08:38 (KST) 동굴 수호자 재작업 가지 기록
 
 - 바뀐 것: `Docs/BossRemake.md` 4.11, `Docs/Coordinator.md`. 게임 코드는 그대로이고 새 패턴은 `remake/cave_warden`(2f0e15a9)에만 있다
