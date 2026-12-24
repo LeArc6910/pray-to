@@ -295,8 +295,7 @@ crystal_queen,bite,3,gulp,2.7,1.1,cone,boss,target,,,15,50,4,204,,,,,,0.6
 crystal_queen,shard_ring,,cut,0,1.1,line,device,,,,30,3.6,,,,,,,,0.7
 crystal_queen,shard_ring,,heart,1.2,1.7,circle,device,,,,3,,,,,,,,,0.8
 crystal_queen,shard_ring,,cutback,2.8,1.6,line,device,,,,30,3.4,,,,,,,,0.7
-crystal_queen,pounce,,rail,1.5,1.2,line,device,,,,34,4.8,2,,9.2,,,,,0.7
-crystal_queen,pounce,,spine,2.6,1.2,line,device,,,,34,4.6,,,,,,,,0.8
+crystal_queen,pounce,,glance,1.4,1.1,line,device,,,,1,5.2,,,,4,0.6,,,0.7
 crystal_queen,web_quake,,plant,0,1.0,circle,device,,,,2.6,,,,,,,,,0.7
 crystal_queen,web_quake,,ray,0.8,1.15,line,device,,,,1,3.4,,,,4,0.5,,,0.7
 crystal_queen,web_quake,,back,3.2,1.3,line,device,,,,1,5,,,,,,,,0.9
@@ -305,10 +304,10 @@ crystal_queen,resonance,,tone,0.9,1.4,circle,device,,,,4.4,,,,,4,0.9,,,0.6
 crystal_queen,resonance,,chord,4.7,1.4,circle,device,,,,3.2,,,,,,,,,0.8
 crystal_queen,crystal_cross,,plant,0,1.0,circle,device,,,,2.4,,,,,,,,,0.5
 crystal_queen,crystal_cross,,ray,0.5,1.1,line,device,,,,1,2.4,,,,2,0.9,,,0.6
-crystal_queen,crystal_cross,,split,0.9,1.2,line,device,,,,24,4,4,90,,4,0.95,45,,0.8
+crystal_queen,crystal_cross,,split,0.9,1.2,line,device,,,,24,4,4,90,,3,0.95,45,,0.8
 crystal_queen,venom_share,,plant,0,1.0,circle,device,,,,2.4,,,,,,,,,0.5
-crystal_queen,venom_share,,prism,0.9,1.3,cone,device,,-60,,15,32,,,,5,0.6,30,,0.8
-crystal_queen,venom_share,,prism_back,4.6,1.3,cone,device,,45,,15,32,,,,4,0.6,-30,,0.6
+crystal_queen,venom_share,,prism,0.9,1.3,cone,device,,-60,,15,32,,,,3,0.7,30,,0.8
+crystal_queen,venom_share,,part,3.1,1.2,cone,device,,,,17,34,,,,4,0.7,,,0.7
 crystal_queen,shard_hail,,star,0,1.2,line,device,,,,1,4,,,,6,0.4,,,1
 crystal_queen,shard_hail,,even,3.0,1.1,circle,device,,,,5.4,,,,,,,,,1
 crystal_queen,shard_hail,,odd,3.9,1.1,circle,device,,,,5.4,,,,,,,,,1

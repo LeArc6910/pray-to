@@ -142,6 +142,86 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void TheLightAfterHerPounceTurnsAsideAtEachWallAndAlwaysToTheSameHand([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Nest(out var boss, out var player, 1, seed);
+            player.Position = boss.Home + new Vec2(3, -5);
+            Run(world, 0.1f);
+            var from = boss.Position;
+            var marks = Strike(world, boss, "pounce", 6);
+            CollectionAssert.AreEqual(new[] { "glance", "glance", "glance", "glance" }, marks.Select(m => m.Beat).ToArray(), "one stroke of light, and nothing beside it");
+            Assert.Less((marks[0].At - from).Length, 0.2f, "over the way she ran");
+            Assert.Greater(Vec2.Dot(marks[0].Way, (player.Position - from).Normalized), 0.99f);
+            float hand = Cross(marks[0].Way, marks[1].Way);
+            for (int i = 0; i < marks.Count; i++)
+            {
+                Assert.IsTrue(boss.Arena.Holds(marks[i].End, 0), "on the floor");
+                Assert.IsFalse(boss.Arena.Holds(marks[i].End + marks[i].Way, 0), "to the wall");
+                if (i == 0) continue;
+                Assert.Less((marks[i].At - marks[i - 1].End).Length, 0.2f, "it leaves the wall where it ran into it");
+                Assert.Greater(marks[i].Shown, marks[i - 1].Shown + 0.4f, "a stroke at a time");
+                Assert.That(Vec2.Dot(marks[i - 1].Way, marks[i].Way), Is.InRange(-0.985f, -0.5f), "aside, not back the way it came");
+                Assert.Greater(Cross(marks[i - 1].Way, marks[i].Way) * hand, 0, "to the same hand every time");
+            }
+        }
+
+        static float Cross(Vec2 a, Vec2 b) => a.X * b.Y - a.Y * b.X;
+
+        [Test]
+        public void TheCrownsTwoLightsMeetInTheMiddleAndPartAndNeverComeBack([Values(2, 3)] int phase)
+        {
+            var world = Nest(out var boss, out _, phase);
+            var marks = Strike(world, boss, "venom_share", 8);
+            CollectionAssert.AreEquivalent(new[] { "plant", "prism", "part" }, marks.Select(m => m.Beat).Distinct().ToArray());
+            var prism = marks.Where(m => m.Beat == "prism").GroupBy(m => m.Shown).Select(g => g.ToList()).ToList();
+            Assert.AreEqual(3, prism.Count);
+            Assert.IsTrue(prism.All(run => run.Count == 2));
+            var last = prism.Last();
+            var middle = (last[0].At + last[1].At) * 0.5f;
+            foreach (var mark in last) Assert.Greater(Vec2.Dot(mark.Way, (middle - mark.At).Normalized), 0.99f, "in the end each looks at the other");
+            var part = marks.Where(m => m.Beat == "part").GroupBy(m => m.Shown).Select(g => g.ToList()).ToList();
+            CollectionAssert.AreEqual(new[] { 2, 4, 4, 2 }, part.Select(run => run.Count).ToArray());
+            var out_ = part[0][0].Way;
+            Assert.Less(MathF.Abs(Vec2.Dot(out_, last[0].Way)), 0.05f, "square to the way they came");
+            var opened = new[] { 0, 36, 72, 90 };
+            for (int i = 0; i < part.Count; i++)
+                foreach (var mark in part[i])
+                {
+                    Assert.Less((mark.At - middle).Length, 0.5f, "out of where they met");
+                    // The last two run over the crystals the lights came from, those of the one half and of the other in one.
+                    float angle = MathF.Acos(Math.Min(1, MathF.Abs(Vec2.Dot(mark.Way, out_)))) * 180 / MathF.PI;
+                    Assert.AreEqual(opened[i], angle, 1f, "further apart every time, and never back");
+                }
+        }
+
+        [Test]
+        public void ACrystalBrokenTakesItsHalfOfTheCrownsLightAlong()
+        {
+            var world = Nest(out var boss, out _, 2);
+            bool broken = false;
+            var marks = Strike(world, boss, "venom_share", 8, () =>
+            {
+                var crystal = Crystals(world, boss).FirstOrDefault();
+                if (broken || crystal == null) return;
+                broken = true;
+                Break(world, crystal);
+            });
+            Assert.IsTrue(broken);
+            var part = marks.Where(m => m.Beat == "part").ToList();
+            Assert.AreEqual(1 + 2 + 2 + 1, part.Count);
+            Assert.IsTrue(part.All(m => Vec2.Dot(m.Way, part[0].Way) > -0.4f), "the other half of the room stays dark");
+        }
+
+        [Test]
+        public void HerCrossSplitsThreeTimes([Values(2, 3)] int phase)
+        {
+            var world = Nest(out var boss, out _, phase);
+            var split = Strike(world, boss, "crystal_cross", 7).Where(m => m.Beat == "split").ToList();
+            Assert.AreEqual(3, split.Select(m => m.Shown).Distinct().Count());
+            Assert.AreEqual(3 * 4, split.Count);
+        }
+
+        [Test]
         public void TheMarksThatLeaveACrystalGoWithIt([Values("resonance", "venom_share", "crystal_cross")] string attack)
         {
             var world = Nest(out var boss, out _, 2);

@@ -18,6 +18,8 @@ namespace Game.Client
         readonly List<QueenStroke> _queenStrokes = new List<QueenStroke>();
         readonly HashSet<int> _queenSeen = new HashSet<int>();
         readonly Dictionary<int, float> _queenStruck = new Dictionary<int, float>();
+        // How many times each beat's light has turned so far, by its attack and beat.
+        readonly Dictionary<int, int> _queenTurns = new Dictionary<int, int>();
         // Which crystal sings next, and when the last one did.
         int _queenNote;
         float _queenNoteAt = -9;
@@ -59,7 +61,7 @@ namespace Game.Client
         }
 
         // Light let go from a crystal, told by the beat's name.
-        static bool QueenLightBeat(string beat) => beat is "ray" or "back" or "split" or "prism" or "prism_back" or "wall" or "flash" or "star" or "bloom" or "flare";
+        static bool QueenLightBeat(string beat) => beat is "ray" or "back" or "split" or "glance" or "prism" or "part" or "wall" or "flash" or "star" or "bloom" or "flare";
 
         // What is seen on her warnings before they land; true when nothing else is to fall on them.
         bool QueenWarns(HazardState hazard, float progress)
@@ -134,6 +136,16 @@ namespace Game.Client
             {
                 if (once) Hear(sound, at, volume);
             }
+            // How many turns it had made before this stroke: four split at one crystal are one.
+            int Turns(bool count)
+            {
+                int key = hazard.Cause * 256 + hazard.Beat;
+                int turns = _queenTurns.TryGetValue(key, out int made) ? made : 0;
+                if (!count) return Mathf.Max(0, turns - 1);
+                if (_queenTurns.Count > 32) _queenTurns.Clear();
+                _queenTurns[key] = turns + 1;
+                return turns;
+            }
             switch (beat.Id)
             {
                 case "fang":
@@ -156,10 +168,13 @@ namespace Game.Client
                 case "wall":
                 case "star":
                 case "split":
+                case "glance":
                     BlastLanded(hazard, FxRamp.Crystal, sparks: false, chunks: false, light: false, wave: false);
+                    int turned = Turns(once || beat.Id != "split");
+                    c.Ramp = BossEffects.QueenBentTo(turned);
                     QueenFx(BossFx.QueenRay, at, c);
-                    // A star split four ways at one crystal turns there once.
-                    if (once || beat.Id != "split")
+                    // A star split four ways at one crystal turns there once, and what follows her pounce has not turned yet.
+                    if (beat.Id == "split" ? once : beat.Id != "glance" || turned > 0)
                     {
                         QueenFx(BossFx.QueenBend, at, c);
                         QueenBends++;
@@ -172,18 +187,22 @@ namespace Game.Client
                     BlastLanded(hazard, FxRamp.Crystal, sparks: false, chunks: false, light: false, wave: false);
                     c.Big = true;
                     c.Count = beat.Id == "flash" ? 1 : 0;
+                    // Every stroke in the colour it ran in.
+                    c.Ramp = BossEffects.QueenBentTo(Turns(true));
                     QueenFx(BossFx.QueenRay, at, c);
                     Jolt(0.08f, 0.32f);
                     Sing(Sound.QueenRayBack, 1);
                     if (once) ScreenFlash(new Color(0.9f, 0.95f, 1, 0.18f), 0.06f);
                     return true;
                 case "prism":
-                case "prism_back":
+                case "part":
                     BlastLanded(hazard, FxRamp.Crystal, sparks: false, chunks: false, light: false, wave: false);
-                    c.Big = beat.Id == "prism_back";
+                    // Where the two lights meet they burst.
+                    bool met = beat.Id == "part" && Turns(once) == 0;
                     QueenFx(BossFx.QueenPrism, at, c);
-                    Jolt(0.04f, 0.16f);
-                    Sing(Sound.QueenPrism, 0.8f);
+                    if (met && once) QueenFx(BossFx.QueenBend, at, c);
+                    Jolt(met ? 0.07f : 0.04f, met ? 0.28f : 0.16f);
+                    Sing(met ? Sound.QueenRayBack : Sound.QueenPrism, met ? 0.9f : 0.8f);
                     return true;
                 case "tone":
                 case "chord":
@@ -201,8 +220,6 @@ namespace Game.Client
                     return true;
                 case "cut":
                 case "cutback":
-                case "rail":
-                case "spine":
                     BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, light: false, wave: false);
                     QueenFx(BossFx.QueenHedge, at, c);
                     Jolt(0.04f, 0.2f);

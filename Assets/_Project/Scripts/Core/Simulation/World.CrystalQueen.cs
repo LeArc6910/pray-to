@@ -201,7 +201,8 @@ namespace Game.Core
                     }
                 }
                 else if (Is(beat, "heart")) spots.Add(new DeviceSpot(_middle, _way));
-                else if (Is(beat, "rail") || Is(beat, "spine")) spots.Add(new DeviceSpot(_began - _way * 14, _way));
+                else if (Is(beat, "glance")) spots.Add(Glance(run));
+                else if (Is(beat, "part")) Part(run, spots);
                 else if (Is(beat, "wall"))
                 {
                     Cage();
@@ -245,6 +246,61 @@ namespace Game.Core
                         if (!_facets[i].Broken) spots.Add(From(i, _facets[i].At, (_facets[i].At - Boss.Home).Normalized));
                 }
                 return spots;
+            }
+
+            // How far aside light leaves the wall it ran into, from the way it came, and how near the wall it turns.
+            const float GlanceTurn = 38, GlanceRoom = 0.4f;
+            // It turns less far aside, by so much at a time, where it would only clip the wall: no stroke is shorter than
+            // GlanceLeast while there is a longer one to be had.
+            const float GlanceLess = 6, GlanceLeast = 12;
+
+            // Stroke number of the light that follows her pounce: along where she ran, then aside off the wall it runs
+            // into, always to the same hand, so that the other side of the room is the one it leaves alone longest.
+            DeviceSpot Glance(int number)
+            {
+                var (at, way) = (_began, _way);
+                float far = Far(at, way);
+                for (int i = 0; i < number; i++)
+                {
+                    at += way * far;
+                    var came = way;
+                    far = 0;
+                    for (float aside = GlanceTurn; aside >= 2 * GlanceLess && far < GlanceLeast; aside -= GlanceLess)
+                    {
+                        way = Turned(came, 180 - aside);
+                        far = Far(at, way);
+                    }
+                }
+                return new DeviceSpot(at, way, far);
+            }
+
+            // How far the floor reaches from there: to the wall itself, not a body short of it.
+            float Far(Vec2 at, Vec2 way)
+            {
+                float far = 0;
+                for (float along = 0.25f; along <= 40; along += 0.25f)
+                    if (Boss.Arena.Holds(at + way * along, -GlanceRoom)) far = along;
+                    else if (far > 0) break;
+                return Math.Max(2, far);
+            }
+
+            // How far the two lights part from each other at each step once they have met, until they run into the crystals
+            // they came from.
+            const float PartTurn = 36;
+
+            // The crown's two lights met in the middle: out of there, square to the way they came, one the one way and
+            // one the other, and each opens in two that part further every time; at the last those of the one and of the
+            // other are one again, over the crystals. A crystal broken takes its half along.
+            void Part(int run, List<DeviceSpot> spots)
+            {
+                for (int i = 0; i < _facets.Count; i++)
+                {
+                    if (_facets[i].Broken) continue;
+                    var way = i == 0 ? _way : _way * -1;
+                    float apart = Math.Min(run * PartTurn, 90);
+                    for (int hand = -1; hand <= (run == 0 || apart >= 90 ? -1 : 1); hand += 2)
+                        spots.Add(From(i, _middle + way * 0.2f, Turned(way, hand * apart)));
+                }
             }
 
             // How far off the middle each of the three cuts runs.

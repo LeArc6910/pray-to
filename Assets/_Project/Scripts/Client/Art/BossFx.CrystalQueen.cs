@@ -11,6 +11,10 @@ namespace Game.Client
     {
         // A prism's colours in their order, those near a mark's red left out.
         static readonly FxRamp[] QueenColours = { FxRamp.Crystal, FxRamp.Gold, FxRamp.Heal, FxRamp.Cold, FxRamp.Violet };
+        // What a stroke of her light is made of, one after another as it turns.
+        static readonly FxRamp[] QueenBent = { FxRamp.Cold, FxRamp.Crystal, FxRamp.Gold, FxRamp.Heal, FxRamp.Violet };
+        // The colour her light runs in after so many turns.
+        internal static FxRamp QueenBentTo(int turns) => QueenBent[turns % QueenBent.Length];
         // A crystal's own colour for its note, in the order they sing.
         static readonly FxRamp[] QueenNotes = { FxRamp.Cold, FxRamp.Crystal, FxRamp.Violet, FxRamp.Heal };
 
@@ -68,7 +72,7 @@ namespace Game.Client
             return life;
         }
 
-        // Light along a line: its head gone down it almost at once, a pale sky-blue body between a violet edge and a pink one,
+        // Light along a line: its head gone down it almost at once, a body (Ramp, another at every turn) between a violet edge and a pink one,
         // which drift apart as it goes out; splinters shaken off the floor behind it. Big: the whole of it, brighter. Count 1: one of many at once, with no splinters
         // and a plain foot, so a frame has room for them all.
         static float QueenRay(in BossContext c, float t, List<FxStamp> o)
@@ -79,11 +83,11 @@ namespace Game.Client
             if (far < 6) far = 6;
             if (body > 0)
             {
-                BeamBody(o, FxRamp.Cold, far, Even(W * (c.Big ? 0.62f : 0.46f) * body), (int)(t * 25) & 3, c.Dir);
-                Put(o, FxShape.Glint, FxRamp.Cold, Odd(W * (1.3f + (c.Big ? 0.4f : 0)) * body), 1, dx * far, dy * far);
+                BeamBody(o, c.Ramp, far, Even(W * (c.Big ? 0.62f : 0.46f) * body), (int)(t * 25) & 3, c.Dir);
+                Put(o, FxShape.Glint, c.Ramp, Odd(W * (1.3f + (c.Big ? 0.4f : 0)) * body), 1, dx * far, dy * far);
                 if (c.Count == 0) Put(o, FxShape.Glint, FxRamp.Crystal, Odd(W * 1.2f * body), 1, 0, 0);
-                FxLayers.Light(o, FxRamp.Cold, W * 2.2f, 0.9f * body, dx * far, dy * far, 2);
-                FxLayers.Light(o, FxRamp.Crystal, W * 2.4f, 0.8f * body, dx * far / 2, dy * far / 2, 2);
+                FxLayers.Light(o, c.Ramp, W * 2.2f, 0.9f * body, dx * far, dy * far, 2);
+                FxLayers.Light(o, c.Ramp, W * 2.4f, 0.8f * body, dx * far / 2, dy * far / 2, 2);
             }
             // Its two edges: they part as the body goes.
             float apart = W * (0.34f + 0.3f * U(t, full * 0.6f, life)), left = 1 - U(t, full, life);
@@ -106,7 +110,7 @@ namespace Game.Client
             const float life = 0.42f;
             float p = t / life, go = Out(U(t, 0, 0.12f));
             FxLayers.Light(o, FxRamp.Crystal, 52, 1 - p, 0, 6, 3);
-            Put(o, FxShape.Glint, FxRamp.Cold, Odd(46 * (1 - p)), 2, 0, 6);
+            Put(o, FxShape.Glint, c.Ramp, Odd(46 * (1 - p)), 2, 0, 6);
             for (int i = 0; i < 5; i++)
             {
                 float dir = c.Dir + (i - 2) * 11 * go;
@@ -118,7 +122,7 @@ namespace Game.Client
         }
 
         // The same light let through a prism: a white blade that opens into its colours (Width degrees), sweeping its
-        // edges with glints. Big: the colours the other way round, on the way back.
+        // edges with glints.
         static float QueenPrism(in BossContext c, float t, List<FxStamp> o)
         {
             const float open = 0.12f, full = 0.34f, life = 0.66f;
@@ -129,7 +133,7 @@ namespace Game.Client
             for (int i = 0; i < n; i++)
             {
                 float dir = c.Dir + each * (i - (n - 1) / 2f), dx = Cos(dir), dy = Sin(dir);
-                var ramp = QueenColours[c.Big ? n - 1 - i : i];
+                var ramp = QueenColours[i];
                 for (float d = 16; d < far; d += 30)
                 {
                     // As wide as its share there, thinning from the foot as it goes out.

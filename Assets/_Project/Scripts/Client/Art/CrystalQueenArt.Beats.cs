@@ -29,16 +29,16 @@ namespace Game.Client
         {
             "fang" or "snap" or "chew" or "gulp" => CrystalQueenPose.Bite,
             // The front legs driven into the floor: what grows out of it and what bursts from under.
-            "plant" or "heart" or "spine" or "even" or "inside" => CrystalQueenPose.Stomp,
+            "plant" or "heart" or "even" or "inside" => CrystalQueenPose.Stomp,
             // Every shard of her body thrown off at once.
-            "cut" or "cutback" or "rail" or "odd" or "chord" or "flare" or "inside_again" => CrystalQueenPose.Burst,
+            "cut" or "cutback" or "odd" or "chord" or "flare" or "inside_again" => CrystalQueenPose.Burst,
             // The crown's light let go.
-            "ray" or "back" or "split" or "prism" or "prism_back" or "tone" or "wall" or "flash" or "star" => CrystalQueenPose.Flash,
+            "ray" or "back" or "split" or "prism" or "part" or "glance" or "tone" or "wall" or "flash" or "star" => CrystalQueenPose.Flash,
             _ => (CrystalQueenPose?)null,
         };
 
         // Light that runs on by itself after she has let it go.
-        public static bool RunsOn(string beat) => beat is "ray" or "prism" or "prism_back" or "tone" or "wall" or "star";
+        public static bool RunsOn(string beat) => beat is "ray" or "glance" or "prism" or "part" or "tone" or "wall" or "star";
 
         // Her pose for the strokes (in the order they land), or false when none has her.
         public static bool StrokePose(IReadOnlyList<QueenStroke> strokes, float now, out CrystalQueenPose pose, out int frame, out QueenStroke stroke)

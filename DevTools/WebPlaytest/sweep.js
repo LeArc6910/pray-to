@@ -2578,7 +2578,7 @@ async function order(browser) {
       await game.wait(3500);
       await game.send('heal; clear; boss crystal_queen use venom_share');
       await game.wait(2000);
-      await game.shot('order-beam', '왕관의 빛: 마주 선 수정 둘에서 빛깔 부채가 훑는다');
+      await game.shot('order-beam', '왕관의 빛: 마주 선 수정 둘의 빛깔 부채가 가운데로 모인다(그 뒤 갈라진다)');
       await game.wait(5000);
     }
     await game.send(pc ? 'heal; clear; boss crystal_queen hurt 0.33' : 'heal; clear; boss crystal_queen hurt 0.69');

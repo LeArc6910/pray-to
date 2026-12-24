@@ -102,7 +102,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Danger, FxRamp.Soul);
 
                 case "crystal_queen":
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet);
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Crystal, FxRamp.Cold, FxRamp.Violet);
 
                 case "antlion":
                     return new SurgeTheme(SurgeMotif.Spore, FxRamp.Gold, FxRamp.Gold, FxRamp.Smoke);
