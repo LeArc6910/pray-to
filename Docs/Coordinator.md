@@ -62,7 +62,7 @@
 - B 가운데 뱀 끝(`remake/tide_serpent` 5d74079, `BossRemake.md` 4.5, 보관).
 - 닮음 재비교 끝(7046cc2, `BossSimilarity.md` 6절, 보관). 새 패턴을 가지에서 고치는 중: 시구레 `session_01SfAJxms1de7i1vRjqkHXkd`, 군주 `session_01SfAJxhczQJTiD81rWR3w6j`(되감기는 사람 답까지 그대로), 아라네 `session_01SfAJxicEJMZpKgXzzM2TLZ`, 흑기사 `session_01SfAJxk4rxXbsHiAn7r5s9B`. 끝나면 `BossRemake.md` 4절을 고친다. 군주 끝(03d896a, 보관). 아라네 끝(b4318b3, 보관). 흑기사 끝(2f63fd32, 보관). 시구레 끝(7dbd0dda, 보관) — 닮음 고치기 넷 모두 끝.
 - 닮음 비교 끝(486eca82, `Docs/BossSimilarity.md`, 세션 보관). 진행 중인 아라네·공허 군주·시구레에는 전달함. B·C를 맡길 때 넣을 것: 뱀 물때는 고리 말고 한쪽에서 차오르는 물, 거인 바위 그늘은 수호자 핵 폭주와 같으니 수호자는 넘어지는 기둥만, 여왕 빛은 꺾이는 각을 읽게, 개미귀신과 뱀의 닮은 세 짝을 가르기. 새 패턴이 올라오면 다시 견준다.
-- 묶음 C: 개미귀신 끝남(`remake/antlion` 68570c25, BossRemake.md 4.9, 세션 보관). 장군 끝남(`remake/mad_general` 36e30704, 4.10, 세션 보관). 수호자 끝남(`remake/cave_warden` 2f0e15a9, 4.11, 세션 보관). 여왕 끝남(`remake/crystal_queen` 188a5da5, 4.12, 세션 보관). 열둘 모두 끝, B·C 닮음 다시 견줌(BossSimilarity.md 7절, 고유 장치는 안 겹치고 공격 틀 9짝). 사람 답 "닮은 공격 고치기" → 망령·여왕·용암·장군·그룸·개미귀신 세션이 각 가지에서 고치는 중(용암 끝남 61496dd, 광맥 포식자 끝남 15a8d0c, 장군 끝남 74cb241), 끝나면 비교 페이지 선택 대기
+- 묶음 C: 개미귀신 끝남(`remake/antlion` 68570c25, BossRemake.md 4.9, 세션 보관). 장군 끝남(`remake/mad_general` 36e30704, 4.10, 세션 보관). 수호자 끝남(`remake/cave_warden` 2f0e15a9, 4.11, 세션 보관). 여왕 끝남(`remake/crystal_queen` 188a5da5, 4.12, 세션 보관). 열둘 모두 끝, B·C 닮음 다시 견줌(BossSimilarity.md 7절, 고유 장치는 안 겹치고 공격 틀 9짝). 사람 답 "닮은 공격 고치기" → 망령·여왕·용암·장군·그룸·개미귀신 세션이 각 가지에서 고치는 중(용암 끝남 61496dd, 광맥 포식자 끝남 15a8d0c, 장군 끝남 74cb241, 여왕 끝남 5adeffe), 끝나면 비교 페이지 선택 대기
 
 ## 사람에게 받을 답 (모아 두기)
 
