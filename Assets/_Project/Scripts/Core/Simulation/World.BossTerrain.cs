@@ -215,6 +215,7 @@ namespace Game.Core
             PropKind.Cap => 0.6f,
             PropKind.Nest => NestRadius,
             PropKind.Belly => 0.8f,
+            PropKind.Drummer => 0.6f,
             PropKind.Lamp => GimmickRadius(kind),
             PropKind.Shade => PlayerRadius,
             _ => 0.8f,

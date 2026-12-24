@@ -34,7 +34,7 @@ namespace Game.Core
 
         // A thing rises at a spot for seconds, unless the boss or another of its kind is in the way. Too many of the
         // boss's things standing and its oldest raised one of that kind goes first.
-        BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0)
+        internal BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0)
         {
             float radius = PropRadius(kind);
             if (PropSpot(boss, kind, at) is not Vec2 spot) return null;

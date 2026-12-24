@@ -40,7 +40,7 @@ namespace Game.Client
                 Make<WardenPose>("cave_warden", "slam", (v, p, f) => WardenArt.Draw(v, p, f, 1), WardenPose.Idle, (WardenPose.Raise, WardenArt.FramesOf(WardenPose.Raise))),
                 Make<AntlionPose>("antlion", "bite", (v, p, f) => AntlionArt.Draw(v, p, f, 1), AntlionPose.Idle, (AntlionPose.Gape, AntlionArt.FramesOf(AntlionPose.Gape))),
                 Make<CrystalQueenPose>("crystal_queen", "bite", (v, p, f) => CrystalQueenArt.Draw(v, p, f, 1), CrystalQueenPose.Idle, (CrystalQueenPose.Rear, CrystalQueenArt.FramesOf(CrystalQueenPose.Rear))),
-                Make<GeneralPose>("mad_general", "cleave", (v, p, f) => GeneralArt.Draw(v, p, f, 1), GeneralPose.Idle, (GeneralPose.Wind, GeneralArt.FramesOf(GeneralPose.Wind))),
+                Make<GeneralPose>("mad_general", "cleave", (v, p, f) => GeneralArt.Draw(v, p, f, 1), GeneralPose.Idle, (GeneralArt.WindUpOf(GeneralPose.Command), GeneralArt.FramesOf(GeneralArt.WindUpOf(GeneralPose.Command)))),
                 Make<KnightPose>("black_knight", "smash", (v, p, f) => KnightArt.Draw(v, p, f, 1), KnightPose.Idle, (KnightPose.Raise, KnightArt.FramesOf(KnightPose.Raise))),
                 Make<KnightPose>("black_knight", "sweep", (v, p, f) => KnightArt.Draw(v, p, f, 1), KnightPose.Idle, (KnightPose.Wind, KnightArt.FramesOf(KnightPose.Wind))),
                 Make<SamuraiPose>("shrine_samurai", "iai", (v, p, f) => SamuraiArt.Draw(v, p, f, 1), SamuraiPose.Idle,

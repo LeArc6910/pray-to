@@ -8,7 +8,8 @@ namespace Game.Client
     // (World.MadGeneral.cs). They walk onto a mark while it fills, level their spears just before the drum and thrust on
     // it; the squad of the next beat is the same men walking on from there. How a mark lies says where they face, so
     // their backs, their spears and the way they walk show which way the next step goes. He himself gives each order as
-    // its marks tell it (GeneralStroke). ----
+    // its marks tell it (GeneralStroke). Between two drills they stand in rank at their camp, the standard or behind him, and
+    // shoot from there; a drummer beats their steps, and their boots are left on the floor. ----
     sealed partial class WorldView
     {
         const string GeneralId = "mad_general";
@@ -44,20 +45,34 @@ namespace Game.Client
         const float GhostOneBeat = 0.25f;
         // A squad stays this long after its thrust where the men do not walk on.
         const float GhostStays = 0.4f;
-        const int MostGhosts = 130;
+        const int MostGhosts = 240;
         // The horse: how long the column takes to pass a spot, from one pair of riders to the next, and how long its head
         // takes over one mark (the beat's every, boss_beats.csv).
         const float RidePasses = 0.8f, RidePair = 0.1f, RideMark = 0.28f;
+        // The lancers down their lane: how long they are at it, how many pairs and how far apart.
+        const float LanceSeconds = 0.6f, LanceGap = 2.3f;
+        const int LancePairs = 6;
 
         readonly Dictionary<int, GhostSquad> _ghostSquads = new Dictionary<int, GhostSquad>();
         readonly List<int> _ghostsGone = new List<int>();
         readonly List<SpriteRenderer> _ghostMen = new List<SpriteRenderer>();
         // The same men again over the warnings, faint: a warning lies over all that stands, and they give off light.
         readonly List<SpriteRenderer> _ghostLights = new List<SpriteRenderer>();
-        const float GhostLight = 0.6f;
+        const float GhostLight = 0.78f;
+        // Over a landing's own flash (WorldView.Hazards.cs) and under what is laid on it: the men are seen striking, not
+        // a lit square.
+        const int GhostLightOrder = DarkOrder + 12, GhostStrikeOrder = 19005;
+        const float GhostStrikes = 0.4f;
+        bool _ghostsStrike;
         readonly List<GeneralStroke> _generalStrokes = new List<GeneralStroke>();
         readonly Dictionary<int, float> _generalStruck = new Dictionary<int, float>();
         int _ghostMenShown;
+        // The camp: where it is, how much of it shows, and the volley its rank is drawing for.
+        Vector3 _campAt;
+        float _campShown, _campVolley = -9, _campDrawn = -9;
+        Vec2 _campWay = new Vec2(0, -1);
+        Vector3? _drummerAt;
+        float _drumBeaten = -9;
 
         // For the playtest: the men on the screen now, the squads that have stood on a mark, and the orders he has given.
         public int GhostsShown => _ghostMenShown;
@@ -71,7 +86,10 @@ namespace Game.Client
             return char.IsDigit(last) ? (beat.Id.Substring(0, beat.Id.Length - 1), last - '1') : (beat.Id, 0);
         }
 
-        static bool HasGhosts(string kind) => kind != "cut" && kind != "volley" && kind != "core";
+        static bool HasGhosts(string kind) => !Shoots(kind);
+
+        // The rank at the camp looses these.
+        static bool Shoots(string kind) => kind == "volley" || kind == "core";
 
         static bool Rides(string kind) => kind == "ride" || kind == "back";
         static bool Pikes(string kind) => kind == "pike" || kind == "trap";
@@ -80,20 +98,11 @@ namespace Game.Client
         static bool WalkOn(GhostSquad before, GhostSquad squad)
         {
             var gone = squad.Middle - before.Middle;
-            if (squad.Kind == "gate" || squad.Kind == "swing")
-            {
-                // A rank swinging round its post: each man goes the way that lies between the old facing and the new. On the
-                // order to turn about they face the other way first.
-                bool about = squad.Kind != before.Kind;
-                var old = about ? before.Way * -1 : before.Way;
-                if (Vector3.Dot(old, squad.Way) < 0.85f) return false;
-                var mean = (old + squad.Way).normalized;
-                return Mathf.Abs(mean.x * gone.y - mean.y * gone.x) < 1.2f && Vector3.Dot(mean, gone) > -0.5f;
-            }
             if (Vector3.Dot(before.Way, squad.Way) < 0.9f) return false;
             // Pikes stay where they are planted: the mark's near edge.
             if (Pikes(squad.Kind)) return (before.Middle - before.Way * (before.Deep / 2) - squad.Middle + squad.Way * (squad.Deep / 2)).magnitude < 0.4f;
-            return (gone - squad.Way * squad.Deep).magnitude <= 1.2f;
+            // A body of the crossing files is two steps long.
+            return (gone - squad.Way * (squad.Kind == "counter" ? squad.Deep / 2 : squad.Deep)).magnitude <= 1.2f;
         }
 
         void TrackGhosts()
@@ -107,6 +116,11 @@ namespace Game.Client
                 var (kind, step) = GhostBeat(beat);
                 float lands = now + beat.Tell * (1 - Mathf.Clamp01(view.Progress));
                 TrackGeneralStroke(hazard, kind, step, lands);
+                if (Shoots(kind))
+                {
+                    if (_campVolley < now) (_campVolley, _campDrawn) = (lands, now);
+                    if (kind == "volley") _campWay = hazard.Direction;
+                }
                 if (!HasGhosts(kind)) continue;
                 if (_ghostSquads.TryGetValue(hazard.Id, out var known))
                 {
@@ -119,7 +133,7 @@ namespace Game.Client
                     Kind = kind, Way = way, Deep = hazard.Size, Front = hazard.Width, Born = now, Lands = lands, Marked = true,
                     Middle = new Vector3(hazard.Position.X, hazard.Position.Y, 0) + way * (hazard.Size / 2),
                 };
-                if (kind != "odd" && kind != "even" && kind != "shut" && !Rides(kind))
+                if (kind != "odd" && kind != "even" && kind != "shut" && kind != "lance" && !Rides(kind))
                     foreach (var before in _ghostSquads.Values)
                     {
                         if (before.Gone || before.LostAt >= 0 || before.Lands > lands - 0.2f || now > before.Lands + 0.3f) continue;
@@ -141,7 +155,7 @@ namespace Game.Client
                     if (now > squad.Lands - 0.15f) squad.Landed = true;
                     else squad.LostAt = now;
                 }
-                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + (Rides(squad.Kind) ? RidePasses + RideMark : GhostStays) + 0.1f) _ghostsGone.Add(pair.Key);
+                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + (Rides(squad.Kind) ? RidePasses + RideMark : squad.Kind == "lance" ? LanceSeconds : GhostStays) + 0.1f) _ghostsGone.Add(pair.Key);
             }
             foreach (int id in _ghostsGone) _ghostSquads.Remove(id);
             _generalStrokes.RemoveAll(s => now > s.Lands + 1.2f);
@@ -158,14 +172,14 @@ namespace Game.Client
             var stroke = new GeneralStroke { Cause = hazard.Cause, Beat = hazard.Beat, Born = Time.time, Lands = lands };
             switch (kind)
             {
-                case "cut":
-                    stroke.Blow = GeneralPose.Cleave;
-                    break;
-                case "march" or "wedge" or "gate" or "ride" when first:
+                // Each ride of the lancers and each turn of the crossing files is pointed out anew.
+                case "lance":
+                case "counter" when step % 4 == 0:
+                case "march" or "ride" when first:
                     stroke.Blow = GeneralPose.Command;
                     stroke.Way = hazard.Direction;
                     break;
-                case "about" or "swing" or "back" when first:
+                case "about" or "back" when first:
                     stroke.Blow = GeneralPose.About;
                     stroke.Way = hazard.Direction;
                     stroke.Turns = true;
@@ -196,6 +210,7 @@ namespace Game.Client
             }
             _generalStrokes.Add(stroke);
             GeneralOrders++;
+            if (stroke.Way is Vec2 pointed) _campWay = pointed;
             // The horn: an order that turns the company, heard as its marks show.
             if (stroke.Blow == GeneralPose.About || kind == "square" && first) Hear(Sound.GhostOrder, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.8f);
         }
@@ -254,16 +269,127 @@ namespace Game.Client
         {
             TrackGhosts();
             int men = 0;
-            foreach (var squad in _ghostSquads.Values) men = DrawSquad(squad, men);
+            foreach (var squad in _ghostSquads.Values)
+            {
+                float struck = squad.Was != null && Time.time < squad.Lands ? squad.Was.Lands : squad.Lands;
+                _ghostsStrike = Time.time >= struck && Time.time < struck + (Rides(squad.Kind) ? RidePasses : GhostStrikes);
+                men = DrawSquad(squad, men);
+            }
+            _ghostsStrike = false;
+            men = DrawCamp(men);
             for (int i = men; i < _ghostMenShown; i++) _ghostMen[i].enabled = _ghostLights[i].enabled = false;
             _ghostMenShown = men;
         }
 
         static float Smooth(float u) => u * u * (3 - 2 * u);
 
+        // The rank at the camp: marking time by their general, or about the standard he has planted. It empties as a drill
+        // marches out and fills again after; for a volley it stands where it is, draws and looses.
+        int DrawCamp(int men)
+        {
+            float now = Time.time;
+            DrumBeats();
+            EntityView? general = null;
+            foreach (var e in _client.Others())
+                if (e.Kind == EntityKind.Boss && !e.IsDead && e.BossState != BossState.Dormant && _bossInView?.Id == GeneralId) general = e;
+            if (!(general is EntityView him))
+            {
+                _campShown = 0;
+                return men;
+            }
+            bool shoots = now < _campVolley + 0.35f, out_ = false;
+            foreach (var squad in _ghostSquads.Values) out_ |= squad.LostAt < 0;
+            var home = new Vector3(him.Position.X, him.Position.Y, 0);
+            bool standard = false;
+            float near = float.MaxValue;
+            foreach (var prop in _client.Props())
+            {
+                if (prop.Kind != PropKind.Banner) continue;
+                var at = new Vector3(prop.Position.X, prop.Position.Y, 0);
+                float far = (at - new Vector3(him.Position.X, him.Position.Y, 0)).sqrMagnitude;
+                if (far >= near) continue;
+                (near, home, standard) = (far, at, true);
+            }
+            if (_campShown <= 0.01f) _campAt = home;
+            bool walks = (_campAt - home).magnitude > 0.15f;
+            _campAt = Vector3.MoveTowards(_campAt, home, 5 * Time.deltaTime);
+            _campShown = Mathf.MoveTowards(_campShown, out_ && !shoots ? 0 : 1, Time.deltaTime * (out_ ? 5 : 3));
+            if (_campShown <= 0.02f) return men;
+            var facing = shoots || out_ ? _campWay : him.Facing;
+            var way = new Vector3(facing.X, facing.Y, 0).normalized;
+            var across = new Vector3(-way.y, way.x, 0);
+            int faces = SectorOf(facing);
+            // Marking time goes with the drum, a little out of step from man to man in the last phase.
+            bool second = (int)(now / (walks ? 0.13f : 0.42f)) % 2 == 0;
+            bool loosed = now >= _campVolley;
+            for (int row = 0; row < 2; row++)
+                for (int file = 0; file < 8; file++)
+                {
+                    float over = (file < 4 ? file - 4.6f : file - 2.4f) * 1.15f;
+                    var at = _campAt + across * over - way * ((standard ? -0.7f : 1.5f) + row * 1.5f);
+                    bool end = file == 0 || file == 7;
+                    var pose = end && row == 1 ? second ? GhostSoldierArt.Pose.TorchA : GhostSoldierArt.Pose.TorchB
+                        : (file == 3 || file == 4) && row == 1 && !shoots ? second ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB
+                        : shoots ? loosed ? GhostSoldierArt.Pose.Loosed : now > _campDrawn + 0.1f * row ? GhostSoldierArt.Pose.Drawn : GhostSoldierArt.Pose.StepA
+                        : second ? GhostSoldierArt.Pose.StepA : GhostSoldierArt.Pose.StepB;
+                    men = DrawGhost(at, faces, pose, _campShown * (row == 0 ? 1 : 0.88f), men);
+                }
+            return men;
+        }
+
+        // The drum itself: a ring goes out from the drummer with every order that lands, so where he stands is seen.
+        void DrumBeats()
+        {
+            _drummerAt = null;
+            foreach (var prop in _client.Props())
+                if (prop.Kind == PropKind.Drummer) _drummerAt = new Vector3(prop.Position.X, prop.Position.Y, 0);
+            foreach (var stroke in _generalStrokes)
+            {
+                if (stroke.Lands > Time.time || stroke.Lands <= _drumBeaten) continue;
+                _drumBeaten = stroke.Lands;
+                if (_drummerAt is Vector3 at) Shockwave(at + new Vector3(0, 0.3f, 0), 1.5f, new Color(0.47f, 0.89f, 1f, 0.9f));
+            }
+        }
+
+        // 0 waiting, 1 his sticks up for the next beat, 2 down on the drum.
+        int DrummerFrame()
+        {
+            float now = Time.time;
+            int frame = 0;
+            foreach (var stroke in _generalStrokes)
+            {
+                if (now >= stroke.Lands && now < stroke.Lands + 0.14f) return 2;
+                if (now < stroke.Lands && now > stroke.Lands - 0.35f) frame = 1;
+            }
+            return frame;
+        }
+
+        void DrummerComes(Vector3 at)
+        {
+            Shockwave(at, 1.2f, new Color(0.47f, 0.89f, 1f, 0.8f));
+            Hear(Sound.GhostDrum, at, 0.7f);
+        }
+
+        // Struck down: the drum bursts and the horn falters.
+        void DrummerFalls(Vector3 at)
+        {
+            Shockwave(at, 2.4f, new Color(0.47f, 0.89f, 1f, 1f), bold: true);
+            Chips(at + new Vector3(0, 0.8f, 0), Vector3.up, FxRamp.Soul, 14);
+            Hear(Sound.BannerFall, at, 1);
+        }
+
+        // What a beat of the company treads into the floor; null for a blow that burns it.
+        HazardArt.Tread? MarchOf(HazardState hazard)
+        {
+            if (hazard.Beat == 0 || BlowOf(hazard).Boss != GeneralId || !(BeatOf(hazard) is BossBeat beat)) return null;
+            var (kind, _) = GhostBeat(beat);
+            return !HasGhosts(kind) ? (HazardArt.Tread?)null : Rides(kind) || kind == "lance" ? HazardArt.Tread.Hooves : HazardArt.Tread.Boots;
+        }
+
         int DrawSquad(GhostSquad squad, int men)
         {
             if (Rides(squad.Kind)) return DrawRiders(squad, men);
+            if (squad.Kind == "lance") return DrawLancers(squad, men);
             float now = Time.time, after = now - squad.Lands;
             // Its men have gone on: they are drawn where they walk to.
             if (squad.Gone && after > 0.12f) return men;
@@ -302,8 +428,8 @@ namespace Game.Client
                     float off = squad.Front * (0.95f - 0.5f * walked) - 0.9f * lunge;
                     var facing = across * -side;
                     int sector = SectorOf(new Vec2(facing.x, facing.y));
-                    for (int i = 0; i < 6; i++)
-                        men = DrawGhost(squad.Middle + squad.Way * (squad.Deep * ((i + 0.5f) / 6 - 0.5f)) + across * (side * off), sector, pose, alpha, men);
+                    for (int i = 0; i < 8; i++)
+                        men = DrawGhost(squad.Middle + squad.Way * (squad.Deep * ((i + 0.5f) / 8 - 0.5f)) + across * (side * off), sector, pose, alpha, men);
                 }
                 return men;
             }
@@ -312,11 +438,10 @@ namespace Game.Client
             {
                 // Marking time in their squares: a hop just before the drum, and down on it.
                 float hop = after < 0 && after > -0.2f ? 0.45f * Mathf.Sin(Mathf.PI * (1 + after / 0.2f)) : 0;
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 9; i++)
                 {
-                    float angle = i * 120 * Mathf.Deg2Rad;
-                    var at = squad.Middle + (squad.Way * Mathf.Cos(angle) + across * Mathf.Sin(angle)) * (squad.Deep * 0.25f);
-                    men = DrawGhost(at, faces, pose, alpha, men, hop);
+                    var at = squad.Middle + squad.Way * ((i / 3 - 1) * squad.Deep * 0.3f) + across * ((i % 3 - 1) * squad.Deep * 0.3f);
+                    men = DrawGhost(at, faces, i == 4 ? pose == GhostSoldierArt.Pose.StepA ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB : pose, alpha, men, hop);
                 }
                 return men;
             }
@@ -324,11 +449,13 @@ namespace Game.Client
             {
                 // Shoulder to shoulder where the shafts begin. They only lean into it: the pikes do the going.
                 var line = squad.Middle - squad.Way * (squad.Deep / 2 + 0.3f - 0.5f * lunge);
-                int many = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 1.15f), 3, 7);
+                int many = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 0.95f), 3, 9);
                 for (int i = 0; i < many; i++) men = DrawGhost(line + across * (squad.Front * ((i + 0.5f) / many - 0.5f)), faces, pose, alpha, men);
                 return men;
             }
-            int cols = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 2), 2, 6), rows = Mathf.Clamp(Mathf.RoundToInt(squad.Deep / 2.4f), 1, 2);
+            int cols = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 1.55f), 2, 7), rows = Mathf.Clamp(Mathf.RoundToInt(squad.Deep / 1.9f), 1, 4);
+            // One man of the last rank carries their colours.
+            var colours = (int)(now / 0.13f) % 2 == 0 ? GhostSoldierArt.Pose.ColoursA : GhostSoldierArt.Pose.ColoursB;
             // On the mark their spears reach its front edge, so they stand a little back of its middle.
             var start = squad.Was != null ? squad.Was.Middle : squad.Middle - squad.Way * squad.Deep;
             var middle = Vector3.Lerp(start, squad.Middle, walked) + squad.Way * (0.8f * lunge - 0.5f);
@@ -337,7 +464,7 @@ namespace Game.Client
                 {
                     float over = squad.Front * ((col + 0.5f) / cols - 0.5f);
                     float back = squad.Deep * ((row + 0.5f) / rows - 0.5f) * 0.9f;
-                    men = DrawGhost(middle + across * over - squad.Way * back, faces, pose, alpha * (row == 0 ? 1 : 0.85f), men);
+                    men = DrawGhost(middle + across * over - squad.Way * back, faces, row == rows - 1 && col == cols / 2 ? colours : pose, alpha * (row == 0 ? 1 : 0.85f), men);
                 }
             return men;
         }
@@ -364,6 +491,34 @@ namespace Game.Client
             return men;
         }
 
+        // The lancers at the near end of their lane, pawing the ground in a double file; just before the drum they are off,
+        // and on it they fill the lane.
+        int DrawLancers(GhostSquad squad, int men)
+        {
+            float now = Time.time, left = squad.Lands - now;
+            if (squad.LostAt >= 0) return men;
+            var across = new Vector3(-squad.Way.y, squad.Way.x, 0);
+            int faces = SectorOf(new Vec2(squad.Way.x, squad.Way.y));
+            const float Off = 0.26f;
+            float ran = left > Off ? 0 : (Off - left) / Off;
+            // From a stand to the far end as the blow lands, and on out of it.
+            float head = squad.Deep * (ran < 1 ? 0.24f + 0.76f * ran * ran : 1 + 0.9f * (ran - 1));
+            float shown = Mathf.Min(1, (now - squad.Born) / 0.25f);
+            for (int pair = 0; pair < LancePairs; pair++)
+            {
+                float gap = Mathf.Lerp(1.5f, LanceGap * 1.35f, Mathf.Min(1, ran)), s = head - pair * gap;
+                if (s < -0.5f || s > squad.Deep + 0.5f) continue;
+                float alpha = shown * Mathf.Clamp01((LanceSeconds + left) / 0.16f);
+                if (alpha <= 0.02f) continue;
+                bool gathered = (int)(now / (ran > 0 ? 0.07f : 0.2f) + pair) % 2 == 0;
+                var at = squad.Middle + squad.Way * (s - squad.Deep / 2);
+                for (int file = -1; file <= 1; file += 2)
+                    men = DrawGhost(at + across * (file * squad.Front * 0.27f), faces, GhostSoldierArt.Pose.StepA, alpha, men, 0, gathered ? 2 : 1);
+                if (ran > 0 && ran < 1.6f && pair % 2 == 0) Bits(at, squad.Way * -1, DustColor, 1);
+            }
+            return men;
+        }
+
         // rides: 0 on foot, 1 and 2 the two frames of a gallop.
         int DrawGhost(Vector3 at, int sector, GhostSoldierArt.Pose pose, float alpha, int men, float hop = 0, int rides = 0)
         {
@@ -372,7 +527,6 @@ namespace Game.Client
             {
                 _ghostMen.Add(Renderer(_root.transform, "Ghost", null, Color.white));
                 _ghostLights.Add(Renderer(_root.transform, "GhostLight", null, Color.white));
-                _ghostLights[men].sortingOrder = DarkOrder + 12;
             }
             var renderer = _ghostMen[men];
             renderer.enabled = true;
@@ -387,7 +541,8 @@ namespace Game.Client
             var light = _ghostLights[men];
             light.enabled = true;
             light.sprite = renderer.sprite;
-            light.color = new Color(1, 1, 1, GhostLight * alpha);
+            light.sortingOrder = _ghostsStrike ? GhostStrikeOrder : GhostLightOrder;
+            light.color = new Color(1, 1, 1, (_ghostsStrike ? 1 : GhostLight) * alpha);
             light.transform.localPosition = renderer.transform.localPosition;
             return men + 1;
         }
@@ -430,6 +585,9 @@ namespace Game.Client
                 case "ride" or "back":
                     (fx, sound, jolt) = (BossFx.GhostRide, Sound.GhostDrum, 0.09f);
                     break;
+                case "lance":
+                    (fx, sound, jolt) = (BossFx.GhostRide, Sound.GhostSpears, 0.24f);
+                    break;
                 case "core":
                     (fx, sound, jolt) = (BossFx.GhostCore, Sound.GhostShut, 0.22f);
                     break;
@@ -438,7 +596,8 @@ namespace Game.Client
             if (!once) return true;
             bool rides = Rides(kind);
             // Hooves are a run of soft beats, not a blow each.
-            if (!rides) Hear(Sound.GhostDrum, at, 0.85f);
+            // With the drummer down the men have only their own feet to go by.
+            if (!rides) Hear(Sound.GhostDrum, _drummerAt ?? at, _drummerAt.HasValue ? 0.95f : 0.35f);
             Hear(sound, at, rides ? 0.5f : 0.75f);
             if (Settings.ScreenShake)
             {

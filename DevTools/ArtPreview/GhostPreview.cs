@@ -3,14 +3,14 @@ using System.IO;
 namespace Game.Client
 {
     // --only ghosts: the mad general's company (GhostSoldierArt) over his warcamp's floor: every way they face (columns)
-    // in every pose (rows), then a squad drawn up on a warned stretch of floor facing up, down and right, and the
-    // general's two new blows in three views. sheet.png at 3x, small.png at game size.
+    // in every pose (rows; under them the drummer's three frames), then a squad drawn up on a warned stretch of floor
+    // facing up, down and right, and the general's two new blows in three views. sheet.png at 3x, small.png at game size.
     static class GhostPreview
     {
         public static bool Write(string folder, PixelImage floor)
         {
             Directory.CreateDirectory(folder);
-            const int Cell = GhostSoldierArt.Size, Sectors = 8, Poses = 4, Squads = 170;
+            const int Cell = GhostSoldierArt.Size, Sectors = 8, Poses = 11, Squads = 170;
             int width = Sectors * Cell, height = Poses * 56 + Squads + 2 * GeneralArt.Height + 2 * Cell;
             var sheet = new PixelImage(width, height);
             for (int ty = 0; ty < height; ty++)
@@ -25,9 +25,10 @@ namespace Game.Client
                         if (c.A != 0 && sheet.Inside(x + ix, top + iy)) sheet.Blend(x + ix, top + iy, c);
                     }
             }
-            for (int pose = 0; pose < Poses; pose++)
+            for (int pose = 0; pose < Poses - 1; pose++)
                 for (int sector = 0; sector < Sectors; sector++)
                     Put(GhostSoldierArt.Draw(sector, (GhostSoldierArt.Pose)pose), sector * Cell, pose * 56 - 8);
+            for (int frame = 0; frame < 3; frame++) Put(GhostSoldierArt.Drummer(frame), frame * Cell, (Poses - 1) * 56 - 8);
             var red = new Rgba(226, 48, 44, 96);
             for (int squad = 0; squad < 3; squad++)
             {

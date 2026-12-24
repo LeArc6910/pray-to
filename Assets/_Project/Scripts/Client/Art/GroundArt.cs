@@ -549,6 +549,7 @@ namespace Game.Client
             PropKind.Crystal => CrystalPivot,
             PropKind.Egg => EggPivot,
             PropKind.Banner => BannerPivot,
+            PropKind.Drummer => GhostSoldierArt.Floor / (float)GhostSoldierArt.Size,
             PropKind.Lamp or PropKind.Bell or PropKind.Wedge => (GimmickHeight - GimmickFoot - 0.5f) / GimmickHeight,
             _ => 0.5f,
         };
@@ -564,6 +565,7 @@ namespace Game.Client
                 PropKind.Crystal => Crystal(frame, 0),
                 PropKind.Egg => Egg(frame, 0),
                 PropKind.Banner => Banner(frame),
+                PropKind.Drummer => GhostSoldierArt.Drummer(frame % 3),
                 PropKind.Plate or PropKind.Lamp or PropKind.Bell or PropKind.Wedge => Gimmick(kind, false, frame),
                 _ => Vent(frame),
             };

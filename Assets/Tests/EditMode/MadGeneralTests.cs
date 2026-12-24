@@ -186,36 +186,100 @@ namespace Game.Core.Tests
             for (int row = 3; row < 6; row++) Assert.AreEqual(90, Math.Abs(Turn(way, rows[row][0].Direction)), 0.5f);
         }
 
-        // A long rank swings on a post at one end like a gate. On the order every man turns about and the post is the
-        // other end; it goes on round the same way.
+        // Files side by side march against each other: where one's men have gone by it is open while its neighbours' are run
+        // over, and nobody stays in one place through a whole order.
         [Test]
-        public void TheGateSwingsOnAPostAndAtTheOrderTurnsAboutOnTheOther([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void TheFilesMarchAgainstEachOtherAndTheOrderTurnsThemAQuarter([Values(1ul, 5ul, 9ul)] ulong seed)
         {
-            var world = Camp(out var boss, out _, 3, seed);
-            var marks = Strike(world, boss, "ember_spiral");
-            var gate = Steps(marks, "gate");
-            var swing = Steps(marks, "swing");
-            Assert.AreEqual(4, gate.Count);
-            Assert.AreEqual(4, swing.Count);
-            Vec2 Way(List<Hazard> step)
+            var world = Camp(out var boss, out var player, 3, seed);
+            var prey = player.Position;
+            var steps = Steps(Strike(world, boss, "ember_spiral"), "counter");
+            Assert.AreEqual(8, steps.Count);
+            var way = steps[0].First(h => In(h, prey)).Direction;
+            var across = new Vec2(-way.Y, way.X);
+            for (int i = 0; i < 4; i++)
+                foreach (var body in steps[i])
+                {
+                    int file = (int)Math.Round(Vec2.Dot(Middle(body) - prey, across) / 5.6f);
+                    Assert.Greater(Vec2.Dot(body.Direction, way) * (file % 2 == 0 ? 1 : -1), 0.999f, $"file {file}");
+                }
+            bool Hit(int step, Vec2 spot) => steps[step].Any(h => In(h, spot));
+            foreach (var (spot, first) in new[] { (prey, true), (prey + across * 5.6f, false), (prey - across * 5.6f, false) })
             {
-                foreach (var squad in step) Assert.Greater(Vec2.Dot(step[0].Direction, squad.Direction), 0.999f, "one rank");
-                return step[0].Direction;
+                if (!boss.Arena.Holds(spot, 7)) continue;
+                for (int i = 0; i < 4; i++) Assert.AreEqual(first == i < 2, Hit(i, spot), $"step {i} {spot}");
             }
-            float turn = Turn(Way(gate[0]), Way(gate[1]));
-            Assert.AreEqual(24, Math.Abs(turn), 0.5f);
-            foreach (var steps in new[] { gate, swing })
-                for (int i = 1; i < steps.Count; i++) Assert.AreEqual(turn, Turn(Way(steps[i - 1]), Way(steps[i])), 0.5f, "always the same way round");
-            Assert.AreEqual(turn, Turn(Way(gate[3]) * -1, Way(swing[0])), 0.5f, "about, and a beat's turn on");
-            // Where the lines two beats' ranks stand on cross: the post.
-            Vec2 Post(List<Hazard> one, List<Hazard> other)
+            for (int i = 4; i < 8; i++)
+                foreach (var body in steps[i]) Assert.AreEqual(0, Vec2.Dot(body.Direction, way), 0.01f, "turned a quarter");
+        }
+
+        // The charge is the lancers', not his: he stands, they ride down the lane from him, and come again across it.
+        [Test]
+        public void TheLancersRideAndHeStands([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Camp(out var boss, out var player, 1, seed);
+            var from = boss.Position;
+            var prey = player.Position;
+            var marks = Strike(world, boss, "war_charge", 5);
+            Assert.Less((boss.Position - from).Length, 0.1f);
+            var lances = Steps(marks, "lance");
+            Assert.AreEqual(2, lances.Count);
+            Assert.IsTrue(In(lances[0].Single(), prey));
+            Assert.Greater(Vec2.Dot(lances[0][0].Direction, (prey - from).Normalized), 0.99f);
+            Assert.AreEqual(90, Math.Abs(Turn(lances[0][0].Direction, lances[1].Single().Direction)), 0.5f);
+        }
+
+        static BossProp Drummer(World world, Boss boss) => world.Props.SingleOrDefault(p => p.Owner == boss.Id && p.Kind == PropKind.Drummer);
+
+        // The drummer struck down in the middle of a drill: what is called stays, the rest of it comes a beat late, and
+        // another takes up the drum by and by.
+        [Test]
+        public void WithTheDrummerDownTheNextStepComesABeatLate([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            List<float> Shown(bool strike, out World world, out Boss boss)
             {
-                Vec2 a = Middle(one[0]), b = Middle(other[0]), u = new Vec2(-one[0].Direction.Y, one[0].Direction.X), v = new Vec2(-other[0].Direction.Y, other[0].Direction.X), d = b - a;
-                return a + u * ((d.X * v.Y - d.Y * v.X) / (u.X * v.Y - u.Y * v.X));
+                world = Camp(out boss, out _, 1, seed);
+                var (at, general) = (world, boss);
+                Assert.IsNotNull(Drummer(world, boss));
+                int ticks = 0;
+                var marks = Strike(world, boss, "cleave", 6, () =>
+                {
+                    if (++ticks == World.Ticks(0.3f) && strike) at.ForceBreak(Drummer(at, general));
+                });
+                return marks.Where(m => m.Beat != null && m.Beat.StartsWith("march")).Select(m => m.Shown).Distinct().ToList();
             }
-            Assert.Less((Post(gate[0], gate[1]) - Post(gate[2], gate[3])).Length, 0.1f);
-            Assert.Less((Post(swing[0], swing[1]) - Post(swing[2], swing[3])).Length, 0.1f);
-            Assert.AreEqual(18, (Post(gate[0], gate[1]) - Post(swing[0], swing[1])).Length, 0.1f, "the rank's other end");
+            var even = Shown(false, out _, out _);
+            var late = Shown(true, out var struck, out var morg);
+            Assert.AreEqual(4, even.Count);
+            Assert.AreEqual(4, late.Count);
+            Assert.AreEqual(even[0], late[0], 0.01f);
+            for (int i = 1; i < 4; i++) Assert.AreEqual(even[i] + World.DrumLate, late[i], 0.05f);
+            Assert.IsNull(Drummer(struck, morg), "nobody at the drum");
+            Run(struck, World.DrummerBack);
+            Assert.IsNotNull(Drummer(struck, morg), "another takes it up");
+        }
+
+        // Struck down between two drills: the next one is late.
+        [Test]
+        public void ADrillCalledWithoutADrummerStartsLate()
+        {
+            var world = Camp(out var boss, out _);
+            world.ForceBreak(Drummer(world, boss));
+            var steps = Strike(world, boss, "cleave", 6).Where(m => m.Beat != null).Select(m => m.Shown).Distinct().ToList();
+            // The first is called with his hand; from the second on they wait for a drum that is not there.
+            Assert.AreEqual(0.7f + World.DrumLate, steps[1] - steps[0], 0.08f);
+        }
+
+        // Where the standard is planted is their camp: they come from there and not from him.
+        [Test]
+        public void FromAPlantedStandardTheCompanySetsOut([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Camp(out var boss, out var player, 2, seed);
+            var standard = world.RaiseProp(boss, PropKind.Banner, player.Position + new Vec2(6, 0), 60);
+            Assert.IsNotNull(standard);
+            var way = (player.Position - standard.Position).Normalized;
+            var march = Steps(Strike(world, boss, "cleave"), "march")[0][0].Direction;
+            Assert.Greater(Vec2.Dot(way, march), 0.99f);
         }
 
         // The pikes never leave the ground they are planted on: what grows is their reach. The corner they leave between

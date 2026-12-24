@@ -9,8 +9,16 @@ namespace Game.Core
     // the drum, which is not even, and the way the company faces, which holds until the next order. Each attack is another
     // drill of the same company, never the same figure twice. A figure at the end of a beat's name (march2) is that many
     // steps further on.
+    // He himself hardly moves: he raises a hand, points and shouts, and every blow is his men's (Docs/BossPersonality.md).
+    // Where his standard is planted is their camp: they set out from there, not from him. A drummer beats their steps;
+    // struck down, whatever of the drill is not yet called comes a beat late, and another takes up the drum by and by.
     public sealed partial class World
     {
+        // What share of his health the drummer takes to fell, how long until another takes up the drum, and how much later
+        // the next step comes without him.
+        public const float DrummerShare = 0.012f;
+        public const float DrummerBack = 18, DrumLate = 0.7f;
+
         internal sealed class GhostCompany : BossDevice
         {
             // A step of the march and as deep a squad; how wide a squad's front is and from one squad to the next.
@@ -21,9 +29,14 @@ namespace Game.Core
             const float WedgeOut = 4.6f, WedgeBack = 3.6f, WedgeDeep = 5.4f;
             // The squares of the field when it marks time.
             const float Square = 7f;
-            // The gate: how long and deep the rank is, in how many squads, its post this far to his side, a beat's turn.
-            const float GateLong = 18, GateDeep = 5.2f, GatePost = 7, GateTurn = 24;
-            const int GateSquads = 4;
+            // The crossing files: how wide each is, a beat's way, how long a body of men in it (two steps: as much again is
+            // open behind it), how many files to a side, and the steps to an order.
+            const float CrossFile = 5.6f, CrossStep = 4.8f, CrossBody = 9.6f;
+            const int CrossFiles = 2, CrossOrder = 4;
+            // The lancers' lane over their prey.
+            const float LanceLong = 22, LanceFront = 4.6f, LancePast = 3;
+            // The drummer stands this far behind his general, or this far beside the standard.
+            const float DrumBehind = 4.8f, DrumBeside = 1.7f;
             // The pikes: planted this far from their prey, reaching past it by so much short and long; two files of so wide
             // a front, up to this far past the prey; the ranks in the corner, how far out and how wide.
             const float PikeBack = 5, PikeShort = 1.2f, PikeLong = 7, PikeFront = 4.6f, PikeEdge = 2.8f, TrapFar = 11, TrapFront = 8;
@@ -35,6 +48,9 @@ namespace Game.Core
             float _shift;
             int _side = 1;
             GameRandom _roll;
+            // When another takes up the drum, and what the next drill is owed for the one struck down.
+            long _drumBack;
+            bool _owed;
 
             // Where the company faces, for the tests: held from one attack to the next.
             internal Vec2 Way => _way;
@@ -45,12 +61,68 @@ namespace Game.Core
                 _side = _roll.NextFloat() < 0.5f ? -1 : 1;
                 _pivot = Boss.Home;
                 _shift = 0;
+                if (_owed) Late();
+                _owed = false;
+            }
+
+            public override void Forget()
+            {
+                _drumBack = 0;
+                _owed = false;
+            }
+
+            // Every tick of the fight: where no drummer stands, the next takes up the drum when it is time.
+            public override void Work(List<Player> fighters)
+            {
+                if (World.Tick < _drumBack || fighters.Count == 0) return;
+                foreach (var prop in World._props)
+                    if (prop.Owner == Boss.Id && prop.Kind == PropKind.Drummer) return;
+                // Not at once again, should there be no room for him now.
+                _drumBack = World.Tick + TicksPerSecond;
+                var away = (Boss.Position - fighters[0].Position).LengthSquared > 0.09f ? (Boss.Position - fighters[0].Position).Normalized : Boss.Facing * -1;
+                var post = World.BannerSpot(Boss, Boss.Position) is Vec2 standard ? standard + Across(away) * DrumBeside : Boss.Position + away * DrumBehind;
+                var drummer = World.RaiseProp(Boss, PropKind.Drummer, post, 1);
+                // He stays until he is struck down.
+                if (drummer != null) drummer.Until = -1;
+            }
+
+            // The drum falls silent: the drill under way misses its beat, or the next one does.
+            internal void DrumBroken()
+            {
+                _drumBack = World.Tick + Ticks(DrummerBack);
+                if (Boss.Score != null && Boss.Score.Due.Count > 0) Late();
+                else _owed = true;
+            }
+
+            // What is on the ground lands when it was to; all that is not yet called comes a beat later.
+            void Late()
+            {
+                var score = Boss.Score;
+                if (score == null || score.Due.Count == 0) return;
+                int late = Ticks(DrumLate);
+                for (int i = 0; i < score.Due.Count; i++)
+                {
+                    var (tick, beat, run) = score.Due[i];
+                    if (tick > World.Tick) score.Due[i] = (tick + late, beat, run);
+                }
+                score.Ends += late;
+                if (Boss.State == BossState.Recover) Boss.StateTicks += late;
             }
 
             static Vec2 Turned(Vec2 way, float degrees) => Vec2.FromAngle(way.Angle + degrees * MathF.PI / 180);
             static Vec2 Across(Vec2 way) => new Vec2(-way.Y, way.X);
 
-            Vec2 Toward(Player target) => (target.Position - Boss.Position).LengthSquared > 0.09f ? (target.Position - Boss.Position).Normalized : Boss.Facing;
+            // Where the company sets out from: the standard if one is planted, or its general.
+            Vec2 Camp(Vec2 near) => World.BannerSpot(Boss, near) ?? Boss.Position;
+
+            Vec2 Toward(Player target) => Toward(target, Camp(target.Position));
+
+            Vec2 Toward(Player target, Vec2 from)
+            {
+                var way = target.Position - from;
+                if (way.LengthSquared < 1) way = target.Position - Boss.Position;
+                return way.LengthSquared > 0.09f ? way.Normalized : Boss.Facing;
+            }
 
             // One squad: a block of floor about its middle, as deep as it steps.
             static DeviceSpot Squad(Vec2 middle, Vec2 way, float deep, float front) => new DeviceSpot(middle - way * (deep / 2), way, deep, front);
@@ -93,7 +165,7 @@ namespace Game.Core
                 var prey = target.Position;
                 switch (name)
                 {
-                    // Forward, the way his blade went, over whoever it was swung at.
+                    // Forward, the way he points, over whoever he points at.
                     case "march":
                         if (step == 0)
                         {
@@ -131,20 +203,23 @@ namespace Game.Core
                         return squads;
                     }
 
-                    // The wedge he is the point of: squads hung back at both his sides, a step on at each beat.
+                    // The lancers ride down one long lane from the camp over their prey; called again they come across it.
+                    case "lance":
+                        _way = step == 0 ? Toward(target) : Turned(_way, 90 * _side);
+                        _pivot = prey;
+                        squads.Add(Squad(_pivot + _way * LancePast, _way, LanceLong, LanceFront));
+                        return squads;
+
+                    // The wedge that follows the lancers: squads hung back at both sides of their lane, a step on at each beat.
                     case "wedge":
-                        if (step == 0)
-                        {
-                            _way = Toward(target);
-                            _pivot = prey;
-                        }
+                        if (step == 0) _pivot = prey;
                         for (int out_ = 1; out_ <= 3; out_++)
                             foreach (int side in new[] { -1, 1 })
                                 for (int file = 0; file < 2; file++)
                                     Add(squads, _pivot + _way * (WedgeDeep * (step % 2 - file * 2 + 1) - out_ * WedgeBack) + Across(_way) * (side * out_ * WedgeOut), _way, WedgeDeep, WedgeOut);
                         return squads;
 
-                    // The wedge shuts on the lane he ran down.
+                    // The wedge shuts on the lane between.
                     case "shut":
                         Add(squads, _pivot - _way * 6, _way, 11, 5.6f);
                         Add(squads, _pivot + _way * 5, _way, 11, 5.6f);
@@ -191,26 +266,25 @@ namespace Game.Core
                     case "core":
                         return new[] { new DeviceSpot(_pivot, _way) };
 
-                    // One long rank from wall to wall that swings round the man at one end of it like a gate. At the order
-                    // every man turns about where he stands and the man at the other end is the post: who had got behind
-                    // the rank stands before it.
-                    case "gate":
-                    case "swing":
+                    // Files side by side that march against each other: a body of men two steps long and as much open floor
+                    // behind it, the next file's the other way about. The file one stands in is run over for two beats, and
+                    // then the one beside it: over to the next as its men have gone by, and back. After four steps the
+                    // order turns them a quarter.
+                    case "counter":
                     {
-                        if (step == 0 && name == "gate")
+                        if (step % CrossOrder == 0)
                         {
-                            _way = Toward(target);
-                            // The rank stands through him; its post is the end on his one side.
-                            _pivot = Boss.Position + Across(_way) * (GatePost * _side);
+                            _way = step == 0 ? Toward(target) : Turned(_way, 90 * _side);
+                            _pivot = prey;
                         }
-                        else if (step == 0)
+                        for (int file = -CrossFiles; file <= CrossFiles; file++)
                         {
-                            _pivot += Across(_way) * (-_side * GateLong);
-                            _way *= -1;
+                            bool other = file % 2 != 0;
+                            var way = other ? _way * -1 : _way;
+                            for (int body = -2; body <= 1; body++)
+                                Add(squads, _pivot + Across(_way) * (file * CrossFile)
+                                    + way * (-CrossStep / 2 + (other ? CrossBody : 0) + step % CrossOrder * CrossStep + body * CrossBody * 2), way, CrossBody, CrossFile);
                         }
-                        if (step > 0 || name == "swing") _way = Turned(_way, GateTurn * _side);
-                        for (int man = 0; man < GateSquads; man++)
-                            Add(squads, _pivot + Across(_way) * (-_side * (man + 0.5f) * GateLong / GateSquads), _way, GateDeep, GateLong / GateSquads);
                         return squads;
                     }
 
@@ -248,7 +322,7 @@ namespace Game.Core
                     {
                         if (step == 0)
                         {
-                            _way = name == "ride" ? Toward(target) : _way * -1;
+                            _way = name == "ride" ? Toward(target, Boss.Position) : _way * -1;
                             _pivot = prey;
                         }
                         var from = Bend(step - RideHalf);

@@ -214,12 +214,12 @@ namespace Game.Client
         {
             const float life = 0.8f;
             const int n = 7;
-            float shut = Out(U(t, 0, 0.1f)), rebound = 0.07f * Sin(180 * U(t, 0.1f, 0.3f)), fade = 1 - U(t, 0.35f, 0.7f);
+            float shut = Out(U(t, 0, 0.1f)), rebound = 0.07f * Sin(180 * U(t, 0.1f, 0.3f)), fade = 1 - U(t, 0.12f, 0.26f);
             for (int i = 0; i < n; i++)
                 for (int side = -1; side <= 1; side += 2)
                 {
                     var (x, y) = InBand(c, c.Size * (i + 0.5f) / n, side * (0.44f - 0.36f * shut + rebound));
-                    Put(o, FxShape.Shield, FxRamp.Soul, 16, 2, x, y + 7, fade);
+                    Put(o, FxShape.Shield, FxRamp.Soul, 12, 2, x, y + 7, fade);
                     if (t < 0.12f)
                     {
                         var (sx, sy) = InBand(c, c.Size * (i + 0.5f) / n, side * (0.62f - 0.36f * shut));
