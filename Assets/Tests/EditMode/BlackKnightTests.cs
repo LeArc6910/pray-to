@@ -6,8 +6,8 @@ using NUnit.Framework;
 namespace Game.Core.Tests
 {
     // The black knight's broken floor (Docs/BossRemake.md 4.1, World.BlackKnight.cs): his hammer leaves the floor split,
-    // the split turns aside and runs on to the wall, and later beats heave up the stones beside it, drop the flagstones
-    // between two of them by turns, or tear every one still there open.
+    // the split turns aside, runs on to the wall and stays for the whole fight. His next attack runs along those still
+    // glowing, the stones beside the new ones come up as on a chessboard, and some stay standing until they fall over.
     public class BlackKnightTests
     {
         static World Hall(out Boss boss, out Player player)
@@ -71,26 +71,46 @@ namespace Game.Core.Tests
             });
         }
 
+        static bool Struck(IEnumerable<World.DeviceSpot> spots, float wide, Vec2 at) => spots.Any(s =>
+        {
+            var to = at - s.At;
+            float far = Vec2.Dot(to, s.Way);
+            return far > 0.01f && far < s.Size - 0.01f && MathF.Abs(to.X * s.Way.Y - to.Y * s.Way.X) < (s.Width > 0 ? s.Width : wide) / 2 - 0.01f;
+        });
+
+        static BossBeat Beat(Boss boss, string id) => boss.Attack.Beats.First(b => b.Id == id && b.InPhase(boss.Phase));
+
         [Test]
-        public void TheHammerLeavesTheFloorSplitAndTheNextBlowTearsEverySplitOpen()
+        public void TheNextHammerRunsAlongEverySplitTheLastOneLeft()
         {
             var world = Hall(out var boss, out _);
-            boss.Phase = 3;
-            var ways = new List<(Vec2 At, Vec2 Way, Vec2 Elbow, Vec2 Bent)>();
-            int most = 0, along = 0;
-            Strike(world, boss, "fissure", 9, () =>
+            Strike(world, boss, "smash", 6);
+            var left = Floor(boss).Cracks.Where(c => !c.Dark).ToList();
+            Assert.AreEqual(2, left.Count, "torn open and still there, glowing");
+            var ways = new HashSet<int>();
+            int rides = 0;
+            Strike(world, boss, "smash", 6, () =>
             {
-                foreach (var c in Floor(boss).Cracks)
-                    if (!ways.Any(w => Vec2.Dot(w.Way, c.Way) > 0.999f)) ways.Add((c.At, c.Way, c.Elbow, c.Bent));
-                var faults = world.Hazards.Where(h => IdOf(boss, h) == "fault").ToList();
-                most = Math.Max(most, faults.Count);
-                along = Math.Max(along, faults.Count(h => ways.Any(w => Vec2.Dot(w.Way, h.Direction) > 0.999f || Vec2.Dot(w.Bent, h.Direction) > 0.999f)));
+                foreach (var h in world.Hazards.Where(h => IdOf(boss, h) == "ride" && ways.Add(h.Id)))
+                {
+                    rides++;
+                    Assert.IsTrue(left.Any(c => Vec2.Dot(c.Way, h.Direction) > 0.999f || Vec2.Dot(c.Bent, h.Direction) > 0.999f), "along one of them");
+                }
             });
-            Assert.AreEqual(6, ways.Count, "a star of six");
-            Assert.AreEqual(12, most, "each to its turn, and on from there");
-            Assert.AreEqual(12, along, "along its own split");
-            Assert.IsEmpty(Floor(boss).Cracks, "and then it is gone");
-            Assert.AreEqual(0, boss.Floor.Spoilt);
+            Assert.AreEqual(4, rides, "to the turn of each and on from it");
+            Assert.IsTrue(left.All(c => c.Dark), "and they have gone dark");
+            Assert.AreEqual(2, Floor(boss).Cracks.Count(c => !c.Dark), "his new ones glow");
+            Assert.IsTrue(boss.Floor.Within(_ => true).Any(t => boss.Floor.At(TileMap.Center(t.X, t.Y)) == BossFloor.Riven), "they stay on the floor");
+        }
+
+        [Test]
+        public void WithNoSplitLeftTheFloorBreaksUnderHisHammer()
+        {
+            var world = Hall(out var boss, out _);
+            Assert.IsTrue(world.ForceAttack(boss, "bash"));
+            Assert.AreEqual(2, Floor(boss).Cracks.Count);
+            Assert.AreEqual(0, Vec2.Dot(Floor(boss).Cracks[0].Way, boss.Facing), 0.01, "to either side of him");
+            Assert.AreEqual(-1, Vec2.Dot(Floor(boss).Cracks[0].Way, Floor(boss).Cracks[1].Way), 0.01);
         }
 
         [Test]
@@ -101,8 +121,9 @@ namespace Game.Core.Tests
             player.Position = boss.Home + new Vec2(0, -4);
             Run(world, 0.1f);
             Strike(world, boss, "smash", 1.6f);
-            Assert.AreEqual(2, Floor(boss).Cracks.Count, "before him and behind");
-            var crack = Floor(boss).Cracks[0];
+            var fresh = Floor(boss).Cracks.Skip(2).ToList();
+            Assert.AreEqual(2, fresh.Count, "before him and behind");
+            var crack = fresh[0];
             Assert.AreEqual(Math.Cos(26 * Math.PI / 180), Vec2.Dot(crack.Way, crack.Bent), 0.001);
             // The middle of a tile it crosses.
             Vec2 there = default;
@@ -120,66 +141,63 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheStonesBesideASplitAreHeavedUpAndOnTheSplitOneStandsSafe()
+        public void TheStonesBesideASplitComeUpByTurnsAndOnTheSplitOneStandsSafe()
         {
             var world = Hall(out var boss, out _);
             Strike(world, boss, "smash", 1.6f);
-            var crack = Floor(boss).Cracks[0];
-            var lip = boss.Attack.Beats.First(b => b.Id == "lip");
-            var spots = Floor(boss).Spots(lip, 0, null);
-            bool Struck(Vec2 at) => spots.Any(s =>
+            var crack = Floor(boss).Cracks[2];
+            var lip = Beat(boss, "lip");
+            IReadOnlyList<World.DeviceSpot> first = Floor(boss).Spots(lip, 0, null), then = Floor(boss).Spots(lip, 1, null);
+            var side = new Vec2(-crack.Way.Y, crack.Way.X);
+            // Short of the turn, where the squares of the two legs lean into each other.
+            for (float d = 1; d < 3.5f; d += 0.5f)
             {
-                var to = at - s.At;
-                float far = Vec2.Dot(to, s.Way);
-                return far >= 0 && far <= s.Size && MathF.Abs(to.X * s.Way.Y - to.Y * s.Way.X) <= lip.Width / 2;
-            });
-            Vec2 Side(Vec2 way) => new Vec2(-way.Y, way.X);
-            for (float d = 1; d < 5; d += 0.5f)
-            {
-                Assert.IsFalse(Struck(crack.At + crack.Way * d), "on it");
-                Assert.IsTrue(Struck(crack.At + crack.Way * d + Side(crack.Way) * 2), "to one side");
-                Assert.IsTrue(Struck(crack.At + crack.Way * d - Side(crack.Way) * 2), "to the other");
-                Assert.IsFalse(Struck(crack.Elbow + crack.Bent * (d + 1)), "nor past its turn");
-                Assert.IsTrue(Struck(crack.Elbow + crack.Bent * d + Side(crack.Bent) * 2));
-                Assert.IsTrue(Struck(crack.Elbow + crack.Bent * d - Side(crack.Bent) * 2));
+                var on = crack.At + crack.Way * d;
+                Assert.IsFalse(Struck(first, 0, on) || Struck(then, 0, on), "on it");
+                foreach (var at in new[] { on + side * 2, on - side * 2 })
+                    Assert.IsFalse(Struck(first, 0, at) && Struck(then, 0, at), "never the same stone twice");
             }
+            var stone = crack.At + crack.Way * 1.8f;
+            Assert.AreNotEqual(Struck(first, 0, stone + side * 2), Struck(first, 0, stone - side * 2), "one side and then the other");
+            Assert.AreNotEqual(Struck(first, 0, stone + side * 2), Struck(then, 0, stone + side * 2));
         }
 
         [Test]
-        public void TheFlagstonesBetweenTwoSplitsDropByTurnsAndTogetherCoverTheRing()
+        public void TheFlagstonesBetweenTheSplitsComeUpAsOnAChessboard()
         {
             var world = Hall(out var boss, out _);
             boss.Phase = 3;
-            var seen = new Dictionary<int, (int Tick, float Way, float Wide)>();
-            int tick = 0;
+            var runs = new Dictionary<long, List<Vec2>>();
+            var seen = new HashSet<int>();
             Strike(world, boss, "fissure", 9, () =>
             {
-                tick++;
-                foreach (var hazard in world.Hazards)
-                    if (IdOf(boss, hazard) == "slab" && !seen.ContainsKey(hazard.Id)) seen[hazard.Id] = (tick, hazard.Direction.Angle, hazard.Width);
+                foreach (var h in world.Hazards.Where(h => IdOf(boss, h) == "slab" && seen.Add(h.Id)))
+                {
+                    if (!runs.ContainsKey(world.Tick)) runs[world.Tick] = new List<Vec2>();
+                    runs[world.Tick].Add(h.Position + h.Direction * h.Size / 2);
+                }
             });
-            var turns = seen.Values.GroupBy(s => s.Tick).OrderBy(g => g.Key).ToList();
-            Assert.AreEqual(2, turns.Count);
-            Assert.AreEqual(3, turns[0].Count());
-            Assert.AreEqual(3, turns[1].Count());
-            Assert.AreEqual(360, seen.Values.Sum(s => s.Wide), 1);
+            Assert.AreEqual(2, runs.Count, "one colour and then the other");
+            var turns = runs.OrderBy(r => r.Key).Select(r => r.Value).ToList();
+            Assert.AreEqual(turns[0].Count, turns[1].Count);
             foreach (var one in turns[0])
                 foreach (var other in turns[1])
-                    Assert.Greater(MathF.Abs(MathF.IEEERemainder(one.Way - other.Way, 2 * MathF.PI)), 0.9f, "never one that has dropped already");
+                    Assert.Greater(Vec2.Distance(one, other), 2, "never one that has come up already");
         }
 
         [Test]
-        public void ASplitLeftAloneClosesAndAFightThatEndsLeavesNone()
+        public void HisSplitsStayForTheWholeFightAndLeaveWithIt()
         {
             var world = Hall(out var boss, out _);
-            Strike(world, boss, "smash", 1.7f);
-            Assert.IsNotEmpty(Floor(boss).Cracks);
-            Assert.IsNotEmpty(Floor(boss).Spots(boss.Attack.Beats.First(b => b.Id == "fault"), 0, null));
-            Floor(boss).Cracks.RemoveAt(0);
-            foreach (var crack in Floor(boss).Cracks) crack.Since = world.Tick - World.Ticks(World.CrackSeconds) - 1;
+            Strike(world, boss, "smash", 6);
             Run(world, 0.1f);
+            int left = Floor(boss).Cracks.Count;
+            boss.StateTicks = World.Ticks(90);
+            Run(world, 60);
+            Assert.AreEqual(left, Floor(boss).Cracks.Count, "nothing closes them");
+            Assert.Greater(boss.Floor.Spoilt, 0);
+            Floor(boss).Forget();
             Assert.IsEmpty(Floor(boss).Cracks);
-            Assert.AreEqual(0, boss.Floor.Spoilt);
         }
 
         [Test]
@@ -187,55 +205,118 @@ namespace Game.Core.Tests
         {
             var world = Hall(out var boss, out _);
             boss.Phase = 3;
-            Strike(world, boss, "fissure", 5.5f, () => Assert.LessOrEqual(Floor(boss).Cracks.Count, World.MostCracks));
+            foreach (var attack in new[] { "fissure", "quake", "fissure", "judgement", "crimson", "smash", "azure" })
+                Strike(world, boss, attack, 9, () =>
+                {
+                    // Those he found and those he makes; what is dark is only drawn.
+                    Assert.LessOrEqual(Floor(boss).Cracks.Count(c => !c.Dark), 2 * World.MostCracks);
+                    Assert.LessOrEqual(Floor(boss).Cracks.Count(c => c.Dark), World.MostRiven);
+                });
         }
 
-        // Only the cross of splits and the last judgement run all the way from split to slab to tearing: the rest stop short.
+        // The marks his splits make are as many as the splits, which the sheet does not tell (BossBeatsTests has it for the
+        // rest): never more at once than a snapshot takes, with as many splits left over as there may be and four fighters.
         [Test]
-        public void HisRunBreaksTheFloorWhereHeStopsAndLeavesNoSplit()
+        public void HisMarksFitTheSnapshotWithTheFloorFullOfSplits([Values(1, 2, 3)] int phase)
+        {
+            var wrong = new List<string>();
+            var world = Hall(out var boss, out _);
+            for (int i = 0; i < 3; i++)
+            {
+                var other = world.AddPlayer("b" + i, Gear.Wearing("copper_sword"));
+                other.JourneyStep = 1000;
+                other.Position = boss.Home + new Vec2(-3, 3 * (i - 1));
+            }
+            boss.Phase = phase;
+            foreach (var attack in boss.Definition.Attacks.Where(a => a.InPhase(phase)))
+            {
+                Floor(boss)?.Forget();
+                Strike(world, boss, phase == 1 ? "smash" : "quake", 7);
+                int most = 0;
+                string with = "";
+                Strike(world, boss, attack.Id, 9, () =>
+                {
+                    var now = world.Hazards.Where(h => h.Source == boss.Id).ToList();
+                    if (now.Count <= most) return;
+                    most = now.Count;
+                    with = string.Join(" ", now.GroupBy(h => IdOf(boss, h)).Select(g => $"{g.Key}{g.Count()}"));
+                });
+                if (most > new HostConfig().MaxHazardsPerSnapshot) wrong.Add($"{attack.Id} {most}: {with}");
+            }
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        [Test]
+        public void HisStampLeavesStonesStandingAndTheyFallOver()
         {
             var world = Hall(out var boss, out _);
-            int split = 0;
-            var plates = new HashSet<int>();
-            Strike(world, boss, "bash", 5.5f, () =>
+            boss.Phase = 2;
+            int most = 0, falls = 0;
+            var seen = new HashSet<int>();
+            Strike(world, boss, "quake", 7, () =>
             {
-                split = Math.Max(split, Floor(boss)?.Cracks.Count ?? 0);
+                most = Math.Max(most, world.Props.Count(p => p.Kind == PropKind.Slab));
+                foreach (var h in world.Hazards.Where(h => IdOf(boss, h) == "topple" && seen.Add(h.Id))) falls++;
+            });
+            Assert.Greater(most, 3, "beside the two splits nearest to whoever he is after");
+            Assert.AreEqual(most, falls, "every one of them");
+            Assert.AreEqual(0, world.Props.Count(p => p.Kind == PropKind.Slab), "none is left when they have fallen");
+        }
+
+        [Test]
+        public void AStoneBrokenInTimeLeavesAGapWhereItWouldHaveFallen()
+        {
+            var world = Hall(out var boss, out _);
+            boss.Phase = 2;
+            BossProp broken = null;
+            int before = 0, after = -1;
+            Strike(world, boss, "quake", 7, () =>
+            {
+                var falls = world.Hazards.Where(h => IdOf(boss, h) == "topple").ToList();
+                if (broken != null && after < 0) after = falls.Count;
+                if (broken != null || falls.Count == 0) return;
+                before = falls.Count;
+                broken = world.Props.First(p => p.Kind == PropKind.Slab && Vec2.Distance(p.Position, falls[0].Position) < 0.1f);
+                world.ForceBreak(broken);
+            });
+            Assert.IsNotNull(broken);
+            Assert.AreEqual(before - 1, after);
+        }
+
+        [Test]
+        public void HisRunSplitsTheFloorBehindHim()
+        {
+            var world = Hall(out var boss, out _);
+            var plates = new HashSet<int>();
+            Strike(world, boss, "bash", 6, () =>
+            {
                 foreach (var h in world.Hazards)
                     if (IdOf(boss, h) == "plate") plates.Add(h.Id);
             });
-            Assert.AreEqual(0, split);
-            Assert.AreEqual(4, plates.Count);
+            Assert.AreEqual(16, plates.Count, "the floor round him, half and half");
+            Assert.AreEqual(1, Floor(boss).Cracks.Count(c => !c.Dark), "one split for the next blow to run along");
         }
 
         [Test]
-        public void TheSplitsOfAStampAreLeftForALaterBlow()
+        public void HisLeapComesDownWhereTheSplitsMeet()
         {
-            var world = Hall(out var boss, out _);
-            Strike(world, boss, "quake", 5);
-            Assert.AreEqual(5, Floor(boss).Cracks.Count);
-            int most = 0;
-            Strike(world, boss, "smash", 5.5f, () => most = Math.Max(most, world.Hazards.Count(h => IdOf(boss, h) == "fault")));
-            Assert.AreEqual(2 * World.MostCracks, most, "as many as the floor holds, and not only its own two");
-            Assert.IsEmpty(Floor(boss).Cracks);
-        }
-
-        // His second leap begins as soon as he has landed from the first: only the last landing breaks the floor.
-        [Test]
-        public void HisLastLandingSplitsTheFloorAndTearsIt()
-        {
-            var world = Hall(out var boss, out _);
-            boss.Phase = 3;
-            var splits = new HashSet<int>();
-            int torn = 0;
-            Strike(world, boss, "leap", 12, () =>
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 2;
+            Floor(boss).Cracks.Clear();
+            var meet = player.Position + new Vec2(2, 1.5f);
+            foreach (var way in new[] { new Vec2(1, 0), new Vec2(0, 1) })
+                Floor(boss).Cracks.Add(new World.KnightCrack { At = meet - way * 3, Way = way, Length = 6, Elbow = meet + way * 3, Bent = way, Rest = 5, Since = world.Tick });
+            Vec2? mark = null, landed = null;
+            Strike(world, boss, "leap", 2.5f, () =>
             {
-                foreach (var h in world.Hazards)
-                    if (IdOf(boss, h) == "crack") splits.Add(h.Id);
-                torn = Math.Max(torn, world.Hazards.Count(h => IdOf(boss, h) == "fault"));
+                var circle = world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Beat == 0 && h.Shape == HazardShape.Circle);
+                if (circle != null) mark = circle.Position;
+                if (mark != null && circle == null) landed ??= boss.Position;
             });
-            Assert.AreEqual(3, splits.Count);
-            Assert.AreEqual(6, torn);
-            Assert.IsEmpty(Floor(boss).Cracks);
+            Assert.IsNotNull(mark, "mark");
+            Assert.Less(Vec2.Distance(mark.Value, meet), 1, "marked there from the first");
+            Assert.IsNotNull(landed);
+            Assert.Less(Vec2.Distance(landed.Value, meet), 1.2f);
         }
     }
 }

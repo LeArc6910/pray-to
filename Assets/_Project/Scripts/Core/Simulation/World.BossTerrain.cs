@@ -214,6 +214,7 @@ namespace Game.Core
             PropKind.Rats => RatsRadius,
             PropKind.Cap => 0.6f,
             PropKind.Nest => NestRadius,
+            PropKind.Slab => SlabRadius,
             PropKind.Belly => 0.8f,
             PropKind.Lamp => GimmickRadius(kind),
             PropKind.Shade => PlayerRadius,
