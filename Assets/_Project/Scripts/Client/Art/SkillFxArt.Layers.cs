@@ -39,6 +39,9 @@ namespace Game.Client
             // Blackfire: under the crimson, violet, and then the dark it burns out of.
             new[] { Rgba.Hex("#5A1650"), Rgba.Hex("#1E0A2C") },
             new[] { Rgba.Hex("#9A1C50"), Rgba.Hex("#F0502E") },
+            // The cave warden's stone and moss: down into the green dark between its flagstones, never brown.
+            new[] { Rgba.Hex("#565E4C"), Rgba.Hex("#2C332A") },
+            new[] { Rgba.Hex("#2E5A2C"), Rgba.Hex("#16301C") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

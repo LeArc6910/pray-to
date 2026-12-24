@@ -131,6 +131,8 @@ namespace Game.Client
         WardenTopple,
         WardenHeel,
         WardenRoll,
+        WardenDrag,
+        WardenShatter,
         CoreExposed,
         VeinCrunch,
         Enrage,
@@ -986,6 +988,8 @@ namespace Game.Client
                 case Sound.WardenTopple: return WardenTopple();
                 case Sound.WardenHeel: return WardenHeel();
                 case Sound.WardenRoll: return WardenRoll();
+                case Sound.WardenDrag: return WardenDrag();
+                case Sound.WardenShatter: return WardenShatter();
                 case Sound.PillarRise:
                     // Stone grinding on stone, rising, the floor rumbling under it; it seats with a knock.
                     parts.Add(Noise(0, 0.6f, 0.8f, 0.2f, attack: 0.08f, decay: 0.8f, seed: 81));

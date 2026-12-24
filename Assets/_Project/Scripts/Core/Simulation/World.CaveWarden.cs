@@ -4,29 +4,36 @@ using System.Linq;
 
 namespace Game.Core
 {
-    // The cave warden's pillars (Docs/Bosses.md, 동굴 수호자). Where its fists land a pillar of the old temple is driven up
-    // (a beat named rise) and stands until something topples it: it falls its whole length one way, and a moment later its
-    // foot kicks up the other way (butt), so that round behind it is only where to go first. Which way they go is the blow's
-    // to say. What stands when a blow topples everything goes too, and one it charges into breaks and stuns it: a pillar
-    // left up is the person's to use or to be caught by.
+    // The cave warden's pillars (Docs/Bosses.md, 동굴 수호자). It breaks nothing: it sets pillars of the old temple up and
+    // pushes them over. One rises where its fists come down (a beat named rise) and stands until something topples it; it
+    // falls no farther than it is tall, and there it stays (World.CaveWarden.Lying.cs), to be stood on when the floor
+    // shakes and to be got off when the warden takes hold of it again. So the one rule of the fight: behind the pillar as
+    // it falls, up on it when it has.
     //
     // What follows an underscore in a name keeps the pillars of a blow apart: fall_b topples those of rise_b.
+    //   Standing ones:
     //   fall   all at once, each the way it was raised, and with no underscore whatever else stands, away from the boss
     //   one    the same, one by one in the order they rose
     //   next   one by one, each onto the next, the last on as the line was turning
-    //   pair   all at once, the two that rose together onto each other
+    //   pair   the two that rose together onto each other, a pair at a time as the beat comes again
     //   you    one by one, each at whoever it is after
+    //   onto   all at once, each across the middle of the one lying nearest
     //   butt   the foot of every one that has fallen since the last of these, the other way
-    //   roll   the one that fell last, lying, rolls on side first
+    //   Lying ones (with no underscore every one that lies there, whichever blow it is from):
+    //   roll   the warden puts its shoulder to them and they roll on, at whoever it is after; rollback: they come back;
+    //          rollin: in on the middle
+    //   drag   it hauls them in to its feet
+    //   flip   over once more, head over foot
+    //   swing  round about its foot, a quarter turn, one after another and round again
+    //   The floor shaking, from wherever the sheet says:
+    //   stomp  not felt up on a fallen pillar; shatter: nor this, but it breaks them all
     public sealed partial class World
     {
         // How long one stands if nothing topples it, and how near its boss and the wall one may be.
         public const float WardenPillarSeconds = 12;
         const float PillarFromBoss = 2.3f, PillarFromWall = 1.1f;
-        // How far a lying one rolls at a time.
-        public const float PillarRoll = 3f;
 
-        internal sealed class WardenPillars : BossDevice
+        internal sealed partial class WardenPillars : BossDevice
         {
             sealed class Column
             {
@@ -43,10 +50,11 @@ namespace Game.Core
             readonly Dictionary<int, Column> _leaning = new Dictionary<int, Column>();
             // What has fallen, for its foot: where from, which way, of which set.
             readonly List<(Vec2 At, Vec2 Way, string Set)> _feet = new List<(Vec2, Vec2, string)>();
-            // The one lying: its middle, which way it lies and which way it rolls.
-            Vec2 _lies, _along, _rolls;
-            // The columns the marks now being laid are of.
-            readonly List<Column> _asked = new List<Column>();
+            // What the marks now being laid are of, in their order.
+            readonly Queue<Action<Hazard>> _asked = new Queue<Action<Hazard>>();
+
+            // This blow takes the whole of the hall, about its middle.
+            bool _hall;
 
             static bool Is(BossBeat beat, string name) => beat.Id.StartsWith(name, StringComparison.Ordinal);
 
@@ -62,6 +70,13 @@ namespace Game.Core
             {
                 _columns.Clear();
                 _feet.Clear();
+                _hugs.Clear();
+                _rooted = 0;
+                foreach (var log in _logs) log.Hand = 0;
+                // One raised about the middle of the hall takes the whole of it, and what lay there from before breaks: only
+                // its own may be stood on.
+                _hall = attack.Beats.Any(b => b.From == BeatFrom.Middle && Is(b, "rise"));
+                if (_hall) _breaks = true;
             }
 
             // Still up, or about to be: one its boss has run through is gone.
@@ -78,20 +93,13 @@ namespace Game.Core
                     _feet.RemoveAll(f => set == "" || f.Set == set);
                     return spots;
                 }
-                if (Is(beat, "roll"))
-                {
-                    if (_along.LengthSquared < 0.5f) return spots;
-                    // Turned about, it comes back.
-                    int back = beat.Turn >= 180 ? -1 : 1;
-                    _lies += _rolls * (PillarRoll * back);
-                    spots.Add(new DeviceSpot(_lies - _along * (beat.Size / 2 * back), _along));
-                    return spots;
-                }
+                if (Lies(beat, run, set, target, spots)) return spots;
                 var up = Up(set);
                 void Add(Column column, Vec2 way)
                 {
                     spots.Add(new DeviceSpot(column.At, way.LengthSquared > 0.01f ? way.Normalized : Boss.Facing));
-                    _asked.Add(column);
+                    bool first = spots.Count == 1;
+                    _asked.Enqueue(hazard => Topple(column, hazard, first && (!Is(beat, "next") || run == 0 && !_hall)));
                 }
                 if (Is(beat, "fall"))
                 {
@@ -101,14 +109,22 @@ namespace Game.Core
                             Add(new Column { At = prop.Position, Way = prop.Position - Boss.Position, Pillar = prop.Id, Stands = true }, prop.Position - Boss.Position);
                     return spots;
                 }
-                if (Is(beat, "pair"))
+                if (Is(beat, "onto"))
                 {
-                    var all = _columns.Where(c => set == "" || c.Set == set).ToList();
-                    for (int i = 0; i < all.Count; i++)
-                        if (up.Contains(all[i]) && (i ^ 1) < all.Count) Add(all[i], all[i ^ 1].At - all[i].At);
+                    foreach (var column in up)
+                    {
+                        var under = _logs.Where(l => l.Set != column.Set).OrderBy(l => Vec2.Distance(l.At, column.At)).FirstOrDefault();
+                        Add(column, under == null ? column.Way : under.At - column.At);
+                    }
                     return spots;
                 }
                 var line = _columns.Where(c => set == "" || c.Set == set).ToList();
+                if (Is(beat, "pair"))
+                {
+                    for (int i = 0; i < line.Count; i++)
+                        if ((beat.Again == 1 || i / 2 == run) && up.Contains(line[i]) && (i ^ 1) < line.Count) Add(line[i], line[i ^ 1].At - line[i].At);
+                    return spots;
+                }
                 if (Is(beat, "next") && Boss.Score != null && Boss.Score.Side < 0) line.Reverse();
                 if (run >= line.Count || !up.Contains(line[run])) return spots;
                 var it = line[run];
@@ -124,29 +140,34 @@ namespace Game.Core
                 return spots;
             }
 
+            void Topple(Column column, Hazard hazard, bool hugged)
+            {
+                column.Fell = true;
+                _leaning[hazard.Id] = column;
+                _feet.Add((column.At, hazard.Direction, column.Set));
+                float length = Room(column.At, hazard.Direction);
+                var middle = column.At + hazard.Direction * (length / 2);
+                _logs.Add(new Log { At = middle, Way = hazard.Direction, FromAt = middle, FromWay = hazard.Direction, Length = length, Set = column.Set, Falls = hazard.Id });
+                if (hugged) Hug(() => column.At, hazard.Direction, hazard.ResolveTick);
+            }
+
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
+                if (Is(beat, "stomp") || Is(beat, "shatter"))
+                {
+                    hazard.SparesLying = true;
+                    // Back in the middle of its hall to bring its fists down there.
+                    if (beat.From == BeatFrom.Middle) _hugs.Add((() => Boss.Home, Vec2.Zero, hazard.ResolveTick));
+                }
                 if (Is(beat, "rise"))
                 {
                     hazard.Position = Stand(hazard.Position);
                     var column = new Column { At = hazard.Position, Way = hazard.Direction, Set = SetOf(beat) };
                     _columns.Add(column);
                     _rising[hazard.Id] = column;
-                    return;
                 }
-                if (_asked.Count == 0 || beat.From != BeatFrom.Device) return;
-                var falls = _asked[0];
-                _asked.RemoveAt(0);
-                falls.Fell = true;
-                _leaning[hazard.Id] = falls;
-                _feet.Add((falls.At, hazard.Direction, falls.Set));
-                // One that stood there before this blow falls, but it is this blow's own that rolls.
-                if (!_columns.Contains(falls)) return;
-                _along = hazard.Direction;
-                _lies = hazard.Position + hazard.Direction * (hazard.Size / 2);
-                // Away from its boss, square to how it lies.
-                _rolls = new Vec2(-_along.Y, _along.X);
-                if (Vec2.Dot(_rolls, _lies - Boss.Position) < 0) _rolls *= -1;
+                else if (beat.From == BeatFrom.Boss) _rooted = Math.Max(_rooted, hazard.ResolveTick);
+                if (beat.From == BeatFrom.Device && _asked.Count > 0) _asked.Dequeue()(hazard);
             }
 
             // On the floor, and clear of its boss.
@@ -161,6 +182,8 @@ namespace Game.Core
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
+                Crush(hazard);
+                if (Is(beat, "shatter")) _breaks = true;
                 if (_rising.TryGetValue(hazard.Id, out var column))
                 {
                     _rising.Remove(hazard.Id);
@@ -176,17 +199,21 @@ namespace Game.Core
                 {
                     _leaning.Remove(hazard.Id);
                     World._props.RemoveAll(p => p.Id == falls.Pillar);
+                    LieDown(hazard.Id);
                 }
+                else Arrive(hazard.Id);
             }
 
             public override void Work(List<Player> fighters)
             {
-                if (_rising.Count + _leaning.Count == 0) return;
-                foreach (int id in _rising.Keys.Concat(_leaning.Keys).Where(id => World._hazards.All(h => h.Id != id)).ToList())
-                {
-                    _rising.Remove(id);
-                    _leaning.Remove(id);
-                }
+                if (_rising.Count + _leaning.Count > 0)
+                    foreach (int id in _rising.Keys.Concat(_leaning.Keys).Where(id => World._hazards.All(h => h.Id != id)).ToList())
+                    {
+                        _rising.Remove(id);
+                        _leaning.Remove(id);
+                    }
+                WorkLying();
+                Push();
             }
 
             public override void Forget()
@@ -196,7 +223,7 @@ namespace Game.Core
                 _leaning.Clear();
                 _feet.Clear();
                 _asked.Clear();
-                _along = Vec2.Zero;
+                ForgetLying();
             }
         }
     }

@@ -108,6 +108,7 @@ namespace Game.Core
         // lands first.
         public bool TintSpares(Hazard hazard, Vec2 at)
         {
+            if (hazard.SparesLying && OnFallen(hazard.Source, at)) return true;
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
             var floor = FloorOf(boss.Lead);
             int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);

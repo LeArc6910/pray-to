@@ -77,5 +77,35 @@ namespace Game.Client
             }
             return Mix(parts, 0.85f);
         }
+
+        // Hauled over the floor: stone teeth on stone in three long pulls, and set down.
+        internal static float[] WardenDrag()
+        {
+            var parts = new List<Part>();
+            for (int i = 0; i < 3; i++)
+            {
+                parts.Add(Noise(i * 0.15f, 0.2f, 0.46f + 0.06f * i, 0.2f + 0.03f * i, attack: 0.04f, decay: 3, seed: 1801 + i));
+                parts.Add(Tone(Wave.Saw, i * 0.15f, 0.17f, 66 + 7 * i, 52, 0.22f, attack: 0.03f, decay: 3));
+            }
+            parts.Add(Tone(Wave.Sine, 0.46f, 0.3f, 92, 36, 0.85f, decay: 5));
+            parts.Add(Noise(0.46f, 0.08f, 0.45f, 0.34f, decay: 8, seed: 1805));
+            return Mix(parts, 0.85f);
+        }
+
+        // One breaks all along its length: a crack, then its drums coming apart and settling.
+        internal static float[] WardenShatter()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.05f, 0.9f, 0.7f, decay: 9, seed: 1811));
+            parts.Add(Tone(Wave.Sine, 0.01f, 0.4f, 104, 33, 0.9f, decay: 5));
+            float at = 0.04f;
+            for (int i = 0; i < 10; i++)
+            {
+                parts.Add(Tone(Wave.Triangle, at, 0.07f, 260 - i * 13, 110, 0.36f - i * 0.028f, decay: 8));
+                parts.Add(Noise(at, 0.05f, 0.4f - i * 0.03f, 0.42f - i * 0.02f, decay: 7, seed: 1812 + i));
+                at += 0.03f + i * 0.008f;
+            }
+            return Mix(parts, 0.9f);
+        }
     }
 }

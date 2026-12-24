@@ -44,6 +44,12 @@ namespace Game.Client
         // off it with the rock of its chest breaking away, then reeling on its feet for the two seconds it is stunned,
         // the core laid bare and blazing (frames StunHit.. loop).
         Stun,
+        // Both arms thrown round a pillar, and the whole of it leaned into until it goes (World.CaveWarden.Lying.cs).
+        Clasp,
+        Shove,
+        // Reached out for one that lies there, and hauled in backward.
+        Grip,
+        Haul,
     }
 
     // The cave warden of the fallen shrine (2026-11-26): a hulking golem of mossy cave rock with an amber crystal core
@@ -765,6 +771,31 @@ namespace Game.Client
             (Stage.Held, 3, P(31, 1, 0.8f, lean: -2, stretch: 0.1f, lift: 1, glow: 1.2f)),
             (Stage.Return, 12, Rest));
 
+        // Round a pillar, its cheek to the stone.
+        static readonly Pose Clasped = P(9, 13, 0.75f, lean: 5, stretch: -0.06f, stepA: 3, stepB: -3, drop: 1, shove: 1, glow: 1.25f);
+        // Bent far out over its toes, its fingers under the end of one.
+        static readonly Pose Gripped = P(-1, 15, 0.5f, lean: 10, stretch: -0.1f, stepA: 4, stepB: -3, drop: 2, shove: 2, glow: 1.2f);
+
+        // Two short steps with all its weight behind it, and through as it goes.
+        static readonly (Pose[] Frames, Stage[] Stages) Shove = Expand(Clasped,
+            (Stage.Slow, 2, P(8, 13, 0.75f, lean: 8, stretch: -0.1f, stepA: -4, stepB: 4, liftA: 2, drop: 2, shove: 2, glow: 1.4f)),
+            (Stage.Slow, 2, P(8, 14, 0.75f, lean: 10, stretch: -0.08f, stepA: 4, stepB: -5, liftB: 2, drop: 2, shove: 3, glow: 1.5f)),
+            (Stage.Slow, 1, P(8, 15, 0.7f, lean: 12, stretch: -0.12f, stepA: 5, stepB: -5, drop: 3, shove: 4, glow: 1.6f)),
+            (Stage.Strike, 1, P(5, 18, 0.65f, lean: 15, stretch: -0.1f, stepA: 7, stepB: -5, drop: 2, shove: 7, glow: 1.5f)),
+            (Stage.Rebound, 1, P(3, 17, 0.6f, lean: 13, stretch: -0.12f, stepA: 7, stepB: -4, drop: 3, shove: 7, glow: 1.3f)),
+            (Stage.Held, 2, P(1, 14, 0.5f, lean: 10, stretch: -0.1f, stepA: 5, stepB: -3, drop: 2, shove: 5)),
+            (Stage.Haul, 2, P(0, 6, 0.3f, lean: 5, stretch: -0.04f, stepA: 2, stepB: -2, drop: 1, shove: 2)),
+            (Stage.Return, 6, Rest));
+
+        // Heaved back off its heels, hand over hand, and sat down on them with it at its feet.
+        static readonly (Pose[] Frames, Stage[] Stages) Haul = Expand(Gripped,
+            (Stage.Slow, 2, P(3, 11, 0.6f, lean: -2, stretch: 0.02f, stepA: 3, stepB: -4, drop: 1, shove: 0, glow: 1.4f)),
+            (Stage.Slow, 2, P(5, 4, 0.7f, lean: -9, stretch: 0.03f, stepA: -2, stepB: 3, liftA: 2, drop: 1, shove: -4, glow: 1.5f)),
+            (Stage.Strike, 1, P(7, -1, 0.75f, lean: -12, stretch: -0.05f, stepA: -4, stepB: 3, drop: 2, shove: -7, glow: 1.5f)),
+            (Stage.Rebound, 1, P(5, -1, 0.7f, lean: -10, stretch: -0.12f, stepA: -4, stepB: 3, drop: 3, shove: -7, glow: 1.3f)),
+            (Stage.Held, 2, P(2, 0, 0.5f, lean: -7, stretch: -0.1f, stepA: -3, stepB: 2, drop: 3, shove: -5)),
+            (Stage.Return, 7, Rest));
+
         // ---- The entrance: asleep as a heap of stone, its eyes lit, its core lit, up on its feet, both fists hauled up
         // and the floor pounded. ----
 
@@ -873,6 +904,8 @@ namespace Game.Client
             WardenPose.Punch => Punch,
             WardenPose.Gouge => Gouge,
             WardenPose.Uppercut => Uppercut,
+            WardenPose.Shove => Shove,
+            WardenPose.Haul => Haul,
             _ => null,
         };
 
@@ -890,6 +923,8 @@ namespace Game.Client
             WardenPose.Coil => 14,
             WardenPose.Scoop => 10,
             WardenPose.Heave => 10,
+            WardenPose.Clasp => 10,
+            WardenPose.Grip => 10,
             WardenPose.Gather => 20,
             WardenPose.Brace => 8,
             WardenPose.Charge => 8,
@@ -926,6 +961,8 @@ namespace Game.Client
             WardenPose.Punch => WardenPose.Coil,
             WardenPose.Gouge => WardenPose.Scoop,
             WardenPose.Uppercut => WardenPose.Heave,
+            WardenPose.Shove => WardenPose.Clasp,
+            WardenPose.Haul => WardenPose.Grip,
             _ => WardenPose.Raise,
         };
 
@@ -996,6 +1033,19 @@ namespace Game.Client
                         (0, Rest),
                         (0.45f, P(-1, 2, 0.3f, lean: 1, stretch: -0.07f, drop: 1, glow: 1.1f)),
                         (1, Heaved));
+                case WardenPose.Clasp:
+                    // The arms opened wide, then closed round it.
+                    return Keys(t,
+                        (0, Rest),
+                        (0.45f, P(11, 5, -0.7f, lean: 1, stretch: 0.03f, stepA: 2, stepB: -1, glow: 1.1f)),
+                        (0.85f, Clasped),
+                        (1, Clasped));
+                case WardenPose.Grip:
+                    return Keys(t,
+                        (0, Rest),
+                        (0.4f, P(9, 7, -0.2f, lean: 3, stretch: 0.02f, stepA: 2, stepB: -1, glow: 1.1f)),
+                        (0.85f, Gripped),
+                        (1, Gripped));
                 case WardenPose.Gather:
                     // The biggest wind-up: arms spread wide, then both fists higher than ever, the core blazing.
                     return Keys(t,

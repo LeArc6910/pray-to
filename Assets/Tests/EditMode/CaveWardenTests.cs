@@ -5,9 +5,9 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The cave warden's pillars (Docs/Bosses.md 동굴 수호자, World.CaveWarden.cs): driven up where its fists land, toppled
-    // the way the blow says, their feet kicking up behind them; one onto the next; rolled out and back as they lie; and
-    // broken by its own charge.
+    // The cave warden's pillars (Docs/Bosses.md 동굴 수호자, World.CaveWarden.cs, World.CaveWarden.Lying.cs): driven up
+    // where its fists land and toppled the way the blow says; and what becomes of them once they are down: stood on while
+    // the floor shakes, rolled, hauled in, thrown over and swung round, and at last broken.
     public class CaveWardenTests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
@@ -92,7 +92,8 @@ namespace Game.Core.Tests
             {
                 Assert.IsTrue(rises.Any(r => Vec2.Distance(r.Mark.Position, fall.Mark.Position) < 0.01f), "each falls from where it stands");
                 Assert.IsFalse(fall.Mark.Contains(fall.Mark.Position - fall.Mark.Direction * 2, 0), "the way it falls, not behind it");
-                Assert.IsTrue(fall.Mark.Contains(fall.Mark.Position + fall.Mark.Direction * 12, 0), "its whole length");
+                Assert.IsTrue(fall.Mark.Contains(fall.Mark.Position + fall.Mark.Direction * 9, 0), "its whole length");
+                Assert.IsFalse(fall.Mark.Contains(fall.Mark.Position + fall.Mark.Direction * 11, 0), "and no farther than it is tall");
             }
             Assert.AreEqual(2, stood.Max());
             Assert.AreEqual(0, stood.Last(), "all of them down at the end");
@@ -130,25 +131,160 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, Pillars(world).Count(p => Vec2.Distance(p.Position, Home) > 7), "the whole round is down");
         }
 
-        [Test]
-        public void TheOneLyingRollsAwayAndComesBackOverTheSameFloor()
+        static List<BossProp> Fallen(World world) => world.Props.Where(p => p.Kind == PropKind.Fallen).ToList();
+
+        // One down on the floor, and quiet.
+        static World Down(out Boss boss, out Player player, out List<BossProp> fallen, int phase = 1)
         {
-            foreach (int phase in new[] { 1, 3 })
+            var world = Hall(phase, out boss, out player);
+            var one = player;
+            Strike(world, boss, "slam", 7, () => one.DodgeTicks = 2);
+            fallen = Fallen(world);
+            Assert.Greater(fallen.Count, 1);
+            return world;
+        }
+
+        [Test]
+        public void WhatHasFallenLiesThereForAWhile()
+        {
+            var world = Down(out var boss, out _, out var fallen);
+            Assert.AreEqual(3, fallen.Count);
+            foreach (var one in fallen)
             {
-                var world = Hall(phase, out var boss, out _);
-                var marks = Marks(world, boss, "rock_burst", 9);
-                var rise = marks.Single(m => m.Beat == "rise").Mark;
-                var fall = marks.Single(m => m.Beat == "fall" && Vec2.Distance(m.Mark.Position, rise.Position) < 0.01f).Mark;
-                Vec2 Middle(Hazard h) => h.Position + h.Direction * (h.Size / 2);
-                var way = marks.Where(m => m.Beat.StartsWith("roll")).Select(m => m.Mark).ToList();
-                Assert.AreEqual(4, way.Count);
-                Assert.IsTrue(way.All(m => Math.Abs(Apart(m.Direction, fall.Direction)) > 0.99f), $"phase {phase}: on its side, its own pillar and not one that stood there");
-                float Along(int i) => Vec2.Distance(Middle(way[i]), Middle(fall));
-                Assert.AreEqual(World.PillarRoll, Along(0), 0.02f);
-                Assert.AreEqual(2 * World.PillarRoll, Along(1), 0.02f);
-                Assert.AreEqual(World.PillarRoll, Along(2), 0.02f);
-                Assert.AreEqual(0, Along(3), 0.02f, "back where it fell");
+                Assert.IsTrue(world.OnFallen(boss.Id, one.Position));
+                var way = World.FallenWay(one.Order);
+                Assert.IsTrue(world.OnFallen(boss.Id, one.Position + way * (one.Radius - 0.2f)), "to its end");
+                var beside = one.Position + new Vec2(-way.Y, way.X) * (World.FallenHalf + 0.3f);
+                Assert.IsTrue(!world.OnFallen(boss.Id, beside) || fallen.Count(o => Vec2.Distance(o.Position, beside) < o.Radius) > 1, "and no wider than it is");
             }
+            Run(world, World.FallenSeconds + 0.5f, Quiet(boss));
+            Assert.AreEqual(0, Fallen(world).Count);
+        }
+
+        // The rule the whole fight turns on: up on what it threw down, the floor's shaking is not felt.
+        [Test]
+        public void TheFloorShakingIsNotFeltUpOnAFallenPillar()
+        {
+            foreach (bool up in new[] { true, false })
+            {
+                var world = Hall(2, out var boss, out var player);
+                bool hurt = false, shaken = false;
+                long lands = 0;
+                float calm = 0;
+                Strike(world, boss, "quake", 7.5f, () =>
+                {
+                    if (shaken && world.Tick >= lands - 1 && player.Health < calm) hurt = true;
+                    calm = player.Health;
+                    foreach (var h in world.Hazards.Where(h => h.Beat > 0 && boss.Attack.BeatAt(h.Beat).Id == "stomp" && world.Tick > h.ResolveTick - World.Ticks(1)))
+                    {
+                        var logs = Fallen(world);
+                        Assert.Greater(logs.Count, 0);
+                        var on = logs.OrderBy(l => Vec2.Distance(l.Position, h.Position)).First();
+                        player.Position = up ? on.Position
+                            : Enumerable.Range(0, 72).Select(i => h.Position + Vec2.FromAngle(i * MathF.PI / 36) * 4).First(at => !world.OnFallen(boss.Id, at));
+                        Assert.IsTrue(h.Contains(player.Position, 0));
+                        (shaken, lands) = (true, h.ResolveTick);
+                    }
+                });
+                Assert.IsTrue(shaken);
+                Assert.AreEqual(!up, hurt, up ? "up on it" : "on the floor");
+            }
+        }
+
+        [Test]
+        public void ThoseLyingRollOneWayAndComeBack()
+        {
+            var world = Hall(1, out var boss, out _);
+            var at = new List<List<Vec2>>();
+            string last = "";
+            var marks = Marks(world, boss, "rock_burst", 9, () =>
+            {
+                // Where they lie as each roll of the blow shows and after the last.
+                string beat = world.Hazards.Where(h => h.Beat > 0).Select(h => boss.Attack.BeatAt(h.Beat).Id).LastOrDefault() ?? "";
+                if (beat != last && (last.StartsWith("roll") || last == "stomp")) at.Add(Fallen(world).OrderBy(p => p.Id).Select(p => p.Position).ToList());
+                last = beat;
+            });
+            Assert.AreEqual(2, marks.Count(m => m.Beat == "roll"));
+            Assert.AreEqual(2, marks.Count(m => m.Beat == "rollback"));
+            var end = Fallen(world).OrderBy(p => p.Id).Select(p => p.Position).ToList();
+            foreach (var (roll, back) in marks.Where(m => m.Beat == "roll").Zip(marks.Where(m => m.Beat == "rollback"), (a, b) => (a.Mark, b.Mark)))
+                Assert.Greater(Math.Abs(Apart(roll.Direction, back.Direction)), 0.99f, "on its side all along");
+            var out1 = at.Last();
+            for (int i = 0; i < end.Count; i++) Assert.LessOrEqual(Vec2.Distance(out1[i], end[i]), World.PillarRoll + 0.05f);
+        }
+
+        // Every way of moving one leaves it lying where its mark was, and none leaves its boss's hall.
+        [TestCase("sweep", "flip")]
+        [TestCase("quake", "drag")]
+        [TestCase("rock_trail", "swing_a")]
+        [TestCase("shockwave", "rollin")]
+        [TestCase("charge", "roll")]
+        public void ItMovesWhatItThrewDownAndThatStaysWhereItPutIt(string attack, string beat)
+        {
+            var world = Hall(2, out var boss, out _);
+            Dictionary<int, Vec2> before = null;
+            var shown = new List<Hazard>();
+            Strike(world, boss, attack, 11, () =>
+            {
+                var mine = world.Hazards.Where(h => h.Beat > 0 && boss.Attack.BeatAt(h.Beat).Id == beat && !shown.Contains(h)).ToList();
+                shown.AddRange(mine);
+                // Where they lay just before the first of those marks came down.
+                if (shown.Count > 0 && world.Tick <= shown[0].ResolveTick - World.Ticks(0.75f)) before = Fallen(world).ToDictionary(p => p.Id, p => p.Position);
+            });
+            Assert.Greater(shown.Count, 0);
+            Assert.AreEqual(attack == "rock_trail" ? 3 : before.Count, shown.Count, "a mark for every one of them");
+            var after = Fallen(world).Where(p => before.ContainsKey(p.Id)).ToList();
+            Assert.Greater(after.Count, 0);
+            Assert.IsTrue(after.Any(p => Vec2.Distance(p.Position, before[p.Id]) > 1), "moved");
+            foreach (var one in after)
+            {
+                Assert.IsFalse(one.Lit, "and down again");
+                Assert.LessOrEqual(Vec2.Distance(one.Position, Home), boss.ArenaRadius);
+                if (attack != "rock_trail") Assert.IsTrue(shown.Any(h => h.Contains(one.Position, 0.3f)), "on its mark");
+            }
+            if (beat == "rollin")
+                foreach (var one in after) Assert.Less(Vec2.Distance(one.Position, Home), Vec2.Distance(before[one.Id], Home) + 0.01f, "in on the middle");
+        }
+
+        [Test]
+        public void ItsShatteringBreaksEveryOneThatLies()
+        {
+            var world = Down(out var boss, out _, out var fallen, 3);
+            int most = 0, own = 0;
+            var old = fallen.Select(p => p.Id).ToHashSet();
+            Assert.IsTrue(world.ForceAttack(boss, "core_burst"));
+            Run(world, 0.2f);
+            Assert.IsFalse(Fallen(world).Any(p => old.Contains(p.Id)), "one raised about the middle has the hall to itself");
+            Run(world, 14, () =>
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = World.Ticks(5);
+                most = Math.Max(most, Fallen(world).Count);
+                own = Fallen(world).Count;
+            });
+            Assert.GreaterOrEqual(most, 3);
+            Assert.AreEqual(0, own);
+        }
+
+        [Test]
+        public void ASmallThingOfItsOwnIsFlattenedUnderOne()
+        {
+            var world = Hall(1, out var boss, out _);
+            Enemy slime = null;
+            bool under = false;
+            Strike(world, boss, "slam", 7, () =>
+            {
+                var fall = world.Hazards.FirstOrDefault(h => h.Beat > 0 && boss.Attack.BeatAt(h.Beat).Id.StartsWith("fall"));
+                if (fall == null || slime != null && slime.IsDead) return;
+                if (slime == null)
+                {
+                    slime = world.SpawnEnemy(Monsters.Shipped.Find("slime"), fall.Position + fall.Direction * 4);
+                    slime.FromBoss = true;
+                }
+                slime.Position = fall.Position + fall.Direction * 4;
+                under = true;
+            });
+            Assert.IsTrue(under);
+            Assert.IsTrue(slime.IsDead);
         }
 
         [Test]
@@ -188,7 +324,11 @@ namespace Game.Core.Tests
             foreach (string attack in new[] { "slam", "sweep", "rock_burst", "rock_trail", "quake", "shockwave", "meteor", "rockfall", "core_burst" })
             {
                 var world = Hall(3, out var boss, out _);
-                Strike(world, boss, attack, 12, () => Assert.LessOrEqual(Pillars(world).Count, BossTerrainSheet.MaxProps, attack));
+                Strike(world, boss, attack, 12, () => 
+                {
+                    Assert.LessOrEqual(Pillars(world).Count, BossTerrainSheet.MaxProps, attack);
+                    Assert.LessOrEqual(Fallen(world).Count, World.MostFallen, attack);
+                });
                 Assert.AreEqual(0, Pillars(world).Count(p => Vec2.Distance(p.Position, Home) > 10), attack + ": on the floor");
             }
         }
@@ -199,7 +339,8 @@ namespace Game.Core.Tests
             List<Vec2> Of(ulong seed)
             {
                 var world = Hall(3, out var boss, out _, seed);
-                return Marks(world, boss, "meteor", 7).Select(m => m.Mark.Position + m.Mark.Direction).ToList();
+                var marks = Marks(world, boss, "meteor", 7).Concat(Marks(world, boss, "rock_burst", 9));
+                return marks.Select(m => m.Mark.Position + m.Mark.Direction).Concat(Fallen(world).Select(p => p.Position)).ToList();
             }
             CollectionAssert.AreEqual(Of(5), Of(5));
         }

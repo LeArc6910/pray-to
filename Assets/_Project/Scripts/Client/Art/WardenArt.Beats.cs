@@ -29,30 +29,30 @@ namespace Game.Client
         {
             bool Is(string name) => beat.StartsWith(name, StringComparison.Ordinal);
             if (attack == "charge" || Is("butt") || Is("pair")) return null;
-            // A pillar driven up out of the floor, punched loose of it, or shaken up by both fists.
+            // A pillar driven up out of the floor: punched loose of it, thrown up, or shaken up by both fists.
             if (Is("rise"))
                 return (attack, beat) switch
                 {
-                    ("rockfall", "rise_b") or ("core_burst", "rise_b") => (WardenPose?)null,
-                    ("slam", _) or ("shockwave", "rise") or ("core_burst", "rise_c") => WardenPose.Slam,
+                    ("rockfall", "rise_b") => (WardenPose?)null,
+                    ("slam", _) or ("shockwave", _) => WardenPose.Slam,
                     ("rock_trail", _) => WardenPose.Gouge,
                     ("meteor", _) or ("rockfall", "rise_a") => WardenPose.Uppercut,
                     ("core_burst", _) => WardenPose.Burst,
                     _ => WardenPose.Punch,
                 };
-            // Backhanded over, one or all.
-            if (Is("fall") || beat == "one" || beat == "next" || beat == "arm") return WardenPose.Sweep;
-            return beat switch
-            {
-                "gouge" or "roll" => WardenPose.Gouge,
-                "rollback" or "foot" or "you" => WardenPose.Stomp,
-                "pound" or "heart" or "last" => WardenPose.Pound,
-                _ => (WardenPose?)null,
-            };
+            // Its arms round one that stands or lies, and its weight behind it.
+            if (Is("fall") || Is("onto") || Is("next") || Is("you") || Is("roll")) return WardenPose.Shove;
+            if (Is("drag")) return WardenPose.Haul;
+            if (Is("flip")) return WardenPose.Uppercut;
+            if (Is("arm") || Is("swing")) return WardenPose.Sweep;
+            // The floor shaken under them: a foot for its own surroundings, both fists for the whole hall, its core for the last.
+            if (Is("shatter")) return attack == "core_burst" ? WardenPose.Burst : WardenPose.Pound;
+            if (Is("stomp")) return attack == "shockwave" ? WardenPose.Pound : WardenPose.Stomp;
+            return null;
         }
 
         // One blow that runs on by itself after it has begun: the line goes over, the pillar rolls on.
-        public static bool RunsOn(string beat) => beat == "one" || beat == "next" || beat == "roll" || beat == "rollback";
+        public static bool RunsOn(string beat) => beat == "next" || beat.StartsWith("roll", StringComparison.Ordinal);
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokePose(IReadOnlyList<WardenStroke> strokes, float now, out WardenPose pose, out int frame, out WardenStroke stroke)

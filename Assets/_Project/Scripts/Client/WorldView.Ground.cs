@@ -234,7 +234,7 @@ namespace Game.Client
         const float PillarRiseSeconds = 0.25f;
 
         // Standing things seen now, for the playtests (each kind).
-        public int PropsShownOf(PropKind kind) => _propsKnown.Values.Count(p => p.Kind == kind) + (kind == PropKind.Pillar ? _wardenColumns.Count : 0);
+        public int PropsShownOf(PropKind kind) => _propsKnown.Values.Count(p => p.Kind == kind) + (kind == PropKind.Pillar ? _wardenColumns.Count : kind == PropKind.Fallen ? _wardenLying.Count : 0);
 
         // BE7: a gimmick's thing looks as its boss's arena does. A prop does not say whose it is, so it takes the look of
         // the boss it stands nearest (kept once found, a boss does not change).

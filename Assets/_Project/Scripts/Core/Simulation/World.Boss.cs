@@ -1703,6 +1703,8 @@ namespace Game.Core
                     burst ??= new HashSet<int>();
                     hit.RemoveAll(p => !burst.Add(p.Id));
                 }
+                // Before a finisher's one blow is counted: who was up on a pillar has not had it yet (World.CaveWarden.cs).
+                if (hazard.SparesLying) hit.RemoveAll(p => OnFallen(hazard.Source, p.Position));
                 if (hazard.Group != 0)
                 {
                     grouped ??= new HashSet<(int, int)>();

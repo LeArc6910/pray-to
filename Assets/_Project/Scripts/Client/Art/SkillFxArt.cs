@@ -195,6 +195,9 @@ namespace Game.Client
         Blackfire,
         // Its flames alone, turned inside out: a hot edge round a heart that is nearly black.
         Blackflame,
+        // The cave warden's temple: grey-green stone long under moss, and the moss itself.
+        MossStone,
+        Moss,
     }
 
     static partial class SkillFxArt
@@ -227,6 +230,8 @@ namespace Game.Client
             new[] { Rgba.Hex("#3A6A20"), Rgba.Hex("#6FB848"), Rgba.Hex("#B4E070"), Rgba.Hex("#F4FFC8") },
             new[] { Rgba.Hex("#2C0E42"), Rgba.Hex("#841A4E"), Rgba.Hex("#E63A2E"), Rgba.Hex("#FFC890") },
             new[] { Rgba.Hex("#F0502E"), Rgba.Hex("#9A1C50"), Rgba.Hex("#4A1468"), Rgba.Hex("#1C0A2C") },
+            new[] { Rgba.Hex("#3E4636"), Rgba.Hex("#747A66"), Rgba.Hex("#A9AA92"), Rgba.Hex("#DAD6C0") },
+            new[] { Rgba.Hex("#264E1F"), Rgba.Hex("#3F6E33"), Rgba.Hex("#65864C"), Rgba.Hex("#A2B87C") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

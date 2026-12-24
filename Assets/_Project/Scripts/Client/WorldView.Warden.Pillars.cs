@@ -6,13 +6,15 @@ using UnityEngine;
 namespace Game.Client
 {
     // ---- The cave warden's pillars (Docs/Bosses.md 동굴 수호자): driven up out of the floor, leaning further and further
-    // as the mark of their fall fills, lying along it with their drums scattered to its end, their foot kicked back, and
-    // rolled over the hall. The rules are World.CaveWarden.cs; one that stands comes as a prop, the rest is told by the
-    // marks. ----
+    // as the mark of their fall fills, and lying there after it: rolled, hauled in, heaved over its head and swung about
+    // its foot. The rules are World.CaveWarden.cs; one that stands and one that lies come as props, the rest (the drums
+    // broken off a head, a foot kicked back) is told by the marks. ----
     sealed partial class WorldView
     {
         const string WardenId = "cave_warden";
-        const float WardenOneBeat = 0.25f, WardenEmerge = 0.16f, WardenRollSeconds = 0.42f, WardenLogFades = 0.4f;
+        const float WardenOneBeat = 0.25f, WardenEmerge = 0.16f, WardenLogFades = 0.4f;
+        // How far its drums turn over for a tile it is rolled, in steps of its picture.
+        const float WardenRollTurns = WardenArt.ColumnTurns / (2 * Mathf.PI * 0.8f);
 
         readonly List<WardenStroke> _wardenStrokes = new List<WardenStroke>();
         readonly HashSet<int> _wardenSeen = new HashSet<int>();
@@ -35,32 +37,49 @@ namespace Game.Client
             public float Shown, Lands, Told;
         }
 
+        // One that lies there (PropKind.Fallen), as it is drawn: its middle, the way from its foot to its head in degrees,
+        // how far it has rolled, and where it was before it was heaved over.
+        sealed class WardenLying
+        {
+            public SpriteRenderer Shaft, Head;
+            public Vector3 At, From;
+            public float Angle, Half, Turned, Born, Kicked = -1, Strained = -1, Heaved;
+            // Which side of itself it last went to, seen along it.
+            public int Side = 1;
+            public bool Seen, Up;
+
+            public Vector3 Way => new Vector3(Mathf.Cos(Angle * Mathf.Deg2Rad), Mathf.Sin(Angle * Mathf.Deg2Rad), 0);
+            public Vector3 Foot => At - Way * Half;
+        }
+
+        // The drums broken off one: how far out along it from its foot (behind it below 0), aside, and since when they fly.
         sealed class WardenLog
         {
-            public int Cause;
-            // Its middle as it is drawn and where that goes, the middle of the whole mark being Reach / 2 from the foot.
-            public Vector3 Foot, From, Goal;
-            public Vector3 Way;
-            public float Reach, Since, Until, Rolls = -1, Kicked = -1, Turned;
-            public SpriteRenderer Shaft;
-            // The drums broken off it: how far out along it (behind the foot below 0), aside, and since when they fly.
+            public Vector3 Foot, Way;
+            public float Until;
             public readonly List<(SpriteRenderer Renderer, float Out, float Aside, float Since)> Drums = new List<(SpriteRenderer, float, float, float)>();
         }
 
         readonly Dictionary<int, WardenColumn> _wardenColumns = new Dictionary<int, WardenColumn>();
         readonly Dictionary<int, WardenLean> _wardenLeans = new Dictionary<int, WardenLean>();
+        readonly Dictionary<int, WardenLying> _wardenLying = new Dictionary<int, WardenLying>();
         readonly List<WardenLog> _wardenLogs = new List<WardenLog>();
+        // Until when the mark of a blow not felt up on one is out, and how far it is; and when they were last broken.
+        float _wardenHaven = -1, _wardenHavenProgress, _wardenBroke = -10;
 
-        // For the playtests: pillars standing, lying, and how many have risen, fallen, kicked back and rolled.
+        // For the playtests: pillars standing, lying, and how many blows it made and have fallen, kicked back, been moved
+        // and been broken by it.
         public int WardenPillarsUp => _wardenColumns.Count;
-        public int WardenPillarsDown => _wardenLogs.Count;
+        public int WardenPillarsDown => _wardenLying.Count;
         public int WardenSwings { get; private set; }
         public int WardenPillarsFell { get; private set; }
         public int WardenHeels { get; private set; }
         public int WardenRolls { get; private set; }
+        public int WardenShatters { get; private set; }
 
         static bool WardenBeat(BossBeat beat, params string[] names) => names.Any(n => beat.Id.StartsWith(n, System.StringComparison.Ordinal));
-        static bool WardenTopples(BossBeat beat) => WardenBeat(beat, "fall", "one", "next", "pair", "you");
+        static bool WardenMoves(BossBeat beat) => WardenBeat(beat, "roll", "drag", "flip", "swing");
+        static bool WardenTopples(BossBeat beat) => WardenBeat(beat, "fall", "next", "pair", "you", "onto");
 
         // The marks on the floor made into blows to come. Ones called off are dropped.
         void TrackWardenMarks()
@@ -76,9 +95,11 @@ namespace Game.Client
                 _wardenSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 bool ran = WardenArt.RunsOn(beat.Id);
                 if (_wardenStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < WardenOneBeat))) continue;
-                // Turned to where the pillar comes up or stands; the way of its arm for its own sweeps.
-                var way = hazard.Shape == HazardShape.Cone ? hazard.Direction : Vec2.Zero;
-                if (hazard.Shape != HazardShape.Cone && blow != WardenPose.Pound && blow != WardenPose.Stomp && FindWarden() is Vector3 stands)
+                // Turned to where the pillar comes up; the way it pushes one or its arm goes. What it rolls or swings it stands
+                // behind, turned by the rules themselves.
+                bool pushes = WardenTopples(beat) || WardenBeat(beat, "drag", "flip", "arm");
+                var way = pushes ? hazard.Direction : Vec2.Zero;
+                if (!pushes && !WardenMoves(beat) && blow != WardenPose.Pound && blow != WardenPose.Stomp && FindWarden() is Vector3 stands)
                     way = new Vec2(hazard.Position.X - stands.x, hazard.Position.Y - stands.y);
                 _wardenStrokes.Add(new WardenStroke(hazard.Cause, hazard.Beat, now, lands, blow, way.Length > 0.3f ? way.Normalized : Vec2.Zero));
             }
@@ -120,13 +141,7 @@ namespace Game.Client
             var c = new BossContext { Ramp = FxRamp.Dust, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Progress = progress, Seed = hazard.Id & 0xFFFF };
             float seconds = hazard.Duration / (float)World.TicksPerSecond, lands = Time.time + (1 - progress) * seconds;
             if (WardenBeat(beat, "rise")) _bossDraws.Add((BossFx.WardenRising, c, at));
-            else if (WardenBeat(beat, "butt"))
-            {
-                _bossDraws.Add((BossFx.WardenHeel, c, at));
-                // It lies there until its foot has kicked, however long that is told.
-                foreach (var log in _wardenLogs)
-                    if ((log.Foot - at).sqrMagnitude < 0.5f) log.Until = Mathf.Max(log.Until, lands + 0.6f);
-            }
+            else if (WardenBeat(beat, "butt")) _bossDraws.Add((BossFx.WardenHeel, c, at));
             else if (WardenTopples(beat))
             {
                 if (!_wardenLeans.TryGetValue(hazard.Id, out var lean))
@@ -134,19 +149,38 @@ namespace Game.Client
                 (lean.Lands, lean.Told) = (lands, Time.time);
                 if (progress > 0.3f && KyleOnce(_wardenCreaked, hazard.Cause * 256 + hazard.Beat, 0.35f)) Hear(Sound.WardenCreak, at, 0.6f);
             }
-            else if (WardenBeat(beat, "roll") && lands - Time.time <= WardenRollSeconds)
+            else if (WardenMoves(beat))
             {
-                var log = _wardenLogs.LastOrDefault(l => l.Cause == hazard.Cause);
-                var goal = at + At3(hazard.Direction) * (hazard.Size / 2);
-                if (log == null || (log.Goal - goal).sqrMagnitude < 0.05f) return;
-                (log.From, log.Goal, log.Rolls) = (log.Foot + log.Way * (log.Reach / 2), goal, Time.time);
-                log.Until = Mathf.Max(log.Until, Time.time + 2.6f);
+                // It has hold of it: the stone grinds where it lies.
+                if (progress < 0.35f || !(NearestLying(at + (hazard.Shape == HazardShape.Cone ? Vector3.zero : At3(hazard.Direction) * (hazard.Size / 2))) is WardenLying lying)) return;
+                lying.Strained = Time.time;
+                if (KyleOnce(_wardenCreaked, hazard.Cause * 256 + hazard.Beat, 0.35f)) Hear(Sound.WardenCreak, at, 0.45f);
             }
+            else if (WardenBeat(beat, "stomp", "shatter")) (_wardenHaven, _wardenHavenProgress) = (lands, progress);
         }
 
-        // One of its pillars standing; false for any other prop.
+        // The one that lies nearest a point, by any part of it; null with none.
+        WardenLying NearestLying(Vector3 at)
+        {
+            WardenLying nearest = null;
+            float best = 3;
+            foreach (var one in _wardenLying.Values)
+            {
+                var way = one.Way;
+                float far = (one.At + way * Mathf.Clamp(Vector3.Dot(at - one.At, way), -one.Half, one.Half) - at).magnitude;
+                if (far < best) (nearest, best) = (one, far);
+            }
+            return nearest;
+        }
+
+        // One of its pillars, standing or lying; false for any other prop.
         bool DrawWardenColumn(PropState prop)
         {
+            if (prop.Kind == PropKind.Fallen)
+            {
+                DrawWardenLying(prop);
+                return true;
+            }
             if (prop.Kind != PropKind.Pillar || !_wardenColumns.ContainsKey(prop.Id) && _bossInView?.Id != WardenId) return false;
             var at = At3(prop.Position);
             if (!_wardenColumns.TryGetValue(prop.Id, out var column))
@@ -171,6 +205,64 @@ namespace Game.Client
             return true;
         }
 
+        void DrawWardenLying(PropState prop)
+        {
+            float now = Time.time, angle = World.FallenWay(prop.Order).Angle * Mathf.Rad2Deg;
+            var at = At3(prop.Position);
+            if (!_wardenLying.TryGetValue(prop.Id, out var log))
+                _wardenLying[prop.Id] = log = new WardenLying { Shaft = Renderer(_root.transform, "Pillar", null, Color.white), Head = Renderer(_root.transform, "Drum", null, Color.white), At = at, From = at, Angle = angle, Half = prop.Radius, Born = now };
+            (log.Seen, log.Half) = (true, prop.Radius);
+            var was = log.At;
+            float follow = 1 - Mathf.Exp(-22 * Time.deltaTime);
+            log.At = Vector3.Lerp(log.At, at, follow);
+            log.Angle += Mathf.DeltaAngle(log.Angle, angle) * follow;
+            if (!prop.Lit && !log.Up) log.From = log.At;
+            var gone = at - log.From;
+            Vector3 foot = log.Foot, way = log.Way;
+            int over = WardenArt.ColumnLeans, order = 37;
+            float jump = 0, fell = now - log.Born, heaved = gone.magnitude / (2 * log.Half);
+            if (prop.Lit && heaved > 0.01f || log.Up && (log.At - at).sqrMagnitude > 0.02f)
+            {
+                // Up on its end and over it: it stands there halfway.
+                heaved = log.Heaved = Mathf.Max(log.Heaved, Mathf.Clamp01((log.At - log.From).magnitude / (2 * log.Half)));
+                var toward = gone.normalized;
+                foot = log.From + toward * log.Half;
+                way = heaved < 0.5f ? -toward : toward;
+                over = Mathf.RoundToInt(WardenArt.ColumnLeans * Mathf.Abs(1 - 2 * heaved));
+                order = FootOrder(foot.y - 0.45f);
+                log.Up = true;
+                log.Angle = angle;
+            }
+            else
+            {
+                if (log.Up) (log.Up, log.From, log.Heaved, log.Born, fell) = (false, at, 0, now, 0);
+                float aside = Vector3.Dot(log.At - was, new Vector3(-way.y, way.x, 0));
+                log.Turned += aside * WardenRollTurns;
+                if (Mathf.Abs(aside) > 0.004f) log.Side = aside > 0 ? 1 : -1;
+                // Its foot kicked: it jumps and settles. A moment after it lands it bounces once.
+                if (log.Kicked >= 0 && now - log.Kicked < 0.24f) jump = 4 * 0.35f * (now - log.Kicked) / 0.24f * (1 - (now - log.Kicked) / 0.24f);
+                if (fell < 0.14f) jump += 4 * 0.12f * fell / 0.14f * (1 - fell / 0.14f);
+            }
+            bool strained = now - log.Strained < 0.1f, moving = (log.At - was).sqrMagnitude > 1e-6f, haven = now < _wardenHaven;
+            float shake = strained && !moving ? Mathf.Sin(now * 62) * 0.035f : 0;
+            int hot = haven ? 2 : strained || moving || fell < 0.5f ? 1 : 0, turn = Mathf.RoundToInt(log.Turned);
+            log.Shaft.sprite = WardenColumnSprite(WardenWay(way), over, turn, hot);
+            log.Shaft.transform.localPosition = foot + new Vector3(shake, jump, 0);
+            // Lying, it is under everyone.
+            log.Shaft.sortingOrder = order;
+            // What of its length is past the drums that held together: the broken head, a little askew.
+            float bare = WardenArt.ColumnLies / Ppu, past = 2 * log.Half - bare;
+            log.Head.enabled = over == WardenArt.ColumnLeans && past > 0.3f;
+            if (log.Head.enabled)
+            {
+                log.Head.sprite = WardenColumnSprite((WardenWay(way) + 2) % WardenArt.ColumnWays, WardenArt.ColumnLeans, turn + 5, 0, 4, 1, 4);
+                log.Head.transform.localPosition = foot + way * (2 * log.Half - 1.25f) + new Vector3(-way.y, way.x, 0) * 0.12f + new Vector3(shake, jump * 0.5f, 0);
+                log.Head.sortingOrder = order - 1;
+            }
+            if (haven && over == WardenArt.ColumnLeans)
+                _bossDraws.Add((BossFx.WardenHaven, new BossContext { Dir = log.Angle, Size = 2 * log.Half * Ppu, Width = 2 * World.FallenHalf * Ppu, Progress = _wardenHavenProgress }, log.At));
+        }
+
         // Those no longer standing (fallen where they were told to, or broken), and all that lies.
         void DrawWardenFallen()
         {
@@ -192,6 +284,19 @@ namespace Game.Client
                 foreach (var column in _wardenColumns.Values) column.Seen = false;
             }
             foreach (int id in _wardenLeans.Where(l => Time.time > l.Value.Told + 0.5f).Select(l => l.Key).ToList()) _wardenLeans.Remove(id);
+            foreach (int id in _wardenLying.Where(l => !l.Value.Seen).Select(l => l.Key).ToList())
+            {
+                // Broken under its fists, or crumbled away in its own time.
+                var log = _wardenLying[id];
+                _wardenLying.Remove(id);
+                Object.Destroy(log.Shaft.gameObject);
+                Object.Destroy(log.Head.gameObject);
+                bool broken = Time.time - _wardenBroke < 0.5f;
+                AddBossFx(BossFx.WardenShattered, log.At, new BossContext { Dir = log.Angle, Size = 2 * log.Half * Ppu, Big = broken, Seed = id & 0xFFFF });
+                if (broken) WardenShatters++;
+                if (broken ? KyleOnce(_wardenStruck, -1, 0.2f) : KyleOnce(_wardenStruck, -2, 0.5f)) Hear(Sound.WardenShatter, log.At, broken ? 1 : 0.35f);
+            }
+            foreach (var log in _wardenLying.Values) log.Seen = false;
             for (int i = _wardenLogs.Count - 1; i >= 0; i--)
                 if (!DrawWardenLog(_wardenLogs[i])) _wardenLogs.RemoveAt(i);
         }
@@ -201,34 +306,12 @@ namespace Game.Client
             float now = Time.time, left = log.Until - now;
             if (left <= 0)
             {
-                Object.Destroy(log.Shaft.gameObject);
                 foreach (var drum in log.Drums) Object.Destroy(drum.Renderer.gameObject);
                 return false;
             }
             var tint = new Color(1, 1, 1, Mathf.Clamp01(left / WardenLogFades));
             int way = WardenWay(log.Way);
             var aside = new Vector3(-log.Way.y, log.Way.x, 0);
-            if (log.Rolls >= 0)
-            {
-                float p = Mathf.Clamp01((now - log.Rolls) / WardenRollSeconds);
-                var middle = Vector3.Lerp(log.From, log.Goal, p * p * (3 - 2 * p));
-                var foot = middle - log.Way * (log.Reach / 2);
-                log.Turned += Vector3.Dot(foot - log.Foot, aside) / (2 * Mathf.PI * 0.8f) * WardenArt.ColumnTurns;
-                log.Foot = foot;
-                if (p >= 1) log.Rolls = -1;
-            }
-            // Its foot kicked: it jumps and settles.
-            float jump = 0;
-            if (log.Kicked >= 0 && now - log.Kicked < 0.24f) jump = 4 * 0.35f * (now - log.Kicked) / 0.24f * (1 - (now - log.Kicked) / 0.24f);
-            // A moment after it lands it bounces once.
-            float fell = now - log.Since;
-            if (fell < 0.14f) jump += 4 * 0.12f * fell / 0.14f * (1 - fell / 0.14f);
-            int turn = Mathf.RoundToInt(log.Turned), hot = fell < 0.5f || log.Rolls >= 0 ? 1 : 0;
-            log.Shaft.sprite = WardenColumnSprite(way, WardenArt.ColumnLeans, turn, hot);
-            log.Shaft.transform.localPosition = log.Foot + new Vector3(0, jump, 0);
-            log.Shaft.color = tint;
-            // Lying, it is under everyone.
-            log.Shaft.sortingOrder = 37;
             foreach (var (renderer, reach, off, since) in log.Drums)
             {
                 float t = now - since, p = Mathf.Clamp01(t / 0.34f), eased = 1 - (1 - p) * (1 - p);
@@ -236,26 +319,19 @@ namespace Game.Client
                 renderer.enabled = t >= 0;
                 renderer.transform.localPosition = log.Foot + log.Way * Mathf.Lerp(start, reach, eased) + aside * (off * eased) + new Vector3(0, 4 * 0.7f * p * (1 - p), 0);
                 int lies = (way + Mathf.RoundToInt(off * 5) + WardenArt.ColumnWays) % WardenArt.ColumnWays;
-                renderer.sprite = WardenColumnSprite(lies, WardenArt.ColumnLeans, turn + Mathf.RoundToInt(7 * eased), 0, 4, 1, 2 + (Mathf.Abs(Mathf.RoundToInt(reach * 3)) & 3));
+                renderer.sprite = WardenColumnSprite(lies, WardenArt.ColumnLeans, Mathf.RoundToInt(7 * eased), 0, 4, 1, 2 + (Mathf.Abs(Mathf.RoundToInt(reach * 3)) & 3));
                 renderer.color = tint;
-                renderer.sortingOrder = p < 1 ? FootOrder(renderer.transform.localPosition.y) : 38;
+                renderer.sortingOrder = p < 1 ? FootOrder(renderer.transform.localPosition.y) : 36;
             }
             return true;
         }
 
-        // Down it comes along its mark: the shaft in one piece from its foot, its head in drums on to the end.
-        void LayWardenLog(HazardState hazard, bool heel, bool rolls)
+        void ScatterDrums(Vector3 foot, Vector3 way, float seconds, params (float Out, float Aside)[] drums)
         {
-            var log = new WardenLog
-            {
-                Cause = hazard.Cause, Foot = At3(hazard.Position), Way = At3(hazard.Direction), Reach = hazard.Size, Since = Time.time,
-                Until = Time.time + (rolls ? 3.6f : heel ? 3.2f : 1.3f), Shaft = Renderer(_root.transform, "Pillar", null, Color.white),
-            };
-            log.Goal = log.Foot + log.Way * (log.Reach / 2);
-            float bare = WardenArt.ColumnLies / Ppu;
-            int drums = Mathf.Clamp(Mathf.FloorToInt((hazard.Size - bare) / 1.7f), 0, 4);
-            for (int i = 0; i < drums; i++)
-                log.Drums.Add((Renderer(_root.transform, "Drum", null, Color.white), bare + (hazard.Size - bare - 0.3f) * (i + 0.65f) / drums - 0.4f, ((i & 1) == 0 ? 1 : -1) * Random.Range(0.15f, 0.7f), Time.time + 0.02f * i));
+            if (drums.Length == 0) return;
+            var log = new WardenLog { Foot = foot, Way = way, Until = Time.time + seconds };
+            for (int i = 0; i < drums.Length; i++)
+                log.Drums.Add((Renderer(_root.transform, "Drum", null, Color.white), drums[i].Out, drums[i].Aside, Time.time + 0.02f * i));
             _wardenLogs.Add(log);
         }
 
@@ -276,7 +352,7 @@ namespace Game.Client
             }
             if (WardenBeat(beat, "rise"))
             {
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false);
+                BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
                 AddBossFx(BossFx.WardenBurstOut, at, c);
                 Jolt(0.03f, 0.22f);
                 if (once) Hear(Sound.WardenRise, at);
@@ -284,9 +360,11 @@ namespace Game.Client
             }
             if (WardenTopples(beat))
             {
-                var beats = _client.BossAttackOf(WardenId, attack)?.Beats;
-                bool Then(string name) => beats != null && beats.Any(b => WardenBeat(b, name));
-                LayWardenLog(hazard, Then("butt"), Then("roll"));
+                // The whole length it was marked for is felt: what is past the pillar itself, its broken head rolls on over.
+                BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
+                float length = Mathf.Min(hazard.Size, World.FallenLength);
+                ScatterDrums(at, At3(hazard.Direction), 1.3f, Enumerable.Range(0, Mathf.Clamp(Mathf.RoundToInt((hazard.Size - length) / 1.1f), 0, 3))
+                    .Select(i => (length + 0.6f + 1.1f * i, ((i & 1) == 0 ? 1 : -1) * Random.Range(0.15f, 0.7f))).ToArray());
                 AddBossFx(BossFx.WardenFell, at, c);
                 WardenPillarsFell++;
                 Jolt(0.05f, hazard.Width > 6 ? 0.42f : 0.3f);
@@ -296,52 +374,50 @@ namespace Game.Client
             if (WardenBeat(beat, "butt"))
             {
                 AddBossFx(BossFx.WardenKick, at, c);
-                var log = _wardenLogs.Where(l => (l.Foot - at).sqrMagnitude < 0.5f).OrderByDescending(l => l.Since).FirstOrDefault();
-                if (log != null)
-                {
-                    log.Kicked = Time.time;
-                    log.Until = Mathf.Max(log.Until, Time.time + 1.1f);
-                    for (int i = 0; i < 3; i++)
-                        log.Drums.Add((Renderer(_root.transform, "Drum", null, Color.white), -hazard.Size * (0.38f + 0.25f * i), (i - 1) * hazard.Width * 0.27f, Time.time + 0.02f * i));
-                }
+                if (NearestLying(at) is WardenLying kicked) kicked.Kicked = Time.time;
+                ScatterDrums(at, -At3(hazard.Direction), 1.1f, Enumerable.Range(0, 3).Select(i => (-hazard.Size * (0.38f + 0.25f * i), (i - 1) * hazard.Width * 0.27f)).ToArray());
                 WardenHeels++;
                 Jolt(0.03f, 0.26f);
                 if (once) Hear(Sound.WardenHeel, at);
                 return true;
             }
-            if (WardenBeat(beat, "roll"))
+            if (WardenMoves(beat))
             {
                 // Which side it came from: from its boss, or back to it.
-                var log = _wardenLogs.LastOrDefault(l => l.Cause == hazard.Cause);
-                var along = At3(hazard.Direction);
-                c.Count = log == null || Vector3.Dot(new Vector3(-along.y, along.x, 0), log.Goal - log.From) >= 0 ? 1 : -1;
-                AddBossFx(BossFx.WardenGrind, at, c);
+                var one = NearestLying(at + (hazard.Shape == HazardShape.Cone ? Vector3.zero : At3(hazard.Direction) * (hazard.Size / 2)));
+                c.Count = one == null || Vector3.Dot(one.Way, At3(hazard.Direction)) * one.Side >= 0 ? 1 : -1;
+                bool swung = WardenBeat(beat, "swing"), over = WardenBeat(beat, "flip"), hauled = WardenBeat(beat, "drag");
+                if (over || swung) BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
+                if (swung) (c.Dir, c.Width) = (hazard.Direction.Angle * Mathf.Rad2Deg, hazard.Width);
+                AddBossFx(swung ? BossFx.WardenSwung : over ? BossFx.WardenFell : hauled ? BossFx.WardenDragged : BossFx.WardenGrind, at, c);
                 WardenRolls++;
-                Jolt(0, 0.28f);
-                if (once) Hear(Sound.WardenRoll, at);
+                Jolt(over ? 0.05f : 0, over ? 0.42f : 0.28f);
+                if (once) Hear(over ? Sound.WardenTopple : hauled || swung ? Sound.WardenDrag : Sound.WardenRoll, at);
                 return true;
             }
             if (hazard.Shape == HazardShape.Cone)
             {
                 // Its arm, right round: a smear of dust, dust rolling off its arc, stones flung on.
-                BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false);
+                BlastLanded(hazard, FxRamp.MossStone, sparks: false, light: false);
                 c.Width = hazard.Width;
                 AddBossFx(BossFx.Sweep, at, c);
                 Jolt(0.07f, 0.32f);
                 if (once) Hear(Sound.Thump, at, 1);
                 return true;
             }
-            // Its fists or its foot on the floor; its core blazing through the cracks for the greater ones.
-            bool core = WardenBeat(beat, "heart", "last");
-            BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-            c.Big = core;
-            AddBossFx(BossFx.Slam, at, c);
+            // Its fists or its foot on the floor, the temple's tiles thrown up by it; the gold of its core in their joints for
+            // the ones that break all that lies there.
+            bool core = WardenBeat(beat, "shatter");
+            if (core) _wardenBroke = Time.time;
+            _wardenHaven = -1;
+            BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false, strength: 0.62f);
+            (c.Big, c.Plain) = (core, core && attack == "core_burst");
+            AddBossFx(BossFx.WardenQuake, at, c);
             Impact(at, core ? 1.4f : 1);
             if (core)
             {
-                if (attack == "core_burst") AddBossFx(BossFx.WardenBurst, at, new BossContext { Size = hazard.Size * Ppu });
-                AddFlash(at + new Vector3(0, 0.8f, 0), hazard.Size * 0.6f, AmberColor, FlashKind.Impact);
-                ScreenFlash(new Color(1, 0.85f, 0.55f, beat.Id == "last" ? 0.35f : 0.2f), 0.08f);
+                AddFlash(at + new Vector3(0, 0.8f, 0), hazard.Size * 0.5f, AmberColor, FlashKind.Impact);
+                ScreenFlash(new Color(1, 0.94f, 0.74f, attack == "core_burst" ? 0.3f : 0.2f), 0.08f);
             }
             Jolt(0.07f, core ? 0.5f : 0.36f);
             if (once) Hear(Sound.Boom, at, core ? 1 : 0.75f);

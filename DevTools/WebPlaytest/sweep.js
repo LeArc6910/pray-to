@@ -1269,23 +1269,23 @@ async function warden(browser) {
   await game.wait(4500);
   await game.shot('warden-awake', '깨어난 동굴 수호자');
   // [attack, name, seconds until its first beat lands, strong, what must have been counted by its end], by the phase it is
-  // used in. Every blow raises pillars and topples them (Docs/Bosses.md 동굴 수호자).
+  // used in. Every blow raises pillars and topples them, and most move them once they lie there (Docs/Bosses.md 동굴 수호자).
   const byPhase = [
     [1, 0, [
       ['slam', '기둥 박아 넘기기', 1.1, false, ['wardenPillarsFell', 'wardenHeels']],
-      ['sweep', '줄줄이 쓰러뜨리기', 0.9, false, ['wardenPillarsFell', 'wardenHeels']],
+      ['sweep', '줄줄이 쓰러뜨리기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
       ['rock_burst', '누운 기둥 굴리기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
-      ['rock_trail', '기둥 줄 눕히기', 0.9, false, ['wardenPillarsFell', 'wardenHeels']],
+      ['rock_trail', '기둥 줄 눕히기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
     ]],
     [2, 0.36, [
-      ['quake', '끌어 무너뜨리기', 1.1, false, ['wardenPillarsFell', 'wardenHeels']],
-      ['shockwave', '둘레 도미노', 1.2, false, ['wardenPillarsFell', 'wardenHeels']],
+      ['quake', '끌어 무너뜨리기', 1.1, false, ['wardenPillarsFell', 'wardenRolls']],
+      ['shockwave', '둘레 도미노', 1.2, false, ['wardenPillarsFell', 'wardenRolls']],
       ['charge', '기둥 사이 돌진', 1.0, false, []],
-      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenHeels']],
+      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters', 'wardenHeels']],
     ]],
     [3, 0.33, [
       ['meteor', '천장 기둥', 1.1, false, ['wardenPillarsFell']],
-      ['core_burst', '핵 폭주(필살기)', 1.6, true, ['wardenPillarsFell']],
+      ['core_burst', '핵 폭주(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
     ]],
   ];
   for (const [phase, hurt, uses] of byPhase) {

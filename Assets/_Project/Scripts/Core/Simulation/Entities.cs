@@ -1556,6 +1556,8 @@ namespace Game.Core
         internal bool InShade { get; set; }
         // Ground of this colour spares whoever stands on it (World.BossTwin.Marks.cs, BossFloor); Clean for none does.
         internal byte SparedOn { get; set; }
+        // A shaking of the floor: it spares whoever stands up on a fallen pillar (World.CaveWarden.Lying.cs).
+        internal bool SparesLying { get; set; }
         // Laid to be stood on once it has landed: it colours only what it strikes for certain, so no one waits it out at
         // its edge.
         internal bool Shelters { get; set; }
