@@ -32,7 +32,9 @@ namespace Game.Client
             "in" => attack == "grasp" ? VoidLordPose.Grasp : VoidLordPose.Cast,
             "both" or "spit" => VoidLordPose.Smite,
             // His fist shut on the whole floor, or on the two sides of it he folds together.
-            "drink" or "fold" => VoidLordPose.Crush,
+            "drink" or "fold" or "well" => VoidLordPose.Crush,
+            // Half of the room struck out of its place.
+            "half" => VoidLordPose.Crush,
             "hoop" => VoidLordPose.Burst,
             "all" => attack == "black_holes" ? VoidLordPose.Burst : VoidLordPose.Starfall,
             "star" => VoidLordPose.Starfall,

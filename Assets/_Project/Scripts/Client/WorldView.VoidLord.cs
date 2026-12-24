@@ -88,6 +88,14 @@ namespace Game.Client
                 pose = VoidLordPose.Blink;
                 frame = VoidLordArt.StrikeFrame(pose);
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // What he had begun is broken: down on the floor.
+                pose = VoidLordPose.Broken;
+                float down = VoidLordArt.BrokenFall * VoidLordArt.BrokenSeconds;
+                frame = since < down ? Mathf.FloorToInt(since / VoidLordArt.BrokenSeconds)
+                    : VoidLordArt.BrokenFall + Mathf.FloorToInt((since - down) / VoidLordArt.BreathSeconds) % VoidLordArt.BrokenBreath;
+            }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && VoidStrokePose(ref sector, ref pose, ref frame))
             {
                 // A gesture for every beat (WorldView.VoidDoors.cs).
@@ -134,7 +142,7 @@ namespace Game.Client
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            half &= pose != VoidLordPose.Roar;
+            half &= pose != VoidLordPose.Roar && pose != VoidLordPose.Broken;
             int code = 810000 + (((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (half ? 1 : 0);
             if (code == body.Frame) return;
             if (pose != VoidLordPose.Enter && pose != VoidLordPose.Walk && pose != VoidLordPose.Idle && pose != VoidLordPose.Roar)

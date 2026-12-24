@@ -19,6 +19,10 @@ namespace Game.Client
         readonly Dictionary<int, float> _voidStruck = new Dictionary<int, float>();
         readonly List<int> _voidDoors = new List<int>();
         readonly HashSet<int> _voidLit = new HashSet<int>();
+        // Doors a half of the room is to be struck from; with any there, no other stirs (the pairs may be crossed by then).
+        readonly HashSet<int> _voidStirs = new HashSet<int>();
+        // How far before the edge of such a half its door stands (World.VoidLord.cs Behind).
+        const float VoidBehind = 1.3f;
 
         // For the playtests: gestures made on a beat, things sent into a door, let out of one, and doors gone elsewhere.
         public int VoidGestures { get; private set; }
@@ -39,7 +43,7 @@ namespace Game.Client
         // Which side of a door a beat is on.
         static FxRamp VoidSide(BossBeat beat) => VoidLordArt.WayOf(beat.Id) switch
         {
-            "in" or "drink" or "trail" or "fold" or "road" => FxRamp.Violet,
+            "in" or "drink" or "well" or "trail" or "fold" or "road" => FxRamp.Violet,
             _ => FxRamp.Cold,
         };
 
@@ -97,12 +101,27 @@ namespace Game.Client
                 if (prop.Lit) _voidLit.Add(prop.Id);
             }
             _voidDoors.Sort();
+            _voidStirs.Clear();
+            foreach (var view in _client.Hazards())
+                if (IsVoidHalf(view.State) && VoidDoorOf(view.State) is PropState door) _voidStirs.Add(door.Id);
+        }
+
+        bool IsVoidHalf(HazardState hazard) => BlowOf(hazard).Boss == VoidLordId && BeatOf(hazard) is BossBeat beat && VoidLordArt.WayOf(beat.Id) == "half";
+
+        // The door a half of the room is struck from.
+        PropState? VoidDoorOf(HazardState half)
+        {
+            var at = half.Position + half.Direction * VoidBehind;
+            PropState? near = null;
+            foreach (var prop in _client.Props())
+                if (prop.Kind == PropKind.Gate && Vec2.Distance(prop.Position, at) < (near is PropState one ? Vec2.Distance(one.Position, at) : 2)) near = prop;
+            return near;
         }
 
         void DrawVoidDoor(PropState door, SpriteRenderer sprite, Vec2 was)
         {
             int place = Mathf.Max(0, _voidDoors.IndexOf(door.Id)), other = place ^ 1, pair = place / 2 % 2;
-            bool stirs = other < _voidDoors.Count && _voidLit.Contains(_voidDoors[other]);
+            bool stirs = _voidStirs.Count > 0 ? _voidStirs.Contains(door.Id) : other < _voidDoors.Count && _voidLit.Contains(_voidDoors[other]);
             // His own door, tall enough to lean out of: the one he stands before.
             bool his = HisDoor(door.Position);
             int side = door.Lit ? VoidLordArt.DoorDrinks : stirs ? VoidLordArt.DoorSpills : VoidLordArt.DoorRests;
@@ -146,7 +165,7 @@ namespace Game.Client
                 string way = VoidLordArt.WayOf(beat.Id);
                 // A hoop goes on rolling from the one gesture that sent it.
                 if (way == "hoop" && _voidStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat)) continue;
-                bool aimed = way == "in" || way == "drink" || way == "fold";
+                bool aimed = way == "in" || way == "drink" || way == "well" || way == "fold";
                 _voidStrokes.Add(new VoidStroke(hazard.Cause, hazard.Beat, now, lands, blow, aimed ? hazard.Direction : Vec2.Zero));
             }
             _voidStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_voidSeen.Contains(s.Cause * 256 + s.Beat));
@@ -178,7 +197,10 @@ namespace Game.Client
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
             // What a door drinks is the whole altar: burnt as faint as a finisher's, so it does not wash the screen out.
+            // A half of the room or a well is all of it: faint, for its own picture shows it going (WorldView.VoidLord.Ultimates.cs).
             BlastLanded(hazard, side, sparks: false, chunks: false, light: false, wave: false, strength: way == "drink" ? FinisherBlastStrength : 1);
+            if (way == "half" || way == "well") _blasts[_blasts.Count - 1].Strength = 0.16f;
+            else if (SceneOf(hazard) is UltimateScene scene && scene.Last(beat)) _blasts[_blasts.Count - 1].Strength = 0.4f;
             if (BlowOf(hazard).Attack == "star_fall")
             {
                 // A star out of a door comes down on the middle of it.
@@ -211,6 +233,24 @@ namespace Game.Client
                     VoidSwallows++;
                     Jolt(0, 0.12f);
                     if (once) Hear(Sound.VoidDoorIn, at + At3(hazard.Direction) * hazard.Size);
+                    return true;
+                case "half":
+                    (SceneOf(hazard) as VoidCollapse)?.Falls(hazard, beat);
+                    VoidSwallows++;
+                    Jolt(0.05f, beat.Id == "half4" ? 0.45f : 0.32f);
+                    if (once)
+                    {
+                        Hear(Sound.VoidDoorOut, at);
+                        Hear(Sound.VoidDoorShift, at, 0.9f);
+                    }
+                    return true;
+                case "well":
+                    if (!once) return true;
+                    (SceneOf(hazard) as VoidHoles)?.Swallows();
+                    VoidSwallows++;
+                    Jolt(0.05f, 0.4f);
+                    Hear(Sound.VoidDoorIn, at);
+                    Hear(Sound.Nova, at, 0.8f);
                     return true;
                 case "drink":
                     c.Inner = hazard.Width * Ppu;

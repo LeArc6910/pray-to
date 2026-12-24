@@ -11,7 +11,7 @@ namespace Game.Client
     // (void_lord_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] VoidLordRows = { "walk", "grasp", "beam", "star_fall", "void_ring", "blink", "collapse", "void_cross", "roar", "enter" };
+        static readonly string[] VoidLordRows = { "walk", "grasp", "beam", "star_fall", "void_ring", "blink", "collapse", "void_cross", "roar", "broken", "enter" };
 
         static (VoidLordPose, int, float)[][] VoidLordSequences()
         {
@@ -36,6 +36,8 @@ namespace Game.Client
                 Attack(VoidLordPose.Crush, 1.0f),
                 Attack(VoidLordPose.Smite, 1.0f),
                 rest.Concat(Run(VoidLordPose.Roar, 0.06f, 0, VoidLordArt.RoarRise - 1)).Concat(Run(VoidLordPose.Roar, 0.08f, VoidLordArt.RoarRise)).Concat(Run(VoidLordPose.Roar, 0.08f, VoidLordArt.RoarRise)).ToArray(),
+                // His finisher broken: down off the air and hanging by the scythe.
+                rest.Concat(Run(VoidLordPose.Broken, VoidLordArt.BrokenSeconds, 0, VoidLordArt.BrokenFall - 1)).Concat(Run(VoidLordPose.Broken, VoidLordArt.BreathSeconds, VoidLordArt.BrokenFall)).ToArray(),
                 new[] { (VoidLordPose.Enter, 0, 0.6f) }.Concat(Blow(VoidLordPose.Enter)).Concat(rest).ToArray(),
             };
         }
