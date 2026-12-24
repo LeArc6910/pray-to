@@ -130,3 +130,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 개성 2단계 A: 아라네 끝(`persona/silk_mother` a97c9c8c, 게임 미적용, 페이지 반영). 모르비스 세션에 알릴 것: 아라네 파문은 이제 그물 칸이 번갈아 떨리는 모양(큰 고리는 silk_net에만). 다음 차례로 광맥 포식자를 열었다.
 - 개성 2단계 A: 흑기사 끝(`persona/black_knight` 99a01748, 게임 미적용, 페이지 반영). 합칠 때 Protocol.Version을 올리고 새 파일 .meta는 로컬이 만든다. A 묶음 넷 모두 끝. 다음 차례로 개미귀신을 열었다.
 - 시구레 대시 2배속 끝(500a35cc). 사람 추가 요청 "지금의 2배속으로 속도감 높이기" → `session_01SfAJxmBYpMLBhHuPqKJ611`.
+- 개성 2단계 B: 용암 거신 끝(`persona/lava_titan` c5a1e65f, 게임 미적용, 페이지 반영). 다음 차례로 수정 거미 여왕을 열었다.

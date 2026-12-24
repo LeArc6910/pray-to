@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 19:50 (KST) 용암 거신 개성판 완료(가지만)
+
+- 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/lava_titan` 가지 c5a1e65f
+- 요청 대조: 용암 거신 개성 부여 → 가지·비교 페이지까지 됨, 게임에는 미적용. 웹 데모·PlayMode·소리·실제 휴대폰·협동 화면은 확인 못 함
+- 로컬에서 할 일: 없음(합칠 때 새 `.meta` 필요)
+- 로컬 확인: [ ]
+
 ## 2026-12-24 19:26 (KST) 시구레 대시를 한 번 더 2배로
 
 - 바뀐 것: `Docs/Coordinator.md`
