@@ -497,5 +497,77 @@ namespace Game.Core.Tests
             });
             Assert.AreEqual(3, heats);
         }
+
+        // The fight goes on past the hall (ArenaMargin): neither the doorway nor any one spot in it is a way to sit them out,
+        // and all three heats and floods come as far as anyone may stand.
+        [Test]
+        public void NobodyStandsStillThroughItsFinishersInTheHallOrItsDoorway([Values("rift", "fire_rain")] string id)
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            world.TestGround = true;
+            world.SetUndying(player.Id, true);
+            var spots = new System.Collections.Generic.List<Vec2>();
+            for (int y = -26; y <= 26; y++)
+                for (int x = -26; x <= 26; x++)
+                {
+                    var at = boss.Home + new Vec2(x, y);
+                    // Every tile outside, one in twelve inside.
+                    if (!boss.Arena.Holds(at, 6) || boss.Arena.Holds(at, 0) && (x + 26 + (y + 26) * 5) % 12 != 0) continue;
+                    if (!Collision.Overlaps(world.Map, at, World.PlayerRadius * 0.8f) && !world.BadGround(at)) spots.Add(at);
+                }
+            Assert.Greater(spots.Count(spot => !boss.Arena.Holds(spot, 0)), 10);
+            Assert.Greater(spots.Count(spot => boss.Arena.Holds(spot, 0)), 50);
+            string name = id == "rift" ? "heat" : "flood";
+            foreach (var spot in spots)
+            {
+                boss.State = BossState.Recover;
+                for (int i = 0; i < World.Ticks(12) && (i < 20 || world.Hazards.Any(h => h.Source == boss.Id)); i++)
+                {
+                    player.Position = spot;
+                    boss.StateTicks = World.Ticks(60);
+                    world.Step();
+                    world.TakeEvents();
+                }
+                boss.Position = boss.Home;
+                Assert.IsTrue(world.ForceAttack(boss, id));
+                var struck = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < World.Ticks(24); i++)
+                {
+                    if (boss.State == BossState.Recover && boss.RepeatsLeft == 0 && !boss.RepeatNext && !world.StepsToCome(boss) && !world.Hazards.Any(h => h.Source == boss.Id && h.Damage > 0 && !h.Lingers)) break;
+                    player.Position = spot;
+                    player.Health = player.Stats.MaxHealth;
+                    foreach (var hazard in world.Hazards)
+                        if (hazard.Damage > 0 && !hazard.Safe && hazard.ResolveTick == world.Tick + 1 && world.StrikesAt(hazard, spot)) struck.Add(IdOf(boss, hazard) ?? "");
+                    world.Step();
+                    world.TakeEvents();
+                }
+                Assert.GreaterOrEqual(struck.Count, 4, $"{id} at {spot - boss.Home}: {string.Join(", ", struck)}");
+                if (!boss.Arena.Holds(spot, 0)) Assert.AreEqual(3, struck.Count(beat => beat.StartsWith(name)), $"{id} at {spot - boss.Home}: {string.Join(", ", struck)}");
+            }
+        }
+
+        // The lava runs out of its feet at whoever it is after, between one flood and the next.
+        [Test]
+        public void TheEruptionsVeinsRunFromItsFeetAtWhoeverItIsAfter()
+        {
+            var world = Hall(out var boss, out var player);
+            boss.Phase = 3;
+            var seen = new System.Collections.Generic.HashSet<int>();
+            var veins = new System.Collections.Generic.List<string>();
+            Assert.IsTrue(world.ForceAttack(boss, "fire_rain"));
+            Run(world, 12, () =>
+            {
+                if (boss.Attack?.Id != "fire_rain") return;
+                foreach (var vein in world.Hazards.Where(h => IdOf(boss, h)?.StartsWith("vein") == true && seen.Add(h.Id)).ToList())
+                {
+                    veins.Add(IdOf(boss, vein));
+                    Assert.AreEqual(HazardShape.Line, vein.Shape);
+                    Assert.IsTrue(vein.Contains(player.Position, 0));
+                    Assert.IsTrue(vein.Contains(boss.Position + (player.Position - boss.Position).Normalized * 18, 0));
+                }
+            });
+            CollectionAssert.AreEqual(new[] { "vein", "vein_two", "vein_last" }, veins);
+        }
     }
 }

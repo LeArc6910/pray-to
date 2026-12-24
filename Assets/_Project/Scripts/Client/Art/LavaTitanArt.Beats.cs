@@ -32,7 +32,7 @@ namespace Game.Client
             // what comes of itself.
             if (Is("fall")) return LavaTitanPose.Hurl;
             if (Is("flood") && attack == "fire_rain") return LavaTitanPose.Smash;
-            if (Is("shard") || Is("lava_boil") || Is("ember") || Is("spurt")) return null;
+            if (Is("shard") || Is("lava_boil") || Is("ember") || Is("vein") || Is("spurt")) return null;
             // A stone: smashed out of the floor, flung up at the roof, or stamped loose.
             if (Is("boulder")) return attack switch { "meteor" or "charge" => LavaTitanPose.Hurl, "fire_rain" => LavaTitanPose.Smash, "rift" => LavaTitanPose.Stomp, _ => LavaTitanPose.Smash };
             // Its heat: the arms crossed tight over the heart, then thrown wide.

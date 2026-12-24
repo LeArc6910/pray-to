@@ -242,6 +242,17 @@ namespace Game.Client
                 if (once) Hear(Sound.TitanBoulder, at);
                 return true;
             }
+            if (TitanBeat(beat, "vein"))
+            {
+                // The lava running out along a crack from its feet, before the crater has closed over it.
+                BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false, strength: 0.4f);
+                AddBossFx(BossFx.Fissure, at, c);
+                c.Size = Mathf.Min(hazard.Size, 16) * Ppu;
+                AddBossFx(BossFx.TitanFlow, at, c);
+                Jolt(0.04f, 0.28f);
+                if (once) Hear(Sound.TitanFlow, at);
+                return true;
+            }
             if (TitanBeat(beat, "shard"))
             {
                 AddBossFx(BossFx.TitanSlag, at, c);

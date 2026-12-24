@@ -19,6 +19,8 @@ namespace Game.Core
     // under whoever it is after from the second on, and every one it holds off chips a stone narrower and its shade shorter,
     // till there is room for one. Under the eruption no stone stands: the lava comes up over the hall (flood) and only where
     // fallen fire (fall) has just cooled is there ground, fewer of them each time, and each sinks once the lava has been.
+    // Between, it runs out along a crack from the titan's feet at whoever it is after (vein). All three reach past the hall
+    // as far as the fight does (ArenaMargin): neither the doorway nor any one spot is a way to sit them out.
     public sealed partial class World
     {
         // Stones at once, how long one stands, and how wide one is whole and once it has held off a heat.
