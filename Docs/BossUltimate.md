@@ -344,6 +344,8 @@ dotnet run -c Release --project DevTools/ArtPreview -- --only music boss_<id>
 
 - 본보기 문서를 먼저 `db_get`으로 읽어 칸 이름을 그대로 맞춘다(`rows`는 `--patterns --md`의 한 줄에 해당)
 - 짝은 필살기마다 하나(PC 가로), 휴대폰 세로는 `"tall": true`로 따로. 전/후 영상은 같은 `--fps`와 화면으로 찍는다
+- mp4는 가로만 `compare.py movies`(main에 있음)로 바꾼다. 이 명령은 무엇이든 1024×768로 만들어 세로 영상이 눌린다. 세로는 `ffmpeg -i <gif> -vf "scale=528:1152:flags=neighbor,format=yuv420p" -c:v libx264 -crf 27 -preset slow -g 20 -movflags +faststart -an <mp4>`
+- "전"의 세로 영상은 받침 가지에 `--portrait`가 없어 바로 찍히지 않는다. 받침의 임시 작업 폴더에 틀 가지의 촬영 도구만 얹어 찍는다: `git checkout origin/persona/ultimate_frame -- DevTools/ArtPreview`(커밋하지 않는다)
 - `points`에 전/후·평타 최고 비교를 숫자로 적는다
 - 사람의 말은 `comments/<id>--<짝 id>`에 쌓인다. 짝의 `id`를 나중에 바꾸면 말이 떨어져 나가니 바꾸지 않는다
 - `picks`·`comments`와 다른 보스의 문서는 쓰지 않는다. 쓸 때는 읽은 `version`을 `ifVersion`으로 준다. 받은 JSON과 mp4는 커밋하지 않는다
