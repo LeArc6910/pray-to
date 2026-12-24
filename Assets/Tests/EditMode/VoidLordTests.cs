@@ -5,8 +5,8 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The void lord's paired doors (Docs/BossRemake.md 4, World.VoidLord.cs): what he sends into one door comes out of its
-    // pair, nothing comes out behind a door, and the doors have moved by the next attack.
+    // The void lord between his paired doors (Docs/BossPersonality.md 1, World.VoidLord.cs): he never walks, what goes into
+    // one door comes out of its pair, nothing comes out behind a door, and the doors have moved by the next attack.
     public class VoidLordTests
     {
         static World Altar(out Boss boss, out Player player, int phase = 1, ulong seed = 7)
@@ -109,13 +109,14 @@ namespace Game.Core.Tests
             {
                 var goes = marks.Where(m => m.Beat == into).ToList();
                 if (goes.Count == 0) continue;
-                var enter = By(world, goes[0].At + goes[0].Way * goes[0].Size);
-                Assert.Less((enter.Position - goes[0].At - goes[0].Way * goes[0].Size).Length, 1, "the line ends in a door");
+                var enter = By(world, goes[0].At);
+                Assert.Less((enter.Position - goes[0].At).Length, 0.6f, "before a door");
                 var leave = PairOf(world, enter);
                 var comes = marks.Where(m => m.Beat == outof).ToList();
                 Assert.IsNotEmpty(comes);
                 Assert.Greater(comes[0].Shown, goes[0].Shown, "shown after what went in");
-                foreach (var one in comes) Assert.Less((one.At - leave.Position).Length, 0.6f, "out of the pair");
+                var middle = comes.Aggregate(Vec2.Zero, (sum, m) => sum + m.At) * (1f / comes.Count);
+                Assert.Less((middle - leave.Position).Length, 0.6f, "out of the pair");
                 // Behind the door is the place to be: a stride past it is in none of them.
                 var behind = leave.Position - (player.Position - leave.Position).Normalized * 1.5f;
                 Assert.IsFalse(comes.Any(m => m.Mark.Contains(behind, 0)), outof);
@@ -149,7 +150,7 @@ namespace Game.Core.Tests
             var after = Doors(world);
             Assert.IsTrue(after.Where((d, i) => (d.Position - before[i]).Length > 1).Count() >= 2);
             CollectionAssert.AreEquivalent(after.Select(d => d.Id), marks.Where(m => m.Beat == "all").Select(m => By(world, m.At).Id));
-            var roads = marks.Where(m => m.Beat == "road").Select(m => By(world, m.At)).ToList();
+            var roads = marks.Where(m => m.Beat == "road").OrderBy(m => m.Shown).Select(m => By(world, m.At)).ToList();
             Assert.AreEqual(3, roads.Count);
             Assert.AreEqual(3, roads.Select(d => d.Id).Distinct().Count(), "never twice from one door");
         }
@@ -167,17 +168,28 @@ namespace Game.Core.Tests
             });
             var drinks = marks.Where(m => m.Beat.StartsWith("drink")).ToList();
             var spits = marks.Where(m => m.Beat.StartsWith("spit")).ToList();
-            Assert.AreEqual(2, drinks.Count);
+            Assert.AreEqual(8, drinks.Count, "four sides round each");
             Assert.AreEqual(2, spits.Count);
-            Assert.AreNotEqual(By(world, drinks[0].At).Id, By(world, drinks[1].At).Id, "the second at another door");
-            for (int i = 0; i < 2; i++)
+            var by = new List<Vec2>();
+            foreach (var (name, thrown) in new[] { ("drink3", "spit3"), ("drink", "spit") })
             {
-                Assert.AreEqual(HazardShape.Ring, drinks[i].Mark.Shape);
-                Assert.Less((drinks[i].At - By(world, drinks[i].At).Position).Length, 0.1f, "round the door itself");
-                Assert.Less((spits[i].At - drinks[i].At).Length, 0.1f, "out of the door that drank");
-                Assert.IsTrue(drags.Any(d => (d - drinks[i].At).Length < 0.1f), "it drags to itself");
-                Assert.IsTrue(litAt.Any(d => (d - drinks[i].At).Length < 0.1f), "and is lit");
+                var sides = drinks.Where(m => m.Beat == name).Select(m => m.Mark).ToList();
+                Assert.AreEqual(4, sides.Count);
+                var spit = spits.Single(m => m.Beat == thrown);
+                var door = By(world, spit.At + spit.Way * (spit.Size / 2)).Position;
+                by.Add(door);
+                Assert.Less((spit.At + spit.Way * (spit.Size / 2) - door).Length, 0.1f, "out of the door that drank");
+                for (int turn = 0; turn < 360; turn += 15)
+                {
+                    var way = Vec2.FromAngle(turn * MathF.PI / 180);
+                    Assert.IsFalse(sides.Any(m => m.Contains(door + way * 2.5f, 0)), "room beside the door");
+                    Assert.IsTrue(sides.Any(m => m.Contains(door + way * 6, 0)), "and nowhere else");
+                    Assert.IsTrue(spit.Mark.Contains(door + way * 3.4f, 0), "which it is thrown back over");
+                }
+                Assert.IsTrue(drags.Any(d => (d - door).Length < 0.1f), "it drags to itself");
+                Assert.IsTrue(litAt.Any(d => (d - door).Length < 0.1f), "and is lit");
             }
+            Assert.Greater((by[0] - by[1]).Length, 3, "the second at another door");
             Assert.AreEqual(2, drags.Count);
         }
 
@@ -206,22 +218,126 @@ namespace Game.Core.Tests
             var marks = Strike(world, boss, "void_ring", 6.5f);
             foreach (var name in new[] { "hoop", "hoop2" })
             {
-                var hoop = marks.Where(m => m.Beat == name).OrderBy(m => m.Shown).ToList();
+                var hoop = marks.Where(m => m.Beat == name).OrderBy(m => m.Shown).Select(m => (At: m.At + m.Way * (m.Size / 2), m.Shown)).ToList();
                 Assert.GreaterOrEqual(hoop.Count, 3, name);
                 Assert.Less((hoop[0].At - By(world, hoop[0].At).Position).Length, 0.1f, name);
                 Assert.Less((hoop.Last().At - By(world, hoop.Last().At).Position).Length, 0.1f, name);
                 Assert.AreNotEqual(By(world, hoop[0].At).Id, By(world, hoop.Last().At).Id, name);
                 Assert.Less(hoop.Min(m => (m.At - player.Position).Length), 0.5f, name + ": past them");
             }
-            var (there, back) = (marks.First(m => m.Beat == "hoop").At, marks.First(m => m.Beat == "hoop2").At);
-            Assert.AreNotEqual(By(world, there).Id, By(world, back).Id, "back the other way");
+            var (there, back) = (marks.First(m => m.Beat == "hoop"), marks.First(m => m.Beat == "hoop2"));
+            Assert.AreNotEqual(By(world, there.At + there.Way * (there.Size / 2)).Id, By(world, back.At + back.Way * (back.Size / 2)).Id, "back the other way");
         }
 
-        [TestCase("event_horizon")]
-        [TestCase("void_ring")]
-        public void WithoutDoorsTheyAreNothing(string attack)
+        [Test]
+        public void HeNeverWalksAndIsOnlyEverHalfOutOfADoor([Values(1, 2, 3)] int phase)
         {
-            foreach (var beat in Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == attack).Beats) Assert.AreEqual(BeatFrom.Device, beat.From, beat.Id);
+            var world = Altar(out var boss, out var player, phase);
+            foreach (var attack in Bosses.Shipped.Find("void_lord").Attacks.Where(a => a.InPhase(phase)))
+            {
+                var was = Vec2.Zero;
+                int stood = 0, went = 0;
+                Strike(world, boss, attack.Id, 6, () =>
+                {
+                    Assert.IsTrue(Doors(world).Any(d => (d.Position - boss.Position).Length < 0.6f), attack.Id + ": at a door");
+                    float step = (boss.Position - was).Length;
+                    if (step < 1e-4f) stood++;
+                    else went++;
+                    Assert.IsTrue(step < 1e-4f || step > 1 || (boss.Position - was).Length < 1.1f && Doors(world).Any(d => (d.Position - boss.Position).Length < 0.6f), attack.Id);
+                    was = boss.Position;
+                });
+                Assert.Greater(stood, went * 20, attack.Id + ": from door to door, not across the floor");
+            }
+        }
+
+        [Test]
+        public void WhatHeDidComesOutWithHimAndHeRestsThere()
+        {
+            var world = Altar(out var boss, out _, 2);
+            var marks = Strike(world, boss, "grasp", 6);
+            var enter = By(world, marks.First(m => m.Beat == "in").At);
+            Assert.AreEqual(PairOf(world, enter).Id, By(world, boss.Position).Id);
+        }
+
+        [Test]
+        public void ADoorComesRoundToTheirBack()
+        {
+            var world = Altar(out var boss, out var player);
+            var at = Vec2.Zero;
+            var from = Vec2.Zero;
+            BossProp came = null;
+            Strike(world, boss, "blink", 6, () =>
+            {
+                if (came != null || world.Hazards.All(h => h.Beat == 0 || boss.Attack.BeatAt(h.Beat).Id != "behind")) { if (came == null) from = boss.Position; return; }
+                at = player.Position;
+                came = By(world, world.Hazards.Last(h => h.Beat != 0 && boss.Attack.BeatAt(h.Beat).Id == "behind").Position);
+                Assert.That((came.Position - at).Length, Is.InRange(2f, 4.5f), "close");
+                Assert.Less(Vec2.Dot((came.Position - at).Normalized, (from - at).Normalized), -0.5f, "on the side away from him");
+            });
+            Assert.IsNotNull(came);
+            Assert.Less((boss.Position - came.Position).Length, 0.6f, "and he is out of it");
+        }
+
+        [Test]
+        public void TheFloorShutsOnTheWayBetweenAPairAndThatWayIsFree()
+        {
+            var world = Altar(out var boss, out _, 2);
+            var marks = Strike(world, boss, "gravity_share", 6);
+            var sides = marks.Where(m => m.Beat == "fold").Select(m => m.Mark).ToList();
+            var road = marks.Single(m => m.Beat == "road");
+            Assert.AreEqual(2, sides.Count);
+            var aside = new Vec2(-road.Way.Y, road.Way.X);
+            for (float along = 1; along < road.Size - 1; along += 1)
+            {
+                var at = road.At + road.Way * along;
+                Assert.IsFalse(sides.Any(m => m.Contains(at, 0.4f)), "between");
+                Assert.IsTrue(sides.Any(m => m.Contains(at + aside * 3, 0)) && sides.Any(m => m.Contains(at - aside * 3, 0)), "both sides");
+                Assert.IsTrue(road.Mark.Contains(at, 0), "and then the way itself");
+            }
+        }
+
+        [Test]
+        public void TheWayTheyWalkedIsTakenBackIntoADoorAndGivenOutAgain()
+        {
+            var world = Altar(out var boss, out var player, 2);
+            player.Position = boss.Home + new Vec2(-5, -4);
+            var walked = new List<Vec2>();
+            Run(world, 2.2f, () =>
+            {
+                player.Position += new Vec2(4f, 0) * World.TickSeconds;
+                walked.Add(player.Position);
+            });
+            var marks = Strike(world, boss, "rewind", 6);
+            var back = marks.Where(m => m.Beat == "trail").OrderBy(m => m.Shown).ToList();
+            Assert.GreaterOrEqual(back.Count, 3);
+            Assert.IsTrue(back[0].Mark.Contains(walked.Last(), 0), "from where they stand");
+            // But for the last of it, too short for a stretch of its own.
+            foreach (var at in walked.Skip(World.Ticks(0.8f))) Assert.IsTrue(back.Any(m => m.Mark.Contains(at, 0)), "over all they walked");
+            var end = back.Last();
+            Assert.Less((end.At + end.Way * end.Size - By(world, end.At + end.Way * end.Size).Position).Length, 0.6f, "into a door");
+            var again = marks.Where(m => m.Beat == "retrace").OrderBy(m => m.Shown).ToList();
+            Assert.AreEqual(back.Count, again.Count);
+            Assert.Less((again[0].At - By(world, again[0].At).Position).Length, 0.6f, "out of it again");
+            Assert.IsTrue(again.Last().Mark.Contains(walked.Last(), 0));
+            Assert.IsFalse(world.Hazards.Any(h => h.Echo), "their steps, not his blows");
+        }
+
+        // Everything of his comes through a door and is cut by its frame: nothing round.
+        [Test]
+        public void EverythingOfHisComesThroughADoorAndNothingIsRound()
+        {
+            var lord = Bosses.Shipped.Find("void_lord");
+            Assert.AreEqual(0, lord.Speed);
+            foreach (var attack in lord.Attacks)
+            {
+                Assert.IsNotEmpty(attack.Beats, attack.Id);
+                Assert.That(attack.Shape, Is.EqualTo(attack.Id == "rewind" ? AttackShape.Rewind : AttackShape.Beats), attack.Id);
+                foreach (var beat in attack.Beats)
+                {
+                    Assert.AreEqual(BeatFrom.Device, beat.From, attack.Id + " " + beat.Id);
+                    Assert.That(beat.Shape, Is.EqualTo(HazardShape.Line).Or.EqualTo(HazardShape.Cone), attack.Id + " " + beat.Id);
+                }
+            }
         }
     }
 }

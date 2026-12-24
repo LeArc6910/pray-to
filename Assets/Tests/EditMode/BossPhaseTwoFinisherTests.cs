@@ -82,12 +82,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, warden.Repeat);
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
-            // It pulls in while he winds up, its core collapses, and what goes into a door comes out of the pair
-            // (Docs/BossRemake.md 4).
+            // It pulls in while he winds up, and every door of his gives out at once (Docs/BossPersonality.md 1).
             var collapse = Bosses.Shipped.Find("void_lord").Attacks.Single(a => a.Id == "event_collapse");
             Assert.Greater(collapse.Pull, 0);
-            Assert.IsTrue(collapse.Beats.Any(b => b.Id == "core"));
-            Assert.IsTrue(collapse.Beats.Any(b => b.Id == "out" && b.From == BeatFrom.Device));
+            Assert.IsTrue(collapse.Beats.All(b => b.Id.StartsWith("all") && b.From == BeatFrom.Device));
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
             Assert.AreEqual(AttackTarget.Middle, roar.Target);
             Assert.AreEqual(AttackShape.Wave, roar.FollowUp.Shape);
