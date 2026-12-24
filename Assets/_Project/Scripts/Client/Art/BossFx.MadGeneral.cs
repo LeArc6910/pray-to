@@ -17,6 +17,8 @@ namespace Game.Client
                 case BossFx.GhostVolley: life = GhostVolley(c, t, o); return true;
                 case BossFx.GhostStamp: life = GhostStamp(c, t, o); return true;
                 case BossFx.GhostShut: life = GhostShut(c, t, o); return true;
+                case BossFx.GhostPikes: life = GhostPikes(c, t, o); return true;
+                case BossFx.GhostRide: life = GhostRide(c, t, o); return true;
                 case BossFx.GhostCore: life = GhostCore(c, t, o); return true;
                 case BossFx.SurgeGather when c.Motif == SurgeMotif.Pike: PikeGather(c, t, o); life = float.MaxValue; return true;
                 case BossFx.SurgeBurst when c.Motif == SurgeMotif.Pike: life = PikeBurst(c, t, o); return true;
@@ -59,6 +61,76 @@ namespace Game.Client
                 float u = U(t, 0.02f * i, 0.5f);
                 Put(o, FxShape.Smoke, FxRamp.Dust, Even(8 + 5 * u), Math.Min(3, (int)(4 * u)), x - Cos(c.Dir) * 10 * Out(u), y - Sin(c.Dir) * 10 * Out(u) + 4 * u, 0.7f * (1 - u));
                 Put(o, FxShape.Wisp, FxRamp.Soul, 9, i & 1, x + Cos(c.Dir) * 24 * u, y + 6 + 18 * u, 0.8f * (1 - u), 90);
+            }
+            return life;
+        }
+
+        // Long pikes run out from men who do not move: whole shafts from their feet to the far edge, a pale edge where the
+        // points stop, held out over the floor a moment and drawn in again.
+        static float GhostPikes(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.75f;
+            int n = Math.Clamp((int)(c.Width / 13), 4, 9);
+            float run = Out(U(t, 0, 0.1f)), drawn = U(t, 0.34f, 0.62f), fade = 1 - U(t, 0.5f, 0.72f);
+            for (int i = 0; i < n; i++)
+            {
+                float off = (i + 0.5f) / n - 0.5f, own = 1 - 0.05f * Rnd(c.Seed, i, 981);
+                // In lengths of sixteen pixels while it runs: each is a picture of its own.
+                float tall = c.Size * own * (0.35f + 0.65f * run) * (1 - 0.6f * drawn);
+                tall = 16 * Math.Max(1, (int)(tall / 16));
+                var (x, y) = InBand(c, tall / 2, off);
+                Put(o, FxShape.Spear, i % 3 == 0 ? FxRamp.Mist : FxRamp.Soul, (int)tall, t < 0.4f ? 0 : 1, x, y + 8, fade, c.Dir);
+                // The point, broader than so thin a shaft would show.
+                var (px, py) = InBand(c, tall - 11, off);
+                Put(o, FxShape.Spear, FxRamp.Mist, 26, t < 0.4f ? 0 : 1, px, py + 8, fade, c.Dir);
+                Put(o, FxShape.Spear, FxRamp.Mist, 26, t < 0.4f ? 0 : 1, px, py + 9, fade, c.Dir);
+                if (t < 0.14f)
+                {
+                    var (sx, sy) = InBand(c, tall * 0.72f, off + 0.25f / n);
+                    Put(o, FxShape.Streak, FxRamp.Mist, 40, 2, sx, sy + 8, 1 - 5 * t, c.Dir);
+                }
+                if (In(t, 0.07f, 0.3f))
+                {
+                    var (gx, gy) = InBand(c, c.Size * own, off);
+                    Put(o, FxShape.Glint, FxRamp.Mist, Odd(13 - 34 * (t - 0.07f)), i & 1, gx, gy + 8, 1);
+                }
+                // The floor grazed under it, from the men outward.
+                float u = U(t, 0.02f + 0.02f * (i % 3), 0.5f);
+                for (int k = 0; k < 2 && u < 1; k++)
+                {
+                    var (dx, dy) = InBand(c, c.Size * (0.25f + 0.5f * k + 0.2f * Rnd(c.Seed, i * 2 + k, 982)), off);
+                    Put(o, FxShape.Smoke, k == 0 ? FxRamp.Soul : FxRamp.Dust, Even(7 + 5 * u), Math.Min(3, (int)(4 * u)), dx + Cos(c.Dir) * 14 * Out(u), dy + Sin(c.Dir) * 14 * Out(u) + 3 * u, 0.7f * (1 - u));
+                }
+            }
+            return life;
+        }
+
+        // The column goes over: dust thrown up and out at both sides of its way and dragged along it, clods off the hooves,
+        // and the tracks they leave.
+        static float GhostRide(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.1f;
+            for (int i = 0; i < 8; i++)
+            {
+                float along = (i / 2 + 0.5f) / 4, late = 0.14f * along, u = U(t, late, late + 0.6f);
+                if (t < late || u >= 1) continue;
+                float side = i % 2 == 0 ? 1 : -1;
+                var (x, y) = InBand(c, c.Size * along + 22 * Out(u), side * (0.3f + 0.2f * Out(u)));
+                Put(o, FxShape.Smoke, i % 4 < 2 ? FxRamp.Dust : FxRamp.Soul, Even(11 + 11 * u), Math.Min(3, (int)(4 * u)), x, y + 9 * u, 0.85f * (1 - u));
+                for (int k = 0; k < 2; k++)
+                {
+                    float v = U(t, late, late + 0.35f + 0.1f * k), wide = side * (0.16f + 0.3f * v * Rnd(c.Seed, i * 2 + k, 991));
+                    var (lx, ly) = InBand(c, c.Size * along + 26 * v, wide);
+                    if (v < 1) Put(o, FxShape.Lump, FxRamp.Dust, 4, 4 + k, lx, ly + 52 * v * (1 - v), 1 - 0.5f * v);
+                }
+                if (u < 0.35f) Put(o, FxShape.Streak, FxRamp.Mist, 26, 2, x, y + 10, 0.8f - 2 * u, c.Dir);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                float along = (i + 0.5f) / 6, late = 0.14f * along;
+                if (t < late) continue;
+                var (x, y) = InBand(c, c.Size * along, (i % 2 == 0 ? 0.22f : -0.22f) + 0.06f * (Rnd(c.Seed, i, 992) - 0.5f));
+                Put(o, FxShape.Crack, FxRamp.Soul, SkillFxArt.Step4(14), SkillFxArt.SplitFrame(i & 3, t < late + 0.12f ? 0 : t < late + 0.4f ? 1 : 2), x, y - 4, 1 - U(t, 0.5f, 1.05f), c.Dir + 180, true);
             }
             return life;
         }

@@ -11,7 +11,7 @@ namespace Game.Client
         {
             Directory.CreateDirectory(folder);
             const int Cell = GhostSoldierArt.Size, Sectors = 8, Poses = 4, Squads = 170;
-            int width = Sectors * Cell, height = Poses * 56 + Squads + 2 * GeneralArt.Height;
+            int width = Sectors * Cell, height = Poses * 56 + Squads + 2 * GeneralArt.Height + 2 * Cell;
             var sheet = new PixelImage(width, height);
             for (int ty = 0; ty < height; ty++)
                 for (int tx = 0; tx < width; tx++)
@@ -53,6 +53,10 @@ namespace Game.Client
                     Put(GeneralArt.Draw(views[i], pose, GeneralArt.StrikeFrame(pose), 1), (i * 2 + 1) * 96, top);
                 }
             }
+            // The riders, every way, in both frames of the gallop.
+            for (int frame = 0; frame < 2; frame++)
+                for (int sector = 0; sector < Sectors; sector++)
+                    Put(GhostRiderArt.Draw(sector, frame == 1), sector * Cell, height - (2 - frame) * Cell);
             Png.Save(sheet, Path.Combine(folder, "small.png"));
             Png.Save(SkillFxPreview.Scaled(sheet, 3), Path.Combine(folder, "sheet.png"));
             return true;

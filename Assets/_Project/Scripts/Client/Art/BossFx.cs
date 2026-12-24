@@ -197,7 +197,7 @@ namespace Game.Client
         // stands up as it lands, what smoulders there after, and the light that runs to where it will come again.
         SurgeGather, SurgeBurst, SurgeAsh, SurgeThread,
         // The mad general's company of ghosts (BossFx.MadGeneral.cs).
-        GhostSpears, GhostVolley, GhostStamp, GhostShut, GhostCore,
+        GhostSpears, GhostVolley, GhostStamp, GhostShut, GhostCore, GhostPikes, GhostRide,
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,

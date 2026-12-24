@@ -250,6 +250,7 @@ namespace Game.Client
                 ("ghosts thrust", BossFx.GhostSpears, HazardForm.Band, 4.4f, 5.6f), ("ghosts shoot", BossFx.GhostVolley, HazardForm.Circle, 3.3f, 0f),
                 ("ghosts stamp", BossFx.GhostStamp, HazardForm.Band, 7f, 7f), ("ghosts shut", BossFx.GhostShut, HazardForm.Band, 5.6f, 11f),
                 ("ghosts close in", BossFx.GhostCore, HazardForm.Circle, 5f, 0f),
+                ("ghosts pikes", BossFx.GhostPikes, HazardForm.Band, 12f, 4.6f), ("ghosts ride", BossFx.GhostRide, HazardForm.Band, 5.6f, 4.8f),
             })
                 Add("mad_general", name, fx, form, size, width, 0, FxRamp.Soul, r =>
                 {

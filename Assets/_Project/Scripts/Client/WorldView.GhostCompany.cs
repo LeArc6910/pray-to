@@ -45,6 +45,9 @@ namespace Game.Client
         // A squad stays this long after its thrust where the men do not walk on.
         const float GhostStays = 0.4f;
         const int MostGhosts = 130;
+        // The horse: how long the column takes to pass a spot, from one pair of riders to the next, and how long its head
+        // takes over one mark (the beat's every, boss_beats.csv).
+        const float RidePasses = 0.8f, RidePair = 0.1f, RideMark = 0.28f;
 
         readonly Dictionary<int, GhostSquad> _ghostSquads = new Dictionary<int, GhostSquad>();
         readonly List<int> _ghostsGone = new List<int>();
@@ -70,6 +73,29 @@ namespace Game.Client
 
         static bool HasGhosts(string kind) => kind != "cut" && kind != "volley" && kind != "core";
 
+        static bool Rides(string kind) => kind == "ride" || kind == "back";
+        static bool Pikes(string kind) => kind == "pike" || kind == "trap";
+
+        // Whether the men of one mark are those of the next.
+        static bool WalkOn(GhostSquad before, GhostSquad squad)
+        {
+            var gone = squad.Middle - before.Middle;
+            if (squad.Kind == "gate" || squad.Kind == "swing")
+            {
+                // A rank swinging round its post: each man goes the way that lies between the old facing and the new. On the
+                // order to turn about they face the other way first.
+                bool about = squad.Kind != before.Kind;
+                var old = about ? before.Way * -1 : before.Way;
+                if (Vector3.Dot(old, squad.Way) < 0.85f) return false;
+                var mean = (old + squad.Way).normalized;
+                return Mathf.Abs(mean.x * gone.y - mean.y * gone.x) < 1.2f && Vector3.Dot(mean, gone) > -0.5f;
+            }
+            if (Vector3.Dot(before.Way, squad.Way) < 0.9f) return false;
+            // Pikes stay where they are planted: the mark's near edge.
+            if (Pikes(squad.Kind)) return (before.Middle - before.Way * (before.Deep / 2) - squad.Middle + squad.Way * (squad.Deep / 2)).magnitude < 0.4f;
+            return (gone - squad.Way * squad.Deep).magnitude <= 1.2f;
+        }
+
         void TrackGhosts()
         {
             float now = Time.time;
@@ -93,11 +119,11 @@ namespace Game.Client
                     Kind = kind, Way = way, Deep = hazard.Size, Front = hazard.Width, Born = now, Lands = lands, Marked = true,
                     Middle = new Vector3(hazard.Position.X, hazard.Position.Y, 0) + way * (hazard.Size / 2),
                 };
-                if (kind != "odd" && kind != "even" && kind != "shut")
+                if (kind != "odd" && kind != "even" && kind != "shut" && !Rides(kind))
                     foreach (var before in _ghostSquads.Values)
                     {
                         if (before.Gone || before.LostAt >= 0 || before.Lands > lands - 0.2f || now > before.Lands + 0.3f) continue;
-                        if (Vector3.Dot(before.Way, way) < 0.9f || (before.Middle + way * hazard.Size - squad.Middle).magnitude > 1.2f) continue;
+                        if (!WalkOn(before, squad)) continue;
                         squad.Was = before;
                         before.Gone = true;
                         break;
@@ -115,7 +141,7 @@ namespace Game.Client
                     if (now > squad.Lands - 0.15f) squad.Landed = true;
                     else squad.LostAt = now;
                 }
-                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + GhostStays + 0.1f) _ghostsGone.Add(pair.Key);
+                if (squad.LostAt >= 0 ? now > squad.LostAt + 0.2f : now > squad.Lands + (Rides(squad.Kind) ? RidePasses + RideMark : GhostStays) + 0.1f) _ghostsGone.Add(pair.Key);
             }
             foreach (int id in _ghostsGone) _ghostSquads.Remove(id);
             _generalStrokes.RemoveAll(s => now > s.Lands + 1.2f);
@@ -135,17 +161,24 @@ namespace Game.Client
                 case "cut":
                     stroke.Blow = GeneralPose.Cleave;
                     break;
-                case "march" or "wedge" when first:
+                case "march" or "wedge" or "gate" or "ride" when first:
                     stroke.Blow = GeneralPose.Command;
                     stroke.Way = hazard.Direction;
                     break;
-                case "about" when first:
+                case "about" or "swing" or "back" when first:
                     stroke.Blow = GeneralPose.About;
                     stroke.Way = hazard.Direction;
                     stroke.Turns = true;
                     break;
-                case "wheel" or "counter" or "apart" when first:
+                case "apart" when first:
                     stroke.Blow = GeneralPose.About;
+                    break;
+                // The column runs on by itself.
+                case "ride" or "back":
+                    return;
+                case "pike":
+                    stroke.Blow = GeneralPose.Command;
+                    stroke.Way = hazard.Direction;
                     break;
                 case "volley":
                     stroke.Blow = GeneralPose.Command;
@@ -154,7 +187,7 @@ namespace Game.Client
                 case "square" when step % 2 == 0:
                     stroke.Blow = GeneralPose.Command;
                     break;
-                case "shut" or "core":
+                case "shut" or "core" or "trap":
                     stroke.Blow = GeneralPose.Stab;
                     break;
                 default:
@@ -230,6 +263,7 @@ namespace Game.Client
 
         int DrawSquad(GhostSquad squad, int men)
         {
+            if (Rides(squad.Kind)) return DrawRiders(squad, men);
             float now = Time.time, after = now - squad.Lands;
             // Its men have gone on: they are drawn where they walk to.
             if (squad.Gone && after > 0.12f) return men;
@@ -286,9 +320,18 @@ namespace Game.Client
                 }
                 return men;
             }
+            if (Pikes(squad.Kind))
+            {
+                // Shoulder to shoulder where the shafts begin. They only lean into it: the pikes do the going.
+                var line = squad.Middle - squad.Way * (squad.Deep / 2 + 0.3f - 0.5f * lunge);
+                int many = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 1.15f), 3, 7);
+                for (int i = 0; i < many; i++) men = DrawGhost(line + across * (squad.Front * ((i + 0.5f) / many - 0.5f)), faces, pose, alpha, men);
+                return men;
+            }
             int cols = Mathf.Clamp(Mathf.RoundToInt(squad.Front / 2), 2, 6), rows = Mathf.Clamp(Mathf.RoundToInt(squad.Deep / 2.4f), 1, 2);
             // On the mark their spears reach its front edge, so they stand a little back of its middle.
-            var middle = squad.Middle - squad.Way * (squad.Deep * (1 - walked) + 0.5f) + squad.Way * (0.8f * lunge);
+            var start = squad.Was != null ? squad.Was.Middle : squad.Middle - squad.Way * squad.Deep;
+            var middle = Vector3.Lerp(start, squad.Middle, walked) + squad.Way * (0.8f * lunge - 0.5f);
             for (int row = 0; row < rows; row++)
                 for (int col = 0; col < cols; col++)
                 {
@@ -299,7 +342,30 @@ namespace Game.Client
             return men;
         }
 
-        int DrawGhost(Vector3 at, int sector, GhostSoldierArt.Pose pose, float alpha, int men, float hop = 0)
+        // The part of the column that is on this mark now, two abreast: its head comes onto it as it lands, and the riders
+        // behind go the same way one pair after another, off this mark and onto the next.
+        int DrawRiders(GhostSquad squad, int men)
+        {
+            float now = Time.time;
+            if (squad.LostAt >= 0) return men;
+            var across = new Vector3(-squad.Way.y, squad.Way.x, 0);
+            int faces = SectorOf(new Vec2(squad.Way.x, squad.Way.y));
+            for (int pair = 0; pair * RidePair <= RidePasses; pair++)
+            {
+                float u = (now - squad.Lands - pair * RidePair) / RideMark + 0.5f;
+                if (u < 0 || u >= 1) continue;
+                // The mark laps a little over the ones before and after it.
+                var at = squad.Middle + squad.Way * ((u - 0.5f) * (squad.Deep - 1));
+                bool gathered = (int)(now / 0.09f + pair) % 2 == 0;
+                float last = pair * RidePair > RidePasses - 0.25f ? 0.6f : 1;
+                for (int file = -1; file <= 1; file += 2)
+                    men = DrawGhost(at + across * (file * (pair % 2 == 0 ? 1.1f : 0.8f)) - squad.Way * (file * 0.35f), faces, GhostSoldierArt.Pose.StepA, last, men, 0, gathered ? 2 : 1);
+            }
+            return men;
+        }
+
+        // rides: 0 on foot, 1 and 2 the two frames of a gallop.
+        int DrawGhost(Vector3 at, int sector, GhostSoldierArt.Pose pose, float alpha, int men, float hop = 0, int rides = 0)
         {
             if (men >= MostGhosts) return men;
             if (men == _ghostMen.Count)
@@ -310,7 +376,9 @@ namespace Game.Client
             }
             var renderer = _ghostMen[men];
             renderer.enabled = true;
-            renderer.sprite = Sprites.Get($"ghostman/{sector}/{pose}", () => GhostSoldierArt.Draw(sector, pose), new Vector2(0.5f, GhostSoldierArt.Floor / (float)GhostSoldierArt.Size));
+            renderer.sprite = rides > 0
+                ? Sprites.Get($"ghostrider/{sector}/{rides}", () => GhostRiderArt.Draw(sector, rides == 2), new Vector2(0.5f, GhostRiderArt.Floor / (float)GhostRiderArt.Size))
+                : Sprites.Get($"ghostman/{sector}/{pose}", () => GhostSoldierArt.Draw(sector, pose), new Vector2(0.5f, GhostSoldierArt.Floor / (float)GhostSoldierArt.Size));
             renderer.color = new Color(1, 1, 1, alpha);
             // To the pixel, as everything that stands is.
             float x = Mathf.Round(at.x * Ppu) / Ppu, y = Mathf.Round(at.y * Ppu) / Ppu;
@@ -356,18 +424,26 @@ namespace Game.Client
                 case "shut":
                     (fx, sound, jolt) = (BossFx.GhostShut, Sound.GhostShut, 0.24f);
                     break;
+                case "pike" or "trap":
+                    (fx, sound, jolt) = (BossFx.GhostPikes, Sound.GhostSpears, 0.18f);
+                    break;
+                case "ride" or "back":
+                    (fx, sound, jolt) = (BossFx.GhostRide, Sound.GhostDrum, 0.09f);
+                    break;
                 case "core":
                     (fx, sound, jolt) = (BossFx.GhostCore, Sound.GhostShut, 0.22f);
                     break;
             }
             AddBossFx(fx, at, c);
             if (!once) return true;
-            Hear(Sound.GhostDrum, at, 0.85f);
-            Hear(sound, at, 0.75f);
+            bool rides = Rides(kind);
+            // Hooves are a run of soft beats, not a blow each.
+            if (!rides) Hear(Sound.GhostDrum, at, 0.85f);
+            Hear(sound, at, rides ? 0.5f : 0.75f);
             if (Settings.ScreenShake)
             {
                 _shake = Mathf.Max(_shake, jolt);
-                if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, kind == "shut" || kind == "core" ? 0.05f : 0.03f);
+                if (Feel.HitStop && !rides) _hitStop = Mathf.Max(_hitStop, kind == "shut" || kind == "core" ? 0.05f : 0.03f);
             }
             return true;
         }

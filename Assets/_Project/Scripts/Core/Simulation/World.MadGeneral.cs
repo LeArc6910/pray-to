@@ -21,6 +21,15 @@ namespace Game.Core
             const float WedgeOut = 4.6f, WedgeBack = 3.6f, WedgeDeep = 5.4f;
             // The squares of the field when it marks time.
             const float Square = 7f;
+            // The gate: how long and deep the rank is, in how many squads, its post this far to his side, a beat's turn.
+            const float GateLong = 18, GateDeep = 5.2f, GatePost = 7, GateTurn = 24;
+            const int GateSquads = 4;
+            // The pikes: planted this far from their prey, reaching past it by so much short and long; two files of so wide
+            // a front, up to this far past the prey; the ranks in the corner, how far out and how wide.
+            const float PikeBack = 5, PikeShort = 1.2f, PikeLong = 7, PikeFront = 4.6f, PikeEdge = 2.8f, TrapFar = 11, TrapFront = 8;
+            // The horse: a beat's way down the field, how far it swings to a side, the beats from one bend to the next of the
+            // same side, and how many beats before its prey it sets out.
+            const float RideStride = 4.6f, RideSwing = 4.6f, RideBends = 6, RideHalf = 3, RideFront = 4.8f;
 
             Vec2 _way = new Vec2(1, 0), _pivot;
             float _shift;
@@ -67,6 +76,9 @@ namespace Game.Core
                 }
                 return squads;
             }
+
+            // Where the horse's head is at a beat, counted from the one it goes over its prey.
+            Vec2 Bend(float beat) => _pivot + _way * (beat * RideStride) + Across(_way) * (_side * RideSwing * MathF.Sin(beat / RideBends * 2 * MathF.PI));
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
@@ -179,24 +191,70 @@ namespace Game.Core
                     case "core":
                         return new[] { new DeviceSpot(_pivot, _way) };
 
-                    // Two files wheeling about him, the outer men behind the inner; at the order the other way.
-                    case "wheel":
-                    case "counter":
+                    // One long rank from wall to wall that swings round the man at one end of it like a gate. At the order
+                    // every man turns about where he stands and the man at the other end is the post: who had got behind
+                    // the rank stands before it.
+                    case "gate":
+                    case "swing":
+                    {
+                        if (step == 0 && name == "gate")
+                        {
+                            _way = Toward(target);
+                            // The rank stands through him; its post is the end on his one side.
+                            _pivot = Boss.Position + Across(_way) * (GatePost * _side);
+                        }
+                        else if (step == 0)
+                        {
+                            _pivot += Across(_way) * (-_side * GateLong);
+                            _way *= -1;
+                        }
+                        if (step > 0 || name == "swing") _way = Turned(_way, GateTurn * _side);
+                        for (int man = 0; man < GateSquads; man++)
+                            Add(squads, _pivot + Across(_way) * (-_side * (man + 0.5f) * GateLong / GateSquads), _way, GateDeep, GateLong / GateSquads);
+                        return squads;
+                    }
+
+                    // Pikes that stay where they are planted and only reach further: a rank before the one it is called on
+                    // and a rank at their side, short in turn and then long in turn, which leaves the corner between their
+                    // points; and there two more ranks were waiting, so the way out is back over the ground just struck.
+                    case "pike":
                     {
                         if (step == 0)
                         {
-                            _side = name == "wheel" ? _side : -_side;
-                            _pivot = Boss.Position;
-                            // The front man comes round onto whoever it is called on.
-                            _way = Turned(Toward(target), -40 * _side);
+                            _way = Toward(target);
+                            _pivot = prey;
+                            // Toward the side with room to be driven to.
+                            if (!Boss.Arena.Holds(prey + Across(_way) * (_side * 5), 0)) _side = -_side;
                         }
-                        _way = Turned(_way, 40 * _side);
-                        for (int arm = 0; arm < 2; arm++)
-                            for (int man = 0; man < 3; man++)
-                            {
-                                var out_ = Turned(_way, arm * 180 - man * 12 * _side);
-                                Add(squads, _pivot + out_ * (4.4f + man * 4.6f), Across(out_) * _side, 5.6f, 4.6f);
-                            }
+                        var aside = Across(_way) * _side;
+                        float reach = PikeBack + (step < 2 ? PikeShort : PikeLong);
+                        var (along, over) = step % 2 == 0 ? (_way, aside) : (aside, _way);
+                        for (int i = 0; i < 2; i++)
+                            squads.Add(new DeviceSpot(_pivot - along * PikeBack + over * (PikeEdge - (i + 0.5f) * PikeFront), along, reach, PikeFront));
+                        return squads;
+                    }
+                    case "trap":
+                    {
+                        var aside = Across(_way) * _side;
+                        foreach (var (along, over) in new[] { (_way, aside), (aside, _way) })
+                            squads.Add(new DeviceSpot(_pivot + along * TrapFar + over * (PikeEdge - 1 + TrapFront / 2), along * -1, TrapFar - PikeShort, TrapFront));
+                        return squads;
+                    }
+
+                    // The horse: one column that never halts, its head bending from wall to wall down the field over whoever it
+                    // is called on, and at the far end about and back the way it came.
+                    case "ride":
+                    case "back":
+                    {
+                        if (step == 0)
+                        {
+                            _way = name == "ride" ? Toward(target) : _way * -1;
+                            _pivot = prey;
+                        }
+                        var from = Bend(step - RideHalf);
+                        var to = Bend(step + 1 - RideHalf);
+                        var along = to - from;
+                        if (Boss.Arena.Holds((from + to) * 0.5f, 1.2f)) squads.Add(new DeviceSpot(from - along.Normalized * 0.5f, along.Normalized, along.Length + 1, RideFront));
                         return squads;
                     }
 

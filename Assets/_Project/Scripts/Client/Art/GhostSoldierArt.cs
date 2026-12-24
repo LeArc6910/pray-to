@@ -107,6 +107,17 @@ namespace Game.Client
             "...kdk..........",
         };
 
+        internal static Rgba Colour(char c) => c switch
+        {
+            'k' => Ink,
+            'd' => Dark,
+            'm' => Main,
+            'l' => Light,
+            'p' => Pale,
+            'e' => Eye,
+            _ => Red,
+        };
+
         // sector: which of the eight ways he faces (0 along +x, counter-clockwise, as WorldView.SectorOf).
         public static PixelImage Draw(int sector, Pose pose)
         {
@@ -136,16 +147,7 @@ namespace Game.Client
                     int px = middle + (left ? Wide / 2 - 2 - x : x - Wide / 2 + 1) + bx, py = foot - Tall + y - up + by;
                     // Thinner toward the hem.
                     int alpha = y <= 9 ? 240 : y <= 15 ? 222 : y <= 17 ? 190 : y == 18 ? 160 : y == 19 ? 128 : 96;
-                    image[px, py] = (c switch
-                    {
-                        'k' => Ink,
-                        'd' => Dark,
-                        'm' => Main,
-                        'l' => Light,
-                        'p' => Pale,
-                        'e' => Eye,
-                        _ => Red,
-                    }).WithAlpha(alpha);
+                    image[px, py] = Colour(c).WithAlpha(alpha);
                 }
             if (level)
             {
@@ -174,7 +176,7 @@ namespace Game.Client
             }
         }
 
-        static void Spear(PixelImage image, int x, int y, float dx, float dy, bool thrust)
+        internal static void Spear(PixelImage image, int x, int y, float dx, float dy, bool thrust)
         {
             int from = thrust ? -5 : -9, to = thrust ? 25 : 19;
             for (int k = from; k <= to; k++)
@@ -192,6 +194,140 @@ namespace Game.Client
                     image[px - sx, py - sy] = Light.WithAlpha(245);
                 }
             }
+        }
+    }
+
+    // One of the general's ghost riders: the same green soul on a ghost horse, red crest and shield, his lance couched
+    // the way the column goes. Two frames of the gallop: stretched out and gathered.
+    static class GhostRiderArt
+    {
+        public const int Size = 72;
+        public const int Floor = 24;
+
+        static readonly string[] Side =
+        {
+            "............rrrr................",
+            "...........rrrrrr...............",
+            "..........rrkkrrkk..............",
+            "..........r.kpllmmk...kk........",
+            "............klmkkkk..klkk.......",
+            "............kmmkkek.kllmmk......",
+            "............kkmmdkk.dklmmemk....",
+            "...........kllllmdkkdklmmmmmk...",
+            "..........klmmmdkkmkdllmmkmmmk..",
+            "..........kmmmdklpmmkllmmdkkkk..",
+            "..........kmdmdklmrrkllmmdk.....",
+            "...kkkkkkkkmdddkmmrrkllmmdk.....",
+            "..kdlllllllkmmmkdddkllmmmdk.....",
+            ".kddmmmmmmllkmmmkkkllmmmmdk.....",
+            ".kdkkmmmmmmmlkmmdkmmmmmmdk......",
+            "kddk.kmmmmmmmkmmdkmmmmmddk......",
+            "kdk..kdmmmmmmmkkdkmmmmddk.......",
+            "kd...kddmmdddddkkddmmmdk........",
+        };
+
+        static readonly string[] Stretched =
+        {
+            "k...kdmmdkkkkkkkkkkkdmmmdk......",
+            "...kdmdk............kdkkmmdk....",
+            "..kdmdk..............kdk.kdmdk..",
+            ".kdmk.................kmk..kdmk.",
+            ".kmk...................kmk...kmk",
+            "kkk.....................kk....kk",
+        };
+
+        static readonly string[] Gathered =
+        {
+            "k....kdmmdkkkkkkkkkkdmmdk.......",
+            "......kdmmdk......kdmmdk........",
+            ".......kddmdk....kdmddk.........",
+            "........kdkmk...kmkdk...........",
+            ".........kkkmk.kmkkk............",
+            "............kk.kk...............",
+        };
+
+        static readonly string[] Front =
+        {
+            ".......rr.......",
+            "......rrrr......",
+            ".....kprrlk.....",
+            ".....klmmdk.....",
+            ".....kekkek.....",
+            "....kkdmmdkk....",
+            "...klmkkkkmlkk..",
+            "..klmklmmdklmmk.",
+            "..kmdkllmdkmrrk.",
+            "..kddklmmdkmrrk.",
+            "...kkkllmdkkdk..",
+            "...klkelmekkk...",
+            "..klmkllmdkmdk..",
+            "..kmmkklmkkmdk..",
+            "..kmmkpmmdkmdk..",
+            "..kmdkmkkdkddk..",
+            "..kddkkkkkkddk..",
+            "...kddmmmmddk...",
+            "...kmmkkkkmdk...",
+            "...kmdk..kmdk...",
+            "...kmk...kdk....",
+            "...kmk...kk.....",
+            "...kkk..........",
+        };
+
+        static readonly string[] Back =
+        {
+            ".......rr.......",
+            "......rrrr......",
+            ".....klrrmk.....",
+            ".....klrrdk.....",
+            ".....kmrrdk.....",
+            "....kkdddkkk....",
+            "...kllmmmmddk...",
+            "..klmklmmdkmdk..",
+            "..kmmklmmdkmdk..",
+            "..kddkmmddkddk..",
+            "...kkkkkkkkkk...",
+            "...klllmmmmdk...",
+            "..klmmmddmmmdk..",
+            "..kmmmdkkdmmdk..",
+            "..kmmmdlddmmdk..",
+            "..kmmddlkddmdk..",
+            "...kmdkldkdmk...",
+            "...kmdkldkdmk...",
+            "...kmdk.kkdmk...",
+            "...kmk....kdk...",
+            "...kmk....kdk...",
+            "...kkk....kk....",
+        };
+
+        public static PixelImage Draw(int sector, bool gathered)
+        {
+            sector = (sector % 8 + 8) % 8;
+            var image = new PixelImage(Size, Size);
+            bool left = sector >= 3 && sector <= 5, back = sector == 2, front = sector == 6, side = !back && !front;
+            float way = (float)(sector * Math.PI / 4), dx = (float)Math.Cos(way), dy = -(float)Math.Sin(way);
+            var rows = back ? Back : front ? Front : Side;
+            var legs = gathered ? Gathered : Stretched;
+            int tall = side ? Side.Length + legs.Length : rows.Length, wide = side ? 32 : 16;
+            // Gathered, he is at the top of the bound.
+            int foot = Size - Floor - (gathered ? 2 : 0), middle = Size / 2, hand = foot - tall + (side ? 11 : 9);
+            bool under = sector >= 1 && sector <= 3;
+            if (under) GhostSoldierArt.Spear(image, middle, hand, dx, dy, true);
+            for (int y = 0; y < tall; y++)
+                for (int x = 0; x < wide; x++)
+                {
+                    // From before and behind the legs change places from one bound to the next.
+                    int from = !side && gathered && y >= 17 ? wide - 1 - x : x;
+                    char c = side && y >= Side.Length ? legs[y - Side.Length][from] : rows[y][from];
+                    if (c == '.') continue;
+                    // Climbing or coming down the screen the horse's head end goes with it.
+                    int slope = side && sector % 4 != 0 ? (int)Math.Round((x - wide / 2) * 0.28f) * (sector < 4 ? -1 : 1) : 0;
+                    int px = middle + (left ? wide / 2 - 1 - x : x - wide / 2), py = foot - tall + y + slope;
+                    int down = tall - y;
+                    int alpha = down > 9 ? 238 : down > 6 ? 205 : down > 4 ? 165 : down > 2 ? 125 : 90;
+                    if (image.Inside(px, py)) image[px, py] = GhostSoldierArt.Colour(c).WithAlpha(alpha);
+                }
+            if (!under) GhostSoldierArt.Spear(image, middle, hand + 1, dx, dy, true);
+            return image;
         }
     }
 }

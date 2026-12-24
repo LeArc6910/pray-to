@@ -163,7 +163,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void AnAboutFaceSendsThemBackAndTheWayHoldsBetweenHisAttacks([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void AnAboutFaceSendsThemBackTheWayTheyCame([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var world = Camp(out var boss, out _, 2, seed);
             var cleave = Strike(world, boss, "cleave");
@@ -171,11 +171,6 @@ namespace Game.Core.Tests
             var about = Steps(cleave, "about");
             Assert.AreEqual(4, about.Count);
             foreach (var squad in about.SelectMany(s => s)) Assert.Less(Vec2.Dot(march, squad.Direction), -0.999f);
-            Stand(world, boss);
-            // The next drill turns them from the way they were left.
-            var next = Steps(Strike(world, boss, "dark_cross"), "about");
-            Assert.AreEqual(3, next.Count);
-            foreach (var squad in next.SelectMany(s => s)) Assert.Greater(Vec2.Dot(march, squad.Direction), 0.999f);
         }
 
         [Test]
@@ -191,31 +186,61 @@ namespace Game.Core.Tests
             for (int row = 3; row < 6; row++) Assert.AreEqual(90, Math.Abs(Turn(way, rows[row][0].Direction)), 0.5f);
         }
 
+        // A long rank swings on a post at one end like a gate. On the order every man turns about and the post is the
+        // other end; it goes on round the same way.
         [Test]
-        public void TheWheelTurnsOneWayAndAtTheOrderTheOther([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void TheGateSwingsOnAPostAndAtTheOrderTurnsAboutOnTheOther([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var world = Camp(out var boss, out _, 3, seed);
             var marks = Strike(world, boss, "ember_spiral");
-            // How far the two innermost men have come round from one beat to the next.
-            List<float> Turns(string kind)
+            var gate = Steps(marks, "gate");
+            var swing = Steps(marks, "swing");
+            Assert.AreEqual(4, gate.Count);
+            Assert.AreEqual(4, swing.Count);
+            Vec2 Way(List<Hazard> step)
             {
-                var bearings = Steps(marks, kind).Select(step => step.OrderBy(h => (Middle(h) - boss.Position).Length).First().Direction).ToList();
-                var turns = new List<float>();
-                for (int i = 1; i < bearings.Count; i++)
-                {
-                    float turn = Turn(bearings[i - 1], bearings[i]);
-                    turns.Add(turn > 90 ? turn - 180 : turn < -90 ? turn + 180 : turn);
-                }
-                return turns;
+                foreach (var squad in step) Assert.Greater(Vec2.Dot(step[0].Direction, squad.Direction), 0.999f, "one rank");
+                return step[0].Direction;
             }
-            var wheel = Turns("wheel");
-            var counter = Turns("counter");
-            Assert.AreEqual(4, wheel.Count);
-            Assert.AreEqual(3, counter.Count);
-            foreach (float turn in wheel) Assert.AreEqual(wheel[0], turn, 0.5f);
-            foreach (float turn in counter) Assert.AreEqual(-wheel[0], turn, 0.5f);
-            Assert.AreEqual(40, Math.Abs(wheel[0]), 0.5f);
-            Assert.AreEqual(1, Steps(marks, "core").Single().Count);
+            float turn = Turn(Way(gate[0]), Way(gate[1]));
+            Assert.AreEqual(24, Math.Abs(turn), 0.5f);
+            foreach (var steps in new[] { gate, swing })
+                for (int i = 1; i < steps.Count; i++) Assert.AreEqual(turn, Turn(Way(steps[i - 1]), Way(steps[i])), 0.5f, "always the same way round");
+            Assert.AreEqual(turn, Turn(Way(gate[3]) * -1, Way(swing[0])), 0.5f, "about, and a beat's turn on");
+            // Where the lines two beats' ranks stand on cross: the post.
+            Vec2 Post(List<Hazard> one, List<Hazard> other)
+            {
+                Vec2 a = Middle(one[0]), b = Middle(other[0]), u = new Vec2(-one[0].Direction.Y, one[0].Direction.X), v = new Vec2(-other[0].Direction.Y, other[0].Direction.X), d = b - a;
+                return a + u * ((d.X * v.Y - d.Y * v.X) / (u.X * v.Y - u.Y * v.X));
+            }
+            Assert.Less((Post(gate[0], gate[1]) - Post(gate[2], gate[3])).Length, 0.1f);
+            Assert.Less((Post(swing[0], swing[1]) - Post(swing[2], swing[3])).Length, 0.1f);
+            Assert.AreEqual(18, (Post(gate[0], gate[1]) - Post(swing[0], swing[1])).Length, 0.1f, "the rank's other end");
+        }
+
+        // The pikes never leave the ground they are planted on: what grows is their reach. The corner they leave between
+        // their points is where the last two ranks were waiting.
+        [Test]
+        public void ThePikesStandAndOnlyReachFurtherAndTheCornerIsATrap([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Camp(out var boss, out var player, 2, seed);
+            var prey = player.Position;
+            var marks = Strike(world, boss, "dark_cross");
+            var pikes = Steps(marks, "pike");
+            Assert.AreEqual(4, pikes.Count);
+            foreach (var step in pikes) Assert.AreEqual(2, step.Count);
+            Assert.AreEqual(90, Math.Abs(Turn(pikes[0][0].Direction, pikes[1][0].Direction)), 0.5f, "from two sides");
+            for (int i = 0; i < 2; i++)
+                for (int file = 0; file < 2; file++)
+                {
+                    Assert.Less((pikes[i][file].Position - pikes[i + 2][file].Position).Length, 0.05f, "where they stood");
+                    Assert.Greater(Vec2.Dot(pikes[i][file].Direction, pikes[i + 2][file].Direction), 0.999f);
+                    Assert.Greater(pikes[i + 2][file].Size, pikes[i][file].Size + 5);
+                }
+            var corner = prey + pikes[0][0].Direction * 4.2f + pikes[1][0].Direction * 4.2f;
+            Assert.IsFalse(pikes.Any(step => step.Any(h => In(h, corner))), "the way out of the pikes");
+            Assert.IsTrue(Steps(marks, "trap").Single().Any(h => In(h, corner)));
+            Assert.IsFalse(Steps(marks, "trap").Single().Any(h => In(h, prey)), "and then back");
         }
 
         [Test]
@@ -285,16 +310,29 @@ namespace Game.Core.Tests
             Assert.IsTrue(Same(0, 2) && Same(2, 3) && Same(1, 4));
         }
 
-        // Behind the ghost horses the foot come on, from their second-phase order; the volley of bands Kyle's echo copies
-        // stays bands.
+        // The horse is one column that never halts: each beat begins where the last ended and the bends go both ways. The
+        // volley of bands Kyle's echo copies stays bands.
         [Test]
-        public void TheFootFollowTheHorsesAndTheBandsStayBands()
+        public void TheHorseRunOneBendingColumnAndTheBandsStayBands([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var general = Bosses.Staged.Find("mad_general");
             Assert.AreEqual(AttackShape.Bands, general.Attacks.Single(a => a.Id == "meteors").Shape);
-            var world = Camp(out var boss, out _, 2);
+            var world = Camp(out var boss, out _, 2, seed);
             var marks = Strike(world, boss, "ghost_cavalry", 12);
-            Assert.AreEqual(4, Steps(marks, "about").Count);
+            foreach (string kind in new[] { "ride", "back" })
+            {
+                var column = Steps(marks, kind).Select(step => step.Single()).ToList();
+                Assert.GreaterOrEqual(column.Count, 4, kind);
+                var turns = new List<float>();
+                for (int i = 1; i < column.Count; i++)
+                {
+                    var end = column[i - 1].Position + column[i - 1].Direction * column[i - 1].Size;
+                    Assert.Less((end - column[i].Position).Length, 1.7f, $"{kind} {i}: no break in it");
+                    turns.Add(Turn(column[i - 1].Direction, column[i].Direction));
+                }
+                Assert.IsTrue(turns.Any(t => t > 5) && turns.Any(t => t < -5), $"{kind}: bends both ways {string.Join(" ", turns)}");
+                Assert.Less(turns.Max(Math.Abs), 60, "round, not a zigzag");
+            }
         }
     }
 }
