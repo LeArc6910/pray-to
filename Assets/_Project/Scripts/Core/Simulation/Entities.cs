@@ -1310,6 +1310,9 @@ namespace Game.Core
         internal float HeapsTurn { get; set; }
         internal bool HeapsGather { get; set; }
         internal Vec2 HeapsAt { get; set; }
+        // Struck this much since it last ran off as rats, and the ticks left of such a run (to HeapsAt).
+        internal float Frayed { get; set; }
+        internal int FrayTicks { get; set; }
         // What its fight has done to the ground (World.PlagueMarshal.cs); null while it is as it was.
         public BossFloor Floor { get; internal set; }
 
@@ -1418,6 +1421,8 @@ namespace Game.Core
         public int Order { get; internal set; }
         internal int KindledBy { get; set; }
         internal long KindleTick { get; set; }
+        // How many stains this cap has kept off someone (World.PlagueMarshal.cs).
+        internal int Worn { get; set; }
         // A plate stood on last tick: it lights only as one steps onto it, not while one stays (out of turn, it would
         // put the step out again every tick).
         internal bool Pressed { get; set; }
@@ -1481,6 +1486,11 @@ namespace Game.Core
         // N8 (Docs/EndgameBosses.md): a moving floor, a ring from Width out to Size that carries whoever stands on it
         // round its middle, counterclockwise with Direction's X above nought, else clockwise (World.BeltStep).
         Belt,
+        // The plague marshal's own two (PlagueShapes): a pack that pours Size along Direction, parting in two and running
+        // together again, Width across at its widest; and a stain round Position, out to Width in its bays and Size at the
+        // tips of its fingers, Direction the seed of its outline.
+        Herd,
+        Blot,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1681,6 +1691,10 @@ namespace Game.Core
                 case HazardShape.Cone:
                     if (distance > Size + radius) return false;
                     return distance < 1e-4f || Vec2.Dot(offset / distance, Direction) >= MathF.Cos(Width * 0.5f * MathF.PI / 180f);
+                case HazardShape.Herd:
+                    return PlagueShapes.OffHerd(Vec2.Dot(offset, Direction), offset.Y * Direction.X - offset.X * Direction.Y, Size, Width) <= radius;
+                case HazardShape.Blot:
+                    return PlagueShapes.OffBlot(offset, Direction, Size, Width) <= radius;
                 default:
                     float along = Vec2.Dot(offset, Direction);
                     float across = MathF.Abs(offset.X * Direction.Y - offset.Y * Direction.X);

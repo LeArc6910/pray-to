@@ -111,6 +111,9 @@ namespace Game.Client
                     float a = c.Dir + gap / 2 + across * (360 - gap), far = c.Inner + (c.Size - c.Inner) * (0.08f + 0.86f * along);
                     return (Cos(a) * far, Sin(a) * far, a);
                 }
+                case HazardForm.Herd:
+                case HazardForm.Blot:
+                    return PlagueAt(c, along, across);
                 default:
                 {
                     float a = across * 360, far = c.Size * 0.95f * (float)Math.Sqrt(along);
@@ -123,8 +126,10 @@ namespace Game.Client
         // (Count: how many do).
         static int SurgeCount(in BossContext c, float per = 260)
         {
-            double area = c.Form == HazardForm.Band ? c.Size * c.Width : c.Form == HazardForm.Cone ? Math.PI * c.Size * c.Size * Math.Min(360, c.Width) / 360
+            double area = c.Form == HazardForm.Band ? c.Size * c.Width : c.Form == HazardForm.Herd ? c.Size * c.Width * 0.25f : c.Form == HazardForm.Cone ? Math.PI * c.Size * c.Size * Math.Min(360, c.Width) / 360
                 : Math.PI * (c.Size * c.Size - c.Inner * c.Inner);
+            // The plague marshal's heaps of rats, a ring of them at once: a puff or two each, for the rats are to be seen.
+            if (c.Form == HazardForm.Blot && c.Count > 3) return 3;
             int most = Math.Max(10, SurgeMostPieces - 5 * Math.Max(0, c.Count - 1));
             return Math.Max(8, Math.Min(most, (int)(area / per)));
         }
@@ -164,11 +169,11 @@ namespace Game.Client
             }
             if (p < 0.8f) return;
             float last = (p - 0.8f) / 0.2f;
-            var middle = SurgeAt(c, c.Form == HazardForm.Circle ? 0 : 0.5f, 0.5f);
+            var middle = SurgeAt(c, c.Form == HazardForm.Circle || c.Form == HazardForm.Blot ? 0 : 0.5f, 0.5f);
             FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
         }
 
-        static float SurgeReach(in BossContext c) => c.Form == HazardForm.Band ? Math.Max(40, c.Width * 1.6f) : c.Size;
+        static float SurgeReach(in BossContext c) => c.Form == HazardForm.Band || c.Form == HazardForm.Herd ? Math.Max(40, c.Width * 1.6f) : c.Size;
 
         // It lands: the motif stands up over all of the shape, first where the blow starts and running to where it ends,
         // tallest at its front, with sparks thrown along the way it runs.
@@ -178,10 +183,10 @@ namespace Game.Client
             int n = SurgeCount(c);
             // Lights along the front as it runs.
             float at = Out(U(t, 0, run)), glow = 1 - U(t, 0.1f, 0.6f);
-            int lights = c.Count > 2 ? 1 : c.Form == HazardForm.Band ? 3 : 1;
+            int lights = c.Count > 2 ? 1 : c.Form == HazardForm.Band || c.Form == HazardForm.Herd ? 3 : 1;
             for (int i = 0; i < lights; i++)
             {
-                var (x, y, _) = c.Form == HazardForm.Circle || c.Form == HazardForm.Donut || c.Form == HazardForm.Gapped ? (0f, 0f, 0f) : SurgeAt(c, lights == 1 ? at * 0.6f : at * (i + 0.5f) / lights, 0.5f);
+                var (x, y, _) = c.Form == HazardForm.Circle || c.Form == HazardForm.Donut || c.Form == HazardForm.Gapped || c.Form == HazardForm.Blot ? (0f, 0f, 0f) : SurgeAt(c, lights == 1 ? at * 0.6f : at * (i + 0.5f) / lights, 0.5f);
                 FxLayers.Light(o, c.Glow, Math.Min(190, SurgeReach(c) * 1.3f), glow, x, y, t < 0.07f ? 3 : 1);
             }
             for (int i = 0; i < n; i++)
@@ -273,7 +278,7 @@ namespace Game.Client
                 if (c.Motif == SurgeMotif.Flame) Tongue(o, x, y, 7 + 4 * left, u, i, c.Ramp);
                 else Put(o, FxShape.Smoke, c.Ramp, 12, Math.Min(3, (int)(u * 4)), x, y + 10 * u, alpha);
             }
-            var middle = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.5f, 0.5f) : default;
+            var middle = c.Form == HazardForm.Band || c.Form == HazardForm.Herd || c.Form == HazardForm.Cone ? SurgeAt(c, 0.5f, 0.5f) : default;
             if (left > 0.2f) FxLayers.Light(o, c.Glow, Math.Min(110, SurgeReach(c)), 0.22f * left, middle.X, middle.Y, 0);
             return life;
         }

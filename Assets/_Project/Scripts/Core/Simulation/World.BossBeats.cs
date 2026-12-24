@@ -167,7 +167,7 @@ namespace Game.Core
             void LayRun(Vec2 spot, float aim, int turn, float across)
             {
                 float angle = aim + score.Side * (beat.Turn + beat.Spin * turn) * MathF.PI / 180;
-                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
+                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Blot;
                 for (int i = 0; i < beat.Count; i++)
                 {
                     float place = i - (beat.Count - 1) / 2f;

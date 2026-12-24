@@ -534,6 +534,7 @@ namespace Game.Client
 
             var image = Inked(s);
             if (p[J.Trail] > 0.5f && pose != MarshalPose.Gather) Smear(image, s, b, pose);
+            if (pose == MarshalPose.Walk) Unravel(image, s, frame);
             if (p[J.Apart] > 0.01f) image = CameApart(image, s, p[J.Apart], frame, pose);
             return image;
         }
@@ -573,6 +574,30 @@ namespace Game.Client
                     if (px < 0 || py < 0 || px >= Width || py >= Height || image.IsSet(px, py)) continue;
                     image[px, py] = (k == 0 ? Rot[4] : Rot[3]).WithAlpha((int)(200 * t * (k == 0 ? 1 : 0.6f)));
                 }
+        }
+
+        // Walking, the hem of the cape is not cloth but rats: it frays, and they run out of it along the floor.
+        static void Unravel(PixelImage image, Sheet s, int frame)
+        {
+            const int Deep = 15;
+            for (int x = 0; x < Width; x++)
+            {
+                int low = -1;
+                for (int y = Height - 1; y > 0 && low < 0; y--) if (s.Part[y * Width + x] == CapePart) low = y;
+                if (low < GroundRow - 26) continue;
+                int gnawed = (int)(Deep * (0.35f + 0.65f * PixelNoise.Value(x / 3, frame / 2, 93)));
+                for (int y = low + 1; y > low - gnawed; y--)
+                {
+                    if (!image.Inside(x, y) || y <= low && s.Part[y * Width + x] != CapePart) continue;
+                    float u = (low - y) / (float)gnawed, n = PixelNoise.Value(x, y + frame * 3, 94);
+                    if (n > 0.35f + u) image[x, y] = new Rgba(0, 0, 0, 0);
+                    else image[x, y] = n < 0.06f ? new Rgba(255, 84, 48) : FurAt(x * 0.5f, y * 0.6f, 0.3f + 0.4f * n, 95 + frame);
+                }
+                if (x % 9 != 4) continue;
+                int off = x - Width / 2, hop = (frame + x / 9) & 3;
+                var rat = SmallRat(frame + x, off < 0);
+                image.Draw(rat, x - rat.Width / 2 + Math.Sign(off) * (hop * 2), low - rat.Height + 3 + (x / 9 & 1) * 3);
+            }
         }
 
         // How soon each part drops as it comes apart (the helm last), and how far aside it lands.

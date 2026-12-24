@@ -28,6 +28,9 @@ namespace Game.Client
         Band,
         // A ring with a gap (R4b, the void lord's star maze, World.MazeGap degrees round the angle).
         Gapped,
+        // The plague marshal's (Game.Core.PlagueShapes): a pack that parts and runs together, and a stain that creeps.
+        Herd,
+        Blot,
     }
 
     // What the floor a blow lands on throws up.
@@ -134,6 +137,9 @@ namespace Game.Client
         {
             HazardForm.Circle => 0.12f,
             HazardForm.Donut => 0.16f,
+            // The pack is seen to run through it, the stain to creep.
+            HazardForm.Herd => 0.3f,
+            HazardForm.Blot => 0.2f,
             _ => 0.1f,
         };
 
@@ -161,7 +167,9 @@ namespace Game.Client
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Gapped:
-                    // Its gap must be where the host has it: whole degrees.
+                case HazardForm.Blot:
+                    // Its gap must be where the host has it: whole degrees. So must a stain's bays, which the angle is
+                    // the seed of.
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Cone:
@@ -174,6 +182,7 @@ namespace Game.Client
                     }
                     break;
                 default:
+                    // Band and Herd.
                     across = length;
                     second = Math.Max(2, (int)Math.Round(width * TileArt.Size / 2f) * 2);
                     break;
@@ -189,11 +198,14 @@ namespace Game.Client
         static HazardField Make(HazardForm form, int across, int second, int degrees)
         {
             int scale = 1;
-            while ((form == HazardForm.Band ? across : across) / scale > MostPixels) scale *= 2;
+            while (across / scale > MostPixels) scale *= 2;
             float r = across / 2f / scale, inner = second / (float)scale, wide = second / (float)scale, length = across / (float)scale;
             float turn = degrees * (float)Math.PI / 180, cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
             float half = second * (float)Math.PI / 360;
-            int reach = form == HazardForm.Band ? (int)Math.Ceiling(Math.Sqrt(length * length + wide * wide / 4)) + 1 : (int)Math.Ceiling(r) + 1;
+            bool runs = form == HazardForm.Band || form == HazardForm.Herd;
+            // Pixels to a tile, as this is drawn.
+            float tile = TileArt.Size / (float)scale;
+            int reach = runs ? (int)Math.Ceiling(Math.Sqrt(length * length + wide * wide / 4)) + 1 : (int)Math.Ceiling(r) + 1;
             int side = reach * 2;
             var depth = new byte[side * side];
             var fill = new byte[side * side];
@@ -244,6 +256,22 @@ namespace Game.Client
                             mid = 1 - 0.9f * along;
                             break;
                         }
+                        case HazardForm.Herd:
+                        {
+                            float u = wx * cos + wy * sin, v = -wx * sin + wy * cos;
+                            if (u < 0 || u > length || Math.Abs(v) > wide / 2 + tile) continue;
+                            inside = tile * PlagueShapes.OffHerd(u / tile, v / tile, length / tile, wide / tile);
+                            along = blow = u / length;
+                            mid = 2 * Math.Abs(Math.Abs(v) - PlagueShapes.Swung(u, wide)) / PlagueShapes.StreamOf(wide);
+                            break;
+                        }
+                        case HazardForm.Blot:
+                        {
+                            float edge = PlagueShapes.BlotReach((float)Math.Atan2(wy, wx), turn, r, wide);
+                            inside = d - edge;
+                            along = blow = mid = d / edge;
+                            break;
+                        }
                         default:
                         {
                             float u = wx * cos + wy * sin, v = -wx * sin + wy * cos;
@@ -267,7 +295,7 @@ namespace Game.Client
             }
             if (maxX < 0) minX = minY = maxX = maxY = reach;
             int w = maxX - minX + 1, h = maxY - minY + 1;
-            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : form == HazardForm.Band ? length : r;
+            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : runs ? length : r;
             var field = new HazardField
             {
                 Width = w,
@@ -309,6 +337,20 @@ namespace Game.Client
                         float spread = Math.Min(r * 0.4f, r * part * (float)Math.Tan(Math.Min(half, 1.0f)));
                         field.Spine.Add((ox + cos * r * part, oy - sin * r * part, Math.Max(4, spread), 5));
                     }
+                    break;
+                case HazardForm.Herd:
+                {
+                    // Trampled along both its streams, and never in the eyes between them.
+                    int n = 0;
+                    for (float u = Math.Min(10, length / 2); u < length; u += 15, n++)
+                    {
+                        float v = PlagueShapes.Swung(u, wide) * (n % 2 == 0 ? 1 : -1);
+                        field.Spine.Add((ox + cos * u - sin * v, oy - sin * u - cos * v, PlagueShapes.StreamOf(wide) * 0.5f, 3));
+                    }
+                    break;
+                }
+                case HazardForm.Blot:
+                    field.Spine.Add((ox, oy, wide * 0.9f, 8));
                     break;
                 default:
                     for (float u = Math.Min(10, length / 2); u < length; u += 22)
@@ -413,7 +455,7 @@ namespace Game.Client
                     }
                     float s = field.Sweep[i] / 255f;
                     // A circle's blast swells fast from its middle; the others cross their shape at one pace.
-                    float tau = age - FlashSeconds - (field.Form == HazardForm.Circle ? cross * s * s : cross * s);
+                    float tau = age - FlashSeconds - (field.Form == HazardForm.Circle || field.Form == HazardForm.Blot ? cross * s * s : cross * s);
                     if (tau < 0)
                     {
                         // The whole shape is lit while the blow crosses it.

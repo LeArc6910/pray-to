@@ -46,8 +46,10 @@ namespace Game.Client
                 for (int x = 0; x < FloodPeriod; x++)
                 {
                     uint h = PixelNoise.Hash(x, (y + FloodHeight - frame * 2) % FloodHeight, 771);
-                    int edge = Math.Min(y - 5, FloodHeight - 1 - y);
-                    if (edge < 3 && h % 4 > edge) continue;
+                    // No rank is dressed: its front and its tail run out in tongues.
+                    int front = 5 + (int)(1.6f + 1.6f * Math.Sin(x * Math.PI / 8 + 1)), tail = (int)(2.5f + 2.5f * Math.Sin(x * Math.PI / 16 + frame * Math.PI / 2));
+                    int edge = Math.Min(y - front, FloodHeight - 1 - tail - y);
+                    if (edge < 0 || edge < 3 && h % 4 > edge) continue;
                     image[x, y] = (h % 11 == 0 ? Rot[2] : h % 3 == 0 ? Fur[1] : Fur[0]).WithAlpha(edge < 2 ? 170 : 235);
                 }
             for (int row = 0; row < 3; row++)

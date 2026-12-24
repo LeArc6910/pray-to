@@ -308,6 +308,8 @@ namespace Game.Client
                         "cone" => HazardShape.Cone,
                         "line" => HazardShape.Line,
                         "path" => HazardShape.Line,
+                        "herd" => HazardShape.Herd,
+                        "blot" => HazardShape.Blot,
                         _ => HazardShape.Circle,
                     };
                     float warnTurn = Float(words[6]) * Mathf.Deg2Rad;

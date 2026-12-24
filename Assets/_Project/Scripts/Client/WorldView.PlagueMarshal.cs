@@ -21,8 +21,9 @@ namespace Game.Client
         readonly Dictionary<int, int> _marshalFaced = new Dictionary<int, int>();
         // The wind-up already announced (its BossSince), when it last came together, its health when last looked at.
         float _marshalCued = -1, _marshalGathered = -10, _marshalHealth = -1, _marshalRatAt;
-        bool _marshalApart, _marshalCalled;
-        Vector3 _marshalHead, _marshalBeak, _marshalTip, _marshalButt, _marshalStep;
+        float _marshalTrailAt;
+        bool _marshalApart, _marshalCalled, _marshalFrays;
+        Vector3 _marshalHead, _marshalBeak, _marshalTip, _marshalButt, _marshalStep, _marshalAt;
 
         // For the playtests: the heaps drawn now, the most at once, those broken, whether a copy in the helm was seen,
         // the times it came together, the banners up, the nests broken, the caps lit now, and its falls.
@@ -260,7 +261,48 @@ namespace Game.Client
                 LooseRats(feet - way * 0.6f, 1, 4.5f, 0.6f, 0, way);
             }
 
+            // Walking, the hem of its cape runs off as rats, slower than it goes: they fall behind and are gone.
+            var moved = feet - _marshalAt;
+            _marshalAt = feet;
+            float pace = Time.deltaTime > 0 ? moved.magnitude / Time.deltaTime : 0;
+            if (up && !_marshalApart && pace > 0.4f && pace < 12 && body.BossState != BossState.Charge && Time.time >= _marshalTrailAt)
+            {
+                _marshalTrailAt = Time.time + 0.11f;
+                LooseRats(feet - moved.normalized * 0.5f + new Vector3(Random.Range(-0.7f, 0.7f), 0, 0), 1, pace * 0.55f, 0.75f, 0, moved);
+            }
+
             bool scattered = body.BossState == BossState.Scatter;
+            if (_marshalFrays && !scattered)
+            {
+                // Run together a few steps off (World.PlagueMarshal.cs WorkFray): the plates first, then the rest.
+                _marshalFrays = false;
+                if (up)
+                {
+                    _marshalGathered = Time.time;
+                    Hear(Sound.MarshalRattle, feet, 0.7f);
+                    LooseRats(feet, 5, 3, 0.4f);
+                }
+            }
+            if (_marshalFrays)
+            {
+                // Between the two, only what runs: a file of rats over the floor.
+                if (Time.time >= _marshalTrailAt)
+                {
+                    _marshalTrailAt = Time.time + 0.03f;
+                    LooseRats(feet + (Vector3)(Random.insideUnitCircle * 0.8f), 2, Mathf.Clamp(pace, 3, 9), 0.4f, 0, moved.sqrMagnitude > 1e-6f ? moved : new Vector3(view.Facing.X, view.Facing.Y, 0));
+                }
+                return;
+            }
+            if (scattered && _marshalCued != body.BossSince && !_client.Props().Any(p => p.Kind == PropKind.Rats))
+            {
+                // Hit hard enough, it comes apart for a moment and is elsewhere.
+                _marshalCued = body.BossSince;
+                _marshalFrays = true;
+                Hear(Sound.MarshalScatter, feet, 0.6f);
+                LooseRats(feet, 10, 4.5f, 0.5f, 0.8f);
+                Chips(feet + new Vector3(0, 0.6f, 0), Vector3.up, FxRamp.Leaf, 6, 16, 300);
+                return;
+            }
             if (scattered && _marshalCued != body.BossSince)
             {
                 _marshalCued = body.BossSince;
@@ -405,7 +447,7 @@ namespace Game.Client
                     Under(FxRamp.Dust);
                     var tip = at + along * hazard.Size;
                     KyleLine(at + along * 0.8f, tip, beat == "thrust" ? 1.5f : 1.2f, MarshalBrass, 0, BossStroke.Spear);
-                    Scars(at, along, hazard.Size, 0);
+                    Furrows(at, along, hazard.Size);
                     for (float d = 2; d < hazard.Size; d += 2) Chips(at + along * d, along, FxRamp.Dust, 2, 14, 100);
                     Chips(tip, along, FxRamp.Steel, 5, 18, 60);
                     Jolt(0.12f, 0.02f);
@@ -414,11 +456,13 @@ namespace Game.Client
                 }
                 case "rat_charge":
                 case "swarm_run":
-                case "swarm" when hazard.Shape == HazardShape.Line:
-                    // Not a blow but rats: they pour down the whole of the strip and leave it clawed.
-                    Under(FxRamp.Dust);
+                case "swarm" when hazard.Shape == HazardShape.Herd:
+                case "plague_banner" when hazard.Shape == HazardShape.Herd:
+                    // Not a blow but rats: they pour down it, parting and meeting, and leave it clawed.
+                    // Its flash is faint, so that it is the rats that are seen.
+                    BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.25f);
                     Stampede(at, along, hazard.Size, hazard.Width);
-                    Scars(at, along, hazard.Size, hazard.Width);
+                    HerdScars(at, along, hazard.Size, hazard.Width);
                     Jolt(0.1f);
                     HearOnce(ref _marshalRushHeard, Sound.MarshalBite, at + along * Mathf.Min(hazard.Size / 2, 17), 0.8f);
                     return true;
@@ -434,11 +478,13 @@ namespace Game.Client
                     Jolt(0.2f);
                     return true;
                 case "call_rats" when beat == "round":
-                case "swarm_bite" when hazard.Shape == HazardShape.Ring:
-                    Under(FxRamp.Dust);
-                    RatWheel(at, hazard.Width + 0.6f, hazard.Size - 0.5f, 0.55f, 17);
+                case "swarm_bite" when hazard.Shape == HazardShape.Blot:
+                    // A heap of them boiling over, one of the ring of heaps round the bite.
+                    BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.25f);
+                    RatWheel(at, 0.3f, (hazard.Size + hazard.Width) / 2, 0.55f, 9, 16);
+                    LooseRats(at, 3, hazard.Size * 1.6f, 0.45f, 0.3f);
                     Jolt(0.1f);
-                    Hear(Sound.MarshalBite, at, 0.7f);
+                    HearOnce(ref _marshalRushHeard, Sound.MarshalBite, at, 0.7f);
                     return true;
                 case "call_rats" when beat == "snout":
                 case "swarm_bite":
@@ -451,6 +497,7 @@ namespace Game.Client
                     return true;
                 case "plague_banner":
                     Under(FxRamp.Leaf);
+                    if (hazard.Shape == HazardShape.Blot) MouldOver(at, hazard.Direction.Angle, hazard.Size, hazard.Width);
                     Jolt(0.2f, 0.02f);
                     if (Time.time - _marshalBandHeard > 0.5f) Hear(Sound.MarshalBannerRelease, at, 1);
                     else Hear(Sound.MarshalSpores, at, 0.7f);
@@ -461,6 +508,7 @@ namespace Game.Client
                 case "spear_thrust":
                     // The mushrooms that stood in it burst (MarshalWarned), all over it.
                     Under(FxRamp.Leaf);
+                    if (hazard.Shape == HazardShape.Blot) MouldOver(at, hazard.Direction.Angle, hazard.Size, hazard.Width);
                     Chips(at, Vector3.up, FxRamp.Leaf, 8, Mathf.Min(50, hazard.Size * 12), 360);
                     Jolt(0.1f);
                     HearOnce(ref _marshalSporeHeard, Sound.MarshalSpores, at, 0.9f);

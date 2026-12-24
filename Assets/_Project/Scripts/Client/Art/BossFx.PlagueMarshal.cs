@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -22,8 +23,37 @@ namespace Game.Client
             }
         }
 
-        // Spores off the whole floor, a column of them thickening at the banner's foot (the origin), and rings of rot
-        // creeping out along the ground under the warnings.
+        // Where a piece of one of his two marks lies (SurgeAt): along runs the way the blow does, across is its other side.
+        // Down a herd they keep to its two streams and lean as those lean; in a stain they lie out to its ragged edge.
+        static (float X, float Y, float Way) PlagueAt(in BossContext c, float along, float across)
+        {
+            if (c.Form == HazardForm.Blot)
+            {
+                float a = across * 360, far = 0.95f * (float)Math.Sqrt(along) * PlagueShapes.BlotReach(a * Rad, c.Dir * Rad, c.Size, c.Width);
+                return (Cos(a) * far, Sin(a) * far, a);
+            }
+            int side = across < 0.5f ? 1 : -1;
+            float d = along * c.Size, own = (across * 2 % 1f - 0.5f) * 0.86f * PlagueShapes.StreamOf(c.Width);
+            float off = side * PlagueShapes.Swung(d, c.Width) + own, on = side * PlagueShapes.Swung(d + 1, c.Width) + own;
+            float cos = Cos(c.Dir), sin = Sin(c.Dir);
+            return (cos * d - sin * off, sin * d + cos * off, c.Dir + (float)Math.Atan2(on - off, 1) / Rad);
+        }
+
+        const float Rad = (float)Math.PI / 180;
+
+        // The edge of the rot creeping out over the floor, u of the way: no ring but fingers, some far ahead, bays between.
+        static void Creep(in BossContext c, float reach, float seed, float t, float alpha, List<FxStamp> o)
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                float a = i * 9 + 5 * Sin(i * 83), far = PlagueShapes.BlotReach(a * Rad, seed, reach, reach * 0.42f);
+                Put(o, FxShape.Wash, FxRamp.Leaf, SkillFxArt.Step4(12 + 8 * Rnd(c.Seed, i, 706) + 0.06f * reach), i & 3, Cos(a) * far, Sin(a) * far, alpha);
+                if (i % 2 == 0) Put(o, FxShape.Blob, FxRamp.Leaf, 3 + i % 3, 2, Cos(a) * (far + 4), Sin(a) * (far + 4) + Sin(t * 300 + i * 50), alpha);
+            }
+        }
+
+        // Spores off the whole floor, a column of them thickening at the banner's foot (the origin), and the rot
+        // creeping out along the ground in fingers under the warnings.
         static void PlagueSpores(in BossContext c, float t, List<FxStamp> o)
         {
             float R = Math.Max(32, c.Inner > 0 ? c.Inner : c.Size), p = Math.Clamp(c.Progress, 0, 1);
@@ -31,7 +61,7 @@ namespace Game.Client
             for (int k = 0; k < 2; k++)
             {
                 float u = (t * 0.55f + k * 0.5f) % 1f;
-                Put(o, FxShape.Broken, FxRamp.Leaf, Even(2 * (10 + (R * 0.8f - 10) * Out(u))), SkillFxArt.BrokenFrame(1, 6, (int)(t * 3) + k), 0, 0, (1 - u) * Math.Min(1, 6 * u) * (0.3f + 0.5f * p));
+                Creep(c, 12 + (R * 0.85f - 12) * Out(u), c.Seed % 7 + k * 2.1f, t, (1 - u) * Math.Min(1, 6 * u) * (0.25f + 0.45f * p), o);
             }
             // Breath of the floor: low clouds of it that swell and thin.
             for (int i = 0; i < 26; i++)
@@ -60,7 +90,7 @@ namespace Game.Client
             FxLayers.Light(o, FxRamp.Leaf, R * (0.3f + 0.35f * p), 0.15f + 0.45f * p + 0.06f * Sin(t * 500), 0, 12, 1);
         }
 
-        // The banner struck down: a dull burst at its foot, a wave of spores rolling out over all the floor, stalks of
+        // The banner struck down: a dull burst at its foot, spores running out over all the floor in fingers, stalks of
         // cloud standing where the wave has passed.
         static float PlagueRot(in BossContext c, float t, List<FxStamp> o)
         {
@@ -75,10 +105,7 @@ namespace Game.Client
             int from = o.Count;
             float wave = R * Out(Math.Min(1, t / 0.6f));
             if (t < 0.65f)
-            {
-                Put(o, FxShape.Edge, FxRamp.Leaf, Even(2 * wave), 2, 0, 0, 0.9f * (1 - t / 0.65f));
-                Put(o, FxShape.Broken, FxRamp.Leaf, Even(2 * wave * 0.86f), SkillFxArt.BrokenFrame(2, 7, (int)(t * 20)), 0, 0, 0.7f * (1 - t / 0.65f));
-            }
+                Creep(c, wave, c.Seed % 7, t, 0.9f * (1 - t / 0.65f), o);
             for (int i = 0; i < 40; i++)
             {
                 (float sa, float sr) = Strewn(c.Seed, i, 711);
