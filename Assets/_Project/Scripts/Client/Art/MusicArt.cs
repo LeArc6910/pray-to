@@ -92,6 +92,11 @@ namespace Game.Client
 
         public static Song Of(string boss, int phase) => new Song(Tune.Boss, false, boss, Math.Clamp(phase, 1, MusicArt.BossPhases));
 
+        // The song of a boss's finisher with a place of its own (WorldView.Ultimate.cs), after its last phase's: 1 the second
+        // phase's, 2 the third's. Always made in code: no recording is of it (Recordings.MusicName).
+        public static Song Finale(string boss, int which) => new Song(Tune.Boss, false, boss, MusicArt.BossPhases + which);
+        public bool IsFinale => Boss != null && Phase > MusicArt.BossPhases;
+
         public string Key => Boss != null ? $"boss_{Boss}_{Phase}" : Battle ? $"tune_{Tune}_battle" : Night ? $"tune_{Tune}_night" : $"tune_{Tune}";
 
         // Two songs that are one loop in two arrangements, the same length, tempo and melody: a field's calm and
@@ -114,7 +119,7 @@ namespace Game.Client
     // three phases: the second adds those layers the same way; the third is a semitone higher and faster with the
     // melody doubled an octave up. Everything wraps round the end of its loop, so the loop has no seam. Mono, at
     // SoundArt.SampleRate. See Docs/ArtPipeline.md.
-    static class MusicArt
+    static partial class MusicArt
     {
         public const int SampleRate = SoundArt.SampleRate;
         public const int BossPhases = 3;
@@ -539,6 +544,7 @@ namespace Game.Client
         // and hats added (the same loop); the third a semitone up and an eighth faster with the melody doubled.
         static Style BossPhase(string boss, int phase)
         {
+            if (phase > BossPhases) return Finale(boss, phase - BossPhases) ?? BossPhase(boss, BossPhases);
             var style = BossStyle(boss);
             if (phase < 2) return style;
             style.BassNotes = 8;
