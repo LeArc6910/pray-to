@@ -13,6 +13,7 @@ namespace Game.Core
     //   judgement  the hall as six plates of iron, two by three, turned over by pairs across its middle. Two are left at
     //              each of the first two turns and one at the third; over that one the great hammer comes, and what lies
     //              across from it, only just turned, is the one place it spares: the half of it by the wall.
+    // Who steps out by the hall's way in is still in the fight for a few tiles (World.ArenaMargin), so both go on through it.
     public sealed partial class World
     {
         const string KnightLeap = "leap", KnightDoom = "judgement";
@@ -22,6 +23,8 @@ namespace Game.Core
         public const int KnightKnots = 5;
         // The knots, as shares of the hall's half length and half width.
         const float KnotApart = 0.36f, KnotAside = 0.4f;
+        // The ground that falls away outside a way in, as a circle just touching the hall's end.
+        const float DoorFalls = 5.6f;
 
         static partial void BlackKnightUltimates(UltimateBook book)
         {
@@ -61,6 +64,23 @@ namespace Game.Core
                 var aside = new Vec2(-along.Y, along.X);
                 int row = number - KnightKnots / 2;
                 return Boss.Home + along * (row * far * KnotApart) + aside * ((number % 2 == 0 ? 1 : -1) * wide * KnotAside);
+            }
+
+            // How far a mark goes on past an end of the hall: as far as the fight does where there is a way out of it, and
+            // no further than the wall where there is not.
+            float Beyond(Vec2 way)
+            {
+                var (_, far, _) = KnightHall(Boss);
+                var past = Boss.Home + way * (far + 0.5f);
+                return World.Map.IsSolid(TileMap.Cell(past.X), TileMap.Cell(past.Y)) ? 0 : ArenaMargin + 1;
+            }
+
+            // The ways out: where each leaves the hall, and which way it goes.
+            IEnumerable<(Vec2 At, Vec2 Way, float Goes)> WaysOut()
+            {
+                var (along, far, _) = KnightHall(Boss);
+                for (int end = -1; end <= 1; end += 2)
+                    if (Beyond(along * end) is float goes && goes > 0) yield return (Boss.Home + along * (end * far), along * end, goes);
             }
 
             static bool OwnGround(BossAttack attack) => attack.Id == KnightLeap || attack.Id == KnightDoom;
@@ -114,7 +134,7 @@ namespace Game.Core
                 }
                 if (beat.Id == "seam3") return Net();
                 if (Named(beat, "seam")) return _led.Count == 0 ? Array.Empty<DeviceSpot>() : new[] { new DeviceSpot(Knot(_led[_led.Count - 1]), along) };
-                if (Named(beat, "fall")) return _led.Distinct().Select(k => new DeviceSpot(Knot(k), along)).ToArray();
+                if (Named(beat, "fall")) return _led.Distinct().Select(k => new DeviceSpot(Knot(k), along)).Concat(WaysOut().Select(o => new DeviceSpot(o.At + o.Way * DoorFalls, o.Way, DoorFalls))).ToArray();
                 if (Named(beat, "leg"))
                 {
                     // Down the middle both ways, and across it twice: six splits, and six plates between them.
@@ -155,18 +175,23 @@ namespace Game.Core
                 }
                 Tie(Knot(0), Boss.Home - along * far);
                 Tie(Knot(KnightKnots - 1), Boss.Home + along * far);
+                foreach (var (at, way, goes) in WaysOut()) spots.Add(new DeviceSpot(at, way, goes, 2 * wide));
                 return spots;
             }
 
-            // Two by three: row -1, 0, 1 down the hall, side -1 and 1 across it. A plate is a line as wide as it.
+            // Two by three: row -1, 0, 1 down the hall, side -1 and 1 across it. A plate is a line as wide as it, and the end
+            // ones go on through the way in.
             IEnumerable<(int Row, int Side, DeviceSpot Spot)> Plates()
             {
                 var (along, far, wide) = KnightHall(Boss);
                 var aside = new Vec2(-along.Y, along.X);
                 float third = far / 3;
                 for (int row = -1; row <= 1; row++)
+                {
+                    float before = row < 0 ? Beyond(along * -1) : 0, after = row > 0 ? Beyond(along) : 0;
                     for (int side = -1; side <= 1; side += 2)
-                        yield return (row, side, new DeviceSpot(Boss.Home + aside * (side * wide / 2) + along * (row * 2 * third - third), along, 2 * third, wide));
+                        yield return (row, side, new DeviceSpot(Boss.Home + aside * (side * wide / 2) + along * (row * 2 * third - third - before), along, before + 2 * third + after, wide));
+                }
             }
 
             // What the finisher leaves split, for the blows after it: as many as he left before.

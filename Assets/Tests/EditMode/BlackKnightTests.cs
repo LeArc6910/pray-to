@@ -376,7 +376,9 @@ namespace Game.Core.Tests
                 foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && IdOf(boss, h) == "fall")) fallen.Add(h.Position);
             });
             var floor = Floor(boss);
-            CollectionAssert.AreEquivalent(floor.Led.Distinct().Select(floor.Knot), fallen);
+            // And once more outside the way in, where the fight still goes on.
+            CollectionAssert.AreEquivalent(floor.Led.Distinct().Select(floor.Knot), fallen.Where(at => boss.Arena.Holds(at, 0)));
+            Assert.AreEqual(1, fallen.Count(at => !boss.Arena.Holds(at, 0)), "the way in");
             Assert.LessOrEqual(most, 16, "marks at once");
             Assert.AreEqual(2 * floor.Led.Distinct().Count(), floor.Cracks.Count(c => !c.Dark), "his next blow has them to run along");
         }
@@ -430,6 +432,79 @@ namespace Game.Core.Tests
             });
             Assert.Greater(down, World.Ticks(World.KnightLeapDown));
             Assert.LessOrEqual(down, World.Ticks(World.KnightDoomDown));
+        }
+
+        // Every half tile a body may stand on and still be in the fight: the hall, and what of the way in counts with it.
+        static List<Vec2> Ground(World world, Boss boss)
+        {
+            var spots = new List<Vec2>();
+            var seen = new HashSet<(int, int)> { (0, 4) };
+            var next = new Queue<(int X, int Y)>(seen);
+            while (next.Count > 0)
+            {
+                var (x, y) = next.Dequeue();
+                var at = boss.Home + new Vec2(x * 0.5f, y * 0.5f);
+                if (!boss.Arena.Holds(at, 6) || Collision.Overlaps(world.Map, at, World.PlayerRadius)) continue;
+                spots.Add(at);
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    if (seen.Add((x + dx, y + dy))) next.Enqueue((x + dx, y + dy));
+            }
+            return spots;
+        }
+
+        [Test]
+        public void NowhereInTheHallNorOutsideItsDoorIsSparedTheHammerButTheHalfPlate()
+        {
+            var sides = new HashSet<int>();
+            for (int run = 0; run < 6; run++)
+            {
+                var world = Hall(out var boss, out var player);
+                boss.Phase = 3;
+                Run(world, 0.1f * run);
+                var (along, far, wide) = World.KnightHall(boss);
+                var aside = new Vec2(-along.Y, along.X);
+                var ground = Ground(world, boss);
+                Assert.Greater(ground.Count(s => !boss.Arena.Holds(s, 0)), 100, "the way in is there to stand in");
+                var hammer = new List<Hazard>();
+                Strike(world, boss, "judgement", 9, () => { if (hammer.Count == 0) hammer.AddRange(world.Hazards.Where(h => h.Source == boss.Id && IdOf(boss, h) == "hammer")); });
+                var spared = ground.Where(s => !hammer.Any(h => world.StrikesAt(h, s))).Select(s => s - boss.Home).ToList();
+                CollectionAssert.IsNotEmpty(spared);
+                int side = Vec2.Dot(spared[0], aside) > 0 ? 1 : -1;
+                sides.Add(side);
+                foreach (var at in spared)
+                {
+                    Assert.LessOrEqual(MathF.Abs(Vec2.Dot(at, along)), far / 3 + 0.01f, $"{at}: past the plate");
+                    Assert.GreaterOrEqual(Vec2.Dot(at, aside) * side, wide / 2 - 0.01f, $"{at}: not by the wall");
+                }
+            }
+            Assert.AreEqual(2, sides.Count, "either side");
+        }
+
+        [Test]
+        public void StandingStillAnywhereTheLeapFindsWhoeverItIsAfterAndTheDoorIsNoWayOut()
+        {
+            var first = Hall(out var there, out _);
+            var ground = Ground(first, there);
+            var way = ground.Where(s => !there.Arena.Holds(s, 0)).ToList();
+            foreach (var stand in ground.Where((_, i) => i % 23 == 0))
+            {
+                var world = Hall(out var boss, out var player);
+                boss.Phase = 2;
+                player.Position = stand;
+                bool struck = false;
+                var spared = new HashSet<Vec2>(way);
+                Strike(world, boss, "leap", 7.5f, () =>
+                {
+                    player.Position = stand;
+                    foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick - world.Tick <= 1))
+                    {
+                        struck |= world.StrikesAt(h, stand);
+                        if (IdOf(boss, h) == "fall") spared.RemoveWhere(s => world.StrikesAt(h, s));
+                    }
+                });
+                Assert.IsTrue(struck, $"{stand - boss.Home}");
+                CollectionAssert.IsEmpty(spared, "outside the door the ground goes too");
+            }
         }
 
         [Test]

@@ -271,6 +271,13 @@ namespace Game.Client
                     if (once) View.Hear(Sound.Thump, at, 0.8f);
                     return;
                 }
+                if (!Inside(at))
+                {
+                    // Outside the way in: the same blow, but the pits are the hall's.
+                    View.KnightBurst(hazard, FxRamp.Blood, 0.4f);
+                    View.Cracks(at, hazard.Size, 7);
+                    return;
+                }
                 // The floor gone round one of the knots he was led to.
                 int knot = KnotAt(at);
                 Pits();
