@@ -111,7 +111,9 @@ namespace Game.Client
                 else if (blow.Lands <= now) struck = blow;
                 else if (next == null) next = blow;
             }
-            if (struck != null && now - struck.Lands < SamuraiArt.StrokeSeconds)
+            // Over at the start of the next line already: she is done with the last one, whatever is left of its swing.
+            bool over = struck != null && next != null && next.Way.Length > 0.3f && _samuraiCrossed > struck.Lands;
+            if (struck != null && now - struck.Lands < SamuraiArt.StrokeSeconds && !over)
             {
                 int turn = _samuraiBlows.IndexOf(struck);
                 pose = struck.Stroke == SamuraiStroke.Round ? SamuraiPose.Whirl : turn % 2 == 0 ? SamuraiPose.Draw : SamuraiPose.Sweep;
@@ -162,6 +164,13 @@ namespace Game.Client
             }
             if (winding || attack == null || attack.Beats.Count == 0 || body.BossState != BossState.Recover) return false;
             if (own && since < SamuraiArt.StrokeSeconds + SamuraiArt.FlickSeconds) return false;
+            if (_samuraiBare && over)
+            {
+                // Down on both feet where the line begins, the blade back behind her and her front along it, as still as
+                // she was quick: she is there long before the warning is full, and that is what the time is for.
+                (pose, frame) = (SamuraiPose.Dash, SamuraiArt.DashPlanted);
+                return true;
+            }
             if (_samuraiBare)
             {
                 // Flicked clean and held out low: nothing is over until it goes home.
@@ -190,6 +199,24 @@ namespace Game.Client
             return _samuraiBare;
         }
 
+        // Going over to where the next line begins (the person, 2026-12-24: as quick as the dash itself), not running one:
+        // no line of hers lies that way just now.
+        float _samuraiCrossed = -10;
+
+        bool SamuraiCrosses(Vector3 moved)
+        {
+            if (moved.sqrMagnitude < 1e-4f) return false;
+            float now = Time.time;
+            var way = new Vec2(moved.x, moved.y).Normalized;
+            bool any = false;
+            foreach (var blow in _samuraiBlows)
+            {
+                any |= blow.Lands > now;
+                if (Mathf.Abs(blow.Lands - now) < RunsBare && (blow.Way.Length < 0.3f || Mathf.Abs(Vec2.Dot(blow.Way.Normalized, way)) > 0.95f)) return false;
+            }
+            return any;
+        }
+
         // Running a line, she and her afterimages are over the light of the cut she makes: it is she who cuts it, so the
         // cut must never hide her, nor while the picture stops for a blow, nor on the way over to the next.
         const float OverAfter = 0.15f;
@@ -199,6 +226,8 @@ namespace Game.Client
         {
             var moved = body.Position - body.LastPosition;
             if (_samuraiBlows.Count > 0 && Time.deltaTime > 0 && moved.magnitude > DartSpeed * Time.deltaTime) _samuraiOverUntil = Time.time + OverAfter;
+            // Waiting where her next line begins, and all through a finisher, she stands over the wall of blossom as well.
+            else if (_samuraiBlows.Any(b => b.Lands > Time.time && (SceneNow is SamuraiInk || b.Way.Length > 0.3f && Time.time - _samuraiCrossed < b.Lands - b.Began))) _samuraiOverUntil = Time.time + OverAfter;
             if (Time.time > _samuraiOverUntil) return;
             body.Shape.sortingOrder = FxOverOrder + 513;
             body.Glow.sortingOrder = FxOverOrder + 514;

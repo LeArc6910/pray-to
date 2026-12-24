@@ -613,7 +613,10 @@ namespace Game.Client
         const int EchoesInOne = 9, MostEchoes = 22;
 
         // (At a place it passed this very frame, so far from where it stands now.)
-        void Echo(Body body, Vector3 off = default)
+        // Apart: she is only going over to her next line. Fewer of them, each to be made out as her, and longer there.
+        const float EchoApart = 0.95f, EchoStays = 1.7f;
+
+        void Echo(Body body, Vector3 off = default, bool apart = false)
         {
             if (WhiteOf(body) == null) return;
             var now = body.Shape.transform.position - _root.transform.position + off;
@@ -626,13 +629,13 @@ namespace Game.Client
             }
             var step = now - body.EchoFrom;
             float distance = step.magnitude;
-            float gap = Mathf.Clamp(distance / EchoesInOne, EchoGap, EchoWidest);
+            float gap = Mathf.Clamp(distance / EchoesInOne, apart ? EchoApart : EchoGap, EchoWidest), stays = apart ? EchoSeconds * EchoStays : EchoSeconds;
             int count = Mathf.Min(MostEchoes, Mathf.FloorToInt(distance / gap));
             // Out from the tail: the nearer to it they were left, the clearer they are and the longer they stay.
             for (int k = 1; k <= count; k++)
             {
                 float near = count < 4 ? 1 : k / (float)count;
-                Ghost(body, body.EchoFrom + step * (k * gap / distance), count < 4 ? EchoSeconds : Mathf.Lerp(0.65f, 1.35f, near) * EchoSeconds, Mathf.Lerp(0.3f, 1, near));
+                Ghost(body, body.EchoFrom + step * (k * gap / distance), count < 4 ? stays : Mathf.Lerp(0.65f, 1.35f, near) * stays, Mathf.Lerp(0.3f, 1, near));
             }
             if (count > 0) body.EchoFrom = distance > MostEchoes * gap ? now : body.EchoFrom + step * (count * gap / distance);
             if (Time.time < body.EchoAt) return;
@@ -904,13 +907,19 @@ namespace Game.Client
             {
                 foreach (var turn in _samuraiWent)
                 {
-                    Echo(body, At3(turn) - feet);
+                    Echo(body, At3(turn) - feet, Crosses(At3(turn) - last));
                     SamuraiTrail(At3(turn), At3(turn) - last, pace, darting);
                     last = At3(turn);
                 }
-                Echo(body);
+                Echo(body, default, Crosses(feet - last));
             }
             else body.Echoing = false;
+            bool Crosses(Vector3 piece)
+            {
+                if (!darting || view.BossState == BossState.Charge || !SamuraiCrosses(piece)) return false;
+                _samuraiCrossed = Time.time;
+                return true;
+            }
             SamuraiTrail(feet, feet - last, pace, darting);
             // The ultimate's wind-up dims the room: the shared finisher frame now (WorldView.Finisher.cs).
             if (view.BossState == BossState.Charge)

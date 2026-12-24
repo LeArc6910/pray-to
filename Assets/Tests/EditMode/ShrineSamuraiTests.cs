@@ -545,6 +545,49 @@ namespace Game.Core.Tests
             Assert.GreaterOrEqual(told, 2);
         }
 
+        // Going over to where a line begins is as quick as running it (the person, 2026-12-24): never a slow slide through
+        // the warning. What time that leaves it stands there, still, its front along the line.
+        [Test]
+        public void ItGoesOverToALineAtOnceAndWaitsThereStill()
+        {
+            foreach (string attack in new[] { "juji", "getsuei", "zanzetsu", "sakura", "renka", "ougi" })
+            {
+                var world = Hall(out var boss, out _);
+                boss.Phase = 3;
+                var last = boss.Position;
+                int sliding = 0, longest = 0;
+                float slid = 0;
+                Strike(world, boss, attack, 9, () =>
+                {
+                    float went = Vec2.Distance(last, boss.Position);
+                    last = boss.Position;
+                    // Quicker than it drifts out of its last cut, and no quicker than a player rolls: more than a skid is a slide.
+                    bool slow = went > 0.12f && went * World.TicksPerSecond < 40;
+                    (sliding, slid) = slow ? (sliding + 1, slid + went) : (0, 0);
+                    if (slid > 1.5f) longest = Math.Max(longest, sliding);
+                });
+                Assert.LessOrEqual(longest, 6, $"{attack}: ticks of sliding");
+            }
+
+            var court = Hall(out var her, out _);
+            Hazard first = null;
+            long laid = 0;
+            var before = her.Position;
+            Strike(court, her, "juji", 3, () =>
+            {
+                if (first == null && court.Hazards.Count > 0) (first, laid) = (court.Hazards[0], court.Tick);
+                long left = first == null ? 0 : first.ResolveTick - World.SeenLate - court.Tick;
+                if (first != null && court.Tick >= laid + 8 && left > (first.ResolveTick - laid + 7) / 8 + 1)
+                {
+                    Assert.AreEqual(0, Vec2.Distance(before, her.Position), 1e-3f, "still, and there already");
+                    Assert.Greater(Math.Abs(Vec2.Dot(her.Position - first.Position, first.Direction) - first.Size / 2), first.Size * 0.4f, "at an end of it");
+                    Assert.Greater(Math.Abs(Vec2.Dot(her.Facing.Normalized, first.Direction)), 0.9f, "its front along it");
+                }
+                before = her.Position;
+            });
+            Assert.IsNotNull(first);
+        }
+
         // A dash of its own goes so much quicker than the sheet has it as well, and strikes when it did.
         [Test]
         public void ADashIsQuickerThanItStrikes()

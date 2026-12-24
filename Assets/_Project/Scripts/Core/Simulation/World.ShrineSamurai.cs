@@ -37,7 +37,12 @@ namespace Game.Core
         // A screen shows its body that much behind the host and the warning at the host's present (WorldClient.Others), and
         // a whole line is no longer than that now: so its body is that much ahead, and is seen on the middle as it falls.
         public const int SeenLate = 2;
-        const float Skid = 1.4f, LastSkid = 2.6f;
+        const float Skid = 1.4f, LastSkid = 2.6f, SkidSeconds = 0.13f;
+        // Over to where a line begins it goes as it dashes (the person: "직선 패턴 돌진하기 위해 위치 이동할 때도 빠르게"): so many
+        // tiles a tick, however long there is until that line falls, and what is left of it it stands there coiled. In no
+        // less than two ticks where it is any way at all, for the eye to follow it over and not find it gone.
+        public const float CrossPace = 7;
+        const float CrossSeen = 4;
         // How far on past whom it is after a chained one goes, and how short one may be; how much further round each step
         // comes from, and how far the blossom is blown at a time.
         const float StrokePast = 7, LeastStroke = 10, StepTurn = 45, GustStride = 3;
@@ -151,12 +156,13 @@ namespace Game.Core
                 if (attack.Id == Ougi) _turn = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9100 + (ulong)Boss.Id).NextFloat() * 2 * MathF.PI;
             }
 
+            // How many ticks it takes over to there, on whole ones.
+            float Over(float far) => Math.Max(far > CrossSeen ? 2 : 1, MathF.Ceiling(far / (CrossPace * (Finishing ? FinisherQuicker : 1))));
+
             public override bool Runs(Vec2 to, bool again)
             {
                 _path.Clear();
                 _readies = World.Tick + (again ? Math.Max(1, Boss.StateTicks - 1) : Ticks(StrokeSeconds * 2));
-                // Over there in half the time in a finisher, and coiled until it sets off.
-                if (Finishing) _path.Add((World.Tick + MathF.Ceiling((_readies - World.Tick) / (float)FinisherQuicker), to));
                 _path.Add((_readies, to));
                 return true;
             }
@@ -445,7 +451,8 @@ namespace Game.Core
                     _path.Add((from, cut.End));
                 }
                 else _path.Clear();
-                _path.Add((Math.Min(lands, from + Ticks(StrokeSeconds * 2) / (Finishing ? FinisherQuicker : 1)), Boss.Home));
+                var leaves = _stroke is (long, Vec2, Vec2) at && at.Tick >= World.Tick ? at.End : Boss.Position;
+                _path.Add((Math.Min(lands, from + Over(Vec2.Distance(leaves, Boss.Home))), Boss.Home));
                 _path.Add((lands, Boss.Home));
                 _stroke = (lands, Boss.Home, Boss.Home);
                 _tip = Boss.Home;
@@ -478,7 +485,7 @@ namespace Game.Core
                     into = all > 0 ? Math.Min(most, gap * half / all) / DashQuicker : 0;
                     // Over to the next at the same pace, and coiled there for what is left. A mark with no way through it
                     // (a crescent, a flower) is waited for where it is, and reached as it falls.
-                    float across = all > 0 ? Math.Min(gap - past - into, gap * over / all / DashQuicker) : 0;
+                    float across = all > 0 ? Math.Min(gap - past - into, Math.Min(gap * over / all / DashQuicker, Over(over))) : 0;
                     if (half < 0.01f)
                     {
                         Settle(last.Tick, last.Middle, last.Tick + past, last.End, lands - across, last.End);
@@ -491,7 +498,12 @@ namespace Game.Core
                         Settle(last.Tick + past, last.End, last.Tick + past + across, from, lands - into, from);
                     }
                 }
-                else into /= DashQuicker;
+                else
+                {
+                    // Out of whatever it was still sliding to, and over there at once (Walk).
+                    _path.Clear();
+                    into /= DashQuicker;
+                }
                 if (half < 0.01f) into = 0;
                 _path.RemoveAll(p => p.Tick > lands - into);
                 _path.Add((lands - into, from));
@@ -537,6 +549,8 @@ namespace Game.Core
                         else _path.Add((sets - across, last.End));
                     }
                 }
+                // Nothing before it: over there at once (Walk).
+                else _path.Clear();
                 _path.RemoveAll(p => p.Tick > sets);
                 if (_path.Count == 0 || _path[_path.Count - 1].Tick < sets) _path.Add((sets, from));
                 if (runs)
@@ -550,21 +564,49 @@ namespace Game.Core
                 _stroke = (lands, Vec2.Lerp(from, to, 0.5f), to);
             }
 
-            // From a to b by then, the last of it skidded and the rest of the time until it goes on drifted out: never a
-            // dead stop, for the eye to see it come to a stand.
+            // From a to b by then, the last of it skidded, for the eye to see it come to a stand; and then it stands there
+            // coiled until it goes on.
             void Settle(float starts, Vec2 a, float ends, Vec2 b, float goes, Vec2 to)
             {
                 float far = Vec2.Distance(a, b), spare = goes - ends;
                 if (far < 0.01f || spare <= 0.5f)
                 {
                     if (ends > starts) _path.Add((ends, b));
+                    // Already there: it waits where it is, and does not set off for the next in the meantime.
+                    if (far < 0.01f && spare > 0.5f && Vec2.Distance(b, to) < 0.01f) _path.Add((goes, to));
                     return;
                 }
                 float skid = Math.Min(Skid, far * 0.3f);
                 float there = starts + (ends - starts) * (1 - skid / far);
                 _path.Add((there, Vec2.Lerp(b, a, skid / far)));
-                _path.Add((there + (goes - there) * 0.5f, Vec2.Lerp(b, a, skid * 0.25f / far)));
-                if (Vec2.Distance(b, to) < 0.01f) _path.Add((goes, to));
+                float still = Math.Min(goes - there, SkidSeconds * TicksPerSecond);
+                _path.Add((there + still * 0.4f, Vec2.Lerp(b, a, skid * 0.3f / far)));
+                _path.Add((there + still, to));
+                if (goes > there + still) _path.Add((goes, to));
+            }
+
+            // Off from where it stands to the first it is to be at: it does not stroll there for as long as there is, but is over
+            // as quick as it dashes.
+            void Sets()
+            {
+                float now = World.Tick - 1;
+                var (by, at) = _path[0];
+                float far = Vec2.Distance(Boss.Position, at), takes = Over(far);
+                var rest = _path.Skip(1).ToList();
+                bool early = far > Skid && by - now > takes;
+                if (early) _path.Clear();
+                _path.Insert(0, (now, Boss.Position));
+                if (!early) return;
+                Settle(now, Boss.Position, now + takes, at, by, at);
+                _path.AddRange(rest);
+            }
+
+            // Which way the next it runs lies, from where it is coming to a stand.
+            Vec2 Next()
+            {
+                for (int i = 1; i < _path.Count; i++)
+                    if (Vec2.Distance(_path[i].At, _path[i - 1].At) > 2) return _path[i].At - _path[i - 1].At;
+                return Vec2.Zero;
             }
 
             // Along its path. A dash or a leap of its own comes first; it goes on from wherever that has left it.
@@ -580,7 +622,7 @@ namespace Game.Core
                 }
                 if (_walked != World.Tick - 1) _path.RemoveAll(p => p.Tick < World.Tick);
                 if (_path.Count == 0) return;
-                if (_walked != World.Tick - 1 || _path[0].Tick > World.Tick - 1) _path.Insert(0, (World.Tick - 1, Boss.Position));
+                if (_walked != World.Tick - 1 || _path[0].Tick > World.Tick - 1) Sets();
                 _walked = World.Tick;
                 while (_path.Count > 1 && _path[1].Tick <= World.Tick) _path.RemoveAt(0);
                 var to = _path[0].At;
@@ -588,7 +630,7 @@ namespace Game.Core
                 else _path.Clear();
                 var step = to - Boss.Position;
                 // Coiled, it looks the way it is about to go.
-                var goes = _path.Count > 2 && step.Length < 0.7f ? _path[2].At - _path[1].At : Vec2.Zero;
+                var goes = step.Length < 0.7f ? Next() : Vec2.Zero;
                 if (World.Tick > _readies && goes.LengthSquared > 4) Boss.Facing = goes.Normalized;
                 else if (step.LengthSquared > 0.0025f && World.Tick > _readies) Boss.Facing = step.Normalized;
                 Boss.Position = Boss.Arena.Keep(to, Boss.Definition.Radius);
