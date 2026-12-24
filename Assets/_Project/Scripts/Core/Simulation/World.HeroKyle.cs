@@ -189,6 +189,8 @@ namespace Game.Core
         // Struck by one cut, its player is spared the rest of the same casting.
         void SpareTheRest(Hazard cut, Player player)
         {
+            // This one is off the floor already, and whom it struck is asked of it yet (World.Ultimate.cs).
+            cut.Struck.Add(player.Id);
             foreach (var other in _hazards)
                 if (other.Group == cut.Group && other.Once) other.Struck.Add(player.Id);
             // Nor by the beats of it still to be shown (World.BossBeats.cs).

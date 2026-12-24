@@ -1187,6 +1187,8 @@ namespace Game.Core
         internal bool OpensPhase { get; set; }
         // Where a burrow or a leap comes down.
         internal Vec2 LandAt { get; set; }
+        // Its finisher under way, judged once the last mark of it has fallen (World.Ultimate.cs).
+        internal World.UltimateRun Ultimate { get; set; }
         // A run across the whole arena (EB6 N16): where beyond the rim it comes from.
         internal Vec2 PassFrom { get; set; }
         // A long body's way from the head back (a unit vector, BossDefinition.Floats): it swings after the head.
