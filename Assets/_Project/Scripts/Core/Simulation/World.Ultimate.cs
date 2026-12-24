@@ -50,7 +50,7 @@ namespace Game.Core
             public void Add(string boss, string attack, UltimateRule rule) => Rules[(boss, attack)] = rule;
         }
 
-        static readonly UltimateBook Ultimates = AllUltimates();
+        internal static readonly UltimateBook Ultimates = AllUltimates();
 
         static UltimateBook AllUltimates()
         {

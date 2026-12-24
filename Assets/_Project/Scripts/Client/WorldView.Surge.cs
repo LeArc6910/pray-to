@@ -70,7 +70,7 @@ namespace Game.Client
         void SurgeLands(HazardState hazard)
         {
             var beat = BeatOf(hazard);
-            // Some of what a finisher does has a picture all of its own (the ougi's sheathings, OugiOpens).
+            // Some of what a finisher does has a picture all of its own (UltimateScene.Own).
             if (beat == null || SceneOf(hazard) is UltimateScene scene && scene.Own(beat)) return;
             // What the ordinary attacks of a boss with such finishers press on the picture is light (Press).
             bool soft = HasScene(BlowOf(hazard).Boss);

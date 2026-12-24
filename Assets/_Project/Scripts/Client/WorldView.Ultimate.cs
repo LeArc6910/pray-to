@@ -175,19 +175,21 @@ namespace Game.Client
         // longer. With a band it is a cut open across the whole picture; without, it is only there on what lies behind it.
         sealed class FaceCut
         {
-            public string Key;
-            public int Width, Height;
-            public System.Func<int, PixelImage> Picture;
+            public string Key { get; set; }
+            public int Width { get; set; }
+            public int Height { get; set; }
+            public System.Func<int, PixelImage> Picture { get; set; }
             // When each of its pictures comes (seconds), the first at 0.
             public float[] Comes = { 0 };
             public bool Band = true;
             public Color Back = new Color(0.07f, 0.03f, 0.09f, 0.94f), Line = Color.white, Streak = new Color(1, 1, 1, 0.3f), StreakToo = new Color(1, 1, 1, 0.2f);
             // Of the picture's height and width at most; where: across from the middle (-1 the left edge, 1 the right), and up.
-            public float High = 0.34f, Wide = 0.86f, Side, Up = 0.6f;
+            public float High = 0.34f, Wide = 0.86f, Up = 0.6f;
+            public float Side { get; set; }
             // Tiles it drifts in that second.
             public float Drift = 0.7f;
             // Heard as its last picture comes.
-            public Sound? Sounds;
+            public Sound? Sounds { get; set; }
         }
 
         // A finisher's own place. A boss's says what lies in it (Plan), when it is over (Last), and whatever else is only its.
