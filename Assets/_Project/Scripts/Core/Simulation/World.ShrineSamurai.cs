@@ -31,6 +31,9 @@ namespace Game.Core
         // about as quick as can be shown: the start, the middle and the end of a line are each its place for a tick. It
         // skids the last tiles of a run instead of stopping dead, and farther out of the last.
         public const float DashQuicker = 4;
+        // And in its finishers as quick again (the person: "시구레 필살기의 대시 이동속도를 지금의 2배로 해줘"): a line in one
+        // tick instead of two, over to the next in half the time. Neither the warnings nor the blows are any sooner.
+        public const int FinisherQuicker = 2;
         // A screen shows its body that much behind the host and the warning at the host's present (WorldClient.Others), and
         // a whole line is no longer than that now: so its body is that much ahead, and is seen on the middle as it falls.
         public const int SeenLate = 2;
@@ -43,7 +46,7 @@ namespace Game.Core
         // it clear, three across every other petal leave three, two more leave one; all that hang open at once each time the
         // blade goes home. How far from the middle those across a petal run, and how far past the floor's edge what opens
         // reaches, so that nobody stands behind the end of a line.
-        const string Ougi = "ougi";
+        const string Ougi = "ougi", Renka = "renka";
         // The stroke across the petal that will be left: it leaves no line behind, but nobody waits the whole of it out there.
         const string Feint = "kasumi";
         public const float PetalOut = 7f;
@@ -104,6 +107,8 @@ namespace Game.Core
 
             // No wind blows in the ougi's night: what is cut there hangs where it was cut until the last of it is open.
             bool Night => Boss.Attack != null && Boss.Attack.Id == Ougi;
+            // Its finishers, in which its body is twice as quick again (FinisherQuicker).
+            bool Finishing => Night || Boss.Attack != null && Boss.Attack.Id == Renka;
             Vec2 Wind => BlossomWind(Boss.Phase);
             Vec2 Tip => _tip ?? Boss.Strikes;
 
@@ -140,6 +145,8 @@ namespace Game.Core
             {
                 _path.Clear();
                 _readies = World.Tick + (again ? Math.Max(1, Boss.StateTicks - 1) : Ticks(StrokeSeconds * 2));
+                // Over there in half the time in a finisher, and coiled until it sets off.
+                if (Finishing) _path.Add((World.Tick + MathF.Ceiling((_readies - World.Tick) / (float)FinisherQuicker), to));
                 _path.Add((_readies, to));
                 return true;
             }
@@ -169,6 +176,12 @@ namespace Game.Core
                 if (Boss.State != BossState.Charge) return;
                 int all = _track.Count - 1;
                 float done = Math.Clamp(((float)_ran / all - 0.5f) * DashQuicker + 0.5f, 0, 1) * all;
+                if (Finishing)
+                {
+                    // From a whole tick to a whole tick, about the middle of its time: between them it would be seen slower.
+                    int takes = Math.Max(1, (int)MathF.Round(all / (float)(DashQuicker * FinisherQuicker))), sets = (all - takes + 1) / 2;
+                    done = Math.Clamp((_ran - sets) / (float)takes, 0, 1) * all;
+                }
                 int from = Math.Min((int)done, all - 1);
                 Boss.Position = Vec2.Lerp(_track[from], _track[from + 1], done - from);
             }
@@ -364,12 +377,13 @@ namespace Game.Core
                 float from = World.Tick;
                 if (_stroke is (long, Vec2, Vec2) cut && cut.Tick >= World.Tick)
                 {
-                    from = cut.Tick + 1;
-                    _path.RemoveAll(p => p.Tick > cut.Tick);
+                    // (A finisher's line is at its end as it falls: Sweep.)
+                    from = Finishing ? cut.Tick : cut.Tick + 1;
+                    _path.RemoveAll(p => p.Tick > cut.Tick || Finishing && p.Tick == cut.Tick);
                     _path.Add((from, cut.End));
                 }
                 else _path.Clear();
-                _path.Add((Math.Min(lands, from + Ticks(StrokeSeconds * 2)), Boss.Home));
+                _path.Add((Math.Min(lands, from + Ticks(StrokeSeconds * 2) / (Finishing ? FinisherQuicker : 1)), Boss.Home));
                 _path.Add((lands, Boss.Home));
                 _stroke = (lands, Boss.Home, Boss.Home);
                 _tip = Boss.Home;
@@ -380,6 +394,11 @@ namespace Game.Core
             void Go(Vec2 from, Vec2 to, long falls)
             {
                 long lands = falls - SeenLate;
+                if (Finishing)
+                {
+                    Sweep(from, to, lands);
+                    return;
+                }
                 var middle = Vec2.Lerp(from, to, 0.5f);
                 float half = Vec2.Distance(from, middle), most = StrokeSeconds * TicksPerSecond, into = most;
                 if (_stroke is (long, Vec2, Vec2) last && last.Tick >= World.Tick)
@@ -420,6 +439,49 @@ namespace Game.Core
                     _path.Add((lands + slide * 1.2f, to + (to - middle) * (LastSkid / half)));
                 }
                 _stroke = (lands, middle, to);
+            }
+
+            // The same in a finisher, in half the time: the whole of the line in the tick before it falls, at its end as it
+            // does, and over to the next in half of what that took. Its place is told once a tick, so each of them begins and
+            // ends on one: anywhere between, the way would be cut in two and seen at half its speed.
+            void Sweep(Vec2 from, Vec2 to, long lands)
+            {
+                float half = Vec2.Distance(from, to) / 2, most = StrokeSeconds * TicksPerSecond;
+                bool runs = half > 0.01f;
+                long sets = runs ? lands - 1 : lands;
+                if (_stroke is (long, Vec2, Vec2) last && last.Tick >= World.Tick)
+                {
+                    if (last.Tick >= lands) return;
+                    _path.RemoveAll(p => p.Tick >= last.Tick);
+                    long gap = sets - last.Tick;
+                    float first = Vec2.Distance(last.Middle, last.End), over = Vec2.Distance(last.End, from);
+                    if (over < Skid || gap <= 1)
+                    {
+                        // On from where it is: short of the line's end, and drifted out to where the next begins.
+                        _path.Add((last.Tick, first > 0.01f ? Vec2.Lerp(last.End, last.Middle, Math.Min(0.3f, Skid / first)) : last.End));
+                        if (gap > 0) _path.Add((last.Tick + gap * 0.5f, last.End));
+                    }
+                    else
+                    {
+                        float pace = (lands - last.Tick) * over / (first + over + half);
+                        long across = Math.Clamp((long)MathF.Round(Math.Min(pace, most * 2) / (DashQuicker * FinisherQuicker)), 1, gap);
+                        _path.Add((last.Tick, last.End));
+                        // To a line it goes at once and is coiled there; a mark with no way through it is waited for where it is.
+                        if (runs) Settle(last.Tick, last.End, last.Tick + across, from, sets, from);
+                        else _path.Add((sets - across, last.End));
+                    }
+                }
+                _path.RemoveAll(p => p.Tick > sets);
+                if (_path.Count == 0 || _path[_path.Count - 1].Tick < sets) _path.Add((sets, from));
+                if (runs)
+                {
+                    var on = (to - from) * (1 / (half * 2));
+                    float slide = SlideSeconds * TicksPerSecond;
+                    _path.Add((lands, Vec2.Lerp(from, to, 0.95f)));
+                    _path.Add((lands + slide * 0.5f, to + on * (LastSkid * 0.6f)));
+                    _path.Add((lands + slide * 1.2f, to + on * LastSkid));
+                }
+                _stroke = (lands, Vec2.Lerp(from, to, 0.5f), to);
             }
 
             // From a to b by then, the last of it skidded and the rest of the time until it goes on drifted out: never a

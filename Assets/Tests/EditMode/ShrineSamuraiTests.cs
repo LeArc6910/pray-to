@@ -252,7 +252,8 @@ namespace Game.Core.Tests
         // 2026-12-24, the person: it should move much, and in its straight attacks the boss itself moves as it strikes.
         // Every line of every attack of its that hurts is one it runs: at its middle as it falls, from the one end to the
         // other about then, one line at a time; and it runs there, it is never put there. (The ougi's flower opens all at
-        // once, with it home in the middle: those lines it ran as it drew them.)
+        // once, with it home in the middle: those lines it ran as it drew them.) In its finishers it is twice as quick
+        // (World.FinisherQuicker) and the whole of a line is the tick before that: AFinisherIsRunInHalfTheTime.
         [Test]
         public void EveryStraightLineIsOneItRunsItself()
         {
@@ -272,6 +273,7 @@ namespace Game.Core.Tests
                         foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !id.StartsWith("open"))) lines[hazard.Id] = hazard;
                     });
                     string where = $"{attack.Id} in phase {phase}";
+                    bool finisher = Finishers.Contains(attack.Id);
                     if (attack.Beats.Any(b => b.InPhase(phase) && b.Shape == HazardShape.Line)) Assert.IsNotEmpty(lines, where);
                     long before = 0;
                     foreach (var line in lines.Values.OrderBy(l => l.ResolveTick))
@@ -280,16 +282,16 @@ namespace Game.Core.Tests
                         Assert.Greater(line.ResolveTick, before + 6, $"{which}: one at a time");
                         before = line.ResolveTick;
                         Vec2 At(long tick) => trail.First(t => t.Tick == tick).At;
-                        Assert.Less(Vec2.Distance(At(line.ResolveTick - World.SeenLate), Middle(line)), 1.8f, $"{which}: at its middle as it is seen to fall");
+                        if (!finisher) Assert.Less(Vec2.Distance(At(line.ResolveTick - World.SeenLate), Middle(line)), 1.8f, $"{which}: at its middle as it is seen to fall");
                         var near = trail.Where(t => Math.Abs(t.Tick - line.ResolveTick) <= World.Ticks(0.45f)).Select(t => t.At).ToList();
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position)), 2.2f, $"{which}: from its start");
                         Assert.Less(near.Min(a => Vec2.Distance(a, line.Position + line.Direction * line.Size)), 2.2f, $"{which}: to its end");
                     }
                     // However quick (twice and twice again, the person's word), it is on its way: never a whole line or the
-                    // whole of the way over to the next in a tick.
+                    // whole of the way over to the next in a tick. In a finisher the whole of a line is, and no more than that.
                     for (int i = 1; i < trail.Count; i++)
                         if (!trail[i].Own && !trail[i - 1].Own)
-                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), 13.5f, $"{where}: it runs, at {i}");
+                            Assert.Less(Vec2.Distance(trail[i].At, trail[i - 1].At), finisher ? 28 : 13.5f, $"{where}: it runs, at {i}");
                 }
         }
 
@@ -322,6 +324,60 @@ namespace Game.Core.Tests
                 float into = Enumerable.Range(1, 4).Max(k => Vec2.Distance(trail[seen - k], trail[seen - k + 1]));
                 Assert.Greater(into * World.TicksPerSecond, 140, $"{beat.Id}: quick");
             }
+        }
+
+        // The person: "시구레 필살기의 대시 이동속도를 지금의 2배로 해줘". A line there was two ticks and more; it is one now: at its
+        // start the tick before it is seen to fall, at its end as it is. When the lines fall is the sheet's yet.
+        static readonly string[] Finishers = { "ougi", "renka" };
+
+        [Test]
+        public void AFinisherIsRunInHalfTheTime()
+        {
+            foreach (var (id, phase) in new[] { ("ougi", 3), ("renka", 2), ("renka", 3) })
+            {
+                var world = Hall(out var boss, out _);
+                boss.Phase = phase;
+                var trail = new Dictionary<long, Vec2>();
+                var lines = new Dictionary<int, (Hazard Line, BossBeat Beat, long Laid)>();
+                Strike(world, boss, id, 12, () =>
+                {
+                    trail[world.Tick] = boss.Position;
+                    foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line))
+                        if (!lines.ContainsKey(hazard.Id) && boss.Attack?.BeatAt(hazard.Beat) is BossBeat beat && !beat.Id.StartsWith("open")) lines[hazard.Id] = (hazard, beat, world.Tick);
+                });
+                Assert.GreaterOrEqual(lines.Count, 9, id);
+                foreach (var (line, beat, laid) in lines.Values)
+                {
+                    string which = $"{id} in phase {phase}, {beat.Id}";
+                    Assert.AreEqual(World.Ticks(beat.Tell), line.ResolveTick - laid, 1, $"{which}: warned of as long as ever");
+                    long seen = line.ResolveTick - World.SeenLate;
+                    Assert.Less(Vec2.Distance(trail[seen - 1], line.Position), 1.5f, $"{which}: at its start");
+                    Assert.Less(Vec2.Distance(trail[seen], line.Position + line.Direction * line.Size), 1.5f, $"{which}: at its end a tick later");
+                }
+            }
+        }
+
+        // Its own dashes as well: each is over in a tick or two, wherever it goes.
+        [Test]
+        public void AFinishersOwnDashIsTwiceAsQuick()
+        {
+            var world = Hall(out var boss, out _);
+            boss.Phase = 2;
+            var before = boss.Position;
+            bool ran = false;
+            var dashes = new List<List<float>>();
+            Strike(world, boss, "renka", 4, () =>
+            {
+                bool runs = boss.State == BossState.Charge;
+                if (runs && !ran) dashes.Add(new List<float>());
+                // (The tick it is over in is no longer one of the dash's.)
+                if ((runs || ran) && Vec2.Distance(before, boss.Position) > 0.01f) dashes.Last().Add(Vec2.Distance(before, boss.Position));
+                (before, ran) = (boss.Position, runs);
+            });
+            Assert.AreEqual(boss.Attack.Count, dashes.Count);
+            float each = boss.Attack.Speed / World.TicksPerSecond;
+            foreach (var dash in dashes)
+                Assert.AreEqual(Math.Max(1, Math.Ceiling(dash.Sum() / each / (World.DashQuicker * World.FinisherQuicker))), dash.Count, $"over in an eighth of the sheet's time: {string.Join(", ", dash)}");
         }
 
         // A dash of its own goes so much quicker than the sheet has it as well, and strikes when it did.

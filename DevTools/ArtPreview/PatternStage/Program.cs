@@ -64,6 +64,7 @@ namespace Game.Client
                 foreach (string id in wanted.Where(id => id != "fall" && attacks.All(a => a.Attack.Id != id))) Console.WriteLine($"{id}: 그런 공격이 없다");
                 attacks = attacks.Where(a => wanted.Contains(a.Attack.Id)).ToList();
             }
+            if (options.TryGetValue("--fps", out string fps)) Stage.FramesPerSecond = Math.Clamp(int.Parse(fps), 10, 50);
             Settings.Darkness = options.ContainsKey("--dark");
             string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "patterns", boss.Id);
             Directory.CreateDirectory(folder);

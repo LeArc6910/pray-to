@@ -209,7 +209,7 @@ namespace Game.Client
         // a run the blossom she dragged along goes on without her. Farther than MostRun in a frame she was put there.
         // A line is over in two or three frames (World.DashQuicker), so what tells of it is what it leaves: a kick of
         // blossom and a ring where she set off, a band of light the whole way, closing, and a burst where she checks.
-        const float PetalEvery = 0.45f, RushSpeed = 40, RushFull = 220, MostRun = 24;
+        const float PetalEvery = 0.45f, RushSpeed = 40, RushFull = 220, MostRun = 30;
         float _samuraiTrailed, _samuraiFast;
         Vector3 _samuraiWay;
         bool _samuraiRunning;

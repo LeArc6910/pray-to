@@ -29,7 +29,8 @@ namespace Game.Client
     // A game of one player before one boss, played and drawn without Unity.
     sealed class Stage
     {
-        public const int FramesPerSecond = 20;
+        // 20 shows a dash of a tick or two in one picture or none: --fps 50 for those.
+        public static int FramesPerSecond = 20;
         const float ReactionSeconds = 0.35f;
         const float LeadSeconds = 0.4f;
         const float TailSeconds = 0.7f;
@@ -356,7 +357,7 @@ namespace Game.Client
 
         void Frame(Film film, Dodger dodger, Vec2 aim, Boss actor, int reaction = 0, BossAttack attack = null)
         {
-            const float seconds = 1f / FramesPerSecond;
+            float seconds = 1f / FramesPerSecond;
             _tickClock += seconds;
             while (_tickClock >= World.TickSeconds)
             {
