@@ -22,6 +22,9 @@ namespace Game.Client
         // The shade behind each stone for a heat to come: the stone it starts at, its way, its half width, when it burns.
         readonly Dictionary<int, (int Cause, Vector3 At, Vector3 Way, float Half, float Lands)> _titanShades = new Dictionary<int, (int, Vector3, Vector3, float, float)>();
 
+        // Where a wedge of its fire is held off: how far off its middle, how wide to either side, how far out (FireSweeps).
+        readonly List<(float To, float Wide, float Far)> _titanCuts = new List<(float, float, float)>();
+
         sealed class TitanStone
         {
             public SpriteRenderer Renderer;
@@ -208,9 +211,7 @@ namespace Game.Client
             {
                 case HazardShape.Cone:
                     // A wall of fire out of its hand, or out of a vent.
-                    BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
-                    c.Width = hazard.Width;
-                    AddBossFx(BossFx.FlameWave, at, c);
+                    FireSweeps(hazard, at, once);
                     Jolt(0, 0.18f);
                     if (once) HearNova(at, 0.7f, SpellElement.Fire);
                     return true;
@@ -218,6 +219,9 @@ namespace Game.Client
                     // The floor split from end to end.
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
                     AddBossFx(BossFx.Fissure, at, c);
+                    // The ground between the cracks going up all along (surge): pillars of lava down its middle.
+                    if (TitanBeat(beat, "surge"))
+                        for (int i = 1; i <= 4; i++) AddBossFx(BossFx.Magma, at + along * hazard.Size * (0.1f + 0.16f * i), new BossContext { Ramp = FxRamp.Fire, Size = hazard.Width / 2 * Ppu, Count = 2 });
                     Jolt(0.05f, 0.3f);
                     if (once) Hear(Sound.Break, at + along * hazard.Size / 2, 0.8f);
                     return true;
@@ -234,12 +238,52 @@ namespace Game.Client
                     bool heavy = hazard.Size > 3.5f;
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, light: false, wave: false);
                     c.Big = heavy;
-                    c.Count = beat.Id == "gush" || TitanBeat(beat, "lava_") ? 2 : 0;
+                    c.Count = beat.Id == "gush" || beat.Id == "boil" || beat.Id == "bridge" || TitanBeat(beat, "lava_") ? 2 : 0;
                     AddBossFx(BossFx.Magma, at, c);
                     Jolt(heavy ? 0.05f : 0, heavy ? 0.3f : 0.16f);
                     if (once) Hear(Sound.Boom, at, heavy ? 0.9f : 0.6f);
                     return true;
                 }
+            }
+        }
+
+        // A wedge of fire, cut where the stones it goes over hold it off: whole to either side of one, up to it and no
+        // further where it stands.
+        void FireSweeps(HazardState hazard, Vector3 at, bool once)
+        {
+            float middle = hazard.Direction.Angle * Mathf.Rad2Deg, half = hazard.Width / 2;
+            _titanCuts.Clear();
+            foreach (var shade in _titanShades.Values)
+            {
+                if (shade.Cause != hazard.Cause || Mathf.Abs(shade.Lands - Time.time) > 0.3f) continue;
+                var off = shade.At - at;
+                float far = off.magnitude, to = Mathf.DeltaAngle(middle, Mathf.Atan2(off.y, off.x) * Mathf.Rad2Deg), wide = Mathf.Atan2(shade.Half, Mathf.Max(0.5f, far)) * Mathf.Rad2Deg;
+                // Each arm tells of the shade for itself.
+                if (to + wide <= -half || to - wide >= half || _titanCuts.Any(c => Mathf.Abs(c.To - to) < 1)) continue;
+                _titanCuts.Add((to, wide, far));
+            }
+            _titanCuts.Sort((a, b) => a.To.CompareTo(b.To));
+            float from = -half;
+            foreach (var (to, wide, far) in _titanCuts)
+            {
+                Burn(from, to - wide, hazard.Size);
+                Burn(Mathf.Max(-half, to - wide), Mathf.Min(half, to + wide), Mathf.Max(1.5f, far - 0.9f));
+                from = to + wide;
+                if (!once) continue;
+                var stone = at + Quaternion.Euler(0, 0, middle + to) * Vector3.right * far;
+                AddFlash(stone + new Vector3(0, 0.5f, 0), 1.5f, LavaColor, FlashKind.Burst);
+                Chips(stone + new Vector3(0, 0.5f, 0), stone - at, FxRamp.Fire, 5, 22, 60);
+                TitanStonesStruck++;
+            }
+            Burn(from, half, hazard.Size);
+
+            void Burn(float low, float high, float reach)
+            {
+                if (high - low < 3) return;
+                float way = middle + (low + high) / 2;
+                var part = new HazardState(hazard.Id, HazardShape.Cone, hazard.Position, new Vec2(Mathf.Cos(way * Mathf.Deg2Rad), Mathf.Sin(way * Mathf.Deg2Rad)), reach, high - low, hazard.TicksLeft, hazard.Duration, hazard.Harmful, hazard.Warning, hazard.Cause, beat: hazard.Beat);
+                BlastLanded(part, FxRamp.Fire, sparks: false, chunks: false, light: false, wave: false);
+                AddBossFx(BossFx.FlameWave, at, new BossContext { Ramp = FxRamp.Fire, Dir = way, Size = reach * Ppu, Width = high - low });
             }
         }
 

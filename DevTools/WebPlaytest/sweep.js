@@ -2277,8 +2277,8 @@ async function ground(browser) {
       await game.send('heal; boss lava_titan use lava_cross');
       await game.wait(1400);
       s = await game.state();
-      check(s.cracks >= 2 && s.cracksShown >= 2, `용암 십자가 균열 둘을 남긴다 (균열 ${s.cracks}, 그림 ${s.cracksShown})`);
-      await game.shot('ground-cracks', '용암 십자의 균열(분노 중)');
+      check(s.lava >= 4 && s.lavaShown >= 4, `용암 십자가 끊긴 용암 둑을 남긴다 (용암 ${s.lava}, 그림 ${s.lavaShown})`);
+      await game.shot('ground-cracks', '용암 십자의 용암 둑(분노 중)');
     }
     await game.send('heal; clear; boss lava_titan hurt 0.33');
     await game.until(t => t.bossPhase === 3, 4000);

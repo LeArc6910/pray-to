@@ -28,16 +28,17 @@ namespace Game.Client
         public static LavaTitanPose? BlowOfBeat(string attack, string beat)
         {
             bool Is(string name) => beat.StartsWith(name, StringComparison.Ordinal);
-            if (Is("shard") || Is("lava_boil") || Is("lava_reboil")) return null;
+            if (Is("shard") || Is("lava_boil")) return null;
             // A stone: smashed out of the floor, flung up at the roof, or stamped loose.
             if (Is("boulder")) return attack switch { "meteor" or "charge" => LavaTitanPose.Hurl, "fire_rain" => LavaTitanPose.Smash, "rift" => LavaTitanPose.Stomp, _ => LavaTitanPose.Smash };
             // Its heat: the arms crossed tight over the heart, then thrown wide.
             if (Is("heat")) return LavaTitanPose.Flare;
-            if (Is("roll")) return LavaTitanPose.Sweep;
+            if (Is("roll") || Is("arm")) return LavaTitanPose.Sweep;
+            // The ground between its cracks: both fists driven down on it, however often.
+            if (Is("surge")) return LavaTitanPose.Smash;
             return beat switch
             {
-                "arm" or "back" => LavaTitanPose.Sweep,
-                "foot" or "stamp" or "well" or "again" => LavaTitanPose.Stomp,
+                "foot" or "stamp" or "well" => LavaTitanPose.Stomp,
                 "press" => LavaTitanPose.Smash,
                 "hoop" or "last" => LavaTitanPose.Vent,
                 "turned" => LavaTitanPose.Flare,
@@ -47,8 +48,8 @@ namespace Game.Client
             };
         }
 
-        // One blow that runs on by itself after it has begun: the arm goes round once, the lava runs its spiral.
-        public static bool RunsOn(string beat) => beat == "arm" || beat == "back" || beat == "moat" || beat == "flood";
+        // One blow that runs on by itself after it has begun: its arms come round once, the lava runs its spiral.
+        public static bool RunsOn(string beat) => beat.StartsWith("arm", StringComparison.Ordinal) || beat == "moat" || beat == "flood";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokePose(IReadOnlyList<TitanStroke> strokes, float now, out LavaTitanPose pose, out int frame, out TitanStroke stroke)
