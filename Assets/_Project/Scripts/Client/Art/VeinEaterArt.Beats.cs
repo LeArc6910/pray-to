@@ -28,9 +28,12 @@ namespace Game.Client
 
         public static VeinPose BlowOfBeat(string attack, string beat)
         {
-            if (beat == "paw" || beat == "crysfan") return VeinPose.Swipe;
-            if (attack == "rock_throw" && beat != "ironwall") return VeinPose.Throw;
-            return beat.StartsWith("crys", StringComparison.Ordinal) || beat == "cage" ? VeinPose.Plunge : VeinPose.Pound;
+            if (beat == "dig") return VeinPose.Dig;
+            if (beat.EndsWith("paw", StringComparison.Ordinal)) return VeinPose.Swipe;
+            if (attack == "rock_throw") return VeinPose.Throw;
+            // Up out of the ground where his tunnel ends.
+            if (beat == "mouth" || beat == "bursthole" || beat == "spray") return VeinPose.Rise;
+            return beat.StartsWith("crys", StringComparison.Ordinal) || beat == "root" || beat == "heave" ? VeinPose.Plunge : VeinPose.Pound;
         }
 
         static VeinPose WindOf(VeinPose blow) => blow switch
@@ -38,8 +41,12 @@ namespace Game.Client
             VeinPose.Swipe => VeinPose.Rear,
             VeinPose.Throw => VeinPose.Lift,
             VeinPose.Plunge => VeinPose.Plunge,
+            VeinPose.Rise => VeinPose.Dig,
             _ => VeinPose.Slam,
         };
+
+        // The drills go round and round for as long as he digs.
+        public static int DigFrame(float now) => (int)(now * 14) % FramesOf(VeinPose.Dig);
 
         // His pose for the strokes (in the order they land), or false when none has him.
         public static bool StrokeFrame(IReadOnlyList<VeinStroke> strokes, float now, out VeinPose pose, out int frame, out VeinStroke stroke)
@@ -71,7 +78,7 @@ namespace Game.Client
                 {
                     (pose, stroke) = (WindOf(next.Blow), next);
                     int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    frame = pose == VeinPose.Dig ? DigFrame(now) : Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
                     return true;
                 }
             }

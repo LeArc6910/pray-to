@@ -173,7 +173,18 @@ namespace Game.Client
             {
                 // The drills up and down again for every beat (WorldView.VeinEater.cs).
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (moving && body.BossState == BossState.Approach)
+            {
+                // He does not walk to anyone: down into the earth, and along with only his back out of it.
+                int down = Mathf.FloorToInt(body.Walked / 0.03f) + 1;
+                (pose, frame) = down < 7 ? (VeinPose.Sink, down) : (VeinPose.Dig, VeinEaterArt.DigFrame(Time.time));
+            }
+            else if (body.BossState == BossState.Recover && attack?.Shape == AttackShape.Beats)
+            {
+                // Out of the ground and out of breath.
+                (pose, frame) = (VeinPose.Pant, Mathf.FloorToInt(Time.time * 10) % VeinEaterArt.FramesOf(VeinPose.Pant));
+            }
+            else if (moving && (body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 // Walking: a stride each way about every tile and a bit at its pace.
                 pose = VeinPose.Walk;
@@ -340,13 +351,13 @@ namespace Game.Client
                         // leaves no shadow.
                         if (progress >= 0.35f) body.Shadow.enabled = false;
                         if (puff && progress < 0.4f) Bits(feet, Vector3.up, DirtColor, 4);
-                        if (progress >= 0.3f && LandingOf(attack, out var land))
+                        if (progress >= 0.3f)
                         {
-                            float run = Mathf.Clamp01((progress - 0.3f) / 0.55f);
-                            var at = Vector3.Lerp(feet, land, run);
+                            // Along the tunnel he is digging, bend by bend.
+                            var at = TunnelHead(feet);
                             ShowMound(body, at);
                             mounded = true;
-                            if (puff) Kick(at, Vector3.up, DirtColor, 2);
+                            if (puff) Bits(at, Vector3.up, DirtColor, 3);
                         }
                         break;
                     case AttackShape.Leap:
@@ -377,6 +388,14 @@ namespace Game.Client
             else if (view.BossState == BossState.Recover && attack != null && attack.Shape == AttackShape.Spiral && since < attack.Width * 0.3f + 0.2f && puff)
             {
                 Bits(feet + new Vector3(0, 1, 0), UnityEngine.Random.insideUnitCircle.normalized, OreColor, 3);
+            }
+            if (puff && !view.IsDead && (view.BossState == BossState.Approach && body.Walked > 0.15f || attack?.Shape == AttackShape.Beats && VeinDigging()))
+            {
+                // Earth flung out to both sides of him, and behind.
+                var side = new Vector3(-ahead.y, ahead.x, 0);
+                Bits(feet + ahead * 0.5f + side * 0.6f, side + Vector3.up, DirtColor, 2);
+                Bits(feet + ahead * 0.5f - side * 0.6f, Vector3.up - side, DirtColor, 2);
+                Kick(feet - ahead * 0.5f, Vector3.up - ahead, RockColor, 1);
             }
             // In the last phase its ore smoulders.
             if (view.Phase >= 3 && puff && UnityEngine.Random.value < 0.35f) Kick(feet + new Vector3(UnityEngine.Random.Range(-0.6f, 0.6f), 2.2f, 0), Vector3.up, OreColor, 1);

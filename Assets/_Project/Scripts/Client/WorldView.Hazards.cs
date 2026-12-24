@@ -244,6 +244,10 @@ namespace Game.Client
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
             var ramp = element.HasValue ? SkillFxArt.Ramp5(element.Value) : HazardArt.Tone(tone);
+            // The vein eater turns the earth over (Art/VeinEaterArt.Earth.cs): his blasts are earth, and so are his scars.
+            bool earth = BlowOf(hazard).Boss == VeinId;
+            var dug = earth ? BeatOf(hazard) : null;
+            if (earth) ramp = VeinEaterArt.EarthRamp;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             // The ember twin's blows burn even the frost half's ice: their scar is embers, not the cracks of ice.
             var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : StuffAt(hazard.Position);
@@ -269,7 +273,8 @@ namespace Game.Client
             }
             var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
             scar.Renderer.transform.localPosition = at;
-            HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
+            if (earth) VeinEaterArt.Earth(field, dug == null ? VeinOre.None : World.OreOf(dug), hazard.Id, scar.Buffer, true, hollow: dug?.Id == "dig", claw: dug != null && VeinEaterArt.IsClaw(dug.Id));
+            else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;

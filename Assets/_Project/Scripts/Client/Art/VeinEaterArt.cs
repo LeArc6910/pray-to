@@ -31,6 +31,10 @@ namespace Game.Client
         // Its entrance (2026-11-17, Docs/Bosses.md 입장 연출): under the floor with only a low mound to show for it,
         // the mound heaving, then up through it tall with the drills high, a roar, and down to rest.
         Emerge,
+        // Digging along half in the ground, a heap of earth pushed up ahead of him and the ore on his back standing out.
+        Dig,
+        // Where he has come up: the drills hanging, his back heaving for breath.
+        Pant,
     }
 
     // The vein eater of the mining village (2026-11-12): a hulking armoured mole with drill claws and orange ore
@@ -618,6 +622,8 @@ namespace Game.Client
             VeinPose.Idle => 4,
             VeinPose.Walk => 8,
             VeinPose.Rush => 8,
+            VeinPose.Dig => 8,
+            VeinPose.Pant => 8,
             VeinPose.Leap => 18,
             VeinPose.Roar => RoarRise + 4,
             VeinPose.Emerge => 32,
@@ -689,6 +695,14 @@ namespace Game.Client
                     // Running: the drills swept back, the legs going fast.
                     return V(1, -3, lean: 7, stretch: -0.1f - 0.02f * (1 - System.Math.Abs(c)), stepA: 3 * s, stepB: -3 * s,
                         liftA: 2 * System.Math.Max(0, c), liftB: 2 * System.Math.Max(0, -c));
+                case VeinPose.Dig:
+                    // One drill, then the other, tearing at the earth in front.
+                    return V(5 + 5 * s, 4 + 2 * c, spread: 2, lean: 4, sink: 17 + c, raiseB: 5 - 5 * s, reachB: 4 - 2 * c, mound: 21, moundHeight: 9 + s);
+                case VeinPose.Pant:
+                {
+                    float breath = 0.5f - 0.5f * c;
+                    return V(-3 + 2 * breath, 2, lean: 3 - 2 * breath, stretch: -0.09f + 0.09f * breath);
+                }
                 case VeinPose.Sink:
                 {
                     // Digging in, drill after drill, going down into the earth.

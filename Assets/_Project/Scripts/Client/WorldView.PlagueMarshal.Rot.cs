@@ -364,8 +364,8 @@ namespace Game.Client
                     for (int x = floor.Left; x < floor.Left + floor.Width; x++)
                     {
                         byte kind = floor.At(x, y);
-                        // The devourer draws its own holes (WorldView.VoidDevourer.Beats.cs).
-                        if (kind == BossFloor.Clean || kind == BossFloor.Swallowed) continue;
+                        // The devourer draws its own holes (WorldView.VoidDevourer.Beats.cs), the vein eater his furrows.
+                        if (kind == BossFloor.Clean || kind == BossFloor.Swallowed || kind == BossFloor.Dug) continue;
                         spoilt.Add((x, y));
                         int mask = (floor.At(x + 1, y) == kind ? 1 : 0) | (floor.At(x, y + 1) == kind ? 2 : 0)
                             | (floor.At(x - 1, y) == kind ? 4 : 0) | (floor.At(x, y - 1) == kind ? 8 : 0);

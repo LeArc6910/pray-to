@@ -94,6 +94,25 @@ namespace Game.Core.Tests
             else CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }.Where(o => o != (int)his), Veins(world).Select(v => v.Order));
         }
 
+        // Every device that digs, cut off at every tenth of a second of it, once into nothing and once into the next.
+        [Test]
+        public void CutOffWhileHeDigsWhatIsDownStillLands([Values("tunnel_rush", "burrow", "cave_in", "frenzy", "wall_run", "claw")] string attack)
+        {
+            var world = Gallery(out var boss, out _, 3);
+            for (int cut = 1; cut <= 24; cut++)
+                foreach (bool next in new[] { false, true })
+                {
+                    boss.Position = boss.Home;
+                    Assert.IsTrue(world.ForceAttack(boss, attack));
+                    Rest(world, boss, cut * 0.1f);
+                    boss.State = BossState.Recover;
+                    boss.StateTicks = World.Ticks(5);
+                    boss.Attack = null;
+                    if (next) Assert.IsTrue(world.ForceAttack(boss, "claw"));
+                    Assert.DoesNotThrow(() => Rest(world, boss, 2.5f), $"{attack} cut after {cut * 0.1f} s");
+                }
+        }
+
         [Test]
         public void EveryBlowEndsInTheOreHeAteAndInNoOther()
         {
@@ -198,6 +217,25 @@ namespace Game.Core.Tests
             Assert.Less(digs.Min(d => Vec2.Distance(d.Position, player.Position)), World.TunnelHalf + 1.5f, "under the one he is after");
             Rest(world, boss, World.TunnelSeconds + 1);
             Assert.IsFalse(digs.Any(d => Dug(boss, d.Position)), "the earth fills it");
+        }
+
+        [Test]
+        public void UnderTheFloorHeCirclesTheOneHeIsAfterCloserAndCloser()
+        {
+            var world = Gallery(out var boss, out var player, 2);
+            boss.Position = boss.Home + new Vec2(-8, 0);
+            player.Position = boss.Home;
+            var digs = Marks(world, boss, "burrow", 3).Where(m => m.Beat == "dig").Select(m => m.Mark.Position).ToList();
+            Assert.AreEqual(10, digs.Count);
+            var off = digs.Select(d => Vec2.Distance(d, boss.LandAt)).ToList();
+            // The wall may cut its first pieces short.
+            Assert.Greater(off[0], 5);
+            Assert.Less(off.Last(), 4.5f);
+            Assert.Less(off.Skip(5).Max(), off.Take(5).Max());
+            Assert.Less(digs[0].X, boss.LandAt.X - 5, "from the side he went down on");
+            // All the way round, on every side of where he comes up.
+            for (int side = 0; side < 4; side++)
+                Assert.IsTrue(digs.Any(d => Vec2.Dot((d - boss.LandAt).Normalized, Vec2.FromAngle(side * System.MathF.PI / 2)) > 0.7f), $"side {side}");
         }
 
         [Test]

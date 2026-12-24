@@ -89,6 +89,8 @@ namespace Game.Core
             Vec2 _way, _from;
             readonly List<Vec2> _lumps = new List<Vec2>();
             long _bare = -1;
+            // He goes under for the whole of the attack he began last. Kept here: a mark can land after he was cut off.
+            bool _under;
 
             // The way he digs in the attack he is at, piece by piece, and where in it each of its tunnels begins; where he
             // came up out of one; what fell in this attack; the crooked roots he sends out, one list a root.
@@ -153,10 +155,12 @@ namespace Game.Core
                 _roots.Clear();
                 _lumps.Clear();
                 _digs = null;
+                _under = attack.GoesAway;
                 var target = World.FindPlayer(Boss.TargetId) is Player it ? it.Position : Boss.Position + Boss.Facing * 4;
                 int digs = attack.Beats.Where(b => b.Id == "dig" && b.InPhase(Boss.Phase)).Select(b => b.Again).FirstOrDefault();
                 if (digs == 0) return;
-                if (attack.Shape == AttackShape.Burrow) Coil(Boss.LandAt, digs);
+                // Where he comes up is only settled after this (LandAt): the same spot, asked for here.
+                if (attack.Shape == AttackShape.Burrow) Coil(World.LandingFor(Boss, target), digs);
                 else if (attack.Id == "cave_in")
                 {
                     // Under the one he is after, and back across it.
@@ -183,10 +187,11 @@ namespace Game.Core
                 }
             }
 
-            // Round where someone stood, closer and closer.
+            // Round where someone stood, closer and closer, from the side he goes down on.
             void Coil(Vec2 middle, int pieces)
             {
-                float first = (Boss.Start - middle).LengthSquared > 1 ? (Boss.Start - middle).Angle : _way.Angle;
+                var from = Boss.Position - middle;
+                float first = from.LengthSquared > 1 ? from.Angle : _way.Angle;
                 _starts.Add(_plan.Count);
                 for (int i = 0; i < pieces; i++)
                 {
@@ -221,7 +226,7 @@ namespace Game.Core
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
                 // Away under the ground he is nowhere; else he goes along what he digs.
-                if (!Digs(beat) || Boss.Attack.GoesAway) return;
+                if (!Digs(beat) || _under) return;
                 if (run == 0) _from = Next;
                 Boss.Rides.Add(new TwinRide { From = Next, To = hazard.Position, Starts = hazard.ResolveTick - Ticks(run == 0 ? 0.4f : beat.Every), Lands = hazard.ResolveTick });
             }
@@ -234,7 +239,7 @@ namespace Game.Core
                     {
                         while (Tunnels.Count >= MostTunnels) Tunnels.RemoveAt(0);
                         Tunnels.Add(_digs = new VeinTunnel());
-                        if (!Boss.Attack.GoesAway) _digs.Points.Add(run == 0 ? _from : _plan[run - 1]);
+                        if (!_under && run <= _plan.Count) _digs.Points.Add(run == 0 ? _from : _plan[run - 1]);
                     }
                     _digs.Points.Add(hazard.Position);
                     _digs.Since = World.Tick;

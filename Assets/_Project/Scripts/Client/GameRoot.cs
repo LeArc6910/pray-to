@@ -129,6 +129,8 @@ namespace Game.Client
         internal (Vec2 At, Vec2 Middle)? FogWallNear(Vec2 from) => _view?.FogWallNear(from);
         internal int GimmickLooksShown => _view?.GimmickLooksShown ?? 0;
         internal int ShadesShown => _view?.ShadesShown ?? 0;
+        internal int TrenchTiles => _view?.TrenchTiles ?? 0;
+        internal int LoadsShown => _view?.LoadsShown ?? 0;
         // R3: threads, walls of water and drags drawn now.
         internal int ThreadsShown => _view?.ThreadsShown ?? 0;
         internal int CrystalsLit => _view?.CrystalsLit ?? 0;

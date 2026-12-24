@@ -110,7 +110,9 @@ namespace Game.Client
                 float own = t - run * i / n;
                 if (own < 0) continue;
                 var (x, y) = VeinSpot(c, i, n);
-                float tall = 22 + 14 * Rnd(c.Seed, i, 61), lean = 26 * (Rnd(c.Seed, i, 62) - 0.5f);
+                // One in three stands tall, the rest are stubs round it; each out of a heap of broken earth.
+                float tall = i % 3 == 0 ? 32 + 14 * Rnd(c.Seed, i, 61) : 13 + 9 * Rnd(c.Seed, i, 61), lean = 50 * (Rnd(c.Seed, i, 62) - 0.5f);
+                EarthLump(o, i % 3 == 0 ? 15 : 10, i + c.Seed, x, y - 2, 1 - U(t, 0.55f, life - 0.04f));
                 if (own < stand)
                 {
                     int size = Even(tall * Out(U(own, 0, 0.07f)));
@@ -203,6 +205,166 @@ namespace Game.Client
             return life;
         }
 
+        // ---- the earth he digs ----
+
+        // Brown earth, dark to pale, multiplied over the plain greys (FxStamp.Tint).
+        static readonly uint[] EarthTints = { 0x1745038, 0x18A6648, 0x1B48C62 };
+
+        static void Clod(List<FxStamp> o, FxShape shape, int tint, int size, int frame, float x, float y, float alpha = 1, float angle = 0, bool ground = false)
+        {
+            int from = o.Count;
+            Put(o, shape, FxRamp.Plain, size, frame, x, y, alpha, angle, ground);
+            for (int i = from; i < o.Count; i++)
+            {
+                var one = o[i];
+                one.Tint = EarthTints[tint];
+                o[i] = one;
+            }
+        }
+
+        // A clod of earth lit from above.
+        static void EarthLump(List<FxStamp> o, float size, int i, float x, float y, float alpha)
+        {
+            Clod(o, FxShape.Lump, 0, Even(size + 3), 4 * 3 + (i & 3), x, y - 1, alpha);
+            Clod(o, FxShape.Lump, 1, Even(size), 4 * 2 + (i & 3), x, y, alpha);
+            Clod(o, FxShape.Lump, 2, Even(size * 0.55f), 4 + ((i + 1) & 3), x - size * 0.1f, y + size * 0.16f, alpha);
+        }
+
+        // A piece of his tunnel: the ground heaves over him, breaks, and falls to both sides of the furrow.
+        static float VeinDig(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.7f;
+            float heave = MathF.Sin(MathF.PI * U(t, 0, 0.3f)), gone = 1 - U(t, 0.4f, life);
+            for (int i = 0; i < 5; i++)
+            {
+                float way = 72 * i + 50 * Rnd(c.Seed, i, 101), far = c.Size * (0.3f + 0.6f * Out(U(t, 0.02f, 0.3f)));
+                EarthLump(o, 9 + 6 * Rnd(c.Seed, i, 102), i + c.Seed, Cos(way) * far, Sin(way) * far * 0.85f + 15 * heave, gone);
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float p = U(t, 0.02f * i, 0.55f);
+                if (p <= 0 || p >= 1) continue;
+                float way = 360 * Rnd(c.Seed, i, 103), far = c.Size * (0.7f + 0.9f * Rnd(c.Seed, i, 104)) * p;
+                Clod(o, FxShape.Chunk, 1, 5, 4 + (i & 3), x: Cos(way) * far, y: Sin(way) * far * 0.8f + 110 * p * (1 - p), alpha: 1 - p * p);
+            }
+            float puff = U(t, 0.04f, 0.6f);
+            if (puff > 0 && puff < 1) Clod(o, FxShape.Smoke, 2, Even(c.Size * (1 + 0.6f * puff)), Math.Min(3, (int)(puff * 4)), 0, 5 + 8 * puff, 0.55f * (1 - puff), 0, true);
+            return life;
+        }
+
+        // Up out of the ground: a fountain of earth thrown high from the middle, coming down all over the mark.
+        static float VeinBurst(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.05f;
+            int n = Math.Clamp((int)(VeinArea(c) / 3.2f), 7, 18);
+            float up = Out(U(t, 0, 0.16f)) * (1 - U(t, 0.3f, 0.6f)), R = Math.Min(c.Size, 60);
+            // The column itself.
+            if (up > 0.05f)
+                for (int i = 0; i < 4; i++)
+                {
+                    float high = up * (10 + 15 * i);
+                    EarthLump(o, (0.62f - 0.1f * i) * R, i + c.Seed, 4 * (Rnd(c.Seed, i, 111) - 0.5f), high, 1);
+                }
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = VeinSpot(c, i, n);
+                float from = 0.03f + 0.08f * Rnd(c.Seed, i, 112), flight = 0.34f + 0.2f * Rnd(c.Seed, i, 113), p = U(t, from, from + flight);
+                if (p <= 0) continue;
+                float size = 7 + 9 * Rnd(c.Seed, i, 114), high = (70 + 60 * Rnd(c.Seed, i, 115)) * 4 * p * (1 - p) * 0.55f;
+                if (p >= 1)
+                {
+                    float since = t - from - flight;
+                    if (since < 0.22f) Clod(o, FxShape.Smoke, 2, Even(size * 1.8f), (int)(since * 18), x, y, 0.6f, 0, true);
+                }
+                EarthLump(o, size, i, x * p, y * p + high, 1 - U(t, 0.72f, life - 0.05f));
+            }
+            return life;
+        }
+
+        // Earth and ore flung out in front of him as he comes up, over the whole wedge.
+        static float VeinSpray(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.95f;
+            const int n = 18;
+            for (int i = 0; i < n; i++)
+            {
+                var (x, y) = VeinSpot(c, i, n);
+                float flight = 0.2f + 0.3f * (i + 0.5f) / n, p = U(t, 0, flight), size = 8 + 10 * Rnd(c.Seed, i, 122);
+                float high = 60 * p * (1 - p) * (1 + (float)i / n);
+                if (p < 1) Clod(o, FxShape.Smoke, 2, Even(size * 1.3f), 1, x * Math.Max(0, p - 0.12f), y * Math.Max(0, p - 0.12f) + high * 0.7f, 0.5f);
+                EarthLump(o, size, i, x * p, y * p + high, 1 - U(t, 0.6f, life - 0.05f));
+            }
+            return life;
+        }
+
+        // His tunnel falls in: its two lips slide together into it, and dust stands where it was.
+        static float VeinFall(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.25f;
+            float slide = U(t, 0, 0.3f);
+            slide *= slide;
+            const int n = 12;
+            for (int i = 0; i < n; i++)
+            {
+                float way = 360f * i / n + 20 * Rnd(c.Seed, i, 131), far = c.Size * (1.02f - (0.25f + 0.6f * Rnd(c.Seed, i, 132)) * slide), size = 14 + 9 * Rnd(c.Seed, i, 133);
+                float drop = 12 * (1 - slide) * Rnd(c.Seed, i, 134);
+                EarthLump(o, size, i + c.Seed, Cos(way) * far, Sin(way) * far * 0.9f + drop, 1 - U(t, 0.85f, life - 0.05f));
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                float p = U(t, 0.2f + 0.04f * i, 1.1f);
+                if (p <= 0 || p >= 1) continue;
+                float way = 72 * i + 30, far = c.Size * 0.45f;
+                Clod(o, FxShape.Pall, 2, Even(c.Size * 0.85f), Math.Min(5, (int)(p * 6)), Cos(way) * far, Sin(way) * far + 14 * p, 0.75f * (1 - p));
+            }
+            return life;
+        }
+
+        // One prong of his claw: a furrow torn from his feet outwards, wide at the root and running to a point, the earth
+        // turned up along both its sides and the ore in him left standing in it. Three of them side by side are his paw.
+        static float VeinClaw(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float run = 0.13f, life = 0.85f;
+            var ore = c.Ramp;
+            float cos = Cos(c.Dir), sin = Sin(c.Dir), from = 20, reach = c.Size - from, front = U(t, 0, run);
+            float root = Math.Min(16, c.Size * MathF.Tan(Math.Min(c.Width, 90) * MathF.PI / 720) * 0.7f);
+            // How wide it is torn there, as a share of the way out.
+            float Half(float u) => root * (1 - 0.75f * u) * MathF.Min(1, 4 * u + 0.35f);
+            float glare = 1 - U(t, run, run + 0.12f);
+            if (glare > 0)
+            {
+                // The drill's point going through.
+                float at = from + reach * front;
+                Put(o, FxShape.Streak, ore, Even(Math.Min(at, 90)), 3, cos * (at - 40), sin * (at - 40), glare, c.Dir);
+                Put(o, FxShape.Glint, ore, 18, 2, cos * at, sin * at, glare);
+            }
+            const int n = 9;
+            for (int i = 0; i < n; i++)
+            {
+                float u = (i + 0.5f) / n, own = t - run * u;
+                if (own < 0) continue;
+                float far = from + reach * u, half = Half(u), fade = 1 - U(own, 0.5f, life - run), bend = 5 * MathF.Sin(u * 5 + c.Seed % 7);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    // Thrown up, then lying along the edge.
+                    float off = half * (0.5f + 0.7f * Out(U(own, 0, 0.16f))) * side + bend, hop = 16 * U(own, 0, 0.24f) * (1 - U(own, 0, 0.24f)) * 2;
+                    float slip = far + 14 * (Rnd(c.Seed, i * 2 + side, 142) - 0.5f);
+                    off += 5 * (Rnd(c.Seed, i * 2 + side, 143) - 0.5f);
+                    EarthLump(o, 4 + 5 * (1 - u) + 9 * Rnd(c.Seed, i * 2 + side, 141) * (1 - 0.5f * u), i + side, cos * slip - sin * off, sin * slip + cos * off + hop, fade);
+                }
+                float x = cos * far - sin * bend, y = sin * far + cos * bend;
+                if (ore == FxRamp.Spirit && i % 2 == 1)
+                {
+                    // Crystals left standing in it, leaning the way the claw went, shorter and shorter.
+                    float tall = (26 - 12 * u) * Out(U(own, 0.02f, 0.1f));
+                    if (tall > 4) Put(o, FxShape.Shard, ore, Even(tall), 2, x + cos * 4, y + tall * 0.35f, fade, 90 - 38 * cos);
+                }
+                else if (ore == FxRamp.Steel && i % 3 == 1) VeinLump(o, ore, 15 - 5 * u, i, x, y + 1, fade);
+                if (own < 0.2f && ore != FxRamp.Dust) Put(o, FxShape.Ember, ore == FxRamp.Steel ? FxRamp.Fire : ore, 6, (int)(own * 14), x + 20 * own * (i % 2 * 2 - 1), y + 60 * own, 1, 60 + 60 * (i & 1));
+            }
+            return life;
+        }
+
         static bool VeinOres(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
         {
             switch (fx)
@@ -211,6 +373,11 @@ namespace Game.Client
                 case BossFx.VeinCrystal: life = VeinCrystal(c, t, o); return true;
                 case BossFx.VeinCoal: life = VeinCoal(c, t, o); return true;
                 case BossFx.VeinRoof: life = VeinRoof(c, t, o); return true;
+                case BossFx.VeinDig: life = VeinDig(c, t, o); return true;
+                case BossFx.VeinBurst: life = VeinBurst(c, t, o); return true;
+                case BossFx.VeinSpray: life = VeinSpray(c, t, o); return true;
+                case BossFx.VeinFall: life = VeinFall(c, t, o); return true;
+                case BossFx.VeinClaw: life = VeinClaw(c, t, o); return true;
                 case BossFx.VeinLump: life = VeinLumpLying(c, t, o); return true;
                 default: life = 0; return false;
             }

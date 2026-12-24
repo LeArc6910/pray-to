@@ -1060,6 +1060,15 @@ async function veineater(browser) {
     await game.shot(`vein-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 450) + 250);
     await game.shot(`vein-${attack}-land`, `${name} 터진 뒤`);
+    if (attack === 'tunnel_rush' || attack === 'burrow') {
+      // The way he dug stays open behind him for a while.
+      const dug = await game.until(t => (t.trenchesShown || 0) > 0, 3000);
+      check(!!dug, `${name}: 지나간 굴이 바닥에 패여 남는다 (굴 ${(dug || {}).trenchesShown || 0})`);
+    }
+    if (attack === 'call_beetles') {
+      const loaded = await game.until(t => (t.loadsShown || 0) > 0, 3000);
+      check(!!loaded, `${name}: 딱정벌레가 등에 광석을 지고 온다 (광석 ${(loaded || {}).loadsShown || 0})`);
+    }
   }
   // The phases: the roar into each, and the last phase's ore burning.
   await game.send('heal; clear; boss vein_eater hurt 0.36');

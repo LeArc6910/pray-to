@@ -54,5 +54,27 @@ namespace Game.Client
             parts.Add(Tone(Wave.Sine, 0.44f, 0.5f, 104, 140, 0.4f, attack: 0.12f, decay: 1.8f));
             return Mix(parts, 0.75f);
         }
+
+        // Earth torn up as he digs along: a dull thud and a scrape of drills through gravel. Short: they come in a run.
+        internal static float[] VeinDig()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.16f, 88, 52, 0.9f, attack: 0.004f, decay: 4));
+            parts.Add(Noise(0, 0.18f, 0.6f, 0.34f, attack: 0.01f, decay: 3.4f, seed: 1641));
+            parts.Add(Tone(Wave.Saw, 0.01f, 0.14f, 74, 60, 0.3f, attack: 0.01f, decay: 3, vibrato: 0.2f, vibratoRate: 34));
+            for (int i = 0; i < 3; i++) parts.Add(Noise(0.05f + i * 0.04f, 0.03f, 0.22f, 0.7f, attack: 0.001f, decay: 7, seed: 1642 + i));
+            return Mix(parts, 0.6f);
+        }
+
+        // A tunnel falling in: a crack, then earth pouring, low and long.
+        internal static float[] VeinFall()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.05f, 0.7f, 0.6f, attack: 0.001f, decay: 7, seed: 1651));
+            parts.Add(Tone(Wave.Sine, 0.03f, 0.6f, 74, 34, 1, attack: 0.01f, decay: 2.6f));
+            parts.Add(Noise(0.06f, 0.8f, 0.7f, 0.26f, attack: 0.05f, decay: 2.2f, seed: 1652));
+            for (int i = 0; i < 6; i++) parts.Add(Noise(0.14f + i * 0.09f, 0.05f, 0.26f, 0.5f, attack: 0.002f, decay: 6, seed: 1653 + i));
+            return Mix(parts, 0.8f);
+        }
     }
 }

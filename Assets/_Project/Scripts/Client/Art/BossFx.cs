@@ -200,7 +200,7 @@ namespace Game.Client
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The ore the vein eater has in him over all of a beat (BossFx.VeinEater.cs), and the mine's own roof.
-        VeinIron, VeinCrystal, VeinCoal, VeinRoof, VeinLump,
+        VeinIron, VeinCrystal, VeinCoal, VeinRoof, VeinLump, VeinDig, VeinBurst, VeinSpray, VeinFall, VeinClaw,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

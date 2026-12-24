@@ -15,6 +15,7 @@ namespace Game.Client
         const int LodePieces = 4;
 
         readonly List<VeinStroke> _veinStrokes = new List<VeinStroke>();
+        readonly List<(int Id, float Lands, Vector3 At)> _veinDigs = new List<(int, float, Vector3)>();
         readonly HashSet<int> _veinSeen = new HashSet<int>();
         readonly Dictionary<int, float> _veinStruck = new Dictionary<int, float>();
         readonly List<SpriteRenderer> _lode = new List<SpriteRenderer>();
@@ -46,19 +47,137 @@ namespace Game.Client
                 var hazard = view.State;
                 var (boss, attack) = BlowOf(hazard);
                 if (boss != VeinId || !(BeatOf(hazard) is BossBeat beat)) continue;
-                _veinSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
+                if (beat.Id == "dig")
+                {
+                    // His tunnel, piece by piece (TunnelHead); not a blow for each.
+                    if (!_veinDigs.Any(d => d.Id == hazard.Id)) _veinDigs.Add((hazard.Id, lands, new Vector3(hazard.Position.X, hazard.Position.Y, 0)));
+                    continue;
+                }
+                _veinSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 if (_veinStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < VeinOneBeat)) continue;
                 var blow = VeinEaterArt.BlowOfBeat(attack, beat.Id);
                 _veinStrokes.Add(new VeinStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == VeinPose.Swipe ? hazard.Direction : Vec2.Zero));
             }
             _veinStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_veinSeen.Contains(s.Cause * 256 + s.Beat));
             _veinStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
+            _veinDigs.RemoveAll(d => now > d.Lands + 0.8f);
+            _veinDigs.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
+
+        // He is digging along now, and is not just about to strike or striking.
+        bool VeinDigging()
+        {
+            float now = Time.time;
+            foreach (var stroke in _veinStrokes)
+                if (stroke.Lands > now - 0.1f && stroke.Lands < now + 0.2f) return false;
+            foreach (var (_, lands, _) in _veinDigs)
+                if (lands > now - 0.18f && lands < now + 0.35f) return true;
+            return false;
+        }
+
+        // Where he is under the ground: on his way from the piece of the tunnel last broken through to the next.
+        Vector3 TunnelHead(Vector3 from)
+        {
+            float now = Time.time, left = now - 0.5f;
+            foreach (var (_, lands, at) in _veinDigs)
+            {
+                if (lands > now) return Vector3.Lerp(from, at, Mathf.Clamp01((now - left) / Mathf.Max(0.05f, lands - left)));
+                (from, left) = (at, lands);
+            }
+            return from;
+        }
+
+        // ---- his furrows (World.VeinEater.cs lays them on the floor, BossFloor.Dug; Art/VeinEaterArt.Earth.cs) ----
+
+        sealed class Trench
+        {
+            public SpriteRenderer Renderer;
+            public int Around;
+            public float Since, GoneAt = -1;
+        }
+
+        readonly Dictionary<(int X, int Y), Trench> _trenches = new Dictionary<(int X, int Y), Trench>();
+        readonly List<(int X, int Y)> _trenchesGone = new List<(int X, int Y)>();
+        readonly List<BossFloor> _trenchRead = new List<BossFloor>();
+        // Under the scars, so that a furrow is seen to have been struck again.
+        const int TrenchOrder = ScarOrder - 3;
+        const float TrenchCloses = 0.6f;
+
+        // For the playtests: tiles of open furrow shown.
+        public int TrenchTiles => _trenches.Values.Count(t => t.GoneAt < 0);
+
+        void DrawTrenches()
+        {
+            var floors = _client.BossFloors;
+            bool changed = floors.Count != _trenchRead.Count;
+            foreach (var floor in floors) changed |= !_trenchRead.Contains(floor);
+            if (changed)
+            {
+                _trenchRead.Clear();
+                foreach (var floor in floors) _trenchRead.Add(floor);
+                ReadTrenches();
+            }
+            if (_trenches.Count == 0) return;
+            _trenchesGone.Clear();
+            foreach (var pair in _trenches)
+            {
+                var one = pair.Value;
+                if (one.GoneAt >= 0)
+                {
+                    // Trodden level again.
+                    float closing = (Time.time - one.GoneAt) / TrenchCloses;
+                    if (closing < 1)
+                    {
+                        one.Renderer.color = new Color(1, 1, 1, 1 - closing);
+                        continue;
+                    }
+                    Object.Destroy(one.Renderer.gameObject);
+                    _trenchesGone.Add(pair.Key);
+                }
+                else one.Renderer.color = new Color(1, 1, 1, Mathf.Clamp01((Time.time - one.Since) / 0.12f));
+            }
+            foreach (var key in _trenchesGone) _trenches.Remove(key);
+        }
+
+        void ReadTrenches()
+        {
+            var open = new HashSet<(int X, int Y)>();
+            foreach (var floor in _trenchRead)
+                for (int y = floor.Bottom; y < floor.Bottom + floor.Height; y++)
+                    for (int x = floor.Left; x < floor.Left + floor.Width; x++)
+                        if (floor.At(x, y) == BossFloor.Dug) open.Add((x, y));
+            foreach (var pair in _trenches)
+                if (pair.Value.GoneAt < 0 && !open.Contains(pair.Key)) pair.Value.GoneAt = Time.time;
+            foreach (var (x, y) in open)
+            {
+                int around = 0;
+                for (int i = 0; i < Around.Length; i++)
+                    if (open.Contains((x + Around[i].X, y + Around[i].Y))) around |= 1 << i;
+                if (!_trenches.TryGetValue((x, y), out var one))
+                {
+                    _trenches[(x, y)] = one = new Trench { Renderer = Renderer(_root.transform, "Trench", null, Color.clear), Since = Time.time, Around = -1 };
+                    one.Renderer.sortingOrder = TrenchOrder;
+                    one.Renderer.transform.localPosition = new Vector3(x + 0.5f, y + 0.5f, 0);
+                }
+                one.GoneAt = -1;
+                if (one.Around == around) continue;
+                one.Around = around;
+                int variant = (int)((uint)(x * 73856093 ^ y * 19349663) % VeinEaterArt.TrenchVariants);
+                one.Renderer.sprite = Sprites.Centered($"vein/trench/{around}/{variant}", () => VeinEaterArt.Trench(around, variant));
+            }
+        }
+
+        static readonly (int X, int Y)[] Around = { (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
 
         // His pose for the blows on their way, turned to the one he swings.
         bool VeinStrokePose(ref int sector, ref VeinPose pose, ref int frame)
         {
+            if (VeinDigging())
+            {
+                (pose, frame) = (VeinPose.Dig, VeinEaterArt.DigFrame(Time.time));
+                return true;
+            }
             if (!VeinEaterArt.StrokeFrame(_veinStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
             (pose, frame) = (struck, at);
             if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
@@ -120,12 +239,15 @@ namespace Game.Client
             // Near its size: its own shape, thrown over all of it.
             var c = SurgeContext(hazard, beat);
             BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
-            AddBossFx(ore switch
+            bool claw = VeinEaterArt.IsClaw(beat.Id);
+            // What the furrow of his claw glitters with.
+            if (claw) c.Ramp = ore == VeinOre.None ? FxRamp.Dust : OreRamp(ore);
+            AddBossFx(claw ? BossFx.VeinClaw : ore switch
             {
                 VeinOre.Iron => BossFx.VeinIron,
                 VeinOre.Crystal => BossFx.VeinCrystal,
                 VeinOre.Coal => BossFx.VeinCoal,
-                _ => BossFx.VeinRoof,
+                _ => EarthOf(beat.Id),
             }, at, c);
             if (beat.Id == "ironlump" && AttackOf(hazard)?.Beats.FirstOrDefault(b => b.Of == beat.Id) is BossBeat burst)
             {
@@ -137,7 +259,7 @@ namespace Game.Client
                 // The drills across the wedge: sparks where they bite.
                 Chips(at + new Vector3(hazard.Direction.X, hazard.Direction.Y, 0) * hazard.Size * 0.4f, Vector3.up, FxRamp.Gold, 6, 34);
             if (!once) return true;
-            var (stop, shake) = ore switch
+            var (stop, shake) = beat.Id == "dig" ? (0f, 0.12f) : ore switch
             {
                 VeinOre.Iron => (0.09f, 0.5f),
                 VeinOre.Crystal => (0f, 0.14f),
@@ -154,9 +276,62 @@ namespace Game.Client
                 VeinOre.Iron => Sound.VeinIron,
                 VeinOre.Crystal => Sound.VeinCrystal,
                 VeinOre.Coal => Sound.VeinCoal,
-                _ => Sound.Break,
+                _ => beat.Id == "dig" ? Sound.VeinDig : beat.Id == "fall" ? Sound.VeinFall : Sound.Break,
             }, at, ore == VeinOre.None ? 0.8f : 1);
             return true;
+        }
+
+        // What the ground itself does under a beat with none of the ore in it.
+        static BossFx EarthOf(string beat) => beat switch
+        {
+            "dig" => BossFx.VeinDig,
+            "fall" => BossFx.VeinFall,
+            "spray" => BossFx.VeinSpray,
+            "mouth" => BossFx.VeinBurst,
+            "bursthole" => BossFx.VeinBurst,
+            "root" => BossFx.VeinBurst,
+            "heave" => BossFx.VeinBurst,
+            "screw" => BossFx.VeinBurst,
+            "heart" => BossFx.VeinBurst,
+            _ => BossFx.VeinRoof,
+        };
+
+        // ---- his beetles, each with the ore it is bringing him on its back ----
+
+        sealed class Load
+        {
+            public SpriteRenderer Renderer;
+            public int Seen;
+        }
+
+        readonly Dictionary<int, Load> _loads = new Dictionary<int, Load>();
+        readonly List<int> _loadsGone = new List<int>();
+
+        // For the playtests: beetles seen carrying.
+        public int LoadsShown => _loads.Count;
+
+        void DrawLoads()
+        {
+            if (_bossInView?.Id == VeinId)
+                foreach (var body in _others.Values)
+                {
+                    int id = body.EntityId;
+                    if (body.Kind != BodyKind.Monster || body.Id != "cave_beetle" || body.Shape == null || !body.Shape.enabled) continue;
+                    if (!_loads.TryGetValue(id, out var load)) _loads[id] = load = new Load { Renderer = Renderer(_root.transform, "Load", null, Color.white) };
+                    load.Seen = Time.frameCount;
+                    load.Renderer.sprite = OreSprite(World.OreOn(id), Mathf.FloorToInt(Time.time * 5 + id) & 3);
+                    load.Renderer.sortingOrder = body.Shape.sortingOrder + 1;
+                    load.Renderer.transform.position = body.Position + new Vector3(0, 0.62f + 0.05f * Mathf.Sin(Time.time * 9 + id), 0);
+                }
+            if (_loads.Count == 0) return;
+            _loadsGone.Clear();
+            foreach (var pair in _loads)
+                if (pair.Value.Seen != Time.frameCount)
+                {
+                    Object.Destroy(pair.Value.Renderer.gameObject);
+                    _loadsGone.Add(pair.Key);
+                }
+            foreach (int id in _loadsGone) _loads.Remove(id);
         }
     }
 }
