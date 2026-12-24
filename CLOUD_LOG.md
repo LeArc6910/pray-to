@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 19:14 (KST) 아라네 개성판 완료(가지만)
+
+- 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/silk_mother` 가지 a97c9c8c
+- 요청 대조: 아라네 개성 부여 → 가지·비교 페이지까지 됨, 게임에는 미적용. 못을 하나씩 부수는 것은 빠짐(고치를 깨서 한꺼번에 풂). 웹 점검·직접 플레이·소리·터치는 확인 못 함
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 19:09 (KST) 공허 군주 개성판 완료(가지만)
 
 - 바뀐 것: `Docs/Coordinator.md`. 코드는 `persona/void_lord` 가지 1ab12904
