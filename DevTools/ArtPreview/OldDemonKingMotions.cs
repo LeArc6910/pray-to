@@ -110,6 +110,9 @@ namespace Game.Client
                     OldDemonKingArt.Memory(2, true, 2), OldDemonKingArt.Lantern(0), OldDemonKingArt.Lantern(2), OldDemonKingArt.CrownMark(0), OldDemonKingArt.CrownMark(1), OldDemonKingArt.ShadePool(0),
                 },
                 new[] { OldDemonKingArt.Mirror(0, 0), OldDemonKingArt.Mirror(1, 0), OldDemonKingArt.Mirror(2, 0), OldDemonKingArt.Mirror(0, 1), OldDemonKingArt.Mirror(2, 2), OldDemonKingArt.Lance(0), OldDemonKingArt.Lance(0.3f), OldDemonKingArt.Lance(0.6f), OldDemonKingArt.ShadowChild(false), OldDemonKingArt.ShadowChild(true) },
+                new[] { OldDemonKingArt.ShadowHand(96, 0), OldDemonKingArt.ShadowHand(96, 1), OldDemonKingArt.ShadowHand(96, 2), OldDemonKingArt.ShadowHand(96, 3), OldDemonKingArt.ShadowHand(96, 4), OldDemonKingArt.ShadowHand(96, 5), OldDemonKingArt.ShadowHand(96, 6), OldDemonKingArt.ShadowHand(96, 7) },
+                new[] { OldDemonKingArt.Curl(88, 0), OldDemonKingArt.Curl(88, 1), OldDemonKingArt.Curl(88, 2), OldDemonKingArt.Curl(88, 3), OldDemonKingArt.Curl(88, 4), OldDemonKingArt.Curl(88, 5), OldDemonKingArt.Curl(88, 6) },
+                new[] { OldDemonKingArt.Footprint(false), OldDemonKingArt.Footprint(true), OldDemonKingArt.ShadeSmoke(0), OldDemonKingArt.ShadeSmoke(3), OldDemonKingArt.ShadeEyes() },
                 new[] { OldDemonKingArt.LongShadow(0), OldDemonKingArt.LongShadow(2), OldDemonKingArt.LongShadow(5), OldDemonKingArt.FirePool(38, 0, 1), OldDemonKingArt.FirePool(64, 1, 2) },
             };
             var sheet = new PixelImage(rows.Max(r => r.Sum(i => i.Width * 3 + 12)), rows.Sum(r => r.Max(i => i.Height) * 3 + 12));

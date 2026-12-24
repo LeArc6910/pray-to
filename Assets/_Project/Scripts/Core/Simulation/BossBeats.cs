@@ -33,6 +33,9 @@ namespace Game.Core
         // World.FallenApostle.Quills.cs).
         Feathers,
         Lamps,
+        // The prints of the way the one it is aimed at walked, gap tiles apart, the oldest first; or the prints another beat
+        // took (BossBeat.Of). The old demon king's, World.OldDemonKing.Trail.cs.
+        Steps,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -50,6 +53,8 @@ namespace Game.Core
         // The lamp that burns, no farther than it; the next stuck feather (World.PlumeGoal).
         Lamp,
         Feathers,
+        // The way the walk went at that print (BeatFrom.Steps).
+        Stride,
     }
 
     // Beats may be laid over an attack of any other shape too, landing beside what that does by itself.
@@ -208,6 +213,12 @@ namespace Game.Core
                 }
                 return beat;
             }
+            if (beat.From == BeatFrom.Steps)
+            {
+                if (beat.Gap <= 0) throw new FormatException("from이 steps면 gap(발자국 사이 칸)이 필요합니다.");
+                if (beat.Of != null && !attack.Beats.Any(b => b.Id == beat.Of && b.From == BeatFrom.Steps && b.At <= beat.At)) throw new FormatException($"steps:는 앞에 적은 steps 박자의 id를 적습니다('{row["from"]}').");
+            }
+            else if (beat.Aim == BeatAim.Stride) throw new FormatException("aim stride는 from이 steps일 때만 씁니다.");
             bool wide = beat.Shape == HazardShape.Cone || beat.Shape == HazardShape.Line || beat.Shape == HazardShape.Maze;
             if (beat.Shape != HazardShape.Circle && beat.Shape != HazardShape.Ring && !wide) throw new FormatException("shape는 circle, cone, line, ring, maze입니다.");
             if (beat.Size <= 0 || wide && beat.Width <= 0) throw new FormatException("size(와 cone·line·maze의 width)가 필요합니다.");

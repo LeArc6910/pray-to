@@ -150,9 +150,9 @@ const Bosses = {
     phase: { 2: 0.35, 3: 0.26 },
     attacks: [
       { id: 'black_fire', name: '검은 불', from: 1, wind: 0.9, seconds: 2.6, move: 'out', say: '원 밖으로 나가고, 남은 불을 밟지 않는다' },
-      { id: 'gesture', name: '왕의 손짓', from: 1, wind: 0.8, seconds: 3.0, move: 'out', say: '부채꼴 옆으로. 한 번 더 오니 옆에서 멈추지 않는다' },
-      { id: 'spear', name: '왕의 창', from: 1, wind: 0.8, seconds: 2.2, move: 'out', say: '창이 꽂힐 줄 옆으로 비킨다' },
-      { id: 'spiral', name: '불의 나선', from: 1, wind: 0.8, seconds: 4.6, move: 'plan', near: [3, 9], say: '불꽃 사이로 빠진다. 멀수록 틈이 넓다' },
+      { id: 'gesture', name: '왕의 손짓', from: 1, wind: 0.9, seconds: 4.2, move: 'plan', near: [3, 9], say: '내 발자국 왼쪽이 먼저, 오른쪽이 나중. 안 걸은 쪽으로 간다' },
+      { id: 'spear', name: '왕의 창', from: 1, wind: 0.9, seconds: 4.4, move: 'plan', near: [3, 9], say: '그림자가 선 발자국마다 내가 걸은 쪽으로 창이 솟는다. 돌아서 비워 둔 곳에 선다' },
+      { id: 'spiral', name: '불의 나선', from: 1, wind: 0.9, seconds: 4.8, move: 'plan', near: [3, 9], say: '내가 돌던 쪽으로 돈다. 같은 쪽으로 돌다가 되감길 때 나온다' },
       { id: 'my_shade', name: '나의 그림자', from: 2, wind: 1.2, seconds: 5.0, move: 'plan', near: [3, 9], say: '멈추지 않고 걷는다. 그림자는 내가 지나온 길로 온다' },
       { id: 'mirror_crown', name: '필살기: 거울 왕관', from: 2, wind: 2.2, seconds: 5.0, move: 'plan', near: [3, 9], say: '창은 내 자리의 맞은편으로 온다. 표시가 굳으면 거기서 벗어난다' },
       { id: 'lou_face', name: '루의 모습', from: 3, wind: 2.6, seconds: 4.2, move: 'stay', say: '아이일 때는 때리지 않는다. 때리면 왕이 회복한다' },

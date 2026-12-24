@@ -137,6 +137,8 @@ namespace Game.Core.Tests
             boss.Phase = 2;
             Hold(boss);
             Assert.IsTrue(world.ForceAttack(boss, "my_shade"));
+            // Only the shadow that walks behind: the ones that draw his lines (boss_beats.csv) are another test's.
+            boss.Score = null;
             var start = boss.Home + new Vec2(-4, -7);
             int t = 0;
             var walked = new List<Vec2>();
@@ -182,12 +184,12 @@ namespace Game.Core.Tests
                 other.Position = here + new Vec2(0, 1.5f);
             }
             Assert.IsTrue(world.ForceAttack(boss, "my_shade"));
+            // Only the shadows' own swings: what he lays over them (boss_beats.csv) strikes anyone.
+            boss.Score = null;
             Run(world, Attack("my_shade").Telegraph + 0.2f, Stay);
             Assert.AreEqual(2, world.Props.Count(p => p.Kind == PropKind.Shade), "one for each");
             CollectionAssert.AreEqual(new[] { 1, 2 }, world.Props.Where(p => p.Kind == PropKind.Shade).Select(p => p.Order).OrderBy(o => o));
-            // Only the shadows' own swings: what he lays over them (boss_beats.csv) strikes anyone.
-            boss.Score = null;
-            Run(world, 1, Stay);
+            Run(world, 1, () => { Hold(boss); Stay(); });
             player.Facing = new Vec2(0, 1);
             world.SetAttacking(player.Id, true);
             world.Step();
@@ -394,6 +396,143 @@ namespace Game.Core.Tests
             Run(world, 15);
             Assert.AreEqual(BossState.Dormant, boss.State);
             Assert.IsTrue(Stands(world, side) && Stands(world, boss.Home + new Vec2(3.5f, -3.5f)));
+        }
+
+        // ---- His own device: what he does is drawn by where one walked (World.OldDemonKing.Trail.cs) ----
+
+        // Round his throne at a walk, one way or the other, for as long as a trail is read; where they were at each tick.
+        static List<Vec2> Circle(World world, Boss boss, Player player, float round, int side)
+        {
+            var walked = new List<Vec2>();
+            Run(world, World.StepsSeconds + 1, () =>
+            {
+                Hold(boss);
+                player.Position = boss.Home + Vec2.FromAngle(side * walked.Count * 0.1f / round) * round;
+                walked.Add(player.Position);
+            });
+            return walked;
+        }
+
+        static List<Hazard> Laid(World world, Boss boss, HazardShape shape) => world.Hazards.Where(h => h.Source == boss.Id && h.Shape == shape && !h.Safe).OrderBy(h => h.ResolveTick).ToList();
+
+        [Test]
+        public void HisLancesRiseFromTheWayOneWalkedAndLeaveWhatOneWentRound()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            const float round = 6;
+            var walked = Circle(world, boss, player, round, 1);
+            boss.Phase = 1;
+            boss.Attack = null;
+            Assert.IsTrue(world.ForceAttack(boss, "spear"));
+            var lances = new Dictionary<int, Hazard>();
+            Run(world, Attack("spear").Telegraph + 0.3f, () =>
+            {
+                Hold(boss);
+                foreach (var one in Laid(world, boss, HazardShape.Line)) lances[one.Id] = one;
+            });
+            var first = lances.Values.OrderBy(h => h.ResolveTick).ThenBy(h => h.Id).Take(2).ToList();
+            foreach (var lance in first)
+            {
+                // The line it draws, seen from the throne: it touches the ring they walked and stays out of its middle.
+                var off = lance.Position - boss.Home;
+                float past = Math.Abs(off.X * lance.Direction.Y - off.Y * lance.Direction.X);
+                Assert.AreEqual(round, past, 0.6f, "along the walk, so the middle of it is left");
+                Assert.IsTrue(walked.Any(at => DistanceToLine(at, lance) < 0.3f), "through a print of theirs");
+            }
+            Assert.Greater(Vec2.Distance(Foot(first[0], boss.Home), Foot(first[1], boss.Home)), 2, "one print and then the next");
+        }
+
+        static Vec2 Foot(Hazard line, Vec2 from) => line.Position + line.Direction * Vec2.Dot(from - line.Position, line.Direction);
+
+        static float DistanceToLine(Vec2 at, Hazard line) => Vec2.Distance(at, Foot(line, at));
+
+        [Test]
+        public void HisHandStrikesBesideThePrintsLeftThenRight()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            int t = 0;
+            var start = boss.Home + new Vec2(-9, -7);
+            Run(world, World.StepsSeconds + 1, () => { Hold(boss); player.Position = start + new Vec2(Math.Min(18, t++ * 0.08f), 0); });
+            boss.Phase = 1;
+            Assert.IsTrue(world.ForceAttack(boss, "gesture"));
+            var feet = new Dictionary<int, Hazard>();
+            float y = player.Position.Y;
+            Run(world, Attack("gesture").Telegraph + 0.1f, () => { Hold(boss); foreach (var one in Laid(world, boss, HazardShape.Circle)) feet[one.Id] = one; });
+            var beside = feet.Values.Where(h => Math.Abs(Math.Abs(h.Position.Y - y) - 2) < 0.4f).OrderBy(h => h.ResolveTick).ToList();
+            Assert.GreaterOrEqual(beside.Count, 6);
+            long early = beside[0].ResolveTick, late = beside.Last().ResolveTick;
+            Assert.Greater(late, early, "one foot and then the other");
+            Assert.AreEqual(1, beside.Where(h => h.ResolveTick == early).Select(h => Math.Sign(h.Position.Y - y)).Distinct().Count(), "one side at once");
+            Assert.AreNotEqual(Math.Sign(beside[0].Position.Y - y), Math.Sign(beside.Last().Position.Y - y));
+        }
+
+        [Test]
+        public void WhoStoodStillIsWalkedForByTheirShadow()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            var here = boss.Home + new Vec2(0, -5);
+            Run(world, World.StepsSeconds + 1, () => { Hold(boss); player.Position = here; });
+            boss.Phase = 1;
+            Assert.IsTrue(world.ForceAttack(boss, "echo_tide"));
+            Run(world, 0.2f, () => { Hold(boss); player.Position = here; });
+            var rings = Laid(world, boss, HazardShape.Ring);
+            Assert.AreEqual(3, rings.Count);
+            Assert.AreEqual(1, rings.Count(h => Vec2.Distance(h.Position, here) < 0.3f), "one from under them");
+            Assert.IsTrue(rings.All(a => rings.All(b => a == b || Vec2.Distance(a.Position, b.Position) > 3)), "and the rest from where a shadow went on");
+            Assert.AreEqual(3, world.Props.Count(p => p.Kind == PropKind.Shade), "a shadow stands on each");
+        }
+
+        [Test]
+        public void AShadowIsSeenToDrawEachLine([Values(1, 3)] int phase)
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Circle(world, boss, player, 6, 1);
+            boss.Phase = phase;
+            Assert.IsTrue(world.ForceAttack(boss, "spear"));
+            var struck = new Dictionary<int, float>();
+            Run(world, Attack("spear").Telegraph + 4.5f, () =>
+            {
+                Hold(boss);
+                var shades = world.Props.Where(p => p.Kind == PropKind.Shade).ToList();
+                foreach (var lance in Laid(world, boss, HazardShape.Line).Where(h => h.Beat > 0 && h.ResolveTick == world.Tick + 1))
+                    struck[lance.Id] = shades.Count == 0 ? 99 : shades.Min(s => DistanceToLine(s.Position, lance));
+            });
+            Assert.GreaterOrEqual(struck.Count, phase == 3 ? 28 : 22);
+            Assert.IsTrue(struck.Values.All(far => far < 0.6f), "a shadow is on the line as it burns: " + string.Join(" ", struck.Values));
+        }
+
+        [Test]
+        public void HisSpiralTurnsTheWayOneHasBeenCircling([Values(1, -1)] int side)
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Circle(world, boss, player, 6, side);
+            boss.Phase = 1;
+            Assert.IsTrue(world.ForceAttack(boss, "spiral"));
+            Assert.AreEqual(side, boss.Score.Side);
+        }
+
+        [Test]
+        public void HisShadowStretchesFirstAndThenHeSlides()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            Quiet(world, boss);
+            boss.Position = boss.Home;
+            var far = boss.Home + new Vec2(0, -11);
+            void Called()
+            {
+                boss.State = BossState.Approach;
+                boss.Attack = Attack("gesture");
+                boss.TargetId = player.Id;
+                Hold(boss);
+                player.Position = far;
+            }
+            // Whatever slide he was in is over.
+            boss.GlideUntil = 0;
+            Run(world, World.GlideShadow * 0.8f, Called);
+            Assert.AreEqual(0, Vec2.Distance(boss.Home, boss.Position), 0.01f, "only his shadow yet");
+            Assert.Greater(Vec2.Dot(boss.Facing, new Vec2(0, -1)), 0.95f, "and it lies toward them");
+            Run(world, 1.5f, Called);
+            Assert.Greater(Vec2.Distance(boss.Home, boss.Position), 3, "then he goes over it");
         }
 
         [Test]

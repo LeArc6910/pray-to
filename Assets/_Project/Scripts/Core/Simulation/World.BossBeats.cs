@@ -15,6 +15,8 @@ namespace Game.Core
             public readonly List<(long Tick, BossBeat Beat, int Run)> Due = new List<(long, BossBeat, int)>();
             // What each beat laid, by its id and run: for those that come again where it struck.
             public readonly Dictionary<(string, int), List<(Vec2 At, Vec2 Way, float Size, float Width)>> Laid = new Dictionary<(string, int), List<(Vec2, Vec2, float, float)>>();
+            // The prints its beats of steps are laid on, by the beat that took them (World.OldDemonKing.Trail.cs).
+            public readonly Dictionary<string, List<(Vec2 At, Vec2 Way)>> Trails = new Dictionary<string, List<(Vec2, Vec2)>>();
             public long Ends;
             public int Side;
             // Where the last of its lines ended (BeatFrom.End).
@@ -51,6 +53,8 @@ namespace Game.Core
                 score.Any = lead.Any;
                 score.Group = lead.Group;
             }
+            // His spirals go round the way his target has been going.
+            if (OnThrone(boss) && Circled(boss, boss.TargetId) is int circled && circled != 0) score.Side = circled;
             boss.Rides.Clear();
             score.End = boss.Position;
             ReadyPlumes(boss, attack, score);
@@ -146,6 +150,12 @@ namespace Game.Core
                 foreach (var (at, way, size, width) in was.ToList())
                     Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
                         beat.Size > 0 ? beat.Size : size, beat.Width > 0 ? beat.Width : width);
+                if (of.From == BeatFrom.Steps && run == 0) RetraceAgain(boss, score, beat, of, target, lands);
+                return;
+            }
+            if (beat.From == BeatFrom.Steps)
+            {
+                LayTrail(boss, score, beat, run, target, lands, Lay);
                 return;
             }
             var spots = beat.From switch

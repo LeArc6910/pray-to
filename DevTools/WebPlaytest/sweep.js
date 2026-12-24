@@ -4137,7 +4137,7 @@ async function shadow(browser) {
     // [attack, name, telegraph seconds, finisher, phase it belongs to]. Every blow but Lou's and the dawn's is beats
     // (boss_beats.csv): one mark after another, some of them coming again in violet.
     const uses = [
-      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.8, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
+      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.9, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
       ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', '거울 왕관', 2.0, true, 2],
       ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', '새벽이 오면', 1.6, true, 3],
     ];
@@ -4203,8 +4203,8 @@ async function shadow(browser) {
       await game.send('timescale 1');
       if (attack !== 'lou_face' && attack !== 'dawn') {
         // The rest of its beats, and what comes again (not every attack has it, or not in the first phase).
-        // The spear's third row is a new one at a slant; only its third phase has a beat that comes again.
-        const echoes = !['spear', 'spiral', 'echo_tide', 'past_steps'].includes(attack);
+        // The spear's third row is a new one at a slant; what comes again of it and of his hand waits for the later phases.
+        const echoes = !['gesture', 'spear', 'spiral', 'echo_tide', 'past_steps'].includes(attack);
         const again = await game.until(t => echoes ? t.repeats > start.repeats : t.surges - start.surges >= 3, 5000, game.state);
         if (echoes) check(!!again, `${name}: 메아리가 다시 터진다 (${start.repeats} → ${again ? again.repeats : '그대로'})`);
         await shot(`${attack}-echo`, `${name}: 메아리`);
@@ -4214,6 +4214,13 @@ async function shadow(browser) {
       s = await game.state();
       // The lances that stand are the mirror crown's.
       if (attack !== 'lou_face') check(s.shadow.blows > before.blows, `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
+      // Whoever draws a line stands on it: the walker's own shadows, on the prints they left.
+      if (['gesture', 'spear', 'echo_tide', 'my_shade'].includes(attack)) {
+        check(s.shadow.shadesDrawn > before.shadesDrawn, `${name}: 긋는 그림자가 보였다 (${before.shadesDrawn} → ${s.shadow.shadesDrawn})`);
+        check(s.shadow.prints > 0, `${name}: 바닥에 내 발자국이 남아 있다 (${s.shadow.prints})`);
+      }
+      if (attack === 'gesture') check(s.shadow.hands > before.hands, `왕의 손짓: 그림자 손이 내리쳤다 (${before.hands} → ${s.shadow.hands})`);
+      if (attack === 'spiral') check(s.shadow.curls > before.curls, `불의 나선: 휜 불이 감겼다 (${before.curls} → ${s.shadow.curls})`);
       if (attack === 'mirror_crown') check(s.shadow.lances > before.lances, `거울 왕관: 검은 창이 꽂힌다 (${s.shadow.lances})`);
       if (attack === 'my_shade') {
         const up = await game.until(t => t.shadow.shades > 0 && t.shadow.shadesDrawn > before.shadesDrawn, 4000, game.state);

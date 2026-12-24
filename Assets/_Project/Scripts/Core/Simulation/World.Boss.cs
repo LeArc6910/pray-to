@@ -270,6 +270,11 @@ namespace Game.Core
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
+                    if (OnThrone(boss))
+                    {
+                        GlideOver(boss, target);
+                        break;
+                    }
                     MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
                     break;
 
