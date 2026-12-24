@@ -200,14 +200,27 @@ namespace Game.Client
                 sheet.Draw(VoidDevourerArt.Star(reach, true), at + reach * 2 + 3, 134);
                 at += reach * 4 + 10;
             }
-            sheet.Draw(VoidDevourerArt.GreatTail(), 2, 180);
-            sheet.Draw(VoidDevourerArt.TailTrail(false), 230, 180);
+            sheet.Draw(VoidDevourerArt.LongTail(416, 22), 2, 176);
             for (int step = 0; step < VoidDevourerArt.PillarSteps; step++) sheet.Draw(VoidDevourerArt.StarPillar(step), 446 + step % 3 * 90, 180 + step / 3 * 190);
             for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.StarRiver(70, 0, true), 2 + k * 64, 400);
             for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.StarRiver(51, 0, false), 2 + k * 64, 480);
             sheet.Draw(VoidDevourerArt.StarThread(288, 0), 2, 540);
             sheet.Draw(VoidDevourerArt.StarThread(288, 2), 2, 556);
             Png.Save(TwinScaled(sheet, 2), Path.Combine(folder, "fx_works.png"));
+
+            // What it does with its own tail, fins, spout, sky and jaws (Docs/BossPersonality.md 1).
+            sheet = new PixelImage(860, 560);
+            for (int y = 0; y < sheet.Height; y++) for (int x = 0; x < sheet.Width; x++) sheet[x, y] = isle;
+            for (int step = 0; step < 6; step++) sheet.Draw(VoidDevourerArt.Spout(step), 2 + step * 142, 2);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.Aurora(58, k, false), 2 + k * 64, 160);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.Aurora(58, k, true), 270 + k * 64, 160);
+            sheet.Draw(VoidDevourerArt.FinBlade(58), 540, 160);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.NightBand(64, k, false), 2 + k * 64, 240);
+            for (int k = 0; k < 4; k++) sheet.Draw(VoidDevourerArt.NightBand(64, k, true), 270 + k * 64, 240);
+            for (int k = 0; k < 3; k++) sheet.Draw(VoidDevourerArt.Jaw(), 2 + k * VoidDevourerArt.JawLength, 320);
+            for (int sinks = 0; sinks < 3; sinks++) for (int k = 0; k < 2; k++) sheet.Draw(VoidDevourerArt.Footing(sinks, k), 300 + (sinks * 2 + k) * 66, 320);
+            for (int step = 0; step < VoidDevourerArt.RippleSteps; step++) sheet.Draw(VoidDevourerArt.Ripple(step), 300 + step * 130, 400);
+            Png.Save(TwinScaled(sheet, 2), Path.Combine(folder, "fx_stars.png"));
         }
 
         static void WhaleEffects(string folder, Rgba ground)

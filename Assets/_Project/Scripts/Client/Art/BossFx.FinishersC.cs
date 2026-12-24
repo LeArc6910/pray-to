@@ -352,27 +352,31 @@ namespace Game.Client
 
         // ---- the void lord · 검은 구멍 ----
 
+        // The void's violet is the lord's; the devourer's void is the blue of a deep night.
+        static FxRamp VoidOwn(in BossContext c) => c.Ramp == FxRamp.Night ? FxRamp.Night : FxRamp.Violet;
+
         // Stars wheeling round the lord and drawn in. At the reach a ring of broken arcs turns one way and a thinner
         // one the other, both wavering in and out so the edge seems to bend (under the warnings); stars circle in
         // from there, each with the streak it leaves, quicker and more of them as the wind-up fills; Count dark seeds
         // (the holes to come) orbit close in and swell; the middle goes dark.
         static void VoidGather(in BossContext c, float t, List<FxStamp> o)
         {
+            var own = VoidOwn(c);
             float R = Math.Max(32, c.Size), p = Math.Clamp(c.Progress, 0, 1);
             int holes = c.Count > 0 ? c.Count : 3;
-            Put(o, FxShape.Glow, FxRamp.Violet, Even(R * (0.9f + 0.6f * p)), 0, 0, 0, 0.3f + 0.4f * p, 0, true);
+            Put(o, FxShape.Glow, own, Even(R * (0.9f + 0.6f * p)), 0, 0, 0, 0.3f + 0.4f * p, 0, true);
             Put(o, FxShape.Scorch, FxRamp.Smoke, SkillFxArt.Step4(R * (0.4f + 0.5f * p)), 4 + (c.Seed & 3), 0, 0, 0.4f + 0.4f * p, 0, true);
             // The bent edge.
             int turn = (int)(t * 8);
             float bend = 0.04f * Sin(t * 260);
-            PutLow(o, FxShape.Broken, FxRamp.Violet, SkillFxArt.Even(Math.Min(152, 2 * R * 0.94f) * (1 + bend)), SkillFxArt.BrokenFrame(2, 6, turn), 0, 0, 0.5f + 0.4f * p);
+            PutLow(o, FxShape.Broken, own, SkillFxArt.Even(Math.Min(152, 2 * R * 0.94f) * (1 + bend)), SkillFxArt.BrokenFrame(2, 6, turn), 0, 0, 0.5f + 0.4f * p);
             PutLow(o, FxShape.Broken, FxRamp.Cold, SkillFxArt.Even(Math.Min(136, 2 * R * 0.84f) * (1 - bend)), SkillFxArt.BrokenFrame(1, 5, 7 - turn), 0, 0, 0.3f + 0.35f * p);
-            PutLow(o, FxShape.Edge, FxRamp.Violet, SkillFxArt.Even(Math.Min(160, 2 * R)), 1, 0, 0, 0.3f + 0.3f * p);
+            PutLow(o, FxShape.Edge, own, SkillFxArt.Even(Math.Min(160, 2 * R)), 1, 0, 0, 0.3f + 0.3f * p);
             // Rings falling in.
             for (int k = 0; k < 2; k++)
             {
                 float u = (t * (0.7f + 0.5f * p) + 0.5f * k) % 1f;
-                PutLow(o, FxShape.Edge, k == 0 ? FxRamp.Violet : FxRamp.Cold, SkillFxArt.Even(2 * R * 0.8f * (1 - u) * (1 - u) + 10), 1, 0, 0, Math.Min(1, 3 * u) * (0.3f + 0.4f * p));
+                PutLow(o, FxShape.Edge, k == 0 ? own : FxRamp.Cold, SkillFxArt.Even(2 * R * 0.8f * (1 - u) * (1 - u) + 10), 1, 0, 0, Math.Min(1, 3 * u) * (0.3f + 0.4f * p));
             }
             // Stars wheeling in.
             int stars = 16 + (int)(16 * p);
@@ -384,25 +388,25 @@ namespace Game.Client
                 float far = R * 0.95f * (1 - u) * (1 - 0.3f * u) + 5;
                 float x = Cos(turned) * far, y = Sin(turned) * far * 0.85f;
                 float alpha = Math.Min(1, 8 * u) * (0.75f + 0.25f * p);
-                Put(o, FxShape.Streak, (i & 1) == 0 ? FxRamp.Violet : FxRamp.Cold, Even(8 + 10 * u), 1 + (i & 1), x + Sin(turned) * 3, y - Cos(turned) * 3 * 0.85f, 0.6f * alpha, turned + 90 + 25 * u);
-                if ((i & 1) == 0) Put(o, FxShape.Glint, (i & 2) == 0 ? FxRamp.Cold : FxRamp.Violet, u < 0.6f ? 5 : 7, u < 0.6f ? 0 : 1, x, y, alpha);
-                else Put(o, FxShape.Dot, (i & 2) == 0 ? FxRamp.Violet : FxRamp.Cold, 2, 3, x, y, alpha);
+                Put(o, FxShape.Streak, (i & 1) == 0 ? own : FxRamp.Cold, Even(8 + 10 * u), 1 + (i & 1), x + Sin(turned) * 3, y - Cos(turned) * 3 * 0.85f, 0.6f * alpha, turned + 90 + 25 * u);
+                if ((i & 1) == 0) Put(o, FxShape.Glint, (i & 2) == 0 ? FxRamp.Cold : own, u < 0.6f ? 5 : 7, u < 0.6f ? 0 : 1, x, y, alpha);
+                else Put(o, FxShape.Dot, (i & 2) == 0 ? own : FxRamp.Cold, 2, 3, x, y, alpha);
             }
             // The seeds of the holes, orbiting close and swelling.
             for (int i = 0; i < holes; i++)
             {
                 float angle = i * 360f / holes - 130 * t, far = R * (0.3f - 0.08f * p);
                 float x = Cos(angle) * far, y = Sin(angle) * far * 0.85f;
-                Mote(o, FxRamp.Violet, 6 + 8 * p, 4, t, i, x, y, 0.9f);
-                Put(o, FxShape.Edge, FxRamp.Violet, SkillFxArt.Even(8 + 9 * p), 1, x, y, 0.5f + 0.4f * p);
+                Mote(o, own, 6 + 8 * p, 4, t, i, x, y, 0.9f);
+                Put(o, FxShape.Edge, own, SkillFxArt.Even(8 + 9 * p), 1, x, y, 0.5f + 0.4f * p);
                 if (p > 0.5f && ((int)(t * 10) + i) % 3 != 0) Put(o, FxShape.Dot, FxRamp.Cold, 1, 3, x + 1, y + 1, 0.9f);
             }
             // The heart of it.
             float beat = p > 0.8f ? 0.5f + 0.5f * Sin(t * 1300) : 0;
-            Mote(o, FxRamp.Violet, 8 + 8 * p + 2 * beat, 4, t, 9, 0, 0, 0.9f);
-            Mote(o, FxRamp.Violet, 4 + 4 * p, 1, t, 10, 0, 0, 0.5f + 0.4f * p);
+            Mote(o, own, 8 + 8 * p + 2 * beat, 4, t, 9, 0, 0, 0.9f);
+            Mote(o, own, 4 + 4 * p, 1, t, 10, 0, 0, 0.5f + 0.4f * p);
             Put(o, FxShape.Glint, FxRamp.Cold, Odd(6 + 10 * p + 4 * beat), p > 0.6f ? 2 : 0, 0, 0, 0.4f + 0.5f * p);
-            FxLayers.Light(o, FxRamp.Violet, R * (0.4f + 0.4f * p), 0.3f + 0.4f * p, 0, 0, p > 0.7f ? 2 : 1);
+            FxLayers.Light(o, own, R * (0.4f + 0.4f * p), 0.3f + 0.4f * p, 0, 0, p > 0.7f ? 2 : 1);
         }
 
         // A hole closing on itself and going off. For an instant it folds: rings drop into a black middle and
@@ -410,6 +414,7 @@ namespace Game.Client
         // floor, stars and shards thrown out, and the dark hangs a moment where it was.
         static float VoidCollapse(in BossContext c, float t, List<FxStamp> o)
         {
+            var own = VoidOwn(c);
             const float life = 1.2f, fold = 0.14f;
             float R = Math.Max(16, c.Size);
             Put(o, FxShape.Scorch, FxRamp.Smoke, SkillFxArt.Step4(R * (t < fold ? 1.2f - 0.7f * t / fold : 0.9f)), 4 + (c.Seed & 3), 0, 0, 0.75f * U(life - t, 0, 0.5f), 0, true);
@@ -419,16 +424,16 @@ namespace Game.Client
                 for (int ring = 0; ring < 3; ring++)
                 {
                     float q = SkillFx.Frac(p + ring / 3f);
-                    PutLow(o, FxShape.Edge, ring == 1 ? FxRamp.Cold : FxRamp.Violet, SkillFxArt.Even(2 * R * (1.1f - q)), 1 + (ring & 1), 0, 0, 0.4f + 0.6f * q);
+                    PutLow(o, FxShape.Edge, ring == 1 ? FxRamp.Cold : own, SkillFxArt.Even(2 * R * (1.1f - q)), 1 + (ring & 1), 0, 0, 0.4f + 0.6f * q);
                 }
                 for (int i = 0; i < 14; i++)
                 {
                     float q = SkillFx.Frac(p * 1.2f + Rnd(c.Seed, i, 166)), dir = i * 360f / 14 + 100 * q, far = R * 1.2f * (1 - q * q);
-                    Put(o, FxShape.Streak, (i & 1) == 0 ? FxRamp.Violet : FxRamp.Cold, Even(6 + 8 * (1 - q)), 1, Cos(dir) * far, Sin(dir) * far * 0.85f, 0.5f + 0.5f * q, dir + 180);
+                    Put(o, FxShape.Streak, (i & 1) == 0 ? own : FxRamp.Cold, Even(6 + 8 * (1 - q)), 1, Cos(dir) * far, Sin(dir) * far * 0.85f, 0.5f + 0.5f * q, dir + 180);
                 }
-                Mote(o, FxRamp.Violet, R * (1.0f - 0.7f * p), 4, t, 0, 0, 1);
+                Mote(o, own, R * (1.0f - 0.7f * p), 4, t, 0, 0, 1);
                 Put(o, FxShape.Edge, FxRamp.Cold, SkillFxArt.Even(R * (1.1f - 0.75f * p)), 1, 0, 1, 0.9f);
-                FxLayers.Light(o, FxRamp.Violet, R * 1.2f, 0.6f, 0, 0, 1);
+                FxLayers.Light(o, own, R * 1.2f, 0.6f, 0, 0, 1);
                 return life;
             }
             float a = t - fold, u = a / (life - fold);
@@ -436,19 +441,19 @@ namespace Game.Client
             if (a < 0.3f)
             {
                 float f = a / 0.3f;
-                Put(o, FxShape.Lump, FxRamp.Violet, Even(R * (0.7f + 0.6f * Out(f))), 4 * 2 + ((int)(t * 16) & 3), 0, 2, 0.8f * (1 - f));
+                Put(o, FxShape.Lump, own, Even(R * (0.7f + 0.6f * Out(f))), 4 * 2 + ((int)(t * 16) & 3), 0, 2, 0.8f * (1 - f));
                 Put(o, FxShape.Lump, FxRamp.Cold, Even(R * (0.4f + 0.5f * Out(f))), 4 * (f < 0.5f ? 0 : 1) + ((int)(t * 16) & 3), 0, 2, 1 - f * f);
                 Put(o, FxShape.Glint, FxRamp.Cold, Odd(Math.Min(41, R * (1.0f + 0.8f * Out(f)))), 2, 0, 2, 1 - f);
                 for (int i = 0; i < 8; i++)
                 {
                     float dir = i * 45 + 22 * (c.Seed & 1), far = R * (0.3f + 0.9f * Out(f));
-                    Put(o, FxShape.Streak, (i & 1) == 0 ? FxRamp.Cold : FxRamp.Violet, Even(R * (0.5f - 0.3f * f)), 2 - (i & 1), Cos(dir) * far, Sin(dir) * far * 0.85f + 2, 1 - f, dir);
+                    Put(o, FxShape.Streak, (i & 1) == 0 ? FxRamp.Cold : own, Even(R * (0.5f - 0.3f * f)), 2 - (i & 1), Cos(dir) * far, Sin(dir) * far * 0.85f + 2, 1 - f, dir);
                 }
             }
             if (a < 0.06f) FxLayers.Light(o, FxRamp.Cold, R * 2.2f, 1, 0, 0, 3);
-            FxLayers.Light(o, FxRamp.Violet, R * 1.6f, 0.8f * U(0.6f - a, 0, 0.6f), 0, 0, 2);
+            FxLayers.Light(o, own, R * 1.6f, 0.8f * U(0.6f - a, 0, 0.6f), 0, 0, 2);
             for (int ring = 0; ring < 3; ring++)
-                FxLayers.Shock(o, ring == 1 ? FxRamp.Violet : FxRamp.Cold, t, fold + 0.08f * ring, R * (0.7f + 0.25f * ring), 0, 0, 0.36f, true);
+                FxLayers.Shock(o, ring == 1 ? own : FxRamp.Cold, t, fold + 0.08f * ring, R * (0.7f + 0.25f * ring), 0, 0, 0.36f, true);
             // Stars and shards thrown out, arcing down.
             for (int i = 0; i < 12; i++)
             {
@@ -456,13 +461,13 @@ namespace Game.Client
                 if (p >= 1) continue;
                 float dir = i * 30 + 15 * Rnd(c.Seed, i, 168), go = R * (0.2f + 1.1f * Out(p));
                 float x = Cos(dir) * go, y = Sin(dir) * go * 0.85f + 14 * p * (1 - p);
-                if ((i & 1) == 0) Put(o, FxShape.Shard, (i & 2) == 0 ? FxRamp.Cold : FxRamp.Violet, 5 + (i & 3), 2, x, y, 1 - p * p, dir);
+                if ((i & 1) == 0) Put(o, FxShape.Shard, (i & 2) == 0 ? FxRamp.Cold : own, 5 + (i & 3), 2, x, y, 1 - p * p, dir);
                 else Put(o, FxShape.Glint, FxRamp.Cold, p < 0.5f ? 7 : 5, p < 0.5f ? 1 : 0, x, y, 1 - p * p);
             }
-            FxLayers.Embers(o, FxRamp.Violet, 10, t, fold, R * 0.9f, c.Seed, 0, 0, 360, 0, 0.5f);
+            FxLayers.Embers(o, own, 10, t, fold, R * 0.9f, c.Seed, 0, 0, 360, 0, 0.5f);
             // The dark left hanging where the hole was, a ring round it.
-            Put(o, FxShape.Scorch, FxRamp.Violet, SkillFxArt.Step4(R * 0.8f), 4 + ((c.Seed + 1) & 3), 0, 0, 0.6f * (1 - u), 0, true);
-            PutLow(o, FxShape.Broken, FxRamp.Violet, SkillFxArt.Even(R * 1.2f), SkillFxArt.BrokenFrame(2, 6, (int)(t * 8)), 0, 0, 0.7f * U(a, 0.2f, 0.4f) * (1 - u));
+            Put(o, FxShape.Scorch, own, SkillFxArt.Step4(R * 0.8f), 4 + ((c.Seed + 1) & 3), 0, 0, 0.6f * (1 - u), 0, true);
+            PutLow(o, FxShape.Broken, own, SkillFxArt.Even(R * 1.2f), SkillFxArt.BrokenFrame(2, 6, (int)(t * 8)), 0, 0, 0.7f * U(a, 0.2f, 0.4f) * (1 - u));
             return life;
         }
 
@@ -470,12 +475,13 @@ namespace Game.Client
         // star dust scattered over it that twinkles and goes out a grain at a time, a few motes still drifting up.
         static float VoidStardust(in BossContext c, float t, List<FxStamp> o)
         {
+            var own = VoidOwn(c);
             const float life = 4.5f;
             float R = Math.Max(16, c.Size), fade = U(life - t, 0, 1.2f), open = Out(U(t, 0, 0.2f));
             Put(o, FxShape.Scorch, FxRamp.Smoke, SkillFxArt.Step4(R * 1.1f), 4 + (c.Seed & 3), 0, 0, 0.7f * open * fade, 0, true);
-            Put(o, FxShape.Wash, FxRamp.Violet, Even(R * 1.5f), c.Seed & 3, 0, 0, 0.45f * open * U(3.5f - t, 0, 2f), 0, true);
-            Put(o, FxShape.Edge, FxRamp.Violet, SkillFxArt.Even(R * 1.1f * (0.9f + 0.1f * open)), 3, 0, 0, 0.8f * fade, 0, true);
-            Put(o, FxShape.Broken, FxRamp.Violet, SkillFxArt.Even(R * 1.35f), SkillFxArt.BrokenFrame(1, 6, (int)(t * 2.5f)), 0, 0, 0.6f * fade * U(3.5f - t, 0, 1.5f), 0, true);
+            Put(o, FxShape.Wash, own, Even(R * 1.5f), c.Seed & 3, 0, 0, 0.45f * open * U(3.5f - t, 0, 2f), 0, true);
+            Put(o, FxShape.Edge, own, SkillFxArt.Even(R * 1.1f * (0.9f + 0.1f * open)), 3, 0, 0, 0.8f * fade, 0, true);
+            Put(o, FxShape.Broken, own, SkillFxArt.Even(R * 1.35f), SkillFxArt.BrokenFrame(1, 6, (int)(t * 2.5f)), 0, 0, 0.6f * fade * U(3.5f - t, 0, 1.5f), 0, true);
             Put(o, FxShape.Edge, FxRamp.Smoke, SkillFxArt.Even(R * 0.9f), 2, 0, 0, 0.7f * fade, 0, true);
             // Star dust over the floor.
             for (int i = 0; i < 28; i++)
@@ -485,7 +491,7 @@ namespace Game.Client
                 float angle = i * 137.5f, far = R * (0.15f + 0.85f * (float)Math.Sqrt((i + 0.5f) / 28)) * (0.7f + 0.3f * open);
                 float x = Cos(angle) * far, y = Sin(angle) * far * 0.85f;
                 float wink = Sin(t * (200 + 90 * Rnd(c.Seed, i, 170)) + i * 71), a = Math.Min(1, (gone - t) * 2);
-                var ramp = (i % 3) == 0 ? FxRamp.Violet : FxRamp.Cold;
+                var ramp = (i % 3) == 0 ? own : FxRamp.Cold;
                 if (wink > 0.9f && (i % 4) == 0) Put(o, FxShape.Glint, ramp, 5, 0, x, y, a);
                 else Put(o, FxShape.Dot, ramp, 1, wink > 0.3f ? 3 : wink > -0.4f ? 2 : 1, x, y, a * (0.55f + 0.45f * Math.Max(0, wink)), 0, true);
             }
@@ -495,10 +501,10 @@ namespace Game.Client
                 float strength = U(3.4f - t, 0, 1.5f);
                 if (strength <= 0) break;
                 float u = (t * 0.4f + Rnd(c.Seed, i, 171)) % 1f;
-                Mote(o, FxRamp.Violet, 4 - 2 * u, 2 + (i & 1), t, i, (Rnd(c.Seed, i, 172) - 0.5f) * R * 1.1f + 2 * Sin(t * 70 + i * 90), (Rnd(c.Seed, i, 173) - 0.5f) * R * 0.5f + 22 * u,
+                Mote(o, own, 4 - 2 * u, 2 + (i & 1), t, i, (Rnd(c.Seed, i, 172) - 0.5f) * R * 1.1f + 2 * Sin(t * 70 + i * 90), (Rnd(c.Seed, i, 173) - 0.5f) * R * 0.5f + 22 * u,
                     0.7f * strength * (1 - u));
             }
-            FxLayers.Light(o, FxRamp.Violet, R * 0.9f, 0.4f * U(2.5f - t, 0, 2.5f));
+            FxLayers.Light(o, own, R * 0.9f, 0.4f * U(2.5f - t, 0, 2.5f));
             return life;
         }
 

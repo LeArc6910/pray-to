@@ -3776,10 +3776,10 @@ async function devourer(browser) {
     await game.send('timescale 1');
     // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand, the pictures of its own]
     const uses = [
-      ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'runner river'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'comet thread'],
-      ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail slam'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
-      ['star_ring', '별 고리', 0.9, false, 2, 'isle 0', 'roll'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0', 'pillar comet'],
-      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'rim fang'],
+      ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'aurora fin'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'spout comet'],
+      ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail trail'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
+      ['star_ring', '별자리', 0.9, false, 2, 'isle 0', 'sky thread'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0', 'pillar comet'],
+      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'jaw gullet'],
     ];
     const slow = 0.3;
     let phase = 1;

@@ -65,10 +65,10 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Blackflame, FxRamp.Blackfire, FxRamp.Violet);
 
                 case "void_devourer":
-                    // What it sheds is starlight, what its own body strikes with is the void's.
+                    // What it sheds is starlight, what its own body strikes with is the night's; what comes again is its fins'.
                     return attack is "tail_lash" or "swallow" or "isle_crash" or "world_swallow"
-                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet)
-                        : new SurgeTheme(SurgeMotif.Star, FxRamp.Cold, FxRamp.Cold, FxRamp.Violet);
+                        ? new SurgeTheme(SurgeMotif.Star, FxRamp.Night, FxRamp.Cold, FxRamp.Night)
+                        : new SurgeTheme(SurgeMotif.Star, FxRamp.Cold, FxRamp.Night, FxRamp.Spirit);
 
                 case "fallen_apostle":
                     return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);

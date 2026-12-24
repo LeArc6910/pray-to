@@ -356,6 +356,9 @@ namespace Game.Client
             return Mathf.Atan2(boss.Facing.Y, boss.Facing.X) * Mathf.Rad2Deg;
         }
 
+        // The devourer draws in the lord's void in its own blue (BossEffects.VoidOwn).
+        static FxRamp OwnRamp(string boss) => boss == "void_devourer" ? FxRamp.Night : default;
+
         // While it gathers: drawn each frame.
         void OwnGather(EntityView boss, float progress)
         {
@@ -364,7 +367,7 @@ namespace Game.Client
             var at = own.GatherAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : feet + new Vector3(0, own.GatherAt == FxAt.Heart ? own.Lift : 0, 0);
             _bossDraws.Add((own.Gather, new BossContext
             {
-                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak,
+                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak, Ramp = OwnRamp(FinisherBoss),
             }, at));
             FinisherOwnGather++;
         }
@@ -374,7 +377,7 @@ namespace Game.Client
         {
             if (!(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own) || !_others.TryGetValue(_finisherBody, out var body)) return;
             var at = own.ReleaseAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : own.ReleaseAt == FxAt.Landing ? landed : body.Position;
-            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way + own.Turn, Count = own.Count, Weak = FinisherWeak };
+            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way + own.Turn, Count = own.Count, Weak = FinisherWeak, Ramp = OwnRamp(FinisherBoss) };
             AddBossFx(own.Release, at, context);
             context.Size = FxReach(own.AfterSize);
             AddBossFx(own.After, at, context, -own.AfterDelay);
