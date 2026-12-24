@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 16:37 (KST) 개성 비교 페이지는 세 판을 나란히
+
+- 바뀐 것: `Docs/BossPersonality.md`
+- 요청 대조: "셋 다 보여주면 좋을 것 같아" → 문서에 적음. 페이지는 닮음 고치기가 끝난 뒤 만든다(아직 안 함)
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 16:36 (KST) 광맥 포식자 닮음 고치기 기록
 
 - 바뀐 것: `Docs/BossRemake.md` 4.7, `Docs/Coordinator.md`. 새 패턴은 `remake/vein_eater`(15a8d0c)에만 있다
