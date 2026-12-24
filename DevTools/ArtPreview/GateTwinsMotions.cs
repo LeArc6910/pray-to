@@ -298,6 +298,13 @@ namespace Game.Client
             rows.Add(Enumerable.Range(0, 6).Select(k => GateTwinsArt.Blade(k % 4, k * 9 / 5)).ToList());
             rows.Add(Enumerable.Range(0, 6).Select(k => GateTwinsArt.Plume(k % 4, k * 9 / 5)).ToList());
             rows.Add(new List<PixelImage> { GateTwinsArt.Lance(0), GateTwinsArt.Lance(1) });
+            // Its mirror (Docs/BossPersonality.md): the floor either side of the seam, the seam, a likeness, treads, breath, cinders.
+            rows.Add(Enumerable.Range(-2, 4).Select(c => GateTwinsArt.HallPiece(c, 0, 0xFFFF, 8)).ToList());
+            rows.Add(Enumerable.Range(0, 12).Select(k => GateTwinsArt.Seam(k % 4, k / 4)).ToList());
+            rows.Add(new[] { false, true }.Select(e => GateTwinsArt.Likeness(GateTwinsArt.Draw(BossView.Side, GateTwinsPose.Idle, 0, e, 1), !e)).ToList());
+            rows.Add(Enumerable.Range(0, 5).SelectMany(k => new[] { GateTwinsArt.SootStep(k, k % 4), GateTwinsArt.RimeStep(k, k % 4) }).ToList());
+            rows.Add(Enumerable.Range(0, 8).Select(k => GateTwinsArt.Breath(k, 1)).ToList());
+            rows.Add(Enumerable.Range(0, 9).Select(k => GateTwinsArt.Cinder(k % 4, 2 - k / 3, k % 4)).ToList());
             var sheet = new PixelImage(gap + rows.Max(row => row.Sum(i => i.Width * 2 + gap)), gap + rows.Sum(row => row.Max(i => i.Height) * 2 + gap));
             sheet.Fill(0, 0, sheet.Width, sheet.Height, ground);
             int y = gap;
@@ -384,6 +391,7 @@ namespace Game.Client
                 ("revive_pulse_0", SoundArt.GateRevivePulse(0)), ("revive_pulse_50", SoundArt.GateRevivePulse(0.5f)), ("revive_pulse_100", SoundArt.GateRevivePulse(1)),
                 ("revived", SoundArt.GateRevived()), ("entrance", SoundArt.GateEntrance()),
                 ("frost_mirror_charge", SoundArt.GateFrostMirrorCharge()), ("frost_mirror_fire", SoundArt.GateFrostMirrorFire()),
+                ("likeness", SoundArt.GateLikenessRises()), ("ember_stride", SoundArt.GateEmberStride()),
                 ("door_vow_charge", SoundArt.GateDoorVowCharge()), ("door_vow_release", SoundArt.GateDoorVowRelease()),
             };
             bool fine = true;

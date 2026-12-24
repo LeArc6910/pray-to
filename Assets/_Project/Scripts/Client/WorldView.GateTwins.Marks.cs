@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 
@@ -238,6 +239,7 @@ namespace Game.Client
             if (_bossInView == null || !IsGateTwin(_bossInView.Id))
             {
                 _twinTold.Clear();
+                _glassMarks.Clear();
                 return;
             }
             foreach (var body in _client.Others())
@@ -251,7 +253,10 @@ namespace Game.Client
                 _marshalMarks[hazard.Id] = hazard.Position;
                 if (attack == World.DoorVow) _vowOn = true;
                 if (beat == null || !_twinTold.Add(hazard.Id)) continue;
-                TwinWarned(hazard, attack, IsEmber(boss), Time.time + beat.Tell * (1 - view.Progress));
+                float lands = Time.time + beat.Tell * (1 - view.Progress);
+                SeekLikeness(hazard, IsEmber(boss), lands);
+                if (_client.Others().Any(o => o.Boss?.Id == FrostId && o.BossAttack?.Id == "ice_shard")) GlintMirrors(hazard, IsEmber(boss));
+                TwinWarned(hazard, attack, IsEmber(boss), lands);
             }
             if (!_vowOn) _vowBegun = false;
             else if (!_vowBegun)

@@ -69,6 +69,7 @@ namespace Game.Client
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
             var pose = GateTwinsPose.Idle;
+            _twinLooks.Remove(id);
             // The two breathe out of step.
             int frame = Mathf.FloorToInt(Time.time * 5 + (ember ? 4 : 0)) % GateTwinsArt.FramesOf(GateTwinsPose.Idle);
             if (dead)
@@ -115,8 +116,18 @@ namespace Game.Client
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                pose = GateTwinsPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % GateTwinsArt.FramesOf(pose);
+                // Frost goes in short slides, low behind its sword; Ember in long strides, one leg and then the other.
+                if (!ember && body.BossState == BossState.Approach)
+                {
+                    pose = GateTwinsPose.RushSlide;
+                    frame = GateTwinsArt.StrikeFrame(pose);
+                }
+                else
+                {
+                    pose = GateTwinsPose.Walk;
+                    int all = GateTwinsArt.FramesOf(pose), half = Mathf.Max(1, all / 2);
+                    frame = ember && body.BossState == BossState.Approach ? (StridesOf(body) % 2 * half + Mathf.Min(half - 1, Mathf.FloorToInt(body.Walked / 0.4f * half))) % all : Mathf.FloorToInt(body.Walked * 6) % all;
+                }
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -143,6 +154,7 @@ namespace Game.Client
             if (!dead) _twinFaced[id] = (sector, ember);
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            if (!dead) _twinLooks[id] = (view, pose, frame, phase);
             int code = 1200000 + ((((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (ember ? 1 : 0));
             if (code == body.Frame) return;
             // The blade cutting the air as the blow begins.
@@ -169,6 +181,7 @@ namespace Game.Client
             if (puff) body.DustAt = Time.time + 0.1f;
             var feet = body.Position;
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
+            WatchTread(body, ember, view.BossState);
             if (view.BossState == BossState.Charge || TwinSliding(body))
             {
                 TwinEcho(body, ember);
@@ -394,6 +407,7 @@ namespace Game.Client
                         TwinSweep(at, along, hazard, ember);
                         Hear(Sound.Hit, at, 0.7f);
                     }
+                    else if (hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 1);
                     StandOver(hazard, ember);
                     if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
                     Shake(0.18f);
@@ -413,8 +427,8 @@ namespace Game.Client
                     Lay(wave: hazard.Shape == HazardShape.Circle);
                     if (hazard.Shape == HazardShape.Circle) AddBossFx(ember ? BossFx.FireCall : BossFx.CrystalRing, at, c);
                     StandOver(hazard, ember);
-                    // What the cord throws is of both: the fire between the ice.
-                    if (id == "bound_cord") StandOver(new HazardState(hazard.Id + 1, hazard.Shape, hazard.Position, hazard.Direction, hazard.Size, hazard.Width, 0, 1, true), true);
+                    if (id == "cinder_fall" && hazard.Shape == HazardShape.Circle) LeaveCinders(hazard);
+                    if (id == "mirror_step" && hazard.Shape == HazardShape.Circle) Tread(at, ember, hazard.Id, 0.8f);
                     Shake(0.15f);
                     Crack(0.85f);
                     return true;
@@ -599,8 +613,13 @@ namespace Game.Client
             {
                 _gateHall = hall;
                 _iceStood = false;
+                ClearHallHalves();
                 if (_blackGate != null) _blackGate.enabled = false;
-                if (hall != null) StandBlackGate();
+                if (hall != null)
+                {
+                    StandBlackGate();
+                    LayHallHalves();
+                }
             }
             if (hall != null)
             {
@@ -613,6 +632,8 @@ namespace Game.Client
                 }
                 WatchIceWall(hall);
             }
+            DrawLikenesses();
+            DrawSeam();
             for (int i = _iceBreaks.Count - 1; i >= 0; i--)
             {
                 var (piece, since, variant) = _iceBreaks[i];
@@ -668,6 +689,8 @@ namespace Game.Client
                 Hear(Sound.GateIceCrack, middle, 1);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.35f);
             }
+            // The floor the wall stood on is bare: the seam runs all the way.
+            if (_iceStood != stands) LayHallHalves();
             _iceStood = stands;
         }
     }
