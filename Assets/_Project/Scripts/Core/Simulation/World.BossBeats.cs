@@ -63,6 +63,7 @@ namespace Game.Core
 
         void WorkBeats(Boss boss, List<Player> fighters)
         {
+            JudgeUltimate(boss, fighters);
             if (boss.Definition.Attacks.Any(a => a.Beats.Count > 0)) Stride(fighters);
             if (boss.Definition.ReadsHabits) boss.Habit = HabitOf(fighters.FirstOrDefault(p => p.Id == boss.TargetId));
             var score = boss.Score;
@@ -101,6 +102,7 @@ namespace Game.Core
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
+            UltimateBlow(boss, score, beat, run);
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             void Lay(Vec2 at, Vec2 way, float size, float width)
@@ -129,6 +131,7 @@ namespace Game.Core
                     hazard.Group = score.Group;
                     hazard.Once = true;
                     foreach (int struck in score.Struck) hazard.Struck.Add(struck);
+                    KeepUltimate(boss, score, beat, hazard);
                 }
                 else hazard.Group = group = group == 0 ? hazard.Id : group;
                 if (!beat.Repeats)
