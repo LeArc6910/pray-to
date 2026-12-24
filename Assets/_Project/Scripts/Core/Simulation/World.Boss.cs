@@ -270,7 +270,7 @@ namespace Game.Core
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
-                    MoveBoss(boss, (target.Position - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
+                    MoveBoss(boss, ((OnIsles(boss) && boss.Definition.Floats ? SwimGoal(boss, target.Position) : target.Position) - boss.Position).Normalized * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
                     break;
 
                 case BossState.Announce:

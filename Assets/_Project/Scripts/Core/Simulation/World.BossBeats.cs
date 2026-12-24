@@ -19,6 +19,8 @@ namespace Game.Core
             public int Side;
             // Where the last of its lines ended (BeatFrom.End).
             public Vec2 End;
+            // Where the stars of the void devourer's sky stand (StarOf).
+            public Vec2[] Stars;
             public float Any;
             // Ticks later than written all of it lands (World.BellLate); what shows at the start is shown so much longer.
             public int Late;
@@ -103,10 +105,12 @@ namespace Game.Core
             int group = 0, order = 0;
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
+            Vec2? next = beat.Aim == BeatAim.Stars ? StarOf(boss, score, target, run + 1) : (Vec2?)null;
             void Lay(Vec2 at, Vec2 way, float size, float width)
             {
                 (size, width) = Slimmed(boss, score.Attack, beat, size, width);
                 if (goal is Vec2 end) size = Math.Min(size, Vec2.Distance(at, end) + (beat.Aim == BeatAim.Lamp ? PastLamp : PastQuill));
+                if (next is Vec2 star && beat.Out == 0) size = Vec2.Distance(at, star);
                 if (score.Attack.Id == EmberWheel && beat.Shape == HazardShape.Line && Tints(boss)) size = WingUntilIce(boss, at, way, size);
                 if (beat.Shape == HazardShape.Line && Tints(boss) && Slides(score.Attack))
                 {
@@ -121,7 +125,7 @@ namespace Game.Core
                 if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
                 hazard.Order = order;
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
-                if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
+                if (boss.Definition.Floats) MarkDevoured(boss, score, beat, run, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
@@ -162,6 +166,8 @@ namespace Game.Core
                 BeatFrom.End => new[] { score.End },
                 BeatFrom.Feathers => QuillSpots(boss, beat),
                 BeatFrom.Lamps => LampSpots(boss, beat, run),
+                BeatFrom.Rim => new[] { RimSpot(boss, score) },
+                BeatFrom.Stars => new[] { StarOf(boss, score, target, run) },
                 _ => new[] { target.Position },
             };
             void LayRun(Vec2 spot, float aim, int turn, float across)
@@ -179,7 +185,7 @@ namespace Game.Core
             }
             foreach (var spot in spots)
             {
-                float aim = goal is Vec2 to && Vec2.Distance(to, spot) > 0.1f ? (to - spot).Angle : beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot);
+                float aim = next is Vec2 on ? (on - spot).Angle : goal is Vec2 to && Vec2.Distance(to, spot) > 0.1f ? (to - spot).Angle : beat.Aim == BeatAim.Habit ? HabitAim(boss, target, beat.From) : Facing(boss, score, beat, target, spot);
                 if (!IsStill(beat))
                 {
                     LayRun(spot, aim, run, 0);

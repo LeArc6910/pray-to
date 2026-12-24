@@ -33,6 +33,10 @@ namespace Game.Core
         // World.FallenApostle.Quills.cs).
         Feathers,
         Lamps,
+        // Out over the void where its tail comes from; each star of its sky in turn, one a run (the void devourer's,
+        // World.VoidDevourer.Stars.cs).
+        Rim,
+        Stars,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -50,6 +54,8 @@ namespace Game.Core
         // The lamp that burns, no farther than it; the next stuck feather (World.PlumeGoal).
         Lamp,
         Feathers,
+        // The next star of its sky, and as far as that where it starts at one.
+        Stars,
     }
 
     // Beats may be laid over an attack of any other shape too, landing beside what that does by itself.

@@ -201,6 +201,7 @@ namespace Game.Core
                 GrowParts(boss);
             }
             boss.PartsPhase = boss.Phase;
+            Swim(boss);
             // While its breath goes round its head goes with it, and the rest after: what is on it is where it is seen.
             var ahead = boss.Facing;
             if (boss.State == BossState.Recover || boss.State == BossState.Approach)
@@ -215,6 +216,7 @@ namespace Game.Core
             }
             if (!_players.Any(p => p.SwallowedBy == boss.Id)) _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Throat);
             BreakIsles(boss);
+            WorkFootings(boss);
             WorkHoles(boss);
         }
 

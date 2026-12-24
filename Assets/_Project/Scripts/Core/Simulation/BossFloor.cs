@@ -15,6 +15,9 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // A star the void devourer spat lies in a hole to be stood on, and begins to sink (World.VoidDevourer.Stars.cs).
+        public const byte Starry = 5;
+        public const byte Sinking = 6;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

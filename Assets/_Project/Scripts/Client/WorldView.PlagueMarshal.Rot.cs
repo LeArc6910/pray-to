@@ -365,7 +365,7 @@ namespace Game.Client
                     {
                         byte kind = floor.At(x, y);
                         // The devourer draws its own holes (WorldView.VoidDevourer.Beats.cs).
-                        if (kind == BossFloor.Clean || kind == BossFloor.Swallowed) continue;
+                        if (kind == BossFloor.Clean || kind == BossFloor.Swallowed || kind >= BossFloor.Starry) continue;
                         spoilt.Add((x, y));
                         int mask = (floor.At(x + 1, y) == kind ? 1 : 0) | (floor.At(x, y + 1) == kind ? 2 : 0)
                             | (floor.At(x - 1, y) == kind ? 4 : 0) | (floor.At(x, y - 1) == kind ? 8 : 0);
