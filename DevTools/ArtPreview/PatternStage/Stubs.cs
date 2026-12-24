@@ -8,7 +8,8 @@ namespace Game.Client
     static class Settings
     {
         public static bool ScreenShake => true;
-        public static bool ReduceMotion => false;
+        // The menu's 움직임 줄이기 (Program.cs, --still).
+        public static bool ReduceMotion { get; set; }
         public static bool BossIntro => false;
         public static bool FadeBehind => true;
         public static bool RecordedSounds => false;
