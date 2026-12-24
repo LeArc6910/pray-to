@@ -295,10 +295,10 @@ antlion,sand_jet,3,slip,2.3,1.1,line,device,,,,18,5,,,,,,,,0.6
 antlion,sand_jet,3,jet2,3.6,1.1,line,boss,target,20,-2,22,3,4,43,,,,,,0.6
 antlion,pit,,sluice,0.7,1.3,cone,device,,,,12,62,,,,2,1.2,,,0.6
 antlion,pit,3,slip,3.2,1.3,line,device,,,,18,6.6,,,,,,,,0.6
-antlion,sand_trail,,slip,0,1.1,line,device,,,,18,4,3,,8,,,,,0.6
-antlion,sand_trail,,slip2,1.1,1.2,line,device,,,,18,4,2,,8,,,,,0.6
-antlion,sand_trail,,slip3,2.3,1.2,line,device,,,,18,4,3,,8,,,,,0.6
-antlion,sand_trail,3,slip4,3.4,1.2,line,device,,,,18,4,2,,8,,,,,0.6
+antlion,sand_trail,,wave,0,1.1,line,device,,,,8,4,,,,,,,,0.6
+antlion,sand_trail,,crest,1.1,1.2,line,device,,,,8,5,,,,,,,,0.6
+antlion,sand_trail,,pile,2.3,1.2,line,device,,,,6,6,,,,,,,,0.6
+antlion,sand_trail,3,wave2,3.4,1.2,line,device,,,,8,4,,,,,,,,0.6
 antlion,mound,,round,1.1,1.5,cone,device,,,,15,60,,,,,,,,0.6
 antlion,mound,,bank,2.6,1.3,line,device,,,,18,6,,,,,,,,0.6
 antlion,mound,,drain,4.0,1.1,circle,device,,,,6,,,,,,,,,0.6

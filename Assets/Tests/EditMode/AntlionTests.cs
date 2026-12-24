@@ -71,7 +71,7 @@ namespace Game.Core.Tests
             return marks.Values.ToList();
         }
 
-        static readonly string[] Running = { "slip", "heap", "tongue", "bank", "round", "sluice" };
+        static readonly string[] Running = { "slip", "heap", "tongue", "bank", "round", "sluice", "wave", "crest", "pile" };
 
         [Test]
         public void LooseSandRunsDownIntoThePitSlowerThanAWalk([ValueSource(nameof(Attacks))] string attack)
@@ -122,6 +122,44 @@ namespace Game.Core.Tests
             var caught = marks.Where(m => Over(m, m.Path[m.Path.Count - 1])).ToList();
             Assert.That(caught.Count, Is.GreaterThan(0), "one of the slabs comes to a stop on them");
             Assert.That(caught.Any(m => !Over(m, m.Path[0])), "that was not over them when it broke loose");
+        }
+
+        // What tells it from bars laid side by side: they come from three sides of the slope, with ways through between
+        // them where they break loose and none left where they come to rest.
+        [Test]
+        public void AWaveClosesOnThePitAsItRunsDown([Values(5, 7)] int off)
+        {
+            var world = Pit(out var boss, out var player);
+            player.Position = boss.Home + new Vec2(0, -off);
+            var at = player.Position;
+            var slabs = Strike(world, boss, "sand_trail", 10, () => player.Position = at).Where(m => m.Beat == "wave").Take(3).ToList();
+            Assert.AreEqual(3, slabs.Count);
+            // Between the ends that face each other, of one and the next.
+            float Gap(int i, Func<Seen, Vec2> where)
+            {
+                (Hazard one, Hazard next) = (slabs[i].Mark, slabs[i + 1].Mark);
+                Vec2[] Ends(Hazard slab, Vec2 from) => new[] { from, from + slab.Direction * slab.Size };
+                return Ends(one, where(slabs[i])).Min(a => Ends(next, where(slabs[i + 1])).Min(b => Vec2.Distance(a, b)));
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(Gap(i, m => m.Path[0]), Is.GreaterThan(1), "a way through where they break loose");
+                Assert.That(Gap(i, m => m.Path[m.Path.Count - 1]), Is.LessThan(0.2f), "shut where they come to rest");
+                Assert.That(MathF.Abs(Vec2.Dot(slabs[i].Mark.Direction, slabs[i + 1].Mark.Direction)), Is.LessThan(0.9f), "not side by side");
+            }
+        }
+
+        [Test]
+        public void WhatTheWavesBringDownPilesUpOnTheLipOfThePit()
+        {
+            var world = Pit(out var boss, out _);
+            var ridges = Strike(world, boss, "sand_trail").Where(m => m.Beat == "pile").ToList();
+            Assert.AreEqual(3, ridges.Count);
+            foreach (var ridge in ridges)
+            {
+                Assert.That(Vec2.Distance(ridge.Middle(ridge.Path[ridge.Path.Count - 1]), boss.Home), Is.EqualTo(3.2f).Within(0.15f));
+                Assert.That(ridge.Ran, Is.GreaterThan(1.5f), "run down to it");
+            }
         }
 
         [Test]

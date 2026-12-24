@@ -212,7 +212,7 @@ namespace Game.Client
                     // A slab or a slide come to rest.
                     Pour();
                     AddBossFx(BossFx.AntlionSlump, at, c);
-                    Jolt(0.03f, AntlionArt.BeatName(beat.Id) == "bank" ? 0.26f : 0.2f);
+                    Jolt(0.03f, AntlionArt.BeatName(beat.Id) is "bank" or "crest" ? 0.26f : 0.2f);
                     Say(Sound.AntlionSlump);
                     return true;
             }

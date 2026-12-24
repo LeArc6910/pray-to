@@ -9,6 +9,10 @@ namespace Game.Core
     // put where it will strike, and begins further up. Beats are named by what the sand does:
     //   slip    a slab across the slope, onto the player
     //   heap    lumps side by side, onto the player
+    //   wave    three slabs in a cup about the pit, onto the player: apart where they break loose, shut where they come
+    //           to rest, for there is less of the funnel further down
+    //   crest   another such cup out of the slope above them
+    //   pile    what the waves brought down, come to rest on the lip of the pit in three ridges
     //   tongue  a slide that widens downhill, its head coming to a stop over the player
     //   bank    the slope above the player: who has fled up it
     //   round   three slides about the funnel, the first at the player, the next time between those
@@ -22,6 +26,10 @@ namespace Game.Core
             public const float Rest = 0.2f, Speed = 3;
             // A slide's head stops this far above the player, and that of one of three this far from the middle.
             const float Over = 3.2f, Rounds = 8;
+            // No wave closes further in than this, and the next comes to rest that far above it. What they brought down
+            // piles up so far from the middle, its ridges so many degrees apart: over the pit's mouth on that side, so
+            // whoever hides there from the waves has to leave it.
+            const float Lip = 4, Behind = 3.6f, Heaped = 3.2f, Apart = 75;
 
             sealed class Slide
             {
@@ -67,6 +75,12 @@ namespace Game.Core
                         return new[] { new DeviceSpot(target.Position, up * -1) };
                     case "tongue":
                         return new[] { new DeviceSpot(target.Position + up * Over, up * -1) };
+                    case "wave":
+                        return Cup(Reach(target), up.Angle, beat.Size);
+                    case "crest":
+                        return Cup(Math.Min(Reach(target) + Behind, Boss.ArenaRadius - beat.Width / 2), up.Angle, beat.Size);
+                    case "pile":
+                        return Slabs(up.Angle, Heaped, Apart * MathF.PI / 180, beat.Size);
                     case "round":
                         return Three(Boss.Home, _bearing + run * MathF.PI / 3, Rounds);
                     case "sluice":
@@ -88,6 +102,25 @@ namespace Game.Core
                 return spots;
             }
 
+            // How far up the funnel somebody stands: no wave closes further in than the lip.
+            float Reach(Player target) => Math.Max(Vec2.Distance(target.Position, Boss.Home), Lip);
+
+            // Slabs end to end about the pit, each across its own way down: they meet there and nowhere above.
+            DeviceSpot[] Cup(float far, float bearing, float length) => Slabs(bearing, far, 2 * MathF.Atan(length / 2 / far), length);
+
+            // Three slabs on one side of the pit, that far from it and from one another (radians), each across its way down.
+            DeviceSpot[] Slabs(float bearing, float off, float apart, float length)
+            {
+                var spots = new DeviceSpot[3];
+                for (int i = 0; i < 3; i++)
+                {
+                    var way = Vec2.FromAngle(bearing + (i - 1) * apart);
+                    var along = new Vec2(-way.Y, way.X);
+                    spots[i] = new DeviceSpot(Boss.Home + way * off - along * (length / 2), along);
+                }
+                return spots;
+            }
+
             static string Named(string id) => id.TrimEnd('1', '2', '3', '4', '5', '6', '7', '8', '9');
 
             static bool Runs(BossBeat beat)
@@ -96,6 +129,9 @@ namespace Game.Core
                 {
                     case "slip":
                     case "heap":
+                    case "wave":
+                    case "crest":
+                    case "pile":
                     case "tongue":
                     case "bank":
                     case "round":

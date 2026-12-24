@@ -47,7 +47,7 @@ namespace Game.Client
         public static string BeatName(string beat) => beat.TrimEnd('1', '2', '3', '4', '5', '6', '7', '8', '9');
 
         // Whether the sand of a beat comes down the slope (World.RunningSand).
-        public static bool RunsDown(string beat) => BeatName(beat) is "slip" or "heap" or "tongue" or "bank" or "round" or "sluice";
+        public static bool RunsDown(string beat) => BeatName(beat) is "slip" or "heap" or "tongue" or "bank" or "round" or "sluice" or "wave" or "crest" or "pile";
 
         public static AntlionPose BlowOfBeat(string attack, string beat) => BeatName(beat) switch
         {
@@ -55,7 +55,7 @@ namespace Game.Client
             "snap" => attack == "bite" ? AntlionPose.Clap : AntlionPose.Crash,
             "gape" => AntlionPose.Clap,
             "jet" => AntlionPose.Flick,
-            "heap" => AntlionPose.Toss,
+            "heap" or "pile" => AntlionPose.Toss,
             "tongue" => AntlionPose.Crash,
             "sluice" or "spout" => AntlionPose.Churn,
             // The middle going down: with all of it under for a finisher, else churned.
