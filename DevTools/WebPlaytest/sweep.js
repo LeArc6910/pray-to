@@ -1179,16 +1179,18 @@ async function knight(browser) {
     ['bash', '어깨 돌진(어깨를 낮춤)', 1.6, false],
     ['quake', '대지 강타(둘레 원)', 1.8, false],
     ['shockwave', '충격파(앞으로 터져 나감)', 1.6, false],
-    ['leap', '도약 내려찍기(경고)', 1.9, true],
+    ['leap', '도약 내려찍기(이끈 매듭으로 뛴다, 경고)', 1.5, true],
     ['fissure', '십자 균열', 1.7, false],
     ['rubble', '무너지는 천장(사람마다)', 1.4, false],
-    ['judgement', '심판의 일격(넓은 원, 경고)', 2.6, true],
+    ['judgement', '심판의 일격(뒤집히는 쇠판, 경고)', 1.4, true],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
     await game.wait(1800);
     await game.send(`heal; boss black_knight use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    // A finisher shows its name for a second before its first mark.
+    if (strong) await game.until(t => t.marksShown > 0, 5000);
+    await game.wait(Math.round(telegraph * (strong ? 550 : 700)));
     const s = await game.state();
     check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1907,7 +1909,7 @@ async function review3(browser) {
   await game.shot('review3-storm', '번개 낙인: 사람 조준과 함께 무작위 웅덩이 다섯에 번개(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
-  // The lava titan's rift: arms out to 13 and a band from 7 round them; the black knight's judgement out to 9.
+  // The lava titan's rift: arms out to 13 and a band from 7 round them; the black knight's judgement on its plates of iron.
   for (const [boss, name, attack, phase] of [['lava_titan', '용암 거인', 'rift', 2], ['black_knight', '흑철 기사 발두인', 'judgement', 3]]) {
     const g = await open(browser, run, Profiles.pc, url);
     await g.startSolo();
@@ -1922,14 +1924,39 @@ async function review3(browser) {
       for (let i = 0; i < 12; i++) { await g.send('heal'); await g.wait(250); }
     }
     await g.send(`heal 100000; clear; timescale 0.25; boss ${boss} use ${attack}`);
+    if (attack === 'judgement') {
+      await knightPlace(g, attack, 'review3-judgement', '검은 쇠판');
+      await g.context.close();
+      continue;
+    }
     await g.wait(500);
     const t = await g.state();
-    if (attack === 'rift') check(t.riftBands >= 1, `대지 균열: 갈래 바깥 원형 띠 (띠 ${t.riftBands})`);
-    else check(Math.abs(t.widestCircle - 9) < 0.05, `심판의 일격: 반경 9칸 (가장 큰 원 ${t.widestCircle})`);
-    await g.shot(`review3-${attack}`, attack === 'rift' ? '대지 균열: 13칸 갈래와 7칸 밖 띠(시계 1/4)' : '심판의 일격: 9칸(시계 1/4)');
+    check(t.riftBands >= 1, `대지 균열: 갈래 바깥 원형 띠 (띠 ${t.riftBands})`);
+    await g.shot(`review3-${attack}`, '대지 균열: 13칸 갈래와 7칸 밖 띠(시계 1/4)');
     await g.send('timescale 1');
     await g.context.close();
   }
+}
+
+// One of the black knight's two finishers from its name to its end (Docs/BossUltimate.md 5), just told to begin with the
+// clock at a quarter: the name before any mark, his own place under the marks, and the hall as it was afterwards.
+async function knightPlace(game, attack, tag, place) {
+  const name = nameOf('black_knight', attack);
+  let s = await game.until(t => t.nameWritten, 5000);
+  check(!!s && !(s.marksShown > 0), `${name}: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s ? s.nameWritten : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot(`${tag}-name`, `${name}: 이름 글자(시계 1/4)`);
+  s = await game.until(t => t.sceneShown > 0.95 && t.marksShown > 0, 9000);
+  check(!!s && !s.nameWritten, `${name}: ${place} 위에 예고가 보이고 이름 글자는 없다 (배경 ${s ? s.sceneShown : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot(tag, `${name}: ${place} 위 첫 예고(시계 1/4)`);
+  // Its last blow: three knots he was led to, or five of the six plates.
+  const last = attack === 'leap' ? 3 : 5;
+  await game.wait(12000);
+  s = await game.until(t => t.marksShown >= last, 12000);
+  check(!!s, `${name}: 마지막에 표시 ${last}개 이상이 한꺼번에 (${s ? s.marksShown : '안 옴'})`);
+  await game.shot(`${tag}-last`, `${name}: 마지막 예고(시계 1/4)`);
+  await game.send('timescale 1');
+  s = await game.until(t => t.sceneShown === 0, 20000);
+  check(!!s, `${name}: 끝나면 ${place} 대신 원래 방으로 돌아온다`);
 }
 
 async function review2(browser) {
@@ -2032,16 +2059,7 @@ async function review2(browser) {
   if (want('black_knight')) {
   game = await fight('black_knight', '발두인', 2);
   await game.send('heal 100000; timescale 0.25; boss black_knight use leap');
-  let winds = 0, was = '';
-  for (let i = 0; i < 120; i++) {
-    const t = await game.state();
-    if (t.bossState === 'Telegraph' && was !== 'Telegraph') winds++;
-    was = t.bossState;
-    if (winds >= 2) break;
-    await game.wait(100);
-  }
-  check(winds >= 2, `도약 내려찍기: 2페이즈에도 두 번 내려찍는다 (예고 ${winds}번)`);
-  await game.send('timescale 1');
+  await knightPlace(game, 'leap', 'review2-leap', '깨진 지하');
   await game.context.close();
 
   }

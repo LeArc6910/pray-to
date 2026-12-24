@@ -26,6 +26,8 @@ namespace Game.Client
         // pushes itself up and lets the hammer fall behind it; two heavy strides dragging it; hauled up overhead and
         // brought down on the floor; and dragged back to rest.
         Enter,
+        // His hammer stuck in the floor and he on his knees over it (a finisher of his broken): down, then breathing there.
+        Broken,
     }
 
     // The black knight of the hero's hut (2026-11-12): a hulking knight in dark plate with a great helm and a torn blue
@@ -681,6 +683,7 @@ namespace Game.Client
             KnightPose.Leap => 14,
             KnightPose.Roar => RoarRise + 4,
             KnightPose.Enter => EnterFrames.Length,
+            KnightPose.Broken => BrokenFall + 8,
             _ => 4,
         };
 
@@ -717,6 +720,7 @@ namespace Game.Client
         // How long a blow's frame is shown (seconds); 0 for anything else.
         public static float FrameSeconds(KnightPose pose, int frame)
         {
+            if (pose == KnightPose.Broken) return frame < BrokenFall ? 0.06f : 0.16f;
             var stages = StagesOf(pose);
             return stages == null ? 0 : StageSeconds(stages[System.Math.Max(0, System.Math.Min(stages.Length - 1, frame))]);
         }
@@ -740,6 +744,9 @@ namespace Game.Client
             KnightPose.Sweep => frame == 0 ? -1 : frame <= StrikeFrame(pose) ? 1 : 0,
             _ => 0,
         };
+
+        // The frames he takes to go down, before he breathes there (frames BrokenFall.. loop).
+        public const int BrokenFall = 8;
 
         // The frames a roar takes to lift the hammer overhead, before it shakes there (frames RoarRise.. loop).
         public const int RoarRise = 12;
@@ -861,6 +868,8 @@ namespace Game.Client
         // The entrance. Down on one knee, both hands on the haft of the hammer stood head up before it (-275 is the
         // same way as 85, a little back from straight up, on the turn that comes down behind to rest at -150).
         static readonly Pose Kneeling = P(6, 5, -275, lean: 6, stretch: -0.2f, together: 1, stepA: 5, stepB: -5, drop: 4);
+
+        static Pose Fallen(float breath) => P(-2 + 0.8f * breath, 9, -404, lean: 9 - breath, stretch: -0.27f + 0.035f * breath, together: 1, stepA: 6, stepB: -6, drop: 5);
 
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Kneeling,
             // Up off the knee, leaning on the hammer; then the hammer let go back over the shoulder to the floor behind.
@@ -992,6 +1001,14 @@ namespace Game.Client
                             (0.58f, P(12, -3, -222, lean: -1.5f, stretch: 0.025f, together: 0.9f, stepA: 2, stepB: -2)),
                             (1, P(22, 0, -270, lean: -3, stretch: 0.05f, together: 1, stepA: 3, stepB: -3)));
                     return P(22 + s, 0, -270 + 3 * s, lean: -3, stretch: 0.05f, together: 1, stepA: 3, stepB: -3);
+                case KnightPose.Broken:
+                    // A pull at the hammer that does not come, and down over it; then his shoulders going with his breath.
+                    if (f < BrokenFall)
+                        return Keys(f / (float)(BrokenFall - 1),
+                            (0, P(-1, 8, -404, lean: 4, stretch: -0.11f, together: 0.95f, stepA: 4, stepB: -4, drop: 2)),
+                            (0.45f, P(1, 6, -404, lean: -3, stretch: 0.02f, together: 0.95f, stepA: 5, stepB: -4)),
+                            (1, Fallen(0)));
+                    return Fallen(0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / 8f * 2 * System.Math.PI));
                 default:
                     return Rest;
             }

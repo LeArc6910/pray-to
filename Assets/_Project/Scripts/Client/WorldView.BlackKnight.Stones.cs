@@ -98,6 +98,7 @@ namespace Game.Client
 
         void DrawKnightStones()
         {
+            KnightPlacesGo();
             float now = Time.time;
             for (int i = _knightStones.Count - 1; i >= 0; i--)
             {

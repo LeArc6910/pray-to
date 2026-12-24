@@ -63,6 +63,18 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.08f);
                 frame = rise < KnightArt.RoarRise ? rise : KnightArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Down over the hammer stuck in the floor, and breathing there until he has it out.
+                pose = KnightPose.Broken;
+                float down = KnightArt.BrokenFall * KnightArt.FrameSeconds(pose, 0);
+                frame = since < down ? Mathf.FloorToInt(since / KnightArt.FrameSeconds(pose, 0))
+                    : KnightArt.BrokenFall + Mathf.FloorToInt((since - down) / KnightArt.FrameSeconds(pose, KnightArt.BrokenFall)) % (KnightArt.FramesOf(pose) - KnightArt.BrokenFall);
+            }
+            else if (KnightTakesPlace(body, since, ref pose, ref frame))
+            {
+                // Over to the middle of the hall for his judgement (WorldView.BlackKnight.Ultimates.cs).
+            }
             else if (body.BossState == BossState.Charge)
             {
                 pose = KnightPose.Charge;

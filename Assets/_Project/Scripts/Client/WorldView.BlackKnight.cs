@@ -38,7 +38,7 @@ namespace Game.Client
                 bool ran = KnightArt.RunsOn(beat.Id);
                 if (_knightStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < KnightOneBeat))) continue;
                 var blow = KnightArt.BlowOfBeat(attack, beat.Id);
-                _knightStrokes.Add(new KnightStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == KnightPose.Pound ? Vec2.Zero : hazard.Direction));
+                _knightStrokes.Add(new KnightStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == KnightPose.Pound ? Vec2.Zero : hazard.Direction, KnightArt.Leaps(beat.Id)));
             }
             _knightStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_knightSeen.Contains(s.Cause * 256 + s.Beat));
             _knightStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
@@ -75,6 +75,7 @@ namespace Game.Client
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
+            if (KnightUltimateLanded(hazard, beat, once, c)) return true;
             if (Named("crack"))
             {
                 // The hammer's own hole once; from it each split runs off, jagged from end to end, red showing in it.

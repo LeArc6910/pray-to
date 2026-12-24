@@ -13,8 +13,10 @@ namespace Game.Client
         // The way he turns for it; none for a blow at his own feet.
         public readonly Game.Core.Vec2 Way;
 
-        public KnightStroke(int cause, int beat, float shown, float lands, KnightPose blow, Game.Core.Vec2 way) =>
-            (Cause, Beat, Shown, Lands, Blow, Way) = (cause, beat, shown, lands, blow, way);
+        public readonly bool Leaps;
+
+        public KnightStroke(int cause, int beat, float shown, float lands, KnightPose blow, Game.Core.Vec2 way, bool leaps = false) =>
+            (Cause, Beat, Shown, Lands, Blow, Way, Leaps) = (cause, beat, shown, lands, blow, way, leaps);
     }
 
     // The black knight on the beats of his attacks (Docs/BossRemake.md 4.1): the hammer hauled up again and brought down
@@ -35,7 +37,25 @@ namespace Game.Client
         public static bool RunsOn(string beat) => beat == "wave" || beat == "ride" || beat == "red";
 
         // One the floor does of itself: no blow of his at all, he stands over the hammer where it struck.
-        public static bool ByItself(string beat) => beat is "lip" or "slab" or "plate" or "blue" or "stand" or "topple";
+        public static bool ByItself(string beat) => beat is "lip" or "slab" or "plate" or "blue" or "stand" or "topple"
+            || beat.StartsWith("seam", StringComparison.Ordinal) || beat.StartsWith("shard", StringComparison.Ordinal) || beat.StartsWith("nail", StringComparison.Ordinal) || beat == "fall";
+
+        // One he comes down on out of the air (the knots of his leap).
+        public static bool Leaps(string beat) => beat.StartsWith("knot", StringComparison.Ordinal);
+
+        // His pose so far (0 to 1) through a leap from knot to knot: up out of the crouch, over, and down hammer first.
+        public static void AloftFrame(float u, out KnightPose pose, out int frame)
+        {
+            const float swing = 0.8f;
+            if (u >= swing)
+            {
+                pose = KnightPose.Pound;
+                frame = Math.Clamp((int)((u - swing) / (1 - swing) * StrikeFrame(pose)), 0, StrikeFrame(pose) - 1);
+                return;
+            }
+            pose = KnightPose.Leap;
+            frame = Math.Clamp((int)(9.9f * (float)Math.Sin(Math.PI * Math.Min(1, u / swing * 0.86f))), 2, 9);
+        }
 
         // His pose for the strokes (in the order they land), or false when none has him.
         public static bool StrokeFrame(IReadOnlyList<KnightStroke> strokes, float now, out KnightPose pose, out int frame, out KnightStroke stroke)
@@ -53,15 +73,32 @@ namespace Game.Client
             if (next != null)
             {
                 float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.55f * (next.Lands - last.Lands)));
+                if (next.Leaps)
+                {
+                    float leaves = next.Lands - Game.Core.World.KnightAloft;
+                    stroke = next;
+                    if (now >= leaves)
+                    {
+                        AloftFrame((now - leaves) / Game.Core.World.KnightAloft, out pose, out frame);
+                        return true;
+                    }
+                    from = Math.Min(from, leaves - 0.2f);
+                    if (now >= from)
+                    {
+                        pose = KnightPose.Crouch;
+                        frame = Math.Clamp((int)((now - from) / (leaves - from) * FramesOf(pose)), 0, FramesOf(pose) - 1);
+                        return true;
+                    }
+                }
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
-                if (now >= next.Lands - swing)
+                if (!next.Leaps && now >= next.Lands - swing)
                 {
                     (pose, stroke) = (next.Blow, next);
                     frame = Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1);
                     return true;
                 }
-                if (now >= from)
+                if (!next.Leaps && now >= from)
                 {
                     (pose, stroke) = (next.Blow == KnightPose.Sweep ? KnightPose.Wind : KnightPose.Raise, next);
                     int count = FramesOf(pose);
