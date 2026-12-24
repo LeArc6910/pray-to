@@ -302,7 +302,7 @@ namespace Game.Core.Tests
             Assert.IsTrue(lord.Attacks.Single(a => a.Id == "beam").Beats.Any(b => b.Id == "out2" && b.Count > 1), "bars across bars");
             Assert.IsTrue(lord.Attacks.Single(a => a.Id == "blink").Beats.Any(b => b.Id == "behind"), "he comes out at their back");
             Assert.IsTrue(lord.Attacks.Single(a => a.Id == "event_horizon").Beats.Any(b => b.Id == "drink" && b.From == BeatFrom.Device), "a door of his drinks the whole altar");
-            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "black_holes").Beats.Any(b => b.Id == "drink4"), "the altar goes under");
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "black_holes").Beats.Any(b => b.Id == "well1"), "the altar goes under");
             Assert.AreEqual(PropKind.Gate, lord.PropsByPhase[2].Single().Kind);
             foreach (var gone in new[] { "collapse", "void_storm", "call_wisps", "void_cross", "void_spiral", "void_lance", "void_ripple" })
                 Assert.IsFalse(lord.Attacks.Any(a => a.Id == gone), gone);

@@ -237,7 +237,8 @@ namespace Game.Core.Tests
             {
                 var was = Vec2.Zero;
                 int stood = 0, went = 0;
-                Strike(world, boss, attack.Id, 6, () =>
+                // A finisher is longer than the rest: what it laid is down before the next begins.
+                Strike(world, boss, attack.Id, attack.Id == "event_collapse" || attack.Id == "black_holes" ? 12 : 6, () =>
                 {
                     Assert.IsTrue(Doors(world).Any(d => (d.Position - boss.Position).Length < 0.6f), attack.Id + ": at a door");
                     float step = (boss.Position - was).Length;
@@ -251,7 +252,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void HeGoesInAtOneDoorComesOutOfItsPairAndRestsByWhoeverHeIsAfter([Values("grasp", "void_ring", "star_fall", "gravity_share", "event_collapse")] string attack)
+        public void HeGoesInAtOneDoorComesOutOfItsPairAndRestsByWhoeverHeIsAfter([Values("grasp", "void_ring", "star_fall", "gravity_share")] string attack)
         {
             var world = Altar(out var boss, out var player, 2);
             var stands = new List<int>();
@@ -345,6 +346,139 @@ namespace Game.Core.Tests
                     Assert.That(beat.Shape, Is.EqualTo(HazardShape.Line).Or.EqualTo(HazardShape.Cone), attack.Id + " " + beat.Id);
                 }
             }
+        }
+
+        // ---- His two finishers (Docs/BossUltimate.md 5) ----
+
+        static readonly string[] Finishers = { "event_collapse", "black_holes" };
+
+        [Test]
+        public void AsTheEventCollapsesOnlyTheStripBehindTheLitDoorsPairIsLeft([Values(2, 3)] int phase)
+        {
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                var world = Altar(out var boss, out _, phase, seed);
+                var lit = new Dictionary<string, HashSet<int>>();
+                var marks = Strike(world, boss, "event_collapse", phase == 2 ? 7.5f : 10, () =>
+                {
+                    foreach (var hazard in world.Hazards.Where(h => h.Beat != 0))
+                    {
+                        string id = boss.Attack?.BeatAt(hazard.Beat)?.Id;
+                        if (id == null || !id.StartsWith("half")) continue;
+                        if (!lit.TryGetValue(id, out var on)) lit[id] = on = new HashSet<int>();
+                        on.UnionWith(Doors(world).Where(d => d.Lit).Select(d => d.Id));
+                    }
+                });
+                var halves = marks.Where(m => m.Beat.StartsWith("half")).OrderBy(m => m.Shown).ToList();
+                Assert.AreEqual(phase == 2 ? 3 : 4, halves.Count);
+                var hid = new List<int>();
+                var crossed = new List<bool>();
+                foreach (var half in halves)
+                {
+                    // It begins a stride behind the door.
+                    var by = By(world, half.At + half.Way * 1.3f);
+                    hid.Add(by.Id);
+                    Assert.IsFalse(half.Mark.Contains(by.Position - half.Way * 1.8f, 0), half.Beat + ": room behind the door");
+                    Assert.IsTrue(half.Mark.Contains(by.Position + half.Way * 1.5f, 0), half.Beat + ": none before it");
+                    foreach (var door in Doors(world).Where(d => d.Id != by.Id)) Assert.IsTrue(half.Mark.Contains(door.Position, 0), half.Beat + ": nor at another door");
+                    Assert.AreEqual(1, lit[half.Beat].Count, half.Beat + ": the light goes in at one door");
+                    int into = lit[half.Beat].Single();
+                    Assert.AreNotEqual(by.Id, into, half.Beat + ": and that is not the one to hide behind");
+                    crossed.Add(PairOf(world, by).Id != into);
+                }
+                for (int i = 1; i < hid.Count; i++) Assert.AreNotEqual(hid[i - 1], hid[i], "never twice behind the same door");
+                // The last of them are paired otherwise than the doors stand, which only the light tells.
+                CollectionAssert.AreEqual(phase == 2 ? new[] { false, false, true } : new[] { false, false, true, true }, crossed);
+            }
+        }
+
+        [Test]
+        public void WhatIsSentAfterThemInAFinisherComesFromADoorTheyAreNotAt([Values("event_collapse", "black_holes")] string attack)
+        {
+            var world = Altar(out var boss, out var player, 3);
+            var marks = Strike(world, boss, attack, 12);
+            var sent = marks.Where(m => m.Beat.StartsWith("chase")).ToList();
+            Assert.GreaterOrEqual(sent.Count, 3);
+            foreach (var one in sent)
+            {
+                Assert.Less((one.At - By(world, one.At).Position).Length, 0.6f, "from a door");
+                Assert.Greater((one.At - player.Position).Length, 2, "not the one they stand by");
+            }
+        }
+
+        [Test]
+        public void WhoeverIsAtTheBrightDoorAsItDrinksComesOutOfItsPairUnhurt()
+        {
+            var world = Altar(out var boss, out var player, 3);
+            BossProp into = null;
+            var came = Vec2.Zero;
+            int put = 0, before = player.Corrections;
+            var struck = new List<string>();
+            Strike(world, boss, "black_holes", 8.8f, () =>
+            {
+                foreach (var hazard in world.Hazards.Where(h => h.Beat != 0 && h.Struck.Contains(player.Id))) struck.Add(boss.Attack?.BeatAt(hazard.Beat)?.Id);
+                if (put > 0) return;
+                if (player.Corrections != before)
+                {
+                    put++;
+                    came = player.Position;
+                    return;
+                }
+                if (!world.Hazards.Any(h => h.Beat != 0 && boss.Attack.BeatAt(h.Beat).Id == "well1")) return;
+                into = Doors(world).Single(d => d.Lit);
+                player.Position = into.Position + (boss.Home - into.Position).Normalized * 1.2f;
+            });
+            Assert.IsNotNull(into);
+            Assert.AreEqual(1, put, "put down elsewhere, once");
+            var pair = PairOf(world, into);
+            Assert.That((came - pair.Position).Length, Is.InRange(1f, 2.5f), "before the pair of the door they went into");
+            Assert.IsFalse(struck.Contains("well1"), "and none of it struck them");
+        }
+
+        [Test]
+        public void WhoeverStaysAwayFromTheBrightDoorIsSwallowed()
+        {
+            var world = Altar(out var boss, out var player, 3);
+            int before = player.Corrections;
+            var marks = Strike(world, boss, "black_holes", 8.8f, () => player.Position = boss.Home);
+            var sides = marks.Where(m => m.Beat == "well1").ToList();
+            Assert.AreEqual(4, sides.Count);
+            Assert.IsTrue(sides.Any(m => m.Mark.Contains(boss.Home, 0)));
+            Assert.AreEqual(before, player.Corrections, "not let through");
+        }
+
+        [Test]
+        public void EveryFinisherIsAsHardAsItWasAndHarderThanTheRest()
+        {
+            var lord = Bosses.Shipped.Find("void_lord");
+            foreach (var id in Finishers)
+            {
+                var attack = lord.Attacks.Single(a => a.Id == id).ForPhase(3);
+                Assert.IsTrue(attack.Beats.All(b => b.Tell >= 0.8f), id + ": every beat of it warned of");
+                Assert.LessOrEqual(attack.Beats.Max(b => b.FirstLands + b.Every * (Math.Max(1, b.Again) - 1)), 13, id);
+                Assert.IsTrue(attack.Beats.Where(b => !b.Id.StartsWith("chase")).All(b => b.Share >= 1), id + ": only what is sent after them in between is lighter");
+            }
+        }
+
+        // Broken off: most of them got through it, and he hangs out of his door for a while.
+        [Test]
+        public void AFinisherTheyGotThroughLeavesHimDownForAWhile([Values("event_collapse", "black_holes")] string attack, [Values(false, true)] bool struck)
+        {
+            var world = Altar(out var boss, out var player, 3);
+            Assert.IsTrue(world.ForceAttack(boss, attack));
+            int down = 0;
+            for (int i = 0; i < World.Ticks(17); i++)
+            {
+                // Away from all of it, or in the middle of it with nothing to ward it off.
+                player.Position = boss.Home + (struck ? Vec2.Zero : new Vec2(0, 17));
+                (player.HolyShield, player.HolyShieldTicks, player.Health) = struck ? (0, 0, 100000) : (1000000, 9, player.Health);
+                world.Step();
+                world.TakeEvents();
+                if (boss.State == BossState.Stun) down++;
+                else if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
+            }
+            if (struck) Assert.AreEqual(0, down);
+            else Assert.That(down * World.TickSeconds, Is.EqualTo(attack == "event_collapse" ? 3f : 5f).Within(0.2f));
         }
     }
 }

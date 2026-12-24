@@ -15,8 +15,21 @@ namespace Game.Core
     // through; behind is a door come round to their back; trail is the way they walked themselves, taken back into a door
     // from where they stand to where they came from, and retrace the same way out again. A figure at the end of a name
     // (in2, out2) takes the next way through: the other pair, or the same one the other way.
+    // His two finishers (Docs/BossUltimate.md 5) are about the doors themselves. As the event collapses, half is the whole
+    // altar but the strip behind one door: his light goes in at that door's pair, and from the third of them the doors
+    // are paired otherwise, which only the light tells. star sent after someone is chase. Of the black holes, well is
+    // drink with a way through: whoever is in the square of the door that burns as it lands comes out of its pair.
     public sealed partial class World
     {
+        const string EventCollapse = "event_collapse", BlackHoles = "black_holes";
+
+        static partial void VoidLordUltimates(UltimateBook book)
+        {
+            // Every half, and every well, is a blow of its own; what chases them in between belongs to the one before.
+            book.Add("void_lord", EventCollapse, new UltimateRule { Last = "half4", Anew = new[] { "half2", "half3", "half4" }, DownSeconds = 3 });
+            book.Add("void_lord", BlackHoles, new UltimateRule { Last = "all2", Anew = new[] { "well1", "well2", "all2" }, DownSeconds = 5 });
+        }
+
         internal sealed class VoidDoors : BossDevice
         {
             // Round the middle from the way to whoever he is after, in degrees to one side, and how far out in tiles (in the
@@ -56,15 +69,36 @@ namespace Game.Core
             bool _through;
             // Whether he has come out to rest after it.
             bool _rests;
+            // How the doors are paired: as they stand, or crossed the one way or the other.
+            int _crossed;
+            // The door they were last safe behind, or came out of: the next is another.
+            int _last;
+            // Who went in at a door that drank, and where they come out.
+            readonly List<(int Player, Vec2 At)> _within = new List<(int, Vec2)>();
+            // How far behind the door they hide by the half that strikes begins: only its very back is left.
+            const float Behind = 1.3f;
+            // How far before its door someone comes out.
+            const float Out = 1.7f;
 
             // The boss's doors in their pairs: 0 with 1, 2 with 3.
-            List<BossProp> Doors => World.PropsOf(Boss, PropKind.Gate).OrderBy(p => p.Id).ToList();
+            List<BossProp> Doors
+            {
+                get
+                {
+                    var doors = World.PropsOf(Boss, PropKind.Gate).OrderBy(p => p.Id).ToList();
+                    if (_crossed == 0 || doors.Count < 4) return doors;
+                    return _crossed == 1 ? new List<BossProp> { doors[0], doors[3], doors[1], doors[2] } : new List<BossProp> { doors[0], doors[2], doors[1], doors[3] };
+                }
+            }
 
             public static int Wanted(int phase) => phase >= 2 ? 4 : 2;
 
             public override void Begins(BossAttack attack)
             {
                 _set.Clear();
+                _within.Clear();
+                _crossed = 0;
+                _last = 0;
                 _through = false;
                 _rests = false;
                 var target = World._players.FirstOrDefault(p => p.Id == Boss.TargetId);
@@ -82,6 +116,7 @@ namespace Game.Core
                 // A phase of the sheet's puts its doors evenly round the middle: they are put right at once.
                 if (_moved && World.PropsOf(Boss, PropKind.Gate).Count() != Wanted(Boss.Phase)) Set(Boss.Facing);
                 if (Boss.Score == null || World.Tick >= _dark) foreach (var door in World.PropsOf(Boss, PropKind.Gate)) door.Lit = false;
+                ComeOut();
                 if (!_rests && Boss.State == BossState.Recover && Boss.Score != null && World.Tick >= Boss.Score.Ends) Rest(fighters);
                 if (World.Tick % Ticks(EveryStep) != 0) return;
                 foreach (var player in fighters)
@@ -90,6 +125,20 @@ namespace Game.Core
                     steps.Add((World.Tick, player.Position));
                     steps.RemoveAll(s => World.Tick - s.Tick > Ticks(Remembers));
                 }
+            }
+
+            // In at the one door, out of its pair, the moment after what drank has struck.
+            void ComeOut()
+            {
+                foreach (var (id, at) in _within)
+                {
+                    var player = World._players.FirstOrDefault(p => p.Id == id);
+                    if (player == null || player.IsDead || player.Held) continue;
+                    player.Position = Collision.Resolve(World.Map, at, PlayerRadius);
+                    player.Corrections++;
+                    World._events.Add(new SimEvent(SimEventType.Impact, Boss.Id, amount: 2, position: player.Position));
+                }
+                _within.Clear();
             }
 
             // Done, he comes out to rest at the door nearest whoever he was after: the time to strike him.
@@ -122,12 +171,52 @@ namespace Game.Core
                 var target = World._players.FirstOrDefault(p => p.Id == Boss.TargetId);
                 var doors = Doors;
                 if (doors.Count < 2) return;
+                if (name == "half")
+                {
+                    // Out of the door they hide behind, his back to them.
+                    if (doors.FirstOrDefault(d => d.Id == _last) is BossProp by) Slip(by, null);
+                    _through = true;
+                    return;
+                }
+                if (name == "well")
+                {
+                    if (doors.FirstOrDefault(d => d.Lit) is BossProp lit) Enter(lit, doors, beat);
+                    _through = true;
+                    return;
+                }
                 bool first = !_through && name != "drink" && Boss.Attack?.Shape != AttackShape.Rewind;
                 _through = true;
                 if (name == "behind" || name == "road" && Hops) Slip(Way(doors, step).Out, target);
                 else if (first) Slip(Way(doors, 0).Out, target);
                 // The altar comes back out with him.
                 else if (name == "spit") Slip(Way(doors, step).In, target);
+            }
+
+            // Whoever is in the square round the door as it drinks goes through it. The marks still strike, so they are only
+            // told of here and moved the tick after.
+            void Enter(BossProp lit, List<BossProp> doors, BossBeat beat)
+            {
+                var pair = Paired(doors, lit);
+                var way = (Boss.Home - pair.Position).Normalized;
+                var inward = Vec2.FromAngle((Boss.Home - lit.Position).Angle);
+                foreach (var player in World._players)
+                {
+                    if (player.IsDead || player.Held || _within.Any(w => w.Player == player.Id)) continue;
+                    var from = player.Position - lit.Position;
+                    float half = beat.Size / 2 + 0.01f;
+                    if (MathF.Abs(Vec2.Dot(from, inward)) > half || MathF.Abs(from.X * inward.Y - from.Y * inward.X) > half) continue;
+                    // Side by side, those who came through together.
+                    float aside = (_within.Count + 1) / 2 * (_within.Count % 2 == 0 ? 0.8f : -0.8f);
+                    _within.Add((player.Id, pair.Position + way * Out + new Vec2(-way.Y, way.X) * aside));
+                }
+                _last = pair.Id;
+                Slip(pair, null);
+            }
+
+            static BossProp Paired(List<BossProp> doors, BossProp door)
+            {
+                int at = doors.IndexOf(door) ^ 1;
+                return doors[at < doors.Count ? at : 0];
             }
 
             bool Hops => Boss.Attack?.Id == "blink";
@@ -149,7 +238,7 @@ namespace Game.Core
             {
                 string name = beat.Id;
                 // The runs of these are places along one way, not ways through.
-                int step = name.StartsWith("hoop") || name.StartsWith("star") || name.StartsWith("trail") || name.StartsWith("retrace") ? 0 : run;
+                int step = name.StartsWith("chase") || name.StartsWith("hoop") || name.StartsWith("star") || name.StartsWith("trail") || name.StartsWith("retrace") ? 0 : run;
                 if (!char.IsDigit(name[name.Length - 1])) return (name, step);
                 return (name.Substring(0, name.Length - 1), step + name[name.Length - 1] - '1');
             }
@@ -218,6 +307,24 @@ namespace Game.Core
                         // From every door, on along the way each set out.
                         if (run == 0 || !_set.ContainsKey(beat.Id)) _set[beat.Id] = doors.Select(d => From(d)).ToList();
                         return _set[beat.Id];
+                    case "chase":
+                    {
+                        // From the door he is at, wherever they have got to, and then from the others in turn; never from
+                        // the one they stand by.
+                        var throws = doors.Where(d => Vec2.Distance(d.Position, target.Position) > 3).OrderByDescending(d => d.Id == _last).ThenByDescending(d => d.Lit).ThenBy(d => d.Id).ToList();
+                        return new[] { From(throws.Count > 0 ? throws[run % throws.Count] : enter) };
+                    }
+                    case "half":
+                    {
+                        // From the third of them on the doors are paired otherwise.
+                        if (step >= 2) _crossed = step - 1;
+                        doors = Doors;
+                        var by = doors.Where(d => d.Id != _last).OrderBy(d => (d.Position - target.Position).LengthSquared).ThenBy(d => d.Id).First();
+                        _last = by.Id;
+                        Light(Paired(doors, by), beat);
+                        var way = (Boss.Home - by.Position).Normalized;
+                        return new[] { new DeviceSpot(by.Position - way * Behind, way) };
+                    }
                     case "road":
                         Light(enter, beat);
                         // He runs it himself: in at the one it starts from.
@@ -241,8 +348,10 @@ namespace Game.Core
                         way = way.LengthSquared > 0.01f ? way.Normalized : Boss.Facing;
                         return new[] { new DeviceSpot(at - way * (beat.Size / 2), way) };
                     }
+                    case "well":
                     case "drink":
                     {
+                        if (name == "well") enter = doors.Where(d => d.Id != _last).OrderBy(d => (d.Position - target.Position).LengthSquared).ThenBy(d => d.Id).First();
                         Light(enter, beat);
                         World.AddHazard(Boss, World.Cause(Boss, Boss.Attack), HazardShape.Pull, enter.Position, Boss.Facing, DragsFrom, Drags, 0, World.Tick + Ticks(beat.Tell));
                         // Four sides laid round a square, each past the corner of the one before it.
@@ -295,6 +404,9 @@ namespace Game.Core
                 _walked.Clear();
                 _trail.Clear();
                 _set.Clear();
+                _within.Clear();
+                _crossed = 0;
+                _last = 0;
             }
         }
     }
