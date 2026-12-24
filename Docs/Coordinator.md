@@ -131,3 +131,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 개성 2단계 A: 흑기사 끝(`persona/black_knight` 99a01748, 게임 미적용, 페이지 반영). 합칠 때 Protocol.Version을 올리고 새 파일 .meta는 로컬이 만든다. A 묶음 넷 모두 끝. 다음 차례로 개미귀신을 열었다.
 - 시구레 대시 2배속 끝(500a35cc). 사람 추가 요청 "지금의 2배속으로 속도감 높이기" → `session_01SfAJxmBYpMLBhHuPqKJ611`.
 - 개성 2단계 B: 용암 거신 끝(`persona/lava_titan` c5a1e65f, 게임 미적용, 페이지 반영). 다음 차례로 수정 거미 여왕을 열었다.
+- 시구레 대시 다시 2배속 끝(가지 a699f0bb, 기록 6c1fb25). 네트워크 코드(WorldClient·WorldHost)도 바뀌어 합칠 때 확인. 시뮬레이션 30틱 한계로 실제로는 1.2~1.8배. 500a35cc Actions 성공, a699f0bb·c5a1e65f Actions는 아직 진행 중.
