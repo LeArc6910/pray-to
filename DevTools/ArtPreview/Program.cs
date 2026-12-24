@@ -493,6 +493,9 @@ namespace Game.Client
 
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
+        // The bosses that joined later: only the songs of their finishers are written (MusicArt.HasFinale).
+        static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle" };
+
         // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
         // boss's entrance, a finisher's wind-up), each by its own length.
         static float Longest(Sound sound) => sound switch
@@ -601,7 +604,7 @@ namespace Game.Client
                 .SelectMany(t => new[] { Song.Field(t), Song.Field(t, battle: true) })
                 .Concat(MusicArt.PlaceTunes.Select(t => Song.Field(t, night: true)))
                 .Concat(BossIds.SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
-                .Concat(BossIds.SelectMany(id => new[] { 1, 2 }.Where(which => MusicArt.HasFinale(id, which)).Select(which => Song.Finale(id, which))))
+                .Concat(BossIds.Concat(LaterBossIds).SelectMany(id => new[] { 1, 2 }.Where(which => MusicArt.HasFinale(id, which)).Select(which => Song.Finale(id, which))))
                 .Where(song => song.Key.StartsWith(named, StringComparison.Ordinal))
                 .ToList();
             var loops = songs.Select(song => (song.Key, MusicArt.Make(song)))

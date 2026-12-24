@@ -28,7 +28,7 @@ namespace Game.Client
         static Style Finale(string boss, int which)
         {
             Style style = null;
-            switch (WorldView.WholeOf(boss))
+            switch (boss)
             {
                 case "black_knight": BlackKnightFinales(which, ref style); break;
                 case "silk_mother": SilkMotherFinales(which, ref style); break;
@@ -42,7 +42,7 @@ namespace Game.Client
                 case "crystal_queen": CrystalQueenFinales(which, ref style); break;
                 case "antlion": AntlionFinales(which, ref style); break;
                 case "cave_warden": CaveWardenFinales(which, ref style); break;
-                case "gate_twins": GateTwinsFinales(which, ref style); break;
+                case "gate_twins": case "gate_twins_ember": GateTwinsFinales(which, ref style); break;
                 case "royal_colossus": RoyalColossusFinales(which, ref style); break;
                 case "plague_marshal": PlagueMarshalFinales(which, ref style); break;
                 case "void_devourer": VoidDevourerFinales(which, ref style); break;
