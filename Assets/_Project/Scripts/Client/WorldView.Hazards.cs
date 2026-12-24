@@ -240,7 +240,7 @@ namespace Game.Client
         // sparks with tails, bits of the floor, dust, a scar and a light. A boss with an element of its own burns the
         // shape in that element's colours (E6) and may leave the sparks, the bits, the light or the wave to its own
         // effect laid over this.
-        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1)
+        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float strength = 1, float scars = 0)
         {
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
@@ -273,7 +273,7 @@ namespace Game.Client
             if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);

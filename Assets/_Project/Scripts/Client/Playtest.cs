@@ -3744,6 +3744,8 @@ namespace Game.Client
                 json.Field("finisherStage", root.FinisherStage);
                 json.Field("finisherWeak", root.FinisherWeak);
                 json.Field("finisherDim", root.FinisherDim);
+                // Shigure's ougi: how far the night has risen over the shrine (0 to 1), and whether her face is across the screen.
+                json.Field("shrineNight", root.View?.NightShown ?? 0).Field("shrineFace", root.View?.FaceShown ?? false);
                 json.Field("viewScale", root.ViewScale);
                 json.Field("musicLowered", root.MusicLowered);
                 json.Field("finisherReleases", root.FinisherReleases);

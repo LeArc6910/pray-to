@@ -118,24 +118,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheOugiDrawsItsStarAcrossTheWholeFloorAndSheathesItStrokeByStroke()
+        public void TheOugiDrawsItsFlowerAcrossTheWholeFloorAndOpensAllOfItAtEachSheathing()
         {
             var samurai = Bosses.Shipped.Find("shrine_samurai");
             var ougi = samurai.Attacks.Single(a => a.Id == "ougi");
             Assert.AreEqual(AttackShape.Circle, ougi.Shape);
             Assert.AreEqual(AttackTarget.Self, ougi.Target);
-            // Five strokes of a star, longer than the floor is wide, one after another; no ring to stand in the middle of.
-            var star = ougi.Beats.Single(b => b.Id == "cutstar");
-            Assert.AreEqual(HazardShape.Line, star.Shape);
-            Assert.AreEqual(5, star.Again);
-            Assert.GreaterOrEqual(star.Size, 24, "from rim to rim");
-            Assert.IsFalse(ougi.Beats.Any(b => b.Shape == HazardShape.Ring));
-            // The sheathing begins only when every cut has landed, and it opens them wider than they were cut.
+            Assert.IsFalse(ougi.Beats.Any(b => b.Shape == HazardShape.Ring), "no ring to stand in the middle of");
             var cuts = ougi.Beats.Where(b => b.Id.StartsWith("cut")).ToList();
-            var noto = ougi.Beats.Where(b => b.Id.StartsWith("noto")).ToList();
-            float last = cuts.Max(b => b.FirstLands + b.Every * (b.Again - 1));
-            Assert.Greater(noto.Min(b => b.FirstLands), last);
-            Assert.Greater(noto.Min(b => b.Width), cuts.Max(b => b.Width) * 1.4f);
+            CollectionAssert.AreEqual(new[] { 3, 3, 2 }, cuts.Select(b => b.Again).ToArray());
+            Assert.IsTrue(cuts.All(b => b.Size >= 24), "from rim to rim");
+            // Three times: the cuts, one after another, then all that hang at once, far wider, and only once they are cut.
+            for (int act = 1; act <= 3; act++)
+            {
+                var open = ougi.Beats.Where(b => b.Id.StartsWith("open") && b.Id.EndsWith(act.ToString())).ToList();
+                Assert.AreEqual(1, open.Select(b => b.FirstLands).Distinct().Count());
+                Assert.Greater(open[0].FirstLands, cuts[act - 1].FirstLands + cuts[act - 1].Every * (cuts[act - 1].Again - 1));
+                Assert.Greater(open.Min(b => b.Width), cuts[act - 1].Width * 1.4f);
+            }
         }
 
         [Test]

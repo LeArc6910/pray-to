@@ -1097,12 +1097,14 @@ async function samurai(browser) {
     ['kaiten', '회전 발도(둘레 원)', 0.9, false],
     ['sakura', '벚꽃 난무(사람마다 허공 베기 넷)', 1.1, false],
     ['shunpo', '순보 일섬(사라졌다 곁에서 베기)', 1.2, false],
-    ['ougi', '오의 천섬(곁만 안전, 경고)', 1.8, true],
+    ['ougi', '오의 천섬(곁 원, 경고)', 1.8, true],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
     await game.wait(1500);
     await game.send(`heal; boss shrine_samurai use ${attack}`);
+    // A finisher shows its name for a second before its first mark.
+    if (strong) await game.until(t => t.marksShown > 0, 5000);
     await game.wait(Math.round(telegraph * 550));
     const s = await game.state();
     if (attack !== 'getsuei') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
@@ -1705,8 +1707,8 @@ async function finisherNamed(browser) {
 }
 
 // ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
-// Shigure's lotus flashes show their three lanes one at a time and then run them unmarked; its ougi cuts round itself
-// and then all but its side; the crown wraith keeps heralds that throw their lances one after another at where the
+// Shigure's lotus flashes show their three lanes one at a time and then run them unmarked; its ougi brings
+// her face and then a night over the shrine, hangs its cuts in the air and bursts them all as the blade goes home; the crown wraith keeps heralds that throw their lances one after another at where the
 // player stands; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
 async function reviewb(browser) {
   note('\n## 필살기 개선 B (PC)\n');
@@ -1743,11 +1745,15 @@ async function reviewb(browser) {
   await game.until(t => t.bossPhase === 3, 4000);
   await game.wait(3000);
   await game.send('heal; timescale 0.25; boss shrine_samurai use ougi');
-  await game.wait(400);
-  let s = await game.state();
-  check(s.hazards >= 2 && s.marksShown >= 2, `오의 천섬: 곁 베기와 바깥 베기가 함께 표시 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
-  await game.shot('reviewb-ougi', '오의 천섬: 먼저 곁, 그다음 곁만 빼고 전부(시계 1/4)');
+  let s = await game.until(t => t.shrineFace, 5000);
+  check(!!s && !(s.marksShown > 0), `오의 천섬: 얼굴 컷은 첫 예고 앞에 지나간다 (얼굴 ${s ? s.shrineFace : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-ougi-face', '오의 천섬: 얼굴 컷(시계 1/4)');
+  s = await game.until(t => t.shrineNight > 0.95 && t.marksShown > 0, 9000);
+  check(!!s && !s.shrineFace, `오의 천섬: 밤이 다 오른 뒤에도 예고가 보이고 얼굴은 없다 (밤 ${s ? s.shrineNight : '-'}, 표시 ${s ? s.marksShown : '-'})`);
+  await game.shot('reviewb-ougi', '오의 천섬: 밤의 연못 위 첫 예고(시계 1/4)');
   await game.send('timescale 1');
+  s = await game.until(t => t.shrineNight === 0, 20000);
+  check(!!s, '오의 천섬: 끝나면 밤이 걷힌다');
   await game.context.close();
 
   game = await open(browser, run, Profiles.pc, url);

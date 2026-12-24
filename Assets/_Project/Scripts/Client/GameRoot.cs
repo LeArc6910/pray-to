@@ -670,6 +670,13 @@ namespace Game.Client
                 string whose = boss.Boss.IsSecond ? boss.Boss.Twin.Id : boss.Boss.Id;
                 song = Song.Of(whose, boss.Phase);
                 for (int phase = song.Phase + 1; phase <= MusicArt.BossPhases; phase++) Music.Prepare(Song.Of(whose, phase));
+                // The shrine samurai's ougi has a song of its own (WorldView.ShrineSamurai.Night.cs).
+                if (whose == WorldView.SamuraiId && boss.Phase >= 2)
+                {
+                    var finale = Song.Finale(whose);
+                    Music.Prepare(finale);
+                    if (_view.OugiRuns) song = finale;
+                }
             }
             else
             {

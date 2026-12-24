@@ -34,6 +34,10 @@ namespace Game.Client
         const float LeadSeconds = 0.4f;
         const float TailSeconds = 0.7f;
         const float MostSeconds = 9;
+        // A blow broken: how long the boss is seen down from it (its rows go on longer than any other's too).
+        const float DownSeconds = 2.2f;
+        // From this order on a sprite is laid on the picture, not in the world (WorldView: a finisher's cut-in).
+        const int OnPicture = 29000;
         const int Tries = 10;
         static readonly float[] Fades = { 0.5f, 1, 0 };
         const float PairApart = 5;
@@ -171,6 +175,10 @@ namespace Game.Client
 
         // Every attack in the wide picture, so an old pattern and its new one can be laid side by side (--wide).
         public bool Wide;
+        // As an upright phone shows it: the player in the middle and the sides cut off (--portrait).
+        public bool Portrait;
+        // A finisher from its name on, the second before its warning too (--announce).
+        public bool Announce;
 
         Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
@@ -180,7 +188,12 @@ namespace Game.Client
             _width = (wide ? 32 : 24) * PixelsPerTile;
             _height = (wide ? 24 : 18) * PixelsPerTile;
             // Two bodies' blow, and one the boss leaps back to the arena's edge for: the whole arena in the picture.
-            _middle = Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
+            if (Portrait) _width = 11 * PixelsPerTile;
+            // The picture a cut-in fits itself to.
+            _camera.aspect = _width / (float)_height;
+            // What a finisher's beats play out over is the court, not the ground between the two.
+            float whole = attack.Beats.Count == 0 ? 0 : attack.Beats.Max(b => b.At + b.Tell);
+            _middle = attack.Warning == AttackWarning.Strong && whole > 6 || Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
             if (Dial) WideDial();
             var film = new Film { Width = _width, Height = _height };
             var dodger = new Dodger(World, _player, actor, fade);
@@ -197,15 +210,15 @@ namespace Game.Client
             World.ClearHits(_player.Id);
             _least = attack.Damage / 8f;
             for (int i = 0; i < LeadSeconds * FramesPerSecond; i++) Frame(film, Dial ? dodger : null, Vec2.Zero, actor);
-            if (!World.ForceAttack(actor, attack.Id)) return null;
+            if (!World.ForceAttack(actor, attack.Id, announce: Announce && attack.Warning == AttackWarning.Strong)) return null;
             bool begun = false;
-            int quiet = 0;
+            int quiet = 0, down = 0;
             int reaction = World.Ticks(ReactionSeconds);
-            for (int i = 0; i < (attack.Shape == AttackShape.Swarm ? MostSeconds + 4 : MostSeconds) * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
+            for (int i = 0; i < ((attack.Shape == AttackShape.Swarm ? MostSeconds + 4 : Math.Max(MostSeconds, whole + 2)) + DownSeconds) * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
             {
                 if (Dial && _boss.Phase >= 3) _boss.ClockTick = World.Tick;
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
-                bool busy = Busy(actor);
+                bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond;
                 begun |= busy;
                 quiet = busy ? 0 : quiet + 1;
             }
@@ -308,7 +321,7 @@ namespace Game.Client
             foreach (var body in Bodies)
             {
                 bool acts = attack != null && (body == actor || attack.Joint) && body.Attack != null && body.Attack.Id == attack.Id;
-                if (body.IsDead || body.State == BossState.Dormant || body.State == BossState.Enter || body.State == BossState.Roar || body.State == BossState.Interlude || body.State == BossState.Down) continue;
+                if (body.IsDead || body.State == BossState.Dormant || body.State == BossState.Enter || body.State == BossState.Roar || body.State == BossState.Interlude || body.State == BossState.Down || body.State == BossState.Stun && attack != null) continue;
                 if (acts && body.State != BossState.Approach && body.State != BossState.Recover) continue;
                 if (acts && body.State == BossState.Recover && (body.VolleysLeft > 0 || body.RepeatNext)) continue;
                 body.State = BossState.Recover;
@@ -361,8 +374,9 @@ namespace Game.Client
             _view.UpdateTiles(_client.TakeChangedTiles());
             Render(_tickClock / World.TickSeconds, seconds);
             var kept = _camera.transform.position;
+            if (Portrait) _middle = new Vec2(kept.x, kept.y);
             _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
-            var drawn = Scene.Draw(_camera, _width, _height, PixelsPerTile);
+            var drawn = Scene.Draw(_camera, _width, _height, PixelsPerTile, OnPicture, kept - _camera.transform.position);
             _camera.transform.position = kept;
             var pixels = new Rgba[drawn.Length];
             for (int i = 0; i < drawn.Length; i++) pixels[i] = new Rgba(drawn[i].r, drawn[i].g, drawn[i].b, 255);

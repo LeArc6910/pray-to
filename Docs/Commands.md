@@ -104,6 +104,8 @@ dotnet run --project DevTools/CoreSandbox -- --traps 1,2,3
 dotnet run --project DevTools/ArtPreview
 # 보스 하나의 움직임만 다시(anim/의 GIF, 프레임표, 연속성 보고서. general, warden, antlion, serpent, titan, voidlord, wraith, crystal_queen, spider, knight, samurai, vein_eater. serpent·wraith는 전체 패턴 serpent_patterns.gif·crown_wraith_patterns.gif도. voidlord는 공허의 군주, 전체 패턴 void_lord_patterns.gif도). hero는 주인공의 무기별 모션(hero_*), entrances는 여섯 보스의 입장만, arenas는 아레나 그림만(arenas.png, arenas_unlit.png, arenas_world.png, arenas/), skillfx는 스킬 이펙트만(skillfx/의 클래스별 프레임표·GIF, Docs/SkillEffects.md), monsterfx는 일반 몬스터의 예고와 이펙트만(monsterfx/의 종별 프레임표·GIF, Docs/Combat.md 몬스터의 공격 시트)
 dotnet run --project DevTools/ArtPreview -- --only spider
+# 음악만 WAV로 쓰고 이음매를 점검(이름 앞부분을 적으면 그 곡만, out/music/)
+dotnet run --project DevTools/ArtPreview -- --only music boss_shrine_samurai
 # 보스 평타의 전조 세기: 쉬는 자세와 전조의 실루엣 변화(out/anim/tells.txt, Docs/BossRedesign.md 9절)
 dotnet run --project DevTools/ArtPreview -- --only tells
 # 몸의 틈 점검: 모든 보스·몬스터의 모든 프레임에서 몸 안에 생긴 투명한 틈(anim/gaps.txt, gaps_<이름>.png, Docs/Bosses.md 몸의 틈)
@@ -255,6 +257,8 @@ node DevTools/WebPlaytest/patterns.js --boss hero_kyle [--only thrust,flash] [--
 node DevTools/WebPlaytest/patterns.js --boss royal_colossus [--only hands,noon_bell] --out /tmp/patterns
 # 같은 일을 브라우저와 배포 없이(보스 id만 바꾼다. 실제 Core 월드와 게임의 화면 코드를 Unity 없이 그린다. 흰 고리 = 플레이어, 초록 점선 고리 = 피할 자리). out/patterns/<보스>/<공격>.gif. 공격을 안 적으면 전부, "먼저>찍을 것"은 앞 공격을 안 보이게 먼저 쓴다. --list 공격 목록, --sheet 프레임표 PNG, --phase n, --dark, --out 폴더. 시계 바닥 보스(royal_colossus)는 바닥 장치 hands, ring, held, second_hand도 이름으로 찍는다. 플레이어가 맞은 공격이 있으면 끝 코드 2
 dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,ice_shard>frost_mirror'] --sheet
+# 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
+dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
 # 역병 군단장: 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. 맞은 수에 썩은 바닥 피해는 넣지 않는다

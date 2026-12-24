@@ -13,6 +13,8 @@ namespace Game.Client
         Sweep,
         Round,
         Home,
+        // Home again, for all that hangs there at once, and what it opened goes on hanging (the ougi).
+        Open,
         // Not the sword but the wind: blossom blown across the floor.
         Gust,
     }
@@ -24,6 +26,7 @@ namespace Game.Client
     {
         public static SamuraiStroke StrokeOf(string beat) =>
             beat.StartsWith("noto", System.StringComparison.Ordinal) || beat == "ghost" ? SamuraiStroke.Home
+            : beat.StartsWith("open", System.StringComparison.Ordinal) ? SamuraiStroke.Open
             : beat.StartsWith("cut", System.StringComparison.Ordinal) ? SamuraiStroke.Cut
             : beat is "ring" or "moon" or "spin" or "spin2" or "turn" or "core" ? SamuraiStroke.Round
             : beat.StartsWith("gust", System.StringComparison.Ordinal) ? SamuraiStroke.Gust

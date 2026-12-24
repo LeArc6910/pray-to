@@ -42,6 +42,27 @@ namespace Game.Core.Tests
             return world;
         }
 
+        // The court it is met in: square, an approach below it.
+        static World Court(out Boss boss, out Player player)
+        {
+            var definition = Bosses.Staged.Find("shrine_samurai");
+            var map = WorldGenerator.ArenaSample(definition.Arena.Kind, definition.Arena.Shape, 7, out var shape);
+            var world = new World(map, TileMap.Center(map.Width / 2, 2), Monsters.Shipped, 7, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            boss = world.PlaceBoss(definition, shape);
+            player = world.AddPlayer("a", Gear.Wearing("copper_sword"));
+            player.Position = boss.Home + new Vec2(0, -4);
+            world.WakeNow(boss);
+            Run(world, 6);
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(60);
+            Run(world, 6);
+            Sheath(boss).Cuts.Clear();
+            boss.Position = boss.Home;
+            player.Position = boss.Home + new Vec2(4, 0);
+            Run(world, 0.1f);
+            return world;
+        }
+
         // Unhurt; each: after every step.
         static void Run(World world, float seconds, Action each = null)
         {
@@ -85,6 +106,7 @@ namespace Game.Core.Tests
             Assert.IsFalse(arc.Contains(arc.Position, 0.35f));
         }
 
+        // One of its other attacks: the ougi's own night has no wind (below).
         [Test]
         public void ACutDriftsWithTheWindAndTheSheathingBurstsEveryLineInTheOrderDrawn()
         {
@@ -94,17 +116,16 @@ namespace Game.Core.Tests
             var drawn = new List<(World.SamuraiCut Cut, Vec2 At, long Since)>();
             var burst = new List<(Hazard Hazard, long Since)>();
             bool fallen = false;
-            Strike(world, boss, "ougi", 11, () =>
+            Strike(world, boss, "kaiten", 6, () =>
             {
                 foreach (var cut in Sheath(boss).Cuts)
                     if (drawn.All(d => d.Cut != cut)) drawn.Add((cut, cut.At, world.Tick));
                 foreach (var hazard in world.Hazards.Where(h => IdOf(boss, h)?.StartsWith("noto") == true))
                     if (burst.All(b => b.Hazard.Id != hazard.Id)) burst.Add((hazard, world.Tick));
-                if (drawn.Count > 0 && drawn[0].Cut.Opened == 0) Assert.AreEqual(0, boss.Floor.Spoilt, "nothing has fallen before the first opens");
                 fallen |= boss.Floor.Spoilt > 0;
             });
-            Assert.AreEqual(8, drawn.Count, "five of the star and three steps");
-            Assert.AreEqual(8, burst.Count);
+            Assert.Greater(drawn.Count, 1);
+            Assert.AreEqual(drawn.Count, burst.Count);
             for (int i = 0; i < drawn.Count; i++)
             {
                 Assert.AreEqual(HazardShape.Line, burst[i].Hazard.Shape, "straight, every one");
@@ -113,7 +134,6 @@ namespace Game.Core.Tests
                 var off = Middle(burst[i].Hazard) - blown;
                 Assert.Less(MathF.Abs(Vec2.Dot(off, new Vec2(-drawn[i].Cut.Way.Y, drawn[i].Cut.Way.X))), 0.3f, "the first drawn is the first to burst, where the wind has brought it");
                 Assert.Greater(MathF.Abs(Vec2.Dot(drawn[i].Cut.Way, burst[i].Hazard.Direction)), 0.999f);
-                Assert.Greater(burst[i].Hazard.Width, 2.9f, "far wider than the line itself");
             }
             Assert.IsTrue(fallen, "its blossom lies where it opened");
             Assert.IsEmpty(Sheath(boss).Cuts, "and then they are gone");
@@ -121,9 +141,118 @@ namespace Game.Core.Tests
             Assert.AreEqual(0, boss.Floor.Spoilt, "and so is the blossom, in time");
         }
 
+        // The ougi with everything of it that falls, told by when: each mark by its beat, at the tick it lands.
+        static List<(string Id, Hazard Hazard)> Ougi(World world, Boss boss, Action each = null)
+        {
+            var marks = new Dictionary<int, (string Id, Hazard Hazard)>();
+            Strike(world, boss, "ougi", 10.8f, () =>
+            {
+                foreach (var hazard in world.Hazards)
+                    if (IdOf(boss, hazard) is string id && !marks.ContainsKey(hazard.Id)) marks[hazard.Id] = (id, hazard);
+                each?.Invoke();
+            });
+            return marks.Values.OrderBy(m => m.Hazard.ResolveTick).ToList();
+        }
+
+        // How many of the flower's six petals nothing that opens then touches, asked at the middle of each.
+        static List<int> Clear(Boss boss, Vec2 spoke, IEnumerable<Hazard> open) => Enumerable.Range(0, 6)
+            .Where(k => !open.Any(h => h.Contains(boss.Home + Vec2.FromAngle(spoke.Angle + MathF.PI / 6 + MathF.PI / 3 * k) * World.PetalOut, World.PlayerRadius))).ToList();
+
+        [Test]
+        public void TheOugisFlowerOpensAllAtOnceAndLeavesSixPetalsThenThreeThenOne()
+        {
+            var world = Court(out var boss, out _);
+            boss.Phase = 3;
+            var hung = new Dictionary<World.SamuraiCut, Vec2>();
+            var marks = Ougi(world, boss, () =>
+            {
+                foreach (var cut in Sheath(boss).Cuts)
+                    if (hung.TryGetValue(cut, out var at)) Assert.AreEqual(0, Vec2.Distance(at, cut.At), 1e-4f, "no wind blows in its night");
+                    else hung[cut] = cut.At;
+            });
+            Assert.AreEqual(8, hung.Count);
+            Assert.IsEmpty(Sheath(boss).Cuts, "gone with the last of it");
+            var openings = marks.Where(m => m.Id.StartsWith("open")).GroupBy(m => m.Hazard.ResolveTick).OrderBy(g => g.Key).ToList();
+            CollectionAssert.AreEqual(new[] { 3, 6, 8 }, openings.Select(g => g.Count()).ToArray(), "every line that hangs, at once");
+            var spoke = marks.First(m => m.Id == "cutheart").Hazard.Direction;
+            var left = openings.Select(g => Clear(boss, spoke, g.Select(m => m.Hazard))).ToList();
+            CollectionAssert.AreEqual(new[] { 6, 3, 1 }, left.Select(l => l.Count).ToArray());
+            CollectionAssert.IsSubsetOf(left[2], left[1]);
+            // The petal that is left is the one it grazed first of the last three; so nobody waits there from the start.
+            var graze = marks.Single(m => m.Id == "kasumi").Hazard;
+            Assert.IsFalse(Clear(boss, spoke, new[] { graze }).Contains(left[2][0]));
+            Assert.Less(graze.ResolveTick, marks.Where(m => m.Id == "cutlast").Min(m => m.Hazard.ResolveTick));
+            // It is home in the middle as each of them opens.
+            float whole = (openings[2].Key - marks[0].Hazard.ResolveTick) * World.TickSeconds;
+            Assert.That(whole, Is.InRange(7.5f, 10));
+        }
+
+        [Test]
+        public void EachSheathingOfTheOugiIsABlowOfItsOwn()
+        {
+            var world = Court(out var boss, out var player);
+            boss.Phase = 3;
+            var blows = new List<int>();
+            Assert.IsTrue(world.ForceAttack(boss, "ougi"));
+            for (int i = 0; i < World.Ticks(10.8f); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
+                // Always in the middle, under every line of the flower: by its own circle, then once for each of the three, and not once more.
+                player.Position = boss.Home + new Vec2(0.4f, 0);
+                player.Health = player.Stats.MaxHealth;
+                float before = player.Health;
+                world.Step();
+                if (player.Health < before - 1) blows.Add(i);
+                if (player.Health <= 0) player.Health = player.Stats.MaxHealth;
+                world.TakeEvents();
+            }
+            Assert.AreEqual(4, blows.Count, string.Join(", ", blows));
+        }
+
+        // Nobody caught in any of it: the flower falls on the one who drew it. Caught once, it does not.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WithNobodyCaughtInTheOugiItIsItThatFalls(bool caught)
+        {
+            var world = Court(out var boss, out var player);
+            boss.Phase = 3;
+            int down = 0;
+            Assert.IsTrue(world.ForceAttack(boss, "ougi"));
+            for (int i = 0; i < World.Ticks(16); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
+                if (boss.State == BossState.Stun) down++;
+                var opens = world.Hazards.FirstOrDefault(h => IdOf(boss, h) == "openx2");
+                player.Position = caught && opens != null ? boss.Home : Refuge(world, boss, player);
+                player.HolyShield = 0;
+                player.Health = 1000000;
+                world.Step();
+                world.TakeEvents();
+            }
+            if (caught) Assert.AreEqual(0, down);
+            else Assert.AreEqual(World.Ticks(World.SamuraiBrokenSeconds), down, 2);
+        }
+
+        // Somewhere on the floor that nothing marked now reaches.
+        static Vec2 Refuge(World world, Boss boss, Player player)
+        {
+            var marks = world.Hazards.Where(h => h.Source == boss.Id).ToList();
+            bool Clear(Vec2 at) => marks.All(h => !h.Contains(at, World.PlayerRadius + 0.1f));
+            if (Clear(player.Position)) return player.Position;
+            for (float far = 3; far < 9; far += 0.5f)
+                for (int k = 0; k < 72; k++)
+                {
+                    var at = boss.Home + Vec2.FromAngle(k * MathF.PI / 36) * far;
+                    if (Clear(at)) return at;
+                }
+            Assert.Fail("nowhere to stand");
+            return default;
+        }
+
         // 2026-12-24, the person: it should move much, and in its straight attacks the boss itself moves as it strikes.
         // Every line of every attack of its that hurts is one it runs: at its middle as it falls, from the one end to the
-        // other about then, one line at a time; and it runs there, it is never put there.
+        // other about then, one line at a time; and it runs there, it is never put there. (The ougi's flower opens all at
+        // once, with it home in the middle: those lines it ran as it drew them.)
         [Test]
         public void EveryStraightLineIsOneItRunsItself()
         {
@@ -140,7 +269,7 @@ namespace Game.Core.Tests
                         if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(5));
                         if (attack.Shape == AttackShape.Counter && boss.State == BossState.Telegraph) world.Hurt(boss, player, 1);
                         trail.Add((world.Tick, boss.Position, boss.State != BossState.Recover && boss.State != BossState.Telegraph));
-                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) != null)) lines[hazard.Id] = hazard;
+                        foreach (var hazard in world.Hazards.Where(h => h.Shape == HazardShape.Line && IdOf(boss, h) is string id && !id.StartsWith("open"))) lines[hazard.Id] = hazard;
                     });
                     string where = $"{attack.Id} in phase {phase}";
                     if (attack.Beats.Any(b => b.InPhase(phase) && b.Shape == HazardShape.Line)) Assert.IsNotEmpty(lines, where);

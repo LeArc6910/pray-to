@@ -301,8 +301,9 @@ namespace UnityEngine
     {
         internal static readonly List<Renderer> Renderers = new List<Renderer>();
 
-        // The camera's view, pixels rows from the top.
-        public static Color32[] Draw(Camera camera, int width, int height, float pixelsPerUnit)
+        // The camera's view, pixels rows from the top. What is laid on the picture itself and not in the world (the orders
+        // from held on) was placed for a camera this far from this one.
+        public static Color32[] Draw(Camera camera, int width, int height, float pixelsPerUnit, int held = int.MaxValue, Vector3 from = default)
         {
             var into = new Color32[width * height];
             for (int i = 0; i < into.Length; i++) into[i] = new Color32(0, 0, 0, 255);
@@ -311,7 +312,8 @@ namespace UnityEngine
             float bottom = MathF.Round(camera.transform.position.y * pixelsPerUnit) - height / 2;
             foreach (var r in Renderers.Where(r => r.Shown).Select((r, i) => (r, i)).OrderBy(p => p.r.sortingOrder).ThenBy(p => p.i).Select(p => p.r).ToList())
             {
-                if (r is SpriteRenderer s) DrawSprite(s, into, width, height, pixelsPerUnit, left, bottom);
+                bool own = r.sortingOrder >= held;
+                if (r is SpriteRenderer s) DrawSprite(s, into, width, height, pixelsPerUnit, own ? left + MathF.Round(from.x * pixelsPerUnit) : left, own ? bottom + MathF.Round(from.y * pixelsPerUnit) : bottom);
                 else if (r is TilemapRenderer t) t.Draw(into, width, height, pixelsPerUnit, left, bottom);
             }
             return into;

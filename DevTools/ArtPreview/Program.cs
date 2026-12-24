@@ -186,6 +186,9 @@ namespace Game.Client
                 return R4bPreview.Write(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "r4b"),
                     TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Chapel, 0, 0)), TileArt.Ground(TileArt.ArenaIndex(ArenaKind.Altar, 0, 0))) ? 0 : 1;
             }
+            // One or more songs by the start of their name: --only music boss_shrine_samurai (all of them without a name).
+            if (args.Length >= 2 && args[0] == "--only" && args[1] == "music")
+                return WriteMusic(Path.Combine(FindFolder(Path.Combine("DevTools", "ArtPreview")), "out", "music"), args.Length > 2 ? args[2] : "") ? 0 : 1;
             if (args.Length == 2 && args[0] == "--only" && args[1] == "sounds")
             {
                 // --only sounds: just the sound effects as WAV (out/sounds/), with the length and loudness check.
@@ -588,7 +591,7 @@ namespace Game.Client
 
         // Every tune and ambience loop to music/<name>.wav. Each must be a real loop (a few seconds at least), in
         // range, and must run on from its end into its start without a jump.
-        static bool WriteMusic(string folder)
+        static bool WriteMusic(string folder, string named = "")
         {
             Directory.CreateDirectory(folder);
             bool fine = true;
@@ -598,9 +601,11 @@ namespace Game.Client
                 .SelectMany(t => new[] { Song.Field(t), Song.Field(t, battle: true) })
                 .Concat(MusicArt.PlaceTunes.Select(t => Song.Field(t, night: true)))
                 .Concat(BossIds.SelectMany(id => Enumerable.Range(1, MusicArt.BossPhases).Select(phase => Song.Of(id, phase))))
+                .Append(Song.Finale("shrine_samurai"))
+                .Where(song => song.Key.StartsWith(named, StringComparison.Ordinal))
                 .ToList();
             var loops = songs.Select(song => (song.Key, MusicArt.Make(song)))
-                .Concat(((Ambience[])Enum.GetValues(typeof(Ambience))).Select(a => ("ambience_" + a, MusicArt.Make(a))))
+                .Concat(((Ambience[])Enum.GetValues(typeof(Ambience))).Where(a => ("ambience_" + a).StartsWith(named, StringComparison.Ordinal)).Select(a => ("ambience_" + a, MusicArt.Make(a))))
                 .ToList();
             // A field's two versions, and a boss's first two phases, must line up sample for sample (Music plays one
             // on from the other's place).

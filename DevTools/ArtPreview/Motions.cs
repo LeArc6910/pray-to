@@ -1235,8 +1235,10 @@ namespace Game.Client
                 rest.Concat(Enumerable.Range(0, SamuraiArt.KiaiRise).Select(f => S(SamuraiPose.Kiai, f, 0.035f))).Concat(Enumerable.Range(SamuraiArt.KiaiRise, 4).Select(f => S(SamuraiPose.Kiai, f, 0.12f))),
                 // The entrance (arenas.csv, 3.6 s): up from sitting on its heels, the hand to the hilt.
                 new[] { S(SamuraiPose.Seiza, 0, 0.6f) }.Concat(Run(SamuraiPose.Seiza, 0.12f)).Concat(rest),
+                // The collapse after its finisher: down on a knee, two breaths.
+                rest.Concat(Run(SamuraiPose.Broken, 0.05f)).Concat(Enumerable.Range(SamuraiArt.BrokenFall, SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall).Select(f => S(SamuraiPose.Broken, f, 0.15f))),
             };
-            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter" }, rows.Select(r => r.ToList()).ToArray(), arena,
+            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken" }, rows.Select(r => r.ToList()).ToArray(), arena,
                 SamuraiArt.Width, SamuraiArt.Height, 7);
         }
 

@@ -139,6 +139,10 @@ namespace Game.Client
             if (gathering && (FinisherStage == FinisherBeat.Release || FinisherStage == FinisherBeat.After)
                 && _finisherAttack == active.Value.BossAttack && _finisherBody == active.Value.Id && active.Value.BossAttack.Recall)
                 gathering = false;
+            // The samurai's ougi goes on for ten seconds after its first cut: all of it is gathering, and it goes off once,
+            // as the last of its lines come open (WorldView.ShrineSamurai.Night.cs).
+            TrackOugi(active);
+            if (OugiRuns) gathering = true;
             if (gathering)
             {
                 var view = active.Value;
@@ -149,7 +153,7 @@ namespace Game.Client
                     _finisherBody = view.Id;
                     _finisherAt = Time.time;
                     _finisherWound = -1;
-                    _finisherTelegraph = (_others.TryGetValue(view.Id, out var b) ? TelegraphOf(b, view.BossAttack) : Mathf.Max(0.1f, view.BossAttack.Telegraph))
+                    _finisherTelegraph = OugiSeconds(view.BossAttack) is float whole ? whole + (view.BossState == BossState.Announce ? World.AnnounceSeconds : 0) : (_others.TryGetValue(view.Id, out var b) ? TelegraphOf(b, view.BossAttack) : Mathf.Max(0.1f, view.BossAttack.Telegraph))
                         + (view.BossState == BossState.Announce ? World.AnnounceSeconds : 0);
                     FinisherBoss = view.Boss.Id;
                     FinisherWeak = IsWeakFinisher(view.BossAttack, view.Boss);
@@ -168,7 +172,7 @@ namespace Game.Client
                 foreach (var pair in _landed)
                 {
                     var state = pair.Value.State;
-                    if (pair.Value.Time < _finisherWound - 0.2f || !state.Harmful || state.Warning == AttackWarning.Safe || AttackOf(state) != _finisherAttack) continue;
+                    if (pair.Value.Time < _finisherWound - 0.2f || !state.Harmful || state.Warning == AttackWarning.Safe || AttackOf(state) != _finisherAttack || OugiHolds(state)) continue;
                     GoOff(new Vector3(state.Position.X, state.Position.Y, 0), true, Mathf.Atan2(state.Direction.Y, state.Direction.X) * Mathf.Rad2Deg);
                     break;
                 }
@@ -199,11 +203,13 @@ namespace Game.Client
                 _ => 0,
             };
             weight = weight * weight * (3 - 2 * weight);
-            float dark = FinisherWeak ? WeakDark : FinisherDark;
+            bool night = _finisherAttack?.Id == OugiId;
+            // Its night is the dark already, and has a song of its own.
+            float dark = night ? OugiDark : FinisherWeak ? WeakDark : FinisherDark;
             float fill = FinisherStage == FinisherBeat.Gather ? Mathf.Lerp(0.4f, 1, Mathf.Clamp01(since / _finisherTelegraph)) : 1;
             FinisherDim = FinisherStage == FinisherBeat.None ? 0 : dark * weight * fill;
             if (FinisherDim > 0) Dim(FinisherDim, FinisherColor(FinisherBoss));
-            MusicLowered = Mathf.Lerp(1, FinisherWeak ? 0.55f : 0.35f, weight);
+            MusicLowered = night ? 1 : Mathf.Lerp(1, FinisherWeak ? 0.55f : 0.35f, weight);
             // The view draws back only while the frame is on and motion is allowed.
             float target = Settings.ReduceMotion || !_finisherFocused ? 0 : weight;
             _drawBack = Mathf.MoveTowards(_drawBack, target, deltaTime * 3);
@@ -216,25 +222,30 @@ namespace Game.Client
                 float heat = Mathf.Clamp01(since / _finisherTelegraph) * (0.35f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 10)));
                 // The whale keeps its stars: a fainter light over so large a body, and none once its breath is out.
                 if (glowing.Boss?.Id == WhaleId) heat = BreathOf() != null ? 0 : heat * 0.4f;
+                // Over the whole of the ougi she would be a white shape: only just before the last sheathing.
+                if (night) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 var glow = body.Glow.color;
                 body.Glow.color = new Color(1, 1, 1, Mathf.Max(glow.a, heat));
             }
+            DrawOugiNight(deltaTime);
         }
 
         // A blow of a finisher landing: the first sets it off.
         void FinisherLanded(HazardState hazard)
         {
+            if (OugiHolds(hazard)) return;
             // A procession's lances land one by one while it still winds up (boost heralds, finisher review B): the
             // frame holds through them and goes off as the wind-up ends.
             if (ActiveBoss is EntityView throwing && throwing.BossState == BossState.Telegraph && throwing.BossAttack?.Heralds > 0) return;
-            if (FinisherStage == FinisherBeat.Gather) GoOff(new Vector3(hazard.Position.X, hazard.Position.Y, 0), true, Mathf.Atan2(hazard.Direction.Y, hazard.Direction.X) * Mathf.Rad2Deg);
+            bool night = _finisherAttack?.Id == OugiId;
+            if (FinisherStage == FinisherBeat.Gather) GoOff(night ? _finisherFocus : new Vector3(hazard.Position.X, hazard.Position.Y, 0), true, Mathf.Atan2(hazard.Direction.Y, hazard.Direction.X) * Mathf.Rad2Deg);
         }
 
         // Any blow of the gathering boss once its wind-up is over (one whose landing is no warning's, as the
         // samurai's thousand flashes): it goes off where the boss stands.
         void FinisherImpact(int source)
         {
-            if (FinisherStage != FinisherBeat.Gather || _finisherWound < 0 || source != _finisherBody) return;
+            if (FinisherStage != FinisherBeat.Gather || _finisherWound < 0 || source != _finisherBody || _finisherAttack?.Id == OugiId) return;
             var at = _others.TryGetValue(source, out var body) ? body.Position : _finisherFocus;
             GoOff(at, true, ActiveBoss is EntityView view ? Mathf.Atan2(view.Facing.Y, view.Facing.X) * Mathf.Rad2Deg : 270);
         }
@@ -253,6 +264,7 @@ namespace Game.Client
             // The whole room lit for a moment.
             if (light) _blastLights.Add((new Vec2(at.x, at.y), 9, new Rgba((int)(color.r * 255), (int)(color.g * 255), (int)(color.b * 255)), Time.time));
             OwnRelease(at, way);
+            if (_finisherAttack?.Id == OugiId) OugiEnds(true);
         }
 
         // ---- a boss's own effects on the beats (F2) ----
@@ -357,13 +369,15 @@ namespace Game.Client
         void OwnGather(EntityView boss, float progress)
         {
             if (!Feel.Bits || !(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own)) return;
+            FinisherOwnGather++;
+            // The ougi's is the night itself; a ring of blossom round the arena would lie over its warnings.
+            if (_finisherAttack.Id == OugiId) return;
             var feet = new Vector3(boss.Position.X, boss.Position.Y, 0);
             var at = own.GatherAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : feet + new Vector3(0, own.GatherAt == FxAt.Heart ? own.Lift : 0, 0);
             _bossDraws.Add((own.Gather, new BossContext
             {
                 Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak,
             }, at));
-            FinisherOwnGather++;
         }
 
         // Going off, and what it leaves: at the boss's feet, the arena's middle or where the blow landed.

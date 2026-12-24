@@ -693,11 +693,12 @@ namespace Game.Client
             int sector = SectorOf(facing);
             var pose = SamuraiPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % SamuraiArt.FramesOf(SamuraiPose.Idle);
+            _samuraiLoud = attack == null || IsFinisher(attack) ? 1 : 0;
             _samuraiWind = World.BlossomWind(Mathf.Clamp(body.BossPhase, 1, 3));
             if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
             TrackSamuraiBlows();
             // Asked also while it runs its lines: the sheathing clicks on the way (WorldView.ShrineSamurai.cs).
-            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
+            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Stun && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -724,6 +725,14 @@ namespace Game.Client
                 pose = body.BossState == BossState.Charge || SamuraiCutsAsItRuns() ? SamuraiPose.Dash : SamuraiPose.Rush;
                 sector = SectorOf(facing);
                 frame = Mathf.FloorToInt(Time.time * 32) % SamuraiArt.FramesOf(pose);
+            }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its own flower fell on it (World.SamuraiBrokenSeconds): down on a knee over its own blade.
+                pose = SamuraiPose.Broken;
+                float down = SamuraiArt.BrokenFall * SamuraiArt.FrameSeconds(pose, 0);
+                frame = since < down ? Mathf.FloorToInt(since / SamuraiArt.FrameSeconds(pose, 0)) : SamuraiArt.BrokenFall
+                    + Mathf.FloorToInt((since - down) / SamuraiArt.FrameSeconds(pose, SamuraiArt.BrokenFall)) % (SamuraiArt.FramesOf(pose) - SamuraiArt.BrokenFall);
             }
             else if (stroke)
             {
@@ -928,9 +937,9 @@ namespace Game.Client
         {
             // A long lunge into the cut and a white flash of the whole screen.
             body.LungeReach = 6;
-            ScreenFlash(new Color(1, 1, 1, 0.35f), 0.09f);
+            ScreenFlash(new Color(1, 1, 1, 0.35f * Press(SoftFlash)), 0.09f);
             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, DrawStop);
-            _shake = Mathf.Max(_shake, 0.18f);
+            _shake = Mathf.Max(_shake, 0.18f * Press(SoftShake));
             Hear(Sound.Heavy, body.Position, 1);
             Hear(Sound.Crit, body.Position, 0.6f);
             // Blossom blown off the draw: a few petals only, and those thrown back behind it, so the blade stays clear
@@ -981,7 +990,7 @@ namespace Game.Client
                     if (i % 2 == 0) Petals(at, normal * (i % 4 == 0 ? 1 : -1), 1, 3.2f, 1.2f, 0.2f);
                 }
                 AddFlash(middle, Mathf.Min(2.4f, length * 0.35f) * heavy, PetalColor, FlashKind.Burst);
-                _shake = Mathf.Max(_shake, 0.16f * heavy);
+                _shake = Mathf.Max(_shake, 0.16f * heavy * Press(SoftShake));
                 Hear(Sound.Hit, middle, 0.8f);
             });
         }
@@ -1024,7 +1033,7 @@ namespace Game.Client
                 }
                 var heart = at + along.normalized * (radius * 0.85f);
                 AddFlash(heart, Mathf.Min(2.4f, radius * 0.6f) * heavy, PetalColor, FlashKind.Burst);
-                _shake = Mathf.Max(_shake, 0.2f * heavy);
+                _shake = Mathf.Max(_shake, 0.2f * heavy * Press(SoftShake));
                 Hear(Sound.Hit, heart, 0.9f);
             });
         }

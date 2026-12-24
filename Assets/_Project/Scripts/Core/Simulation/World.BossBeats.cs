@@ -103,6 +103,11 @@ namespace Game.Core
             var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
+            if (boss.Device != null && boss.Device.Anew(beat, run))
+            {
+                score.Group = 0;
+                score.Struck.Clear();
+            }
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             void Lay(Vec2 at, Vec2 way, float size, float width, HazardShape? shape = null)
