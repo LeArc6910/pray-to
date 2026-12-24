@@ -19,6 +19,15 @@ namespace Game.Core
         public const float DrummerShare = 0.012f;
         public const float DrummerBack = 18, DrumLate = 0.7f;
 
+        // How long he is down when nobody more than half the party fell to it (Docs/BossUltimate.md 3).
+        public const float CavalryBrokenSeconds = 3, VolleyBrokenSeconds = 5;
+
+        static partial void MadGeneralUltimates(UltimateBook book)
+        {
+            book.Add("mad_general", "ghost_cavalry", new UltimateRule { Last = "rank4", Anew = new[] { "rank", "rank3", "wheel" }, DownSeconds = CavalryBrokenSeconds });
+            book.Add("mad_general", "meteors", new UltimateRule { Last = "aimc", Anew = new[] { "aim", "aimb", "aimc" }, DownSeconds = VolleyBrokenSeconds });
+        }
+
         internal sealed class GhostCompany : BossDevice
         {
             // A step of the march and as deep a squad; how wide a squad's front is and from one squad to the next.
@@ -43,6 +52,14 @@ namespace Game.Core
             // The horse: a beat's way down the field, how far it swings to a side, the beats from one bend to the next of the
             // same side, and how many beats before its prey it sets out.
             const float RideStride = 4.6f, RideSwing = 4.6f, RideBends = 6, RideHalf = 3, RideFront = 4.8f;
+
+            // The finisher's ranks: a file's width, the files that ride side by side, and the one beside them whose horse has
+            // lost its master and carries no lance.
+            const float RankFile = 3.4f;
+            const int RankFiles = 3;
+            // The four squads of archers about their prey: how far off they stand, and how much ground at their feet their
+            // arrows fly over.
+            const float BowsOff = 6.4f, BowsNear = 4.6f;
 
             Vec2 _way = new Vec2(1, 0), _pivot;
             float _shift;
@@ -147,6 +164,19 @@ namespace Game.Core
                         Add(squads, _pivot + _way * ahead + Across(_way) * (_shift + over + file * File), _way, Stride, Front);
                 }
                 return squads;
+            }
+
+            // That way, or back if that is where the rock is nearer.
+            Vec2 Inward(Vec2 from, Vec2 way) => Vec2.Dot(Boss.Home - from, way) < -2 ? way * -1 : way;
+
+            // What a squad of archers standing off that way takes: all beyond the ground at its feet, and the camp behind it.
+            void Loosed(List<DeviceSpot> squads, Vec2 off)
+            {
+                float reach = Boss.ArenaRadius * 2 + 2;
+                var over = Across(off);
+                var middle = _pivot + over * Vec2.Dot(Boss.Home - _pivot, over);
+                squads.Add(new DeviceSpot(middle + off * (BowsOff - BowsNear), off * -1, reach, reach));
+                squads.Add(new DeviceSpot(middle + off * BowsOff, off, reach, reach));
             }
 
             // Where the horse's head is at a beat, counted from the one it goes over its prey.
@@ -329,6 +359,69 @@ namespace Game.Core
                         var to = Bend(step + 1 - RideHalf);
                         var along = to - from;
                         if (Boss.Arena.Holds((from + to) * 0.5f, 1.2f)) squads.Add(new DeviceSpot(from - along.Normalized * 0.5f, along.Normalized, along.Length + 1, RideFront));
+                        return squads;
+                    }
+
+                    // The whole field ridden down, rank after rank, there and back: three files of lances and a horse without a
+                    // rider, over and over from rock to rock. Where that horse runs nobody is struck, and with each rank it
+                    // is one file further over, and the other way about once the rock is near.
+                    case "rank":
+                    case "wheel":
+                    {
+                        if (step == 0)
+                        {
+                            _way = name == "rank" ? Toward(target, Boss.Position) : Turned(_way, 90 * _side);
+                            _pivot = prey;
+                            float room = Vec2.Dot(Boss.Home - prey, Across(_way));
+                            if (MathF.Abs(room) > RankFile) _side = room < 0 ? -1 : 1;
+                        }
+                        const float squad = RankFile * RankFiles, period = squad + RankFile;
+                        float reach = Boss.ArenaRadius + 4;
+                        var over = Across(_way);
+                        var way = step % 2 == 0 ? _way : _way * -1;
+                        // Where the riderless file is, from the middle of the field.
+                        float free = Vec2.Dot(_pivot - Boss.Home, over);
+                        for (int i = 0, side = _side; i <= step; i++)
+                        {
+                            if (MathF.Abs(free + side * RankFile) > Boss.ArenaRadius - RankFile) side = -side;
+                            free += side * RankFile;
+                        }
+                        free -= MathF.Floor((free + reach) / period) * period;
+                        for (float middle = free - period / 2; middle - squad / 2 < reach; middle += period)
+                            squads.Add(new DeviceSpot(Boss.Home + over * middle - way * reach, way, reach * 2, squad));
+                        return squads;
+                    }
+
+                    // One of them cuts across the ranks, over whoever was hiding by that horse.
+                    case "flank":
+                    {
+                        var way = Across(_way) * (step % 2 == 0 ? _side : -_side);
+                        squads.Add(new DeviceSpot(prey - way * (LanceLong / 2), way));
+                        return squads;
+                    }
+
+                    // The squads he points at loose, and theirs is the whole field but the ground at their own feet: the camp
+                    // is on fire behind them, and what they shoot comes down far off. One; two at once, and only the corner
+                    // between them is left; then two again, and at once the third with one of those, the next corner over.
+                    case "aim":
+                    case "aimb":
+                    case "aimc":
+                    {
+                        _pivot = prey;
+                        if (name == "aimc")
+                        {
+                            // The far side of the first, or where that is rock the far side of the other.
+                            if (Boss.Arena.Holds(prey - _way * BowsOff, 0)) (_way, _side) = (_way * -1, -_side);
+                            else _side = -_side;
+                        }
+                        else
+                        {
+                            if (name == "aim") _way = Toward(target, Boss.Position);
+                            _way = Inward(prey, _way);
+                            _side = Vec2.Dot(Inward(prey, Across(_way) * _side), Across(_way)) < 0 ? -1 : 1;
+                        }
+                        Loosed(squads, _way);
+                        if (name != "aim") Loosed(squads, Across(_way) * _side);
                         return squads;
                     }
 

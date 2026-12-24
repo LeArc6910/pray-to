@@ -398,5 +398,124 @@ namespace Game.Core.Tests
                 Assert.Less(turns.Max(Math.Abs), 60, "round, not a zigzag");
             }
         }
+
+        // The cavalry's last ranks (Docs/BossUltimate.md): the whole field is ridden down but the file where a horse runs with
+        // nobody on it, and at the next rank that is the file beside it.
+        [Test]
+        public void WhereTheRiderlessHorseRunsNobodyIsStruck([Values(2, 3)] int phase, [Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Camp(out var boss, out _, phase, seed);
+            var marks = Strike(world, boss, "ghost_cavalry", 14);
+            var ranks = Steps(marks, "rank", "wheel");
+            Assert.AreEqual(phase == 2 ? 4 : 6, ranks.Count);
+            var free = new List<List<float>>();
+            Vec2 way = ranks[0][0].Direction;
+            for (int i = 0; i < ranks.Count; i++)
+            {
+                string which = $"rank {i}";
+                var on = ranks[i][0].Direction;
+                Assert.IsTrue(ranks[i].All(h => Vec2.Dot(h.Direction, on) > 0.99f), $"{which}: all one way");
+                bool turned = Math.Abs(Vec2.Dot(on, way)) < 0.5f;
+                if (turned) (way, free) = (on, new List<List<float>>());
+                var over = new Vec2(-way.Y, way.X);
+                int spots = 0, safe = 0;
+                var files = new List<float>();
+                for (float a = -11; a <= 11; a += 0.25f)
+                {
+                    var spot = boss.Home + over * a;
+                    spots++;
+                    if (ranks[i].Any(h => In(h, spot))) continue;
+                    safe++;
+                    files.Add(a);
+                }
+                Assert.IsNotEmpty(files, $"{which}: somewhere to go");
+                Assert.Less(safe, spots * 0.4f, $"{which}: and not much");
+                // One file over: what was free a rank ago is ridden down now, and what is free now is beside it.
+                if (free.Count > 0)
+                {
+                    var before = free[free.Count - 1];
+                    Assert.Less(files.Count(a => before.Any(b => Math.Abs(a - b) < 0.1f)), 4, $"{which}: not the same file again");
+                    Assert.IsTrue(files.Any(a => before.Any(b => Math.Abs(a - b) < 0.6f)), $"{which}: the next one");
+                    Assert.Less(Vec2.Dot(on, ranks[i - 1][0].Direction), -0.9f, $"{which}: back the way the last came");
+                }
+                free.Add(files);
+            }
+        }
+
+        // The volley: he points at a squad and its arrows fall far off, so the ground at its feet is left. Of two at once the
+        // corner between them, and then a corner beside that.
+        [Test]
+        public void OnlyAtTheFeetOfThoseHePointsAtDoNoArrowsFall([Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Camp(out var boss, out _, 3, seed);
+            var volleys = Strike(world, boss, "meteors", 12).Where(m => m.Beat != null && m.Beat.StartsWith("aim")).GroupBy(m => m.Beat).Select(g => g.Select(m => m.Hazard).ToList()).ToList();
+            Assert.AreEqual(3, volleys.Count);
+            Assert.AreEqual(new[] { 2, 4, 4 }, volleys.Select(v => v.Count).ToArray(), "two marks a squad: before it and at its back");
+            var left = new List<List<Vec2>>();
+            foreach (var volley in volleys)
+            {
+                var spots = new List<Vec2>();
+                int all = 0;
+                for (float x = -12; x <= 12; x += 0.5f)
+                    for (float y = -12; y <= 12; y += 0.5f)
+                    {
+                        var spot = boss.Home + new Vec2(x, y);
+                        if (!boss.Arena.Holds(spot, 0.5f)) continue;
+                        all++;
+                        if (!volley.Any(h => In(h, spot))) spots.Add(spot);
+                    }
+                Assert.IsNotEmpty(spots);
+                Assert.Less(spots.Count, all * (left.Count == 0 ? 0.3f : 0.12f));
+                left.Add(spots);
+            }
+            Assert.IsFalse(left[2].Any(spot => left[1].Contains(spot)), "the last corner is another");
+        }
+
+        // Every warning of a finisher is as long as the frame asks, and what it adds is of no smaller share than its first half.
+        [Test]
+        public void ItsFinishersAreToldOfAndItFallsWhenNobodyDoes()
+        {
+            var general = Bosses.Staged.Find("mad_general");
+            foreach (var (id, down) in new[] { ("ghost_cavalry", 3f), ("meteors", 5f) })
+            {
+                var attack = general.Attacks.Single(a => a.Id == id);
+                Assert.IsTrue(attack.Beats.All(b => b.Tell >= 0.8f), id);
+                var rule = World.UltimateOf("mad_general", id);
+                Assert.IsNotNull(rule, id);
+                Assert.AreEqual(down, rule.DownSeconds, id);
+                Assert.IsTrue(attack.Beats.Any(b => b.Id == rule.Last), id);
+                Assert.IsTrue(rule.Anew.All(beat => attack.Beats.Any(b => b.Id == beat)), id);
+            }
+        }
+
+        // Out of all of it, he is down for so long; under one of its marks, he is not.
+        [TestCase("ghost_cavalry", 2, null, 3f)]
+        [TestCase("ghost_cavalry", 3, null, 3f)]
+        [TestCase("ghost_cavalry", 2, "rank4", 0f)]
+        [TestCase("meteors", 3, null, 5f)]
+        [TestCase("meteors", 3, "aimc", 0f)]
+        public void WithNobodyCaughtItIsHeThatFalls(string id, int phase, string by, float seconds)
+        {
+            var world = Camp(out var boss, out var player, phase, 5);
+            var attack = boss.Definition.Attacks.Single(a => a.Id == id);
+            var floor = Enumerable.Range(0, 1600).Select(n => boss.Home + new Vec2(n % 40 / 2f - 9.75f, n / 40 / 2f - 9.75f)).Where(spot => boss.Arena.Holds(spot, 1)).ToList();
+            int down = 0;
+            Assert.IsTrue(world.ForceAttack(boss, id));
+            for (int i = 0; i < World.Ticks(20); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
+                if (boss.State == BossState.Stun) down++;
+                var mark = by == null ? null : world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Beat > 0 && attack.BeatAt(h.Beat)?.Id == by && floor.Any(spot => h.Contains(spot, 0)));
+                var soon = world.Hazards.Where(h => h.Source == boss.Id && h.ResolveTick - world.Tick <= World.Ticks(0.25f)).ToList();
+                bool Clear(Vec2 spot) => soon.All(h => !h.Contains(spot, World.PlayerRadius + 0.1f));
+                if (mark != null) player.Position = floor.First(spot => mark.Contains(spot, 0));
+                else if (!Clear(player.Position)) player.Position = floor.First(Clear);
+                player.HolyShield = 0;
+                player.Health = 1000000;
+                world.Step();
+                world.TakeEvents();
+            }
+            Assert.AreEqual(World.Ticks(seconds), down, 2);
+        }
     }
 }
