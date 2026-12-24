@@ -282,6 +282,7 @@ namespace Game.Core.Tests
         [Test]
         public void ItComesDownOnLampAfterLampAndFromTheNinthAwakeningFeathersFollow()
         {
+            float lands = Attack("lamp_descend").Beats.First(b => b.Id == "land1").Size;
             foreach (var (awakening, follow) in new[] { (0, false), (World.PlumeAwakening, true) })
             {
                 var world = Lair(out var boss, out _, awakening: awakening);
@@ -293,7 +294,7 @@ namespace Game.Core.Tests
                 {
                     foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Id > _before))
                     {
-                        if (h.Shape == HazardShape.Circle && Math.Abs(h.Size - 4.4f) < 0.01f) under.Add(lamps.OrderBy(l => Vec2.Distance(l.Position, h.Position)).First().Id);
+                        if (h.Shape == HazardShape.Circle && Math.Abs(h.Size - lands) < 0.01f) under.Add(lamps.OrderBy(l => Vec2.Distance(l.Position, h.Position)).First().Id);
                         plume |= h.Shape == HazardShape.Ring && h.Size > 15;
                     }
                 });

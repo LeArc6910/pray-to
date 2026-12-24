@@ -171,6 +171,7 @@ namespace Game.Client
                 Molt(feet + wing, 1, 0.5f, false);
             }
 
+            DrawNimbus(body, awake && body.Shape.color.a > 0.5f, _apostleStrokes.Any(s => s.Blow == ApostlePose.Glare && s.Lands > Time.time));
             GuardWings(body, view, winding && attack.Shape == AttackShape.Guard ? since : -1);
 
             var now = (body.BossState, attack?.Id);
@@ -415,6 +416,7 @@ namespace Game.Client
             renderer.color = Color.white;
             renderer.sortingOrder = FootOrder(projectile.Position.Y);
             LampDart(projectile, lit);
+            LayShade(projectile);
             ApostleQuills++;
             return true;
         }
@@ -434,7 +436,7 @@ namespace Game.Client
         readonly List<SkyPlume> _skyPlumes = new List<SkyPlume>();
         readonly HashSet<int> _skyWalls = new HashSet<int>();
 
-        // A wall about to come down: its feathers already on their way, to be in the floor as it lands.
+        // A feather's length of floor about to be struck: the feather itself already on its way, to lie there as it lands.
         void DropPlumes()
         {
             var seen = new HashSet<int>();
@@ -450,27 +452,8 @@ namespace Game.Client
                     SendPlumes(line, id, beat);
                     continue;
                 }
-                if (line.TicksLeft / (float)World.TicksPerSecond > PlumeFalls || !_skyWalls.Add(line.Id)) continue;
-                var from = At3(line.Position);
-                var along = At3(line.Direction);
-                var across = new Vector3(-along.y, along.x, 0);
-                var player = new Vector3(_client.Position.X, _client.Position.Y, 0);
-                float middle = Vector3.Dot(player - from, along);
-                // A band as wide as half the court gets rows; the narrow ones a single row. Only what may be on the screen.
-                float step = line.Width > 3 ? 1.7f : 0.95f;
-                int rows = Mathf.Clamp(Mathf.RoundToInt(line.Width / 1.7f), 1, 5);
-                float side = Vector3.Dot(player - from, across);
-                for (float d = Mathf.Max(0, middle - 9); d < Mathf.Min(line.Size, middle + 9); d += step)
-                    for (int r = 0; r < rows; r++)
-                    {
-                        if (_skyPlumes.Count >= MostPlumes) return;
-                        // The nearest rows of a wide band, counted from its edge toward the player.
-                        float edge = side > 0 ? line.Width / 2 : -line.Width / 2;
-                        float off = rows == 1 ? UnityEngine.Random.Range(-0.3f, 0.3f) * line.Width : edge - Mathf.Sign(edge) * (0.6f + r * 1.7f + UnityEngine.Random.Range(-0.4f, 0.4f));
-                        var at = from + along * (d + UnityEngine.Random.Range(-0.35f, 0.35f)) + across * off;
-                        if (_client.Map.IsSolid(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y))) continue;
-                        FallPlume(at, false, PlumeStands, 0.04f);
-                    }
+                if (line.TicksLeft / (float)World.TicksPerSecond > GreatFalls || !_skyWalls.Add(line.Id)) continue;
+                DropGreatPlume(line, id == "fallen_rain");
             }
             _skyWalls.RemoveWhere(id => !seen.Contains(id));
         }
@@ -488,6 +471,7 @@ namespace Game.Client
         void UpdatePlumes()
         {
             UpdateThrown();
+            UpdateGreatPlumes();
             for (int i = _skyPlumes.Count - 1; i >= 0; i--)
             {
                 var plume = _skyPlumes[i];
@@ -634,6 +618,8 @@ namespace Game.Client
         {
             ApostleQuills = 0;
             SweepDarts();
+            SweepShades();
+            if (_apostleNimbus != null && Time.frameCount > _nimbusDrawn + 1) _apostleNimbus.enabled = false;
             ReadApostleMarks();
             DrawApostleShades();
             if (_bossInView?.Id == ApostleId) DropPlumes();

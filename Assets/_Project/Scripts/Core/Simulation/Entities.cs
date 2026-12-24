@@ -1546,8 +1546,9 @@ namespace Game.Core
         internal int Snuffs { get; set; }
         internal int SplitTicks { get; set; }
         internal float LampReach { get; set; }
-        // Its feathers (World.FallenApostle.Quills.cs): 1 where it lands leaves them stuck, 2 some of them white; the one
-        // this line is for; and whether it spares by a feather's shade from LightAt instead of by a lamp.
+        // Its feathers (World.FallenApostle.Quills.cs): 1 where it lands leaves them stuck, 2 some of them white, 3 shed
+        // beside the way it flew; the one this line calls back, or this shade lies behind; and whether it spares by a
+        // feather's shade from LightAt instead of by a lamp.
         internal byte Pins { get; set; }
         internal int Draws { get; set; }
         internal bool InShade { get; set; }

@@ -3962,14 +3962,16 @@ async function apostle(browser) {
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
     // [attack, name, seconds to its first landing, finisher, phase it belongs to, seconds to its last landing] (the beats: Docs/BossRework.md 4.7)
     const uses = [
-      ['feather_fan', '깃 부채', 0.8, false, 1, 3.1], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 3.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 3],
-      ['feather_ring', '깃 고리', 0.9, false, 1, 3], ['lamp_descend', '석등으로 내려앉기', 0.9, false, 1, 3.5], ['wing_guard', '날개 막기', 1.4, false, 1, 2.9],
-      ['feather_rain', '깃비', 0.9, false, 2, 3.4], ['wing_charge', '날개 돌진', 0.8, false, 2, 3.2], ['fallen_rain', '하늘에서 지는 날개', 1.6, true, 2, 4.6],
-      ['snuff_lamp', '석등 끄기', 1, false, 3, 3.85], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
+      ['feather_fan', '깃 부채', 0.8, false, 1, 3.95], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 4.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 4.2],
+      ['feather_ring', '깃 고리', 0.9, false, 1, 3.45], ['lamp_descend', '석등으로 내려앉기', 0.9, false, 1, 4.3], ['wing_guard', '날개 막기', 1.4, false, 1, 2.9],
+      ['feather_rain', '깃비', 0.9, false, 2, 4.45], ['wing_charge', '날개 돌진', 0.8, false, 2, 5.05], ['fallen_rain', '하늘에서 지는 날개', 1.6, true, 2, 6.35],
+      ['snuff_lamp', '석등 끄기', 1, false, 3, 4.4], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
     // Feathers stand after these, and fly back to the one lamp that burns.
-    const pins = ['feather_fan', 'chase_dash', 'triple_slash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'snuff_lamp', 'fallen_rain'];
+    const pins = ['feather_fan', 'chase_dash', 'triple_slash', 'feather_ring', 'lamp_descend', 'wing_guard', 'feather_rain', 'wing_charge', 'snuff_lamp', 'fallen_rain'];
+    // The lamp blazes in these, and a feather keeps it off (all but the shut wings').
+    const glares = pins.filter(a => a !== 'wing_guard');
     let phase = 1;
     for (const [attack, name, telegraph, strong, from, ends] of uses) {
       if (from > phase) {
@@ -4019,18 +4021,22 @@ async function apostle(browser) {
         const stuck = await game.until(t => t.apostle.quills > 0 && t.apostle.glints > 0, 9000, game.state);
         check(!!stuck, `${name}: 깃털이 박히고 등불 쪽으로 빛이 붙는다 (깃 ${stuck ? stuck.apostle.quills : 0}, 빛 ${stuck ? stuck.apostle.glints : 0})`);
         await shot(`${attack}-stuck`, `${name}: 박힌 깃털과 돌아갈 길`);
+        if (glares.includes(attack)) {
+          const lit = await game.until(t => t.apostle.raysStopped > before.raysStopped, Math.round(ends * 1000 / slow) + 4000, game.state);
+          check(!!lit, `${name}: 석등의 빛이 깃에 막힌다 (막힌 빛살 ${lit ? lit.apostle.raysStopped - before.raysStopped : 0})`);
+          await shot(`${attack}-glare`, `${name}: 석등의 빛과 깃의 그늘`);
+        }
         await game.send('heal');
         const back = await game.until(t => t.apostle.recalled > before.recalled, Math.round(ends * 1000 / slow) + 6000, game.state);
         check(!!back, `${name}: 깃털이 석등으로 되돌아간다 (${back ? back.apostle.recalled - before.recalled : 0})`);
         await shot(`${attack}-hit`, `${name}: 되돌아가는 깃털`);
-      } else {
-        const swung = await game.until(t => t.apostle.swings > before.swings + 1, Math.round(ends * 1000 / slow) + 6000, game.state);
-        check(!!swung, `${name}: 박자마다 몸이 움직인다 (${swung ? swung.apostle.swings - before.swings : 0})`);
-        await shot(`${attack}-hit`, `${name} 터진 순간`);
+        const moved = back ? back.apostle.swings - before.swings : 0;
+        check(moved > 1, `${name}: 박자마다 몸이 움직인다 (${moved})`);
       }
       if (attack === 'fallen_rain') {
         s = await game.until(t => t.apostle.walls >= before.walls + 3, 9000, game.state);
         check(!!s, `하늘에서 지는 날개: 깃의 벽이 이어 떨어진다 (${s ? s.apostle.walls - before.walls : 0})`);
+        check(!!s && s.apostle.greatPlumes > before.greatPlumes, `하늘에서 지는 날개: 큰 깃이 날개로 펼쳐진다 (${s ? s.apostle.greatPlumes - before.greatPlumes : 0})`);
       }
       await game.send('heal');
       await game.until(t => !has(t.bosses, `:${attack}`) || /:Recover/.test(state(t)), 12000, game.state);

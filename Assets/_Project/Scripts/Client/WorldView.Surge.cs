@@ -40,6 +40,8 @@ namespace Game.Client
             var theme = SurgeTheme.Of(boss, attack);
             var form = FieldFormOf(hazard);
             bool ring = form == HazardForm.Donut || form == HazardForm.Gapped;
+            // The lamps' light drops no feathers: motes in it, and nothing dark.
+            if (boss == ApostleId && FallenApostleArt.Glares(beat.Id)) theme = new SurgeTheme(SurgeMotif.Mote, theme.Glow, theme.Glow, theme.Echo);
             return new BossContext
             {
                 Motif = theme.Motif, Ramp = beat.Repeats ? theme.Echo : theme.Ramp, Glow = beat.Repeats ? theme.Echo : theme.Glow, Form = form,

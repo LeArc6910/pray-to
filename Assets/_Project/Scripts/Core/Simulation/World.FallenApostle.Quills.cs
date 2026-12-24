@@ -36,8 +36,8 @@ namespace Game.Core
         // Its shoulders as its wings come down from the sky: how far from the middle of the court.
         const float Shoulders = 9.4f;
         // The feathers shed beside its way across the ring: how many a pass, and how far off its middle.
-        const int ShedQuills = 3;
-        const float ShedAside = 2.3f;
+        public const int ShedQuills = 3;
+        public const float ShedAside = 2.3f;
         // What a mark leaves in the ground (Hazard.Pins).
         const byte PinsPlain = 1, PinsWhite = 2, PinsShed = 3;
         // The light struck to a lamp stays there this long before it moves by itself, and a lamp struck again sooner than

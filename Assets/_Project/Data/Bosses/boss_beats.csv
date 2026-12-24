@@ -234,11 +234,11 @@ fallen_apostle,feather_ring,,white1,0,0.9,ring,boss,any,,,8,4.5,,,,,,,,
 fallen_apostle,feather_ring,,glare,0.95,1.2,cone,lamps,out,180,,26,150,,,,,,,,0.7
 fallen_apostle,feather_ring,,white2,1.9,0.75,ring,target,any,22,,4,0,,,,,,,,
 fallen_apostle,feather_ring,,back2,2.8,0.65,line,feathers,lamp,,,24,1.8,,,,,,,,0.7
-fallen_apostle,lamp_descend,,land1,0,0.9,circle,lamps,out,,,4.4,,,,,3,0.5,,,
+fallen_apostle,lamp_descend,,land1,0,0.9,circle,lamps,out,,,4,,,,,3,0.5,,,
 fallen_apostle,lamp_descend,,pin,0.75,0.9,ring,middle,any,,,5.6,0,,,,,,,,
 fallen_apostle,lamp_descend,,glare,1.7,1.2,cone,lamps,out,180,,26,180,,,,,,,,0.7
-fallen_apostle,lamp_descend,,slam,2.5,0.75,circle,target,any,,,3.6,,,,,,,,,0.7
-fallen_apostle,lamp_descend,,back,3.2,0.65,line,feathers,lamp,,,24,2.4,,,,,,,,0.7
+fallen_apostle,lamp_descend,,slam,2.5,0.75,circle,target,any,,,3.3,,,,,,,,,0.7
+fallen_apostle,lamp_descend,,back,3.2,0.65,line,feathers,lamp,,,24,2,,,,,,,,0.7
 fallen_apostle,lamp_descend,,plume,3.4,0.9,ring,end,any,,,20,7,,,,,,,,
 fallen_apostle,wing_guard,,pin,0,0.8,ring,boss,any,,,8,3.5,,,,,,,,
 fallen_apostle,wing_guard,,back,1.05,0.6,line,feathers,lamp,,,24,1.6,,,,,,,,
@@ -249,7 +249,7 @@ fallen_apostle,feather_rain,,fall2,0.35,0.9,line,middle,any,,-3.3,6.4,2.4,6,,4.2
 fallen_apostle,feather_rain,,pin3,0.7,0.9,line,middle,any,,3.4,5,2.4,5,,4.2,,,,,
 fallen_apostle,feather_rain,,fall4,1.4,0.75,line,middle,any,,-10,6.4,2.4,6,,4.2,,,,,
 fallen_apostle,feather_rain,,fall5,1.75,0.75,line,middle,any,,-3.3,6.4,2.4,5,,4.2,,,,,
-fallen_apostle,feather_rain,,fall6,2.1,0.75,line,middle,any,,3.4,6.4,2.4,6,,4.2,,,,,
+fallen_apostle,feather_rain,,fall6,2.2,0.75,line,middle,any,,3.4,6.4,2.4,6,,4.2,,,,,
 fallen_apostle,feather_rain,,glare,2.3,1.2,cone,lamps,out,180,,26,150,,,,,,,,0.7
 fallen_apostle,feather_rain,,pin7,3,0.75,circle,target,any,,,3.6,,,,,,,,,0.7
 fallen_apostle,feather_rain,,back,3.8,0.65,line,feathers,lamp,,,26,1.8,,,,,,,,0.7

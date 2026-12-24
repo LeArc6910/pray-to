@@ -130,7 +130,7 @@ namespace Game.Client
                     (ApostlePose.FanAim, ApostlePose.Fan), (ApostlePose.DashAim, ApostlePose.Dash), (ApostlePose.SlashAim, ApostlePose.Slash), (ApostlePose.SlashBackAim, ApostlePose.SlashBack),
                     (ApostlePose.SlashDownAim, ApostlePose.SlashDown), (ApostlePose.RingAim, ApostlePose.Ring), (ApostlePose.LeapAim, ApostlePose.LeapLand), (ApostlePose.GuardStance, ApostlePose.GuardParry),
                     (ApostlePose.RainAim, ApostlePose.Rain), (ApostlePose.GlideAim, ApostlePose.Glide), (ApostlePose.WhiteAim, ApostlePose.White), (ApostlePose.SnuffAim, ApostlePose.Snuff),
-                    (ApostlePose.SkyGather, ApostlePose.SkyDive), (ApostlePose.JudgeGather, ApostlePose.Judge),
+                    (ApostlePose.SkyGather, ApostlePose.SkyDive), (ApostlePose.JudgeGather, ApostlePose.Judge), (ApostlePose.GlareAim, ApostlePose.Glare),
                 };
                 var turn = new PixelImage(views.Length * 2 * W, pairs.Length * H);
                 System.Threading.Tasks.Parallel.For(0, pairs.Length, r =>
