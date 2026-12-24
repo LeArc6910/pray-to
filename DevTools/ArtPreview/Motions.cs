@@ -982,11 +982,13 @@ namespace Game.Client
                 Rest().Concat(Run(SpiderPose.Flinch, 0.05f)).Concat(Rest()),
                 Rest(3).Concat(Run(SpiderPose.Die, 0.07f, 3)).Concat(new[] { S(SpiderPose.Die, SpiderArt.FramesOf(SpiderPose.Die) - 1, 0.8f, 3) }),
                 Rest(3).Concat(Run(SpiderPose.Tug, 0.063f, 3)).Concat(Blow(SpiderPose.Snap, 3)).Concat(Rest(3)),
+                // Hauled down off its thread, an ultimate of its broken (out of a pose of the blow, so cut to): flat on its belly, twitching, and up again.
+                Rest(3).Concat(Enumerable.Range(0, SpiderArt.FramesOf(SpiderPose.Broken)).Select(f => S(SpiderPose.Broken, f, 0.07f, 3, f == 0 ? MotionCheck.Kind.Cut : f < SpiderArt.BrokenDown ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal))).Concat(Rest(3)),
                 // The entrance (arenas.csv, 3.4 s): down its thread from the roof, the legs opening, and its threat.
                 Enumerable.Range(0, SpiderArt.FramesOf(SpiderPose.Descend))
                     .Select(f => S(SpiderPose.Descend, f, 0.074f, 1, SpiderArt.Descending(f) ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal)).Concat(Rest()),
             };
-            MotionCheck.Write(folder, "spider", new[] { "walk", "idle", "bite", "stab", "web", "pounce", "spit", "drop", "eightlegs", "screech", "flinch", "die", "pluck", "enter" },
+            MotionCheck.Write(folder, "spider", new[] { "walk", "idle", "bite", "stab", "web", "pounce", "spit", "drop", "eightlegs", "screech", "flinch", "die", "pluck", "broken", "enter" },
                 rows.Select(r => r.ToList()).ToArray(), arena, SpiderArt.Width, SpiderArt.Height, 7);
 
             // Each pose's telling frame, turned all eight ways as WorldView turns it (five views, three of them flipped).

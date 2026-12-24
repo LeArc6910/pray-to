@@ -42,6 +42,8 @@ namespace Game.Client
         // legs folded, the legs opening as it hangs, down onto the floor with all eight wide, reared up to show its
         // fangs, and down to rest.
         Descend,
+        // Her finisher broken (Docs/BossUltimate.md): let down flat on her belly, the legs out from under her, twitching.
+        Broken,
     }
 
     // The silk mother of the forgotten shrine (2026-11-13, Docs/Bosses.md 실 잣는 어미 아라네): a great cave spider, its
@@ -592,6 +594,10 @@ namespace Game.Client
 
         // The frames a screech takes to rear up, before it shakes there (frames ScreechRise.. loop).
         public const int ScreechRise = 14;
+        // And those in which she comes down broken, before she lies twitching (frames BrokenDown.. loop).
+        public const int BrokenDown = 10;
+        // She lies there for BrokenLies frames round and round, and the rest are of her getting her feet under her again.
+        public const int BrokenLies = 6;
 
         static readonly Pose Screeching = P(fwd: -3, up: 8, pitch: 30, swell: 0.1f, fang: 1, glow: 0.7f, p0: (-14, 11, 36), p1: (-3, 9, 16), p2: (0, 2, 0), p3: (-3, 2, 0));
 
@@ -628,6 +634,7 @@ namespace Game.Client
             SpiderPose.Die => 20,
             SpiderPose.Tug => 24,
             SpiderPose.Descend => 46,
+            SpiderPose.Broken => BrokenDown + BrokenLies + 5,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
 
@@ -816,6 +823,30 @@ namespace Game.Client
                         (0.82f, P(fwd: -3, up: 6, pitch: 22, fang: 1, glow: 0.4f, p0: (-10, 7, 22), p1: (-3, 5, 9), p2: (0, 1, 0), p3: (-3, 2, 0))),
                         (0.86f, P(fwd: -3, up: 6.3f, pitch: 23, fang: 1, glow: 0.5f, p0: (-10.5f, 7.5f, 23), p1: (-3, 5, 9.5f), p2: (0, 1, 0), p3: (-3, 2, 0))),
                         (1, Rest));
+                case SpiderPose.Broken:
+                {
+                    // Up off her feet, down on her belly with a bounce, and the legs slid out from under her.
+                    var flat = P(fwd: 2, up: -7, pitch: -9, abUp: -3, swell: -0.03f, fang: 0.7f, p0: (6, 9, 0), p1: (1, 11, 0), p2: (-2, 11, 0), p3: (-6, 8, 0));
+                    if (f < BrokenDown)
+                        return Keys(f / (float)(BrokenDown - 1),
+                            (0, P(fwd: -3, up: 5, pitch: 20, abUp: 2, swell: 0.05f, fang: 1, glow: 0.5f, p0: (-8, 8, 24), p1: (-2, 6, 12), p2: (0, 5, 6), p3: (-2, 4, 4))),
+                            (0.45f, P(fwd: 2, up: -8, pitch: -11, abUp: -4, swell: 0.08f, fang: 1, p0: (5, 9, 5), p1: (1, 11, 6), p2: (-2, 11, 6), p3: (-6, 8, 4))),
+                            (0.7f, P(fwd: 2, up: -5.5f, pitch: -6, abUp: 0, swell: 0, fang: 0.8f, p0: (6, 9, 1), p1: (1, 11, 1), p2: (-2, 11, 1), p3: (-6, 8, 1))),
+                            (1, flat));
+                    // Breath in her, and now one leg and now another starting.
+                    int beat = f - BrokenDown;
+                    if (beat >= BrokenLies)
+                        return Keys((beat - BrokenLies + 1) / (float)(FramesOf(SpiderPose.Broken) - BrokenDown - BrokenLies + 1),
+                            (0, flat),
+                            (0.35f, P(fwd: 1, up: -6, pitch: -6, abUp: -2, fang: 0.4f, p0: (4, 6, 3), p1: (1, 8, 0), p2: (-2, 8, 3), p3: (-4, 6, 0))),
+                            (0.7f, P(up: -2, pitch: 1, fang: 0.2f, p0: (1, 2, 0), p1: (0, 3, 2), p2: (-1, 3, 0), p3: (-1, 2, 2))),
+                            (1, Rest));
+                    flat.Swell += beat < 3 ? 0.02f * beat : 0.02f * (6 - beat);
+                    if (beat == 1 || beat == 2) flat.U[0] += 2.5f * beat;
+                    if (beat == 4) flat.U[5] += 3;
+                    if (beat == 5) flat.U[2] += 2;
+                    return flat;
+                }
                 case SpiderPose.Flinch:
                     // Knocked back off its front feet, and down again.
                     return Keys(t,

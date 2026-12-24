@@ -34,8 +34,10 @@ namespace Game.Client
         public static SpiderPose BlowOfBeat(string attack, string beat) =>
             Begins(beat, "glide") ? SpiderPose.Rush
             : Begins(beat, "swing") ? SpiderPose.Rise
-            : beat == "crash" ? SpiderPose.Land
-            : OfThreads(beat) ? SpiderPose.Snap
+            : beat == "crash" || Begins(beat, "fall") ? SpiderPose.Land
+            : OfThreads(beat) || Begins(beat, "taut") || Begins(beat, "strum") || Begins(beat, "wave") || Begins(beat, "hunt") || Begins(beat, "flood") ? SpiderPose.Snap
+            : Begins(beat, "quake") || Begins(beat, "thud") ? SpiderPose.Slam
+            : Begins(beat, "tear") ? SpiderPose.Stab
             // The feet of the eight legs are the pegs: they are driven by the same stamp.
             : Begins(beat, "leg") || attack == "eight_legs" || beat == "under" ? SpiderPose.Slam
             : beat == "bite" ? SpiderPose.Bite
@@ -48,6 +50,9 @@ namespace Game.Client
 
         // What falls off her without her doing anything for it: the dew where she turns.
         public static bool Idly(string beat) => Begins(beat, "dew");
+
+        // What comes with another blow of hers and is none of its own.
+        public static bool Beside(string beat) => beat == "webs" || Begins(beat, "core");
 
         // The frame of being hauled up in which she hangs clear of the floor, all her legs folded under the thread.
         public static readonly int HangFrame = FramesOf(SpiderPose.Rise) / 3;

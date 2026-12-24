@@ -57,7 +57,7 @@ namespace Game.Client
                 var (boss, attack) = BlowOf(hazard);
                 if (boss != SilkMotherId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 _silkSeen.Add(hazard.Cause * 256 + hazard.Beat);
-                if (SpiderArt.Idly(beat.Id)) continue;
+                if (SpiderArt.Idly(beat.Id) || SpiderArt.Beside(beat.Id)) continue;
                 bool threads = SpiderArt.OfThreads(beat.Id);
                 if (threads && SpiderArt.Tautens(beat.Id))
                 {
@@ -246,9 +246,17 @@ namespace Game.Client
             _silkFeet.Add(new Vec2(_self.Position.x, _self.Position.y - _self.Feet));
             foreach (var body in _others.Values)
                 if (body.Kind == BodyKind.Player) _silkFeet.Add(new Vec2(body.Position.x, body.Position.y - body.Feet));
-            DrawSilkStrands();
+            // (A finisher's place has threads of its own: WorldView.SilkMother.Ultimates.cs.)
+            bool placed = SilkPlace;
+            if (!placed) DrawSilkStrands();
+            else
+            {
+                SilkStrandsShown = SilkHumming = 0;
+                foreach (var strand in _silkStrands) strand.enabled = false;
+                foreach (var pair in _rot) if (pair.Value.Kind == BossFloor.Silk && pair.Value.Healed < 0) SilkPegs++;
+            }
             DrawSilkDew();
-            if (_rot.Count > 0)
+            if (!placed && _rot.Count > 0)
             {
                 _silkPeople.Clear();
                 _silkPeople.Add(new Vec2(_self.Position.x, _self.Position.y));
@@ -324,10 +332,20 @@ namespace Game.Client
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
+            if (Named("tear"))
+            {
+                // She rakes that way of the net open: whoever still stands in it is struck, and then it is the one hole in it.
+                SilkNetNow?.Torn();
+                BlastLanded(hazard, FxRamp.Mist, sparks: false, light: false, wave: false, scars: SilkPlaceScar);
+                for (int i = 1; i <= 4; i++) Strands(at + along * (i * 2.4f), 5, 0.4f);
+                Jolt(0.02f, 0.14f);
+                if (once) Hear(Sound.SilkBreak, at, 0.8f);
+                return true;
+            }
             bool venom = id == "near" || Named("reel") || Named("swell") || id == "seep" || Named("dew");
-            BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false);
+            BlastLanded(hazard, venom ? FxRamp.Leaf : FxRamp.Mist, sparks: false, light: false, wave: false, scars: SceneOf(hazard) != null ? SilkPlaceScar : 0);
             if (once && SpiderArt.OfThreads(id)) SilkFalls++;
-            if (Named("pin") || Named("mend"))
+            if (Named("pin") || Named("mend") || Named("stake"))
             {
                 Pierce(at, 1);
                 Strands(at, 6, 0.4f);
@@ -374,12 +392,64 @@ namespace Game.Client
                 if (once) Hear(Sound.Squelch, at, 0.9f);
                 return true;
             }
-            if (Named("sway"))
+            if (Named("taut") || Named("strum") || Named("hunt"))
             {
-                c.Inner = c.Width;
-                AddBossFx(BossFx.SilkWhirl, at, c);
-                Jolt(0.05f, 0.24f);
-                if (once) Hear(Sound.SilkLash, at, 0.9f);
+                AddBossFx(BossFx.SilkLash, at, c);
+                Jolt(0.06f, 0.3f);
+                if (once) Hear(Sound.SilkLash, at);
+                return true;
+            }
+            if (Named("fall") || Named("thud"))
+            {
+                // Down on it out of the roof, and later once more where she is.
+                (SceneNow as SilkCave)?.Fell();
+                Impact(at, 1.6f);
+                Cracks(at, hazard.Size * 0.9f, 8);
+                c.Ramp = FxRamp.Dust;
+                c.Plain = true;
+                AddBossFx(BossFx.Slam, at, c);
+                Strands(at, 12, 1.2f);
+                Jolt(0.09f, 0.42f);
+                return true;
+            }
+            if (Named("quake"))
+            {
+                // All the floor but close round her.
+                Shockwave(at, hazard.Size * 0.55f, SilkColor, true);
+                Cracks(at, 7, 10);
+                for (int i = 0; i < 12; i++) Kick(at + Quaternion.Euler(0, 0, i * 30) * Vector3.right * (hazard.Width + 1.5f + 2.2f * (i % 3)), Quaternion.Euler(0, 0, i * 30) * Vector3.right, SilkColor, 2);
+                Jolt(0.1f, 0.5f);
+                if (once) Hear(Sound.Boom, at);
+                return true;
+            }
+            if (Named("webs"))
+            {
+                AddBossFx(BossFx.SilkCell, at, c);
+                Jolt(0.02f, 0.16f);
+                if (once) Hear(Sound.SilkLash, at, 0.7f);
+                return true;
+            }
+            if (Named("wave"))
+            {
+                // One way of the net let go: it rings from her out.
+                SilkNetNow?.Shook(hazard, false);
+                for (int i = 1; i <= 3; i++) Strands(at + along * (i * 3), 4, 0.5f);
+                Jolt(0.04f, 0.26f);
+                if (once) Hear(Sound.Twang, at + along * 4);
+                return true;
+            }
+            if (Named("flood"))
+            {
+                SilkNetNow?.Shook(hazard, true);
+                Shockwave(at, 13, SilkColor, true);
+                for (int i = 0; i < 14; i++) Strands(at + Quaternion.Euler(0, 0, i * 360f / 14) * Vector3.right * (3 + 2.3f * (i % 3)), 3, 0.4f);
+                Jolt(0.11f, 0.5f);
+                if (once) Hear(Sound.SilkBreak, at);
+                return true;
+            }
+            if (Named("core"))
+            {
+                AddBossFx(BossFx.SilkKnot, at, c);
                 return true;
             }
             if (Named("reel") || Named("swell") || id == "seep")

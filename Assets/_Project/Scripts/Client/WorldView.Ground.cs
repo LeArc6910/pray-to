@@ -365,11 +365,13 @@ namespace Game.Client
                 int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit && !AwaitsApostle(prop) ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
                 // The silk mother's that hangs at one of her pegs is no egg: somebody bound up in her web (WorldView.SilkMother.cs).
-                if (prop.Kind == PropKind.Egg && _bossInView?.Id == SilkMotherId && AtSilkPeg(prop.Position))
+                if (prop.Kind == PropKind.Egg && _bossInView?.Id == SilkMotherId && (AtSilkPeg(prop.Position) || (SilkNetNow?.Hangs(prop.Position) ?? false)))
                 {
                     int stir = Mathf.FloorToInt(Time.time * 4) % 4;
+                    // (Those in the net of her finisher are cut open at a blow or two: they show no cracks.)
+                    if (SilkNetNow != null) cracks = 0;
                     sprite.sprite = Sprites.Get($"fx/cocoon/{stir}/{cracks}", () => SpiderArt.CocoonTile(stir, cracks), new Vector2(0.5f, (SpiderArt.CocoonHeight - SpiderArt.CocoonFoot - 0.5f) / SpiderArt.CocoonHeight));
-                    _silkCocoon = prop.Position;
+                    if (SilkNetNow == null) _silkCocoon = prop.Position;
                 }
                 // The clock's are its own hours' plates (DrawClockHall).
                 if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;

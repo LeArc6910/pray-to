@@ -2047,11 +2047,10 @@ async function review2(browser) {
   }
   if (want('silk_mother')) {
   game = await fight('silk_mother', '아라네', 2);
-  for (let i = 0; i < 3; i++) {
-    await calm(game);
-    await game.send('heal 100000; boss silk_mother use thread_drop');
-    await hold(game, 3500);
-  }
+  // An ultimate now, in a place of its own: a web is left by each of its three falls.
+  await calm(game);
+  await game.send('heal 100000; boss silk_mother use thread_drop');
+  await hold(game, 14000);
   await hold(game, 9000);
   s = await game.state();
   check(s.webs >= 2, `실 타고 내려찍기: 거미줄이 시간으로 사라지지 않는다 (9초 뒤 ${s.webs})`);
@@ -2062,8 +2061,9 @@ async function review2(browser) {
   await calm(game);
   const webs = (await game.state()).webs;
   await game.send('heal 100000; boss silk_mother use web_burst');
+  // They go with the first shaking of it, a moment after its telegraph.
   s = (await game.until(t => t.bossState === 'Recover', 6000)) || await game.state();
-  await game.wait(300);
+  await game.wait(2500);
   s = await game.state();
   check(s.webs === 0, `그물 폭발: 쌓인 거미줄이 모두 터져 지워진다 (전 ${webs} → ${s.webs})`);
   await game.context.close();
@@ -2109,7 +2109,6 @@ async function finishers(browser) {
     ['tide_serpent', 'tsunami', '해일', false, false],
     ['silk_mother', 'web_burst', '그물 폭발', false, false],
     ['silk_mother', 'thread_drop', '실 타고 내려찍기', true, false],
-    ['silk_mother', 'silk_net', '떨리는 그물', true, false],
     ['vein_eater', 'cave_in', '갱도 붕괴', false, false],
     ['vein_eater', 'burrow', '땅속 습격', true, false],
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
@@ -2919,13 +2918,12 @@ async function spider(browser) {
     ['pounce', '덮치기(천장의 실에 매달려 흔들려 온다)', 0.95, true, false, 0],
     ['venom_spit', '독액 뿜기(몸을 빼고 배를 부풀림)', 0.8, false, false, 0],
     ['venom_pool', '독 웅덩이(독액을 토해 던짐, 웅덩이가 남는다)', 1.1, true, false, 2],
-    ['thread_drop', '실 타고 내려찍기(실을 타고 사라졌다 내려옴, 경고, 거미줄이 남는다)', 1.8, true, true, 1],
+    ['thread_drop', '실 타고 내려찍기(이슬 맺힌 검은 굴, 말뚝 넷, 실을 세 번 타고 내려옴, 경고, 거미줄이 남는다)', 1.5, true, true, 1],
     ['brood', '알주머니 터뜨리기(새끼 거미 넷)', 1.0, false, false, 0],
     // A plain heavy blow since 2026-11-29 (사람 결정: 아라네 필살기는 페이즈당 하나).
     ['eight_legs', '여덟 다리 내려찍기(여덟 다리를 치켜듦)', 1.5, true, false, 0],
-    // Its own webs plucked: they are laid first (below) and left on the floor for it.
-    // Since 2026-11-29 it spins more webs (one under the player) before they all burst.
-    ['web_burst', '그물 폭발(몸을 낮추고 앞다리로 실을 두 번 당겼다 놓음, 경고, 거미줄을 더 치고 깔린 거미줄이 함께 터져 사라진다)', 2.0, true, true, 0],
+    // In a place of its own (Docs/BossUltimate.md): a net over all the floor, one way of it torn open first.
+    ['web_burst', '그물 폭발(은빛 그물을 온 바닥에 치고 한 칸을 찢는다, 경고, 떨림이 칸에서 칸으로 번지고 매단 고치를 깬 칸에서 끊긴다)', 1.5, true, true, 0],
   ];
   for (const [attack, name, telegraph, marked, strong, pools] of uses) {
     await game.send('heal; clear');
@@ -2933,22 +2931,10 @@ async function spider(browser) {
     await game.wait(pools > 0 ? 1800 : 1500);
     // And the ring a common attack now chains on (B5b follow) gone too, so a mark seen below is this attack's own.
     await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
-    let laid = 0;
-    if (attack === 'web_burst') {
-      // Webs down first, and nothing clears them: the burst marks each of them.
-      await game.send('heal; boss silk_mother use web_shot');
-      await game.wait(1900);
-      laid = (await game.state()).pools || 0;
-      check(laid >= 3, `그물 폭발 전에 거미줄이 깔려 있다 (${laid})`);
-    }
     await game.send(`heal; boss silk_mother use ${attack}`);
     await game.wait(Math.round(telegraph * 600));
     const s = await game.state();
-    if (attack === 'web_burst') {
-      check((s.marksShown || 0) >= laid && laid > 0, `그물 폭발: 깔린 거미줄마다 표시가 뜬다 (거미줄 ${laid}, 표시 ${s.marksShown})`);
-      check((s.pools || 0) > Math.min(laid, 5), `그물 폭발: 거미줄을 더 친다 (전 ${laid}, 지금 ${s.pools})`);
-      check((s.poolsShown || 0) >= laid, `그물 폭발: 전조 동안 거미줄이 그대로 보인다 (${s.poolsShown})`);
-    }
+    if (attack === 'web_burst') check((s.nameWritten || s.finisherStage === 'gather') && !s.finisherShown, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${s.finisherStage})`);
     const shots = attack === 'venom_spit' || attack === 'brood';
     if (!shots) check(((s.marksShown || 0) > 0) === marked, `${name}: 전조 동안 바닥 표시 ${marked ? '있음' : '없음'} (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -2956,24 +2942,13 @@ async function spider(browser) {
     await game.shot(`spider-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 400) + 80);
     await game.shot(`spider-${attack}-hit`, `${name} 터진 순간`);
-    if (attack === 'web_burst') {
-      // The headless page can run the game slower than the clock, so the burst may land a moment late; and the
-      // spider, fighting on, may lay fresh webs of its own just after. So watch for up to three seconds and pass if
-      // the webs that were down fall below what was laid (the burst took them away).
-      let gone = await game.state();
-      let fewest = Math.min(gone.pools || 0, gone.poolsShown || 0);
-      for (let k = 0; k < 30 && fewest > 0; k++) {
-        await game.wait(100);
-        gone = await game.state();
-        fewest = Math.min(fewest, gone.pools || 0, gone.poolsShown || 0);
-      }
-      check(fewest < laid, `그물 폭발: 터진 거미줄은 사라진다 (깔린 ${laid}, 터진 뒤 가장 적을 때 ${fewest})`);
-    }
     if (pools > 0) {
-      await game.wait(500);
+      // Its first fall comes 3.8 s in; and it is let come to its own end before the next (Docs/BossUltimate.md).
+      await game.wait(attack === 'thread_drop' ? 3200 : 500);
       const after = await game.state();
       check((after.pools || 0) >= pools && (after.poolsShown || 0) >= pools, `${name}: 바닥에 ${pools}개 넘게 남는다 (월드 ${after.pools}, 화면 ${after.poolsShown})`);
       await game.shot(`spider-${attack}-floor`, `${name} 뒤 바닥`);
+      if (attack === 'thread_drop') await game.wait(9000);
     }
   }
   // Walk into a web: caught, and slower.

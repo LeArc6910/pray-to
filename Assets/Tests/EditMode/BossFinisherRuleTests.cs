@@ -241,31 +241,5 @@ namespace Game.Core.Tests
             var afters = shipped.Bosses.SelectMany(b => b.Attacks.Where(a => a.After != null).Select(a => $"{b.Id}:{a.Id}<{a.After.Id}")).ToList();
             CollectionAssert.AreEquivalent(new[] { "cave_warden:core_burst<rockfall", "crystal_queen:shard_hail<prison", "silk_mother:web_burst<thread_drop" }, afters);
         }
-
-        [Test]
-        public void TheSilkMothersNetFollowsEveryDrop()
-        {
-            var mother = Bosses.Shipped.Find("silk_mother");
-            var world = new World(Maps.Room(40), Spawn, Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 });
-            var boss = world.PlaceBoss(mother, Home, 8);
-            var player = world.AddPlayer("a", null);
-            var to = Home + new Vec2(0, -4);
-            for (int i = 0; i < 100 && Vec2.Distance(player.Position, to) > 0.001f; i++)
-                Assert.IsTrue(world.MovePlayer(player.Id, player.Position + (to - player.Position).ClampLength(2), player.Facing, 10));
-            world.Step();
-            boss.Phase = 3;
-            int net = World.CauseOf(boss, "silk_net");
-            Assert.IsTrue(world.ForceAttack(boss, "thread_drop"));
-            int nets = 0;
-            var seen = new HashSet<int>();
-            for (int i = 0; i < World.Ticks(8); i++)
-            {
-                world.Step();
-                player.Health = System.Math.Max(player.Health, 100000);
-                foreach (var h in world.Hazards.Where(h => h.Cause == net && seen.Add(h.Id))) nets++;
-            }
-            // Phase 3 drops twice (boost repeat=1), and the net comes after each.
-            Assert.GreaterOrEqual(nets, 2, "a net after each drop");
-        }
     }
 }

@@ -79,32 +79,6 @@ namespace Game.Client
             return life;
         }
 
-        // Swung once round its peg: Size how far the band's outside is, Inner its inside, Dir where it starts. The thread
-        // itself round and round, thinner copies of it behind, and the end of it drawing the band.
-        static float SilkWhirl(in BossContext c, float t, List<FxStamp> o)
-        {
-            const float round = 0.3f, life = 0.7f;
-            float R = Math.Max(16, c.Size), inner = Math.Clamp(c.Inner, 0, R - 4), mid = (R + inner) / 2;
-            float turned = Math.Min(1, t / round), fade = 1 - U(t, round, life);
-            if (t < round + 0.06f)
-                for (int k = 0; k < 7; k++)
-                {
-                    float way = c.Dir + 360 * Out(turned) - 9 * k * (1 - 0.4f * turned);
-                    LineB(o, k == 0 ? FxRamp.Steel : FxRamp.Mist, Cos(way) * 5, Sin(way) * 5, Cos(way) * (R - 2), Sin(way) * (R - 2), k == 0 ? 2 : 1, (k == 0 ? 1 : 0.6f - 0.08f * k) * (1 - U(t, round - 0.04f, round + 0.06f)), k > 0);
-                }
-            Put(o, FxShape.Broken, FxRamp.Mist, Even(2 * mid), SkillFxArt.BrokenFrame(1, 8 - (int)(5 * U(t, 0.2f, life)), (int)(t * 18)), 0, 0, 0.85f * fade, 0, true);
-            // Silk flung off where the end of it went.
-            const int bits = 12;
-            for (int i = 0; i < bits; i++)
-            {
-                float at = i / (float)bits, u = (t - round * at * 0.8f) / (0.3f + 0.15f * Rnd(c.Seed, i, 71));
-                if (u < 0 || u >= 1) continue;
-                float way = c.Dir + 360 * at + 26 * Out(u), far = inner + (R - inner) * Rnd(c.Seed, i, 72) + 12 * Out(u);
-                Wisp(o, i % 4 == 0 ? FxRamp.Heal : FxRamp.Mist, Cos(way) * far, Sin(way) * far, way + 90 - 60 * u, 12 + 6 * (i % 3), 60 + 120 * u, 1 - u * u);
-            }
-            return life;
-        }
-
         // A peg's knot burst: Size how far. The lump swells white and splits; its strands fly out and their ends curl; the
         // venom in it goes up in drops; the barb thrown out of the floor.
         static float SilkKnot(in BossContext c, float t, List<FxStamp> o)
@@ -300,7 +274,6 @@ namespace Game.Client
                 case BossFx.SurgeBurst when c.Motif == SurgeMotif.Strand: life = StrandBurst(c, t, o); return true;
                 case BossFx.SurgeAsh when c.Motif == SurgeMotif.Strand: life = StrandAsh(c, t, o); return true;
                 case BossFx.SilkLash: life = SilkLash(c, t, o); return true;
-                case BossFx.SilkWhirl: life = SilkWhirl(c, t, o); return true;
                 case BossFx.SilkKnot: life = SilkKnot(c, t, o); return true;
                 case BossFx.SilkCell: life = SilkCell(c, t, o); return true;
                 case BossFx.SilkSwing: life = SilkSwing(c, t, o); return true;

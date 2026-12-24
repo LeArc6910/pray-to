@@ -171,8 +171,6 @@ namespace Game.Client
         // The silk mother · 여덟 다리 내려찍기 (at her; 3 tiles, then the legs' 8.5 tiles, Count 8, Dir the first leg's
         // way, then 6). Her thread drop (phase 2) weak.
         SilkLegsGather, SilkLegs, SilkLegsVenom,
-        // The silk mother · 그물 폭발 (at her; Size the arena's web). Her trembling net (phase 2) weak.
-        SilkWebGather, SilkWebBurst, SilkWebShreds,
         // The vein eater · 갱도 붕괴 (gathering at it over the arena; then where the first rock lands, 4 tiles).
         VeinCaveGather, VeinCaveIn, VeinCaveRubble,
         // The vein eater · 대지 분쇄 (crouching at it, 3 tiles; then where it lands, 5 tiles). Its burrow (phase 2) weak.
@@ -201,7 +199,7 @@ namespace Game.Client
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
         // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
-        SilkLash, SilkWhirl, SilkKnot, SilkRush, SilkCell, SilkSwing,
+        SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

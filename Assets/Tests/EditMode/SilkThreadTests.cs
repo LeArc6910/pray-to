@@ -7,7 +7,7 @@ namespace Game.Core.Tests
 {
     // The silk mother's threads (Docs/BossRemake.md 3, World.SilkMother.cs): each runs from a peg in the ground to whoever
     // is nearest it, and falls along the line the two make when it is drawn tight.
-    public class SilkThreadTests
+    public partial class SilkThreadTests
     {
         static World Crypt(out Boss boss, out Player player, int phase = 1)
         {
@@ -110,24 +110,6 @@ namespace Game.Core.Tests
                 Assert.IsTrue(pegs.Any(p => Vec2.Distance(p, spot.At) < 0.01f));
                 Assert.Greater(Vec2.Dot(spot.Way, (player.Position - spot.At).Normalized), 0.999f);
             }
-        }
-
-        [Test]
-        public void ASwayIsABandAsFarFromThePegAsOneStandsAndASnapEndsTheThread()
-        {
-            var world = Crypt(out var boss, out var player, 2);
-            var laid = Strike(world, boss, player, "silk_net", 5.5f);
-            var sways = laid.Where(l => l.Id == "sway").ToList();
-            Assert.AreEqual(12, sways.Count, "four pegs, three times");
-            foreach (var sway in sways)
-            {
-                float far = Vec2.Distance(sway.Mark.Position, sway.Stood);
-                Assert.AreEqual(HazardShape.Ring, sway.Mark.Shape);
-                Assert.That(far, Is.InRange(sway.Mark.Width, sway.Mark.Size));
-                Assert.AreEqual(far, (sway.Mark.Width + sway.Mark.Size) / 2, 0.1f, "as much ground nearer as farther");
-            }
-            Assert.AreEqual(4, laid.Count(l => l.Id == "snap"));
-            OnlyTheCocoonHolds(boss);
         }
 
         [Test]
@@ -241,15 +223,6 @@ namespace Game.Core.Tests
             Assert.AreEqual(8, laid.Count(l => l.Id == "pull2"), "and then two from every foot");
             Assert.AreEqual(4, laid.Count(l => l.Id == "knot"));
             OnlyTheCocoonHolds(boss);
-        }
-
-        // The net falls with the drop (follow), and has beats of its own: they are not what she is at then.
-        [Test]
-        public void TheNetLaidWithADropDoesNotCutTheDropsBeatsShort()
-        {
-            var world = Crypt(out var boss, out var player, 2);
-            var laid = Strike(world, boss, player, "thread_drop", 8);
-            CollectionAssert.IsSubsetOf(new[] { "mend", "weave", "pull", "crash", "snap" }, laid.Select(l => l.Id).ToList());
         }
 
         [Test]

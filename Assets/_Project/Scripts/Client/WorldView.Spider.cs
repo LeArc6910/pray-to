@@ -111,6 +111,20 @@ namespace Game.Client
                 if (spring < SpiderArt.FramesOf(SpiderPose.Spring)) (pose, frame) = (SpiderPose.Spring, spring);
                 else (pose, frame) = (SpiderPose.Rush, Mathf.FloorToInt(Time.time * 26) % SpiderArt.FramesOf(SpiderPose.Rush));
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Her finisher broken: down flat, and lying there twitching.
+                pose = SpiderPose.Broken;
+                int down = Mathf.FloorToInt(since / 0.045f);
+                frame = down < SpiderArt.BrokenDown ? down : SpiderArt.BrokenDown + Mathf.FloorToInt(Time.time * 8) % SpiderArt.BrokenLies;
+                _spiderLay = Time.time;
+            }
+            else if (body.BossState != BossState.Telegraph && Time.time - _spiderLay < 0.25f)
+            {
+                // And her feet under her again.
+                int lies = SpiderArt.BrokenDown + SpiderArt.BrokenLies;
+                (pose, frame) = (SpiderPose.Broken, Mathf.Min(lies + Mathf.FloorToInt((Time.time - _spiderLay) / 0.05f), SpiderArt.FramesOf(SpiderPose.Broken) - 1));
+            }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && SilkStrokePose(ref sector, ref pose, ref frame))
             {
                 // Drawn back and let go again for every beat (WorldView.SilkMother.cs).
@@ -617,6 +631,7 @@ namespace Game.Client
         // ---- Where its blows land. ----
 
         float _spiderSlamAt = -10;
+        float _spiderLay = -10;
         float _spiderBurstAt = -10;
 
         // A point driven into the floor: a white star, grit, a crack or two.

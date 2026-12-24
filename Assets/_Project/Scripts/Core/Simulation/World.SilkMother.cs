@@ -11,10 +11,8 @@ namespace Game.Core
     // peg and the next, all the way round, and one named lace across it from each to the one over against it, so that the
     // two make a web. One named knot falls on the pegs themselves, which goes with them, and one named swell the same but
     // they stay. One named reel runs down the threads: a drop from every peg, each time nearer to whoever is at the end of
-    // it, and there the last time. A beat named sway
-    // swings every thread round its peg at the length it has: a band (the sheet's size, how broad) as far from the peg as
-    // that one stands, so there it is nearer or farther that saves one, not aside. One named mend pegs down only what is wanting: with threads still about from the blow before
-    // she uses those. So where one stood is where the threads come from, and where one stands is where they cross.
+    // it, and there the last time. One named mend pegs down only what is wanting: with threads still about from the blow
+    // before she uses those. So where one stood is where the threads come from, and where one stands is where they cross.
     //
     // She lives on it (Docs/Bosses.md). Between one peg and the next a strand lies along the ground, and whoever steps on
     // one sets it humming: on a beat named glide she slides down the web from peg to peg, by the way that passes nearest the
@@ -86,7 +84,7 @@ namespace Game.Core
             return from + way * share;
         }
 
-        internal sealed class SilkThreads : BossDevice
+        internal sealed partial class SilkThreads : BossDevice
         {
             // Where a strand was last stepped on, and till when she knows of it.
             Vec2 _hum;
@@ -104,21 +102,19 @@ namespace Game.Core
 
             public readonly List<SilkPeg> Pegs = new List<SilkPeg>();
             bool _stale;
-            BeatScore _score;
 
             static bool Is(BossBeat beat, string kind) => beat.Id.StartsWith(kind, StringComparison.Ordinal);
 
-            // The net laid with a drop is not what she is at: the beats that go on are the drop's.
             public override void Begins(BossAttack attack)
             {
-                if (_score != null && Boss.Attack == _score.Attack && attack.Base != _score.Attack.Base) Boss.Score = _score;
-                _score = Boss.Score;
                 _lie = null;
                 _turn = Boss.Position;
+                BeginsUltimate(attack);
             }
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
+                if (UltimateSpots(beat, run, target) is IReadOnlyList<DeviceSpot> own) return own;
                 var spots = new List<DeviceSpot>();
                 var pegs = Pegs.Where(p => p.Going == 0).ToList();
                 if (Is(beat, "mend"))
@@ -166,12 +162,6 @@ namespace Game.Core
                     if (Is(beat, "reel"))
                     {
                         spots.Add(new DeviceSpot(peg.At + (end - peg.At) * ((run + 1f) / Math.Max(1, beat.Again)), way));
-                        continue;
-                    }
-                    if (Is(beat, "sway"))
-                    {
-                        float inner = Math.Max(0.5f, Vec2.Distance(peg.At, end) - beat.Size / 2);
-                        spots.Add(new DeviceSpot(peg.At, way, inner + beat.Size, inner));
                         continue;
                     }
                     spots.Add(new DeviceSpot(peg.At, way, ToWall(Boss, peg.At, way, beat.Size)));
@@ -248,6 +238,7 @@ namespace Game.Core
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
+                UltimateLaid(hazard, beat);
                 if (Is(beat, "glide") || Is(beat, "swing")) Go(hazard.Position + hazard.Direction * hazard.Size, hazard.ResolveTick, Is(beat, "glide") ? GlideSeconds : SwingSeconds);
                 if (beat.Id == "crash") Go(Boss.Arena.Keep(hazard.Position, Boss.Definition.Radius), hazard.ResolveTick, GlideSeconds);
                 if (!Is(beat, "snap") && !Is(beat, "knot")) return;
@@ -263,15 +254,19 @@ namespace Game.Core
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
+                UltimateLanded(hazard, beat);
                 if (Is(beat, "snap") || Is(beat, "knot"))
                 {
                     _stale |= Pegs.RemoveAll(p => p.Going == hazard.Id) > 0;
                     return;
                 }
-                if (!Is(beat, "pin") && !Is(beat, "mend")) return;
+                if (Is(beat, "pin") || Is(beat, "mend")) Drive(hazard.Position);
+            }
+
+            void Drive(Vec2 at)
+            {
                 var floor = World.FloorOf(Boss);
                 // One that comes down past the edge catches the ground nearest it.
-                var at = hazard.Position;
                 for (int i = 0; i < 24 && !floor.Holds((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y)); i++) at += (Boss.Home - at).ClampLength(0.5f);
                 int x = (int)MathF.Floor(at.X), y = (int)MathF.Floor(at.Y);
                 if (!floor.Holds(x, y)) return;
@@ -286,6 +281,7 @@ namespace Game.Core
             {
                 World.Ride(Boss);
                 Feel(fighters);
+                WorkUltimate(fighters);
                 Spin();
                 _stale |= Pegs.RemoveAll(p => p != _held && World.Tick - p.Since > Ticks(PegSeconds)) > 0;
                 if (!_stale) return;
@@ -337,7 +333,7 @@ namespace Game.Core
                 _humUntil = 0;
                 _lie = null;
                 Pegs.Clear();
-                _score = null;
+                PutAway();
                 _stale = false;
             }
         }
