@@ -473,6 +473,39 @@ namespace Game.Client
             }
         }
 
+        // What a blow out of the void lord's doors leaves: tiles of the floor gone, each a square hole on its own with the
+        // dark seen down it, a star in some, light along the sill nearest. Few enough that the next warning reads over them.
+        public static void VoidScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            const int Cell = 12;
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            Rgba dark = new Rgba(10, 5, 26, 255), wall = new Rgba(74, 42, 146, 255), sill = new Rgba(138, 96, 226, 255), star = new Rgba(214, 244, 255, 255);
+            for (int cy = 0; (cy + 1) * Cell <= h; cy++)
+            {
+                for (int cx = 0; cx < w / Cell; cx++)
+                {
+                    int size = PixelNoise.Hash(cx, cy, seed + 41) % 3 == 0 ? 10 : 6, x0 = cx * Cell + 1, y0 = cy * Cell + 1;
+                    int depth = Math.Min(Math.Min(At(x0, y0), At(x0 + size, y0)), Math.Min(At(x0, y0 + size), At(x0 + size, y0 + size)));
+                    // More of them along the edge of the blow than in the middle of it.
+                    if (depth < 2 || PixelNoise.Value(cx, cy, seed + 37) > (depth < 14 ? 0.3f : 0.13f)) continue;
+                    int sx = 2 + (int)(PixelNoise.Hash(cx, cy, seed + 43) % (uint)(size - 3)), sy = 3 + (int)(PixelNoise.Hash(cx, cy, seed + 47) % (uint)(size - 4));
+                    bool starred = PixelNoise.Hash(cx, cy, seed + 53) % 2 == 0;
+                    for (int y = 0; y < size; y++)
+                    {
+                        for (int x = 0; x < size; x++)
+                        {
+                            // The far wall of the hole is lit, two pixels of it; the near sill catches the light.
+                            var c = y < 2 ? wall : y == size - 1 ? sill : starred && x == sx && y == sy ? star : dark;
+                            Put(buffer, ((flip ? h - 1 - y0 - y : y0 + y) * w + x0 + x) * 4, c, 0.9f);
+                        }
+                    }
+                }
+            }
+
+            int At(int x, int y) => x < w && y < h ? field.Depth[y * w + x] : 0;
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

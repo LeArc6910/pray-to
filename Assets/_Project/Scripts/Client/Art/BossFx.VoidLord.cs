@@ -4,10 +4,35 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // What is the void lord's alone on his beats (Docs/BossRemake.md 4): what he sends drawn down into a door, the same
-    // thing let out of its pair over the floor in front, the two doors of a pair run together, and a door gone from one
-    // place to stand in another.
+    // thing let out of its pair over the floor in front, the two doors of a pair run together, a door gone from one place
+    // to stand in another, his stars, and the altar gone into the dark and back. All of it is cut square, as his doors
+    // are: no ring and no curve is his. Violet goes in, ice comes out.
     static partial class BossEffects
     {
+        // A square of light: four sides, each brightest where it meets the next, so that it seems to turn. Turned by turn
+        // degrees; its sides w and h long.
+        static void Pane(List<FxStamp> o, FxRamp ramp, float w, float h, float x, float y, float alpha, float turn = 0, int thick = 2, bool low = false)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                float way = turn + 90 * k, along = k % 2 == 0 ? w : h, off = (k % 2 == 0 ? h : w) / 2;
+                if (along < 3) continue;
+                Put(o, FxShape.Streak, ramp, Even(Math.Min(120, along)), thick, x + Sin(way) * off, y - Cos(way) * off, alpha, way, low);
+            }
+        }
+
+        // The corners of a square alone, coming apart from it by far.
+        static void Corners(List<FxStamp> o, FxRamp ramp, float w, float h, float x, float y, float alpha, float turn, float long_, float far, bool low = false)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                float sx = k == 0 || k == 3 ? 1 : -1, sy = k < 2 ? 1 : -1, px = sx * (w / 2 + far), py = sy * (h / 2 + far);
+                float ax = px - sx * long_ / 2, ay = py - sy * long_ / 2;
+                Put(o, FxShape.Streak, ramp, Even(long_), 2, x + Cos(turn) * ax - Sin(turn) * py, y + Sin(turn) * ax + Cos(turn) * py, alpha, turn + (sx > 0 ? 0 : 180), low);
+                Put(o, FxShape.Streak, ramp, Even(long_), 2, x + Cos(turn) * px - Sin(turn) * ay, y + Sin(turn) * px + Cos(turn) * ay, alpha, turn + (sy > 0 ? 90 : 270), low);
+            }
+        }
+
         // Along a line from the origin into the door at its end: Size its length, Width how wide, Dir its way.
         static float VoidSwallow(in BossContext c, float t, List<FxStamp> o)
         {
@@ -24,17 +49,17 @@ namespace Game.Client
                 Put(o, FxShape.Streak, (i & 1) == 0 ? FxRamp.Violet : FxRamp.Cold, Math.Clamp((int)(10 + 26 * own), 8, 36), 1 + (i % 3), x, y, 0.5f + 0.5f * own, c.Dir);
                 if (i % 3 == 0) Mote(o, FxRamp.Violet, 9 - 4 * own, 3, t, i, x, y, 0.8f, true);
             }
-            // The door shutting on it: rings closing, then one bright point.
-            for (int ring = 0; ring < 3; ring++)
+            // The door shutting on it: squares closing one within the other, then one bright point.
+            for (int k = 0; k < 3; k++)
             {
-                float p = U(t, 0.07f * ring, 0.3f + 0.07f * ring);
-                if (p > 0 && p < 1) Put(o, FxShape.Edge, ring == 1 ? FxRamp.Cold : FxRamp.Violet, SkillFxArt.Even(72 * (1 - p) + 10), 2, ex, ey + 16, 0.4f + 0.6f * p);
+                float p = U(t, 0.07f * k, 0.3f + 0.07f * k);
+                if (p > 0 && p < 1) Pane(o, FxRamp.Violet, 60 * (1 - p) + 8, 88 * (1 - p) + 10, ex, ey + 26, 0.4f + 0.6f * p);
             }
             if (t > 0.26f)
             {
                 float p = U(t, 0.26f, life);
-                Put(o, FxShape.Glint, FxRamp.Violet, Odd(38 * (1 - p)), 1, ex, ey + 16, 1 - p);
-                Put(o, FxShape.Broken, FxRamp.Violet, SkillFxArt.Even(24 + 20 * Out(p)), SkillFxArt.BrokenFrame(1, 5, (int)(t * 12)), ex, ey + 16, 1 - p);
+                Put(o, FxShape.Glint, FxRamp.Violet, Odd(38 * (1 - p)), 1, ex, ey + 26, 1 - p);
+                Corners(o, FxRamp.Violet, 14, 22, ex, ey + 26, 1 - p, 0, 9, 14 * Out(p));
             }
             FxLayers.Light(o, FxRamp.Violet, 70, 0.7f * (1 - t / life), ex, ey, 2);
             return life;
@@ -47,17 +72,17 @@ namespace Game.Client
             const float run = 0.34f, life = 0.95f;
             float R = Math.Clamp(c.Size, 24, 300), head = R * Out(U(t, 0, run));
             float wide = c.Big ? 0 : Math.Clamp(c.Width, 20, 160), thick = c.Big ? Math.Clamp(c.Width, 14, 60) : 0;
-            // The front of it rolling out over the floor: crests of the void with ice along their edge.
+            // The front of it: slabs of the dark cut square, driven out side by side over the floor, ice along their edge.
             if (t < run + 0.12f)
             {
                 float left = 1 - U(t, run, run + 0.12f);
-                int crests = c.Big ? 1 : 9;
-                for (int i = 0; i < crests; i++)
+                int slabs = c.Big ? 1 : 9;
+                for (int i = 0; i < slabs; i++)
                 {
-                    float way = c.Dir + (crests == 1 ? 0 : wide * 0.46f * (2f * i / (crests - 1) - 1)), far = head * (0.93f + 0.07f * Sin(i * 140 + t * 900));
-                    float x = Cos(way) * far, y = Sin(way) * far;
-                    Put(o, FxShape.Crescent, FxRamp.Violet, c.Big ? Even(thick * 0.6f) : 20 + 4 * (i % 3), c.Big ? 120 : 70, x - Cos(way) * 16, y - Sin(way) * 16, left, way);
-                    Put(o, FxShape.Streak, i % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, c.Big ? 40 : 20 + 8 * (i % 3), 2, x - Cos(way) * 12, y - Sin(way) * 12, left, way);
+                    float way = c.Dir + (slabs == 1 ? 0 : wide * 0.46f * (2f * i / (slabs - 1) - 1)), far = head * (0.93f + 0.07f * Sin(i * 140 + t * 900));
+                    float x = Cos(way) * far, y = Sin(way) * far, broad = c.Big ? thick * 0.9f : 18 + 4 * (i % 3), deep = 12 + 4 * (i % 2);
+                    Pane(o, i % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, deep, broad, x - Cos(way) * 10, y - Sin(way) * 10, left, way, 3);
+                    Pane(o, FxRamp.Violet, deep * 0.7f, broad * 0.7f, x - Cos(way) * 26, y - Sin(way) * 26, 0.6f * left, way);
                     Put(o, FxShape.Shard, FxRamp.Cold, c.Big ? 18 : 10 + 2 * (i % 2), 1, x + Cos(way) * 6, y + Sin(way) * 6, left, way);
                 }
             }
@@ -75,7 +100,7 @@ namespace Game.Client
                 switch (i % 3)
                 {
                     case 0: Put(o, FxShape.Shard, FxRamp.Cold, Even((12 + 8 * Rnd(c.Seed, i, 85)) * Out(Math.Min(1, u * 5))), 2, x, y + 5, fade, 90 + 40 * (Rnd(c.Seed, i, 86) - 0.5f)); break;
-                    case 1: Mote(o, FxRamp.Violet, 14 - 6 * u, 2, t, i, x + Cos(way) * 14 * u, y + Sin(way) * 14 * u, fade * 0.9f, true); break;
+                    case 1: Put(o, FxShape.Dot, FxRamp.Violet, Even(11 * (1 - u) + 2), i % 2, x + Cos(way) * 14 * u, y + Sin(way) * 14 * u, fade * 0.9f, way, true); break;
                     default: Put(o, FxShape.Glint, i % 2 == 0 ? FxRamp.Violet : FxRamp.Cold, Odd(9 * (1 - u) + 4), i & 1, x, y + 10 * u, fade); break;
                 }
             }
@@ -83,8 +108,8 @@ namespace Game.Client
             if (t < 0.4f)
             {
                 float p = t / 0.4f;
-                for (int ring = 0; ring < 2; ring++) Put(o, FxShape.Shock, ring == 0 ? FxRamp.Violet : FxRamp.Cold, SkillFxArt.Even(20 + (44 + 24 * ring) * Out(p)), (int)(p * 4), 0, 12, 1 - p);
-                Put(o, FxShape.Glint, FxRamp.Cold, Odd(44 * (1 - p)), 2, 0, 16, 1 - p);
+                for (int k = 0; k < 2; k++) Pane(o, FxRamp.Cold, 22 + (30 + 22 * k) * Out(p), 34 + (36 + 26 * k) * Out(p), 0, 28, 1 - p, 0, 3 - k);
+                Put(o, FxShape.Glint, FxRamp.Cold, Odd(44 * (1 - p)), 2, 0, 28, 1 - p);
             }
             FxLayers.Light(o, FxRamp.Violet, Math.Min(150, R * 0.8f), 0.8f * (1 - t / life), Cos(c.Dir) * Math.Min(60, R * 0.3f), Sin(c.Dir) * Math.Min(60, R * 0.3f), 2);
             return life;
@@ -108,7 +133,9 @@ namespace Game.Client
                     if (gone > reach) continue;
                     float wave = Sin(along * 540 + t * 700 + strand * 180) * W * 0.34f * MathF.Sqrt(Math.Max(0, 1 - Math.Abs(2 * along - 1) * 0.7f));
                     float x = dx * L * along - dy * wave, y = dy * L * along + dx * wave;
-                    Mote(o, strand == 0 ? FxRamp.Violet : FxRamp.Cold, 7 + 5 * left, strand == 0 ? 1 : 2, t, i, x, y, left, wave < 0);
+                    // Squares tumbling along, the one strand going in and the other coming out.
+                    if (i % 2 == strand) Pane(o, strand == 0 ? FxRamp.Violet : FxRamp.Cold, 8 + 6 * left, 8 + 6 * left, x, y, left, c.Dir + 45 * i + 260 * t, 1, wave < 0);
+                    else Put(o, FxShape.Dot, strand == 0 ? FxRamp.Violet : FxRamp.Cold, Even(3 + 4 * left), 1 + strand, x, y, left, c.Dir, wave < 0);
                 }
                 if (i % 2 == 0 && t > met)
                 {
@@ -119,7 +146,7 @@ namespace Game.Client
             for (int end = 0; end < 2; end++)
             {
                 float p = U(t, 0, 0.45f), x = dx * L * end, y = dy * L * end + 7;
-                if (p < 1) Put(o, FxShape.Edge, end == 0 ? FxRamp.Violet : FxRamp.Cold, SkillFxArt.Even(14 + 40 * Out(p)), 2, x, y, 1 - p);
+                if (p < 1) Pane(o, end == 0 ? FxRamp.Violet : FxRamp.Cold, 14 + 30 * Out(p), 20 + 46 * Out(p), x, y + 18, 1 - p);
             }
             FxLayers.Light(o, FxRamp.Violet, Math.Min(150, L), 0.6f * left, dx * L / 2, dy * L / 2, 2);
             return life;
@@ -128,36 +155,33 @@ namespace Game.Client
         // A door shut up into itself (Big: opened out of nothing) where it stands.
         static float VoidShift(in BossContext c, float t, List<FxStamp> o)
         {
-            const float life = 0.5f;
+            const float life = 0.55f;
             float u = U(t, 0, life), p = c.Big ? Out(u) : 1 - u * u;
-            Put(o, FxShape.Edge, c.Ramp, SkillFxArt.Even(10 + 52 * p), 2, 0, 16, c.Big ? 1 - u : 0.4f + 0.6f * p);
+            // Its frame shut to a line and gone, or thrown open from one: tall squares one within the other.
+            for (int k = 0; k < 2; k++) Pane(o, c.Ramp, (44 + 12 * k) * p + 2, 66 + 12 * k, 0, 36, c.Big ? 1 - u : 0.4f + 0.6f * p, 0, 3 - k);
             for (int i = 0; i < 10; i++)
             {
-                float way = i * 36 + 200 * (c.Big ? u : -u), far = 8 + 32 * p;
-                Put(o, FxShape.Streak, c.Ramp, 8, 1 + (i & 1), Cos(way) * far, 16 + Sin(way) * far * 1.1f, c.Big ? 1 - u : 1 - 0.7f * u, way + (c.Big ? 0 : 180));
+                float side = i % 2 == 0 ? 1 : -1, high = 6 + 62 * (i + 0.5f) / 10, far = (c.Big ? 10 + 34 * p : 40 * p) * (0.7f + 0.3f * Rnd(c.Seed, i, 89));
+                Put(o, FxShape.Dot, c.Ramp, 3 + 2 * (i % 3), 1 + i % 3, side * far, high, c.Big ? 1 - u : 1 - 0.7f * u);
+                Put(o, FxShape.Streak, c.Ramp, 12, 1, side * (far + 5), high, 0.7f * (c.Big ? 1 - u : p), side > 0 == c.Big ? 0 : 180);
             }
-            if (c.Big || u > 0.6f) Put(o, FxShape.Glint, c.Ramp, Odd(c.Big ? 26 * (1 - u) : 40 * (1 - u)), 1, 0, 16, c.Big ? 1 - u : 1);
+            if (c.Big || u > 0.6f) Put(o, FxShape.Glint, c.Ramp, Odd(c.Big ? 30 * (1 - u) : 40 * (1 - u)), 1, 0, 36, c.Big ? 1 - u : 1);
             return life;
         }
 
         // ---- The layers every beat gets (BossFx.Surge.cs), broken off his doors: SurgeMotif.Frame. Violet where a thing
         // goes in, ice where it comes out. ----
 
-        // What a mark is, by its shape: the ring a door drinks in and the narrow way he sends along go in; a road goes in
-        // at its near end and comes out of its far one; everything else comes out. The widths are the sheet's
-        // (boss_beats.csv): what he sends is under 2.4 tiles wide, and what comes straight out of a door 28 long.
-        static FxRamp DoorSide(in BossContext c, float along)
-        {
-            if (c.Form == HazardForm.Donut) return FxRamp.Violet;
-            if (c.Form != HazardForm.Band || c.Size > 24 * TileArt.Size) return FxRamp.Cold;
-            return c.Width < 2.3f * TileArt.Size || along < 0.5f ? FxRamp.Violet : FxRamp.Cold;
-        }
+        // The view says which side of a door the mark is on (WorldView.VoidDoors.cs VoidSide); a road goes in at its near end
+        // and comes out of its far one, and so does the light over it (Ramp and Glow differ).
+        static FxRamp DoorSide(in BossContext c, float along) => along < 0.5f ? c.Ramp : c.Glow;
 
-        // Filling: bits of frame turning over the mark, closing up on the floor as the moment comes. A loop.
+        // Filling: squares standing over the mark, each turning straight and shutting onto the floor as the moment comes.
+        // A loop.
         static void FrameGather(in BossContext c, float t, List<FxStamp> o)
         {
             float p = Math.Clamp(c.Progress, 0, 1);
-            int n = Math.Min(12, 4 + SurgeCount(c, 1000) / 3);
+            int n = Math.Min(9, 4 + SurgeCount(c, 1000) / 4);
             for (int i = 0; i < n; i++)
             {
                 (float along, float across) = SurgeSpot(c.Seed, i, n, 803);
@@ -166,8 +190,9 @@ namespace Game.Client
                 if (shown <= 0) continue;
                 var ramp = DoorSide(c, along);
                 float up = 20 * (1 - p) * (1 - p) + 2 * Sin(t * 260 + i * 70), turn = way + (i % 2 == 0 ? 1 : -1) * 240 * (1 - p) * (1 - p);
-                if (i % 3 == 2) Put(o, FxShape.Shard, ramp, Even(7 + 5 * p), i % 2, x, y + up, shown * (0.4f + 0.5f * p), turn);
-                else Put(o, FxShape.Crescent, ramp, Even(8 + 4 * p), 70, x, y + up, shown * (0.4f + 0.5f * p), turn);
+                if (i % 3 == 2) Put(o, FxShape.Dot, ramp, 3 + (int)(2 * p), 2, x, y + up, shown * (0.4f + 0.5f * p), turn);
+                else if (i % 2 == 0) Pane(o, ramp, 15 - 5 * p, 15 - 5 * p, x, y + up, shown * (0.35f + 0.5f * p), turn, 1);
+                else Corners(o, ramp, 16, 16, x, y + up, shown * (0.35f + 0.5f * p), turn, 5, 6 * (1 - p));
             }
             if (p < 0.8f) return;
             float last = (p - 0.8f) / 0.2f;
@@ -175,12 +200,12 @@ namespace Game.Client
             FxLayers.Light(o, DoorSide(c, 0.75f), Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
         }
 
-        // It lands: arches of frame heave up out of the floor along it with thorns between them, then break in two and
-        // fall apart.
+        // It lands: door frames shoot up out of the floor along it, stand an instant with the light in them, and come apart
+        // at their corners.
         static float FrameBurst(in BossContext c, float t, List<FxStamp> o)
         {
             const float run = 0.2f;
-            int n = Math.Min(26, 6 + SurgeCount(c) / 2);
+            int n = Math.Min(16, 5 + SurgeCount(c) / 3);
             var front = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.6f * Out(U(t, 0, run)), 0.5f) : default;
             FxLayers.Light(o, DoorSide(c, 0.75f), Math.Min(190, SurgeReach(c) * 1.3f), 1 - U(t, 0.1f, 0.6f), front.X, front.Y, t < 0.07f ? 3 : 1);
             for (int i = 0; i < n; i++)
@@ -193,20 +218,20 @@ namespace Game.Client
                 float tall = (c.Big ? 20 : 15) + 7 * Rnd(c.Seed, i, 814), grown = Out(Math.Min(1, u / 0.18f)), fade = Math.Min(1, 2.4f * (1 - u)), lean = 24 * (Rnd(c.Seed, i, 815) - 0.5f);
                 if (i % 3 == 2)
                 {
-                    // A thorn off the ring, thrown up and turning over.
+                    // A square of it thrown up, turning over.
                     float up = 4 * 20 * u * (1 - u);
-                    Put(o, FxShape.Shard, ramp, Even(tall * 0.8f), i % 2, x + Cos(way) * 14 * u, y + Sin(way) * 14 * u + up, fade, 90 + lean * 2 + (i % 2 == 0 ? 1 : -1) * 320 * u);
+                    Put(o, FxShape.Dot, ramp, 4 + i % 3, 2, x + Cos(way) * 14 * u, y + Sin(way) * 14 * u + up, fade, lean * 2 + (i % 2 == 0 ? 1 : -1) * 320 * u);
                 }
                 else if (u < 0.5f)
                 {
-                    Put(o, FxShape.Crescent, ramp, Even(tall * grown), 120, x, y - 4 + 5 * grown, 1, 90 + lean);
-                    if (u < 0.2f) Put(o, FxShape.Glint, ramp, Odd(tall * 0.6f), 0, x, y + tall * grown, 1 - 3 * u);
+                    float high = tall * 1.5f * grown;
+                    Pane(o, ramp, tall, high, x, y + high / 2 - 2, 1, 0, 2);
+                    if (u < 0.2f) Put(o, FxShape.Dot, ramp, Even(tall * 0.5f), 3, x, y + high / 2 - 2, 1 - 4 * u);
                 }
                 else
                 {
                     float fall = (u - 0.5f) / 0.5f;
-                    for (int side = -1; side <= 1; side += 2)
-                        Put(o, FxShape.Crescent, ramp, Even(tall), 50, x + side * 9 * fall, y + 1 - 7 * fall * fall, fade, 90 + lean - side * (34 + 80 * fall));
+                    Corners(o, ramp, tall, tall * 1.5f * (1 - 0.5f * fall), x, y + tall * 0.75f * (1 - fall), fade, lean * fall, 7, 8 * fall);
                 }
             }
             return SurgeSeconds;
@@ -226,8 +251,9 @@ namespace Game.Client
                 var (x, y, way) = SurgeAt(c, along, across);
                 var ramp = DoorSide(c, along);
                 float dim = fade * (0.6f + 0.25f * Sin(t * 260 + i * 70)), turn = way + 300 * Rnd(c.Seed, i, 835);
-                if (i % 3 == 2) Put(o, FxShape.Shard, ramp, 8 + 2 * (i % 2), 1, x, y, dim, turn);
-                else Put(o, FxShape.Crescent, ramp, 10 + 2 * (i % 3), 70, x, y, dim, turn);
+                if (i % 3 == 2) Put(o, FxShape.Dot, ramp, 3 + i % 2, 2, x, y, dim, turn);
+                else if (i % 3 == 1) Put(o, FxShape.Streak, ramp, 10 + 2 * (i % 2), 1, x, y, dim, turn);
+                else Corners(o, ramp, 9, 9, x, y, dim * 0.9f, turn, 4, 0, true);
             }
             return life;
         }
@@ -244,37 +270,242 @@ namespace Game.Client
                 if (own <= 0 || own >= 1) continue;
                 float from = I + (R - I) * MathF.Sqrt((i + 0.5f) / 40), far = from * (1 - own * own) + 4, way = i * 137.5f + 130 * own * own;
                 float x = Cos(way) * far, y = Sin(way) * far + 14 * own;
-                if (i % 4 == 3) Put(o, FxShape.Crescent, FxRamp.Violet, 12, 70, x, y, Math.Min(1, 3 * (1 - own)), way + 300 * own);
+                if (i % 4 == 3) Put(o, FxShape.Dot, FxRamp.Violet, Even(4 + 5 * (1 - own)), 1 + i % 3, x, y, Math.Min(1, 3 * (1 - own)), 300 * own);
                 else Put(o, FxShape.Streak, FxRamp.Violet, Even(10 + 24 * own), 1 + i % 3, x, y, 0.5f + 0.5f * own, way + 180 - 30 * (1 - own));
             }
-            for (int ring = 0; ring < 3; ring++)
+            for (int k = 0; k < 4; k++)
             {
-                float p = U(t, 0.12f * ring, 0.36f + 0.12f * ring);
-                if (p > 0 && p < 1) Put(o, FxShape.Edge, FxRamp.Violet, SkillFxArt.Even(2 * (I + 60 * (1 - p)) * (1 - 0.6f * p) + 8), 2, 0, 10, 0.3f + 0.7f * p);
+                float p = U(t, 0.1f * k, 0.34f + 0.1f * k);
+                if (p > 0 && p < 1) Pane(o, FxRamp.Violet, 2 * (I + 60 * (1 - p)) * (1 - 0.75f * p) + 8, 2 * (I + 60 * (1 - p)) * (1 - 0.6f * p) + 12, 0, 26 * p + 8, 0.3f + 0.7f * p, 0, 3);
             }
             if (t > 0.5f)
             {
                 float p = U(t, 0.5f, life);
-                Put(o, FxShape.Glint, FxRamp.Violet, Odd(46 * (1 - p)), 2, 0, 18, 1 - p);
+                Put(o, FxShape.Glint, FxRamp.Violet, Odd(46 * (1 - p)), 2, 0, 36, 1 - p);
             }
             FxLayers.Light(o, FxRamp.Violet, Math.Min(150, R * 0.7f), 0.8f * (1 - t / life), 0, 0, 2);
             return life;
         }
 
-        // A hoop of frame rolled over the floor: Size how far it reaches, Dir the way it rolls. Ice, for it has come out.
+        // An empty door frame thrown out and tumbling end over end down the floor: Size how far it reaches, Dir its way. Ice,
+        // for it has come out.
         static float VoidHoop(in BossContext c, float t, List<FxStamp> o)
         {
             const float life = 0.55f;
-            float u = U(t, 0, life), R = Math.Clamp(c.Size, 20, 80), left = 1 - u * u, on = 14 * Out(u);
-            float x = Cos(c.Dir) * on, y = Sin(c.Dir) * on;
+            float u = U(t, 0, life), R = Math.Clamp(c.Size, 20, 110), left = 1 - u * u, on = 22 * Out(u);
+            float x = Cos(c.Dir) * (on + R * 0.5f), y = Sin(c.Dir) * (on + R * 0.5f), turn = c.Dir + 90 * Out(u);
+            Pane(o, FxRamp.Cold, R * 0.9f, R * 0.9f, x, y, left, turn, 3);
+            Pane(o, FxRamp.Violet, R * 0.68f, R * 0.68f, x, y, 0.8f * left, turn, 2);
+            Corners(o, FxRamp.Cold, R * 0.95f, R * 0.95f, x, y, left, turn, 12, 16 * Out(u));
+            for (int k = 0; k < 6; k++)
+                Put(o, FxShape.Dot, FxRamp.Cold, 3 + k % 3, 2 + k % 2, x + Cos(c.Dir + 60 * k) * R * (0.5f + 0.4f * Out(u)), y + Sin(c.Dir + 60 * k) * R * (0.5f + 0.4f * Out(u)) + 40 * u * (1 - u), left, 200 * u + 30 * k);
+            FxLayers.Light(o, FxRamp.Cold, R * 1.4f, 0.6f * (1 - u), x, y, 1);
+            return life;
+        }
+
+        // A star let out of a door, on its way to the mark at the origin: from Inner pixels off, on the side Dir points to.
+        // It comes over in a low arc with squares of the door's light still falling off it. Ended by its landing.
+        static float VoidStar(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = VoidStarSeconds, u = U(t, 0, life), dir = c.Dir, from = Math.Clamp(c.Inner, 20, 260);
+            (float, float) At(float p)
+            {
+                float far = from * (1 - p);
+                return (Cos(dir) * far, Sin(dir) * far + 30 * (1 - p) + 4 * 34 * p * (1 - p));
+            }
+            var (x, y) = At(u);
+            var (bx, by) = At(Math.Max(0, u - 0.08f));
+            float way = MathF.Atan2(y - by, x - bx) * 180 / MathF.PI;
+            Put(o, FxShape.Shadow, FxRamp.Smoke, Even(8 + 10 * u), 0, Cos(c.Dir) * from * (1 - u), Sin(c.Dir) * from * (1 - u), 0.5f, 0, true);
+            for (int i = 1; i < 9; i++)
+            {
+                float back = u - 0.045f * i;
+                if (back < 0) break;
+                var (px, py) = At(back);
+                Put(o, FxShape.Dot, i % 3 == 0 ? FxRamp.Violet : FxRamp.Cold, Math.Max(2, 8 - i), Math.Max(0, 3 - i / 3), px, py - 1.2f * i, 1 - i / 9f, 40 * i);
+            }
+            Put(o, FxShape.Streak, FxRamp.Cold, 34, 3, x - Cos(way) * 14, y - Sin(way) * 14, 0.9f, way);
+            Pane(o, FxRamp.Cold, 11, 11, x, y, 1, 45 + 500 * u, 3);
+            Put(o, FxShape.Dot, FxRamp.Cold, 7, 3, x, y, 1, 45 + 500 * u);
+            Put(o, FxShape.Glint, FxRamp.Cold, 17 + 4 * ((int)(t * 20) & 1), 2, x, y, 1);
+            FxLayers.Light(o, FxRamp.Cold, 46, 0.7f, x, y, 2);
+            return life;
+        }
+
+        // How long it is on its way.
+        public const float VoidStarSeconds = 0.45f;
+
+        // It strikes: a square of the floor punched in, four long rays along its sides and four short ones between.
+        static float VoidStarBreak(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.7f;
+            float u = U(t, 0, life), R = Math.Clamp(c.Size, 24, 90), open = Out(U(t, 0, 0.22f)), left = 1 - u;
+            for (int k = 0; k < 8; k++)
+            {
+                float way = c.Dir + 45 * k, far = R * (k % 2 == 0 ? 0.62f : 0.4f) * open;
+                Put(o, FxShape.Streak, k % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, Even(R * (k % 2 == 0 ? 0.8f : 0.45f) * (1 - 0.6f * u)), 3 - k % 2, Cos(way) * far, Sin(way) * far + 4, left, way);
+            }
+            Pane(o, FxRamp.Cold, R * 0.9f * open, R * 0.9f * open, 0, 2, left, c.Dir, 3);
+            Pane(o, FxRamp.Violet, R * 1.5f * open, R * 1.5f * open, 0, 2, 0.7f * left, c.Dir + 45 * u, 2, true);
+            Put(o, FxShape.Dot, FxRamp.Cold, Even(R * 0.4f * (1 - u)), 3, 0, 4, 1 - U(t, 0.05f, 0.3f), c.Dir + 45);
+            Put(o, FxShape.Glint, FxRamp.Cold, Odd(Math.Min(41, R * (1 - u))), 2, 0, 6, left);
+            for (int i = 0; i < 8; i++)
+            {
+                float p = u / (0.6f + 0.4f * Rnd(c.Seed, i, 94));
+                if (p >= 1) continue;
+                float way = 45 * i + 30 * Rnd(c.Seed, i, 95), go = R * (0.3f + 0.8f * Out(p));
+                Put(o, FxShape.Dot, i % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, 3 + i % 3, 2, Cos(way) * go, Sin(way) * go * 0.85f + 50 * p * (1 - p), 1 - p * p, 300 * p);
+            }
+            FxLayers.Light(o, FxRamp.Cold, R * 1.6f, 0.8f * left, 0, 0, t < 0.08f ? 3 : 1);
+            return life;
+        }
+
+        // Where a side of the floor is folded over onto the way between two doors: slats of it standing up along the mark
+        // one after another and going over towards the way. Dir along the mark, Size how long, Width how wide.
+        static float VoidFold(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.8f;
+            float L = Math.Clamp(c.Size, 24, 320), W = Math.Clamp(c.Width, 24, 200);
+            int n = 7;
+            for (int i = 0; i < n; i++)
+            {
+                // The far slat first.
+                float own = U(t, 0.05f * i, 0.32f + 0.05f * i);
+                if (own <= 0 || own >= 1) continue;
+                float across = W * (0.5f - (i + 0.5f) / n), up = 26 * Sin(180 * own), go = W / n * own;
+                float x = Cos(c.Dir) * L / 2 - Sin(c.Dir) * (across - go), y = Sin(c.Dir) * L / 2 + Cos(c.Dir) * (across - go) + up;
+                Pane(o, own < 0.5f ? FxRamp.Violet : FxRamp.Cold, L * 0.96f, Math.Max(4, W / n * Math.Abs(Cos(180 * own)) * 1.6f), x, y, Math.Min(1, 3 * (1 - own)), c.Dir, 3);
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                float p = U(t, 0.02f * i, 0.4f + 0.02f * i);
+                if (p <= 0 || p >= 1) continue;
+                float along = L * Rnd(c.Seed, i, 96), across = W * (Rnd(c.Seed, i, 97) - 0.5f);
+                Put(o, FxShape.Dot, i % 2 == 0 ? FxRamp.Violet : FxRamp.Cold, 3 + i % 4, 1 + i % 3, Cos(c.Dir) * along - Sin(c.Dir) * across, Sin(c.Dir) * along + Cos(c.Dir) * across + 60 * p * (1 - p), 1 - p, 260 * p);
+            }
+            FxLayers.Light(o, FxRamp.Violet, Math.Min(150, L * 0.6f), 0.7f * (1 - t / life), Cos(c.Dir) * L / 2, Sin(c.Dir) * L / 2, 2);
+            return life;
+        }
+
+        // Their own steps come back: footprints running the length of the mark, violet as they are drawn in, ice as they
+        // are given back (Big), a thin square closing after the last.
+        static float VoidSteps(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float run = 0.28f, life = 1.1f;
+            float L = Math.Clamp(c.Size, 10, 200), W = Math.Clamp(c.Width, 14, 80);
+            var ramp = c.Big ? FxRamp.Cold : FxRamp.Violet;
+            int n = Math.Clamp((int)(L / 9), 3, 16);
+            for (int i = 0; i < n; i++)
+            {
+                float along = (i + 0.5f) / n, own = t - run * along;
+                if (own < 0) continue;
+                float side = i % 2 == 0 ? 4 : -4, u = U(own, 0, life - run), x = Cos(c.Dir) * L * along - Sin(c.Dir) * side, y = Sin(c.Dir) * L * along + Cos(c.Dir) * side;
+                Put(o, FxShape.Dot, ramp, 5, 3, x, y, 1 - u, c.Dir, true);
+                Put(o, FxShape.Dot, ramp, 3, 2, x - Cos(c.Dir) * 5, y - Sin(c.Dir) * 5, 1 - u, c.Dir, true);
+                if (own < 0.18f) Pane(o, ramp, 8 + 60 * own, 8 + 60 * own, x, y + 4, 1 - own / 0.18f, c.Dir, 1);
+            }
+            float p = U(t, 0, run);
+            if (p < 1) Pane(o, ramp, 16, W * 0.8f, Cos(c.Dir) * L * p, Sin(c.Dir) * L * p, 1, c.Dir, 3);
+            FxLayers.Light(o, ramp, Math.Min(110, L), 0.5f * (1 - t / life), Cos(c.Dir) * L / 2, Sin(c.Dir) * L / 2, 1);
+            return life;
+        }
+
+        // ---- His finishers: the altar cut out square, gone, and put back. Middle of the arena, Size its reach. ----
+
+        // The dark coming in from the four sides as the wind-up fills: squares shrinking in from the walls one after
+        // another, the floor between them going out tile by tile, stars seen through where it is gone. A loop.
+        static void VoidMaw(in BossContext c, float t, List<FxStamp> o)
+        {
+            float R = Math.Max(48, c.Size), p = Math.Clamp(c.Progress, 0, 1);
             for (int k = 0; k < 4; k++)
             {
-                float turn = c.Dir + k * 90 - 300 * u, far = 5 * u * u;
-                Put(o, FxShape.Crescent, k == 0 ? FxRamp.Violet : FxRamp.Cold, Even(R * (0.72f + 0.2f * Out(u))), 70, x + Cos(turn) * far, y + Sin(turn) * far, left, turn);
-                Put(o, FxShape.Shard, FxRamp.Cold, 12, k % 2, x + Cos(turn + 45) * (R * 0.8f + 12 * u), y + Sin(turn + 45) * (R * 0.8f + 12 * u), left, turn + 45);
+                float u = SkillFx.Frac(t * (0.45f + 0.35f * p) + k / 4f), half = R * (1.02f - 0.85f * u * u);
+                Pane(o, k % 2 == 0 ? FxRamp.Violet : FxRamp.Cold, Math.Min(118, 2 * half), Math.Min(118, 2 * half), 0, 0, Math.Min(1, 4 * u) * (0.3f + 0.4f * p), 0, 2, true);
+                Corners(o, FxRamp.Violet, 2 * half, 2 * half, 0, 0, Math.Min(1, 4 * u) * (0.45f + 0.5f * p), 0, 26, 0, true);
             }
-            Put(o, FxShape.Shock, FxRamp.Cold, SkillFxArt.Even(20 + R * 1.5f * Out(u)), Math.Min(3, (int)(u * 4)), x, y, 0.8f * (1 - u));
-            FxLayers.Light(o, FxRamp.Cold, R * 1.4f, 0.6f * (1 - u), x, y, 1);
+            // Tiles going out, from the walls in.
+            for (int i = 0; i < 44; i++)
+            {
+                float x = (Rnd(c.Seed, i, 181) - 0.5f) * 2 * R, y = (Rnd(c.Seed, i, 182) - 0.5f) * 2 * R, d = Math.Max(Math.Abs(x), Math.Abs(y)) / R;
+                float gone = U(p, 0.85f * (1 - d), 0.85f * (1 - d) + 0.15f);
+                if (gone <= 0) continue;
+                float gx = 16 * MathF.Round(x / 16), gy = 16 * MathF.Round(y / 16);
+                Put(o, FxShape.Dot, FxRamp.Violet, Even(4 + 11 * gone), 0, gx, gy, 0.75f * gone, 0, true);
+                if (i % 3 == 0 && Sin(t * 300 + i * 80) > 0) Put(o, FxShape.Glint, FxRamp.Cold, 5, 0, gx + 2, gy + 2, gone);
+            }
+            // Bits of the floor dragged to the middle along straight lines.
+            for (int i = 0; i < 18; i++)
+            {
+                float u = SkillFx.Frac(t * (0.5f + 0.5f * p) + Rnd(c.Seed, i, 183)), way = 90 * (i % 4), off = (Rnd(c.Seed, i, 184) - 0.5f) * 1.4f * R * (1 - u), far = R * (1 - u * u);
+                Put(o, FxShape.Streak, i % 3 == 0 ? FxRamp.Cold : FxRamp.Violet, Even(8 + 14 * u), 1 + i % 2, Cos(way) * far - Sin(way) * off, Sin(way) * far + Cos(way) * off, Math.Min(1, 5 * u) * (0.4f + 0.5f * p), way + 180);
+            }
+            float beat = 10 + 16 * p + (p > 0.8f ? 4 * Sin(t * 1300) : 0);
+            Put(o, FxShape.Dot, FxRamp.Violet, Even(beat), 0, 0, 0, 0.9f, 45 * t);
+            Pane(o, FxRamp.Cold, beat + 8, beat + 8, 0, 0, 0.5f + 0.5f * p, 45 * t, 2);
+            FxLayers.Light(o, FxRamp.Violet, R * (0.3f + 0.4f * p), 0.3f + 0.4f * p, 0, 0, p > 0.7f ? 2 : 1);
+        }
+
+        // It shuts, and opens: for an instant everything falls to a point, then square on square of ice thrown out to the
+        // walls, the pieces of the floor turning over in the air on their way back.
+        static float VoidMawOpen(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 1.5f, shut = 0.12f;
+            float R = Math.Max(48, c.Size);
+            if (t < shut)
+            {
+                float p = t / shut;
+                for (int k = 0; k < 4; k++) Corners(o, FxRamp.Violet, 2 * R * (1 - p) * (1 - 0.2f * k) + 10, 2 * R * (1 - p) * (1 - 0.2f * k) + 10, 0, 0, 1, 0, 30, 0);
+                Put(o, FxShape.Dot, FxRamp.Violet, Even(60 * p + 4), 0, 0, 0, 1);
+                return life;
+            }
+            float a = t - shut, u = a / (life - shut);
+            if (a < 0.3f)
+            {
+                Put(o, FxShape.Dot, FxRamp.Cold, Even(64 * (1 - a / 0.3f)), 3, 0, 6, 1 - a / 0.3f);
+                Put(o, FxShape.Glint, FxRamp.Cold, Odd(41 * (1 - a / 0.3f)), 2, 0, 6, 1);
+            }
+            for (int k = 0; k < 4; k++)
+            {
+                float p = U(a, 0.07f * k, 0.5f + 0.07f * k);
+                if (p <= 0 || p >= 1) continue;
+                float w = 2 * R * Out(p) * (1 - 0.12f * k) + 10;
+                Corners(o, k % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, w, w, 0, 0, 1 - p * p, 0, 24 + 60 * p, 0);
+                if (w < 118) Pane(o, FxRamp.Cold, w, w, 0, 0, 1 - p, 0, 3);
+            }
+            for (int i = 0; i < 40; i++)
+            {
+                float from = Rnd(c.Seed, i, 185), p = U(a, 0.1f * from, 0.7f + 0.5f * from);
+                if (p >= 1) continue;
+                float gx = 16 * MathF.Round((Rnd(c.Seed, i, 186) - 0.5f) * 1.9f * R / 16), gy = 16 * MathF.Round((Rnd(c.Seed, i, 187) - 0.5f) * 1.9f * R / 16), o1 = Out(Math.Min(1, p * 1.5f));
+                float x = gx * o1, y = gy * o1 + 150 * p * (1 - p), s = 5 + 9 * from;
+                if (i % 3 == 0) Pane(o, FxRamp.Cold, s + 3, (s + 3) * Math.Abs(Cos(540 * p)) + 3, x, y, 1 - p * p, 0, 2);
+                else Put(o, FxShape.Dot, i % 2 == 0 ? FxRamp.Cold : FxRamp.Violet, Even(s), 1 + i % 3, x, y, 1 - p * p, 270 * p);
+            }
+            FxLayers.Light(o, FxRamp.Cold, R * 1.2f, 1 - u, 0, 0, a < 0.08f ? 3 : 1);
+            return life;
+        }
+
+        // What did not come back: tiles of the floor still missing, square and black with a star or two in them, put back one
+        // at a time, each with a blink of ice round it.
+        static float VoidHollow(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 4.5f;
+            float R = Math.Max(48, c.Size);
+            for (int i = 0; i < 34; i++)
+            {
+                float back = 0.9f + 3.4f * Rnd(c.Seed, i, 188), a = t - back;
+                if (a > 0.35f) continue;
+                float gx = 16 * MathF.Round((Rnd(c.Seed, i, 186) - 0.5f) * 1.9f * R / 16), gy = 16 * MathF.Round((Rnd(c.Seed, i, 187) - 0.5f) * 1.9f * R / 16);
+                if (a < 0)
+                {
+                    int size = i % 4 == 0 ? 30 : 14;
+                    Put(o, FxShape.Dot, FxRamp.Violet, size, 0, gx, gy, 0.8f * Math.Min(1, 6 * t), 0, true);
+                    if (i % 2 == 0) Pane(o, FxRamp.Violet, size + 2, size + 2, gx, gy, 0.55f * Math.Min(1, 6 * t), 0, 1, true);
+                    if (Sin(t * 220 + i * 71) > -0.2f) Put(o, FxShape.Dot, FxRamp.Cold, 1 + i % 2, 3, gx - 3 + i % 6, gy + 3 - i % 5, 0.9f);
+                }
+                else Pane(o, FxRamp.Cold, 14 + 40 * a, 14 + 40 * a, gx, gy, 1 - a / 0.35f, 0, 1);
+            }
+            FxLayers.Light(o, FxRamp.Violet, R * 0.7f, 0.35f * U(2.5f - t, 0, 2.5f));
             return life;
         }
 
@@ -288,6 +519,13 @@ namespace Game.Client
                 case BossFx.VoidShift: life = VoidShift(c, t, o); return true;
                 case BossFx.VoidDrink: life = VoidDrink(c, t, o); return true;
                 case BossFx.VoidHoop: life = VoidHoop(c, t, o); return true;
+                case BossFx.VoidStar: life = VoidStar(c, t, o); return true;
+                case BossFx.VoidStarBreak: life = VoidStarBreak(c, t, o); return true;
+                case BossFx.VoidFold: life = VoidFold(c, t, o); return true;
+                case BossFx.VoidSteps: life = VoidSteps(c, t, o); return true;
+                case BossFx.VoidMaw: VoidMaw(c, t, o); life = float.MaxValue; return true;
+                case BossFx.VoidMawOpen: life = VoidMawOpen(c, t, o); return true;
+                case BossFx.VoidHollow: life = VoidHollow(c, t, o); return true;
                 case BossFx.SurgeGather when c.Motif == SurgeMotif.Frame: FrameGather(c, t, o); life = float.MaxValue; return true;
                 case BossFx.SurgeBurst when c.Motif == SurgeMotif.Frame: life = FrameBurst(c, t, o); return true;
                 case BossFx.SurgeAsh when c.Motif == SurgeMotif.Frame: life = FrameAsh(c, t, o); return true;

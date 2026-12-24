@@ -201,6 +201,9 @@ namespace Game.Client
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
         // The void lord's paired doors (BossFx.VoidLord.cs): into one, out of the other, the two run together, one gone elsewhere.
         VoidSwallow, VoidSpill, VoidRoad, VoidShift, VoidDrink, VoidHoop,
+        // His stars on their way and breaking, a side of the floor folded over, a player's own steps, and his finishers: the
+        // altar cut out square, thrown open again, and the tiles of it still missing after.
+        VoidStar, VoidStarBreak, VoidFold, VoidSteps, VoidMaw, VoidMawOpen, VoidHollow,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

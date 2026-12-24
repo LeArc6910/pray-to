@@ -26,6 +26,65 @@ namespace Game.Client
         public int VoidSpills { get; private set; }
         public int VoidShifts { get; private set; }
 
+        // How near a door he stands for it to be the one he leans out of (World.VoidLord.cs sets him half a tile before it).
+        const float VoidHisDoor = 0.9f;
+        // Faster than this and he is not walking but gone in at one door and out of another.
+        const float VoidSlipSpeed = 18;
+        // Where he stands, when he does; whether he is between two doors.
+        Vec2? _voidLordAt;
+        bool _voidLordSlips;
+
+        bool HisDoor(Vec2 door) => _voidLordAt is { } at && Vec2.Distance(at, door) < VoidHisDoor;
+
+        // Which side of a door a beat is on.
+        static FxRamp VoidSide(BossBeat beat) => VoidLordArt.WayOf(beat.Id) switch
+        {
+            "in" or "drink" or "trail" or "fold" or "road" => FxRamp.Violet,
+            _ => FxRamp.Cold,
+        };
+
+        // He goes in where he was and comes out where he is: nothing of him is seen on the way between. True while he
+        // leans out of a door.
+        bool VoidLordSlip(Body body, bool stands)
+        {
+            float gone = Vector3.Distance(body.Position, body.LastPosition), speed = Time.deltaTime > 0 ? gone / Time.deltaTime : 0;
+            bool slips = stands && _voidLordAt.HasValue && speed > VoidSlipSpeed;
+            if (slips && !_voidLordSlips)
+            {
+                AddBossFx(BossFx.VoidShift, body.LastPosition, new BossContext { Ramp = FxRamp.Violet, Seed = body.GetHashCode() & 0xFFFF });
+                Hear(Sound.VoidDoorIn, body.LastPosition, 0.8f);
+            }
+            if (!slips && _voidLordSlips)
+            {
+                AddBossFx(BossFx.VoidShift, body.Position, new BossContext { Ramp = FxRamp.Cold, Seed = body.GetHashCode() & 0xFFFF, Big = true });
+                Hear(Sound.VoidDoorOut, body.Position, 0.7f);
+            }
+            _voidLordSlips = slips;
+            _voidLordAt = stands ? new Vec2(body.Position.x, body.Position.y) : (Vec2?)null;
+            if (slips) body.Shape.color = Color.clear;
+            return stands && _client.Props().Any(p => p.Kind == PropKind.Gate && HisDoor(p.Position));
+        }
+
+        // His stars leave a door just before their marks land, from the nearest one that is not right beside the mark.
+        void VoidStarsOut()
+        {
+            var marks = _client.Hazards();
+            _starsFalling.RemoveWhere(id => marks.All(h => h.State.Id != id));
+            foreach (var mark in marks)
+            {
+                var hazard = mark.State;
+                if (_starsFalling.Contains(hazard.Id) || BlowOf(hazard) != (VoidLordId, "star_fall") || BeatOf(hazard) == null) continue;
+                if ((1 - mark.Progress) * hazard.Duration / World.TicksPerSecond > BossEffects.VoidStarSeconds) continue;
+                _starsFalling.Add(hazard.Id);
+                var to = hazard.Position + hazard.Direction * (hazard.Size / 2);
+                var doors = _client.Props().Where(p => p.Kind == PropKind.Gate).Select(p => p.Position - to).OrderBy(d => d.Length).ToList();
+                if (doors.Count == 0) continue;
+                var from = doors.FirstOrDefault(d => d.Length > 3);
+                if (from.Length < 0.1f) from = doors[doors.Count - 1];
+                AddBossFx(BossFx.VoidStar, At3(to), new BossContext { Ramp = FxRamp.Cold, Dir = from.Angle * Mathf.Rad2Deg, Inner = from.Length * Ppu });
+            }
+        }
+
         // The doors in the order they pair (two by two), before any is drawn.
         void PairVoidDoors()
         {
@@ -44,14 +103,19 @@ namespace Game.Client
         {
             int place = Mathf.Max(0, _voidDoors.IndexOf(door.Id)), other = place ^ 1, pair = place / 2 % 2;
             bool stirs = other < _voidDoors.Count && _voidLit.Contains(_voidDoors[other]);
-            int turn = Mathf.FloorToInt(Time.time * (stirs || door.Lit ? 16 : 6) + place) % VoidLordArt.DoorFrames;
-            bool lit = door.Lit || stirs && Mathf.FloorToInt(Time.time * 12) % 2 == 0;
-            sprite.sprite = Sprites.Get($"voidlord/door/{turn}/{pair}/{lit}", () => VoidLordArt.Door(turn, pair, lit), new Vector2(0.5f, VoidLordArt.DoorPivot));
-            var ramp = pair == 0 ? FxRamp.Violet : FxRamp.Cold;
+            // His own door, tall enough to lean out of: the one he stands before.
+            bool his = HisDoor(door.Position);
+            int side = door.Lit ? VoidLordArt.DoorDrinks : stirs ? VoidLordArt.DoorSpills : VoidLordArt.DoorRests;
+            int turn = Mathf.FloorToInt(Time.time * (side != VoidLordArt.DoorRests ? 12 : 5) + place) % VoidLordArt.DoorFrames;
+            sprite.sprite = Sprites.Get($"voidlord/door/{turn}/{pair}/{side}/{his}", () => VoidLordArt.Door(turn, pair, side, his), new Vector2(0.5f, VoidLordArt.DoorPivot(his)));
+            // Behind him while he leans out of it.
+            float foot = door.Position.Y - door.Radius * 0.5f;
+            sprite.sortingOrder = FootOrder(his && _voidLordAt is { } lord ? Mathf.Max(foot, lord.Y + 0.4f) : foot);
+            var ramp = door.Lit ? FxRamp.Violet : FxRamp.Cold;
             if (Vec2.Distance(was, door.Position) > 0.5f)
             {
-                AddBossFx(BossFx.VoidShift, At3(was), new BossContext { Ramp = ramp, Seed = door.Id });
-                AddBossFx(BossFx.VoidShift, At3(door.Position), new BossContext { Ramp = ramp, Seed = door.Id, Big = true });
+                AddBossFx(BossFx.VoidShift, At3(was), new BossContext { Ramp = FxRamp.Violet, Seed = door.Id });
+                AddBossFx(BossFx.VoidShift, At3(door.Position), new BossContext { Ramp = FxRamp.Cold, Seed = door.Id, Big = true });
                 VoidShifts++;
                 if (KyleOnce(_voidStruck, -1, 0.3f)) Hear(Sound.VoidDoorShift, At3(door.Position), 0.8f);
             }
@@ -82,7 +146,7 @@ namespace Game.Client
                 string way = VoidLordArt.WayOf(beat.Id);
                 // A hoop goes on rolling from the one gesture that sent it.
                 if (way == "hoop" && _voidStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat)) continue;
-                bool aimed = way == "in" || way == "close";
+                bool aimed = way == "in" || way == "drink" || way == "fold";
                 _voidStrokes.Add(new VoidStroke(hazard.Cause, hazard.Beat, now, lands, blow, aimed ? hazard.Direction : Vec2.Zero));
             }
             _voidStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_voidSeen.Contains(s.Cause * 256 + s.Beat));
@@ -104,9 +168,8 @@ namespace Game.Client
             var at = At3(hazard.Position);
             bool once = KyleOnce(_voidStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
             string way = VoidLordArt.WayOf(beat.Id);
-            if (once && way != "out" && way != "hoop") VoidGestures++;
-            // Violet what goes in at a door, ice what comes out of one.
-            var side = way == "in" || way == "drink" || way == "core" ? FxRamp.Violet : FxRamp.Cold;
+            if (once && !VoidLordArt.RunsOn(BlowOf(hazard).Attack, beat.Id) && way != "hoop") VoidGestures++;
+            var side = VoidSide(beat);
             var c = new BossContext { Ramp = side, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             void Jolt(float stop, float shake)
             {
@@ -116,8 +179,33 @@ namespace Game.Client
             }
             // What a door drinks is the whole altar: burnt as faint as a finisher's, so it does not wash the screen out.
             BlastLanded(hazard, side, sparks: false, chunks: false, light: false, wave: false, strength: way == "drink" ? FinisherBlastStrength : 1);
+            if (BlowOf(hazard).Attack == "star_fall")
+            {
+                // A star out of a door comes down on the middle of it.
+                AddBossFx(BossFx.VoidStarBreak, at + At3(hazard.Direction) * (hazard.Size / 2), c);
+                VoidSpills++;
+                Jolt(0.03f, 0.22f);
+                if (once) Hear(Sound.Shatter, at, 0.8f);
+                return true;
+            }
             switch (way)
             {
+                case "fold":
+                    AddBossFx(BossFx.VoidFold, at, c);
+                    VoidSwallows++;
+                    Jolt(0.03f, 0.25f);
+                    if (once) Hear(Sound.VoidDoorIn, at);
+                    return true;
+                case "trail":
+                case "retrace":
+                    // Their steps drawn in, and given back.
+                    c.Big = way == "retrace";
+                    AddBossFx(BossFx.VoidSteps, at, c);
+                    if (c.Big) VoidSpills++;
+                    else VoidSwallows++;
+                    Jolt(0, c.Big ? 0.22f : 0.08f);
+                    if (once) Hear(c.Big ? Sound.VoidDoorRoad : Sound.VoidDoorIn, at, 0.7f);
+                    return true;
                 case "in":
                     AddBossFx(BossFx.VoidSwallow, at, c);
                     VoidSwallows++;
@@ -146,43 +234,17 @@ namespace Game.Client
                     Jolt(0.06f, 0.35f);
                     if (once) Hear(Sound.VoidDoorRoad, at + At3(hazard.Direction) * hazard.Size * 0.5f);
                     return true;
-                case "close":
-                    c.Width = hazard.Width;
-                    AddBossFx(BossFx.VoidClaw, at, c);
-                    Jolt(0.07f, 0.25f);
-                    if (once)
-                    {
-                        Hear(Sound.Ice, at, 0.8f);
-                        Hear(Sound.Heavy, at, 0.6f);
-                    }
-                    return true;
             }
-            switch (hazard.Shape)
-            {
-                case HazardShape.Cone:
-                case HazardShape.Line:
-                    // Out of a door over the floor in front of it.
-                    c.Big = hazard.Shape == HazardShape.Line;
-                    if (!c.Big) c.Width = hazard.Width;
-                    AddBossFx(BossFx.VoidSpill, at, c);
-                    VoidSpills++;
-                    Jolt(0.07f, 0.4f);
-                    if (once) Hear(Sound.VoidDoorOut, at);
-                    return true;
-                case HazardShape.Ring:
-                    c.Inner = hazard.Width * Ppu;
-                    AddBossFx(BossFx.Horizon, at, c);
-                    Jolt(0.05f, 0.35f);
-                    if (once) Hear(Sound.Nova, at, 0.9f);
-                    return true;
-                default:
-                    // Drawn into a point and thrown back out, at a door or at his own feet.
-                    c.Big = way == "core";
-                    AddBossFx(way == "all" ? BossFx.Comet : BossFx.Singularity, at, c);
-                    Jolt(0.05f, c.Big ? 0.4f : 0.3f);
-                    if (once) Hear(way == "all" ? Sound.Shatter : Sound.Nova, at, 0.9f);
-                    return true;
-            }
+            // Out of a door over the floor in front of it.
+            c.Big = hazard.Shape == HazardShape.Line;
+            if (!c.Big) c.Width = hazard.Width;
+            AddBossFx(BossFx.VoidSpill, at, c);
+            // The hand he put in at the one comes out of the other.
+            if (BlowOf(hazard).Attack == "grasp") AddBossFx(BossFx.VoidClaw, at, c);
+            VoidSpills++;
+            Jolt(0.07f, 0.4f);
+            if (once) Hear(Sound.VoidDoorOut, at);
+            return true;
         }
     }
 }

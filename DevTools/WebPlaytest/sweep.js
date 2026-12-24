@@ -1515,14 +1515,14 @@ async function voidlord(browser) {
   await game.shot('voidlord-awake', '깨어난 공허의 군주');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 부채꼴 바닥 표시)', 0.8, false, true],
-    ['beam', '공허 광선(구슬을 앞으로 내밀어 부풀림)', 0.9, false, true],
+    ['grasp', '공허의 손아귀(공허의 큰 손이 어깨 위로, 문에서 잘린 부채꼴)', 1.0, false, true],
+    ['beam', '공허 광선(구슬을 앞으로 내밀어 부풀림)', 1.0, false, true],
     ['void_ring', '공허 고리(문에서 짝문으로 굴러가는 테)', 1.0, false, true],
-    ['blink', '순간이동(사라졌다가 마지막 자리로 내려꽂힘)', 1.1, false, true],
-    ['star_fall', '별똥별(두 팔을 높이 듦)', 1.2, false, true],
+    ['blink', '순간이동(문으로 들어가 짝문에서 나옴)', 1.0, false, true],
+    ['star_fall', '별똥별(두 팔을 높이 듦)', 1.0, false, true],
     ['gravity_share', '중력 붕괴(문을 잇는 길, 움켜쥠)', 1.4, false, true],
     ['event_horizon', '사건의 지평선(문이 끌어당겨 삼킴, 구슬을 머리 위로)', 1.5, false, true],
-    ['black_holes', '검은 구멍(필살기, 경고, 움켜쥠)', 1.4, true, true],
+    ['black_holes', '검은 구멍(필살기, 경고, 움켜쥠)', 1.8, true, true],
     ['rewind', '되감기(모래시계, 지난 예고가 거꾸로)', 1.2, false, false],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {

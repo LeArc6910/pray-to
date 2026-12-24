@@ -251,12 +251,19 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void WhatHeDidComesOutWithHimAndHeRestsThere()
+        public void HeGoesInAtOneDoorComesOutOfItsPairAndRestsByWhoeverHeIsAfter([Values("grasp", "void_ring", "star_fall", "gravity_share", "event_collapse")] string attack)
         {
-            var world = Altar(out var boss, out _, 2);
-            var marks = Strike(world, boss, "grasp", 6);
-            var enter = By(world, marks.First(m => m.Beat == "in").At);
-            Assert.AreEqual(PairOf(world, enter).Id, By(world, boss.Position).Id);
+            var world = Altar(out var boss, out var player, 2);
+            var stands = new List<int>();
+            Strike(world, boss, attack, 8, () =>
+            {
+                int at = By(world, boss.Position).Id;
+                if (stands.Count == 0 || stands[stands.Count - 1] != at) stands.Add(at);
+            });
+            // Going in, then the pair of that, then the nearest door unless he is out of it already.
+            Assert.That(stands.Count, Is.InRange(2, 3), attack);
+            Assert.AreEqual(PairOf(world, Doors(world).Single(d => d.Id == stands[0])).Id, stands[1], "out of the pair");
+            Assert.AreEqual(By(world, player.Position).Id, stands[stands.Count - 1], "at rest where they can reach him");
         }
 
         [Test]

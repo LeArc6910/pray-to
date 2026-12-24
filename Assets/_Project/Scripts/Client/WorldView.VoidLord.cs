@@ -60,6 +60,8 @@ namespace Game.Client
             var pose = VoidLordPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 6) % VoidLordArt.FramesOf(VoidLordPose.Idle);
             body.Shape.color = Color.white;
+            // Half of him, the rest still behind the door he leans out of (WorldView.VoidDoors.cs).
+            bool half = VoidLordSlip(body, !dead && !Entering(body) && body.BossState != BossState.Dormant);
             TrackVoidStrokes();
             int Through(VoidLordPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * VoidLordArt.FramesOf(p)), 0, VoidLordArt.FramesOf(p) - 1);
             if (dead)
@@ -132,7 +134,8 @@ namespace Game.Client
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 810000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            half &= pose != VoidLordPose.Roar;
+            int code = 810000 + (((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0)) * 2 + (half ? 1 : 0);
             if (code == body.Frame) return;
             if (pose != VoidLordPose.Enter && pose != VoidLordPose.Walk && pose != VoidLordPose.Idle && pose != VoidLordPose.Roar)
             {
@@ -140,8 +143,8 @@ namespace Game.Client
                 if (frame == 0 && VoidLordArt.StrikeFrame(pose) > 0) Hear(pose == VoidLordPose.Blink ? Sound.Dash : Sound.Cast, body.Position, 0.7f);
             }
             body.Frame = code;
-            string key = $"voidlord/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => VoidLordArt.Draw(view, pose, frame, phase);
+            string key = $"voidlord/{view}/{pose}/{frame}/{phase}/{half}";
+            System.Func<PixelImage> draw = () => VoidLordArt.Draw(view, pose, frame, phase, half);
             var pivot = new Vector2(0.5f, VoidLordArt.Floor / (float)VoidLordArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
             body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);

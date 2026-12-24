@@ -52,6 +52,10 @@ namespace Game.Core
             int _first;
             long _dark;
             bool _moved;
+            // Whether he has gone through with the attack he is at.
+            bool _through;
+            // Whether he has come out to rest after it.
+            bool _rests;
 
             // The boss's doors in their pairs: 0 with 1, 2 with 3.
             List<BossProp> Doors => World.PropsOf(Boss, PropKind.Gate).OrderBy(p => p.Id).ToList();
@@ -61,6 +65,8 @@ namespace Game.Core
             public override void Begins(BossAttack attack)
             {
                 _set.Clear();
+                _through = false;
+                _rests = false;
                 var target = World._players.FirstOrDefault(p => p.Id == Boss.TargetId);
                 // What follows on another attack comes through the doors that one used.
                 if (attack.Weight > 0 || !_moved) Set((target?.Position ?? Boss.Position + Boss.Facing * 4) - Boss.Home);
@@ -76,6 +82,7 @@ namespace Game.Core
                 // A phase of the sheet's puts its doors evenly round the middle: they are put right at once.
                 if (_moved && World.PropsOf(Boss, PropKind.Gate).Count() != Wanted(Boss.Phase)) Set(Boss.Facing);
                 if (Boss.Score == null || World.Tick >= _dark) foreach (var door in World.PropsOf(Boss, PropKind.Gate)) door.Lit = false;
+                if (!_rests && Boss.State == BossState.Recover && Boss.Score != null && World.Tick >= Boss.Score.Ends) Rest(fighters);
                 if (World.Tick % Ticks(EveryStep) != 0) return;
                 foreach (var player in fighters)
                 {
@@ -83,6 +90,17 @@ namespace Game.Core
                     steps.Add((World.Tick, player.Position));
                     steps.RemoveAll(s => World.Tick - s.Tick > Ticks(Remembers));
                 }
+            }
+
+            // Done, he comes out to rest at the door nearest whoever he was after: the time to strike him.
+            void Rest(List<Player> fighters)
+            {
+                _rests = true;
+                var target = fighters.FirstOrDefault(p => p.Id == Boss.TargetId);
+                var doors = Doors;
+                if (target == null || doors.Count == 0) return;
+                var door = doors.OrderBy(d => (d.Position - target.Position).LengthSquared).ThenBy(d => d.Id).First();
+                if ((Boss.Position - door.Position).Length > Leans + 0.1f) Slip(door, target);
             }
 
             // Out of a door, half of him, turned to whoever he is after.
@@ -95,8 +113,8 @@ namespace Game.Core
                 Boss.Facing = way;
             }
 
-            // Gone in at the one, he is out of the other as what he did strikes: with the first of an attack, and with each
-            // of a blink. For the rest only his hands go in.
+            // Gone in at the one, he is out of its pair as what he did strikes: with the first of every attack, and with each
+            // of a blink. For the rest only his hands go in. Where he drinks he stays for it, and so he does for their steps.
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
                 var (name, step) = Read(beat, run);
@@ -104,7 +122,10 @@ namespace Game.Core
                 var target = World._players.FirstOrDefault(p => p.Id == Boss.TargetId);
                 var doors = Doors;
                 if (doors.Count < 2) return;
-                if (name == "behind" || name == "road" && Hops || name == "in" && step == 0) Slip(Way(doors, step).Out, target);
+                bool first = !_through && name != "drink" && Boss.Attack?.Shape != AttackShape.Rewind;
+                _through = true;
+                if (name == "behind" || name == "road" && Hops) Slip(Way(doors, step).Out, target);
+                else if (first) Slip(Way(doors, 0).Out, target);
                 // The altar comes back out with him.
                 else if (name == "spit") Slip(Way(doors, step).In, target);
             }
@@ -269,6 +290,8 @@ namespace Game.Core
             public override void Forget()
             {
                 _moved = false;
+                _through = false;
+                _rests = false;
                 _walked.Clear();
                 _trail.Clear();
                 _set.Clear();
