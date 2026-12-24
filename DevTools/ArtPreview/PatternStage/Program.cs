@@ -69,14 +69,17 @@ namespace Game.Client
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();
             var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") };
-            // The vein eater with one ore in him (--ore iron, crystal or coal), from the phase that ore is first fed to him in.
+            // The vein eater with one ore in him (--ore iron, crystal or coal), in its own phase if the attack is in it, or else in
+            // the first one he can have eaten it in.
             if (options.TryGetValue("--ore", out string ore)) stage.Ore = Enum.Parse<VeinOre>(ore, true);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
             // (The phases only go up, so what a floor shows is taken in its phase's turn.)
-            int First(BossAttack a) => a.Phases.Count == 0 ? Math.Max(1, (int)stage.Ore) : a.Phases.Where(q => q >= (int)stage.Ore).DefaultIfEmpty(a.Phases.Min()).Min();
-            // An attack he no longer has by the phase of that ore is left out.
-            if (stage.Ore != VeinOre.None) attacks = attacks.Where(a => First(a.Attack) >= (int)stage.Ore).ToList();
+            // He is born with iron; from the second phase the two ores he lacks stand as veins, so any of them can be in him.
+            int met = stage.Ore == VeinOre.None || stage.Ore == VeinOre.Iron ? 1 : 2;
+            int First(BossAttack a) => a.Phases.Count == 0 || a.Phases.Contains((int)stage.Ore) ? Math.Max(1, (int)stage.Ore) : a.Phases.Where(q => q >= met).DefaultIfEmpty(a.Phases.Min()).Min();
+            // An attack he no longer has once that ore can be in him is left out.
+            attacks = attacks.Where(a => First(a.Attack) >= met).ToList();
             var films = attacks.Select(a => (Phase: First(a.Attack), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
                 .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);
             foreach (var (from, body, attack, show) in films)

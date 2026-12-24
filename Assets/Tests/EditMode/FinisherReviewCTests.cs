@@ -111,7 +111,8 @@ namespace Game.Core.Tests
         public void TheCaveInComesDownStripByStrip()
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
-            Assert.GreaterOrEqual(cave.Beats.Where(b => b.Id == "close" || b.Id == "crossclose").Sum(b => b.Again), 6, "many falls");
+            // Three from one wall on, the mouth, and then what he has eaten.
+            Assert.GreaterOrEqual(cave.Beats.Where(b => b.Id == "fall" || b.Id == "mouth").Sum(b => b.Again), 4, "many falls");
             Assert.GreaterOrEqual(cave.Beats.Max(b => b.At + b.Tell + b.Every * (b.Again - 1)), 2.5f, "over seconds, not at once");
             Assert.AreEqual(AttackWarning.Strong, cave.Warning);
         }

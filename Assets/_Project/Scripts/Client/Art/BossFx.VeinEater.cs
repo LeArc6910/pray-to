@@ -184,6 +184,25 @@ namespace Game.Client
             return life;
         }
 
+        // A lump of iron as big as a man, let fall and left lying (Progress: for so many seconds) for a shock to break on:
+        // sunk in cracked floor, a glint going over it, and shaking as it is about to burst.
+        static float VeinLumpLying(in BossContext c, float t, List<FxStamp> o)
+        {
+            float life = Math.Max(0.4f, c.Progress), size = Math.Clamp(c.Size * 0.95f, 28, 48), left = life - t;
+            float drop = 40 * (1 - U(t, 0, 0.06f)), shake = left < 0.5f ? ((int)(t * 30) & 1) * 2 - 1 : 0;
+            Put(o, FxShape.Crack, FxRamp.Smoke, SkillFxArt.Step4(size * 1.7f), SkillFxArt.SplitFrame(c.Seed, 2), 0, -size * 0.2f, 0.9f, 180 * Rnd(c.Seed, 0, 91), true);
+            for (int i = 0; i < 3; i++)
+            {
+                float side = i == 0 ? -0.42f : i == 1 ? 0.44f : 0;
+                VeinLump(o, FxRamp.Steel, size * (i == 2 ? 1 : 0.6f), i + c.Seed, side * size + shake, (i == 2 ? size * 0.2f : -size * 0.12f) + drop, 1);
+            }
+            float glint = t * 0.8f % 1;
+            if (glint < 0.2f) Put(o, FxShape.Glint, FxRamp.Gold, 14, 1 + (int)(glint * 10) % 2, size * (0.25f - glint), size * 0.45f, 1);
+            // Red in its cracks before it goes.
+            if (left < 0.6f) FxLayers.Light(o, FxRamp.Fire, size * 1.6f, 0.7f * (1 - left / 0.6f), 0, 0, 2);
+            return life;
+        }
+
         static bool VeinOres(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
         {
             switch (fx)
@@ -192,6 +211,7 @@ namespace Game.Client
                 case BossFx.VeinCrystal: life = VeinCrystal(c, t, o); return true;
                 case BossFx.VeinCoal: life = VeinCoal(c, t, o); return true;
                 case BossFx.VeinRoof: life = VeinRoof(c, t, o); return true;
+                case BossFx.VeinLump: life = VeinLumpLying(c, t, o); return true;
                 default: life = 0; return false;
             }
         }

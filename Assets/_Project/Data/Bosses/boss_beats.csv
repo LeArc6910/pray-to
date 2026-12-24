@@ -315,8 +315,8 @@ vein_eater,burrow,,ironrim,3.7,1.1,ring,boss,,,,13,5,,,,,,,,
 vein_eater,burrow,,crysmarch,2.4,0.8,line,device,,,,26,3,,,,7,0.3,,,
 vein_eater,burrow,,coaldust,2.2,2.0,circle,device,,,,3.8,,,,,,,,,
 vein_eater,burrow,,coalheart,3.1,1.1,circle,boss,,,,5.6,,,,,2,0.9,,,
-vein_eater,cave_in,3,close,0,1.2,line,device,,,,26,4,,,,3,0.5,,,
-vein_eater,cave_in,3,crossclose,1.5,1.0,line,device,,,,26,4,,,,3,0.5,,,
+vein_eater,cave_in,3,fall,0,1.2,line,device,,,,26,4.2,,,,3,0.65,,,
+vein_eater,cave_in,3,mouth,2.2,1.05,line,device,,,,26,7,,,,,,,,
 vein_eater,cave_in,3,ironhalf,3.4,1.1,line,middle,facing,,-13,26,9,,,,2,0.9,90,,
 vein_eater,cave_in,3,cryspetal,3.0,0.8,circle,middle,any,,9.4,3.6,,4,90,,4,0.45,45,-2.6,
 vein_eater,cave_in,3,coalkeg,1.0,3.2,circle,middle,any,,6.2,3.2,,6,60,,,,,,
@@ -328,9 +328,10 @@ vein_eater,frenzy,3,coaldust,1.0,1.9,circle,device,,,,4.8,,,,,,,,,0.8
 vein_eater,frenzy,3,coalheart,2.1,1.1,circle,boss,,,,5.4,,,,,,,,,0.8
 vein_eater,quake,3,rim,1.2,0.95,ring,middle,,,,10.2,6.8,,,,2,0.55,,-3.4,0.6
 vein_eater,quake,3,heart,2.3,0.95,circle,middle,,,,3.6,,,,,,,,,0.6
-vein_eater,quake,3,ironheart,3.0,1.1,circle,middle,,,,4.6,,,,,,,,,0.8
-vein_eater,quake,3,ironrim,3.0,1.1,ring,middle,,,,13,8.6,,,,,,,,0.8
-vein_eater,quake,3,ironband,3.9,1.1,ring,middle,,,,9,3.6,,,,,,,,0.8
+vein_eater,quake,3,ironlump,2.4,0.95,circle,device,,,,3,,,,,,,,,0.8
+vein_eater,quake,3,ironbreak,3.2,1,maze,device,,,,13,3.6,,,,2,0.75,,,0.8
+vein_eater,quake,3,ironheart,3.95,1,circle,middle,,,,4.2,,,,,,,,,0.8
+vein_eater,quake,3,ironburst,4.9,0.9,circle,same:ironlump,,,,3.4,,,,,,,,,0.8
 vein_eater,quake,3,cryswave,2.9,0.8,ring,middle,,,,4,0.5,,,,4,0.4,,3,0.6
 vein_eater,quake,3,coalchain,2.0,1.7,circle,middle,any,,3.2,3.2,,4,90,,3,0.4,45,3.4,0.8
 vein_eater,wall_run,2|3,stomp,0.62,0.85,circle,boss,,,,4.6,,,,,,,,,0.7

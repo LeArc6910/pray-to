@@ -162,6 +162,66 @@ namespace Game.Core.Tests
             }
         }
 
+        // Every mark of an attack once, in the order they were laid.
+        static List<(string Beat, Hazard Mark)> Marks(World world, Boss boss, string attack, float seconds)
+        {
+            var seen = new HashSet<int>();
+            var marks = new List<(string, Hazard)>();
+            Assert.IsTrue(world.ForceAttack(boss, attack));
+            var by = boss.Attack;
+            void Look()
+            {
+                foreach (var hazard in world.Hazards)
+                    if (hazard.Source == boss.Id && by.BeatAt(hazard.Beat) is BossBeat beat && seen.Add(hazard.Id)) marks.Add((beat.Id, hazard));
+            }
+            Look();
+            Rest(world, boss, seconds, Look);
+            return marks;
+        }
+
+        [Test]
+        public void TheRoofComesDownFromTheWallBehindSomeoneAndThenAtTheMouth()
+        {
+            var world = Gallery(out var boss, out var player, 3);
+            var near = (player.Position - boss.Home).Normalized;
+            var marks = Marks(world, boss, "cave_in", 7);
+            var falls = marks.Where(m => m.Beat == "fall").Select(m => m.Mark).ToList();
+            var mouth = marks.Single(m => m.Beat == "mouth").Mark;
+            Assert.AreEqual(3, falls.Count);
+            // Along the way from that wall to the one across: what has come down stays down, and each reaches farther.
+            for (int step = -9; step <= 9; step++)
+            {
+                var at = boss.Home - near * step;
+                for (int i = 1; i < 3; i++) Assert.IsTrue(!falls[i - 1].Contains(at, 0) || falls[i].Contains(at, 0), $"{step} stays down");
+                Assert.IsTrue(falls[2].Contains(at, 0) || mouth.Contains(at, 0), $"{step} is under the roof or at the mouth");
+            }
+            Assert.IsTrue(falls[0].Contains(boss.Home + near * 8, 0));
+            Assert.IsFalse(falls[0].Contains(boss.Home, 0));
+            Assert.IsFalse(falls[1].Contains(boss.Home - near * 2, 0));
+            // The way out is back in, onto what has fallen.
+            Assert.IsFalse(mouth.Contains(boss.Home, World.PlayerRadius));
+            Assert.Greater(mouth.ResolveTick, falls[2].ResolveTick);
+        }
+
+        [Test]
+        public void TheShockOfAnIronQuakeBreaksOnALumpAndOnAnotherTheNextTime()
+        {
+            var world = Gallery(out var boss, out _, 3);
+            world.ForceOre(boss, VeinOre.Iron);
+            var marks = Marks(world, boss, "quake", 8);
+            var lumps = marks.Where(m => m.Beat == "ironlump").Select(m => m.Mark).ToList();
+            var rings = marks.Where(m => m.Beat == "ironbreak").Select(m => m.Mark).ToList();
+            Assert.AreEqual(3, lumps.Count);
+            Assert.AreEqual(2, rings.Count);
+            for (int i = 0; i < rings.Count; i++)
+                for (int k = 0; k < lumps.Count; k++)
+                    Assert.AreEqual(i != k, rings[i].Contains(lumps[k].Position, World.PlayerRadius), $"ring {i} at lump {k}");
+            // No one may stay behind them: they burst last, where they lie.
+            var bursts = marks.Where(m => m.Beat == "ironburst").Select(m => m.Mark).ToList();
+            CollectionAssert.AreEquivalent(lumps.Select(l => l.Position), bursts.Select(b => b.Position));
+            Assert.Greater(bursts[0].ResolveTick, rings[1].ResolveTick);
+        }
+
         // The standard of Docs/BossRework.md 2 holds whatever he has eaten, not only for what each phase starts with
         // (BossBeatsTests measures that).
         [Test]

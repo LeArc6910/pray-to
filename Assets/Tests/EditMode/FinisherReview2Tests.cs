@@ -341,13 +341,12 @@ namespace Game.Core.Tests
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
             Assert.AreEqual(AttackShape.Beats, cave.Shape);
-            foreach (string way in new[] { "close", "crossclose" })
-            {
-                var close = cave.Beats.Single(b => b.Id == way);
-                Assert.AreEqual(BeatFrom.Device, close.From);
-                // From both walls to the middle, no strip between left out.
-                Assert.GreaterOrEqual((close.Again - 0.5f) * 2 * close.Width, WorldGenerator.ArenaRadius * 2 - close.Width / 2, way);
-            }
+            // From one wall on, a strip farther each time, and then the mouth: no strip between left out.
+            var fall = cave.Beats.Single(b => b.Id == "fall");
+            var mouth = cave.Beats.Single(b => b.Id == "mouth");
+            Assert.AreEqual(BeatFrom.Device, fall.From);
+            Assert.AreEqual(BeatFrom.Device, mouth.From);
+            Assert.GreaterOrEqual(fall.Again * fall.Width + mouth.Width, 2 * 9.5f, "from wall to wall");
         }
     }
 }

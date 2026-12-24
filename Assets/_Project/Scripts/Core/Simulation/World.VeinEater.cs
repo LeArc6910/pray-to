@@ -47,12 +47,15 @@ namespace Game.Core
             // How far apart the strips of a run lie is their width; the floor is this far across from its middle at most.
             const float Across = 9.5f, Through = 26;
             const int MostDust = 8;
+            // How far out the lumps of iron lie, and how far past both walls the falling roof goes (the room has nooks).
+            const float LumpsOut = 5.6f, RoofPast = 4;
 
             readonly List<Vec2> _dust = new List<Vec2>();
             Vec2 _from, _way, _target;
             string _last;
             long _began;
             Vec2 _march;
+            readonly List<Vec2> _lumps = new List<Vec2>();
             long _bare = -1;
 
             public VeinOre Eaten { get; private set; }
@@ -100,6 +103,7 @@ namespace Game.Core
                 _way = Boss.Facing;
                 _target = World.FindPlayer(Boss.TargetId) is Player target ? target.Position : Boss.Position + Boss.Facing * 4;
                 _march = Vec2.Zero;
+                _lumps.Clear();
             }
 
             // Coal dust lies wherever a blow of his has landed.
@@ -122,26 +126,40 @@ namespace Game.Core
                     return new[] { Strip(_from, _way, out1), Strip(_from, _way, -out1) };
                 }
                 // From the wall he is after someone at to the wall across, a strip at a time.
-                if (Ends("march"))
+                if (Ends("march")) return new[] { Fallen(target, beat.Width * run, beat.Width) };
+                // The roof comes down from that same wall and what has come down stays down: each time it reaches a
+                // strip farther, so there is only onward, to the mouth.
+                if (Ends("fall")) return new[] { Fallen(target, -RoofPast, RoofPast + beat.Width * (run + 1)) };
+                // And then the mouth itself: only back in, onto what has fallen already.
+                if (Ends("mouth")) return new[] { Fallen(target, 2 * Across - beat.Width, beat.Width + RoofPast) };
+                // Three lumps of iron round the middle, none of them where someone is: between two, or the third across.
+                if (Ends("lump"))
                 {
-                    if (_march.LengthSquared < 0.5f)
-                    {
-                        var to = target.Position - Boss.Home;
-                        _march = to.LengthSquared > 1 ? to.Normalized * -1 : _way;
-                    }
-                    return new[] { Strip(Boss.Home, new Vec2(-_march.Y, _march.X), -(-Across + beat.Width * (run + 0.5f))) };
+                    var to = target.Position - Boss.Home;
+                    float from = (to.LengthSquared > 1 ? to : _way).Angle + MathF.PI / 3;
+                    _lumps.Clear();
+                    for (int i = 0; i < 3; i++) _lumps.Add(Boss.Home + Vec2.FromAngle(from + i * 2 * MathF.PI / 3) * LumpsOut);
+                    return _lumps.Select(l => new DeviceSpot(l, _way)).ToList();
                 }
-                // The two ends of the gallery, then nearer the middle, then the middle; cross: athwart it.
-                if (Ends("close"))
-                {
-                    float left = (beat.Again - 1 - run) * beat.Width;
-                    var way = beat.Id.Contains("cross") ? new Vec2(-_way.Y, _way.X) : _way;
-                    return left < 0.1f ? new[] { Strip(Boss.Home, way, 0) } : new[] { Strip(Boss.Home, way, left), Strip(Boss.Home, way, -left) };
-                }
+                // The shock of his weight goes round and breaks on a lump: the gap is behind it, another lump each time.
+                if (Ends("break"))
+                    return _lumps.Count == 0 ? Array.Empty<DeviceSpot>() : new[] { new DeviceSpot(Boss.Home, (_lumps[run % _lumps.Count] - Boss.Home).Normalized) };
                 // Round where someone stood as it began.
                 if (Ends("cage")) return new[] { new DeviceSpot(_target, (_target - _from).LengthSquared > 0.01f ? (_target - _from).Normalized : _way) };
                 if (Ends("dust")) return _dust.Select(d => new DeviceSpot(d, _way)).ToList();
                 return Array.Empty<DeviceSpot>();
+            }
+
+            // A strip athwart the way from the wall he is after someone at to the wall across, this far along it.
+            DeviceSpot Fallen(Player target, float from, float width)
+            {
+                if (_march.LengthSquared < 0.5f)
+                {
+                    var to = target.Position - Boss.Home;
+                    _march = to.LengthSquared > 1 ? to.Normalized * -1 : _way;
+                }
+                var strip = Strip(Boss.Home, new Vec2(-_march.Y, _march.X), Across - from - width / 2);
+                return new DeviceSpot(strip.At, strip.Way, strip.Size, width);
             }
 
             static DeviceSpot Strip(Vec2 through, Vec2 way, float aside) =>

@@ -188,6 +188,8 @@ namespace Game.Client
                     if (form == HazardForm.Band) (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 80, 0.06f, 0.5f);
                     else (r.Wide, r.Tall, r.AtX, r.AtY) = (192, 192, form == HazardForm.Cone ? 0.35f : 0.5f, 0.5f);
                 });
+            // The lump of iron a quake's shock breaks on, lying until it bursts.
+            Add("vein_eater", "iron lump", BossFx.VeinLump, HazardForm.Circle, 3, 0, 0, FxRamp.Steel, r => { r.Context.Progress = 1.4f; (r.Wide, r.Tall, r.AtY) = (128, 112, 0.4f); });
             // What the ore he has eaten throws up where his beats land (World.VeinEater.cs), over each shape they strike.
             foreach (var (name, fx, ramp) in new[]
             {

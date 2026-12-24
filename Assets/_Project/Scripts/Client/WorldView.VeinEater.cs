@@ -127,6 +127,12 @@ namespace Game.Client
                 VeinOre.Coal => BossFx.VeinCoal,
                 _ => BossFx.VeinRoof,
             }, at, c);
+            if (beat.Id == "ironlump" && AttackOf(hazard)?.Beats.FirstOrDefault(b => b.Of == beat.Id) is BossBeat burst)
+            {
+                // It lies there until the beat that bursts it.
+                c.Progress = burst.At + burst.Tell - beat.At - beat.Tell;
+                AddBossFx(BossFx.VeinLump, at, c);
+            }
             if (beat.Id == "paw")
                 // The drills across the wedge: sparks where they bite.
                 Chips(at + new Vector3(hazard.Direction.X, hazard.Direction.Y, 0) * hazard.Size * 0.4f, Vector3.up, FxRamp.Gold, 6, 34);
