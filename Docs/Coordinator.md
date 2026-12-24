@@ -120,3 +120,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 
 ## 보스 개성 부여 (2026-12-24 요청)
 - 닮은 공격 고치기가 끝나면 시작. 원문과 진행은 `Docs/BossPersonality.md`
+- 1단계 세션 `session_01SfAJxkWyqctEB8aT7HDsEN` 시작(2026-12-24 07:49Z): 개성표, 새 비교 페이지(옛 보스 세 판), 표본 하나.

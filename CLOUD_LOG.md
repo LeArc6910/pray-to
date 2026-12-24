@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-24 16:49 (KST) 보스 개성 부여 1단계 시작
+
+- 바뀐 것: `Docs/Coordinator.md`
+- 요청 대조: "보스 개성 부여" → 1단계 작업 중(개성표, 비교 페이지, 표본 하나). 나머지 보스는 아직
+- 로컬에서 할 일: 없음
+- 로컬 확인: [ ]
+
 ## 2026-12-24 16:49 (KST) 왕관 망령 닮음 고치기 기록, 닮은 공격 고치기 끝
 
 - 바뀐 것: `Docs/BossRemake.md` 4.8, `Docs/Coordinator.md`. 새 패턴은 `remake/crown_wraith`(ee481cb)에만 있다
