@@ -80,6 +80,7 @@
 | PassiveTreeP1b.md | 특성 트리 P1b 방사형 배치와 키스톤 | 진행 | 9 |
 | PassiveTreeP1c.md | 특성 트리 P1c 키스톤까지 길게 | 진행 | 5 |
 | PixelArtMcp.md | 도트 그래픽 MCP 서버 조사 | 참고 | 9 |
+| PlayerMotion.md | 플레이어 직업의 기술 모션·이펙트 다시 만들기: 기준, 16직업 개성표, 화려함 단계, 코드 자리, 직업별 세션에 맡기는 글, 비교 페이지에 올리는 법 | 진행 | 23 |
 | Playtest.md | 웹 플레이 시험(클라우드가 대신 해 보기) 사용법과 구역 | 참고 | 119 |
 | ProgressionReview.md | 성장 시스템 점검과 개선 기획안 | 진행 | 23 |
 | RedDragon.md | 엔딩 뒤 거대 보스 붉은 별의 용 기획안 | 진행 | 14 |
