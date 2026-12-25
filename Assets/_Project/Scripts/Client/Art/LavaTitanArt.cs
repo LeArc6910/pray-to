@@ -41,6 +41,11 @@ namespace Game.Client
         Enter,
         // Spent: a finisher nobody fell to. Down on its fists, its lava dim, a last glow in its heart.
         Broken,
+        // Rocked by a blow; its fall; low with its shoulders down before it charges, and braked out of the run.
+        Flinch,
+        Fall,
+        Crouch,
+        Skid,
     }
 
     // The lava titan of the caldera (2026-11-28): one picture of the local image models (Z-Image-Turbo with a pixel-art
@@ -66,6 +71,8 @@ namespace Game.Client
         const int Ground = 62;
         // How much a step toward the viewer moves a point down the screen (the views are seen from above).
         const float Toward = 0.35f;
+        // The rows of its soles.
+        const float Sole = 6;
 
         enum Part : byte
         {
@@ -110,6 +117,25 @@ namespace Game.Client
             _ => Part.None,
         };
 
+        // The maps cut the legs down the middle of the picture, through the near one: which part it really is. From the side the
+        // two stand as one, and the far one is drawn from it.
+        static Part LegOf(BossView view, int x, int y, Part part)
+        {
+            bool arm = part == Part.ArmA || part == Part.ArmB;
+            if (part != Part.LegA && part != Part.LegB && !arm) return part;
+            switch (view)
+            {
+                // The edge of the hips and legs was given to the arms beside them.
+                case BossView.Front when arm: return y < 42 || x < 18 || x > 47 ? part : y < 50 ? Part.Trunk : x < 32 ? Part.LegA : Part.LegB;
+                case BossView.Back when arm: return y < 41 || x < 17 || x > 42 ? part : y < 46 ? Part.Trunk : Part.LegA;
+                case var _ when arm: return part;
+                case BossView.FrontSide: return x < 22 && y < 59 ? Part.ArmA : x < (y < 52 ? 33 : 35) || y > 55 ? Part.LegA : Part.LegB;
+                case BossView.BackSide: return x >= 30 ? Part.LegA : Part.LegB;
+                case BossView.Side: return Part.LegA;
+                default: return part;
+            }
+        }
+
         // How much a colour is glowing lava (0: rock).
         static float HotOf(Rgba c)
         {
@@ -143,7 +169,7 @@ namespace Game.Client
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
-                    var part = PartOf(parts[y][x]);
+                    var part = LegOf(view, x, y, PartOf(parts[y][x]));
                     data.Parts[x, y] = part;
                     if (part == Part.None) continue;
                     data.Hot[x, y] = HotOf(data.Image[x, y]);
@@ -227,11 +253,13 @@ namespace Game.Client
         // squashed (below 0) or stretched, lifted off the floor (pixels); a foot raised (pixels); the head dipped
         // (degrees); how hot the lava burns (0 a dark crust, 0.5 as drawn, 1 white hot), the heart's flare, the hands'
         // molten glow, the flames off its shoulders, the eyes; shaking; sunk into lava (pixels); how far out from the
-        // heart its seams are lit (1 all of them). ----
+        // heart its seams are lit (1 all of them). Step: how far ahead of where it is drawn each foot stands (pixels); Roll: the
+        // upper body tipped to a side (degrees, above 0 to its B side); Drop: the hips let down into the knees, the feet
+        // staying where they are; Shove: the whole body ahead of its feet (pixels). ----
 
         struct Pose
         {
-            public float AFlex, AOut, BFlex, BOut, Lean, Squash, Lift, LegA, LegB, Dip, Heat, Core, Fist, Flame, Glow, Shake, Sink, Kindle;
+            public float AFlex, AOut, BFlex, BOut, Lean, Squash, Lift, LegA, LegB, Dip, Heat, Core, Fist, Flame, Glow, Shake, Sink, Kindle, StepA, StepB, Roll, Drop, Shove;
         }
 
         static Pose P(float aFlex = 0, float aOut = 0, float bFlex = 0, float bOut = 0, float lean = 0, float squash = 0, float lift = 0,
@@ -245,13 +273,7 @@ namespace Game.Client
 
         static readonly Pose Rest = P();
 
-        static Pose Lerp(Pose a, Pose b, float u)
-        {
-            float L(float x, float y) => x + (y - x) * u;
-            return P(L(a.AFlex, b.AFlex), L(a.AOut, b.AOut), L(a.BFlex, b.BFlex), L(a.BOut, b.BOut), L(a.Lean, b.Lean), L(a.Squash, b.Squash),
-                L(a.Lift, b.Lift), L(a.LegA, b.LegA), L(a.LegB, b.LegB), L(a.Dip, b.Dip), L(a.Heat, b.Heat), L(a.Core, b.Core), L(a.Fist, b.Fist),
-                L(a.Flame, b.Flame), L(a.Glow, b.Glow), L(a.Shake, b.Shake), L(a.Sink, b.Sink), L(a.Kindle, b.Kindle));
-        }
+        static Pose Lerp(Pose a, Pose b, float u) => Sum((a, 1 - u), (b, u));
 
         // Key poses at times 0..1, eased in and out between each pair.
         static Pose Keys(float t, params (float At, Pose Pose)[] keys)
@@ -281,12 +303,12 @@ namespace Game.Client
 
         static float StageSeconds(Stage stage) => stage switch
         {
-            Stage.Swing => 0.03f,
-            Stage.Strike => 0.1f,
-            Stage.Rebound => 0.08f,
-            Stage.Held => 0.12f,
+            Stage.Swing => 0.02f,
+            Stage.Strike => 0.05f,
+            Stage.Rebound => 0.055f,
+            Stage.Held => 0.11f,
             Stage.Pull => 0.08f,
-            Stage.Recover => 0.06f,
+            Stage.Recover => 0.08f,
             _ => 0.085f,
         };
 
@@ -313,100 +335,137 @@ namespace Game.Client
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
         // Both fists heaved up overhead, leaning back, the hands and seams kindling.
-        static readonly Pose Heaved = P(165, 15, 165, 15, -10, 0.04f, heat: 0.8f, core: 0.6f, fist: 0.8f, flame: 0.7f, glow: 0.9f);
+        static readonly Pose Heaved = P(165, 15, 165, 15, -10, 0.04f, dip: -4, heat: 0.8f, core: 0.6f, fist: 0.8f, flame: 0.7f, glow: 0.9f).Stands(shove: -1.5f);
         // One arm drawn back and out with its hand ablaze, the other forward.
-        static readonly Pose Wound = P(215, 50, 55, 45, -24, -0.07f, legA: 6, dip: -8, heat: 0.75f, core: 0.5f, fist: 1, flame: 1, glow: 0.8f);
+        static readonly Pose Wound = P(215, 50, 55, 45, -24, -0.07f, legA: 6, dip: -8, heat: 0.75f, core: 0.5f, fist: 1, flame: 1, glow: 0.8f).Stands(-1, 0, 4);
         // Both arms raised in a V, leaning back, the heart blazing, trembling.
         static readonly Pose Called = P(150, 40, 150, 40, -14, 0.05f, heat: 0.9f, core: 1, fist: 0.6f, flame: 1.1f, glow: 1, shake: 0.3f);
         // Hunched over its swelling heart, the arms hugged round it, shaking.
-        static readonly Pose Swollen = P(70, -30, 70, -30, 8, -0.1f, dip: 6, heat: 1, core: 1.1f, flame: 0.8f, glow: 0.9f, shake: 0.5f);
+        static readonly Pose Swollen = P(70, -30, 70, -30, 8, -0.08f, dip: 6, heat: 1, core: 1.1f, flame: 0.8f, glow: 0.9f, shake: 0.5f).Stands(drop: 3);
         // Down on one knee's worth of crouch, a fist raised high.
-        static readonly Pose Knelt = P(160, 10, 30, 25, 4, -0.06f, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.7f, glow: 0.9f);
+        static readonly Pose Knelt = P(160, 10, 30, 25, 4, -0.05f, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.7f, glow: 0.9f).Stands(3, -3, 4, 3.5f);
         // Stooped low with a hand swung back behind it.
-        static readonly Pose Stooped = P(-45, 15, 15, 10, 14, -0.05f, heat: 0.7f, core: 0.5f, fist: 0.9f, glow: 0.7f);
+        static readonly Pose Stooped = P(-45, 15, 15, 10, 14, -0.04f, dip: 4, heat: 0.7f, core: 0.5f, fist: 0.9f, glow: 0.7f).Stands(-2, 3, 4, 4, -1.5f);
         // The arms crossed tight before the chest, hunched.
-        static readonly Pose Braced = P(80, -45, 80, -45, 6, -0.06f, dip: 6, heat: 0.9f, core: 1, flame: 0.7f, glow: 0.9f, shake: 0.3f);
+        static readonly Pose Braced = P(80, -45, 80, -45, 6, -0.05f, dip: 6, heat: 0.9f, core: 1, flame: 0.7f, glow: 0.9f, shake: 0.3f).Stands(drop: 2.5f);
         // A foot lifted high, leaning back, the arms out for balance.
-        static readonly Pose Lifted = P(20, 30, 20, 30, -8, 0.03f, legA: 12, heat: 0.8f, core: 0.5f, glow: 0.8f);
+        static readonly Pose Lifted = P(20, 30, 20, 30, -8, 0.03f, legA: 12, heat: 0.8f, core: 0.5f, glow: 0.8f).Stands(0, 0, 5);
         // Risen as tall as it goes, the arms spread up, everything white hot, trembling.
         static readonly Pose Ignited = P(150, 70, 150, 70, -16, 0.1f, 3, heat: 1.3f, core: 1.3f, fist: 1, flame: 1.8f, glow: 1, shake: 0.6f);
         static readonly Pose RoarTop = P(25, 75, 25, 75, -12, 0.05f, heat: 0.9f, core: 1, flame: 1.2f, glow: 1, shake: 0.6f);
 
+        // Every blow of it lands, goes on down a little with all its weight, lies there, and is hauled up slowly: the back
+        // first, the arms hanging after it, past upright and back.
+        static readonly Pose Hauled = P(16, 5, 16, 5, 9, -0.03f, dip: 5, heat: 0.6f, core: 0.4f, fist: 0.4f, glow: 0.5f).Stands(drop: 2.5f, shove: 0.5f);
+        static readonly Pose Upright = P(-7, 7, -7, 7, -4.5f, 0.022f, dip: -3, heat: 0.52f, core: 0.42f, flame: 0.55f, glow: 0.4f).Stands(shove: -0.8f);
+
         // Both fists down on the floor ahead, held there a moment.
         static readonly (Pose[] Frames, Stage[] Stages) SmashBlow = Expand(Heaved,
-            (Stage.Swing, 3, P(60, 10, 60, 10, 12, heat: 0.9f, core: 0.7f, fist: 1, flame: 0.8f, glow: 1)),
-            (Stage.Strike, 1, P(25, 5, 25, 5, 24, -0.08f, dip: 6, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.9f, glow: 1)),
-            (Stage.Rebound, 1, P(30, 5, 30, 5, 20, -0.05f, dip: 5, heat: 0.9f, core: 0.7f, fist: 1, glow: 0.9f)),
-            (Stage.Held, 3, P(28, 5, 28, 5, 20, -0.04f, dip: 5, heat: 0.8f, core: 0.6f, fist: 0.8f, glow: 0.7f)),
-            (Stage.Pull, 2, P(10, 3, 10, 3, 8, -0.01f, fist: 0.4f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 5, P(62, 10, 62, 10, 12, -0.01f, heat: 0.9f, core: 0.7f, fist: 1, flame: 0.8f, glow: 1).Stands(drop: 1, shove: 2)),
+            (Stage.Strike, 1, P(28, 5, 28, 5, 22, -0.05f, dip: 5, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.9f, glow: 1).Stands(drop: 4, shove: 3)),
+            (Stage.Strike, 1, P(24, 5, 24, 5, 25, -0.08f, dip: 8, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.7f, glow: 1).Stands(drop: 5.5f, shove: 3)),
+            (Stage.Rebound, 2, P(30, 6, 30, 6, 19, -0.04f, dip: 4, heat: 0.9f, core: 0.7f, fist: 1, glow: 0.9f).Stands(drop: 3.5f, shove: 2.5f)),
+            (Stage.Held, 3, P(27, 5, 27, 5, 21.5f, -0.055f, dip: 7, heat: 0.75f, core: 0.55f, fist: 0.8f, glow: 0.7f).Stands(drop: 4.5f, shove: 2.5f)),
+            (Stage.Pull, 4, Hauled),
+            (Stage.Recover, 4, Upright),
+            (Stage.Recover, 3, Rest));
 
-        // The burning arm swept across ahead.
+        // The burning arm swept across ahead, the raised foot planted under it.
         static readonly (Pose[] Frames, Stage[] Stages) SweepBlow = Expand(Wound,
-            (Stage.Swing, 2, P(150, 45, 40, 30, -8, -0.03f, legA: 2, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.9f, glow: 0.8f)),
-            (Stage.Swing, 2, P(60, 40, 20, 10, 6, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.8f, glow: 0.8f)),
-            (Stage.Strike, 1, P(95, -15, 10, 15, 12, -0.03f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.9f, glow: 1)),
-            (Stage.Rebound, 1, P(90, -25, 10, 15, 11, -0.02f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.8f)),
-            (Stage.Held, 2, P(85, -25, 10, 12, 10, -0.02f, heat: 0.7f, fist: 0.8f, glow: 0.7f)),
-            (Stage.Pull, 2, P(40, -5, 5, 5, 4, fist: 0.4f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 3, P(150, 46, 42, 30, -10, -0.03f, legA: 3, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.9f, glow: 0.8f).Stands(1, -1, 2)),
+            (Stage.Swing, 3, P(72, 34, 20, 12, 6, -0.01f, heat: 0.8f, core: 0.6f, fist: 1, flame: 0.8f, glow: 0.8f).Stands(5, -2, -1, 1.5f, 2)),
+            (Stage.Strike, 1, P(92, -8, 8, 16, 12, -0.03f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.9f, glow: 1).Stands(5, -2, -4, 3, 3)),
+            (Stage.Strike, 1, P(94, -30, 4, 20, 13, -0.04f, dip: 3, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.8f, glow: 1).Stands(5, -2, -6, 3.5f, 3)),
+            (Stage.Rebound, 2, P(86, -24, 9, 15, 10, -0.02f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.8f).Stands(5, -2, -4, 2.5f, 2.5f)),
+            (Stage.Held, 2, P(78, -25, 10, 12, 11, -0.03f, dip: 3, heat: 0.7f, fist: 0.8f, glow: 0.7f).Stands(5, -2, -4.5f, 3, 2.5f)),
+            (Stage.Pull, 4, P(34, -4, 8, 6, 7, -0.02f, legA: 1.5f, dip: 3, fist: 0.4f).Stands(2.5f, -1, -1, 2, 1)),
+            (Stage.Recover, 4, Upright),
+            (Stage.Recover, 3, Rest));
 
-        // Both arms thrust up at the roof, flames leaping off it.
+        // Both arms thrust up at the roof, flames leaping off it; they sink again by their own weight.
         static readonly (Pose[] Frames, Stage[] Stages) HurlBlow = Expand(Called,
-            (Stage.Swing, 2, P(175, 20, 175, 20, -18, 0.08f, 2, heat: 1, core: 1.1f, fist: 0.8f, flame: 1.3f, glow: 1)),
+            (Stage.Swing, 4, P(174, 20, 174, 20, -17, 0.06f, 1, heat: 1, core: 1.1f, fist: 0.8f, flame: 1.3f, glow: 1)),
             (Stage.Strike, 1, P(180, 10, 180, 10, -20, 0.1f, 3, heat: 1.1f, core: 1.2f, fist: 1, flame: 1.6f, glow: 1)),
-            (Stage.Rebound, 2, P(170, 20, 170, 20, -16, 0.06f, 1, heat: 1, core: 1, fist: 0.8f, flame: 1.3f, glow: 1)),
-            (Stage.Held, 2, P(160, 25, 160, 25, -12, 0.04f, heat: 0.8f, core: 0.8f, fist: 0.6f, flame: 1, glow: 0.8f)),
-            (Stage.Recover, 13, Rest));
+            (Stage.Strike, 1, P(183, 8, 183, 8, -21, 0.11f, 2, heat: 1.1f, core: 1.2f, fist: 1, flame: 1.7f, glow: 1)),
+            (Stage.Rebound, 2, P(170, 18, 170, 18, -15, 0.03f, heat: 1, core: 1, fist: 0.8f, flame: 1.4f, glow: 1).Stands(drop: 2.5f)),
+            (Stage.Held, 2, P(160, 25, 160, 25, -12, 0.03f, heat: 0.8f, core: 0.8f, fist: 0.6f, flame: 1, glow: 0.8f).Stands(drop: 1)),
+            (Stage.Pull, 5, P(70, 28, 70, 28, 1, -0.02f, dip: 4, heat: 0.65f, core: 0.5f, fist: 0.3f, flame: 0.7f, glow: 0.6f).Stands(drop: 1.5f)),
+            (Stage.Recover, 4, P(6, 14, 6, 14, 6, -0.035f, dip: 5, heat: 0.55f, core: 0.4f, glow: 0.45f).Stands(drop: 2.5f)),
+            (Stage.Recover, 3, Rest));
 
         // Flung open: the arms thrown out wide as the lava bursts off it.
         static readonly (Pose[] Frames, Stage[] Stages) VentBlow = Expand(Swollen,
-            (Stage.Swing, 2, P(40, 40, 40, 40, 0, 0, heat: 1.1f, core: 1.2f, flame: 1, glow: 1)),
-            (Stage.Strike, 1, P(20, 95, 20, 95, -10, 0.06f, 2, heat: 1.2f, core: 1.3f, fist: 0.6f, flame: 1.3f, glow: 1)),
-            (Stage.Rebound, 2, P(20, 85, 20, 85, -8, 0.04f, 1, heat: 1, core: 1.1f, flame: 1.1f, glow: 1)),
-            (Stage.Held, 2, P(18, 75, 18, 75, -6, 0.02f, heat: 0.8f, core: 0.8f, flame: 0.9f, glow: 0.8f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 4, P(40, 40, 40, 40, 0, 0, heat: 1.1f, core: 1.2f, flame: 1, glow: 1).Stands(drop: 1)),
+            (Stage.Strike, 1, P(20, 90, 20, 90, -9, 0.05f, 1, heat: 1.2f, core: 1.3f, fist: 0.6f, flame: 1.3f, glow: 1)),
+            (Stage.Strike, 1, P(14, 98, 14, 98, -12, 0.06f, 1, dip: -4, heat: 1.2f, core: 1.3f, fist: 0.6f, flame: 1.4f, glow: 1)),
+            (Stage.Rebound, 2, P(20, 84, 20, 84, -8, 0.02f, heat: 1, core: 1.1f, flame: 1.1f, glow: 1).Stands(drop: 1.5f)),
+            (Stage.Held, 2, P(18, 74, 18, 74, -6, 0.01f, heat: 0.8f, core: 0.8f, flame: 0.9f, glow: 0.8f).Stands(drop: 1)),
+            (Stage.Pull, 4, P(14, 34, 14, 34, 3, -0.03f, dip: 4, heat: 0.62f, core: 0.5f, flame: 0.6f, glow: 0.6f).Stands(drop: 2)),
+            (Stage.Recover, 4, P(-4, 4, -4, 4, 5, -0.03f, dip: 5, heat: 0.55f, core: 0.38f, glow: 0.45f).Stands(drop: 2.2f)),
+            (Stage.Recover, 3, Rest));
 
         // The raised fist driven down into the floor ahead.
         static readonly (Pose[] Frames, Stage[] Stages) PunchBlow = Expand(Knelt,
-            (Stage.Swing, 3, P(90, 8, 30, 25, 14, -0.07f, heat: 0.9f, core: 0.7f, fist: 1, flame: 0.8f, glow: 1)),
-            (Stage.Strike, 1, P(15, 5, 25, 25, 25, -0.1f, dip: 7, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.9f, glow: 1)),
-            (Stage.Rebound, 1, P(18, 5, 25, 25, 26, -0.08f, dip: 7, heat: 0.9f, core: 0.7f, fist: 1, glow: 0.9f)),
-            (Stage.Held, 3, P(18, 5, 25, 22, 26, -0.08f, dip: 7, heat: 0.8f, core: 0.6f, fist: 0.8f, glow: 0.7f)),
-            (Stage.Pull, 4, P(10, 3, 12, 10, 10, -0.02f, fist: 0.4f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 5, P(88, 8, 28, 25, 13, -0.05f, heat: 0.9f, core: 0.7f, fist: 1, flame: 0.8f, glow: 1).Stands(3, -3, -2, 3, 2)),
+            (Stage.Strike, 1, P(20, 5, 20, 27, 23, -0.07f, dip: 6, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.9f, glow: 1).Stands(3, -3, -5, 5, 3)),
+            (Stage.Strike, 1, P(14, 5, 14, 30, 27, -0.09f, dip: 9, heat: 1, core: 0.8f, fist: 1.2f, flame: 0.7f, glow: 1).Stands(3, -3, -6, 6, 3)),
+            (Stage.Rebound, 2, P(20, 5, 24, 25, 23, -0.06f, dip: 5, heat: 0.9f, core: 0.7f, fist: 1, glow: 0.9f).Stands(3, -3, -4, 4.5f, 2.5f)),
+            (Stage.Held, 3, P(17, 5, 23, 23, 25, -0.075f, dip: 8, heat: 0.8f, core: 0.6f, fist: 0.8f, glow: 0.7f).Stands(3, -3, -5, 5, 2.5f)),
+            (Stage.Pull, 5, Hauled.Stands(1.5f, -1.5f, -2, 3, 0.5f)),
+            (Stage.Recover, 4, Upright),
+            (Stage.Recover, 3, Rest));
 
-        // The low hand flung forward along the floor and up.
+        // The low hand flung forward along the floor and up, the whole body going after it.
         static readonly (Pose[] Frames, Stage[] Stages) GougeBlow = Expand(Stooped,
-            (Stage.Swing, 2, P(10, 10, 10, 10, 20, -0.06f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.9f)),
-            (Stage.Strike, 1, P(80, 0, 0, 10, 14, -0.03f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.8f, glow: 1)),
-            (Stage.Rebound, 2, P(95, 0, 0, 10, 8, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.8f)),
-            (Stage.Held, 2, P(90, 0, 0, 8, 6, heat: 0.7f, fist: 0.8f, glow: 0.7f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 4, P(12, 10, 10, 10, 20, -0.05f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.9f).Stands(-2, 3, -3, 4, 1.5f)),
+            (Stage.Strike, 1, P(78, 2, -4, 12, 13, -0.02f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.8f, glow: 1).Stands(-2, 3, -4, 2, 4)),
+            (Stage.Strike, 1, P(102, 0, -10, 14, 8, 0.01f, heat: 0.9f, core: 0.7f, fist: 1.2f, flame: 0.8f, glow: 1).Stands(-2, 3, -4, 1, 4)),
+            (Stage.Rebound, 2, P(94, 0, -4, 11, 8, -0.01f, heat: 0.8f, core: 0.6f, fist: 1, glow: 0.8f).Stands(-2, 3, -3, 1.5f, 3)),
+            (Stage.Held, 2, P(86, 0, -2, 9, 8, -0.02f, dip: 2, heat: 0.7f, fist: 0.8f, glow: 0.7f).Stands(-2, 3, -3, 2, 2.5f)),
+            (Stage.Pull, 4, P(34, 4, 6, 6, 8, -0.03f, dip: 5, legB: 1.5f, heat: 0.6f, fist: 0.4f, glow: 0.5f).Stands(-1, 1.5f, -1, 2.5f, 1)),
+            (Stage.Recover, 4, Upright),
+            (Stage.Recover, 3, Rest));
 
         // The crossed arms thrown out wide, the heat bursting off it.
         static readonly (Pose[] Frames, Stage[] Stages) FlareBlow = Expand(Braced,
-            (Stage.Swing, 3, P(40, 62, 40, 62, 2, -0.02f, heat: 1, core: 1.1f, flame: 0.9f, glow: 1)),
-            (Stage.Strike, 1, P(30, 110, 30, 110, -8, 0.05f, 1, heat: 1.2f, core: 1.2f, fist: 0.6f, flame: 1.3f, glow: 1)),
-            (Stage.Rebound, 2, P(28, 100, 28, 100, -6, 0.03f, heat: 1, core: 1, flame: 1.1f, glow: 1)),
-            (Stage.Held, 2, P(25, 90, 25, 90, -5, 0.02f, heat: 0.8f, core: 0.8f, flame: 0.9f, glow: 0.8f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 5, P(40, 62, 40, 62, 2, -0.02f, heat: 1, core: 1.1f, flame: 0.9f, glow: 1).Stands(drop: 1.5f)),
+            (Stage.Strike, 1, P(30, 108, 30, 108, -8, 0.05f, 1, heat: 1.2f, core: 1.2f, fist: 0.6f, flame: 1.3f, glow: 1)),
+            (Stage.Strike, 1, P(26, 116, 26, 116, -11, 0.06f, 1, dip: -5, heat: 1.2f, core: 1.2f, fist: 0.6f, flame: 1.4f, glow: 1)),
+            (Stage.Rebound, 2, P(28, 100, 28, 100, -6, 0.02f, heat: 1, core: 1, flame: 1.1f, glow: 1).Stands(drop: 1.5f)),
+            (Stage.Held, 2, P(25, 90, 25, 90, -5, 0.01f, heat: 0.8f, core: 0.8f, flame: 0.9f, glow: 0.8f).Stands(drop: 1)),
+            (Stage.Pull, 5, P(16, 40, 16, 40, 3, -0.03f, dip: 4, heat: 0.62f, core: 0.5f, flame: 0.6f, glow: 0.6f).Stands(drop: 2)),
+            (Stage.Recover, 4, P(-4, 4, -4, 4, 5, -0.03f, dip: 5, heat: 0.55f, core: 0.38f, glow: 0.45f).Stands(drop: 2.2f)),
+            (Stage.Recover, 3, Rest));
 
-        // The foot stamped down, the body jolting.
+        // The foot stamped down, all of it coming down after the foot.
         static readonly (Pose[] Frames, Stage[] Stages) StompBlow = Expand(Lifted,
-            (Stage.Swing, 2, P(25, 35, 25, 35, 4, -0.02f, legA: 4, heat: 0.9f, core: 0.6f, glow: 0.9f)),
-            (Stage.Strike, 1, P(30, 40, 30, 40, 6, -0.1f, heat: 1, core: 0.8f, flame: 0.9f, glow: 1)),
-            (Stage.Rebound, 1, P(28, 38, 28, 38, 5, -0.06f, heat: 0.9f, core: 0.7f, glow: 0.9f)),
-            (Stage.Held, 3, P(25, 35, 25, 35, 5, -0.05f, heat: 0.8f, core: 0.6f, glow: 0.7f)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 3, P(25, 36, 25, 36, 1, 0, legA: 4, heat: 0.9f, core: 0.6f, glow: 0.9f).Stands(2, 0, 1)),
+            (Stage.Strike, 1, P(32, 42, 32, 42, 7, -0.05f, dip: 5, heat: 1, core: 0.8f, flame: 0.9f, glow: 1).Stands(3, 0, -3, 4.5f, 1.5f)),
+            (Stage.Strike, 1, P(20, 34, 20, 34, 10, -0.08f, dip: 9, heat: 1, core: 0.8f, flame: 0.7f, glow: 1).Stands(3, 0, -5, 6, 1.5f)),
+            (Stage.Rebound, 2, P(30, 40, 30, 40, 5, -0.03f, dip: 2, heat: 0.9f, core: 0.7f, glow: 0.9f).Stands(3, 0, -2.5f, 3, 1)),
+            (Stage.Held, 3, P(20, 30, 20, 30, 7, -0.05f, dip: 5, heat: 0.75f, core: 0.55f, glow: 0.7f).Stands(3, 0, -3.5f, 4, 1)),
+            (Stage.Pull, 4, P(8, 14, 8, 14, 3, -0.01f, dip: 2, heat: 0.6f, core: 0.4f, glow: 0.5f).Stands(1.5f, 0, -1, 2)),
+            (Stage.Recover, 4, Upright),
+            (Stage.Recover, 3, Rest));
 
-        // A pillar of fire thrown up off it: the arms thrust overhead.
+        // A pillar of fire thrown up off it: the arms thrust overhead, then all of it burnt down and sagging.
         static readonly (Pose[] Frames, Stage[] Stages) BlazeBlow = Expand(Ignited,
-            (Stage.Swing, 2, P(175, 25, 175, 25, -18, 0.12f, 4, heat: 1.4f, core: 1.4f, fist: 1, flame: 2, glow: 1)),
+            (Stage.Swing, 4, P(174, 26, 174, 26, -18, 0.12f, 3, heat: 1.4f, core: 1.4f, fist: 1, flame: 2, glow: 1)),
             (Stage.Strike, 1, P(180, 15, 180, 15, -20, 0.12f, 4, heat: 1.5f, core: 1.5f, fist: 1.2f, flame: 2.2f, glow: 1)),
-            (Stage.Rebound, 3, P(170, 25, 170, 25, -14, 0.08f, 2, heat: 1.2f, core: 1.2f, fist: 1, flame: 1.8f, glow: 1)),
-            (Stage.Held, 4, P(150, 35, 150, 35, -10, 0.05f, heat: 1, core: 1, fist: 0.8f, flame: 1.4f, glow: 0.9f)),
-            (Stage.Recover, 13, Rest));
+            (Stage.Strike, 1, P(183, 12, 183, 12, -22, 0.13f, 3, heat: 1.5f, core: 1.5f, fist: 1.2f, flame: 2.3f, glow: 1)),
+            (Stage.Rebound, 3, P(170, 24, 170, 24, -14, 0.05f, heat: 1.2f, core: 1.2f, fist: 1, flame: 1.8f, glow: 1).Stands(drop: 2)),
+            (Stage.Held, 4, P(150, 35, 150, 35, -10, 0.03f, heat: 1, core: 1, fist: 0.8f, flame: 1.4f, glow: 0.9f).Stands(drop: 1)),
+            (Stage.Pull, 7, P(64, 32, 64, 32, 5, -0.04f, dip: 6, heat: 0.6f, core: 0.5f, fist: 0.4f, flame: 0.7f, glow: 0.6f).Stands(drop: 2.5f)),
+            (Stage.Recover, 6, P(8, 12, 8, 12, 12, -0.07f, dip: 10, heat: 0.45f, core: 0.3f, flame: 0.35f, glow: 0.35f).Stands(drop: 4)),
+            (Stage.Recover, 5, Rest));
+
+        // Out of its charge: the feet dug in ahead, thrown back against its own weight, then sagging over them.
+        static readonly (Pose[] Frames, Stage[] Stages) SkidBlow = Expand(P(-38, 20, -38, 20, 24, -0.04f, dip: 14, heat: 0.95f, core: 0.8f, fist: 0.4f, flame: 0.9f, glow: 1).Stands(drop: 3.5f, shove: 2),
+            (Stage.Rebound, 6, P(48, 34, 40, 38, -10, -0.05f, dip: -2, heat: 0.95f, core: 0.8f, fist: 0.4f, flame: 1.1f, glow: 0.9f).Stands(8, 3, -3, 5, -2)),
+            (Stage.Held, 2, P(38, 30, 32, 34, -8, -0.06f, dip: 2, heat: 0.85f, core: 0.7f, flame: 0.9f, glow: 0.8f).Stands(8, 3, -3, 6, -2)),
+            (Stage.Pull, 4, P(24, 10, 24, 10, 12, -0.05f, dip: 7, heat: 0.65f, core: 0.45f, glow: 0.5f).Stands(4, 1.5f, 0, 3.5f, 1)),
+            (Stage.Recover, 6, Upright),
+            (Stage.Recover, 3, Rest));
 
         static (Pose[] Frames, Stage[] Stages)? BlowOf(LavaTitanPose pose) => pose switch
         {
@@ -419,6 +478,7 @@ namespace Game.Client
             LavaTitanPose.Flare => FlareBlow,
             LavaTitanPose.Stomp => StompBlow,
             LavaTitanPose.Blaze => BlazeBlow,
+            LavaTitanPose.Skid => SkidBlow,
             LavaTitanPose.Enter => (EnterFrames, EnterStages),
             _ => null,
         };
@@ -472,20 +532,23 @@ namespace Game.Client
 
         public static int FramesOf(LavaTitanPose pose) => pose switch
         {
-            LavaTitanPose.Idle => 8,
-            LavaTitanPose.Walk => 8,
-            LavaTitanPose.Rush => 6,
-            LavaTitanPose.Heave => 12,
+            LavaTitanPose.Idle => 24,
+            LavaTitanPose.Walk => WalkFrames,
+            LavaTitanPose.Rush => 10,
+            LavaTitanPose.Heave => 16,
             LavaTitanPose.Wind => 18,
-            LavaTitanPose.Call => 14,
-            LavaTitanPose.Swell => 12,
-            LavaTitanPose.Kneel => 12,
-            LavaTitanPose.Stoop => 12,
-            LavaTitanPose.Brace => 12,
-            LavaTitanPose.Lift => 12,
-            LavaTitanPose.Ignite => 18,
+            LavaTitanPose.Call => 16,
+            LavaTitanPose.Swell => 14,
+            LavaTitanPose.Kneel => 16,
+            LavaTitanPose.Stoop => 14,
+            LavaTitanPose.Brace => 14,
+            LavaTitanPose.Lift => 16,
+            LavaTitanPose.Ignite => 20,
+            LavaTitanPose.Crouch => 16,
+            LavaTitanPose.Flinch => FlinchFrames,
+            LavaTitanPose.Fall => FallFrames,
             LavaTitanPose.Roar => RoarRise + 4,
-            LavaTitanPose.Broken => BrokenFall + 6,
+            LavaTitanPose.Broken => BrokenFall + 12,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -502,7 +565,8 @@ namespace Game.Client
             return stages != null && frame < stages.Length && (stages[frame] == Stage.Swing || stages[frame] == Stage.Strike);
         }
 
-        public static int StrikeFrame(LavaTitanPose pose) => System.Array.IndexOf(StagesOf(pose) ?? new Stage[0], Stage.Strike);
+        // The frame its blow lands in; -1 for anything that is not one.
+        public static int StrikeFrame(LavaTitanPose pose) => pose == LavaTitanPose.Skid ? -1 : System.Array.IndexOf(StagesOf(pose) ?? new Stage[0], Stage.Strike);
 
         // The wind-up that comes before each blow.
         public static LavaTitanPose WindUpOf(LavaTitanPose blow) => blow switch
@@ -521,7 +585,7 @@ namespace Game.Client
 
         // Broken's frames: this many going down, the rest over and over.
         public const int BrokenFall = 10;
-        static readonly Pose Spent = P(34, 9, 26, 12, 21, -0.13f, dip: 9, heat: 0.12f, core: 0.12f, flame: 0.05f, glow: 0.08f);
+        static readonly Pose Spent = P(34, 9, 26, 12, 21, -0.08f, dip: 9, heat: 0.12f, core: 0.12f, flame: 0.05f, glow: 0.08f).Stands(drop: 6);
 
         static Pose PoseOf(LavaTitanPose pose, int frame)
         {
@@ -532,61 +596,33 @@ namespace Game.Client
             float s = (float)System.Math.Sin(cycle), c = (float)System.Math.Cos(cycle);
             switch (pose)
             {
-                case LavaTitanPose.Idle:
-                    // Breathing: the chest rising, the heart and the seams pulsing, the arms stirring, the flames flickering.
-                    return P(3 * s, 4, -3 * s, 4, squash: 0.015f * (1 + c) / 2, heat: 0.5f + 0.08f * s, core: 0.3f + 0.12f * c, flame: 0.5f + 0.15f * s);
-                case LavaTitanPose.Walk:
-                {
-                    // Lumbering: a foot up in turn, the body rocking down on each step, the arms swinging.
-                    float up = System.Math.Abs(s);
-                    return P(14 * s, 6, -14 * s, 6, 4, -0.02f * (1 - up), 0.8f * up, legA: 3.5f * System.Math.Max(0, s), legB: 3.5f * System.Math.Max(0, -s), flame: 0.55f);
-                }
-                case LavaTitanPose.Rush:
-                {
-                    // Charging with the shoulders down and the arms back, the flames streaming.
-                    float up = System.Math.Abs(s);
-                    return P(-25 + 10 * s, 10, -25 - 10 * s, 10, 16, -0.03f, up, legA: 4 * System.Math.Max(0, s), legB: 4 * System.Math.Max(0, -s), dip: 6,
-                        heat: 0.7f, core: 0.6f, flame: 0.9f, glow: 0.9f);
-                }
+                case LavaTitanPose.Idle: return Breathing(f / (float)count);
+                case LavaTitanPose.Walk: return Walking(f);
+                case LavaTitanPose.Rush: return Rushing(f / (float)count);
+                case LavaTitanPose.Flinch: return Flinching(f);
+                case LavaTitanPose.Fall: return Falling(f);
                 case LavaTitanPose.Heave:
-                    return Keys(t, (0, Rest), (0.45f, P(90, 10, 90, 10, -2, 0.01f, heat: 0.6f, fist: 0.4f, glow: 0.6f)), (1, Heaved));
                 case LavaTitanPose.Wind:
-                    return Keys(t, (0, Rest), (0.4f, P(110, 45, 35, 0, -12, -0.03f, legA: 2, heat: 0.6f, fist: 0.5f, flame: 0.7f, glow: 0.5f)), (0.8f, Wound), (1, Wound));
                 case LavaTitanPose.Call:
-                    return Keys(t, (0, Rest), (0.4f, P(80, 25, 80, 25, -5, 0.02f, heat: 0.7f, core: 0.6f, flame: 0.8f, glow: 0.7f)), (1, Called));
                 case LavaTitanPose.Swell:
-                {
-                    // The heart swelling in pulses as it hunches over it.
-                    var swell = Swollen;
-                    swell.Core += 0.15f * s;
-                    return Keys(t, (0, Rest), (0.4f, P(40, -10, 40, -10, 4, -0.04f, dip: 3, heat: 0.7f, core: 0.7f, glow: 0.6f)), (1, swell));
-                }
                 case LavaTitanPose.Kneel:
-                    return Keys(t, (0, Rest), (0.45f, P(80, 8, 20, 15, 2, -0.03f, heat: 0.6f, fist: 0.5f, glow: 0.6f)), (1, Knelt));
                 case LavaTitanPose.Stoop:
-                    return Keys(t, (0, Rest), (0.45f, P(-15, 8, 10, 6, 7, -0.02f, heat: 0.6f, fist: 0.5f, glow: 0.5f)), (1, Stooped));
                 case LavaTitanPose.Brace:
-                    return Keys(t, (0, Rest), (0.45f, P(50, -20, 50, -20, 3, -0.03f, dip: 3, heat: 0.7f, core: 0.7f, glow: 0.6f)), (1, Braced));
                 case LavaTitanPose.Lift:
-                    return Keys(t, (0, Rest), (0.45f, P(10, 18, 10, 18, -3, legA: 5, heat: 0.6f, glow: 0.6f)), (1, Lifted));
                 case LavaTitanPose.Ignite:
-                {
-                    // Rising and growing white hot, the flames roaring higher, the hall beginning to shake.
-                    var top = Ignited;
-                    top.Flame += 0.2f * s;
-                    return Keys(t, (0, Rest), (0.35f, P(90, 40, 90, 40, -6, 0.04f, 1, heat: 0.9f, core: 0.9f, fist: 0.5f, flame: 1, glow: 0.9f)), (1, top));
-                }
+                case LavaTitanPose.Crouch:
+                    return WindUpPose(pose, f);
                 case LavaTitanPose.Roar:
-                    if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(15, 40, 15, 40, -5, 0.02f, heat: 0.7f, core: 0.7f, flame: 0.8f, glow: 0.8f)), (1, RoarTop));
+                    if (f < RoarRise) return Risen((f + 1) / (float)(RoarRise + 1), (0, Rest), (0.38f, P(18, -8, 18, -8, 9, -0.05f, dip: 7, heat: 0.7f, core: 0.8f, flame: 0.5f, glow: 0.8f).Stands(drop: 3)), (1, RoarTop));
                     return P(25 + 3 * s, 75 + 3 * c, 25 - 3 * s, 75 - 3 * c, -12, 0.05f, heat: 0.9f + 0.1f * s, core: 1, flame: 1.2f + 0.2f * c, glow: 1, shake: 1);
                 case LavaTitanPose.Broken:
                 {
                     if (f < BrokenFall)
                         return Keys(f / (float)(BrokenFall - 1), (0, P(20, 35, 20, 35, -9, 0.03f, heat: 0.9f, core: 0.8f, flame: 0.3f, glow: 0.8f)), (0.35f, P(5, 26, 0, 28, 4, -0.02f, dip: 3, heat: 0.5f, core: 0.4f, flame: 0.15f, glow: 0.4f)),
-                            (0.75f, P(40, 6, 32, 9, 25, -0.17f, dip: 11, heat: 0.2f, core: 0.2f, flame: 0.05f, glow: 0.15f)), (1, Spent));
+                            (0.75f, P(40, 6, 32, 9, 25, -0.1f, dip: 11, heat: 0.2f, core: 0.2f, flame: 0.05f, glow: 0.15f).Stands(drop: 7.5f)), (1, Spent));
                     // Heaving for breath, its heart flickering.
-                    float breath = (float)System.Math.Sin((f - BrokenFall) / 6f * 2 * System.Math.PI);
-                    return P(34, 9, 26, 12, 21 - 1.5f * breath, -0.13f + 0.02f * breath, dip: 9, heat: 0.12f + 0.05f * breath, core: 0.14f + 0.1f * breath, flame: 0.05f, glow: 0.08f);
+                    float breath = (float)System.Math.Sin((f - BrokenFall) / 12f * 2 * System.Math.PI);
+                    return P(34, 9, 26, 12, 21 - 1.5f * breath, -0.08f + 0.02f * breath, dip: 9 - 2 * breath, heat: 0.12f + 0.05f * breath, core: 0.14f + 0.1f * breath, flame: 0.05f, glow: 0.08f).Stands(drop: 6 - 0.5f * breath);
                 }
                 default:
                 {
@@ -614,7 +650,7 @@ namespace Game.Client
         static readonly Rgba PoolLight = new Rgba(255, 160, 48);
 
         // One frame. Faces right; WorldView flips it for the left.
-        public static PixelImage Draw(BossView view, LavaTitanPose pose, int frame, int phase) => Render(view, pose, frame, phase, out _);
+        public static PixelImage Draw(BossView view, LavaTitanPose pose, int frame, int phase) => Render(view, PoseOf(pose, frame), frame, NoiseOf(pose, frame), phase, out _);
 
         // Where the head, the hands and the body are in a frame (picture pixels): for the preview's check that nothing
         // jumps from one frame to the next, and for where WorldView throws fire from.
@@ -626,7 +662,7 @@ namespace Game.Client
 
         public static Joints JointsOf(BossView view, LavaTitanPose pose, int frame)
         {
-            Render(view, pose, frame, 1, out var joints);
+            Render(view, PoseOf(pose, frame), frame, NoiseOf(pose, frame), 1, out var joints);
             return joints;
         }
 
@@ -640,10 +676,10 @@ namespace Game.Client
             return (x * c + cx * s + kx * dot * (1 - c), y * c + cy * s + ky * dot * (1 - c), z * c + cz * s + kz * dot * (1 - c));
         }
 
-        static PixelImage Render(BossView view, LavaTitanPose pose, int frame, int phase, out Joints joints)
+        // odd: which way it shakes; frame: how its flames and the heat in its seams flicker.
+        static PixelImage Render(BossView view, Pose p, int odd, int frame, int phase, out Joints joints)
         {
             var data = ViewOf(view);
-            var p = PoseOf(pose, frame);
             var image = data.Image;
             var canvas = new PixelImage(Width, Height);
             var depth = new float[Width, Height];
@@ -657,7 +693,7 @@ namespace Game.Client
             // Ahead (F) and the body's right-to-left (Side) in the view: x right, y down, z toward the viewer.
             float fx = (float)System.Math.Sin(yaw), fz = (float)System.Math.Cos(yaw);
             float sx = (float)System.Math.Cos(yaw), sz = -(float)System.Math.Sin(yaw);
-            int shake = p.Shake > 0 ? ((frame & 1) == 0 ? 1 : -1) * R(p.Shake) : 0;
+            int shake = p.Shake > 0 ? ((odd & 1) == 0 ? 1 : -1) * R(p.Shake) : 0;
             float stretch = 1 + p.Squash;
             float ground = Headroom + Ground;
             // After the second phase's roar it burns hotter and its flames stand taller, more again in the last phase.
@@ -672,13 +708,37 @@ namespace Game.Client
             {
                 if (y >= data.Hip && extra == 0) return (x, y, z);
                 var (vx, vy, vz) = Turn(x - data.HipX, y - data.Hip, z, sx, 0, sz, -(p.Lean + extra));
+                if (p.Roll != 0) (vx, vy, vz) = Turn(vx, vy, vz, fx, 0, fz, p.Roll);
                 return (data.HipX + vx, data.Hip + vy + (vz - z) * Toward, vz);
             }
+            // The soles keep their shape however low it crouches: what is above them is squashed and let down into the knees.
+            float squeeze = ((BodyHeight * stretch) - Sole) / (BodyHeight - Sole);
+            float hips = System.Math.Max(Sole + 1, Ground - data.Hip);
             (float X, float Y) Place(float x, float y)
             {
-                float cx = data.MiddleX + (x - data.MiddleX) * (1 - p.Squash * 0.5f) + Margin + shake;
-                float cy = ground - (ground - (y + Headroom)) * stretch - p.Lift + p.Sink;
-                return (cx, cy);
+                float high = Ground - y, share = System.Math.Max(0, System.Math.Min(1, (high - Sole) / (hips - Sole)));
+                float up = high <= Sole ? high : Sole + (high - Sole) * squeeze;
+                float cx = data.MiddleX + (x - data.MiddleX) * (1 - p.Squash * 0.5f * share) + Margin + shake;
+                return (cx, ground - up + p.Drop * share - p.Lift + p.Sink);
+            }
+            // The same for a part of the body: over the hips all of it goes with the shove; a leg reaches from there to where its
+            // foot stands.
+            (float X, float Y, float Z) Stood(float x, float y, Part part)
+            {
+                float ahead = p.Shove, up = 0, front = 0;
+                float lx = x, ly = y, lz = 0;
+                if (part == Part.LegA || part == Part.LegB)
+                {
+                    float lift = part == Part.LegA ? p.LegA : p.LegB, step = part == Part.LegA ? p.StepA : p.StepB;
+                    float down = System.Math.Max(0, System.Math.Min(1, (y - data.Hip) / System.Math.Max(1, hips - Sole)));
+                    // A raised foot: the lower the row, the higher it goes, and a little ahead, the knee further than either.
+                    up = lift * (0.3f + 0.7f * down);
+                    front = lift * (0.35f * down + 0.3f * (float)System.Math.Sin(System.Math.PI * down));
+                    ahead += (step - p.Shove) * down + front;
+                }
+                else (lx, ly, lz) = Leaned(x, y, 0, part == Part.Head || part == Part.Eye ? p.Dip : 0);
+                var (cx, cy) = Place(lx, ly);
+                return (cx + fx * ahead, cy - up + fz * ahead * Toward, lz + fz * front);
             }
             void Put(float x, float y, float z, Rgba c, Part part)
             {
@@ -725,34 +785,19 @@ namespace Game.Client
             }
 
             // The trunk, the head and the legs, each pixel in four to leave no holes as it leans and squashes.
-            float headTurn = p.Dip;
             float headX = 0, headY = 0, heads = 0;
+            // Seen from the side the far leg is behind the near one.
+            float farLeg = data.Yaw <= 0.1f || data.Yaw >= 179.9f ? 0 : -0.1f;
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
                     var part = data.Parts[x, y];
                     if (part == Part.None || part == Part.ArmA || part == Part.ArmB) continue;
                     var c = Colour(x, y, part, 0);
-                    float z = part == Part.Head || part == Part.Eye ? 0.2f : 0;
+                    float z = part == Part.Head || part == Part.Eye ? 0.2f : part == Part.LegB ? farLeg : 0;
                     for (int k = 0; k < 4; k++)
                     {
-                        float ox = x + ((k & 1) == 0 ? -0.25f : 0.25f), oy = y + (k < 2 ? -0.25f : 0.25f);
-                        float lx = ox, ly = oy, lz = 0;
-                        if (part == Part.LegA || part == Part.LegB)
-                        {
-                            // A raised foot: the lower the row, the higher it goes, and a little ahead.
-                            float lift = part == Part.LegA ? p.LegA : p.LegB;
-                            float down = System.Math.Max(0, System.Math.Min(1, (oy - data.Hip) / System.Math.Max(1, Ground - data.Hip)));
-                            float up = lift * (0.3f + 0.7f * down), ahead = lift * 0.35f * down;
-                            lx += fx * ahead;
-                            ly += -up + fz * ahead * Toward;
-                            lz = fz * ahead;
-                        }
-                        else
-                        {
-                            (lx, ly, lz) = Leaned(ox, oy, 0, part == Part.Head || part == Part.Eye ? headTurn : 0);
-                        }
-                        var (cx, cy) = Place(lx, ly);
+                        var (cx, cy, lz) = Stood(x + ((k & 1) == 0 ? -0.25f : 0.25f), y + (k < 2 ? -0.25f : 0.25f), part);
                         Put(cx, cy, z + lz * 0.2f, c, part);
                         if (k == 0 && (part == Part.Head || part == Part.Eye))
                         {
@@ -761,26 +806,40 @@ namespace Game.Client
                             heads++;
                         }
                     }
+                    if (view != BossView.Side || part != Part.LegA) continue;
+                    // The far leg: the near one's double in the shade behind it.
+                    c = c.Scale(0.55f);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var (cx, cy, lz) = Stood(x + ((k & 1) == 0 ? -0.25f : 0.25f), y + (k < 2 ? -0.25f : 0.25f), Part.LegB);
+                        Put(cx, cy, -0.5f + lz * 0.2f, c, Part.LegB);
+                    }
                 }
 
             // What an arm hid where it hung in front of the body (the picture has nothing there): the body behind it,
             // filled from the nearest of the body's own pixels in the row, darker, behind everything else, so that an
             // arm raised or swung away leaves rock and not a hole. Seen square on the arms hang beside the body and
             // hide only its edge; seen from an angle one hangs over the hip and leg.
-            int hidden = data.Yaw <= 0.1f || data.Yaw >= 179.9f ? 3 : 9;
+            bool square = data.Yaw <= 0.1f || data.Yaw >= 179.9f;
             for (int y = 0; y < 64; y++)
             {
+                // The trunk narrows toward the hips; of a leg only its edge was under the arm.
+                int hidden = square ? 3 : R(9 - 6 * System.Math.Max(0, System.Math.Min(1, (y - 20) / (data.Hip - 20))));
                 for (int x = 0; x < 64; x++)
                 {
                     var part = data.Parts[x, y];
                     if (part != Part.ArmA && part != Part.ArmB) continue;
+                    // Where the floor shows between them the arm hid nothing.
                     int near = -1;
+                    bool left = true, right = true;
                     for (int k = 1; k <= hidden && near < 0; k++)
                     {
                         foreach (int nx in new[] { x - k, x + k })
                         {
-                            if (nx < 0 || nx >= 64) continue;
+                            if (nx < 0 || nx >= 64 || !(nx < x ? left : right)) continue;
                             var other = data.Parts[nx, y];
+                            if (other == Part.None && nx < x) left = false;
+                            if (other == Part.None && nx > x) right = false;
                             if (other == Part.None || other == Part.ArmA || other == Part.ArmB || other == Part.Eye) continue;
                             near = nx;
                             break;
@@ -788,8 +847,7 @@ namespace Game.Client
                     }
                     if (near < 0) continue;
                     var c = data.Hot[near, y] > 0 ? Crust : image[near, y].Scale(0.8f);
-                    var (lx, ly, lz) = Leaned(x, y, 0, 0);
-                    var (cx, cy) = Place(lx, ly);
+                    var (cx, cy, lz) = Stood(x, y, data.Parts[near, y] == Part.Head ? Part.Trunk : data.Parts[near, y]);
                     for (int k = 0; k < 4; k++) Put(cx + ((k & 1) == 0 ? -0.25f : 0.25f), cy + (k < 2 ? -0.25f : 0.25f), -1 + lz * 0.2f, c, Part.Trunk);
                 }
             }
@@ -807,12 +865,18 @@ namespace Game.Client
                 float ahead = (float)System.Math.Atan2(dirX * fx, dirY) * 180 / (float)System.Math.PI * System.Math.Abs(fx);
                 flex -= ahead * System.Math.Max(0, System.Math.Min(1, flex / 90));
                 var (spx, spy, spz) = Leaned(px, py, 0, 0);
+                var (shoulderX, shoulderY) = Place(spx, spy);
+                shoulderX += fx * p.Shove;
+                shoulderY += fz * p.Shove * Toward;
                 // The bone and the way across it, turned.
                 var bone = Turn(dirX, dirY, 0, side * fx, 0, side * fz, outward);
                 bone = Turn(bone.X, bone.Y, bone.Z, sx, 0, sz, flex);
                 var across = Turn(-dirY, dirX, 0, side * fx, 0, side * fz, outward);
                 across = Turn(across.X, across.Y, across.Z, sx, 0, sz, flex);
                 float bx = bone.X, by = bone.Y + bone.Z * Toward;
+                // Its hand comes to the floor and no lower: the elbow gives.
+                float floor = ground + 1 + System.Math.Max(0, bone.Z) * length * Toward - p.Lift;
+                float bends = by > 0.05f && shoulderY + by * length > floor ? System.Math.Max(0.5f, (floor - shoulderY) / (by * length)) : 1;
                 float seen = Distance(bx, by);
                 float ux = seen > 0.05f ? bx / seen : 0, uy = seen > 0.05f ? by / seen : 1;
                 // Across the bone on the screen, on the side the turned width points to.
@@ -833,8 +897,9 @@ namespace Game.Client
                         {
                             float ox = x + (k % 3 - 1) / 3f - px, oy = y + (k / 3 - 1) / 3f - py;
                             float along = ox * dirX + oy * dirY, wide = ox * -dirY + oy * dirX;
-                            float ax = spx + bx * along + nx * wide, ay = spy + by * along + ny * wide;
-                            var (cx, cy) = Place(ax, ay);
+                            float ax = spx + bx * along * bends + nx * wide, ay = spy + by * along * bends + ny * wide;
+                            // An arm is as long as it is however low the body goes: the shoulder is let down, not the arm squashed.
+                            float cx = shoulderX + ax - spx, cy = shoulderY + ay - spy;
                             Put(cx, cy, baseZ + spz + bone.Z * along, c, arm);
                             if (record && k == 4 && reach > handFar)
                             {
@@ -851,6 +916,8 @@ namespace Game.Client
             // The heart flaring through the chest (seen from the front).
             var (coreLx, coreLy, _) = Leaned(data.CoreX, data.CoreY, 0, 0);
             var (coreX, coreY) = Place(coreLx, coreLy);
+            coreX += fx * p.Shove;
+            coreY += fz * p.Shove * Toward;
             if (p.Core > 0.55f && data.Yaw < 100 && p.Kindle >= 0.5f)
             {
                 float r = 0.8f + (p.Core - 0.55f) * 2.2f;
@@ -867,6 +934,8 @@ namespace Game.Client
             // Flames licking up off its shoulders and head: tongues standing on the top of the body, flickering.
             if (flame > 0.05f)
             {
+                // They stand on the body and go with it.
+                int moved = R(coreX - data.CoreX - Margin);
                 var tongues = new List<(int X, int Y, int Tall)>();
                 for (int x = 0; x < Width; x++)
                 {
@@ -874,9 +943,9 @@ namespace Game.Client
                     while (y < Height && canvas[x, y].A == 0) y++;
                     // Only where the top of the body is a shoulder or the head (not an arm raised over it).
                     if (y >= Height || y > bodyTop + 20 || (owner[x, y] != Part.Head && owner[x, y] != Part.Trunk)) continue;
-                    float n = PixelNoise.Value(x, 0, 61);
+                    float n = PixelNoise.Value(x - moved, 0, 61);
                     if (n < 0.6f) continue;
-                    float flick = PixelNoise.Value(x, frame, 62);
+                    float flick = PixelNoise.Value(x - moved, frame, 62);
                     int tall = R(flame * (1.5f + 3.5f * n) * (0.7f + 0.6f * flick));
                     if (tall > 0) tongues.Add((x, y, tall));
                 }
@@ -884,7 +953,7 @@ namespace Game.Client
                     for (int k = 1; k <= tall; k++)
                     {
                         float u = k / (float)tall;
-                        int lean = R((float)System.Math.Sin(frame * 1.3f + x * 0.7f) * u * 1.2f);
+                        int lean = R((float)System.Math.Sin(frame * 1.3f + (x - moved) * 0.7f) * u * 1.2f);
                         int px = x + lean, py = y - k;
                         if (!canvas.Inside(px, py) || canvas[px, py].A > 0) continue;
                         canvas[px, py] = u < 0.35f ? FlameBase : u < 0.75f ? FlameMid : FlameTip;
@@ -895,11 +964,24 @@ namespace Game.Client
             // Leaning or a raised arm can open a narrow gap where the parts met: within where the body stood at rest, a
             // see-through slit with body both sides is closed with the body's own pixels.
             var rest = new bool[Width, Height];
+            bool parted = System.Math.Abs(p.StepA - p.StepB) > 3;
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
-                    if (data.Parts[x, y] == Part.None) continue;
+                    var part = data.Parts[x, y];
+                    if (part == Part.None) continue;
+                    // Between two feet apart there is floor.
+                    if (parted && y >= data.Hip) continue;
+                    // And between the hips and an arm hanging clear of them.
+                    if (square && (part == Part.ArmA || part == Part.ArmB))
+                    {
+                        int nx = x;
+                        while (nx != 32 && data.Parts[nx, y] == part) nx += x < 32 ? 1 : -1;
+                        if (data.Parts[nx, y] == Part.None) continue;
+                    }
                     var (cx, cy) = Place(x, y);
+                    cx += fx * p.Shove;
+                    cy += fz * p.Shove * Toward;
                     for (int oy = -1; oy <= 1; oy++)
                         if (canvas.Inside(R(cx), R(cy) + oy)) rest[R(cx), R(cy) + oy] = true;
                 }

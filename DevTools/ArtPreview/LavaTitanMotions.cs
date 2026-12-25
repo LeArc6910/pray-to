@@ -11,7 +11,7 @@ namespace Game.Client
     // (titan_continuity.txt). Made after SerpentMotions.
     static partial class Motions
     {
-        static readonly string[] TitanRows = { "walk", "rush", "slam", "fire_wave", "meteor", "magma_ring", "eruption", "lava_trail", "heat_ring", "lava_cross", "fire_rain", "roar", "enter" };
+        static readonly string[] TitanRows = { "walk", "rush", "slam", "fire_wave", "meteor", "magma_ring", "eruption", "lava_trail", "heat_ring", "lava_cross", "fire_rain", "roar", "enter", "charge", "flinch", "stun", "fall" };
 
         static (LavaTitanPose, int, float)[][] TitanSequences()
         {
@@ -27,8 +27,8 @@ namespace Game.Client
                 rest.Concat(Run(LavaTitanArt.WindUpOf(blow), windUp / LavaTitanArt.FramesOf(LavaTitanArt.WindUpOf(blow)))).Concat(Blow(blow)).ToArray();
             return new[]
             {
-                Run(LavaTitanPose.Walk, 0.1f).Concat(Run(LavaTitanPose.Walk, 0.1f)).ToArray(),
-                Run(LavaTitanPose.Rush, 0.07f).Concat(Run(LavaTitanPose.Rush, 0.07f)).Concat(Run(LavaTitanPose.Rush, 0.07f)).ToArray(),
+                Run(LavaTitanPose.Walk, 0.028f).Concat(Run(LavaTitanPose.Walk, 0.028f)).ToArray(),
+                Run(LavaTitanPose.Rush, 0.031f).Concat(Run(LavaTitanPose.Rush, 0.031f)).Concat(Run(LavaTitanPose.Rush, 0.031f)).ToArray(),
                 Attack(LavaTitanPose.Smash, 0.9f),
                 Attack(LavaTitanPose.Sweep, 0.8f),
                 Attack(LavaTitanPose.Hurl, 1.2f),
@@ -40,6 +40,10 @@ namespace Game.Client
                 Attack(LavaTitanPose.Blaze, 1.4f),
                 rest.Concat(Run(LavaTitanPose.Roar, 0.06f, 0, LavaTitanArt.RoarRise - 1)).Concat(Run(LavaTitanPose.Roar, 0.08f, LavaTitanArt.RoarRise)).Concat(Run(LavaTitanPose.Roar, 0.08f, LavaTitanArt.RoarRise)).ToArray(),
                 new[] { (LavaTitanPose.Enter, 0, 0.6f) }.Concat(Blow(LavaTitanPose.Enter)).Concat(rest).ToArray(),
+                rest.Concat(Run(LavaTitanPose.Crouch, 1.0f / LavaTitanArt.FramesOf(LavaTitanPose.Crouch))).Concat(Blow(LavaTitanPose.Skid)).ToArray(),
+                rest.Concat(Run(LavaTitanPose.Flinch, 0.055f)).ToArray(),
+                Run(LavaTitanPose.Broken, 0.05f, 0, LavaTitanArt.BrokenFall - 1).Concat(Run(LavaTitanPose.Broken, 0.17f, LavaTitanArt.BrokenFall)).ToArray(),
+                Enumerable.Range(0, LavaTitanArt.FallFrames).Select(f => (LavaTitanPose.Fall, f, LavaTitanArt.FallSeconds(f))).ToArray(),
             };
         }
 
@@ -129,7 +133,9 @@ namespace Game.Client
                         {
                             float head = Distance(j.HeadX - l.HeadX, j.HeadY - l.HeadY);
                             float hand = Distance(j.HandX - l.HandX, j.HandY - l.HandY);
-                            bool swing = LavaTitanArt.Swinging(step.Item1, step.Item2);
+                            // Falling and being stopped in a rush are as fast as a blow.
+                            bool swing = LavaTitanArt.Swinging(step.Item1, step.Item2) || step.Item1 == LavaTitanPose.Fall || step.Item1 == LavaTitanPose.Skid
+                                || step.Item1 == LavaTitanPose.Broken && step.Item2 < LavaTitanArt.BrokenFall;
                             // A blow's lunge is too fast to see: the arms may move far in it. A hand is at the end of a long arm and moves
                             // further than the head each frame of a wind-up.
                             bool jump = head > (swing ? 14 : 6) || hand > (swing ? 45 : 16);
@@ -156,11 +162,11 @@ namespace Game.Client
                 (BossView.Side, false), (BossView.FrontSide, false), (BossView.Front, false), (BossView.FrontSide, true),
                 (BossView.Side, true), (BossView.BackSide, true), (BossView.Back, false), (BossView.BackSide, false),
             };
-            int Last(LavaTitanPose pose) => LavaTitanArt.FramesOf(pose) - 1;
+            int Last(LavaTitanPose pose) => LavaTitanArt.FramesOf(pose) - 2;
             int Strike(LavaTitanPose pose) => LavaTitanArt.StrikeFrame(pose);
             var poses = new (LavaTitanPose Pose, int Frame, int Phase)[]
             {
-                (LavaTitanPose.Idle, 0, 1), (LavaTitanPose.Walk, 2, 1), (LavaTitanPose.Rush, 1, 1),
+                (LavaTitanPose.Idle, 0, 1), (LavaTitanPose.Walk, 8, 1), (LavaTitanPose.Rush, 2, 1),
                 (LavaTitanPose.Heave, Last(LavaTitanPose.Heave), 1), (LavaTitanPose.Smash, Strike(LavaTitanPose.Smash), 1),
                 (LavaTitanPose.Wind, Last(LavaTitanPose.Wind), 1), (LavaTitanPose.Sweep, Strike(LavaTitanPose.Sweep), 1),
                 (LavaTitanPose.Call, Last(LavaTitanPose.Call), 1), (LavaTitanPose.Hurl, Strike(LavaTitanPose.Hurl), 1),
@@ -171,7 +177,8 @@ namespace Game.Client
                 (LavaTitanPose.Lift, Last(LavaTitanPose.Lift), 1), (LavaTitanPose.Stomp, Strike(LavaTitanPose.Stomp), 1),
                 (LavaTitanPose.Ignite, Last(LavaTitanPose.Ignite), 1), (LavaTitanPose.Blaze, Strike(LavaTitanPose.Blaze), 1),
                 (LavaTitanPose.Roar, LavaTitanArt.RoarRise, 1), (LavaTitanPose.Enter, LavaTitanArt.EnterHand + 4, 1),
-                (LavaTitanPose.Enter, LavaTitanArt.EnterKindle + 2, 1), (LavaTitanPose.Idle, 0, 3),
+                (LavaTitanPose.Enter, LavaTitanArt.EnterKindle + 2, 1), (LavaTitanPose.Crouch, Last(LavaTitanPose.Crouch), 1), (LavaTitanPose.Skid, 3, 1), (LavaTitanPose.Broken, LavaTitanArt.BrokenFall, 1),
+                (LavaTitanPose.Fall, LavaTitanArt.FallFrames - 1, 1), (LavaTitanPose.Idle, 0, 3),
             };
             var turn = new PixelImage(ways.Length * LavaTitanArt.Width, poses.Length * LavaTitanArt.Height);
             for (int r = 0; r < poses.Length; r++)

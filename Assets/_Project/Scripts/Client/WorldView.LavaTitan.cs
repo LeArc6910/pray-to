@@ -50,18 +50,66 @@ namespace Game.Client
             return -1;
         }
 
+        // What its drawing remembers (WorldView.BossMotion.cs), and more of its own.
+        sealed class TitanMotion : BossMotion
+        {
+            public int Phase = 1;
+            // When a blow of its own last landed: it breathes hard for a while after.
+            public float StruckAt = -99;
+            // How far under its middle it stands: its fall is drawn there too.
+            public float Feet;
+        }
+
+        const float TitanPants = 3f, TitanFlinchEvery = 1.7f, TitanBrakes = 0.4f;
+
+        // The frame of a pose it leaves from, and comes to: few of them, so there are not too many pictures to keep.
+        static int TitanLeaves(int what, int frame)
+        {
+            var pose = LavaTitanArt.PoseIn(what);
+            return pose switch
+            {
+                LavaTitanPose.Idle => frame / 6 * 6,
+                LavaTitanPose.Walk => frame / 4 * 4,
+                LavaTitanPose.Rush => frame / 2 * 2,
+                LavaTitanPose.Flinch => 0,
+                LavaTitanPose.Roar => Mathf.Min(frame, LavaTitanArt.RoarRise),
+                LavaTitanPose.Broken => frame < LavaTitanArt.BrokenFall ? frame : LavaTitanArt.BrokenFall,
+                _ => TitanWindsUp(pose) ? Mathf.Min(frame, LavaTitanArt.FramesOf(pose) - 2) / 2 * 2 : frame,
+            };
+        }
+
+        static bool TitanWindsUp(LavaTitanPose pose) => pose == LavaTitanPose.Heave || pose == LavaTitanPose.Wind || pose == LavaTitanPose.Call || pose == LavaTitanPose.Swell || pose == LavaTitanPose.Kneel
+            || pose == LavaTitanPose.Stoop || pose == LavaTitanPose.Brace || pose == LavaTitanPose.Lift || pose == LavaTitanPose.Ignite || pose == LavaTitanPose.Crouch;
+
+        // The frame between two of its poses to draw now, or 0. A swing and its entrance are never held up by them.
+        static int TitanJoint(TitanMotion m, int what, int frame, bool held)
+        {
+            var (last, pose) = (LavaTitanArt.PoseIn(Mathf.Max(0, m.Pose)), LavaTitanArt.PoseIn(what));
+            if (held) m.Joints = 0;
+            bool loops = pose == LavaTitanPose.Idle || pose == LavaTitanPose.Walk || pose == LavaTitanPose.Rush;
+            bool runsOn = held || last == pose && (loops || pose == LavaTitanPose.Roar || frame >= m.Frame || TitanWindsUp(pose) && frame >= LavaTitanArt.FramesOf(pose) - 2
+                    || pose == LavaTitanPose.Broken && frame >= LavaTitanArt.BrokenFall)
+                || pose == LavaTitanPose.Flinch && last == LavaTitanPose.Idle || pose == LavaTitanPose.Idle && last == LavaTitanPose.Flinch
+                // Up out of the blow it follows.
+                || what >= 32 && (int)last == what >> 5;
+            return JointStep(m, what, frame, runsOn, m.Pose < 0 ? 0 : TitanLeaves(m.Pose, m.Frame), loops ? TitanLeaves(what, frame) : frame, LavaTitanArt.JointsBetween);
+        }
+
         // Its pose from what it is doing. A wind-up runs through its telegraph, and the blow's lunge frames fill the
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateLavaTitan(Body body, Vec2 facing, bool dead, bool moving)
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
-            var pose = LavaTitanPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 5) % LavaTitanArt.FramesOf(LavaTitanPose.Idle);
-            body.Shape.color = Color.white;
+            var m = MotionOf<TitanMotion>(body);
             TrackTitanStrokes();
-            int Through(LavaTitanPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * LavaTitanArt.FramesOf(p)), 0, LavaTitanArt.FramesOf(p) - 1);
+            // Its fall is drawn on its own (TitanFalls), from the pose it was in.
+            if (dead && body.Frame >= 0 && m.Shown >= 0) return;
+            bool walks = Walks(body, m, moving), beats = attack != null && attack.Shape == AttackShape.Beats;
+            int sector = Steady(m, facing);
+            int what = (int)LavaTitanPose.Idle, frame = 0;
+            void Is(LavaTitanPose now, int at) => (what, frame) = ((int)now, at);
+            body.Shape.color = Color.white;
             if (dead)
             {
                 frame = 0;
@@ -69,93 +117,214 @@ namespace Game.Client
             else if (Entering(body))
             {
                 // Under the lava of its caldera with only bubbles showing; woken, it heaves itself out.
-                pose = LavaTitanPose.Enter;
-                frame = body.BossState == BossState.Dormant ? 0 : LavaTitanArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
+                Is(LavaTitanPose.Enter, body.BossState == BossState.Dormant ? 0 : LavaTitanArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain));
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
             else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
             {
                 // The arms flung wide and the head back, the flames roaring, then shaking there.
-                pose = LavaTitanPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < LavaTitanArt.RoarRise ? rise : LavaTitanArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+                Is(LavaTitanPose.Roar, rise < LavaTitanArt.RoarRise ? rise : LavaTitanArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4);
             }
             else if (body.BossState == BossState.Charge)
             {
-                // Charging with its shoulders down.
-                pose = LavaTitanPose.Rush;
-                frame = Mathf.FloorToInt(Time.time * 14) % LavaTitanArt.FramesOf(pose);
+                // Charging with its shoulders down, from foot to foot.
+                Is(LavaTitanPose.Rush, Mathf.FloorToInt(m.Ran / LavaTitanArt.RunTiles * LavaTitanArt.FramesOf(LavaTitanPose.Rush)) % LavaTitanArt.FramesOf(LavaTitanPose.Rush));
             }
             else if (body.BossState == BossState.Stun)
             {
-                // Spent: down on its fists, and there it stays till it is over.
-                pose = LavaTitanPose.Broken;
+                // Spent: down on its fists, and there it stays till it is over, its back heaving.
                 int fell = Mathf.FloorToInt(since / 0.05f);
-                frame = fell < LavaTitanArt.BrokenFall ? fell : LavaTitanArt.BrokenFall + Mathf.FloorToInt(Time.time * 6) % (LavaTitanArt.FramesOf(pose) - LavaTitanArt.BrokenFall);
+                Is(LavaTitanPose.Broken, fell < LavaTitanArt.BrokenFall ? fell : LavaTitanArt.BrokenFall + Mathf.FloorToInt((since - LavaTitanArt.BrokenFall * 0.05f) * 6) % (LavaTitanArt.FramesOf(LavaTitanPose.Broken) - LavaTitanArt.BrokenFall));
             }
-            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && TitanStrokePose(ref sector, ref pose, ref frame))
+            else if (body.BossState == BossState.Recover && attack != null && attack.Shape == AttackShape.Charge && since < TitanBrakes)
+            {
+                // All that weight stopped with both feet, before anything else it has a mind to.
+                Is(LavaTitanPose.Skid, LavaTitanBlowFrame(LavaTitanPose.Skid, since));
+            }
+            else if ((body.BossState != BossState.Telegraph || beats) && body.BossState != BossState.Dormant && TitanStrokePose(ref sector, ref what, ref frame))
             {
                 // Wound up again for every blow of its own (WorldView.LavaTitan.Rocks.cs).
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                // Lumbering, a foot up in turn.
-                pose = LavaTitanPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % LavaTitanArt.FramesOf(pose);
+                // Lumbering, a stride as long as the floor it covers.
+                Is(LavaTitanPose.Walk, Mathf.FloorToInt(m.Ran / LavaTitanArt.StrideTiles * LavaTitanArt.FramesOf(LavaTitanPose.Walk)) % LavaTitanArt.FramesOf(LavaTitanPose.Walk));
+            }
+            else if (beats)
+            {
+                // Between its blows it only stands: the one its attack is known by is one of them.
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
-                var blow = LavaTitanBlowOf(attack);
-                var windUp = LavaTitanArt.WindUpOf(blow);
-                int strike = LavaTitanArt.StrikeFrame(blow);
-                float swing = strike * LavaTitanArt.FrameSeconds(blow, 0);
-                float wound = 1 - Mathf.Min(0.5f, swing / TelegraphOf(body, attack));
-                if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                if (attack.Shape == AttackShape.Charge) Is(LavaTitanPose.Crouch, LavaTitanArt.WindFrame(LavaTitanPose.Crouch, progress, Time.time));
                 else
                 {
-                    int f = LavaTitanBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
-                    (pose, frame) = (blow, f < 0 ? strike - 1 : Mathf.Min(strike - 1, f));
+                    var blow = LavaTitanBlowOf(attack);
+                    var windUp = LavaTitanArt.WindUpOf(blow);
+                    int strike = LavaTitanArt.StrikeFrame(blow);
+                    float swing = strike * LavaTitanArt.FrameSeconds(blow, 0);
+                    float wound = 1 - Mathf.Min(0.5f, swing / TelegraphOf(body, attack));
+                    if (progress < wound) Is(windUp, LavaTitanArt.WindFrame(windUp, progress / wound, Time.time));
+                    else
+                    {
+                        int f = LavaTitanBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
+                        Is(blow, f < 0 ? strike - 1 : Mathf.Min(strike - 1, f));
+                    }
                 }
             }
             else if (body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Summon)
             {
-                // From the strike on, each frame for its own time.
-                var blow = LavaTitanBlowOf(attack);
-                int strike = LavaTitanArt.StrikeFrame(blow);
+                // From the strike on, each frame for its own time; a charge is braked with both feet, and all of it goes on over them.
+                bool ran = attack.Shape == AttackShape.Charge;
+                var blow = ran ? LavaTitanPose.Skid : LavaTitanBlowOf(attack);
                 float left = since;
-                for (int k = strike; k < LavaTitanArt.FramesOf(blow); k++)
+                for (int k = ran ? 0 : LavaTitanArt.StrikeFrame(blow); k < LavaTitanArt.FramesOf(blow); k++)
                 {
                     left -= LavaTitanArt.FrameSeconds(blow, k);
                     if (left >= 0) continue;
-                    (pose, frame) = (blow, k);
+                    Is(blow, k);
                     break;
                 }
             }
+            var pose = LavaTitanArt.PoseIn(what);
 
             // Spraying its lava in a spiral it turns round and round.
             if (attack != null && attack.Shape == AttackShape.Spiral && (pose == LavaTitanPose.Vent || pose == LavaTitanPose.Swell) && body.BossState != BossState.Telegraph)
                 sector = (sector + Mathf.FloorToInt(Time.time * 12)) % 8;
 
+            int strikes = pose == LavaTitanPose.Enter ? -1 : LavaTitanArt.StrikeFrame(pose);
+            bool blows = strikes > 0, struck = blows && frame >= strikes;
+            if (struck && (m.Pose != what || m.Frame < strikes)) m.StruckAt = Time.time;
+            // In the swing it comes round as fast as the fist does, and by the strike it faces where that lands.
+            if (dead) sector = Mathf.Max(0, m.Shown);
+            else if (pose == LavaTitanPose.Enter || struck && m.Pose == what && m.Frame < strikes) m.Shown = sector;
+            else sector = TurnTo(m, sector, blows || pose == LavaTitanPose.Rush ? 0 : 1);
+
+            if (pose == LavaTitanPose.Idle && !dead)
+            {
+                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                {
+                    // Turning on the spot: its feet go round under it, two frames of the stride to a view.
+                    bool on = m.Pose == (int)LavaTitanPose.Walk;
+                    (pose, frame) = (LavaTitanPose.Walk, on ? m.Frame : 0);
+                    if (on && Time.time - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % LavaTitanArt.FramesOf(pose);
+                    if (frame != m.Frame || !on) m.JointSince = Time.time;
+                    m.Joints = 0;
+                }
+                else
+                {
+                    // Its breath, the longest of them all; shorter after a blow.
+                    bool rests = m.Pose == (int)LavaTitanPose.Idle || m.Pose == (int)LavaTitanPose.Flinch;
+                    frame = Mathf.FloorToInt(Breathes(m, rests, Time.time - m.StruckAt < TitanPants ? 2.7f : 4.8f) * LavaTitanArt.FramesOf(pose)) % LavaTitanArt.FramesOf(pose);
+                    // A blow felt while it stands open, not at every one of them.
+                    int felt = body.BossState == BossState.Dormant ? LavaTitanArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, TitanFlinchEvery) / 0.055f);
+                    if (felt < LavaTitanArt.FlinchFrames) (pose, frame) = (LavaTitanPose.Flinch, felt);
+                }
+                what = (int)pose;
+            }
+
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 900000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            m.Phase = phase;
+            m.Feet = body.Feet;
+            int last = m.Pose;
+            int step = dead ? 0 : TitanJoint(m, what, frame, blows && !struck || pose == LavaTitanPose.Enter);
+            var (from, fromFrame, to, toFrame, joints) = (m.From, m.FromFrame, m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"titan/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}" : null;
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 900000 + (((what * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            if (pose != LavaTitanPose.Enter && pose != LavaTitanPose.Walk && pose != LavaTitanPose.Idle && pose != LavaTitanPose.Roar && pose != LavaTitanPose.Rush)
-            {
-                // The lunge begins: a heavy swing.
-                if (frame == 0 && LavaTitanArt.StrikeFrame(pose) > 0) Hear(Sound.Heavy, body.Position, 0.8f);
-            }
-            if (pose == LavaTitanPose.Walk && (frame == 2 || frame == 6)) TitanTreads(body);
+            // The lunge begins: a heavy swing.
+            if (blows && !struck && last != what) Hear(Sound.Heavy, body.Position, 0.8f);
+            // A foot coming down; its feet shuffling round on the spot are quiet.
+            if (pose == LavaTitanPose.Walk && walks && LavaTitanArt.StepsDown(frame) && body.KnightStep != frame) TitanTreads(body);
+            body.KnightStep = pose == LavaTitanPose.Walk ? frame : -1;
             body.Frame = code;
-            string key = $"titan/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => LavaTitanArt.Draw(view, pose, frame, phase);
+            key ??= $"titan/{view}/{what}/{frame}/{phase}";
+            System.Func<PixelImage> draw = () => step > 0 ? LavaTitanArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints, phase) : LavaTitanArt.Draw(view, what, frame, phase);
             var pivot = new Vector2(0.5f, LavaTitanArt.Floor / (float)LavaTitanArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // Its white copy only when a blow or its own heat lights it up: it has many frames, and a phone keeps them all.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + LavaTitanArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // ---- Its fall (Docs/BossMotion.md): the fire flares up in it at the last blow, it staggers a step, comes down on its
+        // knees and then its fists, burns up once more, and goes out from the hands inward: a hill of black rock. ----
+
+        const float TitanFallLie = 1.3f, TitanFallFade = 1.0f;
+
+        partial void TitanFalls(int id, Vector3 at, ref BossFall fall)
+        {
+            var m = MotionLeft<TitanMotion>(id) ?? new TitanMotion();
+            at.y -= m.Feet;
+            // On the way to another pose when it came (a blow called off): from the one it was leaving.
+            var (last, held) = m.Pose < 0 ? (0, 0) : m.Joints > 0 ? (m.From, m.FromFrame) : (m.Pose, m.Frame);
+            held = TitanLeaves(last, held);
+            var (view, turned) = BossSectors[m.Shown < 0 ? 6 : m.Shown];
+            int phase = m.Phase;
+            const int Fall = (int)LavaTitanPose.Fall;
+            var renderer = Renderer(_root.transform, "Fallen titan", null, Color.white);
+            renderer.transform.localPosition = at;
+            renderer.sortingOrder = FootOrder(at.y);
+            renderer.flipX = turned;
+            HearRoar(TitanId, at, 0.7f);
+            Hear(Sound.Break, at, 0.7f);
+            Chips(at + new Vector3(0, 1.4f, 0), Vector3.up, FxRamp.Fire, 10, 40, 80);
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.18f);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.35f);
+            ScreenFlash(new Color(1, 0.95f, 0.9f, 0.3f), 0.15f);
+
+            void Down(float wide, float shake, int bits)
+            {
+                Bits(at + new Vector3(wide, 0, 0), new Vector3(1, 0.2f, 0), DustColor, bits);
+                Bits(at + new Vector3(-wide, 0, 0), new Vector3(-1, 0.2f, 0), DustColor, bits);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
+                AddFlash(at, 1.6f + wide, DustColor, FlashKind.Ring);
+                Hear(Sound.Thump, at, 1);
+            }
+
+            // From whatever it was doing into it.
+            int joints = LavaTitanArt.JointsBetween(last, held, Fall, 2), shown = int.MinValue;
+            float age = 0;
+            var pivot = new Vector2(0.5f, LavaTitanArt.Floor / (float)LavaTitanArt.Height);
+            fall = new BossFall { Renderer = renderer, Goes = Goes };
+
+            bool Goes()
+            {
+                // Counted frame by frame: while the last blow stops the picture, so does it.
+                age += Mathf.Min(Time.deltaTime, 0.1f);
+                float left = age;
+                int frame = -joints;
+                for (; frame < LavaTitanArt.FallFrames - 1; frame++)
+                {
+                    float lasts = frame < 0 ? JointSeconds : LavaTitanArt.FallSeconds(frame);
+                    if (left < lasts) break;
+                    left -= lasts;
+                    if (frame == -1) frame = 1;
+                }
+                bool still = frame == LavaTitanArt.FallFrames - 1;
+                if (still && left > TitanFallLie + TitanFallFade) return false;
+                if (frame != shown)
+                {
+                    bool Reached(int f) => shown < f && frame >= f;
+                    int step = frame + joints + 1;
+                    renderer.sprite = frame < 0
+                        ? Sprites.Get($"titan/{view}/J/{last}/{held}/{Fall}/2/{step}of{joints}/{phase}", () => LavaTitanArt.DrawJoint(view, last, held, Fall, 2, step, joints, phase), pivot)
+                        : Sprites.Get($"titan/{view}/{Fall}/{frame}/{phase}", () => LavaTitanArt.Draw(view, Fall, frame, phase), pivot);
+                    if (Reached(LavaTitanArt.FallKnees)) Down(0.8f, 0.25f, 4);
+                    if (Reached(LavaTitanArt.FallFists)) Down(1.2f, 0.35f, 6);
+                    // The heart burns up once more, and that is the last of its fire.
+                    if (Reached(LavaTitanArt.FallLast)) Chips(at + new Vector3(0, 0.9f, 0), Vector3.up, FxRamp.Fire, 8, 24, 60);
+                    shown = frame;
+                }
+                float grey = still ? Mathf.Clamp01(left / 0.9f) : 0, gone = still ? Mathf.Clamp01((left - TitanFallLie) / TitanFallFade) : 0;
+                renderer.color = new Color(1 - 0.35f * grey, 1 - 0.35f * grey, 1 - 0.35f * grey, 1 - gone);
+                return true;
+            }
         }
 
         // While it winds up: embers shaken off its raised fists, sparks streaming up off it as its heart swells, heat
