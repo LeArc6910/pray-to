@@ -14,7 +14,8 @@ namespace Game.Client
     // --before films the motions and effects as they were before the rework (HeroArt.OwnMotions, SkillFx.OwnEffects).
     // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
     // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
-    // motions out frame by frame, seen five ways.
+    // motions out frame by frame, seen five ways. --strips writes a class's motions for the video tools
+    // (Video.cs, DevTools/ArtImport/LocalAi/hero_video.py); --ai <folder> films with the frames those made.
     static partial class SkillStage
     {
         public static int Fps = 50;
@@ -26,7 +27,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips") options[args[i]] = "";
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips" || args[i] == "--strips") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -50,6 +51,12 @@ namespace Game.Client
                 Clips(classId, words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
                 return 0;
             }
+            if (options.ContainsKey("--strips"))
+            {
+                Strips(data, classId, scenes.Where(s => s != "walk").ToList(), folder);
+                return 0;
+            }
+            if (options.TryGetValue("--ai", out string video)) UseVideo(classId, scenes, video);
             bool portrait = options.ContainsKey("--portrait"), sheet = options.ContainsKey("--sheet");
             int every = options.TryGetValue("--every", out string n) ? int.Parse(n) : 2;
             foreach (string id in scenes)

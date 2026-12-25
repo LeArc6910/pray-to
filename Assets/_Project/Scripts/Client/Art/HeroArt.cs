@@ -1657,7 +1657,12 @@ namespace Game.Client
 
         // The hero in a look picked on the making screen (HeroArt.Looks.cs). Draws afresh each time: keep what it
         // returns under Key(style) with the rest of a sprite's key (Sprites), as the tunic's colour was kept.
-        public static PixelImage Draw(Look look, HeroMove move, int frame, HeroGear gear, CharacterLook style, bool blink = false) => Draw(look, move, frame, gear, PaintOf(style), blink);
+        public static PixelImage Draw(Look look, HeroMove move, int frame, HeroGear gear, CharacterLook style, bool blink = false) =>
+            Filmed?.Invoke(look, move, frame, gear, style) ?? Draw(look, move, frame, gear, PaintOf(style), blink);
+
+        // A picture to show in place of the drawn one, or null: the frames made from video, for the comparison only
+        // (SkillStage --ai, Docs/PlayerMotion.md 10). The game never sets it.
+        public static Func<Look, HeroMove, int, HeroGear, CharacterLook, PixelImage> Filmed;
 
         static PixelImage Draw(Look look, HeroMove move, int frame, HeroGear gear, Paint paint, bool blink) =>
             move == HeroMove.Drink && gear.Kind != HeroWeapon.None ? Draw(look, move, frame, HeroGear.None, paint, blink) :
