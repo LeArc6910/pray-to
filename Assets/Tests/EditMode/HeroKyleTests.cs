@@ -316,7 +316,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void OneCastingOfAFinisherStrikesOnceAndDoesNotKill([Values("flash", "last_day")] string id)
+        public void EachBlowOfAFinisherStrikesOnceAndDoesNotKill([Values("flash", "last_day")] string id)
         {
             var world = Fight(out var kyle, out var player, 7, WorldDifficulty.Hard, HitTable.Wearing(Gear.Data, 6));
             world.GainExperience(player, Leveling.TotalFor(55) - player.Experience);
@@ -324,10 +324,10 @@ namespace Game.Core.Tests
             var stand = player.Position;
             Assert.IsTrue(world.ForceAttack(kyle, id));
             player.Health = player.Stats.MaxHealth;
-            // In the open the whole while: out of what a dummy shelters.
-            var events = Run(world, 6, () => player.Position = id == "flash" ? world.Hazards.Where(h => h.Fells).Select(h => h.Position + h.Direction * 4).DefaultIfEmpty(player.Position).First() : stand, false);
+            // In the open the whole while: out of what a dummy shelters. Two blows in either (World.HeroKyle.Ultimates.cs).
+            var events = Run(world, 6, () => { Assert.IsFalse(player.IsDead); player.Health = player.Stats.MaxHealth; player.Position = id == "flash" ? world.Hazards.Where(h => h.Fells).Select(h => h.Position + h.Direction * 4).DefaultIfEmpty(player.Position).First() : stand; }, false);
             var hits = events.Where(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == kyle.Id && e.Amount > player.Stats.MaxHealth * 0.6f).ToList();
-            Assert.AreEqual(1, hits.Count);
+            Assert.AreEqual(1 + World.UltimateOf("hero_kyle", id).Anew.Length, hits.Count);
             Assert.IsFalse(player.IsDead);
         }
 
