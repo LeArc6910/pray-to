@@ -51,8 +51,86 @@ namespace Game.Client
             return -1;
         }
 
-        // The way it faced last, for its fall.
+        // The way it faced last and the pose it was in, for its fall.
         int _wraithSector = 6;
+        (CrownWraithPose Pose, int Frame) _wraithLast;
+
+        // What it remembers of its own: how solid it is, and when it last struck (it breathes fast after).
+        sealed class WraithMotion : BossMotion
+        {
+            public float Solid = 1, StruckAt = -99;
+            // The frame drawn last, one between two poses too.
+            public int Drawn;
+        }
+
+        // How long it breathes fast after a blow, how often a blow rocks it, and how long it takes to go to mist or back.
+        const float WraithPants = 2.5f, WraithFlinchEvery = 1.6f, WraithMisting = 0.15f;
+
+        // The way it faces in its waltz: opened out to one side for a bar, to the other for the next, and in the third
+        // once all the way round.
+        static int WraithWaltzes(int toward, float bars)
+        {
+            int bar = Mathf.FloorToInt(bars);
+            float u = bars - bar;
+            int by = (bar % 3) switch
+            {
+                // The turn is the bar's own: most of it in the long glide, the rest in the short steps.
+                2 => Mathf.RoundToInt(8 * (u < 0.55f ? 0.66f * Mathf.SmoothStep(0, 1, u / 0.55f) : 0.66f + 0.34f * Mathf.Clamp01((u - 0.55f) / 0.35f))),
+                1 => u > 0.12f && u < 0.85f ? 7 : 0,
+                _ => u > 0.12f && u < 0.85f ? 1 : 0,
+            };
+            return (toward + by) % 8;
+        }
+
+        // The frame between two poses it is on its way through, or the pose's own. winds: seconds left of a wind-up.
+        int WraithJoint(WraithMotion m, CrownWraithPose pose, int frame, float winds)
+        {
+            var last = (CrownWraithPose)Mathf.Max(0, m.Pose);
+            int count = CrownWraithArt.FramesOf(pose), strike = CrownWraithArt.StrikeFrame(pose);
+            bool loops = pose == CrownWraithPose.Walk || pose == CrownWraithPose.Idle || pose == CrownWraithPose.Stun || pose == CrownWraithPose.Roar || pose == CrownWraithPose.Enter;
+            bool swings = strike > 0 && frame <= strike;
+            bool runsOn = m.Pose < 0 || pose == CrownWraithPose.Enter
+                || last == pose && (loops || frame >= m.Frame)
+                || last == CrownWraithPose.Sink && pose == CrownWraithPose.Stun
+                // From the wind-up into its blow, and anything that has to be there at once.
+                || swings;
+            // What it leaves and comes to is told in a few frames only, so there are not too many pictures to keep.
+            int Near(CrownWraithPose p, int f) => p switch
+            {
+                CrownWraithPose.Walk => f / 6 * 6,
+                CrownWraithPose.Idle => f / 9 * 9,
+                CrownWraithPose.Stun => 0,
+                CrownWraithPose.Roar => f < CrownWraithArt.RoarRise ? f / 3 * 3 : CrownWraithArt.RoarRise,
+                _ => f,
+            };
+            int at = m.Joints > 0 ? m.Drawn : Near(last, m.Frame), to = frame;
+            if (!runsOn)
+            {
+                // By the time it is through it is a little further on.
+                if (loops)
+                {
+                    float each = pose == CrownWraithPose.Walk ? 0.08f : pose == CrownWraithPose.Idle ? 0.1f : 1;
+                    to = Near(pose, (frame + Mathf.RoundToInt(0.12f / each)) % count);
+                }
+                else if (winds > 0)
+                {
+                    // A wind-up goes on meanwhile: to where that will be when the last of the frames between is over.
+                    int half = frame + (count - frame) / 2;
+                    float takes = Mathf.Min(CrownWraithArt.JointsBetween(last, at, pose, half) * JointSeconds, winds * 0.6f);
+                    to = Mathf.Min(count - 1, (frame + Mathf.RoundToInt((count - frame) * takes / winds)) / 2 * 2);
+                }
+            }
+            int step = JointStep(m, (int)pose, frame, runsOn, at, to, (a, b, c, d) => CrownWraithArt.JointsBetween((CrownWraithPose)a, b, (CrownWraithPose)c, d));
+            if (!runsOn && m.Joints > 0)
+            {
+                // Struck open it is thrown at once; and a blow never waits for it.
+                if (pose == CrownWraithPose.Sink || pose == CrownWraithPose.Flinch) m.Joints = Mathf.Min(m.Joints, 1);
+                if (winds > 0) m.Joints = Mathf.Min(m.Joints, Mathf.FloorToInt(winds * 0.6f / JointSeconds));
+                if (m.Joints == 0) step = 0;
+            }
+            if (swings) m.Joints = step = 0;
+            return m.Drawn = step == 0 ? frame : CrownWraithArt.JointFrame((CrownWraithPose)m.From, m.FromFrame, (CrownWraithPose)m.To, m.ToFrame, step, m.Joints);
+        }
 
         // Its pose from what it is doing. A wind-up runs through its telegraph, and the blow's lunge frames fill the
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
@@ -60,12 +138,16 @@ namespace Game.Client
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            var m = MotionOf<WraithMotion>(body);
+            bool walks = Walks(body, m, moving);
+            int sector = Steady(m, facing);
             var pose = CrownWraithPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle);
+            int frame = 0;
+            float winds = 0;
             // Gone to mist (R4b: its interlude, and the wind-up before its images form): barely there.
             bool misty = body.BossState == BossState.Interlude || body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Clone;
-            body.Shape.color = misty ? new Color(1, 1, 1, 0.2f) : Color.white;
+            m.Solid = Mathf.MoveTowards(m.Solid, misty ? 0.2f : 1, Time.deltaTime * 0.8f / WraithMisting);
+            body.Shape.color = new Color(1, 1, 1, m.Solid);
             TrackWraithStrokes(body);
             // Its crown is off its head from its first blow on (Docs/BossRemake.md 4).
             _wraithDown = !dead && body.BossState == BossState.Stun;
@@ -91,9 +173,10 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                // Its finisher spent, it is down as long as it lies open.
-                pose = CrownWraithPose.Stun;
-                frame = Mathf.FloorToInt(Time.time * 4) % CrownWraithArt.FramesOf(pose);
+                // Its finisher spent, all of it is let go at once, and it is down as long as it lies open.
+                int sunk = Mathf.FloorToInt(since / CrownWraithArt.SinkSeconds);
+                pose = sunk < CrownWraithArt.SinkFrames ? CrownWraithPose.Sink : CrownWraithPose.Stun;
+                frame = sunk < CrownWraithArt.SinkFrames ? sunk : Mathf.FloorToInt((since - CrownWraithArt.SinkFrames * CrownWraithArt.SinkSeconds) * 8) % CrownWraithArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Charge)
             {
@@ -101,15 +184,17 @@ namespace Game.Client
                 pose = CrownWraithPose.Rush;
                 frame = CrownWraithArt.StrikeFrame(pose);
             }
-            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && WraithStrokePose(ref sector, ref pose, ref frame))
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && WraithStrokePose(m, ref sector, ref pose, ref frame, ref winds))
             {
                 // A gesture for each thing it has its crown do (WorldView.WanderingCrown.cs).
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                // Drifting over the floor, leant into its way.
+                // Waltzing over the floor, a bar as long as the floor it covers.
                 pose = CrownWraithPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % CrownWraithArt.FramesOf(pose);
+                float bars = m.Ran / CrownWraithArt.BarTiles;
+                frame = Mathf.FloorToInt(bars * CrownWraithArt.BarFrames) % CrownWraithArt.WalkFrames;
+                sector = WraithWaltzes(sector, bars);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -119,7 +204,11 @@ namespace Game.Client
                 int strike = CrownWraithArt.StrikeFrame(blow);
                 float swing = strike * CrownWraithArt.FrameSeconds(blow, 0);
                 float wound = 1 - Mathf.Min(0.5f, swing / TelegraphOf(body, attack));
-                if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                if (progress < wound)
+                {
+                    (pose, frame) = (windUp, Through(windUp, progress / wound));
+                    winds = (wound - progress) * TelegraphOf(body, attack);
+                }
                 else
                 {
                     int f = WraithBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
@@ -141,22 +230,40 @@ namespace Game.Client
                 }
             }
 
-            if (!dead) _wraithSector = sector;
-            var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 900000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0) + (bare ? 50000000 : 0);
-            if (code == body.Frame) return;
-            if (pose != CrownWraithPose.Enter && pose != CrownWraithPose.Walk && pose != CrownWraithPose.Idle && pose != CrownWraithPose.Roar)
+            int struckAt = CrownWraithArt.StrikeFrame(pose);
+            bool blows = struckAt > 0 && pose != CrownWraithPose.Enter, struck = blows && frame >= struckAt;
+            if (struck && frame == struckAt) m.StruckAt = Time.time;
+            // It glides round one view after another; by the strike it faces where that lands.
+            if (dead) sector = Mathf.Max(0, m.Shown < 0 ? sector : m.Shown);
+            else if (pose == CrownWraithPose.Enter || struck && (m.Pose != (int)pose || m.Frame < struckAt)) m.Shown = sector;
+            else sector = TurnTo(m, sector, blows && !struck ? 0 : winds > 0 ? Mathf.Min(1, winds) : 1);
+
+            if (pose == CrownWraithPose.Idle && !dead)
             {
-                // The lunge begins: a crack of lightning.
-                if (frame == 0 && CrownWraithArt.StrikeFrame(pose) > 0) Hear(Sound.Zap, body.Position, 0.6f);
+                // One breath and one bar beaten for its crown; fast after a blow, then slower.
+                frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)CrownWraithPose.Idle, Time.time - m.StruckAt < WraithPants ? 1.3f : 1.9f) * CrownWraithArt.IdleFrames) % CrownWraithArt.IdleFrames;
+                int felt = body.BossState == BossState.Dormant ? CrownWraithArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, WraithFlinchEvery) / 0.055f);
+                if (felt < CrownWraithArt.FlinchFrames) (pose, frame) = (CrownWraithPose.Flinch, felt);
             }
+
+            bool begins = pose != (CrownWraithPose)m.Pose;
+            if (!dead) frame = WraithJoint(m, pose, frame, winds);
+            var (view, turned) = BossSectors[sector];
+            // Seen from the other side, its sway goes on the same way across the screen.
+            if (pose == CrownWraithPose.Walk && turned && frame < CrownWraithArt.JointBase) frame = (frame + CrownWraithArt.BarFrames) % CrownWraithArt.WalkFrames;
+            if (!dead) (_wraithSector, _wraithLast) = (sector, (pose, frame));
+            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int code = 900000 + ((((int)pose * 8 + (int)view) * 4096 + frame) * 4 + phase) * 2 + (turned ? 1 : 0) + (bare ? 50000000 : 0);
+            if (code == body.Frame) return;
+            // The lunge begins: a crack of lightning.
+            if (begins && blows) Hear(Sound.Zap, body.Position, 0.6f);
             body.Frame = code;
-            string key = $"wraith/{view}/{pose}/{frame}/{phase}{(bare ? "/bare" : "")}";
+            string key = $"wraith/{view}/{(frame < CrownWraithArt.JointBase ? pose.ToString() : "J")}/{frame}/{phase}{(bare ? "/bare" : "")}";
             System.Func<PixelImage> draw = () => CrownWraithArt.Draw(view, pose, frame, phase, bare);
             var pivot = new Vector2(0.5f, CrownWraithArt.Floor / (float)CrownWraithArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // Its white copy only when a blow lights it up: it has many frames, and a phone keeps them all.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + CrownWraithArt.BodyHeight / (float)Sprites.PixelsPerUnit;
@@ -315,6 +422,9 @@ namespace Game.Client
         // ---- Its fall: thrown back, the lightning flickering out, the body coming apart into mist from the tail up, and
         // the crown dropping to the floor, where it lies a moment and fades. ----
 
+        // The way it faced as it fell, and the pose it was thrown out of.
+        (int Sector, CrownWraithPose Pose, int Frame) _wraithFell;
+
         void CrownWraithFalls(Vector3 at)
         {
             var (view, turned) = BossSectors[_wraithSector];
@@ -322,6 +432,7 @@ namespace Game.Client
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
+            _wraithFell = (_wraithSector, _wraithLast.Pose, _wraithLast.Frame);
             _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Wraith = true, Bare = CrownFalls() });
             HearRoar("crown_wraith", at, 0.8f);
             Hear(Sound.Thunder, at, 0.7f);
@@ -331,7 +442,9 @@ namespace Game.Client
             ScreenFlash(new Color(1, 0.97f, 0.85f, 0.32f), 0.15f);
         }
 
-        const float WraithFallFrameSeconds = 0.085f;
+        const float WraithFallFrameSeconds = 0.0425f;
+        // The frames it goes round once more in as it comes apart: its last bar.
+        const int WraithFallFrom = 2, WraithFallTurns = 16, WraithFallTurned = 48;
         const float WraithFallLie = 1.2f;
         const float WraithFallFade = 1.0f;
 
@@ -353,12 +466,16 @@ namespace Game.Client
             {
                 int last = fall.Frame;
                 fall.Frame = frame;
-                var view = fall.View;
+                // Thrown out of the pose it was in; then, coming apart, it waltzes round once more.
+                int drawn = frame < WraithFallFrom ? CrownWraithArt.JointFrame(_wraithFell.Pose, _wraithFell.Frame, CrownWraithPose.Die, WraithFallFrom, frame + 1, WraithFallFrom) : frame;
+                int round = Mathf.RoundToInt(8 * Mathf.SmoothStep(0, 1, (frame - WraithFallTurns) / (float)(WraithFallTurned - WraithFallTurns)));
+                var (view, turned) = BossSectors[(_wraithFell.Sector + round) % 8];
                 bool bare = fall.Bare;
-                fall.Renderer.sprite = Sprites.Get($"wraith/{view}/{CrownWraithPose.Die}/{frame}/1{(bare ? "/bare" : "")}", () => CrownWraithArt.Draw(view, CrownWraithPose.Die, frame, 1, bare),
+                fall.Renderer.flipX = turned;
+                fall.Renderer.sprite = Sprites.Get($"wraith/{view}/{CrownWraithPose.Die}/{drawn}/1{(bare ? "/bare" : "")}", () => CrownWraithArt.Draw(view, CrownWraithPose.Die, drawn, 1, bare),
                     new Vector2(0.5f, CrownWraithArt.Floor / (float)CrownWraithArt.Height));
                 // Coming apart: mist and souls lifting off it.
-                if (frame >= 10 && frame < CrownWraithArt.FallCrownDown && frame % 2 == 0)
+                if (frame >= 20 && frame < CrownWraithArt.FallCrownDown && frame % 4 == 0)
                     Chips(at + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.4f, 1.8f), 0), Vector3.up, FxRamp.Spirit, 2, 16, 60);
                 // The crown hits the floor.
                 if (last < CrownWraithArt.FallCrownDown && frame >= CrownWraithArt.FallCrownDown)

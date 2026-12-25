@@ -80,16 +80,16 @@ namespace Game.Client
                 float length = 3.8f;
                 if (time < 0.3f) return (CrownWraithPose.Enter, 0, -1);
                 float progress = (time - 0.3f) / length;
-                return progress >= 1 ? (CrownWraithPose.Idle, (int)(time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1) : (CrownWraithPose.Enter, CrownWraithArt.EnterFrameAt(progress, false), -1);
+                return progress >= 1 ? (CrownWraithPose.Idle, (int)(time * 10) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1) : (CrownWraithPose.Enter, CrownWraithArt.EnterFrameAt(progress, false), -1);
             }
             if (scene.Roar)
             {
-                if (time < idle) return (CrownWraithPose.Idle, (int)(time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
+                if (time < idle) return (CrownWraithPose.Idle, (int)(time * 10) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
                 int rise = (int)((time - idle) / 0.06f);
-                if (time > idle + 2.2f) return (CrownWraithPose.Idle, (int)(time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
+                if (time > idle + 2.2f) return (CrownWraithPose.Idle, (int)(time * 10) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
                 return (CrownWraithPose.Roar, rise < CrownWraithArt.RoarRise ? rise : CrownWraithArt.RoarRise + (int)(time * 10) % 4, -1);
             }
-            if (time < idle) return (CrownWraithPose.Idle, (int)(time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
+            if (time < idle) return (CrownWraithPose.Idle, (int)(time * 10) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), -1);
             float t = time - idle;
             var blow = scene.Blow;
             var windUp = CrownWraithArt.WindUpOf(blow);
@@ -115,7 +115,7 @@ namespace Game.Client
                 left -= CrownWraithArt.FrameSeconds(blow, k);
                 if (left < 0) return (blow, k, since);
             }
-            return (CrownWraithPose.Idle, (int)(time * 5) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), since);
+            return (CrownWraithPose.Idle, (int)(time * 10) % CrownWraithArt.FramesOf(CrownWraithPose.Idle), since);
         }
 
         static void WraithPatterns(string folder, PixelImage arena)

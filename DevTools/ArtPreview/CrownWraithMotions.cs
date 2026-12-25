@@ -27,7 +27,7 @@ namespace Game.Client
                 rest.Concat(Run(CrownWraithArt.WindUpOf(blow), windUp / CrownWraithArt.FramesOf(CrownWraithArt.WindUpOf(blow)))).Concat(Blow(blow)).ToArray();
             return new[]
             {
-                Run(CrownWraithPose.Walk, 0.09f).Concat(Run(CrownWraithPose.Walk, 0.09f)).ToArray(),
+                Run(CrownWraithPose.Walk, 0.06f),
                 Attack(CrownWraithPose.Rake, 0.6f),
                 Attack(CrownWraithPose.Call, 1.0f),
                 Attack(CrownWraithPose.Hurl, 0.7f),
@@ -38,7 +38,7 @@ namespace Game.Client
                 Attack(CrownWraithPose.Pulse, 0.5f),
                 rest.Concat(Run(CrownWraithPose.Roar, 0.06f, 0, CrownWraithArt.RoarRise - 1)).Concat(Run(CrownWraithPose.Roar, 0.08f, CrownWraithArt.RoarRise)).Concat(Run(CrownWraithPose.Roar, 0.08f, CrownWraithArt.RoarRise)).ToArray(),
                 new[] { (CrownWraithPose.Enter, 0, 0.6f) }.Concat(Blow(CrownWraithPose.Enter)).Concat(rest).ToArray(),
-                rest.Concat(Blow(CrownWraithPose.Die)).Concat(new[] { (CrownWraithPose.Die, CrownWraithArt.FramesOf(CrownWraithPose.Die) - 1, 0.8f) }).ToArray(),
+                rest.Concat(Run(CrownWraithPose.Die, 0.0425f)).Concat(new[] { (CrownWraithPose.Die, CrownWraithArt.FramesOf(CrownWraithPose.Die) - 1, 0.8f) }).ToArray(),
             };
         }
 

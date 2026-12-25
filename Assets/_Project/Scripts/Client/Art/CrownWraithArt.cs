@@ -42,6 +42,9 @@ namespace Game.Client
         Die,
         // Spent, after one of its finishers: sunk over its own tail, the arms hanging, the eyes all but out.
         Stun,
+        // A blow felt as it stands, and going down into Stun (CrownWraithArt.Motion.cs).
+        Flinch,
+        Sink,
     }
 
     // The crown wraith of the misty harbour (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -204,6 +207,9 @@ namespace Game.Client
         struct Pose
         {
             public float Lean, Rise, Squash, Swing, Spread, Splay, Crown, Spark, Spear, Orb, CrownSpark, Glow, Fade, Form, Writhe, Shake, Fallen;
+            // The tail's tip left behind along the way it faces, the body and the tail's tip to the side on the screen (pixels),
+            // and where the tail's sway is in its turn (radians): CrownWraithArt.Motion.cs.
+            public float Drag, Side, Drift, Flow;
         }
 
         static Pose P(float lean = 0, float rise = 0, float squash = 0, float swing = 0, float spread = 0, float splay = 0, float crown = 0, float spark = 0,
@@ -219,9 +225,13 @@ namespace Game.Client
         static Pose Lerp(Pose a, Pose b, float u)
         {
             float L(float x, float y) => x + (y - x) * u;
-            return P(L(a.Lean, b.Lean), L(a.Rise, b.Rise), L(a.Squash, b.Squash), L(a.Swing, b.Swing), L(a.Spread, b.Spread), L(a.Splay, b.Splay), L(a.Crown, b.Crown),
+            var p = P(L(a.Lean, b.Lean), L(a.Rise, b.Rise), L(a.Squash, b.Squash), L(a.Swing, b.Swing), L(a.Spread, b.Spread), L(a.Splay, b.Splay), L(a.Crown, b.Crown),
                 L(a.Spark, b.Spark), L(a.Spear, b.Spear), L(a.Orb, b.Orb), L(a.CrownSpark, b.CrownSpark), L(a.Glow, b.Glow), L(a.Fade, b.Fade), L(a.Form, b.Form),
                 L(a.Writhe, b.Writhe), L(a.Shake, b.Shake), L(a.Fallen, b.Fallen));
+            (p.Drag, p.Side, p.Drift) = (L(a.Drag, b.Drag), L(a.Side, b.Side), L(a.Drift, b.Drift));
+            // The sway goes on by the shorter way round.
+            p.Flow = a.Flow + (float)System.Math.IEEERemainder(b.Flow - a.Flow, 2 * System.Math.PI) * u;
+            return p;
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -273,7 +283,22 @@ namespace Game.Client
                 {
                     float u = i / (float)count;
                     float eased = stage == Stage.Swing ? u * u : u * u * (3 - 2 * u);
-                    frames.Add(Lerp(last, to, eased));
+                    var p = Lerp(last, to, eased);
+                    if (stage == Stage.Swing)
+                    {
+                        // The body goes into the blow ahead of the arm.
+                        float body = u * (2 - u);
+                        (p.Lean, p.Rise, p.Squash) = (last.Lean + (to.Lean - last.Lean) * body, last.Rise + (to.Rise - last.Rise) * body, last.Squash + (to.Squash - last.Squash) * body);
+                    }
+                    if (stage == Stage.Rebound && i == 1 && frames.Count > 1)
+                    {
+                        // Past where it struck, before it comes back to rest there.
+                        var (before, struck) = (frames[frames.Count - 2], frames[frames.Count - 1]);
+                        p.Swing = struck.Swing + 0.3f * System.Math.Max(-40, System.Math.Min(40, struck.Swing - before.Swing));
+                        p.Spread = struck.Spread + 0.3f * System.Math.Max(-40, System.Math.Min(40, struck.Spread - before.Spread));
+                        p.Lean = struck.Lean + 0.3f * (struck.Lean - before.Lean);
+                    }
+                    frames.Add(p);
                     kinds.Add(stage);
                 }
                 last = to;
@@ -430,12 +455,12 @@ namespace Game.Client
         // ---- The fall. ----
 
         static readonly (Pose[] Frames, Stage[] Stages) Fall = Expand(Rest,
-            (Stage.Strike, 1, P(-6, 4, 0.04f, -30, 40, 20, 1, crownSpark: 1, glow: 1, writhe: 3)),
-            (Stage.Slow, 3, P(-7, 5, 0.04f, -40, 50, 25, 1, crownSpark: 0.6f, glow: 1, writhe: 3, shake: 0.6f)),
-            (Stage.Slow, 5, P(-4, 3, 0, -10, 30, 10, glow: 0.2f, writhe: 2, shake: 0.4f)),
-            (Stage.Slow, 5, P(2, -3, -0.08f, 20, 10, 0, glow: 0.1f, writhe: 1)),
-            (Stage.Slow, 10, P(3, -4, -0.1f, 25, 10, 0, glow: 0, fade: 0.2f, form: 0, writhe: 1)),
-            (Stage.Slow, 6, P(glow: 0, form: 0, writhe: 0, fallen: 1)));
+            (Stage.Strike, 2, P(-6, 4, 0.04f, -30, 40, 20, 1, crownSpark: 1, glow: 1, writhe: 3)),
+            (Stage.Slow, 6, P(-7, 5, 0.04f, -40, 50, 25, 1, crownSpark: 0.6f, glow: 1, writhe: 3, shake: 0.6f)),
+            (Stage.Slow, 10, P(-4, 3, 0, -10, 30, 10, glow: 0.2f, writhe: 2, shake: 0.4f)),
+            (Stage.Slow, 10, P(2, -3, -0.08f, 20, 10, 0, glow: 0.1f, writhe: 1)),
+            (Stage.Slow, 20, P(3, -4, -0.1f, 25, 10, 0, glow: 0, fade: 0.2f, form: 0, writhe: 1)),
+            (Stage.Slow, 12, P(glow: 0, form: 0, writhe: 0, fallen: 1)));
 
         // The frame of the fall where the crown hits the floor.
         public static int FallCrownDown => Fall.Frames.Length - 1;
@@ -444,18 +469,20 @@ namespace Game.Client
 
         public static int FramesOf(CrownWraithPose pose) => pose switch
         {
-            CrownWraithPose.Idle => 8,
-            CrownWraithPose.Walk => 8,
-            CrownWraithPose.Clutch => 14,
+            CrownWraithPose.Idle => IdleFrames,
+            CrownWraithPose.Walk => WalkFrames,
+            CrownWraithPose.Clutch => 18,
             CrownWraithPose.Beckon => 22,
-            CrownWraithPose.Draw => 12,
-            CrownWraithPose.Hunch => 10,
-            CrownWraithPose.Lift => 14,
+            CrownWraithPose.Draw => 16,
+            CrownWraithPose.Hunch => 14,
+            CrownWraithPose.Lift => 18,
             CrownWraithPose.Storm => 34,
             CrownWraithPose.Loom => 30,
-            CrownWraithPose.Clench => 8,
+            CrownWraithPose.Clench => 12,
             CrownWraithPose.Roar => RoarRise + 4,
-            CrownWraithPose.Stun => 8,
+            CrownWraithPose.Stun => 16,
+            CrownWraithPose.Flinch => FlinchFrames,
+            CrownWraithPose.Sink => SinkFrames,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -488,7 +515,8 @@ namespace Game.Client
             _ => CrownWraithPose.Clutch,
         };
 
-        static Pose PoseOf(CrownWraithPose pose, int frame)
+        // A pose's frame before the hem's own motion is added (PoseOf, CrownWraithArt.Motion.cs).
+        static Pose Shaped(CrownWraithPose pose, int frame)
         {
             int count = FramesOf(pose);
             int f = ((frame % count) + count) % count;
@@ -497,39 +525,33 @@ namespace Game.Client
             float s = (float)System.Math.Sin(cycle), c = (float)System.Math.Cos(cycle);
             switch (pose)
             {
-                case CrownWraithPose.Idle:
-                    // Bobbing on the air, the tail swaying, the hands stirring, a spark now and then.
-                    return P(0.5f * s, 1.2f * s, 0.01f * c, 4 * c, 4 + 3 * s, 0, 0.4f * (1 + s), spark: f == 3 ? 0.35f : 0, glow: 0.3f + 0.1f * s, writhe: 1.4f);
-                case CrownWraithPose.Walk:
-                    // Drifting: leant into the way it goes, the arms trailing, the tail streaming.
-                    return P(3 + 0.5f * c, 1.5f + s, -0.01f, -12 + 4 * s, 6, 5, 0.3f, glow: 0.35f, writhe: 2.6f);
                 case CrownWraithPose.Clutch:
-                    return Keys(t, (0, Rest), (0.4f, P(-3, 3, 0.03f, -70, 35, 15, spark: 0.4f, glow: 0.45f, writhe: 2)), (0.8f, Clutched), (1, Clutched));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(2f)), (0.4f, P(-3, 3, 0.03f, -70, 35, 15, spark: 0.4f, glow: 0.45f, writhe: 2)), (0.78f, Clutched), (1, Clutched)), t, f);
                 case CrownWraithPose.Beckon:
-                    return Keys(t, (0, Rest), (0.4f, P(-1, 3, 0.02f, 90, 80, 0, 1, spark: 0.4f, crownSpark: 0.4f, glow: 0.6f)), (1, Beckoned));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(2.5f)), (0.4f, P(-1, 3, 0.02f, 90, 80, 0, 1, spark: 0.4f, crownSpark: 0.4f, glow: 0.6f)), (0.78f, Beckoned), (1, Beckoned)), t, f);
                 case CrownWraithPose.Draw:
-                    return Keys(t, (0, Rest), (0.45f, P(-3, 1, 0, -60, 25, 0, spark: 0.4f, spear: 0.4f, glow: 0.6f)), (1, Drawn));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(2.5f)), (0.45f, P(-3, 1, 0, -60, 25, 0, spark: 0.4f, spear: 0.4f, glow: 0.6f)), (0.78f, Drawn), (1, Drawn)), t, f);
                 case CrownWraithPose.Hunch:
-                    return Keys(t, (0, Rest), (0.45f, P(3, -1, -0.04f, -20, 10, 0, glow: 0.7f, fade: 0.1f, writhe: 2)), (1, Hunched));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(-2.5f)), (0.45f, P(3, -1, -0.04f, -20, 10, 0, glow: 0.7f, fade: 0.1f, writhe: 2)), (0.78f, Hunched), (1, Hunched)), t, f);
                 case CrownWraithPose.Lift:
-                    return Keys(t, (0, Rest), (0.4f, P(0, 2, 0.01f, 15, 30, 15, 4, crownSpark: 0.6f, glow: 0.6f)), (1, Lifted));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(1.5f)), (0.4f, P(0, 2, 0.01f, 15, 30, 15, 4, crownSpark: 0.6f, glow: 0.6f)), (0.78f, Lifted), (1, Lifted)), t, f);
                 case CrownWraithPose.Storm:
                 {
                     // Up and up, the crown storming: the shake grows to the end.
                     var storm = Stormed;
                     storm.Shake = 0.3f + 0.5f * t;
-                    return Keys(t, (0, Rest), (0.35f, P(-1, 6, 0.03f, 110, 100, 0, 2, spark: 0.6f, crownSpark: 0.7f, glow: 0.8f, writhe: 2)), (1, storm));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(2.5f)), (0.35f, P(-1, 6, 0.03f, 110, 100, 0, 2, spark: 0.6f, crownSpark: 0.7f, glow: 0.8f, writhe: 2)), (0.78f, storm), (1, storm)), t, f);
                 }
                 case CrownWraithPose.Loom:
-                    return Keys(t, (0, Rest), (0.4f, P(-2, 5, 0.04f, 110, 100, 0, 1, spark: 0.5f, orb: 0.4f, crownSpark: 0.3f, glow: 0.8f)), (1, Loomed));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(2.5f)), (0.4f, P(-2, 5, 0.04f, 110, 100, 0, 1, spark: 0.5f, orb: 0.4f, crownSpark: 0.3f, glow: 0.8f)), (0.78f, Loomed), (1, Loomed)), t, f);
                 case CrownWraithPose.Clench:
-                    return Keys(t, (0, Rest), (0.5f, P(-1, 0, -0.02f, 35, -5, -5, spark: 0.3f, glow: 0.5f)), (1, Clenched));
+                    return Tense(Keys(t, (0, Rest), (0.13f, Gathers(1.5f)), (0.5f, P(-1, 0, -0.02f, 35, -5, -5, spark: 0.3f, glow: 0.5f)), (0.78f, Clenched), (1, Clenched)), t, f);
                 case CrownWraithPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 3, 0.03f, 70, 70, 15, 1, spark: 0.4f, crownSpark: 0.5f, glow: 0.7f)), (1, RoarTop));
                     return P(-2, 6 + s, 0.06f, 120 + 4 * c, 120 + 4 * s, 30, 3, spark: 0.8f, crownSpark: 1, glow: 1, writhe: 2.5f, shake: 1);
                 case CrownWraithPose.Stun:
                     // Only its breath left to it, and now and then an eye that comes back.
-                    return P(10 + 0.7f * s, -5 + 0.6f * s, -0.12f, 24 + 3 * c, 6, 0, 0, glow: f == 5 ? 0.3f : 0.04f, fade: 0.14f, writhe: 0.7f);
+                    return P(10 + 0.7f * s, -5 + 0.6f * s, -0.12f, 24 + 3 * c, 6, 0, 0, glow: f == 10 || f == 11 ? 0.3f : 0.04f, fade: 0.14f, writhe: 0.7f);
                 default:
                 {
                     var blow = BlowOf(pose);
@@ -606,6 +628,10 @@ namespace Game.Client
         {
             var data = ViewOf(view);
             var p = PoseOf(pose, frame);
+            var streak = StreakFrom(pose, frame);
+            // From here on the frame only tells how the light and the mist flicker.
+            bool joint = frame >= JointBase;
+            if (joint) frame = JointTick(frame);
             // A false one's crown never sparks, whatever the phase.
             if (fake)
             {
@@ -615,7 +641,7 @@ namespace Game.Client
             // From the second phase its crown sparks now and then (in the last, never stops), so the roar that brings the
             // wider blows reads as a change in it too (Docs/Bosses.md 페이즈 배치).
             if (phase >= 3) p.CrownSpark = System.Math.Max(p.CrownSpark, 0.35f * p.Form);
-            else if (phase == 2 && frame % 3 == 0) p.CrownSpark = System.Math.Max(p.CrownSpark, 0.2f * p.Form);
+            else if (phase == 2 && !joint && frame % (pose == CrownWraithPose.Walk || pose == CrownWraithPose.Idle ? 6 : 3) == 0) p.CrownSpark = System.Math.Max(p.CrownSpark, 0.2f * p.Form);
             var image = data.Image;
             var canvas = new PixelImage(Width, Height);
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
@@ -627,14 +653,28 @@ namespace Game.Client
             // How much of the lean a row takes: all at the crown, none where the tail leaves the body; the tail trails
             // the other way and sways, more toward its tip.
             float Weight(float y) => y <= data.Base ? Smooth((data.Base - y) / System.Math.Max(1, data.Base - data.Top)) : -0.4f * (y - data.Base) / System.Math.Max(1, data.Bottom - data.Base);
-            float Sway(float y) => y <= data.Base ? 0 : p.Writhe * (y - data.Base) / System.Math.Max(1, data.Bottom - data.Base) * (float)System.Math.Sin(y * 0.5f + frame * 0.9f);
-            // Where a pixel of the picture lands on the canvas (before the shake).
-            (float X, float Y) Place(float x, float y)
+            // The hem hangs from the waist: its tip is left behind along the way it faces, and swings to the side on its own.
+            float Hem(float y) => y <= data.Base ? 0 : Smooth((y - data.Base) / System.Math.Max(1, data.Bottom - data.Base));
+            // Where a pixel of the picture lands on the canvas (before the shake), in a pose.
+            (float X, float Y) PlaceIn(in Pose q, float x, float y)
             {
-                float w = Weight(y);
-                float px = x + p.Lean * ax * w + Sway(y) + Margin;
-                float py = y + p.Lean * ay * w - lift + Headroom;
-                return (px, ground - (ground - py) * stretch);
+                float w = Weight(y), hem = Hem(y), side = q.Side * (y <= data.Base ? 0.35f + 0.65f * w : 0.35f * (1 - hem)) + q.Drift * hem;
+                float sway = y <= data.Base ? 0 : q.Writhe * (y - data.Base) / System.Math.Max(1, data.Bottom - data.Base) * (float)System.Math.Sin(y * 0.5f + q.Flow);
+                float px = x + (q.Lean * w + q.Drag * hem) * ax + side + sway + Margin;
+                float py = y + (q.Lean * w + q.Drag * hem) * ay - Hover - q.Rise + Headroom;
+                return (px, ground - (ground - py) * (1 + q.Squash));
+            }
+            (float X, float Y) Place(float x, float y) => PlaceIn(p, x, y);
+            // How far an arm is turned about its shoulder in a pose (degrees). A pose's angles are the arm's own from hanging
+            // straight down; the picture's arm hangs at its own, so a small angle moves it from where it is and a large one
+            // takes it to that angle whatever it was.
+            float ArmIn(in Pose q, int k)
+            {
+                float angle;
+                if (data.Facing) angle = data.Out[k] * q.Spread;
+                else if (view == BossView.Side) angle = q.Swing + (k == 0 ? 1 : -1) * q.Splay;
+                else angle = 0.75f * q.Swing + 0.25f * data.Out[k] * q.Spread + (k == 0 ? 0.5f : -0.5f) * q.Splay;
+                return angle - data.RestAngle[k] * System.Math.Min(1, System.Math.Abs(angle) / 90);
             }
             // The gathered body: rows below the line have not come out of the mist yet.
             float formed = data.Top + (data.Bottom - data.Top + 3) * p.Form;
@@ -749,13 +789,7 @@ namespace Game.Client
             for (int k = 0; k < 2; k++)
             {
                 var arm = k == 0 ? Part.Arm1 : Part.Arm2;
-                float angle;
-                if (data.Facing) angle = data.Out[k] * p.Spread;
-                else if (view == BossView.Side) angle = p.Swing + (k == 0 ? 1 : -1) * p.Splay;
-                else angle = 0.75f * p.Swing + 0.25f * data.Out[k] * p.Spread + (k == 0 ? 0.5f : -0.5f) * p.Splay;
-                // A pose's angles are the arm's own from hanging straight down; the picture's arm hangs at its own, so a
-                // small angle moves it from where it is and a large one takes it to that angle whatever it was.
-                angle -= data.RestAngle[k] * System.Math.Min(1, System.Math.Abs(angle) / 90);
+                float angle = ArmIn(p, k);
                 float a = angle * (float)System.Math.PI / 180, ca = (float)System.Math.Cos(a), sa = (float)System.Math.Sin(a);
                 float ox = data.PivotX[k], oy = data.PivotY[k];
                 var (sx0, sy0) = Place(ox, oy);
@@ -851,6 +885,31 @@ namespace Game.Client
                             if (canvas.Inside(gx + shake + ox, gy + oy)) canvas[gx + shake + ox, gy + oy] = ox == 0 && oy == 0 ? EyeHot : BoltCore.WithAlpha(235);
                 }
             }
+
+            // The way its claws came in the blow: a streak behind each hand, thinner and fainter the longer ago.
+            if (streak is Pose was && p.Form >= 1)
+                for (int k = 0; k < 2; k++)
+                {
+                    if (data.Reach[k] <= 0) continue;
+                    float from = ArmIn(was, k), to = ArmIn(p, k), hdx = data.HandX[k] - data.PivotX[k], hdy = data.HandY[k] - data.PivotY[k];
+                    var (wx, wy) = PlaceIn(was, data.PivotX[k], data.PivotY[k]);
+                    var (nx, ny) = Place(data.PivotX[k], data.PivotY[k]);
+                    int steps = System.Math.Min(60, R(System.Math.Abs(to - from) * (float)System.Math.PI / 180 * data.Reach[k] * 1.4f));
+                    if (steps < 5) continue;
+                    for (int i = 0; i < steps; i++)
+                    {
+                        float u = i / (float)steps, a = (from + (to - from) * u) * (float)System.Math.PI / 180, ca = (float)System.Math.Cos(a), sa = (float)System.Math.Sin(a);
+                        // Three claws, each its own line.
+                        for (int claw = 0; claw < 3; claw++)
+                        {
+                            if (u < 0.15f + 0.2f * claw) continue;
+                            float far = 1.04f - 0.17f * claw;
+                            int qx = R(wx + (nx - wx) * u + (hdx * ca + hdy * sa) * far) + shake, qy = R(wy + (ny - wy) * u + (-hdx * sa + hdy * ca) * far);
+                            if (canvas.Inside(qx, qy) && canvas[qx, qy].A < 200) canvas[qx, qy] = (u > 0.7f ? Ghost : Mist).WithAlpha(R(60 + 170 * u));
+                            if (claw == 0 && u > 0.45f && canvas.Inside(qx, qy + 1) && canvas[qx, qy + 1].A < 200) canvas[qx, qy + 1] = Mist.WithAlpha(R(40 + 120 * u));
+                        }
+                    }
+                }
 
             // Lightning: crackling in the hands, a spear of it in the first, a ball between them, over the crown.
             for (int k = 0; k < 2; k++)
