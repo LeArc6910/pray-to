@@ -1304,7 +1304,7 @@ async function general(browser) {
     await game.send(`heal 100000; boss mad_general use ${attack}`);
     // A finisher shows its name for a second before its first mark.
     if (strong) await game.until(t => t.marksShown > 0, 5000);
-    await game.wait(Math.round(telegraph * 700));
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, attack !== 'call_soldiers');
     if (attack !== 'call_soldiers') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1462,7 +1462,7 @@ async function queen(browser) {
     await game.send('heal 100000; clear');
     await game.wait(1500);
     await game.send(`heal 100000; boss crystal_queen use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown}, ${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1552,7 +1552,7 @@ async function antlion(browser) {
     await game.send('heal 100000; clear');
     await game.wait(1500);
     await game.send(`heal 100000; boss antlion use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1618,8 +1618,8 @@ async function serpent(browser) {
     await game.wait(1500);
     const before = (await game.state()).serpent || {};
     await game.send(`heal 100000; boss tide_serpent use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    if (!strong) await game.wait(Math.round(telegraph * 700));
+    const s = (strong ? await signed(game) : null) || await game.state();
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`serpent-${attack}`, `${name} 전조`);
@@ -1676,7 +1676,7 @@ async function voidlord(browser) {
     await game.send('heal 100000; clear');
     await game.wait(1500);
     await game.send(`heal 100000; boss void_lord use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1744,7 +1744,8 @@ async function wraith(browser) {
     await game.send('heal 100000; clear');
     await game.wait(1500);
     await game.send(`heal 100000; boss crown_wraith use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    // A finisher's sign is up only through its telegraph: watched for from the start.
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -1809,7 +1810,8 @@ async function titan(browser) {
     await game.send('heal 100000; clear');
     await game.wait(1500);
     await game.send(`heal 100000; boss lava_titan use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
+    // A finisher's sign is up only through its telegraph: watched for from the start.
+    if (!strong) await game.wait(Math.round(telegraph * 700));
     const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
@@ -4217,6 +4219,8 @@ async function apostle(browser) {
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
       if (attack === 'fallen_rain' || attack === 'nameless_judgment') check(s.apostle.lamps === 1, `${name}: 석등 하나만 탄다 (${s.apostle.lamps})`);
+      // Its name goes a moment later, before a picture is taken on a slow machine: read first.
+      const shade = attack === 'nameless_judgment' ? await game.until(t => t.apostle.name && t.apostle.shades > 0, 9000, game.state) : null;
       await shot(attack, `${name} 전조`);
       if (attack === 'wing_guard') {
         await game.send(`boss ${id} strike`);
@@ -4226,7 +4230,6 @@ async function apostle(browser) {
       }
       await game.send('heal');
       if (attack === 'nameless_judgment') {
-        const shade = await game.until(t => t.apostle.name && t.apostle.shades > 0, 9000, game.state);
         check(!!shade, `${judgment}: 지워진 이름이 뜨고 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
         await shot('shades', `${judgment}: 등불을 등진 깃털의 그늘`);
         const fell = await game.until(t => t.apostle.judged > before.judged + 1, 20000, game.state);
@@ -4245,7 +4248,9 @@ async function apostle(browser) {
         const back = await game.until(t => t.apostle.recalled > before.recalled, Math.round(ends * 1000 / slow) + 6000, game.state);
         check(!!back, `${name}: 깃털이 석등으로 되돌아간다 (${back ? back.apostle.recalled - before.recalled : 0})`);
         await shot(`${attack}-hit`, `${name}: 되돌아가는 깃털`);
-        const moved = back ? back.apostle.swings - before.swings : 0;
+        // The shut wings (wing_guard) open only after the feathers are back, and swing on the two beats that follow.
+        const swung = await game.until(t => t.apostle.swings > before.swings + 1, Math.round(ends * 1000 / slow) + 4000, game.state) || await game.state();
+        const moved = swung.apostle.swings - before.swings;
         check(moved > 1, `${name}: 박자마다 몸이 움직인다 (${moved})`);
       }
       if (attack === 'fallen_rain') {
