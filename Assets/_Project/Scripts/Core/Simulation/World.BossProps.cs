@@ -174,7 +174,12 @@ namespace Game.Core
                 _props.Remove(prop);
                 _events.Add(new SimEvent(SimEventType.Impact, prop.Owner, amount: 3, position: prop.Position));
                 // A crystal broken before its turn in order does not burst (finisher review 2: the crown's constellation).
-                if (prop.Kind == PropKind.Crystal) _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
+                if (prop.Kind == PropKind.Crystal)
+                {
+                    _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
+                    // Nor one of a prison's ring broken before it: it does not rise again there (World.RaiseRing).
+                    FindBoss(prop.Owner)?.CageSpots.RemoveAll(s => StandsAt(prop, s));
+                }
                 // A banner broken outside the interlude leaves its boss staggering (R4a).
                 if (prop.Kind == PropKind.Banner && !prop.Interlude && !prop.Wakes) BannerBroken(prop);
                 PartBroken(prop);

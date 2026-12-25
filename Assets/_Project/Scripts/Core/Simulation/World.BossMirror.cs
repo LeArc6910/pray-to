@@ -340,22 +340,68 @@ namespace Game.Core
         // has already burst, or where one was broken. Where the boss stands in the way, a little further round.
         void RaiseCage(Boss boss, BossAttack attack, List<Player> fighters, long resolve)
         {
+            foreach (var at in LayCageRing(boss))
+                AddHazard(boss, Cause(boss, attack), HazardShape.Circle, at, boss.Facing, CageBurst, 0,
+                    Math.Max(1, (int)MathF.Round(attack.Damage * CageBurstShare)), resolve).RaisesCrystal = true;
+        }
+
+        // Where a prison's crystals can rise now. The ring itself is kept too (Boss.CageSpots) for the constellation
+        // after: all six, one with no room now where it would have stood.
+        List<Vec2> LayCageRing(Boss boss)
+        {
             float reach = FloorRadius(boss) * CageShare;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 7000 + (ulong)boss.Id);
             float turn = roll.NextFloat() * 2 * MathF.PI;
             var spots = new List<Vec2>();
             float radius = PropRadius(PropKind.Crystal);
+            boss.CageSpots.Clear();
             for (int i = 0; i < CageCrystals; i++)
-                for (int tries = 0; tries < 3; tries++)
+            {
+                Vec2? found = null;
+                for (int tries = 0; tries < 3 && found == null; tries++)
                 {
                     float angle = turn + (i + tries * 0.2f) * 2 * MathF.PI / CageCrystals;
                     var spot = PropSpot(boss, PropKind.Crystal, boss.Arena.Out(Vec2.FromAngle(angle), reach));
-                    if (spot is not Vec2 at || spots.Any(o => Vec2.Distance(o, at) < 2 * radius)) continue;
-                    spots.Add(at);
-                    AddHazard(boss, Cause(boss, attack), HazardShape.Circle, at, boss.Facing, CageBurst, 0,
-                        Math.Max(1, (int)MathF.Round(attack.Damage * CageBurstShare)), resolve).RaisesCrystal = true;
-                    break;
+                    if (spot is Vec2 at && !spots.Any(o => Vec2.Distance(o, at) < 2 * radius)) found = at;
                 }
+                if (found is Vec2 free) spots.Add(free);
+                boss.CageSpots.Add(found ?? OnFloor(boss, PropKind.Crystal, boss.Arena.Out(Vec2.FromAngle(turn + i * 2 * MathF.PI / CageCrystals), reach)));
+            }
+            LayCageCorners(boss);
+            return spots;
+        }
+
+        // The hall is not round: a constellation over the ring left the corners past its bursts untouched, and whoever
+        // stood in one had nothing to do (2026-12-25). Each such end belongs to the crystal nearest it, and is struck as
+        // that one bursts. The bursts themselves stay as wide as they were, so the way through (just behind the last to
+        // burst, then behind the first) is as it was.
+        void LayCageCorners(Boss boss)
+        {
+            const float step = 0.5f, together = 3;
+            boss.CageCorners.Clear();
+            var after = boss.Definition.Attacks.FirstOrDefault(a => a.After?.Cage == true);
+            if (after == null) return;
+            float reach = after.Radius + PlayerRadius / 2;
+            float Short(Vec2 at) => boss.CageSpots.Min(s => Vec2.Distance(s, at)) - reach;
+            var left = new List<Vec2>();
+            var (x0, y0, x1, y1) = boss.Arena.Box;
+            for (float y = y0; y <= y1 + 1; y += step)
+                for (float x = x0; x <= x1 + 1; x += step)
+                {
+                    var at = new Vec2(x, y);
+                    if (Short(at) > 0 && boss.Arena.Holds(at, 0) && !Collision.Overlaps(Map, at, PlayerRadius * 0.9f)) left.Add(at);
+                }
+            while (left.Count > 0)
+            {
+                var far = left[0];
+                foreach (var at in left)
+                    if (Short(at) > Short(far)) far = at;
+                var near = left.Where(o => Vec2.Distance(o, far) <= together).ToList();
+                var middle = new Vec2(near.Average(o => o.X), near.Average(o => o.Y));
+                float size = Math.Max(1, near.Max(o => Vec2.Distance(o, middle)));
+                boss.CageCorners.Add((boss.CageSpots.OrderBy(s => Vec2.Distance(s, far)).First(), middle, size));
+                left.RemoveAll(o => Vec2.Distance(o, middle) <= size + 0.01f);
+            }
         }
 
         // A prison's burst has landed: its crystal stands there now, for the pool's seconds.

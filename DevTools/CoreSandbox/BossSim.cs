@@ -109,6 +109,9 @@ namespace CoreSandbox
             // Each finisher named in the last attempt (the one that killed it), by the phase it came in (2026-11-29).
             var finishers = new Dictionary<(string Name, int Phase), int>();
             bool announcing = false;
+            // What each finisher found standing and what it marked as it was laid (every attempt): one that leans on what an
+            // earlier attack left shows here whether anything was left (2026-12-25, the queen's constellation).
+            var laid = new List<(string Name, string Standing, int Marks)>();
             int dealt = 0;
 
             for (int tick = 0; tick < seconds * World.TicksPerSecond && killedAt == null; tick++)
@@ -122,7 +125,7 @@ namespace CoreSandbox
                 }
                 // A gimmick's puzzle is not what this measures (BE3): it wakes once the party stands on its ground.
                 foreach (var sleeping in world.Bosses.Where(b => b.State == BossState.Dormant && b.Definition.Arena?.Wake == BossWake.Gimmick).ToList())
-                    if (bots.Any(b => !b.Player.IsDead && sleeping.Arena.Holds(b.Player.Position, 0))) world.WakeNow(sleeping);
+                    if (bots.Any(b => !b.Player.IsDead && sleeping.Arena.Holds(b.Player.Position, 0))) Solve(world, sleeping);
                 world.Step();
                 foreach (var b in world.Bosses)
                 {
@@ -136,6 +139,14 @@ namespace CoreSandbox
                 {
                     var key = (named.Attack.Base.Name, named.Phase);
                     finishers[key] = finishers.GetValueOrDefault(key) + 1;
+                }
+                if (announcing && !nowAnnouncing && named != null && named.State == BossState.Telegraph && named.Attack != null)
+                {
+                    var standing = world.Props.Where(p => p.Owner == named.Id).GroupBy(p => p.Kind + (p.Kind == PropKind.Crystal && p.MaxHealth > named.MaxHealth * (World.CageCrystalShare + World.CrystalShare) / 2 ? "(고리)" : "")).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}").ToList();
+                    int webs = world.Hazards.Count(h => h.Source == named.Id && h.Shape == HazardShape.Web);
+                    if (webs > 0) standing.Add($"Web {webs}");
+                    laid.Add((named.Attack.Base.Name, standing.Count == 0 ? "없음" : string.Join("·", standing), named.Attack.Shape == AttackShape.Order ? world.Hazards.Count(h => h.Source == named.Id && h.Order > 0)
+                        : world.Hazards.Count(h => h.Source == named.Id && h.Damage > 0 && !h.Lingers && h.StartTick >= world.Tick - 1)));
                 }
                 announcing = nowAnnouncing;
                 foreach (var e in world.TakeEvents())
@@ -177,6 +188,8 @@ namespace CoreSandbox
             Console.WriteLine($"  보스에게 준 피해 {dealt}");
             Console.WriteLine("  필살기(마지막 도전): " + (finishers.Count == 0 ? "없음"
                 : string.Join(", ", finishers.OrderBy(f => f.Key.Phase).Select(f => $"{f.Key.Name} {f.Key.Phase}페이즈 {f.Value}번"))));
+            foreach (var finisher in laid.GroupBy(l => l.Name))
+                Console.WriteLine($"  필살기가 놓일 때 {finisher.Key} {finisher.Count()}번: " + string.Join(", ", finisher.GroupBy(l => (l.Standing, l.Marks)).OrderByDescending(g => g.Count()).Select(g => $"[선 것 {g.Key.Standing} / 표시 {g.Key.Marks}] {g.Count()}번")));
             Console.WriteLine($"  필살기·일반 공격 표시 겹침: {overlaps.Values.Sum()}번" + (NoClear ? " (--no-clear)" : ""));
             var waits = breaths.Values.SelectMany(b => b).ToList();
             Console.WriteLine("  필살기 뒤 첫 일반 공격 예고까지: " + (waits.Count == 0 ? "없음"
@@ -196,6 +209,16 @@ namespace CoreSandbox
                 .Where(i => i.Level == definition.DropLevel);
             foreach (var item in rewards) Console.WriteLine("    " + ItemText.Describe(item)[0]);
             foreach (var rune in world.GroundLoot.Where(l => l.Rune != null).Select(l => l.Rune)) Console.WriteLine("    " + rune.Name);
+        }
+
+        // Its gimmick solved: what is struck or broken for it is, so nothing of it is left in the fight (woken over its
+        // bells, they stood on and took the place of a crystal or two, 2026-12-25); anything else, woken as it is.
+        static void Solve(World world, Boss boss)
+        {
+            var things = World.StepNow(boss)?.Kind is GimmickKind.Strike or GimmickKind.Props
+                ? world.Props.Where(p => p.Owner == boss.Id && p.Wakes && p.Breakable && !p.Lit).ToList() : new List<BossProp>();
+            if (things.Count == 0 && World.StepNow(boss)?.Kind is not (GimmickKind.Strike or GimmickKind.Props)) world.WakeNow(boss);
+            foreach (var thing in things) world.ForceBreak(thing);
         }
 
         static void Drive(World world, Player player, FlowField toArena, Vec2 arena, int reactionTicks, bool dodge)
