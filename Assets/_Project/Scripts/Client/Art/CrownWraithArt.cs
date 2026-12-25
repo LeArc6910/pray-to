@@ -40,6 +40,8 @@ namespace Game.Client
         // Its fall: thrown back, the eyes and the lightning flickering out, sagging, the body coming apart into mist
         // from the tail up, and the crown dropping to the floor where it was.
         Die,
+        // Spent, after one of its finishers: sunk over its own tail, the arms hanging, the eyes all but out.
+        Stun,
     }
 
     // The crown wraith of the misty harbour (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -453,6 +455,7 @@ namespace Game.Client
             CrownWraithPose.Loom => 30,
             CrownWraithPose.Clench => 8,
             CrownWraithPose.Roar => RoarRise + 4,
+            CrownWraithPose.Stun => 8,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -524,6 +527,9 @@ namespace Game.Client
                 case CrownWraithPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 3, 0.03f, 70, 70, 15, 1, spark: 0.4f, crownSpark: 0.5f, glow: 0.7f)), (1, RoarTop));
                     return P(-2, 6 + s, 0.06f, 120 + 4 * c, 120 + 4 * s, 30, 3, spark: 0.8f, crownSpark: 1, glow: 1, writhe: 2.5f, shake: 1);
+                case CrownWraithPose.Stun:
+                    // Only its breath left to it, and now and then an eye that comes back.
+                    return P(10 + 0.7f * s, -5 + 0.6f * s, -0.12f, 24 + 3 * c, 6, 0, 0, glow: f == 5 ? 0.3f : 0.04f, fade: 0.14f, writhe: 0.7f);
                 default:
                 {
                     var blow = BlowOf(pose);
@@ -555,7 +561,8 @@ namespace Game.Client
         static readonly Rgba Storm = new Rgba(232, 236, 255);
 
         // One frame. Faces right; WorldView flips it for the left.
-        public static PixelImage Draw(BossView view, CrownWraithPose pose, int frame, int phase) => Render(view, pose, frame, phase, out _);
+        // Bare: its crown is off somewhere on its own (CrownWraithArt.Beats.cs).
+        public static PixelImage Draw(BossView view, CrownWraithPose pose, int frame, int phase, bool bare = false) => Render(view, pose, frame, phase, out _, bare: bare);
 
         // One of its false selves (R4b, Docs/Bosses.md "R4b 그림"): the same picture in the same pose, same size and
         // footing, but the crown a dull grey with rust on it and no light, the eyes faint and the body a little
@@ -595,7 +602,7 @@ namespace Game.Client
             return u * u * (3 - 2 * u);
         }
 
-        static PixelImage Render(BossView view, CrownWraithPose pose, int frame, int phase, out Joints joints, bool fake = false)
+        static PixelImage Render(BossView view, CrownWraithPose pose, int frame, int phase, out Joints joints, bool fake = false, bool bare = false)
         {
             var data = ViewOf(view);
             var p = PoseOf(pose, frame);
@@ -667,7 +674,7 @@ namespace Game.Client
             for (int y = 0; y < 64; y++)
                 for (int x = 0; x < 64; x++)
                 {
-                    if (data.Parts[x, y] != Part.Crown) continue;
+                    if (bare || data.Parts[x, y] != Part.Crown) continue;
                     var (px, py) = Place(x, y);
                     py -= p.Crown;
                     if (fallen > 0)
@@ -688,6 +695,30 @@ namespace Game.Client
                     crownLeft = System.Math.Min(crownLeft, R(px));
                     crownRight = System.Math.Max(crownRight, R(px));
                 }
+
+            // The crown gone: the bare top of its head where it sat, and a cold sea light burning there.
+            if (bare)
+            {
+                int from = 64, to = -1, brow = R(data.CrownBottom);
+                for (int x = 0; x < 64; x++)
+                    for (int y = System.Math.Max(0, brow - 2); y <= brow; y++)
+                        if (data.Parts[x, y] == Part.Crown) (from, to) = (System.Math.Min(from, x), System.Math.Max(to, x));
+                float half = System.Math.Max(1, (to - from) / 2f), mid = (from + to) / 2f;
+                for (int x = from; x <= to; x++)
+                {
+                    float off = (x - mid) / (half + 0.6f), dome = 5 * (float)System.Math.Sqrt(System.Math.Max(0, 1 - off * off));
+                    int under = brow + 1;
+                    while (under < 63 && (data.Parts[x, under] == Part.Crown || image[x, under].A == 0)) under++;
+                    var skin = image[x, under];
+                    float flame = p.Form * (1 - p.Fade) * (3 + 11 * (1 - off * off) * (0.55f + 0.45f * PixelNoise.Value(x, frame, 105)));
+                    for (int k = 1; k <= R(dome + flame); k++)
+                    {
+                        var (px, py) = Place(x, brow + 1 - k);
+                        if (k <= dome) Put(px, py, k > dome - 1 ? skin.Mix(CrownPit, 0.55f) : skin, x, brow, true);
+                        else Put(px + System.Math.Sign(off) * -(k - dome) * 0.12f, py, k - dome < flame * 0.35f ? SeaGem[2] : k - dome < flame * 0.75f ? SeaGem[1] : SeaGem[0], x, brow, true);
+                    }
+                }
+            }
 
             // Where an arm hung across the body, the cape behind it shows once the arm moves (drawn first; the arm at
             // rest covers it again).
@@ -802,7 +833,7 @@ namespace Game.Client
                     }
             }
             // The true crown shines: gold light on the empty pixels round it, and a glint that walks along its top.
-            else if (gilt > 0.6f && p.Fade < 0.5f)
+            else if (!bare && gilt > 0.6f && p.Fade < 0.5f)
             {
                 foreach (var (cx, cy) in crownPixels)
                     foreach (var (ox, oy) in new[] { (1, 0), (-1, 0), (0, -1), (0, 1), (0, -2) })

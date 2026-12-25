@@ -374,6 +374,8 @@ namespace Game.Core
         {
             // A light in the void devourer's belly says how many are out already.
             if (prop.Kind == PropKind.Belly) return (byte)((FindBoss(prop.Owner)?.LightsOut ?? 0) << 1);
+            // The wraith's court and the steps of its crown say it to everyone (World.CrownWraith.cs).
+            if (prop.Kind == PropKind.Dancer || prop.Kind == PropKind.Step) return (byte)((prop.Lit ? 1 : 0) | prop.Order << 1);
             // A plate of the fight itself (N7) says which line it holds to everyone.
             int order = prop.Order > 0 && (prop.Kind == PropKind.Plate && !prop.Wakes || prop.Kind == PropKind.Rats || prop.Kind == PropKind.Shade || prop.Kind == PropKind.Cap || prop.Kind == PropKind.Slab || prop.Kind == PropKind.Lode || prop.Kind == PropKind.Vein && !prop.Wakes || IsPart(prop.Kind) || FindBoss(prop.Owner) is Boss boss && KnowsClue(viewer, boss)) ? Math.Min(prop.Order, 15) : 0;
             return (byte)((prop.Lit ? 1 : 0) | order << 1);

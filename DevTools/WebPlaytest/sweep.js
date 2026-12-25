@@ -1596,12 +1596,12 @@ async function wraith(browser) {
   await game.shot('wraith-awake', '깨어난 왕관의 망령');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['grasp', '망령의 손길(발톱 손을 뒤로 치켜듦)', 0.6, false, true],
+    ['grasp', '망령의 손길(발톱 손을 뒤로 치켜들고 왕관이 떠난다)', 1.1, false, true],
     ['lightning_fall', '벼락(두 팔을 하늘로)', 1.0, false, true],
-    ['soul_lance', '넋의 창(손에 번개 창이 생김)', 0.7, false, true],
-    ['phantom_rush', '유령 돌진(웅크리고 흐려짐)', 0.8, false, true],
-    ['crown_ring', '왕관의 고리(왕관이 머리 위로 떠오름)', 1.0, false, true],
-    ['sunken_hands', '가라앉은 손(웅덩이에서 손이 솟음)', 1.1, false, true],
+    ['soul_lance', '넋의 창(손에 번개 창이 생김)', 0.9, false, true],
+    ['phantom_rush', '유령 돌진(춤꾼 짝이 자리를 바꿈)', 0.95, false, true],
+    ['crown_ring', '왕관의 고리(왕관이 바닥에 내려앉아 왈츠를 춘다)', 1.15, false, true],
+    ['sunken_hands', '가라앉은 손(발자국 자리에서 손이 솟음)', 1.1, false, true],
     ['storm_brand', '번개 낙인(필살기, 경고, 왕관이 폭풍처럼)', 1.4, true, true],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {
@@ -1727,8 +1727,8 @@ async function finisherNamed(browser) {
 
 // ---------------------------------------------------------------- 필살기 개선 B (2026-11-29, Docs/FinisherReview.md)
 // Shigure's two finishers each write their name and then bring a place of their own over the shrine (the lotus flashes a pond in
-// ink, the ougi a night), and it goes as they end; the crown wraith keeps heralds that throw their lances one after another at where the
-// player stands; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
+// ink, the ougi a night), and it goes as they end; the crown wraith's dancers keep turning in pairs round the room, two files of them
+// pass each other across it in its procession; its storm brand floods the floor. PC only (each picture mid wind-up, the clock slowed).
 async function reviewb(browser) {
   note('\n## 필살기 개선 B (PC)\n');
   let game = await open(browser, run, Profiles.pc, url);
@@ -1776,24 +1776,25 @@ async function reviewb(browser) {
   await game.wait(4500);
   await game.send('heal; clear; boss crown_wraith hurt 0.36');
   await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
-  // Past its roar and its mist interlude, then HeraldEvery (5 s).
-  s = (await game.until(t => t.heralds >= 1, 20000)) || await game.state();
-  check(s.heralds >= 1, `망령의 행렬: 2페이즈에 전령 분신이 저절로 생긴다 (${s.heralds})`);
-  await game.send('heal; boss crown_wraith heralds 3');
-  await game.wait(400);
-  s = await game.state();
-  check(s.heralds === 3 && s.clonesShown >= 3, `전령 분신 셋이 서 있다 (분신 ${s.heralds}, 그림 ${s.clonesShown})`);
+  // Past its roar and its mist interlude: the ball goes on by itself, dancers in pairs and the crown's steps before it.
+  s = (await game.until(t => t.dancers >= 2 && t.dancersShown >= 2 && t.stepsShown >= 1, 20000)) || await game.state();
+  check(s.dancers >= 2 && s.dancers % 2 === 0 && s.dancersShown >= 2, `망령의 무도회: 춤꾼 유령이 짝지어 돈다 (춤꾼 ${s.dancers}, 그림 ${s.dancersShown})`);
+  check(s.ballSteps >= 1 && s.stepsShown >= 1, `망령의 무도회: 왕관이 갈 자리에 발자국이 먼저 놓인다 (발자국 ${s.ballSteps}, 그림 ${s.stepsShown})`);
   await game.send('heal; timescale 0.25; boss crown_wraith use procession');
+  // A bar of the waltz round the hall, and those left without the crown running across it between two bars.
   const counts = [];
-  for (let i = 0; i < 30; i++) {
+  let run = 0;
+  for (let i = 0; i < 220; i++) {
     const t = await game.state();
     counts.push(t.lances || 0);
-    if (counts.length === 12) await game.shot('reviewb-procession', '망령의 행렬: 보스와 분신이 차례로 창을 던진다(시계 1/4)');
+    if (counts.length === 12) await game.shot('reviewb-procession', '망령의 행렬: 왕관이 앉은 짝 곁만 빼고 홀 전체가 표시된다(시계 1/4)');
+    if (t.dancerLines && !run) await game.shot('reviewb-procession-cut', '망령의 행렬: 마디 사이에 왕관을 잃은 춤꾼이 가로지른다(시계 1/4)');
+    run = Math.max(run, t.dancerLines || 0);
+    if (i % 12 === 0) await game.send('heal 100000');
     if (t.bossState === 'Recover' && i > 4) break;
     await game.wait(150);
   }
-  const thrown = (await game.state()).throws || 0;
-  check(Math.max(...counts) >= 2 && thrown >= 4, `망령의 행렬: 본체와 분신 셋이 차례로 던진다 (동시에 최대 ${Math.max(...counts)}, 던진 수 ${thrown})`);
+  check(Math.max(...counts) >= 2 && run >= 1, `망령의 행렬: 마디 사이에 춤꾼 둘이 함께 가로지르고 줄마다 긋는 춤꾼이 보인다 (동시에 최대 ${Math.max(...counts)}, 춤꾼이 그은 줄 ${run})`);
   await game.send('timescale 1');
   await game.wait(2500);
   await game.send('heal; clear; boss crown_wraith hurt 0.4');
@@ -2168,7 +2169,7 @@ async function finishers(browser) {
     abyss_roar: ['물결 벽', t => t.waves >= 1, t => t.waves],
     swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
     ghost_cavalry: ['기병 대열', t => t.waves >= 1, t => t.waves],
-    procession: ['전령 분신', t => t.heralds >= 1, t => t.heralds],
+    procession: ['춤꾼 짝', t => t.dancers >= 2 && t.dancersShown >= 2, t => `${t.dancers}/${t.dancersShown}`],
   };
   if (process.env.FINISHERS_F3) all = all.filter(row => row[5] === 2);
   // Where the safe ground is marked green over the finisher: hiding behind a pillar and the volcano's rock (2026-11-29,
@@ -2208,8 +2209,6 @@ async function finishers(browser) {
         await game.send('heal 100000');
         await game.wait(150);
       }
-      // The procession is thrown by the wraith's heralds too (finisher review B): three stand first.
-      if (attack === 'procession') await game.send('boss crown_wraith heralds 3');
       const before = (await game.state()).finisherReleases || 0;
       // The web burst now lays a web under the player that bursts with the rest: outlive it, so its scars are seen
       // after (2026-11-29: the scars read 0 because the standing player fell).
@@ -2719,27 +2718,26 @@ async function mirror(browser) {
     await game.shot(pc ? 'mirror-mist' : 'mirror-mist-phone', '안개 막간: 안개 속 벼락, 웅덩이');
     s = (await game.until(t => !t.interlude && t.clones >= 2 && t.clonesShown >= 2, 9000)) || await game.state();
     check(!s.interlude && s.clones >= 2 && s.clonesShown >= 2, `분신: 안개에서 셋으로 모인다 (분신 ${s.clones}, 그림 ${s.clonesShown})`);
-    await game.shot(pc ? 'mirror-clones' : 'mirror-clones-phone', '분신: 진짜만 왕관이 금색');
+    await game.shot(pc ? 'mirror-clones' : 'mirror-clones-phone', '분신: 진짜는 왕관 없이 푸른 불이 타고, 분신은 흐린 왕관을 썼다');
     if (pc) {
       await game.send('heal; clear; boss crown_wraith use grasp');
       await game.wait(250);
       s = await game.state();
-      check(s.clonesShown >= 1 && s.hazards >= 2 && s.marksShown >= 2, `망령의 손길: 뒤로 나타나고 분신이 따라 한다 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
-      await game.shot('mirror-mimic', '망령의 손길: 분신이 시차로 따라 한다');
+      check(s.clonesShown >= 1 && s.hazards >= 2 && s.marksShown >= 2, `망령의 손길: 왕관의 톱니와 늦게 따라 하는 분신 (예고 ${s.hazards}, 그림 ${s.marksShown})`);
+      await game.shot('mirror-mimic', '망령의 손길: 왕관이 할퀴고, 분신이 늦게 따라 한다');
       await game.wait(1500);
     }
     await game.send('heal; clear; boss crown_wraith use sunken_hands');
     await game.wait(500);
     s = await game.state();
-    check(s.hands >= 2 && s.handsShown >= 2, `가라앉은 손: 웅덩이마다 손이 솟는다 (손 ${s.hands}, 그림 ${s.handsShown})`);
-    await game.shot(pc ? 'mirror-hands' : 'mirror-hands-phone', '가라앉은 손: 웅덩이에서 솟아 붙잡는다');
+    check(s.hands >= 2 && s.handsShown >= 2, `가라앉은 손: 발자국 자리에서 손이 솟는다 (손 ${s.hands}, 그림 ${s.handsShown})`);
+    await game.shot(pc ? 'mirror-hands' : 'mirror-hands-phone', '가라앉은 손: 발자국을 앞질러 솟아 붙잡는다');
     await game.wait(1500);
     await game.send('heal; clear; boss crown_wraith clones 2');
     await game.wait(300);
     await game.send('boss crown_wraith strike');
-    // Its heralds (finisher review B) stand through a blow and are drawn as images too.
-    s = (await game.until(t => t.clones === 0 && t.clonesShown === (t.heralds || 0), 2000)) || await game.state();
-    check(s.clones === 0 && s.clonesShown === (s.heralds || 0), `진짜를 때리면 분신이 모두 흩어진다 (분신 ${s.clones}, 그림 ${s.clonesShown}, 흩어진 수 ${s.clonesBroken})`);
+    s = (await game.until(t => t.clones === 0 && t.clonesShown === 0, 2000)) || await game.state();
+    check(s.clones === 0 && s.clonesShown === 0, `진짜를 때리면 분신이 모두 흩어진다 (분신 ${s.clones}, 그림 ${s.clonesShown}, 흩어진 수 ${s.clonesBroken})`);
 
     await game.send('heal; clear; goto boss void_lord');
     await game.until(t => has(t.banner, '공허의 군주') || has(t.entrance, '공허의 군주'), 8000, game.texts);
@@ -2782,7 +2780,7 @@ async function mirror(browser) {
 
 // ---------------------------------------------------------------- R3·R4 남은 패턴 (2026-11-28, Docs/BossRedesign.md 8)
 // The antlion's sand fountain round its pits, the tide serpent's two pools in phase 2 (wading) and the jets across the
-// closing walls' gap, the crown wraith's images crossing its phantom rush and its fan of three lances, the void lord's
+// closing walls' gap, the crown wraith's dancers changing places in its phantom rush and its lances bent at the crown, the void lord's
 // ring coming back and its falling stars bent toward it. Pictures are taken while each is still coming.
 async function leftover(browser) {
   for (const profile of [Profiles.pc, Profiles.phone]) {
@@ -2834,17 +2832,15 @@ async function leftover(browser) {
     await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
     await game.wait(1500);
     await game.send('heal; clear; boss crown_wraith use soul_lance');
-    await game.wait(300);
-    s = await game.state();
-    check(s.lineMarks >= 3, `넋의 창: 부채 셋 (${s.lineMarks})`);
-    await game.shot(pc ? 'leftover-lances' : 'leftover-lances-phone', '넋의 창 2페이즈: 부채 셋');
+    s = (await game.until(t => t.lineMarks >= 2, 1500)) || await game.state();
+    check(s.lineMarks >= 2, `넋의 창: 왕관에 맞고 꺾인다 (${s.lineMarks})`);
+    await game.shot(pc ? 'leftover-lances' : 'leftover-lances-phone', '넋의 창 2페이즈: 던진 창이 왕관에서 꺾여 사람에게 온다');
     await game.wait(1500);
     if (pc) {
       await game.send('heal; clear; boss crown_wraith use phantom_rush');
-      await game.wait(400);
-      s = await game.state();
-      check(s.lineMarks >= 2, `유령 돌진: 분신 둘이 교차해 달린다 (${s.lineMarks})`);
-      await game.shot('leftover-cross', '유령 돌진: 분신 둘 + 본체 교차');
+      s = (await game.until(t => t.lineMarks >= 2 && t.dancerLines >= 1, 5000)) || await game.state();
+      check(s.lineMarks >= 2 && s.dancerLines >= 1, `유령 돌진: 춤꾼 짝이 자리를 바꾸며 긋는다 (줄 ${s.lineMarks}, 춤꾼이 그은 줄 ${s.dancerLines})`);
+      await game.shot('leftover-cross', '유령 돌진: 춤꾼 짝이 자리를 바꾼다');
       await game.wait(3000);
     }
 

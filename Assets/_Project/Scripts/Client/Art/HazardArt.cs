@@ -694,6 +694,43 @@ namespace Game.Client
             }
         }
 
+        // What the crown wraith's blows leave: no soot, only gold dust and the prints of a waltz going round in it, a pair and
+        // a single foot by turns.
+        public static void WaltzScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            const int cell = 26;
+            Array.Clear(buffer, 0, w * h * 4);
+            // However wide the blow, no more prints than a couple leaves: the floor and the next mark show through.
+            int area = 0;
+            for (int i = 0; i < w * h; i++) if (field.Depth[i] >= 3) area++;
+            float share = Math.Min(0.5f, 16f * cell * cell / Math.Max(1, area));
+            uint sparse = (uint)Math.Max(47, area / 220);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int depth = field.Depth[y * w + x];
+                    if (depth < 3) continue;
+                    uint grain = PixelNoise.Hash(x, y, seed);
+                    int at = ((flip ? h - 1 - y : y) * w + x) * 4;
+                    int cx = x / cell, cy = y / cell, n = cy * 97 + cx;
+                    if (Rnd(seed + 5, n) < share)
+                    {
+                        float mx = (cx + 0.35f + 0.3f * Rnd(seed + 6, n)) * cell, my = (cy + 0.35f + 0.3f * Rnd(seed + 7, n)) * cell;
+                        // Round the middle of the blow, now in, now out.
+                        float turn = (float)Math.Atan2(field.OriginY - my, mx - field.OriginX) + (float)Math.PI / 2 + (Rnd(seed + 8, n) - 0.5f) * 1.2f;
+                        float c = (float)Math.Cos(turn), s = (float)Math.Sin(turn), dx = x - mx, dy = my - y, along = dx * c + dy * s, across = dy * c - dx * s;
+                        bool on = (cx + cy) % 3 != 0 ? CrownWraithArt.OnSole(along, across) : CrownWraithArt.OnSole(along - 2, across - 3.4f) || CrownWraithArt.OnSole(along + 3, across + 3.4f);
+                        if (on)
+                        {
+                            if (grain % 6 != 0) Put(buffer, at, grain % 4 == 0 ? new Rgba(255, 220, 96) : new Rgba(214, 156, 34), 0.6f);
+                            continue;
+                        }
+                    }
+                    if (grain % sparse == 0) Put(buffer, at, grain % 2 == 0 ? new Rgba(255, 228, 120) : new Rgba(214, 156, 34), 0.5f);
+                }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

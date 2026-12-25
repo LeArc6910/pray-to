@@ -94,6 +94,13 @@ namespace Game.Core
         Lode,
         // The lava titan's stone, thrown or driven up, that its heat does not reach behind (World.LavaTitan.cs).
         Boulder,
+        // The crown wraith's crown, off its head for the fight (World.CrownWraith.cs): lit while a blow comes of it.
+        Crown,
+        // Its court of ghosts, two and two (Order which pair), lit while the crown is by them or one is about a blow; and a
+        // step of the crown's waltz on the floor (Order which way it points and whether it is a short one, World.StepWays):
+        // lit while it is still to be taken.
+        Dancer,
+        Step,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

@@ -3922,6 +3922,12 @@ namespace Game.Client
                 // Finisher review B: the wraith's heralds (drawn as images too), lines struck and lines only shown (the
                 // lotus flashes' lanes before they are run).
                 json.Field("heralds", world.Props.Count(p => p.Herald));
+                // The crown wraith's ball: its dancers and the steps the crown lays before it, and the lines dancers draw.
+                json.Field("dancers", world.Props.Count(p => p.Kind == PropKind.Dancer));
+                json.Field("ballSteps", world.Props.Count(p => p.Kind == PropKind.Step));
+                json.Field("dancersShown", root.DancersShown);
+                json.Field("stepsShown", root.StepsShown);
+                json.Field("dancerLines", root.DancerLines);
                 json.Field("throws", fighting?.ThrowsMade ?? 0);
                 json.Field("lances", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Damage > 0));
                 json.Field("lanesShown", world.Hazards.Count(h => h.Shape == HazardShape.Line && h.Damage == 0 && h.Source != 0));

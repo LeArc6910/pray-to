@@ -61,7 +61,7 @@ namespace Game.Core.Tests
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
                 ("void_lord", "event_collapse", AttackShape.Beats), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
-                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Beats),
+                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Beats), ("shrine_samurai", "renka", AttackShape.Beats),
             };
             foreach (var (bossId, id, shape) in expected)
             {
@@ -98,7 +98,7 @@ namespace Game.Core.Tests
             var cavalry = Bosses.Shipped.Find("mad_general").Attacks.Single(a => a.Id == "ghost_cavalry");
             Assert.AreEqual(3, cavalry.Count);
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
-            Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
+            Assert.AreEqual(0, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds, "its court of dancers walks it");
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
             CollectionAssert.AreEqual(new[] { "cutren1", "lotus1", "cutren2", "lotus2", "heart2", "cutren3", "lotus3", "heart3" }, renka.Beats.OrderBy(b => b.At).Select(b => b.Id));
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, renka.Beats.Where(b => b.Id.StartsWith("cutren")).OrderBy(b => b.At).Select(b => b.Again));

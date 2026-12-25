@@ -65,7 +65,7 @@ namespace Game.Core
                         return new TitanRocks();
 
                     case "crown_wraith":
-                        return null;
+                        return new WanderingCrown();
 
                     case "tide_serpent":
                         return null;

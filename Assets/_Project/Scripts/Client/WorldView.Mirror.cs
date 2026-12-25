@@ -37,13 +37,14 @@ namespace Game.Client
         // How the wraith was last drawn, for its images (WorldView.CrownWraith.cs).
         (BossView View, CrownWraithPose Pose, int Frame, int Phase, bool Turned)? _wraithLook;
 
-        static bool IsMirrorProp(PropKind kind) => kind == PropKind.Clone || kind == PropKind.Puddle || kind == PropKind.Gate;
+        static bool IsMirrorProp(PropKind kind) => kind == PropKind.Clone || kind == PropKind.Puddle || kind == PropKind.Gate || kind == PropKind.Crown || kind == PropKind.Dancer || kind == PropKind.Step;
 
         void DrawMirror()
         {
             _mirrorSeen.Clear();
             PairVoidDoors();
             int clones = 0, puddles = 0, gates = 0;
+            CrownsShown = DancersShown = StepsShown = 0;
             foreach (var prop in _client.Props())
             {
                 if (!IsMirrorProp(prop.Kind)) continue;
@@ -77,6 +78,15 @@ namespace Game.Client
                         gates++;
                         DrawVoidDoor(prop, sprite, was);
                         break;
+                    case PropKind.Crown:
+                        DrawCrown(prop, sprite, was);
+                        break;
+                    case PropKind.Dancer:
+                        DrawDancer(prop, sprite);
+                        break;
+                    case PropKind.Step:
+                        DrawStep(prop, sprite);
+                        break;
                     default:
                         // An image: the wraith's own pose, its crown dull and itself a little thinner.
                         clones++;
@@ -97,6 +107,8 @@ namespace Game.Client
                 var (sprite, kind, at) = _mirrorProps[id];
                 Object.Destroy(sprite.gameObject);
                 _mirrorProps.Remove(id);
+                if (kind == PropKind.Crown) HideCrown();
+                ForgetBall(id);
                 if (kind != PropKind.Clone) continue;
                 // An image goes in a breath of mist.
                 ClonesBroken++;

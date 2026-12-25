@@ -170,6 +170,13 @@ namespace Game.Core
         void BeginProcession(Boss boss, List<Player> fighters)
         {
             boss.Throwers.Clear();
+            // A beaten one is written in its sheet: the crown goes among them (World.CrownWraith.cs).
+            if (boss.Attack.Shape == AttackShape.Beats)
+            {
+                BeginBeats(boss, boss.Attack);
+                WorkBeats(boss, fighters);
+                return;
+            }
             boss.Throwers.Add(0);
             boss.Throwers.AddRange(HeraldsOf(boss).OrderBy(p => p.Id).Select(p => p.Id));
             boss.ThrowsMade = 0;

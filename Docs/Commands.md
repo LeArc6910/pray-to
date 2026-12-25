@@ -347,6 +347,9 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only props
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id antlion --gear iron_sword,iron_armor,iron_helmet,iron_boots,iron_ring,iron_amulet --classes warrior,fire_mage --reaction 0.5 --level 12 --build
 # 순서·막간(R4a, Docs/Bosses.md 순서·막간): 수정 거미 여왕(철 14)·모르그(철 17), 위 명령의 boss-id·레벨만 바꿈(--roll-miss 0.4로 놓치는 봇). 끝에 쓰러진 페이즈(막간 포함)
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id mad_general --gear iron_sword,iron_armor,iron_helmet,iron_boots,iron_ring,iron_amulet --classes warrior,fire_mage --reaction 0.5 --level 17 --build
+# 왕관의 망령의 떠난 왕관(도는 왕관·불붙은 왕관·바닥에 잠긴 왕관·내려앉은 큰 왕관)과 왕관을 쓴 몸·벗은 몸(crown/sheet.png, small.png)
+dotnet run --project DevTools/ArtPreview -- --only crown
+
 # BE7: 기믹 소품(문양 발판·등불·석등·촛대와 비친 왕관·공허 화로·종·수정 첨탑·쐐기), 안개벽, 미끼 그림만(gimmick/sheet.png, small.png)
 dotnet run --project DevTools/ArtPreview -- --only gimmick
 # 효과음만 WAV로(sounds/<이름>.wav, 길이·세기 검사 포함). 전체 그리기 없이 새 소리를 뽑아 볼 때

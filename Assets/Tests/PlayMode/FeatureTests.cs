@@ -998,8 +998,8 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
-        // R4b (Docs/Bosses.md 분신·되감기·별 미로, 2026-11-28): the crown wraith with its two images (only its own crown
-        // gold) over its puddles; the void lord's rewind (the hourglass, the last blasts again in faint violet) and its
+        // R4b (Docs/Bosses.md 분신·되감기·별 미로, 2026-11-28): the crown wraith with its two images (only they wear
+        // a crown, a faint one) over its puddles; the void lord's rewind (the hourglass, the last blasts again in faint violet) and its
         // star maze.
         [UnityTest, Category(Screens.Category)]
         public IEnumerator TheWraithSplitsAndTheVoidLordRewinds()

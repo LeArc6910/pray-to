@@ -140,6 +140,10 @@ namespace Game.Client
         internal int ChimesHeard => _view?.ChimesHeard ?? 0;
         // R4b: images, puddles, gates, hands, echoes and maze rings drawn; hourglass, mist and the turned gravity.
         internal int ClonesShown => _view?.ClonesShown ?? 0;
+        // The crown wraith's ball (WorldView.CrownBall): dancers and lit steps drawn now, lines a dancer has run.
+        internal int DancersShown => _view?.DancersShown ?? 0;
+        internal int StepsShown => _view?.StepsShown ?? 0;
+        internal int DancerLines => _view?.DancerLines ?? 0;
         internal int PuddlesShown => _view?.PuddlesShown ?? 0;
         internal int GatesShown => _view?.GatesShown ?? 0;
         internal int HandsShown => _view?.HandsShown ?? 0;
