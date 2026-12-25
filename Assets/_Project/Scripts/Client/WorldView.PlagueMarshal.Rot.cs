@@ -288,7 +288,7 @@ namespace Game.Client
         readonly Dictionary<(int X, int Y), RotPatch> _rot = new Dictionary<(int X, int Y), RotPatch>();
         readonly HashSet<BossFloor> _rotRead = new HashSet<BossFloor>();
         static readonly List<(int X, int Y)> _rotGone = new List<(int X, int Y)>();
-        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f);
+        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f), SilkHealed = new Color(0.95f, 1, 0.95f);
         int _rotTick = -1;
 
         // For the playtest: the tiles of it the host told of, and those drawn.
@@ -339,7 +339,7 @@ namespace Game.Client
                         _rotGone.Add(pair.Key);
                         continue;
                     }
-                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
+                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Silk ? SilkHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
                     light.a = 1 - healing;
                     patch.Renderer.color = light;
                     continue;
@@ -347,7 +347,7 @@ namespace Game.Client
                 if (patch.Kind == BossFloor.Frost) rimed++;
                 else if (patch.Kind == BossFloor.Embers) burning++;
                 else if (IsSplit(patch.Kind)) cracked++;
-                else shown++;
+                else if (patch.Kind != BossFloor.Silk) shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
                 if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
             }
@@ -375,7 +375,8 @@ namespace Game.Client
                         {
                             patch = new RotPatch { Renderer = Renderer(_root.transform, "Rot", null, Color.clear), Kind = kind, Variant = (int)((uint)(x * 73856093 ^ y * 19349663) % PlagueMarshalArt.RotVariants), Since = Time.time };
                             patch.Renderer.transform.localPosition = new Vector3(x + 0.5f, y, 0);
-                            patch.Renderer.sortingOrder = 28;
+                            // A peg stands up out of the ground, over the scars that made it.
+                            patch.Renderer.sortingOrder = kind == BossFloor.Silk ? ScarOrder + 1 : 28;
                             _rot[(x, y)] = patch;
                         }
                         else if (patch.Healed >= 0 || patch.Kind != kind)
@@ -394,7 +395,7 @@ namespace Game.Client
             {
                 if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
                 pair.Value.Healed = Time.time;
-                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Silk || pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
             }
         }
 
@@ -410,6 +411,7 @@ namespace Game.Client
             return PropAtlas.TryGet(key, out var sprite) ? sprite : PropAtlas.Get(key, () => kind == BossFloor.Rotten ? PlagueMarshalArt.RotTile(mask, variant, frame)
                 : kind == BossFloor.Cracked ? KnightArt.CrackTile(mask, variant, frame)
                 : kind == BossFloor.Riven ? KnightArt.CrackTile(mask, variant)
+                : kind == BossFloor.Silk ? SpiderArt.PegTile(variant, frame)
                 : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }

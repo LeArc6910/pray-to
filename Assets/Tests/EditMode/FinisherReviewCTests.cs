@@ -61,7 +61,7 @@ namespace Game.Core.Tests
             var eater = Bosses.Shipped.Find("vein_eater");
             var burrow = eater.Attacks.Single(a => a.Id == "burrow");
             Assert.AreEqual((int)System.MathF.Round(burrow.Damage * 0.75f), World.RockDamage(burrow), "width 0.75: each rock three quarters of the rise");
-            var leap = Bosses.Shipped.Find("silk_mother").Attacks.Single(a => a.Id == "thread_drop");
+            var leap = eater.Attacks.First(a => a.Width == 0 && a.Damage > 0);
             Assert.AreEqual(leap.Damage / 3, World.RockDamage(leap), "no width: a third, as before");
 
             var definition = Dummy(Row("raid", "burrow", "nearest", "1.5", "90", radius: "2", width: "1", count: "8", speed: "8"), Idle);
@@ -133,12 +133,6 @@ namespace Game.Core.Tests
             Assert.IsTrue(player.Afflictions.Snared, "caught in the web under them");
             Run(world, 2);
             Assert.AreEqual(0, world.Hazards.Count(h => h.Shape == HazardShape.Web), "all burst and gone");
-
-            // The silk mother's: count webs, a longer wind-up than before (1.6 s) for the slow first step.
-            var shipped = Bosses.Shipped.Find("silk_mother").Attacks.Single(a => a.Id == "web_burst");
-            Assert.GreaterOrEqual(shipped.Count, 4);
-            Assert.Greater(shipped.Telegraph, 1.6f);
-            Assert.AreEqual("thread_drop", shipped.After.Id);
         }
 
         [Test]

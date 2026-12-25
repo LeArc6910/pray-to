@@ -50,27 +50,22 @@ namespace Game.Core.Tests
             Assert.AreEqual("old_temple:2", mother.Place);
             Assert.AreEqual(43, mother.Level);
             // Its fangs are marked like every boss's plain blow (2026-12-03, Docs/Bosses.md 경고 표시); its two finishers carry the warning sign (2026-11-29: the eight legs
-            // a plain heavy blow now), and so does the ring that follows the thread drop (B5b: it lands with it, and is
-            // never chosen alone); the rest are marked. The web burst comes only after a thread drop.
+            // a plain heavy blow now); the rest are marked. The web burst comes only after a thread drop.
             Assert.AreEqual(AttackWarning.Marked, mother.Attacks.Single(a => a.Id == "fang").Warning);
-            CollectionAssert.AreEquivalent(new[] { "thread_drop", "web_burst", "silk_net" }, mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
-            Assert.AreEqual("silk_net", mother.Attacks.Single(a => a.Id == "thread_drop").FollowUp.Id);
-            Assert.AreEqual(0, mother.Attacks.Single(a => a.Id == "silk_net").Weight);
+            CollectionAssert.AreEquivalent(new[] { "thread_drop", "web_burst" }, mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Select(a => a.Id));
             Assert.AreEqual("thread_drop", mother.Attacks.Single(a => a.Id == "web_burst").After.Id);
             Assert.AreEqual(HitKind.Heavy, DamageBands.KindOf(mother.Attacks.Single(a => a.Id == "eight_legs")));
             Assert.Greater(mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Min(a => BossHits.Takes(mother, a)),
                 mother.Attacks.Where(a => a.Warning != AttackWarning.Strong).Max(a => BossHits.Takes(mother, a)), "the warning is kept for what hurts most");
-            Assert.Greater(mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Min(a => a.Telegraph),
+            Assert.GreaterOrEqual(mother.Attacks.Where(a => a.Warning == AttackWarning.Strong).Min(a => a.Telegraph),
                 mother.Attacks.Where(a => a.Warning != AttackWarning.Strong).Max(a => a.Telegraph), "and for what gives longest to get clear");
             for (int phase = 2; phase <= mother.PhaseCount; phase++)
                 Assert.IsTrue(mother.Attacks.Any(a => a.Phases.Count > 0 && a.Phases.Min() == phase), $"phase {phase} brings something new");
             // Silk and venom stay on the ground.
             Assert.AreEqual(PoolKind.Web, mother.Attacks.Single(a => a.Id == "web_shot").Pool);
-            Assert.AreEqual(PoolKind.Web, mother.Attacks.Single(a => a.Id == "thread_drop").Pool);
             Assert.AreEqual(PoolKind.Venom, mother.Attacks.Single(a => a.Id == "venom_pool").Pool);
-            // The thread drop's webs stay until the web burst bursts them (finisher review 2, pool web:burst).
-            Assert.IsTrue(mother.Attacks.Where(a => a.Pool != PoolKind.None && a.Id != "thread_drop").All(a => a.Linger >= 5 && a.Linger <= 8));
-            Assert.AreEqual(BossSheet.BurstWebSeconds, mother.Attacks.Single(a => a.Id == "thread_drop").Linger);
+            // (The thread drop's webs, that stay until the web burst, are its own: SilkUltimateTests.)
+            Assert.IsTrue(mother.Attacks.Where(a => a.Pool != PoolKind.None).All(a => a.Linger >= 5 && a.Linger <= 8));
             // Nobody else leaves webs or venom (the lava titan's ground is its own, R2) but the plague marshal, whose spores
             // are the point of it (EB4 N12).
             foreach (var boss in Bosses.Shipped.Bosses.Where(b => b.Id != "silk_mother" && b.Id != "plague_marshal"))

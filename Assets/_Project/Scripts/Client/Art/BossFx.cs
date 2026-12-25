@@ -171,8 +171,6 @@ namespace Game.Client
         // The silk mother · 여덟 다리 내려찍기 (at her; 3 tiles, then the legs' 8.5 tiles, Count 8, Dir the first leg's
         // way, then 6). Her thread drop (phase 2) weak.
         SilkLegsGather, SilkLegs, SilkLegsVenom,
-        // The silk mother · 그물 폭발 (at her; Size the arena's web). Her trembling net (phase 2) weak.
-        SilkWebGather, SilkWebBurst, SilkWebShreds,
         // The vein eater · 갱도 붕괴 (gathering at it over the arena; then where the first rock lands, 4 tiles).
         VeinCaveGather, VeinCaveIn, VeinCaveRubble,
         // The vein eater · 대지 분쇄 (crouching at it, 3 tiles; then where it lands, 5 tiles). Its burrow (phase 2) weak.
@@ -205,6 +203,9 @@ namespace Game.Client
         // The black knight's broken floor (BossFx.BlackKnight.cs): a split torn open; the dust round flagstones coming up;
         // the hammer's blow running along a split, and the glow drawn back in along one; a standing stone fallen over.
         KnightFault, KnightSlab, KnightRide, KnightDraw, KnightTopple,
+        // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
+        // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
+        SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -349,7 +350,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

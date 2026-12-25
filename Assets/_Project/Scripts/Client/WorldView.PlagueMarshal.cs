@@ -723,6 +723,7 @@ namespace Game.Client
             WatchBrands();
             UpdatePlagueFx();
             DrawRot();
+            DrawSilkThreads();
             DrawShelters();
             UpdateLooseRats();
             for (int i = _withers.Count - 1; i >= 0; i--)

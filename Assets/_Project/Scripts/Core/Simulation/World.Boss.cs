@@ -1146,10 +1146,11 @@ namespace Game.Core
         }
 
         // For the playtests' pictures: count webs lie across the floor now, as its drops that leave webs until they burst
-        // (pool web:burst) would have left them over a fight. False for a boss with no such drop.
+        // (pool web:burst, or the silk mother's own) would have left them. False for a boss with no such drop.
         internal bool ForceWebs(Boss boss, int count)
         {
-            var drop = boss.Definition.Attacks.FirstOrDefault(a => a.Pool == PoolKind.Web && a.Linger >= BossSheet.BurstWebSeconds);
+            var drop = boss.Definition.Attacks.FirstOrDefault(a => a.Pool == PoolKind.Web && a.Linger >= BossSheet.BurstWebSeconds)
+                ?? (boss.Device is SilkThreads ? boss.Definition.Attacks.FirstOrDefault(a => a.Id == ThreadDrop) : null);
             if (drop == null || boss.IsDead) return false;
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8800 + (ulong)boss.Id);
             float floor = FloorRadius(boss);
@@ -1158,7 +1159,7 @@ namespace Game.Core
             {
                 float turn = start + (i + 0.2f + 0.6f * roll.NextFloat()) * 2 * MathF.PI / Math.Max(1, count);
                 var at = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(turn), floor * (0.3f + 0.45f * roll.NextFloat())), 0.3f);
-                LayGround(boss, Cause(boss, drop), PoolKind.Web, at, boss.Facing, drop.Radius, 0, drop.Linger, 0);
+                LayGround(boss, Cause(boss, drop), PoolKind.Web, at, boss.Facing, drop.Pool == PoolKind.Web ? drop.Radius : DropWeb, 0, BossSheet.BurstWebSeconds, 0);
             }
             return true;
         }

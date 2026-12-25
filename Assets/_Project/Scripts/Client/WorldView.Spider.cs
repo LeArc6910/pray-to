@@ -85,6 +85,7 @@ namespace Game.Client
             var pose = SpiderPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 5) % SpiderArt.FramesOf(SpiderPose.Idle);
             float alpha = 1;
+            TrackSilkStrokes();
             int Through(SpiderPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SpiderArt.FramesOf(p)), 0, SpiderArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -109,6 +110,24 @@ namespace Game.Client
                 int spring = Mathf.FloorToInt(since / 0.025f);
                 if (spring < SpiderArt.FramesOf(SpiderPose.Spring)) (pose, frame) = (SpiderPose.Spring, spring);
                 else (pose, frame) = (SpiderPose.Rush, Mathf.FloorToInt(Time.time * 26) % SpiderArt.FramesOf(SpiderPose.Rush));
+            }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Her finisher broken: down flat, and lying there twitching.
+                pose = SpiderPose.Broken;
+                int down = Mathf.FloorToInt(since / 0.045f);
+                frame = down < SpiderArt.BrokenDown ? down : SpiderArt.BrokenDown + Mathf.FloorToInt(Time.time * 8) % SpiderArt.BrokenLies;
+                _spiderLay = Time.time;
+            }
+            else if (body.BossState != BossState.Telegraph && Time.time - _spiderLay < 0.25f)
+            {
+                // And her feet under her again.
+                int lies = SpiderArt.BrokenDown + SpiderArt.BrokenLies;
+                (pose, frame) = (SpiderPose.Broken, Mathf.Min(lies + Mathf.FloorToInt((Time.time - _spiderLay) / 0.05f), SpiderArt.FramesOf(SpiderPose.Broken) - 1));
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && SilkStrokePose(ref sector, ref pose, ref frame))
+            {
+                // Drawn back and let go again for every beat (WorldView.SilkMother.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -372,6 +391,7 @@ namespace Game.Client
             }
             if (!(view.BossState == BossState.Telegraph && attack != null && (attack.Shape == AttackShape.Cross || attack.Shape == AttackShape.Pluck)) && _dim != null && _bossInView?.Id == "silk_mother" && _dim.color.a > 0)
                 Dim(Mathf.Max(0, _dim.color.a - Time.deltaTime * 2));
+            HangSilkMother(body);
             if (!dropping && body.Dropper != null)
             {
                 body.Dropper.enabled = false;
@@ -611,6 +631,7 @@ namespace Game.Client
         // ---- Where its blows land. ----
 
         float _spiderSlamAt = -10;
+        float _spiderLay = -10;
         float _spiderBurstAt = -10;
 
         // A point driven into the floor: a white star, grit, a crack or two.
@@ -650,6 +671,7 @@ namespace Game.Client
         {
             var attack = AttackOf(hazard);
             if (attack == null || _bossInView.Id != "silk_mother") return false;
+            if (BeatOf(hazard) is BossBeat beat) return SilkBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             switch (attack.Shape)
