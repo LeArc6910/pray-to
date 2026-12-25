@@ -13,6 +13,19 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-26 07:16 KST (가지 `motion/chronomancer`) 시간술사 모션·이펙트 새로 만들기 (게임 규칙 변화 없음)
+
+- 바뀐 것: `HeroArt.Skills.Chronomancer.cs`(기술 12개의 몸동작과 맞는 동작, 손에 드는 회중시계)와 `SkillFx.New.Chronomancer.cs`(이펙트)를 새로 만들었다. 시간술사만의 말은 시계판·길이가 다른 두 바늘·톱니·모래다. 모든 것이 미끄러지지 않고 똑, 딱 끊어 움직이며, 시계 방향은 가는 시간, 반대 방향은 되감는 시간, 붙잡힌 것은 수정, 멈춘 것은 색을 잃는다.
+- 요청 대조:
+  - 모든 기술·필살기의 모션과 이펙트 → 됨(12/12). 모래시계(`hourglass`)는 패시브라 만들지 않았다.
+  - 자연스럽게, 직업 개성, 상위일수록 화려하게 → 조각 수가 시간 화살 21에서 가속의 장 49, 예지 69, 필살기는 시간 정지 106, 회귀 99. 가로는 12개 모두 장면을 끊어 눈으로 봤고, 세로는 예지·회귀·시간 정지·가속의 장·정지를 봤다. 손맛, 소리, 실제 휴대폰은 확인하지 못했다.
+  - 게임 규칙·수치·판정 바꾸지 않기 → 지킴. 공용 파일도 고치지 않았다. 바꾸면 자연스러울 것: 오래 남는 표시(`SkillFx.W2b.cs`의 `mark_haste`, `mark_time_trail`, `mark_foresight`, `mark_time_slowed`, `mark_slow_field`, `mark_haste_field`, `mark_time_stop`)가 옛 모습 그대로라 새 시계판과 겹친다. 가속·되감기·예지를 동료에게 걸어도 이펙트는 쓴 사람에게만 나온다. `FxShape.Ghost`는 돌진 시전·몸에 두른 것·구르기에서만 그려져 옛 잔상 몇 개는 보인 적이 없다(새 것은 다른 조각으로 그린다).
+  - 전·후 비교 → 새 모습 영상(가로·세로)을 비교 페이지에 올렸다.
+  - 안내 목표·저장·Playtest 장면·웹 점검 → 하지 않음(고른 뒤 main에 넣을 때 더한다).
+  - 검사: `SkillStage -- chronomancer --check` 통과, `ArtPreview -- --only skillfx chronomancer` 통과, `dotnet test` 3316개 통과·5개 건너뜀·실패 0, `UnityCompileCheck`와 WebGL 컴파일 경고 0·오류 0.
+- 로컬에서 할 일: 없음(main에 들어간 뒤 새 파일 둘의 `.meta`가 생기면 커밋).
+- 로컬 확인: [ ]
+
 ## 2026-12-26 07:14 KST (문서만) 나머지 보스 쓰러짐 튐 확인 기록
 
 - 바뀐 것: `Docs/Coordinator.md`에 확인 결과를 적었다.
