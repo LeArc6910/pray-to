@@ -1991,6 +1991,15 @@ async function review2(browser) {
   }
   if (want('crystal_queen')) {
   game = await fight('crystal_queen', '수정 거미 여왕', 2);
+  // Woken without her puzzle (goto boss, as when called back) her cocoons still stand and take four of a boss's six
+  // places. The constellation clears them for its ring (World.RaiseRing), and the prison after it has room for six.
+  await calm(game);
+  const cocoons = (await game.state()).gimmickThings;
+  await game.send('heal 100000; clear; boss crystal_queen use shard_hail');
+  s = (await game.until(t => t.orderMarks === 6 && t.crystals >= 6, 4000)) || await game.state();
+  check(s.gimmickThings === 0 && s.orderMarks === 6 && s.crystals === 6,
+    `왕관의 별자리: 고치가 남은 채 깨어나도 수정 여섯이 선다 (고치 ${cocoons} → ${s.gimmickThings}, 터짐 ${s.orderMarks}, 수정 ${s.crystals})`);
+  await calm(game);
   await game.send('heal 100000; boss crystal_queen breakcrystals');
   await calm(game);
   await game.send('heal 100000; timescale 0.25; boss crystal_queen use prison');
@@ -2588,6 +2597,8 @@ async function order(browser) {
       s = (await game.until(t => !t.interlude, 14000)) || await game.state();
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
+      // She opens the phase with a constellation of her own: laid over it, the forced one would show twelve places.
+      await game.until(t => t.bossState === 'Approach' && !t.finisherStage && t.orderMarks === 0, 15000);
       const chimed = (await game.state()).chimes;
       await game.send('heal; clear; boss crystal_queen use shard_hail');
       // Read as one shines, not at a set moment: the lights are over before the first burst, and the page may lag.

@@ -134,7 +134,8 @@ namespace Game.Core
         void RaiseRing(Boss boss, long until)
         {
             if (boss.CageSpots.Count == 0 && _forcing) LayCageRing(boss);
-            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Crystal && !boss.CageSpots.Any(s => StandsAt(p, s)));
+            // A queen called back wakes with what she sleeps among still standing, which would take the ring's places (MaxProps).
+            _props.RemoveAll(p => p.Owner == boss.Id && (p.Wakes || p.Kind == PropKind.Crystal && !boss.CageSpots.Any(s => StandsAt(p, s))));
             foreach (var spot in boss.CageSpots)
             {
                 var crystal = PropsOf(boss, PropKind.Crystal).FirstOrDefault(p => StandsAt(p, spot))

@@ -72,6 +72,33 @@ namespace Game.Core.Tests
             Assert.IsTrue(Crystals(world).All(c => ring.Any(r => Vec2.Distance(c.Position, r) < 0.5f)), "none that does not burst");
         }
 
+        // Called back ([부르기]) she wakes at once, what she slept among still standing in the ring's places.
+        [Test]
+        public void ACalledQueensRingStandsWholeToo()
+        {
+            var queen = Bosses.Staged.Find("crystal_queen");
+            var map = WorldGenerator.ArenaSample(queen.Arena.Kind, queen.Arena.Shape, 1, out var shape);
+            var world = new World(map, TileMap.Center(map.Width / 2, 2), Monsters.Shipped, 1, new WorldConfig { EnemyTarget = 0 }, Gear.Data);
+            var player = world.AddPlayer("a", null);
+            world.TestGround = true;
+            world.SetUndying(player.Id, true);
+            world.ForceFell(world.PlaceBoss(queen, shape));
+            Until(world, 2, () => world.CallSpots.Count == 1);
+            var spot = world.CallSpots.Single();
+            player.Position = spot.Home + new Vec2(0, -2);
+            foreach (var item in queen.Arena.Calls)
+                if (world.Loot.FindMaterial(item) is MaterialDefinition material) player.Inventory.AddMaterial(material, 1);
+            Assert.IsTrue(world.Offer(player.Id, spot.Id));
+            Until(world, 20, () => world.Bosses.Any(b => b.State is not (BossState.Dormant or BossState.Enter or BossState.Roar)));
+            var boss = world.Bosses.Single();
+            boss.Phase = 3;
+            boss.OpensPhase = false;
+            Assert.IsTrue(world.ForceAttack(boss, "prison", announce: true));
+            Until(world, 5, () => boss.CageSpots.Count == World.CageCrystals && boss.State == BossState.Approach);
+            var ring = boss.CageSpots.ToList();
+            OverTheRing(world, boss, ring, Constellation(world, boss));
+        }
+
         [Test]
         public void ItBurstsOverTheWholeRingThoughEveryCrystalHasGoneOfItself()
         {
