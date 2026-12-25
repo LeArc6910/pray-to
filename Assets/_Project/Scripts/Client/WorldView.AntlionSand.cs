@@ -14,7 +14,7 @@ namespace Game.Client
         // How fast a mark is drawn after where the last snapshot had it (tiles a second): a little over what it runs
         // at, so it neither jumps between snapshots nor falls behind; and how much of what is left of its turning and
         // closing it makes up in a second.
-        const float SlideSpeed = 3.6f, SlideJump = 1.2f, SlideTurn = 22;
+        const float SlideSpeed = 4.6f, SlideJump = 1.2f, SlideTurn = 22;
 
         // A mark that runs: where it is drawn, the way it goes, and how it was when its picture was made.
         sealed class RunningMark
@@ -25,6 +25,10 @@ namespace Game.Client
             public float Seen;
             // Degrees and tiles: as first drawn and as drawn now.
             public float FirstAngle, FirstSize, Angle, Size;
+            // Of a ring whose inner edge alone runs: where that is drawn, whether it goes out, and its picture.
+            public float Width;
+            public bool Outward;
+            public RunningRing Ring;
         }
 
         readonly Dictionary<int, RunningMark> _running = new Dictionary<int, RunningMark>();
@@ -57,12 +61,13 @@ namespace Game.Client
             {
                 // The picture was made of the mark as it was first seen, which need not be this moment.
                 float first = mark.State.Id == hazard.Id && mark.State.Size > 0 ? mark.State.Direction.Angle * Mathf.Rad2Deg : angle, size = mark.State.Id == hazard.Id && mark.State.Size > 0 ? mark.State.Size : hazard.Size;
-                _running[hazard.Id] = run = new RunningMark { At = told, Way = SandWay(hazard), FirstAngle = first, FirstSize = size, Angle = first, Size = size };
+                _running[hazard.Id] = run = new RunningMark { At = told, Way = SandWay(hazard), FirstAngle = first, FirstSize = size, Angle = first, Size = size, Width = hazard.Width, Outward = BeatNameOf(beat) == "gush" };
+                if (BeatNameOf(beat) is "gush" or "jaw") run.Ring = new RunningRing(mark.Warn.Field, hazard.Size);
             }
             run.Seen = Time.time;
             var gap = told - run.At;
-            float turned = Mathf.DeltaAngle(run.Angle, angle), closed = run.Size - hazard.Size;
-            if (!run.Moves && (gap.magnitude > 0.02f || Mathf.Abs(turned) > 0.2f || closed > 0.02f))
+            float turned = Mathf.DeltaAngle(run.Angle, angle), closed = run.Size - hazard.Size, shut = run.Ring == null ? 0 : hazard.Width - run.Width;
+            if (!run.Moves && (gap.magnitude > 0.02f || Mathf.Abs(turned) > 0.2f || closed > 0.02f || Mathf.Abs(shut) > 0.02f))
             {
                 run.Moves = true;
                 SandSlides++;
@@ -76,12 +81,18 @@ namespace Game.Client
             run.At = far > SlideJump || far <= step ? told : run.At + gap * (step / far);
             run.Angle += turned * near;
             run.Size -= closed * near;
+            if (run.Ring != null)
+            {
+                run.Width = Mathf.Abs(shut) > SlideJump || Mathf.Abs(shut) <= step ? hazard.Width : run.Width + Mathf.Sign(shut) * step;
+                mark.Warn.Field = run.Ring.Field;
+                if (run.Ring.Opens(run.Width)) mark.Warn.Shown = -1;
+            }
             var at = new Vector3(Mathf.Round(run.At.x * Ppu) / Ppu, Mathf.Round(run.At.y * Ppu) / Ppu, 0);
             mark.Root.localPosition = at;
             mark.Root.localRotation = Quaternion.Euler(0, 0, hazard.Shape == HazardShape.Cone ? run.Angle - run.FirstAngle : 0);
             float scale = run.Size / run.FirstSize;
             mark.Root.localScale = new Vector3(scale, scale, 1);
-            var drawn = new HazardState(hazard.Id, hazard.Shape, new Vec2(at.x, at.y), Vec2.FromAngle(run.Angle * Mathf.Deg2Rad), run.Size, hazard.Shape == HazardShape.Ring ? hazard.Width * run.Size / hazard.Size : hazard.Width, hazard.TicksLeft, hazard.Duration,
+            var drawn = new HazardState(hazard.Id, hazard.Shape, new Vec2(at.x, at.y), Vec2.FromAngle(run.Angle * Mathf.Deg2Rad), run.Size, run.Ring != null ? run.Width : hazard.Shape == HazardShape.Ring ? hazard.Width * run.Size / hazard.Size : hazard.Width, hazard.TicksLeft, hazard.Duration,
                 hazard.Harmful, hazard.Warning, hazard.Cause, hazard.Sweep, hazard.Beat);
             // So that it bursts where it is seen to have come to.
             mark.State = drawn;
@@ -95,7 +106,9 @@ namespace Game.Client
         }
 
         // Slides that go down as they turn, so that their heads lead.
-        static readonly HashSet<string> _wanders = new HashSet<string> { "sluice", "tongue" };
+        static readonly HashSet<string> _wanders = new HashSet<string> { "sluice", "tongue", "slough" };
+
+        const float SandSeen = 13.5f;
 
         static string BeatNameOf(BossBeat beat) => AntlionArt.BeatName(beat.Id);
 
@@ -103,9 +116,11 @@ namespace Game.Client
         {
             var form = FieldFormOf(hazard);
             var way = _running.TryGetValue(hazard.Id, out var run) ? run.Way : SandWay(hazard);
+            // What reaches out past the room is told as far as its wall, so that its sand is not spent where nobody sees it.
+            float size = Mathf.Min(hazard.Size, Mathf.Max(SandSeen, form == HazardForm.Donut ? hazard.Width + 3 : 0));
             return new BossContext
             {
-                Ramp = FxRamp.Sand, Form = form, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Seed = hazard.Id & 0xFFFF,
+                Ramp = FxRamp.Sand, Form = form, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = size * Ppu, Seed = hazard.Id & 0xFFFF, Plain = form == HazardForm.Donut && run != null && run.Outward,
                 Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Inner = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, Big = _sandSide > 0,
                 Count = _antlionMarks.TryGetValue(AntlionKey(hazard), out var marks) ? marks.Count : 1,
             };
@@ -164,14 +179,17 @@ namespace Game.Client
                 foreach (var part in _pitSlope) part.sprite = slope;
             }
             float grown = Mathf.Clamp01((Time.time - _pitSince) / PitGrows), before = phase == 1 ? 0.2f : World.RunningSand.Mouth(phase - 1) / World.RunningSand.Mouth(phase);
-            _pitMouth.enabled = true;
+            // Its finishers bring a pit of their own (WorldView.Antlion.Ultimates.cs).
+            float seen = _pitAt == null || SceneNow == null && SceneShown <= 0 ? 1 : 1 - Mathf.Clamp01(SceneShown * 2.6f);
+            _pitMouth.enabled = seen > 0;
+            _pitMouth.color = new Color(1, 1, 1, seen);
             _pitMouth.transform.localPosition = new Vector3(at.x, at.y, 0);
             _pitMouth.transform.localScale = Vector3.one * Mathf.Lerp(before, 1, 1 - (1 - grown) * (1 - grown));
             foreach (var part in _pitSlope)
             {
-                part.enabled = true;
+                part.enabled = seen > 0;
                 part.transform.localPosition = new Vector3(at.x, at.y, 0);
-                part.color = new Color(1, 1, 1, grown);
+                part.color = new Color(1, 1, 1, grown * seen);
             }
         }
 
@@ -249,7 +267,9 @@ namespace Game.Client
                 if (once) Hear(sound, at, volume);
             }
             // Sand burns faint: the drift of it over the shape is what is seen.
-            void Pour(float strength = 0.55f) => BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, wave: false, strength: strength);
+            void Pour(float strength = 0.55f) => BlastLanded(hazard, FxRamp.Sand, sparks: false, chunks: false, light: false, wave: false, strength: strength,
+                // What the blow leaves lying would soon be all there is to see of a finisher's place.
+                scars: !(SceneNow is SandPlace) ? 0 : hazard.Size > 10 ? 0.3f : 0.9f);
             switch (AntlionArt.BeatName(beat.Id))
             {
                 case "jaws":
@@ -293,7 +313,46 @@ namespace Game.Client
                     Say(Sound.Tunnel, 0.8f);
                     Say(Sound.Bite, 0.45f);
                     return true;
+                case "trod":
+                    // Gone from under whoever stood there.
+                    Pour(0.7f);
+                    AddBossFx(BossFx.Whirl, at, c);
+                    (SceneNow as WellBottom)?.GivesWay(at);
+                    Jolt(0.02f, 0.18f);
+                    Say(Sound.Dig, 0.8f);
+                    return true;
+                case "gush":
+                    // Everything it took, spat out all round.
+                    Pour(0.8f);
+                    AddBossFx(BossFx.AntlionSlump, at, c);
+                    AddBossFx(BossFx.SandBurst, at, new BossContext { Ramp = FxRamp.Sand, Size = 4.5f * Ppu });
+                    Jolt(0.05f, 0.34f);
+                    Say(Sound.Splash);
+                    Say(Sound.Thump, 0.9f);
+                    return true;
+                case "spout":
+                    Pour(0.8f);
+                    AddBossFx(BossFx.AntlionSpray, at, c);
+                    Jolt(0.04f, 0.28f);
+                    Say(Sound.Splash);
+                    return true;
+                case "jaw":
+                    // The teeth shut from the rim in.
+                    Pour(0.8f);
+                    AddBossFx(BossFx.AntlionSlump, at, c);
+                    Jolt(0.07f, 0.34f);
+                    Say(Sound.AntlionShears);
+                    return true;
+                case "gulp":
+                    c.Plain = true;
+                    Pour(0.9f);
+                    if (once) Impact(at, 1);
+                    AddBossFx(BossFx.AntlionHeap, at, c);
+                    Jolt(0.07f, 0.34f);
+                    Say(Sound.Bite);
+                    return true;
                 case "heap":
+                case "slough":
                 case "spill":
                 case "arm":
                 case "coil":

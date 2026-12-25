@@ -41,6 +41,8 @@ namespace Game.Client
         // Raking the slope down (AntlionArt.Beats.cs): reaching up it, then hauled back with the sand coming after.
         Haul,
         Heave,
+        // Its finisher broken: thrown out of the sand on its side of the slope.
+        Broken,
     }
 
     // The antlion of the sand cave (2026-11-27): a pit-trap larva with a banded abdomen and two great sickle jaws. Its
@@ -291,6 +293,8 @@ namespace Game.Client
         static readonly Pose Spreaded = P(-1, -2, 52, abdAhead: -1, swell: 0.04f, stepA: -1, stepB: 1, stretch: -0.05f);
         // Gone under entirely.
         static readonly Pose Submerged = P(0, 2, 6, sink: 42, shake: 0.5f);
+        // Flat on the sand, the legs out to both sides, the jaws hanging open.
+        static readonly Pose Fallen = P(4, -5, 36, abdAhead: 1, abdUp: -1, swell: 0.05f, stepA: 3, stepB: -3, stretch: -0.12f);
         static readonly Pose RoarTop = P(-2, 9, 46, abdAhead: -2, swell: 0.06f, lift: 3, stretch: 0.08f, shake: 0.6f, sand: 0.3f);
 
         // Out of the wind-up: a lunge too fast to see, the jaws snapping shut on the sand ahead and clamped there.
@@ -422,6 +426,7 @@ namespace Game.Client
         public static int EnterBurst => 1 + System.Array.IndexOf(Entrance.Stages, Stage.Strike);
         public static int EnterSnap => System.Array.LastIndexOf(EnterStages, Stage.Strike);
         public static int RoarRise => 12;
+        public const int BrokenFall = 10;
 
         // The frame of the entrance a share of the way through it (a return visit plays only the burst on).
         public static int EnterFrameAt(float progress, bool again)
@@ -448,6 +453,7 @@ namespace Game.Client
             AntlionPose.Spread => 12,
             AntlionPose.Submerge => 20,
             AntlionPose.Haul => HaulFrames,
+            AntlionPose.Broken => BrokenFall + 6,
             AntlionPose.Roar => RoarRise + 4,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
@@ -527,6 +533,13 @@ namespace Game.Client
                     return Keys(t, (0, Rest), (0.35f, P(2, -3, 0, stretch: -0.05f, sink: 14)), (1, Submerged));
                 case AntlionPose.Haul:
                     return Haul(t);
+                case AntlionPose.Broken:
+                {
+                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(-3, 8, 40, abdAhead: -2, lift: 3, stretch: 0.08f, sand: 0.8f)), (0.35f, P(-1, 5, 46, lift: 4, shake: 0.6f)), (0.75f, P(5, -6, 30, abdAhead: 2, abdUp: -1, stepA: 3, stepB: -3, stretch: -0.15f, sand: 0.7f)), (1, Fallen));
+                    // Heaving for breath, the abdomen going and the head not.
+                    float breath = (float)System.Math.Sin((f - BrokenFall) / 6f * 2 * System.Math.PI);
+                    return P(4, -5, 36 + 2 * breath, abdAhead: 1, abdUp: -1, swell: 0.05f + 0.05f * breath, stepA: 3, stepB: -3, stretch: -0.12f);
+                }
                 case AntlionPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 4, 24, stretch: 0.03f)), (1, RoarTop));
                     return Lerp(RoarTop, P(-2, 9 + s, 40 + 6 * s, abdAhead: -2, swell: 0.06f, lift: 3, stretch: 0.08f, shake: 1, sand: 0.3f), 1);

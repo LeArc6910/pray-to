@@ -17,6 +17,57 @@ namespace Game.Client
             (Cause, Beat, Shown, Lands, Blow, Way) = (cause, beat, shown, lands, blow, way);
     }
 
+    // A ring whose inner edge runs while its outer one stays (gush, jaw): its own copy of the field, told anew from how far
+    // each pixel is from the middle, since the field of a ring this wide costs too much to make for every step of it.
+    sealed class RunningRing
+    {
+        const int Fine = 16;
+        public readonly HazardField Field;
+        readonly ushort[] _far;
+        readonly byte[] _depth, _fill;
+        readonly float _r;
+        int _inner;
+
+        public RunningRing(HazardField from, float size)
+        {
+            _r = Math.Max(8, (int)Math.Round(size * 2 * TileArt.Size / 4f) * 4) / 2f / from.Scale;
+            Field = new HazardField
+            {
+                Width = from.Width, Height = from.Height, OriginX = from.OriginX, OriginY = from.OriginY, Scale = from.Scale, Form = from.Form, Depth = (byte[])from.Depth.Clone(), Fill = (byte[])from.Fill.Clone(),
+                Sweep = from.Sweep, Core = from.Core, Front = from.Front, Cos = from.Cos, Sin = from.Sin,
+            };
+            Field.Spine.AddRange(from.Spine);
+            _far = new ushort[from.Width * from.Height];
+            int most = 0;
+            for (int i = 0; i < _far.Length; i++)
+            {
+                float x = i % from.Width + 0.5f - from.OriginX, y = i / from.Width + 0.5f - from.OriginY;
+                _far[i] = (ushort)(Math.Sqrt(x * x + y * y) * Fine);
+                most = Math.Max(most, _far[i]);
+            }
+            (_depth, _fill) = (new byte[most + 1], new byte[most + 1]);
+            _inner = -1;
+        }
+
+        // Its inner edge so many tiles out; whether that changed it.
+        public bool Opens(float width)
+        {
+            int inner = Math.Max(0, (int)Math.Round(width * TileArt.Size / Field.Scale));
+            if (inner == _inner) return false;
+            _inner = inner;
+            float band = Math.Max(1, _r - inner);
+            for (int k = 0; k < _depth.Length; k++)
+            {
+                float d = k / (float)Fine, inside = Math.Max(d - _r, inner - d), along = (d - inner) / band;
+                _depth[k] = inside >= 0 ? (byte)0 : (byte)Math.Min(255, (int)Math.Ceiling(-inside));
+                _fill[k] = (byte)(along <= 0 ? 0 : along >= 1 ? 255 : (int)(along * 255));
+            }
+            for (int i = 0; i < _far.Length; i++) (Field.Depth[i], Field.Fill[i]) = (_depth[_far[i]], _fill[_far[i]]);
+            Field.Front = (int)Math.Max(9, 255 * 1.6f / band);
+            return true;
+        }
+    }
+
     // The antlion on the beats of its attacks (Docs/BossRemake.md 4): its body for every one of them, and the one new
     // thing it does, raking the slope down: reaching as far up it as it goes, twice, then hauling all of itself back so
     // the sand comes down after it.
@@ -47,7 +98,7 @@ namespace Game.Client
         public static string BeatName(string beat) => beat.TrimEnd('1', '2', '3', '4', '5', '6', '7', '8', '9');
 
         // Whether the sand of a beat comes down the slope (World.RunningSand).
-        public static bool RunsDown(string beat) => BeatName(beat) is "heap" or "spill" or "arm" or "coil" or "ripple" or "chute" or "sluice" or "tongue";
+        public static bool RunsDown(string beat) => BeatName(beat) is "heap" or "spill" or "arm" or "coil" or "ripple" or "chute" or "sluice" or "tongue" or "slough" or "gush" or "spout" or "jaw";
 
         public static AntlionPose BlowOfBeat(string attack, string beat) => BeatName(beat) switch
         {
@@ -58,9 +109,13 @@ namespace Game.Client
             "heap" or "spill" or "rain" => AntlionPose.Toss,
             "tongue" => AntlionPose.Crash,
             // Raking round and round, the sand going round with it.
-            "arm" or "coil" or "sluice" or "hump" => AntlionPose.Churn,
+            "arm" or "coil" or "sluice" or "hump" or "slough" or "trod" => AntlionPose.Churn,
             // The middle going down: with all of it under for a finisher, else churned.
             "drain" => attack is "maw" or "swallow" ? AntlionPose.Erupt : AntlionPose.Churn,
+            // What it took thrown up again, and its jaws shut on all that is left.
+            "gush" => AntlionPose.Erupt,
+            "spout" => AntlionPose.Toss,
+            "jaw" or "gulp" => AntlionPose.Clap,
             _ => AntlionPose.Heave,
         };
 

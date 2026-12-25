@@ -51,7 +51,7 @@ namespace Game.Client
         {
             if (body.BossState != BossState.Telegraph || attack == null || attack.Id != "mound" && attack.Id != "swallow") return false;
             foreach (var beat in attack.Beats)
-                if (beat.InPhase(body.BossPhase) && !(AntlionArt.BeatName(beat.Id) is "hump" or "tongue")) return since < beat.At;
+                if (beat.InPhase(body.BossPhase) && !(AntlionArt.BeatName(beat.Id) is "hump" or "tongue" or "slough")) return since < beat.At;
             return true;
         }
 
@@ -97,6 +97,13 @@ namespace Game.Client
                 pose = AntlionPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < AntlionArt.RoarRise ? rise : AntlionArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+            }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its finisher broken (World.Ultimate.cs): thrown out on the sand, the jaws slack.
+                pose = AntlionPose.Broken;
+                int fell = Mathf.FloorToInt(since / 0.05f);
+                frame = fell < AntlionArt.BrokenFall ? fell : AntlionArt.BrokenFall + Mathf.FloorToInt(Time.time * 6) % (AntlionArt.FramesOf(pose) - AntlionArt.BrokenFall);
             }
             else if (AntlionLiesUnder(body, attack, since))
             {

@@ -5,7 +5,7 @@ namespace Game.Client
 {
     // The antlion's sand on its beats (Docs/BossRemake.md 4). None of it is thrown up out of the floor: it comes down.
     // Inner is the way it runs (degrees); the rest of the shape is told as the beats' own layers have it (SurgeAt),
-    // but for a ring, whose Width is how far out its inner edge is and which is Big where it turns against the clock.
+    // but for a ring, whose Width is how far out its inner edge is, which is Big where it turns against the clock and Plain where it runs out.
     static partial class BossEffects
     {
         static bool AntlionSand(BossFx fx, in BossContext c, float t, List<FxStamp> o, out float life)
@@ -34,7 +34,7 @@ namespace Game.Client
                 case HazardForm.Donut:
                 {
                     float a = 360 * f;
-                    return (Cos(a) * c.Width, Sin(a) * c.Width, a + 180 + (c.Big ? -28 : 28));
+                    return (Cos(a) * c.Width, Sin(a) * c.Width, a + (c.Plain ? 0 : 180) + (c.Big != c.Plain ? -28 : 28));
                 }
                 case HazardForm.Cone when SweptRound(c):
                 {
@@ -63,7 +63,7 @@ namespace Game.Client
                 return (x, y, c.Inner);
             }
             float a = 360 * across, far = c.Size + (c.Width - c.Size) * (0.06f + 0.88f * along);
-            return (Cos(a) * far, Sin(a) * far, a + 180 + (c.Big ? -28 : 28));
+            return (Cos(a) * far, Sin(a) * far, a + (c.Plain ? 0 : 180) + (c.Big != c.Plain ? -28 : 28));
         }
 
         static float SandFrontLength(in BossContext c) => c.Form == HazardForm.Donut ? 5.5f * c.Width : SweptRound(c) ? c.Size : c.Form == HazardForm.Cone ? c.Size * c.Width * 0.01745f : c.Size * 3;
