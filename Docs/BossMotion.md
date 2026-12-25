@@ -88,11 +88,16 @@
 
 | 도구 | 하는 일 |
 |---|---|
-| `TurnTo` | 사이 방향을 거쳐 돈다. 예고가 짧으면 빨리 돌아 판정 전에 끝낸다 |
-| `Steady` | 방향의 경계에서 떨지 않게 여유를 둔다 |
-| `Walks` | 간 거리로 걸음을 센다. 짧게 멈춘 것은 걷는 중으로 본다 |
-| `BossMotion` | 몸마다 하나. 지난 자세, 숨, 맞은 시각, 친 시각을 기억한다 |
-| 쓰러짐 자리 | 죽을 때 보스마다 자기 그림을 틀 수 있는 자리 하나. `WorldView.cs`는 여기서만 한 번 고친다 |
+| `BossMotion`, `MotionOf<T>(body)` | 몸마다 하나. 지난 자세, 숨, 맞은 시각, 간 거리를 기억한다. 보스가 더 기억할 것이 있으면 `sealed class <보스>Motion : BossMotion`을 만들어 `MotionOf<그것>`으로 꺼낸다 |
+| `Steady(m, facing)` | 방향의 경계에서 떨지 않게 여유를 둔다 |
+| `TurnTo(m, goal, left)` | 사이 방향을 거쳐 돈다. `left`는 칠 때까지 남은 초. 짧으면 빨리 돌아 판정 전에 끝낸다 |
+| `Walks(body, m, moving)` | 짧게 멈춘 것은 걷는 중으로 본다. 걸음은 `body.Walked`(간 거리)로 센다 |
+| `JointStep(m, pose, frame, runsOn, at, to, between)` | 자세가 툭 바뀔 때 그 사이 그림이 몇 번째인지(1부터, 없으면 0) 알려 준다. `between`은 두 자세 사이에 몇 장이 필요한지 보스가 답한다(많아야 다섯) |
+| `JointCode(key)` | 사이 그림의 번호. 원래 그림의 번호와 겹치지 않는다 |
+| `Breathes`, `SinceFlinch` | 쉴 때 이어지는 숨, 맞은 뒤 지난 시간 |
+| `partial void <보스>Falls(id, at, ref BossFall fall)` | 죽을 때 보스마다 자기 쓰러짐. 그릴 렌더러와 매 프레임 그리는 함수(`Goes`, 끝나면 false)를 넘긴다. 안 만들면 지금 쓰러짐 그대로다. 열아홉 가운데 뼈대가 다른 여덟의 이름이 이미 있다 |
+
+쓰는 본보기는 `motion/boss-black_knight`의 `WorldView.Knight.cs`와 `Art/KnightArt.Motion.cs`다.
 
 표본은 `motion/boss-black_knight`(발두인, 무거운 보스)와 `motion/boss-shrine_samurai`(시구레, 빠른 보스)다.
 

@@ -46,8 +46,8 @@ namespace Game.Client
         // What is left of a boss that fell and is drawn apart from its body.
         internal BodyShot ShotOfFall()
         {
-            if (_falls.Count == 0 || _falls[0].Renderer == null) return null;
-            var s = _falls[0].Renderer;
+            var s = _bossFalls.Count > 0 ? _bossFalls[0].Renderer : _falls.Count > 0 ? _falls[0].Renderer : null;
+            if (s == null) return null;
             return new BodyShot { Key = s.sprite == null ? "-" : s.sprite.name, State = "Fallen", Attack = "", Sprite = s.sprite, Flip = s.flipX, Hidden = s.color.a < 0.05f, At = s.transform.position, Feet = s.transform.position, Scale = s.transform.localScale };
         }
     }
