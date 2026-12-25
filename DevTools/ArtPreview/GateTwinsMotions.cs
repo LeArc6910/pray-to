@@ -20,6 +20,8 @@ namespace Game.Client
             }
             (GateTwinsPose, int, float)[] Blow(GateTwinsPose pose) =>
                 Enumerable.Range(0, GateTwinsArt.FramesOf(pose)).Select(f => (pose, f, GateTwinsArt.FrameSeconds(pose, f))).ToArray();
+            (GateTwinsPose, int, float)[] Goes(int foot) =>
+                Run(GateTwinsPose.Walk, (ember ? 0.4f : 0.32f) / GateTwinsArt.StepGoes, foot * GateTwinsArt.StepFrames, foot * GateTwinsArt.StepFrames + GateTwinsArt.StepGoes - 1);
             var rest = new[] { (GateTwinsPose.Idle, 0, 0.3f) };
             (string, (GateTwinsPose, int, float)[]) Attack(string id, float windUp)
             {
@@ -29,8 +31,9 @@ namespace Game.Client
             var rows = new List<(string, (GateTwinsPose, int, float)[])>
             {
                 ("asleep, enter", new[] { (GateTwinsPose.Asleep, 0, 0.5f) }.Concat(Blow(GateTwinsPose.Enter)).Concat(rest).ToArray()),
-                ("idle", Run(GateTwinsPose.Idle, 0.12f)),
-                ("walk", Run(GateTwinsPose.Walk, 0.09f).Concat(Run(GateTwinsPose.Walk, 0.09f)).ToArray()),
+                ("idle", Run(GateTwinsPose.Idle, (ember ? 2.9f : 3.6f) / GateTwinsArt.IdleFrames)),
+                // Three steps, one foot and the other, and checked.
+                ("walk", Goes(0).Concat(Goes(1)).Concat(Goes(0)).Concat(Run(GateTwinsPose.Walk, GateTwinsArt.SettleSeconds, GateTwinsArt.StepGoes, GateTwinsArt.StepFrames - 1)).ToArray()),
                 ("hurt", rest.Concat(Blow(GateTwinsPose.Hurt)).ToArray()),
                 ("roar", rest.Concat(Run(GateTwinsPose.Roar, 0.06f, 0, GateTwinsArt.RoarRise - 1)).Concat(Run(GateTwinsPose.Roar, 0.08f, GateTwinsArt.RoarRise)).Concat(Run(GateTwinsPose.Roar, 0.08f, GateTwinsArt.RoarRise)).ToArray()),
                 ("downed (0 to 1)", Run(GateTwinsPose.Downed, 10f / GateTwinsArt.FramesOf(GateTwinsPose.Downed))),
