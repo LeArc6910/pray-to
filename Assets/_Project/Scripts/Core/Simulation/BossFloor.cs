@@ -15,6 +15,10 @@ namespace Game.Core
         // The pair of the gate's colours (World.BossTwin.Marks.cs): they cool by themselves, and take the other's brand off.
         public const byte Frost = 3;
         public const byte Embers = 4;
+        // Split by the black knight's hammer (World.BlackKnight.cs): harmless to walk on till a later blow tears it open.
+        public const byte Cracked = 5;
+        // A split of his that has been run along already: it lies there, dark, for the rest of the fight.
+        public const byte Riven = 6;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

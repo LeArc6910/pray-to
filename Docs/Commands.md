@@ -266,6 +266,14 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- plague_marshal [swarm,r
 dotnet run --project DevTools/ArtPreview/PatternStage -- old_demon_king [my_shade,dawn] --sheet
 # 왕국 거신: 멎은 표시의 차례를 읽는다. 거꾸로 감기는 앞 공격 없이 찍으면 고리만 오니 앞 공격을 먼저 쓴다
 dotnet run --project DevTools/ArtPreview/PatternStage -- royal_colossus 'arm_slam>wind_back,time_stop' --sheet
+# 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
+dotnet run --project DevTools/ArtPreview/PatternStage -- black_knight leap,judgement --phase 3 --announce --portrait --sheet
+# 움직임 줄이기를 켠 화면(--still), 초당 장수(--fps 10~50, 기본 20)
+dotnet run --project DevTools/ArtPreview/PatternStage -- black_knight leap,judgement --phase 3 --announce --still --fps 30 --sheet
+# 음악만 WAV로 쓰고 이음매를 점검(이름 앞부분을 적으면 그 곡만, out/music/)
+dotnet run --project DevTools/ArtPreview -- --only music boss_black_knight
+# 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로(out/letters.png). 뒤에 이름을 적으면 그 이름만
+dotnet run --project DevTools/ArtPreview -- --only letters '도약 내려찍기' '심판의 일격'
 # 용사 카일: 버릇(구른 쪽)이 칼끝에 보이고 그쪽을 벤다
 dotnet run --project DevTools/ArtPreview/PatternStage -- hero_kyle thrust,last_day --sheet
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습

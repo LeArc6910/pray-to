@@ -176,6 +176,7 @@ namespace Game.Client
             ReadLights();
             DrawOrderFx();
             DrawProps(bosses);
+            DrawKnightStones();
             DrawFogWalls(bosses);
             DrawMirror();
             DrawRage(bosses);
@@ -210,7 +211,9 @@ namespace Game.Client
             _edgeBand.transform.localScale = Vector3.one;
             // It rises over the grace (World.EdgeGraceSeconds): faint at first, then whole and biting.
             float rise = Mathf.Clamp01((Time.time - _edgeSince) / World.EdgeGraceSeconds);
-            _edgeBand.color = new Color(1, 1, 1, 0.35f + 0.65f * rise);
+            // In a finisher's own place (WorldView.Ultimate.cs) it is lit as the place is, as pale and as clear.
+            var lit = Color.Lerp(Color.white, _sceneEdge, SceneShown);
+            _edgeBand.color = new Color(lit.r, lit.g, lit.b, 0.35f + 0.65f * rise);
             var spots = World.IslandSpots(home, arena, edge).ToList();
             while (_islands.Count < spots.Count)
             {
@@ -294,6 +297,8 @@ namespace Game.Client
                 if (DrawPlagueProp(prop)) continue;
                 // The dream hall's memories and the fighters' shadows (WorldView.OldDemonKing.cs).
                 if (DrawDreamProp(prop)) continue;
+                // The black knight's standing flagstones (WorldView.BlackKnight.Stones.cs).
+                if (DrawKnightSlab(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)

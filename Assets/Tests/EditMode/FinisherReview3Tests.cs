@@ -168,13 +168,15 @@ namespace Game.Core.Tests
             Assert.IsFalse(Bosses.Parse(bosses, Sheet("strong", "3")).Success, "not shorter than the gap");
         }
 
-        // ---- 4. The judgement reaches nine tiles ----
+        // ---- 4. The judgement reaches nine tiles, and since it is six plates the whole of the hall ----
 
         [Test]
-        public void TheJudgementReachesNineTilesAndStillDooms()
+        public void TheJudgementReachesNineTilesAndMoreAndStillDooms()
         {
             var judgement = Bosses.Shipped.Find("black_knight").Attacks.Single(a => a.Id == "judgement");
-            Assert.AreEqual(9f, judgement.Radius, 1e-4f);
+            var hammer = judgement.Beats.Single(b => b.Id == "hammer");
+            Assert.GreaterOrEqual(hammer.Size, 9f);
+            Assert.AreEqual(1f, hammer.Share, 1e-4f, "the whole of it");
             Assert.IsTrue(judgement.Doom);
             Assert.AreEqual(AttackWarning.Strong, judgement.Warning);
         }

@@ -86,6 +86,9 @@ namespace Game.Core
         // A light in the void devourer's belly, one for each hole it has eaten (Order where along it, mark how many are out):
         // broken, that ground comes back (World.VoidDevourer.Holes.cs).
         Belly,
+        // A flagstone the black knight has heaved up on end (World.BlackKnight.cs): it falls over at a later beat, and
+        // broken before that it leaves a gap.
+        Slab,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

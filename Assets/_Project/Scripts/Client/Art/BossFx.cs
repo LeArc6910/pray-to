@@ -202,6 +202,9 @@ namespace Game.Client
         // The colossus's finishers (BossFx.RoyalColossus.cs): the hours lit round its chest (a loop), the bell, the face left on
         // the floor. Count 1 stops time: what is lit goes cold.
         ColossusHours, ColossusToll, ColossusStopped,
+        // The black knight's broken floor (BossFx.BlackKnight.cs): a split torn open; the dust round flagstones coming up;
+        // the hammer's blow running along a split, and the glow drawn back in along one; a standing stone fallen over.
+        KnightFault, KnightSlab, KnightRide, KnightDraw, KnightTopple,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -346,7 +349,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

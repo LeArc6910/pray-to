@@ -1054,10 +1054,11 @@ namespace Game.Client
                 rest.Concat(Run(KnightPose.Roar, 0.08f)).Concat(Run(KnightPose.Roar, 0.1f, KnightArt.RoarRise)).Concat(Run(KnightPose.Roar, 0.1f, KnightArt.RoarRise)).ToArray(),
                 // The entrance (arenas.csv, 4.6 s): up off its knee, two strides, the hammer brought down.
                 new[] { (KnightPose.Enter, 0, 0.6f) }.Concat(Blow(KnightPose.Enter)).Concat(rest).ToArray(),
+                Run(KnightPose.Broken, 0.06f).Take(KnightArt.BrokenFall).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).ToArray(),
             };
         }
 
-        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter" };
+        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter", "broken" };
 
         // The body turns with the blow as WorldView turns it (AnimateKnight.Twist).
         static BossView KnightSideView(KnightPose pose, int frame)

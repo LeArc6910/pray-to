@@ -47,7 +47,7 @@ namespace Game.Core
                         return null;
 
                     case "black_knight":
-                        return null;
+                        return new KnightFloor();
 
                     case "void_lord":
                         return null;
