@@ -30,9 +30,9 @@ namespace Game.Core
         // How long before it lands a crown stops following, in seconds.
         public const float CrownLock = 0.8f;
         // How far off the lantern is lit, in tiles.
-        public const float LanternLeast = 4.5f, LanternMost = 8;
+        public const float LanternLeast = 4.5f, LanternMost = 6.2f;
         // How far off the last one the next night's is lit: a run with little to spare (Docs/BossRework.md 4.1).
-        public const float NextLanternLeast = 4.6f, NextLanternMost = 6;
+        public const float NextLanternLeast = 4.4f, NextLanternMost = 5.0f;
         // The night of the dawn comes down so many times over, so far apart: longer than a roll's unhurt moment (EB5).
         public const int NightWaves = 3;
         public const float NightGap = 0.25f;
@@ -74,7 +74,9 @@ namespace Game.Core
             if (boss.NightsLeft > 0 && Tick >= boss.NightTick)
             {
                 boss.NightsLeft--;
-                if (fighters.Count > 0) LayNight(boss, boss.NightAttack, LanternFor(boss, boss.NightLight, NextLanternLeast, NextLanternMost), Tick + Ticks(boss.NightAttack.Spread), Cause(boss, boss.NightAttack));
+                var last = boss.NightLight;
+                if (fighters.Count > 0) LayNight(boss, boss.NightAttack, LanternFor(boss, last, NextLanternLeast, NextLanternMost), Tick + Ticks(boss.NightAttack.Spread), Cause(boss, boss.NightAttack));
+                boss.NightBefore = last;
             }
             BreakDream(boss);
         }
@@ -241,6 +243,7 @@ namespace Game.Core
             boss.NightAttack = attack;
             boss.NightsLeft = Math.Max(1, attack.Count) - 1;
             boss.NightStruck.Clear();
+            boss.NightBefore = null;
             LayNight(boss, attack, LanternFor(boss, target.Position, LanternLeast, LanternMost), resolve, cause);
         }
 
@@ -250,7 +253,8 @@ namespace Game.Core
             int group = 0;
             float lit = LightOf(boss, attack);
             var waves = new List<Hazard>();
-            for (int i = 0; i < NightWaves; i++)
+            int many = NightWavesOf(boss);
+            for (int i = 0; i < many; i++)
             {
                 var night = AddHazard(boss, cause, HazardShape.Circle, boss.Home, boss.Facing, boss.ArenaRadius * 2 + ArenaMargin, 0, attack.Damage, resolve + Ticks(i * NightGap));
                 if (i == 0) group = night.Id;
@@ -261,8 +265,9 @@ namespace Game.Core
                 night.LightRadius = lit;
                 waves.Add(night);
             }
+            LayShadeInLight(boss, attack, light, lit, resolve, cause, waves);
             CountNight(boss, attack, waves);
-            var lantern = AddHazard(boss, cause, HazardShape.Circle, light, boss.Facing, lit, 0, 0, resolve + Ticks((NightWaves - 1) * NightGap));
+            var lantern = AddHazard(boss, cause, HazardShape.Circle, light, boss.Facing, lit, 0, 0, resolve + Ticks((many - 1) * NightGap));
             lantern.Safe = true;
             lantern.Group = lantern.Id;
             boss.NightLight = light;
@@ -282,6 +287,8 @@ namespace Game.Core
             {
                 var at = from + Vec2.FromAngle(turn + i * 5 * MathF.PI / 12) * (i % 24 < 12 ? far : least);
                 if (i < 48 && !StraightTo(from, at) || i < 24 && OnBurningWalk(boss, at)) continue;
+                // Never where her light has been this dawn: no one spot is lit twice.
+                if (boss.NightBefore is Vec2 before && Vec2.Distance(at, before) < boss.NightAttack.Radius * 2) continue;
                 var off = at - boss.Home;
                 if (Math.Max(Math.Abs(off.X), Math.Abs(off.Y)) > DreamHalf - 1.5f || Vec2.Distance(at, boss.Position) < boss.Definition.Radius + 1.2f) continue;
                 if (Stands(at) && !Collision.Overlaps(Map, at, PlayerRadius + 0.2f)) return at;

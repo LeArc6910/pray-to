@@ -708,6 +708,9 @@ namespace Game.Core
             if (shade != null) return shade;
             // Strokes over the whole arena that leave one spot (EB2): straight to it, and still there; over a broken hall
             // (EB5) along its ground.
+            // Beside the lantern while a shadow burns on it.
+            if (_world.StandInLight(_player.Position) is Vec2 stand && Vec2.Distance(stand, _player.Position) < 3)
+                return Vec2.Distance(stand, _player.Position) < 0.12f ? Vec2.Zero : stand - _player.Position;
             if (_world.EyeOfCuts() is Vec2 eye && boss != null && World.GroundGone(boss) && Vec2.Distance(eye, _player.Position) >= 0.4f)
             {
                 var (hx, hy) = Here;

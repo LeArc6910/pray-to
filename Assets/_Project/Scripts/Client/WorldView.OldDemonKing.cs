@@ -441,6 +441,14 @@ namespace Game.Client
                     return true;
                 case "mirror_crown":
                     DemonStrikesAgain();
+                    // A half of the hall breaks like a mirror: a burst drawn that wide is only a smear.
+                    if (BeatOf(hazard)?.Id is "split" or "other")
+                    {
+                        HalfBreaks(hazard);
+                        Jolt(0.3f, 0.03f);
+                        Hear(Sound.DemonLouBreak, at, 1);
+                        return true;
+                    }
                     Blast(FxRamp.Blackfire);
                     // Two waves fall on a spot: one lance stands for both.
                     if (StandLance(at))
@@ -474,6 +482,15 @@ namespace Game.Client
                         Hear(Sound.DemonStep, at, 0.8f);
                         return true;
                     }
+                    // Their own shadow burns on the light.
+                    if (hazard.Size <= World.DreamHalf)
+                    {
+                        Blast(FxRamp.Blackfire);
+                        AddBossFx(BossFx.DemonFire, at, c);
+                        Jolt(0.12f);
+                        Hear(Sound.DemonStep, at, 0.9f);
+                        return true;
+                    }
                     // A night comes down over the whole hall in waves: seen and heard once, and a little less dark after it.
                     if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
                     _demonNightFell = Time.time;
@@ -484,6 +501,23 @@ namespace Game.Client
                     return true;
             }
             return false;
+        }
+
+        // Glass flies up all over the half that broke, where there is floor to break.
+        void HalfBreaks(HazardState hazard)
+        {
+            const int each = 5;
+            var foot = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            var into = new Vector2(hazard.Direction.X, hazard.Direction.Y);
+            var middle = ArenaFocus(hazard.Position);
+            float up = World.DreamHalf * 0.8f, wide = _dreamLook == 2 ? World.DreamCorridor * 0.8f : up;
+            for (int i = 0; i < each * each; i++)
+            {
+                int row = i / each;
+                var at = middle + new Vector3(((i % each) * 2f / (each - 1) - 1) * wide, (row * 2f / (each - 1) - 1) * up, 0);
+                if (Vector2.Dot(at - foot, into) < 0.5f) continue;
+                AddBossFx(BossFx.DemonGlass, at, new BossContext { Ramp = FxRamp.Violet, Size = 2.6f * Ppu });
+            }
         }
 
         // ---- The lances of the mirror crown: they stand two seconds where they fell and go to ash. ----

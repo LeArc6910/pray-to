@@ -387,6 +387,9 @@ namespace CoreSandbox
             // Hero Kyle's cuts (EB2): straight to the one spot they leave, and still there till the last has fallen.
             if (world.EyeOfCuts() is Vec2 eye && world.Hazards.Any(h => h.Safe && h.Group != 0 && world.Tick - h.StartTick >= reactionTicks))
             {
+                // Beside the lantern while a shadow burns on it (EB5).
+                if (world.StandInLight(player.Position) is Vec2 stand && Vec2.Distance(stand, player.Position) < 3)
+                    return Vec2.Distance(stand, player.Position) < 0.12f ? Vec2.Zero : (stand - player.Position).Normalized;
                 // Over a broken hall's holes the lantern (EB5) is reached along the ground.
                 if (Vec2.Distance(eye, player.Position) <= 0.4f) return Vec2.Zero;
                 return world.Bosses.Any(b => !b.IsDead && World.GroundGone(b)) && WayOver(world, player, at => Vec2.Distance(at, eye) < 0.8f, 40) is Vec2 round ? round : (eye - player.Position).Normalized;

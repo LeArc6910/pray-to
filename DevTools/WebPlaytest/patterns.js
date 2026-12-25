@@ -154,10 +154,10 @@ const Bosses = {
       { id: 'spear', name: '왕의 창', from: 1, wind: 0.9, seconds: 4.4, move: 'plan', near: [3, 9], say: '그림자가 선 발자국마다 내가 걸은 쪽으로 창이 솟는다. 돌아서 비워 둔 곳에 선다' },
       { id: 'spiral', name: '불의 나선', from: 1, wind: 0.9, seconds: 4.8, move: 'plan', near: [3, 9], say: '내가 돌던 쪽으로 돈다. 같은 쪽으로 돌다가 되감길 때 나온다' },
       { id: 'my_shade', name: '나의 그림자', from: 2, wind: 1.2, seconds: 5.0, move: 'plan', near: [3, 9], say: '멈추지 않고 걷는다. 그림자는 내가 지나온 길로 온다' },
-      { id: 'mirror_crown', name: '필살기: 거울 왕관', from: 2, wind: 2.0, seconds: 10.6, move: 'plan', near: [3, 9], say: '내 그림자와 그 거울상이 쫓아온다. 이어 내가 걸은 길과 그 건너편이 한꺼번에 터지니, 안 걸은 쪽을 남겨 둔다' },
+      { id: 'mirror_crown', name: '필살기: 거울 왕관', from: 2, wind: 1.5, seconds: 10.6, move: 'plan', near: [3, 9], say: '왕관과 그 거울상이 쫓아오고, 홀이 반씩 차례로 깨진다. 먼저 붉어진 반쪽이 깨지는 순간 그쪽으로 구르고, 이어 터지는 내 길과 건너편을 비껴 선다' },
       { id: 'lou_face', name: '루의 모습', from: 3, wind: 2.6, seconds: 4.2, move: 'stay', say: '아이일 때는 때리지 않는다. 때리면 왕이 회복한다' },
       { id: 'past_steps', name: '지난 걸음', from: 3, wind: 1.5, seconds: 4.5, move: 'plan', near: [3, 9], say: '내가 지나온 길을 기억해 피한다' },
-      { id: 'dawn', name: '필살기: 새벽이 오면', from: 3, wind: 1.6, seconds: 11.0, move: 'green', react: 0.4, say: '밤이 세 번. 빛은 갈수록 좁아지고 온 길은 탄다. 새 등불로 곧장 뛰고, 마지막 밤 뒤에도 멈추지 않는다' },
+      { id: 'dawn', name: '필살기: 새벽이 오면', from: 3, wind: 1.6, seconds: 11.0, move: 'green', react: 0.4, say: '밤이 세 번. 둘째 밤은 등불 빛의 가장자리에, 셋째 밤은 빛 밖에서 기다렸다가 그림자가 탄 뒤 굴러 들어간다. 마지막 밤 뒤에도 멈추지 않는다' },
     ],
   },
   void_devourer: {

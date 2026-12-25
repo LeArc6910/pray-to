@@ -4148,7 +4148,7 @@ async function shadow(browser) {
     // (boss_beats.csv): one mark after another, some of them coming again in violet.
     const uses = [
       ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.9, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
-      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', nameOf(id, 'mirror_crown'), 2.0, true, 2],
+      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', nameOf(id, 'mirror_crown'), 1.5, true, 2],
       ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', nameOf(id, 'dawn'), 1.6, true, 3],
     ];
     const slow = 0.3;

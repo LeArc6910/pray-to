@@ -164,7 +164,7 @@ namespace Game.Client
                 Attack("spear", 0.8f),
                 Attack("spiral", 0.8f),
                 Attack("my_shade", 1.2f),
-                Attack("mirror_crown", 2.2f),
+                Attack("mirror_crown", 1.5f),
                 Attack("lou_face", 2.6f),
                 Attack("past_steps", 1.5f),
                 (Attack("dawn", 1.6f).Item1, Attack("dawn", 1.6f).Item2.Concat(Run(DemonKingPose.Dazzled, 0.12f)).Concat(Run(DemonKingPose.Dazzled, 0.12f)).ToArray()),

@@ -100,6 +100,80 @@ namespace Game.Core.Tests
             foreach (var stand in ground) Assert.LessOrEqual(lit[stand].Count, 1, $"at {stand - boss.Home}");
         }
 
+        // The hall breaks a half at a time: no spot is spared by both, the first is gone before the second falls, and there is
+        // time between them for a walk over the crack and no more.
+        [Test]
+        public void TheHallBreaksAHalfAtATimeAndNoSpotIsSparedByBoth([Values(2, 3)] int phase, [Values(1ul, 5ul, 9ul)] ulong seed)
+        {
+            var world = Dreaming(out var boss, out _, phase, seed);
+            var ground = Ground(world, boss);
+            var struck = new Dictionary<string, List<Vec2>>();
+            var fell = new Dictionary<string, long>();
+            Assert.IsTrue(world.ForceAttack(boss, "mirror_crown"));
+            Run(world, 12, () =>
+            {
+                foreach (var half in Falling(world, boss).Where(h => Named(boss, h) is "split" or "other"))
+                {
+                    struck[Named(boss, half)] = ground.Where(s => world.StrikesAt(half, s)).ToList();
+                    fell[Named(boss, half)] = half.ResolveTick;
+                }
+            });
+            Assert.AreEqual(2, struck.Count);
+            Assert.AreEqual(ground.Count, struck["split"].Union(struck["other"]).Count());
+            foreach (var half in struck.Values) Assert.Less(half.Count, ground.Count);
+            Assert.That(fell["other"] - fell["split"], Is.InRange(World.Ticks(0.3f), World.Ticks(0.75f)));
+        }
+
+        // One's own shadow at the lantern: none the first night; the second it burns the middle and spares the rim; the third it
+        // burns all her light and past it, with too little time left to walk in from where it does not reach.
+        [Test]
+        public void TheirShadowBurnsAtTheLanternMoreEachNight([Values(1ul, 4ul, 7ul)] ulong seed)
+        {
+            var world = Dreaming(out var boss, out var player, 3, seed);
+            var burns = new List<(float Light, float Burn, float Before)>();
+            var nights = new List<int>();
+            Assert.IsTrue(world.ForceAttack(boss, "dawn"));
+            Run(world, 11, () =>
+            {
+                if (world.EyeOfCuts() is Vec2 light) player.Position = light;
+                var night = world.Hazards.Where(h => h.Source == boss.Id && h.Night).OrderBy(h => h.ResolveTick).FirstOrDefault();
+                if (night == null || nights.Contains(night.Group)) return;
+                nights.Add(night.Group);
+                var burn = world.Hazards.FirstOrDefault(h => h.Source == boss.Id && !h.Night && h.Damage > 0 && h.Beat == 0 && h.Group == night.Group);
+                burns.Add(burn == null ? (night.LightRadius, 0, 0) : (night.LightRadius, burn.Size, (night.ResolveTick - burn.ResolveTick) * World.TickSeconds));
+                if (burn == null) return;
+                Assert.Less(Vec2.Distance(burn.Position, night.LightAt), 0.01f);
+                var stand = world.StandInLight(player.Position);
+                Assert.IsNotNull(stand);
+                Assert.IsFalse(world.StrikesAt(burn, stand.Value), "where a bot waits");
+            });
+            Assert.AreEqual(3, burns.Count);
+            Assert.AreEqual(0, burns[0].Burn);
+            Assert.Greater(burns[1].Light - burns[1].Burn - World.PlayerRadius, 0.3f, "a rim to stand on");
+            Assert.Greater(burns[2].Burn, burns[2].Light);
+            Assert.Greater(burns[2].Burn + World.PlayerRadius - burns[2].Light, burns[2].Before * 4.5f, "farther than a walk");
+        }
+
+        // Someone said they were too easy to get out of the way of (2026-12-25): neither is walked through whatever the seed,
+        // and neither is easier than the hardest of his plain blows by the four measures together.
+        [Test]
+        public void NeitherIsWalkedThroughAndBothAreAboveHisPlainBlows([Values(2, 3)] int phase, [Values(1ul, 4ul, 8ul)] ulong seed)
+        {
+            var king = Bosses.Staged.Find(King);
+            var probe = PatternProbe.Stage(Gear.Data, Monsters.Shipped, king, seed);
+            probe.Ready(phase);
+            var all = king.Attacks.Where(a => a.InPhase(phase) && a.Damage > 0).Select(a => probe.Measure(a.Id)).ToList();
+            float plain = all.Where(r => !r.Strong).Max(r => r.Points);
+            foreach (var r in all.Where(r => r.Strong))
+            {
+                TestContext.WriteLine($"{r.Id} {phase}: {r.Points} over {plain}, rolls {r.Rolls}, spare {r.Slack}, caught {r.Caught}");
+                Assert.IsTrue(r.Survivable, r.Id);
+                Assert.AreEqual(1, r.Rolls, $"{r.Id}: a roll it takes");
+                Assert.Less(r.Slack, 0, $"{r.Id}: no time to spare");
+                Assert.GreaterOrEqual(r.Points, plain, r.Id);
+            }
+        }
+
         // There is always ground to go to, and no more on the wire than it carries.
         [Test]
         public void ThereIsAlwaysGroundLeftAndNoMoreThanSixteenAtOnce([Values("mirror_crown 2", "mirror_crown 3", "dawn 3")] string which, [Values(1ul, 5ul, 9ul)] ulong seed)

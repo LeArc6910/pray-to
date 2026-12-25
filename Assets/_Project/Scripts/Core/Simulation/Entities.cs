@@ -1228,6 +1228,8 @@ namespace Game.Core
         internal long NightTick { get; set; }
         internal BossAttack NightAttack { get; set; }
         internal Vec2 NightLight { get; set; }
+        // The one before that, in the same dawn.
+        internal Vec2? NightBefore { get; set; }
         internal HashSet<int> NightStruck { get; } = new HashSet<int>();
         // Charges still to come after this one (an attack with count runs that many in a row).
         internal int ChargesLeft { get; set; }
