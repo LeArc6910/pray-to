@@ -110,6 +110,13 @@ namespace Game.Client
             }
         }
 
+        // The feet set as the button goes down, before the blow itself has come.
+        static void BerserkerBrace(List<FxStamp> o, float t, int seed, float cx, float cy)
+        {
+            BerserkerDrops(o, 3, t, 0, 0.22f, 3, 11, seed + 61, cx, cy, 160, 90);
+            Puffs(o, FxRamp.Dust, 3, t, 0, 0.3f, 3, 11, seed + 60, 5, 0.6f, cx, cy, 2);
+        }
+
         // The floor shoved outward: a ring that has come apart into arcs, never a clean circle.
         static void BerserkerShove(List<FxStamp> o, FxRamp ramp, float t, float at, float reach, float life, float cx, float cy, int seed)
         {
@@ -152,6 +159,7 @@ namespace Game.Client
                         if (u <= 0 || u >= 1) continue;
                         Put(o, FxShape.Broken, k == 1 ? FxRamp.Dust : Blood, SkillFxArt.Even(14 + 46 * Out(u)), SkillFxArt.BrokenFrame(u < 0.4f ? 3 : 2, 5 + k, k * 3 + (int)(u * 3)), 0, 2, 1 - u * u, 0, true);
                     }
+                    BerserkerBrace(o, t, seed, c.AwayX, c.AwayY);
                     BerserkerGround(o, t, roar, 0.78f, 15, 5, 0, 0, 360, seed * 31, seed);
                     Fly(o, FxShape.Chunk, FxRamp.Dust, 3, 4 + (seed & 3), 6, t, roar + 0.02f, 0.42f, 8, 24, seed, 11, 0, 0, 0);
                     BerserkerSteam(o, t, roar, 0.86f, 6, 16, 20, 10, seed, c.AwayX, c.AwayY + 8);
@@ -178,12 +186,13 @@ namespace Game.Client
                         Put(o, FxShape.Streak, Blood, 8 + (int)(6 * p), u < 0.4f ? 3 : u < 0.7f ? 2 : 1, bx + ax * p, by + ay * p + high, 1 - u * u, tilt);
                         if (i % 2 == 0) Put(o, FxShape.Dot, Blood, 2, 2, bx + ax * p - 3, by + ay * p + high - 12 * u, 1 - u);
                     }
-                    return 0.56f;
+                    return 0.54f;
                 }
                 // 8: the palm drawn down the blade, the fist closed on it, and the heart that answers, twice.
                 case "bloodthirst":
                 {
                     float sx = c.AwayX, sy = c.AwayY, px = sx + dx * 6 - dy * 2, py = sy + 8 + dy * 6 + dx * 2;
+                    BerserkerBrace(o, t, seed, sx, sy);
                     if (In(t, 0.06f, 0.24f))
                     {
                         float u = U(t, 0.06f, 0.18f);
@@ -223,6 +232,7 @@ namespace Game.Client
                 {
                     const float one = 0.08f, two = 0.26f, stands = 0.46f;
                     float sx = c.AwayX, sy = c.AwayY;
+                    BerserkerBrace(o, t, seed, sx, sy);
                     for (int k = 0; k < 6; k++)
                     {
                         // Six rough plates, slammed in from outside, settling closer at the second blow, thrown wide at the last.
@@ -247,6 +257,7 @@ namespace Game.Client
                 {
                     const float down = 0.09f, stamp = 0.36f, life = 1.16f;
                     float hx = dx * R * 0.55f, hy = dy * R * 0.55f;
+                    BerserkerBrace(o, t, seed, 0, 0);
                     if (In(t, 0.05f, 0.2f))
                     {
                         // The fall of the blade, a broad stroke straight down the way faced.
@@ -318,6 +329,7 @@ namespace Game.Client
             int seed = c.Seed;
             float reach = c.Length > 0 ? Math.Max(12, c.Length - 6) : ChainReach, x0 = dx * 7, y0 = 6 + dy * 7;
             float tip = t < bites ? reach * U(t, thrown, bites) : t < first ? reach : t < second ? reach * (1 - 0.45f * Out(U(t, first, first + 0.09f))) : reach * 0.55f * (1 - Out(U(t, second, home)));
+            BerserkerBrace(o, t, seed, 0, 0);
             if (In(t, thrown, home) && tip > 6)
             {
                 // Links, turned face and edge by turns: slack and waving on the way out, a bar when it bites, jumping at each haul.
