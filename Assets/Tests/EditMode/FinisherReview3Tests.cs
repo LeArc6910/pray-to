@@ -325,9 +325,9 @@ namespace Game.Core.Tests
                 bool Burst(Hazard h) => h.Source == boss.Id && h.Cause > 0 && warden.Attacks[h.Cause - 1].Id == "core_burst" && h.Damage > 0;
                 var seen = new System.Collections.Generic.HashSet<Hazard>(world.Hazards);
                 long landed = -1, next = -1;
-                for (int i = 0; i < World.Ticks(12) && next < 0; i++)
+                for (int i = 0; i < World.Ticks(20) && next < 0; i++)
                 {
-                    // Behind the pillar's shade, then out of it as the burst lands.
+                    // Its last beat lands some ten seconds in.
                     if (world.Hazards.Any(Burst)) landed = world.Tick;
                     if (landed >= 0 && world.Hazards.Any(h => !seen.Contains(h) && Plain(h))) next = world.Tick;
                     foreach (var h in world.Hazards) seen.Add(h);

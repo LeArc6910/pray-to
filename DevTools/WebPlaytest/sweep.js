@@ -877,7 +877,7 @@ async function patterns(browser) {
   await game.wait(1200);
   await game.send('equip void_sword void_helmet void_armor void_boots; heal');
   const uses = [
-    ['cave_warden', 'shockwave', '충격파(고리: 보스 곁은 안전)'], ['cave_warden', 'rock_trail', '바위 줄기(차례로 터지는 원)'],
+    ['cave_warden', 'shockwave', '둘레 도미노(둘레의 기둥이 차례로 쓰러진다)'], ['cave_warden', 'rock_trail', '기둥 줄 눕히기(기둥 줄이 옆으로 눕는다)'],
     ['crystal_queen', 'crystal_cross', '수정 십자(닿은 수정마다 네 갈래)'], ['crystal_queen', 'venom_share', '왕관의 빛(마주 선 수정 둘)'], ['crystal_queen', 'shard_ring', '수정 가시(꺾여 도는 세모 빛)'],
     ['void_lord', 'event_horizon', '사건의 지평선(문이 삼킴)'],
     ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(물가가 세 번 밀려온다)'],
@@ -1308,35 +1308,53 @@ async function warden(browser) {
   check(!!woke, `무너진 신전 아레나에서 깨면 "동굴 수호자" 이름 카드나 배너 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(4500);
   await game.shot('warden-awake', '깨어난 동굴 수호자');
-  // [attack, name, telegraph seconds, strong]
-  const uses = [
-    ['slam', '내려찍기(두 주먹을 머리 위로)', 1.0, false],
-    ['sweep', '휩쓸기(한 주먹을 뒤로 크게 젖힘, 부채꼴 바닥 표시)', 0.9, false],
-    ['rock_burst', '돌 파편(팔로 핵을 감쌈)', 0.6, false],
-    ['quake', '바위 솟기(한 발을 높이 듦, 발밑에 기둥)', 1.1, false],
-    ['charge', '돌진(머리를 낮춤)', 1.0, false],
-    ['shockwave', '충격파(두 주먹을 발밑에)', 1.2, false],
-    ['rock_trail', '바위 줄기(주먹을 낮게 끌어옴)', 0.8, false],
-    ['meteor', '낙석(천장을 올려침)', 1.2, false],
-    ['core_burst', '핵 폭주(필살기, 경고, 기둥 그늘만 안전)', 1.6, true],
+  // [attack, name, seconds until its first beat lands, strong, what must have been counted by its end], by the phase it is
+  // used in. Every blow raises pillars and topples them, and most move them once they lie there (Docs/Bosses.md 동굴 수호자).
+  const byPhase = [
+    [1, 0, [
+      ['slam', '기둥 박아 넘기기', 1.1, false, ['wardenPillarsFell', 'wardenHeels']],
+      ['sweep', '줄줄이 쓰러뜨리기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
+      ['rock_burst', '누운 기둥 굴리기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
+      ['rock_trail', '기둥 줄 눕히기', 0.9, false, ['wardenPillarsFell', 'wardenRolls']],
+    ]],
+    [2, 0.36, [
+      ['quake', '끌어 무너뜨리기', 1.1, false, ['wardenPillarsFell', 'wardenRolls']],
+      ['shockwave', '둘레 도미노', 1.2, false, ['wardenPillarsFell', 'wardenRolls']],
+      ['charge', '기둥 사이 돌진', 1.0, false, []],
+      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
+    ]],
+    [3, 0.33, [
+      ['meteor', '천장 기둥', 1.1, false, ['wardenPillarsFell']],
+      ['core_burst', '핵 폭주(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
+    ]],
   ];
-  for (const [attack, name, telegraph, strong] of uses) {
-    await game.send('heal; clear');
-    await game.wait(1500);
-    await game.send(`heal; boss cave_warden use ${attack}`);
-    await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
-    if (attack !== 'rock_burst') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
-    check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
-    await game.shot(`warden-${attack}`, `${name} 전조`);
-    await game.wait(Math.round(telegraph * 300) + 160);
-    await game.shot(`warden-${attack}-hit`, `${name} 떨어진 순간`);
+  for (const [phase, hurt, uses] of byPhase) {
+    if (phase > 1) {
+      await game.send(`heal; clear; boss cave_warden hurt ${hurt}`);
+      await game.wait(800);
+      if (phase === 2) await game.shot('warden-phase2', '2페이즈 포효(팔을 활짝)');
+      await game.until(t => t.bossPhase === phase, 6000);
+      await game.wait(2500);
+    }
+    for (const [attack, name, first, strong, counts] of uses) {
+      await game.send('heal; clear');
+      await game.wait(1500);
+      const before = await game.state();
+      await game.send(`heal; boss cave_warden use ${attack}`);
+      await game.wait(Math.round(first * 700));
+      const s = await game.state();
+      check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await game.shot(`warden-${attack}`, `${name} 전조`);
+      if (counts.length === 0) { await game.wait(1200); await game.shot(`warden-${attack}-hit`, `${name} 떨어진 순간`); continue; }
+      const fell = await game.until(t => t.wardenPillarsFell > before.wardenPillarsFell, 9000);
+      await game.shot(`warden-${attack}-hit`, `${name}: 기둥이 넘어진 순간`);
+      const done = await game.until(t => counts.every(c => t[c] > before[c]), 9000) || await game.state();
+      check(!!fell && counts.every(c => done[c] > before[c]), `${name}: ${counts.map(c => `${c} ${before[c]} → ${done[c]}`).join(', ')}`);
+      await game.shot(`warden-${attack}-end`, `${name} 마지막`);
+      await game.wait(2500);
+    }
   }
-  await game.send('heal; clear; boss cave_warden hurt 0.36');
-  await game.wait(800);
-  await game.shot('warden-phase2', '2페이즈 포효(팔을 활짝)');
-  await game.send('heal; clear; boss cave_warden hurt 0.33');
-  await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('cave_warden') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
   await game.shot('warden-phase3', '3페이즈(핵이 붉게 달아오른다)');
@@ -2200,7 +2218,7 @@ async function finishers(browser) {
     ['crown_wraith', 'storm_brand', '번개 낙인', false, false],
     // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, used in phase 2 (their boosts are
     // phase 2's), each weak, with no green over it (사람 결정: 초록은 기둥 그늘·화산 폭발 바위만).
-    ['cave_warden', 'rockfall', '낙반', true, false, 2],
+    ['cave_warden', 'rockfall', '신전 무너뜨리기', true, false, 2],
     ['crystal_queen', 'prison', '수정 감옥', true, false, 2],
     ['lava_titan', 'rift', '대지 균열', true, false, 2],
     ['void_lord', 'event_collapse', '사건 붕괴', true, false, 2],
@@ -2399,8 +2417,7 @@ async function ground(browser) {
 }
 
 // ---------------------------------------------------------------- 기둥·광맥·결계 (2026-11-28, R2b, Docs/Bosses.md 기둥·광맥·벽 돌기)
-// The cave warden's pillars (its rock trail leaves one, phase 2 stands two, its rock rise lifts one under the feet), its
-// core bare when stunned, and its core overload lighting the shadows behind pillars as the only safe ground; the vein
+// The cave warden's pillars (its blows raise them and topple them, phase 2 stands two), its core bare when stunned; the vein
 // eater's vein, its run through the wall (away, the spot shaking, then out throwing) and the vein eaten (rage); the
 // samurai's ring of petals and the silk mother's curtain of webs in phase 3. PC; the phone for pillars and the petals.
 async function props(browser) {
@@ -2417,10 +2434,9 @@ async function props(browser) {
     let s;
     if (pc) {
       await game.send('heal; clear; boss cave_warden use rock_trail');
-      await game.wait(1800);
-      s = await game.state();
-      check(s.pillars >= 1 && s.pillarsShown >= 1, `바위 줄기 끝에 기둥이 선다 (기둥 ${s.pillars}, 그림 ${s.pillarsShown})`);
-      await game.shot('props-pillar-trail', '바위 줄기 끝의 바위 기둥');
+      s = (await game.until(t => t.pillars >= 1 && t.pillarsShown >= 1, 3000)) || await game.state();
+      check(s.pillars >= 1 && s.pillarsShown >= 1, `기둥 줄 눕히기: 바닥에서 기둥이 솟아 선다 (기둥 ${s.pillars}, 그림 ${s.pillarsShown})`);
+      await game.shot('props-pillar-trail', '기둥 줄 눕히기: 솟은 돌기둥');
     }
     await game.send('heal; clear; boss cave_warden hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
@@ -2431,23 +2447,13 @@ async function props(browser) {
     if (pc) {
       await game.send('heal; boss cave_warden use quake');
       await game.wait(1500);
-      await game.shot('props-pillar-rise', '바위 솟기: 발밑에서 기둥이 솟는다(첫 번은 피해 없음)');
+      await game.shot('props-pillar-rise', '끌어 무너뜨리기: 기둥이 솟는다');
       await game.send('heal; boss cave_warden stun');
       await game.wait(400);
       s = await game.state();
       check(s.bossState === 'Stun', `기둥에 박히면 기절 (${s.bossState})`);
       await game.shot('props-core', '기절: 가슴 바위가 떨어져 핵이 드러난다');
       await game.wait(2200);
-      await game.send('heal; clear; boss cave_warden hurt 0.33');
-      await game.until(t => t.bossPhase === 3, 4000);
-      await game.wait(2500);
-      await game.send('heal; clear; boss cave_warden use core_burst');
-      // Its wind-up is 1.28 s in phase 3: look while it is still coming, not as it lands.
-      await game.wait(500);
-      s = await game.state();
-      check(s.pillars >= 1 && s.shadesShown >= 1, `핵 폭주: 기둥 그늘에 초록 안전 표시 (기둥 ${s.pillars}, 안전 ${s.shadesShown})`);
-      await game.shot('props-cover', '핵 폭주(필살기): 기둥 뒤 그늘만 안전');
-
       await game.send('heal; clear; goto boss vein_eater');
       await game.until(t => has(t.banner, '그룸') || has(t.entrance, '그룸'), 8000, game.texts);
       await game.wait(4500);

@@ -59,7 +59,7 @@ namespace Game.Core.Tests
         {
             var expected = new (string Boss, string Id, AttackShape Shape)[]
             {
-                ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
+                ("cave_warden", "rockfall", AttackShape.Beats), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
                 ("void_lord", "event_collapse", AttackShape.Beats), ("tide_serpent", "abyss_roar", AttackShape.Beats), ("antlion", "swallow", AttackShape.Beats),
                 ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Beats), ("shrine_samurai", "renka", AttackShape.Beats),
             };
@@ -76,13 +76,12 @@ namespace Game.Core.Tests
                 if (shape == AttackShape.Beats) Assert.GreaterOrEqual(attack.Beats.Min(b => b.Tell), 0.8f, id + ": every beat of it warned of");
                 else Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
-            // What each needs of the sheet: the rockfall raises pillars and comes thrice; the rift leaves cracks; the
+            // What each needs of the sheet: the rockfall lays three pillars and shakes the hall three times (CaveWardenUltimateTests); the rift leaves cracks; the
             // collapse pushes out of its safe middle; the swallow comes down on them in turn; the cavalry is three ranks with
             // gaps; the procession is copied by images; the lotus flashes are one, two and three cuts,
             // each lot of them followed by the lotuses.
             var warden = Bosses.Shipped.Find("cave_warden").Attacks.Single(a => a.Id == "rockfall").ForPhase(2);
-            Assert.AreEqual(PoolKind.Pillar, warden.Pool);
-            Assert.AreEqual(2, warden.Repeat);
+            Assert.AreEqual(3, warden.Beats.Count(b => b.Id.StartsWith("shatter")));
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
             // It pulls in while he winds up, and all but the strip behind one door goes, time after time (Docs/BossUltimate.md 5).

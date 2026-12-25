@@ -253,7 +253,8 @@ namespace Game.Client
             if (element.HasValue && BlowOf(hazard).Boss == CrystalQueenId) ramp = BossEffects.QueenFloor(element.Value);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             // The ember twin's blows burn even the frost half's ice: their scar is embers, not the cracks of ice.
-            var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : StuffAt(hazard.Position);
+            // The warden's fall on its own temple's flagstones, whatever land that was built in.
+            var stuff = element == FxRamp.Fire && IsGateTwin(_bossInView?.Id) ? FloorStuff.Ember : (element == FxRamp.Dust || element == FxRamp.MossStone) && _bossInView?.Id == WardenId ? FloorStuff.Sand : StuffAt(hazard.Position);
             int pieces = 0;
             // A finisher's blow (F1): a bigger allowance and a scar that lasts (WorldView.Finisher.cs).
             bool finisher = FinisherBlow(hazard);
@@ -293,8 +294,9 @@ namespace Game.Client
             else if (hazard.Beat != 0 && BlowOf(hazard).Boss == CrownWraithId) HazardArt.WaltzScar(field, hazard.Id, scar.Buffer, true);
             else if (MarchOf(hazard) is HazardArt.Tread tread) HazardArt.TreadScar(field, tread, hazard.Id, scar.Buffer, true);
             else if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
-            else // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
-            if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
+            // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
+            else if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
+            else if (BlowOf(hazard).Boss == WardenId) WardenArt.TempleScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });

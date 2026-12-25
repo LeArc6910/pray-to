@@ -37,7 +37,7 @@ namespace Game.Client
         const float ReactionSeconds = 0.35f;
         const float LeadSeconds = 0.4f;
         const float TailSeconds = 0.7f;
-        const float MostSeconds = 9;
+        const float MostSeconds = 13;
         const int Tries = 10;
         static readonly float[] Fades = { 0.5f, 1, 0 };
         const float PairApart = 5;

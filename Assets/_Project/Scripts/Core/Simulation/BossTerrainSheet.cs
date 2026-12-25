@@ -103,6 +103,10 @@ namespace Game.Core
         Step,
         // The mad general's drummer (World.MadGeneral.cs): struck down, the company's next step comes a beat late.
         Drummer,
+        // A pillar of the cave warden's that has fallen and lies there (World.CaveWarden.Lying.cs): round its middle, its
+        // radius half its length, Order which way its head lies, Lit while it is in the air. Walked over; stood on, the
+        // shaking of the floor does not reach one.
+        Fallen,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

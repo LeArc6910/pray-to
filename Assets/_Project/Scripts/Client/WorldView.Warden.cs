@@ -148,6 +148,15 @@ namespace Game.Client
                 }
             }
 
+            TrackWardenMarks();
+            // Wound up again for every blow it makes itself (WorldView.Warden.Pillars.cs).
+            if (!dead && !Entering(body) && attack != null && attack.Shape == AttackShape.Beats && (body.BossState == BossState.Telegraph || body.BossState == BossState.Recover || body.BossState == BossState.Approach))
+            {
+                bool swings = WardenStrokePose(ref sector, ref pose, ref frame);
+                // Between them it only stands: the blow its attack is known by is one of them.
+                if (!swings && !moving && body.BossState != BossState.Approach) (pose, frame) = (WardenPose.Idle, Mathf.FloorToInt(Time.time * 2.2f) % WardenArt.FramesOf(WardenPose.Idle));
+            }
+
             // The body turns with the motion: away from the viewer as a fist is drawn back, round toward the viewer as
             // the sweep comes across.
             sector = Twist(sector, WardenArt.TwistOf(pose, frame));
@@ -258,6 +267,7 @@ namespace Game.Client
             if (boss != "cave_warden") return false;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Dust, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width };
+            if (BeatOf(hazard) is BossBeat beat) return WardenBeatLanded(hazard, beat);
             switch (id)
             {
                 case "slam":

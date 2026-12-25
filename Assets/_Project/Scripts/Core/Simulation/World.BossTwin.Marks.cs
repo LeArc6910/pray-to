@@ -109,6 +109,7 @@ namespace Game.Core
         // lands first.
         public bool TintSpares(Hazard hazard, Vec2 at)
         {
+            if (hazard.SparesLying && OnFallen(hazard.Source, at)) return true;
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
             // Behind the lava titan's stones (World.LavaTitan.cs).
             if (hazard.SparedOn == BossFloor.Shaded) return boss.Device?.Spares(hazard, at) == true;

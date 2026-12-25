@@ -131,6 +131,14 @@ namespace Game.Client
         internal int ShadesShown => _view?.ShadesShown ?? 0;
         internal int TrenchTiles => _view?.TrenchTiles ?? 0;
         internal int LoadsShown => _view?.LoadsShown ?? 0;
+        // The cave warden's pillars drawn up and lying, and how many so far fell, were kicked up at the foot, were moved as
+        // they lay and were broken.
+        internal int WardenPillarsUp => _view?.WardenPillarsUp ?? 0;
+        internal int WardenPillarsDown => _view?.WardenPillarsDown ?? 0;
+        internal int WardenPillarsFell => _view?.WardenPillarsFell ?? 0;
+        internal int WardenHeels => _view?.WardenHeels ?? 0;
+        internal int WardenRolls => _view?.WardenRolls ?? 0;
+        internal int WardenShatters => _view?.WardenShatters ?? 0;
         // R3: threads, walls of water and drags drawn now.
         internal int ThreadsShown => _view?.ThreadsShown ?? 0;
         internal int CrystalsLit => _view?.CrystalsLit ?? 0;

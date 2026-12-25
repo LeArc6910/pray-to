@@ -69,6 +69,7 @@ namespace Game.Client
             if (boss == null) return;
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             SurgeWarns(hazard, progress);
+            if (boss == "cave_warden") WardenWarns(hazard, progress);
             // The crystal queen's rain and hail: each crystal's shadow, then the crystal itself.
             if (boss == CrystalQueenId && !QueenWarns(hazard, progress) && (attack == "crystal_rain" || attack == "shard_hail"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Big = attack == "shard_hail", Ramp = FxRamp.Crystal }, at));

@@ -18,11 +18,16 @@ namespace Game.Core.Tests
             public World World => Host.World;
             public Player Player => World.FindPlayer(Client.PlayerId);
 
-            public Table(params string[] classes)
+            readonly BossData _bosses;
+
+            public Table(params string[] classes) : this(Bosses.Shipped, classes) { }
+
+            public Table(BossData bosses, params string[] classes)
             {
+                _bosses = bosses;
                 Host = new WorldHost(7, Monsters.Shipped, Gear.Data, new HostConfig { StarterGear = new[] { "obsidian_sword", "obsidian_armor" } },
-                    new WorldConfig { EnemyTarget = 0 }, Bosses.Shipped, Classes.Shipped, Tiles.Shipped);
-                Client = new WorldClient("key", "앨리스", Monsters.Shipped, Bosses.Shipped, Gear.Data, Classes.Shipped, classes, Tiles.Shipped);
+                    new WorldConfig { EnemyTarget = 0 }, bosses, Classes.Shipped, Tiles.Shipped);
+                Client = new WorldClient("key", "앨리스", Monsters.Shipped, bosses, Gear.Data, Classes.Shipped, classes, Tiles.Shipped);
                 Host.Receive(1, Client.JoinMessage());
                 Deliver();
                 Tick();
@@ -56,7 +61,7 @@ namespace Game.Core.Tests
             // A boss of the shipped sheet set down by the player and brought to where it picks its attacks.
             public Boss Wake(string id)
             {
-                var boss = World.PlaceBoss(Bosses.Shipped.Bosses.First(b => b.Id == id), Player.Position + new Vec2(0, 3), 9);
+                var boss = World.PlaceBoss(_bosses.Bosses.First(b => b.Id == id), Player.Position + new Vec2(0, 3), 9);
                 boss.MaxHealth = boss.Health = 1e7f;
                 for (int i = 0; i < 20 * World.TicksPerSecond && (boss.State == BossState.Dormant || boss.State == BossState.Enter); i++) Tick();
                 Player.Health = Player.Stats.MaxHealth;
@@ -70,12 +75,17 @@ namespace Game.Core.Tests
             return Math.Min(d, 2 * MathF.PI - d);
         }
 
-        [TestCase("cave_warden", "rock_burst")]
-        public void ABurstAllRoundStartsWhereTheWindUpSaidItWould(string bossId, string attackId)
+        // No shipped boss throws shots all round of itself any more (the warden's and the queen's became patterns of beats,
+        // 2026-12-25), so a dummy does, as they did.
+        static BossData Rounder() => Bosses.Parse(Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10\n",
+            Bosses.AttacksHeader + "dummy,round,둘레 터짐,,burst,self,0.6,51,0.3,,,,10,,7,1.0,20,\n");
+
+        [Test]
+        public void ABurstAllRoundStartsWhereTheWindUpSaidItWould()
         {
-            var table = new Table();
-            var boss = table.Wake(bossId);
-            Assert.IsTrue(table.World.ForceAttack(boss, attackId), boss.State.ToString());
+            var table = new Table(Rounder());
+            var boss = table.Wake("dummy");
+            Assert.IsTrue(table.World.ForceAttack(boss, "round"), boss.State.ToString());
             table.Settle();
 
             // Settled as the wind-up began, and the client sees the same angle while it lasts.
@@ -163,12 +173,12 @@ namespace Game.Core.Tests
         {
             int[] Run()
             {
-                var table = new Table();
-                var boss = table.Wake("cave_warden");
+                var table = new Table(Rounder());
+                var boss = table.Wake("dummy");
                 var steps = new List<int>();
                 for (int i = 0; i < 4; i++)
                 {
-                    Assert.IsTrue(table.World.ForceAttack(boss, "rock_burst"));
+                    Assert.IsTrue(table.World.ForceAttack(boss, "round"));
                     steps.Add(boss.AimStep);
                     table.Tick(7);
                 }

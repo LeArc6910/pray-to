@@ -80,7 +80,7 @@ namespace Game.Core
                         return new RunningSand();
 
                     case "cave_warden":
-                        return null;
+                        return new WardenPillars();
 
                     default:
                         return null;
