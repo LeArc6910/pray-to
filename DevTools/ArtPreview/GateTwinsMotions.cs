@@ -35,6 +35,7 @@ namespace Game.Client
                 ("roar", rest.Concat(Run(GateTwinsPose.Roar, 0.06f, 0, GateTwinsArt.RoarRise - 1)).Concat(Run(GateTwinsPose.Roar, 0.08f, GateTwinsArt.RoarRise)).Concat(Run(GateTwinsPose.Roar, 0.08f, GateTwinsArt.RoarRise)).ToArray()),
                 ("downed (0 to 1)", Run(GateTwinsPose.Downed, 10f / GateTwinsArt.FramesOf(GateTwinsPose.Downed))),
                 ("revive", new[] { (GateTwinsPose.Downed, 0, 0.3f) }.Concat(Blow(GateTwinsPose.Revive)).ToArray()),
+                ("broken (a finisher dodged)", rest.Concat(Run(GateTwinsPose.Broken, 0.06f, 0, GateTwinsArt.BrokenFall - 1)).Concat(Run(GateTwinsPose.Broken, 0.16f, GateTwinsArt.BrokenFall)).ToArray()),
                 ("die", rest.Concat(Blow(GateTwinsPose.Die)).ToArray()),
             };
             if (!ember)
@@ -176,6 +177,7 @@ namespace Game.Client
                 (GateTwinsPose.ShardPlant, Strike(GateTwinsPose.ShardPlant), false), (GateTwinsPose.CinderFall, Strike(GateTwinsPose.CinderFall), true),
                 (GateTwinsPose.MirrorBeam, Strike(GateTwinsPose.MirrorBeam), false), (GateTwinsPose.WallBack, Last(GateTwinsPose.WallBack), true),
                 (GateTwinsPose.VowCross, Last(GateTwinsPose.VowCross), false), (GateTwinsPose.VowCross, Last(GateTwinsPose.VowCross), true),
+                (GateTwinsPose.Broken, GateTwinsArt.BrokenFall, false), (GateTwinsPose.Broken, GateTwinsArt.BrokenFall, true),
             };
             int W = GateTwinsArt.Width, H = GateTwinsArt.Height;
             var turn = new PixelImage(ways.Length * W, poses.Length * H);

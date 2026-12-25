@@ -306,10 +306,6 @@ namespace Game.Client
             // The ougi's second cut (finisher review B: round itself, then all but its side) has its picture too.
             ("shrine_samurai", "ougi_ring") => OwnOf(boss, "ougi"),
             ("shrine_samurai", "ougi") => new OwnFinisher(BossFx.SamuraiGather, FxAt.Feet, 8, BossFx.SamuraiFlash, FxAt.Feet, 8, BossFx.SamuraiPetals, 8, count: 9, afterDelay: 0.3f),
-            // The twins' two borrow others' pictures (Docs/Bosses.md 쌍둥이): the queen's stars for the mirrors' light, the
-            // knight's judgement for the vow at the gate.
-            ("gate_twins", "frost_mirror") => new OwnFinisher(BossFx.QueenGather, FxAt.Feet, 0, BossFx.QueenStars, FxAt.Landing, 3, BossFx.QueenBloom, 3, count: 6),
-            ("gate_twins", "door_vow") => new OwnFinisher(BossFx.KnightGather, FxAt.Middle, 3, BossFx.KnightJudgement, FxAt.Middle, 7, BossFx.KnightRift, 7, lift: 1.4f),
             // The colossus's two: the hours lit until the hands meet, the bell over the hall, the face left with its hands
             // stopped; when it stops time (count 1) the hours go cold.
             ("royal_colossus", "noon_bell") => new OwnFinisher(BossFx.ColossusHours, FxAt.Heart, 4, BossFx.ColossusToll, FxAt.Feet, 0, BossFx.ColossusStopped, 6, lift: 2.4f),

@@ -262,7 +262,7 @@ namespace Game.Client
             else if (!_vowBegun)
             {
                 _vowBegun = true;
-                if (_vowTaught++ < BrandTeachings) ShowBanner("표식과 반대 색 칸에 서라. 문이 닫힐 때마다 색이 바뀐다");
+                if (_vowTaught++ < BrandTeachings) ShowBanner("표식과 반대 색 빛줄기에 서라. 문이 닫힐 때마다 색이 바뀐다");
             }
             if (_twinTold.Count > 400) _twinTold.RemoveWhere(id => !_marshalMarks.ContainsKey(id));
         }

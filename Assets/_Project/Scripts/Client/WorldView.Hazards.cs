@@ -156,6 +156,12 @@ namespace Game.Client
             layer.Renderer.enabled = hazard.Warning != AttackWarning.Hidden;
             if (!layer.Renderer.enabled) return;
             WarnCount++;
+            // The doors of the twins' vow are drawn by its place, in their order.
+            if (VowDraws(hazard))
+            {
+                layer.Renderer.enabled = false;
+                return;
+            }
             int step = Mathf.Clamp(Mathf.FloorToInt(progress * HazardArt.FillSteps), 0, HazardArt.FillSteps);
             // The last of its time it blinks whole (not with motion reduced: it stays at its brighter half).
             bool blink = progress > HazardArt.BlinkFrom && (Settings.ReduceMotion || (int)(Time.time * 25) % 2 == 0);
@@ -166,10 +172,12 @@ namespace Game.Client
             // A storm's red leaves out the ground that is safe from it, and is drawn anew when that ground changes.
             bool storm = hazard.Beat != 0 && IsStorm(BeatOf(hazard));
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : 0);
+            DimGlassMark(layer, hazard);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
             if (storm) CutShelters(layer, hazard);
+            RimeEdge(layer, hazard);
             Upload(layer);
         }
 
