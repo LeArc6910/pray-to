@@ -189,8 +189,8 @@ const Bosses = {
       { id: 'swallow', file: 'belly', name: '삼켜졌을 때', from: 1, wind: 1.0, seconds: 5.5, move: 'stay', mash: true, setup: 'goto whale', say: '뱃속에서 공격을 연타하면 뱉어 낸다. 동료는 목을 때려 준다' },
       { id: 'star_ring', name: '별자리', from: 2, wind: 0.9, seconds: 6.6, move: 'plan', isle: true, setup: 'goto isle 0', say: '별이 켜진 차례대로 꺼진다. 먼저 꺼진 선 쪽으로 넘어가고, 마지막 별은 구멍이 된다' },
       { id: 'isle_crash', name: '섬 덮치기', from: 2, wind: 1.8, seconds: 4.8, move: 'plan', isle: true, setup: 'goto isle 1', say: '뒤따라 떨어지는 섬 조각을 피한다. 조각이 내려앉은 자리에 섰다가, 가라앉기 전에 나온다' },
-      { id: 'star_breath', name: '필살기: 별의 숨', from: 2, wind: 1.8, seconds: 6.5, move: 'plan', isle: true, setup: 'goto isle 0', say: '도는 숨의 뒤를 따라 돌며, 구멍에서 솟는 별기둥과 떨어지는 별 사이로 다닌다' },
-      { id: 'world_swallow', name: '필살기: 세계 삼키기', from: 3, wind: 1.8, seconds: 7.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '양쪽에서 다무는 턱 사이로 들어갔다가, 목구멍이 삼키기 전에 다문 자리로 구른다' },
+      { id: 'star_breath', name: '필살기: 별의 숨', from: 2, wind: 1.3, seconds: 12.5, move: 'plan', isle: true, setup: 'goto isle 0', say: '도는 숨의 꼬리를 따라 돈다. 별이 꺼진 쪽은 구멍이 되니 그 앞에서 건너고, 끝에는 한가운데를 비운다' },
+      { id: 'world_swallow', name: '필살기: 세계 삼키기', from: 3, wind: 1.8, seconds: 9.2, move: 'plan', isle: true, setup: 'goto isle 0', say: '턱 사이로 들어갔다가, 목구멍이 삼키기 전에 방금 다문 자리로 구른다. 세 번 다물 때마다 틈이 좁아진다' },
     ],
   },
 };
