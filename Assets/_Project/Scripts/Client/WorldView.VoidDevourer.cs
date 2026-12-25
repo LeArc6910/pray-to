@@ -95,7 +95,7 @@ namespace Game.Client
                 _whitePage.SetPixels32(_white);
                 _whitePage.Apply(false, false);
                 _drawnAt = Time.unscaledTime;
-                _apart = Mathf.Clamp((Time.realtimeSinceStartup - began) * 8, Lively ? 1 / 24f : 1 / 12f, 1 / 6f);
+                _apart = Mathf.Clamp((Time.realtimeSinceStartup - began) * 8, Lively ? 1 / 40f : 1 / 12f, 1 / 6f);
                 Drawn++;
             }
 
