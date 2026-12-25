@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // The old demon king (EB5, Docs/EndgameBosses.md 2.5, World.OldDemonKing.cs): a fighter's own shadow a moment behind
     // them (N14), the child not to be struck (N15), the walk that comes back, the crown and its mirror, the lantern of the
     // dawn, and the hall that falls to a corridor and comes back a mirror.
-    public class OldDemonKingTests
+    public partial class OldDemonKingTests
     {
         const string King = "old_demon_king";
 
@@ -295,7 +295,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheCrownStrikesOneOnlyOnceAndComesAcrossTheMiddle()
+        public void TheCrownStrikesOnceInEachOfItsActsAndComesAcrossTheMiddle()
         {
             var world = Lair(out var boss, out var player, out _);
             boss.Phase = 2;
@@ -303,14 +303,14 @@ namespace Game.Core.Tests
             var stand = player.Position = boss.Home + new Vec2(3, -5);
             Assert.IsTrue(world.ForceAttack(boss, "mirror_crown"));
             bool across = false;
-            var events = Run(world, 8, () =>
+            var events = Run(world, 12, () =>
             {
                 Hold(boss);
                 player.Position = stand;
                 across |= world.Hazards.Any(h => h.Beat != 0 && Attack("mirror_crown").BeatAt(h.Beat).Id == "over" && Vec2.Distance(h.Position, boss.Home + new Vec2(-3, 5)) < 0.5f);
             }, false);
             Assert.IsTrue(across, "the head's mirror");
-            Assert.AreEqual(1, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), "one finisher, one blow");
+            Assert.AreEqual(3, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), "the crown, the shadow after one, the walk");
         }
 
         [Test]
@@ -334,11 +334,13 @@ namespace Game.Core.Tests
                     var dawn = Attack("dawn");
                     var lamps = new List<Vec2> { light.Position };
                     float all = dawn.Telegraph + (dawn.Count - 1) * dawn.Spread + dawn.Count * (World.NightWaves - 1) * World.NightGap;
+                    var dark = new HashSet<int>();
                     var events = Run(world, all + 0.3f, () =>
                     {
                         // Lit again elsewhere after each night; the boss stands spent till the last of them.
                         if (world.EyeOfCuts() is Vec2 lamp && Vec2.Distance(lamp, lamps[lamps.Count - 1]) > 0.1f) lamps.Add(lamp);
                         player.Position = lit ? world.EyeOfCuts() ?? lamps[lamps.Count - 1] : foot;
+                        foreach (var night in world.Hazards.Where(h => h.Night && h.ResolveTick - world.Tick <= 1 && world.StrikesAt(h, player.Position))) dark.Add(night.Group);
                         Assert.IsTrue(boss.State == BossState.Telegraph || boss.State == BossState.Recover, boss.State.ToString());
                     }, false);
                     Assert.AreEqual(dawn.Count, lamps.Count, $"seed {seed}: a lantern for each night");
@@ -346,9 +348,10 @@ namespace Game.Core.Tests
                     {
                         Assert.IsTrue(Stands(world, lamps[i]), $"seed {seed}: on the ground");
                         Assert.Greater(Vec2.Distance(lamps[i], lamps[i - 1]), dawn.Radius, $"seed {seed}: out of the last one's light");
-                        Assert.Less((Vec2.Distance(lamps[i], lamps[i - 1]) - dawn.Radius) / player.Stats.MoveSpeed, dawn.Spread, $"seed {seed}: in time on foot");
+                        Assert.Less((Vec2.Distance(lamps[i], lamps[i - 1]) - dawn.Radius * 0.7f) / player.Stats.MoveSpeed, dawn.Spread, $"seed {seed}: in time on foot");
                     }
-                    Assert.AreEqual(lit ? 0 : 1, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), $"seed {seed} lit {lit}: once at most");
+                    Assert.AreEqual(lit ? 0 : dawn.Count, dark.Count, $"seed {seed} lit {lit}: every night, or none");
+                    if (!lit) Assert.AreEqual(dawn.Count, events.Count(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == boss.Id && e.Cause != 0), $"seed {seed}: once a night");
                 }
             }
         }

@@ -246,21 +246,23 @@ namespace Game.Core
 
         void LayNight(Boss boss, BossAttack attack, Vec2 light, long resolve, int cause)
         {
-            // The night stays: a roll carries no one through it, only the light does. It takes one but once, however many
-            // nights there are.
+            // It reaches past the way in, to wherever one may stand and still be in the fight. The night stays: a roll carries no one through it, only the light does. One night takes one but once.
             int group = 0;
+            float lit = LightOf(boss, attack);
+            var waves = new List<Hazard>();
             for (int i = 0; i < NightWaves; i++)
             {
-                var night = AddHazard(boss, cause, HazardShape.Circle, boss.Home, boss.Facing, boss.ArenaRadius + 4, 0, attack.Damage, resolve + Ticks(i * NightGap));
+                var night = AddHazard(boss, cause, HazardShape.Circle, boss.Home, boss.Facing, boss.ArenaRadius * 2 + ArenaMargin, 0, attack.Damage, resolve + Ticks(i * NightGap));
                 if (i == 0) group = night.Id;
                 night.Group = group;
                 night.Once = true;
                 night.Night = true;
-                foreach (int struck in boss.NightStruck) night.Struck.Add(struck);
                 night.LightAt = light;
-                night.LightRadius = attack.Radius;
+                night.LightRadius = lit;
+                waves.Add(night);
             }
-            var lantern = AddHazard(boss, cause, HazardShape.Circle, light, boss.Facing, attack.Radius, 0, 0, resolve + Ticks((NightWaves - 1) * NightGap));
+            CountNight(boss, attack, waves);
+            var lantern = AddHazard(boss, cause, HazardShape.Circle, light, boss.Facing, lit, 0, 0, resolve + Ticks((NightWaves - 1) * NightGap));
             lantern.Safe = true;
             lantern.Group = lantern.Id;
             boss.NightLight = light;
@@ -275,9 +277,11 @@ namespace Game.Core
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 9000 + (ulong)boss.Id);
             float turn = roll.NextFloat() * 2 * MathF.PI;
             float far = least + (most - least) * roll.NextFloat();
-            for (int i = 0; i < 24; i++)
+            // Where one can run straight to, and off the way that is about to burn; then only the first; then anywhere.
+            for (int i = 0; i < 72; i++)
             {
-                var at = from + Vec2.FromAngle(turn + i * 5 * MathF.PI / 12) * (i < 12 ? far : least);
+                var at = from + Vec2.FromAngle(turn + i * 5 * MathF.PI / 12) * (i % 24 < 12 ? far : least);
+                if (i < 48 && !StraightTo(from, at) || i < 24 && OnBurningWalk(boss, at)) continue;
                 var off = at - boss.Home;
                 if (Math.Max(Math.Abs(off.X), Math.Abs(off.Y)) > DreamHalf - 1.5f || Vec2.Distance(at, boss.Position) < boss.Definition.Radius + 1.2f) continue;
                 if (Stands(at) && !Collision.Overlaps(Map, at, PlayerRadius + 0.2f)) return at;
