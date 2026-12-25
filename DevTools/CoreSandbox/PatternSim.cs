@@ -6,18 +6,20 @@ using Game.Core;
 
 namespace CoreSandbox
 {
-    // --patterns <boss,boss|new|all> [seed] (Docs/BossRework.md 1): each attack of a boss, in the first phase it comes
+    // --patterns <boss,boss|new|old|all> [seed] (Docs/BossRework.md 1): each attack of a boss, in the first phase it comes
     // in and in its last, measured by PatternProbe: the ground it takes, what one must do, how fast, and what comes on top,
     // each 0 to 3, and easy, fair or hard from the four. --md writes the rows as a table for the document.
     static class PatternSim
     {
+        public static readonly string[] Remade = { "silk_mother", "black_knight", "void_lord", "shrine_samurai", "vein_eater", "lava_titan", "crown_wraith", "tide_serpent", "mad_general", "crystal_queen", "antlion", "cave_warden" };
         public static readonly string[] Endgame = { "gate_twins", "hero_kyle", "royal_colossus", "plague_marshal", "old_demon_king", "void_devourer", "fallen_apostle" };
 
         public static void Run(LootData loot, MonsterData monsters, BossData bosses, string which, ulong seed, bool table)
         {
-            var ids = which == "new" ? Endgame : which == "all" ? bosses.Fights.Where(b => b.Arena != null).Select(b => b.Id).ToArray() : which.Split(',');
             string folder = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "_Project", "Data", "Bosses", ArenaSheet.File);
             if (bosses.Fights.All(b => b.Arena == null)) ArenaSheet.Parse(File.ReadAllText(Path.GetFullPath(folder)), bosses);
+            // After the arenas are read: before it nobody has one, and "all" was nobody.
+            var ids = which == "new" ? Endgame : which == "old" ? Remade : which == "all" ? bosses.Fights.Where(b => b.Arena != null).Select(b => b.Id).ToArray() : which.Split(',');
             foreach (string id in ids)
             {
                 var definition = bosses.Find(id);

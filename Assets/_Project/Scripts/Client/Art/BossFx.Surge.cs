@@ -73,6 +73,43 @@ namespace Game.Client
                 case "fallen_apostle":
                     return new SurgeTheme(SurgeMotif.Feather, FxRamp.Shade, FxRamp.Holy, FxRamp.Holy);
 
+                // The twelve before them (Docs/BossRemake.md): each its own once it is remade.
+                case "silk_mother":
+                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Mist, FxRamp.Mist, FxRamp.Leaf);
+
+                case "black_knight":
+                    return new SurgeTheme(SurgeMotif.Gear, FxRamp.Fire, FxRamp.Steel, FxRamp.Danger);
+
+                case "void_lord":
+                    return new SurgeTheme(SurgeMotif.Star, FxRamp.Violet, FxRamp.Violet, FxRamp.Cold);
+
+                case "shrine_samurai":
+                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Danger, FxRamp.Danger);
+
+                case "vein_eater":
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Gold, FxRamp.Fire, FxRamp.Smoke);
+
+                case "lava_titan":
+                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
+
+                case "crown_wraith":
+                    return new SurgeTheme(SurgeMotif.Star, FxRamp.Gold, FxRamp.Soul, FxRamp.Soul);
+
+                case "tide_serpent":
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
+
+                case "mad_general":
+                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Danger, FxRamp.Soul);
+
+                case "crystal_queen":
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet);
+
+                case "antlion":
+                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Gold, FxRamp.Gold, FxRamp.Smoke);
+
+                case "cave_warden":
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Smoke, FxRamp.Gold, FxRamp.Gold);
+
                 default:
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Violet);
             }

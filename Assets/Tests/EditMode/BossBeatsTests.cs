@@ -108,6 +108,10 @@ namespace Game.Core.Tests
 
         const int Seeds = 12;
 
+        // The three one meets first are asked one step less of (Docs/BossRemake.md 2.2): as wide and as much their own, never
+        // over in one move, but slower and with fewer hard ones.
+        static readonly string[] Early = { "crystal_queen", "antlion", "cave_warden" };
+
         [Test]
         public void ARemadeBossIsWideIsNoOneMoveAndLeavesAWay([ValueSource(nameof(Remade))] string id, [Values(1, 2, 3)] int phase)
         {
@@ -125,6 +129,7 @@ namespace Game.Core.Tests
                 probe.Ready(phase);
                 measured[i] = attacks.Select(a => probe.Measure(a.Id)).ToArray();
             });
+            bool early = Early.Contains(id);
             var lacking = new List<string>();
             for (int i = 0; i < Seeds; i++)
                 foreach (var r in measured[i])
@@ -134,11 +139,11 @@ namespace Game.Core.Tests
                     if (r.Thoughtless) wrong.Add("한 동작으로 끝난다");
                     // The four measures of Docs/BossRework.md 2.1 and what they come to: nothing easy, no finisher short of
                     // hard, no measure at nothing (one great number is not a hard pattern), and none past what is fair.
-                    if (r.Grade < (r.Strong ? PatternGrade.Hard : PatternGrade.Fair)) wrong.Add("쉽다");
-                    if (Math.Min(Math.Min(r.Ground, r.Deeds), Math.Min(r.Haste, r.Press)) <= 0) wrong.Add("0점 칸");
-                    if (r.Rolls > 1) wrong.Add("구르기가 많다");
-                    if (r.Caught > 4) wrong.Add("걸으면 너무 맞는다");
-                    if (r.Strong ? r.Covered < 0.9f && r.Beats < 6 : r.Beats < 3 || r.Covered < 0.25f) wrong.Add("좁거나 박자가 적다");
+                    if (early ? r.Points < (r.Strong ? 6 : 4) : r.Grade < (r.Strong ? PatternGrade.Hard : PatternGrade.Fair)) wrong.Add("쉽다");
+                    if (early ? Math.Min(r.Ground, r.Deeds) <= 0 : Math.Min(Math.Min(r.Ground, r.Deeds), Math.Min(r.Haste, r.Press)) <= 0) wrong.Add("0점 칸");
+                    if (r.Rolls > (early && !r.Strong ? 0 : 1)) wrong.Add("구르기가 많다");
+                    if (r.Caught > (early ? 2 : 4)) wrong.Add("걸으면 너무 맞는다");
+                    if (r.Strong ? r.Covered < (early ? 0.7f : 0.9f) && r.Beats < (early ? 4 : 6) : r.Beats < (early ? 2 : 3) || r.Covered < 0.25f) wrong.Add("좁거나 박자가 적다");
                     if (!r.Strong) plain.Add(r);
                     if (wrong.Count > 0)
                         lacking.Add($"{r.Id} 시드 {i + 1} {string.Join(", ", wrong)}: 넓이 {r.Covered:0.00} 한순간 {r.Peak:0.00} 박자 {r.Beats} 구르기 {r.Rolls} 점수 {r.Ground}+{r.Deeds}+{r.Haste}+{r.Press} 걸으면 맞음 {r.Caught}");
@@ -146,6 +151,11 @@ namespace Game.Core.Tests
             Assert.IsEmpty(lacking, $"{id} {phase}페이즈\n" + string.Join("\n", lacking));
             Assert.GreaterOrEqual(plain.Average(r => r.Covered), 0.5f, $"{id} {phase}페이즈 평타의 평균 넓이");
             Assert.GreaterOrEqual(plain.Average(r => r.Peak), 0.25f, $"{id} {phase}페이즈 평타의 평균 한순간 넓이");
+            if (early)
+            {
+                Assert.LessOrEqual(plain.Count(r => r.Grade == PatternGrade.Hard) * (phase == 3 ? 3 : 4), plain.Count, $"{id} {phase}페이즈 평타의 어려움이 너무 많다");
+                return;
+            }
             Assert.GreaterOrEqual(plain.Count(r => r.Grade == PatternGrade.Hard) * (phase == 3 ? 2 : 3), plain.Count, $"{id} {phase}페이즈 평타의 어려움 몫");
         }
 
