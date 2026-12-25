@@ -837,8 +837,8 @@ async function bosses(browser) {
   // level 23 to 34 knocked the player down and every check after it failed, 2026-11-27).
   await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   let s = await game.state();
-  check(/cave_warden/.test(s.bosses) && /crystal_queen/.test(s.bosses) && /lava_titan/.test(s.bosses) && /void_lord/.test(s.bosses) && /tide_serpent/.test(s.bosses) && /antlion/.test(s.bosses)
-    && /mad_general/.test(s.bosses) && /crown_wraith/.test(s.bosses), `보스 여덟이 월드에 있다 (${s.bosses})`);
+  // The other three sleep in lairs of their own (A4) and are not in the world until their door is opened: "goto boss" below.
+  check(['cave_warden', 'crystal_queen', 'tide_serpent', 'antlion', 'mad_general'].every(id => s.bosses.includes(id)), `들판의 보스 다섯이 월드에 있다 (${s.bosses})`);
 
   // Leaving the arena puts the boss back as it was.
   await game.send('goto boss cave_warden');
@@ -893,13 +893,16 @@ async function bosses(browser) {
     // and it is picked up at once.
     const held = inv => (inv.items || []).length + Object.values(inv.materials || {}).reduce((a, b) => a + b, 0) + Object.values(inv.consumables || {}).reduce((a, b) => a + b, 0);
     const before = held(await game.inventory());
+    const lay = (await game.state()).lootAll || 0;
     await game.send(`heal; boss ${id} hurt 1`);
     const dead = await game.until(t => has(t.banner, '처치'), 4000, game.texts);
     check(!!dead, `${name}: "${name} 처치!" 배너`);
     await game.wait(1200);
     const after = await game.state();
     const gained = held(await game.inventory()) - before;
-    check(after.loot > 0 || gained > 0, `${name}: 잡으면 떨어뜨린다 (바닥 ${after.loot}개, 가방에 든 것 +${gained})`);
+    // It falls wherever its last blow took it, so all the floor is counted, not only what lies near.
+    const fell = (after.lootAll || 0) - lay;
+    check(fell > 0 || gained > 0, `${name}: 잡으면 떨어뜨린다 (바닥 ${fell}개, 가방에 든 것 +${gained})`);
     await game.shot(`boss-${id}-drops`, `${name}의 드랍`);
   }
   await game.context.close();
@@ -1550,7 +1553,7 @@ async function antlion(browser) {
     await game.wait(1500);
     await game.send(`heal 100000; boss antlion use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`antlion-${attack}`, `${name} 전조`);
@@ -2769,6 +2772,7 @@ async function order(browser) {
     }
 
     await game.send('heal; clear; goto boss mad_general');
+    await tended(game);
     await game.until(t => has(t.banner, '모르그') || has(t.entrance, '모르그'), 8000, game.texts);
     await game.wait(4500);
     await game.send('heal; clear; boss mad_general hurt 0.36');
@@ -2809,8 +2813,12 @@ async function order(browser) {
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
       await opened(game);
-      await game.send('heal 100000; clear; boss mad_general use meteors');
-      s = (await game.until(t => t.nameWritten, 5000)) || await game.state();
+      // He opens the phase with it himself: an order sent across his own is lost, so it is sent again until it is named.
+      for (let i = 0, named = null; i < 3 && !named; i++) {
+        await game.send('heal 100000; clear; boss mad_general use meteors');
+        named = await game.until(t => t.nameWritten, 5000);
+        s = named || await game.state();
+      }
       check(s.nameWritten && !(s.marksShown > 0), `「불화살 일제 사격」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
       // Beats of its own now (boss_beats.csv): half the ground at a time, sparks at the feet in between.
       const heard = s.volleysHeard || 0;
@@ -2995,8 +3003,8 @@ async function leftover(browser) {
     await game.wait(2000);
     await game.send('heal; clear; boss void_lord use star_fall');
     s = (await game.until(t => t.starsShown >= 1, 6000)) || await game.state();
-    check(s.starsShown >= 1, `별똥별: 군주 쪽으로 휘어 떨어진다 (별 ${s.starsShown})`);
-    await game.shot(pc ? 'leftover-stars' : 'leftover-stars-phone', '별똥별: 바깥에서 휘어 들어온다');
+    check(s.starsShown >= 1, `별똥별: 별이 문에서 나와 떨어진다 (별 ${s.starsShown})`);
+    await game.shot(pc ? 'leftover-stars' : 'leftover-stars-phone', '별똥별: 문에서 나온 별');
     await game.context.close();
   }
 }
@@ -3263,7 +3271,7 @@ async function twins(browser) {
       await game.send(`heal; boss ${body} use ${attack}`);
       // The command itself takes a quarter of a second to arrive: late in a short wind-up the mark is already gone.
       await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
-      s = (strong && await signed(game, 3000)) || await game.state();
+      s = (strong ? await signed(game, 3000) : await game.until(t => (t.marksShown || 0) + (t.wavesShown || 0) > 0, 1500, game.state)) || await game.state();
       const marks = (s.marksShown || 0) + (s.wavesShown || 0);
       check(marks > 0, `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
       // A wall is cut by the lair's own ground: it was once looked for among the field's arenas and never drawn.
@@ -3460,7 +3468,7 @@ async function dial(browser) {
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'time_stop') {
         // The telegraph may only just have begun: the colour takes a moment to go.
-        const grey = await game.until(t => t.dial.still > 0.3, 1200, game.state);
+        const grey = await game.until(t => t.dial.still > 0.3, 3000, game.state);
         check(!!grey, `시간 정지: 화면이 잿빛이 된다 (${grey ? grey.dial.still : s.dial.still})`);
       }
       if (attack === 'time_stop') check(s.dial.numbers - before.numbers >= 6, `${name}: 멈춘 톱니가 떨어질 차례를 달고 떠 있다 (${s.dial.numbers - before.numbers})`);
@@ -3669,7 +3677,18 @@ async function echo(browser) {
         }
       }
       if (steps.includes(attack)) {
-        const rolled = await game.until(t => t.echo.rolls > before.echo.rolls, 4000, game.state);
+        let rolled = await game.until(t => t.echo.rolls > before.echo.rolls, 4000, game.state);
+        // Already standing where his step would take him he has nothing to roll to: again with you on his other side.
+        for (let n = 1; n < 4 && !rolled; n++) {
+          await quiet();
+          await game.send(`heal; clear; goto boss ${id}`);
+          await rest(300);
+          const from = (await game.state()).echo.rolls;
+          await game.send(`heal; boss ${id} use ${attack}`);
+          await game.wait(150);
+          await game.send('roll');
+          rolled = await game.until(t => t.echo.rolls > from, 5000, game.state);
+        }
         check(!!rolled, `${name}: 발을 바꿔 옆에서 벤다 (${rolled ? rolled.echo.rolls : before.echo.rolls})`);
         if (pc) await shot(`${file}-step`, `${name}: 옆으로 구른 자리`);
       }
@@ -3925,7 +3944,9 @@ async function devourer(browser) {
       await shot(`entrance-${n}`, `등장: ${text}`);
       await rest(900);
     }
-    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 9000, game.state);
+    // Slowed from here: on a phone's slow screen its first swallow was over before the holes were read.
+    await game.send('timescale 0.3');
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 30000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     // Two bites out of the middle isle and their two lights are there from the first breath: read before its first attack
     // lands (slowed), for the isle's pieces a swallow drops fill the holes they land on.

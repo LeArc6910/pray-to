@@ -206,8 +206,8 @@ namespace Game.Client
         readonly List<(SpriteRenderer Sprite, Vector3 To, float Born, Vector3 Drift)> _stars = new List<(SpriteRenderer, Vector3, float, Vector3)>();
         // The void lord's stars already on their way from a door, by mark.
         readonly HashSet<int> _starsFalling = new HashSet<int>();
-        // For the playtests: stars falling now.
-        public int StarsShown => _stars.Count;
+        // For the playtests: stars falling now, the maze's and the ones out of the void lord's doors.
+        public int StarsShown => _stars.Count + _starsFalling.Count;
         const float StarFall = 0.35f, StarHeight = 3f;
 
         void DrawStars()

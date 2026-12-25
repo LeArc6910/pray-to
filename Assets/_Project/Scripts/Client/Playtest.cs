@@ -4086,6 +4086,7 @@ namespace Game.Client
                 json.Field("poisoned", player.Afflictions.Poisoned);
                 json.Field("renderTrace", root.RenderTrace);
                 json.Field("loot", world.GroundLoot.Count(l => Vec2.Distance(l.Position, player.Position) < 6));
+                json.Field("lootAll", world.GroundLoot.Count);
                 // The nearest copper vein within 16 tiles, as the minimap marks it (MapView.Sense).
                 (int X, int Y)? vein = null;
                 int px0 = TileMap.Cell(player.Position.X), py0 = TileMap.Cell(player.Position.Y), veinDistance = int.MaxValue;
