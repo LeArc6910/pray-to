@@ -69,6 +69,7 @@ namespace Game.Client
                 Attack("nameless_judgment"),
                 ("spent", Run(ApostlePose.Spent, 0.13f)),
                 ("death", All(rest, Blow(ApostlePose.Death))),
+                ("broken", All(rest, Blow(ApostlePose.Broken))),
             };
         }
 
@@ -145,15 +146,9 @@ namespace Game.Client
             }
             if (all || what == "lair")
             {
-                // The name as it is written, the seal, the door by phase, a lantern dark and lit, feathers flying and stuck.
+                // The seal, the door by phase, a lantern dark and lit, feathers flying and stuck.
                 var lair = new PixelImage(1100, 650);
                 lair.Fill(0, 0, 1100, 650, ground);
-                int at = 4;
-                foreach (int f in new[] { 3, 9, 15, 20, FallenApostleArt.NameFrames - 1 })
-                {
-                    TwinBlit(lair, FallenApostleArt.Name(f), at, 4, groundDark);
-                    at += FallenApostleArt.NameSize + 6;
-                }
                 TwinBlit(lair, FallenApostleArt.Seal(), 4, 190, groundDark);
                 for (int open = 0; open < 4; open++) TwinBlit(lair, FallenApostleArt.Door(open), 180 + open * (FallenApostleArt.DoorWidth + 8), 190, groundDark);
                 for (int lit = 0; lit < 2; lit++) TwinBlit(lair, TwinScaled(GroundArt.Gimmick(Core.PropKind.Lamp, lit == 1, 1, GimmickLook.Apostle), 3), 620 + lit * 130, 190, groundDark);

@@ -165,11 +165,14 @@ namespace Game.Client
             bool held = progress <= 0 && HeldByTime(hazard);
             // A storm's red leaves out the ground that is safe from it, and is drawn anew when that ground changes.
             bool storm = hazard.Beat != 0 && IsStorm(BeatOf(hazard));
-            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : 0);
+            // Under two lamps a shade is safe only where it lies on the other's (WorldView.FallenApostle.Beats.cs).
+            int half = HalfShadeOf(hazard);
+            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
             if (storm) CutShelters(layer, hazard);
+            if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);
         }
 

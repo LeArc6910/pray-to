@@ -30,16 +30,17 @@ namespace Game.Client
         SpriteRenderer _apostleGuard, _apostleGuardRim;
         readonly Dictionary<int, int> _apostleFaced = new Dictionary<int, int>();
 
-        // For the playtest: blows its shut wings turned aside, walls of feathers that came down, stuck feathers drawn, whether the name is on the floor, and how often it fell.
+        // For the playtest: blows its shut wings turned aside, walls of feathers that came down, stuck feathers drawn, whether the judgment's name is up, and how often it fell.
         public int ApostleParries { get; private set; }
         public int ApostleWalls { get; private set; }
         public int ApostleQuills { get; private set; }
         public int ApostlePointers { get; private set; }
         public int ApostleLampsLit => _client.Props().Count(p => p.Kind == PropKind.Lamp && p.Lit);
-        public bool ApostleNameShown => _apostleName != null && _apostleName.enabled;
+        public bool ApostleNameShown => NameShown && SceneName == "nameless_judgment";
         public bool ApostleGuardShown => _apostleGuard != null && _apostleGuard.enabled;
         public bool ApostleCourtStands => _apostleSeal != null && _apostleSeal.enabled;
         public int ApostleFell { get; private set; }
+        public int ApostleBurns { get; private set; }
 
         // The frame of a pose this far into it from a frame on, each for its own time; -1 once it is over.
         static int ApostleFrameFrom(ApostlePose pose, int from, float since)
@@ -117,7 +118,14 @@ namespace Game.Client
                 pose = ApostlePose.Spent;
                 frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
             }
-            else if (body.BossState == BossState.Stun || body.BossState == BossState.Spent)
+            else if (body.BossState == BossState.Stun)
+            {
+                // Broken by its own finisher: down on its face among its wings, breathing, until it may get up.
+                pose = ApostlePose.Broken;
+                frame = Mathf.FloorToInt(since / FallenApostleArt.BrokenStep);
+                if (frame >= FallenApostleArt.BrokenFall) frame = FallenApostleArt.BrokenFall + (frame - FallenApostleArt.BrokenFall) % (FallenApostleArt.FramesOf(pose) - FallenApostleArt.BrokenFall);
+            }
+            else if (body.BossState == BossState.Spent)
             {
                 pose = ApostlePose.Spent;
                 frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
@@ -241,14 +249,10 @@ namespace Game.Client
                     return;
                 case "fallen_rain":
                     Hear(Sound.ApostleRainCharge, feet, 1);
-                    _apostleNight = Time.time;
-                    _apostleNightFor = ApostleRuns(attack) + 0.4f;
                     return;
                 case "nameless_judgment":
                     Hear(Sound.ApostleNameCharge, feet, 1);
                     Hear(Sound.ApostleSpeak, feet, 0.8f);
-                    _apostleNight = Time.time;
-                    _apostleNightFor = ApostleRuns(attack) + 0.4f;
                     ShowBossWords(view.Boss, "그대의 이름을 지우겠소.", 0.1f);
                     return;
             }
@@ -337,7 +341,7 @@ namespace Game.Client
 
         bool ShowApostleCue(SimEvent e, Body body)
         {
-            if (e.Amount != World.CueHop && e.Amount != World.CueParry && e.Amount != World.CueLight && e.Amount != World.CueStill) return false;
+            if (e.Amount != World.CueHop && e.Amount != World.CueParry && e.Amount != World.CueLight && e.Amount != World.CueStill && e.Amount != World.CueBurnt) return false;
             CuesSeen++;
             var at = At3(e.Position);
             if (e.Amount == World.CueLight)
@@ -348,6 +352,11 @@ namespace Game.Client
             if (e.Amount == World.CueStill)
             {
                 ApostleStilled(at);
+                return true;
+            }
+            if (e.Amount == World.CueBurnt)
+            {
+                ApostleBurnt(at);
                 return true;
             }
             if (body == null) return true;
@@ -374,6 +383,18 @@ namespace Game.Client
                 if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.05f);
             }
             return true;
+        }
+
+        // The feather that kept someone from the light goes up in it: white, then ash.
+        void ApostleBurnt(Vector3 at)
+        {
+            ApostleBurns++;
+            Hear(Sound.ApostleSnuff, at, 0.8f);
+            var over = at + new Vector3(0, 0.6f, 0);
+            AddFlash(over, 1.5f, GlareGold, FlashKind.Impact);
+            AddFlash(over, 1.1f, Color.white, FlashKind.Sparkles);
+            Chips(over, Vector3.up, FxRamp.Holy, 5, 26, 70);
+            Chips(at, Vector3.up, FxRamp.Smoke, 6, 14, 90);
         }
 
         // A lantern of the court catching: its flame leaps up.
@@ -602,15 +623,14 @@ namespace Game.Client
             return true;
         }
 
-        // ---- The court: the temple's seal in the floor, the door it keeps, a violet night over it, and the name ----
+        // ---- The court: the temple's seal in the floor, the door it keeps, and a violet night over it ----
 
         const float ApostleSkyGlow = 0.4f;
         static readonly Rgba ApostleSkyTint = Rgba.Hex("#8C78D8").Scale(0.55f);
         DungeonInstance _apostleCourt;
-        SpriteRenderer _apostleSeal, _apostleDoor, _apostleName, _apostleSky;
+        SpriteRenderer _apostleSeal, _apostleDoor, _apostleSky;
         Vector3 _apostleMiddle;
-        float _apostleNight = -1, _apostleNightFor, _apostleNameGone = -10, _apostleDark;
-        int _apostleNameFrame;
+        float _apostleNight = -1, _apostleNightFor, _apostleDark;
 
         bool UnderApostleSky(int x, int y) => _apostleCourt != null && _client.Map.InPocket(TileMap.Center(x, y));
 
@@ -640,7 +660,6 @@ namespace Game.Client
             }
             PointToLamps();
             DrawApostleNight();
-            DrawApostleName();
         }
 
         // The way to the lamp that burns, beside the player while any feather stands and the lamp is out of sight or nearly:
@@ -692,7 +711,7 @@ namespace Game.Client
             _apostleDoor.sortingOrder = FootOrder(y);
         }
 
-        // The night closing in while a finisher gathers.
+        // The night closing in while it puts a lantern out.
         void DrawApostleNight()
         {
             bool on = _apostleNight > 0 && Time.time - _apostleNight < _apostleNightFor && ActiveBoss != null;
@@ -713,41 +732,6 @@ namespace Game.Client
             var camera = _camera.transform.position;
             _apostleSky.transform.localPosition = new Vector3(camera.x, camera.y, 0) - _root.transform.position;
             _apostleSky.color = new Color(0.07f, 0.03f, 0.18f, 0.26f * _apostleDark);
-        }
-
-        // The erased name: written over the court stroke by stroke as the judgment gathers, then broken and gone.
-        void DrawApostleName()
-        {
-            float progress = -1;
-            var at = _apostleMiddle;
-            foreach (var hazard in _client.Hazards())
-            {
-                var mark = hazard.State;
-                if (mark.Shape != HazardShape.Circle || mark.Warning == AttackWarning.Safe || BlowOf(mark) != (ApostleId, "nameless_judgment")) continue;
-                // The soonest of the judgments on their way.
-                progress = Mathf.Max(progress, 1 - mark.TicksLeft / (float)Mathf.Max(1, mark.Duration));
-                at = At3(mark.Position);
-            }
-            float gone = Mathf.Clamp01((Time.time - _apostleNameGone) / 0.7f);
-            if (progress < 0 && gone >= 1)
-            {
-                if (_apostleName != null) _apostleName.enabled = false;
-                return;
-            }
-            if (_apostleName == null)
-            {
-                _apostleName = Renderer(_root.transform, "The erased name", null, Color.white);
-                _apostleName.sortingOrder = 40;
-            }
-            if (progress >= 0)
-            {
-                _apostleNameFrame = Mathf.Clamp(Mathf.FloorToInt(progress * 1.12f * FallenApostleArt.NameFrames), 0, FallenApostleArt.NameFrames - 1);
-                _apostleName.transform.localPosition = at;
-            }
-            int frame = _apostleNameFrame;
-            _apostleName.enabled = true;
-            _apostleName.sprite = Sprites.Centered($"fx/apostlename/{frame}", () => FallenApostleArt.Name(frame));
-            _apostleName.color = Faded(Color.white, progress >= 0 ? 0.95f : 1 - gone);
         }
     }
 }

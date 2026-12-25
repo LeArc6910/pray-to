@@ -320,9 +320,6 @@ namespace Game.Client
             // The marshal's two: the spores of the whole floor, burst and come down; the edge of the room, broken in.
             ("plague_marshal", "plague_banner") => new OwnFinisher(BossFx.PlagueSpores, FxAt.Feet, 0, BossFx.PlagueRot, FxAt.Feet, 0, BossFx.PlagueFlakes, 0, afterDelay: 0.7f),
             ("plague_marshal", "rat_flood") => new OwnFinisher(BossFx.FloodGather, FxAt.Middle, 0, BossFx.FloodRelease, FxAt.Middle, 0, BossFx.FloodAfter, 0),
-            // The apostle's two: the sky full of feathers and his coming down with the last of them; the name.
-            ("fallen_apostle", "fallen_rain") => new OwnFinisher(BossFx.ApostleVigil, FxAt.Middle, 0, BossFx.ApostleFallen, FxAt.Middle, 0, BossFx.ApostlePlumes, 0, afterDelay: 0.4f),
-            ("fallen_apostle", "nameless_judgment") => new OwnFinisher(BossFx.ApostleName, FxAt.Middle, 0, BossFx.ApostleSentence, FxAt.Middle, 0, BossFx.ApostleErased, 0, afterDelay: 0.7f),
             // The devourer's two borrow the void lord's, whose void it swims in.
             ("void_devourer", "star_breath") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Feet, 3, BossFx.VoidStardust, 5),
             ("void_devourer", "world_swallow") => new OwnFinisher(BossFx.VoidGather, FxAt.Middle, 9, BossFx.VoidCollapse, FxAt.Middle, 7, BossFx.VoidStardust, 7),

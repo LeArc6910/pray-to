@@ -64,6 +64,8 @@ namespace Game.Client
         // flung wide out of its path.
         GlareAim,
         Glare,
+        // Broken by its own finisher: struck, onto its knees, and flat among its wings; its last frames loop, a breath.
+        Broken,
     }
 
     // The black-winged apostle (EB10, 2026-12-22), after the picture picked of the local image models'
@@ -335,6 +337,14 @@ namespace Game.Client
             (Stage.Long, 5, P(W(26, -20, -70, -100, -86), lean: 6, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 0.5f)),
             (Stage.Long, 7, P(W(26, -26, -74, -100, -88), lean: 6.5f, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 1, pulse: 0.6f, fade: 1)));
 
+        // Flat among its wings, this far into a breath.
+        static Pose Lain(float breath) => P(W(30, -26 + 3 * breath, -74, -100, -88), lean: 5.5f - breath, drop: 13 - 0.4f * breath, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5 - 0.8f * breath, eye: 0);
+        static readonly (Pose[] Frames, Stage[] Stages) BrokenBlow = Expand(Rest,
+            (Stage.Slow, 3, P(High, lean: -5, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 10, 0), blade: (0.3f, 0.7f, 0.5f), off: (4, -9, 0), flow: -3, bow: -3, halo: 1, eye: 1, shake: 0.6f, pulse: 0.8f)),
+            (Stage.Slow, 5, Knelt), (Stage.Slow, 4, Lain(0)), (Stage.Slow, 8, Lain(1)), (Stage.Slow, 8, Lain(0)));
+        public const int BrokenFall = 12;
+        public static float BrokenStep => StageSeconds(Stage.Slow);
+
         // The frames others go by: it touches the ground, gets up, and its halo lights; it is down on its knees, goes to
         // white, and is gone.
         public const int EnterLand = 8, EnterRise = 13, EnterHalo = 21;
@@ -364,6 +374,7 @@ namespace Game.Client
             ApostlePose.Hurt => Flinch,
             ApostlePose.Enter => Entrance,
             ApostlePose.Death => End,
+            ApostlePose.Broken => BrokenBlow,
             _ => null,
         };
 
@@ -477,6 +488,7 @@ namespace Game.Client
                 ApostlePose.Spent => 0,
                 ApostlePose.Enter => Clamp01((frame - EnterRise) / 6f),
                 ApostlePose.Death => 1 - Clamp01(frame / 5f),
+                ApostlePose.Broken => 1 - Clamp01(frame / 3f),
                 _ => 1,
             };
             return Hover * share * (1 - p.Knee) * (1 - Clamp01((p.Drop - 7) / 4));

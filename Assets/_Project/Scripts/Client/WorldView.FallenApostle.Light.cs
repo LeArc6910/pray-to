@@ -33,16 +33,21 @@ namespace Game.Client
         // Feathers whose shade is marked just now: that one is drawn instead.
         readonly List<Vec2> _shadeMarked = new List<Vec2>();
 
+        // One for each lamp that burns.
         void LayShade(ProjectileView quill)
         {
-            if (!(_apostleLampAt is Vector3 lamp)) return;
+            for (int i = 0; i < _apostleLit.Count; i++) LayShade(quill, _apostleLit[i], quill.Id * 2 + i);
+        }
+
+        void LayShade(ProjectileView quill, Vector3 lamp, int key)
+        {
             var at = At3(quill.Position);
             var way = at - lamp;
             if (way.magnitude < 0.1f) return;
             float angle = Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg;
-            if (!_softShades.TryGetValue(quill.Id, out var shade))
+            if (!_softShades.TryGetValue(key, out var shade))
             {
-                shade = _softShades[quill.Id] = new SoftShade { Renderer = Renderer(_root.transform, "The shade it stands in", Sprites.Centered("fx/apostlesoftshade", FallenApostleArt.SoftShade), Color.white), Angle = angle, Since = Time.time };
+                shade = _softShades[key] = new SoftShade { Renderer = Renderer(_root.transform, "The shade it stands in", Sprites.Centered("fx/apostlesoftshade", FallenApostleArt.SoftShade), Color.white), Angle = angle, Since = Time.time };
                 shade.Renderer.sortingOrder = SoftShadeOrder;
             }
             shade.Kept = true;
@@ -91,9 +96,11 @@ namespace Game.Client
         }
 
         static readonly Color GlareGold = new Color(1, 0.9f, 0.62f);
+        // On a white floor light is told by its colour.
+        static readonly Color JudgeGold = new Color(0.86f, 0.6f, 0.16f);
 
         // Rays over all it shines on, one at every feather in the way: that one breaks on it and goes on past its shade.
-        void ThrowRays(Vector3 lamp, Vector3 along, float reach, float degrees)
+        void ThrowRays(Vector3 lamp, Vector3 along, float reach, float degrees, Color? tint = null)
         {
             float facing = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
             var quills = new List<Vector3>();
@@ -114,10 +121,10 @@ namespace Game.Client
                 float from = 0.7f;
                 foreach (float met in quills.Where(q => Mathf.Abs(Vector3.Dot(q - lamp, side)) < 0.4f).Select(q => Vector3.Dot(q - lamp, toward)).Where(d => d > from && d < reach).OrderBy(d => d))
                 {
-                    if (met > from + 0.5f) LayRay(lamp, toward, way, from, met - 0.1f);
+                    if (met > from + 0.5f) LayRay(lamp, toward, way, from, met - 0.1f, tint ?? Color.white);
                     from = Mathf.Max(from, met + World.ShadeFrom + World.ShadeLong);
                 }
-                if (reach > from + 0.5f) LayRay(lamp, toward, way, from, reach);
+                if (reach > from + 0.5f) LayRay(lamp, toward, way, from, reach, tint ?? Color.white);
             }
             foreach (var quill in quills)
             {
@@ -128,16 +135,16 @@ namespace Game.Client
             }
         }
 
-        void LayRay(Vector3 lamp, Vector3 toward, float degrees, float from, float to)
+        void LayRay(Vector3 lamp, Vector3 toward, float degrees, float from, float to, Color tint)
         {
             int pixels = Mathf.Clamp(Mathf.RoundToInt((to - from) * Ppu / 32) * 32, 32, 320);
-            var ray = Renderer(_root.transform, "A ray of the lamp", Sprites.Centered($"fx/apostleray/{pixels}", () => FallenApostleArt.Ray(pixels)), Color.white);
+            var ray = Renderer(_root.transform, "A ray of the lamp", Sprites.Centered($"fx/apostleray/{pixels}", () => FallenApostleArt.Ray(pixels)), tint);
             var scale = new Vector3((to - from) * Ppu / pixels, 1, 1);
             ray.transform.localPosition = lamp + toward * ((from + to) / 2);
             ray.transform.localRotation = Quaternion.Euler(0, 0, degrees);
             ray.transform.localScale = scale;
             ray.sortingOrder = 19500;
-            _bits.Add(new Bit { Renderer = ray, Color = Color.white, Life = 0.34f, Thin = true, LateFade = true, Scale = scale });
+            _bits.Add(new Bit { Renderer = ray, Color = tint, Life = 0.34f, Thin = true, LateFade = true, Scale = scale });
         }
 
         // ---- The great feathers ----

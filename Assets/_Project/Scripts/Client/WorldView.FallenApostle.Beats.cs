@@ -21,6 +21,8 @@ namespace Game.Client
         // Where lines that come back start from this moment: the feathers they are for are lit.
         readonly List<Vec2> _apostleCalled = new List<Vec2>();
         Vector3? _apostleLampAt;
+        // The lamps that burn while light and shade are told from them: one, or the two of the last judgment.
+        readonly List<Vector3> _apostleLit = new List<Vector3>();
 
         // For the playtests: strokes it swung, feathers thrown and called back, times the light moved, white feathers
         // touched, shades on the floor, darts of light beside its feathers, and judgments that fell.
@@ -64,11 +66,15 @@ namespace Game.Client
                     : new Vec2(at.x - feet.x, at.y - feet.y);
                 var (aim, blow) = FallenApostleArt.BlowOfBeat(id, beat.Id);
                 if (blow == ApostlePose.Glare) GatherLight(lined || !(_apostleLampAt is Vector3 burns) ? at : burns, lands - now);
+                else if (beat.Id.StartsWith("judge")) GatherLight(JudgeLamp(beat, at), lands - now);
                 _apostleStrokes.Add(new ApostleStroke(hazard.Cause, hazard.Beat, now, lands, aim, blow, way));
             }
             _apostleStrokes.RemoveAll(s => now > s.Lands + 1 || s.Lands > now + 0.1f && !_apostleSeen.Contains(s.Cause * 256 + s.Beat));
             _apostleStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
+
+        // The lamp a judgment is let go from: the second that burns has its own.
+        Vector3 JudgeLamp(BossBeat beat, Vector3 at) => _apostleLit.Count == 0 ? at : _apostleLit[beat.Id.EndsWith("b") ? _apostleLit.Count - 1 : 0];
 
         // Its pose for the strokes on their way, turned to the one it swings.
         bool ApostleStrokePose(Body body, ref int sector, out ApostlePose pose, out int frame)
@@ -164,6 +170,12 @@ namespace Game.Client
                 if (left <= GreatFalls && _skyWalls.Add(mark.Id)) DropGreatPlume(mark, false);
                 return;
             }
+            if (Follows(beat.Id))
+            {
+                // One feather, out of the dark onto the head of whoever it was dropped on.
+                if (left <= PlumeFalls && _skyWalls.Add(mark.Id)) FallPlume(at, false, 0.03f, 0);
+                return;
+            }
             if (!FallenApostleArt.Pins(beat.Id) && attack != "feather_rain") return;
             bool white = beat.Id.StartsWith("white");
             switch (mark.Shape)
@@ -186,6 +198,9 @@ namespace Game.Client
                     return;
             }
         }
+
+        // A feather dropped on everyone in the middle of the light.
+        static bool Follows(string beat) => beat.StartsWith("drop") || beat.StartsWith("chase");
 
         // ---- The light ----
 
@@ -228,17 +243,14 @@ namespace Game.Client
         {
             _apostleCalled.Clear();
             _apostleLampAt = null;
+            _apostleLit.Clear();
             ApostleGlints = 0;
             if (_bossInView?.Id != ApostleId) return;
-            int lit = 0;
             foreach (var prop in _client.Props())
-                if (prop.Kind == PropKind.Lamp && prop.Lit)
-                {
-                    lit++;
-                    _apostleLampAt = At3(prop.Position);
-                }
+                if (prop.Kind == PropKind.Lamp && prop.Lit) _apostleLit.Add(At3(prop.Position));
             // Before the fight, or a sheet with none of these rules: all of them burn.
-            if (lit != 1) _apostleLampAt = null;
+            if (_apostleLit.Count > 2) _apostleLit.Clear();
+            if (_apostleLit.Count == 1) _apostleLampAt = _apostleLit[0];
             foreach (var hazard in _client.Hazards())
                 if (hazard.State.Warning != AttackWarning.Safe && BeatOf(hazard.State) is BossBeat beat && (FallenApostleArt.Returns(beat.Id) || beat.Id.StartsWith("thread"))) _apostleCalled.Add(hazard.State.Position);
         }
@@ -274,15 +286,78 @@ namespace Game.Client
 
         readonly List<SpriteRenderer> _apostleShades = new List<SpriteRenderer>();
 
+        // Two lamps burning at once: the shades of the first and of the second. Only where one of each lies over the other
+        // is anyone safe, so only that is marked; 0 while one lamp burns, else changed whenever they lie anew.
+        readonly List<HazardState> _halfShades = new List<HazardState>(), _otherHalf = new List<HazardState>();
+        int _halfGround;
+
+        public int ApostleHalfShades => _halfGround == 0 ? 0 : _halfShades.Count + _otherHalf.Count;
+
+        void SortHalfShades()
+        {
+            _halfShades.Clear();
+            _otherHalf.Clear();
+            _halfGround = 0;
+            if (_apostleLit.Count != 2) return;
+            int hash = 17;
+            foreach (var hazard in _client.Hazards())
+            {
+                var mark = hazard.State;
+                if (!IsApostleShade(mark)) continue;
+                // It lies straight away from the lamp that throws it.
+                float Off(Vector3 lamp) => Vector3.Dot((At3(mark.Position) - lamp).normalized, At3(mark.Direction));
+                (Off(_apostleLit[0]) >= Off(_apostleLit[1]) ? _halfShades : _otherHalf).Add(mark);
+                hash = unchecked(hash * 31 + mark.Id);
+            }
+            if (_halfShades.Count > 0 && _otherHalf.Count > 0) _halfGround = (hash & 0xFFFF) + 1;
+        }
+
+        bool IsApostleShade(HazardState mark) => mark.Warning == AttackWarning.Safe && mark.Shape == HazardShape.Line && BlowOf(mark).Boss == ApostleId;
+
+        int HalfShadeOf(HazardState mark) => _halfGround != 0 && IsApostleShade(mark) ? _halfGround : 0;
+
+        // Leaves of a shade's green only what lies in the other lamp's shade too, with a line round it. The first lamp's
+        // marks draw it; the second's would draw the same again.
+        void CutHalfShade(ShapeLayer layer, HazardState mark)
+        {
+            var field = layer.Field;
+            var buffer = layer.Buffer;
+            if (_otherHalf.Exists(m => m.Id == mark.Id))
+            {
+                System.Array.Clear(buffer, 0, buffer.Length);
+                return;
+            }
+            float per = Sprites.PixelsPerUnit / (float)field.Scale;
+            for (int row = 0; row < field.Height; row++)
+                for (int x = 0; x < field.Width; x++)
+                {
+                    int at = (row * field.Width + x) * 4;
+                    if (buffer[at + 3] == 0) continue;
+                    // The picture's rows run upwards, as the world does.
+                    var here = mark.Position + new Vec2((x + 0.5f - field.OriginX) / per, (row + 0.5f - field.Height + field.OriginY) / per);
+                    float inside = -1;
+                    foreach (var other in _otherHalf)
+                    {
+                        var off = here - other.Position;
+                        float along = Vec2.Dot(off, other.Direction), aside = Mathf.Abs(other.Direction.X * off.Y - other.Direction.Y * off.X);
+                        inside = Mathf.Max(inside, Mathf.Min(Mathf.Min(along, other.Size - along), other.Width / 2 - aside));
+                    }
+                    if (inside < 0) buffer[at + 3] = 0;
+                    else if (inside * per < 1) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (232, 255, 224, 250);
+                    else buffer[at + 3] = (byte)Mathf.Min(255, buffer[at + 3] * 1.7f);
+                }
+        }
+
         void DrawApostleShades()
         {
+            SortHalfShades();
             int before = ApostleShades;
             ApostleShades = 0;
             _shadeMarked.Clear();
             foreach (var hazard in _client.Hazards())
             {
                 var mark = hazard.State;
-                if (mark.Warning != AttackWarning.Safe || mark.Shape != HazardShape.Line || BlowOf(mark).Boss != ApostleId) continue;
+                if (!IsApostleShade(mark)) continue;
                 _shadeMarked.Add(mark.Position - mark.Direction * World.ShadeFrom);
                 if (ApostleShades == _apostleShades.Count)
                 {
@@ -294,6 +369,8 @@ namespace Game.Client
                 float since = (mark.Duration - mark.TicksLeft) / (float)World.TicksPerSecond;
                 int grown = Mathf.Clamp(Mathf.CeilToInt(since / 0.2f * 6), 1, 6), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 6) % 2;
                 shade.enabled = true;
+                // Half a shade is thin: dark only where it lies on another.
+                shade.color = new Color(1, 1, 1, _halfGround == 0 ? 1 : 0.45f);
                 shade.sprite = Sprites.Centered($"fx/apostleshade/{grown}/{beat}", () => FallenApostleArt.ShadeOf(grown / 6f, beat));
                 shade.transform.localPosition = At3(mark.Position) + At3(mark.Direction) * mark.Size / 2;
                 shade.transform.localRotation = Quaternion.Euler(0, 0, mark.Direction.Angle * Mathf.Rad2Deg);
@@ -334,14 +411,26 @@ namespace Game.Client
 
             if (kind.StartsWith("judge"))
             {
+                var burns = JudgeLamp(BeatOf(hazard), at);
                 Plain(FxRamp.Holy, 0.7f);
-                ThrowRays(_apostleLampAt ?? at, Vector3.right, 24, 360);
+                ThrowRays(burns, Vector3.right, 24, 360, JudgeGold);
+                AddFlash(burns + new Vector3(0, 1.1f, 0), 2.6f, JudgeGold, FlashKind.Burst);
+                _apostleShone = Time.time;
                 ApostleJudged++;
                 bool first = kind == "judge1";
                 ScreenFlash(new Color(0.86f, 0.76f, 1f, first ? 0.42f : 0.28f), 0.3f);
                 Hear(Sound.ApostleNameRelease, at, first ? 1 : 0.8f);
                 Jolt(first ? 0.6f : 0.4f, first ? 0.12f : 0.06f);
-                _apostleNameGone = Time.time;
+                return true;
+            }
+            if (Follows(kind))
+            {
+                // A small thing beside the light: a feather on its point, and dust.
+                Plain(FxRamp.Violet, 0.8f);
+                AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
+                Molt(at + new Vector3(0, 0.4f, 0), 1, 1, false);
+                Say(Sound.ApostleQuills, at, 0.8f);
+                Jolt(0.08f);
                 return true;
             }
             if (FallenApostleArt.Glares(kind))
