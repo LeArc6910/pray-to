@@ -23,9 +23,10 @@ namespace Game.Client
 
         sealed class WardenColumn
         {
-            public SpriteRenderer Renderer;
+            public SpriteRenderer Renderer, Cracks;
             public Vector3 At;
-            public float Born;
+            public float Born, Hit = -10;
+            public int Health = 255;
             public bool Seen;
         }
 
@@ -140,7 +141,7 @@ namespace Game.Client
             var at = At3(hazard.Position);
             var c = new BossContext { Ramp = FxRamp.Dust, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Progress = progress, Seed = hazard.Id & 0xFFFF };
             float seconds = hazard.Duration / (float)World.TicksPerSecond, lands = Time.time + (1 - progress) * seconds;
-            if (WardenBeat(beat, "rise")) _bossDraws.Add((BossFx.WardenRising, c, at));
+            if (WardenBeat(beat, "rise", "key")) _bossDraws.Add((BossFx.WardenRising, c, at));
             else if (WardenBeat(beat, "butt")) _bossDraws.Add((BossFx.WardenHeel, c, at));
             else if (WardenTopples(beat))
             {
@@ -156,7 +157,23 @@ namespace Game.Client
                 lying.Strained = Time.time;
                 if (KyleOnce(_wardenCreaked, hazard.Cause * 256 + hazard.Beat, 0.35f)) Hear(Sound.WardenCreak, at, 0.45f);
             }
+            // A cooled core's burst does not get as far as anything that lies there.
+            else if (Cooled(hazard, beat)) ShrinkWardenBurst(hazard);
             else if (WardenBeat(beat, "stomp", "shatter")) (_wardenHaven, _wardenHavenProgress) = (lands, progress);
+        }
+
+        // What is left of a burst whose core has been struck. Its size came over in eighths of a tile.
+        static bool Cooled(HazardState hazard, BossBeat beat) => WardenBeat(beat, "shatter") && hazard.Size <= World.CooledReach + 0.125f;
+
+        // Its mark was drawn as big as the hall: drawn again as small as it has become.
+        void ShrinkWardenBurst(HazardState hazard)
+        {
+            if (!_marks.TryGetValue(hazard.Id, out var mark) || mark.Warn == null || mark.State.Size <= hazard.Size) return;
+            Free(mark.Warn);
+            mark.State = hazard;
+            mark.Warn = MakeLayer(mark.Root, "Warn", FieldOf(hazard), DarkOrder + 10);
+            mark.Edge = mark.Fill = mark.Warn.Renderer;
+            _wardenHaven = -1;
         }
 
         // The one that lies nearest a point, by any part of it; null with none.
@@ -202,7 +219,30 @@ namespace Game.Client
             column.Renderer.sprite = WardenColumnSprite(way, over, 0, hot, up);
             column.Renderer.transform.localPosition = at + new Vector3(shake, -0.25f, 0);
             column.Renderer.sortingOrder = FootOrder(at.y - 0.45f);
+            if (prop.Lit) DrawWardenKey(column, prop, over, up);
             return true;
+        }
+
+        // The one that can be broken over onto the core: its gold shows through it, further with each blow.
+        void DrawWardenKey(WardenColumn column, PropState prop, int over, int up)
+        {
+            float now = Time.time;
+            if (prop.Health < column.Health)
+            {
+                column.Hit = now;
+                Bits(column.At + new Vector3(0, 1.4f, 0), Random.insideUnitCircle, AmberColor, 4);
+                Bits(column.At + new Vector3(0, 1.8f, 0), Random.insideUnitCircle, DustColor, 3);
+                Hear(prop.Health == 0 ? Sound.CoreExposed : Sound.WardenHeel, column.At, prop.Health == 0 ? 0.9f : 0.5f);
+            }
+            column.Health = prop.Health;
+            if (column.Cracks == null) column.Cracks = Renderer(column.Renderer.transform, "Cracks", null, Color.white);
+            column.Cracks.enabled = over == 0 && up == 4;
+            if (!column.Cracks.enabled) return;
+            int stage = prop.Health == 0 ? 3 : Mathf.Clamp(Mathf.FloorToInt((255 - prop.Health) / 85f), 0, 2);
+            bool struck = now - column.Hit < 0.12f, bright = struck || Mathf.Sin(now * (6 + 5 * stage)) > 0;
+            column.Cracks.sprite = Sprites.Get($"fx/wardencore/key{stage}{(bright ? "b" : "")}", () => WardenCoreArt.Key(stage, bright), new Vector2(0.5f, 0.05f));
+            column.Cracks.sortingOrder = column.Renderer.sortingOrder + 1;
+            if (struck) column.Renderer.transform.localPosition += new Vector3(Mathf.Sin(now * 90) * 0.07f, 0, 0);
         }
 
         void DrawWardenLying(PropState prop)
@@ -335,6 +375,17 @@ namespace Game.Client
             _wardenLogs.Add(log);
         }
 
+        // A pillar has come down on the core itself: the gold bursts out of it, and is out.
+        void CoreStruck(HazardState hazard)
+        {
+            (SceneOf(hazard) as WardenCore)?.Struck();
+            var core = At3(hazard.Position + hazard.Direction * hazard.Size) + new Vector3(0, 0.9f, 0);
+            AddFlash(core, 2.6f, AmberColor, FlashKind.Impact);
+            Impact(core, 1.1f);
+            for (int i = 0; i < 8; i++) Bits(core, Quaternion.Euler(0, 0, i * 45) * Vector3.right, i % 2 == 0 ? AmberColor : DustColor, 3);
+            Hear(Sound.CoreExposed, core, 1);
+        }
+
         // Where one of its beats lands. A beat of many marks is heard and felt once.
         bool WardenBeatLanded(HazardState hazard, BossBeat beat)
         {
@@ -350,7 +401,29 @@ namespace Game.Client
                 if (Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
                 _shake = Mathf.Max(_shake, shake);
             }
-            if (WardenBeat(beat, "rise"))
+            // Those that come down from the temple's roof: a block straight down, a smaller pillar over; both break up.
+            if (WardenBeat(beat, "stub", "tip"))
+            {
+                bool over = WardenBeat(beat, "tip");
+                var middle = over ? at + At3(hazard.Direction) * (hazard.Size / 2) : at;
+                BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
+                AddBossFx(over ? BossFx.WardenShattered : BossFx.WardenBurstOut, middle, c);
+                if (!over) ScatterDrums(at, Vector3.right, 0.8f, (-1.3f, -0.4f), (1.2f, 0.5f));
+                Jolt(over ? 0.04f : 0.02f, over ? 0.28f : 0.2f);
+                if (once) Hear(over ? Sound.WardenShatter : Sound.PillarCrash, at, over ? 0.7f : 0.6f);
+                return true;
+            }
+            // The floor torn open along one of the core's own lines.
+            if (WardenBeat(beat, "crack"))
+            {
+                (SceneOf(hazard) as WardenCore)?.Cracked(hazard);
+                BlastLanded(hazard, FxRamp.Gold, sparks: true, chunks: false, light: false, wave: false, strength: 0.6f);
+                for (float far = 2; far < hazard.Size; far += 2) Bits(at + At3(hazard.Direction) * far, Vector3.up, AmberColor, 2);
+                Jolt(0.02f, 0.2f);
+                if (once) Hear(Sound.Break, at + At3(hazard.Direction) * 4, 0.9f);
+                return true;
+            }
+            if (WardenBeat(beat, "rise", "key"))
             {
                 BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false);
                 AddBossFx(BossFx.WardenBurstOut, at, c);
@@ -369,6 +442,7 @@ namespace Game.Client
                 WardenPillarsFell++;
                 Jolt(0.05f, hazard.Width > 6 ? 0.42f : 0.3f);
                 if (once) Hear(Sound.WardenTopple, at);
+                if (beat.Id == "fall_key") CoreStruck(hazard);
                 return true;
             }
             if (WardenBeat(beat, "butt"))
@@ -410,7 +484,18 @@ namespace Game.Client
             bool core = WardenBeat(beat, "shatter");
             if (core) _wardenBroke = Time.time;
             _wardenHaven = -1;
+            (SceneOf(hazard) as WardenTemple)?.Shaken();
+            if (Cooled(hazard, beat))
+            {
+                // What is left of a cooled core's: a cough of it about the warden's own feet.
+                BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.4f);
+                AddBossFx(BossFx.WardenBurstOut, at, c);
+                if (once) Hear(Sound.Thump, at, 0.8f);
+                return true;
+            }
+            (SceneOf(hazard) as WardenCore)?.Burst();
             BlastLanded(hazard, FxRamp.MossStone, sparks: false, chunks: false, light: false, wave: false, strength: 0.62f);
+            if (core && SceneOf(hazard) != null) ShookWardenFloor();
             (c.Big, c.Plain) = (core, core && attack == "core_burst");
             AddBossFx(BossFx.WardenQuake, at, c);
             Impact(at, core ? 1.4f : 1);

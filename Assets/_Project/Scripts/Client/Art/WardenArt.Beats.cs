@@ -28,12 +28,11 @@ namespace Game.Client
         public static WardenPose? BlowOfBeat(string attack, string beat)
         {
             bool Is(string name) => beat.StartsWith(name, StringComparison.Ordinal);
-            if (attack == "charge" || Is("butt") || Is("pair")) return null;
+            if (attack == "charge" || Is("butt") || Is("pair") || Is("fall_key")) return null;
             // A pillar driven up out of the floor: punched loose of it, thrown up, or shaken up by both fists.
             if (Is("rise"))
                 return (attack, beat) switch
                 {
-                    ("rockfall", "rise_b") => (WardenPose?)null,
                     ("slam", _) or ("shockwave", _) => WardenPose.Slam,
                     ("rock_trail", _) => WardenPose.Gouge,
                     ("meteor", _) or ("rockfall", "rise_a") => WardenPose.Uppercut,

@@ -1289,7 +1289,7 @@ async function warden(browser) {
       ['quake', '끌어 무너뜨리기', 1.1, false, ['wardenPillarsFell', 'wardenRolls']],
       ['shockwave', '둘레 도미노', 1.2, false, ['wardenPillarsFell', 'wardenRolls']],
       ['charge', '기둥 사이 돌진', 1.0, false, []],
-      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters', 'wardenHeels']],
+      ['rockfall', '신전 무너뜨리기(필살기)', 1.6, true, ['wardenPillarsFell', 'wardenShatters']],
     ]],
     [3, 0.33, [
       ['meteor', '천장 기둥', 1.1, false, ['wardenPillarsFell']],
