@@ -193,6 +193,7 @@ namespace Game.Client
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             m.Phase = phase;
+            m.Feet = body.Feet;
             var last = (KnightPose)m.Pose;
             int step = dead ? 0 : KnightJoint(m, pose, frame, blows && !struck);
             var (fromPose, fromFrame, toPose, toFrame, joints) = ((KnightPose)m.From, m.FromFrame, (KnightPose)m.To, m.ToFrame, m.Joints);
@@ -231,6 +232,8 @@ namespace Game.Client
             public int Struck = -1;
             public KnightStroke Stroke;
             public int Phase = 1;
+            // How far under his middle he stands: his fall is drawn there too.
+            public float Feet;
         }
 
         // The frame between two poses to draw now (1 and up), or 0 for the pose itself. A blow on its way down is never
@@ -259,6 +262,7 @@ namespace Game.Client
         partial void KnightFalls(int id, Vector3 at, ref BossFall fall)
         {
             var m = MotionLeft<KnightMotion>(id) ?? new KnightMotion();
+            at.y -= m.Feet;
             // On the way to another pose when it came (his blow called off): from the one he was leaving.
             var (last, held) = m.Pose < 0 ? (KnightPose.Idle, 0) : m.Joints > 0 ? ((KnightPose)m.From, m.FromFrame) : ((KnightPose)m.Pose, m.Frame);
             held = KnightLeaves(last, held);
