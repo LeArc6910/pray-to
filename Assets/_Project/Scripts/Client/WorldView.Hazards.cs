@@ -174,13 +174,16 @@ namespace Game.Client
             bool held = progress <= 0 && HeldByTime(hazard);
             // A storm's red leaves out the ground that is safe from it, and is drawn anew when that ground changes.
             bool storm = hazard.Beat != 0 && IsStorm(BeatOf(hazard));
-            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : 0);
+            // Under two lamps a shade is safe only where it lies on the other's (WorldView.FallenApostle.Beats.cs).
+            int half = HalfShadeOf(hazard);
+            int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);
             if (storm) CutShelters(layer, hazard);
             RimeEdge(layer, hazard);
+            if (half != 0) CutHalfShade(layer, hazard);
             Upload(layer);
         }
 
@@ -311,6 +314,7 @@ namespace Game.Client
             else if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
             else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
             else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
+            else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });

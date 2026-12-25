@@ -114,6 +114,7 @@ namespace Game.Core
             UltimateBlow(boss, score, beat, run);
             UltimateBlow(boss, score, beat, run);
             if (boss.Definition.Swarms && FloodRuns(boss, score, beat, target, lands)) return;
+            UltimateBlow(boss, score, beat, run);
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             Vec2? next = beat.Aim == BeatAim.Stars ? StarOf(boss, score, target, run + 1) : (Vec2?)null;

@@ -19,7 +19,7 @@ namespace Game.Client
         Spore,
         // Stars that come down as streaks and flare where they touch.
         Star,
-        // Feathers driven down that stand in the floor.
+        // Feathers shaken loose over it that lie down and are swept off: none stands.
         Feather,
         // Flagstones and rubble, drawn by the black knight's own code (BossFx.BlackKnight.cs).
         Stone,
@@ -37,6 +37,8 @@ namespace Game.Client
         Light,
         // Blades of grass thrown up along the way a sword went, and nothing else: few, for a clean cut.
         Grass,
+        // Specks of light that hang in a beam and climb out of it.
+        Mote,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -227,12 +229,19 @@ namespace Game.Client
                 else if (motif == SurgeMotif.Spore) Put(o, FxShape.Lump, c.Ramp, Even(3 + 4 * u * p), 4 + (i & 3), x, y + 14 * u, alpha);
                 // Blisters rising in the floor itself, not off it.
                 else if (motif == SurgeMotif.Slag) Put(o, FxShape.Lump, c.Ramp, Even(3 + 5 * u * p), (u < 0.6f ? 12 : 8) + ((int)(t * 12) + i & 3), x, y, Math.Min(1, 3 * u) * (0.35f + 0.6f * p));
-                else if (motif == SurgeMotif.Feather) Put(o, FxShape.Quill, c.Ramp, Even(9), 0, x, y + 34 * (1 - u), alpha, -90 + 24 * (Rnd(c.Seed, i, 805) - 0.5f));
+                else if (motif == SurgeMotif.Feather)
+                {
+                    // Shaken loose and swept off, turning over: never on its point, since a feather standing in the floor
+                    // is one that keeps the light off (WorldView.FallenApostle.Light).
+                    float off = Rnd(c.Seed, i, 805) * 360, far = 26 * u * (0.5f + Rnd(c.Seed, i, 806));
+                    Put(o, FxShape.Quill, c.Ramp, Even(5 + 4 * Rnd(c.Seed, i, 807)), 0, x + Cos(off) * far, y + Sin(off) * far * 0.6f + 9 * (float)System.Math.Sin(System.Math.PI * u), alpha, off + 70 * u);
+                }
                 else if (motif == SurgeMotif.Star)
                 {
                     // Down out of the dark, fewer than the rest and each brighter as it nears the floor.
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + 6 * u), 0, x, y + 22 * (1 - u), Math.Min(1, 3 * u) * (0.4f + 0.6f * p));
                 }
+                else if (motif == SurgeMotif.Mote) Put(o, FxShape.Ember, c.Ramp, 5, u < 0.5f ? 0 : 1, x, y + 12 * u, alpha, 90);
                 else if (motif == SurgeMotif.Blade || motif == SurgeMotif.Grass) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
                 else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
                 else Put(o, FxShape.Shard, c.Ramp, Even(size * u), 0, x, y + 3 * u, alpha, 90 + 30 * (Rnd(c.Seed, i, 805) - 0.5f));
@@ -326,6 +335,9 @@ namespace Game.Client
                 case SurgeMotif.Light:
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + tall * 0.42f * Sin(180 * u)), 1, x, y + 3, fade);
                     break;
+                case SurgeMotif.Mote:
+                    Put(o, FxShape.Ember, c.Ramp, 5, u < 0.6f ? 0 : 1, x + 5 * Sin(300 * u + 90 * i), y + tall * 1.3f * u, fade, 90);
+                    break;
                 case SurgeMotif.Star:
                     // A star comes down as a streak and flares where it touches the floor.
                     if (u < 0.22f) Put(o, FxShape.Streak, c.Glow, Even(tall * 1.1f), 1, x, y + tall * (1.6f - 6 * u), 1, 90);
@@ -338,7 +350,7 @@ namespace Game.Client
                 default:
                     // Down onto the floor from above, then torn along it the way the blow runs. Dark, and never left
                     // standing: a feather upright in the floor, and a white one, are what the fight is read by.
-                    if (u < 0.24f) Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.1f), 0, x, y + 30 * (1 - u / 0.24f) + tall * 0.3f, 1, -90);
+                    if (u < 0.24f) Put(o, FxShape.Quill, c.Ramp, Even(tall * 1.1f), 0, x, y + 24 * (1 - u / 0.24f), 1, way + 60 * (Rnd(c.Seed, i, 815) - 0.5f));
                     else if (i % 3 == 0) Put(o, FxShape.Cut, c.Ramp, Even(tall * 1.5f), u < 0.45f ? 2 : u < 0.7f ? 5 : 9, x, y + 2, fade, way + 36 * (Rnd(c.Seed, i, 815) - 0.5f));
                     else Put(o, FxShape.Quill, c.Ramp, Even(tall * 0.8f), 0, x + Cos(way) * 18 * Out(u), y + Sin(way) * 18 * Out(u) + 5 * Sin(180 * u), 0.75f * fade, way + 50 * (Rnd(c.Seed, i, 815) - 0.5f));
                     break;
@@ -406,6 +418,9 @@ namespace Game.Client
                     break;
                 case SurgeMotif.Light:
                     Put(o, FxShape.Glint, i % 3 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.25f + 0.4f * beat)), 1, x, y, fade * beat);
+                    break;
+                case SurgeMotif.Mote:
+                    if (i % 2 == 0) Put(o, FxShape.Ember, c.Ramp, 5, 1, x, y + 5 * beat, fade * beat, 90);
                     break;
                 case SurgeMotif.Star:
                     // Few, and they twinkle.

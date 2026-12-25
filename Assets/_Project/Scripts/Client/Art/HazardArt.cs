@@ -400,6 +400,39 @@ namespace Game.Client
             return to;
         }
 
+        // What a blow of the apostle's leaves instead of soot: small black feathers shed over it, every one lying down (one
+        // that stands is one of his rules), thick in a feather's length of floor and few under a wide light.
+        public static void FeatherScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            // The light over half the floor sheds nothing (and is drawn too coarsely for a feather to look like one).
+            if (field.Scale > 1) return;
+            Rgba dark = new Rgba(16, 12, 30, 255), vane = new Rgba(44, 34, 74, 255), shaft = new Rgba(150, 124, 214, 255);
+            const int Cell = 13;
+            float odds = w * h < 24000 ? 0.62f : w * h < 90000 ? 0.36f : 0.16f;
+            for (int cy = 0; cy < h; cy += Cell)
+                for (int cx = 0; cx < w; cx += Cell)
+                {
+                    if (PixelNoise.Value(cx, cy, seed + 19) > odds) continue;
+                    float x0 = cx + 2 + PixelNoise.Hash(cx, cy, seed + 11) % (Cell - 4), y0 = cy + 2 + PixelNoise.Hash(cx, cy, seed + 13) % (Cell - 4);
+                    double way = PixelNoise.Value(cx, cy, seed + 17) * 2 * Math.PI;
+                    float ux = (float)Math.Cos(way), uy = (float)Math.Sin(way);
+                    int half = 4 + (int)(PixelNoise.Hash(cx, cy, seed + 23) % 3);
+                    for (int dy = -half; dy <= half; dy++)
+                        for (int dx = -half; dx <= half; dx++)
+                        {
+                            float along = dx * ux + dy * uy, off = dx * -uy + dy * ux, u = (along + half) / (2f * half);
+                            if (u < 0 || u > 1) continue;
+                            float wide = u < 0.2f ? 0.5f : 2.1f * (float)Math.Sqrt(Math.Max(0, 1 - Math.Pow((u - 0.55f) / 0.46f, 2)));
+                            if (Math.Abs(off) > Math.Max(0.5f, wide)) continue;
+                            int x = (int)x0 + dx, y = (int)y0 + dy;
+                            if (x < 0 || y < 0 || x >= w || y >= h || field.Depth[y * w + x] < 2) continue;
+                            Put(buffer, ((flip ? h - 1 - y : y) * w + x) * 4, Math.Abs(off) <= 0.5f ? shaft : off > 0 ? vane : dark, 0.9f);
+                        }
+                }
+        }
+
         static void Put(byte[] buffer, int at, Rgba c, float alpha)
         {
             buffer[at] = c.R;

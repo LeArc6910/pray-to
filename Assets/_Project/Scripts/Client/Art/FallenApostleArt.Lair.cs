@@ -4,8 +4,7 @@ using System.Collections.Generic;
 namespace Game.Client
 {
     // What goes with the apostle beside his body (Docs/PostEndingBosses.md EB10): his feathers, in the air and standing
-    // in the stone; the name with no name that his sword writes on the court; the seal in the middle of the floor; the
-    // door the heroes shut, at the back wall; and the court's stone lanterns.
+    // in the stone; the seal in the middle of the floor; the door the heroes shut, at the back wall; and the court's stone lanterns.
     static partial class FallenApostleArt
     {
         static readonly Rgba[] BlackVane = Tones("0B0912", "221D30", "4A4066", "9C84E0");
@@ -77,103 +76,6 @@ namespace Game.Client
                 }
             image[mid - 1, foot] = new Rgba(150, 146, 176);
             image[mid + 1, foot] = new Rgba(92, 88, 120);
-            return image;
-        }
-
-        public const int NameSize = 176;
-        public const int NameFrames = 24;
-
-        static List<(float X, float Y)> _nameTrack;
-
-        // The way the point goes, a pixel a step: a circle, then the strokes of a name inside it, then the long cut
-        // that crosses it out.
-        static List<(float X, float Y)> NameTrack()
-        {
-            if (_nameTrack != null) return _nameTrack;
-            var track = new List<(float, float)>();
-            const float m = NameSize / 2f;
-            void Line(float x0, float y0, float x1, float y1)
-            {
-                int n = Math.Max(1, (int)Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)));
-                for (int i = 0; i <= n; i++) track.Add((m + x0 + (x1 - x0) * i / n, m + y0 + (y1 - y0) * i / n));
-            }
-            void Arc(float x, float y, float r, float from, float to)
-            {
-                int n = Math.Max(2, (int)(Math.Abs(to - from) * Math.PI / 180 * r));
-                for (int i = 0; i <= n; i++)
-                {
-                    double a = (from + (to - from) * i / n) * Math.PI / 180;
-                    track.Add((m + x + r * (float)Math.Cos(a), m + y + r * (float)Math.Sin(a)));
-                }
-            }
-            Arc(0, 0, 82, -90, 270);
-            Arc(0, 0, 74, 270, -90);
-            // Six small signs round it, a lamp each: a flame over a bowl, turned to face the middle.
-            for (int i = 0; i < 6; i++)
-            {
-                double a = i * Math.PI / 3;
-                float ux = (float)Math.Cos(a), uy = (float)Math.Sin(a), vx = -uy, vy = ux;
-                void Mark(float p0, float q0, float p1, float q1) => Line(ux * p0 + vx * q0, uy * p0 + vy * q0, ux * p1 + vx * q1, uy * p1 + vy * q1);
-                Mark(54, -6, 58, 0);
-                Mark(58, 0, 54, 6);
-                Mark(62, 0, 66, -3);
-                Mark(66, -3, 70, 0);
-                Mark(70, 0, 66, 3);
-                Mark(66, 3, 62, 0);
-            }
-            // The name, one sign that no tongue reads: an eye with a stem through it, wings to either side, a root of barbs.
-            Line(0, -44, 9, -34);
-            Line(9, -34, 0, -24);
-            Line(0, -24, -9, -34);
-            Line(-9, -34, 0, -44);
-            Line(0, -24, 0, 42);
-            Arc(0, -22, 26, 158, 22);
-            Arc(0, -14, 38, 150, 96);
-            Arc(0, -14, 38, 84, 30);
-            for (int i = 0; i < 3; i++)
-            {
-                Line(-7 - i * 2, 14 + i * 9, 0, 22 + i * 9);
-                Line(7 + i * 2, 14 + i * 9, 0, 22 + i * 9);
-            }
-            Line(-20, -34, -26, -42);
-            Line(20, -34, 26, -42);
-            // Crossed out.
-            Line(-56, 30, 56, -26);
-            return _nameTrack = track;
-        }
-
-        // Where the point is at a frame, in pixels from the middle (up is up).
-        public static (float X, float Y) NamePoint(int frame)
-        {
-            var track = NameTrack();
-            var (x, y) = track[Math.Clamp(track.Count * (frame + 1) / NameFrames - 1, 0, track.Count - 1)];
-            return (x - NameSize / 2f, NameSize / 2f - y);
-        }
-
-        // The name as far as it is written: cut into the stone, light standing in the cut, whitest where the point has
-        // just been.
-        public static PixelImage Name(int frame)
-        {
-            var track = NameTrack();
-            var image = new PixelImage(NameSize, NameSize);
-            int upTo = Math.Min(track.Count, track.Count * (frame + 1) / NameFrames);
-            for (int i = 0; i < upTo; i++)
-            {
-                int x = (int)track[i].X, y = (int)track[i].Y;
-                for (int dy = -1; dy <= 2; dy++)
-                    for (int dx = -1; dx <= 2; dx++)
-                        if (image[x + dx, y + dy].A == 0) image[x + dx, y + dy] = Violet.Scale(0.5f).WithAlpha(110);
-            }
-            for (int i = 0; i < upTo; i++)
-            {
-                int x = (int)track[i].X, y = (int)track[i].Y;
-                float fresh = 1 - Math.Min(1, (upTo - i) / 160f);
-                var c = fresh > 0.6f ? Rgba.White : fresh > 0.1f ? Lilac : Violet;
-                if (fresh <= 0.1f && (PixelNoise.Hash(i / 5, 3, 83) & 7) == 0) c = Lilac;
-                image[x, y] = c.WithAlpha(235);
-                image[x + 1, y] = c.WithAlpha(235);
-                image[x, y + 1] = c.Scale(0.8f).WithAlpha(235);
-            }
             return image;
         }
 

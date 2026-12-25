@@ -28,12 +28,15 @@ namespace Game.Client
         // What a beat does, by its name (World.FallenApostle.Quills.cs reads the same names).
         public static bool Pins(string beat) => beat.StartsWith("pin") || beat.StartsWith("white") || beat.StartsWith("dark");
         public static bool Returns(string beat) => beat.StartsWith("back") || beat.StartsWith("half");
+        public static bool Glares(string beat) => beat.StartsWith("glare");
         public static bool Runs(string beat) => beat.StartsWith("thread") || beat.StartsWith("star");
 
         public static (ApostlePose Aim, ApostlePose Blow) BlowOfBeat(string attack, string beat)
         {
             // Called back: the free hand thrown out toward the lamp that burns, the same in every attack.
             if (Returns(beat)) return (ApostlePose.SnuffAim, ApostlePose.Snuff);
+            // The lamp's light let go: its wings shut before it, and opened on the way it shines.
+            if (Glares(beat)) return (ApostlePose.GlareAim, ApostlePose.Glare);
             return (attack, beat) switch
             {
                 ("feather_fan", _) => (ApostlePose.FanAim, ApostlePose.Fan),
@@ -54,11 +57,12 @@ namespace Game.Client
                 ("feather_rain", _) => (ApostlePose.RainAim, ApostlePose.Rain),
                 ("wing_charge", "star") => (ApostlePose.GlideAim, ApostlePose.Glide),
                 ("wing_charge", "gust") => (ApostlePose.RingAim, ApostlePose.Ring),
-                ("wing_charge", _) => (ApostlePose.LeapAim, ApostlePose.LeapLand),
+                ("wing_charge", _) => (ApostlePose.RainAim, ApostlePose.Rain),
                 ("snuff_lamp", "dark1") => (ApostlePose.SnuffAim, ApostlePose.Snuff),
                 ("snuff_lamp", "fall") => (ApostlePose.SlashDownAim, ApostlePose.SlashDown),
                 ("snuff_lamp", _) => (ApostlePose.FanAim, ApostlePose.Fan),
-                ("fallen_rain", "pin1") => (ApostlePose.SkyGather, ApostlePose.Rain),
+                ("fallen_rain", "left1") => (ApostlePose.SkyGather, ApostlePose.Rain),
+                ("fallen_rain", "right1") => (ApostlePose.SkyGather, ApostlePose.Rain),
                 ("fallen_rain", _) => (ApostlePose.RainAim, ApostlePose.Rain),
                 ("nameless_judgment", "pin") => (ApostlePose.RingAim, ApostlePose.Ring),
                 ("nameless_judgment", _) => (ApostlePose.JudgeGather, ApostlePose.Judge),

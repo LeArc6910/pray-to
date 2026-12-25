@@ -3873,11 +3873,12 @@ namespace Game.Client
                     .Field("caps", root.View?.MarshalCapsLit ?? 0).Field("waves", world.Hazards.Count(h => h.Shape == HazardShape.Wave)).Field("murk", root.View?.MarshalMurkShown ?? 0)
                     .Field("fallen", root.View?.MarshalFallen ?? 0).Raw('}'));
                 // EB10 (the black-winged apostle): its court, its lamps still burning, the quills left standing, blows turned
-                // back, walls of feathers fallen, strokes swung, feathers thrown and called back, moves of the light, white feathers stilled, the shades of the judgment, the name written in the air and its fall.
+                // back, walls of feathers fallen, strokes swung, feathers thrown and called back, moves of the light, white feathers stilled, the shades of the light, the name written in the air and its fall; the dusk behind each feather, rays a feather stopped, great feathers fallen.
                 json.Field("apostle", new Json('{').Field("court", root.View?.ApostleCourtStands ?? false).Field("lamps", root.View?.ApostleLampsLit ?? 0)
                     .Field("quills", root.View?.ApostleQuills ?? 0).Field("pointers", root.View?.ApostlePointers ?? 0).Field("guard", root.View?.ApostleGuardShown ?? false).Field("parries", root.View?.ApostleParries ?? 0)
                     .Field("walls", root.View?.ApostleWalls ?? 0).Field("swings", root.View?.ApostleSwings ?? 0).Field("thrown", root.View?.ApostleThrown ?? 0).Field("recalled", root.View?.ApostleRecalled ?? 0).Field("lightMoves", root.View?.ApostleLightMoves ?? 0)
                     .Field("stills", root.View?.ApostleStills ?? 0).Field("glints", root.View?.ApostleGlints ?? 0).Field("shades", root.View?.ApostleShades ?? 0).Field("judged", root.View?.ApostleJudged ?? 0).Field("name", root.View?.ApostleNameShown ?? false)
+                    .Field("softShades", root.View?.ApostleSoftShades ?? 0).Field("raysStopped", root.View?.ApostleRaysStopped ?? 0).Field("greatPlumes", root.View?.ApostleGreatPlumes ?? 0)
                     .Field("fell", root.View?.ApostleFell ?? 0).Field("awakening", fighting?.Awakening ?? 0).Raw('}'));
                 // EB5 (the old demon king): his memories lit, the hall's floor changed and the sky seen through it, shadows that
                 // walk behind, the child he plays and what striking her gave him, mirrors broken, the night and its lantern.

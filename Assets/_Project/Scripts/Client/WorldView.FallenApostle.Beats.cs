@@ -21,6 +21,8 @@ namespace Game.Client
         // Where lines that come back start from this moment: the feathers they are for are lit.
         readonly List<Vec2> _apostleCalled = new List<Vec2>();
         Vector3? _apostleLampAt;
+        // The lamps that burn while light and shade are told from them: one, or the two of the last judgment.
+        readonly List<Vector3> _apostleLit = new List<Vector3>();
 
         // For the playtests: strokes it swung, feathers thrown and called back, times the light moved, white feathers
         // touched, shades on the floor, darts of light beside its feathers, and judgments that fell.
@@ -59,14 +61,20 @@ namespace Game.Client
                 var at = At3(hazard.Position);
                 bool lined = hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Cone;
                 var way = FallenApostleArt.Returns(beat.Id) && _apostleLampAt is Vector3 lamp ? new Vec2(lamp.x - feet.x, lamp.y - feet.y)
-                    : FallenApostleArt.Runs(beat.Id) || lined && Vector3.Distance(at, feet) < 1.5f ? hazard.Direction
+                    : FallenApostleArt.Glares(beat.Id) && !lined && _apostleLampAt is Vector3 over ? new Vec2(at.x - over.x, at.y - over.y)
+                    : FallenApostleArt.Runs(beat.Id) || FallenApostleArt.Glares(beat.Id) || lined && Vector3.Distance(at, feet) < 1.5f ? hazard.Direction
                     : new Vec2(at.x - feet.x, at.y - feet.y);
                 var (aim, blow) = FallenApostleArt.BlowOfBeat(id, beat.Id);
+                if (blow == ApostlePose.Glare) GatherLight(lined || !(_apostleLampAt is Vector3 burns) ? at : burns, lands - now);
+                else if (beat.Id.StartsWith("judge")) GatherLight(JudgeLamp(beat, at), lands - now);
                 _apostleStrokes.Add(new ApostleStroke(hazard.Cause, hazard.Beat, now, lands, aim, blow, way));
             }
             _apostleStrokes.RemoveAll(s => now > s.Lands + 1 || s.Lands > now + 0.1f && !_apostleSeen.Contains(s.Cause * 256 + s.Beat));
             _apostleStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
+
+        // The lamp a judgment is let go from: the second that burns has its own.
+        Vector3 JudgeLamp(BossBeat beat, Vector3 at) => _apostleLit.Count == 0 ? at : _apostleLit[beat.Id.EndsWith("b") ? _apostleLit.Count - 1 : 0];
 
         // Its pose for the strokes on their way, turned to the one it swings.
         bool ApostleStrokePose(Body body, ref int sector, out ApostlePose pose, out int frame)
@@ -144,6 +152,30 @@ namespace Game.Client
                 Chips(at, along, FxRamp.Violet, 2, 14, 60);
                 return;
             }
+            if (beat.Id == "star")
+            {
+                // Shed to either side of the way it flies, ahead of it (World.FallenApostle.Quills.cs, PinsShed).
+                if (left > ThrowSeconds || !_skyWalls.Add(mark.Id)) return;
+                ApostleThrown++;
+                var aside = new Vector3(-along.y, along.x, 0);
+                for (int i = 0; i < World.ShedQuills; i++)
+                {
+                    var over = at + along * (mark.Size * (i + 1) / (World.ShedQuills + 1));
+                    ThrowPlumes(over, over + aside * (i % 2 == 0 ? World.ShedAside : -World.ShedAside), Mathf.Max(0.08f, left), 1, 0.4f, false, false);
+                }
+                return;
+            }
+            if (mark.Shape == HazardShape.Circle && (beat.Id.StartsWith("fall") || beat.Id == "slam"))
+            {
+                if (left <= GreatFalls && _skyWalls.Add(mark.Id)) DropGreatPlume(mark, false);
+                return;
+            }
+            if (Follows(beat.Id))
+            {
+                // One feather, out of the dark onto the head of whoever it was dropped on.
+                if (left <= PlumeFalls && _skyWalls.Add(mark.Id)) FallPlume(at, false, 0.03f, 0);
+                return;
+            }
             if (!FallenApostleArt.Pins(beat.Id) && attack != "feather_rain") return;
             bool white = beat.Id.StartsWith("white");
             switch (mark.Shape)
@@ -166,6 +198,9 @@ namespace Game.Client
                     return;
             }
         }
+
+        // A feather dropped on everyone in the middle of the light.
+        static bool Follows(string beat) => beat.StartsWith("drop") || beat.StartsWith("chase");
 
         // ---- The light ----
 
@@ -208,17 +243,14 @@ namespace Game.Client
         {
             _apostleCalled.Clear();
             _apostleLampAt = null;
+            _apostleLit.Clear();
             ApostleGlints = 0;
             if (_bossInView?.Id != ApostleId) return;
-            int lit = 0;
             foreach (var prop in _client.Props())
-                if (prop.Kind == PropKind.Lamp && prop.Lit)
-                {
-                    lit++;
-                    _apostleLampAt = At3(prop.Position);
-                }
+                if (prop.Kind == PropKind.Lamp && prop.Lit) _apostleLit.Add(At3(prop.Position));
             // Before the fight, or a sheet with none of these rules: all of them burn.
-            if (lit != 1) _apostleLampAt = null;
+            if (_apostleLit.Count > 2) _apostleLit.Clear();
+            if (_apostleLit.Count == 1) _apostleLampAt = _apostleLit[0];
             foreach (var hazard in _client.Hazards())
                 if (hazard.State.Warning != AttackWarning.Safe && BeatOf(hazard.State) is BossBeat beat && (FallenApostleArt.Returns(beat.Id) || beat.Id.StartsWith("thread"))) _apostleCalled.Add(hazard.State.Position);
         }
@@ -254,14 +286,79 @@ namespace Game.Client
 
         readonly List<SpriteRenderer> _apostleShades = new List<SpriteRenderer>();
 
-        void DrawApostleShades()
+        // Two lamps burning at once: the shades of the first and of the second. Only where one of each lies over the other
+        // is anyone safe, so only that is marked; 0 while one lamp burns, else changed whenever they lie anew.
+        readonly List<HazardState> _halfShades = new List<HazardState>(), _otherHalf = new List<HazardState>();
+        int _halfGround;
+
+        public int ApostleHalfShades => _halfGround == 0 ? 0 : _halfShades.Count + _otherHalf.Count;
+
+        void SortHalfShades()
         {
-            int before = ApostleShades;
-            ApostleShades = 0;
+            _halfShades.Clear();
+            _otherHalf.Clear();
+            _halfGround = 0;
+            if (_apostleLit.Count != 2) return;
+            int hash = 17;
             foreach (var hazard in _client.Hazards())
             {
                 var mark = hazard.State;
-                if (mark.Warning != AttackWarning.Safe || mark.Shape != HazardShape.Line || BlowOf(mark) != (ApostleId, "nameless_judgment")) continue;
+                if (!IsApostleShade(mark)) continue;
+                // It lies straight away from the lamp that throws it.
+                float Off(Vector3 lamp) => Vector3.Dot((At3(mark.Position) - lamp).normalized, At3(mark.Direction));
+                (Off(_apostleLit[0]) >= Off(_apostleLit[1]) ? _halfShades : _otherHalf).Add(mark);
+                hash = unchecked(hash * 31 + mark.Id);
+            }
+            if (_halfShades.Count > 0 && _otherHalf.Count > 0) _halfGround = (hash & 0xFFFF) + 1;
+        }
+
+        bool IsApostleShade(HazardState mark) => mark.Warning == AttackWarning.Safe && mark.Shape == HazardShape.Line && BlowOf(mark).Boss == ApostleId;
+
+        int HalfShadeOf(HazardState mark) => _halfGround != 0 && IsApostleShade(mark) ? _halfGround : 0;
+
+        // Leaves of a shade's green only what lies in the other lamp's shade too, with a line round it. The first lamp's
+        // marks draw it; the second's would draw the same again.
+        void CutHalfShade(ShapeLayer layer, HazardState mark)
+        {
+            var field = layer.Field;
+            var buffer = layer.Buffer;
+            if (_otherHalf.Exists(m => m.Id == mark.Id))
+            {
+                System.Array.Clear(buffer, 0, buffer.Length);
+                return;
+            }
+            float per = Sprites.PixelsPerUnit / (float)field.Scale;
+            for (int row = 0; row < field.Height; row++)
+                for (int x = 0; x < field.Width; x++)
+                {
+                    int at = (row * field.Width + x) * 4;
+                    if (buffer[at + 3] == 0) continue;
+                    // The picture's rows run upwards, as the world does.
+                    var here = mark.Position + new Vec2((x + 0.5f - field.OriginX) / per, (row + 0.5f - field.Height + field.OriginY) / per);
+                    float inside = -1;
+                    foreach (var other in _otherHalf)
+                    {
+                        var off = here - other.Position;
+                        float along = Vec2.Dot(off, other.Direction), aside = Mathf.Abs(other.Direction.X * off.Y - other.Direction.Y * off.X);
+                        inside = Mathf.Max(inside, Mathf.Min(Mathf.Min(along, other.Size - along), other.Width / 2 - aside));
+                    }
+                    if (inside < 0) buffer[at + 3] = 0;
+                    else if (inside * per < 1) (buffer[at], buffer[at + 1], buffer[at + 2], buffer[at + 3]) = (232, 255, 224, 250);
+                    else buffer[at + 3] = (byte)Mathf.Min(255, buffer[at + 3] * 1.7f);
+                }
+        }
+
+        void DrawApostleShades()
+        {
+            SortHalfShades();
+            int before = ApostleShades;
+            ApostleShades = 0;
+            _shadeMarked.Clear();
+            foreach (var hazard in _client.Hazards())
+            {
+                var mark = hazard.State;
+                if (!IsApostleShade(mark)) continue;
+                _shadeMarked.Add(mark.Position - mark.Direction * World.ShadeFrom);
                 if (ApostleShades == _apostleShades.Count)
                 {
                     var made = Renderer(_root.transform, "A feather's shade", null, Color.white);
@@ -272,6 +369,8 @@ namespace Game.Client
                 float since = (mark.Duration - mark.TicksLeft) / (float)World.TicksPerSecond;
                 int grown = Mathf.Clamp(Mathf.CeilToInt(since / 0.2f * 6), 1, 6), beat = Settings.ReduceMotion ? 0 : Mathf.FloorToInt(Time.time * 6) % 2;
                 shade.enabled = true;
+                // Half a shade is thin: dark only where it lies on another.
+                shade.color = new Color(1, 1, 1, _halfGround == 0 ? 1 : 0.45f);
                 shade.sprite = Sprites.Centered($"fx/apostleshade/{grown}/{beat}", () => FallenApostleArt.ShadeOf(grown / 6f, beat));
                 shade.transform.localPosition = At3(mark.Position) + At3(mark.Direction) * mark.Size / 2;
                 shade.transform.localRotation = Quaternion.Euler(0, 0, mark.Direction.Angle * Mathf.Rad2Deg);
@@ -288,7 +387,11 @@ namespace Game.Client
             var (boss, id) = BlowOf(hazard);
             if (boss != ApostleId) return false;
             // A feather's shade is no blow.
-            if (hazard.Warning == AttackWarning.Safe) return true;
+            if (hazard.Warning == AttackWarning.Safe)
+            {
+                if (hazard.Shape == HazardShape.Line) HoldShade(hazard);
+                return true;
+            }
             string kind = BeatOf(hazard)?.Id ?? "";
             var at = At3(hazard.Position);
             var along = At3(hazard.Direction);
@@ -308,13 +411,39 @@ namespace Game.Client
 
             if (kind.StartsWith("judge"))
             {
+                var burns = JudgeLamp(BeatOf(hazard), at);
                 Plain(FxRamp.Holy, 0.7f);
+                ThrowRays(burns, Vector3.right, 24, 360, JudgeGold);
+                AddFlash(burns + new Vector3(0, 1.1f, 0), 2.6f, JudgeGold, FlashKind.Burst);
+                _apostleShone = Time.time;
                 ApostleJudged++;
                 bool first = kind == "judge1";
                 ScreenFlash(new Color(0.86f, 0.76f, 1f, first ? 0.42f : 0.28f), 0.3f);
                 Hear(Sound.ApostleNameRelease, at, first ? 1 : 0.8f);
                 Jolt(first ? 0.6f : 0.4f, first ? 0.12f : 0.06f);
-                _apostleNameGone = Time.time;
+                return true;
+            }
+            if (Follows(kind))
+            {
+                // A small thing beside the light: a feather on its point, and dust.
+                Plain(FxRamp.Violet, 0.8f);
+                AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
+                Molt(at + new Vector3(0, 0.4f, 0), 1, 1, false);
+                Say(Sound.ApostleQuills, at, 0.8f);
+                Jolt(0.08f);
+                return true;
+            }
+            if (FallenApostleArt.Glares(kind))
+            {
+                // Out of the lamp, over everything but what stands behind a feather.
+                bool whole = hazard.Shape != HazardShape.Cone;
+                var lamp = whole ? _apostleLampAt ?? at : at;
+                Plain(FxRamp.Holy, 0.35f);
+                ThrowRays(lamp, along, whole ? 24 : hazard.Size, whole ? 360 : hazard.Width);
+                AddFlash(lamp + new Vector3(0, 1.1f, 0), 2.2f, GlareGold, FlashKind.Burst);
+                ScreenFlash(new Color(1, 0.94f, 0.78f, 0.16f), 0.2f);
+                Say(Sound.ApostleNameRelease, lamp, 0.5f);
+                Jolt(0.14f);
                 return true;
             }
             if (FallenApostleArt.Returns(kind))
@@ -348,7 +477,7 @@ namespace Game.Client
             switch (form)
             {
                 case HazardForm.Band when id == "feather_rain" || id == "fallen_rain":
-                    // A wall of them down out of the sky.
+                    // One great feather down on the length of it.
                     Plain(FxRamp.Violet, 0.8f);
                     ApostleLine(at, at + along * Mathf.Min(hazard.Size, 60), 1, ApostleViolet);
                     if (once) ApostleWalls++;
@@ -402,6 +531,17 @@ namespace Game.Client
                         AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
                         Say(Sound.ApostleQuills, at, 0.9f);
                         Jolt(0.1f);
+                        return true;
+                    }
+                    if (kind.StartsWith("fall") || kind == "slam")
+                    {
+                        // A feather come down on its point, and burst.
+                        Plain(FxRamp.Violet, 1, chunks: true);
+                        AddFlash(at, hazard.Size, ApostleViolet, FlashKind.Ring);
+                        AddFlash(at + new Vector3(0, 0.5f, 0), hazard.Size * 0.6f, ApostleLilac, FlashKind.Impact);
+                        Chips(at, Vector3.up, FxRamp.Dust, 7, 24, 150);
+                        Say(Sound.ApostleWall, at, 0.9f);
+                        Jolt(0.18f, 0.02f);
                         return true;
                     }
                     // Down on it out of the air, or the sword driven into the court.

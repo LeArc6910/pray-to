@@ -60,6 +60,12 @@ namespace Game.Client
         // The nameless judgment: the sword raised in both hands over open wings, driven into the ground.
         JudgeGather,
         Judge,
+        // The lantern's light let go: folded in its wings with a hand held out the way it will shine, then the wings
+        // flung wide out of its path.
+        GlareAim,
+        Glare,
+        // Broken by its own finisher: struck, onto its knees, and flat among its wings; its last frames loop, a breath.
+        Broken,
     }
 
     // The black-winged apostle (EB10, 2026-12-22), after the picture picked of the local image models'
@@ -301,6 +307,14 @@ namespace Game.Client
             (Stage.Held, 9, P(Half, lean: 5, drop: 9, twist: 0, r: (6, 4.5f, 0), l: (-6, -4, 1), knee: 1, hand: (8.5f, -5.4f, -4), blade: (0, 0, -1), both: 1, flow: 0.6f, bow: 2.6f)),
             (Stage.Recover, 8, Rest));
 
+        // The wings before it are what the light is held back by: they shut, one hand past them, and open at once.
+        static readonly Pose GlareSet = P(Wrapped, lean: -1, rise: 2, drop: 0.4f, twist: -24, r: (-2, 2.6f, 0), l: (1, -2.6f, 1), hand: (-3, 8, -9), blade: (-0.3f, 0.5f, -0.8f), off: (13.5f, -3, 3), flow: 0.4f, bow: 0.5f, halo: 1, eye: 1, glow: 0.4f, pulse: 0.6f);
+        static readonly Pose GlareOpen = P(W(12, 46, 40, -86, 40), lean: -2, rise: 4, drop: 0, twist: -16, r: (-3, 2.6f, 0), l: (0, -2.6f, 1), hand: (-1, 12, -3), blade: (0, 0.85f, -0.5f), off: (14, -4, 5), flow: 5, bow: -1.5f, halo: 1, eye: 1, glow: 0.8f, pulse: 1);
+        static readonly (Pose[] Frames, Stage[] Stages) GlareBlow = Expand(GlareSet,
+            (Stage.Swing, 3, GlareOpen), (Stage.Strike, 1, GlareOpen),
+            (Stage.Held, 4, P(W(16, 40, 30, -88, 24), lean: -1, rise: 3, drop: 0, twist: -14, r: (-3, 2.6f, 0), l: (0, -2.6f, 1), hand: (0, 11, -5), blade: (0.1f, 0.7f, -0.6f), off: (12, -4, 1), flow: 2, bow: -1, halo: 1, eye: 0.6f, pulse: 0.5f)),
+            (Stage.Recover, 6, Rest));
+
         static readonly (Pose[] Frames, Stage[] Stages) Flinch = Expand(Rest,
             (Stage.Swing, 1, P(Half, lean: -4.5f, side: -1, drop: 2.4f, twist: 16, r: (-5, 3, 0), l: (3, -3, 0), hand: (0, 8, -9), blade: (0.5f, 0.6f, -0.5f), off: (5, -5, -6), flow: -3, bow: -1, eye: 0.7f)),
             (Stage.Through, 2, P(Half, lean: -3, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 6, -10), blade: (0.5f, 0.5f, -0.6f), off: (5, -4, -8), flow: -1)),
@@ -322,6 +336,14 @@ namespace Game.Client
             (Stage.Slow, 5, Knelt), (Stage.Long, 4, Knelt),
             (Stage.Long, 5, P(W(26, -20, -70, -100, -86), lean: 6, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 0.5f)),
             (Stage.Long, 7, P(W(26, -26, -74, -100, -88), lean: 6.5f, drop: 13, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5, white: 1, pulse: 0.6f, fade: 1)));
+
+        // Flat among its wings, this far into a breath.
+        static Pose Lain(float breath) => P(W(30, -26 + 3 * breath, -74, -100, -88), lean: 5.5f - breath, drop: 13 - 0.4f * breath, twist: 0, r: (-3, 3, 1), l: (-4, -3, 1), knee: 1, hand: (6, 4, -11), blade: (0.9f, 0.4f, -0.1f), off: (5, -3, -11), flow: 0.4f, bow: 5 - 0.8f * breath, eye: 0);
+        static readonly (Pose[] Frames, Stage[] Stages) BrokenBlow = Expand(Rest,
+            (Stage.Slow, 3, P(High, lean: -5, drop: 2, twist: 10, r: (-5, 3, 0), l: (3, -3, 0), hand: (1, 10, 0), blade: (0.3f, 0.7f, 0.5f), off: (4, -9, 0), flow: -3, bow: -3, halo: 1, eye: 1, shake: 0.6f, pulse: 0.8f)),
+            (Stage.Slow, 5, Knelt), (Stage.Slow, 4, Lain(0)), (Stage.Slow, 8, Lain(1)), (Stage.Slow, 8, Lain(0)));
+        public const int BrokenFall = 12;
+        public static float BrokenStep => StageSeconds(Stage.Slow);
 
         // The frames others go by: it touches the ground, gets up, and its halo lights; it is down on its knees, goes to
         // white, and is gone.
@@ -348,9 +370,11 @@ namespace Game.Client
             ApostlePose.SkyUp => SkyBlow,
             ApostlePose.SkyDive => DiveBlow,
             ApostlePose.Judge => JudgeBlow,
+            ApostlePose.Glare => GlareBlow,
             ApostlePose.Hurt => Flinch,
             ApostlePose.Enter => Entrance,
             ApostlePose.Death => End,
+            ApostlePose.Broken => BrokenBlow,
             _ => null,
         };
 
@@ -448,11 +472,43 @@ namespace Game.Client
             ApostlePose.WhiteAim => Keys(t, (0, Rest), (0.3f, P(Shut, lean: 1.5f, drop: 2.5f, bow: 3)), (0.75f, WhiteSet), (1, WhiteSet)),
             ApostlePose.SnuffAim => Keys(t, (0, Rest), (0.4f, P(Half, lean: 0, drop: 0.6f, twist: -18, off: (8, -3, -4), hand: (-1, 6, -11), blade: (0, 0.35f, -0.9f), flow: 0.8f)), (0.75f, SnuffSet), (1, SnuffSet)),
             ApostlePose.SkyGather => Keys(t, (0, Rest), (0.25f, P(Wide, lean: -1, rise: 1, drop: 0, twist: 0, hand: (1, 10, -6), blade: (0.1f, 0.6f, -0.7f), off: (1, -10, -6), bow: -2, halo: 0.6f)), (0.7f, SkySet), (1, SkySet)),
+            ApostlePose.GlareAim => Keys(t, (0, P(Half, lean: 0, drop: 0.6f)), (0.45f, P(Wrapped, lean: 1, rise: 1, drop: 1, twist: -10, hand: (0, 6, -10), off: (8, -2, -4), flow: 0.6f, bow: 2)), (0.8f, GlareSet), (1, GlareSet)),
             ApostlePose.JudgeGather => Keys(t, (0, Rest), (0.3f, P(Half, lean: 2, drop: 1.6f, twist: 0, hand: (8, -5, -6), blade: (0.1f, 0, 1), both: 1, bow: 2.5f, halo: 0.4f)), (0.55f, P(Half, lean: 0, drop: 0.6f, twist: 0, hand: (8, -5.4f, 5), blade: (0.6f, 0, -0.5f), both: 1, bow: 0, halo: 1, glow: 0.6f)), (0.8f, JudgeSet), (1, JudgeSet)),
             _ => Rest,
         };
 
+        // How far off the ground it hangs (pixels): it never touches it but where a blow puts it down on a knee, spent, or
+        // at its end.
+        const float Hover = 7;
+
+        static float LiftOf(ApostlePose pose, int frame, in Pose p)
+        {
+            float share = pose switch
+            {
+                ApostlePose.Spent => 0,
+                ApostlePose.Enter => Clamp01((frame - EnterRise) / 6f),
+                ApostlePose.Death => 1 - Clamp01(frame / 5f),
+                ApostlePose.Broken => 1 - Clamp01(frame / 3f),
+                _ => 1,
+            };
+            return Hover * share * (1 - p.Knee) * (1 - Clamp01((p.Drop - 7) / 4));
+        }
+
         static Pose PoseOf(ApostlePose pose, int frame)
+        {
+            var p = GroundPoseOf(pose, frame);
+            float lift = LiftOf(pose, frame, p);
+            if (lift <= 0) return p;
+            if (pose == ApostlePose.Idle) lift += 1.3f * (float)Math.Sin(frame / 8f * 2 * Math.PI);
+            p.Rise += lift;
+            // One foot hangs under the other, both clear of the floor.
+            p.RightU += lift;
+            p.LeftU += lift + 1.4f * lift / Hover;
+            return p;
+        }
+
+        // The pose as it would be with the floor under it.
+        static Pose GroundPoseOf(ApostlePose pose, int frame)
         {
             int count = FramesOf(pose);
             var blow = BlowOf(pose);

@@ -52,6 +52,8 @@ namespace Game.Client
                 ramp = BossEffects.QueenBentTo(_queenPaths.TryGetValue(hazard.Id, out var path) ? path.Turn : 0);
                 glow = form == HazardForm.Cone ? FxRamp.Crystal : ramp;
             }
+            // The lamps' light drops no feathers: motes in it, and nothing dark.
+            if (boss == ApostleId && FallenApostleArt.Glares(beat.Id)) theme = new SurgeTheme(SurgeMotif.Mote, theme.Glow, theme.Glow, theme.Echo);
             return new BossContext
             {
                 Motif = motif, Ramp = ramp, Glow = glow, Form = form,
