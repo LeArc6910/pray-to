@@ -581,6 +581,12 @@ namespace Game.Client
                         var standing = world.Props.Where(p => p.Owner == boss.Id && p.Kind == kind).ToList();
                         foreach (var prop in standing.Take(words.Length > 3 ? (int)Float(words[3]) : kind == PropKind.Banner ? 1 : standing.Count)) world.ForceBreak(prop);
                     }
+                    // boss <id> breakdrum: the ghost drummer struck down (Morg), the next step of a drill a beat late for it.
+                    else if (words[2] == "breakdrum")
+                    {
+                        var drummer = world.Props.FirstOrDefault(p => p.Owner == boss.Id && p.Kind == PropKind.Drummer) ?? throw new ArgumentException($"'{words[1]}' has no drummer standing");
+                        world.ForceBreak(drummer);
+                    }
                     // boss <id> breaklights [n]: n of the lights in its belly (all without n), a hole given back for each (EB6).
                     else if (words[2] == "breaklights")
                     {
@@ -3920,6 +3926,10 @@ namespace Game.Client
                 json.Field("targetsShown", root.TargetsShown);
                 json.Field("ringsShown", root.RingsShown);
                 json.Field("volleysHeard", root.VolleysHeard);
+                json.Field("ghostsShown", root.GhostsShown);
+                json.Field("ghostSquads", root.GhostSquads);
+                json.Field("generalOrders", root.GeneralOrders);
+                json.Field("drummersShown", root.PropsShownOf(PropKind.Drummer));
                 json.Field("bands", world.Hazards.Count(h => h.Order > 0 && h.Shape == HazardShape.Line));
                 // R4b (Docs/Bosses.md 분신·되감기·별 미로): images, puddles and gates standing and drawn, hands, echoes and
                 // maze rings laid and drawn, the hourglass and the mist, puddle flashes and images broken, gravity turned.

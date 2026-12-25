@@ -337,6 +337,7 @@ namespace Game.Client
                     }
                     // A banner is driven into the floor (R4a).
                     if (prop.Kind == PropKind.Banner) Hear(Sound.BannerPlant, new Vector3(prop.Position.X, prop.Position.Y, 0), 0.8f);
+                    if (prop.Kind == PropKind.Drummer) DrummerComes(new Vector3(prop.Position.X, prop.Position.Y, 0));
                 }
                 var known = _propsKnown[prop.Id];
                 var propAt = new Vector3(prop.Position.X, prop.Position.Y, 0);
@@ -365,7 +366,7 @@ namespace Game.Client
                 // A pillar and a vein stand among the bodies (by their feet); a pillar rises, a struck vein shakes.
                 bool stands = prop.Kind != PropKind.Vent && prop.Kind != PropKind.Plate;
                 if (stands) sprite.sortingOrder = FootOrder(prop.Position.Y - prop.Radius * 0.5f);
-                float rise = prop.Kind == PropKind.Pillar || prop.Kind == PropKind.Crystal || prop.Kind == PropKind.Banner ? Mathf.Clamp01((Time.time - known.Born) / PillarRiseSeconds) : 1;
+                float rise = prop.Kind == PropKind.Pillar || prop.Kind == PropKind.Crystal || prop.Kind == PropKind.Banner || prop.Kind == PropKind.Drummer ? Mathf.Clamp01((Time.time - known.Born) / PillarRiseSeconds) : 1;
                 float shake = known.Struck >= 0 && Time.time - known.Struck < 0.15f ? Mathf.Sin(Time.time * 80) * 0.05f : 0;
                 sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y - (1 - rise) * prop.Radius, 0);
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
@@ -384,6 +385,8 @@ namespace Game.Client
                 }
                 // Which ore a vein is, told by its colour and its lumps before it is broken (WorldView.VeinEater.cs).
                 if (prop.Kind == PropKind.Vein) sprite.sprite = OreVeinSprite(OreOfProp(prop), Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks);
+                // The ghost company's drummer beats its steps (WorldView.GhostCompany.cs).
+                if (prop.Kind == PropKind.Drummer) sprite.sprite = PropSprite(prop.Kind, DrummerFrame());
                 // The clock's are its own hours' plates (DrawClockHall).
                 if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;
                 // The twins' are Frost's standing mirrors, which grow out of the floor in their own picture.
@@ -424,6 +427,7 @@ namespace Game.Client
                     else if (gone.Kind == PropKind.Crystal) Hear(Sound.CrystalShatter, at, 0.9f);
                     else if (gone.Kind == PropKind.Egg) Hear(Sound.EggCrack, at, 0.9f);
                     else if (gone.Kind == PropKind.Banner) Hear(Sound.BannerFall, at, 0.9f);
+                    else if (gone.Kind == PropKind.Drummer) DrummerFalls(at);
                     else if (gone.Kind == PropKind.Wedge)
                     {
                         Hear(Sound.WedgeSnap, at, 0.9f);

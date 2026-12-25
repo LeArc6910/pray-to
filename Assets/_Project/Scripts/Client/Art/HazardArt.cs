@@ -731,6 +731,63 @@ namespace Game.Client
                 }
         }
 
+        // What a company leaves on the floor in place of soot: the prints of its boots or its hooves, file by file, all one
+        // way (the mad general's, WorldView.GhostCompany.cs).
+        public enum Tread : byte
+        {
+            Boots,
+            Hooves,
+        }
+
+        public static void TreadScar(HazardField field, Tread tread, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            bool boots = tread == Tread.Boots;
+            // From file to file, from one print of a foot to its next, how far out each foot falls, half a print's length.
+            float file = boots ? 31 : 36, pace = boots ? 30 : 33, feet = boots ? 5f : 6f, half = boots ? 6.2f : 4.6f;
+            Rgba print = new Rgba(16, 26, 30), lit = new Rgba(120, 214, 178), dust = new Rgba(38, 34, 40);
+            for (int y = 0; y < h; y++)
+            {
+                int row = (flip ? h - 1 - y : y) * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int at = row + x * 4, depth = field.Depth[y * w + x];
+                    buffer[at + 3] = 0;
+                    if (depth < 3) continue;
+                    if (depth > 6 + 6 * PixelNoise.Value(x >> 2, y >> 2, seed) && Thin(x, y, 0.5f)) Put(buffer, at, dust, 0.3f);
+                    float px = (x - field.OriginX) * field.Scale, py = (field.OriginY - y) * field.Scale;
+                    float along = px * field.Cos + py * field.Sin, across = py * field.Cos - px * field.Sin;
+                    int man = (int)Math.Floor(across / file);
+                    float off = across - (man + 0.5f) * file;
+                    int foot = off < 0 ? 0 : 1;
+                    off -= (foot == 0 ? -feet : feet);
+                    float run = along / pace + 0.5f * foot + 0.12f * Rnd(seed, man);
+                    int step = (int)Math.Floor(run);
+                    // One in so many has been trodden out by the man behind.
+                    if (Rnd(seed + man * 31, step * 2 + foot) < 0.2f) continue;
+                    float a = (run - step - 0.5f) * pace;
+                    // Out to the side of each foot, for its outline.
+                    float o = foot == 0 ? -off : off;
+                    float inside;
+                    if (boots)
+                    {
+                        // The sole, and the heel apart from it.
+                        float sole = 1 - ((a - 1.8f) * (a - 1.8f) / 20f + (o - 0.3f) * (o - 0.3f) / 7f);
+                        float heel = 1 - ((a + 4.9f) * (a + 4.9f) / 4.4f + o * o / 4.6f);
+                        inside = Math.Max(sole, heel);
+                    }
+                    else
+                    {
+                        // A shoe open at the back.
+                        float r = (float)Math.Sqrt(a * a + off * off);
+                        inside = a < -2.2f && Math.Abs(off) < 2 ? -1 : 1 - Math.Abs(r - half + 0.9f) / 1.5f;
+                    }
+                    if (inside > 0.22f) Put(buffer, at, print, 0.62f);
+                    else if (inside > 0) Put(buffer, at, lit, 0.4f);
+                }
+            }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

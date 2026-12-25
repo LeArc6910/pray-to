@@ -712,6 +712,7 @@ namespace Game.Client
             UpdateFlashes(deltaTime);
             UpdateBlasts(deltaTime);
             DrawMonsterFx(deltaTime);
+            DrawGhosts();
             DrawBossFx(deltaTime);
             UpdateSkillFx(deltaTime);
             UpdateWaves(deltaTime);

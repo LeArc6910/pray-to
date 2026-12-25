@@ -101,6 +101,8 @@ namespace Game.Core
         // lit while it is still to be taken.
         Dancer,
         Step,
+        // The mad general's drummer (World.MadGeneral.cs): struck down, the company's next step comes a beat late.
+        Drummer,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

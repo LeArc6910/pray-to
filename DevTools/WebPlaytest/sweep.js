@@ -1217,7 +1217,7 @@ async function knight(browser) {
 // ---------------------------------------------------------------- 미쳐 버린 장군 모르그 (2026-11-27, Docs/Bosses.md)
 // A commander gone mad: every attack is an order to an army that is no longer there. The sword thrust up and swept
 // down to point (fire falls there), the blade driven into the floor (ghostly spears cross), the banner pulled from his
-// back and planted (fire rings out), the banner waved to call soldiers, and his own greatsword (cleave, spin, a run).
+// back and planted (fire rings out), the banner waved to call soldiers, a hand raised and pointed (the march, the lancers).
 // Only the volley of burning arrows (불화살 일제 사격) shows a warning sign. A picture mid wind-up and one just as it
 // lands, for each attack, its entrance and its phases.
 async function general(browser) {
@@ -1237,27 +1237,47 @@ async function general(browser) {
   await game.shot('general-awake', '깨어난 장군(등에 군기, 손에 불꽃 대검)');
   // [attack, name, telegraph seconds, strong]
   const uses = [
-    ['cleave', '베어 가르기(대검을 머리 뒤로)', 0.8, false],
+    ['cleave', '진군 호령(손을 들어 가리킴)', 0.95, false],
     ['hellfire', '불길 호령(칼을 하늘로, 전쟁 북)', 1.2, false],
-    ['dark_cross', '유령 창진(칼끝을 아래로 들어 올림)', 1.0, false],
-    ['war_charge', '군기 돌격(칼을 창처럼 겨눔)', 0.9, false],
+    ['dark_cross', '환영 창진(칼끝을 아래로 들어 올림)', 1.0, false],
+    ['war_charge', '기병 돌격(손짓에 창기병이 달림)', 0.95, false],
     ['flame_ring', '군기 꽂기(군기를 뽑아 높이)', 1.2, false],
-    ['ember_spiral', '광기의 회전(칼을 뒤로 끌어 웅크림)', 0.7, false],
+    ['ember_spiral', '엇갈린 행렬(옆 줄끼리 마주 걸음)', 0.95, false],
     ['call_soldiers', '병사 부르기(군기를 흔듦)', 0.8, false],
+    ['ember_wake', '불씨 파문(제자리걸음, 바둑판)', 1.0, false],
     ['meteors', '불화살 일제 사격(필살기, 경고)', 1.4, true],
   ];
+  // The company answers every order but the two that only shoot or call (Docs/BossRemake.md): its men on their marks.
+  const ranks = ['cleave', 'dark_cross', 'war_charge', 'flame_ring', 'ember_spiral', 'ember_wake'];
   for (const [attack, name, telegraph, strong] of uses) {
     await game.send('heal; clear');
     await game.wait(1500);
+    const before = await game.state();
     await game.send(`heal; boss mad_general use ${attack}`);
+    // A finisher shows its name for a second before its first mark.
+    if (strong) await game.until(t => t.marksShown > 0, 5000);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
-    if (attack !== 'ember_spiral' && attack !== 'call_soldiers') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
+    if (attack !== 'call_soldiers') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`general-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`general-${attack}-hit`, `${name} 떨어진 순간`);
+    if (ranks.includes(attack)) {
+      const drilled = await game.until(t => t.ghostsShown > 0 && t.ghostSquads > before.ghostSquads && t.generalOrders > before.generalOrders, 3500);
+      check(!!drilled, `${name}: 유령 대열이 호령에 맞춰 표시 위에 선다 (병사 ${drilled ? drilled.ghostsShown : 0}, 분대 ${before.ghostSquads} → ${drilled ? drilled.ghostSquads : '그대로'})`);
+      await game.shot(`general-${attack}-ranks`, `${name} 유령 대열`);
+    }
   }
+  // The drummer who beats the time (Docs/BossPersonality.md): struck down, the step after comes late.
+  await game.send('heal; clear');
+  const drummed = await game.until(t => t.drummersShown > 0, 20000);
+  check(!!drummed, `북 치는 병사가 진지에 서 있다 (${drummed ? drummed.drummersShown : 0}명)`);
+  await game.shot('general-drummer', '군기 곁의 북 치는 병사');
+  await game.send('heal; boss mad_general breakdrum');
+  const silent = await game.until(t => t.drummersShown === 0, 3000);
+  check(!!silent, '북 치는 병사를 부수면 사라진다');
+  await game.shot('general-drummer-down', '북 치는 병사가 쓰러진 뒤');
   await game.send('heal; clear; boss mad_general hurt 0.36');
   await game.wait(800);
   await game.shot('general-phase2', '2페이즈 포효(칼을 높이)');
@@ -2246,7 +2266,9 @@ async function finishers(browser) {
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
       check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
       check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow' || attack === 'ghost_cavalry', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
-      if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
+      // The mad general's two bring a place of their own over the camp instead.
+      if (boss === 'mad_general') check(s.sceneShown > 0, `${where} ${name}: 제 장면이 깔린다 (배경 ${s.sceneShown})`);
+      else if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
       if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
       if (phase === 2) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);
       await game.until(t => (t.finisherReleases || 0) > before, 20000);
@@ -2696,8 +2718,9 @@ async function order(browser) {
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
       await game.send('heal; clear; boss mad_general use meteors');
-      await game.wait(600);
-      s = await game.state();
+      s = (await game.until(t => t.nameWritten, 5000)) || await game.state();
+      check(s.nameWritten && !(s.marksShown > 0), `「불화살 일제 사격」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
+      s = (await game.until(t => t.bands >= 10 && t.volleysHeard >= 1, 5000)) || await game.state();
       // 2026-11-29 (Docs/FinisherFixesA.md): five across, then five along.
       check(s.warningSign && s.bands >= 10 && s.volleysHeard >= 1, `「불화살 일제 사격」: 띠 열(가로 다섯, 세로 다섯)과 화살비 소리 (표지 ${s.warningSign}, 띠 ${s.bands}, 소리 ${s.volleysHeard})`);
       await game.shot('order-volley', '필살 「불화살 일제 사격」: 방금 떨어진 띠로 들어간다');
@@ -6485,19 +6508,13 @@ async function shots(browser) {
     check(ended.shotEnds > 0, `${name}: 벽·수명에서 고리와 파편으로 사라진다 (${ended.shotEnds}개)`);
   }
   {
-    // F2: a spiral's later volleys are lined up too (the screen steps the first's angle on by the sheet's), and
-    // the bosses' wind-ups and entrances throw pieces where they threw square dots.
-    await pollState(game, t => t.bossShots === 0, 6000);
-    const before = (await game.state()).spiralAims;
-    // R4b took the void lord's spiral away: Morg's whirl of madness in its place (told to, in any phase).
+    // The bosses' wind-ups and entrances throw pieces where they threw square dots. (F2 also looked here at a spiral's
+    // later volleys being lined up: no boss's own attack is of that shape since Morg's files took his whirl's place.)
     await game.send('heal; goto boss mad_general');
     await game.until(t => has(t.banner, '등장') || has(t.entrance, '등장'), 6000, game.texts);
     await game.wait(1500);
-    await pollState(game, t => t.bossShots === 0, 6000);
     await game.send('heal; boss mad_general use ember_spiral');
-    const next = await pollState(game, t => t.spiralAims > before && t.roundAim >= 0 && t.bossShots > 0, 4000);
-    check(next.spiralAims > before && next.roundAim >= 0, `광기의 회전(모르그): 첫 발사 뒤 다음 발사의 조준선이 나온다 (${next.spiralAims - before}번째, ${next.roundAim}도, ${next.aimDots}점, 나는 탄 ${next.bossShots}발)`);
-    await game.shot('shots-spiral-next', '광기의 회전(모르그): 첫 발사가 나는 중에 다음 발사의 조준선');
+    await game.wait(900);
     const bits = await game.state();
     check(bits.bitsThrown > 0, `보스의 예고·입장에서 사각 점 대신 조각이 튄다 (${bits.bitsThrown}개)`);
   }

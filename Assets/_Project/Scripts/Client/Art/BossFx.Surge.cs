@@ -31,6 +31,8 @@ namespace Game.Client
         Slag,
         // The points of a drowned crown, drawn by the crown wraith's own code (BossFx.CrownWraith.cs).
         Tine,
+        // Pikes of a marching company that rise leaning the way it goes (BossFx.MadGeneral.cs).
+        Pike,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -114,7 +116,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Spore, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
 
                 case "mad_general":
-                    return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Danger, FxRamp.Soul);
+                    return new SurgeTheme(SurgeMotif.Pike, FxRamp.Soul, FxRamp.Mist, FxRamp.Soul);
 
                 case "crystal_queen":
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet);

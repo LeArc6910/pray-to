@@ -106,6 +106,8 @@ dotnet run --project DevTools/ArtPreview
 dotnet run --project DevTools/ArtPreview -- --only spider
 # 음악만 WAV로 쓰고 이음매를 점검(이름 앞부분을 적으면 그 곡만, out/music/)
 dotnet run --project DevTools/ArtPreview -- --only music boss_shrine_samurai
+# 모르그의 유령 병사만(out/ghosts/sheet.png: 여덟 방향 × 자세, 아래 두 줄은 말 탄 유령, small.png: 게임 크기). 뒤로돌아·발 구르기 몸짓은 --only general, 이펙트는 --only bossfx mad_general
+dotnet run --project DevTools/ArtPreview -- --only ghosts
 # 보스 평타의 전조 세기: 쉬는 자세와 전조의 실루엣 변화(out/anim/tells.txt, Docs/BossRedesign.md 9절)
 dotnet run --project DevTools/ArtPreview -- --only tells
 # 몸의 틈 점검: 모든 보스·몬스터의 모든 프레임에서 몸 안에 생긴 투명한 틈(anim/gaps.txt, gaps_<이름>.png, Docs/Bosses.md 몸의 틈)

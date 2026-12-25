@@ -199,6 +199,8 @@ namespace Game.Client
         // What every boss's beats get (Docs/BossRework.md 3, BossFx.Surge.cs): what gathers on the mark (a loop), what
         // stands up as it lands, what smoulders there after, and the light that runs to where it will come again.
         SurgeGather, SurgeBurst, SurgeAsh, SurgeThread,
+        // The mad general's company of ghosts (BossFx.MadGeneral.cs).
+        GhostSpears, GhostVolley, GhostStamp, GhostShut, GhostCore, GhostPikes, GhostRide,
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
         DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
@@ -368,7 +370,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !GhostFx(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

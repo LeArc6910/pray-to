@@ -8,8 +8,9 @@ namespace Game.Client
     // attack is an order: the sword thrust to the sky and swept down to point, and fire falls where it points (the war
     // drums beat as he raises it); the blade driven into the floor and ghostly spears cross there; the banner pulled
     // from his back and planted, and the fire rings out from the pole; the banner waved over his head and his soldiers
-    // come. In between, his own greatsword: a great overhand cleave, a spin, a run with the blade levelled. In the last
-    // phase his madness shows: red mist off him, the blade white-hot. ----
+    // come. He himself hardly moves: he raises a hand, points and shouts, and the blows are his men's. In the last
+    // phase his madness shows: red mist off him, the blade white-hot. The army that answers him, step by step to the
+    // drum, is in WorldView.GhostCompany.cs. ----
     sealed partial class WorldView
     {
         static readonly Color WarFireColor = new Color(1f, 0.5f, 0.15f);
@@ -20,11 +21,10 @@ namespace Game.Client
         // name by its shape).
         static GeneralPose GeneralBlowOf(BossAttack attack) => attack.Id switch
         {
-            "cleave" => GeneralPose.Cleave,
-            "hellfire" or "meteors" or "marked_volley" => GeneralPose.Command,
+            "cleave" or "ember_spiral" or "war_charge" or "hellfire" or "meteors" or "marked_volley" => GeneralPose.Command,
             "dark_cross" => GeneralPose.Stab,
             "flame_ring" => GeneralPose.Plant,
-            "ember_spiral" => GeneralPose.Spin,
+            "ember_wake" => GeneralPose.Stamp,
             _ => attack.Shape switch
             {
                 AttackShape.Cone => GeneralPose.Cleave,
@@ -83,17 +83,28 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < GeneralArt.RoarRise ? rise : GeneralArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Down over his sword, the finisher broken (GeneralArt.Beats.cs).
+                pose = GeneralPose.Broken;
+                int fallen = Mathf.FloorToInt(since / 0.055f);
+                frame = fallen < GeneralArt.BrokenFall ? fallen : GeneralArt.BrokenFall + Mathf.FloorToInt((since - 0.055f * GeneralArt.BrokenFall) / 0.15f) % GeneralArt.BrokenHold;
+            }
             else if (body.BossState == BossState.Charge)
             {
                 pose = GeneralPose.Charge;
                 frame = Mathf.FloorToInt(Time.time * 20) % GeneralArt.FramesOf(pose);
+            }
+            else if (body.BossState != BossState.Dormant && (body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && GeneralStrokePose(ref sector, ref pose, ref frame))
+            {
+                // An order of his company on its way, or just given (WorldView.GhostCompany.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 pose = GeneralPose.Walk;
                 frame = Mathf.FloorToInt(body.Walked * 9) % GeneralArt.FramesOf(pose);
             }
-            else if (body.BossState == BossState.Telegraph && attack != null)
+            else if (body.BossState == BossState.Telegraph && attack != null && attack.Shape != AttackShape.Beats)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
                 if (attack.Shape == AttackShape.Charge)
@@ -117,7 +128,7 @@ namespace Game.Client
                     }
                 }
             }
-            else if (body.BossState == BossState.Recover && attack != null)
+            else if (body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Beats)
             {
                 if (attack.Shape == AttackShape.Charge)
                 {
@@ -194,9 +205,10 @@ namespace Game.Client
                     case GeneralPose.Command:
                     case GeneralPose.Rally:
                     {
-                        // The drums: a beat every so often, quickening toward the order.
+                        // The drums: a beat every so often, quickening toward the order. Not over an order to his
+                        // company, whose own drum is what is read.
                         float beat = Mathf.Lerp(0.36f, 0.14f, progress);
-                        if (Time.time >= body.DrumAt)
+                        if (Time.time >= body.DrumAt && attack.Beats.Count == 0)
                         {
                             body.DrumAt = Time.time + beat;
                             Hear(Sound.Thump, feet, 0.55f + 0.35f * progress);
@@ -235,25 +247,16 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "mad_general") return false;
+            if (BeatOf(hazard) is BossBeat beat)
+            {
+                // Every beat is his company's.
+                return GeneralBeatLanded(hazard, beat);
+            }
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Fire, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };
             switch (id)
             {
-                case "cleave":
-                {
-                    // The burning blade down through the wedge: a thick smear of fire swept across it, flame left
-                    // along its track, sparks flung on, a heavy jolt. White-hot in his last phase.
-                    BlastLanded(hazard, FxRamp.Fire, sparks: false, light: false);
-                    c.Width = hazard.Width;
-                    c.Big = _generalPhase >= 3 && hazard.Id < StagedIds;
-                    AddBossFx(BossFx.Cleave, at, c);
-                    Cracks(at + along * 1.2f, 1.2f, 3);
-                    if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.06f);
-                    if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.22f);
-                    Hear(Sound.Heavy, at, 0.9f);
-                    return true;
-                }
                 // The volley of bands (R4a) lands as plain fire along each band, not one call of fire the band's length.
                 case "meteors" when hazard.Shape == HazardShape.Line:
                     BlastLanded(hazard, FxRamp.Fire, sparks: false, chunks: false, light: false);

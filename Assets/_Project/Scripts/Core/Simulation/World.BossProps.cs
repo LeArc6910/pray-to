@@ -143,6 +143,7 @@ namespace Game.Core
                 PropKind.Egg => EggShare,
                 PropKind.Banner => BannerShare,
                 PropKind.Nest => NestShare,
+                PropKind.Drummer => DrummerShare,
                 _ => 0,
             };
             if (kind == PropKind.Lamp && boss.Plumes) return 1;
@@ -184,6 +185,7 @@ namespace Game.Core
                 if (prop.Kind == PropKind.Banner && !prop.Interlude && !prop.Wakes) BannerBroken(prop);
                 PartBroken(prop);
                 HeapBroken(prop);
+                if (prop.Kind == PropKind.Drummer) (FindBoss(prop.Owner)?.Device as GhostCompany)?.DrumBroken();
             }
         }
 

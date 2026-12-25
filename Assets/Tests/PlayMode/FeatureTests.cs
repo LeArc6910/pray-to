@@ -1445,7 +1445,7 @@ namespace Game.Client.Tests
             Feel.SkillFxHold = -1;
             yield return new WaitForSecondsRealtime(1.3f);
             Feel.SkillFxHold = 0.14f;
-            Lay("mad_general", "cleave", HazardShape.Cone, -8, 2.4f, 3.4f, 110);
+            Lay("mad_general", "meteors", HazardShape.Circle, -8, 2.4f, 1.6f, 0);
             Lay("mad_general", "hellfire", HazardShape.Circle, -2.2f, 3.2f, 1.5f, 0);
             Lay("mad_general", "ember_wake", HazardShape.Ring, 6, 1, 3.6f, 1.2f);
             Lay("mad_general", "dark_cross", HazardShape.Line, -8, -3.6f, 9, 1.2f);
