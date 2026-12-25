@@ -125,6 +125,7 @@ namespace Game.Client
                         St(0.15f, ease, Ease.Both, least: 4)));
                     break;
                 }
+                case OwnAnswer: clip = SamuraiAnswer(rest); break;
                 case OwnHurt:
                 {
                     var hit = With(ease, (ref Pose p) =>
@@ -300,19 +301,37 @@ namespace Game.Client
                 SamuraiPutUp(rest, 0.09f, 0.14f));
         }
 
-        // Waiting to be struck at: the blade level before the eyes, its tip on the foe, nothing moving but a breath.
+        // The blade level before the eyes, its tip on the foe.
+        static Pose SamuraiKept(Pose rest) => With(rest, (ref Pose p) =>
+        {
+            p.HandR = V(6.5f, -1, 11.5f); p.HandL = V(-1, 4.5f, 10.5f); p.Yaw = 12; p.Pitch = 2; p.Twist = -38; p.Lean = -0.5f; p.Drop = 3;
+            p.FootR = V(3, -4, 0); p.FootL = V(-3, 4, 0);
+        });
+
+        // Waiting to be struck at: nothing moving but a breath.
         static Clip SamuraiForesight(Pose rest)
         {
-            var kept = With(rest, (ref Pose p) =>
-            {
-                p.HandR = V(6.5f, -1, 11.5f); p.HandL = V(-1, 4.5f, 10.5f); p.Yaw = 12; p.Pitch = 2; p.Twist = -38; p.Lean = -0.5f; p.Drop = 3;
-                p.FootR = V(3, -4, 0); p.FootL = V(-3, 4, 0);
-            });
+            var kept = SamuraiKept(rest);
             return SamuraiBuild(rest, false, Then(
                 St(0.09f, kept, Ease.Out, Beat.Swing, least: 3),
                 St(0.22f, With(kept, (ref Pose p) => { p.Drop = 3.6f; p.HandR.U = 11; p.HandL.U = 10; }), Ease.Out, least: 3),
                 St(0.22f, kept, Ease.Both, least: 3),
                 St(0.16f, rest, Ease.Both, Beat.Swing, least: 5)));
+        }
+
+        // The blow turned aside, and two cuts through it that cross: across to the right with the back foot coming through,
+        // and up from there to the left; then home, as after any drawing cut.
+        static Clip SamuraiAnswer(Pose rest)
+        {
+            var across = With(SamuraiCut(rest), (ref Pose p) => { p.HandR = V(8.5f, 3, 6); p.Yaw = -62; p.Pitch = -10; p.Lean = 4.5f; p.Drop = 4.5f; p.FootR = V(3, 7, 0); p.FootL = V(-3, -5, 0); });
+            var up = With(across, (ref Pose p) => { p.HandR = V(0, 7, 13); p.HandL = V(-6, 0, 6); p.Yaw = 48; p.Pitch = 34; p.Twist = 30; p.Lean = 3; p.Drop = 2.5f; });
+            return SamuraiBuild(SamuraiKept(rest), true, Then(
+                St(0.04f, across, Ease.Out, Beat.Strike, least: 3),
+                St(0.05f, With(across, (ref Pose p) => p.Drop = 4.8f), Ease.Out, least: 2),
+                St(0.07f, up, Ease.Out, Beat.Swing, least: 4),
+                St(0.16f, With(up, (ref Pose p) => { p.HandR.U = 12.4f; p.Drop = 2.8f; }), Ease.Out, least: 3),
+                St(0.12f, With(SamuraiCut(rest), (ref Pose p) => p.Drop = 2.5f), Ease.Both, Beat.Swing, least: 4)),
+                SamuraiPutUp(rest, 0.07f, 0.14f));
         }
 
         // Gone and already there: low and long past the foe, the back to it, the blade still out behind; it goes home

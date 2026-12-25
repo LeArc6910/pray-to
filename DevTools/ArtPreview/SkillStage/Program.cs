@@ -171,6 +171,7 @@ namespace Game.Client
 
         static readonly System.Reflection.FieldInfo Shown = typeof(WorldView).GetField("_fxShown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
+        static readonly System.Reflection.MethodInfo Parries = typeof(World).GetMethod("SamuraiParries", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         static readonly System.Reflection.FieldInfo Blinded = typeof(World).GetField("_blinded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         World World => _host.World;
@@ -326,6 +327,13 @@ namespace Game.Client
             float hold = skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
             Play(0.5f, Vec2.Zero, right);
             Use(id, right);
+            if (id == "foresight")
+            {
+                // The nearest foe's blow, which the stance turns aside and answers: half the skill is that answer.
+                Play(0.42f, Vec2.Zero, right);
+                Parries.Invoke(World, new object[] { _player, _dummies[0].Id });
+                hold -= 0.42f;
+            }
             Play(hold, Vec2.Zero, right);
             if (skill.IsUltimate) return _film;
             // Back in place, and again another way, walking off a quarter of a second after.

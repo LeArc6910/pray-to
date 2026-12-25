@@ -1662,7 +1662,7 @@ namespace Game.Client
 
         // A picture to show in place of the drawn one, or null: the frames made from video, for the comparison only
         // (SkillStage --ai, Docs/PlayerMotion.md 10). The game never sets it.
-        public static Func<Look, HeroMove, int, HeroGear, CharacterLook, PixelImage> Filmed;
+        public static Func<Look, HeroMove, int, HeroGear, CharacterLook, PixelImage> Filmed = null;
 
         static PixelImage Draw(Look look, HeroMove move, int frame, HeroGear gear, Paint paint, bool blink) =>
             move == HeroMove.Drink && gear.Kind != HeroWeapon.None ? Draw(look, move, frame, HeroGear.None, paint, blink) :

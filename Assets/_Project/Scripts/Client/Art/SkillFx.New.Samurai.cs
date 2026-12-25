@@ -612,9 +612,9 @@ namespace Game.Client
                 {
                     // Held breath: the line at the eyes and the edge catching the light.
                     float breath = (float)Math.Sin(t * 12);
-                    Put(o, FxShape.Dusk, Dark, 64, 0, 0, 0, 0.4f, 0, true);
+                    Put(o, FxShape.Dusk, Dark, 64, 0, 0, Body, 0.4f, 0, true);
                     Put(o, FxShape.Luna, Steel, breath > 0 ? 32 : 30, 8, 0, Body + 2, 0.55f + 0.2f * breath);
-                    Put(o, FxShape.Cut, Steel, breath > 0.3f ? 40 : 36, 1, 0, Body - 9, 0.6f, 0, true);
+                    Put(o, FxShape.Cut, Steel, breath > 0.3f ? 40 : 36, 1, 0, Body + 5, 0.6f, 0, true);
                     return 0;
                 }
                 case "still_water":
