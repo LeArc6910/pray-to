@@ -303,7 +303,9 @@ namespace Game.Core
             if (!(FindBoss(judgment.Source) is Boss boss)) return;
             if (judgment.InShade)
             {
-                hit.RemoveAll(p => InShade(boss, judgment, p.Position));
+                var spared = hit.Where(p => InShade(boss, judgment, p.Position)).ToList();
+                hit.RemoveAll(spared.Contains);
+                BurnShades(boss, judgment, spared);
                 return;
             }
             var pairs = LitLamps(boss).SelectMany(l => hit.Select(p => (Lamp: l, Player: p, Far: Vec2.Distance(l.Position, p.Position))))

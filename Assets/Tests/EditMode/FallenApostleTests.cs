@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // The fallen apostle (EB10, Docs/BossRework.md 4.7절, World.FallenApostle.Quills.cs): one lamp burns, feathers stick
     // where they fall and fly back to it, whoever strikes a lamp says where the light is, and the shade of a feather is
     // the only cover under its judgment. That each attack can be lived through is BossBeatsTests'.
-    public class FallenApostleTests
+    public partial class FallenApostleTests
     {
         const string Id = "fallen_apostle";
 
@@ -429,55 +429,6 @@ namespace Game.Core.Tests
             Assert.Greater(Vec2.Distance(feathers[0].Root, boss.Home), 8, "over the edge");
             Assert.Greater(feathers.Select(f => f.Lands).Distinct().Count(), 6, "one after another");
             Assert.AreEqual(17, feathers.Select(f => MathF.Round(f.Way, 2)).Distinct().Count(), "none twice");
-        }
-
-        [Test]
-        public void TheShadeOfAFeatherIsTheOnlyCoverUnderTheJudgment()
-        {
-            var world = Lair(out var boss, out _, players: 2);
-            Player covered = world.Players[0], bare = world.Players[1];
-            Force(world, boss, "nameless_judgment", 3);
-            int judged = 0;
-            var ids = new HashSet<int>();
-            var hits = Run(world, 7, () =>
-            {
-                var sky = world.Hazards.Where(h => h.Source == boss.Id && h.LampReach > 0).OrderBy(h => h.ResolveTick).FirstOrDefault();
-                bare.Position = boss.Home + new Vec2(0, 1);
-                if (sky == null) { covered.Position = boss.Home; return; }
-                if (ids.Add(sky.Id)) judged++;
-                Assert.IsTrue(world.Hazards.Any(h => h.Safe && h.ResolveTick == sky.ResolveTick), "the shade is shown");
-                if (world.HavenFor(covered) is Vec2 haven) covered.Position = haven;
-                Assert.IsTrue(world.LampSpares(sky, covered.Position), "and spares");
-                Assert.IsFalse(world.LampSpares(sky, bare.Position), "nowhere else");
-            }, false);
-            Assert.AreEqual(4, judged);
-            // A finisher strikes once: whoever it has struck is left alone by the rest.
-            Assert.AreEqual(1, hits.Count(e => e.Type == SimEventType.Hit && e.Source == boss.Id && e.Target == bare.Id));
-            Assert.IsFalse(Struck(hits, boss, covered));
-        }
-
-        // The light goes round between judgments: the shade turns, and it can be walked to.
-        [Test]
-        public void TheShadeTurnsAndCanBeWalkedTo()
-        {
-            for (ulong seed = 1; seed <= 6; seed++)
-            {
-                var world = Lair(out var boss, out var player, seed: seed);
-                Force(world, boss, "nameless_judgment", 3);
-                // Inside the ring its feathers fall in.
-                player.Position = boss.Home + new Vec2(0, -1.5f);
-                float pace = PlayerStats.BaseMoveSpeed * World.TickSeconds;
-                bool judged = false;
-                var hits = Run(world, 7, () =>
-                {
-                    judged |= world.Hazards.Any(h => h.LampReach > 0);
-                    if (!(world.HavenFor(player) is Vec2 haven)) return;
-                    var way = haven - player.Position;
-                    player.Position += way.Length <= pace ? way : way.Normalized * pace;
-                }, false);
-                Assert.IsTrue(judged);
-                Assert.IsFalse(Struck(hits, boss, player), $"seed {seed}");
-            }
         }
 
         [Test]

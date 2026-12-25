@@ -16,7 +16,8 @@ namespace Game.Core
     //  - thread*: it cuts its way from feather to feather; star*: once across the ring from the lamp that burns and once
     //    on, both wings out, shedding feathers beside its way; land*: it comes down there;
     //  - glare*, judge*: the light of the lamp that burns, a sheet of it or the whole court; feathers stop it, and it
-    //    spares whoever stands in the shade of one. The light goes round between them, and every shade turns with it;
+    //    spares whoever stands in the shade of one. The light goes round between them, and every shade turns with it
+    //    (the finishers' own rules: World.FallenApostle.Ultimates.cs);
     //  - left*, right*: its wings let down from the sky, a feather a run, from its shoulders at the edge of the court;
     //  - hop*: it flits beside its target first; cut4*, plume*: awakened only.
     public sealed partial class World
@@ -94,6 +95,7 @@ namespace Game.Core
             boss.LampHeld = Tick + Ticks(LampHold);
             var lamps = LampsOf(boss);
             LightLamp(boss, lamps, lamps.IndexOf(lamp) + (lamp.Lit ? boss.LampSide : 0));
+            TurnJudgment(boss);
         }
 
         // ---- An attack's feathers ----
@@ -184,7 +186,8 @@ namespace Game.Core
         {
             if (!boss.Plumes) return;
             var lamps = LampsOf(boss);
-            if (lamps.Count > 0 && lamps.Count(l => l.Lit) != 1) LightLamp(boss, lamps, boss.Id % lamps.Count);
+            int lit = lamps.Count(l => l.Lit);
+            if (lamps.Count > 0 && lit != 1 && !(lit == 2 && TwoBurn(boss))) LightLamp(boss, lamps, lit == 2 ? lamps.FindIndex(l => l.Lit) : boss.Id % lamps.Count);
             Ride(boss);
             boss.Quills.RemoveAll(q => q.Shot.RemainingTicks <= 1);
             foreach (var white in boss.Quills.Where(q => q.White).ToList())
@@ -213,7 +216,12 @@ namespace Game.Core
         {
             if (!boss.Plumes) return;
             if (Is(beat, "dark")) MoveLight(boss, 2 * boss.LampSide);
-            if (Shines(beat) && score.Laid.Keys.Any(k => k.Item1.StartsWith("judge", StringComparison.Ordinal) || k.Item1.StartsWith("glare", StringComparison.Ordinal))) MoveLight(boss, 2 * boss.LampSide);
+            if (Shines(beat))
+            {
+                bool first = !score.Laid.Keys.Any(k => k.Item1.StartsWith("judge", StringComparison.Ordinal) || k.Item1.StartsWith("glare", StringComparison.Ordinal));
+                if (score.Attack.Id == NamelessJudgment) MoveJudgment(boss, beat, first);
+                else if (!first) MoveLight(boss, 2 * boss.LampSide);
+            }
             if (Is(beat, "hop")) HopToFarthest(boss, fighters);
         }
 
@@ -280,20 +288,11 @@ namespace Game.Core
                 var to = LandingFor(boss, hazard.Position + (boss.Home - hazard.Position).Normalized * 1.2f);
                 Rides(boss, boss.Rides.Count > 0 ? boss.Rides[boss.Rides.Count - 1].To : boss.Position, to, hazard.ResolveTick - Ticks(PlumeRide), hazard.ResolveTick);
             }
-            else if (Shines(beat) && BurningLamp(boss) is BossProp lamp)
+            else if (Shines(beat) && LampOf(boss, beat) is BossProp lamp)
             {
-                hazard.LightAt = lamp.Position;
                 hazard.LampReach = ShadeWide;
                 hazard.InShade = true;
-                foreach (var quill in boss.Quills)
-                {
-                    var way = ShadeWay(quill.At, lamp.Position);
-                    // A sheet of light throws no shade where it does not reach.
-                    if (!hazard.Contains(quill.At + way * (ShadeFrom + ShadeLong / 2), 0)) continue;
-                    var shade = AddHazard(boss, hazard.Cause, HazardShape.Line, quill.At + way * ShadeFrom, way, ShadeLong, ShadeWide, 0, hazard.ResolveTick);
-                    shade.Safe = true;
-                    shade.Draws = quill.Shot.Id;
-                }
+                LayShades(boss, hazard, lamp.Position);
             }
         }
 
@@ -309,12 +308,7 @@ namespace Game.Core
         bool InShade(Boss boss, Hazard judgment, Vec2 at)
         {
             foreach (var quill in boss.Quills)
-            {
-                var way = ShadeWay(quill.At, judgment.LightAt);
-                var off = at - quill.At - way * ShadeFrom;
-                float along = Vec2.Dot(off, way);
-                if (along >= 0 && along <= ShadeLong && Math.Abs(way.X * off.Y - way.Y * off.X) <= ShadeWide / 2) return true;
-            }
+                if (Shades(quill, judgment.LightAt, at)) return true;
             return false;
         }
 
@@ -354,6 +348,20 @@ namespace Game.Core
             foreach (var light in marks.Where(h => h.InShade))
                 foreach (var quill in boss.Quills)
                     Try(quill.At + ShadeWay(quill.At, light.LightAt) * (ShadeFrom + ShadeLong / 2));
+            // Under a finisher a feather comes down into the shade itself: to one end of it or the other.
+            if (UltimateOf(boss.Definition.Id, boss.Attack?.Id) != null)
+                foreach (var quill in boss.Quills)
+                {
+                    var way = ShadeWay(quill.At, judgment.LightAt);
+                    Try(quill.At + way * (ShadeFrom + 0.1f));
+                    Try(quill.At + way * (ShadeFrom + ShadeLong - 0.1f));
+                }
+            // Under two lights at once, between the two shades of a feather.
+            var lights = marks.Where(h => h.InShade && h.ResolveTick == judgment.ResolveTick).ToList();
+            if (lights.Count > 1)
+                foreach (var quill in boss.Quills)
+                    for (float far = ShadeFrom + 0.2f; far < ShadeFrom + 2; far += 0.3f)
+                        Try(quill.At + (ShadeWay(quill.At, lights[0].LightAt) + ShadeWay(quill.At, lights[1].LightAt)).Normalized * far);
             for (float reach = 0.7f; reach <= HavenReach; reach += 0.7f)
                 for (int i = 0; i < 16; i++) Try(player.Position + Vec2.FromAngle(i * MathF.PI / 8) * reach);
             return best;
