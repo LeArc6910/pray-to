@@ -173,3 +173,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-25 12:42 KST: 여왕 필살기 끝(검사 통과). 조수 바다뱀 session_01SfAJxhgXUrc8rbdcughN78 시작.
 - 2026-12-25 12:48 KST: 망령 필살기 끝(검사 통과, 8.7MB, 봇 쓰러짐 0→14). 문지기 쌍둥이 session_01SfAJxjAPor5bQHhR3c7rfN 시작. 남은 용량 어림 약 120MB.
 - 2026-12-25 13:17 KST: 수호자 필살기 보고(927ba38a, 검사 대기, 8.56MB). 봇 전투는 조금 쉬워짐(받은 피해 7→5, 핵 식히기가 쉬운 길). 왕국 거신 session_01SfAJxjeVzdt6dkD6YG7u85 시작. 남은 용량 어림 110MB.
+- 2026-12-25 14:06 KST: 광맥 포식자 필살기 끝(persona/vein_eater_ult 322a53ad, 검사 통과, 8.6MB). 평균 난이도는 모두 올랐으나 땅속 습격은 여유 최저값이 덜 빠듯하고 봇이 받은 피해가 6728→3783(사람이 먼저 볼 곳). 역병 군단장 session_01SfAJxj4BVrp6ec3DpYqW2g 시작. 남은 용량 약 104MB.
