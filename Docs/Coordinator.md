@@ -206,3 +206,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-26 03:59 KST: 사무라이 시안 가지(motion/samurai 04304bcb)의 Actions가 그림 그리기 단계에서 실패. 공용 검사가 새 이펙트에 옛 한도를 쓰는 것으로 보여 고치는 세션 session_01SfAJxi4BDjwh6guViLbnoJ를 열고, 직업 세션 셋에 알렸다.
 - 2026-12-26 04:16 KST: 버서커 모션·이펙트 시안 끝(motion/berserker fee0b21b, 비교 페이지에 올림, 세션 보관). 그림 검사 고치기 세션이 이 가지도 옮긴다. 전격술사 세션 session_01SfAJxia2Ln8D5WjCn3hbNK를 열었다.
 - 2026-12-26 04:18 KST: 화염술사 모션·이펙트 시안 끝(motion/fire_mage 8277f2b7, 비교 페이지에 올림, 세션 보관). 도적 세션 session_01SfAJxmy5FakFW4oN1Xutii를 열었다. 직업 환경에 .NET이 없어 세션마다 직접 설치한다(환경 설정 스크립트에 넣는 것은 아직 안 함).
+- 2026-12-26 04:22 KST: 프리스트 모션·이펙트 시안 끝(motion/priest 999e7b94, 비교 페이지에 올림, 세션 보관). 기사 세션 session_01SfAJxiKiNMyxhjbWA4ZcYT를 열었다. 공용 그림 검사는 한도 말고 메모리 부족도 있어 고치는 세션에 알렸다.
