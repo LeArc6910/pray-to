@@ -19,7 +19,7 @@ namespace Game.Core
         const float QueenKeepSeconds = 10, QueenCageSeconds = 13;
         const float QueenWallRoom = 1.6f, QueenBodyRoom = 1.1f;
 
-        internal sealed class QueenLight : BossDevice
+        internal sealed partial class QueenLight : BossDevice
         {
             sealed class Facet
             {
@@ -163,14 +163,7 @@ namespace Game.Core
             {
                 if (_facets.Count > 0) return;
                 var spots = World._hazards.Where(h => h.Source == Boss.Id && h.RaisesCrystal && h.ResolveTick >= World.Tick).Select(h => h.Position).ToList();
-                if (spots.Count == 0) spots = Standing.Where(p => !_planted.Contains(p)).Select(p => p.Position).ToList();
-                if (spots.Count == 0 && World._forcing)
-                {
-                    // The playtests' asked for without the prison before it: it raises its own.
-                    float reach = FloorRadius(Boss) * CageShare;
-                    for (int i = 0; i < CageCrystals; i++)
-                        if (Plant(Boss.Arena.Out(Vec2.FromAngle(_way.Angle + (i + 0.5f) * 2 * MathF.PI / CageCrystals), reach)) is BossProp crystal) spots.Add(crystal.Position);
-                }
+                if (spots.Count == 0) spots = Standing.Select(p => p.Position).ToList();
                 foreach (var at in spots.OrderBy(s => (s - Boss.Home).Angle)) _facets.Add(new Facet { At = at });
                 _own = _facets.Count;
                 _held = World.Tick + Ticks(QueenCageSeconds);
@@ -228,7 +221,7 @@ namespace Game.Core
                         _leaves = false;
                         Shatter();
                         Sit(Boss.Home);
-                        if (attack.Id == "shard_hail") Cage();
+                        BeginsUltimate(attack.Id);
                         return;
                 }
                 Guests();
@@ -316,6 +309,7 @@ namespace Game.Core
                 var spots = new List<DeviceSpot>();
                 _given.Clear();
                 _scattered.Clear();
+                if (UltimateSpots(beat, run, target) is List<DeviceSpot> own) return own;
                 if (Is(beat, "land"))
                 {
                     // Where she comes down. A pounce is after them anew every time.
@@ -431,54 +425,6 @@ namespace Game.Core
                     for (int i = 0; i < _own; i++)
                         if (!_facets[i].Broken) Give(spots, i, _facets[i].At, _way);
                 }
-                else if (Is(beat, "wall"))
-                {
-                    Cage();
-                    if (_own > 1 && run < _own) Between(spots, run, (run + 1) % _own);
-                }
-                else if (Is(beat, "flash"))
-                {
-                    // All of the wall at once.
-                    for (int i = 0; i < _own && _own > 1; i++) Between(spots, i, (i + 1) % _own);
-                }
-                else if (Is(beat, "star"))
-                {
-                    // Over every other of the six: three strokes, then the other three.
-                    int n = _own;
-                    if (n > 2 && run < n)
-                    {
-                        int at = n % 2 == 1 ? run * 2 % n : (run % (n / 2) * 2 + run / (n / 2)) % n;
-                        Between(spots, at, (at + 2) % n);
-                    }
-                }
-                else if (Is(beat, "odd") || Is(beat, "even"))
-                {
-                    for (int i = Is(beat, "odd") ? 1 : 0; i < _own; i += 2)
-                        if (!_facets[i].Broken) Give(spots, i, _facets[i].At, _way);
-                }
-                else if (Is(beat, "crown"))
-                {
-                    // From her to those that do not burst: first the odd ones, then the even; the last ones on to the wall.
-                    bool again = Is(beat, "crown_again");
-                    for (int i = 1 - run % 2; i < _own; i += 2)
-                        if (again) Beyond(spots, -1, (Spot(i) - _seat).Normalized);
-                        else Between(spots, -1, i);
-                }
-                else if (Is(beat, "bloom"))
-                {
-                    // Out of the middle of each of the walls that still stand.
-                    for (int i = 0; i < _own && _own > 1; i++)
-                        if (!_facets[i].Broken)
-                        {
-                            var half = (_facets[i].At + _facets[(i + 1) % _own].At) * 0.5f;
-                            Give(spots, i, half, (half - Boss.Home).Normalized);
-                        }
-                }
-                else if (Is(beat, "flare"))
-                {
-                    for (int i = 0; i < _own; i++)
-                        if (!_facets[i].Broken) Give(spots, i, _facets[i].At, (_facets[i].At - Boss.Home).Normalized);
-                }
                 return spots;
             }
 
@@ -563,6 +509,7 @@ namespace Game.Core
                     if (facet.Crystal == null) continue;
                     if (_held > 0) facet.Crystal.Until = Math.Max(facet.Crystal.Until, _held);
                     facet.Broken = !World._props.Contains(facet.Crystal);
+                    if (facet.Broken) Darken(facet.At);
                     // Marks shown before it had risen go with it as well.
                     if (!facet.Marked)
                         foreach (var hazard in World._hazards)

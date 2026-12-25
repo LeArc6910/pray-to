@@ -7,8 +7,9 @@ namespace Game.Core.Tests
 {
     // The crystal queen's bent light (Docs/Bosses.md, World.CrystalQueen.cs): she leaps from crystal to crystal and never
     // walks, light leaves the one she sits on and turns at each it reaches, a crystal broken bends nothing and its shards
-    // scatter what runs over them, and her finishers run over the crystals of her prison.
-    public class CrystalQueenTests
+    // scatter what runs over them, and her finishers run over the crystals of her prison
+    // (CrystalQueenUltimateTests.cs).
+    public partial class CrystalQueenTests
     {
         static World Nest(out Boss boss, out Player player, int phase = 1, ulong seed = 7)
         {
@@ -42,12 +43,12 @@ namespace Game.Core.Tests
             return world;
         }
 
-        // Unhurt; each: after every step.
-        static void Run(World world, float seconds, Action each = null)
+        // Unhurt, or made whole again after every blow; each: after every step.
+        static void Run(World world, float seconds, Action each = null, bool hurt = false)
         {
             for (int i = 0; i < World.Ticks(seconds); i++)
             {
-                foreach (var player in world.Players) { player.HolyShield = 1000000; player.HolyShieldTicks = 9; }
+                foreach (var player in world.Players) { player.Health = player.Stats.MaxHealth; player.HolyShield = hurt ? 0 : 1000000; player.HolyShieldTicks = 9; }
                 world.Step();
                 world.TakeEvents();
                 each?.Invoke();
@@ -64,7 +65,7 @@ namespace Game.Core.Tests
         }
 
         // An attack as it is and then nothing else of hers: every mark of its beats as it first showed.
-        static List<Mark> Strike(World world, Boss boss, string attack, float seconds, Action each = null)
+        static List<Mark> Strike(World world, Boss boss, string attack, float seconds, Action each = null, bool hurt = false)
         {
             var marks = new List<Mark>();
             var seen = new HashSet<int>();
@@ -82,7 +83,7 @@ namespace Game.Core.Tests
                             Way = hazard.Direction, Size = hazard.Size, End = hazard.Position + hazard.Direction * hazard.Size,
                         });
                 each?.Invoke();
-            });
+            }, hurt);
             return marks;
         }
 
@@ -319,52 +320,6 @@ namespace Game.Core.Tests
             Assert.AreEqual(4, chord.Count);
             Assert.AreEqual(1, chord.Select(m => m.Shown).Distinct().Count());
             Assert.IsFalse(chord.Any(m => m.Hazard.Contains(middle, World.PlayerRadius)), "together they leave it");
-        }
-
-        [Test]
-        public void HerFinishersRunOverTheSixCrystalsOfThePrison([Values(1ul, 5ul, 9ul)] ulong seed)
-        {
-            var world = Nest(out var boss, out _, 3, seed);
-            // With the crystals of another attack still standing.
-            Strike(world, boss, "resonance", 5);
-            int most = 0, stood = 0;
-            void Watch()
-            {
-                most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id));
-                stood = Math.Max(stood, Crystals(world, boss).Count);
-            }
-            var prison = Strike(world, boss, "prison", 9.6f, Watch);
-            Assert.AreEqual(World.CageCrystals, stood, "all six rise");
-            var wall = prison.Where(m => m.Beat == "wall").ToList();
-            Assert.AreEqual(World.CageCrystals, wall.Count);
-            for (int i = 0; i < wall.Count; i++) Assert.Less((wall[i].End - wall[(i + 1) % wall.Count].At).Length, 0.2f, "round the six of them, and shut");
-            var standing = Crystals(world, boss).Select(c => c.Position).ToList();
-            Assert.AreEqual(World.CageCrystals, standing.Count);
-            var hail = Strike(world, boss, "shard_hail", 8, Watch);
-            foreach (var mark in hail.Where(m => m.Beat == "star" || m.Beat == "odd" || m.Beat == "even"))
-                Assert.IsTrue(standing.Any(c => (c - mark.At).Length < 0.2f), mark.Beat);
-            Assert.AreEqual(6, hail.Count(m => m.Beat == "star"));
-            Assert.AreEqual(6, hail.Where(m => m.Beat == "star").Select(m => (MathF.Round(m.At.X), MathF.Round(m.At.Y))).Distinct().Count(), "a star over all six");
-            Assert.LessOrEqual(most, 16, "no more than the wire carries");
-        }
-
-        [Test]
-        public void ACrystalOfTheStarBrokenTakesItsStrokeAndItsBurst()
-        {
-            var world = Nest(out var boss, out _, 3);
-            Strike(world, boss, "prison", 9.6f);
-            var gone = Crystals(world, boss)[2];
-            var at = gone.Position;
-            bool broken = false;
-            var hail = Strike(world, boss, "shard_hail", 8, () =>
-            {
-                if (broken) return;
-                broken = true;
-                Break(world, gone);
-            });
-            // What lies there scatters light, and nothing else leaves it.
-            Assert.IsTrue(hail.Where(m => (m.At - at).Length < 0.2f && m.Shown > World.TickSeconds * 2).All(m => m.Hazard.Shape == HazardShape.Line && m.Size <= 4.01f));
-            Assert.AreEqual(5, hail.Count(m => m.Beat == "odd" || m.Beat == "even"));
         }
     }
 }

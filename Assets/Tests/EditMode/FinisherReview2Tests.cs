@@ -222,26 +222,6 @@ namespace Game.Core.Tests
             Assert.IsFalse(world.FinisherReady(boss, hail), "nothing to burst");
         }
 
-        [Test]
-        public void TheShippedConstellationStillLeavesAWayThroughWithoutBreaking()
-        {
-            // Just outside a crystal that has burst, every other crystal's blast is out of reach: the way through is to
-            // stand behind the last to burst and then go round behind the first (Docs/FinisherReview2.md).
-            var queen = Bosses.Shipped.Find("crystal_queen");
-            var hail = queen.Attacks.Single(a => a.Id == "shard_hail");
-            var (world, boss, _) = Awake(Dummy("", "", Row("prison", "circle", "each", "1.6", "50", radius: "2.5", count: "1", warn: "strong", pool: "cage:10"), Idle),
-                Home + new Vec2(0, -6));
-            Assert.IsTrue(world.ForceAttack(boss, "prison"));
-            Run(world, 1.7f);
-            var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).Select(p => p.Position).ToList();
-            foreach (var crystal in crystals)
-            {
-                var behind = crystal + (crystal - boss.Home).Normalized * 1.0f;
-                Assert.Less(Vec2.Distance(behind, boss.Home), World.FloorRadius(boss) - World.PlayerRadius, "on the floor");
-                Assert.IsTrue(crystals.Where(c => Vec2.Distance(c, crystal) > 1e-3f).All(c => Vec2.Distance(c, behind) > hail.Radius + World.PlayerRadius), "out of the others' reach");
-            }
-        }
-
         // ---- 5·6. The lotus lanes and the black knight's leap ----
 
         [Test]
