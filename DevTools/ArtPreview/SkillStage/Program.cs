@@ -65,6 +65,11 @@ namespace Game.Client
                 bool far = data.Classes.Skills.Any(s => s.Id == id && s.IsUltimate);
                 int wide = far ? 320 : 256, narrow = far ? 180 : 144;
                 var clock = Stopwatch.StartNew();
+                // Nothing of the skill filmed before is left standing, and the clock and the dice start over: the same film whether
+                // the skill is asked for alone or among others.
+                Scene.Clear();
+                Time.time = 0;
+                UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
                 if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
@@ -153,6 +158,8 @@ namespace Game.Client
     {
         const int OnPicture = 29000, PixelsPerTile = 16;
         const ulong Seed = 20261126;
+        // The one skill that is only used from hiding.
+        const string UsedHidden = "assassinate";
 
         readonly GameData _data;
         readonly WorldHost _host;
@@ -287,16 +294,29 @@ namespace Game.Client
             }
         }
 
-        void Use(string id, Vec2 aim)
+        void Use(string id, Vec2 aim, string next = null)
         {
             var skill = _data.Classes.Skills.First(s => s.Id == id);
-            // The one skill known alone, so it is in the first slot (or is the ultimate).
-            World.RestoreSkills(_player, _data.Classes, new[] { (id, 5) });
+            // The one skill known alone, so it is in the first slot (or is the ultimate); one used from hiding is learned with the
+            // hiding, which forgetting would end.
+            if (next != null) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5), (next, 5) });
+            else if (id != UsedHidden) World.RestoreSkills(_player, _data.Classes, new[] { (id, 5) });
             _player.Mana = 9999;
+            // And what the class saves up for its skills. The other rules' values are a state, not a store.
+            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand } store) _player.MechanicValue = store.Max;
             _player.UltimateCooldown = 0;
             foreach (var known in _player.Skills) _player.ClearCooldown(known);
             int slot = _player.Skills.ToList().IndexOf(skill);
             if (!(skill.IsUltimate ? World.UseUltimate(_player.Id, aim) : World.UseSkill(_player.Id, slot, aim))) Console.WriteLine($"  {id}: not used");
+        }
+
+        // Gone into hiding a while before the picture starts, for a skill used only from there: its smoke is over, and
+        // the hiding outlasts the wait.
+        void Hide(string id, Vec2 aim)
+        {
+            if (id != UsedHidden) return;
+            Use("stealth", aim, id);
+            Play(1.6f, Vec2.Zero, aim, shown: false);
         }
 
         public List<Rgba[]> Film(string id)
@@ -325,6 +345,7 @@ namespace Game.Client
             }
             var skill = _data.Classes.Skills.First(s => s.Id == id);
             float hold = skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
+            Hide(id, right);
             Play(0.5f, Vec2.Zero, right);
             Use(id, right);
             if (id == "foresight")
@@ -338,6 +359,7 @@ namespace Game.Client
             if (skill.IsUltimate) return _film;
             // Back in place, and again another way, walking off a quarter of a second after.
             Put(_start);
+            Hide(id, down);
             Play(0.3f, Vec2.Zero, down, shown: false);
             Play(0.3f, Vec2.Zero, down);
             Use(id, down);
