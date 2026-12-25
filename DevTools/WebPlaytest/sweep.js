@@ -2015,7 +2015,8 @@ async function review2(browser) {
   await game.send('heal 100000; timescale 0.25; boss crystal_queen use shard_hail');
   await game.wait(400);
   s = await game.state();
-  check(s.orderMarks === left && left >= 2, `왕관의 별자리: 부순 수정은 터지지 않는다 (남은 수정 ${left}, 터짐 ${s.orderMarks})`);
+  // Of the prison's six only the two broken stay empty: one gone of itself rises again (2026-12-25, World.RaiseRing).
+  check(s.orderMarks === 4, `왕관의 별자리: 부순 둘만 터지지 않는다 (남은 수정 ${left}, 터짐 ${s.orderMarks})`);
   await game.shot('review2-hail-broken', '왕관의 별자리: 둘을 부숴 터짐이 줄었다(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
@@ -2587,11 +2588,15 @@ async function order(browser) {
       s = (await game.until(t => !t.interlude, 14000)) || await game.state();
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
+      const chimed = (await game.state()).chimes;
       await game.send('heal; clear; boss crystal_queen use shard_hail');
-      await game.wait(1200);
-      s = await game.state();
-      check(s.warningSign && s.crystalsLit >= 1, `「왕관의 별자리」: 경고 표지와 빛 (표지 ${s.warningSign}, 빛 ${s.crystalsLit})`);
+      // Read as one shines, not at a set moment: the lights are over before the first burst, and the page may lag.
+      s = (await game.until(t => t.warningSign && t.crystalsLit >= 1, 4000)) || await game.state();
+      check(s.warningSign && s.crystalsLit >= 1 && s.orderMarks === 6,
+        `「왕관의 별자리」: 경고 표지와 빛, 여섯 자리 (표지 ${s.warningSign}, 빛 ${s.crystalsLit}, 자리 ${s.orderMarks})`);
       await game.shot('order-constellation', '필살 「왕관의 별자리」: 수정이 차례로 빛난다');
+      s = (await game.until(t => t.chimes - chimed >= 6, 5000)) || await game.state();
+      check(s.chimes - chimed === 6, `「왕관의 별자리」: 수정마다 종소리 하나, 구석 원은 소리 없음 (${s.chimes - chimed})`);
       await game.wait(4000);
     }
 
