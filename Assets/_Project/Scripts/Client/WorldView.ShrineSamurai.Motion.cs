@@ -177,6 +177,7 @@ namespace Game.Client
             // Only the last phase looks different (darker armour), so the first two share their pictures.
             int phase = body.BossPhase >= 3 ? 3 : 1;
             m.Phase = phase;
+            m.Feet = body.Feet;
             int step = dead ? 0 : SamuraiJoint(m, pose, frame, cuts);
             var (fromPose, fromFrame, toPose, toFrame, joints) = ((SamuraiPose)m.From, m.FromFrame, (SamuraiPose)m.To, m.ToFrame, m.Joints);
             string key = step > 0 ? $"samurai/{view}/J/{fromPose}/{fromFrame}/{toPose}/{toFrame}/{step}of{joints}/{phase}/{aim}" : null;
@@ -205,6 +206,8 @@ namespace Game.Client
         {
             public float DartedAt, SpunAt;
             public int Phase = 1;
+            // How far under her middle she stands: her end is drawn there too.
+            public float Feet;
         }
 
         // How many views round the turning draw has taken her: all eight in the time the arc takes to fade, two frames of
@@ -251,6 +254,7 @@ namespace Game.Client
         partial void SamuraiFalls(int id, Vector3 at, ref BossFall fall)
         {
             var m = MotionLeft<SamuraiMotion>(id) ?? new SamuraiMotion();
+            at.y -= m.Feet;
             var (last, held) = m.Pose < 0 ? (SamuraiPose.Idle, 0) : m.Joints > 0 ? ((SamuraiPose)m.From, m.FromFrame) : ((SamuraiPose)m.Pose, m.Frame);
             held = SamuraiLeaves(last, held);
             var (view, turned, aim) = SamuraiArt.Facing(m.Shown < 0 ? 6 : m.Shown, SamuraiPose.Fall, 0);
