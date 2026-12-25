@@ -183,3 +183,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-25 16:23 KST: 검은 날개의 사도 필살기 시안 완료(`persona/fallen_apostle_ult` 8338aab4, Actions 성공). 평균으로 낮아진 숫자 없음(심판 시드 8의 갈 곳 거리만 3.8→3.0칸, 평균은 3.1→3.7). 봇 각성 0, 48판: 승 47→43, 쓰러짐 6→43. 사람에게 알림.
 - 2026-12-25 16:30 KST: 역병 군단장 필살기 시안 1차 보고(`persona/plague_marshal_ult` b4a68d0c). 홍수는 난이도 유지, 깃발은 갈 곳 거리·가장 빠듯한 여유·봇 피해(413→344)가 낮아져 같은 세션에 다시 맡겼다. 비교 페이지 남은 용량 약 53MB.
 - 2026-12-25 16:42 KST: 옛 마왕 필살기 시안 완료(`persona/old_demon_king_ult` c0c7985d, 검사 확인 중). 평균으로 낮아진 숫자 없음. 싸움 전체는 봇에게 쉬워짐: 48판 승 17→24, 쓰러짐 110→87(넘긴 뒤 무너짐 3초·5초가 원인으로 보임, `CrownBrokenSeconds`·`DawnBrokenSeconds`). 사람에게 알림. 도중에 보스가 죽으면 전장이 갑자기 밝아지는 것은 틀(`WorldView.Ultimate.cs`)의 문제로 남음. 카일 세션 session_01SfAJxkjDJ5my6Py6uSUMR7 시작.
+- 2026-12-25 16:48 KST: 사람이 "옛 마왕 필살기 피하기 너무 쉬운 것 같아". 두 필살기를 더 어렵게 하도록 새 세션 session_01SfAJxhxDofS21KUVHBgdG7에 맡겼다(옛 세션 session_01SfAJxjcTU4CJeDz6o1uTsH은 컨텍스트 16만이라 검사 확인 후 보관).
