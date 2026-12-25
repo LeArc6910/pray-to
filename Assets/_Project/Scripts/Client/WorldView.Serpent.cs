@@ -53,129 +53,269 @@ namespace Game.Client
             return -1;
         }
 
+        // What its drawing remembers (WorldView.BossMotion.cs): the picture meant last, and the frames drawn between two that
+        // do not follow on, each for so long; since when it swims; how far under its place it is drawn, and its phase.
+        sealed class SerpentMotion : BossMotion
+        {
+            public SerpentLook Look, Left, Next;
+            public bool Drawn;
+            public float Each, SwamSince = -1, Feet;
+            // Where it was drawn last, and when it last truly went somewhere (a body settling on its spot does not).
+            public Vector3 At;
+            public float WentAt = -1;
+            public int Phase = 1;
+        }
+
+        // How long before a blow it has to come up out of the water it swims in, and how long it stays up after.
+        const float SerpentRises = 0.24f;
+        const int SerpentStaysUp = 6;
+        // Going under and coming up again takes this long: with less of it before the next blow it stays up.
+        const float SerpentDives = 0.7f, SerpentGoes = 1.2f, SerpentStaysDown = 0.5f;
+        const float SerpentBreath = 3.4f, SerpentFlinchEvery = 0.6f;
+
+        // Whether this picture follows on from the last by itself.
+        static bool SerpentFollows(SerpentLook last, SerpentLook now)
+        {
+            int strike = SerpentArt.StrikeFrame(now.Pose);
+            bool blow = strike > 0 && now.Pose != SerpentPose.Enter;
+            if (last.Pose == now.Pose)
+            {
+                if (last.After != now.After) return false;
+                if (!blow) return now.Frame >= last.Frame || SerpentArt.WindUpOf(SerpentPose.Lash) != now.Pose && now.Frame == 0 && last.Frame >= SerpentArt.FramesOf(last.Pose) - 2 || now.Pose == SerpentPose.Roar || now.Pose == SerpentPose.Broken || now.Pose == SerpentPose.Walk;
+                return now.Frame >= last.Frame && last.Frame < SerpentArt.FramesOf(now.Pose) || last.Frame >= SerpentArt.FramesOf(now.Pose) && now.Frame >= SerpentArt.FramesOf(now.Pose);
+            }
+            return blow && now.Frame <= strike && last.Pose == SerpentArt.WindUpOf(now.Pose) && last.Frame >= SerpentArt.FramesOf(last.Pose) - 4;
+        }
+
         // Its pose from what it is doing. A wind-up runs through its telegraph, and the blow's lunge frames fill the
-        // moment before it lands; after it, each frame of the blow for its own time, then rest.
+        // moment before it lands; after it, each frame of the blow for its own time, then rest. Between two pictures that do
+        // not follow on it is drawn on the way (SerpentArt.Motion.cs), and the blow lands on its own picture all the same.
         void AnimateSerpent(Body body, Vec2 facing, bool dead, bool moving)
         {
+            var m = MotionOf<SerpentMotion>(body);
+            (m.Feet, m.Phase) = (body.Feet, Mathf.Clamp(body.BossPhase, 1, 3));
             TrackSerpentStrokes();
             _serpentAt = body.Position;
+            float now = Time.time, since = now - body.BossSince, lands = 99;
             var feet = new Vec2(body.Position.x, body.Position.y);
             var attack = body.BossAttack;
-            float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
-            var pose = SerpentPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 5) % SerpentArt.FramesOf(SerpentPose.Idle);
+            var look = new SerpentLook(SerpentPose.Idle, 0);
+            bool crawls = Walks(body, m, moving), rests = false;
+            if (Time.deltaTime > 0 && (body.Position - m.At).magnitude > SerpentGoes * Time.deltaTime && m.Ran > 0.3f) m.WentAt = now;
+            m.At = body.Position;
+            crawls &= now - m.WentAt < WalkGrace;
             body.Shape.color = Color.white;
-            int Through(SerpentPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SerpentArt.FramesOf(p)), 0, SerpentArt.FramesOf(p) - 1);
+            SerpentLook Through(SerpentPose p, float progress, SerpentPose after = SerpentPose.Idle) =>
+                new SerpentLook(p, Mathf.Clamp(Mathf.FloorToInt(progress * SerpentArt.FramesOf(p)), 0, SerpentArt.FramesOf(p) - 1), after);
             if (dead)
             {
-                frame = 0;
+                // Its fall is drawn on its own (SerpentFalls), from the picture it was in.
             }
             else if (Entering(body))
             {
                 // Under the water of its hall with only ripples showing; woken, it rises out of it.
-                pose = SerpentPose.Enter;
-                frame = body.BossState == BossState.Dormant ? 0 : SerpentArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
-                body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
+                bool sleeps = body.BossState == BossState.Dormant;
+                int frame = sleeps ? 0 : SerpentArt.EnterFrameAt(since / body.EnterSeconds, body.EntersAgain);
+                look = new SerpentLook(SerpentPose.Enter, frame);
+                body.EnterFrame = sleeps ? -1 : frame;
             }
             else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
             {
                 // The frills spread and the head high, then shaking there.
-                pose = SerpentPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+                look = new SerpentLook(SerpentPose.Roar, rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(now * 10) % 4);
             }
             else if (body.BossState == BossState.Stun)
             {
                 // Its finisher spent on nobody (UltimateRule): it lies where its head came down, and breathes.
-                pose = SerpentPose.Broken;
                 // Facing away it falls over to a side: from behind, its own coils would hide the head on the floor.
-                if (sector >= 1 && sector <= 3) sector = sector < 3 ? 0 : 4;
+                int away = SectorOf(facing);
+                if (away >= 1 && away <= 3) facing = new Vec2(away < 3 ? 1 : -1, 0);
                 int fell = Mathf.FloorToInt(since / 0.06f);
-                frame = fell < SerpentArt.BrokenFall ? fell : SerpentArt.BrokenFall + Mathf.FloorToInt(Time.time * 7) % SerpentArt.BrokenBreath;
+                look = new SerpentLook(SerpentPose.Broken, fell < SerpentArt.BrokenFall ? fell : SerpentArt.BrokenFall + Mathf.FloorToInt(now * 7) % SerpentArt.BrokenBreath);
             }
-            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && SerpentStrokePose(ref sector, ref pose, ref frame))
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && SerpentStrokePose(ref facing, ref look, ref lands))
             {
                 // On the beats of an attack of many blows (WorldView.TideSerpent.cs).
             }
             else if (body.BossState == BossState.Charge)
             {
                 // It has no charge of its own; any rush is a surge low along the floor.
-                pose = SerpentPose.Surge;
-                frame = SerpentArt.StrikeFrame(pose);
+                look = new SerpentLook(SerpentPose.Surge, SerpentArt.FramesOf(SerpentPose.Surge) + Mathf.FloorToInt(now * 11) % SerpentArt.HoldFrames);
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (crawls && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                // Slithering, the coils rippling.
-                pose = SerpentPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 8) % SerpentArt.FramesOf(pose);
+                // Crawling: the head reaches out and the coils are drawn up after it, by the floor it covers.
+                look = new SerpentLook(SerpentPose.Walk, Mathf.FloorToInt(m.Ran / SerpentArt.Crawl * SerpentArt.FramesOf(SerpentPose.Walk)) % SerpentArt.FramesOf(SerpentPose.Walk));
             }
             else if (body.BossState == BossState.Telegraph && attack != null && attack.Chases)
             {
                 // R3, the dive: down into the water, then only its ripples (a V across the floor) run after its target.
-                if (since < MoundDive) (pose, frame) = (SerpentPose.Dive, Through(SerpentPose.Dive, since / MoundDive));
-                else if (UnderTide(feet)) (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
-                else (pose, frame) = (SerpentPose.Enter, 0);
+                bool deep = UnderTide(feet);
+                lands = TelegraphOf(body, attack) - since;
+                if (since < MoundDive) look = Through(SerpentPose.Plunge, since / MoundDive, deep ? SerpentPose.Idle : SerpentPose.Enter);
+                else if (lands < SerpentRises) look = new SerpentLook(SerpentBlowOf(attack), SerpentArt.StrikeFrame(SerpentBlowOf(attack)) - 1);
+                else if (deep) look = Swimming();
+                else look = new SerpentLook(SerpentPose.Enter, 0);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
-                float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
+                float warned = TelegraphOf(body, attack), progress = Mathf.Clamp01(since / warned);
                 var blow = SerpentBlowOf(attack);
-                var windUp = SerpentArt.WindUpOf(blow);
                 int strike = SerpentArt.StrikeFrame(blow);
                 float swing = strike * SerpentArt.FrameSeconds(blow, 0);
-                float wound = 1 - Mathf.Min(0.5f, swing / TelegraphOf(body, attack));
-                if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                float wound = 1 - Mathf.Min(0.5f, swing / warned);
+                lands = warned - since;
+                if (progress < wound) look = Through(SerpentArt.WindUpOf(blow), progress / wound);
                 else
                 {
-                    int f = SerpentBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
-                    (pose, frame) = (blow, f < 0 ? strike - 1 : Mathf.Min(strike - 1, f));
+                    int f = SerpentBlowFrame(blow, (progress - wound) * warned);
+                    look = new SerpentLook(blow, f < 0 ? strike - 1 : Mathf.Min(strike - 1, f));
                 }
             }
-            else if (body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Summon)
+            else
             {
-                // From the strike on, each frame for its own time.
-                var blow = SerpentBlowOf(attack);
-                int strike = SerpentArt.StrikeFrame(blow);
-                float left = since;
-                for (int k = strike; k < SerpentArt.FramesOf(blow); k++)
+                rests = true;
+                if (body.BossState == BossState.Recover && attack != null && attack.Shape != AttackShape.Summon && attack.Shape != AttackShape.Beats)
                 {
-                    left -= SerpentArt.FrameSeconds(blow, k);
-                    if (left >= 0) continue;
-                    (pose, frame) = (blow, k);
-                    break;
+                    // From the strike on, each frame for its own time.
+                    var blow = SerpentBlowOf(attack);
+                    float left = since;
+                    for (int k = SerpentArt.StrikeFrame(blow); k < SerpentArt.FramesOf(blow); k++)
+                    {
+                        left -= SerpentArt.FrameSeconds(blow, k);
+                        if (left >= 0) continue;
+                        (look, rests) = (new SerpentLook(blow, k), false);
+                        break;
+                    }
                 }
             }
 
-            // Under water it swims with nothing but its fin to be seen, until it strikes.
-            if (moving && !dead && pose != SerpentPose.Enter && pose != SerpentPose.Roar && UnderTide(feet)
-                && !(SerpentArt.StrikeFrame(pose) >= 0 && frame >= SerpentArt.StrikeFrame(pose) && frame < SerpentArt.StrikeFrame(pose) + 4))
-                (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
-            if (pose == SerpentPose.Fin && !_serpentSwims) SerpentFins++;
-            _serpentSwims = pose == SerpentPose.Fin;
-
-            // Spraying its bubbles in a spiral it turns round and round.
-            if (attack != null && attack.Shape == AttackShape.Spiral && (pose == SerpentPose.Burst || pose == SerpentPose.Puff) && body.BossState != BossState.Telegraph)
-                sector = (sector + Mathf.FloorToInt(Time.time * 12)) % 8;
-
-            var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 800000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
-            if (code == body.Frame) return;
-            if (pose != SerpentPose.Enter && pose != SerpentPose.Walk && pose != SerpentPose.Idle && pose != SerpentPose.Roar)
+            // Under water it swims with nothing but its fin to be seen, until it comes up to strike.
+            int struck = SerpentArt.StrikeFrame(look.Pose);
+            bool strikes = struck > 0 && look.Pose != SerpentPose.Enter && look.Frame >= struck && look.Frame < struck + SerpentStaysUp;
+            bool swims = m.SwamSince >= 0 ? lands > SerpentRises && (crawls || now - m.SwamSince < SerpentStaysDown) : crawls && lands > SerpentDives;
+            // A surge is the swim itself, its head and back above the water.
+            if (swims && !dead && look.Pose != SerpentPose.Surge && look.Pose != SerpentPose.Enter && look.Pose != SerpentPose.Roar && look.Pose != SerpentPose.Plunge && !strikes && UnderTide(feet))
+                (look, rests) = (Swimming(), false);
+            if (look.Pose == SerpentPose.Fin && !_serpentSwims) SerpentFins++;
+            _serpentSwims = look.Pose == SerpentPose.Fin;
+            if (!_serpentSwims) m.SwamSince = -1;
+            SerpentLook Swimming()
             {
-                // The lunge begins: a rush of water.
-                if (frame == 0 && SerpentArt.StrikeFrame(pose) > 0) Hear(Sound.Water, body.Position, 0.7f);
+                if (m.SwamSince < 0) m.SwamSince = now;
+                return new SerpentLook(SerpentPose.Fin, Mathf.FloorToInt((now - m.SwamSince) * 24) % SerpentArt.FramesOf(SerpentPose.Fin));
             }
+            float breath = Breathes(m, rests, SerpentBreath);
+            if (rests)
+            {
+                look = new SerpentLook(SerpentPose.Idle, Mathf.FloorToInt(breath * SerpentArt.FramesOf(SerpentPose.Idle)) % SerpentArt.FramesOf(SerpentPose.Idle));
+                if (SinceFlinch(m, body, SerpentFlinchEvery) < 0.12f) look = new SerpentLook(SerpentPose.Flinch, 0);
+            }
+
+            // Which way: round through the views between, there by the time it strikes.
+            int goal = Steady(m, facing);
+            bool swings = struck > 0 && look.Pose != SerpentPose.Enter && look.Frame < struck;
+            // Spraying its bubbles in a spiral it turns round and round.
+            if (attack != null && attack.Shape == AttackShape.Spiral && (look.Pose == SerpentPose.Burst || look.Pose == SerpentPose.Puff) && body.BossState != BossState.Telegraph)
+                m.Shown = (goal + Mathf.FloorToInt(now * 12)) % 8;
+            else if (strikes && look.Frame <= struck + 1 && m.Look.Frame != look.Frame) m.Shown = goal;
+            int sector = TurnTo(m, goal, swings ? 0 : lands > 1 ? 1 : lands);
+
+            // The way from the last picture to this one, when it does not follow on; never past the moment it strikes.
+            if (!m.Drawn || dead) (m.Drawn, m.Joints) = (true, 0);
+            else if (!look.Equals(m.Look) && !SerpentFollows(m.Look, look) && look.Pose != SerpentPose.Flinch && m.Look.Pose != SerpentPose.Flinch)
+            {
+                (m.Left, m.Next, m.JointSince) = (SerpentArt.Kept(m.Look), SerpentArt.Kept(look), now);
+                m.Joints = Mathf.Max(0, SerpentArt.JointsBetween(m.Left, m.Next));
+                m.Each = Mathf.Min(JointSeconds, lands / (m.Joints + 1));
+            }
+            if (strikes && look.Frame <= struck + 1) m.Joints = 0;
+            bool lunges = !look.Equals(m.Look) && look.Frame == 0 && struck > 0 && look.Pose != SerpentPose.Enter;
+            m.Look = look;
+            int step = m.Joints == 0 ? 0 : 1 + Mathf.FloorToInt((now - m.JointSince) / m.Each), joints = m.Joints;
+            if (step > joints) (step, m.Joints) = (0, 0);
+
+            // The lunge begins: a rush of water.
+            if (lunges) Hear(Sound.Water, body.Position, 0.7f);
+            var (view, turned) = BossSectors[sector];
+            // Drawn the same until the last phase: one set of pictures for the first two.
+            int phase = m.Phase >= 3 ? 3 : 1;
+            var (from, to) = (m.Left, m.Next);
+            string key = step > 0 ? $"serpent/{view}/{to.Pose}<{from}/{to}/{step}of{joints}/{phase}" : $"serpent/{view}/{look}/{phase}";
+            int code = JointCode(key) + (turned ? 1 : 0);
+            if (code == body.Frame) return;
             body.Frame = code;
-            string key = $"serpent/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => SerpentArt.Draw(view, pose, frame, phase);
+            System.Func<PixelImage> draw = step > 0 ? () => SerpentArt.DrawJoint(view, from, to, step, joints, phase) : (System.Func<PixelImage>)(() => SerpentArt.Draw(view, look, phase));
             var pivot = new Vector2(0.5f, SerpentArt.Floor / (float)SerpentArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // The white of it only when it is struck.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + SerpentArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // How long it lies before it is gone, and how long that takes.
+        const float SerpentFallLie = 0.7f, SerpentFallFade = 0.6f;
+
+        // Its end: thrown up with its frills spread, it sways, and the strength runs out of it from the head to the tail.
+        partial void SerpentFalls(int id, Vector3 at, ref BossFall fall)
+        {
+            var m = MotionLeft<SerpentMotion>(id) ?? new SerpentMotion();
+            at.y -= m.Feet;
+            var (view, turned) = BossSectors[m.Shown < 0 ? 6 : m.Shown];
+            int phase = m.Phase >= 3 ? 3 : 1, last = SerpentArt.FramesOf(SerpentPose.Fall) - 1;
+            var (from, to) = (SerpentArt.Kept(m.Joints > 0 ? m.Left : m.Look), new SerpentLook(SerpentPose.Fall, 0));
+            int joints = m.Drawn ? Mathf.Max(0, SerpentArt.JointsBetween(from, to)) : 0, shown = int.MinValue;
+            var renderer = Renderer(_root.transform, "Fallen serpent", null, Color.white);
+            renderer.transform.localPosition = at;
+            renderer.sortingOrder = FootOrder(at.y);
+            renderer.flipX = turned;
+            HearRoar(SerpentId, at, 0.7f);
+            Hear(Sound.Splash, at, 0.8f);
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.18f);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
+            var pivot = new Vector2(0.5f, SerpentArt.Floor / (float)SerpentArt.Height);
+            float age = 0;
+            fall = new BossFall { Renderer = renderer, Goes = Goes };
+
+            bool Goes()
+            {
+                // Counted frame by frame: while the last blow stops the picture, so does it.
+                age += Mathf.Min(Time.deltaTime, 0.1f);
+                float left = age;
+                int frame = -joints;
+                for (; frame < last; frame++)
+                {
+                    float lasts = frame < 0 ? JointSeconds : SerpentArt.FallSeconds(frame);
+                    if (left < lasts) break;
+                    left -= lasts;
+                }
+                bool still = frame == last;
+                if (still && left > SerpentFallLie + SerpentFallFade) return false;
+                if (frame != shown)
+                {
+                    int step = frame + joints + 1;
+                    renderer.sprite = frame < 0
+                        ? Sprites.Get($"serpent/{view}/{to.Pose}<{from}/{to}/{step}of{joints}/{phase}", () => SerpentArt.DrawJoint(view, from, to, step, joints, phase), pivot)
+                        : Sprites.Get($"serpent/{view}/Fall/{frame}/{phase}", () => SerpentArt.Draw(view, SerpentPose.Fall, frame, phase), pivot);
+                    if (shown < SerpentArt.FallHead && frame >= SerpentArt.FallHead)
+                    {
+                        // Its head on the floor.
+                        var way = view == BossView.Front ? Vector3.down : view == BossView.Back ? Vector3.up : turned ? Vector3.left : Vector3.right;
+                        Chips(at + way * 1.2f, Vector3.up, FxRamp.Cold, 8, 30, 60);
+                        AddFlash(at + way * 0.8f, 1.8f, TideColor, FlashKind.Ring);
+                        if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.3f);
+                        Hear(Sound.Thump, at, 1);
+                        Hear(Sound.Splash, at, 0.7f);
+                    }
+                    shown = frame;
+                }
+                float grey = still ? Mathf.Clamp01(left / 0.7f) : 0, gone = still ? Mathf.Clamp01((left - SerpentFallLie) / SerpentFallFade) : 0;
+                renderer.color = new Color(1 - 0.35f * grey, 1 - 0.35f * grey, 1 - 0.35f * grey, 1 - gone);
+                return true;
+            }
         }
 
         // While it winds up: water dripping off it and drops flicked up as it coils, mist breathed from its jaws as the

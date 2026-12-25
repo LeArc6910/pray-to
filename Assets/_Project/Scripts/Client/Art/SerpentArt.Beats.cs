@@ -13,6 +13,10 @@ namespace Game.Client
         public readonly SerpentPose Blow;
         // The way it turns for it; none for a blow all round it.
         public Game.Core.Vec2 Way;
+        // While it runs on: how far from now the nearest of its marks lands, and how far round that one is.
+        public float Nearest { get; set; }
+        public float Round { get; set; }
+        public Game.Core.Vec2 Aim { get; set; }
 
         public SerpentStroke(int cause, int beat, float shown, float lands, SerpentPose blow, Game.Core.Vec2 way) =>
             (Cause, Beat, Shown, Lands, Ends, Blow, Way) = (cause, beat, shown, lands, lands, blow, way);
@@ -48,8 +52,9 @@ namespace Game.Client
         // A beat of which each mark is a length of its body.
         public static bool BodyRuns(string beat) => BeatName(beat) is "swim" or "wind" or "loop" or "body";
 
-        // Its pose for the strokes (in the order they land), or false when none has it.
-        public static bool StrokeFrame(IReadOnlyList<SerpentStroke> strokes, float now, out SerpentPose pose, out int frame, out SerpentStroke stroke)
+        // Its picture for the strokes (in the order they land), or false when none has it. lands: how long until the one
+        // it is winding up for does.
+        public static bool StrokeFrame(IReadOnlyList<SerpentStroke> strokes, float now, out SerpentLook look, out SerpentStroke stroke, out float lands)
         {
             SerpentStroke last = null, next = null;
             foreach (var one in strokes)
@@ -61,12 +66,14 @@ namespace Game.Client
                     break;
                 }
             }
+            lands = next == null ? 99 : next.Lands - now;
+            bool goesOn = last != null && last.Ends > last.Lands + 0.12f;
             if (last != null && last.Ends > now && (next == null || now < next.Lands - 0.4f))
             {
-                // Held at full stretch while the blow goes on.
-                (pose, frame, stroke) = (last.Blow, StrikeFrame(last.Blow), last);
-                // Low along the water its coils go on working.
-                if (pose == SerpentPose.Surge) frame += (int)(now * 12) % 3;
+                // At full stretch while the blow goes on, working.
+                int strike = StrikeFrame(last.Blow);
+                float since = now - last.Lands - 2 * StageSeconds(Stage.Strike);
+                (look, stroke) = (new SerpentLook(last.Blow, since < 0 ? strike + (now - last.Lands < StageSeconds(Stage.Strike) ? 0 : 1) : FramesOf(last.Blow) + (int)(since * 11) % HoldFrames), last);
                 return true;
             }
             if (next != null)
@@ -77,30 +84,31 @@ namespace Game.Client
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (now >= next.Lands - swing)
                 {
-                    (pose, stroke) = (next.Blow, next);
-                    frame = Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1);
+                    (look, stroke) = (new SerpentLook(next.Blow, Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1)), next);
                     return true;
                 }
                 if (now >= from)
                 {
-                    (pose, stroke) = (WindUpOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    // Out of where the last one left it, when there was no time to come to rest between.
+                    var windUp = WindUpOf(next.Blow);
+                    int count = FramesOf(windUp);
+                    var after = last != null && from - last.Ends < 0.45f ? last.Blow : SerpentPose.Idle;
+                    (look, stroke) = (new SerpentLook(windUp, Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1), after), next);
                     return true;
                 }
             }
             if (last != null)
             {
                 float left = now - last.Ends;
-                for (int f = StrikeFrame(last.Blow); f < FramesOf(last.Blow); f++)
+                for (int f = StrikeFrame(last.Blow) + (goesOn ? 2 : 0); f < FramesOf(last.Blow); f++)
                 {
                     left -= FrameSeconds(last.Blow, f);
                     if (left >= 0) continue;
-                    (pose, frame, stroke) = (last.Blow, f, last);
+                    (look, stroke) = (new SerpentLook(last.Blow, f), last);
                     return true;
                 }
             }
-            (pose, frame, stroke) = (SerpentPose.Idle, 0, null);
+            (look, stroke) = (default, null);
             return false;
         }
 
