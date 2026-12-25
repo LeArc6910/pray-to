@@ -203,3 +203,8 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-26 02:57 KST: 사람 결정: 난이도는 먼저 묻지 않는다. 첫 보스(동굴 수호자)는 지금 수치 그대로 두고, 사람이 해 보고 어려우면 쉽게 해 달라고 한다. 위의 '사람 결정 대기'는 닫는다.
 - 2026-12-26 03:28 KST: 플레이어 1단계가 기준·공용 코드·사무라이 시안을 올려 화염술사(session_01SfAJxjzRKUZeboK1i6Y6H2)와 버서커(session_01SfAJxmVVKT3RsythgEsNgj) 세션을 열었다. 남은 직업은 Docs/PlayerMotion.md 8절 차례로, 보스 17종은 시구레 코드 모션과 비교 페이지가 올라온 뒤 연다. 비교 페이지 주소가 오면 두 세션에 보낸다.
 - 2026-12-26 03:32 KST: 플레이어 1단계 끝: 비교 페이지와 사무라이 시안(가지 motion/samurai)이 올라왔다. 프리스트 세션(session_01SfAJxiPvd65vdZ9DeLsGYx)을 열었다. 1단계 세션은 CI 확인이 끝나면 닫는다.
+- 2026-12-26 03:59 KST: 사무라이 시안 가지(motion/samurai 04304bcb)의 Actions가 그림 그리기 단계에서 실패. 공용 검사가 새 이펙트에 옛 한도를 쓰는 것으로 보여 고치는 세션 session_01SfAJxi4BDjwh6guViLbnoJ를 열고, 직업 세션 셋에 알렸다.
+- 2026-12-26 04:16 KST: 버서커 모션·이펙트 시안 끝(motion/berserker fee0b21b, 비교 페이지에 올림, 세션 보관). 그림 검사 고치기 세션이 이 가지도 옮긴다. 전격술사 세션 session_01SfAJxia2Ln8D5WjCn3hbNK를 열었다.
+- 2026-12-26 04:18 KST: 화염술사 모션·이펙트 시안 끝(motion/fire_mage 8277f2b7, 비교 페이지에 올림, 세션 보관). 도적 세션 session_01SfAJxmy5FakFW4oN1Xutii를 열었다. 직업 환경에 .NET이 없어 세션마다 직접 설치한다(환경 설정 스크립트에 넣는 것은 아직 안 함).
+- 2026-12-26 04:22 KST: 프리스트 모션·이펙트 시안 끝(motion/priest 999e7b94, 비교 페이지에 올림, 세션 보관). 기사 세션 session_01SfAJxiKiNMyxhjbWA4ZcYT를 열었다. 공용 그림 검사는 한도 말고 메모리 부족도 있어 고치는 세션에 알렸다.
+- 2026-12-26 04:33 KST: 보스 모션 1단계 끝(시구레·발두인 코드 모션, 비교 페이지). 2단계 첫 네 세션을 열었다(BossMotion.md 4절 묶음 1·2·3·7: 카일 / 왕관 망령·쌍둥이 / 모르그·거신 / 동굴 수호자·용암 거인). 다음은 4·5·6, 8·9. 시구레의 로컬 AI 칸은 `motion/local-shrine_samurai`가 올라오면 채워야 한다(1단계 세션이 닫혔으면 새 세션이).

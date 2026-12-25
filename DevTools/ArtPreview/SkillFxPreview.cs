@@ -16,7 +16,8 @@ namespace Game.Client
     {
         const int Tile = TileArt.Size;
         const int Columns = 12;
-        // The most pieces one effect may draw at once (WebGL: each is a sprite), and the longest a cast may last.
+        // The most pieces one effect may draw at once (WebGL: each is a sprite), and the longest a cast may last. A
+        // skill whose effect the rework drew is held to that rework's own limits instead (FxLayers, Docs/PlayerMotion.md 4).
         const int MostStamps = 72;
         const float Longest = 1.4f;
 
@@ -65,19 +66,21 @@ namespace Game.Client
                         var frame = new PixelImage(wide, tall);
                         frame.Fill(0, 0, wide, tall, Rgba.Hex("#0A0A0F"));
                         frame.Draw(Render(scene, floor, t), (wide - scene.Width) / 2, (tall - scene.Height) / 2);
-                        frames.Add((Flat(Doubled(frame)), 4));
+                        frames.Add((Flat(frame), 4));
                     }
                     // A pause between skills.
                     frames.Add((frames[frames.Count - 1].Pixels, 30));
                     report.AppendLine($"{scene.Skill.Id,-16} {scene.CastLife,6:0.00} {scene.Duration,8:0.00} {scene.MostAtOnce,12}");
-                    if (scene.CastLife > Longest)
+                    var (mostPieces, longest) = Limits(scene);
+                    // The life is counted up in hundredths until nothing is left, so it comes out one over.
+                    if (scene.CastLife > longest + 0.011f)
                     {
-                        Console.Error.WriteLine($"skill {scene.Skill.Id}: its effect lasts {scene.CastLife:0.00} s, more than {Longest}");
+                        Console.Error.WriteLine($"skill {scene.Skill.Id}: its effect lasts {scene.CastLife:0.00} s, more than {longest}");
                         fine = false;
                     }
-                    if (scene.MostAtOnce > MostStamps)
+                    if (scene.MostAtOnce > mostPieces)
                     {
-                        Console.Error.WriteLine($"skill {scene.Skill.Id}: {scene.MostAtOnce} pieces at once, more than {MostStamps}");
+                        Console.Error.WriteLine($"skill {scene.Skill.Id}: {scene.MostAtOnce} pieces at once, more than {mostPieces}");
                         fine = false;
                     }
                     for (float t = 0; t < scene.Duration; t += 0.02f)
@@ -97,7 +100,7 @@ namespace Game.Client
                 var sheet = Sheet(rows);
                 Png.Save(Scaled(sheet, 3), Path.Combine(folder, cls.Id + ".png"));
                 Png.Save(Scaled(Grey(sheet), 3), Path.Combine(folder, cls.Id + "_gray.png"));
-                Gif.Save(Path.Combine(folder, cls.Id + ".gif"), wide * 2, tall * 2, frames);
+                Gif.Save(Path.Combine(folder, cls.Id + ".gif"), wide, tall, frames, 2);
             }
             fine &= WriteRolls(folder, floor, report);
             // Every piece on its own, in every element it is used in most.
@@ -157,7 +160,7 @@ namespace Game.Client
                     return image;
                 }
                 rows.Add(Enumerable.Range(0, Columns).Select(i => At(life * i / Columns)).ToList());
-                for (float t = 0; t < life; t += 0.04f) frames.Add((Flat(Doubled(At(t))), 4));
+                for (float t = 0; t < life; t += 0.04f) frames.Add((Flat(At(t)), 4));
                 frames.Add((frames[frames.Count - 1].Pixels, 30));
                 report.AppendLine($"{id,-16} {life,6:0.00} {life,8:0.00} {most,12}");
                 if (life > Longest || most > MostStamps || CountAt(0.04f) == 0 || CountAt(life * 0.9f) == 0)
@@ -169,7 +172,7 @@ namespace Game.Client
             var sheet = Sheet(rows);
             Png.Save(Scaled(sheet, 3), Path.Combine(folder, "roll.png"));
             Png.Save(Scaled(Grey(sheet), 3), Path.Combine(folder, "roll_gray.png"));
-            Gif.Save(Path.Combine(folder, "roll.gif"), wide * 2, tall * 2, frames);
+            Gif.Save(Path.Combine(folder, "roll.gif"), wide, tall, frames, 2);
             return fine;
         }
 
@@ -260,6 +263,14 @@ namespace Game.Client
         }
 
         // Pieces drawn as sprites: a light (FxShape.Light) is none, it goes to the light map.
+        // What a skill's effect is held to: the rework's limits where it has one of its own there, the first ones elsewhere.
+        static (int Pieces, float Seconds) Limits(Scene scene)
+        {
+            string id = scene.Skill.Id;
+            if (SkillFx.NewLife(FxProgram.Cast, id, scene.Context) < 0 && SkillFx.NewLife(FxProgram.Hit, id, scene.Context) < 0) return (MostStamps, Longest);
+            return scene.Skill.IsUltimate ? (FxLayers.MostUltimatePieces, FxLayers.LongestUltimate) : (FxLayers.MostPieces, FxLayers.LongestSkill);
+        }
+
         static int Count(Scene scene, float t) => Gather(scene, t).Count(piece => piece.Stamp.Shape != FxShape.Light);
 
         // The most lights any one effect of the scene asks for at this moment (at most FxLayers.MostLights).
@@ -553,8 +564,6 @@ namespace Game.Client
                     result[x, y] = image[x / scale, y / scale];
             return result;
         }
-
-        static PixelImage Doubled(PixelImage image) => Scaled(image, 2);
 
         internal static Rgba[] Flat(PixelImage image)
         {
