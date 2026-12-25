@@ -132,6 +132,8 @@
 6. `ArtPreview --only <보스>`, `dotnet test`, Unity·WebGL 컴파일 확인
 7. 가지 푸시(`CLOUD_LOG.md` 항목은 가지에 한 개) → 5절대로 페이지에 올리기 → 보고(고친 것, 앞뒤 숫자, 공유 파일, 확인 못 한 것, 규칙을 바꿔야 하는 것)
 
+**양쪽으로 갈라지는 타격을 확인한다.** `boss_beats.csv`에서 한 박자에 표식이 둘 이상이고 반대쪽을 향하면(발두인 `smash`의 `crack`: 2개, 180도) 화면은 첫 표식의 방향으로 몸을 돌려, 플레이어를 등지고 칠 수 있다. 발두인이 그랬다. 표식 가운데 보고 있던 쪽에 가장 가까운 것을 골라 몸을 돌린다(`TrackKnightStrokes`).
+
 ### 파일이 부딪히지 않게
 
 - 공유 파일은 **고치지 않는다**: `WorldView.cs`, `WorldView.BossMotion.cs`, `WorldView.Bosses.cs`, `WorldView.Finisher.cs`, `BossFx.cs`, `Sprites.cs`, `DevTools/ArtPreview/PatternStage/*`. 꼭 필요하면 자기 보스의 줄만 바꾸고 보고에 적는다
@@ -170,11 +172,29 @@ dotnet run -c Release --no-build --project DevTools/ArtPreview/PatternStage -- s
 
 **비교 페이지**("보스 모션 비교", 사람만 본다. 주소와 id는 저장소에 두지 않고 맡기는 글에 적는다)
 
-- 보스 하나 = 문서 하나(`motion/<id>`). 보스 세션은 자기 문서만 쓴다. 페이지(HTML)는 고치지 않는다
-- 동작마다 칸 둘(지금 / 코드)이고 시구레만 셋(로컬 AI)이다. 칸마다 가로·세로 영상
-- 사람이 고른 것과 말은 따로 저장된다. 세션은 읽기만 한다
+- 보스 하나 = 문서 하나(`motion/<id>`). 보스 세션은 자기 문서만 쓴다. 페이지(HTML)는 고치지 않는다. 문서가 없는 보스는 "준비 중"으로 나온다
+- 동작마다 칸 둘(지금 / 코드 모션)이고 시구레만 셋(로컬 AI 모션)이다. 화면은 셋: 가까이(`body`), 가로(`land`), 세로(`port`)
+- 사람이 고른 것은 `picks/<id>`(동작마다 `now|code|ai`, 보스 전체 의견 `note`), 동작 의견은 `comments/<id>--<동작>`에 저장된다. 세션은 읽기만 한다
 
-용량: 보스 하나 = 동작 9개 × 2판 × 가로·세로 = 36개. 영상 하나를 5초, 0.6MB 아래로 줄이면 보스 하나가 약 20MB, 열아홉이면 약 400MB(시구레의 셋째 칸 18개 포함)다. 한 페이지 한도 1GiB, 5,000개 안에 든다. 모자라면 페이지를 묶음별로 나눈다.
+순서(`motion_page.py`. 찍기는 보스 하나에 1분 남짓):
+
+```
+# 1. 지금 판(main)과 코드 판(가지)을 같은 묶음 순서로 찍는다. 묶음이 다르면 판정 비교가 어긋난다
+P=DevTools/ArtPreview/PatternStage/motion_page.py
+python3 $P film <보스> --root <main 폴더> --phase 3 --clips "enter,walk,<공격>;stun,<공격>;<공격>,fall" --out <지금>
+python3 $P film <보스> --root <가지 폴더> --phase 3 --clips "<똑같이>" --out <코드>
+# 2. 판정·상태·자리가 그대로인지(모두 0이어야 한다. fall은 뺀다)
+python3 $P same <지금> <코드>
+# 3. 올릴 mp4(동작 9개면 54개, 20~32MB)
+python3 $P movies --now <지금> --code <코드> --out <영상>
+# 4. 페이지에 올린(upload_asset, 한 번에 25개까지) 결과 [{sha256, url}]로 문서를 만들고 motion/<보스>에 쓴다
+python3 $P doc <보스> --notes 메모.json --movies <영상> --assets 목록.json --out <보스>.json
+# 로컬 AI 칸은 movies에 --ai <폴더>, doc에 --into <받은 문서>를 더한다
+```
+
+메모는 `{"about": 한두 문장, "clips": [{"id", "name", "was": 지금 어색한 점, "now": 고친 점}]}`. 동작 순서가 페이지의 단추 순서다.
+
+용량: 보스 하나에 20~32MB, 열아홉이면 500~600MB다. 한 페이지 한도 1GiB, 5,000개 안에 든다. 모자라면 페이지를 묶음별로 나눈다.
 
 ## 6. 규칙을 바꿔야 자연스러워지는 것 (바꾸지 않았다)
 

@@ -8,10 +8,11 @@ namespace Game.Client
     // A small animated GIF writer for the motion previews (Motions.cs). Every frame is the whole picture; only the
     // part that changed since the frame before is written, the unchanged pixels in it transparent, and a frame the
     // same as the one before only lengthens it. One palette for the whole file: when the frames hold more than 255
-    // colours, they are rounded to fewer bits until they fit.
+    // colours, they are rounded to fewer bits until they fit. With a scale the frames are held at their own size and
+    // each pixel is written that many times over, so that a long film does not fill the memory.
     static class Gif
     {
-        public static void Save(string path, int width, int height, IReadOnlyList<(Rgba[] Pixels, int Centiseconds)> frames)
+        public static void Save(string path, int width, int height, IReadOnlyList<(Rgba[] Pixels, int Centiseconds)> frames, int scale = 1)
         {
             if (frames.Count == 0) throw new ArgumentException("no frames", nameof(frames));
             int mask = 0xFF;
@@ -37,8 +38,8 @@ namespace Game.Client
             using var stream = File.Create(path);
             using var writer = new BinaryWriter(stream);
             writer.Write("GIF89a".ToCharArray());
-            writer.Write((ushort)width);
-            writer.Write((ushort)height);
+            writer.Write((ushort)(width * scale));
+            writer.Write((ushort)(height * scale));
             writer.Write((byte)0xF7);
             writer.Write((byte)0);
             writer.Write((byte)0);
@@ -56,10 +57,10 @@ namespace Game.Client
             writer.Write(new byte[] { 3, 1, 0, 0, 0 });
 
             // Same frames joined: each kept frame with its full time.
-            var kept = new List<(int[] Indices, int Centiseconds)>();
+            var kept = new List<(byte[] Indices, int Centiseconds)>();
             foreach (var frame in frames)
             {
-                var indices = frame.Pixels.Select(p => palette[Key(p, mask)]).ToArray();
+                var indices = frame.Pixels.Select(p => (byte)palette[Key(p, mask)]).ToArray();
                 if (kept.Count > 0 && kept[kept.Count - 1].Indices.SequenceEqual(indices))
                 {
                     kept[kept.Count - 1] = (kept[kept.Count - 1].Indices, kept[kept.Count - 1].Centiseconds + frame.Centiseconds);
@@ -68,7 +69,7 @@ namespace Game.Client
                 kept.Add((indices, frame.Centiseconds));
             }
 
-            int[] previous = null;
+            byte[] previous = null;
             foreach (var (indices, centiseconds) in kept)
             {
                 int left = 0, top = 0, right = width - 1, bottom = height - 1;
@@ -94,15 +95,15 @@ namespace Game.Client
                         left = top = right = bottom = 0;
                     }
                 }
-                int w = right - left + 1;
-                int h = bottom - top + 1;
+                int w = (right - left + 1) * scale;
+                int h = (bottom - top + 1) * scale;
                 var part = new byte[w * h];
                 for (int y = 0; y < h; y++)
                 {
                     for (int x = 0; x < w; x++)
                     {
-                        int at = (top + y) * width + left + x;
-                        part[y * w + x] = previous != null && indices[at] == previous[at] ? (byte)transparent : (byte)indices[at];
+                        int at = (top + y / scale) * width + left + x / scale;
+                        part[y * w + x] = previous != null && indices[at] == previous[at] ? (byte)transparent : indices[at];
                     }
                 }
                 // Graphic control: leave the frame in place, the transparent index, the delay.
@@ -111,8 +112,8 @@ namespace Game.Client
                 writer.Write((byte)transparent);
                 writer.Write((byte)0);
                 writer.Write((byte)0x2C);
-                writer.Write((ushort)left);
-                writer.Write((ushort)top);
+                writer.Write((ushort)(left * scale));
+                writer.Write((ushort)(top * scale));
                 writer.Write((ushort)w);
                 writer.Write((ushort)h);
                 writer.Write((byte)0);
