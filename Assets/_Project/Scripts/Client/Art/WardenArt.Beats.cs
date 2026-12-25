@@ -53,8 +53,9 @@ namespace Game.Client
         // One blow that runs on by itself after it has begun: the line goes over, the pillar rolls on.
         public static bool RunsOn(string beat) => beat == "next" || beat.StartsWith("roll", StringComparison.Ordinal);
 
-        // Its pose for the strokes (in the order they land), or false when none has it.
-        public static bool StrokePose(IReadOnlyList<WardenStroke> strokes, float now, out WardenPose pose, out int frame, out WardenStroke stroke)
+        // Its pose for the strokes (in the order they land; with the blow it comes out of, WardenArt.Motion.cs), or false when
+        // none has it.
+        public static bool StrokePose(IReadOnlyList<WardenStroke> strokes, float now, out int what, out int frame, out WardenStroke stroke)
         {
             WardenStroke last = null, next = null;
             foreach (var one in strokes)
@@ -73,15 +74,17 @@ namespace Game.Client
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (now >= next.Lands - swing)
                 {
-                    (pose, stroke) = (next.Blow, next);
+                    (what, stroke) = ((int)next.Blow, next);
                     frame = Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1);
                     return true;
                 }
                 if (now >= from)
                 {
-                    (pose, stroke) = (WindUpOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    stroke = next;
+                    var windUp = WindUpOf(next.Blow);
+                    frame = WindFrame(windUp, (now - from) / (next.Lands - swing - from), now);
+                    // Hauled straight up out of the last one while its fists are still down.
+                    what = Linked(windUp, frame, last != null && from <= last.Lands + HeldSeconds(last.Blow) ? last.Blow : (WardenPose?)null);
                     return true;
                 }
             }
@@ -92,11 +95,11 @@ namespace Game.Client
                 {
                     left -= FrameSeconds(last.Blow, f);
                     if (left >= 0) continue;
-                    (pose, frame, stroke) = (last.Blow, f, last);
+                    (what, frame, stroke) = ((int)last.Blow, f, last);
                     return true;
                 }
             }
-            (pose, frame, stroke) = (WardenPose.Idle, 0, null);
+            (what, frame, stroke) = ((int)WardenPose.Idle, 0, null);
             return false;
         }
 

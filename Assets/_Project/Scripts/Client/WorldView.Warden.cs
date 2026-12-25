@@ -52,17 +52,66 @@ namespace Game.Client
             return -1;
         }
 
+        // What its drawing remembers (WorldView.BossMotion.cs), and more of its own.
+        sealed class WardenMotion : BossMotion
+        {
+            public int Phase = 1;
+            // When a blow of its own last landed: it breathes hard for a while after.
+            public float StruckAt = -99;
+        }
+
+        // The one drawn last, for its fall.
+        WardenMotion _wardenMotion;
+
+        const float WardenPants = 2.6f, WardenFlinchEvery = 1.7f;
+
+        // The frame of a pose it leaves from, and comes to: few of them, so there are not too many pictures to keep.
+        static int WardenLeaves(int what, int frame)
+        {
+            var pose = WardenArt.PoseIn(what);
+            return pose switch
+            {
+                WardenPose.Idle => frame / 6 * 6,
+                WardenPose.Walk => frame / 4 * 4,
+                WardenPose.Charge => frame / 2 * 2,
+                WardenPose.Flinch => 0,
+                WardenPose.Roar => Mathf.Min(frame, WardenArt.RoarRise),
+                WardenPose.Stun => frame < WardenArt.StunHit ? frame : WardenArt.StunHit + (frame - WardenArt.StunHit) / 4 * 4,
+                _ => WardenWindsUp(pose) ? Mathf.Min(frame, WardenArt.FramesOf(pose) - 2) / 2 * 2 : frame,
+            };
+        }
+
+        static bool WardenWindsUp(WardenPose pose) => pose == WardenPose.Raise || pose == WardenPose.Wind || pose == WardenPose.Hunch || pose == WardenPose.Lift || pose == WardenPose.Coil
+            || pose == WardenPose.Scoop || pose == WardenPose.Heave || pose == WardenPose.Gather || pose == WardenPose.Clasp || pose == WardenPose.Grip || pose == WardenPose.Brace;
+
+        // The frame between two of its poses to draw now, or 0. A swing and its entrance are never held up by them.
+        static int WardenJoint(WardenMotion m, int what, int frame, bool held)
+        {
+            var (last, pose) = (WardenArt.PoseIn(Mathf.Max(0, m.Pose)), WardenArt.PoseIn(what));
+            if (held) m.Joints = 0;
+            bool runsOn = held || last == pose && (frame == m.Frame || pose == WardenPose.Walk || pose == WardenPose.Idle || pose == WardenPose.Charge || pose == WardenPose.Roar || frame > m.Frame
+                    || WardenWindsUp(pose) && frame >= WardenArt.FramesOf(pose) - 2 || pose == WardenPose.Stun && frame >= WardenArt.StunHit)
+                || pose == WardenPose.Flinch && last == WardenPose.Idle || pose == WardenPose.Idle && last == WardenPose.Flinch
+                // Drawn back to its top, then let go; or up out of the blow it follows.
+                || what >= 32 && frame < 2 && (int)last == what >> 5;
+            int to = pose == WardenPose.Idle || pose == WardenPose.Walk || pose == WardenPose.Charge ? WardenLeaves(what, frame) : frame;
+            return JointStep(m, what, frame, runsOn, m.Pose < 0 ? 0 : WardenLeaves(m.Pose, m.Frame), to, WardenArt.JointsBetween);
+        }
+
         // Its pose from what it is doing. A wind-up runs through its telegraph, and the blow's swing frames fill the
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateWarden(Body body, Vec2 facing, bool dead, bool moving)
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            var m = _wardenMotion = MotionOf<WardenMotion>(body);
+            // Its fall is drawn on its own (WardenFalls), from the pose it was in.
+            if (dead && body.Frame >= 0 && m.Shown >= 0) return;
+            bool walks = Walks(body, m, moving);
+            int sector = Steady(m, facing);
             var pose = WardenPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 2.2f) % WardenArt.FramesOf(WardenPose.Idle);
+            int frame = 0;
             body.Shape.color = Color.white;
-            int Through(WardenPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * WardenArt.FramesOf(p)), 0, WardenArt.FramesOf(p) - 1);
             if (dead)
             {
                 frame = 0;
@@ -87,25 +136,25 @@ namespace Game.Client
                 pose = WardenPose.Stun;
                 const float HitSeconds = 0.035f;
                 int hit = Mathf.FloorToInt(since / HitSeconds);
-                frame = hit < WardenArt.StunHit ? hit : WardenArt.StunHit + Mathf.FloorToInt((since - WardenArt.StunHit * HitSeconds) * 9) % WardenArt.StunLoop;
+                frame = hit < WardenArt.StunHit ? hit : WardenArt.StunHit + Mathf.FloorToInt((since - WardenArt.StunHit * HitSeconds) * 18) % WardenArt.StunLoop;
             }
             else if (body.BossState == BossState.Charge)
             {
                 pose = WardenPose.Charge;
-                frame = Mathf.FloorToInt(Time.time * 18) % WardenArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(m.Ran / WardenArt.RunTiles) % WardenArt.FramesOf(pose);
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                // A heavy stride each way about every tile.
+                // Heavy, a stride as long as the floor it covers.
                 pose = WardenPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 8) % WardenArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(m.Ran / WardenArt.StrideTiles * WardenArt.FramesOf(pose)) % WardenArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
                 if (attack.Shape == AttackShape.Charge)
                 {
-                    (pose, frame) = (WardenPose.Brace, Through(WardenPose.Brace, progress));
+                    (pose, frame) = (WardenPose.Brace, WardenArt.WindFrame(WardenPose.Brace, progress, Time.time));
                 }
                 else
                 {
@@ -115,7 +164,7 @@ namespace Game.Client
                     int strike = WardenArt.StrikeFrame(blow);
                     float swing = strike * WardenArt.FrameSeconds(blow, 0);
                     float wound = strikeAt - Mathf.Min(0.5f * strikeAt, swing / TelegraphOf(body, attack));
-                    if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                    if (progress < wound) (pose, frame) = (windUp, WardenArt.WindFrame(windUp, progress / wound, Time.time));
                     else
                     {
                         int f = WardenBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
@@ -129,7 +178,7 @@ namespace Game.Client
                 if (attack.Shape == AttackShape.Charge)
                 {
                     // Out of the run: straightening up again.
-                    int back = WardenArt.FramesOf(WardenPose.Brace) - 1 - Mathf.FloorToInt(since / 0.07f);
+                    int back = WardenArt.FramesOf(WardenPose.Brace) - 2 - Mathf.FloorToInt(since / 0.045f);
                     if (back >= 0) (pose, frame) = (WardenPose.Brace, back);
                 }
                 else if (WardenStrikeAt(attack) >= 1 && attack.Shape != AttackShape.Summon)
@@ -149,44 +198,78 @@ namespace Game.Client
             }
 
             TrackWardenMarks();
+            int what = (int)pose;
             // Wound up again for every blow it makes itself (WorldView.Warden.Pillars.cs).
             if (!dead && !Entering(body) && attack != null && attack.Shape == AttackShape.Beats && (body.BossState == BossState.Telegraph || body.BossState == BossState.Recover || body.BossState == BossState.Approach))
             {
-                bool swings = WardenStrokePose(ref sector, ref pose, ref frame);
+                bool swings = WardenStrokePose(ref sector, ref what, ref frame);
                 // Between them it only stands: the blow its attack is known by is one of them.
-                if (!swings && !moving && body.BossState != BossState.Approach) (pose, frame) = (WardenPose.Idle, Mathf.FloorToInt(Time.time * 2.2f) % WardenArt.FramesOf(WardenPose.Idle));
+                if (!swings && !walks && body.BossState != BossState.Approach) what = (int)WardenPose.Idle;
+                pose = WardenArt.PoseIn(what);
             }
 
             // The body turns with the motion: away from the viewer as a fist is drawn back, round toward the viewer as
             // the sweep comes across.
             sector = Twist(sector, WardenArt.TwistOf(pose, frame));
-            _wardenSector = sector;
+            int strikes = pose == WardenPose.Enter ? -1 : WardenArt.StrikeFrame(pose);
+            bool blows = strikes > 0, struck = blows && frame >= strikes;
+            if (struck && (m.Pose != what || m.Frame < strikes)) m.StruckAt = Time.time;
+            // In the swing it comes round as fast as the fist does, and by the strike it faces where that lands.
+            if (dead) sector = Mathf.Max(0, m.Shown);
+            else if (pose == WardenPose.Enter || struck && m.Pose == what && m.Frame < strikes) m.Shown = sector;
+            else sector = TurnTo(m, sector, blows || pose == WardenPose.Charge ? 0 : 1);
+
+            if (pose == WardenPose.Idle && !dead)
+            {
+                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                {
+                    // Turning on the spot: its feet go round under it, two frames of the stride to a view.
+                    pose = WardenPose.Walk;
+                    bool on = m.Pose == (int)WardenPose.Walk;
+                    frame = on ? m.Frame : 0;
+                    if (on && Time.time - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % WardenArt.FramesOf(pose);
+                    if (frame != m.Frame || !on) m.JointSince = Time.time;
+                    m.Joints = 0;
+                }
+                else
+                {
+                    // Breathing: hard after a blow, then slower. The first breath begins from where it comes to rest.
+                    bool rests = m.Pose == (int)WardenPose.Idle || m.Pose == (int)WardenPose.Flinch;
+                    frame = Mathf.FloorToInt(Breathes(m, rests, Time.time - m.StruckAt < WardenPants ? 2.3f : 4.2f) * WardenArt.FramesOf(pose)) % WardenArt.FramesOf(pose);
+                    // A blow felt while it stands open: rocked on its heels, not at every one of them.
+                    int felt = body.BossState == BossState.Dormant ? WardenArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, WardenFlinchEvery) / 0.055f);
+                    if (felt < WardenArt.FlinchFrames) (pose, frame) = (WardenPose.Flinch, felt);
+                }
+                what = (int)pose;
+            }
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 600000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            m.Phase = phase;
+            int last = m.Pose;
+            int step = dead ? 0 : WardenJoint(m, what, frame, blows && !struck || pose == WardenPose.Enter);
+            var (from, fromFrame, to, toFrame, joints) = (m.From, m.FromFrame, m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"warden/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}" : null;
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 600000 + (((what * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            // A foot coming down on a heavy step (frames 2 and 6 of the stride).
-            if (pose == WardenPose.Walk && (frame == 2 || frame == 6) && body.KnightStep != frame) Thud(body, 0.04f, 0.4f);
+            // A foot coming down on a heavy step; its feet shuffling round on the spot are quiet.
+            if (pose == WardenPose.Walk && walks && WardenArt.StepsDown(frame) && body.KnightStep != frame) Thud(body, 0.05f, 0.45f);
             body.KnightStep = pose == WardenPose.Walk ? frame : -1;
-            if (pose != WardenPose.Enter && pose != WardenPose.Walk && pose != WardenPose.Idle && pose != WardenPose.Charge && pose != WardenPose.Roar && pose != WardenPose.Stun)
+            // The swing begins: a heavy whoosh; a roof punch lands with grit raining down.
+            if (blows && !struck && last != what) Hear(Sound.Heavy, body.Position, 0.9f);
+            if (pose == WardenPose.Uppercut && frame == strikes) RoofStruck(body, false);
+            if (pose == WardenPose.Pound && attack != null && attack.Id == "cave_in" && frame == strikes)
             {
-                // The swing begins: a heavy whoosh; a roof punch lands with grit raining down.
-                if (frame == 0 && WardenArt.StrikeFrame(pose) > 0) Hear(Sound.Heavy, body.Position, 0.9f);
-                if (pose == WardenPose.Uppercut && frame == WardenArt.StrikeFrame(pose))
-                    RoofStruck(body, false);
-                if (pose == WardenPose.Pound && attack != null && attack.Id == "cave_in" && frame == WardenArt.StrikeFrame(pose))
-                {
-                    Impact(body.Position + new Vector3(0, -0.3f, 0), 1.4f);
-                    RoofStruck(body, true);
-                }
+                Impact(body.Position + new Vector3(0, -0.3f, 0), 1.4f);
+                RoofStruck(body, true);
             }
             body.Frame = code;
-            string key = $"warden/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => WardenArt.Draw(view, pose, frame, phase);
+            key ??= $"warden/{view}/{what}/{frame}/{phase}";
+            System.Func<PixelImage> draw = () => step > 0 ? WardenArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints, phase) : WardenArt.Draw(view, what, frame, phase);
             var pivot = new Vector2(0.5f, WardenArt.Floor / (float)WardenArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // Its white copy only when a blow lights it up: it has many frames, and a phone keeps them all.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + WardenArt.BodyHeight / (float)Sprites.PixelsPerUnit;
@@ -335,9 +418,6 @@ namespace Game.Client
             return true;
         }
 
-        // The way it last faced, for its fall.
-        int _wardenSector = 6;
-
         // ---- Its fall (2026-11-27, the person: "쓰러지는 연출도 만들어줘"): it does not burst like the other bosses.
         // Staggered back by the last blow with a groan, its core flickers and goes out (a last burst of amber), it
         // drops to its knees with a thud, slumps forward onto its fists, and the stone gives way into a heap of
@@ -345,7 +425,11 @@ namespace Game.Client
 
         void WardenFalls(Vector3 at)
         {
-            var (view, turned) = BossSectors[_wardenSector];
+            var m = _wardenMotion ?? new WardenMotion();
+            // On the way to another pose when it came (its blow called off): from the one it was leaving.
+            var (what, held) = m.Pose < 0 ? (0, 0) : m.Joints > 0 ? (m.From, m.FromFrame) : (m.Pose, m.Frame);
+            _wardenFallFrom = (what, WardenLeaves(what, held), Mathf.Max(3, WardenArt.JointsBetween(what, WardenLeaves(what, held), (int)WardenPose.Die, 1)), m.Phase);
+            var (view, turned) = BossSectors[m.Shown < 0 ? 6 : m.Shown];
             var renderer = Renderer(_root.transform, "Fallen warden", null, Color.white);
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
@@ -359,7 +443,9 @@ namespace Game.Client
             ScreenFlash(new Color(1, 0.95f, 0.85f, 0.3f), 0.15f);
         }
 
-        const float WardenFallFrameSeconds = 0.085f;
+        // The pose the last blow caught it in, how many frames from there to its fall, and the phase it was in.
+        (int What, int Frame, int Joints, int Phase) _wardenFallFrom;
+
         const float WardenFallLie = 1.4f;
         const float WardenFallFade = 1.0f;
 
@@ -367,14 +453,15 @@ namespace Game.Client
         bool UpdateWardenFall(Fall fall)
         {
             float age = Time.time - fall.Since;
-            int frames = WardenArt.FramesOf(WardenPose.Die);
-            float down = frames * WardenFallFrameSeconds;
+            float caught = _wardenFallFrom.Joints * JointSeconds;
+            float down = caught + WardenArt.DieSeconds;
             if (age > down + WardenFallLie + WardenFallFade)
             {
                 Object.Destroy(fall.Renderer.gameObject);
                 return false;
             }
-            int frame = Mathf.Min(frames - 1, Mathf.FloorToInt(age / WardenFallFrameSeconds));
+            // Before the first of it (-1 and down): on the way there from the pose it was in.
+            int frame = age < caught ? Mathf.FloorToInt(age / JointSeconds) - _wardenFallFrom.Joints - 1 : WardenArt.DieFrameAt(age - caught);
             var at = fall.Renderer.transform.localPosition;
             if (frame != fall.Frame)
             {
@@ -382,7 +469,10 @@ namespace Game.Client
                 fall.Frame = frame;
                 bool Reached(int f) => last < f && frame >= f;
                 var view = fall.View;
-                fall.Renderer.sprite = Sprites.Get($"warden/{view}/{WardenPose.Die}/{frame}/1", () => WardenArt.Draw(view, WardenPose.Die, frame, 1), new Vector2(0.5f, WardenArt.Floor / (float)WardenArt.Height));
+                var (what, held, joints, phase) = _wardenFallFrom;
+                int step = frame + joints + 2;
+                fall.Renderer.sprite = Sprites.Get(frame < 0 ? $"warden/{view}/J/{what}/{held}/{(int)WardenPose.Die}/1/{step}of{joints}/{phase}" : $"warden/{view}/{(int)WardenPose.Die}/{frame}/{phase}",
+                    () => frame < 0 ? WardenArt.DrawJoint(view, what, held, (int)WardenPose.Die, 1, step, joints, phase) : WardenArt.Draw(view, WardenPose.Die, frame, phase), new Vector2(0.5f, WardenArt.Floor / (float)WardenArt.Height));
                 // The core going out: a last burst of amber sparks.
                 if (Reached(WardenArt.DieOut))
                 {
