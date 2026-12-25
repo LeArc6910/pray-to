@@ -32,6 +32,7 @@ namespace Game.Client
         Flinch,
         Die,
         Enter,
+        Broken,
     }
 
     // The crystal spider queen of the crystal caves (2026-11-27, Docs/Bosses.md 수정 거미 여왕): a great spider grown of
@@ -42,7 +43,7 @@ namespace Game.Client
     // three dimensions and laid on the screen for the view, as SpiderArt does), so the legs step, lift and strike by
     // themselves and the body rides on them: carried forward and back, raised and dropped, pitched head up or down,
     // the abdomen swung and swelling; the crown and the abdomen's gems light up. Faces right; WorldView flips it.
-    static class CrystalQueenArt
+    static partial class CrystalQueenArt
     {
         public const int Width = 120;
         public const int Height = 96;
@@ -610,6 +611,7 @@ namespace Game.Client
             CrystalQueenPose.Flinch => 6,
             CrystalQueenPose.Die => 20,
             CrystalQueenPose.Enter => EnterLength,
+            CrystalQueenPose.Broken => BrokenFall + 8,
             _ => BlowOf(pose)?.Frames.Length ?? 1,
         };
 
@@ -617,6 +619,8 @@ namespace Game.Client
         // over it and the crown glows through; the cocoon bursts (EnterBurst), the legs unfold and it rises, rears with
         // the crown blazing (EnterCrown) and comes down to rest. Seen before, only from just before the burst. ----
         public const int EnterLength = 48;
+        // The frames in which she gives way when her finisher is spent on nobody.
+        public const int BrokenFall = 6;
         public const int EnterBurst = 18;
         public const int EnterCrown = 32;
         public static (int From, int To) EnterFrames(bool again) => (again ? EnterBurst - 3 : 0, EnterLength - 1);
@@ -786,6 +790,20 @@ namespace Game.Client
                         (0.2f, P(fwd: -2, up: -3, pitch: 9, swell: -0.03f, fang: 0.8f, crown: 0.8f, p0: (-2, 1, 6), p1: (-1, 1, 0), p3: (1, 0, 0))),
                         (0.45f, P(up: -6, pitch: 2, swell: -0.06f, fang: 0.4f, crown: 0.2f, curl: 0.25f, p0: (-2, 2, 4), p1: (-1, 3, 5), p2: (1, 3, 5), p3: (2, 2, 4))),
                         (1, P(up: -6.5f, swell: -0.1f, curl: 1)));
+                case CrystalQueenPose.Broken:
+                {
+                    // The legs give way, the crown goes dark; then short breaths, and now and then a light in it that does not take.
+                    var down = P(fwd: 1, up: -6, pitch: 7, abUp: -1, swell: -0.05f, fang: 0.6f, crown: 0.1f, curl: 0.12f, p0: (-1, 4, 3), p1: (-2, 5, 4), p2: (1, 5, 4), p3: (3, 3, 3));
+                    if (f < BrokenFall)
+                        return Keys(f / (float)BrokenFall,
+                            (0, Rest),
+                            (0.4f, P(fwd: -3, up: 1, pitch: 14, swell: 0.02f, fang: 1, crown: 1, flare: 0.3f, p0: (-3, 1, 9), p1: (-2, 1, 4), p3: (1, 0, 0))),
+                            (1, down));
+                    int at = f - BrokenFall;
+                    float b = 0.5f - 0.5f * (float)System.Math.Cos(at * 2 * System.Math.PI / 8);
+                    return P(fwd: 1, up: -6 + 0.9f * b, pitch: 7 - 2 * b, abUp: -1 + 1.4f * b, swell: -0.05f + 0.05f * b, fang: 0.6f - 0.3f * b, crown: at == 5 ? 0.55f : 0.1f, curl: 0.12f,
+                        p0: (-1, 4, 3), p1: (-2, 5, 4), p2: (1, 5, 4), p3: (3, 3, 3));
+                }
                 default:
                     return BlowOf(pose) is (Pose[] frames, Stage[] _) ? frames[System.Math.Max(0, System.Math.Min(frames.Length - 1, f))] : Rest;
             }

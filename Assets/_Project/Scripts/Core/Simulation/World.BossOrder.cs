@@ -34,10 +34,10 @@ namespace Game.Core
 
         // A thing rises at a spot for seconds, unless the boss or another of its kind is in the way. Too many of the
         // boss's things standing and its oldest raised one of that kind goes first.
-        internal BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0)
+        internal BossProp RaiseProp(Boss boss, PropKind kind, Vec2 at, float seconds, float health = 0, bool leaves = false)
         {
             float radius = PropRadius(kind);
-            if (PropSpot(boss, kind, at) is not Vec2 spot) return null;
+            if (PropSpot(boss, kind, at, leaves) is not Vec2 spot) return null;
             at = spot;
             var mine = _props.Where(p => p.Owner == boss.Id).ToList();
             if (mine.Count >= BossTerrainSheet.MaxProps)
@@ -52,12 +52,12 @@ namespace Game.Core
         }
 
         // Where a thing of kind would rise for a spot asked: on the floor, off the walls; null with the boss or another
-        // of its kind in the way.
-        Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at)
+        // of its kind in the way (a boss that leaves as it rises is not).
+        Vec2? PropSpot(Boss boss, PropKind kind, Vec2 at, bool leaves = false)
         {
             float radius = PropRadius(kind);
             at = OnFloor(boss, kind, at);
-            if (Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
+            if (!leaves && Vec2.Distance(at, boss.Position) < radius + boss.Definition.Radius + 0.2f) return null;
             if (PropsOf(boss, kind).Any(p => Vec2.Distance(p.Position, at) < p.Radius + radius)) return null;
             return at;
         }
@@ -73,13 +73,12 @@ namespace Game.Core
         void LayOrder(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
             var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 4000 + (ulong)boss.Id);
-            // One that comes after a prison bursts over its ring, whatever else of its crystals stands.
-            bool ring = attack.After?.Cage == true;
-            if (ring) RaiseRing(boss, resolve + Ticks(OrderBurstGap * attack.Count));
             var standing = PropsOf(boss, PropKind.Crystal).ToList();
-            var spots = ring ? boss.CageSpots.ToList() : standing.Select(p => p.Position).ToList();
-            // Broken first, every one, and it is all for nothing (finisher review 2).
-            if (spots.Count == 0 && attack.After != null) return;
+            var spots = standing.Select(p => p.Position).ToList();
+            // One that comes after what raises its crystals (after column) bursts only those still standing: broken
+            // first, every one, and it is all for nothing (finisher review 2). Only the playtests' order laid at once
+            // without them raises its own round the target.
+            if (spots.Count == 0 && attack.After != null && !_forcing) return;
             if (spots.Count == 0)
             {
                 // None standing: count rise round the target for the wind-up (and a little after).
@@ -110,37 +109,7 @@ namespace Game.Core
             {
                 var burst = AddHazard(boss, cause, HazardShape.Circle, spots[i], boss.Facing, attack.Radius, 0, attack.Damage, resolve + Ticks(OrderBurstGap * i));
                 burst.Order = i + 1;
-                burst.OfProp = standing.FirstOrDefault(p => StandsAt(p, spots[i]))?.Id ?? 0;
-                if (!ring) continue;
-                // Its light runs on into the ends of the hall nearest it (World.LayCageCorners): one blow with it.
-                foreach (var corner in boss.CageCorners)
-                {
-                    if (Vec2.Distance(corner.Of, spots[i]) > 1e-3f) continue;
-                    var end = AddHazard(boss, cause, HazardShape.Circle, corner.At, boss.Facing, corner.Size, 0, attack.Damage, burst.ResolveTick);
-                    end.OfProp = burst.OfProp;
-                    end.Group = burst.Group = burst.Id;
-                }
-            }
-        }
-
-        // Whether a thing stands at a spot and not merely by it (one of 수정 꽂기 may lie within a step of the ring).
-        static bool StandsAt(BossProp prop, Vec2 spot) => Vec2.Distance(prop.Position, spot) < 0.25f;
-
-        // A prison's ring stands whole for the constellation after it (2026-12-25): in a fight most of it had gone by then
-        // (pushed out by the crystals of 수정 꽂기 past MaxProps, swept away by the interlude, its seconds over), and the
-        // constellation burst over a few or none. What went of itself rises again as it winds up; where the players broke
-        // one it stays empty (Boss.CageSpots). Those not of the ring sink, so every crystal seen is one that bursts. Under
-        // the boss's own body only the burst comes. The playtests' order laid at once without a prison has a ring of its own.
-        void RaiseRing(Boss boss, long until)
-        {
-            if (boss.CageSpots.Count == 0 && _forcing) LayCageRing(boss);
-            // A queen called back wakes with what she sleeps among still standing, which would take the ring's places (MaxProps).
-            _props.RemoveAll(p => p.Owner == boss.Id && (p.Wakes || p.Kind == PropKind.Crystal && !boss.CageSpots.Any(s => StandsAt(p, s))));
-            foreach (var spot in boss.CageSpots)
-            {
-                var crystal = PropsOf(boss, PropKind.Crystal).FirstOrDefault(p => StandsAt(p, spot))
-                    ?? RaiseProp(boss, PropKind.Crystal, spot, 0, Math.Max(1, boss.MaxHealth * CageCrystalShare));
-                if (crystal != null) crystal.Until = Math.Max(crystal.Until, until + TicksPerSecond);
+                burst.OfProp = standing.FirstOrDefault(p => Vec2.Distance(p.Position, spots[i]) < 1e-3f)?.Id ?? 0;
             }
         }
 

@@ -44,9 +44,17 @@ namespace Game.Client
             var (ramp, glow) = beat.Repeats ? (theme.Echo, theme.Echo) : (theme.Ramp, theme.Glow);
             // His colours tell which side of a door it is on: violet goes in, ice comes out, and a road does both.
             if (boss == VoidLordId) (ramp, glow) = (VoidSide(beat), VoidLordArt.WayOf(beat.Id) == "road" ? FxRamp.Cold : VoidSide(beat));
+            var motif = theme.Motif;
+            // The queen's crystal stands up only where she plants it: her light leaves the glitter of its own colour.
+            if (boss == CrystalQueenId && (form == HazardForm.Band || form == HazardForm.Cone))
+            {
+                motif = SurgeMotif.Light;
+                ramp = BossEffects.QueenBentTo(_queenPaths.TryGetValue(hazard.Id, out var path) ? path.Turn : 0);
+                glow = form == HazardForm.Cone ? FxRamp.Crystal : ramp;
+            }
             return new BossContext
             {
-                Motif = theme.Motif, Ramp = ramp, Glow = glow, Form = form,
+                Motif = motif, Ramp = ramp, Glow = glow, Form = form,
                 Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Inner = ring ? hazard.Width * Ppu : 0,
                 Width = form == HazardForm.Cone ? hazard.Width : hazard.Width * Ppu, Count = beat.Count, Seed = hazard.Id & 0xFFFF,
             };

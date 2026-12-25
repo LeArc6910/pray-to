@@ -126,31 +126,5 @@ namespace Game.Core.Tests
             for (int i = 1; i < 10; i++) Assert.Greater(bands[i].ResolveTick, bands[i - 1].ResolveTick);
             Assert.AreEqual(World.Ticks(World.BandSweepGap), bands[5].ResolveTick - bands[4].ResolveTick, 1);
         }
-
-        [Test]
-        public void TheConstellationOverThePrisonsCrystalsLeavesNowhereFarToStand()
-        {
-            // Wherever one stands on the queen's floor, one of her crown's blasts over the prison's crystals reaches
-            // there: the way through is to know the order and step where one has burst.
-            var queen = Bosses.Shipped.Find("crystal_queen");
-            var hail = queen.Attacks.Single(a => a.Id == "shard_hail");
-            Assert.AreEqual("prison", hail.After.Id);
-            var definition = Bosses.Parse(
-                Bosses.BossesHeader.TrimEnd('\n') + ",element,tempo,finisher_rest,edge,props,rage,interlude\n" + "dummy,허수아비,100000,50,0,2,1,66|33,1,3,100,,,,,,,\n",
-                Bosses.AttacksHeader.TrimEnd('\n') + ",warn,pool,follow,boost,pull\n"
-                + "dummy,prison,prison,,circle,each,1.6,50,2.5,,,,1,,,1,0,,strong,cage:10,,,\n" + "dummy," + Idle + "\n").Find("dummy");
-            var (world, boss, _) = Awake(definition, Home + new Vec2(0, -6));
-            Assert.IsTrue(world.ForceAttack(boss, "prison"));
-            Run(world, 1.8f);
-            var crystals = world.Props.Where(p => p.Kind == PropKind.Crystal).Select(p => p.Position).ToList();
-            Assert.AreEqual(World.CageCrystals, crystals.Count);
-            float floor = World.FloorRadius(boss) - World.PlayerRadius;
-            for (float r = 0; r <= floor; r += 0.5f)
-                for (int a = 0; a < 72; a++)
-                {
-                    var at = boss.Home + Vec2.FromAngle(a * MathF.PI / 36) * r;
-                    Assert.LessOrEqual(crystals.Min(c => Vec2.Distance(c, at)), hail.Radius + World.PlayerRadius, $"{r} tiles out at {a * 5} degrees");
-                }
-        }
     }
 }

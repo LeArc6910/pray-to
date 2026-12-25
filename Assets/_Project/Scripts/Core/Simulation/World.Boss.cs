@@ -464,7 +464,7 @@ namespace Game.Core
         bool Prepared(Boss boss, BossAttack before)
         {
             if (before.Pool == PoolKind.Pillar) return PropsOf(boss, PropKind.Pillar).Any();
-            // A prison leaves its ring for as long as any of it is unbroken: what went of itself rises again (LayOrder).
+            // A prison leaves its ring for as long as any of it is unbroken: her crown raises its six again (QueenLight.Six).
             if (before.Cage) return boss.CageSpots.Count > 0;
             if (before.Pool == PoolKind.Web) return _hazards.Any(h => h.Shape == HazardShape.Web && h.Source == boss.Id);
             return true;
@@ -1609,7 +1609,6 @@ namespace Game.Core
             boss.OpensPhase = false;
             boss.FinisherCast.Clear();
             boss.CageSpots.Clear();
-            boss.CageCorners.Clear();
             boss.FinisherOn = null;
             boss.FinisherFree = 0;
             boss.FinisherLanded = -1;

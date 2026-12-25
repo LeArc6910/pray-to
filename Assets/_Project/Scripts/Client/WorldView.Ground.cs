@@ -372,7 +372,7 @@ namespace Game.Client
                 sprite.transform.localScale = new Vector3(1, Mathf.Max(0.05f, rise), 1);
                 bool mirror = prop.Kind == PropKind.Crystal && IsGateTwin(_bossInView?.Id);
                 int cracks = prop.Kind != PropKind.Vein && prop.Kind != PropKind.Egg ? 0 : prop.Health < 85 ? 2 : prop.Health < 170 ? 1 : 0;
-                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(CrystalLight(prop.Position) * 4) : prop.Lit && !AwaitsApostle(prop) ? 1 : 0;
+                int lit = prop.Kind == PropKind.Crystal ? Mathf.CeilToInt(Mathf.Max(CrystalLight(prop.Position), QueenLit(prop)) * 4) : prop.Lit && !AwaitsApostle(prop) ? 1 : 0;
                 sprite.sprite = PropSprite(prop.Kind, Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks, lit, LookOf(prop, bosses));
                 // The silk mother's that hangs at one of her pegs is no egg: somebody bound up in her web (WorldView.SilkMother.cs).
                 if (prop.Kind == PropKind.Egg && _bossInView?.Id == SilkMotherId && (AtSilkPeg(prop.Position) || (SilkNetNow?.Hangs(prop.Position) ?? false)))
@@ -417,6 +417,10 @@ namespace Game.Client
                 bool goneUnlit = !_propsLit.Remove(id);
                 // Gone: a pillar crumbles, a vein shatters (or is eaten), in dust where it stood.
                 if (_propsKnown.TryGetValue(id, out var gone) && gone.Kind == PropKind.Pillar && KylesGround) DummyGone(new Vector3(gone.At.X, gone.At.Y, 0));
+                // The one the queen came down on is her seat now; one broken by a blow has told so itself (QueenCrystalBroken).
+                else if (_propsKnown.ContainsKey(id) && gone.Kind == PropKind.Crystal && QueenTook(new Vector3(gone.At.X, gone.At.Y, 0)))
+                {
+                }
                 else if (_propsKnown.ContainsKey(id) && gone.Kind != PropKind.Vent && gone.Kind != PropKind.Snare && gone.Kind != PropKind.Spring)
                 {
                     var at = new Vector3(gone.At.X, gone.At.Y, 0);

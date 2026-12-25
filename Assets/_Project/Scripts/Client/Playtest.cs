@@ -3901,6 +3901,10 @@ namespace Game.Client
                 json.Field("crystalsLit", root.CrystalsLit);
                 json.Field("chimes", root.ChimesHeard);
                 json.Field("orderMarks", world.Hazards.Count(h => h.Order > 0));
+                // The crystal queen's bent light (Docs/Bosses.md 꺾이는 빛): turned at a crystal, crystals sung, lit now.
+                json.Field("queenBends", root.View?.QueenBends ?? 0).Field("queenNotes", root.View?.QueenNotesRung ?? 0).Field("queenLit", root.View?.QueenCrystalsLit ?? 0);
+                // She never walks: leaps landed, whether she sits on crystal now, and the shards of broken ones lying.
+                json.Field("queenLeaps", root.View?.QueenLeaps ?? 0).Field("queenSeated", root.View?.QueenSeated ?? false).Field("queenShards", root.View?.QueenShardsLying ?? 0);
                 // Finisher review 2: the prison's bursts marked where crystals will rise, the webs lying on the floor,
                 // the flood's bolts and flashes grown in water, and how far from its target the rain's furthest rock fell.
                 json.Field("cageMarks", world.Hazards.Count(h => h.RaisesCrystal));

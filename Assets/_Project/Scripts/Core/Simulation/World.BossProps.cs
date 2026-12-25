@@ -151,7 +151,7 @@ namespace Game.Core
         }
 
         // A player's blow on a vein: it takes the hit (no armor) and breaks at none left.
-        void StrikeProp(BossProp prop, float damage)
+        internal void StrikeProp(BossProp prop, float damage)
         {
             if (!prop.Breakable || prop.Health <= 0) return;
             // A lamp of the fight takes the light and stands (World.FallenApostle.Quills.cs).
@@ -178,7 +178,7 @@ namespace Game.Core
                 if (prop.Kind == PropKind.Crystal)
                 {
                     _hazards.RemoveAll(h => h.OfProp == prop.Id && h.Source == prop.Owner && h.ResolveTick > Tick);
-                    // Nor one of a prison's ring broken before it: it does not rise again there (World.RaiseRing).
+                    // A prison's ring all broken lets no constellation follow it (World.Prepared).
                     FindBoss(prop.Owner)?.CageSpots.RemoveAll(s => StandsAt(prop, s));
                 }
                 // A banner broken outside the interlude leaves its boss staggering (R4a).

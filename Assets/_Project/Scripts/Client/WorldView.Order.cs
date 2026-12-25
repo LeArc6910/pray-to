@@ -30,8 +30,6 @@ namespace Game.Client
                 var hazard = view.State;
                 var attack = AttackOf(hazard)?.ForPhase(_bossPhaseInView);
                 if (attack == null || attack.Shape != AttackShape.Order) continue;
-                // The ends of the hall a burst runs on into (World.LayCageCorners) are no crystal: no light, no chime.
-                if (Mathf.Abs(hazard.Size - attack.Radius) > 0.07f) continue;
                 int first = World.Ticks(World.OrderTelegraph(attack));
                 int place = Mathf.Max(0, Mathf.RoundToInt((hazard.Duration - first) / (float)World.Ticks(World.OrderBurstGap)));
                 float elapsed = view.Progress * hazard.Duration / World.TicksPerSecond;

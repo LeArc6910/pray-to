@@ -33,6 +33,8 @@ namespace Game.Client
         Tine,
         // Pikes of a marching company that rise leaning the way it goes (BossFx.MadGeneral.cs).
         Pike,
+        // Light let through crystal: nothing stands in the floor, it only glitters where the light went.
+        Light,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -119,7 +121,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Pike, FxRamp.Soul, FxRamp.Mist, FxRamp.Soul);
 
                 case "crystal_queen":
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Violet, FxRamp.Cold, FxRamp.Violet);
+                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Crystal, FxRamp.Gold);
 
                 case "antlion":
                     return new SurgeTheme(SurgeMotif.Spore, FxRamp.Gold, FxRamp.Gold, FxRamp.Smoke);
@@ -310,6 +312,9 @@ namespace Game.Client
                     if (u < 0.35f) Put(o, FxShape.Lump, c.Ramp, Even(tall * 0.75f * grown), 4 + (i & 3), x, y + 3, 1);
                     else Put(o, FxShape.Smoke, c.Ramp, Even(tall * (0.6f + 0.5f * u)), Math.Min(3, (int)((u - 0.35f) / 0.65f * 4)), x + 6 * (Rnd(c.Seed, i, 815) - 0.5f), y + 14 * u, 0.85f * fade);
                     break;
+                case SurgeMotif.Light:
+                    if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + tall * 0.42f * Sin(180 * u)), 1, x, y + 3, fade);
+                    break;
                 case SurgeMotif.Star:
                     // A star comes down as a streak and flares where it touches the floor.
                     if (u < 0.22f) Put(o, FxShape.Streak, c.Glow, Even(tall * 1.1f), 1, x, y + tall * (1.6f - 6 * u), 1, 90);
@@ -383,6 +388,9 @@ namespace Game.Client
                         float rise = SkillFx.Frac(t * 0.9f + stays);
                         Put(o, FxShape.Smoke, FxRamp.Smoke, Even(6 + 6 * rise), Math.Min(3, (int)(rise * 4)), x, y + 4 + 14 * rise, 0.45f * fade * (1 - rise));
                     }
+                    break;
+                case SurgeMotif.Light:
+                    Put(o, FxShape.Glint, i % 3 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.25f + 0.4f * beat)), 1, x, y, fade * beat);
                     break;
                 case SurgeMotif.Star:
                     // Few, and they twinkle.

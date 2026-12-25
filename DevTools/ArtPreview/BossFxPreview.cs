@@ -83,6 +83,21 @@ namespace Game.Client
             Add("crystal_queen", "venom_share", BossFx.Column, HazardForm.Circle, 1.8f, 0, 0, null, r => { r.Tone = WarnTone.Gather; r.Context.Ramp = crystal; r.Tall = 160; r.AtY = 0.78f; });
             Add("crystal_queen", "crown", BossFx.Spray, HazardForm.Circle, 1, 0, 90, crystal, r => { r.NoShape = true; r.Context = new BossContext { Ramp = crystal, Size = 46, Count = 8, Width = 60, Dir = 90, Seed = 5 }; });
             Add("crystal_queen", "shatter", BossFx.Spray, HazardForm.Circle, 1, 0, 0, crystal, r => { r.NoShape = true; r.Context = new BossContext { Ramp = crystal, Size = 52, Count = 16, Seed = 6 }; });
+            // Her bent light (Docs/Bosses.md 꺾이는 빛).
+            Add("crystal_queen", "guide", BossFx.QueenGuide, HazardForm.Band, 12f, 3.4f, 0, FxRamp.Cold, r => { r.Warning = true; r.Context.Width = 0; r.Context.Progress = 0.6f; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f); });
+            Add("crystal_queen", "plant", BossFx.QueenPlant, HazardForm.Circle, 2.6f, 0, 0, crystal, r => { r.Tall = 128; r.AtY = 0.7f; });
+            Add("crystal_queen", "ray", BossFx.QueenRay, HazardForm.Band, 12f, 3.4f, 0, crystal, r => (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f));
+            Add("crystal_queen", "ray back", BossFx.QueenRay, HazardForm.Band, 12f, 5f, 0, crystal, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f); });
+            Add("crystal_queen", "perch", BossFx.QueenPerch, HazardForm.Circle, 2.8f, 0, 0, crystal, r => { r.Tall = 128; r.AtY = 0.65f; });
+            Add("crystal_queen", "crystal shatters", BossFx.QueenShatter, HazardForm.Circle, 1.4f, 0, 0, crystal, r => { r.NoShape = true; r.Tall = 128; r.AtY = 0.65f; });
+            Add("crystal_queen", "shards lying", BossFx.QueenGlitter, HazardForm.Circle, 1, 0, 0, crystal, r => { r.Warning = true; r.NoShape = true; r.Context.Progress = 0.4f; });
+            Add("crystal_queen", "bend", BossFx.QueenBend, HazardForm.Circle, 2f, 0, 0, crystal);
+            Add("crystal_queen", "prism", BossFx.QueenPrism, HazardForm.Cone, 11f, 32, 0, crystal, r => { r.Context.Width = 32; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 152, 0.06f, 0.5f); });
+            Add("crystal_queen", "tone", BossFx.QueenTone, HazardForm.Circle, 4.4f, 0, 0, crystal, r => (r.Wide, r.Tall, r.AtY) = (176, 176, 0.5f));
+            Add("crystal_queen", "hedge", BossFx.QueenHedge, HazardForm.Band, 12f, 3.6f, 0, crystal, r => (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 96, 0.06f, 0.5f));
+            Add("crystal_queen", "geode", BossFx.QueenGeode, HazardForm.Circle, 5.4f, 0, 0, crystal, r => (r.Wide, r.Tall, r.AtY) = (208, 208, 0.55f));
+            Add("crystal_queen", "jaws", BossFx.QueenJaws, HazardForm.Cone, 11f, 64, 0, crystal, r => { r.Context.Width = 64; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 216, 0.06f, 0.5f); });
+            Add("crystal_queen", "petals", BossFx.QueenPetals, HazardForm.Cone, 8f, 90, 0, crystal, r => { r.Context.Width = 90; (r.Wide, r.Tall, r.AtX, r.AtY) = (168, 216, 0.1f, 0.5f); });
             var fire = FxRamp.Fire;
             Add("mad_general", "cleave", BossFx.Cleave, HazardForm.Cone, 3.4f, 110, 0, fire, r => { r.Context.Width = 110; r.AtX = 0.22f; r.AtY = 0.5f; r.Tall = 128; });
             Add("mad_general", "cleave white-hot", BossFx.Cleave, HazardForm.Cone, 3.4f, 110, 0, fire, r => { r.Context.Width = 110; r.Context.Big = true; r.AtX = 0.22f; r.AtY = 0.5f; r.Tall = 128; });

@@ -406,6 +406,26 @@ namespace Game.Client
         GhostSpears,
         GhostVolley,
         GhostShut,
+        // The crystal queen's beats (CrystalQueenSound.cs); her four crystals' notes stand in order.
+        QueenPlant,
+        QueenRay,
+        QueenRayBack,
+        QueenPrism,
+        QueenTone1,
+        QueenTone2,
+        QueenTone3,
+        QueenTone4,
+        QueenChord,
+        QueenHedge,
+        QueenGeode,
+        // Her leaps, a crystal broken, and light turned once, twice, three and four times, each a step up.
+        QueenLeap,
+        QueenPerch,
+        QueenShatter,
+        QueenTurn1,
+        QueenTurn2,
+        QueenTurn3,
+        QueenTurn4,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -657,6 +677,24 @@ namespace Game.Client
                 case Sound.SerpentEbb: return SerpentEbb();
                 case Sound.SerpentRises: return SerpentRises();
                 case Sound.SerpentSwash: return SerpentSwash();
+                case Sound.QueenPlant: return QueenPlant();
+                case Sound.QueenRay: return QueenRay();
+                case Sound.QueenRayBack: return QueenRayBack();
+                case Sound.QueenPrism: return QueenPrism();
+                case Sound.QueenTone1: return QueenTone(0);
+                case Sound.QueenTone2: return QueenTone(1);
+                case Sound.QueenTone3: return QueenTone(2);
+                case Sound.QueenTone4: return QueenTone(3);
+                case Sound.QueenChord: return QueenChord();
+                case Sound.QueenHedge: return QueenHedge();
+                case Sound.QueenGeode: return QueenGeode();
+                case Sound.QueenLeap: return QueenLeap();
+                case Sound.QueenPerch: return QueenPerch();
+                case Sound.QueenShatter: return QueenShatter();
+                case Sound.QueenTurn1: return QueenTurn(0);
+                case Sound.QueenTurn2: return QueenTurn(1);
+                case Sound.QueenTurn3: return QueenTurn(2);
+                case Sound.QueenTurn4: return QueenTurn(3);
             }
             var parts = new List<Part>();
             float level = 1;

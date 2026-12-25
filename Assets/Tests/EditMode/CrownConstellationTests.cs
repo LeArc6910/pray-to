@@ -4,10 +4,10 @@ using NUnit.Framework;
 
 namespace Game.Core.Tests
 {
-    // The crystal queen's constellation (왕관의 별자리) in a real fight (2026-12-25). It bursts over the ring her prison
-    // left, but in a fight that ring had mostly gone of itself by then, and the measuring and the pictures, which laid the
-    // one straight after the other, never showed it. So these take the ring away as a fight does, name the finisher as a
-    // fight does (announce: nothing of the playtests' laying at once), and stand in her own hall.
+    // The crystal queen's constellation (왕관의 별자리) in a real fight (2026-12-25). It is drawn through six crystals, but in
+    // a fight those of the prison before it had mostly gone of themselves by then, and the measuring and the pictures,
+    // which laid the one straight after the other, never showed it. So these take them away as a fight does, name the
+    // finisher as a fight does (announce: nothing of the playtests' laying at once), and stand in her own hall.
     public class CrownConstellationTests
     {
         static (World World, Boss Boss, Player Player) Hall(ulong seed = 1)
@@ -39,7 +39,6 @@ namespace Game.Core.Tests
         }
 
         static List<BossProp> Crystals(World world) => world.Props.Where(p => p.Kind == PropKind.Crystal).ToList();
-        static List<Hazard> Bursts(World world) => world.Hazards.Where(h => h.Order > 0).OrderBy(h => h.Order).ToList();
         static BossAttack Hail(Boss boss) => boss.Definition.Attacks.Single(a => a.Id == "shard_hail");
 
         // Her prison, chosen as in a fight, until its six stand.
@@ -50,31 +49,29 @@ namespace Game.Core.Tests
             return Crystals(world).Select(p => p.Position).ToList();
         }
 
-        // The constellation named, and what it lays when its second is up.
-        static List<Hazard> Constellation(World world, Boss boss)
+        // The constellation named and begun: her six stand, nothing else of hers takes their places, and through the whole
+        // of it every one of them bursts.
+        static void OverSix(World world, Boss boss)
         {
             Assert.IsTrue(world.ForceAttack(boss, "shard_hail", announce: true));
             Assert.AreEqual(BossState.Announce, boss.State);
             Until(world, 3, () => boss.State == BossState.Telegraph);
-            return Bursts(world);
-        }
-
-        static void OverTheRing(World world, Boss boss, List<Vec2> ring, List<Hazard> bursts)
-        {
-            Assert.AreEqual(ring.Count, bursts.Count, "one burst for each of the ring");
-            // Under her own body only the burst comes: no crystal rises there.
-            bool Under(Vec2 spot) => Vec2.Distance(spot, boss.Position) < boss.Definition.Radius + 1;
-            foreach (var spot in ring)
+            Assert.AreEqual(World.CageCrystals, Crystals(world).Count, "six to draw it through");
+            Assert.IsFalse(world.Props.Any(p => p.Owner == boss.Id && p.Wakes), "nothing she slept among");
+            var ways = Crystals(world).Select(c => (c.Position - boss.Home).Normalized).ToList();
+            var struck = new HashSet<int>();
+            Until(world, 20, () =>
             {
-                Assert.AreEqual(1, bursts.Count(b => Vec2.Distance(b.Position, spot) < 0.5f), "a burst where it stood");
-                if (!Under(spot)) Assert.AreEqual(1, Crystals(world).Count(c => Vec2.Distance(c.Position, spot) < 0.5f), "and its crystal to see and to break");
-            }
-            Assert.IsTrue(Crystals(world).All(c => ring.Any(r => Vec2.Distance(c.Position, r) < 0.5f)), "none that does not burst");
+                foreach (var cone in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Cone && h.Damage > 0))
+                    struck.Add(ways.FindIndex(w => Vec2.Distance(w, cone.Direction) < 0.05f));
+                return boss.State == BossState.Approach;
+            });
+            Assert.IsTrue(Enumerable.Range(0, World.CageCrystals).All(struck.Contains), "a burst from each");
         }
 
         // Called back ([부르기]) she wakes at once, what she slept among still standing in the ring's places.
         [Test]
-        public void ACalledQueensRingStandsWholeToo()
+        public void ACalledQueensSixStandToo()
         {
             var queen = Bosses.Staged.Find("crystal_queen");
             var map = WorldGenerator.ArenaSample(queen.Arena.Kind, queen.Arena.Shape, 1, out var shape);
@@ -94,13 +91,12 @@ namespace Game.Core.Tests
             boss.Phase = 3;
             boss.OpensPhase = false;
             Assert.IsTrue(world.ForceAttack(boss, "prison", announce: true));
-            Until(world, 5, () => boss.CageSpots.Count == World.CageCrystals && boss.State == BossState.Approach);
-            var ring = boss.CageSpots.ToList();
-            OverTheRing(world, boss, ring, Constellation(world, boss));
+            Until(world, 40, () => boss.CageSpots.Count == World.CageCrystals && boss.State == BossState.Approach);
+            OverSix(world, boss);
         }
 
         [Test]
-        public void ItBurstsOverTheWholeRingThoughEveryCrystalHasGoneOfItself()
+        public void ItIsDrawnThroughSixThoughEveryCrystalHasGoneOfItself()
         {
             var (world, boss, _) = Hall();
             var ring = Prison(world, boss);
@@ -113,11 +109,11 @@ namespace Game.Core.Tests
             boss.FinisherOn = null;
             boss.FinisherFree = 0;
             Assert.IsTrue(world.FinisherReady(boss, Hail(boss)), "it may still be chosen");
-            OverTheRing(world, boss, ring, Constellation(world, boss));
+            OverSix(world, boss);
         }
 
         [Test]
-        public void ItBurstsOverTheWholeRingThoughOtherCrystalsPushedItOut()
+        public void ItIsDrawnThroughSixThoughOtherCrystalsPushedItOut()
         {
             var (world, boss, _) = Hall();
             var ring = Prison(world, boss);
@@ -125,28 +121,20 @@ namespace Game.Core.Tests
             Assert.IsTrue(world.ForceAttack(boss, "web_quake"));
             Until(world, 3, () => Crystals(world).Any(c => ring.All(r => Vec2.Distance(r, c.Position) > 0.5f)));
             Assert.Less(Crystals(world).Count(c => ring.Any(r => Vec2.Distance(r, c.Position) < 0.5f)), ring.Count, "pushed out");
-            OverTheRing(world, boss, ring, Constellation(world, boss));
+            OverSix(world, boss);
         }
 
         [Test]
-        public void WhereThePlayersBrokeOneItNeitherRisesNorBurstsAgain()
+        public void OneBrokenBeforeItStillLetsItCome()
         {
             var (world, boss, _) = Hall();
-            var ring = Prison(world, boss);
-            var broken = Crystals(world)[0];
-            world.ForceBreak(broken);
-            ring.RemoveAll(r => Vec2.Distance(r, broken.Position) < 0.5f);
-            var bursts = Constellation(world, boss);
-            OverTheRing(world, boss, ring, bursts);
-            Assert.IsFalse(bursts.Any(b => Vec2.Distance(b.Position, broken.Position) < 0.5f));
-
-            // Broken as it lights: its burst goes, and with it what of it ran on into the corners.
-            var next = Crystals(world)[0];
-            int marks = world.Hazards.Count(h => h.OfProp == next.Id);
-            Assert.GreaterOrEqual(marks, 1);
-            world.ForceBreak(next);
-            Assert.IsFalse(world.Hazards.Any(h => h.OfProp == next.Id));
-            Assert.AreEqual(ring.Count - 1, Bursts(world).Count);
+            Prison(world, boss);
+            world.ForceBreak(Crystals(world)[0]);
+            Assert.AreEqual(World.CageCrystals - 1, boss.CageSpots.Count);
+            boss.FinisherOn = null;
+            boss.FinisherFree = 0;
+            Assert.IsTrue(world.FinisherReady(boss, Hail(boss)));
+            OverSix(world, boss);
         }
 
         [Test]
@@ -163,67 +151,6 @@ namespace Game.Core.Tests
             boss.FinisherOn = null;
             boss.FinisherFree = 0;
             Assert.IsFalse(world.FinisherReady(boss, Hail(boss)));
-        }
-
-        [Test]
-        public void NowhereInHerHallIsOutOfReachNotEvenItsCornersYetBehindABurstCrystalIsAWay([Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul, 7ul, 8ul)] ulong seed)
-        {
-            var (world, boss, _) = Hall(seed);
-            Prison(world, boss);
-            var bursts = Constellation(world, boss);
-            var marks = world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0).ToList();
-            var floor = new List<Vec2>();
-            var (x0, y0, x1, y1) = boss.Arena.Box;
-            for (float y = y0; y <= y1 + 1; y += 0.5f)
-                for (float x = x0; x <= x1 + 1; x += 0.5f)
-                {
-                    var at = new Vec2(x, y);
-                    if (boss.Arena.Holds(at, 0) && !Collision.Overlaps(world.Map, at, World.PlayerRadius * 0.9f)) floor.Add(at);
-                }
-            Assert.Greater(floor.Count, 500);
-            // A step of the floor may graze a rounded edge, no more.
-            int spared = floor.Count(at => !marks.Any(m => world.StrikesAt(m, at)));
-            Assert.LessOrEqual(spared, floor.Count / 500, $"{spared} of {floor.Count} spots untouched");
-
-            // What reaches into a corner lands with its crystal's own burst, and is one blow with it.
-            foreach (var corner in marks.Where(m => m.Order == 0))
-            {
-                var of = bursts.Single(b => b.Group == corner.Group);
-                Assert.AreEqual(of.ResolveTick, corner.ResolveTick);
-                Assert.AreEqual(of.Damage, corner.Damage);
-            }
-            // Once the first has burst, there is floor by it that nothing still to come reaches.
-            var first = bursts[0];
-            var left = marks.Where(m => m.ResolveTick > first.ResolveTick).ToList();
-            Assert.IsTrue(floor.Any(at => Vec2.Distance(at, first.Position) < 3 && !left.Any(m => world.StrikesAt(m, at))), "a way through");
-        }
-
-        [Test]
-        public void StandingWhereABurstAndItsCornerMeetIsStruckOnce()
-        {
-            var (world, boss, player) = Hall();
-            Prison(world, boss);
-            var bursts = Constellation(world, boss);
-            var pairs = world.Hazards.Where(h => h.Order == 0 && h.Group != 0 && h.Source == boss.Id)
-                .Select(c => (Corner: c, Burst: bursts.Single(b => b.Group == c.Group))).ToList();
-            Assert.IsNotEmpty(pairs);
-            // A spot under both, and under no other burst.
-            Vec2? both = null;
-            foreach (var (corner, burst) in pairs)
-                for (float d = 0; d <= corner.Size && both == null; d += 0.1f)
-                {
-                    var at = corner.Position + (burst.Position - corner.Position).Normalized * d;
-                    if (world.StrikesAt(corner, at) && world.StrikesAt(burst, at) && !Collision.Overlaps(world.Map, at, World.PlayerRadius)
-                        && bursts.All(b => b == burst || !world.StrikesAt(b, at))) both = at;
-                }
-            Assert.IsNotNull(both);
-            world.ClearHits(player.Id);
-            for (int i = 0; i < World.Ticks(6) && Bursts(world).Count > 0; i++)
-            {
-                player.Position = both.Value;
-                world.Step();
-            }
-            Assert.AreEqual(1, world.HitsOn(player.Id).Count(h => h.What == Hail(boss).Name));
         }
     }
 }

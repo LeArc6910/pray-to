@@ -878,7 +878,7 @@ async function patterns(browser) {
   await game.send('equip void_sword void_helmet void_armor void_boots; heal');
   const uses = [
     ['cave_warden', 'shockwave', '충격파(고리: 보스 곁은 안전)'], ['cave_warden', 'rock_trail', '바위 줄기(차례로 터지는 원)'],
-    ['crystal_queen', 'crystal_cross', '수정 십자'], ['crystal_queen', 'venom_share', '왕관의 빛(나눠 맞기, 금색)'], ['crystal_queen', 'crystal_spiral', '수정 나선'],
+    ['crystal_queen', 'crystal_cross', '수정 십자(닿은 수정마다 네 갈래)'], ['crystal_queen', 'venom_share', '왕관의 빛(마주 선 수정 둘)'], ['crystal_queen', 'shard_ring', '수정 가시(꺾여 도는 세모 빛)'],
     ['void_lord', 'event_horizon', '사건의 지평선(문이 삼킴)'],
     ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(물가가 세 번 밀려온다)'],
     ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(고리)'],
@@ -1379,15 +1379,15 @@ async function queen(browser) {
   await game.shot('queen-awake', '깨어난 수정 거미 여왕');
   // [attack, name, telegraph seconds, marked, strong]
   const uses = [
-    ['bite', '물어뜯기(몸을 세우고 앞다리를 쳐듦, 부채꼴 바닥 표시)', 0.7, true, false],
-    ['crystal_rain', '수정 비(왕관에 빛을 모아 천장으로)', 1.2, true, false],
-    ['shard_ring', '수정 가시(웅크려 결정을 세움)', 0.6, false, false],
-    ['pounce', '덮치기(납작 엎드림)', 0.9, true, false],
-    ['web_quake', '결정 공명(앞다리를 높이 듦)', 1.0, true, false],
-    ['crystal_cross', '수정 십자(왕관에 빛을 모음)', 1.0, true, false],
-    ['venom_share', '왕관의 빛(나눠 맞기)', 1.3, true, false],
+    ['bite', '물어뜯기(가까운 수정으로 뛰어 앉음, 내려앉을 자리 표시)', 1.15, true, false],
+    ['shard_ring', '수정 가시(세모 꼭짓점에 뛰어 앉음)', 1.15, true, false],
+    ['pounce', '덮치기(뛰어 앉을 자리, 앉은 수정에서 여섯 갈래)', 1.15, true, false],
+    ['web_quake', '수정 꽂기(수정 셋이 솟을 자리)', 1.15, true, false],
+    ['resonance', '공명 순서(수정 넷이 솟을 자리)', 1.15, true, false],
+    ['crystal_cross', '수정 십자(수정 둘이 솟을 자리)', 1.15, true, false],
+    ['venom_share', '왕관의 빛(마주 선 수정 둘이 솟을 자리)', 1.15, true, false],
     ['call_bats', '알 낳기(배를 바닥에 내림)', 0.8, false, false],
-    ['shard_hail', '수정 우박(필살기, 경고)', 1.4, true, true],
+    ['shard_hail', '왕관의 별자리(필살기, 경고)', 1.2, true, true],
   ];
   for (const [attack, name, telegraph, marked, strong] of uses) {
     await game.send('heal; clear');
@@ -1401,6 +1401,22 @@ async function queen(browser) {
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`queen-${attack}-hit`, `${name} 떨어진 순간`);
   }
+  // She never walks: leaps from crystal to crystal, and what she breaks lies glittering for a while.
+  await game.send('heal; clear');
+  const before = await game.state();
+  await game.send('heal; boss crystal_queen use pounce');
+  let leapt = (await game.until(t => t.queenLeaps >= before.queenLeaps + 2, 7000)) || await game.state();
+  check(leapt.queenLeaps >= before.queenLeaps + 2, `덮치기: 걷지 않고 두 번 뛰어 앉는다 (${before.queenLeaps} → ${leapt.queenLeaps})`);
+  leapt = (await game.until(t => t.queenSeated, 2500)) || await game.state();
+  check(leapt.queenSeated, `수정 위에 앉아 있다 (${leapt.queenSeated})`);
+  await game.shot('queen-seated', '뛰어 앉은 여왕: 발밑의 수정 받침과 앉은 수정에서 퍼지는 빛');
+  await game.send('heal; clear; boss crystal_queen use web_quake');
+  await game.until(t => t.crystals >= 3, 4000);
+  await game.send('heal; boss crystal_queen breakcrystals 1');
+  await game.wait(300);
+  const broken = await game.state();
+  check(broken.queenShards >= 1, `깨진 수정 조각이 바닥에 남아 반짝인다 (${broken.queenShards})`);
+  await game.shot('queen-shards', '깨진 수정 조각: 지나는 빛이 세 갈래로 흩어진다');
   await game.send('heal; clear; boss crystal_queen hurt 0.36');
   await game.wait(800);
   await game.shot('queen-phase2', '2페이즈 울부짖기(왕관이 타오른다)');
@@ -2067,13 +2083,13 @@ async function review2(browser) {
   if (want('crystal_queen')) {
   game = await fight('crystal_queen', '수정 거미 여왕', 2);
   // Woken without her puzzle (goto boss, as when called back) her cocoons still stand and take four of a boss's six
-  // places. The constellation clears them for its ring (World.RaiseRing), and the prison after it has room for six.
+  // places. The constellation clears them for the six it is drawn over (QueenLight.Six), as her prison does.
   await calm(game);
   const cocoons = (await game.state()).gimmickThings;
   await game.send('heal 100000; clear; boss crystal_queen use shard_hail');
-  s = (await game.until(t => t.orderMarks === 6 && t.gimmickThings === 0, 4000)) || await game.state();
-  check(s.gimmickThings === 0 && s.orderMarks === 6 && s.crystals >= 5,
-    `왕관의 별자리: 고치가 남은 채 깨어나도 수정이 고리에 선다, 여왕 몸 밑 자리만 빈다 (고치 ${cocoons} → ${s.gimmickThings}, 터짐 ${s.orderMarks}, 수정 ${s.crystals})`);
+  s = (await game.until(t => t.crystals === 6 && t.gimmickThings === 0, 4000)) || await game.state();
+  check(s.gimmickThings === 0 && s.crystals === 6,
+    `왕관의 별자리: 고치가 남은 채 깨어나도 수정 여섯이 모두 선다 (고치 ${cocoons} → ${s.gimmickThings}, 수정 ${s.crystals})`);
   await calm(game);
   await game.send('heal 100000; boss crystal_queen breakcrystals');
   await calm(game);
@@ -2081,7 +2097,7 @@ async function review2(browser) {
   await game.wait(500);
   s = await game.state();
   check(s.cageMarks >= 4, `수정 감옥: 솟을 자리에 3칸 표시 (표시 ${s.cageMarks}, 이미 선 수정 ${s.crystals})`);
-  await game.shot('review2-prison', '수정 감옥: 수정이 솟을 자리마다 3칸 터짐 예고(시계 1/4)');
+  await game.shot('review2-prison', '수정 감옥: 수정의 속, 솟을 자리마다 3칸 터짐 예고(시계 1/4)');
   await game.send('timescale 1');
   s = (await game.until(t => t.crystals >= 4, 5000)) || await game.state();
   check(s.crystals >= 4, `수정 감옥: 터진 자리에 수정이 솟는다 (${s.crystals})`);
@@ -2096,12 +2112,11 @@ async function review2(browser) {
   await game.send('heal 100000; boss crystal_queen breakcrystals 2');
   await game.wait(300);
   const left = (await game.state()).crystals;
+  // Her crown is drawn over six: whatever is missing rises again as it begins.
   await game.send('heal 100000; timescale 0.25; boss crystal_queen use shard_hail');
-  await game.wait(400);
-  s = await game.state();
-  // Of the prison's six only the two broken stay empty: one gone of itself rises again (2026-12-25, World.RaiseRing).
-  check(s.orderMarks === 4, `왕관의 별자리: 부순 둘만 터지지 않는다 (고리 ${ring}, 남은 수정 ${left}, 터짐 ${s.orderMarks})`);
-  await game.shot('review2-hail-broken', '왕관의 별자리: 둘을 부숴 터짐이 줄었다(시계 1/4)');
+  s = (await game.until(t => t.lineMarks >= 1, 8000)) || await game.state();
+  check(s.lineMarks >= 1 && s.crystals === 6, `왕관의 별자리: 수정이 부서져 있어도 여섯을 다시 세우고 별을 긋는다 (전 ${left}, 지금 ${s.crystals}, 빛줄기 ${s.lineMarks})`);
+  await game.shot('review2-hail-broken', '왕관의 별자리: 부순 수정까지 여섯이 다시 서서 별자리가 이어진다(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
 
@@ -2617,8 +2632,8 @@ async function forces(browser) {
 }
 
 // ---------------------------------------------------------------- 순서·막간 (R4a, 2026-11-28, Docs/Bosses.md)
-// The crystal queen's crystals lighting one by one (the marks fill together; the order is only in the lights), the
-// crystal she plants, her crown's light, the egg interlude (named with its seconds under the boss bar) and her
+// The crystal queen's four crystals singing one after another, her light turning at the crystals she plants, her two
+// facing prisms, the egg interlude (named with its seconds under the boss bar) and her
 // constellation; Morg's banner, his marked volley (a target at the player's feet), his phantom ranks, the legion
 // interlude and his volley of bands. Pictures are taken while each is still coming.
 async function order(browser) {
@@ -2634,14 +2649,14 @@ async function order(browser) {
     await game.wait(4500);
     let s;
     await game.send('heal; clear; boss crystal_queen use resonance');
-    s = (await game.until(t => t.crystalsLit >= 1 && t.crystals >= 2, 1500)) || await game.state();
-    check(s.crystals >= 2 && s.crystalsShown >= 2 && s.orderMarks >= 2 && s.crystalsLit >= 1,
-      `공명 순서: 수정이 하나씩 빛난다 (수정 ${s.crystals}, 그림 ${s.crystalsShown}, 표시 ${s.orderMarks}, 빛 ${s.crystalsLit})`);
-    await game.shot(pc ? 'order-chime' : 'order-chime-phone', '공명 순서: 빛나는 수정(바닥 표시는 같이 찬다)');
-    await game.wait(2500);
+    s = (await game.until(t => t.queenLit >= 1 && t.crystals >= 2, 3500)) || await game.state();
+    check(s.crystals >= 2 && s.crystalsShown >= 2 && s.orderMarks >= 1 && s.queenLit >= 1,
+      `공명 순서: 수정이 하나씩 운다 (수정 ${s.crystals}, 그림 ${s.crystalsShown}, 표시 ${s.orderMarks}, 빛 ${s.queenLit})`);
+    await game.shot(pc ? 'order-chime' : 'order-chime-phone', '공명 순서: 수정 넷이 차례로 울고, 함께 울면 가운데가 빈다');
+    await game.wait(4500);
     if (pc) {
       s = await game.state();
-      check(s.chimes >= 2, `수정마다 종소리 (${s.chimes})`);
+      check(s.queenNotes >= 2, `수정마다 종소리 (${s.queenNotes})`);
       await game.send('heal; clear; boss crystal_queen hurt 0.36');
       await game.until(t => t.bossPhase === 2, 4000);
       await game.wait(2500);
@@ -2649,10 +2664,14 @@ async function order(browser) {
       await game.wait(1800);
       s = await game.state();
       check(s.crystals >= 1, `수정 꽂기: 수정이 선다 (${s.crystals})`);
-      await game.send('heal; boss crystal_queen use venom_share');
-      await game.wait(450);
-      await game.shot('order-beam', '왕관의 빛: 수정에 닿으면 꺾인다');
-      await game.wait(1500);
+      s = (await game.until(t => t.queenBends >= 1, 4000)) || await game.state();
+      check(s.queenBends >= 1, `수정 꽂기: 빛이 수정에서 꺾인다 (${s.queenBends})`);
+      await game.shot('order-bend', '수정 꽂기: 빛이 수정에서 수정으로 꺾여 달린다');
+      await game.wait(3500);
+      await game.send('heal; clear; boss crystal_queen use venom_share');
+      await game.wait(2000);
+      await game.shot('order-beam', '왕관의 빛: 마주 선 수정 둘의 빛깔 부채가 가운데로 모인다(그 뒤 갈라진다)');
+      await game.wait(5000);
     }
     await game.send(pc ? 'heal; clear; boss crystal_queen hurt 0.33' : 'heal; clear; boss crystal_queen hurt 0.69');
     await game.until(t => t.bossPhase === 3, 4000);
@@ -2665,17 +2684,12 @@ async function order(browser) {
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
       // She opens the phase with a constellation of her own: laid over it, the forced one would show twelve places.
-      await game.until(t => t.bossState === 'Approach' && !t.finisherStage && t.orderMarks === 0, 15000);
-      const chimed = (await game.state()).chimes;
+      await game.until(t => t.bossState === 'Approach' && !t.finisherStage, 20000);
       await game.send('heal; clear; boss crystal_queen use shard_hail');
-      // Read as one shines, not at a set moment: the lights are over before the first burst, and the page may lag.
-      s = (await game.until(t => t.warningSign && t.crystalsLit >= 1, 4000)) || await game.state();
-      check(s.warningSign && s.crystalsLit >= 1 && s.orderMarks === 6,
-        `「왕관의 별자리」: 경고 표지와 빛, 여섯 자리 (표지 ${s.warningSign}, 빛 ${s.crystalsLit}, 자리 ${s.orderMarks})`);
-      await game.shot('order-constellation', '필살 「왕관의 별자리」: 수정이 차례로 빛난다');
-      s = (await game.until(t => t.chimes - chimed >= 6, 5000)) || await game.state();
-      check(s.chimes - chimed === 6, `「왕관의 별자리」: 수정마다 종소리 하나, 구석 원은 소리 없음 (${s.chimes - chimed})`);
-      await game.wait(4000);
+      s = (await game.until(t => t.warningSign && t.lineMarks >= 2, 3000)) || await game.state();
+      check(s.warningSign && s.lineMarks >= 2, `「왕관의 별자리」: 경고 표지와 별자리 (표지 ${s.warningSign}, 빛줄기 ${s.lineMarks})`);
+      await game.shot('order-constellation', '필살 「왕관의 별자리」: 밤하늘에서 수정에서 수정으로 별자리가 이어진다');
+      await game.wait(5000);
     }
 
     await game.send('heal; clear; goto boss mad_general');

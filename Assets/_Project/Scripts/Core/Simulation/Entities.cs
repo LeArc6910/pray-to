@@ -1272,12 +1272,9 @@ namespace Game.Core
         // sheet's attack; the one cast and not yet over (until it chooses again); and the tick from which any may be
         // chosen again (World.FinisherGap after the last was over).
         internal Dictionary<BossAttack, long> FinisherCast { get; } = new Dictionary<BossAttack, long>();
-        // Where its last prison's ring of crystals stands (World.LayCageRing), those the players broke left out: what its
-        // constellation after bursts over, raised again where one has gone of itself.
+        // Where its last prison's ring of crystals stood (World.LayCageRing), those the players broke left out: while any is
+        // left its constellation may follow, though the crystals have gone of themselves by then (World.Prepared).
         internal List<Vec2> CageSpots { get; } = new List<Vec2>();
-        // The ends of the hall none of that ring's bursts would reach (World.LayCageCorners), each with the crystal whose
-        // burst runs on into it.
-        internal List<(Vec2 Of, Vec2 At, float Size)> CageCorners { get; } = new List<(Vec2, Vec2, float)>();
         internal BossAttack FinisherOn { get; set; }
         internal long FinisherFree { get; set; }
         // A late blow still to give its tell (SimEventType.Cue) as it comes within World.CueSeconds.

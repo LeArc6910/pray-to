@@ -150,6 +150,66 @@ namespace Game.Client
                 if (image.Inside(x + ox, y + oy)) image.Blend(x + ox, y + oy, color.WithAlpha(170));
         }
 
+        const int SeatWidth = 76, SeatHeight = 40, SeatFoot = 30;
+        public const float QueenSeatPivot = (SeatHeight - SeatFoot - 0.5f) / SeatHeight;
+
+        // Her seat's shards, those behind her and those before her.
+        static readonly (float X, float Y, float TipX, float TipY, float Half)[] SeatBack =
+        {
+            (17, 29, 3, 17, 3.2f), (58, 29, 73, 16, 3.2f), (23, 28, 12, 7, 3.8f), (52, 28, 64, 6, 3.8f),
+            (31, 28, 26, 9, 4.4f), (45, 28, 50, 10, 4.4f), (38, 29, 38, 12, 5),
+        };
+
+        static readonly (float X, float Y, float TipX, float TipY, float Half)[] SeatFront =
+        {
+            (22, 31, 11, 27, 2.6f), (54, 31, 66, 26, 2.6f), (30, 33, 24, 21, 3.4f), (46, 33, 52, 20, 3.4f), (38, 34, 37, 19, 4f), (34, 36, 30, 30, 2f), (43, 36, 47, 30, 2f),
+        };
+
+        // The tips' colours, one after another as her light turns: sky, pink, gold, green.
+        static readonly Rgba[] Bow = { new Rgba(150, 226, 255), new Rgba(255, 166, 220), new Rgba(255, 222, 122), new Rgba(150, 240, 176) };
+
+        // What the queen comes down on: short crystals pushed up under her in a fan, a colour of the bow in each tip. Grown 0
+        // to 1 as they shoot up; Lit 0 to 1 as she gathers light in them.
+        public static PixelImage QueenSeat(bool front, int frame, float grown, float lit)
+        {
+            var image = new PixelImage(SeatWidth, SeatHeight);
+            if (!front)
+                for (int y = SeatFoot - 6; y < SeatHeight; y++)
+                    for (int x = 0; x < SeatWidth; x++)
+                    {
+                        float dx = (x - 37.5f) / 30f, dy = (y - SeatFoot - 1.5f) / 6f;
+                        if (dx * dx + dy * dy < 1) image[x, y] = GroundShadow;
+                    }
+            var spires = front ? SeatFront : SeatBack;
+            for (int k = 0; k < spires.Length; k++)
+            {
+                var s = spires[k];
+                float ax = (s.TipX - s.X) * grown, ay = (s.TipY - s.Y) * grown, length = Math.Max(1, (float)Math.Sqrt(ax * ax + ay * ay));
+                var bow = Bow[(k + (front ? 2 : 0)) & 3];
+                for (int y = 0; y < SeatHeight; y++)
+                    for (int x = 0; x < SeatWidth; x++)
+                    {
+                        float px = x - s.X, py = y - s.Y, t = (px * ax + py * ay) / (length * length);
+                        if (t < -0.08f || t > 1) continue;
+                        float side = (py * ax - px * ay) / length, w = s.Half * (t < 0.62f ? 1 : (1 - t) / 0.38f);
+                        if (Math.Abs(side) > w + 0.2f) continue;
+                        float n = side / Math.Max(0.6f, w);
+                        bool lightSide = n < 0 == ax * -ay >= 0 || Math.Abs(ax) < 2 && n < 0;
+                        bool rim = Math.Abs(side) > w - 0.9f && w > 1.2f, cap = t > 0.62f;
+                        Rgba c = rim ? (lightSide ? IceDark : IceInk) : Math.Abs(n) < 0.6f / s.Half ? IceGlint : lightSide ? (cap ? IceGlint : IceLight) : cap ? IceMain : IceShade;
+                        if (!rim) c = c.Mix(bow, cap ? (lightSide ? 0.45f : 0.8f) : t > 0.3f ? 0.28f : 0.1f);
+                        if (lit > 0) c = c.Mix(rim ? bow : IceGlint, lit * (cap ? 0.7f : 0.4f));
+                        image[x, y] = c;
+                    }
+            }
+            if (grown >= 1)
+            {
+                var tip = spires[(frame * 2 + (front ? 1 : 0)) % spires.Length];
+                Twinkle(image, (int)Math.Round(tip.TipX), (int)Math.Round(tip.TipY) + 1, frame % 2 == 1 || lit > 0.3f, IceGlint);
+            }
+            return image;
+        }
+
         const int EggSize = 24, EggFoot = 19;
         public const float EggPivot = (EggSize - EggFoot - 0.5f) / EggSize;
 

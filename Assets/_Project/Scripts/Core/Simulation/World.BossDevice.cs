@@ -74,7 +74,7 @@ namespace Game.Core
                         return new GhostCompany();
 
                     case "crystal_queen":
-                        return null;
+                        return new QueenLight();
 
                     case "antlion":
                         return null;
