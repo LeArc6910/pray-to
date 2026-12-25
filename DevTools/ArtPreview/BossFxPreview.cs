@@ -97,10 +97,15 @@ namespace Game.Client
             var water = FxRamp.Cold;
             Add("tide_serpent", "tail_sweep", BossFx.Wave, HazardForm.Cone, 3.6f, 120, 0, water, r => { r.Context.Width = 120; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("tide_serpent", "water_jet", BossFx.Torrent, HazardForm.Band, 12f, 1.4f, 0, water, r => { r.Wide = 216; r.Tall = 64; r.AtX = 0.06f; r.AtY = 0.5f; });
-            Add("tide_serpent", "whirlpool", BossFx.Maelstrom, HazardForm.Donut, 6.5f, 2.4f, 0, water, r => { r.Context.Inner = 2.4f * T; (r.Wide, r.Tall, r.AtY) = (232, 232, 0.5f); });
-            Add("tide_serpent", "undertow", BossFx.Maelstrom, HazardForm.Donut, 7f, 1.2f, 0, water, r => { r.Context.Inner = 1.2f * T; (r.Wide, r.Tall, r.AtY) = (240, 240, 0.5f); });
-            Add("tide_serpent", "tidal_trail", BossFx.Geyser, HazardForm.Circle, 1.2f, 0, 0, water, r => { r.Tall = 128; r.AtY = 0.75f; });
-            Add("tide_serpent", "spray_rain", BossFx.Geyser, HazardForm.Circle, 1.4f, 0, 0, water, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.78f; });
+            // The water itself (Docs/Bosses.md 물때): over the land the way Inner has it, back out of it, and spilt from its edge.
+            Add("tide_serpent", "tide in", BossFx.SerpentSwell, HazardForm.Band, 12f, 6, 0, water, r => { r.Context.Form = HazardForm.Band; r.Context.Inner = 1; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 136, 0.06f, 0.5f); });
+            Add("tide_serpent", "tide out", BossFx.SerpentSwell, HazardForm.Band, 12f, 6, 0, water, r => { r.Context.Form = HazardForm.Band; r.Context.Inner = 1; r.Context.Big = true; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 136, 0.06f, 0.5f); });
+            Add("tide_serpent", "spill", BossFx.SerpentSwell, HazardForm.Cone, 9f, 90, 0, water, r => { r.Context.Form = HazardForm.Cone; r.Context.Width = 90; (r.Wide, r.Tall, r.AtX, r.AtY) = (184, 216, 0.06f, 0.5f); });
+            Add("tide_serpent", "brim", BossFx.SerpentHeave, HazardForm.Band, 12f, 6, 0, water, r => { r.Context.Form = HazardForm.Band; (r.Wide, r.Tall, r.AtX, r.AtY) = (216, 136, 0.06f, 0.55f); });
+            Add("tide_serpent", "bubble", BossFx.SerpentBubble, HazardForm.Circle, 2.8f, 0, 0, water, r => { r.Tall = 128; r.AtY = 0.6f; });
+            Add("tide_serpent", "eddy", BossFx.Maelstrom, HazardForm.Circle, 5.6f, 0, 0, water, r => { r.Context.Form = HazardForm.Circle; (r.Wide, r.Tall, r.AtY) = (216, 216, 0.5f); });
+            Add("tide_serpent", "coil", BossFx.Geyser, HazardForm.Circle, 3.6f, 0, 0, water, r => { (r.Wide, r.Tall, r.AtY) = (152, 184, 0.66f); });
+            Add("tide_serpent", "maw", BossFx.SerpentMaw, HazardForm.Circle, 8f, 0, 0, water, r => { r.Context.Form = HazardForm.Circle; (r.Wide, r.Tall, r.AtY) = (288, 288, 0.5f); });
             var bolt = FxRamp.Bolt;
             Add("crown_wraith", "grasp", BossFx.Talons, HazardForm.Cone, 3.4f, 110, 0, bolt, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("crown_wraith", "lightning_fall", BossFx.Thunder, HazardForm.Circle, 1.5f, 0, 0, bolt, r => { r.Tall = 160; r.AtY = 0.8f; });
@@ -124,7 +129,6 @@ namespace Game.Client
             Add("crown_wraith", "hold", BossFx.CrownHand, HazardForm.Circle, 6.6f, 0, 0, FxRamp.Spirit, r => { r.Context.Big = true; (r.Wide, r.Tall, r.AtY) = (240, 256, 0.55f); });
             Add("crown_wraith", "drag", BossFx.CrownDrag, HazardForm.Band, 17f, 8f, 0, FxRamp.Gold, r => { (r.Wide, r.Tall, r.AtX, r.AtY) = (320, 176, 0.08f, 0.5f); });
             Add("crown_wraith", "tines", BossFx.SurgeBurst, HazardForm.Circle, 4.8f, 0, 0, FxRamp.Spirit, r => { r.Context.Motif = SurgeMotif.Tine; r.Context.Form = HazardForm.Circle; r.Context.Glow = FxRamp.Gold; (r.Wide, r.Tall, r.AtY) = (176, 176, 0.5f); });
-            Add("tide_serpent", "deep_share", BossFx.Geyser, HazardForm.Circle, 1.8f, 0, 0, null, r => { r.Tone = WarnTone.Gather; r.Context.Ramp = water; r.Context.Big = true; r.Tall = 160; r.AtY = 0.78f; });
             Add("lava_titan", "slam", BossFx.Magma, HazardForm.Circle, 2.2f, 0, 0, fire, r => { r.Context.Big = true; r.Tall = 144; r.AtY = 0.7f; });
             Add("lava_titan", "fire_wave", BossFx.FlameWave, HazardForm.Cone, 3.8f, 110, 0, fire, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("lava_titan", "meteor warned", BossFx.ShardDrop, HazardForm.Circle, 1.6f, 0, 0, fire, r => { r.Warning = true; r.Context.Count = 1; r.Tall = 144; r.AtY = 0.78f; });

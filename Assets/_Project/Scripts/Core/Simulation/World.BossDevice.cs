@@ -68,7 +68,7 @@ namespace Game.Core
                         return new WanderingCrown();
 
                     case "tide_serpent":
-                        return null;
+                        return new SerpentTide();
 
                     case "mad_general":
                         return null;

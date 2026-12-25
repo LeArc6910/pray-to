@@ -222,6 +222,8 @@ namespace Game.Client
         VeinIron, VeinCrystal, VeinCoal, VeinRoof, VeinLump, VeinDig, VeinBurst, VeinSpray, VeinFall, VeinClaw,
         // The crown wraith's about its crown (BossFx.CrownWraith.cs).
         CrownClaw, CrownRod, CrownFork, CrownBend, CrownDash, CrownMeet, CrownToe, CrownSeat, CrownClose, CrownHand, CrownDrag,
+        // The tide serpent's beats (BossFx.TideSerpent.cs): a front of water, the bed heaved up, a bubble, the jaws.
+        SerpentSwell, SerpentHeave, SerpentBubble, SerpentMaw,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -366,7 +368,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

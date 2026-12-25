@@ -111,7 +111,7 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Tine, FxRamp.Gold, FxRamp.Gold, FxRamp.Spirit);
 
                 case "tide_serpent":
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
+                    return new SurgeTheme(SurgeMotif.Spore, FxRamp.Cold, FxRamp.Mist, FxRamp.Mist);
 
                 case "mad_general":
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Danger, FxRamp.Soul);

@@ -388,6 +388,18 @@ namespace Game.Client
         CrownShuts,
         WaltzLong,
         WaltzShort,
+        // The tide serpent's beats (SerpentSound.cs).
+        SerpentTide,
+        SerpentDrain,
+        SerpentHeave,
+        SerpentBubble,
+        SerpentCoil,
+        SerpentSlide,
+        // Its two finishers': the roar under the sea, all of the water out at once, and their names.
+        SerpentAbyss,
+        SerpentEbb,
+        SerpentRises,
+        SerpentSwash,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -624,6 +636,16 @@ namespace Game.Client
                 case Sound.DemonHallFalls: return DemonHallFalls();
                 case Sound.DemonEntrance: return DemonEntrance();
                 case Sound.DemonFall: return DemonFall();
+                case Sound.SerpentTide: return SerpentTide();
+                case Sound.SerpentDrain: return SerpentDrain();
+                case Sound.SerpentHeave: return SerpentHeave();
+                case Sound.SerpentBubble: return SerpentBubble();
+                case Sound.SerpentCoil: return SerpentCoil();
+                case Sound.SerpentSlide: return SerpentSlide();
+                case Sound.SerpentAbyss: return SerpentAbyss();
+                case Sound.SerpentEbb: return SerpentEbb();
+                case Sound.SerpentRises: return SerpentRises();
+                case Sound.SerpentSwash: return SerpentSwash();
             }
             var parts = new List<Part>();
             float level = 1;

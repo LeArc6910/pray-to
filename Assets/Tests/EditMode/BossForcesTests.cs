@@ -292,9 +292,7 @@ namespace Game.Core.Tests
 
             var serpent = Bosses.Shipped.Find("tide_serpent");
             Assert.IsTrue(serpent.Attacks.Single(a => a.Id == "dive").Chases);
-            Assert.AreEqual(2, serpent.Attacks.Single(a => a.Id == "wave").ForPhase(3).Count);
-            Assert.AreEqual(AttackShape.Close, serpent.Attacks.Single(a => a.Id == "squeeze").Shape);
-            Assert.AreEqual(AttackShape.Half, serpent.Attacks.Single(a => a.Id == "tsunami").Shape);
+            foreach (var tide in new[] { "wave", "squeeze", "tsunami" }) Assert.IsTrue(serpent.Attacks.Single(a => a.Id == tide).Beats.Any(b => b.From == BeatFrom.Device), $"{tide}: the water itself (TideSerpentTests)");
             Assert.AreEqual(EdgeKind.Water, serpent.Edge.Kind);
             foreach (var gone in new[] { "tidal_cross", "undertow", "bubble_spiral", "deep_share" }) Assert.IsFalse(serpent.Attacks.Any(a => a.Id == gone), gone);
 

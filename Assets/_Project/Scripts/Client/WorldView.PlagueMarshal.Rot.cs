@@ -288,7 +288,7 @@ namespace Game.Client
         readonly Dictionary<(int X, int Y), RotPatch> _rot = new Dictionary<(int X, int Y), RotPatch>();
         readonly HashSet<BossFloor> _rotRead = new HashSet<BossFloor>();
         static readonly List<(int X, int Y)> _rotGone = new List<(int X, int Y)>();
-        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f), SilkHealed = new Color(0.95f, 1, 0.95f), SeveredHealed = new Color(1f, 0.8f, 0.88f);
+        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f), SilkHealed = new Color(0.95f, 1, 0.95f), SeveredHealed = new Color(1f, 0.8f, 0.88f), TideHealed = new Color(0.7f, 0.9f, 1);
         int _rotTick = -1;
 
         // For the playtest: the tiles of it the host told of, and those drawn.
@@ -318,13 +318,13 @@ namespace Game.Client
             }
             if (_rot.Count == 0)
             {
-                MarshalRotShown = FrostTiles = EmberTiles = CrackedTiles = SeveredTiles = 0;
+                MarshalRotShown = FrostTiles = EmberTiles = CrackedTiles = SeveredTiles = TideTiles = 0;
                 return;
             }
             int tick = Mathf.FloorToInt(Time.time * 4);
             bool turns = tick != _rotTick;
             _rotTick = tick;
-            int shown = 0, rimed = 0, burning = 0, cracked = 0, severed = 0;
+            int shown = 0, rimed = 0, burning = 0, cracked = 0, severed = 0, deep = 0;
             _rotGone.Clear();
             foreach (var pair in _rot)
             {
@@ -333,15 +333,21 @@ namespace Game.Client
                 float alpha = Mathf.Clamp01(age / 0.25f);
                 if (patch.Healed >= 0)
                 {
-                    float healing = (Time.time - patch.Healed) / 0.5f;
+                    float healing = (Time.time - patch.Healed) / (patch.Kind == BossFloor.Tide ? SerpentWetSeconds : 0.5f);
                     if (healing >= 1)
                     {
                         Object.Destroy(patch.Renderer.gameObject);
                         _rotGone.Add(pair.Key);
                         continue;
                     }
-                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Silk ? SilkHealed : patch.Kind == BossFloor.Severed ? SeveredHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
+                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Silk ? SilkHealed : patch.Kind == BossFloor.Severed ? SeveredHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : patch.Kind == BossFloor.Tide ? TideHealed : RotHealed;
                     light.a = 1 - healing;
+                    if (patch.Kind == BossFloor.Tide)
+                    {
+                        // The floor lies wet a while after the water.
+                        light = new Color(1, 1, 1, Mathf.Clamp01(2 * (1 - healing)));
+                        if (turns) patch.Renderer.sprite = RotSprite(patch.Kind, SerpentWetMask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
+                    }
                     patch.Renderer.color = light;
                     continue;
                 }
@@ -349,6 +355,7 @@ namespace Game.Client
                 else if (patch.Kind == BossFloor.Embers) burning++;
                 else if (IsSplit(patch.Kind)) cracked++;
                 else if (patch.Kind == BossFloor.Severed) severed++;
+                else if (patch.Kind == BossFloor.Tide) deep++;
                 else if (patch.Kind != BossFloor.Silk) shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
                 if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
@@ -359,6 +366,7 @@ namespace Game.Client
             EmberTiles = burning;
             CrackedTiles = cracked;
             SeveredTiles = severed;
+            TideTiles = deep;
         }
 
         void ReadRot(IReadOnlyCollection<BossFloor> floors)
@@ -398,7 +406,7 @@ namespace Game.Client
             {
                 if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
                 pair.Value.Healed = Time.time;
-                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Severed ? FxRamp.Blossom : pair.Value.Kind == BossFloor.Silk || pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Severed ? FxRamp.Blossom : pair.Value.Kind == BossFloor.Silk || pair.Value.Kind == BossFloor.Frost || pair.Value.Kind == BossFloor.Tide ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
             }
         }
 
@@ -416,6 +424,7 @@ namespace Game.Client
                 : kind == BossFloor.Riven ? KnightArt.CrackTile(mask, variant)
                 : kind == BossFloor.Silk ? SpiderArt.PegTile(variant, frame)
                 : kind == BossFloor.Severed ? SamuraiArt.SeveredTile(mask, variant)
+                : kind == BossFloor.Tide ? mask == SerpentWetMask ? SerpentArt.WetTile(variant, frame) : SerpentArt.TideTile(mask, variant, frame)
                 : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }

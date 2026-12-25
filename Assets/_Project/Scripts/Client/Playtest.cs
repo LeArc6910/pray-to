@@ -3875,6 +3875,11 @@ namespace Game.Client
                 json.Field("surges", root.View?.SurgesShown ?? 0).Field("repeats", root.View?.RepeatsShown ?? 0);
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
                 json.Field("dragsShown", root.DragsShown);
+                // The tide serpent's (Docs/Bosses.md 물때, sweep.js "serpent"): tiles of its hall under water, times the tide
+                // moved, crests of it, lengths and loops of its body seen out of it, knots it drew, and swims with its fin out.
+                json.Field("serpent", new Json('{').Field("tiles", root.View?.TideTiles ?? 0).Field("tides", root.View?.SerpentTides ?? 0)
+                    .Field("crests", root.View?.SerpentCrests ?? 0).Field("lengths", root.View?.SerpentLengths ?? 0).Field("loops", root.View?.SerpentLoops ?? 0)
+                    .Field("knots", root.View?.SerpentKnots ?? 0).Field("fins", root.View?.SerpentFins ?? 0).Raw('}'));
                 // 2026-11-29 (Docs/FinisherFixesA.md): a drag that turned over is a push the whole arena over.
                 json.Field("pushes", world.Hazards.Count(h => h.Shape == HazardShape.Push));
                 // R4a (Docs/Bosses.md 순서·막간): crystals, eggs and banners standing and drawn, crystals lit now and the

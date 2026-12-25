@@ -57,6 +57,9 @@ namespace Game.Client
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateSerpent(Body body, Vec2 facing, bool dead, bool moving)
         {
+            TrackSerpentStrokes();
+            _serpentAt = body.Position;
+            var feet = new Vec2(body.Position.x, body.Position.y);
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
             int sector = SectorOf(facing);
@@ -82,6 +85,19 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its finisher spent on nobody (UltimateRule): it lies where its head came down, and breathes.
+                pose = SerpentPose.Broken;
+                // Facing away it falls over to a side: from behind, its own coils would hide the head on the floor.
+                if (sector >= 1 && sector <= 3) sector = sector < 3 ? 0 : 4;
+                int fell = Mathf.FloorToInt(since / 0.06f);
+                frame = fell < SerpentArt.BrokenFall ? fell : SerpentArt.BrokenFall + Mathf.FloorToInt(Time.time * 7) % SerpentArt.BrokenBreath;
+            }
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && SerpentStrokePose(ref sector, ref pose, ref frame))
+            {
+                // On the beats of an attack of many blows (WorldView.TideSerpent.cs).
+            }
             else if (body.BossState == BossState.Charge)
             {
                 // It has no charge of its own; any rush is a surge low along the floor.
@@ -98,6 +114,7 @@ namespace Game.Client
             {
                 // R3, the dive: down into the water, then only its ripples (a V across the floor) run after its target.
                 if (since < MoundDive) (pose, frame) = (SerpentPose.Dive, Through(SerpentPose.Dive, since / MoundDive));
+                else if (UnderTide(feet)) (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
                 else (pose, frame) = (SerpentPose.Enter, 0);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
@@ -129,6 +146,13 @@ namespace Game.Client
                     break;
                 }
             }
+
+            // Under water it swims with nothing but its fin to be seen, until it strikes.
+            if (moving && !dead && pose != SerpentPose.Enter && pose != SerpentPose.Roar && UnderTide(feet)
+                && !(SerpentArt.StrikeFrame(pose) >= 0 && frame >= SerpentArt.StrikeFrame(pose) && frame < SerpentArt.StrikeFrame(pose) + 4))
+                (pose, frame) = (SerpentPose.Fin, Mathf.FloorToInt(Time.time * 9) % 4);
+            if (pose == SerpentPose.Fin && !_serpentSwims) SerpentFins++;
+            _serpentSwims = pose == SerpentPose.Fin;
 
             // Spraying its bubbles in a spiral it turns round and round.
             if (attack != null && attack.Shape == AttackShape.Spiral && (pose == SerpentPose.Burst || pose == SerpentPose.Puff) && body.BossState != BossState.Telegraph)
@@ -216,6 +240,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "tide_serpent") return false;
+            if (BeatOf(hazard) is BossBeat beat) return SerpentBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Cold, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu, Seed = hazard.Id };
             switch (id)
