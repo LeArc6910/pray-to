@@ -25,6 +25,8 @@ namespace Game.Client
     {
         // Longest the drills stay where they struck before they are pulled out for the next.
         const float StaysDown = 0.28f;
+        // And how long they stay in the floor when nothing comes after.
+        const float PlungeStays = 0.2f;
 
         public static VeinPose BlowOfBeat(string attack, string beat)
         {
@@ -43,15 +45,14 @@ namespace Game.Client
             VeinPose.Swipe => VeinPose.Rear,
             VeinPose.Throw => VeinPose.Lift,
             VeinPose.Plunge => VeinPose.Plunge,
+            // What breaks where he passes under it.
             VeinPose.Rise => VeinPose.Dig,
+            VeinPose.Dig => VeinPose.Dig,
             _ => VeinPose.Slam,
         };
 
-        // The drills go round and round for as long as he digs.
-        public static int DigFrame(float now) => (int)(now * 14) % FramesOf(VeinPose.Dig);
-
-        // His pose for the strokes (in the order they land), or false when none has him.
-        public static bool StrokeFrame(IReadOnlyList<VeinStroke> strokes, float now, out VeinPose pose, out int frame, out VeinStroke stroke)
+        // His pose for the strokes (in the order they land), or false when none has him; and how long until the next lands.
+        public static bool StrokeFrame(IReadOnlyList<VeinStroke> strokes, float now, out VeinPose pose, out int frame, out VeinStroke stroke, out float lands)
         {
             VeinStroke last = null, next = null;
             foreach (var one in strokes)
@@ -63,48 +64,44 @@ namespace Game.Client
                     break;
                 }
             }
+            lands = next == null ? 99 : next.Lands - now;
             if (next != null)
             {
                 float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.4f * (next.Lands - last.Lands)));
-                // The drills into the floor are one motion, down on the beat; the others wind up, then swing.
+                // Wound up, then swung: down with the drills in two frames, the others in as many as the blow has.
                 bool plunge = next.Blow == VeinPose.Plunge;
-                int strike = plunge ? 0 : StrikeFrame(next.Blow);
-                float swing = plunge ? 0 : Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
-                if (!plunge && now >= next.Lands - swing)
+                int swung = plunge ? PlungeDeep - PlungeDrawn : StrikeFrame(next.Blow);
+                float swing = Math.Min(swung * (plunge ? 0.04f : FrameSeconds(next.Blow, 0)), 0.5f * (next.Lands - from));
+                if (now >= next.Lands - swing)
                 {
                     (pose, stroke) = (next.Blow, next);
-                    frame = Math.Clamp((int)((now - next.Lands + swing) / swing * strike), 0, strike - 1);
+                    frame = (plunge ? PlungeDrawn : 0) + Math.Clamp((int)((now - next.Lands + swing) / swing * swung), 0, swung - 1);
                     return true;
                 }
                 if (now >= from)
                 {
                     (pose, stroke) = (WindOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = pose == VeinPose.Dig ? DigFrame(now) : Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    // Round and round under the ground for as long as it takes: the view turns the drills (VeinDug).
+                    frame = pose == VeinPose.Dig ? 0 : WindFrame(pose, (now - from) / Math.Max(0.01f, next.Lands - swing - from), now);
                     return true;
                 }
             }
             if (last != null)
             {
                 float left = now - last.Lands;
-                if (last.Blow == VeinPose.Plunge)
+                // The drills stay in the floor a moment before they are pulled out of it.
+                if (last.Blow == VeinPose.Plunge && left < PlungeStays)
                 {
-                    // Held in the floor a moment, then pulled out.
-                    int deep = FramesOf(VeinPose.Plunge) - 1, back = left < 0.14f ? deep : deep - (int)((left - 0.14f) / 0.03f);
-                    if (back >= 0)
-                    {
-                        (pose, frame, stroke) = (VeinPose.Plunge, back, last);
-                        return true;
-                    }
+                    (pose, frame, stroke) = (VeinPose.Plunge, left < 0.1f ? PlungeDeep : PlungeDeep - 1, last);
+                    return true;
                 }
-                else
-                    for (int f = StrikeFrame(last.Blow); f < FramesOf(last.Blow); f++)
-                    {
-                        left -= FrameSeconds(last.Blow, f);
-                        if (left >= 0) continue;
-                        (pose, frame, stroke) = (last.Blow, f, last);
-                        return true;
-                    }
+                for (int f = Math.Max(0, StrikeFrame(last.Blow)); f < FramesOf(last.Blow) && StrikeFrame(last.Blow) > 0; f++)
+                {
+                    left -= FrameSeconds(last.Blow, f);
+                    if (left >= 0) continue;
+                    (pose, frame, stroke) = (last.Blow, f, last);
+                    return true;
+                }
             }
             (pose, frame, stroke) = (VeinPose.Idle, 0, null);
             return false;
