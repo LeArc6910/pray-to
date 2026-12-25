@@ -203,3 +203,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-26 02:57 KST: 사람 결정: 난이도는 먼저 묻지 않는다. 첫 보스(동굴 수호자)는 지금 수치 그대로 두고, 사람이 해 보고 어려우면 쉽게 해 달라고 한다. 위의 '사람 결정 대기'는 닫는다.
 - 2026-12-26 03:28 KST: 플레이어 1단계가 기준·공용 코드·사무라이 시안을 올려 화염술사(session_01SfAJxjzRKUZeboK1i6Y6H2)와 버서커(session_01SfAJxmVVKT3RsythgEsNgj) 세션을 열었다. 남은 직업은 Docs/PlayerMotion.md 8절 차례로, 보스 17종은 시구레 코드 모션과 비교 페이지가 올라온 뒤 연다. 비교 페이지 주소가 오면 두 세션에 보낸다.
 - 2026-12-26 03:32 KST: 플레이어 1단계 끝: 비교 페이지와 사무라이 시안(가지 motion/samurai)이 올라왔다. 프리스트 세션(session_01SfAJxiPvd65vdZ9DeLsGYx)을 열었다. 1단계 세션은 CI 확인이 끝나면 닫는다.
+- 2026-12-26 03:59 KST: 사무라이 시안 가지(motion/samurai 04304bcb)의 Actions가 그림 그리기 단계에서 실패. 공용 검사가 새 이펙트에 옛 한도를 쓰는 것으로 보여 고치는 세션 session_01SfAJxi4BDjwh6guViLbnoJ를 열고, 직업 세션 셋에 알렸다.
