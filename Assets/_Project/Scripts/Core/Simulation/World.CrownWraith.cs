@@ -16,7 +16,7 @@ namespace Game.Core
         // A step's Order tells the way it points, one of these many (1 up), and past them all that it is a short one.
         public const int StepWays = 16;
 
-        internal sealed class WanderingCrown : BossDevice
+        internal sealed partial class WanderingCrown : BossDevice
         {
             // How fast it goes where it is sent (a share of the way left each tick, and the least in tiles), and a dancer.
             const float Glide = 0.22f, LeastStep = 0.12f, DanceGlide = 0.2f, DashGlide = 0.45f, DanceStep = 0.2f;
@@ -43,10 +43,10 @@ namespace Game.Core
             const float SetDown = 0.9f;
             // How far ahead of them its print is (a share of the way they would go), and the two on either side of it.
             const float LeadShare = 0.6f, ToeReach = 6f, ToeAhead = 1.2f;
-            // How far past its prey the crown comes up again for the hands to be dragged to, and past two brands the storm runs.
-            const float DragReach = 9f, LinkPast = 12;
-            // From one lane of the procession to the next, and how far round the crown the court bows at its end.
-            const float Lane = 7f, CourtReach = 5f;
+            // How far past its prey the crown comes up again for the hands to be dragged to.
+            const float DragReach = 9f;
+            // How far round the crown the court stands about its seat.
+            const float CourtReach = 5f;
 
             sealed class Dancer
             {
@@ -60,7 +60,7 @@ namespace Game.Core
             readonly List<Dancer> _dancers = new List<Dancer>();
             readonly List<Vec2> _pairs = new List<Vec2>();
             Vec2? _goal;
-            Vec2 _center, _way, _tread, _roam, _lanes;
+            Vec2 _center, _way, _tread, _roam;
             float _heading, _clock;
             int _side = 1, _beat, _thrower;
             bool _loose;
@@ -83,6 +83,7 @@ namespace Game.Core
                 _roll = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 9900 + (ulong)Boss.Id);
                 _side = _roll.NextFloat() < 0.5f ? -1 : 1;
                 _marks.Clear();
+                (_seat, _treads) = (0, -1);
                 Unshow();
                 _goal = null;
             }
@@ -125,11 +126,13 @@ namespace Game.Core
                     // Back to its dance from where it is.
                     _tread = _goal.Value;
                     _goal = null;
+                    _treads = -1;
                     foreach (var one in _dancers) (one.Goal, one.Dashes) = (null, false);
                     for (int k = 0; k < _pairs.Count; k++) _pairs[k] = (_dancers[k * 2].Prop.Position + _dancers[k * 2 + 1].Prop.Position) * 0.5f;
                     Unshow();
                 }
                 KeepTime();
+                TakeStep();
                 if (_goal == null) Roam();
                 var to = _goal ?? _tread;
                 var left = to - Crown.Position;
@@ -445,63 +448,8 @@ namespace Game.Core
                         return new[] { new DeviceSpot(from, Way(from, At, way), Vec2.Distance(from, At) + CrownRadius) };
                     }
 
-                    // The brand: on a head, then the next, a dancer coming to stand in each; after the last the storm runs
-                    // back from dancer to dancer in the order they were made, and all of them go at once.
-                    case "brand":
-                        Send(Keep(Next(target, step).Position + Turned(facing, step * 144 * _side) * SetDown), isLong);
-                        SendDancer(_marks.Count, At);
-                        _marks.Add(At);
-                        return new[] { new DeviceSpot(At, facing) };
-                    case "link":
-                    {
-                        if (_marks.Count < 2) return Array.Empty<DeviceSpot>();
-                        int k = _marks.Count - 1 - step % (_marks.Count - 1);
-                        var (from, to) = (_marks[k], _marks[k - 1]);
-                        var way = Way(from, to, Turned(facing, 90));
-                        Send(to, isLong);
-                        return new[] { new DeviceSpot(from - way * LinkPast, way, Vec2.Distance(from, to) + LinkPast * 2) };
-                    }
-                    case "all":
-                        return _marks.Select(m => new DeviceSpot(m, facing)).ToList();
-
-                    // The procession: the court in two rows that face each other over the whole hall. One row goes through
-                    // the other, then the other back through it, each down the lanes between; then the same across.
-                    case "pass":
-                    {
-                        if (step % 3 == 0) _way = step == 0 ? Turned(facing, 90 * _side) : Turned(_way, 90);
-                        int row = step % 2, rows = _pairs.Count;
-                        // The first row's middle lane is over its prey.
-                        var aside = Aside(_way);
-                        if (step % 3 == 0) _lanes = aside * MathF.IEEERemainder(Vec2.Dot(prey - Boss.Home, aside) - row * Lane, Lane * 2);
-                        var spots = new List<DeviceSpot>();
-                        for (int i = 0; i < _dancers.Count; i++)
-                        {
-                            int side = i % 2;
-                            float place = (i / 2 - (rows - 1) / 2f) * Lane * 2 + side * Lane;
-                            // The outermost of the second row goes to whichever side has room.
-                            if (place + Vec2.Dot(_lanes, aside) > Floor) place -= Lane * 2 * rows;
-                            var lane = Boss.Home + _lanes + aside * place;
-                            // A row starts from its own end, and next time from where it has got to.
-                            var way = (side + step % 3 / 2) % 2 == 0 ? _way : _way * -1;
-                            var from = lane - way * ToEdge(lane, way * -1, 100);
-                            float size = ToEdge(from, way, 100);
-                            if (side == row || step % 3 == 0) SendDancer(i, from);
-                            if (side == row && size > 3) spots.Add(new DeviceSpot(from, way, size));
-                        }
-                        Send(Keep(Boss.Home), isLong);
-                        return spots;
-                    }
-                    // Its end: the court stands round the crown and bows, and its teeth go out over them all.
-                    case "court":
-                        if (step == 0)
-                        {
-                            _way = Way(At, prey, facing);
-                            for (int i = 0; i < _dancers.Count; i++) SendDancer(i, At + Vec2.FromAngle(i * 2 * MathF.PI / _dancers.Count) * CourtReach);
-                        }
-                        else _way = Turned(_way, ToothTurn * _side);
-                        return new[] { new DeviceSpot(At, _way) };
-
                     default:
+                        if (UltimateSpots(name, step, target, facing) is IReadOnlyList<DeviceSpot> finisher) return finisher;
                         throw new InvalidOperationException($"왕관의 망령의 왕관은 '{beat.Id}'를 모릅니다.");
                 }
             }
@@ -536,7 +484,7 @@ namespace Game.Core
                 {
                     // Whoever draws the line has run down it.
                     case "swap":
-                    case "pass":
+                    case "cut":
                         var runner = _dancers.Where(d => d.Goal is Vec2 at && Vec2.Distance(at, hazard.Position) < 0.3f).FirstOrDefault();
                         if (runner != null) (runner.Goal, runner.Dashes) = (hazard.Position + hazard.Direction * hazard.Size, true);
                         break;

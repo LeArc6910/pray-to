@@ -1772,17 +1772,20 @@ async function reviewb(browser) {
   check(s.dancers >= 2 && s.dancers % 2 === 0 && s.dancersShown >= 2, `망령의 무도회: 춤꾼 유령이 짝지어 돈다 (춤꾼 ${s.dancers}, 그림 ${s.dancersShown})`);
   check(s.ballSteps >= 1 && s.stepsShown >= 1, `망령의 무도회: 왕관이 갈 자리에 발자국이 먼저 놓인다 (발자국 ${s.ballSteps}, 그림 ${s.stepsShown})`);
   await game.send('heal; timescale 0.25; boss crown_wraith use procession');
+  // A bar of the waltz round the hall, and those left without the crown running across it between two bars.
   const counts = [];
   let run = 0;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 220; i++) {
     const t = await game.state();
     counts.push(t.lances || 0);
+    if (counts.length === 12) await game.shot('reviewb-procession', '망령의 행렬: 왕관이 앉은 짝 곁만 빼고 홀 전체가 표시된다(시계 1/4)');
+    if (t.dancerLines && !run) await game.shot('reviewb-procession-cut', '망령의 행렬: 마디 사이에 왕관을 잃은 춤꾼이 가로지른다(시계 1/4)');
     run = Math.max(run, t.dancerLines || 0);
-    if (counts.length === 12) await game.shot('reviewb-procession', '망령의 행렬: 춤꾼 두 줄이 마주 보고 지나간다(시계 1/4)');
+    if (i % 12 === 0) await game.send('heal 100000');
     if (t.bossState === 'Recover' && i > 4) break;
     await game.wait(150);
   }
-  check(Math.max(...counts) >= 2 && run >= 1, `망령의 행렬: 두 줄이 겹쳐 오고 줄마다 긋는 춤꾼이 보인다 (동시에 최대 ${Math.max(...counts)}, 춤꾼이 그은 줄 ${run})`);
+  check(Math.max(...counts) >= 2 && run >= 1, `망령의 행렬: 마디 사이에 춤꾼 둘이 함께 가로지르고 줄마다 긋는 춤꾼이 보인다 (동시에 최대 ${Math.max(...counts)}, 춤꾼이 그은 줄 ${run})`);
   await game.send('timescale 1');
   await game.wait(2500);
   await game.send('heal; clear; boss crown_wraith hurt 0.4');

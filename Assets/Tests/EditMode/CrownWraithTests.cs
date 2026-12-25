@@ -184,7 +184,8 @@ namespace Game.Core.Tests
         [Test]
         public void EveryLineAndConeIsStruckByTheCrownOrADancer([Values(1, 2, 3)] int phase)
         {
-            foreach (var attack in Bosses.Staged.Find("crown_wraith").Attacks.Where(a => a.InPhase(phase) && a.Shape == AttackShape.Beats))
+            // In its finishers the whole hall is struck at once (their own tests below).
+            foreach (var attack in Bosses.Staged.Find("crown_wraith").Attacks.Where(a => a.InPhase(phase) && a.Shape == AttackShape.Beats && !Finishers.Contains(a.Id)))
             {
                 var world = Chapel(out var boss, out _, phase);
                 // How near whoever strikes it comes to where it starts while it is shown.
@@ -358,53 +359,251 @@ namespace Game.Core.Tests
             Assert.Greater(ahead.Max(), 1.5f);
         }
 
+        const float FightsOn = 6;
+
+        // Every half tile one can walk to in the fight and still be in it: the hall, and the way in as far as the fight goes.
+        static List<Vec2> Standable(World world, Boss boss)
+        {
+            var all = new List<Vec2>();
+            var seen = new HashSet<(int, int)> { (0, -8) };
+            var next = new Queue<(int X, int Y)>(seen);
+            while (next.Count > 0)
+            {
+                var (x, y) = next.Dequeue();
+                all.Add(boss.Home + new Vec2(x, y) * 0.5f);
+                foreach (var to in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                {
+                    var at = boss.Home + new Vec2(to.Item1, to.Item2) * 0.5f;
+                    if (boss.Arena.Holds(at, FightsOn) && !Collision.Overlaps(world.Map, at, World.PlayerRadius) && seen.Add(to)) next.Enqueue(to);
+                }
+            }
+            return all;
+        }
+
+        static bool Outside(Boss boss, Vec2 at)
+        {
+            var (x0, y0, x1, y1) = boss.Arena.Box;
+            return at.X < x0 || at.Y < y0 || at.X >= x1 + 1 || at.Y >= y1 + 1;
+        }
+
+        // How far from the middle of what is spared by the pair its corners are: the gap in the cone, out to the rim.
+        const float SparedReach = 5;
+
+        static readonly string[] Finishers = { "procession", "storm_brand" };
+
+        // The three marks of each step of the waltz, in order.
+        static List<List<Mark>> WaltzOf(List<Mark> marks) => marks.Where(m => m.Beat == "waltz" || m.Beat == "core" || m.Beat == "rim").GroupBy(m => m.Shown).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
+
+        static Vec2 Spared(Boss boss, List<Mark> step) => boss.Home - step.Single(m => m.Beat == "waltz").Way * World.WaltzOut;
+
+        [Test]
+        public void OnlyByThePairTheCrownSitsOnIsOneSpared([Values(2, 3)] int phase, [Values(3ul, 7ul)] ulong seed)
+        {
+            var world = Chapel(out var boss, out _, phase, seed);
+            var down = new Dictionary<int, (Vec2 Crown, List<Vec2> Dancers)>();
+            var marks = Strike(world, boss, "procession", 12, () =>
+            {
+                foreach (var hazard in world.Hazards.Where(h => h.Beat != 0 && h.ResolveTick == world.Tick + 1)) down[hazard.Id] = (Crown(world).Position, Dancers(world).Select(d => d.Position).ToList());
+            });
+            var steps = WaltzOf(marks);
+            Assert.AreEqual(9, steps.Count, "three bars of three");
+            var bars = new List<int>();
+            var room = new List<float>();
+            foreach (var step in steps)
+            {
+                Assert.AreEqual(3, step.Count);
+                var spared = Spared(boss, step);
+                var (crown, dancers) = down[step[0].Hazard.Id];
+                Assert.Less((crown - spared).Length, 1, "the crown on them");
+                var pair = Enumerable.Range(0, 3).Single(p => dancers.Skip(p * 2).Take(2).All(at => (at - spared).Length < 2.6f));
+                bars.Add(pair);
+                foreach (int other in Enumerable.Range(0, 3).Where(p => p != pair))
+                    foreach (var at in dancers.Skip(other * 2).Take(2)) Assert.IsTrue(step.Any(m => m.Hazard.Contains(at, 0)), "the others strike");
+                Assert.IsFalse(step.Any(m => m.Hazard.Contains(spared, World.PlayerRadius)));
+                room.Add(Grid(boss).Count(at => !step.Any(m => m.Hazard.Contains(at, World.PlayerRadius))));
+            }
+            for (int bar = 0; bar < 3; bar++)
+            {
+                Assert.AreEqual(1, bars.Skip(bar * 3).Take(3).Distinct().Count(), "the same pair for a bar");
+                if (bar == 0) continue;
+                Assert.AreNotEqual(bars[bar * 3], bars[bar * 3 - 1], "then another");
+                Assert.Less(room.Skip(bar * 3).Take(3).Average(), room.Skip(bar * 3 - 3).Take(3).Average(), "with less room by them");
+            }
+            // A long step and two short.
+            var gaps = Gaps(steps.SelectMany(s => s));
+            for (int i = 0; i + 2 < gaps.Count; i += 3) Assert.Greater(gaps[i], gaps[i + 1] + 0.3f);
+            // Round one way for a bar, then the other.
+            float Round(int i) => Math.Sign(Cross(Spared(boss, steps[i]) - boss.Home, Spared(boss, steps[i + 1]) - boss.Home));
+            Assert.AreEqual(Round(0), Round(1));
+            Assert.AreEqual(-Round(0), Round(3));
+            Assert.AreEqual(Round(0), Round(6));
+        }
+
+        static float Cross(Vec2 a, Vec2 b) => a.X * b.Y - a.Y * b.X;
+
+        static IEnumerable<Vec2> Grid(Boss boss)
+        {
+            for (float x = -13; x <= 13; x += 0.25f)
+                for (float y = -13; y <= 13; y += 0.25f) yield return boss.Home + new Vec2(x, y);
+        }
+
+        [Test]
+        public void ThoseLeftWithoutItRunAtWhoeverComesAfterTheCrown([Values(2, 3)] int phase)
+        {
+            var world = Chapel(out var boss, out var player, phase);
+            var cuts = Strike(world, boss, "procession", 12).Where(m => m.Beat == "cut").ToList();
+            Assert.AreEqual(4, cuts.Count, "two between each bar and the next");
+            foreach (var cut in cuts)
+            {
+                Assert.Less(cut.Dancers.Min(at => (at - cut.At).Length), 0.7f, "from a dancer");
+                Assert.IsTrue(cut.Hazard.Contains(player.Position, 0), "through their prey");
+            }
+        }
+
         [Test]
         public void ItsBrandGoesFromHeadToHeadAndTheStormRunsBackAlongThem()
         {
             var world = Chapel(out var boss, out _, 3, players: 2);
-            var marks = Strike(world, boss, "storm_brand", 14);
+            var marks = Strike(world, boss, "storm_brand", 15);
             var brands = marks.Where(m => m.Beat == "brand").ToList();
-            Assert.AreEqual(5, brands.Count);
+            Assert.AreEqual(6, brands.Count);
             var stood = world.Players.Select(p => p.Position).ToList();
             for (int i = 0; i < brands.Count; i++)
             {
                 Assert.Less(stood.Min(p => (p - brands[i].At).Length), 1.2f, "on a head");
                 if (i > 0) Assert.Greater((brands[i].At - brands[i - 1].At).Length, 2, "not the same head twice running");
             }
-            Assert.AreEqual(4, marks.Count(m => m.Beat == "link"));
-            Assert.AreEqual(5, marks.Count(m => m.Beat == "all"));
-            Assert.Less(brands.Max(m => m.Shown), marks.Where(m => m.Beat == "link").Min(m => m.Shown));
+            // From a brand to the next, both within it and that way round.
+            void Runs(Mark link, int from, int to)
+            {
+                Assert.IsTrue(link.Hazard.Contains(brands[from].At, 0) && link.Hazard.Contains(brands[to].At, 0), $"through {from} and {to}");
+                Assert.Greater(Vec2.Dot(link.Way, brands[to].At - brands[from].At), 0, $"from {from} to {to}");
+            }
+            var back = marks.Where(m => m.Beat == "back").ToList();
+            Assert.AreEqual(7, back.Count, "two, then all five");
+            for (int i = 0; i < 2; i++) Runs(back[i], 2 - i, 1 - i);
+            for (int i = 0; i < 5; i++) Runs(back[2 + i], 5 - i, 4 - i);
+            var fore = marks.Where(m => m.Beat == "fore").ToList();
+            Assert.AreEqual(5, fore.Count, "and at once on again");
+            for (int i = 0; i < 5; i++) Runs(fore[i], i, i + 1);
+            Assert.Less(back.Last().Shown, fore[0].Shown);
         }
 
+        // Nobody can go to where it is safe before what tells them where that is has fallen.
         [Test]
-        public void TheCourtGoesThroughItselfInTwoRowsAndBowsToTheCrown([Values(2, 3)] int phase)
+        public void ItsEyeOpensAcrossTheHallFromTheLastBrandOnceThatIsDown([Values(3ul, 7ul, 11ul)] ulong seed)
         {
-            var world = Chapel(out var boss, out var player, phase);
-            var marks = Strike(world, boss, "procession", 11);
-            var passes = marks.Where(m => m.Beat == "pass").GroupBy(m => m.Shown).Select(g => g.ToList()).ToList();
-            Assert.AreEqual(6, passes.Count);
-            foreach (var row in passes)
+            var world = Chapel(out var boss, out _, 3, seed);
+            var marks = Strike(world, boss, "storm_brand", 15);
+            var eyes = marks.Where(m => m.Beat == "eye").ToList();
+            Assert.AreEqual(2, eyes.Count);
+            foreach (var eye in eyes)
             {
-                foreach (var one in row) Assert.Greater(Vec2.Dot(one.Way, row[0].Way), 0.99f, "side by side");
+                var last = marks.Last(m => m.Beat == "brand" && m.Shown < eye.Shown);
+                Assert.GreaterOrEqual(eye.Shown, last.Shown + (last.Hazard.ResolveTick - last.Hazard.StartTick) * World.TickSeconds - 0.01f);
+                Assert.Less(Vec2.Dot((eye.At - boss.Home).Normalized, (last.At - boss.Home).Normalized), -0.95f, "on the other side of the middle");
+                Assert.IsFalse(eye.Hazard.Contains(eye.At, World.PlayerRadius));
             }
-            float Off(Mark line, Mark of) => Math.Abs(Vec2.Dot(line.At - of.At, new Vec2(-of.Way.Y, of.Way.X)));
-            for (int bar = 0; bar < 6; bar += 3)
+            Assert.Less(eyes[1].Hazard.Width, eyes[0].Hazard.Width, "smaller the second time");
+            Assert.Greater(eyes[1].Hazard.ResolveTick, marks.Where(m => m.Beat != "eye").Max(m => m.Hazard.ResolveTick), "the last to come down");
+        }
+
+        // Corners, the doorway and the way in as far as the fight goes: at every step but by the one pair, and at each
+        // breaking of the storm but in its eye, there is nowhere at all to stand.
+        [Test]
+        public void NowhereOneCanStandIsOutOfReachOfItsFinishers([Values(2, 3)] int phase, [Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul)] ulong seed)
+        {
+            var world = Chapel(out var boss, out _, phase, seed);
+            var ground = Standable(world, boss);
+            Assert.Greater(ground.Count(at => Outside(boss, at)), 40, "the way in is looked at too");
+            foreach (var step in WaltzOf(Strike(world, boss, "procession", 12)))
             {
-                Assert.GreaterOrEqual(passes[bar].Count + passes[bar + 1].Count, 3, "from wall to wall between them");
-                Assert.Less(Vec2.Dot(passes[bar][0].Way, passes[bar + 1][0].Way), -0.99f, "the other row comes the other way");
-                foreach (var one in passes[bar + 1]) Assert.Greater(passes[bar].Min(m => Off(m, one)), 5, "down the lanes between");
-                Assert.Less(Vec2.Dot(passes[bar][0].Way, passes[bar + 2][0].Way), -0.99f, "and the first goes back");
+                var spared = Spared(boss, step);
+                foreach (var at in ground)
+                    if ((at - spared).Length > SparedReach) Assert.IsTrue(step.Any(m => m.Hazard.Contains(at, World.PlayerRadius)), $"never reaches {at - boss.Home}, spared is {spared - boss.Home}");
             }
-            Assert.Less(Math.Abs(Vec2.Dot(passes[0][0].Way, passes[3][0].Way)), 0.1f, "then the same across");
-            Assert.IsTrue(passes[0].Any(m => m.Hazard.Contains(player.Position, 0)), "the first of them over its prey");
-            var court = marks.Where(m => m.Beat == "court").GroupBy(m => m.Shown).Select(g => g.ToList()).ToList();
-            Assert.AreEqual(2, court.Count);
-            foreach (var teeth in court)
+            if (phase < 3) return;
+            foreach (var eye in Strike(world, boss, "storm_brand", 15).Where(m => m.Beat == "eye"))
+                foreach (var at in ground)
+                    if ((at - eye.At).Length > eye.Hazard.Width) Assert.IsTrue(eye.Hazard.Contains(at, World.PlayerRadius), $"never reaches {at - boss.Home}");
+        }
+
+        // Where one stands at first is spared for a while at most: whoever stays there is struck, wherever that is, and out
+        // in the doorway by every step.
+        [Test]
+        public void NobodySitsAFinisherOutWhereTheyStand([Values(2, 3)] int phase, [Values(1ul, 5ul, 12ul)] ulong seed)
+        {
+            var world = Chapel(out var boss, out var player, phase, seed);
+            var ground = Standable(world, boss);
+            foreach (string attack in Finishers.Take(phase - 1))
+                foreach (var stand in ground.Where(at => Outside(boss, at)).Where((_, i) => i % 41 == 0).Concat(ground.Where((_, i) => i % 97 == 0)))
+                {
+                    var struck = new List<string>();
+                    var seen = new HashSet<int>();
+                    player.Position = stand;
+                    Strike(world, boss, attack, attack == "procession" ? 9.5f : 13.5f, () =>
+                    {
+                        player.Position = stand;
+                        foreach (var hazard in world.Hazards)
+                            if (hazard.Beat != 0 && hazard.Damage > 0 && hazard.ResolveTick == world.Tick + 1 && world.StrikesAt(hazard, stand) && seen.Add(hazard.Id)) struck.Add(boss.Attack.BeatAt(hazard.Beat).Id.TrimEnd(Figures));
+                    });
+                    if (attack == "procession") Assert.GreaterOrEqual(struck.Count(id => id == "waltz" || id == "core" || id == "rim"), Outside(boss, stand) ? 9 : 5, $"{stand - boss.Home}: {string.Join(", ", struck)}");
+                    else Assert.GreaterOrEqual(struck.Count, 8, $"{stand - boss.Home}: {string.Join(", ", struck)}");
+                    boss.State = BossState.Recover;
+                    boss.StateTicks = World.Ticks(60);
+                    Run(world, 1.5f);
+                }
+        }
+
+        // Every warning of a finisher is as long as the frame asks.
+        [Test]
+        public void ItsFinishersAreToldOfAndItFallsWhenNobodyDoes()
+        {
+            var wraith = Bosses.Staged.Find("crown_wraith");
+            foreach (var (id, down) in new[] { ("procession", World.ProcessionBrokenSeconds), ("storm_brand", World.StormBrokenSeconds) })
             {
-                Assert.AreEqual(5, teeth.Count);
-                Assert.Less((teeth[0].At - boss.Home).Length, 2, "the crown in the middle of the hall");
+                var attack = wraith.Attacks.Single(a => a.Id == id);
+                Assert.IsTrue(attack.Beats.All(b => b.Tell >= 0.8f), id);
+                var rule = World.UltimateOf("crown_wraith", id);
+                Assert.IsNotNull(rule, id);
+                Assert.AreEqual(down, rule.DownSeconds, id);
+                Assert.IsTrue(attack.Beats.Any(b => b.Id == rule.Last), id);
+                Assert.IsTrue(rule.Anew.All(beat => attack.Beats.Any(b => b.Id == beat)), id);
+                // Its place is only shown so long, from its name on (WorldView.UltimateScene).
+                Assert.Less(World.AnnounceSeconds + attack.Beats.Max(b => b.LastLands), 12.9f, id);
             }
-            Assert.Less(Vec2.Dot(court[0][0].Way, court[1][0].Way), 0.95f, "its teeth turn between");
+            Assert.AreEqual(3, World.ProcessionBrokenSeconds);
+            Assert.AreEqual(5, World.StormBrokenSeconds);
+        }
+
+        // Out of all of it, it is down for so long; under one of its marks, it is not.
+        [TestCase("procession", 2, null, 3f)]
+        [TestCase("procession", 3, null, 3f)]
+        [TestCase("procession", 2, "core4", 0f)]
+        [TestCase("storm_brand", 3, null, 5f)]
+        [TestCase("storm_brand", 3, "eye", 0f)]
+        public void WithNobodyCaughtItIsItThatFalls(string id, int phase, string by, float seconds)
+        {
+            var world = Chapel(out var boss, out var player, phase, 5);
+            var attack = boss.Definition.Attacks.Single(a => a.Id == id);
+            var floor = Standable(world, boss).Where(at => !Outside(boss, at)).ToList();
+            int down = 0;
+            Assert.IsTrue(world.ForceAttack(boss, id));
+            for (int i = 0; i < World.Ticks(20); i++)
+            {
+                if (boss.State == BossState.Recover) boss.StateTicks = Math.Max(boss.StateTicks, World.Ticks(2));
+                if (boss.State == BossState.Stun) down++;
+                var mark = by == null ? null : world.Hazards.FirstOrDefault(h => h.Source == boss.Id && h.Beat > 0 && attack.BeatAt(h.Beat)?.Id == by && floor.Any(spot => h.Contains(spot, 0)));
+                var soon = world.Hazards.Where(h => h.Source == boss.Id && h.ResolveTick - world.Tick <= World.Ticks(0.1f)).ToList();
+                bool Clear(Vec2 spot) => soon.All(h => !h.Contains(spot, World.PlayerRadius + 0.1f));
+                if (mark != null) player.Position = floor.First(spot => mark.Contains(spot, 0));
+                else if (!Clear(player.Position)) player.Position = floor.First(Clear);
+                player.HolyShield = 0;
+                player.Health = 1000000;
+                world.Step();
+                world.TakeEvents();
+            }
+            Assert.AreEqual(World.Ticks(seconds), down, 2);
         }
 
         [Test]

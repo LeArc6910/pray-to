@@ -40,6 +40,8 @@ namespace Game.Client
         // Its fall: thrown back, the eyes and the lightning flickering out, sagging, the body coming apart into mist
         // from the tail up, and the crown dropping to the floor where it was.
         Die,
+        // Spent, after one of its finishers: sunk over its own tail, the arms hanging, the eyes all but out.
+        Stun,
     }
 
     // The crown wraith of the misty harbour (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -453,6 +455,7 @@ namespace Game.Client
             CrownWraithPose.Loom => 30,
             CrownWraithPose.Clench => 8,
             CrownWraithPose.Roar => RoarRise + 4,
+            CrownWraithPose.Stun => 8,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -524,6 +527,9 @@ namespace Game.Client
                 case CrownWraithPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 3, 0.03f, 70, 70, 15, 1, spark: 0.4f, crownSpark: 0.5f, glow: 0.7f)), (1, RoarTop));
                     return P(-2, 6 + s, 0.06f, 120 + 4 * c, 120 + 4 * s, 30, 3, spark: 0.8f, crownSpark: 1, glow: 1, writhe: 2.5f, shake: 1);
+                case CrownWraithPose.Stun:
+                    // Only its breath left to it, and now and then an eye that comes back.
+                    return P(10 + 0.7f * s, -5 + 0.6f * s, -0.12f, 24 + 3 * c, 6, 0, 0, glow: f == 5 ? 0.3f : 0.04f, fade: 0.14f, writhe: 0.7f);
                 default:
                 {
                     var blow = BlowOf(pose);

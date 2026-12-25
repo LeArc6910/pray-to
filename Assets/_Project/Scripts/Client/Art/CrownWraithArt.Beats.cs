@@ -32,15 +32,15 @@ namespace Game.Client
         {
             "claw" => CrownWraithPose.Rake,
             // It never runs itself: it waves a couple through each other, or throws an arm out for them.
-            "bend" or "link" or "drag" or "pass" => CrownWraithPose.Hurl,
-            "seat" or "swap" => CrownWraithPose.Flare,
+            "bend" or "drag" or "cut" or "back" or "fore" => CrownWraithPose.Hurl,
+            "seat" or "swap" or "waltz" => CrownWraithPose.Flare,
             "brand" => CrownWraithPose.Brand,
-            "meet" or "close" or "hold" or "all" or "court" => CrownWraithPose.Smite,
+            "meet" or "close" or "hold" or "eye" => CrownWraithPose.Smite,
             _ => CrownWraithPose.Call,
         };
 
         // What only follows from a blow, or is another's: its hand was in the first.
-        public static bool RunsOn(string beat) => WayOf(beat) is "fork" or "twig" or "image" or "toe";
+        public static bool RunsOn(string beat) => WayOf(beat) is "fork" or "twig" or "image" or "toe" or "core" or "rim";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokeFrame(IReadOnlyList<WraithStroke> strokes, float now, out CrownWraithPose pose, out int frame, out WraithStroke stroke)

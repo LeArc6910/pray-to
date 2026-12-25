@@ -16,6 +16,9 @@ namespace Game.Client
             public Vector3 Shown;
             public float RunsUntil, TrailAt;
             public bool Lit, Lady;
+            // As it is drawn, for its reflection and what it leaves behind it (WorldView.CrownWraith.Ultimates.cs).
+            public Sprite Picture;
+            public bool Left;
         }
 
         readonly Dictionary<int, DancerLook> _dancers = new Dictionary<int, DancerLook>();
@@ -53,7 +56,9 @@ namespace Game.Client
             sprite.sortingOrder = FootOrder(look.Shown.y);
             // Its hand out to its partner, or its face the way it runs.
             sprite.flipX = runs ? (look.Shown - before).x < 0 : partner is PropState with && with.Position.X < prop.Position.X;
-            sprite.color = Color.white;
+            // In the storm there is no light but the lightning's.
+            sprite.color = new Color(1, 1, 1, SceneOf("crown_wraith", "storm_brand") is CrownStorm storm ? storm.DancersSeen : 1);
+            (look.Picture, look.Left) = (sprite.sprite, sprite.flipX);
             DancersShown++;
             if (!runs || now < look.TrailAt) return;
             look.TrailAt = now + 0.03f;

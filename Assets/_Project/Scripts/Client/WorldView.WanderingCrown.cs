@@ -15,7 +15,7 @@ namespace Game.Client
         // Marks of one gesture come within this long of each other; the crown keeps to what it did this long after.
         const float WraithOneBeat = 0.25f, CrownKeeps = 0.35f;
         // How far up its head carries it, in tiles.
-        const float CrownOnHead = 2f;
+        const float CrownOnHead = 2f, CrownOverPair = 1.7f;
 
         readonly List<WraithStroke> _wraithStrokes = new List<WraithStroke>();
         readonly HashSet<int> _wraithSeen = new HashSet<int>();
@@ -27,6 +27,8 @@ namespace Game.Client
         // Where it is drawn, how high over the floor, and when it was last there (for the wraith's fall).
         Vector3 _crownShown;
         float _crownHigh, _crownDrawnAt = -10, _crownTrailAt;
+        // Its king lies spent and it on the floor by him, out.
+        bool _wraithDown;
         SpriteRenderer _crownShadow;
 
         // For the playtests: gestures made on a beat, crowns drawn now, times it was struck or turned a lance, and set down.
@@ -49,7 +51,7 @@ namespace Game.Client
                 if (boss != CrownWraithId || !(BeatOf(hazard) is BossBeat beat)) continue;
                 string name = CrownWraithArt.WayOf(beat.Id);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
-                if (name != "image" && lands < soonest)
+                if (name != "image" && name != "core" && name != "rim" && lands < soonest)
                 {
                     soonest = lands;
                     (way, inner) = (name, hazard.Width);
@@ -92,11 +94,12 @@ namespace Game.Client
         {
             "claw" => 0.9f,
             "rod" or "fork" or "twig" => 1.9f,
-            "bend" or "link" => 0.8f,
-            "brand" or "all" => 1.4f,
-            "swap" or "pass" => 1.5f,
+            "bend" or "back" or "fore" => 0.8f,
+            "brand" or "eye" => 1.4f,
+            "swap" => 1.5f,
+            // Over the heads of the pair it has sat down on.
+            "waltz" or "cut" => CrownOverPair,
             "meet" => 0.2f,
-            "court" => CrownOnHead,
             "seat" or "close" or "hunt" or "toe" or "hold" => 0,
             _ => 1.2f,
         };
@@ -114,10 +117,10 @@ namespace Game.Client
             }
             _crownDrawnAt = now;
             CrownsShown++;
-            string way = crown.Lit ? _crownWay : "";
+            string way = crown.Lit && !_wraithDown ? _crownWay : "";
             var before = _crownShown;
             _crownShown = Vector3.Lerp(_crownShown, at, 1 - Mathf.Exp(-dt * 18));
-            _crownHigh = Mathf.Lerp(_crownHigh, CrownHeight(way) + (way == "" ? 0.12f * Mathf.Sin(now * 2.4f) : 0), 1 - Mathf.Exp(-dt * 12));
+            _crownHigh = Mathf.Lerp(_crownHigh, _wraithDown ? 0 : CrownHeight(way) + (way == "" ? 0.12f * Mathf.Sin(now * 2.4f) : 0), 1 - Mathf.Exp(-dt * 12));
             bool there = (at - _crownShown).magnitude < 0.5f;
             var lifted = _crownShown + new Vector3(0, _crownHigh, 0);
 
@@ -138,11 +141,11 @@ namespace Game.Client
                 return;
             }
             bool sunk = there && (way == "hunt" || way == "toe" || way == "hold" || way == "close") && _crownHigh < 0.25f;
-            int turn = Mathf.FloorToInt(now * (crown.Lit ? 14 : 4)) % CrownWraithArt.CrownFrames;
-            bool lit = crown.Lit;
+            bool lit = crown.Lit && !_wraithDown;
+            int turn = _wraithDown ? 0 : Mathf.FloorToInt(now * (lit ? 14 : 4)) % CrownWraithArt.CrownFrames;
             sprite.sprite = Sprites.Get($"wraith/crown/{turn}/{lit}/{sunk}", () => CrownWraithArt.Loose(turn, lit, sunk), new Vector2(0.5f, CrownWraithArt.CrownPivot));
             sprite.transform.localPosition = lifted;
-            sprite.sortingOrder = sunk ? 34 : FootOrder(_crownShown.y) + (way == "court" ? 2 : 0);
+            sprite.sortingOrder = sunk ? 34 : FootOrder(_crownShown.y) + (way == "waltz" || way == "cut" ? 2 : 0);
             _crownShadow.enabled = !sunk;
 
             // Gold left behind it as it is sent somewhere, and sparks off it as it burns.
@@ -196,15 +199,17 @@ namespace Game.Client
                 if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
             }
             // The tide outside the seat is the whole hall: burnt as faint as a finisher's, so it does not wash the screen out.
-            BlastLanded(hazard, way == "image" || way == "hunt" || way == "hold" ? FxRamp.Spirit : FxRamp.Gold,
-                sparks: false, chunks: false, light: false, wave: false, strength: way == "seat" ? FinisherBlastStrength : 1);
+            // The steps of the court and the storm's closing burn nothing: they have a picture of their own, and what is told
+            // or seen next lies under it.
+            if (way != "waltz" && way != "rim" && way != "eye") BlastLanded(hazard, way == "image" || way == "hunt" || way == "hold" ? FxRamp.Spirit : FxRamp.Gold,
+                sparks: false, chunks: false, light: false, wave: false, strength: way == "seat" || way == "core" ? FinisherBlastStrength : 1);
+            if (SceneOf(hazard) is CrownStorm storm) storm.Struck(hazard, beat);
             switch (way)
             {
                 case "claw":
-                case "court":
                     c.Width = hazard.Width;
                     AddBossFx(BossFx.CrownClaw, at, c);
-                    Jolt(way == "court" ? 0.08f : 0.05f, way == "court" ? 0.36f : 0.2f);
+                    Jolt(0.05f, 0.2f);
                     if (once)
                     {
                         Hear(Sound.Hit, at, 0.8f);
@@ -240,8 +245,9 @@ namespace Game.Client
                     return true;
                 }
                 case "bend":
-                case "link":
-                    c.Big = crowns || way == "link";
+                case "back":
+                case "fore":
+                    c.Big = crowns || way != "bend";
                     AddBossFx(BossFx.CrownBend, at, c);
                     if (crowns) CrownStrikes++;
                     Jolt(0.04f, 0.22f);
@@ -250,7 +256,7 @@ namespace Game.Client
                     return true;
                 // Whoever stood at its start has run down it.
                 case "swap":
-                case "pass":
+                case "cut":
                 {
                     AddBossFx(BossFx.CrownDash, at, c);
                     DancerRan(hazard.Position, hazard.Position + hazard.Direction * hazard.Size);
@@ -308,11 +314,37 @@ namespace Game.Client
                         Hear(Sound.CrownTurns, At3(hazard.Position + hazard.Direction * hazard.Size), 1);
                     }
                     return true;
+                // The court's step, over all of the floor (its picture is CrownBallroom's, WorldView.CrownWraith.Ultimates.cs).
+                case "waltz":
+                {
+                    bool first = beat.Id == "waltz" || beat.Id == "waltz4" || beat.Id == "waltz7";
+                    if (SceneOf(hazard) is CrownBallroom hall) hall.Steps(hazard, beat);
+                    Jolt(first ? 0.05f : 0.02f, first ? 0.34f : 0.2f);
+                    if (once)
+                    {
+                        Hear(first ? Sound.WaltzLong : Sound.WaltzShort, at, 1);
+                        Hear(first ? Sound.CrownTurns : Sound.Hit, at, first ? 0.7f : 0.5f);
+                    }
+                    return true;
+                }
+                case "core":
+                case "rim":
+                    return true;
+                // The hall struck but for the storm's own eye (CrownStorm's picture).
+                case "eye":
+                    CrownStrikes++;
+                    Jolt(0.09f, 0.42f);
+                    if (once)
+                    {
+                        Hear(Sound.Thunder, at, 1);
+                        Hear(Sound.CrownStruck, at, 0.8f);
+                    }
+                    return true;
                 default:
-                    // A brand coming down where the crown rode, or all of them at once.
+                    // A brand coming down where the crown rode.
                     AddBossFx(BossFx.CrownRod, at, c);
                     if (way == "brand") CrownStrikes++;
-                    Jolt(way == "all" ? 0.08f : 0.03f, way == "all" ? 0.4f : 0.22f);
+                    Jolt(0.03f, 0.22f);
                     if (once) Hear(Sound.CrownStruck, at);
                     return true;
             }

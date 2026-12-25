@@ -68,6 +68,7 @@ namespace Game.Client
             body.Shape.color = misty ? new Color(1, 1, 1, 0.2f) : Color.white;
             TrackWraithStrokes(body);
             // Its crown is off its head from its first blow on (Docs/BossRemake.md 4).
+            _wraithDown = !dead && body.BossState == BossState.Stun;
             bool bare = _client.Props().Any(p => p.Kind == PropKind.Crown);
             int Through(CrownWraithPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * CrownWraithArt.FramesOf(p)), 0, CrownWraithArt.FramesOf(p) - 1);
             if (dead)
@@ -87,6 +88,12 @@ namespace Game.Client
                 pose = CrownWraithPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < CrownWraithArt.RoarRise ? rise : CrownWraithArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+            }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its finisher spent, it is down as long as it lies open.
+                pose = CrownWraithPose.Stun;
+                frame = Mathf.FloorToInt(Time.time * 4) % CrownWraithArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Charge)
             {
