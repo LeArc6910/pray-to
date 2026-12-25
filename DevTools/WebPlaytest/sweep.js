@@ -4255,9 +4255,9 @@ async function shadow(browser) {
     // [attack, name, telegraph seconds, finisher, phase it belongs to]. Every blow but Lou's and the dawn's is beats
     // (boss_beats.csv): one mark after another, some of them coming again in violet.
     const uses = [
-      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.8, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
-      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', '거울 왕관', 2.0, true, 2],
-      ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', '새벽이 오면', 1.6, true, 3],
+      ['black_fire', '검은 불', 0.9, false, 1], ['gesture', '왕의 손짓', 0.9, false, 1], ['spear', '왕의 창', 0.9, false, 1], ['spiral', '불의 나선', 0.9, false, 1], ['echo_tide', '메아리 파도', 0.9, false, 1],
+      ['my_shade', '나의 그림자', 1.2, false, 2], ['mirror_crown', nameOf(id, 'mirror_crown'), 1.5, true, 2],
+      ['lou_face', '루의 모습', 2.6, false, 3], ['past_steps', '지난 걸음', 1.5, false, 3], ['dawn', nameOf(id, 'dawn'), 1.6, true, 3],
     ];
     const slow = 0.3;
     let phase = 1;
@@ -4289,13 +4289,15 @@ async function shadow(browser) {
       check(has(state(s), `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${state(s)})`);
       check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      // A finisher has a place of its own (Docs/BossUltimate.md).
+      if (strong) check(s.scene === attack && s.sceneShown > 0.9, `${name}: 제 전장이 다 떠올랐다 (${s.scene}, ${s.sceneShown})`);
       if (attack === 'lou_face') {
         const child = s.shadow.lou ? s : await game.until(t => t.shadow.lou, 4000, game.state);
         check(!!child, `루의 모습: 아이로 보인다 (${!!child})`);
       }
       if (attack === 'dawn') {
-        check(s.shadow.lantern, `새벽이 오면: 루의 등불이 켜졌다 (${s.shadow.lantern})`);
-        check(s.shadow.night > 0.1, `새벽이 오면: 화면이 어두워진다 (${s.shadow.night})`);
+        check(s.shadow.lantern, `${name}: 루의 등불이 켜졌다 (${s.shadow.lantern})`);
+        check(s.shadow.night > 0.1, `${name}: 화면이 어두워진다 (${s.shadow.night})`);
       }
       await shot(attack, `${name} 전조`);
       if (attack === 'lou_face') {
@@ -4311,18 +4313,18 @@ async function shadow(browser) {
       if (attack === 'dawn') {
         await game.wait(900);
         s = await game.state();
-        check(s.shadow.lantern, `새벽이 오면: 밤이 끝날 때까지 등불이 남는다 (${s.shadow.lantern})`);
-        await shot('dawn-later', '새벽이 오면: 다음 등불이 다른 자리에 켜졌다');
+        check(s.shadow.lantern, `${name}: 밤이 끝날 때까지 등불이 남는다 (${s.shadow.lantern})`);
+        await shot('dawn-later', `${name}: 다음 등불이 다른 자리에 켜졌다`);
         await game.wait(Math.round(1500 / slow) - 900);
         s = await game.state();
-        check(s.shadow.lantern && s.shadow.night > 0.1, `새벽이 오면: 두 번째 밤에도 어둠과 등불이 이어진다 (${s.shadow.night}, ${s.shadow.lantern})`);
-        await shot('dawn-second', '새벽이 오면: 두 번째 밤');
+        check(s.shadow.lantern && s.shadow.night > 0.1, `${name}: 두 번째 밤에도 어둠과 등불이 이어진다 (${s.shadow.night}, ${s.shadow.lantern})`);
+        await shot('dawn-second', `${name}: 두 번째 밤`);
       }
       await game.send('timescale 1');
       if (attack !== 'lou_face' && attack !== 'dawn') {
         // The rest of its beats, and what comes again (not every attack has it, or not in the first phase).
-        // The spear's third row is a new one at a slant; only its third phase has a beat that comes again.
-        const echoes = !['spear', 'spiral', 'echo_tide', 'past_steps'].includes(attack);
+        // The spear's third row is a new one at a slant; what comes again of it and of his hand waits for the later phases.
+        const echoes = !['gesture', 'spear', 'spiral', 'echo_tide', 'past_steps'].includes(attack);
         const again = await game.until(t => echoes ? t.repeats > start.repeats : t.surges - start.surges >= 3, 5000, game.state);
         if (echoes) check(!!again, `${name}: 메아리가 다시 터진다 (${start.repeats} → ${again ? again.repeats : '그대로'})`);
         await shot(`${attack}-echo`, `${name}: 메아리`);
@@ -4332,7 +4334,14 @@ async function shadow(browser) {
       s = await game.state();
       // The lances that stand are the mirror crown's.
       if (attack !== 'lou_face') check(s.shadow.blows > before.blows, `${name}: 터지는 이펙트가 보였다 (${before.blows} → ${s.shadow.blows})`);
-      if (attack === 'mirror_crown') check(s.shadow.lances > before.lances, `거울 왕관: 검은 창이 꽂힌다 (${s.shadow.lances})`);
+      // Whoever draws a line stands on it: the walker's own shadows, on the prints they left.
+      if (['gesture', 'spear', 'echo_tide', 'my_shade'].includes(attack)) {
+        check(s.shadow.shadesDrawn > before.shadesDrawn, `${name}: 긋는 그림자가 보였다 (${before.shadesDrawn} → ${s.shadow.shadesDrawn})`);
+        check(s.shadow.prints > 0, `${name}: 바닥에 내 발자국이 남아 있다 (${s.shadow.prints})`);
+      }
+      if (attack === 'gesture') check(s.shadow.hands > before.hands, `왕의 손짓: 그림자 손이 내리쳤다 (${before.hands} → ${s.shadow.hands})`);
+      if (attack === 'spiral') check(s.shadow.curls > before.curls, `불의 나선: 휜 불이 감겼다 (${before.curls} → ${s.shadow.curls})`);
+      if (attack === 'mirror_crown') check(s.shadow.lances > before.lances, `${name}: 검은 창이 꽂힌다 (${s.shadow.lances})`);
       if (attack === 'my_shade') {
         const up = await game.until(t => t.shadow.shades > 0 && t.shadow.shadesDrawn > before.shadesDrawn, 4000, game.state);
         check(!!up, `나의 그림자: 그림자가 일어나 따라온다 (${up ? up.shadow.shades : 0})`);
@@ -4347,7 +4356,12 @@ async function shadow(browser) {
       }
       if (attack === 'dawn') {
         const day = await game.until(t => t.shadow.night < 0.02 && !t.shadow.lantern, 8000, game.state);
-        check(!!day, `새벽이 오면: 밤이 걷힌다 (${day ? day.shadow.night : '그대로'})`);
+        check(!!day, `${name}: 밤이 걷힌다 (${day ? day.shadow.night : '그대로'})`);
+      }
+      if (strong) {
+        const over = await game.until(t => !t.scene, 12000, game.state);
+        check(!!over, `${name}: 끝나면 전장이 걷힌다 (${over ? '걷힘' : '그대로'})`);
+        await shot(`${attack}-over`, `${name}: 끝난 뒤`);
       }
     }
     await rest(1500);

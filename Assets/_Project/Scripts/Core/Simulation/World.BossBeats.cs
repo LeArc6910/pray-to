@@ -15,6 +15,8 @@ namespace Game.Core
             public readonly List<(long Tick, BossBeat Beat, int Run)> Due = new List<(long, BossBeat, int)>();
             // What each beat laid, by its id and run: for those that come again where it struck.
             public readonly Dictionary<(string, int), List<(Vec2 At, Vec2 Way, float Size, float Width)>> Laid = new Dictionary<(string, int), List<(Vec2, Vec2, float, float)>>();
+            // The prints its beats of steps are laid on, by the beat that took them (World.OldDemonKing.Trail.cs).
+            public readonly Dictionary<string, List<(Vec2 At, Vec2 Way)>> Trails = new Dictionary<string, List<(Vec2, Vec2)>>();
             public long Ends;
             public int Side;
             // Where the last of its lines ended (BeatFrom.End).
@@ -57,6 +59,8 @@ namespace Game.Core
                 score.Any = lead.Any;
                 score.Group = lead.Group;
             }
+            // His spirals go round the way his target has been going.
+            if (OnThrone(boss) && Circled(boss, boss.TargetId) is int circled && circled != 0) score.Side = circled;
             boss.Rides.Clear();
             score.End = boss.Position;
             TakeStand(boss, attack, score);
@@ -115,6 +119,7 @@ namespace Game.Core
             UltimateBlow(boss, score, beat, run);
             if (boss.Definition.Swarms && FloodRuns(boss, score, beat, target, lands)) return;
             UltimateBlow(boss, score, beat, run);
+            UltimateBlow(boss, score, beat, run);
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             Vec2? next = beat.Aim == BeatAim.Stars ? StarOf(boss, score, target, run + 1) : (Vec2?)null;
@@ -168,6 +173,12 @@ namespace Game.Core
                     if (beat.From == BeatFrom.Glass) Lay(InGlass(boss, at), new Vec2(-way.X, way.Y), size, width);
                     else Lay(beat.From == BeatFrom.Same ? at : boss.Home * 2 - at, beat.From == BeatFrom.Same ? way : way * -1,
                         beat.Size > 0 ? beat.Size : size, beat.Width > 0 ? beat.Width : width);
+                if (of.From == BeatFrom.Steps && run == 0) RetraceAgain(boss, score, beat, of, target, lands);
+                return;
+            }
+            if (beat.From == BeatFrom.Steps)
+            {
+                LayTrail(boss, score, beat, run, target, lands, Lay);
                 return;
             }
             if (beat.From == BeatFrom.Device)

@@ -68,12 +68,15 @@ namespace Game.Client
             }
             // A beaten attack: no spot is out of all its marks, so by when each lands (Docs/BossRework.md 3).
             if (ByBeats(reactionTicks) is Vec2 between) Goal = between;
+            // Under the night of the dawn (EB5): to the lantern, and beside it while a shadow burns there.
+            var lit = _seen >= 0 && _world.Tick - _seen >= reactionTicks ? _world.StandInLight(_player.Position) : null;
+            if (lit != null) Goal = lit;
             // Rows of rats one after another: into the gap of the next that has not gone by (its caps are lit from the start).
             if (_boss.Definition.Swarms && !Caps().Any() && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);
-            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && !Spared() && BotRoll.Threatened(_world, _player, out var away) && Way(RollWay(reactionTicks, move) ?? move, away, out move);
+            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && !Spared() && BotRoll.Threatened(_world, _player, out var away) && Way((lit != null ? null : RollWay(reactionTicks, move)) ?? move, away, out move);
             return (move, roll);
         }
 

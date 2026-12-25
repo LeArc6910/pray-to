@@ -224,8 +224,6 @@ namespace Game.Client
                 if (glowing.Boss?.Id == WhaleId) heat *= 0.4f;
                 // Over the whole of such a one it would be a white shape: only just before the last of it.
                 if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
-                // Over the whole of such a one it would be a white shape: only just before the last of it.
-                if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 var glow = body.Glow.color;
                 body.Glow.color = new Color(1, 1, 1, Mathf.Max(glow.a, heat));
             }
@@ -316,10 +314,6 @@ namespace Game.Client
             // The devourer's two borrow the void lord's, whose void it swims in.
             ("void_devourer", "star_breath") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Feet, 3, BossFx.VoidStardust, 5),
             ("void_devourer", "world_swallow") => new OwnFinisher(BossFx.VoidGather, FxAt.Middle, 9, BossFx.VoidCollapse, FxAt.Middle, 7, BossFx.VoidStardust, 7),
-            // The mirror crown gathers in his chest and falls as lances where they stood; the night comes in over the hall from
-            // its middle, and the morning after it (WorldView.OldDemonKing.cs draws the lances, the dark and the lantern).
-            ("old_demon_king", "mirror_crown") => new OwnFinisher(BossFx.DemonCrown, FxAt.Heart, 0, BossFx.DemonLance, FxAt.Landing, 2.8f, BossFx.DemonAsh, 0, afterDelay: 2.4f),
-            ("old_demon_king", "dawn") => new OwnFinisher(BossFx.DemonDusk, FxAt.Middle, 0, BossFx.DemonNight, FxAt.Middle, 0, BossFx.DemonDawn, 0, afterDelay: 4.9f),
             // The tide serpent's two have places of their own, and end as those do (WorldView.TideSerpent.Ultimates.cs).
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("vein_eater", "cave_in") => new OwnFinisher(BossFx.VeinCaveGather, FxAt.Feet, 0, BossFx.VeinCaveIn, FxAt.Landing, 4, BossFx.VeinCaveRubble, 3, count: 3),

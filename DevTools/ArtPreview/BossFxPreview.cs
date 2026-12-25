@@ -266,8 +266,9 @@ namespace Game.Client
                 ("dawn after", BossFx.DemonDawn, 10f, 0f, true, false, new[] { 0.05f, 0.2f, 0.5f, 0.8f, 1.2f, 1.6f, 2.1f, 2.7f }),
             })
                 Add("old_demon_king", name, fx, width > 0 ? HazardForm.Cone : HazardForm.Circle, size, width, 0, FxRamp.Blackfire, r => { r.Warning = gather; r.NoShape = big; r.Finisher = big; r.Context.Inner = big ? size * T : 0; r.Context.Width = width; if (times != null) r.Times = times; (r.Wide, r.Tall, r.AtY) = big ? (344, 344, 0.5f) : (136, 136, 0.45f); });
-            // The gesture as it is thrown (Docs/BossRework.md 7.7: nothing bare between its fires), and the colossus's bell.
-            Add("old_demon_king", "gesture", BossFx.DemonGesture, HazardForm.Cone, 11f, 170, 0, FxRamp.Blackfire, r => { r.Context.Width = 170; (r.Wide, r.Tall, r.AtX, r.AtY) = (264, 400, 0.18f, 0.5f); });
+            // The king's rings and the curl of his spiral's fire, then the colossus's bell.
+            Add("old_demon_king", "echo_tide", BossFx.DemonTide, HazardForm.Circle, 6f, 0, 0, FxRamp.Blackfire, r => (r.Wide, r.Tall, r.AtY) = (232, 232, 0.5f));
+            Add("old_demon_king", "spiral", BossFx.DemonCurl, HazardForm.Circle, 2.7f, 0, 0, FxRamp.Blackfire, r => { r.Context.Count = 1; (r.Wide, r.Tall, r.AtY) = (136, 136, 0.45f); });
             foreach (var (name, fx, size, count, times) in new[]
             {
                 ("noon_bell gather", BossFx.ColossusHours, 4f, 0, null), ("noon_bell", BossFx.ColossusToll, 10.5f, 0, new[] { 0.02f, 0.1f, 0.2f, 0.32f, 0.46f, 0.62f, 0.85f, 1.1f }),
@@ -321,10 +322,9 @@ namespace Game.Client
                     (r.Wide, r.Tall, r.AtX, r.AtY) = form == HazardForm.Band ? (176, 200, 0.12f, 0.5f) : (184, 184, 0.5f, 0.55f);
                 });
             Surge("old_demon_king", "spear", BossFx.SurgeBurst, HazardForm.Band, 12f, 1.8f);
-            Surge("old_demon_king", "gesture", BossFx.SurgeBurst, HazardForm.Cone, 5f, 110);
+            Surge("old_demon_king", "gesture", BossFx.SurgeBurst, HazardForm.Circle, 3.1f, 0);
             Surge("old_demon_king", "echo_tide", BossFx.SurgeBurst, HazardForm.Donut, 3.6f, 1.4f);
-            Add("old_demon_king", "gesture", BossFx.DemonGesture, HazardForm.Cone, 5f, 110, 0, FxRamp.Blackfire, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 176; });
-            Add("old_demon_king", "spear", BossFx.DemonSpear, HazardForm.Band, 12f, 1.5f, 0, FxRamp.Blackfire, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });
+            Add("old_demon_king", "spear", BossFx.DemonSpear, HazardForm.Band, 12f, 2.8f, 0, FxRamp.Blackfire, r => { r.Wide = 216; r.Tall = 96; r.AtX = 0.06f; r.AtY = 0.5f; });
             var voidRamp = FxRamp.Violet;
             Add("void_lord", "grasp", BossFx.VoidClaw, HazardForm.Cone, 3.8f, 110, 0, voidRamp, r => { r.Context.Width = 110; r.AtX = 0.2f; r.AtY = 0.5f; r.Tall = 144; });
             Add("void_lord", "beam", BossFx.Rift, HazardForm.Band, 12f, 1.6f, 0, voidRamp, r => { r.Wide = 216; r.Tall = 72; r.AtX = 0.06f; r.AtY = 0.5f; });

@@ -122,14 +122,25 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Recover && known)
             {
-                int f = DemonBlowFrame(blow, Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow)), since);
-                if (f >= 0) (pose, frame) = (blow, f);
+                // Through a finisher his hands stay up, and come down again with each of its beats.
+                bool finisher = SceneNow?.Boss == DemonKingId;
+                float struck = finisher ? Mathf.Min(since, Time.time - _demonStruck) : since;
+                int f = DemonBlowFrame(blow, Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow)), struck);
+                if (f >= 0 && (!finisher || struck < 0.5f)) (pose, frame) = (blow, f);
+                else if (finisher) (pose, frame) = (windUp, OldDemonKingArt.FramesOf(windUp) - 1 - DemonLoop(DemonKingPose.Idle, 5) % 3);
                 else if (attack.Id == "dawn")
                 {
                     // The morning in his eyes: as long as he is open.
                     pose = DemonKingPose.Dazzled;
                     frame = DemonLoop(pose, 5);
                 }
+            }
+            else if (body.BossState == BossState.Stun && Time.time - _demonBroke < 8)
+            {
+                // A finisher of his got through: down on his knees with the crown and both fires out.
+                pose = DemonKingPose.Broken;
+                int f = Mathf.FloorToInt(since / OldDemonKingArt.BrokenSeconds), rest = OldDemonKingArt.FramesOf(pose) - OldDemonKingArt.BrokenFall;
+                frame = f < OldDemonKingArt.BrokenFall ? f : OldDemonKingArt.BrokenFall + (f - OldDemonKingArt.BrokenFall) / 2 % rest;
             }
             else if (body.BossState == BossState.Stun)
             {
@@ -176,7 +187,7 @@ namespace Game.Client
             bool awake = !view.IsDead && body.BossState != BossState.Dormant;
             bool winding = body.BossState == BossState.Telegraph && attack != null && !view.IsDead;
             float progress = winding ? Mathf.Clamp01((Time.time - body.BossSince) / TelegraphOf(body, attack)) : 0;
-            DemonLongShadow(body, awake);
+            DemonLongShadow(body, awake, view.Facing);
             // He comes apart into smoke where he is struck, and closes again.
             if (puff && awake && body.FlashTime > 0) Chips(feet + new Vector3(0, 2, 0), Vector3.up, FxRamp.Smoke, 3, 14, 200);
             if (puff && awake && body.BossPhase >= 3) Chips(feet + _demonHead + new Vector3(0, 0.5f, 0), Vector3.up, FxRamp.Blackfire, 1, 10, 60);
@@ -233,9 +244,13 @@ namespace Game.Client
                     ShowBossWords(view.Boss, "새벽은 오지 않는다.", 0.1f);
                     _demonNight = Time.time;
                     _demonLampAt = null;
-                    _demonNightLast = attack.Telegraph + Mathf.Max(0, attack.Count - 1) * (attack.Spread + (World.NightWaves - 1) * World.NightGap);
-                    _demonNightFor = _demonNightLast + World.NightWaves * World.NightGap + 0.8f;
+                    // Until the last of its beats has landed (World.OldDemonKing.Ultimates.cs), and a little over: the morning
+                    // is its place's to begin (DemonDaybreak).
+                    _demonNightFor = attack.Telegraph + Mathf.Max(0, attack.Count - 1) * (attack.Spread + (World.NightWaves - 1) * World.NightGap) + World.NightWaves * World.NightGap;
+                    foreach (var beat in attack.Beats) _demonNightFor = Mathf.Max(_demonNightFor, beat.LastLands);
+                    _demonNightFor += 0.8f;
                     _demonNightFell = -1;
+                    _demonNightsFell = 0;
                     _demonMorning = -1;
                     _demonLouSaid = false;
                     return;
@@ -243,10 +258,12 @@ namespace Game.Client
         }
 
         // His shadow: three times his length, crowned, and never quite still. It lies away from the light behind him and
-        // reaches out ahead of him while he winds up.
+        // reaches out to where he will be before he goes there (World.GlideOver), and he is drawn along it.
         SpriteRenderer _demonLong;
+        Vector3 _demonStood;
+        float _demonStoodAt, _demonReach, _demonLongAngle = 24;
 
-        void DemonLongShadow(Body body, bool awake)
+        void DemonLongShadow(Body body, bool awake, Vec2 facing)
         {
             if (_demonLong == null)
             {
@@ -260,8 +277,16 @@ namespace Game.Client
             _demonLong.transform.localPosition = body.Position;
             float grown = !awake ? 0.25f : body.BossState == BossState.Enter ? Mathf.Lerp(0.25f, 1, Mathf.Clamp01((Time.time - body.BossSince) / Mathf.Max(0.1f, body.EnterSeconds) * 1.6f)) : 1;
             float sway = Settings.ReduceMotion ? 0 : Mathf.Sin(Time.time * 0.9f) * 9;
-            _demonLong.transform.localRotation = Quaternion.Euler(0, 0, 24 + sway);
-            _demonLong.transform.localScale = new Vector3(grown, grown, 1);
+            bool slid = (body.Position - _demonStood).sqrMagnitude > 1e-5f;
+            if (slid || body.BossState != BossState.Approach) _demonStoodAt = Time.time;
+            _demonStood = body.Position;
+            bool calls = awake && body.BossState == BossState.Approach;
+            float reach = calls && !slid ? Mathf.Clamp01((Time.time - _demonStoodAt) / World.GlideShadow) : 0;
+            _demonReach = calls && !slid ? Mathf.Max(_demonReach, reach) : Mathf.MoveTowards(_demonReach, 0, Time.deltaTime * (calls ? 1.6f : 4));
+            float angle = _demonReach > 0.02f ? facing.Angle * Mathf.Rad2Deg + 90 : 24;
+            _demonLongAngle = Mathf.LerpAngle(_demonLongAngle, angle, 1 - Mathf.Exp(-12 * Time.deltaTime));
+            _demonLong.transform.localRotation = Quaternion.Euler(0, 0, _demonLongAngle + sway * (1 - _demonReach));
+            _demonLong.transform.localScale = new Vector3(grown * (1 - 0.25f * _demonReach), grown * (1 + 0.8f * _demonReach), 1);
             _demonLong.color = new Color(1, 1, 1, awake ? 0.78f : 0.5f);
         }
 
@@ -355,8 +380,8 @@ namespace Game.Client
                 _shake = Mathf.Max(_shake, most);
                 if (stop > 0 && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, stop);
             }
-            // What comes again across the hall or where it fell is only the likeness of a blow: violet, and none of his
-            // own pictures over it (WorldView.Surge.cs lays what every beat has).
+            // What comes again across the hall or where it fell is only the likeness of a blow: violet under his own
+            // pictures (WorldView.Surge.cs lays what every beat has).
             bool echo = BeatOf(hazard)?.Repeats == true;
             void Blast(FxRamp ramp) => BlastLanded(hazard, echo ? FxRamp.Violet : ramp, sparks: false, chunks: false, light: false, wave: false);
             if (hazard.Warning == AttackWarning.Safe) return true;
@@ -370,28 +395,37 @@ namespace Game.Client
                     Hear(Sound.DemonFire, at, 0.9f);
                     return true;
                 case "gesture":
-                    Blast(FxRamp.Blackfire);
-                    if (hazard.Shape == HazardShape.Cone && !echo)
-                    {
-                        c.Width = hazard.Width;
-                        AddBossFx(BossFx.DemonGesture, at, c);
-                    }
+                    Blast(FxRamp.Shade);
+                    if (IsHand(hazard, BeatOf(hazard))) HandSlams(hazard);
+                    else AddBossFx(BossFx.DemonTide, at, c);
+                    ScarPrints(hazard);
                     Jolt(0.14f);
                     Hear(Sound.DemonGesture, at, 0.9f);
                     return true;
                 case "spear":
-                    Blast(FxRamp.Blackfire);
-                    if (!echo) AddBossFx(BossFx.DemonSpear, at, c);
+                    Blast(FxRamp.Shade);
+                    AddBossFx(BossFx.DemonSpear, at, c);
+                    ScarPrints(hazard);
                     Jolt(0.16f, 0.02f);
                     Hear(Sound.DemonSpear, _self.Position, 0.9f);
                     return true;
                 case "spiral":
-                    Blast(FxRamp.Blackfire);
+                    Blast(FxRamp.Shade);
+                    if (BeatOf(hazard)?.Id == "heart") AddBossFx(BossFx.DemonTide, at, c);
+                    else
+                    {
+                        c.Count = CurlWay(hazard);
+                        AddBossFx(BossFx.DemonCurl, at, c);
+                        FireCurls(hazard, c.Count);
+                    }
                     Jolt(0.12f);
                     Hear(Sound.DemonFire, at, 0.7f);
                     return true;
                 case "echo_tide":
-                    Blast(FxRamp.Blackfire);
+                    Blast(FxRamp.Shade);
+                    c.Count = BeatOf(hazard)?.Id == "home" ? 1 : 0;
+                    AddBossFx(BossFx.DemonTide, at, c);
+                    ScarPrints(hazard);
                     Jolt(0.14f);
                     Hear(hazard.Shape == HazardShape.Line ? Sound.DemonSpear : Sound.DemonGesture, _self.Position, 0.8f);
                     return true;
@@ -406,6 +440,15 @@ namespace Game.Client
                     Hear(Sound.DemonShade, at, 0.8f);
                     return true;
                 case "mirror_crown":
+                    DemonStrikesAgain();
+                    // A half of the hall breaks like a mirror: a burst drawn that wide is only a smear.
+                    if (BeatOf(hazard)?.Id is "split" or "other")
+                    {
+                        HalfBreaks(hazard);
+                        Jolt(0.3f, 0.03f);
+                        Hear(Sound.DemonLouBreak, at, 1);
+                        return true;
+                    }
                     Blast(FxRamp.Blackfire);
                     // Two waves fall on a spot: one lance stands for both.
                     if (StandLance(at))
@@ -428,28 +471,53 @@ namespace Game.Client
                     Hear(Sound.DemonStep, at, 0.8f);
                     return true;
                 case "dawn":
-                    // The night over the whole hall (OwnOf): its own picture, once.
-                    if (_demonMorning >= 0) return true;
-                    // Not the last of its nights: it shuts over the hall and goes on, the lantern already elsewhere.
-                    if (_demonNight >= 0 && Time.time - _demonNight < _demonNightLast - 0.5f)
+                    DemonStrikesAgain();
+                    // Black fire along the way someone leapt, and at their heels (boss_beats.csv dawn).
+                    if (BeatOf(hazard) != null)
                     {
-                        if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
-                        _demonNightFell = Time.time;
-                        Jolt(0.3f, 0.05f);
-                        Hear(Sound.DemonNight, at, 0.8f);
+                        Blast(FxRamp.Blackfire);
+                        AddBossFx(BossFx.DemonFire, hazard.Shape == HazardShape.Line ? at + along * hazard.Size * 0.5f : at, c);
+                        ScarPrints(hazard);
+                        Jolt(0.1f);
+                        Hear(Sound.DemonStep, at, 0.8f);
                         return true;
                     }
-                    _demonMorning = Time.time + (World.NightWaves - 1) * World.NightGap + 0.35f;
-                    Jolt(0.4f, 0.05f);
-                    Hear(Sound.DemonNight, at, 1);
-                    Later((World.NightWaves - 1) * World.NightGap + 0.35f, () =>
+                    // Their own shadow burns on the light.
+                    if (hazard.Size <= World.DreamHalf)
                     {
-                        Hear(Sound.DemonDawn, _self.Position, 1);
-                        ScreenFlash(new Color(1, 0.96f, 0.86f, Settings.ReduceMotion ? 0.12f : 0.32f), 0.3f);
-                    });
+                        Blast(FxRamp.Blackfire);
+                        AddBossFx(BossFx.DemonFire, at, c);
+                        Jolt(0.12f);
+                        Hear(Sound.DemonStep, at, 0.9f);
+                        return true;
+                    }
+                    // A night comes down over the whole hall in waves: seen and heard once, and a little less dark after it.
+                    if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
+                    _demonNightFell = Time.time;
+                    _demonNightsFell++;
+                    AddBossFx(BossFx.DemonNight, at, new BossContext { Ramp = FxRamp.Blackfire, Size = World.DreamHalf * Ppu, Width = World.DreamHalf * Ppu, Seed = hazard.Id });
+                    Jolt(0.3f, 0.05f);
+                    Hear(Sound.DemonNight, at, 0.8f + 0.1f * _demonNightsFell);
                     return true;
             }
             return false;
+        }
+
+        // Glass flies up all over the half that broke, where there is floor to break.
+        void HalfBreaks(HazardState hazard)
+        {
+            const int each = 5;
+            var foot = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
+            var into = new Vector2(hazard.Direction.X, hazard.Direction.Y);
+            var middle = ArenaFocus(hazard.Position);
+            float up = World.DreamHalf * 0.8f, wide = _dreamLook == 2 ? World.DreamCorridor * 0.8f : up;
+            for (int i = 0; i < each * each; i++)
+            {
+                int row = i / each;
+                var at = middle + new Vector3(((i % each) * 2f / (each - 1) - 1) * wide, (row * 2f / (each - 1) - 1) * up, 0);
+                if (Vector2.Dot(at - foot, into) < 0.5f) continue;
+                AddBossFx(BossFx.DemonGlass, at, new BossContext { Ramp = FxRamp.Violet, Size = 2.6f * Ppu });
+            }
         }
 
         // ---- The lances of the mirror crown: they stand two seconds where they fell and go to ash. ----
@@ -518,7 +586,7 @@ namespace Game.Client
         const int HallThrone = 0, HallBrazier = 1, HallGlass = 2, HallMirror = 3, HallCrayon = 4;
 
         readonly List<HallThing> _hallThings = new List<HallThing>();
-        readonly Dictionary<int, (SpriteRenderer Body, SpriteRenderer Pool)> _dreamProps = new Dictionary<int, (SpriteRenderer, SpriteRenderer)>();
+        readonly Dictionary<int, (SpriteRenderer Body, SpriteRenderer Pool, SpriteRenderer Smoke, SpriteRenderer Eyes)> _dreamProps = new Dictionary<int, (SpriteRenderer, SpriteRenderer, SpriteRenderer, SpriteRenderer)>();
         readonly HashSet<int> _dreamPropsSeen = new HashSet<int>(), _memoriesLit = new HashSet<int>();
         readonly List<int> _dreamPropsGone = new List<int>();
         readonly List<SpriteRenderer> _crownMarks = new List<SpriteRenderer>(), _firePools = new List<SpriteRenderer>();
@@ -530,7 +598,7 @@ namespace Game.Client
         float _dreamCheckAt;
         Vec2? _demonLampAt;
         // When its last night falls, counted from its start, and when one before that last fell.
-        float _demonNightLast, _demonNightFell = -1;
+        float _demonNightFell = -1, _demonLampLit = 3;
         float _demonNight = -1, _demonNightFor, _demonMorning = -1, _demonWhite = -1;
         bool _demonLouSaid, _demonLocked;
 
@@ -563,6 +631,8 @@ namespace Game.Client
             }
             DrawCrownMarks();
             DrawFirePools(hall != null);
+            DrawPrints();
+            DrawHands();
             DrawNight();
             DrawWhite();
         }
@@ -728,8 +798,9 @@ namespace Game.Client
             var at = new Vector3(prop.Position.X, prop.Position.Y, 0);
             if (!_dreamProps.TryGetValue(prop.Id, out var look))
             {
-                look = (Renderer(_root.transform, prop.Kind == PropKind.Shade ? "A fighter's shadow" : "Memory", null, Color.white),
-                    prop.Kind == PropKind.Shade ? Renderer(_root.transform, "Shadow's pool", null, Color.white) : null);
+                bool shade = prop.Kind == PropKind.Shade;
+                look = (Renderer(_root.transform, shade ? "A fighter's shadow" : "Memory", null, Color.white), shade ? Renderer(_root.transform, "Shadow's pool", null, Color.white) : null,
+                    shade ? Renderer(_root.transform, "Shadow's smoke", null, Color.white) : null, shade ? Renderer(_root.transform, "Shadow's eyes", null, Color.white) : null);
                 if (look.Pool != null) look.Pool.sortingOrder = DemonFloorOrder;
                 _dreamProps[prop.Id] = look;
                 if (prop.Kind == PropKind.Shade)
@@ -753,6 +824,8 @@ namespace Game.Client
                 else _memoriesLit.Remove(prop.Id);
                 return true;
             }
+            // Over the marks (their red would hide whose line it is), under safe ground.
+            look.Body.sortingOrder = ShadeOrder;
             int pool = Mathf.FloorToInt(Time.time * 7) % 8;
             look.Pool.sprite = Sprites.Centered($"fx/dream/pool/{pool}", () => OldDemonKingArt.ShadePool(pool));
             look.Pool.transform.localPosition = at;
@@ -762,6 +835,15 @@ namespace Game.Client
             look.Body.flipX = owner.Shape.flipX;
             look.Body.color = DemonShadeColor;
             look.Body.transform.localPosition = at + owner.Shape.transform.localPosition;
+            // Dark on a dark floor it would be lost: a rim of violet smoke stands round it, and it looks back.
+            look.Smoke.sprite = Sprites.Get($"fx/dream/shade/{pool}", () => OldDemonKingArt.ShadeSmoke(pool), new Vector2(0.5f, 0.06f));
+            look.Smoke.transform.localPosition = at + new Vector3(0, -owner.Feet, 0);
+            look.Smoke.sortingOrder = look.Body.sortingOrder - 1;
+            look.Eyes.sprite = Sprites.Centered("fx/dream/shade/eyes", OldDemonKingArt.ShadeEyes);
+            look.Eyes.transform.localPosition = at + new Vector3(0, -owner.Feet + 1.35f, 0);
+            look.Eyes.sortingOrder = look.Body.sortingOrder + 1;
+            _demonLights.Add(new LightSource(prop.Position, 2.4f, 0.5f, new Rgba(170, 96, 255), tints: true));
+            _shadesWalking.Add((prop.Id, owner, at));
             return true;
         }
 
@@ -791,12 +873,17 @@ namespace Game.Client
             bool woken = _dreamPropsGone.Count > 0 && _client.NewestBossState(DemonKingId) is BossState now && now != BossState.Dormant;
             foreach (int id in _dreamPropsGone)
             {
-                var (body, pool) = _dreamProps[id];
+                var (body, pool, smoke, eyes) = _dreamProps[id];
                 if (pool != null) Chips(body.transform.localPosition, Vector3.up, FxRamp.Smoke, 4, 14, 160);
                 // The last memory wakes him and is gone in the same tick, so it is never seen burning: it lights as it goes.
                 else if (woken && !_memoriesLit.Contains(id)) MemoryLights(body.transform.localPosition);
                 Object.Destroy(body.gameObject);
-                if (pool != null) Object.Destroy(pool.gameObject);
+                if (pool != null)
+                {
+                    Object.Destroy(pool.gameObject);
+                    Object.Destroy(smoke.gameObject);
+                    Object.Destroy(eyes.gameObject);
+                }
                 _dreamProps.Remove(id);
                 _memoriesLit.Remove(id);
             }
@@ -895,7 +982,7 @@ namespace Game.Client
             {
                 _demonNightSheet.enabled = strength > 0;
                 Cover(_demonNightSheet);
-                _demonNightSheet.color = new Color(0.02f, 0.01f, 0.05f, 0.62f * strength);
+                _demonNightSheet.color = new Color(0.02f, 0.01f, 0.05f, (0.5f - 0.13f * Mathf.Min(3, _demonNightsFell)) * strength);
             }
 
             // The night's own lantern, not the green under the child he plays; it burns on until the morning is up.
@@ -904,9 +991,12 @@ namespace Game.Client
             {
                 // Carried on after each night: the last one lit.
                 int last = -1;
+                float lit = 0;
                 foreach (var view in _client.Hazards())
-                    if (view.State.Id > last && view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) (last, _demonLampAt) = (view.State.Id, view.State.Position);
+                    if (view.State.Id > last && view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) (last, _demonLampAt, lit) = (view.State.Id, view.State.Position, view.State.Size);
+                if (lit > 0) _demonLampLit = lit;
             }
+            DrawNightfall(strength);
             var light = _demonLampAt;
             if (_demonLantern == null && light != null)
             {
@@ -919,7 +1009,7 @@ namespace Game.Client
             var at = new Vector3(lamp.X, lamp.Y, 0);
             _demonLantern.sprite = Sprites.Get($"fx/dream/lantern/{frame}", () => OldDemonKingArt.Lantern(frame), new Vector2(0.5f, 0));
             _demonLantern.transform.localPosition = at;
-            _demonLights.Add(new LightSource(lamp, 5.5f, 1, new Rgba(255, 214, 120), tints: true));
+            _demonLights.Add(new LightSource(lamp, _demonLampLit + 2.6f, 1, new Rgba(255, 214, 120), tints: true));
             if (_demonLouSaid) return;
             _demonLouSaid = true;
             AddFlash(at + new Vector3(0, 0.9f, 0), 1.6f, DemonLamp, FlashKind.Ring);

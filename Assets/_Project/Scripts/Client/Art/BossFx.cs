@@ -209,7 +209,9 @@ namespace Game.Client
         GhostSpears, GhostVolley, GhostStamp, GhostShut, GhostCore, GhostPikes, GhostRide,
         // Where Kyle's sword went over all of a beat's shape.
         KyleWake,
-        DemonFire, DemonGesture, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
+        DemonFire, DemonSpear, DemonShade, DemonGlass, DemonCrown, DemonLance, DemonAsh, DemonDusk, DemonNight, DemonDawn,
+        // His rings, crowned, and the fire of his spiral curling the way it turns.
+        DemonTide, DemonCurl,
         // The colossus's finishers (BossFx.RoyalColossus.cs): the hours lit round its chest (a loop), the bell, the face left on
         // the floor. Count 1 stops time: what is lit goes cold.
         ColossusHours, ColossusToll, ColossusStopped,

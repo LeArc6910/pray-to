@@ -1237,12 +1237,18 @@ namespace Game.Core
         internal long CrownTick { get; set; }
         internal BossAttack CrownAttack { get; set; }
         internal int LouHealed { get; set; }
+        // Where the old king slides to over his own shadow, from when and till when (World.GlideOver).
+        internal Vec2 GlideTo { get; set; }
+        internal long GlideStarts { get; set; }
+        internal long GlideUntil { get; set; }
         // The dawn's nights (World.LayDawn): how many are still to come, when the next is shown, of what, where the last
         // lantern was, and who has been struck by one already.
         internal int NightsLeft { get; set; }
         internal long NightTick { get; set; }
         internal BossAttack NightAttack { get; set; }
         internal Vec2 NightLight { get; set; }
+        // The one before that, in the same dawn.
+        internal Vec2? NightBefore { get; set; }
         internal HashSet<int> NightStruck { get; } = new HashSet<int>();
         // Charges still to come after this one (an attack with count runs that many in a row).
         internal int ChargesLeft { get; set; }

@@ -274,6 +274,11 @@ namespace Game.Core
                         else StartTelegraph(boss, target, fighters);
                         break;
                     }
+                    if (OnThrone(boss))
+                    {
+                        GlideOver(boss, target);
+                        break;
+                    }
                     MoveBoss(boss, (OnIsles(boss) && boss.Definition.Floats ? (SwimGoal(boss, target.Position) - boss.Position).Normalized : Fencing(boss, target)) * (boss.Definition.Speed * MoveTempo(boss.Phase) * GaitFactor(boss) * TwinGait(boss) * RageSpeed(boss) * SlowFactor(boss) * TickSeconds) + ApartFromTwin(boss));
                     if (boss.Definition.ReadsHabits) boss.Facing = (target.Position - boss.Position).Normalized;
                     break;

@@ -46,6 +46,9 @@ namespace Game.Core
         // his black shade standing there in his stead (World.HeroKyle.Feet.cs).
         Step,
         Shade,
+        // The prints of the way the one it is aimed at walked, gap tiles apart, the oldest first; or the prints another beat
+        // took (BossBeat.Of). The old demon king's, World.OldDemonKing.Trail.cs.
+        Steps,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -65,6 +68,8 @@ namespace Game.Core
         Feathers,
         // The next star of its sky, and as far as that where it starts at one.
         Stars,
+        // The way the walk went at that print (BeatFrom.Steps).
+        Stride,
     }
 
     // Beats may be laid over an attack of any other shape too, landing beside what that does by itself.
@@ -224,6 +229,12 @@ namespace Game.Core
                 }
                 return beat;
             }
+            if (beat.From == BeatFrom.Steps)
+            {
+                if (beat.Gap <= 0) throw new FormatException("from이 steps면 gap(발자국 사이 칸)이 필요합니다.");
+                if (beat.Of != null && !attack.Beats.Any(b => b.Id == beat.Of && b.From == BeatFrom.Steps && b.At <= beat.At)) throw new FormatException($"steps:는 앞에 적은 steps 박자의 id를 적습니다('{row["from"]}').");
+            }
+            else if (beat.Aim == BeatAim.Stride) throw new FormatException("aim stride는 from이 steps일 때만 씁니다.");
             bool wide = beat.Shape == HazardShape.Cone || beat.Shape == HazardShape.Line || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Arc || beat.Shape == HazardShape.Herd || beat.Shape == HazardShape.Blot;
             // A wall is laid by the boss it is of (World.PlagueMarshal.Ultimates.cs).
             if (beat.Shape == HazardShape.Wave && !boss.Swarms) throw new FormatException("wave는 역병 원수의 박자에만 씁니다.");

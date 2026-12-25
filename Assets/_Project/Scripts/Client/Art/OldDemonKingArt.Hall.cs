@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Client
 {
@@ -556,6 +557,129 @@ namespace Game.Client
                     float r = 0.74f + 0.2f * (float)Math.Sin(a * 5 + frame * 0.8f) * (float)Math.Sin(a * 3 - frame * 1.6f + 1);
                     float d = (float)Math.Sqrt(u * u + v * v);
                     if (d < r) image[x, y] = d > r - 0.16f ? new Rgba(96, 30, 92, 190) : new Rgba(8, 4, 16, 215);
+                }
+            return image;
+        }
+
+        // What makes a shadow one that walks: smoke standing round it with a violet rim, its feet in the pool. The body
+        // itself is its owner's own picture in black (WorldView.DrawDreamProp), this is behind it.
+        public static PixelImage ShadeSmoke(int frame)
+        {
+            const int w = 26, h = 38;
+            var image = new PixelImage(w, h);
+            float beat = frame / 8f * 2 * (float)Math.PI;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = y / (float)(h - 1), sway = (float)Math.Sin(v * 6 + beat) * 3 * (1 - v) * (1 - v);
+                    float half = v < 0.3f ? 1 + 24 * v * (0.8f + 0.2f * (float)Math.Sin(beat * 2 + x)) : v < 0.86f ? 8.2f + 1.6f * (float)Math.Sin((v - 0.3f) * 9 + beat) : 9.5f - (v - 0.86f) * 34;
+                    float edge = half - Math.Abs(x + 0.5f - w / 2f - sway);
+                    if (edge <= 0) continue;
+                    image[x, y] = edge < 1.2f ? new Rgba(186, 120, 255, 255) : edge < 2.4f ? new Rgba(104, 48, 176, 235) : new Rgba(26, 10, 44, 215);
+                }
+            return image;
+        }
+
+        // The pale eyes of it.
+        public static PixelImage ShadeEyes()
+        {
+            var image = new PixelImage(7, 2);
+            foreach (int x in new[] { 0, 1, 5, 6 }) image[x, x == 0 || x == 6 ? 0 : 1] = image[x, 0] = new Rgba(240, 226, 255);
+            return image;
+        }
+
+        // A boot's print pointing up, burnt into the floor; lit while he calls on the way it is part of.
+        public static PixelImage Footprint(bool lit)
+        {
+            string[] rows = { ".###.", "#####", "#####", "#####", ".###.", ".....", ".###.", ".###.", ".##.." };
+            var image = new PixelImage(7, 11);
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < 5; x++)
+                    if (rows[y][x] == '#') image[x + 1, y + 1] = lit ? new Rgba(232, 200, 255) : new Rgba(8, 3, 14, 235);
+            return image.Outlined(lit ? new Rgba(158, 74, 255) : new Rgba(150, 92, 224, 230));
+        }
+
+        public const int CurlFrames = 7;
+
+        // A flame of the spiral, size pixels across: one dark comma winding in from the right of the picture, its angles
+        // falling (up is up), tongues of fire along its back. It winds in (frames 0 to 2), turns and comes apart (4 to 6).
+        public static PixelImage Curl(int size, int frame)
+        {
+            var image = new PixelImage(size, size);
+            float R = size / 2f, k = size / 100f, wound = Math.Min(1, (frame + 1) / 3f), gone = Math.Max(0, (frame - 3) / 4f);
+            for (int py = 0; py < size; py++)
+                for (int px = 0; px < size; px++)
+                {
+                    float x = px + 0.5f - R, y = R - py - 0.5f, r = (float)Math.Sqrt(x * x + y * y);
+                    double angle = Math.Atan2(y, x) * 180 / Math.PI + 14 * frame;
+                    float deep = -1;
+                    for (int turn = -1; turn <= 2; turn++)
+                    {
+                        float p = (float)((60 - angle + 360 * turn) / 430);
+                        if (p < 0 || p > wound) continue;
+                        // Fat behind its head, a point at both ends; the back of it is licked up into tongues.
+                        float fat = R * 0.2f * (float)Math.Pow(1 - p, 0.8) * Math.Min(1, p / 0.07f) * Math.Min(1, (wound - p) / 0.1f + (wound >= 1 ? 1 : 0.15f));
+                        float off = r - R * (0.74f - 0.62f * p), lick = p * 26 % 1;
+                        deep = Math.Max(deep, off > 0 ? fat * (0.55f + 0.95f * (1 - lick)) - off : fat * 0.8f + off);
+                    }
+                    if (deep <= 0 || gone > 0 && Cloud(px, py + 3 * frame, 5, 613) * 0.9f + 0.05f < gone) continue;
+                    image[px, py] = deep < 1.3f ? new Rgba(214, 160, 255) : deep < 2.8f ? new Rgba(126, 58, 208) : deep < 4.6f * Math.Max(1, k) ? new Rgba(50, 20, 88) : new Rgba(12, 5, 24);
+                }
+            return image;
+        }
+
+        public const int HandFrames = 9, HandSlams = 3;
+
+        // The hand of his shadow, reaching up the picture out of a print, size pixels across: it opens (frames 0 to 2, while
+        // the mark burns), slams down spread (3), shuts (4 to 6) and comes apart (7, 8).
+        public static PixelImage ShadowHand(int size, int frame)
+        {
+            var image = new PixelImage(size, size);
+            float k = size / 100f, shut = frame <= HandSlams ? 0 : Math.Min(1, (frame - HandSlams) / 3f), open = frame == 0 ? 0.45f : frame == 1 ? 0.7f : frame == 2 ? 0.86f : 1;
+            float Deep(float x, float y, (float X0, float Y0, float X1, float Y1, float R0, float R1) bone)
+            {
+                float dx = bone.X1 - bone.X0, dy = bone.Y1 - bone.Y0, u = Math.Max(0, Math.Min(1, ((x - bone.X0) * dx + (y - bone.Y0) * dy) / Math.Max(0.01f, dx * dx + dy * dy)));
+                float ex = x - bone.X0 - dx * u, ey = y - bone.Y0 - dy * u;
+                return bone.R0 + (bone.R1 - bone.R0) * u - (float)Math.Sqrt(ex * ex + ey * ey);
+            }
+            // The wrist and the palm out to each knuckle; then four fingers and the thumb, three bones each, seen from
+            // above: as it shuts the farther two turn over and come back toward the palm.
+            var knuckles = new[] { (X: 35f, Y: 51f, Way: -24f, Long: 14f), (X: 45f, Y: 46f, Way: -7f, Long: 16f), (X: 56f, Y: 46f, Way: 9f, Long: 15f), (X: 66f, Y: 52f, Way: 26f, Long: 12f), (X: 36f, Y: 71f, Way: -64f, Long: 11f) };
+            var palm = new List<(float, float, float, float, float, float)> { (50, 99, 50, 74, 7 + 2 * open, 9) };
+            var fingers = new List<(float, float, float, float, float, float)[]>();
+            for (int f = 0; f < knuckles.Length; f++)
+            {
+                var (x, y, way, length) = knuckles[f];
+                palm.Add((50, 74, x, y, 9, 6.5f));
+                double a = way * (0.75f + 0.45f * open - 0.3f * shut) * Math.PI / 180;
+                var finger = new (float, float, float, float, float, float)[3];
+                for (int b = 0; b < 3; b++)
+                {
+                    float reach = length * open * (float)Math.Cos((b == 0 ? 35 : b == 1 ? 115 : 165) * shut * Math.PI / 180) * (b == 2 ? 1.05f : 1);
+                    float nx = x + (float)Math.Sin(a) * reach, ny = y - (float)Math.Cos(a) * reach;
+                    finger[b] = (x, y, nx, ny, 5.6f - 0.7f * b, b == 2 ? 0.4f : 4.9f - 0.7f * b);
+                    (x, y) = (nx, ny);
+                }
+                fingers.Add(finger);
+            }
+            float gone = frame <= 6 ? 0 : (frame - 6) / 3f;
+            Rgba Dark(float deep) => deep < 1.3f ? new Rgba(206, 146, 255) : deep < 2.5f ? new Rgba(112, 50, 190) : deep < 4 ? new Rgba(44, 18, 76) : new Rgba(12, 5, 24);
+            for (int py = 0; py < size; py++)
+                for (int px = 0; px < size; px++)
+                {
+                    float x = (px + 0.5f) / k, y = (py + 0.5f) / k, deep = -1;
+                    foreach (var bone in palm) deep = Math.Max(deep, Deep(x, y, bone));
+                    // The wrist is smoke where it comes out of the floor; at the end all of it is.
+                    float thin = Math.Max(gone, (y - 80) / 20);
+                    if (thin > 0 && Cloud(px, py + frame * 3, 5, 977) * 0.9f + 0.05f < thin) continue;
+                    if (deep > 0) image[px, py] = Dark(deep * k);
+                    foreach (var finger in fingers)
+                    {
+                        float over = -1;
+                        foreach (var bone in finger) over = Math.Max(over, Deep(x, y, bone));
+                        // An open finger grows out of the palm; one folded over it has an edge of its own.
+                        if (over > 0 && (deep <= 0 || shut > 0.5f || over > deep)) image[px, py] = shut <= 0.5f ? Dark(Math.Max(over, deep) * k) : Dark(over * k);
+                    }
                 }
             return image;
         }

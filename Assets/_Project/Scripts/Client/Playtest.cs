@@ -3886,7 +3886,8 @@ namespace Game.Client
                     .Field("lances", root.View?.DemonLancesStood ?? 0).Field("falls", root.View?.DemonHallFalls ?? 0).Field("sky", root.View?.DemonSkyTiles ?? 0)
                     .Field("shades", world.Props.Count(p => p.Kind == PropKind.Shade)).Field("shadesDrawn", root.View?.DemonShadesDrawn ?? 0)
                     .Field("lou", fighting != null && world.LouShown(fighting)).Field("heals", root.View?.DemonLouHeals ?? 0).Field("mirrors", root.View?.DemonMirrorsBroken ?? 0)
-                    .Field("night", root.View?.DemonNightShown ?? 0).Field("lantern", root.View?.DemonLanternShown ?? false).Field("fallen", root.View?.DemonFallen ?? 0).Raw('}'));
+                    .Field("night", root.View?.DemonNightShown ?? 0).Field("lantern", root.View?.DemonLanternShown ?? false).Field("fallen", root.View?.DemonFallen ?? 0)
+                    .Field("prints", root.View?.DemonPrints ?? 0).Field("hands", root.View?.DemonHandsSlammed ?? 0).Field("curls", root.View?.DemonCurls ?? 0).Raw('}'));
                 // Beats landed (boss_beats.csv, any boss's) and how many of them were ones that came again.
                 json.Field("surges", root.View?.SurgesShown ?? 0).Field("repeats", root.View?.RepeatsShown ?? 0);
                 json.Field("drags", world.Hazards.Count(h => h.Shape == HazardShape.Pull || h.Shape == HazardShape.Push));
