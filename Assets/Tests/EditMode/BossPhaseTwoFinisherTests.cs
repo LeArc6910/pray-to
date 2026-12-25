@@ -60,7 +60,7 @@ namespace Game.Core.Tests
             var expected = new (string Boss, string Id, AttackShape Shape)[]
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
-                ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
+                ("void_lord", "event_collapse", AttackShape.Ring), ("tide_serpent", "abyss_roar", AttackShape.Beats), ("antlion", "swallow", AttackShape.Burrow),
                 ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Charge),
             };
             foreach (var (bossId, id, shape) in expected)
@@ -88,7 +88,7 @@ namespace Game.Core.Tests
             Assert.Less(collapse.PullThen, 0);
             Assert.AreEqual("collapse_core", collapse.FollowUp.Id);
             var roar = Bosses.Shipped.Find("tide_serpent").Attacks.Single(a => a.Id == "abyss_roar");
-            Assert.AreEqual(AttackTarget.Middle, roar.Target);
+            Assert.AreEqual(AttackTarget.Nearest, roar.Target, "by whom its S is wound");
             Assert.GreaterOrEqual(roar.Beats.Count(b => b.InPhase(2)), 6, "the waves that followed are beats of its own");
             var swallow = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "swallow");
             Assert.IsTrue(swallow.Chases);

@@ -8,7 +8,7 @@ namespace Game.Core.Tests
 {
     // The tide serpent's water (Docs/BossRemake.md 4, World.TideSerpent.cs): it stands in from one side up to a line, only
     // what is marked moves it, and it stays where an attack has left it for the next to begin from.
-    public class TideSerpentTests
+    public partial class TideSerpentTests
     {
         static World Hall(out Boss boss, out Player player, int phase = 1, ulong seed = 7)
         {
@@ -30,12 +30,12 @@ namespace Game.Core.Tests
             return world;
         }
 
-        // Unhurt; each: after every step.
-        static void Run(World world, float seconds, Action each = null)
+        // Unhurt, or made whole again after every blow; each: after every step.
+        static void Run(World world, float seconds, Action each = null, bool hurt = false)
         {
             for (int i = 0; i < World.Ticks(seconds); i++)
             {
-                foreach (var player in world.Players) { player.HolyShield = 1000000; player.HolyShieldTicks = 9; }
+                foreach (var player in world.Players) { player.Health = player.Stats.MaxHealth; player.HolyShield = hurt ? 0 : 1000000; player.HolyShieldTicks = 9; }
                 world.Step();
                 world.TakeEvents();
                 each?.Invoke();
@@ -45,7 +45,7 @@ namespace Game.Core.Tests
         static World.SerpentTide Tide(Boss boss) => (World.SerpentTide)boss.Device;
 
         // An attack as it is and then nothing else of its own: every mark of its beats as it first showed, by the beat's name.
-        static List<(string Beat, Hazard Mark)> Strike(World world, Boss boss, string attack, float seconds, Action each = null)
+        static List<(string Beat, Hazard Mark)> Strike(World world, Boss boss, string attack, float seconds, Action each = null, bool hurt = false)
         {
             var marks = new List<(string, Hazard)>();
             var seen = new HashSet<int>();
@@ -56,7 +56,7 @@ namespace Game.Core.Tests
                 foreach (var hazard in world.Hazards)
                     if (hazard.Beat != 0 && seen.Add(hazard.Id)) marks.Add((boss.Attack.BeatAt(hazard.Beat).Id, hazard));
                 each?.Invoke();
-            });
+            }, hurt);
             return marks;
         }
 
@@ -267,16 +267,6 @@ namespace Game.Core.Tests
             var jet = Strike(world, boss, "water_jet", 1.5f, () => { if (was == null && world.Hazards.Any(h => h.Beat != 0 && world.Tick >= h.ResolveTick - 1)) was = boss.Position; });
             var first = jet.First(m => m.Beat == "hose").Mark;
             Assert.Less(Vec2.Distance(was.Value, first.Position), 5, "it has swum to where the water shoots from");
-        }
-
-        [Test]
-        public void TheTsunamiComesInFromFourWalls()
-        {
-            var world = Hall(out var boss, out _, 3);
-            var ways = Strike(world, boss, "tsunami", 10).Where(m => m.Beat == "sea").Select(m => m.Mark.Direction).ToList();
-            Assert.AreEqual(4, ways.Count);
-            for (int i = 0; i < ways.Count; i++)
-                for (int j = 0; j < i; j++) Assert.Less(Vec2.Dot(ways[i], ways[j]), 0.6f, "each from a wall of its own");
         }
 
         [Test]

@@ -23,7 +23,7 @@ namespace Game.Core
     //   coil    where its back breaks the water: by the player, and to both sides
     public sealed partial class World
     {
-        internal sealed class SerpentTide : BossDevice
+        internal sealed partial class SerpentTide : BossDevice
         {
             // How far the brim stands past the middle, away from the sea.
             public const float Ebb = -4.5f, Flood = 4.5f;
@@ -68,7 +68,7 @@ namespace Game.Core
             static int PartOf(float aside) => aside < -Parting ? 0 : aside > Parting ? 2 : 1;
             float LevelAt(Vec2 at) => _levels[PartOf(Vec2.Dot(at - Boss.Home, new Vec2(-_shownWay.Y, _shownWay.X)))];
 
-            public bool Wet(Vec2 at) => Vec2.Dot(at - Boss.Home, _shownWay) < LevelAt(at);
+            public bool Wet(Vec2 at) => Vec2.Dot(at - Boss.Home, _shownWay) < LevelAt(at) || Piled(at);
 
             public override void Begins(BossAttack attack)
             {
@@ -78,7 +78,12 @@ namespace Game.Core
                 _track.Clear();
                 var roll = new GameRandom(World._forageSeed + (ulong)World.Tick, stream: 10100 + (ulong)Boss.Id);
                 _side = roll.NextFloat() < 0.5f ? -1 : 1;
-                if (_phase == Boss.Phase) return;
+                if (_phase != Boss.Phase) Rise();
+                BeginsUltimate(attack.Id);
+            }
+
+            void Rise()
+            {
                 // A phase of its own, a sea of its own.
                 _phase = Boss.Phase;
                 var target = World._players.Find(p => p.Id == Boss.TargetId);
@@ -133,6 +138,7 @@ namespace Game.Core
 
             public override IReadOnlyList<DeviceSpot> Spots(BossBeat beat, int run, Player target)
             {
+                if (UltimateSpots(beat, run, target) is List<DeviceSpot> theirs) return theirs;
                 string name = NameOf(beat);
                 var from = target.Position - Boss.Home;
                 float aside = Math.Clamp(Vec2.Dot(from, Along), -9, 9), depth = Vec2.Dot(from, _way), brim = _coming[PartOf(aside)];
@@ -241,6 +247,7 @@ namespace Game.Core
             {
                 if (beat.From != BeatFrom.Device) return;
                 _laying = _laying.Beat == beat && _laying.Run == run ? (beat, run, _laying.Marks + 1) : (beat, run, 1);
+                if (LaidUltimate(hazard, beat, run)) return;
                 switch (NameOf(beat))
                 {
                     case "turn":
@@ -280,6 +287,7 @@ namespace Game.Core
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
+                if (LandedUltimate(hazard)) return;
                 if (!_moves.TryGetValue(hazard.Id, out var to)) return;
                 _moves.Remove(hazard.Id);
                 _shownWay = to.Way;
@@ -292,7 +300,9 @@ namespace Game.Core
                 if (_stale) Show();
                 if (Boss.State == BossState.Dormant) return;
                 FollowTrack();
-                WalkCrabs();
+                // Between waves from every side there is no edge to walk along.
+                if (_piled.Count == 0) WalkCrabs();
+                HoldCrabs();
             }
 
             void FollowTrack()
@@ -348,6 +358,9 @@ namespace Game.Core
             public override void Forget()
             {
                 _phase = 0;
+                _piled.Clear();
+                _piling.Clear();
+                _piles.Clear();
                 _moves.Clear();
                 _track.Clear();
                 _crabs.Clear();
