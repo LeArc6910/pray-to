@@ -3106,6 +3106,7 @@ namespace Game.Client
                     LastSkillBurst = e.Position;
                     SkillBursts++;
                     if (burst.Id == "chain_pull") ChainCaught(e.Source, at);
+                    if (Find(e.Source) is Body answering) StartOwn(answering, HeroArt.AnswerOf(burst.Class?.Id, burst.Id, answering.Gear.Style));
                     if (HasSkillFx(burst)) ShowBurstFx(burst, at, e.Source == _client.PlayerId);
                     // A skill with no effect of its own: fire goes off as the rework's blast (F2), the rest as before.
                     else if ((burst.Tags & SkillTag.Fire) != 0 && Feel.SkillFx) Explode(at, Mathf.Max(0.5f, burst.Radius), FxRamp.Fire);

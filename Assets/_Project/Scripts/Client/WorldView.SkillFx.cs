@@ -169,9 +169,10 @@ namespace Game.Client
         }
 
         // The class's own motion for the skill in place of the shared one just started, when it has one (HeroArt.Skills.cs).
-        static void StartOwn(Body caster, SkillDefinition skill)
+        static void StartOwn(Body caster, SkillDefinition skill) => StartOwn(caster, HeroArt.OwnMove(skill.Class?.Id, skill.Id, caster.Gear.Style));
+
+        static void StartOwn(Body caster, HeroMove own)
         {
-            var own = HeroArt.OwnMove(skill.Class?.Id, skill.Id, caster.Gear.Style);
             if (caster.Kind != BodyKind.Player || own == HeroMove.Stand) return;
             Start(caster, Motion.Own, HeroArt.SecondsOf(own, caster.Gear.Style));
             caster.OwnMove = own;

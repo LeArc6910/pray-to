@@ -93,7 +93,7 @@ namespace Game.Client
         // Every own motion's frames side by side, a row for each way they may face.
         static void Clips(string owner, List<string> only, string folder)
         {
-            var skills = HeroArt.OwnSkillLists.First(c => c.Class == owner).Skills.Concat(new[] { HeroArt.OwnStand, HeroArt.OwnWalk, HeroArt.OwnEase, HeroArt.OwnHurt, HeroArt.OwnRoll });
+            var skills = HeroArt.OwnSkillLists.First(c => c.Class == owner).Skills.Concat(HeroArt.OwnManners);
             const int box = 40, zoom = 2;
             foreach (string what in skills)
             {

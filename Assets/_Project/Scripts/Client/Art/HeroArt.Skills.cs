@@ -37,7 +37,14 @@ namespace Game.Client
         // What a class has besides its skills. Only while it is at ease (the last blow a while ago), except Ease, which
         // leads there from the shared stance with the weapon in hand.
         public const string OwnStand = "stand", OwnWalk = "walk", OwnEase = "ease", OwnHurt = "hurt", OwnRoll = "roll";
-        static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll };
+        // And striking back out of a skill that waits to be struck at (AnswerOf), when the blow comes.
+        public const string OwnAnswer = "answer";
+        public static readonly string[] OwnManners = { OwnStand, OwnWalk, OwnEase, OwnHurt, OwnRoll, OwnAnswer };
+        static readonly string[] Waiting = { "foresight", "deflect", "redirect" };
+
+        // The motion the caster answers with when a skill they were waiting in goes off; HeroMove.Stand for any other.
+        public static HeroMove AnswerOf(string classId, string skill, HeroStyle style) =>
+            Array.IndexOf(Waiting, skill) >= 0 ? OwnMove(classId, OwnAnswer, style) : HeroMove.Stand;
 
         const int FirstOwn = 32, BlockSize = 32, FirstManner = 24;
 

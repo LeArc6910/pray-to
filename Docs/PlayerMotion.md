@@ -111,7 +111,8 @@
 
 직업마다 **새 파일 둘**만 만든다. 등록할 곳은 없다(partial 메서드라 파일이 있으면 켜진다).
 
-- 동작: `Client/Art/HeroArt.Skills.<직업>.cs`의 `static partial void <직업>Clip(string what, HeroStyle style, Pose rest, ref Clip clip)`. `what`은 기술 id나 버릇(`stand`, `walk`, `ease`, `hurt`, `roll`). `clip`을 비워 두면 공용 동작.
+- 동작: `Client/Art/HeroArt.Skills.<직업>.cs`의 `static partial void <직업>Clip(string what, HeroStyle style, Pose rest, ref Clip clip)`. `what`은 기술 id나 버릇(`stand`, `walk`, `ease`, `hurt`, `roll`, 그리고 받아칠 때의 `answer`). `clip`을 비워 두면 공용 동작.
+- `answer`: 기다리는 기술(간파·흘려보내기·받아넘기기, `HeroArt.AnswerOf`)에서 타격이 와 그 기술의 `Burst`가 났을 때 몸이 이어서 하는 동작. 비워 두면 기다리던 자세 그대로다.
 - 몸에 단 것(칼집, 방패, 화살통): 같은 파일의 `<직업>Wear(...)`.
 - 이펙트: `Client/Art/SkillFx.New.<직업>.cs`의 `static partial void <직업>New(FxProgram program, string skill, in FxContext c, float t, List<FxStamp> o, ref float life)`. `life`에 길이를 넣으면 새 그림, 그대로 두면 옛 그림. `Cast`(쓴 자리), `Hit`(맞은 적), `Shot`(날아가는 것), `Loop`(버프가 도는 동안).
 - 공용 큰 모양(`SkillFxArt.Big.cs`): `Arc` 초승달 베기, `Dusk` 어둠, `Bloom` 큰 꽃, `Bird` 새, `Luna` 달과 고리, `Rent` 갈라진 틈, `Swarm` 무리(색만 바꾸면 잎·눈·불티). 도우미(`SkillFx.Big.cs`): `Sweep`, `Flower`, `Darken`, `Tear`, `Steps`.
@@ -158,12 +159,17 @@
 
 ## 9. 비교 페이지에 올리기
 
-비공개 페이지 "플레이어 모션·이펙트 비교" 하나에 모든 직업이 들어간다. 자료 짜임과 도구는 `Docs/BossPersonality.md` 4절과 같다.
+비공개 페이지 "플레이어 모션·이펙트 비교" 하나에 모든 직업이 들어간다. 주소와 slug는 총괄이 준다. **지금 모습(now)은 16개 직업 모두 이미 올려져 있다.** 직업 세션은 새 모습(code) 가로·세로 두 개만 더한다. 자산이 많으면 화면이 무거워서 기술마다 올리지 않고 한 직업의 장면을 한 영상으로 잇는다.
 
-- 영상: 페이지의 asset으로 올린다(한 번에 25개·64MiB). 직업 하나 전후 56개 13~16MB, 전부 900개·250MB쯤(한도 5,000개·1GiB).
-- 문서 `classes/<직업 id>`: `{ "status": "ready", "summary": "한 줄 설명", "skills": { "<기술 id>": { "now": {"w": "<asset>", "p": "<asset>"}, "code": {"w": .., "p": ..}, "note": "무엇이 달라졌나" } } }`. `w`는 가로, `p`는 세로. `walk`(서기·걷기·평타)도 기술처럼 넣는다. 사무라이만 `ai`가 더 있다(로컬 결과가 오기 전에는 "준비 중").
+1. 새 모습을 가로·세로 28개 찍는다(7절). 지금 모습은 다시 찍지 않는다. 기술의 장면을 바꿔 찍어야 할 때만(간파처럼 맞아야 보이는 것) `--before`로 그 기술을 찍고, 총괄에 알린다.
+2. `python3 DevTools/ArtPreview/SkillStage/reel.py join <직업> code <찍은 폴더> <모으는 폴더>` → `<직업>_code_w.mp4`, `_p.mp4`, `<직업>_code.json`(기술마다 시작·끝).
+3. `upload_asset`으로 두 영상을 올린다(직업 하나 12MB쯤).
+4. 지금 문서를 `db_get`으로 받아 파일로 두고, `reel.py doc <직업> <모으는 폴더> <새 문서> --into <지금 문서> --status ready --summary "한 줄" --notes <기술별 한 줄.json> --url code_w=/_blob/… --url code_p=/_blob/…`.
+5. `db_write_files`로 `classes/<직업>`을 `set`한다. `ifVersion`에 받은 판 번호를 넣는다. 파일은 저장소 폴더 안에 두고(밖의 파일은 거절될 수 있다) 올린 뒤 지운다. 커밋하지 않는다.
+
+- 문서 `classes/<직업 id>`: `{ "status": "now"|"ready", "summary": "", "reels": { "now": {"w", "p"}, "code": {"w", "p"}, "ai": {"w", "p"} }, "cuts": { "now": { "<기술>": {"w": [시작, 끝], "p": [시작, 끝]} }, "code": … }, "notes": { "<기술>": "무엇이 달라졌나" }, "lacking": { "<기술>": "없는 까닭" } }`. `w`는 가로, `p`는 세로. `walk`(서기·걷기·평타)도 기술처럼 넣는다. `ai`는 사무라이만(로컬 결과가 오기 전에는 "준비 중").
+- 설명은 사람이 읽는 한 문장, 존댓말.
 - 자기 직업의 문서만 쓴다. 페이지 HTML과 사람의 문서(`picks/…`, `comments/…`)는 고치지 않는다.
-- 기술 이름·레벨·직업 순서는 페이지 HTML에 들어 있다.
 
 ## 10. 로컬 AI 모션 (사무라이만, 비교용)
 

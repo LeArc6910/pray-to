@@ -283,6 +283,9 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido 
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+# 비교 페이지용: 찍은 장면을 직업마다 한 영상으로 잇기, 페이지 문서 만들기(Docs/PlayerMotion.md 9절)
+python3 DevTools/ArtPreview/SkillStage/reel.py join samurai code <찍은 폴더> <모으는 폴더>
+python3 DevTools/ArtPreview/SkillStage/reel.py doc samurai <모으는 폴더> <새 문서.json> --into <지금 문서.json> --status ready --summary "한 줄" --notes 메모.json --url code_w=/_blob/<id> --url code_p=/_blob/<id>
 # 직업 기술의 몸 그림을 띠로 꺼내기 / 로컬 영상 모델의 그림으로 바꿔 찍기(가지 motion/samurai, Docs/PlayerMotion.md 10절)
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --strips --out DevTools/ArtImport/LocalAi/samurai_video/code
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --ai DevTools/ArtImport/LocalAi/samurai_video/video --out <폴더>
