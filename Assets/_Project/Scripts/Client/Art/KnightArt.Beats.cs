@@ -12,7 +12,7 @@ namespace Game.Client
         public float Lands;
         public readonly KnightPose Blow;
         // The way he turns for it; none for a blow at his own feet.
-        public readonly Game.Core.Vec2 Way;
+        public Game.Core.Vec2 Way;
 
         public readonly bool Leaps;
         // The mark it was read from; one beat can have several, landing one after another.

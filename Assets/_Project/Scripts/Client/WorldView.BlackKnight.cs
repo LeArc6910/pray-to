@@ -26,7 +26,7 @@ namespace Game.Client
         public int KnightSlabs { get; private set; }
 
         // The marks on the floor made into blows to come. Ones called off (he was thrown off balance) are dropped.
-        void TrackKnightStrokes()
+        void TrackKnightStrokes(Vec2 facing)
         {
             float now = Time.time;
             _knightSeen.Clear();
@@ -40,6 +40,10 @@ namespace Game.Client
                 bool ran = KnightArt.RunsOn(beat.Id);
                 // A mark the host holds back lands later than it first said.
                 if (_knightStrokes.Find(s => s.Mark == hazard.Id && s.Cause == hazard.Cause) is KnightStroke known && known.Lands > now && lands > known.Lands + 0.05f) known.Lands = lands;
+                // A beat that splits the floor both ways has a mark for each: he strikes on the side he faces, not with his
+                // back to it.
+                if (_knightStrokes.Find(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat && Mathf.Abs(s.Shown - now) < 0.02f) is KnightStroke pair && pair.Way.Length > 0.3f
+                    && Vec2.Dot(hazard.Direction, facing) > Vec2.Dot(pair.Way, facing) + 0.1f) pair.Way = hazard.Direction;
                 if (_knightStrokes.Any(s => s.Cause == hazard.Cause && (s.Beat == hazard.Beat && ran || Mathf.Abs(s.Lands - lands) < KnightOneBeat))) continue;
                 var blow = KnightArt.BlowOfBeat(attack, beat.Id);
                 _knightStrokes.Add(new KnightStroke(hazard.Cause, hazard.Beat, now, lands, blow, blow == KnightPose.Pound ? Vec2.Zero : hazard.Direction, KnightArt.Leaps(beat.Id)) { Mark = hazard.Id });

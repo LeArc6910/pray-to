@@ -47,7 +47,7 @@ namespace Game.Client
             var pose = KnightPose.Idle;
             int frame = 0;
             body.Shape.color = Color.white;
-            TrackKnightStrokes();
+            TrackKnightStrokes(facing);
             int Through(KnightPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * KnightArt.FramesOf(p)), 0, KnightArt.FramesOf(p) - 1);
             if (dead)
             {
