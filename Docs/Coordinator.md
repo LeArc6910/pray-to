@@ -167,3 +167,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-25 08:13 공허 군주 필살기 끝(ae8d2057, 검사 성공, 세션 보관). 아라네 ef7df50d 검사 대기. 사건 붕괴·아라네 영상은 빈틈 수정 전 것. 게임의 검은 구멍 가장자리(drink4)도 같은 빈틈일 수 있음(계산만, 사용자 답 대기).
 - 2026-12-25 08:42 용암 거신 필살기 끝(3d6fd475, 검사 성공, 세션 보관). 비교 페이지 남은 용량 약 10.6MB. 남은 것: 아라네 ef7df50d 검사 대기, 영상 삭제는 사용자 답 대기(답 전에는 새 보스를 열지 않음).
 - 2026-12-25 09:08 아라네 필살기 끝(ef7df50d, 검사 성공, 세션 보관). 필살기 시안 끝: 시구레, 모르그, 흑기사, 아라네, 공허 군주, 용암 거신. 다음은 crown_wraith부터(BossUltimate.md 6절)이며 영상 삭제를 사용자가 허락하거나 용량이 생겨야 연다(남은 약 10.6MB).
+- 2026-12-25 10:44 KST: 비교 페이지의 안 쓰는 옛 영상 38개 삭제(사람 허락, 남은 약 145MB). 필살기 세션 넷 시작: crown_wraith session_01SfAJxkQJzxroKbvuFPE8iG, vein_eater session_01SfAJxkNpxNrKh8EqGTmd6h, antlion session_01SfAJxjExeaMQMwRS4QSZti, crystal_queen session_01SfAJxiPtQ572YCdfzc4oXs. 보스당 업로드 9MB 이하, 새 삭제는 다시 묻는다.
