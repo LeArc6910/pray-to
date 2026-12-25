@@ -9,17 +9,20 @@ namespace Game.Core
     {
         internal readonly struct DeviceSpot
         {
-            public DeviceSpot(Vec2 at, Vec2 way, float size = 0, float width = 0)
+            public DeviceSpot(Vec2 at, Vec2 way, float size = 0, float width = 0, HazardShape? shape = null)
             {
                 At = at;
                 Way = way;
                 Size = size;
                 Width = width;
+                Shape = shape;
             }
 
             // Where the mark is put and which way it runs; nothing for a size or a width is as the sheet has it.
             public readonly Vec2 At, Way;
             public readonly float Size, Width;
+            // A mark of another shape than the sheet's.
+            public readonly HazardShape? Shape;
         }
 
         internal abstract class BossDevice
@@ -53,7 +56,7 @@ namespace Game.Core
                         return new VoidDoors();
 
                     case "shrine_samurai":
-                        return null;
+                        return new SamuraiSheath();
 
                     case "vein_eater":
                         return null;
@@ -83,6 +86,17 @@ namespace Game.Core
                         return null;
                 }
             }
+
+            // Before and after a tick of a dash of its own: what is struck and what stops it goes by the sheet's speed, and
+            // between the ticks its body may be elsewhere along the way.
+            public virtual void Dashes() { }
+            public virtual void Dashed() { }
+            public virtual Vec2? Struck => null;
+            // On its way at a pace that has to be told every tick (WorldHost's snapshots).
+            public virtual bool Rushing => false;
+
+            // Whether it runs to where its next planned dash begins (PlanRecall) rather than coming out there.
+            public virtual bool Runs(Vec2 to, bool again) => false;
 
             internal void Keep(Hazard hazard, BossBeat beat, int run)
             {

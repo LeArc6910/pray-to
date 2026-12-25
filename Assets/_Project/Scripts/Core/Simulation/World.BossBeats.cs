@@ -107,7 +107,7 @@ namespace Game.Core
             UltimateBlow(boss, score, beat, run);
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
-            void Lay(Vec2 at, Vec2 way, float size, float width)
+            void Lay(Vec2 at, Vec2 way, float size, float width, HazardShape? shape = null)
             {
                 (size, width) = Slimmed(boss, score.Attack, beat, size, width);
                 if (goal is Vec2 end) size = Math.Min(size, Vec2.Distance(at, end) + (beat.Aim == BeatAim.Lamp ? PastLamp : PastQuill));
@@ -119,7 +119,7 @@ namespace Game.Core
                     boss.Rides.Add(new TwinRide { From = at, To = score.End, Starts = lands - Ticks(RideSeconds), Lands = lands });
                 }
                 var (hand, cause, index) = LaidBy(boss, score.Attack, beat);
-                var hazard = AddHazard(hand, cause, beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
+                var hazard = AddHazard(hand, cause, shape ?? beat.Shape, at, way, size, width, Math.Max(1, (int)MathF.Round(score.Attack.Damage * beat.Share)), lands);
                 hazard.Beat = index;
                 hazard.Shelters = hand != boss;
                 if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
@@ -164,7 +164,7 @@ namespace Game.Core
                         float place = i - (beat.Count - 1) / 2f;
                         var way = Vec2.FromAngle(angle + place * beat.Fan * MathF.PI / 180);
                         Lay(spot.At + way * (beat.Out + beat.Grow * run) + new Vec2(-way.Y, way.X) * beat.Gap * place, way,
-                            spot.Size > 0 ? spot.Size : beat.Size, spot.Width > 0 ? spot.Width : beat.Width);
+                            spot.Size > 0 ? spot.Size : beat.Size, spot.Width > 0 ? spot.Width : beat.Width, spot.Shape);
                     }
                 }
                 return;
@@ -188,7 +188,7 @@ namespace Game.Core
             void LayRun(Vec2 spot, float aim, int turn, float across)
             {
                 float angle = aim + score.Side * (beat.Turn + beat.Spin * turn) * MathF.PI / 180;
-                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze;
+                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Arc;
                 for (int i = 0; i < beat.Count; i++)
                 {
                     float place = i - (beat.Count - 1) / 2f;

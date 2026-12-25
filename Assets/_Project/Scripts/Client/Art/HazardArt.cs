@@ -28,6 +28,8 @@ namespace Game.Client
         Band,
         // A ring with a gap (R4b, the void lord's star maze, World.MazeGap degrees round the angle).
         Gapped,
+        // A crescent: World.ArcSpan degrees of a ring round the angle (the shrine samurai's cuts).
+        Arc,
     }
 
     // What the floor a blow lands on throws up.
@@ -161,7 +163,8 @@ namespace Game.Client
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Gapped:
-                    // Its gap must be where the host has it: whole degrees.
+                case HazardForm.Arc:
+                    // Its gap (and a crescent's ends) must be where the host has it: whole degrees.
                     second = Math.Min(across / 2 - 3, Math.Max(0, (int)Math.Round(width * TileArt.Size / 2f) * 2));
                     break;
                 case HazardForm.Cone:
@@ -224,6 +227,15 @@ namespace Game.Client
                             mid = Math.Abs(2 * along - 1);
                             break;
                         }
+                        case HazardForm.Arc:
+                        {
+                            // Filled and struck from one end to the other, as the sword goes.
+                            float off = Off((float)Math.Atan2(wy, wx) - turn), span = World.ArcSpan * (float)Math.PI / 360;
+                            inside = Math.Max(Math.Max(d - r, inner - d), (Math.Abs(off) - span) * d);
+                            along = blow = (off + span) / (2 * span);
+                            mid = Math.Abs(2 * (d - inner) / Math.Max(1, r - inner) - 1);
+                            break;
+                        }
                         case HazardForm.Donut:
                         {
                             float band = Math.Max(1, r - inner);
@@ -267,7 +279,8 @@ namespace Game.Client
             }
             if (maxX < 0) minX = minY = maxX = maxY = reach;
             int w = maxX - minX + 1, h = maxY - minY + 1;
-            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : form == HazardForm.Band ? length : r;
+            float extent = form == HazardForm.Donut || form == HazardForm.Gapped ? r - inner : form == HazardForm.Band ? length
+                : form == HazardForm.Arc ? (r + inner) / 2 * World.ArcSpan * (float)Math.PI / 180 : r;
             var field = new HazardField
             {
                 Width = w,
@@ -300,6 +313,17 @@ namespace Game.Client
                         float a = i * 2 * (float)Math.PI / n;
                         if (form == HazardForm.Gapped && Math.Abs(Off(a - turn)) < World.MazeGap * (float)Math.PI / 360) continue;
                         field.Spine.Add((ox + (float)Math.Cos(a) * at, oy - (float)Math.Sin(a) * at, (r - inner) * 0.55f, 3));
+                    }
+                    break;
+                }
+                case HazardForm.Arc:
+                {
+                    float at = (r + inner) / 2, span = World.ArcSpan * (float)Math.PI / 180;
+                    int n = Math.Clamp((int)Math.Round(span * at / 24), 3, 12);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = turn + span * ((i + 0.5f) / n - 0.5f);
+                        field.Spine.Add((ox + (float)Math.Cos(a) * at, oy - (float)Math.Sin(a) * at, (r - inner) * 0.55f + 2, 3));
                     }
                     break;
                 }
@@ -580,6 +604,39 @@ namespace Game.Client
             }
 
             int At(int x, int y) => x < w && y < h ? field.Depth[y * w + x] : 0;
+        }
+
+        // What a stroke of Shigure's leaves instead of soot: the blossom on the floor blown clear of the middle of it and
+        // lying in a drift along both its edges, thinning inward. No black, so a floor she has cut all over stays light and
+        // the next warning reads on it.
+        public static void PetalScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            int w = field.Width, h = field.Height;
+            Array.Clear(buffer, 0, w * h * 4);
+            Rgba shade = new Rgba(24, 12, 22, 255), deep = new Rgba(196, 92, 136, 255), petal = new Rgba(244, 164, 196, 255), pale = new Rgba(255, 224, 234, 255);
+            // A petal is two or three pixels, one at most in each cell of three.
+            for (int cy = 0; cy + 3 <= h; cy += 3)
+            {
+                for (int cx = 0; cx + 3 <= w; cx += 3)
+                {
+                    int x = cx + (int)(PixelNoise.Hash(cx, cy, seed + 11) % 2), y = cy + (int)(PixelNoise.Hash(cx, cy, seed + 13) % 2);
+                    int depth = field.Depth[y * w + x];
+                    if (depth < 2) continue;
+                    float drift = PixelNoise.Value(cx / 12, cy / 12, seed + 17), odds = depth < 9 ? 0.25f + 0.5f * drift : depth < 18 ? 0.05f + 0.22f * drift : 0.05f;
+                    if (PixelNoise.Value(cx, cy, seed + 19) > odds) continue;
+                    bool lying = PixelNoise.Hash(cx, cy, seed + 23) % 2 == 0;
+                    var body = PixelNoise.Hash(cx, cy, seed + 29) % 4 == 0 ? pale : petal;
+                    Dot(x, y + 1, shade, 0.35f);
+                    Dot(x + 1, y + 1, lying ? shade : deep, lying ? 0.35f : 0.85f);
+                    Dot(x, y, body, 0.9f);
+                    if (lying) Dot(x + 1, y, deep, 0.85f);
+                }
+            }
+
+            void Dot(int x, int y, Rgba c, float alpha)
+            {
+                if (x < w && y < h && field.Depth[y * w + x] > 0) Put(buffer, ((flip ? h - 1 - y : y) * w + x) * 4, c, alpha);
+            }
         }
 
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);

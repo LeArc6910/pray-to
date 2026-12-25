@@ -61,7 +61,7 @@ namespace Game.Core.Tests
             {
                 ("cave_warden", "rockfall", AttackShape.Circle), ("crystal_queen", "prison", AttackShape.Circle), ("lava_titan", "rift", AttackShape.Cross),
                 ("void_lord", "event_collapse", AttackShape.Beats), ("tide_serpent", "abyss_roar", AttackShape.Burrow), ("antlion", "swallow", AttackShape.Burrow),
-                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Charge),
+                ("mad_general", "ghost_cavalry", AttackShape.Wave), ("crown_wraith", "procession", AttackShape.Line), ("shrine_samurai", "renka", AttackShape.Beats),
             };
             foreach (var (bossId, id, shape) in expected)
             {
@@ -71,12 +71,15 @@ namespace Game.Core.Tests
                 Assert.AreEqual(shape, attack.Shape, id);
                 CollectionAssert.AreEqual(new[] { 2, 3 }, attack.Phases, id + ": from the second phase on (2026-11-29: the third too)");
                 Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(attack), id);
-                // The procession and the lotus flashes wind up longer since finisher review B (lances thrown in turn, lanes shown in turn).
-                Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
+                // The procession winds up longer since finisher review B (lances thrown in turn). The lotus flashes are marked
+                // beat by beat instead (boss_beats.csv).
+                if (shape == AttackShape.Beats) Assert.GreaterOrEqual(attack.Beats.Min(b => b.Tell), 0.8f, id + ": every beat of it warned of");
+                else Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
             // What each needs of the sheet: the rockfall raises pillars and comes thrice; the rift leaves cracks; the
             // collapse pushes out of its safe middle; the swallow chases and leaves a pit; the cavalry is three ranks with
-            // gaps; the procession is copied by images; the lotus flashes come from the rim, three runs.
+            // gaps; the procession is copied by images; the lotus flashes are one, two and three cuts,
+            // each lot of them followed by the lotuses.
             var warden = Bosses.Shipped.Find("cave_warden").Attacks.Single(a => a.Id == "rockfall").ForPhase(2);
             Assert.AreEqual(PoolKind.Pillar, warden.Pool);
             Assert.AreEqual(2, warden.Repeat);
@@ -97,9 +100,8 @@ namespace Game.Core.Tests
             Assert.Greater(cavalry.Width, 0, "each rank has a gap");
             Assert.AreEqual(3, Bosses.Shipped.Find("crown_wraith").Attacks.Single(a => a.Id == "procession").ForPhase(2).Heralds);
             var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka").ForPhase(2);
-            Assert.IsTrue(renka.Rim);
-            Assert.IsTrue(renka.Recall);
-            Assert.AreEqual(3, renka.Count);
+            CollectionAssert.AreEqual(new[] { "cutren1", "lotus1", "cutren2", "lotus2", "heart2", "cutren3", "lotus3", "heart3" }, renka.Beats.OrderBy(b => b.At).Select(b => b.Id));
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, renka.Beats.Where(b => b.Id.StartsWith("cutren")).OrderBy(b => b.At).Select(b => b.Again));
         }
 
         [Test]

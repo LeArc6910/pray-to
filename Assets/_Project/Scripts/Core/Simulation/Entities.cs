@@ -1206,6 +1206,10 @@ namespace Game.Core
         internal World.BeatScore Score { get; set; }
         // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
         internal World.BossDevice Device { get; set; }
+        // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).
+        public Vec2 Strikes => State == BossState.Charge && Device?.Struck is Vec2 at ? at : Position;
+        // Too quick for a snapshot every other tick (BossDevice.Rushing).
+        public bool Rushing => !IsDead && Device != null && Device.Rushing;
         internal bool Deviceless { get; set; }
         // The pair of the gate's (World.BossTwin.Marks.cs): their colours on the ground, kept by the first; the slides to come;
         // where they stand about the middle with the cord between them, and which way round they go.
@@ -1492,6 +1496,9 @@ namespace Game.Core
         // N8 (Docs/EndgameBosses.md): a moving floor, a ring from Width out to Size that carries whoever stands on it
         // round its middle, counterclockwise with Direction's X above nought, else clockwise (World.BeltStep).
         Belt,
+        // A crescent (the shrine samurai's cuts): of a ring from Width out to Size, only the World.ArcSpan degrees round
+        // Direction. Position is the middle of the ring it is cut from.
+        Arc,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1689,6 +1696,11 @@ namespace Game.Core
                     if (distance < 1e-4f) return true;
                     float off = MathF.Acos(Math.Clamp(Vec2.Dot(offset / distance, Direction), -1, 1)) * 180 / MathF.PI;
                     return off > World.MazeGap / 2 - MathF.Asin(Math.Min(1, radius / distance)) * 180 / MathF.PI;
+                case HazardShape.Arc:
+                    if (distance > Size + radius || distance < Width - radius) return false;
+                    if (distance < 1e-4f) return true;
+                    float from = MathF.Acos(Math.Clamp(Vec2.Dot(offset / distance, Direction), -1, 1)) * 180 / MathF.PI;
+                    return from <= World.ArcSpan / 2 + MathF.Asin(Math.Min(1, radius / distance)) * 180 / MathF.PI;
                 case HazardShape.Cone:
                     if (distance > Size + radius) return false;
                     return distance < 1e-4f || Vec2.Dot(offset / distance, Direction) >= MathF.Cos(Width * 0.5f * MathF.PI / 180f);

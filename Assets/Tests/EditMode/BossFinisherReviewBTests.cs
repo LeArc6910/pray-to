@@ -118,21 +118,24 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheOugiCutsRoundItselfAndThenAllButItsSide()
+        public void TheOugiDrawsItsFlowerAcrossTheWholeFloorAndOpensAllOfItAtEachSheathing()
         {
             var samurai = Bosses.Shipped.Find("shrine_samurai");
             var ougi = samurai.Attacks.Single(a => a.Id == "ougi");
             Assert.AreEqual(AttackShape.Circle, ougi.Shape);
             Assert.AreEqual(AttackTarget.Self, ougi.Target);
-            var ring = ougi.FollowUp;
-            Assert.AreEqual("ougi_ring", ring.Id);
-            Assert.AreEqual(AttackShape.Ring, ring.Shape);
-            Assert.AreEqual(0, ring.Weight, "it only follows");
-            Assert.AreEqual(HitKind.Ultimate, DamageBands.KindOf(ring));
-            // Out of the first, back in for the second: the second's safe middle is inside the first's reach.
-            Assert.Less(ring.Radius, ougi.Radius - 1);
-            Assert.GreaterOrEqual(ring.Length, 12, "the second reaches the whole floor");
-            Assert.That(ougi.FollowDelay, Is.InRange(0.6f, 0.8f));
+            Assert.IsFalse(ougi.Beats.Any(b => b.Shape == HazardShape.Ring), "no ring to stand in the middle of");
+            var cuts = ougi.Beats.Where(b => b.Id.StartsWith("cut")).ToList();
+            CollectionAssert.AreEqual(new[] { 3, 3, 2 }, cuts.Select(b => b.Again).ToArray());
+            Assert.IsTrue(cuts.All(b => b.Size >= 24), "from rim to rim");
+            // Three times: the cuts, one after another, then all that hang at once, far wider, and only once they are cut.
+            for (int act = 1; act <= 3; act++)
+            {
+                var open = ougi.Beats.Where(b => b.Id.StartsWith("open") && b.Id.EndsWith(act.ToString())).ToList();
+                Assert.AreEqual(1, open.Select(b => b.FirstLands).Distinct().Count());
+                Assert.Greater(open[0].FirstLands, cuts[act - 1].FirstLands + cuts[act - 1].Every * (cuts[act - 1].Again - 1));
+                Assert.Greater(open.Min(b => b.Width), cuts[act - 1].Width * 1.4f);
+            }
         }
 
         [Test]

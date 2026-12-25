@@ -585,16 +585,18 @@ namespace Game.Client
             if (!Feel.Bits || UnityEngine.Random.value > 0.2f + 0.2f * phase) return;
             float high = _camera.orthographicSize, wide = high * _camera.aspect;
             var middle = _camera.transform.position - _root.transform.position;
+            // In from the side the wind comes from (World.BlossomWind: it carries her hanging cuts the same way).
+            float from = _samuraiWind.X < 0 ? 1 : -1;
             var at = UnityEngine.Random.value < 0.6f
-                ? new Vector3(middle.x + UnityEngine.Random.Range(-wide, wide + 2), middle.y + high + 0.5f, 0)
-                : new Vector3(middle.x + wide + 0.5f, middle.y + UnityEngine.Random.Range(-high, high), 0);
+                ? new Vector3(middle.x + from * UnityEngine.Random.Range(-wide, wide + 2), middle.y + high + 0.5f, 0)
+                : new Vector3(middle.x + from * (wide + 0.5f), middle.y + UnityEngine.Random.Range(-high, high), 0);
             var petal = Renderer(_root.transform, "Petal", PetalSprites[UnityEngine.Random.value < 0.2f ? 2 : UnityEngine.Random.value < 0.6f ? 0 : 1], Color.white);
             petal.transform.localPosition = at;
             petal.sortingOrder = 19300;
             float speed = UnityEngine.Random.Range(0.8f, 1.4f);
             _bits.Add(new Bit
             {
-                Renderer = petal, Velocity = new Vector3(-1.3f, -1f, 0) * speed, Color = new Color(1, 1, 1, 0.85f),
+                Renderer = petal, Velocity = At3(_samuraiWind.Normalized) * (1.6f * speed), Color = new Color(1, 1, 1, 0.85f),
                 Life = (2 * high + 1) / speed + 1, Drag = 0, Sway = 0.9f, Spin = UnityEngine.Random.Range(-180f, 180f),
                 Phase = UnityEngine.Random.Range(0, Mathf.PI * 2), Tumble = true, LateFade = true,
             });
@@ -605,11 +607,19 @@ namespace Game.Client
         // They are spaced by distance, not by time (2026-11-13): a dash leaves an even row of them however the frames
         // fall, and the stretch it covers while the picture stops for the draw is filled in.
         const float EchoGap = 0.55f;
+        // The quickest of its runs takes it ten tiles in a frame of a slow screen: farther apart then, so many at most, and
+        // the way it came is still one unbroken row.
+        const float EchoWidest = 1.25f;
+        const int EchoesInOne = 9, MostEchoes = 22;
 
-        void Echo(Body body)
+        // (At a place it passed this very frame, so far from where it stands now.)
+        // Apart: she is only going over to her next line. Fewer of them, each to be made out as her, and longer there.
+        const float EchoApart = 0.95f, EchoStays = 1.7f;
+
+        void Echo(Body body, Vector3 off = default, bool apart = false)
         {
             if (WhiteOf(body) == null) return;
-            var now = body.Shape.transform.position - _root.transform.position;
+            var now = body.Shape.transform.position - _root.transform.position + off;
             if (!body.Echoing)
             {
                 body.Echoing = true;
@@ -619,9 +629,15 @@ namespace Game.Client
             }
             var step = now - body.EchoFrom;
             float distance = step.magnitude;
-            int count = Mathf.Min(12, Mathf.FloorToInt(distance / EchoGap));
-            for (int k = 1; k <= count; k++) Ghost(body, body.EchoFrom + step * (k * EchoGap / distance));
-            if (count > 0) body.EchoFrom = distance > 12 * EchoGap ? now : body.EchoFrom + step * (count * EchoGap / distance);
+            float gap = Mathf.Clamp(distance / EchoesInOne, apart ? EchoApart : EchoGap, EchoWidest), stays = apart ? EchoSeconds * EchoStays : EchoSeconds;
+            int count = Mathf.Min(MostEchoes, Mathf.FloorToInt(distance / gap));
+            // Out from the tail: the nearer to it they were left, the clearer they are and the longer they stay.
+            for (int k = 1; k <= count; k++)
+            {
+                float near = count < 4 ? 1 : k / (float)count;
+                Ghost(body, body.EchoFrom + step * (k * gap / distance), count < 4 ? stays : Mathf.Lerp(0.65f, 1.35f, near) * stays, Mathf.Lerp(0.3f, 1, near));
+            }
+            if (count > 0) body.EchoFrom = distance > MostEchoes * gap ? now : body.EchoFrom + step * (count * gap / distance);
             if (Time.time < body.EchoAt) return;
             body.EchoAt = Time.time + 0.05f;
             Petals(body.Position + new Vector3(0, 0.4f, 0), body.LastPosition - body.Position, 1, 1.2f, 0.9f);
@@ -638,7 +654,9 @@ namespace Game.Client
             return body.Glow.sprite;
         }
 
-        void Ghost(Body body, Vector3 at)
+        const float EchoSeconds = 0.34f;
+
+        void Ghost(Body body, Vector3 at, float life = EchoSeconds, float clear = 1)
         {
             body.Echoes++;
             var color = (body.Echoes % 3) switch
@@ -647,11 +665,12 @@ namespace Game.Client
                 1 => new Color(1f, 0.62f, 0.78f, 0.58f),
                 _ => new Color(0.95f, 0.35f, 0.58f, 0.5f),
             };
+            color.a *= clear;
             var ghost = Renderer(_root.transform, "Afterimage", body.Glow.sprite, color);
             ghost.transform.localPosition = at;
             ghost.flipX = body.Shape.flipX;
             ghost.sortingOrder = body.Shape.sortingOrder - 1;
-            _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = 0.34f });
+            _bits.Add(new Bit { Renderer = ghost, Velocity = Vector3.zero, Color = color, Life = life });
         }
 
         // Things to happen a moment later: the cut opening along a line already drawn.
@@ -677,6 +696,11 @@ namespace Game.Client
             int sector = SectorOf(facing);
             var pose = SamuraiPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % SamuraiArt.FramesOf(SamuraiPose.Idle);
+            _samuraiWind = World.BlossomWind(Mathf.Clamp(body.BossPhase, 1, 3));
+            if (!dead && body.BossState != BossState.Dormant) _samuraiThere = Time.time;
+            TrackSamuraiBlows();
+            // Asked also while it runs its lines: the sheathing clicks on the way (WorldView.ShrineSamurai.cs).
+            bool stroke = !dead && body.BossState != BossState.Roar && body.BossState != BossState.Stun && body.BossState != BossState.Charge && !Entering(body) && SamuraiStrokePose(body, facing, ref sector, ref pose, ref frame);
             int Through(SamuraiPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SamuraiArt.FramesOf(p)), 0, SamuraiArt.FramesOf(p) - 1);
             if (dead)
             {
@@ -699,8 +723,22 @@ namespace Game.Client
                 // The dash of a cut: low, the blade out and trailing. Darting in between attacks it runs as low but
                 // with the blade still home and the hand on the hilt (2026-11-13: the blade no longer comes and goes
                 // with every dart).
-                pose = body.BossState == BossState.Charge ? SamuraiPose.Dash : SamuraiPose.Rush;
+                // Running the line it cuts, the blade is out as in a dash of its own.
+                pose = body.BossState == BossState.Charge || SamuraiCutsAsItRuns() ? SamuraiPose.Dash : SamuraiPose.Rush;
+                sector = SectorOf(facing);
                 frame = Mathf.FloorToInt(Time.time * 32) % SamuraiArt.FramesOf(pose);
+            }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its own flower fell on it (World.SamuraiBrokenSeconds): down on a knee over its own blade.
+                pose = SamuraiPose.Broken;
+                float down = SamuraiArt.BrokenFall * SamuraiArt.FrameSeconds(pose, 0);
+                frame = since < down ? Mathf.FloorToInt(since / SamuraiArt.FrameSeconds(pose, 0)) : SamuraiArt.BrokenFall
+                    + Mathf.FloorToInt((since - down) / SamuraiArt.FrameSeconds(pose, SamuraiArt.BrokenFall)) % (SamuraiArt.FramesOf(pose) - SamuraiArt.BrokenFall);
+            }
+            else if (stroke)
+            {
+                // The blade out for every beat, and home for the one that opens them (WorldView.ShrineSamurai.cs).
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -795,6 +833,7 @@ namespace Game.Client
         // While it winds up, petals stir round it; dashing, it leaves afterimages; out of a dash, the line it cut.
         void SamuraiExtras(Body body, EntityView view)
         {
+            SamuraiOverItsCuts(body);
             var attack = view.BossAttack;
             float since = Time.time - body.BossSince;
             bool puff = Time.time >= body.DustAt;
@@ -836,7 +875,7 @@ namespace Game.Client
             // Petals on the air all through the fight, thicker each phase.
             if (puff) PetalWind(Mathf.Clamp(body.BossPhase, 1, 3));
             // The blade home: the guard clicks against the scabbard's mouth.
-            if (view.BossState == BossState.Recover && attack != null && since >= NotoDone && !body.Clicked)
+            if (view.BossState == BossState.Recover && attack != null && since >= NotoDone && !body.Clicked && attack.Beats.Count == 0)
             {
                 body.Clicked = true;
                 var hip = feet + body.Hip;
@@ -849,11 +888,39 @@ namespace Game.Client
             if (view.BossState != BossState.Recover) body.Clicked = false;
             // Darting in, or dashing: streaks behind it.
             var moved = body.Position - body.LastPosition;
-            bool darting = moved.magnitude / Mathf.Max(1e-3f, Time.deltaTime) > DartSpeed;
+            // Every turn this frame took it round (WorldClient.RunnerWay), and then where it is.
+            _samuraiWent.Clear();
+            _client.RunnerWay(view.Id, _samuraiWent);
+            float went = 0;
+            var last = body.LastPosition;
+            foreach (var turn in _samuraiWent)
+            {
+                went += (At3(turn) - last).magnitude;
+                last = At3(turn);
+            }
+            float pace = (went + (feet - last).magnitude) / Mathf.Max(1e-3f, Time.deltaTime);
+            bool darting = pace > DartSpeed;
             if (darting || view.BossState == BossState.Charge) SpeedLines(feet, moved);
             // Afterimages all along a dash or a dart (2026-11-12, the person: "leave afterimages on the dash").
-            if (darting || view.BossState == BossState.Charge) Echo(body);
+            last = body.LastPosition;
+            if (darting || view.BossState == BossState.Charge)
+            {
+                foreach (var turn in _samuraiWent)
+                {
+                    Echo(body, At3(turn) - feet, Crosses(At3(turn) - last));
+                    SamuraiTrail(At3(turn), At3(turn) - last, pace, darting);
+                    last = At3(turn);
+                }
+                Echo(body, default, Crosses(feet - last));
+            }
             else body.Echoing = false;
+            bool Crosses(Vector3 piece)
+            {
+                if (!darting || view.BossState == BossState.Charge || !SamuraiCrosses(piece)) return false;
+                _samuraiCrossed = Time.time;
+                return true;
+            }
+            SamuraiTrail(feet, feet - last, pace, darting);
             // The ultimate's wind-up dims the room: the shared finisher frame now (WorldView.Finisher.cs).
             if (view.BossState == BossState.Charge)
             {
@@ -862,12 +929,14 @@ namespace Game.Client
                     body.Dashing = true;
                     body.DashFrom = feet;
                 }
+                _samuraiRan = feet;
             }
             else if (body.Dashing)
             {
                 // Out of the dash: the line it cut, and the cut opening along it a beat later.
                 body.Dashing = false;
-                Cut(body.DashFrom + new Vector3(0, 0.5f, 0), feet + new Vector3(0, 0.5f, 0), 1.2f);
+                if (attack != null && attack.Beats.Count > 0) HangDash(body, _samuraiRan);
+                else Cut(body.DashFrom + new Vector3(0, 0.5f, 0), feet + new Vector3(0, 0.5f, 0), 1.2f);
             }
         }
 
@@ -876,9 +945,9 @@ namespace Game.Client
         {
             // A long lunge into the cut and a white flash of the whole screen.
             body.LungeReach = 6;
-            ScreenFlash(new Color(1, 1, 1, 0.35f), 0.09f);
+            ScreenFlash(new Color(1, 1, 1, 0.35f * Press(SoftFlash)), 0.09f);
             if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, DrawStop);
-            _shake = Mathf.Max(_shake, 0.18f);
+            _shake = Mathf.Max(_shake, 0.18f * Press(SoftShake));
             Hear(Sound.Heavy, body.Position, 1);
             Hear(Sound.Crit, body.Position, 0.6f);
             // Blossom blown off the draw: a few petals only, and those thrown back behind it, so the blade stays clear
@@ -929,7 +998,7 @@ namespace Game.Client
                     if (i % 2 == 0) Petals(at, normal * (i % 4 == 0 ? 1 : -1), 1, 3.2f, 1.2f, 0.2f);
                 }
                 AddFlash(middle, Mathf.Min(2.4f, length * 0.35f) * heavy, PetalColor, FlashKind.Burst);
-                _shake = Mathf.Max(_shake, 0.16f * heavy);
+                _shake = Mathf.Max(_shake, 0.16f * heavy * Press(SoftShake));
                 Hear(Sound.Hit, middle, 0.8f);
             });
         }
@@ -972,7 +1041,7 @@ namespace Game.Client
                 }
                 var heart = at + along.normalized * (radius * 0.85f);
                 AddFlash(heart, Mathf.Min(2.4f, radius * 0.6f) * heavy, PetalColor, FlashKind.Burst);
-                _shake = Mathf.Max(_shake, 0.2f * heavy);
+                _shake = Mathf.Max(_shake, 0.2f * heavy * Press(SoftShake));
                 Hear(Sound.Hit, heart, 0.9f);
             });
         }
@@ -1029,7 +1098,8 @@ namespace Game.Client
         bool SamuraiLanded(HazardState hazard)
         {
             var attack = AttackOf(hazard);
-            if (attack == null || _bossInView.Id != "shrine_samurai") return false;
+            if (attack == null || BlowOf(hazard).Boss != SamuraiId) return false;
+            if (BeatOf(hazard) is BossBeat beat) return SamuraiBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var across = new Vector3(-along.y, along.x, 0);

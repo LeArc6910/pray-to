@@ -86,6 +86,7 @@ namespace Game.Client
             HazardShape.Cone => HazardArt.Field(HazardForm.Cone, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Line => HazardArt.Field(HazardForm.Band, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Maze => HazardArt.Field(HazardForm.Gapped, hazard.Size, hazard.Width, hazard.Direction.Angle),
+            HazardShape.Arc => HazardArt.Field(HazardForm.Arc, hazard.Size, hazard.Width, hazard.Direction.Angle),
             _ => HazardArt.Field(HazardForm.Circle, hazard.Size, 0, 0),
         };
 
@@ -272,6 +273,7 @@ namespace Game.Client
             if (BlowOf(hazard).Boss == KnightId) KnightArt.StoneScar(field, hazard.Id, scar.Buffer, true);
             else if (_bossInView?.Id == SilkMotherId) HazardArt.WebScar(field, hazard.Id, scar.Buffer, true);
             else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
+            else if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
@@ -358,6 +360,12 @@ namespace Game.Client
                 {
                     // Out of the band both ways: inward from its inner edge, outward from its outer.
                     float angle = t * Mathf.PI * 2;
+                    var out_ = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
+                    return n % 2 == 0 ? (at + out_ * hazard.Size, out_) : (at + out_ * hazard.Width, -out_);
+                }
+                case HazardShape.Arc:
+                {
+                    float angle = facing + (t - 0.5f) * World.ArcSpan * Mathf.Deg2Rad;
                     var out_ = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
                     return n % 2 == 0 ? (at + out_ * hazard.Size, out_) : (at + out_ * hazard.Width, -out_);
                 }

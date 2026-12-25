@@ -311,7 +311,12 @@ namespace Game.Core
                 case BossState.Charge:
                     if (boss.Attack?.Shape == AttackShape.Pass && boss.Attack.Beats.Count > 0) Cross(boss);
                     else if (boss.Attack?.Shape == AttackShape.Pass) Pass(boss);
-                    else Charge(boss);
+                    else
+                    {
+                        boss.Device?.Dashes();
+                        Charge(boss);
+                        boss.Device?.Dashed();
+                    }
                     break;
 
                 case BossState.Enter:
@@ -1392,6 +1397,31 @@ namespace Game.Core
         // How far a remembered run may be put aside from its lane in a tick before it stops (World.Charge).
         const float LaneSlip = 0.02f;
 
+        static bool KeepLane(Boss boss, Vec2 before, Vec2 step)
+        {
+            if (!boss.Attack.Recall || Vec2.Distance(boss.Position, before + step) <= LaneSlip) return false;
+            boss.Position = before + boss.ChargeDirection * Math.Max(0, Vec2.Dot(boss.Position - before, boss.ChargeDirection));
+            return true;
+        }
+
+        // A dash from where the boss stands, at the sheet's speed: where it is each tick until something stops it.
+        List<Vec2> TrackOf(Boss boss)
+        {
+            var (at, facing) = (boss.Position, boss.Facing);
+            var track = new List<Vec2> { at };
+            var step = boss.ChargeDirection * (boss.Attack.Speed * TickSeconds);
+            bool blocked = false;
+            for (int left = Math.Max(1, boss.StateTicks); left > 0 && !blocked; left--)
+            {
+                var before = boss.Position;
+                MoveBoss(boss, step);
+                blocked = KeepLane(boss, before, step) || Vec2.Distance(before, boss.Position) < step.Length * 0.3f;
+                track.Add(boss.Position);
+            }
+            (boss.Position, boss.Facing) = (at, facing);
+            return track;
+        }
+
         void Charge(Boss boss)
         {
             var attack = boss.Attack;
@@ -1402,8 +1432,7 @@ namespace Game.Core
             Shed(boss, attack, Vec2.Distance(before, boss.Position));
             // A remembered run keeps to the lane it showed (2026-11-29, the person: "표시했던 길로"): where the rim or a
             // wall would turn it aside it stops there, rather than slide along the rim out of its lane.
-            bool offLane = attack.Recall && Vec2.Distance(boss.Position, before + step) > LaneSlip;
-            if (offLane) boss.Position = before + boss.ChargeDirection * Math.Max(0, Vec2.Dot(boss.Position - before, boss.ChargeDirection));
+            bool offLane = KeepLane(boss, before, step);
 
             foreach (var player in _players)
             {

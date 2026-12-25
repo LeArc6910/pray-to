@@ -21,6 +21,8 @@ namespace Game.Core
         public const byte Riven = 7;
         // A peg of the silk mother's, a thread running from it to whoever is nearest (World.SilkMother.cs).
         public const byte Silk = 6;
+        // Cut through and not yet come apart (the shrine samurai): nothing by itself (World.ShrineSamurai.cs).
+        public const byte Severed = 8;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

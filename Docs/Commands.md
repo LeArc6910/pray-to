@@ -104,6 +104,8 @@ dotnet run --project DevTools/CoreSandbox -- --traps 1,2,3
 dotnet run --project DevTools/ArtPreview
 # 보스 하나의 움직임만 다시(anim/의 GIF, 프레임표, 연속성 보고서. general, warden, antlion, serpent, titan, voidlord, wraith, crystal_queen, spider, knight, samurai, vein_eater. serpent·wraith는 전체 패턴 serpent_patterns.gif·crown_wraith_patterns.gif도. voidlord는 공허의 군주, 전체 패턴 void_lord_patterns.gif도). hero는 주인공의 무기별 모션(hero_*), entrances는 여섯 보스의 입장만, arenas는 아레나 그림만(arenas.png, arenas_unlit.png, arenas_world.png, arenas/), skillfx는 스킬 이펙트만(skillfx/의 클래스별 프레임표·GIF, Docs/SkillEffects.md), monsterfx는 일반 몬스터의 예고와 이펙트만(monsterfx/의 종별 프레임표·GIF, Docs/Combat.md 몬스터의 공격 시트)
 dotnet run --project DevTools/ArtPreview -- --only spider
+# 음악만 WAV로 쓰고 이음매를 점검(이름 앞부분을 적으면 그 곡만, out/music/)
+dotnet run --project DevTools/ArtPreview -- --only music boss_shrine_samurai
 # 보스 평타의 전조 세기: 쉬는 자세와 전조의 실루엣 변화(out/anim/tells.txt, Docs/BossRedesign.md 9절)
 dotnet run --project DevTools/ArtPreview -- --only tells
 # 몸의 틈 점검: 모든 보스·몬스터의 모든 프레임에서 몸 안에 생긴 투명한 틈(anim/gaps.txt, gaps_<이름>.png, Docs/Bosses.md 몸의 틈)
@@ -177,6 +179,8 @@ dotnet run --project DevTools/ArtPreview -- --only title
 dotnet run --project DevTools/ArtPreview -- --only weapons
 # 무기 점검: 무기마다 연타 1~3단의 호·탄 그림, 휘두르기·맞힘 소리, 손에 든 그림, 종류의 동작·느낌(out/weapon_audit.md, 빠지면 실패). Docs/WeaponAudit.md
 dotnet run --project DevTools/ArtPreview -- --only weaponaudit
+# 필살기 이름 글자: 지금 시트의 필살기 이름마다 세 글씨체로 한 줄·두 줄(out/letters.png). 뒤에 이름을 적으면 그 이름만
+dotnet run --project DevTools/ArtPreview -- --only letters '연화 삼섬' '오의 천섬'
 # 무기 고유 기술: 종류마다 실제 이펙트 프로그램 네 순간(out/weapon_arts.png). Docs/Weapons.md 묶음 C
 dotnet run --project DevTools/ArtPreview -- --only weaponarts
 # 그림 린트만(몇 초): 외딴 픽셀·색 수·흔들림·쌍둥이를 세고 out/lint.md에 적는다. 기준(lint-baseline.txt)보다 늘면 실패
@@ -259,6 +263,12 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- gate_twins ['ice_lance,
 dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- <보스> --wide --out /tmp/persona
 python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/persona-mp4
 python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
+# 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
+dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
+# 움직임 줄이기를 켠 화면(--still)
+dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
+# 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)
+dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi,renka --phase 3 --fps 50 --sheet
 # 쓰러지는 모습도 찍기: 공격 자리에 fall(fall.gif)
 dotnet run --project DevTools/ArtPreview/PatternStage -- void_devourer fall --sheet
 # 역병 군단장: 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. 맞은 수에 썩은 바닥 피해는 넣지 않는다

@@ -288,7 +288,7 @@ namespace Game.Client
         readonly Dictionary<(int X, int Y), RotPatch> _rot = new Dictionary<(int X, int Y), RotPatch>();
         readonly HashSet<BossFloor> _rotRead = new HashSet<BossFloor>();
         static readonly List<(int X, int Y)> _rotGone = new List<(int X, int Y)>();
-        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f), SilkHealed = new Color(0.95f, 1, 0.95f);
+        static readonly Color RotHealed = new Color(0.72f, 1, 0.62f), RimeHealed = new Color(0.8f, 0.95f, 1), EmbersHealed = new Color(0.5f, 0.45f, 0.45f), CrackHealed = new Color(0.75f, 0.7f, 0.65f), SilkHealed = new Color(0.95f, 1, 0.95f), SeveredHealed = new Color(1f, 0.8f, 0.88f);
         int _rotTick = -1;
 
         // For the playtest: the tiles of it the host told of, and those drawn.
@@ -306,6 +306,7 @@ namespace Game.Client
         // A floor comes as a new object each time it changes, so it is read over only then.
         void DrawRot()
         {
+            if (_hung.Count > 0) DrawHungCuts();
             var floors = _client.BossFloors;
             bool changed = floors.Count != _rotRead.Count;
             foreach (var floor in floors) changed |= !_rotRead.Contains(floor);
@@ -317,13 +318,13 @@ namespace Game.Client
             }
             if (_rot.Count == 0)
             {
-                MarshalRotShown = FrostTiles = EmberTiles = CrackedTiles = 0;
+                MarshalRotShown = FrostTiles = EmberTiles = CrackedTiles = SeveredTiles = 0;
                 return;
             }
             int tick = Mathf.FloorToInt(Time.time * 4);
             bool turns = tick != _rotTick;
             _rotTick = tick;
-            int shown = 0, rimed = 0, burning = 0, cracked = 0;
+            int shown = 0, rimed = 0, burning = 0, cracked = 0, severed = 0;
             _rotGone.Clear();
             foreach (var pair in _rot)
             {
@@ -339,7 +340,7 @@ namespace Game.Client
                         _rotGone.Add(pair.Key);
                         continue;
                     }
-                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Silk ? SilkHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
+                    var light = IsSplit(patch.Kind) ? CrackHealed : patch.Kind == BossFloor.Silk ? SilkHealed : patch.Kind == BossFloor.Severed ? SeveredHealed : patch.Kind == BossFloor.Frost ? RimeHealed : patch.Kind == BossFloor.Embers ? EmbersHealed : RotHealed;
                     light.a = 1 - healing;
                     patch.Renderer.color = light;
                     continue;
@@ -347,6 +348,7 @@ namespace Game.Client
                 if (patch.Kind == BossFloor.Frost) rimed++;
                 else if (patch.Kind == BossFloor.Embers) burning++;
                 else if (IsSplit(patch.Kind)) cracked++;
+                else if (patch.Kind == BossFloor.Severed) severed++;
                 else if (patch.Kind != BossFloor.Silk) shown++;
                 if (age < 0.4f) patch.Renderer.color = new Color(1, 1, 1, alpha);
                 if (turns || patch.Renderer.sprite == null) patch.Renderer.sprite = RotSprite(patch.Kind, patch.Mask, patch.Variant, (tick + pair.Key.X * 3 + pair.Key.Y) & 3);
@@ -356,6 +358,7 @@ namespace Game.Client
             FrostTiles = rimed;
             EmberTiles = burning;
             CrackedTiles = cracked;
+            SeveredTiles = severed;
         }
 
         void ReadRot(IReadOnlyCollection<BossFloor> floors)
@@ -395,7 +398,7 @@ namespace Game.Client
             {
                 if (pair.Value.Healed >= 0 || spoilt.Contains(pair.Key)) continue;
                 pair.Value.Healed = Time.time;
-                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Silk || pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
+                if (glints++ % 5 == 0 && glints < 60) Chips(new Vector3(pair.Key.X + 0.5f, pair.Key.Y + 0.5f, 0), Vector3.up, pair.Value.Kind == BossFloor.Severed ? FxRamp.Blossom : pair.Value.Kind == BossFloor.Silk || pair.Value.Kind == BossFloor.Frost ? FxRamp.Mist : pair.Value.Kind == BossFloor.Embers ? FxRamp.Smoke : IsSplit(pair.Value.Kind) ? FxRamp.Smoke : FxRamp.Leaf, 1, 14, 60);
             }
         }
 
@@ -412,6 +415,7 @@ namespace Game.Client
                 : kind == BossFloor.Cracked ? KnightArt.CrackTile(mask, variant, frame)
                 : kind == BossFloor.Riven ? KnightArt.CrackTile(mask, variant)
                 : kind == BossFloor.Silk ? SpiderArt.PegTile(variant, frame)
+                : kind == BossFloor.Severed ? SamuraiArt.SeveredTile(mask, variant)
                 : GateTwinsArt.TintTile(kind == BossFloor.Embers, mask, variant, frame));
         }
     }

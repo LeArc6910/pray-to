@@ -8,8 +8,7 @@ namespace Game.Core.Tests
     // antlion's maw drags harder than a walk and only rolls get out; the storm brand bursts wider in water and runs
     // further; the prison's crystals burst as they rise and can be broken before the constellation; the vein eater's
     // raid is a plain blow in the third phase and its cave-in rains over two thirds of the arena; the silk mother's webs
-    // stay until the web burst; the black knight's leap comes down twice from the second phase; the lotus lanes are
-    // wider.
+    // stay until the web burst; the black knight's leap comes down twice from the second phase.
     public class FinisherReview2Tests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
@@ -242,59 +241,15 @@ namespace Game.Core.Tests
             }
         }
 
-        // ---- 5·6. The lotus lanes and the black knight's leap ----
+        // ---- 6. The black knight's leap (the lotus lanes, 5, are the samurai's own cuts since 2026-12-24: ShrineSamuraiTests) ----
 
         [Test]
-        public void TheLotusLanesAreHalfAgainAsWideAndTheLeapComesDownThreeTimes()
+        public void TheLeapComesDownThreeTimesFromTheSecondPhase()
         {
-            var renka = Bosses.Shipped.Find("shrine_samurai").Attacks.Single(a => a.Id == "renka");
-            Assert.AreEqual(3.4f * 1.5f, renka.Width, 0.01f);
             var leap = Bosses.Shipped.Find("black_knight").Attacks.Single(a => a.Id == "leap");
             // Twice from the second phase since 2026-11-29, and three times in one attack since it is his finisher.
             foreach (int phase in new[] { 2, 3 })
                 Assert.AreEqual(3, leap.ForPhase(phase).Beats.Count(b => b.InPhase(phase) && b.Id.StartsWith("knot")), $"phase {phase}");
-        }
-
-        [Test]
-        public void TheLotusRunsKeepToTheLanesTheyShowed()
-        {
-            // 2026-11-29, the person: the runs go down the lanes shown first. Every tick of every run the boss is on the
-            // lane shown for it, from its start along its way; at the far rim it stops rather than slide along it.
-            foreach (var at in new[] { new Vec2(0, -5), new Vec2(3, 2), new Vec2(-6, 1) })
-            {
-                var (world, boss, player) = Awake(Bosses.Shipped.Find("shrine_samurai"), Home + at);
-                boss.Phase = 2;
-                var renka = boss.Definition.Attacks.Single(a => a.Id == "renka").ForPhase(2);
-                Assert.IsTrue(world.ForceAttack(boss, "renka"));
-                var lanes = new System.Collections.Generic.List<Hazard>();
-                int runs = 0;
-                bool charging = false;
-                for (int i = 0; i < World.Ticks(8) && boss.Attack != null; i++)
-                {
-                    var before = boss.Position;
-                    foreach (var p in world.Players) p.Health = 100000;
-                    world.Step();
-                    if (runs == 3 && boss.State != BossState.Charge) break;
-                    foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Shape == HazardShape.Line && h.Damage == 0))
-                        if (!lanes.Contains(h)) lanes.Add(h);
-                    if (boss.State != BossState.Charge) { charging = false; continue; }
-                    if (!charging) runs++;
-                    charging = true;
-                    Assert.LessOrEqual(runs, lanes.Count, "each run was shown first");
-                    var lane = lanes[runs - 1];
-                    foreach (var spot in new[] { before, boss.Position })
-                    {
-                        var off = spot - lane.Position;
-                        float along = Vec2.Dot(off, lane.Direction);
-                        float aside = MathF.Abs(Vec2.Dot(off, new Vec2(-lane.Direction.Y, lane.Direction.X)));
-                        Assert.Less(aside, 0.05f, $"run {runs} on its lane ({at})");
-                        Assert.That(along, Is.InRange(-0.05f, lane.Size + 0.05f), $"run {runs} along its lane ({at})");
-                    }
-                    Assert.AreEqual(renka.Width, lane.Width, 1e-4f);
-                }
-                Assert.AreEqual(3, lanes.Count);
-                Assert.AreEqual(3, runs, "three runs");
-            }
         }
 
         // ---- 7. The silk mother's webs ----

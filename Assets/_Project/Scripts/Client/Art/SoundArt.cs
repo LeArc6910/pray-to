@@ -356,6 +356,11 @@ namespace Game.Client
         VoidDoorOut,
         VoidDoorRoad,
         VoidDoorShift,
+        // The shrine samurai's hanging cuts (SamuraiSound.cs).
+        SamuraiCutAir,
+        SamuraiSlide,
+        SamuraiClick,
+        SamuraiOpen,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -491,6 +496,10 @@ namespace Game.Client
                 case Sound.VoidDoorOut: return VoidDoorOut();
                 case Sound.VoidDoorRoad: return VoidDoorRoad();
                 case Sound.VoidDoorShift: return VoidDoorShift();
+                case Sound.SamuraiCutAir: return SamuraiCutAir();
+                case Sound.SamuraiSlide: return SamuraiSlide();
+                case Sound.SamuraiClick: return SamuraiClick();
+                case Sound.SamuraiOpen: return SamuraiOpen();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

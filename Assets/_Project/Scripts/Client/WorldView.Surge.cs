@@ -40,7 +40,7 @@ namespace Game.Client
             var (boss, attack) = BlowOf(hazard);
             var theme = SurgeTheme.Of(boss, attack);
             var form = FieldFormOf(hazard);
-            bool ring = form == HazardForm.Donut || form == HazardForm.Gapped;
+            bool ring = form == HazardForm.Donut || form == HazardForm.Gapped || form == HazardForm.Arc;
             var (ramp, glow) = beat.Repeats ? (theme.Echo, theme.Echo) : (theme.Ramp, theme.Glow);
             // His colours tell which side of a door it is on: violet goes in, ice comes out, and a road does both.
             if (boss == VoidLordId) (ramp, glow) = (VoidSide(beat), VoidLordArt.WayOf(beat.Id) == "road" ? FxRamp.Cold : VoidSide(beat));
@@ -58,6 +58,7 @@ namespace Game.Client
             HazardShape.Cone => HazardForm.Cone,
             HazardShape.Line => HazardForm.Band,
             HazardShape.Maze => HazardForm.Gapped,
+            HazardShape.Arc => HazardForm.Arc,
             _ => HazardForm.Circle,
         };
 

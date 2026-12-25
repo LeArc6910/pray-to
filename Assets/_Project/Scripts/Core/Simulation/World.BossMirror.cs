@@ -33,6 +33,8 @@ namespace Game.Core
         // The star maze: each ring's gap (degrees), the wait before the first ring falls, how often a fallen ring
         // strikes again, at what share of its fall.
         public const float MazeGap = 70;
+        // How much of its ring a crescent takes (HazardShape.Arc), degrees.
+        public const float ArcSpan = 140;
         public const float MazeLead = 2;
         public const float MazeBurn = 1;
         public const float MazeBurnShare = 0.5f;

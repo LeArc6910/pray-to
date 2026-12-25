@@ -90,7 +90,10 @@ namespace Game.Client
                     return new SurgeTheme(SurgeMotif.Frame, FxRamp.Violet, FxRamp.Cold, FxRamp.Cold);
 
                 case "shrine_samurai":
-                    return new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Danger, FxRamp.Danger);
+                    // Moonlight, blossom and plain steel; never the red of a mark on the floor.
+                    return attack is "getsuei" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Cold, FxRamp.Cold, FxRamp.Cold)
+                        : attack is "sakura" or "renka" ? new SurgeTheme(SurgeMotif.Blade, FxRamp.Blossom, FxRamp.Blossom, FxRamp.Blossom)
+                        : new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Blossom, FxRamp.Blossom);
 
                 case "vein_eater":
                     return new SurgeTheme(SurgeMotif.Shard, FxRamp.Gold, FxRamp.Fire, FxRamp.Smoke);
@@ -146,6 +149,12 @@ namespace Game.Client
                     float a = c.Dir + (across - 0.5f) * c.Width * 0.94f, far = c.Size * (0.08f + 0.9f * along);
                     return (Cos(a) * far, Sin(a) * far, a);
                 }
+                case HazardForm.Arc:
+                {
+                    // Along the crescent from one end to the other, over the breadth of it.
+                    float a = c.Dir + (along - 0.5f) * World.ArcSpan * 0.96f, far = c.Inner + (c.Size - c.Inner) * (0.08f + 0.84f * across);
+                    return (Cos(a) * far, Sin(a) * far, a + 90);
+                }
                 case HazardForm.Donut:
                 case HazardForm.Gapped:
                 {
@@ -167,7 +176,7 @@ namespace Game.Client
         static int SurgeCount(in BossContext c, float per = 260)
         {
             double area = c.Form == HazardForm.Band ? c.Size * c.Width : c.Form == HazardForm.Cone ? Math.PI * c.Size * c.Size * Math.Min(360, c.Width) / 360
-                : Math.PI * (c.Size * c.Size - c.Inner * c.Inner);
+                : Math.PI * (c.Size * c.Size - c.Inner * c.Inner) * (c.Form == HazardForm.Arc ? World.ArcSpan / 360 : 1);
             int most = Math.Max(10, SurgeMostPieces - 5 * Math.Max(0, c.Count - 1));
             return Math.Max(8, Math.Min(most, (int)(area / per)));
         }
@@ -211,7 +220,7 @@ namespace Game.Client
             FxLayers.Light(o, c.Glow, Math.Min(150, SurgeReach(c)) * (0.5f + 0.7f * last), 0.7f * last, middle.X, middle.Y, 2);
         }
 
-        static float SurgeReach(in BossContext c) => c.Form == HazardForm.Band ? Math.Max(40, c.Width * 1.6f) : c.Size;
+        static float SurgeReach(in BossContext c) => c.Form == HazardForm.Band ? Math.Max(40, c.Width * 1.6f) : c.Form == HazardForm.Arc ? Math.Max(40, (c.Size - c.Inner) * 1.6f) : c.Size;
 
         // It lands: the motif stands up over all of the shape, first where the blow starts and running to where it ends,
         // tallest at its front, with sparks thrown along the way it runs.
@@ -316,7 +325,7 @@ namespace Game.Client
                 if (c.Motif == SurgeMotif.Flame) Tongue(o, x, y, 7 + 4 * left, u, i, c.Ramp);
                 else Put(o, FxShape.Smoke, c.Ramp, 12, Math.Min(3, (int)(u * 4)), x, y + 10 * u, alpha);
             }
-            var middle = c.Form == HazardForm.Band || c.Form == HazardForm.Cone ? SurgeAt(c, 0.5f, 0.5f) : default;
+            var middle = c.Form == HazardForm.Band || c.Form == HazardForm.Cone || c.Form == HazardForm.Arc ? SurgeAt(c, 0.5f, 0.5f) : default;
             if (left > 0.2f) FxLayers.Light(o, c.Glow, Math.Min(110, SurgeReach(c)), 0.22f * left, middle.X, middle.Y, 0);
             return life;
         }

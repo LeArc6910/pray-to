@@ -292,7 +292,7 @@ namespace Game.Client
                     if (!Feel.Set(words[1], words.Length < 3 || words[2] != "off")) return $"no feel '{words[1]}' (all, {string.Join(", ", Feel.Names)})";
                     return $"ok feel off: {Feel.Off}";
                 case "warn":
-                    // warn <circle|share|ring|cone|line|path> <dx> <dy> <size> <width> <degrees> <filled 0..1>: a boss's
+                    // warn <circle|share|ring|arc|cone|line|path> <dx> <dy> <size> <width> <degrees> <filled 0..1>: a boss's
                     // warning laid beside the player and held at that moment of its filling, for a picture
                     // (WorldView.Hazards.cs, E1 of Docs/EffectsRework.md). warn land [n]: the blow of the first n lands. warn clear.
                     if (root.View == null) return "no view";
@@ -305,6 +305,7 @@ namespace Game.Client
                     {
                         "share" => HazardShape.Share,
                         "ring" => HazardShape.Ring,
+                        "arc" => HazardShape.Arc,
                         "cone" => HazardShape.Cone,
                         "line" => HazardShape.Line,
                         "path" => HazardShape.Line,

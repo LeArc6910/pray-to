@@ -302,6 +302,11 @@ namespace Game.Core
         // How far behind the newest snapshot other entities are drawn. Two snapshot intervals and a bit, so one
         // late or lost snapshot does not make them stop.
         const double InterpolationDelayTicks = 5;
+        // A boss whose body runs the very line its warning lies on is shown so much nearer the host's present, where the
+        // warnings are: five ticks late it set off only once the red had filled and gone. Its snapshots come every tick
+        // as it runs (Boss.Rushing), so there is still one to spare.
+        const double RunnerSoonerTicks = InterpolationDelayTicks - World.SeenLate;
+        const string Runner = "shrine_samurai";
         const int KeptSnapshots = 12;
         // Without new snapshots, guessing the host's clock further ahead than this does more harm than good.
         const float MaxGuessSeconds = 0.25f;
@@ -329,7 +334,7 @@ namespace Game.Core
         long _clockTick;
         int _sequence;
         int _seenCorrections;
-        double _renderTick = -1;
+        double _renderTick = -1, _runnerAsked;
         float _sinceLatest;
 
         // chosenClasses are class ids in the order the player picked them; the host has the final say.
@@ -1680,21 +1685,52 @@ namespace Game.Core
             else _renderTick += (target - _renderTick) * 0.05;
         }
 
+        // The snapshots on either side of that tick, and how far it is from the one to the other.
+        (SnapshotMessage Older, SnapshotMessage Newer, float T) Around(double tick)
+        {
+            int after = _snapshots.FindIndex(s => s.Tick > tick);
+            var newer = after < 0 ? _snapshots[_snapshots.Count - 1] : _snapshots[after];
+            var older = after <= 0 ? newer : _snapshots[after - 1];
+            return (older, newer, newer.Tick == older.Tick ? 1 : (float)Math.Clamp((tick - older.Tick) / (newer.Tick - older.Tick), 0, 1));
+        }
+
+        // Where that boss was between the last time this was asked and what Others shows now, in order: a frame may take it
+        // to the end of one line and over to the next, and what it leaves behind it must not cut the corner.
+        public void RunnerWay(int id, List<Vec2> way)
+        {
+            double until = _renderTick + RunnerSoonerTicks;
+            foreach (var snapshot in _snapshots)
+            {
+                if (snapshot.Tick <= _runnerAsked || snapshot.Tick >= until) continue;
+                foreach (var entity in snapshot.Entities)
+                    if (entity.Id == id) way.Add(entity.Position);
+            }
+            _runnerAsked = until;
+        }
+
         // Everyone but the local player, interpolated at the render clock.
         public List<EntityView> Others()
         {
             var views = new List<EntityView>();
             if (_snapshots.Count == 0) return views;
 
-            int after = _snapshots.FindIndex(s => s.Tick > _renderTick);
-            var newer = after < 0 ? _snapshots[_snapshots.Count - 1] : _snapshots[after];
-            var older = after <= 0 ? newer : _snapshots[after - 1];
-            float t = newer.Tick == older.Tick ? 1 : (float)Math.Clamp((_renderTick - older.Tick) / (newer.Tick - older.Tick), 0, 1);
+            var (older, newer, t) = Around(_renderTick);
             var before = older.Entities.ToDictionary(e => e.Id);
+            float usual = t;
 
-            foreach (var entity in newer.Entities)
+            foreach (var listed in newer.Entities)
             {
-                if (entity.Id == PlayerId) continue;
+                if (listed.Id == PlayerId) continue;
+                var entity = listed;
+                t = usual;
+                if (listed.Kind == EntityKind.Boss && _bosses.Bosses[listed.Type].Id == Runner)
+                {
+                    var (soonOlder, soonNewer, soon) = Around(_renderTick + RunnerSoonerTicks);
+                    foreach (var past in soonOlder.Entities)
+                        if (past.Id == listed.Id) before[listed.Id] = past;
+                    foreach (var next in soonNewer.Entities)
+                        if (next.Id == listed.Id) (entity, t) = (next, soon);
+                }
                 var position = before.TryGetValue(entity.Id, out var then) ? Vec2.Lerp(then.Position, entity.Position, t) : entity.Position;
                 var shown = t < 0.5f && before.ContainsKey(entity.Id) ? then : entity;
                 views.Add(new EntityView(

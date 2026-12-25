@@ -48,9 +48,9 @@ namespace Game.Core
 
         // ---- Recall (Shigure's lotus flashes) ----
 
-        // The first wind-up plans every run: each from the rim across from where its target stands, the later ones
-        // World.RimTurn round either way, aimed through a spot near the target. Each later run comes out where it was
-        // planned, unmarked.
+        // The first wind-up plans every run, aimed through a spot near the target: the first from the rim across from where
+        // it stands, each later one from the side the run before came out at, World.RimTurn further round, unmarked. So
+        // one that runs (BossDevice.Runs) need only follow the rim to it.
         void PlanRecall(Boss boss, Player target, bool again)
         {
             var attack = boss.Attack;
@@ -66,7 +66,7 @@ namespace Game.Core
                 int runs = Math.Max(1, attack.Count);
                 for (int run = 0; run < runs; run++)
                 {
-                    float turn = run == 0 ? 0 : (run % 2 == 1 ? 1 : -1) * RimTurn * ((run + 1) / 2) * MathF.PI / 180f;
+                    float turn = (run * RimTurn + (run % 2 == 1 ? 180 : 0)) * MathF.PI / 180f;
                     var from = Collision.Resolve(Map, boss.Arena.Out(Vec2.FromAngle(way.Angle + MathF.PI + turn), reach), boss.Definition.Radius);
                     var line = target.Position - from;
                     var side = line.LengthSquared > 1e-6f ? new Vec2(-line.Normalized.Y, line.Normalized.X) : new Vec2(0, 1);
@@ -78,11 +78,16 @@ namespace Game.Core
             int at = again ? Math.Clamp(attack.Count - 1 - boss.ChargesLeft, 0, boss.RecallRuns.Count - 1) : 0;
             if (boss.RecallRuns.Count == 0) return;
             var (start, heading) = boss.RecallRuns[at];
-            boss.Position = start;
-            boss.LastPosition = start;
+            if (boss.Device?.Runs(start, again) != true)
+            {
+                boss.Position = start;
+                boss.LastPosition = start;
+            }
             boss.Facing = heading;
             _events.Add(new SimEvent(SimEventType.Cue, boss.Id, amount: CueBehind, direction: heading));
             if (!again) ShowRecall(boss);
+            // Nothing is laid for a run that comes unmarked, so its beats are begun here: each run takes up the ones before.
+            if (attack.Beats.Count > 0) BeginBeats(boss, attack);
         }
 
         // Through its first wind-up, the planned lanes one after another, each alone and harmless, in slots of its

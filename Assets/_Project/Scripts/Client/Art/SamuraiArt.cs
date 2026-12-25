@@ -35,13 +35,16 @@ namespace Game.Client
         // wide base, the hat right down and the hand lying on the hilt, waiting to be struck. The first SheatheSettle
         // frames sink into it; the rest are a loop, breathing, the guard glinting.
         Sheathe,
+        // Its own flower gone off with nobody under it: it staggers, goes down on a knee over the blade stood in the
+        // ground, the hat hanging, and heaves for breath there. The first BrokenFall frames go down; the rest loop.
+        Broken,
     }
 
     // The samurai of the forgotten shrine (2026-11-12): a ronin in crimson lacquered armour and a straw hat, a katana
     // at the hip. Its five views come from one Retro Diffusion Pro picture turned eight ways (Docs/ArtSources.md,
     // $0.28); the drawn blade is drawn here in code from its hand, and every pose is made in code: the legs, the trunk,
     // the head and the hat move on their own (the rig below), and the sword arm is drawn in code.
-    static class SamuraiArt
+    static partial class SamuraiArt
     {
         public const int Width = 120;
         public const int Height = 84;
@@ -555,6 +558,9 @@ namespace Game.Client
         // How long the blade takes to go home between the runs of a chain.
         public static float AgainSeconds => AgainFrames.Length * FrameSeconds(SamuraiPose.Again, 0);
 
+        // The frame of the dash with both feet down, wide apart: held, she waits coiled with the bare blade behind her.
+        public const int DashPlanted = 2;
+
         // How many frames each pose has.
         public static int FramesOf(SamuraiPose pose) => pose switch
         {
@@ -573,6 +579,7 @@ namespace Game.Client
             SamuraiPose.Kiai => KiaiRise + 4,
             SamuraiPose.Seiza => 30,
             SamuraiPose.Sheathe => SheatheSettle + SheatheHold,
+            SamuraiPose.Broken => BrokenFall + BrokenHold,
             _ => 4,
         };
 
@@ -592,6 +599,10 @@ namespace Game.Client
         public const int SheatheSettle = 6;
         const int SheatheHold = 8;
 
+        // The collapse: the frames that go down, then the frames of the loop it heaves in (played as the counter's are).
+        public const int BrokenFall = 9;
+        const int BrokenHold = 6;
+
         // The frames the shout takes to draw and raise the blade, before it shakes there.
         public const int KiaiRise = 24;
 
@@ -606,6 +617,8 @@ namespace Game.Client
             SamuraiPose.Again => 0.0135f,
             // Down into the wait in a fifth of a second; then a slow breath (1.6 s a round).
             SamuraiPose.Sheathe => frame < SheatheSettle ? 0.035f : 0.2f,
+            // Down in under half a second; then short, hard breaths (0.9 s a round).
+            SamuraiPose.Broken => frame < BrokenFall ? 0.05f : 0.15f,
             _ => 0,
         };
 
@@ -620,6 +633,13 @@ namespace Game.Client
         // Waiting sheathed: lower and wider than the stance before a draw, the weight back on the rear foot, the hat
         // down over the face, the scabbard turned out a little by the left hand.
         static readonly SPose Waiting = P(lean: 7, shove: -2, drop: 6, stepA: 7, stepB: -6, nod: 3, grip: 1, glint: 2, saya: 2);
+
+        // Broken: thrown back, then down on a knee, bent over the blade stood in the ground ahead of it.
+        static readonly SPose Thrown = P(lean: -4, shove: -4, drop: 1, stepA: 3, stepB: -5, liftA: 2, nod: -1, head: -1, grip: 1, ahead: 3, side: 5, up: 7, yaw: -30, pitch: 40, scabbard: 0, outOf: 1);
+        static readonly SPose Fallen = P(lean: 9, shove: 2, drop: 10, stepA: 6, stepB: -6, nod: 5, head: 3, grip: 1, ahead: 8, side: 2, up: 14, yaw: -8, pitch: -70, scabbard: 0, outOf: 0.8f);
+        static readonly SPose Heaved = P(lean: 8, shove: 2, drop: 8.6f, stepA: 6, stepB: -6, nod: 4, head: 2, grip: 1, ahead: 8, side: 2, up: 14, yaw: -8, pitch: -70, scabbard: 0, outOf: 0.8f);
+        static readonly SPose[] BrokenFrames = Tween(Rest, Thrown, 3).Concat(Tween(Thrown, Fallen, BrokenFall - 3))
+            .Concat(Tween(Fallen, Heaved, BrokenHold / 2)).Concat(Tween(Heaved, Fallen, BrokenHold - BrokenHold / 2)).ToArray();
 
         static SPose PoseOf(SamuraiPose pose, int frame)
         {
@@ -664,6 +684,8 @@ namespace Game.Client
                     return NotoFrames[f];
                 case SamuraiPose.Again:
                     return AgainFrames[f];
+                case SamuraiPose.Broken:
+                    return BrokenFrames[f];
                 case SamuraiPose.Dash:
                     // The dash of a cut: low and far forward, the blade out and trailing behind its right hip.
                     return P(lean: 8, shove: 4, drop: System.Math.Abs(s) > 0.7f ? 4 : 3, stepA: 6 * s, stepB: -6 * s, liftA: 3 * System.Math.Max(0, c), liftB: 3 * System.Math.Max(0, -c),
