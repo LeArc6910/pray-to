@@ -23,7 +23,7 @@ namespace Game.Client
 
         // By body: the way it faced last and which it is (for its fall), how long it lies down in all, when it rose, and
         // when the beat of its light sounds next.
-        readonly Dictionary<int, (int Sector, bool Ember, GateTwinsPose Pose, int Frame)> _twinFaced = new Dictionary<int, (int, bool, GateTwinsPose, int)>();
+        readonly Dictionary<int, (int Sector, bool Ember, GateTwinsPose Pose, int Frame, float Feet)> _twinFaced = new Dictionary<int, (int, bool, GateTwinsPose, int, float)>();
         // The pose each of the fallen was thrown out of.
         readonly Dictionary<Fall, (GateTwinsPose Pose, int Frame)> _twinFell = new Dictionary<Fall, (GateTwinsPose, int)>();
         readonly Dictionary<int, float> _twinDown = new Dictionary<int, float>();
@@ -200,7 +200,7 @@ namespace Game.Client
 
             bool begins = pose != (GateTwinsPose)m.Pose;
             if (!dead) frame = TwinJoint(m, pose, frame, winds, ember);
-            if (!dead) _twinFaced[id] = (sector, ember, pose, frame);
+            if (!dead) _twinFaced[id] = (sector, ember, pose, frame, body.Feet);
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             if (!dead) _twinLooks[id] = (view, pose, frame, phase);
@@ -550,6 +550,8 @@ namespace Game.Client
         void GateTwinFalls(int id, Vector3 at)
         {
             var (sector, ember) = _twinFaced.TryGetValue(id, out var faced) ? (faced.Sector, faced.Ember) : (6, false);
+            // Where its picture stood, under its middle: it does not jump up as it dies.
+            at.y -= faced.Feet;
             _twinDown.Remove(id);
             _twinRise.Remove(id);
             _twinPulseAt.Remove(id);
