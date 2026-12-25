@@ -54,6 +54,8 @@ namespace Game.Client
         // The way it faced last and the pose it was in, for its fall.
         int _wraithSector = 6;
         (CrownWraithPose Pose, int Frame) _wraithLast;
+        // How far under its middle its picture stands.
+        float _wraithFeet;
 
         // What it remembers of its own: how solid it is, and when it last struck (it breathes fast after).
         sealed class WraithMotion : BossMotion
@@ -251,7 +253,7 @@ namespace Game.Client
             var (view, turned) = BossSectors[sector];
             // Seen from the other side, its sway goes on the same way across the screen.
             if (pose == CrownWraithPose.Walk && turned && frame < CrownWraithArt.JointBase) frame = (frame + CrownWraithArt.BarFrames) % CrownWraithArt.WalkFrames;
-            if (!dead) (_wraithSector, _wraithLast) = (sector, (pose, frame));
+            if (!dead) (_wraithSector, _wraithLast, _wraithFeet) = (sector, (pose, frame), body.Feet);
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             int code = 900000 + ((((int)pose * 8 + (int)view) * 4096 + frame) * 4 + phase) * 2 + (turned ? 1 : 0) + (bare ? 50000000 : 0);
             if (code == body.Frame) return;
@@ -427,6 +429,8 @@ namespace Game.Client
 
         void CrownWraithFalls(Vector3 at)
         {
+            // Where its picture stood, under its middle: it does not jump up as it dies.
+            at.y -= _wraithFeet;
             var (view, turned) = BossSectors[_wraithSector];
             var renderer = Renderer(_root.transform, "Fallen wraith", null, Color.white);
             renderer.transform.localPosition = at;
