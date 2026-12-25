@@ -1243,9 +1243,7 @@ namespace Game.Core
                     break;
                 case AttackShape.Beats:
                 case AttackShape.Wind:
-                    if (!IsClock(boss) || !Winds(attack)) break;
-                    ReverseSweeps(boss);
-                    TurnBelt(boss, SweepShake);
+                    if (IsClock(boss) && attack.Id == WindBack) WindTheClock(boss);
                     break;
                 case AttackShape.Clone:
                     FormClones(boss, attack.Spread);
@@ -1621,7 +1619,8 @@ namespace Game.Core
             boss.EdgeTick = -1;
             boss.BeltWay = 1;
             boss.BeltFrom = 0;
-            boss.ClockFast = false;
+            boss.ClockHour = 0;
+            boss.ClockNext = 0;
             boss.RoamStep = 0;
             boss.CountedFor.Clear();
             boss.Fallen.Clear();

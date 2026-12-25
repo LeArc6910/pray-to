@@ -207,7 +207,7 @@ namespace Game.Client
             // What a finisher's beats play out over is the court, not the ground between the two.
             float whole = attack.Beats.Count == 0 ? 0 : attack.Beats.Max(b => b.At + b.Tell);
             _middle = attack.Warning == AttackWarning.Strong && whole > 6 || Bodies.Count() > 1 && attack.Joint || attack.Shape == AttackShape.Flash ? _boss.Home : (actor.Position + _player.Position) / 2;
-            if (Dial) WideDial();
+            if (Dial && !Portrait) WideDial();
             var film = new Film { Width = _width, Height = _height };
             var dodger = new Dodger(World, _player, actor, fade);
             // What only turns the floor about is seen by how it goes on turning.

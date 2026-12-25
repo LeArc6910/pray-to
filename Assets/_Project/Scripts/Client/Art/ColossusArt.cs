@@ -35,6 +35,8 @@ namespace Game.Client
         StopSweep,
         // The spring runs out: the arms sag to six, the eyes go out.
         Die,
+        // One of its two finishers turned against it: run down in a lurch, and hanging there heaving steam.
+        Broken,
     }
 
     // The royal colossus (2026-12-22): the trunk, head and shoulder plates of the picture (ColossusArt.Rows.cs) stood in
@@ -142,6 +144,7 @@ namespace Game.Client
         static readonly Pose Noon = P(5, 0, -3, eyes: 1, heat: 1, gear: 0.5f, pads: 5, left: Own(90, 58), right: Own(90, 66));
         static readonly Pose Struck = P(1, 0, 1, eyes: 1, heat: 1, shake: 1, gear: 0.5f, pads: 2, left: Own(90, 52), right: Own(90, 60));
         static readonly Pose Wound = P(-3, 0, 5, eyes: 0.25f, heat: 0.15f, shake: 0.5f, key: -1.2f, gear: -0.7f, pads: 2, dim: 0.4f);
+        static readonly Pose Slumped = P(-8, 0, 10, eyes: 0.25f, steam: 0.5f, pads: -4, key: 0.4f, gear: 0.6f, dim: 0.2f, left: Own(266, -34), right: Own(274, -34));
         static readonly Pose Vent = P(-6, 0, 7, eyes: 0.4f, steam: 1, pads: -3, key: -1f, gear: 1);
 
         static readonly Dictionary<ColossusPose, Motion> Motions = new Dictionary<ColossusPose, Motion>
@@ -179,7 +182,12 @@ namespace Game.Client
                 (8, false, P(-3, 0, 4, eyes: 0.8f, heat: 0.5f, shake: 0.5f, key: 1.6f, gear: 2.4f, steam: 1, pads: -2, left: Own(235, -10), right: Own(305, -10))),
                 (8, false, P(-8, 0, 11, eyes: 0.3f, heat: 0.2f, key: 1.8f, gear: 2.7f, steam: 0.5f, pads: -5, dim: 0.2f, left: Own(268, -35), right: Own(272, -35))),
                 (4, false, P(-9, 0, 12, eyes: 0, key: 1.8f, gear: 2.7f, pads: -5, dim: 0.45f, left: Own(269, -36), right: Own(271, -36)))),
+            [ColossusPose.Broken] = Make(0.09f, 0, P(2, -3, -2, eyes: 1, heat: 0.8f, shake: 1, left: Own(190, 20), right: Own(350, 20)),
+                (3, true, P(-6, 3, 7, eyes: 0.6f, heat: 0.4f, shake: 1, steam: 0.8f, pads: -4, gear: 0.3f, left: Own(240, -20), right: Own(300, -20))), (4, true, Slumped),
+                // From BrokenFall on over and over: a breath of steam, and its head down again.
+                (5, false, P(-6, 0, 8, eyes: 0.4f, steam: 1, pads: -2, key: 0.4f, gear: 0.6f, dim: 0.12f, left: Own(264, -32), right: Own(276, -32))), (9, false, Slumped)),
         };
+        public const int BrokenFall = 7;
 
         public static int FramesOf(ColossusPose pose) => Motions[pose].Frames.Length;
         public static float FrameSeconds(ColossusPose pose) => Motions[pose].Seconds;

@@ -25,6 +25,7 @@ namespace Game.Client
             ("wind_back", 1.0f, new[] { ColossusPose.WindTremble, ColossusPose.WindTurn }),
             ("noon_bell", 2.6f, new[] { ColossusPose.NoonGather, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll }),
             ("time_stop", 2.6f, new[] { ColossusPose.StopWind, ColossusPose.StopSweep }),
+            ("broken", 0, new[] { ColossusPose.Broken }),
             ("die", 0, new[] { ColossusPose.Die }),
         };
 
@@ -61,7 +62,7 @@ namespace Game.Client
             for (int row = 0; row < ColossusSequences.Length; row++)
             {
                 var steps = ColossusSteps(ColossusSequences[row]);
-                int phase = ColossusSequences[row].Name == "time_stop" ? 3 : ColossusSequences[row].Name is "wind_back" or "noon_bell" ? 2 : 1;
+                int phase = ColossusSequences[row].Name is "time_stop" or "broken" ? 3 : ColossusSequences[row].Name is "wind_back" or "noon_bell" ? 2 : 1;
                 for (int i = 0; i < cols; i++)
                 {
                     var (pose, frame, _) = steps[i * (steps.Length - 1) / (cols - 1)];
@@ -93,20 +94,33 @@ namespace Game.Client
             return ColossusSounds(Path.Combine(folder, "sound"));
         }
 
-        // What its beats are drawn with (Docs/BossRework.md 4.4), of gold, ice and violet: the hands hung over what it
+        // What its beats are drawn with (Docs/BossRework.md 4.4), of gold, ice and old bronze: the hands hung over what it
         // holds, the numbers they fall by, the wheels, and the face over the hall.
         static void ColossusBeats(string path)
         {
-            var sheet = new PixelImage(3 * 240, 420);
+            var sheet = new PixelImage(3 * 240, 650);
             for (int y = 0; y < sheet.Height; y++) for (int x = 0; x < sheet.Width; x++) sheet[x, y] = HallFloor;
             for (int i = 0; i < 3; i++)
             {
                 var stuff = (ClockStuff)i;
                 sheet.Draw(ColossusArt.Halo(108, stuff), i * 240 + 10, 10);
                 sheet.Draw(ColossusArt.Needle(220, stuff), i * 240 + 10, 240);
-                for (int n = 1; n <= 6; n++) sheet.Draw(ColossusArt.Number(n, stuff), i * 240 + 10 + (n - 1) * 36, 280);
-                sheet.Draw(ColossusArt.Wheel(48, stuff), i * 240 + 10, 312);
-                sheet.Draw(ColossusArt.Wheel(30, stuff), i * 240 + 130, 330);
+                for (int n = 1; n <= 12; n++) sheet.Draw(ColossusArt.Number(n, stuff), i * 240 + 10 + (n - 1) % 7 * 32, 275 + (n - 1) / 7 * 32);
+                sheet.Draw(ColossusArt.Wheel(48, stuff), i * 240 + 10, 345);
+                sheet.Draw(ColossusArt.Wheel(30, stuff), i * 240 + 130, 365);
+            }
+            sheet.Draw(ColossusArt.Pendulum(500), 10, 460);
+            // The strokes it leaves, of a wedge and of a round mark.
+            int right = 520;
+            foreach (var field in new[] { HazardArt.Field(HazardForm.Cone, 10, 30, 0), HazardArt.Field(HazardForm.Circle, 3, 0, 0) })
+            {
+                var scar = field.Buffer();
+                ColossusArt.TickScar(field, 7, scar, false);
+                for (int y = 0; y < field.Height; y++)
+                    for (int x = 0; x < field.Width; x++)
+                        if (scar[(y * field.Width + x) * 4 + 3] is byte a && a > 0)
+                            sheet.Blend(right + x, 460 + y, new Rgba(scar[(y * field.Width + x) * 4], scar[(y * field.Width + x) * 4 + 1], scar[(y * field.Width + x) * 4 + 2], a));
+                right += field.Width + 6;
             }
             Png.Save(sheet, path);
         }

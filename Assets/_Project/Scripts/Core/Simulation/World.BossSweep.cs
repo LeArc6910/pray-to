@@ -152,12 +152,6 @@ namespace Game.Core
                 plate.Pressed = plate.Lit = StoodOn(plate);
                 if (plate.Lit && plate.Order > 0) held |= 1 << plate.Order;
             }
-            // The arm it strikes with stands while it winds up (EB3).
-            if (ArmRaised(boss))
-            {
-                any = true;
-                held |= 1 << HourHand;
-            }
             // All of them, while time stands still.
             if (TimeStands(boss))
             {

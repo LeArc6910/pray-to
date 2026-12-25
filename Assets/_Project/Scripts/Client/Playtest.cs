@@ -3828,8 +3828,8 @@ namespace Game.Client
                     .Field("shelters", root.View?.StormSheltersShown ?? 0).Field("sheltersMost", root.View?.StormSheltersMost ?? 0).Field("stormsLanded", root.View?.StormsLanded ?? 0)
                     .Field("halves", root.View?.HallPiecesLaid ?? 0).Field("likenesses", root.View?.LikenessesStood ?? 0).Field("treads", root.View?.TwinTreads ?? 0).Raw('}'));
                 // The clock's (EB3, sweep.js "dial"): its hall, ring, grey and chains drawn, plates cracked, its pose, and its
-                // hands turning and held; the numbers and hands hung over what it holds, wheels rolled, blows wound back in
-                // violet, and the times its two hands met.
+                // hands turning and held; the numbers hung over what it holds, hands swung, wheels rolled, swings of its
+                // pendulum, and the times its two hands met.
                 json.Field("dial", new Json('{').Field("hall", root.View?.ClockHallShown ?? false).Field("turn", root.View?.ClockRingTurn ?? 0).Field("still", root.View?.TimeStillShown ?? 0)
                     .Field("chains", root.View?.ChainsShown ?? 0).Field("cracked", root.View?.PlatesCracked ?? 0).Field("pose", root.View?.ColossusPoseShown ?? "")
                     .Field("hands", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Hand > 0)).Field("held", world.Hazards.Count(h => h.Shape == HazardShape.Sweep && h.Held))

@@ -94,7 +94,7 @@ namespace Game.Client
         WarnTone ToneOf(HazardState hazard) =>
             hazard.Warning == AttackWarning.Safe ? WarnTone.Safe : hazard.Beat != 0 && BeatOf(hazard)?.Repeats == true ? WarnTone.Echo
             : hazard.Shape == HazardShape.Maze && hazard.Beat == 0 ? WarnTone.Rush
-            : AttackOf(hazard)?.Shape == AttackShape.Rewind || WoundBack(hazard) ? WarnTone.Echo : hazard.Shape == HazardShape.Share ? WarnTone.Gather : hazard.Warning == AttackWarning.Far ? WarnTone.Cold
+            : AttackOf(hazard)?.Shape == AttackShape.Rewind ? WarnTone.Echo : hazard.Shape == HazardShape.Share ? WarnTone.Gather : hazard.Warning == AttackWarning.Far ? WarnTone.Cold
             : hazard.Harmful ? WarnTone.Danger : WarnTone.Rush;
 
         ShapeLayer MakeLayer(Transform parent, string name, HazardField field, int order)
@@ -307,6 +307,7 @@ namespace Game.Client
             else if (BlowOf(hazard).Boss == WardenId) WardenArt.TempleScar(field, hazard.Id, scar.Buffer, true);
             else // Where the void devourer strikes the floor wears through to the stars.
             if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
+            else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
