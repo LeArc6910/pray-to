@@ -58,6 +58,8 @@ namespace Game.Client
             public int Phase = 1;
             // When a blow of its own last landed: it breathes hard for a while after.
             public float StruckAt = -99;
+            // How far under its middle it stands: its fall is drawn there too.
+            public float Feet;
         }
 
         // The one drawn last, for its fall.
@@ -246,6 +248,7 @@ namespace Game.Client
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
             m.Phase = phase;
+            m.Feet = body.Feet;
             int last = m.Pose;
             int step = dead ? 0 : WardenJoint(m, what, frame, blows && !struck || pose == WardenPose.Enter);
             var (from, fromFrame, to, toFrame, joints) = (m.From, m.FromFrame, m.To, m.ToFrame, m.Joints);
@@ -426,6 +429,7 @@ namespace Game.Client
         void WardenFalls(Vector3 at)
         {
             var m = _wardenMotion ?? new WardenMotion();
+            at.y -= m.Feet;
             // On the way to another pose when it came (its blow called off): from the one it was leaving.
             var (what, held) = m.Pose < 0 ? (0, 0) : m.Joints > 0 ? (m.From, m.FromFrame) : (m.Pose, m.Frame);
             _wardenFallFrom = (what, WardenLeaves(what, held), Mathf.Max(3, WardenArt.JointsBetween(what, WardenLeaves(what, held), (int)WardenPose.Die, 1)), m.Phase);
