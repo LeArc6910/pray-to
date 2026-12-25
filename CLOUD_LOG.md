@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-26 08:48 KST (문서만) 히드라·용 결정
+
+- 바뀐 것: `Docs/EndgameHandover.md`에 히드라 머리 셋 동시 처치, 용 시안 그대로 결정을 적었다.
+- 요청 대조: 두 결정 기록 — 됨. 기획 문서(PostEndingBosses·RedDragon) 고치기와 제작은 아직.
+- 로컬에서 할 일: 없음.
+- 로컬 확인: [ ]
+
 ## 2026-12-26 08:33 KST (문서만) EB8·EB9 시안 도착
 
 - 바뀐 것: `Docs/EndgameHandover.md`의 보류를 풀고 시안 위치와 남은 결정을 적었다.
