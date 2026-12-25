@@ -3479,11 +3479,13 @@ async function echo(browser) {
     const uses = [
       ['thrust', '곧은 찌르기', 0.7, false, 1], ['cuts', '두 번 베기', 0.7, false, 1], ['noto', '받아 베기', 1.9, false, 1], ['read', '읽고 베기', 0.8, false, 1],
       ['echo_general', '메아리 불화살', 1.3, false, 2], ['echo_samurai', '메아리 거합', 0.9, false, 2], ['echo_knight', '메아리 망치', 1.5, false, 2],
-      ['echo_titan', '메아리 균열', 1.6, false, 2], ['echo_void', '메아리 되감기', 1.2, false, 2], ['flash', '용사의 일섬', 2.0, true, 2],
-      ['shade_thrust', '검은 잔상 찌르기', 0.7, false, 3], ['shade_cut', '검은 잔상 베기', 0.7, false, 3], ['last_day', '마왕성의 마지막 날', 1.2, true, 3],
+      ['echo_titan', '메아리 균열', 1.6, false, 2], ['echo_void', '메아리 되감기', 1.2, false, 2], ['flash', nameOf(id, 'flash'), 2.0, true, 2],
+      ['shade_thrust', '검은 잔상 찌르기', 0.7, false, 3], ['shade_cut', '검은 잔상 베기', 0.7, false, 3], ['last_day', nameOf(id, 'last_day'), 1.2, true, 3],
     ];
     // Blows whose later beat goes where the way they roll would take them (Docs/BossRework.md 4.3).
     const reads = ['thrust', 'cuts', 'read', 'echo_samurai', 'echo_titan', 'echo_void', 'flash', 'shade_thrust', 'shade_cut'];
+    // Blows he changes his feet for (BeatFrom.Step): he rolls aside and strikes from there.
+    const steps = ['thrust', 'cuts', 'noto', 'flash', 'last_day'];
     // Lit once he has done drawing his sword.
     const lit = await game.until(t => t.echo.habit > 0, 4000, game.state);
     check(!!lit, `칼끝에 버릇 빛이 보인다 (${lit ? lit.echo.habit : 0})`);
@@ -3505,7 +3507,7 @@ async function echo(browser) {
       check(!!side, `옆으로 두 번 구르면 버릇 빛이 옆을 가리킨다 (${side ? side.echo.habit : (await game.state()).echo.habit})`);
       await shot('habit', '칼끝의 버릇 빛');
     }
-    let phase = 1;
+    let phase = 1, lamp = false;
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/hero_kyle:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);
     for (const [attack, name, telegraph, strong, from] of uses) {
       if (from > phase) {
@@ -3541,6 +3543,11 @@ async function echo(browser) {
       const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, `:Telegraph:${attack}`), 1500, game.state);
       check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      // A finisher has a place of its own (Docs/BossUltimate.md).
+      if (strong) {
+        const risen = await game.until(t => t.scene === attack && t.sceneShown > 0.9, 1500, game.state);
+        check(!!risen, `${name}: 제 전장이 다 떠올랐다 (${risen ? risen.sceneShown : '아님'})`);
+      }
       if (attack.startsWith('echo_')) check(s.echo.named > before.echo.named, `${name}: 누구의 기술인지 뜬다 (${s.echo.named})`);
       await shot(file, `${name} 전조`);
       if (attack === 'noto') {
@@ -3562,7 +3569,7 @@ async function echo(browser) {
       // Read before the photo: on a slow screen the photo can outlast the red sky.
       if (attack === 'last_day') {
         const red = await game.until(t => t.echo.dusk > 0.5, 2500, game.state);
-        check(!!red, `마지막 날: 하늘이 붉어진다 (${red ? red.echo.dusk : '그대로'})`);
+        check(!!red, `${name}: 하늘이 붉어진다 (${red ? red.echo.dusk : '그대로'})`);
       }
       await shot(`${file}-hit`, `${name} 터진 순간`);
       if (reads.includes(attack)) {
@@ -3575,22 +3582,42 @@ async function echo(browser) {
         check(!!black, `검은 잔상이 뒤따라 찌른다 (${black ? black.echo.shades : before.echo.shades})`);
         await shot('shade-later', '검은 잔상이 뒤따라 찌른다');
       }
+      // A dummy his plain cut goes through shows whose blow comes next, once a round.
+      if (!lamp && s.echo.lit === 0 && !strong && !attack.startsWith('echo_')) {
+        const shown = await game.until(t => t.echo.lit > 0, 1200, game.state);
+        if (shown) {
+          lamp = true;
+          await shot('dummy', '벤 허수아비가 다음 메아리의 색을 띤다');
+        }
+      }
+      if (steps.includes(attack)) {
+        const rolled = await game.until(t => t.echo.rolls > before.echo.rolls, 4000, game.state);
+        check(!!rolled, `${name}: 발을 바꿔 옆에서 벤다 (${rolled ? rolled.echo.rolls : before.echo.rolls})`);
+        if (pc) await shot(`${file}-step`, `${name}: 옆으로 구른 자리`);
+      }
       if (attack === 'flash') {
         const cut = await game.until(t => t.echo.cut > before.echo.cut, 2500, game.state);
-        check(!!cut, `용사의 일섬: 허수아비가 두 동강 난다 (${cut ? cut.echo.cut : '그대로'})`);
+        check(!!cut, `${name}: 허수아비가 두 동강 난다 (${cut ? cut.echo.cut : '그대로'})`);
         await rest(400);
-        await shot('flash-later', '용사의 일섬: 베인 허수아비가 미끄러진다');
+        await shot('flash-later', `${name}: 베인 허수아비가 미끄러진다`);
       }
       if (attack === 'last_day') {
         const all = await game.until(t => t.echo.cuts >= 7, 6000, game.state);
-        check(!!all, `마지막 날: 일곱 칼을 다 벤다 (${all ? all.echo.cuts : '모자람'})`);
-        await shot('last_day-later', '마지막 날: 일곱째 칼');
+        check(!!all, `${name}: 일곱 칼을 다 벤다 (${all ? all.echo.cuts : '모자람'})`);
+        await shot('last_day-later', `${name}: 일곱째 칼, 해가 진다`);
         const back = await game.until(t => t.echo.dusk < 0.05, 6000, game.state);
-        check(!!back, `마지막 날: 새벽이 돌아온다 (${back ? back.echo.dusk : '그대로'})`);
+        check(!!back, `${name}: 새벽이 돌아온다 (${back ? back.echo.dusk : '그대로'})`);
+      }
+      if (strong) {
+        const over = await game.until(t => !t.scene, 12000, game.state);
+        check(!!over, `${name}: 끝나면 전장이 걷힌다 (${over ? '걷힘' : '그대로'})`);
+        await shot(`${attack}-over`, `${name}: 끝난 뒤`);
       }
     }
     await rest(1500);
     await quiet();
+    s = await game.state();
+    check(s.echo.lit > 0, `벤 허수아비가 다음 메아리의 색을 띠었다 (${s.echo.lit}번, 헛친 것 ${s.echo.misreads}번)`);
     await game.send(`heal; clear; goto boss ${id}; boss ${id} hurt 1`);
     await game.wait(700);
     await shot('yield-1', '끝: 무릎을 꿇는다');

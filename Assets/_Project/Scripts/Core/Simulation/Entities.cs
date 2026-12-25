@@ -445,6 +445,8 @@ namespace Game.Core
         // Where this roll began, and which ways the last few went as a boss that reads them sees it (World.HeroKyle.cs).
         internal Vec2 RolledFrom { get; set; }
         internal List<RollHabit> Habits { get; } = new List<RollHabit>();
+        // The tick the newest of them began at.
+        internal long ReadTick { get; set; } = -1;
         public int Dodges { get; internal set; }
         // Whether this roll's first dodged blow was told already.
         internal bool Dodged { get; set; }

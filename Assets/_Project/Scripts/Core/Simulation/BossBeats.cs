@@ -42,6 +42,10 @@ namespace Game.Core
         // World.VoidDevourer.Stars.cs).
         Rim,
         Stars,
+        // Where he steps to shut the way the one he is aimed at mostly rolls, stepping there as it shows; the same with
+        // his black shade standing there in his stead (World.HeroKyle.Feet.cs).
+        Step,
+        Shade,
     }
 
     // Which way a beat faces before turn, spin and fan.

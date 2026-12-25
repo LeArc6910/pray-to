@@ -200,6 +200,8 @@ namespace Game.Client
         Moss,
         // The void devourer's: the deep blue of the night in it with white star dust at its heart.
         Night,
+        // Hero Kyle's own sword: the navy of the hour before the sun is up, with a pale edge.
+        Dawn,
     }
 
     static partial class SkillFxArt
@@ -235,6 +237,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#3E4636"), Rgba.Hex("#747A66"), Rgba.Hex("#A9AA92"), Rgba.Hex("#DAD6C0") },
             new[] { Rgba.Hex("#264E1F"), Rgba.Hex("#3F6E33"), Rgba.Hex("#65864C"), Rgba.Hex("#A2B87C") },
             new[] { Rgba.Hex("#16245E"), Rgba.Hex("#2F55A8"), Rgba.Hex("#8FB4EC"), Rgba.Hex("#F4F8FF") },
+            new[] { Rgba.Hex("#1E2C5E"), Rgba.Hex("#4468CC"), Rgba.Hex("#9CBCF6"), Rgba.Hex("#F0F6FF") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

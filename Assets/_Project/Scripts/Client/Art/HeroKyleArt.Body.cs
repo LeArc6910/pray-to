@@ -544,6 +544,7 @@ namespace Game.Client
             float smoke = System.Math.Max(p.Smoke, phase >= 3 ? 0.35f : 0);
             if (smoke > 0.05f) Smoke(image, s, rig, p, smoke, frame);
             if (p.Fade > 0) Thin(image, p.Fade);
+            if (pose == KylePose.Roll && frame > 0 && frame < FramesOf(pose) - 1) image = Tumbled(image, frame);
 
             var (hx, hy, _) = s.At(rig.Hand);
             var seen = Seen(s, rig.Sword, SwordLength);
@@ -555,6 +556,35 @@ namespace Game.Client
                 SheathX = mx - Width / 2, SheathY = GroundRow - my,
             };
             return image;
+        }
+
+        // The ball of him turned over by quarters about its own middle, head first, and set down on the ground again.
+        static PixelImage Tumbled(PixelImage image, int quarters)
+        {
+            int left = Width, right = -1, top = Height, bottom = -1;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    if (!image.IsSet(x, y)) continue;
+                    left = System.Math.Min(left, x);
+                    right = System.Math.Max(right, x);
+                    top = System.Math.Min(top, y);
+                    bottom = System.Math.Max(bottom, y);
+                }
+            if (right < 0) return image;
+            int cx = (left + right) / 2, cy = (top + bottom) / 2, high = (quarters & 1) == 0 ? bottom - top : right - left;
+            int floor = GroundRow - 3 * (quarters == 2 ? 1 : 0), middle = floor - high / 2;
+            var turned = new PixelImage(Width, Height);
+            for (int y = top; y <= bottom; y++)
+                for (int x = left; x <= right; x++)
+                {
+                    if (!image.IsSet(x, y)) continue;
+                    int dx = x - cx, dy = y - cy;
+                    (int tx, int ty) = (quarters & 3) switch { 1 => (-dy, dx), 2 => (-dx, -dy), 3 => (dy, -dx), _ => (dx, dy) };
+                    int px = Width / 2 + tx, py = middle + ty;
+                    if (turned.Inside(px, py)) turned[px, py] = image[x, y];
+                }
+            return turned;
         }
 
         // The dark line where one part passes before another.

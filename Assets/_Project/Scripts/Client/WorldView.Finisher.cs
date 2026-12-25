@@ -224,10 +224,6 @@ namespace Game.Client
                 if (glowing.Boss?.Id == WhaleId) heat *= 0.4f;
                 // Over the whole of such a one it would be a white shape: only just before the last of it.
                 if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
-                // Over the whole of such a one it would be a white shape: only just before the last of it.
-                if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
-                // Over the whole of such a one it would be a white shape: only just before the last of it.
-                if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 var glow = body.Glow.color;
                 body.Glow.color = new Color(1, 1, 1, Mathf.Max(glow.a, heat));
             }

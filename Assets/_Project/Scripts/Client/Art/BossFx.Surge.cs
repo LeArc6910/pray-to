@@ -35,6 +35,8 @@ namespace Game.Client
         Pike,
         // Light let through crystal: nothing stands in the floor, it only glitters where the light went.
         Light,
+        // Blades of grass thrown up along the way a sword went, and nothing else: few, for a clean cut.
+        Grass,
     }
 
     // A boss's look for its beats. Glow is the light's and the sparks' ramp, Echo what a beat that comes again
@@ -62,6 +64,10 @@ namespace Game.Client
 
                 case "gate_twins_ember":
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);
+
+                // His own sword leaves only cut grass; an echo is as dressed as the boss it is of.
+                case "hero_kyle" when attack != null && !attack.StartsWith("echo_"):
+                    return new SurgeTheme(SurgeMotif.Grass, FxRamp.Leaf, FxRamp.Dawn, FxRamp.Smoke);
 
                 case "hero_kyle":
                     return new SurgeTheme(SurgeMotif.Blade, FxRamp.Violet, FxRamp.Steel, FxRamp.Smoke);
@@ -222,7 +228,7 @@ namespace Game.Client
                     // Down out of the dark, fewer than the rest and each brighter as it nears the floor.
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(3 + 6 * u), 0, x, y + 22 * (1 - u), Math.Min(1, 3 * u) * (0.4f + 0.6f * p));
                 }
-                else if (motif == SurgeMotif.Blade) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
+                else if (motif == SurgeMotif.Blade || motif == SurgeMotif.Grass) Put(o, FxShape.Streak, c.Glow, Even(8 + 8 * p), 1, x, y + 8 * (1 - u), alpha, way + 90);
                 else if (motif == SurgeMotif.Gear) Put(o, FxShape.Glint, c.Ramp, Odd(5 + 4 * p), 0, x, y, alpha);
                 else Put(o, FxShape.Shard, c.Ramp, Even(size * u), 0, x, y + 3 * u, alpha, 90 + 30 * (Rnd(c.Seed, i, 805) - 0.5f));
             }
@@ -320,6 +326,10 @@ namespace Game.Client
                     if (u < 0.22f) Put(o, FxShape.Streak, c.Glow, Even(tall * 1.1f), 1, x, y + tall * (1.6f - 6 * u), 1, 90);
                     else if (i % 3 != 2) Put(o, FxShape.Glint, i % 2 == 0 ? c.Glow : c.Ramp, Odd(tall * 0.95f * (1.1f - 0.7f * u)), 0, x, y + 3 * u, fade);
                     break;
+                case SurgeMotif.Grass:
+                    // Cut off where the edge went by, up and over, and down the way the blow ran.
+                    if (i % 2 == 0) Put(o, FxShape.Streak, c.Ramp, Even(5 + tall * 0.25f), 1, x + Cos(way) * 16 * Out(u), y + Sin(way) * 16 * Out(u) + 4 * 15 * u * (1 - u), fade, way + 60 + 260 * u * (i % 4 == 0 ? 1 : -1));
+                    break;
                 default:
                     // Down onto the floor from above, then torn along it the way the blow runs. Dark, and never left
                     // standing: a feather upright in the floor, and a white one, are what the fight is read by.
@@ -395,6 +405,10 @@ namespace Game.Client
                 case SurgeMotif.Star:
                     // Few, and they twinkle.
                     if (i % 2 == 0) Put(o, FxShape.Glint, i % 4 == 0 ? c.Glow : c.Ramp, Odd(tall * (0.45f + 0.35f * beat)), 0, x, y, fade * beat);
+                    break;
+                case SurgeMotif.Grass:
+                    // Where the blades came down.
+                    if (i % 2 == 0) Put(o, FxShape.Streak, c.Ramp, 6, 2, x, y, 0.8f * fade, way + 140 * lean, true);
                     break;
                 default:
                     // The slits its feathers left, glowing in the floor.

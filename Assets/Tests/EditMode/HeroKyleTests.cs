@@ -107,11 +107,14 @@ namespace Game.Core.Tests
         {
             foreach (var way in ways)
             {
+                // He follows her about, and only reads who is in his arena.
+                kyle.Position = Home;
                 player.Position = kyle.Position + new Vec2(0, -5);
                 Assert.IsTrue(world.Roll(player.Id, way));
                 // The host is told of the roll; the feet are the client's (World.MovePlayer).
                 Run(world, 1, () => { if (player.Rolling) player.Position += player.RollDirection * World.RollSpeed * World.TickSeconds; });
             }
+            kyle.Position = Home;
         }
 
         [Test]
@@ -138,7 +141,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void HisReadingCutWaitsWhereThatRollWouldEnd()
+        public void HisReadingCutCoversWhereThatRollWouldEnd()
         {
             foreach (var way in new[] { Toward, Away, Left, Right })
             {
@@ -148,24 +151,105 @@ namespace Game.Core.Tests
                 player.Position = kyle.Position + new Vec2(0, -5);
                 Assert.IsTrue(world.ForceAttack(kyle, "read"));
                 var first = world.Hazards.First(h => h.Source == kyle.Id && h.Beat == 1 && h.StartTick == world.Tick);
-                Assert.Less(Vec2.Distance(first.Position, player.Position + way * World.RollDistance), 0.8f, way.ToString());
+                Assert.IsTrue(first.Contains(player.Position + way * World.RollDistance, 0), way.ToString());
             }
         }
 
+        // ---- His feet ----
+
+        // The second cut is made from where he has stepped to: beside one who rolls aside, right before one who rolls
+        // back, further off from one who rolls in. The roll read ends in it.
         [Test]
-        public void OneWhoRollsAnotherWayIsNotWhereHisLastThrustFalls()
+        public void HeStepsWhereTheRollHeReadIsShut()
         {
-            foreach (var (way, struck) in new[] { (Left, true), (Right, false) })
+            foreach (var way in new[] { Toward, Away, Left, Right })
+            {
+                var world = Fight(out var kyle, out var player);
+                Rolls(world, kyle, player, way, way);
+                player.Position = kyle.Position + new Vec2(0, -5);
+                Vec2 stand = player.Position, from = kyle.Position;
+                Assert.IsTrue(world.ForceAttack(kyle, "thrust"));
+                Run(world, 0.9f, () => player.Position = stand);
+                var cut = world.Hazards.Single(h => h.Source == kyle.Id && h.Beat == 2);
+                Assert.IsTrue(cut.Contains(stand + way * World.RollDistance, 0), $"{way}: the roll ends in it");
+                Run(world, World.StepSeconds + 0.1f, () => player.Position = stand);
+                Assert.Greater(Vec2.Distance(kyle.Position, from), 0.6f, $"{way}: he has moved his feet");
+                Assert.Less(Vec2.Distance(kyle.Position, cut.Position), 0.6f, $"{way}: and cuts from there");
+            }
+        }
+
+        // Rolled as he read, or not at all, there is nothing to gain; rolled another way, he has cut the air.
+        [Test]
+        public void RolledAnotherWayThanHeReadHeStandsOpenLonger()
+        {
+            float Open(Vec2? way, out int cues)
             {
                 var world = Fight(out var kyle, out var player);
                 Rolls(world, kyle, player, Left, Left);
                 player.Position = kyle.Position + new Vec2(0, -5);
                 var stand = player.Position;
                 Assert.IsTrue(world.ForceAttack(kyle, "thrust"));
-                Run(world, 1.3f, () => player.Position = stand);
-                var last = world.Hazards.Where(h => h.Source == kyle.Id && h.Beat == 3).ToList();
-                Assert.IsNotEmpty(last);
-                Assert.AreEqual(struck, last.Any(h => h.Contains(stand + way * World.RollDistance, 0)), way.ToString());
+                var events = Run(world, 1, () => player.Position = stand);
+                if (way is Vec2 to)
+                {
+                    Assert.IsTrue(world.Roll(player.Id, to));
+                    // Where that roll ends, and then out of everything.
+                    stand += to * World.RollDistance;
+                }
+                int open = 0;
+                bool over = false;
+                events.AddRange(Run(world, 6, () => { player.Position = stand; if (kyle.State == BossState.Recover && !over) open++; over |= open > 0 && kyle.State != BossState.Recover; }));
+                cues = events.Count(e => e.Type == SimEventType.Cue && e.Source == kyle.Id && e.Amount == World.CueMisread);
+                return open * World.TickSeconds;
+            }
+            float asRead = Open(Left, out int read), still = Open(null, out int none), another = Open(Toward, out int misread);
+            Assert.AreEqual(0, read);
+            Assert.AreEqual(0, none);
+            Assert.AreEqual(1, misread);
+            Assert.AreEqual(still, asRead, 0.1f);
+            Assert.AreEqual(still + World.MisreadSeconds, another, 0.1f);
+        }
+
+        // ---- The dummies ----
+
+        [Test]
+        public void ADummyHeCutsShowsWhichEchoComesNext()
+        {
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var world = Fight(out var kyle, out var player, seed);
+                Assert.AreEqual(4, Dummies(world, kyle).Count, "from the first");
+                Assert.IsTrue(Dummies(world, kyle).All(d => d.Order == 0));
+                // Only a boss beaten in this world has an echo.
+                world.ForceEchoes(kyle.Definition);
+                kyle.Phase = 2;
+                // One of them stands right behind his mark.
+                var dummy = Dummies(world, kyle)[0];
+                var toward = (dummy.Position - kyle.Position).Normalized;
+                Vec2 stand = dummy.Position - toward * 1.5f;
+                player.Position = stand;
+                Assert.IsTrue(world.ForceAttack(kyle, "thrust"));
+                Run(world, 0.8f, () => player.Position = stand);
+                int Shown() => Dummies(world, kyle).Select(d => d.Order).DefaultIfEmpty(0).Max();
+                int shown = Shown(), was = 0;
+                Assert.Greater(shown, 0, $"seed {seed}: it takes a colour");
+                Assert.AreEqual(1, Dummies(world, kyle).Count(d => d.Order > 0));
+                var echoes = kyle.Definition.Attacks.Where(a => a.EchoOf != null).ToList();
+                bool cast = false;
+                // The one shown when he casts, whichever that is by then: his flash may have felled the dummy in between.
+                for (int i = 0; i < 90 && !cast; i++)
+                    Run(world, 1, () =>
+                    {
+                        kyle.Health = kyle.MaxHealth;
+                        if (!cast && was > 0 && kyle.State == BossState.Telegraph && kyle.Attack.Base.EchoOf != null)
+                        {
+                            cast = true;
+                            Assert.AreEqual(echoes[was - 1].Id, kyle.Attack.Id, $"seed {seed}");
+                            Assert.AreEqual(0, Shown(), $"seed {seed}: and is straw again");
+                        }
+                        was = Shown();
+                    });
+                Assert.IsTrue(cast, $"seed {seed}");
             }
         }
 
@@ -232,7 +316,7 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void OneCastingOfAFinisherStrikesOnceAndDoesNotKill([Values("flash", "last_day")] string id)
+        public void EachBlowOfAFinisherStrikesOnceAndDoesNotKill([Values("flash", "last_day")] string id)
         {
             var world = Fight(out var kyle, out var player, 7, WorldDifficulty.Hard, HitTable.Wearing(Gear.Data, 6));
             world.GainExperience(player, Leveling.TotalFor(55) - player.Experience);
@@ -240,10 +324,10 @@ namespace Game.Core.Tests
             var stand = player.Position;
             Assert.IsTrue(world.ForceAttack(kyle, id));
             player.Health = player.Stats.MaxHealth;
-            // In the open the whole while: out of what a dummy shelters.
-            var events = Run(world, 6, () => player.Position = id == "flash" ? world.Hazards.Where(h => h.Fells).Select(h => h.Position + h.Direction * 4).DefaultIfEmpty(player.Position).First() : stand, false);
+            // In the open the whole while: out of what a dummy shelters. Two blows in either (World.HeroKyle.Ultimates.cs).
+            var events = Run(world, 6, () => { Assert.IsFalse(player.IsDead); player.Health = player.Stats.MaxHealth; player.Position = id == "flash" ? world.Hazards.Where(h => h.Fells).Select(h => h.Position + h.Direction * 4).DefaultIfEmpty(player.Position).First() : stand; }, false);
             var hits = events.Where(e => e.Type == SimEventType.Hit && e.Target == player.Id && e.Source == kyle.Id && e.Amount > player.Stats.MaxHealth * 0.6f).ToList();
-            Assert.AreEqual(1, hits.Count);
+            Assert.AreEqual(1 + World.UltimateOf("hero_kyle", id).Anew.Length, hits.Count);
             Assert.IsFalse(player.IsDead);
         }
 

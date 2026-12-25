@@ -67,6 +67,11 @@ namespace Game.Client
             if (ShowTwinCue(e, body)) return;
             // The apostle's hop, its wings turning a blow, the light moved, a white feather touched (EB10).
             if (ShowApostleCue(e, body)) return;
+            if (e.Amount == World.CueMisread)
+            {
+                KyleMisread(body);
+                return;
+            }
             CuesSeen++;
             body.CueAt = Time.time;
             var feet = body.Position;

@@ -404,7 +404,7 @@ namespace Game.Client
                 // The pillars of Kyle's clearing are his straw dummies (WorldView.HeroKyle.cs).
                 if (prop.Kind == PropKind.Pillar && KylesGround)
                 {
-                    sprite.sprite = DummySprite(DummyLook(propAt), HeroKyleArt.DummyPart.Whole);
+                    sprite.sprite = DummySprite(DummyLook(propAt), HeroKyleArt.DummyPart.Whole, DummyTint(prop, propAt));
                     sprite.transform.localPosition = new Vector3(prop.Position.X + shake, prop.Position.Y - DummyFoot, 0);
                 }
                 // A lit crystal's glow is see-through, so the mark round it shows (R4a web check, 2026-11-28: on a phone

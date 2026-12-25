@@ -49,6 +49,8 @@ namespace Game.Client
                 float far = 26 * Out(u);
                 Put(o, i % 3 == 0 ? FxShape.Shard : FxShape.Streak, i % 4 == 0 ? FxRamp.Steel : m, i % 3 == 0 ? 6 : 8, i % 3 == 0 ? 1 : 2, x + Cos(way) * far, y + Sin(way) * far + 10 * u * (1 - u), 1 - u, i % 3 == 0 ? way + 400 * u : way);
             }
+            // His own cuts and his shade's are one clean stroke; the echoes below are the blows of others.
+            if (m == FxRamp.Dawn || m == FxRamp.Blood) return KyleClean(c, t, o);
             switch (c.Form)
             {
                 case HazardForm.Band:
@@ -108,6 +110,73 @@ namespace Game.Client
                     for (int i = 0; i < 12; i++) Thrown(Cos(i * 30) * R * 0.3f, Sin(i * 30) * R * 0.3f, i * 30, 0.02f, i);
                     break;
                 }
+            }
+            return life;
+        }
+
+        // One stroke and nothing over: the blade's light thick down the middle of a straight cut, gone round the rim of a
+        // wide one with a short tail behind it, once each way across a round one; and at the edge of the shape a hair of
+        // light that is gone first. The floor beneath says how wide it was.
+        static float KyleClean(in BossContext c, float t, List<FxStamp> o)
+        {
+            const float life = 0.42f, run = 0.1f;
+            float R = Math.Max(16, c.Size), fade = Math.Min(1, 2.4f * (1 - t / life));
+            var m = c.Ramp;
+            void Stroke(float x0, float y0, float x1, float y1, float strong)
+            {
+                float nx = -(y1 - y0), ny = x1 - x0, l = Math.Max(1, (float)Math.Sqrt(nx * nx + ny * ny));
+                nx /= l;
+                ny /= l;
+                int wide = t < 0.16f ? 1 : 0;
+                for (int side = -1; side <= 1; side += 2) LineB(o, m, x0 + nx * side * 3, y0 + ny * side * 3, x1, y1, 2 + wide, 0.85f * strong);
+                LineB(o, FxRamp.Steel, x0 + (x1 - x0) * 0.08f, y0 + (y1 - y0) * 0.08f, x1, y1, t < 0.2f ? 3 : 1, strong);
+            }
+            switch (c.Form)
+            {
+                case HazardForm.Band:
+                {
+                    float dx = Cos(c.Dir), dy = Sin(c.Dir), head = R * Out(U(t, 0, run)), tail = R * 0.92f * U(t, 0.2f, life);
+                    if (head > tail) Stroke(dx * tail, dy * tail, dx * head, dy * head, fade);
+                    float hair = Math.Min(1, 1 - U(t, 0.12f, 0.3f));
+                    if (hair > 0)
+                        for (int side = -1; side <= 1; side += 2)
+                            LineB(o, m, -dy * side * c.Width * 0.46f, dx * side * c.Width * 0.46f, dx * head - dy * side * c.Width * 0.46f, dy * head + dx * side * c.Width * 0.46f, 1, 0.7f * hair);
+                    if (t < 0.24f) Put(o, FxShape.Glint, FxRamp.Steel, Odd(19 - 50 * t), 2, dx * head, dy * head, 1, c.Dir);
+                    break;
+                }
+                case HazardForm.Cone:
+                {
+                    // From one side to the other: the blade itself, three of it behind.
+                    float swept = Out(U(t, 0, 0.16f));
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float share = swept - 0.09f * i * (1 - U(t, 0.14f, 0.3f));
+                        if (share < 0) continue;
+                        float a = c.Dir + (share - 0.5f) * c.Width;
+                        if (i == 0) Stroke(Cos(a) * R * 0.12f, Sin(a) * R * 0.12f, Cos(a) * R * 0.96f, Sin(a) * R * 0.96f, fade);
+                        else LineB(o, m, Cos(a) * R * 0.3f, Sin(a) * R * 0.3f, Cos(a) * R * 0.94f, Sin(a) * R * 0.94f, 2, fade * (0.75f - 0.18f * i));
+                    }
+                    break;
+                }
+                case HazardForm.Donut:
+                case HazardForm.Gapped:
+                {
+                    float turned = 360 * Out(U(t, 0, 0.24f)), middle = (c.Inner + R) / 2, half = Math.Max(10, (R - c.Inner) * 0.46f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float a = c.Dir + turned - 14 * i, lean = a + 62, x = Cos(a) * middle, y = Sin(a) * middle;
+                        if (i == 0) Stroke(x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, fade);
+                        else LineB(o, m, x - Cos(lean) * half, y - Sin(lean) * half, x + Cos(lean) * half, y + Sin(lean) * half, 2, fade * (0.8f - 0.12f * i));
+                    }
+                    break;
+                }
+                default:
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float born = 0.08f * i, a = 180 * Rnd(c.Seed, 1, 873) + (i == 0 ? -36 : 36), drawn = Out(U(t, born, born + run));
+                        if (drawn > 0) Stroke(-Cos(a) * R * 0.95f, -Sin(a) * R * 0.95f, Cos(a) * R * (1.9f * drawn - 0.95f), Sin(a) * R * (1.9f * drawn - 0.95f), fade);
+                    }
+                    break;
             }
             return life;
         }

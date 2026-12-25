@@ -18,6 +18,8 @@ namespace Game.Client
         Yield,
         // Spent after the last day: leaning on the sword, breathing (the opening); a loop.
         Spent,
+        // Broken by the end of his own finisher: on both knees, his hands on the ground and the sword lying by them; a loop.
+        Broken,
         ThrustAim,
         Thrust,
         // The first of the two cuts, from his right to his left, and the second back the other way.
@@ -49,6 +51,9 @@ namespace Game.Client
         // The last day of the demon castle: the sword raised in both hands, black smoke pouring over it; seven strokes.
         LastRaise,
         LastCuts,
+        // His footwork: tucked over his shoulder, the sword home, and up again on the way you mostly roll (from the side
+        // whichever way he goes).
+        Roll,
     }
 
     // Whose light is on his sword.
@@ -342,6 +347,8 @@ namespace Game.Client
 
         static readonly Pose SpentPose = P(6, drop: 5.5f, twist: -4, right: (-6, 5, 0), left: (5, -5, 0), hand: (8, -6, -6), blade: (0.05f, 0, -1), cape: 0, bow: 3, eye: -1);
 
+        static readonly Pose BrokenPose = P(11, drop: 11.5f, twist: -6, right: (-6, 5, 0), left: (-8, -5, 0), knee: 1, hand: (13, -5, -12), blade: (0.8f, -0.6f, -0.04f), cape: -1.5f, bow: 5, eye: -1);
+
         static readonly (Pose[] Frames, Stage[] Stages) Flinch = Expand(Rest,
             (Stage.Strike, 1, P(-4, 1, drop: 2.5f, twist: 24, right: (-7, 5, 0), hand: (4, 0, -8), blade: (0.6f, 0.4f, 0.65f), off: 0.3f, cape: -2, bow: -1, eye: -1, grit: 1, shake: 1)),
             (Stage.Through, 2, P(-3, 1, drop: 2.5f, twist: 16, right: (-7, 5, 0), hand: (5, -2, -9), blade: (0.7f, 0.2f, 0.6f), off: 0.6f, cape: 0, grit: 1)),
@@ -417,13 +424,15 @@ namespace Game.Client
         static Stage[] StagesOf(KylePose pose) => BlowOf(pose)?.Stages;
 
         // How many frames a pose has. A wind-up's frames are spread over its warning's time by whoever plays it; a
-        // blow's (and Hurt, Enter, Yield) each have their own time (FrameSeconds); Idle, Walk, Asleep and Spent loop.
+        // blow's (and Hurt, Enter, Yield) each have their own time (FrameSeconds); Idle, Walk, Asleep, Spent and Broken loop.
         public static int FramesOf(KylePose pose) => pose switch
         {
             KylePose.Idle => 8,
             KylePose.Walk => 8,
+            KylePose.Roll => 6,
             KylePose.Asleep => 8,
             KylePose.Spent => 8,
+            KylePose.Broken => 8,
             KylePose.Roar => RoarRise + 4,
             KylePose.NotoStance => 20,
             KylePose.FlashGather => 26,
@@ -582,6 +591,11 @@ namespace Game.Client
                     return P(3, drop: 1.5f + 0.8f * System.Math.Abs(s), twist: -12 + 6 * s, right: (7.5f * s, 3.5f, lift), left: (-7.5f * s, -3.5f, lift2), hand: (7 - 0.6f * s, -5, -9),
                         blade: (0.8f, -0.12f, 0.56f), cape: 5 + 1.2f * c);
                 }
+                case KylePose.Roll:
+                    // Down on his way in and out, a ball between (Tumbled turns it).
+                    return f == 0 || f == count - 1
+                        ? P(9, drop: 8, twist: 10, right: (-7, 4, 0), left: (7, -3, 0), hand: (5, -5, -6), blade: (0.7f, -0.1f, -0.4f), off: 0, cape: f == 0 ? 7 : 3, bow: 3, sheath: 1)
+                        : P(13, drop: 11, twist: 16, right: (-3, 3, 4), left: (4, -3, 5), hand: (6, -4, -7), blade: (0.6f, -0.1f, -0.5f), off: 0, cape: 2, bow: 4, eye: -1, sheath: 1);
                 case KylePose.Asleep:
                     return P(1, drop: 0.2f + 0.2f * s, twist: 0, right: (-1, 4, 0), left: (1, -4, 0), hand: (7, -6, -8), blade: (0, 0, -1), cape: 0.8f + 0.7f * c, bow: 2.5f, eye: -1);
                 case KylePose.Spent:
@@ -592,6 +606,14 @@ namespace Game.Client
                     spent.Lean += 0.5f * s;
                     spent.Cape = 0.4f * c;
                     return spent;
+                }
+                case KylePose.Broken:
+                {
+                    var broken = BrokenPose;
+                    broken.Drop += 0.6f * s;
+                    broken.Bow += 0.9f * s;
+                    broken.Lean += 0.7f * s;
+                    return broken;
                 }
                 case KylePose.Roar:
                     if (f < RoarRise)

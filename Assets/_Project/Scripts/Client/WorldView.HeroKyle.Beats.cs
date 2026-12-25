@@ -35,6 +35,14 @@ namespace Game.Client
         public int KyleHabitCuts { get; private set; }
         public int KyleSwings { get; private set; }
 
+        // The roll he is in (WorldView's clock): which way, and the times he has rolled and has read wrong.
+        float _kyleRollAt = -10;
+        bool _kyleRollLeft;
+        // He cut the air: spent until the next wind-up.
+        bool _kyleOpen;
+        public int KyleRolls { get; private set; }
+        public int KyleMisreads { get; private set; }
+
         static int KyleBeatKey(HazardState hazard) => hazard.Cause * 256 + hazard.Beat;
 
         // True once every so many seconds for a key.
@@ -67,10 +75,11 @@ namespace Game.Client
                 _kyleSeen.Add(key);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
                 var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
-                bool shade = beat != null && HeroKyleArt.ByShade(id, beat.Index);
+                bool shade = beat != null && HeroKyleArt.ByShade(id, beat.Id);
                 bool fresh = !_kyleMarked.TryGetValue(key, out float marked) || now - marked > 0.25f;
                 _kyleMarked[key] = now;
-                if (fresh && beat != null && (beat.Aim == BeatAim.Habit || beat.From == BeatFrom.Habit)) KyleHabitRuns(body, hazard, at, beat);
+                if (fresh && beat != null) KyleReaches(body, hazard, at, beat, id, shade);
+                if (fresh && beat != null && beat.From == BeatFrom.Step) KyleSteps(body, at - new Vector3(hazard.Direction.X, hazard.Direction.Y, 0) * beat.Out);
                 if (shade)
                 {
                     if (fresh) SendShade(body, hazard, at, KyleBlowOf(hazard, id), lands);
@@ -171,16 +180,64 @@ namespace Game.Client
             _kyleHabitLight.transform.localScale = Vector3.one * (1 + 0.5f * fresh);
         }
 
-        // From the point of his sword to where he cuts for it, as that mark shows.
-        void KyleHabitRuns(Body body, HazardState hazard, Vector3 at, BossBeat beat)
+        // Whose a mark is, as it shows: a thread from the point of the sword that will cut it, gold where he cuts for the
+        // way you roll, in his own colour where it does not start at him. One that starts at him needs none.
+        void KyleReaches(Body body, HazardState hazard, Vector3 at, BossBeat beat, string attack, bool shade)
         {
+            bool habit = beat.Aim == BeatAim.Habit || beat.From == BeatFrom.Habit || beat.From == BeatFrom.Step;
+            if (!habit && (shade || Vector3.Distance(at, body.Position) < 1.5f)) return;
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
-            if (hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Cone) at += along * Mathf.Min(4, hazard.Size * 0.6f);
+            // A long one through where you stand is laid from far behind: its middle is what he means.
+            if (hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Cone) at += along * (hazard.Size > 20 ? hazard.Size / 2 : Mathf.Min(4, hazard.Size * 0.6f));
             var tip = body.Position + _kyleTip;
             var there = at - tip;
-            KyleHabitCuts++;
-            AddFlash(tip, 0.6f, new Color(1f, 0.86f, 0.42f), FlashKind.Impact);
-            AddBossFx(BossFx.SurgeThread, tip, new BossContext { Ramp = FxRamp.Gold, Size = there.magnitude * Ppu, Dir = Mathf.Atan2(there.y, there.x) * Mathf.Rad2Deg, Progress = Mathf.Min(0.35f, beat.Tell * 0.5f) });
+            if (habit)
+            {
+                KyleHabitCuts++;
+                AddFlash(tip, 0.6f, new Color(1f, 0.86f, 0.42f), FlashKind.Impact);
+            }
+            var ramp = habit ? FxRamp.Gold : KyleRamp(HeroKyleArt.TintOfBeat(attack, KyleBlowOf(hazard, attack)));
+            AddBossFx(BossFx.SurgeThread, tip, new BossContext { Ramp = ramp, Size = there.magnitude * Ppu, Dir = Mathf.Atan2(there.y, there.x) * Mathf.Rad2Deg, Progress = Mathf.Min(0.35f, beat.Tell * 0.5f) });
+        }
+
+        // ---- His footwork: a roll to where the way you roll is shut (World.HeroKyle.Feet.cs) ----
+
+        void KyleSteps(Body body, Vector3 spot)
+        {
+            var way = spot - body.Position;
+            if (way.magnitude < 0.6f) return;
+            _kyleRollAt = Time.time;
+            _kyleRollLeft = way.x < 0;
+            KyleRolls++;
+            Hear(Sound.Roll, body.Position, 0.8f);
+            Kick(body.Position, -way.normalized + new Vector3(0, 0.4f, 0), new Color(0.62f, 0.76f, 0.46f), 5);
+        }
+
+        // Rolling: not while a stroke is on its landing.
+        bool KyleRollPose(ref int sector, out int frame)
+        {
+            float since = Time.time - _kyleRollAt;
+            frame = 0;
+            if (since < 0 || since >= World.StepSeconds) return false;
+            foreach (var stroke in _kyleStrokes)
+                if (stroke.Lands - Time.time < 0.12f && Time.time - stroke.Lands < 0.12f) return false;
+            // The first and the last of him on his feet are short.
+            float share = since / World.StepSeconds;
+            frame = share < 0.12f ? 0 : share > 0.88f ? 5 : 1 + Mathf.Min(3, Mathf.FloorToInt((share - 0.12f) / 0.76f * 4));
+            sector = _kyleRollLeft ? 4 : 0;
+            return true;
+        }
+
+        // He read you wrong and cut the air (World.CueMisread): he is off his balance, and open longer for it.
+        void KyleMisread(Body body)
+        {
+            KyleMisreads++;
+            _kyleOpen = true;
+            var feet = body.Position;
+            AddFlash(feet + _kyleHead, 0.9f, new Color(1f, 0.86f, 0.42f), FlashKind.Sparkles);
+            AddFlash(feet, 1.8f, new Color(1f, 0.86f, 0.42f), FlashKind.Ring);
+            _floating.Add(new Floating { Position = feet + new Vector3(0, 3.4f, 0), Text = "헛쳤다!", Color = new Color(1f, 0.88f, 0.5f), Big = true });
+            Hear(Sound.Dodge, feet, 1);
         }
 
         // ---- What his sword leaves ----
@@ -198,9 +255,9 @@ namespace Game.Client
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var blow = KyleBlowOf(hazard, id);
             var tint = HeroKyleArt.TintOfBeat(id, blow);
-            bool black = beat != null && HeroKyleArt.ByShade(id, beat.Index);
+            bool black = beat != null && HeroKyleArt.ByShade(id, beat.Id);
             bool day = id == "last_day", flash = id == "flash";
-            var color = black ? KyleBlack : day ? KyleRed : tint == KyleTint.Dawn ? KyleWhite : KyleColor(HeroKyleArt.Plain(tint));
+            var color = black ? KyleBlack : day ? KyleRed : tint == KyleTint.Dawn ? KyleNavy : KyleColor(HeroKyleArt.Plain(tint));
             var ramp = black || day ? FxRamp.Blood : KyleRamp(tint);
             bool heavy = blow == KylePose.KnightSmash || blow == KylePose.TitanPlant;
             bool once = KyleOnce(_kyleStruck, KyleBeatKey(hazard), 0.2f);
@@ -228,7 +285,8 @@ namespace Game.Client
                 }
                 case HazardForm.Cone:
                     KyleArc(at, along, hazard.Size * 0.97f, hazard.Width, strong, color);
-                    KyleArc(at, along, hazard.Size * 0.6f, hazard.Width * 0.85f, strong * 0.8f, color);
+                    // (His own is the one bow; the blows he borrows were heavier.)
+                    if (tint != KyleTint.Dawn) KyleArc(at, along, hazard.Size * 0.6f, hazard.Width * 0.85f, strong * 0.8f, color);
                     break;
                 case HazardForm.Donut:
                 case HazardForm.Gapped:
@@ -265,14 +323,19 @@ namespace Game.Client
             if (!day) return true;
             if (_kyleCuts == 0) Hear(Sound.KyleSevenRelease, heard, 1);
             Hear(Sound.KyleCutHeavy, heard, 0.55f);
+            // (The evening it is cut into counts them: KyleEvening.)
             _kyleCuts++;
-            if (_kyleCuts == (AttackOf(hazard)?.Beats.Count ?? HeroKyleArt.LastDayStrokes))
-                Later(0.35f, () =>
-                {
-                    _kyleDawn = Time.time;
-                    Hear(Sound.KyleDawnBreak, _self.Position, 1);
-                });
             return true;
+        }
+
+        // Whether a blow is one of his sword's, which parts the grass; the hammer, the fists and the fire he borrows burn
+        // and break it as theirs did.
+        bool KyleSlits(HazardState hazard)
+        {
+            var (boss, id) = BlowOf(hazard);
+            if (boss != KyleId) return false;
+            var tint = HeroKyleArt.TintOfBeat(id, KyleBlowOf(hazard, id));
+            return tint == KyleTint.Dawn || tint == KyleTint.Black || tint == KyleTint.Samurai;
         }
 
         void KyleJolt(float most, float stop)
@@ -328,9 +391,11 @@ namespace Game.Client
         void SendShade(Body body, HazardState hazard, Vector3 at, KylePose blow, float lands)
         {
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
-            // A stroke through where you are: from its near end. A cut round him: a step aside of him, so both are seen.
+            // Where he stands of himself (BeatFrom.Shade), before what his cut starts at. Else a stroke through where you
+            // are: from its near end. A cut round him: a step aside of him, so both are seen.
+            var beat = BeatOf(hazard);
             bool his = Vector3.Distance(at, body.Position) < 1;
-            var stands = his ? body.Position + along * 0.9f : hazard.Shape == HazardShape.Line && hazard.Size > 5 ? at + along * Mathf.Max(0, hazard.Size / 2 - 3.2f) : at;
+            var stands = beat?.From == BeatFrom.Shade ? at - along * beat.Out : his ? body.Position + along * 0.9f : hazard.Shape == HazardShape.Line && hazard.Size > 5 ? at + along * Mathf.Max(0, hazard.Size / 2 - 3.2f) : at;
             var (view, turned) = BossSectors[SectorOf(hazard.Direction)];
             var renderer = Renderer(_root.transform, "Black Kyle", null, Color.clear);
             renderer.transform.localPosition = stands;

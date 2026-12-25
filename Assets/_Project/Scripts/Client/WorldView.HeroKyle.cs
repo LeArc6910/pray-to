@@ -15,6 +15,8 @@ namespace Game.Client
         const string KyleId = "hero_kyle";
 
         static readonly Color KyleWhite = new Color(1f, 0.98f, 0.94f);
+        // The light of his own strokes: the hour before the sun is up.
+        static readonly Color KyleNavy = new Color(0.33f, 0.47f, 0.88f);
         static readonly Color KyleBlack = new Color(0.16f, 0.1f, 0.2f);
         static readonly Color KyleRed = new Color(0.86f, 0.24f, 0.18f);
 
@@ -84,11 +86,22 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < HeroKyleArt.RoarFrom ? rise : HeroKyleArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(pose) - HeroKyleArt.RoarFrom);
             }
+            else if (body.BossState != BossState.Stun && KyleRollPose(ref sector, out int rolling))
+            {
+                stroke = true;
+                (pose, frame) = (KylePose.Roll, rolling);
+            }
             else if (body.BossState != BossState.Stun && KyleStrokePose(body, ref sector, out var struck, out int at))
             {
                 // Every stroke on its landing, whatever attack it is of.
                 stroke = true;
                 (pose, frame) = (struck, at);
+            }
+            else if (_kyleOpen && body.BossState == BossState.Recover)
+            {
+                // He cut the air: over his sword until he has his feet again.
+                pose = KylePose.Spent;
+                frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
             }
             else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
@@ -139,7 +152,8 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                pose = KylePose.Spent;
+                // Thrown over, on one leg and his sword; got through his finisher to its end, on both knees, the sword let go.
+                pose = _kyleBroke > body.BossSince - 0.6f ? KylePose.Broken : KylePose.Spent;
                 frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
             }
 
@@ -189,7 +203,8 @@ namespace Game.Client
             KyleTint.Samurai => FxRamp.Blossom,
             KyleTint.Void => FxRamp.Violet,
             KyleTint.Black => FxRamp.Blood,
-            _ => FxRamp.Steel,
+            KyleTint.Knight => FxRamp.Steel,
+            _ => FxRamp.Dawn,
         };
 
         void KyleExtras(Body body, EntityView view)
@@ -227,6 +242,7 @@ namespace Game.Client
         void KyleBegins(Body body, EntityView view, BossAttack attack)
         {
             var feet = body.Position;
+            _kyleOpen = false;
             switch (attack.Id)
             {
                 case "noto":
@@ -245,11 +261,6 @@ namespace Game.Client
                     Hear(Sound.KyleMistCharge, feet, 1);
                     return;
                 case "last_day":
-                    Hear(Sound.KyleDuskCharge, feet, 1);
-                    _kyleCuts = 0;
-                    _kyleDusk = Time.time;
-                    _kyleDawn = -1;
-                    _kyleDuskFor = attack.Beats.Max(b => b.LastLands) + 1;
                     ShowBossWords(view.Boss, "...그날도 이랬지.", 0.2f);
                     return;
             }
@@ -395,8 +406,35 @@ namespace Game.Client
 
         static int DummyLook(Vector3 at) => (Mathf.Abs(Mathf.FloorToInt(at.x)) * 7 + Mathf.Abs(Mathf.FloorToInt(at.y)) * 3) % 3;
 
-        static Sprite DummySprite(int look, HeroKyleArt.DummyPart part) =>
-            Sprites.Get($"fx/kyledummy/{look}/{part}", () => HeroKyleArt.Dummy(look, part), new Vector2(0.5f, part == HeroKyleArt.DummyPart.Upper ? DummyCut : 0));
+        static Sprite DummySprite(int look, HeroKyleArt.DummyPart part, KyleTint tint = KyleTint.Dawn) =>
+            Sprites.Get($"fx/kyledummy/{look}/{part}/{tint}", () => tint == KyleTint.Dawn ? HeroKyleArt.Dummy(look, part) : HeroKyleArt.Dummy(look, part, tint), new Vector2(0.5f, part == HeroKyleArt.DummyPart.Upper ? DummyCut : 0));
+
+        // What each dummy last showed (BossProp.Order: which of his echoes comes next, from 1; 0 for plain straw).
+        readonly Dictionary<int, int> _kyleShows = new Dictionary<int, int>();
+        public int KyleDummiesLit { get; private set; }
+
+        // The light a dummy stands in: that of the boss whose blow he will use next. It flares as his cut lights it, and
+        // motes of it rise until the echo comes.
+        KyleTint DummyTint(PropState prop, Vector3 at)
+        {
+            var echoes = prop.Order > 0 ? _bossInView?.Attacks.Where(a => a.EchoOf != null).ToList() : null;
+            var tint = echoes != null && prop.Order <= echoes.Count ? KyleTintOf(echoes[prop.Order - 1].Id) : KyleTint.Dawn;
+            _kyleShows.TryGetValue(prop.Id, out int shown);
+            _kyleShows[prop.Id] = prop.Order;
+            if (tint == KyleTint.Dawn) return tint;
+            var middle = at + new Vector3(0, 0.7f, 0);
+            if (shown != prop.Order)
+            {
+                KyleDummiesLit++;
+                AddFlash(middle, 1.1f, KyleColor(HeroKyleArt.Bright(tint)), FlashKind.Impact);
+                AddFlash(at, 1.3f, KyleColor(HeroKyleArt.Plain(tint)), FlashKind.Ring);
+                Chips(middle, Vector3.up, KyleRamp(tint), 10, 26, 160);
+                Hear(Sound.KyleStraw, at, 0.8f);
+                Hear(Sound.KyleRead, at, 0.6f);
+            }
+            else if (Mathf.FloorToInt(Time.time * 5) != Mathf.FloorToInt((Time.time - Time.deltaTime) * 5)) Chips(middle, Vector3.up, KyleRamp(tint), 1, 14, 70);
+            return tint;
+        }
 
         // How high up the picture it is cut, as a share of it: what slides off turns about there.
         const float DummyCut = 0.45f;
@@ -481,7 +519,6 @@ namespace Game.Client
             renderer.flipX = turned;
             _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Kyle = true });
             _kyleBeaten = true;
-            _kyleDawn = _kyleDusk > 0 && _kyleDawn < 0 ? Time.time : _kyleDawn;
             KyleYielded++;
             Hear(Sound.KyleYieldEnd, at, 1);
         }
@@ -522,17 +559,14 @@ namespace Game.Client
         // the castle's last day while his seven strokes last. ----
 
         DungeonInstance _kyleHall;
-        SpriteRenderer _kyleHouse, _kyleCastle, _kyleSky;
+        SpriteRenderer _kyleHouse;
         readonly List<(SpriteRenderer Renderer, float X, float Y, float Speed)> _kyleMists = new List<(SpriteRenderer, float, float, float)>();
         Vector3 _kyleMiddle;
         bool _kyleBeaten;
-        // When his last day began (-1: not), how long at most it stands, and when the dawn broke through it.
-        float _kyleDusk = -1, _kyleDawn = -1, _kyleDuskFor;
         float _kyleLit;
         const int KyleMists = 7;
-        const float DawnBreaks = 1.4f;
 
-        // For the playtests: the hut stands, and how strongly the red sky does (0 to 1).
+        // For the playtests: the hut stands, and how much of his last evening is there (0 to 1).
         public bool KyleHouseStands => _kyleHouse != null && _kyleHouse.enabled;
         public float KyleDuskShown { get; private set; }
 
@@ -564,7 +598,6 @@ namespace Game.Client
                 _kyleHouse.sprite = Sprites.Get($"fx/kylehouse/{step}", () => HeroKyleArt.House(step / 4f), new Vector2(0.5f, 0));
                 DrawMists();
             }
-            DrawDusk();
         }
 
         // The hut on the first row that is wall straight above the arena's middle.
@@ -607,48 +640,6 @@ namespace Game.Client
                 // His stroke draws all of it in (BossFx.KyleMist).
                 renderer.color = new Color(1, 1, 1, Mathf.MoveTowards(renderer.color.a, edge * (flash ? 0 : 0.3f), Time.deltaTime * 0.6f));
             }
-        }
-
-        // The last day: a red sky over everything, the castle standing in it and cracking with each stroke, until the
-        // dawn it really is comes back.
-        void DrawDusk()
-        {
-            float strength = 0;
-            if (_kyleDusk > 0)
-            {
-                float age = Time.time - _kyleDusk;
-                strength = Mathf.Clamp01(age / 1.2f);
-                // Broken off (he was beaten, everyone fell): it goes as at the dawn.
-                if (_kyleDawn < 0 && (age > _kyleDuskFor || ActiveBoss == null)) _kyleDawn = Time.time;
-                if (_kyleDawn >= 0) strength *= 1 - Mathf.Clamp01((Time.time - _kyleDawn) / DawnBreaks);
-                if (_kyleDawn >= 0 && strength <= 0) _kyleDusk = -1;
-            }
-            KyleDuskShown = strength;
-            if (strength <= 0)
-            {
-                if (_kyleSky != null) _kyleSky.enabled = false;
-                if (_kyleCastle != null) _kyleCastle.enabled = false;
-                return;
-            }
-            if (_kyleSky == null)
-            {
-                _kyleSky = Renderer(_root.transform, "Red sky", Shapes.Square, Color.clear);
-                _kyleSky.transform.localScale = new Vector3(60, 40, 1);
-                _kyleSky.sortingOrder = DarkOrder + 6;
-                _kyleCastle = Renderer(_root.transform, "The castle of that day", null, Color.clear);
-                _kyleCastle.sortingOrder = DarkOrder + 7;
-            }
-            _kyleSky.enabled = true;
-            var camera = _camera.transform.position;
-            _kyleSky.transform.localPosition = new Vector3(camera.x, camera.y, 0) - _root.transform.position;
-            _kyleSky.color = new Color(0.5f, 0.07f, 0.05f, 0.34f * strength);
-            int cracks = Mathf.Clamp(_kyleCuts, 0, 7);
-            _kyleCastle.enabled = true;
-            _kyleCastle.sprite = Sprites.Get($"fx/kylecastle/{cracks}", () => HeroKyleArt.Castle(cracks), new Vector2(0.5f, 0));
-            var foot = _kyleHall != null && _kyleHouse != null ? _kyleHouse.transform.localPosition + new Vector3(0, -1.5f, 0) : new Vector3(camera.x, camera.y + 2, 0) - _root.transform.position;
-            float sway = Settings.ReduceMotion ? 0 : Mathf.Sin(Time.time * 1.7f) * 0.05f;
-            _kyleCastle.transform.localPosition = foot + new Vector3(sway, 0, 0);
-            _kyleCastle.color = new Color(1, 1, 1, 0.62f * strength);
         }
     }
 }

@@ -18,6 +18,22 @@ namespace Game.Client
         // Where the stroke goes through a dummy: from its right shoulder down to its left hip.
         static bool AboveCut(int x, int y) => y < 21 - (x - DummyWidth / 2) * 0.55f;
 
+        // A dummy he has cut, in the light of the echo that comes next: its straw and sack dyed, its post left as it is.
+        public static PixelImage Dummy(int variant, DummyPart part, KyleTint tint)
+        {
+            var image = Dummy(variant, part);
+            Rgba bright = Bright(tint), plain = Plain(tint), deep = Deep(tint);
+            for (int y = 0; y < DummyHeight; y++)
+                for (int x = 0; x < DummyWidth; x++)
+                {
+                    var c = image[x, y];
+                    float light = (c.R * 0.3f + c.G * 0.59f + c.B * 0.11f) / 255f;
+                    if (c.A == 0 || light < 0.3f || c.R - c.B < 34 || y > 30) continue;
+                    image[x, y] = (light > 0.78f ? bright : light > 0.62f ? plain.Mix(bright, 0.35f) : light > 0.48f ? plain : plain.Mix(deep, 0.6f)).WithAlpha(c.A);
+                }
+            return image;
+        }
+
         // A straw man on a post: a sack for a head, straw tied round with rope, a cross-arm; old cuts all over it.
         // Three of them differ in their cuts and in what they wear.
         public static PixelImage Dummy(int variant, DummyPart part = DummyPart.Whole)

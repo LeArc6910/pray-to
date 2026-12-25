@@ -33,6 +33,8 @@ namespace Game.Client
                 ("enter", Run(KylePose.Asleep, 0.14f).Concat(Blow(KylePose.Enter)).Concat(rest).ToArray()),
                 ("idle", Run(KylePose.Idle, 0.12f)),
                 ("walk", Run(KylePose.Walk, 0.08f).Concat(Run(KylePose.Walk, 0.08f)).ToArray()),
+                // Aside and up again with the sword already back, then the cut from there (BeatFrom.Step).
+                ("roll", rest.Concat(Run(KylePose.Roll, 0.05f)).Concat(Run(KylePose.CutAim, 0.4f / HeroKyleArt.FramesOf(KylePose.CutAim))).Concat(Blow(KylePose.Cut)).ToArray()),
                 ("hurt", rest.Concat(Blow(KylePose.Hurt)).ToArray()),
                 ("roar", rest.Concat(Run(KylePose.Roar, 0.06f, 0, HeroKyleArt.RoarFrom - 1)).Concat(Run(KylePose.Roar, 0.08f, HeroKyleArt.RoarFrom)).Concat(Run(KylePose.Roar, 0.08f, HeroKyleArt.RoarFrom)).ToArray()),
                 Attack("thrust", 0.7f),
@@ -46,6 +48,8 @@ namespace Game.Client
                 Attack("echo_void", 1.2f),
                 Attack("flash", 2f),
                 (Attack("last_day", 2.4f).Item1, Attack("last_day", 2.4f).Item2.Concat(Run(KylePose.Spent, 0.12f)).Concat(Run(KylePose.Spent, 0.12f)).ToArray()),
+                // Broken by a finisher got through (Docs/BossUltimate.md).
+                ("broken", rest.Concat(Blow(KylePose.Broken)).ToArray()),
                 ("yield", rest.Concat(Blow(KylePose.Yield)).ToArray()),
             };
         }
@@ -64,13 +68,13 @@ namespace Game.Client
 
         static int KylePhase(string name) => name == "last_day" ? 3 : 1;
 
-        // The clearing's things: the three dummies whole and cut, the ring of the noto stance, the mist, his cottage
+        // The clearing's things: the three dummies whole and cut, in the colours of the five echoes, the ring of the noto stance, the mist, his cottage
         // dark and lit, the castle gate whole and breaking.
         static void KyleLair(string path)
         {
             var ground = new Rgba(78, 95, 76);
-            var sheet = new PixelImage(400, 300);
-            sheet.Fill(0, 0, 400, 300, ground);
+            var sheet = new PixelImage(400, 350);
+            sheet.Fill(0, 0, 400, 350, ground);
             for (int v = 0; v < 3; v++)
             {
                 TwinBlit(sheet, HeroKyleArt.Dummy(v), 4 + v * 100, 4, ground);
@@ -85,6 +89,8 @@ namespace Game.Client
             TwinBlit(sheet, HeroKyleArt.House(1), 116, 90, ground);
             TwinBlit(sheet, HeroKyleArt.Castle(0), 4, 180, ground);
             TwinBlit(sheet, HeroKyleArt.Castle(5), 200, 180, ground);
+            var tints = new[] { KyleTint.General, KyleTint.Samurai, KyleTint.Knight, KyleTint.Titan, KyleTint.Void };
+            for (int i = 0; i < tints.Length; i++) TwinBlit(sheet, HeroKyleArt.Dummy(i % 3, HeroKyleArt.DummyPart.Whole, tints[i]), 4 + i * 36, 304, ground);
             Png.Save(TwinScaled(sheet, 3), path);
         }
 
@@ -158,6 +164,7 @@ namespace Game.Client
             keys.Add((KylePose.Asleep, 0));
             keys.Add((KylePose.Yield, HeroKyleArt.YieldLends + 2));
             keys.Add((KylePose.Spent, 2));
+            keys.Add((KylePose.Broken, 4));
             var turn = new PixelImage(ways.Length * W, keys.Count * H);
             for (int r = 0; r < keys.Count; r++)
                 for (int w = 0; w < ways.Length; w++)
