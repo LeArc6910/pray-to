@@ -1850,6 +1850,8 @@ async function finisherNamed(browser) {
   await game.shot('finisher-named', '화산 폭발: 이름 카드, 아직 바닥 표시 없음(시계 1/8)');
   check(s.bossState === 'Announce' && s.finisher === '화산 폭발', `이름 카드가 먼저 뜬다, 보스는 이름 단계 (${s.bossState}, ${s.finisher})`);
   check(!((s.marksShown || 0) > 0), `이름이 뜬 동안 바닥 표시 없음 (표시 ${s.marksShown || 0})`);
+  // Its name is written across its own place (WorldView.Ultimate.cs), and the card keeps out of the way.
+  check(s.nameWritten && !s.finisherShown, `이름 글자가 크게 뜨고 카드는 겹치지 않는다 (이름 ${s.nameWritten}, 카드 ${s.finisherCard || '없음'})`);
   s = await game.until(t => t.bossState === 'Telegraph' && (t.marksShown || 0) > 0, 15000);
   const seconds = (Date.now() - named) / 1000 / 8;
   await game.shot('finisher-named-laid', '화산 폭발: 1초 뒤 예고가 깔림');
@@ -1875,7 +1877,7 @@ async function reviewb(browser) {
   await game.send('heal; clear; boss shrine_samurai hurt 0.36');
   await game.until(t => t.bossPhase === 2, 4000);
   await game.wait(3000);
-  await game.send('heal; timescale 0.25; boss shrine_samurai use renka');
+  await game.send('heal; timescale 0.25; boss shrine_samurai use renka named');
   let s = await game.until(t => t.nameWritten, 5000);
   check(!!s && !(s.marksShown > 0), `연화 삼섬: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s ? s.nameWritten : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-renka-name', '연화 삼섬: 먹으로 쓴 이름(시계 1/4)');
@@ -1889,7 +1891,7 @@ async function reviewb(browser) {
   await game.send('heal; clear; boss shrine_samurai hurt 0.4');
   await game.until(t => t.bossPhase === 3, 4000);
   await game.wait(3000);
-  await game.send('heal; timescale 0.25; boss shrine_samurai use ougi');
+  await game.send('heal; timescale 0.25; boss shrine_samurai use ougi named');
   s = await game.until(t => t.nameWritten, 5000);
   check(!!s && !(s.marksShown > 0), `오의 천섬: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s ? s.nameWritten : '없음'}, 표시 ${s ? s.marksShown : '-'})`);
   await game.shot('reviewb-ougi-name', '오의 천섬: 베인 이름 글자(시계 1/4)');
@@ -2297,28 +2299,29 @@ async function finishers(browser) {
     ['crown_wraith', 'procession', '망령의 행렬', true, false, 2],
     ['shrine_samurai', 'renka', '연화 삼섬', true, false, 2],
   ];
-  // What each second phase finisher leaves or brings, read once it has gone off (F3).
+  // What each second phase finisher leaves or brings, seen from its first mark until it has gone off (F3).
   const leaves = {
     rockfall: ['기둥', t => t.pillars >= 1, t => t.pillars],
     // 2026-11-29 (Docs/FinisherFixesA.md): wide round the arena, not round the player.
     prison: ['넓게 선 수정', t => t.crystalsWide >= 4, t => `${t.crystalsWide}/${t.crystals}`],
-    rift: ['균열', t => t.cracks >= 2, t => t.cracks],
     abyss_roar: ['뒤집힌 물때', t => ((t.serpent || {}).tides || 0) >= 1, t => (t.serpent || {}).tides],
     swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
     ghost_cavalry: ['기병 대열', t => t.waves >= 1, t => t.waves],
     procession: ['춤꾼 짝', t => t.dancers >= 2 && t.dancersShown >= 2, t => `${t.dancers}/${t.dancersShown}`],
   };
   if (process.env.FINISHERS_F3) all = all.filter(row => row[5] === 2);
-  // Where the safe ground is marked green over the finisher: hiding behind a pillar and the volcano's rock (2026-11-29,
-  // 사람 결정 "기둥 뒤에 숨는 패턴에만", "화산 폭발은 다시 넣고"; elsewhere it made the game look too easy).
-  const safe = { core_burst: '기둥 그늘', fire_rain: '식은 바위' };
+  // Where the safe ground is marked green over the finisher: the volcano's cooled rock. The core's burst has none any more:
+  // the fallen pillars to stand on are there to be seen.
+  const safe = { fire_rain: '식은 바위' };
   if (process.env.FINISHERS) all = all.filter(([boss]) => process.env.FINISHERS.split(',').includes(boss));
+  // Each has a place of its own (WorldView.Ultimate.cs) since the bosses' new finishers: the place is the dark, it has a
+  // song of its own from the second phase on, and it goes off once, as the last of its beats lands.
   await finisherNamed(browser);
   for (const profile of [Profiles.pc, Profiles.phone]) {
     const pc = profile === Profiles.pc;
     const where = pc ? 'PC' : '휴대폰 세로';
     note(`\n## 필살기 연출 틀 (${where})\n`);
-    for (const [boss, attack, name, weak, reduced, phase] of pc ? all : all.slice(0, 2)) {
+    for (const [boss, attack, name, weak, reduced] of pc ? all : all.slice(0, 2)) {
       const tag = `finisher-${boss}-${attack}${reduced ? '-reduced' : ''}${pc ? '' : '-phone'}`;
       const game = await open(browser, run, profile, url);
       await game.startSolo();
@@ -2330,9 +2333,10 @@ async function finishers(browser) {
       await game.wait(4500);
       await game.send('heal; clear');
       await game.wait(1200);
-      if (phase === 2) {
-        await game.send(`heal; boss ${boss} hurt 0.36`);
-        await game.until(t => t.bossPhase === 2, 4000);
+      // Used in the phase it belongs to: its song waits for it.
+      for (const to of weak ? [2] : [2, 3]) {
+        await game.send(`heal 100000; boss ${boss} hurt ${to === 2 ? 0.36 : 0.33}`);
+        await game.until(t => t.bossPhase === to, 4000);
         await game.wait(3000);
         await game.send('heal; clear');
         await game.wait(600);
@@ -2340,16 +2344,14 @@ async function finishers(browser) {
       // Between the boss's own attacks (2026-11-29: just into phase 2 it chose its new finisher by itself, over the one
       // used here), as clip.js does.
       // 2026-11-29 (Docs/BossFinishers.md 13): finishers come often now, so also past the after of one it chose itself.
-      for (let i = 0; i < 100; i++) {
+      for (let i = 0; i < 260; i++) {
         const t = await game.state();
         if (t.bossState === 'Approach' && !t.finisherStage) break;
         await game.send('heal 100000');
         await game.wait(150);
       }
       const before = (await game.state()).finisherReleases || 0;
-      // The web burst now lays a web under the player that bursts with the rest: outlive it, so its scars are seen
-      // after (2026-11-29: the scars read 0 because the standing player fell).
-      await game.send(`heal${attack === 'web_burst' ? ' 100000' : ''}; timescale 0.125; boss ${boss} use ${attack}`);
+      await game.send(`heal 100000; timescale 0.125; boss ${boss} use ${attack}`);
       await game.wait(250);
       // The first read just after use can come before the boss's tick (known): read again until it gathers.
       let s = (await game.until(t => t.finisherStage === 'gather' && (t.finisher || '') !== '', 2000)) || await game.state();
@@ -2366,39 +2368,54 @@ async function finishers(browser) {
       // The cave-in's rain starts landing as its telegraph ends, while the band is still up (2026-11-29).
       if (attack === 'swallow' || attack === 'cave_in') check(!!banded || ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 띠로 줄었거나 벌써 잡아 터졌다 (${s.finisherCard}, ${s.finisherStage})`);
       else check(!!banded && s.finisherStage === 'gather', `${where} ${name}: 0.7초 뒤 막대 밑 띠로, 아직 예고 중 (${s.finisherCard}, ${s.finisherStage})`);
-      check(s.finisherDim > (weak ? 0.12 : 0.2), `${where} ${name}: 방이 보스 색으로 어두워진다 (${Number(s.finisherDim).toFixed(2)})`);
+      check(s.scene === attack && s.sceneShown > 0.9, `${where} ${name}: 제 전장이 다 떠올랐다 (${s.scene || '없음'}, ${Number(s.sceneShown).toFixed(2)})`);
       if (reduced) check(Math.abs(s.viewScale - 1) < 0.01, `${where} ${name}: 움직임 줄이기면 카메라는 그대로 (배율 ${Number(s.viewScale).toFixed(2)})`);
       else check(s.viewScale > 1.15, `${where} ${name}: 카메라가 물러선다 (배율 ${Number(s.viewScale).toFixed(2)})`);
-      check(s.musicLowered < 0.7, `${where} ${name}: 음악이 낮아진다 (${Number(s.musicLowered).toFixed(2)})`);
-      check((s.marksShown || 0) > 0 || attack === 'leap' || attack === 'swallow' || attack === 'ghost_cavalry', `${where} ${name}: 어두운 방에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
-      // The mad general's two bring a place of their own over the camp instead.
-      if (boss === 'mad_general') check(s.sceneShown > 0, `${where} ${name}: 제 장면이 깔린다 (배경 ${s.sceneShown})`);
-      else if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
-      if (safe[attack] && !(attack === 'core_burst' && !(s.pillars > 0))) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
-      if (phase === 2) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);
-      await game.until(t => (t.finisherReleases || 0) > before, 20000);
-      await game.wait(250);
+      const song = `boss_${boss}_${weak ? 4 : 5}`;
+      check(s.music === song || !!await game.until(t => t.music === song, 6000), `${where} ${name}: 제 노래가 흐른다 (${s.music})`);
+      // Its first beat may be laid a while after the card has gone.
+      if (!(s.marksShown > 0)) s = (await game.until(t => t.marksShown > 0, 12000)) || await game.state();
+      check(s.marksShown > 0, `${where} ${name}: 전장 위에서도 예고 표시가 보인다 (표시 ${s.marksShown})`);
+      if (!reduced) check(s.finisherOwnGather > 0, `${where} ${name}: 고유 연출 — 기 모으기 (그린 프레임 ${s.finisherOwnGather})`);
+      if (safe[attack] && !(s.shadesShown > 0)) s = (await game.until(t => t.shadesShown > 0, 12000)) || await game.state();
+      if (safe[attack]) check(s.shadesShown >= 1, `${where} ${name}: 안전한 곳(${safe[attack]})에 초록 표시 (${s.shadesShown})`);
+      if (weak) check(!(s.shadesShown > 0), `${where} ${name}: 초록 안전 표시 없음 (${s.shadesShown || 0})`);
+      // Seconds of beats still to come, at the clock's own pace; slowed again for the picture.
+      await game.send('timescale 1');
+      // Healed all the while: whoever stands still through all of its beats falls to them, and wakes in the village.
+      let left = null;
+      for (const end = Date.now() + 25000; Date.now() < end;) {
+        const t = await game.state();
+        if (leaves[attack] && !left && leaves[attack][1](t)) left = t;
+        if ((t.finisherReleases || 0) > before) break;
+        await game.send('heal 100000');
+        await game.wait(120);
+      }
+      await game.send('timescale 0.125');
       await game.shot(`${tag}-release`, `${name}: 터진 순간(시계 1/8)`);
       await game.send('timescale 1');
       s = await game.state();
       if (leaves[attack]) {
         const [what, ok, count] = leaves[attack];
-        const left = await game.until(ok, 3000);
+        left = left || await game.until(ok, 3000);
         check(!!left, `${where} ${name}: ${what}이(가) 생긴다 (${count(left || s)})`);
       }
-      // The rift strikes three times (2026-11-29): its next wind-up may already be gathering.
-      check((s.finisherReleases || 0) >= before + 1 && (['release', 'after'].includes(s.finisherStage) || attack === 'rift'), `${where} ${name}: 첫 착지에 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      check((s.finisherReleases || 0) === before + 1 && ['release', 'after'].includes(s.finisherStage), `${where} ${name}: 마지막 착지에 한 번 터진다 (${(s.finisherReleases || 0) - before}번, ${s.finisherStage})`);
+      // The count takes in the bosses' new blows too, some over the finishers' own 160 (the knight's leap: 272); the
+      // screen's cap is 420 (WorldView.SkillFx.cs FxMostStamps).
       if (!reduced)
-        check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 160 && s.finisherOwnLights <= 5,
-          `${where} ${name}: 고유 연출 — 발동과 여운, 한도 160조각·빛 5개 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
+        check(s.finisherOwnRelease >= 1 && s.finisherOwnAfter >= 1 && s.finisherOwnPieces <= 300 && s.finisherOwnLights <= 5,
+          `${where} ${name}: 고유 연출 — 발동과 여운, 한 이펙트가 300조각·빛 5개 안 (터짐 ${s.finisherOwnRelease}, 여운 ${s.finisherOwnAfter}, 조각 ${s.finisherOwnPieces}, 빛 ${s.finisherOwnLights})`);
       // The samurai's thousand flashes are its own effect and lay no shared scar (its after is F2's).
       if (pc && !weak && !reduced && boss !== 'shrine_samurai') {
         await game.wait(2200);
         s = await game.state();
-        check(s.finisherStage === 'after' && s.finisherScars > 0, `${where} ${name}: 여운 — 흔적이 1.6초 넘게 남는다 (${s.finisherStage}, 흔적 ${s.finisherScars})`);
-        await game.wait(4500);
-        s = await game.state();
-        check(s.finisherStage === '' && Math.abs(s.viewScale - 1) < 0.01 && s.musicLowered > 0.99, `${where} ${name}: 여운이 끝나면 카메라·음악이 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)}, 음악 ${Number(s.musicLowered).toFixed(2)})`);
+        // What is left to see is the place's own: most of the new ones sweep the shared scars away.
+        check(s.finisherStage === 'after', `${where} ${name}: 여운이 이어진다 (${s.finisherStage})`);
+        // Seen as it comes back: a few seconds on, the boss may be at another of its own.
+        const back = await game.until(t => t.finisherStage === '' && Math.abs(t.viewScale - 1) < 0.01 && t.musicLowered > 0.99, 9000);
+        s = back || await game.state();
+        check(!!back, `${where} ${name}: 여운이 끝나면 카메라·음악이 돌아온다 (${s.finisherStage || '없음'}, 배율 ${Number(s.viewScale).toFixed(2)}, 음악 ${Number(s.musicLowered).toFixed(2)})`);
       }
       await game.context.close();
     }
@@ -2816,8 +2833,9 @@ async function order(browser) {
       await game.wait(1500);
       await opened(game);
       // He opens the phase with it himself: an order sent across his own is lost, so it is sent again until it is named.
+      // (Without `named` it is laid at once, and there is no name to see.)
       for (let i = 0, named = null; i < 3 && !named; i++) {
-        await game.send('heal 100000; clear; boss mad_general use meteors');
+        await game.send('heal 100000; clear; boss mad_general use meteors named');
         named = await game.until(t => t.nameWritten, 5000);
         s = named || await game.state();
       }
@@ -3117,7 +3135,7 @@ async function spider(browser) {
     await game.wait(pools > 0 ? 1800 : 1500);
     // And the ring a common attack now chains on (B5b follow) gone too, so a mark seen below is this attack's own.
     await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
-    await game.send(`heal 100000; boss silk_mother use ${attack}`);
+    await game.send(`heal 100000; boss silk_mother use ${attack}${attack === 'web_burst' ? ' named' : ''}`);
     if (attack === 'web_burst') {
       const named = await game.until(t => (t.nameWritten || t.finisherStage === 'gather') && !t.finisherShown, 2500, game.state);
       check(!!named, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${named ? named.finisherStage : '없음'})`);
@@ -4209,7 +4227,12 @@ async function apostle(browser) {
       await rest(900);
       await quiet();
       const before = (await game.state()).apostle;
-      await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}${attack === 'nameless_judgment' ? ' named' : ''}`);
+      // Its name is up for the second before its telegraph, its shades lie beside the feathers of its beats.
+      if (attack === 'nameless_judgment') {
+        check(!!await game.until(t => t.apostle.name, 5000, game.state), `${name}: 지워진 이름이 뜬다`);
+        await game.until(t => has(t.bosses, `:Telegraph:${attack}`), 6000, game.state);
+      }
       await game.wait(Math.max(50, Math.round(telegraph * (from === 3 || attack === 'wing_guard' ? 450 : 600) / slow) - 250));
       s = await game.state();
       check(has(s.bosses, `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${s.bosses})`);
@@ -4219,8 +4242,7 @@ async function apostle(browser) {
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       if (attack === 'wing_guard') check(s.apostle.guard, `날개 막기: 접은 날개의 막는 쪽이 보인다 (${s.apostle.guard})`);
       if (attack === 'fallen_rain' || attack === 'nameless_judgment') check(s.apostle.lamps === 1, `${name}: 석등 하나만 탄다 (${s.apostle.lamps})`);
-      // Its name goes a moment later, before a picture is taken on a slow machine: read first.
-      const shade = attack === 'nameless_judgment' ? await game.until(t => t.apostle.name && t.apostle.shades > 0, 9000, game.state) : null;
+      const shade = attack === 'nameless_judgment' ? await game.until(t => t.apostle.shades > 0, 9000, game.state) : null;
       await shot(attack, `${name} 전조`);
       if (attack === 'wing_guard') {
         await game.send(`boss ${id} strike`);
@@ -4230,7 +4252,7 @@ async function apostle(browser) {
       }
       await game.send('heal');
       if (attack === 'nameless_judgment') {
-        check(!!shade, `${judgment}: 지워진 이름이 뜨고 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
+        check(!!shade, `${judgment}: 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
         await shot('shades', `${judgment}: 등불을 등진 깃털의 그늘`);
         const fell = await game.until(t => t.apostle.judged > before.judged + 1, 20000, game.state);
         check(!!fell, `${judgment}: 심판이 이어서 떨어진다 (${fell ? fell.apostle.judged - before.judged : 0})`);
@@ -4391,14 +4413,26 @@ async function shadow(browser) {
       await rest(900);
       await quiet();
       const start = await game.state(), before = start.shadow;
-      await game.send(`heal; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      // Those that come out of their own footprints: a real walk past him first (a jump by goto leaves none).
+      const walks = pc && ['echo_tide', 'my_shade'].includes(attack);
+      if (walks) {
+        await game.page.keyboard.down('d');
+        await game.wait(900);
+        await game.page.keyboard.up('d');
+      }
+      await game.send(`heal; ${walks ? '' : `goto boss ${id}; `}timescale ${slow}; boss ${id} use ${attack}`);
       await game.wait(Math.max(50, Math.round(telegraph * (from === 3 ? 450 : 600) / slow) - 250));
       s = await game.state();
       check(has(state(s), `:Telegraph:${attack}`), `${name}: 그 공격의 전조 중 (${state(s)})`);
+      // Read now: he remembers a walk for ten seconds, and standing still through the attack leaves no more of them.
+      const prints = s.shadow.prints;
       check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 있다 (${s.marksShown})`);
       check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
       // A finisher has a place of its own (Docs/BossUltimate.md).
-      if (strong) check(s.scene === attack && s.sceneShown > 0.9, `${name}: 제 전장이 다 떠올랐다 (${s.scene}, ${s.sceneShown})`);
+      if (strong) {
+        const up = (await game.until(t => t.scene === attack && t.sceneShown > 0.9, 4000, game.state)) || s;
+        check(up.scene === attack && up.sceneShown > 0.9, `${name}: 제 전장이 다 떠올랐다 (${up.scene}, ${up.sceneShown})`);
+      }
       if (attack === 'lou_face') {
         const child = s.shadow.lou ? s : await game.until(t => t.shadow.lou, 4000, game.state);
         check(!!child, `루의 모습: 아이로 보인다 (${!!child})`);
@@ -4445,7 +4479,7 @@ async function shadow(browser) {
       // Whoever draws a line stands on it: the walker's own shadows, on the prints they left.
       if (['gesture', 'spear', 'echo_tide', 'my_shade'].includes(attack)) {
         check(s.shadow.shadesDrawn > before.shadesDrawn, `${name}: 긋는 그림자가 보였다 (${before.shadesDrawn} → ${s.shadow.shadesDrawn})`);
-        check(s.shadow.prints > 0, `${name}: 바닥에 내 발자국이 남아 있다 (${s.shadow.prints})`);
+        if (pc) check(prints > 0, `${name}: 바닥에 내 발자국이 남아 있다 (${prints})`);
       }
       if (attack === 'gesture') check(s.shadow.hands > before.hands, `왕의 손짓: 그림자 손이 내리쳤다 (${before.hands} → ${s.shadow.hands})`);
       if (attack === 'spiral') check(s.shadow.curls > before.curls, `불의 나선: 휜 불이 감겼다 (${before.curls} → ${s.shadow.curls})`);
