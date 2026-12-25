@@ -425,7 +425,7 @@ namespace Game.Core.Tests
         {
             var bosses = Bosses.Shipped;
             var antlion = bosses.Find("antlion");
-            Assert.AreEqual(AttackTarget.Pits, antlion.Attacks.Single(a => a.Id == "sand_fountain").Target);
+            Assert.IsTrue(antlion.Attacks.Any(a => a.Id == "sand_fountain"));
             Assert.IsFalse(antlion.Attacks.Any(a => a.Id == "sand_spiral"), "the fountain stands for the spiral");
             var serpent = bosses.Find("tide_serpent");
             Assert.IsTrue(serpent.Attacks.Single(a => a.Id == "squeeze").Beats.Any(b => b.Id == "clench"), "the bend its body lay in is drawn tight after it");

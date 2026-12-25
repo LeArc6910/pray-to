@@ -426,6 +426,10 @@ namespace Game.Client
         QueenTurn2,
         QueenTurn3,
         QueenTurn4,
+        // The antlion's beats (AntlionSound.cs).
+        AntlionSlide,
+        AntlionSlump,
+        AntlionShears,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -695,6 +699,9 @@ namespace Game.Client
                 case Sound.QueenTurn2: return QueenTurn(1);
                 case Sound.QueenTurn3: return QueenTurn(2);
                 case Sound.QueenTurn4: return QueenTurn(3);
+                case Sound.AntlionSlide: return AntlionSlide();
+                case Sound.AntlionSlump: return AntlionSlump();
+                case Sound.AntlionShears: return AntlionShears();
             }
             var parts = new List<Part>();
             float level = 1;

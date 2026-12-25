@@ -5,10 +5,10 @@ namespace Game.Client
 {
     // ---- The antlion of the sand cave (2026-11-27, Docs/Bosses.md 개미귀신): the second boss, a pit-trap larva. Every
     // attack has its own wind-up of the whole body (the jaws spread wide before a bite, the head shoved into the sand
-    // before a jet of it is thrown, rocking as the legs rake a pit, rearing up before the sandstorm, sinking before the
-    // quicksand, gone under before the floor caves in), the blow lands as the mark fills, and after a bite the jaws
-    // stay clamped in the sand a moment, the opening to hit back. It burrows for its charge: a mound of sand runs
-    // across the floor and it bursts up where the run ends. ----
+    // before it is flicked out, turning round and round as it rakes the sand into a whirl, gone under before the pit
+    // gives way), the blow lands as the mark fills, and after a bite the jaws stay clamped in the sand a moment, the
+    // opening to hit back. It does not walk (2026-12-24, Docs/BossPersonality.md): it lies in its pit with only its
+    // jaws and back showing, goes under, and comes up at another side of it. ----
     sealed partial class WorldView
     {
         static readonly Color SandColor = new Color(0.86f, 0.68f, 0.42f);
@@ -25,10 +25,10 @@ namespace Game.Client
             "sand_jet" => AntlionPose.Flick,
             "pit" => AntlionPose.Toss,
             "sand_trail" => AntlionPose.Gouge,
-            "quicksand" or "sand_fountain" => AntlionPose.Churn,
+            "quicksand" or "sand_fountain" or "mound" => AntlionPose.Churn,
             "sandstorm" => AntlionPose.Crash,
             "sand_cross" => AntlionPose.Clap,
-            "sinkholes" or "maw" => AntlionPose.Erupt,
+            "sinkholes" or "maw" or "swallow" => AntlionPose.Erupt,
             "drag_bite" => AntlionPose.Snap,
             _ => attack.Shape switch
             {
@@ -40,6 +40,20 @@ namespace Game.Client
                 _ => AntlionPose.Toss,
             },
         };
+
+        // When it was last seen under the sand, so that it comes up out of it; and whether it was, so its going is heard.
+        float _antlionDug = -10;
+        bool _antlionUnder;
+
+        // Whether it is under for the opening of an attack: going round beneath the humps, or down in the pit while the
+        // sand runs in over it. Until the first beat of another kind shows.
+        static bool AntlionLiesUnder(Body body, BossAttack attack, float since)
+        {
+            if (body.BossState != BossState.Telegraph || attack == null || attack.Id != "mound" && attack.Id != "swallow") return false;
+            foreach (var beat in attack.Beats)
+                if (beat.InPhase(body.BossPhase) && !(AntlionArt.BeatName(beat.Id) is "hump" or "tongue" or "slough")) return since < beat.At;
+            return true;
+        }
 
         // The frame of a blow so many seconds after its first, each frame for its own time; -1 past its end.
         static int AntlionBlowFrame(AntlionPose blow, float seconds)
@@ -56,6 +70,7 @@ namespace Game.Client
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateAntlion(Body body, Vec2 facing, bool dead, bool moving)
         {
+            TrackAntlionStrokes();
             var attack = body.BossAttack;
             // Its shadow under the middle of its body, where the sand closes over it as it goes under (2026-11-29).
             body.Shadow.transform.localPosition = new Vector3(0, -body.Feet + (1f + AntlionArt.ShadowRise) / Sprites.PixelsPerUnit, 0);
@@ -83,13 +98,41 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < AntlionArt.RoarRise ? rise : AntlionArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its finisher broken (World.Ultimate.cs): thrown out on the sand, the jaws slack.
+                pose = AntlionPose.Broken;
+                int fell = Mathf.FloorToInt(since / 0.05f);
+                frame = fell < AntlionArt.BrokenFall ? fell : AntlionArt.BrokenFall + Mathf.FloorToInt(Time.time * 6) % (AntlionArt.FramesOf(pose) - AntlionArt.BrokenFall);
+            }
+            else if (AntlionLiesUnder(body, attack, since))
+            {
+                pose = since < MoundDive ? AntlionPose.Dive : AntlionPose.Burrow;
+                frame = pose == AntlionPose.Dive ? Through(pose, since / MoundDive) : Mathf.FloorToInt(Time.time * 8) % AntlionArt.FramesOf(pose);
+                _antlionDug = Time.time;
+            }
+            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover))
+            {
+                // Gone under, to come up at another side of its pit: only the sand over its back is seen to go.
+                pose = AntlionPose.Burrow;
+                frame = Mathf.FloorToInt(Time.time * 16) % AntlionArt.FramesOf(pose);
+                _antlionDug = Time.time;
+            }
+            else if (body.BossState != BossState.Charge && AntlionBlowFrame(AntlionPose.Emerge, Time.time - _antlionDug) is int up && up >= 0)
+            {
+                (pose, frame) = (AntlionPose.Emerge, up);
+            }
+            else if (AntlionFreeToStrike(body, attack, since) && AntlionStrokePose(ref sector, ref pose, ref frame))
+            {
+                // On the beats of an attack of many blows (WorldView.AntlionSand.cs).
+            }
             else if (body.BossState == BossState.Charge)
             {
                 // Under the sand: a mound running across the floor.
                 pose = AntlionPose.Burrow;
                 frame = Mathf.FloorToInt(Time.time * 16) % AntlionArt.FramesOf(pose);
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (moving && body.BossState == BossState.Dormant)
             {
                 // Six legs scuttling, about two steps a tile.
                 pose = AntlionPose.Walk;
@@ -145,6 +188,9 @@ namespace Game.Client
             // Churning the sand for its spiral it turns round and round.
             if (attack != null && attack.Shape == AttackShape.Spiral && pose == AntlionPose.Churn)
                 sector = (sector + Mathf.FloorToInt(Time.time * 14)) % 8;
+            // The way the sand turns with it, on its beats.
+            else if (attack != null && attack.Shape == AttackShape.Beats && pose == AntlionPose.Churn)
+                sector = ((sector + _sandSide * Mathf.FloorToInt(Time.time * 9)) % 8 + 8) % 8;
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
@@ -176,6 +222,20 @@ namespace Game.Client
             if (puff) body.DustAt = Time.time + 0.1f;
             var feet = body.Position;
             var ahead = new Vector3(view.Facing.X, view.Facing.Y, 0);
+            // Under the sand and on its way: a wake over its back, and where it goes down and comes up sand thrown out.
+            bool under = Time.time - _antlionDug < Time.deltaTime * 1.5f;
+            if (under != _antlionUnder)
+            {
+                _antlionUnder = under;
+                Hear(under ? Sound.Tunnel : Sound.Dig, feet, 0.7f);
+                Chips(feet, Vector3.up, FxRamp.Sand, 7, 26, 200);
+                Chips(feet, Vector3.up, FxRamp.Dust, 4, 20, 260);
+            }
+            if (under && puff)
+            {
+                var gone = body.Position - body.LastPosition;
+                Chips(feet, Vector3.up - gone.normalized * 0.8f, FxRamp.Sand, 2, 16, 80);
+            }
             // R3: the mound running after its target throws sand up off its back.
             if (view.BossState == BossState.Telegraph && attack != null && attack.Chases)
             {
@@ -237,6 +297,7 @@ namespace Game.Client
         {
             var (boss, id) = BlowOf(hazard);
             if (boss != "antlion") return false;
+            if (BeatOf(hazard) is BossBeat beat) return AntlionBeatLanded(hazard, id, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Sand, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width * Ppu };

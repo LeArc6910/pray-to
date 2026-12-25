@@ -11,7 +11,7 @@ namespace Game.Client
     // (antlion_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] AntlionRows = { "walk", "bite", "sand_jet", "pit", "sand_trail", "burrow", "quicksand", "sandstorm", "sand_cross", "sinkholes", "roar", "enter" };
+        static readonly string[] AntlionRows = { "walk", "bite", "sand_jet", "pit", "sand_trail", "burrow", "quicksand", "sandstorm", "sand_cross", "sinkholes", "slides", "roar", "enter" };
 
         static (AntlionPose, int, float)[][] AntlionSequences()
         {
@@ -37,6 +37,7 @@ namespace Game.Client
                 Attack(AntlionPose.Crash, 0.9f),
                 Attack(AntlionPose.Clap, 0.7f),
                 Attack(AntlionPose.Erupt, 1.2f),
+                Attack(AntlionPose.Heave, 1.1f),
                 rest.Concat(Run(AntlionPose.Roar, 0.06f, 0, AntlionArt.RoarRise - 1)).Concat(Run(AntlionPose.Roar, 0.08f, AntlionArt.RoarRise)).Concat(Run(AntlionPose.Roar, 0.08f, AntlionArt.RoarRise)).ToArray(),
                 new[] { (AntlionPose.Enter, 0, 0.6f) }.Concat(Blow(AntlionPose.Enter)).Concat(rest).ToArray(),
             };

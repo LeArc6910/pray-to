@@ -293,6 +293,8 @@ namespace Game.Client
             else if (hazard.Beat != 0 && BlowOf(hazard).Boss == CrownWraithId) HazardArt.WaltzScar(field, hazard.Id, scar.Buffer, true);
             else if (MarchOf(hazard) is HazardArt.Tread tread) HazardArt.TreadScar(field, tread, hazard.Id, scar.Buffer, true);
             else if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
+            else // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
+            if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });

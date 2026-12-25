@@ -881,7 +881,7 @@ async function patterns(browser) {
     ['crystal_queen', 'crystal_cross', '수정 십자(닿은 수정마다 네 갈래)'], ['crystal_queen', 'venom_share', '왕관의 빛(마주 선 수정 둘)'], ['crystal_queen', 'shard_ring', '수정 가시(꺾여 도는 세모 빛)'],
     ['void_lord', 'event_horizon', '사건의 지평선(문이 삼킴)'],
     ['tide_serpent', 'whirlpool', '물살 뱀의 소용돌이(몸이 물에서 솟아 한 바퀴 돌아 들어간다)'], ['tide_serpent', 'tidal_trail', '물살 뱀의 밀물(물가가 세 번 밀려온다)'],
-    ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(고리)'],
+    ['antlion', 'pit', '개미귀신의 개미지옥(멀리 있는 사람 발밑)'], ['antlion', 'quicksand', '개미귀신의 모래늪(가운데 꺼짐 → 조여드는 고리)'],
     ['tide_serpent', 'water_jet', '물살 뱀의 물줄기(물가 한 점에서 쓸고 간다)', 2],
   ];
   let woken = '';
@@ -1438,9 +1438,9 @@ async function queen(browser) {
 
 // ---------------------------------------------------------------- 개미귀신 (2026-11-27, Docs/Bosses.md)
 // The second boss, a pit-trap larva: every attack has its own wind-up of the whole body (the jaws spread before a bite,
-// the head shoved into the sand before a jet, rocking to dig a pit, rearing for the sandstorm, sinking for the
-// quicksand, gone under for the cave-in); it burrows for its charge and bursts up where the run ends. Only the
-// sinkholes (함몰) show a warning sign. A picture mid wind-up and one just as the blow lands, for each attack, its
+// the head shoved into the sand before a jet, rocking to dig a pit, sinking for the quicksand, gone
+// under for the humps); it never leaves its pit, and goes from one side of it to another under the sand. Only the maw
+// shows a warning sign here. A picture mid wind-up and one just as the blow lands, for each attack, its
 // entrance and its phases.
 async function antlion(browser) {
   note('\n## 개미귀신 (PC)\n');
@@ -1459,14 +1459,14 @@ async function antlion(browser) {
   await game.shot('antlion-awake', '깨어난 개미귀신');
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
-    ['bite', '물어뜯기(턱을 크게 벌림, 부채꼴 바닥 표시)', 0.6, false, true],
-    ['sand_jet', '모래 분사(머리를 모래에 묻음)', 0.7, false, true],
-    ['pit', '개미지옥(몸을 흔들며 모래를 긁음)', 0.9, false, true],
-    ['sand_trail', '모래 물결(머리를 낮게 앞으로)', 0.6, false, true],
-    ['mound', '둔덕 습격(땅속으로, 둔덕이 쫓아옴)', 2.0, false, false],
-    ['quicksand', '모래늪(반쯤 가라앉음)', 1.0, false, true],
-    ['sand_fountain', '모래 분수(반쯤 가라앉아 구덩이를 흔든다)', 0.9, false, true],
-    ['maw', '개미지옥의 입(필살기, 경고)', 2.6, true, true],
+    ['bite', '물어뜯기(턱을 크게 벌림, 부채꼴 바닥 표시)', 0.95, false, true],
+    ['sand_jet', '모래 분사(머리를 모래에 묻음)', 0.95, false, true],
+    ['pit', '개미지옥(몸을 흔들며 모래를 긁음)', 1.0, false, true],
+    ['sand_trail', '모래 물결(머리를 낮게 앞으로)', 1.1, false, true],
+    ['mound', '둔덕 돌기(모래 밑으로 잠기고 둔덕이 구덩이를 돈다)', 1.0, false, true],
+    ['quicksand', '모래늪(반쯤 가라앉음)', 1.1, false, true],
+    ['sand_fountain', '모래 분수(반쯤 가라앉아 모래를 뿜는다)', 1.0, false, true],
+    ['maw', '개미지옥의 입(필살기, 경고)', 1.6, true, true],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {
     await game.send('heal; clear');
@@ -1861,7 +1861,7 @@ async function reviewb(browser) {
 }
 
 // ---------------------------------------------------------------- 필살기 2차 개선 (2026-11-29, Docs/FinisherReview2.md)
-// The antlion's maw drags past a walk; the storm brand bursts wider in water; the prison's crystals burst as they rise
+// The antlion's maw brings the slopes down beat after beat; the storm brand bursts wider in water; the prison's crystals burst as they rise
 // and can be broken before the constellation; the black knight's leap comes down twice in phase 2; the silk mother's
 // webs stay until the web burst; the vein eater's cave-in rains wide and its phase 3 raid is a plain blow. PC only.
 // Finisher review 3 (Docs/FinisherReview3.md): the crown wraith's puddles seep up every five seconds in its second and
@@ -2062,8 +2062,11 @@ async function review2(browser) {
   await game.send('heal 100000; timescale 0.25; boss antlion use maw');
   await game.wait(600);
   s = await game.state();
-  check(s.drags >= 1 && s.marksShown > 0, `개미지옥의 입: 아레나 전체 끌림과 입 표시 (끌림 ${s.drags}, 표시 ${s.marksShown})`);
-  await game.shot('review2-maw', '개미지옥의 입: 걸음보다 센 끌림(시계 1/4)');
+  check(s.marksShown >= 3, `개미지옥의 입: 무더기가 나선으로 흘러내린다 (표시 ${s.marksShown})`);
+  const slid = s.slides || 0;
+  s = (await game.until(t => (t.slides || 0) > slid, 8000)) || await game.state();
+  check((s.slides || 0) > slid, `개미지옥의 입: 표시가 가운데로 흘러내린다 (흐른 표시 ${slid} → ${s.slides})`);
+  await game.shot('review2-maw', '개미지옥의 입: 비탈 모래가 가운데로 흘러내린다(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
 
@@ -2505,8 +2508,8 @@ async function props(browser) {
 
 // ---------------------------------------------------------------- 끌기·숨기·벽 (R3, 2026-11-28, Docs/Bosses.md)
 // The antlion's sand pits (thrown, harmless the first time; the big one in the middle from phase 2, three small ones
-// round it in phase 3), its mound that chases and stops before it bursts up, the drag before its bite, the quicksand
-// that pushes out of the safe middle, the maw that draws the whole arena in; the tide serpent's wave (its front coming in aslant,
+// round it in phase 3), its humps going round the pit while it lies under, the pit wider each phase, and its marks that run down the slope while
+// they are up (the bite behind it, the quicksand, the maw); the tide serpent's wave (its front coming in aslant,
 // no green anywhere), its dive (its fin chasing), the water edge, its body winding through the hall and drawn tight, and
 // the tidal wave; the silk mother's thread. Every warning is pictured while it is still coming (R2b: a picture 0.9 s on
 // was after the blow).
@@ -2521,7 +2524,7 @@ async function forces(browser) {
     await game.send('heal; goto boss antlion');
     await game.until(t => has(t.banner, '개미귀신') || has(t.entrance, '개미귀신'), 8000, game.texts);
     await game.wait(4500);
-    let s;
+    let s, pit1 = 0;
     if (pc) {
       await game.send('heal; clear; boss antlion use pit');
       await game.wait(1300);
@@ -2531,34 +2534,36 @@ async function forces(browser) {
       await game.send('heal; clear; boss antlion use mound');
       await game.wait(600);
       s = await game.state();
-      check(s.bossChasing && s.bossAway, `둔덕 습격: 땅속에서 쫓아온다 (쫓음 ${s.bossChasing}, 숨음 ${s.bossAway})`);
-      await game.shot('forces-mound-run', '둔덕 습격: 모래 둔덕이 쫓아온다');
-      // It stops 0.8 s before it bursts (a 2 s wind-up): look in the stop, before the burst (waited for, not timed:
-      // a fixed wait with the command's delay came after the burst).
-      s = (await game.until(t => (t.marksShown || 0) > 0 && t.bossChasing, 1500)) || await game.state();
-      check((s.marksShown || 0) > 0, `둔덕이 멈춘 자리에 표시 (표시 ${s.marksShown})`);
-      await game.shot('forces-mound-stop', '둔덕이 멈춘 자리: 0.8초 뒤 솟는다');
-      await game.wait(1500);
+      check((s.marksShown || 0) > 0 && !s.bossChasing, `둔덕 돌기: 쫓지 않고 구덩이 둘레에 둔덕이 표시된다 (표시 ${s.marksShown}, 쫓음 ${s.bossChasing})`);
+      await game.shot('forces-mound', '둔덕 돌기: 모래 밑으로 잠기고 둔덕이 구덩이를 돈다');
+      check(s.sandPit >= 40, `구덩이가 방 가운데에 그려진다 (${s.sandPit / 10}칸)`);
+      pit1 = s.sandPit;
+      await game.wait(3500);
     }
     await game.send('heal; clear; boss antlion hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
     s = await game.state();
     check(s.pits >= 1 && s.pitsShown >= 1, `2페이즈: 가운데 큰 개미지옥 (구덩이 ${s.pits}, 그림 ${s.pitsShown})`);
+    check(s.sandPit > pit1 && s.sandPit >= 50, `2페이즈: 구덩이 입이 넓어진다 (${pit1 / 10} → ${s.sandPit / 10}칸)`);
     await game.shot(pc ? 'forces-bigpit' : 'forces-bigpit-phone', '2페이즈: 가운데 큰 개미지옥');
     await game.send('heal; boss antlion use drag_bite');
     await game.wait(350);
     s = await game.state();
-    check(s.drags >= 1 && s.dragsShown >= 1, `끌고 물기: 끌어당기는 동안 모래가 흐른다 (끌림 ${s.drags}, 그림 ${s.dragsShown})`);
-    await game.shot(pc ? 'forces-drag' : 'forces-drag-phone', '끌고 물기: 보스 쪽으로 끌린다(옆으로 걸어 피한다)');
+    check((s.marksShown || 0) >= 1, `끌고 물기: 앞 반원이 먼저 표시된다 (표시 ${s.marksShown})`);
+    await game.shot(pc ? 'forces-drag' : 'forces-drag-phone', '끌고 물기: 앞 반원을 물고, 이어 비탈 세 자락이 돌며 쓸린다');
+    const slid = s.slides || 0;
+    s = (await game.until(t => (t.slides || 0) > slid, 4000)) || await game.state();
+    check((s.slides || 0) > slid, `끌고 물기: 모래가 가운데로 흘러내린다 (흐른 표시 ${slid} → ${s.slides})`);
+    await game.shot(pc ? 'forces-slide' : 'forces-slide-phone', '흐르는 모래: 표시가 비탈을 따라 가운데로 내려온다');
     if (pc) {
       await game.wait(1500);
       await game.send('heal; clear; boss antlion use quicksand');
       await game.wait(400);
       s = await game.state();
-      check(s.drags >= 1, `모래늪: 안전한 가운데에서 바깥으로 밀어낸다 (밀림 ${s.drags})`);
-      await game.shot('forces-quicksand', '모래늪: 고리 안이 안전, 바깥으로 밀어낸다');
-      await game.wait(1500);
+      check((s.marksShown || 0) >= 1, `모래늪: 가운데가 꺼진다 (표시 ${s.marksShown})`);
+      await game.shot('forces-quicksand', '모래늪: 가운데가 꺼지고, 이어 고리가 조여든다');
+      await game.wait(4500);
       await game.send('heal; clear; boss antlion hurt 0.33');
       await game.until(t => t.bossPhase === 3, 4000);
       await game.wait(2500);
@@ -2568,8 +2573,8 @@ async function forces(browser) {
       await game.send('heal; clear; boss antlion use maw');
       await game.wait(550);
       s = await game.state();
-      check(s.warningSign && s.drags >= 1, `개미지옥의 입: 경고 표지와 아레나 전체 끌림 (표지 ${s.warningSign}, 끌림 ${s.drags})`);
-      await game.shot('forces-maw', '필살 「개미지옥의 입」: 처음부터 바깥으로 달린다');
+      check(s.warningSign && s.marksShown >= 3, `개미지옥의 입: 경고 표지와 나선으로 선 무더기 (표지 ${s.warningSign}, 표시 ${s.marksShown})`);
+      await game.shot('forces-maw', '필살 「개미지옥의 입」: 무더기가 나선으로 가운데로 흘러 모인다');
       await game.wait(2000);
     }
 
@@ -2850,8 +2855,8 @@ async function leftover(browser) {
       await game.send('heal; clear; boss antlion use sand_fountain');
       await game.wait(350);
       s = await game.state();
-      check(s.circleMarks >= 3 && s.marksShown >= 3, `모래 분수: 구덩이 둘레에 모래가 떨어진다 (원 ${s.circleMarks}, 그림 ${s.marksShown})`);
-      await game.shot('leftover-fountain', '모래 분수: 구덩이 둘레, 차례로 떨어진다');
+      check(s.circleMarks >= 1 && s.marksShown >= 1, `모래 분수: 가는 앞에 모래가 솟는다 (원 ${s.circleMarks}, 그림 ${s.marksShown})`);
+      await game.shot('leftover-fountain', '모래 분수: 가는 앞에서 솟고 흩어진 모래가 흘러내린다');
       await game.wait(1500);
     }
 

@@ -229,6 +229,9 @@ namespace Game.Client
         // The crystal queen's own (BossFx.CrystalQueen.cs): where light will go, a crystal grown, light run and turned and
         // split, a note, splinters down a cut, a geode burst, jaws shut, petals opened.
         QueenGuide, QueenPlant, QueenRay, QueenBend, QueenPrism, QueenTone, QueenHedge, QueenGeode, QueenJaws, QueenPetals, QueenPerch, QueenShatter, QueenGlitter,
+        // The antlion's beats (BossFx.Antlion.cs): sand running down the slope, coming to rest, a heap of it, the jaws,
+        // the floor pushed up over it as it passes beneath, sand flung off its head.
+        AntlionRun, AntlionSlump, AntlionHeap, AntlionShears, AntlionHump, AntlionSpray,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -373,7 +376,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !GhostFx(fx, c, t, o, out life) && !QueenWorks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !TitanWorks(fx, c, t, o, out life) && !CrownFx(fx, c, t, o, out life) && !SerpentTides(fx, c, t, o, out life) && !GhostFx(fx, c, t, o, out life) && !QueenWorks(fx, c, t, o, out life) && !AntlionSand(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

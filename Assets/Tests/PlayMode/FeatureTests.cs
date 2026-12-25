@@ -894,7 +894,8 @@ namespace Game.Client.Tests
             Assert.IsTrue(World.ForceAttack(boss, "bite"), "The bite can be forced once it fights.");
             yield return new WaitForSecondsRealtime(0.45f);
             yield return Screens.Take("antlion-bite-windup");
-            yield return new WaitForSecondsRealtime(2.5f);
+            // Its beats go on for up to 4.1 s.
+            yield return new WaitForSecondsRealtime(4.5f);
             Assert.IsTrue(World.ForceAttack(boss, "maw"));
             yield return new WaitForSecondsRealtime(1.0f);
             yield return Screens.Take("antlion-maw-windup");

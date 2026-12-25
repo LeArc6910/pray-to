@@ -282,11 +282,15 @@ namespace Game.Core.Tests
             Refused(Row("x", "burrow", "nearest", "1", "100", radius: "1", length: "3"), "쫓는 둔덕");
 
             var antlion = Bosses.Shipped.Find("antlion");
-            Assert.IsTrue(antlion.Attacks.Single(a => a.Id == "mound").Chases);
-            Assert.AreEqual(2, antlion.Attacks.Single(a => a.Id == "drag_bite").Pull, 1e-4f);
-            Assert.AreEqual(3, antlion.Attacks.Single(a => a.Id == "drag_bite").ForPhase(3).Pull, 1e-4f, "1.5 times in phase 3");
-            Assert.Less(antlion.Attacks.Single(a => a.Id == "quicksand").Pull, 0);
-            Assert.AreEqual(AttackTarget.Middle, antlion.Attacks.Single(a => a.Id == "maw").Target);
+            // Nor does it leave its pit after anybody (Docs/BossPersonality.md 1): the humps rise one after another about it.
+            Assert.IsFalse(antlion.Attacks.Any(a => a.Chases));
+            // Its remade blows (Docs/BossRemake.md 4) do not draw the player to them: their sand runs down onto the player.
+            foreach (var runs in new[] { "mound", "drag_bite", "quicksand", "maw" })
+            {
+                var attack = antlion.Attacks.Single(a => a.Id == runs);
+                Assert.AreEqual(0, attack.Pull, runs);
+                Assert.Greater(attack.Beats.Count, 1, runs);
+            }
             Assert.AreEqual(PoolKind.Pit, antlion.Attacks.Single(a => a.Id == "pit").Pool);
             foreach (var gone in new[] { "sand_cross", "sand_ripple", "sandstorm" }) Assert.IsFalse(antlion.Attacks.Any(a => a.Id == gone), gone);
 

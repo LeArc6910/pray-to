@@ -1490,6 +1490,8 @@ namespace Game.Client
                     continue;
                 }
                 if (!FlyingGob(mark, hazard, view.Progress)) FallingRock(mark, hazard, view.Progress);
+                // The antlion's marks run down the slope (WorldView.AntlionSand.cs).
+                hazard = SlideWarn(mark, hazard, view.Progress);
                 BossWarnExtras(hazard, view.Progress);
                 // The shape itself on the pixel grid: a two-pixel edge from the start, stripes over what has filled,
                 // the whole of it blinking at the last (E1, WorldView.Hazards.cs). Its size is the judged size.

@@ -5,9 +5,9 @@ namespace Game.Core.Tests
 {
     // The person's finisher review, bundle C (2026-11-29, Docs/FinisherReview.md, Docs/BossFinishers.md 9): the vein
     // eater's raid flings rocks nearly as hard as it rises and its cave-in is a rain of rocks one after another round where
-    // everyone stands; the silk mother spins webs over the floor before they burst; the antlion's swallow runs fast
-    // until it is under its target and bursts a moment later (a roll, not a walk, gets out); its maw draws longer and
-    // harder.
+    // everyone stands; the silk mother spins webs over the floor before they burst; a mound that catches (once the antlion's
+    // swallow) runs fast until it is under its target and bursts a moment later (a roll, not a walk, gets out); the antlion's
+    // maw draws longer and harder.
     public class FinisherReviewCTests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
@@ -170,21 +170,16 @@ namespace Game.Core.Tests
             for (int i = 0; i < World.Ticks(0.4f); i++) Step(world, player, away);
             Assert.AreEqual(health, player.Health, "the roll gets out");
             Assert.IsFalse(boss.Away, "up where it caught");
-
-            var shipped = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "swallow");
-            Assert.IsTrue(shipped.Catches);
-            Assert.Greater(shipped.Length, 2 * PlayerStats.BaseMoveSpeed, "far faster than a walk");
         }
 
         [Test]
-        public void TheMawDrawsLongerAndHarderButCanStillBeWalkedAgainst()
+        public void TheMawLastsLongAndComesInManyBeats()
         {
-            // Finisher review 2 (2026-11-29): stronger than a walk now, rolled out of (FinisherReview2Tests).
-            var maw = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "maw");
-            Assert.GreaterOrEqual(maw.Pull, PlayerStats.BaseMoveSpeed, "harder than a walk");
-            Assert.LessOrEqual(maw.Pull, BossSheet.MostRollPull, "a roll still gets out");
-            Assert.GreaterOrEqual(maw.Telegraph, 2.4f, "longer than 1.6 s");
-            Assert.GreaterOrEqual(maw.ForPhase(3).Telegraph, 1.9f, "in its own phase too (its tempo shortens it)");
+            // Remade (Docs/BossRemake.md 4): walls of sand come down in turn onto a middle that caves in twice.
+            var maw = Bosses.Shipped.Find("antlion").Attacks.Single(a => a.Id == "maw").ForPhase(3);
+            Assert.GreaterOrEqual(maw.Telegraph, 1.1f, "time to read the first wall in its own phase too (its tempo shortens it)");
+            Assert.GreaterOrEqual(maw.Beats.Count, 5);
+            Assert.GreaterOrEqual(maw.Beats.Max(b => b.At + b.Tell), 5, "longer than the one bite it was");
         }
     }
 }

@@ -835,6 +835,38 @@ namespace Game.Client
             }
         }
 
+        // What the antlion's sand leaves: no soot and no cracks, a hollow in the sand with a lit lip, combed by the
+        // courses it ran down in and filling again from the edge in.
+        public static void SandScar(HazardField field, int seed, byte[] buffer, bool flip)
+        {
+            var colors = Stuffs[(int)FloorStuff.Sand];
+            Rgba lit = colors[0], main = colors[1], shade = colors[2], dark = new Rgba(118, 80, 50, 255);
+            int w = field.Width, h = field.Height;
+            System.Array.Clear(buffer, 0, w * h * 4);
+            for (int y = 0; y < h; y++)
+            {
+                int row = (flip ? h - 1 - y : y) * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int depth = field.Depth[y * w + x];
+                    if (depth == 0) continue;
+                    // Slumped in over the edge here and there.
+                    float in1 = depth - 2 - 9 * PixelNoise.Value(x / 9, y / 9, seed);
+                    if (in1 <= 0) continue;
+                    int at = row + x * 4;
+                    if (in1 < 2) { Put(buffer, at, lit, 0.5f); continue; }
+                    // Courses: bands by how deep in, their lower lip dark, broken up.
+                    float band = (in1 + 3 * PixelNoise.Value(x / 6, y / 6, seed + 7)) / 9;
+                    band -= (float)Math.Floor(band);
+                    bool broken = PixelNoise.Value(x / 12, y / 12, seed + 3) > 0.62f;
+                    if (!broken && band < 0.18f) Put(buffer, at, dark, 0.5f);
+                    else if (!broken && band > 0.86f) Put(buffer, at, lit, 0.42f);
+                    else if (PixelNoise.Hash(x, y, seed) % 19 == 0) Put(buffer, at, main, 0.6f);
+                    else Put(buffer, at, shade, Thin(x, y, 0.5f) ? 0.4f : 0.28f);
+                }
+            }
+        }
+
         static float Rnd(int a, int b) => PixelNoise.Value(a, b, 977);
 
         // A crack, kept inside the shape.

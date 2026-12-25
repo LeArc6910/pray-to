@@ -175,6 +175,7 @@ namespace Game.Client
         {
             var bosses = _client.Others().Where(e => e.Kind == EntityKind.Boss && !e.IsDead).ToList();
             DrawEdge(bosses);
+            DrawFunnel(bosses);
             ReadLights();
             DrawOrderFx();
             DrawProps(bosses);
@@ -499,6 +500,8 @@ namespace Game.Client
                 _propsKnown[prop.Id] = (Time.time, prop.Kind, prop.Position, prop.Health, -1);
                 Impact(new Vector3(prop.Position.X, prop.Position.Y, 0), 0.8f);
             }
+            // The antlion's own, in the middle, is drawn whole as its pit (DrawFunnel).
+            sprite.enabled = !(_pitAt is Vector2 pit && (pit - new Vector2(prop.Position.X, prop.Position.Y)).magnitude < 1);
             int frame = Mathf.FloorToInt(Time.time * 4 + prop.Id) % GroundArt.Frames;
             sprite.sprite = GroundSprite(HazardShape.Pit, false, prop.Radius * 2, prop.Radius * 2, prop.Id, frame);
             sprite.transform.localPosition = new Vector3(prop.Position.X, prop.Position.Y, 0);

@@ -283,6 +283,9 @@ namespace Game.Client
             var way = drag.Shape == HazardShape.Pull ? drag.Position - at : at - drag.Position;
             if (way.LengthSquared < 0.01f) return;
             bool water = _bossInView != null && _bossInView.Id == "tide_serpent";
+            // The antlion's funnel turns as it runs down.
+            bool funnel = drag.Cause == World.FunnelCause;
+            if (funnel) way = way.Normalized + new Vec2(way.Y, -way.X).Normalized * _sandSide;
             int frame = Random.value < 0.5f ? 0 : 1;
             var grain = Renderer(_root.transform, "Grain", Sprites.Centered($"fx/grain/{water}/{frame}", () => ForceArt.Grain(water, frame)), Color.white);
             grain.sortingOrder = DarkOrder + 13;
