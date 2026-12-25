@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-25 14:33 KST — 별자리 고치기 결과 기록 (문서만)
+
+- 바뀐 것: `Docs/Coordinator.md`에 결과와 남은 관찰 한 줄.
+- 요청 대조: "게임의 별자리 고치기" — 게임에 반영됨. 어려워진 정도를 둘지는 사람 답 대기.
+- 로컬에서 할 일: `CrownConstellationTests.cs`의 `.meta` 커밋(고친 세션의 항목과 같음).
+- 로컬 확인: [ ]
+
 ## 2026-12-25 14:23 KST — 조수 바다뱀 필살기 시안 기록, 공허 포식자 시작 (문서만)
 
 - 바뀐 것: `Docs/Coordinator.md`에 진행 상황 한 줄. 시안은 `persona/tide_serpent_ult` 가지에만 있고 게임에는 넣지 않았다.
