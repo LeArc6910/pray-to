@@ -151,8 +151,8 @@ namespace Game.Client
 
         sealed class BossFall
         {
-            public SpriteRenderer Renderer;
-            public System.Func<bool> Goes;
+            public SpriteRenderer Renderer = null;
+            public System.Func<bool> Goes = null;
         }
 
         partial void KnightFalls(int id, Vector3 at, ref BossFall fall);
