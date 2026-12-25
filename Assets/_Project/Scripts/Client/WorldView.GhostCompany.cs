@@ -234,9 +234,9 @@ namespace Game.Client
             if (stroke.Blow == GeneralPose.About || kind == "square" && first) Hear(Sound.GhostOrder, new Vector3(hazard.Position.X, hazard.Position.Y, 0), 0.8f);
         }
 
-        // His body on the beats of his orders: raised toward the next while its marks fill, the swing timed to strike as
-        // they land, and what is left of the last until the next begins. False where no order is on its way.
-        bool GeneralStrokePose(ref int sector, ref GeneralPose pose, ref int frame)
+        // His body on the beats of his orders: raised toward the next as soon as its marks show and held there while they
+        // fill, straight from the last where that has not run out; the swing timed to strike as they land, and what is left of the last until the next begins. False where no order is on its way.
+        bool GeneralStrokePose(GeneralMotion m, ref int sector, ref GeneralPose pose, ref int frame)
         {
             float now = Time.time;
             GeneralStroke next = null, last = null;
@@ -257,11 +257,20 @@ namespace Game.Client
                     if (next.Way is Vec2 way) sector = SectorOf(next.Turns && now < wound ? way * -1 : way);
                     if (now < wound)
                     {
-                        pose = GeneralArt.WindUpOf(next.Blow);
-                        int count = GeneralArt.FramesOf(pose);
-                        // Up in half a second at most, then held there.
-                        float rise = Mathf.Min(0.5f, Mathf.Max(0.05f, wound - from));
-                        frame = Mathf.Clamp((int)((now - (wound - rise)) / rise * count), 0, count - 1);
+                        var windUp = GeneralArt.WindUpOf(next.Blow);
+                        if (m.Stroke != next)
+                        {
+                            m.Stroke = next;
+                            m.Began = Mathf.Min(now, wound - 0.05f);
+                            // Still held out from the last order: from there, not by way of rest.
+                            m.Again = last != null && m.Pose == (int)last.Blow && m.Frame >= GeneralArt.StrikeFrame(last.Blow) && m.Frame < GeneralArt.LeavesFrame(last.Blow) ? GeneralArt.AgainOf(last.Blow, windUp) : -1;
+                        }
+                        // Up in half a second at most, then held there, straining.
+                        float rise = Mathf.Min(0.5f, Mathf.Max(0.05f, (wound - m.Began) * 0.85f)), up = (now - m.Began) / rise;
+                        int count = m.Again < 0 ? GeneralArt.FramesOf(windUp) : GeneralArt.AgainFrames;
+                        if (up >= 1) (pose, frame) = (GeneralPose.Hold, GeneralHeld(windUp, now - m.Began - rise));
+                        else if (m.Again < 0) (pose, frame) = (windUp, Mathf.Clamp((int)(up * count), 0, count - 1));
+                        else (pose, frame) = (GeneralPose.Again, m.Again + Mathf.Clamp((int)(up * count), 0, count - 1));
                     }
                     else
                     {

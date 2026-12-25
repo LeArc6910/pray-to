@@ -54,14 +54,25 @@ namespace Game.Client
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            var m = MotionOf<GeneralMotion>(body);
+            // His fall is drawn on its own (GeneralFalls), from the pose he was in.
+            if (dead && body.Frame >= 0 && m.Shown >= 0) return;
+            bool walks = Walks(body, m, moving);
+            int sector = Steady(m, facing);
             var pose = GeneralPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 3f) % GeneralArt.FramesOf(GeneralPose.Idle);
+            int frame = 0;
             body.Shape.color = Color.white;
             int Through(GeneralPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * GeneralArt.FramesOf(p)), 0, GeneralArt.FramesOf(p) - 1);
+            // A wind-up over the time it has: up in most of it, then held at the top, straining.
+            (GeneralPose, int) WoundUp(GeneralPose windUp, float progress, float seconds)
+            {
+                const float Up = 0.8f;
+                if (progress < Up) return (windUp, Through(windUp, progress / Up));
+                return (GeneralPose.Hold, GeneralHeld(windUp, (progress - Up) * seconds));
+            }
             if (dead)
             {
-                frame = 0;
+                // His fall is drawn on its own (GeneralFalls).
             }
             else if (Entering(body))
             {
@@ -75,13 +86,13 @@ namespace Game.Client
                 // The banner hauled up over his head and waved: the soldiers' call.
                 pose = GeneralPose.Rally;
                 int rise = Mathf.FloorToInt(since / 0.05f);
-                frame = rise < GeneralArt.RallyRise ? rise : GeneralArt.RallyRise + Mathf.FloorToInt(Time.time * 10) % 4;
+                frame = rise < GeneralArt.RallyRise ? rise : GeneralArt.RallyRise + Mathf.FloorToInt((since - 0.05f * GeneralArt.RallyRise) / 0.085f) % GeneralArt.RallyWave;
             }
             else if (body.BossState == BossState.Roar)
             {
                 pose = GeneralPose.Roar;
                 int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < GeneralArt.RoarRise ? rise : GeneralArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
+                frame = rise < GeneralArt.RoarRise ? rise : GeneralArt.RoarRise + Mathf.FloorToInt((since - 0.06f * GeneralArt.RoarRise) / 0.055f) % GeneralArt.RoarShake;
             }
             else if (body.BossState == BossState.Stun)
             {
@@ -93,16 +104,16 @@ namespace Game.Client
             else if (body.BossState == BossState.Charge)
             {
                 pose = GeneralPose.Charge;
-                frame = Mathf.FloorToInt(Time.time * 20) % GeneralArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(m.Ran / GeneralArt.RunTiles * GeneralArt.FramesOf(pose)) % GeneralArt.FramesOf(pose);
             }
-            else if (body.BossState != BossState.Dormant && (body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && GeneralStrokePose(ref sector, ref pose, ref frame))
+            else if (body.BossState != BossState.Dormant && (body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && GeneralStrokePose(m, ref sector, ref pose, ref frame))
             {
                 // An order of his company on its way, or just given (WorldView.GhostCompany.cs).
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 pose = GeneralPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 9) % GeneralArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(m.Ran / GeneralArt.StrideTiles * GeneralArt.FramesOf(pose)) % GeneralArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Telegraph && attack != null && attack.Shape != AttackShape.Beats)
             {
@@ -119,7 +130,7 @@ namespace Game.Client
                     int strike = GeneralArt.StrikeFrame(blow);
                     float swing = strike * GeneralArt.FrameSeconds(blow, 0);
                     float wound = strikeAt - Mathf.Min(0.5f * strikeAt, swing / TelegraphOf(body, attack));
-                    if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                    if (progress < wound) (pose, frame) = WoundUp(windUp, progress / wound, wound * TelegraphOf(body, attack));
                     else
                     {
                         int f = GeneralBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
@@ -152,35 +163,234 @@ namespace Game.Client
 
             // The body turns with the motion: away from the viewer as the sword is drawn back; all the way round, a
             // view a frame, in the spin.
-            sector = GeneralArt.Spinning(pose, frame) ? (sector + frame) % 8 : Twist(sector, GeneralArt.TwistOf(pose, frame));
+            bool spins = GeneralArt.Spinning(pose, frame);
+            sector = spins ? (sector + frame) % 8 : Twist(sector, GeneralArt.TwistOf(pose, frame));
+            bool blows = pose == GeneralPose.Cleave || pose == GeneralPose.Command || pose == GeneralPose.Stab || pose == GeneralPose.Plant || pose == GeneralPose.Spin || pose == GeneralPose.Stamp || pose == GeneralPose.About;
+            bool struck = blows && frame >= GeneralArt.StrikeFrame(pose);
+            // In the swing he comes round as fast as the sword does, and by the strike he faces where he points.
+            if (dead) sector = Mathf.Max(0, m.Shown);
+            else if (pose == GeneralPose.Enter || spins || struck && m.Pose == (int)pose && m.Frame < GeneralArt.StrikeFrame(pose)) m.Shown = sector;
+            else sector = TurnTo(m, sector, blows || pose == GeneralPose.Charge ? 0 : 1);
+
+            if (pose == GeneralPose.Idle && !dead) GeneralStands(m, body, ref pose, ref frame);
 
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            // He is drawn two ways: himself, and mad (from the third phase).
+            int phase = body.BossPhase >= 3 ? 3 : 1;
+            m.Phase = phase;
+            m.Feet = body.Feet;
+            var last = (GeneralPose)m.Pose;
+            int lastFrame = m.Frame;
+            int step = dead ? 0 : GeneralJoint(m, pose, frame, blows && !struck);
+            var (fromPose, fromFrame, toPose, toFrame, joints) = ((GeneralPose)m.From, m.FromFrame, (GeneralPose)m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"general/{view}/J/{fromPose}/{fromFrame}/{toPose}/{toFrame}/{step}of{joints}/{phase}" : null;
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0)
+                : 700000 + ((((int)pose * 8 + (int)view) * 512 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
-            if (pose == GeneralPose.Walk && (frame == 2 || frame == 6) && body.KnightStep != frame) Hear(Sound.Step, body.Position, 0.6f);
+            // A foot coming down as he goes; his feet shuffling round on the spot are quiet.
+            if (pose == GeneralPose.Walk && walks && GeneralArt.StepsDown(frame) && body.KnightStep != frame) Hear(Sound.Step, body.Position, 0.6f);
             body.KnightStep = pose == GeneralPose.Walk ? frame : -1;
-            if (pose == GeneralPose.Cleave || pose == GeneralPose.Command || pose == GeneralPose.Stab || pose == GeneralPose.Plant || pose == GeneralPose.Spin)
+            if (blows && pose != GeneralPose.Stamp && pose != GeneralPose.About)
             {
                 // The swing begins: a whoosh of flame; the spin roars round with each turn.
-                if (frame == 0) Hear(Sound.Swing, body.Position, 1);
-                if (pose == GeneralPose.Spin && frame > 0 && frame % 4 == 0 && GeneralArt.Spinning(pose, frame)) Hear(Sound.Swing, body.Position, 0.7f);
+                if (!struck && last != pose) Hear(Sound.Swing, body.Position, 1);
+                if (spins && frame > 0 && frame % 4 == 0 && lastFrame != frame) Hear(Sound.Swing, body.Position, 0.7f);
                 // The order given: a horn-like roar as the sword comes down to point.
-                if (pose == GeneralPose.Command && frame == GeneralArt.StrikeFrame(pose))
+                if (pose == GeneralPose.Command && struck && last == pose && lastFrame < GeneralArt.StrikeFrame(pose))
                 {
                     HearRoar(body.Id, body.Position, 0.5f);
                     if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.08f);
                 }
             }
             body.Frame = code;
-            string key = $"general/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => GeneralArt.Draw(view, pose, frame, phase);
+            key ??= $"general/{view}/{pose}/{frame}/{phase}";
+            System.Func<PixelImage> draw = () => step > 0 ? GeneralArt.DrawJoint(view, fromPose, fromFrame, toPose, toFrame, step, joints, phase) : GeneralArt.Draw(view, pose, frame, phase);
             var pivot = new Vector2(0.5f, GeneralArt.Floor / (float)GeneralArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // Its white copy only when a blow lights it up: he has many frames, and a phone keeps them all.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + GeneralArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        // How long a breath of his lasts, and in his madness; how often a blow rocks him; how long he stands before he does
+        // something of his own, and between one such thing and the next.
+        const float GeneralBreath = 2.2f, GeneralPant = 1.3f, GeneralFlinchEvery = 1.6f, GeneralIdles = 1.6f, GeneralIdlesAgain = 4.5f, GeneralHabitFrame = 0.07f;
+
+        // What he remembers of his own.
+        sealed class GeneralMotion : BossMotion
+        {
+            // The order he is winding up for, when he began to, and whether straight from the last one.
+            public GeneralStroke Stroke;
+            public float Began;
+            public int Again = -1;
+            // What he does standing about: which, since when (or -1), and the next no sooner than this.
+            public int Habit;
+            public float HabitSince = -1, HabitNext;
+            public int Phase = 1;
+            // How far under the middle of him his feet are, for his fall to be drawn on the same floor.
+            public float Feet;
+        }
+
+        // Nothing to do: his feet go round under him where he turns on the spot; or he breathes, and now and then raps his
+        // sword on the floor or waves up men who are not there.
+        void GeneralStands(GeneralMotion m, Body body, ref GeneralPose pose, ref int frame)
+        {
+            float now = Time.time;
+            var was = (GeneralPose)m.Pose;
+            if (m.TurningSince >= 0 || now < m.TurnsOn)
+            {
+                pose = GeneralPose.Walk;
+                bool on = was == GeneralPose.Walk;
+                frame = on ? m.Frame : 0;
+                if (on && now - m.JointSince >= TurnSeconds / 2) frame = (frame + 1) % GeneralArt.FramesOf(pose);
+                if (frame != m.Frame || !on) m.JointSince = now;
+                m.Joints = 0;
+                m.HabitSince = -1;
+                return;
+            }
+            bool rests = was == GeneralPose.Idle || was == GeneralPose.Habit;
+            if (!rests)
+            {
+                m.HabitSince = -1;
+                m.HabitNext = Mathf.Max(m.HabitNext, now + GeneralIdles);
+            }
+            int felt = body.BossState == BossState.Dormant ? GeneralArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, GeneralFlinchEvery) / 0.055f);
+            if (felt < GeneralArt.FlinchFrames)
+            {
+                (pose, frame) = (GeneralPose.Flinch, felt);
+                return;
+            }
+            float breath = Breathes(m, was == GeneralPose.Idle, body.BossPhase >= 3 ? GeneralPant : GeneralBreath);
+            frame = Mathf.FloorToInt(breath * GeneralArt.FramesOf(pose)) % GeneralArt.FramesOf(pose);
+            // From the bottom of a breath, so it begins where he stands at rest.
+            if (m.HabitSince < 0 && rests && now > m.HabitNext && frame == 0)
+            {
+                m.HabitSince = now;
+                m.Habit = 1 - m.Habit;
+            }
+            if (m.HabitSince < 0) return;
+            int does = Mathf.FloorToInt((now - m.HabitSince) / GeneralHabitFrame);
+            if (does < GeneralArt.HabitFrames) (pose, frame) = (GeneralPose.Habit, m.Habit * GeneralArt.HabitFrames + does);
+            else
+            {
+                m.HabitSince = -1;
+                m.HabitNext = now + GeneralIdlesAgain;
+            }
+        }
+
+        // The top of a wind-up held for this long: a breath held, the arm trembling.
+        static int GeneralHeld(GeneralPose windUp, float seconds) => GeneralArt.HoldOf(windUp) + Mathf.FloorToInt(Mathf.Max(0, seconds) / 0.075f) % GeneralArt.HoldFrames;
+
+        // The frame between two poses to draw now (1 and up), or 0 for the pose itself. A blow on its way down is never
+        // held up by one.
+        static int GeneralJoint(BossMotion m, GeneralPose pose, int frame, bool swings)
+        {
+            var was = (GeneralPose)m.Pose;
+            bool held = swings || pose == GeneralPose.Enter || pose == GeneralPose.Charge;
+            if (held) m.Joints = 0;
+            bool rounds = pose == GeneralPose.Walk || pose == GeneralPose.Idle || pose == GeneralPose.Roar || pose == GeneralPose.Rally || pose == GeneralPose.Broken;
+            bool runsOn = held || pose == was && (rounds || frame >= m.Frame || pose == GeneralPose.Hold && frame / GeneralArt.HoldFrames == m.Frame / GeneralArt.HoldFrames)
+                || pose == GeneralPose.Idle && was == GeneralPose.Habit && m.Frame % GeneralArt.HabitFrames >= GeneralArt.HabitFrames - 2
+                || pose == GeneralPose.Habit && was == GeneralPose.Idle || pose == GeneralPose.Flinch && was == GeneralPose.Idle || pose == GeneralPose.Idle && was == GeneralPose.Flinch;
+            return JointStep(m, (int)pose, frame, runsOn, GeneralLeaves(was, m.Frame), pose == GeneralPose.Walk ? frame / 3 * 3 : frame, GeneralJoints);
+        }
+
+        static readonly System.Func<int, int, int, int, int> GeneralJoints = (from, at, to, then) => GeneralArt.JointsBetween((GeneralPose)from, at, (GeneralPose)to, then);
+
+        // The frame a pose is left from: a few of one that goes round and round, so there are not too many pictures to keep.
+        static int GeneralLeaves(GeneralPose pose, int frame) => pose switch
+        {
+            GeneralPose.Idle => 0,
+            GeneralPose.Walk or GeneralPose.Charge => frame / 3 * 3,
+            GeneralPose.Hold => frame / GeneralArt.HoldFrames * GeneralArt.HoldFrames,
+            GeneralPose.Broken when frame >= GeneralArt.BrokenFall => GeneralArt.BrokenFall,
+            GeneralPose.Rally when frame >= GeneralArt.RallyRise => GeneralArt.RallyRise + (frame - GeneralArt.RallyRise) / 2 * 2,
+            GeneralPose.Roar when frame >= GeneralArt.RoarRise => GeneralArt.RoarRise,
+            GeneralPose.Habit => frame / 3 * 3,
+            _ => frame,
+        };
+
+        // ---- His end (Docs/BossMotion.md): knocked back, he catches himself and gives one last order, dragging the sword up
+        // to point it. Nobody answers. The arm sinks, his knees go, and he falls on his face, the banner down over him. The
+        // red of him greys and fades. ----
+
+        const float GeneralFallLie = 0.9f, GeneralFallFade = 0.8f;
+
+        partial void GeneralFalls(int id, Vector3 at, ref BossFall fall)
+        {
+            var m = MotionLeft<GeneralMotion>(id) ?? new GeneralMotion();
+            // On the way to another pose when it came: from the one he was leaving.
+            var (last, held) = m.Pose < 0 ? (GeneralPose.Idle, 0) : m.Joints > 0 ? ((GeneralPose)m.From, m.FromFrame) : ((GeneralPose)m.Pose, m.Frame);
+            held = GeneralLeaves(last, held);
+            var (view, turned) = BossSectors[m.Shown < 0 ? 6 : m.Shown];
+            int phase = m.Phase;
+            // Where his middle was, with his feet as far under it as before (the pivot): the floor under him does not jump.
+            var renderer = Renderer(_root.transform, "Fallen general", null, Color.white);
+            renderer.transform.localPosition = at;
+            at -= new Vector3(0, m.Feet, 0);
+            renderer.sortingOrder = FootOrder(at.y);
+            renderer.flipX = turned;
+            HearRoar(GeneralId, at, 0.7f);
+            Hear(Sound.Break, at, 0.5f);
+            Bits(at + new Vector3(0, 1.8f, 0), Vector3.up, WarFireColor, 6);
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.18f);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.35f);
+            ScreenFlash(new Color(1, 0.9f, 0.85f, 0.3f), 0.15f);
+
+            void Down(float wide, float shake, int bits)
+            {
+                Bits(at + new Vector3(wide, 0, 0), new Vector3(1, 0.2f, 0), DustColor, bits);
+                Bits(at + new Vector3(-wide, 0, 0), new Vector3(-1, 0.2f, 0), DustColor, bits);
+                if (Settings.ScreenShake) _shake = Mathf.Max(_shake, shake);
+                Hear(Sound.Thump, at, 0.9f);
+            }
+
+            // From whatever he was doing into it: the second frame of it, already on his heels.
+            const int Into = 2;
+            int joints = GeneralArt.JointsBetween(last, held, GeneralPose.Fall, Into), shown = int.MinValue;
+            float age = 0;
+            var pivot = new Vector2(0.5f, (GeneralArt.Floor + m.Feet * Sprites.PixelsPerUnit) / GeneralArt.Height);
+            fall = new BossFall { Renderer = renderer, Goes = Goes };
+
+            bool Goes()
+            {
+                // Counted frame by frame: while the last blow stops the picture, so does he.
+                age += Mathf.Min(Time.deltaTime, 0.1f);
+                float left = age;
+                int frame = -joints;
+                for (; frame < GeneralArt.FallFrames - 1; frame++)
+                {
+                    float lasts = frame < 0 ? JointSeconds : GeneralArt.FallSeconds(frame);
+                    if (left < lasts) break;
+                    left -= lasts;
+                    if (frame == -1) frame = Into - 1;
+                }
+                bool still = frame == GeneralArt.FallFrames - 1;
+                if (still && left > GeneralFallLie + GeneralFallFade) return false;
+                if (frame != shown)
+                {
+                    bool Reached(int f) => shown < f && frame >= f;
+                    int step = frame + joints + 1;
+                    renderer.sprite = frame < 0
+                        ? Sprites.Get($"general/{view}/J/{last}/{held}/{GeneralPose.Fall}/{Into}/{step}of{joints}/{phase}", () => GeneralArt.DrawJoint(view, last, held, GeneralPose.Fall, Into, step, joints, phase), pivot)
+                        : Sprites.Get($"general/{view}/{GeneralPose.Fall}/{frame}/{phase}", () => GeneralArt.Draw(view, GeneralPose.Fall, frame, phase), pivot);
+                    // The last order: a shout with nothing left in it.
+                    if (Reached(GeneralArt.FallPoints)) HearRoar(GeneralId, at, 0.3f);
+                    if (Reached(GeneralArt.FallKneels)) Down(0.5f, 0.15f, 3);
+                    if (Reached(GeneralArt.FallSlumps))
+                    {
+                        Down(0.9f, 0.28f, 5);
+                        Hear(Sound.Break, at, 0.6f);
+                        AddFlash(at, 2.2f, DustColor, FlashKind.Ring);
+                    }
+                    shown = frame;
+                }
+                float grey = still ? Mathf.Clamp01(left / 0.7f) : 0, gone = still ? Mathf.Clamp01((left - GeneralFallLie) / GeneralFallFade) : 0;
+                renderer.color = new Color(1 - 0.4f * grey, 1 - 0.4f * grey, 1 - 0.4f * grey, 1 - gone);
+                return true;
+            }
         }
 
         // While he winds up: the war drums beat faster and faster as the sword goes up for an order, embers stream

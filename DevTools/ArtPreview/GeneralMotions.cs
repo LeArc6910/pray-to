@@ -11,7 +11,7 @@ namespace Game.Client
     // body move from each frame to the next (general_continuity.txt).
     static partial class Motions
     {
-        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter", "stamp", "about" };
+        static readonly string[] GeneralRows = { "walk", "cleave", "command", "stab", "plant", "spin", "charge", "rally", "roar", "enter", "stamp", "about", "idle", "habit", "flinch", "again", "fall" };
 
         static (GeneralPose, int, float)[][] GeneralSequences()
         {
@@ -40,6 +40,15 @@ namespace Game.Client
                 new[] { (GeneralPose.Enter, 0, 0.6f) }.Concat(Blow(GeneralPose.Enter)).Concat(rest).ToArray(),
                 Attack(GeneralPose.Stamp, 0.6f),
                 Attack(GeneralPose.About, 0.6f),
+                Run(GeneralPose.Idle, 0.22f).Concat(Run(GeneralPose.Idle, 0.22f)).ToArray(),
+                rest.Concat(Run(GeneralPose.Habit, 0.07f, 0, GeneralArt.HabitFrames - 1)).Concat(rest).Concat(Run(GeneralPose.Habit, 0.07f, GeneralArt.HabitFrames)).ToArray(),
+                rest.Concat(Run(GeneralPose.Flinch, 0.03f)).Concat(rest).ToArray(),
+                // An order, held at the top, given, and straight from it into the next.
+                rest.Concat(Run(GeneralPose.Order, 0.08f)).Concat(Run(GeneralPose.Hold, 0.06f, GeneralArt.HoldOf(GeneralPose.Order), GeneralArt.HoldOf(GeneralPose.Order) + GeneralArt.HoldFrames - 1))
+                    .Concat(Blow(GeneralPose.Command).Take(GeneralArt.LeavesFrame(GeneralPose.Command)))
+                    .Concat(Run(GeneralPose.Again, 0.06f, GeneralArt.AgainOf(GeneralPose.Command, GeneralPose.Order), GeneralArt.AgainOf(GeneralPose.Command, GeneralPose.Order) + GeneralArt.AgainFrames - 1))
+                    .Concat(Blow(GeneralPose.Command)).ToArray(),
+                rest.Concat(Enumerable.Range(0, GeneralArt.FallFrames).Select(f => (GeneralPose.Fall, f, GeneralArt.FallSeconds(f)))).ToArray(),
             };
         }
 
