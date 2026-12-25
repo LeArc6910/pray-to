@@ -170,3 +170,4 @@ vein_eater 난이도 균형, 현황판·`Docs/Materials.md` 갱신, 옛 예약 `
 - 2026-12-25 10:44 KST: 비교 페이지의 안 쓰는 옛 영상 38개 삭제(사람 허락, 남은 약 145MB). 필살기 세션 넷 시작: crown_wraith session_01SfAJxkQJzxroKbvuFPE8iG, vein_eater session_01SfAJxkNpxNrKh8EqGTmd6h, antlion session_01SfAJxjExeaMQMwRS4QSZti, crystal_queen session_01SfAJxiPtQ572YCdfzc4oXs. 보스당 업로드 9MB 이하, 새 삭제는 다시 묻는다.
 - 2026-12-25 12:12 KST: 개미귀신 필살기 끝(persona/antlion_ult 6915e59a, 검사 통과, 8.4MB). 섞은 측정의 '걸으면 맞음' 3.7→1.9는 위쪽 한계 칸이고 전갈을 빼면 2→2라 받아들임. 봇 쓰러짐 0→8. 여왕(9f757478, 6.7MB) 검사 대기. 동굴 수호자 session_01SfAJxkyZVfaYMQsEqSejAU 시작. 사람에게 물음: main의 '왕관의 별자리' 빈 문제 고칠지.
 - 2026-12-25 12:25 KST: 사람 "게임의 별자리 고치기" → main의 왕관의 별자리 수정 세션 시작(총괄 확인 예약 40분 뒤).
+- 2026-12-25 12:42 KST: 여왕 필살기 끝(검사 통과). 조수 바다뱀 session_01SfAJxhgXUrc8rbdcughN78 시작.
