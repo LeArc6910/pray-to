@@ -1052,9 +1052,11 @@ namespace Game.Client
             (KnightPose, int, float)[] Blow(KnightPose pose) =>
                 Enumerable.Range(0, KnightArt.FramesOf(pose)).Select(f => (pose, f, KnightArt.FrameSeconds(pose, f))).ToArray();
             var rest = new[] { (KnightPose.Idle, 0, 0.4f) };
+            (KnightPose, int, float)[] Again(KnightPose last, KnightPose next) =>
+                Blow(last).Take(KnightArt.StrikeFrame(last) + 4).Concat(Run(KnightPose.Haul, 0.042f, KnightArt.HaulOf(last, next), KnightArt.HaulOf(last, next) + KnightArt.HaulFrames - 1)).Concat(Blow(next)).ToArray();
             return new[]
             {
-                Run(KnightPose.Walk, 0.11f).Concat(Run(KnightPose.Walk, 0.11f)).ToArray(),
+                Run(KnightPose.Walk, 0.075f).Concat(Run(KnightPose.Walk, 0.075f)).ToArray(),
                 rest.Concat(Run(KnightPose.Raise, 0.12f)).Concat(Blow(KnightPose.Smash)).ToArray(),
                 rest.Concat(Run(KnightPose.Wind, 0.11f)).Concat(Blow(KnightPose.Sweep)).ToArray(),
                 rest.Concat(Run(KnightPose.Brace, 0.18f)).Concat(Run(KnightPose.Charge, 0.05f)).Concat(Run(KnightPose.Charge, 0.05f))
@@ -1067,10 +1069,15 @@ namespace Game.Client
                 // The entrance (arenas.csv, 4.6 s): up off its knee, two strides, the hammer brought down.
                 new[] { (KnightPose.Enter, 0, 0.6f) }.Concat(Blow(KnightPose.Enter)).Concat(rest).ToArray(),
                 Run(KnightPose.Broken, 0.06f).Take(KnightArt.BrokenFall).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).Concat(Run(KnightPose.Broken, 0.16f, KnightArt.BrokenFall)).ToArray(),
+                // A row of blows (WorldView.BlackKnight.cs): out of the floor and up again each time, never by way of rest.
+                Again(KnightPose.Pound, KnightPose.Smash), Again(KnightPose.Smash, KnightPose.Pound), Again(KnightPose.Sweep, KnightPose.Sweep),
+                // Breathing, a blow felt, and his fall.
+                Run(KnightPose.Idle, 0.2f).Concat(Run(KnightPose.Flinch, 0.055f)).Concat(rest).ToArray(),
+                rest.Concat(Enumerable.Range(0, KnightArt.FallFrames).Select(f => (KnightPose.Fall, f, KnightArt.FallSeconds(f)))).Concat(new[] { (KnightPose.Fall, KnightArt.FallFrames - 1, 1f) }).ToArray(),
             };
         }
 
-        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter", "broken" };
+        static readonly string[] KnightRows = { "walk", "smash", "sweep", "charge", "pound", "leap", "roar", "enter", "broken", "pound_smash", "smash_pound", "sweep_sweep", "idle", "fall" };
 
         // The body turns with the blow as WorldView turns it (AnimateKnight.Twist).
         static BossView KnightSideView(KnightPose pose, int frame)
@@ -1170,9 +1177,11 @@ namespace Game.Client
                             bool swing = KnightArt.Swinging(step.Item1, step.Item2);
                             bool strike = step.Item2 == KnightArt.StrikeFrame(step.Item1);
                             bool leap = step.Item1 == KnightPose.Leap;
+                            // Hauled up again at once the hammer goes fast too; and falling he comes down on his knees all at once.
+                            bool haul = step.Item1 == KnightPose.Haul, fall = step.Item1 == KnightPose.Fall;
                             bool landing = lastStep.Item1 == KnightPose.Leap && step.Item1 != KnightPose.Leap;
-                            bool jump = !landing && (hand > (swing ? 16 : leap ? 16 : 7) || head > (swing ? 40 : leap ? 16 : 12)
-                                || bottom > (leap ? 16 : strike ? 6 : 4) || top > (leap ? 16 : strike ? 20 : swing ? 8 : 6));
+                            bool jump = !landing && (hand > (swing || leap || haul ? 16 : fall ? 9 : 7) || head > (swing ? 40 : haul ? 26 : leap ? 16 : fall ? 18 : 12)
+                                || bottom > (leap ? 16 : strike ? 6 : 4) || top > (leap ? 16 : strike ? 20 : fall ? 14 : swing ? 8 : 6));
                             line += $"   move hand {hand,4:0.0} head {head,4:0.0} top {top} bottom {bottom}" + (jump ? "   <<< JUMP" : "");
                             if (jump) jumps++;
                         }

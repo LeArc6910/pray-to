@@ -8,12 +8,15 @@ namespace Game.Client
     {
         public readonly int Cause, Beat;
         // When its mark showed, and when it lands (seconds, the view's clock).
-        public readonly float Shown, Lands;
+        public readonly float Shown;
+        public float Lands;
         public readonly KnightPose Blow;
         // The way he turns for it; none for a blow at his own feet.
         public readonly Game.Core.Vec2 Way;
 
         public readonly bool Leaps;
+        // The mark it was read from; one beat can have several, landing one after another.
+        public int Mark = -1;
 
         public KnightStroke(int cause, int beat, float shown, float lands, KnightPose blow, Game.Core.Vec2 way, bool leaps = false) =>
             (Cause, Beat, Shown, Lands, Blow, Way, Leaps) = (cause, beat, shown, lands, blow, way, leaps);
@@ -43,6 +46,21 @@ namespace Game.Client
         // One he comes down on out of the air (the knots of his leap).
         public static bool Leaps(string beat) => beat.StartsWith("knot", StringComparison.Ordinal);
 
+        // Longest the hammer takes from the floor to overhead in a row of blows; and how long after a blow it still lies there.
+        const float HaulSeconds = 0.5f;
+
+        // The closer the next blow, the smaller the share of the time between that the hammer lies there, so there is time
+        // to see it go up.
+        static float StaysFor(float gap) => Math.Min(StaysDown, gap * (0.3f + 0.25f * Math.Clamp((gap - 0.3f) / 0.5f, 0, 1)));
+
+        static float HeldSeconds(KnightPose blow)
+        {
+            float held = 0;
+            var stages = StagesOf(blow);
+            for (int f = StrikeFrame(blow); f < FramesOf(blow) && (stages[f] == Stage.Strike || stages[f] == Stage.Rebound || stages[f] == Stage.Held); f++) held += FrameSeconds(blow, f);
+            return held + 0.1f;
+        }
+
         // His pose so far (0 to 1) through a leap from knot to knot: up out of the crouch, over, and down hammer first.
         public static void AloftFrame(float u, out KnightPose pose, out int frame)
         {
@@ -57,8 +75,9 @@ namespace Game.Client
             frame = Math.Clamp((int)(9.9f * (float)Math.Sin(Math.PI * Math.Min(1, u / swing * 0.86f))), 2, 9);
         }
 
-        // His pose for the strokes (in the order they land), or false when none has him.
-        public static bool StrokeFrame(IReadOnlyList<KnightStroke> strokes, float now, out KnightPose pose, out int frame, out KnightStroke stroke)
+        // His pose for the strokes (in the order they land), or false when none has him. The hammer goes up no earlier than
+        // free (he is still turning round, or running), but the swing is never late for it.
+        public static bool StrokeFrame(IReadOnlyList<KnightStroke> strokes, float now, float free, out KnightPose pose, out int frame, out KnightStroke stroke)
         {
             KnightStroke last = null, next = null;
             foreach (var one in strokes)
@@ -72,7 +91,7 @@ namespace Game.Client
             }
             if (next != null)
             {
-                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.55f * (next.Lands - last.Lands)));
+                float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + StaysFor(next.Lands - last.Lands));
                 if (next.Leaps)
                 {
                     float leaves = next.Lands - Game.Core.World.KnightAloft;
@@ -90,6 +109,8 @@ namespace Game.Client
                         return true;
                     }
                 }
+                float hauls = from;
+                from = Math.Min(Math.Max(from, free), Math.Max(from, next.Lands - 0.3f));
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (!next.Leaps && now >= next.Lands - swing)
@@ -102,6 +123,19 @@ namespace Game.Client
                 {
                     (pose, stroke) = (next.Blow == KnightPose.Sweep ? KnightPose.Wind : KnightPose.Raise, next);
                     int count = FramesOf(pose);
+                    if (last != null && !last.Leaps && hauls - last.Lands < HeldSeconds(last.Blow))
+                    {
+                        // Straight out of the floor again for the next of the row, and held up there when there is time.
+                        float up = Math.Min(HaulSeconds, next.Lands - swing - from);
+                        if (now < from + up)
+                        {
+                            int haul = HaulOf(last.Blow, next.Blow);
+                            pose = KnightPose.Haul;
+                            frame = haul + Math.Clamp((int)((now - from) / up * HaulFrames), 0, HaulFrames - 1);
+                        }
+                        else frame = Math.Clamp(count - 3 + (int)((now - from - up) / (next.Lands - swing - from - up) * 3), count - 3, count - 1);
+                        return true;
+                    }
                     frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
                     return true;
                 }
