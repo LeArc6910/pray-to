@@ -37,6 +37,8 @@ namespace Game.Client
         Enter,
         // Swimming under the water: its fin and the water parted behind it (SerpentArt.Body.cs).
         Fin,
+        // Spent on nobody (UltimateRule): the head come down flat ahead of the coils, breathing there.
+        Broken,
     }
 
     // The tide serpent of the underground lake (2026-11-28): one picture of the local image models (Z-Image-Turbo with a
@@ -428,6 +430,7 @@ namespace Game.Client
             SerpentPose.Flare => 12,
             SerpentPose.Rise => 18,
             SerpentPose.Roar => RoarRise + 4,
+            SerpentPose.Broken => BrokenFall + BrokenBreath,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -459,6 +462,9 @@ namespace Game.Client
             SerpentPose.Spout => SerpentPose.Rise,
             _ => SerpentPose.Coil,
         };
+
+        public const int BrokenFall = 6, BrokenBreath = 8;
+        static readonly Pose Down = P(11, -14, 0, squash: -0.12f, glow: 0.05f);
 
         static Pose PoseOf(SerpentPose pose, int frame)
         {
@@ -496,6 +502,9 @@ namespace Game.Client
                     return Keys(t, (0, Rest), (0.45f, P(0, 0, 3, squash: -0.03f, glow: 0.7f)), (1, Flared));
                 case SerpentPose.Rise:
                     return Keys(t, (0, Rest), (0.4f, P(-1, 9, 2, 1, squash: 0.07f, glow: 0.8f)), (1, Risen));
+                case SerpentPose.Broken:
+                    if (f < BrokenFall) return Keys(f / (float)BrokenFall, (0, P(-2, 6, 2, squash: 0.04f)), (0.45f, P(4, 3, 1, writhe: 2)), (1, Down));
+                    return Lerp(Down, P(11, -13, 0, squash: -0.05f, swell: 0.03f, glow: 0.05f), 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI));
                 case SerpentPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 5, 3, squash: 0.03f, glow: 0.7f)), (1, RoarTop));
                     return P(-3, 10 + s, 5 + c, 1, squash: 0.06f, shake: 1, glow: 1);

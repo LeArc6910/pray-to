@@ -329,7 +329,7 @@ namespace Game.Client
             // its middle, and the morning after it (WorldView.OldDemonKing.cs draws the lances, the dark and the lantern).
             ("old_demon_king", "mirror_crown") => new OwnFinisher(BossFx.DemonCrown, FxAt.Heart, 0, BossFx.DemonLance, FxAt.Landing, 2.8f, BossFx.DemonAsh, 0, afterDelay: 2.4f),
             ("old_demon_king", "dawn") => new OwnFinisher(BossFx.DemonDusk, FxAt.Middle, 0, BossFx.DemonNight, FxAt.Middle, 0, BossFx.DemonDawn, 0, afterDelay: 4.9f),
-            ("tide_serpent", "tsunami") => new OwnFinisher(BossFx.SerpentGather, FxAt.Middle, 0, BossFx.SerpentTsunami, FxAt.Middle, 0, BossFx.SerpentFoam, 0),
+            // The tide serpent's two have places of their own, and end as those do (WorldView.TideSerpent.Ultimates.cs).
             ("silk_mother", "eight_legs") => new OwnFinisher(BossFx.SilkLegsGather, FxAt.Feet, 3, BossFx.SilkLegs, FxAt.Feet, 8.5f, BossFx.SilkLegsVenom, 8.5f, count: 8),
             ("silk_mother", "thread_drop") => OwnOf(boss, "eight_legs"),
             ("silk_mother", "web_burst") => new OwnFinisher(BossFx.SilkWebGather, FxAt.Feet, 0, BossFx.SilkWebBurst, FxAt.Feet, 0, BossFx.SilkWebShreds, 0),
@@ -345,7 +345,6 @@ namespace Game.Client
             ("crystal_queen", "prison") => OwnOf(boss, "shard_hail"),
             ("lava_titan", "rift") => OwnOf(boss, "fire_rain"),
             ("void_lord", "event_collapse") => OwnOf(boss, "black_holes"),
-            ("tide_serpent", "abyss_roar") => OwnOf(boss, "tsunami"),
             ("antlion", "swallow") => new OwnFinisher(BossFx.AntlionGather, FxAt.Feet, 4, BossFx.AntlionMaw, FxAt.Landing, 3, BossFx.AntlionFunnel, 3),
             ("mad_general", "ghost_cavalry") => OwnOf(boss, "meteors"),
             ("crown_wraith", "procession") => OwnOf(boss, "storm_brand"),

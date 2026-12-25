@@ -1472,9 +1472,9 @@ async function serpent(browser) {
     ['dive', '잠수 덮치기(등지느러미만 내놓고, 몸이 S자로 지나간다)', 2.0, false, false, ['lengths', 'loops', 'fins']],
     ['whirlpool', '소용돌이(몸이 솟아 사람을 한 바퀴 돈다)', 1.0, false, true, ['lengths'], 2],
     ['wave', '파도(비스듬한 앞면이 벽에서 밀려온다)', 1.0, false, true, ['crests'], 2],
-    ['abyss_roar', '심해의 포효(필살기, 경고)', 1.8, true, true, ['tides', 'lengths'], 2],
+    ['abyss_roar', '심해의 포효(필살기, 경고, 굽이진 몸의 품만 남는다)', 1.8, true, true, ['tides', 'lengths'], 2],
     ['squeeze', '조이는 물살(몸이 S자로 지나가고 감아 조인다)', 1.0, false, true, ['lengths', 'knots'], 3],
-    ['tsunami', '해일(필살기, 경고, 바다가 벽을 바꿔 네 번 들어온다)', 1.5, true, true, ['tides', 'crests'], 3],
+    ['tsunami', '해일(필살기, 경고, 물마루가 벽을 바꿔 다섯 번 들어오고 빠지지 않는다)', 1.5, true, true, ['tides'], 3],
   ];
   let phase = 1;
   for (const [attack, name, telegraph, strong, marked, grows, from = 1] of uses) {
@@ -2143,7 +2143,7 @@ async function finishers(browser) {
     // 2026-11-29 (Docs/FinisherFixesA.md): wide round the arena, not round the player.
     prison: ['넓게 선 수정', t => t.crystalsWide >= 4, t => `${t.crystalsWide}/${t.crystals}`],
     rift: ['균열', t => t.cracks >= 2, t => t.cracks],
-    abyss_roar: ['물결 벽', t => t.waves >= 1, t => t.waves],
+    abyss_roar: ['뒤집힌 물때', t => ((t.serpent || {}).tides || 0) >= 1, t => (t.serpent || {}).tides],
     swallow: ['끌림 구덩이', t => t.pits >= 1, t => t.pits],
     ghost_cavalry: ['기병 대열', t => t.waves >= 1, t => t.waves],
     procession: ['전령 분신', t => t.heralds >= 1, t => t.heralds],
@@ -2542,7 +2542,7 @@ async function forces(browser) {
       await game.wait(550);
       s = await game.state();
       check(s.warningSign, `해일: 경고 표지 (${s.warningSign})`);
-      await game.shot('forces-tsunami', '필살 「해일」: 벽 하나에서 바다가 들어온다');
+      await game.shot('forces-tsunami', '필살 「해일」: 폭풍 속 모래톱, 벽 하나에서 바다가 들어온다');
       await game.wait(2000);
 
       await game.send('heal; clear; goto boss silk_mother');

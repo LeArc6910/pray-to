@@ -31,22 +31,22 @@ namespace Game.Client
         public static SerpentPose BlowOfBeat(string attack, string beat) => BeatName(beat) switch
         {
             "sweep" or "back" or "push" => SerpentPose.Lash,
-            "hose" or "spill" => SerpentPose.Spit,
-            "rows" or "burst" => SerpentPose.Burst,
+            "hose" or "spill" or "spit" or "breath" => SerpentPose.Spit,
+            "rows" or "burst" or "bubble" => SerpentPose.Burst,
             // Its head goes ahead of its body, low along the water.
-            "flow" or "front" or "swim" or "wind" or "loop" => SerpentPose.Surge,
-            "eddy" or "coil" or "clench" => SerpentPose.Whirl,
-            "sea" or "wet" => SerpentPose.Spout,
+            "flow" or "front" or "swim" or "wind" or "loop" or "body" => SerpentPose.Surge,
+            "eddy" or "coil" or "clench" or "well" => SerpentPose.Whirl,
+            "sea" or "wet" or "spout" or "spire" or "roar" => SerpentPose.Spout,
             "dry" or "maw" => SerpentPose.Crash,
             // The tide called over, and the edge or a half of the hall struck: a blow straight down with the frills flared.
             _ => SerpentPose.Slam,
         };
 
         // A beat of which the later marks are the same blow going on.
-        public static bool RunsOn(string beat) => BeatName(beat) is "hose" or "rows" or "push" or "front" || BodyRuns(beat);
+        public static bool RunsOn(string beat) => BeatName(beat) is "hose" or "rows" or "push" or "front" or "spire" || BodyRuns(beat);
 
         // A beat of which each mark is a length of its body.
-        public static bool BodyRuns(string beat) => BeatName(beat) is "swim" or "wind" or "loop";
+        public static bool BodyRuns(string beat) => BeatName(beat) is "swim" or "wind" or "loop" or "body";
 
         // Its pose for the strokes (in the order they land), or false when none has it.
         public static bool StrokeFrame(IReadOnlyList<SerpentStroke> strokes, float now, out SerpentPose pose, out int frame, out SerpentStroke stroke)

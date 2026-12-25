@@ -85,6 +85,15 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.06f);
                 frame = rise < SerpentArt.RoarRise ? rise : SerpentArt.RoarRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Its finisher spent on nobody (UltimateRule): it lies where its head came down, and breathes.
+                pose = SerpentPose.Broken;
+                // Facing away it falls over to a side: from behind, its own coils would hide the head on the floor.
+                if (sector >= 1 && sector <= 3) sector = sector < 3 ? 0 : 4;
+                int fell = Mathf.FloorToInt(since / 0.06f);
+                frame = fell < SerpentArt.BrokenFall ? fell : SerpentArt.BrokenFall + Mathf.FloorToInt(Time.time * 7) % SerpentArt.BrokenBreath;
+            }
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && SerpentStrokePose(ref sector, ref pose, ref frame))
             {
                 // On the beats of an attack of many blows (WorldView.TideSerpent.cs).

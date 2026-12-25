@@ -70,5 +70,51 @@ namespace Game.Client
             parts.Add(Noise(0.5f, 0.2f, 0.45f, 0.3f, decay: 6, seed: 2855));
             return Mix(parts, 0.9f);
         }
+
+        // The roar, under the sea: a voice too low to be one, two of it a little apart, and the bed shaken by it.
+        internal static float[] SerpentAbyss()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Saw, 0, 0.95f, 74, 40, 0.5f, attack: 0.06f, decay: 2.4f));
+            parts.Add(Tone(Wave.Saw, 0, 0.95f, 79, 42, 0.36f, attack: 0.09f, decay: 2.4f));
+            parts.Add(Tone(Wave.Sine, 0, 1, 50, 30, 0.9f, attack: 0.03f, decay: 2.6f));
+            parts.Add(Tone(Wave.Triangle, 0.05f, 0.7f, 236, 118, 0.2f, attack: 0.12f, decay: 3));
+            parts.Add(Noise(0, 0.8f, 0.6f, 0.12f, attack: 0.05f, decay: 3, seed: 2871));
+            for (int i = 0; i < 6; i++) parts.Add(Tone(Wave.Sine, 0.4f + i * 0.08f, 0.07f, 420 + (i * 7 % 4) * 90, 760 + i * 40, 0.13f, decay: 7));
+            return Mix(parts, 0.95f);
+        }
+
+        // All of it out at once: the whole weight of it let go, a long rush away and the last of it down a hole.
+        internal static float[] SerpentEbb()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.4f, 90, 36, 1, attack: 0.01f, decay: 4));
+            parts.Add(Noise(0, 1.1f, 0.75f, 0.42f, attack: 0.03f, decay: 2.6f, seed: 2881));
+            parts.Add(Noise(0.2f, 1, 0.45f, 0.14f, attack: 0.1f, decay: 2.6f, seed: 2882));
+            parts.Add(Tone(Wave.Sine, 0.25f, 0.8f, 230, 58, 0.36f, attack: 0.1f, decay: 2.8f));
+            for (int i = 0; i < 6; i++) parts.Add(Tone(Wave.Sine, 0.8f + i * 0.075f, 0.06f, 560 + (i * 5 % 3) * 150, 980, 0.15f, decay: 7));
+            return Mix(parts, 0.95f);
+        }
+
+        // A name coming up from the deep: the pressure of it first, then its bubbles running on ahead.
+        internal static float[] SerpentRises()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.75f, 36, 104, 0.9f, attack: 0.3f, decay: 2.4f));
+            parts.Add(Tone(Wave.Triangle, 0.1f, 0.65f, 72, 208, 0.24f, attack: 0.3f, decay: 2.6f));
+            for (int i = 0; i < 9; i++) parts.Add(Tone(Wave.Sine, 0.12f + i * 0.055f, 0.06f, 260 + i * 62, 430 + i * 84, 0.17f, decay: 6));
+            parts.Add(Tone(Wave.Triangle, 0.4f, 0.6f, 415, 415, 0.3f, decay: 3));
+            return Mix(parts, 0.85f);
+        }
+
+        // A name left by a wave: one run of it over the sand, and the sand drinking.
+        internal static float[] SerpentSwash()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.5f, 0.8f, 0.5f, attack: 0.16f, decay: 3.4f, seed: 2891));
+            parts.Add(Tone(Wave.Sine, 0, 0.45f, 66, 46, 0.7f, attack: 0.1f, decay: 3));
+            for (int i = 0; i < 10; i++) parts.Add(Noise(0.36f + i * 0.04f, 0.03f, 0.22f - i * 0.016f, 0.9f, decay: 6, seed: 2892 + i));
+            return Mix(parts, 0.85f);
+        }
     }
 }

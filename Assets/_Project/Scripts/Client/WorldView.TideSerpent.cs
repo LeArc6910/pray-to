@@ -132,7 +132,8 @@ namespace Game.Client
 
         // Joints of its body laid from one spot to another: up out of the water one after another, down again the same way.
         // Each is somewhere of its own by its age; near its head there is only its head. Thin: how fast it tapers, 0 not.
-        void SerpentBody(Vector3 from, Vector3 to, int phase, float up, float stays, float thin, System.Func<float, Vector3> moves)
+        // Bends: where along it each lies when it is no straight length.
+        void SerpentBody(Vector3 from, Vector3 to, int phase, float up, float stays, float thin, System.Func<float, Vector3> moves, System.Func<float, Vector3> bends = null)
         {
             var on = to - from;
             int joints = Mathf.Max(2, Mathf.CeilToInt(on.magnitude / SerpentJoint)), first = SerpentLengths++ * 5;
@@ -143,7 +144,13 @@ namespace Game.Client
             {
                 int joint = i;
                 float u = (i + 0.5f) / joints;
-                var at = from + on * u;
+                var at = bends == null ? from + on * u : bends(u);
+                if (bends != null)
+                {
+                    var goes = bends(u + 0.05f) - bends(u - 0.05f);
+                    way = (Mathf.RoundToInt(Mathf.Atan2(goes.y, goes.x) / (2 * Mathf.PI) * SerpentArt.BackWays) + SerpentArt.BackWays) % SerpentArt.BackWays;
+                }
+                int turned = way;
                 int size = Mathf.Clamp(Mathf.FloorToInt(u * thin * SerpentArt.BackSizes.Length), 0, SerpentArt.BackSizes.Length - 1);
                 // Its back rises and dips along its length, and the dips run down it.
                 Vector3 Where(float age) => at + new Vector3(0, 0.16f * Mathf.Sin(joint * 0.9f - age * 11), 0) + (moves == null ? Vector3.zero : moves(age));
@@ -156,7 +163,7 @@ namespace Game.Client
                         int step = Mathf.Min(Mathf.FloorToInt(age / each), Mathf.FloorToInt((stays - age) / each));
                         step = Mathf.Clamp(step, 0, SerpentArt.BackSteps - 1);
                         int part = layer == SerpentArt.BackLayer.Scales ? (joint + Mathf.FloorToInt(age * 14)) % SerpentArt.BackPhases : 0;
-                        return Sprites.Get($"serpent/back/{layer}/{way}/{part}/{step}/{size}/{phase}", () => SerpentArt.Back(layer, way, part, step, size, phase), pivot);
+                        return Sprites.Get($"serpent/back/{layer}/{turned}/{part}/{step}/{size}/{phase}", () => SerpentArt.Back(layer, turned, part, step, size, phase), pivot);
                     }, Where);
                     if (fx != null) fx.Order = SerpentLoopOrder - 3 + (int)layer;
                 }
@@ -242,8 +249,12 @@ namespace Game.Client
             {
                 if (once) Hear(sound, from, volume);
             }
+            // In a finisher's place neither: most of these are all of the floor, and its own water is what is seen.
+            var place = SceneOf(hazard);
+            bool finisher = place != null;
             void Burn(bool wave = false, float strength = 1)
             {
+                if (finisher) return;
                 BlastLanded(hazard, FxRamp.Cold, sparks: false, chunks: false, light: false, wave: wave, strength: strength);
                 // Water leaves foam lying on the floor, not cracks in it.
                 if (_scars.Count == 0) return;
@@ -254,6 +265,7 @@ namespace Game.Client
             // Water going over the floor burns faint, so the front of it is seen.
             void Wash() => Burn(strength: SerpentWashStrength);
             int Phase() => Mathf.Clamp(_others.Values.FirstOrDefault(b => b.Kind == BodyKind.Boss && b.Id == SerpentId)?.BossPhase ?? 1, 1, 3);
+            if (finisher && SerpentFinisherLanded(hazard, SerpentArt.BeatName(beat.Id), at, middle, c, Phase(), once, place.Middle)) return true;
             switch (SerpentArt.BeatName(beat.Id))
             {
                 case "sweep":
@@ -360,7 +372,9 @@ namespace Game.Client
                 }
                 case "maw":
                     Burn(true);
-                    if (once) Impact(at, 1.2f);
+                    // The bed of the deep has no floor to break.
+                    if (finisher) Jolt(0.06f, 0.36f);
+                    else if (once) Impact(at, 1.2f);
                     AddBossFx(BossFx.SerpentMaw, at, c);
                     Say(Sound.SerpentCoil, at);
                     Say(Sound.SerpentHeave, at);

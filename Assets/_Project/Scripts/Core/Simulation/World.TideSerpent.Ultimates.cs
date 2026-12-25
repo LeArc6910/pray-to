@@ -240,6 +240,10 @@ namespace Game.Core
                         Swim(there, hazard.Position + hazard.Direction * hazard.Size);
                         return true;
                     }
+                    case "roar" when beat.Id == "roar2":
+                        // The last time it comes up amid its own bends, and lies there within reach if it has been in vain.
+                        if (_laying.Marks == 1) Swim(hazard.ResolveTick, _great.At);
+                        return true;
                     default:
                         return false;
                 }
