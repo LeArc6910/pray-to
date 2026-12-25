@@ -202,10 +202,7 @@ namespace Game.Core
             }
             boss.PartsPhase = boss.Phase;
             Swim(boss);
-            // While its breath goes round its head goes with it, and the rest after: what is on it is where it is seen.
             var ahead = boss.Facing;
-            if (boss.State == BossState.Recover || boss.State == BossState.Approach)
-                foreach (var breath in SweepsOf(boss).Where(Turning)) ahead = breath.Direction;
             boss.BodyWay = SwingBody(boss.BodyWay, ahead, boss.State == BossState.Charge ? 100 : BodyTurn * TickSeconds);
             foreach (var prop in _props)
             {

@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     // mouth that swallows and gives back (N17), a body with parts that break, and isles over the void of which one is
     // broken off for the rest of the fight (N18). What it bites is a hole till a falling piece, or a light in its belly
     // put out, gives the ground back.
-    public class VoidDevourerTests
+    public partial class VoidDevourerTests
     {
         // Dressed for it: bare, the snap alone would fell them.
         static Equipment Kit()
@@ -449,16 +449,22 @@ namespace Game.Core.Tests
             boss.StateTicks = World.Ticks(20);
             Run(world, World.IsleShake + 1);
             Assert.IsTrue(world.ForceAttack(boss, "world_swallow"));
-            var landed = new List<(int Isles, bool Throat, float Width)>();
-            Run(world, 7, () =>
+            // What is left between the jaws, across them, wherever a body fits over the middle isle.
+            float Between(List<Hazard> jaws)
             {
-                foreach (var bite in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1).GroupBy(h => h.ResolveTick))
-                    landed.Add((Enumerable.Range(0, 4).Count(k => bite.Any(h => world.StrikesAt(h, Isle(boss, k)))), bite.Any(h => world.StrikesAt(h, boss.Home)), bite.Max(h => h.Width)));
+                var over = new Vec2(-jaws[0].Direction.Y, jaws[0].Direction.X);
+                return Enumerable.Range(-60, 121).Count(i => !jaws.Any(h => world.StrikesAt(h, boss.Home + over * (i * 0.1f)))) * 0.1f;
+            }
+            var landed = new List<(int Isles, bool Throat, float Left)>();
+            Run(world, 9, () =>
+            {
+                var bite = world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1 && boss.Attack?.BeatAt(h.Beat)?.Id is string id && !id.StartsWith("shed")).ToList();
+                if (bite.Count > 0) landed.Add((Enumerable.Range(0, 4).Count(k => bite.Any(h => world.StrikesAt(h, Isle(boss, k)))), bite.Any(h => world.StrikesAt(h, boss.Home)), bite.Count == 2 ? Between(bite) : 0));
             });
             Assert.AreEqual(6, landed.Count, "three bites and three gulps");
             for (int i = 0; i < 6; i++) Assert.AreEqual(i % 2 == 1, landed[i].Throat, $"{i}: the jaws leave the way between them, the gulp takes it");
             Assert.GreaterOrEqual(landed[0].Isles, 2, "out over the isles");
-            Assert.Less(landed[3].Width, landed[1].Width, "narrower each time");
+            Assert.IsTrue(landed[0].Left > landed[2].Left && landed[2].Left > landed[4].Left && landed[4].Left > 1, "narrower each time");
         }
 
         [Test]
@@ -569,6 +575,7 @@ namespace Game.Core.Tests
             foreach (var attack in definition.Attacks)
             {
                 var world = Lair(out var boss, out _, out _);
+                boss.Phase = 3;
                 Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
                 Run(world, attack.Telegraph * 0.5f);
                 Assert.AreEqual(BossState.Telegraph, boss.State, attack.Id);

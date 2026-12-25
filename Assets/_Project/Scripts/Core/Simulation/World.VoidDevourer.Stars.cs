@@ -21,7 +21,7 @@ namespace Game.Core
         // Every tick between its blows, and through its tail's and its sky's.
         void Swim(Boss boss)
         {
-            if (!OnIsles(boss)) return;
+            if (!OnIsles(boss) || DragsGalaxy(boss)) return;
             if (Lashes(boss))
             {
                 var rim = RimSpot(boss, boss.Score);
@@ -33,7 +33,7 @@ namespace Game.Core
             }
             // Its sky goes out by itself while it swims on.
             bool sky = boss.Attack?.Id == StarSky && boss.State == BossState.Telegraph;
-            if (!sky && (boss.State != BossState.Recover || boss.Score != null && boss.Score.Due.Count > 0 && boss.Score.Attack.Id != StarSky || SweepsOf(boss).Any(Turning))) return;
+            if (!sky && (boss.State != BossState.Recover || boss.Score != null && boss.Score.Due.Count > 0 && boss.Score.Attack.Id != StarSky)) return;
             var target = FindPlayer(boss.TargetId);
             if (target == null || target.IsDead) return;
             var goal = SwimGoal(boss, target.Position);
