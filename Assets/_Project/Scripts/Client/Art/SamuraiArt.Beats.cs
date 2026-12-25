@@ -63,7 +63,7 @@ namespace Game.Client
         public static (SamuraiPose Pose, int Frame) Homeward(float u)
         {
             if (u < 0.22f) return (SamuraiPose.Chiburi, FramesOf(SamuraiPose.Chiburi) - 1);
-            return (SamuraiPose.Noto, System.Math.Min(NotoHome, (int)((u - 0.22f) / 0.78f * (NotoHome + 1))));
+            return (SamuraiPose.Homing, System.Math.Min(HomingFrames.Length - 1, (int)((u - 0.22f) / 0.78f * HomingFrames.Length)));
         }
 
         // A tile a cut hangs over: a few petals sliced off the air, lying where they fell, each with the shade it throws.

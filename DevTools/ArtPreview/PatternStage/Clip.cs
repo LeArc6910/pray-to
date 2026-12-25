@@ -39,6 +39,8 @@ namespace Game.Client
             Vec2 Before() => body.Position + way * reach;
             if (what == "walk") body.Position = body.Start - way * 3;
             Put(Before());
+            // Not still turned the way its last clip ended.
+            if (what != "enter") body.Facing = way;
             _width = ReelTiles.Wide * PixelsPerTile;
             _height = ReelTiles.High * PixelsPerTile;
             _camera.aspect = _width / (float)_height;

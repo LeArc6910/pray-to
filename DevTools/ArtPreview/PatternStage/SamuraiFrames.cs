@@ -26,6 +26,7 @@ namespace Game.Client
         {
             SamuraiPose.Seiza, SamuraiPose.Stance, SamuraiPose.Pull, SamuraiPose.Draw, SamuraiPose.Jodan, SamuraiPose.Kiri, SamuraiPose.Sweep, SamuraiPose.Whirl,
             SamuraiPose.Chiburi, SamuraiPose.Noto, SamuraiPose.Walk, SamuraiPose.Dash, SamuraiPose.Kiai, SamuraiPose.Broken, SamuraiPose.Sheathe, SamuraiPose.Idle,
+            SamuraiPose.Habit, SamuraiPose.Flinch, SamuraiPose.Homing, SamuraiPose.Fall,
         };
 
         public static void Dump(string folder)

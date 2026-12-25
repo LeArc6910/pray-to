@@ -38,6 +38,12 @@ namespace Game.Client
         // Its own flower gone off with nobody under it: it staggers, goes down on a knee over the blade stood in the
         // ground, the hat hanging, and heaves for breath there. The first BrokenFall frames go down; the rest loop.
         Broken,
+        // Between her fights and at the end of them (SamuraiArt.Motion.cs): the hand to the hilt and off it again as she
+        // stands; a blow felt; the blade taken home over a whole warning; her fall.
+        Habit,
+        Flinch,
+        Homing,
+        Fall,
     }
 
     // The samurai of the forgotten shrine (2026-11-12): a ronin in crimson lacquered armour and a straw hat, a katana
@@ -564,8 +570,8 @@ namespace Game.Client
         // How many frames each pose has.
         public static int FramesOf(SamuraiPose pose) => pose switch
         {
-            SamuraiPose.Idle => 4,
-            SamuraiPose.Walk => 8,
+            SamuraiPose.Idle => IdleFrames,
+            SamuraiPose.Walk => WalkFrames,
             SamuraiPose.Stance => 16,
             SamuraiPose.Pull => 12,
             SamuraiPose.Jodan => 24,
@@ -580,6 +586,10 @@ namespace Game.Client
             SamuraiPose.Seiza => 30,
             SamuraiPose.Sheathe => SheatheSettle + SheatheHold,
             SamuraiPose.Broken => BrokenFall + BrokenHold,
+            SamuraiPose.Habit => HabitFrames,
+            SamuraiPose.Flinch => FlinchFrames,
+            SamuraiPose.Homing => HomingFrames.Length,
+            SamuraiPose.Fall => FallFrames,
             _ => 4,
         };
 
@@ -651,11 +661,17 @@ namespace Game.Client
             switch (pose)
             {
                 case SamuraiPose.Idle:
-                    // Breathing: the trunk sinks a pixel and comes back.
-                    return P(drop: f >= 2 ? 1 : 0);
+                    return IdlePose(f);
+                case SamuraiPose.Habit:
+                    return HabitPose(f);
                 case SamuraiPose.Walk:
-                    // Each foot swung out from the hip and lifted as it comes through; the trunk lowest with the feet apart.
-                    return P(lean: 1, drop: System.Math.Abs(s) > 0.8f ? 1 : 0, stepA: 3 * s, stepB: -3 * s, liftA: 2 * System.Math.Max(0, c), liftB: 2 * System.Math.Max(0, -c));
+                    return WalkPose(f);
+                case SamuraiPose.Flinch:
+                    return FlinchPose(f);
+                case SamuraiPose.Homing:
+                    return HomingFrames[f];
+                case SamuraiPose.Fall:
+                    return FallPose(f);
                 case SamuraiPose.Stance:
                     // The hand goes to the hilt first; then the body sinks over a widening base, the hat dipping over the
                     // eyes, lower the longer it holds, and the thumb eases the guard (the glint brightening).
@@ -740,6 +756,7 @@ namespace Game.Client
             SamuraiPose.Noto => frame < NotoTurn ? 1 : 0,
             SamuraiPose.Again => frame < 3 ? 0 : -1,
             SamuraiPose.Sheathe => frame >= SheatheSettle / 2 ? -1 : 0,
+            SamuraiPose.Homing => frame < 5 ? 1 : 0,
             _ => 0,
         };
 
@@ -799,9 +816,10 @@ namespace Game.Client
             return degrees > 180 ? degrees - 360 : degrees <= -180 ? degrees + 360 : degrees;
         }
 
-        static PixelImage Render(BossView view, SamuraiPose pose, int frame, int phase, int aim, out Joints joints)
+        static PixelImage Render(BossView view, SamuraiPose pose, int frame, int phase, int aim, out Joints joints) => Render(view, PoseOf(pose, frame), phase, aim, out joints);
+
+        static PixelImage Render(BossView view, SPose p, int phase, int aim, out Joints joints)
         {
-            var p = PoseOf(pose, frame);
             var rig = Rigs[view];
             var art = ViewOf(view);
             float way = (rig.Yaw + 45 * aim) * Rad;

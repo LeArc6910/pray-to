@@ -1250,8 +1250,14 @@ namespace Game.Client
                 new[] { S(SamuraiPose.Seiza, 0, 0.6f) }.Concat(Run(SamuraiPose.Seiza, 0.12f)).Concat(rest),
                 // The collapse after its finisher: down on a knee, two breaths.
                 rest.Concat(Run(SamuraiPose.Broken, 0.05f)).Concat(Enumerable.Range(SamuraiArt.BrokenFall, SamuraiArt.FramesOf(SamuraiPose.Broken) - SamuraiArt.BrokenFall).Select(f => S(SamuraiPose.Broken, f, 0.15f))),
+                // The small thing it does standing, the blade going home after a cut, and its death. A bare blade turning
+                // over in the hand is a swing: the point goes fast and the body stands still. (From home back to standing the
+                // game draws the frames between, SamuraiArt.DrawJoint.)
+                rest.Concat(Run(SamuraiPose.Habit, 0.08f)).Concat(rest),
+                Enumerable.Range(0, SamuraiArt.FramesOf(SamuraiPose.Homing)).Select(f => S(SamuraiPose.Homing, f, 0.04f, MotionCheck.Kind.Swing)),
+                rest.Concat(Enumerable.Range(0, SamuraiArt.FallFrames).Select(f => S(SamuraiPose.Fall, f, SamuraiArt.FallSeconds(f), f < SamuraiArt.FallClicks ? MotionCheck.Kind.Swing : MotionCheck.Kind.Normal))),
             };
-            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken" }, rows.Select(r => r.ToList()).ToArray(), arena,
+            MotionCheck.Write(folder, "samurai", new[] { "walk", "iai", "dash", "chain", "kiri", "whirl", "rush", "kiai", "enter", "broken", "habit", "homing", "fall" }, rows.Select(r => r.ToList()).ToArray(), arena,
                 SamuraiArt.Width, SamuraiArt.Height, 7);
         }
 
