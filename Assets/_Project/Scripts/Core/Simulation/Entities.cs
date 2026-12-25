@@ -1219,6 +1219,12 @@ namespace Game.Core
         internal List<World.TwinRide> Rides { get; } = new List<World.TwinRide>();
         internal float CircleAngle { get; set; }
         internal int CircleSide { get; set; } = 1;
+        // Where one of the gate twins stands for what the two cut face to face (World.BossTwin.Glass.cs).
+        internal Vec2 Stand { get; set; }
+        // How much of the cord's length is left between the two as it winds up.
+        internal float CordLeft { get; set; } = 1;
+        // How far round the two have turned back to back in their finisher.
+        internal float VowTurn { get; set; }
         // Which way the one it is after mostly rolls, for a boss that reads it (World.HeroKyle.cs): shown at its blade's tip.
         public RollHabit Habit { get; internal set; }
         // The mirror crown's (EB5, World.LayCrown): how many are still to come, when the next, and of what; what striking the

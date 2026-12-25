@@ -245,5 +245,26 @@ namespace Game.Client
             Bell(parts, 0.02f, 0.9f, 207.7f, 0.14f);
             return Mix(parts, 0.95f);
         }
+
+        // A likeness coming up in the glass: one thin note that swells backwards into itself, and a second a hair above.
+        public static float[] GateLikenessRises()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.3f, 1318, 1976, 0.3f, attack: 0.22f, decay: 1));
+            parts.Add(Tone(Wave.Sine, 0.02f, 0.3f, 1330, 1990, 0.22f, attack: 0.22f, decay: 1));
+            Bell(parts, 0.24f, 0.45f, 1976, 0.2f);
+            parts.Add(Noise(0.1f, 0.2f, 0.12f, 0.9f, attack: 0.12f, decay: 2, seed: 593));
+            return Mix(parts, 0.7f);
+        }
+
+        // Ember's foot: a heavy plate set down on coals, which crunch and spit.
+        public static float[] GateEmberStride()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.22f, 110, 44, 0.9f, attack: 0.002f, decay: 6));
+            parts.Add(Noise(0, 0.09f, 0.5f, 0.35f, attack: 0.001f, decay: 8, seed: 599));
+            Crackle(parts, 0.04f, 0.2f, 7, 0.3f, 601);
+            return Mix(parts, 0.8f);
+        }
     }
 }

@@ -18,6 +18,7 @@ namespace Game.Client
     // the sword upright before the helm and the body thinning, then stepping out of the air where the other stood
     // (StepFade, StepAppear); the sword hauled up and back, then cleft down (HalfRaise, HalfCleave); the swords
     // crossed high and shaking, then the two beats of the vow, freeze and burn (VowCross, VowRelease).
+    // A finisher of theirs dodged by most: fallen in on itself (Broken).
     enum GateTwinsPose
     {
         Idle,
@@ -60,6 +61,8 @@ namespace Game.Client
         HalfCleave,
         VowCross,
         VowRelease,
+        // A finisher of theirs got through: down on both hands' weight, the sword let sag, breathing hard.
+        Broken,
     }
 
     // The gate twins (2026-12-22): one picture of the local image models (Docs/ArtSources.md 로컬 AI로 보스 그림) cut to
@@ -476,6 +479,9 @@ namespace Game.Client
 
         static readonly Pose Knelt = P(3, 0, 0, 1, 3, hand: (6, -3, -5), blade: (0, 0, -1), cape: -1, stride: 0.5f, glow: 0, light: 0);
         const int DownedFrames = 64;
+        static readonly Pose Spent = P(6, -1, 0, 0.9f, 6, hand: (7, 5, -11), blade: (0.75f, 0.45f, -0.35f), cape: -2, stride: 0.6f, glow: 0.05f, light: 0.15f);
+        // Broken: so many frames of going down, then so many of a breath, over and over.
+        public const int BrokenFall = 8, BrokenBreath = 10;
 
         static readonly (Pose[] Frames, Stage[] Stages) Rising = Expand(Knelt,
             (Stage.Slow, 3, P(3, 0, 0, 1, 2, hand: (6, -3, -5), blade: (0, 0, -1), stride: 0.5f, glow: 1, light: 1, aura: 1, shake: 0.6f, pulse: 1)),
@@ -533,6 +539,7 @@ namespace Game.Client
             GateTwinsPose.Walk => 8,
             GateTwinsPose.Asleep => 8,
             GateTwinsPose.Downed => DownedFrames,
+            GateTwinsPose.Broken => BrokenFall + BrokenBreath,
             GateTwinsPose.Roar => RoarRise + 4,
             GateTwinsPose.LanceAim => 12,
             GateTwinsPose.RushCrouch => 12,
@@ -675,6 +682,19 @@ namespace Game.Client
                     down.Rise = 0.8f * t * beat;
                     down.Bow = 3 - 1.5f * t * beat;
                     return down;
+                }
+                case GateTwinsPose.Broken:
+                {
+                    if (f < BrokenFall)
+                        return Keys(f / (float)BrokenFall, (0, P(-6, 2, 0.04f, bow: -3, hand: (-2, 6, -4), blade: (0.3f, 0.8f, 0.2f), cape: -4, stride: -0.6f, glow: 0.8f, light: 1, shake: 1)),
+                            (0.5f, P(-1, 0, 0, 0.4f, 1, hand: (3, 6, -9), blade: (0.6f, 0.6f, -0.2f), cape: -3, glow: 0.3f, light: 0.4f)), (1, Spent));
+                    // Shoulders heaving, slower going out than coming in.
+                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI);
+                    var spent = Spent;
+                    spent.Rise += 1.6f * breath;
+                    spent.Bow -= 2 * breath;
+                    spent.Light += 0.12f * breath;
+                    return spent;
                 }
                 case GateTwinsPose.LanceAim:
                     return Keys(t, (0, Rest), (0.45f, P(-2, 0, 0, hand: (-1, 4, -4), blade: (1, 0.1f, -0.2f), stride: -0.3f, glow: 0.5f, light: 0.8f, aura: 0.3f)), (0.85f, LanceAimed), (1, LanceAimed));
@@ -982,7 +1002,7 @@ namespace Game.Client
             var d = ViewOf(view);
             var p = PoseOf(pose, frame, ember);
             var before = frame > 0 ? PoseOf(pose, frame - 1, ember) : p;
-            bool lifeless = pose == GateTwinsPose.Asleep || pose == GateTwinsPose.Downed || pose == GateTwinsPose.Die;
+            bool lifeless = pose == GateTwinsPose.Asleep || pose == GateTwinsPose.Downed || pose == GateTwinsPose.Broken || pose == GateTwinsPose.Die;
             if (phase > 1 && !lifeless)
             {
                 p.Light = System.Math.Min(1, p.Light + 0.15f * (phase - 1));

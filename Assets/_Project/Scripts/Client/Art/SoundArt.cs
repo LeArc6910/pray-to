@@ -213,6 +213,9 @@ namespace Game.Client
         GateBrand,
         GateBrandBurst,
         GateDoorSlam,
+        // Its mirror (Docs/BossPersonality.md): the other's likeness coming up across the seam, and Ember's tread.
+        GateLikeness,
+        GateStride,
         // The royal colossus (EB3, ColossusSound.cs).
         ColossusTick,
         ColossusTock,
@@ -504,6 +507,8 @@ namespace Game.Client
                 case Sound.GateBrand: return GateBrandTaken();
                 case Sound.GateBrandBurst: return GateBrandBursting();
                 case Sound.GateDoorSlam: return GateDoorSlammed();
+                case Sound.GateLikeness: return GateLikenessRises();
+                case Sound.GateStride: return GateEmberStride();
                 case Sound.ColossusTick: return ColossusTick(false);
                 case Sound.ColossusTock: return ColossusTick(true);
                 case Sound.ColossusBell: return ColossusBell();

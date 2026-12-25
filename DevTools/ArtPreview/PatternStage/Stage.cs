@@ -234,7 +234,8 @@ namespace Game.Client
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
                 // With the iron broken nothing is marked for a moment in the middle of it: it is not over yet.
                 bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond || Crack != VeinOre.None && actor.Attack?.Id == attack.Id && i < (whole + 1) * FramesPerSecond;
-                begun |= busy;
+                // Its name and its wind-up are still to be played out before the two are held.
+                begun |= busy && actor.State != BossState.Announce && actor.State != BossState.Telegraph;
                 quiet = busy ? 0 : quiet + 1;
             }
             return film;

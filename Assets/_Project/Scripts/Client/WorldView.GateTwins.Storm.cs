@@ -55,7 +55,7 @@ namespace Game.Client
                 {
                     var patch = pair.Value;
                     // What will have cooled by then does not save anyone.
-                    if (patch.Kind == kind && patch.Healed < 0 && Time.time - patch.Since + left < World.TintSeconds) _stormSpared.Add(pair.Key);
+                    if (patch.Kind == kind && patch.Healed < 0 && Time.time - patch.Since + left < World.TintLasts(!ember, pair.Key.X + 0.5f - _seamAt)) _stormSpared.Add(pair.Key);
                 }
                 int hash = _stormSpared.Count;
                 foreach (var (x, y) in _stormSpared) hash = unchecked(hash + (x * 73856093 ^ y * 19349663));

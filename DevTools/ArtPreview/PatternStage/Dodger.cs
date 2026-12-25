@@ -111,7 +111,7 @@ namespace Game.Client
                 foreach (var landing in landings)
                 {
                     var at = far < 1e-3f ? to : Vec2.Lerp(from, to, Math.Clamp(speed * (landing.Key - tick) / far, 0, 1));
-                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
+                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at, _player) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
                     if (over == 1 && !rolled && landing.Key - BotRoll.Ahead >= rollReady) (rolled, over) = (true, 0.15f);
                     cost += over * weight;
                     weight *= _fade;
@@ -178,7 +178,7 @@ namespace Game.Client
             // By a lamp still lit (EB10): well inside its light, a step short of its edge.
             if (_world.LampSpares(mark, at)) return false;
             // On the other twin's colour, which its storm spares.
-            if (_world.TintSpares(mark, at)) return false;
+            if (_world.TintSpares(mark, at, _player)) return false;
             // In the light of the child's lantern (EB5), the same step short.
             if (mark.LightRadius > 0 && Vec2.Distance(at, mark.LightAt) < mark.LightRadius - 0.5f) return false;
             return mark.Contains(at, radius);

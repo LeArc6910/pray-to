@@ -35,6 +35,9 @@ namespace Game.Core
         Lamps,
         // Wherever its boss's own device says, and that way unless the beat aims (World.BossDevice.cs).
         Device,
+        // Another beat of the same attack seen in the mirror between the gate twins: across the line that parts their halves
+        // of the hall, left for right (World.BossTwin.Glass.cs).
+        Glass,
     }
 
     // Which way a beat faces before turn, spin and fan.
@@ -95,7 +98,7 @@ namespace Game.Core
         // Its place among its attack's beats, from 1: what the wire carries (HazardState.Beat).
         public int Index { get; internal set; }
 
-        public bool Repeats => From == BeatFrom.Same || From == BeatFrom.Mirror;
+        public bool Repeats => From == BeatFrom.Same || From == BeatFrom.Mirror || From == BeatFrom.Glass;
         public bool InPhase(int phase) => Phases.Count == 0 || Phases.Contains(phase);
         public float FirstLands => At + Tell;
         public float LastLands => At + Every * (Again - 1) + Tell;

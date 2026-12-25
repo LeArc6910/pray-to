@@ -14,8 +14,7 @@ namespace Game.Core
 
     // The pair's colours (EB1, Docs/BossRework.md 4.2). A blow of theirs brands who it strikes with its colour and leaves
     // that colour on the ground for a while. Struck again by the colour one bears, the brand bursts, on whoever stands
-    // near too; the ground of the other colour takes it off. The vow brands everyone, and the doors shut on whoever
-    // stands on the colour they bear.
+    // near too; the ground of the other colour takes it off. The vow brands everyone (World.GateTwins.Ultimates.cs).
     public sealed partial class World
     {
         public const float BrandSeconds = 8;
@@ -30,7 +29,7 @@ namespace Game.Core
         public const string DoorVow = "door_vow", EmberWheel = "ember_spiral", TwinHalves = "ice_and_ash";
         // A wing of fire is no shorter than this, however near the ice.
         const float WingLeast = 1.6f;
-        // The Cue's Amount as a brand bursts (from the player) and as the vow turns everyone's colour over.
+        // The Cue's Amount as a brand bursts (from the player).
         public const int CueBrandBurst = 23;
 
         internal sealed class TwinTint
@@ -38,6 +37,9 @@ namespace Game.Core
             // When each tile's colour goes, and the last blows that left any.
             public long[] Until;
             public readonly List<(Vec2 At, long Until, bool Fire)> Spots = new List<(Vec2, long, bool)>();
+            // The vow (World.GateTwins.Ultimates.cs): when each door yet to turn the brands over shuts, and who has traded since the last.
+            public readonly List<long> Doors = new List<long>();
+            public readonly HashSet<int> Traded = new HashSet<int>();
         }
 
         static bool Tints(Boss boss) => boss?.Twin != null;
@@ -46,7 +48,8 @@ namespace Game.Core
         static BrandKind BrandOf(Boss boss) => boss.IsSecond ? BrandKind.Fire : BrandKind.Cold;
         static BrandKind Other(BrandKind brand) => brand == BrandKind.Cold ? BrandKind.Fire : BrandKind.Cold;
 
-        bool Vowing(Boss boss) => boss.Lead.Score is BeatScore vow && vow.Attack.Id == DoorVow && Math.Max(vow.Ends, boss.Lead.Twin.Score?.Ends ?? 0) >= Tick;
+        bool Vowing(Boss boss) => Swears(boss.Lead) || Swears(boss.Lead.Twin);
+        bool Swears(Boss body) => body.Score is BeatScore vow && vow.Attack.Id == DoorVow && vow.Ends >= Tick;
 
         // ---- The ground ----
 
@@ -62,6 +65,7 @@ namespace Game.Core
         // What a blow of theirs that has landed leaves (UpdateHazards).
         void TintUnder(Hazard hazard)
         {
+            if (hazard.SparedOn == ByBrand && FindBoss(hazard.Source) is Boss vowed) LeaveLight(vowed, hazard);
             // A storm leaves the ground as it was: who it spares stands on the other's colour.
             if (hazard.Safe || hazard.SparedOn != BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss || !Tints(boss) || boss.IsDead) return;
             var floor = FloorOf(boss.Lead);
@@ -75,14 +79,15 @@ namespace Game.Core
             var struck = floor.Within(at => hazard.Contains(at, TintInset(hazard)));
             bool whole = WholeTint(hazard);
             var attack = boss.Attack?.Id;
-            if (!whole && attack != DoorVow && attack != TwinHalves && struck.Count > 0)
+            // The vow's own light is all the colour there is while it lasts.
+            if (Vowing(boss)) return;
+            if (!whole && attack != TwinHalves && struck.Count > 0)
             {
                 var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8300 + (ulong)hazard.Id);
                 var middles = Enumerable.Range(0, 2 + struck.Count / 30).Select(_ => struck[roll.Next(struck.Count)]).Select(t => TileMap.Center(t.X, t.Y)).ToList();
                 struck.RemoveAll(t => middles.All(m => Vec2.Distance(m, TileMap.Center(t.X, t.Y)) > TintPatch));
             }
-            foreach (var (x, y) in struck) TintTile(boss, floor, x, y, TintOf(boss), Tick + Ticks(TintSeconds));
-            if (attack == DoorVow) TurnVow(BrandOf(boss));
+            foreach (var (x, y) in struck) TintTile(boss, floor, x, y, TintOf(boss), Tick + Ticks(TintLasts(boss.IsSecond, x + 0.5f - boss.Home.X)));
         }
 
         // ---- The storm that the other's colour spares from ----
@@ -99,6 +104,9 @@ namespace Game.Core
         // Whose blow a beat is, and as what it is drawn and told: the other's own beat of that shape.
         static (Boss Hand, int Cause, byte Beat) LaidBy(Boss boss, BossAttack attack, BossBeat beat)
         {
+            // A finisher's in the name of the other's row of the same finisher.
+            if (Tints(boss) && Is(beat, "twin") && attack.Warning == AttackWarning.Strong && boss.Twin.Definition.Attacks.FirstOrDefault(a => a.Id == attack.Id) is BossAttack shared
+                && shared.Beats.FirstOrDefault(b => b.Shape == beat.Shape) is BossBeat its) return (boss.Twin, Cause(boss.Twin, shared), (byte)its.Index);
             if (Tints(boss) && Is(beat, "twin"))
                 foreach (var own in boss.Twin.Definition.Attacks)
                     if (!own.Joint && own.Beats.FirstOrDefault(b => b.Shape == beat.Shape && !Is(b, "twin") && !Is(b, "storm")) is BossBeat same) return (boss.Twin, Cause(boss.Twin, own), (byte)same.Index);
@@ -107,9 +115,10 @@ namespace Game.Core
 
         // Whether the ground there keeps one from it: coloured by the other until it lands, or about to be by a mark that
         // lands first.
-        public bool TintSpares(Hazard hazard, Vec2 at)
+        public bool TintSpares(Hazard hazard, Vec2 at, Player player = null)
         {
             if (hazard.SparesLying && OnFallen(hazard.Source, at)) return true;
+            if (hazard.SparedOn == ByBrand) return LightSpares(hazard, at, player);
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
             // Behind the lava titan's stones (World.LavaTitan.cs).
             if (hazard.SparedOn == BossFloor.Shaded) return boss.Device?.Spares(hazard, at) == true;
@@ -155,6 +164,8 @@ namespace Game.Core
             TintWaves(boss);
             if (boss.IsSecond) return;
             CircleTwins(boss);
+            TurnBackToBack(boss);
+            WorkVow(boss);
             var floor = boss.Floor;
             if (boss.Tint is TwinTint tint)
             {
@@ -201,7 +212,7 @@ namespace Game.Core
             if (dealt <= 0 || FindBoss(source) is not Boss boss || !Tints(boss) || player.IsDead) return;
             var brand = colour ?? BrandOf(boss);
             var bears = player.Afflictions;
-            // The vow brands by its own rule, once a door.
+            // The vow brands by its own rule (WorkVow).
             if (Vowing(boss)) return;
             if (bears.Brand != brand)
             {
@@ -220,19 +231,6 @@ namespace Game.Core
         internal void LayFor(Boss boss, Vec2 at, float size, int damage) =>
             _hazards.Add(new Hazard(_nextId++, boss.Id, 0, HazardShape.Circle, at, boss.Facing, size, 0, damage, Tick, Tick + Ticks(0.2f)));
 
-        // The vow is begun: everyone bears the ice, whose doors shut first.
-        void SwearVow(List<Player> fighters)
-        {
-            foreach (var player in fighters) player.Afflictions.SetBrand(BrandKind.Cold, Ticks(BrandSeconds));
-        }
-
-        // A pair of doors has shut: everyone now bears the colour they were spared on.
-        void TurnVow(BrandKind shut)
-        {
-            foreach (var player in _players)
-                if (player.Afflictions.Brand != BrandKind.None) player.Afflictions.SetBrand(Other(shut), Ticks(BrandSeconds));
-        }
-
         // ---- The slide from wall to wall (BeatFrom.End) ----
 
         internal sealed class TwinRide
@@ -244,9 +242,9 @@ namespace Game.Core
         const float RideSeconds = 0.22f, BackToBack = 1.3f;
 
         // What the two beat together comes from where the first stands, not from two places.
-        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
+        static Vec2 BeatsFrom(Boss boss, BossAttack attack) => FaceToFace(boss, attack) ? boss.Stand : boss.IsSecond && attack.Base.Joint && attack.Shape == AttackShape.Beats ? boss.Lead.Position : boss.Position;
 
-        static bool Slides(BossAttack attack) => attack.Beats.Any(b => b.From == BeatFrom.End);
+        static bool Slides(BossAttack attack) => attack.Beats.Any(b => b.From == BeatFrom.End && b.Shape == HazardShape.Line);
 
         // How far the ground reaches from there, a body's width short of the wall.
         static float ToWall(Boss boss, Vec2 at, Vec2 way, float most)
@@ -287,7 +285,7 @@ namespace Game.Core
         static Vec2 CircleSpot(Boss boss, float angle)
         {
             var way = Vec2.FromAngle(boss.IsSecond ? angle + MathF.PI : angle);
-            return boss.Arena.Keep(boss.Home + way * Math.Min(CircleMost, Math.Max(3, boss.Arena.Reach(way) - CircleInset)), boss.Definition.Radius);
+            return boss.Arena.Keep(boss.Home + way * Math.Min(CircleMost, Math.Max(3, boss.Arena.Reach(way) - CircleInset)) * boss.Lead.CordLeft, boss.Definition.Radius);
         }
 
         const float CircleMost = 11;
@@ -299,6 +297,7 @@ namespace Game.Core
             var bodies = new[] { boss, boss.Twin };
             if (boss.State == BossState.Telegraph)
             {
+                boss.CordLeft = 1;
                 foreach (var body in bodies)
                 {
                     var way = CircleSpot(body, boss.CircleAngle) - body.Position;
@@ -307,8 +306,11 @@ namespace Game.Core
                 }
                 return;
             }
-            if (boss.State != BossState.Recover || !_hazards.Any(h => h.Shape == HazardShape.Cord && h.Source == boss.Id)) return;
-            boss.CircleAngle += boss.CircleSide * CircleTurn * TickSeconds;
+            if (boss.State != BossState.Recover || !(_hazards.FirstOrDefault(h => h.Shape == HazardShape.Cord && h.Source == boss.Id) is Hazard cord)) return;
+            // The first half of its time the cord winds up, the two drawn in by it; then it runs out again the other way.
+            float run = (Tick - cord.StartTick) / (float)Math.Max(1, cord.ResolveTick - cord.StartTick);
+            boss.CordLeft = 1 - (1 - WoundLeast) * (1 - Math.Abs(1 - 2 * run));
+            boss.CircleAngle += (run < 0.5f ? 1 : -1) * boss.CircleSide * CircleTurn * TickSeconds;
             foreach (var body in bodies)
             {
                 body.Position = CircleSpot(body, boss.CircleAngle);
