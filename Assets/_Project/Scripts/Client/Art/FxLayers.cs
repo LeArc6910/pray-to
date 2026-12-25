@@ -11,6 +11,10 @@ namespace Game.Client
     {
         // The most lights one effect may ask for at once; the view takes twelve a frame in all.
         public const int MostLights = 3;
+        // The most pieces a class's reworked effect may draw at once and the longest it may last, a skill's and an
+        // ultimate's (Docs/PlayerMotion.md 4). Both checks read these (SkillFxPreview, SkillStage --check).
+        public const int MostPieces = 72, MostUltimatePieces = 150;
+        public const float LongestSkill = 1.6f, LongestUltimate = 4.4f;
         // A boss finisher's effects (F1, Docs/BossFinishers.md 3).
         public const int FinisherMostLights = 5;
 
