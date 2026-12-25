@@ -283,6 +283,11 @@ dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido 
 # 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
 dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+# 직업 기술의 몸 그림을 띠로 꺼내기 / 로컬 영상 모델의 그림으로 바꿔 찍기(가지 motion/samurai, Docs/PlayerMotion.md 10절)
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --strips --out DevTools/ArtImport/LocalAi/samurai_video/code
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --ai DevTools/ArtImport/LocalAi/samurai_video/video --out <폴더>
+# 로컬 영상 모델로 직업 기술 모션을 통과할 때까지(최대 10번) 만들기(로컬 전용, 파이썬과 COMFY는 Docs/MotionVideo.md 3·4절)
+$PY DevTools/ArtImport/LocalAi/hero_video.py run DevTools/ArtImport/LocalAi/samurai_video DevTools/ArtImport/LocalAi/samurai_video/tries all Side
 # 움직임 줄이기를 켠 화면(--still)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
 # 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)

@@ -1673,6 +1673,47 @@ $PY -I $T/wan_put.py $V/motions.json overhead 1 $V/px/overhead/1 --top <칼을 �
 
 - [ ] 1 `stance` / [ ] 2 `overhead` / [ ] 3 `sheathe` / [ ] 4 `enter` / [ ] 5 `draw` / [ ] 6 `whirl` / [ ] 7 `walk` / [ ] 8 `broken` / [ ] 9 `fall`
 
+### 2026-12-26 사무라이 기술 모션을 로컬 영상 모델로 (비교용, 로컬 세션)
+
+- 무엇: 플레이어 직업 사무라이의 기술 13개 × 두 방향 = 동작 26개를 로컬 영상 모델로 만들어, 도트로 되돌린 띠를 가지 `motion/local-samurai`에 올린다. 플레이어 직업은 사무라이 하나만 한다
+- 왜: 사람이 "플레이어 모션·이펙트 비교" 페이지에서 지금 / 코드 모션 / 로컬 AI 모션을 나란히 보고 고른다. **게임(main)에는 넣지 않는다**
+- 사람 손: 필요 없다. `.cs`는 고치지 않는다. 새 모델은 받지 않는다(`Docs/MotionVideo.md` 3절에 있는 것만. MiniMax H3 금지)
+- 그래픽카드가 하나라 시구레 절(위)과 동시에 돌리지 않는다. 시구레가 끝난 뒤 ComfyUI를 켠 채로 이어서 하면 된다
+
+**순서** (Git Bash. `$PY`는 `Docs/MotionVideo.md` 3절의 파이썬, 켜고 끄기와 잠금 파일은 4절)
+
+```
+git fetch && git switch -c motion/local-samurai origin/main
+export COMFY=http://127.0.0.1:8197
+V=DevTools/ArtImport/LocalAi/samurai_video
+"$PY" DevTools/ArtImport/LocalAi/hero_video.py run $V $V/tries iaido Side        # 먼저 하나만. 끝까지 도는지 본다
+"$PY" DevTools/ArtImport/LocalAi/hero_video.py run $V $V/tries all Side          # 오른쪽 13개
+"$PY" DevTools/ArtImport/LocalAi/hero_video.py run $V $V/tries all DownSide      # 비스듬히 13개
+```
+
+- 도구가 첫 그림 만들기, 영상 만들기(672×672, 33~65장), 도트로 되돌리기, 게임 시간에 맞추기, 숫자 점검, 안 맞으면 방식·시드를 바꿔 다시(동작마다 **처음 포함 최대 10번**)를 다 한다. 멈춰도 같은 명령을 다시 치면 이어서 한다
+- 동작 이름과 설명 글은 `$V/actions.csv`, 통과 기준은 `Docs/PlayerMotion.md` 10절
+
+**눈으로 점검**: 통과한 것마다 `$V/looks/<방향>_<기술>_<번호>.png`를 연다(위 줄 코드, 아래 줄 영상). 아래가 하나라도 "아니오"면 떨어뜨리고 `run`을 다시 친다. 떨어뜨린 것도 10번에 센다
+
+1. 칼이 하나이고 길이가 그대로인가. 칼집이 허리에 있는가
+2. 몸이 처음 보던 쪽을 끝까지 보는가. 팔다리가 더 생기지 않는가
+3. `actions.csv`의 그 동작인가. 게임 크기로 줄여도 무슨 동작인지 알겠는가
+4. 얼굴·머리·파란 옷이 뭉개지지 않았는가
+
+```
+"$PY" DevTools/ArtImport/LocalAi/hero_video.py reject $V $V/tries <기술> <방향> "칼이 둘이 된다"
+```
+
+- 10번 모두 안 되면 도구가 가장 나은 것을 남기고 모자란 점을 적는다. 그대로 올린다(페이지에도 그렇게 보인다)
+
+**올리는 것**: `$V/video/<방향>/<기술>.png`와 `$V/video/report.csv`만(`tries/`, `looks/`, `code/all/`은 `.gitignore`에 있다). 방향 하나가 끝날 때마다 가지 `motion/local-samurai`에 커밋하고 푸시한다. 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다
+
+**결과 보고에 적을 것**(이 가지의 이 자리): 통과한 수, 모자란 동작과 이유, 걸린 시간, 도구가 멈췄으면 오류 그대로
+
+- [ ] 하나만 돌려 보기 / [ ] `Side` 13개 / [ ] `DownSide` 13개
+- 결과: (비어 있음)
+
 ## 결과 보고
 
 명령 한 줄이 실행할 때마다 아래에 결과를 덧붙인다. 플레이 확인 결과는 사람이(또는 로컬 세션이) 날짜와 함께 적는다.
