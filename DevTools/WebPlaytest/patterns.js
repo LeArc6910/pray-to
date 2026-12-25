@@ -130,8 +130,8 @@ const Bosses = {
       { id: 'call_rats', name: '쥐 부르기', from: 1, wind: 1.0, seconds: 3.7, move: 'plan', near: [3, 7], say: '더미가 솟는 자리에서 비키고, 더미를 부숴 썩은 바닥을 낫게 한다' },
       { id: 'spore_breath', name: '포자 숨', from: 1, wind: 0.9, seconds: 4.2, move: 'plan', near: [3, 8], say: '부채꼴 옆으로 나갔다가 등 뒤와 더미가 터지기 전에 옮긴다' },
       { id: 'swarm', name: '쥐 떼로 흩어지기', from: 2, wind: 1.0, seconds: 6.9, move: 'plan', near: [3, 8], say: '쥐 떼를 하나씩 부순다. 끝에 모이는 큰 원은 피한다' },
-      { id: 'plague_banner', name: '필살기: 역병의 깃발', from: 2, wind: 1.6, seconds: 6.3, move: 'plan', near: [3, 9], say: '깃발 셋의 고리 사이로 옮긴다. 깃발을 부수면 그 고리만 사라진다' },
-      { id: 'rat_flood', name: '필살기: 쥐의 홍수', from: 3, wind: 1.6, seconds: 8.1, move: 'green', react: 0.5, say: '더미를 부순 자리에 돋은 갓 뒤 틈으로 물결을 흘려보낸다' },
+      { id: 'plague_banner', name: '필살기: 역병의 깃발', from: 2, wind: 1.6, seconds: 8.5, move: 'plan', near: [3, 9], say: '깃발 하나를 부순다. 방 전체가 만개할 때 그 자리만 깨끗하다' },
+      { id: 'rat_flood', name: '필살기: 쥐의 홍수', from: 3, wind: 1.6, seconds: 14.0, move: 'green', react: 0.5, say: '빛나는 갓 곁에서 넘긴다. 붉게 시드는 갓은 갉아 먹히니 다른 갓으로 옮긴다' },
     ],
   },
   old_demon_king: {

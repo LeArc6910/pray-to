@@ -345,10 +345,10 @@ namespace Game.Client
             Render(1, World.TickSeconds);
         }
 
-        void Tick(Vec2 move, Vec2 aim, bool roll)
+        void Tick(Vec2 move, Vec2 aim, bool roll, bool strike = false)
         {
             if (_player != null) _player.Health = _player.Stats.MaxHealth;
-            byte[] input = _client.Step(move, aim, false, roll);
+            byte[] input = _client.Step(move, aim, strike, roll);
             if (input != null) _host.Receive(1, input);
             _host.Tick();
             foreach (var sent in _host.TakeOutgoing())
@@ -367,7 +367,9 @@ namespace Game.Client
                 Hold(actor, attack);
                 var (move, roll) = dodger?.Step(reaction) ?? (Vec2.Zero, false);
                 int before = World.HitCount(_player.Id);
-                Tick(move, aim, roll);
+                Tick(move, dodger?.Strike ?? aim, roll, dodger?.Strike != null);
+                // The stage's player has a beginner's blade: at a banner it does what one of this boss's level would.
+                if (dodger?.Strike != null && dodger.Banner is BossProp banner && World.Tick % World.Ticks(0.4f) == 0) World.ForceStrike(banner, banner.MaxHealth / 5);
                 // Bad ground biting at who walks it (the plague marshal's rot) is not a blow it failed to get out of.
                 film.Hits += World.HitsOn(_player.Id).TakeLast(World.HitCount(_player.Id) - before).Count(h => h.Raw > _least);
             }

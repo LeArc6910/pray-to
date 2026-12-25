@@ -39,6 +39,7 @@ namespace Game.Client
                 Attack("plague_banner", 2.2f),
                 Attack("rat_flood", 2.2f),
                 ("stun", Run(MarshalPose.Stun, 0.12f)),
+                ("broken", rest.Concat(Blow(MarshalPose.Broken)).Concat(Run(MarshalPose.Stun, 0.12f)).ToArray()),
                 ("fall", rest.Concat(Blow(MarshalPose.Fall)).ToArray()),
             };
         }

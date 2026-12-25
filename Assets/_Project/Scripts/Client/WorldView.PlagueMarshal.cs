@@ -137,8 +137,9 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Stun)
             {
-                pose = MarshalPose.Stun;
-                frame = Mathf.FloorToInt(Time.time * 5) % PlagueMarshalArt.FramesOf(pose);
+                pose = since < PlagueMarshalArt.BrokenSeconds ? MarshalPose.Broken : MarshalPose.Stun;
+                frame = pose == MarshalPose.Broken ? Mathf.FloorToInt(since / PlagueMarshalArt.BrokenSeconds * PlagueMarshalArt.BrokenFrames)
+                    : Mathf.FloorToInt(Time.time * 5) % PlagueMarshalArt.FramesOf(pose);
             }
 
             if (!dead) _marshalFaced[body.EntityId] = sector;
@@ -458,6 +459,7 @@ namespace Game.Client
                 case "swarm_run":
                 case "swarm" when hazard.Shape == HazardShape.Herd:
                 case "plague_banner" when hazard.Shape == HazardShape.Herd:
+                case "rat_flood" when hazard.Shape == HazardShape.Herd:
                     // Not a blow but rats: they pour down it, parting and meeting, and leave it clawed.
                     // Its flash is faint, so that it is the rats that are seen.
                     BlastLanded(hazard, FxRamp.Dust, sparks: false, chunks: false, light: false, wave: false, strength: 0.25f);
@@ -495,7 +497,25 @@ namespace Game.Client
                     Jolt(0.14f, 0.02f);
                     Hear(Sound.MarshalBite, at, 1);
                     return true;
+                case "plague_banner" when beat == "bloom":
+                    // The whole camp at once: its picture is the scene's (WorldView.PlagueMarshal.Ultimates.cs).
+                    CampScene.Burst(StandingBanners());
+                    // Seen on this very frame: the hit-stop would hold an empty room.
+                    UpdatePlagueFx();
+                    Jolt(0.45f, 0.06f);
+                    Hear(Sound.MarshalBannerRelease, at, 1);
+                    Hear(Sound.MarshalSpores, at, 1);
+                    return true;
+                case "rat_flood" when PlagueSewerScene.Boils(BeatOf(hazard)):
+                    // Up through the floor wherever no cap holds it.
+                    SewerScene.Boil(SoundCaps());
+                    UpdatePlagueFx();
+                    Jolt(0.4f, 0.05f);
+                    Hear(Sound.MarshalHeapBreaks, at, 1);
+                    Hear(Sound.MarshalBite, at, 1);
+                    return true;
                 case "plague_banner":
+                    CampScene.Stained();
                     Under(FxRamp.Leaf);
                     if (hazard.Shape == HazardShape.Blot) MouldOver(at, hazard.Direction.Angle, hazard.Size, hazard.Width);
                     Jolt(0.2f, 0.02f);
@@ -539,14 +559,13 @@ namespace Game.Client
             public SpriteRenderer Renderer, Bar, BarBack;
             public PropKind Kind;
             public Vector3 At;
-            public float Born, Struck = -10, Wilted = -10, SpurtAt;
+            public float Born, Struck = -10, SpurtAt;
             public byte Health;
             public bool Lit, Seen;
         }
 
         readonly Dictionary<int, PlagueThing> _plagueThings = new Dictionary<int, PlagueThing>();
         static readonly List<int> _plagueGone = new List<int>();
-        const float CapWilts = 7;
 
         bool IsPlagueProp(PropState prop) => prop.Kind == PropKind.Rats || prop.Kind == PropKind.Nest || prop.Kind == PropKind.Cap
             || prop.Kind == PropKind.Banner && (_bossInView?.Id == MarshalId || _plagueHall);
@@ -578,7 +597,6 @@ namespace Game.Client
                 else if (prop.Kind == PropKind.Banner) Chips(thing.At + new Vector3(0, 1, 0), Vector3.up, FxRamp.Leaf, 3, 12, 140);
             }
             thing.Health = prop.Health;
-            bool wentOut = thing.Lit && !prop.Lit;
             thing.Lit = prop.Lit;
             float age = Time.time - thing.Born;
             float shake = Time.time - thing.Struck < 0.12f ? Mathf.Sin(Time.time * 90) * 0.05f : 0;
@@ -616,13 +634,24 @@ namespace Game.Client
                 }
                 case PropKind.Cap:
                 {
-                    // One the flood ran over that was no gap's is trodden flat a while.
-                    if (!prop.Lit && !wentOut && Trodden(prop.Position)) thing.Wilted = Time.time;
-                    bool wilted = Time.time - thing.Wilted < CapWilts;
-                    int number = prop.Id % 3, frame = Mathf.FloorToInt(Time.time * (prop.Lit ? 9 : 4) + prop.Id) % 6;
-                    renderer.sprite = Sprites.Get($"fx/plaguecap/{number}/{prop.Lit}/{frame}/{wilted}", () => PlagueMarshalArt.Cap(number, prop.Lit, frame, wilted), new Vector2(0.5f, 3 / 46f));
-                    if (prop.Lit) MarshalCapsLit++;
-                    if (prop.Lit && Random.value < Time.deltaTime * 6) Chips(goal + new Vector3(0, 2, 0), Vector3.up, FxRamp.Gold, 1, 12, 160);
+                    // In the flood one that is whole shines: it is what to stand by. One the rats are at (Lit) keeps no
+                    // one: it droops, dull and red, and shakes with them going round it until they have it down.
+                    bool gnawed = prop.Lit, shines = !gnawed && SewerScene.Shown > 0.2f;
+                    int number = prop.Id % 3, frame = Mathf.FloorToInt(Time.time * (shines ? 9 : 4) + prop.Id) % 6;
+                    renderer.sprite = Sprites.Get($"fx/plaguecap/{number}/{shines}/{frame}/{gnawed}", () => PlagueMarshalArt.Cap(number, shines, frame, gnawed), new Vector2(0.5f, 3 / 46f));
+                    if (shines) MarshalCapsLit++;
+                    if (shines && Random.value < Time.deltaTime * 6) Chips(goal + new Vector3(0, 2, 0), Vector3.up, FxRamp.Gold, 1, 12, 160);
+                    if (gnawed)
+                    {
+                        renderer.color = new Color(1, 0.55f, 0.42f);
+                        shake += Mathf.Sin(Time.time * 55 + prop.Id) * 0.04f;
+                        if (Time.time >= thing.SpurtAt)
+                        {
+                            thing.SpurtAt = Time.time + 0.45f;
+                            RatWheel(goal, 0.5f, 1, 0.55f, 5, 7);
+                            Hear(Sound.MarshalCarrion, goal, 0.5f);
+                        }
+                    }
                     thing.At = goal;
                     break;
                 }
@@ -669,20 +698,6 @@ namespace Game.Client
             thing.Bar.color = copy ? MarshalBrass : MarshalRot;
         }
 
-        // Whether a wall of rats is running over the spot, not at its gap.
-        bool Trodden(Vec2 at)
-        {
-            foreach (var view in _client.Hazards())
-            {
-                var wave = view.State;
-                if (wave.Shape != HazardShape.Wave || view.Progress <= 0) continue;
-                float ahead = Vec2.Dot(at - wave.Position, wave.Direction) - wave.Size * view.Progress;
-                if (ahead > 0.3f || ahead < -0.8f) continue;
-                if (Mathf.Abs(Vec2.Dot(at - wave.Position, new Vec2(-wave.Direction.Y, wave.Direction.X))) > wave.Width / 2) return true;
-            }
-            return false;
-        }
-
         // Those no longer told of: broken, got up, taken along as it came together.
         void ClearPlagueThings()
         {
@@ -721,7 +736,14 @@ namespace Game.Client
                         Shockwave(at, 5, new Color(0.72f, 1, 0.62f), true);
                         AddFlash(at, 3, new Color(0.72f, 1, 0.62f), FlashKind.Sparkles);
                         break;
+                    case PropKind.Cap when thing.Lit && _bossInView?.Id == MarshalId:
+                        // Gnawed through.
+                        Hear(Sound.MarshalHeapBreaks, at, 0.7f);
+                        LooseRats(at, 8, 4.5f, 0.6f, 0.4f);
+                        Explode(at + new Vector3(0, 0.4f, 0), 0.8f, FxRamp.Dust, air: true);
+                        break;
                     case PropKind.Banner:
+                        CampScene.Cleaned(at);
                         Hear(Sound.BannerFall, at, 0.9f);
                         Explode(at + new Vector3(0, 0.6f, 0), 0.9f, FxRamp.Leaf, air: true);
                         break;
@@ -806,7 +828,7 @@ namespace Game.Client
             var camera = _camera.transform.position;
             _marshalAir.transform.localPosition = new Vector3(camera.x, camera.y, 0) - _root.transform.position;
             float breath = Settings.ReduceMotion ? 0 : 0.03f * Mathf.Sin(Time.time * 1.9f);
-            _marshalAir.color = new Color(0.5f, 0.56f, 0.12f, (0.2f + breath) * _marshalMurk);
+            _marshalAir.color = new Color(0.5f, 0.56f, 0.12f, (0.2f + breath) * _marshalMurk * (1 - Mathf.Max(CampScene.Shown, SewerScene.Shown)));
         }
 
         // ---- The end: the plates go down, the rats leave, the helm stays. ----

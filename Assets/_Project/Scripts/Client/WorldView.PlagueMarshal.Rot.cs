@@ -123,6 +123,9 @@ namespace Game.Client
             if (jaws) Jaws(at, hazard.Id, lands);
             else if (heap) RatWheel(at, 0.4f, hazard.Width, left, 3, 6);
             else if (hazard.Shape == HazardShape.Circle && beat.Id == "burst" || beat.Id == "step") return;
+            // His finishers' last word, over the whole floor (WorldView.PlagueMarshal.Ultimates.cs).
+            else if (beat.Id == "bloom") BloomSprouts(hazard.Id, lands);
+            else if (PlagueSewerScene.Boils(beat)) return;
             else Sprouts(hazard, lands);
         }
 
