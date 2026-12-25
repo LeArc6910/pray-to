@@ -209,7 +209,9 @@ namespace Game.Core
                 return beat;
             }
             bool wide = beat.Shape == HazardShape.Cone || beat.Shape == HazardShape.Line || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Herd || beat.Shape == HazardShape.Blot;
-            if (beat.Shape != HazardShape.Circle && beat.Shape != HazardShape.Ring && !wide) throw new FormatException("shape는 circle, cone, line, ring, maze, herd, blot입니다.");
+            // A wall is laid by the boss it is of (World.PlagueMarshal.Ultimates.cs).
+            if (beat.Shape == HazardShape.Wave && !boss.Swarms) throw new FormatException("wave는 역병 원수의 박자에만 씁니다.");
+            if (beat.Shape != HazardShape.Circle && beat.Shape != HazardShape.Ring && beat.Shape != HazardShape.Wave && !wide) throw new FormatException("shape는 circle, cone, line, ring, maze, herd, blot입니다.");
             if (beat.Size <= 0 || wide && beat.Width <= 0) throw new FormatException("size(와 cone·line·maze·herd·blot의 width)가 필요합니다.");
             return beat;
         }

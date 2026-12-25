@@ -382,6 +382,9 @@ namespace CoreSandbox
         // The short way round from one angle to another, in radians.
         static float Turn(float from, float to) => (float)Math.IEEERemainder(to - from, 2 * Math.PI);
 
+        // How long before a flood's wall sets off its mark is on the floor (rat_flood in boss_beats.csv).
+        const float FloodSeen = 1.7f;
+
         internal static Vec2 Escape(World world, Player player, int reactionTicks)
         {
             // Hero Kyle's cuts (EB2): straight to the one spot they leave, and still there till the last has fallen.
@@ -392,7 +395,7 @@ namespace CoreSandbox
                 return world.Bosses.Any(b => !b.IsDead && World.GroundGone(b)) && WayOver(world, player, at => Vec2.Distance(at, eye) < 0.8f, 40) is Vec2 round ? round : (eye - player.Position).Normalized;
             }
             // The apostle's judgment and falling sky (EB10): a lit lamp of one's own, the open lane.
-            if (world.Hazards.Any(h => h.Safe && h.Group == 0 && world.Tick - h.StartTick >= reactionTicks) && world.HavenFor(player) is Vec2 haven)
+            if (world.Hazards.Any(h => (h.Safe && h.Group == 0 || h.CapsSpare) && world.Tick - (h.Shape == HazardShape.Wave ? h.StartTick - World.Ticks(FloodSeen) : h.StartTick) >= reactionTicks) && world.HavenFor(player) is Vec2 haven)
                 return Vec2.Distance(haven, player.Position) > 0.2f ? (haven - player.Position).Normalized : Vec2.Zero;
             var away = Vec2.Zero;
             // Beams that cross where the bot stands (a star of them, 2026-11-13): their sideways pushes cancel, so it

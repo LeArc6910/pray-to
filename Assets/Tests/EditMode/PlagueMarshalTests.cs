@@ -7,9 +7,9 @@ namespace Game.Core.Tests
 {
     // The plague marshal Morvis (EB4, Docs/BossRework.md 4.5, World.PlagueMarshal.cs): the ground that rots under its blows
     // and the heaps of rats that hold it, the body that falls apart into a triangle of packs and comes together again (N3),
-    // the walls whose gaps run over the sound caps (N13), its three banners, its rotting hall behind the mushroom forest
+    // its three banners (its two finishers: PlagueMarshalUltimateTests.cs), its rotting hall behind the mushroom forest
     // and what it leaves.
-    public class PlagueMarshalTests
+    public partial class PlagueMarshalTests
     {
         static readonly Vec2 Home = TileMap.Center(20, 22);
 
@@ -279,42 +279,6 @@ namespace Game.Core.Tests
             world.Hurt(marshal, (int)(marshal.MaxHealth * 2));
             Run(world, 1);
             Assert.AreEqual(0, marshal.Floor?.Spoilt ?? 0);
-        }
-
-        // ---- The flood ----
-
-        // Each wall comes a quarter turn on from the last. Over a sound cap near enough its gap is whole, and it uses the cap
-        // up; with none, it is narrow and a step to the side.
-        [Test]
-        public void TheFloodsGapsRunOverTheSoundCaps()
-        {
-            for (ulong seed = 1; seed <= 6; seed++)
-            {
-                var world = Fight(out var marshal, out var player, seed);
-                marshal.Phase = 3;
-                foreach (var nest in Of(world, marshal, PropKind.Nest)) world.ForceBreak(nest);
-                var caps = Of(world, marshal, PropKind.Cap);
-                Assert.That(caps.Count, Is.InRange(3, World.MostCaps));
-                player.Position = caps[0].Position + (marshal.Home - caps[0].Position).Normalized;
-                Assert.IsTrue(world.ForceAttack(marshal, "rat_flood"));
-                Run(world, 0.1f);
-                var flood = Attack("rat_flood");
-                var walls = world.Hazards.Where(h => h.Source == marshal.Id && h.Shape == HazardShape.Wave).OrderBy(h => h.StartTick).ToList();
-                Assert.AreEqual(4, walls.Count);
-                Assert.IsTrue(walls.Any(w => w.OfProp != 0), $"seed {seed}: at least one runs over a cap");
-                for (int i = 0; i < walls.Count; i++)
-                {
-                    var wall = walls[i];
-                    if (i > 0) Assert.AreEqual(0, Vec2.Dot(wall.Direction, walls[i - 1].Direction), 0.01f, "a quarter turn on");
-                    if (wall.OfProp == 0) { Assert.AreEqual(flood.Width * World.FloodNarrow, wall.Width, 0.01f); continue; }
-                    Assert.AreEqual(flood.Width, wall.Width, 0.01f);
-                    var cap = caps.Single(c => c.Id == wall.OfProp);
-                    Assert.Less(MathF.Abs(Vec2.Dot(cap.Position - wall.Position, new Vec2(-wall.Direction.Y, wall.Direction.X))), 0.05f, $"seed {seed}: over its cap");
-                }
-                int used = walls.Count(w => w.OfProp != 0);
-                Run(world, 8);
-                Assert.AreEqual(caps.Count - used, Of(world, marshal, PropKind.Cap).Count, $"seed {seed}: used up");
-            }
         }
 
         // ---- The three banners ----

@@ -1208,6 +1208,8 @@ namespace Game.Core
         // where they stand about the middle with the cord between them, and which way round they go.
         internal World.TwinTint Tint { get; set; }
         internal List<World.TwinRide> Rides { get; } = new List<World.TwinRide>();
+        // Where the plague marshal's banners were broken in the finisher under way.
+        internal List<Vec2> Cleansed { get; } = new List<Vec2>();
         internal float CircleAngle { get; set; }
         internal int CircleSide { get; set; } = 1;
         // Which way the one it is after mostly rolls, for a boss that reads it (World.HeroKyle.cs): shown at its blade's tip.
@@ -1565,6 +1567,10 @@ namespace Game.Core
         internal bool InShade { get; set; }
         // Ground of this colour spares whoever stands on it (World.BossTwin.Marks.cs, BossFloor); Clean for none does.
         internal byte SparedOn { get; set; }
+        // The plague marshal's finishers (World.PlagueMarshal.Ultimates.cs): it stops short of his sound caps; the bloom,
+        // of the ground his broken banners left clean.
+        public bool CapsSpare { get; internal set; }
+        internal bool Blooms { get; set; }
         // Laid to be stood on once it has landed: it colours only what it strikes for certain, so no one waits it out at
         // its edge.
         internal bool Shelters { get; set; }

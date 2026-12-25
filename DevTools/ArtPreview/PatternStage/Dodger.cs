@@ -103,7 +103,7 @@ namespace Game.Client
                 foreach (var landing in landings)
                 {
                     var at = far < 1e-3f ? to : Vec2.Lerp(from, to, Math.Clamp(speed * (landing.Key - tick) / far, 0, 1));
-                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
+                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at) && !_world.CapSpares(h, at) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
                     if (over == 1 && !rolled && landing.Key - BotRoll.Ahead >= rollReady) (rolled, over) = (true, 0.15f);
                     cost += over * weight;
                     weight *= _fade;
@@ -156,6 +156,8 @@ namespace Game.Client
 
         bool Strikes(Hazard mark, Vec2 at, float radius)
         {
+            // By a sound cap, on the ground of a broken banner.
+            if (_world.CapSpares(mark, at)) return false;
             switch (mark.Shape)
             {
                 case HazardShape.Wave: return _world.WaveStrikes(mark, at);

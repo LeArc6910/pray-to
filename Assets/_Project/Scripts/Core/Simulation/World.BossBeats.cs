@@ -103,6 +103,7 @@ namespace Game.Core
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
             UltimateBlow(boss, score, beat, run);
+            if (boss.Definition.Swarms && FloodRuns(boss, score, beat, target, lands)) return;
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             void Lay(Vec2 at, Vec2 way, float size, float width)
@@ -125,6 +126,7 @@ namespace Game.Core
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
+                if (boss.Definition.Swarms) MarkPlague(boss, score, beat, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
                     // One finisher strikes a player once.
@@ -154,7 +156,7 @@ namespace Game.Core
             var spots = beat.From switch
             {
                 BeatFrom.Boss => new[] { BeatsFrom(boss, score.Attack) },
-                BeatFrom.Middle => new[] { boss.Home },
+                BeatFrom.Middle => new[] { Sweeps(boss, beat, target) ?? boss.Home },
                 BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
                 BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
                 BeatFrom.Habit => new[] { HabitSpot(boss, target) },

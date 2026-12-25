@@ -575,6 +575,7 @@ namespace Game.Core
         public bool StrikesAt(Hazard h, Vec2 at)
         {
             if (h.Shape == HazardShape.Cord) return OnCord(h, at);
+            if (CapSpares(h, at)) return false;
             // WaveStrikes says what a wall has yet to reach; here, what it is over now.
             if (h.Shape == HazardShape.Wave) return Tick >= h.StartTick && WaveStrikes(h, at)
                 && Vec2.Dot(at - WaveFront(h.Position, h.Direction, h.Size, h.StartTick, h.ResolveTick, Tick), h.Direction) <= WaveThick / 2 + PlayerRadius;
