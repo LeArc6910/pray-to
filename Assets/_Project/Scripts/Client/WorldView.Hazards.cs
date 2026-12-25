@@ -240,7 +240,7 @@ namespace Game.Client
         // sparks with tails, bits of the floor, dust, a scar and a light. A boss with an element of its own burns the
         // shape in that element's colours (E6) and may leave the sparks, the bits, the light or the wave to its own
         // effect laid over this.
-        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float? strength = null, float scars = 0)
+        void BlastLanded(HazardState hazard, FxRamp? element = null, bool sparks = true, bool chunks = true, bool light = true, bool wave = true, float? strength = null, float scars = 0, bool leaves = true)
         {
             var field = FieldOf(hazard);
             var tone = ToneOf(hazard);
@@ -266,6 +266,9 @@ namespace Game.Client
             UpdateBlast(_blasts[_blasts.Count - 1], 0);
             pieces++;
 
+            // Where a crust sets of itself, that is the scar (the lava titan's).
+            if (leaves)
+            {
             // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
             while (_scars.Count >= MostScars)
             {
@@ -279,9 +282,16 @@ namespace Game.Client
             else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
             else if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
             else if (earth) VeinEaterArt.Earth(field, dug == null ? VeinOre.None : World.OreOf(dug), hazard.Id, scar.Buffer, true, hollow: dug?.Id == "dig", claw: dug != null && VeinEaterArt.IsClaw(dug.Id));
+            else if (_bossInView?.Id == TitanId)
+            {
+                HazardArt.CrustScar(field, hazard.Id, scar.Buffer, true);
+                // Under the lava that lies there and the crusts it sets into, or it dulls them.
+                scar.Renderer.sortingOrder = TitanScarOrder;
+            }
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+            }
             pieces++;
 
             var bright = Tint(ramp[0], 0.95f);

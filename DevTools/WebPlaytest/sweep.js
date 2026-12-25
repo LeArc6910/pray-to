@@ -1666,7 +1666,7 @@ async function titan(browser) {
   // [attack, name, telegraph seconds, strong, marked]
   const uses = [
     ['slam', '내려찍기(두 주먹을 머리 위로)', 0.9, false, true],
-    ['fire_wave', '불꽃 휩쓸기(팔을 머리 뒤로 치켜들고 몸을 젖힘, 부채꼴 바닥 표시)', 0.8, false, true],
+    ['fire_wave', '용암 쏟기(발밑 바닥을 뜯어 용암 줄기를 흘려 보냄, 줄마다 바닥 표시)', 0.8, false, true],
     ['meteor', '유성 낙하(두 팔을 V로 들고 심장이 타오름)', 1.2, false, true],
     ['magma_ring', '용암 고리(심장을 끌어안고 웅크림)', 0.5, false, false],
     ['eruption', '분출구(웅크려 한 주먹을 높이, 분출구가 없으면 발밑)', 0.8, false, true],
@@ -2321,8 +2321,8 @@ async function ground(browser) {
       await game.send('heal; boss lava_titan use lava_cross');
       await game.wait(1400);
       s = await game.state();
-      check(s.cracks >= 2 && s.cracksShown >= 2, `용암 십자가 균열 둘을 남긴다 (균열 ${s.cracks}, 그림 ${s.cracksShown})`);
-      await game.shot('ground-cracks', '용암 십자의 균열(분노 중)');
+      check(s.lava >= 4 && s.lavaShown >= 4, `용암 십자가 끊긴 용암 둑을 남긴다 (용암 ${s.lava}, 그림 ${s.lavaShown})`);
+      await game.shot('ground-cracks', '용암 십자의 용암 둑(분노 중)');
     }
     await game.send('heal; clear; boss lava_titan hurt 0.33');
     await game.until(t => t.bossPhase === 3, 4000);

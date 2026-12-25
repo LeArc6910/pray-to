@@ -184,10 +184,6 @@ namespace Game.Client
         public bool Portrait;
         // A finisher from its name on, the second before its warning too (--announce).
         public bool Announce;
-        // As an upright phone shows it: the player in the middle and the sides cut off (--portrait).
-        public bool Portrait;
-        // A finisher from its name on, the second before its warning too (--announce).
-        public bool Announce;
 
         // What the vein eater has in him for the take (World.VeinEater.cs); none leaves it to the phase.
         public VeinOre Ore;
@@ -237,7 +233,7 @@ namespace Game.Client
                 if (Crack != VeinOre.None && i == (int)(CrackSeconds * FramesPerSecond)) World.ForceCrack(actor, Crack);
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
                 // With the iron broken nothing is marked for a moment in the middle of it: it is not over yet.
-                bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond || Crack != VeinOre.None && actor.Attack?.Id == attack.Id && i < (whole + 1) * FramesPerSecond || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond;
+                bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond || Crack != VeinOre.None && actor.Attack?.Id == attack.Id && i < (whole + 1) * FramesPerSecond;
                 begun |= busy;
                 quiet = busy ? 0 : quiet + 1;
             }

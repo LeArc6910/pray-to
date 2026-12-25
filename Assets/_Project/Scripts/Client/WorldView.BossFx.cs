@@ -76,7 +76,7 @@ namespace Game.Client
             if (boss == "mad_general" && (attack == "hellfire" || attack == "meteors"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Count = attack == "meteors" ? 2 : 1, Ramp = FxRamp.Fire }, at));
             // The lava titan's meteors and its fire rain: a ball of fire coming down over its growing shadow.
-            if (boss == "lava_titan" && (attack == "meteor" || attack == "fire_rain"))
+            if (boss == "lava_titan" && !TitanWarns(hazard, progress) && (attack == "meteor" || attack == "fire_rain"))
                 _bossDraws.Add((BossFx.ShardDrop, new BossContext { Size = hazard.Size * Ppu, Progress = progress, Count = 1, Ramp = FxRamp.Fire }, at));
         }
 

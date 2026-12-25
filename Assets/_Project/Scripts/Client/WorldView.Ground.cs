@@ -76,6 +76,7 @@ namespace Game.Client
             // Under every body, with webs and venom; rock over the lava it cools on.
             mark.Fill.sortingOrder = 31;
             mark.Edge.sortingOrder = hazard.Shape == HazardShape.Rock ? 33 : 32;
+            TitanCrustSet(hazard);
             return mark;
         }
 
@@ -83,6 +84,7 @@ namespace Game.Client
         // glows at its heart. All fade as their time runs out. The first lava of a fight (harmless) is dimmer.
         void DrawGround(Mark mark, HazardView view)
         {
+            if (DrawTitanGround(mark, view)) return;
             var hazard = view.State;
             bool strip = hazard.Width > 0;
             float age = view.Progress * hazard.Duration / World.TicksPerSecond;
@@ -302,6 +304,8 @@ namespace Game.Client
                 if (DrawKnightSlab(prop)) continue;
                 // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
                 if (prop.Kind == PropKind.Lode) continue;
+                // The lava titan's boulders (WorldView.LavaTitan.Rocks.cs).
+                if (DrawTitanStone(prop)) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)
@@ -449,6 +453,7 @@ namespace Game.Client
                 }
                 _propsKnown.Remove(id);
             }
+            ClearTitanStones();
         }
 
         // A trap or a spring a player laid: flat under everyone, a spring stretched to its reach, faded in.

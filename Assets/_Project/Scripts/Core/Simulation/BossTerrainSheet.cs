@@ -92,6 +92,8 @@ namespace Game.Core
         // The ore in the vein eater's belly (Order which, VeinOre; a vein's Order says which it is of): goes where he goes,
         // only to be seen (World.VeinEater.cs).
         Lode,
+        // The lava titan's stone, thrown or driven up, that its heat does not reach behind (World.LavaTitan.cs).
+        Boulder,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

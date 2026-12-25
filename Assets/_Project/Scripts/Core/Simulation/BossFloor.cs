@@ -25,6 +25,8 @@ namespace Game.Core
         public const byte Severed = 8;
         // Dug (the vein eater): the furrow of a tunnel of his that stands open (World.VeinEater.cs).
         public const byte Dug = 9;
+        // Never on the floor itself: a mark spared behind the lava titan's stones (World.LavaTitan.cs, Hazard.SparedOn).
+        public const byte Shaded = 10;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

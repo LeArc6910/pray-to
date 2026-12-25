@@ -110,6 +110,8 @@ namespace Game.Core
         public bool TintSpares(Hazard hazard, Vec2 at)
         {
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
+            // Behind the lava titan's stones (World.LavaTitan.cs).
+            if (hazard.SparedOn == BossFloor.Shaded) return boss.Device?.Spares(hazard, at) == true;
             var floor = FloorOf(boss.Lead);
             int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);
             // The vein eater's rising ground: what fell in stays down, for as long as it shows (World.VeinEater.Ultimates.cs).
