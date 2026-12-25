@@ -106,10 +106,9 @@ namespace Game.Core.Tests
             Assert.IsFalse(table.Seen(boss.Id).AimsRound, "nothing is aimed once the shots are out");
         }
 
-        // The rocks a burrow or a leap flings (0.114.0): the angle is settled as the wind-up begins like a burst's, and
+        // The rocks a leap flings (0.114.0): the angle is settled as the wind-up begins like a burst's, and
         // they leave from where the boss comes down. The client hears the angle and finds the spot (the circle the
         // boss marked), so its lines are the ways the rocks go; the rocks themselves fly as they did.
-        [TestCase("vein_eater", "burrow")]
         [TestCase("vein_eater", "quake")]
         [TestCase("black_knight", "leap")]
         public void ALeapsRocksLeaveWhereAndAsTheWindUpSaidTheyWould(string bossId, string attackId)

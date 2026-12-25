@@ -39,6 +39,8 @@ namespace Game.Core
 
         static bool OreAllows(Boss boss, BossBeat beat)
         {
+            // Under the ground it is the vein broken first that settles it (World.VeinEater.Ultimates.cs).
+            if (InTheEarth(boss)) return OreOf(beat) == VeinOre.None || Cracked(boss) == VeinOre.None || OreOf(beat) == Cracked(boss);
             var ore = OreIn(boss);
             return ore == VeinOre.None || OreOf(beat) == VeinOre.None || OreOf(beat) == ore;
         }
@@ -79,9 +81,9 @@ namespace Game.Core
             return way.LengthSquared < 1e-4f ? to : from + way * Math.Clamp(Vec2.Dot(at - from, way) / way.LengthSquared, 0, 1);
         }
 
-        internal sealed class VeinBelly : BossDevice
+        internal sealed partial class VeinBelly : BossDevice
         {
-            const int MostDust = 6, MostSolid = 8;
+            const int MostDust = 6, MostSolid = 7;
             // How far out the lumps of iron lie.
             const float LumpsOut = 5.6f;
 
@@ -120,6 +122,7 @@ namespace Game.Core
             {
                 Eaten = VeinOre.None;
                 _bare = -1;
+                LeaveSeams();
                 Name();
                 Show();
             }
@@ -152,6 +155,7 @@ namespace Game.Core
                 _starts.Clear();
                 _holes.Clear();
                 _fell.Clear();
+                _fills = long.MaxValue;
                 _roots.Clear();
                 _lumps.Clear();
                 _digs = null;
@@ -159,14 +163,8 @@ namespace Game.Core
                 var target = World.FindPlayer(Boss.TargetId) is Player it ? it.Position : Boss.Position + Boss.Facing * 4;
                 int digs = attack.Beats.Where(b => b.Id == "dig" && b.InPhase(Boss.Phase)).Select(b => b.Again).FirstOrDefault();
                 if (digs == 0) return;
-                // Where he comes up is only settled after this (LandAt): the same spot, asked for here.
-                if (attack.Shape == AttackShape.Burrow) Coil(World.LandingFor(Boss, target), digs);
-                else if (attack.Id == "cave_in")
-                {
-                    // Under the one he is after, and back across it.
-                    Wind(Boss.Position, target, SeamPieces, 2.4f);
-                    Wind(_plan[_plan.Count - 1], Boss.Home + (Boss.Home - target) * 0.35f, digs - SeamPieces, -2.4f);
-                }
+                if (attack.Id == Earth) BeginEarth(target, digs);
+                else if (attack.Id == Mine) BeginMine(target);
                 else if (attack.Id != "frenzy") Wind(Boss.Position, target, digs, 2.8f);
             }
 
@@ -225,6 +223,8 @@ namespace Game.Core
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
+                if (beat.Id == Quakes) Quake(hazard);
+                if (beat.Id == Rises) Rise(hazard);
                 // Away under the ground he is nowhere; else he goes along what he digs.
                 if (!Digs(beat) || _under) return;
                 if (run == 0) _from = Next;
@@ -246,6 +246,7 @@ namespace Game.Core
                     _stale = true;
                     return;
                 }
+                if (beat.Id == Rises && InTheEarth(Boss)) Up();
                 // Coal dust lies wherever a blow of his has landed.
                 if (OreOf(beat) != VeinOre.None || hazard.Shape != HazardShape.Circle) return;
                 if (_dust.Count < MostDust && _dust.All(d => Vec2.Distance(d, hazard.Position) > 1.6f)) _dust.Add(hazard.Position);
@@ -263,6 +264,7 @@ namespace Game.Core
                     if (Boss.Attack.Id == "frenzy" && run % HopPieces == HopPieces - 1) _holes.Add(_plan[run]);
                     return new[] { Piece(run) };
                 }
+                if (OfFinisher(beat, run, target) is IReadOnlyList<DeviceSpot> own) return own;
                 if (Ends("mouth")) return _plan.Count > 0 ? new[] { Piece(_plan.Count - 1) } : Array.Empty<DeviceSpot>();
                 // All of it at once; every other piece of it; from its mouth back to where it began, a piece at a time.
                 if (Ends("tunnel")) return Enumerable.Range(0, _plan.Count).Select(Piece).ToList();
@@ -362,6 +364,8 @@ namespace Game.Core
             public override void Work(List<Player> fighters)
             {
                 World.Ride(Boss);
+                Seams();
+                Fill();
                 Weave();
                 Carry(fighters);
                 Show();
@@ -432,6 +436,7 @@ namespace Game.Core
             public override void Forget()
             {
                 Eaten = VeinOre.None;
+                LeaveSeams();
                 Tunnels.Clear();
                 _beetles.Clear();
                 if (Boss.Floor != null) Dig();

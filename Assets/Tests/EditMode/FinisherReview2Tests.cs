@@ -341,11 +341,11 @@ namespace Game.Core.Tests
         {
             var cave = Bosses.Shipped.Find("vein_eater").Attacks.Single(a => a.Id == "cave_in");
             Assert.AreEqual(AttackShape.Beats, cave.Shape);
-            // He digs two of them first; then every one that stands falls in, and none of it before it is dug.
+            // He digs all three of them first; then every one that stands falls in, and none of it before it is dug.
             var dig = cave.Beats.Single(b => b.Id == "dig");
             var fall = cave.Beats.Single(b => b.Id == "fall");
             Assert.AreEqual(BeatFrom.Device, fall.From);
-            Assert.AreEqual(2 * World.SeamPieces, dig.Again);
+            Assert.AreEqual(World.MostTunnels * World.SeamPieces, dig.Again);
             Assert.AreEqual(World.MostTunnels, fall.Again);
             Assert.Greater(fall.FirstLands, dig.LastLands);
         }

@@ -9,7 +9,7 @@ namespace Game.Core.Tests
 {
     // The vein eater's belly (Docs/Bosses.md 그룸, World.VeinEater.cs): every blow of his ends in the ore he ate last,
     // and which vein is broken first is which one he will not have.
-    public class VeinBellyTests
+    public partial class VeinBellyTests
     {
         static World Gallery(out Boss boss, out Player player, int phase = 1)
         {
@@ -35,7 +35,8 @@ namespace Game.Core.Tests
             for (int next = 2; next <= phase; next++)
             {
                 world.DamageBoss(boss, player.Id, (int)Math.Ceiling(boss.Health - boss.MaxHealth * (next == 2 ? 0.6f : 0.3f)), false);
-                Rest(world, boss, boss.Definition.Roar + 6);
+                // The finisher that opens the phase, to its end.
+                Rest(world, boss, boss.Definition.Roar + 15);
                 Assert.AreEqual(next, boss.Phase);
             }
             boss.Position = boss.Home;
@@ -122,7 +123,7 @@ namespace Game.Core.Tests
                 {
                     world.ForceOre(boss, ore);
                     boss.Position = boss.Home;
-                    var came = Beats(world, boss, attack, 7);
+                    var came = Beats(world, boss, attack, attack == "cave_in" ? 12 : 7);
                     var wanted = boss.Definition.Attacks.Single(a => a.Id == attack).Beats.Where(b => World.OreOf(b) == VeinOre.None || World.OreOf(b) == ore).Select(b => b.Id);
                     CollectionAssert.AreEquivalent(wanted, came, $"{attack} with {ore}");
                 }
@@ -227,36 +228,16 @@ namespace Game.Core.Tests
             player.Position = boss.Home;
             var digs = Marks(world, boss, "burrow", 3).Where(m => m.Beat == "dig").Select(m => m.Mark.Position).ToList();
             Assert.AreEqual(10, digs.Count);
-            var off = digs.Select(d => Vec2.Distance(d, boss.LandAt)).ToList();
+            var middle = boss.Home;
+            var off = digs.Select(d => Vec2.Distance(d, middle)).ToList();
             // The wall may cut its first pieces short.
             Assert.Greater(off[0], 5);
             Assert.Less(off.Last(), 4.5f);
             Assert.Less(off.Skip(5).Max(), off.Take(5).Max());
-            Assert.Less(digs[0].X, boss.LandAt.X - 5, "from the side he went down on");
+            Assert.Less(digs[0].X, middle.X - 5, "from the side he went down on");
             // All the way round, on every side of where he comes up.
             for (int side = 0; side < 4; side++)
-                Assert.IsTrue(digs.Any(d => Vec2.Dot((d - boss.LandAt).Normalized, Vec2.FromAngle(side * System.MathF.PI / 2)) > 0.7f), $"side {side}");
-        }
-
-        [Test]
-        public void TheMineFallsInOnlyWhereHeHasDug()
-        {
-            var world = Gallery(out var boss, out _, 3);
-            world.ForceOre(boss, VeinOre.Iron);
-            var marks = Marks(world, boss, "cave_in", 9);
-            var digs = marks.Where(m => m.Beat == "dig").Select(m => m.Mark.Position).ToList();
-            var falls = marks.Where(m => m.Beat == "fall").Select(m => m.Mark).ToList();
-            var solid = marks.Where(m => m.Beat == "ironsolid").Select(m => m.Mark).ToList();
-            Assert.AreEqual(16, digs.Count, "two tunnels of eight");
-            CollectionAssert.IsSubsetOf(digs, falls.Select(f => f.Position));
-            foreach (var tunnel in new[] { digs.Take(8), digs.Skip(8) })
-                Assert.AreEqual(1, falls.Where(f => tunnel.Contains(f.Position)).Select(f => f.ResolveTick).Distinct().Count(), "one whole tunnel at a time");
-            // Then all that is not dug, and where it has fallen in already is where to stand.
-            Assert.Greater(solid.Count, 2);
-            Assert.IsTrue(digs.All(d => solid.All(s => !s.Contains(d, 0))));
-            Assert.Greater(solid[0].ResolveTick, falls.Max(f => f.ResolveTick));
-            Rest(world, boss, 1);
-            Assert.IsFalse(digs.Any(d => Dug(boss, d)), "level again");
+                Assert.IsTrue(digs.Any(d => Vec2.Dot((d - middle).Normalized, Vec2.FromAngle(side * System.MathF.PI / 2)) > 0.7f), $"side {side}");
         }
 
         [Test]
@@ -312,7 +293,7 @@ namespace Game.Core.Tests
                 boss.Position = boss.Home;
                 int most = 0;
                 Assert.IsTrue(world.ForceAttack(boss, attack.Id));
-                Rest(world, boss, 8, () => most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id)));
+                Rest(world, boss, 13, () => most = Math.Max(most, world.Hazards.Count(h => h.Source == boss.Id)));
                 if (most > new HostConfig().MaxHazardsPerSnapshot) over.Add($"{attack.Id} with {ore}: {most}");
             }
             Assert.IsEmpty(over);

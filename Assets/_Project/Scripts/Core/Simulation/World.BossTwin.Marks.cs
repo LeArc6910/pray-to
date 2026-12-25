@@ -112,6 +112,8 @@ namespace Game.Core
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
             var floor = FloorOf(boss.Lead);
             int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);
+            // The vein eater's rising ground: what fell in stays down, for as long as it shows (World.VeinEater.Ultimates.cs).
+            if (hazard.SparedOn == BossFloor.Dug) return floor.At(x, y) == BossFloor.Dug;
             if (floor.At(x, y) == hazard.SparedOn && boss.Lead.Tint?.Until is long[] until)
             {
                 int i = (y - floor.Bottom) * floor.Width + x - floor.Left;
