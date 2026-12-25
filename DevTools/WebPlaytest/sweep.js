@@ -3264,7 +3264,7 @@ async function dial(browser) {
     // [attack, name, telegraph seconds, finisher, phase it belongs to]
     const uses = [
       ['hour_bell', '정각의 종', 1.2, false, 1], ['cog_shot', '톱니 쏘기', 1.0, false, 1], ['arm_slam', '내려찍기', 0.95, false, 2],
-      ['wind_back', '거꾸로 감기', 1.0, false, 2], ['noon_bell', '정오의 종', 2.6, true, 2], ['time_stop', '시간 정지', 2.6, true, 3],
+      ['wind_back', '거꾸로 감기', 1.0, false, 2], ['noon_bell', nameOf('royal_colossus', 'noon_bell'), 2.6, true, 2], ['time_stop', nameOf('royal_colossus', 'time_stop'), 2.6, true, 3],
     ];
     let phase = 1;
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/royal_colossus:[^ ]*:(Announce|Roar|Telegraph|Strike)/.test(t.bosses || ''), 14000, game.state);

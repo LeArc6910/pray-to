@@ -105,9 +105,9 @@ const Bosses = {
       { id: 'cog_shot', name: '톱니 쏘기', from: 1, wind: 1.0, seconds: 7.2, move: 'plan', near: [5, 9], say: '바깥과 안쪽 톱니가 반대로 구른다. 사이 길을 따라 걷는다' },
       { id: 'wind_back', name: '거꾸로 감기', from: 2, wind: 1.0, seconds: 5.1, move: 'plan', near: [4, 9], say: '바로 앞 공격이 거꾸로 되풀이된다. 마지막 자리부터 비킨다' },
       { file: 'held', name: '바늘 멈추기', from: 2, seconds: 4.0, move: 'stay', setup: 'goto holdplate 1', say: '파란 숫자 판을 밟고 있으면 바늘 하나가 멈춘다' },
-      { id: 'noon_bell', name: '필살기: 정오의 종', from: 2, wind: 2.6, seconds: 9.3, move: 'plan', near: [5, 10], say: '조각의 숫자를 읽고, 먼저 터진 조각으로 옮긴다. 가운데 종은 밖으로' },
+      { id: 'noon_bell', name: '필살기: 정오의 종', from: 2, wind: 2.6, seconds: 10.5, move: 'plan', near: [5, 10], say: '종마다 한 숫자만 빈다. 빈 숫자를 따라 한 칸씩 걷고, 정오 직전의 바늘은 비켜선다' },
       { file: 'second_hand', name: '초침', from: 3, seconds: 7.0, move: 'plan', near: [3.5, 6], say: '바늘이 셋이 된다. 빠른 초침은 멈출 수 없다' },
-      { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.6, seconds: 8.5, move: 'plan', near: [4, 10], say: '멈춘 바늘의 숫자를 읽고, 먼저 떨어진 줄로 옮긴다. 두 번째는 순서가 섞인다' },
+      { id: 'time_stop', name: '필살기: 시간 정지', from: 3, wind: 2.6, seconds: 11.2, move: 'plan', near: [4, 10], say: '멎은 톱니의 번호를 읽고, 작은 번호가 떨어진 자리로 옮긴다. 두 번째부터 번호가 섞인다. 바늘은 멎지 않는다' },
     ],
   },
   plague_marshal: {

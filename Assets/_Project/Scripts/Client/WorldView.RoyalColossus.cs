@@ -116,11 +116,17 @@ namespace Game.Client
                 int f = attack.Beats.Count > 0 ? ClockStroke(blow) : ColossusArt.StrikeFrame(blow) + Mathf.FloorToInt(since / ColossusArt.FrameSeconds(blow));
                 if (f >= 0 && f < ColossusArt.FramesOf(blow)) (pose, frame) = (blow, f);
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                pose = ColossusPose.Broken;
+                int f = Mathf.FloorToInt(since / ColossusArt.FrameSeconds(pose));
+                frame = f < ColossusArt.BrokenFall ? f : ColossusArt.BrokenFall + (f - ColossusArt.BrokenFall) % (ColossusArt.FramesOf(pose) - ColossusArt.BrokenFall);
+            }
             else if (!dead && _clockAttack != null && ColossusArt.PosesOf(_clockAttack, out _, out var going) && ClockStroke(going) is int stroke && stroke >= 0) (pose, frame) = (going, stroke);
 
             _colossusPose = pose;
             _colossusFrame = frame;
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int phase = _clockPhase = Mathf.Clamp(body.BossPhase, 1, 3);
             if (!dead) FollowHands(body);
             PlaceArms(body, pose, frame, phase, facing.Angle * Mathf.Rad2Deg);
             int code = 1300000 + ((int)pose * 64 + frame) * 4 + phase;
@@ -357,6 +363,7 @@ namespace Game.Client
         // Which way its hands go round (1 counterclockwise): against the ring.
         float _clockWay = -1;
         bool _clockTock, _clockWasStill, _clockJumping;
+        int _clockPhase = 1;
 
         // For the playtests.
         public bool ClockHallShown => _clockShown;

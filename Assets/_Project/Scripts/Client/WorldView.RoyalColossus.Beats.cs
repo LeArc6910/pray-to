@@ -312,6 +312,10 @@ namespace Game.Client
                 case "noon_bell" when hazard.Shape == HazardShape.Cone:
                     SpareNumber(mark, -way, beat.Every);
                     break;
+                case "noon_bell" when hazard.Shape == HazardShape.Line:
+                case "time_stop" when hazard.Shape == HazardShape.Line:
+                    ThrowHand(hazard, mark, degrees);
+                    break;
             }
         }
 
@@ -535,6 +539,10 @@ namespace Game.Client
                     Shake(0.24f, 0.04f);
                     ClockHear(Sound.ColossusNoon, at, 0.9f, 0.3f);
                     Tock(1);
+                    return true;
+                case "noon_bell" when hazard.Shape == HazardShape.Line:
+                case "time_stop" when hazard.Shape == HazardShape.Line:
+                    ThrownHandLanded(hazard, at, way);
                     return true;
                 case "noon_bell":
                     // The bell itself: struck about its own feet.

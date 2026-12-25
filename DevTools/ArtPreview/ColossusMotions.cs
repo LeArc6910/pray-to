@@ -25,6 +25,7 @@ namespace Game.Client
             ("wind_back", 1.0f, new[] { ColossusPose.WindTremble, ColossusPose.WindTurn }),
             ("noon_bell", 2.6f, new[] { ColossusPose.NoonGather, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll, ColossusPose.NoonToll }),
             ("time_stop", 2.6f, new[] { ColossusPose.StopWind, ColossusPose.StopSweep }),
+            ("broken", 0, new[] { ColossusPose.Broken }),
             ("die", 0, new[] { ColossusPose.Die }),
         };
 
@@ -61,7 +62,7 @@ namespace Game.Client
             for (int row = 0; row < ColossusSequences.Length; row++)
             {
                 var steps = ColossusSteps(ColossusSequences[row]);
-                int phase = ColossusSequences[row].Name == "time_stop" ? 3 : ColossusSequences[row].Name is "wind_back" or "noon_bell" ? 2 : 1;
+                int phase = ColossusSequences[row].Name is "time_stop" or "broken" ? 3 : ColossusSequences[row].Name is "wind_back" or "noon_bell" ? 2 : 1;
                 for (int i = 0; i < cols; i++)
                 {
                     var (pose, frame, _) = steps[i * (steps.Length - 1) / (cols - 1)];
