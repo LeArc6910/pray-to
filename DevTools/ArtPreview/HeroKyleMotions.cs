@@ -48,6 +48,8 @@ namespace Game.Client
                 Attack("echo_void", 1.2f),
                 Attack("flash", 2f),
                 (Attack("last_day", 2.4f).Item1, Attack("last_day", 2.4f).Item2.Concat(Run(KylePose.Spent, 0.12f)).Concat(Run(KylePose.Spent, 0.12f)).ToArray()),
+                // Broken by a finisher got through (Docs/BossUltimate.md).
+                ("broken", rest.Concat(Blow(KylePose.Broken)).ToArray()),
                 ("yield", rest.Concat(Blow(KylePose.Yield)).ToArray()),
             };
         }
@@ -162,6 +164,7 @@ namespace Game.Client
             keys.Add((KylePose.Asleep, 0));
             keys.Add((KylePose.Yield, HeroKyleArt.YieldLends + 2));
             keys.Add((KylePose.Spent, 2));
+            keys.Add((KylePose.Broken, 4));
             var turn = new PixelImage(ways.Length * W, keys.Count * H);
             for (int r = 0; r < keys.Count; r++)
                 for (int w = 0; w < ways.Length; w++)

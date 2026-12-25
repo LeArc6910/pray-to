@@ -70,10 +70,10 @@ const Bosses = {
       { id: 'echo_knight', name: '메아리: 망치', from: 2, wind: 1.5, seconds: 4.0, move: 'plan', near: [1, 9], say: '망치 뒤 고리는 안으로, 갈라지는 줄은 그 사이로' },
       { id: 'echo_titan', name: '메아리: 균열', from: 2, wind: 1.6, seconds: 4.6, move: 'plan', near: [2, 9], say: '십자가 돌아온다. 띠와 버릇 쪽까지 본다' },
       { id: 'echo_void', name: '메아리: 되감기', from: 2, wind: 1.2, seconds: 3.6, move: 'plan', near: [2, 9], before: 'thrust', say: '구른 길이 벤 자국으로 되살아난다. 비켜 선다' },
-      { id: 'flash', name: '필살기: 용사의 일섬', from: 2, wind: 2.0, seconds: 4.8, move: 'plan', near: [2, 12], react: 0.5, say: '첫 칼은 허수아비 뒤. 발을 바꾼 뒤의 마지막 칼은 늘 구르던 쪽을 벤다' },
+      { id: 'flash', name: '필살기: 용사의 일섬', from: 2, wind: 2.0, seconds: 8.4, move: 'plan', near: [2, 12], react: 0.5, say: '첫 칼은 허수아비 뒤. 그다음은 홀을 반씩 벤다. 허수아비들이 나무칼로 가리키는 쪽, 늘 구르던 쪽이 마지막 칼이 가는 곳이니 그 반대로 간다' },
       { id: 'shade_thrust', file: 'shade', name: '검은 잔상 찌르기', from: 3, wind: 0.7, seconds: 3.8, move: 'plan', near: [2, 9], say: '잔상이 직각으로 엇갈려 찌른다. 격자의 빈칸에 선다' },
       { id: 'shade_cut', name: '검은 잔상 베기', from: 3, wind: 0.7, seconds: 3.4, move: 'plan', near: [2, 9], say: '카일이 앞을, 잔상이 옆에서 벤다. 비낀 줄 사이에 섰다가 버릇 쪽을 비킨다' },
-      { id: 'last_day', name: '필살기: 마왕성의 마지막 날', from: 3, wind: 1.2, seconds: 5.4, move: 'plan', near: [1, 9], say: '일곱 칼의 사이가 점점 짧아진다. 박자를 외운다' },
+      { id: 'last_day', name: '필살기: 마왕성의 마지막 날', from: 3, wind: 1.2, seconds: 10.6, move: 'plan', near: [1, 9], say: '일곱 칼의 사이가 점점 짧아진다. 그가 굴러 선 자리의 옆이 비어 있다. 성의 그림자가 마당을 다 덮으면 끝난다' },
     ],
   },
   royal_colossus: {

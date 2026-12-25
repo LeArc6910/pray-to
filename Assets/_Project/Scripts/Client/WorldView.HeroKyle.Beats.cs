@@ -323,13 +323,8 @@ namespace Game.Client
             if (!day) return true;
             if (_kyleCuts == 0) Hear(Sound.KyleSevenRelease, heard, 1);
             Hear(Sound.KyleCutHeavy, heard, 0.55f);
+            // (The evening it is cut into counts them: KyleEvening.)
             _kyleCuts++;
-            if (_kyleCuts == (AttackOf(hazard)?.Beats.Count ?? HeroKyleArt.LastDayStrokes))
-                Later(0.35f, () =>
-                {
-                    _kyleDawn = Time.time;
-                    Hear(Sound.KyleDawnBreak, _self.Position, 1);
-                });
             return true;
         }
 
