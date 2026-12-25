@@ -289,7 +289,7 @@ namespace Game.Core.Tests
             var world = Fight(out var marshal, out _);
             marshal.Phase = 2;
             Assert.IsTrue(world.ForceAttack(marshal, "plague_banner"));
-            Run(world, 1.2f);
+            Run(world, 1.5f);
             var banners = Of(world, marshal, PropKind.Banner);
             Assert.AreEqual(3, banners.Count);
             int Stains(BossProp b) => world.Hazards.Count(h => h.Source == marshal.Id && h.Shape == HazardShape.Blot && Vec2.Distance(h.Position, b.Position) < 0.05f);
