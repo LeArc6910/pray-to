@@ -21,7 +21,7 @@ namespace Game.Core
         const string MirrorCrown = "mirror_crown", DawnComes = "dawn";
         public const float CrownBrokenSeconds = 3, DawnBrokenSeconds = 5;
         // Her light, night by night, as a share of the attack's radius.
-        static readonly float[] LanternLight = { 0.85f, 0.78f, 0.7f };
+        static readonly float[] LanternLight = { 0.92f, 0.84f, 0.76f };
         // The next lantern is not lit so near the walk that is about to burn, if there is anywhere else.
         const float LanternOffWalk = 2.4f;
 
