@@ -317,6 +317,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only hunt
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
 # F3 2페이즈 필살기 아홉만(2페이즈로 넘긴 뒤 use, 초록 없음, 남는 것 확인). FINISHERS=boss,boss로 보스를 좁힌다
 FINISHERS_F3=1 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only finishers
+# 아레나와 입장 연출은 ENTRANCES=boss,boss로 보스를 좁힌다
+ENTRANCES=black_knight node DevTools/WebPlaytest/sweep.js --wait <커밋> --only arenas
 # 필살기 개선 B(Docs/BossFinishers.md 개선 B): 연화 삼섬 길 하나씩·표시 없는 돌진, 오의 천섬 두 겹, 전령 분신·차례 창, 번개 낙인 웅덩이. PC, 사진 reviewb-*. Playtest 명령 `boss <id> heralds [n]`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only reviewb
 # 필살기 나오는 횟수(Docs/BossFinishers.md 13): 보스 출력의 「필살기(마지막 도전)」 줄. 보스 12마리 × 시드 1~10은 boss-id·장비·레벨만 바꿔(위 보스별 줄) 모은다
