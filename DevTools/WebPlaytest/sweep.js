@@ -3970,12 +3970,13 @@ async function apostle(browser) {
     await rest(900);
     await shot('fight', '싸우는 모습: 사도와 켜진 석등');
     const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 14000, game.state);
+    const rain = nameOf('fallen_apostle', 'fallen_rain'), judgment = nameOf('fallen_apostle', 'nameless_judgment');
     // [attack, name, seconds to its first landing, finisher, phase it belongs to, seconds to its last landing] (the beats: Docs/BossRework.md 4.7)
     const uses = [
       ['feather_fan', '깃 부채', 0.8, false, 1, 3.95], ['chase_dash', '깃을 따르는 칼', 0.8, false, 1, 4.5], ['triple_slash', '세 번 베기', 0.8, false, 1, 4.2],
       ['feather_ring', '깃 고리', 0.9, false, 1, 3.45], ['lamp_descend', '석등으로 내려앉기', 0.9, false, 1, 4.3], ['wing_guard', '날개 막기', 1.4, false, 1, 2.9],
-      ['feather_rain', '깃비', 0.9, false, 2, 4.45], ['wing_charge', '날개 돌진', 0.8, false, 2, 5.05], ['fallen_rain', '하늘에서 지는 날개', 1.6, true, 2, 6.35],
-      ['snuff_lamp', '석등 끄기', 1, false, 3, 4.4], ['nameless_judgment', '이름 없는 심판', 1, true, 3, 5.85],
+      ['feather_rain', '깃비', 0.9, false, 2, 4.45], ['wing_charge', '날개 돌진', 0.8, false, 2, 5.05], ['fallen_rain', rain, 1.6, true, 2, 9.35],
+      ['snuff_lamp', '석등 끄기', 1, false, 3, 4.4], ['nameless_judgment', judgment, 1, true, 3, 10.05],
     ];
     const small = ['wing_guard', 'feather_rain', 'snuff_lamp'];
     // Feathers stand after these, and fly back to the one lamp that burns.
@@ -4022,11 +4023,11 @@ async function apostle(browser) {
       await game.send('heal');
       if (attack === 'nameless_judgment') {
         const shade = await game.until(t => t.apostle.name && t.apostle.shades > 0, 9000, game.state);
-        check(!!shade, `이름 없는 심판: 지워진 이름이 뜨고 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
-        await shot('shades', '이름 없는 심판: 등불을 등진 깃털의 그늘');
+        check(!!shade, `${judgment}: 지워진 이름이 뜨고 깃털마다 그늘이 눕는다 (${shade ? shade.apostle.shades : 0})`);
+        await shot('shades', `${judgment}: 등불을 등진 깃털의 그늘`);
         const fell = await game.until(t => t.apostle.judged > before.judged + 1, 20000, game.state);
-        check(!!fell, `이름 없는 심판: 심판이 이어서 떨어진다 (${fell ? fell.apostle.judged - before.judged : 0})`);
-        await shot('judged', '이름 없는 심판: 빛이 옮겨 가 그늘이 돌아누운 모습');
+        check(!!fell, `${judgment}: 심판이 이어서 떨어진다 (${fell ? fell.apostle.judged - before.judged : 0})`);
+        await shot('judged', `${judgment}: 빛이 옮겨 가 그늘이 돌아누운 모습`);
       } else if (pins.includes(attack)) {
         const stuck = await game.until(t => t.apostle.quills > 0 && t.apostle.glints > 0, 9000, game.state);
         check(!!stuck, `${name}: 깃털이 박히고 등불 쪽으로 빛이 붙는다 (깃 ${stuck ? stuck.apostle.quills : 0}, 빛 ${stuck ? stuck.apostle.glints : 0})`);
@@ -4045,8 +4046,8 @@ async function apostle(browser) {
       }
       if (attack === 'fallen_rain') {
         s = await game.until(t => t.apostle.walls >= before.walls + 3, 9000, game.state);
-        check(!!s, `하늘에서 지는 날개: 깃의 벽이 이어 떨어진다 (${s ? s.apostle.walls - before.walls : 0})`);
-        check(!!s && s.apostle.greatPlumes > before.greatPlumes, `하늘에서 지는 날개: 큰 깃이 날개로 펼쳐진다 (${s ? s.apostle.greatPlumes - before.greatPlumes : 0})`);
+        check(!!s, `${rain}: 깃의 벽이 이어 떨어진다 (${s ? s.apostle.walls - before.walls : 0})`);
+        check(!!s && s.apostle.greatPlumes > before.greatPlumes, `${rain}: 큰 깃이 날개로 펼쳐진다 (${s ? s.apostle.greatPlumes - before.greatPlumes : 0})`);
       }
       await game.send('heal');
       await game.until(t => !has(t.bosses, `:${attack}`) || /:Recover/.test(state(t)), 12000, game.state);

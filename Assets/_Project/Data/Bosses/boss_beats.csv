@@ -278,7 +278,7 @@ fallen_apostle,fallen_rain,,fall1,5.5,0.85,circle,target,any,,,3.6,,,,,,,,,0.7
 fallen_apostle,fallen_rain,,glare2,6.45,1.75,circle,middle,any,,,17,,,,,,,,,0.7
 fallen_apostle,fallen_rain,,drop2,6.95,1,circle,each,any,,,1,,,,,,,,,0.7
 fallen_apostle,fallen_rain,,back,8.3,0.85,line,feathers,lamp,,,26,2,,,,,,,,0.7
-fallen_apostle,fallen_rain,,fall2,8.45,0.9,circle,target,any,,,3.6,,,,,,,,,0.7
+fallen_apostle,fallen_rain,,fall2,8.45,0.9,circle,target,any,,,4,,,,,,,,,0.7
 fallen_apostle,nameless_judgment,,pin,0,1,ring,middle,any,,,8,3,,,,,,,,
 fallen_apostle,nameless_judgment,,judge1,1.05,1.8,circle,middle,any,,,17,,,,,,,,,
 fallen_apostle,nameless_judgment,,chase1,1.6,1,circle,each,any,,,1,,,,,,,,,0.7

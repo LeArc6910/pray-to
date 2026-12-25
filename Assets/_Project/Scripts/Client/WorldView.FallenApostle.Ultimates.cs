@@ -73,6 +73,8 @@ namespace Game.Client
             {
                 if (!whole) return;
                 _lifted = Time.time;
+                // What its blows left on the floor goes with them: nothing lies there once they are up.
+                foreach (var scar in View._scars) scar.Life = Mathf.Min(scar.Life, scar.Age + LiftsFor);
                 View.Hear(Sound.ApostleWing, Middle, 0.9f);
             }
 
@@ -116,7 +118,7 @@ namespace Game.Client
                 float far = 10.4f * Mathf.Sqrt(a), turn = 2 * Mathf.PI * b;
                 var rests = Middle + new Vector3(far * Mathf.Cos(turn), far * Mathf.Sin(turn), 0);
                 float lies = (c - 0.5f) * 70 + (d < 0.5f ? 0 : 180);
-                one.sprite = PlumeSprite(9 + 2 * (i % 3), false);
+                one.sprite = PlumeSprite((lifting ? 13 : 9) + 2 * (i % 3), false);
                 float up = lifting ? Mathf.Clamp01((Time.time - _lifted - 0.35f * d) / LiftsFor) : 0;
                 float left = 1 - Mathf.Clamp01(u), sway = Settings.ReduceMotion ? 0 : Mathf.Sin(since * 4.2f + 6 * d) * 0.55f;
                 var at = rests + new Vector3(sway * left, High * left, 0);
