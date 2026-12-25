@@ -16,7 +16,8 @@
     <!-- How each weapon kind's blows feel and sound (the weapon audit, WeaponAudit.cs). -->
     <Compile Include="../../Assets/_Project/Scripts/Client/WeaponFeel.cs" />
     <!-- Another program: the game's screen code filming a boss's attacks (PatternStage/PatternStage.csproj). -->
-    <Compile Remove="PatternStage/**" />
+    <!-- And the same for a class's skills (SkillStage/SkillStage.csproj). -->
+    <Compile Remove="PatternStage/**;SkillStage/**" />
     <ProjectReference Include="../Game.Core/Game.Core.csproj" />
   </ItemGroup>
 

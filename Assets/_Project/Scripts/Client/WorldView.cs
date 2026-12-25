@@ -99,6 +99,16 @@ namespace Game.Client
             // A motion of the player's own (2026-11-09): drinking, a skill thrown forward or round; its time left and
             // length, and what is in hand.
             public Motion Motion;
+            public HeroMove OwnMove;
+            // Whose skills they use, for how they stand and what they wear (HeroArt.Skills.cs): a player seen for the
+            // first time is of no class until they use a skill. The gear with what the class wears, made once.
+            public string ClassId;
+            public HeroGear Worn;
+            public string WornBy, WornKey;
+            // At ease: the weapon put up a while after the last blow, or by a motion that ends so. How long since
+            // they were last busy, and what is left of the motion that puts it up.
+            public bool AtEase = true;
+            public float Idle, EaseTime;
             public float MotionTime;
             public float MotionLength;
             public Sprite Holding;
@@ -388,6 +398,8 @@ namespace Game.Client
             Spin,
             // The dodge roll (HeroMove.Roll): drawn the way it goes (Body.RollWay) whichever way they aim.
             Roll,
+            // A class's own motion for a skill (Body.OwnMove, HeroArt.Skills.cs).
+            Own,
         }
 
         // The eight ways a player looks, from facing right and turning counterclockwise: right, up-right, up, up-left,
@@ -668,6 +680,7 @@ namespace Game.Client
                 weapon: _client.Equipment[ItemSlot.Weapon]?.Base);
             _self.Name = _client.Name;
             _self.Style = _client.Look;
+            _self.ClassId = _client.Classes.Count > 0 ? _client.Classes[0].Id : null;
             _self.Sleeping = _client.Sleeping;
             DrawPet(_client.PlayerId, _self, _client.Pet, deltaTime);
             ShowHoly(_self, _client.PlayerId, _client.SelfHolyShielded, _client.SelfAngel, _client.SelfGraced);
@@ -3184,6 +3197,7 @@ namespace Game.Client
                 Hear(Sound.Click, caster.Position, 0.5f);
                 return;
             }
+            if (caster != _self && skill.Class != null) caster.ClassId = skill.Class.Id;
             _castTags[e.Source] = (skill.Tags | skill.Grants, Time.time);
             var color = Palette.Of(skill.Tags | skill.Grants | GrantedTags(e.Source));
             _floating.Add(new Floating { Position = caster.Position + new Vector3(0, 0.4f, 0), Text = skill.Name, Color = color });
@@ -3854,6 +3868,7 @@ namespace Game.Client
             // A roll is drawn the way it goes, whichever way they aim.
             if (!dead && body.Motion == Motion.Roll && body.MotionTime > 0) facing = body.RollWay;
             var (look, left) = Sectors[SectorOf(facing)];
+            Settle(body, deltaTime, dead);
             var (move, frame, blink) = HeroPose(body, moving, dead);
             body.RiseTime = Mathf.Max(0, body.RiseTime - deltaTime);
             // A shifted druid (Docs/ClassW2/druid.md) is the beast's own body, not a tinted person: side, front or
@@ -3878,8 +3893,8 @@ namespace Game.Client
                 return;
             }
             // Down or drinking, the weapon is put away.
-            var gear = dead || move == HeroMove.Rise || move == HeroMove.Drink ? HeroGear.None : body.Gear;
-            int code = (((int)move * 8 + (int)look) * 128 + frame) * 4 + (left ? 1 : 0) + (blink ? 2 : 0);
+            var gear = dead || move == HeroMove.Rise || move == HeroMove.Drink ? HeroGear.None : GearOf(body, HeroArt.ClassOf(move) ?? body.ClassId);
+            int code = (((int)move * 8 + (int)look) * HeroArt.FrameNumbers + frame) * 4 + (left ? 1 : 0) + (blink ? 2 : 0);
             var style = body.Style;
             uint styleCode = style is CharacterLook known ? known.Packed + 1 : 0;
             if (code == body.Frame && gear.Key == body.GearShown && styleCode == body.StyleShown) return;
@@ -3938,6 +3953,71 @@ namespace Game.Client
             if (fx != null) fx.Ghost = body.Shape.sprite;
         }
 
+        // How long after the last blow a class that has a way of its own to stand puts its weapon up.
+        const float EaseAfter = 1.2f;
+
+        static bool Has(Body body, string manner) => HeroArt.OwnMove(body.ClassId, manner, body.Gear.Style) != HeroMove.Stand;
+
+        // Keeps whether they stand at ease (Body.AtEase).
+        static void Settle(Body body, float deltaTime, bool dead)
+        {
+            body.EaseTime = Mathf.Max(0, body.EaseTime - deltaTime);
+            if (dead)
+            {
+                body.AtEase = true;
+                return;
+            }
+            if (body.Motion == Motion.Own && body.MotionTime > 0)
+            {
+                body.AtEase = HeroArt.EndsAtEase(body.OwnMove, body.Gear.Style);
+                body.Idle = body.EaseTime = 0;
+                return;
+            }
+            bool rolling = body.Motion == Motion.Roll && Has(body, HeroArt.OwnRoll);
+            if (body.StrikeTime > 0 || body.CastTime > 0 || body.MotionTime > 0 && !rolling)
+            {
+                body.AtEase = false;
+                body.Idle = body.EaseTime = 0;
+                return;
+            }
+            body.Idle += deltaTime;
+            if (body.AtEase || body.Idle < EaseAfter) return;
+            body.AtEase = true;
+            var ease = HeroArt.OwnMove(body.ClassId, HeroArt.OwnEase, body.Gear.Style);
+            if (ease != HeroMove.Stand) body.EaseTime = HeroArt.SecondsOf(ease, body.Gear.Style);
+        }
+
+        // What they hold with what their class wears.
+        static HeroGear GearOf(Body body, string classId)
+        {
+            if (!HeroArt.Wears(classId)) return body.Gear;
+            if (body.WornBy != classId || body.WornKey != body.Gear.Key)
+            {
+                body.Worn = new HeroGear(body.Gear, classId);
+                body.WornBy = classId;
+                body.WornKey = body.Gear.Key;
+            }
+            return body.Worn;
+        }
+
+        // A class's own motion so far in: the legs go on walking under it while they move. One with a blow holds its feet
+        // until just after it and then goes over into the walk (HeroArt.Blended); past that, false: they simply walk.
+        static bool OwnFrame(HeroMove move, HeroStyle style, float elapsed, bool moving, float walked, out int frame)
+        {
+            frame = HeroArt.FrameAt(move, style, elapsed);
+            if (!moving) return true;
+            float blow = HeroArt.StrikeSeconds(move, style);
+            int walk = HeroArt.FrameAt(HeroMove.Walk, style, walked), settled = 0;
+            if (blow > 0)
+            {
+                if (elapsed <= blow + PlantSeconds) return true;
+                settled = 1 + (int)((elapsed - blow - PlantSeconds) / HeroArt.SettleSeconds);
+                if (settled > HeroArt.SettleSteps) return false;
+            }
+            frame = HeroArt.Blended(frame, walk, settled);
+            return true;
+        }
+
         // How long past its blow a strike holds the legs still; after that, walking takes over from the way back to rest.
         const float PlantSeconds = 0.1f;
 
@@ -3950,8 +4030,24 @@ namespace Game.Client
             var held = body.Gear.Kind;
             if (dead) return (HeroMove.Fall, HeroArt.FrameAt(HeroMove.Fall, HeroWeapon.None, body.DownTime), false);
             if (body.RiseTime > 0) return (HeroMove.Rise, HeroArt.FrameAt(HeroMove.Rise, HeroWeapon.None, HeroArt.SecondsOf(HeroMove.Rise, HeroWeapon.None) - body.RiseTime), false);
-            if (body.Motion == Motion.Roll && body.MotionTime > 0) return (HeroMove.Roll, HeroArt.FrameAt(HeroMove.Roll, body.Gear.Style, body.MotionLength - body.MotionTime), false);
-            if (body.HurtTime > 0) return (HeroMove.Hurt, HeroArt.FrameAt(HeroMove.Hurt, held, HurtSeconds - body.HurtTime), false);
+            var hand = body.Gear.Style;
+            // How the class does it at ease, where it has a way of its own.
+            HeroMove Manner(string manner, HeroMove shared) => body.AtEase && HeroArt.OwnMove(body.ClassId, manner, hand) is var own && own != HeroMove.Stand ? own : shared;
+            if (body.Motion == Motion.Roll && body.MotionTime > 0) 
+            {
+                var roll = Manner(HeroArt.OwnRoll, HeroMove.Roll);
+                return (roll, HeroArt.FrameAt(roll, hand, body.MotionLength - body.MotionTime), false);
+            }
+            if (body.HurtTime > 0)
+            {
+                var hurt = Manner(HeroArt.OwnHurt, HeroMove.Hurt);
+                return (hurt, HeroArt.FrameAt(hurt, hand, HurtSeconds - body.HurtTime), false);
+            }
+            if (body.Motion == Motion.Own && body.MotionTime > 0)
+            {
+                if (OwnFrame(body.OwnMove, hand, body.MotionLength - body.MotionTime, moving, body.Walked, out int shown)) return (body.OwnMove, shown, false);
+            }
+            else
             if (body.Motion != Motion.None && body.MotionTime > 0)
             {
                 var move = body.Motion == Motion.Drink ? HeroMove.Drink : body.Motion == Motion.Spin ? HeroMove.Spread : HeroMove.Thrust;
@@ -3967,9 +4063,19 @@ namespace Game.Client
                 if (!(moving && elapsed > HeroArt.StrikeSeconds(move, style) + PlantSeconds)) return (move, HeroArt.FrameAt(move, style, elapsed), false);
             }
             else if (body.CastTime > 0) return (HeroMove.Cast, HeroArt.FrameAt(HeroMove.Cast, held, body.CastLength - body.CastTime), false);
-            if (moving) return (HeroMove.Walk, HeroArt.FrameAt(HeroMove.Walk, held, body.Walked), false);
+            if (body.EaseTime > 0 && HeroArt.OwnMove(body.ClassId, HeroArt.OwnEase, hand) is var ease && ease != HeroMove.Stand)
+            {
+                OwnFrame(ease, hand, HeroArt.SecondsOf(ease, hand) - body.EaseTime, moving, body.Walked, out int easing);
+                return (ease, easing, false);
+            }
+            if (moving)
+            {
+                var walk = Manner(HeroArt.OwnWalk, HeroMove.Walk);
+                return (walk, HeroArt.FrameAt(walk, hand, body.Walked), false);
+            }
             float time = Time.time + body.Seed * 0.61f;
-            return (HeroMove.Stand, HeroArt.FrameAt(HeroMove.Stand, held, time), time % BlinkEvery < BlinkSeconds);
+            var stand = Manner(HeroArt.OwnStand, HeroMove.Stand);
+            return (stand, HeroArt.FrameAt(stand, hand, time), time % BlinkEvery < BlinkSeconds);
         }
 
         // What a player holds to the mouth: the bottle or food at the right hand of the drinking picture, tipping back

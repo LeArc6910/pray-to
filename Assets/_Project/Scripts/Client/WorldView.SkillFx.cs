@@ -20,6 +20,8 @@ namespace Game.Client
             public bool Mine;
             // Whoever the effect stays on (a buff, a summoning), or null for one that stays where it happened.
             public Body Follow;
+            // Who used it, for what is drawn at their body later on (FxContext.AwayX).
+            public Body Caster;
             // The caster's picture when the effect began, for afterimages.
             public Sprite Ghost;
             // How far its flash lights the dark, in tiles, and in what colour.
@@ -159,8 +161,22 @@ namespace Game.Client
                     follow = caster;
                     break;
             }
+            StartOwn(caster, skill);
             var fx = AddFx(FxProgram.Cast, skill.Id, feet, context, mine, follow, light);
-            if (fx != null) fx.Ghost = ghost;
+            if (fx == null) return;
+            fx.Ghost = ghost;
+            fx.Caster = caster;
+        }
+
+        // The class's own motion for the skill in place of the shared one just started, when it has one (HeroArt.Skills.cs).
+        static void StartOwn(Body caster, SkillDefinition skill)
+        {
+            var own = HeroArt.OwnMove(skill.Class?.Id, skill.Id, caster.Gear.Style);
+            if (caster.Kind != BodyKind.Player || own == HeroMove.Stand) return;
+            Start(caster, Motion.Own, HeroArt.SecondsOf(own, caster.Gear.Style));
+            caster.OwnMove = own;
+            caster.CastTime = 0;
+            caster.SwingTime = 0;
         }
 
         // Where the caster's spirits are, from the caster's feet in pixels (the nearest four; the snapshot does not say
@@ -386,6 +402,11 @@ namespace Game.Client
                 fx.Age += deltaTime;
                 if (Feel.SkillFxHold >= 0) fx.Age = Mathf.Min(fx.Age, Feel.SkillFxHold);
                 if (fx.Follow != null && fx.Follow.Root != null) fx.At = fx.Follow.Position - new Vector3(0, fx.Follow.Feet, 0);
+                else if (fx.Caster != null && fx.Caster.Root != null)
+                {
+                    fx.Context.AwayX = (fx.Caster.Position.x - fx.At.x) * Sprites.PixelsPerUnit;
+                    fx.Context.AwayY = (fx.Caster.Position.y - fx.Caster.Feet - fx.At.y) * Sprites.PixelsPerUnit;
+                }
                 _fxStamps.Clear();
                 bool alive = Feel.SkillFx && SkillFx.Stamps(fx.Program, fx.Skill, fx.Context, fx.Age, _fxStamps);
                 if (!alive)

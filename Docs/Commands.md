@@ -267,6 +267,13 @@ python3 DevTools/ArtPreview/PatternStage/compare.py movies /tmp/persona /tmp/per
 python3 DevTools/ArtPreview/PatternStage/compare.py version <보스> --root $PWD --notes 메모.json --table 판정.md --movies /tmp/persona-mp4 --assets 목록.json --out <보스>.json
 # 필살기를 이름이 뜨는 1초부터(--announce), 휴대폰 세로 화면으로(--portrait)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai ougi --phase 3 --announce --portrait --sheet
+# 플레이어 직업 기술의 모션·이펙트를 게임 화면 그대로 찍기(브라우저와 배포 없이, Docs/PlayerMotion.md 7절). 기술마다 mp4, walk는 서기·걷기·방향 전환·평타·구르기
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [iaido,issen|walk] [--portrait] [--before(손보기 전)] [--out 폴더]
+# 장면을 나란히(몇 장마다, 몇 초부터 몇 초까지, 사람 둘레 몇 픽셀)
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai iaido --sheet --every 2 --from 0.5 --to 1.2 --box 40 --zoom 2
+# 직업 동작만 다섯 방향 × 장마다, 그리고 직업 목록·타격 시각·조각 수 검사
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai --clips [iaido]
+dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
 # 움직임 줄이기를 켠 화면(--still)
 dotnet run --project DevTools/ArtPreview/PatternStage -- shrine_samurai renka,ougi --phase 3 --announce --still --sheet
 # 한두 틱짜리 대시를 볼 때는 초당 장수를 올린다(--fps 10~50, 기본 20. 기본으로는 대시 하나에 한 장도 안 찍힐 수 있다)

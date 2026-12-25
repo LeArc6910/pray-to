@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Films a class's skills as the game's own screen draws them, without Unity (Docs/PlayerMotion.md 7). The Unity
+       stand-ins are PatternStage's. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Game.Client</AssemblyName>
+    <RootNamespace>Game.Client</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Client>../../../Assets/_Project/Scripts/Client</Client>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../PatternStage/Stubs.cs;../PatternStage/Unity/*.cs;../Png.cs" />
+    <Compile Include="$(Client)/Art/**/*.cs" />
+    <Compile Include="$(Client)/WorldView*.cs" />
+    <Compile Include="$(Client)/Sprites.cs;$(Client)/Shapes.cs;$(Client)/PropAtlas.cs;$(Client)/WeaponFeel.cs;$(Client)/Feel.cs;$(Client)/Palette.cs;$(Client)/MonsterLook.cs;$(Client)/Strings.cs;$(Client)/GameSheets.cs;$(Client)/Recordings.cs" />
+    <ProjectReference Include="../../Game.Core/Game.Core.csproj" />
+  </ItemGroup>
+</Project>

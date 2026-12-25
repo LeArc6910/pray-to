@@ -63,6 +63,10 @@ namespace Game.Client
         // there (World.Landing, 0.113.0); Mark 0 when not known. The meteor shows it as a pale amber ring of dashes: the
         // player's own mark, never the red of an enemy's.
         public float MarkX, MarkY, Mark;
+        // How far the caster has gone from where the skill was used, in pixels: what happens at their body later on (a
+        // blade clicking home) is laid here, while what was cut stays where it was. 0 for an effect that follows them.
+        public float AwayX { get; set; }
+        public float AwayY { get; set; }
     }
 
     // Every skill's effect as a function of time (Docs/SkillEffects.md): for a moment after the skill is used it says
@@ -97,7 +101,7 @@ namespace Game.Client
         // A skill without an effect of its own (a new one in the sheet) keeps the old look of its kind.
         public static bool Knows(string skill) => (skill = Lender(skill)) != null && (Known.Contains(skill) || IsArt(skill) || IsKit(skill) || IsCall(skill) || IsHunt(skill) || IsPrayer(skill) || IsRage(skill) || IsOath(skill) || IsW2(skill) || IsW2b(skill));
 
-        public static bool HasLoop(string skill) => HasOwnLoop(Lender(skill));
+        public static bool HasLoop(string skill) => HasOwnLoop(Lender(skill)) || HasNewLoop(Lender(skill));
 
         static bool HasOwnLoop(string skill) =>
             skill == "war_cry" || skill == "iron_skin" || skill == "flame_brand" || skill == "eagle_eye" || skill == "spirit_pact" || skill == "storm_mantle" || KitLoops(skill) || HuntLoops(skill) || PrayerLoops(skill) || RageLoops(skill) || OathLoops(skill) || W2Loops(skill) || W2bLoops(skill);
@@ -120,12 +124,15 @@ namespace Game.Client
         {
             if (t < 0) return true;
             skill = Lender(skill);
+            int before = o.Count;
+            float life = New(program, skill, c, t, o);
+            if (life >= 0 && program != FxProgram.Cast) return program == FxProgram.Shot || program == FxProgram.Loop || t < life;
             switch (program)
             {
                 case FxProgram.Cast:
                 {
-                    int from = o.Count;
-                    bool alive = t < Cast(skill, c, t, o);
+                    int from = before;
+                    bool alive = t < (life >= 0 ? life : Cast(skill, c, t, o));
                     for (int i = from; c.Lift != 0 && i < o.Count; i++)
                     {
                         var stamp = o[i];

@@ -1,0 +1,335 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using Game.Core;
+using UnityEngine;
+
+namespace Game.Client
+{
+    // A class's skills filmed as the game's own screen draws them (Docs/PlayerMotion.md 7): the player stands before two
+    // dummies, uses the skill, then uses it again another way and walks off at once, which is where a motion breaks.
+    //   dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- samurai [skill,skill] [--portrait] [--out folder]
+    // --before films the motions and effects as they were before the rework (HeroArt.OwnMotions, SkillFx.OwnEffects).
+    // --sheet lays every nth frame round the player side by side instead (--every n), for looking a motion over.
+    // --check goes over the classes' own motions and effects without filming (Checks.cs); --clips lays a class's own
+    // motions out frame by frame, seen five ways.
+    static partial class SkillStage
+    {
+        public static int Fps = 50;
+
+        static int Main(string[] args)
+        {
+            var words = new List<string>();
+            var options = new Dictionary<string, string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (!args[i].StartsWith("--")) words.Add(args[i]);
+                else if (args[i] == "--portrait" || args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--before" || args[i] == "--check" || args[i] == "--clips") options[args[i]] = "";
+                else options[args[i]] = args[++i];
+            }
+            var data = GameData.Load();
+            string classId = words.Count > 0 ? words[0] : "samurai";
+            if (options.ContainsKey("--check")) return Check(data);
+            var skills = data.Classes.Skills.Where(s => s.Class?.Id == classId && !s.IsPassive).Select(s => s.Id).ToList();
+            if (skills.Count == 0)
+            {
+                Console.WriteLine("직업 id를 적는다: " + string.Join(" ", data.Classes.Classes.Select(c => c.Id)));
+                return 1;
+            }
+            var scenes = new List<string>(skills);
+            if (words.Count > 1) scenes = words[1].Split(',').ToList();
+            else scenes.Add("walk");
+            HeroArt.OwnMotions = SkillFx.OwnEffects = !options.ContainsKey("--before");
+            Settings.Darkness = options.ContainsKey("--dark");
+            string folder = options.TryGetValue("--out", out string given) ? given : Path.Combine(Root(), "DevTools", "ArtPreview", "out", "skills", classId);
+            Directory.CreateDirectory(folder);
+            if (options.ContainsKey("--clips"))
+            {
+                Clips(classId, words.Count > 1 ? words[1].Split(',').ToList() : null, folder);
+                return 0;
+            }
+            bool portrait = options.ContainsKey("--portrait"), sheet = options.ContainsKey("--sheet");
+            int every = options.TryGetValue("--every", out string n) ? int.Parse(n) : 2;
+            foreach (string id in scenes)
+            {
+                // An ultimate from further off: it fills what the skills' picture shows.
+                bool far = data.Classes.Skills.Any(s => s.Id == id && s.IsUltimate);
+                int wide = far ? 320 : 256, narrow = far ? 180 : 144;
+                var clock = Stopwatch.StartNew();
+                var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
+                var film = stage.Film(id);
+                if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
+                else Mp4(film, stage.Width, stage.Height, Path.Combine(folder, id + (portrait ? "_portrait" : "") + ".mp4"));
+                Console.WriteLine($"{id}: {film.Count} frames, most {stage.MostStamps} stamps, {clock.Elapsed.TotalSeconds:0.0}s");
+            }
+            return 0;
+        }
+
+        public static string Root()
+        {
+            var at = new DirectoryInfo(AppContext.BaseDirectory);
+            while (at != null && !Directory.Exists(Path.Combine(at.FullName, "Assets", "_Project"))) at = at.Parent;
+            if (at == null && Directory.Exists(Path.Combine("Assets", "_Project"))) return Directory.GetCurrentDirectory();
+            return at?.FullName ?? throw new DirectoryNotFoundException("Assets/_Project");
+        }
+
+        // --from and --to seconds, --box half the width shown round the player (pixels), --zoom.
+        static void Sheet(List<Rgba[]> film, int width, int height, int every, Dictionary<string, string> options, string path)
+        {
+            float Number(string name, float usual) => options.TryGetValue(name, out string v) ? float.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : usual;
+            int from = (int)(Number("--from", 0) * Fps), to = Math.Min(film.Count, (int)(Number("--to", 99) * Fps)), box = (int)Number("--box", 60), zoom = (int)Number("--zoom", 1), columns = (int)Number("--columns", 10);
+            int halfW = Math.Min(box, width / 2), halfH = Math.Min(box, height / 2), w = halfW * 2 * zoom, h = halfH * 2 * zoom;
+            var shown = Enumerable.Range(from, Math.Max(0, to - from)).Where(i => (i - from) % every == 0).ToList();
+            var sheet = new PixelImage((w + 2) * columns, (h + 2) * ((shown.Count + columns - 1) / columns));
+            for (int i = 0; i < shown.Count; i++)
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        sheet[i % columns * (w + 2) + x, i / columns * (h + 2) + y] = film[shown[i]][(height / 2 - halfH + y / zoom) * width + width / 2 - halfW + x / zoom];
+            Png.Save(sheet, path);
+        }
+
+        static void Mp4(List<Rgba[]> film, int width, int height, string path)
+        {
+            var start = new ProcessStartInfo("ffmpeg", $"-y -v error -f rawvideo -pix_fmt rgb24 -s {width}x{height} -r {Fps} -i - -vf scale={(width > height ? "1280:720" : "720:1280")}:flags=neighbor -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart \"{path}\"")
+            {
+                RedirectStandardInput = true,
+            };
+            using var process = Process.Start(start);
+            var row = new byte[width * height * 3];
+            foreach (var pixels in film)
+            {
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    row[i * 3] = pixels[i].R;
+                    row[i * 3 + 1] = pixels[i].G;
+                    row[i * 3 + 2] = pixels[i].B;
+                }
+                process.StandardInput.BaseStream.Write(row, 0, row.Length);
+            }
+            process.StandardInput.Close();
+            process.WaitForExit();
+            if (process.ExitCode != 0) throw new InvalidOperationException("ffmpeg failed on " + path);
+        }
+    }
+
+    sealed class GameData
+    {
+        public LootData Loot;
+        public TileData Tiles;
+        public MonsterData Monsters;
+        public BossData Bosses;
+        public ClassData Classes;
+        public StoryData Story;
+        public NpcData Npcs;
+
+        public static GameData Load()
+        {
+            var sheets = ScriptableObject.CreateInstance<GameSheets>();
+            var files = Directory.GetFiles(Path.Combine(SkillStage.Root(), "Assets", "_Project", "Data"), "*.csv", SearchOption.AllDirectories).ToDictionary(Path.GetFileNameWithoutExtension);
+            foreach (var field in typeof(GameSheets).GetFields().Where(f => f.FieldType == typeof(TextAsset)))
+            {
+                string name = string.Concat(field.Name.Select(c => char.IsUpper(c) ? "_" + char.ToLowerInvariant(c) : c.ToString()));
+                if (files.TryGetValue(name, out string path)) field.SetValue(sheets, new TextAsset(File.ReadAllText(path)));
+            }
+            var data = new GameData { Loot = sheets.LoadLoot(), Monsters = sheets.LoadMonsters(), Classes = sheets.LoadClasses() };
+            data.Tiles = sheets.LoadTiles(data.Loot);
+            data.Bosses = sheets.LoadBosses(data.Monsters);
+            data.Story = sheets.LoadStory(data.Loot, data.Bosses);
+            data.Npcs = sheets.LoadNpcs(data.Loot);
+            return data;
+        }
+    }
+
+    sealed class Stage
+    {
+        const int OnPicture = 29000, PixelsPerTile = 16;
+        const ulong Seed = 20261126;
+
+        readonly GameData _data;
+        readonly WorldHost _host;
+        readonly WorldClient _client;
+        readonly Camera _camera;
+        readonly WorldView _view;
+        readonly Player _player;
+        readonly List<Enemy> _dummies = new List<Enemy>();
+        readonly List<Vec2> _places = new List<Vec2>();
+        readonly List<Rgba[]> _film = new List<Rgba[]>();
+        Vec2 _start, _middle;
+        bool _follows;
+        float _tickClock;
+        public readonly int Width, Height;
+        public int MostStamps;
+
+        static readonly System.Reflection.FieldInfo Shown = typeof(WorldView).GetField("_fxShown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        static readonly System.Reflection.FieldInfo Blinded = typeof(World).GetField("_blinded", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        World World => _host.World;
+
+        public Stage(GameData data, string classId, int width, int height)
+        {
+            _data = data;
+            Width = width;
+            Height = height;
+            var config = new HostConfig { MapSize = WorldGenerator.GameSize, MapVersion = WorldGenerator.NewWorldVersion, ViewRange = 30, MaxHazardsPerSnapshot = 64, MaxProjectilesPerSnapshot = 120, MaxSnapshotBytes = 60000 };
+            _host = new WorldHost(Seed, data.Monsters, data.Loot, config, new WorldConfig { EnemyTarget = 0 }, data.Bosses, data.Classes, data.Tiles, npcs: data.Npcs, story: data.Story);
+            _client = new WorldClient("film", "film", data.Monsters, data.Bosses, data.Loot, data.Classes, new[] { classId }, data.Tiles) { Npcs = data.Npcs, Story = data.Story };
+            _host.Receive(1, _client.JoinMessage());
+            for (int i = 0; i < 20 && _client.Status != ClientStatus.Playing; i++) Tick(Vec2.Zero, new Vec2(1, 0));
+            if (_client.Status != ClientStatus.Playing) throw new InvalidOperationException("the player never got in");
+            World.TestGround = true;
+            _player = World.Players[0];
+            World.SetUndying(_player.Id, true);
+            TestKit.SetLevel(_player, data.Classes, data.Loot, 50, TestKit.Build.Points);
+            var melee = data.Classes.Classes.First(c => c.Id == classId);
+            string weapon = classId == "archer" ? "bow" : melee.Weapon == SkillTag.Magic ? "staff" : "sword";
+            foreach (var item in TestKit.BandSet(data.Loot, 3, weapon, Rarity.Common, TestKit.Roll.Middle, 0)) World.WearForTest(_player, item);
+            _camera = new GameObject("Camera").AddComponent<Camera>();
+            _camera.orthographic = true;
+            _camera.orthographicSize = 12;
+            FinisherLetters.Read = style => File.ReadAllBytes(Path.Combine(SkillStage.Root(), "Assets", "_Project", "Resources", "Letters", style + ".bytes"));
+            _view = new WorldView(_client, _camera);
+            _start = OpenGround();
+            Put(_start);
+        }
+
+        // Bare floor out in the wilds, cleared for the film.
+        Vec2 OpenGround()
+        {
+            // The world keeps its tiles to itself: this tool alone clears a floor.
+            var set = typeof(World).GetMethod("SetTile", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            int cx = (int)_player.Position.X + 60, cy = (int)_player.Position.Y;
+            for (int y = cy - 13; y <= cy + 13; y++)
+                for (int x = cx - 14; x <= cx + 14; x++) set.Invoke(World, new object[] { x, y, TileType.Floor });
+            return new Vec2(cx + 0.5f, cy + 0.5f);
+        }
+
+        void Put(Vec2 at)
+        {
+            _player.Position = at;
+            _player.Corrections++;
+        }
+
+        void Tick(Vec2 move, Vec2 aim, bool strike = false, bool roll = false)
+        {
+            // The dummies neither move, strike nor die.
+            for (int i = 0; i < _dummies.Count; i++)
+            {
+                _dummies[i].Position = _places[i];
+                _dummies[i].Health = _dummies[i].MaxHealth;
+                // Blind to the player, they never wind up a blow, whose warning would lie over the film.
+                _dummies[i].State = EnemyState.Idle;
+                _dummies[i].StateTicks = 0;
+                ((Dictionary<int, int>)Blinded.GetValue(World))[_dummies[i].Id] = 1000000;
+            }
+            byte[] input = _client.Step(move, aim, strike, roll);
+            if (input != null) _host.Receive(1, input);
+            _host.Tick();
+            foreach (var sent in _host.TakeOutgoing()) if (sent.Connection == 1) _client.Receive(sent.Data);
+        }
+
+        void Dummies(Vec2 face)
+        {
+            var kind = _data.Monsters.Monsters.First(m => m.Id == "myconid");
+            var side = new Vec2(-face.Y, face.X);
+            foreach (var at in new[] { face * 1.5f, face * 2.6f + side * 0.9f, face * 3.4f - side * 0.7f, face * -2.2f + side * 1.2f })
+            {
+                var dummy = World.SpawnEnemy(kind, _start + at);
+                // A hard blow would else kill them within the tick.
+                dummy.MaxHealth = dummy.Health = 1000000;
+                _dummies.Add(dummy);
+                _places.Add(_start + at);
+            }
+        }
+
+        // What the player does for a while: walks (or stands) facing a way, striking if asked.
+        void Play(float seconds, Vec2 move, Vec2 aim, bool strike = false, bool roll = false, bool shown = true)
+        {
+            int frames = (int)MathF.Round(seconds * SkillStage.Fps);
+            for (int i = 0; i < frames; i++)
+            {
+                const float step = 0.02f;
+                _tickClock += step;
+                while (_tickClock >= World.TickSeconds)
+                {
+                    _tickClock -= World.TickSeconds;
+                    Tick(move, aim, strike, roll);
+                    roll = false;
+                }
+                Time.deltaTime = step;
+                Time.time += step;
+                _client.AdvanceRenderClock(step);
+                _view.UpdateTiles(_client.TakeChangedTiles());
+                var slots = _client.TakeRebuiltSlots();
+                if (slots.Count > 0) _view.RelaySlots(slots);
+                _view.Render(_tickClock / World.TickSeconds, step);
+                MostStamps = Math.Max(MostStamps, (int)Shown.GetValue(_view));
+                // Walking about, the camera goes along, a little behind.
+                if (_follows) _middle += (_client.Position - _middle) * 0.12f;
+                if (!shown) continue;
+                var kept = _camera.transform.position;
+                _camera.transform.position = new Vector3(_middle.X, _middle.Y, kept.z);
+                var drawn = Scene.Draw(_camera, Width, Height, PixelsPerTile, OnPicture, kept - _camera.transform.position);
+                _camera.transform.position = kept;
+                var pixels = new Rgba[Width * Height];
+                for (int p = 0; p < pixels.Length; p++) pixels[p] = new Rgba(drawn[p].r, drawn[p].g, drawn[p].b, 255);
+                _film.Add(pixels);
+            }
+        }
+
+        void Use(string id, Vec2 aim)
+        {
+            var skill = _data.Classes.Skills.First(s => s.Id == id);
+            // The one skill known alone, so it is in the first slot (or is the ultimate).
+            World.RestoreSkills(_player, _data.Classes, new[] { (id, 5) });
+            _player.Mana = 9999;
+            _player.UltimateCooldown = 0;
+            foreach (var known in _player.Skills) _player.ClearCooldown(known);
+            int slot = _player.Skills.ToList().IndexOf(skill);
+            if (!(skill.IsUltimate ? World.UseUltimate(_player.Id, aim) : World.UseSkill(_player.Id, slot, aim))) Console.WriteLine($"  {id}: not used");
+        }
+
+        public List<Rgba[]> Film(string id)
+        {
+            var right = new Vec2(1, 0);
+            var down = new Vec2(-0.7071f, -0.7071f);
+            _middle = _start;
+            Dummies(right);
+            // The dark lifts and the ground settles before the first frame.
+            Play(1.2f, Vec2.Zero, right, shown: false);
+            if (id == "walk")
+            {
+                _follows = true;
+                // Standing, walking, turning, striking, and striking on the move.
+                Play(1.2f, Vec2.Zero, right);
+                Play(0.8f, right * -1, right * -1);
+                Play(0.8f, right, right);
+                Play(0.6f, down, down);
+                Play(0.6f, down * -1, down * -1);
+                Play(1.6f, Vec2.Zero, right, strike: true);
+                Play(1, new Vec2(0, 1), right, strike: true);
+                Play(0.6f, new Vec2(0, -1), new Vec2(0, -1));
+                Play(0.5f, right, right, roll: true);
+                Play(1, Vec2.Zero, right);
+                return _film;
+            }
+            var skill = _data.Classes.Skills.First(s => s.Id == id);
+            float hold = skill.IsUltimate ? 4 : skill.Kind == SkillKind.Buff ? 2.2f : 1.7f;
+            Play(0.5f, Vec2.Zero, right);
+            Use(id, right);
+            Play(hold, Vec2.Zero, right);
+            if (skill.IsUltimate) return _film;
+            // Back in place, and again another way, walking off a quarter of a second after.
+            Put(_start);
+            Play(0.3f, Vec2.Zero, down, shown: false);
+            Play(0.3f, Vec2.Zero, down);
+            Use(id, down);
+            Play(0.24f, Vec2.Zero, down);
+            Play(0.9f, new Vec2(1, 0), down);
+            Play(0.3f, Vec2.Zero, down);
+            return _film;
+        }
+    }
+}

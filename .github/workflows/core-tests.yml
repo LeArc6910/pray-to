@@ -28,6 +28,11 @@ jobs:
       - name: Audit the weapons
         run: dotnet run --project DevTools/ArtPreview -- --only weaponaudit
 
+      # The classes' own motions and effects (Docs/PlayerMotion.md): the lists match the sheets, blows show in time,
+      # effects keep to their pieces and length.
+      - name: Check the class motions and effects
+        run: dotnet run -c Release --project DevTools/ArtPreview/SkillStage -- --check
+
       - name: Keep the pixel art pictures
         uses: actions/upload-artifact@v4
         with:

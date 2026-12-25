@@ -40,7 +40,8 @@ namespace Game.Client
     // by weapon (HeroArt.ClipOf): a sword cuts down, cuts back up and then turns right round in a wide sweep; a bow
     // draws and looses, the third drawn further; a staff is raised and thrust, the third whirled overhead first; a
     // pickaxe chops, swings across and slams; bare hands jab, cross and swing an uppercut.
-    enum HeroMove : byte
+    // The classes' own motions are numbered after these (HeroArt.Skills.cs).
+    enum HeroMove : ushort
     {
         Stand,
         Walk,
@@ -69,6 +70,7 @@ namespace Game.Client
     {
         public HeroGear(HeroWeapon kind, string key, Rgba light, Rgba main, Rgba shade, Rgba gem, Rgba gemDark, string shape = "")
         {
+            Class = null;
             Shape = shape ?? "";
             Kind = kind;
             Key = key;
@@ -79,6 +81,11 @@ namespace Game.Client
             GemDark = gemDark;
         }
 
+        // The same held by one of a class that wears something of its own (HeroArt.Wears: a scabbard).
+        public HeroGear(HeroGear held, string classId) : this(held.Kind, held.Key + "/" + classId, held.Light, held.Main, held.Shade, held.Gem, held.GemDark, held.Shape) => Class = classId;
+
+        // Whose things are drawn with it; null for nobody's.
+        public string Class { get; }
         public HeroWeapon Kind { get; }
         // The weapon's kind (weapon_kinds.csv, Docs/Weapons.md) when it is drawn otherwise than its motions' weapon:
         // a dagger or greatsword swung like a sword, a spear thrust like a staff, a hammer swung like a pick, a crossbow
@@ -400,6 +407,9 @@ namespace Game.Client
             public float Roll;
             // The weapon out of the hand (over a half): a boomerang in flight.
             public float Empty;
+            // The sword in the scabbard at the left hip: how much of its blade (over 0, the weapon lies along the
+            // scabbard and not where Yaw and Pitch say), and the right hand off its hilt (0 to 1).
+            public float Sheathed, Loose;
         }
 
         static Pose Lerp(Pose a, Pose b, float t)
@@ -413,6 +423,7 @@ namespace Game.Client
                 FootR = V3.Lerp(a.FootR, b.FootR, t), FootL = V3.Lerp(a.FootL, b.FootL, t),
                 Yaw = L(a.Yaw, b.Yaw), Pitch = L(a.Pitch, b.Pitch), Both = L(a.Both, b.Both),
                 Draw = L(a.Draw, b.Draw), Arrow = L(a.Arrow, b.Arrow), Glow = L(a.Glow, b.Glow), Shut = L(a.Shut, b.Shut), Tip = L(a.Tip, b.Tip), Roll = L(a.Roll, b.Roll), Empty = L(a.Empty, b.Empty),
+                Sheathed = L(a.Sheathed, b.Sheathed), Loose = L(a.Loose, b.Loose),
             };
         }
 
@@ -461,6 +472,8 @@ namespace Game.Client
             public int Chain;
             public bool Loops;
             public float Length;
+            // A class's own motion that ends at ease (EndsAtEase).
+            public bool AtEase;
         }
 
         struct Stage
@@ -502,7 +515,9 @@ namespace Game.Client
                 bool step = stage.Beat == Beat.Step;
                 float most = (step ? StepPixels : SwingPixels) * 0.97f;
                 int count = Math.Max(1, stage.Least);
-                for (; count < MostFrames; count++)
+                // Drawn from the scabbard or put into it, the blade changes its way at once: that is one frame, not a way.
+                bool drawn = last.Sheathed > 0.001f != stage.To.Sheathed > 0.001f;
+                for (; count < MostFrames && !drawn; count++)
                 {
                     bool smooth = true;
                     var before = last;
@@ -550,7 +565,7 @@ namespace Game.Client
         {
             float length = 0;
             foreach (float s in seconds) length += s;
-            return new Clip { Frames = frames.ToArray(), Seconds = seconds.ToArray(), Beats = beats.ToArray(), Chain = chain, Loops = loops, Length = length };
+            return new Clip { Frames = frames.ToArray(), Seconds = seconds.ToArray(), Beats = beats.ToArray(), Chain = chain, Loops = loops, Length = length, AtEase = false };
         }
 
         // ---- Rest: how each weapon is carried ----
@@ -675,6 +690,7 @@ namespace Game.Client
             if (move == HeroMove.Drink) weapon = HeroWeapon.None;
             _making = weapon;
             var rest = RestOf(weapon);
+            if (IsOwn(move)) return MakeOwn(move, style, rest);
             if (move >= HeroMove.Attack1 && move <= HeroMove.Attack3 && style > HeroStyle.Pick) return KindAttack(style, move - HeroMove.Attack1, rest);
             switch (move)
             {
@@ -1653,6 +1669,7 @@ namespace Game.Client
 
         static Pose Frame(HeroMove move, HeroStyle style, int frame)
         {
+            if (frame >= WalkingFrom) return Blend(move, style, frame);
             var frames = ClipOf(move, style).Frames;
             return frames[Math.Max(0, Math.Min(frames.Length - 1, frame))];
         }
@@ -1699,6 +1716,8 @@ namespace Game.Client
             public float WayX, WayY, Reach, WeaponDepth;
             // Where a bow's string is drawn back to.
             public float NockX, NockY;
+            // The scabbard at the left hip: its mouth, the way it lies from there and how much of its length shows.
+            public float MouthX, MouthY, SheathX, SheathY, SheathReach, SheathDepth, HiltDepth;
             public (float X, float Y, float Depth, float Hip) FootR, FootL;
             public float HipY;
             public int Toe;
@@ -1778,12 +1797,22 @@ namespace Game.Client
             if (shown < 1e-3f) (wx, wy, shown) = (0, -1, 0.5f);
             else (wx, wy) = (wx / shown, wy / shown);
             float reach = MathF.Max(0.25f, MathF.Min(1, shown));
+            SolveSheath(ref rig, pose, carryX, carryY, tfx, tfy, rise);
+            bool sheathed = pose.Sheathed > 0.001f && weapon == HeroWeapon.Sword;
+            if (sheathed) (wx, wy, reach) = (rig.SheathX, rig.SheathY, rig.SheathReach);
             rig.WayX = wx;
             rig.WayY = wy;
             rig.Reach = reach;
 
             bool bow = weapon == HeroWeapon.Bow;
             var grip = bow ? handL : handR;
+            if (sheathed)
+            {
+                float outside = (HiltLong + (1 - Math.Min(1, pose.Sheathed)) * BladeLong) * GearScale * reach;
+                grip = (rig.MouthX - wx * outside, rig.MouthY - wy * outside, rig.HiltDepth);
+                var held = Within(rig.ShoulderR, grip, ArmLong + 2.5f);
+                handR = (held.X + (handR.X - held.X) * pose.Loose, held.Y + (handR.Y - held.Y) * pose.Loose, held.Depth + (handR.Depth - held.Depth) * pose.Loose);
+            }
             // Drawing a bow, the string hand is on the arrow's line behind the bow hand, as far back as it is drawn.
             // Seen from behind (the bow out past the head, away from the viewer) the string hand stays by the cheek, where
             // the head hides the string anyway.
@@ -1797,7 +1826,7 @@ namespace Game.Client
                 handR = Within(rig.ShoulderR, (handR.X + (rig.NockX - handR.X) * on, handR.Y + (rig.NockY - handR.Y) * on, handR.Depth), ArmLong + 1.5f);
             }
             // The other hand on the haft as well.
-            if (pose.Both > 0 && weapon != HeroWeapon.None && !bow)
+            if (pose.Both > 0 && weapon != HeroWeapon.None && !bow && !sheathed)
             {
                 float along = (weapon == HeroWeapon.Sword ? -2 : 4) * GearScale;
                 float tx = handR.X + wx * along * reach, ty = handR.Y + wy * along * reach;
@@ -1808,7 +1837,7 @@ namespace Game.Client
             rig.HandR = handR;
             rig.HandL = handL;
             rig.Grip = grip;
-            rig.WeaponDepth = grip.Depth + wayGy * 4.5f;
+            rig.WeaponDepth = sheathed ? rig.HiltDepth : grip.Depth + wayGy * 4.5f;
 
             (float X, float Y, float Depth, float Hip) Foot(V3 at, float side)
             {
@@ -1854,6 +1883,30 @@ namespace Game.Client
             return rig;
         }
 
+        // How far the hand is from the guard on a sword's hilt and how long its blade is, in the drawing's measures (Weapon).
+        const float HiltLong = 2.6f, BladeLong = 10.4f;
+
+        // Where the scabbard is: thrust through the belt at the left hip, its mouth ahead and its end behind and low,
+        // turning with the trunk.
+        static void SolveSheath(ref Rig rig, Pose pose, float carryX, float carryY, float fx, float fy, float rise)
+        {
+            const float side = -3.5f, ahead = 1.6f, up = 3.6f, yaw = 157 * Deg, pitch = -14 * Deg;
+            float rx = fy, ry = -fx;
+            float gx = carryX + rx * side + fx * ahead, gy = carryY + ry * side + fy * ahead;
+            rig.MouthX = FeetX + gx;
+            rig.MouthY = FeetY - 1 - (up + rise) - gy * 0.45f;
+            float wayF = MathF.Cos(pitch) * MathF.Cos(yaw), wayS = -MathF.Cos(pitch) * MathF.Sin(yaw);
+            float wayX = rx * wayS + fx * wayF, wayGy = ry * wayS + fy * wayF;
+            float x = wayX, y = -wayGy * WeaponDepth - MathF.Sin(pitch), shown = MathF.Sqrt(x * x + y * y);
+            if (shown < 1e-3f) (x, y, shown) = (0, 1, 0.5f);
+            else (x, y) = (x / shown, y / shown);
+            (rig.SheathX, rig.SheathY, rig.SheathReach) = (x, y, MathF.Max(0.45f, MathF.Min(1, shown)));
+            // The hilt stands out before the mouth and the scabbard behind it, so one is this side of the body when the
+            // other is beyond: between them they never swap as the trunk turns a little with each step.
+            rig.SheathDepth = gy + wayGy * 4.5f;
+            rig.HiltDepth = gy - wayGy * 3;
+        }
+
         // How far from the viewer an arm is, for whether it shows in front of the body: mostly where its hand is.
         static float ArmDepth((float X, float Y, float Depth) shoulder, (float X, float Y, float Depth) hand) => shoulder.Depth * 0.3f + hand.Depth * 0.7f;
 
@@ -1892,6 +1945,7 @@ namespace Game.Client
             {
                 var weapon = new PixelImage(Size, Size);
                 Weapon(weapon, gear, rig.Grip.X, rig.Grip.Y, rig.WayX, rig.WayY, rig.Reach, pose, rig.NockX, rig.NockY);
+                if (pose.Sheathed > 0.001f && gear.Kind == HeroWeapon.Sword) HideBlade(weapon, rig);
                 layers.Add((rig.WeaponDepth, 0, weapon));
             }
             var armR = new PixelImage(Size, Size);
@@ -1910,6 +1964,8 @@ namespace Game.Client
                 else Weapon(fistL, gear, rig.HandL.X, rig.HandL.Y, 0, 1, 1, pose, 0, 0);
                 layers.Add((ArmDepth(rig.ShoulderL, rig.HandL), 0, fistL));
             }
+
+            Wear(gear, rig, pose, layers);
 
             // On each side of the body the weapon goes under the arms, so the hand closes over its grip; the arms far
             // one first.
@@ -1939,6 +1995,14 @@ namespace Game.Client
                 if (layer.Depth <= Behind) Stamp(canvas, layer.Image, false);
 
             return pose.Tip != 0 ? Tipped(canvas, pose.Tip) : canvas;
+        }
+
+        // What of a sheathed weapon is past the scabbard's mouth does not show.
+        static void HideBlade(PixelImage weapon, in Rig rig)
+        {
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                    if (weapon.IsSet(x, y) && (x + 0.5f - rig.MouthX) * rig.SheathX + (y + 0.5f - rig.MouthY) * rig.SheathY > 0.3f) weapon[x, y] = default;
         }
 
         static int Round(float value) => (int)MathF.Floor(value + 0.5f);

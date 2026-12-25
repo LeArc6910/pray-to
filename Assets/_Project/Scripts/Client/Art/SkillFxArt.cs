@@ -155,6 +155,24 @@ namespace Game.Client
         // The black-winged apostle's feather along +x, its point to the right (FallenApostleArt.Lair). Size its length,
         // frame 1 a white one.
         Quill,
+
+        // ---- the large pieces of the reworked class effects, for every class (SkillFxArt.Big.cs) ----
+
+        // A blade's whole broad sweep round +x, size its radius, frame from ArcFrame (degrees, how worn, which way).
+        Arc,
+        // The light gone from the floor, size its diameter. For the Ground layer, under a boss's marks.
+        Dusk,
+        // A five petalled flower from above, size its diameter: frames 0 to 3 opening, half, open, coming apart.
+        Bloom,
+        // A swallow flying along +x, size its length: frames 0 to 2 wings wide, drawn in, folded back.
+        Bird,
+        // The moon, size its diameter: frame 0 full, 1 to 5 waning to a thin crescent (its bright side toward -x), 8 only its rim.
+        Luna,
+        // Space cut open along +x, size its length, frame from RentFrame (how wide, which).
+        Rent,
+        // A drift of petals (leaves, flakes, embers by its colours) round +x, a sixth of a turn each way, size its radius:
+        // frames 0 to 3 four scatters. One piece for some two dozen of them, for a storm.
+        Swarm,
     }
 
     // An element's colours, dark to core.
@@ -307,6 +325,13 @@ namespace Game.Client
                 case FxShape.Moon: return Moon(r, size, frame);
                 case FxShape.Bone: return Bone(r, size, frame);
                 case FxShape.Sprig: return Sprig(r, size, frame);
+                case FxShape.Arc: return Arc(Ramp5(ramp), size, frame);
+                case FxShape.Dusk: return Dusk(Ramp5(ramp), size);
+                case FxShape.Bloom: return Bloom(Ramp5(ramp), size, frame);
+                case FxShape.Bird: return Bird(Ramp5(ramp), size, frame);
+                case FxShape.Luna: return Luna(Ramp5(ramp), size, frame);
+                case FxShape.Swarm: return Swarm(Ramp5(ramp), size, frame);
+                case FxShape.Rent: return Rent(Ramp5(ramp), size, frame);
                 case FxShape.Quill: return FallenApostleArt.Plume(size, (frame & 1) == 1);
                 default: return null;
             }
