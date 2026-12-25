@@ -220,8 +220,8 @@ namespace Game.Client
             if (FinisherStage == FinisherBeat.Gather && active is EntityView glowing && _others.TryGetValue(glowing.Id, out var body) && body.Glow != null && body.FlashTime <= 0)
             {
                 float heat = Mathf.Clamp01(since / _finisherTelegraph) * (0.35f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 10)));
-                // The whale keeps its stars: a fainter light over so large a body, and none once its breath is out.
-                if (glowing.Boss?.Id == WhaleId) heat = BreathOf() != null ? 0 : heat * 0.4f;
+                // The whale keeps its stars: a fainter light over so large a body.
+                if (glowing.Boss?.Id == WhaleId) heat *= 0.4f;
                 // Over the whole of such a one it would be a white shape: only just before the last of it.
                 if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 var glow = body.Glow.color;

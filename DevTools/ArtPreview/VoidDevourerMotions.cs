@@ -248,11 +248,10 @@ namespace Game.Client
             TwinBlit(bellies, WhaleCrop(VoidDevourerArt.Belly(104, 225, 0), 0, 0, 104, 225, hall), 660, 0, ground);
             Png.Save(TwinScaled(bellies, 2), Path.Combine(folder, "fx_belly.png"));
 
-            var small = new PixelImage(400, 3 * 70 + 110);
+            var small = new PixelImage(400, 110);
             for (int y = 0; y < small.Height; y++) for (int x = 0; x < small.Width; x++) small[x, y] = ground;
-            for (int frame = 0; frame < 3; frame++) small.Draw(VoidDevourerArt.BreathBand(380, 60, frame * 2), 4, 4 + frame * 70);
-            for (int frame = 0; frame < 3; frame++) small.Draw(VoidDevourerArt.ThroatMark(frame), 4 + frame * 50, 216);
-            small.Draw(VoidDevourerArt.Baleen(), 170, 230);
+            for (int frame = 0; frame < 3; frame++) small.Draw(VoidDevourerArt.ThroatMark(frame), 4 + frame * 50, 6);
+            small.Draw(VoidDevourerArt.Baleen(), 170, 20);
             Png.Save(TwinScaled(small, 3), Path.Combine(folder, "fx_small.png"));
             WhaleWorks(folder);
 

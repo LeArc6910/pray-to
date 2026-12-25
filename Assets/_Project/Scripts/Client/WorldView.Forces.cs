@@ -247,7 +247,6 @@ namespace Game.Client
                 Lay(hand, line.Position, line.Position + way * line.Size, $"fx/clockhand/{kind}/{broad}/{run}/{held}", 8, px => ColossusArt.FloorHand(kind, px, broad, run, held));
                 hand.color = new Color(1, 1, 1, sweep.Live ? held ? 0.8f : 1 : 0.45f);
             }
-            else if (sweep.Live && _bossInView?.Id == WhaleId) DrawStarBreath(Part(parts, 0, DarkOrder + 12), line, way);
             else if (sweep.Live)
             {
                 var band = Part(parts, 0, DarkOrder + 12);

@@ -142,6 +142,7 @@ namespace Game.Client
             if (near > WhaleFxReach) return;
             float degrees = hazard.Direction.Angle * Mathf.Rad2Deg, tell = lands - Time.time;
             var way = WayOf(degrees);
+            if (GalaxyWarned(hazard, beat, at, degrees, lands, tell)) return;
             switch (BeatKind(beat))
             {
                 case "point":

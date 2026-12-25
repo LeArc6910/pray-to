@@ -46,7 +46,6 @@ namespace Game.Client
             public bool PartsMet, Full;
             public float LostAt = -10;
             public (float Since, BossState State) Cued;
-            public float BreathedAt = -10;
             // When its body was first missing from the view.
             public float LeftAt = -1;
             public int Drawn;
@@ -127,14 +126,6 @@ namespace Game.Client
             return _whales[body] = whale;
         }
 
-        // Its breath is still going round while it lies there spent (HazardShape.Sweep).
-        HazardState? BreathOf()
-        {
-            foreach (var view in _client.Hazards())
-                if (view.State.Shape == HazardShape.Sweep && view.State.Sweep.Live && BlowOf(view.State).Attack == "star_breath") return view.State;
-            return null;
-        }
-
         // Its warning is over when it sets out from the edge of the void, a second before it is on anyone: the lane stays
         // lit, whole and unblinking, until it has passed.
         void LightLane(Whale whale, BossState state)
@@ -201,13 +192,6 @@ namespace Game.Client
                 case BossState.Recover when attack != null && blow != WhaleMotion.Pass && since < VoidDevourerArt.BlowSeconds(blow): (motion, at) = (blow, since); break;
             }
             if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
-            // The breath goes round for seconds after it is let go: its head goes with it, its mouth held wide.
-            if (body.BossState != BossState.Telegraph && body.BossState != BossState.Charge && body.BossState != BossState.Stun && body.BossState != BossState.Roar && BreathOf() is HazardState breath)
-            {
-                (motion, at) = (WhaleMotion.Breath, Mathf.Min(0.4f, since));
-                facing = breath.Direction;
-                whale.BreathedAt = Time.time;
-            }
             if ((motion == WhaleMotion.Idle || motion == WhaleMotion.Stun) && Time.time - whale.LostAt < 0.6f) (motion, at) = (WhaleMotion.PartLost, (Time.time - whale.LostAt) / 0.6f);
 
             bool fresh = motion != whale.Motion || body.Shape.sprite != whale.Skin;
@@ -530,13 +514,6 @@ namespace Game.Client
             {
                 switch (id)
                 {
-                    case "star_breath":
-                        AddFlash(at + way * 2.6f, 2.4f, WhaleStar, FlashKind.Impact);
-                        Shockwave(at + way * 2, 5, WhaleGlow, bold: true);
-                        ScreenFlash(Faded(WhaleStar, 0.22f), 0.15f);
-                        Shake(0.3f, 0.08f);
-                        Hear(Sound.WhaleBreath, at, 1);
-                        return true;
                     case "isle_crash":
                         // Burnt faint: it is as wide as an isle, and full it hid the whale coming down in it.
                         BlastLanded(hazard, FxRamp.Night, light: false, strength: 0.4f);
@@ -551,6 +528,7 @@ namespace Game.Client
                 }
                 return false;
             }
+            if (id == "star_breath" && GalaxyLanded(hazard, beat, at, once)) return true;
             switch (BeatKind(beat))
             {
                 case "point":
@@ -587,14 +565,14 @@ namespace Game.Client
                     Hear(Sound.WhaleGulp, at + way * (hazard.Size / 2), 0.7f);
                     return true;
                 case "jaw":
-                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, strength: 0.4f);
+                    FaintBlast(hazard, FxRamp.Night, 0.3f, light: true);
                     if (!once) return true;
                     ScreenFlash(new Color(0.02f, 0.05f, 0.2f, 0.4f), 0.25f);
                     Shake(0.45f, 0.1f);
                     Hear(Sound.WhaleSnap, new Vector3(_seaMiddle.X, _seaMiddle.Y, 0), 1);
                     return true;
                 case "gulp":
-                    BlastLanded(hazard, FxRamp.Night, sparks: false, chunks: false, wave: false, light: false, strength: 0.4f);
+                    FaintBlast(hazard, FxRamp.Night, 0.3f);
                     AddFlash(at + way * (hazard.Size / 2), 4, WhaleStar, FlashKind.Vortex);
                     Shake(0.3f, 0.06f);
                     Hear(Sound.WhaleGulp, at + way * (hazard.Size / 2), 1);
@@ -1055,20 +1033,6 @@ namespace Game.Client
         {
             if (_throatMark == null || _throatSeen == Time.frameCount) return;
             _throatMark.enabled = _throatBack.enabled = _throatFill.enabled = false;
-        }
-
-        // The band of its breath (DrawSweep): stars streaming out of its mouth.
-        void DrawStarBreath(SpriteRenderer band, HazardState line, Vec2 way)
-        {
-            int frame = Mathf.FloorToInt(Time.time * 14) % VoidDevourerArt.BreathFrames;
-            int wide = Mathf.Max(3, Mathf.RoundToInt(line.Width * Sprites.PixelsPerUnit));
-            var from = line.Position + way * 2.2f;
-            Lay(band, from, line.Position + way * line.Size, $"whale/breath/{wide}/{frame}", 8, px => VoidDevourerArt.BreathBand(px, wide, frame));
-            band.sortingOrder = DarkOrder + 12;
-            band.color = Color.white;
-            if (Random.value > Time.deltaTime * 30) return;
-            var spot = from + way * Random.Range(0f, line.Size - 3);
-            Chips(new Vector3(spot.X, spot.Y, 0), new Vector3(way.X, way.Y, 0), FxRamp.Cold, 1, 26, 60);
         }
 
         // The view stands back from something this big while it fights (ViewScale), less where the player asked for no

@@ -67,6 +67,9 @@ namespace Game.Client
                 case "star_scatter/spout":
                 case "star_scatter/core":
                 case "star_scatter/core2": (wind, blow) = (WhaleMotion.ScatterWind, WhaleMotion.Scatter); return true;
+                case "star_breath/breath1": (wind, blow, most) = (WhaleMotion.BreathWind, WhaleMotion.Breath, 1.2f); return true;
+                case "star_breath/breath2":
+                case "star_breath/breath3": (wind, blow) = (WhaleMotion.BreathWind, WhaleMotion.Breath); return true;
                 case "world_swallow/jaw": (wind, blow) = (WhaleMotion.WorldWind, WhaleMotion.World); return true;
                 case "world_swallow/jaw2":
                 case "world_swallow/jaw3":
