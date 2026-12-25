@@ -71,13 +71,25 @@ namespace Game.Client
             Directory.CreateDirectory(folder);
             var clock = Stopwatch.StartNew();
             var stage = new Stage(data, boss) { Wide = options.ContainsKey("--wide") };
+            // The vein eater with one ore in him (--ore iron, crystal or coal), in its own phase if the attack is in it, or else in
+            // the first one he can have eaten it in.
+            if (options.TryGetValue("--ore", out string ore)) stage.Ore = Enum.Parse<VeinOre>(ore, true);
+            // The vein broken first in his raid from below, as a player would (--crack iron, crystal or coal), and one try alone
+            // (--take 0 and on), so that several can be filmed beside one another.
+            if (options.TryGetValue("--crack", out string crack)) stage.Crack = Enum.Parse<VeinOre>(crack, true);
+            if (options.TryGetValue("--take", out string take)) stage.Only = int.Parse(take);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
             stage.Portrait = options.ContainsKey("--portrait");
             stage.Wide |= stage.Portrait;
             stage.Announce = options.ContainsKey("--announce");
             // (The phases only go up, so what a floor shows is taken in its phase's turn.)
-            var films = attacks.Select(a => (Phase: a.Attack.Phases.Count == 0 ? 1 : a.Attack.Phases.Min(), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
+            // He is born with iron; from the second phase the two ores he lacks stand as veins, so any of them can be in him.
+            int met = stage.Ore == VeinOre.None || stage.Ore == VeinOre.Iron ? 1 : 2;
+            int First(BossAttack a) => a.Phases.Count == 0 || a.Phases.Contains((int)stage.Ore) ? Math.Max(1, (int)stage.Ore) : a.Phases.Where(q => q >= met).DefaultIfEmpty(a.Phases.Min()).Min();
+            // An attack he no longer has once that ore can be in him is left out.
+            attacks = attacks.Where(a => First(a.Attack) >= met).ToList();
+            var films = attacks.Select(a => (Phase: First(a.Attack), a.Body, a.Attack, Show: (Id: (string)null, Name: (string)null, Phase: 0)))
                 .Concat(shows.Select(d => (d.Phase, Body: boss, Attack: (BossAttack)null, Show: d))).OrderBy(f => f.Phase);
             foreach (var (from, body, attack, show) in films)
             {
@@ -87,7 +99,7 @@ namespace Game.Client
                     Save(stage.Show(show.Id, show.Phase), show.Id, show.Name);
                     continue;
                 }
-                int phase = options.TryGetValue("--phase", out string p) ? int.Parse(p) : attack.Phases.Count == 0 ? 1 : attack.Phases.Min();
+                int phase = options.TryGetValue("--phase", out string p) ? int.Parse(p) : First(attack);
                 var film = stage.Film(body.Id, attack, phase, before.TryGetValue(attack.Id, out string first) ? first : null);
                 if (film == null)
                 {
@@ -123,7 +135,7 @@ namespace Game.Client
                 if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, id + ".png"));
                 if (film.Hits > 0) hit++;
                 Console.WriteLine($"{id} {name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
-                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다)" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
+                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다: {string.Join(", ", film.When)})" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
             }
         }
 

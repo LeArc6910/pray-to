@@ -914,6 +914,11 @@ namespace Game.Client
                     .Select(f => S(pose, f, VeinEaterArt.FrameSeconds(pose, f), phase, false,
                         f == VeinEaterArt.StrikeFrame(pose) ? (fromStrike ? MotionCheck.Kind.Cut : MotionCheck.Kind.Strike) : VeinEaterArt.Swinging(pose, f) ? (pose == VeinPose.Rise ? MotionCheck.Kind.Air : MotionCheck.Kind.Swing) : MotionCheck.Kind.Normal));
             IEnumerable<MotionCheck.Step> Rest(int phase = 1) => new[] { S(VeinPose.Idle, 0, 0.4f, phase) };
+            MotionCheck.Step Hidden(MotionCheck.Step step, int i)
+            {
+                if (i == 0) step.Kind = MotionCheck.Kind.Cut;
+                return step;
+            }
             var rows = new[]
             {
                 Run(VeinPose.Walk, 0.1f).Concat(Run(VeinPose.Walk, 0.1f)),
@@ -933,8 +938,13 @@ namespace Game.Client
                 // The entrance (arenas.csv, 3.2 s): asleep under its mound, then up through the floor.
                 new[] { S(VeinPose.Emerge, 0, 0.6f) }.Concat(Enumerable.Range(0, VeinEaterArt.FramesOf(VeinPose.Emerge))
                     .Select(f => S(VeinPose.Emerge, f, 0.1f, 1, false, VeinEaterArt.Emerging(f) ? MotionCheck.Kind.Air : MotionCheck.Kind.Normal))).Concat(Rest()),
+                // Under the floor most of the time (out of sight at both ends of it), and out of breath where he comes out (2026-12-24).
+                Rest().Concat(Run(VeinPose.Sink, 0.1f, kind: MotionCheck.Kind.Air)).Concat(Run(VeinPose.Dig, 0.08f).Select(Hidden)).Concat(Run(VeinPose.Dig, 0.08f)).Concat(Blow(VeinPose.Rise).Select(Hidden)).Concat(Rest()),
+                Rest().Concat(Run(VeinPose.Pant, 0.18f)).Concat(Run(VeinPose.Pant, 0.18f)).Concat(Rest()),
+                // Broken by a finisher that struck nobody.
+                Rest().Concat(Run(VeinPose.Broken, 0.08f)).Concat(Rest()),
             };
-            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter" },
+            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter", "dig", "pant", "broken" },
                 rows.Select(r => r.ToList()).ToArray(), arena, VeinEaterArt.Width, VeinEaterArt.Height, 8);
         }
 

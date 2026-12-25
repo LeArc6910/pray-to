@@ -3797,6 +3797,9 @@ namespace Game.Client
                 json.Field("veins", world.Props.Count(p => p.Kind == PropKind.Vein));
                 json.Field("pillarsShown", root.PropsShownOf(PropKind.Pillar));
                 json.Field("veinsShown", root.PropsShownOf(PropKind.Vein));
+                // The vein eater's open tunnels and the ore on his beetles' backs (WorldView.VeinEater.cs).
+                json.Field("trenchesShown", root.TrenchTiles);
+                json.Field("loadsShown", root.LoadsShown);
                 json.Field("shadesShown", root.ShadesShown);
                 json.Field("bossAway", fighting?.Away ?? false);
                 json.Field("bossShots", world.Projectiles.Count(p => !p.Friendly && fighting != null && p.Source == fighting.Id));

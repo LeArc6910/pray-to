@@ -213,6 +213,8 @@ namespace Game.Client
         VoidStar, VoidStarBreak, VoidFold, VoidSteps, VoidMaw, VoidMawOpen, VoidHollow,
         // The shrine samurai's hanging cuts (BossFx.ShrineSamurai.cs): the line left in the air, the line opened, and its blossom blown on.
         SamuraiHang, SamuraiOpen, SamuraiGust,
+        // The ore the vein eater has in him over all of a beat (BossFx.VeinEater.cs), and the mine's own roof.
+        VeinIron, VeinCrystal, VeinCoal, VeinRoof, VeinLump, VeinDig, VeinBurst, VeinSpray, VeinFall, VeinClaw,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -357,7 +359,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !SamuraiCuts(fx, c, t, o, out life) && !VeinOres(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

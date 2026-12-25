@@ -59,7 +59,7 @@ namespace Game.Core
                         return new SamuraiSheath();
 
                     case "vein_eater":
-                        return null;
+                        return new VeinBelly();
 
                     case "lava_titan":
                         return null;
@@ -125,6 +125,8 @@ namespace Game.Core
             public virtual void Landed(Hazard hazard, BossBeat beat, int run) { }
             public virtual void Work(List<Player> fighters) { }
             public virtual void Forget() { }
+            // Its things for the phase stand (World.PlaceProps): as it wakes and at each new phase.
+            public virtual void Placed() { }
         }
 
         BossDevice DeviceOf(Boss boss)

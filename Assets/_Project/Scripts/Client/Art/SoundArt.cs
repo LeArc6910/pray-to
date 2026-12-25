@@ -361,6 +361,16 @@ namespace Game.Client
         SamuraiSlide,
         SamuraiClick,
         SamuraiOpen,
+        // The ore in the vein eater (VeinEaterSound.cs).
+        VeinIron,
+        VeinCrystal,
+        VeinCoal,
+        VeinSwallow,
+        VeinDig,
+        VeinFall,
+        VeinSlab,
+        VeinTimber,
+        VeinLamp,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -500,6 +510,15 @@ namespace Game.Client
                 case Sound.SamuraiSlide: return SamuraiSlide();
                 case Sound.SamuraiClick: return SamuraiClick();
                 case Sound.SamuraiOpen: return SamuraiOpen();
+                case Sound.VeinIron: return VeinIron();
+                case Sound.VeinCrystal: return VeinCrystal();
+                case Sound.VeinCoal: return VeinCoal();
+                case Sound.VeinSwallow: return VeinSwallow();
+                case Sound.VeinDig: return VeinDig();
+                case Sound.VeinFall: return VeinFall();
+                case Sound.VeinSlab: return VeinSlab();
+                case Sound.VeinTimber: return VeinTimber();
+                case Sound.VeinLamp: return VeinLamp();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

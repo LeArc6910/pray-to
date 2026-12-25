@@ -245,6 +245,7 @@ namespace Game.Core
             if (vein == null || Vec2.Distance(vein.Position, boss.Position) > vein.Radius + boss.Definition.Radius + EatReach) return;
             _props.Remove(vein);
             _events.Add(new SimEvent(SimEventType.Impact, boss.Id, amount: 4, position: vein.Position));
+            if (vein.Order > 0) ForceOre(boss, (VeinOre)vein.Order);
             Enrage(boss);
         }
 

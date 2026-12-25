@@ -106,10 +106,9 @@ namespace Game.Core.Tests
             Assert.IsFalse(table.Seen(boss.Id).AimsRound, "nothing is aimed once the shots are out");
         }
 
-        // The rocks a burrow or a leap flings (0.114.0): the angle is settled as the wind-up begins like a burst's, and
+        // The rocks a leap flings (0.114.0): the angle is settled as the wind-up begins like a burst's, and
         // they leave from where the boss comes down. The client hears the angle and finds the spot (the circle the
         // boss marked), so its lines are the ways the rocks go; the rocks themselves fly as they did.
-        [TestCase("vein_eater", "burrow")]
         [TestCase("vein_eater", "quake")]
         public void ALeapsRocksLeaveWhereAndAsTheWindUpSaidTheyWould(string bossId, string attackId)
         {
@@ -128,7 +127,11 @@ namespace Game.Core.Tests
             Assert.Less(Vec2.Distance(boss.LandAt, down.Value), 0.02f, "and it is where the host will put it");
 
             var before = new HashSet<int>(table.World.Projectiles.Select(p => p.Id));
-            for (int i = 0; i < 10 * World.TicksPerSecond && boss.State == BossState.Telegraph; i++) table.Tick();
+            for (int i = 0; i < 10 * World.TicksPerSecond && boss.State == BossState.Telegraph; i++)
+            {
+                table.Player.Health = 100000; // what comes up under them before it (the vein eater's mounds) does not end the fight
+                table.Tick();
+            }
             var rocks = table.World.Projectiles.Where(p => !before.Contains(p.Id) && p.Source == boss.Id).ToList();
             int count = boss.Attack.Count;
             Assert.AreEqual(count, rocks.Count);

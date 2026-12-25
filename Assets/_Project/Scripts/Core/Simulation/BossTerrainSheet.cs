@@ -89,6 +89,9 @@ namespace Game.Core
         // A flagstone the black knight has heaved up on end (World.BlackKnight.cs): it falls over at a later beat, and
         // broken before that it leaves a gap.
         Slab,
+        // The ore in the vein eater's belly (Order which, VeinOre; a vein's Order says which it is of): goes where he goes,
+        // only to be seen (World.VeinEater.cs).
+        Lode,
     }
 
     // What a boss's interlude asks (R4a, interlude column): its eggs broken before they hatch, or its legion's charges

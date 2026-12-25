@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core;
 
 namespace Game.Client
 {
@@ -30,6 +31,12 @@ namespace Game.Client
         // Its entrance (2026-11-17, Docs/Bosses.md 입장 연출): under the floor with only a low mound to show for it,
         // the mound heaving, then up through it tall with the drills high, a roar, and down to rest.
         Emerge,
+        // Digging along half in the ground, a heap of earth pushed up ahead of him and the ore on his back standing out.
+        Dig,
+        // Where he has come up: the drills hanging, his back heaving for breath.
+        Pant,
+        // Broken by a finisher that struck nobody: down on its drills, its head hung, for as long as the stun has it.
+        Broken,
     }
 
     // The vein eater of the mining village (2026-11-12): a hulking armoured mole with drill claws and orange ore
@@ -37,7 +44,7 @@ namespace Game.Client
     // (Docs/ArtSources.md, $0.28 in all); every pose is made from those in code by leaning, squashing, lifting and
     // sinking them, and by drawing a rock, dust or the ore's glow over them. The picture is 40 by 39 pixels on a
     // canvas with room above it for a leap.
-    static class VeinEaterArt
+    static partial class VeinEaterArt
     {
         public const int Width = 66;
         public const int Height = 76;
@@ -617,11 +624,17 @@ namespace Game.Client
             VeinPose.Idle => 4,
             VeinPose.Walk => 8,
             VeinPose.Rush => 8,
+            VeinPose.Dig => 8,
+            VeinPose.Pant => 8,
+            VeinPose.Broken => BrokenFall + 8,
             VeinPose.Leap => 18,
             VeinPose.Roar => RoarRise + 4,
             VeinPose.Emerge => 32,
             _ => 12,
         };
+
+        // The frames in which it goes down as it breaks, before it only heaves for breath there.
+        public const int BrokenFall = 8;
 
         // The entrance's frames: the whole of it, or seen before, from where it bursts up.
         public static (int From, int To) EnterFrames(bool again) => (again ? 12 : 0, FramesOf(VeinPose.Emerge) - 1);
@@ -688,6 +701,20 @@ namespace Game.Client
                     // Running: the drills swept back, the legs going fast.
                     return V(1, -3, lean: 7, stretch: -0.1f - 0.02f * (1 - System.Math.Abs(c)), stepA: 3 * s, stepB: -3 * s,
                         liftA: 2 * System.Math.Max(0, c), liftB: 2 * System.Math.Max(0, -c));
+                case VeinPose.Dig:
+                    // One drill, then the other, tearing at the earth in front.
+                    return V(5 + 5 * s, 4 + 2 * c, spread: 2, lean: 4, sink: 17 + c, raiseB: 5 - 5 * s, reachB: 4 - 2 * c, mound: 21, moundHeight: 9 + s);
+                case VeinPose.Pant:
+                {
+                    float breath = 0.5f - 0.5f * c;
+                    return V(-3 + 2 * breath, 2, lean: 3 - 2 * breath, stretch: -0.09f + 0.09f * breath);
+                }
+                case VeinPose.Broken:
+                {
+                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, V(6, -3, spread: 5, lean: -5, stretch: 0.06f)), (0.55f, V(-5, 5, lean: 8, stretch: -0.3f)), (1, V(-7, 5, spread: 3, lean: 7, stretch: -0.24f, stepB: -2)));
+                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / 8f * 2 * System.Math.PI);
+                    return V(-7 + breath, 5, spread: 3, lean: 7 - 1.5f * breath, stretch: -0.24f + 0.07f * breath, stepB: -2);
+                }
                 case VeinPose.Sink:
                 {
                     // Digging in, drill after drill, going down into the earth.
@@ -863,7 +890,7 @@ namespace Game.Client
         // One frame. A wind-up runs frame 0..5 through its telegraph, a follow-through (Swipe, Throw, Rise, Pound)
         // 0..2, a walk or a run 0..3, sinking 0..3, a leap 0 crouched and 1..3 rising (and 0..1 breathing at rest);
         // phase 3 burns its ore hot; rage turns it red (the frenzy). Faces right; WorldView flips it for the left.
-        public static PixelImage Draw(BossView view, VeinPose pose, int frame, int phase, bool rage) => Render(view, pose, frame, phase, rage, out _);
+        public static PixelImage Draw(BossView view, VeinPose pose, int frame, int phase, bool rage, VeinOre ore = VeinOre.None) => Render(view, pose, frame, phase, rage, out _, ore);
 
         // Where the two drill arms (the middle of each) and the body's edges are in a frame: for the preview's check that
         // nothing jumps from one frame to the next.
@@ -900,7 +927,7 @@ namespace Game.Client
 
         // One frame. Phase 3 burns its ore hot; rage turns it red (the frenzy); rearing for the cave-in, the quake or bursting
         // up out of the floor heats it. Faces right; WorldView flips it for the left.
-        static PixelImage Render(BossView view, VeinPose pose, int frame, int phase, bool rage, out Joints joints)
+        static PixelImage Render(BossView view, VeinPose pose, int frame, int phase, bool rage, out Joints joints, VeinOre ore = VeinOre.None)
         {
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
             var p = PoseOf(pose, frame);
@@ -939,7 +966,9 @@ namespace Game.Client
                     if (c.A == 0) continue;
                     if (IsOre(c))
                     {
-                        if (rage) c = c.Mix(Rage, 0.7f);
+                        // What he has eaten shows on his back (VeinEaterArt.Beats.cs); the heat of a wind-up lights it.
+                        if (ore != VeinOre.None) c = OreShade(c, ore, sx, sy, frame).Mix(ore == VeinOre.Crystal ? CrystalShades[3] : Hot, heated || rage ? 0.35f : 0);
+                        else if (rage) c = c.Mix(Rage, 0.7f);
                         else if (phase >= 3) c = c.Mix(Hot, 0.55f);
                         else if (heated) c = c.Mix(Hot, 0.35f);
                     }

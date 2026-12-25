@@ -226,7 +226,11 @@ namespace Game.Core
         void PlaceProps(Boss boss)
         {
             var given = boss.Phase < boss.Definition.PropsByPhase.Count ? boss.Definition.PropsByPhase[boss.Phase] : null;
-            if (given == null) return;
+            if (given == null)
+            {
+                DeviceOf(boss)?.Placed();
+                return;
+            }
             _props.RemoveAll(p => p.Owner == boss.Id);
             var kinds = given.SelectMany(g => Enumerable.Repeat(g.Kind, g.Count)).ToList();
             float turn = new GameRandom(_forageSeed + (ulong)Tick, stream: 2000 + (ulong)boss.Id).NextFloat() * 2 * MathF.PI;
@@ -248,6 +252,7 @@ namespace Game.Core
                 _props.Add(new BossProp(_nextId++, boss.Id, kinds[i], at, radius, PropHealthFor(boss, kinds[i]))
                     { Order = kinds[i] == PropKind.Plate ? ++plates : 0, Lit = lamp });
             }
+            DeviceOf(boss)?.Placed();
         }
 
         // A boss's shot that meets a pillar of its own stops there.

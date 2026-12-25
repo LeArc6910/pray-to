@@ -11,6 +11,8 @@ namespace Game.Client
     sealed class Film
     {
         public int Width, Height, Hits;
+        // When each blow struck it, and what.
+        public readonly List<string> When = new List<string>();
         public List<(Rgba[] Pixels, int Centiseconds)> Frames = new List<(Rgba[], int)>();
 
         // Every sixth frame side by side, to look a film over at a glance.
@@ -166,7 +168,7 @@ namespace Game.Client
             Film best = null;
             _walls = _wallsDrawn = _edges = _edgesDrawn = false;
             // From each place looking mostly at the next landing, then weighing them all alike, then only at where the marks are.
-            for (int i = 0; i < Tries * Fades.Length; i++)
+            for (int i = Math.Max(0, Only); i < (Only < 0 ? Tries * Fades.Length : Only + 1); i++)
             {
                 var film = Take(bodyId, attack, phase, i / Fades.Length, before, Fades[i % Fades.Length]);
                 if (film == null) return best;
@@ -182,10 +184,22 @@ namespace Game.Client
         public bool Portrait;
         // A finisher from its name on, the second before its warning too (--announce).
         public bool Announce;
+        // As an upright phone shows it: the player in the middle and the sides cut off (--portrait).
+        public bool Portrait;
+        // A finisher from its name on, the second before its warning too (--announce).
+        public bool Announce;
+
+        // What the vein eater has in him for the take (World.VeinEater.cs); none leaves it to the phase.
+        public VeinOre Ore;
+        // The vein broken first in his finisher (World.ForceCrack), this long after its name; and which try to film, if only one.
+        public VeinOre Crack;
+        public int Only = -1;
+        const float CrackSeconds = 3.6f;
 
         Film Take(string bodyId, BossAttack attack, int phase, int nth, string before, float fade)
         {
             var actor = Prepare(bodyId, attack, phase, nth);
+            if (Ore != VeinOre.None) World.ForceOre(actor, Ore);
             if (before != null) Play(before);
             bool wide = Wide || attack.Warning == AttackWarning.Strong || attack.Joint || attack.Shape == AttackShape.Wave || attack.Shape == AttackShape.Swarm || attack.Shape == AttackShape.Close || attack.Shape == AttackShape.Half;
             _width = (wide ? 32 : 24) * PixelsPerTile;
@@ -220,8 +234,10 @@ namespace Game.Client
             for (int i = 0; i < ((attack.Shape == AttackShape.Swarm ? MostSeconds + 4 : Math.Max(MostSeconds, whole + 2)) + DownSeconds) * FramesPerSecond && quiet < tail * FramesPerSecond; i++)
             {
                 if (Dial && _boss.Phase >= 3) _boss.ClockTick = World.Tick;
+                if (Crack != VeinOre.None && i == (int)(CrackSeconds * FramesPerSecond)) World.ForceCrack(actor, Crack);
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
-                bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond;
+                // With the iron broken nothing is marked for a moment in the middle of it: it is not over yet.
+                bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond || Crack != VeinOre.None && actor.Attack?.Id == attack.Id && i < (whole + 1) * FramesPerSecond || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond;
                 begun |= busy;
                 quiet = busy ? 0 : quiet + 1;
             }
@@ -369,7 +385,11 @@ namespace Game.Client
                 int before = World.HitCount(_player.Id);
                 Tick(move, aim, roll);
                 // Bad ground biting at who walks it (the plague marshal's rot) is not a blow it failed to get out of.
-                film.Hits += World.HitsOn(_player.Id).TakeLast(World.HitCount(_player.Id) - before).Count(h => h.Raw > _least);
+                foreach (var hit in World.HitsOn(_player.Id).TakeLast(World.HitCount(_player.Id) - before).Where(h => h.Raw > _least))
+                {
+                    film.Hits++;
+                    film.When.Add($"{film.Frames.Count / (float)FramesPerSecond:0.0}초 {hit.What} {hit.Kind}");
+                }
             }
             Time.deltaTime = seconds;
             Time.time += seconds;

@@ -706,7 +706,7 @@ namespace Game.Core
             {
                 boss.ChargesLeft = attack.Shape == AttackShape.Charge || attack.Shape == AttackShape.Pass ? Math.Max(0, attack.Count - 1) : 0;
                 // Raging, every blow that can comes once more (R2, BossRage); not a finisher.
-                boss.RepeatsLeft = attack.Repeat + (boss.Raging && attack.CanRepeat && attack.Warning != AttackWarning.Strong ? 1 : 0);
+                boss.RepeatsLeft = attack.Repeat + (boss.Raging && attack.CanRepeat && attack.Beats.Count == 0 && attack.Warning != AttackWarning.Strong ? 1 : 0);
                 if (attack.Hop && boss.Awakening >= FourthCutAwakening) boss.RepeatsLeft++;
                 boss.ShedRun = 0;
                 // The wall run comes out width times, one after another (R2b).
@@ -1487,6 +1487,8 @@ namespace Game.Core
             }
             boss.State = BossState.Recover;
             boss.StateTicks = Ticks(attack.Cooldown * Tempo(boss.Phase));
+            // What the run set off (BossBeats.cs) comes down before it moves on.
+            if (attack.Shape == AttackShape.Charge && boss.Score != null) boss.StateTicks = Math.Max(boss.StateTicks, (int)BeatsLeft(boss) + Ticks(attack.Cooldown));
         }
 
         // Bosses stay in their arena so a fight cannot be dragged off through the caves.

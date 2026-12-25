@@ -149,6 +149,7 @@ namespace Game.Client
             var pose = VeinPose.Idle;
             int frame = Mathf.FloorToInt(Time.time * 2.4f) % VeinEaterArt.FramesOf(VeinPose.Idle);
             bool rage = false;
+            TrackVeinStrokes();
             int Through(VeinPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * VeinEaterArt.FramesOf(p)), 0, VeinEaterArt.FramesOf(p) - 1);
             // The blow after a wind-up, and the wind-up itself (2026-11-13, more frames: VeinEaterArt.FramesOf).
             VeinPose BlowOf(AttackShape shape) => shape switch
@@ -167,7 +168,30 @@ namespace Game.Client
                 // Asleep under its mound; woken, up through the floor (VeinPose.Emerge, Docs/Bosses.md 입장 연출).
                 (pose, frame) = (VeinPose.Emerge, EnterFrame(body, VeinEaterArt.EnterFrames(body.EntersAgain)));
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (body.BossState == BossState.Stun)
+            {
+                // Broken by its own finisher: down, then heaving for breath until the stun lets go.
+                float down = VeinEaterArt.BrokenFall * 0.05f;
+                pose = VeinPose.Broken;
+                frame = since < down ? Mathf.FloorToInt(since / 0.05f) : VeinEaterArt.BrokenFall + Mathf.FloorToInt((since - down) / 0.15f) % (VeinEaterArt.FramesOf(pose) - VeinEaterArt.BrokenFall);
+            }
+            else if ((body.BossState == BossState.Recover || body.BossState == BossState.Approach || body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Beats)
+                     && VeinStrokePose(ref sector, ref pose, ref frame))
+            {
+                // The drills up and down again for every beat (WorldView.VeinEater.cs).
+            }
+            else if (moving && body.BossState == BossState.Approach)
+            {
+                // He does not walk to anyone: down into the earth, and along with only his back out of it.
+                int down = Mathf.FloorToInt(body.Walked / 0.03f) + 1;
+                (pose, frame) = down < 7 ? (VeinPose.Sink, down) : (VeinPose.Dig, VeinEaterArt.DigFrame(Time.time));
+            }
+            else if (body.BossState == BossState.Recover && attack?.Shape == AttackShape.Beats)
+            {
+                // Out of the ground and out of breath.
+                (pose, frame) = (VeinPose.Pant, Mathf.FloorToInt(Time.time * 10) % VeinEaterArt.FramesOf(VeinPose.Pant));
+            }
+            else if (moving && (body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 // Walking: a stride each way about every tile and a bit at its pace.
                 pose = VeinPose.Walk;
@@ -290,11 +314,12 @@ namespace Game.Client
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 300000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 4 + (rage ? 2 : 0) + (turned ? 1 : 0);
+            var ore = VeinOreNow(body.BossPhase);
+            int code = 300000 + (((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 4 + (int)ore) * 4 + (rage ? 2 : 0) + (turned ? 1 : 0);
             if (code == body.Frame) return;
             body.Frame = code;
-            string key = $"vein/{view}/{pose}/{frame}/{phase}/{rage}";
-            System.Func<PixelImage> draw = () => VeinEaterArt.Draw(view, pose, frame, phase, rage);
+            string key = $"vein/{view}/{pose}/{frame}/{phase}/{rage}/{ore}";
+            System.Func<PixelImage> draw = () => VeinEaterArt.Draw(view, pose, frame, phase, rage, ore);
             body.Shape.sprite = Sprites.Standing(key, draw);
             body.Glow.sprite = Sprites.Standing(key + "/white", () => draw().Silhouette());
             body.Shape.flipX = turned;
@@ -333,13 +358,13 @@ namespace Game.Client
                         // leaves no shadow.
                         if (progress >= 0.35f) body.Shadow.enabled = false;
                         if (puff && progress < 0.4f) Bits(feet, Vector3.up, DirtColor, 4);
-                        if (progress >= 0.3f && LandingOf(attack, out var land))
+                        if (progress >= 0.3f)
                         {
-                            float run = Mathf.Clamp01((progress - 0.3f) / 0.55f);
-                            var at = Vector3.Lerp(feet, land, run);
+                            // Along the tunnel he is digging, bend by bend.
+                            var at = TunnelHead(feet);
                             ShowMound(body, at);
                             mounded = true;
-                            if (puff) Kick(at, Vector3.up, DirtColor, 2);
+                            if (puff) Bits(at, Vector3.up, DirtColor, 3);
                         }
                         break;
                     case AttackShape.Leap:
@@ -371,9 +396,18 @@ namespace Game.Client
             {
                 Bits(feet + new Vector3(0, 1, 0), UnityEngine.Random.insideUnitCircle.normalized, OreColor, 3);
             }
+            if (puff && !view.IsDead && (view.BossState == BossState.Approach && body.Walked > 0.15f || attack?.Shape == AttackShape.Beats && VeinDigging()))
+            {
+                // Earth flung out to both sides of him, and behind.
+                var side = new Vector3(-ahead.y, ahead.x, 0);
+                Bits(feet + ahead * 0.5f + side * 0.6f, side + Vector3.up, DirtColor, 2);
+                Bits(feet + ahead * 0.5f - side * 0.6f, Vector3.up - side, DirtColor, 2);
+                Kick(feet - ahead * 0.5f, Vector3.up - ahead, RockColor, 1);
+            }
             // In the last phase its ore smoulders.
             if (view.Phase >= 3 && puff && UnityEngine.Random.value < 0.35f) Kick(feet + new Vector3(UnityEngine.Random.Range(-0.6f, 0.6f), 2.2f, 0), Vector3.up, OreColor, 1);
             if (!mounded && body.Mound != null) body.Mound.enabled = false;
+            DrawLode(body, view, under: !body.Shadow.enabled);
         }
 
         // Where the attack the boss is on comes down: its mark on the ground.
@@ -449,6 +483,7 @@ namespace Game.Client
             if (SamuraiLanded(hazard)) return true;
             var attack = BlowAttack(hazard, "vein_eater");
             if (attack == null) return false;
+            if (BeatOf(hazard) is BossBeat beat) return VeinBeatLanded(hazard, beat);
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
             var c = new BossContext { Ramp = FxRamp.Dust, Dir = hazard.Direction.Angle * Mathf.Rad2Deg, Size = hazard.Size * Ppu, Width = hazard.Width };

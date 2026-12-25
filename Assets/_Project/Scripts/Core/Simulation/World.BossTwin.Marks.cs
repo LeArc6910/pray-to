@@ -90,8 +90,9 @@ namespace Game.Core
         // Beats of theirs are told apart by how their ids begin: "twin" is laid by the other of the pair, in its colour;
         // "storm" strikes everyone but those on that colour; both only while the other stands, and "lone" in their place
         // while it lies.
-        static bool Comes(Boss boss, BossBeat beat) => !Tints(boss)
-            || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin));
+        // The vein eater's wait for the ore in him (World.VeinEater.cs).
+        static bool Comes(Boss boss, BossBeat beat) => OreAllows(boss, beat) && (!Tints(boss)
+            || (Is(beat, "twin") || Is(beat, "storm") ? Standing(boss.Twin) : !Is(beat, "lone") || !Standing(boss.Twin)));
 
         static bool Storms(Boss boss, BossBeat beat) => Tints(boss) && Is(beat, "storm");
 
@@ -111,6 +112,8 @@ namespace Game.Core
             if (hazard.SparedOn == BossFloor.Clean || FindBoss(hazard.Source) is not Boss boss) return false;
             var floor = FloorOf(boss.Lead);
             int x = TileMap.Cell(at.X), y = TileMap.Cell(at.Y);
+            // The vein eater's rising ground: what fell in stays down, for as long as it shows (World.VeinEater.Ultimates.cs).
+            if (hazard.SparedOn == BossFloor.Dug) return floor.At(x, y) == BossFloor.Dug;
             if (floor.At(x, y) == hazard.SparedOn && boss.Lead.Tint?.Until is long[] until)
             {
                 int i = (y - floor.Bottom) * floor.Width + x - floor.Left;

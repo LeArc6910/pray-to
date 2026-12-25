@@ -300,6 +300,8 @@ namespace Game.Client
                 if (DrawDreamProp(prop)) continue;
                 // The black knight's standing flagstones (WorldView.BlackKnight.Stones.cs).
                 if (DrawKnightSlab(prop)) continue;
+                // The ore in the vein eater's belly goes round him (WorldView.VeinEater.cs).
+                if (prop.Kind == PropKind.Lode) continue;
                 _propsSeen.Add(prop.Id);
                 // A sand pit (R3) lies in the floor as a pit of ground does, as wide as it is.
                 if (prop.Kind == PropKind.Pit)
@@ -376,6 +378,8 @@ namespace Game.Client
                     sprite.sprite = Sprites.Get($"fx/cocoon/{stir}/{cracks}", () => SpiderArt.CocoonTile(stir, cracks), new Vector2(0.5f, (SpiderArt.CocoonHeight - SpiderArt.CocoonFoot - 0.5f) / SpiderArt.CocoonHeight));
                     if (SilkNetNow == null) _silkCocoon = prop.Position;
                 }
+                // Which ore a vein is, told by its colour and its lumps before it is broken (WorldView.VeinEater.cs).
+                if (prop.Kind == PropKind.Vein) sprite.sprite = OreVeinSprite(OreOfProp(prop), Mathf.FloorToInt(Time.time * 6 + prop.Id) % GroundArt.Frames, cracks);
                 // The clock's are its own hours' plates (DrawClockHall).
                 if (prop.Kind == PropKind.Plate && _clockShown && _bossInView?.Id == ColossusId) sprite.sprite = null;
                 // The twins' are Frost's standing mirrors, which grow out of the floor in their own picture.

@@ -724,6 +724,8 @@ namespace Game.Client
             UpdatePlagueFx();
             DrawRot();
             DrawSilkThreads();
+            DrawTrenches();
+            DrawLoads();
             DrawShelters();
             UpdateLooseRats();
             for (int i = _withers.Count - 1; i >= 0; i--)

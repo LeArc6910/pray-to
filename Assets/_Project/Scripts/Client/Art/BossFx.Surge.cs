@@ -96,7 +96,8 @@ namespace Game.Client
                         : new SurgeTheme(SurgeMotif.Blade, FxRamp.Steel, FxRamp.Blossom, FxRamp.Blossom);
 
                 case "vein_eater":
-                    return new SurgeTheme(SurgeMotif.Shard, FxRamp.Gold, FxRamp.Fire, FxRamp.Smoke);
+                    // By the ore in him (VeinEaterArt.Beats.cs).
+                    return VeinEaterArt.Theme;
 
                 case "lava_titan":
                     return new SurgeTheme(SurgeMotif.Flame, FxRamp.Fire, FxRamp.Fire, FxRamp.Danger);

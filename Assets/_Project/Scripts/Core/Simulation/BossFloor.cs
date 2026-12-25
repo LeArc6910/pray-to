@@ -23,6 +23,8 @@ namespace Game.Core
         public const byte Silk = 6;
         // Cut through and not yet come apart (the shrine samurai): nothing by itself (World.ShrineSamurai.cs).
         public const byte Severed = 8;
+        // Dug (the vein eater): the furrow of a tunnel of his that stands open (World.VeinEater.cs).
+        public const byte Dug = 9;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.
