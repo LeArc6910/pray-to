@@ -73,6 +73,13 @@ namespace Game.Client
                 int rise = Mathf.FloorToInt(since / 0.07f);
                 frame = rise < CrystalQueenArt.ScreechRise ? rise : CrystalQueenArt.ScreechRise + Mathf.FloorToInt(Time.time * 10) % 4;
             }
+            // Her finisher spent on nobody (UltimateRule): she comes down on her own crystal and hangs there, shaking.
+            else if (body.BossState == BossState.Stun)
+            {
+                pose = CrystalQueenPose.Broken;
+                int fell = Mathf.FloorToInt(since / 0.07f);
+                frame = fell < CrystalQueenArt.BrokenFall ? fell : CrystalQueenArt.BrokenFall + Mathf.FloorToInt(Time.time * 7) % (CrystalQueenArt.FramesOf(pose) - CrystalQueenArt.BrokenFall);
+            }
             else if (body.BossState == BossState.Charge)
             {
                 pose = CrystalQueenPose.Rush;
@@ -227,7 +234,7 @@ namespace Game.Client
             if (view.Phase >= 3 && puff && Random.value < 0.3f) Bits(crown, Vector3.up, CrystalPink, 1);
             // Its heaviest (the rain, the hail, the crown's light): the room dims as the crown gathers, so the light
             // that falls is the brightest thing on the screen, and comes back after.
-            bool gathers = view.BossState == BossState.Telegraph && attack != null && (attack.Id == "crystal_rain" || attack.Id == "shard_hail" || attack.Id == "venom_share");
+            bool gathers = view.BossState == BossState.Telegraph && attack != null && (attack.Id == "crystal_rain" || attack.Id == "venom_share");
             if (gathers) Dim(0.25f * Mathf.Clamp01(since / 0.3f));
             else if (_dim != null && _dim.color.a > 0) Dim(Mathf.Max(0, _dim.color.a - Time.deltaTime * 0.5f));
         }

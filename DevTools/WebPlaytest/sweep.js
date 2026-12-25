@@ -2021,7 +2021,7 @@ async function review2(browser) {
   await game.wait(500);
   s = await game.state();
   check(s.cageMarks >= 4, `수정 감옥: 솟을 자리에 3칸 표시 (표시 ${s.cageMarks}, 이미 선 수정 ${s.crystals})`);
-  await game.shot('review2-prison', '수정 감옥: 수정이 솟을 자리마다 3칸 터짐 예고(시계 1/4)');
+  await game.shot('review2-prison', '수정 감옥: 수정의 속, 솟을 자리마다 3칸 터짐 예고(시계 1/4)');
   await game.send('timescale 1');
   s = (await game.until(t => t.crystals >= 4, 5000)) || await game.state();
   check(s.crystals >= 4, `수정 감옥: 터진 자리에 수정이 솟는다 (${s.crystals})`);
@@ -2036,10 +2036,11 @@ async function review2(browser) {
   await game.send('heal 100000; boss crystal_queen breakcrystals 2');
   await game.wait(300);
   const left = (await game.state()).crystals;
+  // Her crown is drawn over six: whatever is missing rises again as it begins.
   await game.send('heal 100000; timescale 0.25; boss crystal_queen use shard_hail');
   s = (await game.until(t => t.lineMarks >= 1, 8000)) || await game.state();
-  check(s.lineMarks >= 1 && left >= 2, `왕관의 별자리: 수정이 부서져도 남은 수정으로 별을 긋는다 (남은 수정 ${left}, 빛줄기 ${s.lineMarks})`);
-  await game.shot('review2-hail-broken', '왕관의 별자리: 둘을 부숴 빛줄기가 줄었다(시계 1/4)');
+  check(s.lineMarks >= 1 && s.crystals === 6, `왕관의 별자리: 수정이 부서져 있어도 여섯을 다시 세우고 별을 긋는다 (전 ${left}, 지금 ${s.crystals}, 빛줄기 ${s.lineMarks})`);
+  await game.shot('review2-hail-broken', '왕관의 별자리: 부순 수정까지 여섯이 다시 서서 별자리가 이어진다(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
 
@@ -2618,8 +2619,8 @@ async function order(browser) {
       await game.wait(1500);
       await game.send('heal; clear; boss crystal_queen use shard_hail');
       s = (await game.until(t => t.warningSign && t.lineMarks >= 2, 3000)) || await game.state();
-      check(s.warningSign && s.lineMarks >= 2, `「왕관의 별자리」: 경고 표지와 육각별 (표지 ${s.warningSign}, 빛줄기 ${s.lineMarks})`);
-      await game.shot('order-constellation', '필살 「왕관의 별자리」: 수정에서 수정으로 육각별이 이어진다');
+      check(s.warningSign && s.lineMarks >= 2, `「왕관의 별자리」: 경고 표지와 별자리 (표지 ${s.warningSign}, 빛줄기 ${s.lineMarks})`);
+      await game.shot('order-constellation', '필살 「왕관의 별자리」: 밤하늘에서 수정에서 수정으로 별자리가 이어진다');
       await game.wait(5000);
     }
 

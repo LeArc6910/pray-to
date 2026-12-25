@@ -154,6 +154,22 @@ namespace Game.Client
             }
         }
 
+        // One blow after another of her finishers fills most of the screen. What such a one burns white is held down, so that
+        // the walls and the colours of the stars are still read through it, and no blow leaves its glitter lying for longer
+        // than it takes the next to come.
+        void QueenSoftens(HazardState hazard)
+        {
+            bool wide = hazard.Size > QueenFarSeen && hazard.Shape != HazardShape.Line;
+            if (_scars.Count > 0) _scars[_scars.Count - 1].Life = wide ? 1 : 1.8f;
+            if (!wide || _blasts.Count == 0) return;
+            var blast = _blasts[_blasts.Count - 1];
+            (blast.Strength, blast.Frame) = (0.24f, -1);
+            UpdateBlast(blast, 0);
+        }
+
+        // Of what goes on past her hall, how far its burst is drawn (tiles).
+        const float QueenFarSeen = 13;
+
         // Where one of her beats lands. A beat of many marks is heard and felt once.
         bool QueenBeatLanded(HazardState hazard, BossBeat beat)
         {
@@ -173,16 +189,20 @@ namespace Game.Client
                 if (once) Hear(sound, at, volume);
             }
             // The floor only glitters where a line went; the light itself is the thin ray over it.
-            void Struck(FxRamp ramp, float strength, bool chunks = false) => BlastLanded(hazard, ramp, sparks: false, chunks: chunks, light: false, wave: false, strength: strength);
+            void Struck(FxRamp ramp, float strength, bool chunks = false)
+            {
+                BlastLanded(hazard, ramp, sparks: false, chunks: chunks, light: false, wave: false, strength: strength);
+                if (SceneOf(hazard) != null) QueenSoftens(hazard);
+            }
             string plain = CrystalQueenArt.Plain(beat.Id);
             if (CrystalQueenArt.RayOf(beat.Id))
             {
                 var path = PathOf(hazard, Time.time);
-                bool all = plain is "back" or "flash";
+                bool all = plain is "back" or "flash" or "blaze";
                 // Many at once: plain feet, so that a frame has room for them all.
                 int many = _queenPaths.Values.Count(p => p.Cause == path.Cause && p.Beat == path.Beat && Mathf.Abs(p.Lands - path.Lands) < 0.1f);
                 c.Ramp = BossEffects.QueenBentTo(path.Turn);
-                c.Big = all || beat.Id != plain || plain == "split";
+                c.Big = all || beat.Id.EndsWith("_again") || plain is "split" or "glint";
                 c.Count = many > 6 ? 1 : 0;
                 Struck(c.Ramp, 0.3f);
                 QueenFx(BossFx.QueenRay, at, c);
@@ -260,6 +280,33 @@ namespace Game.Client
                     QueenFx(BossFx.QueenGeode, at, c);
                     Jolt(0.08f, 0.34f);
                     Sing(Sound.QueenGeode, 1);
+                    return true;
+                case "within":
+                case "beyond":
+                    // Without, it goes on past what is seen: as wide as a screen of it is drawn.
+                    Struck(FxRamp.Cold, 0.7f, chunks: true);
+                    c.Size = Mathf.Min(hazard.Size, QueenFarSeen) * Ppu;
+                    QueenFx(BossFx.QueenGeode, at, c);
+                    Jolt(0.08f, 0.34f);
+                    Sing(Sound.QueenGeode, 1);
+                    return true;
+                case "ripe":
+                case "full":
+                case "lone":
+                    // What has turned green bursts, a note higher from one to the next.
+                    if (Time.time - _queenNoteAt > 2.5f) _queenNote = 0;
+                    if (once) _queenNote++;
+                    _queenNoteAt = Time.time;
+                    bool most = plain != "ripe";
+                    c.Ramp = FxRamp.Heal;
+                    c.Size = Mathf.Min(hazard.Size, QueenFarSeen) * Ppu;
+                    Struck(FxRamp.Heal, 0.5f);
+                    QueenFx(BossFx.QueenPetals, at, c);
+                    if (once) QueenNotesRung++;
+                    Jolt(most ? 0.08f : 0.04f, most ? 0.34f : 0.2f);
+                    if (most) Sing(Sound.QueenChord, 1);
+                    else Sing(Sound.QueenTone1 + (_queenNote - 1 & 3), 0.9f);
+                    Sing(Sound.QueenGeode, most ? 0.8f : 0.5f);
                     return true;
             }
             return false;

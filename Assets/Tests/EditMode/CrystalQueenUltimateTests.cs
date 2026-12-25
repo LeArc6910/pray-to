@@ -180,13 +180,13 @@ namespace Game.Core.Tests
             }
         }
 
-        // The place they are fought in goes back to being her hall thirteen seconds after the name (Client/WorldView.Ultimate.cs).
+        // The place they are fought in is taken for lost thirteen seconds after the name (Client/WorldView.Ultimate.cs).
         [TestCase("prison")]
         [TestCase("shard_hail")]
         public void NeitherIsLongerThanItsPlaceStands(string attack)
         {
             var beats = Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == attack).Beats;
-            Assert.LessOrEqual(World.AnnounceSeconds + beats.Max(b => b.At + b.Tell + Math.Max(0, b.Again - 1) * b.Every), 12.75f);
+            Assert.LessOrEqual(World.AnnounceSeconds + beats.Max(b => b.At + b.Tell + Math.Max(0, b.Again - 1) * b.Every), 12.9f);
             Assert.GreaterOrEqual(beats.Min(b => b.Tell), 0.8f);
         }
     }

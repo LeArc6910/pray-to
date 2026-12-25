@@ -9,7 +9,8 @@ namespace Game.Core
     // prison: light runs from crystal to crystal until the six walls are shut (rim), and then three times all within them
     // is struck and, the walls having flashed in between, all without (within, blaze, beyond): one goes out and comes in
     // again, over walls that burn as one crosses. The first time two of the walls stay dark, the second time one, the
-    // third none, and each time what is struck without begins further in. A crystal broken takes both walls that meet at it for good, and that is the way over that is always there.
+    // third none, and each time what is struck without begins further in. A crystal broken takes both walls that meet at
+    // it for good, and that is the way over that is always there.
     //
     // shard_hail: a stroke of light draws a constellation through the six, and each is lit as the stroke gets to it.
     // From then on they ripen in that order, and the one that turns green bursts over its whole side of the room (ripe).
@@ -25,6 +26,16 @@ namespace Game.Core
         // The constellations, as places round the ring, and how many crystals each of its bursts takes.
         static readonly int[][] Constellations = { new[] { 0, 2, 4, 1, 3, 5 }, new[] { 0, 3, 1, 4, 2, 5 }, new[] { 0, 3, 5, 2, 4, 1 } };
         static readonly int[][] Ripenings = { new[] { 2, 2, 2 }, new[] { 2, 3, 1 }, new[] { 3, 2, 1 } };
+
+        // Which of the bursts of that act (from 0) takes the crystal lit so-manieth, for whoever draws how ripe it is.
+        public static int CrownBurst(int act, int lit)
+        {
+            var takes = Ripenings[act];
+            int burst = 0;
+            for (int left = lit; burst < takes.Length - 1 && left >= takes[burst]; burst++) left -= takes[burst];
+            return burst;
+        }
+        public static int CrownBursts(int act) => Ripenings[act].Length;
 
         static partial void CrystalQueenUltimates(UltimateBook book)
         {
