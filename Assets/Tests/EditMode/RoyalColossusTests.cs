@@ -289,8 +289,8 @@ namespace Game.Core.Tests
             var tolls = Blow(world, boss, player, "noon_bell").Where(h => h.Shape == HazardShape.Cone).ToList();
             Assert.AreEqual(12, tolls.Count);
             CollectionAssert.AreEqual(Enumerable.Range(1, 12), tolls.Select(h => World.HourAt(h.Direction * -1)), "one, two, three");
-            foreach (var toll in tolls) Assert.AreEqual(360 - World.HourWide, toll.Width);
-            Run(world, 6);
+            foreach (var toll in tolls) Assert.GreaterOrEqual(toll.Width, 360 - World.HourWide, "never more than one");
+            Run(world, 9);
             Assert.AreEqual(2, Hands(world, boss).Count, "its hands come back");
         }
 

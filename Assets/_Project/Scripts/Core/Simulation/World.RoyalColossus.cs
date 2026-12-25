@@ -90,7 +90,9 @@ namespace Game.Core
                 boss.ClockTick++;
                 return;
             }
-            for (int n = 0; n < HandRows.Length; n++) KeepHand(boss, n);
+            // Run down after a finisher nobody was caught by: they are not wound up again until it is.
+            if (boss.State != BossState.Stun || SweepsOf(boss).Any())
+                for (int n = 0; n < HandRows.Length; n++) KeepHand(boss, n);
             JumpHands(boss);
             MarkMeeting(boss);
             if (boss.Phase >= 3) BeatHeart(boss);
