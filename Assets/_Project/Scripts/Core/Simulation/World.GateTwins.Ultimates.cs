@@ -13,7 +13,7 @@ namespace Game.Core
     // embers that follow fall where the frost's likeness lies. The crack down the middle strikes along with them, and an
     // icicle on the head comes back out of the glass as a cinder where one would have stood. At the last both nights fall
     // at once, and only where the ways of the one cross those of the other, on the crack itself, is there room; and the
-    // glass breaks along it a moment after, to be rolled out from under.
+    // glass breaks out from it over half the hall a moment after, too wide to be walked out of: it is rolled.
     //
     // door_vow: the black gate shuts on the whole hall, again and again. Light falls in through its cracks, blue and red
     // by turns round the hall: the light of the colour one does not bear spares (ByBrand), and every time it shuts everyone's

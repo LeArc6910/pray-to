@@ -737,7 +737,7 @@ namespace Game.Core.Tests
         public void TheEmbersFallWhereTheFrostsLikenessLies([Values(2, 3)] int phase, [Values(1ul, 4ul)] ulong seed)
         {
             var world = Hall(seed, phase, out var frost, out _);
-            var marks = Finish(world, frost, World.FrostMirror, 8.1f);
+            var marks = Finish(world, frost, World.FrostMirror, 8.4f);
             var hall = Enumerable.Range(0, 53 * 37).Select(i => new Vec2(i % 53 - 26, i / 53 - 18) * 0.5f).ToList();
             // The other's are told as its own row of that shape.
             var embers = marks.Where(m => m.Beat == "lone_bars").GroupBy(m => m.Hazard.ResolveTick).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
