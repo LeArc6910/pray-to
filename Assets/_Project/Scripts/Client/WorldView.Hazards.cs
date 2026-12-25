@@ -287,39 +287,39 @@ namespace Game.Client
             // Where a crust sets of itself, that is the scar (the lava titan's).
             if (leaves)
             {
-            // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
-            while (_scars.Count >= MostScars)
-            {
-                Free(_scars[0].Layer);
-                _scars.RemoveAt(0);
-            }
-            var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
-            scar.Renderer.transform.localPosition = at;
-            if (BlowOf(hazard).Boss == KnightId) KnightArt.StoneScar(field, hazard.Id, scar.Buffer, true);
-            else if (_bossInView?.Id == SilkMotherId) HazardArt.WebScar(field, hazard.Id, scar.Buffer, true);
-            else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
-            else if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
-            else if (earth) VeinEaterArt.Earth(field, dug == null ? VeinOre.None : World.OreOf(dug), hazard.Id, scar.Buffer, true, hollow: dug?.Id == "dig", claw: dug != null && VeinEaterArt.IsClaw(dug.Id));
-            else if (_bossInView?.Id == TitanId)
-            {
-                HazardArt.CrustScar(field, hazard.Id, scar.Buffer, true);
-                // Under the lava that lies there and the crusts it sets into, or it dulls them.
-                scar.Renderer.sortingOrder = TitanScarOrder;
-            }
-            else if (hazard.Beat != 0 && BlowOf(hazard).Boss == CrownWraithId) HazardArt.WaltzScar(field, hazard.Id, scar.Buffer, true);
-            else if (MarchOf(hazard) is HazardArt.Tread tread) HazardArt.TreadScar(field, tread, hazard.Id, scar.Buffer, true);
-            else if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
-            // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
-            else if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
-            else if (BlowOf(hazard).Boss == WardenId) WardenArt.TempleScar(field, hazard.Id, scar.Buffer, true);
-            // Where the void devourer strikes the floor wears through to the stars.
-            else if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
-            else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
-            else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
-            else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
-            else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
-            Upload(scar);
-            _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
+                // The floor keeps it a while: 0.9 to 1.6 seconds, the oldest going first when there are too many.
+                while (_scars.Count >= MostScars)
+                {
+                    Free(_scars[0].Layer);
+                    _scars.RemoveAt(0);
+                }
+                var scar = MakeLayer(_root.transform, "Scar", field, ScarOrder);
+                scar.Renderer.transform.localPosition = at;
+                if (BlowOf(hazard).Boss == KnightId) KnightArt.StoneScar(field, hazard.Id, scar.Buffer, true);
+                else if (_bossInView?.Id == SilkMotherId) HazardArt.WebScar(field, hazard.Id, scar.Buffer, true);
+                else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
+                else if (_bossInView?.Id == "shrine_samurai") HazardArt.PetalScar(field, hazard.Id, scar.Buffer, true);
+                else if (earth) VeinEaterArt.Earth(field, dug == null ? VeinOre.None : World.OreOf(dug), hazard.Id, scar.Buffer, true, hollow: dug?.Id == "dig", claw: dug != null && VeinEaterArt.IsClaw(dug.Id));
+                else if (_bossInView?.Id == TitanId)
+                {
+                    HazardArt.CrustScar(field, hazard.Id, scar.Buffer, true);
+                    // Under the lava that lies there and the crusts it sets into, or it dulls them.
+                    scar.Renderer.sortingOrder = TitanScarOrder;
+                }
+                else if (hazard.Beat != 0 && BlowOf(hazard).Boss == CrownWraithId) HazardArt.WaltzScar(field, hazard.Id, scar.Buffer, true);
+                else if (MarchOf(hazard) is HazardArt.Tread tread) HazardArt.TreadScar(field, tread, hazard.Id, scar.Buffer, true);
+                else if (BlowOf(hazard).Boss == CrystalQueenId) HazardArt.GlitterScar(field, hazard.Id, scar.Buffer, true);
+                // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
+                else if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
+                else if (BlowOf(hazard).Boss == WardenId) WardenArt.TempleScar(field, hazard.Id, scar.Buffer, true);
+                // Where the void devourer strikes the floor wears through to the stars.
+                else if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
+                else if (BlowOf(hazard).Boss == ColossusId) ColossusArt.TickScar(field, hazard.Id, scar.Buffer, true);
+                else if (KyleSlits(hazard)) HazardArt.CutScar(field, hazard.Id, scar.Buffer, true);
+                else if (_bossInView?.Id == ApostleId) HazardArt.FeatherScar(field, hazard.Id, scar.Buffer, true);
+                else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
+                Upload(scar);
+                _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });
             }
             pieces++;
 

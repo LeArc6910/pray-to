@@ -238,8 +238,8 @@ namespace Game.Core.Tests
         }
 
         // Out of the way of it to the end, one brings him down with it; struck, one does not.
-        [TestCase("mirror_crown", 2, World.CrownBrokenSeconds)]
-        [TestCase("mirror_crown", 3, World.CrownBrokenSeconds)]
+        [TestCase("mirror_crown", 2, World.MirrorCrownBrokenSeconds)]
+        [TestCase("mirror_crown", 3, World.MirrorCrownBrokenSeconds)]
         [TestCase("dawn", 3, World.DawnBrokenSeconds)]
         public void NobodyStruckBreaksHim(string attack, int phase, float seconds)
         {

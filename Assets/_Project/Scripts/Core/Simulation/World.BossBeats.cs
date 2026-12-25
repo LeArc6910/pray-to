@@ -116,10 +116,7 @@ namespace Game.Core
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
             UltimateBlow(boss, score, beat, run);
-            UltimateBlow(boss, score, beat, run);
             if (boss.Definition.Swarms && FloodRuns(boss, score, beat, target, lands)) return;
-            UltimateBlow(boss, score, beat, run);
-            UltimateBlow(boss, score, beat, run);
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             Vec2? next = beat.Aim == BeatAim.Stars ? StarOf(boss, score, target, run + 1) : (Vec2?)null;
@@ -178,7 +175,7 @@ namespace Game.Core
             }
             if (beat.From == BeatFrom.Steps)
             {
-                LayTrail(boss, score, beat, run, target, lands, Lay);
+                LayTrail(boss, score, beat, run, target, lands, (at, way, size, width) => Lay(at, way, size, width));
                 return;
             }
             if (beat.From == BeatFrom.Device)

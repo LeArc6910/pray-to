@@ -22,7 +22,7 @@ namespace Game.Core
     public sealed partial class World
     {
         const string MirrorCrown = "mirror_crown", DawnComes = "dawn";
-        public const float CrownBrokenSeconds = 3, DawnBrokenSeconds = 5;
+        public const float MirrorCrownBrokenSeconds = 3, DawnBrokenSeconds = 5;
         // Her light, night by night, as a share of the attack's radius.
         static readonly float[] LanternLight = { 0.92f, 0.84f, 0.76f };
         // The next lantern is not lit so near the walk that is about to burn, if there is anywhere else.
@@ -30,7 +30,7 @@ namespace Game.Core
 
         static partial void OldDemonKingUltimates(UltimateBook book)
         {
-            book.Add("old_demon_king", MirrorCrown, new UltimateRule { Last = "close", Anew = new[] { "chase", "split" }, DownSeconds = CrownBrokenSeconds });
+            book.Add("old_demon_king", MirrorCrown, new UltimateRule { Last = "close", Anew = new[] { "chase", "split" }, DownSeconds = MirrorCrownBrokenSeconds });
             book.Add("old_demon_king", DawnComes, new UltimateRule { Last = "embers", DownSeconds = DawnBrokenSeconds });
         }
 

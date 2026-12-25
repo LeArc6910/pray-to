@@ -261,7 +261,7 @@ namespace Game.Client
                     AddBossFx(BossFx.CrownDash, at, c);
                     DancerRan(hazard.Position, hazard.Position + hazard.Direction * hazard.Size);
                     Jolt(0.03f, 0.2f);
-                    if (once) Hear(Sound.Dash, MiddleOf(hazard), 1);
+                    if (once) Hear(Sound.Dash, CrownMiddleOf(hazard), 1);
                     return true;
                 }
                 case "meet":
@@ -310,7 +310,7 @@ namespace Game.Client
                     Jolt(0.06f, 0.36f);
                     if (once)
                     {
-                        Hear(Sound.CrownHand, MiddleOf(hazard), 0.9f);
+                        Hear(Sound.CrownHand, CrownMiddleOf(hazard), 0.9f);
                         Hear(Sound.CrownTurns, At3(hazard.Position + hazard.Direction * hazard.Size), 1);
                     }
                     return true;
@@ -350,6 +350,6 @@ namespace Game.Client
             }
         }
 
-        static Vector3 MiddleOf(HazardState hazard) => At3(hazard.Position + hazard.Direction * (hazard.Size / 2));
+        static Vector3 CrownMiddleOf(HazardState hazard) => At3(hazard.Position + hazard.Direction * (hazard.Size / 2));
     }
 }

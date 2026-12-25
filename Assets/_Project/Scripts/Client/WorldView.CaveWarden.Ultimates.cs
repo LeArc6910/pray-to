@@ -34,7 +34,6 @@ namespace Game.Client
             _scars.RemoveAt(_scars.Count - 1);
         }
 
-        static Color ColorOf(Rgba color) => new Color(color.R / 255f, color.G / 255f, color.B / 255f);
 
         // The temple: daylight in through its roof. At each shaking of the floor the columns round it break further down, and
         // the roof lets in one more patch of light. At the end that light is lost in the dust.
