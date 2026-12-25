@@ -112,6 +112,8 @@ namespace Game.Core
             long lands = Tick + Ticks(beat.Tell) + (beat.At > 0 ? 0 : score.Late);
             int group = 0, order = 0;
             UltimateBlow(boss, score, beat, run);
+            UltimateBlow(boss, score, beat, run);
+            if (boss.Definition.Swarms && FloodRuns(boss, score, beat, target, lands)) return;
             BeforePlume(boss, score, beat, run, fighters);
             var goal = boss.Plumes ? PlumeGoal(boss, score, beat, run) : null;
             Vec2? next = beat.Aim == BeatAim.Stars ? StarOf(boss, score, target, run + 1) : (Vec2?)null;
@@ -139,6 +141,7 @@ namespace Game.Core
                 if (boss.Definition.Floats) MarkDevoured(boss, score, beat, run, hazard);
                 if (boss.Plumes) MarkPlume(boss, score, beat, run, hazard);
                 boss.Device?.Keep(hazard, beat, run);
+                if (boss.Definition.Swarms) MarkPlague(boss, score, beat, hazard);
                 if (score.Attack.Warning == AttackWarning.Strong)
                 {
                     // One finisher strikes a player once.
@@ -184,7 +187,7 @@ namespace Game.Core
             var spots = beat.From switch
             {
                 BeatFrom.Boss => new[] { BeatsFrom(boss, score.Attack) },
-                BeatFrom.Middle => new[] { boss.Home },
+                BeatFrom.Middle => new[] { Sweeps(boss, beat, target) ?? boss.Home },
                 BeatFrom.Across => new[] { boss.Home * 2 - target.Position },
                 BeatFrom.Lead => new[] { target.Position + Ahead(target, beat.Tell) },
                 BeatFrom.Habit => new[] { HabitSpot(boss, target) },
@@ -204,7 +207,7 @@ namespace Game.Core
             void LayRun(Vec2 spot, float aim, int turn, float across)
             {
                 float angle = aim + score.Side * (beat.Turn + beat.Spin * turn) * MathF.PI / 180;
-                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Arc;
+                bool ring = beat.Shape == HazardShape.Ring || beat.Shape == HazardShape.Maze || beat.Shape == HazardShape.Arc || beat.Shape == HazardShape.Blot;
                 for (int i = 0; i < beat.Count; i++)
                 {
                     float place = i - (beat.Count - 1) / 2f;

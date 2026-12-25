@@ -309,6 +309,8 @@ namespace Game.Client
                         "cone" => HazardShape.Cone,
                         "line" => HazardShape.Line,
                         "path" => HazardShape.Line,
+                        "herd" => HazardShape.Herd,
+                        "blot" => HazardShape.Blot,
                         _ => HazardShape.Circle,
                     };
                     float warnTurn = Float(words[6]) * Mathf.Deg2Rad;
@@ -3688,7 +3690,9 @@ namespace Game.Client
                 var onScreen = root.PlayerOnScreen;
                 json.Field("me", $"{onScreen.x / Ui.Width:0.0000},{onScreen.y / Ui.Height:0.0000}");
                 var shelters = world.Hazards.Where(h => h.Safe).Select(h => (h.Shape == HazardShape.Cone ? h.Position + h.Direction * 1.2f
-                    : h.Shape == HazardShape.Line ? h.Position + h.Direction * MathF.Min(h.Size - 1, MathF.Max(3, Vec2.Dot(player.Position - h.Position, h.Direction))) : h.Position) - player.Position).OrderBy(d => d.Length).ToList();
+                    : h.Shape == HazardShape.Line ? h.Position + h.Direction * MathF.Min(h.Size - 1, MathF.Max(3, Vec2.Dot(player.Position - h.Position, h.Direction))) : h.Position) - player.Position)
+                    // The flood of rats is waited out by a sound cap (World.CapSpares).
+                    .Concat(world.Props.Where(p => p.Kind == PropKind.Cap && !p.Lit && world.Hazards.Any(h => h.CapsSpare && h.Source == p.Owner)).Select(p => p.Position - player.Position)).OrderBy(d => d.Length).ToList();
                 json.Field("safeAt", shelters.Count == 0 ? null : $"{shelters[0].X:0.00},{shelters[0].Y:0.00}");
                 // Every mark and shot about them, for a player there who sees what comes (patterns.js "plan"): a mark's shape, middle from
                 // the player, way in degrees, size, width, seconds until it lands, and for a turning line its degrees a second; a shot's middle and velocity.

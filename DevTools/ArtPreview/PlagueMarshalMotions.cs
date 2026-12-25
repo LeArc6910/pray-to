@@ -39,6 +39,7 @@ namespace Game.Client
                 Attack("plague_banner", 2.2f),
                 Attack("rat_flood", 2.2f),
                 ("stun", Run(MarshalPose.Stun, 0.12f)),
+                ("broken", rest.Concat(Blow(MarshalPose.Broken)).Concat(Run(MarshalPose.Stun, 0.12f)).ToArray()),
                 ("fall", rest.Concat(Blow(MarshalPose.Fall)).ToArray()),
             };
         }
@@ -76,7 +77,8 @@ namespace Game.Client
             for (int f = 0; f < 4; f++)
             {
                 TwinBlit(sheet, PlagueMarshalArt.Nest(f, f, f % 2 != 0), 220 + f * 50, 160, ground);
-                TwinBlit(sheet, PlagueMarshalArt.Stampede(f), 4 + f * 50, 335, ground);
+                TwinBlit(sheet, PlagueMarshalArt.Pack(40, f), 4 + f * 50, 335, ground);
+                TwinBlit(sheet, PlagueMarshalArt.Mould(f, f), 4 + f * 50, 385, ground);
                 TwinBlit(sheet, PlagueMarshalArt.SmallRat(f), 4 + f * 18, 138, ground);
                 TwinBlit(sheet, PlagueMarshalArt.SmallRat(f, true), 90 + f * 18, 138, ground);
                 TwinBlit(sheet, PlagueMarshalArt.BannerStand(f * 2), 4 + f * 52, 160, ground);

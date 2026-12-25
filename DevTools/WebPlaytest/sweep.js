@@ -3634,7 +3634,7 @@ async function echo(browser) {
 // ---------------------------------------------------------------- 역병 군단장 (EB4, 2026-12-22, 2단계에서 다시 만듦 2026-12-23, Docs/BossRework.md 4.5)
 // A dead knight worn by rats: his rotten hall, every blow mid wind-up and as it lands, the ground his blows
 // rot and a nest broken to heal it, the heaps he scatters into with the copy among them, broken one by one and all at once,
-// the three banners' rings, the caps' gaps, his fall.
+// the three banners' stains and their bloom, the caps the flood is waited out by, his fall.
 async function swarm(browser) {
   for (const profileName of ['pc', 'phone', 'phone-wide']) {
     note(`\n## 역병 군단장 (${profileName})\n`);
@@ -3694,7 +3694,7 @@ async function swarm(browser) {
       await rest(1000);
       await quiet();
       if (attack === 'rat_flood') {
-        // The flood's gaps are where nests were broken: two raised and broken first.
+        // A nest broken leaves a cap to stand by: two raised and broken first (the flood sees to it that four stand).
         await game.send(`heal; clear; goto boss ${id}; boss ${id} use call_rats`);
         const up = await game.until(t => t.swarm.nests > 0, 4000, game.state);
         check(!!up, `쥐의 홍수 전에 더미를 쌓았다 (${up ? up.swarm.nests : 0})`);
@@ -3720,7 +3720,7 @@ async function swarm(browser) {
       }
       if (attack === 'rat_flood') {
         const lit = await game.until(t => t.swarm.caps > 0, 1500, game.state);
-        check(!!lit, `쥐의 홍수: 틈마다 갓이 빛난다 (${lit ? lit.swarm.caps : 0})`);
+        check(!!lit, `쥐의 홍수: 성한 갓이 빛난다 (${lit ? lit.swarm.caps : 0})`);
       }
       await rest(Math.round(telegraph * 400) + 80);
       await shot(`${file}-hit`, `${name} 터진 순간`);
@@ -3769,10 +3769,10 @@ async function swarm(browser) {
         }
       }
       if (attack === 'plague_banner') {
-        await shot('plague_banner-later', '역병의 깃발: 뒤이은 고리들');
+        await shot('plague_banner-later', '역병의 깃발: 번지는 얼룩과 쥐 떼');
         const gone = await game.until(t => !t.swarm.banner, 9000, game.state);
-        check(!!gone, `역병의 깃발: 고리가 끝나면 깃발이 사라진다 (${gone ? gone.swarm.banner : true})`);
-        // Planted again, and one broken as soon as all three stand: each comes down by itself after its last ring, and a picture takes longer than that.
+        check(!!gone, `역병의 깃발: 만개가 끝나면 깃발이 사라진다 (${gone ? gone.swarm.banner : true})`);
+        // Planted again, and one broken as soon as all three stand: the ground it stood on is what the bloom leaves clean.
         await quiet();
         await game.send(`heal; clear; goto boss ${id}; boss ${id} use ${attack}`);
         const three = await game.until(t => t.swarm.banners >= 3, 3000, game.state);
@@ -3780,12 +3780,13 @@ async function swarm(browser) {
         const fewer = await game.until(t => t.swarm.banners < 3, 1500, game.state);
         check(!!three && !!fewer && fewer.swarm.banners === 2, `역병의 깃발: 깃발 하나만 부서졌다 (${three ? three.swarm.banners : 0} → ${fewer ? fewer.swarm.banners : 3})`);
         await rest(1200);
-        await shot('plague_banner-broken', '역병의 깃발: 하나를 부순 뒤 남은 고리들');
+        await shot('plague_banner-broken', '역병의 깃발: 하나를 부순 뒤, 깨끗해진 바닥');
       }
       if (attack === 'rat_flood') {
         await rest(800);
         await shot('rat_flood-later', '쥐의 홍수: 물결이 방을 가로지른다');
-        const dry = await game.until(t => !t.swarm.waves && !t.swarm.caps, 9000, game.state);
+        // Three rounds of it, 12.8 seconds in all.
+        const dry = await game.until(t => !t.swarm.waves && !t.swarm.caps, 16000, game.state);
         check(!!dry, `쥐의 홍수: 물결이 지나가고 갓이 꺼진다 (${dry ? dry.swarm.caps : '그대로'})`);
         const clear = await game.until(t => t.swarm.murk < 0.05, 6000, game.state);
         check(!!clear, `쥐의 홍수: 공기가 맑아진다 (${clear ? clear.swarm.murk : '그대로'})`);

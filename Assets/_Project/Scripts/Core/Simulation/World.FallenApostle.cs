@@ -383,6 +383,7 @@ namespace Game.Core
         // of one's own under the judgment.
         public Vec2? HavenFor(Player player)
         {
+            if (_hazards.Any(h => h.CapsSpare)) return PlagueHaven(player);
             var judgment = _hazards.FirstOrDefault(h => h.LampReach > 0 && h.Contains(player.Position, 0));
             if (judgment != null)
             {

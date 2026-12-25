@@ -67,6 +67,8 @@ namespace Game.Client
             HazardShape.Line => HazardForm.Band,
             HazardShape.Maze => HazardForm.Gapped,
             HazardShape.Arc => HazardForm.Arc,
+            HazardShape.Herd => HazardForm.Herd,
+            HazardShape.Blot => HazardForm.Blot,
             _ => HazardForm.Circle,
         };
 

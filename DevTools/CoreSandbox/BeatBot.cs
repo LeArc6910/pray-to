@@ -16,7 +16,7 @@ namespace CoreSandbox
         // Where to step now; Zero to stay; null when there is no beat to read.
         public static Vec2? Way(World world, Player player, int reactionTicks)
         {
-            var noticed = world.Hazards.Where(h => h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > world.Tick && world.Tick - h.StartTick >= reactionTicks)
+            var noticed = world.Hazards.Where(h => h.Beat != 0 && !h.Safe && h.Shape != HazardShape.Wave && h.Damage > 0 && h.ResolveTick > world.Tick && world.Tick - h.StartTick >= reactionTicks)
                 .OrderBy(h => h.ResolveTick).ToList();
             if (noticed.Count == 0) return null;
             var ends = noticed.Select(h => h.ResolveTick).Distinct().Take(Landings).ToList();
@@ -33,7 +33,7 @@ namespace CoreSandbox
                     float gone = MathF.Min(far, speed * (mark.ResolveTick - world.Tick));
                     var at = far > 1e-3f ? player.Position + way * (gone / far) : to;
                     // The one about to land counts for more than the one after.
-                    if (mark.Contains(at, World.PlayerRadius + Slack) && !world.TintSpares(mark, at, player)) cost += mark.ResolveTick == ends[0] ? 20 : 8;
+                    if (mark.Contains(at, World.PlayerRadius + Slack) && !world.TintSpares(mark, at, player) && !world.CapSpares(mark, at)) cost += mark.ResolveTick == ends[0] ? 20 : 8;
                 }
                 return cost;
             }

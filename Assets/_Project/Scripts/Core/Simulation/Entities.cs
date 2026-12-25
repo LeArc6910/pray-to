@@ -1219,6 +1219,8 @@ namespace Game.Core
         // where they stand about the middle with the cord between them, and which way round they go.
         internal World.TwinTint Tint { get; set; }
         internal List<World.TwinRide> Rides { get; } = new List<World.TwinRide>();
+        // Where the plague marshal's banners were broken in the finisher under way.
+        internal List<Vec2> Cleansed { get; } = new List<Vec2>();
         internal float CircleAngle { get; set; }
         internal int CircleSide { get; set; } = 1;
         // Where one of the gate twins stands for what the two cut face to face (World.BossTwin.Glass.cs).
@@ -1332,6 +1334,9 @@ namespace Game.Core
         internal float HeapsTurn { get; set; }
         internal bool HeapsGather { get; set; }
         internal Vec2 HeapsAt { get; set; }
+        // Struck this much since it last ran off as rats, and the ticks left of such a run (to HeapsAt).
+        internal float Frayed { get; set; }
+        internal int FrayTicks { get; set; }
         // What its fight has done to the ground (World.PlagueMarshal.cs); null while it is as it was.
         public BossFloor Floor { get; internal set; }
 
@@ -1440,6 +1445,8 @@ namespace Game.Core
         public int Order { get; internal set; }
         internal int KindledBy { get; set; }
         internal long KindleTick { get; set; }
+        // How many stains this cap has kept off someone (World.PlagueMarshal.cs).
+        internal int Worn { get; set; }
         // A plate stood on last tick: it lights only as one steps onto it, not while one stays (out of turn, it would
         // put the step out again every tick).
         internal bool Pressed { get; set; }
@@ -1506,6 +1513,11 @@ namespace Game.Core
         // A crescent (the shrine samurai's cuts): of a ring from Width out to Size, only the World.ArcSpan degrees round
         // Direction. Position is the middle of the ring it is cut from.
         Arc,
+        // The plague marshal's own two (PlagueShapes): a pack that pours Size along Direction, parting in two and running
+        // together again, Width across at its widest; and a stain round Position, out to Width in its bays and Size at the
+        // tips of its fingers, Direction the seed of its outline.
+        Herd,
+        Blot,
     }
 
     // A marked area that hurts every player inside it when ResolveTick comes. Zero damage marks a charge's path.
@@ -1580,6 +1592,10 @@ namespace Game.Core
         internal byte SparedOn { get; set; }
         // A shaking of the floor: it spares whoever stands up on a fallen pillar (World.CaveWarden.Lying.cs).
         internal bool SparesLying { get; set; }
+        // The plague marshal's finishers (World.PlagueMarshal.Ultimates.cs): it stops short of his sound caps; the bloom,
+        // of the ground his broken banners left clean.
+        public bool CapsSpare { get; internal set; }
+        internal bool Blooms { get; set; }
         // Laid to be stood on once it has landed: it colours only what it strikes for certain, so no one waits it out at
         // its edge.
         internal bool Shelters { get; set; }
@@ -1713,6 +1729,10 @@ namespace Game.Core
                 case HazardShape.Cone:
                     if (distance > Size + radius) return false;
                     return distance < 1e-4f || Vec2.Dot(offset / distance, Direction) >= MathF.Cos(Width * 0.5f * MathF.PI / 180f);
+                case HazardShape.Herd:
+                    return PlagueShapes.OffHerd(Vec2.Dot(offset, Direction), offset.Y * Direction.X - offset.X * Direction.Y, Size, Width) <= radius;
+                case HazardShape.Blot:
+                    return PlagueShapes.OffBlot(offset, Direction, Size, Width) <= radius;
                 default:
                     float along = Vec2.Dot(offset, Direction);
                     float across = MathF.Abs(offset.X * Direction.Y - offset.Y * Direction.X);

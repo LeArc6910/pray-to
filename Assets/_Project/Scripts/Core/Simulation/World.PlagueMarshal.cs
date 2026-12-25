@@ -7,14 +7,16 @@ namespace Game.Core
     // ---- EB4 (2026-12-22; made again 2026-12-23, Docs/BossRework.md 4.5), the plague marshal Morvis:
     //  - the ground rots (BossFloor) where his blows land: walked over slowly, biting a little, creeping outward, up to a
     //    share of his ground. Heaps of rats stand about (PropKind.Nest, and he piles up more): broken, the ground round one
-    //    heals and a sound cap comes up there (PropKind.Cap), which the rot keeps off and a wall's gap runs over (N13).
+    //    heals and a sound cap comes up there (PropKind.Cap), which the rot keeps off and his flood goes round.
     //  - N3, a body that falls apart into packs (AttackShape.Swarm, BossState.Scatter, PropKind.Rats): they stand in a
     //    triangle round their prey and run through it along the lines their beats show (boss_beats.csv, from heaps), then
     //    run together on a marked spot. What a pack takes comes off the boss too, down to just above its next phase; a pack
     //    broken takes its side of the triangle with it. From the third phase one wears Morg's helm (BossProp.Lit): only a
     //    copy, and broken it stops the others for a moment.
-    //  - its plague banners: each holds up its own rings, and broken takes only those with it; the last one broken, it
-    //    staggers. ----
+    //  - its two finishers, the plague banner and the flood of rats: World.PlagueMarshal.Ultimates.cs.
+    //  - its own marks (PlagueShapes): packs that part and run together again (HazardShape.Herd), and stains that creep
+    //    (HazardShape.Blot). A stain stops short of a sound cap, so a cap is a stone to stand on, until it is worn out.
+    //  - struck enough, it comes apart into rats where it stands and is itself again somewhere else (Frays). ----
     public sealed partial class World
     {
         // ---- The rot ----
@@ -33,6 +35,8 @@ namespace Game.Core
         // How far round a broken heap the ground heals, and how near a sound cap the rot does not come.
         public const float NestHeals = 5;
         public const float CapKeeps = 1.6f;
+        // How many stains a cap keeps off those on it before it is eaten through.
+        public const int CapWears = 3;
 
         // ---- The heaps that stand ----
 
@@ -66,6 +70,15 @@ namespace Game.Core
         const float SwarmOut = 0.45f;
 
         public const float RatsRadius = 0.7f;
+
+        // ---- Struck, it is somewhere else ----
+
+        // This much of its health lost since the last time, and before its next blow it runs off as rats for this long, to
+        // this far from its target.
+        public const float FrayShare = 0.05f;
+        public const float FraySeconds = 0.6f;
+        const float FrayReach = 4.6f;
+
         // Each of its banners takes this share of its health to break.
         public const float PlagueBannerShare = 0.006f;
 
@@ -79,6 +92,9 @@ namespace Game.Core
             bool wide = hazard.Shape != HazardShape.Line && hazard.Shape != HazardShape.Circle || hazard.Shape == HazardShape.Circle && hazard.Size > RotWide;
             // Of a line only the furrow down its middle.
             float off = hazard.Shape == HazardShape.Line ? Math.Max(0.15f, hazard.Width / 2 - RotFurrow) : 0.15f;
+            // Of a pack the two tracks it ran, of a stain all but its thin rim.
+            if (hazard.Shape == HazardShape.Herd) (wide, off) = (false, PlagueShapes.StreamOf(hazard.Width) * 0.25f);
+            if (hazard.Shape == HazardShape.Blot) (wide, off) = (false, 0.8f);
             var struck = floor.Within(at => hazard.Contains(at, -off));
             if (wide && struck.Count > 0)
             {
@@ -88,6 +104,13 @@ namespace Game.Core
                 struck.RemoveAll(t => middles.All(m => Vec2.Distance(m, TileMap.Center(t.X, t.Y)) > RotPatch));
             }
             foreach (var (x, y) in struck) Rot(boss, floor, x, y);
+        }
+
+        // A stain stops short of a sound cap: whoever is on one is spared, and the cap is a little nearer gone.
+        void SpareOnCaps(Hazard stain, List<Player> hit)
+        {
+            foreach (var cap in _props.Where(p => p.Owner == stain.Source && p.Kind == PropKind.Cap).ToList())
+                if (hit.RemoveAll(p => Vec2.Distance(p.Position, cap.Position) <= CapKeeps) > 0 && ++cap.Worn >= CapWears && !cap.Lit) _props.Remove(cap);
         }
 
         BossFloor FloorOf(Boss boss)
@@ -186,66 +209,8 @@ namespace Game.Core
                 foreach (var (x, y) in boss.Floor.Within(at => Vec2.Distance(at, nest.Position) <= NestHeals)) boss.Floor.Set(x, y, BossFloor.Clean);
             _hazards.RemoveAll(h => h.Source == boss.Id && h.Beat != 0 && Tick < h.ResolveTick && Vec2.Distance(h.Position, nest.Position) < 0.05f);
             var caps = PropsOf(boss, PropKind.Cap).OrderBy(p => p.Id).ToList();
-            if (caps.Count >= MostCaps) _props.Remove(caps.FirstOrDefault(p => !p.Lit) ?? caps[0]);
+            if (caps.Count >= (Floods(boss) ? FloodCaps : MostCaps)) _props.Remove(caps.FirstOrDefault(p => !p.Lit) ?? caps[0]);
             _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Cap, nest.Position, PropRadius(PropKind.Cap), 0));
-        }
-
-        // ---- N13: the flood, its gaps over the caps ----
-
-        // A wall past its cap has used it up.
-        void DimCaps(Boss boss)
-        {
-            for (int i = _props.Count - 1; i >= 0; i--)
-            {
-                var cap = _props[i];
-                if (cap.Owner == boss.Id && cap.Kind == PropKind.Cap && cap.Lit && !_hazards.Any(h => h.OfProp == cap.Id && h.Shape == HazardShape.Wave && Tick < h.ResolveTick)) _props.RemoveAt(i);
-            }
-        }
-
-        // How far to the side the way through goes from one wall to the next, and how much narrower a gap is with no cap
-        // under it.
-        const float FloodStep = 1.9f;
-        public const float FloodNarrow = 0.7f;
-
-        // The marshal's walls, each turned angle on from the last: the gap of each over a sound cap, one no wall runs over
-        // yet and within a walk; with none, a narrow one a step to the side of the last. False for any other boss's.
-        bool LayFlood(Boss boss, BossAttack attack, Player target, long resolve, int cause)
-        {
-            if (!boss.Definition.Swarms || attack.Warning != AttackWarning.Strong) return false;
-            float reach = boss.ArenaRadius + 1;
-            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 3000 + (ulong)boss.Id);
-            var toward = target.Position - boss.Home;
-            float first = (toward.Length > 0.5f ? toward : boss.Facing).Angle;
-            float turn = roll.NextFloat() < 0.5f ? -1 : 1;
-            var at = target.Position;
-            var caps = PropsOf(boss, PropKind.Cap).Where(c => !c.Lit).OrderBy(c => c.Id).ToList();
-            for (int i = 0; i < attack.Count; i++)
-            {
-                var way = Vec2.FromAngle(first + turn * i * attack.Angle * MathF.PI / 180);
-                var across = new Vec2(-way.Y, way.X);
-                float from = Vec2.Dot(at - boss.Home, across);
-                float Off(BossProp c) => MathF.Abs(Vec2.Dot(c.Position - boss.Home, across) - from);
-                var cap = caps.Where(c => Off(c) <= FloodStep * 1.8f).OrderBy(Off).FirstOrDefault();
-                float offset;
-                if (cap != null) offset = Vec2.Dot(cap.Position - boss.Home, across);
-                else
-                {
-                    // To the side with the more room.
-                    float side = MathF.Abs(from) > 2 ? -MathF.Sign(from) : roll.NextFloat() < 0.5f ? -1 : 1;
-                    offset = from + side * FloodStep;
-                }
-                long starts = resolve + Ticks(attack.Spread * i);
-                AddWave(boss, cause, boss.Home - way * reach + across * offset, way, reach * 2, attack.Width * (cap == null ? FloodNarrow : 1), attack.Damage, starts, starts + Ticks(reach * 2 / attack.Speed));
-                var wall = _hazards[_hazards.Count - 1];
-                wall.Once = true;
-                at += across * (offset - from);
-                if (cap == null) continue;
-                wall.OfProp = cap.Id;
-                cap.Order = i + 1;
-                cap.Lit = true;
-                caps.Remove(cap);
-            }
-            return true;
         }
 
         // ---- Falling apart ----
@@ -266,6 +231,7 @@ namespace Game.Core
                 _props.Add(prop);
                 boss.Heaps.Add(new RatHeap(prop) { Place = i });
             }
+            boss.FrayTicks = 0;
             boss.HeapsMade = count - (copy >= 0 ? 1 : 0);
             boss.HeapsLost = 0;
             boss.HeapsHushed = 0;
@@ -278,6 +244,11 @@ namespace Game.Core
         // stands up where they meet.
         void WorkSwarm(Boss boss, List<Player> fighters)
         {
+            if (boss.FrayTicks > 0)
+            {
+                WorkFray(boss, fighters);
+                return;
+            }
             var swarm = boss.Attack;
             if (swarm == null || swarm.Shape != AttackShape.Swarm || boss.Heaps.Count == 0)
             {
@@ -295,10 +266,12 @@ namespace Game.Core
                         if (Vec2.Distance(hazard.Position, heap.Prop.Position) < 0.05f)
                         {
                             hazard.OfProp = heap.Prop.Id;
-                            if (Tick < heap.Strikes || hazard.Shape != HazardShape.Line) break;
+                            if (Tick < heap.Strikes || hazard.Shape != HazardShape.Herd) break;
                             heap.Strikes = hazard.ResolveTick;
                             heap.Way = hazard.Direction;
                             heap.Dart = Ticks(SwarmDart);
+                            heap.From = heap.Prop.Position;
+                            heap.Width = hazard.Width;
                             break;
                         }
             // They have run through: from the other side next, a triangle the other way up.
@@ -336,7 +309,10 @@ namespace Game.Core
             if (heap.Dart > 0)
             {
                 heap.Dart--;
-                WalkHeap(boss, heap, heap.Way * (SwarmReach * 2 / Ticks(SwarmDart)));
+                // Along one of its two streams, the way the ground showed it.
+                float along = SwarmReach * 2 * (1 - (float)heap.Dart / Ticks(SwarmDart));
+                float aside = PlagueShapes.Swung(along, heap.Width) * (heap.Place % 2 == 0 ? 1 : -1);
+                WalkHeap(boss, heap, heap.From + heap.Way * along + new Vec2(-heap.Way.Y, heap.Way.X) * aside - heap.Prop.Position);
                 return;
             }
             if (boss.HeapsGather)
@@ -427,34 +403,35 @@ namespace Game.Core
 
         void Unmark(Boss boss, RatHeap heap) => _hazards.RemoveAll(h => h.Source == boss.Id && h.OfProp == heap.Prop.Id && Tick < h.ResolveTick);
 
-        // ---- The plague banners ----
+        // ---- Struck, it is somewhere else ----
 
-        // Where a banner's rings come from: a finisher's beats off the middle each have one.
-        static Vec2 BannerPost(Boss boss, BossBeat beat) =>
-            boss.Home + Vec2.FromAngle((boss.Score.Any + boss.Score.Side * beat.Turn) * MathF.PI / 180) * beat.Out;
-
-        static bool HoldsRing(BossBeat beat) => beat.From == BeatFrom.Middle && beat.Aim == BeatAim.Any && beat.Out > 0 && beat.Shape == HazardShape.Ring;
-
-        // Its beats written out, a banner goes up at each middle its rings have.
-        void PlantPlague(Boss boss, BossAttack attack)
+        // Struck enough and about to choose its ground for the next blow, it comes apart into rats that run to another side
+        // of its target (it is no blow, and no one is hurt by it). True once it has.
+        bool Frays(Boss boss, List<Player> fighters)
         {
-            if (!boss.Definition.Swarms || attack.Warning != AttackWarning.Strong || boss.Score == null) return;
-            _props.RemoveAll(p => p.Owner == boss.Id && p.Kind == PropKind.Banner);
-            foreach (var post in attack.Beats.Where(b => b.InPhase(boss.Phase) && HoldsRing(b)).GroupBy(b => BannerPost(boss, b)))
-                _props.Add(new BossProp(_nextId++, boss.Id, PropKind.Banner, post.Key, PropRadius(PropKind.Banner), Math.Max(1, boss.MaxHealth * PlagueBannerShare),
-                    Tick + Ticks(post.Max(b => b.LastLands) + 0.2f)));
+            if (!boss.Definition.Swarms || boss.Frayed < boss.MaxHealth * FrayShare) return false;
+            boss.Frayed = 0;
+            var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
+            var roll = new GameRandom(_forageSeed + (ulong)Tick, stream: 8400 + (ulong)boss.Id);
+            var off = boss.Position - target.Position;
+            // Past its target rather than back: a third to half a turn round it.
+            float turn = (roll.NextFloat() < 0.5f ? -1 : 1) * (2 + 1.1f * roll.NextFloat());
+            var spot = target.Position + Vec2.FromAngle((off.Length > 0.1f ? off : boss.Facing).Angle + turn) * FrayReach;
+            boss.HeapsAt = Collision.Resolve(Map, KeepOnFloor(boss, spot, boss.Definition.Radius), boss.Definition.Radius);
+            boss.State = BossState.Scatter;
+            boss.FrayTicks = boss.StateTicks = Ticks(FraySeconds);
+            return true;
         }
 
-        // One of its banners down: its rings go with it, and the others stand. True unless it was the last.
-        bool LowerPlague(Boss boss, BossProp banner)
+        void WorkFray(Boss boss, List<Player> fighters)
         {
-            if (!boss.Definition.Swarms) return false;
-            _hazards.RemoveAll(h => h.Source == boss.Id && h.Beat != 0 && h.Shape == HazardShape.Ring && Tick < h.ResolveTick && Vec2.Distance(h.Position, banner.Position) < 0.05f);
-            if (boss.Score != null) boss.Score.Due.RemoveAll(d => HoldsRing(d.Beat) && Vec2.Distance(BannerPost(boss, d.Beat), banner.Position) < 0.05f);
-            if (PropsOf(boss, PropKind.Banner).Any()) return true;
-            _hazards.RemoveAll(h => h.Source == boss.Id && h.Beat != 0 && Tick < h.ResolveTick);
-            boss.Score = null;
-            return false;
+            boss.StateTicks--;
+            boss.Position += (boss.HeapsAt - boss.Position) / Math.Max(1, boss.FrayTicks);
+            if (--boss.FrayTicks > 0) return;
+            var target = fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0];
+            if (Vec2.Distance(target.Position, boss.Position) > 0.1f) boss.Facing = (target.Position - boss.Position).Normalized;
+            boss.State = BossState.Recover;
+            boss.StateTicks = Ticks(FraySeconds);
         }
     }
 
@@ -470,5 +447,8 @@ namespace Game.Core
         public Vec2 Way;
         public long Strikes;
         public int Dart;
+        // Where that run set out, and how wide its pack ran.
+        public Vec2 From;
+        public float Width;
     }
 }

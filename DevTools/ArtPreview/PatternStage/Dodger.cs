@@ -37,10 +37,28 @@ namespace Game.Client
         // Whether lines turn over this floor for good (a clock's hands): then where to go is looked at ahead of time, turning lines and all.
         bool Turning => _boss.Arena.Form == ArenaForm.Dial;
 
+        // The banner to bring down for the clean ground under it (the plague marshal's), the nearest as they went up: one,
+        // and no more once it is down.
+        BossProp _banner;
+        public BossProp Banner => _banner;
+        bool _downed;
+
+        // Where to strike, at the banner within a blade's reach.
+        public Vec2? Strike => _banner is BossProp banner && Vec2.Distance(banner.Position, _player.Position) < banner.Radius + 1.5f ? banner.Position - _player.Position : (Vec2?)null;
+
+        void PickBanner()
+        {
+            if (!_boss.Definition.Swarms) return;
+            var standing = _world.Props.Where(p => p.Kind == PropKind.Banner && p.Owner == _boss.Id).ToList();
+            if (_banner != null && !standing.Contains(_banner)) (_banner, _downed) = (null, true);
+            if (_banner == null && !_downed && standing.Count > 0) _banner = standing.OrderBy(b => Vec2.Distance(b.Position, _player.Position)).First();
+        }
+
         // Where to walk this tick, and whether to roll that way.
         public (Vec2 Move, bool Roll) Step(int reactionTicks)
         {
             if (Turning) return (AmongHands(reactionTicks), false);
+            PickBanner();
             var marks = Marks();
             if (marks.Count > 0 && _seen < 0) _seen = _world.Tick;
             if (_seen >= 0 && _world.Tick - _seen >= reactionTicks)
@@ -51,7 +69,7 @@ namespace Game.Client
             // A beaten attack: no spot is out of all its marks, so by when each lands (Docs/BossRework.md 3).
             if (ByBeats(reactionTicks) is Vec2 between) Goal = between;
             // Rows of rats one after another: into the gap of the next that has not gone by (its caps are lit from the start).
-            if (_boss.Definition.Swarms && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
+            if (_boss.Definition.Swarms && !Caps().Any() && _seen >= 0 && _world.Tick - _seen >= reactionTicks && NextGap() is Vec2 gap) Goal = gap;
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);
@@ -71,7 +89,7 @@ namespace Game.Client
         Vec2? ByBeats(int reactionTicks)
         {
             var landings = Landings(reactionTicks, _world.Tick);
-            return landings.Count == 0 ? null : Least(_player.Position, _world.Tick, landings, _world.Tick + _player.RollCooldown, Goal).To;
+            return landings.Count == 0 && _banner == null ? null : Least(_player.Position, _world.Tick, landings, _world.Tick + _player.RollCooldown, Goal).To;
         }
 
         // Which way to roll through what lands now: to where the landings after it can best be walked out of. With none after
@@ -94,8 +112,11 @@ namespace Game.Client
             return best;
         }
 
+        // The caps still whole, which keep whoever stands by them from the walls of rats and the floor (the plague marshal's).
+        IEnumerable<BossProp> Caps() => _boss.Definition.Swarms ? _world.Props.Where(p => p.Kind == PropKind.Cap && p.Owner == _boss.Id && !p.Lit) : Enumerable.Empty<BossProp>();
+
         List<IGrouping<long, Hazard>> Landings(int reactionTicks, long after) => _world.Hazards
-            .Where(h => _fade > 0 && h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > after && _world.Tick - h.StartTick >= reactionTicks)
+            .Where(h => _fade > 0 && !(h.Shape == HazardShape.Wave && Caps().Any()) && h.Beat != 0 && !h.Safe && h.Damage > 0 && h.ResolveTick > after && _world.Tick - h.StartTick >= reactionTicks)
             .GroupBy(h => h.ResolveTick).OrderBy(g => g.Key).Take(4).ToList();
 
         bool Open(Vec2 from, Vec2 to) => _boss.Arena.Holds(to, -0.6f) && Clear(from, to)
@@ -104,14 +125,18 @@ namespace Game.Client
         (Vec2 To, float Cost) Least(Vec2 from, long tick, List<IGrouping<long, Hazard>> landings, long rollReady, Vec2? kept)
         {
             float speed = _player.MoveSpeed * World.TickSeconds;
+            var caps = Caps().ToList();
             float Cost(Vec2 to)
             {
                 float far = Vec2.Distance(to, from), weight = 40, cost = far * 0.1f + (kept is Vec2 old && Vec2.Distance(old, to) < 0.3f ? -0.5f : 0) + (_world.BadGround(to) ? 1 : 0);
                 bool rolled = false;
+                // By a cap while there are any: a wall of rats is by before one gets there.
+                if (caps.Count > 0) cost += Math.Max(0, caps.Min(c => Vec2.Distance(c.Position, to)) - World.CapKeeps + 0.2f) * 6;
+                if (_banner != null) cost += Math.Max(0, Vec2.Distance(to, _banner.Position) - _banner.Radius - 1) * 1.5f;
                 foreach (var landing in landings)
                 {
                     var at = far < 1e-3f ? to : Vec2.Lerp(from, to, Math.Clamp(speed * (landing.Key - tick) / far, 0, 1));
-                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at, _player) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
+                    float over = landing.Max(h => h.Contains(at, World.PlayerRadius + Spare) && !_world.TintSpares(h, at, _player) && !_world.CapSpares(h, at) ? h.Contains(at, World.PlayerRadius + 0.1f) ? 1 : 0.3f : 0);
                     if (over == 1 && !rolled && landing.Key - BotRoll.Ahead >= rollReady) (rolled, over) = (true, 0.15f);
                     cost += over * weight;
                     weight *= _fade;
@@ -164,6 +189,8 @@ namespace Game.Client
 
         bool Strikes(Hazard mark, Vec2 at, float radius)
         {
+            // By a sound cap, on the ground of a broken banner.
+            if (_world.CapSpares(mark, at)) return false;
             switch (mark.Shape)
             {
                 case HazardShape.Wave: return _world.WaveStrikes(mark, at);

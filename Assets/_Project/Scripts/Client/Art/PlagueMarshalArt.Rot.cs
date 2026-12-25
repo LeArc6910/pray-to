@@ -149,36 +149,66 @@ namespace Game.Client
             return image.Outlined(Ink);
         }
 
-        // ---- Rats massed, from above, the way they run up the picture: what comes down a strip of the charge. ----
+        // ---- One pack of a herd, from above, running up the picture: short, so a file of them bends with its stream. ----
 
-        public const int StampedeWidth = 46, StampedeLength = 92;
+        public const int PackLength = 46;
 
-        public static PixelImage Stampede(int frame)
+        public static PixelImage Pack(int width, int frame)
         {
-            const int W = StampedeWidth, H = StampedeLength;
-            var image = new PixelImage(W, H);
-            float Half(float t) => W / 2f * (t < 0.3f ? (float)Math.Sqrt(t / 0.3f) : 1 - 0.45f * (t - 0.3f) * (t - 0.3f) / 0.49f);
-            for (int y = 5; y < H; y++)
-                for (int x = 0; x < W; x++)
+            var image = new PixelImage(width, PackLength);
+            for (int y = 3; y < PackLength; y++)
+                for (int x = 0; x < width; x++)
                 {
-                    float t = y / (float)H, off = Math.Abs(x + 0.5f - W / 2f), half = Half(t) - 3 - 4 * PixelNoise.Value(x / 3, (y + frame * 5) / 4, 841);
-                    if (off > half) continue;
-                    uint h = PixelNoise.Hash(x, y + frame * 3, 842);
-                    if (t > 0.72f && h % 100 / 100f < (t - 0.72f) * 3) continue;
-                    image[x, y] = h % 13 == 0 ? Rot[1] : h % 3 == 0 ? Fur[1] : Fur[0];
+                    float t = y / (float)PackLength, dx = (x + 0.5f - width / 2f) / (width / 2f), dy = 2 * t - 1;
+                    // Dark between them, and ragged all round.
+                    if (dx * dx + dy * dy * dy * dy > 0.92f - 0.5f * PixelNoise.Value(x / 3, (y + frame * 5) / 4, 846)) continue;
+                    uint h = PixelNoise.Hash(x, y + frame * 3, 847);
+                    image[x, y] = h % 17 == 0 ? Rot[1] : h % 3 == 0 ? Fur[1] : Fur[0];
                 }
-            for (int row = 0; row < 12; row++)
+            int across = Math.Max(2, width / 7);
+            for (int row = 0; row < 5; row++)
+                for (int k = 0; k < across - (row == 0 || row == 4 ? 1 : 0); k++)
+                {
+                    int step = frame + k * 3 + row * 2, count = across - (row == 0 || row == 4 ? 1 : 0);
+                    float x = width / 2f + (k - (count - 1) / 2f) * (width - 5f) / across + (PixelNoise.Value(k, row, 848) - 0.5f) * 3;
+                    Runner(image, (int)(x - 3.5f), row * 8 + (int)(PixelNoise.Value(k, row, 849) * 4) - ((step & 2) != 0 ? 2 : 0), step & 3, 0, PixelNoise.Value(k, row, 850) < 0.3f);
+                }
+            return image;
+        }
+
+        // ---- Mould: what a stain leaves on the floor, a patch at a time, each grown out of the last. ----
+
+        public const int MouldSize = 34, MouldSteps = 4;
+
+        // step 0 a speck, 3 grown: black-green and matted at the heart, a pale furred rim, threads feeling out past it.
+        public static PixelImage Mould(int number, int step)
+        {
+            const int S = MouldSize;
+            var image = new PixelImage(S, S);
+            float mid = S / 2f, grown = (step + 1) / (float)MouldSteps;
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = x + 0.5f - mid, dy = (y + 0.5f - mid) * 1.25f, far = (float)Math.Sqrt(dx * dx + dy * dy), a = (float)Math.Atan2(dy, dx);
+                    float edge = grown * (9.5f + 2.6f * Sin(3 * a + number * 2) + 1.7f * Sin(7 * a + number * 5) + 2.4f * PixelNoise.Value(x / 2, y / 2, 887 + number));
+                    float d = edge - far;
+                    if (d < 0)
+                    {
+                        // Threads.
+                        if (d > -4.5f * grown && PixelNoise.Value((int)(a * 6 + 40), number, 888) > 0.62f) image[x, y] = Muck[3].WithAlpha(150);
+                        continue;
+                    }
+                    float n = PixelNoise.Value(x, y, 889 + number);
+                    var tone = d < 1.4f ? (n < 0.45f ? Rot[3] : Muck[4]) : d < 3.2f ? (n < 0.3f ? Muck[4] : Muck[2]) : n > 0.93f ? Rot[2] : n < 0.35f ? Muck[0] : Muck[1];
+                    image[x, y] = tone.WithAlpha(d < 1.4f ? 200 : 225);
+                }
+            // Specks of fruit standing up in it.
+            for (int k = 0; k < (step >= 2 ? 3 : 0); k++)
             {
-                float t = (row * 7 + 3) / (float)H;
-                int across = Math.Max(1, (int)(Half(t) * 2 / 7.2f));
-                if (row > 8) across = Math.Max(2, across - (row - 7));
-                for (int k = 0; k < across; k++)
-                {
-                    int step = frame + k * 3 + row * 2;
-                    float x = W / 2f + (k - (across - 1) / 2f) * 7.4f + (PixelNoise.Value(k, row, 843) - 0.5f) * 3;
-                    int y = row * 7 + (int)(PixelNoise.Value(k, row, 844) * 5) - ((step & 2) != 0 ? 2 : 0);
-                    Runner(image, (int)(x - 3.5f), y, step & 3, 0, PixelNoise.Value(k, row, 845) < 0.3f);
-                }
+                int x = (int)(mid + (PixelNoise.Value(k, number, 890) - 0.5f) * 13), y = (int)(mid + (PixelNoise.Value(k, number, 891) - 0.5f) * 10);
+                image[x, y] = Brass[3];
+                image[x, y - 1] = Rot[4];
+                image[x + 1, y - 1] = Rot[3];
             }
             return image;
         }
@@ -337,15 +367,15 @@ namespace Game.Client
         public const int ScarLength = 48;
 
         // A stretch of ground a mass of rats has gone down, left to right: claws' furrows and small feet.
-        public static PixelImage ClawTracks(int width, int number)
+        public static PixelImage ClawTracks(int width, int number, int along = ScarLength)
         {
-            var image = new PixelImage(ScarLength, width);
+            var image = new PixelImage(along, width);
             for (int k = 0; k < width / 3; k++)
             {
-                int y = (int)(PixelNoise.Value(k, number, 871) * (width - 3)) + 1, x = (int)(PixelNoise.Value(k, number, 872) * ScarLength), length = 8 + (int)(PixelNoise.Value(k, number, 873) * 16);
+                int y = (int)(PixelNoise.Value(k, number, 871) * (width - 3)) + 1, x = (int)(PixelNoise.Value(k, number, 872) * along), length = 8 + (int)(PixelNoise.Value(k, number, 873) * 16);
                 for (int i = 0; i < length; i++)
                 {
-                    int px = (x + i) % ScarLength, py = y + (i > length / 2 ? 1 : 0);
+                    int px = (x + i) % along, py = y + (i > length / 2 ? 1 : 0);
                     bool end = i < 2 || i > length - 3;
                     image[px, py] = Ink.WithAlpha(end ? 90 : 170);
                     if (!end && py + 1 < width) image[px, py + 1] = Hide[3].WithAlpha(110);
@@ -353,7 +383,7 @@ namespace Game.Client
             }
             for (int k = 0; k < width; k++)
             {
-                int x = (int)(PixelNoise.Value(k, number, 874) * (ScarLength - 3)), y = (int)(PixelNoise.Value(k, number, 875) * (width - 3));
+                int x = (int)(PixelNoise.Value(k, number, 874) * (along - 3)), y = (int)(PixelNoise.Value(k, number, 875) * (width - 3));
                 image[x, y] = image[x + 2, y] = image[x + 1, y + 1] = Rot[0].WithAlpha(200);
             }
             return image;

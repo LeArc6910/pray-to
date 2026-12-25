@@ -87,6 +87,8 @@ namespace Game.Client
             HazardShape.Line => HazardArt.Field(HazardForm.Band, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Maze => HazardArt.Field(HazardForm.Gapped, hazard.Size, hazard.Width, hazard.Direction.Angle),
             HazardShape.Arc => HazardArt.Field(HazardForm.Arc, hazard.Size, hazard.Width, hazard.Direction.Angle),
+            HazardShape.Herd => HazardArt.Field(HazardForm.Herd, hazard.Size, hazard.Width, hazard.Direction.Angle),
+            HazardShape.Blot => HazardArt.Field(HazardForm.Blot, hazard.Size, hazard.Width, hazard.Direction.Angle),
             _ => HazardArt.Field(HazardForm.Circle, hazard.Size, 0, 0),
         };
 
@@ -416,6 +418,20 @@ namespace Game.Client
                     var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
                     var side = new Vector3(-along.y, along.x, 0) * (n % 2 == 0 ? 1 : -1);
                     return (at + along * (hazard.Size * t) + side * (hazard.Width * 0.5f), (side + along * 0.35f).normalized);
+                }
+                case HazardShape.Herd:
+                {
+                    // Off the outer side of either stream, and mostly on along with it.
+                    var along = new Vector3(hazard.Direction.X, hazard.Direction.Y, 0);
+                    var side = new Vector3(-along.y, along.x, 0) * (n % 2 == 0 ? 1 : -1);
+                    float off = PlagueShapes.Swung(hazard.Size * t, hazard.Width) + PlagueShapes.StreamOf(hazard.Width) / 2;
+                    return (at + along * (hazard.Size * t) + side * off, (along + side * 0.4f).normalized);
+                }
+                case HazardShape.Blot:
+                {
+                    float angle = t * Mathf.PI * 2;
+                    var out_ = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
+                    return (at + out_ * (PlagueShapes.BlotReach(angle, facing, hazard.Size, hazard.Width) * 0.85f), out_);
                 }
                 default:
                 {

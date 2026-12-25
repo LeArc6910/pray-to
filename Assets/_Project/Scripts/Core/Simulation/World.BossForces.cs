@@ -281,7 +281,6 @@ namespace Game.Core
 
         void LayWaves(Boss boss, BossAttack attack, Player target, long resolve, int cause)
         {
-            if (LayFlood(boss, attack, target, resolve, cause)) return;
             var toward = target.Position - boss.Home;
             var way = toward.Length > 0.5f ? toward.Normalized : boss.Facing;
             float reach = boss.ArenaRadius + 1;
@@ -387,6 +386,7 @@ namespace Game.Core
                 if (player.IsDead || wave.Struck.Contains(player.Id)) continue;
                 if (MathF.Abs(Vec2.Dot(player.Position - front, wave.Direction)) > WaveThick / 2 + PlayerRadius) continue;
                 if (wave.Width > 0 && MathF.Abs(Vec2.Dot(player.Position - wave.Position, side)) <= wave.Width / 2 - PlayerRadius / 2) continue;
+                if (wave.CapsSpare && CapSpares(wave, player.Position)) continue;
                 if (Dodges(player, wave.Source)) continue;
                 wave.Struck.Add(player.Id);
                 // A finisher's ranks strike each one once between them (F3, the ghost cavalry): the next ranks pass by.
@@ -394,6 +394,7 @@ namespace Game.Core
                     foreach (var other in _hazards)
                         if (other.Shape == HazardShape.Wave && other.Source == wave.Source && other.Cause == wave.Cause) other.Struck.Add(player.Id);
                 int dealt = HurtPlayer(player, wave.Source, wave.Damage, wave.Cause);
+                if (wave.Once && wave.Group != 0 && dealt > 0) SpareTheRest(wave, player);
                 AfflictPlayer(player, wave.Source, dealt);
                 Brand(player, wave.Source, wave.Damage, dealt, wave.Cause);
                 player.Position = Collision.Move(Map, player.Position, PlayerRadius, wave.Direction * WaterPush, passable: DoorsFor(player));

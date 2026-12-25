@@ -249,6 +249,9 @@ namespace Game.Core
                     if (--boss.StateTicks <= 0) ChooseAttack(boss, fighters);
                     break;
 
+                case BossState.Approach when Frays(boss, fighters):
+                    break;
+
                 case BossState.Approach:
                     var target = FindPlayer(boss.TargetId);
                     if (target == null || target.IsDead || target.Held || !fighters.Contains(target))
@@ -1519,6 +1522,7 @@ namespace Game.Core
             boss.Health -= amount;
             _events.Add(new SimEvent(SimEventType.Hit, source, boss.Id, amount, critical, cause: cause, tags: tags));
             if (!boss.IsDead) Heat(boss, amount);
+            if (boss.Definition.Swarms) boss.Frayed += amount;
             if (boss.IsDead)
             {
                 // One of a pair only goes down while the other stands (World.BossTwin.cs).
@@ -1658,6 +1662,7 @@ namespace Game.Core
             _projectiles.RemoveAll(p => p.Source == boss.Id);
             _props.RemoveAll(p => p.Owner == boss.Id);
             boss.Heaps.Clear();
+            boss.Frayed = boss.FrayTicks = 0;
             ForgetHoles(boss);
             boss.Device?.Drop();
             HealFloor(boss);
@@ -1751,6 +1756,8 @@ namespace Game.Core
                 if (hazard.Shades) hit.RemoveAll(p => Shaded(hazard.Source, hazard.Position, p.Position));
                 if (hazard.LampReach > 0) SpareByLamps(hazard, hit);
                 if (hazard.SparedOn != BossFloor.Clean) hit.RemoveAll(p => TintSpares(hazard, p.Position, p));
+                if (hazard.CapsSpare) hit.RemoveAll(p => CapSpares(hazard, p.Position));
+                else if (hazard.Shape == HazardShape.Blot) SpareOnCaps(hazard, hit);
                 if (hazard.Fells) FellDummies(hazard);
                 CutDummy(hazard);
                 if (hazard.LightRadius > 0) hit.RemoveAll(p => hazard.Lights(p.Position));

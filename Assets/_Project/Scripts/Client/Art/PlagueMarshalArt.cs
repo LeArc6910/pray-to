@@ -28,6 +28,8 @@ namespace Game.Client
         Stun,
         Enter,
         Fall,
+        // Thrown back and down on its knees, before Stun goes round.
+        Broken,
     }
 
     // The plague marshal Morvis (EB4, 2026-12-22), after the picture picked of the image models' (Docs/ArtSources.md):
@@ -276,11 +278,15 @@ namespace Game.Client
 
         const int AimFrames = 12;
 
+        public const int BrokenFrames = 9;
+        public const float BrokenSeconds = 0.62f;
+
         // How many frames a pose has. An aim's are spread over its warning by whoever plays it; Idle, Walk, Asleep,
         // Charge and Stun go round.
         public static int FramesOf(MarshalPose pose) => BlowOf(pose)?.Frames.Length ?? pose switch
         {
             MarshalPose.Roar => RoarRise + 4,
+            MarshalPose.Broken => BrokenFrames,
             MarshalPose.Idle or MarshalPose.Walk or MarshalPose.Asleep or MarshalPose.Charge or MarshalPose.Stun => 8,
             _ => AimFrames,
         };
@@ -379,6 +385,13 @@ namespace Game.Client
                     return p;
                 }
                 case MarshalPose.Asleep: return Heaped;
+                case MarshalPose.Broken:
+                    // Up and back, held an instant, then down hard and a little past where it comes to rest.
+                    return frame < 3 ? Lerp(Rest, RoarTop, (frame + 1) / 3f)
+                        : frame == 3 ? With(RoarTop, (J.Lean, -7), (J.Shake, 1.2f))
+                        : frame < 7 ? Lerp(RoarTop, Kneeling, (frame - 3) / 3f)
+                        : frame == 7 ? With(Kneeling, (J.Bow, 5), (J.Drop, Kneeling[J.Drop] + 2), (J.Shake, 1))
+                        : Kneeling;
                 case MarshalPose.Stun: return With(Kneeling, (J.Side, sin * 1.5f), (J.Bow, cos), (J.Lean, sin));
                 case MarshalPose.Roar:
                     return frame < RoarRise ? Lerp(Rest, RoarTop, (frame + 1) / (float)RoarRise) : RoarTop;
