@@ -37,6 +37,9 @@ namespace Game.Client
         // Where he stands, when he does; whether he is between two doors.
         Vec2? _voidLordAt;
         bool _voidLordSlips;
+        // The door he has just gone in at, and until when some of him is still to be seen there.
+        Vec2 _voidLordLeft;
+        float _voidLordLeaves = -1;
 
         bool HisDoor(Vec2 door) => _voidLordAt is { } at && Vec2.Distance(at, door) < VoidHisDoor;
 
@@ -49,7 +52,7 @@ namespace Game.Client
 
         // He goes in where he was and comes out where he is: nothing of him is seen on the way between. True while he
         // leans out of a door.
-        bool VoidLordSlip(Body body, bool stands)
+        bool VoidLordSlip(Body body, LordMotion m, bool stands)
         {
             float gone = Vector3.Distance(body.Position, body.LastPosition), speed = Time.deltaTime > 0 ? gone / Time.deltaTime : 0;
             bool slips = stands && _voidLordAt.HasValue && speed > VoidSlipSpeed;
@@ -57,11 +60,14 @@ namespace Game.Client
             {
                 AddBossFx(BossFx.VoidShift, body.LastPosition, new BossContext { Ramp = FxRamp.Violet, Seed = body.GetHashCode() & 0xFFFF });
                 Hear(Sound.VoidDoorIn, body.LastPosition, 0.8f);
+                LordGoesIn(body, m);
+                (_voidLordLeft, _voidLordLeaves) = (new Vec2(body.LastPosition.x, body.LastPosition.y), Time.time + VoidLordArt.DepthSteps * LordGoes);
             }
             if (!slips && _voidLordSlips)
             {
                 AddBossFx(BossFx.VoidShift, body.Position, new BossContext { Ramp = FxRamp.Cold, Seed = body.GetHashCode() & 0xFFFF, Big = true });
                 Hear(Sound.VoidDoorOut, body.Position, 0.7f);
+                m.Came = true;
             }
             _voidLordSlips = slips;
             _voidLordAt = stands ? new Vec2(body.Position.x, body.Position.y) : (Vec2?)null;
@@ -123,13 +129,13 @@ namespace Game.Client
             int place = Mathf.Max(0, _voidDoors.IndexOf(door.Id)), other = place ^ 1, pair = place / 2 % 2;
             bool stirs = _voidStirs.Count > 0 ? _voidStirs.Contains(door.Id) : other < _voidDoors.Count && _voidLit.Contains(_voidDoors[other]);
             // His own door, tall enough to lean out of: the one he stands before.
-            bool his = HisDoor(door.Position);
+            bool stands = HisDoor(door.Position), his = stands || Time.time < _voidLordLeaves && Vec2.Distance(_voidLordLeft, door.Position) < VoidHisDoor;
             int side = door.Lit ? VoidLordArt.DoorDrinks : stirs ? VoidLordArt.DoorSpills : VoidLordArt.DoorRests;
             int turn = Mathf.FloorToInt(Time.time * (side != VoidLordArt.DoorRests ? 12 : 5) + place) % VoidLordArt.DoorFrames;
             sprite.sprite = Sprites.Get($"voidlord/door/{turn}/{pair}/{side}/{his}", () => VoidLordArt.Door(turn, pair, side, his), new Vector2(0.5f, VoidLordArt.DoorPivot(his)));
             // Behind him while he leans out of it.
             float foot = door.Position.Y - door.Radius * 0.5f;
-            sprite.sortingOrder = FootOrder(his && _voidLordAt is { } lord ? Mathf.Max(foot, lord.Y + 0.4f) : foot);
+            sprite.sortingOrder = FootOrder(stands && _voidLordAt is { } lord ? Mathf.Max(foot, lord.Y + 0.4f) : his ? Mathf.Max(foot, _voidLordLeft.Y + 0.4f) : foot);
             var ramp = door.Lit ? FxRamp.Violet : FxRamp.Cold;
             if (Vec2.Distance(was, door.Position) > 0.5f)
             {
@@ -149,7 +155,8 @@ namespace Game.Client
         }
 
         // The marks on the floor made into gestures to come. Ones called off (he was thrown off balance) are dropped.
-        void TrackVoidStrokes()
+        // Of marks that land together he turns to the one nearest the way he looks (faces).
+        void TrackVoidStrokes(Vec2 faces)
         {
             float now = Time.time;
             _voidSeen.Clear();
@@ -160,12 +167,19 @@ namespace Game.Client
                 if (boss != VoidLordId || !(BeatOf(hazard) is BossBeat beat) || VoidLordArt.RunsOn(attack, beat.Id)) continue;
                 _voidSeen.Add(hazard.Cause * 256 + hazard.Beat);
                 float lands = now + (1 - view.Progress) * hazard.Duration / World.TicksPerSecond;
-                if (_voidStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < VoidOneBeat)) continue;
                 var blow = VoidLordArt.BlowOfBeat(attack, beat.Id);
                 string way = VoidLordArt.WayOf(beat.Id);
+                bool aimed = way == "in" || way == "drink" || way == "well" || way == "fold";
+                int same = _voidStrokes.FindIndex(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < VoidOneBeat);
+                if (same >= 0)
+                {
+                    var one = _voidStrokes[same];
+                    if (aimed && one.Shown == now && one.Beat == hazard.Beat && one.Way.Length > 0.3f && Vec2.Dot(hazard.Direction, faces) > Vec2.Dot(one.Way, faces) + 0.01f)
+                        _voidStrokes[same] = new VoidStroke(one.Cause, one.Beat, one.Shown, one.Lands, one.Blow, hazard.Direction);
+                    continue;
+                }
                 // A hoop goes on rolling from the one gesture that sent it.
                 if (way == "hoop" && _voidStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat)) continue;
-                bool aimed = way == "in" || way == "drink" || way == "well" || way == "fold";
                 _voidStrokes.Add(new VoidStroke(hazard.Cause, hazard.Beat, now, lands, blow, aimed ? hazard.Direction : Vec2.Zero));
             }
             _voidStrokes.RemoveAll(s => now > s.Lands + 1.2f || s.Lands > now + 0.1f && !_voidSeen.Contains(s.Cause * 256 + s.Beat));
@@ -173,11 +187,15 @@ namespace Game.Client
         }
 
         // His pose for the gestures on their way, turned to the door he sends into.
-        bool VoidStrokePose(ref int sector, ref VoidLordPose pose, ref int frame)
+        bool VoidStrokePose(LordMotion m, ref int sector, ref VoidLordPose pose, ref int frame)
         {
             if (!VoidLordArt.StrokeFrame(_voidStrokes, Time.time, out var struck, out int at, out var stroke)) return false;
             (pose, frame) = (struck, at);
-            if (stroke.Way.Length > 0.3f) sector = SectorOf(stroke.Way);
+            m.Left = Mathf.Max(0, stroke.Lands - Time.time);
+            if (VoidLordArt.WindsUp(struck)) m.Pace = m.Left / Mathf.Max(1, VoidLordArt.FramesOf(struck) - at + VoidLordArt.StrikeFrame(stroke.Blow) * 0.5f);
+            // Come out of another door with it, he faces the way that one does.
+            bool through = Time.time >= stroke.Lands && (m.Came || m.CameAt > stroke.Lands - 0.1f);
+            if (stroke.Way.Length > 0.3f && !through) sector = SectorOf(stroke.Way);
             return true;
         }
 

@@ -208,33 +208,8 @@ namespace Game.Client
 
         // ---- Half of him, out of a door. ----
 
-        // How high over the floor a door cuts him seen from before or behind (his hem never comes out of it).
-        const int CutAt = 25;
-
-        // He never walks: the half of him that has come out of the door, a line of its light where it cuts him. From the
-        // side it cuts him down his middle and what is behind it is still in there; from before or behind it cuts his hem.
-        public static PixelImage Draw(BossView view, VoidLordPose pose, int frame, int phase, bool halfOut)
-        {
-            var image = Draw(view, pose, frame, phase);
-            if (!halfOut) return image;
-            var cut = new PixelImage(Width, Height);
-            bool side = view == BossView.Side;
-            // The back of him goes, all but what he throws up high; at a slant both go a little.
-            float back = side ? Width / 2f - 5 : view == BossView.FrontSide || view == BossView.BackSide ? Width / 2f - 15 : -1;
-            int under = Height - Floor - (side ? 7 : CutAt);
-            for (int y = 0; y < Height; y++)
-                for (int x = 0; x < Width; x++)
-                {
-                    var c = image[x, y];
-                    if (c.A == 0) continue;
-                    // The edge is the door's: straight, with a step in it now and then as squares of him come through.
-                    int step = (int)(3 * PixelNoise.Value(x >> 2, frame, 41)), stepped = (int)(3 * PixelNoise.Value(y >> 2, frame, 43));
-                    float left = under + step - y, clear = back < 0 ? 99 : x - back - stepped;
-                    float d = Math.Min(left, clear);
-                    if (d < 0) continue;
-                    cut[x, y] = d < 1 ? FrostHot : d < 2 ? Frost : d < 4 ? c.Mix(Frost, 0.5f) : c;
-                }
-            return cut;
-        }
+        // He never walks: the half of him that has come out of the door, a line of its light where it cuts him
+        // (VoidLordArt.Motion.cs).
+        public static PixelImage Draw(BossView view, VoidLordPose pose, int frame, int phase, bool halfOut) => Draw(view, pose, frame, phase, halfOut ? 0 : DoorSteps, 0);
     }
 }
