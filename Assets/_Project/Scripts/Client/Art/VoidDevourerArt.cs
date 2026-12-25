@@ -22,12 +22,16 @@ namespace Game.Client
         public float HeadLift, Height;
         // Its body bent to one side from the fins back (radians at the tail), its tail raised (tiles).
         public float Bend, TailLift;
+        // The whole of it leaning over its own length at once (radians; above nothing to its left): how it turns and tires.
+        public float Roll;
         // Its fins: raised (radians) and swept back (0 to 1).
         public float FinRaise, FinSweep;
         // The scales over its throat alight, the stars in it alight, the stars turned red (0 to 1 each).
         public float Throat, Stars, Red;
         // Light in its open mouth (0 to 1).
         public float Maw;
+        // Its eyes shut for a moment.
+        public bool Blink;
         public bool Blind, NoLeftFin, NoRightFin, NoTail;
         // The scales over the throat laid bare: someone is inside.
         public bool Full;
@@ -151,7 +155,17 @@ namespace Game.Client
             var back = (Spine(p, l + 0.25f) - Spine(p, l - 0.25f)).Unit;
             var side = new V3(-back.Y, back.X, 0).Unit;
             var up = back.Cross(side).Unit;
-            return new Slice { At = Spine(p, l), Back = back, Side = side, Up = up.Z < 0 ? up * -1 : up, L = l, R = Thick(l) };
+            if (up.Z < 0) up = up * -1;
+            Rolled(p, ref side, ref up);
+            return new Slice { At = Spine(p, l), Back = back, Side = side, Up = up, L = l, R = Thick(l) };
+        }
+
+        // The side and the up of a slice of it as it leans.
+        static void Rolled(in WhalePose p, ref V3 side, ref V3 up)
+        {
+            if (p.Roll == 0) return;
+            float cos = MathF.Cos(p.Roll), sin = MathF.Sin(p.Roll);
+            (side, up) = (side * cos + up * sin, up * cos - side * sin);
         }
 
         static void Where(V3 at, out float sx, out float sy, out float depth)
@@ -224,6 +238,7 @@ namespace Game.Client
             s.Side = new V3(-s.Back.Y, s.Back.X, 0).Unit;
             var u = s.Back.Cross(s.Side).Unit;
             s.Up = u.Z < 0 ? u * -1 : u;
+            Rolled(p, ref s.Side, ref s.Up);
             return s;
         }
 
@@ -382,7 +397,10 @@ namespace Game.Client
             // The same side the simulation counts from (World.PartAt).
             var outward = s.Side * which;
             float raise = p.FinRaise - 0.32f + 0.12f * MathF.Sin(p.Swim + 0.6f);
-            var way = (outward * MathF.Cos(raise) + new V3(0, 0, 1) * MathF.Sin(raise)).Unit;
+            // Raised from its back, so that both go over with it.
+            V3 level = new V3(-s.Back.Y, s.Back.X, 0).Unit, high = new V3(0, 0, 1);
+            Rolled(p, ref level, ref high);
+            var way = (outward * MathF.Cos(raise) + high * MathF.Sin(raise)).Unit;
             float sweep = 0.25f + 0.9f * p.FinSweep;
             way = (way * MathF.Cos(sweep) + s.Back * MathF.Sin(sweep)).Unit;
             var back = (s.Back - way * s.Back.Dot(way)).Unit;
@@ -493,6 +511,11 @@ namespace Game.Client
                     for (int k = -2; k <= 2; k++) Put(ex + k, ey + (k == 0 ? 1 : 0), RimDim);
                     Put(ex, ey + 2, star);
                     Put(ex - dir, ey + 3, Rim);
+                    continue;
+                }
+                if (p.Blink)
+                {
+                    for (int k = -3; k <= 3; k++) Put(ex + k, ey + (k is -3 or 3 ? 0 : 1), Rim);
                     continue;
                 }
                 for (int yy = -4; yy <= 4; yy++) for (int xx = -3; xx <= 3; xx++) if (xx * xx + yy * yy * 0.8f <= 12) Put(ex + xx, ey + yy, Edge);

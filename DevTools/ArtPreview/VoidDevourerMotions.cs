@@ -55,7 +55,8 @@ namespace Game.Client
         static readonly (string Name, WhaleMotion Wind, float WindSeconds, WhaleMotion? Blow, float BlowSeconds)[] WhaleRows =
         {
             ("enter", WhaleMotion.Enter, 4f, null, 0),
-            ("idle", WhaleMotion.Idle, 3.7f, null, 0),
+            ("idle", WhaleMotion.Idle, 6.6f, null, 0),
+            ("spent", WhaleMotion.Spent, 3.7f, null, 0),
             ("roar", WhaleMotion.Roar, 1.6f, null, 0),
             ("star_passage", WhaleMotion.PassWind, 0.75f, WhaleMotion.Pass, 1.3f),
             ("star_scatter", WhaleMotion.ScatterWind, 0.9f, WhaleMotion.Scatter, 0.7f),
@@ -74,6 +75,8 @@ namespace Game.Client
         // The pose of a row so many seconds in.
         static WhalePose WhaleAt((string Name, WhaleMotion Wind, float WindSeconds, WhaleMotion? Blow, float BlowSeconds) row, float at, float facing, float body, int awakening = 0)
         {
+            // At rest it is told how many seconds it has rested.
+            if (row.Wind is WhaleMotion.Idle or WhaleMotion.Spent) return VoidDevourerArt.Pose(row.Wind, at, at, facing, body, 2, awakening);
             if (at < row.WindSeconds || row.Blow == null) return VoidDevourerArt.Pose(row.Wind, Math.Min(1, at / row.WindSeconds), at, facing, body, 2, awakening);
             float since = at - row.WindSeconds;
             // The breath is held at its widest while it lasts, and turns.
@@ -124,7 +127,7 @@ namespace Game.Client
         static void WhaleSheet(string folder, Rgba ground)
         {
             const int W = 300, H = 270, moments = 8;
-            var half = new List<(int From, int To)> { (0, 8), (8, WhaleRows.Length) };
+            var half = new List<(int From, int To)> { (0, 9), (9, WhaleRows.Length) };
             for (int part = 0; part < half.Count; part++)
             {
                 var (from, to) = half[part];

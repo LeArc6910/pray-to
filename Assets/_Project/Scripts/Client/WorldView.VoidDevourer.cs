@@ -49,6 +49,21 @@ namespace Game.Client
             // When its body was first missing from the view.
             public float LeftAt = -1;
             public int Drawn;
+            // How it goes from one motion into the next (WhaleFlow), and when it was last moved on.
+            public readonly WhaleFlow Flow = new WhaleFlow();
+            public float MovedAt = -1;
+            // Which way its head is shown to point (radians) and how fast that turns; how far it leans for it; how fast
+            // it swims (1: as fast as it goes about the isles) and how much further that has brought its slow beat.
+            public float Faces, FacesTurn, Leans, Pace, Swum;
+            public bool FacesMet;
+            // How it lay when it died.
+            public float FallsFacing, FallsBody;
+            // How long it has been left alone, or worn out (seconds).
+            public float RestFor;
+            // Where it was last drawn from, before what lifts and thrusts it.
+            public Vector3 Spot;
+            // Worth drawing more often: it is doing something.
+            public bool Lively;
 
             public Whale()
             {
@@ -56,7 +71,8 @@ namespace Game.Client
                 White = Sprites.OfPage(_whitePage);
             }
 
-            // Draws the pose, no oftener than the device can spare: a twelfth of a second apart, or a sixth on a slow one.
+            // Draws the pose, no oftener than the device can spare: a twelfth of a second apart at rest and half that while
+            // it is doing something, or a sixth on a slow one.
             public void Draw(in WhalePose pose, bool now, System.Func<int, int, bool> covered)
             {
                 if (!now && Time.unscaledTime - _drawnAt < _apart && _drawnAt >= 0) return;
@@ -79,7 +95,7 @@ namespace Game.Client
                 _whitePage.SetPixels32(_white);
                 _whitePage.Apply(false, false);
                 _drawnAt = Time.unscaledTime;
-                _apart = Mathf.Clamp((Time.realtimeSinceStartup - began) * 8, 1 / 12f, 1 / 6f);
+                _apart = Mathf.Clamp((Time.realtimeSinceStartup - began) * 8, Lively ? 1 / 24f : 1 / 12f, 1 / 6f);
                 Drawn++;
             }
 
@@ -189,15 +205,37 @@ namespace Game.Client
                 case BossState.Recover when attack != null && WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;
                 case BossState.Approach when WhaleStrokePose(out var stroke, out float struck): (motion, at) = (stroke, struck); break;
                 case BossState.Telegraph when attack != null: (motion, at) = (wind, Mathf.Clamp01(since / TelegraphOf(body, attack))); break;
-                case BossState.Recover when attack != null && blow != WhaleMotion.Pass && since < VoidDevourerArt.BlowSeconds(blow): (motion, at) = (blow, since); break;
+                // Struck beat by beat, the blow is over already and is not to be seen again.
+                case BossState.Recover when attack != null && blow != WhaleMotion.Pass && since < VoidDevourerArt.BlowSeconds(blow) && !_whaleStrokes.Any(s => s.Blow == blow): (motion, at) = (blow, since); break;
+                case BossState.Recover: motion = WhaleMotion.Spent; break;
             }
             if (body.BossState == BossState.Dormant) body.EnterFrame = -1;
-            if ((motion == WhaleMotion.Idle || motion == WhaleMotion.Stun) && Time.time - whale.LostAt < 0.6f) (motion, at) = (WhaleMotion.PartLost, (Time.time - whale.LostAt) / 0.6f);
+            if ((motion == WhaleMotion.Idle || motion == WhaleMotion.Spent || motion == WhaleMotion.Stun) && Time.time - whale.LostAt < 0.6f) (motion, at) = (WhaleMotion.PartLost, (Time.time - whale.LostAt) / 0.6f);
 
             bool fresh = motion != whale.Motion || body.Shape.sprite != whale.Skin;
+            // The picture stands still for a moment at a heavy blow: it goes on from where it was.
+            float passed = whale.MovedAt < 0 ? 0 : Mathf.Min(Time.time - whale.MovedAt, 0.05f);
+            whale.MovedAt = Time.time;
+            WhaleSwims(body, whale, facing, motion, passed);
+            if (motion == WhaleMotion.Idle || motion == WhaleMotion.Spent) at = whale.RestFor;
             whale.Motion = motion;
             whale.Way = World.SwingBody(whale.Way, facing, body.BossState == BossState.Charge || body.BossState == BossState.Dormant ? 100 : World.BodyTurn * Time.deltaTime);
-            var pose = VoidDevourerArt.Pose(motion, at, Time.time, facing.Angle, whale.Way.Angle, Mathf.Clamp(body.BossPhase, 1, 3), whale.Awakening);
+            var pose = VoidDevourerArt.Pose(motion, at, Time.time, whale.Faces, whale.Way.Angle, Mathf.Clamp(body.BossPhase, 1, 3), whale.Awakening);
+            if (motion != WhaleMotion.Asleep)
+            {
+                pose.Swim += whale.Swum;
+                if (!WhaleFlow.Strikes(motion))
+                {
+                    // Under way it lays its fins back and beats them; the more it turns the more all of it leans.
+                    pose.Beat *= 1 + 0.35f * whale.Pace;
+                    pose.FinSweep = Mathf.Min(1, pose.FinSweep + 0.25f * whale.Pace);
+                    pose.FinRaise += 0.2f * whale.Pace * Mathf.Sin(pose.Swim);
+                    pose.HeadLift -= 0.12f * whale.Pace;
+                }
+                pose.Roll += whale.Leans;
+            }
+            pose = whale.Flow.Next(motion, at, pose, passed);
+            whale.Lively = WhaleFlow.Strikes(motion) || whale.Flow.Flowing || Mathf.Abs(whale.Leans) > 0.12f || motion is WhaleMotion.Enter or WhaleMotion.Roar or WhaleMotion.PartLost;
             if (whale.PartsMet)
             {
                 pose.Blind |= !whale.Parts[0];
@@ -210,6 +248,31 @@ namespace Game.Client
             if (pose.Sunk < 0.98f) whale.Draw(pose, fresh, pose.Sunk > 0.3f ? CoveredBelow(WhaleSpot(body, pose), 1 - VoidDevourerArt.SunkShrink * pose.Sunk) : null);
             body.Shape.sprite = whale.Skin;
             body.Glow.sprite = whale.White;
+        }
+
+        // How it goes about: its head comes round with its weight behind it instead of all at once, all of its body leans
+        // over into the turn together, and the way it covers drives its beat. A crossing is one straight line from the start.
+        void WhaleSwims(Body body, Whale whale, Vec2 facing, WhaleMotion motion, float passed)
+        {
+            if (!whale.FacesMet || body.BossState == BossState.Charge || body.BossState == BossState.Dormant || whale.Pose.Sunk > 0.97f)
+            {
+                (whale.Faces, whale.FacesTurn, whale.FacesMet) = (facing.Angle, 0, true);
+                whale.Leans = Mathf.MoveTowards(whale.Leans, 0, passed * 4);
+            }
+            else if (passed > 0)
+            {
+                whale.Faces = WhaleFlow.Turned(whale.Faces, facing.Angle, ref whale.FacesTurn, 16, 7, passed);
+                float lean = Mathf.Clamp(whale.FacesTurn * 0.16f, -0.6f, 0.6f);
+                // The body comes round for a while after the head.
+                float behind = Mathf.DeltaAngle((whale.Way.Angle + Mathf.PI) * Mathf.Rad2Deg, whale.Faces * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                lean = Mathf.Clamp(lean + 0.2f * Mathf.Clamp(behind, -1.4f, 1.4f), -0.7f, 0.7f);
+                whale.Leans = Mathf.Lerp(whale.Leans, lean, 1 - Mathf.Exp(-6 * passed));
+            }
+            float speed = passed > 0 ? Vector3.Distance(body.Position, body.LastPosition) / passed / 3.6f : 0;
+            bool charges = body.BossState == BossState.Charge;
+            whale.Pace = Mathf.MoveTowards(whale.Pace, charges ? 0 : Mathf.Min(speed, 1.2f), passed * 3);
+            whale.Swum += passed * 2.6f * whale.Pace;
+            whale.RestFor = motion == whale.Motion && (motion == WhaleMotion.Spent || whale.Pace < 0.1f) ? whale.RestFor + passed : 0;
         }
 
         // What of it lies under an isle while it is down in the void: a pixel of the picture, over the map.
@@ -234,8 +297,10 @@ namespace Game.Client
                 if (body.BossAttack.Id == "world_swallow") at = new Vector3(_seaMiddle.X, _seaMiddle.Y, 0);
                 else if (body.BossAttack.Id == "isle_crash" && _whaleLands is Vec2 lands) at = new Vector3(lands.X, lands.Y, 0);
             }
-            return at + new Vector3(Mathf.Cos(pose.Facing), Mathf.Sin(pose.Facing), 0) * pose.Surge + new Vector3(0, pose.Lift, 0);
+            return at + WhaleThrust(pose);
         }
+
+        static Vector3 WhaleThrust(in WhalePose pose) => new Vector3(Mathf.Cos(pose.Facing), Mathf.Sin(pose.Facing), 0) * pose.Surge + new Vector3(0, pose.Lift, 0);
 
         Vec2? _whaleLands;
 
@@ -251,7 +316,11 @@ namespace Game.Client
             var pose = whale.Pose;
             float scale = 1 - VoidDevourerArt.SunkShrink * pose.Sunk;
             var at = WhaleSpot(body, pose);
+            whale.Spot = at - WhaleThrust(pose);
             bool seen = pose.Sunk < 0.98f;
+            // A blow is felt when it is not busy with one of its own.
+            float felt = SinceFlinch(MotionOf<BossMotion>(body), body, 0.45f);
+            if (felt < 0.12f && !WhaleFlow.Strikes(whale.Motion) && whale.Motion != WhaleMotion.Enter) at += new Vector3(0, -2 * (1 - felt / 0.12f) / Sprites.PixelsPerUnit, 0);
             body.Shape.enabled = body.Glow.enabled = seen;
             body.Shape.transform.localPosition = body.Glow.transform.localPosition = at - body.Position;
             body.Shape.transform.localScale = body.Glow.transform.localScale = new Vector3(scale, scale, 1);
@@ -756,9 +825,13 @@ namespace Game.Client
             foreach (var body in _whalesGone) _whales.Remove(body);
             whale.DropLane();
             var renderer = Renderer(_root.transform, "Fallen devourer", whale.Skin, Color.white);
-            renderer.transform.localPosition = at;
-            renderer.sortingOrder = FootOrder(at.y + 9);
+            // It falls from where it was seen last: mid-leap, thrust ahead or half down in the void.
+            if (whale.MovedAt < 0) whale.Spot = at;
+            renderer.transform.localPosition = whale.Spot + WhaleThrust(whale.Pose);
+            renderer.sortingOrder = whale.Pose.Lift > 0.5f ? 18500 : FootOrder(whale.Spot.y + 9);
+            renderer.color = new Color(1, 1, 1, 1 - whale.Pose.Sunk);
             whale.Shade.enabled = false;
+            (whale.FallsFacing, whale.FallsBody, whale.MovedAt, whale.Lively) = (whale.Pose.Facing, whale.Pose.Body, Time.time, true);
             _falls.Add(new Fall { Renderer = renderer, Since = Time.time, Whale = whale });
             Hear(Sound.WhaleFall, at, 1);
             AddFlash(at, 3.4f, WhaleStar, FlashKind.Impact);
@@ -778,10 +851,15 @@ namespace Game.Client
                 whale.Dispose();
                 return false;
             }
-            var pose = VoidDevourerArt.Pose(WhaleMotion.Die, t, Time.time, whale.Pose.Facing, whale.Pose.Body, 3, whale.Awakening);
+            var pose = VoidDevourerArt.Pose(WhaleMotion.Die, t, Time.time, whale.FallsFacing, whale.FallsBody, 3, whale.Awakening);
+            pose.Swim += whale.Swum;
+            // Out of the pose the last blow found it in, by what is seen of it: the picture stands still a moment then.
+            pose = whale.Flow.Next(WhaleMotion.Die, t, pose, Mathf.Min(Time.time - whale.MovedAt, 0.05f));
+            whale.MovedAt = Time.time;
             (pose.Blind, pose.NoLeftFin, pose.NoRightFin, pose.NoTail) = (whale.Pose.Blind, whale.Pose.NoLeftFin, whale.Pose.NoRightFin, whale.Pose.NoTail);
             whale.Draw(pose, fall.Frame < 0, null);
             fall.Renderer.sprite = whale.Skin;
+            fall.Renderer.transform.localPosition = whale.Spot + WhaleThrust(pose);
             fall.Renderer.transform.localScale = Vector3.one * (1 - VoidDevourerArt.SunkShrink * pose.Sunk);
             // What is left of its outline fades with the last of the stars.
             fall.Renderer.color = new Color(1, 1, 1, (1 - pose.Sunk) * Mathf.Clamp01((1 - t) * 5));
@@ -796,7 +874,7 @@ namespace Game.Client
             fall.Frame = beat;
             // The stars go free, fewer of them the more of them it has made its own (Docs/EndgameBossConcepts.md 각성).
             var back = new Vector3(Mathf.Cos(pose.Body), Mathf.Sin(pose.Body), 0);
-            var spot = fall.Renderer.transform.localPosition + back * Random.Range(-2f, 9f) + (Vector3)(Random.insideUnitCircle * 1.3f);
+            var spot = whale.Spot + back * Random.Range(-2f, 9f) + (Vector3)(Random.insideUnitCircle * 1.3f);
             if (parting && Random.value > whale.Awakening * 0.06f)
             {
                 Chips(spot, Vector3.up, FxRamp.Cold, 4, 46, 30);
