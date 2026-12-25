@@ -222,7 +222,8 @@ namespace Game.Client
                 if (Dial && _boss.Phase >= 3) _boss.ClockTick = World.Tick;
                 Frame(film, dodger, (actor.Position - _player.Position).Normalized, actor, reaction, attack.Joint && begun ? null : attack);
                 bool busy = Busy(actor) || actor.State == BossState.Stun && down++ < DownSeconds * FramesPerSecond;
-                begun |= busy;
+                // Its name and its wind-up are still to be played out before the two are held.
+                begun |= busy && actor.State != BossState.Announce && actor.State != BossState.Telegraph;
                 quiet = busy ? 0 : quiet + 1;
             }
             return film;

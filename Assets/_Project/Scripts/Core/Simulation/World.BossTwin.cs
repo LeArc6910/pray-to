@@ -214,7 +214,8 @@ namespace Game.Core
             var target = own.Shape == AttackShape.Beats ? fighters.FirstOrDefault(p => p.Id == boss.TargetId) ?? fighters[0] : PickTarget(twin, own.Target, fighters);
             twin.TargetId = target.Id;
             StartTelegraph(twin, target, fighters);
-            if (attack.Id == DoorVow) SwearVow(fighters);
+            if (attack.Warning == AttackWarning.Strong) StayTogether(boss);
+            if (attack.Id == DoorVow) SwearVow(boss, fighters);
             // It leaps in to stand back to back with the first.
             else if (own.Shape == AttackShape.Beats && attack.Warning != AttackWarning.Strong && attack.Id != GlassCut)
                 twin.Rides.Add(new TwinRide { From = twin.Position, To = boss.Position - boss.Facing * BackToBack, Starts = Tick, Lands = Tick + Ticks(RideSeconds) });
@@ -321,7 +322,7 @@ namespace Game.Core
             // Its colour will not be there to stand on.
             _hazards.RemoveAll(h => h.Source == twin.Id && h.SparedOn != BossFloor.Clean);
             // What they were about to do together, the other cannot alone.
-            bool called = twin.Attack?.Base.Joint == true && (twin.State == BossState.Approach || twin.State == BossState.Announce || twin.State == BossState.Telegraph);
+            bool called = twin.Attack?.Base.Joint == true && (twin.State == BossState.Approach || twin.State == BossState.Announce || twin.State == BossState.Telegraph || Finishes(twin));
             if (called)
             {
                 ClearLaid(twin);

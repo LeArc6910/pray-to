@@ -372,23 +372,6 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheVowBrandsEveryoneAndEveryDoorTurnsTheColourOver()
-        {
-            var world = Awake(out var frost, out var ember, out _, 2);
-            Assert.IsTrue(world.ForceAttack(frost, World.DoorVow));
-            Struck(world, 0.2f);
-            Assert.IsTrue(world.Players.All(p => p.Afflictions.Brand == BrandKind.Cold), "the ice shuts first");
-            var seen = new List<BrandKind> { BrandKind.Cold };
-            Struck(world, 4.8f, () =>
-            {
-                var brand = world.Players[0].Afflictions.Brand;
-                if (brand != seen[seen.Count - 1]) seen.Add(brand);
-                Assert.AreEqual(brand, world.Players[1].Afflictions.Brand, "one colour for all");
-            });
-            Assert.AreEqual("Cold Fire Cold Fire Cold", string.Join(" ", seen));
-        }
-
-        [Test]
         public void EachPhaseAddsOneFinisherAndTheSecondsStays()
         {
             var frost = Bosses.Shipped.Find("gate_twins");
@@ -635,6 +618,273 @@ namespace Game.Core.Tests
                         Assert.IsFalse(world.Map.IsSolid(TileMap.Cell(body.Position.X), TileMap.Cell(body.Position.Y)), $"seed {seed}: {body.Definition.Name} stands in rock at {body.Position}");
                 });
             }
+        }
+
+        // ---- The two finishers (World.GateTwins.Ultimates.cs, Docs/BossUltimate.md) ----
+
+        static readonly string[] Finishers = { World.FrostMirror, World.DoorVow };
+
+        sealed class Mark
+        {
+            public Hazard Hazard;
+            public string Beat;
+            public BrandKind[] Brands; // each player's as it fell
+        }
+
+        // A finisher from its first mark to its last, everyone kept alive where each puts them. Told of a mark as it falls.
+        static List<Mark> Finish(World world, Boss frost, string id, float seconds, Action each = null, Action<Mark, List<SimEvent>> fell = null)
+        {
+            var marks = new List<Mark>();
+            Assert.IsTrue(world.ForceAttack(frost, id), id);
+            var attacks = new[] { frost, frost.Twin }.ToDictionary(b => b.Id, b => b.Definition.Attacks.Single(a => a.Id == id));
+            for (int tick = 0; tick < World.Ticks(seconds); tick++)
+            {
+                List<Mark> down = null;
+                var events = Struck(world, World.TickSeconds, () =>
+                {
+                    each?.Invoke();
+                    down = world.Hazards.Where(h => h.Beat != 0 && h.Damage > 0 && h.ResolveTick == world.Tick + 1 && attacks.ContainsKey(h.Source))
+                        .Select(h => new Mark { Hazard = h, Beat = attacks[h.Source].BeatAt(h.Beat).Id, Brands = world.Players.Select(p => p.Afflictions.Brand).ToArray() }).ToList();
+                });
+                marks.AddRange(down);
+                foreach (var mark in down) fell?.Invoke(mark, events);
+            }
+            return marks;
+        }
+
+        static bool IsDoor(Mark mark) => mark.Beat.StartsWith("door", StringComparison.Ordinal);
+
+        // The middle of a shaft of that colour, so far out.
+        static Vec2 InLight(Hazard door, BrandKind light, int shaft, float far)
+        {
+            return door.Position + Vec2.FromAngle(door.Direction.Angle + (shaft * 2 + (light == BrandKind.Cold ? 0 : 1)) * MathF.PI / World.VowShafts) * far;
+        }
+
+        static BrandKind Not(BrandKind brand) => brand == BrandKind.Cold ? BrandKind.Fire : BrandKind.Cold;
+
+        // Their own hall, awake, the ice between them broken if it is past the first phase.
+        static World Hall(ulong seed, int phase, out Boss frost, out Player player)
+        {
+            frost = InLair(seed, out var world, out _, out player);
+            Run(world, World.EnterSeconds + 0.2f);
+            player.Position = frost.Home + new Vec2(3, 2);
+            Run(world, 8);
+            var both = new[] { frost, frost.Twin };
+            float left = phase == 2 ? 0.55f : 0.3f;
+            foreach (var body in both) world.Hurt(body, (int)(body.Health - body.MaxHealth * left));
+            Run(world, 4);
+            Assert.AreEqual(phase, frost.Phase);
+            foreach (var body in both)
+            {
+                body.State = BossState.Recover;
+                body.StateTicks = 100000;
+                body.Score = null;
+            }
+            Struck(world, World.TintSeconds);
+            return world;
+        }
+
+        // Every half tile one can walk to in the fight and still be in it: the hall, and the way in as far as the fight goes.
+        static List<Vec2> Standable(World world, Boss boss)
+        {
+            var all = new List<Vec2>();
+            var seen = new HashSet<(int, int)> { (0, -8) };
+            var next = new Queue<(int X, int Y)>(seen);
+            while (next.Count > 0)
+            {
+                var (x, y) = next.Dequeue();
+                all.Add(boss.Home + new Vec2(x, y) * 0.5f);
+                foreach (var to in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                {
+                    var at = boss.Home + new Vec2(to.Item1, to.Item2) * 0.5f;
+                    if (boss.Arena.Holds(at, 6) && !Collision.Overlaps(world.Map, at, World.PlayerRadius) && seen.Add(to)) next.Enqueue(to);
+                }
+            }
+            return all;
+        }
+
+        // Corners, the doorway, the way in as far as the fight goes: what is not even aimed at anyone finds every one of them.
+        [Test]
+        public void NobodySitsAFinisherOutWhereTheyStand([Values(2, 3)] int phase, [Values(1ul, 2ul, 3ul, 4ul, 5ul, 6ul)] ulong seed)
+        {
+            var world = Hall(seed, phase, out var frost, out _);
+            var ground = Standable(world, frost);
+            var (x0, y0, x1, y1) = frost.Arena.Box;
+            Assert.Greater(ground.Count(at => at.X < x0 || at.Y < y0 || at.X >= x1 + 1 || at.Y >= y1 + 1), 20, "the way in is looked at too");
+            Assert.Greater(ground.Count, 1800);
+            foreach (string id in Finishers.Take(phase - 1))
+            {
+                var marks = Finish(world, frost, id, 11).Where(m => !m.Beat.Contains("drop") && !m.Beat.Contains("spark")).ToList();
+                foreach (var brand in id == World.DoorVow ? new[] { BrandKind.Cold, BrandKind.Fire } : new[] { BrandKind.None })
+                    foreach (var at in ground)
+                    {
+                        int door = 0, struck = 0;
+                        foreach (var mark in marks)
+                        {
+                            bool spared = IsDoor(mark) && World.VowLight(at - mark.Hazard.Position, mark.Hazard.Direction, World.VowWide(frost.Definition.Attacks.Single(a => a.Id == id), mark.Hazard.Beat)) == (door % 2 == 0 ? Not(brand) : brand);
+                            if (IsDoor(mark)) door++;
+                            if (mark.Hazard.Contains(at, 0) && !spared) struck++;
+                        }
+                        Assert.GreaterOrEqual(struck, id == World.DoorVow ? 4 : 2, $"{id} seed {seed}: {at - frost.Home} {brand}");
+                    }
+                frost.State = frost.Twin.State = BossState.Recover;
+                frost.StateTicks = frost.Twin.StateTicks = 100000;
+                Struck(world, 2);
+            }
+        }
+
+        [Test]
+        public void TheEmbersFallWhereTheFrostsLikenessLies([Values(2, 3)] int phase, [Values(1ul, 4ul)] ulong seed)
+        {
+            var world = Hall(seed, phase, out var frost, out _);
+            var marks = Finish(world, frost, World.FrostMirror, 8.1f);
+            var hall = Enumerable.Range(0, 53 * 37).Select(i => new Vec2(i % 53 - 26, i / 53 - 18) * 0.5f).ToList();
+            // The other's are told as its own row of that shape.
+            var embers = marks.Where(m => m.Beat == "lone_bars").GroupBy(m => m.Hazard.ResolveTick).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
+            Assert.AreEqual(4, embers.Count);
+            foreach (var (one, ash) in new[] { ("bars", embers[0]), ("bars2", embers[1]), ("bars3", embers[2]) })
+            {
+                var ice = marks.Where(m => m.Beat == one).ToList();
+                Assert.AreEqual(ice.Count, ash.Count, one);
+                Assert.Greater(ice.Count, 3, one);
+                Assert.IsTrue(ice.All(m => m.Hazard.Source == frost.Id) && ash.All(m => m.Hazard.Source == frost.Twin.Id), "one's and the other's");
+                Assert.Greater(ash[0].Hazard.ResolveTick, ice[0].Hazard.ResolveTick);
+                int same = hall.Count(at => ice.Any(m => m.Hazard.Contains(frost.Home + at, 0)) == ash.Any(m => m.Hazard.Contains(frost.Home + new Vec2(-at.X, at.Y), 0)));
+                Assert.Greater(same, hall.Count * 0.97f, $"{one}: left for right");
+                int moved = hall.Count(at => !ice.Any(m => m.Hazard.Contains(frost.Home + at, 0)) && ash.Any(m => m.Hazard.Contains(frost.Home + at, 0)));
+                Assert.Greater(moved, hall.Count * 0.1f, $"{one}: what was safe is not");
+            }
+            var last = marks.Where(m => m.Beat == "last" || embers[3].Contains(m)).ToList();
+            Assert.AreEqual(1, last.Select(m => m.Hazard.ResolveTick).Distinct().Count(), "both nights at once");
+            var rest = marks.Single(m => m.Beat == "break");
+            Assert.Greater(rest.Hazard.ResolveTick, last[0].Hazard.ResolveTick);
+            Assert.AreEqual(rest.Hazard.ResolveTick, marks.Max(m => m.Hazard.ResolveTick), "and the glass breaks last of all");
+        }
+
+        [Test]
+        public void EveryDoorTurnsEveryonesColourOver()
+        {
+            var world = Awake(out var frost, out _, out _, 3);
+            for (int i = 0; i < 3; i++) world.Players[i].Position = Home + new Vec2(i * 4 - 4, -7);
+            var doors = Finish(world, frost, World.DoorVow, 11).Where(IsDoor).ToList();
+            Assert.AreEqual(9, doors.Count);
+            for (int i = 0; i < doors.Count; i++)
+                for (int p = 0; p < 3; p++)
+                    Assert.AreEqual((i + p) % 2 == 0 ? BrandKind.Cold : BrandKind.Fire, doors[i].Brands[p], $"door {i + 1}, the {p + 1}. of them");
+        }
+
+        // One in the light of the colour they do not bear always, and one in that of their own and one between them at one
+        // door of every three: no more than one of each three strikes the same one.
+        [Test]
+        public void OnlyTheLightOfTheOtherColourSpares([Values(0, 1, 2)] int wrong)
+        {
+            var world = Awake(out var frost, out _, out var wise, 3);
+            Player fool = world.Players[1], dark = world.Players[2];
+            Hazard Next() => world.Hazards.Where(h => h.SparedOn == World.ByBrand).OrderBy(h => h.ResolveTick).FirstOrDefault();
+            float wide = 0;
+            int doors = 0;
+            Finish(world, frost, World.DoorVow, 11, () =>
+            {
+                if (!(Next() is Hazard door)) return;
+                wide = World.VowWide(frost.Attack, door.Beat);
+                // Out from under the sparks, which would be the one of three to strike them.
+                float far = world.Hazards.Any(h => h.Shape == HazardShape.Circle && h.Source == frost.Twin.Id) ? 5.5f : 9;
+                wise.Position = InLight(door, Not(wise.Afflictions.Brand), 0, far);
+                fool.Position = InLight(door, doors % 3 == wrong ? fool.Afflictions.Brand : Not(fool.Afflictions.Brand), 1, far);
+                dark.Position = doors % 3 == wrong ? door.Position + Vec2.FromAngle(door.Direction.Angle + MathF.PI * 0.5f) * far : InLight(door, Not(dark.Afflictions.Brand), 2, far);
+            }, (mark, events) =>
+            {
+                if (!IsDoor(mark)) return;
+                bool struck = doors++ % 3 == wrong;
+                Assert.IsTrue(wide >= 15 && wide <= 24, "a way through, and a narrow one");
+                bool Hit(Player p) => events.Any(e => e.Type == SimEventType.Hit && e.Target == p.Id);
+                Assert.IsFalse(Hit(wise), $"door {doors}");
+                Assert.AreEqual(struck, Hit(fool), $"door {doors}: its own colour");
+                Assert.AreEqual(struck, Hit(dark), $"door {doors}: between them");
+            });
+            Assert.AreEqual(9, doors);
+        }
+
+        [Test]
+        public void TwoWhoTouchTradeTheirColoursOnceBetweenTwoDoors()
+        {
+            var world = Awake(out var frost, out _, out var one, 2);
+            var other = world.Players[1];
+            one.Position = Home + new Vec2(-3, -7);
+            other.Position = Home + new Vec2(3, -7);
+            Assert.IsTrue(world.ForceAttack(frost, World.DoorVow));
+            Struck(world, 0.3f);
+            Assert.AreEqual((BrandKind.Cold, BrandKind.Fire), (one.Afflictions.Brand, other.Afflictions.Brand));
+            other.Position = one.Position + new Vec2(0.8f, 0);
+            Struck(world, 0.1f);
+            Assert.AreEqual((BrandKind.Fire, BrandKind.Cold), (one.Afflictions.Brand, other.Afflictions.Brand), "traded");
+            Struck(world, 0.8f);
+            Assert.AreEqual((BrandKind.Fire, BrandKind.Cold), (one.Afflictions.Brand, other.Afflictions.Brand), "and not back again while they stay");
+            Struck(world, 0.6f);
+            Assert.AreEqual((BrandKind.Fire, BrandKind.Cold), (one.Afflictions.Brand, other.Afflictions.Brand), "turned by the door, then traded once more");
+        }
+
+        // Every warning of a finisher is as long as the frame asks.
+        [Test]
+        public void TheirFinishersAreToldOfAndEnd()
+        {
+            var twins = Bosses.Shipped.Find("gate_twins");
+            foreach (var (id, down) in new[] { (World.FrostMirror, World.MirrorBrokenSeconds), (World.DoorVow, World.VowBrokenSeconds) })
+            {
+                var attack = twins.Attacks.Single(a => a.Id == id);
+                Assert.IsTrue(attack.Beats.All(b => b.Tell >= 0.8f), id);
+                var rule = World.UltimateOf("gate_twins", id);
+                Assert.AreEqual(down, rule.DownSeconds, id);
+                Assert.IsTrue(rule.Anew.Append(rule.Last).All(beat => attack.Beats.Any(b => b.Id == beat)), id);
+                // Its place is only shown so long, from its name on (WorldView.UltimateScene).
+                Assert.Less(World.AnnounceSeconds + attack.Beats.Max(b => b.LastLands), 12.9f, id);
+            }
+        }
+
+        // Out of all of it both are down, and as long as each other; caught in the last of it neither is; and let alone
+        // for one of the two the finisher goes out and nobody falls.
+        [TestCase("frost_mirror", 3f)]
+        [TestCase("door_vow", 5f)]
+        public void WithNobodyCaughtBothFall(string id, float seconds)
+        {
+            foreach (bool caught in new[] { false, true })
+            {
+                var world = Awake(out var frost, out var ember, out var player);
+                player.Position = Home + new Vec2(0, -5);
+                var down = new Dictionary<Boss, int> { [frost] = 0, [ember] = 0 };
+                string last = World.UltimateOf("gate_twins", id).Last;
+                Assert.IsTrue(world.ForceAttack(frost, id));
+                for (int i = 0; i < World.Ticks(18); i++)
+                {
+                    foreach (var body in new[] { frost, ember })
+                    {
+                        if (body.State == BossState.Stun) down[body]++;
+                        if (body.State == BossState.Approach || body.State == BossState.Recover && body.Score == null) (body.State, body.StateTicks) = (BossState.Recover, 1000);
+                    }
+                    // Nothing reaches them (untouchable is not struck), but for the last if it is to.
+                    bool due = world.Hazards.Any(h => h.Beat != 0 && h.Source == frost.Id && h.ResolveTick == world.Tick + 1 && frost.Attack.BeatAt(h.Beat)?.Id == last);
+                    player.DodgeTicks = caught && due ? 0 : 5;
+                    player.HolyShield = 0;
+                    player.Health = 1000000;
+                    world.Step();
+                    world.TakeEvents();
+                }
+                foreach (var body in down) Assert.AreEqual(caught ? 0 : World.Ticks(seconds), body.Value, 2, $"{body.Key.Definition.Id} caught {caught}");
+            }
+        }
+
+        [Test]
+        public void OneFellingInTheMiddleOfAFinisherEndsItForBoth([Values("frost_mirror", "door_vow")] string id)
+        {
+            var world = Awake(out var frost, out var ember, out _);
+            Assert.IsTrue(world.ForceAttack(frost, id));
+            Struck(world, 4);
+            Assert.IsTrue(world.Hazards.Any(h => h.Source == ember.Id || h.Source == frost.Id));
+            Fell(world, ember);
+            Struck(world, 0.2f);
+            Assert.IsFalse(world.Hazards.Any(h => h.Beat != 0 && frost.Definition.Attacks.Single(a => a.Id == id).BeatAt(h.Beat) != null && h.Source == ember.Id), "its marks go with it");
+            Assert.AreNotEqual(BossState.Stun, frost.State);
+            Assert.IsFalse(frost.Score?.Attack.Id == id, "and the one left does not go on with it");
         }
     }
 }

@@ -552,7 +552,7 @@ namespace CoreSandbox
         static Vec2? WayOverIsles(World world, Player player, Boss boss, int reactionTicks)
         {
             var marks = world.Hazards.Where(h => world.Tick - h.StartTick >= reactionTicks && !h.Safe && h.Damage > 0 && h.Sparing != player.Id && h.Shape != HazardShape.Pull && h.Shape != HazardShape.Share).ToList();
-            bool Bad(Vec2 at) => marks.Any(h => (h.Shape == HazardShape.Sweep ? world.SweepStrikes(h, at, 0.3f) : h.Contains(at, World.PlayerRadius + 0.2f)) && !(h.Spares && world.OnRock(h.Source, at)) && !world.TintSpares(h, at));
+            bool Bad(Vec2 at) => marks.Any(h => (h.Shape == HazardShape.Sweep ? world.SweepStrikes(h, at, 0.3f) : h.Contains(at, World.PlayerRadius + 0.2f)) && !(h.Spares && world.OnRock(h.Source, at)) && !world.TintSpares(h, at, player));
             return WayOver(world, player, at => !Bad(at), 15);
         }
 

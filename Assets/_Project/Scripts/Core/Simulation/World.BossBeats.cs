@@ -123,6 +123,7 @@ namespace Game.Core
                 hazard.Beat = index;
                 hazard.Shelters = hand != boss;
                 if (Storms(boss, beat)) hazard.SparedOn = TintOf(boss.Twin);
+                else if (Shuts(boss, score.Attack, beat)) ShutDoor(boss, hazard);
                 hazard.Order = order;
                 if (IsClock(boss)) KeepForWinding(boss, score.Attack, beat, hazard);
                 if (boss.Definition.Floats) MarkDevoured(boss, beat, hazard);
