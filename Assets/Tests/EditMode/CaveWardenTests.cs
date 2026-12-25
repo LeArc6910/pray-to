@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // The cave warden's pillars (Docs/Bosses.md 동굴 수호자, World.CaveWarden.cs, World.CaveWarden.Lying.cs): driven up
     // where its fists land and toppled the way the blow says; and what becomes of them once they are down: stood on while
     // the floor shakes, rolled, hauled in, thrown over and swung round, and at last broken.
-    public class CaveWardenTests
+    public partial class CaveWardenTests
     {
         static readonly Vec2 Spawn = TileMap.Center(20, 5);
         static readonly Vec2 Home = TileMap.Center(20, 26);

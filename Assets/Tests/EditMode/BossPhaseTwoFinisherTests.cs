@@ -74,12 +74,11 @@ namespace Game.Core.Tests
                 // The procession and the lotus flashes wind up longer since finisher review B (lances thrown in turn, lanes shown in turn).
                 Assert.That(attack.Telegraph, Is.InRange(1.4f, 2.4f), id + ": wound up as long as a finisher");
             }
-            // What each needs of the sheet: the rockfall raises pillars and topples them, thrice (CaveWardenTests); the rift leaves cracks; the
+            // What each needs of the sheet: the rockfall lays three pillars and shakes the hall three times (CaveWardenUltimateTests); the rift leaves cracks; the
             // collapse pushes out of its safe middle; the swallow chases and leaves a pit; the cavalry is three ranks with
             // gaps; the procession is copied by images; the lotus flashes come from the rim, three runs.
             var warden = Bosses.Shipped.Find("cave_warden").Attacks.Single(a => a.Id == "rockfall").ForPhase(2);
-            Assert.AreEqual(3, warden.Beats.Count(b => b.Id.StartsWith("rise")));
-            Assert.AreEqual(3, warden.Beats.Count(b => b.Id.StartsWith("fall")));
+            Assert.AreEqual(3, warden.Beats.Count(b => b.Id.StartsWith("shatter")));
             Assert.IsTrue(Bosses.Shipped.Find("crystal_queen").Attacks.Single(a => a.Id == "prison").Cage);
             Assert.AreEqual(PoolKind.Crack, Bosses.Shipped.Find("lava_titan").Attacks.Single(a => a.Id == "rift").Pool);
             // 2026-11-29 (Docs/FinisherFixesA.md): it pulls in, then pushes out, and its core collapses after the ring.

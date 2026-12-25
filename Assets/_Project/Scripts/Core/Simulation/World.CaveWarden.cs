@@ -75,8 +75,9 @@ namespace Game.Core
                 foreach (var log in _logs) log.Hand = 0;
                 // One raised about the middle of the hall takes the whole of it, and what lay there from before breaks: only
                 // its own may be stood on.
-                _hall = attack.Beats.Any(b => b.From == BeatFrom.Middle && Is(b, "rise"));
+                _hall = attack.Id == WardenTemple || attack.Beats.Any(b => b.From == BeatFrom.Middle && Is(b, "rise"));
                 if (_hall) _breaks = true;
+                BeginsUltimate();
             }
 
             // Still up, or about to be: one its boss has run through is gone.
@@ -86,6 +87,7 @@ namespace Game.Core
             {
                 var spots = new List<DeviceSpot>();
                 _asked.Clear();
+                if (UltimateSpots(beat, run, target) is List<DeviceSpot> own) return own;
                 string set = SetOf(beat);
                 if (Is(beat, "butt"))
                 {
@@ -157,7 +159,7 @@ namespace Game.Core
                 {
                     hazard.SparesLying = true;
                     // Back in the middle of its hall to bring its fists down there.
-                    if (beat.From == BeatFrom.Middle) _hugs.Add((() => Boss.Home, Vec2.Zero, hazard.ResolveTick));
+                    if (beat.From == BeatFrom.Middle || Temple || Core) _hugs.Add((() => Boss.Home, Vec2.Zero, hazard.ResolveTick));
                 }
                 if (Is(beat, "rise"))
                 {
@@ -167,7 +169,7 @@ namespace Game.Core
                     _rising[hazard.Id] = column;
                 }
                 else if (beat.From == BeatFrom.Boss) _rooted = Math.Max(_rooted, hazard.ResolveTick);
-                if (beat.From == BeatFrom.Device && _asked.Count > 0) _asked.Dequeue()(hazard);
+                if (beat.From == BeatFrom.Device && !Is(beat, "rise") && _asked.Count > 0) _asked.Dequeue()(hazard);
             }
 
             // On the floor, and clear of its boss.
@@ -183,6 +185,7 @@ namespace Game.Core
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
                 Crush(hazard);
+                if (UltimateLanded(hazard, beat)) return;
                 if (Is(beat, "shatter")) _breaks = true;
                 if (_rising.TryGetValue(hazard.Id, out var column))
                 {
@@ -213,6 +216,7 @@ namespace Game.Core
                         _leaning.Remove(id);
                     }
                 WorkLying();
+                WorkUltimate(fighters);
                 Push();
             }
 
@@ -223,6 +227,8 @@ namespace Game.Core
                 _leaning.Clear();
                 _feet.Clear();
                 _asked.Clear();
+                DropKey();
+                _under = null;
                 ForgetLying();
             }
         }
