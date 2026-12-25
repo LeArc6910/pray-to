@@ -17,8 +17,14 @@ namespace Game.Core
         void KeepFunnel(Boss boss)
         {
             if (boss.Arena.Form != ArenaForm.Funnel || boss.State == BossState.Dormant) return;
-            if (_hazards.Any(h => h.Source == boss.Id && h.Shape == HazardShape.Pull && h.Cause == FunnelCause && h.ResolveTick > Tick + 1)) return;
-            AddHazard(boss, FunnelCause, HazardShape.Pull, boss.Home, boss.Facing, boss.ArenaRadius, FunnelDrag, 0, Tick + Ticks(FunnelSeconds));
+            // The antlion's finisher quickens it, and turns it over (World.Antlion.Ultimates.cs).
+            float drag = (boss.Device as RunningSand)?.Drag ?? FunnelDrag;
+            var shape = drag < 0 ? HazardShape.Push : HazardShape.Pull;
+            drag = Math.Abs(drag);
+            // One of another pace is over at once.
+            _hazards.RemoveAll(h => h.Source == boss.Id && h.Cause == FunnelCause && (h.Shape != shape || h.Width != drag));
+            if (_hazards.Any(h => h.Source == boss.Id && h.Cause == FunnelCause && h.ResolveTick > Tick + 1)) return;
+            AddHazard(boss, FunnelCause, shape, boss.Home, boss.Facing, boss.ArenaRadius, drag, 0, Tick + Ticks(FunnelSeconds));
         }
 
         // The funnel's drag is no attack of the boss's: its own cause, past any attack row (a byte on the wire).

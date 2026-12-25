@@ -20,10 +20,11 @@ namespace Game.Core
     //   hump    one after another about the pit, over the antlion going round under the sand, up to the player and past
     //   rain    lumps thrown up out of the pit, come down scattered over the slope, one of them on the player
     //   drain   the pit itself giving way, as wide as it has grown
+    // Its two finishers have more of their own: World.Antlion.Ultimates.cs.
     // Between its blows it goes under and comes up at another side of the pit, the player's. Its pit is wider each phase.
     public sealed partial class World
     {
-        internal sealed class RunningSand : BossDevice
+        internal sealed partial class RunningSand : BossDevice
         {
             // A mark lies a moment as it was loosened, then goes this many tiles a second: a little slower than a walk.
             public const float Rest = 0.2f, Speed = 3;
@@ -49,7 +50,8 @@ namespace Game.Core
             public static float Mouth(int phase) => phase <= 1 ? 4.5f : phase == 2 ? 6 : 7.5f;
             static float Lurks(int phase) => Mouth(phase) - 2;
 
-            enum Way { Turns, Closes, Swept }
+            // Shuts: a wave whose outer rim is past the room's; only its inner one goes.
+            enum Way { Turns, Closes, Swept, Shuts }
 
             sealed class Slide
             {
@@ -59,6 +61,10 @@ namespace Game.Core
                 // Where it strikes, from there: how far, which way round, which way it points, how big.
                 public float Far, Bearing, Angle, Size, Width;
                 public float Longest;
+                // Tiles a second downhill; less than nothing once the flow has turned over: up the slope and back round.
+                public float Speed = RunningSand.Speed;
+                // Seconds it lies still where it has come to before it strikes.
+                public float Settles;
             }
 
             readonly List<Slide> _slides = new List<Slide>();
@@ -83,6 +89,7 @@ namespace Game.Core
                 if (_goal is Vec2 goal) Boss.Position = goal;
                 // All of the floor is its own for these: it goes down into the very middle.
                 _goal = attack.Id is "quicksand" or "maw" or "swallow" ? Boss.Home : (Vec2?)null;
+                BeginsUltimate();
             }
 
             // Away from the pit. In its very middle: as it last was.
@@ -101,6 +108,7 @@ namespace Game.Core
             {
                 var up = Uphill(target.Position);
                 float bearing = up.Angle, far = FarOut(target.Position);
+                if (UltimateSpots(beat, target, up, far) is DeviceSpot[] own) return own;
                 switch (Named(beat.Id))
                 {
                     case "heap":
@@ -127,8 +135,6 @@ namespace Game.Core
                             blades[i] = new DeviceSpot(_sink + way * Over, way * -1);
                         }
                         return blades;
-                    case "tongue":
-                        return new[] { new DeviceSpot(target.Position + up * Over, up * -1) };
                     case "hump":
                     {
                         float at = HumpAt(run);
@@ -213,11 +219,16 @@ namespace Game.Core
                     case "coil":
                     case "sluice":
                     case "tongue":
+                    case "slough":
                         return Way.Turns;
                     case "ripple":
                         return Way.Closes;
                     case "chute":
+                    case "spout":
                         return Way.Swept;
+                    case "jaw":
+                    case "gush":
+                        return Way.Shuts;
                     default:
                         return null;
                 }
@@ -242,28 +253,33 @@ namespace Game.Core
                 var slide = new Slide
                 {
                     Mark = hazard, Way = way, Sink = sink, Size = hazard.Size, Width = hazard.Width, Angle = hazard.Direction.Angle,
-                    Far = way == Way.Closes ? (hazard.Size + hazard.Width) / 2 : off.Length, Bearing = off.LengthSquared > 0.01f ? off.Angle : hazard.Direction.Angle,
-                    Longest = (hazard.ResolveTick - World.Tick) * TickSeconds - Rest,
+                    Far = way == Way.Closes ? (hazard.Size + hazard.Width) / 2 : way == Way.Shuts ? hazard.Width : off.Length, Bearing = off.LengthSquared > 0.01f ? off.Angle : hazard.Direction.Angle,
+                    Longest = (hazard.ResolveTick - World.Tick) * TickSeconds - Rest - SettlesFor, Speed = Speed * PaceOf(beat), Settles = SettlesFor,
                 };
-                while (slide.Longest > 0 && Vec2.Distance(Put(slide, slide.Longest), Boss.Home) > Boss.ArenaRadius) slide.Longest -= 0.05f;
+                while (slide.Longest > 0 && (Vec2.Distance(Put(slide, slide.Longest), Boss.Home) > Boss.ArenaRadius || slide.Way != Way.Swept && OutAt(slide, slide.Longest) < Least)) slide.Longest -= 0.05f;
                 if (slide.Longest <= 0) return;
                 Carry(slide, slide.Longest);
                 _slides.Add(slide);
             }
 
             // How far out it is that long before it strikes. A wave does nothing but close.
-            static float OutAt(Slide slide, float left) => slide.Far + Speed * (slide.Way == Way.Closes ? 1 : Slant) * left;
+            static float OutAt(Slide slide, float left) => slide.Far + slide.Speed * (slide.Way == Way.Closes || slide.Way == Way.Shuts ? 1 : Slant) * left;
 
             // How far round it has yet to go.
-            static float TurnLeft(Slide slide, float left) => slide.Way == Way.Swept ? Speed / Sweep * left : MathF.Log(Math.Max(2, OutAt(slide, left)) / Math.Max(2, slide.Far));
+            static float TurnLeft(Slide slide, float left) => slide.Way == Way.Swept ? slide.Speed / Sweep * left : MathF.Log(Math.Max(2, OutAt(slide, left)) / Math.Max(2, slide.Far));
 
             Vec2 Put(Slide slide, float left) => slide.Way == Way.Swept ? slide.Mark.Position
-                : slide.Way == Way.Closes ? slide.Sink + new Vec2(OutAt(slide, left), 0)
+                : slide.Way == Way.Closes || slide.Way == Way.Shuts ? slide.Sink + new Vec2(OutAt(slide, left), 0)
                 : slide.Sink + Vec2.FromAngle(slide.Bearing - Side * TurnLeft(slide, left)) * OutAt(slide, left);
 
             void Carry(Slide slide, float left)
             {
                 left = Math.Clamp(left, 0, slide.Longest);
+                if (slide.Way == Way.Shuts)
+                {
+                    slide.Mark.Width = OutAt(slide, left);
+                    return;
+                }
                 if (slide.Way == Way.Closes)
                 {
                     float grown = OutAt(slide, left) / slide.Far;
@@ -282,9 +298,10 @@ namespace Game.Core
                     var slide = _slides[i];
                     // Gone, or landed: nothing to carry any more.
                     if (World.Tick > slide.Mark.ResolveTick || !World._hazards.Contains(slide.Mark)) _slides.RemoveAt(i);
-                    else Carry(slide, (slide.Mark.ResolveTick - World.Tick) * TickSeconds);
+                    else Carry(slide, (slide.Mark.ResolveTick - World.Tick) * TickSeconds - slide.Settles);
                 }
                 if (Boss.State == BossState.Dormant) return;
+                Tread(fighters);
                 Lurk(fighters);
                 SlideBrood();
             }
@@ -354,6 +371,7 @@ namespace Game.Core
             {
                 _slides.Clear();
                 _brood.Clear();
+                _trodden.Clear();
                 _goal = null;
                 _settled = false;
             }
