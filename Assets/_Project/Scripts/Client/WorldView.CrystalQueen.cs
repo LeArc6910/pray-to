@@ -47,15 +47,34 @@ namespace Game.Client
         }
 
         int _queenSector = 6;
+        // The last picture of her while she lives, for her fall to go on from.
+        CrystalQueenPose _queenLast;
+        int _queenLastFrame, _queenLastPhase = 1;
+
+        // How long one breath of hers is; every third one is broken by her rapping on the crystal, this long. A blow felt
+        // while she sits still rings through her at most this often.
+        const float QueenBreath = 2.6f, QueenRap = 0.9f, QueenFlinchEvery = 1.1f, QueenFlinchFrame = 0.034f;
+
+        sealed class QueenMotion : BossMotion
+        {
+            // How long each frame of the pose is shown now, and how long until its blow lands or she is off (0: neither).
+            public float Pace, Left;
+            // The way she springs.
+            public int Leaps = -1;
+        }
 
         void AnimateCrystalQueen(Body body, Vec2 facing, bool dead, bool moving)
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            var m = MotionOf<QueenMotion>(body);
+            // Her fall is drawn on its own (CrystalQueenFalls), from the pose she was in.
+            if (dead && body.Frame >= 0 && m.Shown >= 0) return;
+            int sector = Steady(m, facing);
             TrackQueenStrokes();
             var pose = CrystalQueenPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 4) % CrystalQueenArt.FramesOf(CrystalQueenPose.Idle);
+            int frame = 0;
+            (m.Pace, m.Left) = (0, 1);
             body.Shape.color = Color.white;
             int Through(CrystalQueenPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * CrystalQueenArt.FramesOf(p)), 0, CrystalQueenArt.FramesOf(p) - 1);
             if (dead)
@@ -86,11 +105,15 @@ namespace Game.Client
                 frame = Mathf.FloorToInt(Time.time * 20) % CrystalQueenArt.FramesOf(pose);
             }
             // She never walks: from seat to seat she leaps.
-            else if (QueenLeapPose(body, ref sector, ref pose, ref frame))
+            else if (QueenLeapPose(body, m, ref sector, ref pose, ref frame))
             {
             }
             // On the beats of an attack: wound up anew for each blow, landing as its mark does.
-            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && QueenStrokePose(ref sector, ref pose, ref frame))
+            else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && QueenStrokePose(m, ref sector, ref pose, ref frame))
+            {
+            }
+            // The marks of an attack on beats come a moment after it, and a leap on it comes before any blow: she waits for them.
+            else if (body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Beats && (since < 0.1f || _queenLeaps.Exists(l => l.Lands > Time.time)))
             {
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
@@ -99,6 +122,7 @@ namespace Game.Client
                 if (attack.Shape == AttackShape.Charge)
                 {
                     (pose, frame) = (CrystalQueenPose.Crouch, Through(CrystalQueenPose.Crouch, progress));
+                    m.Pace = TelegraphOf(body, attack) / CrystalQueenArt.FramesOf(pose);
                 }
                 else
                 {
@@ -108,7 +132,8 @@ namespace Game.Client
                     int strike = CrystalQueenArt.StrikeFrame(blow);
                     float swing = strike * CrystalQueenArt.FrameSeconds(blow, 0);
                     float wound = strikeAt - Mathf.Min(0.5f * strikeAt, swing / TelegraphOf(body, attack));
-                    if (progress < wound) (pose, frame) = (windUp, Through(windUp, progress / wound));
+                    m.Left = Mathf.Max(0, strikeAt - progress) * TelegraphOf(body, attack);
+                    if (progress < wound) (pose, frame, m.Pace) = (windUp, Through(windUp, progress / wound), wound * TelegraphOf(body, attack) / CrystalQueenArt.FramesOf(windUp));
                     else
                     {
                         int f = QueenBlowFrame(blow, (progress - wound) * TelegraphOf(body, attack));
@@ -138,25 +163,64 @@ namespace Game.Client
                     }
                 }
             }
+            int strikes = CrystalQueenArt.StrikeFrame(pose);
+            bool swings = strikes > 0 && frame < strikes, struckNow = strikes > 0 && frame >= strikes;
+            // She comes round to it through the views between, and by the blow she faces where it lands.
+            if (pose == CrystalQueenPose.Enter || struckNow && m.Pose == (int)pose && m.Frame < strikes) m.Shown = sector;
+            else if (struckNow || pose == CrystalQueenPose.Perch) sector = m.Shown < 0 ? sector : m.Shown;
+            sector = TurnTo(m, sector, swings || pose == CrystalQueenPose.Aloft || pose == CrystalQueenPose.Rush ? 0 : m.Left);
             _queenSector = sector;
+
+            if (pose == CrystalQueenPose.Idle && !dead)
+            {
+                float breaths = Breathes(m, m.Pose is (int)CrystalQueenPose.Idle or (int)CrystalQueenPose.Tap or (int)CrystalQueenPose.Flinch, QueenBreath);
+                int breath = Mathf.FloorToInt(breaths);
+                float through = breaths - breath, raps = breath % 3 == 1 ? QueenRap / QueenBreath : 0;
+                int felt = body.BossState == BossState.Dormant ? CrystalQueenArt.FramesOf(CrystalQueenPose.Flinch) : Mathf.FloorToInt(SinceFlinch(m, body, QueenFlinchEvery) / QueenFlinchFrame);
+                if (felt < CrystalQueenArt.FramesOf(CrystalQueenPose.Flinch)) (pose, frame) = (CrystalQueenPose.Flinch, felt);
+                else if (through < raps) (pose, frame) = (CrystalQueenPose.Tap, Through(CrystalQueenPose.Tap, through / raps));
+                else frame = Through(pose, (through - raps) / (1 - raps));
+            }
 
             var (view, turned) = BossSectors[sector];
             int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            int step = QueenJoint(m, pose, frame, swings || dead);
+            var (fromPose, fromFrame, toPose, toFrame, joints) = ((CrystalQueenPose)m.From, m.FromFrame, (CrystalQueenPose)m.To, m.ToFrame, m.Joints);
+            if (!dead) (_queenLast, _queenLastFrame, _queenLastPhase) = (pose, frame, phase);
+            string key = step > 0 ? $"queen/{view}/J/{fromPose}/{fromFrame}/{toPose}/{toFrame}/{step}of{joints}/{phase}" : null;
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             if (frame == 0 && CrystalQueenArt.StrikeFrame(pose) > 0) Hear(pose == CrystalQueenPose.Flash ? Sound.Cast : Sound.Swing, body.Position, 0.8f);
             if (pose == CrystalQueenPose.Flash && frame == CrystalQueenArt.StrikeFrame(pose)) CrownFlares(body, attack);
             if (pose == CrystalQueenPose.Lay && frame == CrystalQueenArt.StrikeFrame(pose)) EggsLaid(body);
             body.Frame = code;
-            string key = $"queen/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => CrystalQueenArt.Draw(view, pose, frame, phase);
+            key ??= $"queen/{view}/{pose}/{frame}/{phase}";
+            System.Func<PixelImage> draw = () => step > 0 ? CrystalQueenArt.DrawJoint(view, fromPose, fromFrame, toPose, toFrame, step, joints, phase) : CrystalQueenArt.Draw(view, pose, frame, phase);
             var pivot = new Vector2(0.5f, CrystalQueenArt.Floor / (float)CrystalQueenArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            // Its white copy only when a blow lights it up.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + CrystalQueenArt.BodyTall / (float)Sprites.PixelsPerUnit;
         }
+
+        // The frame between the pose she was in and this one, if one is to be drawn now (JointStep). free: nothing may stand in
+        // the way of this one (the swing of a blow).
+        static int QueenJoint(QueenMotion m, CrystalQueenPose pose, int frame, bool free)
+        {
+            var last = (CrystalQueenPose)Mathf.Max(0, m.Pose);
+            bool follows = m.Pose < 0 || free || pose == CrystalQueenPose.Enter || CrystalQueenArt.Follows(last, pose);
+            if (free) m.Joints = 0;
+            // Few frames to leave from and to come to, so there are not too many pictures to keep: a breath is left from where
+            // it is much the same, and a wind-up is met where it will be by then.
+            int at = last is CrystalQueenPose.Idle or CrystalQueenPose.Flinch ? 0 : last == CrystalQueenPose.Tap ? m.Frame / 4 * 4 : last == CrystalQueenPose.Perch || CrystalQueenArt.WindsUp(last) ? m.Frame / 2 * 2 : m.Frame;
+            int to = frame;
+            if (CrystalQueenArt.WindsUp(pose) && m.Pace > 0) to = Mathf.Min(CrystalQueenArt.FramesOf(pose) - 1, (frame + Mathf.CeilToInt(3.5f * JointSeconds / m.Pace)) / 2 * 2);
+            return JointStep(m, (int)pose, frame, follows, at, to, QueenJoints);
+        }
+
+        static readonly System.Func<int, int, int, int, int> QueenJoints = (from, fromFrame, to, toFrame) => CrystalQueenArt.JointsBetween((CrystalQueenPose)from, fromFrame, (CrystalQueenPose)to, toFrame);
 
         // The crown letting its light go: a flash over its head and splinters of light; thrown up into the roof for the
         // rain.
@@ -319,10 +383,15 @@ namespace Game.Client
 
         void CrystalQueenFalls(Vector3 at)
         {
+            // From where she sat or flew: the crystal under her goes first, and she drops with it.
+            if (_queenGrown > 0.5f) QueenFx(BossFx.QueenShatter, _queenSeatAt, new BossContext { Ramp = FxRamp.Cold });
             ClearQueenSeat();
             var (view, turned) = BossSectors[_queenSector];
             var renderer = Renderer(_root.transform, "Fallen queen", null, Color.white);
-            renderer.transform.localPosition = at;
+            at += _queenStands;
+            _queenFallsAt = at;
+            _queenFallJoints = CrystalQueenArt.JointsBetween(_queenLast, _queenLastFrame, CrystalQueenPose.Die, 2);
+            renderer.transform.localPosition = at + new Vector3(0, _queenOver, 0);
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
             _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Queen = true });
@@ -333,7 +402,12 @@ namespace Game.Client
             ScreenFlash(new Color(1, 0.92f, 0.98f, 0.3f), 0.15f);
         }
 
-        const float QueenFallFrameSeconds = 0.08f;
+        // The floor she falls to, and how many frames there are from her last pose into the fall.
+        Vector3 _queenFallsAt;
+        int _queenFallJoints;
+        // She is thrown up by the blow a moment before she drops, so fast (tiles a second, and a second again).
+        const float QueenFallHangs = 0.1f, QueenFallPull = 34;
+        const float QueenFallFrameSeconds = 1.6f / 27;
         const float QueenFallLie = 0.6f;
         const float QueenFallFade = 0.35f;
 
@@ -342,19 +416,27 @@ namespace Game.Client
             float age = Time.time - fall.Since;
             int frames = CrystalQueenArt.FramesOf(CrystalQueenPose.Die);
             float down = frames * QueenFallFrameSeconds;
-            var at = fall.Renderer.transform.localPosition;
+            var at = _queenFallsAt;
+            float drops = Mathf.Max(0, age - QueenFallHangs);
+            fall.Renderer.transform.localPosition = at + new Vector3(0, Mathf.Max(0, _queenOver - QueenFallPull / 2 * drops * drops), 0);
             if (age > down + QueenFallLie + QueenFallFade)
             {
                 Object.Destroy(fall.Renderer.gameObject);
                 return false;
             }
             int frame = Mathf.Min(frames - 1, Mathf.FloorToInt(age / QueenFallFrameSeconds));
-            if (frame != fall.Frame)
+            // Out of whatever she was doing first.
+            int step = 1 + Mathf.FloorToInt(age / JointSeconds);
+            if (step > _queenFallJoints) step = 0;
+            if (frame + step * 100 != fall.Frame)
             {
-                fall.Frame = frame;
+                fall.Frame = frame + step * 100;
                 var view = fall.View;
-                fall.Renderer.sprite = Sprites.Get($"queen/{view}/{CrystalQueenPose.Die}/{frame}/1", () => CrystalQueenArt.Draw(view, CrystalQueenPose.Die, frame, 1), new Vector2(0.5f, CrystalQueenArt.Floor / (float)CrystalQueenArt.Height));
-                if (frame % 4 == 3) Bits(at + new Vector3(Random.Range(-0.8f, 0.8f), 0.8f, 0), Vector3.up * 0.4f, CrystalBlue, 1);
+                var (pose, from, joints, phase) = (_queenLast, _queenLastFrame, _queenFallJoints, _queenLastPhase);
+                fall.Renderer.sprite = Sprites.Get(step > 0 ? $"queen/{view}/J/{pose}/{from}/Die/2/{step}of{joints}/{phase}" : $"queen/{view}/{CrystalQueenPose.Die}/{frame}/{phase}",
+                    () => step > 0 ? CrystalQueenArt.DrawJoint(view, pose, from, CrystalQueenPose.Die, 2, step, joints, phase) : CrystalQueenArt.Draw(view, CrystalQueenPose.Die, frame, phase),
+                    new Vector2(0.5f, CrystalQueenArt.Floor / (float)CrystalQueenArt.Height));
+                if (step == 0 && frame % 4 == 3) Bits(at + new Vector3(Random.Range(-0.8f, 0.8f), 0.8f, 0), Vector3.up * 0.4f, CrystalBlue, 1);
             }
             // Lying still a moment, then the crystal shatters: the brightest flash of the fight and shards everywhere.
             if (age >= down + QueenFallLie && !fall.Shattered)

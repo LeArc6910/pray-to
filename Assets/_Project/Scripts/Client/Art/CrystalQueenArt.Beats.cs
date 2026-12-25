@@ -63,17 +63,22 @@ namespace Game.Client
             if (left > LeapSeconds + GatherSeconds || left < -SettleSeconds) return false;
             float through;
             if (left > LeapSeconds) (pose, through) = (CrystalQueenPose.Crouch, 1 - (left - LeapSeconds) / GatherSeconds);
-            else if (left > LeapSeconds * 0.7f) (pose, through) = (CrystalQueenPose.Spring, (LeapSeconds - left) / (LeapSeconds * 0.3f));
-            else if (left > 0) (pose, through) = (CrystalQueenPose.Rush, 1 - left / (LeapSeconds * 0.7f));
-            else (pose, through) = (CrystalQueenPose.Skid, -left / SettleSeconds);
+            else if (left > 0) (pose, through) = (CrystalQueenPose.Aloft, 1 - left / LeapSeconds);
+            else (pose, through) = (CrystalQueenPose.Perch, -left / SettleSeconds);
             int count = FramesOf(pose);
             frame = Math.Clamp((int)(through * count), 0, count - 1);
             return true;
         }
 
-        // Her pose for the strokes (in the order they land), or false when none has her.
-        public static bool StrokePose(IReadOnlyList<QueenStroke> strokes, float now, out CrystalQueenPose pose, out int frame, out QueenStroke stroke)
+        // How long she stays down on a crystal she came to before she winds up for a blow so long after.
+        public static float PerchFor(float until) => Math.Min(SettleSeconds, 0.35f * until);
+
+        // Her pose for the strokes (in the order they land), or false when none has her. free: from when on she can wind up
+        // for a blow landing then (she is on her way to a crystal, or has just come down on it). pace: how long each of the
+        // frames of that pose is shown.
+        public static bool StrokePose(IReadOnlyList<QueenStroke> strokes, float now, Func<float, float> free, out CrystalQueenPose pose, out int frame, out QueenStroke stroke, out float pace)
         {
+            pace = 0;
             QueenStroke last = null, next = null;
             foreach (var one in strokes)
             {
@@ -87,6 +92,7 @@ namespace Game.Client
             if (next != null)
             {
                 float from = last == null ? next.Shown : Math.Max(next.Shown, last.Lands + Math.Min(StaysDown, 0.4f * (next.Lands - last.Lands)));
+                from = Math.Min(next.Lands, Math.Max(from, free(next.Lands)));
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
                 if (now >= next.Lands - swing)
@@ -99,7 +105,8 @@ namespace Game.Client
                 {
                     (pose, stroke) = (WindUpOf(next.Blow), next);
                     int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    pace = (next.Lands - swing - from) / count;
+                    frame = Math.Clamp((int)((now - from) / pace), 0, count - 1);
                     return true;
                 }
             }
