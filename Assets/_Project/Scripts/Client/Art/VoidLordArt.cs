@@ -32,6 +32,8 @@ namespace Game.Client
         // Its entrance: a rift opening in the floor of the altar, the crown rising out of it, the eyes lit, the whole of
         // him drawn up out of it with the cape spread, a roar, and down to hover.
         Enter,
+        // Broken in the middle of a finisher: down out of the air onto the floor, the orb gone out, and there he stays.
+        Broken,
     }
 
     // The void lord of the abyss (2026-11-28): one picture of the local image models (Z-Image-Turbo with a pixel-art
@@ -191,6 +193,9 @@ namespace Game.Client
         {
             public float Lift, Lean, ArmUp, ArmAhead, ArmOut, OffUp, OffAhead, OffOut, Spread, Fray, Orb, Glow, Fade, Sink, Shake, Squash, Frost, Claw, Rake;
         }
+
+        // On the floor, head hung and hands down, the cape in a heap round him and what lights him all but out.
+        static readonly Pose Fallen = P(lift: -Hover, lean: 6, armUp: -5, armAhead: 2, offUp: -5, offAhead: 2, spread: 0.24f, fray: 0.75f, orb: 0, glow: 0, squash: -0.22f);
 
         static Pose P(float lift = 0, float lean = 0, float armUp = 0, float armAhead = 0, float armOut = 0, float offUp = 0, float offAhead = 0,
             float offOut = 0, float spread = 0, float fray = 0, float orb = 1, float glow = 0.3f, float fade = 0, float sink = 0, float shake = 0,
@@ -395,6 +400,10 @@ namespace Game.Client
         public static int EnterRoar => EnterBurst + 4;
         public static int RoarRise => 12;
 
+        // Falling, and then what goes round while he lies there; how long each of its pictures stays.
+        public const int BrokenFall = 8, BrokenBreath = 10;
+        public const float BrokenSeconds = 0.06f, BreathSeconds = 0.16f;
+
         // The frame of the entrance a share of the way through it (a return visit plays only the rise on).
         public static int EnterFrameAt(float progress, bool again)
         {
@@ -417,6 +426,7 @@ namespace Game.Client
             VoidLordPose.Clench => 12,
             VoidLordPose.Raise => 14,
             VoidLordPose.Roar => RoarRise + 4,
+            VoidLordPose.Broken => BrokenFall + BrokenBreath,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
 
@@ -484,6 +494,17 @@ namespace Game.Client
                 case VoidLordPose.Roar:
                     if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(lift: 2, armUp: 3, offUp: 3, spread: 0.15f, glow: 0.7f)), (1, RoarTop));
                     return P(lift: 4 + s, armUp: 6, armOut: 3, offUp: 6, offOut: 3, spread: 0.3f + 0.04f * c, fray: 0.6f, orb: 1.5f, glow: 1, shake: 1);
+                case VoidLordPose.Broken:
+                {
+                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(lift: 3, lean: -4, armUp: 6, armOut: 4, offUp: 6, offOut: 4, spread: 0.2f, fray: 0.7f, orb: 0.6f, glow: 1, shake: 1)),
+                        (0.45f, P(lift: -2, lean: 2, armUp: 2, armOut: 3, offUp: 2, offOut: 3, spread: 0.12f, fray: 0.8f, orb: 0.2f, glow: 0.3f)),
+                        (0.7f, P(lift: -Hover, lean: 7, armUp: -5, armAhead: 3, offUp: -5, offAhead: 3, spread: 0.3f, fray: 0.9f, orb: 0, glow: 0, squash: -0.3f)), (1, Fallen));
+                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / (float)BrokenBreath * 2 * System.Math.PI);
+                    var down = Fallen;
+                    down.Squash += 0.025f * breath;
+                    down.OffUp -= breath;
+                    return down;
+                }
                 default:
                 {
                     var blow = BlowOf(pose);

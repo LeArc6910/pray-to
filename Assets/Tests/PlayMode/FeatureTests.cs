@@ -1027,7 +1027,7 @@ namespace Game.Client.Tests
             yield return new WaitForSecondsRealtime(1.8f);
             Assert.IsTrue(World.ForceAttack(lord, "rewind"));
             yield return new WaitForSecondsRealtime(0.4f);
-            Assert.Greater(World.Hazards.Count(h => h.Echo), 0, "The star fall comes again.");
+            Assert.Greater(World.Hazards.Count(h => h.Beat != 0), 0, "The way they walked comes again.");
             yield return Screens.Take("void-rewind");
             yield return new WaitForSecondsRealtime(3f);
             Assert.IsTrue(World.ForceInterlude(lord));

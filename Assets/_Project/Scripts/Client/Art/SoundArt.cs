@@ -351,6 +351,11 @@ namespace Game.Client
         SilkTaut,
         SilkLash,
         SilkBreak,
+        // The void lord's paired doors (VoidLordSound.cs).
+        VoidDoorIn,
+        VoidDoorOut,
+        VoidDoorRoad,
+        VoidDoorShift,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -482,6 +487,10 @@ namespace Game.Client
                 case Sound.SilkTaut: return SilkTaut();
                 case Sound.SilkLash: return SilkLash();
                 case Sound.SilkBreak: return SilkBreak();
+                case Sound.VoidDoorIn: return VoidDoorIn();
+                case Sound.VoidDoorOut: return VoidDoorOut();
+                case Sound.VoidDoorRoad: return VoidDoorRoad();
+                case Sound.VoidDoorShift: return VoidDoorShift();
                 case Sound.WhaleCall: return WhaleCall();
                 case Sound.WhaleDeep: return WhaleDeep();
                 case Sound.WhaleBreach: return WhaleBreach();

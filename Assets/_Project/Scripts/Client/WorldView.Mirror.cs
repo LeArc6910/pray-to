@@ -42,6 +42,7 @@ namespace Game.Client
         void DrawMirror()
         {
             _mirrorSeen.Clear();
+            PairVoidDoors();
             int clones = 0, puddles = 0, gates = 0;
             foreach (var prop in _client.Props())
             {
@@ -56,6 +57,7 @@ namespace Game.Client
                     if (prop.Kind == PropKind.Puddle)
                         AddFlash(new Vector3(prop.Position.X, prop.Position.Y, 0), prop.Radius, new Color(0.55f, 0.8f, 0.95f), FlashKind.Impact);
                 }
+                var was = known.At;
                 known.At = prop.Position;
                 _mirrorProps[prop.Id] = known;
                 var sprite = known.Sprite;
@@ -73,9 +75,7 @@ namespace Game.Client
                         break;
                     case PropKind.Gate:
                         gates++;
-                        int turn = Mathf.FloorToInt(Time.time * 6 + prop.Id) % ForceArt.Frames;
-                        sprite.sprite = Sprites.Get($"fx/gate/{turn}", () => ForceArt.Gate(turn), new Vector2(0.5f, ForceArt.GatePivot));
-                        sprite.sortingOrder = FootOrder(prop.Position.Y - prop.Radius * 0.5f);
+                        DrawVoidDoor(prop, sprite, was);
                         break;
                     default:
                         // An image: the wraith's own pose, its crown dull and itself a little thinner.
@@ -192,9 +192,8 @@ namespace Game.Client
 
         readonly Dictionary<int, HazardState> _mazeComing = new Dictionary<int, HazardState>();
         readonly List<(SpriteRenderer Sprite, Vector3 To, float Born, Vector3 Drift)> _stars = new List<(SpriteRenderer, Vector3, float, Vector3)>();
-        // The void lord's falling stars already coming down (boost bend), by mark.
+        // The void lord's stars already on their way from a door, by mark.
         readonly HashSet<int> _starsFalling = new HashSet<int>();
-        const float StarBend = 2.2f;
         // For the playtests: stars falling now.
         public int StarsShown => _stars.Count;
         const float StarFall = 0.35f, StarHeight = 3f;
@@ -219,29 +218,7 @@ namespace Game.Client
                 if (Vec2.Distance(ring.Position, new Vec2(_self.Position.x, _self.Position.y)) < ring.Size + 6)
                     Hear(Sound.StarFall, new Vector3(ring.Position.X, ring.Position.Y, 0), 0.8f);
             }
-            // The void lord's falling stars (R4b left over, boost bend): each comes down StarFall before its mark lands,
-            // curving in from the side away from the lord as its gravity bends it.
-            var marks = _client.Hazards();
-            _starsFalling.RemoveWhere(id => marks.All(h => h.State.Id != id));
-            foreach (var mark in marks)
-            {
-                if (_starsFalling.Contains(mark.State.Id) || !mark.State.Harmful) continue;
-                var (boss, attack) = BlowOf(mark.State);
-                if (boss != "void_lord" || attack != "star_fall") continue;
-                if ((1 - mark.Progress) * mark.State.Duration / World.TicksPerSecond > StarFall) continue;
-                _starsFalling.Add(mark.State.Id);
-                var to = new Vector3(mark.State.Position.X, mark.State.Position.Y, 0);
-                var lords = _client.Others().Where(e => e.Kind == EntityKind.Boss && e.Boss?.Id == "void_lord").OrderBy(e => Vec2.Distance(e.Position, mark.State.Position)).Take(1).ToList();
-                var drift = Vector3.zero;
-                foreach (var lord in lords)
-                {
-                    var away = to - new Vector3(lord.Position.X, lord.Position.Y, 0);
-                    if (away.sqrMagnitude > 1e-4f) drift = away.normalized * StarBend;
-                }
-                var star = Renderer(_root.transform, "Star", null, Color.white);
-                star.sortingOrder = DarkOrder + 13;
-                _stars.Add((star, to, Time.time, drift));
-            }
+            VoidStarsOut();
             for (int i = _stars.Count - 1; i >= 0; i--)
             {
                 var (star, to, born, drift) = _stars[i];

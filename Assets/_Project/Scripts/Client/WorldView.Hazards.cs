@@ -271,6 +271,7 @@ namespace Game.Client
             scar.Renderer.transform.localPosition = at;
             if (BlowOf(hazard).Boss == KnightId) KnightArt.StoneScar(field, hazard.Id, scar.Buffer, true);
             else if (_bossInView?.Id == SilkMotherId) HazardArt.WebScar(field, hazard.Id, scar.Buffer, true);
+            else if (BeatOf(hazard) != null && BlowOf(hazard).Boss == VoidLordId) HazardArt.VoidScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });

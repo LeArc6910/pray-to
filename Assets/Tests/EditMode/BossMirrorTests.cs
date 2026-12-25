@@ -299,13 +299,10 @@ namespace Game.Core.Tests
             Assert.AreEqual(3, lord.Interlude.Phase);
             Assert.AreEqual(AttackShape.Rewind, lord.Attacks.Single(a => a.Id == "rewind").Shape);
             Assert.AreEqual(8, lord.Attacks.Single(a => a.Id == "rewind").ForPhase(3).Spread, 0.01f);
-            Assert.AreEqual(AttackShape.Beam, lord.Attacks.Single(a => a.Id == "beam").Shape);
-            Assert.AreEqual(AttackShape.Leap, lord.Attacks.Single(a => a.Id == "blink").Shape);
-            var hand = lord.Attacks.Single(a => a.Id == "grasp");
-            Assert.Greater(hand.Pull, 0, "the grasp pulls");
-            Assert.Less(hand.ForPhase(3).Pull, 0, "gravity turned over: it pushes");
-            Assert.Less(lord.Attacks.Single(a => a.Id == "event_horizon").Pull, 0, "pushed out of the safe middle");
-            Assert.Greater(lord.Attacks.Single(a => a.Id == "black_holes").Pull, 0);
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "beam").Beats.Any(b => b.Id == "out2" && b.Count > 1), "bars across bars");
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "blink").Beats.Any(b => b.Id == "behind"), "he comes out at their back");
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "event_horizon").Beats.Any(b => b.Id == "drink" && b.From == BeatFrom.Device), "a door of his drinks the whole altar");
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "black_holes").Beats.Any(b => b.Id == "well1"), "the altar goes under");
             Assert.AreEqual(PropKind.Gate, lord.PropsByPhase[2].Single().Kind);
             foreach (var gone in new[] { "collapse", "void_storm", "call_wisps", "void_cross", "void_spiral", "void_lance", "void_ripple" })
                 Assert.IsFalse(lord.Attacks.Any(a => a.Id == gone), gone);
@@ -434,8 +431,8 @@ namespace Game.Core.Tests
             Assert.AreEqual(2, wraith.Attacks.Single(a => a.Id == "phantom_rush").ForPhase(2).Cross);
             Assert.AreEqual(3, wraith.Attacks.Single(a => a.Id == "soul_lance").ForPhase(2).Count);
             var lord = bosses.Find("void_lord");
-            Assert.Greater(lord.Attacks.Single(a => a.Id == "void_ring").ForPhase(2).Back, 0);
-            Assert.Greater(lord.Attacks.Single(a => a.Id == "star_fall").ForPhase(3).Bend, 0);
+            Assert.IsTrue(lord.Attacks.Single(a => a.Id == "void_ring").Beats.Any(b => b.Id == "hoop2"), "the hoop rolls again");
+            Assert.Greater(lord.Attacks.Single(a => a.Id == "star_fall").Beats.Count(b => b.InPhase(3)), 2, "and the last of them, whole, out of a pair");
         }
 }
 }

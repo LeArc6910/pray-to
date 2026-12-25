@@ -206,6 +206,11 @@ namespace Game.Client
         // The silk mother's threads (BossFx.SilkMother.cs): one falling, one swung round, a peg's knot burst, and a lump
         // of the silk run down one; one cell of the web shaken; and the wind of her swinging by on her thread.
         SilkLash, SilkKnot, SilkRush, SilkCell, SilkSwing,
+        // The void lord's paired doors (BossFx.VoidLord.cs): into one, out of the other, the two run together, one gone elsewhere.
+        VoidSwallow, VoidSpill, VoidRoad, VoidShift, VoidDrink, VoidHoop,
+        // His stars on their way and breaking, a side of the floor folded over, a player's own steps, and his finishers: the
+        // altar cut out square, thrown open again, and the tiles of it still missing after.
+        VoidStar, VoidStarBreak, VoidFold, VoidSteps, VoidMaw, VoidMawOpen, VoidHollow,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.
@@ -350,7 +355,7 @@ namespace Game.Client
                 default:
                     // The other bosses' finishers; a gathering is a loop (life float.MaxValue).
                     if (!FinishersA(fx, c, t, o, out life) && !FinishersB(fx, c, t, o, out life) && !FinishersC(fx, c, t, o, out life) && !FinishersKyle(fx, c, t, o, out life)
-                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
+                        && !FinishersPlague(fx, c, t, o, out life) && !FinishersApostle(fx, c, t, o, out life) && !FinishersDemon(fx, c, t, o, out life) && !FinishersColossus(fx, c, t, o, out life) && !KnightBreaks(fx, c, t, o, out life) && !SilkBreaks(fx, c, t, o, out life) && !VoidDoorsFx(fx, c, t, o, out life) && !Surges(fx, c, t, o, out life)) return false;
                     break;
             }
             return t < life;

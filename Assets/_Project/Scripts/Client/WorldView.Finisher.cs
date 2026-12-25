@@ -333,7 +333,7 @@ namespace Game.Client
             ("vein_eater", "cave_in") => new OwnFinisher(BossFx.VeinCaveGather, FxAt.Feet, 0, BossFx.VeinCaveIn, FxAt.Landing, 4, BossFx.VeinCaveRubble, 3, count: 3),
             ("vein_eater", "quake") => new OwnFinisher(BossFx.VeinQuakeGather, FxAt.Feet, 3, BossFx.VeinQuake, FxAt.Landing, 5, BossFx.VeinQuakeScar, 4),
             ("vein_eater", "burrow") => OwnOf(boss, "quake"),
-            ("void_lord", "black_holes") => new OwnFinisher(BossFx.VoidGather, FxAt.Feet, 6, BossFx.VoidCollapse, FxAt.Landing, 2.5f, BossFx.VoidStardust, 2.5f, count: 3),
+            ("void_lord", "black_holes") => new OwnFinisher(BossFx.VoidMaw, FxAt.Middle, 0, BossFx.VoidMawOpen, FxAt.Middle, 0, BossFx.VoidHollow, 0),
             ("crown_wraith", "storm_brand") => new OwnFinisher(BossFx.WraithGather, FxAt.Middle, 0, BossFx.WraithBolt, FxAt.Landing, 3, BossFx.WraithScorch, 2.5f, count: 2),
             // F3 (2026-11-29, Docs/BossFinishers.md 2): the nine second phase finishers, each with the picture of the last
             // phase's it teaches (fainter: Weak). The swallow comes up where its mound stopped, not in the middle.

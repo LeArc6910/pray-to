@@ -50,7 +50,7 @@ namespace Game.Core
                         return new KnightFloor();
 
                     case "void_lord":
-                        return null;
+                        return new VoidDoors();
 
                     case "shrine_samurai":
                         return null;
