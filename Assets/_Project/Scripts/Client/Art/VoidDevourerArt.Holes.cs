@@ -158,63 +158,6 @@ namespace Game.Client
             return image;
         }
 
-        // Its tail seen from over it, along +x from where it leaves the body to its flukes: as long as the blow reaches.
-        public const int TailLength = 212, TailWide = 104;
-        public static PixelImage GreatTail()
-        {
-            var image = new PixelImage(TailLength, TailWide);
-            const float root = 142, tip = 48;
-            float middle = (TailWide - 1) / 2f;
-            for (int y = 0; y < TailWide; y++)
-                for (int x = 0; x < TailLength; x++)
-                {
-                    float off = y - middle, aside = MathF.Abs(off);
-                    float stalk = 15 - 9 * MathF.Min(1, x / 150f);
-                    bool body = x < root + 18 && aside < stalk;
-                    // The flukes: out and back from the root, a notch between them.
-                    float v = aside / tip;
-                    bool fluke = v < 1 && x > root + 50 * MathF.Pow(v, 1.4f) && x < root + 44 + 20 * MathF.Sin(MathF.PI * MathF.Min(1, v * 1.15f)) + 6 * v;
-                    if (!body && !fluke) continue;
-                    float light = body ? -off / stalk : -off / tip * 0.7f + 0.15f;
-                    float grain = Smooth(x / 9f, y / 4f, 671);
-                    var c = light > 0.55f ? HideLit.Mix(Rim, 0.35f) : light > 0 ? grain > 0.5f ? HideLit : Hide : grain > 0.62f ? Hide : HideDeep;
-                    // Ribs of the flukes, fanning out.
-                    if (fluke && !body && ((int)(MathF.Atan2(aside + 8, x - root + 14) * 22) & 3) == 0) c = RimDim;
-                    int star = (x * 73856093 ^ y * 19349663) & 0x7F;
-                    if (star == 3) c = Pale;
-                    else if (star == 4 || star == 9) c = Glow;
-                    image[x, y] = c;
-                }
-            // A light all along its outline, then the dark line round it.
-            var lit = new System.Collections.Generic.List<(int, int, bool)>();
-            for (int y = 1; y < TailWide - 1; y++)
-                for (int x = 1; x < TailLength - 1; x++)
-                    if (image.IsSet(x, y) && (!image.IsSet(x, y - 1) || !image.IsSet(x + 1, y) || !image.IsSet(x, y + 1) || !image.IsSet(x - 1, y))) lit.Add((x, y, y < middle));
-            foreach (var (x, y, up) in lit) image[x, y] = up || x > root ? RimBright : Rim;
-            Outlined(image);
-            return image;
-        }
-
-        // The stars it drags after it: a slice of a round, from +x turned up (counterclockwise) and thinning out, or down;
-        // its middle is the picture's lower left corner, or the upper one.
-        public const int TrailSide = 212;
-        public static PixelImage TailTrail(bool down)
-        {
-            var image = new PixelImage(TrailSide, TrailSide);
-            for (int y = 0; y < TrailSide; y++)
-                for (int x = 0; x < TrailSide; x++)
-                {
-                    float dx = x + 0.5f, dy = down ? y + 0.5f : TrailSide - y - 0.5f, r = MathF.Sqrt(dx * dx + dy * dy), a = MathF.Atan2(dy, dx) / (MathF.PI / 2);
-                    if (r > TrailSide - 2 || r < 46) continue;
-                    float band = PixelNoise.Value((int)(r / 2.5f), 1, 681), ends = 0.25f + 0.75f * PixelNoise.Value((int)(r / 2.5f), 2, 681);
-                    float left = 1 - a / ends;
-                    if (left <= 0) continue;
-                    if (r > TrailSide - 8) image[x, y] = Pale.WithAlpha((int)(235 * left));
-                    else if (band > 0.45f) image[x, y] = (band > 0.88f ? Pale : band > 0.7f ? Glow : AuroraB).WithAlpha((int)((60 + 170 * band) * left));
-                }
-            return image;
-        }
-
         // A star with four points, reach pixels from its heart; hollow as it goes out.
         public static PixelImage Star(int reach, bool hollow)
         {

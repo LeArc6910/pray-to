@@ -58,19 +58,22 @@ namespace Game.Client
             switch (attack + "/" + beat)
             {
                 case "tail_lash/sweep":
-                case "tail_lash/back":
                 case "tail_lash/slam":
                 case "tail_lash/slam2": (wind, blow) = (WhaleMotion.TailWind, WhaleMotion.Tail); return true;
-                case "tail_lash/coil":
-                case "star_ring/own": (wind, blow) = (WhaleMotion.RingWind, WhaleMotion.Ring); return true;
+                case "star_ring/star":
+                case "star_ring/point": (wind, blow) = (WhaleMotion.RingWind, WhaleMotion.Ring); return true;
                 case "swallow/stream": (wind, blow) = (WhaleMotion.InhaleWind, WhaleMotion.Inhale); return true;
                 case "swallow/snap": (wind, blow, most) = (WhaleMotion.SwallowWind, WhaleMotion.Swallow, 0.8f); return true;
-                case "star_scatter/point":
+                case "star_scatter/spout":
                 case "star_scatter/core":
                 case "star_scatter/core2": (wind, blow) = (WhaleMotion.ScatterWind, WhaleMotion.Scatter); return true;
-                case "world_swallow/rim": (wind, blow) = (WhaleMotion.WorldWind, WhaleMotion.World); return true;
-                case "world_swallow/rim2":
-                case "world_swallow/rim3": (wind, blow, most) = (WhaleMotion.WorldWind, WhaleMotion.World, 0); return true;
+                case "star_breath/breath1": (wind, blow, most) = (WhaleMotion.BreathWind, WhaleMotion.Breath, 1.2f); return true;
+                case "star_breath/breath2":
+                case "star_breath/breath3": (wind, blow) = (WhaleMotion.BreathWind, WhaleMotion.Breath); return true;
+                case "world_swallow/jaw": (wind, blow) = (WhaleMotion.WorldWind, WhaleMotion.World); return true;
+                case "world_swallow/jaw2":
+                case "world_swallow/jaw3":
+                case "world_swallow/eat": (wind, blow, most) = (WhaleMotion.WorldWind, WhaleMotion.World, 0); return true;
                 default: (wind, blow) = (WhaleMotion.Idle, WhaleMotion.Idle); return false;
             }
         }

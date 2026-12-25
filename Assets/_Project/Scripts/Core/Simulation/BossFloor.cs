@@ -29,6 +29,9 @@ namespace Game.Core
         public const byte Shaded = 10;
         // Under the tide serpent's water (World.TideSerpent.cs): harmless by itself, it tells where the next blow comes from.
         public const byte Tide = 11;
+        // A star the void devourer spat lies in a hole to be stood on, and begins to sink (World.VoidDevourer.Stars.cs).
+        public const byte Starry = 5;
+        public const byte Sinking = 6;
 
         readonly byte[] _cells;
         // The tiles that are ground of the arena at all.

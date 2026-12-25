@@ -8,9 +8,9 @@ namespace Game.Client
     {
         // How far from the middle of the arena the void is drawn (tiles).
         public const int SeaReach = 19;
-        public const int BellyFrames = 4, BreathFrames = 6;
+        public const int BellyFrames = 4;
 
-        static readonly Rgba SeaDeep = Rgba.Hex("#05040F"), SeaMid = Rgba.Hex("#0E0A26"), SeaLit = Rgba.Hex("#1E1546"), SeaCloud = Rgba.Hex("#33246E");
+        static readonly Rgba SeaDeep = Rgba.Hex("#03040F"), SeaMid = Rgba.Hex("#080D28"), SeaLit = Rgba.Hex("#101C4A"), SeaCloud = Rgba.Hex("#1E3676");
         static readonly Rgba CliffTop = Rgba.Hex("#8C88B4"), CliffLit = Rgba.Hex("#565078"), Cliff = Rgba.Hex("#38325A"), CliffDark = Rgba.Hex("#1A1532");
         static readonly Rgba Flesh = Rgba.Hex("#3A1440"), FleshDeep = Rgba.Hex("#1A0A26"), FleshLit = Rgba.Hex("#6E2A5E"), Rib = Rgba.Hex("#B8A8C8"), RibDim = Rgba.Hex("#6E5C86");
 
@@ -59,42 +59,6 @@ namespace Game.Client
                     else if (py % Ppu == Ppu - 1 && !Open(tx, ty - 1)) c = CliffDark;
                     image[px, py] = c;
                 }
-            }
-            return image;
-        }
-
-        // Its breath, along to the right: a white heart, blue round it, and stars carried out in it.
-        public static PixelImage BreathBand(int length, int wide, int frame)
-        {
-            int high = wide + 8;
-            var image = new PixelImage(length, high);
-            float middle = (high - 1) / 2f, half = wide / 2f;
-            for (int x = 0; x < length; x++)
-            {
-                float open = Math.Min(1, 0.35f + x / 40f);
-                // Its far end comes to ragged tongues, not to a cut.
-                float end = Math.Min(1, (length - x) / 26f);
-                float edge = half * open * MathF.Sqrt(end) * (0.92f + 0.16f * Smooth((x - frame * 11) / 9f, 0, 621));
-                if (end < 1 && edge < 1) continue;
-                for (int y = 0; y < high; y++)
-                {
-                    float off = Math.Abs(y - middle);
-                    if (off > edge + 2) continue;
-                    float share = off / Math.Max(1, edge);
-                    float flow = Smooth((x - frame * 13) / 14f, y / 3.2f, 622);
-                    var c = share < 0.3f + 0.12f * flow ? Pale : share < 0.62f ? flow > 0.5f ? RimBright.Mix(Pale, 0.4f) : Glow : share < 0.9f ? flow > 0.55f ? Glow : GlowDeep : AuroraB;
-                    int alpha = share < 0.62f ? 240 : share < 0.95f ? 205 : 120;
-                    // Ragged at the sides.
-                    if (share > 1 && ((x - frame * 7) % 5 + 5) % 5 > 1) continue;
-                    image[x, y] = c.WithAlpha((byte)alpha);
-                }
-            }
-            // The stars it ate, going by.
-            for (int i = 0; i < length / 14; i++)
-            {
-                int x = ((i * 37 + frame * 16) % length + length) % length;
-                int y = (int)(middle + (PixelNoise.Value(i, 3, 623) - 0.5f) * wide * 0.8f);
-                Spark(image, x, y, i % 3 == 0 ? 2 : 1, i % 4 == 0 ? AuroraA : Pale);
             }
             return image;
         }

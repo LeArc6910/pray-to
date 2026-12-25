@@ -198,6 +198,8 @@ namespace Game.Client
         // The cave warden's temple: grey-green stone long under moss, and the moss itself.
         MossStone,
         Moss,
+        // The void devourer's: the deep blue of the night in it with white star dust at its heart.
+        Night,
     }
 
     static partial class SkillFxArt
@@ -232,6 +234,7 @@ namespace Game.Client
             new[] { Rgba.Hex("#F0502E"), Rgba.Hex("#9A1C50"), Rgba.Hex("#4A1468"), Rgba.Hex("#1C0A2C") },
             new[] { Rgba.Hex("#3E4636"), Rgba.Hex("#747A66"), Rgba.Hex("#A9AA92"), Rgba.Hex("#DAD6C0") },
             new[] { Rgba.Hex("#264E1F"), Rgba.Hex("#3F6E33"), Rgba.Hex("#65864C"), Rgba.Hex("#A2B87C") },
+            new[] { Rgba.Hex("#16245E"), Rgba.Hex("#2F55A8"), Rgba.Hex("#8FB4EC"), Rgba.Hex("#F4F8FF") },
         };
 
         public static Rgba[] Ramp(FxRamp ramp) => Ramps[(int)ramp];

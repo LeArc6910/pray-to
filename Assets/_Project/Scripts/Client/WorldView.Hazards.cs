@@ -305,6 +305,8 @@ namespace Game.Client
             // The antlion's sand is not burnt or cracked: it lies hollowed and fills in again.
             else if (BlowOf(hazard).Boss == AntlionId) HazardArt.SandScar(field, hazard.Id, scar.Buffer, true);
             else if (BlowOf(hazard).Boss == WardenId) WardenArt.TempleScar(field, hazard.Id, scar.Buffer, true);
+            else // Where the void devourer strikes the floor wears through to the stars.
+            if (_bossInView?.Id == WhaleId) VoidDevourerArt.StarScar(field, hazard.Id, scar.Buffer, true);
             else HazardArt.Scar(field, stuff, hazard.Id, scar.Buffer, true);
             Upload(scar);
             _scars.Add(new Scar { Layer = scar, Life = scars > 0 ? scars : finisher ? FinisherScarSeconds : hazard.Beat != 0 ? BeatScarSeconds + 1.2f * PixelNoise.Value(hazard.Id, 3, 51) : 0.9f + 0.7f * PixelNoise.Value(hazard.Id, 3, 51) });

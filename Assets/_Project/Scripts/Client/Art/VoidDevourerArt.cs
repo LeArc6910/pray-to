@@ -59,8 +59,8 @@ namespace Game.Client
         static readonly Rgba Pale = Rgba.Hex("#F4F8FF"), Pleat = Rgba.Hex("#A9C4EC"), PleatDeep = Rgba.Hex("#5E80C4"), Groove = Rgba.Hex("#1A2350");
         static readonly Rgba Glow = Rgba.Hex("#7FE6FF"), GlowDeep = Rgba.Hex("#2E7FC8"), RedStar = Rgba.Hex("#FF5A4A"), RedDeep = Rgba.Hex("#9A1E3C");
         static readonly Rgba Edge = Rgba.Hex("#02030C");
-        static readonly Rgba MawDeep = Rgba.Hex("#120824"), MawMid = Rgba.Hex("#3A1C6E"), MawLit = Rgba.Hex("#8E6CF0");
-        static readonly Rgba AuroraA = Rgba.Hex("#3FD0B8"), AuroraB = Rgba.Hex("#7A5CE0");
+        static readonly Rgba MawDeep = Rgba.Hex("#080C28"), MawMid = Rgba.Hex("#1C2C78"), MawLit = Rgba.Hex("#5C8AF0");
+        static readonly Rgba AuroraA = Rgba.Hex("#3FD0B8"), AuroraB = Rgba.Hex("#3A72DC");
 
         // Along the spine from the nose (below nothing) to the root of the flukes: how thick it is there (tiles).
         const float Nose = -2.9f, TailRoot = 9.3f;

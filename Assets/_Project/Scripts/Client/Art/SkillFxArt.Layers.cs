@@ -42,6 +42,8 @@ namespace Game.Client
             // The cave warden's stone and moss: down into the green dark between its flagstones, never brown.
             new[] { Rgba.Hex("#565E4C"), Rgba.Hex("#2C332A") },
             new[] { Rgba.Hex("#2E5A2C"), Rgba.Hex("#16301C") },
+            // Night: down into the void's own blue.
+            new[] { Rgba.Hex("#1A2C70"), Rgba.Hex("#0A1030") },
         };
 
         static readonly Rgba[][] Fives = new Rgba[Turns.Length][];

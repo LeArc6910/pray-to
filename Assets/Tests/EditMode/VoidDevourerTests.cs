@@ -9,7 +9,7 @@ namespace Game.Core.Tests
     // mouth that swallows and gives back (N17), a body with parts that break, and isles over the void of which one is
     // broken off for the rest of the fight (N18). What it bites is a hole till a falling piece, or a light in its belly
     // put out, gives the ground back.
-    public class VoidDevourerTests
+    public partial class VoidDevourerTests
     {
         // Dressed for it: bare, the snap alone would fell them.
         static Equipment Kit()
@@ -441,26 +441,129 @@ namespace Game.Core.Tests
         }
 
         [Test]
-        public void TheSwallowingOfTheWorldLeavesTheRimOfTheMiddleThenItsHeart()
+        public void ItsJawsCloseOnTheWorldFromBothSidesAndThenOnTheThroatBetween()
         {
-            var world = Lair(out var boss, out var player, out _);
+            var world = Lair(out var boss, out _, out _);
             boss.Phase = 3;
             boss.State = BossState.Recover;
             boss.StateTicks = World.Ticks(20);
             Run(world, World.IsleShake + 1);
             Assert.IsTrue(world.ForceAttack(boss, "world_swallow"));
-            var landed = new List<(HazardShape Shape, bool Isle, bool Rim, bool Heart)>();
-            Run(world, 7, () =>
+            // What is left between the jaws, across them, wherever a body fits over the middle isle.
+            float Between(List<Hazard> jaws)
             {
-                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1))
-                    landed.Add((h.Shape, world.StrikesAt(h, Isle(boss, 2)), world.StrikesAt(h, boss.Home + new Vec2(5.4f, 0)), world.StrikesAt(h, boss.Home)));
+                var over = new Vec2(-jaws[0].Direction.Y, jaws[0].Direction.X);
+                return Enumerable.Range(-60, 121).Count(i => !jaws.Any(h => world.StrikesAt(h, boss.Home + over * (i * 0.1f)))) * 0.1f;
+            }
+            var landed = new List<(int Isles, bool Throat, float Left)>();
+            Run(world, 9, () =>
+            {
+                var bite = world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1 && boss.Attack?.BeatAt(h.Beat)?.Id is string id && !id.StartsWith("shed")).ToList();
+                if (bite.Count > 0) landed.Add((Enumerable.Range(0, 4).Count(k => bite.Any(h => world.StrikesAt(h, Isle(boss, k)))), bite.Any(h => world.StrikesAt(h, boss.Home)), bite.Count == 2 ? Between(bite) : 0));
             });
-            Assert.AreEqual(5, landed.Count);
-            Assert.IsTrue(landed[0].Isle && landed[1].Isle, "no outer isle is out of its reach");
-            Assert.IsTrue(landed[1].Shape == HazardShape.Ring && !landed[1].Rim && !landed[1].Heart, "in onto the middle");
-            Assert.IsTrue(landed[2].Heart && !landed[2].Rim, "out to its rim");
-            Assert.IsTrue(landed[3].Rim && !landed[3].Heart, "in again");
-            Assert.IsTrue(landed[4].Heart && !landed[4].Rim, "and out");
+            Assert.AreEqual(6, landed.Count, "three bites and three gulps");
+            for (int i = 0; i < 6; i++) Assert.AreEqual(i % 2 == 1, landed[i].Throat, $"{i}: the jaws leave the way between them, the gulp takes it");
+            Assert.GreaterOrEqual(landed[0].Isles, 2, "out over the isles");
+            Assert.IsTrue(landed[0].Left > landed[2].Left && landed[2].Left > landed[4].Left && landed[4].Left > 1, "narrower each time");
+        }
+
+        [Test]
+        public void ItsTailComesOverTheRimAndItGoesOutAfterIt()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            player.Position = boss.Home + new Vec2(0, -3);
+            Assert.IsTrue(world.ForceAttack(boss, "tail_lash"));
+            var before = world.Hazards.Where(h => h.Source == boss.Id && h.Shape != HazardShape.Cone).Select(h => h.Id).ToList();
+            var ways = new List<Vec2>();
+            float furthest = 0;
+            Run(world, 4, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1 && !before.Contains(h.Id)))
+                {
+                    Assert.IsFalse(Stands(world, h.Position), "from over the void");
+                    if (h.Shape == HazardShape.Cone) ways.Add(h.Direction);
+                }
+                furthest = Math.Max(furthest, Vec2.Distance(boss.Position, boss.Home));
+            });
+            Assert.AreEqual(6, ways.Count);
+            float turned = Enumerable.Range(1, 5).Sum(i => Math.Sign(ways[i - 1].X * ways[i].Y - ways[i - 1].Y * ways[i].X));
+            Assert.AreEqual(5, Math.Abs(turned), "over in one long pass, never back");
+            Assert.Greater(furthest, World.MiddleIsle + 6, "the body is out beyond the rim");
+            Run(world, 3);
+            Assert.Less(Vec2.Distance(boss.Position, boss.Home), World.MiddleIsle + 1.5f, "and it is back at the rim after");
+        }
+
+        [Test]
+        public void BetweenBlowsItSwimsAlongTheRimOfTheIsle()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            player.Position = boss.Home;
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(12);
+            Run(world, 4);
+            float turned = 0;
+            var last = boss.Position;
+            Run(world, 4, () =>
+            {
+                Assert.AreEqual(World.MiddleIsle + World.SwimOff, Vec2.Distance(boss.Position, boss.Home), 0.6f);
+                turned += Vec2.Distance(boss.Position, last);
+                last = boss.Position;
+            });
+            Assert.Greater(turned, 3, "slowly round");
+        }
+
+        [Test]
+        public void TheStarsOfItsSkyGoOutInTurnAndTheLastLeavesAHole()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            boss.Phase = 2;
+            player.Position = boss.Home;
+            var before = world.Hazards.Select(h => h.Id).ToList();
+            Assert.IsTrue(world.ForceAttack(boss, "star_ring"));
+            var stars = new List<Vec2>();
+            var threads = new List<(Vec2 From, Vec2 To)>();
+            Run(world, 6, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Damage > 0 && h.ResolveTick == world.Tick + 1 && !before.Contains(h.Id)))
+                {
+                    if (h.Shape == HazardShape.Circle && stars.Count < World.StarsOfIt) stars.Add(h.Position);
+                    if (h.Shape == HazardShape.Line && threads.Count < World.StarsOfIt - 1) threads.Add((h.Position, h.Position + h.Direction * h.Size));
+                }
+            });
+            Assert.AreEqual(World.StarsOfIt, stars.Count);
+            for (int i = 0; i < threads.Count; i++)
+            {
+                Assert.AreEqual(0, Vec2.Distance(stars[i], threads[i].From), 0.05f, $"{i}: from the star that went out");
+                Assert.AreEqual(0, Vec2.Distance(stars[i + 1], threads[i].To), 0.05f, $"{i}: to the next");
+            }
+            Assert.IsTrue(boss.Holes.Any(h => Vec2.Distance(h.At, stars[World.StarsOfIt - 1]) < 0.5f), "nothing is left where the last was: " + stars[World.StarsOfIt - 1] + " / " + string.Join(" ", boss.Holes.Select(h => h.At)) + " home " + boss.Home);
+        }
+
+        [Test]
+        public void AStarThatFallsInAHoleIsStoodOnAWhileAndThenSinks()
+        {
+            var world = Lair(out var boss, out var player, out _);
+            player.Position = boss.Home;
+            Assert.IsTrue(world.ForceAttack(boss, "swallow"));
+            Run(world, 5);
+            Assert.Greater(boss.Holes.Count, 0);
+            var hole = boss.Holes[0].At;
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(20);
+            player.Position = hole;
+            Assert.IsTrue(world.ForceAttack(boss, "star_scatter"));
+            byte seen = BossFloor.Swallowed;
+            Run(world, 4, () =>
+            {
+                byte now = boss.Floor.At(hole);
+                if (now != BossFloor.Swallowed) seen = now;
+                player.Position = hole;
+            });
+            Assert.AreEqual(BossFloor.Starry, seen, "a star lies in it");
+            boss.State = BossState.Recover;
+            boss.StateTicks = World.Ticks(20);
+            Run(world, World.FootingSeconds + 0.5f);
+            Assert.AreNotEqual(BossFloor.Starry, boss.Floor.At(hole), "and is gone");
         }
 
         [Test]
@@ -472,6 +575,7 @@ namespace Game.Core.Tests
             foreach (var attack in definition.Attacks)
             {
                 var world = Lair(out var boss, out _, out _);
+                boss.Phase = 3;
                 Assert.IsTrue(world.ForceAttack(boss, attack.Id), attack.Id);
                 Run(world, attack.Telegraph * 0.5f);
                 Assert.AreEqual(BossState.Telegraph, boss.State, attack.Id);

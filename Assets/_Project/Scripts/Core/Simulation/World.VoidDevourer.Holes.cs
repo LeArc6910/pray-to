@@ -32,6 +32,8 @@ namespace Game.Core
             public Vec2 At;
             public float Radius;
             public long Opened;
+            // Till when a star lies in it (World.VoidDevourer.Stars.cs).
+            public long Footing;
             public BossProp Light;
         }
 
@@ -48,17 +50,25 @@ namespace Game.Core
             public readonly Vec2 From, Way;
         }
 
-        internal const byte Eaten = 1, Given = 2;
+        internal const byte Eaten = 1, Given = 2, Plugged = 3;
 
         static bool IsCrossing(BossBeat beat) => beat.Id.StartsWith("cross", StringComparison.Ordinal);
 
         // As a beat of its is laid (LayBeat): what the mark will do to the ground, whom it takes, and its body's way.
-        void MarkDevoured(Boss boss, BossBeat beat, Hazard hazard)
+        void MarkDevoured(Boss boss, BeatScore score, BossBeat beat, int run, Hazard hazard)
         {
             if (IsCrossing(beat)) boss.Crossings.Add(new Crossing(hazard.ResolveTick, hazard.Position, hazard.Direction));
             bool snaps = beat.Id.StartsWith("snap", StringComparison.Ordinal);
             if (snaps || beat.Id.StartsWith("eat", StringComparison.Ordinal)) hazard.Ground = Eaten;
-            else if (beat.Id.StartsWith("fall", StringComparison.Ordinal)) hazard.Ground = Given;
+            else if (beat.Id.StartsWith("fall", StringComparison.Ordinal))
+            {
+                hazard.Ground = Given;
+                // What falls last of an isle is the one place to be a moment after (BeatFrom.End).
+                score.End = hazard.Position;
+            }
+            else if (IsSpatStar(beat)) hazard.Ground = Plugged;
+            // The last star of its sky to go out leaves nothing where it was.
+            else if (beat.From == BeatFrom.Stars && beat.Shape == HazardShape.Circle && run == beat.Again - 1) hazard.Ground = Eaten;
             if (snaps) hazard.Swallows = boss.Awakening >= TwoMouthsAwakening ? 2 : 1;
         }
 
@@ -67,8 +77,8 @@ namespace Game.Core
         (float Size, float Width) Slimmed(Boss boss, BossAttack attack, BossBeat beat, float size, float width)
         {
             if (!boss.Definition.Floats || attack.Warning == AttackWarning.Strong) return (size, width);
-            if (attack.Id == "tail_lash" && PartGone(boss, PropKind.Tail)) return (size * 0.85f, beat.Shape == HazardShape.Ring ? width : width * 0.75f);
-            if (IsCrossing(beat)) return (size, width * (1 - 0.2f * ((PartGone(boss, PropKind.Fin, 1) ? 1 : 0) + (PartGone(boss, PropKind.Fin, 2) ? 1 : 0))));
+            if (attack.Id == TailLash && PartGone(boss, PropKind.Tail)) return (size * 0.85f, width * 0.75f);
+            if (IsCrossing(beat) || beat.Id.StartsWith("fin", StringComparison.Ordinal)) return (size, width * (1 - 0.2f * ((PartGone(boss, PropKind.Fin, 1) ? 1 : 0) + (PartGone(boss, PropKind.Fin, 2) ? 1 : 0))));
             if (attack.Id == "star_scatter" && PartGone(boss, PropKind.Eye)) return beat.Shape == HazardShape.Circle ? (size * 0.75f, width) : (size, width * 0.75f);
             return (size, width);
         }
@@ -77,6 +87,11 @@ namespace Game.Core
         void EatUnder(Hazard hazard)
         {
             if (hazard.Ground == 0 || FindBoss(hazard.Source) is not Boss boss || boss.IsDead || !boss.Definition.Floats) return;
+            if (hazard.Ground == Plugged)
+            {
+                PlugUnder(boss, hazard);
+                return;
+            }
             if (hazard.Ground == Given)
             {
                 foreach (var hole in boss.Holes.Where(h => Vec2.Distance(h.At, hazard.Position) < h.Radius + hazard.Size * 0.5f).ToList()) CloseHole(boss, hole);
@@ -121,7 +136,7 @@ namespace Game.Core
             foreach (var (x, y) in floor.Within(_ => true))
             {
                 var at = TileMap.Center(x, y);
-                floor.Set(x, y, boss.Holes.Any(h => Vec2.Distance(h.At, at) <= h.Radius) ? BossFloor.Swallowed : BossFloor.Clean);
+                floor.Set(x, y, boss.Holes.FirstOrDefault(h => Vec2.Distance(h.At, at) <= h.Radius) is DevouredGround hole ? GroundIn(hole) : BossFloor.Clean);
             }
         }
 

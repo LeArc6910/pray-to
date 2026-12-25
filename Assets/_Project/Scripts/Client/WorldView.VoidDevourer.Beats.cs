@@ -142,44 +142,46 @@ namespace Game.Client
             if (near > WhaleFxReach) return;
             float degrees = hazard.Direction.Angle * Mathf.Rad2Deg, tell = lands - Time.time;
             var way = WayOf(degrees);
+            if (GalaxyWarned(hazard, beat, at, degrees, lands, tell)) return;
             switch (BeatKind(beat))
             {
                 case "point":
                 case "heart":
                 case "core":
-                case "shed": StarFalls(hazard, at, lands, tell); break;
-                case "link": Constellation(hazard, at, degrees, lands, tell); break;
-                case "cross": Harbingers(hazard, at, way, degrees, lands, tell); break;
+                case "shed":
+                case "raina":
+                case "rainb": StarFalls(hazard, at, lands, tell); break;
+                case "spout": Spouts(hazard, at, lands, tell); break;
+                case "star": SkyStarLights(hazard, at, lands, tell); break;
+                case "thread": SkyLineDrawn(hazard, at, degrees, lands, tell); break;
+                case "dark": SkyLineOut(hazard, at, way, degrees, lands, tell); break;
+                case "jaw": JawShuts(hazard, at, way, lands, tell); break;
+                case "gulp": Gulps(hazard, at, way, degrees, lands, tell); break;
+                case "eat": MouthShuts(hazard, at, lands, tell); break;
+                case "sink": IsleSinks(hazard, at, lands, tell); break;
+                case "fin": FinDraws(hazard, at, way, degrees, lands, tell); break;
+                case "cross":
+                    CallsFrom(hazard, LaneMouth(hazard, at, way), lands, tell, 0.7f);
+                    Harbingers(hazard, at, way, degrees, lands, tell);
+                    break;
                 case "wake": River(hazard, at, way, degrees, lands, tell, 0.6f, true); break;
                 case "stream": River(hazard, at, way, degrees, lands, tell, 0.1f, false); break;
                 case "snap": JawsMeet(hazard, at, degrees, lands, tell); break;
                 case "fall": IsleFalls(hazard, at, lands, tell); break;
-                case "sweep": TailSweeps(hazard, at, degrees, hazard.Width, 1, lands, 0.13f); break;
-                case "back": TailSweeps(hazard, at, degrees, hazard.Width, -1, lands, 0.13f); break;
-                case "coil": TailSweeps(hazard, at, degrees, 360, 1, lands, 0.2f); break;
-                case "slam":
-                    // The long one goes through it: its tail one way, the stars of it the other.
-                    if (beat.Out < 0)
-                    {
-                        TailSlams(hazard, at + way * (hazard.Size / 2), degrees, lands, tell);
-                        TailSlams(hazard, at + way * (hazard.Size / 2), degrees + 180, lands, tell);
-                    }
-                    else TailSlams(hazard, at, degrees, lands, tell);
-                    break;
+                case "sweep": TailComesOver(hazard, at, degrees, lands, tell); break;
+                case "slam": TailFallsAcross(hazard, at, degrees, lands, tell); break;
                 case "pillar": StarsRise(hazard, at, lands, tell); break;
-                case "wave":
-                case "own":
                 case "burp":
                 case "wash": StarsRoll(hazard, at, lands, tell); break;
-                case "rim": WorldTeeth(hazard, at, lands, tell); break;
-                case "spit": StarBursts(hazard, at, lands, tell); break;
             }
         }
 
         // A star grows on the spot, then another comes down on it aslant out of the dark and bursts.
         void StarFalls(HazardState hazard, Vector3 at, float lands, float tell)
         {
-            float full = hazard.Size * Ppu * 0.85f, slant = 58 + 18 * ((hazard.Id * 37 % 11) / 10f);
+            // One it spat up comes over from its side.
+            var from = WhaleAt(at) - at;
+            float full = hazard.Size * Ppu * 0.85f, slant = 90 - Mathf.Clamp(from.x * 7, -38, 38) + 8 * ((hazard.Id * 37 % 11) / 10f - 0.5f);
             var up = WayOf(slant);
             const float falls = 0.42f, high = 11;
             WhalePut("spot", hazard.Id, lands, -tell, 0, s => WhaleStarOf(Mathf.Lerp(3, full * 0.55f, 1 + s / tell) * (Mathf.FloorToInt(Time.time * 9) % 2 == 0 ? 1 : 0.7f), true), _ => at, WhaleFloorOrder);
@@ -280,14 +282,6 @@ namespace Game.Client
             Teeth(hazard.Id, at, degrees, hazard.Width * 0.85f, meet, meet * 0.55f, false, 1.5f, lands, tell);
         }
 
-        // Its mouth round all of the isles, a row behind the first.
-        void WorldTeeth(HazardState hazard, Vector3 at, float lands, float tell)
-        {
-            CountWhale("rim");
-            Teeth(hazard.Id, at, 0, 360, hazard.Width + 0.2f, 3.4f, true, 1.9f, lands, tell);
-            Teeth(hazard.Id, at, 180 / Mathf.Max(3f, hazard.Width * 3), 360, hazard.Width + 2.8f, 4.4f, true, 2.4f, lands, tell * 0.8f, 0.8f);
-        }
-
         // A piece of an isle comes down on its shadow, stands in the ground and breaks up.
         void IsleFalls(HazardState hazard, Vector3 at, float lands, float tell)
         {
@@ -310,39 +304,6 @@ namespace Game.Client
                 return Sprites.Centered($"whale/rubble/{flat}/{step}", () => VoidDevourerArt.Rubble(flat, step));
             }, _ => at, WhaleFloorOrder);
             rubble.FadeOut = 0.3f;
-        }
-
-        // Its tail, as long as the blow, comes round over the ground: ghosts of it and the stars it drags behind.
-        void TailSweeps(HazardState hazard, Vector3 at, float degrees, float spread, int round, float lands, float half)
-        {
-            float Angle(float s) => degrees + round * spread * (Mathf.SmoothStep(0, 1, Mathf.Clamp01((s + half) / (half * 2))) - 0.5f);
-            for (int ghost = 3; ghost >= 0; ghost--)
-            {
-                float late = ghost * 0.028f;
-                var tail = WhalePut("tail", hazard.Id, lands, -half, half + 0.12f + late, _ => Sprites.Get("whale/tail", VoidDevourerArt.GreatTail, new Vector2(0, 0.5f)), _ => at, WhaleOverOrder - ghost);
-                tail.Turn = s => Angle(s - late);
-                tail.Tint = ghost == 0 ? Color.white : new Color(0.6f, 0.75f, 1, 0.42f - 0.1f * ghost);
-                tail.FadeIn = 0.04f;
-            }
-            var trail = WhalePut("trail", hazard.Id, lands, -half * 0.5f, half + 0.3f, _ => Sprites.Get($"whale/trail/{round}", () => VoidDevourerArt.TailTrail(round > 0), new Vector2(0, round > 0 ? 1 : 0)), _ => at, WhaleOverOrder - 5);
-            trail.Turn = Angle;
-            trail.FadeIn = 0.05f;
-            trail.FadeOut = 0.3f;
-        }
-
-        // It is held up over the strip, and brought down flat on it.
-        void TailSlams(HazardState hazard, Vector3 at, float degrees, float lands, float tell)
-        {
-            float rises = Mathf.Min(0.5f, tell - 0.05f);
-            float Up(float s) => s < -0.1f ? 4.5f * Mathf.SmoothStep(0, 1, (s + rises) / (rises - 0.1f) * 1.4f) : s < 0 ? 4.5f * (s * s / 0.01f) : 0.25f * Mathf.Abs(Mathf.Sin(Mathf.Min(1, s / 0.16f) * Mathf.PI));
-            var shade = WhalePut("shade", hazard.Id, lands, -rises, 0, _ => Sprites.Get("whale/tail", VoidDevourerArt.GreatTail, new Vector2(0, 0.5f)), _ => at, WhaleFloorOrder);
-            shade.Turn = _ => degrees;
-            shade.Tint = new Color(0.02f, 0.01f, 0.06f, 0.45f);
-            shade.FadeIn = 0.15f;
-            var tail = WhalePut("slam", hazard.Id, lands, -rises, 0.4f, _ => Sprites.Get("whale/tail", VoidDevourerArt.GreatTail, new Vector2(0, 0.5f)), s => at + new Vector3(0, Up(s), 0), WhaleOverOrder);
-            tail.Turn = _ => degrees;
-            tail.FadeIn = 0.15f;
-            tail.FadeOut = 0.22f;
         }
 
         // Out of a hole: a glimmer in it, then all the stars it ate go up.
@@ -381,21 +342,6 @@ namespace Game.Client
             }
         }
 
-        // In the middle of its mouth a star swells and bursts all ways.
-        void StarBursts(HazardState hazard, Vector3 at, float lands, float tell)
-        {
-            var star = WhalePut("swell", hazard.Id, lands, -tell, 0, s => WhaleStarOf(Mathf.Lerp(5, 28, 1 + s / tell), false), s => at + (Vector3)(Random.insideUnitCircle * 0.12f * Mathf.Clamp01(1 + s / tell)), WhaleOverOrder);
-            star.FadeOut = 0;
-            star.Scale = s => 1 + Mathf.Round(Mathf.Clamp01(1 + s / tell) * 2) / 2;
-            for (int i = 0; i < 14; i++)
-            {
-                float turn = i * 360f / 14 + hazard.Id % 25;
-                var way = WayOf(turn);
-                var shot = WhalePut("comet", hazard.Id, lands, 0, 0.34f, s => Sprites.Get("whale/comet/0", () => VoidDevourerArt.Comet(0), new Vector2(0, 0.5f)), s => at + way * (hazard.Size * 1.1f * Mathf.Sqrt(s / 0.34f)), WhaleOverOrder);
-                shot.Turn = _ => turn + 180;
-            }
-        }
-
         // ---- What its body does for them ----
 
         sealed class WhaleStroke
@@ -409,6 +355,8 @@ namespace Game.Client
 
         void AddWhaleStroke(HazardState hazard, BossBeat beat, float lands)
         {
+            // It rings in the first star of its sky and swims on.
+            if (beat.Id == "star" && _whaleStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat)) return;
             if (!VoidDevourerArt.StrokeOf(BlowOf(hazard).Attack, beat.Id, out var wind, out var blow, out float most)) return;
             if (_whaleStrokes.Any(s => s.Cause == hazard.Cause && s.Beat == hazard.Beat && Mathf.Abs(s.Lands - lands) < 0.12f)) return;
             // The first of an attack is wound up for as long as it is told.
@@ -448,7 +396,10 @@ namespace Game.Client
         {
             public Vec2 At;
             public float Since, GoneAt = -1;
-            public SpriteRenderer Renderer;
+            public SpriteRenderer Renderer, Footing;
+            // BossFloor's word for what lies in it, since when: nothing, a star, or one going down.
+            public byte Ground = BossFloor.Swallowed;
+            public float GroundSince;
         }
 
         readonly List<WhaleHole> _whaleHoles = new List<WhaleHole>();
@@ -475,12 +426,14 @@ namespace Game.Client
                 if (shut > 0.24f)
                 {
                     Object.Destroy(hole.Renderer.gameObject);
+                    if (hole.Footing != null) Object.Destroy(hole.Footing.gameObject);
                     _whaleHoles.RemoveAt(i);
                     continue;
                 }
                 int step = hole.GoneAt >= 0 ? shut < 0.12f ? 1 : 0 : open < 0.05f ? 0 : open < 0.1f ? 1 : open < 0.2f ? 2 : 3;
                 int frame = Mathf.FloorToInt(Time.time * 7) % VoidDevourerArt.HoleFrames;
                 hole.Renderer.sprite = Sprites.Centered($"whale/hole/{step}/{frame}", () => VoidDevourerArt.Hole(step, frame));
+                DrawFooting(hole);
             }
         }
 
@@ -491,32 +444,38 @@ namespace Game.Client
             if (floor != null)
                 for (int y = floor.Bottom; y < floor.Bottom + floor.Height; y++)
                     for (int x = floor.Left; x < floor.Left + floor.Width; x++)
-                        if (floor.At(x, y) == BossFloor.Swallowed) _holeTiles.Add((x, y));
+                        if (floor.At(x, y) is BossFloor.Swallowed or BossFloor.Starry or BossFloor.Sinking) _holeTiles.Add((x, y));
             var left = new HashSet<(int X, int Y)>(_holeTiles);
-            var found = new List<Vec2>();
+            var found = new List<(Vec2 At, byte Ground)>();
             while (left.Count > 0)
             {
                 var one = new List<(int X, int Y)> { left.First() };
                 left.Remove(one[0]);
+                byte ground = floor.At(one[0].X, one[0].Y);
                 for (int i = 0; i < one.Count; i++)
                     foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                        if (left.Remove((one[i].X + dx, one[i].Y + dy))) one.Add((one[i].X + dx, one[i].Y + dy));
-                found.Add(HoleMiddle(one));
+                        if (floor.At(one[i].X + dx, one[i].Y + dy) == ground && left.Remove((one[i].X + dx, one[i].Y + dy))) one.Add((one[i].X + dx, one[i].Y + dy));
+                found.Add((HoleMiddle(one), ground));
             }
             foreach (var hole in _whaleHoles)
             {
                 if (hole.GoneAt >= 0) continue;
-                int near = found.FindIndex(at => Vec2.Distance(at, hole.At) < 0.6f);
-                if (near >= 0) found.RemoveAt(near);
-                else hole.GoneAt = Time.time;
+                int near = found.FindIndex(f => Vec2.Distance(f.At, hole.At) < 0.6f);
+                if (near < 0)
+                {
+                    hole.GoneAt = Time.time;
+                    continue;
+                }
+                if (hole.Ground != found[near].Ground) (hole.Ground, hole.GroundSince) = (found[near].Ground, Time.time);
+                found.RemoveAt(near);
             }
-            foreach (var at in found)
+            foreach (var (at, ground) in found)
             {
                 var renderer = Renderer(_root.transform, "Hole", null, Color.white);
                 // Over the burns the blows leave, or its own bite would hide it.
                 renderer.sortingOrder = ScarOrder + 1;
                 renderer.transform.localPosition = new Vector3(at.X, at.Y, 0);
-                _whaleHoles.Add(new WhaleHole { At = at, Since = Time.time, Renderer = renderer });
+                _whaleHoles.Add(new WhaleHole { At = at, Since = Time.time, Renderer = renderer, Ground = ground, GroundSince = Time.time });
                 CountWhale("hole");
             }
         }

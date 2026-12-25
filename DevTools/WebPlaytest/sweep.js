@@ -3860,10 +3860,10 @@ async function devourer(browser) {
     await game.send('timescale 1');
     // [attack, name, telegraph seconds, finisher, phase it belongs to, where to stand, the pictures of its own]
     const uses = [
-      ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'runner river'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'comet thread'],
-      ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail slam'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
-      ['star_ring', '별 고리', 0.9, false, 2, 'isle 0', 'roll'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.8, true, 2, 'isle 0', 'pillar comet'],
-      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'rim fang'],
+      ['star_passage', '별을 지나', 0.75, false, 1, 'isle 0', 'aurora fin'], ['star_scatter', '별 흩뿌리기', 0.9, false, 1, 'isle 0', 'spout comet'],
+      ['tail_lash', '꼬리 치기', 0.8, false, 1, 'isle 0', 'tail trail'], ['swallow', '들이마시고 삼키기', 1.0, false, 1, 'whale', 'stream fang'],
+      ['star_ring', '별자리', 0.9, false, 2, 'isle 0', 'sky thread'], ['isle_crash', '섬 덮치기', 1.8, false, 2, 'isle 1', 'isle rubble'], ['star_breath', '별의 숨', 1.3, true, 2, 'isle 0', 'fan waning nova'],
+      ['world_swallow', '세계 삼키기', 1.8, true, 3, 'isle 1', 'jaw gullet'],
     ];
     const slow = 0.3;
     let phase = 1;
@@ -3906,9 +3906,15 @@ async function devourer(browser) {
       await shot(`${attack}-hit`, `${name} 터진 순간`);
       if (attack === 'star_breath') {
         await rest(1200);
-        await shot('star_breath-later', '별의 숨이 방을 휩쓰는 중');
+        await shot('star_breath-later', '별의 숨이 은하를 돌며 뿜는 중: 막 훑고 간 꼬리 쪽만 비어 있다');
       }
       await game.send('timescale 1');
+      if (attack === 'star_breath') {
+        // The middle is shown to be going only at the very end: 9 to 11 seconds of the game's in.
+        await game.send('heal');
+        await game.until(t => /(^| )nova:/.test(t.whale.works), 20000, game.state);
+        await shot('star_breath-end', '별의 숨의 끝: 한가운데가 터지고, 별이 검은 입으로 빨려 든다');
+      }
       if (attack === 'swallow') {
         // The jaws close 0.7 seconds of the game's after the first blow.
         const inside = await game.until(t => t.whale.held && t.whale.belly, 6000, game.state);

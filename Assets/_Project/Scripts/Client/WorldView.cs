@@ -1199,7 +1199,7 @@ namespace Game.Client
                             // but none for an attack only the boss's wind-up announces (AttackWarning.Hidden).
                             if (!Unmarked(view)) glow = TellGlow(view.Tell);
                             // So large and so dark a body washes out to grey or rust at an ordinary boss's strength.
-                            if (view.Boss.Id == WhaleId) glow.a = BreathOf() != null ? 0 : glow.a * 0.4f;
+                            if (view.Boss.Id == WhaleId) glow.a *= 0.4f;
                             break;
                         case BossState.Charge:
                             // The whale is stars on the dark: the rush's amber would only muddy it, and its lane is lit instead.

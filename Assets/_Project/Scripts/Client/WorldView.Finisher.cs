@@ -220,8 +220,10 @@ namespace Game.Client
             if (FinisherStage == FinisherBeat.Gather && active is EntityView glowing && _others.TryGetValue(glowing.Id, out var body) && body.Glow != null && body.FlashTime <= 0)
             {
                 float heat = Mathf.Clamp01(since / _finisherTelegraph) * (0.35f + 0.15f * Mathf.Abs(Mathf.Sin(Time.time * 10)));
-                // The whale keeps its stars: a fainter light over so large a body, and none once its breath is out.
-                if (glowing.Boss?.Id == WhaleId) heat = BreathOf() != null ? 0 : heat * 0.4f;
+                // The whale keeps its stars: a fainter light over so large a body.
+                if (glowing.Boss?.Id == WhaleId) heat *= 0.4f;
+                // Over the whole of such a one it would be a white shape: only just before the last of it.
+                if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 // Over the whole of such a one it would be a white shape: only just before the last of it.
                 if (scene != null) heat *= 0.5f * Mathf.Clamp01((since - _finisherTelegraph + 1) / 1);
                 var glow = body.Glow.color;
@@ -352,6 +354,9 @@ namespace Game.Client
             return Mathf.Atan2(boss.Facing.Y, boss.Facing.X) * Mathf.Rad2Deg;
         }
 
+        // The devourer draws in the lord's void in its own blue (BossEffects.VoidOwn).
+        static FxRamp OwnRamp(string boss) => boss == "void_devourer" ? FxRamp.Night : default;
+
         // While it gathers: drawn each frame.
         void OwnGather(EntityView boss, float progress)
         {
@@ -368,7 +373,7 @@ namespace Game.Client
             var at = own.GatherAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : feet + new Vector3(0, own.GatherAt == FxAt.Heart ? own.Lift : 0, 0);
             _bossDraws.Add((own.Gather, new BossContext
             {
-                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak,
+                Size = FxReach(own.GatherSize), Inner = FxReach(0), Progress = progress, Seed = boss.Id & 0xFFFF, Dir = FinisherWay(boss) + own.Turn, Count = own.Count, Weak = FinisherWeak, Ramp = OwnRamp(FinisherBoss),
             }, at));
         }
 
@@ -384,7 +389,7 @@ namespace Game.Client
             }
             if (!(OwnOf(FinisherBoss, _finisherAttack?.Id) is OwnFinisher own) || !_others.TryGetValue(_finisherBody, out var body)) return;
             var at = own.ReleaseAt == FxAt.Middle ? new Vector3(_finisherFocus.x, _finisherFocus.y, 0) : own.ReleaseAt == FxAt.Landing ? landed : body.Position;
-            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way + own.Turn, Count = own.Count, Weak = FinisherWeak };
+            var context = new BossContext { Size = FxReach(own.ReleaseSize), Inner = FxReach(0), Dir = way + own.Turn, Count = own.Count, Weak = FinisherWeak, Ramp = OwnRamp(FinisherBoss) };
             AddBossFx(own.Release, at, context);
             context.Size = FxReach(own.AfterSize);
             AddBossFx(own.After, at, context, -own.AfterDelay);
