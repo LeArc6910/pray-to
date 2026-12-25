@@ -47,7 +47,7 @@ namespace Game.Client
             public float Angle, Half, Turned, Born, Kicked = -1, Strained = -1, Heaved;
             // Which side of itself it last went to, seen along it.
             public int Side = 1;
-            public bool Seen, Up;
+            public bool Seen, Up, Going;
 
             public Vector3 Way => new Vector3(Mathf.Cos(Angle * Mathf.Deg2Rad), Mathf.Sin(Angle * Mathf.Deg2Rad), 0);
             public Vector3 Foot => At - Way * Half;
@@ -327,7 +327,13 @@ namespace Game.Client
             foreach (int id in _wardenLying.Where(l => !l.Value.Seen).Select(l => l.Key).ToList())
             {
                 // Broken under its fists, or crumbled away in its own time.
+                // The blow that broke it is told of only after this is drawn, so what broke it is known a frame later.
                 var log = _wardenLying[id];
+                if (!log.Going)
+                {
+                    log.Going = true;
+                    continue;
+                }
                 _wardenLying.Remove(id);
                 Object.Destroy(log.Shaft.gameObject);
                 Object.Destroy(log.Head.gameObject);

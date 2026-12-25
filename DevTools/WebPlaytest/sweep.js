@@ -797,6 +797,36 @@ const BossFirstPhase = Object.fromEntries(fs.readFileSync(path.join(__dirname, '
   .split('\n').slice(1).filter(l => l.trim()).map(l => l.split(','))
   .map(c => [`${c[0]}/${c[1]}`, c[3] ? Math.min(...c[3].split('|').map(Number)) : 1]));
 
+// A phase opens with the boss's own finisher (2026-12-25), longer than any fixed wait, and no other attack can be asked of
+// it until that is over: waits for it, keeping the player on their feet.
+async function opened(game, ms = 45000) {
+  const end = Date.now() + ms;
+  let calm = 0, s = null;
+  while (Date.now() < end) {
+    s = await game.state();
+    calm = !/^(|Roar|Announce)$/.test(s.bossState) && !s.finisherStage && !s.scene && !s.interlude && !s.warningSign ? calm + 1 : 0;
+    if (calm >= 2) return s;
+    await game.send('heal 100000');
+    await game.wait(250);
+  }
+  return s;
+}
+
+// A finisher's sign and marks come beat by beat: the moment both are up, or null when that never comes.
+const signed = (game, ms = 6000) => game.until(t => t.warningSign && t.marksShown > 0, ms);
+// The same for any attack: one read of the clock can fall between two of its beats.
+const told = async (game, strong, marked = true) =>
+  (strong ? await signed(game) : marked ? await game.until(t => t.marksShown > 0, 2500) : null) || await game.state();
+
+// Health past the most there is lasts one tick (World.Heal), so a player who has to outlive a whole string of blows is
+// healed over and over from the page itself, which holds nothing else up.
+async function tended(game) {
+  await game.page.evaluate(() => {
+    clearInterval(window.tending);
+    window.tending = setInterval(() => window.unityInstance.SendMessage('Game', 'Playtest', 'heal'), 120);
+  });
+}
+
 // ---------------------------------------------------------------- 보스 여덟 (M3, 19·31·40단계)
 async function bosses(browser) {
   note('\n## 보스 (PC)\n');
@@ -841,9 +871,11 @@ async function bosses(browser) {
     const two = await game.until(t => has(t.banner, '2페이즈'), 3000, game.texts);
     check(!!two, `${name}: 체력 66% 아래에서 "2페이즈!"`);
     // Past the roar, the first attack is one phase 2 brought (2026-11-09).
-    const opener = await game.until(t => new RegExp(`${id}:\\d+/\\d+:p2:(?!Roar)\\w+:(?!-)`).test(t.bosses || ''), 5000);
-    const opened = ((opener || {}).bosses || '').match(new RegExp(`${id}:\\d+/\\d+:p2:\\w+:(\\w+)`));
-    check(!!opened && BossFirstPhase[`${id}/${opened[1]}`] === 2, `${name}: 2페이즈는 새 공격으로 연다 (${opened ? opened[1] : '없음'})`);
+    const opener = await game.until(t => new RegExp(`${id}:\\d+/\\d+:p2:(?!Roar)\\w+:(?!-)`).test(t.bosses || ''), 14000);
+    const first = ((opener || {}).bosses || '').match(new RegExp(`${id}:\\d+/\\d+:p2:\\w+:(\\w+)`));
+    check(!!first && BossFirstPhase[`${id}/${first[1]}`] === 2, `${name}: 2페이즈는 새 공격으로 연다 (${first ? first[1] : '없음'})`);
+    // The finisher that opens the phase has a song of its own (_4); the phase's own comes in after it.
+    await opened(game);
     const second = await game.until(t => t.music === `boss_${id}_2`, 3000);
     check(!!second, `${name}: 2페이즈에 곡도 바뀐다 (${(second || await game.state()).music})`);
     await game.wait(2500);
@@ -852,7 +884,11 @@ async function bosses(browser) {
     await game.wait(2500);
     await game.shot(`boss-${id}-3`, `${name} 3페이즈`);
     if (id === 'cave_warden' || id === 'crystal_queen') check(!!three, `${name}: 체력 33% 아래에서 "3페이즈!"`);
-    if (three) check((await game.state()).music === `boss_${id}_3`, `${name}: 3페이즈 곡`);
+    if (three) {
+      await opened(game);
+      const third = await game.until(t => t.music === `boss_${id}_3`, 3000);
+      check(!!third, `${name}: 3페이즈 곡 (${(third || await game.state()).music})`);
+    }
     // What the bag holds before the kill: a boss falling beside the player can drop its loot where the player stands,
     // and it is picked up at once.
     const held = inv => (inv.items || []).length + Object.values(inv.materials || {}).reduce((a, b) => a + b, 0) + Object.values(inv.consumables || {}).reduce((a, b) => a + b, 0);
@@ -875,7 +911,7 @@ async function patterns(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   const uses = [
     ['cave_warden', 'shockwave', '둘레 도미노(둘레의 기둥이 차례로 쓰러진다)'], ['cave_warden', 'rock_trail', '기둥 줄 눕히기(기둥 줄이 옆으로 눕는다)'],
     ['crystal_queen', 'crystal_cross', '수정 십자(닿은 수정마다 네 갈래)'], ['crystal_queen', 'venom_share', '왕관의 빛(마주 선 수정 둘)'], ['crystal_queen', 'shard_ring', '수정 가시(꺾여 도는 세모 빛)'],
@@ -900,8 +936,8 @@ async function patterns(browser) {
     }
     await game.wait(1500);
     // Its later phases have more of it.
-    if (least >= 2) { await game.send(`heal; boss ${id} hurt 0.4`); await game.wait(2500); }
-    await game.send(`heal; boss ${id} use ${attack}`);
+    if (least >= 2) { await game.send(`heal 100000; boss ${id} hurt 0.4`); await game.wait(2500); await opened(game); }
+    await game.send(`heal 100000; boss ${id} use ${attack}`);
     await game.wait(attack.endsWith('spiral') ? 1200 : 450);
     const s = await game.state();
     check(attack.endsWith('spiral') ? s.bossShots > 0 : s.hazards >= least, `${name}: 예고가 깔린다 (장판 ${s.hazards}, 탄 ${s.bossShots})`);
@@ -921,8 +957,9 @@ async function tempo(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss shrine_samurai');
+  await tended(game);
   await game.until(t => has(t.banner, '시구레') || has(t.entrance, '시구레'), 8000, game.texts);
   await game.wait(2500);
   await game.send('heal; boss shrine_samurai use iai');
@@ -990,7 +1027,7 @@ async function tempo(browser) {
   const knight = await open(browser, run, Profiles.pc, url);
   await knight.startSolo();
   await knight.wait(1200);
-  await knight.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await knight.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await knight.send('heal; goto boss black_knight');
   await knight.until(t => has(t.banner, '발두인') || has(t.entrance, '발두인'), 8000, knight.texts);
   await knight.wait(4000);
@@ -1026,8 +1063,9 @@ async function veineater(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss vein_eater');
+  await tended(game);
   const woke = await game.until(t => has(t.banner, '그룸') || has(t.entrance, '그룸'), 8000, game.texts);
   check(!!woke, `철곡 광산촌 곁 아레나에서 깨면 "광맥 포식자 그룸 등장" 배너나 이름 카드 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
@@ -1046,21 +1084,32 @@ async function veineater(browser) {
     ['quake', '대지 분쇄(깊이 웅크렸다 뛰어오른다)', 1.8, 'marked'],
     ['call_beetles', '딱정벌레 부르기(천장을 향해 포효, 몸이 빛난다)', 0.9, 'glow'],
   ];
+  let phase = 1;
   for (const [attack, name, telegraph, strong] of uses) {
-    await game.send('heal; clear');
+    // An attack of a later phase has its beats only there.
+    for (const first = BossFirstPhase[`vein_eater/${attack}`]; phase < first;) {
+      phase++;
+      await game.send(`heal 100000; clear; boss vein_eater hurt ${phase === 2 ? 0.36 : 0.33}`);
+      await game.wait(phase === 2 ? 600 : 2500);
+      await game.shot(`vein-phase${phase}`, phase === 2 ? '2페이즈 포효' : '3페이즈(광석이 달아오른다)');
+      await opened(game);
+    }
+    await game.send('heal 100000; clear');
     // After the cave-in's rain the last rocks land first (they keep falling for seconds, 2026-11-29).
     await game.wait(attack === 'spike_line' ? 5000 : 1500);
-    await game.send(`heal; boss vein_eater use ${attack}`);
+    await game.send(`heal 100000; boss vein_eater use ${attack}`);
     await game.wait(Math.round(telegraph * (attack === 'burrow' ? 700 : 550)));
-    const s = await game.state();
+    // The cave-in and the frenzy open with holes dug in the floor, drawn as such; their marks follow (2026-12-25).
+    if (attack === 'cave_in' || attack === 'frenzy') await game.until(t => (t.marksShown || 0) > 0, 6000);
+    const s = (strong === true && await signed(game)) || await game.state();
     const shown = s.marksShown || 0;
     // 'marked': a plain blow marked on the floor, no warning sign (the quake since 2026-11-29).
     if (strong === 'marked') check(shown > 0 && !s.warningSign, `${name}: 바닥 표시만, 경고 표지 없음 (표시 ${shown}, 표지 ${s.warningSign})`);
     else if (strong === 'glow') check(s.bossTell && !s.warningSign, `${name}: 몸이 전조 색으로 빛나고 경고 표지 없음 (빛 ${s.bossTell}, 표지 ${s.warningSign})`);
     else check(shown > 0 && s.warningSign, `${name}: 바닥 표시와 경고 표지가 보인다 (표시 ${shown}, 표지 ${s.warningSign})`);
     if (attack === 'cave_in') {
-      // The rocks keep coming, several marked at once, for seconds (count 20 at six a second).
-      const later = await game.until(t => (t.marksShown || 0) >= 3, 2500);
+      // The rocks keep coming, several marked at once, for seconds.
+      const later = await game.until(t => (t.marksShown || 0) >= 3, 5000);
       check(!!later, `갱도 붕괴: 돌이 차례로 떨어져 여러 표시가 겹친다 (표시 ${(later || {}).marksShown || shown})`);
       await game.shot('vein-cave_in-rain', '갱도 붕괴: 바위가 하나씩 쏟아지는 중');
     }
@@ -1077,15 +1126,8 @@ async function veineater(browser) {
       check(!!loaded, `${name}: 딱정벌레가 등에 광석을 지고 온다 (광석 ${(loaded || {}).loadsShown || 0})`);
     }
   }
-  // The phases: the roar into each, and the last phase's ore burning.
-  await game.send('heal; clear; boss vein_eater hurt 0.36');
-  await game.wait(600);
-  await game.shot('vein-phase2', '2페이즈 포효');
-  await game.send('heal; boss vein_eater hurt 0.33');
-  await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('vein_eater') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
-  await game.shot('vein-phase3', '3페이즈(광석이 달아오른다)');
   await game.context.close();
 }
 
@@ -1097,8 +1139,9 @@ async function samurai(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss shrine_samurai');
+  await tended(game);
   const woke = await game.until(t => has(t.banner, '시구레') || has(t.entrance, '시구레'), 8000, game.texts);
   check(!!woke, `잊힌 신전 곁 아레나에서 깨면 "벚꽃 검귀 시구레 등장" 배너나 이름 카드 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
@@ -1116,20 +1159,20 @@ async function samurai(browser) {
     ['ougi', '오의 천섬(곁 원, 경고)', 1.8, true],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss shrine_samurai use ${attack}`);
+    await game.send(`heal 100000; boss shrine_samurai use ${attack}`);
     // A finisher shows its name for a second before its first mark.
     if (strong) await game.until(t => t.marksShown > 0, 5000);
     await game.wait(Math.round(telegraph * 550));
-    const s = await game.state();
+    const s = await told(game, strong, attack !== 'getsuei');
     if (attack !== 'getsuei') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`samurai-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 450) + 60);
     await game.shot(`samurai-${attack}-draw`, `${name} 발도 순간`);
   }
-  await game.send('heal; clear; boss shrine_samurai hurt 0.36');
+  await game.send('heal 100000; clear; boss shrine_samurai hurt 0.36');
   await game.wait(600);
   await game.shot('samurai-phase2', '2페이즈 기합');
   await game.context.close();
@@ -1148,7 +1191,7 @@ async function bosstalk(browser) {
     const game = await open(browser, run, profile, url);
     await game.startSolo();
     await game.wait(1200);
-    await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+    await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
     await game.send('heal; goto boss black_knight');
     const said = await game.until(t => has(t.bossWords, '베지 못한'), 9000, game.texts);
     check(!!said, `${name}: 발두인이 깨며 말한다 "그날 베지 못한 것을…" (${said ? said.bossWords : '없음'})`);
@@ -1176,8 +1219,9 @@ async function knight(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss black_knight');
+  await tended(game);
   const woke = await game.until(t => has(t.banner, '발두인') || has(t.entrance, '발두인'), 8000, game.texts);
   check(!!woke, `용사의 오두막 곁 아레나에서 깨면 "흑철 기사 발두인 등장" 배너나 이름 카드 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
@@ -1195,20 +1239,20 @@ async function knight(browser) {
     ['judgement', '심판의 일격(뒤집히는 쇠판, 경고)', 1.4, true],
   ];
   for (const [attack, name, telegraph, strong] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1800);
-    await game.send(`heal; boss black_knight use ${attack}`);
+    await game.send(`heal 100000; boss black_knight use ${attack}`);
     // A finisher shows its name for a second before its first mark.
     if (strong) await game.until(t => t.marksShown > 0, 5000);
-    await game.wait(Math.round(telegraph * (strong ? 550 : 700)));
-    const s = await game.state();
+    else await game.wait(Math.round(telegraph * 700));
+    const s = await told(game, strong);
     check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`knight-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`knight-${attack}-hit`, `${name} 내려친 순간`);
   }
-  await game.send('heal; clear; boss black_knight hurt 0.36');
+  await game.send('heal 100000; clear; boss black_knight hurt 0.36');
   await game.wait(800);
   await game.shot('knight-phase2', '2페이즈 포효');
   await game.context.close();
@@ -1225,8 +1269,9 @@ async function general(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss mad_general');
+  await tended(game);
   await game.wait(700);
   await game.shot('general-entrance', '입장: 꽂아 둔 대검 앞에 무릎 꿇은 장군');
   const woke = await game.until(t => has(t.banner, '모르그') || has(t.entrance, '모르그'), 8000, game.texts);
@@ -1250,14 +1295,14 @@ async function general(browser) {
   // The company answers every order but the two that only shoot or call (Docs/BossRemake.md): its men on their marks.
   const ranks = ['cleave', 'dark_cross', 'war_charge', 'flame_ring', 'ember_spiral', 'ember_wake'];
   for (const [attack, name, telegraph, strong] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1500);
     const before = await game.state();
-    await game.send(`heal; boss mad_general use ${attack}`);
+    await game.send(`heal 100000; boss mad_general use ${attack}`);
     // A finisher shows its name for a second before its first mark.
     if (strong) await game.until(t => t.marksShown > 0, 5000);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, attack !== 'call_soldiers');
     if (attack !== 'call_soldiers') check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`general-${attack}`, `${name} 전조`);
@@ -1270,18 +1315,18 @@ async function general(browser) {
     }
   }
   // The drummer who beats the time (Docs/BossPersonality.md): struck down, the step after comes late.
-  await game.send('heal; clear');
+  await game.send('heal 100000; clear');
   const drummed = await game.until(t => t.drummersShown > 0, 20000);
   check(!!drummed, `북 치는 병사가 진지에 서 있다 (${drummed ? drummed.drummersShown : 0}명)`);
   await game.shot('general-drummer', '군기 곁의 북 치는 병사');
-  await game.send('heal; boss mad_general breakdrum');
+  await game.send('heal 100000; boss mad_general breakdrum');
   const silent = await game.until(t => t.drummersShown === 0, 3000);
   check(!!silent, '북 치는 병사를 부수면 사라진다');
   await game.shot('general-drummer-down', '북 치는 병사가 쓰러진 뒤');
-  await game.send('heal; clear; boss mad_general hurt 0.36');
+  await game.send('heal 100000; clear; boss mad_general hurt 0.36');
   await game.wait(800);
   await game.shot('general-phase2', '2페이즈 포효(칼을 높이)');
-  await game.send('heal; clear; boss mad_general hurt 0.33');
+  await game.send('heal 100000; clear; boss mad_general hurt 0.33');
   await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('mad_general') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
@@ -1300,8 +1345,9 @@ async function warden(browser) {
   await game.startSolo();
   await game.wait(1200);
   // Sturdy gear so the pictures are of the warden, not of the player down.
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss cave_warden');
+  await tended(game);
   await game.wait(700);
   await game.shot('warden-entrance', '입장: 바위 더미가 눈과 핵을 밝히며 일어난다');
   const woke = await game.until(t => has(t.banner, '동굴 수호자') || has(t.entrance, '동굴 수호자'), 8000, game.texts);
@@ -1330,17 +1376,18 @@ async function warden(browser) {
   ];
   for (const [phase, hurt, uses] of byPhase) {
     if (phase > 1) {
-      await game.send(`heal; clear; boss cave_warden hurt ${hurt}`);
+      await game.send(`heal 100000; clear; boss cave_warden hurt ${hurt}`);
       await game.wait(800);
       if (phase === 2) await game.shot('warden-phase2', '2페이즈 포효(팔을 활짝)');
       await game.until(t => t.bossPhase === phase, 6000);
       await game.wait(2500);
+      await opened(game);
     }
     for (const [attack, name, first, strong, counts] of uses) {
-      await game.send('heal; clear');
+      await game.send('heal 100000; clear');
       await game.wait(1500);
       const before = await game.state();
-      await game.send(`heal; boss cave_warden use ${attack}`);
+      await game.send(`heal 100000; boss cave_warden use ${attack}`);
       await game.wait(Math.round(first * 700));
       const s = await game.state();
       check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
@@ -1359,7 +1406,7 @@ async function warden(browser) {
   check((last.bosses || '').includes('cave_warden') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
   await game.shot('warden-phase3', '3페이즈(핵이 붉게 달아오른다)');
   // Its fall (2026-11-27): staggered, the core going out, on its knees, slumped, crumbled into rubble, then gone.
-  await game.send('heal; clear; boss cave_warden hurt 1');
+  await game.send('heal 100000; clear; boss cave_warden hurt 1');
   await game.wait(900);
   await game.shot('warden-fall', '쓰러지는 수호자(핵이 꺼지며 무릎을 꿇는다)');
   await game.wait(900);
@@ -1385,8 +1432,9 @@ async function queen(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss crystal_queen');
+  await tended(game);
   await game.wait(700);
   await game.shot('queen-entrance', '입장: 결정 고치에 빛이 번진다');
   const woke = await game.until(t => has(t.banner, '수정 거미 여왕') || has(t.entrance, '수정 거미 여왕'), 8000, game.texts);
@@ -1408,11 +1456,11 @@ async function queen(browser) {
     ['shard_hail', '왕관의 별자리(필살기, 경고)', 1.2, true, true],
   ];
   for (const [attack, name, telegraph, marked, strong] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss crystal_queen use ${attack}`);
+    await game.send(`heal 100000; boss crystal_queen use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown}, ${(s.bosses || '').split(' ').find(b => b.startsWith('crystal_queen'))})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`queen-${attack}`, `${name} 전조`);
@@ -1420,31 +1468,31 @@ async function queen(browser) {
     await game.shot(`queen-${attack}-hit`, `${name} 떨어진 순간`);
   }
   // She never walks: leaps from crystal to crystal, and what she breaks lies glittering for a while.
-  await game.send('heal; clear');
+  await game.send('heal 100000; clear');
   const before = await game.state();
-  await game.send('heal; boss crystal_queen use pounce');
+  await game.send('heal 100000; boss crystal_queen use pounce');
   let leapt = (await game.until(t => t.queenLeaps >= before.queenLeaps + 2, 7000)) || await game.state();
   check(leapt.queenLeaps >= before.queenLeaps + 2, `덮치기: 걷지 않고 두 번 뛰어 앉는다 (${before.queenLeaps} → ${leapt.queenLeaps})`);
   leapt = (await game.until(t => t.queenSeated, 2500)) || await game.state();
   check(leapt.queenSeated, `수정 위에 앉아 있다 (${leapt.queenSeated})`);
   await game.shot('queen-seated', '뛰어 앉은 여왕: 발밑의 수정 받침과 앉은 수정에서 퍼지는 빛');
-  await game.send('heal; clear; boss crystal_queen use web_quake');
+  await game.send('heal 100000; clear; boss crystal_queen use web_quake');
   await game.until(t => t.crystals >= 3, 4000);
-  await game.send('heal; boss crystal_queen breakcrystals 1');
+  await game.send('heal 100000; boss crystal_queen breakcrystals 1');
   await game.wait(300);
   const broken = await game.state();
   check(broken.queenShards >= 1, `깨진 수정 조각이 바닥에 남아 반짝인다 (${broken.queenShards})`);
   await game.shot('queen-shards', '깨진 수정 조각: 지나는 빛이 세 갈래로 흩어진다');
-  await game.send('heal; clear; boss crystal_queen hurt 0.36');
+  await game.send('heal 100000; clear; boss crystal_queen hurt 0.36');
   await game.wait(800);
   await game.shot('queen-phase2', '2페이즈 울부짖기(왕관이 타오른다)');
-  await game.send('heal; clear; boss crystal_queen hurt 0.33');
+  await game.send('heal 100000; clear; boss crystal_queen hurt 0.33');
   await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('crystal_queen') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
   await game.shot('queen-phase3', '3페이즈(무릎 보석이 달아오른다)');
   // Its fall: the legs give way and fold over it, it lies a moment and the crystal shatters.
-  await game.send('heal; clear; boss crystal_queen hurt 1');
+  await game.send('heal 100000; clear; boss crystal_queen hurt 1');
   await game.wait(900);
   await game.shot('queen-fall', '쓰러지는 여왕(다리가 풀려 오므라든다)');
   await game.wait(1300);
@@ -1465,8 +1513,9 @@ async function antlion(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss antlion');
+  await tended(game);
   await game.wait(700);
   await game.shot('antlion-entrance', '입장: 굴 바닥에 턱 끝만 내놓고 숨어 있다');
   const woke = await game.until(t => has(t.banner, '개미귀신') || has(t.entrance, '개미귀신'), 8000, game.texts);
@@ -1486,10 +1535,20 @@ async function antlion(browser) {
     ['sand_fountain', '모래 분수(반쯤 가라앉아 모래를 뿜는다)', 1.0, false, true],
     ['maw', '개미지옥의 입(필살기, 경고)', 1.6, true, true],
   ];
+  let antlionPhase = 1;
   for (const [attack, name, telegraph, strong, marked] of uses) {
-    await game.send('heal; clear');
+    // One of a later phase has no beats before it.
+    for (const first = BossFirstPhase[`antlion/${attack}`]; antlionPhase < first;) {
+      antlionPhase++;
+      await game.send(`heal 100000; clear; boss antlion hurt ${antlionPhase === 2 ? 0.36 : 0.33}`);
+      await game.until(t => t.bossPhase === antlionPhase, 6000);
+      await game.wait(800);
+      await game.shot(`antlion-phase${antlionPhase}`, `${antlionPhase}페이즈`);
+      await opened(game);
+    }
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss antlion use ${attack}`);
+    await game.send(`heal 100000; boss antlion use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
     const s = await game.state();
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
@@ -1499,14 +1558,9 @@ async function antlion(browser) {
     await game.shot(`antlion-${attack}-hit`, `${name} 떨어진 순간`);
 
   }
-  await game.send('heal; clear; boss antlion hurt 0.36');
-  await game.wait(800);
-  await game.shot('antlion-phase2', '2페이즈 포효(턱을 높이 벌린다)');
-  await game.send('heal; clear; boss antlion hurt 0.33');
-  await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('antlion') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
-  await game.shot('antlion-phase3', '3페이즈(턱 끝이 붉게 물든다)');
+  await game.shot('antlion-end', '3페이즈(턱 끝이 붉게 물든다)');
   await game.context.close();
 }
 
@@ -1520,8 +1574,9 @@ async function serpent(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss tide_serpent');
+  await tended(game);
   await game.wait(700);
   await game.shot('serpent-entrance', '입장: 물속에 잠겨 물결만 보인다');
   const woke = await game.until(t => has(t.banner, '물살 뱀') || has(t.entrance, '물살 뱀'), 8000, game.texts);
@@ -1545,16 +1600,17 @@ async function serpent(browser) {
   ];
   let phase = 1;
   for (const [attack, name, telegraph, strong, marked, grows, from = 1] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     if (from > phase) {
       phase = from;
-      await game.send(`heal; boss tide_serpent hurt ${from === 2 ? 0.36 : 0.33}`);
+      await game.send(`heal 100000; boss tide_serpent hurt ${from === 2 ? 0.36 : 0.33}`);
       await game.wait(800);
       if (from === 2) await game.shot('serpent-phase2', '2페이즈 포효(볏을 펴고 머리를 높이)');
       const last = (await game.until(t => t.bossPhase === from, 4000)) || await game.state();
       check((last.bosses || '').includes('tide_serpent') && (last.bosses || '').includes(`:p${from}:`), `체력을 깎으면 ${from}페이즈 (${last.bosses})`);
       await game.wait(1700);
       if (from === 3) await game.shot('serpent-phase3', '3페이즈(눈과 볏 끝이 보랏빛으로)');
+      await opened(game);
     }
     await game.wait(1500);
     const before = (await game.state()).serpent || {};
@@ -1590,8 +1646,9 @@ async function voidlord(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss void_lord');
+  await tended(game);
   await game.wait(700);
   await game.shot('voidlord-entrance', '입장 전: 제단 바닥 아래에 있어 보이지 않는다');
   const woke = await game.until(t => has(t.banner, '공허의 군주') || has(t.entrance, '공허의 군주'), 8000, game.texts);
@@ -1613,21 +1670,21 @@ async function voidlord(browser) {
     ['rewind', '되감기(모래시계, 지난 예고가 거꾸로)', 1.2, false, false],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss void_lord use ${attack}`);
+    await game.send(`heal 100000; boss void_lord use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`voidlord-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`voidlord-${attack}-hit`, `${name} 떨어진 순간`);
   }
-  await game.send('heal; clear; boss void_lord hurt 0.36');
+  await game.send('heal 100000; clear; boss void_lord hurt 0.36');
   await game.wait(800);
   await game.shot('voidlord-phase2', '2페이즈 포효(팔과 망토를 펼치고 떠오름)');
-  await game.send('heal; clear; boss void_lord hurt 0.33');
+  await game.send('heal 100000; clear; boss void_lord hurt 0.33');
   await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('void_lord') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
@@ -1648,8 +1705,9 @@ async function wraith(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss crown_wraith');
+  await tended(game);
   await game.wait(700);
   await game.shot('wraith-entrance', '입장: 바닥에 녹슨 왕관만 놓여 있다');
   const woke = await game.until(t => has(t.banner, '왕관의 망령') || has(t.entrance, '왕관의 망령'), 8000, game.texts);
@@ -1670,28 +1728,31 @@ async function wraith(browser) {
     ['sunken_hands', '가라앉은 손(발자국 자리에서 손이 솟음)', 1.1, false, true],
     ['storm_brand', '번개 낙인(필살기, 경고, 왕관이 폭풍처럼)', 1.4, true, true],
   ];
+  let phase = 1;
   for (const [attack, name, telegraph, strong, marked] of uses) {
-    await game.send('heal; clear');
+    // An attack of a later phase has its beats only there.
+    for (const first = BossFirstPhase[`crown_wraith/${attack}`]; phase < first;) {
+      phase++;
+      await game.send(`heal 100000; clear; boss crown_wraith hurt ${phase === 2 ? 0.36 : 0.33}`);
+      await game.wait(800);
+      await game.shot(`wraith-phase${phase}`, phase === 2 ? '2페이즈 포효(팔을 펴고 왕관에 불꽃)' : '3페이즈(눈이 하얗고 왕관에 늘 불꽃)');
+      await opened(game);
+    }
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss crown_wraith use ${attack}`);
+    await game.send(`heal 100000; boss crown_wraith use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`wraith-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`wraith-${attack}-hit`, `${name} 떨어진 순간`);
   }
-  await game.send('heal; clear; boss crown_wraith hurt 0.36');
-  await game.wait(800);
-  await game.shot('wraith-phase2', '2페이즈 포효(팔을 펴고 왕관에 불꽃)');
-  await game.send('heal; clear; boss crown_wraith hurt 0.33');
-  await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('crown_wraith') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
-  await game.shot('wraith-phase3', '3페이즈(눈이 하얗고 왕관에 늘 불꽃)');
   // Its fall: thrown back, coming apart into mist from the tail up, the crown dropping to the floor.
-  await game.send('heal; clear; boss crown_wraith hurt 1');
+  await game.send('heal 100000; clear; boss crown_wraith hurt 1');
   await game.wait(900);
   await game.shot('wraith-fall', '쓰러지는 망령(번개가 꺼지며 처진다)');
   await game.wait(1000);
@@ -1717,8 +1778,9 @@ async function titan(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss lava_titan');
+  await tended(game);
   await game.wait(700);
   await game.shot('titan-entrance', '입장: 용암 속에 잠겨 거품만 보인다');
   const woke = await game.until(t => has(t.banner, '용암 거인') || has(t.entrance, '용암 거인'), 8000, game.texts);
@@ -1741,21 +1803,21 @@ async function titan(browser) {
     ['fire_rain', '화산 폭발(필살기, 경고, 식은 바위 위만 안전)', 1.4, true, true],
   ];
   for (const [attack, name, telegraph, strong, marked] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     await game.wait(1500);
-    await game.send(`heal; boss lava_titan use ${attack}`);
+    await game.send(`heal 100000; boss lava_titan use ${attack}`);
     await game.wait(Math.round(telegraph * 700));
-    const s = await game.state();
+    const s = await told(game, strong, marked);
     if (marked) check((s.marksShown || 0) > 0, `${name}: 전조 동안 바닥 표시가 보인다 (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
     await game.shot(`titan-${attack}`, `${name} 전조`);
     await game.wait(Math.round(telegraph * 300) + 160);
     await game.shot(`titan-${attack}-hit`, `${name} 떨어진 순간`);
   }
-  await game.send('heal; clear; boss lava_titan hurt 0.36');
+  await game.send('heal 100000; clear; boss lava_titan hurt 0.36');
   await game.wait(800);
   await game.shot('titan-phase2', '2페이즈 포효(팔을 펼치고 불꽃이 솟음)');
-  await game.send('heal; clear; boss lava_titan hurt 0.33');
+  await game.send('heal 100000; clear; boss lava_titan hurt 0.33');
   await game.wait(2500);
   const last = await game.state();
   check((last.bosses || '').includes('lava_titan') && (last.bosses || '').includes(':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
@@ -1802,6 +1864,7 @@ async function reviewb(browser) {
   await game.wait(1200);
   await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss shrine_samurai');
+  await tended(game);
   await game.until(t => has(t.banner, '시구레') || has(t.entrance, '시구레'), 8000, game.texts);
   await game.wait(4500);
   await game.send('heal; clear; boss shrine_samurai hurt 0.36');
@@ -1838,6 +1901,7 @@ async function reviewb(browser) {
   await game.wait(1200);
   await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss crown_wraith');
+  await tended(game);
   await game.until(t => has(t.banner, '왕관의 망령') || has(t.entrance, '왕관의 망령'), 8000, game.texts);
   await game.wait(4500);
   await game.send('heal; clear; boss crown_wraith hurt 0.36');
@@ -2661,8 +2725,8 @@ async function order(browser) {
     let s;
     await game.send('heal; clear; boss crystal_queen use resonance');
     s = (await game.until(t => t.queenLit >= 1 && t.crystals >= 2, 3500)) || await game.state();
-    check(s.crystals >= 2 && s.crystalsShown >= 2 && s.orderMarks >= 1 && s.queenLit >= 1,
-      `공명 순서: 수정이 하나씩 운다 (수정 ${s.crystals}, 그림 ${s.crystalsShown}, 표시 ${s.orderMarks}, 빛 ${s.queenLit})`);
+    check(s.crystals >= 2 && s.crystalsShown >= 2 && s.marksShown >= 1 && s.queenLit >= 1,
+      `공명 순서: 수정이 하나씩 운다 (수정 ${s.crystals}, 그림 ${s.crystalsShown}, 표시 ${s.marksShown}, 빛 ${s.queenLit})`);
     await game.shot(pc ? 'order-chime' : 'order-chime-phone', '공명 순서: 수정 넷이 차례로 울고, 함께 울면 가운데가 빈다');
     await game.wait(4500);
     if (pc) {
@@ -2671,6 +2735,7 @@ async function order(browser) {
       await game.send('heal; clear; boss crystal_queen hurt 0.36');
       await game.until(t => t.bossPhase === 2, 4000);
       await game.wait(2500);
+      await opened(game);
       await game.send('heal; clear; boss crystal_queen use web_quake');
       await game.wait(1800);
       s = await game.state();
@@ -2709,6 +2774,7 @@ async function order(browser) {
     await game.send('heal; clear; boss mad_general hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
+    await opened(game);
     if (pc) {
       await game.send('heal; clear; boss mad_general use flame_ring');
       await game.wait(1700);
@@ -2742,12 +2808,16 @@ async function order(browser) {
       s = (await game.until(t => !t.interlude, 17000)) || await game.state();
       check(!s.interlude, `막간이 끝난다 (${s.interlude})`);
       await game.wait(1500);
-      await game.send('heal; clear; boss mad_general use meteors');
+      await opened(game);
+      await game.send('heal 100000; clear; boss mad_general use meteors');
       s = (await game.until(t => t.nameWritten, 5000)) || await game.state();
       check(s.nameWritten && !(s.marksShown > 0), `「불화살 일제 사격」: 이름 글자는 첫 예고 앞에 지나간다 (이름 ${s.nameWritten}, 표시 ${s.marksShown})`);
-      s = (await game.until(t => t.bands >= 10 && t.volleysHeard >= 1, 5000)) || await game.state();
-      // 2026-11-29 (Docs/FinisherFixesA.md): five across, then five along.
-      check(s.warningSign && s.bands >= 10 && s.volleysHeard >= 1, `「불화살 일제 사격」: 띠 열(가로 다섯, 세로 다섯)과 화살비 소리 (표지 ${s.warningSign}, 띠 ${s.bands}, 소리 ${s.volleysHeard})`);
+      // Beats of its own now (boss_beats.csv): half the ground at a time, sparks at the feet in between.
+      const heard = s.volleysHeard || 0;
+      s = (await game.until(t => t.warningSign && t.marksShown >= 1, 9000)) || await game.state();
+      check(s.warningSign && s.marksShown >= 1, `「불화살 일제 사격」: 땅의 절반을 덮는 예고 (표지 ${s.warningSign}, 표시 ${s.marksShown})`);
+      s = (await game.until(t => t.volleysHeard > heard, 6000)) || await game.state();
+      check(s.volleysHeard > heard, `「불화살 일제 사격」: 화살비 소리 (${heard} → ${s.volleysHeard})`);
       await game.shot('order-volley', '필살 「불화살 일제 사격」: 방금 떨어진 띠로 들어간다');
     }
     await game.context.close();
@@ -2805,6 +2875,7 @@ async function mirror(browser) {
     await game.send('heal; clear; boss void_lord hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
+    await opened(game);
     s = await game.state();
     check(s.gates >= 2 && s.gatesShown >= 2, `공간 문: 문 둘이 선다 (${s.gates}, 그림 ${s.gatesShown})`);
     if (pc) {
@@ -2816,9 +2887,9 @@ async function mirror(browser) {
     await game.send('heal; clear; boss void_lord use star_fall');
     await game.wait(1800);
     await game.send('heal; boss void_lord use rewind');
-    s = (await game.until(t => t.echoes >= 1 && t.echoesShown >= 1 && t.hourglassShown, 1500)) || await game.state();
-    check(s.echoes >= 1 && s.echoesShown >= 1 && s.hourglassShown,
-      `되감기: 모래시계와 흐린 보라로 다시 그린 예고 (되감은 ${s.echoes}, 그림 ${s.echoesShown}, 모래시계 ${s.hourglassShown})`);
+    // The way walked, and walked back (Docs/BossRemake.md 4): lines of its own beats, under the hourglass.
+    s = (await game.until(t => t.marksShown >= 1 && t.hourglassShown, 3500)) || await game.state();
+    check(s.marksShown >= 1 && s.hourglassShown, `되감기: 모래시계와 걸어온 길의 예고 (표시 ${s.marksShown}, 모래시계 ${s.hourglassShown})`);
     await game.shot(pc ? 'mirror-rewind' : 'mirror-rewind-phone', '되감기: 방금 피한 곳이 거꾸로 다시');
     await game.wait(3000);
     await game.send('heal; clear; boss void_lord hurt 0.33');
@@ -2858,6 +2929,7 @@ async function leftover(browser) {
       await game.send('heal; clear; boss antlion hurt 0.69');
       await game.until(t => t.bossPhase === 3, 4000);
       await game.wait(2500);
+      await opened(game);
       await game.send('heal; clear; boss antlion use sand_fountain');
       await game.wait(350);
       s = await game.state();
@@ -2872,12 +2944,14 @@ async function leftover(browser) {
     await game.send('heal; clear; boss tide_serpent hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
+    await opened(game);
     s = await game.state();
     check(s.puddles >= 2 && s.puddlesShown >= 2, `물살 뱀 2페이즈: 웅덩이 둘 (${s.puddles}, 그림 ${s.puddlesShown})`);
     await game.shot(pc ? 'leftover-pools' : 'leftover-pools-phone', '물살 뱀 2페이즈: 얕은 웅덩이 둘(걸음이 느려진다)');
     await game.send('heal; clear; boss tide_serpent hurt 0.33');
     await game.until(t => t.bossPhase === 3, 4000);
     await game.wait(2500);
+    await opened(game);
     await game.send('heal; clear; boss tide_serpent use squeeze');
     await game.wait(1500);
     s = await game.state();
@@ -2891,6 +2965,7 @@ async function leftover(browser) {
     await game.send('heal; clear; boss crown_wraith hurt 0.36');
     await game.until(t => t.bossPhase === 2 && !t.interlude, 12000);
     await game.wait(1500);
+    await opened(game);
     await game.send('heal; clear; boss crown_wraith use soul_lance');
     s = (await game.until(t => t.lineMarks >= 2, 1500)) || await game.state();
     check(s.lineMarks >= 2, `넋의 창: 왕관에 맞고 꺾인다 (${s.lineMarks})`);
@@ -2910,6 +2985,7 @@ async function leftover(browser) {
     await game.send('heal; clear; boss void_lord hurt 0.36');
     await game.until(t => t.bossPhase === 2, 4000);
     await game.wait(2500);
+    await opened(game);
     await game.send('heal; clear; boss void_lord use void_ring');
     // The hoop (Docs/BossRemake.md 4): from a door, past the player, into its pair, several of its marks at once.
     await game.wait(700);
@@ -2918,7 +2994,7 @@ async function leftover(browser) {
     await game.shot(pc ? 'leftover-ring' : 'leftover-ring-phone', '공허 고리: 문에서 짝문으로 굴러가는 테');
     await game.wait(2000);
     await game.send('heal; clear; boss void_lord use star_fall');
-    s = (await game.until(t => t.starsShown >= 1, 2500)) || await game.state();
+    s = (await game.until(t => t.starsShown >= 1, 6000)) || await game.state();
     check(s.starsShown >= 1, `별똥별: 군주 쪽으로 휘어 떨어진다 (별 ${s.starsShown})`);
     await game.shot(pc ? 'leftover-stars' : 'leftover-stars-phone', '별똥별: 바깥에서 휘어 들어온다');
     await game.context.close();
@@ -2942,7 +3018,7 @@ async function bossplain(browser) {
     await game.startSolo();
     await game.wait(1200);
     for (const id of bosses) {
-      await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+      await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
       await game.send(`heal; goto boss ${id}`);
       const awake = await game.until(t => t.bossState && t.bossState !== 'Dormant' && t.bossState !== 'Enter' && (t.bossPlain || '') !== '', 15000);
       check(!!awake, `${BossNames[id]}: 깨어나 싸움에 들어간다 (${awake ? awake.bossState : '안 깸'})`);
@@ -3002,8 +3078,9 @@ async function spider(browser) {
   const game = await open(browser, run, Profiles.pc, url);
   await game.startSolo();
   await game.wait(1200);
-  await game.send('equip void_sword void_helmet void_armor void_boots; heal');
+  await game.send('xp 2000000; equip void_sword void_helmet void_armor void_boots; heal');
   await game.send('heal; goto boss silk_mother');
+  await tended(game);
   const woke = await game.until(t => has(t.banner, '아라네') || has(t.entrance, '아라네'), 8000, game.texts);
   check(!!woke, `잊힌 신전 곁 둘째 아레나에서 깨면 "실 잣는 어미 아라네 등장" 배너나 이름 카드 (${woke ? woke.banner || woke.entrance : '없음'})`);
   await game.wait(1500);
@@ -3025,12 +3102,12 @@ async function spider(browser) {
     ['web_burst', '그물 폭발(은빛 그물을 온 바닥에 치고 한 칸을 찢는다, 경고, 떨림이 칸에서 칸으로 번지고 매단 고치를 깬 칸에서 끊긴다)', 1.5, true, true, 0],
   ];
   for (const [attack, name, telegraph, marked, strong, pools] of uses) {
-    await game.send('heal; clear');
+    await game.send('heal 100000; clear');
     // Long enough for what the last attack left on the floor to be gone.
     await game.wait(pools > 0 ? 1800 : 1500);
     // And the ring a common attack now chains on (B5b follow) gone too, so a mark seen below is this attack's own.
     await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
-    await game.send(`heal; boss silk_mother use ${attack}`);
+    await game.send(`heal 100000; boss silk_mother use ${attack}`);
     await game.wait(Math.round(telegraph * 600));
     const s = await game.state();
     if (attack === 'web_burst') check((s.nameWritten || s.finisherStage === 'gather') && !s.finisherShown, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${s.finisherStage})`);
@@ -3051,13 +3128,13 @@ async function spider(browser) {
     }
   }
   // Walk into a web: caught, and slower.
-  await game.send('heal; clear');
+  await game.send('heal 100000; clear');
   // Healed through the wait: the level 1 body falls to its blows meanwhile (2026-11-29 web check).
   for (let i = 0; i < 8; i++) {
     await game.wait(1000);
     await game.send('heal');
   }
-  await game.send('heal; boss silk_mother use web_shot');
+  await game.send('heal 100000; boss silk_mother use web_shot');
   await game.wait(1500);
   const webbed = await game.state();
   check((webbed.pools || 0) >= 3, `거미줄 셋이 깔렸다 (${webbed.pools})`);
@@ -3068,15 +3145,15 @@ async function spider(browser) {
   const moved = await game.state();
   check(Math.abs(moved.x - caught.x) + Math.abs(moved.y - caught.y) < 2, '묶인 자리에 그대로 있다');
   await game.shot('spider-snared', '거미줄에 묶인 플레이어');
-  await game.send('heal; clear; boss silk_mother hurt 0.36');
+  await game.send('heal 100000; clear; boss silk_mother hurt 0.36');
   await game.wait(700);
   await game.shot('spider-phase2', '2페이즈 울부짖음');
-  await game.send('heal; boss silk_mother hurt 0.34');
+  await game.send('heal 100000; boss silk_mother hurt 0.34');
   await game.wait(2600);
   const last = await game.state();
   check(has(last.bosses, 'silk_mother') && has(last.bosses, ':p3:'), `체력을 깎으면 3페이즈 (${last.bosses})`);
   await game.shot('spider-phase3', '3페이즈(무늬가 타오르고 독이 흐른다)');
-  await game.send('heal; boss silk_mother hurt 1');
+  await game.send('heal 100000; boss silk_mother hurt 1');
   await game.wait(900);
   await game.shot('spider-fall', '쓰러지는 아라네(다리를 오므린다)');
   await game.wait(1500);
@@ -3175,6 +3252,7 @@ async function twins(browser) {
         check((s.bosses.match(new RegExp(`gate_twins[^ ]*:p${phase}:`, 'g')) || []).length === 2, `둘이 같이 ${phase}페이즈 (${s.bosses})`);
         if (phase === 2) await shot('wall-broken', '얼음 벽이 깨진 뒤의 방');
         check(s.fogWallShown === fog, `${phase}페이즈에도 안개벽은 드는 길에만 (${s.fogWallShown})`);
+        await opened(game);
         if (!pc && !strong && !small.includes(attack)) continue;
       }
       // Before the two again, whatever the last blow pushed them to: both bodies and the marks are in the picture.
@@ -3185,7 +3263,7 @@ async function twins(browser) {
       await game.send(`heal; boss ${body} use ${attack}`);
       // The command itself takes a quarter of a second to arrive: late in a short wind-up the mark is already gone.
       await game.wait(Math.max(50, Math.round(telegraph * 600) - 250));
-      s = await game.state();
+      s = (strong && await signed(game, 3000)) || await game.state();
       const marks = (s.marksShown || 0) + (s.wavesShown || 0);
       check(marks > 0, `${name}: 전조 동안 바닥 표시가 있다 (${marks})`);
       // A wall is cut by the lair's own ground: it was once looked for among the field's arenas and never drawn.
@@ -6592,6 +6670,7 @@ async function shots(browser) {
     check(bits.bitsThrown > 0, `보스의 예고·입장에서 사각 점 대신 조각이 튄다 (${bits.bitsThrown}개)`);
   }
   await game.send('heal; goto boss vein_eater');
+  await tended(game);
   await game.until(t => has(t.banner, '등장') || has(t.entrance, '등장'), 9000, game.texts);
   await game.wait(1500);
   await game.send('heal; boss vein_eater use rock_throw');
