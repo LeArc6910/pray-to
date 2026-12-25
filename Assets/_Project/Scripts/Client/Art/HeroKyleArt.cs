@@ -54,6 +54,11 @@ namespace Game.Client
         // His footwork: tucked over his shoulder, the sword home, and up again on the way you mostly roll (from the side
         // whichever way he goes).
         Roll,
+        // Round you with his front to you, the small steps he turns on, the grip changed while he waits, and a blow felt.
+        Sidle,
+        Step,
+        Regrip,
+        Jolt,
     }
 
     // Whose light is on his sword.
@@ -96,11 +101,11 @@ namespace Game.Client
         // cape streamed back (pixels at the hem); the head bowed (pixels) and turned (views, above 0 toward the eye);
         // the sword in its scabbard (above a half), the scabbard held out ahead (0 to 1); the blade's glow, the eyes'
         // flash (0 to 1), shut below 0; teeth clenched; black smoke; a shake, a halo, how thin he has gone, the smear
-        // the blade leaves. ----
+        // the blade leaves, and how far he is turned over (degrees, head first) and drawn up into a ball: the roll. ----
         struct Pose
         {
             public float Lean, Side, Rise, Drop, Twist, RightF, RightR, RightU, LeftF, LeftR, LeftU, Knee, HandF, HandR, HandU, BladeF, BladeR, BladeU, Spin, Off, Cape, Bow, Turn, Sheath,
-                Lend, Glow, Eye, Grit, Smoke, Shake, Pulse, Fade, Trail;
+                Lend, Glow, Eye, Grit, Smoke, Shake, Pulse, Fade, Trail, Over, Tuck;
         }
 
         static Pose P(float lean = 1, float side = 0, float rise = 0, float drop = 2f, float twist = -12, (float F, float R, float U)? right = null, (float F, float R, float U)? left = null,
@@ -131,7 +136,7 @@ namespace Game.Client
                 HandF = L(a.HandF, b.HandF), HandR = L(a.HandR, b.HandR), HandU = L(a.HandU, b.HandU), BladeF = L(a.BladeF, b.BladeF), BladeR = L(a.BladeR, b.BladeR), BladeU = L(a.BladeU, b.BladeU),
                 Spin = L(a.Spin, b.Spin), Off = L(a.Off, b.Off), Cape = L(a.Cape, b.Cape), Bow = L(a.Bow, b.Bow), Turn = L(a.Turn, b.Turn), Sheath = L(a.Sheath, b.Sheath), Lend = L(a.Lend, b.Lend),
                 Glow = L(a.Glow, b.Glow), Eye = L(a.Eye, b.Eye), Grit = L(a.Grit, b.Grit), Smoke = L(a.Smoke, b.Smoke), Shake = L(a.Shake, b.Shake), Pulse = L(a.Pulse, b.Pulse), Fade = L(a.Fade, b.Fade),
-                Trail = L(a.Trail, b.Trail),
+                Trail = L(a.Trail, b.Trail), Over = L(a.Over, b.Over), Tuck = L(a.Tuck, b.Tuck),
             };
         }
 
@@ -167,8 +172,9 @@ namespace Game.Client
             Stage.Swing => 0.03f,
             Stage.Strike => 0.1f,
             Stage.Through => 0.07f,
-            Stage.Held => 0.12f,
-            Stage.Recover => 0.055f,
+            // (Twice the frames of the tables below: Expand.)
+            Stage.Held => 0.06f,
+            Stage.Recover => 0.05f,
             Stage.Pause => 0.105f,
             Stage.Slow => 0.085f,
             _ => 0.16f,
@@ -179,11 +185,20 @@ namespace Game.Client
             var frames = new List<Pose>();
             var kinds = new List<Stage>();
             var last = from;
-            foreach (var (stage, count, to) in stages)
+            foreach (var (stage, frameCount, to) in stages)
             {
+                // Held: twice the frames for the same time, breathing. Back to his guard: HeroKyleArt.Motion.cs.
+                bool held = stage == Stage.Held, home = stage == Stage.Recover && to.Equals(Rest);
+                int count = held ? frameCount * 2 : home ? frameCount + 2 : frameCount;
                 for (int i = 1; i <= count; i++)
                 {
                     float u = i / (float)count;
+                    if (held || home)
+                    {
+                        frames.Add(home ? Settled(last, u) : Let(Lerp(last, to, Eased(Clamp01(u * 2))), u));
+                        kinds.Add(stage);
+                        continue;
+                    }
                     frames.Add(Lerp(last, to, stage == Stage.Swing ? u * u : u * u * (3 - 2 * u)));
                     kinds.Add(stage);
                 }
@@ -216,6 +231,8 @@ namespace Game.Client
 
         // The second: out of where the first ended, back up and across to his right with a step.
         static readonly Pose CutBackWound = P(3, -1, drop: 4.5f, twist: -64, right: (-5, 5, 0), left: (7, -4, 0), hand: (0, -14, -6), blade: (-0.6f, -0.75f, 0.1f), cape: 1, glow: 0.5f);
+        // Where the wind-up for it starts: the first cut's end without its light.
+        static readonly Pose CutOpen = P(5, -1, drop: 5, twist: -60, right: (-7, 5, 0), left: (9, -4, 0), hand: (4, -13.5f, -8), blade: (0, -0.95f, -0.25f), cape: 3, glow: 0.3f);
         static readonly (Pose[] Frames, Stage[] Stages) CutBackBlow = Expand(CutBackWound,
             (Stage.Swing, 1, P(5, drop: 4.5f, twist: -30, right: (2, 5, 1.5f), left: (5, -5, 0), hand: (8, -11, -4), blade: (0.6f, -0.8f, 0), cape: 4, glow: 1, trail: 1)),
             (Stage.Swing, 2, P(7, drop: 4, twist: 20, right: (9, 4, 0), left: (-4, -5, 0), hand: (13, 0, 0), blade: (1, 0.15f, 0.12f), off: 0.6f, cape: 8, glow: 1, trail: 1)),
@@ -237,6 +254,8 @@ namespace Game.Client
         // Read and cut: upright, the point lowered, the head turned after the roller with the eyes alight; a long step
         // and the cut straight down on where they will be.
         static readonly Pose ReadSet = P(-1, rise: 0.5f, drop: 0.5f, twist: 18, right: (-4, 4, 0), left: (3, -4, 0), hand: (3, 3, -11), blade: (0.45f, 0.5f, -0.6f), off: 0, cape: 1, turn: 1, eye: 1);
+        // (His head goes on after you while the rest of him is still.)
+        static readonly Pose ReadStill = P(-1.4f, 0.4f, rise: 0.5f, drop: 0.9f, twist: 21, right: (-4, 4, 0), left: (3, -4, 0), hand: (3, 3.4f, -11.5f), blade: (0.4f, 0.56f, -0.62f), off: 0, cape: 1.8f, turn: 1, eye: 1);
         static readonly Pose ReadLifted = P(-2, rise: 1, drop: 1, twist: 26, right: (-5, 4, 0), left: (6, -4, 1.5f), hand: (-1, -2, 11), blade: (-0.6f, 0.2f, 0.7f), cape: 2, turn: 1, glow: 0.7f, eye: 1);
         static readonly (Pose[] Frames, Stage[] Stages) ReadBlow = Expand(ReadLifted,
             (Stage.Swing, 1, P(3, drop: 3, twist: 10, right: (-7, 4, 0), left: (9, -4, 2), hand: (6, -4, 11), blade: (0.5f, 0, 0.85f), cape: 6, glow: 1, eye: 1, trail: 1)),
@@ -377,7 +396,7 @@ namespace Game.Client
         public static int EnterLook => 9;
         public static int EnterDraw => System.Array.IndexOf(Entrance.Stages, Stage.Strike);
         public static int EnterRaised => EnterDraw + 5;
-        public static int EnterLevel => EnterRaised + 8;
+        public static int EnterLevel => EnterRaised + 13;
 
         static readonly Pose YieldKnelt = P(4, drop: 8.5f, twist: 0, right: (7, 5, 0), left: (-9, -4.5f, 1), knee: 1, hand: (9, -4, -4), blade: (0, 0, -1), cape: -0.5f, bow: 3, eye: -1);
         static readonly (Pose[] Frames, Stage[] Stages) End = Expand(Rest,
@@ -427,9 +446,13 @@ namespace Game.Client
         // blow's (and Hurt, Enter, Yield) each have their own time (FrameSeconds); Idle, Walk, Asleep, Spent and Broken loop.
         public static int FramesOf(KylePose pose) => pose switch
         {
-            KylePose.Idle => 8,
-            KylePose.Walk => 8,
-            KylePose.Roll => 6,
+            KylePose.Idle => BreathFrames * 2,
+            KylePose.Walk => 12,
+            KylePose.Sidle => 10,
+            KylePose.Step => 4,
+            KylePose.Regrip => HabitFrames,
+            KylePose.Jolt => JoltFrames,
+            KylePose.Roll => RollFrames,
             KylePose.Asleep => 8,
             KylePose.Spent => 8,
             KylePose.Broken => 8,
@@ -582,20 +605,22 @@ namespace Game.Client
             switch (pose)
             {
                 case KylePose.Idle:
-                    // On the balls of his feet: the knees give and rise, the point draws a small circle.
-                    return P(1 + 0.3f * s, drop: 2.2f + 0.7f * s, hand: (7 + 0.4f * c, -5, -9 + 0.3f * s), blade: (0.78f, -0.12f + 0.05f * c, 0.6f + 0.05f * s), cape: 1.2f + 0.8f * c);
-                case KylePose.Walk:
                 {
-                    // Light and quick: each foot lifted well clear, the body hardly rising, the sword kept on its mark.
-                    float lift = System.Math.Max(0, c) * 3.5f, lift2 = System.Math.Max(0, -c) * 3.5f;
-                    return P(3, drop: 1.5f + 0.8f * System.Math.Abs(s), twist: -12 + 6 * s, right: (7.5f * s, 3.5f, lift), left: (-7.5f * s, -3.5f, lift2), hand: (7 - 0.6f * s, -5, -9),
-                        blade: (0.8f, -0.12f, 0.56f), cape: 5 + 1.2f * c);
+                    // The second breath of the two is on the other foot.
+                    var waits = Waits(f % BreathFrames);
+                    if (f >= BreathFrames)
+                    {
+                        waits.Side = -waits.Side * 0.8f;
+                        waits.Twist = -24 - waits.Twist;
+                    }
+                    return waits;
                 }
-                case KylePose.Roll:
-                    // Down on his way in and out, a ball between (Tumbled turns it).
-                    return f == 0 || f == count - 1
-                        ? P(9, drop: 8, twist: 10, right: (-7, 4, 0), left: (7, -3, 0), hand: (5, -5, -6), blade: (0.7f, -0.1f, -0.4f), off: 0, cape: f == 0 ? 7 : 3, bow: 3, sheath: 1)
-                        : P(13, drop: 11, twist: 16, right: (-3, 3, 4), left: (4, -3, 5), hand: (6, -4, -7), blade: (0.6f, -0.1f, -0.5f), off: 0, cape: 2, bow: 4, eye: -1, sheath: 1);
+                case KylePose.Walk: return Walking(f / (float)count);
+                case KylePose.Sidle: return Sidling(f / (float)count);
+                case KylePose.Step: return Stepping(f);
+                case KylePose.Regrip: return Regrips(f);
+                case KylePose.Jolt: return Jolted(f);
+                case KylePose.Roll: return Rolling(f);
                 case KylePose.Asleep:
                     return P(1, drop: 0.2f + 0.2f * s, twist: 0, right: (-1, 4, 0), left: (1, -4, 0), hand: (7, -6, -8), blade: (0, 0, -1), cape: 0.8f + 0.7f * c, bow: 2.5f, eye: -1);
                 case KylePose.Spent:
@@ -625,12 +650,12 @@ namespace Game.Client
                     return roar;
                 }
                 case KylePose.ThrustAim:
-                    return Keys(t, (0, Rest), (0.75f, ThrustAimed), (1, ThrustAimed));
+                    return Strung(Keys(t, (0, Rest), (0.75f, ThrustAimed), (1, ThrustAimed)), t, f);
                 case KylePose.CutAim:
-                    return Keys(t, (0, Rest), (0.75f, CutWound), (1, CutWound));
+                    return Strung(Keys(t, (0, Rest), (0.75f, CutWound), (1, CutWound)), t, f);
                 case KylePose.CutBackAim:
                     // Straight out of the first cut's end.
-                    return Keys(t, (0, CutThrough), (0.6f, CutBackWound), (1, CutBackWound));
+                    return Strung(Keys(t, (0, CutOpen), (0.6f, CutBackWound), (1, CutBackWound)), t, f);
                 case KylePose.NotoStance:
                 {
                     // The sword lowered, slid home, and then nothing moves but the cape.
@@ -645,12 +670,12 @@ namespace Game.Client
                     near.BladeU = -0.45f;
                     near.Drop = 4;
                     near.Eye = 0;
-                    return t < 0.3f ? Keys(t / 0.3f, (0, Rest), (1, near)) : set;
+                    return Sheathes(t, near, set);
                 }
                 case KylePose.ReadGaze:
-                    return Keys(t, (0, Rest), (0.2f, ReadSet), (0.55f, ReadSet), (0.9f, ReadLifted), (1, ReadLifted));
+                    return Strung(Keys(t, (0, Rest), (0.2f, ReadSet), (0.55f, ReadStill), (0.88f, ReadLifted), (1, ReadLifted)), t - 0.1f, f);
                 case KylePose.GeneralRaise:
-                    return Keys(t, (0, Rest), (0.4f, P(0, drop: 0.5f, twist: 6, hand: (7, -1, 2), blade: (0.5f, 0, 0.85f), off: 0, cape: 2, glow: 0.6f)), (0.7f, GeneralUp), (1, GeneralUp));
+                    return Strung(Keys(t, (0, Rest), (0.4f, P(0, drop: 0.5f, twist: 6, hand: (7, -1, 2), blade: (0.5f, 0, 0.85f), off: 0, cape: 2, glow: 0.6f)), (0.7f, GeneralUp), (1, GeneralUp)), t, f);
                 case KylePose.SamuraiDraw:
                 {
                     var near = SamuraiSet;
@@ -662,12 +687,12 @@ namespace Game.Client
                     near.BladeU = -0.45f;
                     near.Drop = 5;
                     near.Glow = 0.4f;
-                    return t < 0.3f ? Keys(t / 0.3f, (0, Rest), (1, near)) : SamuraiSet;
+                    return Sheathes(t, near, SamuraiSet);
                 }
                 case KylePose.KnightRaise:
-                    return Keys(t, (0, Rest), (0.35f, P(2, drop: 3, twist: 20, hand: (5, 0, -8), blade: (0.5f, 0.4f, -0.3f), glow: 0.6f, grit: 1)), (0.8f, KnightUp), (1, KnightUp));
+                    return Strung(Keys(t, (0, Rest), (0.35f, P(2, drop: 3, twist: 20, hand: (5, 0, -8), blade: (0.5f, 0.4f, -0.3f), glow: 0.6f, grit: 1)), (0.8f, KnightUp), (1, KnightUp)), t, f);
                 case KylePose.TitanRaise:
-                    return Keys(t, (0, Rest), (0.4f, P(1, drop: 2, twist: 0, right: (-3, 5.5f, 0), left: (3, -5.5f, 0), hand: (8, -5, -1), blade: (0.6f, 0, -0.75f), glow: 0.6f, grit: 1)), (0.8f, TitanUp), (1, TitanUp));
+                    return Strung(Keys(t, (0, Rest), (0.4f, P(1, drop: 2, twist: 0, right: (-3, 5.5f, 0), left: (3, -5.5f, 0), hand: (8, -5, -1), blade: (0.6f, 0, -0.75f), glow: 0.6f, grit: 1)), (0.8f, TitanUp), (1, TitanUp)), t, f);
                 case KylePose.VoidTurn:
                 {
                     var up = VoidUp;
@@ -699,6 +724,16 @@ namespace Game.Client
                     return blow == null ? Rest : blow.Value.Frames[f];
                 }
             }
+        }
+
+        // The sword lowered past his hip, its point found the scabbard's mouth, and slid home as he sinks.
+        static Pose Sheathes(float t, in Pose near, in Pose home)
+        {
+            if (t < 0.28f) return Keys(t / 0.28f, (0, Rest), (1, near));
+            var p = Lerp(near, home, Eased(Clamp01((t - 0.28f) / 0.16f)));
+            p.Sheath = 1;
+            (p.BladeF, p.BladeR, p.BladeU) = (home.BladeF, home.BladeR, home.BladeU);
+            return p;
         }
 
         static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;

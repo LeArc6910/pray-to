@@ -53,71 +53,63 @@ namespace Game.Client
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
-            var pose = KylePose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 6) % HeroKyleArt.FramesOf(KylePose.Idle);
+            var m = MotionOf<KyleMotion>(body);
+            _kyleFeet = body.Feet;
+            // As he was, until he yields (KyleYields).
+            if (dead && body.Frame >= 0 && m.Shown >= 0) return;
+            bool walks = Walks(body, m, moving), waits = false;
+            var act = new KyleAct { Goal = Steady(m, facing), Left = 9 };
+            var state = body.BossState;
             var windUp = KylePose.Idle;
             var blow = KylePose.Idle;
             bool known = attack != null && HeroKyleArt.PosesOf(attack.Id, out windUp, out blow);
             bool stroke = false;
+            // Round and round, so many frames a second.
+            void Loop(KylePose pose, float rate) => (act.Pose, act.Frame, act.Loops) = (pose, Mathf.FloorToInt(Time.time * rate) % HeroKyleArt.FramesOf(pose), true);
             TrackKyleStrokes(body);
-            if (dead)
-            {
-                frame = 0;
-            }
+            if (dead) waits = true;
             else if (Entering(body))
             {
-                if (body.BossState == BossState.Dormant)
+                if (state == BossState.Dormant)
                 {
-                    pose = KylePose.Asleep;
-                    frame = Mathf.FloorToInt(Time.time * 4) % HeroKyleArt.FramesOf(pose);
+                    Loop(KylePose.Asleep, 4);
                     body.EnterFrame = -1;
                 }
                 else
                 {
-                    pose = KylePose.Enter;
-                    frame = HeroKyleArt.FrameAt(pose, Mathf.Clamp01(since / body.EnterSeconds));
-                    body.EnterFrame = frame;
+                    act.Pose = KylePose.Enter;
+                    act.Frame = HeroKyleArt.FrameAt(act.Pose, Mathf.Clamp01(since / body.EnterSeconds));
+                    body.EnterFrame = act.Frame;
                 }
             }
-            else if (body.BossState == BossState.Roar)
+            else if (state == BossState.Roar)
             {
-                pose = KylePose.Roar;
-                int rise = Mathf.FloorToInt(since / 0.06f);
-                frame = rise < HeroKyleArt.RoarFrom ? rise : HeroKyleArt.RoarFrom + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(pose) - HeroKyleArt.RoarFrom);
+                int rise = Mathf.FloorToInt(since / 0.06f), top = HeroKyleArt.RoarFrom;
+                act.Pose = KylePose.Roar;
+                act.Frame = rise < top ? rise : top + Mathf.FloorToInt(Time.time * 10) % (HeroKyleArt.FramesOf(KylePose.Roar) - top);
+                act.Loops = rise >= top;
             }
-            else if (body.BossState != BossState.Stun && KyleRollPose(ref sector, out int rolling))
-            {
-                stroke = true;
-                (pose, frame) = (KylePose.Roll, rolling);
-            }
-            else if (body.BossState != BossState.Stun && KyleStrokePose(body, ref sector, out var struck, out int at))
-            {
-                // Every stroke on its landing, whatever attack it is of.
-                stroke = true;
-                (pose, frame) = (struck, at);
-            }
-            else if (_kyleOpen && body.BossState == BossState.Recover)
-            {
-                // He cut the air: over his sword until he has his feet again.
-                pose = KylePose.Spent;
-                frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
-            }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
-            {
-                pose = KylePose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % HeroKyleArt.FramesOf(pose);
-            }
-            else if (body.BossState == BossState.Telegraph && known && attack.Shape == AttackShape.Counter)
+            else if (state != BossState.Stun && KyleRollPose(body, m, ref act)) stroke = true;
+            // Every stroke on its landing, whatever attack it is of.
+            else if (state != BossState.Stun && KyleStrokePose(body, ref act)) stroke = true;
+            // He cut the air: over his sword until he has his feet again.
+            else if (_kyleOpen && state == BossState.Recover) Loop(KylePose.Spent, 5);
+            else if (walks && (state == BossState.Approach || state == BossState.Recover || state == BossState.Dormant)) KyleWalks(body, m, ref act);
+            else if (state == BossState.Telegraph && known && attack.Shape == AttackShape.Counter)
             {
                 // The sword home and still; struck, it is out at once for the answer (World.CounterSeconds).
-                pose = body.Countered ? blow : windUp;
-                float share = body.Countered ? (Time.time - body.CueAt) / World.CounterSeconds : since / TelegraphOf(body, attack);
-                frame = HeroKyleArt.FrameAt(pose, Mathf.Clamp01(share));
-                if (body.Countered) frame = Mathf.Min(frame, Mathf.Max(0, HeroKyleArt.StrikeFrame(blow) - 1));
+                act.Pose = body.Countered ? blow : windUp;
+                float whole = TelegraphOf(body, attack), share = body.Countered ? (Time.time - body.CueAt) / World.CounterSeconds : since / whole;
+                act.Frame = HeroKyleArt.FrameAt(act.Pose, Mathf.Clamp01(share));
+                act.Left = Mathf.Max(0, whole - since);
+                if (body.Countered)
+                {
+                    act.Frame = Mathf.Min(act.Frame, Mathf.Max(0, HeroKyleArt.StrikeFrame(blow) - 1));
+                    act.Held = act.Snaps = true;
+                }
             }
             // (Not once its strokes are over: then he stands at his guard.)
-            else if (body.BossState == BossState.Telegraph && known && (attack.Beats.Count == 0 || _kyleStruckAt < body.BossSince))
+            else if (state == BossState.Telegraph && known && (attack.Beats.Count == 0 || _kyleStruckAt < body.BossSince))
             {
                 // Wound up over most of the warning; the swing itself starts so that its strike falls on the landing.
                 float telegraph = TelegraphOf(body, attack);
@@ -128,56 +120,59 @@ namespace Game.Client
                 float progress = Mathf.Clamp01(WindSince(body, attack, since) / telegraph);
                 if (progress < wound)
                 {
-                    pose = windUp;
-                    frame = HeroKyleArt.FrameAt(pose, progress / wound);
+                    act.Pose = windUp;
+                    act.Frame = HeroKyleArt.FrameAt(windUp, progress / wound);
+                    act.Left = (wound - progress) * telegraph;
                 }
                 else
                 {
-                    pose = blow;
+                    act.Pose = blow;
                     int f = KyleBlowFrame(blow, 0, (progress - wound) * telegraph);
-                    frame = Mathf.Clamp(f < 0 ? strike - 1 : f, 0, Mathf.Max(0, strike - 1));
+                    act.Frame = Mathf.Clamp(f < 0 ? strike - 1 : f, 0, Mathf.Max(0, strike - 1));
+                    act.Held = act.Snaps = true;
                 }
             }
-            else if (body.BossState == BossState.Recover && known && (attack.Shape != AttackShape.Counter || body.Countered))
+            else if (state == BossState.Recover && known && (attack.Shape != AttackShape.Counter || body.Countered))
             {
-                int f = KyleBlowFrame(blow, Mathf.Max(0, HeroKyleArt.StrikeFrame(blow)), since);
+                int strike = Mathf.Max(0, HeroKyleArt.StrikeFrame(blow)), f = KyleBlowFrame(blow, strike, since);
                 // The strokes above have told a beaten attack's own.
-                if (f >= 0 && attack.Beats.Count == 0) (pose, frame) = (blow, f);
-                else if (attack.Id == "last_day")
-                {
-                    // Spent: leaning on the sword as long as he is open.
-                    pose = KylePose.Spent;
-                    frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
-                }
+                if (f >= 0 && attack.Beats.Count == 0) (act.Pose, act.Frame, act.Held, act.Snaps) = (blow, f, true, f == strike);
+                // Spent: leaning on the sword as long as he is open.
+                else if (attack.Id == "last_day") Loop(KylePose.Spent, 5);
+                else waits = true;
             }
-            else if (body.BossState == BossState.Stun)
-            {
-                // Thrown over, on one leg and his sword; got through his finisher to its end, on both knees, the sword let go.
-                pose = _kyleBroke > body.BossSince - 0.6f ? KylePose.Broken : KylePose.Spent;
-                frame = Mathf.FloorToInt(Time.time * 5) % HeroKyleArt.FramesOf(pose);
-            }
+            // Thrown over, on one leg and his sword; got through his finisher to its end, on both knees, the sword let go.
+            else if (state == BossState.Stun) Loop(_kyleBroke > body.BossSince - 0.6f ? KylePose.Broken : KylePose.Spent, 5);
+            else waits = true;
 
+            if (waits) KyleWaits(body, m, !dead && state != BossState.Telegraph && state != BossState.Dormant, ref act);
+            else m.Breath = 0;
+            int sector = KyleTurns(m, ref act);
+            bool begins = act.Pose != (KylePose)m.Pose;
+            int step = KyleJoint(m, act);
+            var (pose, frame) = (act.Pose, act.Frame);
             if (!dead) _kyleFaced[body.EntityId] = sector;
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 1400000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
-            if (code == body.Frame) return;
+            // (The last phase's smoke is all there is of it in his pictures.)
+            int phase = body.BossPhase >= 3 ? 3 : 1;
             // The blade cutting the air as the blow begins.
-            if (!stroke && frame == 0 && blow == pose && pose != KylePose.Idle && HeroKyleArt.StrikeFrame(pose) > 0)
+            if (!stroke && begins && frame == 0 && blow == pose && pose != KylePose.Idle && HeroKyleArt.StrikeFrame(pose) > 0)
                 Hear(pose == KylePose.KnightSmash || pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.75f);
+            var (from, at, to, there, joints) = ((KylePose)m.From, m.FromFrame, (KylePose)m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"kyle/{view}/J/{from}/{at}/{to}/{there}/{step}of{joints}/{phase}" : $"kyle/{view}/{pose}/{frame}/{phase}";
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 1400000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            if (code == body.Frame) return;
             body.Frame = code;
-            string key = $"kyle/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => HeroKyleArt.Draw(view, pose, frame, phase);
-            var pivot = new Vector2(0.5f, HeroKyleArt.Floor / (float)HeroKyleArt.Height);
-            body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            System.Func<PixelImage> draw = step > 0 ? () => HeroKyleArt.DrawBetween(view, from, at, to, there, step, joints, phase) : () => HeroKyleArt.Draw(view, pose, frame, phase);
+            body.Shape.sprite = Sprites.Get(key, draw, KylePivot);
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), KylePivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + HeroKyleArt.BodyHeight / (float)Sprites.PixelsPerUnit;
-            var joints = HeroKyleArt.JointsOf(view, pose, frame);
-            body.Hip = new Vector3((turned ? -joints.SheathX : joints.SheathX) / Ppu, -body.Feet + joints.SheathY / Ppu, 0);
-            _kyleHead = new Vector3((turned ? -joints.HeadX : joints.HeadX) / Ppu, joints.HeadY / Ppu, 0);
-            _kyleTip = new Vector3((turned ? -joints.TipX : joints.TipX) / Ppu, joints.TipY / Ppu, 0);
+            var places = step > 0 ? HeroKyleArt.PlacesBetween(view, from, at, to, there, step, joints) : HeroKyleArt.JointsOf(view, pose, frame);
+            body.Hip = new Vector3((turned ? -places.SheathX : places.SheathX) / Ppu, -body.Feet + places.SheathY / Ppu, 0);
+            _kyleHead = new Vector3((turned ? -places.HeadX : places.HeadX) / Ppu, places.HeadY / Ppu, 0);
+            _kyleTip = new Vector3((turned ? -places.TipX : places.TipX) / Ppu, places.TipY / Ppu, 0);
         }
 
         // His head and the point of his sword, from his feet.
@@ -513,11 +508,21 @@ namespace Game.Client
         {
             var (view, turned) = BossSectors[_kyleFaced.TryGetValue(id, out int sector) ? sector : 6];
             _kyleFaced.Remove(id);
+            KyleYieldsFrom(id);
+            // Where he stood, and in his place at once: the last blow holds the picture still for a moment.
+            if (Find(id) is Body body)
+            {
+                at += body.Shape.transform.localPosition;
+                body.Shape.color = Color.clear;
+            }
+            else at.y -= _kyleFeet;
             var renderer = Renderer(_root.transform, "Kyle, yielding", null, Color.white);
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Kyle = true });
+            var fall = new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Kyle = true };
+            _falls.Add(fall);
+            UpdateKyleFall(fall);
             _kyleBeaten = true;
             KyleYielded++;
             Hear(Sound.KyleYieldEnd, at, 1);
@@ -525,7 +530,8 @@ namespace Game.Client
 
         bool UpdateKyleFall(Fall fall)
         {
-            float age = Time.time - fall.Since;
+            if (fall.Frame < 0 && KyleFallJoint(fall)) return true;
+            float age = Time.time - fall.Since - _kyleFellJoints * JointSeconds;
             float down = HeroKyleArt.Seconds(KylePose.Yield);
             if (age > down + KyleKneels + KyleLeaves)
             {

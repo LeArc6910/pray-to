@@ -35,11 +35,9 @@ namespace Game.Client
         public int KyleHabitCuts { get; private set; }
         public int KyleSwings { get; private set; }
 
-        // The roll he is in (WorldView's clock): which way, and the times he has rolled and has read wrong.
-        float _kyleRollAt = -10;
-        bool _kyleRollLeft;
         // He cut the air: spent until the next wind-up.
         bool _kyleOpen;
+        // (For the playtests, and the times he has read wrong.)
         public int KyleRolls { get; private set; }
         public int KyleMisreads { get; private set; }
 
@@ -94,7 +92,10 @@ namespace Game.Client
                 }
                 if (_kyleStrokes.Any(s => s.Cause == hazard.Cause && Mathf.Abs(s.Lands - lands) < (s.Beat == hazard.Beat ? KyleOneBeat : KyleOneSwing))) continue;
                 bool lined = hazard.Shape == HazardShape.Line || hazard.Shape == HazardShape.Cone;
-                var way = lined && Vector3.Distance(at, feet) < 1.5f ? hazard.Direction : new Vec2(at.x - feet.x, at.y - feet.y);
+                // From him, the way it goes; from elsewhere, to the middle of it. (From where he is yet to roll to: from him.)
+                bool his = lined && (Vector3.Distance(at, feet) < 1.5f || beat?.From == BeatFrom.Step);
+                float into = lined ? hazard.Size > 20 ? hazard.Size / 2 : Mathf.Min(4, hazard.Size * 0.6f) : 0;
+                var way = his ? hazard.Direction : new Vec2(at.x + hazard.Direction.X * into - feet.x, at.y + hazard.Direction.Y * into - feet.y);
                 _kyleStrokes.Add(new KyleStroke(hazard.Cause, hazard.Beat, now, lands, KyleBlowOf(hazard, id), id == "last_day" && beat != null ? beat.Index - 1 : 0, way));
             }
             foreach (var stroke in _kyleStrokes)
@@ -103,17 +104,29 @@ namespace Game.Client
             _kyleStrokes.Sort((a, b) => a.Lands.CompareTo(b.Lands));
         }
 
-        // His pose for the strokes on their way, turned to the one he swings; false when there are none.
-        bool KyleStrokePose(Body body, ref int sector, out KylePose pose, out int frame)
+        // His pose for the strokes on their way; false when there are none. He turns to a stroke as he winds it up.
+        bool KyleStrokePose(Body body, ref KyleAct act)
         {
-            if (!HeroKyleArt.StrokeFrame(_kyleStrokes, Time.time, out pose, out frame, out var stroke)) return false;
-            if (pose != stroke.Blow) return true;
-            if (stroke.Way.Length > 0.3f && pose != KylePose.NotoStance) sector = SectorOf(stroke.Way);
-            if (!stroke.Swung && Time.time < stroke.Lands + 0.05f)
+            float now = Time.time;
+            if (!HeroKyleArt.StrokeFrame(_kyleStrokes, now, out act.Pose, out act.Frame, out var stroke)) return false;
+            act.Held = act.Pose == stroke.Blow;
+            act.Snaps = act.Held;
+            var faced = stroke;
+            if (act.Held && stroke.Lands < now - 0.06f)
+            {
+                // Over: and where the next is in the same picture, round to it already.
+                var next = _kyleStrokes.FirstOrDefault(s => s.Lands > now);
+                if (next != null && next.Which > 0 && next.Blow == stroke.Blow) (faced, act.Snaps) = (next, false);
+            }
+            if (!act.Snaps) act.Left = Mathf.Max(0, faced.Lands - now - 0.1f);
+            // In the draw's stance he keeps his eyes on you, and only at the end lines up with the cut.
+            if (faced.Way.Length > 0.3f && (act.Pose != KylePose.NotoStance || faced.Lands < now + 0.3f)) act.Goal = SectorOf(faced.Way);
+            else if (act.Snaps && stroke.Lands < now) act.Goal = Mathf.Max(0, MotionOf<KyleMotion>(body).Shown);
+            if (act.Held && !stroke.Swung && now < stroke.Lands + 0.05f)
             {
                 stroke.Swung = true;
                 KyleSwings++;
-                Hear(pose == KylePose.KnightSmash || pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.7f);
+                Hear(act.Pose == KylePose.KnightSmash || act.Pose == KylePose.TitanPlant ? Sound.KyleCutHeavy : Sound.KyleCut, body.Position, 0.7f);
             }
             return true;
         }
@@ -200,33 +213,7 @@ namespace Game.Client
             AddBossFx(BossFx.SurgeThread, tip, new BossContext { Ramp = ramp, Size = there.magnitude * Ppu, Dir = Mathf.Atan2(there.y, there.x) * Mathf.Rad2Deg, Progress = Mathf.Min(0.35f, beat.Tell * 0.5f) });
         }
 
-        // ---- His footwork: a roll to where the way you roll is shut (World.HeroKyle.Feet.cs) ----
-
-        void KyleSteps(Body body, Vector3 spot)
-        {
-            var way = spot - body.Position;
-            if (way.magnitude < 0.6f) return;
-            _kyleRollAt = Time.time;
-            _kyleRollLeft = way.x < 0;
-            KyleRolls++;
-            Hear(Sound.Roll, body.Position, 0.8f);
-            Kick(body.Position, -way.normalized + new Vector3(0, 0.4f, 0), new Color(0.62f, 0.76f, 0.46f), 5);
-        }
-
-        // Rolling: not while a stroke is on its landing.
-        bool KyleRollPose(ref int sector, out int frame)
-        {
-            float since = Time.time - _kyleRollAt;
-            frame = 0;
-            if (since < 0 || since >= World.StepSeconds) return false;
-            foreach (var stroke in _kyleStrokes)
-                if (stroke.Lands - Time.time < 0.12f && Time.time - stroke.Lands < 0.12f) return false;
-            // The first and the last of him on his feet are short.
-            float share = since / World.StepSeconds;
-            frame = share < 0.12f ? 0 : share > 0.88f ? 5 : 1 + Mathf.Min(3, Mathf.FloorToInt((share - 0.12f) / 0.76f * 4));
-            sector = _kyleRollLeft ? 4 : 0;
-            return true;
-        }
+        // ---- He reads you wrong (his footwork is WorldView.HeroKyle.Motion.cs) ----
 
         // He read you wrong and cut the air (World.CueMisread): he is off his balance, and open longer for it.
         void KyleMisread(Body body)
