@@ -145,6 +145,8 @@ namespace Game.Client
             // Safe ground (green) over the blast it is safe from, so the red does not tint it, and over every effect
             // (a finisher's lava and petals never hide it, F2 2026-11-29).
             var layer = MakeLayer(root, "Warn", FieldOf(hazard), hazard.Warning == AttackWarning.Safe ? SafeOrder : DarkOrder + 10);
+            // A night over a whole hall is drawn as one (WorldView.OldDemonKing.Ultimates.cs), not as a circle for each wave.
+            if (IsDemonNight(hazard)) layer.Renderer.color = Color.clear;
             return new Mark { Root = root, Edge = layer.Renderer, Fill = layer.Renderer, State = hazard, Warn = layer };
         }
 

@@ -168,6 +168,8 @@ namespace Game.Client
                 Attack("lou_face", 2.6f),
                 Attack("past_steps", 1.5f),
                 (Attack("dawn", 1.6f).Item1, Attack("dawn", 1.6f).Item2.Concat(Run(DemonKingPose.Dazzled, 0.12f)).Concat(Run(DemonKingPose.Dazzled, 0.12f)).ToArray()),
+                // Broken by a finisher got through (Docs/BossUltimate.md).
+                ("broken", rest.Concat(Blow(DemonKingPose.Broken)).ToArray()),
                 ("fall", Run(DemonKingPose.Dazzled, 0.1f).Concat(Blow(DemonKingPose.Fall)).ToArray()),
             };
         }

@@ -37,6 +37,8 @@ namespace Game.Client
         Steps,
         DawnRaise,
         DawnCall,
+        // Down on his knees after a finisher of his was got through.
+        Broken,
     }
 
     // The old demon king (EB5, 2026-12-22), after the picture the person picked of the local image models'
@@ -278,6 +280,10 @@ namespace Game.Client
             _ => null,
         };
 
+        // Broken: how many of its frames are the fall, and how long each of those is; the rest go round at half that.
+        public const int BrokenFall = 9;
+        public const float BrokenSeconds = 0.08f;
+
         static Stage[] StagesOf(DemonKingPose pose) => BlowOf(pose)?.Stages;
 
         // How many frames a pose has. A sign's frames are spread over its warning's time by whoever plays it; what comes
@@ -288,6 +294,7 @@ namespace Game.Client
             DemonKingPose.Glide => 10,
             DemonKingPose.Asleep => 10,
             DemonKingPose.Dazzled => 10,
+            DemonKingPose.Broken => BrokenFall + 10,
             DemonKingPose.Roar => RoarRise + 4,
             DemonKingPose.CrownRaise => 26,
             DemonKingPose.LouAim => 30,
@@ -406,6 +413,16 @@ namespace Game.Client
                     set.Bow += 0.5f * s;
                     set.Stream += 0.8f * c;
                     return set;
+                }
+                case DemonKingPose.Broken:
+                {
+                    if (f < BrokenFall)
+                        return Keys(f / (float)BrokenFall, (0, DazzledPose), (0.45f, P(-2, drop: 6, twist: 8, right: (7, 9, -6), left: (8, 8, -6), stream: -2, spread: 0.6f, bow: -1, fireR: 0, fireL: 0, crown: 0.4f, eye: -0.4f, smoke: 1)), (1, KneltPose));
+                    var knelt = KneltPose;
+                    knelt.Drop += 0.8f * s;
+                    knelt.Bow += 0.7f * s;
+                    knelt.Smoke = 0.3f + 0.1f * c;
+                    return knelt;
                 }
                 case DemonKingPose.Roar:
                     if (f < RoarRise)

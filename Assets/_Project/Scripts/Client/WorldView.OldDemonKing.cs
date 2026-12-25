@@ -122,14 +122,25 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Recover && known)
             {
-                int f = DemonBlowFrame(blow, Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow)), since);
-                if (f >= 0) (pose, frame) = (blow, f);
+                // Through a finisher his hands stay up, and come down again with each of its beats.
+                bool finisher = SceneNow?.Boss == DemonKingId;
+                float struck = finisher ? Mathf.Min(since, Time.time - _demonStruck) : since;
+                int f = DemonBlowFrame(blow, Mathf.Max(0, OldDemonKingArt.StrikeFrame(blow)), struck);
+                if (f >= 0 && (!finisher || struck < 0.5f)) (pose, frame) = (blow, f);
+                else if (finisher) (pose, frame) = (windUp, OldDemonKingArt.FramesOf(windUp) - 1 - DemonLoop(DemonKingPose.Idle, 5) % 3);
                 else if (attack.Id == "dawn")
                 {
                     // The morning in his eyes: as long as he is open.
                     pose = DemonKingPose.Dazzled;
                     frame = DemonLoop(pose, 5);
                 }
+            }
+            else if (body.BossState == BossState.Stun && Time.time - _demonBroke < 8)
+            {
+                // A finisher of his got through: down on his knees with the crown and both fires out.
+                pose = DemonKingPose.Broken;
+                int f = Mathf.FloorToInt(since / OldDemonKingArt.BrokenSeconds), rest = OldDemonKingArt.FramesOf(pose) - OldDemonKingArt.BrokenFall;
+                frame = f < OldDemonKingArt.BrokenFall ? f : OldDemonKingArt.BrokenFall + (f - OldDemonKingArt.BrokenFall) / 2 % rest;
             }
             else if (body.BossState == BossState.Stun)
             {
@@ -233,9 +244,13 @@ namespace Game.Client
                     ShowBossWords(view.Boss, "새벽은 오지 않는다.", 0.1f);
                     _demonNight = Time.time;
                     _demonLampAt = null;
-                    _demonNightLast = attack.Telegraph + Mathf.Max(0, attack.Count - 1) * (attack.Spread + (World.NightWaves - 1) * World.NightGap);
-                    _demonNightFor = _demonNightLast + World.NightWaves * World.NightGap + 0.8f;
+                    // Until the last of its beats has landed (World.OldDemonKing.Ultimates.cs), and a little over: the morning
+                    // is its place's to begin (DemonDaybreak).
+                    _demonNightFor = attack.Telegraph + Mathf.Max(0, attack.Count - 1) * (attack.Spread + (World.NightWaves - 1) * World.NightGap) + World.NightWaves * World.NightGap;
+                    foreach (var beat in attack.Beats) _demonNightFor = Mathf.Max(_demonNightFor, beat.LastLands);
+                    _demonNightFor += 0.8f;
                     _demonNightFell = -1;
+                    _demonNightsFell = 0;
                     _demonMorning = -1;
                     _demonLouSaid = false;
                     return;
@@ -425,6 +440,7 @@ namespace Game.Client
                     Hear(Sound.DemonShade, at, 0.8f);
                     return true;
                 case "mirror_crown":
+                    DemonStrikesAgain();
                     Blast(FxRamp.Blackfire);
                     // Two waves fall on a spot: one lance stands for both.
                     if (StandLance(at))
@@ -447,25 +463,24 @@ namespace Game.Client
                     Hear(Sound.DemonStep, at, 0.8f);
                     return true;
                 case "dawn":
-                    // The night over the whole hall (OwnOf): its own picture, once.
-                    if (_demonMorning >= 0) return true;
-                    // Not the last of its nights: it shuts over the hall and goes on, the lantern already elsewhere.
-                    if (_demonNight >= 0 && Time.time - _demonNight < _demonNightLast - 0.5f)
+                    DemonStrikesAgain();
+                    // Black fire along the way someone leapt, and at their heels (boss_beats.csv dawn).
+                    if (BeatOf(hazard) != null)
                     {
-                        if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
-                        _demonNightFell = Time.time;
-                        Jolt(0.3f, 0.05f);
-                        Hear(Sound.DemonNight, at, 0.8f);
+                        Blast(FxRamp.Blackfire);
+                        AddBossFx(BossFx.DemonFire, hazard.Shape == HazardShape.Line ? at + along * hazard.Size * 0.5f : at, c);
+                        ScarPrints(hazard);
+                        Jolt(0.1f);
+                        Hear(Sound.DemonStep, at, 0.8f);
                         return true;
                     }
-                    _demonMorning = Time.time + (World.NightWaves - 1) * World.NightGap + 0.35f;
-                    Jolt(0.4f, 0.05f);
-                    Hear(Sound.DemonNight, at, 1);
-                    Later((World.NightWaves - 1) * World.NightGap + 0.35f, () =>
-                    {
-                        Hear(Sound.DemonDawn, _self.Position, 1);
-                        ScreenFlash(new Color(1, 0.96f, 0.86f, Settings.ReduceMotion ? 0.12f : 0.32f), 0.3f);
-                    });
+                    // A night comes down over the whole hall in waves: seen and heard once, and a little less dark after it.
+                    if (_demonNightFell >= 0 && Time.time - _demonNightFell < 0.9f) return true;
+                    _demonNightFell = Time.time;
+                    _demonNightsFell++;
+                    AddBossFx(BossFx.DemonNight, at, new BossContext { Ramp = FxRamp.Blackfire, Size = World.DreamHalf * Ppu, Width = World.DreamHalf * Ppu, Seed = hazard.Id });
+                    Jolt(0.3f, 0.05f);
+                    Hear(Sound.DemonNight, at, 0.8f + 0.1f * _demonNightsFell);
                     return true;
             }
             return false;
@@ -549,7 +564,7 @@ namespace Game.Client
         float _dreamCheckAt;
         Vec2? _demonLampAt;
         // When its last night falls, counted from its start, and when one before that last fell.
-        float _demonNightLast, _demonNightFell = -1;
+        float _demonNightFell = -1, _demonLampLit = 3;
         float _demonNight = -1, _demonNightFor, _demonMorning = -1, _demonWhite = -1;
         bool _demonLouSaid, _demonLocked;
 
@@ -933,7 +948,7 @@ namespace Game.Client
             {
                 _demonNightSheet.enabled = strength > 0;
                 Cover(_demonNightSheet);
-                _demonNightSheet.color = new Color(0.02f, 0.01f, 0.05f, 0.62f * strength);
+                _demonNightSheet.color = new Color(0.02f, 0.01f, 0.05f, (0.5f - 0.13f * Mathf.Min(3, _demonNightsFell)) * strength);
             }
 
             // The night's own lantern, not the green under the child he plays; it burns on until the morning is up.
@@ -942,9 +957,12 @@ namespace Game.Client
             {
                 // Carried on after each night: the last one lit.
                 int last = -1;
+                float lit = 0;
                 foreach (var view in _client.Hazards())
-                    if (view.State.Id > last && view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) (last, _demonLampAt) = (view.State.Id, view.State.Position);
+                    if (view.State.Id > last && view.State.Warning == AttackWarning.Safe && BlowOf(view.State) == (DemonKingId, "dawn")) (last, _demonLampAt, lit) = (view.State.Id, view.State.Position, view.State.Size);
+                if (lit > 0) _demonLampLit = lit;
             }
+            DrawNightfall(strength);
             var light = _demonLampAt;
             if (_demonLantern == null && light != null)
             {
@@ -957,7 +975,7 @@ namespace Game.Client
             var at = new Vector3(lamp.X, lamp.Y, 0);
             _demonLantern.sprite = Sprites.Get($"fx/dream/lantern/{frame}", () => OldDemonKingArt.Lantern(frame), new Vector2(0.5f, 0));
             _demonLantern.transform.localPosition = at;
-            _demonLights.Add(new LightSource(lamp, 5.5f, 1, new Rgba(255, 214, 120), tints: true));
+            _demonLights.Add(new LightSource(lamp, _demonLampLit + 2.6f, 1, new Rgba(255, 214, 120), tints: true));
             if (_demonLouSaid) return;
             _demonLouSaid = true;
             AddFlash(at + new Vector3(0, 0.9f, 0), 1.6f, DemonLamp, FlashKind.Ring);
