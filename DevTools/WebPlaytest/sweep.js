@@ -3658,7 +3658,11 @@ async function echo(browser) {
         const risen = await game.until(t => t.scene === attack && t.sceneShown > 0.9, 1500, game.state);
         check(!!risen, `${name}: 제 전장이 다 떠올랐다 (${risen ? risen.sceneShown : '아님'})`);
       }
-      if (attack.startsWith('echo_')) check(s.echo.named > before.echo.named, `${name}: 누구의 기술인지 뜬다 (${s.echo.named})`);
+      // Told a frame after the blow is chosen, as the marks are.
+      if (attack.startsWith('echo_')) {
+        const told = s.echo.named > before.echo.named ? s : await game.until(t => t.echo.named > before.echo.named, 1500, game.state);
+        check(!!told, `${name}: 누구의 기술인지 뜬다 (${told ? told.echo.named : before.echo.named})`);
+      }
       await shot(file, `${name} 전조`);
       if (attack === 'noto') {
         // Taken up again and struck at once: the photo above may have outlasted the stance.
