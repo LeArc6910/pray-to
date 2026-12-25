@@ -55,6 +55,60 @@ namespace Game.Client
             return true;
         }
 
+        // What it was doing a frame ago (Docs/BossMotion.md).
+        sealed class AntlionMotion : BossMotion
+        {
+            public int Phase = 1, Turns;
+            public float StruckAt = -99, SteppedAt = -99, Feet, Slid;
+            // Since when it goes down or lies under the sand (below 0: it does not), how long the going takes, whether it
+            // is down, and when it last was.
+            public float UnderSince = -1, GoesDown;
+            public bool Down;
+            public float DugAt = -99;
+            // When it last went round with the sand: whatever comes next it does the way it has come to face.
+            public float ChurnedAt = -99;
+        }
+
+        // How long it takes to slip under on its way across its pit, and how long after it has come to a stop it lies there.
+        const float SlipsUnder = 0.2f, LiesStill = 0.3f;
+
+        // The few frames of a pose that others are gone to and from, so that there are not too many pictures between.
+        static int AntlionLeaves(AntlionPose pose, int frame) => pose switch
+        {
+            AntlionPose.Idle or AntlionPose.Burrow or AntlionPose.Shuffle or AntlionPose.Flinch => 0,
+            AntlionPose.Walk or AntlionPose.Dive or AntlionPose.Die => frame / 3 * 3,
+            _ when AntlionArt.WindsUp(pose) && frame < AntlionArt.FramesOf(pose) - 2 => frame / 3 * 3,
+            _ => frame,
+        };
+
+        // The frame between its last pose and this one to draw, if any. held: a blow falling, drawn as it is. soon: the
+        // frame the pose will have come to meanwhile, and room: how many there is time for.
+        static int AntlionJoint(AntlionMotion m, AntlionPose pose, int frame, bool held, int soon, int room)
+        {
+            if (held) m.Joints = 0;
+            var last = m.Pose < 0 ? pose : (AntlionPose)m.Pose;
+            bool runsOn = held
+                || last == pose && (AntlionArt.GoesRound(pose) || frame >= m.Frame || AntlionArt.WindsUp(pose) && frame >= AntlionArt.FramesOf(pose) - 2 || pose == AntlionPose.Roar || pose == AntlionPose.Broken && frame >= AntlionArt.BrokenFall)
+                || last == AntlionPose.Dive && pose == AntlionPose.Burrow && m.Frame >= 9 || last == AntlionPose.Burrow && pose == AntlionPose.Emerge && frame < 2;
+            int step = JointStep(m, (int)pose, frame, runsOn, m.Pose < 0 ? 0 : AntlionLeaves(last, m.Frame), AntlionLeaves(pose, soon), AntlionArt.JointsBetween);
+            if (!runsOn && m.Joints > room) m.Joints = room;
+            return m.Joints == 0 ? 0 : step;
+        }
+
+        // Down under the sand, head first and in so many seconds, and then running beneath it.
+        void AntlionGoesUnder(AntlionMotion m, float seconds, ref AntlionPose pose, ref int frame)
+        {
+            if (m.UnderSince < 0) (m.UnderSince, m.GoesDown, m.Down) = (Time.time, seconds, false);
+            int gone = Mathf.FloorToInt((Time.time - m.UnderSince) / m.GoesDown * AntlionArt.FramesOf(AntlionPose.Dive));
+            if (gone >= AntlionArt.FramesOf(AntlionPose.Dive)) m.Down = true;
+            (pose, frame) = m.Down
+                ? (AntlionPose.Burrow, Mathf.FloorToInt(m.Slid * 3 + Time.time * 5) % AntlionArt.FramesOf(AntlionPose.Burrow))
+                : (AntlionPose.Dive, Mathf.Max(0, gone));
+            // Half in, it has to come up out of it again.
+            if (gone >= 6) m.DugAt = Time.time;
+            _antlionDug = Time.time;
+        }
+
         // The frame of a blow so many seconds after its first, each frame for its own time; -1 past its end.
         static int AntlionBlowFrame(AntlionPose blow, float seconds)
         {
@@ -70,19 +124,38 @@ namespace Game.Client
         // moment before it lands; after it, each frame of the blow for its own time, then rest.
         void AnimateAntlion(Body body, Vec2 facing, bool dead, bool moving)
         {
-            TrackAntlionStrokes();
+            var m = MotionOf<AntlionMotion>(body);
+            m.Feet = body.Feet;
+            // The fall is drawn on its own (AntlionFalls), from the picture it had.
+            if (dead && m.Shown >= 0)
+            {
+                _bossesFelled.Add(body.EntityId);
+                if (body.Frame >= 0) return;
+            }
+            TrackAntlionStrokes(facing);
             var attack = body.BossAttack;
             // Its shadow under the middle of its body, where the sand closes over it as it goes under (2026-11-29).
             body.Shadow.transform.localPosition = new Vector3(0, -body.Feet + (1f + AntlionArt.ShadowRise) / Sprites.PixelsPerUnit, 0);
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            int sector = Steady(m, facing);
             var pose = AntlionPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 5) % AntlionArt.FramesOf(AntlionPose.Idle);
+            int frame = 0;
             body.Shape.color = Color.white;
-            int Through(AntlionPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * AntlionArt.FramesOf(p)), 0, AntlionArt.FramesOf(p) - 1);
+            if (moving)
+            {
+                m.Slid += Vector3.Distance(body.Position, body.LastPosition);
+                m.MovedAt = Time.time;
+            }
+            int Through(AntlionPose p, float progress) => AntlionArt.WindsUp(p) ? AntlionArt.WindFrame(p, progress, Time.time) : Mathf.Clamp(Mathf.FloorToInt(progress * AntlionArt.FramesOf(p)), 0, AntlionArt.FramesOf(p) - 1);
+            bool winding = body.BossState == BossState.Telegraph && attack != null;
+            // Gone under, to come up at another side of its pit: only the sand over its back is seen to go. It lies there a
+            // moment after it has stopped, unless there is a blow to come up for.
+            bool crosses = (body.BossState == BossState.Approach || body.BossState == BossState.Recover) && (moving || m.UnderSince >= 0 && Time.time - m.MovedAt < LiesStill)
+                // The mound it heaps up as it goes along is all there is to see of it.
+                || attack != null && attack.Id == "mound" && m.UnderSince >= 0 && (_antlionStrokes.Find(s => s.Lands > Time.time) is AntlionStroke coming ? coming.Blow == AntlionPose.Churn || coming.Lands - Time.time > 0.6f : Time.time - m.MovedAt < 0.7f);
+            bool beneath = false, byStroke = false, aims = false;
             if (dead)
             {
-                frame = 0;
             }
             else if (Entering(body))
             {
@@ -91,7 +164,7 @@ namespace Game.Client
                 frame = body.BossState == BossState.Dormant ? 0 : AntlionArt.EnterFrameAt((Time.time - body.BossSince) / body.EnterSeconds, body.EntersAgain);
                 body.EnterFrame = body.BossState == BossState.Dormant ? -1 : frame;
             }
-            else if (body.BossState == BossState.Roar || body.BossState == BossState.Telegraph && attack != null && attack.Shape == AttackShape.Summon)
+            else if (body.BossState == BossState.Roar || winding && attack.Shape == AttackShape.Summon)
             {
                 // The jaws thrown high and wide, then shaking there.
                 pose = AntlionPose.Roar;
@@ -105,32 +178,25 @@ namespace Game.Client
                 int fell = Mathf.FloorToInt(since / 0.05f);
                 frame = fell < AntlionArt.BrokenFall ? fell : AntlionArt.BrokenFall + Mathf.FloorToInt(Time.time * 6) % (AntlionArt.FramesOf(pose) - AntlionArt.BrokenFall);
             }
-            else if (AntlionLiesUnder(body, attack, since))
+            else if (AntlionLiesUnder(body, attack, since) || winding && attack.Chases)
             {
-                pose = since < MoundDive ? AntlionPose.Dive : AntlionPose.Burrow;
-                frame = pose == AntlionPose.Dive ? Through(pose, since / MoundDive) : Mathf.FloorToInt(Time.time * 8) % AntlionArt.FramesOf(pose);
-                _antlionDug = Time.time;
+                // R3: under the sand at once, then a mound runs after its target (and sits still once it stops).
+                beneath = true;
+                AntlionGoesUnder(m, MoundDive, ref pose, ref frame);
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover))
+            else if (body.BossState == BossState.Charge || crosses)
             {
-                // Gone under, to come up at another side of its pit: only the sand over its back is seen to go.
-                pose = AntlionPose.Burrow;
-                frame = Mathf.FloorToInt(Time.time * 16) % AntlionArt.FramesOf(pose);
-                _antlionDug = Time.time;
+                beneath = true;
+                AntlionGoesUnder(m, SlipsUnder, ref pose, ref frame);
             }
-            else if (body.BossState != BossState.Charge && AntlionBlowFrame(AntlionPose.Emerge, Time.time - _antlionDug) is int up && up >= 0)
+            else if (AntlionComesUp(m, body, attack, since) is int up && up >= 0)
             {
                 (pose, frame) = (AntlionPose.Emerge, up);
             }
-            else if (AntlionFreeToStrike(body, attack, since) && AntlionStrokePose(ref sector, ref pose, ref frame))
+            else if (AntlionFreeToStrike(body, attack, since) && AntlionStrokePose(ref sector, ref pose, ref frame, out aims))
             {
                 // On the beats of an attack of many blows (WorldView.AntlionSand.cs).
-            }
-            else if (body.BossState == BossState.Charge)
-            {
-                // Under the sand: a mound running across the floor.
-                pose = AntlionPose.Burrow;
-                frame = Mathf.FloorToInt(Time.time * 16) % AntlionArt.FramesOf(pose);
+                byStroke = true;
             }
             else if (moving && body.BossState == BossState.Dormant)
             {
@@ -138,19 +204,10 @@ namespace Game.Client
                 pose = AntlionPose.Walk;
                 frame = Mathf.FloorToInt(body.Walked * 10) % AntlionArt.FramesOf(pose);
             }
-            else if (body.BossState == BossState.Telegraph && attack != null)
+            else if (winding)
             {
                 float progress = Mathf.Clamp01(since / TelegraphOf(body, attack));
-                if (attack.Shape == AttackShape.Charge)
-                {
-                    (pose, frame) = (AntlionPose.Dive, Through(AntlionPose.Dive, progress));
-                }
-                else if (attack.Chases)
-                {
-                    // R3: under the sand at once, then a mound runs after its target (and sits still once it stops).
-                    if (since < MoundDive) (pose, frame) = (AntlionPose.Dive, Through(AntlionPose.Dive, since / MoundDive));
-                    else (pose, frame) = (AntlionPose.Burrow, moving ? Mathf.FloorToInt(Time.time * 16) % AntlionArt.FramesOf(AntlionPose.Burrow) : 0);
-                }
+                if (attack.Shape == AttackShape.Charge) (pose, frame) = (AntlionPose.Dive, Through(AntlionPose.Dive, progress));
                 else
                 {
                     var blow = AntlionBlowOf(attack);
@@ -168,14 +225,12 @@ namespace Game.Client
             }
             else if (body.BossState == BossState.Recover && attack != null)
             {
-                // From the strike on (or up out of the sand where a run ends), each frame for its own time.
-                bool emerges = attack.Shape == AttackShape.Charge || attack.Chases;
-                var blow = emerges ? AntlionPose.Emerge : AntlionBlowOf(attack);
-                if (attack.Shape != AttackShape.Summon)
+                // From the strike on, each frame for its own time.
+                var blow = AntlionBlowOf(attack);
+                if (attack.Shape != AttackShape.Summon && attack.Shape != AttackShape.Charge && !attack.Chases)
                 {
-                    int strike = emerges ? 0 : AntlionArt.StrikeFrame(blow);
                     float left = since;
-                    for (int k = strike; k < AntlionArt.FramesOf(blow); k++)
+                    for (int k = AntlionArt.StrikeFrame(blow); k < AntlionArt.FramesOf(blow); k++)
                     {
                         left -= AntlionArt.FrameSeconds(blow, k);
                         if (left >= 0) continue;
@@ -184,32 +239,150 @@ namespace Game.Client
                     }
                 }
             }
+            if (!beneath) (m.UnderSince, m.Down) = (-1, false);
+            int strikes = AntlionArt.StrikeFrame(pose);
+            bool blows = strikes > 0, struck = blows && frame >= strikes;
+            if (struck && (m.Pose != (int)pose || m.Frame < strikes)) m.StruckAt = Time.time;
 
-            // Churning the sand for its spiral it turns round and round.
-            if (attack != null && attack.Shape == AttackShape.Spiral && pose == AntlionPose.Churn)
-                sector = (sector + Mathf.FloorToInt(Time.time * 14)) % 8;
-            // The way the sand turns with it, on its beats.
-            else if (attack != null && attack.Shape == AttackShape.Beats && pose == AntlionPose.Churn)
-                sector = ((sector + _sandSide * Mathf.FloorToInt(Time.time * 9)) % 8 + 8) % 8;
+            // Churning the sand it turns round and round with it, the way the sand goes; else round to where it means to
+            // face a view at a time, at once where a blow is falling, and out of sight under the sand.
+            bool round = attack != null && (attack.Shape == AttackShape.Spiral || attack.Shape == AttackShape.Beats) && pose == AntlionPose.Churn && frame < AntlionArt.FramesOf(pose) - 6;
+            if (dead) sector = Mathf.Max(0, m.Shown);
+            else if (body.BossState == BossState.Dormant || pose == AntlionPose.Enter || m.Shown < 0) m.Shown = sector;
+            else if (round)
+            {
+                if (Time.time >= m.TurnsOn) (m.Shown, m.TurnsOn) = ((m.Shown + (attack.Shape == AttackShape.Spiral ? 1 : _sandSide) + 8) % 8, Time.time + (attack.Shape == AttackShape.Spiral ? 0.07f : 0.11f));
+                sector = m.Shown;
+                m.ChurnedAt = Time.time;
+            }
+            else if (byStroke && !aims && Time.time - m.ChurnedAt < 2) (sector, m.TurningSince) = (m.Shown, -1);
+            else sector = TurnTo(m, sector, blows || beneath ? 0 : 1);
+            bool rests = pose == AntlionPose.Idle && !dead;
+            float breath = Breathes(m, rests, Time.time - m.StruckAt < 3 ? 5 : 7);
+            if (rests)
+            {
+                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                {
+                    // Turning where it lies, its legs pushing it round.
+                    pose = AntlionPose.Shuffle;
+                    if (Time.time - m.SteppedAt >= TurnSeconds / 2) (m.Turns, m.SteppedAt) = (m.Turns + 1, Time.time);
+                    frame = m.Turns % AntlionArt.FramesOf(pose);
+                }
+                else
+                {
+                    frame = AntlionArt.WaitFrame(breath);
+                    int knocked = Mathf.FloorToInt(SinceFlinch(m, body, 1.7f) / 0.03f);
+                    if (body.BossState != BossState.Dormant && knocked < AntlionArt.FramesOf(AntlionPose.Flinch)) (pose, frame) = (AntlionPose.Flinch, knocked);
+                }
+            }
 
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
-            int code = 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
-            if (code == body.Frame) return;
-            if (pose != AntlionPose.Enter && pose != AntlionPose.Walk && pose != AntlionPose.Idle && pose != AntlionPose.Burrow && pose != AntlionPose.Roar)
+            // Only its last phase is drawn any different (its jaws bloody).
+            int phase = m.Phase = body.BossPhase >= 3 ? 3 : 1;
+            // A blow right after another is gone to straight from it, with no swing of its own.
+            bool hurried = blows && frame == strikes - 1 && (m.Pose != (int)pose || m.Joints > 0 && m.To == (int)pose);
+            bool begins = frame == 0 && blows && m.Pose != (int)pose;
+            int soon = frame, room = 5;
+            if (m.Pose != (int)pose)
             {
-                // The lunge begins: a hiss of sand.
-                if (frame == 0 && AntlionArt.StrikeFrame(pose) > 0) Hear(Sound.Dig, body.Position, 0.7f);
+                if (byStroke)
+                {
+                    room = 0;
+                    for (int n = 1; n <= 5 && AntlionArt.StrokeFrame(_antlionStrokes, Time.time + n * JointSeconds, out var next, out int at, out _) && next == pose && (struck || !blows || at < strikes); n++) (soon, room) = (at, n);
+                }
+                else if (AntlionArt.WindsUp(pose)) soon = Mathf.Min(frame + 3, AntlionArt.FramesOf(pose) - 3);
+                else if (pose == AntlionPose.Dive) (soon, room) = (Mathf.Min(frame + 4, AntlionArt.FramesOf(pose) - 1), 3);
             }
+            int step = dead ? 0 : AntlionJoint(m, pose, frame, blows && !struck && !hurried && pose != AntlionPose.Emerge || pose == AntlionPose.Enter, soon % AntlionArt.FramesOf(pose), room);
+            var (from, fromFrame, to, toFrame, joints) = ((AntlionPose)m.From, m.FromFrame, (AntlionPose)m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"antlion/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}" : $"antlion/{view}/{pose}/{frame}/{phase}";
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 700000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            // The lunge begins: a hiss of sand.
+            if (begins && pose != AntlionPose.Enter) Hear(Sound.Dig, body.Position, 0.7f);
+            if (code == body.Frame) return;
             body.Frame = code;
-            string key = $"antlion/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => AntlionArt.Draw(view, pose, frame, phase);
-            var pivot = new Vector2(0.5f, AntlionArt.Floor / (float)AntlionArt.Height);
-            body.Shape.sprite = Sprites.Get(key, draw, pivot);
-            body.Glow.sprite = Sprites.Get(key + "/white", () => draw().Silhouette(), pivot);
+            System.Func<PixelImage> draw = () => step > 0 ? AntlionArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints, phase) : AntlionArt.Draw(view, pose, frame, phase);
+            body.Shape.sprite = Sprites.Get(key, draw, AntlionPivot);
+            // Its white picture waits until a flash shows it (WhiteOf): most of its many frames are never struck.
+            body.White = () => Sprites.Get(key + "/white", () => draw().Silhouette(), AntlionPivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + AntlionArt.BodyHeight / (float)Sprites.PixelsPerUnit;
+        }
+
+        static readonly Vector2 AntlionPivot = new Vector2(0.5f, AntlionArt.Floor / (float)AntlionArt.Height);
+
+        // The frame of its coming up out of the sand, jaws first, since it was last down in it; -1 once it is up. Up as far
+        // as its burst it goes on to what it has to do next, and to a blow about to fall at once.
+        int AntlionComesUp(AntlionMotion m, Body body, BossAttack attack, float since)
+        {
+            int up = AntlionBlowFrame(AntlionPose.Emerge, Time.time - m.DugAt);
+            if (up < 0) return -1;
+            bool clear = up >= AntlionArt.StrikeFrame(AntlionPose.Emerge) + 3;
+            if (body.BossState == BossState.Telegraph && attack != null && attack.Shape != AttackShape.Beats)
+                return clear || TelegraphOf(body, attack) - since < 0.3f ? -1 : up;
+            if (AntlionFreeToStrike(body, attack, since) && AntlionArt.StrokeFrame(_antlionStrokes, Time.time, out var pose, out _, out _) && (clear || AntlionArt.StrikeFrame(pose) > 0)) return -1;
+            return up;
+        }
+
+        // ---- Its fall: thrown up with its jaws wide, thrashing, and then the sand it lived in takes it, the jaws last. ----
+
+        const float AntlionFallFrame = 0.07f, AntlionFallJoint = 0.04f, AntlionFallLies = 0.3f, AntlionFallFades = 0.55f;
+        // The frame of the fall it is come to from whatever it was doing.
+        const int AntlionFallsInto = 3;
+
+        partial void AntlionFalls(int id, Vector3 at, ref BossFall fall)
+        {
+            var m = MotionLeft<AntlionMotion>(id);
+            if (m == null || m.Shown < 0) return;
+            var (view, turned) = BossSectors[m.Shown];
+            // Where its feet are drawn while it lives.
+            at.y -= m.Feet;
+            var renderer = Renderer(_root.transform, "Fallen antlion", null, Color.white);
+            renderer.transform.localPosition = at;
+            renderer.sortingOrder = FootOrder(at.y);
+            renderer.flipX = turned;
+            var (from, fromFrame) = m.Pose < 0 ? (AntlionPose.Idle, 0) : m.Joints > 0 ? ((AntlionPose)m.From, m.FromFrame) : ((AntlionPose)m.Pose, m.Frame);
+            int joints = Mathf.Max(3, AntlionArt.JointsBetween((int)from, fromFrame, (int)AntlionPose.Die, AntlionFallsInto));
+            int phase = m.Phase, frames = AntlionArt.FramesOf(AntlionPose.Die), shown = int.MinValue;
+            float began = Time.time;
+            bool Goes()
+            {
+                float age = Time.time - began, falls = age - joints * AntlionFallJoint;
+                float sinks = (frames - AntlionFallsInto) * AntlionFallFrame + AntlionFallLies;
+                if (falls > sinks + AntlionFallFades) return false;
+                int step = Mathf.FloorToInt(age / AntlionFallJoint) + 1;
+                int frame = falls < 0 ? -Mathf.Min(step, joints) : Mathf.Min(frames - 1, AntlionFallsInto + Mathf.FloorToInt(falls / AntlionFallFrame));
+                if (frame != shown)
+                {
+                    shown = frame;
+                    renderer.sprite = frame < 0
+                        ? Sprites.Get($"antlion/{view}/J/{from}/{fromFrame}/{AntlionPose.Die}/{AntlionFallsInto}/{-frame}of{joints}/{phase}", () => AntlionArt.DrawJoint(view, from, fromFrame, AntlionPose.Die, AntlionFallsInto, -frame, joints, phase), AntlionPivot)
+                        : Sprites.Get($"antlion/{view}/{AntlionPose.Die}/{frame}/{phase}", () => AntlionArt.Draw(view, AntlionPose.Die, frame, phase), AntlionPivot);
+                    // Sand thrown up as it thrashes, and pouring in after it as it goes down.
+                    if (frame == 5 || frame == 8)
+                    {
+                        Hear(Sound.Dig, at, 0.9f);
+                        Chips(at + new Vector3(0, 0.7f, 0), Vector3.up, FxRamp.Sand, 9, 30, 220);
+                        if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.25f);
+                    }
+                    else if (frame == 15) Hear(Sound.Tunnel, at, 0.8f);
+                    if (frame > 12 && frame < frames - 2)
+                    {
+                        var side = (Vector3)(Random.insideUnitCircle.normalized * 1.6f);
+                        side.y *= 0.5f;
+                        Chips(at + new Vector3(0, 0.7f, 0) + side, -side, FxRamp.Sand, 2, 18, 30);
+                    }
+                }
+                renderer.color = new Color(1, 1, 1, Mathf.Clamp01(1 - (falls - sinks) / AntlionFallFades));
+                return true;
+            }
+            fall = new BossFall { Renderer = renderer, Goes = Goes };
+            Goes();
+            Hear(Sound.AntlionShears, at, 1);
+            if (Settings.ScreenShake && Feel.HitStop) _hitStop = Mathf.Max(_hitStop, 0.18f);
+            if (Settings.ScreenShake) _shake = Mathf.Max(_shake, 0.45f);
+            ScreenFlash(new Color(1, 1, 1, 0.35f), 0.15f);
         }
 
         // While it winds up: sand trickles and skips round it, swirls up as it rears for the sandstorm, pours into the

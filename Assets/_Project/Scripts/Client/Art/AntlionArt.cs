@@ -43,6 +43,10 @@ namespace Game.Client
         Heave,
         // Its finisher broken: thrown out of the sand on its side of the slope.
         Broken,
+        // Struck as it lies there; turning where it lies; and its end (AntlionArt.Motion.cs).
+        Flinch,
+        Shuffle,
+        Die,
     }
 
     // The antlion of the sand cave (2026-11-27): a pit-trap larva with a banded abdomen and two great sickle jaws. Its
@@ -90,6 +94,8 @@ namespace Game.Client
             public float TipAX, TipAY, TipBX, TipBY, AwayAX, AwayAY, AwayBX, AwayBY;
             public float MiddleX, HalfWidth;
             public Part[] Order;
+            // Where the thorax begins behind and ends before, along the way it faces.
+            public float HindAt, ForeAt;
         }
 
         static readonly Dictionary<BossView, ViewData> Views = new Dictionary<BossView, ViewData>();
@@ -179,6 +185,14 @@ namespace Game.Client
                     }
             data.MiddleX = (left + right) / 2f;
             data.HalfWidth = (right - left) / 2f + 3;
+            (data.HindAt, data.ForeAt) = (float.MaxValue, float.MinValue);
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    if (data.Parts[x, y] != Part.Thorax) continue;
+                    float at = x * data.AheadX + y * data.AheadY;
+                    (data.HindAt, data.ForeAt) = (System.Math.Min(data.HindAt, at), System.Math.Max(data.ForeAt, at));
+                }
             // Far parts first: from the front the head and jaws are nearest the viewer, from behind the abdomen.
             data.Order = view == BossView.Back || view == BossView.BackSide
                 ? new[] { Part.JawA, Part.JawB, Part.Head, Part.LegA, Part.LegB, Part.Thorax, Part.Abdomen }
@@ -189,23 +203,26 @@ namespace Game.Client
 
         // ---- A pose: the head thrust ahead along the body (pixels) and raised; the jaws open (degrees, below 0 clamped
         // shut); the abdomen carried ahead, raised and swollen; each side's legs stepped ahead and lifted; the body
-        // squashed (below 0) or stretched, sunk into the sand (pixels), shaken; how much sand it throws. ----
+        // squashed (below 0) or stretched, sunk into the sand (pixels), shaken; how much sand it throws; tipped, the head up
+        // out of the sand and the abdomen down in it (pixels, below 0 head down); and the sand heaped up over it (0 to 1)
+        // instead of the hollow it went down in. ----
 
         struct Pose
         {
-            public float HeadAhead, HeadUp, Open, AbdAhead, AbdUp, Swell, StepA, StepB, Lift, Stretch, Sink, Shake, Sand;
+            public float HeadAhead, HeadUp, Open, AbdAhead, AbdUp, Swell, StepA, StepB, Lift, Stretch, Sink, Shake, Sand, Tip, Heap;
         }
 
         static Pose P(float headAhead = 0, float headUp = 0, float open = 0, float abdAhead = 0, float abdUp = 0, float swell = 0,
-            float stepA = 0, float stepB = 0, float lift = 0, float stretch = 0, float sink = 0, float shake = 0, float sand = 0) =>
+            float stepA = 0, float stepB = 0, float lift = 0, float stretch = 0, float sink = 0, float shake = 0, float sand = 0, float tip = 0, float heap = 0) =>
             new Pose
             {
                 HeadAhead = headAhead, HeadUp = headUp, Open = open, AbdAhead = abdAhead, AbdUp = abdUp, Swell = swell,
-                StepA = stepA, StepB = stepB, Lift = lift, Stretch = stretch, Sink = sink, Shake = shake, Sand = sand,
+                StepA = stepA, StepB = stepB, Lift = lift, Stretch = stretch, Sink = sink, Shake = shake, Sand = sand, Tip = tip, Heap = heap,
             };
 
-        static readonly Pose Rest = P(open: 4);
-        // How deep it lies between its blows.
+        // Lying in wait between its blows: sunk to its back, the head and the jaws on the sand. Made anew each time it is
+        // asked for: the poses of the other files begin from it, and which file's fields are made first is not known.
+        static Pose Rest => P(1, 0, 18, sink: IdleSink, tip: 4);
         const float IdleSink = 11;
 
         static Pose Lerp(Pose a, Pose b, float u)
@@ -213,7 +230,7 @@ namespace Game.Client
             float L(float x, float y) => x + (y - x) * u;
             return P(L(a.HeadAhead, b.HeadAhead), L(a.HeadUp, b.HeadUp), L(a.Open, b.Open), L(a.AbdAhead, b.AbdAhead), L(a.AbdUp, b.AbdUp),
                 L(a.Swell, b.Swell), L(a.StepA, b.StepA), L(a.StepB, b.StepB), L(a.Lift, b.Lift), L(a.Stretch, b.Stretch), L(a.Sink, b.Sink),
-                L(a.Shake, b.Shake), L(a.Sand, b.Sand));
+                L(a.Shake, b.Shake), L(a.Sand, b.Sand), L(a.Tip, b.Tip), L(a.Heap, b.Heap));
         }
 
         // Key poses at times 0..1, eased in and out between each pair.
@@ -275,104 +292,114 @@ namespace Game.Client
 
         // ---- The wind-ups' last poses, and the blows out of them. ----
 
-        // Head reared back and up, the jaws spread as wide as they go, the abdomen braced behind.
-        static readonly Pose Gaped = P(-4, 10, 38, abdAhead: -3, abdUp: 3, swell: 0.08f, stepA: -2, stepB: -2, stretch: 0.12f);
-        // The head shoved down into the sand ahead, jaws shut, sand heaped on them.
-        static readonly Pose Scooped = P(3, -5, -6, abdAhead: 1, abdUp: 1, stepA: 1, stepB: 1, stretch: -0.06f);
+        // Head reared back and up out of the sand, the jaws spread as wide as they go, the abdomen braced down in it.
+        static readonly Pose Gaped = P(-4, 8, 40, abdAhead: -3, swell: 0.06f, stepA: -2, stepB: -2, stretch: 0.06f, sink: 8, tip: 11);
+        // The head shoved down into the sand ahead, jaws shut, sand heaped on them, the abdomen up behind.
+        static readonly Pose Scooped = P(4, -4, -6, abdAhead: 1, abdUp: 1, stepA: 1, stepB: 1, stretch: -0.04f, sink: 12, tip: -8);
         // The body rocking low, the legs raking: the abdomen pumping.
-        static readonly Pose Dug = P(1, -3, 8, abdUp: 1, swell: 0.08f, stretch: -0.08f, sink: 4);
+        static readonly Pose Dug = P(1, -2, 8, swell: 0.08f, stretch: -0.05f, sink: 15, tip: -4);
         // Head low and far ahead, half in the sand.
-        static readonly Pose Plowed = P(5, -6, 10, abdAhead: 2, stepA: 2, stepB: -2, stretch: -0.1f, sink: 2);
-        // Down to the jaws.
-        static readonly Pose Dived = P(2, -3, -4, stretch: -0.05f, sink: 38);
+        static readonly Pose Plowed = P(5, -5, 10, abdAhead: 2, stepA: 2, stepB: -2, stretch: -0.06f, sink: 12, tip: -5);
+        // Under, but for the tips of the jaws.
+        static Pose Dived => Running(0);
         // Sunk to the middle, jaws wide, the sand round it starting to turn.
-        static readonly Pose Sunk = P(0, 2, 30, swell: 0.04f, sink: 18, shake: 0.5f);
+        static readonly Pose Sunk = P(0, 2, 32, swell: 0.04f, sink: 19, shake: 0.5f, tip: 7);
         // Reared up on the abdomen: head and jaws high and wide, the front legs off the sand.
-        static readonly Pose Reared = P(-2, 12, 30, abdAhead: -3, abdUp: -1, stepA: 1, stepB: 1, lift: 4, stretch: 0.12f);
+        static readonly Pose Reared = P(-2, 12, 32, abdAhead: -3, abdUp: -1, stepA: 1, stepB: 1, lift: 2, stretch: 0.1f, sink: 5, tip: 14);
         // Jaws thrown open to both sides, head low between them.
-        static readonly Pose Spreaded = P(-1, -2, 52, abdAhead: -1, swell: 0.04f, stepA: -1, stepB: 1, stretch: -0.05f);
+        static readonly Pose Spreaded = P(-2, 1, 54, abdAhead: -1, swell: 0.04f, stepA: -1, stepB: 1, stretch: -0.02f, sink: 9, tip: 6);
         // Gone under entirely.
-        static readonly Pose Submerged = P(0, 2, 6, sink: 42, shake: 0.5f);
+        static readonly Pose Submerged = P(0, 2, 6, sink: 44, shake: 0.5f, heap: 0.2f);
         // Flat on the sand, the legs out to both sides, the jaws hanging open.
         static readonly Pose Fallen = P(4, -5, 36, abdAhead: 1, abdUp: -1, swell: 0.05f, stepA: 3, stepB: -3, stretch: -0.12f);
-        static readonly Pose RoarTop = P(-2, 9, 46, abdAhead: -2, swell: 0.06f, lift: 3, stretch: 0.08f, shake: 0.6f, sand: 0.3f);
+        static readonly Pose RoarTop = P(-2, 9, 48, abdAhead: -2, swell: 0.06f, lift: 1, stretch: 0.08f, shake: 0.6f, sand: 0.3f, sink: 5, tip: 13);
 
-        // Out of the wind-up: a lunge too fast to see, the jaws snapping shut on the sand ahead and clamped there.
+        // Out of the wind-up: a lunge too fast to see, the jaws snapping shut on the sand ahead and clamped there. Each
+        // blow comes back a little past where it will lie, and settles.
         static readonly (Pose[] Frames, Stage[] Stages) SnapBlow = Expand(Gaped,
-            (Stage.Swing, 3, P(7, -2, 12, abdAhead: 2, stepA: 2, stepB: 2, stretch: -0.06f)),
-            (Stage.Strike, 1, P(9, -4, -8, abdAhead: 3, stepA: 2, stepB: 2, stretch: -0.1f, sand: 0.6f)),
-            (Stage.Rebound, 1, P(8, -3, -6, abdAhead: 3, stepA: 2, stepB: 2, stretch: -0.07f)),
-            (Stage.Held, 3, P(8, -3, -6, abdAhead: 3, stepA: 2, stepB: 2, stretch: -0.07f)),
-            (Stage.Pull, 2, P(4, 0, 4, abdAhead: 1, stepA: 1, stepB: 1)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 3, P(7, 0, 14, abdAhead: 2, stepA: 2, stepB: 2, stretch: -0.04f, sink: 8, tip: 2)),
+            (Stage.Strike, 1, P(10, -3, -8, abdAhead: 3, stepA: 2, stepB: 2, stretch: -0.08f, sink: 9, tip: -3, sand: 0.6f)),
+            (Stage.Rebound, 1, P(8, -2, -6, abdAhead: 3, stepA: 2, stepB: 2, stretch: -0.05f, sink: 10, tip: -2)),
+            (Stage.Held, 3, P(8.5f, -2.5f, -8, abdAhead: 2, stepA: 1, stepB: 1, stretch: -0.06f, sink: 11, tip: -4)),
+            (Stage.Pull, 2, P(4, 2, 8, abdAhead: 1, stepA: 1, stepB: 1, sink: 10, tip: 3)),
+            (Stage.Recover, 3, P(0, 1.5f, 24, abdAhead: -0.5f, sink: 10, tip: 6)),
+            (Stage.Recover, 3, Rest));
 
         // Jerked up and back: the sand on its head thrown ahead in a jet.
         static readonly (Pose[] Frames, Stage[] Stages) FlickBlow = Expand(Scooped,
-            (Stage.Swing, 2, P(0, 4, 6, abdAhead: 0, stretch: 0.02f)),
-            (Stage.Strike, 1, P(-3, 9, 14, abdAhead: -1, stretch: 0.06f, sand: 1)),
-            (Stage.Rebound, 1, P(-2, 7, 10, stretch: 0.04f, sand: 0.5f)),
-            (Stage.Held, 2, P(-2, 6, 8, stretch: 0.03f)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Swing, 2, P(0, 4, 6, sink: 9, tip: 4)),
+            (Stage.Strike, 1, P(-3, 9, 14, abdAhead: -1, stretch: 0.05f, sink: 7, tip: 13, sand: 1)),
+            (Stage.Rebound, 1, P(-3, 7, 18, stretch: 0.03f, sink: 8, tip: 10, sand: 0.5f)),
+            (Stage.Held, 2, P(-2, 5, 22, stretch: 0.02f, sink: 9, tip: 9)),
+            (Stage.Recover, 4, P(2, -1, 13, sink: 12, tip: 2)),
+            (Stage.Recover, 3, Rest));
 
         // A great toss: the head flung up from deep in the sand, sand thrown high to fall far off.
         static readonly (Pose[] Frames, Stage[] Stages) TossBlow = Expand(Dug,
-            (Stage.Swing, 3, P(2, 6, 12, abdUp: 1, stretch: 0.04f, sink: 2)),
-            (Stage.Strike, 1, P(-2, 13, 20, abdAhead: -2, stretch: 0.1f, sand: 1)),
-            (Stage.Rebound, 1, P(-1, 10, 16, abdAhead: -1, stretch: 0.07f, sand: 0.5f)),
-            (Stage.Held, 2, P(-1, 9, 14, stretch: 0.06f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 3, P(2, 6, 12, stretch: 0.03f, sink: 10, tip: 5)),
+            (Stage.Strike, 1, P(-2, 12, 24, abdAhead: -2, stretch: 0.09f, sink: 5, tip: 14, sand: 1)),
+            (Stage.Rebound, 1, P(-2, 10, 28, abdAhead: -1, stretch: 0.06f, sink: 6, tip: 12, sand: 0.5f)),
+            (Stage.Held, 2, P(-1, 7, 26, stretch: 0.04f, sink: 8, tip: 10)),
+            (Stage.Recover, 5, P(2, -1.5f, 12, stretch: -0.02f, sink: 12.5f, tip: 1)),
+            (Stage.Recover, 3, Rest));
 
         // Driven ahead through the sand, the head ploughing a furrow.
         static readonly (Pose[] Frames, Stage[] Stages) GougeBlow = Expand(Plowed,
-            (Stage.Swing, 3, P(9, -6, 4, abdAhead: 4, stepA: 3, stepB: 3, stretch: -0.1f, sink: 2)),
-            (Stage.Strike, 1, P(11, -6, 0, abdAhead: 5, stepA: -2, stepB: 3, stretch: -0.12f, sink: 2, sand: 1)),
-            (Stage.Rebound, 1, P(10, -5, 2, abdAhead: 4, stretch: -0.1f, sink: 2, sand: 0.5f)),
-            (Stage.Held, 2, P(10, -5, 2, abdAhead: 4, stretch: -0.1f, sink: 2)),
-            (Stage.Pull, 2, P(5, -2, 4, abdAhead: 2, sink: 1)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 3, P(9, -4, 4, abdAhead: 4, stepA: 3, stepB: 3, stretch: -0.06f, sink: 11, tip: -4)),
+            (Stage.Strike, 1, P(11, -4, 0, abdAhead: 5, stepA: -2, stepB: 3, stretch: -0.08f, sink: 10, tip: -3, sand: 1)),
+            (Stage.Rebound, 1, P(10, -3, 2, abdAhead: 4, stretch: -0.06f, sink: 10, tip: -2, sand: 0.5f)),
+            (Stage.Held, 2, P(9, -3, 4, abdAhead: 4, stretch: -0.05f, sink: 11, tip: -2)),
+            (Stage.Pull, 2, P(5, 0, 10, abdAhead: 2, sink: 11, tip: 2)),
+            (Stage.Recover, 3, P(0, 1, 22, sink: 10, tip: 5.5f)),
+            (Stage.Recover, 3, Rest));
 
-        // Up out of the sand where the run ends, the jaws snapping.
+        // Up out of the sand where the run ends: the jaws first, wide, then the head, and the back after it.
         static readonly (Pose[] Frames, Stage[] Stages) EmergeBlow = Expand(Dived,
-            (Stage.Swing, 4, P(4, 6, 30, stretch: 0.06f, sink: 8)),
-            (Stage.Strike, 1, P(5, 8, -4, stretch: 0.08f, sand: 1)),
-            (Stage.Rebound, 1, P(4, 5, 0, stretch: 0.03f, sand: 0.5f)),
-            (Stage.Held, 2, P(3, 3, 0)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Swing, 4, P(3, 6, 38, sink: 17, tip: 16, heap: 0.35f)),
+            (Stage.Strike, 1, P(4, 9, 6, stretch: 0.06f, sink: 5, tip: 14, sand: 1)),
+            (Stage.Rebound, 1, P(4, 6, -4, stretch: 0.03f, sink: 7, tip: 10, sand: 0.5f)),
+            (Stage.Held, 2, P(3, 3, 8, sink: 9, tip: 6)),
+            (Stage.Recover, 4, P(1, -1, 24, stretch: -0.02f, sink: 12.5f, tip: 2)),
+            (Stage.Recover, 3, Rest));
 
         // The sand churned out from it: the jaws thrashing, the body shaking, then up out of it.
         static readonly (Pose[] Frames, Stage[] Stages) ChurnBlow = Expand(Sunk,
-            (Stage.Swing, 2, P(2, 0, 6, sink: 16, shake: 1)),
-            (Stage.Strike, 1, P(0, 3, 36, swell: 0.08f, sink: 16, shake: 1, sand: 1)),
-            (Stage.Rebound, 1, P(1, 1, 10, sink: 16, shake: 1, sand: 0.6f)),
-            (Stage.Held, 2, P(0, 2, 26, sink: 15, shake: 1, sand: 0.4f)),
-            (Stage.Pull, 5, P(0, 1, 10, sink: 6)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 2, P(2, 0, 6, sink: 18, shake: 1, tip: 2)),
+            (Stage.Strike, 1, P(0, 4, 38, swell: 0.08f, sink: 15, shake: 1, tip: 10, sand: 1)),
+            (Stage.Rebound, 1, P(1, 1, 10, sink: 16, shake: 1, tip: 5, sand: 0.6f)),
+            (Stage.Held, 2, P(0, 3, 28, sink: 15, shake: 1, tip: 8, sand: 0.4f)),
+            (Stage.Pull, 5, P(1, 1, 8, sink: 13, tip: 3)),
+            (Stage.Recover, 3, P(1, 0.5f, 23, sink: 10, tip: 5)),
+            (Stage.Recover, 3, Rest));
 
         // Down from high, the whole front crashing onto the sand.
         static readonly (Pose[] Frames, Stage[] Stages) CrashBlow = Expand(Reared,
-            (Stage.Swing, 3, P(4, 2, 20, abdAhead: 0, stretch: -0.02f)),
-            (Stage.Strike, 1, P(6, -5, 4, abdAhead: 2, abdUp: 1, stepA: 2, stepB: 2, stretch: -0.16f, sand: 1)),
-            (Stage.Rebound, 1, P(5, -3, 6, abdAhead: 2, stepA: 2, stepB: 2, stretch: -0.1f, sand: 0.5f)),
-            (Stage.Held, 3, P(5, -3, 6, abdAhead: 2, stepA: 2, stepB: 2, stretch: -0.1f)),
-            (Stage.Pull, 2, P(2, -1, 5, abdAhead: 1, stepA: 1, stepB: 1)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Swing, 3, P(4, 3, 20, stretch: 0, sink: 6, tip: 5)),
+            (Stage.Strike, 1, P(7, -4, 4, abdAhead: 2, abdUp: 1, stepA: 2, stepB: 2, stretch: -0.14f, sink: 8, tip: -5, sand: 1)),
+            (Stage.Rebound, 1, P(5, -2, 6, abdAhead: 2, stepA: 2, stepB: 2, stretch: -0.07f, sink: 9, tip: -3, sand: 0.5f)),
+            (Stage.Held, 3, P(5, -3, 10, abdAhead: 1, stepA: 2, stepB: 2, stretch: -0.09f, sink: 11, tip: -4)),
+            (Stage.Pull, 2, P(2, 1, 12, abdAhead: 1, stepA: 1, stepB: 1, sink: 10.5f, tip: 3)),
+            (Stage.Recover, 4, P(0.5f, 1, 22, stretch: 0.01f, sink: 10, tip: 5.5f)),
+            (Stage.Recover, 3, Rest));
 
         // The jaws clapped shut on the sand: it sprays out to all four sides.
         static readonly (Pose[] Frames, Stage[] Stages) ClapBlow = Expand(Spreaded,
-            (Stage.Swing, 2, P(2, -3, 20, abdAhead: 0, stretch: -0.06f)),
-            (Stage.Strike, 1, P(4, -5, -10, abdAhead: 1, stretch: -0.12f, sand: 1)),
-            (Stage.Rebound, 1, P(3, -4, -6, abdAhead: 1, stretch: -0.09f, sand: 0.5f)),
-            (Stage.Held, 3, P(3, -4, -6, abdAhead: 1, stretch: -0.09f)),
-            (Stage.Pull, 2, P(1, -1, 2)),
-            (Stage.Recover, 6, Rest));
+            (Stage.Swing, 2, P(2, 0, 22, stretch: -0.03f, sink: 9, tip: 3)),
+            (Stage.Strike, 1, P(5, -2, -12, abdAhead: 1, stretch: -0.1f, sink: 9, tip: -1, sand: 1)),
+            (Stage.Rebound, 1, P(3, -1, -5, abdAhead: 1, stretch: -0.05f, sink: 10, tip: 1, sand: 0.5f)),
+            (Stage.Held, 3, P(3.5f, -2, -9, abdAhead: 1, stretch: -0.06f, sink: 11, tip: -1)),
+            (Stage.Pull, 2, P(1, 1, 6, sink: 11, tip: 4)),
+            (Stage.Recover, 3, P(1, 0.5f, 24, sink: 10, tip: 5)),
+            (Stage.Recover, 3, Rest));
 
-        // Up through the floor: the jaws first, then the whole body flung clear of the sand.
+        // Up through the floor: the jaws first, then the whole body flung clear of the sand, and back down into it.
         static readonly (Pose[] Frames, Stage[] Stages) EruptBlow = Expand(Submerged,
-            (Stage.Swing, 3, P(2, 6, 40, sink: 18)),
-            (Stage.Strike, 1, P(2, 10, 24, lift: 4, stretch: 0.12f, sand: 1)),
-            (Stage.Rebound, 3, P(1, 6, 10, lift: 2, stretch: 0.05f, sand: 0.6f)),
-            (Stage.Held, 2, P(1, 3, 6, stretch: -0.06f)),
-            (Stage.Recover, 8, Rest));
+            (Stage.Swing, 3, P(2, 6, 42, sink: 18, tip: 16)),
+            (Stage.Strike, 1, P(2, 10, 26, lift: 4, stretch: 0.12f, tip: 14, sand: 1)),
+            (Stage.Rebound, 3, P(1, 6, 34, lift: 2, stretch: 0.05f, sink: 2, tip: 10, sand: 0.6f)),
+            (Stage.Held, 2, P(2, 0, 8, stretch: -0.07f, sink: 8, tip: 0)),
+            (Stage.Recover, 5, P(1, 1, 23, sink: 9.5f, tip: 6)),
+            (Stage.Recover, 3, Rest));
 
         static (Pose[] Frames, Stage[] Stages)? BlowOf(AntlionPose pose) => pose switch
         {
@@ -393,21 +420,21 @@ namespace Game.Client
         // ---- The entrance: buried at the bottom of its pit, the jaw tips showing; it flicks sand out twice, bursts up
         // and shakes itself off, the jaws snapping. ----
 
-        static readonly Pose Buried = P(1, 2, 16, sink: 40);
-        static readonly Pose Peek = P(2, 3, 24, sink: 38);
-        static readonly Pose PeekFlick = P(-1, 8, 14, sink: 38, sand: 1);
+        static readonly Pose Buried = P(1, 2, 16, sink: 40, tip: 14);
+        static readonly Pose Peek = P(2, 3, 24, sink: 38, tip: 15);
+        static readonly Pose PeekFlick = P(-1, 8, 14, sink: 37, tip: 18, sand: 1);
         static readonly (Pose[] Frames, Stage[] Stages) Entrance = Expand(Buried,
             (Stage.Slow, 6, Peek),
             (Stage.Slow, 2, PeekFlick),
             (Stage.Slow, 4, Peek),
             (Stage.Slow, 2, PeekFlick),
-            (Stage.Slow, 6, P(2, 0, 8, sink: 40, shake: 1)),
-            (Stage.Swing, 3, P(3, 8, 36, sink: 12)),
-            (Stage.Strike, 1, P(2, 12, 30, lift: 3, stretch: 0.1f, sand: 1)),
-            (Stage.Rebound, 3, P(1, 6, 14, lift: 1, stretch: 0.03f, sand: 0.5f)),
-            (Stage.Slow, 6, P(0, 2, 6, shake: 1)),
-            (Stage.Slow, 3, P(3, 0, 34)),
-            (Stage.Strike, 1, P(5, -2, -8, abdAhead: 1, stretch: -0.06f)),
+            (Stage.Slow, 6, P(2, 0, 8, sink: 41, shake: 1, tip: 12)),
+            (Stage.Swing, 3, P(3, 8, 36, sink: 14, tip: 15)),
+            (Stage.Strike, 1, P(2, 12, 30, lift: 3, stretch: 0.1f, tip: 14, sand: 1)),
+            (Stage.Rebound, 3, P(1, 6, 14, lift: 1, stretch: 0.03f, sink: 2, tip: 8, sand: 0.5f)),
+            (Stage.Slow, 6, P(0, 2, 6, shake: 1, sink: 6, tip: 5)),
+            (Stage.Slow, 3, P(-1, 3, 38, sink: 8, tip: 8)),
+            (Stage.Strike, 1, P(5, -1, -8, abdAhead: 1, stretch: -0.05f, sink: 9, tip: 0)),
             (Stage.Slow, 8, Rest));
 
         static readonly Pose[] EnterFrames = Prepend(Buried, Entrance.Frames);
@@ -440,20 +467,23 @@ namespace Game.Client
 
         public static int FramesOf(AntlionPose pose) => pose switch
         {
-            AntlionPose.Idle => 6,
+            AntlionPose.Idle => IdleFrames,
             AntlionPose.Walk => 8,
             AntlionPose.Gape => 12,
             AntlionPose.Scoop => 10,
             AntlionPose.Dig => 12,
             AntlionPose.Plow => 10,
-            AntlionPose.Dive => 18,
+            AntlionPose.Dive => 12,
             AntlionPose.Burrow => 6,
-            AntlionPose.Sink => 12,
-            AntlionPose.Rear => 14,
-            AntlionPose.Spread => 12,
-            AntlionPose.Submerge => 20,
+            AntlionPose.Sink => 11,
+            AntlionPose.Rear => 12,
+            AntlionPose.Spread => 11,
+            AntlionPose.Submerge => 14,
             AntlionPose.Haul => HaulFrames,
             AntlionPose.Broken => BrokenFall + 6,
+            AntlionPose.Flinch => 4,
+            AntlionPose.Shuffle => 4,
+            AntlionPose.Die => 28,
             AntlionPose.Roar => RoarRise + 4,
             _ => BlowOf(pose)?.Frames.Length ?? 4,
         };
@@ -499,52 +529,34 @@ namespace Game.Client
             switch (pose)
             {
                 case AntlionPose.Idle:
-                    // Lying in wait: sunk in the sand to its back, breathing through the abdomen, the jaws set wide and
-                    // twitching.
-                    return P(1 + 0.5f * s, 0, 16 + 5 * System.Math.Max(0, s), swell: 0.03f * (1 + c) / 2, sink: IdleSink);
+                    return Waiting(f);
                 case AntlionPose.Walk:
                     // The legs either side stepping in turn, the body carried between them.
                     return P(1 + 0.5f * c, 0.5f * s, 4 + 2 * c, abdAhead: 0.5f * s, stepA: 2.5f * s, stepB: -2.5f * s, lift: System.Math.Abs(s));
-                case AntlionPose.Gape:
-                    return Keys(t, (0, Rest), (0.4f, P(-3, 5, 28, abdAhead: -1, abdUp: 1, swell: 0.03f, stepA: -1, stepB: -1, stretch: 0.05f)), (0.8f, Gaped), (1, Gaped));
-                case AntlionPose.Scoop:
-                    return Keys(t, (0, Rest), (0.4f, P(2, -2, 0, stretch: -0.02f)), (1, Scooped));
-                case AntlionPose.Dig:
-                {
-                    // Rocking side to side as the legs rake, sinking deeper.
-                    var rock = P(1, -3, 8, abdUp: 1, swell: 0.08f * (1 + s) / 2, stepA: 2 * s, stepB: -2 * s, stretch: -0.08f, sink: 4 * t, shake: 0.6f);
-                    return Keys(t, (0, Rest), (0.25f, Lerp(Rest, rock, 0.6f)), (1, rock));
-                }
-                case AntlionPose.Plow:
-                    return Keys(t, (0, Rest), (0.45f, P(2, -3, 8, abdAhead: 1, stretch: -0.04f)), (1, Plowed));
                 case AntlionPose.Dive:
-                    // Head first into the sand, the abdomen last.
-                    return Keys(t, (0, Rest), (0.3f, P(3, -4, 0, abdUp: 2, stretch: -0.06f, sink: 6)), (1, Dived));
+                    return Going(t);
                 case AntlionPose.Burrow:
-                    // Running under the sand: only the jaw tips cutting through it.
-                    return P(2, -3 + 0.5f * s, -2 + 3 * c, sink: 40 + s, shake: 1, sand: 0.4f);
-                case AntlionPose.Sink:
-                    return Keys(t, (0, Rest), (0.4f, P(0, 0, 14, sink: 8, shake: 0.3f)), (1, Sunk));
-                case AntlionPose.Rear:
-                    return Keys(t, (0, Rest), (0.4f, P(-1, 5, 16, abdAhead: -1, stretch: 0.05f)), (1, Reared));
-                case AntlionPose.Spread:
-                    return Keys(t, (0, Rest), (0.45f, P(-1, 0, 30, stretch: -0.02f)), (1, Spreaded));
-                case AntlionPose.Submerge:
-                    return Keys(t, (0, Rest), (0.35f, P(2, -3, 0, stretch: -0.05f, sink: 14)), (1, Submerged));
-                case AntlionPose.Haul:
-                    return Haul(t);
+                    return Running(cycle);
+                case AntlionPose.Flinch:
+                    return Struck(f);
+                case AntlionPose.Shuffle:
+                    // The legs either side pushing in turn, a little of the sand going with it.
+                    return P(0, 0.5f, 15 + 3 * c, stepA: 2.5f * s, stepB: -2.5f * s, sink: IdleSink + 0.5f, tip: 4 + c, sand: 0.1f);
+                case AntlionPose.Die:
+                    return Dying(t);
                 case AntlionPose.Broken:
                 {
-                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(-3, 8, 40, abdAhead: -2, lift: 3, stretch: 0.08f, sand: 0.8f)), (0.35f, P(-1, 5, 46, lift: 4, shake: 0.6f)), (0.75f, P(5, -6, 30, abdAhead: 2, abdUp: -1, stepA: 3, stepB: -3, stretch: -0.15f, sand: 0.7f)), (1, Fallen));
+                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, P(-3, 8, 40, abdAhead: -2, lift: 3, stretch: 0.08f, tip: 8, sand: 0.8f)), (0.35f, P(-1, 5, 46, lift: 4, shake: 0.6f)), (0.75f, P(5, -6, 30, abdAhead: 2, abdUp: -1, stepA: 3, stepB: -3, stretch: -0.15f, sand: 0.7f)), (1, Fallen));
                     // Heaving for breath, the abdomen going and the head not.
                     float breath = (float)System.Math.Sin((f - BrokenFall) / 6f * 2 * System.Math.PI);
                     return P(4, -5, 36 + 2 * breath, abdAhead: 1, abdUp: -1, swell: 0.05f + 0.05f * breath, stepA: 3, stepB: -3, stretch: -0.12f);
                 }
                 case AntlionPose.Roar:
-                    if (f < RoarRise) return Keys(f / (float)RoarRise, (0, Rest), (0.5f, P(-1, 4, 24, stretch: 0.03f)), (1, RoarTop));
-                    return Lerp(RoarTop, P(-2, 9 + s, 40 + 6 * s, abdAhead: -2, swell: 0.06f, lift: 3, stretch: 0.08f, shake: 1, sand: 0.3f), 1);
+                    if (f < RoarRise) return Through((f + 1) / (float)RoarRise, new[] { (0, Rest), (0.3f, P(3, -3, 2, stretch: -0.05f, sink: 14, tip: -4)), (1, RoarTop) });
+                    return Lerp(RoarTop, P(-2, 9 + s, 40 + 6 * s, abdAhead: -2, swell: 0.06f, lift: 1, stretch: 0.08f, shake: 1, sand: 0.3f, sink: 5, tip: 13 + s), 1);
                 default:
                 {
+                    if (WindsUp(pose)) return Winding(pose, f);
                     var blow = BlowOf(pose);
                     return blow == null ? Rest : blow.Value.Frames[f];
                 }
@@ -578,10 +590,11 @@ namespace Game.Client
             return joints;
         }
 
-        static PixelImage Render(BossView view, AntlionPose pose, int frame, int phase, out Joints joints)
+        static PixelImage Render(BossView view, AntlionPose pose, int frame, int phase, out Joints joints) => Render(view, PoseOf(pose, frame), frame, phase, out joints);
+
+        static PixelImage Render(BossView view, Pose p, int frame, int phase, out Joints joints)
         {
             var data = ViewOf(view);
-            var p = PoseOf(pose, frame);
             var image = data.Image;
             var canvas = new PixelImage(Width, Height);
             joints = new Joints { Top = int.MaxValue, Left = int.MaxValue, Bottom = -1, Right = -1 };
@@ -596,6 +609,12 @@ namespace Game.Client
             int ground = Headroom + Ground;
             // The head moves less than the pose says, so the thorax between it and the abdomen can still join them.
             float head = p.HeadAhead * 0.75f, up = p.HeadUp * 0.6f;
+            // Tipped, it is seen to only from the side: end on, the head and the tail lie over one another.
+            float tip = p.Tip * (1 - 0.72f * System.Math.Abs(data.AheadY));
+            // Its neck bends only so far, seen end on less yet: past that the head stays with the body.
+            float bends = 9 - 5 * System.Math.Abs(data.AheadY);
+            float raised = head * ay - up + tip * Tipped(Part.Head) - (p.AbdAhead * ay - p.AbdUp + tip * Tipped(Part.Abdomen));
+            float stays = raised < -bends ? -bends - raised : raised > bends ? bends - raised : 0;
             (int X, int Y) Offset(Part part)
             {
                 float x = 0, y = 0;
@@ -605,7 +624,7 @@ namespace Game.Client
                     case Part.JawA:
                     case Part.JawB:
                         x = head * ax;
-                        y = head * ay - up;
+                        y = head * ay - up + stays;
                         break;
                     case Part.Abdomen:
                         x = p.AbdAhead * ax;
@@ -619,18 +638,41 @@ namespace Game.Client
                         x = p.StepB * ax;
                         y = p.StepB * ay - p.Lift * 0.5f;
                         break;
-                    case Part.Thorax:
-                        x = (head * 0.55f + p.AbdAhead * 0.3f) * ax;
-                        y = (head * 0.55f + p.AbdAhead * 0.3f) * ay - up * 0.55f;
-                        break;
                 }
-                return (R(x) + shake, R(y) - lift);
+                return (R(x) + shake, R(y + tip * Tipped(part)) - lift);
             }
+            // The thorax gives between the two it joins: its fore end goes with the head and its hind end with the abdomen,
+            // so tipped and reared the body bends there and does not come apart.
+            (int X, int Y) Bend(int x, int y)
+            {
+                float along = (x * data.AheadX + y * data.AheadY - data.HindAt) / System.Math.Max(1, data.ForeAt - data.HindAt);
+                float hx = head * ax, hy = head * ay - up + stays + tip * Tipped(Part.Head);
+                float tx = p.AbdAhead * ax, ty = p.AbdAhead * ay - p.AbdUp + tip * Tipped(Part.Abdomen);
+                return (R(tx + (hx - tx) * along) + shake, R(ty + (hy - ty) * along) - lift);
+            }
+            // The sand is a floor seen from above: what lies nearer the viewer goes into it lower on the screen, and the
+            // jaws lie on it.
+            int sunk = R(p.Sink), buried = System.Math.Min(sunk, ShadowRise);
+            int sandLine = ground - buried, down = System.Math.Max(0, sunk - ShadowRise);
+            float bury = buried / (float)ShadowRise;
+            int LineOf(Part part) => sandLine + R(bury * (part switch
+            {
+                Part.Head => 7 * data.AheadY,
+                Part.JawA or Part.JawB => 7 * data.AheadY + 4 * System.Math.Max(0, 1 - down / 12f),
+                Part.Abdomen => -4 * data.AheadY,
+                Part.Thorax => 5 * System.Math.Max(0, data.AheadY),
+                _ => 0,
+            }));
+            // Seen from the front or the side, the jaws (and from the front the head) come out over the near edge of the hollow.
+            bool Over(Part part) => (part == Part.JawA || part == Part.JawB) && data.AheadY > -0.3f ||
+                p.Heap <= 0.05f && (part == Part.Head && data.AheadY > 0.3f || part == Part.Thorax && data.AheadY > 0.6f);
+            var parts = new Part[Width, Height];
+            var painting = Part.None;
             // Put a pixel of the picture on the canvas, the rows scaled toward the ground by the squash.
             void Put(float x, float y, Rgba c)
             {
                 int cx = R(x) + Margin, cy = R(ground - (ground - (y + Headroom)) * stretch);
-                if (canvas.Inside(cx, cy)) canvas[cx, cy] = c;
+                if (canvas.Inside(cx, cy)) (canvas[cx, cy], parts[cx, cy]) = (c, painting);
             }
             // The abdomen swells about its middle.
             float swellX = 0, swellY = 0;
@@ -651,6 +693,7 @@ namespace Game.Client
             foreach (var part in data.Order)
             {
                 var (dx, dy) = Offset(part);
+                painting = part;
                 bool jaw = part == Part.JawA || part == Part.JawB;
                 if (jaw)
                 {
@@ -688,6 +731,12 @@ namespace Game.Client
                             py = swellY + (y - swellY) * (1 + p.Swell);
                         }
                         var c = image[x, y];
+                        if (part == Part.Thorax)
+                        {
+                            (dx, dy) = Bend(x, y);
+                            // Bent long, it fills in behind itself.
+                            Put(px + dx, py + dy + 1, c);
+                        }
                         Put(px + dx, py + dy, c);
                         if (swells && p.Swell > 0.04f) Put(px + dx + 1, py + dy, c);
                     }
@@ -701,7 +750,7 @@ namespace Game.Client
                 {
                     var part = data.Parts[x, y];
                     if (part != Part.Abdomen && part != Part.Thorax && part != Part.Head) continue;
-                    int cx = R(x) + Margin + shake, cy = R(ground - (ground - (y - lift + Headroom)) * stretch);
+                    int cx = x + (part == Part.Thorax ? Bend(x, y) : Offset(part)).X + Margin, cy = R(ground - (ground - (y + (part == Part.Thorax ? Bend(x, y) : Offset(part)).Y + Headroom)) * stretch);
                     for (int oy = -1; oy <= 1; oy++)
                         if (canvas.Inside(cx, cy + oy)) rest[cx, cy + oy] = true;
                 }
@@ -713,37 +762,62 @@ namespace Game.Client
             // Sunk into the sand: everything below the sand line is gone, a crater rim round where it went down. The
             // line rises from its feet to its shadow's middle (ShadowRise); deeper, it stays there and the body goes down
             // through it (2026-11-29: the hole rose with the body to the top of its back and floated over its shadow).
+            // It never leaves its pit: reared or thrown up, its body is still down in the hollow.
+            if (p.Sink >= 1.5f)
+            {
+                int low = 0;
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++)
+                        if (canvas[x, y].A > 0 && (parts[x, y] == Part.Thorax || parts[x, y] == Part.Abdomen || parts[x, y] == Part.Head && data.AheadY > 0.3f)) low = y;
+                down = System.Math.Max(down, sandLine + 2 - low);
+            }
             var result = new PixelImage(Width, Height);
-            int sunk = R(p.Sink);
-            int sandLine = ground - System.Math.Min(sunk, ShadowRise);
-            int down = System.Math.Max(0, sunk - ShadowRise);
             joints.HeadY += down;
             float middle = data.MiddleX + Margin + shake;
-            // The rim shows once it is well in, and widens as it goes deeper.
-            bool rim = p.Sink >= 6;
-            float half = data.HalfWidth * System.Math.Min(1, 0.45f + p.Sink / 40);
-            if (rim) Rim(result, middle, sandLine, half, false);
-            for (int y = 0; y < Height; y++)
-                for (int x = 0; x < Width; x++)
-                {
-                    var c = canvas[x, y];
-                    if (c.A == 0) continue;
-                    int to = y + down;
-                    if (p.Sink > 0.5f && to > sandLine || to >= Height) continue;
-                    result[x, to] = c;
-                    joints.Top = System.Math.Min(joints.Top, to);
-                    joints.Bottom = System.Math.Max(joints.Bottom, to);
-                    joints.Left = System.Math.Min(joints.Left, x);
-                    joints.Right = System.Math.Max(joints.Right, x);
-                }
-            if (rim) Rim(result, middle, sandLine, half, true);
+            // The rim shows as soon as it is in, and widens as it goes deeper.
+            bool rim = p.Sink >= 1.5f;
+            float half = data.HalfWidth * System.Math.Min(1, 0.36f + p.Sink / 30);
+            if (rim) Rim(result, middle, sandLine, half, false, p.Heap);
+            var found = joints;
+            void Lay(bool over)
+            {
+                for (int y = 0; y < Height; y++)
+                    for (int x = 0; x < Width; x++)
+                    {
+                        var c = canvas[x, y];
+                        if (c.A == 0 || Over(parts[x, y]) != over) continue;
+                        int to = y + down, line = LineOf(parts[x, y]);
+                        if (to >= Height || p.Sink > 0.5f && to > line) continue;
+                        result[x, to] = c;
+                        // The sand lies up against what goes into it out here.
+                        if (over && p.Sink > 0.5f && to == line && y + 1 < Height && canvas[x, y + 1].A > 0)
+                        {
+                            result[x, to] = SandLight;
+                            if (to + 1 < Height) result[x, to + 1] = SandShade;
+                        }
+                        found.Top = System.Math.Min(found.Top, to);
+                        found.Bottom = System.Math.Max(found.Bottom, to);
+                        found.Left = System.Math.Min(found.Left, x);
+                        found.Right = System.Math.Max(found.Right, x);
+                    }
+            }
+            Lay(false);
+            if (rim) Rim(result, middle, sandLine, half, true, p.Heap);
+            Lay(true);
+            joints = found;
             if (p.Sand > 0.05f) Sand(result, joints.HeadX, joints.HeadY, ax, ay, p.Sand, frame);
             return result;
         }
 
         // The crater's rim: the far half behind the body, the near half over where the body goes into the sand.
-        static void Rim(PixelImage image, float middle, int line, float half, bool near)
+        static void Rim(PixelImage image, float middle, int line, float half, bool near, float heap)
         {
+            // Heaped over it, the hollow is filled: a low hill of sand, lit from above.
+            if (heap > 0.05f)
+            {
+                if (near) Heaped(image, middle, line, half, heap);
+                return;
+            }
             float rx = half + 4, ry = 5 + half * 0.22f;
             for (int y = (int)(line - ry - 2); y <= line + ry + 2; y++)
                 for (int x = (int)(middle - rx - 2); x <= middle + rx + 2; x++)

@@ -77,22 +77,20 @@ namespace Game.Client
         const float StaysDown = 0.3f;
 
         // Stretched out up the slope, the jaws wide and flat on the sand, the front legs hooked in it.
-        static readonly Pose Reached = P(9, -3, 40, abdAhead: 3, abdUp: -1, stepA: 3, stepB: 3, stretch: -0.1f, sink: 2);
+        static readonly Pose Reached = P(9, -1, 42, abdAhead: 3, stepA: 3, stepB: 3, stretch: -0.06f, sink: 10, tip: 2);
         // Dragged back from there, low, the sand it caught heaped before it.
-        static readonly Pose Raked = P(-3, -3, 14, abdAhead: -3, abdUp: 2, swell: 0.05f, stepA: -3, stepB: -2, stretch: 0.02f, sink: 3, sand: 0.4f);
+        static readonly Pose Raked = P(-3, -1, 12, abdAhead: -3, abdUp: 1, swell: 0.05f, stepA: -3, stepB: -2, sink: 13, tip: -2, sand: 0.4f);
 
         // Hauled back with everything: the abdomen dug in, the head thrown up over the sand coming down.
         static readonly (Pose[] Frames, Stage[] Stages) HeaveBlow = Expand(Reached,
-            (Stage.Swing, 3, P(-2, -4, 24, abdAhead: -2, stepA: -2, stepB: -2, stretch: -0.02f, sink: 3)),
-            (Stage.Strike, 1, P(-7, 8, 10, abdAhead: -5, abdUp: -2, swell: 0.08f, stepA: -3, stepB: -3, stretch: 0.1f, sink: 2, sand: 1)),
-            (Stage.Rebound, 1, P(-6, 5, 16, abdAhead: -4, abdUp: -1, swell: 0.04f, stepA: -3, stepB: -3, stretch: 0.06f, sink: 2, sand: 0.6f)),
-            (Stage.Held, 2, P(-6, 4, 14, abdAhead: -4, stepA: -2, stepB: -2, stretch: 0.05f, sink: 1)),
-            (Stage.Recover, 7, Rest));
+            (Stage.Swing, 3, P(-2, -1, 24, abdAhead: -2, stepA: -2, stepB: -2, sink: 12, tip: 0)),
+            (Stage.Strike, 1, P(-7, 9, 10, abdAhead: -5, abdUp: -2, swell: 0.08f, stepA: -3, stepB: -3, stretch: 0.08f, sink: 8, tip: 12, sand: 1)),
+            (Stage.Rebound, 1, P(-6, 6, 18, abdAhead: -4, abdUp: -1, swell: 0.04f, stepA: -3, stepB: -3, stretch: 0.05f, sink: 9, tip: 9, sand: 0.6f)),
+            (Stage.Held, 2, P(-5, 4, 22, abdAhead: -3, stepA: -2, stepB: -2, stretch: 0.03f, sink: 10, tip: 7)),
+            (Stage.Recover, 4, P(2, -1, 14, abdAhead: 0.5f, stepA: 0.5f, stepB: 0.5f, sink: 12.5f, tip: 2)),
+            (Stage.Recover, 3, Rest));
 
-        // Two rakes, the second further and slower, ending stretched out for the haul.
         const int HaulFrames = 16;
-
-        static Pose Haul(float t) => Keys(t, (0, Rest), (0.2f, Lerp(Rest, Reached, 0.8f)), (0.4f, Raked), (0.72f, Reached), (0.84f, P(8, -4, 34, abdAhead: 2, stepA: 2, stepB: 3, stretch: -0.1f, sink: 3, shake: 0.5f)), (1, Reached));
 
         // A beat's name without the number that tells it from another of the same kind.
         public static string BeatName(string beat) => beat.TrimEnd('1', '2', '3', '4', '5', '6', '7', '8', '9');
@@ -147,8 +145,7 @@ namespace Game.Client
                 if (now >= from)
                 {
                     (pose, stroke) = (WindUpOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / (next.Lands - swing - from) * count), 0, count - 1);
+                    frame = WindFrame(pose, (now - from) / (next.Lands - swing - from), now);
                     return true;
                 }
             }
