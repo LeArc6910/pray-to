@@ -362,6 +362,9 @@ namespace Game.Client
                     var palm = FireMageHand("pillar_down", c, HeroArt.FireMageHold.Left);
                     float px = palm.X, py = palm.Y - 1;
                     const float struck = 0.07f, up = 0.57f;
+                    // The fire held in the palm on its way down, before it is put in.
+                    if (t < struck)
+                        for (int i = 0; i < 3; i++) FireMageLick(o, 10 + 5 * U(t, 0, struck) - 2 * Math.Abs(i - 1), i + (int)(t * 40), px + (i - 1) * 4, py + 9 * (1 - U(t, 0, struck)), 90 + (1 - i) * 26);
                     if (In(t, struck, 1.1f))
                     {
                         // The floor split along the way it went, glowing from beneath.
