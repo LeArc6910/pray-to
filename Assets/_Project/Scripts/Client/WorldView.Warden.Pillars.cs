@@ -47,7 +47,9 @@ namespace Game.Client
             public float Angle, Half, Turned, Born, Kicked = -1, Strained = -1, Heaved;
             // Which side of itself it last went to, seen along it.
             public int Side = 1;
-            public bool Seen, Up, Going;
+            public bool Seen, Up;
+            // Since when it no longer lies there.
+            public float Gone = -1;
 
             public Vector3 Way => new Vector3(Mathf.Cos(Angle * Mathf.Deg2Rad), Mathf.Sin(Angle * Mathf.Deg2Rad), 0);
             public Vector3 Foot => At - Way * Half;
@@ -329,15 +331,15 @@ namespace Game.Client
                 // Broken under its fists, or crumbled away in its own time.
                 // The blow that broke it is told of only after this is drawn, so what broke it is known a frame later.
                 var log = _wardenLying[id];
-                if (!log.Going)
+                if (log.Gone < 0)
                 {
-                    log.Going = true;
+                    log.Gone = Time.time;
                     continue;
                 }
                 _wardenLying.Remove(id);
                 Object.Destroy(log.Shaft.gameObject);
                 Object.Destroy(log.Head.gameObject);
-                bool broken = Time.time - _wardenBroke < 0.5f;
+                bool broken = log.Gone - _wardenBroke < 0.5f;
                 AddBossFx(BossFx.WardenShattered, log.At, new BossContext { Dir = log.Angle, Size = 2 * log.Half * Ppu, Big = broken, Seed = id & 0xFFFF });
                 if (broken) WardenShatters++;
                 if (broken ? KyleOnce(_wardenStruck, -1, 0.2f) : KyleOnce(_wardenStruck, -2, 0.5f)) Hear(Sound.WardenShatter, log.At, broken ? 1 : 0.35f);

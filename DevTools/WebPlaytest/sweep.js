@@ -3116,9 +3116,13 @@ async function spider(browser) {
     // And the ring a common attack now chains on (B5b follow) gone too, so a mark seen below is this attack's own.
     await game.until(t => !((t.marksShown || 0) > 0), 3000, game.state);
     await game.send(`heal 100000; boss silk_mother use ${attack}`);
-    await game.wait(Math.round(telegraph * 600));
+    if (attack === 'web_burst') {
+      const named = await game.until(t => (t.nameWritten || t.finisherStage === 'gather') && !t.finisherShown, 2500, game.state);
+      check(!!named, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${named ? named.finisherStage : '없음'})`);
+      await game.until(t => (t.marksShown || 0) > 0, 2500, game.state);
+    }
+    else await game.wait(Math.round(telegraph * 600));
     const s = await game.state();
-    if (attack === 'web_burst') check((s.nameWritten || s.finisherStage === 'gather') && !s.finisherShown, `그물 폭발: 제 자리로 바뀌고 이름 글자가 뜬다 (${s.finisherStage})`);
     const shots = attack === 'venom_spit' || attack === 'brood';
     if (!shots) check(((s.marksShown || 0) > 0) === marked, `${name}: 전조 동안 바닥 표시 ${marked ? '있음' : '없음'} (표시 ${s.marksShown})`);
     check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
