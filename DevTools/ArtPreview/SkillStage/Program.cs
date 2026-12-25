@@ -58,6 +58,11 @@ namespace Game.Client
                 bool far = data.Classes.Skills.Any(s => s.Id == id && s.IsUltimate);
                 int wide = far ? 320 : 256, narrow = far ? 180 : 144;
                 var clock = Stopwatch.StartNew();
+                // Nothing of the skill filmed before is left standing, and the clock and the dice start over: the same film whether
+                // the skill is asked for alone or among others.
+                Scene.Clear();
+                Time.time = 0;
+                UnityEngine.Random.InitState(1);
                 var stage = new Stage(data, classId, portrait ? narrow : wide, portrait ? wide : narrow);
                 var film = stage.Film(id);
                 if (sheet) Sheet(film, stage.Width, stage.Height, every, options, Path.Combine(folder, id + ".png"));
@@ -285,6 +290,8 @@ namespace Game.Client
             // The one skill known alone, so it is in the first slot (or is the ultimate).
             World.RestoreSkills(_player, _data.Classes, new[] { (id, 5) });
             _player.Mana = 9999;
+            // And what the class saves up for its skills. The other rules' values are a state, not a store.
+            if (_player.Mechanic is { Id: ClassMechanics.Rage or ClassMechanics.Souls or ClassMechanics.Ki or ClassMechanics.Sand } store) _player.MechanicValue = store.Max;
             _player.UltimateCooldown = 0;
             foreach (var known in _player.Skills) _player.ClearCooldown(known);
             int slot = _player.Skills.ToList().IndexOf(skill);

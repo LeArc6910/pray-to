@@ -303,6 +303,9 @@ namespace UnityEngine
     {
         internal static readonly List<Renderer> Renderers = new List<Renderer>();
 
+        // Takes everything off, for a new world to be drawn where another was.
+        public static void Clear() => Renderers.Clear();
+
         // The camera's view, pixels rows from the top. What is laid on the picture itself and not in the world (the orders
         // from held on) was placed for a camera this far from this one.
         public static Color32[] Draw(Camera camera, int width, int height, float pixelsPerUnit, int held = int.MaxValue, Vector3 from = default)
