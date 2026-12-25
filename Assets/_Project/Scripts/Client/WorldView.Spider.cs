@@ -74,19 +74,65 @@ namespace Game.Client
             return false;
         }
 
+        // What she was doing a frame ago (Docs/BossMotion.md).
+        sealed class SpiderMotion : BossMotion
+        {
+            public int Id, Phase = 1, Turns;
+            public float StruckAt = -99, SteppedAt = -99, Feet, Strode, Walked;
+        }
+
+        SpiderMotion _spiderMotion;
+
+        // The few frames of a pose that others are gone to and from, so that there are not too many pictures between.
+        static int SpiderLeaves(SpiderPose pose, int frame) => pose switch
+        {
+            SpiderPose.Idle => 0,
+            SpiderPose.Walk or SpiderPose.Rush => frame / 3 * 3,
+            SpiderPose.Hang => frame / 6 * 6 + 2,
+            _ when SpiderArt.WindsUp(pose) && frame < SpiderArt.FramesOf(pose) - 2 => frame / 3 * 3,
+            _ => frame,
+        };
+
+        // The frame between her last pose and this one to draw, if any. held: a blow falling, drawn as it is.
+        // soon: the frame the pose will have come to meanwhile, and room: how many there is time for.
+        static int SpiderJoint(SpiderMotion m, SpiderPose pose, int frame, bool held, int soon, int room)
+        {
+            if (held) m.Joints = 0;
+            var last = m.Pose < 0 ? pose : (SpiderPose)m.Pose;
+            bool windsUp = SpiderArt.WindsUp(pose);
+            bool runsOn = held || last == pose && (SpiderArt.GoesRound(pose) || frame >= m.Frame || windsUp && frame >= SpiderArt.FramesOf(pose) - 2 || pose is SpiderPose.Screech or SpiderPose.Broken && frame >= m.Frame - 6)
+                || pose == SpiderPose.Flinch && last == SpiderPose.Idle && m.Frame % 12 < 4 || pose == SpiderPose.Idle && last == SpiderPose.Flinch;
+            int step = JointStep(m, (int)pose, frame, runsOn, m.Pose < 0 ? 0 : SpiderLeaves(last, m.Frame), SpiderLeaves(pose, soon), SpiderArt.JointsBetween);
+            // No more of them than there is time for before the next thing she does.
+            if (!runsOn && m.Joints > room) m.Joints = room;
+            return m.Joints == 0 ? 0 : step;
+        }
+
         // Its pose from what it is doing. A wind-up runs through the telegraph up to the swing, the swing fills the
         // moment before the strike, and the strike falls as the marks land (or, thrown, SpiderThrowAt of the way
         // through, the silk in the air for the rest); after it each frame of the blow for its own time, then rest.
         void AnimateSpider(Body body, Vec2 facing, bool dead, bool moving)
         {
+            var m = _spiderMotion = MotionOf<SpiderMotion>(body);
+            (m.Id, m.Feet) = (body.EntityId, body.Feet);
+            // The fall is drawn on its own (SpiderFalls), from the picture she had.
+            if (dead && m.Shown >= 0)
+            {
+                _bossesFelled.Add(body.EntityId);
+                if (body.Frame >= 0) return;
+            }
+            bool walks = Walks(body, m, moving);
+            m.Strode += Mathf.Max(0, body.Walked - m.Walked) / SpiderArt.StrideTiles(facing.X, facing.Y);
+            m.Walked = body.Walked;
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            int sector = Steady(m, facing);
             var pose = SpiderPose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 5) % SpiderArt.FramesOf(SpiderPose.Idle);
+            int frame = 0;
             float alpha = 1;
-            TrackSilkStrokes();
-            int Through(SpiderPose p, float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * SpiderArt.FramesOf(p)), 0, SpiderArt.FramesOf(p) - 1);
+            bool byStroke = false;
+            TrackSilkStrokes(facing);
+            int Through(SpiderPose p, float progress) => SpiderArt.WindsUp(p) ? SpiderArt.WindFrame(p, progress, 1, Time.time) : Mathf.Clamp(Mathf.FloorToInt(progress * SpiderArt.FramesOf(p)), 0, SpiderArt.FramesOf(p) - 1);
             if (dead)
             {
                 frame = 0;
@@ -128,12 +174,14 @@ namespace Game.Client
             else if ((body.BossState != BossState.Telegraph || attack?.Shape == AttackShape.Beats) && body.BossState != BossState.Dormant && SilkStrokePose(ref sector, ref pose, ref frame))
             {
                 // Drawn back and let go again for every beat (WorldView.SilkMother.cs).
+                byStroke = true;
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (walks && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
-                // Scuttling: a stride each way about every tile and a half.
+                // Scuttling: a stride each way for as far as her feet reach.
                 pose = SpiderPose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 26) % SpiderArt.FramesOf(pose);
+                if (m.Pose != (int)pose) m.Strode = 0;
+                frame = Mathf.FloorToInt(m.Strode * SpiderArt.FramesOf(pose)) % SpiderArt.FramesOf(pose);
             }
             else if (body.BossState == BossState.Telegraph && attack != null)
             {
@@ -167,6 +215,8 @@ namespace Game.Client
                         // When the strike falls: as the marks land, or earlier for what is thrown.
                         float strikeAt = Thrown(attack) ? telegraph * SpiderThrowAt : telegraph;
                         float wound = Mathf.Max(strikeAt * 0.5f, strikeAt - SpiderSwing(blow));
+                        // The beats that follow it are gone on to from there (WorldView.SilkMother.cs).
+                        if (strikeAt - since < 0.09f) StruckBySilk(body.BossSince + strikeAt, blow);
                         if (since < wound) (pose, frame) = (windUp, Through(windUp, since / wound));
                         else if (BlowFrame(blow, since - strikeAt, out int f)) (pose, frame) = (blow, f);
                         break;
@@ -200,15 +250,53 @@ namespace Game.Client
                     }
                 }
             }
-            // Struck while it stands: knocked back off its front feet for a moment.
-            if (pose == SpiderPose.Idle && !dead && body.HurtTime > 0 && body.BossState != BossState.Dormant)
-                (pose, frame) = (SpiderPose.Flinch, Mathf.Clamp(Mathf.FloorToInt((HurtSeconds - body.HurtTime) / 0.04f), 0, SpiderArt.FramesOf(SpiderPose.Flinch) - 1));
+            int strikes = SpiderArt.StrikeFrame(pose);
+            bool blows = strikes > 0, struck = blows && frame >= strikes, onThread = pose is SpiderPose.Glide or SpiderPose.Hang;
+            if (struck && (m.Pose != (int)pose || m.Frame < strikes)) m.StruckAt = Time.time;
+            // Round to it a sector at a time; at once only where a blow is already falling.
+            if (dead) sector = Mathf.Max(0, m.Shown);
+            else if (body.BossState == BossState.Dormant || pose == SpiderPose.Descend || m.Shown < 0) m.Shown = sector;
+            else sector = TurnTo(m, sector, blows || onThread || pose is SpiderPose.Spring or SpiderPose.Rush ? 0 : 1);
+            bool rests = pose == SpiderPose.Idle && !dead;
+            float breath = Breathes(m, rests, Time.time - m.StruckAt < 2.6f ? 2.4f : 4.2f);
+            if (rests)
+            {
+                if (m.TurningSince >= 0 || Time.time < m.TurnsOn)
+                {
+                    // Turning where she stands, on her feet and not on a spindle.
+                    pose = SpiderPose.Walk;
+                    if (Time.time - m.SteppedAt >= TurnSeconds / 2) (m.Turns, m.SteppedAt) = (m.Turns + 1, Time.time);
+                    frame = m.Turns % SpiderArt.FramesOf(pose);
+                }
+                else
+                {
+                    frame = Mathf.FloorToInt(breath * SpiderArt.FramesOf(pose)) % SpiderArt.FramesOf(pose);
+                    int knocked = Mathf.FloorToInt(SinceFlinch(m, body, 1.7f) / 0.03f);
+                    if (body.BossState != BossState.Dormant && knocked < SpiderArt.FramesOf(SpiderPose.Flinch)) (pose, frame) = (SpiderPose.Flinch, knocked);
+                }
+            }
 
             var (view, turned) = BossSectors[sector];
             _spiderSector = sector;
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int phase = m.Phase = Mathf.Clamp(body.BossPhase, 1, 3);
             body.SpiderAlpha = alpha;
-            int code = 600000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            // A blow right after another is gone to straight from it, with no swing of its own.
+            bool hurried = blows && frame == strikes - 1 && (m.Pose != (int)pose || m.Joints > 0 && m.To == (int)pose);
+            int soon = frame, room = 5;
+            if (m.Pose != (int)pose)
+            {
+                if (byStroke)
+                {
+                    room = 0;
+                    for (int n = 1; n <= 5 && SpiderArt.StrokeFrame(_silkStrokes, Time.time + n * JointSeconds, out var next, out int at, out _, out _) && next == pose && (struck || !blows || at < strikes); n++) (soon, room) = (at, n);
+                }
+                else if (pose == SpiderPose.Walk) soon = frame + 3;
+                else if (SpiderArt.WindsUp(pose)) soon = Mathf.Min(frame + 4, SpiderArt.FramesOf(pose) - 3);
+            }
+            int step = dead ? 0 : SpiderJoint(m, pose, frame, blows && !struck && !hurried || pose == SpiderPose.Descend, soon % SpiderArt.FramesOf(pose), room);
+            var (from, fromFrame, to, toFrame, joints) = ((SpiderPose)m.From, m.FromFrame, (SpiderPose)m.To, m.ToFrame, m.Joints);
+            string key = step > 0 ? $"spider/{view}/J/{from}/{fromFrame}/{to}/{toFrame}/{step}of{joints}/{phase}" : $"spider/{view}/{pose}/{frame}/{phase}";
+            int code = step > 0 ? JointCode(key) + (turned ? 1 : 0) : 600000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             // A foot coming down as it scuttles: a dry tick, now and then a puff.
             if (pose == SpiderPose.Walk && frame % 3 == 0 && body.SpiderStep != frame)
@@ -221,8 +309,7 @@ namespace Game.Client
             if (frame == 0 && (pose == SpiderPose.Bite || pose == SpiderPose.Stab || pose == SpiderPose.Slam)) Hear(Sound.Heavy, body.Position, 0.8f);
             if (frame == 0 && (pose == SpiderPose.Shoot || pose == SpiderPose.Spit)) Hear(Sound.Shoot, body.Position, 0.9f);
             body.Frame = code;
-            string key = $"spider/{view}/{pose}/{frame}/{phase}";
-            System.Func<PixelImage> draw = () => SpiderArt.Draw(view, pose, frame, phase);
+            System.Func<PixelImage> draw = () => step > 0 ? SpiderArt.DrawJoint(view, from, fromFrame, to, toFrame, step, joints, phase) : SpiderArt.Draw(view, pose, frame, phase);
             // Stood on the row under the middle of its body, above the room left for its nearest legs.
             var pivot = new Vector2(0.5f, SpiderArt.Floor / (float)SpiderArt.Height);
             body.Shape.sprite = Sprites.Get(key, draw, pivot);
@@ -234,9 +321,9 @@ namespace Game.Client
             // Where its mouth and spinnerets are from its middle, for what comes out of them.
             if (!_spiderPoints.TryGetValue(code, out var points))
             {
-                var joints = SpiderArt.JointsOf(view, pose, frame);
+                var at = step > 0 ? SpiderArt.JointsOfJoint(view, from, fromFrame, to, toFrame, step, joints) : SpiderArt.JointsOf(view, pose, frame);
                 Vector3 From(float x, float y) => new Vector3((turned ? -1 : 1) * (x - SpiderArt.Width / 2f), SpiderArt.Height - 1 - SpiderArt.Floor - y, 0) / Sprites.PixelsPerUnit;
-                _spiderPoints[code] = points = (From(joints.MouthX, joints.MouthY), From(joints.SpinX, joints.SpinY));
+                _spiderPoints[code] = points = (From(at.MouthX, at.MouthY), From(at.SpinX, at.SpinY));
             }
             (body.SpiderMouth, body.SpiderSpinneret) = points;
         }
@@ -794,6 +881,9 @@ namespace Game.Client
             public bool Demon;
             // The void devourer's (WorldView.VoidDevourer.cs), with its picture.
             public Whale Whale;
+            // The silk mother's: the pose it begins from, of which phase, and how many frames there are between.
+            public SpiderPose From;
+            public int FromFrame, Phase = 3, Joints;
         }
 
         readonly System.Collections.Generic.List<Fall> _falls = new System.Collections.Generic.List<Fall>();
@@ -801,11 +891,25 @@ namespace Game.Client
         void SpiderFalls(Vector3 at)
         {
             var (view, turned) = BossSectors[_spiderSector];
+            var m = _spiderMotion;
+            if (m != null)
+            {
+                // Where her feet are drawn while she lives, and no grey picture of her beside it.
+                at.y -= m.Feet;
+                _bossesFelled.Add(m.Id);
+            }
             var renderer = Renderer(_root.transform, "Fallen spider", null, Color.white);
             renderer.transform.localPosition = at;
             renderer.sortingOrder = FootOrder(at.y);
             renderer.flipX = turned;
-            _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned });
+            var fall = new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned };
+            if (m != null && m.Pose >= 0)
+            {
+                (fall.From, fall.FromFrame) = m.Joints > 0 ? ((SpiderPose)m.From, m.FromFrame) : ((SpiderPose)m.Pose, m.Frame);
+                fall.Phase = m.Phase;
+                fall.Joints = Mathf.Max(3, SpiderArt.JointsBetween((int)fall.From, fall.FromFrame, (int)SpiderPose.Die, FallsInto));
+            }
+            _falls.Add(fall);
             // Its last screech; ichor and silk thrown out of it; the room jolts.
             Hear(Sound.Hiss, at, 1);
             Splat(at + new Vector3(0, 0.6f, 0), 1.6f, false);
@@ -815,6 +919,9 @@ namespace Game.Client
         }
 
         const float FallFrameSeconds = 0.07f;
+        // The frame of it she is come to from whatever she was doing, and how long a frame between takes.
+        const int FallsInto = 3;
+        const float FallJointSeconds = 0.04f;
         const float FallLie = 1.2f;
         const float FallFade = 1.0f;
 
@@ -873,7 +980,7 @@ namespace Game.Client
                     if (!UpdateWraithFall(fall)) _falls.RemoveAt(i);
                     continue;
                 }
-                float age = Time.time - fall.Since;
+                float age = Time.time - fall.Since - fall.Joints * FallJointSeconds + (fall.Joints > 0 ? FallsInto * FallFrameSeconds : 0);
                 int frames = SpiderArt.FramesOf(SpiderPose.Die);
                 float curled = frames * FallFrameSeconds;
                 if (age > curled + FallLie + FallFade)
@@ -882,12 +989,16 @@ namespace Game.Client
                     _falls.RemoveAt(i);
                     continue;
                 }
-                int frame = Mathf.Min(frames - 1, Mathf.FloorToInt(age / FallFrameSeconds));
+                int step = Mathf.FloorToInt((Time.time - fall.Since) / FallJointSeconds) + 1;
+                bool joins = step <= fall.Joints;
+                int frame = joins ? -1 - step : Mathf.Clamp(Mathf.FloorToInt(age / FallFrameSeconds), 0, frames - 1);
                 if (frame != fall.Frame)
                 {
                     fall.Frame = frame;
-                    var view = fall.View;
-                    fall.Renderer.sprite = Sprites.Get($"spider/{view}/{SpiderPose.Die}/{frame}/3", () => SpiderArt.Draw(view, SpiderPose.Die, frame, 3), new Vector2(0.5f, SpiderArt.Floor / (float)SpiderArt.Height));
+                    var (view, from, fromFrame, joints, phase) = (fall.View, fall.From, fall.FromFrame, fall.Joints, fall.Phase);
+                    fall.Renderer.sprite = joins
+                        ? Sprites.Get($"spider/{view}/J/{from}/{fromFrame}/{SpiderPose.Die}/{FallsInto}/{step}of{joints}/{phase}", () => SpiderArt.DrawJoint(view, from, fromFrame, SpiderPose.Die, FallsInto, step, joints, phase), new Vector2(0.5f, SpiderArt.Floor / (float)SpiderArt.Height))
+                        : Sprites.Get($"spider/{view}/{SpiderPose.Die}/{frame}/{phase}", () => SpiderArt.Draw(view, SpiderPose.Die, frame, phase), new Vector2(0.5f, SpiderArt.Floor / (float)SpiderArt.Height));
                     // Twitching as it curls: a last drop of venom now and then.
                     if (frame % 5 == 4) Drip(fall.Renderer.transform.localPosition + new Vector3(0, 0.5f, 0), VenomColor);
                 }

@@ -11,7 +11,8 @@ namespace Game.Client
         public readonly float Shown, Lands;
         public readonly SpiderPose Blow;
         // The way she turns for it; none for one all round her. And where it begins and ends, for one she goes by herself.
-        public readonly Game.Core.Vec2 Way, From, To;
+        public readonly Game.Core.Vec2 From, To;
+        public Game.Core.Vec2 Way;
 
         public SpiderStroke(int cause, int beat, float shown, float lands, SpiderPose blow, Game.Core.Vec2 way, Game.Core.Vec2 from, Game.Core.Vec2 to) =>
             (Cause, Beat, Shown, Lands, Blow, Way, From, To) = (cause, beat, shown, lands, blow, way, from, to);
@@ -56,8 +57,8 @@ namespace Game.Client
 
         // The frame of being hauled up in which she hangs clear of the floor, all her legs folded under the thread.
         public static readonly int HangFrame = FramesOf(SpiderPose.Rise) / 3;
-        // How long she takes up onto it, a frame of her run along a thread, and one of her braking after.
-        const float UpSeconds = 0.18f, RunFrame = 0.04f, SkidFrame = 0.045f;
+        // How long she takes up onto it, and a frame of her braking after a thread.
+        const float UpSeconds = 0.18f, SkidFrame = 0.045f;
 
         static SpiderPose WindUpOf(SpiderPose blow) => blow switch
         {
@@ -74,6 +75,7 @@ namespace Game.Client
         public static bool StrokeFrame(IReadOnlyList<SpiderStroke> strokes, float now, out SpiderPose pose, out int frame, out SpiderStroke stroke, out float hang)
         {
             hang = 0;
+            int Wound(SpiderPose up, float begins, float ends) => WindFrame(up, (now - begins) / Math.Max(0.01f, ends - begins), ends - begins, now);
             SpiderStroke last = null, next = null;
             foreach (var one in strokes)
             {
@@ -91,11 +93,11 @@ namespace Game.Client
                 if (hung) from = last.Lands;
                 if (next.Blow == SpiderPose.Rush && now >= from)
                 {
-                    // Low over the thread, then off down it, all eight feet running along it.
+                    // Low over the thread, then off down it with her legs folded.
                     stroke = next;
                     float off = next.Lands - Game.Core.World.GlideSeconds;
-                    if (now >= off) (pose, frame) = (SpiderPose.Rush, (int)((now - off) / RunFrame) % FramesOf(SpiderPose.Rush));
-                    else (pose, frame) = (SpiderPose.Crouch, Along(SpiderPose.Crouch, (now - from) / Math.Max(0.01f, off - from)));
+                    if (now >= off) (pose, frame) = (SpiderPose.Glide, Along(SpiderPose.Glide, (now - off) / Game.Core.World.GlideSeconds));
+                    else (pose, frame) = (SpiderPose.Crouch, Wound(SpiderPose.Crouch, from, off));
                     return true;
                 }
                 if (next.Blow == SpiderPose.Rise || next.Blow == SpiderPose.Land)
@@ -111,14 +113,20 @@ namespace Game.Client
                             float fallen = (now - next.Lands + drop) / drop;
                             (pose, frame, hang) = (SpiderPose.Land, Math.Clamp((int)(fallen * StrikeFrame(SpiderPose.Land)), 0, StrikeFrame(SpiderPose.Land) - 1), 1 - fallen);
                         }
-                        else if (hung || now >= off) (pose, frame, hang) = (SpiderPose.Rise, HangFrame, 1);
+                        else if (hung || now >= off) (pose, frame, hang) = (SpiderPose.Hang, HangFrameOf(next.Blow == SpiderPose.Rise ? (now - off) / Game.Core.World.SwingSeconds : 0, hung ? now - last.Lands : 9, now), 1);
                         else if (now >= up) (pose, frame, hang) = (SpiderPose.Rise, Math.Min(HangFrame, (int)((now - up) / Math.Max(0.01f, off - up) * (HangFrame + 1))), (now - up) / Math.Max(0.01f, off - up));
-                        else (pose, frame) = (SpiderPose.Gather, Along(SpiderPose.Gather, (now - from) / Math.Max(0.01f, up - from)));
+                        else (pose, frame) = (SpiderPose.Gather, Wound(SpiderPose.Gather, from, up));
                         return true;
                     }
                 }
                 int strike = StrikeFrame(next.Blow);
                 float swing = Math.Min(strike * FrameSeconds(next.Blow, 0), 0.5f * (next.Lands - from));
+                if (strike > 0 && now >= from && next.Lands - swing - from < 0.1f)
+                {
+                    // Too soon for drawing back: straight on to it.
+                    (pose, frame, stroke) = (next.Blow, strike - 1, next);
+                    return true;
+                }
                 if (strike > 0 && swing > 0 && now >= next.Lands - swing)
                 {
                     (pose, stroke) = (next.Blow, next);
@@ -128,8 +136,7 @@ namespace Game.Client
                 if (now >= from)
                 {
                     (pose, stroke) = (WindUpOf(next.Blow), next);
-                    int count = FramesOf(pose);
-                    frame = Math.Clamp((int)((now - from) / Math.Max(0.01f, next.Lands - swing - from) * count), 0, count - 1);
+                    frame = Wound(pose, from, next.Lands - swing);
                     return true;
                 }
             }
@@ -138,8 +145,11 @@ namespace Game.Client
                 float left = now - last.Lands;
                 if (last.Blow == SpiderPose.Rise && left < StaysDown)
                 {
-                    // The last of her swings, and nothing after it: let down again.
-                    (pose, frame, stroke, hang) = (SpiderPose.Rise, HangFrame, last, 1 - left / StaysDown);
+                    // The last of her swings, and nothing after it: let down again, the legs opening for the floor.
+                    float down = left / StaysDown;
+                    int opens = StrikeFrame(SpiderPose.Land);
+                    (pose, frame) = down < 0.6f ? (SpiderPose.Hang, HangFrameOf(0, left, now)) : (SpiderPose.Land, Math.Min(opens - 1, (int)((down - 0.6f) / 0.4f * opens)));
+                    (stroke, hang) = (last, 1 - down * down);
                     return true;
                 }
                 if (last.Blow == SpiderPose.Rush && left < SkidFrame * FramesOf(SpiderPose.Skid))
@@ -147,11 +157,13 @@ namespace Game.Client
                     (pose, frame, stroke) = (SpiderPose.Skid, (int)(left / SkidFrame), last);
                     return true;
                 }
-                for (int f = StrikeFrame(last.Blow); f < FramesOf(last.Blow); f++)
+                var blow = last.Blow;
+                if (blow == SpiderPose.Rise) (blow, left) = (SpiderPose.Land, left - StaysDown);
+                for (int f = StrikeFrame(blow); blow != SpiderPose.Rush && f < FramesOf(blow); f++)
                 {
-                    left -= FrameSeconds(last.Blow, f);
+                    left -= FrameSeconds(blow, f);
                     if (left >= 0) continue;
-                    (pose, frame, stroke) = (last.Blow, f, last);
+                    (pose, frame, stroke) = (blow, f, last);
                     return true;
                 }
             }
