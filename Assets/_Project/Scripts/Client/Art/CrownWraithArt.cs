@@ -562,7 +562,8 @@ namespace Game.Client
 
         // ---- Drawing. ----
 
-        static int R(float v) => (int)System.Math.Round(v);
+        // Halves go up, never to the nearest even: a body half a pixel off would lose every other row.
+        static int R(float v) => (int)System.Math.Floor(v + 0.5f);
 
         static bool Same(Rgba a, Rgba b) => a.R == b.R && a.G == b.G && a.B == b.B;
 
