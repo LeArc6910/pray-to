@@ -1996,9 +1996,9 @@ async function review2(browser) {
   await calm(game);
   const cocoons = (await game.state()).gimmickThings;
   await game.send('heal 100000; clear; boss crystal_queen use shard_hail');
-  s = (await game.until(t => t.orderMarks === 6 && t.crystals >= 6, 4000)) || await game.state();
-  check(s.gimmickThings === 0 && s.orderMarks === 6 && s.crystals === 6,
-    `왕관의 별자리: 고치가 남은 채 깨어나도 수정 여섯이 선다 (고치 ${cocoons} → ${s.gimmickThings}, 터짐 ${s.orderMarks}, 수정 ${s.crystals})`);
+  s = (await game.until(t => t.orderMarks === 6 && t.gimmickThings === 0, 4000)) || await game.state();
+  check(s.gimmickThings === 0 && s.orderMarks === 6 && s.crystals >= 5,
+    `왕관의 별자리: 고치가 남은 채 깨어나도 수정이 고리에 선다, 여왕 몸 밑 자리만 빈다 (고치 ${cocoons} → ${s.gimmickThings}, 터짐 ${s.orderMarks}, 수정 ${s.crystals})`);
   await calm(game);
   await game.send('heal 100000; boss crystal_queen breakcrystals');
   await calm(game);
@@ -2015,9 +2015,9 @@ async function review2(browser) {
   await hold(game, 1500);
   await game.send('heal 100000; boss crystal_queen breakcrystals');
   await calm(game);
-  await game.send('heal 100000; clear; boss crystal_queen use prison');
-  await game.until(t => t.crystals >= 4, 6000);
-  await calm(game);
+  await game.send('heal 100000; clear; boss crystal_queen breakcrystals; boss crystal_queen use prison');
+  // Broken as soon as the ring stands: ten seconds on it has gone of itself, and those broken would be others.
+  const ring = ((await game.until(t => t.crystals >= 6, 6000)) || await game.state()).crystals;
   await game.send('heal 100000; boss crystal_queen breakcrystals 2');
   await game.wait(300);
   const left = (await game.state()).crystals;
@@ -2025,7 +2025,7 @@ async function review2(browser) {
   await game.wait(400);
   s = await game.state();
   // Of the prison's six only the two broken stay empty: one gone of itself rises again (2026-12-25, World.RaiseRing).
-  check(s.orderMarks === 4, `왕관의 별자리: 부순 둘만 터지지 않는다 (남은 수정 ${left}, 터짐 ${s.orderMarks})`);
+  check(s.orderMarks === 4, `왕관의 별자리: 부순 둘만 터지지 않는다 (고리 ${ring}, 남은 수정 ${left}, 터짐 ${s.orderMarks})`);
   await game.shot('review2-hail-broken', '왕관의 별자리: 둘을 부숴 터짐이 줄었다(시계 1/4)');
   await game.send('timescale 1');
   await game.context.close();
