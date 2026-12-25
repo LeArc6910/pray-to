@@ -1,0 +1,21 @@
+# The words that turned the hydra and the red dragon (comfy.py edit), 2026-12-26. Which base made which view: Docs/ArtSources.md
+
+## hup
+K="The body is a long low horizontal lizard body on four sprawling legs with clawed feet flat on the ground, one tail, a row of short dark spikes along the spine. The three long necks rise up high from the shoulders in an S curve, spread apart like a fan, the heads held high above the body, never touching the ground. Exactly three heads on three separate necks, clear gaps between them. Same green spotted scales, pale green throats, yellow eyes, colors and pixel art style, camera slightly above, plain light grey background, whole body in the picture."
+front) P="Show the same three-headed lizard from the front, walking straight toward the viewer: front legs near the viewer on both sides of the chest, the low body and tail behind it, all three raised heads looking toward the viewer with open fanged jaws.";;
+fl) P="Show the same three-headed lizard in front three-quarter view, walking toward the lower left: chest and front legs near the viewer at the lower left, the low body and tail going back to the upper right, all three raised heads looking to the lower left with open fanged jaws.";;
+back) P="Show the same three-headed lizard from directly behind, walking away from the viewer: the tail and hind legs near the viewer at the bottom, the dark back with its spine spikes in the middle, front legs farther away, the three raised necks at the top, all three heads facing away so only the backs of the heads are visible.";;
+bl) P="Show the same three-headed lizard from behind and to the side, walking away toward the upper left: the tail and hind legs near the viewer at the lower right, the dark back with its spine spikes running to the upper left, the three raised necks at the upper left, all three heads looking away to the upper left.";;
+python -I comfy.py edit out/v6/$1.png v6/$2 $3 "$P $K" >/dev/null
+
+## dset
+K="Same design, horns, colors and pixel art style, all four feet on the ground, camera slightly above, plain light grey background, whole body in the picture."
+python -I comfy.py edit out/v6/$1.png v6/$2_side $3 "Show the same red dragon in an exact side profile view facing left: head on the left, tail on the right, back level, wings raised. $K" >/dev/null
+python -I comfy.py edit out/v6/$1.png v6/$2_front $3 "Show the same red dragon in an exact front view, walking straight toward the viewer on four legs, head in the center looking at the viewer, body and tail behind it, both wings raised symmetrically to the left and right. $K" >/dev/null
+
+## dfull
+K="The body is horizontal on four legs, all four clawed feet flat on the ground, one tail, one head, two wings, the neck raised and the head held high. Exactly the same dragon: same horns, scales, spines, glowing chest, colors and pixel art style, camera slightly above, plain light grey background, whole body in the picture."
+e $1 $2_side $3 "Show the same dragon in a strict side profile view facing left, like a museum side elevation: head on the far left, body long and level, tail stretched to the far right, legs seen from the side, wings raised above the back."
+e $1 $2_front $3 "Show the same dragon in an exact front view, walking straight toward the viewer on four legs, head in the center looking at the viewer, body and tail behind it, both wings raised symmetrically to the left and right."
+e $2_side $2_bl $3 "Show the same dragon from behind and above, back three-quarter view, walking away diagonally toward the upper left: the thick tail and hind legs near the viewer at the lower right, the back with its row of spines running diagonally to the upper left, the raised neck and horned head at the upper left looking away, wings raised on both sides of the back, chest not visible."
+e $2_bl $2_back $3 "Show the same dragon from directly behind and above, walking away from the viewer: tail and hind legs near the viewer at the bottom, the broad back with its row of spines in the middle, front legs visible farther away on both sides, the raised neck and the back of the horned head at the top with no face visible, both wings raised symmetrically to the left and right."
