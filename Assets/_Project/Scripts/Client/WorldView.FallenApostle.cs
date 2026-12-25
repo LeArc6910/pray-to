@@ -24,11 +24,25 @@ namespace Game.Client
         static readonly Color ApostleInk = new Color(0.16f, 0.12f, 0.26f);
 
         Vector3 _apostleHead, _apostleTip, _apostleWingRight, _apostleWingLeft;
-        float _apostleCued = -1, _apostleGhostAt, _apostleMoltAt;
+        float _apostleCued = -1, _apostleGhostAt, _apostleMoltAt, _apostleShedAt;
         (BossState State, string Attack) _apostleWas;
         Vector3 _apostleStood;
         SpriteRenderer _apostleGuard, _apostleGuardRim;
-        readonly Dictionary<int, int> _apostleFaced = new Dictionary<int, int>();
+        readonly Dictionary<int, FallenApostleArt.Joints> _apostleJoints = new Dictionary<int, FallenApostleArt.Joints>();
+        // How it was drawn last when it fell.
+        (ApostlePose Pose, int Frame) _apostleLeft;
+        float _apostleLeaves, _apostleLeftAt;
+
+        // What it remembers of its own: how far its wings are tilted into a turn (-2 to its right, 2 to its left) and since
+        // how long, how far through a beat they are, the frame drawn last (one between two poses too), and where.
+        sealed class ApostleMotion : BossMotion
+        {
+            public float Bank, Banking, Beats, Feet;
+            public int Drawn, Sector = 6;
+        }
+
+        // How long its wings tilt before it turns, the fastest they beat (a second), a breath, how often a blow rocks it.
+        const float ApostleBanks = 0.09f, ApostleBeats = 2.4f, ApostleBreath = 2.2f, ApostleFlinchEvery = 1.5f;
 
         // For the playtest: blows its shut wings turned aside, walls of feathers that came down, stuck feathers drawn, whether the judgment's name is up, and how often it fell.
         public int ApostleParries { get; private set; }
@@ -53,13 +67,63 @@ namespace Game.Client
             return -1;
         }
 
+        // The frame between two poses it is on its way through, or the pose's own. winds: seconds left of a wind-up.
+        int ApostleJoint(ApostleMotion m, ApostlePose pose, int frame, float winds)
+        {
+            var last = (ApostlePose)Mathf.Max(0, m.Pose);
+            int count = FallenApostleArt.FramesOf(pose);
+            bool loops = pose == ApostlePose.Idle || pose == ApostlePose.Walk || pose == ApostlePose.Spent || pose == ApostlePose.Roar || pose == ApostlePose.Broken;
+            // A blow is never waited for.
+            bool blows = FallenApostleArt.StrikeFrame(pose) > 0;
+            bool runsOn = m.Pose < 0 || pose == ApostlePose.Enter || blows || last == pose && (loops || frame >= m.Frame);
+            // What it leaves and comes to is told in a few frames only, so there are not too many pictures to keep.
+            int Near(ApostlePose p, int f)
+            {
+                int level = FallenApostleArt.Level(f), tilt = f - level;
+                return p switch
+                {
+                    ApostlePose.Idle => tilt + level / 8 * 8,
+                    ApostlePose.Walk => tilt + level / 3 * 3,
+                    ApostlePose.Spent => level / 4 * 4,
+                    ApostlePose.Roar => level < FallenApostleArt.RoarFrom ? level / 3 * 3 : FallenApostleArt.RoarFrom,
+                    _ => FallenApostleArt.FrameSeconds(p, 0) > 0 ? f : f / 2 * 2,
+                };
+            }
+            int at = m.Joints > 0 ? m.Drawn : Near(last, m.Frame), to = frame;
+            if (!runsOn)
+            {
+                // By the time it is through it is a little further on.
+                if (pose == ApostlePose.Walk) to = Near(pose, (FallenApostleArt.Level(frame) + 3) % count);
+                else if (loops) to = Near(pose, frame);
+                else if (winds > 0)
+                {
+                    int half = frame + (count - frame) / 2;
+                    float takes = Mathf.Min(FallenApostleArt.JointsBetween(last, at, pose, half) * JointSeconds, winds * 0.6f);
+                    to = Mathf.Min(count - 1, (frame + Mathf.RoundToInt((count - frame) * takes / winds)) / 2 * 2);
+                }
+            }
+            int step = JointStep(m, (int)pose, frame, runsOn, at, to, (a, b, c, d) => FallenApostleArt.JointsBetween((ApostlePose)a, b, (ApostlePose)c, d));
+            if (!runsOn && m.Joints > 0)
+            {
+                // Broken it is thrown at once.
+                if (pose == ApostlePose.Broken || pose == ApostlePose.Start) m.Joints = Mathf.Min(m.Joints, 1);
+                if (winds > 0) m.Joints = Mathf.Min(m.Joints, Mathf.FloorToInt(winds * 0.6f / JointSeconds));
+                if (m.Joints == 0) step = 0;
+            }
+            if (blows) m.Joints = step = 0;
+            return m.Drawn = step == 0 ? frame : FallenApostleArt.JointFrame((ApostlePose)m.From, m.FromFrame, (ApostlePose)m.To, m.ToFrame, step, m.Joints);
+        }
+
         void AnimateApostle(Body body, Vec2 facing, bool dead, bool moving)
         {
             var attack = body.BossAttack;
             float since = Time.time - body.BossSince;
-            int sector = SectorOf(facing);
+            var m = MotionOf<ApostleMotion>(body);
+            bool flies = Walks(body, m, moving);
+            int sector = Steady(m, facing);
             var pose = ApostlePose.Idle;
-            int frame = Mathf.FloorToInt(Time.time * 6) % FallenApostleArt.FramesOf(ApostlePose.Idle);
+            int frame = 0;
+            float winds = 0;
             var windUp = ApostlePose.Idle;
             var blow = ApostlePose.Idle;
             bool known = attack != null && FallenApostleArt.PosesOf(attack.Id, out windUp, out blow);
@@ -90,33 +154,39 @@ namespace Game.Client
                 // Shut in its wings while its feathers come and go.
                 pose = ApostlePose.GuardStance;
                 frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / TelegraphOf(body, attack)));
+                winds = Mathf.Max(0.01f, TelegraphOf(body, attack) - since);
             }
-            else if (body.BossState != BossState.Stun && body.BossState != BossState.Spent && ApostleStrokePose(body, ref sector, out var struck, out int at))
+            else if (body.BossState != BossState.Stun && body.BossState != BossState.Spent && ApostleStrokePose(body, ref sector, out var struck, out int at, out winds))
             {
                 pose = struck;
                 frame = at;
             }
-            else if (moving && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
+            else if (flies && (body.BossState == BossState.Approach || body.BossState == BossState.Recover || body.BossState == BossState.Dormant))
             {
                 pose = ApostlePose.Walk;
-                frame = Mathf.FloorToInt(body.Walked * 6) % FallenApostleArt.FramesOf(pose);
+                // A beat for so much floor, but never faster than such wings can beat.
+                if (m.Pose != (int)pose) m.Beats = 0.7f;
+                m.Beats += Mathf.Min(Vector3.Distance(body.Position, body.LastPosition) / FallenApostleArt.BeatTiles, Time.deltaTime * ApostleBeats);
+                frame = Mathf.FloorToInt(m.Beats * FallenApostleArt.BeatFrames) % FallenApostleArt.BeatFrames;
             }
             else if (body.BossState == BossState.Announce && known)
             {
                 // Its finisher named: it gathers itself, and holds there.
                 pose = windUp;
                 frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / World.AnnounceSeconds));
+                winds = Mathf.Max(0.01f, World.AnnounceSeconds - since);
             }
             else if (body.BossState == BossState.Telegraph && known)
             {
                 pose = windUp;
                 frame = FallenApostleArt.FrameAt(pose, Mathf.Clamp01(since / TelegraphOf(body, attack)));
+                winds = Mathf.Max(0.01f, TelegraphOf(body, attack) - since);
             }
             else if (body.BossState == BossState.Recover && known && (attack.Warning == AttackWarning.Strong || attack.Shape == AttackShape.Guard))
             {
                 // Spent by its finisher; and it stands open once the last of its guard's feathers is back.
                 pose = ApostlePose.Spent;
-                frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)pose, 1.6f) * FallenApostleArt.SpentFrames) % FallenApostleArt.SpentFrames;
             }
             else if (body.BossState == BossState.Stun)
             {
@@ -128,28 +198,51 @@ namespace Game.Client
             else if (body.BossState == BossState.Spent)
             {
                 pose = ApostlePose.Spent;
-                frame = Mathf.FloorToInt(Time.time * 5) % FallenApostleArt.FramesOf(pose);
+                frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)pose, 1.6f) * FallenApostleArt.SpentFrames) % FallenApostleArt.SpentFrames;
             }
 
-            if (!dead) _apostleFaced[body.EntityId] = sector;
+            // Its wings go first: they tilt the way it will turn, and it turns after them, one view after another. By the time
+            // a blow lands it faces where that lands.
+            int strike = FallenApostleArt.StrikeFrame(pose);
+            bool free = pose == ApostlePose.Idle || pose == ApostlePose.Walk;
+            int apart = m.Shown < 0 ? 0 : ViewsBetween(m.Shown, sector);
+            m.Banking = apart == 0 || !free ? 0 : m.Banking + Time.deltaTime;
+            float tilts = free && apart != 0 ? 2 * Mathf.Sign(apart) : 0;
+            m.Bank = Mathf.MoveTowards(m.Bank, tilts, Time.deltaTime * (tilts != 0 ? 24 : 10));
+            if (dead) sector = m.Shown < 0 ? sector : m.Shown;
+            else if (pose == ApostlePose.Enter || strike > 0 && frame >= strike && (m.Pose != (int)pose || m.Frame < strike)) m.Shown = sector;
+            else if (free && apart != 0 && m.Banking < ApostleBanks) sector = m.Shown;
+            else sector = TurnTo(m, sector, strike > 0 && frame < strike ? 0 : winds > 0 ? Mathf.Min(1, winds) : 1);
+
+            if (pose == ApostlePose.Idle && !dead)
+            {
+                frame = Mathf.FloorToInt(Breathes(m, m.Pose == (int)ApostlePose.Idle, ApostleBreath) * FallenApostleArt.BreathFrames) % FallenApostleArt.IdleFrames;
+                int felt = body.BossState == BossState.Dormant ? FallenApostleArt.FlinchFrames : Mathf.FloorToInt(SinceFlinch(m, body, ApostleFlinchEvery) / FallenApostleArt.FlinchStep);
+                if (felt < FallenApostleArt.FlinchFrames) (pose, frame, free) = (ApostlePose.Start, felt, false);
+            }
             var (view, turned) = BossSectors[sector];
-            int phase = Mathf.Clamp(body.BossPhase, 1, 3);
+            int bank = free && !dead ? Mathf.RoundToInt(m.Bank) * (turned ? -1 : 1) : 0;
+            if (bank != 0) frame = FallenApostleArt.Bank(pose == ApostlePose.Idle ? frame / 8 * 8 : frame / 2 * 2, bank);
+            if (!dead)
+            {
+                frame = ApostleJoint(m, pose, frame, winds);
+                (m.Sector, m.Feet) = (sector, body.Feet);
+            }
             if (seen < 1 && !dead)
             {
                 body.Shape.color = Faded(body.Shape.color, seen);
                 body.Glow.color = Faded(body.Glow.color, body.Glow.color.a * seen);
                 if (seen <= 0) body.Shadow.enabled = false;
             }
-            int code = 1800000 + ((((int)pose * 8 + (int)view) * 64 + frame) * 4 + phase) * 2 + (turned ? 1 : 0);
+            int picture = ((int)pose * 8 + (int)view) * 16384 + frame, code = 1800000 + picture * 2 + (turned ? 1 : 0);
             if (code == body.Frame) return;
             body.Frame = code;
-            var pivot = new Vector2(0.5f, FallenApostleArt.Floor / (float)FallenApostleArt.Height);
-            body.Shape.sprite = ApostleSprite(view, pose, frame, phase);
-            body.White = () => Sprites.Get($"apostle/{view}/{pose}/{frame}/{phase}/white", () => FallenApostleArt.Draw(view, pose, frame, phase).Silhouette(), pivot);
+            body.Shape.sprite = ApostleSprite(view, pose, frame, out var joints);
+            // Its white copy only when a blow lights it up: it has many frames, and a phone keeps them all.
+            body.White = () => Sprites.Get(ApostleKey(view, pose, frame) + "/white", () => FallenApostleArt.Draw(view, pose, frame).Silhouette(), ApostlePivot);
             body.Shape.flipX = turned;
             body.Glow.flipX = turned;
             body.Top = -body.Feet + FallenApostleArt.BodyHeight / (float)Sprites.PixelsPerUnit;
-            var joints = FallenApostleArt.JointsOf(view, pose, frame);
             Vector3 At(float x, float y) => new Vector3((turned ? -x : x) / Ppu, y / Ppu, 0);
             _apostleHead = At(joints.HeadX, joints.HeadY);
             _apostleTip = At(joints.TipX, joints.TipY);
@@ -157,8 +250,22 @@ namespace Game.Client
             _apostleWingLeft = At(joints.WingLeftX, joints.WingLeftY);
         }
 
-        static Sprite ApostleSprite(BossView view, ApostlePose pose, int frame, int phase) =>
-            Sprites.Get($"apostle/{view}/{pose}/{frame}/{phase}", () => FallenApostleArt.Draw(view, pose, frame, phase), new Vector2(0.5f, FallenApostleArt.Floor / (float)FallenApostleArt.Height));
+        static readonly Vector2 ApostlePivot = new Vector2(0.5f, FallenApostleArt.Floor / (float)FallenApostleArt.Height);
+
+        static string ApostleKey(BossView view, ApostlePose pose, int frame) => $"apostle/{view}/{(frame < FallenApostleArt.JointBase ? pose.ToString() : "between")}/{frame}";
+
+        // Its picture, and where its head, its point and its wings are in it: both told by the one drawing.
+        Sprite ApostleSprite(BossView view, ApostlePose pose, int frame, out FallenApostleArt.Joints joints)
+        {
+            int picture = ((int)pose * 8 + (int)view) * 16384 + frame;
+            PixelImage drawn = null;
+            if (!_apostleJoints.TryGetValue(picture, out joints))
+            {
+                drawn = FallenApostleArt.Draw(view, pose, frame, out joints);
+                _apostleJoints[picture] = joints;
+            }
+            return Sprites.Get(ApostleKey(view, pose, frame), () => drawn ?? FallenApostleArt.Draw(view, pose, frame), ApostlePivot);
+        }
 
         void ApostleExtras(Body body, EntityView view)
         {
@@ -177,6 +284,12 @@ namespace Game.Client
                 _apostleMoltAt = Time.time + (body.BossPhase >= 3 ? 0.28f : 0.5f);
                 var wing = UnityEngine.Random.value < 0.5f ? _apostleWingRight : _apostleWingLeft;
                 Molt(feet + wing, 1, 0.5f, false);
+            }
+            // In the last phase flecks of white come loose among them.
+            if (awake && body.BossPhase >= 3 && body.Shape.color.a > 0.5f && Time.time >= _apostleShedAt)
+            {
+                _apostleShedAt = Time.time + (Settings.ReduceMotion ? 0.9f : 0.26f);
+                Sheds(feet + (UnityEngine.Random.value < 0.5f ? _apostleWingRight : _apostleWingLeft));
             }
 
             DrawNimbus(body, awake && body.Shape.color.a > 0.5f, _apostleStrokes.Any(s => s.Blow == ApostlePose.Glare && s.Lands > Time.time));
@@ -292,6 +405,16 @@ namespace Game.Client
                     Drag = 2.5f, Fall = new Vector3(0, -2.2f, 0), Sway = 0.8f, Spin = UnityEngine.Random.Range(-120f, 120f), Phase = UnityEngine.Random.Range(0f, 6f), LateFade = true,
                 });
             }
+        }
+
+        // A fleck of white off a wing, swaying as it sinks.
+        void Sheds(Vector3 at)
+        {
+            if (_bits.Count >= 260) return;
+            var bit = Renderer(_root.transform, "Fleck", Sprites.Centered("fx/apostlefleck", FallenApostleArt.Fleck), Color.white);
+            bit.transform.localPosition = at + (Vector3)(UnityEngine.Random.insideUnitCircle * 0.3f);
+            bit.sortingOrder = 19300;
+            _bits.Add(new Bit { Renderer = bit, Velocity = new Vector3(0, -0.4f, 0), Color = Color.white, Life = 1.3f, Drag = 2, Fall = new Vector3(0, -2.4f, 0), Sway = 0.6f, Phase = UnityEngine.Random.Range(0f, 6f), LateFade = true });
         }
 
         static Sprite PlumeSprite(int length, bool pale) => Sprites.Centered($"fx/apostleplume/{length}/{pale}", () => FallenApostleArt.Plume(length, pale));
@@ -571,13 +694,19 @@ namespace Game.Client
 
         void ApostleFalls(int id, Vector3 at)
         {
-            var (view, turned) = BossSectors[_apostleFaced.TryGetValue(id, out int sector) ? sector : 6];
-            _apostleFaced.Remove(id);
+            var m = MotionLeft<ApostleMotion>(id);
+            var (view, turned) = BossSectors[m?.Sector ?? 6];
+            // From where it hung and as it was: under its middle, as it is drawn alive.
+            _apostleLeft = m == null || m.Pose < 0 ? (ApostlePose.Idle, 0) : ((ApostlePose)m.Pose, m.Drawn);
+            (_apostleLeaves, _apostleLeftAt) = (0, Time.time);
+            int order = FootOrder(at.y);
+            at.y -= m?.Feet ?? 0;
+            _bossMotions.Remove(id);
             _apostleStrokes.Clear();
             GuardWings(null, default, -1);
             var renderer = Renderer(_root.transform, "Apostle, falling", null, Color.white);
             renderer.transform.localPosition = at;
-            renderer.sortingOrder = FootOrder(at.y);
+            renderer.sortingOrder = order;
             renderer.flipX = turned;
             _falls.Add(new Fall { Renderer = renderer, Since = Time.time, View = view, Turned = turned, Apostle = true });
             ApostleFell++;
@@ -603,7 +732,6 @@ namespace Game.Client
             int frame = ApostleFrameFrom(ApostlePose.Death, 0, age);
             int last = FallenApostleArt.FramesOf(ApostlePose.Death) - 1;
             if (frame < 0) frame = last;
-            if (frame == fall.Frame) return true;
             bool Reached(int f) => fall.Frame < f && frame >= f;
             // On its knees; then it goes to white, and the white to feathers.
             if (Reached(FallenApostleArt.DeathKneels))
@@ -618,8 +746,18 @@ namespace Game.Client
                 Molt(at + new Vector3(0, 1.1f, 0), 16, 2.4f, true);
                 Molt(at + new Vector3(0, 1.1f, 0), 6, 2, false);
             }
+            // Out of whatever it was in, a picture at a time: the last blow's stop holds the first of them, and the rest wait for it.
+            const int Leaves = 6;
+            _apostleLeaves += Mathf.Min(Time.time - _apostleLeftAt, JointSeconds);
+            _apostleLeftAt = Time.time;
+            int step = 1 + Mathf.FloorToInt(_apostleLeaves / JointSeconds);
+            if (step <= Leaves)
+            {
+                int to = ApostleFrameFrom(ApostlePose.Death, 0, age + (Leaves + 1 - step) * JointSeconds);
+                fall.Renderer.sprite = ApostleSprite(fall.View, ApostlePose.Death, FallenApostleArt.JointFrame(_apostleLeft.Pose, _apostleLeft.Frame, ApostlePose.Death, to < 0 ? last : to, step, Leaves), out _);
+            }
+            else fall.Renderer.sprite = ApostleSprite(fall.View, ApostlePose.Death, frame, out _);
             fall.Frame = frame;
-            fall.Renderer.sprite = ApostleSprite(fall.View, ApostlePose.Death, frame, 1);
             return true;
         }
 

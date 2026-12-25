@@ -70,7 +70,7 @@ namespace Game.Client
             };
         }
 
-        static float SwingOf(ApostlePose blow)
+        public static float SwingOf(ApostlePose blow)
         {
             float swing = 0;
             for (int f = 0; f < StrikeFrame(blow); f++) swing += FrameSeconds(blow, f);
