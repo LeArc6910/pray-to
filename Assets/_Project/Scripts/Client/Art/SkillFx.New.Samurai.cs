@@ -77,6 +77,8 @@ namespace Game.Client
                 case "sheathe":
                 {
                     const float home = 0.34f, click = 0.65f;
+                    // The tip catches the light first, swelling, and then it runs.
+                    if (In(t, 0.02f, 0.08f)) Put(o, FxShape.Glint, Steel, t < 0.05f ? 5 : 9, 0, 0, Waist + 22, 1);
                     if (In(t, 0.08f, home))
                     {
                         float u = U(t, 0.08f, home);
