@@ -55,8 +55,15 @@ namespace Game.Client
             var move = Vec2.Zero;
             if (Goal is Vec2 goal && Vec2.Distance(goal, _player.Position) > 0.12f) move = (goal - _player.Position).Normalized;
             if (ShotsNear()) move = AmongShots(move);
-            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && BotRoll.Threatened(_world, _player, out var away) && Way(RollWay(reactionTicks) ?? move, away, out move);
+            bool roll = _player.RollCooldown == 0 && !_player.Rolling && _seen >= 0 && !Spared() && BotRoll.Threatened(_world, _player, out var away) && Way(RollWay(reactionTicks, move) ?? move, away, out move);
             return (move, roll);
+        }
+
+        // Whether all that lands here now passes over the ground stood on (a colour or a dug run it spares): no roll out of it.
+        bool Spared()
+        {
+            var now = _world.Hazards.Where(h => !h.Lingers && h.Damage > 0 && h.ResolveTick - _world.Tick <= BotRoll.Ahead && h.Contains(_player.Position, World.PlayerRadius)).ToList();
+            return now.Count > 0 && now.All(h => _world.TintSpares(h, _player.Position));
         }
 
         // Where the walk to it, and standing there after, is struck by the fewest of the landings to come, the next above
@@ -67,12 +74,13 @@ namespace Game.Client
             return landings.Count == 0 ? null : Least(_player.Position, _world.Tick, landings, _world.Tick + _player.RollCooldown, Goal).To;
         }
 
-        // Which way to roll through what lands now: to where the landings after it can best be walked out of.
-        Vec2? RollWay(int reactionTicks)
+        // Which way to roll through what lands now: to where the landings after it can best be walked out of. With none after
+        // it, on the way already walked, or any open way for one who stands (without a way there is no roll at all).
+        Vec2? RollWay(int reactionTicks, Vec2 move)
         {
             long up = _world.Tick + World.RollTicks;
             var landings = Landings(reactionTicks, _world.Tick + BotRoll.Ahead);
-            if (landings.Count == 0) return null;
+            if (landings.Count == 0 && move.LengthSquared > 0) return null;
             Vec2? best = null;
             float least = float.MaxValue;
             for (int i = 0; i < 16; i++)

@@ -74,6 +74,10 @@ namespace Game.Client
             // The vein eater with one ore in him (--ore iron, crystal or coal), in its own phase if the attack is in it, or else in
             // the first one he can have eaten it in.
             if (options.TryGetValue("--ore", out string ore)) stage.Ore = Enum.Parse<VeinOre>(ore, true);
+            // The vein broken first in his raid from below, as a player would (--crack iron, crystal or coal), and one try alone
+            // (--take 0 and on), so that several can be filmed beside one another.
+            if (options.TryGetValue("--crack", out string crack)) stage.Crack = Enum.Parse<VeinOre>(crack, true);
+            if (options.TryGetValue("--take", out string take)) stage.Only = int.Parse(take);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
             int hit = 0;
             stage.Portrait = options.ContainsKey("--portrait");
@@ -131,7 +135,7 @@ namespace Game.Client
                 if (options.ContainsKey("--sheet")) film.SaveSheet(Path.Combine(folder, id + ".png"));
                 if (film.Hits > 0) hit++;
                 Console.WriteLine($"{id} {name}: {film.Frames.Count / (float)Stage.FramesPerSecond:0.0}초, {new FileInfo(path).Length / 1024}KB, "
-                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다)" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
+                    + (film.Hits > 0 ? $"{film.Hits}번 맞음(피하지 못했다: {string.Join(", ", film.When)})" : "피함") + $" ({clock.Elapsed.TotalSeconds:0.0}초 걸림)");
             }
         }
 

@@ -32,7 +32,9 @@ namespace Game.Client
             if (beat.EndsWith("paw", StringComparison.Ordinal)) return VeinPose.Swipe;
             if (attack == "rock_throw") return VeinPose.Throw;
             // Up out of the ground where his tunnel ends.
-            if (beat == "mouth" || beat == "bursthole" || beat == "spray") return VeinPose.Rise;
+            if (beat == "mouth" || beat == "bursthole" || beat == "spray" || beat == "rise") return VeinPose.Rise;
+            // Under the ground all the while but for that (땅속 습격).
+            if (attack == "burrow") return VeinPose.Dig;
             return beat.StartsWith("crys", StringComparison.Ordinal) || beat == "root" || beat == "heave" ? VeinPose.Plunge : VeinPose.Pound;
         }
 

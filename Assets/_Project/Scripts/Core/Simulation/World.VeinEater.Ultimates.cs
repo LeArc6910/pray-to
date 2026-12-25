@@ -14,7 +14,7 @@ namespace Game.Core
     // the last it is the other way round: all that was never dug heaves up, and what has fallen in is where to stand.
     public sealed partial class World
     {
-        const string Earth = "burrow", Mine = "cave_in", Rises = "rise", Quakes = "quake";
+        const string Earth = "burrow", Mine = "cave_in", Rises = "rise", Quakes = "stormquake";
         // The three veins of the cut earth: when the first is bare and how long after each other, till when they can still be
         // broken, how far from the middle they lie, and what each takes to break (of what he has).
         public const float SeamFirst = 0.9f, SeamEvery = 0.6f, SeamsShut = 5, SeamsOut = 2.7f, SeamShare = 0.02f;
@@ -40,12 +40,16 @@ namespace Game.Core
         // For the playtests, the pictures and the tests: the vein of this ore breaks the moment it is bare.
         public void ForceCrack(Boss boss, VeinOre ore)
         {
-            if (DeviceOf(boss) is VeinBelly belly) belly.Cracks = ore;
+            if (!(DeviceOf(boss) is VeinBelly belly)) return;
+            belly.Cracks = ore;
+            // One already bare breaks now.
+            if (PropsOf(boss, PropKind.Vein).FirstOrDefault(p => belly.IsSeam(p.Id) && p.Order == (int)ore) is BossProp vein) ForceBreak(vein);
         }
 
         internal sealed partial class VeinBelly
         {
             internal VeinOre Cracks;
+            internal bool IsSeam(int prop) => _seams.Any(s => s.Id == prop);
             readonly List<(int Id, VeinOre Ore)> _seams = new List<(int, VeinOre)>();
             Vec2 _heart;
             long _began, _rises, _fills = long.MaxValue;

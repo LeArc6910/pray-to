@@ -941,8 +941,10 @@ namespace Game.Client
                 // Under the floor most of the time (out of sight at both ends of it), and out of breath where he comes out (2026-12-24).
                 Rest().Concat(Run(VeinPose.Sink, 0.1f, kind: MotionCheck.Kind.Air)).Concat(Run(VeinPose.Dig, 0.08f).Select(Hidden)).Concat(Run(VeinPose.Dig, 0.08f)).Concat(Blow(VeinPose.Rise).Select(Hidden)).Concat(Rest()),
                 Rest().Concat(Run(VeinPose.Pant, 0.18f)).Concat(Run(VeinPose.Pant, 0.18f)).Concat(Rest()),
+                // Broken by a finisher that struck nobody.
+                Rest().Concat(Run(VeinPose.Broken, 0.08f)).Concat(Rest()),
             };
-            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter", "dig", "pant" },
+            MotionCheck.Write(folder, "vein_eater", new[] { "walk", "claw", "throw", "rush", "burrow", "cavein", "spikes", "spin", "quake", "roar", "enter", "dig", "pant", "broken" },
                 rows.Select(r => r.ToList()).ToArray(), arena, VeinEaterArt.Width, VeinEaterArt.Height, 8);
         }
 

@@ -35,6 +35,8 @@ namespace Game.Client
         Dig,
         // Where he has come up: the drills hanging, his back heaving for breath.
         Pant,
+        // Broken by a finisher that struck nobody: down on its drills, its head hung, for as long as the stun has it.
+        Broken,
     }
 
     // The vein eater of the mining village (2026-11-12): a hulking armoured mole with drill claws and orange ore
@@ -624,11 +626,15 @@ namespace Game.Client
             VeinPose.Rush => 8,
             VeinPose.Dig => 8,
             VeinPose.Pant => 8,
+            VeinPose.Broken => BrokenFall + 8,
             VeinPose.Leap => 18,
             VeinPose.Roar => RoarRise + 4,
             VeinPose.Emerge => 32,
             _ => 12,
         };
+
+        // The frames in which it goes down as it breaks, before it only heaves for breath there.
+        public const int BrokenFall = 8;
 
         // The entrance's frames: the whole of it, or seen before, from where it bursts up.
         public static (int From, int To) EnterFrames(bool again) => (again ? 12 : 0, FramesOf(VeinPose.Emerge) - 1);
@@ -702,6 +708,12 @@ namespace Game.Client
                 {
                     float breath = 0.5f - 0.5f * c;
                     return V(-3 + 2 * breath, 2, lean: 3 - 2 * breath, stretch: -0.09f + 0.09f * breath);
+                }
+                case VeinPose.Broken:
+                {
+                    if (f < BrokenFall) return Keys(f / (float)(BrokenFall - 1), (0, V(6, -3, spread: 5, lean: -5, stretch: 0.06f)), (0.55f, V(-5, 5, lean: 8, stretch: -0.3f)), (1, V(-7, 5, spread: 3, lean: 7, stretch: -0.24f, stepB: -2)));
+                    float breath = 0.5f - 0.5f * (float)System.Math.Cos((f - BrokenFall) / 8f * 2 * System.Math.PI);
+                    return V(-7 + breath, 5, spread: 3, lean: 7 - 1.5f * breath, stretch: -0.24f + 0.07f * breath, stepB: -2);
                 }
                 case VeinPose.Sink:
                 {

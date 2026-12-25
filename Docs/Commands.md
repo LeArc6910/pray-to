@@ -266,6 +266,8 @@ dotnet run --project DevTools/ArtPreview/PatternStage -- royal_colossus 'arm_sla
 dotnet run --project DevTools/ArtPreview/PatternStage -- hero_kyle thrust,last_day --sheet
 # 그룸은 먹은 광석(iron, crystal, coal)마다 박자가 달라 하나씩 찍는다. 철은 1페이즈, 수정과 석탄은 광맥이 서는 2페이즈부터 나온다
 dotnet run --project DevTools/ArtPreview/PatternStage -- vein_eater --wide --sheet --ore coal
+# 그룸의 땅속 습격은 먼저 깬 광맥이 뒤를 정한다. --crack은 그 광맥(iron, crystal, coal)을 깬 것으로 찍고(없으면 셋 다 온다), --take N은 여러 피하는 길 가운데 N째(0부터) 하나만 찍는다
+dotnet run --project DevTools/ArtPreview/PatternStage -- vein_eater burrow --phase 3 --announce --wide --crack iron --take 4
 # 공허의 포식자: 공격마다 설 섬이 다르다(setup의 goto isle). 박자 시트를 미리 읽고 다음 자리까지 셈해 피한다. belly는 일부러 삼켜져 공격 연타로 나오는 모습
 node DevTools/WebPlaytest/patterns.js --boss void_devourer [--only star_breath,belly] --out /tmp/patterns
 

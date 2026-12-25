@@ -118,6 +118,7 @@ namespace Game.Client
                 foreach (var floor in floors) _trenchRead.Add(floor);
                 ReadTrenches();
             }
+            DrawHavens();
             if (_trenches.Count == 0) return;
             _trenchesGone.Clear();
             foreach (var pair in _trenches)
@@ -235,10 +236,14 @@ namespace Game.Client
             var at = new Vector3(hazard.Position.X, hazard.Position.Y, 0);
             bool once = KyleOnce(_veinStruck, hazard.Cause * 256 + hazard.Beat, 0.2f);
             if (once) VeinBlows++;
+            // What only a finisher does has a picture of its own (WorldView.VeinEater.Ultimates.cs).
+            bool place = SceneOf(hazard) is VeinPlace;
+            if (place && ((VeinPlace)SceneOf(hazard)).Landed(hazard, beat, once)) return true;
             var ore = World.OreOf(beat);
             // Near its size: its own shape, thrown over all of it.
             var c = SurgeContext(hazard, beat);
-            BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false);
+            // In a finisher's place the floor is its own: his scars go off it soon.
+            BlastLanded(hazard, FxRamp.Dust, sparks: false, light: false, wave: false, scars: place ? 0.8f : 0);
             bool claw = VeinEaterArt.IsClaw(beat.Id);
             // What the furrow of his claw glitters with.
             if (claw) c.Ramp = ore == VeinOre.None ? FxRamp.Dust : OreRamp(ore);
@@ -276,7 +281,7 @@ namespace Game.Client
                 VeinOre.Iron => Sound.VeinIron,
                 VeinOre.Crystal => Sound.VeinCrystal,
                 VeinOre.Coal => Sound.VeinCoal,
-                _ => beat.Id == "dig" ? Sound.VeinDig : beat.Id == "fall" ? Sound.VeinFall : Sound.Break,
+                _ => beat.Id == "dig" ? Sound.VeinDig : beat.Id == "fall" || beat.Id == "pair" ? Sound.VeinFall : beat.Id == "rise" ? Sound.Boom : Sound.Break,
             }, at, ore == VeinOre.None ? 0.8f : 1);
             return true;
         }
@@ -286,6 +291,7 @@ namespace Game.Client
         {
             "dig" => BossFx.VeinDig,
             "fall" => BossFx.VeinFall,
+            "pair" => BossFx.VeinFall,
             "spray" => BossFx.VeinSpray,
             "mouth" => BossFx.VeinBurst,
             "bursthole" => BossFx.VeinBurst,
@@ -293,6 +299,10 @@ namespace Game.Client
             "heave" => BossFx.VeinBurst,
             "screw" => BossFx.VeinBurst,
             "heart" => BossFx.VeinBurst,
+            "grab" => BossFx.VeinBurst,
+            "snatch" => BossFx.VeinBurst,
+            "rise" => BossFx.VeinBurst,
+            "risebank" => BossFx.VeinBurst,
             _ => BossFx.VeinRoof,
         };
 

@@ -168,6 +168,13 @@ namespace Game.Client
                 // Asleep under its mound; woken, up through the floor (VeinPose.Emerge, Docs/Bosses.md 입장 연출).
                 (pose, frame) = (VeinPose.Emerge, EnterFrame(body, VeinEaterArt.EnterFrames(body.EntersAgain)));
             }
+            else if (body.BossState == BossState.Stun)
+            {
+                // Broken by its own finisher: down, then heaving for breath until the stun lets go.
+                float down = VeinEaterArt.BrokenFall * 0.05f;
+                pose = VeinPose.Broken;
+                frame = since < down ? Mathf.FloorToInt(since / 0.05f) : VeinEaterArt.BrokenFall + Mathf.FloorToInt((since - down) / 0.15f) % (VeinEaterArt.FramesOf(pose) - VeinEaterArt.BrokenFall);
+            }
             else if ((body.BossState == BossState.Recover || body.BossState == BossState.Approach || body.BossState == BossState.Telegraph && attack?.Shape == AttackShape.Beats)
                      && VeinStrokePose(ref sector, ref pose, ref frame))
             {

@@ -205,7 +205,7 @@ namespace Game.Core.Tests
                         case "fall": falls[h.Id] = h; break;
                         case "pair": pairs[h.Id] = h; break;
                         case "ironsolid": solid[h.Id] = h; break;
-                        case "quake":
+                        case "stormquake":
                             if (world.Tick == h.ResolveTick - 1) safe[h.ResolveTick] = digs.Select(d => !world.StrikesAt(h, d)).ToArray();
                             break;
                     }

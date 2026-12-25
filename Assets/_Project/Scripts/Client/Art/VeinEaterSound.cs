@@ -76,5 +76,39 @@ namespace Game.Client
             for (int i = 0; i < 6; i++) parts.Add(Noise(0.14f + i * 0.09f, 0.05f, 0.26f, 0.5f, attack: 0.002f, decay: 6, seed: 1653 + i));
             return Mix(parts, 0.8f);
         }
+
+        // One layer of the ground dragged over another: a groan that slides, gravel ground between them.
+        internal static float[] VeinSlab()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.5f, 92, 38, 1, attack: 0.006f, decay: 2.8f));
+            parts.Add(Tone(Wave.Saw, 0.02f, 0.55f, 58, 41, 0.34f, attack: 0.02f, decay: 2, vibrato: 0.12f, vibratoRate: 27));
+            parts.Add(Noise(0, 0.6f, 0.75f, 0.3f, attack: 0.02f, decay: 2, seed: 1661));
+            for (int i = 0; i < 8; i++) parts.Add(Noise(0.05f + i * 0.055f, 0.04f, 0.24f, 0.62f, attack: 0.001f, decay: 6, seed: 1662 + i));
+            return Mix(parts, 0.85f);
+        }
+
+        // A beam of the roof coming down: the crack of the wood, twice, and its weight on the floor.
+        internal static float[] VeinTimber()
+        {
+            var parts = new List<Part>();
+            parts.Add(Noise(0, 0.05f, 0.9f, 0.8f, attack: 0.001f, decay: 8, seed: 1671));
+            parts.Add(Tone(Wave.Triangle, 0, 0.09f, 420, 170, 0.6f, attack: 0.001f, decay: 6));
+            parts.Add(Noise(0.09f, 0.05f, 0.7f, 0.7f, attack: 0.001f, decay: 8, seed: 1672));
+            parts.Add(Tone(Wave.Triangle, 0.09f, 0.1f, 330, 120, 0.5f, attack: 0.001f, decay: 6));
+            parts.Add(Tone(Wave.Sine, 0.03f, 0.4f, 96, 40, 0.95f, attack: 0.004f, decay: 3.4f));
+            parts.Add(Noise(0.12f, 0.35f, 0.35f, 0.3f, attack: 0.03f, decay: 3, seed: 1673));
+            return Mix(parts, 0.85f);
+        }
+
+        // A lamp: its glass rings and the flame takes a breath.
+        internal static float[] VeinLamp()
+        {
+            var parts = new List<Part>();
+            parts.Add(Tone(Wave.Sine, 0, 0.5f, 988, 988, 0.5f, attack: 0.002f, decay: 4));
+            parts.Add(Tone(Wave.Sine, 0.015f, 0.35f, 1480, 1480, 0.22f, attack: 0.002f, decay: 5));
+            parts.Add(Noise(0.02f, 0.24f, 0.4f, 0.4f, attack: 0.05f, decay: 3.4f, seed: 1681));
+            return Mix(parts, 0.55f);
+        }
     }
 }
