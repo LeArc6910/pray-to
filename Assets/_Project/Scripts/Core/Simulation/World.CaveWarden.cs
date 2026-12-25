@@ -158,6 +158,7 @@ namespace Game.Core
                 if (Is(beat, "stomp") || Is(beat, "shatter"))
                 {
                     hazard.SparesLying = true;
+                    if (Is(beat, "shatter")) _shatters.Add(hazard.Id);
                     // Back in the middle of its hall to bring its fists down there.
                     if (beat.From == BeatFrom.Middle || Temple || Core) _hugs.Add((() => Boss.Home, Vec2.Zero, hazard.ResolveTick));
                 }

@@ -44,6 +44,8 @@ namespace Game.Core
             Vec2 _keyFrom;
             // The one that breaks under who stands on it, once the shaking has been felt.
             Log _under;
+            // The marks that cover all the floor but where one lies up on a pillar.
+            readonly HashSet<int> _shatters = new HashSet<int>();
             List<Player> _fighters = new List<Player>();
 
             // How many times the core has been cooled in this one, and whether it is now; for the tests and the bots.
@@ -195,7 +197,11 @@ namespace Game.Core
                     _under = null;
                 }
                 // A phase that breaks into it takes its pillars away, and so what only they keep one from.
-                if (!Temple && !Core) World._hazards.RemoveAll(h => h.Source == Boss.Id && h.SparesLying && h.ResolveTick > World.Tick);
+                if (!Temple && !Core && _shatters.Count > 0)
+                {
+                    World._hazards.RemoveAll(h => _shatters.Contains(h.Id) && h.ResolveTick > World.Tick);
+                    _shatters.Clear();
+                }
                 if (_key == null) return;
                 if (!Core || Boss.Score == null) DropKey();
                 else if (_key.Health <= 0 && _key.MaxHealth > 0)

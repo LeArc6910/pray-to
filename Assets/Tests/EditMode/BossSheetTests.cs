@@ -72,16 +72,17 @@ namespace Game.Core.Tests
         }
 
         // The shipped follow-ups (B5b): each gap lies between a roll's unhurt ticks (with the host's slack) and its
-        // cooldown, and a row that is never chosen by itself (weight 0) is there to follow something.
+        // cooldown, and a row that is never chosen by itself (weight 0) is there to follow something. The remade bosses
+        // carry theirs in their beats, so there may be no row that follows; the quiet ones are looked at all the same.
         [Test]
         public void ShippedFollowUpsLandBetweenTwoRolls()
         {
-            int follows = 0;
+            int looked = 0;
             foreach (var boss in Bosses.Shipped.Bosses)
             {
                 foreach (var attack in boss.Attacks.Where(a => a.FollowUp != null))
                 {
-                    follows++;
+                    looked++;
                     // The apostle's charge waits for its feathers to stick, then winds up in full (World.FallenApostle.cs).
                     if (attack.Shape == AttackShape.Feathers) continue;
                     int gap = World.Ticks(attack.FollowDelay);
@@ -91,9 +92,12 @@ namespace Game.Core.Tests
                 // The clock's hands and its bell come by themselves (World.RoyalColossus.cs), and so do the heaps' blows
                 // (World.PlagueMarshal.cs), and an answer to being struck in a stance, <stance>_answer (World.HeroKyle.cs).
                 foreach (var quiet in boss.Attacks.Where(a => a.Weight == 0 && !(boss.IsSecond && a.Joint) && boss.Id != "royal_colossus" && boss.Id != "plague_marshal"))
+                {
+                    looked++;
                     Assert.IsTrue(boss.Attacks.Any(a => a.FollowUp == quiet || a.Shape == AttackShape.Counter && quiet.Id == a.Id + "_answer"), $"{boss.Id}.{quiet.Id} follows something");
+                }
             }
-            Assert.Greater(follows, 0);
+            Assert.Greater(looked, 0);
         }
 
         // 2026-11-28 (Docs/Bosses.md "페이즈 배치"): phase 1 is the plain one. No ring follows there, no finishing
