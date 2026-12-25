@@ -25,6 +25,7 @@
   - 시험 `CrystalQueenUltimateTests`, 전체 시험 2,252개 통과. 옛 별자리·감옥의 모양을 재던 시험 둘(`FinisherFixesATests`, `FinisherReview2Tests`)은 그 박자가 없어져 지웠고 새 시험이 대신한다. 이름부터 끝까지의 한도는 처음에 어림으로 12.75초라 적었다가, 틀이 자리를 거두는 13초에 맞춰 12.9초로 고쳤다(감옥이 12.85초에 끝난다)
   - 봇 싸움(시드 1~48, 견줄 전은 수정만 세운 전의 판): 처치 30 → 18판, 한 번에 처치 19 → 10판, 쓰러짐 53 → 85번. 봇은 켜진 차례를 읽지 못해 별자리에서 사람보다 많이 맞는다
   - 웹 점검 `sweep.js`의 여왕 필살기 설명과 확인을 새 규칙에 맞췄다. 저장·안내 목표는 해당 없음. Unity·WebGL 컴파일 통과
+  - 최종 코드로 가로와 세로 화면을 모두 찍어 보았다. 세로에서는 이름이 두 줄로 들어가고, 감옥의 양옆 수정은 화면 끝에 걸린다(사람을 따라 화면이 움직인다)
   - 못 한 것: 웹 점검 돌리기(가지는 배포되지 않는다), 곡을 귀로 듣기, 실제 휴대폰
 - **로컬에서 할 일**: 가지를 쓸 때 Unity를 열어 새 파일의 `.meta`를 만든다(`CrystalQueenUltimateTests.cs`, `World.CrystalQueen.Ultimates.cs`, `WorldView.CrystalQueen.Ultimates.cs`, `Art/QueenGemArt.cs`, `Art/QueenSkyArt.cs`, `Art/MusicArt.CrystalQueen.cs`)
 - **로컬 확인**: [ ]

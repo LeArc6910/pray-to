@@ -294,7 +294,7 @@ M3에서 만든 보스전 규칙과 시트 작성법이다. 코드는 `Assets/_P
 
 ### 필살기: 거대한 수정의 속과 무지갯빛 별자리 (2026-12-25, 가지에만)
 
-필살기 둘은 저마다 제 자리, 제 곡, 한 문장 규칙, 제 끝을 갖는다(`Docs/BossUltimate.md`). 규칙은 `World.CrystalQueen.Ultimates.cs`, 화면은 `WorldView.CrystalQueen.Ultimates.cs`와 `Art/QueenGemArt.cs`·`Art/QueenSkyArt.cs`, 곡은 `Art/MusicArt.CrystalQueen.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 감옥의 이름은 여섯 조각으로 깨진 수정이 맞춰지며 비치고, 별자리의 이름은 빛 한 줄이 윤곽을 긋고 네 색이 차례로 찬다.
+필살기 둘은 저마다 제 자리, 제 곡, 한 문장 규칙, 제 끝을 갖는다(main의 `Docs/BossUltimate.md`). 규칙은 `World.CrystalQueen.Ultimates.cs`, 화면은 `WorldView.CrystalQueen.Ultimates.cs`와 `Art/QueenGemArt.cs`·`Art/QueenSkyArt.cs`, 곡은 `Art/MusicArt.CrystalQueen.cs`에 있다. 시작에는 이름만 크게 뜨고(보스의 모습은 없다), 글자는 `boss_attacks.csv`의 `name` 칸만 고치면 바뀐다. 감옥의 이름은 여섯 조각으로 깨진 수정이 맞춰지며 비치고, 별자리의 이름은 빛 한 줄이 윤곽을 긋고 네 색이 차례로 찬다.
 
 **수정 감옥**(2·3페이즈, 이름부터 12.9초). 바닥이 거대한 수정의 속이 되고 여섯 면에 여왕이 비친다. 한 문장 규칙은 **벽이 닫히면 안과 밖을 넘나들고, 수정을 깨면 그 벽이 틈이 된다**이다.
 
