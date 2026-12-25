@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Game.Core;
+using UnityEngine;
+
+// One motion of a boss at a time, the same every time it is filmed, for laying an old motion and a new one side by side
+// (Docs/BossMotion.md): the player stands still on one side of it, so it faces that way, and it does one thing between
+// standing and standing.
+//
+//   ... -- <boss id> --clip <what>[,<what>...] [--face side|front|frontside|back|backside|left] [--phase n] [--portrait] [--frames folder] --out folder
+//
+// <what> is the id of an attack, or enter, walk, roar, stun or fall (last). Each is a film of the game's picture
+// (clip_<what>.mp4), one of the body alone (body_<what>.mp4) and a list of the pictures shown (clip_<what>.csv).
+namespace Game.Client
+{
+    sealed partial class Stage
+    {
+        static readonly Dictionary<string, Vec2> Faces = new Dictionary<string, Vec2>
+        {
+            ["side"] = new Vec2(1, 0), ["front"] = new Vec2(0, -1), ["frontside"] = new Vec2(1, -1).Normalized,
+            ["back"] = new Vec2(0, 1), ["backside"] = new Vec2(1, 1).Normalized, ["left"] = new Vec2(-1, 0),
+        };
+
+        const float ClipLead = 0.6f, ClipTail = 1.1f, ClipMost = 9;
+
+        public bool Clip(string id, string what, string face, int phase, string folder, string tag = "")
+        {
+            var way = Faces[face];
+            var body = Bodies.First(b => b.Definition.Id == id);
+            var attack = body.Definition.Attacks.FirstOrDefault(a => a.Id == what);
+            if (attack == null && what != "enter" && what != "walk" && what != "roar" && what != "stun" && what != "fall") return false;
+            if (what == "enter" && _boss.State != BossState.Dormant) return false;
+            if (what != "enter") Prepare(id, attack, what == "roar" ? Math.Max(1, phase - 1) : phase, 0);
+            float reach = attack == null ? 4.5f : Math.Clamp(attack.Shape == AttackShape.Cone ? attack.Radius * 0.7f : 5, body.Definition.Radius + 1.2f, 5);
+            Vec2 Before() => body.Position + way * reach;
+            if (what == "walk") body.Position = body.Start - way * 3;
+            Put(Before());
+            _width = ReelTiles.Wide * PixelsPerTile;
+            _height = ReelTiles.High * PixelsPerTile;
+            _camera.aspect = _width / (float)_height;
+            string name = $"{what}{tag}";
+            using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
+            using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, 3);
+            var log = new StringBuilder("t,state,key,flip,x,y\n");
+            int filmed = 0, quiet = 0;
+            var held = Follow;
+
+            // Standing with nothing on its mind (Hold leaves it at the end of its last blow).
+            void Stand()
+            {
+                Hold(null, null);
+                foreach (var b in Bodies.Where(b => b.State == BossState.Recover)) b.Attack = null;
+            }
+
+            // The boss stood where it is unless the clip is what it does by itself.
+            void Shoot(Vec2 move, bool free)
+            {
+                if (!free) Stand();
+                Step(move, (body.Position - _player.Position).Normalized, movie, body);
+                var shot = _view.ShotOf(body.Id);
+                if (body.IsDead || shot == null) shot = _view.ShotOfFall() ?? shot;
+                if (shot != null)
+                {
+                    bare.Add(Bare(shot));
+                    log.AppendLine(string.Join(",", (filmed / (float)FramesPerSecond).ToString("0.00", CultureInfo.InvariantCulture), shot.State, shot.Key, shot.Flip ? "1" : "0",
+                        shot.At.x.ToString("0.00", CultureInfo.InvariantCulture), shot.At.y.ToString("0.00", CultureInfo.InvariantCulture)));
+                }
+                filmed++;
+            }
+
+            for (int t = 0; what != "enter" && t < World.Ticks(1.2f); t++)
+            {
+                Stand();
+                Idle();
+            }
+            int Frames(float seconds) => (int)(seconds * FramesPerSecond);
+            for (int i = 0; i < Frames(ClipLead); i++) Shoot(Vec2.Zero, what == "enter");
+            switch (what)
+            {
+                case "enter":
+                    World.WakeNow(_boss);
+                    for (int i = 0; i < Frames(ClipMost) && (i < 5 || body.State == BossState.Enter); i++) Shoot(Vec2.Zero, true);
+                    break;
+                case "roar":
+                    // The next one from where it is: the phases only go up.
+                    if (body.Phase > _definition.Thresholds.Count) return false;
+                    float line = _definition.Thresholds[body.Phase - 1] / 100f;
+                    foreach (var b in Bodies) World.Hurt(b, (int)Math.Max(1, b.Health - b.MaxHealth * (line - 0.02f)));
+                    for (int i = 0; i < Frames(ClipMost) && (i < Frames(0.8f) || body.State == BossState.Roar || body.State == BossState.Interlude); i++) Shoot(Vec2.Zero, true);
+                    break;
+                case "stun":
+                    body.State = BossState.Stun;
+                    body.StateTicks = World.Ticks(2.4f);
+                    for (int i = 0; i < Frames(ClipMost) && (i < 5 || body.State == BossState.Stun); i++) Shoot(Vec2.Zero, true);
+                    break;
+                case "walk":
+                    // After a player walking off, who then stops: it comes up to them and stands.
+                    // With the blow of the shortest reach in mind, and stood before it comes to that.
+                    var nearest = body.Definition.Attacks.Where(a => a.Phases.Count == 0 || a.Phases.Contains(body.Phase)).OrderBy(a => a.Range).First();
+                    for (int i = 0; i < Frames(3.4f); i++)
+                    {
+                        bool comes = Vec2.Distance(_player.Position, body.Position) > nearest.Range + 0.4f;
+                        if (comes) (body.State, body.StateTicks, body.Attack) = (BossState.Approach, 1000, nearest);
+                        Shoot(i < Frames(2.2f) ? way : Vec2.Zero, comes);
+                    }
+                    break;
+                case "fall":
+                    foreach (var b in Bodies.ToList()) World.Hurt(b, (int)Math.Ceiling(b.Health));
+                    for (int i = 0; i < Frames(3); i++) Shoot(Vec2.Zero, true);
+                    break;
+                default:
+                    if (!World.ForceAttack(body, attack.Id)) return false;
+                    // Its own recovery to the end as well, up to the moment it would think of the next thing.
+                    for (int i = 0; i < Frames(ClipMost + 4) && quiet < 2; i++)
+                    {
+                        Hold(body, attack);
+                        Shoot(Vec2.Zero, true);
+                        quiet = Busy(body) || body.State == BossState.Recover && body.StateTicks > 0 && body.StateTicks < 900 ? 0 : quiet + 1;
+                    }
+                    break;
+            }
+            if (what != "fall") for (int i = 0; i < Frames(ClipTail); i++) Shoot(Vec2.Zero, false);
+            Follow = held;
+            File.WriteAllText(Path.Combine(folder, $"clip_{name}.csv"), log.ToString());
+            Console.WriteLine($"{what} {face}: {filmed / (float)FramesPerSecond:0.0}초");
+            return true;
+        }
+    }
+}

@@ -24,7 +24,7 @@ namespace Game.Client
             for (int i = 0; i < args.Length; i++)
             {
                 if (!args[i].StartsWith("--")) words.Add(args[i]);
-                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--list") options[args[i]] = "";
+                else if (args[i] == "--sheet" || args[i] == "--dark" || args[i] == "--wide" || args[i] == "--portrait" || args[i] == "--announce" || args[i] == "--still" || args[i] == "--reel" || args[i] == "--list") options[args[i]] = "";
                 else options[args[i]] = args[++i];
             }
             var data = GameData.Load();
@@ -79,6 +79,36 @@ namespace Game.Client
             if (options.TryGetValue("--crack", out string crack)) stage.Crack = Enum.Parse<VeinOre>(crack, true);
             if (options.TryGetValue("--take", out string take)) stage.Only = int.Parse(take);
             Console.WriteLine($"{boss.Name}: 월드 {clock.Elapsed.TotalSeconds:0.0}초");
+            // Her frames written out, or pictures put in place of them (SamuraiFrames.cs).
+            if (options.TryGetValue("--dump", out string dump) && boss.Id == WorldView.SamuraiId)
+            {
+                SamuraiFrames.Dump(dump);
+                return 0;
+            }
+            if (options.TryGetValue("--frames", out string frames) && boss.Id == WorldView.SamuraiId) SamuraiFrames.Put(frames);
+            // One motion at a time, the player stood on one side (Clip.cs).
+            if (options.TryGetValue("--clip", out string clips))
+            {
+                if (options.ContainsKey("--portrait")) stage.ReelTiles = (11, 20);
+                int missed = 0;
+                foreach (string what in clips.Split(','))
+                {
+                    var owner = bodies.FirstOrDefault(b => b.Attacks.Any(a => a.Id == what)) ?? (options.TryGetValue("--body", out string of) ? bodies.First(b => b.Id == of) : boss);
+                    int phase = options.TryGetValue("--phase", out string on) ? int.Parse(on) : Math.Max(1, owner.Attacks.FirstOrDefault(a => a.Id == what)?.Phases.DefaultIfEmpty(1).Min() ?? 1);
+                    if (stage.Clip(owner.Id, what, options.TryGetValue("--face", out string face) ? face : "side", phase, folder)) continue;
+                    Console.WriteLine($"{what}: 찍지 못했다");
+                    missed++;
+                }
+                return missed > 0 ? 2 : 0;
+            }
+            // The boss left to itself and its body measured frame by frame (Reel.cs).
+            if (options.TryGetValue("--motion", out string length))
+            {
+                if (options.ContainsKey("--portrait")) stage.ReelTiles = (11, 20);
+                foreach (var body in bodies)
+                    stage.Reel(body.Id, float.Parse(length, System.Globalization.CultureInfo.InvariantCulture), options.TryGetValue("--phase", out string on) ? int.Parse(on) : 1, folder, options.ContainsKey("--reel"), bodies.Length > 1 ? body.Id + "_" : "", body == bodies[bodies.Length - 1]);
+                return 0;
+            }
             int hit = 0;
             stage.Portrait = options.ContainsKey("--portrait");
             stage.Wide |= stage.Portrait;

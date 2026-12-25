@@ -1,0 +1,5 @@
+# Every try stays on the machine that made it; the one picked goes into pick/.
+tries/
+clips/
+px/
+keys/

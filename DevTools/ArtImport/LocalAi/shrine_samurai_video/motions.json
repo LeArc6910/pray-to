@@ -1,0 +1,20 @@
+{
+ "boss": "shrine_samurai",
+ "width": 120,
+ "height": 84,
+ "corner": [4, 22],
+ "cell": 5,
+ "foot": 22,
+ "blade": [[255, 255, 255], [214, 224, 234], [140, 152, 168]],
+ "motions": [
+  {"id": "stance", "title": "발도 자세 낮추기", "hope": "될 것 같다", "way": "Side", "first": "Stance_00.png", "last": "Pull_11.png", "frames": 49, "parts": [["Stance", 16, null], ["Pull", 12, null]], "sword": "any", "clip": "iai"},
+  {"id": "overhead", "title": "상단 내려베기", "hope": "될 것 같다", "way": "Side", "first": "Jodan_00.png", "last": "Kiri_10.png", "frames": 49, "parts": [["Jodan", 24, null], ["Kiri", 11, 1]], "sword": "all", "blow": true, "lift": 4, "clip": "getsuei"},
+  {"id": "sheathe", "title": "베고 나서 납도", "hope": "될 것 같다", "way": "Side", "first": "Chiburi_00.png", "last": "Noto_12.png", "frames": 49, "parts": [["Chiburi", 4, null], ["Noto", 13, null]], "sword": "any", "lift": 6, "clip": "iai"},
+  {"id": "enter", "title": "앉아 있다 일어서기(등장)", "hope": "될 것 같다", "way": "Front", "first": "Seiza_00.png", "last": "Seiza_29.png", "frames": 49, "parts": [["Seiza", 30, null]], "sword": "any", "area": 1.6, "clip": "enter"},
+  {"id": "draw", "title": "가로 발도 베기", "hope": "어려울 것 같다", "way": "Side", "first": "Pull_11.png", "last": "Draw_10.png", "frames": 25, "parts": [["Draw", 11, 1]], "sword": "any", "blow": true, "clip": "iai"},
+  {"id": "whirl", "title": "회전 베기", "hope": "어려울 것 같다", "way": "Side", "first": "Pull_11.png", "last": "Whirl_10.png", "frames": 33, "parts": [["Whirl", 11, 1]], "sword": "any", "blow": true, "area": 1.5, "lift": 4, "clip": "kaiten"},
+  {"id": "walk", "title": "걷기(반복)", "hope": "어려울 것 같다", "way": "Side", "first": "Walk_00.png", "last": "Walk_00.png", "frames": 33, "parts": [["Walk", 8, null]], "sword": "any", "lift": 2, "each": 0.09, "clip": "walk"},
+  {"id": "broken", "title": "자세가 무너졌다 버티기(기절)", "hope": "어려울 것 같다", "way": "Side", "first": "Broken_00.png", "last": "Broken_14.png", "frames": 33, "parts": [["Broken", 15, null]], "sword": "any", "area": 1.6, "lift": 4, "clip": "stun"},
+  {"id": "fall", "title": "쓰러짐(지금 게임에는 없는 동작)", "hope": "어려울 것 같다", "way": "Side", "first": "Broken_08.png", "last": null, "frames": 49, "parts": [["Fall", 24, null]], "sword": "any", "area": 1.8, "lift": 8, "each": 0.07, "clip": "fall"}
+ ]
+}

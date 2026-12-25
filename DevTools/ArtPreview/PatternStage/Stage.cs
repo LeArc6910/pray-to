@@ -30,7 +30,7 @@ namespace Game.Client
     }
 
     // A game of one player before one boss, played and drawn without Unity.
-    sealed class Stage
+    sealed partial class Stage
     {
         // 20 shows a dash of a tick or two in one picture or none: --fps 50 for those.
         public static int FramesPerSecond = 20;

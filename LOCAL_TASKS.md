@@ -1580,6 +1580,99 @@ DevTools/Local/setup.sh --commit
 - 관련 커밋: Add the knight … / Merge the deferred monster and boss control rules (CLOUD_LOG 2026-12-02 기사 항목)
 - (사람) 기사 해 보기: 막기 자세로 막는 손맛(방패를 보조 칸에 넣었을 때와 뺐을 때), 도발로 끈 몹이 나에게 오는 게 분명한지, 결의 금빛 점이 차고 빠지는 게 보이는지, 성벽·심판의 검의 무게감. 버서커 광기의 함성에 몹이 달아나는 모습, 느려진 보스(파랑)가 너무 쉬워지지 않는지
 
+### 2026-12-26 시구레 모션을 로컬 영상 모델로 (비교용, 로컬 세션)
+
+- 무엇: 벚꽃 검귀 시구레(`shrine_samurai`)의 동작 아홉 개를 로컬 영상 모델로 만들어, 게임 도트로 되돌린 장을 가지 `motion/local-shrine_samurai`에 올린다. 보스는 시구레 하나만 한다
+- 왜: 사람이 "보스 모션 비교" 페이지에서 지금 / 코드로 만든 모션 / 로컬 AI 모션 셋을 나란히 보고 고른다(사용자 결정, 2026-12-26). **게임(main)에는 넣지 않는다.** 비교에만 쓴다
+- 사람 손: 필요 없다. `.cs`도 고치지 않는다(장을 읽는 코드는 클라우드가 만들어 뒀다). 안 된 결과를 그대로 보여 주는 것도 비교에 도움이 된다
+- 새 모델은 받지 않는다. 있는 것만 쓴다(`Docs/MotionVideo.md` 3절. MiniMax H3는 금지)
+
+**준비**
+
+1. `git pull` → `git switch -c motion/local-shrine_samurai origin/main` → `git lfs pull`
+2. `Docs/MotionVideo.md` 2·3·4·6절을 읽고, 4절대로 잠금 파일을 확인한 뒤 ComfyUI를 켠다(포트 8197). `$PY`는 3절의 파이썬이다
+3. 폴더 `DevTools/ArtImport/LocalAi/shrine_samurai_video/`(아래 `$V`, 도구 폴더 `DevTools/ArtImport/LocalAi`는 `$T`)에 이미 있는 것
+   - `motions.json`: 동작마다 방향·첫 그림·끝 그림·영상 장 수·게임 장 수
+   - `prompts/<동작>.txt`: 첫 글(프롬프트). 고치면 새 파일로 남긴다(`<동작>_2.txt`)
+   - `game/<방향>/<자세>_<장>.png`, `game/times.txt`: 지금 게임 장과 한 장이 떠 있는 시간. 첫 그림·끝 그림·색 모음으로 쓴다
+
+**동작** (위에서부터. 앞의 넷이 될 것 같은 것, 뒤의 다섯이 `Docs/MotionVideo.md` 2절에서 어려웠던 갈래다)
+
+| 번호 | id | 동작 | 방향 | 첫 그림 → 끝 그림 | 영상 장 |
+|---|---|---|---|---|---|
+| 1 | `stance` | 발도 자세 낮추기 | Side | `Stance_00` → `Pull_11` | 49 |
+| 2 | `overhead` | 상단 내려베기 | Side | `Jodan_00` → 없음(안 되면 `Kiri_10`) | 49 |
+| 3 | `sheathe` | 베고 나서 납도 | Side | `Chiburi_00` → `Noto_12` | 49 |
+| 4 | `enter` | 앉아 있다 일어서기(등장) | Front | `Seiza_00` → `Seiza_29` | 49 |
+| 5 | `draw` | 가로 발도 베기 | Side | `Pull_11` → `Draw_10` | 25 |
+| 6 | `whirl` | 회전 베기 | Side | `Pull_11` → `Whirl_10` | 33 |
+| 7 | `walk` | 걷기(반복) | Side | `Walk_00` → `Walk_00` | 33 |
+| 8 | `broken` | 자세가 무너졌다 버티기(기절) | Side | `Broken_00` → `Broken_14` | 33 |
+| 9 | `fall` | 쓰러짐(지금 게임에는 없다) | Side | `Broken_08` → 없음 | 49 |
+
+**한 번 만드는 순서** (예: 상단 내려베기 1번째)
+
+```
+export COMFY=http://127.0.0.1:8197
+mkdir -p $V/keys
+$PY -I $T/wan_key.py 5 22 $V/keys/overhead_first.png $V/game/Side/Jodan_00.png      # "corner at 4 22"가 나와야 한다
+$PY $T/wan_motion.py $V/clips/overhead/1 $V/keys/overhead_first.png - $V/prompts/overhead.txt 49 11
+$PY -I $T/wan_frames.py 5 $V/game/Side $V/px/overhead/1 $V/clips/overhead/1/s11/*.png
+$PY -I $T/wan_put.py $V/motions.json overhead 1 $V/px/overhead/1 --top <칼을 든 마지막 장> --strike <칼이 닿는 장>
+```
+
+- `--top`·`--strike`는 베는 동작(2·5·6번)에만 쓴다. 5·6번은 `--top 0`. 장 번호는 `clips/…/s11/`의 파일 번호다
+- 두 영상을 이으면 `wan_put.py`에 폴더를 차례로 적는다(예: 올리기 + 내려베기)
+- 등장은 `game/Front`를 색 모음과 첫 그림으로 쓴다
+- 칼이 지나간 궤적(초승달 빛)은 영상에 없어도 된다. 게임의 궤적을 도구가 겹친다
+
+**스스로 점검**
+
+`wan_put.py`가 `$V/tries/<동작>/<번호>/`에 `sheet.png`(위 지금, 아래 영상), `side.gif`(게임 속도, 왼쪽 지금 오른쪽 영상), `slow.gif`(3배 느림), `check.json`을 남기고 숫자 점검을 찍는다. 숫자가 모두 통과하고 아래 눈 점검도 모두 "예"일 때만 합격이다. `sheet.png`는 꼭 열어서 본다.
+
+| 점검 | 합격 기준 | 어디서 보나 |
+|---|---|---|
+| 몸 방향 | 처음부터 끝까지 같은 쪽을 본다(정면이나 뒤로 돌지 않는다). 회전 베기만 한 바퀴 돌아 처음 방향으로 끝난다 | 눈(`sheet.png`) |
+| 칼 | 하나다. 사라지거나 둘이 되거나 길이가 늘지 않는다. 칼집은 왼쪽 허리에 있다 | 숫자 + 눈 |
+| 끊김 | 장과 장 사이에 튀는 곳이 없다. 가만히 멈춘 장이 60%를 넘지 않는다 | 숫자 + 눈(`slow.gif`) |
+| 이어짐 | 첫 장과 끝 장이 게임 자세와 이어진다. 걷기는 끝에서 처음으로 이어도 티가 안 난다 | 숫자 + 눈(`side.gif`) |
+| 몸 | 크기가 그대로고 발이 바닥에 붙어 있다. 화면 밖으로 잘리지 않는다. 팔다리가 더 생기지 않는다 | 숫자 + 눈 |
+| 알아보기 | 게임 크기로 줄여도 삿갓·붉은 갑옷·칼이 또렷하고 무슨 동작인지 바로 안다 | 눈(`side.gif`) |
+| 동작의 뜻 | 표의 그 동작이다(가로 베기가 머리 위로 올라가면 불합격) | 눈 |
+| 지금보다 | 지금 그림보다 이어짐이 부드럽다. 뻣뻣하거나 약하면 불합격 | 눈(`side.gif`) |
+
+**안 맞으면 다시** (사용자 결정, 2026-12-26: 더 나은 영상이 나올 때까지, 동작마다 **첫 번째를 포함해 최대 10번**)
+
+- 처음 합격한 것에서 멈추고 다음 동작으로 간다
+- 한 번 = 영상 하나(이어 붙이는 동작은 이은 것까지 한 번). 시드만 바꾼 것도 한 번으로 센다
+- 바꾸는 차례(같은 방법으로 세 번 넘게 하지 않는다)
+  1. 1~3번: 시드(11, 12, 13)
+  2. 4~5번: 끝 그림을 넣거나 뺀다. 글에서 안 된 점을 짚어 고친다(6절 "겪은 문제")
+  3. 6~8번: 둘로 나눈다. 상단은 `Jodan_00`→`Jodan_23`(33장) + `Jodan_23`→`Kiri_10`(17장), 납도는 `Chiburi_00`→`Noto_03` + `Noto_03`→`Noto_12`, 등장은 `Seiza_00`→`Seiza_15` + `Seiza_15`→`Seiza_29`, 회전은 `Pull_11`→`Whirl_02` + `Whirl_02`→`Whirl_10`
+  4. 9~10번: 영상 장 수를 바꾸거나(4의 배수 + 1) 가장 나았던 방법에 시드만 바꾼다
+- 10번 모두 안 되면 가장 나은 것을 올리고 무엇이 모자란지 적는다. 페이지에도 그렇게 보인다
+
+**올리는 것** (가지 `motion/local-shrine_samurai`, main에는 올리지 않는다)
+
+- `$V/pick/<동작>/<방향>/<자세>_<장>.png`: 고른 번호의 장(`tries/<동작>/<번호>/<방향>/`을 복사). 120×84, 오른쪽을 본다
+- `$V/pick/<동작>/side.gif`, `sheet.png`, `check.json`, 그리고 쓴 프롬프트 파일
+- `$V/results.json`: 동작마다 한 줄. 페이지의 "로컬 AI" 칸이 이 글을 그대로 쓴다
+
+  ```
+  {"overhead": {"passed": true, "picked": 4, "lacking": "", "tries": [
+    {"no": 1, "seed": 11, "way": "첫 그림만", "passed": false, "why": "중간에 정면을 본다"}, …]}}
+  ```
+
+- `tries/`, `clips/`, `px/`, `keys/`는 `.gitignore`에 있어 올라가지 않는다. 영상 원본은 이 컴퓨터에 남겨 둔다
+- 동작 하나가 끝날 때마다 커밋하고 푸시한다(중간에 멈춰도 클라우드가 된 것부터 찍을 수 있다). 끝나면 ComfyUI를 끄고 내가 만든 잠금 파일을 지운다
+- 시간이 남으면 1~3번을 Front로도 만든다(첫 그림은 `game/Front`의 같은 이름. 점검과 10번 한도는 같다)
+
+**결과 보고에 적을 것**: 동작마다 몇 번 만에 합격했는지(또는 10번 뒤에도 모자란 점), 걸린 시간, 도구가 안 돌면 오류 그대로. 이 가지의 `LOCAL_TASKS.md`에 적는다
+
+**그다음(클라우드)**: 가지를 받아 같은 장면을 `dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip <장면> --frames <pick/동작 폴더> --out <폴더>`로 찍어 페이지의 셋째 칸에 넣는다(`Docs/BossMotion.md` 5절). 장면은 `motions.json`의 `clip`이다
+
+- [ ] 1 `stance` / [ ] 2 `overhead` / [ ] 3 `sheathe` / [ ] 4 `enter` / [ ] 5 `draw` / [ ] 6 `whirl` / [ ] 7 `walk` / [ ] 8 `broken` / [ ] 9 `fall`
+
 ## 결과 보고
 
 명령 한 줄이 실행할 때마다 아래에 결과를 덧붙인다. 플레이 확인 결과는 사람이(또는 로컬 세션이) 날짜와 함께 적는다.
