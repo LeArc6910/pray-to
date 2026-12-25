@@ -3984,9 +3984,14 @@ async function devourer(browser) {
     if (!eaten) await game.until(bitten, 4000, game.state);
     check(!!eaten, `삼킨 땅이 구멍으로 보이고 배에 빛이 뜬다 (${eaten ? `${eaten.whale.holes}칸, 구멍 ${eaten.whale.holesShown}, 빛 ${eaten.whale.lights}` : '없음'})`);
     await shot('holes', '삼킨 땅의 구멍 둘과 배 속의 빛');
-    const before = await game.state();
-    await game.send(`heal; boss ${id} breaklights 1`);
-    const healed = await game.until(t => t.whale.filled > before.whale.filled && t.whale.holes < before.whale.holes, 3000, game.state);
+    // Its lights are out of reach while it is away under the void (its passage): asked again until it is up.
+    let before = null;
+    let healed = null;
+    for (let i = 0; i < 12 && !healed; i++) {
+      before = await game.state();
+      await game.send(`heal; boss ${id} breaklights 1`);
+      healed = await game.until(t => t.whale.filled > before.whale.filled && t.whale.holes < before.whale.holes, 1500, game.state);
+    }
     check(!!healed, `배의 빛 하나를 끄면 구멍 하나가 메워진다 (${before.whale.holes} → ${healed ? healed.whale.holes : '그대로'}칸)`);
     await shot('healed', '배의 빛을 꺼서 메운 구멍');
     await game.send('timescale 1');
