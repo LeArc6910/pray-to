@@ -3966,16 +3966,18 @@ async function devourer(browser) {
     }
     for (const [n, text] of [[1, '섬 아래로 그림자가 지나간다'], [2, '공허를 뚫고 솟는다'], [3, '떨어지며 운다'], [4, '이름과 함께 자세를 잡는다']]) {
       await shot(`entrance-${n}`, `등장: ${text}`);
+      // Slowed from its name on: on a phone's slow screen its first swallow was over before the holes were read.
+      if (n === 3) await game.send('timescale 0.3');
       await rest(900);
     }
-    // Slowed from here: on a phone's slow screen its first swallow was over before the holes were read.
-    await game.send('timescale 0.3');
-    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 30000, game.state);
+    let eaten = null;
+    const bitten = t => { if (!eaten && t.whale.holesShown >= 2 && t.whale.lights >= 2) eaten = t; return !!eaten; };
+    const woke = await game.until(t => (bitten(t), /:(Approach|Recover|Telegraph|Strike)/.test(state(t))), 30000, game.state);
     check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
     // Two bites out of the middle isle and their two lights are there from the first breath: read before its first attack
     // lands (slowed), for the isle's pieces a swallow drops fill the holes they land on.
     await game.send('heal; clear; goto isle 0; timescale 0.3');
-    const eaten = await game.until(t => t.whale.holesShown >= 2 && t.whale.lights >= 2, 4000, game.state);
+    if (!eaten) await game.until(bitten, 4000, game.state);
     check(!!eaten, `삼킨 땅이 구멍으로 보이고 배에 빛이 뜬다 (${eaten ? `${eaten.whale.holes}칸, 구멍 ${eaten.whale.holesShown}, 빛 ${eaten.whale.lights}` : '없음'})`);
     await shot('holes', '삼킨 땅의 구멍 둘과 배 속의 빛');
     const before = await game.state();
@@ -4061,7 +4063,15 @@ async function devourer(browser) {
       }
       if (attack === 'swallow') {
         // The jaws close 0.7 seconds of the game's after the first blow.
-        const inside = await game.until(t => t.whale.held && t.whale.belly, 6000, game.state);
+        let inside = await game.until(t => t.whale.held && t.whale.belly, 6000, game.state);
+        if (!inside) {
+          // Under the middle of it one may be beside the jaws, which close over a fan: it is asked once more.
+          await quiet();
+          await game.send('heal; goto whale');
+          await rest(500);
+          await game.send(`heal; goto whale; boss ${id} use swallow`);
+          inside = await game.until(t => t.whale.held && t.whale.belly, 9000, game.state);
+        }
         check(!!inside && inside.whale.throat === 1, `삼키기: 뱃속 화면이 덮이고 목 비늘이 드러난다 (${inside ? inside.whale.throat : '안 삼켜짐'})`);
         // Beating from the start: three seconds of the game's are five or six here, and a late one is spat out by the clock.
         await game.send('attack on');
