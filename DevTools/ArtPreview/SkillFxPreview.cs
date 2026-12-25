@@ -16,7 +16,8 @@ namespace Game.Client
     {
         const int Tile = TileArt.Size;
         const int Columns = 12;
-        // The most pieces one effect may draw at once (WebGL: each is a sprite), and the longest a cast may last.
+        // The most pieces one effect may draw at once (WebGL: each is a sprite), and the longest a cast may last. A
+        // skill whose effect the rework drew is held to that rework's own limits instead (FxLayers, Docs/PlayerMotion.md 4).
         const int MostStamps = 72;
         const float Longest = 1.4f;
 
@@ -70,14 +71,15 @@ namespace Game.Client
                     // A pause between skills.
                     frames.Add((frames[frames.Count - 1].Pixels, 30));
                     report.AppendLine($"{scene.Skill.Id,-16} {scene.CastLife,6:0.00} {scene.Duration,8:0.00} {scene.MostAtOnce,12}");
-                    if (scene.CastLife > Longest)
+                    var (mostPieces, longest) = Limits(scene);
+                    if (scene.CastLife > longest)
                     {
-                        Console.Error.WriteLine($"skill {scene.Skill.Id}: its effect lasts {scene.CastLife:0.00} s, more than {Longest}");
+                        Console.Error.WriteLine($"skill {scene.Skill.Id}: its effect lasts {scene.CastLife:0.00} s, more than {longest}");
                         fine = false;
                     }
-                    if (scene.MostAtOnce > MostStamps)
+                    if (scene.MostAtOnce > mostPieces)
                     {
-                        Console.Error.WriteLine($"skill {scene.Skill.Id}: {scene.MostAtOnce} pieces at once, more than {MostStamps}");
+                        Console.Error.WriteLine($"skill {scene.Skill.Id}: {scene.MostAtOnce} pieces at once, more than {mostPieces}");
                         fine = false;
                     }
                     for (float t = 0; t < scene.Duration; t += 0.02f)
@@ -260,6 +262,14 @@ namespace Game.Client
         }
 
         // Pieces drawn as sprites: a light (FxShape.Light) is none, it goes to the light map.
+        // What a skill's effect is held to: the rework's limits where it has one of its own there, the first ones elsewhere.
+        static (int Pieces, float Seconds) Limits(Scene scene)
+        {
+            string id = scene.Skill.Id;
+            if (SkillFx.NewLife(FxProgram.Cast, id, scene.Context) < 0 && SkillFx.NewLife(FxProgram.Hit, id, scene.Context) < 0) return (MostStamps, Longest);
+            return scene.Skill.IsUltimate ? (FxLayers.MostUltimatePieces, FxLayers.LongestUltimate) : (FxLayers.MostPieces, FxLayers.LongestSkill);
+        }
+
         static int Count(Scene scene, float t) => Gather(scene, t).Count(piece => piece.Stamp.Shape != FxShape.Light);
 
         // The most lights any one effect of the scene asks for at this moment (at most FxLayers.MostLights).

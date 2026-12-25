@@ -8,9 +8,6 @@ namespace Game.Client
     // What a class's own motions and effects are held to (Docs/PlayerMotion.md 6), checked without filming.
     static partial class SkillStage
     {
-        // One effect's pieces and how long a cast may take, a skill's and an ultimate's.
-        const int MostStamps = 72, MostUltimateStamps = 150;
-        const float LongestCast = 1.6f, LongestUltimate = 4.4f;
         // A blow shows this soon after the skill was used: its judgement falls at once.
         const float LatestBlow = 0.12f;
 
@@ -58,8 +55,8 @@ namespace Game.Client
                     {
                         effects++;
                         line += $" 이펙트 {life:0.00}초 {most}조각";
-                        if (most > (skill.IsUltimate ? MostUltimateStamps : MostStamps)) wrong.Add($"{id}: 조각이 {most}개로 너무 많다");
-                        if (life > (skill.IsUltimate ? LongestUltimate : LongestCast)) wrong.Add($"{id}: 이펙트가 {life:0.00}초로 너무 길다");
+                        if (most > (skill.IsUltimate ? FxLayers.MostUltimatePieces : FxLayers.MostPieces)) wrong.Add($"{id}: 조각이 {most}개로 너무 많다");
+                        if (life > (skill.IsUltimate ? FxLayers.LongestUltimate : FxLayers.LongestSkill)) wrong.Add($"{id}: 이펙트가 {life:0.00}초로 너무 길다");
                     }
                     if (move != HeroMove.Stand || life >= 0) lines.Add(line);
                 }
