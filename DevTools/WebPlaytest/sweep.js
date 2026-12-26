@@ -8281,7 +8281,11 @@ async function firstRun(browser, profile, hourLong) {
       }
       if (s.health < s.maxHealth * 0.5) await drink();
       // Asleep: onto the four plates round it, as the story's second step and the arena's own line ("발판 밟기 1/4") say.
-      if (/cave_warden:[^ ]*:Dormant/.test(s.bosses || '') && s.bossAt) {
+      // (state's bossAt is only for a boss awake.) The arena first, or 'gimmick' would take another boss's nearer plates.
+      if (/cave_warden:[^ ]*:Dormant/.test(s.bosses || '')) {
+        await gather(5);
+        await game.send('goto arena cave_warden');
+        await game.wait(500);
         for (let n = 1; n <= 4; n++) {
           await game.send(`goto gimmick ${n}`);
           await game.wait(700);
@@ -8306,7 +8310,7 @@ async function firstRun(browser, profile, hourLong) {
       }
       const boss = offset(s.bossAt);
       if (!boss) {
-        // Asleep in its arena, or felled: to it by the way there (it wakes as the bot comes near), or the drops.
+        // Felled, or not to be seen: the drops, or to it by the way there.
         await gather(5);
         if ((await goalNow()).n > at('boss')) break;
         await pilot.go('fight cave_warden', { seconds: 4 });
