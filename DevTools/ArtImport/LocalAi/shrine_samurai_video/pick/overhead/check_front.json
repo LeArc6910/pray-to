@@ -1,0 +1,61 @@
+{
+ "motion": "overhead_front",
+ "try": 1,
+ "clips": [
+  "DevTools/ArtImport/LocalAi/shrine_samurai_video/px/overhead_front/1"
+ ],
+ "top": 22,
+ "strike": 34,
+ "numbers": {
+  "몸 크기 변화": {
+   "value": 1.28,
+   "bound": "1.35 이하",
+   "ok": true
+  },
+  "한 장 사이 가장 큰 변화": {
+   "value": 0.29,
+   "bound": "0.6 이하(영상 29번째 장, 평소 0.21)",
+   "ok": true
+  },
+  "칼이 둘인 장": {
+   "value": 0,
+   "bound": "2장 이하 []",
+   "ok": true
+  },
+  "칼이 사라진 장": {
+   "value": 0,
+   "bound": "1장 이하 []",
+   "ok": true
+  },
+  "칼 길이 늘어남": {
+   "value": 4.8,
+   "bound": "9점 이하",
+   "ok": true
+  },
+  "발 높이 흔들림": {
+   "value": 7,
+   "bound": "4점 이하",
+   "ok": false
+  },
+  "첫 장이 게임 자세와 같은 정도": {
+   "value": 1.0,
+   "bound": "0.8 이상",
+   "ok": true
+  },
+  "끝 장이 게임 자세와 같은 정도": {
+   "value": 1.0,
+   "bound": "0.75 이상",
+   "ok": true
+  },
+  "멈춰 있는 장의 비율": {
+   "value": 0.23,
+   "bound": "0.6 이하",
+   "ok": true
+  },
+  "화면 밖으로 잘린 점": {
+   "value": 0,
+   "bound": "20 이하",
+   "ok": true
+  }
+ }
+}

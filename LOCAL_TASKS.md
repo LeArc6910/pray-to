@@ -1671,7 +1671,27 @@ $PY -I $T/wan_put.py $V/motions.json overhead 1 $V/px/overhead/1 --top <칼을 �
 
 **그다음(클라우드)**: 가지를 받아 같은 장면을 `dotnet run -c Release --project DevTools/ArtPreview/PatternStage -- shrine_samurai --clip <장면> --frames <pick/동작 폴더> --out <폴더>`로 찍어 페이지의 셋째 칸에 넣는다(`Docs/BossMotion.md` 5절). 장면은 `motions.json`의 `clip`이다
 
-- [ ] 1 `stance` / [ ] 2 `overhead` / [ ] 3 `sheathe` / [ ] 4 `enter` / [ ] 5 `draw` / [ ] 6 `whirl` / [ ] 7 `walk` / [ ] 8 `broken` / [ ] 9 `fall`
+- [x] 1 `stance` / [x] 2 `overhead` / [x] 3 `sheathe` / [x] 4 `enter`(숫자 하나 모자람) / [x] 5 `draw` / [x] 6 `whirl` / [x] 7 `walk` / [x] 8 `broken` / [x] 9 `fall`
+
+**결과 (2026-12-26, 로컬 세션)**: 아홉 가운데 여덟이 합격했다. 등장은 눈 점검을 모두 통과했고 숫자 하나(발 높이)만 기준 밖이다. 걸린 시간은 앞모습 셋을 더해 약 35분(영상 30토막, 한 토막 40~120초). 도구 오류는 없었다. 자세한 것은 `results.json`
+
+| 동작 | 결과 | 고른 번호 | 만드는 법과 겪은 것 |
+|---|---|---|---|
+| `stance` | 합격 | 1 | 첫 그림과 끝 그림만으로 됐다 |
+| `overhead` | 합격 | 2 | 끝 그림이 없으면 끝 자세가 게임과 달라진다(0.33). `Kiri_10`을 넣어 됐다 |
+| `sheathe` | 합격 | 5 | 한 번에 만들면 칼을 칼집에 넣지 않고 사라지게 한다. `Chiburi_00`→`Noto_02`, `Noto_03`→`Noto_12` 둘로 나누자 정말로 밀어 넣는다. 문서에 적힌 `Noto_03`을 가운데로 쓰면 칼 든 손이 가는 길이 정해지지 않는다 |
+| `enter` | 숫자 하나 모자람 | 3 | `Seiza_15`에서 나눈 것이 자연스럽다. 발 높이 7점(기준 4점) |
+| `draw` | 합격 | 3 | "한순간에 뽑고 깊이 내디딘 채 멈춘다"고 적고 17장으로 줄이자 허리 높이로 곧게 벤다 |
+| `whirl` | 합격 | 3 | 도는 순서(뒷모습 → 왼쪽 → 오른쪽)와 "정확히 한 번", "허리 높이"를 적고 21장으로 줄이자 한 바퀴만 돈다 |
+| `walk` | 합격 | 1 | 첫 장과 겹치는 끝 장을 빼고 골라 이음매가 없다 |
+| `broken` | 합격 | 3 | 한 번에 만들면 칼을 들어 땅에 찍는 공격이 된다. `Broken_04`에서 나누자 휘청이다 주저앉는다 |
+| `fall` | 합격 | 1 | 엎드린 채 멈춘다(반듯이 눕지는 않는다) |
+
+- 앞모습(시간이 남아 더 만든 것): `pick/stance/Front` 합격, `pick/overhead/Front`와 `pick/sheathe/Front`는 발 높이만 기준 밖이다. 설정은 `motions_front.json`, 결과는 `results.json`의 `stance_front`·`overhead_front`·`sheathe_front`, 비교 그림은 `pick/<동작>/side_front.gif`
+- **발 높이 기준에 대해(클라우드가 볼 것)**: `enter`, 앞모습 `overhead`·`sheathe`는 게임의 첫 그림과 끝 그림만으로 이미 5·7·8점 달라서 `lift` 4·4·6점을 넘는 영상이 나올 수 없다. 기준은 고치지 않고 "합격 아님"으로 두었고, 10번까지 돌려도 결과가 같으므로 거기서 멈췄다. `motions.json`의 `lift`를 게임 그림의 차이만큼 늘리면 세 동작 모두 다시 볼 수 있다
+- `draw`·`whirl`은 준비와 타격 사이에 보이는 장이 하나뿐이다. 도구는 그 장을 정확히 가운데에서 고르는데, 그러면 준비 자세와 이어지지 않아 영상에서 사이 장 몇 개를 빼고 골랐다(타격 장은 칼이 다 나온 장, 회전은 돌기 시작한 장 그대로). `check.json`의 `clips`가 `px/draw_pick`, `px/whirl_pick`인 까닭이다. `walk_loop`도 끝 장을 뺀 것이다
+- 시드만 바꾸는 1~3번을 다 채우지 않고 원인이 뚜렷하면 바로 글을 고치거나 나누었다(동작마다 많아야 5번)
+- 영상 원본(`clips/`)은 이 컴퓨터의 작업 폴더에 남아 있다
 
 ### 2026-12-26 사무라이 기술 모션을 로컬 영상 모델로 (비교용, 로컬 세션)
 

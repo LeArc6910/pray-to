@@ -1,0 +1,102 @@
+{
+ "boss": "shrine_samurai",
+ "width": 120,
+ "height": 84,
+ "corner": [
+  4,
+  22
+ ],
+ "cell": 5,
+ "foot": 22,
+ "blade": [
+  [
+   255,
+   255,
+   255
+  ],
+  [
+   214,
+   224,
+   234
+  ],
+  [
+   140,
+   152,
+   168
+  ]
+ ],
+ "motions": [
+  {
+   "id": "stance_front",
+   "title": "발도 자세 낮추기 (앞모습)",
+   "hope": "될 것 같다",
+   "way": "Front",
+   "first": "Stance_00.png",
+   "last": "Pull_11.png",
+   "frames": 49,
+   "parts": [
+    [
+     "Stance",
+     16,
+     null
+    ],
+    [
+     "Pull",
+     12,
+     null
+    ]
+   ],
+   "sword": "any",
+   "clip": "iai"
+  },
+  {
+   "id": "overhead_front",
+   "title": "상단 내려베기 (앞모습)",
+   "hope": "될 것 같다",
+   "way": "Front",
+   "first": "Jodan_00.png",
+   "last": "Kiri_10.png",
+   "frames": 49,
+   "parts": [
+    [
+     "Jodan",
+     24,
+     null
+    ],
+    [
+     "Kiri",
+     11,
+     1
+    ]
+   ],
+   "sword": "all",
+   "blow": true,
+   "lift": 4,
+   "clip": "getsuei"
+  },
+  {
+   "id": "sheathe_front",
+   "title": "베고 나서 납도 (앞모습)",
+   "hope": "될 것 같다",
+   "way": "Front",
+   "first": "Chiburi_00.png",
+   "last": "Noto_12.png",
+   "frames": 49,
+   "parts": [
+    [
+     "Chiburi",
+     4,
+     null
+    ],
+    [
+     "Noto",
+     13,
+     null
+    ]
+   ],
+   "sword": "any",
+   "lift": 6,
+   "clip": "iai"
+  }
+ ]
+}
