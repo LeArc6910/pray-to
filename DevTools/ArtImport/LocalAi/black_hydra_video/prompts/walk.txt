@@ -1,2 +1,2 @@
-The hydra walks in place with heavy steps, one front leg and the opposite hind leg stepping forward, the three heads bobbing.
-The other two legs step forward in turn, the tail swaying, and it returns to exactly the pose it began with.
+Walk cycle in place, like a heavy lizard walking on a treadmill, all four legs walking all the time: the near hind leg lifts and swings forward under the belly and plants, then the near front leg steps forward and plants, the feet staying close to the ground, the three heads bobbing a little.
+Then the far hind leg swings forward and plants, then the far front leg, both hind legs bending and stepping as much as the front legs, the tail swaying slowly, and it returns to exactly the pose it began with.

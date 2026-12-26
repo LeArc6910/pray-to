@@ -1,0 +1,129 @@
+{
+ "mother_tide": {
+  "title": "어미의 해일: 세 머리를 젖혀 크게 벌리기(필살기)",
+  "state": "합격",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 125,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
+   }
+  ]
+ },
+ "hydra_bite": {
+  "title": "세 머리 물기: 마지막 물기",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 130,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "black_rain": {
+  "title": "검은 비: 머리를 젖혔다가 뿜기",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 133,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "stun": {
+  "title": "기절: 세 머리가 늘어지며 주저앉음",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 132,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "roar": {
+  "title": "포효(단계가 바뀔 때)",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "back",
+    "frames": 49,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 131,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "fall": {
+  "title": "쓰러짐: 녹아내리기 전까지",
+  "state": "눈 점검",
+  "picked": 1,
+  "missing": [],
+  "tries": [
+   {
+    "try": 1,
+    "how": "free",
+    "frames": 65,
+    "seed": 11,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 185,
+    "mark": 1.0,
+    "faults": []
+   }
+  ]
+ },
+ "enter": {
+  "title": "등장: 웅크렸다가 세 머리가 솟기(거꾸로 만든다)",
+  "state": "아직"
+ },
+ "idle": {
+  "title": "머리마다 따로 흔들리는 숨쉬기(되풀이)",
+  "state": "아직"
+ },
+ "walk": {
+  "title": "걷기(되풀이)",
+  "state": "아직"
+ }
+}
