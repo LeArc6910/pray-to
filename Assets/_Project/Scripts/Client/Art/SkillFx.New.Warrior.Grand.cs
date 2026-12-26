@@ -95,9 +95,30 @@ namespace Game.Client
             }
         }
 
-        // The knight who stands behind him; mid is how high the middle of the breast is.
-        static void WarKnightAt(List<FxStamp> o, int pose, bool left, float wide, float x, float foot, float alpha, int worn = 0) =>
-            WarStand(o, FxRamp.Steel, SkillFxArt.WarKnight + pose + (left ? 4 : 0), SkillFxArt.KnightWide(pose, wide), x, foot, alpha, worn);
+        // The knight who stands behind him, this wide and his foot so high; of the painted one that is where
+        // he goes thin, at the knees. Step is how far his sword is up.
+        static void WarKnightAt(List<FxStamp> o, int pose, bool left, float wide, float x, float foot, float alpha, int worn, int step, uint tint)
+        {
+            if (!SkillFxArt.WarPainted)
+            {
+                WarStand(o, FxRamp.Steel, SkillFxArt.WarKnight + pose + (left ? 4 : 0), SkillFxArt.KnightWide(pose, wide), x, foot, alpha, worn);
+                return;
+            }
+            if (alpha <= 0.03f) return;
+            int own = SkillFxArt.Wide(wide), size = SkillFxArt.WarKnightRoom(pose, own);
+            float raised = pose == SkillFxArt.KnightRaises ? own : 0;
+            Put(o, FxShape.OfWarrior, FxRamp.Steel, size, SkillFxArt.WarKnightFrame(pose, left, worn, step), x + (left ? -1 : 1) * raised * SkillFxArt.WarRaisedLeft, foot + SkillFxArt.WarKnightTall(own) / 2f + raised * SkillFxArt.WarRaisedLow, alpha, 0, true);
+            var last = o[o.Count - 1];
+            last.Tint = tint;
+            o[o.Count - 1] = last;
+        }
+
+        // Up between the first two, held, and down again by the last.
+        static int WarLift(float t, float from, float up, float hold, float down) =>
+            (int)(0.5f + (SkillFxArt.WarKnightSteps - 1) * Out(U(t, from, up)) * (1 - (float)Math.Pow(U(t, hold, down), 2)));
+
+        // His armour is dimmer than the light about him, but as painted while the stroke of his sword lights it.
+        static uint WarStruck(float t, float at) => In(t, at - 0.02f, at + 0.16f) ? 0x1FFFFFFu : 0x1D8CCC4u;
 
         // ---- a skill's great layer ----
 
@@ -168,15 +189,16 @@ namespace Game.Client
                 {
                     float x = dx * 46, y = dy * 46;
                     Night(o, FxRamp.Night, t, 0, 0.12f, 0.8f, 0.4f, 0.4f);
+                    WarCrest(o, FxRamp.Gold, t, 0.29f, 0.8f, 52);
+                    WarWave(o, FxRamp.Gold, t, 0.29f, 0.42f, 74);
                     // The knight whose oath it is, standing behind him while he gives it.
                     if (In(t, 0.05f, 1.15f))
                     {
                         float v = U(t, 0.8f, 1.15f);
                         Aura(o, FxRamp.Gold, 192, 0, 24, 0.8f * U(t, 0.05f, 0.15f) * (1 - v), true);
-                        WarKnightAt(o, SkillFxArt.KnightGuards, false, 144, 0, -34 + 6 * Out(U(t, 0.05f, 0.14f)), U(t, 0.05f, 0.1f) * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v));
+                        // His sword goes up between his hands, and into the floor as the crest is struck.
+                        WarKnightAt(o, SkillFxArt.KnightGuards, false, SkillFxArt.WarPainted ? 160 : 144, 0, (SkillFxArt.WarPainted ? -96 : -34) + 6 * Out(U(t, 0.05f, 0.14f)), U(t, 0.05f, 0.1f) * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v), WarLift(t, 0.08f, 0.2f, 0.24f, 0.29f), WarStruck(t, 0.29f));
                     }
-                    WarCrest(o, FxRamp.Gold, t, 0.29f, 0.8f, 52);
-                    WarWave(o, FxRamp.Gold, t, 0.29f, 0.42f, 74);
                     WarCrest(o, FxRamp.Gold, t, 0.44f, 0.84f, 34, x, y);
                     if (In(t, 0.44f, 1.1f))
                     {
@@ -284,14 +306,14 @@ namespace Game.Client
                     Tide(o, FxRamp.Gold, t, 0.11f, 0.4f, 0.26f);
                     Quake(o, t, 0.11f, 0.25f);
                     Quake(o, t, 0.86f, 0.2f);
+                    WarCrest(o, FxRamp.Gold, t, 0.11f, 0.86f, r * 1.1f);
                     // The knight lifts his sword over the field with him.
                     if (In(t, 0.04f, 1.26f))
                     {
                         float v = U(t, 0.88f, 1.26f), up = Out(U(t, 0.04f, 0.13f));
                         Aura(o, FxRamp.Gold, 256, 0, 20, 0.9f * up * (1 - v), true);
-                        WarKnightAt(o, SkillFxArt.KnightRaises, false, 144, 0, -52 + 10 * up, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v));
+                        WarKnightAt(o, SkillFxArt.KnightRaises, false, SkillFxArt.WarPainted ? 160 : 144, 0, (SkillFxArt.WarPainted ? -110 : -52) + 10 * up, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v), WarLift(t, 0.08f, 0.24f, 0.76f, 0.86f), WarStruck(t, 0.86f));
                     }
-                    WarCrest(o, FxRamp.Gold, t, 0.11f, 0.86f, r * 1.1f);
                     for (int n = 0; n < 6; n++)
                     {
                         // Six swords stood in the floor at the corners, the far ones first.
@@ -385,16 +407,18 @@ namespace Game.Client
                 // The lord of the place: he comes up behind the gate, and the gate goes down before him.
                 float up = Out(U(t, crown - 0.06f, crown + 0.1f)), v = U(t, fall, 2.75f), blow = In(t, strike, strike + 0.12f) ? -5 : In(t, strike - 0.16f, strike) ? 7 * U(t, strike - 0.16f, strike - 0.04f) : 0;
                 Aura(o, FxRamp.Gold, 288, 0, 34, up * (1 - v), true);
-                WarKnightAt(o, SkillFxArt.KnightGuards, false, 192, 0, -112 + 40 * up + blow, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v));
+                WarKnightAt(o, SkillFxArt.KnightGuards, false, SkillFxArt.WarPainted ? 208 : 192, 0, (SkillFxArt.WarPainted ? -180 : -112) + 40 * up + blow, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v), WarLift(t, strike - 0.34f, strike - 0.12f, strike - 0.08f, strike), WarStruck(t, strike));
             }
             WarRise(o, FxRamp.Steel, SkillFxArt.WarGate, 96, t, first, crown, 0, 12, seed, true);
             for (int side = -1; side <= 1; side += 2) WarRise(o, FxRamp.Steel, SkillFxArt.WarTower, 44, t, first + 0.06f, fall, side * 62, 4, seed + 2);
-            // The near side of it: low walls below, broad and dark, that he looks out over.
+            // The near side of it: low walls below, broad and dark, that he looks out over; open before the painted one, whose
+            // sword stands there.
+            float open = SkillFxArt.WarPainted ? 24 : 0;
             for (int side = -1; side <= 1; side += 2)
             {
-                WarRise(o, FxRamp.Steel, SkillFxArt.WarWall, 96, t, 1.0f, fall + 0.06f, side * 62, -96, seed + 7);
-                WarRise(o, FxRamp.Steel, SkillFxArt.WarTower, 40, t, 1.06f, fall + 0.02f, side * 122, -98, seed + 8);
-                WarRise(o, FxRamp.Steel, SkillFxArt.WarWall, 96, t, 1.1f, fall + 0.1f, side * 186, -90, seed + 9);
+                if (open == 0) WarRise(o, FxRamp.Steel, SkillFxArt.WarWall, 96, t, 1.0f, fall + 0.06f, side * 62, -96, seed + 7);
+                WarRise(o, FxRamp.Steel, SkillFxArt.WarTower, 40, t, 1.06f, fall + 0.02f, side * (122 - open), -98, seed + 8);
+                WarRise(o, FxRamp.Steel, SkillFxArt.WarWall, 96, t, 1.1f, fall + 0.1f, side * (186 - open), -90, seed + 9);
             }
             for (int k = 0; k < 5; k++)
             {
@@ -426,18 +450,21 @@ namespace Game.Client
             float dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir), v = U(t, gone, end);
             int seed = c.Seed;
             bool left = dx < 0;
+            WarCrest(o, FxRamp.Gold, t, 0.09f, 1.3f, 64);
+            Quake(o, t, 0.09f, 0.3f);
+            WarBlow(o, t, 0.09f, 0, 0, 120, seed);
+            WarWave(o, FxRamp.Gold, t, 0.09f, 0.4f, 110);
             if (In(t, 0, end))
             {
                 float up = Out(U(t, 0.01f, 0.1f));
                 Aura(o, FxRamp.Gold, 288, -dx * 24, 20, 0.95f * up * (1 - v), true);
                 // He leans into the word, and settles.
                 float lean = t < word ? -4 * U(t, 0.24f, word) : 12 * Out(U(t, word, word + 0.06f));
-                WarKnightAt(o, t < word ? SkillFxArt.KnightRaises : SkillFxArt.KnightPoints, left, 176, -dx * 26 + (left ? -1 : 1) * lean, -86 + 22 * up, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v));
+                if (SkillFxArt.WarPainted)
+                    // His sword up between his hands, and into the floor at the word.
+                    WarKnightAt(o, SkillFxArt.KnightGuards, left, 208, -dx * 26, -162 + 22 * up - 0.4f * lean, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v), WarLift(t, 0.08f, 0.26f, word - 0.07f, word), WarStruck(t, word));
+                else WarKnightAt(o, t < word ? SkillFxArt.KnightRaises : SkillFxArt.KnightPoints, left, 176, -dx * 26 + (left ? -1 : 1) * lean, -86 + 22 * up, up * (1 - 0.6f * v), v <= 0 ? 0 : 1 + (int)(2.9f * v), 0, 0);
             }
-            WarCrest(o, FxRamp.Gold, t, 0.09f, 1.3f, 64);
-            Quake(o, t, 0.09f, 0.3f);
-            WarBlow(o, t, 0.09f, 0, 0, 120, seed);
-            WarWave(o, FxRamp.Gold, t, 0.09f, 0.4f, 110);
             WarCleave(o, FxRamp.Steel, t, word - 0.03f, 0.36f, 96, 0, 14, c.Dir * Deg);
             WarCleave(o, FxRamp.Gold, t, word, 0.3f, 68, 0, 14, c.Dir * Deg);
         }

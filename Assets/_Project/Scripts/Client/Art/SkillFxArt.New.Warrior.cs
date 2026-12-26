@@ -31,6 +31,11 @@ namespace Game.Client
 
         static partial void WarriorArt(ref PixelImage image, Rgba[] r, int size, int frame)
         {
+            if ((frame & ~255) == WarKnight && WarPainted)
+            {
+                image = WarPaintedKnight(r, size, frame & 3, (frame & 4) != 0, frame >> 3 & 3, frame >> 5 & 7);
+                return;
+            }
             int kind = frame & ~255, one = frame & 7, worn = frame >> 3 & 3, sunk = frame >> 5 & 7, height = WarHeight(kind + one, size);
             image = kind == 0 ? Castle(r, size, height, one, worn)
                 : kind == WarKnight ? Knight(r, size, height, one & 3, (one & 4) != 0, worn)

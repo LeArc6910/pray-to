@@ -425,7 +425,7 @@ namespace Game.Client
         // shut; it stands without a sound; then it is struck once from inside and goes out as a wave.
         static float WarriorBulwark(in FxContext c, float t, List<FxStamp> o)
         {
-            const float plant = 0.11f, first = 0.34f, step = 0.044f, shut = 1.04f, crown = 1.28f, fall = 2.3f, life = 3.2f;
+            const float plant = 0.11f, first = 0.34f, step = 0.044f, shut = 1.04f, crown = 1.28f, strike = 1.72f, fall = 2.3f, life = 3.2f;
             const int plates = 16;
             // The wall stands closer in than its reach, plate against plate; the last wave goes to the true edge.
             const float lie = 0.8f;
@@ -449,8 +449,10 @@ namespace Game.Client
                 int pair = (n + 1) / 2;
                 float a = 90 + (n % 2 == 0 ? 1 : -1) * pair * (360f / plates), at = first + step * n;
                 float x = Cos(a) * r, y = Sin(a) * r * lie;
-                // The far ones go down again as the lord of the wall comes up behind them.
-                WarriorPlate(o, t, at, (y > 8 ? crown - 0.06f : fall) + 0.01f * pair, x, y, 32, seed + n, false, 120);
+                // The far ones go down again as the lord of the wall comes up behind them; the near ones, right before a painted
+                // lord, as he drives his sword in, or they would stand over his hands to the end.
+                float until = y > 8 ? crown - 0.06f : y < -8 && Math.Abs(x) < r * 0.8f && SkillFxArt.WarPainted ? strike - 0.04f : fall;
+                WarriorPlate(o, t, at, until + 0.01f * pair, x, y, 32, seed + n, false, 120);
                 Puffs(o, FxRamp.Dust, 1, t, at, at + 0.26f, 2, 9, seed + n, 9, 0.6f, x, y - 2, 3);
             }
             // Shut: one heavy ring of iron, then quiet.
