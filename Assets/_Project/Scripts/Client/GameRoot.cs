@@ -1238,7 +1238,7 @@ namespace Game.Client
                     if (hints != null && !(clue != null && clue.Open) && !hints.ShowsOrder(clue)) text = hints.SeenWith(gimmick.Done, World.StepTotal(step));
                     else
                     {
-                        text = $"{StepName(arena, step)} {gimmick.Done}/{World.StepTotal(step)}";
+                        text = $"{StepName(arena, step, boss.Boss.Id)} {gimmick.Done}/{World.StepTotal(step)}";
                         if (step.Ordered) text += " · 순서대로";
                     }
                     if (arena.Steps.Count > 1) text += $" (걸음 {gimmick.Step + 1}/{arena.Steps.Count})";
@@ -1322,10 +1322,11 @@ namespace Game.Client
         static string BreakName(ArenaDefinition arena) =>
             arena.Kind == ArenaKind.Mine ? "광맥" : arena.Kind == ArenaKind.Warcamp ? "깃발" : arena.Kind == ArenaKind.Web ? "고치" : arena.Kind == ArenaKind.Clearing ? "허수아비" : "알";
 
-        string StepName(ArenaDefinition arena, GimmickStep step) => step.Kind switch
+        // The crown wraith's things are candles; the other bosses' are lamps.
+        string StepName(ArenaDefinition arena, GimmickStep step, string boss) => step.Kind switch
         {
             GimmickKind.Plates => "발판 밟기",
-            GimmickKind.Light => "등불 켜기",
+            GimmickKind.Light => boss == "crown_wraith" ? "촛대 켜기" : "등불 켜기",
             GimmickKind.Chains => "사슬 끊기",
             GimmickKind.Memories => "기억 만지기",
             GimmickKind.Strike => "종 울리기",

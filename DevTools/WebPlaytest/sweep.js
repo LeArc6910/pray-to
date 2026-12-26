@@ -8878,6 +8878,7 @@ async function clues(browser) {
     s = await game.state();
     c = await clue();
     check(s.gimmickOrderShown === 4, `${profileName}: 그 뒤로는 촛대에 순서 번호 (들은 말 ${c.heard}, 번호 ${s.gimmickOrderShown})`);
+    check(/촛대 켜기 0\/4/.test(c.over), `${profileName}: 답을 안 뒤 보스 위 글은 "촛대 켜기" (${c.over})`);
     await game.shot(`clues-numbers-${profileName}`, '순서 번호가 붙은 촛대');
     const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('crown_wraith')) || '';
     for (const n of [1, 2, 3, 4]) {
