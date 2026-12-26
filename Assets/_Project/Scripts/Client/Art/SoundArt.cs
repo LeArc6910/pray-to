@@ -465,6 +465,33 @@ namespace Game.Client
         DragonRainFall,
         DragonNovaCharge,
         DragonNovaRelease,
+        // The black hydra (EB9, BlackHydraSound.cs).
+        HydraHiss,
+        HydraRoar,
+        HydraYawn,
+        HydraHurt,
+        HydraStep,
+        HydraBite,
+        HydraSnap,
+        HydraJet,
+        HydraSpew,
+        HydraRain,
+        HydraGeyser,
+        HydraTail,
+        HydraDive,
+        HydraSurface,
+        HydraBraid,
+        HydraCrack,
+        HydraQuarrel,
+        HydraYank,
+        HydraCut,
+        HydraRegrow,
+        HydraPillar,
+        HydraDrip,
+        HydraWave,
+        HydraEbb,
+        HydraFall,
+        HydraClear,
     }
 
     // A monster's kind of voice (2026-11-09): what it sounds like when it notices someone, attacks and is struck.
@@ -592,6 +619,32 @@ namespace Game.Client
                 case Sound.DragonRainFall: return DragonRainFall();
                 case Sound.DragonNovaCharge: return DragonNovaCharge();
                 case Sound.DragonNovaRelease: return DragonNovaRelease();
+                case Sound.HydraHiss: return HydraHiss();
+                case Sound.HydraRoar: return HydraRoar();
+                case Sound.HydraYawn: return HydraYawn();
+                case Sound.HydraHurt: return HydraHurt();
+                case Sound.HydraStep: return HydraStep();
+                case Sound.HydraBite: return HydraBite();
+                case Sound.HydraSnap: return HydraSnap();
+                case Sound.HydraJet: return HydraJet();
+                case Sound.HydraSpew: return HydraSpew();
+                case Sound.HydraRain: return HydraRain();
+                case Sound.HydraGeyser: return HydraGeyser();
+                case Sound.HydraTail: return HydraTail();
+                case Sound.HydraDive: return HydraDive();
+                case Sound.HydraSurface: return HydraSurface();
+                case Sound.HydraBraid: return HydraBraid();
+                case Sound.HydraCrack: return HydraCrack();
+                case Sound.HydraQuarrel: return HydraQuarrel();
+                case Sound.HydraYank: return HydraYank();
+                case Sound.HydraCut: return HydraCut();
+                case Sound.HydraRegrow: return HydraRegrow();
+                case Sound.HydraPillar: return HydraPillar();
+                case Sound.HydraDrip: return HydraDrip();
+                case Sound.HydraWave: return HydraWave();
+                case Sound.HydraEbb: return HydraEbb();
+                case Sound.HydraFall: return HydraFall();
+                case Sound.HydraClear: return HydraClear();
                 case Sound.ApostleWing: return ApostleWing();
                 case Sound.ApostleFeathers: return ApostleFeathers();
                 case Sound.ApostleQuills: return ApostleQuills();
