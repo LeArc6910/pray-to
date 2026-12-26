@@ -236,7 +236,7 @@
  },
  "fall": {
   "title": "쓰러짐",
-  "state": "눈 점검",
+  "state": "합격",
   "picked": 4,
   "missing": [],
   "tries": [
@@ -289,7 +289,8 @@
     "size": "1008x864",
     "seconds": 185,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
