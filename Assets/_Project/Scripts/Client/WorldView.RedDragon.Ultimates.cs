@@ -14,6 +14,17 @@ namespace Game.Client
             book.Add(new DragonShells(this));
         }
 
+        // It is so large, and what it lays so wide, that what is laid would hide it: these lie under it, and those that take
+        // all the crater but one place stay pale until the last moment, for the place is what is looked for.
+        void SinkDragonMark(ShapeLayer layer, HazardState hazard)
+        {
+            if (hazard.Beat == 0 || !(SceneOf(hazard) is DragonPlace)) return;
+            layer.Renderer.sortingOrder = ScarOrder + 2;
+            float left = hazard.TicksLeft * World.TickSeconds;
+            bool all = hazard.Shape == HazardShape.Ring && hazard.Size > 15;
+            layer.Renderer.color = new Color(1, 1, 1, left < 0.3f ? all ? 0.75f : 1 : all ? 0.42f : 0.8f);
+        }
+
         abstract class DragonPlace : UltimateScene
         {
             protected DragonPlace(WorldView view, string attack) : base(view, DragonId, attack) { }
@@ -54,7 +65,7 @@ namespace Game.Client
         // until it is there. Then the glass breaks.
         sealed class DragonGlass : DragonPlace
         {
-            const float Lands = 10, Breaks = 0.75f;
+            const float Lands = 11.7f, Breaks = 0.75f;
             readonly List<SpriteRenderer> _streaks = new List<SpriteRenderer>();
             SpriteRenderer _star, _broken;
             float _gone = -1;
@@ -146,12 +157,17 @@ namespace Game.Client
             SpriteRenderer _heart;
             float _burst = -10, _drawn;
             bool _over;
+            // The star it has swallowed: where in it that is now, as it goes from one part of it to the next, and when it
+            // last let some of itself go.
+            Vector3 _starAt;
+            float _flared = -10;
+            int _in = -1;
 
             public DragonShells(WorldView view) : base(view, "red_nova") { }
 
             public override Color Edge => new Color(1, 0.36f, 0.2f);
             public override int Song => 2;
-            public override bool Last(BossBeat beat) => beat.Id == "nova3";
+            public override bool Last(BossBeat beat) => beat.Id == "shell";
 
             protected override NameCut Cut { get; } = new NameCut
             {
@@ -176,7 +192,7 @@ namespace Game.Client
 
             protected override void Begins()
             {
-                (_burst, _drawn, _over) = (-10, 0, false);
+                (_burst, _drawn, _over, _in) = (-10, 0, false, -1);
                 _heard.Clear();
             }
 
@@ -185,11 +201,12 @@ namespace Game.Client
             protected override void Moves(float strength)
             {
                 base.Moves(strength);
+                CarriesStar(strength);
                 float drawn = 0;
                 if (strength > 0 && !_over)
                     foreach (var view in View._client.Hazards())
                     {
-                        if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || !beat.Id.StartsWith("nova", System.StringComparison.Ordinal)) continue;
+                        if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat) || !(beat.Id is "nest" or "core" or "shell")) continue;
                         if (view.Progress >= 1) continue;
                         drawn = Mathf.Max(drawn, view.Progress);
                         if (_heard.Add(view.State.Id)) View.Hear(Sound.DragonNovaCharge, Middle, 1);
@@ -234,6 +251,44 @@ namespace Game.Client
                 _heart.sprite = HeartOf(Mathf.Clamp(drawn > 0 ? 1 + Mathf.FloorToInt(drawn * 2.6f) : beats, 0, 3));
                 _heart.transform.localPosition = Middle;
                 _heart.color = new Color(1, 1, 1, strength * 0.9f);
+            }
+
+            // In whichever part it is that the next blow comes out of; from there it runs on through its body to the next.
+            void CarriesStar(float strength)
+            {
+                var (body, dragon) = View.DragonNear();
+                if (strength <= 0 || _over || body == null) return;
+                float soonest = float.MaxValue, near = 0;
+                int part = -1;
+                foreach (var view in View._client.Hazards())
+                {
+                    if (View.SceneOf(view.State) != this || !(View.BeatOf(view.State) is BossBeat beat)) continue;
+                    float left = view.State.TicksLeft * World.TickSeconds;
+                    if (left <= 0 || left >= soonest) continue;
+                    var at = beat.Id switch
+                    {
+                        "tail" => World.DragonPart.Tail,
+                        "wing" => TurnFrom(dragon.Yaw, view.State.Direction) > 0 ? World.DragonPart.LeftWing : World.DragonPart.RightWing,
+                        "crown" => World.DragonPart.Head,
+                        "nest" or "core" or "shell" => World.DragonPart.Chest,
+                        _ => (World.DragonPart)255,
+                    };
+                    if ((int)at == 255) continue;
+                    (soonest, near, part) = (left, view.Progress, (int)at);
+                }
+                if (part < 0) part = _in;
+                if (part < 0) return;
+                var to = dragon.At[part] - body.Position;
+                // Where those that move the most are drawn, and not where they are struck.
+                if (part == (int)World.DragonPart.Head) to = Vector3.Lerp(to, dragon.Mouth, 0.5f);
+                if (part == (int)World.DragonPart.Tail) to = Vector3.Lerp(dragon.Chest, dragon.Tail, 0.8f);
+                if (part == (int)World.DragonPart.Chest) to = dragon.Chest;
+                if (_in < 0) _starAt = to;
+                if (_in >= 0 && _in != part) _flared = Time.time;
+                _in = part;
+                _starAt = Vector3.Lerp(_starAt, to, 1 - Mathf.Exp(-Time.deltaTime * 7));
+                float flare = Mathf.Clamp01(1 - (Time.time - _flared) / 0.4f);
+                View._bossDraws.Add((BossFx.DragonCore, new BossContext { Size = (part == (int)World.DragonPart.Chest ? 52 : 40) + 12 * near + 10 * flare, Progress = near }, body.Position + _starAt));
             }
         }
     }

@@ -49,6 +49,7 @@ namespace Game.Client
             // The dragon is as long as the screen is wide: a wider picture of it, drawn as large as the others'.
             bool wide = id == "red_dragon";
             BareSide = wide ? 352 : 112;
+            BareLow = wide ? 70 : BareSide / 3;
             using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
             int filmed = 0, quiet = 0;

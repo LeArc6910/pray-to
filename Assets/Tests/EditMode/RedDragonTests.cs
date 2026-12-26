@@ -303,40 +303,84 @@ namespace Game.Core.Tests
             Assert.IsFalse(world.Hazards.Any(h => h.Source == boss.Id && h.Damage > 0), "and nothing of it is left to come");
         }
 
+        static bool Falls(World world, Boss boss, Hazard h, string id) => h.Source == boss.Id && h.Beat != 0 && h.Damage > 0 && h.ResolveTick - world.Tick == 1 && boss.Attack?.BeatAt(h.Beat)?.Id.StartsWith(id) == true;
+
+        // The star goes about in it: only the side away from the part it is in is spared, then the room under one wing,
+        // then the ground its burst has already been over.
         [Test]
-        public void OnlyBehindAFallenStoneIsTheStarOutlivedAndEachBurstTakesHalf()
+        public void TheRedStarBurnsRoundThePartItIsIn([Values(1ul, 5ul, 9ul)] ulong seed)
         {
-            var world = Lair(out var boss, out var player);
+            var world = Lair(out var boss, out var player, seed: seed);
             Force(world, boss, "red_nova", 3);
-            var stones = new List<int>();
-            int nova = 0;
-            Run(world, 13, () =>
+            var told = new List<string>();
+            Vec2 lit = Vec2.Zero;
+            Run(world, 11, () =>
             {
-                foreach (var h in world.Hazards.Where(h => h.Source == boss.Id && h.Beat != 0 && h.Damage > 0 && h.ResolveTick - world.Tick == 1 && boss.Attack?.BeatAt(h.Beat)?.Id.StartsWith("nova") == true).ToList())
+                foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "")).ToList())
                 {
-                    nova++;
-                    var rocks = world.Props.Where(p => p.Owner == boss.Id && p.Kind == PropKind.Boulder).ToList();
-                    stones.Add(rocks.Count);
-                    foreach (var rock in rocks)
+                    string id = boss.Attack.BeatAt(h.Beat).Id;
+                    if (id == "ash") continue;
+                    told.Add(id);
+                    if (id == "tail" || id == "wing" || id == "crown")
                     {
-                        var way = (rock.Position - boss.Home).Normalized;
-                        Assert.IsTrue(boss.Device.Spares(h, rock.Position + way * 3), "behind it");
-                        Assert.IsFalse(boss.Device.Spares(h, rock.Position - way * 3), "before it");
+                        var part = Enumerable.Range(0, World.DragonParts).Select(i => Limb(world, boss, (World.DragonPart)i)).Single(p => p.Lit);
+                        Assert.AreEqual(id == "tail" ? (int)World.DragonPart.Tail : id == "crown" ? (int)World.DragonPart.Head : part.Order & 15, part.Order & 15);
+                        Assert.IsTrue(h.Contains(boss.Home + h.Direction * 6, 0), $"{id}: where it burns");
+                        Assert.IsFalse(h.Contains(boss.Home - h.Direction * 6, World.PlayerRadius), $"{id}: the far side of the body");
+                        var way = (part.Position - boss.Position).Normalized;
+                        Assert.Greater(Vec2.Dot(way, h.Direction), 0.4f, $"{id}: it burns on the side of the part that is lit");
+                        lit = h.Direction;
                     }
-                    Assert.IsFalse(boss.Device.Spares(h, boss.Home + new Vec2(1, 1)));
-                    Assert.IsTrue(h.Contains(boss.Home + new Vec2(0, 15), 0), "it reaches everywhere");
+                    if (id == "nest")
+                    {
+                        Assert.IsFalse(h.Contains(h.Position, World.PlayerRadius), "under its wing");
+                        Assert.IsTrue(h.Contains(boss.Home * 2 - h.Position, 0), "and not on its other side");
+                        Assert.Greater(Vec2.Distance(World.OutOfDragon(boss.Position, boss.BodyWay, h.Position, World.PlayerRadius, 0), boss.Position), 2, "there is room to stand");
+                    }
+                    if (id == "core") Assert.IsFalse(h.Contains(boss.Home + new Vec2(0, 14), 0));
+                    if (id == "shell") Assert.IsFalse(h.Contains(boss.Home + new Vec2(0, 5), World.PlayerRadius));
                 }
             });
-            Assert.AreEqual(3, nova);
-            CollectionAssert.AreEqual(new[] { 4, 2, 1 }, stones);
+            CollectionAssert.AreEqual(new[] { "tail", "wing", "crown", "nest", "core", "shell" }, told);
         }
 
-        // Standing still is no way out of its lanes, wherever, and yet there is always somewhere to go.
+        // Up it goes, and only under it does no star fall: where it is as each falls is the one place spared. Down again
+        // where it was last, and from there on the ground.
         [Test]
-        public void TheStarsRainFallsEverywhereAndNeverEverywhereAtOnce([Values(1ul, 5ul, 9ul)] ulong seed)
+        public void ItFliesWithTheOnlyShelterFromItsRainAndComesDownOnIt([Values(1ul, 5ul, 9ul)] ulong seed)
         {
             var world = Lair(out var boss, out var player, seed: seed);
             Force(world, boss, "star_rain", 2);
+            var shades = new List<Vec2>();
+            bool came = false;
+            Run(world, 12, () =>
+            {
+                foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "shade")).ToList())
+                {
+                    Assert.IsTrue(boss.Device.Flown, "it is up there");
+                    Assert.Less(Vec2.Distance(boss.Position, h.Position), 0.6f, "over the ground it spares");
+                    Assert.IsFalse(h.Contains(h.Position, World.PlayerRadius));
+                    Assert.IsTrue(h.Contains(h.Position + (boss.Home - h.Position).Normalized * 6 + new Vec2(0, 0.1f), 0));
+                    if (shades.Count > 0 && shades.Count < 3) Assert.Greater(Vec2.Distance(shades.Last(), h.Position), 5, "never twice in one place");
+                    shades.Add(h.Position);
+                }
+                foreach (var h in world.Hazards.Where(h => Falls(world, boss, h, "plunge")).ToList())
+                {
+                    came = true;
+                    Assert.Less(Vec2.Distance(shades.Last(), h.Position), 0.1f, "the shelter is where it comes down");
+                }
+            });
+            Assert.AreEqual(4, shades.Count);
+            Assert.IsTrue(came);
+            Assert.IsFalse(boss.Device.Flown, "it does not stay up");
+        }
+
+        // Standing still is no way out of its rain, wherever, and yet there is always somewhere to go.
+        [Test]
+        public void TheStarsRainFallsEverywhereAndNeverEverywhereAtOnce([Values(1ul, 5ul, 9ul)] ulong seed, [Values("star_rain", "red_nova")] string id)
+        {
+            var world = Lair(out var boss, out var player, seed: seed);
+            Force(world, boss, id, 3);
             var ground = new List<Vec2>();
             for (int x = -30; x <= 30; x++) for (int y = -30; y <= 30; y++) if (boss.Arena.Holds(boss.Home + new Vec2(x, y) * 0.5f, 0)) ground.Add(boss.Home + new Vec2(x, y) * 0.5f);
             var struck = new HashSet<Vec2>();

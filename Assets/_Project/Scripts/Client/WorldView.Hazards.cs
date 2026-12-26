@@ -180,6 +180,7 @@ namespace Game.Client
             int half = HalfShadeOf(hazard);
             int shown = step | (blink ? 256 : 0) | (lit ? 512 : 0) | (held ? 1024 : 0) | (storm ? _stormGround << 11 : half << 11);
             DimGlassMark(layer, hazard);
+            SinkDragonMark(layer, hazard);
             if (shown == layer.Shown) return;
             layer.Shown = shown;
             HazardArt.Warn(layer.Field, held ? WarnTone.Still : ToneOf(hazard), step / (float)HazardArt.FillSteps, blink, lit, layer.Buffer, true);

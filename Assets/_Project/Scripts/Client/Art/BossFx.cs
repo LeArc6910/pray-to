@@ -243,7 +243,7 @@ namespace Game.Client
         // The red dragon's (BossFx.RedDragon.cs): its breath, its claws' furrows, fire drawn in (a loop), a stone of its
         // star on its way (a loop) and striking, a length of its chain (a loop) and that giving, the wind off its wings,
         // its heart; a star gone by over the crater, and its star bursting.
-        DragonFlame, DragonRake, DragonInhale, DragonStone, DragonStrike, DragonChain, DragonChainSnap, DragonGust, DragonPulse, DragonStreak, DragonNova,
+        DragonFlame, DragonRake, DragonInhale, DragonStone, DragonStrike, DragonChain, DragonChainSnap, DragonGust, DragonPulse, DragonStreak, DragonNova, DragonShower, DragonShowerFell, DragonCore,
     }
 
     // What one of the bosses' effects is told. Lengths in pixels, angles in degrees.

@@ -93,7 +93,7 @@ namespace Game.Core
             Hurt(boss, 1);
         }
 
-        internal sealed class DragonBody : BossDevice
+        internal sealed partial class DragonBody : BossDevice
         {
             readonly float[] _left = Enumerable.Repeat(1f, DragonParts).ToArray();
             readonly bool[] _scars = new bool[DragonParts];
@@ -132,7 +132,7 @@ namespace Game.Core
 
             // ---- Where it is met ----
 
-            public override bool Flown => _land >= 0 && World.Tick >= _leave && World.Tick < _land;
+            public override bool Flown => _aloft || _land >= 0 && World.Tick >= _leave && World.Tick < _land;
             public override bool Rushing => Flown;
             public override IReadOnlyList<(Vec2 At, float Radius)> Bodies => Rounds();
 
@@ -340,7 +340,7 @@ namespace Game.Core
                 // A broken foot falls lighter, and of a broken spine the smaller stones.
                 if (Is(beat, "left_paw") && Broken(DragonPart.LeftClaw) || Is(beat, "right_paw") && Broken(DragonPart.RightClaw)) return (size * 0.75f, width);
                 if (Is(beat, "shed1") && Broken(DragonPart.Nape) || Is(beat, "shed2") && Broken(DragonPart.Back) || Is(beat, "shed3") && Broken(DragonPart.Rump)) return (size * 0.75f, width);
-                return (size, width);
+                return ShapedFinisher(attack, beat, size, width);
             }
 
             // ---- Its blows ----
@@ -353,7 +353,7 @@ namespace Game.Core
                 _embers.Clear();
                 _cut = false;
                 _nova = 0;
-                if (attack.Id == RedNova) World._props.RemoveAll(p => p.Owner == Boss.Id && p.Kind == PropKind.Boulder);
+                BeginsFinisher();
                 if (attack.Id != StarDraw) return;
                 var whole = Enumerable.Range(0, 9).Where(i => _left[i] > 0).ToList();
                 if (whole.Count == 0 || Boss.Phase >= 3) return;
@@ -415,17 +415,12 @@ namespace Game.Core
                     if (run == 0) _pawWay = Vec2.FromAngle(World._random.Next(360) * MathF.PI / 180);
                     return Links(beat.Out + beat.Grow * run, run, _pawWay.Angle + run * 0.35f).Select(l => new DeviceSpot(l.At - l.Way * (beat.Out + beat.Grow * run), l.Way, l.Size)).ToList();
                 }
-                if (Is(beat, "rock"))
-                {
-                    float turn = way.Angle + MathF.PI / 4;
-                    return Enumerable.Range(0, 4).Select(i => new DeviceSpot(Boss.Home + Vec2.FromAngle(turn + i * MathF.PI / 2) * 8, way)).ToList();
-                }
-                return Array.Empty<DeviceSpot>();
+                return FinisherSpot(beat, run, target, way) is DeviceSpot spot ? new[] { spot } : Array.Empty<DeviceSpot>();
             }
 
             public override void Laid(Hazard hazard, BossBeat beat, int run)
             {
-                if (Is(beat, "puff") || Is(beat, "flame")) _aim = hazard.Direction;
+                if (Is(beat, "puff")) _aim = hazard.Direction;
                 if (Is(beat, "dive"))
                 {
                     _from = Boss.Position;
@@ -434,24 +429,8 @@ namespace Game.Core
                     _leave = Math.Min(_land - 2, World.Tick + Ticks(0.3f));
                     _aim = Toward(_to);
                 }
-                if (Is(beat, "nova"))
-                {
-                    hazard.SparedOn = BossFloor.Shaded;
-                    foreach (var rock in Rocks())
-                        World.AddHazard(Boss, hazard.Cause, HazardShape.Line, rock, (rock - Boss.Home).Normalized, ShadeLong, ShadeWide * 2, 0, hazard.ResolveTick).Safe = true;
-                }
+                LaidFinisher(hazard, beat);
             }
-
-            const float ShadeLong = 7, ShadeWide = 1.7f;
-            List<Vec2> Rocks() => World.PropsOf(Boss, PropKind.Boulder).Select(p => p.Position).ToList();
-
-            // Behind one of the fallen stones, from the star in the middle.
-            public override bool Spares(Hazard hazard, Vec2 at) => Rocks().Any(rock =>
-            {
-                var way = (rock - Boss.Home).Normalized;
-                float along = Vec2.Dot(at - rock, way);
-                return along >= -0.2f && along <= ShadeLong && MathF.Abs((at - rock).X * way.Y - (at - rock).Y * way.X) <= ShadeWide;
-            });
 
             public override void Landed(Hazard hazard, BossBeat beat, int run)
             {
@@ -462,13 +441,7 @@ namespace Game.Core
                     _embers.Add(at);
                     World.LayGround(Boss, hazard.Cause, PoolKind.Lava, at, hazard.Direction, 1.4f, 0, 5, Boss.Attack?.Damage ?? 900);
                 }
-                if (Is(beat, "rock")) World._props.Add(new BossProp(World._nextId++, Boss.Id, PropKind.Boulder, hazard.Position, 1.3f, 0, World.Tick + Ticks(30)));
-                // Each burst takes half the stones that stood against it.
-                if (Is(beat, "nova"))
-                {
-                    var stones = World.PropsOf(Boss, PropKind.Boulder).ToList();
-                    foreach (var stone in stones.Skip((stones.Count + 1) / 2)) World._props.Remove(stone);
-                }
+                LandedFinisher(beat);
             }
 
             Vec2 Within(Vec2 at, float limit)
@@ -489,6 +462,7 @@ namespace Game.Core
                     var draw = Boss.Definition.Attacks.First(a => a.Id == StarDraw);
                     World.AddHazard(Boss, Cause(Boss, draw), HazardShape.Circle, at, Boss.BodyWay, DrawBlast, 0, Boss.Definition.RoarDamage, World.Tick + Ticks(1.2f));
                 }
+                if (_aloft && (Boss.Score == null || Boss.State == BossState.Stun || Boss.State == BossState.Roar || Boss.IsDead)) _aloft = false;
                 if (_land >= 0)
                 {
                     if (Boss.State == BossState.Stun || Boss.State == BossState.Roar || Boss.IsDead) _land = -1;
@@ -507,7 +481,7 @@ namespace Game.Core
                     Boss.Position = home.Length <= step ? Boss.Home : Boss.Position + home.Normalized * step;
                 }
                 else if (Boss.State != BossState.Dormant && Boss.State != BossState.Enter) Boss.Position = Within(Boss.Position, 5);
-                if (Boss.Score == null && Boss.State != BossState.Telegraph) _aim = null;
+                if (Boss.Score == null && Boss.State != BossState.Telegraph) (_aim, _star) = (null, -1);
                 if (Boss.State != BossState.Stun) Turn(_aim ?? Boss.Facing, _aim != null ? DragonTurnFast : DragonTurn);
                 Place();
                 if (Flown) return;
@@ -549,7 +523,7 @@ namespace Game.Core
                     prop.Position = DragonAt(Boss.Position, Boss.BodyWay, i, low);
                     prop.Health = Math.Max(0, _left[i]);
                     prop.Broken = _left[i] <= 0;
-                    prop.Lit = i == _lit;
+                    prop.Lit = i == _lit || i == _star;
                     prop.Bared = i == 0 ? low : i == 9 && open;
                     prop.Flying = Flown;
                 }
@@ -564,6 +538,7 @@ namespace Game.Core
                     _set = _max = Boss.MaxHealth;
                     _lit = -1;
                     _land = -1;
+                    _aloft = false;
                     for (int i = 0; i < 9; i++) if (_scars[i] && Count < 6) _left[i] = 0;
                     if (Count > 0) SetHealth();
                     if (PhaseNow is int phase && phase > Boss.Phase) Boss.Phase = phase;
@@ -576,6 +551,8 @@ namespace Game.Core
             {
                 _lit = -1;
                 _land = -1;
+                _aloft = false;
+                _star = -1;
                 _aim = null;
                 if (Boss.IsDead) Array.Clear(_scars, 0, _scars.Length);
             }

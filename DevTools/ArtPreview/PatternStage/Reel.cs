@@ -183,12 +183,14 @@ namespace Game.Client
         }
 
         int BareSide = 112;
+        // How far up the picture its feet stand: lower for a body that flies, for its wings to stay in.
+        int BareLow = 112 / 3;
 
         // The body alone on a chequered floor that goes by under it: nothing of the blows' light over it, sliding shows at once.
         Color32[] Bare(BodyShot shot)
         {
             var picture = new Color32[BareSide * BareSide];
-            int left = (int)MathF.Round(shot.At.x * PixelsPerTile) - BareSide / 2, low = (int)MathF.Round(shot.At.y * PixelsPerTile) - BareSide / 3;
+            int left = (int)MathF.Round(shot.At.x * PixelsPerTile) - BareSide / 2, low = (int)MathF.Round(shot.At.y * PixelsPerTile) - BareLow;
             for (int y = 0; y < BareSide; y++)
                 for (int x = 0; x < BareSide; x++)
                 {
