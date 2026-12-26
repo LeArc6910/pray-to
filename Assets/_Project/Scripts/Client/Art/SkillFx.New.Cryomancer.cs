@@ -13,8 +13,14 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = CryomancerCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = CryomancerHit(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    CryomancerGrand(skill, c, t, o);
+                    life = CryomancerCast(skill, c, t, o);
+                    break;
+                case FxProgram.Hit:
+                    CryomancerGrandHit(skill, c, t, o);
+                    life = CryomancerHit(skill, c, t, o);
+                    break;
                 case FxProgram.Shot: life = CryomancerShot(skill, c, t, o); break;
                 case FxProgram.Loop: life = CryomancerLoop(skill, c, t, o); break;
             }
@@ -336,7 +342,7 @@ namespace Game.Client
                     CryomancerBreath(o, 5, t, thrown, 0.75f, 3, 14, seed, 7, 0.45f, -dx * 7, 2 - dy * 7, 3);
                     CryomancerLine(o, CryomancerIce, dx * 6, dy * 6, dx * 54, dy * 54, t < 0.3f ? 1 : 5, t < thrown ? 0 : 1 - U(t, 0.3f, 0.8f), true);
                     if (In(t, thrown, 0.35f)) FxLayers.Light(o, CryomancerIce, 46, 0.9f * (1 - U(t, thrown, 0.35f)), dx * 24, Body + dy * 24);
-                    return 0.86f;
+                    return 0.98f;
                 }
                 // 19: nothing grows here. The fist closes and everything is broken at once, twice.
                 case "shatter":
@@ -362,14 +368,14 @@ namespace Game.Client
                     CryomancerHex(o, CryomancerIce, 24, 1, t < fist ? 1 : 1 - U(t, 0.2f, 0.5f), 0, 0, Body, 2, false, Out(U(t, fist, 0.5f)));
                     if (In(t, fist, fist + 0.1f)) Put(o, FxShape.Glint, CryomancerIce, 17, 2, dx * 3, Body + 2);
                     FxLayers.Shock(o, CryomancerIce, t, fist, R / 1.3f, life: 0.36f);
-                    Fly(o, FxShape.Shard, CryomancerIce, 14, 2, 10, t, fist, 0.42f, 10, R * 0.95f, seed, hop: 8, cy: Body, aimed: true);
+                    Fly(o, FxShape.Shard, CryomancerIce, 14, 2, 8, t, fist, 0.42f, 10, R * 0.95f, seed, hop: 8, cy: Body, aimed: true);
                     Fly(o, FxShape.Shard, CryomancerIce, 8, 0, 12, t, fist + 0.03f, 0.5f, 8, R * 0.75f, seed + 9, hop: 14, cy: Body, aimed: true);
                     // And what lies about goes a second time, in five places.
                     for (int i = 0; i < 5; i++)
                     {
                         float a = i * 72 + 36, x = Cos(a) * R * 0.6f, y = Sin(a) * R * 0.6f, at = again + i * 0.035f;
                         if (In(t, at, at + 0.09f)) Put(o, FxShape.Glint, CryomancerIce, 11, 2, x, y + 4);
-                        Fly(o, FxShape.Shard, CryomancerIce, 6, 0, 5, t, at, 0.4f, 2, 24, seed + i * 5, hop: 9, cx: x, cy: y + 3, aimed: true);
+                        Fly(o, FxShape.Shard, CryomancerIce, 6, 0, 4, t, at, 0.4f, 2, 24, seed + i * 5, hop: 9, cx: x, cy: y + 3, aimed: true);
                     }
                     if (In(t, fist, 0.35f)) FxLayers.Light(o, CryomancerIce, R * 1.3f, 1 - U(t, fist, 0.35f), 0, 0, 3);
                     if (In(t, again, 0.7f)) FxLayers.Light(o, CryomancerIce, R, 0.6f * (1 - U(t, again, 0.7f)));
@@ -496,11 +502,11 @@ namespace Game.Client
                     CryomancerRime(o, t, wound, 1.6f, R, seed);
                     if (In(t, 0, 1.6f)) Put(o, FxShape.Broken, CryomancerIce, SkillFxArt.Even(2 * R * (0.3f + 0.7f * Out(U(t, 0, 0.24f)))), SkillFxArt.BrokenFrame(2, 6, (int)(t * 20)), 0, 0, off, 0, true);
                     for (int arm = 0; arm < 3; arm++)
-                        for (int j = 0; j < 9; j++)
+                        for (int j = 0; j < 7; j++)
                         {
-                            float far = (0.16f + 0.1f * j) * R * (0.25f + 0.75f * Out(gale)), a = arm * 120 + j * 17 + turn;
+                            float far = (0.18f + 0.13f * j) * R * (0.25f + 0.75f * Out(gale)), a = arm * 120 + j * 17 + turn;
                             if (far > R) continue;
-                            Put(o, FxShape.Streak, j % 3 == 2 ? CryomancerMist : CryomancerIce, 8 + j * 2, j < 6 ? 2 : 1, Cos(a) * far, 6 + Sin(a) * far * 0.92f, off * (j == 8 ? 0.7f : 1), a + 98);
+                            Put(o, FxShape.Streak, j % 3 == 2 ? CryomancerMist : CryomancerIce, 8 + j * 5 / 2, j < 5 ? 2 : 1, Cos(a) * far, 6 + Sin(a) * far * 0.92f, off * (j == 6 ? 0.7f : 1), a + 98);
                         }
                     // Snow crystals and splinters carried round.
                     for (int i = 0; i < 4; i++)
@@ -508,9 +514,9 @@ namespace Game.Client
                         float a = i * 90 + turn * 0.72f + 40, far = R * (0.45f + 0.14f * i) * Out(gale), size = 7 + (i % 2) * 3;
                         CryomancerFlake(o, CryomancerIce, size, 1, off * gale, t * 200 + i * 20, Cos(a) * far, 10 + Sin(a) * far * 0.9f, 0);
                     }
-                    for (int i = 0; i < 8; i++)
+                    for (int i = 0; i < 5; i++)
                     {
-                        float a = i * 45 + turn * 0.86f, far = R * (0.55f + 0.42f * Rnd(seed, i, 851)) * Out(gale);
+                        float a = i * 72 + turn * 0.86f, far = R * (0.55f + 0.42f * Rnd(seed, i, 851)) * Out(gale);
                         Put(o, FxShape.Shard, CryomancerIce, 6 + (i & 1) * 3, i & 1, Cos(a) * far, 8 + 8 * Rnd(seed, i, 852) + Sin(a) * far * 0.9f, off, a + 90 + 30 * (i & 1));
                     }
                     if (In(t, wound, wound + 0.12f)) Put(o, FxShape.Glint, CryomancerIce, 15, 2, 0, 26);
@@ -534,27 +540,20 @@ namespace Game.Client
             const float touch = 0.1f, cracks = 2.2f, fist = 2.92f, over = 4.4f;
             float R = c.Radius, face = c.Dir * Deg;
             int seed = c.Seed;
-            // The hush: the light goes out of the floor, and only the ice is seen until it is gone.
-            Darken(o, FxRamp.Night, t, 0, 0.12f, fist, 0.7f, R * 1.25f, 0.75f);
             Gather(o, CryomancerIce, t, touch, 60, 16, seed, 0, 2);
             if (t < touch) Put(o, FxShape.Glint, CryomancerIce, 9, 1, 0, 2);
-            CryomancerRime(o, t, touch, 3.9f, 64, seed);
-            float grow = Out(U(t, touch, 0.55f)), off = 1 - U(t, fist + 0.1f, 3.9f);
-            int line = t < 0.45f ? 3 : t < 0.7f ? 2 : t < fist ? 1 : 5;
-            CryomancerFlake(o, CryomancerIce, R * 0.98f, grow, t < touch ? 0 : off, 30, 0, 0, 2, line, true);
+            CryomancerRime(o, t, touch, 0.6f, 64, seed);
+            float grow = Out(U(t, touch, 0.55f));
+            CryomancerFlake(o, CryomancerIce, R * 0.98f, grow, t < touch || t > 1 ? 0 : 1 - U(t, 0.5f, 1), 30, 0, 0, 2, t < 0.45f ? 3 : 2, true);
+            // How far it reaches, thin on the floor for as long as it holds.
             if (t < fist + 0.8f)
             {
-                float burst = Out(U(t, fist, fist + 0.8f)), alpha = 1 - burst;
-                CryomancerHex(o, CryomancerIce, R * 0.3f, U(t, 0.14f, 0.3f), alpha, 30, 0, 0, t < 0.45f ? 2 : 1, true, burst);
-                CryomancerHex(o, CryomancerIce, R * 0.6f, U(t, 0.26f, 0.46f), alpha, 30, 0, 0, t < 0.6f ? 2 : 1, true, burst * 0.7f);
-                CryomancerHex(o, CryomancerIce, R * 0.95f, U(t, 0.4f, 0.64f), alpha, 30, 0, 0, t < 0.8f ? 2 : 1, true, burst * 0.4f);
+                float burst = Out(U(t, fist, fist + 0.8f));
+                CryomancerHex(o, CryomancerIce, R * 0.95f, U(t, 0.4f, 0.64f), 0.8f * (1 - burst), 30, 0, 0, t < 0.8f ? 2 : 1, true, burst * 0.4f);
             }
-            // Outer ring, middle, inner: each is on the floor behind nothing but its own.
-            CryomancerCrown(o, 16, t, 0.42f, 0.16f, fist, 0.04f, R * 0.88f, 40, seed, face, sides: 1, chips: 2);
-            CryomancerCrown(o, 12, t, 0.26f, 0.12f, fist, 0.03f, R * 0.6f, 29, seed + 31, face, sides: 1, chips: 2);
-            CryomancerCrown(o, 6, t, 0.14f, 0.08f, fist, 0.02f, R * 0.34f, 17, seed + 57, face, chips: 1);
+            CryomancerCrown(o, 6, t, 0.14f, 0.08f, 0.62f, 0.02f, R * 0.34f, 17, seed + 57, face, chips: 1);
             // Nothing moves. Snow hangs where it was; once in a while a point catches the light.
-            CryomancerHung(o, 22, t, 0.6f, fist, R * 0.95f, seed, 10);
+            CryomancerHung(o, 14, t, 0.6f, fist, R * 0.95f, seed, 10);
             // It starts to give: white hairs run through the floor, one, then more.
             if (In(t, cracks, fist + 0.3f))
                 for (int i = 0; i < 9; i++)
@@ -571,7 +570,7 @@ namespace Game.Client
             FxLayers.Shock(o, CryomancerIce, t, fist + 0.07f, R, life: 0.5f, ground: true);
             Fly(o, FxShape.Shard, CryomancerIce, 18, 1, 12, t, fist, 0.6f, 12, R * 1.25f, seed, hop: 14, cy: Body, aimed: true);
             // And down it comes.
-            CryomancerDust(o, 40, t, fist + 0.35f, over, R * 0.95f, 34, seed);
+            CryomancerDust(o, 28, t, fist + 0.35f, over, R * 0.95f, 34, seed);
             if (In(t, touch, 0.3f)) FxLayers.Light(o, CryomancerIce, R * 1.6f, 1 - U(t, touch, 0.3f), 0, 0, 3);
             if (In(t, touch, fist)) FxLayers.Light(o, CryomancerIce, R * 1.2f, 0.65f - 0.25f * U(t, 0.6f, cracks));
             if (In(t, fist, 3.4f)) FxLayers.Light(o, CryomancerIce, R * 1.8f, 1 - U(t, fist, 3.4f), 0, 0, 3);
@@ -589,7 +588,6 @@ namespace Game.Client
             const float slam = 0.1f, cracks = 2.3f, push = 2.8f, falls = 3.0f, last = 3.56f, over = 4.4f;
             float R = c.Radius, face = c.Dir * Deg, dx = (float)Math.Cos(c.Dir), dy = (float)Math.Sin(c.Dir);
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.12f, last, 0.6f, 128, 0.6f, dx * R * 0.7f, dy * R * 0.7f);
             Gather(o, CryomancerIce, t, slam, 50, 12, seed, dx * 14, dy * 14);
             if (t < slam) Put(o, FxShape.Glint, CryomancerIce, 11, 2, dx * 12, 22);
             for (int k = -1; k <= 1; k++) CryomancerRime(o, t, slam, 4.0f, R * 0.62f, seed + k + 1, Cos(face + k * 52) * R * 0.55f, Sin(face + k * 52) * R * 0.55f);
@@ -597,53 +595,33 @@ namespace Game.Client
             for (int i = -2; i <= 2; i++)
             {
                 float a = face + i * 32, far = (R + 4) * Out(U(t, slam * 0.5f, 0.24f));
-                CryomancerLine(o, CryomancerIce, Cos(a) * 8, Sin(a) * 8, Cos(a) * far, Sin(a) * far, t < 0.4f ? 3 : t < falls ? 1 : 5, 1 - U(t, 3.2f, 3.8f), true);
+                CryomancerLine(o, CryomancerIce, Cos(a) * 8, Sin(a) * 8, Cos(a) * far, Sin(a) * far, t < 0.4f ? 3 : t < 0.8f ? 2 : 1, 1 - U(t, 0.7f, 1.2f), true);
             }
-            // The range: behind the horseshoe, straight across, its peaks highest in the middle. It and the horseshoe are
-            // set down the screen in order, so what is nearer stands in front.
-            const int wide = 13, bow = 11;
-            Span<int> order = stackalloc int[wide + bow];
-            Span<float> xs = stackalloc float[wide + bow], ys = stackalloc float[wide + bow];
-            for (int i = 0; i < wide + bow; i++)
+            // The horseshoe, set down the screen in order, so what is nearer stands in front. (The range behind it is the great layer's.)
+            const int bow = 11;
+            Span<int> order = stackalloc int[bow];
+            Span<float> xs = stackalloc float[bow], ys = stackalloc float[bow];
+            for (int i = 0; i < bow; i++)
             {
+                float a = face + (i - bow / 2) * 17.5f;
                 order[i] = i;
-                if (i < wide)
-                {
-                    float across = (i - wide / 2) * 21 + 6 * (Rnd(seed, i, 871) - 0.5f), ahead = R + 24 + (5 + 9 * Math.Abs(dx)) * (i & 1) - 0.0016f * across * across;
-                    xs[i] = dx * ahead - dy * across;
-                    ys[i] = dy * ahead + dx * across;
-                }
-                else
-                {
-                    float a = face + (i - wide - bow / 2) * 17.5f;
-                    xs[i] = Cos(a) * (R + 8);
-                    ys[i] = Sin(a) * (R + 8) - 4;
-                }
+                xs[i] = Cos(a) * (R + 8);
+                ys[i] = Sin(a) * (R + 8) - 4;
             }
             for (int i = 1; i < order.Length; i++)
                 for (int j = i; j > 0 && ys[order[j]] > ys[order[j - 1]]; j--) (order[j], order[j - 1]) = (order[j - 1], order[j]);
             foreach (int i in order)
             {
-                bool range = i < wide;
-                int from = range ? i - wide / 2 : i - wide - bow / 2;
-                float born = range ? 0.3f + Math.Abs(from) * 0.05f : slam + 0.02f + Math.Abs(from) * 0.035f;
-                float tall = range ? (64 - 4 * Math.Abs(from) + 10 * (Rnd(seed, i, 872) - 0.5f)) * (0.68f + 0.32f * Math.Abs(dy)) : 38 - 2 * Math.Abs(from) + ((i & 1) == 0 ? 4 : -4);
-                // The range goes from its ends in, then the horseshoe, its middle last.
-                float gone = range ? falls + 0.05f + (wide / 2 - Math.Abs(from)) * 0.05f : last - Math.Abs(from) * 0.05f;
+                // The middle comes up first and goes last.
+                int from = i - bow / 2;
+                float born = slam + 0.02f + Math.Abs(from) * 0.035f, gone = last - Math.Abs(from) * 0.05f, tall = 38 - 2 * Math.Abs(from) + ((i & 1) == 0 ? 4 : -4);
                 float shake = t > cracks && t < falls - 0.2f && Frac(t * 2.3f + i * 0.31f) < 0.16f ? (((int)(t * 50) & 1) == 0 ? 0.8f : -0.8f) : 0;
-                CryomancerPillar(o, t, born, gone, xs[i] + shake, ys[i], tall, dx * -6 + from * -dy * 2.5f + (range ? dx * ((i & 1) == 0 ? -8 : 10) : 0), range ? 1 : 2, range ? 2 : 1, range ? 4 : 3, face, seed + i * 11, topple: Math.Abs(dx) < 0.05f ? 0.05f : dx);
-                if (In(t, born + 0.08f, born + 0.22f) && (i & 1) == 0) Put(o, FxShape.Glint, CryomancerIce, range ? 13 : 9, 2, xs[i], ys[i] + tall * 0.85f);
-                if (In(t, born, born + 0.45f)) Put(o, FxShape.Smoke, CryomancerIce, range ? 11 : 8, Math.Min(3, (int)(U(t, born, born + 0.45f) * 4)), xs[i], ys[i] + 2, 0.55f * (1 - U(t, born, born + 0.45f)));
+                CryomancerPillar(o, t, born, gone, xs[i] + shake, ys[i], tall, dx * -6 + from * -dy * 2.5f, 2, 1, 3, face, seed + (i + 13) * 11, topple: Math.Abs(dx) < 0.05f ? 0.05f : dx);
+                if (In(t, born + 0.08f, born + 0.22f) && (i & 1) == 0) Put(o, FxShape.Glint, CryomancerIce, 9, 2, xs[i], ys[i] + tall * 0.85f);
+                if (In(t, born, born + 0.45f)) Put(o, FxShape.Smoke, CryomancerIce, 8, Math.Min(3, (int)(U(t, born, born + 0.45f) * 4)), xs[i], ys[i] + 2, 0.55f * (1 - U(t, born, born + 0.45f)));
             }
             Fly(o, FxShape.Shard, CryomancerIce, 9, 0, 14, t, slam, 0.6f, 10, R * 1.7f, seed, hop: 26, aimed: true, cone: 190, toward: face);
             FxLayers.Shock(o, CryomancerIce, t, slam, R, life: 0.36f, ground: true);
-            // It stands: a gleam goes along the crest, grains slide off it.
-            if (In(t, 0.95f, cracks))
-                for (int k = 0; k < 2; k++)
-                {
-                    float across = -120 + 240 * Frac((t - 0.95f) * 0.75f + k * 0.5f), ahead = R + 24 - 0.0016f * across * across;
-                    Put(o, FxShape.Glint, CryomancerIce, 9, 1, dx * ahead - dy * across, dy * ahead + dx * across + 48 - Math.Abs(across) * 0.2f);
-                }
             CryomancerHung(o, 14, t, 0.7f, push, R * 0.9f, seed, 8);
             // It gives: splinters off the faces.
             for (int i = 0; i < 5; i++)
@@ -653,7 +631,7 @@ namespace Game.Client
                 Fly(o, FxShape.Shard, CryomancerIce, 5, 0, 3, t, at, 0.4f, 2, 14, seed + i, hop: 5, rise: -14, cx: x, cy: y, aimed: true);
             }
             // Over it goes, and it is a long while coming down.
-            CryomancerDust(o, 36, t, falls + 0.2f, over, 96, 36, seed, dx * R, dy * R);
+            CryomancerDust(o, 26, t, falls + 0.2f, over, 96, 36, seed, dx * R, dy * R);
             if (In(t, slam, 0.4f)) FxLayers.Light(o, CryomancerIce, R * 2.4f, 1 - U(t, slam, 0.4f), dx * R, dy * R, 3);
             if (In(t, slam, last)) FxLayers.Light(o, CryomancerIce, R * 2, 0.6f, dx * R, dy * R);
             if (In(t, last, over)) FxLayers.Light(o, CryomancerIce, R * 2, 0.6f * (1 - U(t, last, over)), dx * R, dy * R);
