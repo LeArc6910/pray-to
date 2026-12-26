@@ -1667,7 +1667,7 @@ namespace Game.Core
                     // A dragon's trunk is not walked through.
                     if (latest.Props != null && !Rolling)
                     {
-                        var out_ = World.OutOfDragon(latest.Props, Position, World.PlayerRadius, World.TrunkGive);
+                        var out_ = World.OutOfHydra(latest.Props, World.OutOfDragon(latest.Props, Position, World.PlayerRadius, World.TrunkGive), World.PlayerRadius, World.TrunkGive);
                         if (Vec2.Distance(out_, Position) > 1e-3f) Position = Collision.Resolve(Map, out_, World.PlayerRadius);
                     }
                 }

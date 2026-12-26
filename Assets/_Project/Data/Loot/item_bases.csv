@@ -317,3 +317,8 @@ dragonscale_boots,재를 밟는 비늘 장화,boots,60,,Armor+118~142;MoveSpeed+
 dragon_ring,용의 눈 반지,ring,60,,MaxHealth+271~322;Fire:Damage+14%,1,0,,red_dragon,25,,red_star
 dragon_heartstone,식지 않는 심장 조각,amulet,60,,Damage+27~32%;Fire:Damage+16%,1,0
 red_star_blade,별을 가른 대검,weapon,60,melee,Damage+294~340;Fire:Damage+45%;AttackSpeed-10%,3,0,,red_dragon,10,,,vs_burning:45;kill_heal:30
+black_water_mail,검은 물 갑옷,chest,60,,Armor+286~334;MaxHealth+318~386;Damage+7%,2,0,,black_hydra,25,,black_water
+black_water_hood,세 갈래 뿔 두건,helmet,60,,Armor+154~186;MaxHealth+196~238;CritChance+5,2,0,,black_hydra,25,,black_water
+black_water_boots,호수 밑을 걷는 장화,boots,60,,Armor+114~138;MoveSpeed+9%,2,0,,black_hydra,25,,black_water
+mother_fang_spear,어미의 송곳니 창,weapon,60,melee,Damage+304~352;Cold:Damage+40%;AttackSpeed+8%,3,0,,black_hydra,10,,,vs_chilled:45;kill_heal:30,,,,spear
+spring_eye,마르지 않는 샘의 눈,amulet,60,,Damage+27~32%;Cold:Damage+16%,1,0

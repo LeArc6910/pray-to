@@ -40,6 +40,7 @@ stardust_bar,스타더스트 주괴,,화로에서 스타더스트 광석 둘을 
 whale_baleen,별고래의 수염,,문 너머의 포식자가 별빛을 거르던 수염. 별빛이 아직 배어 있다,,,
 apostle_feather,검은 날개깃,,검은 날개의 사도가 안뜰에 떨구고 간 깃. 흔들면 아직 칼바람 소리가 난다,,,
 dragon_scale,붉은 용비늘,,붉은 별의 용에게서 떨어진 비늘. 식은 뒤에도 손바닥이 따뜻하다,,,
+hydra_scale,어미의 검은 비늘,,검은 히드라의 목에서 떨어진 비늘. 마른 뒤에도 안쪽에서 물소리가 난다,,,
 star_shard,별 조각,,별이 떨어진 곳의 별 몬스터가 떨군다. 아직 식지 않은 별빛. 스타더스트 장비를 만들 때 쓴다,,,,star_wisp:20|comet_stalker:20|stardust_slime:10|meteor_golem:30
 stone_floor,돌 바닥,StoneFloor,바닥에 까는 돌판. 위로 다닐 수 있고 그 위에 무엇이든 세울 수 있다. 곡괭이로만 걷어 낸다,,,
 brick_floor,벽돌 바닥,BrickFloor,붉은 벽돌을 깐 바닥. 돌 바닥과 같다,,,

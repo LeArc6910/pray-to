@@ -85,6 +85,9 @@ namespace Game.Core
                     case "red_dragon":
                         return new DragonBody();
 
+                    case "black_hydra":
+                        return new HydraBody();
+
                     default:
                         return null;
                 }
