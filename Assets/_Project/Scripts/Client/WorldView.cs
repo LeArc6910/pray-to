@@ -1876,6 +1876,7 @@ namespace Game.Client
         const int SayMost = 2;
         readonly List<(float Far, Vector2 At, string Text)> _townSays = new List<(float, Vector2, string)>();
         static readonly Color TownSaysColor = new Color(0.93f, 0.9f, 0.8f);
+        static readonly Color TownSaysPlate = new Color(0.07f, 0.06f, 0.05f, 0.62f);
 
         // What the towns' people say on the screen now (for the playtests): as last drawn, none of it past the screen's edge.
         internal string TownSaysShown { get; private set; } = "";
@@ -1894,6 +1895,11 @@ namespace Game.Client
                 Vector2 point = Ui.FromScreen(screen);
                 string wrapped = Ui.Wrap(text, _labelStyle, 180);
                 var size = _labelStyle.CalcSize(new GUIContent(wrapped));
+                // A dark plate behind: the words were lost on a town's light cobbles (the web check, 2026-12-27).
+                var plate = new Rect(point.x - size.x / 2 - 4, point.y - size.y - 1, size.x + 8, size.y + 2);
+                GUI.color = TownSaysPlate;
+                GUI.DrawTexture(plate, Texture2D.whiteTexture);
+                GUI.color = Color.white;
                 Shadowed(new Rect(point.x - size.x / 2 - 2, point.y - size.y, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
             }
             TownSaysShown = shown;

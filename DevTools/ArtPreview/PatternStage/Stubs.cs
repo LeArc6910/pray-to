@@ -67,6 +67,7 @@ namespace Game.Client
     static class Hints
     {
         public static bool FirstTime(string id) => false;
+        public static string Tail(string id, string text) => "";
     }
 
     static class DevInfo
