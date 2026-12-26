@@ -16,8 +16,14 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = WardenCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = WardenHit(skill, c, t, o); break;
+                case FxProgram.Cast:
+                    WardenGrand(skill, c, t, o);
+                    life = WardenCast(skill, c, t, o);
+                    break;
+                case FxProgram.Hit:
+                    WardenGrandHit(skill, c, t, o);
+                    life = WardenHit(skill, c, t, o);
+                    break;
                 case FxProgram.Shot:
                     if (skill != "ward_bolt") break;
                     WardenShot(c, t, o);
@@ -502,7 +508,7 @@ namespace Game.Client
                 Put(o, FxShape.Glint, WardenPaper, 25, 2, 0, cy);
                 for (int k = 0; k < 4; k++) Put(o, FxShape.Streak, WardenPaper, 28, 3, Cos(45 + 90 * k) * (18 + 200 * (t - hit)), cy + Sin(45 + 90 * k) * (18 + 200 * (t - hit)), 1, 45 + 90 * k);
             }
-            WardenSplinters(o, 10, t, hit, 0.5f, 6, R + 8, c.Seed, 0, cy);
+            WardenSplinters(o, 5, t, hit, 0.5f, 6, R + 8, c.Seed, 0, cy);
             WardenSplinters(o, 5, t, hit + 0.17f, 0.45f, 12, R * 0.9f, c.Seed + 5, 0, cy, WardenLine);
             for (int i = 0; i < 6; i++)
             {
@@ -514,7 +520,7 @@ namespace Game.Client
             float worn = U(t, 0.5f, 1.25f);
             WardenFrame(o, WardenLine, R * 0.42f, 0, 0, -1, t < 0.6f ? 2 : 1, worn, 0.9f, true);
             if (t > 0.3f) WardenFrame(o, FxRamp.Shade, R * 0.42f - 4, 0, 0, -1, 1, worn, 0.8f, true);
-            WardenPapers(o, 11, t, hit + 0.1f, 1.24f, 12, R * 0.95f, c.Seed, 0, cy + 4, 20);
+            WardenPapers(o, 7, t, hit + 0.1f, 1.24f, 12, R * 0.95f, c.Seed, 0, cy + 4, 20);
             FxLayers.Shock(o, WardenLine, t, hit, R, 0, 0, 0.3f, true);
             FxLayers.Embers(o, WardenPaper, 5, t, hit, R * 0.8f, c.Seed, 0, cy);
             if (In(t, hit, 0.55f)) FxLayers.Light(o, WardenPaper, R, 1 - U(t, hit + 0.05f, 0.55f), 0, cy, 2);
@@ -640,16 +646,13 @@ namespace Game.Client
 
         // ---- The ultimates ----
 
-        // Sanctuary: night falls; four great stakes at the corners, a beat each; three squares of charms climb turning
-        // one against another and lock; ridges meet over them in a roof. Held, all gold and still. Then it rings once,
-        // and the roof comes down as paper snow.
+        // Sanctuary: night falls; four great stakes at the corners, a beat each; charms climb turning round the tower as it is
+        // built. Held, all gold and still. Then it rings once, and all of it comes down as paper snow.
         static float WardenSanctuary(in FxContext c, float t, List<FxStamp> o)
         {
             const float hit = 0.1f, beat = 0.17f, climb = 0.8f, locks = 1.5f, roof = 1.78f, rings = 2.75f, life = 4.3f;
             float R = Math.Max(80, c.Radius), half = R * 0.7f;
             int seed = c.Seed;
-            Darken(o, FxRamp.Shade, t, 0, 0.1f, rings - 0.05f, 0.6f, R + 40, 0.6f);
-            Darken(o, FxRamp.Shade, t, 0, 0.3f, roof, 0.3f, R * 0.7f, 0.4f, 0, 14);
             // First act: four corners.
             WardenDrawn(o, t, hit, beat, rings, half, 0, 0, 0, 3, true, WardenLine, 0.5f);
             if (t > hit + 4 * beat) WardenFrame(o, WardenPaper, half - 6, 0, 0, 0, 1, U(t, rings, rings + 0.4f), 0.8f, true);
@@ -663,43 +666,17 @@ namespace Game.Client
                 Puffs(o, FxRamp.Dust, 3, t, on, on + 0.35f, 4, 16, seed + k, 7, 0.5f, x, y);
                 WardenScript(o, WardenLive, t, on + 0.1f, 0.2f, rings, WardenX(k, half - 12, 0), WardenY(k, half - 12, 0), WardenX(k + 1, half - 12, 0), WardenY(k + 1, half - 12, 0), 5, seed + k * 3, 1, true);
             }
-            // Second act: three squares climb, each turning against the last, slower and slower until they lock.
-            for (int layer = 0; layer < 3 && t < rings + 0.02f; layer++)
+            // Second act: charms climb round the tower as it is built (WardenSanctuaryGrand), and hang there when it is done.
+            float calm = U(t, roof, rings), top = 80;
+            for (int i = 0; i < 12 && In(t, climb, rings + 0.02f); i++)
             {
-                float from = climb + 0.12f * layer, u = U(t, from, locks);
-                if (u <= 0) continue;
-                float side = half * (1 - 0.2f * layer), high = (18 + 17 * layer) * Out(u), turn = (layer % 2 == 0 ? 180 : -180) * (1 - Out(u));
-                bool flash = In(t, locks, locks + 0.09f);
-                WardenFrame(o, flash ? WardenPaper : layer == 1 ? WardenLine : WardenLive, side, turn, 0, high, flash ? 3 : 2);
-                for (int k = 0; k < 4; k++)
-                {
-                    float x = WardenX(k, side, turn), y = high + WardenY(k, side, turn);
-                    WardenCharm(o, x, y + 4, 1, 0, 2);
-                    if (u < 0.75f && layer < 2) Put(o, FxShape.Streak, WardenPaper, 16, 1, x - Cos(turn + 135 + 90 * k) * (layer % 2 == 0 ? -9 : 9), y - Sin(turn + 135 + 90 * k) * (layer % 2 == 0 ? -9 : 9), 0.8f, turn + 135 + 90 * k + (layer % 2 == 0 ? 180 : 0));
-                }
+                float from = climb + 0.055f * i, u = Out(U(t, from, from + 0.5f)), angle = 30 * i + 300 * (1 - u) + 40 * (t - climb), high = -40 + 9 * i;
+                if (t < from) continue;
+                WardenCharm(o, Cos(angle) * (half * 1.05f - 2.6f * i), -40 + (high + 40) * u + Sin(angle) * 14, 1, 0, In(t, locks, locks + 0.09f) || i % 3 == 0 ? 2 : 1);
             }
-            // Third act: the ridges run up and meet. Then stillness under a finished roof.
-            float top = 52 + half * 0.6f;
-            if (t < rings)
-                for (int k = 0; k < 4; k++)
-                {
-                    float x = WardenX(k, half * 0.6f, 0), y = 52 + WardenY(k, half * 0.6f, 0), g = Out(U(t, locks + 0.04f, roof));
-                    WardenThread(o, WardenPaper, x, y, 0, top, g, 1, In(t, roof, roof + 0.09f) ? 3 : 2);
-                    WardenThread(o, WardenLive, WardenX(k, half, 0), WardenY(k, half, 0) + 18, x, y, g, 0.9f, 1);
-                }
             if (In(t, roof, rings))
             {
-                float calm = U(t, roof, rings);
                 Put(o, FxShape.Glint, WardenPaper, t < roof + 0.1f ? 33 : 15 + 2 * ((int)(t * 5) & 1), 2, 0, top);
-                WardenCharm(o, 0, top + 14, 1, 0, 2);
-                for (int i = 0; i < 12; i++)
-                {
-                    // Small charms strung along the ridges, one after another, swaying a pixel.
-                    if (t < roof + 0.03f * i) continue;
-                    int k = i % 4;
-                    float along = 0.25f + 0.22f * (i / 4), x = WardenX(k, half * 0.6f, 0), y = 52 + WardenY(k, half * 0.6f, 0);
-                    WardenCharm(o, x * (1 - along) + ((int)(t * 4) + i) % 2, y + (top - y) * along - 5);
-                }
                 WardenFrame(o, WardenPaper, 10 + 26 * Out(U(t, roof, roof + 0.4f)), 45, 0, top, 2, U(t, roof, roof + 0.5f));
                 for (int i = 0; i < 10; i++)
                 {
@@ -743,11 +720,8 @@ namespace Game.Client
         static float WardenNet(in FxContext c, float t, List<FxStamp> o)
         {
             const float hit = 0.09f, woven = 0.42f, cut = 3f, life = 4.4f;
-            const int Strands = 4;
             float R = Math.Max(90, c.Radius), cy = 4;
             int seed = c.Seed;
-            Darken(o, FxRamp.Night, t, 0, 0.08f, cut - 0.06f, 0.5f, R + 24, 0.62f);
-            Darken(o, FxRamp.Night, t, 0.5f, 0.6f, cut - 0.1f, 0.14f, R * 0.7f, 0.45f, 0, cy);
             // Held, it is drawn a notch tighter each second with a click.
             float grip = 0, click = 9;
             for (int k = 0; k < 3; k++)
@@ -778,17 +752,8 @@ namespace Game.Client
             }
             if (In(t, hit, cut))
             {
-                // The strands: a lattice laid slantwise, cut off by the square it hangs in.
+                // The square the net (WardenNetGrand) is shut in.
                 bool flash = t < hit + 0.08f || click < 0.07f;
-                float sag = In(t, woven, 0.95f) ? 1.5f * Sin((t - woven) * 900) * (1 - U(t, woven, 0.95f)) : 0;
-                for (int i = 0; i < Strands; i++)
-                {
-                    float grown = Out(U(t, hit + 0.02f * i, hit + 0.12f + 0.02f * i)), off = half * (-0.6f + 0.4f * i) * 1.0f;
-                    WardenThread(o, flash ? WardenPaper : i % 2 == 0 ? WardenLine : WardenLive, off, cy - half + sag, off, cy + half + sag, grown, 1, 1);
-                    WardenThread(o, flash ? WardenPaper : i % 2 == 0 ? WardenLive : WardenLine, half, cy + off - sag, -half, cy + off - sag, grown, 1, 1);
-                    for (int j = 0; j < Strands; j++)
-                        if (t > hit + 0.12f && (i + j) % 2 == 0) WardenLetter(o, click < 0.12f ? WardenPaper : WardenLive, i * 4 + j + seed + (int)(t * 3), off, cy + half * (-0.6f + 0.4f * j));
-                }
                 WardenFrame(o, flash ? WardenPaper : WardenLine, half, 0, 0, cy, flash ? 3 : 2);
                 for (int k = 0; k < 4; k++)
                 {
