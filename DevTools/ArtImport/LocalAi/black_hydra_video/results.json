@@ -61,11 +61,9 @@
  },
  "stun": {
   "title": "기절: 세 머리가 늘어지며 주저앉음",
-  "state": "다시",
-  "picked": 1,
-  "missing": [
-   "눈: 엎드려 버티는 동안 가운데 머리가 가려 머리가 둘로 보인다"
-  ],
+  "state": "합격",
+  "picked": 3,
+  "missing": [],
   "tries": [
    {
     "try": 1,
@@ -78,6 +76,30 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 엎드려 버티는 동안 가운데 머리가 가려 머리가 둘로 보인다"
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 49,
+    "seed": 12,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 129,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 버티는 동안 뒤쪽 두 머리가 하나로 뭉쳐 머리가 둘로 보이고, 한 장에 빨간 점이 떨어진다"
+   },
+   {
+    "try": 3,
+    "how": "back",
+    "frames": 49,
+    "seed": 13,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 131,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "ok"
    }
   ]
  },
@@ -103,11 +125,9 @@
  },
  "fall": {
   "title": "쓰러짐: 녹아내리기 전까지",
-  "state": "다시",
-  "picked": 1,
-  "missing": [
-   "눈: 앞 머리의 뿔이 하얗게 변하고 없던 흰 막이 생긴다"
-  ],
+  "state": "눈 점검",
+  "picked": 3,
+  "missing": [],
   "tries": [
    {
     "try": 1,
@@ -120,6 +140,29 @@
     "mark": 1.0,
     "faults": [],
     "eye": "눈: 앞 머리의 뿔이 하얗게 변하고 없던 흰 막이 생긴다"
+   },
+   {
+    "try": 2,
+    "how": "free",
+    "frames": 65,
+    "seed": 12,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 187,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 목 사이 배경이 흰 얼룩으로 남고, 몸이 끝까지 내려앉지 않는다"
+   },
+   {
+    "try": 3,
+    "how": "free",
+    "frames": 65,
+    "seed": 13,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 183,
+    "mark": 1.0,
+    "faults": []
    }
   ]
  },
@@ -178,9 +221,11 @@
  },
  "walk": {
   "title": "걷기(되풀이)",
-  "state": "눈 점검",
-  "picked": 1,
-  "missing": [],
+  "state": "다시",
+  "picked": 2,
+  "missing": [
+   "발 높이가 원본에서 벗어난 거리"
+  ],
   "tries": [
    {
     "try": 1,
@@ -191,7 +236,33 @@
     "size": "960x816",
     "seconds": 89,
     "mark": 1.0,
-    "faults": []
+    "faults": [],
+    "eye": "눈: 먼 쪽 다리만 내딛고 가까운 앞다리는 제자리라 한 걸음 디디고 서는 것으로 보인다"
+   },
+   {
+    "try": 2,
+    "how": "back",
+    "frames": 33,
+    "seed": 12,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 86,
+    "mark": 0.987,
+    "faults": [
+     "발 높이가 원본에서 벗어난 거리"
+    ]
+   },
+   {
+    "try": 3,
+    "how": "back",
+    "frames": 33,
+    "seed": 13,
+    "cell": 3,
+    "size": "960x816",
+    "seconds": 64,
+    "mark": 1.0,
+    "faults": [],
+    "eye": "눈: 앞다리 둘은 번갈아 걷지만 뒷다리가 땅에 붙어 있다"
    }
   ]
  }
