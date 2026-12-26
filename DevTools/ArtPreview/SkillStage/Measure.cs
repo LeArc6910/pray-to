@@ -61,7 +61,10 @@ namespace Game.Client
             {
                 if (!one.enabled || one.sprite == null) continue;
                 float w = one.sprite.rect.width * one.transform.localScale.x, h = one.sprite.rect.height * one.transform.localScale.y;
-                area += Math.Min(w, Width) * Math.Min(h, Height);
+                // Only what falls on the screen is laid over it.
+                var from = (one.transform.position - _camera.transform.position) * Sprites.PixelsPerUnit;
+                float across = Math.Min(from.x + w / 2, Width / 2f) - Math.Max(from.x - w / 2, -Width / 2f), down = Math.Min(from.y + h / 2, Height / 2f) - Math.Max(from.y - h / 2, -Height / 2f);
+                area += Math.Max(0, across) * Math.Max(0, down);
                 _pictures[one.sprite] = (long)(one.sprite.rect.width * one.sprite.rect.height * 4);
             }
             MostCover = Math.Max(MostCover, area / (Width * Height));

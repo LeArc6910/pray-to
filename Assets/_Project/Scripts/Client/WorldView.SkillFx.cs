@@ -67,6 +67,13 @@ namespace Game.Client
         readonly List<SpriteRenderer> _fxPool = new List<SpriteRenderer>();
         readonly float[][] _fxPoints = { null, new float[2], new float[4], new float[6], new float[8] };
         static readonly Dictionary<long, Sprite> FxSprites = new Dictionary<long, Sprite>();
+        // The great pieces (over 128 x 128) are kept only while there is room: when they come to more than this, those not
+        // drawn for a few seconds are let go, the longest unseen first, and drawn again when next asked for.
+        const long FxWideRoom = 64L << 20;
+        const float FxWideKept = 6;
+        static readonly Dictionary<long, float> FxWide = new Dictionary<long, float>();
+        static readonly List<long> FxWideOld = new List<long>();
+        static long _fxWideBytes;
         int _fxUsed;
         int _fxSeed;
         // The lights the effects' pieces ask for (FxShape.Light): gathered while a frame's pieces are laid out, and
@@ -504,7 +511,14 @@ namespace Game.Client
                     var copy = stamp;
                     sprite = Sprites.Centered($"sfx/{(int)copy.Shape}/{(int)copy.Ramp}/{copy.Size}/{copy.Frame}", () => SkillFxArt.Draw(copy.Shape, copy.Ramp, copy.Size, copy.Frame));
                     FxSprites[stamp.Key] = sprite;
+                    if (IsWide(sprite) && !FxWide.ContainsKey(stamp.Key))
+                    {
+                        _fxWideBytes += Bytes(sprite);
+                        FxWide[stamp.Key] = Time.unscaledTime;
+                        if (_fxWideBytes > FxWideRoom) LetWideGo();
+                    }
                 }
+                if (IsWide(sprite) && FxWide.ContainsKey(stamp.Key)) FxWide[stamp.Key] = Time.unscaledTime;
                 if (_fxUsed == _fxPool.Count)
                 {
                     var made = Renderer(_root.transform, "SkillFx", null, Color.white);
@@ -516,7 +530,7 @@ namespace Game.Client
                 if (stamp.Tint != 0) color = new Color((stamp.Tint >> 16 & 255) / 255f, (stamp.Tint >> 8 & 255) / 255f, (stamp.Tint & 255) / 255f);
                 color.a = stamp.Alpha * alpha;
                 // Another's great piece over the bodies is fainter still: one's own fight comes first.
-                if (!mine && !stamp.Ground && sprite != null && sprite.rect.width * sprite.rect.height > 128 * 128) color.a *= 0.6f;
+                if (!mine && !stamp.Ground && IsWide(sprite)) color.a *= 0.6f;
                 renderer.color = color;
                 var place = renderer.transform;
                 // A sprite of odd width sits half a pixel off its centre, so its pixels still land on the grid.
@@ -540,6 +554,28 @@ namespace Game.Client
                 _fxUsed++;
             }
             return lights > 0;
+        }
+
+        static bool IsWide(Sprite sprite) => sprite != null && sprite.rect.width * sprite.rect.height > 128 * 128;
+
+        static long Bytes(Sprite sprite) => (long)(sprite.rect.width * sprite.rect.height) * 4;
+
+        static void LetWideGo()
+        {
+            FxWideOld.Clear();
+            foreach (var one in FxWide) if (Time.unscaledTime - one.Value > FxWideKept) FxWideOld.Add(one.Key);
+            FxWideOld.Sort((a, b) => FxWide[a].CompareTo(FxWide[b]));
+            foreach (long key in FxWideOld)
+            {
+                if (_fxWideBytes < FxWideRoom * 3 / 4) break;
+                FxWide.Remove(key);
+                if (!FxSprites.TryGetValue(key, out var sprite)) continue;
+                FxSprites.Remove(key);
+                if (sprite == null) continue;
+                _fxWideBytes -= Bytes(sprite);
+                Object.Destroy(sprite.texture);
+                Object.Destroy(sprite);
+            }
         }
 
         // A blast lights the dark around it for a moment, in its element's colour.

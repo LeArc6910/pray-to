@@ -10,8 +10,13 @@ namespace Game.Client
         // The widest a piece may be: a phone's long side at the game's zoom is some 400 to 480 pixels.
         public const int Widest = 448;
 
-        // A wide piece's size, in steps of eight below 160 and sixteen above.
-        public static int Wide(float diameter) => diameter < 160 ? Math.Max(8, 8 * (int)Math.Round(diameter / 8)) : Math.Min(Widest, 16 * (int)Math.Round(diameter / 16));
+        // A wide piece's size, in steps of eight below 160, sixteen to 256 and thirty-two above: each size is a picture to
+        // draw and keep, and at that width a wave opens so fast that no eye counts its steps.
+        public static int Wide(float diameter)
+        {
+            int step = diameter < 160 ? 8 : diameter < 256 ? 16 : 32;
+            return Math.Clamp(step * (int)Math.Round(diameter / step), 8, Widest);
+        }
 
         // A veil's colour: frames 0 to 3 the ramp's, dark to core, 4 its night (the ramp's darkest, sunk).
         public static Rgba VeilColour(FxRamp ramp, int frame)
