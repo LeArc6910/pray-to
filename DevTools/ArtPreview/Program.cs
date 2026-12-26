@@ -514,7 +514,7 @@ namespace Game.Client
         static readonly string[] BossIds = { "cave_warden", "crystal_queen", "lava_titan", "void_lord", "tide_serpent", "antlion", "mad_general", "crown_wraith", "silk_mother" };
 
         // The bosses that joined later: only the songs of their finishers are written (MusicArt.HasFinale).
-        static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle" };
+        static readonly string[] LaterBossIds = { "shrine_samurai", "black_knight", "vein_eater", "gate_twins", "royal_colossus", "plague_marshal", "void_devourer", "fallen_apostle", "old_demon_king", "hero_kyle", "red_dragon" };
 
         // How long a sound may last: two seconds, but for the few that run the length of a longer moment on the screen (a
         // boss's entrance, a finisher's wind-up), each by its own length.
@@ -537,6 +537,10 @@ namespace Game.Client
             Sound.WhaleBreath => 3.5f,
             Sound.WhaleWorldCharge => 3.3f,
             Sound.WhaleFall => 3.1f,
+            Sound.DragonRoar => 2.15f,
+            Sound.DragonFall => 3.45f,
+            Sound.DragonRainCharge => 2.2f,
+            Sound.DragonNovaCharge => 2.15f,
             _ => 2,
         };
 

@@ -85,6 +85,14 @@ namespace Game.Core
             return OutOfDragon(before - DragonOnGround(way, first.Ahead, first.Side) - new Vec2(0, first.Up * DragonRise), way, at, radius, give);
         }
 
+        // That part of it broken (a playtest's "breakpart"), and a new phase if that was one too many.
+        internal void ForcePart(Boss boss, int part)
+        {
+            if (!(boss.Device is DragonBody body)) return;
+            body.Force(part);
+            Hurt(boss, 1);
+        }
+
         internal sealed class DragonBody : BossDevice
         {
             readonly float[] _left = Enumerable.Repeat(1f, DragonParts).ToArray();
@@ -213,6 +221,15 @@ namespace Game.Core
                 if (part < 9) _scars[part] = true;
                 if (part == _lit) _lit = -1;
                 if (told) _broke.Add(part);
+            }
+
+            // For the playtests: that part broken off it now.
+            internal void Force(int part)
+            {
+                if (part < 0 || part >= (int)DragonPart.Chest || _left[part] <= 0) return;
+                Break(part);
+                SetHealth();
+                Struck(-1);
             }
 
             public override int? PhaseNow => Math.Min(3, 1 + Count / 3);

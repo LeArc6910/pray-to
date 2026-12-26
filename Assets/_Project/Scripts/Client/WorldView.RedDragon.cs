@@ -229,7 +229,9 @@ namespace Game.Client
             if (!any)
             {
                 dragon.Met = dragon.Flying = false;
-                for (int i = 0; i < World.DragonParts; i++) dragon.Left[i] = 1;
+                // Its parts go as it dies, before its fall is told: it falls with what was broken off it still broken.
+                if (body.BossState != BossState.Dormant) broken = dragon.Look.Broken;
+                else for (int i = 0; i < World.DragonParts; i++) dragon.Left[i] = 1;
             }
             else dragon.Met = true;
             var way = facing;

@@ -33,6 +33,9 @@ dotnet run --project DevTools/ArtPreview -- --only plague_marshal [quick]
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id void_devourer --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build --awaken 5
 # 그 그림·모션 GIF·소리는 out/anim/void_devourer/. 종류를 하나만: sketch, sheet(모션마다 여덟 순간), gif, fx(공허·뱃속·숨·부위 없는 모습·각성), sound. 웹 점검 구역은 devourer
 dotnet run --project DevTools/ArtPreview -- --only void_devourer fx
+# 붉은 별의 용(EB8). 종류를 하나만: enter, idle, walk, turn, roar, stun, fall 또는 공격 id. 웹 점검 구역은 dragon
+dotnet run --project DevTools/ArtPreview -- --only red_dragon [enter|roar|stun|fall|idle|walk|turn|dragon_claw …]
+dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id red_dragon --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 # 검은 날개의 사도(EB10, 레벨 60). 그림·모션 GIF는 out/anim/fallen_apostle/. 종류를 하나만: look, sheet, turn, lair, gif. 웹 점검 구역은 apostle
 dotnet run --project DevTools/CoreSandbox -- --boss 600 1 --boss-id fallen_apostle --arena form --gear stardust_sword,stardust_armor,stardust_helmet,stardust_boots,stardust_ring,stardust_amulet --classes warrior,fire_mage --reaction 0.5 --level 60 --build
 dotnet run --project DevTools/ArtPreview -- --only fallen_apostle sheet

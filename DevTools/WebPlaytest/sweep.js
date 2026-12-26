@@ -4163,6 +4163,115 @@ async function devourer(browser) {
   }
 }
 
+// ---------------------------------------------------------------- 붉은 별의 용 (EB8, 2026-12-26, Docs/RedDragon.md)
+// A dragon in the crater of a fallen star: walked in on and woken, its ten parts standing on its body and breaking off it,
+// every attack mid wind-up and as it lands, the two finishers, a part struck while it glows, its fall; then called again awakened.
+async function dragon(browser) {
+  for (const profileName of ['pc', 'phone', 'phone-wide']) {
+    if (profile && profileName !== profile) continue;
+    note(`\n## 붉은 별의 용 (${profileName})\n`);
+    const game = await open(browser, run, Profiles[profileName], url);
+    const pc = profileName === 'pc';
+    const shot = (name, text) => game.shot(`dragon-${name}${pc ? '' : `-${profileName}`}`, text);
+    const rest = async ms => {
+      for (let left = ms; left > 0; left -= 250) {
+        await game.send('heal');
+        await game.wait(Math.min(250, left));
+      }
+    };
+    const id = 'red_dragon';
+    const state = t => ((t.bosses || '').split(' ').find(b => b.startsWith(id)) || '');
+    const quiet = () => game.until(t => !t.warningSign && !((t.marksShown || 0) > 0) && !/:(Announce|Roar|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    for (let i = 0; i < 20 && !(await game.find('게임 시작')).length; i++) await game.wait(300);
+    await game.toWorldList({ name: 'playtest', newCharacter: true });
+    await game.press('시험장');
+    await game.press('시험장 들어가기');
+    await game.until(r => r.playing && r.testground, 45000);
+    await game.wait(1200);
+    await game.send('test undying on; test hits hide');
+    await game.send(`xp 2000000; equip void_sword void_helmet void_armor void_boots; journey 60 taken; bosses wake; heal; clear; goto arena ${id}`);
+    for (const [n, text] of [[1, '구덩이 가운데 웅크린 몸이 눈을 뜬다'], [2, '네발로 일어선다'], [3, '포효한다'], [4, '이름과 함께 자세를 잡는다']]) {
+      await rest(1000);
+      await shot(`entrance-${n}`, `등장: ${text}`);
+    }
+    const woke = await game.until(t => /:(Approach|Recover|Telegraph|Strike)/.test(state(t)), 20000, game.state);
+    check(!!woke, `싸움을 시작한다 (${woke ? state(woke) : '없음'})`);
+    let s = await game.state();
+    check(s.arenaForm === 'Crater', `별이 떨어진 구덩이에 들어왔다 (${s.arenaForm})`);
+    check(s.dragon.drawn > 0 && s.dragon.parts === '1111111111', `몸이 그려지고 부위 열이 붙어 있다 (${s.dragon.drawn}, ${s.dragon.parts})`);
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(700);
+    await shot('fight', '네발로 선 붉은 용 곁: 몸의 크기와 부위 막대');
+    // [attack, name, telegraph seconds, finisher, the phase it belongs to]
+    const uses = [
+      ['dragon_claw', '발톱 내려찍기', 0.9, false, 1], ['dragon_tail', '꼬리 쓸기', 1.0, false, 1], ['dragon_breath', '붉은 숨결', 1.0, false, 1], ['star_draw', '별빛 들이쉬기', 1.0, false, 1],
+      ['dragon_dive', '덮쳐 내리기', 1.35, false, 2], ['dragon_meteor', '운석 떨구기', 0.95, false, 2], ['star_chain', '별빛 사슬', 1.0, false, 2], ['star_rain', '떨어지는 별비', 1.6, true, 2],
+      ['dragon_heart', '가슴 열기', 1.0, false, 3], ['red_nova', '붉은 초신성', 1.6, true, 3],
+    ];
+    const slow = 0.3;
+    let phase = 1;
+    for (const [attack, name, telegraph, strong, from] of uses) {
+      if (from > phase) {
+        await quiet();
+        // Three parts broken take it to its second phase, six to its last: never both feet, both wings, or its head.
+        for (const part of from === 2 ? [1, 3, 5] : [6, 7, 8]) await game.send(`timescale 1; heal; clear; boss ${id} breakpart ${part}`);
+        await rest(1200);
+        await shot(`phase-${from}`, `${from}페이즈로 넘어간다`);
+        await rest(3000);
+        phase = from;
+      }
+      await quiet();
+      await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} use ${attack}`);
+      await game.until(t => has(t.bosses, `:Telegraph:${attack}`), 9000, game.state);
+      await game.wait(Math.max(50, Math.round(telegraph * 450 / slow) - 250));
+      s = await game.state();
+      const marked = (s.marksShown || 0) > 0 ? s : await game.until(t => (t.marksShown || 0) > 0 && has(t.bosses, attack), 2500, game.state);
+      check(!!marked, `${name}: 전조 동안 바닥 표시가 있다 (${marked ? marked.marksShown : 0})`);
+      check(!!s.warningSign === strong, `${name}: 경고 표지 ${strong ? '있음' : '없음'} (${s.warningSign})`);
+      await shot(`${attack}-tell`, `${name}: 전조`);
+      await game.until(t => has(t.bosses, `:Strike:${attack}`), Math.round(telegraph * 1000 / slow) + 3000, game.state);
+      for (let i = 1; i <= (strong ? 4 : 2); i++) {
+        await rest(strong ? 3000 : 1300);
+        await shot(`${attack}-hit-${i}`, `${name}: 내지르는 동안 ${i}`);
+      }
+      await game.send('timescale 1');
+      await rest(1200);
+    }
+    // Six parts broken by now: gone from its body and from the bars over it.
+    await quiet();
+    s = await game.state();
+    check(s.dragon.parts === '1010100001', `왼발·왼 날개·등 가시 셋·꼬리가 부서졌다 (${s.dragon.parts}, ${s.dragon.breaks}번)`);
+    await game.send(`heal; clear; goto boss ${id}`);
+    await rest(500);
+    await shot('broken', '부위 여섯이 부서진 몸');
+    await quiet();
+    await game.send(`heal; clear; goto boss ${id}; timescale ${slow}; boss ${id} hurt 1`);
+    for (const [n, text] of [[1, '몸부림친다'], [2, '네 다리가 꺾인다'], [3, '붉은빛이 꺼진다']]) {
+      await game.wait(2600);
+      await shot(`fall-${n}`, `쓰러짐: ${text}`);
+    }
+    await game.send('timescale 1');
+    await game.wait(2500);
+    s = await game.state();
+    check(!has(s.bosses, id), `싸움이 끝난다 (${s.bosses})`);
+    // Called again, awakened: the step picked beside [부르기].
+    await game.send(`heal; clear; give call_stardust 1; goto callspot ${id}`);
+    await game.wait(1500);
+    const place = await game.state();
+    check(place.callNear === true, `쓰러뜨린 뒤 빈자리에 [부르기] (${place.callNear}, ${place.callSpots})`);
+    check(await game.press('단계 올리기'), '[+]로 각성 단계를 올린다');
+    await game.wait(300);
+    await shot('call-one', '부르기: 각성 1을 고른 모습');
+    check(await game.press(/^각성 1/), '[각성 1 · 부르기]를 눌렀다');
+    const again = await game.until(t => state(t) && !/:Dormant/.test(state(t)), 8000, game.state);
+    check(!!again && again.dragon.awakening === 1, `각성 1로 온다 (${again ? again.dragon.awakening : '안 옴'})`);
+    await rest(1500);
+    await shot('awakened-enter', '각성 1의 등장: 이름 옆의 "각성 1"');
+    await game.context.close();
+  }
+}
+
 // ---------------------------------------------------------------- 검은 날개의 사도 (EB10, 2026-12-22, Docs/Bosses.md 석등·날개 막기)
 // An angel over a ruined court: six lamps lit in order wake it, every attack mid wind-up and as it lands, the lamps it puts
 // out, the two finishers, its fall; then called again awakened.
@@ -14658,7 +14767,7 @@ async function endings(browser) {
   }
 }
 
-const Sections = { endings, menu, twins, dial, echo, swarm, devourer, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
+const Sections = { endings, menu, twins, dial, echo, swarm, devourer, dragon, apostle, shadow, gates, gimmick, bosscall, bosscontrol, title, ultimate, pyromancer, cryomancer, electromancer, knightclass, rogue, samuraiclass, necromancer, druid, monk, wardenclass, bardclass, chronoclass, ranger, priest, berserker, summoner, forks, testground, hunt, harvest, zones, towns, time, difficulty, basics, first, firstphone, hour, bag, bagdrag, shopdrag, combat, hero, roll, weapons, arts, bosses, patterns, tempo, finishers, reviewb, review2, review3, review4, ground, props, forces, order, mirror, leftover, veineater, samurai, knight, bosstalk, warden, antlion, serpent, titan, voidlord, wraith, queen, general, spider, bossplain, arenas, world, farm, life, npc, factory, defense, riftdef, riftbuild, riftmachines, gear, skills, skillfx, layers, monsterfx, hazards, bossfx, hits, shots, blast, mobwarn, map, packs, pois, travel, guide, pace, raids, depth, dungeon, base, save, story, deploysave, layout, touch, ui, screens, encounter, growth, lifeskills, records, hud, sizes, b1mobs, biomes, places, b1c, b2mobs, b3mobs, b4mobs, starfall, skillrows, hints };
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });

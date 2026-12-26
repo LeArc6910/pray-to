@@ -169,6 +169,20 @@ namespace Game.Core.Tests
         }
 
         [Test]
+        public void APlaytestBreaksThePartItNames()
+        {
+            var world = Lair(out var boss, out _);
+            foreach (int part in new[] { 1, 3, 5 }) world.ForcePart(boss, part);
+            Run(world, 0.2f);
+            Assert.AreEqual(2, boss.Phase);
+            foreach (int part in new[] { 6, 7, 8, 9 }) world.ForcePart(boss, part);
+            Run(world, 0.2f);
+            Assert.AreEqual(3, boss.Phase);
+            foreach (int part in new[] { 1, 3, 5, 6, 7, 8 }) Assert.IsTrue(Body(boss).Broken((World.DragonPart)part), $"{part}");
+            Assert.IsFalse(boss.IsDead);
+        }
+
+        [Test]
         public void APartBrokenMakesItReelAndDropsAScale()
         {
             var world = Lair(out var boss, out var player);

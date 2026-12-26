@@ -182,10 +182,10 @@ namespace Game.Client
                 Console.WriteLine($"  {g.Count(),3}번 바뀐 넓이 {g.Average(j => j.Changed),5:0.00} 옮김 {g.Average(j => j.Shift),5:0.0}px 키 {g.Average(j => j.Top),5:0.0} | {g.Key.From} -> {g.Key.To} | {g.First().State} @{g.First().At:0.0}");
         }
 
-        const int BareSide = 112;
+        int BareSide = 112;
 
         // The body alone on a chequered floor that goes by under it: nothing of the blows' light over it, sliding shows at once.
-        static Color32[] Bare(BodyShot shot)
+        Color32[] Bare(BodyShot shot)
         {
             var picture = new Color32[BareSide * BareSide];
             int left = (int)MathF.Round(shot.At.x * PixelsPerTile) - BareSide / 2, low = (int)MathF.Round(shot.At.y * PixelsPerTile) - BareSide / 3;

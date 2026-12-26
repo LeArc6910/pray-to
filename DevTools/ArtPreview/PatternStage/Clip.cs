@@ -46,7 +46,10 @@ namespace Game.Client
             _camera.aspect = _width / (float)_height;
             string name = $"{what}{tag}";
             using var movie = new Movie(Path.Combine(folder, $"clip_{name}.mp4"), _width, _height, FramesPerSecond, 3);
-            using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, 3);
+            // The dragon is as long as the screen is wide: a wider picture of it, drawn as large as the others'.
+            bool wide = id == "red_dragon";
+            BareSide = wide ? 304 : 112;
+            using var bare = new Movie(Path.Combine(folder, $"body_{name}.mp4"), BareSide, BareSide, FramesPerSecond, wide ? 2 : 3);
             var log = new StringBuilder("t,state,key,flip,x,y\n");
             int filmed = 0, quiet = 0;
             var held = Follow;
@@ -111,8 +114,14 @@ namespace Game.Client
                     }
                     break;
                 case "fall":
-                    foreach (var b in Bodies.ToList()) World.Hurt(b, (int)Math.Ceiling(b.Health));
-                    for (int i = 0; i < Frames(3); i++) Shoot(Vec2.Zero, true);
+                    // One blow takes no more than the part it lands on (World.RedDragon.cs): struck until it is dead.
+                    foreach (var b in Bodies.ToList())
+                        for (int i = 0; i < 60 && !b.IsDead; i++)
+                        {
+                            World.Hurt(b, (int)Math.Ceiling(b.Health));
+                            if (!b.IsDead) Shoot(Vec2.Zero, true);
+                        }
+                    for (int i = 0; i < Frames(wide ? 5.6f : 3); i++) Shoot(Vec2.Zero, true);
                     break;
                 default:
                     if (!World.ForceAttack(body, attack.Id)) return false;
