@@ -13,6 +13,13 @@
 
 더 옛 기록은 `Docs/Archive/CloudLog-*.md`, 필요할 때 grep으로만 찾는다. (2026-12-01 정리: 최신 30개 항목만 남김. 보관 항목 중 로컬 확인이 비어 있던 것의 목록은 `Docs/Archive/CloudLog-Unchecked.md`)
 
+## 2026-12-26 KST: 로컬 스크립트 점검의 shellcheck 경고를 고침
+
+- **바뀐 것**: main의 "Core tests"가 "Check local setup scripts" 단계에서 실패했다. `DevTools/Local/test/run.sh`가 `ls ... | head -1`로 해골 그림 하나를 고르던 줄에 shellcheck SC2012가 걸렸다. 경고를 끄지 않고 글롭을 배열에 받아 첫 항목을 쓰게 바꿨다(이름순 첫 파일인 것은 같다).
+- **요청 대조**: 같은 뜻으로 경고 없애기: 됨. `shellcheck` 네 파일과 `bash DevTools/Local/test/run.sh`를 클라우드에서 돌려 통과. Actions 결과는 푸시 뒤에 확인한다. 게임 코드·저장·안내 목표·Playtest 장면은 해당 없음.
+- **로컬에서 할 일**: 없음
+- **로컬 확인**: [ ]
+
 ## 2026-12-26 19:35 KST: 용·히드라 웹 점검의 틀린 확인 둘을 고침
 
 - **바뀐 것**: 배포된 `581a9b1`에서 두 보스 구역을 돌리니 히드라에서 실패가 셋 나왔다. 게임 코드는 바꾸지 않고 `DevTools/WebPlaytest/sweep.js`만 고쳤다.
