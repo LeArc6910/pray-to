@@ -1345,7 +1345,7 @@ namespace Game.Core
             if (skill.Guard < 0 || skill.Guard > MaxGuard) throw new FormatException($"guard는 0에서 {MaxGuard}초 사이여야 합니다.");
             if (skill.Guard > 0 && !skill.IsUltimate) throw new FormatException("guard는 필살기에만 적습니다.");
             if (skill.MinCooldown < 0 || skill.MinCooldown > skill.Cooldown) throw new FormatException("min_cooldown은 0에서 cooldown 사이입니다.");
-            if (skill.Defensive && skill.Duration <= 0) throw new FormatException("defensive 스킬은 duration이 있어야 합니다(효과가 끝난 뒤 대기가 돈다).");
+            if (skill.Defensive && skill.Duration <= 0) throw new FormatException("defensive 스킬은 duration이 있어야 합니다(효과가 끝난 뒤 재사용 대기시간이 돈다).");
         }
 
         // Classes and skills always give the same amount, so their modifiers are written without a range.

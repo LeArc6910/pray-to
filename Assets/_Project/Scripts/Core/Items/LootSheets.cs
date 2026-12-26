@@ -197,7 +197,7 @@ namespace Game.Core
                     string legendary = row["legendary"];
                     int chance = row["chance"].Length > 0 ? SheetValues.ParseNumber(row["chance"], "chance") : 0;
                     if (legendary.Length > 0 && (chance < 1 || chance > 100)) throw new FormatException("전설 아이템은 chance가 1~100이어야 합니다.");
-                    if (legendary.Length == 0 && chance > 0) throw new FormatException("chance는 legendary(떨어뜨리는 보스)와 함께 씁니다.");
+                    if (legendary.Length == 0 && chance > 0) throw new FormatException("chance는 legendary(드롭하는 보스)와 함께 씁니다.");
                     int require = row["require"].Length > 0 ? SheetValues.ParseNumber(row["require"], "require") : 0;
                     if (row["require"].Length > 0 && (require < 1 || require > Leveling.MaxLevel)) throw new FormatException($"require는 1~{Leveling.MaxLevel}이어야 합니다.");
                     bases.Add(new ItemBase(
@@ -361,7 +361,7 @@ namespace Game.Core
                     string[] fishing = pot ? new[] { "" } : row["fish"].Split(':');
                     Biome? fish = fishing[0].Length > 0 ? SheetValues.ParseEnum<Biome>(fishing[0], "fish") : (Biome?)null;
                     if (fishing.Length > 2 || fishing.Length == 2 && fishing[1] != "night")
-                        throw new FormatException($"fish '{row["fish"]}'는 생물군계나 '생물군계:night'로 적습니다.");
+                        throw new FormatException($"fish '{row["fish"]}'는 바이옴이나 '바이옴:night'로 적습니다.");
                     bool atNight = fishing.Length == 2;
                     float fuel = row["fuel"].Length > 0 ? SheetValues.ParseDecimal(row["fuel"], "fuel") : 0;
                     if (fuel < 0) throw new FormatException("fuel은 0 이상이어야 합니다.");

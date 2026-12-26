@@ -39,7 +39,7 @@ queen,수정 거미 여왕,2,CritChance+5
 queen,,3,,vs_chilled:30;first_strike:40,archer,Ranged:Damage+20%
 general,미쳐 버린 장군,2,Fire:Damage+20%
 general,,3,,crit_burn:40;low_health:40/30/20,warrior,Melee:Damage+20%
-serpent,물살 뱀,2,Cold:Damage+20%
+serpent,파도 뱀,2,Cold:Damage+20%
 serpent,,3,,vs_chilled:35;roll_ward:12/3/6,archer,Ranged:Damage+20%;Cold:Damage+20%
 wraith,왕관의 망령,2,MaxMana+40
 wraith,,3,,kill_mana:8;ward_damage:20,summoner,Summon:Damage+30%

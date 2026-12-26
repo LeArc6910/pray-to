@@ -140,7 +140,7 @@ namespace Game.Core.Tests
                 byte[] world = World();
                 w.Write(world.Length);
                 w.Write(world);
-            }), "캐릭터 '모험가' 저장본이 깨졌습니다");
+            }), "캐릭터 '모험가' 저장 데이터가 깨졌습니다");
 
             // A key that is not a save's, which could name some other file.
             Refused(Bundle(w =>

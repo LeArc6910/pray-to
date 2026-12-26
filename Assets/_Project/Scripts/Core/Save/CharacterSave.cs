@@ -554,7 +554,7 @@ namespace Game.Core
             }
             catch (Exception e) when (e is EndOfStreamException || e is IOException || e is ArgumentException)
             {
-                throw new InvalidDataException("캐릭터 저장본이 깨졌습니다.", e);
+                throw new InvalidDataException("캐릭터 저장 데이터가 깨졌습니다.", e);
             }
         }
     }
@@ -591,9 +591,9 @@ namespace Game.Core
         // Returns the format version the save was written in.
         public static int ReadHeader(BinaryReader r, string magic, int version, string what)
         {
-            if (Encoding.ASCII.GetString(r.ReadBytes(magic.Length)) != magic) throw new InvalidDataException($"{what} 저장본이 아닙니다.");
+            if (Encoding.ASCII.GetString(r.ReadBytes(magic.Length)) != magic) throw new InvalidDataException($"{what} 저장 데이터가 아닙니다.");
             int saved = r.ReadInt32();
-            if (saved > version) throw new InvalidDataException($"더 새 게임에서 만든 {what} 저장본입니다(형식 {saved}).");
+            if (saved > version) throw new InvalidDataException($"더 새 게임에서 만든 {what} 저장 데이터입니다(형식 {saved}).");
             return saved;
         }
 

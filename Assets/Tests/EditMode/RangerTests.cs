@@ -59,7 +59,7 @@ namespace Game.Core.Tests
         [Test]
         public void TheSheetHasElevenSkillsTwoUltimatesAndMarks()
         {
-            Assert.AreEqual("레인저", Ranger.Name);
+            Assert.AreEqual("궁수", Ranger.Name);
             Assert.AreEqual(ClassMechanics.Mark, Ranger.Mechanic);
             var skills = ClassRules.AllSkillsFor(new[] { Ranger });
             Assert.AreEqual(11, skills.Count(s => !s.IsUltimate));

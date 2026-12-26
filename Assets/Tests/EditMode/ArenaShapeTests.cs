@@ -103,16 +103,16 @@ namespace Game.Core.Tests
         [Test]
         public void TheSheetNamesAFormAndAWakeAndLeavesTheOldWayWhenEmpty()
         {
-            var bosses = Bosses.Parse(Bosses.BossesHeader + "cave_warden,파수꾼,1000,50,0,2,1,,1,3,10\ncrystal_queen,여왕,1000,50,0,2,1,,1,3,10\n", Bosses.AttacksHeader);
+            var bosses = Bosses.Parse(Bosses.BossesHeader + "cave_warden,수호자,1000,50,0,2,1,,1,3,10\ncrystal_queen,여왕,1000,50,0,2,1,,1,3,10\n", Bosses.AttacksHeader);
             var data = ArenaSheet.Parse("boss,arena,appear,entrance,seconds,again,title,shape,wake\n" +
-                "cave_warden,Ruin,Wait,Awaken,4,1,파수꾼,Pillars,Threshold\n" +
+                "cave_warden,Ruin,Wait,Awaken,4,1,수호자,Pillars,Threshold\n" +
                 "crystal_queen,Nest,Descend,Cocoon,3,1,여왕,,\n", bosses);
             Assert.IsEmpty(data.Errors);
             Assert.AreEqual(ArenaForm.Pillars, data.Find("cave_warden").Shape);
             Assert.AreEqual(BossWake.Threshold, data.Find("cave_warden").Wake);
             Assert.AreEqual(ArenaForm.Round, data.Find("crystal_queen").Shape);
             Assert.AreEqual(BossWake.Near, data.Find("crystal_queen").Wake);
-            var bad = ArenaSheet.Parse("boss,arena,appear,entrance,seconds,again,title,shape\ncave_warden,Ruin,Wait,Awaken,4,1,파수꾼,Hexagon\n", bosses);
+            var bad = ArenaSheet.Parse("boss,arena,appear,entrance,seconds,again,title,shape\ncave_warden,Ruin,Wait,Awaken,4,1,수호자,Hexagon\n", bosses);
             Assert.AreEqual(1, bad.Errors.Count);
             StringAssert.Contains("2행", bad.Errors[0]);
         }

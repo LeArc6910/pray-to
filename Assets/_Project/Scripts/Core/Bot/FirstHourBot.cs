@@ -783,7 +783,7 @@ namespace Game.Core
             var standing = _world.Bosses.FirstOrDefault(b => b.Definition == boss);
             if (standing == null || standing.IsDead)
             {
-                Doing = "보스가 떨어뜨린 것 줍기";
+                Doing = "보스가 드롭한 것 줍기";
                 Go(BotTarget.LootOf(boss.MaterialId));
                 return;
             }

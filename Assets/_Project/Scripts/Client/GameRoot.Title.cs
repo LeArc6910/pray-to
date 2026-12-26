@@ -353,12 +353,12 @@ namespace Game.Client
                     _flow = MenuFlow.Together;
                     Open(MenuPage.Characters);
                 }),
-                (Strings.T("menu.saves", "저장본"), () => Open(MenuPage.Saves)),
+                (Strings.T("menu.saves", "저장 데이터"), () => Open(MenuPage.Saves)),
                 (Strings.T("menu.settings", "설정"), () => Open(MenuPage.Settings)),
                 (Strings.T("menu.feedback", "의견 보내기"), () => Application.OpenURL(Feedback.FormUrl())),
             };
             if (Application.platform != RuntimePlatform.WebGLPlayer && !Application.isEditor)
-                items.Add((Strings.T("menu.quit", "끝내기"), Application.Quit));
+                items.Add((Strings.T("menu.quit", "게임 종료"), Application.Quit));
 
             float itemHeight = Controls.UsingTouch ? 44 : Ui.Short ? 32 : 38;
             float itemWidth = Mathf.Min(300, Ui.Width - 32);
@@ -581,7 +581,7 @@ namespace Game.Client
             MenuPage.Worlds => Strings.T("title.worlds", "월드 고르기"),
             MenuPage.MakeWorld => Strings.T("title.make_world", "새 월드 만들기"),
             MenuPage.Together => Strings.T("menu.together", "함께 하기"),
-            MenuPage.Saves => Strings.T("menu.saves", "저장본"),
+            MenuPage.Saves => Strings.T("menu.saves", "저장 데이터"),
             MenuPage.Settings => Strings.T("menu.settings", "설정"),
             MenuPage.Keys => Strings.T("menu.keys", "키 바꾸기"),
             _ => "",
@@ -683,7 +683,7 @@ namespace Game.Client
                 string line, more;
                 if (summary == null)
                 {
-                    line = Strings.T("title.broken", "읽을 수 없는 저장본");
+                    line = Strings.T("title.broken", "읽을 수 없는 저장 데이터");
                     more = entry.Broken;
                 }
                 else
@@ -766,12 +766,12 @@ namespace Game.Client
             string name = (_makeName ?? "").Trim();
             if (name.Length == 0)
             {
-                _makeError = Strings.T("title.name_empty", "이름을 적는다");
+                _makeError = Strings.T("title.name_empty", "이름을 입력");
                 return;
             }
             if (CharacterTaken(name))
             {
-                _makeError = string.Format(Strings.T("title.name_taken", "「{0}」 캐릭터가 이미 있다. 다른 이름을 적는다"), name);
+                _makeError = string.Format(Strings.T("title.name_taken", "「{0}」 캐릭터가 이미 있다. 다른 이름을 입력"), name);
                 return;
             }
             _makeError = "";
@@ -792,9 +792,9 @@ namespace Game.Client
             1 => Strings.T("look.hair_color", "머리색"),
             2 => Strings.T("look.skin", "피부"),
             3 => Strings.T("look.eyes", "눈"),
-            4 => Strings.T("look.shirt", "윗옷"),
+            4 => Strings.T("look.shirt", "상의"),
             GenderPart => Strings.T("look.gender", "성별"),
-            _ => Strings.T("look.pants", "아랫옷"),
+            _ => Strings.T("look.pants", "하의"),
         };
 
         static int LookValue(CharacterLook look, int part) => part switch
@@ -876,7 +876,7 @@ namespace Game.Client
             float label = Mathf.Min(96, width * 0.3f);
             TitleDraw.Text(new Rect(nameRow.x, nameRow.y, label, nameRow.height), Strings.T("look.name", "이름"), 13, TitleDraw.Ink);
             _makeName = TitleDraw.Field(new Rect(nameRow.x + label, nameRow.y + 3, width - label, nameRow.height - 6), _makeName, 16,
-                Strings.T("title.name_field", "이름 칸"), Strings.T("title.name_hint", "이름을 적는다"));
+                Strings.T("title.name_field", "이름 칸"), Strings.T("title.name_hint", "이름을 입력"));
             GUILayout.Space(4);
             foreach (int part in LookParts) LookRow(part, width, row, label);
         }
@@ -997,7 +997,7 @@ namespace Game.Client
                 bool been = false;
                 if (summary == null)
                 {
-                    line = Strings.T("title.broken", "읽을 수 없는 저장본");
+                    line = Strings.T("title.broken", "읽을 수 없는 저장 데이터");
                     more = entry.Broken;
                 }
                 else
@@ -1149,12 +1149,12 @@ namespace Game.Client
             string name = (_makeWorldName ?? "").Trim();
             if (name.Length == 0)
             {
-                _makeWorldError = Strings.T("title.name_empty", "이름을 적는다");
+                _makeWorldError = Strings.T("title.name_empty", "이름을 입력");
                 return;
             }
             if (WorldTaken(name))
             {
-                _makeWorldError = string.Format(Strings.T("title.world_taken", "「{0}」 월드가 이미 있다. 다른 이름을 적는다"), name);
+                _makeWorldError = string.Format(Strings.T("title.world_taken", "「{0}」 월드가 이미 있다. 다른 이름을 입력"), name);
                 return;
             }
             _makeWorldError = "";
@@ -1319,7 +1319,7 @@ namespace Game.Client
             Heading(Strings.T("menu.screen_group", "화면"));
             if (SettingRow(Strings.T("menu.darkness", "어둠과 빛"), Strings.OnOff(Settings.Darkness))) Later(() => Settings.Darkness = !Settings.Darkness);
             // The pixel font or the smooth one; the menu is drawn in the new one at once (Ui).
-            if (SettingRow(Strings.T("menu.font", "글꼴"), Settings.PixelFont ? Strings.T("menu.font_pixel", "도트") : Strings.T("menu.font_smooth", "매끈"))) Later(() => Settings.PixelFont = !Settings.PixelFont);
+            if (SettingRow(Strings.T("menu.font", "글꼴"), Settings.PixelFont ? Strings.T("menu.font_pixel", "도트") : Strings.T("menu.font_smooth", "부드러운 글꼴"))) Later(() => Settings.PixelFont = !Settings.PixelFont);
             // The words and windows bigger or smaller than the screen's own measure (Ui.PointScale), drawn so at once.
             if (SettingRow(Strings.T("menu.ui_size", "UI 크기"), Settings.UiSize + "%")) Later(() => Settings.UiSize = Settings.NextUiSize());
             // 60 or 30 frames a second, on a phone's own build only (FrameRate).
@@ -1354,7 +1354,7 @@ namespace Game.Client
                 Later(() => Settings.QuickRest = !Settings.QuickRest);
             // The length of a day, also on the new world page (2026-11-25): it holds for the worlds this player opens or hosts.
             DayLengthRow();
-            PageNote(Strings.T("menu.rumors_note", "소문: 갈 곳을 방향과 생물군계로만 알려 주고 지도에는 옅은 원을 그린다. 보스를 불러내는 법도 사람들에게 물어 알아낸다(화살표는 바로 알려 준다). 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다"));
+            PageNote(Strings.T("menu.rumors_note", "소문: 갈 곳을 방향과 바이옴으로만 알려 주고 지도에는 옅은 원을 그린다. 보스를 불러내는 법도 사람들에게 물어 알아낸다(화살표는 바로 알려 준다). 느림: 쉬면 8초 뒤 초당 1.5% 찬다(예전은 6초 뒤 3%). 야영지·제단·물약으로 회복한다"));
             // Frames a second, the dark's cost and the last inputs, for checking the game on a device (DevInfo).
             if (SettingRow(Strings.T("menu.devinfo", "개발 정보"), Strings.OnOff(Settings.DevInfo))) Later(() => Settings.DevInfo = !Settings.DevInfo);
             // Keys only matter with a keyboard.
@@ -1376,7 +1376,7 @@ namespace Game.Client
         // A row per changeable key: what it does and its key. Pressing the key's item waits for the next key pressed.
         void DrawKeys()
         {
-            PageNote(Strings.T("menu.keys_note", "키 바꾸기: 단추를 누른 뒤 쓸 키를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기"));
+            PageNote(Strings.T("menu.keys_note", "키 바꾸기: 버튼을 누른 뒤 쓸 키를 누른다. 다른 일에 쓰던 키면 서로 바뀐다. Esc는 그만두기"));
             foreach (var action in KeyBindings.Actions)
             {
                 string name = KeyBindings.ActionName(action);

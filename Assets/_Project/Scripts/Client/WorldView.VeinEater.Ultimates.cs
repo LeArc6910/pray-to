@@ -574,7 +574,7 @@ namespace Game.Client
                     _veinSparedLast.Clear();
                     _veinSparedLast.UnionWith(_stormSpared);
                     _veinHeave = coming.Id;
-                    if (_veinTaught++ < HavenBanners) ShowBanner("안 판 땅이 솟는다! 무너진 굴 위만 안전하다");
+                    if (_veinTaught++ < HavenBanners) ShowBanner("안 판 땅이 솟는다! 무너진 길 위만 안전하다");
                 }
                 _stormSpared.Clear();
                 foreach (var pair in _trenches) if (pair.Value.GoneAt < 0) _stormSpared.Add(pair.Key);

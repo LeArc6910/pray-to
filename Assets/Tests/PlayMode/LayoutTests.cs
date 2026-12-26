@@ -105,7 +105,7 @@ namespace Game.Client.Tests
                 var quick = Enumerable.Range(0, Hotbar.Slots).Select(slot => ($"퀵슬롯 {slot}", Hotbar.Area(slot, skills))).ToList();
                 // The time and place lines: up to four small lines (an online room's code the fourth).
                 var top = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea), ("시간·장소 줄", Ui.InfoArea(60)) };
-                if (touch) top.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) top.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 string where = $"{name} {width}×{height}, 스킬 {skills}";
 
                 foreach (var (part, rect) in keys.Concat(quick).Concat(top))
@@ -145,7 +145,7 @@ namespace Game.Client.Tests
                 Ui.SizeOverride = new Vector2(width, height);
                 Controls.ForceTouch(touch);
                 float tall = Ui.WorldButtonHeight;
-                if (touch && tall < 40) problems.Add($"{name}: 월드 단추 높이 {tall}");
+                if (touch && tall < 40) problems.Add($"{name}: 월드 버튼 높이 {tall}");
                 var taken = new List<Rect>();
                 var wanted = new[] { 80f, 220f, 140f, 300f, 88f };
                 for (int i = 0; i < wanted.Length; i++)
@@ -188,7 +188,7 @@ namespace Game.Client.Tests
                 if (Overlap(banner, bar)) problems.Add($"{where}: 배너가 보스 막대와 겹친다 {banner} / {bar}");
                 if (bar.yMax > height / 2 - 30) problems.Add($"{where}: 플레이어 머리 위를 덮는다 {bar}");
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea), ("HUD", Ui.HudArea) };
-                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 foreach (var (part, rect) in column)
                     if (Overlap(bar, rect)) problems.Add($"{where}: 겹침 - {part}");
             }
@@ -218,7 +218,7 @@ namespace Game.Client.Tests
                 Controls.ForceTouch(touch);
                 string where = $"{name} {width}×{height}";
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea) };
-                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 foreach (var screen in ScreenStack.All)
                 {
                     // While the bag is open the HUD box is only its bars (GameRoot.DrawHud compact), and the bag goes under it.
@@ -229,7 +229,7 @@ namespace Game.Client.Tests
                     var inside = UiSkin.InsideOf(area);
                     if (inside.width < 260 || inside.height < 150) problems.Add($"{what}: 내용 자리가 좁다 {inside}");
                     var close = UiSkin.CloseRect(UiSkin.HeadOf(area));
-                    if (!Inside(close, width, height)) problems.Add($"{what}: 닫기 단추가 화면 밖 {close}");
+                    if (!Inside(close, width, height)) problems.Add($"{what}: 닫기 버튼이 화면 밖 {close}");
                     if (ScreenStack.IsFull(screen) && touch && (width < 600 || height < 480) && (area.width < width - 10 || area.height < height - 10))
                         problems.Add($"{what}: 휴대폰에서 전체 화면이 아니다 {area}");
                     if (screen == GameScreen.Bag && touch)
@@ -239,7 +239,7 @@ namespace Game.Client.Tests
                 if (!touch) continue;
                 var (panel, cells) = ScreenStack.HubLayout();
                 if (!Inside(panel, width, height)) problems.Add($"{where}, 메뉴: 화면 밖 {panel}");
-                if (cells.Count != 8) problems.Add($"{where}, 메뉴: 단추 {cells.Count}개");
+                if (cells.Count != 8) problems.Add($"{where}, 메뉴: 버튼 {cells.Count}개");
                 for (int i = 0; i < cells.Count; i++)
                 {
                     var (label, _, rect) = cells[i];
@@ -316,11 +316,11 @@ namespace Game.Client.Tests
                         parts.Add(("하늘", lay.View));
                         if (lay.HasSide) parts.Add(("옆 판", lay.Side));
                         if (lay.View.width < 260 || lay.View.height < 180) problems.Add($"{where}: 하늘이 좁다 {lay.View}");
-                        if (!lay.View.Contains(lay.Zoom.min) || !lay.View.Contains(lay.Zoom.max - Vector2.one * 0.01f)) problems.Add($"{where}: 확대 단추가 하늘 밖 {lay.Zoom}");
-                        if (lay.Zoom.height < finger - 0.5f) problems.Add($"{where}: 확대 단추가 낮다 {lay.Zoom.height}");
+                        if (!lay.View.Contains(lay.Zoom.min) || !lay.View.Contains(lay.Zoom.max - Vector2.one * 0.01f)) problems.Add($"{where}: 확대 버튼이 하늘 밖 {lay.Zoom}");
+                        if (lay.Zoom.height < finger - 0.5f) problems.Add($"{where}: 확대 버튼이 낮다 {lay.Zoom.height}");
                         if (!lay.HasSide)
                         {
-                            var over = new List<(string, Rect)> { ("확대 단추", lay.Zoom), ("포인트", lay.Points), ("모두 되돌리기", lay.Reset), ("고른 점", lay.Card), ("서랍", lay.Drawer) };
+                            var over = new List<(string, Rect)> { ("확대 버튼", lay.Zoom), ("포인트", lay.Points), ("모두 되돌리기", lay.Reset), ("고른 점", lay.Card), ("서랍", lay.Drawer) };
                             for (int i = 0; i < over.Count; i++)
                             {
                                 var (part, rect) = over[i];
@@ -409,8 +409,8 @@ namespace Game.Client.Tests
                     var map = MapView.LayMap(mapBody, count);
                     if (!Within(map.View, mapBody)) problems.Add($"{part}: 지도가 내용 자리 밖 {map.View}");
                     if (map.View.width < 260 || map.View.height < 180) problems.Add($"{part}: 지도가 좁다 {map.View}");
-                    if (!Within(map.Zoom, map.View)) problems.Add($"{part}: 확대 단추가 지도 밖 {map.Zoom}");
-                    if (map.Zoom.height < finger - 0.5f) problems.Add($"{part}: 확대 단추가 낮다 {map.Zoom.height}");
+                    if (!Within(map.Zoom, map.View)) problems.Add($"{part}: 확대 버튼이 지도 밖 {map.Zoom}");
+                    if (map.Zoom.height < finger - 0.5f) problems.Add($"{part}: 확대 버튼이 낮다 {map.Zoom.height}");
                     if (!Within(map.Legend, mapBody)) problems.Add($"{part}: 범례가 내용 자리 밖 {map.Legend}");
                     if (Overlap(map.Legend, map.View)) problems.Add($"{part}: 범례와 지도가 겹친다");
                     var chips = new List<Rect>();
@@ -452,7 +452,7 @@ namespace Game.Client.Tests
                 Controls.ForceTouch(touch);
                 string where = $"{name} {width}×{height}";
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea) };
-                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 bool phone = touch && (width < 600 || height < 480);
                 foreach (var screen in ScreenStack.Encounters)
                 {
@@ -463,7 +463,7 @@ namespace Game.Client.Tests
                     var inside = UiSkin.InsideOf(area);
                     if (inside.width < 300 || inside.height < 240) problems.Add($"{what}: 내용 자리가 좁다 {inside}");
                     var close = UiSkin.CloseRect(UiSkin.HeadOf(area));
-                    if (!Inside(close, width, height)) problems.Add($"{what}: 닫기 단추가 화면 밖 {close}");
+                    if (!Inside(close, width, height)) problems.Add($"{what}: 닫기 버튼이 화면 밖 {close}");
                     if (phone && (area.width < width - 10 || area.height < height - 10)) problems.Add($"{what}: 휴대폰에서 시트가 아니다 {area}");
                     if (!phone)
                         foreach (var (part, rect) in column)
@@ -495,7 +495,7 @@ namespace Game.Client.Tests
                 Ui.SizeOverride = new Vector2(width, height);
                 Controls.ForceTouch(touch);
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea) };
-                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 foreach (bool portrait in new[] { true, false })
                 {
                     foreach (int rows in new[] { 1, 2, 3 })
@@ -503,18 +503,18 @@ namespace Game.Client.Tests
                         foreach (float text in new[] { 18f, 54f, 90f })
                         {
                             var lay = StoryScreen.Lay(text, portrait, rows);
-                            string where = $"{name} {width}×{height}, 초상 {portrait}, 단추 {rows}줄, 글 {text}";
+                            string where = $"{name} {width}×{height}, 초상 {portrait}, 버튼 {rows}줄, 글 {text}";
                             if (!Inside(lay.Panel, width, height)) problems.Add($"{where}: 화면 밖 {lay.Panel}");
                             foreach (var (part, rect) in column)
                                 if (Overlap(lay.Panel, rect)) problems.Add($"{where}: 겹침 - {part}");
-                            foreach (var (part, rect) in new[] { ("초상", lay.Slot), ("글", lay.Text), ("단추", lay.Actions) })
+                            foreach (var (part, rect) in new[] { ("초상", lay.Slot), ("글", lay.Text), ("버튼", lay.Actions) })
                             {
                                 if (part == "초상" && !portrait) continue;
                                 if (!lay.Panel.Contains(rect.min) || !lay.Panel.Contains(rect.max - Vector2.one * 0.01f)) problems.Add($"{where}: {part}이 상자 밖 {rect}");
                             }
                             if (portrait && Overlap(lay.Slot, lay.Text)) problems.Add($"{where}: 초상과 글이 겹친다");
-                            if (Overlap(lay.Text, lay.Actions)) problems.Add($"{where}: 글과 단추가 겹친다");
-                            if (touch && lay.Actions.height < rows * 40 - 0.5f) problems.Add($"{where}: 단추가 손가락보다 낮다 {lay.Actions.height}");
+                            if (Overlap(lay.Text, lay.Actions)) problems.Add($"{where}: 글과 버튼이 겹친다");
+                            if (touch && lay.Actions.height < rows * 40 - 0.5f) problems.Add($"{where}: 버튼이 손가락보다 낮다 {lay.Actions.height}");
                             if (touch && height > width && rows <= 2 && text <= 54 && lay.Panel.height > height * 0.45f) problems.Add($"{where}: 세로 휴대폰에서 너무 높다 {lay.Panel.height}");
                         }
                     }
@@ -538,7 +538,7 @@ namespace Game.Client.Tests
                 {
                     var list = StoryScreen.ListArea(Mathf.Min(420, width - 24), wanted);
                     var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea) };
-                    if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                    if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                     string where = $"{name} {width}×{height}, 목록 {wanted}";
                     if (!Inside(list, width, height)) problems.Add($"{where}: 화면 밖 {list}");
                     if (list.height < 120) problems.Add($"{where}: 너무 낮다 {list}");
@@ -574,7 +574,7 @@ namespace Game.Client.Tests
                 Ui.LeftColumnBottom = Ui.HudArea.yMax;
                 string where = $"{name} {width}×{height}";
                 var column = new List<(string, Rect)> { ("미니맵", Ui.MinimapArea) };
-                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 단추 {i}", Ui.TouchButtonArea(i, 2))));
+                if (touch) column.AddRange(Enumerable.Range(0, 2).Select(i => ($"터치 버튼 {i}", Ui.TouchButtonArea(i, 2))));
                 float finger = touch ? 39.5f : 0;
 
                 // The bag, with a card as tall as it may be.

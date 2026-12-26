@@ -60,11 +60,11 @@ namespace Game.Core
             LifeSkill.Fishing => "낚시",
             LifeSkill.Mining => "채굴",
             LifeSkill.Cooking => "요리",
-            LifeSkill.Smithing => "대장장이",
+            LifeSkill.Smithing => "단조",
             LifeSkill.Machinery => "기계",
             LifeSkill.Alchemy => "연금술",
             LifeSkill.Exploring => "탐험",
-            _ => "인형술",
+            _ => "교감",
         };
 
         // What the sum of an effect does to the number it changes: a chance or a raise as a fraction to add (capped),

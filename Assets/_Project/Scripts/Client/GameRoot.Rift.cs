@@ -87,7 +87,7 @@ namespace Game.Client
 
             var row = RiftStageSheet.Current.Of(_riftStage);
             int cost = World.RiftCost(_riftStage);
-            string about = $"비용 조각 {cost}개 · 몬스터 체력 ×{row.Health:0.##} · 피해 ×{row.Damage:0.#}\n"
+            string about = $"비용 조각 {cost}개 · 몬스터 생명력 ×{row.Health:0.##} · 피해 ×{row.Damage:0.#}\n"
                 + $"보상 장비 {row.Gear}개" + (row.Rare > 0 ? $"(희귀 {row.Rare})" : "") + (row.Epic > 0 ? $"(영웅 {row.Epic})" : "") + $" · 룬·수정 {row.Runes}개"
                 + (row.OldAffix ? " · 균열 속성 하나" : "");
             float aboutHeight = area.yMax - 44 - y;

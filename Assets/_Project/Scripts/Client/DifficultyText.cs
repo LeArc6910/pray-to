@@ -19,8 +19,8 @@ namespace Game.Client
         public static string Effect(WorldDifficulty difficulty)
         {
             var level = DifficultySheet.Current.Of(difficulty);
-            if (level.Health == 1 && level.Damage == 1) return Strings.T("difficulty.as_sheet", "몬스터 체력·공격력 그대로");
-            return string.Format(Strings.T("difficulty.effect", "몬스터 체력 {0}배 · 공격력 {1}배"), Times(level.Health), Times(level.Damage));
+            if (level.Health == 1 && level.Damage == 1) return Strings.T("difficulty.as_sheet", "몬스터 생명력·공격력 그대로");
+            return string.Format(Strings.T("difficulty.effect", "몬스터 생명력 {0}배 · 공격력 {1}배"), Times(level.Health), Times(level.Damage));
         }
 
         // "보통 — 몬스터 체력 1.5배 · 공격력 1.1배".

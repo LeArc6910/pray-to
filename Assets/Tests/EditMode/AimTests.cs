@@ -78,7 +78,7 @@ namespace Game.Core.Tests
         // No shipped boss throws shots all round of itself any more (the warden's and the queen's became patterns of beats,
         // 2026-12-25), so a dummy does, as they did.
         static BossData Rounder() => Bosses.Parse(Bosses.BossesHeader + "dummy,허수아비,1000,50,0,2,1,,1,3,10\n",
-            Bosses.AttacksHeader + "dummy,round,둘레 터짐,,burst,self,0.6,51,0.3,,,,10,,7,1.0,20,\n");
+            Bosses.AttacksHeader + "dummy,round,주변 터짐,,burst,self,0.6,51,0.3,,,,10,,7,1.0,20,\n");
 
         [Test]
         public void ABurstAllRoundStartsWhereTheWindUpSaidItWould()

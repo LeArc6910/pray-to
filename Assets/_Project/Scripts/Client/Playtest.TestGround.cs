@@ -113,7 +113,7 @@ namespace Game.Client
                     return Done("art", $"{player.Stats.Kind.Art.Name} · {player.Stats.Kind.Name}");
                 case "artready":
                     player.ArtReady.Clear();
-                    return Done("artready", "무기 기술 대기를 모두 비웠다");
+                    return Done("artready", "무기 기술 재사용 대기시간을 모두 비웠다");
                 case "swap":
                     if (!world.SwapWeapons(player.Id)) throw new InvalidOperationException("nothing to swap");
                     return Done("swap", $"손에: {player.Equipment[ItemSlot.Weapon]?.Base.Name ?? "맨손"} · 보조: {player.Equipment.Spare?.Base.Name ?? "없음"} · {Stats(player)}");

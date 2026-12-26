@@ -265,15 +265,15 @@ namespace Game.Core
                     var kind = rides ? PoiKind.Station : opens ? PoiKind.Waystone : PoiDefinition.KindOf(role);
                     if (rides && opens) throw new FormatException("ride와 waypoint는 함께 쓰지 않습니다.");
                     if (rides && role != RoomRole.Cart) throw new FormatException("ride(광차역)는 role이 cart입니다.");
-                    if (opens && role != RoomRole.Rest) throw new FormatException("waypoint(길잡이 돌)는 role이 rest입니다.");
+                    if (opens && role != RoomRole.Rest) throw new FormatException("waypoint(웨이포인트)는 role이 rest입니다.");
                     if (rewards.Any(r => r.Kind == PoiRewardKind.Repair) && !rides) throw new FormatException("repair는 ride와 함께 씁니다.");
                     if (kind == PoiKind.Chest && tile is not (TileType.WoodChest or TileType.IronChest or TileType.GoldChest))
                         throw new FormatException("상자는 tile이 WoodChest, IronChest, GoldChest 가운데 하나입니다.");
-                    if (kind == PoiKind.Waystone && tile != TileType.Waystone) throw new FormatException("길잡이 돌은 tile이 Waystone입니다.");
-                    if (kind != PoiKind.Chest && kind != PoiKind.Waystone && tile != null) throw new FormatException("tile은 상자와 길잡이 돌에만 씁니다.");
+                    if (kind == PoiKind.Waystone && tile != TileType.Waystone) throw new FormatException("웨이포인트는 tile이 Waystone입니다.");
+                    if (kind != PoiKind.Chest && kind != PoiKind.Waystone && tile != null) throw new FormatException("tile은 상자와 웨이포인트에만 씁니다.");
                     bool always = kind is PoiKind.Camp or PoiKind.Station or PoiKind.Waystone;
-                    if (always && again != PoiAgain.Always) throw new FormatException("야영지·광차역·길잡이 돌은 again이 always입니다.");
-                    if (!always && again == PoiAgain.Always) throw new FormatException("always는 야영지·광차역·길잡이 돌에만 씁니다.");
+                    if (always && again != PoiAgain.Always) throw new FormatException("야영지·광차역·웨이포인트는 again이 always입니다.");
+                    if (!always && again == PoiAgain.Always) throw new FormatException("always는 야영지·광차역·웨이포인트에만 씁니다.");
                     pois.Add(new PoiDefinition(id, name, role, biomes, weight, rewards, level, perPlayer, again, signal, range, buff, tile));
                 }
                 catch (FormatException e)

@@ -606,7 +606,7 @@ namespace Game.Client
                 if (machine.Held > 0 && Ui.LayoutButton("꺼내기", GUILayout.Width(64))) Send(_client.UnloadCommand(), Sound.Pickup);
                 GUILayout.EndHorizontal();
                 if (machine.Kind == TileType.Coop)
-                    GUILayout.Label(Fit($"닭 {machine.Animals}/{World.CoopChickens}마리. 사료가 있으면 20분마다 닭마다 달걀 하나", _textWidth));
+                    GUILayout.Label(Fit($"닭 {machine.Animals}/{World.CoopChickens}마리. 사료가 있으면 20분마다 닭마다 계란 하나", _textWidth));
                 if (machine.Kind == TileType.Barn)
                     GUILayout.Label(Fit($"소 {machine.Animals}/{World.HouseOf(TileType.Barn).Most}마리. 사료 둘이면 20분마다 소마다 우유 하나", _textWidth));
                 if (machine.Kind == TileType.Fold)
@@ -630,7 +630,7 @@ namespace Game.Client
                 if (machine.Kind == TileType.CrabPot)
                     GUILayout.Label(Fit("바로 옆이 물이어야 한다. 미끼 하나로 15분에 하나씩 든다", _textWidth));
                 if (machine.Kind == TileType.ArcFurnace)
-                    GUILayout.Label(Fit(machine.Powered ? "전력으로 돈다. 광석 둘에 주괴 하나, 두 개마다 하나를 더 만든다" : "전력이 없어 멈춰 있다. 발전기·물레방아·태양광 판이 6타일 안에 있거나 전신주로 이어져야 한다", _textWidth));
+                    GUILayout.Label(Fit(machine.Powered ? "전력으로 돈다. 광석 둘에 주괴 하나, 두 개마다 하나를 더 만든다" : "전력이 없어 멈춰 있다. 발전기·물레방아·태양광 패널이 6타일 안에 있거나 전신주로 이어져야 한다", _textWidth));
                 if (machine.Kind == TileType.Harvester)
                     GUILayout.Label(Fit("씨앗을 넣으면 앞쪽 3×3칸의 빈 밭에 심는다", _textWidth));
                 if (machine.Kind == TileType.Keg || machine.Kind == TileType.PreservesJar)

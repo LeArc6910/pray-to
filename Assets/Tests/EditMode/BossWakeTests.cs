@@ -14,7 +14,7 @@ namespace Game.Core.Tests
         // The rows these bosses had before their gimmicks (BE3, Docs/BossEncounters.md): the old wakes stay in the
         // code for bosses to come, so they are tried on these.
         const string OldRows = "boss,arena,appear,entrance,seconds,again,title,say,fall,shape,wake,trigger,offer,lair\n"
-            + "cave_warden,Ruin,Wait,Awaken,4.2,1.4,무너진 신전의 파수꾼,,,Pillars,Threshold,,,\n"
+            + "cave_warden,Ruin,Wait,Awaken,4.2,1.4,무너진 신전의 수호자,,,Pillars,Threshold,,,\n"
             + "crystal_queen,Nest,Descend,Cocoon,3.6,1.4,수정 둥지의 여왕,,,Pillars,Trigger,3,,\n"
             + "void_lord,Altar,Summon,Rift,3.8,1.2,제단이 부른 것,,,Ring,Summon,,void_essence,yes\n"
             + "tide_serpent,Flooded,Lurk,Surface,3.6,1.2,잠긴 홀의 주인,,,Islands,Roam,,,\n"

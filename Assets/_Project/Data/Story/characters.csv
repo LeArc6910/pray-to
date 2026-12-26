@@ -36,6 +36,6 @@ harbor_master,항구지기 마렌,mist_harbor,villager,#3A7AA8,,[생각] 호수�
 fisher_ida,어부 이다,mist_harbor,girl,#5AA88A,stay,[기쁨] 부두 끝에서 낚싯줄을 드리우면 큰 놈이 물어.|[보통] 물고기는 소리를 싫어해. 조용히 해 줘.|[놀람] 어제 호수 밑에서 빛이 올라오는 걸 봤어.,wanderer:모아 아저씨 오늘은 {dir} {biome} 어딘가 불가에 있대. 내일이면 또 딴 데로 가|cart:{dir} {biome} 어딘가에 버려진 수레가 있대. 미끼라도 남아 있으면 좋겠다,
 foreman,광부 반장 도르,iron_valley,elder,#A8743A,,[보통] 철이 있어야 왕도가 선다. 그러니 우리가 선다.|[생각] 갱도 깊은 곳은 아직 막아 뒀어. 이상한 소리가 나거든.|[보통] 곡괭이는 늘 날을 세워 둬.,station:갱도 광차 선로가 {dir} {biome} 어딘가에서 끊겼다네. 끊긴 쪽 역에서 철 주괴로 고치게|vault:{dir} {biome} 어딘가에 흑요석으로 막힌 금고가 있다더군. 미스릴 곡괭이는 있어야 해,
 miner,광부 브렌,iron_valley,villager,#7A6A5A,,[보통] 오늘도 구리 한 수레.|[슬픔] 수레 밀다 허리 나가겠어.|[생각] 전쟁 때는 칼을 만들 철을 캤지. 지금은 냄비 만들 철.,hidden:{dir} {biome} 어딘가 바위에 금 간 자리가 있어. 가까이 가면 틈으로 바람 소리가 나|chest:{dir} {biome} 어딘가에서 상자가 반짝이는 걸 봤어. 괴물 무리가 지키고 있었지만,
-temple_keeper,신전지기 에일라,old_temple,elder,#8A9AC8,stay,[슬픔] 이 신전의 신은 이름이 지워졌어.|[생각] 룬은 아직 무언가를 기억하고 있지.|[생각] 용사도 전쟁 전에 이곳에 들렀단다.,waystone:{dir} {biome} 어딘가 야영지 곁에 길잡이 돌이 서 있단다. 푸른 불이 타는 돌이지|shrine:{dir} {biome} 어딘가의 제단에도 룬이 새겨져 있단다. 하루 한 번 축복을 주지,
+temple_keeper,신전지기 에일라,old_temple,elder,#8A9AC8,stay,[슬픔] 이 신전의 신은 이름이 지워졌어.|[생각] 룬은 아직 무언가를 기억하고 있지.|[생각] 용사도 전쟁 전에 이곳에 들렀단다.,waystone:{dir} {biome} 어딘가 야영지 곁에 웨이포인트가 서 있단다. 푸른 불이 타는 돌이지|shrine:{dir} {biome} 어딘가의 제단에도 룬이 새겨져 있단다. 하루 한 번 축복을 주지,
 lucien,루시엔,,king,#9A5AE0,,[보통] 문은 내가 지킨다.,,hidden
 old_king_voice,옛 마왕의 목소리,,king,#6A5AA0,,이번엔... 혼자가 아니군.,,hidden

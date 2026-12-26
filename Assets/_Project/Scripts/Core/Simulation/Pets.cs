@@ -50,7 +50,7 @@ namespace Game.Core
         // Names to suggest for a pet, for those without a keyboard at hand.
         public static readonly IReadOnlyList<string> SuggestedNames = new[]
         {
-            "콩이", "보리", "모찌", "구름이", "별이", "두부", "호떡", "단추", "젤리", "초코", "토리", "망고",
+            "콩이", "보리", "모찌", "구름이", "별이", "두부", "호떡", "버튼", "젤리", "초코", "토리", "망고",
         };
         public static readonly IReadOnlyList<PetDefinition> All = new[]
         {

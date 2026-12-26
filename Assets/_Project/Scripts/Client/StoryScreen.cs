@@ -119,7 +119,7 @@ namespace Game.Client
             if (Open) return;
             // A waystone touched (3c, World.Travel.cs): its button opens the same list as a place's waypoint.
             var stone = _client.StoneNear();
-            if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "길잡이 돌"))
+            if (stone != null && _client.StoneOpen(stone.Index) && WorldButton(camera, new Vector3(stone.Center.X, stone.Center.Y + 1.6f, 0), "웨이포인트"))
             {
                 _waypoints = true;
                 Sounds.Play(Sound.Click);
@@ -718,7 +718,7 @@ namespace Game.Client
                 }
                 GUI.enabled = true;
             }
-            if (stones.Count > 0) GUILayout.Label("길잡이 돌", GUILayout.Height(22));
+            if (stones.Count > 0) GUILayout.Label("웨이포인트", GUILayout.Height(22));
             foreach (var stone in stones)
             {
                 bool open = _client.StoneOpen(stone.Index);

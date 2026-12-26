@@ -296,7 +296,7 @@ namespace Game.Core.Tests
             return world;
         }
 
-        [TestCase(Biome.Crystal, "geode_heart", "정동 속", "geode_golem", "정동 골렘", "crystal_tortoise", '^')]
+        [TestCase(Biome.Crystal, "geode_heart", "수정 동굴 깊은 곳", "geode_golem", "수정 골렘", "crystal_tortoise", '^')]
         [TestCase(Biome.Lake, "sunken_aqueduct", "잠긴 수로", "moss_turtle", "이끼등 거북", "great_crab", 'f')]
         public void TheGeodeAndTheAqueductHaveTheirMidBossesForMastersAndABigBodyInEachPackRoom(Biome biome, string id, string name, string boss, string bossName,
             string big, char floor)

@@ -928,7 +928,7 @@ namespace Game.Core
                     if (!SheetValues.IsValidId(id)) throw new FormatException($"id '{id}'에는 영문, 숫자, _, -만 쓸 수 있습니다.");
                     if (bosses.Any(b => b.Id == id)) throw new FormatException($"id '{id}'가 이미 있습니다.");
                     var thresholds = SplitList(row["phases"]).Select(t => SheetValues.ParseNumber(t, "phases")).ToList();
-                    if (thresholds.Any(t => t <= 0 || t >= 100)) throw new FormatException("phases는 1~99 사이 체력 비율이어야 합니다. 예: 66|33");
+                    if (thresholds.Any(t => t <= 0 || t >= 100)) throw new FormatException("phases는 1~99 사이 생명력 비율이어야 합니다. 예: 66|33");
                     if (thresholds.Zip(thresholds.Skip(1), (a, b) => a <= b).Any(wrong => wrong))
                         throw new FormatException("phases는 큰 수부터 적습니다. 예: 66|33");
 
@@ -1312,7 +1312,7 @@ namespace Game.Core
                     Need(attack.Width > 0 && attack.Spread > 0 && attack.Damage > 0, "width(줄 굵기), spread(남는 초), damage");
                     break;
                 case AttackShape.Swap:
-                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(몸 둘레의 원), damage");
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(몸 주변의 원), damage");
                     break;
                 case AttackShape.Sweep:
                     Need(attack.Length > 0 && attack.Width > 0 && attack.Damage > 0 && attack.Count >= 1 && attack.Count <= World.MostSweeps
@@ -1378,7 +1378,7 @@ namespace Game.Core
                     Need(attack.Radius > 0 && attack.Count > 0 && attack.Spread > 0 && attack.Damage > 0, "radius, count(몇 번), spread(사이 초), damage");
                     break;
                 case AttackShape.Refuge:
-                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(바위가 없을 때 몸 둘레의 안전한 칸), damage");
+                    Need(attack.Radius > 0 && attack.Damage > 0, "radius(바위가 없을 때 몸 주변의 안전한 칸), damage");
                     break;
                 case AttackShape.Orbit:
                     Need(attack.Radius > 0 && attack.Count > 0 && attack.Speed > 0 && attack.Angle > 0 && attack.Angle < 360 && attack.Width >= 1 && attack.Spread > 0 && attack.Damage > 0,

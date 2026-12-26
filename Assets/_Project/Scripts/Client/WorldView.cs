@@ -2760,7 +2760,7 @@ namespace Game.Client
                         _trampleHintShown = true;
                         // Once on this device (Docs/HintText.md 안 B), not once a session.
                         if (Hints.FirstTime("trample"))
-                        ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 둘레 {World.ScarecrowReach}칸을 지킨다");
+                        ShowBanner($"밤에는 몬스터가 밭을 밟는다. 허수아비를 세우면 주변 {World.ScarecrowReach}칸을 지킨다");
                     }
                     break;
                 case SimEventType.Crafted:

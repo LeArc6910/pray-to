@@ -135,7 +135,7 @@ namespace Game.Core
             GearEffectKind.WardDamage => $"보호막이 있는 동안 피해 {N(A)}% 더",
             GearEffectKind.CritChill => $"치명타가 적을 {N(A)}초 동안 느리게 함",
             GearEffectKind.PairResonance => $"소환수 갈래 둘이면 공명 {N(A)}%",
-            GearEffectKind.BerserkBlood => $"분노가 가득하면(광전사가 아니면 생명력 {N(A)}% 아래면) 피해 {N(B)}% 더",
+            GearEffectKind.BerserkBlood => $"분노가 가득하면(버서커가 아니면 생명력 {N(A)}% 아래면) 피해 {N(B)}% 더",
             GearEffectKind.BlockLonger => $"(기사) 막기 자세 {N(A)}초 더",
             GearEffectKind.BlockReflect => $"(기사) 막은 피해의 {N(A)}%를 그 적에게 되돌림",
             GearEffectKind.ResolveMore => $"(기사) 결의 최대 +{N(A)}",

@@ -1930,7 +1930,7 @@ namespace Game.Client
             if (world != null)
             {
                 _host.Restore(world);
-                foreach (string warning in world.Warnings) _acquired.Add(("월드 저장본: " + warning, 0));
+                foreach (string warning in world.Warnings) _acquired.Add(("월드 저장 데이터: " + warning, 0));
             }
             _worldKey = SaveStore.WorldKey(WorldName);
             _worldSaveClock = 0;
@@ -1998,7 +1998,7 @@ namespace Game.Client
             GenerationStage.Rails => Strings.T("load.rails", "광차 선로를 놓는 중"),
             GenerationStage.Join => Strings.T("load.join", "막힌 길을 트는 중"),
             GenerationStage.Props => Strings.T("load.props", "동굴을 꾸미는 중"),
-            GenerationStage.Cellars => Strings.T("load.cellars", "굴과 지하실을 파는 중"),
+            GenerationStage.Cellars => Strings.T("load.cellars", "던전과 지하실을 파는 중"),
             GenerationStage.Water => Strings.T("load.water", "얕은 물과 틈을 내는 중"),
             GenerationStage.Pocket => Strings.T("load.pocket", "던전 자리를 마련하는 중"),
             GenerationStage.Done => Strings.T("load.done", "들어가는 중"),
@@ -2020,7 +2020,7 @@ namespace Game.Client
             }
             catch (InvalidDataException e)
             {
-                _status = $"월드 '{WorldName}'의 저장본을 읽지 못했습니다: {e.Message} 다른 월드를 고르거나 월드 목록의 [지우기]로 지우세요.";
+                _status = $"월드 '{WorldName}'의 저장 데이터를 읽지 못했습니다: {e.Message} 다른 월드를 고르거나 월드 목록의 [지우기]로 지우세요.";
                 return false;
             }
         }
@@ -2099,12 +2099,12 @@ namespace Game.Client
             if (data == null) return true;
             try
             {
-                foreach (string warning in CharacterSave.Read(data, _loot).Warnings) _acquired.Add(("캐릭터 저장본: " + warning, 0));
+                foreach (string warning in CharacterSave.Read(data, _loot).Warnings) _acquired.Add(("캐릭터 저장 데이터: " + warning, 0));
                 return true;
             }
             catch (InvalidDataException e)
             {
-                _status = $"캐릭터 '{CharacterName}'의 저장본을 읽지 못했습니다: {e.Message} 다른 이름으로 새 캐릭터를 만드세요.";
+                _status = $"캐릭터 '{CharacterName}'의 저장 데이터를 읽지 못했습니다: {e.Message} 다른 이름으로 새 캐릭터를 만드세요.";
                 return false;
             }
         }

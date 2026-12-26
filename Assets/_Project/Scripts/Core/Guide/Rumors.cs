@@ -274,7 +274,7 @@ namespace Game.Core
             RumorKind.Vault => "금고",
             RumorKind.Cart => "버려진 수레",
             RumorKind.Station => "끊긴 광차역",
-            RumorKind.Waystone => "길잡이 돌",
+            RumorKind.Waystone => "웨이포인트",
             RumorKind.Elite => "정예 야영지",
             RumorKind.Wanderer => "떠돌이 상인",
             _ => "보스 아레나",

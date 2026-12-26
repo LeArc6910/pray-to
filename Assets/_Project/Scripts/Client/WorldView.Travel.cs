@@ -177,7 +177,7 @@ namespace Game.Client
                     Hear(Sound.Learn, at, mine ? 1 : 0.5f);
                     AddFlash(at + new Vector3(0, 0.8f, 0), 1.4f, FlameColor, FlashKind.Burst);
                     if (mine && e.Target == World.StoneOpened)
-                        ShowBanner("길잡이 돌을 만졌다: 웨이포인트와 다른 길잡이 돌에서 여기로 올 수 있다");
+                        ShowBanner("웨이포인트를 만졌다: 웨이포인트와 다른 웨이포인트에서 여기로 올 수 있다");
                     return true;
                 case SimEventType.MapRead:
                     if (!mine) return true;
