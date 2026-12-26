@@ -1166,7 +1166,7 @@ namespace Game.Core
         public bool IsDead => Health <= 0;
         // Out of reach asleep (only its waking starts the fight, Docs/BossEncounters.md 2절), while it roars, and while
         // it is underground or in the air before a burrow or a leap comes down.
-        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || State == BossState.Down || State == BossState.Scatter || Away;
+        public bool Invulnerable => State == BossState.Dormant || State == BossState.Roar || State == BossState.Enter || State == BossState.Interlude || State == BossState.Down || State == BossState.Scatter || Away || Device?.Flown == true;
         public bool Away => State == BossState.Telegraph && Attack != null && (Attack.GoesAway || Attack.Shape == AttackShape.Clone) || Under;
         // Under the ground for longer than an attack's tell: the vein eater's finisher (World.VeinEater.Ultimates.cs).
         internal bool Under { get; set; }
@@ -1211,7 +1211,22 @@ namespace Game.Core
         // What it brings to the fight of its own (World.BossDevice.cs); once looked for and not found, not again.
         internal World.BossDevice Device { get; set; }
         // Where its dash strikes: where it stands, but for one whose body runs ahead of its blow (World.ShrineSamurai.cs).
-        public Vec2 Strikes => State == BossState.Charge && Device?.Struck is Vec2 at ? at : Position;
+        public Vec2 Strikes => State == BossState.Charge && Device?.Strikes is Vec2 at ? at : Position;
+        // Where a blow from there meets it (EB8 N24): its middle, but one whose body is many (BossDevice.Bodies) is met at the
+        // nearest of them, as far off as its own round body would be from there. Every blow asks here.
+        internal Vec2 Meet(Vec2 from) => Device?.Meet(from, Vec2.Zero) ?? Position;
+        // A swing: what is ahead first, and nothing held up out of its reach.
+        internal Vec2 Meet(Vec2 from, Vec2 facing) => Device?.Meet(from, facing) ?? Position;
+        internal Vec2 MeetLine(Vec2 from, Vec2 to) => Device?.MeetLine(from, to) ?? Position;
+        // Where it is met by what takes everything inside a shape; nothing if none of it is.
+        internal Vec2? MeetIn(Func<Vec2, float, bool> inside, Vec2 from)
+        {
+            if (Device?.Bodies == null) return inside(Position, Definition.Radius) ? Position : (Vec2?)null;
+            var at = Device.Bodies.Where(b => inside(b.At, b.Radius)).OrderBy(b => Vec2.Distance(b.At, from) - b.Radius).Select(b => (Vec2?)b.At).FirstOrDefault();
+            return at is Vec2 there ? Meet(there) : at;
+        }
+        // The rounds a shot stops at.
+        public IReadOnlyList<(Vec2 At, float Radius)> Bodies => Device?.Bodies ?? new[] { (Position, Definition.Radius) };
         // Too quick for a snapshot every other tick (BossDevice.Rushing).
         public bool Rushing => !IsDead && Device != null && Device.Rushing;
         internal bool Deviceless { get; set; }
@@ -1441,6 +1456,10 @@ namespace Game.Core
         public bool Breakable => MaxHealth > 0 && !Hidden;
         // Out of reach with its boss (EB6: the parts of one gone into the void).
         internal bool Hidden { get; set; }
+        // A part of a body in parts (PropKind.Limb): broken for good; within a blow's reach or laid open now.
+        public bool Broken { get; internal set; }
+        public bool Bared { get; internal set; }
+        public bool Flying { get; internal set; }
         // The tick it crumbles at (a pillar an attack raised, PoolKind.Pillar); -1 while it stands for the phase.
         public long Until { get; internal set; }
         // Stands while its boss sleeps; all broken, the boss wakes (A3, arenas.csv wake Trigger).

@@ -288,7 +288,7 @@ namespace Game.Core
             float radius = player.RadiusOf(skill);
             StopAround(player.Position, radius, ticks);
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius)
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(player.Position), player.Position) <= radius + boss.Definition.Radius)
                 {
                     SlowBoss(boss, StasisBossShare, ticks / (float)TicksPerSecond);
                     HoldBoss(boss, StasisHoldSeconds);
@@ -366,12 +366,12 @@ namespace Game.Core
             float damage = RollSkill(player, skill, out bool critical);
             float range = skill.Range;
             var spot = player.Position + (aim.IsFinite && aim.Length > 1f ? aim : player.Facing * Math.Min(4, range));
-            var first = Targets().Where(t => t.Id != 0 && Vec2.Distance(t.Position, player.Position) <= range + t.Radius)
+            var first = Targets(player.Position).Where(t => t.Id != 0 && Vec2.Distance(t.Position, player.Position) <= range + t.Radius)
                 .OrderBy(t => Vec2.Distance(t.Position, spot)).ThenBy(t => t.Id).FirstOrDefault();
             if (first.Id == 0) return;
             var struck = player.Forked(skill, SkillForkRules.WideAging)
-                ? Targets().Where(t => t.Id != 0 && Vec2.Distance(t.Position, first.Position) <= WideAgingRadius + t.Radius).ToList()
-                : Targets().Where(t => t.Id == first.Id).ToList();
+                ? Targets(first.Position).Where(t => t.Id != 0 && Vec2.Distance(t.Position, first.Position) <= WideAgingRadius + t.Radius).ToList()
+                : Targets(player.Position).Where(t => t.Id == first.Id).ToList();
             int ticks = player.DurationFor(skill);
             bool wither = player.Forked(skill, SkillForkRules.Wither);
             foreach (var target in struck)
@@ -392,7 +392,7 @@ namespace Game.Core
             StopAround(player.Position, radius, ticks);
             Pass(ShownKind.TimeStop, player.Id, player.Position, radius: radius, ticks: ticks);
             foreach (var boss in _bosses)
-                if (!boss.IsDead && Vec2.Distance(boss.Position, player.Position) <= radius + boss.Definition.Radius)
+                if (!boss.IsDead && Vec2.Distance(boss.Meet(player.Position), player.Position) <= radius + boss.Definition.Radius)
                 {
                     SlowBoss(boss, TimeStopBossShare, ticks / (float)TicksPerSecond);
                     HoldBoss(boss, TimeStopHoldSeconds);
@@ -519,7 +519,7 @@ namespace Game.Core
                 }
                 foreach (var boss in _bosses)
                 {
-                    if (boss.IsDead || Vec2.Distance(boss.Position, field.Centre) > field.Radius + boss.Definition.Radius) continue;
+                    if (boss.IsDead || Vec2.Distance(boss.Meet(field.Centre), field.Centre) > field.Radius + boss.Definition.Radius) continue;
                     if (field.BossesSlowed.Add(boss.Id)) SlowBoss(boss, FieldBossShare, field.Ticks / (float)TicksPerSecond);
                     if (field.Sticky) TakeMore(boss.Id, linger, StickyTimeShare);
                 }

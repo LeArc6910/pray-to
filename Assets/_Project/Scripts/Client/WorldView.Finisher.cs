@@ -97,6 +97,8 @@ namespace Game.Client
             "void_devourer" => new Color(0.46f, 0.72f, 1f),
             "plague_marshal" => new Color(0.66f, 0.84f, 0.32f),
             "fallen_apostle" => new Color(0.72f, 0.52f, 1f),
+            "red_dragon" => new Color(1f, 0.42f, 0.2f),
+            "black_hydra" => new Color(0.36f, 0.86f, 0.76f),
             "old_demon_king" => new Color(0.56f, 0.30f, 0.92f),
             _ => new Color(1f, 0.36f, 0.22f),
         };
@@ -214,7 +216,7 @@ namespace Game.Client
             float target = Settings.ReduceMotion || !_finisherFocused ? 0 : weight;
             _drawBack = Mathf.MoveTowards(_drawBack, target, deltaTime * 3);
             if (FinisherStage == FinisherBeat.None && _drawBack <= 0) _finisherFocused = false;
-            ViewScale = Mathf.Max(WhaleFit(deltaTime), Mathf.Lerp(1, DrawBackFit(), _drawBack));
+            ViewScale = Mathf.Max(Mathf.Max(WhaleFit(deltaTime), DragonFit(deltaTime), HydraFit(deltaTime)), Mathf.Lerp(1, DrawBackFit(), _drawBack));
 
             // The boss glows white as it gathers itself.
             if (FinisherStage == FinisherBeat.Gather && active is EntityView glowing && _others.TryGetValue(glowing.Id, out var body) && body.Glow != null && body.FlashTime <= 0)

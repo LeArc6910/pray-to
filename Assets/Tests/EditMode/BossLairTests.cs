@@ -8,7 +8,7 @@ namespace Game.Core.Tests
     // bosses are met through a door in their field arena, in a lair of their own form laid in the pocket.
     public class BossLairTests
     {
-        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother", "gate_twins", "void_devourer", "royal_colossus", "hero_kyle", "plague_marshal", "fallen_apostle", "old_demon_king" };
+        static readonly string[] Lairs = { "lava_titan", "void_lord", "crown_wraith", "vein_eater", "black_knight", "silk_mother", "gate_twins", "void_devourer", "royal_colossus", "hero_kyle", "plague_marshal", "fallen_apostle", "old_demon_king", "red_dragon", "black_hydra" };
 
         static World Pocketed(out TileMap map)
         {

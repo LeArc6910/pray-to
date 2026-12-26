@@ -167,7 +167,7 @@ namespace Game.Core
                 return true;
             }
 
-            public override Vec2? Struck => _dashed >= World.Tick - 1 ? _struck : (Vec2?)null;
+            public override Vec2? Strikes => _dashed >= World.Tick - 1 ? _struck : (Vec2?)null;
 
             // Every tick of a run is told: between two snapshots a line would be cut to one straight glide at half its speed.
             public override bool Rushing => _path.Count > 1 || Boss.State == BossState.Charge || _dashed >= World.Tick - 1;
