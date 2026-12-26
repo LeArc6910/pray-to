@@ -10050,8 +10050,8 @@ async function dungeon(browser) {
     const inside = await game.until(d => d.inPocket && d.clientInPocket, 5000, () => game.ask('dungeon'));
     check(!!inside && inside.slot >= 0 && inside.clientSlot === inside.slot && inside.pocketSame && inside.atEntrance,
       `${name}: 던전 입구에 들어왔다 (칸 ${inside ? inside.slot : '-'}, 화면 ${inside ? inside.clientSlot : '-'}, 주머니가 호스트와 같다 ${inside ? inside.pocketSame : '-'})`);
-    check(!!inside && inside.cards >= 1 && inside.cardShowing && inside.dungeons.length > 0 && inside.cardName === inside.dungeons[0].name && /^Lv \d+~\d+ /.test(inside.cardLine),
-      `${name}: 던전 이름이 크게 뜨고 들판과 같은 레벨 구간을 말한다 (${inside ? `${inside.cardName} · ${inside.cardLine}` : ''}, ${inside && inside.run ? inside.run.letters : '-'})`);
+    check(!!inside && inside.cards >= 1 && inside.cardShowing && inside.dungeons.length > 0 && inside.cardName === inside.dungeons[0].name && !!inside.run && /^Lv \d+~\d+ /.test(inside.run.cardLine),
+      `${name}: 던전 이름이 크게 뜨고 들판과 같은 레벨 구간을 말한다 (${inside ? `${inside.cardName} · ${inside.run ? inside.run.cardLine : '-'}` : ''}, ${inside && inside.run ? inside.run.letters : '-'})`);
     await game.wait(300);
     await game.shot('dungeon-inside', '던전 입구 방(이름 띠, 횃불, 나가는 문)');
 
@@ -10157,7 +10157,7 @@ async function dungeon(browser) {
     check(!!chestButton && await game.press(chestButton.label), `${name}: [${chestButton ? chestButton.label : '보상 상자 단추 없음'}]를 누른다`);
     const cleared = await game.until(d => d.run && d.run.clientState === 'Done' && d.run.clearsShown >= 1, 4000, () => game.ask('dungeon'));
     check(!!cleared && cleared.run.chestTile === 'OpenChest' && /완주/.test(cleared.cardName) && cleared.run.items > atChest.run.items,
-      `${name}: 완주 (${cleared ? `${cleared.cardName} · ${cleared.cardLine}, 장비 ${atChest.run.items} → ${cleared.run.items}` : '끝나지 않음'})`);
+      `${name}: 완주 (${cleared ? `${cleared.cardName} · ${cleared.run.cardLine}, 장비 ${atChest.run.items} → ${cleared.run.items}` : '끝나지 않음'})`);
     await game.wait(300);
     await game.shot('dungeon-clear', '완주 띠와 열린 상자');
     await game.send('goto exit 1');
@@ -15092,7 +15092,7 @@ async function apostlestory(browser) {
     door = await lair();
     check(door.pressed && door.lair === 'fallen_apostle', `${profileName}: 말을 들은 뒤에는 문이 열린다 (${door.lair})`);
     const court = await game.ask('dungeon');
-    check(/^권장 레벨 60 /.test(court.cardLine), `${profileName}: 안뜰의 카드는 사도의 레벨을 말한다 (${court.cardLine})`);
+    check(!!court.run && /^권장 레벨 60 /.test(court.run.cardLine), `${profileName}: 안뜰의 카드는 사도의 레벨을 말한다 (${court.run ? court.run.cardLine : '-'})`);
     await game.send('bosses wake; heal');
     await game.shot(`apostlestory-court-${profileName}`, '무너진 안뜰');
     const him = t => (t.bosses || '').split(' ').find(b => b.startsWith('fallen_apostle')) || '';

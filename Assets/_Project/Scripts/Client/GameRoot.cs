@@ -3116,7 +3116,8 @@ namespace Game.Client
             Rect drawn = default;
             for (int i = 0; i < lines.Count; i++)
             {
-                string line = lines[i];
+                // Broken between words: the label itself would cut a long place's "권장 레벨 60" inside one.
+                string line = Ui.Wrap(lines[i], style, area.width);
                 var content = new GUIContent(line);
                 float height = style.CalcHeight(content, area.width), wide = Mathf.Min(area.width, style.CalcSize(content).x);
                 var letters = new Rect(area.xMax - wide, y, wide, height);
@@ -3124,7 +3125,7 @@ namespace Game.Client
                 float beside = area.xMax - BossBarShown.xMax - 6;
                 if (BossBarShown.width > 0 && beside >= 60 && letters.Overlaps(BossBarShown))
                 {
-                    line = Ui.Wrap(line, style, beside);
+                    line = Ui.Wrap(lines[i], style, beside);
                     content.text = line;
                     height = style.CalcHeight(content, area.width);
                     wide = Mathf.Min(area.width, style.CalcSize(content).x);

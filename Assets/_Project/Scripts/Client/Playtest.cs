@@ -1281,11 +1281,12 @@ namespace Game.Client
                         ?? station.Center;
                     break;
                 // On the nth nearest dungeon gate (묶음 5a): "gate [n]", on the floor between its posts.
-                // "gate <dungeon id>" (B1c): the nearest gate leading to that row of dungeons.csv.
+                // "gate <dungeon id>" (B1c): the nearest gate leading to that row of dungeons.csv. By number neither a boss's
+                // lair nor a gate this player is not shown (DungeonGate.ShownTo): there is no button to press at those.
                 case "gate":
                     bool byNumber = words.Length <= 2 || int.TryParse(words[2], out _);
                     int nthGate = byNumber && words.Length > 2 ? Int(words[2]) : 0;
-                    var gate = world.Gates.Where(g => !g.Cellar && (byNumber || world.DungeonFor(g)?.Id == words[2]))
+                    var gate = world.Gates.Where(g => !g.Cellar && (byNumber ? g.Lair == null && g.ShownTo(player.StoryChoices) : world.DungeonFor(g)?.Id == words[2]))
                         .OrderBy(g => Vec2.Distance(g.Center, player.Position)).Skip(nthGate).FirstOrDefault()
                         ?? throw new InvalidOperationException($"no gate {(byNumber ? nthGate.ToString() : words[2])}: not a world of rooms, or no gate room");
                     to = Game.Core.Collision.Resolve(map, gate.Center, World.PlayerRadius);
