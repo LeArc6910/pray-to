@@ -428,6 +428,8 @@ node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftbuild
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only riftmachines
 # 웹 점검 구역 skillrows(PC·휴대폰, 스킬 칸 여덟 2026-12-03): 여덟 칸 글쇠 Q E R F ↑Q ↑E ↑R ↑F, PC는 Shift 누르는 동안 B줄·휠로 바꿈, 휴대폰은 [A→B], [스킬] 창의 [자동 켜기]·세트 저장·불러오기, 소환술사 정령 자동 소환, 싸우는 중 세트 불러오기 거절. Playtest 명령 `skillrow a|b`, `autoskill <id> on|off`, `skillset save|load <1-3>`
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only skillrows
+# 웹 점검 구역 talkbox: 대화 창의 더 묻기·건너뛰기, 일지의 다시 읽기, 주민의 한마디
+node DevTools/WebPlaytest/sweep.js --wait <커밋> --only talkbox
 # 웹 점검 구역 clues(왕관의 망령, 세 화면)·cluesall(나머지 보스 스물의 할 일과 보스 위 글, PC)·cluesasked(수정 거미 여왕·모르비스를 3단계까지 묻기, PC). Docs/BossEncounters.md 4절. 셋을 따로 띄우면 동시에 돈다
 node DevTools/WebPlaytest/sweep.js --wait <커밋> --only cluesall
 # 웹 점검 구역 hints(PC·휴대폰 가로, 안내 문구 처음 한 번 2026-12-14, Docs/HintText.md 안 B): 목표 힌트가 처음 한 번 기기 말로, 창 설명이 처음 열 때만 펼쳐지고 그 뒤 [?], 일지 도움말 접힘, hints forget. Playtest 명령 `hints once|all|off|forget`

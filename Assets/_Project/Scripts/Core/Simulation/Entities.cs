@@ -158,6 +158,10 @@ namespace Game.Core
         // boss, a counter that moves with it, and the clock when it was last looked at.
         public SortedDictionary<string, BossClue> Clues { get; } = new SortedDictionary<string, BossClue>(StringComparer.Ordinal);
         public int ClueVersion { get; internal set; }
+        // What the player has asked people of the story (asks.csv, World.AskInStory), by the question's id, and a counter
+        // that moves with it. Each player's own.
+        public SortedSet<string> Asked { get; } = new SortedSet<string>(StringComparer.Ordinal);
+        public int AskedVersion { get; internal set; }
         // Plays with everything told outright (World.TellAll).
         public bool TellsAll { get; internal set; }
 

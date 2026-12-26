@@ -1337,6 +1337,14 @@ DevTools/Local/setup.sh --commit
   - (사람) 촌장·여왕·카일·루와 이야기하며 줄마다 초상화 표정이 감정에 맞게 바뀌는지(예: 1단계 셋째 줄 촌장 슬픔, 26단계 루 놀람→슬픔). 어색한 줄은 단계 번호와 함께 적는다
   - (사람) 이야기를 이어서: 3장 여왕의 물음 뒤 마족 둥지의 가르가 모르그를 부탁하는지, 4장 카일 → 항구지기 마렌의 물살 뱀 → 왕관의 망령, 5장 우르 → 광부 반장 도르의 그룸 → 에일라의 광석 → 에일라의 시구레 → 공허의 군주 순서로 이어지는지
 
+### 2026-12-27 대화 창(더 묻기·건너뛰기·다시 읽기·주민 한마디) 받기 (로컬 세션 + 사람)
+
+- 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 `Data/Story/asks.csv`를 `SceneSetup`이 씬에 잇는다. 새 `.meta`: `asks.csv`, `Scripts/Core/World/StoryAsks.cs`, `Tests/EditMode/TalkFrameTests.cs`
+- 왜: 씬에 시트를 잇지 않으면 게임에 물음이 나오지 않는다. 클라우드는 씬과 `.meta`를 고치지 않는다
+- 기대: EditMode 모두 통과, PlayMode `TheTalkIsSkippedAndAskedMoreOf` 통과(사진 `talk-skip`, `talk-asks`), Console에 오류 없음. 통신 0.189.0(함께 하는 사람 모두 새로 받는다)
+- (사람) 23단계를 주는 마렌에게 말을 걸어 [건너뛰기]와 물음 둘을 눌러 보고, [일지] → [이야기]에서 [다시 읽기]. 마을 사람의 한마디가 너무 잦거나 드물지 않은지
+- 결과: (비어 있음)
+
 ### 2026-12-26 보스를 불러내는 단서(모든 보스) 받기 (로컬 세션 + 사람)
 
 - 무엇: `git pull` 뒤 명령 한 줄(`DevTools/Local/setup.ps1 -Commit` 또는 `setup.sh --commit`). 새 시트 둘(`Data/Bosses/boss_hints.csv`, `hint_rules.csv`)을 `SceneSetup`이 씬에 잇는다. 새 `.meta`: 두 시트, `Scripts/Core/Simulation/BossHints.cs`·`World.BossClue.cs`, `Tests/EditMode/BossClueTests.cs`, `Tests/EditMode/BossClueEveryoneTests.cs`(2026-12-27)

@@ -143,6 +143,33 @@ namespace Game.Core
             return true;
         }
 
+        // How far the player has come, for what is said to them (StoryPast).
+        public StoryPast PastOf(Player player) =>
+            new StoryPast(Story, player.JourneyStep, player.JourneyTaken, player.SideSteps, player.SideTaken, player.StoryChoices, player.Records);
+
+        // The player asks the person in reach question ask of the sheet (asks.csv, 2026-12-26): only remembered, so that
+        // it is shown as asked from then on. Nothing else changes: not the step, and not what is known of a boss, whose
+        // times (hint_rules.csv) a question cannot hurry. The step the person is giving them just now counts as given, for
+        // it is taken only at the talk's end. False when it is not theirs to ask here.
+        public bool AskInStory(int playerId, int ask)
+        {
+            var player = FindPlayer(playerId);
+            if (player == null || player.IsDead || Story == null || ask < 0 || ask >= Story.Asks.Count) return false;
+            var near = CharacterNear(Places, player.Position, Clock, TalkReach + TalkSlack, DayMinutes, player.StoryChoices);
+            if (near == null || !Story.Asks[ask].OpenTo(near.Value.Character, PastOf(player), GivenBy(player, near.Value.Character)?.Step)) return false;
+            if (!player.Asked.Add(Story.Asks[ask].Id)) return false;
+            player.AskedVersion++;
+            return true;
+        }
+
+        // Puts back what a character save remembered of the questions asked; one no longer in the sheet is let go.
+        public void RestoreAsked(Player player, IEnumerable<string> asked)
+        {
+            foreach (string id in asked ?? Enumerable.Empty<string>())
+                if (Story == null || Story.Asks.Any(a => a.Id == id)) player.Asked.Add(id);
+            player.AskedVersion++;
+        }
+
         // The rift altar's memory (EB7, Docs/Scenario.md 4.12): by a rift portal or altar, one who has lived through an
         // ending answers how it ends again. Only the answer changes (and with it who lives where, what is said and what
         // the journal tells); where the story stands, what was felled and what is held stay. False away from an altar,

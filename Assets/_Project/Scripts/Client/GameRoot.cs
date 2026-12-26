@@ -1485,6 +1485,11 @@ namespace Game.Client
         internal bool TalkTyping => _storyScreen != null && _storyScreen.Typing;
         internal string TalkPortrait => _storyScreen?.PortraitShown ?? "";
         internal string TalkLine => _storyScreen?.LineShown ?? "";
+        internal string AsksShown => _storyScreen?.AsksShown ?? "";
+        internal bool PressSkip() => _storyScreen != null && _storyScreen.PressSkip();
+        internal bool PressAsk(int index) => _storyScreen != null && _storyScreen.PressAsk(index);
+        internal bool SkipShown => _storyScreen != null && _storyScreen.SkipShown;
+        internal bool Rereading => _inventory != null && _inventory.Rereading;
         internal bool TalkMerchantNear() => _storyScreen != null && _storyScreen.TalkMerchantNear();
         internal string ShopTab => _inventory?.ShopTab ?? "";
         // The growth screens' state for the playtests (U4): the tree's zoom, pan, sky and picked point, the picked skill,

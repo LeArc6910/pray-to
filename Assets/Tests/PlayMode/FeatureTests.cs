@@ -1722,6 +1722,37 @@ namespace Game.Client.Tests
             Assert.IsTrue(_root.Playing);
         }
 
+        // The talk box's frame (2026-12-27, Docs/Story.md asks.csv): [건너뛰기] goes to what there is to do with the questions
+        // under it, a question's answer takes its place, and it is kept as asked without the step being taken.
+        [UnityTest, Category(Screens.Category)]
+        public IEnumerator TheTalkIsSkippedAndAskedMoreOf()
+        {
+            yield return Start();
+            World.MonstersHold = true;
+            Assert.IsNotEmpty(_root.LocalClient.Story.Asks, "No questions: asks.csv was not read (Game > Set Up Main Scene).");
+            World.RestoreJourney(Player, 22, false, null);
+            PlaceSite.Still = true;
+            var maren = World.Places.SelectMany(p => p.PeopleAt(World.Clock, World.DayMinutes)).First(p => p.Character.Id == "harbor_master");
+            Player.Position = maren.At + new Vec2(0, -1);
+            Player.Corrections++;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.IsTrue(_root.TalkNear(), "The harbour master is in reach.");
+            Assert.AreEqual("", _root.AsksShown, "No questions before the last line.");
+            yield return new WaitForSecondsRealtime(2);
+            yield return Screens.Take("talk-skip");
+            Assert.IsTrue(_root.PressSkip());
+            yield return new WaitForSecondsRealtime(3);
+            Assert.AreEqual(2, _root.AsksShown.Split('|').Length, _root.AsksShown);
+            yield return Screens.Take("talk-asks");
+            Assert.IsTrue(_root.PressAsk(1));
+            yield return new WaitForSecondsRealtime(1);
+            Assert.AreEqual(1, Player.Asked.Count, "The host keeps what was asked.");
+            Assert.IsFalse(Player.JourneyTaken, "Asking took the step.");
+            Assert.IsTrue(_root.SkipTalk());
+            PlaceSite.Still = false;
+            World.MonstersHold = false;
+        }
+
         // Rumours instead of arrows and slow rest (2026-11-22, Docs/WorldRework.md 묶음 4c): the village child tells of
         // something to find with a line and a faint ring on the map; past the first chapter the story's goal line says
         // only which way and in which biome; the old arrows come back with the menu's choice. Rest heals slowly unless

@@ -71,11 +71,12 @@ namespace Game.Client
     //                             the waystones open, where the wandering merchant stands today and how many rows they sell
     //   mend <line|all>   stones all (every waystone open to the player)   waypoints (the waypoint list, by an open one)
     //   talk                      to the person of the story in reach, as their button would: JSON of the lines and the rumour
+    //                             (what may be asked, [건너뛰기], the towns' people's words: talkAsks, talkSkip, townSays in the state)
     //   journey <step> [taken] [9=1,25=3]   at that step of the story, with the answers given before it
     //   answer <n>, memory, skiptalk   (EB7) an answer of the talk by its number; the rift's memory; the talk or scene over
     //   rumors                    JSON (묶음 4c): the menu's two choices, the rumours heard, how well the way to where the story
     //                             leads and to each arena is known, and the goal list's story line
-    //   clue <boss> [minutes <n>] [forget]   JSON: what the player has found out of how the boss is woken (boss_hints.csv),
+    //   clue <boss> [minutes <n>] [forget] [felled]   JSON: what the player has found out of how the boss is woken (boss_hints.csv),
     //                             first with so long spent in its arena, or back to nothing heard; with the line shown over
     //                             it, what the player says to themselves (think), whose heads have a "!" (marked), what
     //                             its lamps last answered and the goal list
@@ -1706,6 +1707,7 @@ namespace Game.Client
         {
             var hints = world.Story?.Hints.FirstOrDefault(h => h.Boss == words[1]) ?? throw new ArgumentException($"no hints for '{words[1]}' (boss_hints.csv)");
             if (words.Contains("forget")) player.Clues[hints.Boss] = new BossClue { Given = true };
+            if (words.Contains("felled")) world.ForceRecord(player, RecordKind.Boss, hints.Boss);
             if (!player.Clues.TryGetValue(hints.Boss, out var clue)) player.Clues[hints.Boss] = clue = new BossClue();
             for (int i = 2; i + 1 < words.Length; i++)
             {
@@ -3386,6 +3388,12 @@ namespace Game.Client
             json.Field("talkTyping", root.TalkTyping);
             json.Field("portrait", root.TalkPortrait);
             json.Field("talkLine", root.TalkLine);
+            // What may be asked under its last line ("*" before one asked already), whether [건너뛰기] is there, what the
+            // towns' people nearby say over their heads, whether the journal reads a step passed over again (2026-12-26).
+            json.Field("talkAsks", root.AsksShown);
+            json.Field("talkSkip", root.SkipShown);
+            json.Field("townSays", root.View?.TownSaysShown ?? "");
+            json.Field("rereading", root.Rereading);
             json.Field("shopTab", root.ShopTab);
             json.Field("shopkeeper", root.Shopkeeper);
             // The growth screens (U4): the tree's zoom (points a step), pan and sky (points), the picked point's name, the

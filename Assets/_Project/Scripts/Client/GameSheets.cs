@@ -69,6 +69,8 @@ namespace Game.Client
         public TextAsset places;
         public TextAsset characters;
         public TextAsset townsfolk;
+        // What may be asked of the people of the story once a talk is over (asks.csv, Docs/Story.md 더 물어보기).
+        public TextAsset asks;
         public TextAsset story;
         // The words on screen in each language (Docs/Strings.md, 2026-11-11).
         public TextAsset strings;
@@ -110,9 +112,10 @@ namespace Game.Client
         public DifficultyData LoadDifficulty() => DifficultySheet.Parse(Text(difficulty));
         public StoryData LoadStory(LootData loot, BossData bosses)
         {
-            var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses, bossHints == null ? null : bossHints.text, hintRules == null ? null : hintRules.text);
+            var data = StorySheet.Parse(Text(places), Text(characters), Text(story), loot, bosses, bossHints == null ? null : bossHints.text, hintRules == null ? null : hintRules.text,
+                asks == null ? null : asks.text);
             // The grown towns' people (Docs/Towns.md); a sheet set up before them has none.
-            if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text));
+            if (townsfolk != null) data.WithTownsfolk(TownsfolkSheet.Parse(townsfolk.text, story: data, bosses: bosses));
             return data;
         }
 

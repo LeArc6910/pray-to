@@ -1,19 +1,19 @@
-id,name,place,look,color,count,walk
-villager,마을 사람,dawn_village,villager,#7A8A5A,6,wander
-farmer,농부,dawn_village,villager,#A0784A,2,wander
-child,아이,dawn_village,girl,#D07A8A,3,run
-guard,경비병,dawn_village,guard,#6A7A9A,4,gate
-merchant,상인,dawn_village,villager,#C89A3A,3,stall
-citizen,시민,royal_city,villager,#5A7AA0,10,wander
-noble,귀족,royal_city,villager,#8A3AA0,4,court
-guard,근위병,royal_city,guard,#B0343A,10,gate
-merchant,상인,royal_city,villager,#C89A3A,6,stall
-child,아이,royal_city,girl,#E0A040,4,run
-miner,광부,iron_valley,villager,#6A5A4A,6,wander
-merchant,상인,iron_valley,villager,#C89A3A,3,stall
-guard,경비병,iron_valley,guard,#6A7A9A,4,gate
-child,아이,iron_valley,girl,#C08A5A,3,run
-fisher,어부,mist_harbor,villager,#3A6A8A,6,wander
-merchant,상인,mist_harbor,villager,#C89A3A,3,stall
-guard,경비병,mist_harbor,guard,#6A7A9A,4,gate
-child,아이,mist_harbor,girl,#5AA0C0,3,run
+id,name,place,look,color,count,walk,says
+villager,마을 사람,dawn_village,villager,#7A8A5A,6,wander,등불이 꺼지면 동굴 소리가 들려.|오늘은 길이 조용하네.
+farmer,농부,dawn_village,villager,#A0784A,2,wander,버섯은 그늘에서 잘 자라지.|비가 안 와도 밭은 젖어 있어.
+child,아이,dawn_village,girl,#D07A8A,3,run,미나야 같이 가!|나 잡아 봐라!
+guard,경비병,dawn_village,guard,#6A7A9A,4,gate,문 밖은 조심하게.|교대는 언제 오려나.
+merchant,상인,dawn_village,villager,#C89A3A,3,stall,구경은 공짜예요.|왕도 물건이 또 늦네.
+citizen,시민,royal_city,villager,#5A7AA0,10,wander,
+noble,귀족,royal_city,villager,#8A3AA0,4,court,
+guard,근위병,royal_city,guard,#B0343A,10,gate,
+merchant,상인,royal_city,villager,#C89A3A,6,stall,
+child,아이,royal_city,girl,#E0A040,4,run,
+miner,광부,iron_valley,villager,#6A5A4A,6,wander,
+merchant,상인,iron_valley,villager,#C89A3A,3,stall,
+guard,경비병,iron_valley,guard,#6A7A9A,4,gate,
+child,아이,iron_valley,girl,#C08A5A,3,run,
+fisher,어부,mist_harbor,villager,#3A6A8A,6,wander,?!boss:crown_wraith 밤마다 호수가 빛나.|?!boss:crown_wraith 오늘도 배는 못 띄우겠군.|?boss:crown_wraith 호수가 잠잠해졌어.|?boss:crown_wraith 배를 띄워도 되겠어.
+merchant,상인,mist_harbor,villager,#C89A3A,3,stall,
+guard,경비병,mist_harbor,guard,#6A7A9A,4,gate,
+child,아이,mist_harbor,girl,#5AA0C0,3,run,

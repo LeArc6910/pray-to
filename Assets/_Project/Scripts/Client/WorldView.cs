@@ -950,6 +950,7 @@ namespace Game.Client
                 if (turn) MarkedPeople.Add(character.Id);
                 Label(head, turn ? $"! {character.Name}" : character.Name, turn ? StoryLabel : Color.white);
             }
+            DrawTownSays();
             // A signpost close by says where its road goes and which way (2026-11-11).
             foreach (var (sx, sy, toward) in _client.Signposts)
             {
@@ -1869,9 +1870,35 @@ namespace Game.Client
         readonly Dictionary<PlaceSite, List<TownPerson>> _townsfolk = new Dictionary<PlaceSite, List<TownPerson>>();
         readonly List<SpriteRenderer> _townsfolkShown = new List<SpriteRenderer>();
 
+        // Those of them near the player with something on their mind now, the nearest first (TownPerson.SaysAt, 주민 한마디,
+        // Docs/StoryReview.md 2.4절): words over the head, never a talk to open. Two at most, so a square stays readable.
+        const float SayReach = 5;
+        const int SayMost = 2;
+        readonly List<(float Far, Vector2 At, string Text)> _townSays = new List<(float, Vector2, string)>();
+        static readonly Color TownSaysColor = new Color(0.93f, 0.9f, 0.8f);
+
+        // What the towns' people say on the screen now (for the playtests).
+        internal string TownSaysShown => string.Join(" | ", _townSays.Take(SayMost).Select(s => s.Text));
+
+        void DrawTownSays()
+        {
+            for (int i = 0; i < _townSays.Count && i < SayMost; i++)
+            {
+                var (_, at, text) = _townSays[i];
+                Vector3 screen = _camera.WorldToScreenPoint(new Vector3(at.x, at.y + 1.05f, 0));
+                if (screen.z < 0) continue;
+                Vector2 point = Ui.FromScreen(screen);
+                string wrapped = Ui.Wrap(text, _labelStyle, 180);
+                var size = _labelStyle.CalcSize(new GUIContent(wrapped));
+                Shadowed(new Rect(point.x - size.x / 2 - 2, point.y - size.y, size.x + 4, size.y), wrapped, TownSaysColor, _labelStyle);
+            }
+        }
+
         void DrawTownsfolk()
         {
             int used = 0;
+            _townSays.Clear();
+            StoryPast past = null;
             _townsfolkTurned = 0;
             var self = new Vec2(_self.Position.x, _self.Position.y);
             long clock = _client.Clock;
@@ -1907,9 +1934,14 @@ namespace Game.Client
                         float bob = walking ? Mathf.Abs(Mathf.Sin(phase)) * 0.07f : 0;
                         renderer.transform.localPosition = new Vector3(at.X, at.Y - 0.3f + bob, 0);
                         renderer.sortingOrder = FootOrder(at.Y - 0.3f);
+                        float far = Vec2.Distance(self, at);
+                        if (person.Kind.Says.Count == 0 || far > SayReach) continue;
+                        string says = person.SaysAt(clock, past ??= _client.Past);
+                        if (says.Length > 0) _townSays.Add((far, new Vector2(at.X, at.Y), says));
                     }
                 }
             }
+            _townSays.Sort((a, b) => a.Far.CompareTo(b.Far));
             for (int i = used; i < _townsfolkShown.Count; i++) _townsfolkShown[i].enabled = false;
         }
 

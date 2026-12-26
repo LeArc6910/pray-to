@@ -135,6 +135,9 @@ namespace Game.Core
         public IReadOnlyList<(RecordKind Kind, string Id, string Name)> RecordEntries(RecordGroup group) =>
             Records.Entries(group, _monsters, BossDefinitions, Loot, Tiles);
 
+        // As if they had: for the playtests (clue <boss> felled).
+        internal void ForceRecord(Player player, RecordKind kind, string id) => Record(player, kind, id);
+
         void Record(Player player, RecordKind kind, string id)
         {
             if (player == null || id == null) return;
