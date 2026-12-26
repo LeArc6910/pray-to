@@ -14,8 +14,8 @@ namespace Game.Client
         {
             switch (program)
             {
-                case FxProgram.Cast: life = SummonerCast(skill, c, t, o); break;
-                case FxProgram.Hit: life = SummonerHit(skill, c, t, o); break;
+                case FxProgram.Cast: SummonerGrand(skill, c, t, o); life = SummonerCast(skill, c, t, o); break;
+                case FxProgram.Hit: SummonerGrandHit(skill, c, t, o); life = SummonerHit(skill, c, t, o); break;
                 case FxProgram.Loop: life = SummonerLoop(skill, c, t, o); break;
             }
         }
@@ -358,13 +358,12 @@ namespace Game.Client
                 }
 
                 // The staff's cut hangs in the air and goes down into the floor as the seam of a door. The leaves are drawn
-                // aside with the hand; claws come over the edge, and a horned mask climbs out and opens its eyes.
+                // aside with the hand; claws come over the edge, and what climbs out behind them (the great layer's) opens its eyes.
                 case "phantom_call":
                 {
                     const float Life = 1.3f, Seam = 0.11f, Eyes = 0.56f, Gone = 0.94f;
                     SummonerPlace(0, 1, out float x, out float y);
                     y -= 6;
-                    Darken(o, FxRamp.Night, t, 0, 0.1f, 0.8f, 0.4f, 52, 0.55f, x, y);
                     if (t < 0.3f) Put(o, FxShape.Cut, t < Seam ? FxRamp.Holy : Veil, CutLength(18 + 46 * U(t, 0, Seam)), 3, x, y + 48 - 32 * U(t, 0, Seam), 1 - U(t, Seam, 0.3f), 90);
                     SummonerDoor(o, Veil, t, 0.05f, 1.05f, 27, x, y, 0, 0.26f, 0.12f);
                     if (In(t, 0.04f, 1.1f)) Put(o, FxShape.Broken, Veil, 68, SkillFxArt.BrokenFrame(1, 1, (int)(t * 8)), x, y, 0.85f * (1 - U(t, 0.9f, 1.1f)), 0, true);
@@ -372,15 +371,6 @@ namespace Game.Client
                     float pull = 3 * (float)Math.Sin(U(t, 0.28f, 0.5f) * Math.PI);
                     SummonerClaw(o, Veil, x - 25 - pull, y + 2 - 5 * U(t, 0.2f, 0.28f), 11, -110, grip);
                     SummonerClaw(o, Veil, x + 25 + pull, y + 2 - 5 * U(t, 0.2f, 0.28f), 11, -70, grip);
-                    if (In(t, 0.28f, 1.12f))
-                    {
-                        float rise = Out(U(t, 0.28f, 0.66f)), gone = U(t, Gone, 1.12f);
-                        float my = y + 2 + 30 * rise + (float)Math.Sin(t * 7) * 1.2f;
-                        SummonerMask(o, Veil, FxRamp.Holy, x, my, 12 + 6 * rise, 0.8f * U(t, Eyes, Eyes + 0.1f), t >= Eyes ? 1 : 0, 0.5f + 0.5f * rise - gone, gone);
-                        // Its two long horns.
-                        for (int side = -1; side <= 1; side += 2)
-                            Put(o, FxShape.Moon, Veil, 14, 110, x + side * (6 + 7 * rise), my + 25 * rise, (rise - gone) * 0.9f, side > 0 ? -30 : 210);
-                    }
                     if (In(t, Eyes, Eyes + 0.16f)) Put(o, FxShape.Glint, FxRamp.Holy, 17, 1, x, y + 36, 1 - U(t, Eyes, Eyes + 0.16f));
                     for (int i = 0; i < 6; i++)
                         SummonerWisp(o, Veil, t, 0.22f + i * 0.07f, 0.66f, i * 60, 220, 22, 12, 44, 0.45f, x, y, 6, 1, 0.9f);
@@ -442,12 +432,6 @@ namespace Game.Client
                         Put(o, FxShape.Rune, FxRamp.Gold, 84, (int)(t * 9) & 15, 0, 0, 0.85f * seal, 0, true);
                         Put(o, FxShape.Reticle, FxRamp.Gold, SkillFxArt.Even(66 - 10 * U(t, Rise, Clasp)), 0, 0, 0, 0.7f * seal, 0, true);
                     }
-                    if (In(t, 0.24f, 1.16f))
-                    {
-                        float rise = Out(U(t, 0.24f, 0.5f)), gone = U(t, 0.98f, 1.16f), my = 8 + 38 * rise;
-                        SummonerMask(o, Blue, FxRamp.Gold, 0, my, 13 + 4 * rise, 0, t > 0.46f ? 1 : 0.4f, rise * (1 - gone), gone);
-                        Put(o, FxShape.Glint, FxRamp.Gold, 9, 2, 0, my + 15, U(t, 0.46f, 0.54f) * (1 - gone));
-                    }
                     if (In(t, Rise, 0.9f))
                     {
                         float close = U(t, Rise, Clasp), eased = close * close * (3 - 2 * close), fade = Math.Min(U(t, Rise, Rise + 0.08f), 1 - U(t, 0.74f, 0.9f));
@@ -473,7 +457,7 @@ namespace Game.Client
                 // and roars, the sound going out in waves. Fire catches on every summon at the same moment.
                 case "wild":
                 {
-                    const float Life = 1.45f, Roar = 0.32f, Hush = 0.86f;
+                    const float Life = 1.45f, Roar = 0.32f;
                     const FxRamp Hot = FxRamp.Fire;
                     SummonerDoor(o, Hot, t, 0, 0.95f, 26, 0, 0, 0, 0.1f, 0.12f);
                     FxLayers.Splits(o, Hot, 8, t, 0.08f, 1.2f, 54, seed);
@@ -481,18 +465,6 @@ namespace Game.Client
                     {
                         float a = k < 3 ? 200 - k * 9 : -20 + (k - 3) * 9, u = U(t, 0.08f, 0.15f);
                         if (u > 0 && t < 0.7f) Put(o, FxShape.Sprig, Hot, 22, SkillFxArt.SprigSlash + 1, Cos(a) * (20 + 16 * u) , Sin(a) * 30 - 2 + (k % 3) * 7, 1 - U(t, 0.4f, 0.7f), k < 3 ? 200 : -20, true);
-                    }
-                    if (In(t, 0.18f, 1.06f))
-                    {
-                        float rise = Out(U(t, 0.18f, Roar)), jaw = U(t, Roar - 0.04f, Roar + 0.05f) * (1 - 0.6f * U(t, 0.7f, Hush)), gone = U(t, Hush, 1.06f);
-                        float shake = In(t, Roar, 0.72f) ? (float)Math.Sin(t * 90) * 1.2f : 0;
-                        SummonerMask(o, Hot, FxRamp.Holy, shake, 16 + 31 * rise, 14 + 9 * rise, jaw, 1, rise * (1 - gone), gone, 0.7f);
-                        // Its mane.
-                        for (int k = 0; k < 7; k++)
-                        {
-                            float a = 90 + (k - 3) * 27, r = (18 + 12 * rise) * (1 + 0.5f * gone);
-                            Put(o, FxShape.Flame, Hot, SkillFxArt.Even(12 + 6 * Rnd(seed, k, 1)), (int)(t * 13 + k) & 3, shake + Cos(a) * r, 20 + 28 * rise + Sin(a) * r, rise * (1 - gone), a - 90);
-                        }
                     }
                     for (int k = 0; k < 3; k++)
                         for (int side = -1; side <= 1; side += 2)
@@ -538,8 +510,7 @@ namespace Game.Client
                     float run = U(t, A, 0.62f), ahead = 14 + Far * (0.25f * run + 0.75f * run * run * (3 - 2 * run));
                     if (In(t, 0.04f, 0.78f))
                     {
-                        float gone = U(t, 0.6f, 0.78f), bound = Math.Abs((float)Math.Sin(run * 9)) * 6;
-                        SummonerMask(o, Gilt, FxRamp.Holy, dx * ahead, 8 + dy * ahead + bound, 15, 0.4f + 0.6f * U(run, 0.6f, 0.9f), 1, U(t, 0.04f, 0.1f) * (1 - gone), gone);
+                        float gone = U(t, 0.6f, 0.78f);
                         for (int k = 1; k <= 4; k++)
                         {
                             float back = ahead - k * 11;
@@ -552,8 +523,7 @@ namespace Game.Client
                             float at = ahead - 18 - k * 9, wave = (float)Math.Sin(t * 18 + side + k * 0.7f) * 3 + side * 19;
                             if (at < 4 || t > 0.86f) continue;
                             float x = dx * at + px * wave, y = 8 + dy * at + py * wave, fade = 1 - U(t, 0.68f, 0.86f);
-                            if (k == 0) SummonerMask(o, Blue, FxRamp.Holy, x, y, 9, 0, 0.6f, fade, 1 - fade, 0.8f);
-                            else Put(o, FxShape.Lump, Blue, 9 - 2 * k, 4 * k, x, y, fade * (0.85f - 0.2f * k));
+                            Put(o, FxShape.Lump, Blue, 9 - 2 * k, 4 * k, x, y, fade * (0.85f - 0.2f * k));
                         }
                     for (int k = 0; k < 5; k++)
                     {
@@ -587,11 +557,10 @@ namespace Game.Client
         // quiet, he goes down again (the one who stays is the king of the game's size), and the door is slammed over him.
         static float SummonerKingComes(in FxContext c, float t, List<FxStamp> o)
         {
-            const float Life = 4.2f, Heave = 0.3f, Risen = 1.3f, Crowned = 1.42f, Swipe = 1.93f, Sinks = 2.45f, Slam = 3.05f, D = 88;
+            const float Life = 4.2f, Crowned = 1.42f, Swipe = 1.93f, Slam = 3.05f, D = 88;
             const FxRamp Veil = FxRamp.Violet;
             int seed = c.Seed;
             float dir = c.Dir * Deg;
-            Darken(o, FxRamp.Night, t, 0, 0.3f, 3.1f, 0.7f, 128, 0.72f);
 
             // Breath held: the seam, the floor shaking, motes going down into it.
             Gather(o, Veil, t, 0.1f, 60, 10, seed, 0, 6);
@@ -605,55 +574,16 @@ namespace Game.Client
             FxLayers.Shock(o, Veil, t, 0.1f, 56, 0, 0, 0.3f, true);
             FxLayers.Rubble(o, FxRamp.Dust, 8, t, 0.12f, 70, seed);
 
-            // The door, as wide as the floor there is.
-            SummonerDoor(o, Veil, t, Heave - 0.05f, Slam + 0.05f, D, 0, 0, 0, 0.5f, 0.07f);
-            if (In(t, 0.12f, Slam))
-            {
-                float seal = U(t, 0.12f, 0.4f);
-                Put(o, FxShape.Broken, FxRamp.Gold, 206, SkillFxArt.BrokenFrame(1, 1, (int)(t * 5)), 0, 0, 0.8f * seal, 0, true);
-                Put(o, FxShape.Broken, Veil, 220, SkillFxArt.BrokenFrame(2, 2, 60 - (int)(t * 5)), 0, 0, 0.7f * seal, 0, true);
-                for (int k = 0; k < 8; k++)
-                    Put(o, FxShape.Glint, FxRamp.Gold, 7 + ((int)(t * 6) + k & 1) * 2, 1, Cos(k * 45 + 22 + t * 14) * 103, Sin(k * 45 + 22 + t * 14) * 103, seal, 0, true);
-            }
-
             // What comes up before him: wisps from all over the opening, winding up round where he will stand.
             for (int i = 0; i < 16; i++)
                 SummonerWisp(o, i % 4 == 0 ? FxRamp.Spirit : Veil, t, 0.45f + i * 0.055f, 0.95f, i * 67, 250, 74, 26, 78, 0.6f, 0, -4, i % 4 == 0 ? 7 : 9, 1, 0.95f);
 
-            // The king.
-            float rise = U(t, 0.7f, Risen);
-            rise = rise * rise * (3 - 2 * rise);
-            float sink = U(t, Sinks, Slam - 0.1f);
-            sink *= sink;
-            float there = Math.Min(U(t, 0.7f, 0.85f), 1 - U(t, Slam - 0.25f, Slam - 0.08f)), up = rise * (1 - sink);
-            float ky = -14 + 60 * up + (float)Math.Sin(t * 3.2f) * 1.6f * up, W = 20 + 9 * up;
             bool swung = In(t, Swipe - 0.02f, Swipe + 0.4f);
-            if (there > 0)
-            {
-                // His shoulders and mantle: long curves falling away on both sides.
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    float turn = side > 0 ? 18 : 162;
-                    Put(o, FxShape.Moon, Veil, 58, 84, side * 4, ky - 38, 0.95f * there * up, turn);
-                    Put(o, FxShape.Moon, Veil, 46, 78, side * 4, ky - 34, 0.7f * there * up, turn);
-                    Put(o, FxShape.Moon, FxRamp.Gold, 38, 40, side * 2, ky - 24, 0.9f * there * up, side > 0 ? 40 : 140);
-                }
-                float roar = swung ? 1 : 0.25f * U(t, Crowned, Crowned + 0.1f);
-                SummonerMask(o, Veil, FxRamp.Holy, 0, ky, W, roar, t >= Crowned ? 1 : 0, there);
-            }
-            // The claws on the door's edge: over it, hauling, and let go for the blow.
-            float hold = Math.Min(U(t, 0.55f, 0.66f), 1 - U(t, Swipe - 0.12f, Swipe));
-            for (int side = -1; side <= 1; side += 2)
-                SummonerClaw(o, Veil, side * (74 - 8 * U(t, 0.7f, Risen)), -14 + 12 * U(t, 0.55f, 0.66f), 18, side > 0 ? -60 : -120, hold);
-            // The crown comes down onto him and his eyes open.
-            if (t >= 1.1f && there > 0)
-            {
-                float fall = U(t, 1.1f, Crowned);
-                SummonerCrown(o, t, 0, ky + W * 0.8f + 40 * (1 - fall) * (1 - fall), W, fall * there);
-            }
-            if (In(t, Crowned, Crowned + 0.1f)) Put(o, FxShape.Glint, FxRamp.Holy, 41, 2, 0, ky + W);
-            Ring(o, FxRamp.Gold, t, Crowned, 60, 2, 0.14f, 0.4f, 0, ky);
-            FxLayers.Embers(o, FxRamp.Gold, 12, t, Crowned, 60, seed + 1, 0, ky + 20);
+            const float Brow = 48;
+            // His eyes open.
+            if (In(t, Crowned, Crowned + 0.1f)) Put(o, FxShape.Glint, FxRamp.Holy, 41, 2, 0, Brow);
+            Ring(o, FxRamp.Gold, t, Crowned, 60, 2, 0.14f, 0.4f, 0, Brow);
+            FxLayers.Embers(o, FxRamp.Gold, 12, t, Crowned, 60, seed + 1, 0, Brow);
 
             // The blow: four claws' width across the whole front, and the floor answers.
             if (In(t, Swipe - 0.02f, Swipe + 0.42f))
@@ -681,7 +611,6 @@ namespace Game.Client
                 float u = U(t, Slam, Life);
                 if (t < Slam + 0.5f)
                 {
-                    Put(o, FxShape.Luna, Veil, (int)(2 * D), 0, 0, 0, 0.55f * (1 - U(t, Slam + 0.1f, Slam + 0.34f)), 0, true);
                     Put(o, FxShape.Cut, FxRamp.Holy, CutLength(2 * D), 3, 0, 0, 1 - U(t, Slam + 0.2f, Slam + 0.5f), 90, true);
                 }
                 if (t < Slam + 0.08f) Put(o, FxShape.Glint, FxRamp.Holy, 45, 2, 0, 6);
@@ -702,7 +631,7 @@ namespace Game.Client
                 if (u > 0.5f && u < 0.97f) Put(o, FxShape.Broken, FxRamp.Gold, 60, SkillFxArt.BrokenFrame(1, 2, (int)(t * 6)), 0, 0, 0.7f * (1 - U(u, 0.6f, 0.97f)), 0, true);
             }
             FxLayers.Light(o, Veil, 150, U(t, 0.1f, 0.5f) * (1 - U(t, Slam + 0.1f, Life)) * (swung ? 1 : 0.7f), 0, 10);
-            if (In(t, Crowned, Slam)) FxLayers.Light(o, FxRamp.Gold, 60, 0.6f, 0, ky + 20);
+            if (In(t, Crowned, Slam)) FxLayers.Light(o, FxRamp.Gold, 60, 0.6f, 0, Brow);
             return Life;
         }
 
@@ -720,11 +649,10 @@ namespace Game.Client
         // straight ahead and stands up as one pillar of lights; then the lanterns are blown out, one by one, and it is dark.
         static float SummonerRiver(in FxContext c, float t, List<FxStamp> o)
         {
-            const float Life = 4.2f, Gate = 0.3f, Final = 2.68f, Last = 3.1f;
+            const float Life = 4.2f, Final = 2.68f, Last = 3.1f;
             const FxRamp Blue = FxRamp.Spirit, Veil = FxRamp.Violet;
             int seed = c.Seed;
             float R = c.Radius < 40 ? 102 : c.Radius, dir = c.Dir * Deg, dx = Cos(dir), dy = Sin(dir);
-            Darken(o, FxRamp.Night, t, 0, 0.3f, Last, 0.8f, 128, 0.7f, dx * 30, dy * 30);
             Ring(o, Blue, t, 0.1f, 30, 2, 0.12f, 0.34f, 0, 0, true);
             Gather(o, Blue, t, 0.1f, 40, 8, seed, 0, 8);
 
@@ -740,10 +668,6 @@ namespace Game.Client
                 Put(o, FxShape.Flame, Blue, tall, (int)(t * 11 + i) & 3, x, y + tall / 2f, 0.9f);
                 Put(o, FxShape.Dashes, Blue, 14, (int)(t * 6) & 1, x, y, 0.7f, 0, true);
             }
-            // The two gates.
-            for (int side = -1; side <= 1; side += 2)
-                SummonerDoor(o, side < 0 ? Blue : Veil, t, Gate + (side > 0 ? 0.08f : 0), 2.5f, 26, Cos(dir + side * 90) * R * 0.52f, Sin(dir + side * 90) * R * 0.52f, dir + 90, 0.16f);
-
             // The river: each keeps its own distance and its own place behind the lantern.
             float gather = U(t, 2.0f, 2.45f);
             gather = gather * gather * (3 - 2 * gather);
